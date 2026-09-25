@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -5401,7 +5401,7 @@
+             frame.events.append(contentsOf: result.events.map { WorldRetreatEvent(time: time, body: b, event: $0) })
+             if let disabled = retreat.pendingDisabled[b] { frame.disabled[b] = disabled }
+             let prior = pairFilter.pendingLayers[b]
+-            if result.layer != readings.layer { setLayer(WorldLayer(result.layer), body: b) }
++            if result.layer != readings.layer { pairFilter.layers[b] = WorldLayer(result.layer) }
+             if let layer = pairFilter.pendingLayers[b], layer != prior { frame.issuedLayers.append(WorldRetreatIssuedLayer(body: b, prior: prior, layer: layer)) }
+         }
+         retreat.pending = frame

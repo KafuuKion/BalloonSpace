@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -903,6 +903,7 @@
+@@ -918,6 +918,7 @@
  /// copies share it and see the same pure function); not thread-safe. With capacity 0 every lookup builds a pattern that
  /// the caller releases.
  final class WorldPatternCache {
@@ -8,7 +8,7 @@
      /// Compared field by field in declaration order, so a differing DOF count or row count rejects an entry at once.
      struct Key: Equatable {
          let backend: SparseBackend
-@@ -1056,7 +1057,7 @@
+@@ -1077,7 +1078,7 @@
                configuration.frictionCreepSpeed > 0.0, configuration.frictionCreepSpeed.isFinite else {
              throw WorldInputError.invalidFriction
          }

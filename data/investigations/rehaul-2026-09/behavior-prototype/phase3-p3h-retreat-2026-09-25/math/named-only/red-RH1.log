@@ -1,0 +1,3 @@
+FAIL HD1 squeeze retreat, recovery behind, dwell-limited return and H3 switch energy: HD1: return at frame 66, expected Optional(80) (dwell, overlap <= 0.30, free span)
+FAIL HD6 cover retreat of an unsqueezed covered ball (Q64, HX2) and its return: HD6 (a): return at Optional(94), expected Optional(113)
+RESULT passed=0 failed=2 total=2

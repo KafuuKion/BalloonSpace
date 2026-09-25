@@ -1,11 +1,11 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2935,7 +2935,7 @@
+@@ -2968,7 +2968,7 @@
          diagnostic.handWork = inputWork.hand
          if let handRecord { handRecord.apply(to: &diagnostic) }
          diagnostic.frictionFrames = friction.count
 -        diagnostic.frictionDissipation = frictionDissipation
 +        diagnostic.frictionDissipation = transitions.transitions.isEmpty ? frictionDissipation : 0.0
-         diagnostic.frictionInputWork = frictionInputWork
-         if !gas.isEmpty {
-             diagnostic.gasInputWork += gasWork
+         diagnostic.separationDrives = driveTerms.count
+         diagnostic.separationDriveWork = driveTerms.isEmpty ? 0.0 : driveWork
+         diagnostic.retreatEvents = retreatEvents

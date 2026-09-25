@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2554,7 +2554,7 @@
+@@ -2579,7 +2579,7 @@
          var path = 0.0
          for k in w0.indices where w0[k].translation.map({ $0 != w1[k].translation }) ?? (w0[k].nodes != w1[k].nodes) {
              external += endPointExternalWork(x1: x1, from: w0, to: w1, obstacle: k)

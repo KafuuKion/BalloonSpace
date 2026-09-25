@@ -1,0 +1,6 @@
+FAIL W13 naive baseline cannot advance: naive start must be rejected without advancing: infeasibleStart
+FAIL W16 atomic seed failure: failed segment must leave positions, velocities, previous positions, fill, time and external-geometry time and offsets bitwise unchanged
+FAIL W22 seed triangle check and successful split: the halves must succeed: seedStartInContact splits 3 h []
+FAIL W23 two-body seed, split, polyline-certified unsplit segment and post-Newton atomicity: a failure after Newton must leave the world bitwise unchanged
+FAIL W42 input time atomicity and split accumulation: fixture: seed infeasible at depth 3: seedBudgetExhausted depth 3
+RESULT passed=0 failed=5 total=5

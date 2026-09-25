@@ -6,9 +6,10 @@ import Accelerate
 // pair-state gates C1-C3, C7-C12, the phase 3 batch P3-D1 gas gates GS1a-GS17, the integration gates W62-W67 of
 // P3-A, P3-C1 and P3-D1, the boundary drag gates BM1-BM23 (docs/handoff/v2-boundary-drag-design-2026-09-24.md; BM10
 // belongs to the D-3 batch), the integration gates W68-W72 of the boundary drag with P3-A, P3-C1 and P3-D1, and the
-// Newton outer cap gates NB1-NB5 (docs/handoff/v2-newton-budget-policy-design-2026-09-24.md 5.1).
+// Newton outer cap gates NB1-NB6 (docs/handoff/v2-newton-budget-policy-design-2026-09-24.md 5.1), and the phase 3 batch
+// P3-H retreat gates H2, HD1-HD6 and the separation gates C13-C16 (phase3-p3h-retreat-2026-09-25/README.md).
 // Build (from behavior-prototype):
-// swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate Kernel.swift PortableSparseCholesky.swift P3ContactMath.swift P3GasMediumMath.swift WorldGas.swift World.swift WorldTests.swift \
+// swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate Kernel.swift PortableSparseCholesky.swift P3ContactMath.swift P3GasMediumMath.swift P3RetreatController.swift WorldGas.swift World.swift WorldTests.swift \
 //   probe/AssetAdapter.swift probe/Metrics.swift candidate-local-inflation/CandidateLocalInflationAdapter.swift \
 //   candidate-shared-inflation-reference/SharedInflationAdapter.swift -o world-tests
 
@@ -7573,7 +7574,8 @@ private func unifiedLedgerRows(_ s: WorldSegmentDiagnostic) -> [(String, Double)
      ("separationRelease", s.separationRelease), ("gasInputWork", s.gasInputWork), ("handWork", s.handWork),
      ("massOutflowKinetic", s.gas?.massOutflowKinetic ?? 0.0), ("dragDissipation", s.dragDissipation),
      ("materialDissipation", s.materialDissipation), ("frictionDissipation", s.frictionDissipation),
-     ("handDissipation", s.handDissipation), ("massAccretionLoss", s.gas?.massAccretionLoss ?? 0.0)]
+     ("handDissipation", s.handDissipation), ("massAccretionLoss", s.gas?.massAccretionLoss ?? 0.0),
+     ("separationDriveWork", s.separationDriveWork)]
 }
 
 /// One fixture's ledger: the residual, the sum of every row and the pieces that both switch a pair state and build friction
@@ -11004,6 +11006,872 @@ private func testNB5LedgerWithoutUnconvergedGain() throws {
     print("NB5 " + report.joined(separator: " "))
 }
 
+// MARK: Phase 3 H retreat, window separation and separation drive gates (design H.4; C4 and C5 of P3-C1)
+
+/// Round-sized disc for the retreat gates: 32-gon of radius 0.15 m fanned to its centre, mu 60 N/m, 2 g per particle
+/// (M = 0.066 kg), tau 0.04. The 1.x 18 mm safety margin and the free span are sized for balls of this width.
+private func retreatDisc(center: Vec2 = .zero, radius: Double = 0.15, count: Int = 32, mass: Double = 2e-3, velocity: Vec2 = .zero) throws -> Kernel {
+    let velocities = Array(repeating: velocity, count: count + 1)
+    return try fanKernel(boundary: circle(center: center, radius: radius, count: count), center: center, mu: 60.0, mass: mass,
+                         velocities: velocities, tau: 0.04)
+}
+
+/// World configuration of the retreat gates: the P3-M sliders (behind only unless both are asked for), window separation
+/// and the standard separation drive, decision 270 drag, zero friction unless given, the ledger off unless asked for.
+private func retreatConfiguration(squeeze: Double = 50, front: Bool = false, behind: Bool = true, behindProbability: Double = 90,
+                                  windows: [KinematicWindow] = [], ground: Ground? = nil, windowFriction: Double = 0.0,
+                                  drive: WorldSeparationDrive? = .standard, seed: UInt64 = 0x5EED_2026, ledger: Bool = false) -> WorldConfiguration {
+    var c = WorldConfiguration(boundaryDrag: .decision270)
+    // The path rule of a window admitted to a ball and moving 1 m/s needs thousands of work sub-intervals per piece; the
+    // gates that do not read the ledger switch it off (diagnostic only, W49).
+    c.diagnostics.ledger = ledger
+    c.retreat = WorldRetreatConfiguration(settings: P3RetreatSettings(maxSqueezeSlider: squeeze, frontEnabled: front, behindEnabled: behind,
+                                                                      behindProbability: behindProbability), seed: seed)
+    c.windowSeparation = true
+    c.separationDrive = drive
+    c.windows = windows
+    c.ground = ground
+    c.windowFriction = windowFriction
+    return c
+}
+
+/// Frame index at which repeated additions of the frame step first reach `target` (the controller's accumulation).
+private func framesToReach(_ target: Double, dt: Double = frameDt) -> Int {
+    var t = 0.0, k = 0
+    while true {
+        t += dt
+        if t >= target { return k }
+        k += 1
+    }
+}
+
+private func translatedRectangle(_ r: WindowRectangle, _ d: Vec2) -> WindowRectangle {
+    WindowRectangle(left: r.left + d.x, right: r.right + d.x, bottom: r.bottom + d.y, top: r.top + d.y)
+}
+
+/// Window of corner radius 2 mm translating through `rectangles` at the given times (constant outside).
+private func pathWindow(_ path: [(Double, WindowRectangle)]) -> KinematicWindow {
+    KinematicWindow(radius: 0.002, keyframes: path.map { WindowKeyframe(time: $0.0, rectangle: $0.1) })
+}
+
+private func eventName(_ e: WorldRetreatEvent) -> String {
+    switch e.event {
+    case let .retreat(layer, reason, blockers): return "retreat(\(e.body),\(layer.rawValue),\(reason.rawValue),\(blockers))"
+    case let .returnToNormal(reason): return "return(\(e.body),\(reason.rawValue))"
+    case .disabledReturn: return "disabledReturn(\(e.body))"
+    }
+}
+
+/// One committed frame of a retreat gate: the step, the events it committed, the committed layers and body 0's controller
+/// state and readings (the readings of this frame's start).
+private struct RetreatFrame {
+    let frame: Int
+    let start: Double
+    let result: WorldStepResult
+    let events: [WorldRetreatEvent]
+    let layers: [WorldLayer]
+    let state: P3RetreatState
+    let readings: P3RetreatReadings
+}
+
+/// H2 on one committed frame: every piece succeeded; the events sit on the first piece only; every piece reports the
+/// committed layers (one layer per body in the frame); admitted pairs satisfy their filter; the event layers are the
+/// committed layers; no crossing.
+private func expectLayerAtomicity(_ world: World, _ result: WorldStepResult, events: [WorldRetreatEvent], label: String) throws {
+    try expect(result.stopReason.isSuccess, "\(label): \(result.stopReason)")
+    try expect(result.segments.dropFirst().allSatisfy { $0.retreatEvents.isEmpty } && (result.segments.first?.retreatEvents ?? []) == events,
+               "\(label): the controller events must be committed with the first piece of the frame only")
+    try expect(result.segments.allSatisfy { $0.layers == world.layers }, "\(label): every piece of the frame must carry the committed layers \(world.layers): \(result.segments.map(\.layers))")
+    let filter = world.pairFilter
+    for a in world.bodies.indices {
+        for b in world.bodies.indices where b > a && filter.bodyAdmitted[a][b] {
+            try expect(world.bodyPairFilter(a, b, filter), "\(label): body pair (\(a),\(b)) admitted across layers \(world.layers)")
+        }
+        for k in 0..<world.externalCount where world.pairAdmitted[a][k] {
+            try expect(world.externalPairFilter(body: a, external: k, filter), "\(label): body \(a) admitted to external \(k) across layers")
+        }
+        if filter.groundAdmitted[a] { try expect(world.groundPairFilter(body: a, filter), "\(label): ground admitted for a removing body") }
+    }
+    // The last event of each body carries its committed layer (one step may retreat at its frame-end part and return at
+    // a disable command, P3-M order); a body without a cause is on the normal layer or was placed by a layer command.
+    for (k, e) in events.enumerated() where !events[(k + 1)...].contains(where: { $0.body == e.body }) {
+        switch e.event {
+        case let .retreat(layer, _, _): try expect(world.layers[e.body] == WorldLayer(layer), "\(label): retreat event layer \(layer) vs committed \(world.layers[e.body])")
+        case .returnToNormal, .disabledReturn: try expect(world.layers[e.body] == .normal, "\(label): return event but layer \(world.layers[e.body])")
+        }
+    }
+    try expect(world.endStateViolation(world.bodies.map(\.kernel.state.positions)) == nil, "\(label): crossing in the committed state")
+}
+
+private func retreatFrames(_ world: inout World, frames: Int, gravity: Vec2 = .zero, label: String, command: (inout World, Int) -> Void = { _, _ in }) throws -> [RetreatFrame] {
+    var records: [RetreatFrame] = []
+    for frame in 0..<frames {
+        command(&world, frame)
+        let start = world.time
+        let before = world.retreat.events.count
+        let result = world.step(dt: frameDt, substeps: 2, gravity: gravity)
+        let events = Array(world.retreat.events[before...])
+        try expectLayerAtomicity(world, result, events: events, label: "\(label) frame \(frame)")
+        records.append(RetreatFrame(frame: frame, start: start, result: result, events: events, layers: world.layers,
+                                    state: world.retreat.states[0], readings: world.retreat.lastReadings[0]))
+    }
+    return records
+}
+
+private func firstFrame(_ records: [RetreatFrame], _ prefix: String) -> Int? {
+    records.firstIndex { $0.events.contains { eventName($0).hasPrefix(prefix) } }
+}
+
+/// Mass-weighted rigid fit of `current` onto `reference` (2D Kabsch) and the largest remaining displacement (m).
+private func deRigidMaximum(_ current: [Vec2], _ reference: [Vec2], inverseMasses: [Double]) -> Double {
+    let weights = inverseMasses.map { $0 > 0.0 ? 1.0 / $0 : 0.0 }
+    let total = weights.reduce(0.0, +)
+    let c = zip(current, weights).reduce(Vec2.zero) { $0 + $1.0 * $1.1 } / total
+    let r = zip(reference, weights).reduce(Vec2.zero) { $0 + $1.0 * $1.1 } / total
+    var dot = 0.0, cross = 0.0
+    for (k, w) in weights.enumerated() {
+        let u = reference[k] - r, v = current[k] - c
+        dot += w * (u.x * v.x + u.y * v.y)
+        cross += w * (u.x * v.y - u.y * v.x)
+    }
+    let length = (dot * dot + cross * cross).squareRoot()
+    let (cs, sn) = length > 0.0 ? (dot / length, cross / length) : (1.0, 0.0)
+    var worst = 0.0
+    for k in current.indices {
+        let u = reference[k] - r
+        worst = max(worst, (current[k] - (c + Vec2(x: cs * u.x - sn * u.y, y: sn * u.x + cs * u.y))).length)
+    }
+    return worst
+}
+
+private func maxVertexSpeed(_ world: World) -> Double {
+    world.bodies.reduce(0.0) { m, b in zip(b.kernel.state.velocities, b.kernel.state.inverseMasses).reduce(m) { $1.1 > 0.0 ? max($0, $1.0.length) : $0 } }
+}
+
+/// The HD1 press: ground at y = 0, the retreat disc resting 2h above it (zero gravity), a 0.6 m wide window of corner
+/// radius 2 mm starting 2 mm above the disc and moving down at `speed` to `holdBottom`, holding until `liftAt` and then
+/// moving up to bottom 0.5 m at the same speed.
+private func pressWorld(squeeze: Double, holdBottom: Double, speed: Double = 1.0, liftAt: Double = 0.6, left: Double = -0.3, right: Double = 0.3,
+                        windowFriction: Double = 0.0, ledger: Bool = false) throws -> World {
+    let disc = try retreatDisc(center: Vec2(x: 0.0, y: 0.15 + 2.0 * hContact))
+    let start = WindowRectangle(left: left, right: right, bottom: 0.302 + 2.0 * hContact, top: 0.6)
+    let pressed = translatedRectangle(start, Vec2(x: 0.0, y: holdBottom - start.bottom))
+    let lifted = translatedRectangle(start, Vec2(x: 0.0, y: 0.5 - start.bottom))
+    let down = (start.bottom - holdBottom) / speed, up = (0.5 - holdBottom) / speed
+    let window = pathWindow([(0.0, start), (down, pressed), (max(liftAt, down), pressed), (max(liftAt, down) + up, lifted)])
+    return try World(bodies: [disc], configuration: retreatConfiguration(squeeze: squeeze, windows: [window], ground: Ground(y: 0.0), windowFriction: windowFriction, ledger: ledger))
+}
+
+private func testHD1SqueezeRetreatAndReturn() throws {
+    // Design HD1 on the retreat disc: slider 50, the window presses the disc onto the ground (hold at q about 0.6); the
+    // disc is squeezed continuously, retreats once q >= 0.5 has been held 0.16 s, recovers behind, and returns only after
+    // the 0.35 s dwell with the blocker's overlap ratio <= 0.30 and the free span met; no crossing, <= 2.86 changes/s.
+    // H3: the switch piece books releaseEnergy = -E_AW(x0) of the removed window pair (1e-12 relative), and the kinetic
+    // energy after the switch comes from the stored material and cavity energy, not from releaseEnergy.
+    var world = try pressWorld(squeeze: 50, holdBottom: 0.12)
+    var switchCheck = ""
+    var storedBefore = 0.0, storedAfter = 0.0, kineticAfter = 0.0, releaseBooked = 0.0
+    var records: [RetreatFrame] = []
+    for frame in 0..<150 {
+        let before = world
+        let x0 = world.bodies.map(\.kernel.state.positions)
+        let r = try retreatFrames(&world, frames: 1, label: "HD1")[0]
+        records.append(RetreatFrame(frame: frame, start: r.start, result: r.result, events: r.events, layers: r.layers, state: r.state, readings: r.readings))
+        if r.events.contains(where: { eventName($0).hasPrefix("retreat") }) {
+            let piece = r.result.segments[0]
+            let removed = piece.pairTransitions.filter { $0.from == .admitted && $0.to == .excluded }
+            let expectedEnergy = before.externalEnergy(positions: x0, external: before.committedExternal, obstacle: 0)
+            try expect(removed.count == 1 && removed[0].pair == .external(body: 0, external: 0), "HD1: the retreat must exclude exactly the window pair: \(piece.pairTransitions)")
+            try expect(expectedEnergy > 0.0 && abs(piece.releaseEnergy + expectedEnergy) <= 1e-12 * expectedEnergy && piece.releaseEnergy == removed[0].switchedEnergy,
+                       "HD1 H3: releaseEnergy \(piece.releaseEnergy) must be -E_AW(x0) = \(-expectedEnergy)")
+            storedBefore = before.storedEnergy(positions: x0)
+            releaseBooked = piece.releaseEnergy
+            // Review H3: the stored-energy jump of the switch at x0 (the pair filter after the switch minus before, same
+            // window frame) is exactly the booked releaseEnergy, independent of the substeps; an unbooked, doubly booked
+            // or extra switched energy of the switch shows here although the release's integration error hides it.
+            let jump = world.storedEnergy(positions: x0, external: before.committedExternal) - storedBefore
+            try expect(abs(jump - piece.releaseEnergy) <= 1e-12 * storedBefore,
+                       "HD1 H3: the stored-energy jump \(jump) J of the switch at x0 must be the booked releaseEnergy \(piece.releaseEnergy) J")
+            switchCheck = "releaseEnergy=\(piece.releaseEnergy) E_AW(x0)=\(expectedEnergy) storedJumpAtX0=\(jump)"
+        }
+    }
+    let names = records.flatMap { $0.events.map(eventName) }
+    try expect(names == ["retreat(0,behind,squeeze,[0])", "return(0,squeeze)"], "HD1: one squeeze retreat to the back layer and one return: \(names)")
+    let trigger = firstFrame(records, "retreat")!, back = firstFrame(records, "return")!
+    // Squeeze onset: the first frame whose reading has q >= 0.5 (the controller's lastSqueeze); it must hold to the trigger.
+    // The squeeze run that ends at the retreat: every frame of it reads q >= 0.5 and the integral was 0 before it.
+    var onset = trigger
+    while onset > 0 && records[onset - 1].state.lastSqueeze >= 0.5 && records[onset - 1].state.compressionDuration > 0.0 { onset -= 1 }
+    try expect(trigger == onset + framesToReach(P3RetreatTiming.squeezeDelay) && (onset == 0 || records[onset - 1].state.compressionDuration == 0.0),
+               "HD1: the retreat must come 0.16 s after the squeeze onset: onset \(onset), trigger \(trigger)")
+    // Return: the first frame after the dwell whose reading has the blocker's overlap ratio <= 0.30 and the free span met.
+    var dwell = 0.0
+    var expectedReturn: Int?
+    for k in (trigger + 1)..<records.count {
+        dwell += frameDt
+        let r = records[k].readings
+        let box = P3RetreatRect.bounding(r.boundary)
+        let overlap = P3RetreatController.overlapRatio(r.windows, box: box) { $0.id == 0 }
+        let reference = max(P3RetreatController.projectedWidth(r.freeShape, along: Vec2(x: 1, y: 0)), box.width)
+        let span = P3RetreatController.freeSpanWidth(r.windows, zone: box.expanded(by: P3RetreatTiming.safetyMargin), minVerticalOverlap: 0.5) { $0.id == 0 }
+        if dwell >= P3RetreatTiming.minimumDwell && overlap <= P3RetreatTiming.squeezeReleaseMaxOverlap && span >= reference { expectedReturn = k; break }
+    }
+    try expect(back == expectedReturn, "HD1: return at frame \(back), expected \(String(describing: expectedReturn)) (dwell, overlap <= 0.30, free span)")
+    try expect(records[trigger..<back].allSatisfy { $0.layers == [.back] } && records[back...].allSatisfy { $0.layers == [.normal] }, "HD1: layers")
+    let duration = Double(records.count) * frameDt
+    try expect(2.0 / duration <= 2.86, "HD1: layer changes per second")
+    // Recovery behind: the squeeze reading falls under 0.1 before the return; the window pair is admitted again by the end.
+    let qBeforeReturn = P3RetreatController.projectedWidth(records[back].readings.boundary, along: Vec2(x: 0, y: 1)) / 0.3
+    try expect(1.0 - qBeforeReturn < 0.1 && world.pairState(body: 0, external: 0) == .admitted, "HD1: recovered behind (height ratio \(qBeforeReturn)) and the window pair admitted again: \(world.pairState(body: 0, external: 0))")
+    // H3: over the 0.25 s after the switch the stored energy falls by at least the kinetic energy gained, and the peak
+    // kinetic gain exceeds ten times |releaseEnergy| (it comes from the material and cavity energy, not from the release).
+    var probe = try pressWorld(squeeze: 50, holdBottom: 0.12)
+    for _ in 0..<trigger { _ = probe.step(dt: frameDt, substeps: 2, gravity: .zero) }
+    let kinetic0 = kineticEnergy(probe)
+    var peakGain = 0.0, dropAtPeak = 0.0
+    for _ in 0..<30 {
+        _ = probe.step(dt: frameDt, substeps: 2, gravity: .zero)
+        let gain = kineticEnergy(probe) - kinetic0
+        if gain > peakGain { peakGain = gain; dropAtPeak = storedBefore - probe.storedEnergy(positions: probe.bodies.map(\.kernel.state.positions)) }
+    }
+    // The ledger residual of the switch frame is the implicit Euler numerical dissipation of the release (the disc
+    // expands from q about 0.6 once the window barrier is gone): rerun from the switch-frame start with 8, 16 and 32
+    // substeps it shrinks and approaches first order (r(16)/r(32) in [1.5, 2.5]), while the same frame at slider 100
+    // (no switch) closes to about 1e-6 J. It is pre-asymptotic and about 1000 times |releaseEnergy|, so the residual does
+    // not check the switch bookkeeping; the stored-energy jump above does.
+    var residuals: [Double] = [], control: [Double] = []
+    for substeps in [8, 16, 32] {
+        for slider in [50.0, 100.0] {
+            var switched = try pressWorld(squeeze: slider, holdBottom: 0.12)
+            for _ in 0..<trigger { _ = switched.step(dt: frameDt, substeps: 2, gravity: .zero) }
+            switched.setDiagnostics(.all)
+            let run = try unifiedLedgerRun(&switched, frames: trigger...trigger, substeps: substeps) { _, _ in }
+            if slider == 50.0 {
+                try expect(run.rows["releaseEnergy"] == releaseBooked, "HD1 H3: the rerun at \(substeps) substeps must switch at the same frame: \(String(describing: run.rows["releaseEnergy"]))")
+                residuals.append(run.residual)
+            } else {
+                control.append(run.residual)
+            }
+        }
+    }
+    try expect(dropAtPeak >= peakGain && peakGain >= 10.0 * abs(releaseBooked),
+               "HD1 H3: stored drop \(dropAtPeak) J must cover the kinetic gain \(peakGain) J, which must exceed 10 |releaseEnergy| = \(10.0 * abs(releaseBooked))")
+    try expect(abs(residuals[1]) < abs(residuals[0]) && abs(residuals[2]) < abs(residuals[1]) && residuals[1] / residuals[2] >= 1.5 && residuals[1] / residuals[2] <= 2.5
+               && control.allSatisfy { abs($0) <= 1e-5 },
+               "HD1 H3: the switch frame's residual must shrink toward first order (implicit Euler): \(residuals), control without switch \(control)")
+    let gained = peakGain
+    storedAfter = storedBefore - dropAtPeak
+    kineticAfter = kinetic0 + peakGain
+    _ = kineticAfter
+    print("HD1 onset=\(onset) retreat=\(trigger) (t=\(records[trigger].start)s) return=\(back) (t=\(records[back].start)s) events=\(names) \(switchCheck) storedDropAtPeak=\(storedBefore - storedAfter) peakKineticGain=\(gained) switchFrameResiduals(8,16,32 substeps)=\(residuals) controlSlider100=\(control) heightRatioBeforeReturn=\(qBeforeReturn) changesPerSecond=\(2.0 / duration)")
+}
+
+private let HD2Edge = -0.05
+
+private func testHD2NoRetreatAtSlider100() throws {
+    // Design HD2: slider 100 with gravity and window friction (mu_w of slider 60; the ground shares it), the window's right
+    // edge 50 mm left of the disc's centre, moving down at 0.3 m/s so that its corner presses the disc obliquely: the disc
+    // is squeezed (q >= 0.1 read from the outline), slides out to the right along the window and recovers; no retreat, no
+    // failed piece.
+    var world = try pressWorld(squeeze: 100, holdBottom: 0.05, speed: 0.3, liftAt: 2.0, left: -0.65, right: HD2Edge, windowFriction: FrictionCoefficient.mu(slider: 60.0))
+    let records = try retreatFrames(&world, frames: 180, gravity: hGravity, label: "HD2")
+    try expect(records.allSatisfy { $0.events.isEmpty && $0.layers == [.normal] }, "HD2: slider 100 must never retreat")
+    let x = world.bodies[0].kernel.state.positions
+    let centroid = x.reduce(Vec2.zero, +) / Double(x.count)
+    // Slider 100 does not evaluate q (P3-M), so the squeeze is read here: 1 - height / free height.
+    let squeezes = records.map { 1.0 - P3RetreatController.projectedWidth($0.readings.boundary, along: Vec2(x: 0, y: 1)) / P3RetreatController.projectedWidth($0.readings.freeShape, along: Vec2(x: 0, y: 1)) }
+    let maxQ = squeezes.max()!, endQ = squeezes.last!
+    try expect(maxQ >= 0.1 && centroid.x > HD2Edge + 0.1 && endQ < 0.05, "HD2: the disc must be squeezed (max \(maxQ)), slide out to the right of the window edge (centroid \(centroid)) and recover (end squeeze \(endQ))")
+    print("HD2 frames=180 retreats=0 splits=\(records.reduce(0) { $0 + $1.result.splits }) maxSqueeze=\(maxQ) endSqueeze=\(endQ) endCentroid=(\(centroid.x),\(centroid.y))")
+}
+
+private func testHD3SliderZero() throws {
+    // Design HD3: slider 0, the window stops at a light touch (q about 0.03): the first opposed contact held 0.16 s retreats.
+    var world = try pressWorld(squeeze: 0, holdBottom: 0.29, liftAt: 2.0)
+    let records = try retreatFrames(&world, frames: 60, label: "HD3")
+    func opposed(_ r: P3RetreatReadings) -> Bool {
+        let c = r.contacts.filter { $0.force.length > 1e-4 }
+        return c.contains { a in a.source != .wall && c.contains { b in Vec2.dot(a.force / a.force.length, b.force / b.force.length) < -0.55 } }
+    }
+    // The window's 1 m/s impact bounces the disc once, so the leaky integral restarts: the retreat comes 0.16 s after the
+    // start of the opposed run that ends at it, and the integral has decayed to 0 before that run.
+    guard let trigger = firstFrame(records, "retreat") else { throw TestFailure.assertion("HD3: slider 0 must retreat") }
+    var onset = trigger
+    while onset > 0 && opposed(records[onset - 1].readings) { onset -= 1 }
+    let first = records.firstIndex { opposed($0.readings) }!
+    try expect(trigger == onset + framesToReach(P3RetreatTiming.squeezeDelay) && (onset == 0 || records[onset - 1].state.compressionDuration == 0.0),
+               "HD3: retreat \(trigger) must be 0.16 s after the opposed run starting at \(onset) (first opposed contact \(first))")
+    print("HD3 firstOpposed=\(first) opposedRunStart=\(onset) retreat=\(trigger) qAtTrigger=\(records[trigger].state.lastSqueeze)")
+}
+
+private func testHD4NarrowSlit() throws {
+    // Design HD4 and HX1: two full-height windows close from both sides until the disc squeezes (q >= 0.5 for 0.16 s:
+    // squeeze retreat behind with both windows as blockers), then open to a slit of 0.5, 0.7, 0.9 or 1.2 times the disc
+    // width and hold. 0.5 and 0.7 are held back by the overlap ratio, 0.9 only by the free span (on by default in 2.x);
+    // 1.2 returns, and in the 0.5 s after the return its de-rigidified deformation stays under 5 mm.
+    var summary: [String] = []
+    for factor in [0.5, 0.7, 0.9, 1.2] {
+        let disc = try retreatDisc()
+        let half = 0.5 * factor * 0.3
+        let leftStart = WindowRectangle(left: -1.0, right: -0.152, bottom: -0.5, top: 0.5), rightStart = WindowRectangle(left: 0.152, right: 1.0, bottom: -0.5, top: 0.5)
+        let close = 0.152 - 0.065, open = half - 0.065
+        let left = pathWindow([(0.0, leftStart), (close, translatedRectangle(leftStart, Vec2(x: close, y: 0))), (0.35, translatedRectangle(leftStart, Vec2(x: close, y: 0))),
+                               (0.35 + abs(open), translatedRectangle(leftStart, Vec2(x: close - open, y: 0)))])
+        let right = pathWindow([(0.0, rightStart), (close, translatedRectangle(rightStart, Vec2(x: -close, y: 0))), (0.35, translatedRectangle(rightStart, Vec2(x: -close, y: 0))),
+                                (0.35 + abs(open), translatedRectangle(rightStart, Vec2(x: open - close, y: 0)))])
+        var world = try World(bodies: [disc], configuration: retreatConfiguration(windows: [left, right]))
+        let rest = disc.reference.restPositions
+        var records: [RetreatFrame] = []
+        var deRigid: [Double] = []
+        for frame in 0..<150 {
+            records.append(try retreatFrames(&world, frames: 1, label: "HD4 \(factor) \(frame)")[0])
+            deRigid.append(deRigidMaximum(world.bodies[0].kernel.state.positions, rest, inverseMasses: world.bodies[0].kernel.state.inverseMasses))
+        }
+        let names = records.flatMap { $0.events.map(eventName) }
+        try expect(names.first == "retreat(0,behind,squeeze,[0, 1])", "HD4 \(factor): squeeze retreat with both blockers: \(names)")
+        let r = records.last!.readings
+        let box = P3RetreatRect.bounding(r.boundary)
+        let overlap = P3RetreatController.overlapRatio(r.windows, box: box) { _ in true }
+        let span = P3RetreatController.freeSpanWidth(r.windows, zone: box.expanded(by: P3RetreatTiming.safetyMargin), minVerticalOverlap: 0.5) { _ in true }
+        let returned = firstFrame(records, "return")
+        if factor < 1.0 {
+            try expect(returned == nil && world.layers == [.back], "HD4 \(factor): must stay behind a slit narrower than the disc: \(names)")
+            if factor == 0.9 { try expect(overlap <= 0.30 && span < 0.3, "HD4 0.9: only the free span may hold it back: overlap \(overlap), span \(span)") }
+        } else {
+            guard let at = returned, at + 60 <= records.count else { throw TestFailure.assertion("HD4 1.2: must return with 0.5 s left: \(names)") }
+            let worst = deRigid[at..<(at + 60)].max()!
+            try expect(worst <= 0.005 && world.layers == [.normal], "HD4 1.2: de-rigidified deformation \(worst) m in the 0.5 s after the return")
+            summary.append("1.2: return=\(at) (t=\(records[at].start)s) deRigidAfter=\(worst)")
+        }
+        summary.append("\(factor): events=\(names) endOverlap=\(overlap) endFreeSpan=\(span)")
+    }
+    print("HD4 " + summary.joined(separator: " | "))
+}
+
+/// Window over the right part of the retreat disc at the origin whose overlap with it is `fraction` of the disc's area.
+private func coveringWindow(_ disc: Kernel, fraction: Double) -> WindowRectangle {
+    let area = Geometry.netArea(positions: disc.state.positions, rings: disc.reference.rings)
+    var lower = -0.2, upper = 0.2
+    for _ in 0..<80 {
+        let middle = 0.5 * (lower + upper)
+        let rect = [Vec2(x: middle, y: -0.5), Vec2(x: 1.0, y: -0.5), Vec2(x: 1.0, y: 0.5), Vec2(x: middle, y: 0.5)]
+        let n = disc.state.positions.count
+        let overlap = PolygonOverlapMath.overlap(positions: disc.state.positions + rect, first: disc.reference.rings, second: [Ring(indices: Array(n..<(n + 4)), role: .outer)]).area
+        if overlap > fraction * area { lower = middle } else { upper = middle }
+    }
+    return WindowRectangle(left: 0.5 * (lower + upper), right: 1.0, bottom: -0.5, top: 0.5)
+}
+
+private func testHD5WindowSeparationPushesOut() throws {
+    // Design HD5: a window without motion history is inserted over 40 % of the disc (deferred); E_sep of the deferred
+    // window pair pushes the disc out within 1 s (vertex speed < 1 m/s), then the pair is admitted. Precondition:
+    // E_sep(x0) <= M (1 m/s)^2 / 2. No cover retreat (coverage < 0.9).
+    let disc = try retreatDisc()
+    var world = try World(bodies: [disc], configuration: retreatConfiguration())
+    let rect = coveringWindow(disc, fraction: 0.4)
+    _ = try world.insertWindow(KinematicWindow(radius: 0.002, keyframes: [WindowKeyframe(time: 0.0, rectangle: rect)]))
+    let e0 = world.separationEnergy(positions: world.bodies.map(\.kernel.state.positions))
+    let mass = disc.state.inverseMasses.reduce(0.0) { $0 + 1.0 / $1 }
+    try expect(world.pairState(body: 0, external: 0) == .deferred && e0 > 0.0 && e0 <= 0.5 * mass, "HD5 precondition: E_sep(x0) \(e0) J <= \(0.5 * mass) J, pair \(world.pairState(body: 0, external: 0))")
+    var admittedAt: Int?
+    var speed = 0.0
+    var booked = 0.0
+    for frame in 0..<120 {
+        let records = try retreatFrames(&world, frames: 1, label: "HD5 \(frame)")
+        let r = records[0]
+        try expect(r.events.isEmpty, "HD5: no retreat: \(r.events.map(eventName))")
+        if frame == 0 { booked = r.result.segments[0].separationAdmission }
+        speed = max(speed, maxVertexSpeed(world))
+        if admittedAt == nil && world.pairState(body: 0, external: 0) == .admitted { admittedAt = frame }
+        if let at = admittedAt, frame > at + 12 { break }
+    }
+    guard let at = admittedAt else { throw TestFailure.assertion("HD5: E_sep must push the disc out within 1 s") }
+    try expect(abs(booked - e0) <= 1e-12 * e0 && speed < 1.0, "HD5: separationAdmission \(booked) must be E_sep(x0) \(e0); max vertex speed \(speed)")
+    print("HD5 E_sep0=\(e0) bound=\(0.5 * mass) admittedAtFrame=\(at) (t=\(Double(at + 1) * frameDt)s) maxVertexSpeed=\(speed)")
+}
+
+private func testHD6CoverRetreatQ64() throws {
+    // Design HD6 with HX2 (Q64): a window inserted over the whole disc (coverage 1, the disc not squeezed) holds; after
+    // 0.6 s the disc cover-retreats (1.x would not: it also needs q >= the squeeze threshold). The disc returns at the first
+    // frame after the 0.35 s dwell whose coverage is under max(0.9 - 0.15, 0.45): (a) the window leaves at 2 m/s from
+    // 0.62 s, so the coverage falls under that line before the dwell ends and the dwell decides the frame; (b) it leaves at
+    // 1 m/s from 0.7 s, so the coverage decides it and the disc returns while the window still overlaps it: the window
+    // pair is deferred at the return and E_sep pushes the disc out before it is admitted.
+    var summary: [String] = []
+    for (label, leave, speed) in [("a", 0.62, 2.0), ("b", 0.7, 1.0)] {
+        let disc = try retreatDisc()
+        var world = try World(bodies: [disc], configuration: retreatConfiguration())
+        let covered = WindowRectangle(left: -0.4, right: 0.4, bottom: -0.4, top: 0.4)
+        _ = try world.insertWindow(pathWindow([(0.0, covered), (leave, covered), (leave + 1.0 / speed, translatedRectangle(covered, Vec2(x: 1.0, y: 0.0)))]))
+        let records = try retreatFrames(&world, frames: 180, label: "HD6 (\(label))")
+        let names = records.flatMap { $0.events.map(eventName) }
+        let trigger = firstFrame(records, "retreat"), back = firstFrame(records, "return")
+        try expect(names.count == 2 && names[0] == "retreat(0,behind,cover,[0])" && names[1] == "return(0,cover)", "HD6 (\(label)): one cover retreat and one return: \(names)")
+        try expect(trigger == framesToReach(P3RetreatTiming.crowdDelay), "HD6 (\(label)): the cover retreat must come after 0.6 s: \(String(describing: trigger))")
+        let r = records[trigger!].readings
+        let worst = max(1.0 - P3RetreatController.projectedWidth(r.boundary, along: Vec2(x: 1, y: 0)) / P3RetreatController.projectedWidth(r.freeShape, along: Vec2(x: 1, y: 0)),
+                        1.0 - P3RetreatController.projectedWidth(r.boundary, along: Vec2(x: 0, y: 1)) / P3RetreatController.projectedWidth(r.freeShape, along: Vec2(x: 0, y: 1)))
+        try expect(r.coverage >= 0.9 && worst < 0.5, "HX2 (\(label)): covered \(r.coverage) but not squeezed (worst axis squeeze \(worst) < 0.5), which 1.x would not retreat")
+        var dwell = 0.0
+        var expected: Int?
+        for k in (trigger! + 1)..<records.count {
+            dwell += frameDt
+            if dwell >= P3RetreatTiming.minimumDwell && records[k].readings.coverage < max(0.9 - 0.15, 0.45) { expected = k; break }
+        }
+        let line = records.indices.first { $0 > trigger! && records[$0].readings.coverage < max(0.9 - 0.15, 0.45) }
+        try expect(back == expected && line != nil, "HD6 (\(label)): return at \(String(describing: back)), expected \(String(describing: expected))")
+        let returnPiece = records[back!].result.segments[0].pairTransitions.filter { $0.pair == .external(body: 0, external: 0) }
+        if label == "a" {
+            try expect(line! < expected!, "HD6 (a): the dwell must decide the return: coverage under the line from \(line!), return \(expected!)")
+        } else {
+            let admittedAt = records.indices.first { $0 > back! && records[$0].result.segments.contains { $0.pairTransitions.contains { $0.pair == .external(body: 0, external: 0) && $0.to == .admitted } } }
+            try expect(line! == expected! && returnPiece.map(\.to) == [.deferred] && returnPiece[0].block != nil && admittedAt != nil,
+                       "HD6 (b): the coverage decides the return, the overlapping window pair is deferred then and admitted later: \(returnPiece), admitted \(String(describing: admittedAt))")
+        }
+        summary.append("(\(label)) retreat=\(trigger!) (t=\(records[trigger!].start)s) coverageAtTrigger=\(r.coverage) worstAxisSqueeze=\(worst) coverageLine=\(line!) return=\(back!) (t=\(records[back!].start)s) coverageAtReturn=\(records[back!].readings.coverage) returnTransition=\(returnPiece.map { "\($0.from)->\($0.to)" }) endPair=\(world.pairState(body: 0, external: 0)) endLayer=\(world.layers.map { "\($0)" })")
+    }
+    // (c) Review H2: the cover retreat moves the deferred window pair to excluded and books separationRelease = -E_sep(x0)
+    // (1e-12 relative); with the ledger on over frames 60-80 (the retreat at frame 71) the residual shrinks with the
+    // substeps and stays under 1e-3 E_sep(x0), so an unbooked or doubly booked E_sep shows.
+    func coveredWorld() throws -> World {
+        var world = try World(bodies: [try retreatDisc()], configuration: retreatConfiguration())
+        let covered = WindowRectangle(left: -0.4, right: 0.4, bottom: -0.4, top: 0.4)
+        _ = try world.insertWindow(pathWindow([(0.0, covered), (0.62, covered), (0.62 + 0.5, translatedRectangle(covered, Vec2(x: 1.0, y: 0.0)))]))
+        return world
+    }
+    let trigger = framesToReach(P3RetreatTiming.crowdDelay)
+    var world = try coveredWorld()
+    _ = try retreatFrames(&world, frames: trigger, label: "HD6 (c)")
+    let before = world, x0 = world.bodies.map(\.kernel.state.positions)
+    let r = try retreatFrames(&world, frames: 1, label: "HD6 (c)")[0]
+    let separation = before.windowSeparationEnergy(body: 0, external: 0, positions: x0, frames: before.committedExternal)
+    let piece = r.result.segments[0]
+    let moved = piece.pairTransitions.filter { $0.pair == .external(body: 0, external: 0) }
+    try expect(r.events.map(eventName) == ["retreat(0,behind,cover,[0])"] && moved.map { "\($0.from)->\($0.to)" } == ["deferred->excluded"],
+               "HD6 (c): the cover retreat must move the deferred window pair to excluded: \(r.events.map(eventName)) \(moved)")
+    try expect(separation > 0.0 && abs(piece.separationRelease + separation) <= 1e-12 * separation && moved[0].separationSwitched == piece.separationRelease,
+               "HD6 (c): separationRelease \(piece.separationRelease) must be -E_sep(x0) = \(-separation)")
+    let storedBefore = before.storedEnergy(positions: x0)
+    let jump = world.storedEnergy(positions: x0, external: before.committedExternal) - storedBefore
+    try expect(abs(jump - piece.separationRelease) <= 1e-12 * max(storedBefore, separation),
+               "HD6 (c): the stored-energy jump \(jump) J of the switch at x0 must be the booked separationRelease \(piece.separationRelease) J")
+    var residuals: [Double] = [], releases: [Double] = []
+    for substeps in [2, 4, 8] {
+        var w = try coveredWorld()
+        for _ in 0..<60 { _ = w.step(dt: frameDt, substeps: 2, gravity: .zero) }
+        w.setDiagnostics(.all)
+        let run = try unifiedLedgerRun(&w, frames: 60...80, substeps: substeps) { _, _ in }
+        residuals.append(run.residual)
+        releases.append(run.rows["separationRelease"] ?? 0.0)
+    }
+    try expect(abs(residuals[1]) < abs(residuals[0]) && abs(residuals[2]) < abs(residuals[1]) && abs(residuals[2]) <= 1e-3 * separation
+               && releases.allSatisfy { abs($0 + separation) <= 1e-3 * separation },
+               "HD6 (c): the ledger over the cover retreat must close: residuals \(residuals), separationRelease \(releases), E_sep(x0) \(separation)")
+    summary.append("(c) retreat=\(trigger) storedJumpAtX0=\(jump) separationRelease=\(piece.separationRelease) Esep(x0)=\(separation) ledgerResiduals(2,4,8 substeps, frames 60-80)=\(residuals) separationReleaseRows=\(releases)")
+    print("HD6 " + summary.joined(separator: " | "))
+}
+
+/// Review H4: an asymmetric fan body (32 outline vertices plus a centre) whose outline is not symmetric under any
+/// rotation, so a wrong pose of the free reference form changes w_free.
+private func asymmetricRetreatBody(angle: Double, offset: Vec2, deform: (Vec2) -> Vec2 = { $0 }) throws -> (kernel: Kernel, posedRest: [Vec2]) {
+    let center = Vec2(x: 0.0, y: 0.3)
+    let outline = (0..<32).map { k -> Vec2 in
+        let p = 2.0 * Double.pi * Double(k) / 32.0
+        return center + Vec2(x: 0.2 * cos(p) + 0.04 * cos(2.0 * p), y: 0.1 * sin(p) + 0.015 * sin(3.0 * p))
+    }
+    let rest = outline + [center]
+    let (c, s) = (cos(angle), sin(angle))
+    let posed = rest.map { r -> Vec2 in
+        let u = r - center
+        return center + offset + Vec2(x: c * u.x - s * u.y, y: s * u.x + c * u.y)
+    }
+    let now = posed.map { deform($0 - center - offset) + center + offset }
+    let kernel = try fanKernel(boundary: Array(now.prefix(32)), center: now[32], mu: 60.0, mass: 2e-3, tau: 0.04, rest: rest)
+    return (kernel, Array(posed.prefix(32)))
+}
+
+/// The 1.x `SoftBalloon.restFrameRotation` fit transcribed on unit weights over the outline (the World's reading), and the
+/// rest outline posed with it: rotated about its centroid and moved to the current outline's centroid.
+private func transcribedFreeShape(now: [Vec2], rest: [Vec2]) -> [Vec2] {
+    let cNow = now.reduce(Vec2.zero, +) / Double(now.count), cRest = rest.reduce(Vec2.zero, +) / Double(rest.count)
+    var dot = 0.0, crs = 0.0
+    for (r0, p0) in zip(rest, now) {
+        let r = r0 - cRest, p = p0 - cNow
+        dot += r.x * p.x + r.y * p.y
+        crs += r.x * p.y - r.y * p.x
+    }
+    let len = (dot * dot + crs * crs).squareRoot()
+    let (c, s) = len > 1e-18 && len.isFinite ? (dot / len, crs / len) : (1.0, 0.0)
+    return rest.map { r0 in
+        let u = r0 - cRest
+        return cNow + Vec2(x: c * u.x - s * u.y, y: s * u.x + c * u.y)
+    }
+}
+
+private func testHF1FreeShapePose() throws {
+    // Review H4: the free reference form of the readings is the rest shape posed by the 1.x restFrameRotation fit. On an
+    // asymmetric body rigidly rotated by several angles (and moved) it must coincide with the rigidly posed rest outline
+    // (1e-12 m) and give q = 0 along every direction (1e-12); on a deformed state it must be bitwise the transcribed 1.x
+    // fit; and the controller's readings of a World frame must carry exactly this form.
+    var worstPose = 0.0, worstSqueeze = 0.0, frameChecks = 0
+    let directions = [Vec2(x: 1, y: 0), Vec2(x: 0, y: 1), Vec2(x: 0.6, y: 0.8), Vec2(x: -0.8, y: 0.6)]
+    for angle in [0.3, 1.2, 2.5, -2.0, Double.pi] {
+        let (kernel, posed) = try asymmetricRetreatBody(angle: angle, offset: Vec2(x: 0.05, y: -0.02))
+        var world = try World(bodies: [kernel], configuration: retreatConfiguration())
+        let free = world.retreatFreeShape(body: 0)
+        let pose = zip(free, posed).map { ($0 - $1).length }.max()!
+        let boundary = world.outerBoundary(body: 0).map { world.bodies[0].kernel.state.positions[$0] }
+        let squeeze = directions.map { abs(1.0 - P3RetreatController.projectedWidth(boundary, along: $0) / P3RetreatController.projectedWidth(free, along: $0)) }.max()!
+        worstPose = max(worstPose, pose)
+        worstSqueeze = max(worstSqueeze, squeeze)
+        try expect(pose <= 1e-12 && squeeze <= 1e-12, "HF1 angle \(angle): the free form must be the rigidly posed rest outline (\(pose) m) with q = 0 (\(squeeze))")
+        _ = try retreatFrames(&world, frames: 1, label: "HF1 angle \(angle)")
+        frameChecks += 1
+        try expect(world.retreat.lastReadings[0].freeShape == free, "HF1 angle \(angle): the controller readings must carry the posed free form")
+    }
+    // A deformed state (squashed along the rotated long axis and sheared): bitwise the transcribed fit.
+    let (kernel, _) = try asymmetricRetreatBody(angle: 0.9, offset: Vec2(x: -0.03, y: 0.01)) { u in Vec2(x: 0.8 * u.x + 0.05 * u.y, y: 1.1 * u.y) }
+    let world = try World(bodies: [kernel], configuration: retreatConfiguration())
+    let outline = world.outerBoundary(body: 0)
+    let transcribed = transcribedFreeShape(now: outline.map { kernel.state.positions[$0] }, rest: outline.map { kernel.reference.restPositions[$0] })
+    try expect(world.retreatFreeShape(body: 0) == transcribed, "HF1: on a deformed state the free form must be bitwise the transcribed 1.x fit")
+    print("HF1 angles=[0.3,1.2,2.5,-2.0,pi] worstPoseError=\(worstPose) worstAbsSqueezeAtRest=\(worstSqueeze) readingsChecked=\(frameChecks) deformedBitwise=true")
+}
+
+
+private func testH2LayerAtomicity() throws {
+    // H2: (a) a failed piece leaves the controller state, the RNG, the events, the flags and the waiting commands as they
+    // were (W16 squeeze, seed infeasible), and the next attempt recomputes the same frame, also when the failing frame
+    // carries a controller event (e: a spawned-behind return); (b) a split without an opposed
+    // contact (W22's wall push, slider 0) retreats nothing; (c) with both directions enabled the same seed draws the same
+    // layers; (d) setRetreatDisabled during a retreat returns the ball at once through the deferred state, and a sticky
+    // layer command resets the cause.
+    do {
+        let thickness = 1e-3, length = 0.01
+        let rail0 = (0...4).map { Vec2(x: Double($0) * length / 4.0, y: 0.0) }
+        let rail1 = rail0.map { $0 + Vec2(x: 0.0, y: thickness) }
+        let strip = try stripKernel(rail0: rail0, rail1: rail1)
+        let gap = 0.5 * hContact
+        let lower = movingRectangle(x0: -0.01, x1: 0.02, y0: -gap - 0.01, y1: -gap, velocity: Vec2(x: 0.0, y: 1.5))
+        let upper = movingRectangle(x0: -0.01, x1: 0.02, y0: thickness + gap, y1: thickness + gap + 0.01, velocity: Vec2(x: 0.0, y: -1.5))
+        var configuration = retreatConfiguration(squeeze: 0)
+        configuration.obstacles = [lower, upper]
+        var world = try World(bodies: [strip], configuration: configuration)
+        world.commandLayer(.front, body: 0, sticky: false)
+        let states = world.retreat.states, random = world.retreat.random, commands = world.retreat.commands
+        let result = world.step(dt: hSegment, substeps: 1, gravity: .zero)
+        try expect(result.stopReason == .seedInfeasible, "H2 (a): the squeeze must fail: \(result.stopReason)")
+        try expect(world.retreat.states == states && world.retreat.random == random && world.retreat.commands == commands && world.retreat.events.isEmpty
+                   && world.retreat.frames == 0 && world.layers == [.normal] && world.pairFilter.pendingLayers == [.front],
+                   "H2 (a): a failed piece must leave the controller and the waiting layer command unchanged")
+        let pending = world.retreat.pending!
+        _ = world.step(dt: hSegment, substeps: 1, gravity: .zero)
+        try expect(world.retreat.pending!.states == pending.states && world.retreat.pending!.random == pending.random, "H2 (a): the retry recomputes the same frame")
+        // (e) A controller event in a failing frame: a disc registered as spawned behind (no windows) returns at the next
+        // frame; that frame fails (the plates reach the strip), so the return, its layer and the cleared cause stay
+        // uncommitted.
+        // The W16 plates held still for the first 1 ms: the first frame (1 ms) commits, every piece of the second fails.
+        func heldPlate(_ y0: Double, _ y1: Double, _ v: Double) -> KinematicPolyline {
+            KinematicPolyline(vertices: [Vec2(x: -0.01, y: y0), Vec2(x: 0.02, y: y0), Vec2(x: 0.02, y: y1), Vec2(x: -0.01, y: y1)],
+                              keyframes: [KinematicKeyframe(time: 0.0, offset: .zero), KinematicKeyframe(time: 1e-3, offset: .zero), KinematicKeyframe(time: 1.001, offset: Vec2(x: 0.0, y: v))])
+        }
+        let lower2 = heldPlate(-gap - 0.01, -gap, 1.5), upper2 = heldPlate(thickness + gap, thickness + gap + 0.01, -1.5)
+        var spawned = retreatConfiguration(squeeze: 0)
+        spawned.obstacles = [lower2, upper2]
+        var mixed = try World(bodies: [strip, try layerDisc(center: Vec2(x: 0.5, y: 0.0))], configuration: spawned, layers: [.normal, .back])
+        mixed.registerSpawnedBehind(body: 1)
+        let first = mixed.step(dt: 1e-3, substeps: 1, gravity: .zero)
+        try expect(first.stopReason.isSuccess && mixed.retreat.states[1].reason == .spawnedBehind && mixed.layers == [.normal, .back], "H2 (e): the first frame registers the spawned-behind cause: \(first.stopReason)")
+        let failing = mixed.step(dt: hSegment, substeps: 1, gravity: .zero)
+        try expect(!failing.stopReason.isSuccess && mixed.retreat.pending?.events.map { eventName($0) } == ["return(1,spawnedBehind)"],
+                   "H2 (e): the second frame must fail with the return pending: \(failing.stopReason), \(String(describing: mixed.retreat.pending?.events))")
+        try expect(mixed.layers == [.normal, .back] && mixed.retreat.states[1].reason == .spawnedBehind && mixed.retreat.events.isEmpty && mixed.pairFilter.pendingLayers[1] == .normal,
+                   "H2 (e): the failed frame must leave the layer, the cause and the events committed before it: layers \(mixed.layers), reason \(String(describing: mixed.retreat.states[1].reason)), events \(mixed.retreat.events.count)")
+    }
+    do {
+        let body = try fanKernel(boundary: circle(center: .zero, radius: 0.005, count: 16), center: .zero, mu: 60.0, mass: 1e-4)
+        let gap = 0.5 * hContact
+        let wall = movingRectangle(x0: -0.005 - gap - 0.01, x1: -0.005 - gap, y0: -0.02, y1: 0.02, velocity: Vec2(x: 3e-3 / hSegment, y: 0.0), stop: hSegment)
+        var configuration = retreatConfiguration(squeeze: 0)
+        configuration.obstacles = [wall]
+        var world = try World(bodies: [body], configuration: configuration)
+        var splits = 0
+        for frame in 0..<12 {
+            let result = world.step(dt: hSegment, substeps: 1, gravity: .zero)
+            try expect(result.stopReason.isSuccess, "H2 (b) frame \(frame): \(result.stopReason)")
+            splits += result.splits
+        }
+        try expect(splits > 0 && world.retreat.events.isEmpty && world.layers == [.normal], "H2 (b): a split must not retreat: splits \(splits), events \(world.retreat.events.map(eventName))")
+    }
+    var draws: [[String]] = []
+    for seed in [UInt64(7), 7] {
+        var world = try pressWorld(squeeze: 50, holdBottom: 0.12)
+        var configuration = world.configuration
+        configuration.retreat = WorldRetreatConfiguration(settings: P3RetreatSettings(maxSqueezeSlider: 50, frontEnabled: true, behindEnabled: true, behindProbability: 50), seed: seed)
+        world = try World(bodies: world.bodies.map(\.kernel), configuration: configuration)
+        _ = try retreatFrames(&world, frames: 60, label: "H2 (c)")
+        draws.append(world.retreat.events.map(eventName))
+    }
+    try expect(draws[0] == draws[1] && !draws[0].isEmpty, "H2 (c): the same seed must draw the same layers: \(draws)")
+    do {
+        var world = try pressWorld(squeeze: 50, holdBottom: 0.12, liftAt: 2.0)
+        let records = try retreatFrames(&world, frames: 60, label: "H2 (d)") { w, frame in if frame == 50 { w.setRetreatDisabled(true, body: 0) } }
+        let names = records.flatMap { $0.events.map(eventName) }
+        let back = firstFrame(records, "disabledReturn")
+        try expect(back == 50 && names.last == "disabledReturn(0)" && world.layers == [.normal] && records[50].result.segments[0].pairTransitions.contains { $0.pair == .external(body: 0, external: 0) && $0.to == .deferred },
+                   "H2 (d): setRetreatDisabled must return the ball at the next frame through the deferred state: \(names), \(records[50].result.segments[0].pairTransitions)")
+        var sticky = try pressWorld(squeeze: 50, holdBottom: 0.12, liftAt: 2.0)
+        _ = try retreatFrames(&sticky, frames: 45, label: "H2 (d) sticky")
+        try expect(sticky.retreat.states[0].reason == .squeeze, "H2 (d): retreated before the sticky command")
+        sticky.commandLayer(.front, body: 0, sticky: true)
+        _ = try retreatFrames(&sticky, frames: 30, label: "H2 (d) sticky")
+        try expect(sticky.retreat.states[0].reason == nil && sticky.layers == [.front], "H2 (d): a sticky command resets the cause and holds the layer: \(String(describing: sticky.retreat.states[0].reason)) \(sticky.layers)")
+        print("H2 failedPieceAtomic=true splitNoRetreat=true sameSeedDraws=\(draws[0]) disabledReturnFrame=\(back!) stickyReset=true")
+    }
+    // (f) Review H1: the attempt of the trigger frame fails after the controller drew the retreat (its frame start runs,
+    // as in (a): a failed step leaves the World at the end of `prepareRetreatFrame`), and the retry decides differently:
+    // setRetreatDisabled arrives in between, or the retry takes a shorter dt so the 0.16 s squeeze delay is not met. The
+    // stale back-layer command of the failed attempt must be withdrawn: after the retry and over the next 60 frames the
+    // committed layer is behind exactly while the controller holds a cause.
+    var retries: [String] = []
+    do {
+        var probe = try pressWorld(squeeze: 50, holdBottom: 0.12)
+        let trigger = firstFrame(try retreatFrames(&probe, frames: 60, label: "H2 (f) probe"), "retreat")!
+        for variant in ["disable", "shorter dt"] {
+            var world = try pressWorld(squeeze: 50, holdBottom: 0.12)
+            _ = try retreatFrames(&world, frames: trigger, label: "H2 (f) \(variant)")
+            world.prepareRetreatFrame(dt: frameDt)
+            try expect(world.retreat.pending?.events.map(eventName) == ["retreat(0,behind,squeeze,[0])"] && world.pairFilter.pendingLayers == [.back] && world.layers == [.normal],
+                       "H2 (f) \(variant): the failed attempt draws the retreat: \(String(describing: world.retreat.pending?.events.map(eventName)))")
+            let before = world.retreat.events.count
+            let dt = variant == "disable" ? frameDt : frameDt / 8.0
+            if variant == "disable" { world.setRetreatDisabled(true, body: 0) }
+            let result = world.step(dt: dt, substeps: 2, gravity: .zero)
+            let events = Array(world.retreat.events[before...])
+            try expectLayerAtomicity(world, result, events: events, label: "H2 (f) \(variant) retry")
+            try expect(world.layers == [world.retreat.states[0].isRetreated ? .back : .normal] && world.pairFilter.pendingLayers == [nil],
+                       "H2 (f) \(variant): the retry must commit the layer of its own decision: layers \(world.layers), reason \(String(describing: world.retreat.states[0].reason)), events \(events.map(eventName))")
+            let expectedRetry = variant == "disable" ? ["retreat(0,behind,squeeze,[0])", "disabledReturn(0)"] : []
+            try expect(events.map(eventName) == expectedRetry && world.layers == [.normal], "H2 (f) \(variant): retry events \(events.map(eventName)), layers \(world.layers)")
+            let after = try retreatFrames(&world, frames: 60, label: "H2 (f) \(variant) after")
+            try expect(after.allSatisfy { $0.layers == [$0.state.isRetreated ? .back : .normal] },
+                       "H2 (f) \(variant): the committed layer must follow the controller cause: \(after.map { "\($0.layers[0]):\(String(describing: $0.state.reason))" })")
+            let names = after.flatMap { $0.events.map(eventName) }
+            try expect(variant == "disable" ? names.isEmpty : names == ["retreat(0,behind,squeeze,[0])", "return(0,squeeze)"],
+                       "H2 (f) \(variant): events after the retry \(names)")
+            retries.append("\(variant): retry=\(events.map(eventName)) after=\(names) endLayer=\(world.layers[0])")
+        }
+    }
+    print("H2-f staleLayerCommandWithdrawn " + retries.joined(separator: " | "))
+}
+
+/// Two light layer discs (0.2 g per particle, M = 5 g, weight 0.049 N < F_sep): A stands on the ground 2h above it, B is A
+/// shifted up so their material domains overlap by `fraction` of A's area; A starts behind and returns at t = 0.
+private func stackedWorld(fraction: Double, drive: WorldSeparationDrive?) throws -> World {
+    let a = try layerDiscLight(center: Vec2(x: 0.0, y: 0.02 + 2.0 * hContact))
+    let area = Geometry.netArea(positions: a.state.positions, rings: a.reference.rings)
+    var lower = 0.0, upper = 0.04
+    for _ in 0..<80 {
+        let middle = 0.5 * (lower + upper)
+        let overlap = materialOverlap(a.state.positions, a.reference.rings, a.state.positions.map { $0 + Vec2(x: 0.0, y: middle) }, a.reference.rings).area
+        if overlap > fraction * area { lower = middle } else { upper = middle }
+    }
+    let b = translated(a, by: Vec2(x: 0.0, y: 0.5 * (lower + upper)))
+    var configuration = WorldConfiguration(boundaryDrag: .decision270, ground: Ground(y: 0.0))
+    configuration.separationDrive = drive
+    var world = try World(bodies: [a, b], configuration: configuration, layers: [.back, .normal])
+    world.setLayer(.normal, body: 0)
+    return world
+}
+
+private func layerDiscLight(center: Vec2, radius: Double = 0.02, count: Int = 24) throws -> Kernel {
+    try fanKernel(boundary: circle(center: center, radius: radius, count: count), center: center, mu: 60.0, mass: 2e-4, tau: 0.04)
+}
+
+private let hGravity = Vec2(x: 0.0, y: -9.80665)
+
+private func testC13StackedRejoinSeparates() throws {
+    // C4 of P3-C1: stacked rejoin under gravity. Root cause: the saturated E_sep pushes with P_sep times the overlap chord,
+    // which vanishes as the overlap shrinks, so B settles on A at the chord where P_sep c = W_B and the pair stays deferred.
+    // Fix: the separation drive (minimum progress 0.2 m/s along the frozen centroid direction, force <= F_sep + W_A + W_B).
+    // Gate: with the drive the pair is admitted within 1 s for 30, 10 and 3 % overlap, centroid speed <= 0.7 m/s, vertex
+    // speed <= 1 m/s, no crossing, and the pair stays admitted; without it (P3-C1) it is still deferred after 1 s for all
+    // three.
+    var summary: [String] = []
+    for fraction in [0.30, 0.10, 0.03] {
+        var off = try stackedWorld(fraction: fraction, drive: nil)
+        var offSpeed = 0.0
+        for frame in 0..<120 {
+            let r = off.step(dt: frameDt, substeps: 2, gravity: hGravity)
+            try expect(r.stopReason.isSuccess, "C13 \(fraction) without drive frame \(frame): \(r.stopReason)")
+            for body in off.bodies { offSpeed = max(offSpeed, centroidVelocity(body.kernel.state).length) }
+        }
+        try expect(off.pairState(0, 1) == .deferred, "C13 \(fraction): without the drive the stacked pair must still be deferred after 1 s (the P3-C1 limitation): \(off.pairState(0, 1))")
+        var world = try stackedWorld(fraction: fraction, drive: .standard)
+        var admittedAt: Int?
+        var centroidSpeed = 0.0, vertexSpeed = 0.0, work = 0.0, drives = 0
+        for frame in 0..<150 {
+            let r = world.step(dt: frameDt, substeps: 2, gravity: hGravity)
+            try expect(r.stopReason.isSuccess && world.endStateViolation(world.bodies.map(\.kernel.state.positions)) == nil, "C13 \(fraction) frame \(frame): \(r.stopReason)")
+            for s in r.segments { work += s.separationDriveWork; drives += s.separationDrives }
+            // CD1's speed bounds apply to the separation (up to the admission); afterwards B may roll off A and fall.
+            if admittedAt == nil {
+                for body in world.bodies { centroidSpeed = max(centroidSpeed, centroidVelocity(body.kernel.state).length) }
+                vertexSpeed = max(vertexSpeed, maxVertexSpeed(world))
+            }
+            if admittedAt == nil && world.pairState(0, 1) == .admitted { admittedAt = frame }
+        }
+        guard let at = admittedAt else { throw TestFailure.assertion("C13 \(fraction): the drive must separate the stacked pair") }
+        let bLowest = world.bodies[1].kernel.state.positions.map(\.y).min()!, aHighest = world.bodies[0].kernel.state.positions.map(\.y).max()!
+        try expect(Double(at + 1) * frameDt <= 1.0 && centroidSpeed <= 0.7 && vertexSpeed <= 1.0 && world.pairState(0, 1) == .admitted,
+                   "C13 \(fraction): admitted at \(Double(at + 1) * frameDt) s, centroid speed \(centroidSpeed) (without drive \(offSpeed)), vertex speed \(vertexSpeed), drive work \(work), B lowest \(bLowest) vs A highest \(aHighest)")
+        summary.append("\(fraction): withoutDrive=deferred@1s(maxCentroidSpeed \(offSpeed)) admitted=\(Double(at + 1) * frameDt)s driveTerms=\(drives) driveWork=\(work) maxCentroidSpeed=\(centroidSpeed) maxVertexSpeed=\(vertexSpeed) endGap=\(bLowest - aHighest)")
+    }
+    print("C13 " + summary.joined(separator: " | "))
+}
+
+private func testC14ContainmentProgresses() throws {
+    // C5 of P3-C1: a small disc (r 8 mm) wholly inside B's material (r 30 mm, 36 edges), centred and 10 mm off centre,
+    // zero gravity. Root cause: A_ov = area(A) under any small translation, so grad A_ov is only A's own area gradient: no
+    // net force, E_sep only squeezes A. Fix: the separation drive (direction from A's centroid to B's, +y when they
+    // coincide). Gate: admitted within 1 s, never while a boundary vertex of A lies in B's material (checked here), no
+    // crossing after; without the drive still deferred after 1 s.
+    var summary: [String] = []
+    for offset in [0.0, 0.01] {
+        for drive in [nil, WorldSeparationDrive.standard] {
+            let a = try layerDisc(center: Vec2(x: offset, y: 0.0), radius: 0.008)
+            let b = try layerDisc(center: .zero, radius: 0.03, count: 36)
+            var configuration = WorldConfiguration(boundaryDrag: .decision270)
+            configuration.separationDrive = drive
+            var world = try World(bodies: [a, b], configuration: configuration, layers: [.back, .normal])
+            world.setLayer(.normal, body: 0)
+            var admittedAt: Int?
+            var speed = 0.0
+            for frame in 0..<120 {
+                let x0 = world.bodies.map(\.kernel.state.positions)
+                let contained = world.bodies[0].boundaryVertices.contains { World.pointInMaterial(x0[0][$0], rings: b.reference.rings, positions: x0[1]) }
+                let r = world.step(dt: frameDt, substeps: 2, gravity: .zero)
+                try expect(r.stopReason.isSuccess, "C14 \(offset) frame \(frame): \(r.stopReason)")
+                if contained && r.segments[0].pairTransitions.contains(where: { $0.to == .admitted }) { throw TestFailure.assertion("C14 \(offset): admitted while contained") }
+                if admittedAt == nil && world.pairState(0, 1) == .admitted { admittedAt = frame }
+                if admittedAt != nil { try expect(world.endStateViolation(world.bodies.map(\.kernel.state.positions)) == nil, "C14 \(offset) frame \(frame): crossing") }
+                speed = max(speed, maxVertexSpeed(world))
+            }
+            if drive == nil {
+                try expect(admittedAt == nil, "C14 \(offset): without the drive the contained pair must stay deferred (P3-C1)")
+            } else {
+                guard let at = admittedAt else { throw TestFailure.assertion("C14 \(offset): the drive must move the contained disc out") }
+                summary.append("offset=\(offset) admitted=\(Double(at + 1) * frameDt)s maxVertexSpeed=\(speed)")
+            }
+        }
+    }
+    print("C14 withoutDrive=deferred@1s " + summary.joined(separator: " | "))
+}
+
+private func testC15SeparationDriveTerms() throws {
+    // The separation drive in the World: the frozen force F = clamp(M_red (v_d h - (s(y) - s(x0))) / h^2, 0, F_d) against
+    // an independent evaluation, no term when the prediction already separates at v_d, the closed form -F (s - s0), central
+    // differences, equal and opposite forces, no row, and the ledger (with the drive's work booked the stacked fixture
+    // closes and shrinks with the substeps; the drive's work exceeds ten times the finest residual).
+    var world = try stackedWorld(fraction: 0.30, drive: .standard)
+    _ = world.step(dt: frameDt, substeps: 2, gravity: hGravity)
+    try expect(world.pairState(0, 1) == .deferred, "C15: the stacked pair must be deferred")
+    let h = 1.0 / 240.0
+    var summary: [String] = []
+    for upward in [0.0, 0.5] {
+        var bodies = world.bodies.map(\.kernel)
+        for k in bodies.indices { bodies[k].state.velocities = bodies[k].state.velocities.map { _ in Vec2(x: 0.0, y: k == 1 ? upward : 0.0) } }
+        let x0 = bodies.map(\.state.positions)
+        let y = bodies.indices.map { bodies[$0].globalInertialTarget(h: h, gravity: hGravity * world.weightRatio(body: $0)) }
+        let masses = bodies.map { $0.state.inverseMasses.reduce(0.0) { $0 + 1.0 / $1 } }
+        func centroid(_ x: [Vec2], _ k: Int) -> Vec2 { zip(x, bodies[k].state.inverseMasses).reduce(Vec2.zero) { $0 + $1.0 / $1.1 } / masses[k] }
+        let n = (centroid(x0[1], 1) - centroid(x0[0], 0)) / (centroid(x0[1], 1) - centroid(x0[0], 0)).length
+        let s0 = Vec2.dot(n, centroid(x0[1], 1) - centroid(x0[0], 0)), sy = Vec2.dot(n, centroid(y[1], 1) - centroid(y[0], 0))
+        let cap = 0.1 + (masses[0] + masses[1]) * 9.80665
+        let expected = min(max(masses[0] * masses[1] / (masses[0] + masses[1]) * (WorldSeparationDrive.standard.speed * h - (sy - s0)) / (h * h), 0.0), cap)
+        let terms = world.separationDriveTerms(.standard, x0: x0, y: y, h: h, gravity: hGravity)
+        if upward > 0.0 {
+            try expect(expected == 0.0 && terms.isEmpty, "C15 ahead: a pair predicted to separate faster than v_d gets no drive: \(expected), \(terms.count)")
+            summary.append("ahead: terms=0")
+            continue
+        }
+        try expect(terms.count == 1 && abs(terms[0].force - expected) <= 1e-9 * cap && abs(terms[0].cap - cap) <= 1e-12 && (terms[0].direction - n).length <= 1e-12,
+                   "C15 rest: force \(terms.first?.force ?? .nan) vs \(expected), cap \(terms.first?.cap ?? .nan) vs \(cap)")
+        let term = terms[0]
+        let layout = world.makeLayout(bodyIndices: [0, 1], external: [])
+        let positions = islandPositionsOf([x0[0], x0[1].map { $0 + n * 0.003 }])
+        let c = term.evaluate(positions: positions, offsetA: layout.particleOffsets[0], offsetB: layout.particleOffsets[1], dofByParticle: layout.dofByParticle)
+        let gradient = c.denseGradient(dofCount: layout.dofCount)
+        try expect(abs(c.energy - (-term.force * 0.003)) <= 1e-12 * term.force && c.rows.isEmpty, "C15: closed form \(c.energy), rows \(c.rows.count)")
+        let sumX = stride(from: 0, to: layout.dofCount, by: 2).reduce(0.0) { $0 + gradient[$1] }, sumY = stride(from: 1, to: layout.dofCount, by: 2).reduce(0.0) { $0 + gradient[$1] }
+        try expect(abs(sumX) <= 1e-12 * cap && abs(sumY) <= 1e-12 * cap, "C15: the drive must be equal and opposite: \(sumX), \(sumY)")
+        var worstFD = 0.0
+        for dof in stride(from: 0, to: layout.dofCount, by: 5) {
+            var plus = positions, minus = positions
+            let particle = layout.dofByParticle.firstIndex(of: dof - dof % 2)!
+            if dof % 2 == 0 { plus[particle].x += 1e-7; minus[particle].x -= 1e-7 } else { plus[particle].y += 1e-7; minus[particle].y -= 1e-7 }
+            let e = { (p: [Vec2]) in term.evaluate(positions: p, offsetA: layout.particleOffsets[0], offsetB: layout.particleOffsets[1], dofByParticle: layout.dofByParticle).energy }
+            worstFD = max(worstFD, abs((e(plus) - e(minus)) / 2e-7 - gradient[dof]) / cap)
+        }
+        try expect(worstFD <= 1e-7, "C15: central differences \(worstFD)")
+        summary.append("rest: force=\(term.force) expected=\(expected) cap=\(cap) direction=(\(n.x),\(n.y)) fd=\(worstFD)")
+    }
+    var runs: [UnifiedLedger] = []
+    for substeps in [8, 16, 32] {
+        // 10 % stacked, the 0.15 s before the admission (the admission's timing jumps with the substeps).
+        var w = try stackedWorld(fraction: 0.10, drive: .standard)
+        runs.append(try unifiedLedgerRun(&w, frames: 0...17, substeps: substeps, gravity: hGravity) { _, _ in })
+    }
+    let closure = try expectUnifiedClosure("C15 stacked drive", runs, matter: ["separationDriveWork"], firstOrder: true)
+    let unbooked = runs[2].residual + (runs[2].rows["separationDriveWork"] ?? 0.0)
+    print("C15 \(summary.joined(separator: " ")) \(closure) residualWithoutDriveWork=\(unbooked)")
+}
+
+/// Island positions of the two-body layout [0, 1] without external geometry.
+private func islandPositionsOf(_ bodies: [[Vec2]]) -> [Vec2] { bodies[0] + bodies[1] }
+
+private func testC16WindowSeparationTerms() throws {
+    // Window E_sep in the World: the assembly carries P_sep Hub(A_ov) of the deferred window pair (closed form, P_sep of the
+    // ball), its gradient matches central differences over the ball's DOFs and the window rate dE/dW . dW matches central
+    // differences of E(x, W(t)) in the window's translation; a translating window over a deferred disc books that work in
+    // `externalWork`, and the ledger closes (first order), which it does not without it.
+    let disc = try retreatDisc()
+    var world = try World(bodies: [disc], configuration: retreatConfiguration())
+    let rect = coveringWindow(disc, fraction: 0.2)
+    let moving = pathWindow([(0.0, rect), (1.0, translatedRectangle(rect, Vec2(x: -0.3, y: 0.0)))])
+    _ = try world.insertWindow(moving)
+    let frames = world.committedExternal
+    let layout = world.makeLayout(bodyIndices: [0], external: frames)
+    let positions = world.islandPositions(layout: layout, bodyPositions: [disc.state.positions], external: frames)
+    let overlap = world.windowOverlap(body: 0, external: 0, positions: [disc.state.positions], frames: frames)
+    let potential = world.windowSeparationPotential(body: 0)
+    let closed = separationClosedForm(area: overlap.area, normalAreas: [disc.reference.fillCurve.normalArea])
+    var system = emptySystem(layout.dofCount)
+    world.addSeparationTerms(layout: layout, positions: positions, to: &system)
+    try expect(abs(system.energy - closed.energy) <= 1e-12 * closed.energy && abs(potential.pressure - closed.pressure) <= 1e-15, "C16: energy \(system.energy) vs \(closed.energy)")
+    var worst = 0.0
+    for dof in stride(from: 0, to: layout.dofCount, by: 3) {
+        let particle = layout.dofByParticle.firstIndex(of: dof - dof % 2)!
+        var plus = disc.state.positions, minus = disc.state.positions
+        let step = 1e-8
+        if dof % 2 == 0 { plus[particle].x += step; minus[particle].x -= step } else { plus[particle].y += step; minus[particle].y -= step }
+        let fd = (world.windowSeparationEnergy(body: 0, external: 0, positions: [plus], frames: frames) - world.windowSeparationEnergy(body: 0, external: 0, positions: [minus], frames: frames)) / (2.0 * step)
+        worst = max(worst, abs(fd - system.gradient[dof]) / closed.pressure)
+    }
+    let frames1 = world.externalFrames(at: 1e-3)
+    let rate = world.windowSeparationRate(layout: layout, positions: positions, obstacle: 0, frame: frames[0], nodeChange: ExternalFrame.displacements(from: frames[0], to: frames1[0]))
+    let fdRate = world.windowSeparationEnergy(body: 0, external: 0, positions: [disc.state.positions], frames: frames1) - world.windowSeparationEnergy(body: 0, external: 0, positions: [disc.state.positions], frames: frames)
+    try expect(worst <= 1e-5 && abs(rate - fdRate) <= 1e-3 * abs(fdRate), "C16: gradient FD \(worst), rate \(rate) vs difference \(fdRate)")
+    var runs: [UnifiedLedger] = []
+    for substeps in [8, 16, 32] {
+        // The insertion is booked with the next piece (separationAdmission), so the ledger starts before it.
+        var w = try World(bodies: [disc], configuration: retreatConfiguration(ledger: true))
+        runs.append(try unifiedLedgerRun(&w, frames: 0...11, substeps: substeps) { world, frame in if frame == 0 { _ = try? world.insertWindow(moving) } })
+    }
+    let summary = try expectUnifiedClosure("C16 moving window over a deferred disc", runs, matter: ["externalWork", "separationAdmission"])
+    print("C16 E_sep=\(system.energy) closed=\(closed.energy) gradientFD=\(worst) rate=\(rate) difference=\(fdRate) \(summary)")
+}
+
 @main
 private enum WorldTestMain {
     static func main() {
@@ -11147,6 +12015,18 @@ private enum WorldTestMain {
             ("NB4 outer work bookkeeping", testNB4OuterWorkBookkeeping),
             ("NB5 ledger without unconverged gain", testNB5LedgerWithoutUnconvergedGain),
             ("NB6 frozen exhausted island with the diagnostic on and off", testNB6FrozenExhaustedIsland),
+            ("H2 layer atomicity, failed pieces, splits, seeded draws and commands", testH2LayerAtomicity),
+            ("HD1 squeeze retreat, recovery behind, dwell-limited return and H3 switch energy", testHD1SqueezeRetreatAndReturn),
+            ("HD2 slider 100 slides out without retreat", testHD2NoRetreatAtSlider100),
+            ("HD3 slider 0 retreats 0.16 s after the first opposed contact", testHD3SliderZero),
+            ("HD4 narrow slit and the free span", testHD4NarrowSlit),
+            ("HD5 window separation pushes an inserted window's ball out", testHD5WindowSeparationPushesOut),
+            ("HD6 cover retreat of an unsqueezed covered ball (Q64, HX2) and its return", testHD6CoverRetreatQ64),
+            ("C13 stacked rejoin under gravity separates with the drive (C4)", testC13StackedRejoinSeparates),
+            ("C14 contained pair progresses with the drive (C5)", testC14ContainmentProgresses),
+            ("C15 separation drive terms and ledger", testC15SeparationDriveTerms),
+            ("C16 window separation terms and moving-window ledger", testC16WindowSeparationTerms),
+            ("HF1 free reference form posed by the 1.x rest-frame fit", testHF1FreeShapePose),
         ]
         #else
         // -D GOLDEN_BASE: compiled against the base sources, prints the W50 hashes (the other gates need the new API).

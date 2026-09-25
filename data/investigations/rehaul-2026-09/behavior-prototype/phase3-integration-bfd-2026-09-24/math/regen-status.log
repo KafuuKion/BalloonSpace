@@ -30,7 +30,7 @@ R29|P3-B|R29|ok|phase3-integration-acd-2026-09-24/math/red-R29.diff
 R30|P3-B|R30|ok|phase3-integration-acd-2026-09-24/math/red-R30.diff
 R31|P3-B|R31|ok|phase3-integration-acd-2026-09-24/math/red-R31.diff
 R32|P3-B|R32|ok|phase3-integration-acd-2026-09-24/math/red-R32.diff
-R33|P3-B|R33|ok|phase3-integration-acd-2026-09-24/math/red-R33.diff
+R33|P3-B|R33|reanchored|phase3-integration-acd-2026-09-24/math/red-R33.diff
 R34|P3-B|R34|ok|phase3-integration-acd-2026-09-24/math/red-R34.diff
 R35|P3-B|R35|ok|phase3-integration-acd-2026-09-24/math/red-R35.diff
 R36|P3-B|R36|ok|phase3-integration-acd-2026-09-24/math/red-R36.diff
@@ -137,7 +137,7 @@ RC6|P3-C1|R116|ok|phase3-integration-acd-2026-09-24/math/red-RC6.diff
 RC7|P3-C1|R117|ok|phase3-integration-acd-2026-09-24/math/red-RC7.diff
 RC8|P3-C1|R118|ok|phase3-integration-acd-2026-09-24/math/red-RC8.diff
 RC9|P3-C1|R119|ok|phase3-integration-acd-2026-09-24/math/red-RC9.diff
-RC10|P3-C1|R120|ok|phase3-integration-acd-2026-09-24/math/red-RC10.diff
+RC10|P3-C1|R120|reanchored|phase3-integration-acd-2026-09-24/math/red-RC10.diff
 RC11|P3-C1|R121|ok|phase3-integration-acd-2026-09-24/math/red-RC11.diff
 RC12|P3-C1|R122|ok|phase3-integration-acd-2026-09-24/math/red-RC12.diff
 RC13|P3-C1|R123|ok|phase3-integration-acd-2026-09-24/math/red-RC13.diff
@@ -183,7 +183,7 @@ RD27|P3-D1|R137|ok|phase3-integration-acd-2026-09-24/math/red-RD27.diff
 RD28|P3-D1|R138|ok|phase3-integration-acd-2026-09-24/math/red-RD28.diff
 RD29|P3-D1|R139|ok|phase3-integration-acd-2026-09-24/math/red-RD29.diff
 RD30|P3-D1|R140|ok|phase3-integration-acd-2026-09-24/math/red-RD30.diff
-RD31|P3-D1|R141|ok|phase3-integration-acd-2026-09-24/math/red-RD31.diff
+RD31|P3-D1|R141|reanchored|phase3-integration-acd-2026-09-24/math/red-RD31.diff
 RD32|P3-D1|R142|ok|phase3-integration-acd-2026-09-24/math/red-RD32.diff
 RD33|P3-D1|R143|reanchored|phase3-integration-acd-2026-09-24/math/red-RD33.diff
 RD34|P3-D1|R144|ok|phase3-integration-acd-2026-09-24/math/red-RD34.diff
@@ -196,19 +196,19 @@ RD40|P3-D1|R150|ok|phase3-integration-acd-2026-09-24/math/red-RD40.diff
 RX1|集成|-|ok|phase3-integration-acd-2026-09-24/math/red-RX1.diff
 RX2|集成|-|ok|phase3-integration-acd-2026-09-24/math/red-RX2.diff
 RX3|集成|-|ok|phase3-integration-acd-2026-09-24/math/red-RX3.diff
-RX4|集成|-|reanchored|phase3-integration-acd-2026-09-24/math/red-RX4.diff
+RX4|集成|-|MANUAL|phase3-integration-acd-2026-09-24/math/red-RX4.diff: does not apply
 RX5|集成|-|reanchored|phase3-integration-acd-2026-09-24/math/red-RX5.diff
 RX6|集成|-|ok|phase3-integration-acd-2026-09-24/math/red-RX6.diff
 RX7|集成|-|MANUAL|phase3-integration-acd-2026-09-24/math/red-RX7.diff: does not apply
-RX8|集成|-|reanchored|phase3-integration-acd-2026-09-24/math/red-RX8.diff
+RX8|集成|-|MANUAL|phase3-integration-acd-2026-09-24/math/red-RX8.diff: does not apply
 RX9|集成|-|reanchored|phase3-integration-acd-2026-09-24/math/red-RX9.diff
 RX10|集成|-|reanchored|phase3-integration-acd-2026-09-24/math/red-RX10.diff
-RX11|集成|-|reanchored|phase3-integration-acd-2026-09-24/math/red-RX11.diff
-RX12|集成|-|reanchored|phase3-integration-acd-2026-09-24/math/red-RX12.diff
-RX13|集成|-|reanchored|phase3-integration-acd-2026-09-24/math/red-RX13.diff
-RX14|集成|-|reanchored|phase3-integration-acd-2026-09-24/math/red-RX14.diff
+RX11|集成|-|MANUAL|phase3-integration-acd-2026-09-24/math/red-RX11.diff: does not apply
+RX12|集成|-|MANUAL|phase3-integration-acd-2026-09-24/math/red-RX12.diff: does not apply
+RX13|集成|-|MANUAL|phase3-integration-acd-2026-09-24/math/red-RX13.diff: does not apply
+RX14|集成|-|MANUAL|phase3-integration-acd-2026-09-24/math/red-RX14.diff: does not apply
 RX15|集成|-|ok|phase3-integration-acd-2026-09-24/math/red-RX15.diff
-RX16|集成|-|ok|phase3-integration-acd-2026-09-24/math/red-RX16.diff
+RX16|集成|-|reanchored|phase3-integration-acd-2026-09-24/math/red-RX16.diff
 RX17|集成|-|reanchored|phase3-integration-acd-2026-09-24/math/red-RX17.diff
 RB1|BFD|R111|ok|boundary-drag-impl-2026-09-24/math/red-R111.diff
 RB2|BFD|R112|ok|boundary-drag-impl-2026-09-24/math/red-R112.diff

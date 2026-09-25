@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4758,7 +4758,6 @@
+@@ -4832,7 +4832,6 @@
              guard var cell = gas.cell(b) else { out.append(nil); continue }
              let input = WorldGasPieceInput.make(cell: cell, channel: gas.channels[b], pendingAfter: gas.channels[b].remaining(after: t1),
                                                  settings: gas.settings, from: t0, to: t1, holdFrame: gas.holdFrame)

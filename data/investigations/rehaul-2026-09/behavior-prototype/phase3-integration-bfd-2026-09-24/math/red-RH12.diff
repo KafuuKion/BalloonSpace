@@ -1,0 +1,12 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2483,9 +2483,6 @@
+                 }
+             }
+         }
+-        if !translated && configuration.windowSeparation && k >= configuration.obstacles.count {
+-            rate += windowSeparationRate(layout: layout, positions: positions, obstacle: k, frame: frames[k], nodeChange: nodeChange)
+-        }
+         return translated ? Vec2.dot(force, nodeChange[0]) : rate
+     }
+ 

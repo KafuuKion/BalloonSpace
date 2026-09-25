@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2625,7 +2625,7 @@
+@@ -2650,7 +2650,7 @@
          for b in bodies.indices {
              let kernel = bodies[b].kernel
              let f1 = kernel.fill, f0 = fills0[b]

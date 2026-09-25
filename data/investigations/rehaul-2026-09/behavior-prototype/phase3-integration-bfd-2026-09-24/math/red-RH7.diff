@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -5170,7 +5170,7 @@
+     func windowSeparationPairs(body b: Int) -> [Int] {
+         guard configuration.windowSeparation else { return [] }
+         let first = configuration.obstacles.count
+-        return (first..<externalCount).filter { !pairAdmitted[b][$0] && externalPairFilter(body: b, external: $0, pairFilter) }
++        return (first..<externalCount).filter { _ in false }
+     }
+ 
+     /// E_sep of a body-window pair: P_sep = F_sep / l_ref of the ball alone (P3ContactMath `pressure`, design C.2).

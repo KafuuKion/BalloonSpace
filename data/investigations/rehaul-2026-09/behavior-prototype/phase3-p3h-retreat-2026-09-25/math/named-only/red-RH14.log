@@ -1,0 +1,3 @@
+FAIL H2 layer atomicity, failed pieces, splits, seeded draws and commands: H2 (a): a failed piece must leave the controller and the waiting layer command unchanged
+FAIL HD1 squeeze retreat, recovery behind, dwell-limited return and H3 switch energy: HD1 frame 0: the controller events must be committed with the first piece of the frame only
+RESULT passed=0 failed=2 total=2

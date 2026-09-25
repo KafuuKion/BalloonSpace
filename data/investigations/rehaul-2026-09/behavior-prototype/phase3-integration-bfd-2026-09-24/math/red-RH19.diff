@@ -1,0 +1,10 @@
+--- a/World.swift
++++ b/World.swift
+@@ -4604,7 +4604,6 @@
+                         add(.external(body: b, external: k), old, .excluded, switched: -energy)
+                     } else if old == .deferred {
+                         let separation = separates ? windowSeparationEnergy(body: b, external: k, positions: x0, frames: frames) : 0.0
+-                        record.separationRelease -= separation
+                         add(.external(body: b, external: k), old, .excluded, separation: -separation)
+                     }
+                     pairAdmitted[b][k] = false

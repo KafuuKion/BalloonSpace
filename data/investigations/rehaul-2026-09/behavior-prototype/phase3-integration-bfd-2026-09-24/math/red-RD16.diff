@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4873,7 +4873,7 @@
+@@ -4947,7 +4947,7 @@
              let empty = n1 < WorldGasSettings.untieFraction * cell.standardMoles
                  && cell.liquidVolume < WorldGasSettings.untieFraction * cell.registration.standardVolume
              if empty {

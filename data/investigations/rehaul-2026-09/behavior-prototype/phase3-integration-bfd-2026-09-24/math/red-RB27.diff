@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3748,7 +3748,7 @@
+@@ -3787,7 +3787,7 @@
          let centroid = OrientationHold(particles: particles, masses: weights, reference: reference, polarInertia: polarInertia).centroid(positions)
          let reference = particles.map { p -> Vec2 in
              let d = positions[p] - centroid

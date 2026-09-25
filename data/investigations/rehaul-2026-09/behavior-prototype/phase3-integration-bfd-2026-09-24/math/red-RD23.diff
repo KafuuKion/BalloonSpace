@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4686,7 +4686,7 @@
+@@ -4760,7 +4760,7 @@
          let cell = gasCommandCell(body)
          let settings = gas.settings
          guard settings.ambientPressure > 0, settings.singleDeflateVolume > 0 else { return }

@@ -31,7 +31,7 @@ R29	P3-B	R29	外部功的权重导数项删去	W32	world-contact-phase2-2026-09-
 R30	P3-B	R30	窗口节点位移全部取第一个节点的位移（把resize当平移，反力点乘平移）	W32	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R30.diff）
 R31	P3-B	R31	ΔE_resample不记账	W33	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R31.diff）
 R32	P3-B	R32	弧上内部顶点放在半径r而不是r/cos(θ/2)（内接）	W27 W29	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R32.diff）
-R33	P3-B	R33	重力不乘`weightRatio`	W34	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R33.diff）
+R33	P3-B	R33	重力不乘`weightRatio`	W34	world-contact-phase2-2026-09-23/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-R33.diff相同）
 R34	P3-B	R34	`insertWindow`把新对直接记为已加入（任务要求的「不延迟直接加入」）	W35 W51	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R34.diff）
 R35	P3-B	R35	跨球目标图只用外环，孔环不作为E_AB的目标	W36	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R35.diff）
 R36	P3-B	R36	加入检查去掉「球边界点在多边形内」	W35 W51	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R36.diff）
@@ -138,7 +138,7 @@ RC6	P3-C1	R116	excluded→deferred时不记开启的E_sep	C2 C9	phase3-p3c1-laye
 RC7	P3-C1	R117	CCD的owner过滤失效（全部放行）	C1 C8	phase3-p3c1-layers-2026-09-24/README.md	上下文匹配（集成ACD的red-RC7.diff）
 RC8	P3-C1	R118	终点检查包含未加入的球对	C1 C8	phase3-p3c1-layers-2026-09-24/README.md	上下文匹配（集成ACD的red-RC8.diff）
 RC9	P3-C1	R119	排除的球对也合并岛	C1	phase3-p3c1-layers-2026-09-24/README.md	上下文匹配（集成ACD的red-RC9.diff）
-RC10	P3-C1	R120	E_sep雅可比丢掉第二只球的部分	C7	phase3-p3c1-layers-2026-09-24/README.md	上下文匹配（集成ACD的red-RC10.diff）
+RC10	P3-C1	R120	E_sep雅可比丢掉第二只球的部分	C7	phase3-p3c1-layers-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RC10.diff相同）
 RC11	P3-C1	R121	ℓ_ref取较大的球	C7	phase3-p3c1-layers-2026-09-24/README.md	上下文匹配（集成ACD的red-RC11.diff）
 RC12	P3-C1	R122	只在势垒范围之外（`E_AB(x0)=0`）才加入	C2	phase3-p3c1-layers-2026-09-24/README.md	上下文匹配（集成ACD的red-RC12.diff）
 RC13	P3-C1	R123	窗口对所有层都作用	C1	phase3-p3c1-layers-2026-09-24/README.md	上下文匹配（集成ACD的red-RC13.diff）
@@ -184,7 +184,7 @@ RD27	P3-D1	R137	斜坡目标不计液体	GS14	phase3-p3d1-gas-2026-09-24/README.
 RD28	P3-D1	R138	质量不含液体	GS14	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD28.diff）
 RD29	P3-D1	R139	自动充气与按住充气截到n_std而非气量目标	GS14	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD29.diff）
 RD30	P3-D1	R140	标准气量目标按当前环境的N(0.5)	GS7 GS14	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD30.diff）
-RD31	P3-D1	R141	惯性目标的重力用body的常数比而非W(n)/M(n)	GS15	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD31.diff）
+RD31	P3-D1	R141	惯性目标的重力用body的常数比而非W(n)/M(n)	GS15	phase3-p3d1-gas-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RD31.diff相同）
 RD32	P3-D1	R142	质量更新作用在已提交的World上（试探副本之前）	GS16	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD32.diff）
 RD33	P3-D1	R143	冻结现场的inputMoles记n0	GS16	phase3-p3d1-gas-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RD33.diff相同）
 RD34	P3-D1	R144	禁止过充时toMax在自动打结之前返回	GS11	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD34.diff）
@@ -197,19 +197,19 @@ RD40	P3-D1	R150	存档恢复按当前环境的N(0.5)而非固定n_std	GS7	phase3
 RX1	集成	-	摩擦帧的球对循环去掉加入判断（排除与延迟的球对也建跨球帧）	W62	本README	上下文匹配（集成ACD的red-RX1.diff）
 RX2	集成	-	摩擦帧的地面循环去掉地面对的加入判断（移除中的球仍建地面帧）	W62	本README	上下文匹配（集成ACD的red-RX2.diff）
 RX3	集成	-	摩擦帧的球对判断由「已加入」改为「过滤成立」（延迟的球对也建跨球帧）	W63	本README	上下文匹配（集成ACD的red-RX3.diff）
-RX4	集成	-	统一账本的输入行漏掉frictionInputWork	W64	本README	按改动行重锚（上下文变化，改动行与集成ACD的red-RX4.diff相同）
+RX4	集成	-	统一账本的输入行漏掉frictionInputWork	W64	本README	手工重生（tools/manual/RX4.py；P3-H把ledgerInput的第一行改成let input = ...，集成ACD的版本上下文与删去行都不符，改动行只比集成ACD的版本多let input = 前缀，故障相同）
 RX5	集成	-	统一账本的耗散行漏掉handDissipation	W64	本README	按改动行重锚（上下文变化，改动行与集成ACD的red-RX5.diff相同）
 RX6	集成	-	变质量更新从段起点移到求解之后（段终点）	W65	本README	上下文匹配（集成ACD的red-RX6.diff）
 RX7	集成	-	摩擦帧在段起点层级转换之前构造	W62	本README	手工重生（tools/manual/RX7.py；Newton上限NB-I3：808333c给advance、advancePiece加了失败链参数failed，集成ACD的版本上下文不符打不上，第一组是纯插入、不能按删去行重锚；改动行与集成ACD的版本相同）；预定门由集成ACD登记的W66改为W62（集成ACD全量红控中W62先FAIL，随后W63里World的前置条件使进程崩溃，W66没有运行）
-RX8	集成	-	统一账本的输入行漏掉separationAdmission	W67	本README	按改动行重锚（上下文变化，改动行与集成ACD的red-RX8.diff相同）
+RX8	集成	-	统一账本的输入行漏掉separationAdmission	W67	本README	手工重生（tools/manual/RX8.py；P3-H把ledgerInput的第一行改成let input = ...，集成ACD的版本上下文与删去行都不符，改动行只比集成ACD的版本多let input = 前缀，故障相同）
 RX9	集成	-	统一账本的耗散行漏掉massAccretionLoss	W67	本README	按改动行重锚（上下文变化，改动行与集成ACD的red-RX9.diff相同）
 RX10	集成	-	统一账本的输入行漏掉massOutflowKinetic	W67	本README	按改动行重锚（上下文变化，改动行与集成ACD的red-RX10.diff相同）
-RX11	集成	-	统一账本的输入行漏掉admissionEnergy	W67	本README	按改动行重锚（上下文变化，改动行与集成ACD的red-RX11.diff相同）
-RX12	集成	-	统一账本的输入行漏掉releaseEnergy	W67	本README	按改动行重锚（上下文变化，改动行与集成ACD的red-RX12.diff相同）
-RX13	集成	-	统一账本的输入行漏掉externalWork	W67	本README	按改动行重锚（上下文变化，改动行与集成ACD的red-RX13.diff相同）
-RX14	集成	-	统一账本的输入行漏掉resampleEnergy	W67	本README	按改动行重锚（上下文变化，改动行与集成ACD的red-RX14.diff相同）
+RX11	集成	-	统一账本的输入行漏掉admissionEnergy	W67	本README	手工重生（tools/manual/RX11.py；P3-H把ledgerInput的第一行改成let input = ...，集成ACD的版本上下文与删去行都不符，改动行只比集成ACD的版本多let input = 前缀，故障相同）
+RX12	集成	-	统一账本的输入行漏掉releaseEnergy	W67	本README	手工重生（tools/manual/RX12.py；P3-H把ledgerInput的第一行改成let input = ...，集成ACD的版本上下文与删去行都不符，改动行只比集成ACD的版本多let input = 前缀，故障相同）
+RX13	集成	-	统一账本的输入行漏掉externalWork	W67	本README	手工重生（tools/manual/RX13.py；P3-H把ledgerInput的第一行改成let input = ...，集成ACD的版本上下文与删去行都不符，改动行只比集成ACD的版本多let input = 前缀，故障相同）
+RX14	集成	-	统一账本的输入行漏掉resampleEnergy	W67	本README	手工重生（tools/manual/RX14.py；P3-H把ledgerInput的第一行改成let input = ...，集成ACD的版本上下文与删去行都不符，改动行只比集成ACD的版本多let input = 前缀，故障相同）
 RX15	集成	-	摩擦帧的窗与折线循环也为排除的球与窗对建帧（窗在另一层级时仍有窗摩擦）	W62	本README	上下文匹配（集成ACD的red-RX15.diff）
-RX16	集成	-	有对的转换的段不记frictionDissipation	W67	本README	上下文匹配（集成ACD的red-RX16.diff）
+RX16	集成	-	有对的转换的段不记frictionDissipation	W67	本README	按改动行重锚（上下文变化，改动行与集成ACD的red-RX16.diff相同）
 RX17	集成	-	统一账本的耗散行漏掉dragDissipation	W67	本README	按改动行重锚（上下文变化，改动行与集成ACD的red-RX17.diff相同）
 RB1	BFD	R111	`λ`按0处理（BR1）	BM6	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R111.diff）
 RB2	BFD	R112	`β`漏`P_ref`（BR2）	BM4	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R112.diff）
@@ -282,3 +282,24 @@ RN7	Newton上限	-	outerBudgetExhausted的冻结现场不填exhaustedIsland	NB6	
 RN8	Newton上限	-	段诊断的extendedOuterIterations不计被合并取代（superseded）的岛求解	NB4	newton-budget-impl-2026-09-25/README.md	新增（tools/manual/RN8.py，独立审查N2）
 RN9	Newton上限	-	岛合并时不把被取代的求解标为superseded	NB4	newton-budget-impl-2026-09-25/README.md	新增（tools/manual/RN9.py，独立审查N2）
 RN10	Newton上限	-	exhaustedIsland改回取逐outer诊断字段（诊断关时q为NaN、各球最大修正为空）	NB6	newton-budget-impl-2026-09-25/README.md	新增（tools/manual/RN10.py，独立审查N3）
+RH1	P3-H	-	挤压、压扁与遮盖返回去掉0.35s最短停留（设计RH1，改P3RetreatController.swift）	HD1 HD6	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH1.py）
+RH2	P3-H	-	过滤重新成立的球窗对（返回）不经严格合法检查直接加入（设计RH2）	HD6	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH2.py）
+RH3	P3-H	-	拆分的失败段把全部球送到后层（求解器决定退避，设计RH3）	H2	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH3.py）
+RH4	P3-H	-	自由缝宽判据默认关闭（freeSpanReleaseFactor=0，1.x默认，设计RH4，改P3RetreatController.swift）	HD4	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH4.py）
+RH6	P3-H	-	H3把切换后的动能预期写成来自releaseEnergy（不超过|releaseEnergy|），正确实现下变红（设计RH6，改WorldTests.swift）	HD1	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH6.py）
+RH7	P3-H	-	延迟球窗对的E_sep不进能量（开关仍记账）	HD5 C16	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH7.py）
+RH8	P3-H	-	遮盖退避也要求挤压达到门限（1.x口径，与Q64相反，改P3RetreatController.swift）	HD6	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH8.py）
+RH9	P3-H	-	从不生成分离驱动项	C13 C14	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH9.py）
+RH10	P3-H	-	分离驱动的功不进账本输入	C15	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH10.py）
+RH11	P3-H	-	分离驱动方向由b指向a（把两球推向一起）	C13 C14 C15	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH11.py）
+RH12	P3-H	-	移动窗口经延迟对E_sep做的功不进外部功率	C16	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH12.py）
+RH13	P3-H	-	控制器直接改已提交层级（不等下一段起点的命令，段失败也已改层）	H2	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH13.py）
+RH14	P3-H	-	控制器帧在帧首即提交（不随首段提交）	H2 HD1	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH14.py）
+RH15	P3-H	-	插入窗口开启的E_sep不记账	HD5 C16	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH15.py）
+RH16	P3-H	-	分离驱动上限不含重量（F_d只取F_sep）	C15	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH16.py）
+RH17	P3-H	-	分离驱动不看预测进度，总以上限推	C15	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH17.py）
+RH18	P3-H	-	重算控制器帧前不撤回上一次未提交帧写进pendingLayers的层级命令（独立审查H1）	H2	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH18.py）
+RH19	P3-H	-	窗口对deferred→excluded（遮盖退避、换层）不记separationRelease=-E_sep(x0)（独立审查H2）	HD6	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH19.py）
+RH20	P3-H	-	自由参考形不按restFrameRotation旋转到当前朝向（只平移，独立审查H4）	HF1	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH20.py）
+RH21	P3-H	-	自由参考形的restFrameRotation角度取反（独立审查H4）	HF1	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH21.py）
+RH22	P3-H	-	窗口对admitted→excluded（挤压退避）不记releaseEnergy=-E_AW(x0)，转换仍带switchedEnergy（独立审查H3）	HD1	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH22.py）

@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1578,7 +1578,7 @@
+@@ -1600,7 +1600,7 @@
                  shapeEnergy: configuration.shapeEnergy,
                  includeDrag: includeDrag
              )

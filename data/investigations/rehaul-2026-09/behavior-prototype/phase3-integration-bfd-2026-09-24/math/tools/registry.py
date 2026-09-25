@@ -69,6 +69,34 @@ n_rows = {
 }
 n_source = {name: "设计5.3节" for name in ("RN1", "RN2", "RN3", "RN4", "RN5")}
 n_source.update({name: "独立审查%s" % review for name, review in (("RN6", "N1"), ("RN7", "N3"), ("RN8", "N2"), ("RN9", "N2"), ("RN10", "N3"))})
+# P3-H (phase3-p3h-retreat-2026-09-25): the retreat controller in the World, window separation and the separation drive.
+# RH5 of the design (crush dwell 0.16 s) is the P3-M red control RR3 of phase3-math-2026-09-23/gas (the controller is unchanged).
+h_rows = {
+    "RH1": ("挤压、压扁与遮盖返回去掉0.35s最短停留（设计RH1，改P3RetreatController.swift）", "HD1 HD6"),
+    "RH2": ("过滤重新成立的球窗对（返回）不经严格合法检查直接加入（设计RH2）", "HD6"),
+    "RH3": ("拆分的失败段把全部球送到后层（求解器决定退避，设计RH3）", "H2"),
+    "RH4": ("自由缝宽判据默认关闭（freeSpanReleaseFactor=0，1.x默认，设计RH4，改P3RetreatController.swift）", "HD4"),
+    "RH6": ("H3把切换后的动能预期写成来自releaseEnergy（不超过|releaseEnergy|），正确实现下变红（设计RH6，改WorldTests.swift）", "HD1"),
+    "RH7": ("延迟球窗对的E_sep不进能量（开关仍记账）", "HD5 C16"),
+    "RH8": ("遮盖退避也要求挤压达到门限（1.x口径，与Q64相反，改P3RetreatController.swift）", "HD6"),
+    "RH9": ("从不生成分离驱动项", "C13 C14"),
+    "RH10": ("分离驱动的功不进账本输入", "C15"),
+    "RH11": ("分离驱动方向由b指向a（把两球推向一起）", "C13 C14 C15"),
+    "RH12": ("移动窗口经延迟对E_sep做的功不进外部功率", "C16"),
+    "RH13": ("控制器直接改已提交层级（不等下一段起点的命令，段失败也已改层）", "H2"),
+    "RH14": ("控制器帧在帧首即提交（不随首段提交）", "H2 HD1"),
+    "RH15": ("插入窗口开启的E_sep不记账", "HD5 C16"),
+    "RH16": ("分离驱动上限不含重量（F_d只取F_sep）", "C15"),
+    "RH17": ("分离驱动不看预测进度，总以上限推", "C15"),
+    "RH18": ("重算控制器帧前不撤回上一次未提交帧写进pendingLayers的层级命令（独立审查H1）", "H2"),
+    "RH19": ("窗口对deferred→excluded（遮盖退避、换层）不记separationRelease=-E_sep(x0)（独立审查H2）", "HD6"),
+    "RH20": ("自由参考形不按restFrameRotation旋转到当前朝向（只平移，独立审查H4）", "HF1"),
+    "RH21": ("自由参考形的restFrameRotation角度取反（独立审查H4）", "HF1"),
+    "RH22": ("窗口对admitted→excluded（挤压退避）不记releaseEnergy=-E_AW(x0)，转换仍带switchedEnergy（独立审查H3）", "HD1"),
+}
+p3h_manual = "手工重生（tools/manual/{name}.py；P3-H把ledgerInput的第一行改成let input = ...，集成ACD的版本上下文与删去行都不符，改动行只比集成ACD的版本多let input = 前缀，故障相同）"
+for name in ("RX4", "RX8", "RX11", "RX12", "RX13", "RX14"):
+    manual[name] = p3h_manual.format(name=name)
 status = {l.split("|")[0]: l.strip().split("|") for l in open(status_file) if l.strip()}
 lines = ["新编号\t原轨\t原编号\t故障\t预定变红的门\t故障描述来源\tdiff重生"]
 for name, st in status.items():
@@ -106,4 +134,6 @@ for name, (fault, gate) in y_rows.items():
 for name, (fault, gate) in n_rows.items():
     lines.append("\t".join([name, "Newton上限", "-", fault, gate, "newton-budget-impl-2026-09-25/README.md",
                              "新增（tools/manual/%s.py，%s）" % (name, n_source[name])]))
+for name, (fault, gate) in h_rows.items():
+    lines.append("\t".join([name, "P3-H", "-", fault, gate, "phase3-p3h-retreat-2026-09-25/README.md", "新增（tools/manual/%s.py）" % name]))
 open(out, "w").write("\n".join(lines) + "\n")

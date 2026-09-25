@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2955,7 +2955,7 @@
+@@ -2991,7 +2991,7 @@
  
      /// Advances [time, time+h], first cut at the interior keyframes of the external motion (pieces keep their local h).
      private mutating func advance(h: Double, gravity: Vec2, segments: inout [WorldSegmentDiagnostic], splits: inout [WorldStopReason], failed: inout [WorldFailedPiece]) -> WorldFrozenSegment? {

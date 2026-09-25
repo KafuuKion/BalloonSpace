@@ -306,6 +306,16 @@ struct WorldConfiguration {
     var frictionCreepSpeed: Double = FrictionCoefficient.defaultCreepSpeed
     /// Addendum A.2.9: rotation settings at construction; changed while running only through `World.setHandRotation`.
     var handRotation: HandRotationSettings = .allowed
+    /// Phase 3 H (design H.2, H.3): the retreat controller (P3-M `P3RetreatController`) run at every frame start on the
+    /// committed readings, its layer events applied at the first piece of the frame and committed with it. nil runs no
+    /// controller (every earlier gate).
+    var retreat: WorldRetreatConfiguration?
+    /// Phase 3 H: deferred body-window pairs whose domains overlap get the saturated separation potential E_sep with the
+    /// window's polygon (design C.2, H.2 "返回后仍重叠的对由E_sep推出", HD5). false keeps the P3-C1 rule (a deferred window
+    /// pair enters no energy, W35).
+    var windowSeparation: Bool = false
+    /// Phase 3 H (C4 and C5 of P3-C1): the one-sided separation drive of deferred body pairs; nil keeps the P3-C1 E_sep alone.
+    var separationDrive: WorldSeparationDrive?
 }
 
 /// Boundary drag parameters the World passes to each body's Kernel (design 2.2, addendum A.1). The low-speed terms left
@@ -741,6 +751,11 @@ struct WorldSegmentDiagnostic {
     /// Addendum A.2.7: orientation-hold readings at x1 (with `diagnostics.segmentState`); their work and dissipation are in
     /// `handWork` and `handDissipation`.
     var orientationReadings: [WorldOrientationReading] = []
+    /// Phase 3 H: separation drive terms of this piece and the work they did on the bodies, E_d(x0) - E_d(x1) (an input,
+    /// J; NaN with the ledger off), and the retreat events committed with this piece (the first piece of their frame).
+    var separationDrives: Int = 0
+    var separationDriveWork: Double = 0.0
+    var retreatEvents: [WorldRetreatEvent] = []
 }
 
 /// Relative normal displacement constraint n.[(z_p-x0_p)-((1-s)(z_a-x0_a)+s(z_b-x0_b))] >= 0 built from the earliest
@@ -994,6 +1009,12 @@ struct World {
     private(set) var pairFilter: WorldPairFilter
     /// Phase 3 D1 single-cell gas (WorldGas.swift): cells, rate channels, settings and events; written with the body state.
     private(set) var gas = WorldGas()
+    /// Phase 3 H retreat controller state (`WorldRetreat`): per-body timers and cause, the RNG, the flags and commands, the
+    /// frame computed at the frame start and every committed event; written with the body state.
+    private(set) var retreat: WorldRetreat
+    /// Phase 3 H: separation drive terms frozen at the start of the piece being solved (set on the trial only, cleared
+    /// before the commit, so a committed World never carries them and `storedEnergy` never sees them).
+    private(set) var pieceDrives: [WorldSeparationDriveTerm] = []
     /// Derived solver data only (see `WorldPatternCache`), never part of the committed state.
     let patternCache: WorldPatternCache
 
@@ -1067,6 +1088,7 @@ struct World {
         self.inputStartGrabs = kernels.map(\.grab)
         self.hands = HandInputs(holdMode: configuration.inputHoldMode, bodyCount: kernels.count, rotation: configuration.handRotation)
         self.pairFilter = WorldPairFilter(layers: layers ?? Array(repeating: .normal, count: kernels.count))
+        self.retreat = WorldRetreat(bodyCount: kernels.count, seed: configuration.retreat?.seed ?? 0)
         self.quadratures = configuration.obstacles.map {
             KinematicQuadrature(polyline: $0, spacing: configuration.kinematicQuadratureSpacing)
         }
@@ -2461,6 +2483,9 @@ struct World {
                 }
             }
         }
+        if !translated && configuration.windowSeparation && k >= configuration.obstacles.count {
+            rate += windowSeparationRate(layout: layout, positions: positions, obstacle: k, frame: frames[k], nodeChange: nodeChange)
+        }
         return translated ? Vec2.dot(force, nodeChange[0]) : rate
     }
 
@@ -2698,6 +2723,7 @@ struct World {
         for b in bodies.indices where externalPairFilter(body: b, external: k, pairFilter) {
             let check = pairBlock(body: b, external: k, positions: positions, frames: frames)
             pairEvents.append(WorldPairEvent(time: time, body: b, external: k, admitted: false, block: check.block, energy: check.energy))
+            if configuration.windowSeparation { pairFilter.insertedSeparation += windowSeparationEnergy(body: b, external: k, positions: positions, frames: frames) }
         }
         return k
     }
@@ -2811,6 +2837,8 @@ struct World {
             }
         }
         let y = trial.bodies.indices.map { trial.bodies[$0].kernel.globalInertialTarget(h: h, gravity: gravity * trial.weightRatio(body: $0)) }
+        // Phase 3 H: the separation drive of every body pair still deferred after the transitions, frozen at x0 and y.
+        if let drive = configuration.separationDrive { trial.pieceDrives = trial.separationDriveTerms(drive, x0: x0, y: y, h: h, gravity: gravity) }
         var seedRounds = 0
         var seedConstraints: [WorldSeedConstraint] = []
         func failure(_ reason: WorldStopReason, iterate: [[Vec2]], event: WorldSeedConstraint?) -> SegmentOutcome {
@@ -2871,6 +2899,9 @@ struct World {
         }
         let unrecorded = trial.unrecordedGrabChange(grabs0: inputStartGrabs)
         precondition(unrecorded == nil, "a grab changes vertex or compliance only through a recorded event (body \(unrecorded ?? -1))")
+        // Phase 3 H: the separation drive terms of the piece and their work E_d(x0) - E_d(x1) (exact for the linear E_d).
+        let driveTerms = trial.pieceDrives
+        let driveWork = diagnostics.ledger ? driveTerms.reduce(0.0) { $0 + $1.energy(x0[$1.a], x0[$1.b]) - $1.energy(x[$1.a], x[$1.b]) } : .nan
         let ledgerStarted = clock()
         // The path rule integrates dE/dW . dW along the chord, or, for external geometry the chord meets when the
         // polyline certified the piece, along the polyline's only leg with external motion (x0, W0) -> (z, W1).
@@ -2904,6 +2935,8 @@ struct World {
         trial.inputs.clearGrabSwitches()
         trial.hands.commitPiece()
         let gasEvents = trial.commitGasPiece(gasPiece, at: t1)
+        trial.pieceDrives = []
+        let retreatEvents = trial.commitRetreatFrame()
         self = trial
         var diagnostic = segmentDiagnostic(solution: solution, reason: solution.stopReason, positions: x, h: h, cpuStarted: cpuStarted)
         diagnostic.splitDepth = splitDepth
@@ -2936,6 +2969,9 @@ struct World {
         if let handRecord { handRecord.apply(to: &diagnostic) }
         diagnostic.frictionFrames = friction.count
         diagnostic.frictionDissipation = frictionDissipation
+        diagnostic.separationDrives = driveTerms.count
+        diagnostic.separationDriveWork = driveTerms.isEmpty ? 0.0 : driveWork
+        diagnostic.retreatEvents = retreatEvents
         diagnostic.frictionInputWork = frictionInputWork
         if !gas.isEmpty {
             diagnostic.gasInputWork += gasWork
@@ -2996,6 +3032,9 @@ struct World {
             record.reason = .nonFiniteState
             return WorldStepResult(stopReason: .nonFiniteState, segments: segments, failure: record)
         }
+        // Phase 3 H: the retreat controller reads the committed state of the last frame; its layer commands take effect at
+        // the first piece start of this frame and its state is committed with that piece.
+        if configuration.retreat != nil { prepareRetreatFrame(dt: dt) }
         inputs.layOut(at: inputTime, frame: dt, fills: bodies.map(\.kernel.fill))
         hands.layOut(at: inputTime, frame: dt)
         layOutGas(at: inputTime, frame: dt)
@@ -4268,6 +4307,9 @@ struct WorldPairFilter {
     var pendingRemoving: [Bool?]
     /// Every transition in order (body pairs, then body-external pairs, then ground pairs at each piece start).
     var transitions: [WorldPairTransition] = []
+    /// Phase 3 H (`windowSeparation`): E_sep that windows inserted since the last committed piece switched on at the
+    /// committed state, booked as `separationAdmission` by the next piece start.
+    var insertedSeparation = 0.0
 
     init(layers: [WorldLayer]) {
         self.layers = layers
@@ -4418,6 +4460,20 @@ extension World {
                 terms.append(separationPotential(a, b).evaluate(overlap: overlap, dofByParticle: layout.dofByParticle))
             }
         }
+        // Phase 3 H: deferred body-window pairs (`windowSeparation`) and the separation drive of the piece being solved.
+        if configuration.windowSeparation {
+            for local in layout.bodyIndices.indices {
+                for k in windowSeparationPairs(body: layout.bodyIndices[local]) {
+                    let overlap = PolygonOverlapMath.overlap(positions: positions, first: layout.bodyRings[local], second: [Ring(indices: layout.obstacleCornerNodes[k], role: .outer)])
+                    if overlap.area <= 0.0 { continue }
+                    terms.append(windowSeparationPotential(body: layout.bodyIndices[local]).evaluate(overlap: overlap, dofByParticle: layout.dofByParticle))
+                }
+            }
+        }
+        for term in pieceDrives {
+            guard let first = layout.bodyIndices.firstIndex(of: term.a), let second = layout.bodyIndices.firstIndex(of: term.b) else { continue }
+            terms.append(term.evaluate(positions: positions, offsetA: layout.particleOffsets[first], offsetB: layout.particleOffsets[second], dofByParticle: layout.dofByParticle))
+        }
         return terms
     }
 
@@ -4443,9 +4499,15 @@ extension World {
         return overlap.area > 0.0 ? separationPotential(a, b).energy(area: overlap.area) : 0.0
     }
 
-    /// Sum of E_sep over the deferred body pairs at `positions`.
+    /// Sum of E_sep over the deferred body pairs at `positions` (with `windowSeparation`, also the deferred body-window
+    /// pairs at the committed frames).
     func separationEnergy(positions: [[Vec2]]) -> Double {
-        deferredBodyPairs.reduce(0.0) { $0 + separationEnergy($1.0, $1.1, positions: positions) }
+        let bodyPairs = deferredBodyPairs.reduce(0.0) { $0 + separationEnergy($1.0, $1.1, positions: positions) }
+        guard configuration.windowSeparation else { return bodyPairs }
+        let frames = committedExternal
+        return bodies.indices.reduce(bodyPairs) { total, b in
+            windowSeparationPairs(body: b).reduce(total) { $0 + windowSeparationEnergy(body: b, external: $1, positions: positions, frames: frames) }
+        }
     }
 
     // MARK: CCD pair filter
@@ -4531,6 +4593,8 @@ extension World {
         for b in bodies.indices {
             for k in 0..<externalCount {
                 let old = Self.state(filter: externalPairFilter(body: b, external: k, before), admitted: pairAdmitted[b][k])
+                // Phase 3 H: with `windowSeparation` a window pair carries E_sep while deferred, booked like a body pair's.
+                let separates = configuration.windowSeparation && k >= configuration.obstacles.count
                 if !externalPairFilter(body: b, external: k, pairFilter) {
                     if old == .admitted {
                         let layout = makeLayout(bodyIndices: [b], external: frames)
@@ -4539,15 +4603,19 @@ extension World {
                         record.releaseEnergy -= energy
                         add(.external(body: b, external: k), old, .excluded, switched: -energy)
                     } else if old == .deferred {
-                        add(.external(body: b, external: k), old, .excluded)
+                        let separation = separates ? windowSeparationEnergy(body: b, external: k, positions: x0, frames: frames) : 0.0
+                        record.separationRelease -= separation
+                        add(.external(body: b, external: k), old, .excluded, separation: -separation)
                     }
                     pairAdmitted[b][k] = false
                     continue
                 }
                 if old == .admitted { continue }
                 let check = pairBlock(body: b, external: k, positions: x0, frames: frames)
+                let separation = separates ? windowSeparationEnergy(body: b, external: k, positions: x0, frames: frames) : 0.0
                 if old == .excluded {
-                    add(.external(body: b, external: k), .excluded, .deferred, block: check.block)
+                    record.separationAdmission += separation
+                    add(.external(body: b, external: k), .excluded, .deferred, block: check.block, separation: separation)
                     pairEvents.append(WorldPairEvent(time: time, body: b, external: k, admitted: false, block: check.block, energy: check.energy))
                 }
                 guard check.block == nil else { continue }
@@ -4555,7 +4623,8 @@ extension World {
                 let event = WorldPairEvent(time: time, body: b, external: k, admitted: true, block: nil, energy: check.energy)
                 record.externalAdmissions.append(event)
                 pairEvents.append(event)
-                add(.external(body: b, external: k), .deferred, .admitted, switched: check.energy ?? 0.0)
+                if separates { record.separationRelease -= separation }
+                add(.external(body: b, external: k), .deferred, .admitted, switched: check.energy ?? 0.0, separation: separates ? -separation : 0.0)
             }
         }
         if configuration.ground != nil {
@@ -4582,6 +4651,11 @@ extension World {
                 pairFilter.groundAdmitted[b] = true
                 add(.ground(body: b), .deferred, .admitted, switched: energy)
             }
+        }
+        // Phase 3 H: E_sep switched on by windows inserted since the last committed piece (`insertWindow`).
+        if pairFilter.insertedSeparation != 0.0 {
+            record.separationAdmission += pairFilter.insertedSeparation
+            pairFilter.insertedSeparation = 0.0
         }
         pairFilter.transitions.append(contentsOf: record.transitions)
         return record
@@ -4919,8 +4993,10 @@ extension WorldSegmentDiagnostic {
     /// E_OH(x0; after) - E_OH(x0; before) and its target work) and the kinetic energy the gas outflow carries away
     /// (`massOutflowKinetic`, <= 0). NaN with the ledger off.
     var ledgerInput: Double {
-        externalWork + frictionInputWork + resampleEnergy + admissionEnergy + releaseEnergy + separationAdmission + separationRelease
+        let input = externalWork + frictionInputWork + resampleEnergy + admissionEnergy + releaseEnergy + separationAdmission + separationRelease
             + gasInputWork + handWork + (gas?.massOutflowKinetic ?? 0.0)
+        // Phase 3 H: the separation drive's work (only when a drive term acted, so every earlier piece is bitwise unchanged).
+        return separationDrives > 0 ? input + separationDriveWork : input
     }
 
     /// Every dissipation row of the piece (J, >= 0): air drag (`dragDissipation`: the decision 270 part and, from the
@@ -4931,5 +5007,418 @@ extension WorldSegmentDiagnostic {
     /// holds E_grab, E_OH and E_sep but no dissipation potential); it contains only the implicit Euler numerical dissipation.
     var ledgerDissipation: Double {
         dragDissipation + materialDissipation + frictionDissipation + handDissipation + (gas?.massAccretionLoss ?? 0.0)
+    }
+}
+
+// MARK: Phase 3 H retreat controller, window separation and the separation drive (design H.2, H.3; C4, C5 of P3-C1)
+
+/// Settings of the retreat controller in the World: the P3-M slider mapping and the seed of its RNG (1.x RandomSource,
+/// one per World, drawn in body order).
+struct WorldRetreatConfiguration: Sendable {
+    var settings = P3RetreatSettings()
+    var seed: UInt64 = 0x5EED_2026
+}
+
+extension P3RetreatLayer {
+    init(_ layer: WorldLayer) {
+        switch layer {
+        case .back: self = .behind
+        case .normal: self = .normal
+        case .front: self = .front
+        }
+    }
+}
+
+extension WorldLayer {
+    init(_ layer: P3RetreatLayer) {
+        switch layer {
+        case .behind: self = .back
+        case .normal: self = .normal
+        case .front: self = .front
+        }
+    }
+}
+
+/// One controller event of one body, at the start time of the frame whose first piece committed it.
+struct WorldRetreatEvent: Sendable, Equatable {
+    var time: Double
+    var body: Int
+    var event: P3RetreatEvent
+}
+
+/// The controller step of one frame, computed at the frame start from the committed state and committed with the first
+/// piece of the frame (so a failed piece leaves the controller state, the flags and the commands as they were).
+struct WorldRetreatFrame {
+    var time: Double
+    var states: [P3RetreatState]
+    var random: P3RetreatRandom
+    var events: [WorldRetreatEvent]
+    var readings: [P3RetreatReadings]
+    var disabled: [Bool]
+    /// Layer commands this controller step wrote into `pairFilter.pendingLayers`, with the value each replaced: while the
+    /// frame is uncommitted they are its own, and the next attempt withdraws them before it recomputes (review H1).
+    var issuedLayers: [WorldRetreatIssuedLayer] = []
+}
+
+struct WorldRetreatIssuedLayer: Equatable {
+    var body: Int
+    var prior: WorldLayer?
+    var layer: WorldLayer
+}
+
+/// Committed controller state of the World (design H.3: timers, cause and the RNG are committed state).
+struct WorldRetreat {
+    var states: [P3RetreatState]
+    var random: P3RetreatRandom
+    /// `setRetreatDisabled` flags as of the last committed frame (the reading of the next frame).
+    var disabled: [Bool]
+    /// Commands for the next controller step (World `commandLayer`, `registerSpawnedBehind`, `setRetreatDisabled`) and the
+    /// disabled flags they set.
+    var commands: [[P3RetreatCommand]]
+    var pendingDisabled: [Bool?]
+    var pending: WorldRetreatFrame?
+    /// Every committed event in order, and the readings of the last committed controller step (diagnostic).
+    var events: [WorldRetreatEvent] = []
+    var lastReadings: [P3RetreatReadings] = []
+    /// Frame starts the controller ran at and was committed (diagnostic).
+    var frames = 0
+
+    init(bodyCount: Int, seed: UInt64) {
+        states = Array(repeating: P3RetreatState(), count: bodyCount)
+        random = P3RetreatRandom(seed: seed)
+        disabled = Array(repeating: false, count: bodyCount)
+        commands = Array(repeating: [], count: bodyCount)
+        pendingDisabled = Array(repeating: nil, count: bodyCount)
+    }
+}
+
+/// Phase 3 H separation drive (C4 and C5 of P3-C1): a one-sided minimum-progress push on every body pair still deferred
+/// after the piece-start transitions. Frozen at the piece start: the unit direction n0 from the mass centroid of the lower
+/// index body a to that of b (+y when they coincide within `coincidence`), the separation s(x) = n0.(c_b(x) - c_a(x)) of
+/// the mass centroids of the free particles, and the force F = clamp(M_red (v_d h - (s(y) - s(x0))) / h^2, 0, F_d) with y
+/// the inertial target, M_red = M_a M_b / (M_a + M_b) and F_d = baseForce + weightFactor (|W_a| + |W_b|): when the pair's
+/// inertial prediction already separates at v_d or faster there is no term (it never brakes); otherwise the linear
+/// potential E_d = -F (s(x) - s(x0)) pushes b along n0 and a against it with a mass-weighted uniform force of at most F_d
+/// (equal and opposite, so linear momentum is conserved and no local deformation is driven). E_d is linear in x, so
+/// implicit Euler books it without error: it is an input whose work F (s(x1) - s(x0)) is `separationDriveWork`, it is not
+/// stored (not in `storedEnergy`) and it enters no seed, CCD or acceptance check.
+struct WorldSeparationDrive: Equatable, Sendable {
+    var speed = 0.2 // m/s
+    var baseForce = SeparationPotential.defaultForce // N
+    var weightFactor = 1.0
+    var coincidence = 1e-9 // m
+
+    static let standard = WorldSeparationDrive()
+}
+
+struct WorldSeparationDriveTerm {
+    var a: Int
+    var b: Int
+    var direction: Vec2
+    /// s(x0) and the frozen push F (N, > 0).
+    var start: Double
+    var force: Double
+    var cap: Double
+    /// Free particles and their mass shares m_i / M of the free mass, bodies a and b (local particle indices).
+    var sharesA: [(particle: Int, share: Double)]
+    var sharesB: [(particle: Int, share: Double)]
+
+    static func shares(_ state: ParticleState) -> [(particle: Int, share: Double)] {
+        let free = state.inverseMasses.indices.filter { state.inverseMasses[$0] > 0.0 }
+        let total = free.reduce(0.0) { $0 + 1.0 / state.inverseMasses[$1] }
+        return free.map { ($0, 1.0 / state.inverseMasses[$0] / total) }
+    }
+
+    static func freeMass(_ state: ParticleState) -> Double {
+        state.inverseMasses.reduce(0.0) { $0 + ($1 > 0.0 ? 1.0 / $1 : 0.0) }
+    }
+
+    static func centroid(_ x: [Vec2], _ shares: [(particle: Int, share: Double)]) -> Vec2 {
+        shares.reduce(Vec2.zero) { $0 + x[$1.particle] * $1.share }
+    }
+
+    func separation(_ xa: [Vec2], _ xb: [Vec2]) -> Double {
+        Vec2.dot(direction, Self.centroid(xb, sharesB) - Self.centroid(xa, sharesA))
+    }
+
+    /// E_d(x) = -F (s(x) - s(x0)).
+    func energy(_ xa: [Vec2], _ xb: [Vec2]) -> Double { -force * (separation(xa, xb) - start) }
+
+    /// E_d in an island index space: the gradient -F ds/dx (ds/dx = n0 m_i/M_b on b's free particles, -n0 m_i/M_a on a's)
+    /// in baseGradient, no row (E_d is linear).
+    func evaluate(positions: [Vec2], offsetA: Int, offsetB: Int, dofByParticle: [Int]) -> P3Contribution {
+        let s = Vec2.dot(direction, sharesB.reduce(Vec2.zero) { $0 + positions[offsetB + $1.particle] * $1.share }
+                             - sharesA.reduce(Vec2.zero) { $0 + positions[offsetA + $1.particle] * $1.share })
+        var gradient: [GlobalEnergyJacobianEntry] = []
+        for (shares, offset, sign) in [(sharesA, offsetA, 1.0), (sharesB, offsetB, -1.0)] {
+            for entry in shares {
+                let base = dofByParticle[offset + entry.particle]
+                if base < 0 { continue }
+                let value = direction * (sign * force * entry.share)
+                if value.x != 0.0 { gradient.append(GlobalEnergyJacobianEntry(dof: base, value: value.x)) }
+                if value.y != 0.0 { gradient.append(GlobalEnergyJacobianEntry(dof: base + 1, value: value.y)) }
+            }
+        }
+        return P3Contribution(energy: -force * (s - start), baseGradient: gradient, rows: [])
+    }
+}
+
+extension World {
+    // MARK: Window separation (deferred body-window pairs, `windowSeparation`)
+
+    /// External indices of the windows whose pair with body b is deferred (filter holds, not admitted), ascending.
+    func windowSeparationPairs(body b: Int) -> [Int] {
+        guard configuration.windowSeparation else { return [] }
+        let first = configuration.obstacles.count
+        return (first..<externalCount).filter { !pairAdmitted[b][$0] && externalPairFilter(body: b, external: $0, pairFilter) }
+    }
+
+    /// E_sep of a body-window pair: P_sep = F_sep / l_ref of the ball alone (P3ContactMath `pressure`, design C.2).
+    func windowSeparationPotential(body b: Int) -> SeparationPotential {
+        SeparationPotential(
+            pressure: SeparationPotential.pressure(normalAreas: [bodies[b].kernel.reference.fillCurve.normalArea]),
+            saturationArea: SeparationPotential.defaultSaturationArea
+        )
+    }
+
+    /// Overlap of body b's material domain with the polygon of external geometry k (its corner nodes) at `frames`.
+    func windowOverlap(body b: Int, external k: Int, positions: [[Vec2]], frames: [ExternalFrame]) -> PolygonOverlap {
+        let n = positions[b].count
+        let corners = frames[k].corners.map { frames[k].nodes[$0] }
+        let ring = Ring(indices: Array(n..<(n + corners.count)), role: .outer)
+        return PolygonOverlapMath.overlap(positions: positions[b] + corners, first: bodies[b].kernel.reference.rings, second: [ring])
+    }
+
+    func windowSeparationEnergy(body b: Int, external k: Int, positions: [[Vec2]], frames: [ExternalFrame]) -> Double {
+        let area = windowOverlap(body: b, external: k, positions: positions, frames: frames).area
+        return area > 0.0 ? windowSeparationPotential(body: b).energy(area: area) : 0.0
+    }
+
+    /// dE_sep/dW . (W1 - W0) of window k through its polygon corners (the end-point and path rules of `externalRate`).
+    func windowSeparationRate(layout: IslandLayout, positions: [Vec2], obstacle k: Int, frame: ExternalFrame, nodeChange: [Vec2]) -> Double {
+        var rate = 0.0
+        for local in layout.bodyIndices.indices {
+            let b = layout.bodyIndices[local]
+            guard windowSeparationPairs(body: b).contains(k) else { continue }
+            let corners = layout.obstacleCornerNodes[k]
+            let overlap = PolygonOverlapMath.overlap(positions: positions, first: layout.bodyRings[local], second: [Ring(indices: corners, role: .outer)])
+            if overlap.area <= 0.0 { continue }
+            let potential = windowSeparationPotential(body: b)
+            let slope = potential.pressure * Huber.slope(overlap.area, stiffness: 1.0 / potential.saturationArea, cap: 1.0)
+            for (c, node) in corners.enumerated() { rate += slope * Vec2.dot(overlap.gradient[node], nodeChange[frame.corners[c]]) }
+        }
+        return rate
+    }
+
+    // MARK: Separation drive
+
+    /// Drive terms of the body pairs deferred after the piece-start transitions (a < b ascending) whose inertial prediction
+    /// lags the minimum progress, frozen at x0 and y.
+    func separationDriveTerms(_ drive: WorldSeparationDrive, x0: [[Vec2]], y: [[Vec2]], h: Double, gravity: Vec2) -> [WorldSeparationDriveTerm] {
+        deferredBodyPairs.compactMap { a, b in
+            let sharesA = WorldSeparationDriveTerm.shares(bodies[a].kernel.state), sharesB = WorldSeparationDriveTerm.shares(bodies[b].kernel.state)
+            let delta = WorldSeparationDriveTerm.centroid(x0[b], sharesB) - WorldSeparationDriveTerm.centroid(x0[a], sharesA)
+            let direction = delta.length > drive.coincidence ? delta / delta.length : Vec2(x: 0.0, y: 1.0)
+            let massA = WorldSeparationDriveTerm.freeMass(bodies[a].kernel.state), massB = WorldSeparationDriveTerm.freeMass(bodies[b].kernel.state)
+            let cap = drive.baseForce + drive.weightFactor * (abs(massA * gravity.length * weightRatio(body: a)) + abs(massB * gravity.length * weightRatio(body: b)))
+            var term = WorldSeparationDriveTerm(a: a, b: b, direction: direction, start: 0.0, force: 0.0, cap: cap, sharesA: sharesA, sharesB: sharesB)
+            term.start = term.separation(x0[a], x0[b])
+            let lag = drive.speed * h - (term.separation(y[a], y[b]) - term.start)
+            let reduced = massA * massB / (massA + massB)
+            term.force = min(max(reduced * lag / (h * h), 0.0), cap)
+            return term.force > 0.0 ? term : nil
+        }
+    }
+
+    /// Diagnostic switches only (they feed back into no committed state, W49): e.g. the ledger for a stretch of a run.
+    mutating func setDiagnostics(_ diagnostics: WorldDiagnostics) { configuration.diagnostics = diagnostics }
+
+    // MARK: Retreat commands (design H.2 other layer sources)
+
+    /// Explicit layer command: `sticky` (1.x `setLayer(sticky: true)`, pin, unpin) resets every retreat cause; otherwise
+    /// the ball was moved once and returns like a retreat (1.x `setLayer(sticky: false)`, `isManualOnce`; to the normal
+    /// layer it only resets). Takes effect at the next piece start like `setLayer`.
+    mutating func commandLayer(_ layer: WorldLayer, body: Int, sticky: Bool) {
+        setLayer(layer, body: body)
+        retreat.commands[body].append(sticky ? .reset(layer: P3RetreatLayer(layer)) : .registerManualOnce(layer: P3RetreatLayer(layer)))
+    }
+
+    /// The ball was placed behind at spawn or restored there (`isSpawnedBehind`): it returns when the normal windows leave it.
+    mutating func registerSpawnedBehind(body: Int) {
+        let layer = pairFilter.pendingLayers[body] ?? pairFilter.layers[body]
+        retreat.commands[body].append(.registerSpawnedBehind(layer: P3RetreatLayer(layer)))
+    }
+
+    /// 1.x IF-9 `setRetreatDisabled`: a retreated ball returns to the normal layer at once (through the deferred state).
+    mutating func setRetreatDisabled(_ disabled: Bool, body: Int) {
+        retreat.pendingDisabled[body] = disabled
+        if disabled { retreat.commands[body].append(.disable) }
+    }
+
+    // MARK: Retreat readings (design H.2, from the committed state)
+
+    /// Outer-ring boundary vertices of body b (the 1.x outline).
+    func outerBoundary(body b: Int) -> [Int] {
+        bodies[b].kernel.reference.rings.filter { $0.role == .outer }.flatMap(\.indices)
+    }
+
+    /// The free reference form of body b at its current fill, posed on the committed outline: the inflation reference at
+    /// the fill (or the rest shape scaled to the area goal), rotated by the 1.x `restFrameRotation` fit (unit weights on
+    /// the outline) and moved to the outline's centroid; w_free is its projected width.
+    func retreatFreeShape(body b: Int) -> [Vec2] {
+        let kernel = bodies[b].kernel
+        let outer = outerBoundary(body: b)
+        let rest: [Vec2]
+        if let geometry = kernel.reference.inflationReferenceGeometry {
+            rest = geometry.positions(at: kernel.fill)
+        } else {
+            let restArea = Geometry.netArea(positions: kernel.reference.restPositions, rings: kernel.reference.rings)
+            let scale = restArea > 0.0 ? sqrt(kernel.areaGoal / restArea) : 1.0
+            rest = kernel.reference.restPositions.map { $0 * scale }
+        }
+        let now = outer.map { kernel.state.positions[$0] }, free = outer.map { rest[$0] }
+        let cNow = now.reduce(Vec2.zero, +) / Double(now.count), cRest = free.reduce(Vec2.zero, +) / Double(free.count)
+        var dot = 0.0, cross = 0.0
+        for (r, p) in zip(free, now) {
+            let u = r - cRest, v = p - cNow
+            dot += u.x * v.x + u.y * v.y
+            cross += u.x * v.y - u.y * v.x
+        }
+        let length = (dot * dot + cross * cross).squareRoot()
+        let (c, s) = length > 1e-18 && length.isFinite ? (dot / length, cross / length) : (1.0, 0.0)
+        return free.map { r in
+            let u = r - cRest
+            return cNow + Vec2(x: c * u.x - s * u.y, y: s * u.x + c * u.y)
+        }
+    }
+
+    /// A_std of body b: the net area of the normal inflation reference (the fill curve's normal area without one).
+    func standardArea(body b: Int) -> Double {
+        let reference = bodies[b].kernel.reference
+        if let geometry = reference.inflationReferenceGeometry { return Geometry.netArea(positions: geometry.normalPositions, rings: reference.rings) }
+        return reference.fillCurve.normalArea
+    }
+
+    /// Contact force of every admitted pair on body b at the committed state, summed per object (design H.2): -dE_pair/dx
+    /// over b's free particles; windows by window index, other balls as `.balloon`, polylines and the ground as `.wall`.
+    func retreatContacts(layout: IslandLayout, positions: [Vec2], external: [ExternalFrame], body b: Int) -> [P3RetreatContact] {
+        func force(_ gradient: [Double]) -> Vec2 {
+            var total = Vec2.zero
+            for particle in 0..<layout.particleCounts[b] {
+                let base = layout.dofByParticle[layout.particleOffsets[b] + particle]
+                if base >= 0 { total = total - Vec2(x: gradient[base], y: gradient[base + 1]) }
+            }
+            return total
+        }
+        var contacts: [P3RetreatContact] = []
+        // Pairs whose boxes are farther apart than h carry no barrier energy and are skipped.
+        let h0 = SelfContactBarrier.activationDistance
+        let box = Self.bounds(layout.bodySources[b], positions: positions)
+        for other in bodies.indices where other != b && pairFilter.bodyAdmitted[b][other] {
+            if !Self.boxesOverlap(box, Self.bounds(layout.bodySources[other], positions: positions), margin: h0) { continue }
+            let contribution = crossContact(layout: layout, positions: positions, first: b, second: other)
+            if contribution.energy > 0.0 { contacts.append(P3RetreatContact(source: .balloon, force: force(contribution.gradient))) }
+        }
+        for k in external.indices where pairAdmitted[b][k] {
+            if !Self.boxesOverlap(box, Self.bounds(layout.obstacleSources[k], positions: positions), margin: h0) { continue }
+            let contribution = externalContact(layout: layout, positions: positions, body: b, obstacle: k, external: external)
+            if contribution.energy > 0.0 {
+                let source: P3RetreatContactSource = k >= configuration.obstacles.count ? .window(k - configuration.obstacles.count) : .wall
+                contacts.append(P3RetreatContact(source: source, force: force(contribution.gradient)))
+            }
+        }
+        if let ground = configuration.ground, pairFilter.groundAdmitted[b] {
+            let contact = groundContact(layout: layout, positions: positions, body: b, ground: ground)
+            if contact.energy > 0.0 {
+                var total = Vec2.zero
+                for (dof, value) in contact.gradient where dof % 2 == 1 { total = total - Vec2(x: 0.0, y: value) }
+                contacts.append(P3RetreatContact(source: .wall, force: total))
+            }
+        }
+        return contacts
+    }
+
+    /// Readings of body b on the committed state (design H.2): contact forces, outline, posed free shape, delta_A = 1 -
+    /// A/A_std, the largest single-window coverage of the outline's bounding box by a normal-layer window whose pair with
+    /// the ball is not admitted (deferred, or excluded while the ball is retreated; 1.x `windowCoverage`), every window
+    /// rectangle, and the layer, pin, removal, disabled and held flags. `crowded` is false: the data World has no screen
+    /// rectangle for the 1.x L3 test.
+    func retreatReadings(body b: Int, layout: IslandLayout, positions: [Vec2], external: [ExternalFrame]) -> P3RetreatReadings {
+        let kernel = bodies[b].kernel
+        let boundary = outerBoundary(body: b).map { kernel.state.positions[$0] }
+        var readings = P3RetreatReadings(layer: P3RetreatLayer(pairFilter.layers[b]), boundary: boundary, freeShape: retreatFreeShape(body: b))
+        readings.isPinned = hands.pinned[b]
+        readings.isRemoving = pairFilter.removing[b]
+        readings.retreatDisabled = retreat.disabled[b]
+        readings.isHeld = hands.effective(.grab, body: b) != nil || hands.effective(.move, body: b) != nil
+        readings.contacts = retreatContacts(layout: layout, positions: positions, external: external, body: b)
+        readings.areaDeficit = 1.0 - Geometry.netArea(positions: kernel.state.positions, rings: kernel.reference.rings) / standardArea(body: b)
+        readings.windows = configuration.windows.enumerated().map { k, window in
+            let r = window.rectangle(at: obstacleTime)
+            return P3RetreatWindow(id: k, frame: P3RetreatRect(x: r.left, y: r.bottom, width: r.right - r.left, height: r.top - r.bottom),
+                                   blocksNormalLayer: window.layer == .normal)
+        }
+        let box = P3RetreatRect.bounding(boundary)
+        let area = box.width * box.height
+        if area > 1e-12 {
+            for w in readings.windows where w.blocksNormalLayer && !pairAdmitted[b][configuration.obstacles.count + w.id] {
+                let x0 = max(w.frame.minX, box.minX), x1 = min(w.frame.maxX, box.maxX)
+                let y0 = max(w.frame.minY, box.minY), y1 = min(w.frame.maxY, box.maxY)
+                guard x1 > x0, y1 > y0 else { continue }
+                let ratio = (x1 - x0) * (y1 - y0) / area
+                if ratio > readings.coverage { readings.coverage = ratio; readings.coveringWindowID = w.id }
+            }
+        }
+        return readings
+    }
+
+    // MARK: Retreat frame (design H.3: frame start, before the first piece)
+
+    /// Runs the controller for every body in index order (one RNG) on the committed state and issues the layer commands of
+    /// its events; the result waits in `retreat.pending` and is committed with the first piece of the frame.
+    mutating func prepareRetreatFrame(dt: Double) {
+        guard let settings = configuration.retreat?.settings else { return }
+        // Review H1: an earlier attempt of this frame failed before its first piece committed; its layer commands are still
+        // waiting in `pendingLayers`. Withdraw those it wrote (unless another command replaced them since), so that the
+        // recomputed step, which may decide differently (new commands, another dt), issues the only layer command.
+        if let stale = retreat.pending {
+            for issued in stale.issuedLayers.reversed() where pairFilter.pendingLayers[issued.body] == issued.layer {
+                pairFilter.pendingLayers[issued.body] = issued.prior
+            }
+            retreat.pending = nil
+        }
+        let external = committedExternal
+        let layout = makeLayout(bodyIndices: Array(bodies.indices), external: external)
+        let positions = islandPositions(layout: layout, bodyPositions: bodies.map(\.kernel.state.positions), external: external)
+        var frame = WorldRetreatFrame(time: time, states: retreat.states, random: retreat.random, events: [], readings: [], disabled: retreat.disabled)
+        for b in bodies.indices {
+            let readings = retreatReadings(body: b, layout: layout, positions: positions, external: external)
+            let result = P3RetreatController.step(state: frame.states[b], random: frame.random, readings: readings,
+                                                  commands: retreat.commands[b], settings: settings, dt: dt)
+            frame.states[b] = result.state
+            frame.random = result.random
+            frame.readings.append(readings)
+            frame.events.append(contentsOf: result.events.map { WorldRetreatEvent(time: time, body: b, event: $0) })
+            if let disabled = retreat.pendingDisabled[b] { frame.disabled[b] = disabled }
+            let prior = pairFilter.pendingLayers[b]
+            if result.layer != readings.layer { setLayer(WorldLayer(result.layer), body: b) }
+            if let layer = pairFilter.pendingLayers[b], layer != prior { frame.issuedLayers.append(WorldRetreatIssuedLayer(body: b, prior: prior, layer: layer)) }
+        }
+        retreat.pending = frame
+    }
+
+    /// Commits the pending controller frame (called on the trial of the first committed piece of the frame).
+    mutating func commitRetreatFrame() -> [WorldRetreatEvent] {
+        guard let frame = retreat.pending else { return [] }
+        retreat.states = frame.states
+        retreat.random = frame.random
+        retreat.disabled = frame.disabled
+        retreat.commands = Array(repeating: [], count: bodies.count)
+        retreat.pendingDisabled = Array(repeating: nil, count: bodies.count)
+        retreat.events.append(contentsOf: frame.events)
+        retreat.lastReadings = frame.readings
+        retreat.frames += 1
+        retreat.pending = nil
+        return frame.events
     }
 }

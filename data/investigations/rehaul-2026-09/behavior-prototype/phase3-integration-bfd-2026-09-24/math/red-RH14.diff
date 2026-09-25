@@ -1,0 +1,10 @@
+--- a/World.swift
++++ b/World.swift
+@@ -5405,6 +5405,7 @@
+             if let layer = pairFilter.pendingLayers[b], layer != prior { frame.issuedLayers.append(WorldRetreatIssuedLayer(body: b, prior: prior, layer: layer)) }
+         }
+         retreat.pending = frame
++        _ = commitRetreatFrame()
+     }
+ 
+     /// Commits the pending controller frame (called on the trial of the first committed piece of the frame).

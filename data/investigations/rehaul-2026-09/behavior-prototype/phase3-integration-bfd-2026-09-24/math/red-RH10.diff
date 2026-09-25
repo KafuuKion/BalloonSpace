@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -4996,7 +4996,7 @@
+         let input = externalWork + frictionInputWork + resampleEnergy + admissionEnergy + releaseEnergy + separationAdmission + separationRelease
+             + gasInputWork + handWork + (gas?.massOutflowKinetic ?? 0.0)
+         // Phase 3 H: the separation drive's work (only when a drive term acted, so every earlier piece is bitwise unchanged).
+-        return separationDrives > 0 ? input + separationDriveWork : input
++        return input
+     }
+ 
+     /// Every dissipation row of the piece (J, >= 0): air drag (`dragDissipation`: the decision 270 part and, from the
