@@ -32,6 +32,11 @@ enum LFGatesRed {
             let a = r.squeezeDrops["EAR_R_open_area"] ?? .infinity
             red("R-LF2", a > 1.05 || !orderOK(r, expected: bunnyChain, locality: 0.10),
                 "bunny left-ear cursor 10 s: EAR_R opens at A/A_std \(fmt(a)) (design red: above 1.05), order \(r.order.joined(separator: ">")), n_std \(fmt(r.standardSpread.lo))..\(fmt(r.standardSpread.hi))")
+            var w = v; w.noFade = true; w.noReturn = true
+            let r2 = try LFGatesDynamic.lf6(&ctx, setting: base, rates: [lfRates[0]], tag: "x", variant: w, emit: false)["10s"]!
+            let a2 = r2.squeezeDrops["EAR_R_open_area"] ?? .infinity
+            red("R-LF2 (+ no fade, no return offset)", a2 > 1.05 || !orderOK(r2, expected: bunnyChain, locality: 0.10),
+                "EAR_R opens at A/A_std \(fmt(a2)), order \(r2.order.joined(separator: ">")), n_std \(fmt(r2.standardSpread.lo))..\(fmt(r2.standardSpread.hi)) (the premium fade, not the saturation, keeps the far ear from being held past A_std)")
         }
         // R-LF3: narrow-part resistance in the region law (eta = 0.3)
         do {
@@ -45,8 +50,8 @@ enum LFGatesRed {
             let map = try ctx.map("notes", base, variant: v)
             let margin = map.convexityMargins(h: ctx.params.hRef).min()!
             var refused = false
-            if case .failure = map.allocate(map.uniformState(fill: 0.02), P3LFSegment(targetArea: map.totalArea.area(at: 0.03), h: 1.0 / 240, mode: .inflate(map.nozzle))) { refused = true }
-            red("R-LF4", margin <= 0 && refused, "mu x1.5 over the bound: self-check margin \(fmt(margin, 3)) at h_ref, allocation refused \(refused)")
+            if case .failure = map.allocate(map.uniformState(fill: 0.02), P3LFSegment(targetArea: map.totalArea.area(at: 0.03), h: ctx.params.hRef, mode: .inflate(map.nozzle))) { refused = true }
+            red("R-LF4", margin <= 0 && refused, "mu x1.5 over the bound: self-check margin \(fmt(margin, 3)) at h_ref, a segment of length h_ref refused \(refused) (at h = 1/240 the bound holds again, since it scales with 1/h)")
         }
         // R-LF4b: scalar mu (convex bound of the most restrictive region)
         do {

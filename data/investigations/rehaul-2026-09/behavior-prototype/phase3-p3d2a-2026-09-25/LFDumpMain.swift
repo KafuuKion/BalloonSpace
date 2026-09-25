@@ -29,10 +29,22 @@ struct LFDumpMain {
                                 "lam1": law.lam1, "lamStd": law.lamStd])
             }
             let ev = ProcessInfo.processInfo.environment["LF_EVENTS"] == nil ? [] : map.eventTable()
+            var eventsBySetting: [String: Any] = [:]
+            if ProcessInfo.processInfo.environment["LF_EVENTS"] != nil {
+                for s in P3LFSaturation.allCases {
+                    let m = try P3LocalFillMap(partition: part, setting: P3LFSetting(s), parameters: params)
+                    eventsBySetting[s.rawValue] = m.eventTable().map { ["region": $0.region, "t": $0.time.isFinite ? $0.time : -1, "F": $0.globalFill,
+                                                                        "tLambdaFill": $0.timeLambdaFill ?? -1] }
+                    eventsBySetting[s.rawValue + "-mu"] = m.mu
+                    eventsBySetting[s.rawValue + "-beta"] = m.beta
+                    eventsBySetting[s.rawValue + "-nu"] = m.narrowness
+                    eventsBySetting[s.rawValue + "-peak"] = m.laws.map(\.peakPressure)
+                }
+            }
             let pos = mesh.normal.map { [$0.x, $0.y] }
             all.append(["shape": shape, "K": part.regionCount, "neckRegion": part.neckRegion as Any, "neckRule": part.neckRule,
                         "labels": part.labels, "triangles": mesh.triangles, "positions": pos, "regions": regions,
-                        "dHalf": map.dHalf, "neckStdGeo": map.neckStandardStretchGeometric as Any,
+                        "dHalf": map.dHalf, "neckStdGeo": map.neckStandardStretchGeometric as Any, "eventTables": eventsBySetting,
                         "events": ev.map { ["region": $0.region, "t": $0.time.isFinite ? $0.time : -1, "F": $0.globalFill, "tLambdaFill": $0.timeLambdaFill ?? -1] }])
             print(shape, "K", part.regionCount, "neck", part.neckRegion ?? -1, "dHalf", map.dHalf, "neckGeo", map.neckStandardStretchGeometric ?? 0,
                   "events", ev.map { "\($0.region)@\(String(format: "%.2f", $0.time))" }.joined(separator: " "))

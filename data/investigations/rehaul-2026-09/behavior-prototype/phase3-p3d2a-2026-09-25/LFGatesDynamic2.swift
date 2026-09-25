@@ -231,10 +231,16 @@ extension LFGatesDynamic {
                 ("notes overfilled at RH, vent at the nozzle", notes, notesCursorRH(notes), notes.nozzle, "LH", "RH"),
                 ("notes overfilled at RH, deflate at the RH cursor", notes, notesCursorRH(notes), notesCursorRH(notes), "RH", "LH"),
                 ("bunny overfilled at the nozzle, deflate at the ear", bunny, bunny.nozzle, bunnyCursorEar(bunny), "EAR_L", "EAR_R")]
-            for (name, map, fillSrc, ventSrc, near, far) in cases {
+            var all = cases.map { ($0.0, $0.1, $0.2, $0.3, $0.4, $0.5, 1.10) }
+            // front half way (LH and the left connections open, the right part closed near its peaks), then vent at the nozzle:
+            // the collapse of the near regions releases area and raises Lambda, the case the no-open bound (2.8) is for
+            all.append(("notes front half way (F 0.30), vent at the nozzle", notes, notes.nozzle, notes.nozzle, "LH", "RH", -0.30))
+            for (name, map, fillSrc, ventSrc, near, far, fillTo) in all {
                 let drv = ctx.driver(map)
                 let g = lfGroups(map)
-                let pre = lfRun(map, LFOrder.inflation(drv, rate: lfRates[0], to: 1.10 * drv.standardArea, mode: .inflate(fillSrc)),
+                let fillArea = fillTo > 0 ? fillTo * drv.standardArea : map.totalArea.area(at: -fillTo)
+                let pre = lfRun(map, fillTo > 0 ? LFOrder.inflation(drv, rate: lfRates[0], to: fillArea, mode: .inflate(fillSrc))
+                                                : drv.ramp(from: drv.deflatedArea, to: fillArea, seconds: 3, h: h, mode: .inflate(fillSrc)) + drv.rest(at: fillArea, seconds: 1, h: h),
                                 from: map.uniformState(fill: 0)).final
                 let aLow = map.totalArea.area(at: 0.02)
                 let tr = lfRun(map, drv.ramp(from: map.allocatedArea(pre.fill), to: aLow, seconds: 10, h: h, mode: .deflate(ventSrc))
@@ -245,7 +251,7 @@ extension LFGatesDynamic {
                     // as in LF4: the right side (RS) and the right head (RH) are one element "RH" of the chain
                     groups = groups.filter { $0.0 != "RS" && $0.0 != "RH" } + [("RH", g.of("RS") + g.of("RH"))]
                 }
-                for (n, members) in groups {
+                for (n, members) in groups where map.groupMax(members, pre.fill) >= 0.2 {
                     if let i = tr.fills.indices.first(where: { map.groupMax(members, tr.fills[$0]) < 0.2 }) { collapse[n] = tr.t[i] }
                 }
                 let order = collapse.keys.sorted { collapse[$0]! < collapse[$1]! || (collapse[$0]! == collapse[$1]! && $0 < $1) }
@@ -259,7 +265,7 @@ extension LFGatesDynamic {
                 let inBox = tr.fills.allSatisfy { $0.allSatisfy { $0 >= 0 && $0 <= 1 } }
                 let resid = tr.residual.max() ?? 0
                 let nearFirst = order.first == near || (collapse[near] != nil && collapse[near]! <= collapse[order.first!]!)
-                let farLast = order.last == far || (collapse[far] != nil && collapse[far]! >= collapse[order.last!]!)
+                let farLast = fillTo < 0 || order.last == far || (collapse[far] != nil && collapse[far]! >= collapse[order.last!]!)
                 let ok = nearFirst && farLast && opens == 0 && inBox && resid <= 1e-12
                 lfEmit(LFGateRow(gate: tag, shape: map.mesh.shape, setting: "\(s.rawValue) \(name)", pass: ok,
                                  detail: "collapse order (first f^lambda < 0.2) \(order.map { "\($0) \(fmt(collapse[$0]!, 2))s" }.joined(separator: ", ")); near \(near) first \(nearFirst), far \(far) last \(farLast); blow-opens during venting \(opens); in box \(inBox); residual \(fmtE(resid))",
@@ -377,6 +383,7 @@ extension LFGatesDynamic {
         var worstShare = 0.0, worstJump = 0.0
         for s in settings {
             let map = try ctx.map("notes", P3LFSetting(s), variant: variant)
+            let design = try ctx.map("notes", P3LFSetting(s))   // theta for the measurement (design definition)
             let drv = ctx.driver(map)
             let g = lfGroups(map)
             let lh = g.of("LH")
@@ -391,9 +398,11 @@ extension LFGatesDynamic {
             var prev = first.final.fill
             var maxJump = 0.0
             var prevTheta: [Double]? = nil
+            var stPrev = first.final.fill
             for (i, row) in second.fills.enumerated() {
                 if i < second.theta.count, !second.theta[i].isEmpty {
-                    let th = second.theta[i]
+                    let th = variant.noTrap || variant.binaryTrap ? design.trapWeights(fills: stPrev, source: rh) : second.theta[i]
+                    defer { stPrev = row }
                     if lh.allSatisfy({ th[$0] >= 0.5 }) {
                         var d = 0.0
                         for k in lh { d += max(0, map.laws[k].area.area(at: row[k]) - map.laws[k].area.area(at: prev[k])) }
@@ -401,8 +410,9 @@ extension LFGatesDynamic {
                         inc += d; tot += dt
                         if map.globalFill(area: second.target[i]) < ctx.params.fadeLow { incPre += d; totPre += dt }
                     }
-                    if let p = prevTheta { maxJump = max(maxJump, zip(th, p).map { abs($0 - $1) }.max()!) }
-                    prevTheta = th
+                    let own = second.theta[i]
+                    if let p = prevTheta { maxJump = max(maxJump, zip(own, p).map { abs($0 - $1) }.max()!) }
+                    prevTheta = own
                 }
                 prev = row
             }
