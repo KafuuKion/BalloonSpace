@@ -1365,7 +1365,7 @@
     "shape" : "notes"
   },
   {
-    "detail" : "min(LH,R)-max(connections) from R open to A_std -0.001 (need >= 0.03); LH geometric lambda when LS opens 4.402 (need >= 4.6)",
+    "detail" : "min(LH,R)-max(connections) from R open to A_std -0.001 (need >= 0.03); LH geometric lambda when the first connection opens 4.402 (need >= 4.6)",
     "gate" : "LF4b",
     "numbers" : {
       "lambdaLH" : 4.4016027092391852,
@@ -1664,10 +1664,10 @@
     "shape" : "notes"
   },
   {
-    "detail" : "min(LH,R)-max(connections) from R open to A_std -0.003 (need >= 0.03); LH geometric lambda when LS opens 4.418 (need >= 4.6)",
+    "detail" : "min(LH,R)-max(connections) from R open to A_std -0.003 (need >= 0.03); LH geometric lambda when the first connection opens 4.723 (need >= 4.6)",
     "gate" : "LF4b",
     "numbers" : {
-      "lambdaLH" : 4.4182489630973496,
+      "lambdaLH" : 4.7232749427136644,
       "margin" : -0.0029670609010771232
     },
     "pass" : false,
@@ -1963,10 +1963,10 @@
     "shape" : "notes"
   },
   {
-    "detail" : "min(LH,R)-max(connections) from R open to A_std -0.023 (need >= 0.03); LH geometric lambda when LS opens 4.266 (need >= 4.6)",
+    "detail" : "min(LH,R)-max(connections) from R open to A_std -0.023 (need >= 0.03); LH geometric lambda when the first connection opens 4.225 (need >= 4.6)",
     "gate" : "LF4b",
     "numbers" : {
-      "lambdaLH" : 4.2660745320629578,
+      "lambdaLH" : 4.2245760555869794,
       "margin" : -0.022963710287278838
     },
     "pass" : false,

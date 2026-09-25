@@ -52,7 +52,7 @@ enum LFGatesDynamic {
                 if rate.name == "10s" && muScale == 1 && tag == "LF4" {
                     let ok4b = r.lf4bMargin >= 0.03 && r.lf4bLeadLambdaAtSecondOpen >= 4.6
                     lfEmit(LFGateRow(gate: "LF4b", shape: "notes", setting: settingName(setting, 1) + " 10s", pass: ok4b,
-                                     detail: "min(LH,R)-max(connections) from R open to A_std \(fmt(r.lf4bMargin)) (need >= 0.03); LH geometric lambda when LS opens \(fmt(r.lf4bLeadLambdaAtSecondOpen)) (need >= 4.6)",
+                                     detail: "min(LH,R)-max(connections) from R open to A_std \(fmt(r.lf4bMargin)) (need >= 0.03); LH geometric lambda when the first connection opens \(fmt(r.lf4bLeadLambdaAtSecondOpen)) (need >= 4.6)",
                                      numbers: ["margin": r.lf4bMargin, "lambdaLH": r.lf4bLeadLambdaAtSecondOpen]))
                 }
             }

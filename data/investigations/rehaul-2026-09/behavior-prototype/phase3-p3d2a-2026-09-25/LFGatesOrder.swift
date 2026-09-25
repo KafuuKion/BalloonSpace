@@ -76,9 +76,12 @@ enum LFOrder {
                 r.lf4bMargin = worst
             }
         }
-        // LF4b second sentence: geometric stretch of the lead when the second chain element opens
+        // LF4b first sentence: geometric stretch of the lead when the first connection opens (whichever connection it is)
+        let connTimes = connections.compactMap { r.first[$0] }
+        if let tc = connTimes.min(), let ic = tr.t.firstIndex(of: tc) {
+            r.lf4bLeadLambdaAtSecondOpen = lead.flatMap { g.of($0) }.map { map.laws[$0].geometricLambda(tr.fills[ic][$0]) }.max() ?? .nan
+        }
         if chain.count > 1, let t1 = r.first[chain[1].joined(separator: "+")], let i1 = tr.t.firstIndex(of: t1) {
-            r.lf4bLeadLambdaAtSecondOpen = lead.flatMap { g.of($0) }.map { map.laws[$0].geometricLambda(tr.fills[i1][$0]) }.max() ?? .nan
             // lead drop after the second element opens (LF6: EAR_L falls back once the body opens)
             let before = (0...i1).map { gmax(lead, $0) }.max()!
             let i2 = tr.t.lastIndex(where: { $0 <= t1 + 1.5 }) ?? i1

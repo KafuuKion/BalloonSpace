@@ -126,7 +126,7 @@ PASS LF9b round baseline: self-check margin h=1/240 0.550, 1/120 0.100, 1/60 -0.
 PASS LF9b round kappa: self-check margin h=1/240 0.550, 1/120 0.100, 1/60 -0.800; h=1/60 without sub-steps refused true; with sub-steps (m=2) solved true
 PASS LF9b round beta: self-check margin h=1/240 0.550, 1/120 0.100, 1/60 -0.800; h=1/60 without sub-steps refused true; with sub-steps (m=2) solved true
 PASS LF4 notes baseline 10s: order LH>LS>BL>BR>RS+RH ok (LH 0.33s, LS 2.18s, BL 2.96s, BR 4.33s, RS+RH 6.22s); locality others 0.037 at LH>=0.45 (1.43 s); squeeze drops BL 0.053 BR 0.053 LS 0.053; n_std after 2 s rest f^lambda 0.500..0.500
-FAIL LF4b notes baseline 10s: min(LH,R)-max(connections) from R open to A_std -0.001 (need >= 0.03); LH geometric lambda when LS opens 4.402 (need >= 4.6)
+FAIL LF4b notes baseline 10s: min(LH,R)-max(connections) from R open to A_std -0.001 (need >= 0.03); LH geometric lambda when the first connection opens 4.402 (need >= 4.6)
 FAIL LF4 notes baseline 3s: order LH>LS>BL>BR>RS+RH ok (LH 0.10s, LS 0.68s, BL 0.72s, BR 1.32s, RS+RH 1.90s); locality others 0.038 at LH>=0.45 (0.43 s); squeeze drops BL 0.048 BR 0.048 LS 0.048; n_std after 2 s rest f^lambda 0.500..0.500
 FAIL LF4 notes baseline 0.5s: order LH>LS>BL>BR>RS+RH ok (LH 0.03s, LS 0.08s, BL 0.13s, BR 0.24s, RS+RH 0.32s); locality others 0.309 at LH>=0.45 (0.10 s); squeeze drops BL 0.024 BR 0.003 LS 0.025; n_std after 2 s rest f^lambda 0.498..0.500
 FAIL LF4 notes baseline puff: order LH>LS>BL>BR>RS+RH ok (LH 0.07s, LS 0.48s, BL 0.49s, BR 0.92s, RS+RH 1.31s); locality others 0.039 at LH>=0.45 (0.30 s); squeeze drops BL 0.043 BR 0.043 LS 0.043; n_std after 2 s rest f^lambda 0.500..0.500
@@ -151,7 +151,7 @@ PASS LF6b-bunny bunny baseline mu*0.25 3s: cursor left ear: order EAR_L>BODY>EAR
 PASS LF4-report round baseline: nozzle blow-open order R3@0.70 R1@0.95 R0@2.65 R2@9.43; n_std after rest f^lambda 0.500..0.500
 PASS LF4-report donut baseline: nozzle blow-open order R3@0.75 R0@2.40 R6@4.40 R1@4.54 R2@6.26 R7@7.74 R17@7.84 R4@7.88 R8@8.77 R5@8.77 R9@8.77 R15@8.77 R11@8.78 R16@8.78 R10@9.39 R13@9.39 R12@9.39 R14@9.66; n_std after rest f^lambda 0.500..0.500
 FAIL LF4 notes kappa 10s: order LH>BL>BR>RS+RH>LS WRONG (LH 0.30s, BL 2.80s, BR 4.39s, RS+RH 5.58s, LS 8.72s); locality others 0.029 at LH>=0.45 (1.38 s); squeeze drops BL 0.076 BR 0.076 LS 0.004; n_std after 2 s rest f^lambda 0.500..0.500
-FAIL LF4b notes kappa 10s: min(LH,R)-max(connections) from R open to A_std -0.003 (need >= 0.03); LH geometric lambda when LS opens 4.418 (need >= 4.6)
+FAIL LF4b notes kappa 10s: min(LH,R)-max(connections) from R open to A_std -0.003 (need >= 0.03); LH geometric lambda when the first connection opens 4.723 (need >= 4.6)
 FAIL LF4 notes kappa 3s: order LH>BL>BR>RS+RH>LS WRONG (LH 0.09s, BL 0.87s, BR 1.35s, RS+RH 1.70s, LS 2.65s); locality others 0.031 at LH>=0.45 (0.42 s); squeeze drops BL 0.073 BR 0.073 LS 0.004; n_std after 2 s rest f^lambda 0.498..0.500
 FAIL LF4 notes kappa 0.5s: order LH>BL>RS+RH>BR>LS WRONG (LH 0.02s, BL 0.17s, RS+RH 0.18s, BR 0.40s, LS 0.41s); locality others 0.038 at LH>=0.45 (0.07 s); squeeze drops BL 0.000 BR 0.015 LS 0.007; n_std after 2 s rest f^lambda 0.498..0.500
 FAIL LF4 notes kappa puff: order LH>BL>BR>RS+RH>LS WRONG (LH 0.06s, BL 0.60s, BR 0.96s, RS+RH 0.97s, LS 1.83s); locality others 0.032 at LH>=0.45 (0.29 s); squeeze drops BL 0.143 BR 0.000 LS 0.007; n_std after 2 s rest f^lambda 0.498..0.500
@@ -176,7 +176,7 @@ FAIL LF6b-bunny bunny kappa mu*0.25 3s: cursor left ear: order BODY>EAR_L>EAR_R 
 PASS LF4-report round kappa: nozzle blow-open order R3@0.70 R1@1.10 R0@2.65 R2@9.71; n_std after rest f^lambda 0.500..0.500
 PASS LF4-report donut kappa: nozzle blow-open order R3@0.69 R0@2.23 R2@4.56 R1@6.35 R4@8.12 R6@8.96 R8@9.11 R7@9.25 R16@9.38 R5@9.45 R10@9.47 R13@9.49 R11@9.50 R12@9.50 R9@9.51 R15@9.52 R14@9.86 R17@9.86; n_std after rest f^lambda 0.498..0.500
 FAIL LF4 notes beta 10s: order LH>BL>BR>RS+RH>LS WRONG (LH 0.28s, BL 1.94s, BR 3.02s, RS+RH 3.07s, LS 7.58s); locality others 0.030 at LH>=0.45 (1.39 s); squeeze drops BL 0.038 BR 0.203 LS 0.000; n_std after 2 s rest f^lambda 0.500..0.500
-FAIL LF4b notes beta 10s: min(LH,R)-max(connections) from R open to A_std -0.023 (need >= 0.03); LH geometric lambda when LS opens 4.266 (need >= 4.6)
+FAIL LF4b notes beta 10s: min(LH,R)-max(connections) from R open to A_std -0.023 (need >= 0.03); LH geometric lambda when the first connection opens 4.225 (need >= 4.6)
 FAIL LF4 notes beta 3s: order LH>BL>BR>RS+RH>LS WRONG (LH 0.09s, BL 0.60s, BR 0.93s, RS+RH 0.97s, LS 2.30s); locality others 0.031 at LH>=0.45 (0.42 s); squeeze drops BL 0.049 BR 0.198 LS 0.001; n_std after 2 s rest f^lambda 0.499..0.500
 FAIL LF4 notes beta 0.5s: order LH>BL>RS+RH>BR>LS WRONG (LH 0.02s, BL 0.12s, RS+RH 0.14s, BR 0.30s, LS 0.40s); locality others 0.040 at LH>=0.45 (0.07 s); squeeze drops BL 0.000 BR 0.086 LS 0.001; n_std after 2 s rest f^lambda 0.498..0.500
 FAIL LF4 notes beta puff: order LH>BL>BR>RS+RH>LS WRONG (LH 0.06s, BL 0.42s, BR 0.65s, RS+RH 0.67s, LS 1.58s); locality others 0.032 at LH>=0.45 (0.29 s); squeeze drops BL 0.052 BR 0.186 LS 0.002; n_std after 2 s rest f^lambda 0.499..0.501
@@ -236,4 +236,4 @@ PASS Q72-neck bunny beta default m=1.000: opens at F in [0.70, 0.97] and still o
 PASS Q72-neck bunny beta low m=0.398: opens at F in (0.50, 0.70]: neck opens at F 0.594 (t 3.36 s of a 15 s nozzle ramp to n_max); neck f at n_std 0.521 (own peak f 0.546); first body open F 0.120, main body open F 0.120, neck f^lambda then 0.508
 PASS Q72-neck bunny beta very-low m=0.016: opens before every body region and is at f^lambda >= 0.85 when the main body opens: neck opens at F 0.027 (t 0.01 s of a 15 s nozzle ramp to n_max); neck f at n_std 1.000 (own peak f 0.546); first body open F 0.153, main body open F 0.153, neck f^lambda then 0.999
 PASS Q72-neck-monotone bunny beta: neck opening F default 0.878 > low 0.594 > very low 0.027
-elapsed 208.7 s
+elapsed 206.4 s
