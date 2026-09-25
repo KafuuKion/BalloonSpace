@@ -29,6 +29,8 @@ sys.path.insert(0, HERE)
 import closing_v31 as CL  # noqa: E402
 
 AXIS_RUN = (473, 489)   # on-axis interior points of the neck (global vertex ids), closing to band (v3 interior mesh)
+AXIS_RAMP = 0.004
+KNOT_ROWS = 3           # rows 2..KNOT_ROWS (knot block, waist) carry no interior points
 LADDER_ASPECT = 2.0     # ladder mesh: lateral spacing of the row points about this x the deflated row gap
 
 
@@ -46,9 +48,11 @@ def ladder_mesh(asset):
     width over LADDER_ASPECT x the deflated row gap; the bottom polyline is the nozzle edge chain 164, 165, 0, 1 (rows 1 and
     0 are at the same height), the top polyline the outline edge 83, 82. Consecutive polylines are zipped into triangles
     (every triangle spans exactly one row gap, counter-clockwise). uv and boundaryDistance as balloonc's Triangulator: uv
-    from the standard outline's bounding box, boundaryDistance = distance to the standard outline over its maximum; the
-    distance of the neck rows is then made strictly increasing upward on every lateral line (F8: no flat plateau along
-    the axis)."""
+    from the standard outline's bounding box, boundaryDistance = distance to the standard outline over its maximum. Every
+    row carries an odd number of interior points, one of them on the axis, and on the neck rows the distance gets a small
+    ramp in the deflated height (F8: the render normal -grad(boundaryDistance) of an on-axis point has no lateral part; on
+    the flat v3 plateau it flipped with round-off, and with no on-axis point the two sides' lateral normals cancel in the
+    fragment interpolation into a thin face-on highlight line; the ramp makes every on-axis normal point down the neck)."""
     n = asset['vertexCount']
     K = {k: np.array([[p['x'], p['y']] for p in asset['keyframes'][k]]) for k in ('deflated', 'standard')}
     D, N = K['deflated'], K['standard']
@@ -59,6 +63,9 @@ def ladder_mesh(asset):
     pts, wts, rowpts = [], [], {}
     for k in range(2, nrow - 1):
         nk = int(max(0, round(2 * wD[k] / (LADDER_ASPECT * max(gap[k], 1e-4))) - 1))
+        nk = 2 * (nk // 2) + 1               # odd: every row has a point on the axis (F8, see below)
+        if k <= KNOT_ROWS:
+            nk = 0                           # the knot block and its waist: outline vertices only (as the v3 asset)
         ids = [n - 1 - k]
         for j in range(1, nk + 1):
             u = j / (nk + 1)
@@ -104,11 +111,11 @@ def ladder_mesh(asset):
     for i in range(ni):
         dist[n + i] = point_segment_distance(XN[n + i], Aseg, Bseg)
     dist /= dist.max()
-    # F8: strictly increasing along each lateral line of the neck rows (k <= 48): a tiny ramp in the deflated height
-    ramp = 1e-3
+    # F8: along the neck rows the distance rises strictly with the deflated height (a ramp of AXIS_RAMP over rows 2..48),
+    # so the on-axis points (whose lateral gradient cancels exactly) get a consistent, downward render normal
     for i, (k, u) in enumerate(pts):
         if k <= 48:
-            dist[n + i] += ramp * (hD[k] - hD[2]) / (hD[48] - hD[2])
+            dist[n + i] += AXIS_RAMP * (hD[k] - hD[2]) / (hD[48] - hD[2])
     interior = dict(boundaryDistance=[float(v) for v in dist], interiorPoints=[dict(x=float(p[0]), y=float(p[1])) for p in XN[n:]],
                     meanValueWeights=wts, triangles=tris, uv=uv)
     return interior, dict(interiorPoints=ni, triangles=len(tris), aspect=LADDER_ASPECT)

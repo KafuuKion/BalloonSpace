@@ -1,54 +1,45 @@
 """RN31-2026-09-25 (Q74, v3.1): the round neck chain as "neck axis + half-width" profiles with a smooth progress field
 p(zeta, t) -- a kinematic specification (key-frame interpolation, NOT physics; P3-D2 local fill is not implemented) and the
-P3-D2b shape target.
+P3-D2b shape target. README sections 1 and 6 describe the same model in Chinese; the constants below are the ones used.
 
-Rows and the chain coordinate (task A). The outline of the round asset is left/right symmetric: row k (0..82) is the vertex
-pair (k, 165 - k); row 0 is the lip pair, row 1 the knot pair (the tie point is its midpoint), row 2 the lower nozzle pair,
-row 3 the knot waist, rows 4..k_e the closing, k_e..22 the tube, 22..48 the transition band (waist, u_J -> u_B), then the
-body up to the top pair 82. zeta_k = deflated height of row k above the knot tie point, measured along the (straight)
-neck axis: the chain coordinate of the whole outline from the knot through closing, tube and band to the body top.
+Rows and chain coordinate (task A). Row k (0..82) is the outline pair (k, 165 - k): 0 lips, 1 knot pair (its midpoint is the
+tie point), 2 lower nozzle pair, 3 knot waist, 4..k_e closing (k_e = 19), k_e..22 tube, 22..48 transition band (u_J -> u_B),
+then the body up to the top pair 82. zeta_k = deflated height of row k above the tie point along the straight neck axis.
+The front runs in xi(zeta): xi' rises smoothly (smootherstep) from XI_KAPPA at the knot to 1 between XI_Z0 and XI_Z1, so
+the closing inflates nearly as one piece (the rounded end of the bulge); XI_BODY = 1 (no compression of the body).
 
-States (task B). Every row has a progress p_k in [0, 1] (0 = deflated = the rest reference, 1 = max). The row's normal key
-frame sits at p = pi_k: pi = 1/2 in the body (body p = 0.5 is normal), and pi = PI_LO (0.03) in the knot block, closing and
-tube, whose normal is the rest state 15 % wider and of the same length (Q72): their p goes directly from rest to max. In
-the band pi_k rises smoothly from PI_LO to 1/2 with the width ratio (w_N - w_D) / (w_M - w_D) of the row. The uniform
-("key-frame consistent") state of global progress q maps to p_k = phi_k(q), phi_k(0) = 0, phi_k(1/2) = pi_k, phi_k(1) = 1
-(piecewise linear), so q = 0, 1/2, 1 reproduce the three key frames exactly (checked on every run).
+States (task B). p_k in [0, 1] (0 deflated = rest reference, 1 max); the normal key frame sits at p = pi_k, the width
+ratio (w_N - w_D) / (w_M - w_D) clipped to [PI_LO, 0.5] (knot block, closing, tube about 0.03: their normal is the rest state
+15 % wider and of the same length, Q72, so their p goes directly from rest to max; the band rises to 0.5; the body 0.5).
+Because pi_k is the width ratio, the lateral cubic is linear in p on the neck chain and every uniform state phi_k(q)
+(phi(0) = 0, phi(1/2) = pi_k, phi(1) = 1) is a row-wise linear blend of neighbouring key frames. q = 0, 1/2, 1 reproduce
+the three key frames exactly.
 
-Shape (task C). Per row the half-width w_k, the centre offset and the side height offset are monotone C1 (PCHIP) cubics in
-p through the three key frames at (0, pi_k, 1); per edge (row k -> k + 1) the axial increment dh is the same cubic in the
-edge progress (mean of the two rows), and the row heights are the running sum of the increments from the lip row. So the
-outline is (w(zeta), h(zeta)) with w and dh/dzeta smooth in p: a p(zeta, t) that is smooth in zeta gives a smooth
-outline. The body dome uses the same per-row three-state interpolation (its own), the neck rows additionally a "lead"
-shaping of the rest -> max path (below), blended in by the row weight omega_k (1 in knot block, closing and tube, smooth
-0 from the band on) -- the smooth weight at the junction of the two. Interior points: the fixed row weights of the asset
-(every interior point is a fixed combination of four outline vertices of two neighbouring rows), the same map for all
-times, checked per triangle.
-Lead shaping (neck rows, the part of the path above the normal knot, u = (p - pi)/(1 - pi)): axial increment
-dh = dh_N + (dh_M - dh_N) (1 - (1 - u)^GAMMA_AX), lateral w = w_N + (w_M - w_N) u^BETA_LAT. The tube first lengthens and then
-widens along the front: in the 2D sheet a sloped outline over material that is not yet stretched both ways is a shear with
-a smaller principal stretch below 1 (the boundary triangle of the row map has J = [[s, c], [0, a]], s lateral, a axial,
-c = dw/dzeta, and sigma_min >= 1 needs c^2 <= (s^2 - 1)(a^2 - 1)); the lead keeps every tube triangle stretching.
+Shape (task C). Half-width, centre offset and side height offset of every row: PCHIP in p through the key frames at
+(0, pi_k, 1); axial increments per edge: the same with a secant start slope above the normal knot on the neck rows
+(kick weight om_k). Inside a front the axial increments follow the meridional stretch m = sqrt(a^2 + c^2) (a axial, c lateral
+slope, per deflated zeta): m runs monotonically from the unbulged to the bulged value with the leading fraction
+Fm = smootherstep(g(x)), g = x + LEAD_X * lead_w * 6.75 x (1 - x)^2, a = sqrt(m^2 - c^2) clipped between the two states'
+axial stretch; plus the edge ratchet of a timeline run (state(..., mem)): no outline edge gets shorter than it already
+was, the axial increment takes the difference, at most RATCHET_CAP * lambda_max. Interior points: the fixed row weights of
+the v3.1 asset (build_asset_v31.ladder_mesh, every interior point on a row), checked per triangle.
 
-Front (task D). p_k = p_U,k + (p_B,k - p_U,k) F_k, F = smootherstep of x = (zeta_f - zeta_k)/ell + 1/2 (bulge on the knot
-side) or (zeta_k - zeta_f)/ell + 1/2 (bulge on the body side); zeta_f is the front centre (F = 1/2), ell its length in
-deflated zeta, set from the local bulged diameter: ell = ELL_C * 2 w_M(zeta_f) / A_M(zeta_f) (A_M the max axial stretch of
-the row), smoothed and limited in slope (d ell / d zeta_f <= ELL_SLOPE) so that F is monotone in time. Behind the front the
-bulged state, ahead of it the unbulged state.
+Front (task D). Width form: w = w_U + (w_B - w_U) F, p = W^-1(w), F = smootherstep(x^FOOT_GAMMA),
+x = (xi_f - xi)/ell + 1/2 (bulge on the knot side) or (xi - xi_f)/ell + 1/2 (bulge on the body side). On the neck chain W
+is linear in p, so there p = p_U + (p_B - p_U) F. ell(xi_f) is calibrated per timeline (calibrate(): measured front length
+from F = 0.05 to 0.95 = ELL_TARGET (a, b) / ELL_TARGET_C (c) x the bulged diameter at the front centre), smoothed and
+slope-limited (|d ell / d xi_f| <= ELL_SLOPE, so every F is monotone in time).
 
-Timelines (task E), control s in [0, 1] = the inflation time of the video:
-  (a) default: q_b = s; unbulged p_U = phi(min(q_b, 1/2)) (the neck rounds up to its normal, the band flares with the body),
-      bulged p_B = phi(q_b), bulge on the body side; zeta_f = band top until q_b = Q_A0, then linear in q_b to below the knot
-      (the whole chain passed) at q_b = 1: the front centre starts at the band/body junction and runs through the band and
-      the tube to the knot while the body goes Q_A0 -> 1.
-  (b) lowered softness: the same with the front from q_b = 1/2 to Q_B1.
-  (c) very soft: s <= S_C1: uniform p 0 -> Q_C0 (0.03: the neck at its normal = rest + 15 %, the body 6 % of rest -> normal);
-      S_C1 <= s <= S_C2: bulge on the knot side, p_B = 1, the front centre from below the knot to zeta_park (band top F =
-      0.99), the body creeps Q_C0 -> Q_C1 (<= 0.05);
-      (i)  s >= S_C2: the front stays at the band/body junction, the body goes Q_C1 -> 1 as a whole (p_U = phi(q_b)); the
-           narrowing at the junction is the parked front and fades as the body grows;
-      (ii) s >= S_C2: the front runs on along the body to beyond the top pole (all at max at s = 1), the body ahead of it
-           creeps Q_C1 -> Q_C2.
+Timelines (task E), control s in [0, 1] = inflation time:
+  (a) q_b = s; p_U = phi(min(q_b, 1/2)), p_B = phi(q_b), bulge on the body side; the front centre waits at the band top and
+      from q_b = Q_A0 moves as r^FRONT_POW to below the knot at q_b = 1 (through band, tube, closing);
+  (b) the same from q_b = Q_B0 to Q_B1;
+  (c) s <= S_C1: micro inflation (micro(): the neck at its normal, the body at phi(0.03)); S_C1..S_C2: bulge on the knot
+      side, p_B = 1 on the neck chain, body rows capped at W_B + CAP_TAU W_B tanh(...) with a soft maximum (CAP_SMAX W_B)
+      against the growing body, the front centre from below the knot to z_park (band top at x = PARK_X), q_b Q_C0 -> Q_C1;
+      (c-i) the front stays, q_b -> 1; (c-ii) the front runs to the top pole, the cap opens over CAP_OPEN of the run, the body
+      ahead creeps to Q_C2 and catches up from R_CATCH.
+Red-control faults: control(..., fault=...) (see red_controls_v31.py).
 """
 import json
 import math
@@ -159,6 +150,7 @@ class Model:
             M, self.closing_info = CL.dome(K, **v)
             self.k_e = v['k_e']
         self.closing = closing
+        self.fault = None
         self.K = dict(D=K['deflated'], N=K['standard'], M=M)
         self.ell_c, self.lead_x, self.use_kick, self.use_cap = ell_c, lead_x, kick, cap
         R = {k: CL.rows_of(X) for k, X in self.K.items()}
@@ -273,8 +265,8 @@ class Model:
         pU = np.broadcast_to(np.asarray(pU, float), (NROW,))
         pB = np.broadcast_to(np.asarray(pB, float), (NROW,))
         wU, wB = self.lateral(pU)[0], self.lateral(pB)[0]
-        p = self.p_of_w(wU + (wB - wU) * F)
-        return np.clip(p, np.minimum(pU, pB), np.maximum(pU, pB))
+        p = self.p_of_w(wU + (wB - wU) * F) if self.fault != 'undershoot' else pU + (pB - pU) * F
+        return np.clip(p, np.minimum(pU, pB), np.maximum(pU, pB)) if self.fault != 'undershoot' else np.clip(p, 0.0, 1.0)
 
     def p_of_w(self, wt):
         """per row the progress whose lateral cubic gives half-width wt (monotone inversion on the grid)"""
@@ -300,9 +292,14 @@ class Model:
         unbulged to the bulged value, m = m_U + (m_B - m_U) Fm, and a = sqrt(m^2 - c^2) -- every outline edge then only
         lengthens while the front passes (task G) and the axial stretch leads the widening at the foot (Fm ahead of F)"""
         w, c, e = self.lateral(p)
+        if info is not None and info.get('neg_lateral'):
+            w = w.copy()
+            w[12:15] *= -0.3                  # red control: a sign error in the lateral interpolation of three rows
+        if info is not None and info.get('overshoot'):
+            w = w * (1.0 + 0.05 * np.clip(p, 0, 1) ** 2)   # red control: the bulged state 5 % beyond the max key frame
         dz = np.diff(self.zeta)
         dh = self.axial(p)
-        if info is not None and info.get('active', False) or (info is not None and info.get('stage') == 'parked'):
+        if info is not None and not info.get('no_axial_front') and (info.get('active', False) or info.get('stage') == 'parked'):
             pU = np.broadcast_to(np.asarray(info['pU'], float), (NROW,))
             pB = np.broadcast_to(np.asarray(info['pB'], float), (NROW,))
             wU, wB = self.lateral(pU)[0], self.lateral(pB)[0]
@@ -344,7 +341,12 @@ class Model:
         # lead_x < 4/9)
         g = np.clip(x + self.lead_x * self.lead_w * 6.75 * x * (1.0 - x) ** 2, 0.0, 1.0)
         # the lateral S: smootherstep of x^FOOT_GAMMA (FOOT_GAMMA > 1: a longer, gentler foot on the unbulged side)
-        return smootherstep(x ** FOOT_GAMMA), smootherstep(g)
+        if self.fault == 'linear_front':
+            return x, x
+        F = smootherstep(x ** FOOT_GAMMA)
+        if self.fault == 'undershoot':
+            F = F - 0.25 * np.sin(np.pi * x) * (x < 0.5)          # an S that dips below the unbulged state at its foot
+        return F, smootherstep(g)
 
     def micro(self, q):
         """(c) micro inflation of global progress q (0 -> Q_C0): every row at least MICRO_S x its rest half-width times
@@ -442,6 +444,16 @@ class Model:
         self.z_top_end = self._fix(lambda z: self.z_top + 0.5 * self.ell(z, tb) + 1e-4, self.z_top)
 
     def control(self, mode, s, fault=None, ell_override=None):
+        """timeline state with the red-control faults of run_v31 --fault applied (module header of red_controls_v31)"""
+        self.fault = fault
+        if fault == 'nonmonotone' and 0.3 < s < 0.7:
+            s = s - 0.2 * np.sin(np.pi * (s - 0.3) / 0.4)
+        p, info = self._control(mode, s, fault, ell_override)
+        if fault in ('overshoot', 'neg_lateral', 'no_axial_front'):
+            info[fault] = True
+        return p, info
+
+    def _control(self, mode, s, fault=None, ell_override=None):
         """(p per row, info) of timeline mode 'a', 'b', 'ci', 'cii' at control s in [0, 1]; info['pax'] is the axial front"""
         if mode in ('a', 'b'):
             qb = s
@@ -515,6 +527,14 @@ class Model:
             pBc = np.ones(NROW)
         pB = np.maximum(np.minimum(pBc, 1.0), pU)
         p = self.blend(pU, pB, F)
+        if fault == 'no_fade' and stage == 'parked':
+            # red control: the parked front's rows are frozen at their park-time progress while the body grows (the
+            # junction narrowing cannot fade)
+            if getattr(self, '_p_park', None) is None:
+                self._p_park = p.copy()
+            p = np.where((F > 0.02) & (F < 0.999), np.minimum(p, self._p_park), p)
+        elif stage != 'parked':
+            self._p_park = None
         pax = Fa
         active = stage in ('front', 'body front')
         return p, dict(qb=qb, zf=zf, ell=ell, side='knot', F=F, pU=pU, pB=pB, pax=pax, x=self._x.copy(), active=active, stage=stage, open=op)

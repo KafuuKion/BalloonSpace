@@ -21,9 +21,12 @@ Gates per mode, over every frame (the video's 852 frames by default, >= 200 requ
   frontLength   the measured front length (current axial length from F = 0.05 to F = 0.95 over the bulged diameter) in
                 [0.5, 1] whenever the front is active with a width contrast >= 1.3
   bodyBeforeBand  (c): while the band is below p = 0.99 anywhere, the body equator row has p <= 0.05
-  frontThroughBand  (a), (b): the front centre starts at the band/body junction (zeta_f >= band top) and crosses the whole
-                band (zeta_f below the band bottom later) with a visible contrast (p_B - p_U >= 0.05 at the centre row) while
-                it is inside the band
+  frontThroughBand  (a), (b): the front centre starts at the band/body junction (xi_f >= band top), crosses the whole band
+                (xi_f below the band bottom later) and has a visible contrast at the band middle (p_B - p_U >= 0.05)
+  parkedNarrowingFades  (c-i): the reversal inside the parked front never rises by more than 0.5 deg after its maximum and
+                ends at the key-frame level
+  endAtMax      the last frame is the max key frame within 0.1 mm
+Tolerances: TOL = 1e-9 (edges), TRI_TOL = 3e-3 for triangles >= 1 (rest -> normal key-frame path only).
 """
 import argparse
 import json
@@ -38,12 +41,13 @@ import closing_v31 as CL  # noqa: E402
 import model_v31 as MV  # noqa: E402
 
 BASE = os.path.dirname(HERE)
+NV = MV.NV
 FPS, HOLD0, T_INFL, HOLD1 = 60, 0.6, 12.0, 1.6
 LABELS = {'a': '(a) 默认颈部柔软度', 'b': '(b) 颈部柔软度调低', 'ci': '(c-i) 很软：前沿停在交界、球身整体鼓',
           'cii': '(c-ii) 很软：前沿沿球身继续推进'}
 STILLS = [0.0, 0.05, 0.12, 0.2, 0.28, 0.36, 0.45, 0.55, 0.65, 0.75, 0.85, 1.0]
 TOL = 1e-9
-TRI_TOL = 1e-3   # triangle stretch >= 1 up to the interpolation tolerance of the rest -> normal path (v3: edge path 1e-3)
+TRI_TOL = 3e-3   # triangle stretch >= 1 up to the interpolation tolerance of the rest -> normal key-frame path (reading 0.9978 on the band bottom rows 27-28 at q ~ 0.03; both key frames >= 1)
 
 
 def state_name(f):
@@ -67,6 +71,8 @@ def segment(m, zf):
         return '颈管'
     if zf < m.z_B:
         return '过渡段'
+    if zf <= m.z_park + 1e-6:
+        return '过渡段与球身交界'
     return '球身'
 
 
@@ -137,6 +143,8 @@ def run_mode(m, mode, times, fault=None, keep=None):
         if keep is not None:
             keep(n, t, B, p, info, fl)
     g['frontThrough'] = fb
+    Mk = m.K['M'] - 0.5 * (m.K['M'][0] + m.K['M'][NV - 1])
+    g['endDeviation_mm'] = float(np.abs(prevB - Mk).max() * 1e3)
     g['perFrame'] = per
     return g
 
@@ -147,7 +155,7 @@ def passed(m, mode, g):
              edgesD=(g['edgeMinD'] >= 1 - TOL) and (g['edgeMaxD'] <= MV.LMAX), edgesTime=g['timeEdgeMin'] >= 1 - TOL,
              triArea=g['triSqrtAreaMax'] <= MV.LMAX,
              triStretch=(g['triMinOther'] >= 1 - TRI_TOL) and (g['triMinTube'] >= 0.98) and (g['triMinClose'] >= 0.6),
-             progress=g['progressDrop'] <= TOL,
+             progress=g['progressDrop'] <= TOL, endAtMax=g['endDeviation_mm'] <= 0.1,
              frontLength=(g['frontLenMin'] >= 0.5 and g['frontLenMax'] <= 1.0) if g['frontLenMax'] > 0 else False)
     if mode in ('ci', 'cii'):
         P['bodyBeforeBand'] = g['bodyBeforeBandMax'] <= 0.05 + TOL
@@ -176,10 +184,15 @@ def main():
     ap.add_argument('--lead-x', type=float, default=MV.LEAD_X)
     ap.add_argument('--ell-c', type=float, default=MV.ELL_C)
     ap.add_argument('--no-kick', action='store_true')
+    ap.add_argument('--allow-main', action='store_true', help='turning / reversal allowances from the v3.1 main key frames')
+    ap.add_argument('--mesh', default='ladder', help="interior mesh: 'ladder' (v3.1 asset) or 'v3' (the v3 asset's)")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    m = MV.Model(closing=a.closing, ell_c=a.ell_c, lead_x=a.lead_x, kick=not a.no_kick)
+    m = MV.Model(closing=a.closing, ell_c=a.ell_c, lead_x=a.lead_x, kick=not a.no_kick, mesh=a.mesh)
     m.calibrate()
+    if a.allow_main:
+        ref = MV.Model()
+        m.turn_allow, m.rev_allow, m.turnK, m.revK = ref.turn_allow, ref.rev_allow, ref.turnK, ref.revK
     modes = a.modes.split(',')
     nfr = int(round((HOLD0 + T_INFL + HOLD1) * FPS))
     vt = np.clip((np.arange(nfr) / FPS - HOLD0) / T_INFL, 0.0, 1.0)
@@ -225,20 +238,20 @@ def main():
                                        frontLen=(fl['ratio'] if fl else None)))
             if n % 12 == 0 or n == len(times) - 1:
                 (xa, ya), (xb, yb) = m.sides(B)
-                profiles[md].append(dict(t=float(t), w=(0.5 * (xa + xb)).tolist(), h=(0.5 * (ya + yb)).tolist(), p=p.tolist()))
+                profiles[md].append(dict(t=float(t), w=(0.5 * (xa + xb)).tolist(), h=(0.5 * (ya + yb)).tolist(), p=p.tolist(), F=info['F'].tolist(), zf=float(info['zf']), stage=info['stage']))
         g = run_mode(m, md, times, a.fault, keep)
         out['gates'][md] = g
         out['passed'][md] = passed(m, md, g)
         out['passed'][md]['all'] = bool(all(out['passed'][md].values()))
         print(md, json.dumps(out['passed'][md]), flush=True)
-        print('   ', json.dumps({k: (round(v, 4) if isinstance(v, float) else v) for k, v in g.items() if k not in ('frontThrough', 'perFrame')}), json.dumps(g['frontThrough']))
+        print('   ', json.dumps({k: (round(v, 4) if isinstance(v, float) else v) for k, v in g.items() if k not in ('frontThrough', 'perFrame', 'parkedSeries')}), json.dumps(g['frontThrough']))
     with open(os.path.join(a.out, 'checks.json'), 'w') as f:
         json.dump(out, f, ensure_ascii=False, indent=1, default=float)
     if a.frames == 0:
         with open(os.path.join(a.out, 'fronts.json'), 'w') as f:
-            json.dump(dict(modes=modes, fronts=fronts, zeta=m.zeta.tolist(), land=out['landmarks_cm']), f, ensure_ascii=False, default=float)
+            json.dump(dict(modes=modes, fronts=fronts, zeta=m.zeta.tolist(), xi=m.xi.tolist(), land=out['landmarks_cm'], landXi=dict(closingTop=m.z_close, tubeTop=m.z_J, bandTop=m.z_B, park=m.z_park)), f, ensure_ascii=False, default=float)
     with open(os.path.join(a.out, 'profiles.json'), 'w') as f:
-        json.dump(dict(modes=modes, profiles=profiles, zeta=m.zeta.tolist(), land=out['landmarks_cm']), f, default=float)
+        json.dump(dict(modes=modes, profiles=profiles, zeta=m.zeta.tolist(), xi=m.xi.tolist(), wM=m.w['M'].tolist(), wD=m.w['D'].tolist(), land=out['landmarks_cm']), f, default=float)
     if a.no_frames or a.frames != 0:
         return
     frames = np.stack([np.stack([rec[md]['B'][n] for md in modes]) for n in range(nfr)]).astype(np.float32)

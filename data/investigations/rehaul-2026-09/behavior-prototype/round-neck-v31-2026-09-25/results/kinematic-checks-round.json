@@ -1,0 +1,210 @@
+{
+ "closing": "round",
+ "passed": {
+  "a": {
+   "simple": true,
+   "orient": true,
+   "turning": true,
+   "reversal": true,
+   "edgesD": true,
+   "edgesTime": true,
+   "triArea": true,
+   "triStretch": false,
+   "progress": true,
+   "endAtMax": true,
+   "frontLength": false,
+   "frontThroughBand": true,
+   "all": false
+  },
+  "b": {
+   "simple": true,
+   "orient": true,
+   "turning": true,
+   "reversal": true,
+   "edgesD": true,
+   "edgesTime": true,
+   "triArea": true,
+   "triStretch": true,
+   "progress": true,
+   "endAtMax": true,
+   "frontLength": false,
+   "frontThroughBand": true,
+   "all": false
+  },
+  "ci": {
+   "simple": true,
+   "orient": true,
+   "turning": true,
+   "reversal": true,
+   "edgesD": true,
+   "edgesTime": true,
+   "triArea": true,
+   "triStretch": true,
+   "progress": true,
+   "endAtMax": true,
+   "frontLength": true,
+   "bodyBeforeBand": true,
+   "parkedNarrowingFades": true,
+   "all": true
+  },
+  "cii": {
+   "simple": true,
+   "orient": true,
+   "turning": true,
+   "reversal": true,
+   "edgesD": true,
+   "edgesTime": true,
+   "triArea": true,
+   "triStretch": true,
+   "progress": true,
+   "endAtMax": true,
+   "frontLength": true,
+   "bodyBeforeBand": true,
+   "all": true
+  }
+ },
+ "gates": {
+  "a": {
+   "simple": true,
+   "orient": true,
+   "turnMax": 21.340615131610328,
+   "revBody": 2.254104212309444,
+   "revClosing": 0.7642695533824408,
+   "edgeMinD": 0.9999999999998981,
+   "edgeMaxD": 5.728360928120769,
+   "timeEdgeMin": 0.999999999999987,
+   "triSqrtAreaMax": 5.723639092410206,
+   "triMinClose": 0.6242901621748864,
+   "triMinTube": 0.8663349192745603,
+   "triMinOther": 0.9978407527117553,
+   "progressDrop": 0.0,
+   "frontLenMin": 0.3688250703540401,
+   "frontLenMax": 0.8896679361606111,
+   "bodyBeforeBandMax": 0.0,
+   "revBodyFrontZoneMax": 0.0,
+   "frontThrough": {
+    "startZ": 0.03168418788133548,
+    "minZ": -0.007100000000000002,
+    "inBandContrastMin": 0.10138888888888886,
+    "inBandFrames": 168,
+    "midContrast": 0.25366288041660434
+   },
+   "endDeviation_mm": 0.019916070983505563
+  },
+  "b": {
+   "simple": true,
+   "orient": true,
+   "turnMax": 21.340529213668617,
+   "revBody": 2.254104212309444,
+   "revClosing": 0.7642695533824408,
+   "edgeMinD": 0.9999999999998981,
+   "edgeMaxD": 5.728360928120769,
+   "timeEdgeMin": 0.999999999999987,
+   "triSqrtAreaMax": 5.723639092410206,
+   "triMinClose": 0.6242901621748864,
+   "triMinTube": 0.9999999999999303,
+   "triMinOther": 0.9978407527117553,
+   "progressDrop": 0.0,
+   "frontLenMin": 0.48996158733876644,
+   "frontLenMax": 0.927819220042281,
+   "bodyBeforeBandMax": 0.0,
+   "revBodyFrontZoneMax": 0.0,
+   "frontThrough": {
+    "startZ": 0.03168418788133548,
+    "minZ": -0.007100000000000002,
+    "inBandContrastMin": 0.001388888888888884,
+    "inBandFrames": 126,
+    "midContrast": 0.11336888510239296
+   },
+   "endDeviation_mm": 0.019916070983505563
+  },
+  "ci": {
+   "simple": true,
+   "orient": true,
+   "turnMax": 21.210782555115856,
+   "revBody": 2.253766256669369,
+   "revClosing": 0.7642695533824408,
+   "edgeMinD": 0.9999999999998981,
+   "edgeMaxD": 5.726612346651116,
+   "timeEdgeMin": 0.9999999999999788,
+   "triSqrtAreaMax": 5.7194973620199185,
+   "triMinClose": 0.6242901621748874,
+   "triMinTube": 0.9999999999999303,
+   "triMinOther": 0.9999999999987501,
+   "progressDrop": 0.0,
+   "frontLenMin": 0.5706633067113817,
+   "frontLenMax": 0.9662791582450184,
+   "bodyBeforeBandMax": 0.042126369481791597,
+   "revBodyFrontZoneMax": 23.54480000434217,
+   "frontThrough": {
+    "startZ": null,
+    "minZ": 9.0,
+    "inBandContrastMin": 9.0,
+    "inBandFrames": 0
+   },
+   "endDeviation_mm": 4.579669976578771e-13,
+   "parkedFade": {
+    "max": 23.54480000434217,
+    "atFraction": 0.24081632653061225,
+    "end": 2.253766256669369,
+    "riseAfterMax": 0.10397021659234085,
+    "increaseAfterMax": 0.04434685708363162
+   }
+  },
+  "cii": {
+   "simple": true,
+   "orient": true,
+   "turnMax": 21.210782555115856,
+   "revBody": 2.253766256669369,
+   "revClosing": 0.7642695533824408,
+   "edgeMinD": 0.9999999999998981,
+   "edgeMaxD": 5.726612346651116,
+   "timeEdgeMin": 0.9999999999999788,
+   "triSqrtAreaMax": 5.7194973620199185,
+   "triMinClose": 0.6242901621748874,
+   "triMinTube": 0.9999999999999303,
+   "triMinOther": 0.9999999999987501,
+   "progressDrop": 0.0,
+   "frontLenMin": 0.5591049816503725,
+   "frontLenMax": 0.9662791582450184,
+   "bodyBeforeBandMax": 0.042126369481791597,
+   "revBodyFrontZoneMax": 0.0,
+   "frontThrough": {
+    "startZ": null,
+    "minZ": 9.0,
+    "inBandContrastMin": 9.0,
+    "inBandFrames": 0
+   },
+   "endDeviation_mm": 4.579669976578771e-13
+  }
+ },
+ "allowances": {
+  "turn": 23.340496890717038,
+  "turnKeyframes": {
+   "D": 19.308342641055035,
+   "N": 21.340496890717038,
+   "M": 8.757658688786174
+  },
+  "reversal": {
+   "body": 4.253766256669129,
+   "closing": 2.764269553380977
+  },
+  "reversalKeyframes": {
+   "D": {
+    "closing": 0.7642695533809771,
+    "body": 0.0,
+    "bodyAt": null
+   },
+   "N": {
+    "closing": 0.0,
+    "body": 0.0028445264933978365,
+    "bodyAt": 46
+   },
+   "M": {
+    "closing": 0.0219935342166844,
+    "body": 2.2537662566691297,
+    "bodyAt": 25
+   }
+  }
+ }
+}

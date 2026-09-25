@@ -8,8 +8,9 @@ rebuilt as
   * a dome from the waist (row 3) to the tube width W (row k_e): the tangent angle to the axis falls monotonically from
     theta0 at the waist to 0 at the tube, phi(sigma) = theta0 (1 - sigma / L)^q along the arc (q = 1 is a circular arc;
     q > 1 has zero curvature at the tube, a G2 join), with L fixed by the lateral rise W - w_waist = int sin(phi);
-    the rows sit on the arc at the arc positions of the deflated edges times an edge stretch that rises smoothly from
-    lam_a at the waist to lam_b at the tube (scaled so that the rows fill the arc);
+    the rows sit on the arc at the arc positions of the deflated edges times an edge stretch that rises smoothly
+    (smoothstep^3) from lam0 at the waist to the tube's axial stretch a_t at the dome top (lam0 fills the arc; the
+    arguments lam_a, lam_b are kept for the call signature and unused);
   * the tube rows k_e..R_J at constant width W, spaced by one axial stretch a_t chosen so that row R_J keeps its v3 max
     height (the neck length knot -> shoulder stays 17 cm before the final scale);
   * the whole max outline scaled by MAX_SCALE = 0.99 about the knot tie point (1 % headroom below lambda_max).
