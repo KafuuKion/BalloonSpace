@@ -5046,7 +5046,7 @@ struct WorldRetreatConfiguration: Sendable {
 /// Per piece, frozen at its start x0 with the current free masses: c0 = sum m x0 / M, r0 = x0 - c0, I0 = sum m |r0|^2,
 /// p(x) = sum (m/M)(x - x0), q(x) = sum (m perp(r0)/I0).(x - x0) (the linearized rotation of D_w) and
 /// E_hold = w k / (2h) [M |p - V* h|^2 + I0 (q - w* h)^2], with V*, w* the rigid velocities of the committed state at the
-/// retreat, k = `rate` and w the weight at the piece start (1, then 1 - smoothstep to 0 over the last `fadeShare` of the
+/// retreat (V*.y clipped to >= 0 when the ball touches the ground), k = `rate` and w the weight at the piece start (1, then 1 - smoothstep to 0 over the last `fadeShare` of the
 /// window; the default fades over the whole window). E_hold is quadratic (three dense rows, exact Hessian), a dissipation potential like D_w: it is not stored,
 /// enters no seed, CCD or acceptance check, and grad E_hold(x1).(x1 - x0) is booked as `retreatHoldDissipation`.
 struct WorldRetreatHold: Equatable, Sendable {
@@ -5122,6 +5122,11 @@ struct WorldRetreatHoldTerm {
             momentum += Vec2.cross(r, state.velocities[p] - velocity) / state.inverseMasses[p]
         }
         return (velocity, inertia > 0.0 ? momentum / inertia : 0.0)
+    }
+
+    /// A free particle within the contact activation distance h of the ground (the ground contact is active).
+    static func touchesGround(_ state: ParticleState, ground: Ground) -> Bool {
+        state.inverseMasses.indices.contains { state.inverseMasses[$0] > 0.0 && state.positions[$0].y - ground.y < SelfContactBarrier.activationDistance }
     }
 
     /// (p(x), q(x)) of the ball's positions `x` read through `index` (identity for the ball's own array).
@@ -5396,7 +5401,11 @@ extension World {
             for b in bodies.indices {
                 guard let last = frame.events.last(where: { $0.body == b }),
                       case let .retreat(_, reason, _) = last.event, hold.reasons.contains(reason) else { continue }
-                let rigid = WorldRetreatHoldTerm.rigidVelocities(bodies[b].kernel.state)
+                var rigid = WorldRetreatHoldTerm.rigidVelocities(bodies[b].kernel.state)
+                // Review F3: a ball touching the ground keeps no velocity into it (a window still descending at the
+                // retreat compresses the ball there; that is not a motion state to hold).
+                if let ground = configuration.ground, rigid.velocity.y < 0.0,
+                   WorldRetreatHoldTerm.touchesGround(bodies[b].kernel.state, ground: ground) { rigid.velocity.y = 0.0 }
                 retreat.holds[b] = WorldRetreatHoldState(start: time, velocity: rigid.velocity, angularVelocity: rigid.angular, reason: reason)
             }
         }

@@ -4,6 +4,10 @@ Claude Opus 5.5，worktree分支`claude/v2-p3h-hold-2026-09-25`，基点main `84
 
 提交：`5a9ec77`（实现与round参数扫描）、`0b747c9`（HD7、HD2的0拆分判据、登记修正与RH23至RH29）、`488d35a`（绿门与第一批单跑）、`c60ac01`（HD1窗口提前抬起、第二批单跑），本README与动态结果在其后的提交。动态全部在`c60ac01`上运行（`World.swift`自`0b747c9`起未变）。
 
+## 独立审查跟进（F1至F5，进行中）
+
+检查点1（本提交）：World.swift在退避时刻把触地球的V*.y裁到≥0（F3）；WorldTests：HD7(a)改用非均匀质量（F5），HD7(e)压扁退避（F4），HD7(f)窗口仍在下降时的退避（F3），新增HD8 round hd1-50（F1）；HD7、HD8单跑通过。下一步：动态runner在工作树上复核round（F3也改变round读数）、红控RH30至RH34、regen、四份绿门、README定稿。
+
 ## 进度
 
 1至5都已完成。未做：全量红控（交编排者，见文末命令）。

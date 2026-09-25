@@ -11313,15 +11313,21 @@ private func freeCentroidVelocity(_ state: ParticleState) -> Vec2 {
 }
 
 /// The HD7 press: `pressWorld` (window 1 m/s down to `holdBottom`, held past the run) with gravity and the given hold.
-private func holdPressWorld(squeeze: Double, holdBottom: Double, hold: WorldRetreatHold?) throws -> World {
-    let world = try pressWorld(squeeze: squeeze, holdBottom: holdBottom, liftAt: 2.0)
+private func holdPressWorld(squeeze: Double, holdBottom: Double, hold: WorldRetreatHold?, speed: Double = 1.0, liftAt: Double = 2.0,
+                            areaDeficitThreshold: Double? = nil) throws -> World {
+    let world = try pressWorld(squeeze: squeeze, holdBottom: holdBottom, speed: speed, liftAt: liftAt)
     var configuration = world.configuration
     configuration.retreat?.hold = hold
+    if let areaDeficitThreshold { configuration.retreat?.settings.areaDeficitThreshold = areaDeficitThreshold }
     return try World(bodies: world.bodies.map(\.kernel), configuration: configuration)
 }
 
-private func holdRelease(squeeze: Double, holdBottom: Double, hold: WorldRetreatHold?, window: Double = 1.2) throws -> HoldRelease {
-    var world = try holdPressWorld(squeeze: squeeze, holdBottom: holdBottom, hold: hold)
+/// The hold target of a ball touching the ground: V* without its component into the ground (review F3).
+private func groundClipped(_ v: Vec2) -> Vec2 { Vec2(x: v.x, y: v.y < 0.0 ? 0.0 : v.y) }
+
+private func holdRelease(squeeze: Double, holdBottom: Double, hold: WorldRetreatHold?, window: Double = 1.2, speed: Double = 1.0, liftAt: Double = 2.0,
+                         areaDeficitThreshold: Double? = nil) throws -> HoldRelease {
+    var world = try holdPressWorld(squeeze: squeeze, holdBottom: holdBottom, hold: hold, speed: speed, liftAt: liftAt, areaDeficitThreshold: areaDeficitThreshold)
     var out = HoldRelease()
     let restTop = world.bodies[0].kernel.state.positions.map(\.y).max()!
     let restStored = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
@@ -11329,7 +11335,9 @@ private func holdRelease(squeeze: Double, holdBottom: Double, hold: WorldRetreat
     var releaseTime = 0.0, releaseCentroid = Vec2.zero
     var frame = 0
     while out.trigger < 0 || world.time - releaseTime < window - 1e-9 {
-        try expect(frame < 400, "HD7: slider \(squeeze) must retreat")
+        if frame >= 480 {
+            throw TestFailure.assertion("HD7: slider \(squeeze) must retreat (area deficit \(world.retreat.lastReadings[0].areaDeficit), crowded \(world.retreat.lastReadings[0].crowded))")
+        }
         let before = world.bodies[0].kernel.state
         let c0 = freeCentroid(before)
         let x0 = world.bodies.map(\.kernel.state.positions)
@@ -11395,6 +11403,9 @@ private func holdClosedForm(x: [Vec2], x0: [Vec2], inverseMasses: [Double], velo
     return 0.5 * weight * rate / h * (mass * dp.lengthSquared + inertia * dq * dq)
 }
 
+/// HD7 (e): area-deficit threshold of the crush release (the pressed disc's deficit at 0.12 m exceeds it).
+private let HD7CrushThreshold = 0.05
+
 private func testHD7RigidModeHold() throws {
     // P3-H follow-up (Q77, replacing Q58 item 18): after a squeeze, crush or cover retreat the ball's rigid modes are held
     // at their values at the retreat (rate k, window T, weight 1 - smoothstep(t/T)) and only the deformation recovers.
@@ -11411,6 +11422,9 @@ private func testHD7RigidModeHold() throws {
             seed = seed &* 6364136223846793005 &+ 1442695040888963407
             return Double(seed >> 11) / Double(1 << 53) * 2.0 - 1.0
         }
+        // Review F5: non-uniform masses (0.5 to 1.5 times the disc's, the centre 3 times), so the translation rows must use
+        // m_i / M (uniform shares 1/N would couple them to deformation modes; red control RH33).
+        state.inverseMasses = state.inverseMasses.indices.map { state.inverseMasses[$0] / ($0 == x0.count - 1 ? 3.0 : 1.0 + 0.5 * noise()) }
         state.velocities = x0.map { Vec2(x: 0.2 + 0.05 * noise() - 0.6 * ($0.y - 0.2), y: -0.1 + 0.05 * noise() + 0.6 * ($0.x - 0.03)) }
         let rigid = WorldRetreatHoldTerm.rigidVelocities(state)
         let holdState = WorldRetreatHoldState(start: 0.0, velocity: rigid.velocity, angularVelocity: rigid.angular, reason: .squeeze)
@@ -11441,7 +11455,7 @@ private func testHD7RigidModeHold() throws {
         let modes = term.modes { x0[$0] + d[$0] }
         let m = term.shares
         var deformation = d
-        let c0 = freeCentroid(disc.state)
+        let c0 = freeCentroid(state)
         for entry in m { deformation[entry.particle] = d[entry.particle] - modes.p - (x0[entry.particle] - c0).perpendicularCCW * modes.q }
         let free = term.modes { x0[$0] + deformation[$0] }
         let along = zip(gradient, deformation.flatMap { [$0.x, $0.y] }).reduce(0.0) { $0 + $1.0 * $1.1 }
@@ -11457,13 +11471,15 @@ private func testHD7RigidModeHold() throws {
     }
     // (b) Squeeze releases at sliders 20, 50, 80 (q about 0.3, 0.6, 0.83), gravity, the window held on: with the hold the
     // disc recovers on the ground and stays; without it (the P3-H control) it is thrown up.
+    var stationaryHeight95 = Double.nan
     for (slider, bottom) in [(20.0, 0.21), (50.0, 0.12), (80.0, 0.05)] {
         let on = try holdRelease(squeeze: slider, holdBottom: bottom, hold: hold)
+        if slider == 50.0 { stationaryHeight95 = on.heightBack95 }
         let off = try holdRelease(squeeze: slider, holdBottom: bottom, hold: nil)
         try expect(on.trigger == off.trigger && on.trigger >= 0, "HD7 slider \(slider): the hold must not change the retreat frame: \(on.trigger) vs \(off.trigger)")
         // The hold starts at the switch frame's first piece with the committed rigid velocities, lasts T and ends.
         let start = on.holdStart
-        try expect(start != nil && start!.velocity == on.switchRigid.velocity && start!.angularVelocity == on.switchRigid.angular && on.firstHoldPiece == 0 && start!.reason == .squeeze,
+        try expect(start != nil && start!.velocity == groundClipped(on.switchRigid.velocity) && start!.angularVelocity == on.switchRigid.angular && on.firstHoldPiece == 0 && start!.reason == .squeeze,
                    "HD7 slider \(slider): hold start \(String(describing: start)), rigid velocities at the switch \(on.switchRigid), first hold piece \(on.firstHoldPiece)")
         let expectedFrames = framesToReach(hold.duration)
         try expect(abs(on.lastHoldFrame - expectedFrames) <= 1 && off.holdPieces == 0, "HD7 slider \(slider): the hold must end after T: last hold frame \(on.lastHoldFrame), expected \(expectedFrames)")
@@ -11534,7 +11550,108 @@ private func testHD7RigidModeHold() throws {
                    "HD7 (d): rigid velocities at the retreat \(rigid0) must be kept: worst |dV| \(worstV), |dw| \(worstW)")
         report.append("(d) coverRetreat=\(trigger) rigidAtRetreat=(\(rigid0.velocity.x),\(rigid0.velocity.y)) w=\(rigid0.angular) worstDV=\(worstV) worstDW=\(worstW)")
     }
+    // (e) Crush retreat (review F4): slider 100 (no squeeze retreat), the area-deficit threshold at CRUSH, the window
+    // pressing the disc to 0.12 m until 6 s: the deficit lasts crushDelay, the crush retreat starts the hold at the switch
+    // frame's first piece and the disc stays on the ground; the control without the hold is thrown (red control RH32).
+    do {
+        let threshold = HD7CrushThreshold
+        let on = try holdRelease(squeeze: 100, holdBottom: 0.12, hold: hold, window: 0.6, liftAt: 6.0, areaDeficitThreshold: threshold)
+        let off = try holdRelease(squeeze: 100, holdBottom: 0.12, hold: nil, window: 0.6, liftAt: 6.0, areaDeficitThreshold: threshold)
+        let start = on.holdStart
+        try expect(on.trigger == off.trigger && Double(on.trigger) * frameDt >= P3RetreatTiming.crushDelay && start?.reason == .crush && on.firstHoldPiece == 0
+                   && start!.velocity == groundClipped(on.switchRigid.velocity),
+                   "HD7 (e): crush retreat after crushDelay with a hold: frames \(on.trigger) / \(off.trigger), hold \(String(describing: start)), first hold piece \(on.firstHoldPiece)")
+        try expect(on.apexRise <= 0.005 && on.centroidRise <= on.naturalRise + 0.005 && off.apexRise >= 0.02,
+                   "HD7 (e): crush release apex \(on.apexRise) m (<= 5 mm), centroid rise \(on.centroidRise) vs natural \(on.naturalRise); control apex \(off.apexRise) (>= 20 mm)")
+        report.append(String(format: "(e) crush threshold=%.3f retreatFrame=%d hold: apex=%.2fmm rise=%.1fmm natural=%.1fmm peak=%.3fm/s height95=%.4fs | off: apex=%.1fmm peak=%.3f",
+                             threshold, on.trigger, 1000 * on.apexRise, 1000 * on.centroidRise, 1000 * on.naturalRise, on.peakCentroidSpeed, on.heightBack95, 1000 * off.apexRise, off.peakCentroidSpeed))
+    }
+    // (f) Moving window (review F3): slider 50, the window still descending at 0.2 m/s at the retreat (down to 0.05 m):
+    // V* points into the ground; the hold keeps only its component away from the ground (the target's y is 0), so the
+    // release recovers about as fast as with the window held still (height 0.95 within 1.25 times (b)'s slider 50) and is
+    // not thrown (red control RH34).
+    do {
+        let on = try holdRelease(squeeze: 50, holdBottom: 0.05, hold: hold, speed: 0.2)
+        let start = on.holdStart
+        try expect(on.switchRigid.velocity.y <= -0.05 && start != nil && start!.velocity == groundClipped(on.switchRigid.velocity),
+                   "HD7 (f): V* into the ground at the retreat \(on.switchRigid.velocity) must be clipped: hold \(String(describing: start))")
+        try expect(on.apexRise <= 0.005 && on.heightBack95 <= 1.25 * stationaryHeight95 && (on.endCentroid - on.restCentroid).length <= 0.006 && on.endSpeed <= 0.05,
+                   "HD7 (f): apex \(on.apexRise) m, height 0.95 after \(on.heightBack95) s vs \(stationaryHeight95) s held still, end \(on.endCentroid) vs rest \(on.restCentroid) at \(on.endSpeed) m/s")
+        report.append(String(format: "(f) V*=(%.4f,%.4f) target=(%.4f,%.4f) apex=%.2fmm height95=%.4fs (still %.4fs) end=(%.4f,%.4f) endSpeed=%.4f",
+                             on.switchRigid.velocity.x, on.switchRigid.velocity.y, start!.velocity.x, start!.velocity.y, 1000 * on.apexRise, on.heightBack95, stationaryHeight95,
+                             on.endCentroid.x, on.endCentroid.y, on.endSpeed))
+    }
     print("HD7 k=\(hold.rate)/s T=\(hold.duration)s fade=\(hold.fadeShare) " + report.joined(separator: " | "))
+}
+
+// MARK: HD8 round hold (review F1)
+
+/// The round of the hold dynamics runner (phase3-p3h-hold-2026-09-25/dynamics/HoldDynamicsMain.swift, hd1-<s>): 271 face
+/// construction, the 1.x inertial mass, air drag, fill 0.5, resting 2h above the ground, friction at the product defaults,
+/// the window 0.8 m wide from 2 mm above it down at 0.3 m/s to leave (1 - q) H (q = s/100 + 0.15), held until 2 s.
+/// Returns the retreat frame, the rise of the outline's top over the resting top and the mass centroid `after` seconds
+/// after the retreat, the initial mass centroid and the time the height ratio is back at 0.95.
+private func roundHoldRelease(slider: Double, hold: WorldRetreatHold?, after: Double = 1.5) throws
+    -> (trigger: Int, apexRise: Double, endCentroid: Vec2, startCentroid: Vec2, heightBack95: Double, holdPieces: Int) {
+    let asset = try loadAsset("round")
+    let json = try JSONSerialization.jsonObject(with: Data(contentsOf: Paths.prototype.appendingPathComponent("world-contact-phase2-2026-09-23/mass/round-standard-mass.json"))) as! [String: Any]
+    func value(_ key: String) -> Double { (json[key] as! NSNumber).doubleValue }
+    let inertial = value("inertial_mass_kg"), ratio = value("weight_to_inertia_ratio")
+    let airDrag = 0.5 * value("default_air_density_kg_m3") * 0.47 * value("normal_net_area_m2")
+    let base = asset.makeMaterialState(frame: .normal).positions
+    let outer = asset.rings[0].indices
+    let lower = Vec2(x: outer.map { base[$0].x }.min()!, y: outer.map { base[$0].y }.min()!)
+    let upper = Vec2(x: outer.map { base[$0].x }.max()!, y: outer.map { base[$0].y }.max()!)
+    let H = upper.y - lower.y
+    let resting = Vec2(x: -0.5 * (lower.x + upper.x), y: 2.0 * hContact - lower.y)
+    var kernel = try assetKernel(asset, positions: base.map { $0 + resting }, totalMass: inertial, airDrag: airDrag)
+    kernel.setFill(0.5)
+    let top = H + 2.0 * hContact, q = min(slider / 100.0 + 0.15, 0.9)
+    let start = WindowRectangle(left: -0.4, right: 0.4, bottom: top + 0.002, top: top + 0.502)
+    let held = translatedRectangle(start, Vec2(x: 0.0, y: (1.0 - q) * H - start.bottom))
+    let lifted = translatedRectangle(start, Vec2(x: 0.0, y: 0.6))
+    var configuration = WorldConfiguration()
+    configuration.ground = Ground(y: 0.0)
+    configuration.windows = [pathWindow([(0.0, start), ((start.bottom - held.bottom) / 0.3, held), (2.0, held), (2.0 + (lifted.bottom - held.bottom) / 0.3, lifted)])]
+    configuration.balloonFriction = FrictionCoefficient.mu(slider: 80.0)
+    configuration.windowFriction = FrictionCoefficient.mu(slider: 60.0)
+    configuration.windowSeparation = true
+    configuration.separationDrive = .standard
+    configuration.retreat = WorldRetreatConfiguration(settings: P3RetreatSettings(maxSqueezeSlider: slider), seed: 0x5EED_2026, hold: hold)
+    configuration.diagnostics.ledger = false
+    var world = try World(bodies: [kernel], configuration: configuration, weightRatios: [ratio])
+    let restTop = world.bodies[0].kernel.state.positions.map(\.y).max()!
+    let startCentroid = freeCentroid(world.bodies[0].kernel.state)
+    var trigger = -1, triggerTime = 0.0, apex = -Double.infinity, height95 = Double.nan, pieces = 0
+    var frame = 0
+    while trigger < 0 || world.time - triggerTime < after - 1e-9 {
+        try expect(frame < 300, "HD8 slider \(slider): the round must retreat")
+        let t0 = world.time
+        let r = try retreatFrames(&world, frames: 1, gravity: hGravity, label: "HD8 slider \(slider)")[0]
+        if trigger < 0, r.events.contains(where: { eventName($0).hasPrefix("retreat") }) { trigger = frame; triggerTime = t0 }
+        frame += 1
+        guard trigger >= 0 else { continue }
+        let state = world.bodies[0].kernel.state
+        pieces += r.result.segments.filter { $0.retreatHolds > 0 }.count
+        apex = max(apex, outer.map { state.positions[$0].y }.max()! - restTop)
+        let outline = outer.map { state.positions[$0].y }, free = world.retreatFreeShape(body: 0)
+        if height95.isNaN && (outline.max()! - outline.min()!) / (free.map(\.y).max()! - free.map(\.y).min()!) >= 0.95 { height95 = world.time - triggerTime }
+    }
+    return (trigger, apex, freeCentroid(world.bodies[0].kernel.state), startCentroid, height95, pieces)
+}
+
+private func testHD8RoundHold() throws {
+    // Review F1: the hold's k and T rest on the round (light and buoyant, effective gravity about 1.4 m/s^2): the disc of
+    // HD7 passes with T = 0.3 s or k = 2000/s, but the round is then thrown after the fade (apex 95 and 418 mm). The
+    // dynamics runner's hd1-50 with the standard hold: over the 1.5 s after the squeeze retreat the top rises at most
+    // 30 mm over its resting height and the mass centroid ends within 30 mm above its start (red controls RH30, RH31).
+    let hold = WorldRetreatHold.standard
+    let on = try roundHoldRelease(slider: 50, hold: hold)
+    try expect(on.trigger >= 0 && on.holdPieces > 0, "HD8: squeeze retreat with the hold: frame \(on.trigger), hold pieces \(on.holdPieces)")
+    try expect(on.apexRise <= 0.03 && on.endCentroid.y - on.startCentroid.y <= 0.03,
+               "HD8: the round must not be thrown: apex rise \(on.apexRise) m (<= 30 mm), end centroid \(on.endCentroid) vs start \(on.startCentroid) (<= 30 mm above)")
+    print(String(format: "HD8 k=%.1f/s T=%.2fs fade=%.2f round hd1-50: retreatFrame=%d apexRise=%.2fmm endCentroid=(%.4f,%.4f) startCentroid=(%.4f,%.4f) height95=%.4fs holdPieces=%d",
+                 hold.rate, hold.duration, hold.fadeShare, on.trigger, 1000 * on.apexRise, on.endCentroid.x, on.endCentroid.y, on.startCentroid.x, on.startCentroid.y, on.heightBack95, on.holdPieces))
 }
 
 private let HD2Edge = -0.05
@@ -12303,6 +12420,7 @@ private enum WorldTestMain {
             ("C16 window separation terms and moving-window ledger", testC16WindowSeparationTerms),
             ("HF1 free reference form posed by the 1.x rest-frame fit", testHF1FreeShapePose),
             ("HD7 rigid-mode hold after a retreat (Q77)", testHD7RigidModeHold),
+            ("HD8 rigid-mode hold on the round (review F1)", testHD8RoundHold),
         ]
         #else
         // -D GOLDEN_BASE: compiled against the base sources, prints the W50 hashes (the other gates need the new API).
