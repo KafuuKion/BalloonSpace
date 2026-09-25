@@ -11168,7 +11168,10 @@ private func testHD1SqueezeRetreatAndReturn() throws {
     // the 0.35 s dwell with the blocker's overlap ratio <= 0.30 and the free span met; no crossing, <= 2.86 changes/s.
     // H3: the switch piece books releaseEnergy = -E_AW(x0) of the removed window pair (1e-12 relative), and the kinetic
     // energy after the switch comes from the stored material and cavity energy, not from releaseEnergy.
-    var world = try pressWorld(squeeze: 50, holdBottom: 0.12)
+    // P3-H follow-up: with the rigid-mode hold the disc recovers under the window instead of being thrown out from under
+    // it, so the window lifts at 0.45 s (the disc is behind, excluded from it) and has cleared the disc and its free span
+    // before the 0.35 s dwell ends: the dwell decides the return again (red control RH1).
+    var world = try pressWorld(squeeze: 50, holdBottom: 0.12, liftAt: 0.45)
     var switchCheck = ""
     var storedBefore = 0.0, storedAfter = 0.0, kineticAfter = 0.0, releaseBooked = 0.0
     var records: [RetreatFrame] = []

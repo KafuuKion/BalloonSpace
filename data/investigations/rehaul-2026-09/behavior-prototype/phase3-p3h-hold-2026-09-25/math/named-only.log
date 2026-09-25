@@ -13,3 +13,13 @@ R33: RESULT passed=0 failed=1 total=1 | W34 | named: W34 | ok
 RD31: RESULT passed=0 failed=1 total=1 | GS15 | named: GS15 | ok
 RX17: RESULT passed=0 failed=1 total=1 | W67 | named: W67 | ok
 RX5: RESULT passed=0 failed=1 total=1 | W64 | named: W64 | ok
+RX9: RESULT passed=0 failed=1 total=1 | W67 | named: W67 | ok
+RH1: RESULT passed=1 failed=1 total=2 | HD6 | named: HD1 HD6 | CHECK FAILED (expected HD1 to fail)
+RH3: RESULT passed=0 failed=1 total=1 | H2 | named: H2 | ok
+RH6: RESULT passed=0 failed=1 total=1 | HD1 | named: HD1 | ok
+RH13: RESULT passed=0 failed=1 total=1 | H2 | named: H2 | ok
+RH1: RESULT passed=0 failed=2 total=2 | HD1 HD6 | named: HD1 HD6 | ok
+RH6: RESULT passed=0 failed=1 total=1 | HD1 | named: HD1 | ok
+RH14: RESULT passed=0 failed=2 total=2 | H2 HD1 | named: H2 HD1 | ok
+RH22: RESULT passed=0 failed=1 total=1 | HD1 | named: HD1 | ok
+RH18: RESULT passed=0 failed=1 total=1 | H2 | named: H2 | ok
