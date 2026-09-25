@@ -1,8 +1,8 @@
 # Newton outer上限的实施：NB-I1至NB-I3（2026-09-25）
 
-日期2026-09-25，Claude Opus 5.5，worktree分支`claude/v2-newton-impl-2026-09-25`，基点`7ba0d24`（main上P3-A、P3-C1、P3-D1、边界阻力与补做，加SSF-Q67资产与第二批预览的合并，WorldTests 129门，红控273个）。设计是`docs/handoff/v2-newton-budget-policy-design-2026-09-24.md`（下称「设计」，经审查B1至B8修订），设计的原型与普查在`../newton-budget-2026-09-24/`（下称「设计证据」）。本目录记设计第8节的NB-I1至NB-I3：NB-I2是Kernel的上限参数与W1、W50重锚、GS11、W66与W58改写、其余触发门的新值记录（见「NB-I2」一节），NB-I3是红控RN1至RN5与既有红控diff的重生（见「NB-I3」一节）。全量红控未跑，由编排者跑（任务标识P3-NEWTON-RED，命令见「NB-I3」）。
+日期2026-09-25，Claude Opus 5.5，worktree分支`claude/v2-newton-impl-2026-09-25`，基点`7ba0d24`（main上P3-A、P3-C1、P3-D1、边界阻力与补做，加SSF-Q67资产与第二批预览的合并，WorldTests 129门，红控273个）。设计是`docs/handoff/v2-newton-budget-policy-design-2026-09-24.md`（下称「设计」，经审查B1至B8修订），设计的原型与普查在`../newton-budget-2026-09-24/`（下称「设计证据」）。本目录记设计第8节的NB-I1至NB-I3：NB-I2是Kernel的上限参数与W1、W50重锚、GS11、W66与W58改写、其余触发门的新值记录（见「NB-I2」一节），NB-I3是红控RN1至RN5与既有红控diff的重生（见「NB-I3」一节）。独立审查的发现N1至N3都成立，已修改并定向验证（见「独立审查N1至N3」一节）。全量红控未跑，由编排者跑（任务标识P3-NEWTON-RED，命令见「NB-I3」）。
 
-提交：`808333c`（实施与NB1至NB5，默认上限32）、`ec4284b`（C=32的普查与逐门对照）、`d17857b`（按编排者裁决16把默认上限改为64）、`5ac2ca2`（C=64的普查、四份绿门日志与本文的NB-I1部分）；NB-I2：`d93c820`（Kernel参数、门的改写与`math-i2/`的日志）、`1a0f075`（NB-I2一节与对NB-I1红控核对的更正）；NB-I3：`4243f44`（登记表与diff重生、RN1至RN5、`math-i3/run-math.sh`）、本README所在的提交（单独验证的日志与NB-I3一节）。
+提交：`808333c`（实施与NB1至NB5，默认上限32）、`ec4284b`（C=32的普查与逐门对照）、`d17857b`（按编排者裁决16把默认上限改为64）、`5ac2ca2`（C=64的普查、四份绿门日志与本文的NB-I1部分）；NB-I2：`d93c820`（Kernel参数、门的改写与`math-i2/`的日志）、`1a0f075`（NB-I2一节与对NB-I1红控核对的更正）；NB-I3：`4243f44`（登记表与diff重生、RN1至RN5、`math-i3/run-math.sh`）、`5d68753`（单独验证的日志与NB-I3一节）；审查修改：`3e47e61`（源码与门、`math-rv/`的绿门日志）、`c414e04`（RN6至RN10与diff重生、单独验证）、本README所在的提交（「独立审查N1至N3」一节）。
 
 ## 结论
 
@@ -12,6 +12,7 @@
 - **位级不变。** 实施取`outerIterationCap = 8`加`commitAtCap = true`（即旧规则「预算8、照常提交」）时，32条动态与`7ba0d24`逐值相同，129个既有门的逐门输出与`7ba0d24`的`green-dh.log`逐行相同。默认上限下，95个不触发的门（基线普查里没有未收敛提交）逐行相同。
 - **NB-I2之后（`d93c820`）。** 四份WorldTests日志都是133/133（W58删去，由NB3取代）；确定性哈希下95个不触发门与`7ba0d24`逐行相同；KernelTests两后端59/59、P3-M接触12/12与`7ba0d24`逐字节相同。详见「NB-I2」。
 - **NB-I3之后。** 统一登记表278个红控（原273个加RN1至RN5），diff全部重生到实施源码并以fuzz 0打得上；RN1至RN5与全部重锚、手工的红控，以及点名改写过的门（W1、W50、GS11、W72、NB3）的红控，共41个逐个单独运行都使预定门变红。详见「NB-I3」。
+- **审查修改之后（`3e47e61`、`c414e04`）。** WorldTests 134门（新增NB6），四份日志都是134/134；与`d93c820`相比只有W23、NB4的新增读数与新门NB6不同，其余门逐行相同（不带确定性哈希时W2那一行照旧不稳定）。登记表283个红控（加RN6至RN10），283个diff以fuzz 0全部打得上；新增的5个与受改动门影响的5个单独运行，预定门都FAIL。W72改用默认上限，默认值改回32时W23、W72变红（RN6）。
 - **门（NB-I1时）。** 四份WorldTests日志都是131/134：NB1至NB5通过；红的是W1、W50、GS11，与设计第5.2节在C=64下的预计相同（W1比较World与写死预算8的Kernel单体步，W50是对旧提交的逐位哈希，GS11要求结口事件run不拆分），它们的改写属于NB-I2。KernelTests两后端59/59、P3-M接触12/12，与`7ba0d24`的日志逐字节相同（Kernel.swift没有改）。
 
 ## 实施
@@ -23,7 +24,7 @@
 - `solveIsland`：`for outerIteration in 0..<configuration.outerIterationCap`；循环只在收敛、`stalled`、分解失败时提前结束，所以循环正常结束即用满C次未收敛，此时停止原因改为`outerBudgetExhausted`（`commitAtCap`时保持`completed`）。候选方向、滑移预测、限步、线搜索、舍入下限都不变，B次内收敛的求解执行相同的浮点运算。
 - 诊断（`WorldDiagnostics.outerConvergence`，默认开，`.none`关；只读线性解，不回馈任何决定）：`WorldOuterDiagnostic`的`maximumCorrection`、`maximumCorrectionByBody`（岛内各球，岛内顺序）、`maximumSlipCorrection`、`correctionRatio`（q）、`newtonDecrement`（-g·d，J）。
 - Newton工作量：`WorldIslandSolveRecord`（岛成员、outer数、停止原因、是否被合并取代）按求解顺序记在`WorldSegmentSolution.islandSolves`与`WorldSegmentDiagnostic.islandSolves`里，被合并取代的求解也记；段诊断另有`maximumOuterIterations`、`extendedOuterIterations`（全部岛求解的max(0,n-B)之和）、`nominalBudgetFilledSolves`（用满B次的求解数，即设计普查的「名义预算用满」）。
-- 失败链：`WorldFailedPiece`（段起点、局部h、拆分深度、原因、outer数、岛求解记录），`WorldStepResult.failedPieces`按顺序列出本步所有失败段（被拆分的与最终返回的），`failedOuterIterations`是它们的outer之和。`WorldFrozenSegment`附`islandSolves`、`outerIterations`，在`outerBudgetExhausted`时附`exhaustedIsland`（失败岛成员、逐outer的q与每只球的最大修正，供离线复现与产品F4点名）。
+- 失败链：`WorldFailedPiece`（段起点、局部h、拆分深度、原因、outer数、岛求解记录），`WorldStepResult.failedPieces`按顺序列出本步所有失败段（被拆分的与最终返回的），`failedOuterIterations`是它们的outer之和。`WorldFrozenSegment`附`islandSolves`、`outerIterations`，在`outerBudgetExhausted`时附`exhaustedIsland`（失败岛成员、逐outer的q与每只球的最大修正，供离线复现与产品F4点名）。审查N3之后，`exhaustedIsland`的q与各球最大修正不再取自诊断字段，而由`solveIsland`每次outer无条件从线性解算出（`IslandResult.correctionRatios`、`maximumCorrectionByBody`），诊断关（`WorldDiagnostics.none`）时也有，与诊断开逐位相同。
 
 调用者迁移（设计4.1节）：
 
@@ -31,16 +32,17 @@
 - P3-A的`FrictionMain.swift`：`--outer-budget n`同时设名义预算与上限为n，新增`--commit-at-cap`（「--outer-budget n --commit-at-cap」即旧的「预算n、照常提交」）与`--boundary-drag decision270`（诊断，决策270的各向同性阻力，即边界阻力合入前的World）。
 - P-STRUCT的`perf-struct-2026-09-24/arms/outer.py`没有改：它按旧循环文字替换，在新源码上找不到锚点会直接报错，不会悄悄换含义；P-STRUCT的旧结果只能在旧提交上复现。
 
-## 新增门NB1至NB5
+## 新增门NB1至NB6
 
-读数取自`math/green-dh.log`（`d17857b`，Accelerate，确定性哈希）；其余三份日志的NB行相同。
+读数取自`math/green-dh.log`（`d17857b`，Accelerate，确定性哈希），NB4的合并链与NB6取自`math-rv/green-dh.log`（`3e47e61`）；其余三份日志的NB行相同。
 
 |门|夹具与判据|读数|
 |---|---|---|
 |NB1|FD5规定挤压，球间与窗口滑块100/100（μ_cap=24.75），P3-A runner的构造（`runnerBody`，含runner的「绕质心转0」取整），`boundaryDrag = .decision270`，前80帧：每帧推进，每个提交段与每次岛求解都`converged`，至少一次`outerBudgetExhausted`并被拆分，各帧提交态最小三角面积比≥0.2，`endStateViolation`为nil（无交叉）|第75帧第1子步（t0=0.61667s，深度0）64次用尽，拆成两半收敛；拆分1次；单岛最多15次（提交段）；最小面积比0.2947（设计原型0.295）|
 |NB2|单球落地（round normal，runner构造，默认World与默认摩擦，最低点离地20mm，60帧）分别以C=8与默认上限运行：两边全部求解≤8次且不拆分，逐帧位置与速度位模式相同|120次求解，最多8次，逐位相同|
 |NB3|W58改写：D13回弹（默认摩擦与无摩擦），默认上限下没有非`converged`的段，恢复系数与两倍默认上限（128）的参照相差≤1e-3相对；有摩擦时摩擦段≥6|e=0.1348553968998899（两者相同），无摩擦e=0.13486455997180988；摩擦段11；不拆分|
-|NB4|NB1、NB3夹具与P-STRUCT 3只（三只互不接触、各自一个岛，`boundaryDrag = .decision270`）的第一帧（2个子步）：每次岛求解≤C；每段`extendedOuterIterations`、`maximumOuterIterations`、`nominalBudgetFilledSolves`与岛求解记录一致；每个最终岛的求解记录与它那一串逐outer记录（从第0次起）一致；每步`failedOuterIterations`等于失败段outer之和；用尽的失败段最后一次求解用满C次；P-STRUCT 3只要求延长出现在非最后一个岛上|3只第2子步三个岛11、11、1次，延长6，非最后岛6（设计`rn5sim.py`的值）；挤压延长17、失败outer 64；回弹延长4|
+|NB4|NB1、NB3夹具与P-STRUCT 3只（三只互不接触、各自一个岛，`boundaryDrag = .decision270`）的第一帧（2个子步），审查N2后另加合并链夹具（见「独立审查N1至N3」）：每次岛求解≤C；每段`extendedOuterIterations`、`maximumOuterIterations`、`nominalBudgetFilledSolves`与岛求解记录一致；每个最终岛的求解记录与它那一串逐outer记录（从第0次起）一致；每步`failedOuterIterations`等于失败段outer之和；用尽的失败段最后一次求解用满C次；P-STRUCT 3只要求延长出现在非最后一个岛上|3只第2子步三个岛11、11、1次，延长6，非最后岛6（设计`rn5sim.py`的值）；挤压延长17、失败outer 64；回弹延长4；合并链求解[0]5、[1]1、[2]1、[0,1]15（均被取代）、[0,1,2]21，延长20，其中被取代的7|
+|NB6（审查N3新增）|NB1夹具取`maxSplitDepth = 0`，诊断开与`WorldDiagnostics.none`各跑一次：前74帧不拆分推进，第75帧以`outerBudgetExhausted`冻结；冻结现场只有一次岛求解[0,1]且用满C次，`exhaustedIsland`点名[0,1]，q与各球最大修正各C项、每项2只球且有限，每项q不小于最大修正除以1e-7m，末项q大于1；两次运行第74帧末的状态哈希相同，`exhaustedIsland`逐位相同|t0=0.61667s，64项，首项q 6.8e7，最小1.9e4，末项2.6e4，末项各球最大修正7.93e-6m与4.36e-6m|
 |NB5|NB1与NB3夹具的统一账本（W67口径，零重力：ΔKE+ΔΠ+Σ耗散-Σ输入）：每帧后的累计残差≤0，逐帧正增量≤1e-4J|挤压：累计-0.0521J，最大累计-0.0494J，8帧为正，最大跳升1.911e-5J（第68帧，设计原型1.91e-5J）；回弹两种都是最大跳升5e-18J|
 
 ## 普查
@@ -92,7 +94,7 @@ C=32与C=64的工作量（WorldTests每帧最坏outer）：W66 282对166，W72 4
 - **W1。** 三个夹具的Kernel步都传World的`outerIterationCap`（64）。notch第0、1子步在World里要超过8次才收敛（最多22次），原先Kernel停在8次以`completed`提交、6个粒子不同；现在两边逐位相同，并加严为notch各子步Kernel都须`converged`（旧门允许`completed`）。输出加`cap=64`与`maxOuter=22`，stop由`[completed, completed, converged×4]`变为全部`converged`。
 - **W50（重锚）。** 装配、K0模式、两种稀疏解、CCD五项仍对`1098087`；四个场景哈希（Accelerate与portable的轨迹和末态）改锚到`d17857b`（NB-I1默认上限64，由该门在那里打印，四份日志一致）：`scenario-accelerate` `ef2783ea58772ce`→`bd5dd938dc201e5f`、`scenario-final-state-accelerate` `13f3db7a2d3f7b59`→`d82580b272675955`、`scenario-portable` `8cf65deef4f85e4`→`84d5c51196a9ced3`、`scenario-final-state-portable` `b2a092ad0eaa80dd`→`506ee84ce7ed85be`，旧值留在注释里。门名改为「W50 assembly, pattern, solves and CCD bitwise against 1098087, scenario against d17857b」，仍按场景逐位检查，红控含义不变（R84等点名W50的红控依然有效；红控脚本只按门号匹配）。
 - **GS11（慢尾部的已知夹具）。** 事件run原要求`splits == 0`；改为每帧`stopReason == converged`、全部失败段的原因都是`outerBudgetExhausted`、每个提交段与其全部未被合并取代的岛求解都`converged`，事件序列与解结位置的判据不变。实测第124、125帧各有一段在h（深度0）用满64次，拆一次后收敛；事件序列与`7ba0d24`相同，解结所在段（前0.01667 n_std、后0.00833 n_std）相同到第13位。NB-I1的普查记为1次，是因为旧判据在第一次拆分就抛出，门没有走到第125帧。
-- **W66（设计「该门单独取C=64」）。** 门自己设`outerIterationCap = 64`，不依赖默认值；(i)的首段要求不拆分，h下46次收敛（q约0.72）。输出加`cap=64 maxOuter=46`。**W72**（设计之后加入的W66同类门，h下47次）同样处理，输出加`cap=64 maxOuter=47`；这一条不在设计5.2节的清单里。
+- **W66（设计「该门单独取C=64」）。** 门自己设`outerIterationCap = 64`，不依赖默认值；(i)的首段要求不拆分，h下46次收敛（q约0.72）。输出加`cap=64 maxOuter=46`。**W72**（设计之后加入的W66同类门，h下47次）当时同样处理，输出加`cap=64 maxOuter=47`；这一条不在设计5.2节的清单里。审查N1后W72改用默认上限（输出不变），见「独立审查N1至N3」。
 - **W58（由NB3取代）。** 删去W58（门数134→133）。为了不丢W58的两项检查，NB3补上：末态位置与两倍上限参照相差≤1e-5m（W58原界，实测0）；W58「滑移状态预测下用尽预算8的段数不超过无摩擦加4」改为工作量界「有摩擦的延长outer之和不超过无摩擦加8」，实测4对2，RA13（只用精确方向）为47，所以RA13在NB3上变红（`math-i2/red-RA13-only-NB3-NB4-NB5.log`：NB3、NB4红，NB5过；NB4红是因为RA13还改变了挤压夹具，使它不再用尽上限）。界为无摩擦的2加8即10，正确值4，RA13为47。
 
 ### 门
@@ -221,13 +223,66 @@ NB-I1与NB-I2都不跑全量红控，也没有新增RN1至RN5（NB-I3，见下�
 cd ~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-newton-impl-2026-09-25 && D=data/investigations/rehaul-2026-09/behavior-prototype/newton-budget-impl-2026-09-25/math-i3 && S=$(date +%Y%m%d-%H%M%S) && echo "P3-NEWTON-RED start $S commit $(git rev-parse --short HEAD) output $D/full-red-P3-NEWTON-RED-$S.log" && MATH_SCRATCH="${TMPDIR:-/tmp}/balloon-v2-newton-red-$S" JOBS=4 bash $D/run-math.sh 2>&1 | tee "$D/full-red-P3-NEWTON-RED-$S.log"; echo "P3-NEWTON-RED end $(date +%Y%m%d-%H%M%S)"
 ```
 
-- **耗时。** 先跑绿门，约10分钟：KernelTests两后端、四份WorldTests、P3-M接触。然后是278个红控，每个是完整的WorldTests运行，约3至3.5分钟，JOBS=4时合计约3.5至4小时。
+（审查修改之后以本节为准：WorldTests 134门，登记表283个红控，绿门对照`math-rv`。）
+
+- **耗时。** 先跑绿门，约10分钟：KernelTests两后端、四份WorldTests、P3-M接触。然后是283个红控，每个是完整的WorldTests运行，约3至3.5分钟，JOBS=4时合计约3.5至4小时。
 - **增量保存。** 每个红控完成即写`math-i3/red-<名>.log`，并往汇总日志追加一行。中断后可以用`SKIP_GREEN=1 RED_LIST="..."`补跑缺的红控。
 - **预期结果。**
-  - 绿门：`compare-green.log`四份日志都是133/133；两份确定性哈希日志与`math-i2`逐门相同。不带确定性哈希的两份，只允许W2的`bitwiseThisCall`一行不同。
-  - 红控：278行都以`| ok`结尾。
+  - 绿门：`compare-green.log`四份日志都是134/134，都与`math-rv`（`3e47e61`）逐门相同；不带确定性哈希的两份，只允许W2那一行的`bitwiseThisCall`、`baseRel`不同。
+  - 红控：283行都以`| ok`结尾。
 - **构建目录。** 构建目录按时间戳独立，不与其它运行共用。
 - **不在本命令内的。** P3-M气体的红控（`../../phase3-integration-ssf-2026-09-25/math/p3m-gas.sh`）只打`P3GasMediumMath.swift`，本实施没有改它，不必重跑。
+
+## 独立审查N1至N3
+
+三条都成立，都已修改。源码与门在`3e47e61`，红控在`c414e04`。
+
+### N1（major）：默认上限64没有门守住
+
+**成立。** W66、W72当时都在门内写死`outerIterationCap = 64`，而C=32下会变红的只有这两个门，所以没有门能区分默认32与默认64。原「限制」一节写「W66、W72……C若改小到46以下会变红」，这句不对：它说的是门内的上限，不是默认值。
+
+**修改：**
+
+- **W72改用默认上限。** 它是使裁决16改取64的门：C=32下首段在h、h/2、h/4都用尽上限。默认64下读数不变，仍是`cap=64 maxOuter=47`；默认小于47时首段拆分，门变红。
+- **W66不变。** 仍按设计5.2节「该门单独取C=64」。
+- **W23加严。** `fast`首帧中，因`outerBudgetExhausted`失败的片，其拆分深度都须小于`maxSplitDepth - 1`，即不得靠用尽上限拆到data的最后一层。C=64下没有这样的片，读数`exhaustedDepths=[]`；C=32下深度2用尽，变红。W51的6个变体用的是W23的夹具，因此由W23这一条同时覆盖。
+- **登记表新增RN6。** 故障是默认上限改回32，预定门是W23、W72。单独运行两门都FAIL，W23的消息为「with the default cap 32 no piece may exhaust the cap at split depth >= 2: [2]」，W72的首段拆分。「限制」一节已改正。
+
+### N2（minor）：NB4没有岛合并
+
+**成立。** 普查（`$TMPDIR/.../results/i64*`）里，被合并取代的求解只出现在W12、W51、BM18，最多5次，32条动态里一次也没有。所以原有的NB4夹具与W12都不会发生「被取代的求解超过B」，漏计或漏标都抓不到。
+
+**新增夹具：合并链**（`mergeChainWorld`）。
+
+- **布置。** 三只round normal排成一行（runner构造，`boundaryDrag = .decision270`，零重力，静止），A到B间隔3mm，B到C间隔1mm。一次抓取把A最右顶点拉向右方20mm，抓取柔度2e-5 m/N，一个h内完成。
+- **求解顺序。** 首段先各自求解A、B、C；A的路径碰到B，合并为[0,1]求解，15次；B被推动后路径碰到C，再合并为[0,1,2]求解，21次。
+- **读数。** 被取代的是[0]、[1]、[2]、[0,1]，`extendedOuterIterations`=20，其中来自被取代求解的有7。
+
+NB4在这个夹具上做以下核对：
+
+- 照常核对簿记，并要求`islands == [[0,1,2]]`、合并2次，被取代的求解依次为[0]、[1]、[2]、[0,1]；
+- 至少一个被取代的求解超过B，`extendedOuterIterations`等于被取代部分与最终岛部分之和；
+- 每条被取代的记录，与这些球单独组成的World中那一次求解的逐outer记录数逐一相等，例如[0,1]取A、B两只球的World，最终岛15次。三只球的x0/y包围盒互不相邻，各岛都从y=x0起步，所以这是独立来源的核对，不是同一公式。
+
+**新增红控。** RN8：延长不计被取代的求解，NB4报「extendedOuterIterations 13 must be 20」。RN9：合并不标superseded，NB4报「superseded marks」。两者单独运行，NB4都FAIL。
+
+审查指出，失败片上`outerIterations == sum(islandSolves)`一类检查与实现同源。对此，NB6对单岛的用尽片直接要求`outerIterations == C`，且岛求解记录恰为一条[0,1]用满C次。
+
+### N3（minor）：冻结现场的exhaustedIsland无门覆盖、诊断关时为NaN或空
+
+**成立。** 原实现从`WorldOuterDiagnostic`拷贝q与各球最大修正，而这两个字段只在`diagnostics.outerConvergence`开时填写。
+
+**修改（`World.swift`）。** `solveIsland`每次outer都调用`outerConvergence`，只读线性解，结果记进`IslandResult.correctionRatios`与`maximumCorrectionByBody`。梯度恰为0时记0，分解失败时记NaN与空。诊断字段仍只在开关开时填写，`exhaustedIsland`则总取这两列。新增的只是每次outer一遍O(自由度+摩擦行)的读数，不回馈任何决定；四份WorldTests中W51（诊断关的各变体与诊断开逐项相等）照常通过，除下述新增字段外各门逐行不变。
+
+**新增门NB6。** 见「新增门NB1至NB6」的表。诊断关的一次，就是审查所说P-STRUCT退休指令的「诊断关」口径。
+
+**新增红控。** RN7：不填`exhaustedIsland`。RN10：改回取诊断字段，即审查前的代码，诊断关时各球最大修正为空。两者单独运行，NB6都FAIL。
+
+### 验证
+
+- **绿门。** `math-rv/`：四份WorldTests都是134/134，`math-rv/compare-green.log`对`math-i2`（`d93c820`）逐门比较。确定性哈希的两份131个门逐行相同，不带确定性哈希的两份130个门逐行相同，另有W2那一行照旧不稳定（`bitwiseThisCall`、`baseRel`）。改变的只有W23的`exhaustedDepths=[]`与NB4的`mergeChain[...]`两个新增字段，另加新门NB6。W72逐行相同。`Kernel.swift`与P3-M接触没有改，KernelTests与P3-M接触没有重跑。
+- **diff重生。** 用`regen.sh`重生（`REGEN_OUT=$TMPDIR/balloon-v2-newton-impl/review/regen`），`regen-status.log`与重生前相同。对重生前的diff：61个逐字节相同，217个只变hunk行号，5个新增（RN6至RN10）。283个diff在`3e47e61`的源码副本上以`patch -p1 -F0 --dry-run`全部打得上。
+- **单独验证。** 10个红控以`SKIP_GREEN=1 NAMED_ONLY=1 JOBS=1`逐个运行，预定门都FAIL（`math-i3/named-only-review.log`，逐个日志在`math-i3/named-only-review/`）：新增的RN6至RN10，以及点名改动门的RN2、RN5（NB4）、RY8、RY9（W72）、R18（只点名W23）。其余点名W23的红控，其预定门判据只多了一条检查，不会由FAIL变为PASS，留给全量红控。
 
 ## 与设计的出入
 
@@ -246,6 +301,8 @@ cd ~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-newton-impl-2026-09-25 && D
 13. （NB-I3）RN3写成「上限大于B时前B次跳过主收敛判定」。若在C=8时也跳过，C=8与C=64两边会同样只在第8次判收敛，NB2可能逐位相同而抓不到。
 14. （NB-I3）RN2的读数是101次，超过64，不是设计写的「超过32次」，因为默认上限改为64。
 15. （NB-I3）设计没有提RA13；本批把它改点名NB3，因为W58已由NB3取代。R6、R15、R57、RX7交手工（原因见「NB-I3」）；设计预计的R78、R81、R87一类反而不用改。
+16. （审查）W72不再自取C=64，改用默认上限，以守住裁决16（设计只对W66写了「该门单独取C=64」）；W23加「默认上限下不得在深度≥maxSplitDepth-1用尽上限」。
+17. （审查）新增门NB6与红控RN6至RN10，设计5.3节没有；`exhaustedIsland`的q历史不依赖诊断开关（设计4.1节把它列在诊断里，但4.4节要产品F4读它）。
 
 ## 复现
 
@@ -270,12 +327,17 @@ bash $D/math/run-green.sh kernel; bash $D/math/run-green.sh world-plain; bash $D
 export MATH_SCRATCH=$TMPDIR/balloon-v2-newton-impl/math-i2
 bash $D/math-i2/run-green.sh kernel; bash $D/math-i2/run-green.sh world-plain; bash $D/math-i2/run-green.sh world-dh; bash $D/math-i2/run-green.sh p3m
 python3 $D/math-i2/compare-green.py; python3 $D/math-i2/compare-green.py --values
+# 审查修改（3e47e61、c414e04）：绿门各约4分钟、3分钟；单独验证每批5个约6分钟
+export MATH_SCRATCH=$TMPDIR/balloon-v2-newton-impl/math-rv
+bash $D/math-rv/run-green.sh world-plain; bash $D/math-rv/run-green.sh world-dh; python3 $D/math-rv/compare-green.py --diff
 # NB-I3：登记表与diff重生（约5秒），单独验证（每个约1至1.5分钟，一次一批不超过约10分钟）
 REGEN_OUT=$TMPDIR/balloon-v2-newton-impl/regen bash data/investigations/rehaul-2026-09/behavior-prototype/phase3-integration-bfd-2026-09-24/math/regen.sh
 MATH_SCRATCH=$TMPDIR/balloon-v2-newton-impl/math-i3 SKIP_GREEN=1 NAMED_ONLY=1 JOBS=1 RED_LIST="RN1 RN2 RN3 RN4 RN5" bash $D/math-i3/run-math.sh
+MATH_SCRATCH=$TMPDIR/balloon-v2-newton-impl/review/math-i3 SKIP_GREEN=1 NAMED_ONLY=1 JOBS=1 RED_LIST="RN6 RN7 RN8 RN9 RN10" bash $D/math-i3/run-math.sh
+MATH_SCRATCH=$TMPDIR/balloon-v2-newton-impl/review/math-i3 SKIP_GREEN=1 NAMED_ONLY=1 JOBS=1 RED_LIST="RN2 RN5 RY8 RY9 R18" bash $D/math-i3/run-math.sh
 ```
 
-`math-i3/run-math.sh`把红控日志写进`math-i3/`，单独验证的日志本批已移到`math-i3/named-only/`，以免被全量运行覆盖。
+`math-i3/run-math.sh`把红控日志写进`math-i3/`，单独验证的日志已移到`math-i3/named-only/`（NB-I3）与`math-i3/named-only-review/`（审查），以免被全量运行覆盖。
 
 所有运行`VECLIB_MAXIMUM_THREADS=1`，P3-A runner与WorldTests用Accelerate，P-STRUCT用portable；逐门运行加`SWIFT_DETERMINISTIC_HASHING=1`。帧记录与普查在`$TMPDIR/balloon-v2-newton-impl/results/`（不入库）。`math/run-green.sh`是SSF集成`run-math.sh`绿门部分的拷贝，编译命令相同，日志写本目录，WorldTests逐份串行。
 
@@ -287,18 +349,21 @@ MATH_SCRATCH=$TMPDIR/balloon-v2-newton-impl/math-i3 SKIP_GREEN=1 NAMED_ONLY=1 JO
 - `math-i3/`（NB-I3）：
   - `run-math.sh`：SSF集成`run-math.sh`的拷贝，只改目录、默认构建目录与绿门对照，读统一登记表；
   - `compare-green.py`：对照`math-i2`的绿门日志；
-  - `named-only.log`与`named-only/red-*.log`：41个红控的单独验证。
+  - `named-only.log`与`named-only/red-*.log`：41个红控的单独验证（NB-I3）；
+  - `named-only-review.log`与`named-only-review/red-*.log`：审查修改后10个红控的单独验证。
+- `math-rv/`（审查修改，`3e47e61`整体运行）：`run-green.sh`、四份`green*.log`、`compare-green.py`与`compare-green.log`（对`math-i2`）。
 - 统一登记表目录`../phase3-integration-bfd-2026-09-24/math/`（NB-I3改动）：
-  - `red-registry.tsv`、`regen-status.log`、278个`red-*.diff`；
+  - `red-registry.tsv`、`regen-status.log`、283个`red-*.diff`；
   - `regen.sh`与`tools/registry.py`；
-  - `tools/manual/`下新增R6、R15、R57、RX7、RN1至RN5。
+  - `tools/manual/`下新增R6、R15、R57、RX7、RN1至RN5，审查后加RN6至RN10。
 - `math/`：`green*.log`、`kernel-tests*.log`、`p3m-contact-green.log`（`d17857b`整体运行）、`compare-green.py`与其日志、`green-<标签>.log`（逐门运行的拼接：c8commit、c32、c64、i64）。
 
 ## 限制
 
-- 只有设计证据的32条动态与WorldTests的134个门；窗口resize、多扇窗口、notes与donut带摩擦、气体动态、P3-B手的动态没有跑（同设计）。portable后端只用于P-STRUCT的6个场景与两份WorldTests日志。
+- 只有设计证据的32条动态与WorldTests的门（普查时134个）；窗口resize、多扇窗口、notes与donut带摩擦、气体动态、P3-B手的动态没有跑（同设计）。portable后端只用于P-STRUCT的6个场景与两份WorldTests日志。
 - 默认边界阻力下的动态没有一次用尽上限，拆分路径只由WorldTests与decision270的NB1、NB4夹具覆盖。
-- 全量红控没有跑，由编排者跑（P3-NEWTON-RED，见「NB-I3」）。单独验证只覆盖41个红控，另外232个只变了hunk行号或逐字节不变，它们仍变红是推论，要由全量运行证实。单独验证只跑预定门，不能说明红控在其它门上的表现。
+- 全量红控没有跑，由编排者跑（P3-NEWTON-RED，见「NB-I3」）。单独验证覆盖41个红控（NB-I3）加审查后的10个；其余只变了hunk行号或逐字节不变，它们仍变红是推论，要由全量运行证实。NB4的合并链与NB6排在各自门的末尾，某个红控若在其中崩溃，只影响其后的门，这一点也由全量运行证实。单独验证只跑预定门，不能说明红控在其它门上的表现。
 - 成本只按outer次数计，没有测指令或CPU。
-- GS11、W66、W72依赖上限64：GS11每次run有两段用满64次后拆分；W66、W72首段要46、47次，C若改小到46以下会变红。
+- GS11、W66、W72依赖上限64。GS11每次run有两段用满64次后拆分。W66门内自取C=64，首段要46次，不受默认值影响。W72用默认上限，首段要47次，默认值小于47时首段拆分、W72变红（RN6用32验证）。W23在默认值使深度2用尽时变红。默认值在47至63之间时，W23、W51的深度2与W72都还收敛，这一段没有门区分。
+- `exhaustedIsland`在诊断关时也计算q与各球最大修正，每次outer多一遍O(自由度+摩擦行)的读数；P-STRUCT一类的成本测量若要与审查前逐位比较CPU，须注意这一点（结果不变）。
 - 1.x与2.x差异的登记（设计第9节，`docs/v2-vs-v1-differences.md`）本批没有做。
