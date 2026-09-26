@@ -21,3 +21,11 @@ Q73原文称1.x已有单球尺寸滑块；本地仓库源码核查仅找到设�
 ## 后续
 
 完整App目检、2.x模型接线、长时序和全量红控按当前阶段策略延后。集成时需与Q71和其他App设置分支解决同文件改动。
+
+## App侧融合检查点
+
+同日把Q65慢动作分支`5bed203`融合到本分支。两支都从Q71检查点`2d7f4a3`分出，自动合并无文本冲突，`Localization.swift`同时保留Q73的尺寸菜单译文和Q65的慢动作说明。此分支现同时包含P3-J App首批的菜单去水内容物与换层同帧去重、Q71逐形状默认值和单球覆盖、Q73真实单球尺寸、Q65过载时放慢模拟时间。Q65现只完成第二项；静止岛休眠、可选削减迭代及性能阈值仍待后续批次。
+
+这只是App侧与现有1.x产品内核的融合检查点，2.x的统一求解World尚未接到App。Q71滑块尚未映射到P3-D2b颈部局部充盈物理，Q73的单球尺寸命令也需在2.x世界接线时移植或适配；Q65的慢动作喂时接口需随2.x世界替换复核。不能把本次短门判作2.0.0产品验收。
+
+融合短门：`swift test --filter 'ContextMenuTests|PersistenceAndIPCTests/testSizeMultiplier|PersistenceAndIPCTests/testShapeNeckSoftnessDefault|PersistenceAndIPCTests/testNeckSoftnessOverride|SizeMultiplierTests|PerformanceMonitorTests|SettingsTests/testPerformanceAction|SettingsTests/testShapeNeckSoftness|SameFrameSkipTests' -j 4`。首轮57项有1项旧性能监视测试失败：测试试图只把GPU读数降到阈值下，却仍读取测试进程的真实CPU占用，因此在实际CPU瞬时超过100%时会误判仍处于警报。给性能监视器增加可注入的累计CPU秒数读数，仅在该测试中固定为0；生产默认仍读实际进程CPU。复验57项0失败，约3秒测试；原始复验输出在本机`/private/tmp/balloon-q73-q65-integration-short-rerun.log`，Q65原分支的初始短门日志随合并保留。
