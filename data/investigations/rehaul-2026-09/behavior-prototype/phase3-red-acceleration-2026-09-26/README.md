@@ -2,9 +2,9 @@
 
 ## 状态与边界
 
-- 任务标识：P3-RED-SPEED-20260926。工作分支`codex/v2-red-speed-2026-09-26`，基点main`3fd72b1`，独立worktree`.claude/worktrees/v2-red-speed-2026-09-26`。
-- 本轨只改红控runner及其调查证据。全量316项旧跑法P3-HOLD-RED由编排者后台执行，运行中的日志不能当完整基线。本轨不启动全量旧加新跑法。
-- 现有316项基线位于hold分支`488bad3`，测试源与登记表必须在同一commit上比对。此worktree基于main，登记表当前304项；短验证只证明runner在指定样本上可用，不代表316项全量验收。
+- 任务标识：P3-RED-SPEED-20260926。原分支`codex/v2-red-speed-2026-09-26`基于main`3fd72b1`；集成分支`codex/v2-integ-red-speed-2026-09-26`移植到决策296后的main`bad4973`。
+- 本轨只改红控runner、登记表中的Q77退役状态及调查证据，不改产品源码。P3-HOLD-RED旧跑法316项已完成316/316（见决策288）；本轨不启动新的全量跑法。
+- 316项同提交验收仍须在hold分支`488bad3`上运行新runner，并对照旧日志。当前集成源码已有342项登记，默认337项、显式包含退役项342项；原304项盘点与六种补丁目标定向计时属于旧提交的历史样本，不当作当前342项验收。
 
 ## 原始输入与盘点
 
@@ -39,20 +39,23 @@ runner不会改变产品源码或登记表。每个变异仍在独立目录应�
 
 修复后复用同一批基线对象，`R79`改`Kernel.swift`，编译加链接95.162秒、`W48`运行0.498秒变红；`R93`改`P3ContactMath.swift`，2.691加0.480秒、`G1`变红；`RD12`改`WorldGas.swift`，3.000加0.511秒、`GS10`变红。三项均`ok`；`data/pilot-fast-finaltargets/`含正确的任务metadata、逐项`progress.jsonl`、完整`timings.tsv`与`run-summary.json`。对同一路径执行`--resume`得到「already complete: 3 controls」，没有重新编译。连同R2、RH1、RF6，当前登记表的六种补丁目标都至少有一项定向通过；这仍不构成316项判定或总耗时验收。
 
-## 316项验收安排
+## 当前342项静态盘点与316项验收安排
 
-待hold分支旧基线日志写完并确认为316条`| ok`后，在同一`488bad3`源码和登记表上跑新模式。脚本可通过`--prototype`指向hold worktree，无需把本分支改到hold。新跑法完整结束后，用`math/compare_full.py`核对旧日志与新`timings.tsv`的316个编号和判定；只要commit、数量或判定不符就退出非零。另记录旧全量的真实墙钟秒数，给比较脚本加`--legacy-wall-seconds`，与新`run-summary.json`中的含基线编译总墙钟比较；没有旧秒数时速度验收仍未完成。
+集成分支的`math/analyze_registry.py`对main当前源码与补丁逐份应用并按变异后源码哈希和击杀门重盘：342/342项可重放，补丁目标为World.swift270、Kernel.swift42、WorldGas.swift19、P3ContactMath.swift4、P3RetreatController.swift3、P3GasMediumMath.swift2、WorldTests.swift2；完整清单见`data/registry-inventory-main-342.tsv`。`math/audit_q77_retirements.py`核对登记表总342、活动337、退役5；RD30仍活动。R96和RB48变异后源码相同，但击杀门不同，当前仍无「变异且击杀门同时相同」的重复项。RE12虽然描述含液体水，却是阻止产品误接受水内容物的负向门，必须保持活动。
 
-可复制命令（新全量，预计超过1小时，由编排者或需求方调度；不能与旧全量共用scratch）：
+hold分支旧基线日志已完成316条`| ok`；按需求方要求，新全量等另行通知。旧hold工作树已前进到`b8e5c34`，不能直接拿它冒充旧日志的`488bad3`同提交对照；开跑前须从确切`488bad3`建独立只读基点工作树，再用`--prototype`指向该工作树。新跑法完整结束后，用`math/compare_full.py`核对旧日志与新`timings.tsv`的316个编号和判定；只要commit、数量或判定不符就退出非零。另记录旧全量的真实墙钟秒数，给比较脚本加`--legacy-wall-seconds`，与新`run-summary.json`中的含基线编译总墙钟比较；没有旧秒数时速度验收仍未完成。当前342项也须在同一提交上做旧新判定对照，不能以316项通过外推。
+
+可复制命令（需求方通知后执行，新全量预计超过1小时；不能与旧全量共用scratch）：
 
 ```bash
-python3 ~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-red-speed-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/math/red_runner.py --mode fast --prototype ~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-p3h-hold-2026-09-25/data/investigations/rehaul-2026-09/behavior-prototype --output /private/tmp/balloon-P3-RED-SPEED-20260926 --evidence ~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-red-speed-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/data/full-fast-P3-RED-SPEED-20260926 --include-retired --jobs 4
+git -C ~/Documents/Dev/BalloonSpace worktree add --detach ~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-red-baseline-488bad3 488bad3
+python3 ~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/math/red_runner.py --mode fast --prototype ~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-red-baseline-488bad3/data/investigations/rehaul-2026-09/behavior-prototype --output /private/tmp/balloon-P3-RED-SPEED-20260926 --evidence ~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/data/full-fast-P3-RED-SPEED-20260926 --include-retired --jobs 4
 ```
 
 可复制命令（在新全量完成后比较316项）：
 
 ```bash
-python3 ~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-red-speed-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/math/compare_full.py --legacy-log ~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-p3h-hold-2026-09-25/data/investigations/rehaul-2026-09/behavior-prototype/phase3-p3h-hold-2026-09-25/math/full-red-P3-HOLD-RED-20260926-004458.log --legacy-commit 488bad3 --fast-output /private/tmp/balloon-P3-RED-SPEED-20260926 --expected-count 316
+python3 ~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/math/compare_full.py --legacy-log ~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-p3h-hold-2026-09-25/data/investigations/rehaul-2026-09/behavior-prototype/phase3-p3h-hold-2026-09-25/math/full-red-P3-HOLD-RED-20260926-004458.log --legacy-commit 488bad3 --fast-output /private/tmp/balloon-P3-RED-SPEED-20260926 --expected-count 316
 ```
 
 结果边界：全量验收未完成前，不把提速和判定一致性称作已验收；目标是同一commit上的316项判定完全相同，并且实测墙钟至少减少一半。

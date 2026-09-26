@@ -42,7 +42,7 @@ def main() -> None:
             source.unlink()
             entries.append({"name": name, "target": target, "gates": row["预定变红的门"], "gate_count": len(row["预定变红的门"].split()), "patched_sha256": digest, "description": row["故障"]})
     with output.open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(entries[0]), delimiter="\t")
+        writer = csv.DictWriter(handle, fieldnames=list(entries[0]), delimiter="\t", lineterminator="\n")
         writer.writeheader()
         writer.writerows(entries)
     by_patch = defaultdict(list)

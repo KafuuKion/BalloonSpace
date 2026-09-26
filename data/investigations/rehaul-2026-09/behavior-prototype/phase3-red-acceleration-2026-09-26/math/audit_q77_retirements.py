@@ -32,7 +32,7 @@ def main() -> None:
         writer.writeheader()
         writer.writerows(audit)
     print(f"total={len(rows)} active={len(rows) - len(retired)} retired={len(retired)} ids={' '.join(row['编号'] for row in audit)} RD30=active")
-    print(f"review_list={path}")
+    print(f"review_list={path.relative_to(PROTOTYPE)}")
 
 
 if __name__ == "__main__":
