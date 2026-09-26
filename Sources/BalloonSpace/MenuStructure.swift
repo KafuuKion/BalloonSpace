@@ -19,6 +19,9 @@ import BalloonCore
 /// 父项不再需要「灰但二级仍可用」这种自绘态，`isEnabled`只看有没有目标气球，与`canMoveOnce`无关。
 enum MenuStructure {
 
+    /// 2.0.0的气球内容物菜单暂不提供液体水；自定义气体仍随注册表显示。
+    static var contentGasSpecies: [GasSpecies] { GasSpecies.selectable.filter { $0 != .liquidWater } }
+
     // MARK: - 文案
 
     /// 「移动到所有窗口后面／前面」的父项标题。菜单栏那边作用于全部气球，按`气球操作`子菜单

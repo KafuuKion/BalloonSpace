@@ -191,6 +191,8 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         }
         menu.addItem(colorMenu(for: b))
         menu.addItem(patternMenu(for: b))
+        menu.addItem(neckSoftnessMenu(for: b))
+        menu.addItem(sizeMenu(for: b))
         menu.addItem(.separator())
 
         menu.addItem(addBalloonMenu())
@@ -210,7 +212,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         item.isEnabled = enabled
         let sub = NSMenu()
-        for species in GasSpecies.selectable {
+        for species in MenuStructure.contentGasSpecies {
             add(sub, L(species.displayName), enabled: enabled) { action(species) }
         }
         item.submenu = sub
@@ -234,6 +236,124 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         item.submenu = sub
         item.isEnabled = b != nil
         return item
+    }
+
+    /// Q71：目标始终是右键点中的这一只，不能把多选集合的代表值写给其他球。
+    /// 2.x局部充盈尚未接到产品内核，当前只保存逐球覆盖值。
+    private func neckSoftnessMenu(for b: BalloonSnapshot?) -> NSMenuItem {
+        let sub = NSMenu()
+        sub.autoenablesItems = false
+        let row = NSMenuItem(title: L("颈部柔软度"), action: nil, keyEquivalent: "")
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: 270, height: 32))
+        let label = NSTextField(labelWithString: L("颈部柔软度"))
+        label.frame = NSRect(x: 12, y: 7, width: 84, height: 18)
+        let slider = NSSlider(frame: NSRect(x: 96, y: 5, width: 112, height: 22))
+        slider.minValue = 0
+        slider.maxValue = 100
+        slider.doubleValue = b?.neckSoftnessOverride ?? b?.neckSoftnessDefault ?? 50
+        slider.isContinuous = false
+        slider.isEnabled = b != nil
+        slider.tag = b?.id ?? 0
+        slider.target = self
+        slider.action = #selector(neckSoftnessSliderChanged(_:))
+        let field = NSTextField(frame: NSRect(x: 215, y: 5, width: 43, height: 22))
+        field.alignment = .right
+        field.stringValue = String(Int(slider.doubleValue.rounded()))
+        field.isEnabled = b != nil
+        field.tag = b?.id ?? 0
+        field.target = self
+        field.action = #selector(neckSoftnessFieldChanged(_:))
+        container.addSubview(label)
+        container.addSubview(slider)
+        container.addSubview(field)
+        row.view = container
+        sub.addItem(row)
+        add(sub, L("使用默认值"), enabled: b?.neckSoftnessOverride != nil) { [weak self] in
+            guard let id = b?.id else { return }
+            self?.send([.setNeckSoftnessOverride(id: id, value: nil)])
+        }
+        add(sub, L("物理效果将在2.0.0接入"), enabled: false) {}
+        return MenuStructure.submenuParent(L("颈部柔软度"), submenu: sub, enabled: b != nil)
+    }
+
+    @objc private func neckSoftnessSliderChanged(_ sender: NSSlider) {
+        guard sender.tag > 0 else { return }
+        let value = sender.doubleValue.rounded()
+        if let field = sender.superview?.subviews.compactMap({ $0 as? NSTextField }).first(where: { $0.isEditable }) {
+            field.stringValue = String(Int(value))
+        }
+        send([.setNeckSoftnessOverride(id: sender.tag, value: value)])
+    }
+
+    @objc private func neckSoftnessFieldChanged(_ sender: NSTextField) {
+        guard sender.tag > 0 else { return }
+        guard let value = SettingsInput.integer(sender.stringValue, in: 0...100) else {
+            if let slider = sender.superview?.subviews.compactMap({ $0 as? NSSlider }).first {
+                sender.stringValue = String(Int(slider.doubleValue.rounded()))
+            }
+            return
+        }
+        sender.integerValue = value
+        if let slider = sender.superview?.subviews.compactMap({ $0 as? NSSlider }).first { slider.integerValue = value }
+        send([.setNeckSoftnessOverride(id: sender.tag, value: Double(value))])
+    }
+
+    /// Q73：单球倍率乘在这只球出生时的全局与形状倍率之上，调整后立即重建物理网格。
+    private func sizeMenu(for b: BalloonSnapshot?) -> NSMenuItem {
+        let sub = NSMenu()
+        sub.autoenablesItems = false
+        let row = NSMenuItem(title: L("尺寸倍率"), action: nil, keyEquivalent: "")
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: 270, height: 32))
+        let label = NSTextField(labelWithString: L("尺寸倍率"))
+        label.frame = NSRect(x: 12, y: 7, width: 84, height: 18)
+        let slider = NSSlider(frame: NSRect(x: 96, y: 5, width: 112, height: 22))
+        slider.minValue = 0.25
+        slider.maxValue = 4
+        slider.doubleValue = b?.sizeMultiplier ?? 1
+        slider.isContinuous = false
+        slider.isEnabled = b != nil
+        slider.tag = b?.id ?? 0
+        slider.target = self
+        slider.action = #selector(sizeSliderChanged(_:))
+        let field = NSTextField(frame: NSRect(x: 215, y: 5, width: 43, height: 22))
+        field.alignment = .right
+        field.stringValue = String(format: "%.2f", slider.doubleValue)
+        field.isEnabled = b != nil
+        field.tag = b?.id ?? 0
+        field.target = self
+        field.action = #selector(sizeFieldChanged(_:))
+        container.addSubview(label)
+        container.addSubview(slider)
+        container.addSubview(field)
+        row.view = container
+        sub.addItem(row)
+        add(sub, L("恢复原尺寸"), enabled: b.map { abs($0.sizeMultiplier - 1) > 1e-9 } ?? false) { [weak self] in
+            guard let id = b?.id else { return }
+            self?.send([.setSizeMultiplier(id: id, value: 1)])
+        }
+        return MenuStructure.submenuParent(L("尺寸倍率"), submenu: sub, enabled: b != nil)
+    }
+
+    @objc private func sizeSliderChanged(_ sender: NSSlider) {
+        guard sender.tag > 0 else { return }
+        let value = (sender.doubleValue * 100).rounded() / 100
+        if let field = sender.superview?.subviews.compactMap({ $0 as? NSTextField }).first(where: { $0.isEditable }) {
+            field.stringValue = String(format: "%.2f", value)
+        }
+        send([.setSizeMultiplier(id: sender.tag, value: value)])
+    }
+
+    @objc private func sizeFieldChanged(_ sender: NSTextField) {
+        guard sender.tag > 0 else { return }
+        guard let value = SettingsInput.number(sender.stringValue, in: 0.25...4) else {
+            if let slider = sender.superview?.subviews.compactMap({ $0 as? NSSlider }).first {
+                sender.stringValue = String(format: "%.2f", slider.doubleValue)
+            }
+            return
+        }
+        sender.stringValue = String(format: "%.2f", value)
+        if let slider = sender.superview?.subviews.compactMap({ $0 as? NSSlider }).first { slider.doubleValue = value }
+        send([.setSizeMultiplier(id: sender.tag, value: value)])
     }
 
     /// 已有气球的「图案」子菜单（图案批次6，方案§9批次6、Q49第二档「已有气球…按类型配置／无／逐叠加位」）。

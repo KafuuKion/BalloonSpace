@@ -5,6 +5,8 @@ import UserNotifications
 /// 超过100%（CPU为一个核满载、GPU为一帧的GPU时间占满该帧）即进入警报状态，
 /// 持续「性能警报缓冲时间」后执行「性能警报后行为」；缓冲期内恢复则终止计时。
 final class PerformanceMonitor {
+    /// 累计CPU秒数。测试可注入固定读数，避免把测试进程自身的瞬时CPU占用误判为警报。
+    var cpuSample: () -> Double = { PerformanceMonitor.processCPUSeconds() }
     /// 取当前GPU每帧耗时（秒）与帧间隔（秒）。由App注入。
     var gpuSample: () -> (gpuSeconds: Double, frameSeconds: Double) = { (0, 1) }
     /// 执行警报后行为。
@@ -28,7 +30,7 @@ final class PerformanceMonitor {
     private static let threshold = 100.0
 
     func start() {
-        lastCPUSeconds = PerformanceMonitor.processCPUSeconds()
+        lastCPUSeconds = cpuSample()
         lastSampleTime = ProcessInfo.processInfo.systemUptime
         requestNotificationAuthorization()
         timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in self?.sample() }
@@ -53,7 +55,7 @@ final class PerformanceMonitor {
     /// 这一步只放宽了访问级别，判定逻辑一个字没动。
     func sample() {
         let now = ProcessInfo.processInfo.systemUptime
-        let cpu = PerformanceMonitor.processCPUSeconds()
+        let cpu = cpuSample()
         let wall = max(now - lastSampleTime, 1e-6)
         cpuPercent = (cpu - lastCPUSeconds) / wall * 100.0
         lastCPUSeconds = cpu
@@ -98,7 +100,7 @@ final class PerformanceMonitor {
     private func actionName(_ action: PerformanceAction) -> String {
         switch action {
         case .pause: return "暂停"
-        case .slowDown: return "减速（渲染、捕获、演算频率减半）"
+        case .slowDown: return "减速（整个场景半速运行）"
         case .suspendRender: return "中止（关闭渲染窗口，保留主进程）"
         case .quit: return "退出"
         case .none: return "无（不执行任何动作）"

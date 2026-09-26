@@ -36,7 +36,7 @@ final class SettingsStore {
 
     /// 自定义气体同步进核心注册表（IF-5）。
     ///
-    /// 走这一条而不是只靠`applySettings`命令：右键菜单、菜单栏与设置页都直接读`GasSpecies.allCases`，
+    /// 走这一条而不是只靠`applySettings`命令：右键菜单、菜单栏与设置页都从`GasSpecies`注册表取选项，
     /// 世界还没起来（或这次启动根本没有气球）时它们也得列得出用户自己加的气体。
     /// 核心那边`PhysicsWorld.updateSettings`另有一次同步，两次给的是同一份数据，幂等。
     private func syncGasRegistry() {
@@ -111,6 +111,8 @@ final class SettingsStore {
             // 用户自己把它调到0.1%的情形罕见，而0.1%在屏幕上只有1.5点宽、本来也用不了。
             if abs(s.defaultBalloonSizePercent - 0.1) < 1e-9 { s.defaultBalloonSizePercent = 0 }
         }
+        // 第9版没有可安全迁移的既存值：旧文件中的.pause可能是用户明确选择。
+        // 新默认仅用于新配置和缺字段配置；已有选择继续保留。
         s.schemaVersion = AppSettings.currentSchemaVersion
         return s
     }
@@ -185,6 +187,7 @@ final class SettingsStore {
         p.windowFrictionSlider = s.windowFriction
         p.autoTieOnInflate = s.autoTieOnInflate
         p.shapeSizeScale = s.shapeSizeScale
+        p.shapeNeckSoftnessDefault = s.shapeNeckSoftnessDefault
         p.globalSizeScale = s.globalSizeScale
         p.latex = s.latex
         // 覆盖表只认内置五种（IF-5）：自定义气体的摩尔质量在`customGases`里，

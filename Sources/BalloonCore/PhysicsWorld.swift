@@ -14,8 +14,8 @@ final class BalloonInstance {
     /// 存档要能把「用户手动设的层级」与「退避退出来的层级」分开存、分开恢复
     /// （需求方2026-09-18 的优先缺陷：恢复出来的`.behind`没有退避状态，四条返回判据一条都不进）。
     var layerIsExplicit = false
-    let body: SoftBalloon
-    let gas: GasNetwork
+    var body: SoftBalloon
+    var gas: GasNetwork
     var retreat = RetreatStateMachine()
     /// 本次退避是在哪一帧进去的（`PhysicsWorld.tick`）；-1＝当前没有退避。纯诊断量。
     var retreatEnteredTick: Int = -1
@@ -27,6 +27,11 @@ final class BalloonInstance {
     /// 用户在菜单里给这一只勾了「禁用退避」（需求方2026-09-18菜单变更第2项，IF-9）。
     /// 逐球开关，与全局的「允许向前／后方退避」两个设置是两个轴，随存档持久化。
     var retreatDisabled = false
+    /// Q71逐球颈部柔软度覆盖值。P3-D2b接入模型前仅随命令、快照和存档传递。
+    var neckSoftnessOverride: Double?
+    var neckSoftnessDefault: Double = 50
+    var sizeScale: Double = 1
+    var sizeMultiplier: Double = 1
     var isSelected = false
     var isRemoving = false
     /// 自动解结的触发臂：气量≥1%标准量时上膛，降到1%以下时解结一次并放下；用户可在未充气状态重新打结（Q24）。
@@ -222,6 +227,10 @@ public final class PhysicsWorld {
         var layerIsExplicit: Bool
         /// 逐球「禁用退避」（IF-9）。存档里没有这个键时为false，与改动前逐位相同。
         var retreatDisabled: Bool = false
+        var neckSoftnessOverride: Double? = nil
+        var neckSoftnessDefault: Double? = nil
+        var sizeScale: Double? = nil
+        var sizeMultiplier: Double? = nil
     }
     /// 已登记的资产（按形状）。
     private var meshes: [BalloonShape: BalloonMeshAsset] = [:]
@@ -306,11 +315,16 @@ public final class PhysicsWorld {
         case let .addBalloon(shape, color, decor, count):
             for _ in 0..<max(count, 0) { spawnQueue.append((shape, color, decor, nil)) }
         case let .restoreBalloon(shape, color, position, fill, species, tied, autoInflating, layer, decor,
-                                 layerIsExplicit, retreatDisabled):
+                                 layerIsExplicit, retreatDisabled, neckSoftnessOverride, neckSoftnessDefault, sizeScale,
+                                 sizeMultiplier):
             spawnQueue.append((shape, color, decor, RestoreState(position: position, fill: fill, species: species,
                                                           tied: tied, autoInflating: autoInflating, layer: layer,
                                                           layerIsExplicit: layerIsExplicit,
-                                                          retreatDisabled: retreatDisabled)))
+                                                          retreatDisabled: retreatDisabled,
+                                                          neckSoftnessOverride: neckSoftnessOverride,
+                                                          neckSoftnessDefault: neckSoftnessDefault,
+                                                          sizeScale: sizeScale,
+                                                          sizeMultiplier: sizeMultiplier)))
         case let .removeBalloon(id):
             if let b = instance(id) {
                 b.isRemoving = true
@@ -477,6 +491,16 @@ public final class PhysicsWorld {
             }
         case let .setColor(id, color):
             instance(id)?.color = color
+        case let .setNeckSoftnessOverride(id, value):
+            guard let b = instance(id), !b.isRemoving else { break }
+            if let value {
+                guard value.isFinite else { break }
+                b.neckSoftnessOverride = min(max(value, 0), 100)
+            } else {
+                b.neckSoftnessOverride = nil
+            }
+        case let .setSizeMultiplier(id, value):
+            if let b = instance(id), !b.isRemoving { resize(b, multiplier: value) }
         case let .setDecor(id, decor):
             // IF-8：只透传，不解析、不校验（下标越界或配置已改时渲染侧自己退回「没有图案」）。
             instance(id)?.decor = decor
@@ -1097,14 +1121,16 @@ public final class PhysicsWorld {
 
     // MARK: - 出生
 
-    private func spawn(shape: BalloonShape, color: BalloonColor, decor: BalloonDecor = .none, restore: RestoreState? = nil) {
+    /// 出生与逐球改尺寸共用的参考网格及气量基准。
+    private func makeBodyGas(shape: BalloonShape, sizeScale: Double, law: LatexLaw,
+                             initialSpecies: GasSpecies) -> (SoftBalloon, GasNetwork) {
         let soft: SoftBalloon
         let gas: GasNetwork
         if let asset = meshes[shape] {
             // 资产几何：区域、簇、气嘴与三帧形态由`MeshInstantiation`建立
             (soft, gas) = MeshInstantiation.makeBalloon(asset: asset, law: law, conductanceScale: settings.gasFlowConductanceScale,
-                                                        initialSpecies: nextGas.isLiquid ? .air : nextGas,
-                                                        sizeScale: settings.sizeScale(for: shape.rawValue))
+                                                        initialSpecies: initialSpecies,
+                                                        sizeScale: sizeScale)
             for r in soft.regions where r.isThroat {
                 r.targetGrowthLimitPerSubstep = PhysicsWorld.throatTargetGrowthLimit
                 if let nz = soft.nozzle, soft.regions[nz.regionIndex] === r {
@@ -1113,7 +1139,7 @@ public final class PhysicsWorld {
             }
         } else {
             let geometry = ShapeBuilders.roundWithNozzle(bodyVertexCount: PhysicsWorld.roundBodyVertexCount,
-                                                         radius: PhysicsWorld.roundStandardRadius * settings.sizeScale(for: shape.rawValue))
+                                                         radius: PhysicsWorld.roundStandardRadius * sizeScale)
             let aBody = PolygonMath.signedArea(of: geometry.points, indices: geometry.bodyIDs)
             let aNozzle = PolygonMath.signedArea(of: geometry.points, indices: geometry.nozzleIDs)
             let body = Region(name: "body", kind: .chamber, vertexIDs: geometry.bodyIDs, standardArea: aBody,
@@ -1146,8 +1172,71 @@ public final class PhysicsWorld {
                   * MeshInstantiation.knotTipRatio : 0
             soft = SoftBalloon(positions: geometry.points, regions: [body, nozzle], law: law, nozzle: descriptor)
             gas = GasNetwork(balloon: soft, law: law, conductanceScale: settings.gasFlowConductanceScale,
-                             initialSpecies: nextGas.isLiquid ? .air : nextGas, initialFill: 1.0)
+                             initialSpecies: initialSpecies, initialFill: 1.0)
         }
+        return (soft, gas)
+    }
+
+    /// Q73：用户调单球尺寸时重建参考网格与气量基准，再把当前形变按同一倍率围绕质心搬过去。
+    /// 顶点速度逐个保留；旧气量按各腔标准容量比换算，已有充放气斜坡继续走。
+    private func resize(_ b: BalloonInstance, multiplier rawValue: Double) {
+        guard rawValue.isFinite else { return }
+        let multiplier = min(max(rawValue, 0.25), 4)
+        guard multiplier != b.sizeMultiplier, b.sizeMultiplier > 0, b.sizeScale > 0 else { return }
+        let sizeScale = b.sizeScale / b.sizeMultiplier * multiplier
+        guard sizeScale.isFinite, sizeScale > 0 else { return }
+        let oldBody = b.body
+        let oldGas = b.gas
+        let (body, gas) = makeBodyGas(shape: b.shape, sizeScale: sizeScale, law: oldBody.law,
+                                     initialSpecies: oldGas.dominantSpecies.isLiquid ? .air : oldGas.dominantSpecies)
+        // 运行期资产若被换成不同顶点/区域拓扑，不能把旧形变与混气逐编号搬到新资产。
+        guard body.vertexCount == oldBody.vertexCount,
+              body.regions.count == oldBody.regions.count,
+              zip(body.regions, oldBody.regions).allSatisfy({ $0.name == $1.name && $0.kind == $1.kind }) else { return }
+        let factor = sizeScale / b.sizeScale
+        let center = oldBody.centroid
+        body.setPositions(oldBody.positions.map { center + ($0 - center) * factor }, resetVelocity: false)
+        for i in 0..<body.vertexCount {
+            body.setVertex(i, velocity: oldBody.velocities[i])
+        }
+        body.isTied = oldBody.isTied
+        body.extraVertexMass = oldBody.extraVertexMass
+        for i in body.regions.indices {
+            let previous = oldBody.regions[i]
+            let current = body.regions[i]
+            current.frozenArea = previous.frozenArea.map { $0 * factor * factor }
+            current.targetArea = previous.targetArea.map { $0 * factor * factor }
+            current.surfaceTilt = previous.surfaceTilt
+            current.surfaceTiltRate = previous.surfaceTiltRate
+            current.surfaceWave = previous.surfaceWave * factor
+            current.surfaceWaveRate = previous.surfaceWaveRate * factor
+            current.lastChamberVelocity = previous.lastChamberVelocity
+            current.hasChamberVelocity = previous.hasChamberVelocity
+        }
+        let env = currentEnvironment
+        let opts = currentOptions()
+        gas.adoptSizeScaledContents(from: oldGas, env: env, tensionScale: opts.tensionScale)
+        body.updateMasses(env: env, options: opts)
+        b.body = body
+        b.gas = gas
+        b.sizeScale = sizeScale
+        b.sizeMultiplier = multiplier
+        b.contactNormals.removeAll()
+        b.frameContacts.removeAll()
+    }
+
+    private func spawn(shape: BalloonShape, color: BalloonColor, decor: BalloonDecor = .none, restore: RestoreState? = nil) {
+        let sizeMultiplier: Double
+        if let value = restore?.sizeMultiplier, value.isFinite {
+            sizeMultiplier = min(max(value, 0.25), 4)
+        } else {
+            sizeMultiplier = 1
+        }
+        let savedScale = restore?.sizeScale
+        let defaultScale = settings.sizeScale(for: shape.rawValue) * sizeMultiplier
+        let sizeScale = savedScale.map { $0.isFinite && $0 > 0 ? $0 : defaultScale } ?? defaultScale
+        let (soft, gas) = makeBodyGas(shape: shape, sizeScale: sizeScale, law: law,
+                                       initialSpecies: nextGas.isLiquid ? .air : nextGas)
         let env = currentEnvironment
         let opts = currentOptions()
         soft.rescaleToGas(env: env, options: opts)
@@ -1184,6 +1273,13 @@ public final class PhysicsWorld {
         soft.setUniformVelocity(.zero)
         let inst = BalloonInstance(id: nextID, shape: shape, color: color, body: soft, gas: gas, bornAt: simTime)
         inst.decor = decor
+        inst.sizeScale = sizeScale
+        inst.sizeMultiplier = sizeMultiplier
+        let defaultValue = restore?.neckSoftnessDefault ?? settings.neckSoftnessDefault(for: shape.rawValue)
+        inst.neckSoftnessDefault = defaultValue.isFinite ? min(max(defaultValue, 0), 100) : 50
+        if let value = restore?.neckSoftnessOverride, value.isFinite {
+            inst.neckSoftnessOverride = min(max(value, 0), 100)
+        }
         if let restore {
             inst.layer = restore.layer
             inst.layerIsExplicit = restore.layerIsExplicit && restore.layer != .normal
@@ -2977,7 +3073,11 @@ public final class PhysicsWorld {
                 fillRatio: b.gas.standardMoles > 0 ? b.gas.totalMoles / b.gas.standardMoles : 0,
                 dominantSpecies: b.gas.dominantSpecies,
                 centroid: SIMD2(Float(c.x), Float(c.y)), decor: b.decor,
-                retreatDisabled: b.retreatDisabled)
+                retreatDisabled: b.retreatDisabled,
+                neckSoftnessOverride: b.neckSoftnessOverride,
+                neckSoftnessDefault: b.neckSoftnessDefault,
+                sizeScale: b.sizeScale,
+                sizeMultiplier: b.sizeMultiplier)
             snapshot.layerIsExplicit = b.layerIsExplicit
             if PhysicsWorld.liquidSurfacesEnabled, b.gas.totalLiquidVolume > 0 {
                 snapshot.liquidSurfaces = liquidSurfaces(of: body, env: env)

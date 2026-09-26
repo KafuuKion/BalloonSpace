@@ -1,0 +1,24 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'v2-app-integ-2026-09-26': failed storing manifest for 'v2-app-integ-2026-09-26' in cache: attempt to write a readonly database
+[0/1] Planning build
+Test Suite 'Selected tests' started at 2026-09-26 11:23:51.711.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-26 11:23:51.712.
+Test Suite 'PersistenceAndIPCTests' started at 2026-09-26 11:23:51.712.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testEffectiveSizeScaleSurvivesSaveAndRestore]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testEffectiveSizeScaleSurvivesSaveAndRestore]' passed (0.030 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testOldSavedBalloonFallsBackToCurrentSizeSettings]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testOldSavedBalloonFallsBackToCurrentSizeSettings]' passed (0.012 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testWorldStateRoundTrip]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testWorldStateRoundTrip]' passed (3.658 seconds).
+Test Suite 'PersistenceAndIPCTests' passed at 2026-09-26 11:23:55.413.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 3.701 (3.701) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-26 11:23:55.413.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 3.701 (3.701) seconds
+Test Suite 'Selected tests' passed at 2026-09-26 11:23:55.413.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 3.701 (3.702) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

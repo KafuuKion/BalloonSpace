@@ -24,7 +24,7 @@ import BalloonCore
 /// 由 WindowServer 叠加合成，同一只球画两遍就是「透明度加倍」（α 的球叠成 1-(1-α)²，
 /// α=0.5 时 0.50 → 0.75），原话「能看到两帧共同绘制、透明度加倍」。
 ///
-/// 现在的修法是**原子换层**（`LayerManager.atomicSurfaceHandover`，默认开）：
+/// 现在的修法是**原子换层**（`LayerManager.render`每只球只分派一次）：
 /// 任意一帧任意一只球只画在一张表面上；决策203 要躲的反向风险（漏出一帧空白）
 /// 改由**提交顺序**兜住——这一帧拿到球的表面排在交出球的表面之前提交
 /// （`LayerManager.surfaceCommitOrder`）。最坏情况由「少画一帧」变成「多画一帧」，
@@ -46,36 +46,7 @@ final class ClickFlickerTests: XCTestCase {
         super.tearDown()
     }
 
-    // MARK: - 纯函数：交接规则本身（任何机器上都跑，不需要屏幕或Metal）
-
-    func testHandoverKeysNeverDrawsTheSameBalloonOnTwoSurfaces() {
-        let existing: Set<String> = ["1/behind", "1/normal", "1/front", "2/front"]
-        // 没换表面：只画在当前这张上
-        XCTAssertEqual(LayerManager.handoverKeys(current: "1/front", previous: "1/front", existing: existing),
-                       ["1/front"])
-        // 第一帧（没有上一帧的记录）：只画当前这张
-        XCTAssertEqual(LayerManager.handoverKeys(current: "1/front", previous: nil, existing: existing),
-                       ["1/front"])
-        // **换表面那一帧也只画新的那张**（需求方1.1.0 第4条：画两张就是透明度加倍）
-        XCTAssertEqual(LayerManager.handoverKeys(current: "1/front", previous: "1/behind", existing: existing),
-                       ["1/front"])
-        // 跨显示器（拖过屏幕边界）同样只画新的那张
-        XCTAssertEqual(LayerManager.handoverKeys(current: "2/front", previous: "1/front", existing: existing),
-                       ["2/front"])
-        // 旧表面已经不存在（断屏/重建之后）：同样只画当前这张
-        XCTAssertEqual(LayerManager.handoverKeys(current: "1/front", previous: "9/front", existing: existing),
-                       ["1/front"])
-    }
-
-    /// 关掉旗子就回到决策203 的两张都画——留着是为了 A/B 时能把两种行为都跑一遍，
-    /// 也是「这条旗子真的在管事」的证据（旗子写死成 true 的话这条会红）。
-    func testHandoverKeysFallsBackToDecision203WhenTheFlagIsOff() {
-        let existing: Set<String> = ["1/behind", "1/front"]
-        LayerManager.atomicSurfaceHandover = false
-        defer { LayerManager.atomicSurfaceHandover = true }
-        XCTAssertEqual(LayerManager.handoverKeys(current: "1/front", previous: "1/behind", existing: existing),
-                       ["1/front", "1/behind"])
-    }
+    // MARK: - 纯函数：提交顺序（任何机器上都跑，不需要屏幕或Metal）
 
     /// 提交顺序：这一帧**拿到**球的表面排在**交出**球的表面之前。
     /// 原子换层把「漏出一帧空白」的风险交给了这条顺序，所以它必须有测试钉着。
@@ -110,6 +81,23 @@ final class ClickFlickerTests: XCTestCase {
     private func snapshot(tick: Int, balloons: [BalloonSnapshot]) -> WorldSnapshot {
         WorldSnapshot(tick: tick, simTime: Double(tick) * 0.001, balloons: balloons, connections: [],
                       sharedNozzleNodes: [], isPaused: false, effectiveTimeScale: 1, stepDuration: 0.001)
+    }
+
+    /// 生产分派函数的无Metal回归：同帧反向换层、跨显示器、未注册形状及缺失表面一起覆盖。
+    func testCurrentFrameAssignmentIsUniqueWithoutMetal() {
+        let before = [balloon(id: 1, layer: .behind, x: 0), balloon(id: 2, layer: .front, x: 0.02)]
+        let after = [balloon(id: 1, layer: .front, x: 0), balloon(id: 2, layer: .behind, x: 0.02)]
+        let previous = LayerManager.balloonsBySurface(before, registeredShapes: ["round"]) {
+            "1/\($0.layer.rawValue)"
+        }
+        XCTAssertEqual(previous.mapValues { $0.map(\.id) }, ["1/behind": [1], "1/front": [2]])
+        let current = LayerManager.balloonsBySurface(after, registeredShapes: ["round"]) { balloon in
+            "\(balloon.id == 1 ? 2 : 1)/\(balloon.layer.rawValue)"
+        }
+        XCTAssertEqual(current.mapValues { $0.map(\.id) }, ["2/front": [1], "1/behind": [2]])
+        XCTAssertEqual(current.values.flatMap { $0.map(\.id) }.sorted(), [1, 2])
+        XCTAssertTrue(LayerManager.balloonsBySurface(after, registeredShapes: []) { _ in "1/front" }.isEmpty)
+        XCTAssertTrue(LayerManager.balloonsBySurface(after, registeredShapes: ["round"]) { _ in nil }.isEmpty)
     }
 
     private func makeManagers() throws -> (LayerManager, DisplayManager) {
@@ -241,5 +229,21 @@ final class ClickFlickerTests: XCTestCase {
                                "第\(tick)帧：气球\(id)被画在了 \(surfacesDrawing(id, layers))")
             }
         }
+    }
+
+    /// 两只球同帧对向换层时，分派仍须逐球唯一，不能为了交接让其中一只在旧表面留副本。
+    func testSimultaneousOppositeLayerChangesDrawEachBalloonExactlyOnce() throws {
+        let (layers, displays) = try makeManagers()
+        defer { layers.teardown() }
+        layers.render(snapshot(tick: 1, balloons: [
+            balloon(id: 1, layer: .behind, x: 0), balloon(id: 2, layer: .front, x: 0.02)
+        ]), displays: displays)
+        layers.render(snapshot(tick: 2, balloons: [
+            balloon(id: 1, layer: .front, x: 0), balloon(id: 2, layer: .behind, x: 0.02)
+        ]), displays: displays)
+        let id = displayID(displays)
+        XCTAssertEqual(surfacesDrawing(1, layers), ["\(id)/front"])
+        XCTAssertEqual(surfacesDrawing(2, layers), ["\(id)/behind"])
+        XCTAssertEqual(layers.lastFrameAssignment.values.flatMap { $0 }.sorted(), [1, 2])
     }
 }

@@ -11,6 +11,18 @@ import XCTest
 /// 一轮「警报 → 到期 → 执行（或「无」不执行）→ 复位」，不需要调用两次，也不需要真的等待。
 final class PerformanceMonitorTests: XCTestCase {
 
+    func testSlowDownAdvancesHalfAsMuchWorldTime() {
+        // 降到30 Hz时一轮墙钟约1/30秒。每轮只向世界与窗口插值喂1/60秒，
+        // 连续30轮累计0.5秒；只降调用频率却喂满墙钟会错误地累计1秒。
+        let tick = 1.0 / 30.0
+        let simulated = (0..<30).reduce(0.0) { total, _ in
+            total + AppDelegate.performanceAdjustedElapsed(tick, slowDownFactor: 2)
+        }
+        XCTAssertEqual(simulated, 0.5, accuracy: 1e-12)
+        XCTAssertEqual(AppDelegate.performanceAdjustedElapsed(1.0 / 60.0, slowDownFactor: 1),
+                       1.0 / 60.0, accuracy: 1e-12)
+    }
+
     /// 造一个恒定「GPU 200%」的`PerformanceMonitor`（超过阈值，且不依赖这台机器的真实CPU占用），
     /// 配好`performAction`与`notifyOverride`两个记录钩子。
     private func overloaded() -> (PerformanceMonitor, Recorder) {
@@ -102,6 +114,7 @@ final class PerformanceMonitorTests: XCTestCase {
     /// 这条要看到「还在缓冲、没到期」的中间状态，所以缓冲时间给5秒（不是0）。
     func testRecoveringBelowThresholdResetsBeforeBufferExpires() {
         let monitor = PerformanceMonitor()
+        monitor.cpuSample = { 0 }
         let recorder = Recorder()
         var over = true
         monitor.gpuSample = { over ? (gpuSeconds: 0.2, frameSeconds: 0.1) : (gpuSeconds: 0, frameSeconds: 1) }
