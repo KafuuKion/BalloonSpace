@@ -9,23 +9,29 @@
 ## 原始输入与盘点
 
 - 源登记表：`../phase3-integration-bfd-2026-09-24/math/red-registry.tsv`，变异补丁同目录`red-*.diff`；原runner为`../phase3-p3h-retreat-2026-09-25/math/run-math.sh`，hold版本在hold worktree的`phase3-p3h-hold-2026-09-25/math/run-math.sh`。
-- `math/analyze_registry.py`逐项把补丁应用到当前源码，按变异后源码的SHA-256与击杀门盘点；逐项结果在`data/registry-inventory.tsv`。304/304补丁可重放。变异目标分布：World.swift 241、Kernel.swift 41、WorldGas.swift 13、P3ContactMath.swift 4、P3RetreatController.swift 3、WorldTests.swift 2。登记击杀门数量分布：1门235项、2门43项、3门9项，其余17项超过3门。
+- `math/analyze_registry.py`逐项把补丁应用到源码，按变异后源码的SHA-256与击杀门盘点。main的304/304补丁可重放，逐项结果在`data/registry-inventory.tsv`：World.swift 241、Kernel.swift 41、WorldGas.swift 13、P3ContactMath.swift 4、P3RetreatController.swift 3、WorldTests.swift 2；1门235项、2门43项、3门9项。hold分支的316/316补丁也可重放，只读结果在`data/registry-inventory-hold-316.tsv`：World.swift 253、其余目标不变；1门247项、2门42项、3门9项。
 - `R96`与`RB48`的变异后World.swift完全相同，但击杀集分别是`G8`与`BM14`。没有同时满足「变异相同且击杀集相同」的条目，所以本次不退役这两项。
-- 登记表没有描述水内容物或液体水的故障项。P3-E2已取消；环境介质为水的P3-E1仍在范围内。本次没有可按Q77明确退役的登记项。退役清单为空，登记表不作无依据改动；316项表在hold合入后需再跑同一盘点。
+- 304项和316项登记表均没有描述水内容物或液体水的故障项，也没有变异与击杀集同时重复的项。P3-E2已取消；环境介质为水的P3-E1仍在范围内。本次退役清单为空，登记表不作无依据改动。
 
 ## 新runner
 
-`math/red_runner.py`的`legacy`模式保留全门运行与「全部登记门变红」的旧判定；`fast`模式只运行登记击杀门，按顺序逐门执行，首个失败即停。每项记录补丁目标、编译秒数、运行秒数、观察到的首个失败门与判定。`fast`模式先把未改源码编译成对象文件，再只编译本项变异文件并链接，以减少12,314行WorldTests及其他未改文件反复编译。两个模式均把临时二进制写入`--output`，把原始文本日志和计时表复制到`--evidence`。
+`math/red_runner.py`的`legacy`模式保留全门运行与「全部登记门变红」的旧判定；`gates`模式仍按原法编译，但只运行登记门并首败即停；`fast`模式再复用未改源码的对象文件。每项记录补丁目标、编译秒数、运行秒数、观察到的首个失败门与判定。`fast`模式先把源码编译成对象文件，再只编译本项变异文件并链接，以减少12,314行WorldTests及其他未改文件反复编译。测试二进制写入`--output`，原始文本日志和计时表复制到`--evidence`。
 
-runner不会改变产品源码或登记表。每个变异仍在独立目录应用原补丁；WorldTests变异保留与旧runner相同的夹具相对路径。多线程`--jobs`默认4，但同机有另一条全量红控时，可用1以避免两个4路编译同时争用16GB内存。
+runner不会改变产品源码或登记表。每个变异仍在独立目录应用原补丁；WorldTests变异保留与旧runner相同的夹具相对路径。`--jobs`为1到4，默认4；同机有另一条全量红控时可用1。每项结束即更新`progress.jsonl`、`timings-partial.tsv`并复制该项原始日志到`--evidence`；中断后以同一输入和`--resume`继续，runner核对commit、源码、登记表与补丁SHA-256。完整结束写`run-summary.json`，包括一次基线编译在内的墙钟秒数。源码或补丁在运行中变化则判本次无效。
 
 ## 定向实测
 
-旧模式在`3fd72b1`上定向运行`R2`：编译308.334秒、全部146门运行309.261秒、合计617.599秒，登记的`W6`变红，旧判定`ok`。原始日志和计时表存`data/pilot-legacy-R2/`。新模式同项仍在运行；因此还不能给出提速比。处理脚本是`math/summarize_timings.py`。若对象复用因Swift编译边界失败，将保留可用的「只跑登记门且首败即停」模式，并记录失败原文，不把未验方案说成已通过。
+旧模式在`3fd72b1`上定向运行`R2`：编译308.334秒、全部146门运行309.261秒、合计617.599秒，登记的`W6`变红，旧判定`ok`。新模式在证据文件检查点`a3c8a5d`上运行同一`R2`，两提交之间prototype源码没有变化：一次基线对象编译235.626秒，变异文件单独编译加链接124.427秒，仅运行`W6`耗时0.676秒，变异项合计125.176秒，判定`ok`。两份`FAIL W6`原文完全相同。单项连一次基线编译为360.802秒，较旧模式减少41.6%；基线对象可供后续项复用，`R2`本项编译加运行较旧模式减少79.7%。这不是316项全量耗时结论。原始日志和计时表存`data/pilot-legacy-R2/`与`data/pilot-fast-R2/`，处理脚本是`math/summarize_timings.py`。
+
+复用同一批基线对象再验证两个不同补丁目标：`RH1`改`P3RetreatController.swift`，变异编译加链接82.898秒、登记门`HD1 HD6`中首门`HD1`运行1.690秒即变红，判定`ok`；`RF6`改`WorldTests.swift`，编译加链接214.608秒、`W54`运行1.197秒变红，判定`ok`。WorldTests补丁使用镜像夹具路径，原始日志和计时表在`data/pilot-fast-extra/`。这两项只验证新runner的其他编译边界，没有同commit的旧模式计时对照。
+
+短测`--base-from`曾把基线R2的`selected`误写入RH1、RF6、RH4的metadata；变异执行与逐项日志不受影响。原metadata未改写，修复和受影响范围见`data/pilot-metadata-correction.md`。修复后的三类补丁验证另存`data/pilot-fast-finaltargets/`。
+
+修复后复用同一批基线对象，`R79`改`Kernel.swift`，编译加链接95.162秒、`W48`运行0.498秒变红；`R93`改`P3ContactMath.swift`，2.691加0.480秒、`G1`变红；`RD12`改`WorldGas.swift`，3.000加0.511秒、`GS10`变红。三项均`ok`；`data/pilot-fast-finaltargets/`含正确的任务metadata、逐项`progress.jsonl`、完整`timings.tsv`与`run-summary.json`。对同一路径执行`--resume`得到「already complete: 3 controls」，没有重新编译。连同R2、RH1、RF6，当前登记表的六种补丁目标都至少有一项定向通过；这仍不构成316项判定或总耗时验收。
 
 ## 316项验收安排
 
-待hold分支旧基线日志写完并确认为316条`| ok`后，在同一`488bad3`源码和登记表上跑新模式。脚本可通过`--prototype`指向hold worktree，无需把本分支改到hold。新跑法完整结束后，用`math/compare_full.py`核对旧日志与新`timings.tsv`的316个编号和判定；只要commit、数量或判定不符就退出非零。
+待hold分支旧基线日志写完并确认为316条`| ok`后，在同一`488bad3`源码和登记表上跑新模式。脚本可通过`--prototype`指向hold worktree，无需把本分支改到hold。新跑法完整结束后，用`math/compare_full.py`核对旧日志与新`timings.tsv`的316个编号和判定；只要commit、数量或判定不符就退出非零。另记录旧全量的真实墙钟秒数，给比较脚本加`--legacy-wall-seconds`，与新`run-summary.json`中的含基线编译总墙钟比较；没有旧秒数时速度验收仍未完成。
 
 可复制命令（新全量，预计超过1小时，由编排者或需求方调度；不能与旧全量共用scratch）：
 

@@ -1,0 +1,26 @@
+{
+  "commit": "a3c8a5defdc5252acd488b302bec04b72de18fe3",
+  "mode": "fast",
+  "selected": [
+    "RF6",
+    "RH1"
+  ],
+  "jobs": 2,
+  "base_build_s": 0.0,
+  "base_from": "/private/tmp/balloon-red-speed-fast-R2",
+  "source_sha256": {
+    "Kernel.swift": "c24f1e434d26ec8013b6006495b8e23ee7bd620d9d25fad1e94255fe6306c5f3",
+    "PortableSparseCholesky.swift": "263b3d87749d49cfb93636311ed09afa74d470a42e74a2b1ac3b21ac1604889c",
+    "P3ContactMath.swift": "823fa8f8c3ef8adecd704a6d9358aec11b4af92dfe30e2bf6257706d38ff3436",
+    "P3GasMediumMath.swift": "40dd2971e74c314f550fc5b8a5136f54e8678c0342639e33b530745117dfa3b2",
+    "P3RetreatController.swift": "b2592350d8a3349840748d4d5550e83fcf8f5a8048d114f3a766214c54dc34f8",
+    "WorldGas.swift": "208da484bffca8e1c3d612c13cc8a252584f3567f1029418c43a4b76f9576004",
+    "World.swift": "03d447e5c4e362c7dd0e5e149ff4cbf3aeae6ccc74ac5be317557b33f1800a14",
+    "WorldTests.swift": "bd9fd4a4de06e6590fd8d1f84b91f56b1f5e070e343ef56cee9df8689d12bd13",
+    "probe/AssetAdapter.swift": "e5ecdc0e0a2ee78d0263aafda1f8f7b0cd1393fa4e5c0937fef0e2ef0f1c1b4c",
+    "probe/Metrics.swift": "7e47e0cf229f2da709182c80b5136dafb287f5533d88abaaf1729538358c5ff7",
+    "candidate-local-inflation/CandidateLocalInflationAdapter.swift": "43b6ee9f29183c3866bcca8c6a0c85661c50f5cd120a798a431e0dd5f4b718ab",
+    "candidate-shared-inflation-reference/SharedInflationAdapter.swift": "cf229b7648c92623c1fc7e7aafcbe6644047690d2b71f8687c6842463f658625"
+  },
+  "registry_sha256": "e2abb78b1115ed995d06dfdb7debc79599767e3b83421d828ea54a2b8f88b68b"
+}

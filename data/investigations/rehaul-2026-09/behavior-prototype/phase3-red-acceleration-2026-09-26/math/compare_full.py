@@ -14,6 +14,7 @@ def main() -> None:
     parser.add_argument("--legacy-commit", required=True, help="Commit recorded by the legacy task")
     parser.add_argument("--fast-output", type=Path, required=True)
     parser.add_argument("--expected-count", type=int, default=316)
+    parser.add_argument("--legacy-wall-seconds", type=float, help="Measured legacy run wall time; verify at least 2x speedup")
     args = parser.parse_args()
     metadata = json.loads((args.fast_output / "metadata.json").read_text())
     if not metadata["commit"].startswith(args.legacy_commit):
@@ -32,6 +33,16 @@ def main() -> None:
     print(f"commit={metadata['commit']} legacy={len(legacy)} fast={len(fast)} missing={missing} differing={differing}")
     if missing or differing:
         raise SystemExit(1)
+    if args.legacy_wall_seconds is None:
+        print("speed=unverified (provide --legacy-wall-seconds after the legacy run completes)")
+        return
+    summary = json.loads((args.fast_output / "run-summary.json").read_text())
+    if summary["resumed"]:
+        raise SystemExit("fast run was resumed; runner_wall_s excludes the earlier segment")
+    ratio = summary["runner_wall_s"] / args.legacy_wall_seconds
+    print(f"legacy_wall_s={args.legacy_wall_seconds:.3f} fast_wall_s={summary['runner_wall_s']:.3f} fast/legacy={ratio:.3f}")
+    if ratio > 0.5:
+        raise SystemExit("speed target failed: fast run took more than half the legacy time")
 
 
 if __name__ == "__main__":

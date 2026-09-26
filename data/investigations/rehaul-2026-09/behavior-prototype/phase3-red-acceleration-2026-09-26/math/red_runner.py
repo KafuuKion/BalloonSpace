@@ -6,6 +6,8 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import csv
+from datetime import datetime, timezone
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -13,6 +15,7 @@ import re
 import shutil
 import subprocess
 import time
+import traceback
 
 
 HERE = Path(__file__).resolve().parent
@@ -40,6 +43,8 @@ def call(argv: list[str], cwd: Path, log: Path, env: dict[str, str] | None = Non
 
 
 def prepare(name: str, registry: Path, dest: Path) -> tuple[dict[str, Path], list[str]]:
+    if dest.exists():
+        shutil.rmtree(dest)
     dest.mkdir(parents=True)
     diff = registry / f"red-{name}.diff"
     changed = re.findall(r"^\+\+\+ b/(.*)$", diff.read_text(), re.M)
@@ -106,7 +111,7 @@ def run_one(row: dict[str, str], mode: str, out: Path, registry: Path, src: list
     paths, changed = prepare(name, registry, folder)
     binary = folder / "world-tests"
     start = time.monotonic()
-    if mode == "legacy":
+    if mode in ("legacy", "gates"):
         argv = swift_flags(cache) + [str(paths[s]) for s in src] + ["-o", str(binary)]
         compile_s, compile_code = call(argv, folder, folder / "build.log")
     else:
@@ -150,17 +155,40 @@ def run_one(row: dict[str, str], mode: str, out: Path, registry: Path, src: list
     return {"name": name, "mode": mode, "patch_target": changed[0], "named_gates": " ".join(gates), "observed": observed, "compile_s": round(compile_s, 3), "run_s": round(run_s, 3), "total_s": round(time.monotonic() - start, 3), "status": status}
 
 
+def write_timings(path: Path, results: list[dict[str, object]]) -> None:
+    if not results:
+        return
+    with path.open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(results[0]), delimiter="\t")
+        writer.writeheader()
+        writer.writerows(sorted(results, key=lambda r: str(r["name"])))
+
+
+def archive_logs(out: Path, evidence: Path, name: str) -> None:
+    source_dir = out / name
+    target_dir = evidence / name
+    target_dir.mkdir(parents=True, exist_ok=True)
+    for log in source_dir.glob("*.log"):
+        shutil.copy2(log, target_dir / log.name)
+
+
 def main() -> None:
     global PROTOTYPE, ROOT
+    run_start = time.monotonic()
+    started_at = datetime.now(timezone.utc).isoformat()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=["legacy", "fast"], required=True)
+    parser.add_argument("--mode", choices=["legacy", "gates", "fast"], required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--evidence", type=Path, help="Copy timings and raw text logs here; no binaries")
+    parser.add_argument("--base-from", type=Path, help="Reuse base objects from an earlier fast run on this exact commit")
+    parser.add_argument("--resume", action="store_true", help="Resume completed controls from --output after an interrupted run")
     parser.add_argument("--prototype", type=Path, default=PROTOTYPE, help="Prototype tree to test, useful for a hold-branch comparison")
     parser.add_argument("--registry", type=Path, help="Registry directory; defaults to the selected prototype's integration registry")
     parser.add_argument("--only", nargs="*", help="Control IDs; omit for all active controls")
     parser.add_argument("--jobs", type=int, default=4)
     args = parser.parse_args()
+    if not 1 <= args.jobs <= 4:
+        raise SystemExit("--jobs must be between 1 and 4 on the 16GB test machine")
     PROTOTYPE = args.prototype.resolve()
     ROOT = PROTOTYPE.parents[3]
     out = args.output.resolve()
@@ -177,38 +205,117 @@ def main() -> None:
     if not rows:
         raise SystemExit("no selected controls")
     src = sources()
+    starting_commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    source_sha256 = {s: hashlib.sha256((PROTOTYPE / s).read_bytes()).hexdigest() for s in src}
+    registry_sha256 = hashlib.sha256((registry / "red-registry.tsv").read_bytes()).hexdigest()
+    diff_sha256 = {r["新编号"]: hashlib.sha256((registry / f"red-{r['新编号']}.diff").read_bytes()).hexdigest() for r in rows}
+    prior_meta = None
+    previous: dict[str, dict[str, object]] = {}
+    if (out / "metadata.json").exists():
+        if not args.resume:
+            raise SystemExit(f"{out} has a previous run; choose a fresh --output or use --resume")
+        prior_meta = json.loads((out / "metadata.json").read_text())
+        if prior_meta.get("commit") != starting_commit or prior_meta.get("source_sha256") != source_sha256 or prior_meta.get("registry_sha256") != registry_sha256 or prior_meta.get("diff_sha256") != diff_sha256 or prior_meta.get("mode") != args.mode or prior_meta.get("selected") != [r["新编号"] for r in rows]:
+            raise SystemExit("resume input differs from the previous run")
+        if (out / "progress.jsonl").exists():
+            lines = (out / "progress.jsonl").read_text().splitlines()
+            valid = []
+            for index, line in enumerate(lines):
+                try:
+                    item = json.loads(line)
+                except json.JSONDecodeError:
+                    if index != len(lines) - 1:
+                        raise
+                    break
+                valid.append(line)
+                previous[str(item["name"])] = item
+            if len(valid) != len(lines):
+                (out / "progress.jsonl").write_text("\n".join(valid) + ("\n" if valid else ""))
+        if len(previous) == len(rows) and all(item["status"] == "ok" for item in previous.values()) and (out / "timings.tsv").exists() and (out / "run-summary.json").exists():
+            if args.evidence:
+                completed_evidence = args.evidence.resolve()
+                completed_evidence.mkdir(parents=True, exist_ok=True)
+                for name in ("metadata.json", "timings.tsv", "timings-partial.tsv", "progress.jsonl", "base-build.log", "run-summary.json"):
+                    if (out / name).exists():
+                        shutil.copy2(out / name, completed_evidence / name)
+                for name in previous:
+                    archive_logs(out, completed_evidence, name)
+            print(f"already complete: {len(rows)} controls at {starting_commit}")
+            return
+    elif args.resume:
+        raise SystemExit(f"no previous run metadata at {out}")
     cache = out / "module-cache"
     cache.mkdir(exist_ok=True)
     base = None
     base_s = 0.0
     if args.mode == "fast":
-        base, base_s = base_objects(out, src, cache)
-    meta = {"commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(), "mode": args.mode, "selected": [r["新编号"] for r in rows], "jobs": args.jobs, "base_build_s": round(base_s, 3)}
+        if args.base_from:
+            prior = args.base_from.resolve()
+            base_meta = json.loads((prior / "metadata.json").read_text())
+            if base_meta["commit"] != starting_commit:
+                raise SystemExit(f"base object commit mismatch: {base_meta['commit']} vs {starting_commit}")
+            if "source_sha256" in base_meta and base_meta["source_sha256"] != source_sha256:
+                raise SystemExit("base object source hashes differ")
+            base = {s: prior / "base-objects" / f"{Path(s).stem}.o" for s in src}
+            if any(not item.exists() for item in base.values()):
+                raise SystemExit("base object directory is incomplete")
+        elif prior_meta and all((out / "base-objects" / f"{Path(s).stem}.o").exists() for s in src):
+            base = {s: out / "base-objects" / f"{Path(s).stem}.o" for s in src}
+            base_s = float(prior_meta["base_build_s"])
+        else:
+            base, base_s = base_objects(out, src, cache)
+    elif args.base_from:
+        raise SystemExit("--base-from only applies to fast mode")
+    meta = prior_meta or {"commit": starting_commit, "mode": args.mode, "selected": [r["新编号"] for r in rows], "jobs": args.jobs, "base_build_s": round(base_s, 3), "base_from": str(args.base_from.resolve()) if args.base_from else None, "source_sha256": source_sha256, "registry_sha256": registry_sha256, "diff_sha256": diff_sha256}
     (out / "metadata.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
+    evidence = args.evidence.resolve() if args.evidence else None
+    if evidence:
+        evidence.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(out / "metadata.json", evidence / "metadata.json")
+        if (out / "base-build.log").exists():
+            shutil.copy2(out / "base-build.log", evidence / "base-build.log")
+        for name, item in previous.items():
+            if item["status"] == "ok":
+                archive_logs(out, evidence, name)
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        futures = [pool.submit(run_one, row, args.mode, out, registry, src, base, cache) for row in rows]
-        results = []
+        pending = [row for row in rows if previous.get(row["新编号"], {}).get("status") != "ok"]
+        futures = {pool.submit(run_one, row, args.mode, out, registry, src, base, cache): row for row in pending}
+        results = [item for item in previous.values() if item["status"] == "ok"]
         for future in concurrent.futures.as_completed(futures):
-            result = future.result()
+            row = futures[future]
+            try:
+                result = future.result()
+            except Exception:
+                name = row["新编号"]
+                folder = out / name
+                folder.mkdir(parents=True, exist_ok=True)
+                (folder / "runner-error.log").write_text(traceback.format_exc())
+                result = {"name": name, "mode": args.mode, "patch_target": "", "named_gates": row["预定变红的门"], "observed": "runner-error", "compile_s": 0.0, "run_s": 0.0, "total_s": 0.0, "status": "CHECK FAILED"}
             results.append(result)
             print(f"{result['name']}: compile={result['compile_s']}s run={result['run_s']}s observed={result['observed']} | {result['status']}", flush=True)
-    results.sort(key=lambda r: r["name"])
-    with (out / "timings.tsv").open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(results[0]), delimiter="\t")
-        writer.writeheader()
-        writer.writerows(results)
-    if args.evidence:
-        evidence = args.evidence.resolve()
-        evidence.mkdir(parents=True, exist_ok=True)
-        for name in ("metadata.json", "timings.tsv", "base-build.log"):
-            if (out / name).exists():
-                shutil.copy2(out / name, evidence / name)
-        for result in results:
-            source_dir = out / str(result["name"])
-            target_dir = evidence / str(result["name"])
-            target_dir.mkdir(exist_ok=True)
-            for log in source_dir.glob("*.log"):
-                shutil.copy2(log, target_dir / log.name)
+            with (out / "progress.jsonl").open("a") as handle:
+                handle.write(json.dumps(result, ensure_ascii=False) + "\n")
+            write_timings(out / "timings-partial.tsv", results)
+            if evidence:
+                archive_logs(out, evidence, str(result["name"]))
+                shutil.copy2(out / "progress.jsonl", evidence / "progress.jsonl")
+                shutil.copy2(out / "timings-partial.tsv", evidence / "timings-partial.tsv")
+    write_timings(out / "timings.tsv", results)
+    if evidence:
+        shutil.copy2(out / "timings.tsv", evidence / "timings.tsv")
+    end_commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    end_sources = {s: hashlib.sha256((PROTOTYPE / s).read_bytes()).hexdigest() for s in src}
+    end_registry = hashlib.sha256((registry / "red-registry.tsv").read_bytes()).hexdigest()
+    end_diffs = {r["新编号"]: hashlib.sha256((registry / f"red-{r['新编号']}.diff").read_bytes()).hexdigest() for r in rows}
+    if (end_commit, end_sources, end_registry, end_diffs) != (starting_commit, source_sha256, registry_sha256, diff_sha256):
+        (out / "input-drift.txt").write_text("Source commit, source bytes, registry, or selected diffs changed during the run.\n")
+        if evidence:
+            shutil.copy2(out / "input-drift.txt", evidence / "input-drift.txt")
+        raise SystemExit("run input changed; results cannot be used for same-commit comparison")
+    summary = {"commit": starting_commit, "selected_count": len(rows), "ok_count": sum(r["status"] == "ok" for r in results), "base_build_s": round(base_s, 3), "runner_wall_s": round(time.monotonic() - run_start, 3), "started_at_utc": started_at, "finished_at_utc": datetime.now(timezone.utc).isoformat(), "resumed": args.resume}
+    (out / "run-summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n")
+    if evidence:
+        shutil.copy2(out / "run-summary.json", evidence / "run-summary.json")
     if any(r["status"] != "ok" for r in results):
         raise SystemExit(1)
 

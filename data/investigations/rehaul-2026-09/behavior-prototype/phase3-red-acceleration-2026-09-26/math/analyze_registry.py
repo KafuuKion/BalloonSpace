@@ -2,6 +2,7 @@
 """Inventory red controls by patched-source identity and registered kill gates."""
 
 from collections import Counter, defaultdict
+import argparse
 import csv
 import hashlib
 from pathlib import Path
@@ -10,12 +11,17 @@ import shutil
 import subprocess
 import tempfile
 
-from red_runner import DEFAULT_REGISTRY, PROTOTYPE, registry_rows
+from red_runner import PROTOTYPE, registry_rows
 
 
 def main() -> None:
-    registry = DEFAULT_REGISTRY
-    output = Path(__file__).parent.parent / "data/registry-inventory.tsv"
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--prototype", type=Path, default=PROTOTYPE)
+    parser.add_argument("--output", type=Path, default=Path(__file__).parent.parent / "data/registry-inventory.tsv")
+    args = parser.parse_args()
+    prototype = args.prototype.resolve()
+    registry = prototype / "phase3-integration-bfd-2026-09-24/math"
+    output = args.output.resolve()
     entries = []
     with tempfile.TemporaryDirectory(prefix="balloon-red-inventory-") as temp:
         root = Path(temp)
@@ -28,7 +34,7 @@ def main() -> None:
             target = targets[0]
             source = root / target
             source.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(PROTOTYPE / target, source)
+            shutil.copy2(prototype / target, source)
             result = subprocess.run(["patch", "-s", "-p1", "-i", str(diff)], cwd=root, capture_output=True, text=True)
             if result.returncode:
                 raise RuntimeError(f"{name}: patch failed: {result.stderr}")

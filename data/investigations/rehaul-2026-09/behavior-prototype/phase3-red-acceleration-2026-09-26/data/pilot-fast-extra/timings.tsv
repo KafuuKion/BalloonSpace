@@ -1,0 +1,3 @@
+name	mode	patch_target	named_gates	observed	compile_s	run_s	total_s	status
+RF6	fast	WorldTests.swift	W54	W54	214.608	1.197	215.904	ok
+RH1	fast	P3RetreatController.swift	HD1 HD6	HD1	82.898	1.69	84.65	ok

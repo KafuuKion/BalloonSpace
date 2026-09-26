@@ -1,0 +1,13 @@
+data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/data/pilot-fast-extra/timings.tsv: 2 controls
+  all n=2
+    compile_s: median=148.753 p90=201.437 max=214.608 sum=297.506
+    run_s: median=1.444 p90=1.641 max=1.690 sum=2.887
+    total_s: median=150.277 p90=202.779 max=215.904 sum=300.554
+  WorldTests.swift n=1
+    compile_s: median=214.608 p90=214.608 max=214.608 sum=214.608
+    run_s: median=1.197 p90=1.197 max=1.197 sum=1.197
+    total_s: median=215.904 p90=215.904 max=215.904 sum=215.904
+  P3RetreatController.swift n=1
+    compile_s: median=82.898 p90=82.898 max=82.898 sum=82.898
+    run_s: median=1.690 p90=1.690 max=1.690 sum=1.690
+    total_s: median=84.650 p90=84.650 max=84.650 sum=84.650
