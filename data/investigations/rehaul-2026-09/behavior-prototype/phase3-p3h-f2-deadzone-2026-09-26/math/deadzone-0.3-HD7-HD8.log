@@ -1,0 +1,3 @@
+FAIL HD7 rigid-mode hold after a retreat (Q77): HD7 slider 50.0: after the burst peak speed 0.6211186677178108 m/s (<= 1.5), frame step 0.005167187687709881 m (<= 5 mm)
+FAIL HD8 rigid-mode hold on the round (review F1): HD8: the round must not be thrown: apex rise 0.028923530866754643 m (<= 15 mm), end centroid Vec2(x: 0.19614550643498416, y: 0.15118178928072762) vs start Vec2(x: -1.7998072194744544e-06, y: 0.23688914167437464) (<= 30 mm above)
+RESULT passed=0 failed=2 total=2

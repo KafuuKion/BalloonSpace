@@ -1,11 +1,11 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5050,7 +5050,7 @@
- /// window; the default fades over the whole window). E_hold is quadratic (three dense rows, exact Hessian), a dissipation potential like D_w: it is not stored,
+@@ -5051,7 +5051,7 @@
+ /// rotation term (at most three dense rows with exact PSD Hessian), a dissipation potential like D_w: it is not stored,
  /// enters no seed, CCD or acceptance check, and grad E_hold(x1).(x1 - x0) is booked as `retreatHoldDissipation`.
  struct WorldRetreatHold: Equatable, Sendable {
 -    var duration = 1.0 // s, T_hold (phase3-p3h-hold-2026-09-25/README.md)
 +    var duration = 0.3 // s, T_hold (phase3-p3h-hold-2026-09-25/README.md)
      var fadeShare = 1.0
      var rate = 250.0 // 1/s, k (k h = 1.04 at the product piece h = 1/240 s)
-     var reasons: Set<P3RetreatReason> = [.squeeze, .crush, .cover]
+     /// F2: no translational hold force while the centroid velocity is within this distance of V* (m/s).

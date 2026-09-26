@@ -115,6 +115,7 @@ hold_rows = {
     "RH32": ("压扁退避不开始保持（只有挤压与遮盖，独立审查F4）", "HD7"),
     "RH33": ("保持的平移行用均匀份额1/N而非m_i/M（非均匀质量时与形变模态耦合，独立审查F5）", "HD7"),
     "RH34": ("触地球的保持目标保留V*指向地面的分量（窗口仍在下降时把球压向地面，独立审查F3）", "HD7"),
+    "RH35": ("移除Q78/F2标定的相对目标速度死区，round恢复到95%高度重新变慢", "HD8"),
 }
 p3h_manual = "手工重生（tools/manual/{name}.py；P3-H把ledgerInput的第一行改成let input = ...，集成ACD的版本上下文与删去行都不符，改动行只比集成ACD的版本多let input = 前缀，故障相同）"
 for name in ("RX4", "RX8", "RX11", "RX12", "RX13", "RX14"):
@@ -159,5 +160,6 @@ for name, (fault, gate) in n_rows.items():
 for name, (fault, gate) in h_rows.items():
     lines.append("\t".join([name, "P3-H", "-", fault, gate, "phase3-p3h-retreat-2026-09-25/README.md", "新增（tools/manual/%s.py）" % name]))
 for name, (fault, gate) in hold_rows.items():
-    lines.append("\t".join([name, "P3-H跟进", "-", fault, gate, "phase3-p3h-hold-2026-09-25/README.md", "新增（tools/manual/%s.py）" % name]))
+    source = "phase3-p3h-f2-deadzone-2026-09-26/README.md" if name == "RH35" else "phase3-p3h-hold-2026-09-25/README.md"
+    lines.append("\t".join([name, "P3-H跟进", "-", fault, gate, source, "新增（tools/manual/%s.py）" % name]))
 open(out, "w").write("\n".join(lines) + "\n")

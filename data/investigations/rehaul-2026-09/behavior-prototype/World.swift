@@ -5047,14 +5047,15 @@ struct WorldRetreatConfiguration: Sendable {
 /// p(x) = sum (m/M)(x - x0), q(x) = sum (m perp(r0)/I0).(x - x0) (the linearized rotation of D_w) and
 /// E_hold = w k / (2h) [M |p - V* h|^2 + I0 (q - w* h)^2], with V*, w* the rigid velocities of the committed state at the
 /// retreat (V*.y clipped to >= 0 when the ball touches the ground), k = `rate` and w the weight at the piece start (1, then 1 - smoothstep to 0 over the last `fadeShare` of the
-/// window; the default fades over the whole window). E_hold is quadratic (three dense rows, exact Hessian), a dissipation potential like D_w: it is not stored,
+/// window; the default fades over the whole window). E_hold has a radial translational dead zone around V* and a quadratic
+/// rotation term (at most three dense rows with exact PSD Hessian), a dissipation potential like D_w: it is not stored,
 /// enters no seed, CCD or acceptance check, and grad E_hold(x1).(x1 - x0) is booked as `retreatHoldDissipation`.
 struct WorldRetreatHold: Equatable, Sendable {
     var duration = 1.0 // s, T_hold (phase3-p3h-hold-2026-09-25/README.md)
     var fadeShare = 1.0
     var rate = 250.0 // 1/s, k (k h = 1.04 at the product piece h = 1/240 s)
-    /// F2 trial: no translational hold force while the centroid velocity is within this distance of V* (m/s).
-    var deadzoneSpeed = 0.0
+    /// F2: no translational hold force while the centroid velocity is within this distance of V* (m/s).
+    var deadzoneSpeed = 0.04
     var reasons: Set<P3RetreatReason> = [.squeeze, .crush, .cover]
 
     static let standard = WorldRetreatHold()
@@ -5151,7 +5152,7 @@ struct WorldRetreatHoldTerm {
         return 0.5 * translationCoefficient * excess * excess + 0.5 * rotationCoefficient * dq * dq
     }
 
-    /// grad E_hold(x1) . (x1 - x0) = c_t (p - p*).p + c_r (q - q*) q (J; the booked dissipation).
+    /// grad E_hold(x1) . (x1 - x0), including the radial dead zone (J; the booked dissipation).
     func dissipation(_ x1: [Vec2]) -> Double {
         let m = modes { x1[$0] }
         let dp = m.p - targetDisplacement

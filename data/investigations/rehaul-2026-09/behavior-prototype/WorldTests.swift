@@ -11678,8 +11678,10 @@ private func testHD8RoundHold() throws {
     let hold = f2TrialHold()
     let on = try roundHoldRelease(slider: 50, hold: hold)
     try expect(on.trigger >= 0 && on.holdPieces > 0, "HD8: squeeze retreat with the hold: frame \(on.trigger), hold pieces \(on.holdPieces)")
-    try expect(on.apexRise <= 0.015 && on.endCentroid.y - on.startCentroid.y <= 0.03,
-               "HD8: the round must not be thrown: apex rise \(on.apexRise) m (<= 15 mm), end centroid \(on.endCentroid) vs start \(on.startCentroid) (<= 30 mm above)")
+    try expect(on.apexRise <= 0.015 && on.endCentroid.y - on.startCentroid.y <= 0.03 && abs(on.endCentroid.x - on.startCentroid.x) <= 0.03,
+               "HD8: the round must not be thrown: apex rise \(on.apexRise) m (<= 15 mm), end centroid \(on.endCentroid) vs start \(on.startCentroid) (vertical rise <= 30 mm, horizontal drift <= 30 mm)")
+    try expect(on.heightBack95.isFinite && on.heightBack95 <= 0.52,
+               "HD8 F2: the round must recover 95% height within 0.52 s with the calibrated dead zone (got \(on.heightBack95) s)")
     print(String(format: "HD8 k=%.1f/s T=%.2fs fade=%.2f deadzone=%.3fm/s round hd1-50: retreatFrame=%d apexRise=%.2fmm endCentroid=(%.4f,%.4f) startCentroid=(%.4f,%.4f) height95=%.4fs holdPieces=%d",
                  hold.rate, hold.duration, hold.fadeShare, hold.deadzoneSpeed, on.trigger, 1000 * on.apexRise, on.endCentroid.x, on.endCentroid.y, on.startCentroid.x, on.startCentroid.y, on.heightBack95, on.holdPieces))
 }

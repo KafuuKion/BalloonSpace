@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5602,7 +5602,7 @@
+@@ -5629,7 +5629,7 @@
              frame.events.append(contentsOf: result.events.map { WorldRetreatEvent(time: time, body: b, event: $0) })
              if let disabled = retreat.pendingDisabled[b] { frame.disabled[b] = disabled }
              let prior = pairFilter.pendingLayers[b]

@@ -1,12 +1,10 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5169,8 +5169,7 @@
+@@ -5195,7 +5195,6 @@
+             rows.append(GlobalLowRankRow(firstDerivative: translationCoefficient * excess, secondDerivative: translationCoefficient, jacobian: jr))
+             rows.append(GlobalLowRankRow(firstDerivative: 0.0, secondDerivative: translationCoefficient * excess / dp.length, jacobian: jt))
+         }
+-        rows.append(GlobalLowRankRow(firstDerivative: rotationCoefficient * dq, secondDerivative: rotationCoefficient, jacobian: tr))
          return P3Contribution(
-             energy: 0.5 * translationCoefficient * dp.lengthSquared + 0.5 * rotationCoefficient * dq * dq, baseGradient: [],
-             rows: [GlobalLowRankRow(firstDerivative: translationCoefficient * dp.x, secondDerivative: translationCoefficient, jacobian: tx),
--                   GlobalLowRankRow(firstDerivative: translationCoefficient * dp.y, secondDerivative: translationCoefficient, jacobian: ty),
--                   GlobalLowRankRow(firstDerivative: rotationCoefficient * dq, secondDerivative: rotationCoefficient, jacobian: tr)]
-+                   GlobalLowRankRow(firstDerivative: translationCoefficient * dp.y, secondDerivative: translationCoefficient, jacobian: ty)]
+             energy: 0.5 * translationCoefficient * excess * excess + 0.5 * rotationCoefficient * dq * dq, baseGradient: [], rows: rows
          )
-     }
- }
