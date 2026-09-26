@@ -14,4 +14,5 @@
 ## 短门和待验
 
 - `before.log`：新颈部链rabbit-cookie资产的点名门为84，按预期失败。`after.log`：同一资产、同一测试的渲染器输出降到3，通过。剩余3个为认证允许的结口薄片。`after-render-mesh.log`：颈部链点名门加当前App资产的渲染网格门5/5通过。复现脚本为`bash data/investigations/rehaul-2026-09/behavior-prototype/p3j-rabbit-render-2026-09-26/run-short.sh`，使用上述提交的确切资产，`-j 4`限制并发编译；脚本实跑输出在`repro.log`，同样5/5通过。
+- 把修复移植到main`83836c9`后的独立集成分支，再运行同一脚本，`RenderMeshTests`5/5通过，原始编译与测试输出见`merged-short.log`。此结果含当前App侧Q71、Q73、Q65、Q62代码，但仍使用从颈部链分支取出的rabbit-cookie资产。
 - 颈部链资产尚未合入App产品目录；这次只验证构建期阈值和现有网格门。资产合入后仍需检查rabbit-cookie实际离屏画面、动态形变下的翻转与结口薄片，以及七形状的合批门。本阶段按需求方要求不跑长时间渲染或全量红控。
