@@ -3,6 +3,16 @@ import XCTest
 
 /// 渲染阶段的轮廓细分与预平滑（决策65、72；资产审核通过的前提）。
 final class RenderMeshTests: XCTestCase {
+    func testNeckChainRabbitCookieFlipThreshold() throws {
+        guard let path = ProcessInfo.processInfo.environment["P3J_RABBIT_COOKIE_ASSET"] else {
+            throw XCTSkip("颈部链资产尚未合入当前App分支；用P3J_RABBIT_COOKIE_ASSET指定证据提交317942a中的资产")
+        }
+        let asset = try BalloonMeshAsset.load(try Data(contentsOf: URL(fileURLWithPath: path)))
+        XCTAssertEqual(asset.vertexCount, 226, "点名门必须使用颈部链rabbit-cookie资产")
+        let render = BalloonRenderMesh.build(asset: asset, level: 2)
+        XCTAssertLessThanOrEqual(render.residualFlipCount, 3, "颈部链资产不应再产出84个退化日志；认证仍允许3个结口薄片")
+    }
+
     func loadAsset(_ shape: String) throws -> BalloonMeshAsset {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

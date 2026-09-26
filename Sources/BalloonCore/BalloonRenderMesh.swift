@@ -7,6 +7,10 @@ import Foundation
 /// （1个插入点拆成2个三角形，3个插入点拆成4个），不产生重叠也不留缝；内部三角形完全不动。
 /// 用「细分后的环另起一圈、与原环之间补裙边」的做法会在凹处自重叠，半透明填充会出现双重混合。
 public struct BalloonRenderMesh: Sendable {
+    /// 颈部链认证用round标准态外接框面积0.13263122460256524 m²的1e-5倍。
+    /// 相同颈管移植到较高的形状时，其退化门不能因整个球身变高而放宽。
+    private static let flipAreaCeiling = 1.3263122460256524e-6
+
     /// 一个插入点的来源：Catmull-Rom的四个控制点（均为边界顶点编号）与参数t。
     public struct InsertedPoint: Equatable, Sendable {
         public var p0: Int
@@ -34,6 +38,8 @@ public struct BalloonRenderMesh: Sendable {
     public let indices: [UInt32]
     /// 各环在边界顶点里的起止（平滑要按环做）。
     public let loops: [LoopInfo]
+    /// 构建期按有效阈值仍被记为退化的子三角形数；供资产回归门定位异常日志。
+    let residualFlipCount: Int
 
     public var vertexCount: Int { boundaryCount + interiorCount + inserted.count }
 
@@ -45,11 +51,13 @@ public struct BalloonRenderMesh: Sendable {
         let base = BalloonMeshBuffers.indexBuffer(for: asset)
         if lv == 0 {
             return BalloonRenderMesh(level: 0, boundaryCount: n, interiorCount: interior, inserted: [], indices: base,
-                                     loops: asset.loops.isEmpty ? [LoopInfo(kind: .outer, start: 0, count: n)] : asset.loops)
+                                     loops: asset.loops.isEmpty ? [LoopInfo(kind: .outer, start: 0, count: n)] : asset.loops,
+                                     residualFlipCount: 0)
         }
         let perEdge = lv == 1 ? 1 : 3
-        // 「翻转」的判定门限按这个资产的包围盒面积**相对**定（而不是写死一个绝对值）：不同形状、
-        // 不同单位下写死的绝对小量意义完全不同。实测发现极少数三角形（两条边同时被细分、
+        // 「翻转」的判定门限先按这个资产的包围盒面积相对定，再以已认证的round绝对门封顶。
+        // 颈部链在各形状的前48行逐点相同；只因球身较高而放大门限会把rabbit-cookie颈管的薄片误报为翻转。
+        // 资产坐标单位固定为m。实测发现极少数三角形（两条边同时被细分、
         // 扇心无论选哪个顶点都落在某条被细分边自己身上，例如round、notes、rabbit-cookie各一到
         // 几个）三种扇心加线性回退之后，面积仍在1e-8到1e-6 m²量级徘徊——这已经小于1到2个渲染
         // 像素（900px图覆盖约0.3到0.6m时，一像素约2.5到5e-7 m²），是浮点噪声级别的「退化」
@@ -60,7 +68,7 @@ public struct BalloonRenderMesh: Sendable {
             bboxMinY = Swift.min(bboxMinY, p.y); bboxMaxY = Swift.max(bboxMaxY, p.y)
         }
         let bboxArea = Swift.max(bboxMaxX - bboxMinX, 1e-6) * Swift.max(bboxMaxY - bboxMinY, 1e-6)
-        let flipEpsilon = bboxArea * 1e-5
+        let flipEpsilon = Swift.min(bboxArea * 1e-5, Self.flipAreaCeiling)
         // 有向边到三角形的映射（边界边只会出现在一个三角形里，且方向与环一致）
         var triangleOfEdge: [Int64: Int] = [:]
         triangleOfEdge.reserveCapacity(base.count)
@@ -198,14 +206,13 @@ public struct BalloonRenderMesh: Sendable {
                 indices.append(UInt32(poly[s + 1]))
             }
         }
-        // 三条起点都试过仍有翻转的三角形极罕见（几何本身在参考形态下就没有安全扇心），
-        // 目前七个形状的标准态与放气态关键形态实测均为0（见调查README），留一个断言式记录：
-        // 万一以后新形状触发，这里能立刻定位，而不是等到离屏出图里看到黑色薄片才回头查。
+        // 三条起点和线性回退后仍低于退化门的三角形极少见（新颈部链rabbit-cookie为3个结口薄片）。
+        // 记录残留数，便于分辨新资产的阈值误报和真正的负面积翻转。
         if residualFlips > 0 {
             NSLog("BalloonRenderMesh: %d个三角形三种扇心都无法避免翻转（形状顶点数%d，细分级%d）", residualFlips, n, lv)
         }
         return BalloonRenderMesh(level: lv, boundaryCount: n, interiorCount: interior, inserted: inserted,
-                                 indices: indices, loops: loops)
+                                 indices: indices, loops: loops, residualFlipCount: residualFlips)
     }
 
     @inline(__always)
