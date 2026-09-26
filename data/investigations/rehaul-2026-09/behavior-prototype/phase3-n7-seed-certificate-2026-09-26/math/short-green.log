@@ -1,0 +1,10 @@
+W16 N7 kind=nnls support=[(1, 0.49999999999999983, -1), (7, 0.5000000000000002, -2), (10, 0.7071067811865477, 0)]
+W16 reason=seedInfeasible splits=3 depth=3 h=0.0005208333333333333 rounds=11 constraints=11 failing=(point 2 owner 0, edge 8-7 owner 0, n=(8.673617379884037e-17,-1.0), s=1.0, t=0.6399999999999991) W0=[[0.0, 0.0], [0.0, 0.0]] W1=[[0.0, 0.00078125], [0.0, -0.00078125]] stateBitwiseUnchanged=true
+PASS W16 atomic seed failure
+W25 kktError=9.325873406851315e-15 active=[0, 1, 2, 3] unitMetricShift=0.6195222644938223; twoBodyUnequalMass: constraints=3 active=3 |z-y|max=0.0018114656101505169 kktError=4.336808689942018e-19 unitMetricShift=0.0007682247147263319; fixed: seedRounds=4 constraints=3 withFixed=3 slack=-5.488773498207866e-19 step=converged crossRows=3
+PASS W25 seed projection mass metric and fixed particles
+N7 certificate support=[0, 2] weights=[0.9999999999999997, 0.9999999999999997] zeroNorm=1
+PASS N7a seed infeasibility certificate support and zero norm
+N7 ownerMapping pairs=(3,1),(4,0) bodies=[3, 4, 5]
+PASS N7b seed certificate owner mapping
+RESULT passed=4 failed=0 total=4

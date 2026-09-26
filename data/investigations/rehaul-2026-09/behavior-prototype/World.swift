@@ -847,6 +847,47 @@ struct WorldSeedConstraint {
     var eventFraction: Double
 }
 
+/// A nonnegative Lawson-Hanson multiplier on one original seed row. `weight` is the NNLS solution in the normalized
+/// augmented system; it is absent for a zero-norm row, which never entered that system.
+struct WorldSeedCertificateRow {
+    var rowIndex: Int
+    var weight: Double?
+    var constraint: WorldSeedConstraint?
+
+    /// The ground and self-contact have no body-window pair. External owner -1-k denotes window k.
+    var bodyWindowPair: (body: Int, external: Int)? {
+        guard let constraint else { return nil }
+        if constraint.pointOwner >= 0 && constraint.edgeOwner < 0 && constraint.edgeOwner != Int.min {
+            return (constraint.pointOwner, -1 - constraint.edgeOwner)
+        }
+        if constraint.edgeOwner >= 0 && constraint.pointOwner < 0 && constraint.pointOwner != Int.min {
+            return (constraint.edgeOwner, -1 - constraint.pointOwner)
+        }
+        return nil
+    }
+}
+
+enum WorldSeedCertificateKind {
+    case nnls
+    case zeroNorm
+}
+
+struct WorldSeedInfeasibilityCertificate {
+    var kind: WorldSeedCertificateKind
+    var rows: [WorldSeedCertificateRow]
+
+    var involvedBodies: [Int] {
+        var result: [Int] = []
+        for row in rows {
+            guard let constraint = row.constraint else { continue }
+            for owner in [constraint.pointOwner, constraint.edgeOwner] where owner >= 0 && !result.contains(owner) {
+                result.append(owner)
+            }
+        }
+        return result.sorted()
+    }
+}
+
 /// Why a body-window pair without a legal motion history is not strictly legal (the first failing check).
 enum WorldPairBlock: String {
     case boundariesIntersect
@@ -893,6 +934,7 @@ struct WorldFrozenSegment {
     var seedRounds: Int = 0
     var seedConstraints: [WorldSeedConstraint] = []
     var failingEvent: WorldSeedConstraint?
+    var seedCertificate: WorldSeedInfeasibilityCertificate?
     /// Failures after Newton only: the solved end state x and the solver polyline (seed z, then the accepted Newton
     /// iterates) that the acceptance check tried after the chord.
     var solvedPositions: [[Vec2]] = []
@@ -2477,7 +2519,7 @@ struct World {
 
     enum SeedProjection {
         case solved([Double])
-        case infeasible
+        case infeasible(WorldSeedInfeasibilityCertificate)
         case solverFailed
     }
 
@@ -2487,16 +2529,20 @@ struct World {
     static func seedProjection(rows: [[(dof: Int, value: Double)]], rhs: [Double], target: [Double], mass: [Double]) -> SeedProjection {
         var unitRows: [[(dof: Int, value: Double)]] = []
         var unitRHS: [Double] = []
+        var originalRows: [Int] = []
         for (c, row) in rows.enumerated() {
             let scaled = row.map { (dof: $0.dof, value: $0.value / sqrt(mass[$0.dof])) }
             let norm = sqrt(scaled.reduce(0.0) { $0 + $1.value * $1.value })
             let violation = rhs[c] - row.reduce(0.0) { $0 + $1.value * target[$1.dof] }
             if norm == 0.0 {
-                if violation > 0.0 { return .infeasible }
+                if violation > 0.0 {
+                    return .infeasible(WorldSeedInfeasibilityCertificate(kind: .zeroNorm, rows: [WorldSeedCertificateRow(rowIndex: c, weight: nil, constraint: nil)]))
+                }
                 continue
             }
             unitRows.append(scaled.map { (dof: $0.dof, value: $0.value / norm) })
             unitRHS.append(violation / norm)
+            originalRows.append(c)
         }
         let scale = unitRHS.reduce(0.0) { max($0, $1) }
         if scale == 0.0 { return .solved(target) }
@@ -2598,7 +2644,12 @@ struct World {
             for j in 0..<m { wqw += w[i] * q[i][j] * w[j] }
         }
         let residualSquared = wqw - 2.0 * rw + 1.0
-        if residualSquared <= 1e-12 || 1.0 - rw <= 0.0 { return .infeasible }
+        if residualSquared <= 1e-12 || 1.0 - rw <= 0.0 {
+            let support = w.indices.filter { w[$0] > 0.0 }.map {
+                WorldSeedCertificateRow(rowIndex: originalRows[$0], weight: w[$0], constraint: nil)
+            }
+            return .infeasible(WorldSeedInfeasibilityCertificate(kind: .nnls, rows: support))
+        }
         var z = target
         let factor = scale / (1.0 - rw)
         for (c, row) in unitRows.enumerated() where w[c] != 0.0 {
@@ -2613,6 +2664,7 @@ struct World {
         var rounds: Int
         var constraints: [WorldSeedConstraint]
         var failingEvent: WorldSeedConstraint?
+        var certificate: WorldSeedInfeasibilityCertificate? = nil
     }
 
     /// Feasible Newton start z for the segment (x0, W0) -> (., W1): starts at y; while the space-time CCD of
@@ -2683,8 +2735,9 @@ struct World {
             rows.append(row)
             rhs.append(bound)
             switch Self.seedProjection(rows: rows, rhs: rhs, target: target, mass: mass) {
-            case .infeasible:
-                return SeedOutcome(z: nil, reason: .seedInfeasible, rounds: round, constraints: constraints, failingEvent: constraint)
+            case .infeasible(var certificate):
+                for i in certificate.rows.indices { certificate.rows[i].constraint = constraints[certificate.rows[i].rowIndex] }
+                return SeedOutcome(z: nil, reason: .seedInfeasible, rounds: round, constraints: constraints, failingEvent: constraint, certificate: certificate)
             case .solverFailed:
                 return SeedOutcome(z: nil, reason: .seedSolverFailed, rounds: round, constraints: constraints, failingEvent: constraint)
             case .solved(let solution):
@@ -3242,6 +3295,7 @@ struct World {
         if let hold = configuration.retreat?.hold { trial.pieceHolds = trial.retreatHoldTerms(hold, x0: x0, h: h) }
         var seedRounds = 0
         var seedConstraints: [WorldSeedConstraint] = []
+        var seedCertificate: WorldSeedInfeasibilityCertificate?
         func failure(_ reason: WorldStopReason, iterate: [[Vec2]], event: WorldSeedConstraint?) -> SegmentOutcome {
             var record = frozen(inertialTarget: y, initialIterate: iterate, h: h)
             record.reason = reason
@@ -3253,6 +3307,7 @@ struct World {
             record.seedRounds = seedRounds
             record.seedConstraints = seedConstraints
             record.failingEvent = event
+            record.seedCertificate = seedCertificate
             record.inputFills = trial.bodies.map(\.kernel.fill)
             record.inputGrabs = trial.bodies.map(\.kernel.grab)
             record.inputHands = trial.hands.anchors
@@ -3270,6 +3325,7 @@ struct World {
             let seed = trial.feasibleSeed(x0: x0, y: y, from: frames0, to: frames1)
             seedRounds = seed.rounds
             seedConstraints = seed.constraints
+            seedCertificate = seed.certificate
             guard let found = seed.z else { return failure(seed.reason, iterate: x0, event: seed.failingEvent) }
             z = found
         }
