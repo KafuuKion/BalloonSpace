@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3436,7 +3436,6 @@
+@@ -3452,7 +3452,6 @@
                  committed[kind.rawValue][b] = effective(kind, body: b)
                  switched[kind.rawValue][b] = false
                  switchedAnchors[kind.rawValue][b] = nil

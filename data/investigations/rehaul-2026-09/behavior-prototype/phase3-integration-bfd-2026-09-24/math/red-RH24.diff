@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -5023,7 +5023,7 @@
+     /// holds E_grab, E_OH and E_sep but no dissipation potential); it contains only the implicit Euler numerical dissipation.
+     var ledgerDissipation: Double {
+         dragDissipation + materialDissipation + frictionDissipation + handDissipation + (gas?.massAccretionLoss ?? 0.0)
+-            + (retreatHolds > 0 ? retreatHoldDissipation : 0.0) // P3-H follow-up: the rigid-mode hold (x + 0 is x otherwise)
++            + (retreatHolds > 0 ? 0.0 : 0.0) // P3-H follow-up: the rigid-mode hold (x + 0 is x otherwise)
+     }
+ }
+ 

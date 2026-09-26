@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2800,11 +2800,11 @@
+@@ -2807,11 +2807,11 @@
      /// the jump of its potential at x0 is booked as `resampleEnergy`.
      mutating func advanceSegment(h: Double, gravity: Vec2, splitDepth: Int) -> SegmentOutcome {
          let cpuStarted = clock()

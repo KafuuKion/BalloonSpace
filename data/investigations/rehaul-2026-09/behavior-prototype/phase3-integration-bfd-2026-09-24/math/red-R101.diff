@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3417,7 +3417,7 @@
+@@ -3433,7 +3433,7 @@
      mutating func preparePiece(from t0: Double, to t1: Double, x0: [[Vec2]], inverseMasses: [[Double]], h: Double) {
          for kind in HandKind.allCases {
              for b in anchors[kind.rawValue].indices {

@@ -81,9 +81,9 @@ R79	P3-B	R79	宽相边距因子2改为0.5	W48	perf-opt-2026-09-24/README.md	上�
 R80	P3-B	R80	宽相候选对不排序（按扫描顺序）	W25 W48	perf-opt-2026-09-24/README.md	上下文匹配（集成ACD的red-R80.diff）
 R81	P3-B	R81	关闭收敛能量时连同最后一次修正一起跳过	W49 W51	perf-opt-2026-09-24/README.md	上下文匹配（集成ACD的red-R81.diff）
 R82	P3-B	R82	关闭残差时在低秩Schur补之前返回	W49 W51	perf-opt-2026-09-24/README.md	上下文匹配（集成ACD的red-R82.diff）
-R83	P3-B	R83	材料jacobian中一个顶点的x与y条目互换	W8 W14 W15 W23 W26 W33 W34 W35 W43 W45 W47 W49 W50	perf-opt-2026-09-24/README.md	上下文匹配（集成ACD的red-R83.diff）
+R83	P3-B	R83	材料jacobian中一个顶点的x与y条目互换	W8 W14 W15 W23 W26 W34 W35 W43 W45 W47 W49 W50	perf-opt-2026-09-24/README.md	上下文匹配（集成ACD的red-R83.diff）；预定门由集成ACD登记的W8 W14 W15 W23 W26 W33 W34 W35 W43 W45 W47 W49 W50改为W8 W14 W15 W23 W26 W34 W35 W43 W45 W47 W49 W50（Newton上限全量红控P3-NEWTON-RED中其余登记门都FAIL，随后G7之后进程崩溃，W8 W14 W15 W23 W26 W33 W34 W35 W43 W45 W47 W49 W50中的W33没有运行；P3-H跟进去掉W33，点名实际检出的门）
 R84	P3-B	R84	冻结应变率剪切残差改为分配到和的两项（同值、不同舍入）	W50	perf-opt-2026-09-24/README.md	上下文匹配（集成ACD的red-R84.diff）
-R85	P3-B	R85	pattern构建在行宽相同就复用上一行的slot	W8 W14 W15 W23 W33 W34 W43 W45 W46 W47 W49 W50	perf-opt-2026-09-24/README.md	上下文匹配（集成ACD的red-R85.diff）
+R85	P3-B	R85	pattern构建在行宽相同就复用上一行的slot	W8 W14 W15 W23 W34 W43 W45 W46 W47 W49 W50	perf-opt-2026-09-24/README.md	上下文匹配（集成ACD的red-R85.diff）；预定门由集成ACD登记的W8 W14 W15 W23 W33 W34 W43 W45 W46 W47 W49 W50改为W8 W14 W15 W23 W34 W43 W45 W46 W47 W49 W50（Newton上限全量红控P3-NEWTON-RED中其余登记门都FAIL，随后G7之后进程崩溃，W8 W14 W15 W23 W33 W34 W43 W45 W46 W47 W49 W50中的W33没有运行；P3-H跟进去掉W33，点名实际检出的门）
 R86	P3-B	R86	关闭账本时跳过已解块的接受（审查的M5）	W51	perf-opt-2026-09-24/README.md	上下文匹配（集成ACD的red-R86.diff）
 R87	P3-B	R87	关闭收敛能量时收敛迭代点不记入多段路径（审查的M10）	W51	perf-opt-2026-09-24/README.md	上下文匹配（集成ACD的red-R87.diff）
 R88	P3-B	R88	关闭段诊断时跳过接受里的终态检查（审查的M5b）	W51	perf-opt-2026-09-24/README.md	上下文匹配（集成ACD的red-R88.diff）
@@ -128,7 +128,7 @@ RA17	P3-A	RA17	跨球κ的μ_AB用算术平均	W52	phase3-p3a-friction-2026-09-2
 RA18	P3-A	RA18	任一系数为0时不建帧	W57	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RA18.diff）
 RA19	P3-A	RA19	摩擦行的v_ε用默认值而不是配置值	W54	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RA19.diff）
 RA20	P3-A	RA20	滑移状态预测只做一遍	W60	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RA20.diff）
-RA21	P3-A	RA21	去掉舍入下限的收敛判定	W61	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RA21.diff）
+RA21	P3-A	RA21	去掉舍入下限的收敛判定	HD2	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RA21.diff）；预定门由集成ACD登记的W61改为HD2（Newton上限（默认上限64）下W61的落地段不再走到舍入下限收敛（全量WorldTests里只有W68两次、HD2一次走到），去掉它W61不变（P3-NEWTON-RED未检出）；HD2那一段不收敛而拆分，P3-H跟进给HD2加了0拆分判据，改点名HD2）
 RC1	P3-C1	R111	过滤重新成立的球对不经严格合法检查直接加入	C2	phase3-p3c1-layers-2026-09-24/README.md	上下文匹配（集成ACD的red-RC1.diff）
 RC2	P3-C1	R112	E_sep不进Newton能量	C2 C7	phase3-p3c1-layers-2026-09-24/README.md	上下文匹配（集成ACD的red-RC2.diff）
 RC3	P3-C1	R113	E_sep改为无饱和的平方势`P·A²/(2A_c)`（改`P3ContactMath.swift`，在A_c处与饱和势相切）	C7 C12	phase3-p3c1-layers-2026-09-24/README.md	上下文匹配（集成ACD的red-RC3.diff）
@@ -274,7 +274,7 @@ RY11	集成BFD	-	朝向保持不随段起点的气体变质量重定基（z的�
 RY12	集成BFD	-	随气体变质量的重定基不记开关能量（E_OH(x0;新)-E_OH(x0;旧)不进handWork）	W73	本README	新增
 RN1	Newton上限	-	恢复旧规则：outer循环上界回到名义预算B，到B未收敛照常以completed提交	NB1 NB3	newton-budget-impl-2026-09-25/README.md	新增（tools/manual/RN1.py，设计5.3节）
 RN2	Newton上限	-	上限失效：outer循环上界写成outerIterationCap * 8	NB4	newton-budget-impl-2026-09-25/README.md	新增（tools/manual/RN2.py，设计5.3节）
-RN3	Newton上限	-	延长误作用于前B次：上限大于B时前B次outer跳过主收敛判定	NB2 W50	newton-budget-impl-2026-09-25/README.md	新增（tools/manual/RN3.py，设计5.3节）
+RN3	Newton上限	-	延长误作用于前B次：上限大于B时前B次outer跳过主收敛判定	W1 W14 W15 W50	newton-budget-impl-2026-09-25/README.md	新增（tools/manual/RN3.py，设计5.3节；P3-H跟进把预定门由NB2 W50改为W1 W14 W15 W50（全量红控中进程在G7之后崩溃，NB2没有运行））
 RN4	Newton上限	-	outerBudgetExhausted不交拆分而直接停轨	NB1	newton-budget-impl-2026-09-25/README.md	新增（tools/manual/RN4.py，设计5.3节）
 RN5	Newton上限	-	段诊断的extendedOuterIterations只计最后一次岛求解	NB4	newton-budget-impl-2026-09-25/README.md	新增（tools/manual/RN5.py，设计5.3节）
 RN6	Newton上限	-	默认上限outerIterationCap改回32（裁决16之前的设计值）	W23 W72	newton-budget-impl-2026-09-25/README.md	新增（tools/manual/RN6.py，独立审查N1）
@@ -303,3 +303,15 @@ RH19	P3-H	-	窗口对deferred→excluded（遮盖退避、换层）不记separat
 RH20	P3-H	-	自由参考形不按restFrameRotation旋转到当前朝向（只平移，独立审查H4）	HF1	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH20.py）
 RH21	P3-H	-	自由参考形的restFrameRotation角度取反（独立审查H4）	HF1	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH21.py）
 RH22	P3-H	-	窗口对admitted→excluded（挤压退避）不记releaseEnergy=-E_AW(x0)，转换仍带switchedEnergy（独立审查H3）	HD1	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH22.py）
+RH23	P3-H跟进	-	刚体模态保持从不生成保持项（保持状态照常开始与提交）	HD7	phase3-p3h-hold-2026-09-25/README.md	新增（tools/manual/RH23.py）
+RH24	P3-H跟进	-	保持的耗散行不进ledgerDissipation	HD7	phase3-p3h-hold-2026-09-25/README.md	新增（tools/manual/RH24.py）
+RH25	P3-H跟进	-	保持的耗散行记成势差E_hold(x1)-E_hold(x0)而非grad E_hold(x1)·(x1-x0)（目标近零时少记一半）	HD7	phase3-p3h-hold-2026-09-25/README.md	新增（tools/manual/RH25.py）
+RH26	P3-H跟进	-	保持的目标取零刚体速度而非退避时刻的刚体速度	HD7	phase3-p3h-hold-2026-09-25/README.md	新增（tools/manual/RH26.py）
+RH27	P3-H跟进	-	保持的转动行不进Newton系统（能量仍在）	HD7	phase3-p3h-hold-2026-09-25/README.md	新增（tools/manual/RH27.py）
+RH28	P3-H跟进	-	保持的权重不淡出（窗口内恒为1，窗口末跳到0）	HD7	phase3-p3h-hold-2026-09-25/README.md	新增（tools/manual/RH28.py）
+RH29	P3-H跟进	-	遮盖退避不开始保持（只有挤压与压扁）	HD7	phase3-p3h-hold-2026-09-25/README.md	新增（tools/manual/RH29.py）
+RH30	P3-H跟进	-	保持窗口T缩短到0.3s（k与淡出不变；disc的HD7仍通过，round在淡出后被弹起，独立审查F1）	HD8	phase3-p3h-hold-2026-09-25/README.md	新增（tools/manual/RH30.py）
+RH31	P3-H跟进	-	保持取k=2000/s、T=0.3s（独立审查F1的变异；HD1至HD7仍绿，round被弹起）	HD8	phase3-p3h-hold-2026-09-25/README.md	新增（tools/manual/RH31.py）
+RH32	P3-H跟进	-	压扁退避不开始保持（只有挤压与遮盖，独立审查F4）	HD7	phase3-p3h-hold-2026-09-25/README.md	新增（tools/manual/RH32.py）
+RH33	P3-H跟进	-	保持的平移行用均匀份额1/N而非m_i/M（非均匀质量时与形变模态耦合，独立审查F5）	HD7	phase3-p3h-hold-2026-09-25/README.md	新增（tools/manual/RH33.py）
+RH34	P3-H跟进	-	触地球的保持目标保留V*指向地面的分量（窗口仍在下降时把球压向地面，独立审查F3）	HD7	phase3-p3h-hold-2026-09-25/README.md	新增（tools/manual/RH34.py）

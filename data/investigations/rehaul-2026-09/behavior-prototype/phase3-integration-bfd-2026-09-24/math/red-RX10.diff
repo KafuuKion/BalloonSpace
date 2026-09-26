@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4994,7 +4994,7 @@
+@@ -5010,7 +5010,7 @@
      /// (`massOutflowKinetic`, <= 0). NaN with the ledger off.
      var ledgerInput: Double {
          let input = externalWork + frictionInputWork + resampleEnergy + admissionEnergy + releaseEnergy + separationAdmission + separationRelease

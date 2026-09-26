@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4091,7 +4091,7 @@
+@@ -4107,7 +4107,7 @@
                      for (local, q) in layout.bodySources[a].enumerated() {
                          add(FrictionFrame.ground(
                              positions: positions, source: q, kappa: mu * layout.bodySourceWeights[a][local] / h0, ground: ground

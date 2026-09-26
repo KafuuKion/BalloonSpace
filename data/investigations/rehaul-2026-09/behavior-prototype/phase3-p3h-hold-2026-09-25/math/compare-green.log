@@ -1,0 +1,4 @@
+green.log: 148/148 PASS (FAIL -); the 146 gates of main 841746b (P3-H logs): identical 142/146, changed HD1, HD4, HD6 (and W2 hash-seeded legacy-oracle fields only, not stable without deterministic hashing), missing -; added HD7 HD8
+green-portable.log: 148/148 PASS (FAIL -); the 146 gates of main 841746b (P3-H logs): identical 142/146, changed HD1, HD4, HD6 (and W2 hash-seeded legacy-oracle fields only, not stable without deterministic hashing), missing -; added HD7 HD8
+green-dh.log: 148/148 PASS (FAIL -); the 146 gates of main 841746b (P3-H logs): identical 143/146, changed HD1, HD4, HD6, missing -; added HD7 HD8
+green-portable-dh.log: 148/148 PASS (FAIL -); the 146 gates of main 841746b (P3-H logs): identical 143/146, changed HD1, HD4, HD6, missing -; added HD7 HD8

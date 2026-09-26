@@ -46,6 +46,10 @@ y_rows = {
 gate_override = {
     "RX7": ("W62", "集成ACD全量红控中W62先FAIL，随后W63里World的前置条件使进程崩溃，{old}没有运行"),
     "RA13": ("NB3", "W58在Newton上限的NB-I2（d93c820）删去，由NB3取代，NB3继承了W58的滑移预测检查（改写为有摩擦延长outer不超过无摩擦加8）"),
+    # P3-H follow-up (phase3-p3h-hold-2026-09-25): the four controls of the Newton cap full red run (FULL-RUN.md).
+    "R83": ("W8 W14 W15 W23 W26 W34 W35 W43 W45 W47 W49 W50", "Newton上限全量红控P3-NEWTON-RED中其余登记门都FAIL，随后G7之后进程崩溃，{old}中的W33没有运行；P3-H跟进去掉W33，点名实际检出的门"),
+    "R85": ("W8 W14 W15 W23 W34 W43 W45 W46 W47 W49 W50", "Newton上限全量红控P3-NEWTON-RED中其余登记门都FAIL，随后G7之后进程崩溃，{old}中的W33没有运行；P3-H跟进去掉W33，点名实际检出的门"),
+    "RA21": ("HD2", "Newton上限（默认上限64）下W61的落地段不再走到舍入下限收敛（全量WorldTests里只有W68两次、HD2一次走到），去掉它W61不变（P3-NEWTON-RED未检出）；HD2那一段不收敛而拆分，P3-H跟进给HD2加了0拆分判据，改点名HD2"),
 }
 nb_manual = "手工重生（tools/manual/{name}.py；Newton上限NB-I3：808333c给advance、advancePiece加了失败链参数failed，{why}）"
 manual = {
@@ -58,7 +62,7 @@ manual = {
 n_rows = {
     "RN1": ("恢复旧规则：outer循环上界回到名义预算B，到B未收敛照常以completed提交", "NB1 NB3"),
     "RN2": ("上限失效：outer循环上界写成outerIterationCap * 8", "NB4"),
-    "RN3": ("延长误作用于前B次：上限大于B时前B次outer跳过主收敛判定", "NB2 W50"),
+    "RN3": ("延长误作用于前B次：上限大于B时前B次outer跳过主收敛判定", "W1 W14 W15 W50"),
     "RN4": ("outerBudgetExhausted不交拆分而直接停轨", "NB1"),
     "RN5": ("段诊断的extendedOuterIterations只计最后一次岛求解", "NB4"),
     "RN6": ("默认上限outerIterationCap改回32（裁决16之前的设计值）", "W23 W72"),
@@ -68,6 +72,9 @@ n_rows = {
     "RN10": ("exhaustedIsland改回取逐outer诊断字段（诊断关时q为NaN、各球最大修正为空）", "NB6"),
 }
 n_source = {name: "设计5.3节" for name in ("RN1", "RN2", "RN3", "RN4", "RN5")}
+# P3-H follow-up: RN3 was registered with NB2 W50; in the full red run P3-NEWTON-RED W1-W51 and G1-G6 FAIL and the process
+# crashes after G7, so NB2 never runs; it names W1 W14 W15 W50 (detected before the crash) instead.
+n_source["RN3"] += "；P3-H跟进把预定门由NB2 W50改为W1 W14 W15 W50（全量红控中进程在G7之后崩溃，NB2没有运行）"
 n_source.update({name: "独立审查%s" % review for name, review in (("RN6", "N1"), ("RN7", "N3"), ("RN8", "N2"), ("RN9", "N2"), ("RN10", "N3"))})
 # P3-H (phase3-p3h-retreat-2026-09-25): the retreat controller in the World, window separation and the separation drive.
 # RH5 of the design (crush dwell 0.16 s) is the P3-M red control RR3 of phase3-math-2026-09-23/gas (the controller is unchanged).
@@ -93,6 +100,21 @@ h_rows = {
     "RH20": ("自由参考形不按restFrameRotation旋转到当前朝向（只平移，独立审查H4）", "HF1"),
     "RH21": ("自由参考形的restFrameRotation角度取反（独立审查H4）", "HF1"),
     "RH22": ("窗口对admitted→excluded（挤压退避）不记releaseEnergy=-E_AW(x0)，转换仍带switchedEnergy（独立审查H3）", "HD1"),
+}
+# P3-H follow-up (phase3-p3h-hold-2026-09-25): the rigid-mode hold after a retreat (Q77).
+hold_rows = {
+    "RH23": ("刚体模态保持从不生成保持项（保持状态照常开始与提交）", "HD7"),
+    "RH24": ("保持的耗散行不进ledgerDissipation", "HD7"),
+    "RH25": ("保持的耗散行记成势差E_hold(x1)-E_hold(x0)而非grad E_hold(x1)·(x1-x0)（目标近零时少记一半）", "HD7"),
+    "RH26": ("保持的目标取零刚体速度而非退避时刻的刚体速度", "HD7"),
+    "RH27": ("保持的转动行不进Newton系统（能量仍在）", "HD7"),
+    "RH28": ("保持的权重不淡出（窗口内恒为1，窗口末跳到0）", "HD7"),
+    "RH29": ("遮盖退避不开始保持（只有挤压与压扁）", "HD7"),
+    "RH30": ("保持窗口T缩短到0.3s（k与淡出不变；disc的HD7仍通过，round在淡出后被弹起，独立审查F1）", "HD8"),
+    "RH31": ("保持取k=2000/s、T=0.3s（独立审查F1的变异；HD1至HD7仍绿，round被弹起）", "HD8"),
+    "RH32": ("压扁退避不开始保持（只有挤压与遮盖，独立审查F4）", "HD7"),
+    "RH33": ("保持的平移行用均匀份额1/N而非m_i/M（非均匀质量时与形变模态耦合，独立审查F5）", "HD7"),
+    "RH34": ("触地球的保持目标保留V*指向地面的分量（窗口仍在下降时把球压向地面，独立审查F3）", "HD7"),
 }
 p3h_manual = "手工重生（tools/manual/{name}.py；P3-H把ledgerInput的第一行改成let input = ...，集成ACD的版本上下文与删去行都不符，改动行只比集成ACD的版本多let input = 前缀，故障相同）"
 for name in ("RX4", "RX8", "RX11", "RX12", "RX13", "RX14"):
@@ -136,4 +158,6 @@ for name, (fault, gate) in n_rows.items():
                              "新增（tools/manual/%s.py，%s）" % (name, n_source[name])]))
 for name, (fault, gate) in h_rows.items():
     lines.append("\t".join([name, "P3-H", "-", fault, gate, "phase3-p3h-retreat-2026-09-25/README.md", "新增（tools/manual/%s.py）" % name]))
+for name, (fault, gate) in hold_rows.items():
+    lines.append("\t".join([name, "P3-H跟进", "-", fault, gate, "phase3-p3h-hold-2026-09-25/README.md", "新增（tools/manual/%s.py）" % name]))
 open(out, "w").write("\n".join(lines) + "\n")
