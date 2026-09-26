@@ -19,3 +19,9 @@ Run `bash phase3-n7-seed-certificate-2026-09-26/run-short.sh red` to remove only
 ## Remaining work
 
 After the requirements owner defines pair-weight aggregation, implement the §3.4「无解让位」selector and a red fixture that makes the selected pair differ from the last `failingEvent`; keep it behind the §3.4 settings conditions. N4/F1-F4 then consume `seedCertificate.involvedBodies`, with the documented `failingEvent` fallback for zero-norm and solver-failed paths. This checkpoint can be integrated before that product policy, but it is not full N7/I2c acceptance.
+
+## Q79 follow-up checkpoint
+
+The requirements owner chose to sum all positive NNLS row weights for each body-window pair. `WorldSeedInfeasibilityCertificate.dominantBodyWindowPair` now sorts original row indices before accumulation, sums the weights by pair, then breaks an exact total-weight tie by stable balloon ID and stable window ID supplied by the product caller. It returns World-local body and external indices for the selected pair. A zero-norm certificate returns no ranked pair; the future product consumer must use the last `failingEvent` fallback from §3.4. The body-body row with weight 1.5 in N7c does not compete with the body-window ranking.
+
+`math/q79-short-green.log` records W16, W25, N7a, N7b and N7c passing 5/5. N7c makes one pair's 0.3+0.4 exceed another pair's 0.6, then checks stable balloon and window ID ties and the zero-norm result. `math/q79-short-red-aggregation.log` is the targeted mutation that replaces the sum with the maximum individual row; it must fail N7c's aggregation assertion. This follow-up remains a selector checkpoint: no automatic deferral, F1-F4 product fallback, long dynamic run, or complete red suite was performed. The preceding「Remaining work」paragraph is the first-checkpoint historical state.

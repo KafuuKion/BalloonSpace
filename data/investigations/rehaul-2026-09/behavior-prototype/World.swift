@@ -876,6 +876,29 @@ struct WorldSeedInfeasibilityCertificate {
     var kind: WorldSeedCertificateKind
     var rows: [WorldSeedCertificateRow]
 
+    /// Q79: sum positive NNLS row weights for each body-window pair. Stable product IDs break exact ties, while
+    /// local body/external indices remain the returned World pair. Zero-norm rows have no rankable weight.
+    func dominantBodyWindowPair(bodyID: (Int) -> Int, windowID: (Int) -> Int) -> (body: Int, external: Int)? {
+        guard kind == .nnls else { return nil }
+        var pairs: [(body: Int, external: Int, weight: Double)] = []
+        for row in rows.sorted(by: { $0.rowIndex < $1.rowIndex }) {
+            guard let pair = row.bodyWindowPair, let weight = row.weight,
+                  weight.isFinite, weight > 0 else { continue }
+            if let index = pairs.firstIndex(where: { $0.body == pair.body && $0.external == pair.external }) {
+                pairs[index].weight += weight
+            } else {
+                pairs.append((pair.body, pair.external, weight))
+            }
+        }
+        guard let selected = pairs.sorted(by: { lhs, rhs in
+            if lhs.weight != rhs.weight { return lhs.weight > rhs.weight }
+            let leftBody = bodyID(lhs.body), rightBody = bodyID(rhs.body)
+            if leftBody != rightBody { return leftBody < rightBody }
+            return windowID(lhs.external) < windowID(rhs.external)
+        }).first else { return nil }
+        return (selected.body, selected.external)
+    }
+
     var involvedBodies: [Int] {
         var result: [Int] = []
         for row in rows {

@@ -1309,6 +1309,43 @@ private func testN7CertificateOwnerMapping() throws {
     print("N7 ownerMapping pairs=(\(first!.body),\(first!.external)),(\(second!.body),\(second!.external)) bodies=\(certificate.involvedBodies)")
 }
 
+private func testN7PairWeightAggregation() throws {
+    func row(_ index: Int, body: Int, external: Int, weight: Double?) -> WorldSeedCertificateRow {
+        WorldSeedCertificateRow(rowIndex: index, weight: weight,
+                                constraint: WorldSeedConstraint(point: 0, edge0: 1, edge1: 2,
+                                                                pointOwner: body, edgeOwner: -1 - external,
+                                                                edgeParameter: 0.5, normal: Vec2(x: 1, y: 0),
+                                                                eventFraction: 0.5))
+    }
+    let bodyBody = WorldSeedConstraint(point: 0, edge0: 1, edge1: 2, pointOwner: 3, edgeOwner: 4,
+                                       edgeParameter: 0.5, normal: Vec2(x: 1, y: 0), eventFraction: 0.5)
+    let certificate = WorldSeedInfeasibilityCertificate(kind: .nnls, rows: [
+        row(4, body: 3, external: 1, weight: 0.4),
+        row(0, body: 3, external: 1, weight: 0.3),
+        row(1, body: 4, external: 0, weight: 0.6),
+        WorldSeedCertificateRow(rowIndex: 5, weight: 1.5, constraint: bodyBody),
+    ])
+    let winner = certificate.dominantBodyWindowPair(bodyID: { $0 }, windowID: { $0 })
+    try expect(winner?.body == 3 && winner?.external == 1,
+               "N7c: two rows totalling 0.7 must beat a 0.6 window row despite the last body-body event")
+    let tie = WorldSeedInfeasibilityCertificate(kind: .nnls, rows: [
+        row(0, body: 3, external: 1, weight: 0.7), row(1, body: 4, external: 0, weight: 0.7),
+    ])
+    let stableBody = tie.dominantBodyWindowPair(bodyID: { $0 == 3 ? 99 : 10 }, windowID: { $0 })
+    try expect(stableBody?.body == 4 && stableBody?.external == 0,
+               "N7c: equal totals must use stable balloon ID, not the local body index")
+    let windowTie = WorldSeedInfeasibilityCertificate(kind: .nnls, rows: [
+        row(0, body: 3, external: 0, weight: 0.7), row(1, body: 3, external: 1, weight: 0.7),
+    ])
+    let stableWindow = windowTie.dominantBodyWindowPair(bodyID: { $0 }, windowID: { $0 == 0 ? 99 : 10 })
+    try expect(stableWindow?.body == 3 && stableWindow?.external == 1,
+               "N7c: equal totals on one balloon must use stable window ID")
+    let zero = WorldSeedInfeasibilityCertificate(kind: .zeroNorm, rows: [row(0, body: 3, external: 1, weight: nil)])
+    try expect(zero.dominantBodyWindowPair(bodyID: { $0 }, windowID: { $0 }) == nil,
+               "N7c: a zero-norm row must not acquire a fabricated ranking weight")
+    print("N7c sumWinner=(\(winner!.body),\(winner!.external)) stableBody=(\(stableBody!.body),\(stableBody!.external)) stableWindow=(\(stableWindow!.body),\(stableWindow!.external)) zeroNorm=nil")
+}
+
 // MARK: W17 tunneling: a fast thin plate crosses a thin strip within one segment
 
 private func testW17RelativeCCDTunneling() throws {
@@ -13386,6 +13423,7 @@ private enum WorldTestMain {
             ("W25 seed projection mass metric and fixed particles", testW25SeedProjectionMetric),
             ("N7a seed infeasibility certificate support and zero norm", testN7SeedInfeasibilityCertificate),
             ("N7b seed certificate owner mapping", testN7CertificateOwnerMapping),
+            ("N7c pair-weight sum and stable-ID ties", testN7PairWeightAggregation),
             ("W26 dissipation ledger under refinement", testW26LedgerRefinement),
             ("W27 window circumscribed polygon", testW27WindowPolygon),
             ("W28 window SDF broad phase", testW28WindowBroadPhase),
