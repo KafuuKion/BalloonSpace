@@ -716,7 +716,7 @@ struct WorldSegmentDiagnostic {
     /// End-point input work (dE/du)(x1; u1).(u1 - u0) of the fill (gas input) and of the grab target (hand), u0 being the
     /// inputs committed by the previous piece (`World.inputWork`); positive when the input does positive work on the bodies.
     var gasInputWork: Double = 0.0
-    /// Work of the piece-start frozen uniform nozzle force (P3-D3); zero without a jet.
+    /// Work of the piece-start frozen uniform nozzle force and of the jet air field (P3-D3); zero without a jet.
     var jetWork: Double = 0.0
     var handWork: Double = 0.0
     /// Readings at x1: grab force on every grabbed body (target - x_v)/compliance, and the shared-cavity residual

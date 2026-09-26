@@ -10,9 +10,9 @@
 
 ## 已验证的短门
 
-运行`math/run-short.sh`，原始输出留在`math/short-gates.log`。GSD4检查单段开口流出、气量守恒、反向冲量与有限做功。GSD5检查270阻力和默认边界形阻下的同层生效、异层不生效及受力小于喷源动量通量。GS1a、GS6、W1、W50、GS13、W66覆盖单球逐位回归、资产登记、能量账本、段起点顺序。Swift6编译开启`-warnings-as-errors`。
+运行`math/run-short.sh`，原始输出留在`math/short-gates.log`。GSD4s检查单段开口流出、气量守恒、反向冲量与有限做功。GSD5s检查270阻力和默认边界形阻下的同层生效、异层不生效及受力小于喷源动量通量；后缀s说明它们是设计GSD4、GSD5完整时序门的短子门。GS1a、GS6、W1、W50、GS13、W66覆盖单球逐位回归、资产登记、能量账本、段起点顺序。Swift6编译开启`-warnings-as-errors`。
 
-将多目标喷流上限的求和顺序固定为body索引顺序后，以`WORLD_TESTS_ONLY='GSD4 GSD5' MATH_LOG=... bash math/run-short.sh`重编并复跑，输出留在`math/jet-final.log`。
+将多目标喷流上限的求和顺序固定为body索引顺序后，以`WORLD_TESTS_ONLY='GSD4s GSD5s' MATH_LOG=... bash math/run-short.sh`重编并复跑，输出留在`math/jet-final.log`。
 
 ## 仍需处理
 

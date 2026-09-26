@@ -6452,7 +6452,7 @@ private func testGSD4NozzlePiece() throws {
                "nozzle outflow must enter the gas balance: \(before) -> \(after), input \(input.total)")
     try expect(Vec2.dot(impulse, -flow.axis) > 0.0 && result.segments[0].jetWork.isFinite,
                "the whole-body impulse and booked work must follow the recoil")
-    print("GSD4 openOutflow=\(-input.openOutflow) impulse=\(impulse.length) jetWork=\(result.segments[0].jetWork)")
+    print("GSD4s openOutflow=\(-input.openOutflow) impulse=\(impulse.length) jetWork=\(result.segments[0].jetWork)")
 }
 
 private func testGSD5FrozenCone() throws {
@@ -6508,7 +6508,7 @@ private func testGSD5FrozenCone() throws {
     let bfdForce = targetMass * sameBFDSpeed.length / hSegment
     try expect(bfdForce <= sourceJet.force.length * 1.001,
                "the default boundary drag also respects the momentum flux: \(bfdForce) vs \(sourceJet.force.length)")
-    print("GSD5 sameLayerVelocity=\(sameV.length) otherLayerVelocity=\(otherV.length) receivedForce=\(targetForce) bfdForce=\(bfdForce) flux=\(sourceJet.force.length)")
+    print("GSD5s sameLayerVelocity=\(sameV.length) otherLayerVelocity=\(otherV.length) receivedForce=\(targetForce) bfdForce=\(bfdForce) flux=\(sourceJet.force.length)")
 }
 
 private func massBits(_ world: World) -> [UInt64] { world.bodies[0].kernel.state.inverseMasses.map(\.bitPattern) }
@@ -12449,8 +12449,8 @@ private enum WorldTestMain {
             ("GS15 gravity factor W(n)/M(n) of a mole-path body", testGS15GasGravityFactor),
             ("GS16 failed and split gas pieces", testGS16GasFailedAndSplitPiece),
             ("GS17 recovery overlap with toStandard against 1.x", testGS17GasRecoveryOverlap1x),
-            ("GSD4 nozzle flow and uniform recoil", testGSD4NozzlePiece),
-            ("GSD5 frozen cone affects only same-layer target", testGSD5FrozenCone),
+            ("GSD4s nozzle flow and uniform recoil in one piece", testGSD4NozzlePiece),
+            ("GSD5s frozen cone affects only same-layer target in one piece", testGSD5FrozenCone),
             ("W62 friction frames only on admitted pairs", testW62FrictionOnlyOnAdmittedPairs),
             ("W63 separation potential and friction on one body pair", testW63SeparationAndFrictionOnOnePair),
             ("W64 friction with grab and move in one ledger", testW64FrictionWithHandsLedger),
