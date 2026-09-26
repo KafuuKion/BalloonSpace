@@ -46,6 +46,8 @@ final class WorldPersistence {
         var neckSoftnessOverride: Double? = nil
         /// Q71：出生时继承的形状默认值。旧存档缺键时采用当前形状默认值。
         var neckSoftnessDefault: Double? = nil
+        /// Q73：当前有效线性尺寸倍率。旧存档缺键时按当前形状设置出生。
+        var sizeScale: Double? = nil
     }
 
     struct SavedConnection: Codable {
@@ -114,7 +116,8 @@ final class WorldPersistence {
                                          layerIsExplicit: b.layerIsExplicit,
                                          retreatDisabled: b.retreatDisabled,
                                          neckSoftnessOverride: b.neckSoftnessOverride,
-                                         neckSoftnessDefault: b.neckSoftnessDefault))
+                                         neckSoftnessDefault: b.neckSoftnessDefault,
+                                         sizeScale: b.sizeScale))
         }
         var connections: [SavedConnection] = snapshot.connections.compactMap { c in
             guard let a = index[c.balloonA] else { return nil }
@@ -185,7 +188,8 @@ final class WorldPersistence {
                                        // IF-9 同上：缺键＝没禁用，旧存档恢复出来的行为逐位不变
                                        retreatDisabled: b.retreatDisabled ?? false,
                                        neckSoftnessOverride: b.neckSoftnessOverride,
-                                       neckSoftnessDefault: b.neckSoftnessDefault))
+                                       neckSoftnessDefault: b.neckSoftnessDefault,
+                                       sizeScale: b.sizeScale))
         }
         return out
     }

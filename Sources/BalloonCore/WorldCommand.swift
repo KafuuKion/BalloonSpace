@@ -105,7 +105,7 @@ public enum WorldCommand: Equatable, Codable, Sendable {
                         species: GasSpecies, tied: Bool, autoInflating: Bool, layer: BalloonLayer,
                         decor: BalloonDecor = .none, layerIsExplicit: Bool = false,
                         retreatDisabled: Bool = false, neckSoftnessOverride: Double? = nil,
-                        neckSoftnessDefault: Double? = nil)
+                        neckSoftnessDefault: Double? = nil, sizeScale: Double? = nil)
     case removeBalloon(id: BalloonID)
     /// `cursor`为「鼠标位置」充放气所需的世界坐标；其他位置模式忽略。
     case inflate(id: BalloonID, mode: InflateMode, cursor: Vector2?)

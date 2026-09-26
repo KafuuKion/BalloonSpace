@@ -30,6 +30,7 @@ final class BalloonInstance {
     /// Q71逐球颈部柔软度覆盖值。P3-D2b接入模型前仅随命令、快照和存档传递。
     var neckSoftnessOverride: Double?
     var neckSoftnessDefault: Double = 50
+    var sizeScale: Double = 1
     var isSelected = false
     var isRemoving = false
     /// 自动解结的触发臂：气量≥1%标准量时上膛，降到1%以下时解结一次并放下；用户可在未充气状态重新打结（Q24）。
@@ -227,6 +228,7 @@ public final class PhysicsWorld {
         var retreatDisabled: Bool = false
         var neckSoftnessOverride: Double? = nil
         var neckSoftnessDefault: Double? = nil
+        var sizeScale: Double? = nil
     }
     /// 已登记的资产（按形状）。
     private var meshes: [BalloonShape: BalloonMeshAsset] = [:]
@@ -311,13 +313,14 @@ public final class PhysicsWorld {
         case let .addBalloon(shape, color, decor, count):
             for _ in 0..<max(count, 0) { spawnQueue.append((shape, color, decor, nil)) }
         case let .restoreBalloon(shape, color, position, fill, species, tied, autoInflating, layer, decor,
-                                 layerIsExplicit, retreatDisabled, neckSoftnessOverride, neckSoftnessDefault):
+                                 layerIsExplicit, retreatDisabled, neckSoftnessOverride, neckSoftnessDefault, sizeScale):
             spawnQueue.append((shape, color, decor, RestoreState(position: position, fill: fill, species: species,
                                                           tied: tied, autoInflating: autoInflating, layer: layer,
                                                           layerIsExplicit: layerIsExplicit,
                                                           retreatDisabled: retreatDisabled,
                                                           neckSoftnessOverride: neckSoftnessOverride,
-                                                          neckSoftnessDefault: neckSoftnessDefault)))
+                                                          neckSoftnessDefault: neckSoftnessDefault,
+                                                          sizeScale: sizeScale)))
         case let .removeBalloon(id):
             if let b = instance(id) {
                 b.isRemoving = true
@@ -1115,11 +1118,14 @@ public final class PhysicsWorld {
     private func spawn(shape: BalloonShape, color: BalloonColor, decor: BalloonDecor = .none, restore: RestoreState? = nil) {
         let soft: SoftBalloon
         let gas: GasNetwork
+        let savedScale = restore?.sizeScale
+        let sizeScale = savedScale.map { $0.isFinite && $0 > 0 ? $0 : settings.sizeScale(for: shape.rawValue) }
+            ?? settings.sizeScale(for: shape.rawValue)
         if let asset = meshes[shape] {
             // 资产几何：区域、簇、气嘴与三帧形态由`MeshInstantiation`建立
             (soft, gas) = MeshInstantiation.makeBalloon(asset: asset, law: law, conductanceScale: settings.gasFlowConductanceScale,
                                                         initialSpecies: nextGas.isLiquid ? .air : nextGas,
-                                                        sizeScale: settings.sizeScale(for: shape.rawValue))
+                                                        sizeScale: sizeScale)
             for r in soft.regions where r.isThroat {
                 r.targetGrowthLimitPerSubstep = PhysicsWorld.throatTargetGrowthLimit
                 if let nz = soft.nozzle, soft.regions[nz.regionIndex] === r {
@@ -1128,7 +1134,7 @@ public final class PhysicsWorld {
             }
         } else {
             let geometry = ShapeBuilders.roundWithNozzle(bodyVertexCount: PhysicsWorld.roundBodyVertexCount,
-                                                         radius: PhysicsWorld.roundStandardRadius * settings.sizeScale(for: shape.rawValue))
+                                                         radius: PhysicsWorld.roundStandardRadius * sizeScale)
             let aBody = PolygonMath.signedArea(of: geometry.points, indices: geometry.bodyIDs)
             let aNozzle = PolygonMath.signedArea(of: geometry.points, indices: geometry.nozzleIDs)
             let body = Region(name: "body", kind: .chamber, vertexIDs: geometry.bodyIDs, standardArea: aBody,
@@ -1199,6 +1205,7 @@ public final class PhysicsWorld {
         soft.setUniformVelocity(.zero)
         let inst = BalloonInstance(id: nextID, shape: shape, color: color, body: soft, gas: gas, bornAt: simTime)
         inst.decor = decor
+        inst.sizeScale = sizeScale
         let defaultValue = restore?.neckSoftnessDefault ?? settings.neckSoftnessDefault(for: shape.rawValue)
         inst.neckSoftnessDefault = defaultValue.isFinite ? min(max(defaultValue, 0), 100) : 50
         if let value = restore?.neckSoftnessOverride, value.isFinite {
@@ -2999,7 +3006,8 @@ public final class PhysicsWorld {
                 centroid: SIMD2(Float(c.x), Float(c.y)), decor: b.decor,
                 retreatDisabled: b.retreatDisabled,
                 neckSoftnessOverride: b.neckSoftnessOverride,
-                neckSoftnessDefault: b.neckSoftnessDefault)
+                neckSoftnessDefault: b.neckSoftnessDefault,
+                sizeScale: b.sizeScale)
             snapshot.layerIsExplicit = b.layerIsExplicit
             if PhysicsWorld.liquidSurfacesEnabled, b.gas.totalLiquidVolume > 0 {
                 snapshot.liquidSurfaces = liquidSurfaces(of: body, env: env)
