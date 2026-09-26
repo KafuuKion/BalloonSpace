@@ -271,6 +271,10 @@ struct WorldConfiguration {
     /// W23, W51 and W66 that the exhausted cap splits to depth 3, and at C = 32 W72 does
     /// (newton-budget-impl-2026-09-25/README.md).
     var outerIterationCap: Int = 64
+    /// Q65 option, default off: when the host reports overload, relax only the Newton displacement stop from 1e-7 m
+    /// to 1e-6 m (Q77 ruling 17). Friction slip, feasibility, line search and converged-only commit remain unchanged.
+    /// The host must call `World.setOverloaded` when its performance alarm changes; this option alone has no effect.
+    var reduceSolverIterationsWhenOverloaded: Bool = false
     /// data diagnostic only (design 4.1): a solve that reaches the cap without converging returns `completed` and goes on
     /// to the acceptance check and the commit (the rule before the design, decision 273). Only for reproducing earlier
     /// references ("budget n, committed as before" is cap n with this on); no gate sets it.
@@ -650,8 +654,9 @@ struct WorldOuterDiagnostic {
     /// Convergence readings of the exact Newton direction d of this outer iteration (`diagnostics.outerConvergence`; read
     /// from the linear solution only, they feed back into nothing; NaN when off or when the factorization failed, 0 when
     /// the gradient is exactly 0): the largest DOF correction |d_p| (m), the same per island body (island order), the
-    /// largest predicted slip correction |J_q d| of a friction row (m, 0 without friction), the ratio q = max(|d|_inf /
-    /// 1e-7 m, max_q |J_q d| / (1e-3 eps)) of the stop test (q <= 1 is its correction part) and the Newton decrement
+    /// largest predicted slip correction |J_q d| of a friction row (m, 0 without friction), the ratio
+    /// q = max(|d|_inf / active displacement tolerance, max_q |J_q d| / (1e-3 eps)) of the stop test
+    /// (the displacement tolerance is 1e-7 m normally and 1e-6 m with Q65 during overload), and the Newton decrement
     /// -g.d (J).
     var maximumCorrection: Double = .nan
     var maximumCorrectionByBody: [Double] = []
@@ -1025,6 +1030,8 @@ final class WorldPatternCache {
 struct World {
     private(set) var bodies: [WorldBody]
     private(set) var configuration: WorldConfiguration
+    /// Host performance-alarm state. It affects the Newton stop only when the Q65 option is enabled.
+    private(set) var isOverloaded: Bool = false
     let quadratures: [KinematicQuadrature]
     private(set) var time: Double = 0.0
     /// Committed external-geometry clock and translations W(obstacleTime); written only together with the body state.
@@ -1239,6 +1246,14 @@ struct World {
                                             snapshot: input.snapshot, gasAreaGoal: gasGoal)
         bodies[b].kernel.updateActiveInflationReference(mode: configuration.inflationReferenceMode)
     }
+
+    /// Product setting and performance alarm are independent: the relaxed stop is active only when both are true.
+    /// The host sends these commands between `step` calls, so every segment of a frame uses one tolerance.
+    mutating func setReduceSolverIterationsWhenOverloaded(_ enabled: Bool) {
+        configuration.reduceSolverIterationsWhenOverloaded = enabled
+    }
+
+    mutating func setOverloaded(_ overloaded: Bool) { isOverloaded = overloaded }
 
     /// Grab command. A new grab, a changed vertex or compliance and a release take effect at once; a target move of the same
     /// grab is laid out over the next frame (at once in hold mode).
@@ -1865,8 +1880,11 @@ struct World {
         // A friction frame resolves the slip on the scale eps = v_eps h (4.2e-7 m at h = 1/240 s), of the order of the
         // displacement tolerance; the Newton stop must resolve the slip well below eps or the sticking force keeps a bias
         // of order mu lambda (correction / eps) (P3-A README, gate W54). So with friction the predicted slip correction
-        // J_q d of every row must also be at most 1e-3 eps; the displacement tolerance of the DOFs stays 1e-7 m.
+        // J_q d of every row must also be at most 1e-3 eps; the displacement tolerance normally stays 1e-7 m,
+        // or 1e-6 m while the optional Q65 overload reduction is active. The slip tolerance is never relaxed.
         let slipTolerance = World.frictionCorrectionFraction * configuration.frictionCreepSpeed * h
+        let correctionTolerance = configuration.reduceSolverIterationsWhenOverloaded && isOverloaded
+            ? 1e-6 : Kernel.globalMaterialCorrectionTolerance
         var positions = islandPositions(layout: layout, bodyPositions: initialIterate, external: external)
         var pathLower: [Vec2] = []
         var pathUpper: [Vec2] = []
@@ -1948,7 +1966,10 @@ struct World {
                 stopReason = .factorizationFailed
                 break
             }
-            let readings = outerConvergence(linear.solution, gradient: system.gradient, layout: layout, friction: friction, slipTolerance: slipTolerance)
+            let readings = outerConvergence(
+                linear.solution, gradient: system.gradient, layout: layout, friction: friction,
+                correctionTolerance: correctionTolerance, slipTolerance: slipTolerance
+            )
             correctionRatios.append(readings.ratio)
             maximumCorrectionByBody.append(readings.byBody)
             if diagnostics.outerConvergence { convergence = readings }
@@ -1990,7 +2011,7 @@ struct World {
                         feasibilityScale *= 0.9 * fraction
                     }
                 }
-                if maximumCorrection <= Kernel.globalMaterialCorrectionTolerance && slipCorrection <= slipTolerance
+                if maximumCorrection <= correctionTolerance && slipCorrection <= slipTolerance
                     && feasibilityScale == 1.0 && direction.predicted == 0 {
                     let trial = zip(positions, displacements).map { $0 + $1 }
                     outerDiagnostics.append(diagnostic(
@@ -2023,7 +2044,7 @@ struct World {
                 // frictionless tolerance but no line-search trial lowers the energy (the predicted decrease g.d is below
                 // the rounding of the assembled energy), the island has converged to the resolution the energy allows.
                 if acceptedPositions == nil && !friction.isEmpty && direction.predicted == 0 && feasibilityScale == 1.0
-                    && maximumCorrection <= Kernel.globalMaterialCorrectionTolerance {
+                    && maximumCorrection <= correctionTolerance {
                     let trial = zip(positions, displacements).map { $0 + $1 }
                     outerDiagnostics.append(diagnostic(
                         after: diagnostics.convergedEnergy ? energy(trial) : .nan, scale: 1.0,
@@ -2065,7 +2086,8 @@ struct World {
     /// per island body, the largest predicted slip correction |t.(J_q d)| of a friction row, q of the stop test and the
     /// Newton decrement -g.d. Reads the linear solution only.
     private func outerConvergence(
-        _ solution: [Double], gradient: [Double], layout: IslandLayout, friction: [FrictionRow], slipTolerance: Double
+        _ solution: [Double], gradient: [Double], layout: IslandLayout, friction: [FrictionRow],
+        correctionTolerance: Double, slipTolerance: Double
     ) -> (correction: Double, byBody: [Double], slip: Double, ratio: Double, decrement: Double) {
         var byBody = Array(repeating: 0.0, count: layout.bodyIndices.count)
         for k in layout.bodyIndices.indices {
@@ -2086,7 +2108,7 @@ struct World {
         }
         var decrement = 0.0
         for dof in 0..<layout.dofCount { decrement -= gradient[dof] * solution[dof] }
-        let ratio = max(correction / Kernel.globalMaterialCorrectionTolerance, friction.isEmpty ? 0.0 : slip / slipTolerance)
+        let ratio = max(correction / correctionTolerance, friction.isEmpty ? 0.0 : slip / slipTolerance)
         return (correction, byBody, slip, ratio, decrement)
     }
 

@@ -10855,6 +10855,44 @@ private func squeezeRun(frames: Int) throws -> (fixture: SqueezeFixture, steps: 
     return (fixture, steps, worst, residuals)
 }
 
+private func testQ65OverloadConvergenceOption() throws {
+    let body = try runnerBody("round", velocity: Vec2(x: 0.05, y: 0.0)) { _ in .zero }
+    var base = try World(bodies: [body.kernel], configuration: WorldConfiguration(boundaryDrag: .decision270), weightRatios: [body.ratio])
+    var alarmOnly = base
+    var optionOnly = base
+    var active = base
+    alarmOnly.setOverloaded(true)
+    optionOnly.setReduceSolverIterationsWhenOverloaded(true)
+    active.setReduceSolverIterationsWhenOverloaded(true)
+    active.setOverloaded(true)
+    try expect(!base.configuration.reduceSolverIterationsWhenOverloaded && !base.isOverloaded,
+               "Q65 solver reduction must default off")
+    let baseline = base.step(dt: frameDt, substeps: 1, gravity: .zero)
+    let alarm = alarmOnly.step(dt: frameDt, substeps: 1, gravity: .zero)
+    let option = optionOnly.step(dt: frameDt, substeps: 1, gravity: .zero)
+    let reduced = active.step(dt: frameDt, substeps: 1, gravity: .zero)
+    try expect([baseline, alarm, option, reduced].allSatisfy { $0.stopReason == .converged && $0.failedPieces.isEmpty },
+               "the short Q65 fixture must commit only converged segments")
+    let initial = baseline.segments.flatMap(\.outer).first!
+    let reducedInitial = reduced.segments.flatMap(\.outer).first!
+    try expect(initial.maximumCorrection > 0.0 && initial.maximumCorrection.bitPattern == reducedInitial.maximumCorrection.bitPattern,
+               "the option must change the stop, not the Newton direction")
+    try expect(abs(initial.correctionRatio * 1e-7 / initial.maximumCorrection - 1.0) < 1e-10,
+               "normal diagnostic q must use the 1e-7 m displacement tolerance")
+    try expect(abs(reducedInitial.correctionRatio * 1e-6 / reducedInitial.maximumCorrection - 1.0) < 1e-10,
+               "active overload diagnostic q must use the 1e-6 m displacement tolerance")
+    for untouched in [alarmOnly, optionOnly] {
+        try expect(bitwiseEqual(base.bodies[0].kernel.state.positions, untouched.bodies[0].kernel.state.positions),
+                   "an alarm or an enabled option alone must leave the solved state unchanged")
+    }
+    try expect(alarm.segments.map(\.outer.count) == baseline.segments.map(\.outer.count)
+               && option.segments.map(\.outer.count) == baseline.segments.map(\.outer.count),
+               "an alarm or option alone must leave outer work unchanged")
+    try expect(reduced.segments.flatMap(\.outer).count < baseline.segments.flatMap(\.outer).count,
+               "the active option must end this fixture with fewer Newton outers")
+    print("Q65 correction=\(initial.maximumCorrection) normalQ=\(initial.correctionRatio) reducedQ=\(reducedInitial.correctionRatio) outer=\(baseline.segments.map(\.outer.count))/\(reduced.segments.map(\.outer.count))")
+}
+
 private func testNB1SqueezeSplitsInsteadOfCommittingUnconverged() throws {
     // FD5 100/100 for 80 frames (the design's base stopped at frame 75: a segment whose 8 outers, all shortened by the
     // triangle scale, pressed a triangle of B from area ratio 0.39 to 0.091 was committed unconverged, and its velocity
@@ -13267,6 +13305,7 @@ private enum WorldTestMain {
             ("NB4 outer work bookkeeping", testNB4OuterWorkBookkeeping),
             ("NB5 ledger without unconverged gain", testNB5LedgerWithoutUnconvergedGain),
             ("NB6 frozen exhausted island with the diagnostic on and off", testNB6FrozenExhaustedIsland),
+            ("Q65 overload convergence option", testQ65OverloadConvergenceOption),
             ("H2 layer atomicity, failed pieces, splits, seeded draws and commands", testH2LayerAtomicity),
             ("HD1 squeeze retreat, recovery behind, dwell-limited return and H3 switch energy", testHD1SqueezeRetreatAndReturn),
             ("HD2 slider 100 slides out without retreat", testHD2NoRetreatAtSlider100),
