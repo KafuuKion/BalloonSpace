@@ -1,6 +1,6 @@
 # Q65过载时可选削减求解迭代：2.x World接口
 
-2026-09-26，独立分支`codex/v2-q65-iteration-option-2026-09-26`，基点main`096ccb8`。本批只接入2.x data原型的配置与运行时切换，未接产品设置菜单或性能警报器。与1.x的差异：2.x可在性能警报期间以较宽的Newton位移收敛容差提前结束求解；1.x没有该2.x接口。
+2026-09-26，原独立分支`codex/v2-q65-iteration-option-2026-09-26`基于main`096ccb8`实现；集成分支`codex/v2-integ-q65-iteration-2026-09-26`移植到main`f3dbea8`，纳入P3-D3与App设置集成后的源码。本批只接入2.x data原型的配置与运行时切换，未接产品设置菜单或性能警报器。与1.x的差异：2.x可在性能警报期间以较宽的Newton位移收敛容差提前结束求解；1.x没有该2.x接口。
 
 ## 需求与取值
 
@@ -17,4 +17,5 @@
 
 - `bash data/investigations/rehaul-2026-09/behavior-prototype/q65-overload-iterations-2026-09-26/run-short.sh`：单帧round夹具验证默认关闭；仅警报或仅设置时，与基线状态逐位相同；同时开启时首个Newton方向不变、诊断位移分母从1e-7m变成1e-6m；四种运行都只提交收敛段。脚本使用绝对源文件路径，确保WorldTests里的`#filePath`正确定位资产。
 - 2026-09-26短门结果：portable和Accelerate各1/1通过，原始输出在`short-portable.log`、`short-accelerate.log`。首个Newton位移修正约1.1782e-7m，正常`q≈1.1782`、过载削减态`q≈0.1178`；该夹具从2次outer减为1次。两后端结果一致到浮点舍入量级。此处只验证一个单球单帧夹具的接线，不声称多球约13%收益或回弹量已过门。
+- 集成分支在main`f3dbea8`之上以Swift6、`-warnings-as-errors`分别编译并运行portable和Accelerate短门，各1/1通过。移植后重生342份红控补丁并逐份只读运行`patch --dry-run --fuzz=0 -p1`，342/342可应用；重生仅说明变异可安装，尚未验证各击杀门。重生脚本的RN3手工规则随当前`correctionTolerance`变量更新，原RA11、RA21和RN6的上下文也重新锚定。完整红控与长时序仍等需求方通知。
 - 长测试按需求方指示暂缓：合入产品与其它批次后，在同一commit上跑两后端全部WorldTests及登记的相关红控；另做多球性能、恢复系数和能量账本的过载开关前后测量。不能用旧P-STRUCT的0.87比和旧预算模式的20%至47%替代这些新测量。

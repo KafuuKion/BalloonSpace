@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4887,7 +4887,6 @@
+@@ -4909,7 +4909,6 @@
                  let block: WorldPairBlock? = below ? .bodyInsideObstacle : (energy.isFinite ? nil : .touching)
                  if old == .excluded { add(.ground(body: b), .excluded, .deferred, block: block) }
                  guard block == nil else { continue }

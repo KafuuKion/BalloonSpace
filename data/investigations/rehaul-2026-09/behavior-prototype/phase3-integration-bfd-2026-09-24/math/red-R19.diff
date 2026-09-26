@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2261,7 +2261,7 @@
+@@ -2283,7 +2283,7 @@
      func earliestSpaceTimeEvent(layout: IslandLayout, positions: [Vec2], displacements: [Vec2], external: [ExternalFrame]? = nil) -> SpaceTimeEvent? {
          var event = BoundaryCCD.earliestContactEvent(
              positions: positions, displacements: displacements, edges: layout.ccdEdges, owners: layout.ccdOwners,

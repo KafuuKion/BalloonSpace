@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3048,7 +3048,7 @@
+@@ -3070,7 +3070,7 @@
              record.inputGrabs = trial.bodies.map(\.kernel.grab)
              record.inputHands = trial.hands.anchors
              record.inputPairFilter = trial.pairFilter

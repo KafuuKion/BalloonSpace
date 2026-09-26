@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2733,7 +2733,7 @@
+@@ -2755,7 +2755,7 @@
                  let air = kernel.localAirDisplacement?[particle] ?? .zero
                  let relative = delta - air
                  let isotropic = QuadraticAirDrag.evaluate(displacement: relative, coefficient: kernel.airDragCoefficients[particle], h: h).gradient

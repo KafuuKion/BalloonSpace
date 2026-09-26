@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2988,7 +2988,7 @@
+@@ -3010,7 +3010,7 @@
          var airByBody: [Int: [Vec2]] = [:]
          for jet in jetTerms {
              var candidate: [(body: Int, field: [Vec2])] = []

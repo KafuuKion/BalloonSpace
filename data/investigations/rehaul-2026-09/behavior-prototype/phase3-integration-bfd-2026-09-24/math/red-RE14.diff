@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2978,7 +2978,6 @@
+@@ -3000,7 +3000,6 @@
          }
          // P3-E1: with the environment channels on, the inertial target (and everything below) uses g(t1) (target class,
          // taken at the piece end); per-particle bodies take m_w,i / m_i (`inertialTarget`).

@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5561,7 +5561,7 @@
+@@ -5583,7 +5583,7 @@
      var fadeShare = 1.0
      var rate = 250.0 // 1/s, k (k h = 1.04 at the product piece h = 1/240 s)
      /// F2: no translational hold force while the centroid velocity is within this distance of V* (m/s).
