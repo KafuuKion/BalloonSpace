@@ -1,7 +1,7 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3047,7 +3047,8 @@
-         diagnostic.frictionInputWork = frictionInputWork
+@@ -3214,7 +3214,8 @@
+         if let work = medium?.mediumChangeWork, work != 0.0 { diagnostic.gasInputWork += work }
          if !gas.isEmpty {
              diagnostic.gasInputWork += gasWork
 -            diagnostic.jetWork = jetWork

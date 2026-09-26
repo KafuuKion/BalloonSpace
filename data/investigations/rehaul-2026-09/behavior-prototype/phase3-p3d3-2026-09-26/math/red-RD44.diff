@@ -1,6 +1,6 @@
 --- a/WorldGas.swift
 +++ b/WorldGas.swift
-@@ -570,7 +570,7 @@
+@@ -606,7 +606,7 @@
          }
          let deflationVented = settings.deflateThroughNozzle ? min(input.scheduled, 0.0) + min(input.hold, 0.0) : 0.0
          input.vented = -(deflationVented + input.nozzleLeak + input.openOutflow + (settings.overInflationRecoveryAtNozzle ? input.recovery : 0.0))
