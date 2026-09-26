@@ -1014,6 +1014,8 @@ rototype/candidate-pressure-neck-2026-09-23/README.md`及`docs/handoff/v2-pressu
 
 300. **2.x N7 seed不可行证书输出（2026-09-26）。** `seedProjection`在NNLS不可行时保留正权重支撑行的原始约束序号及归一化增广系统中的权重；零范数直接不可行时保留原始行号并标记无权重，求解器失败不伪造证书。`feasibleSeed`把支撑行映射回球与窗口等约束归属，证书随`SeedOutcome`进入`WorldFrozenSegment`，同时保留最后失败事件。W16挤压夹具证明最后事件虽为自接触，证书仍指向两扇窗口；W16、W25、N7a、N7b短门4/4，删掉冻结段证书传递的定向红控1/1命中。相同球窗对的多行权重如何合并待需求方裁决，故本次只合入证书输出，不自动选择「无解让位」对象；N4及F1至F4消费端仍待接。完整红控和长动态依当前阶段要求暂缓。分支提交`85e621d`，本地main合并`eb906b2`；证据见`data/investigations/rehaul-2026-09/behavior-prototype/phase3-n7-seed-certificate-2026-09-26/README.md`。
 
+301. **2.x N7不可行证书的球窗权重相加（2026-09-26）。** 按Q79，NNLS证书中同一气球与窗口的全部正权重按原始约束序号顺序相加，再取合计最大的一对；总权重精确并列时依次按产品传入的稳定气球ID、窗口ID排序，返回内核局部下标。球球、地面与边界墙行不进入球窗排名；零范数行不造权重，返回无排名，由未来消费端按接入设计§3.4取最后失败事件。W16、W25、N7a、N7b、N7c短门5/5；将相加误改为逐对最大单行时，N7c定向变异1/1命中。这里合入的是选择器，自动延迟加入和N4/F1至F4尚未接线，长动态与全量红控等需求方通知。分支提交`bb1a132`，本地main源码提交`3cd0335`；证据见`data/investigations/rehaul-2026-09/behavior-prototype/phase3-n7-seed-certificate-2026-09-26/README.md`。
+
 ## 5. P2 详细规格：资产管线balloonc
 
 核心算法已由`BalloonMeshKit`实现（见4.1与10.3）；外围`balloonc`也已于2026-09-15由核心模块agent实现（4.1决策43），七个形状全部生成（round、heart、bunny、donut、treble、notes、rabbit-cookie；treble于2026-09-15随决策67、69收敛）。本节其余为验收口径。

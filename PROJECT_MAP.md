@@ -2,7 +2,7 @@
 
 更新日期：2026-09-26
 
-2.x当前接手入口：`PROJECT_STATUS.md`顶部与`docs/handoff/claude-v2-progress-2026-09-23.md`顶部记录最新合入、独立分支和待裁决项；`docs/handoff/claude-v2-next-stage-2026-09-23.md`保留阶段交接范围。内核原型在`data/investigations/rehaul-2026-09/behavior-prototype/`，其`phase3-n7-seed-certificate-2026-09-26/README.md`记录决策300的证书短门；`phase3-n3-half-plane-2026-09-26/README.md`记录独立N3墙面门；`phase3-product-bridge-2026-09-26/README.md`记录隔离产品桥检查点。当前产品桥分支的`Sources/BalloonWorld2/`仍是七份原型源码快照加门面，`scripts/dev/check-world2-snapshot.sh`核对逐份相同；最终2.0产品目标架构以`docs/handoff/v2-product-integration-design-2026-09-24.md`为准，不能把这条快照路径当成已完成产品替换。所有分支和提交号以项目状态页最新记录为准。
+2.x当前接手入口：`PROJECT_STATUS.md`顶部与`docs/handoff/claude-v2-progress-2026-09-23.md`顶部记录最新合入、独立分支和待裁决项；`docs/handoff/claude-v2-next-stage-2026-09-23.md`保留阶段交接范围。内核原型在`data/investigations/rehaul-2026-09/behavior-prototype/`，其`phase3-n7-seed-certificate-2026-09-26/README.md`记录决策300、301的证书与球窗权重相加短门；`phase3-n3-half-plane-2026-09-26/README.md`记录独立N3墙面门；`phase3-product-bridge-2026-09-26/README.md`记录隔离产品桥检查点；`phase3-p3c2-exclusion-review-2026-09-26/README.md`记录Q81帽区及结口保护的独立检查点。当前产品桥分支的`Sources/BalloonWorld2/`仍是七份原型源码快照加门面，`scripts/dev/check-world2-snapshot.sh`核对逐份相同；最终2.0产品目标架构以`docs/handoff/v2-product-integration-design-2026-09-24.md`为准，不能把这条快照路径当成已完成产品替换。所有分支和提交号以项目状态页最新记录为准。
 
 ## 入口
 
