@@ -308,6 +308,10 @@ struct BalloonSettingsTab: View {
                      ? L("抓住按下时压住的那片球皮，之后鼠标移动就是把它拉向光标；往球里推是按压、往外拉是拉扯，不用再按shift。")
                      : L("力沿受力面法向，按住shift在向内按压与向外拉扯之间切换；受力面随光标移动重新选取。"))
                     .font(.callout).foregroundStyle(.secondary)
+                if model.handRotationControlsAvailable {
+                    Toggle(L("拖移过程中允许气球旋转"), isOn: $model.settings.allowRotationWhileMoving)
+                    Toggle(L("抓取时允许气球自转"), isOn: $model.settings.allowSpinWhileGrabbed)
+                }
                 SliderWithField(title: L("按压力度"), value: $model.settings.surfaceForceNewtons, range: 0...20, suffix: "N")
                 SliderWithField(title: L("加力键倍率"), value: $model.settings.surfaceForceBoostMultiplier, range: 1...5, suffix: L("倍"))
                 SliderWithField(title: L("受力面宽度"), value: $model.settings.surfaceForcePatchWidthMM, range: 1...500, suffix: "mm")
@@ -315,6 +319,8 @@ struct BalloonSettingsTab: View {
                 SliderWithField(title: L("最大内陷比例"), value: $model.settings.surfaceForceMaxDepthFraction, range: 0.05...0.9)
                 SectionResetButton(model: model) { d, s in
                     s.surfaceGestureStyle = d.surfaceGestureStyle
+                    s.allowRotationWhileMoving = d.allowRotationWhileMoving
+                    s.allowSpinWhileGrabbed = d.allowSpinWhileGrabbed
                     s.surfaceForceNewtons = d.surfaceForceNewtons
                     s.surfaceForceBoostMultiplier = d.surfaceForceBoostMultiplier
                     s.surfaceForcePatchWidthMM = d.surfaceForcePatchWidthMM

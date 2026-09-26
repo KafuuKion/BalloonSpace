@@ -85,6 +85,17 @@ public struct LatexProperties: Equatable, Codable, Sendable {
     }
 }
 
+/// Q62的产品设置值。2.x World适配层把这两个开关转换成原型的`HandRotationSettings`。
+public struct HandRotationOptions: Equatable, Codable, Sendable {
+    public var allowRotationWhileMoving: Bool
+    public var allowSpinWhileGrabbed: Bool
+
+    public init(allowRotationWhileMoving: Bool = true, allowSpinWhileGrabbed: Bool = true) {
+        self.allowRotationWhileMoving = allowRotationWhileMoving
+        self.allowSpinWhileGrabbed = allowSpinWhileGrabbed
+    }
+}
+
 public struct PhysicsSettings: Equatable, Codable, Sendable {
     // MARK: 环境（变更时过渡）
     /// 环境气压p_env，Pa，≥0。
@@ -205,6 +216,11 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
     // MARK: 连接
     /// 橡皮筋刚度，N/m（Q28：50 mm拉伸产生0.05 N）。
     public var rubberBandStiffness: Double = 1.0
+
+    /// 缺键的旧`applySettings`命令仍需可解码；nil按两项都允许处理。当前1.x世界不消费此值。
+    public var handRotationOptions: HandRotationOptions? = nil
+
+    public var effectiveHandRotationOptions: HandRotationOptions { handRotationOptions ?? HandRotationOptions() }
 
     public init() {}
 
