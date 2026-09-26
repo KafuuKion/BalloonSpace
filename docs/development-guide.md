@@ -1008,6 +1008,8 @@ rototype/candidate-pressure-neck-2026-09-23/README.md`及`docs/handoff/v2-pressu
 
 297. **2.x红控提速工具与Q77退役登记（2026-09-26）。** 新runner提供旧全门判定、只跑登记击杀门且首败即停、基线对象复用并仅重编变异文件三种模式；默认最多4路、逐项留原始日志与计时、可在输入哈希和提交一致时续跑。旧提交上6种补丁目标各有定向样本，R2单项连基线编译减时41.6%，复用基线对象后该项减时79.7%；这不是全量提速验收。当前主线342项补丁静态盘点全部可应用、无变异与击杀门同时相同的重复项。按Q77把只依赖液体水内容物的RD26、RD27、RD28、RD29、RD37在登记表标为退役，保留补丁与GS14历史门，默认活动337项，显式包含退役时342项；阻止误接受水内容物的RE12仍活动。登记表重生器保留这5项退役标记，重生输出与当前登记表逐字相同。旧P3-HOLD-RED的316项已全过；新旧同提交316项判定对照、342项当前提交对照及全量耗时至少减半验收仍按需求方要求暂缓。工具合并提交`5be2412`；证据与过目清单见`data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/README.md`及`data/q77-retired-controls.tsv`。
 
+298. **2.x N1运行期气球出生与删除（2026-09-26）。** World增加`insertBody(_:weightRatio:layer:)`和`removeBody(at:)`，单球验证与边界阻力配置由构造期共用；出生不重建已有球，全部新接触对从deferred开始。删除压紧气体、柔软度、输入、手势、退避和层级/接触矩阵，按旧索引存储的诊断历史清空；产品层负责稳定BalloonID与删除动画结束后的物理删除。空World可推进世界及窗口时钟，零球能量账本为0；运行期结构变化撤回未提交退避帧的层级命令，插入窗口的待记分离输入按现存球重算。N1a、N1b、Q65短门3/3通过，当前342份红控补丁重生后静态适用性342/342；R54、R72因单球构造校验提取而手工重锚，故障语义未变。未执行长时序或全量红控，产品正常循环尚未切2.x。分支实施`689e9c2`，合入main`e9d40d6`；证据见`data/investigations/rehaul-2026-09/behavior-prototype/phase3-n1-dynamic-bodies-2026-09-26/README.md`。
+
 ## 5. P2 详细规格：资产管线balloonc
 
 核心算法已由`BalloonMeshKit`实现（见4.1与10.3）；外围`balloonc`也已于2026-09-15由核心模块agent实现（4.1决策43），七个形状全部生成（round、heart、bunny、donut、treble、notes、rabbit-cookie；treble于2026-09-15随决策67、69收敛）。本节其余为验收口径。
