@@ -6443,16 +6443,22 @@ private func testGSD4NozzlePiece() throws {
     try expect(flow.openOutflow < 0.0 && input.vented > 0.0 && Vec2.dot(jet.force, flow.axis) < 0.0,
                "open nozzle must remove gas and recoil against its axis")
     let before = cell.moles
+    let beforePositions = world.bodies[0].kernel.state.positions
     let momentum = momentumNow(world)
     let result = world.step(dt: hSegment, substeps: 1, gravity: .zero)
     try expect(result.stopReason.isSuccess && result.segments.count == 1, "open nozzle piece: \(result.stopReason)")
     let after = world.gas.cell(0)!.moles
     let impulse = momentumNow(world) - momentum
+    let afterPositions = world.bodies[0].kernel.state.positions
+    let displacements = zip(afterPositions, beforePositions).map(-)
+    let mean = displacements.reduce(Vec2.zero, +) / Double(displacements.count)
+    let nonrigid = displacements.map { ($0 - mean).length }.max() ?? 0.0
     try expect(after < before && abs(after - before - input.total) <= 1e-12 * before,
                "nozzle outflow must enter the gas balance: \(before) -> \(after), input \(input.total)")
-    try expect(Vec2.dot(impulse, -flow.axis) > 0.0 && result.segments[0].jetWork.isFinite,
+    try expect(Vec2.dot(impulse, -flow.axis) > 0.0 && result.segments[0].jetWork > 0.0,
                "the whole-body impulse and booked work must follow the recoil")
-    print("GSD4s openOutflow=\(-input.openOutflow) impulse=\(impulse.length) jetWork=\(result.segments[0].jetWork)")
+    try expect(nonrigid <= 0.0005, "uniform recoil must not focus the force on the nozzle: nonrigid displacement \(nonrigid)")
+    print("GSD4s openOutflow=\(-input.openOutflow) impulse=\(impulse.length) nonrigid=\(nonrigid) jetWork=\(result.segments[0].jetWork)")
 }
 
 private func testGSD5FrozenCone() throws {
@@ -6509,6 +6515,28 @@ private func testGSD5FrozenCone() throws {
     try expect(bfdForce <= sourceJet.force.length * 1.001,
                "the default boundary drag also respects the momentum flux: \(bfdForce) vs \(sourceJet.force.length)")
     print("GSD5s sameLayerVelocity=\(sameV.length) otherLayerVelocity=\(otherV.length) receivedForce=\(targetForce) bfdForce=\(bfdForce) flux=\(sourceJet.force.length)")
+}
+
+private func testGSD4bPrescribedVent() throws {
+    let f = try gasFixture()
+    func run(_ throughNozzle: Bool) throws -> (impulse: Vec2, input: WorldGasPieceInput, work: Double, moles: Double) {
+        var settings = WorldGasSettings()
+        settings.deflateThroughNozzle = throughNozzle
+        settings.singlePuffSmoothingDuration = 0.0
+        var world = try gasWorld(f, drag: false, tied: true, molePath: true, settings: settings)
+        let p0 = momentumNow(world)
+        world.gasDeflateOnce(body: 0)
+        let result = world.step(dt: hSegment, substeps: 1, gravity: .zero)
+        try expect(result.stopReason.isSuccess && result.segments.count == 1, "prescribed vent piece: \(result.stopReason)")
+        guard let input = result.segments[0].gas?.readings.first?.input else { throw TestFailure.assertion("missing gas reading") }
+        return (momentumNow(world) - p0, input, result.segments[0].jetWork, world.gas.cell(0)!.moles)
+    }
+    let vent = try run(true), remove = try run(false)
+    try expect(vent.input.vented > 0.0 && remove.input.vented == 0.0 && vent.input.total == remove.input.total && vent.moles == remove.moles,
+               "nozzleVent and nozzleRemove take the same gas but only the vent drives a jet")
+    try expect(vent.impulse.length > 0.0 && remove.impulse.length <= 1e-10 && vent.work.isFinite && remove.work == 0.0,
+               "only the prescribed nozzle vent may impart momentum: \(vent.impulse), \(remove.impulse)")
+    print("GSD4bs vented=\(vent.input.vented) ventImpulse=\(vent.impulse.length) removeImpulse=\(remove.impulse.length)")
 }
 
 private func massBits(_ world: World) -> [UInt64] { world.bodies[0].kernel.state.inverseMasses.map(\.bitPattern) }
@@ -12450,6 +12478,7 @@ private enum WorldTestMain {
             ("GS16 failed and split gas pieces", testGS16GasFailedAndSplitPiece),
             ("GS17 recovery overlap with toStandard against 1.x", testGS17GasRecoveryOverlap1x),
             ("GSD4s nozzle flow and uniform recoil in one piece", testGSD4NozzlePiece),
+            ("GSD4bs prescribed nozzle vent versus removal in one piece", testGSD4bPrescribedVent),
             ("GSD5s frozen cone affects only same-layer target in one piece", testGSD5FrozenCone),
             ("W62 friction frames only on admitted pairs", testW62FrictionOnlyOnAdmittedPairs),
             ("W63 separation potential and friction on one body pair", testW63SeparationAndFrictionOnOnePair),

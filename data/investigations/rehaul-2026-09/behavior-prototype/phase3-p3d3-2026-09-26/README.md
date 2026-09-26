@@ -10,9 +10,13 @@
 
 ## 已验证的短门
 
-运行`math/run-short.sh`，原始输出留在`math/short-gates.log`。GSD4s检查单段开口流出、气量守恒、反向冲量与有限做功。GSD5s检查270阻力和默认边界形阻下的同层生效、异层不生效及受力小于喷源动量通量；后缀s说明它们是设计GSD4、GSD5完整时序门的短子门。GS1a、GS6、W1、W50、GS13、W66覆盖单球逐位回归、资产登记、能量账本、段起点顺序。Swift6编译开启`-warnings-as-errors`。
+运行`math/run-short.sh`，原始输出留在`math/short-gates.log`。GSD4s检查单段开口流出、气量守恒、反向冲量与非刚体位移不超过0.5mm；GSD4bs比较打结气嘴的规定放气与普通移除，同样扣气量但只有前者产生推力。GSD5s检查270阻力和默认边界形阻下的同层生效、异层不生效及受力小于喷源动量通量；后缀s说明它们是设计GSD4、GSD4b、GSD5完整时序门的短子门。GS1a、GS6、W1、W50、GS13、W66覆盖单球逐位回归、资产登记、能量账本、段起点顺序。Swift6编译开启`-warnings-as-errors`。
+
+最终短门汇总为`RESULT passed=9 failed=0 total=9`。GSD4s的非刚体位移为0.047mm；GSD5s的270阻力目标受力为0.324N、默认边界形阻目标受力为0.282N，均低于该段喷源动量通量0.327N。
 
 将多目标喷流上限的求和顺序固定为body索引顺序后，以`WORLD_TESTS_ONLY='GSD4s GSD5s' MATH_LOG=... bash math/run-short.sh`重编并复跑，输出留在`math/jet-final.log`。
+
+新增7条P3-D3红控RD41至RD47，注册表在`math/red-registry.tsv`；运行`math/regen-red.sh`可按当前源重生并检查补丁无模糊匹配，`math/run-red-short.sh RD41`等可逐条运行定向门。七条均已让注册的GSD4s或GSD5s门失败，原始输出在`math/red-RD41.log`至`math/red-RD47.log`。这些是新红控的定向验证，尚未随全量316项合跑。
 
 ## 仍需处理
 

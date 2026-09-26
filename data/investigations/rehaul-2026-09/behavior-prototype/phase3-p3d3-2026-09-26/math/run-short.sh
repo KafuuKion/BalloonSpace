@@ -10,4 +10,4 @@ swiftc -swift-version 6 -Onone -warnings-as-errors -framework Accelerate -module
   "$P/probe/AssetAdapter.swift" "$P/probe/Metrics.swift" \
   "$P/candidate-local-inflation/CandidateLocalInflationAdapter.swift" \
   "$P/candidate-shared-inflation-reference/SharedInflationAdapter.swift" -o "$S/world-tests"
-WORLD_TESTS_ONLY="${WORLD_TESTS_ONLY:-GSD4s GSD5s GS1a GS6 W1 W50 GS13 W66}" VECLIB_MAXIMUM_THREADS=1 "$S/world-tests" | tee "${MATH_LOG:-$HERE/short-gates.log}"
+WORLD_TESTS_ONLY="${WORLD_TESTS_ONLY:-GSD4s GSD4bs GSD5s GS1a GS6 W1 W50 GS13 W66}" VECLIB_MAXIMUM_THREADS=1 "$S/world-tests" | tee "${MATH_LOG:-$HERE/short-gates.log}"
