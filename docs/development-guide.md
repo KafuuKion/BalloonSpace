@@ -1004,6 +1004,8 @@ rototype/candidate-pressure-neck-2026-09-23/README.md`及`docs/handoff/v2-pressu
 
 295. **2.x Q65过载时可选削减Newton迭代（2026-09-26）。** `WorldConfiguration.reduceSolverIterationsWhenOverloaded`默认关闭；产品设置与性能警报分别通过`World.setReduceSolverIterationsWhenOverloaded`和`World.setOverloaded`传入，只有两者同时开启时才把位移修正收敛容差由1e-7m放宽至1e-6m。摩擦滑移容差、线搜索、可行性、64次外层上限、失败拆分和「仅收敛段提交」保持原合同。合并源码在portable与Accelerate后端各通过1/1单帧短门，夹具外层迭代2次变1次，仅设置或仅警报时与默认状态逐位相同；不能从这个夹具推断多球提速或回弹、能量变化。342份红控补丁已按当前源码重生并全部通过只读可应用检查，未执行合批红控。P3-J的产品设置及警报接线、长时序、性能与能量验收待后续；设置说明须注明可能增大回弹与未计入的能量增益，旧P-STRUCT原型的20%至47%数字不是本实现的实测值。合并提交`42b767a`；证据见`data/investigations/rehaul-2026-09/behavior-prototype/q65-overload-iterations-2026-09-26/README.md`。
 
+296. **2.x P3-J rabbit-cookie颈部链渲染退化门（2026-09-26）。** 颈部链使rabbit-cookie球身外接框变高，按整球外接框面积计算的渲染退化阈值把与round逐点相同的颈管小正面积三角误记为翻转。`BalloonRenderMesh`现对原相对阈值加颈部链round标准态绝对阈值上限1.3263122460256524e-6m²，仍将负面积三角判为翻转；物理网格和顶点不变。以颈部链分支的同一rabbit-cookie资产对照，残留记录由84降到3，3个均为认证容许的结口薄片；合并源码`RenderMeshTests`5/5短门通过。颈部链资产尚未合入App，实际离屏画面与动态形变待后续验收。合并提交`54fd880`，证据见`data/investigations/rehaul-2026-09/behavior-prototype/p3j-rabbit-render-2026-09-26/README.md`。
+
 ## 5. P2 详细规格：资产管线balloonc
 
 核心算法已由`BalloonMeshKit`实现（见4.1与10.3）；外围`balloonc`也已于2026-09-15由核心模块agent实现（4.1决策43），七个形状全部生成（round、heart、bunny、donut、treble、notes、rabbit-cookie；treble于2026-09-15随决策67、69收敛）。本节其余为验收口径。
