@@ -10893,6 +10893,58 @@ private func testQ65OverloadConvergenceOption() throws {
     print("Q65 correction=\(initial.maximumCorrection) normalQ=\(initial.correctionRatio) reducedQ=\(reducedInitial.correctionRatio) outer=\(baseline.segments.map(\.outer.count))/\(reduced.segments.map(\.outer.count))")
 }
 
+private func testN1aRuntimeBirthAndEmptyWorld() throws {
+    let a = try runnerBody("round") { _ in .zero }
+    var configuration = WorldConfiguration(boundaryDrag: .decision270)
+    configuration.windows = [staticWindow(radius: 0.0, rect: WindowRectangle(left: 1.0, right: 2.0, bottom: 1.0, top: 2.0))]
+    var world = try World(bodies: [], configuration: configuration)
+    try expect(world.bodies.isEmpty && world.step(dt: frameDt, substeps: 1, gravity: .zero).stopReason.isSuccess,
+               "an empty product World must be a valid initial state and advance its clock")
+    let first = try world.insertBody(a.kernel, weightRatio: a.ratio)
+    try expect(first == 0 && world.bodies.count == 1 && world.inputTime == frameDt,
+               "birth must use the committed clock without rebuilding the World")
+    let initial = world.bodies[0].kernel.state.positions
+    let second = try world.insertBody(a.kernel, weightRatio: a.ratio)
+    try expect(second == 1 && world.pairState(0, 1) == .deferred,
+               "overlapping bodies born at runtime must start deferred")
+    try expect(bitwiseEqual(initial, world.bodies[0].kernel.state.positions), "birth changed an existing body's committed positions")
+    let result = world.step(dt: frameDt, substeps: 1, gravity: .zero)
+    try expect(result.stopReason.isSuccess && world.pairState(0, 1) == .deferred,
+               "overlapping newborns must not enter a contact barrier before they are legal")
+    try world.removeBody(at: 0)
+    try expect(world.bodies.count == 1 && world.inputTime == 2.0 * frameDt, "removal must keep the committed clock")
+    try expect(world.step(dt: frameDt, substeps: 1, gravity: .zero).stopReason.isSuccess,
+               "a surviving body must continue after compaction")
+    try world.removeBody(at: 0)
+    try expect(world.bodies.isEmpty && world.step(dt: frameDt, substeps: 1, gravity: .zero).stopReason.isSuccess,
+               "removing the last body must leave a usable empty World")
+}
+
+private func testN1bRuntimeRemovalKeepsSurvivorInputs() throws {
+    let first = try runnerBody("round") { _ in .zero }
+    let second = try runnerBody("round") { _ in Vec2(x: 0.5, y: 0.0) }
+    let registration = try gasFixture().registration
+    var world = try World(bodies: [first.kernel, second.kernel], configuration: WorldConfiguration(boundaryDrag: .decision270),
+                          weightRatios: [first.ratio, second.ratio])
+    world.registerGas(body: 1, registration: registration, tied: true, molePath: true)
+    let positions = world.bodies[1].kernel.state.positions
+    let moles = world.gas.cell(1)!.moles
+    world.gasInflateOnce(body: 1)
+    world.setLayer(.front, body: 1)
+    try world.removeBody(at: 0)
+    try expect(world.bodies.count == 1 && bitwiseEqual(positions, world.bodies[0].kernel.state.positions),
+               "removal changed the surviving body's positions")
+    try expect(world.gas.cell(0)!.moles == moles && !world.gas.channels[0].isEmpty && world.pairFilter.pendingLayers[0] == .front,
+               "gas cell, scheduled input and pending layer must follow the surviving body")
+    let result = world.step(dt: frameDt, substeps: 1, gravity: .zero)
+    try expect(result.stopReason.isSuccess && world.gas.cell(0)!.moles > moles && world.layers == [.front],
+               "surviving gas and layer commands must commit after removal")
+    do {
+        try world.removeBody(at: 2)
+        throw TestFailure.assertion("invalid removal index was accepted")
+    } catch WorldInputError.invalidBodyIndex(2) {}
+}
+
 private func testNB1SqueezeSplitsInsteadOfCommittingUnconverged() throws {
     // FD5 100/100 for 80 frames (the design's base stopped at frame 75: a segment whose 8 outers, all shortened by the
     // triangle scale, pressed a triangle of B from area ratio 0.39 to 0.091 was committed unconverged, and its velocity
@@ -13306,6 +13358,8 @@ private enum WorldTestMain {
             ("NB5 ledger without unconverged gain", testNB5LedgerWithoutUnconvergedGain),
             ("NB6 frozen exhausted island with the diagnostic on and off", testNB6FrozenExhaustedIsland),
             ("Q65 overload convergence option", testQ65OverloadConvergenceOption),
+            ("N1a runtime birth, deferred overlap and empty World", testN1aRuntimeBirthAndEmptyWorld),
+            ("N1b removal keeps survivor inputs", testN1bRuntimeRemovalKeepsSurvivorInputs),
             ("H2 layer atomicity, failed pieces, splits, seeded draws and commands", testH2LayerAtomicity),
             ("HD1 squeeze retreat, recovery behind, dwell-limited return and H3 switch energy", testHD1SqueezeRetreatAndReturn),
             ("HD2 slider 100 slides out without retreat", testHD2NoRetreatAtSlider100),

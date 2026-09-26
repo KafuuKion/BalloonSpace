@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4327,7 +4327,7 @@
+@@ -4492,7 +4492,7 @@
          if muWindow > 0.0 {
              for k in 0..<externalCount {
                  let box = Self.bounds(layout.obstacleSources[k], positions: positions)

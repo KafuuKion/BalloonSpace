@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1771,7 +1771,6 @@
+@@ -1893,7 +1893,6 @@
          for first in layout.bodyIndices.indices {
              for second in layout.bodyIndices.indices where second > first {
                  if !Self.boxesOverlap(boxes[first], boxes[second], margin: h0) { continue }

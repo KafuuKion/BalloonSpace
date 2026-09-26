@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4866,7 +4866,6 @@
+@@ -5031,7 +5031,6 @@
                          add(.external(body: b, external: k), old, .excluded, switched: -energy)
                      } else if old == .deferred {
                          let separation = separates ? windowSeparationEnergy(body: b, external: k, positions: x0, frames: frames) : 0.0
