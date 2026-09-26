@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3259,7 +3259,7 @@
+@@ -3321,7 +3321,7 @@
              : (gas: .nan, hand: .nan)
          let handRecord = trial.handRecord(x0: x0, x1: x)
          let frictionDissipation = diagnostics.ledger ? trial.frictionDissipation(friction, x1: x, external: frames1, h: h) : .nan

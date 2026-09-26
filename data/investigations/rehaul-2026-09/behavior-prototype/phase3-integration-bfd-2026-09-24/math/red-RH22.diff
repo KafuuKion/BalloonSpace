@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5027,7 +5027,6 @@
+@@ -5094,7 +5094,6 @@
                          let layout = makeLayout(bodyIndices: [b], external: frames)
                          let island = islandPositions(layout: layout, bodyPositions: [x0[b]], external: frames)
                          let energy = externalContact(layout: layout, positions: island, body: 0, obstacle: k, external: frames).energy

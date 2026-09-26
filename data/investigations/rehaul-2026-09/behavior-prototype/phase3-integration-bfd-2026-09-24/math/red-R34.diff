@@ -1,9 +1,9 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2999,7 +2999,7 @@
-         guard Self.windowIsValid(window) else { throw WorldInputError.invalidWindow(window: configuration.windows.count) }
+@@ -3006,7 +3006,7 @@
          configuration.windows.append(window)
          windowIntervals.append(window.interval(at: obstacleTime))
+         pendingWindowResamples.append(0.0)
 -        for b in bodies.indices { pairAdmitted[b].append(false) }
 +        for b in bodies.indices { pairAdmitted[b].append(true) }
          let k = externalCount - 1

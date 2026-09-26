@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4266,7 +4266,7 @@
+@@ -4333,7 +4333,7 @@
              if hold == nil { orientationTarget[b] = 0.0 }
              for kind in HandKind.allCases {
                  if let anchor = effective(kind, body: b), locking.contains(kind) {

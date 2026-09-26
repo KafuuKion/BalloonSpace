@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5530,7 +5530,7 @@
+@@ -5597,7 +5597,7 @@
              cell.totalOutput += max(-input.total, 0.0)
              cell.totalVented += input.vented
              if cell.autoInflating && n1 >= cell.standardGasGoal { cell.autoInflating = false }

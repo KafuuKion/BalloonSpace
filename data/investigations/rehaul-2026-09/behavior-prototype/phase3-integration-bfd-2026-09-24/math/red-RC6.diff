@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5006,7 +5006,7 @@
+@@ -5073,7 +5073,7 @@
                  let check = bodyPairBlock(a, b, positions: x0)
                  let separation = separationEnergy(a, b, positions: x0)
                  if old == .excluded {

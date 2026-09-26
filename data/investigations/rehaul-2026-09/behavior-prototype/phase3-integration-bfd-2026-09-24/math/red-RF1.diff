@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4548,7 +4548,7 @@
+@@ -4615,7 +4615,7 @@
              precondition(absent == 0, "a friction frame joins bodies of different islands")
              rows.append(FrictionRow(
                  frame: FrictionFrame(

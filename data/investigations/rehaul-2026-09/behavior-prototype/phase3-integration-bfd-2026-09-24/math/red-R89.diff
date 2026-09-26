@@ -8,7 +8,7 @@
      /// Compared field by field in declaration order, so a differing DOF count or row count rejects an entry at once.
      struct Key: Equatable {
          let backend: SparseBackend
-@@ -1136,7 +1137,7 @@
+@@ -1141,7 +1142,7 @@
                configuration.frictionCreepSpeed > 0.0, configuration.frictionCreepSpeed.isFinite else {
              throw WorldInputError.invalidFriction
          }

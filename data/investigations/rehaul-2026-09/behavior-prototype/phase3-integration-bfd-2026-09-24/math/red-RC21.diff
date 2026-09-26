@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4944,9 +4944,8 @@
+@@ -5011,9 +5011,8 @@
      /// CCD is then the unfiltered one (bitwise the phase-2 path). Window CCD lists filter their own pairs.
      func ccdOwnerFilter(layout: IslandLayout) -> ((Int, Int) -> Bool)? {
          let bodyIndices = layout.bodyIndices

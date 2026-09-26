@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3348,7 +3348,7 @@
+@@ -3415,7 +3415,7 @@
          diagnostic.handWork = inputWork.hand
          if let handRecord { handRecord.apply(to: &diagnostic) }
          diagnostic.frictionFrames = friction.count

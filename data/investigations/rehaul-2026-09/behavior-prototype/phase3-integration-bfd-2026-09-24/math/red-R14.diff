@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2644,7 +2644,7 @@
+@@ -2650,7 +2650,7 @@
              guard let event = earliestSpaceTimeEvent(layout: layout, positions: path.positions, displacements: path.displacements, external: w0) else {
                  for k in layout.bodyIndices.indices {
                      let displacement = zip(z[k], x0[k]).map { $0 - $1 }

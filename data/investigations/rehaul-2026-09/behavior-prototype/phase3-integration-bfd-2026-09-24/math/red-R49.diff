@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3031,7 +3031,7 @@
+@@ -3093,7 +3093,7 @@
          for point in polyline + [x] {
              if pathViolation(x0: start, x: point, from: frames, to: w1) != nil { return (chord, 0, chord) }
              start = point

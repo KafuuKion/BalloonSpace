@@ -38,7 +38,7 @@ R36	P3-B	R36	加入检查去掉「球边界点在多边形内」	W35 W51	world-c
 R37	P3-B	R37	窗口CCD点对表不按加入状态过滤	W35 W51	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R37.diff）
 R38	P3-B	R38	组装能量时不跳过延迟对	W35	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R38.diff）
 R39	P3-B	R39	终点合法性检查不跳过延迟对	W35 W51	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R39.diff）
-R40	P3-B	R40	加入能量不记账	W35	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R40.diff）
+R40	P3-B	R40	加入能量不记账	W35	world-contact-phase2-2026-09-23/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-R40.diff相同）
 R41	P3-B	R41	不试折线，只看直弦（首批规则）	W23 W37 W38 W51	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R41.diff）
 R42	P3-B	R42	折线逐段检查被跳过	W23 W37 W51	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R42.diff）
 R43	P3-B	R43	折线漏掉seed段：从z在W1开始检查，(x0,W0)→(z,W1)不查	W23 W51	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R43.diff）
@@ -152,7 +152,7 @@ RC20	P3-C1	R130	移除中的球也离开窗口	C11	phase3-p3c1-layers-2026-09-24
 RC21	P3-C1	R131	CCD的owner过滤在球对都加入时一律为nil，忽略折线对	C11	phase3-p3c1-layers-2026-09-24/README.md	上下文匹配（集成ACD的red-RC21.diff）
 RC22	P3-C1	R132	移除中的球保留折线	C11	phase3-p3c1-layers-2026-09-24/README.md	上下文匹配（集成ACD的red-RC22.diff）
 RC23	P3-C1	R133	球对严格合法检查去掉材料域包含	C2	phase3-p3c1-layers-2026-09-24/README.md	上下文匹配（集成ACD的red-RC23.diff）
-RC24	P3-C1	R134	段起点转换移到seed之后	C2	phase3-p3c1-layers-2026-09-24/README.md	上下文匹配（集成ACD的red-RC24.diff）
+RC24	P3-C1	R134	段起点转换移到seed之后	C2	phase3-p3c1-layers-2026-09-24/README.md	手工重生（tools/manual/RC24.py；N2窗口流式重定的账本输入改变了原插入锚点，仍把准入转换推迟到seed之后）
 RC25	P3-C1	R135	地面再加入不记加入能	C11	phase3-p3c1-layers-2026-09-24/README.md	上下文匹配（集成ACD的red-RC25.diff）
 RD1	P3-D1	R111	每个气体球都走气体路径（无旁路）	GS1a	phase3-p3d1-gas-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RD1.diff相同）
 RD2	P3-D1	R112	段终点fill取Φ(n0)而非Φ(n0+Δn)	GS5	phase3-p3d1-gas-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RD2.diff相同）

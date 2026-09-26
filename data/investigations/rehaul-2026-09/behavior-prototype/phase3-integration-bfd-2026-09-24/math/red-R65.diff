@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3345,7 +3345,7 @@
+@@ -3412,7 +3412,7 @@
          diagnostic.grabTargets = inputStartGrabs.map { $0?.target }
          diagnostic.gasInputWork = inputWork.gas
          diagnostic.softnessChangeWork = softnessWork

@@ -1072,6 +1072,11 @@ struct World {
     private(set) var pairEvents: [WorldPairEvent] = []
     /// Windows inserted since the last committed piece, for revaluing pending separation when bodies are born or removed.
     private(set) var pendingInsertedWindows: [Int] = []
+    /// Quadrature change when a streaming window's two-keyframe interval replaces the committed interval.
+    private(set) var pendingWindowResamples: [Double] = []
+    /// Potential removed by a window that disappeared at the committed boundary, booked by the next accepted piece.
+    private(set) var pendingWindowReleaseEnergy = 0.0
+    private(set) var pendingWindowSeparationRelease = 0.0
     /// Committed input time (it equals `time`); written only together with the body state, so a failed piece leaves it.
     private(set) var inputTime: Double = 0.0
     private(set) var inputs: InputSchedule
@@ -1141,6 +1146,7 @@ struct World {
         self.pairAdmitted = Array(repeating: Array(repeating: true, count: configuration.obstacles.count + configuration.windows.count), count: bodies.count)
         self.obstacleOffsets = configuration.obstacles.map { $0.offset(at: 0.0) }
         self.windowIntervals = configuration.windows.map { $0.interval(at: 0.0) }
+        self.pendingWindowResamples = Array(repeating: 0.0, count: configuration.windows.count)
         self.configuration = configuration
         self.inputs = InputSchedule(holdMode: configuration.inputHoldMode, grabs: kernels.map(\.grab), at: 0.0)
         self.softness = Array(repeating: WorldSoftnessState(), count: kernels.count)
@@ -2999,6 +3005,7 @@ struct World {
         guard Self.windowIsValid(window) else { throw WorldInputError.invalidWindow(window: configuration.windows.count) }
         configuration.windows.append(window)
         windowIntervals.append(window.interval(at: obstacleTime))
+        pendingWindowResamples.append(0.0)
         for b in bodies.indices { pairAdmitted[b].append(false) }
         let k = externalCount - 1
         if configuration.windowSeparation { pendingInsertedWindows.append(k) }
@@ -3010,6 +3017,61 @@ struct World {
             if configuration.windowSeparation { pairFilter.insertedSeparation += windowSeparationEnergy(body: b, external: k, positions: positions, frames: frames) }
         }
         return k
+    }
+
+    /// Replace one window's completed history with a single segment from the committed rectangle to `rectangle`.
+    /// The caller supplies the next simulation-time boundary; a discontinuity or radius/layer change uses removal and
+    /// insertion instead. Re-basing the interval also re-bases the reverse-integral split and books its potential jump.
+    mutating func streamWindow(at index: Int, rectangle: WindowRectangle, until endTime: Double) throws {
+        guard configuration.windows.indices.contains(index), endTime.isFinite, endTime > obstacleTime else {
+            throw WorldInputError.invalidWindow(window: index)
+        }
+        let old = configuration.windows[index]
+        let current = old.rectangle(at: obstacleTime)
+        let replacement = KinematicWindow(radius: old.radius, keyframes: [
+            WindowKeyframe(time: obstacleTime, rectangle: current),
+            WindowKeyframe(time: endTime, rectangle: rectangle)
+        ], layer: old.layer)
+        guard Self.windowIsValid(replacement) else { throw WorldInputError.invalidWindow(window: index) }
+        let external = quadratures.count + index
+        let positions = bodies.map(\.kernel.state.positions)
+        let before = configuration.diagnostics.ledger ? externalEnergy(positions: positions, external: committedExternal, obstacle: external) : 0.0
+        configuration.windows[index] = replacement
+        windowIntervals[index] = replacement.interval(at: obstacleTime)
+        if configuration.diagnostics.ledger {
+            let after = externalEnergy(positions: positions, external: committedExternal, obstacle: external)
+            pendingWindowResamples[index] += after - before
+        }
+    }
+
+    /// Remove a disappeared window at a committed boundary. External indices above it shift by one; old indexed
+    /// diagnostic histories are discarded. The removed contact and deferred separation potentials are booked once on
+    /// the next accepted piece, while all other windows and body inputs retain their committed state.
+    mutating func removeWindow(at index: Int) throws {
+        guard configuration.windows.indices.contains(index) else { throw WorldInputError.invalidWindow(window: index) }
+        discardPendingRetreatFrame()
+        let external = quadratures.count + index
+        let frames = committedExternal
+        let positions = bodies.map(\.kernel.state.positions)
+        if configuration.diagnostics.ledger {
+            pendingWindowReleaseEnergy -= externalEnergy(positions: positions, external: frames, obstacle: external)
+            pendingWindowReleaseEnergy += pendingWindowResamples[index]
+            if configuration.windowSeparation && !pendingInsertedWindows.contains(external) {
+                pendingWindowSeparationRelease -= bodies.indices.reduce(0.0) { total, body in
+                    total + (!pairAdmitted[body][external] && externalPairFilter(body: body, external: external, pairFilter)
+                        ? windowSeparationEnergy(body: body, external: external, positions: positions, frames: frames) : 0.0)
+                }
+            }
+        }
+        configuration.windows.remove(at: index)
+        windowIntervals.remove(at: index)
+        pendingWindowResamples.remove(at: index)
+        for body in bodies.indices { pairAdmitted[body].remove(at: external) }
+        pendingInsertedWindows = pendingInsertedWindows.compactMap { $0 == external ? nil : ($0 > external ? $0 - 1 : $0) }
+        recomputePendingInsertedWindowSeparation()
+        pairEvents = []
+        pairFilter.transitions = []
+        retreat.lastReadings = []
     }
 
     // MARK: Segment advance
@@ -3115,7 +3177,7 @@ struct World {
         let transitions = trial.advancePairStates(x0: x0, frames: frames0)
         let admissions = transitions.externalAdmissions
         let diagnostics = configuration.diagnostics
-        var resampleEnergy = diagnostics.ledger ? 0.0 : .nan
+        var resampleEnergy = diagnostics.ledger ? pendingWindowResamples.reduce(0.0, +) : .nan
         if diagnostics.ledger && intervals != windowIntervals {
             let old = committedExternal
             for k in configuration.windows.indices where old[quadratures.count + k].corners != frames0[quadratures.count + k].corners {
@@ -3301,6 +3363,7 @@ struct World {
         trial.obstacleTime = t1
         trial.obstacleOffsets = w1
         trial.windowIntervals = intervals
+        trial.pendingWindowResamples = Array(repeating: 0.0, count: trial.configuration.windows.count)
         trial.inputTime = t1
         trial.inputStartFills = trial.bodies.map(\.kernel.fill)
         trial.inputStartGrabs = trial.bodies.map(\.kernel.grab)
@@ -3338,6 +3401,10 @@ struct World {
         diagnostic.admissionEnergy = admissions.reduce(0.0) { $0 + ($1.energy ?? 0.0) } + transitions.admissionEnergy
         diagnostic.deferredPairs = deferredExternalPairs
         transitions.apply(to: &diagnostic, world: self)
+        diagnostic.releaseEnergy += pendingWindowReleaseEnergy
+        diagnostic.separationRelease += pendingWindowSeparationRelease
+        pendingWindowReleaseEnergy = 0.0
+        pendingWindowSeparationRelease = 0.0
         diagnostic.polylineLegs = accepted.polylineLegs
         diagnostic.chordEvent = accepted.polylineLegs > 0 ? accepted.chord?.event : nil
         diagnostic.inputTime = inputTime

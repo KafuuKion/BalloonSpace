@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4989,7 +4989,7 @@
+@@ -5056,7 +5056,7 @@
                      switch old {
                      case .admitted:
                          let energy = bodyPairEnergy(a, b, positions: x0)
