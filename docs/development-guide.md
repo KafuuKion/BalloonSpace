@@ -1006,6 +1006,8 @@ rototype/candidate-pressure-neck-2026-09-23/README.md`及`docs/handoff/v2-pressu
 
 296. **2.x P3-J rabbit-cookie颈部链渲染退化门（2026-09-26）。** 颈部链使rabbit-cookie球身外接框变高，按整球外接框面积计算的渲染退化阈值把与round逐点相同的颈管小正面积三角误记为翻转。`BalloonRenderMesh`现对原相对阈值加颈部链round标准态绝对阈值上限1.3263122460256524e-6m²，仍将负面积三角判为翻转；物理网格和顶点不变。以颈部链分支的同一rabbit-cookie资产对照，残留记录由84降到3，3个均为认证容许的结口薄片；合并源码`RenderMeshTests`5/5短门通过。颈部链资产尚未合入App，实际离屏画面与动态形变待后续验收。合并提交`54fd880`，证据见`data/investigations/rehaul-2026-09/behavior-prototype/p3j-rabbit-render-2026-09-26/README.md`。
 
+297. **2.x红控提速工具与Q77退役登记（2026-09-26）。** 新runner提供旧全门判定、只跑登记击杀门且首败即停、基线对象复用并仅重编变异文件三种模式；默认最多4路、逐项留原始日志与计时、可在输入哈希和提交一致时续跑。旧提交上6种补丁目标各有定向样本，R2单项连基线编译减时41.6%，复用基线对象后该项减时79.7%；这不是全量提速验收。当前主线342项补丁静态盘点全部可应用、无变异与击杀门同时相同的重复项。按Q77把只依赖液体水内容物的RD26、RD27、RD28、RD29、RD37在登记表标为退役，保留补丁与GS14历史门，默认活动337项，显式包含退役时342项；阻止误接受水内容物的RE12仍活动。登记表重生器保留这5项退役标记，重生输出与当前登记表逐字相同。旧P3-HOLD-RED的316项已全过；新旧同提交316项判定对照、342项当前提交对照及全量耗时至少减半验收仍按需求方要求暂缓。工具合并提交`5be2412`；证据与过目清单见`data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/README.md`及`data/q77-retired-controls.tsv`。
+
 ## 5. P2 详细规格：资产管线balloonc
 
 核心算法已由`BalloonMeshKit`实现（见4.1与10.3）；外围`balloonc`也已于2026-09-15由核心模块agent实现（4.1决策43），七个形状全部生成（round、heart、bunny、donut、treble、notes、rabbit-cookie；treble于2026-09-15随决策67、69收敛）。本节其余为验收口径。

@@ -206,4 +206,15 @@ for name, (fault, gate) in p3f_rows.items():
     lines.append("\t".join([name, "P3-F", "-", fault, gate, "phase3-p3f-softness-2026-09-26/README.md", "新增（tools/manual/%s.py）" % name]))
 for name, (fault, gate) in p3d3_rows.items():
     lines.append("\t".join([name, "P3-D3", "-", fault, gate, "phase3-p3d3-2026-09-26/README.md", "新增（phase3-p3d3-2026-09-26/math/red/%s.py）" % name]))
+q77_retired = {
+    "RD26": "2.0.0不提供水内容物，非零液体体积的充盈映射不在产品范围",
+    "RD27": "2.0.0不提供水内容物，非零液体体积的气量目标不在产品范围",
+    "RD28": "2.0.0不提供水内容物，液体质量项不在产品范围",
+    "RD29": "无液体时standardGasGoal等于standardMoles，故障仅在非零液体体积下可见",
+    "RD37": "无液体时standardGasGoal等于standardMoles，故障仅在非零液体体积下可见",
+}
+for index, line in enumerate(lines):
+    name = line.split("\t", 1)[0]
+    if name in q77_retired:
+        lines[index] = line + "；【退役Q77】" + q77_retired[name]
 open(out, "w").write("\n".join(lines) + "\n")
