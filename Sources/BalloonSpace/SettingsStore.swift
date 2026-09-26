@@ -185,6 +185,8 @@ final class SettingsStore {
         p.boundaryMode = s.multiDisplayMode
         p.balloonFrictionSlider = s.balloonFriction
         p.windowFrictionSlider = s.windowFriction
+        p.handRotationOptions = HandRotationOptions(allowRotationWhileMoving: s.allowRotationWhileMoving,
+                                                    allowSpinWhileGrabbed: s.allowSpinWhileGrabbed)
         p.autoTieOnInflate = s.autoTieOnInflate
         p.shapeSizeScale = s.shapeSizeScale
         p.shapeNeckSoftnessDefault = s.shapeNeckSoftnessDefault

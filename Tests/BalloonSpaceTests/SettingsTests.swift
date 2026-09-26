@@ -174,6 +174,43 @@ final class SettingsTests: XCTestCase {
         try? FileManager.default.removeItem(at: dir)
     }
 
+    func testQ62RotationChoicesDefaultAndPersistIndependently() throws {
+        let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"schemaVersion":9,"softness":42}"#.utf8))
+        XCTAssertTrue(old.allowRotationWhileMoving)
+        XCTAssertTrue(old.allowSpinWhileGrabbed)
+
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = SettingsStore(directory: dir)
+        store.update {
+            $0.allowRotationWhileMoving = false
+            $0.allowSpinWhileGrabbed = true
+        }
+        let file = dir.appendingPathComponent("settings.json")
+        let deadline = Date().addingTimeInterval(5)
+        while !FileManager.default.fileExists(atPath: file.path) && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+        }
+        let stored = try JSONDecoder().decode(AppSettings.self, from: Data(contentsOf: file))
+        XCTAssertFalse(stored.allowRotationWhileMoving)
+        XCTAssertTrue(stored.allowSpinWhileGrabbed)
+        let reloaded = SettingsStore(directory: dir)
+        XCTAssertFalse(reloaded.settings.allowRotationWhileMoving)
+        XCTAssertTrue(reloaded.settings.allowSpinWhileGrabbed)
+        let mapped = reloaded.physicsSettings.effectiveHandRotationOptions
+        XCTAssertFalse(mapped.allowRotationWhileMoving)
+        XCTAssertTrue(mapped.allowSpinWhileGrabbed)
+
+        // Old WorldCommand.applySettings payloads have no handRotationOptions key. Optional storage keeps decoding
+        // compatible, while the effective default remains the Q62 "both allowed" choice.
+        let legacyPayload = try JSONEncoder().encode(PhysicsSettings())
+        let legacyObject = try XCTUnwrap(JSONSerialization.jsonObject(with: legacyPayload) as? [String: Any])
+        XCTAssertNil(legacyObject["handRotationOptions"])
+        let legacyPhysics = try JSONDecoder().decode(PhysicsSettings.self, from: legacyPayload)
+        XCTAssertTrue(legacyPhysics.effectiveHandRotationOptions.allowRotationWhileMoving)
+        XCTAssertTrue(legacyPhysics.effectiveHandRotationOptions.allowSpinWhileGrabbed)
+    }
+
     func testLiquidSurfaceVisibilityDefaultsOnAndSurvivesReload() throws {
         XCTAssertTrue(AppSettings().liquidSurfaceVisible)
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
