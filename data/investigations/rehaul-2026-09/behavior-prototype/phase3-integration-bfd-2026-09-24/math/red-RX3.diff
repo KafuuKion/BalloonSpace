@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4313,7 +4313,7 @@
+@@ -4478,7 +4478,7 @@
              for a in layout.bodyIndices.indices {
                  // Only admitted body pairs (phase 3 C-a): an excluded pair is in no energy and not in one island, a deferred
                  // pair carries E_sep instead of the barrier (design A.3; the frame layout indexes bodies as the World does).

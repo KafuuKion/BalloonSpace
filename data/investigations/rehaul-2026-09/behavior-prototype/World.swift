@@ -477,6 +477,30 @@ struct InputSchedule {
         switchedGrabs = Array(repeating: nil, count: grabs.count)
     }
 
+    mutating func appendBody(grab: GrabConstraint?, at time: Double) {
+        grabTargets.append(grab.map { PiecewiseLinearInput($0.target, at: time) })
+        fillRates.append(PiecewiseConstantRateInput())
+        softnessValues.append(PiecewiseLinearInput(50.0, at: time))
+        softnessResponseRatios.append(PiecewiseLinearInput(1.0, at: time))
+        softnessFrozenMixes.append(PiecewiseLinearInput(0.0, at: time))
+        pendingGrabTargets.append(nil)
+        pendingFills.append(nil)
+        grabSwitched.append(false)
+        switchedGrabs.append(nil)
+    }
+
+    mutating func removeBody(at body: Int) {
+        grabTargets.remove(at: body)
+        fillRates.remove(at: body)
+        softnessValues.remove(at: body)
+        softnessResponseRatios.remove(at: body)
+        softnessFrozenMixes.remove(at: body)
+        pendingGrabTargets.remove(at: body)
+        pendingFills.remove(at: body)
+        grabSwitched.remove(at: body)
+        switchedGrabs.remove(at: body)
+    }
+
     /// Grab command for `body` whose Kernel grab is `current`. A target move of the same grab is a scheduled input (held at
     /// once in hold mode); anything else is a discrete event that replaces the channel and is recorded for the input work.
     /// Returns the grab the Kernel must hold now.
@@ -559,6 +583,7 @@ enum WorldInputError: Error, Equatable {
     case obstacleInsideBodyMaterial(obstacle: Int, body: Int)
     case bodyBelowGround(body: Int)
     case invalidWeightRatio(body: Int)
+    case invalidBodyIndex(Int)
     /// `KernelParameters.dampingRate` is a uniform velocity decay in the inertial target; every 2.x model sets it to 0.
     case nonzeroDampingRate(body: Int)
     /// A friction coefficient is negative or not finite, or the creep speed is not positive and finite.
@@ -1045,6 +1070,8 @@ struct World {
     private(set) var pairAdmitted: [[Bool]]
     /// Every deferral and admission, in order; written with the body state.
     private(set) var pairEvents: [WorldPairEvent] = []
+    /// Windows inserted since the last committed piece, for revaluing pending separation when bodies are born or removed.
+    private(set) var pendingInsertedWindows: [Int] = []
     /// Committed input time (it equals `time`); written only together with the body state, so a failed piece leaves it.
     private(set) var inputTime: Double = 0.0
     private(set) var inputs: InputSchedule
@@ -1091,36 +1118,8 @@ struct World {
         guard layers.map({ $0.count == kernels.count }) ?? true else { throw WorldInputError.invalidLayers }
         var bodies: [WorldBody] = []
         for (index, given) in kernels.enumerated() {
-            var kernel = given
-            try configuration.boundaryDrag?.apply(to: &kernel)
-            guard configuration.inflationReferenceMode == .sharedGeometry
-                || (configuration.areaCoupling == .sharedCavity && kernel.reference.inflationReferenceGeometry != nil) else {
-                throw WorldInputError.inflationReferenceModeUnsupported(body: index)
-            }
-            guard kernel.reference.angleConstraints.isEmpty else { throw WorldInputError.angleConstraintsUnsupported(body: index) }
-            guard let mu = kernel.reference.triangleConstraints.first?.shearModulusMu2D else {
-                throw WorldInputError.missingShearModulus(body: index)
-            }
-            guard kernel.reference.triangleConstraints.allSatisfy({ $0.shearModulusMu2D == mu }) else {
-                throw WorldInputError.nonUniformShearModulus(body: index)
-            }
-            guard kernel.grab?.compliance != 0.0 else { throw WorldInputError.zeroComplianceGrab(body: index) }
-            guard kernel.parameters.dampingRate == 0.0 else { throw WorldInputError.nonzeroDampingRate(body: index) }
-            guard kernel.topologyIsValid(positions: kernel.state.positions, checkOrientation: true) else {
-                throw WorldInputError.bodyTopologyInvalid(body: index)
-            }
             let weightRatio = weightRatios?[index] ?? 1.0
-            guard weightRatio.isFinite else { throw WorldInputError.invalidWeightRatio(body: index) }
-            bodies.append(WorldBody(
-                kernel: kernel,
-                shearModulusMu2D: mu,
-                weightRatio: weightRatio,
-                boundaryWeights: BoundaryIntegratedContact.referenceWeights(
-                    restPositions: kernel.reference.restPositions, rings: kernel.reference.rings,
-                    particleCount: kernel.state.positions.count
-                ),
-                boundaryVertices: kernel.reference.rings.flatMap(\.indices)
-            ))
+            bodies.append(try Self.makeBody(given, index: index, configuration: configuration, weightRatio: weightRatio))
         }
         for (index, obstacle) in configuration.obstacles.enumerated() {
             guard Self.obstacleIsValid(obstacle) else { throw WorldInputError.invalidObstacle(obstacle: index) }
@@ -1157,6 +1156,129 @@ struct World {
             for k in 0..<externalCount where !externalPairFilter(body: b, external: k, pairFilter) { pairAdmitted[b][k] = false }
         }
         try validateInitialState()
+    }
+
+    /// The same per-body validation and drag pass-down for construction and runtime birth.
+    private static func makeBody(_ given: Kernel, index: Int, configuration: WorldConfiguration, weightRatio: Double) throws -> WorldBody {
+        var kernel = given
+        try configuration.boundaryDrag?.apply(to: &kernel)
+        guard configuration.inflationReferenceMode == .sharedGeometry
+            || (configuration.areaCoupling == .sharedCavity && kernel.reference.inflationReferenceGeometry != nil) else {
+            throw WorldInputError.inflationReferenceModeUnsupported(body: index)
+        }
+        guard kernel.reference.angleConstraints.isEmpty else { throw WorldInputError.angleConstraintsUnsupported(body: index) }
+        guard let mu = kernel.reference.triangleConstraints.first?.shearModulusMu2D else {
+            throw WorldInputError.missingShearModulus(body: index)
+        }
+        guard kernel.reference.triangleConstraints.allSatisfy({ $0.shearModulusMu2D == mu }) else {
+            throw WorldInputError.nonUniformShearModulus(body: index)
+        }
+        guard kernel.grab?.compliance != 0.0 else { throw WorldInputError.zeroComplianceGrab(body: index) }
+        guard kernel.parameters.dampingRate == 0.0 else { throw WorldInputError.nonzeroDampingRate(body: index) }
+        guard kernel.topologyIsValid(positions: kernel.state.positions, checkOrientation: true) else {
+            throw WorldInputError.bodyTopologyInvalid(body: index)
+        }
+        guard weightRatio.isFinite else { throw WorldInputError.invalidWeightRatio(body: index) }
+        return WorldBody(
+            kernel: kernel,
+            shearModulusMu2D: mu,
+            weightRatio: weightRatio,
+            boundaryWeights: BoundaryIntegratedContact.referenceWeights(
+                restPositions: kernel.reference.restPositions, rings: kernel.reference.rings,
+                particleCount: kernel.state.positions.count
+            ),
+            boundaryVertices: kernel.reference.rings.flatMap(\.indices)
+        )
+    }
+
+    /// Birth at the committed boundary. Existing bodies and their scheduled inputs are retained exactly. All new contact
+    /// pairs start deferred, so an overlap at birth enters neither CCD nor the barrier until a later legal piece start.
+    /// Product IDs are owned by the facade; the returned index may change after a later `removeBody`.
+    mutating func insertBody(_ kernel: Kernel, weightRatio: Double = 1.0, layer: WorldLayer = .normal) throws -> Int {
+        let index = bodies.count
+        let body = try Self.makeBody(kernel, index: index, configuration: configuration, weightRatio: weightRatio)
+        discardPendingRetreatFrame()
+        bodies.append(body)
+        inputs.appendBody(grab: body.kernel.grab, at: inputTime)
+        softness.append(WorldSoftnessState())
+        inputStartFills.append(body.kernel.fill)
+        inputStartGrabs.append(body.kernel.grab)
+        hands.appendBody()
+        pairFilter.layers.append(layer)
+        pairFilter.removing.append(false)
+        for row in pairFilter.bodyAdmitted.indices { pairFilter.bodyAdmitted[row].append(false) }
+        pairFilter.bodyAdmitted.append(Array(repeating: false, count: bodies.count))
+        pairFilter.groundAdmitted.append(false)
+        pairFilter.pendingLayers.append(nil)
+        pairFilter.pendingRemoving.append(nil)
+        pairAdmitted.append(Array(repeating: false, count: externalCount))
+        if !gas.cells.isEmpty {
+            gas.cells.append(nil)
+            gas.channels.append(GasRateChannel())
+        }
+        retreat.states.append(P3RetreatState())
+        retreat.disabled.append(false)
+        retreat.commands.append([])
+        retreat.pendingDisabled.append(nil)
+        retreat.holds.append(nil)
+        retreat.lastReadings = []
+        let positions = bodies.map(\.kernel.state.positions)
+        let frames = committedExternal
+        for k in 0..<externalCount where externalPairFilter(body: index, external: k, pairFilter) {
+            let check = pairBlock(body: index, external: k, positions: positions, frames: frames)
+            pairEvents.append(WorldPairEvent(time: time, body: index, external: k, admitted: false, block: check.block, energy: check.energy))
+        }
+        recomputePendingInsertedWindowSeparation()
+        return index
+    }
+
+    /// Physically removes a body after the facade decides its removal animation has left the display. Pending input and
+    /// contact state of every surviving body shifts with its index; per-index diagnostic histories start a new epoch.
+    mutating func removeBody(at body: Int) throws {
+        guard bodies.indices.contains(body) else { throw WorldInputError.invalidBodyIndex(body) }
+        discardPendingRetreatFrame()
+        bodies.remove(at: body)
+        inputs.removeBody(at: body)
+        softness.remove(at: body)
+        inputStartFills.remove(at: body)
+        inputStartGrabs.remove(at: body)
+        hands.removeBody(at: body)
+        pairFilter.layers.remove(at: body)
+        pairFilter.removing.remove(at: body)
+        pairFilter.bodyAdmitted.remove(at: body)
+        for row in pairFilter.bodyAdmitted.indices { pairFilter.bodyAdmitted[row].remove(at: body) }
+        pairFilter.groundAdmitted.remove(at: body)
+        pairFilter.pendingLayers.remove(at: body)
+        pairFilter.pendingRemoving.remove(at: body)
+        pairFilter.transitions = []
+        pairAdmitted.remove(at: body)
+        pairEvents = []
+        if !gas.cells.isEmpty {
+            gas.cells.remove(at: body)
+            gas.channels.remove(at: body)
+        }
+        gas.events = []
+        if !gasPieceMaps.isEmpty { gasPieceMaps.remove(at: body) }
+        retreat.states.remove(at: body)
+        retreat.disabled.remove(at: body)
+        retreat.commands.remove(at: body)
+        retreat.pendingDisabled.remove(at: body)
+        retreat.holds.remove(at: body)
+        retreat.events = []
+        retreat.lastReadings = []
+        recomputePendingInsertedWindowSeparation()
+    }
+
+    private mutating func recomputePendingInsertedWindowSeparation() {
+        guard configuration.windowSeparation else { return }
+        let frames = committedExternal
+        let positions = bodies.map(\.kernel.state.positions)
+        pairFilter.insertedSeparation = pendingInsertedWindows.reduce(0.0) { total, k in
+            total + bodies.indices.reduce(0.0) { sum, b in
+                sum + (externalPairFilter(body: b, external: k, pairFilter)
+                    ? windowSeparationEnergy(body: b, external: k, positions: positions, frames: frames) : 0.0)
+            }
+        }
     }
 
     static func pairShearModulus(_ first: Double, _ second: Double) -> Double {
@@ -2576,6 +2698,7 @@ struct World {
     /// Stored potential of a state: every energy term of the implicit objective except inertia, drag and material
     /// dissipation (target = start = positions), including self, cross-body, external and ground contact.
     func storedEnergy(positions bodyPositions: [[Vec2]], external: [ExternalFrame]? = nil) -> Double {
+        if bodies.isEmpty { return 0.0 }
         let external = external ?? committedExternal
         let layout = makeLayout(bodyIndices: Array(bodies.indices), external: external)
         let positions = islandPositions(layout: layout, bodyPositions: bodyPositions, external: external)
@@ -2729,6 +2852,7 @@ struct World {
     /// (the later legs keep W1 and add no external work). A chord rejected only for a cross-body corner cut therefore
     /// keeps the chord integral, independent of z; where the chord meets k the booked value depends on z (W38).
     func segmentLedger(x0: [[Vec2]], x1: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame], h: Double, polylineSeed: [[Vec2]]? = nil) -> (external: Double, path: Double, drag: Double, material: Double, jetAir: Double) {
+        if bodies.isEmpty { return (0.0, 0.0, 0.0, 0.0, 0.0) }
         var external = 0.0
         var path = 0.0
         for k in w0.indices where w0[k].translation.map({ $0 != w1[k].translation }) ?? (w0[k].nodes != w1[k].nodes) {
@@ -2877,6 +3001,7 @@ struct World {
         windowIntervals.append(window.interval(at: obstacleTime))
         for b in bodies.indices { pairAdmitted[b].append(false) }
         let k = externalCount - 1
+        if configuration.windowSeparation { pendingInsertedWindows.append(k) }
         let frames = committedExternal
         let positions = bodies.map(\.kernel.state.positions)
         for b in bodies.indices where externalPairFilter(body: b, external: k, pairFilter) {
@@ -3605,6 +3730,46 @@ struct HandInputs {
         switchedAnchors = none
         committed = none
         pieceDamping = Array(repeating: Array(repeating: nil, count: bodyCount), count: HandKind.allCases.count)
+    }
+
+    mutating func appendBody() {
+        orientation.append(nil)
+        orientationTarget.append(0.0)
+        orientationTargetRate.append(0.0)
+        committedOrientation.append(nil)
+        committedOrientationTarget.append(0.0)
+        orientationSwitched.append(false)
+        pieceOrientation.append(nil)
+        pinned.append(false)
+        for kind in HandKind.allCases.indices {
+            anchors[kind].append(nil)
+            channels[kind].append(nil)
+            pending[kind].append(nil)
+            switched[kind].append(false)
+            switchedAnchors[kind].append(nil)
+            committed[kind].append(nil)
+            pieceDamping[kind].append(nil)
+        }
+    }
+
+    mutating func removeBody(at body: Int) {
+        orientation.remove(at: body)
+        orientationTarget.remove(at: body)
+        orientationTargetRate.remove(at: body)
+        committedOrientation.remove(at: body)
+        committedOrientationTarget.remove(at: body)
+        orientationSwitched.remove(at: body)
+        pieceOrientation.remove(at: body)
+        pinned.remove(at: body)
+        for kind in HandKind.allCases.indices {
+            anchors[kind].remove(at: body)
+            channels[kind].remove(at: body)
+            pending[kind].remove(at: body)
+            switched[kind].remove(at: body)
+            switchedAnchors[kind].remove(at: body)
+            committed[kind].remove(at: body)
+            pieceDamping[kind].remove(at: body)
+        }
     }
 
     /// The anchor that enters the energy: none for the grab of a pinned body.
@@ -4919,6 +5084,7 @@ extension World {
             record.separationAdmission += pairFilter.insertedSeparation
             pairFilter.insertedSeparation = 0.0
         }
+        pendingInsertedWindows = []
         pairFilter.transitions.append(contentsOf: record.transitions)
         return record
     }
@@ -6132,8 +6298,7 @@ extension World {
 
     /// Runs the controller for every body in index order (one RNG) on the committed state and issues the layer commands of
     /// its events; the result waits in `retreat.pending` and is committed with the first piece of the frame.
-    mutating func prepareRetreatFrame(dt: Double) {
-        guard let settings = configuration.retreat?.settings else { return }
+    private mutating func discardPendingRetreatFrame() {
         // Review H1: an earlier attempt of this frame failed before its first piece committed; its layer commands are still
         // waiting in `pendingLayers`. Withdraw those it wrote (unless another command replaced them since), so that the
         // recomputed step, which may decide differently (new commands, another dt), issues the only layer command.
@@ -6143,6 +6308,11 @@ extension World {
             }
             retreat.pending = nil
         }
+    }
+
+    mutating func prepareRetreatFrame(dt: Double) {
+        guard let settings = configuration.retreat?.settings else { return }
+        discardPendingRetreatFrame()
         let external = committedExternal
         let layout = makeLayout(bodyIndices: Array(bodies.indices), external: external)
         let positions = islandPositions(layout: layout, bodyPositions: bodies.map(\.kernel.state.positions), external: external)

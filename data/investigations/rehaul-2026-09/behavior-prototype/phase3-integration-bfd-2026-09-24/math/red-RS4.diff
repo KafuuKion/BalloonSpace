@@ -1,11 +1,11 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1178,3 +1178,3 @@
+@@ -1300,3 +1300,3 @@
          if target < P3SoftnessResponse.freezeThreshold && softness[body].frozenMix == 0.0 && softness[body].snapshot == nil {
 -            captureSoftnessSnapshot(body: body)
 +            // Wrong: postpone the snapshot until the ramp crosses s_f.
          }
-@@ -1219,4 +1219,5 @@
+@@ -1341,4 +1341,5 @@
              let softnessValue = value(inputs.softnessValues[b])
 -            let response = value(inputs.softnessResponseRatios[b])
 +            let response = P3SoftnessResponse.responseTensionRatio(softnessValue)

@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3967,7 +3967,7 @@
+@@ -4132,7 +4132,7 @@
      func pieceIncrement(_ positions: [Vec2], piece: OrientationPiece) -> Double {
          let value = z(positions)
          let s = piece.startZ

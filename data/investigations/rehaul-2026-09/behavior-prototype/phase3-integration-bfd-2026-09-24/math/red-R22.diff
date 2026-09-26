@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2760,7 +2760,7 @@
+@@ -2884,7 +2884,7 @@
                  jetAir -= Vec2.dot(isotropic + formDrag.windGradient[particle], air)
              }
          }

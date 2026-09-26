@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3490,7 +3490,7 @@
+@@ -3615,7 +3615,7 @@
          let coefficients = defaultCoefficients(mass: inertialMass(kernel), gravity: gravity)
          return HandAnchor(
              particles: anchor.particles, weights: anchor.weights, target: point, stiffness: coefficients.stiffness,

@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5235,7 +5235,7 @@
+@@ -5401,7 +5401,7 @@
      /// D_w follows I(x0) through the masses).
      private mutating func finishMassUpdate(body b: Int, before: ParticleState) {
          if b < retreat.holds.count, let hold = retreat.holds[b], before.inverseMasses != bodies[b].kernel.state.inverseMasses {

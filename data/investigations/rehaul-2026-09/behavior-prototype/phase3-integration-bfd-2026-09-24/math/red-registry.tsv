@@ -32,7 +32,7 @@ R30	P3-B	R30	窗口节点位移全部取第一个节点的位移（把resize当�
 R31	P3-B	R31	ΔE_resample不记账	W33	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R31.diff）
 R32	P3-B	R32	弧上内部顶点放在半径r而不是r/cos(θ/2)（内接）	W27 W29	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R32.diff）
 R33	P3-B	R33	重力不乘`weightRatio`	W34	world-contact-phase2-2026-09-23/README.md	手工重生（tools/manual/R33.py；P3-E1把惯性目标移进World.inertialTarget，集成ACD的删去行已不存在，改动行改在其均匀路径的return上，故障相同）
-R34	P3-B	R34	`insertWindow`把新对直接记为已加入（任务要求的「不延迟直接加入」）	W35 W51	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R34.diff）
+R34	P3-B	R34	`insertWindow`把新对直接记为已加入（任务要求的「不延迟直接加入」）	W35 W51	world-contact-phase2-2026-09-23/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-R34.diff相同）
 R35	P3-B	R35	跨球目标图只用外环，孔环不作为E_AB的目标	W36	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R35.diff）
 R36	P3-B	R36	加入检查去掉「球边界点在多边形内」	W35 W51	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R36.diff）
 R37	P3-B	R37	窗口CCD点对表不按加入状态过滤	W35 W51	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R37.diff）
@@ -52,7 +52,7 @@ R50	P3-B	R50	片内插值帧的权重取W1	W32	world-contact-phase2-2026-09-23/R
 R51	P3-B	R51	片内插值帧的窗口矩形取W1（宽相与真实SDF用终点矩形）	W32	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R51.diff）
 R52	P3-B	R52	求解折线只记每个岛的最后一个迭代点	W37	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R52.diff）
 R53	P3-B	R53	折线认证时路径外功一律沿seed段（审查前的规则）	W38	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R53.diff）
-R54	P3-B	R54	R-P3-0a：删去dampingRate守卫	W44	phase3-p3-0-2026-09-24/README.md	上下文匹配（集成ACD的red-R54.diff）
+R54	P3-B	R54	R-P3-0a：删去dampingRate守卫	W44	phase3-p3-0-2026-09-24/README.md	手工重生（tools/manual/R54.py；N1提取运行期出生共用的makeBody，原阻尼守卫缩进变化，仍移除此守卫）
 R55	P3-B	R55	R-P3-0b：`InputSchedule`强制零阶保持	W39 W41 W42 W43 W45 W47 W50	phase3-p3-0-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-R55.diff相同）
 R56	P3-B	R56	输入在段起点取值（fill积分到t0、目标取u(t0)）	W39 W41 W42 W43 W45 W49 W50	phase3-p3-0-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-R56.diff相同）
 R57	P3-B	R57	失败段仍推进inputTime（拆分前`inputTime+=h`）	W42	phase3-p3-0-2026-09-24/README.md	手工重生（tools/manual/R57.py；Newton上限NB-I3：808333c给advance、advancePiece加了失败链参数failed，集成ACD的版本上下文不符打不上，它是纯插入、不能按删去行重锚；插在case .failed(let record)之后，改动行与集成ACD的版本相同）
@@ -70,7 +70,7 @@ R68	P3-B	R68	`grabForces`用偏移1mm的目标	W39 W50	phase3-p3-0-2026-09-24/RE
 R69	P3-B	R69	无新命令的帧首把抓取斜坡冻结在u(inputTime)	W42	phase3-p3-0-2026-09-24/README.md	上下文匹配（集成ACD的red-R69.diff）
 R70	P3-B	R70	无新命令的帧首清掉残留的fill速率	W42	phase3-p3-0-2026-09-24/README.md	上下文匹配（集成ACD的red-R70.diff）
 R71	P3-B	R71	`commandGrab`不比较柔度（换柔度被当成目标移动）	W39 W45	phase3-p3-0-2026-09-24/README.md	上下文匹配（集成ACD的red-R71.diff）
-R72	P3-B	R72	dampingRate守卫改成阈值`<=1.0`	W44	phase3-p3-0-2026-09-24/README.md	上下文匹配（集成ACD的red-R72.diff）
+R72	P3-B	R72	dampingRate守卫改成阈值`<=1.0`	W44	phase3-p3-0-2026-09-24/README.md	手工重生（tools/manual/R72.py；N1提取运行期出生共用的makeBody，原阻尼守卫缩进变化，仍改为<=1.0）
 R73	P3-B	R73	gasInputWork对整个增量势求导（含D_mat，审查前的定义）	W43 W50	phase3-p3-0-2026-09-24/README.md	上下文匹配（BFD分支的red-R73.diff）；集成ACD的版本在合并后的源码上下文不符打不上，其改动行与BFD分支的版本相同
 R74	P3-B	R74	离散事件按g0与g1的顶点与柔度是否相同判断（审查前的实现）	W45	phase3-p3-0-2026-09-24/README.md	上下文匹配（集成ACD的red-R74.diff）
 R75	P3-B	R75	缓存键缺后端与阻力耦合	W46	perf-opt-2026-09-24/README.md	上下文匹配（集成ACD的red-R75.diff）

@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3210,7 +3210,7 @@
+@@ -3335,7 +3335,7 @@
          diagnostic.windowRectangles = configuration.windows.map { $0.rectangle(at: t1) }
          diagnostic.windowIntervals = intervals
          diagnostic.pairAdmissions = admissions

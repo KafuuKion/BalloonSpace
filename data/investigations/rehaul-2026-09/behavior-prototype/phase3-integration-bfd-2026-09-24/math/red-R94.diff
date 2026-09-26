@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1147,7 +1147,7 @@
+@@ -1146,7 +1146,7 @@
          self.softness = Array(repeating: WorldSoftnessState(), count: kernels.count)
          self.inputStartFills = kernels.map(\.fill)
          self.inputStartGrabs = kernels.map(\.grab)
