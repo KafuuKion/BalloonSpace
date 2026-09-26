@@ -30,7 +30,7 @@ enum BalloonPatternKind: String, Codable, CaseIterable {
 enum PerformanceAction: String, Codable, CaseIterable {
     /// 暂停（同右键菜单）。
     case pause
-    /// 减速：渲染、捕获、演算频率均减半，可多次触发。
+    /// 减速：整个场景的模拟时间减半，渲染、捕获、演算频率也减半，可多次触发（Q65）。
     case slowDown
     /// 中止：关闭渲染窗口释放内存，只留主进程与设置窗口。
     case suspendRender
@@ -383,7 +383,8 @@ struct AppSettings: Codable, Equatable {
     /// 4：渐进阻力深度口径由0.45收到0.20（决策144）。5：球皮手势默认改为「拉扯光标处的点」（决策152）。
     /// 6：出厂预设颜色由三色扩到七色（决策153）。7：过充恢复拆成独立开关（决策157）。
     /// 8：把被`clamped()`钉在下限0.1%的「默认气球大小」放回哨兵值重新回填（决策183，0.10.0 的显示回归）。
-    static let currentSchemaVersion = 8
+    /// 9：Q65把旧的「只降频」改为放慢模拟时间，新默认性能动作改为减速。
+    static let currentSchemaVersion = 9
     var schemaVersion = AppSettings.currentSchemaVersion
 
     // MARK: 通用
@@ -407,7 +408,7 @@ struct AppSettings: Codable, Equatable {
     /// 性能警报缓冲时间，秒，≥0，默认5。
     var performanceAlertBufferSeconds = 5
     var performanceActionNotify = true
-    var performanceAction: PerformanceAction = .pause
+    var performanceAction: PerformanceAction = .slowDown
     /// 窗口追踪模式（Q31）。
     var trackingMode: TrackingModeSetting = .event
     /// 窗口障碍物过滤（Q32）。

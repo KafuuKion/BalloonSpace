@@ -111,6 +111,8 @@ final class SettingsStore {
             // 用户自己把它调到0.1%的情形罕见，而0.1%在屏幕上只有1.5点宽、本来也用不了。
             if abs(s.defaultBalloonSizePercent - 0.1) < 1e-9 { s.defaultBalloonSizePercent = 0 }
         }
+        // 第9版没有可安全迁移的既存值：旧文件中的.pause可能是用户明确选择。
+        // 新默认仅用于新配置和缺字段配置；已有选择继续保留。
         s.schemaVersion = AppSettings.currentSchemaVersion
         return s
     }

@@ -98,7 +98,7 @@ final class PerformanceMonitor {
     private func actionName(_ action: PerformanceAction) -> String {
         switch action {
         case .pause: return "暂停"
-        case .slowDown: return "减速（渲染、捕获、演算频率减半）"
+        case .slowDown: return "减速（整个场景半速运行）"
         case .suspendRender: return "中止（关闭渲染窗口，保留主进程）"
         case .quit: return "退出"
         case .none: return "无（不执行任何动作）"
