@@ -54,7 +54,8 @@ def main() -> None:
     print(f"gate_count_distribution={dict(sorted(Counter(row['gate_count'] for row in entries).items()))}")
     print(f"identical_mutant_groups={[x for x in by_patch.values() if len(x)>1]}")
     print(f"identical_mutant_and_gate_groups={[x for x in by_both.values() if len(x)>1]}")
-    print(f"water_text_matches={[row['name'] for row in entries if re.search(r'水内容物|液体水|liquid content|water content', row['description'], re.I)]}")
+    print(f"water_text_matches={[row['name'] for row in entries if re.search(r'水内容物|液体|liquid|water', row['description'], re.I)]}")
+    print(f"retired_controls={[row['新编号'] for row in registry_rows(registry) if row['状态'] == 'retired']}")
     print(f"inventory={output}")
 
 

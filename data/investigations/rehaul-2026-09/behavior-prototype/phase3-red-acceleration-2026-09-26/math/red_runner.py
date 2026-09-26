@@ -22,6 +22,7 @@ HERE = Path(__file__).resolve().parent
 PROTOTYPE = HERE.parent.parent
 ROOT = PROTOTYPE.parents[3]
 DEFAULT_REGISTRY = PROTOTYPE / "phase3-integration-bfd-2026-09-24/math"
+Q77_RETIRED_MARKER = "【退役Q77】"
 CORE = ["Kernel.swift", "PortableSparseCholesky.swift", "P3ContactMath.swift", "P3GasMediumMath.swift"]
 EXTRA = ["WorldGas.swift", "World.swift", "WorldTests.swift", "probe/AssetAdapter.swift", "probe/Metrics.swift", "candidate-local-inflation/CandidateLocalInflationAdapter.swift", "candidate-shared-inflation-reference/SharedInflationAdapter.swift"]
 
@@ -32,7 +33,13 @@ def sources() -> list[str]:
 
 def registry_rows(registry: Path) -> list[dict[str, str]]:
     with (registry / "red-registry.tsv").open() as handle:
-        return list(csv.DictReader(handle, delimiter="\t"))
+        rows = list(csv.DictReader(handle, delimiter="\t"))
+    for row in rows:
+        if Q77_RETIRED_MARKER in row["diff重生"]:
+            row["状态"] = "retired"
+        else:
+            row["状态"] = row.get("状态") or "active"
+    return rows
 
 
 def call(argv: list[str], cwd: Path, log: Path, env: dict[str, str] | None = None) -> tuple[float, int]:
@@ -185,6 +192,7 @@ def main() -> None:
     parser.add_argument("--prototype", type=Path, default=PROTOTYPE, help="Prototype tree to test, useful for a hold-branch comparison")
     parser.add_argument("--registry", type=Path, help="Registry directory; defaults to the selected prototype's integration registry")
     parser.add_argument("--only", nargs="*", help="Control IDs; omit for all active controls")
+    parser.add_argument("--include-retired", action="store_true", help="Include retired controls for the historical all-control comparison")
     parser.add_argument("--jobs", type=int, default=4)
     args = parser.parse_args()
     if not 1 <= args.jobs <= 4:
@@ -200,7 +208,7 @@ def main() -> None:
         rows = [r for r in rows if r["新编号"] in wanted]
         if set(r["新编号"] for r in rows) != wanted:
             raise SystemExit(f"unknown controls: {sorted(wanted - set(r['新编号'] for r in rows))}")
-    else:
+    elif not args.include_retired:
         rows = [r for r in rows if r.get("状态", "active") == "active"]
     if not rows:
         raise SystemExit("no selected controls")

@@ -1,0 +1,6 @@
+编号	原编号	故障	预定门	状态	退役原因
+RD26	R136	充盈映射不计液体	GS14	retired	2.0.0不提供水内容物，非零液体体积的充盈映射不在产品范围
+RD27	R137	斜坡目标不计液体	GS14	retired	2.0.0不提供水内容物，非零液体体积的气量目标不在产品范围
+RD28	R138	质量不含液体	GS14	retired	2.0.0不提供水内容物，液体质量项不在产品范围
+RD29	R139	自动充气与按住充气截到n_std而非气量目标	GS14	retired	无液体时standardGasGoal等于standardMoles，故障仅在非零液体体积下可见
+RD37	R147	按住充气截到n_std而非气量目标（R139的按住一半）	GS14	retired	无液体时standardGasGoal等于standardMoles，故障仅在非零液体体积下可见

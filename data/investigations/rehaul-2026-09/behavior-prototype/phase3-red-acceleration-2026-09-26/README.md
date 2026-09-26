@@ -11,7 +11,17 @@
 - 源登记表：`../phase3-integration-bfd-2026-09-24/math/red-registry.tsv`，变异补丁同目录`red-*.diff`；原runner为`../phase3-p3h-retreat-2026-09-25/math/run-math.sh`，hold版本在hold worktree的`phase3-p3h-hold-2026-09-25/math/run-math.sh`。
 - `math/analyze_registry.py`逐项把补丁应用到源码，按变异后源码的SHA-256与击杀门盘点。main的304/304补丁可重放，逐项结果在`data/registry-inventory.tsv`：World.swift 241、Kernel.swift 41、WorldGas.swift 13、P3ContactMath.swift 4、P3RetreatController.swift 3、WorldTests.swift 2；1门235项、2门43项、3门9项。hold分支的316/316补丁也可重放，只读结果在`data/registry-inventory-hold-316.tsv`：World.swift 253、其余目标不变；1门247项、2门42项、3门9项。
 - `R96`与`RB48`的变异后World.swift完全相同，但击杀集分别是`G8`与`BM14`。没有同时满足「变异相同且击杀集相同」的条目，所以本次不退役这两项。
-- 304项和316项登记表均没有描述水内容物或液体水的故障项，也没有变异与击杀集同时重复的项。P3-E2已取消；环境介质为水的P3-E1仍在范围内。本次退役清单为空，登记表不作无依据改动。
+- Q77退役复核纠正了初次盘点的漏项：旧脚本只查「水内容物」「液体水」等词，漏掉三个故障描述中的单独「液体」，也没有按GS14唯一击杀门追到两个语义等价项。当前304项登记表有5项标`【退役Q77】`并写明原因，默认跑法选299项；补丁与历史GS14门都保留，`--only <编号>`或`--include-retired`可回放。316项的hold历史登记表仍按原样保留，用`--include-retired`跑同提交完整对照。没有变异与击杀集同时重复的项。P3-E2已取消；环境介质为水的P3-E1仍在范围内。
+
+|退役编号|原因|
+|---|---|
+|RD26|非零液体体积的充盈映射不属于2.0.0水内容物范围|
+|RD27|非零液体体积的气量斜坡目标不属于2.0.0范围|
+|RD28|液体质量项不属于2.0.0范围|
+|RD29|无液体时`standardGasGoal == standardMoles`，故障只在非零液体体积时可见|
+|RD37|与RD29同一液体条件，限于按住充气路径|
+
+RD30虽也由GS14检出，但还由干球GS7检出，保持active。复核处理脚本`math/audit_q77_retirements.py`，供需求方过目的逐行清单和原始输出在`data/q77-retired-controls.tsv`、`data/q77-retirement-audit.log`。这里的退役针对红控排程，不删除原代码的历史液体夹具或补丁；2.0.0产品菜单的水内容物另由P3-J去掉。
 
 ## 新runner
 
@@ -36,7 +46,7 @@ runner不会改变产品源码或登记表。每个变异仍在独立目录应�
 可复制命令（新全量，预计超过1小时，由编排者或需求方调度；不能与旧全量共用scratch）：
 
 ```bash
-python3 ~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-red-speed-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/math/red_runner.py --mode fast --prototype ~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-p3h-hold-2026-09-25/data/investigations/rehaul-2026-09/behavior-prototype --output /private/tmp/balloon-P3-RED-SPEED-20260926 --evidence ~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-red-speed-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/data/full-fast-P3-RED-SPEED-20260926 --jobs 4
+python3 ~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-red-speed-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/math/red_runner.py --mode fast --prototype ~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-p3h-hold-2026-09-25/data/investigations/rehaul-2026-09/behavior-prototype --output /private/tmp/balloon-P3-RED-SPEED-20260926 --evidence ~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-red-speed-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/data/full-fast-P3-RED-SPEED-20260926 --include-retired --jobs 4
 ```
 
 可复制命令（在新全量完成后比较316项）：
