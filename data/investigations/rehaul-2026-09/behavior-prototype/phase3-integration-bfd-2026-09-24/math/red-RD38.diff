@@ -1,11 +1,11 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4941,7 +4941,7 @@
+@@ -5094,7 +5094,7 @@
              // an active hold's target and scale the drag (`finishMassUpdate`).
              let before = bodies[b].kernel.state
              if cell.distribution != nil { applyParticleMassUpdate(body: b, loss: &loss, outflow: &outflow); finishMassUpdate(body: b, before: before); continue }
--            let target = cell.masses(moles: cell.moles, ambientDensity: gas.settings.ambientDensity)
-+            let target = cell.masses(moles: cell.moles, ambientDensity: WorldGasConstants.standardAirDensity)
+-            let target = cell.masses(moles: cell.moles, ambientDensity: gas.settings.ambientDensity,
++            let target = cell.masses(moles: cell.moles, ambientDensity: WorldGasConstants.standardAirDensity,
+                                      frozenMix: softness[b].frozenMix, snapshotRegionVolume: softness[b].snapshotRegionVolume)
              if target.inertial != cell.inertialMass {
                  let r = target.inertial / cell.inertialMass
-                 var state = bodies[b].kernel.state

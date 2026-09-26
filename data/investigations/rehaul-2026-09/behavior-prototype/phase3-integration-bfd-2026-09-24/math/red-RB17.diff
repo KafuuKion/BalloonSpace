@@ -1,6 +1,6 @@
 --- a/Kernel.swift
 +++ b/Kernel.swift
-@@ -2908,10 +2908,24 @@
+@@ -2932,10 +2932,24 @@
              let term = BoundaryFormDrag.evaluate(
                  relative: positions[vertex] - substepStart[vertex], normal: normal, weight: weight,
                  lambda: p.leewardFraction, kappa: p.tangentialRatio,

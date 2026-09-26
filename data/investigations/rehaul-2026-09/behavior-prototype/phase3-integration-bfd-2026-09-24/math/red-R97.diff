@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3555,7 +3555,7 @@
+@@ -3705,7 +3705,7 @@
                  if hands.switched[kind.rawValue][b] {
                      let after = hands.switchedAnchors[kind.rawValue][b]?.energy(positions: x0[b]) ?? 0.0
                      let before = hands.committed[kind.rawValue][b]?.energy(positions: x0[b]) ?? 0.0

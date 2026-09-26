@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3004,7 +3004,6 @@
+@@ -3154,7 +3154,6 @@
          diagnostic.medium = medium
          // P3-E1: the environment pressure's input work is a part of gasInputWork (like the gas bodies' part below), only
          // when the pressure moved (every other piece bitwise unchanged).

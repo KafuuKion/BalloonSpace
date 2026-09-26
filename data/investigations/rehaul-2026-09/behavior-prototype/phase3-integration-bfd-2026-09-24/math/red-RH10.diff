@@ -1,8 +1,8 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5295,7 +5295,7 @@
+@@ -5456,7 +5456,7 @@
          let input = externalWork + frictionInputWork + resampleEnergy + admissionEnergy + releaseEnergy + separationAdmission + separationRelease
-             + gasInputWork + handWork + (gas?.massOutflowKinetic ?? 0.0)
+             + gasInputWork + softnessChangeWork + handWork + (gas?.massOutflowKinetic ?? 0.0)
          // Phase 3 H: the separation drive's work (only when a drive term acted, so every earlier piece is bitwise unchanged).
 -        return separationDrives > 0 ? input + separationDriveWork : input
 +        return input

@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1996,7 +1996,7 @@
+@@ -2112,7 +2112,7 @@
              return current
          }
          for a in bodies.indices {

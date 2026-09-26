@@ -1,6 +1,6 @@
 --- a/WorldGas.swift
 +++ b/WorldGas.swift
-@@ -447,7 +447,7 @@
+@@ -469,7 +469,7 @@
          if let direction = cell.hold, p > 0 {
              if direction > 0 {
                  var dn = p * settings.singleInflateVolume / (rt * WorldGasSettings.inflateHoldPeriod) * h

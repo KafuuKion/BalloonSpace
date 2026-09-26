@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2096,7 +2096,7 @@
+@@ -2212,7 +2212,7 @@
          for (k, frame) in external.enumerated() {
              let vertices = frame.corners.map { frame.nodes[$0] }
              let ring = [Ring(indices: Array(vertices.indices), role: .outer)]

@@ -1,6 +1,6 @@
 --- a/Kernel.swift
 +++ b/Kernel.swift
-@@ -2850,7 +2850,7 @@
+@@ -2874,7 +2874,7 @@
      ) -> Int {
          guard formDragBeta > 0.0 else { return 0 }
          let p = parameters
@@ -9,7 +9,7 @@
              let base = dofByParticle[vertex]
              if base < 0 { return }
              let term = BoundaryFormDrag.evaluate(
-@@ -2903,7 +2903,7 @@
+@@ -2927,7 +2927,7 @@
          var energy = 0.0
          guard formDragBeta > 0.0 else { return (0.0, gradient) }
          let p = parameters

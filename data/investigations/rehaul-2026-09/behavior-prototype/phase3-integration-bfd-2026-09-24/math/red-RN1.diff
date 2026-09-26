@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1796,7 +1796,7 @@
+@@ -1912,7 +1912,7 @@
          var carried: (system: GlobalEnergySystem, counts: WorldContactCounts)?
          // Design 3.1: the solve runs up to the cap C (the nominal budget B truncates nothing); the loop leaves early only by
          // convergence, a stall or a failed factorization, so a solve that uses all C outers has not converged.
@@ -9,7 +9,7 @@
              let cpuStarted = clock()
              let (system, counts) = carried ?? assemble(layout: layout, positions: positions, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction)
              carried = nil
-@@ -1939,7 +1939,6 @@
+@@ -2055,7 +2055,6 @@
          }
          // All C outers used without converging: the segment fails (design 3.1), unless the data diagnostic `commitAtCap`
          // keeps the earlier rule (`completed`, acceptance check and commit).

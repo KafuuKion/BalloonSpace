@@ -1,11 +1,20 @@
 --- a/WorldGas.swift
 +++ b/WorldGas.swift
-@@ -404,7 +404,7 @@
+@@ -406,7 +406,7 @@
+     func masses(moles n: Double, ambientDensity: Double, frozenMix: Double = 0.0, snapshotRegionVolume: Double? = nil) -> (inertial: Double, weight: Double) {
+         let ordinary = registration.regionVolume(fill: fill(moles: n))
+         let volume = snapshotRegionVolume.map { (1.0 - frozenMix) * ordinary + frozenMix * $0 } ?? ordinary
+-        let content = n * molarMass + liquidVolume * WorldGasConstants.waterDensity
++        let content = n * molarMass
+         return (registration.latexMass + content + WorldGasConstants.addedMassCoefficient * ambientDensity * volume,
+                 registration.latexMass + content - ambientDensity * volume)
      }
- 
-     func masses(moles n: Double, ambientDensity: Double) -> (inertial: Double, weight: Double) {
--        registration.masses(moles: n, fill: fill(moles: n), molarMass: molarMass, ambientDensity: ambientDensity, liquidVolume: liquidVolume)
-+        registration.masses(moles: n, fill: fill(moles: n), molarMass: molarMass, ambientDensity: ambientDensity)
+@@ -689,7 +689,7 @@
+     func massParts(moles n: Double, ambientDensity rho: Double, frozenMix: Double = 0.0, snapshotRegionVolume: Double? = nil) -> (latex: Double, content: Double, displaced: Double, added: Double) {
+         let ordinary = registration.regionVolume(fill: fill(moles: n))
+         let volume = snapshotRegionVolume.map { (1.0 - frozenMix) * ordinary + frozenMix * $0 } ?? ordinary
+-        return (registration.latexMass, n * molarMass + liquidVolume * WorldGasConstants.waterDensity, rho * volume,
++        return (registration.latexMass, n * molarMass, rho * volume,
+                 WorldGasConstants.addedMassCoefficient * rho * volume)
      }
  }
- 

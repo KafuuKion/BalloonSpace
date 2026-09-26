@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2893,7 +2893,13 @@
+@@ -3011,7 +3011,13 @@
          }
          // Friction frames frozen at x0 (design A.2) enter only the Newton objective; the seed above and the acceptance below
          // are geometric and do not see them.

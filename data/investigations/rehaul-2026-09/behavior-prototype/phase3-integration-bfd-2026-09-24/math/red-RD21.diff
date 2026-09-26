@@ -8,4 +8,4 @@
 +        (limitMoles > 0 ? n / limitMoles : 0) + (registration.standardVolume > 0 ? liquidVolume / registration.standardVolume : 0)
      }
  
-     func masses(moles n: Double, ambientDensity: Double) -> (inertial: Double, weight: Double) {
+     func masses(moles n: Double, ambientDensity: Double, frozenMix: Double = 0.0, snapshotRegionVolume: Double? = nil) -> (inertial: Double, weight: Double) {

@@ -1,6 +1,6 @@
 --- a/WorldGas.swift
 +++ b/WorldGas.swift
-@@ -433,7 +433,7 @@
+@@ -455,7 +455,7 @@
          let p = settings.ambientPressure
          let rt = settings.rt
          let nStd = cell.standardMoles

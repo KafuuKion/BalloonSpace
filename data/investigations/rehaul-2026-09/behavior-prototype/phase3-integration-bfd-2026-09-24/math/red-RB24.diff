@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3804,7 +3804,7 @@
+@@ -3954,7 +3954,7 @@
          let arm = max(lp, la)
          return OrientationCoefficients(
              stiffness: omega * omega * ia, damping: 2.0 * HandAnchor.dampingRatio * omega * ia,

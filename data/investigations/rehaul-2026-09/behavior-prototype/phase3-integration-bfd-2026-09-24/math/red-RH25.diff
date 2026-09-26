@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2925,7 +2925,7 @@
+@@ -3043,7 +3043,7 @@
          // only as its own row grad E_hold(x1).(x1 - x0)).
          let holdTerms = trial.pieceHolds
          trial.pieceHolds = []
