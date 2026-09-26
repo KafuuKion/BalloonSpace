@@ -1,6 +1,6 @@
 --- a/Kernel.swift
 +++ b/Kernel.swift
-@@ -2889,7 +2889,7 @@
+@@ -2891,7 +2891,7 @@
              baseGradient[base + 1] += term.gradient.y
              baseDiagonal[base] += term.hxx
              baseDiagonal[base + 1] += term.hyy

@@ -1,0 +1,12 @@
+--- a/World.swift
++++ b/World.swift
+@@ -3047,7 +3047,8 @@
+         diagnostic.frictionInputWork = frictionInputWork
+         if !gas.isEmpty {
+             diagnostic.gasInputWork += gasWork
+-            diagnostic.jetWork = jetWork
++            diagnostic.jetWork = 0.0
++            _ = jetWork
+             diagnostic.gas = WorldGasRecord(massAccretionLoss: gasMass.loss, massOutflowKinetic: gasMass.outflow, gasInputWork: gasWork,
+                                             readings: diagnostics.segmentState ? gasReadings(inputs: gasPiece) : [], events: gasEvents)
+         }

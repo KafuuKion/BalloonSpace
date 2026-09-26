@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5885,7 +5885,7 @@
+@@ -5947,7 +5947,7 @@
              guard let state = retreat.holds[b] else { continue }
              let weight = hold.weight(elapsed: time - state.start)
              if weight <= 0.0 { retreat.holds[b] = nil; continue }

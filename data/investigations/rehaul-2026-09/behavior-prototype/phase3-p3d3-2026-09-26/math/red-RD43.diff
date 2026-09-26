@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2859,7 +2859,7 @@
+         var airByBody: [Int: [Vec2]] = [:]
+         for jet in jetTerms {
+             var candidate: [(body: Int, field: [Vec2])] = []
+-            for b in trial.bodies.indices where b != jet.body && trial.pairFilter.layers[b] == trial.pairFilter.layers[jet.body] {
++            for b in trial.bodies.indices where b != jet.body {
+                 let field = x0[b].map { jet.airVelocity(at: $0) * h }
+                 if field.contains(where: { $0.lengthSquared > 0.0 }) { candidate.append((b, field)) }
+             }

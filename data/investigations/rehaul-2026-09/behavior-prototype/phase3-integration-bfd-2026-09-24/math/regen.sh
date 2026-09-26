@@ -25,8 +25,12 @@ for name in R6 R15 R57 RX7 RB6 RY1 RY2 RY3 RY4 RY5 RY6 RY7 RY8 RY9 RY10 RY11 RY1
     RX4 RX8 RX11 RX12 RX13 RX14 RH1 RH2 RH3 RH4 RH6 RH7 RH8 RH9 RH10 RH11 RH12 RH13 RH14 RH15 RH16 RH17 \
     RH18 RH19 RH20 RH21 RH22 RH23 RH24 RH25 RH26 RH27 RH28 RH29 RH30 RH31 RH32 RH33 RH34 RH35 \
     RE1 RE3 RE5 RE7 RE8 RE9 RE10 RE11 RE12 RE13 RE14 RE15 RE16 R33 RD31 RS1 RS2 RS3 RS4 \
+    R22 R23 RB5 RB8 RB11 RB16 RB17 RB18 RB34 RB42 RB47 \
     RA17 RD28 RD32 RD34 RD38 RX6 RX10; do
   python3 "$MATH/tools/mkdiff.py" "$PROTOTYPE" "$OUT/red-$name.diff" "$MATH/tools/manual/$name.py"
+done
+for name in RD41 RD42 RD43 RD44 RD45 RD46 RD47 RD48; do
+  python3 "$MATH/tools/mkdiff.py" "$PROTOTYPE" "$OUT/red-$name.diff" "$PROTOTYPE/phase3-p3d3-2026-09-26/math/red/$name.py"
 done
 # 本次合批只有新增编号，保留旧文件并用重生结果覆盖；如以后退役编号，
 # 先将其移至项目__deprecated目录，不直接删除项目证据。

@@ -1,6 +1,6 @@
 --- a/Kernel.swift
 +++ b/Kernel.swift
-@@ -3281,6 +3281,7 @@
+@@ -3285,6 +3285,7 @@
          let z = solvedColumns[0]
          let inverseJacobians = Array(solvedColumns.dropFirst())
          var solution = z.map { -$0 }

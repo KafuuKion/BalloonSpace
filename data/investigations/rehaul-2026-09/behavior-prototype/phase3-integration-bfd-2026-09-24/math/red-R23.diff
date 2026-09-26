@@ -1,11 +1,11 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2727,7 +2727,7 @@
-                 if base < 0 { continue }
-                 let delta = x1[k][particle] - x0[k][particle]
-                 total += (dissipative[base] - conservative[base]) * delta.x + (dissipative[base + 1] - conservative[base + 1]) * delta.y
--                drag += Vec2.dot(QuadraticAirDrag.evaluate(displacement: delta, coefficient: kernel.airDragCoefficients[particle], h: h).gradient, delta)
-+                drag += 0.0 * Vec2.dot(QuadraticAirDrag.evaluate(displacement: delta, coefficient: kernel.airDragCoefficients[particle], h: h).gradient, delta)
-                 drag += Vec2.dot(formDrag[particle], delta)
+@@ -2733,7 +2733,7 @@
+                 let air = kernel.localAirDisplacement?[particle] ?? .zero
+                 let relative = delta - air
+                 let isotropic = QuadraticAirDrag.evaluate(displacement: relative, coefficient: kernel.airDragCoefficients[particle], h: h).gradient
+-                drag += Vec2.dot(isotropic, relative)
++                drag += 0.0 * Vec2.dot(isotropic, relative)
+                 drag += Vec2.dot(formDrag.gradient[particle], delta) - Vec2.dot(formDrag.windGradient[particle], air)
+                 jetAir -= Vec2.dot(isotropic + formDrag.windGradient[particle], air)
              }
-         }

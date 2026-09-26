@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5850,7 +5850,7 @@
+@@ -5912,7 +5912,7 @@
              let delta = WorldSeparationDriveTerm.centroid(x0[b], sharesB) - WorldSeparationDriveTerm.centroid(x0[a], sharesA)
              let direction = delta.length > drive.coincidence ? delta / delta.length : Vec2(x: 0.0, y: 1.0)
              let massA = WorldSeparationDriveTerm.freeMass(bodies[a].kernel.state), massB = WorldSeparationDriveTerm.freeMass(bodies[b].kernel.state)

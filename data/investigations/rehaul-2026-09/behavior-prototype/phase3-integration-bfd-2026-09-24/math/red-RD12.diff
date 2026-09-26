@@ -1,8 +1,8 @@
 --- a/WorldGas.swift
 +++ b/WorldGas.swift
-@@ -490,7 +490,7 @@
+@@ -594,7 +594,7 @@
          }
-         let removals = [input.scheduled, input.automatic, input.hold, input.skinLeak, input.nozzleLeak, input.recovery].filter { $0 < 0 }.reduce(0.0, +)
+         let removals = [input.scheduled, input.automatic, input.hold, input.skinLeak, input.nozzleLeak, input.recovery, input.openOutflow].filter { $0 < 0 }.reduce(0.0, +)
          let additions = [input.scheduled, input.automatic, input.hold].filter { $0 > 0 }.reduce(0.0, +)
 -        let cap = WorldGasSettings.removalCap * cell.moles
 +        let cap = Double.infinity

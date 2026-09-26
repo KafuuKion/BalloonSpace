@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1996,7 +1996,7 @@
+@@ -1998,7 +1998,7 @@
                          residual: linear.residualNorm, relative: linear.relativeResidual
                      ))
                      positions = trial

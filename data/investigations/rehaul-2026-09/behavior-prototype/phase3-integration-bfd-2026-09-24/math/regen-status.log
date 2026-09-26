@@ -19,8 +19,8 @@ R18|P3-B|R18|ok|phase3-integration-acd-2026-09-24/math/red-R18.diff
 R19|P3-B|R19|ok|phase3-integration-acd-2026-09-24/math/red-R19.diff
 R20|P3-B|R20|ok|phase3-integration-acd-2026-09-24/math/red-R20.diff
 R21|P3-B|R21|ok|phase3-integration-acd-2026-09-24/math/red-R21.diff
-R22|P3-B|R22|reanchored|phase3-integration-acd-2026-09-24/math/red-R22.diff
-R23|P3-B|R23|ok|boundary-drag-impl-2026-09-24/math/red-R23.diff
+R22|P3-B|R22|MANUAL|phase3-integration-acd-2026-09-24/math/red-R22.diff: does not apply
+R23|P3-B|R23|MANUAL|phase3-integration-acd-2026-09-24/math/red-R23.diff: does not apply; boundary-drag-impl-2026-09-24/math/red-R23.diff: does not apply
 R24|P3-B|R24|ok|phase3-integration-acd-2026-09-24/math/red-R24.diff
 R25|P3-B|R25|ok|phase3-integration-acd-2026-09-24/math/red-R25.diff
 R26|P3-B|R26|ok|phase3-integration-acd-2026-09-24/math/red-R26.diff
@@ -164,9 +164,9 @@ RD8|P3-D1|R118|ok|phase3-integration-acd-2026-09-24/math/red-RD8.diff
 RD9|P3-D1|R119|reanchored|phase3-integration-acd-2026-09-24/math/red-RD9.diff
 RD10|P3-D1|R120|reanchored|phase3-integration-acd-2026-09-24/math/red-RD10.diff
 RD11|P3-D1|R121|ok|phase3-integration-acd-2026-09-24/math/red-RD11.diff
-RD12|P3-D1|R122|ok|phase3-integration-acd-2026-09-24/math/red-RD12.diff
+RD12|P3-D1|R122|reanchored|phase3-integration-acd-2026-09-24/math/red-RD12.diff
 RD13|P3-D1|R123|ok|phase3-integration-acd-2026-09-24/math/red-RD13.diff
-RD14|P3-D1|R124|ok|phase3-integration-acd-2026-09-24/math/red-RD14.diff
+RD14|P3-D1|R124|reanchored|phase3-integration-acd-2026-09-24/math/red-RD14.diff
 RD15|P3-D1|R125|ok|phase3-integration-acd-2026-09-24/math/red-RD15.diff
 RD16|P3-D1|R126|ok|phase3-integration-acd-2026-09-24/math/red-RD16.diff
 RD17|P3-D1|R127|reanchored|phase3-integration-acd-2026-09-24/math/red-RD17.diff
@@ -214,20 +214,20 @@ RB1|BFD|R111|ok|boundary-drag-impl-2026-09-24/math/red-R111.diff
 RB2|BFD|R112|ok|boundary-drag-impl-2026-09-24/math/red-R112.diff
 RB3|BFD|R113|ok|boundary-drag-impl-2026-09-24/math/red-R113.diff
 RB4|BFD|R114|ok|boundary-drag-impl-2026-09-24/math/red-R114.diff
-RB5|BFD|R115|ok|boundary-drag-impl-2026-09-24/math/red-R115.diff
+RB5|BFD|R115|MANUAL|boundary-drag-impl-2026-09-24/math/red-R115.diff: does not apply
 RB6|BFD|R116|MANUAL|boundary-drag-impl-2026-09-24/math/red-R116.diff: changed lines differ
 RB7|BFD|R117|ok|boundary-drag-impl-2026-09-24/math/red-R117.diff
-RB8|BFD|R118|ok|boundary-drag-impl-2026-09-24/math/red-R118.diff
+RB8|BFD|R118|MANUAL|boundary-drag-impl-2026-09-24/math/red-R118.diff: does not apply
 RB9|BFD|R119|ok|boundary-drag-impl-2026-09-24/math/red-R119.diff
 RB10|BFD|R120|ok|boundary-drag-impl-2026-09-24/math/red-R120.diff
-RB11|BFD|R121|ok|boundary-drag-impl-2026-09-24/math/red-R121.diff
+RB11|BFD|R121|MANUAL|boundary-drag-impl-2026-09-24/math/red-R121.diff: does not apply
 RB12|BFD|R122|ok|boundary-drag-impl-2026-09-24/math/red-R122.diff
 RB13|BFD|R123|ok|boundary-drag-impl-2026-09-24/math/red-R123.diff
 RB14|BFD|R124|ok|boundary-drag-impl-2026-09-24/math/red-R124.diff
 RB15|BFD|R125|ok|boundary-drag-impl-2026-09-24/math/red-R125.diff
-RB16|BFD|R126|ok|boundary-drag-impl-2026-09-24/math/red-R126.diff
-RB17|BFD|R127|ok|boundary-drag-impl-2026-09-24/math/red-R127.diff
-RB18|BFD|R128|ok|boundary-drag-impl-2026-09-24/math/red-R128.diff
+RB16|BFD|R126|MANUAL|boundary-drag-impl-2026-09-24/math/red-R126.diff: does not apply
+RB17|BFD|R127|MANUAL|boundary-drag-impl-2026-09-24/math/red-R127.diff: does not apply
+RB18|BFD|R128|MANUAL|boundary-drag-impl-2026-09-24/math/red-R128.diff: does not apply
 RB19|BFD|R129|ok|boundary-drag-impl-2026-09-24/math/red-R129.diff
 RB20|BFD|R130|ok|boundary-drag-impl-2026-09-24/math/red-R130.diff
 RB21|BFD|R131|ok|boundary-drag-impl-2026-09-24/math/red-R131.diff
@@ -243,7 +243,7 @@ RB30|BFD|R140|ok|boundary-drag-impl-2026-09-24/math/red-R140.diff
 RB31|BFD|R141|ok|boundary-drag-impl-2026-09-24/math/red-R141.diff
 RB32|BFD|R142|ok|boundary-drag-impl-2026-09-24/math/red-R142.diff
 RB33|BFD|R143|ok|boundary-drag-impl-2026-09-24/math/red-R143.diff
-RB34|BFD|R144|ok|boundary-drag-impl-2026-09-24/math/red-R144.diff
+RB34|BFD|R144|MANUAL|boundary-drag-impl-2026-09-24/math/red-R144.diff: does not apply
 RB35|BFD|R145|ok|boundary-drag-impl-2026-09-24/math/red-R145.diff
 RB36|BFD|R146|ok|boundary-drag-impl-2026-09-24/math/red-R146.diff
 RB37|BFD|R147|ok|boundary-drag-impl-2026-09-24/math/red-R147.diff
@@ -251,11 +251,11 @@ RB38|BFD|R148|ok|boundary-drag-impl-2026-09-24/math/red-R148.diff
 RB39|BFD|R149|ok|boundary-drag-impl-2026-09-24/math/red-R149.diff
 RB40|BFD|R150|ok|boundary-drag-impl-2026-09-24/math/red-R150.diff
 RB41|BFD|R151|ok|boundary-drag-impl-2026-09-24/math/red-R151.diff
-RB42|BFD|R152|ok|boundary-drag-impl-2026-09-24/math/red-R152.diff
-RB43|BFD|R153|ok|boundary-drag-impl-2026-09-24/math/red-R153.diff
+RB42|BFD|R152|MANUAL|boundary-drag-impl-2026-09-24/math/red-R152.diff: does not apply
+RB43|BFD|R153|reanchored|boundary-drag-impl-2026-09-24/math/red-R153.diff
 RB44|BFD|R154|ok|boundary-drag-impl-2026-09-24/math/red-R154.diff
 RB45|BFD|R155|ok|boundary-drag-impl-2026-09-24/math/red-R155.diff
 RB46|BFD|R156|ok|boundary-drag-impl-2026-09-24/math/red-R156.diff
-RB47|BFD|R157|ok|boundary-drag-impl-2026-09-24/math/red-R157.diff
+RB47|BFD|R157|MANUAL|boundary-drag-impl-2026-09-24/math/red-R157.diff: does not apply
 RB48|BFD|R158|ok|boundary-drag-impl-2026-09-24/math/red-R158.diff
 RB49|BFD|R159|ok|boundary-drag-impl-2026-09-24/math/red-R159.diff

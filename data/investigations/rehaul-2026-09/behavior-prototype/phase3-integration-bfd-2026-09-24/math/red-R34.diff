@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2846,7 +2846,7 @@
+@@ -2853,7 +2853,7 @@
          guard Self.windowIsValid(window) else { throw WorldInputError.invalidWindow(window: configuration.windows.count) }
          configuration.windows.append(window)
          windowIntervals.append(window.interval(at: obstacleTime))

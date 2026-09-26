@@ -1,6 +1,6 @@
 --- a/WorldGas.swift
 +++ b/WorldGas.swift
-@@ -463,7 +463,7 @@
+@@ -567,7 +567,7 @@
          }
          var running = cell.moles + input.scheduled
          if cell.autoInflating && p > 0 && running < goal {

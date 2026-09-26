@@ -1,0 +1,11 @@
+--- a/WorldGas.swift
++++ b/WorldGas.swift
+@@ -149,7 +149,7 @@
+         guard mass > 0.0 else { return nil }
+         self.body = body
+         self.flow = flow
+-        force = -flow.axis * (input.vented * cell.molarMass * flow.speed / h)
++        force = flow.axis * (input.vented * cell.molarMass * flow.speed / h)
+         self.mass = mass
+         shares = free.map { ($0, 1.0 / state.inverseMasses[$0] / mass) }
+     }

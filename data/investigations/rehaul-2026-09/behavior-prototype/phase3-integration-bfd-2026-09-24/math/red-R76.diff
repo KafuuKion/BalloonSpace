@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1001,7 +1001,7 @@
+@@ -1003,7 +1003,7 @@
              return Kernel.makeGlobalSparsePattern(rowDOFs: rowDOFs, dofCount: dofCount, includeDragCoupling: includeDragCoupling, backend: backend)
                  .map { ($0, true) }
          }

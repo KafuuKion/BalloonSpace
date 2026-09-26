@@ -1,6 +1,6 @@
 --- a/Kernel.swift
 +++ b/Kernel.swift
-@@ -2090,7 +2090,7 @@
+@@ -2092,7 +2092,7 @@
      var needsDragCoupling: Bool { formDragBeta > 0.0 || airDragCoefficients.contains { $0 > 0.0 } }
  
      /// Rate phi_f k_w of the rigid-rotation drag, 0 while the BFD is off (addendum A.1.1).

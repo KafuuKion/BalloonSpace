@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4800,7 +4800,7 @@
+@@ -4858,7 +4858,7 @@
                      add(.external(body: b, external: k), .excluded, .deferred, block: check.block, separation: separation)
                      pairEvents.append(WorldPairEvent(time: time, body: b, external: k, admitted: false, block: check.block, energy: check.energy))
                  }

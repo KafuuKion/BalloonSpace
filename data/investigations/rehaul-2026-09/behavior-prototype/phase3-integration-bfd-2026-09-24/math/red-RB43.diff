@@ -1,8 +1,8 @@
 --- a/Kernel.swift
 +++ b/Kernel.swift
-@@ -2937,7 +2937,7 @@
-             energy += term.energy
+@@ -2941,7 +2941,7 @@
              gradient[vertex] += term.gradient
+             windGradient[vertex] += term.gradient
          }
 -        if let rotation = RigidRotationDrag.evaluate(
 +        if !rigidRotationDragUsesRow(h: h), let rotation = RigidRotationDrag.evaluate(

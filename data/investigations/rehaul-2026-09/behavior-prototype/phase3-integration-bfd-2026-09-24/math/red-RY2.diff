@@ -1,6 +1,6 @@
 --- a/Kernel.swift
 +++ b/Kernel.swift
-@@ -2892,7 +2892,7 @@
+@@ -2894,7 +2894,7 @@
              dragOffDiagonal[base / 2] += term.hxy
          }
          guard let rotation = RigidRotationDrag.evaluate(

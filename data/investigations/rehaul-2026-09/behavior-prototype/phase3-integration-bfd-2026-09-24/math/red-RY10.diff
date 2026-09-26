@@ -1,6 +1,6 @@
 --- a/Kernel.swift
 +++ b/Kernel.swift
-@@ -2083,6 +2083,7 @@
+@@ -2085,6 +2085,7 @@
          let drag = Self.dragCoefficients(parameters: updated, areaShares: normalMaterialAreaShares, referencePerimeter: formDragReferencePerimeter)
          airDragCoefficients = drag.perParticle
          formDragBeta = drag.beta
@@ -8,7 +8,7 @@
      }
  
      /// The K0 drag coupling slot (the xy entry of every particle block) is needed: a decision 270 coefficient or the BFD
-@@ -2094,6 +2095,7 @@
+@@ -2096,6 +2097,7 @@
  
      /// Test-only override of the D_w row rule (addendum A.1.1, BM22(e)): nil builds the row exactly when phi_f k_w h > 0.02.
      var rigidRotationRowOverride: Bool?
@@ -16,7 +16,7 @@
  
      /// D_w enters as one dense low-rank row at this h (addendum A.1.1).
      func rigidRotationDragUsesRow(h: Double) -> Bool {
-@@ -2892,7 +2894,7 @@
+@@ -2894,7 +2896,7 @@
              dragOffDiagonal[base / 2] += term.hxy
          }
          guard let rotation = RigidRotationDrag.evaluate(

@@ -1,6 +1,6 @@
 --- a/WorldGas.swift
 +++ b/WorldGas.swift
-@@ -214,7 +214,7 @@
+@@ -295,7 +295,7 @@
                  let membrane = lengths.reduce(0.0, +)
                  let lam = Self.lambdaAtStandardPressure(chamberStandardPressure, standardArea: area, membraneLength: membrane,
                                                          thickness: thickness, law: law)

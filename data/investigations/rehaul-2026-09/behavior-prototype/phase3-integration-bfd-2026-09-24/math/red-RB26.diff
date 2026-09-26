@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3863,8 +3863,8 @@
+@@ -3921,8 +3921,8 @@
      func spring(delta: Double) -> (energy: Double, slope: Double, curvature: Double) {
          let k = coefficients
          let half = 0.5 * delta

@@ -1,6 +1,6 @@
 --- a/WorldGas.swift
 +++ b/WorldGas.swift
-@@ -406,7 +406,7 @@
+@@ -504,7 +504,7 @@
      func masses(moles n: Double, ambientDensity: Double, frozenMix: Double = 0.0, snapshotRegionVolume: Double? = nil) -> (inertial: Double, weight: Double) {
          let ordinary = registration.regionVolume(fill: fill(moles: n))
          let volume = snapshotRegionVolume.map { (1.0 - frozenMix) * ordinary + frozenMix * $0 } ?? ordinary
@@ -9,7 +9,7 @@
          return (registration.latexMass + content + WorldGasConstants.addedMassCoefficient * ambientDensity * volume,
                  registration.latexMass + content - ambientDensity * volume)
      }
-@@ -689,7 +689,7 @@
+@@ -794,7 +794,7 @@
      func massParts(moles n: Double, ambientDensity rho: Double, frozenMix: Double = 0.0, snapshotRegionVolume: Double? = nil) -> (latex: Double, content: Double, displaced: Double, added: Double) {
          let ordinary = registration.regionVolume(fill: fill(moles: n))
          let volume = snapshotRegionVolume.map { (1.0 - frozenMix) * ordinary + frozenMix * $0 } ?? ordinary

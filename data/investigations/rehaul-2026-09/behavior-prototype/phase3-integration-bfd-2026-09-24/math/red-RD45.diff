@@ -1,0 +1,11 @@
+--- a/WorldGas.swift
++++ b/WorldGas.swift
+@@ -165,7 +165,7 @@
+         guard axial > 1e-6, flow.diameter > 0.0 else { return .zero }
+         let lateral = (r - flow.axis * axial).length
+         guard lateral <= axial * tan(15.0 * Double.pi / 180.0) else { return .zero }
+-        return flow.axis * (flow.speed * min(1.0, 6.0 * flow.diameter / axial))
++        return .zero
+     }
+ }
+ 

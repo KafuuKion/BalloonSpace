@@ -1,6 +1,6 @@
 --- a/Kernel.swift
 +++ b/Kernel.swift
-@@ -3119,7 +3119,7 @@
+@@ -3123,7 +3123,7 @@
          var rowPairSlots: [[Int]] = []
          rowPairSlots.reserveCapacity(rowDOFs.count)
          for (index, dofs) in rowDOFs.enumerated() {

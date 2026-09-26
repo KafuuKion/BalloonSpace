@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3819,8 +3819,8 @@
+@@ -3877,8 +3877,8 @@
          var c = 0.0, s = 0.0
          for (k, p) in particles.enumerated() {
              let r = reference[k], x = positions[p]

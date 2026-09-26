@@ -1,6 +1,6 @@
 --- a/Kernel.swift
 +++ b/Kernel.swift
-@@ -2856,7 +2856,7 @@
+@@ -2858,7 +2858,7 @@
              let length = chord.length
              if length < 1e-12 { continue }
              let normal = Vec2(x: chord.y, y: -chord.x) * (formDragOuterSign / length)

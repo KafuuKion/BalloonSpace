@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5495,7 +5495,7 @@
+@@ -5557,7 +5557,7 @@
  /// rotation term (at most three dense rows with exact PSD Hessian), a dissipation potential like D_w: it is not stored,
  /// enters no seed, CCD or acceptance check, and grad E_hold(x1).(x1 - x0) is booked as `retreatHoldDissipation`.
  struct WorldRetreatHold: Equatable, Sendable {
