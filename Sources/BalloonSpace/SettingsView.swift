@@ -26,6 +26,9 @@ final class SettingsModel: ObservableObject {
     /// 暂停状态与可用形状由App回填。
     @Published var isPaused = false
     @Published var availableShapes: [BalloonShape] = BalloonShape.allCases
+    /// Current product world is the 1.x PhysicsWorld. The 2.x adapter enables these controls when it can forward Q62
+    /// changes to World.setHandRotation; exposing them before then would present switches with no physical effect.
+    @Published var handRotationControlsAvailable = false
     /// 世界里还装着的内容物名字（IF-5）：气体页签据此禁用「删除」。
     /// 做成闭包而不是`@Published`快照拷贝：设置窗口开着时用户随时会换气体，
     /// 每次画界面现问最新快照比按帧往界面里推一份省事，也不会有推漏的时刻。

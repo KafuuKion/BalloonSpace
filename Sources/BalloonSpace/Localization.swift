@@ -194,6 +194,8 @@ enum Localization {
         "有限拉伸硬化指数": "Limiting-stretch hardening exponent",
         "推出：λ_std %.3f，λ_max %.3f，未拉伸厚度 %.3f mm": "Derived: λ_std %.3f, λ_max %.3f, unstretched thickness %.3f mm",
         "球皮手势": "Skin Gesture",
+        "拖移过程中允许气球旋转": "Allow Balloon Rotation While Moving",
+        "抓取时允许气球自转": "Allow Balloon Spin While Grabbed",
         "拉扯光标处的球皮": "Drag the skin under the cursor",
         "沿法向按压或拉扯": "Press or pull along the surface normal",
         "抓住按下时压住的那片球皮，之后鼠标移动就是把它拉向光标；往球里推是按压、往外拉是拉扯，不用再按shift。":
@@ -482,6 +484,8 @@ enum Localization {
         "有限拉伸硬化指数": "有限伸長硬化指数",
         "推出：λ_std %.3f，λ_max %.3f，未拉伸厚度 %.3f mm": "導出: λ_std %.3f, λ_max %.3f, 未伸長の厚み %.3f mm",
         "球皮手势": "表面のジェスチャ",
+        "拖移过程中允许气球旋转": "移動中の風船の回転を許可",
+        "抓取时允许气球自转": "つかんでいる間の風船の自転を許可",
         "拉扯光标处的球皮": "カーソル位置の表面を引っぱる",
         "沿法向按压或拉扯": "法線方向に押す・引く",
         "抓住按下时压住的那片球皮，之后鼠标移动就是把它拉向光标；往球里推是按压、往外拉是拉扯，不用再按shift。":
