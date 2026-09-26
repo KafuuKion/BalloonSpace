@@ -15,7 +15,8 @@ final class ContextMenuTests: XCTestCase {
                               layer: BalloonLayer = .normal,
                               retreatDisabled: Bool = false,
                               neckSoftnessOverride: Double? = nil,
-                              neckSoftnessDefault: Double = 50) -> WorldSnapshot {
+                              neckSoftnessDefault: Double = 50,
+                              sizeMultiplier: Double = 1) -> WorldSnapshot {
         var balloons: [BalloonSnapshot] = []
         for k in 0..<max(selected, 1) {
             let p = SIMD2<Float>(Float(k) * 0.3, 0)
@@ -28,7 +29,8 @@ final class ContextMenuTests: XCTestCase {
                 isAutoInflating: autoInflating, pressureDeltaPa: 0, totalMoles: 1, fillRatio: 1,
                 dominantSpecies: .air, centroid: p, retreatDisabled: retreatDisabled,
                 neckSoftnessOverride: neckSoftnessOverride,
-                neckSoftnessDefault: neckSoftnessDefault))
+                neckSoftnessDefault: neckSoftnessDefault,
+                sizeMultiplier: sizeMultiplier))
         }
         var connections: [ConnectionSnapshot] = []
         if connected {
@@ -65,7 +67,7 @@ final class ContextMenuTests: XCTestCase {
             // 逐球「禁用退避」与手动摆放层级自成一组（IF-6 决策165；IF-9 需求方2026-09-18）
             "禁用退避", "移动到所有窗口后面", "移动到所有窗口前面", "—",
             "充气", "极限充气", "标准充气", "放气", "完全放气", "—",
-            "解开气嘴", "更换气体", "更换充气气体", "启用自动充气", "更换颜色", "图案", "颈部柔软度", "—",
+            "解开气嘴", "更换气体", "更换充气气体", "启用自动充气", "更换颜色", "图案", "颈部柔软度", "尺寸倍率", "—",
             "新增气球", "移除气球", "—", "暂停"
         ])
     }
@@ -234,6 +236,30 @@ final class ContextMenuTests: XCTestCase {
 }
 
 extension ContextMenuTests {
+    func testSizeMultiplierEditsOnlyRightClickedBalloon() throws {
+        var sent: [WorldCommand] = []
+        let c = controller(snapshot(selected: 3, sizeMultiplier: 1.5))
+        c.send = { sent.append(contentsOf: $0) }
+        let sub = try XCTUnwrap(c.build(for: 2).items.first { $0.title == "尺寸倍率" }?.submenu)
+        let view = try XCTUnwrap(sub.items[0].view)
+        let slider = try XCTUnwrap(view.subviews.compactMap { $0 as? NSSlider }.first)
+        XCTAssertEqual(slider.minValue, 0.25)
+        XCTAssertEqual(slider.maxValue, 4)
+        XCTAssertEqual(slider.doubleValue, 1.5)
+        slider.doubleValue = 2
+        _ = slider.target?.perform(try XCTUnwrap(slider.action), with: slider)
+        guard case let .setSizeMultiplier(id, value)? = sent.last else { return XCTFail("应发单球尺寸命令") }
+        XCTAssertEqual(id, 2)
+        XCTAssertEqual(value, 2)
+        let reset = try XCTUnwrap(sub.items.first { $0.title == "恢复原尺寸" })
+        _ = reset.target?.perform(try XCTUnwrap(reset.action), with: reset)
+        guard case let .setSizeMultiplier(resetID, resetValue)? = sent.last else {
+            return XCTFail("应发尺寸复原命令")
+        }
+        XCTAssertEqual(resetID, 2)
+        XCTAssertEqual(resetValue, 1)
+    }
+
     func testNeckSoftnessEditsOnlyRightClickedBalloonAndCanReset() throws {
         var sent: [WorldCommand] = []
         let c = controller(snapshot(selected: 3, neckSoftnessOverride: 67))

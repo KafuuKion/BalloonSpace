@@ -113,6 +113,8 @@ public struct BalloonSnapshot: Equatable, Sendable {
     public var neckSoftnessDefault: Double = 50
     /// Q73：建模时采用的有效线性尺寸倍率。旧快照的构造点默认为1。
     public var sizeScale: Double = 1
+    /// Q73：右键滑块值，乘在出生时的全局与形状倍率之上。
+    public var sizeMultiplier: Double = 1
     /// 各腔的液面（水位可视化，**IF提案**）。`nil`＝没算（特性关着，`PhysicsWorld.liquidSurfacesEnabled`默认false）
     /// 或这只球里没有液体；空数组不会出现。默认`nil`让既有构造点与旧存档、旧快照逐字段不变。
     public var liquidSurfaces: [LiquidSurfaceSnapshot]?
@@ -125,11 +127,13 @@ public struct BalloonSnapshot: Equatable, Sendable {
                 pressureDeltaPa: Double, totalMoles: Double, fillRatio: Double,
                 dominantSpecies: GasSpecies, centroid: SIMD2<Float>, decor: BalloonDecor = .none,
                 retreatDisabled: Bool = false, neckSoftnessOverride: Double? = nil,
-                neckSoftnessDefault: Double = 50, sizeScale: Double = 1) {
+                neckSoftnessDefault: Double = 50, sizeScale: Double = 1,
+                sizeMultiplier: Double = 1) {
         self.retreatDisabled = retreatDisabled
         self.neckSoftnessOverride = neckSoftnessOverride
         self.neckSoftnessDefault = neckSoftnessDefault
         self.sizeScale = sizeScale
+        self.sizeMultiplier = sizeMultiplier
         self.id = id
         self.shape = shape
         self.color = color

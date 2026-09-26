@@ -48,6 +48,8 @@ final class WorldPersistence {
         var neckSoftnessDefault: Double? = nil
         /// Q73：当前有效线性尺寸倍率。旧存档缺键时按当前形状设置出生。
         var sizeScale: Double? = nil
+        /// Q73：已出生气球的单球滑块值，旧存档缺键按1倍。
+        var sizeMultiplier: Double? = nil
     }
 
     struct SavedConnection: Codable {
@@ -117,7 +119,8 @@ final class WorldPersistence {
                                          retreatDisabled: b.retreatDisabled,
                                          neckSoftnessOverride: b.neckSoftnessOverride,
                                          neckSoftnessDefault: b.neckSoftnessDefault,
-                                         sizeScale: b.sizeScale))
+                                         sizeScale: b.sizeScale,
+                                         sizeMultiplier: b.sizeMultiplier))
         }
         var connections: [SavedConnection] = snapshot.connections.compactMap { c in
             guard let a = index[c.balloonA] else { return nil }
@@ -189,7 +192,8 @@ final class WorldPersistence {
                                        retreatDisabled: b.retreatDisabled ?? false,
                                        neckSoftnessOverride: b.neckSoftnessOverride,
                                        neckSoftnessDefault: b.neckSoftnessDefault,
-                                       sizeScale: b.sizeScale))
+                                       sizeScale: b.sizeScale,
+                                       sizeMultiplier: b.sizeMultiplier))
         }
         return out
     }

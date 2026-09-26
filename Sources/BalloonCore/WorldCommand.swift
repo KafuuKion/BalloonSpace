@@ -105,7 +105,8 @@ public enum WorldCommand: Equatable, Codable, Sendable {
                         species: GasSpecies, tied: Bool, autoInflating: Bool, layer: BalloonLayer,
                         decor: BalloonDecor = .none, layerIsExplicit: Bool = false,
                         retreatDisabled: Bool = false, neckSoftnessOverride: Double? = nil,
-                        neckSoftnessDefault: Double? = nil, sizeScale: Double? = nil)
+                        neckSoftnessDefault: Double? = nil, sizeScale: Double? = nil,
+                        sizeMultiplier: Double? = nil)
     case removeBalloon(id: BalloonID)
     /// `cursor`为「鼠标位置」充放气所需的世界坐标；其他位置模式忽略。
     case inflate(id: BalloonID, mode: InflateMode, cursor: Vector2?)
@@ -169,6 +170,8 @@ public enum WorldCommand: Equatable, Codable, Sendable {
     case setRetreatDisabled(id: BalloonID, disabled: Bool)
     /// Q71：逐球保存的颈部柔软度覆盖值，nil表示采用出生默认值。物理映射由P3-D2b接入。
     case setNeckSoftnessOverride(id: BalloonID, value: Double?)
+    /// Q73：只改目标气球的线性尺寸；0.25到4倍，乘在该球出生时的全局与形状倍率之上。
+    case setSizeMultiplier(id: BalloonID, value: Double)
     case setColor(id: BalloonID, color: BalloonColor)
     /// 更换已出生气球的图案叠加（需求1下半，图案批次6，**IF-8**）。
     ///
