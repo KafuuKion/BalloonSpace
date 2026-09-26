@@ -1000,6 +1000,8 @@ rototype/candidate-pressure-neck-2026-09-23/README.md`及`docs/handoff/v2-pressu
 
 293. **2.x App侧菜单、逐球设置与性能减速准备（2026-09-26）。** 将P3-J首批、Q71、Q73及Q65减速切片合入当前1.x产品代码：内容物菜单隐藏2.0.0不做的液体水，环境水介质仍可选；同一帧换层的气球与连接线只绘制在一个表面。每种形状有新球出生默认颈部柔软度，新球复制当时值，右键可对一只球覆盖或恢复出生默认并持久化；颈部局部充盈物理映射仍待P3-D2b。Q73单球尺寸倍率0.25至4乘在出生时的全局与形状倍率上，运行中重建参考网格与气量基准，当前几何绕质心同比缩放，保留逐顶点速度、相对标准气量、混气份额、未完成的充放气斜坡及打结状态，存档同时记录滑块和有效倍率。按需求方允许的困难时略过选项，未加入会使可见边界与碰撞、点击范围错位的视觉专用缩放。Q65性能警报时的「减速」同步放慢世界与窗口的模拟时间，休眠和削减迭代仍属后续批次。合并源码受影响门55项通过、5项因无Metal设备跳过，另3项尺寸存档兼容门通过；完整App目检及2.x后端接线仍待做。本地合并提交`b3b5762`；证据见`data/investigations/rehaul-2026-09/behavior-prototype/phase3-app-integration-2026-09-26/README.md`。
 
+294. **2.x Q62两个旋转设置项的App数据通路（2026-09-26）。** 「拖移过程中允许气球旋转」与「抓取时允许气球自转」各为独立布尔值，出厂与旧配置缺键均默认开启；App设置、持久化、设置查询/更新整包JSON及`PhysicsSettings.handRotationOptions`均承载两项，旧`WorldCommand.applySettings`载荷缺键按开启解码。设置界面与分组重置已备妥，中英日文案齐全。当前App仍运行1.x物理世界，界面开关默认隐藏；P3-J适配层在启动和变更时调用2.x`World.setHandRotation`且通过行为门后才展示。合并源码`SettingsTests`53项及存档/本地化2项共55/55通过；长动态与完整产品验收待2.x世界接线。合并提交`93ef040`，证据见`data/investigations/rehaul-2026-09/behavior-prototype/phase3-q62-app-integration-2026-09-26/README.md`。
+
 ## 5. P2 详细规格：资产管线balloonc
 
 核心算法已由`BalloonMeshKit`实现（见4.1与10.3）；外围`balloonc`也已于2026-09-15由核心模块agent实现（4.1决策43），七个形状全部生成（round、heart、bunny、donut、treble、notes、rabbit-cookie；treble于2026-09-15随决策67、69收敛）。本节其余为验收口径。
