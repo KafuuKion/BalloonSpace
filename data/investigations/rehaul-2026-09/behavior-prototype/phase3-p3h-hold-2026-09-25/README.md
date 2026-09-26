@@ -1,5 +1,7 @@
 # P3-H跟进：退避后刚体模态保持（Q77）、HD7硬门、Newton批红控登记修正（2026-09-25）
 
+2026-09-26全量P3-HOLD-RED已完成：KernelTests两后端各59/59、WorldTests四档各148/148、P3-M接触12/12，316个红控全部按登记变红；原始日志和汇总见`math/FULL-RUN.md`。因此本批可合入main并登记决策288。Q78的F2死区候选在另一独立分支，未包含于本次全量。
+
 Claude Opus 5.5，worktree分支`claude/v2-p3h-hold-2026-09-25`，基点main `841746b`（含P3-H决策287）。只改了`World.swift`、`WorldTests.swift`与统一红控登记（`phase3-integration-bfd-2026-09-24/math`的`regen.sh`、`tools/registry.py`、`tools/manual/RH23.py`至`RH29.py`、重生的diff与登记表）；`Kernel.swift`、`P3ContactMath.swift`、`P3RetreatController.swift`、`Sources`、`Tests`未改，KernelTests与P3-M接触门没有重跑。
 
 提交：`5a9ec77`（实现与round参数扫描）、`0b747c9`（HD7、HD2的0拆分判据、登记修正与RH23至RH29）、`488d35a`（绿门与第一批单跑）、`c60ac01`（HD1窗口提前抬起、第二批单跑），本README与动态结果在其后的提交。动态全部在`c60ac01`上运行（`World.swift`自`0b747c9`起未变）。
