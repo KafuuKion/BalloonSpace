@@ -185,6 +185,7 @@ final class SettingsStore {
         p.windowFrictionSlider = s.windowFriction
         p.autoTieOnInflate = s.autoTieOnInflate
         p.shapeSizeScale = s.shapeSizeScale
+        p.shapeNeckSoftnessDefault = s.shapeNeckSoftnessDefault
         p.globalSizeScale = s.globalSizeScale
         p.latex = s.latex
         // 覆盖表只认内置五种（IF-5）：自定义气体的摩尔质量在`customGases`里，

@@ -107,6 +107,10 @@ public struct BalloonSnapshot: Equatable, Sendable {
     /// 右键菜单的勾选项读的就是它——菜单只认快照，不问世界内部状态（指引10.1）。
     /// 默认`false`让既有构造点不必改。
     public var retreatDisabled: Bool = false
+    /// Q71逐球覆盖值；nil表示采用出生默认值。当前产品内核尚未读取它。
+    public var neckSoftnessOverride: Double? = nil
+    /// Q71：出生时从该形状设置复制的默认值。之后形状默认值改变时，已有球保持此值。
+    public var neckSoftnessDefault: Double = 50
     /// 各腔的液面（水位可视化，**IF提案**）。`nil`＝没算（特性关着，`PhysicsWorld.liquidSurfacesEnabled`默认false）
     /// 或这只球里没有液体；空数组不会出现。默认`nil`让既有构造点与旧存档、旧快照逐字段不变。
     public var liquidSurfaces: [LiquidSurfaceSnapshot]?
@@ -118,8 +122,11 @@ public struct BalloonSnapshot: Equatable, Sendable {
                 isSelected: Bool, isGrabbed: Bool, isPinned: Bool, isAutoInflating: Bool,
                 pressureDeltaPa: Double, totalMoles: Double, fillRatio: Double,
                 dominantSpecies: GasSpecies, centroid: SIMD2<Float>, decor: BalloonDecor = .none,
-                retreatDisabled: Bool = false) {
+                retreatDisabled: Bool = false, neckSoftnessOverride: Double? = nil,
+                neckSoftnessDefault: Double = 50) {
         self.retreatDisabled = retreatDisabled
+        self.neckSoftnessOverride = neckSoftnessOverride
+        self.neckSoftnessDefault = neckSoftnessDefault
         self.id = id
         self.shape = shape
         self.color = color

@@ -722,4 +722,19 @@ final class SettingsTests: XCTestCase {
         let s = try JSONDecoder().decode(AppSettings.self, from: json)
         XCTAssertEqual(s.performanceAction, .quit, "老配置里已经存在的取值不受新增case影响")
     }
+
+    func testShapeNeckSoftnessDefaultsSaveAndClamp() throws {
+        var settings = AppSettings()
+        settings.shapeNeckSoftnessDefault = ["round": 27, "notes": 140]
+        let restored = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings)).clamped()
+        XCTAssertEqual(restored.shapeNeckSoftnessDefault["round"], 27)
+        XCTAssertEqual(restored.shapeNeckSoftnessDefault["notes"], 100)
+        XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: Data(#"{"softness": 50}"#.utf8))
+            .shapeNeckSoftnessDefault, [:], "旧设置缺键时各形状默认50")
+        XCTAssertEqual(PhysicsSettings().neckSoftnessDefault(for: "round"), 50)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let store = SettingsStore(directory: dir)
+        store.update { $0.shapeNeckSoftnessDefault["round"] = 27 }
+        XCTAssertEqual(store.physicsSettings.neckSoftnessDefault(for: "round"), 27)
+    }
 }

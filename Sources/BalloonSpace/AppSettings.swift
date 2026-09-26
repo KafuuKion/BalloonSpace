@@ -558,6 +558,8 @@ struct AppSettings: Codable, Equatable {
     var enabledShapes: [BalloonShape] = BalloonShape.allCases
     /// 按形状的尺寸倍率（Q41），键为`BalloonShape.rawValue`，范围0.25到4。
     var shapeSizeScale: [String: Double] = [:]
+    /// Q71：每种形状的新球颈部柔软度默认值；缺省50。已有气球保留出生时继承的值。
+    var shapeNeckSoftnessDefault: [String: Double] = [:]
 
     // MARK: 物理
     /// 环境重力，m/s²，允许负值。
@@ -729,6 +731,7 @@ struct AppSettings: Codable, Equatable {
         d.autoTieOnInflate = get(.autoTieOnInflate, d.autoTieOnInflate)
         d.enabledShapes = get(.enabledShapes, d.enabledShapes)
         d.shapeSizeScale = get(.shapeSizeScale, d.shapeSizeScale)
+        d.shapeNeckSoftnessDefault = get(.shapeNeckSoftnessDefault, d.shapeNeckSoftnessDefault)
         d.gravity = get(.gravity, d.gravity)
         d.ambientPressure = get(.ambientPressure, d.ambientPressure)
         d.ambientMedium = get(.ambientMedium, d.ambientMedium)
@@ -835,6 +838,7 @@ struct AppSettings: Codable, Equatable {
         if s.colors.isEmpty { s.colors = ColorPreset.defaults }
         if s.enabledShapes.isEmpty { s.enabledShapes = BalloonShape.allCases }
         s.shapeSizeScale = s.shapeSizeScale.mapValues { min(max($0.isFinite ? $0 : 1, 0.25), 4) }
+        s.shapeNeckSoftnessDefault = s.shapeNeckSoftnessDefault.mapValues { min(max($0.isFinite ? $0 : 50, 0), 100) }
         // 自定义气体（IF-5）：**只夹范围、不删行**。名字空了或重名了是界面上要提示的事，
         // 在这里顺手删掉会把用户正在改名的那一行吞掉（每敲一个字都会走一遍`clamped()`）；
         // 非法的行由`GasSpecies.registerCustomGases`在同步注册表时忽略。

@@ -42,6 +42,10 @@ final class WorldPersistence {
         /// 与`decor`同一条容缺理由：`Optional`让合成的`Codable`走`decodeIfPresent`，
         /// 老存档没有这个键时解出`nil`（＝没禁用），不会因为缺键把整只气球甚至整份存档拖垮。
         var retreatDisabled: Bool? = nil
+        /// Q71：nil表示采用出生默认值，老存档缺键时也按默认值恢复。
+        var neckSoftnessOverride: Double? = nil
+        /// Q71：出生时继承的形状默认值。旧存档缺键时采用当前形状默认值。
+        var neckSoftnessDefault: Double? = nil
     }
 
     struct SavedConnection: Codable {
@@ -108,7 +112,9 @@ final class WorldPersistence {
                                          tied: b.nozzle.isTied, autoInflating: b.isAutoInflating,
                                          layer: b.layer.rawValue, decor: b.decor,
                                          layerIsExplicit: b.layerIsExplicit,
-                                         retreatDisabled: b.retreatDisabled))
+                                         retreatDisabled: b.retreatDisabled,
+                                         neckSoftnessOverride: b.neckSoftnessOverride,
+                                         neckSoftnessDefault: b.neckSoftnessDefault))
         }
         var connections: [SavedConnection] = snapshot.connections.compactMap { c in
             guard let a = index[c.balloonA] else { return nil }
@@ -177,7 +183,9 @@ final class WorldPersistence {
                                        // 缺字段（老存档）按「退避层级」处理，理由见`SavedBalloon.layerIsExplicit`
                                        layerIsExplicit: b.layerIsExplicit ?? false,
                                        // IF-9 同上：缺键＝没禁用，旧存档恢复出来的行为逐位不变
-                                       retreatDisabled: b.retreatDisabled ?? false))
+                                       retreatDisabled: b.retreatDisabled ?? false,
+                                       neckSoftnessOverride: b.neckSoftnessOverride,
+                                       neckSoftnessDefault: b.neckSoftnessDefault))
         }
         return out
     }

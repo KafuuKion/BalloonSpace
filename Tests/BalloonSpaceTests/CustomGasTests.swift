@@ -133,7 +133,7 @@ final class CustomGasTests: XCTestCase {
         XCTAssertEqual(back.balloons[0].species, xenon)
 
         let commands = WorldPersistence.restoreCommands(from: back, available: [.round], colors: [.ice], limit: 10)
-        guard case let .restoreBalloon(_, _, _, _, species, _, _, _, _, _, _) = commands[0] else {
+        guard case let .restoreBalloon(_, _, _, _, species, _, _, _, _, _, _, _, _) = commands[0] else {
             return XCTFail("应当是restoreBalloon")
         }
         XCTAssertEqual(species, xenon)
@@ -141,7 +141,7 @@ final class CustomGasTests: XCTestCase {
         // 用户把这种气体删了之后再读同一份存档：退到空气，气球不丢
         GasSpecies.registerCustomGases([])
         let after = WorldPersistence.restoreCommands(from: back, available: [.round], colors: [.ice], limit: 10)
-        guard case let .restoreBalloon(_, _, _, _, fallback, _, _, _, _, _, _) = after[0] else {
+        guard case let .restoreBalloon(_, _, _, _, fallback, _, _, _, _, _, _, _, _) = after[0] else {
             return XCTFail("应当是restoreBalloon")
         }
         XCTAssertEqual(fallback, .air, "未注册的气体名容缺退到空气")
@@ -224,7 +224,7 @@ final class CustomGasTests: XCTestCase {
         XCTAssertEqual(b.layer, "normal")
         XCTAssertNil(b.decor)
         let commands = WorldPersistence.restoreCommands(from: saved, available: [.round], colors: [.ice], limit: 10)
-        guard case let .restoreBalloon(shape, _, position, fill, species, tied, auto, layer, _, _, _) = commands[0] else {
+        guard case let .restoreBalloon(shape, _, position, fill, species, tied, auto, layer, _, _, _, _, _) = commands[0] else {
             return XCTFail("应当是restoreBalloon")
         }
         XCTAssertEqual(shape, .round)

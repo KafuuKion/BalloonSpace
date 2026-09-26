@@ -10,6 +10,8 @@ Codex接手2.x的编排、实现、验证与集成，取代Claude Opus 5.5主导
 
 F2死区补充口径（需求方2026-09-26）：判定量为相对退避时目标速度的偏差，阈值由「不弹开」门标定；在独立分支与原hold对照恢复到95%高度的时间和round弹开量，不合格则保留原hold。
 
+Q71产品设置独立轨（2026-09-26）：分支`codex/v2-q71-neck-softness-2026-09-26`从App准备分支`f0bee4e`分出。需求方补充定案为每种形状各有一个出生默认颈部柔软度；新球出生时复制当时默认值，旧球不随以后默认值调整，单球右键覆盖值另存，清除覆盖回到出生默认值。产品设置、命令、快照与存档的实现及短门见`data/investigations/rehaul-2026-09/behavior-prototype/phase3-q71-product-2026-09-26/README.md`。P3-D2b模型映射尚未接入，标准态/max态不变的行为门仍待该批完成。
+
 P3-E1审查修复（2026-09-26）：分支`claude/v2-p3e1-2026-09-26`提交`563d781`，修复水环境先于气体登记时阻力系数误用水密度作参考的问题，E4补登记顺序门、E5补逐粒子动能与变质量损失记账恒等式。两后端新增9门各9/9，RE3、RE15、RE16分别使预定门失败，329份红控diff重生；原实施提交已通过四份WorldTests 157/157和20条受影响红控，修复后的完整四份和全量仍待批次合入复核。P3-E1基于hold`488bad3`，需hold先合入。下一独立轨P3-C2共享气嘴排除已派出。其余细节和静止回正限制见`data/investigations/rehaul-2026-09/behavior-prototype/phase3-p3e1-medium-2026-09-26/README.md`（P3-E1工作树）。
 
 红控提速轨（2026-09-26）：独立分支`codex/v2-red-speed-2026-09-26`已提交`d1a8e8e`，盘点hold提交`488bad3`的316项，316份补丁可重放；247项只有一个登记击杀门，未发现水内容物项或变异与击杀集均重复项，故退役清单为空。快速runner对World、Kernel、WorldGas、P3ContactMath、P3RetreatController、WorldTests六类补丁目标各定向验证一项，均按预定门变红；R2样本连基线编译耗时比旧法少41.6%，复用基线后单项少79.7%，均只是方向证据。待P3-H旧全量完成，固定同一`488bad3`运行新法全部316项并核对每项判定与总墙钟至少减半，未达标继续优化。证据与运行命令见该分支`data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/README.md`。空出的并行槽位已交P3-F全局柔软度。
