@@ -10,7 +10,7 @@ P3-E1与P3-D3分别扩充`.balloonmesh`的`nozzle`解码，集成后统一成同
 
 ## 已做的短检查
 
-合并源码以Swift6、`-warnings-as-errors`和Accelerate编译通过。W1单球回归、W50装配逐位对照、GS6气体资产登记、GS13气体能量账本、W66段起点顺序，以及P3-D3的GSD4s和GSD5s均输出`PASS`。另用已编译程序执行GSD4bs、GSD5ls、GSD5ms，三门`RESULT passed=3 failed=0 total=3`，原始日志见`math/jet-short.log`。包含E4、E5、EM1、S3c、EF1、HD8的受影响门组合仍在运行，完成前不计为通过。
+合并源码以Swift6、`-warnings-as-errors`和Accelerate编译通过。受影响门组合W1、W50、GS6、GS13、GSD4s、GSD5s、W66、E4、E5、EM1、S3c、EF1、HD8最终`RESULT passed=13 failed=0 total=13`，原始日志见`math/targeted-13.log`。另用已编译程序执行GSD4bs、GSD5ls、GSD5ms，三门`RESULT passed=3 failed=0 total=3`，原始日志见`math/jet-short.log`。
 
 统一红控登记表由334项增至342项，新增P3-D3的RD41至RD48。`phase3-integration-bfd-2026-09-24/math/regen.sh`已将8份新变异脚本纳入重生；P3-D3更改相对气流与账本行后，R22、R23、RB5、RB8、RB11、RB16、RB17、RB18、RB34、RB42、RB47等旧补丁改用手工重生规则。342份生成补丁均通过`patch --dry-run --fuzz=0 -p1`，这只证明补丁适用于当前源码，不代表变异已被击杀。
 
