@@ -1012,6 +1012,8 @@ rototype/candidate-pressure-neck-2026-09-23/README.md`及`docs/handoff/v2-pressu
 
 299. **2.x N2窗口流式关键帧与运行期移除内核（2026-09-26）。** `World.streamWindow(at:rectangle:until:)`把连续窗口更新成从已提交矩形到下一帧末矩形的两个关键帧，保证历史长度有界；积分节点重分布导致的接触势跳变留到下一成功段的`resampleEnergy`。`removeWindow(at:)`在已提交边界移除几何及每球外部对列，后续窗口索引压紧，已提交接触势与deferred分离势的释放仅记一次；插入后立即移除无虚假分离输入，流式更新未提交就移除释放旧已提交势。半径、层级、跟踪断续及暂停恢复由产品门面使用移除再插入；门面还须维护稳定窗口ID和使相关橡皮筋失活。N2a、N2b、N1a、N1b、Q65短门5/5，342份红控补丁重生后静态适用性342/342；RC24按原故障语义手工重锚。近接触resize动态试样超过短验时长而中止，完整动态、四档World门与全量红控待需求方通知。产品正常循环尚未切2.x。分支提交`ea5ab74`，合入main`19bc5a0`；证据见`data/investigations/rehaul-2026-09/behavior-prototype/phase3-n2-window-stream-2026-09-26/README.md`。
 
+300. **2.x N7 seed不可行证书输出（2026-09-26）。** `seedProjection`在NNLS不可行时保留正权重支撑行的原始约束序号及归一化增广系统中的权重；零范数直接不可行时保留原始行号并标记无权重，求解器失败不伪造证书。`feasibleSeed`把支撑行映射回球与窗口等约束归属，证书随`SeedOutcome`进入`WorldFrozenSegment`，同时保留最后失败事件。W16挤压夹具证明最后事件虽为自接触，证书仍指向两扇窗口；W16、W25、N7a、N7b短门4/4，删掉冻结段证书传递的定向红控1/1命中。相同球窗对的多行权重如何合并待需求方裁决，故本次只合入证书输出，不自动选择「无解让位」对象；N4及F1至F4消费端仍待接。完整红控和长动态依当前阶段要求暂缓。分支提交`85e621d`，本地main合并`eb906b2`；证据见`data/investigations/rehaul-2026-09/behavior-prototype/phase3-n7-seed-certificate-2026-09-26/README.md`。
+
 ## 5. P2 详细规格：资产管线balloonc
 
 核心算法已由`BalloonMeshKit`实现（见4.1与10.3）；外围`balloonc`也已于2026-09-15由核心模块agent实现（4.1决策43），七个形状全部生成（round、heart、bunny、donut、treble、notes、rabbit-cookie；treble于2026-09-15随决策67、69收敛）。本节其余为验收口径。
