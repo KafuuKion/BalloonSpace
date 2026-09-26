@@ -990,6 +990,8 @@ rototype/candidate-pressure-neck-2026-09-23/README.md`及`docs/handoff/v2-pressu
 
 288. **2.x P3-H退避后刚体模态保持（2026-09-26）。** 在P3-H退避首段记录质量加权质心速度V*与角速度ω*；触地且V*的y分量指向地面时截为0。对退避释放后的刚体平移与转角加耗散势`E_hold = w·k/(2h)·[M|p−V*h|² + I0(q−ω*h)²]`，`k=250/s`，`T=1.0s`内平滑淡出；`WorldRetreatConfiguration.hold`默认`.standard`，与退避一起启用，设nil可禁用。只把该势放入Newton目标，段诊断`retreatHoldDissipation`独立入耗散账本，保持状态随段原子提交。HD7、HD8守住disc三档和round退避后不弹开；P3-HOLD-RED在`488bad3`上完成，KernelTests两后端各59/59、WorldTests四档各148/148、P3-M接触12/12，316个红控全按登记命中、0项失败。统一红控登记表同时修正：RA21改指HD2，R83与R85去掉W33，RN3改指W1、W14、W15、W50。原始日志与汇总见`data/investigations/rehaul-2026-09/behavior-prototype/phase3-p3h-hold-2026-09-25/math/FULL-RUN.md`。Q78允许尝试的F2相对目标速度死区仍属另一候选，未包含于本决策及本次全量。
 
+289. **2.x P3-E1环境介质与逐粒子质量（2026-09-26）。** 在data World按设计E节接入气体浮力、结口乳胶质量系数、逐粒子质量分布、水环境密度与附加惯性、环境重力和气压过渡、变质量动量与两条账本行；气体阻力系数始终以标准空气密度为参考，修复了先设水环境再登记气球导致阻力系数误用水密度的问题。Q77规定2.0.0不做液体水内容物，E-2静水势及液体水内容物未接入，水环境保留。E1至E5、ED1、EM1至EM3两后端定向9/9通过；RE3、RE15、RE16各命中登记门，其中E5独立核对逐粒子变质量前后动能与耗散/流出账本恒等式。实施前四份157门曾通过；审查修复后尚未重跑四份完整门及统一329个红控，按需求方2026-09-26「长测试推迟、几批合跑」策略在合批点验证。证据见`data/investigations/rehaul-2026-09/behavior-prototype/phase3-p3e1-medium-2026-09-26/README.md`。本地合并提交`aa99f65`。
+
 ## 5. P2 详细规格：资产管线balloonc
 
 核心算法已由`BalloonMeshKit`实现（见4.1与10.3）；外围`balloonc`也已于2026-09-15由核心模块agent实现（4.1决策43），七个形状全部生成（round、heart、bunny、donut、treble、notes、rabbit-cookie；treble于2026-09-15随决策67、69收敛）。本节其余为验收口径。
