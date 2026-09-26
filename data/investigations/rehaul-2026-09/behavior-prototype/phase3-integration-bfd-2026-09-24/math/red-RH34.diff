@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5687,7 +5687,7 @@
+@@ -5714,7 +5714,7 @@
                  var rigid = WorldRetreatHoldTerm.rigidVelocities(bodies[b].kernel.state)
                  // Review F3: a ball touching the ground keeps no velocity into it (a window still descending at the
                  // retreat compresses the ball there; that is not a motion state to hold).
