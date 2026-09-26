@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1134,7 +1134,7 @@
+@@ -1136,7 +1136,7 @@
          self.obstacleOffsets = configuration.obstacles.map { $0.offset(at: 0.0) }
          self.windowIntervals = configuration.windows.map { $0.interval(at: 0.0) }
          self.configuration = configuration

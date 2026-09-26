@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2896,7 +2896,7 @@
+@@ -2903,7 +2903,7 @@
              let constraint = event.point >= 0 ? seedConstraint(layout: layout, event: event, positions: path.positions, displacements: path.displacements) : nil
              return (.acceptPathContact, constraint)
          }

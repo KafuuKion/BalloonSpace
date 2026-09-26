@@ -1,10 +1,10 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3154,7 +3154,6 @@
+@@ -3211,7 +3211,6 @@
          diagnostic.medium = medium
          // P3-E1: the environment pressure's input work is a part of gasInputWork (like the gas bodies' part below), only
          // when the pressure moved (every other piece bitwise unchanged).
 -        if let work = medium?.mediumChangeWork, work != 0.0 { diagnostic.gasInputWork += work }
          if !gas.isEmpty {
              diagnostic.gasInputWork += gasWork
-             diagnostic.gas = WorldGasRecord(massAccretionLoss: gasMass.loss, massOutflowKinetic: gasMass.outflow, gasInputWork: gasWork,
+             diagnostic.jetWork = jetWork

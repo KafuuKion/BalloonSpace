@@ -1,10 +1,10 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2970,7 +2970,6 @@
+@@ -2978,7 +2978,6 @@
          }
          // P3-E1: with the environment channels on, the inertial target (and everything below) uses g(t1) (target class,
          // taken at the piece end); per-particle bodies take m_w,i / m_i (`inertialTarget`).
 -        let gravity = environment?.gravity.value(at: t1) ?? gravity
-         let y = trial.bodies.indices.map { trial.inertialTarget(body: $0, h: h, gravity: gravity) }
-         // Phase 3 H: the separation drive of every body pair still deferred after the transitions, frozen at x0 and y.
-         if let drive = configuration.separationDrive { trial.pieceDrives = trial.separationDriveTerms(drive, x0: x0, y: y, h: h, gravity: gravity) }
+         let jetTerms: [WorldGasJetTerm] = trial.bodies.indices.compactMap { b in
+             guard let cell = trial.gas.cell(b) else { return nil }
+             return WorldGasJetTerm(body: b, input: gasPiece[b], cell: cell, state: trial.bodies[b].kernel.state, h: h)

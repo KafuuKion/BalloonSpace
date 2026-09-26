@@ -139,6 +139,16 @@ p3f_rows = {
     "RS3": ("s=100保留1.x的k_r=0.01，而非零张力", "S4"),
     "RS4": ("等斜坡越过s_f后才拍快照，同时按s(t)实时增大k_r", "S3a"),
 }
+p3d3_rows = {
+    "RD41": ("推力方向倒转", "GSD4s"),
+    "RD42": ("推力只给气嘴唇粒子", "GSD4s"),
+    "RD43": ("喷流跨层作用", "GSD5s"),
+    "RD44": ("开口流出不扣气量", "GSD4s"),
+    "RD45": ("喷流场置零", "GSD5s"),
+    "RD46": ("喷流输入功不进账本", "GSD4s"),
+    "RD47": ("去掉喷流动量上限", "GSD5ms"),
+    "RD48": ("相对气流输入功符号倒转", "GSD5ls"),
+}
 p3h_manual = "手工重生（tools/manual/{name}.py；P3-H把ledgerInput的第一行改成let input = ...，集成ACD的版本上下文与删去行都不符，改动行只比集成ACD的版本多let input = 前缀，故障相同）"
 for name in ("RX4", "RX8", "RX11", "RX12", "RX13", "RX14"):
     manual[name] = p3h_manual.format(name=name)
@@ -146,6 +156,8 @@ manual["RD31"] = "手工重生（tools/manual/RD31.py；P3-E1把惯性目标移�
 manual["R33"] = "手工重生（tools/manual/R33.py；P3-E1把惯性目标移进World.inertialTarget，集成ACD的删去行已不存在，改动行改在其均匀路径的return上，故障相同）"
 for name in ("RA17", "RD28", "RD32", "RD34", "RD38", "RX6", "RX10"):
     manual[name] = "手工重生（tools/manual/%s.py；P3-F与P3-E1合批后原补丁锚点变化，保留原故障语义）" % name
+for name in ("R22", "R23", "RB5", "RB8", "RB11", "RB16", "RB17", "RB18", "RB34", "RB42", "RB47"):
+    manual[name] = "手工重生（tools/manual/%s.py；P3-D3气流相对位移及账本改写了原补丁锚点，保留原故障语义）" % name
 status = {l.split("|")[0]: l.strip().split("|") for l in open(status_file) if l.strip()}
 lines = ["新编号\t原轨\t原编号\t故障\t预定变红的门\t故障描述来源\tdiff重生"]
 for name, st in status.items():
@@ -192,4 +204,6 @@ for name, (fault, gate) in medium_rows.items():
     lines.append("\t".join([name, "P3-E1", "-", fault, gate, "phase3-p3e1-medium-2026-09-26/README.md", "新增（tools/manual/%s.py）" % name]))
 for name, (fault, gate) in p3f_rows.items():
     lines.append("\t".join([name, "P3-F", "-", fault, gate, "phase3-p3f-softness-2026-09-26/README.md", "新增（tools/manual/%s.py）" % name]))
+for name, (fault, gate) in p3d3_rows.items():
+    lines.append("\t".join([name, "P3-D3", "-", fault, gate, "phase3-p3d3-2026-09-26/README.md", "新增（phase3-p3d3-2026-09-26/math/red/%s.py）" % name]))
 open(out, "w").write("\n".join(lines) + "\n")

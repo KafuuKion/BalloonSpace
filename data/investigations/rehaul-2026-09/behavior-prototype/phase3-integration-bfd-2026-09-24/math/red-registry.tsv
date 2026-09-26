@@ -20,8 +20,8 @@ R18	P3-B	R18	Newton之后先把速度(x-x0)/h写回World	W23	world-contact-2026-
 R19	P3-B	R19	seed的时空CCD不看同体事件	W16	world-contact-2026-09-23/README.md	上下文匹配（集成ACD的red-R19.diff）
 R20	P3-B	R20	地面不产生seed事件	W24 W34 W47 W49 W50	world-contact-2026-09-23/README.md	上下文匹配（集成ACD的red-R20.diff）
 R21	P3-B	R21	`feasibleSeed`的质量全取1	W25 W50	world-contact-2026-09-23/README.md	上下文匹配（集成ACD的red-R21.diff）
-R22	P3-B	R22	材料耗散记账变号	W26 W43 W45 W50	world-contact-2026-09-23/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-R22.diff相同）
-R23	P3-B	R23	阻力耗散记账为0	W26 W50	world-contact-2026-09-23/README.md	上下文匹配（BFD分支的red-R23.diff）；集成ACD的版本在合并后的源码上下文不符打不上，其改动行与BFD分支的版本相同
+R22	P3-B	R22	材料耗散记账变号	W26 W43 W45 W50	world-contact-2026-09-23/README.md	手工重生（tools/manual/R22.py；P3-D3气流相对位移及账本改写了原补丁锚点，保留原故障语义）
+R23	P3-B	R23	阻力耗散记账为0	W26 W50	world-contact-2026-09-23/README.md	手工重生（tools/manual/R23.py；P3-D3气流相对位移及账本改写了原补丁锚点，保留原故障语义）；集成ACD的版本在合并后的源码上下文不符打不上，其改动行与BFD分支的版本相同
 R24	P3-B	R24	初态不查外部多边形与物体边界相交	W11	world-contact-2026-09-23/README.md	上下文匹配（集成ACD的red-R24.diff）
 R25	P3-B	R25	初态不查外部多边形在物体材料内	W11	world-contact-2026-09-23/README.md	上下文匹配（集成ACD的red-R25.diff）
 R26	P3-B	R26	SDF带宽只用h，不加h/4	W28	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R26.diff）
@@ -165,9 +165,9 @@ RD8	P3-D1	R118	重力因子不按n重算	GS12	phase3-p3d1-gas-2026-09-24/README.
 RD9	P3-D1	R119	单侧差分取在n1的另一侧	GS8	phase3-p3d1-gas-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RD9.diff相同）
 RD10	P3-D1	R120	输入功多加化学势项μ·Δn	GS8	phase3-p3d1-gas-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RD10.diff相同）
 RD11	P3-D1	R121	气体球同时进fill差分（重复记账）	GS8	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD11.diff）
-RD12	P3-D1	R122	去掉95%上限	GS10	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD12.diff）
+RD12	P3-D1	R122	去掉95%上限	GS10	phase3-p3d1-gas-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RD12.diff相同）
 RD13	P3-D1	R123	自动充气不截到n_std	GS10	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD13.diff）
-RD14	P3-D1	R124	过充恢复速率漏除0.2	GS10	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD14.diff）
+RD14	P3-D1	R124	过充恢复速率漏除0.2	GS10	phase3-p3d1-gas-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RD14.diff相同）
 RD15	P3-D1	R125	禁止过充时once不截断	GS10	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD15.diff）
 RD16	P3-D1	R126	解结不看待发标志	GS11	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD16.diff）
 RD17	P3-D1	R127	斜坡命令不自动打结	GS11	phase3-p3d1-gas-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RD17.diff相同）
@@ -215,20 +215,20 @@ RB1	BFD	R111	`λ`按0处理（BR1）	BM6	boundary-drag-impl-2026-09-24/README.md
 RB2	BFD	R112	`β`漏`P_ref`（BR2）	BM4	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R112.diff）
 RB3	BFD	R113	`a_e`漏`/2`（BR2）	BM4	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R113.diff）
 RB4	BFD	R114	三次项`h²`写成`h`（BR3）	BM1	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R114.diff）
-RB5	BFD	R115	法向取当前`x`（BR4）	BM1	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R115.diff）
+RB5	BFD	R115	法向取当前`x`（BR4）	BM1	boundary-drag-impl-2026-09-24/README.md	手工重生（tools/manual/RB5.py；P3-D3气流相对位移及账本改写了原补丁锚点，保留原故障语义）
 RB6	BFD	R116	计入孔环（BR5）	BM7	boundary-drag-impl-2026-09-24/README.md	手工重生（tools/manual/RB6.py按boundary-drag-impl-2026-09-24/math/make-reds.py的R116替换写出；diff -u对这段插入的对齐与来源diff不同，替换相同）
 RB7	BFD	R117	阻力符号取反（BR6）	BM3	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R117.diff）
-RB8	BFD	R118	账本漏记BFD（BR7）	BM3	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R118.diff）
+RB8	BFD	R118	账本漏记BFD（BR7）	BM3	boundary-drag-impl-2026-09-24/README.md	手工重生（tools/manual/RB8.py；P3-D3气流相对位移及账本改写了原补丁锚点，保留原故障语义）
 RB9	BFD	R119	BFD的xy块用`=`（BR8）	BM1	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R119.diff）
 RB10	BFD	R120	耦合槽位只看270系数（BR9）	BM8	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R120.diff）
-RB11	BFD	R121	按外环平均相对位移的非势写法（BR10）	BM1	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R121.diff）
+RB11	BFD	R121	按外环平均相对位移的非势写法（BR10）	BM1	boundary-drag-impl-2026-09-24/README.md	手工重生（tools/manual/RB11.py；P3-D3气流相对位移及账本改写了原补丁锚点，保留原故障语义）
 RB12	BFD	R122	迎风判别取反（BR12）	BM11	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R122.diff）
 RB13	BFD	R123	外法向取反（BR12）	BM11	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R123.diff）
 RB14	BFD	R124	线性项写成`a v s²/(2h²)`（BR13）	BM13	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R124.diff）
 RB15	BFD	R125	线性项符号取反（BR14）	BM14	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R125.diff）
-RB16	BFD	R126	`v_n`与`v_t`对调（BR15）	BM15	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R126.diff）
-RB17	BFD	R127	线性项法向取当前`x`（BR16）	BM14	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R127.diff）
-RB18	BFD	R128	线性项耗散不进drag行（BR17）	BM14	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R128.diff）
+RB16	BFD	R126	`v_n`与`v_t`对调（BR15）	BM15	boundary-drag-impl-2026-09-24/README.md	手工重生（tools/manual/RB16.py；P3-D3气流相对位移及账本改写了原补丁锚点，保留原故障语义）
+RB17	BFD	R127	线性项法向取当前`x`（BR16）	BM14	boundary-drag-impl-2026-09-24/README.md	手工重生（tools/manual/RB17.py；P3-D3气流相对位移及账本改写了原补丁锚点，保留原故障语义）
+RB18	BFD	R128	线性项耗散不进drag行（BR17）	BM14	boundary-drag-impl-2026-09-24/README.md	手工重生（tools/manual/RB18.py；P3-D3气流相对位移及账本改写了原补丁锚点，保留原故障语义）
 RB19	BFD	R129	`z`不按质量加权（BR18）	BM17	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R129.diff）
 RB20	BFD	R130	`r_i0`相对几何形心（BR19）	BM17	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R130.diff）
 RB21	BFD	R131	阻尼用绝对转角（BR20）	BM19	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R131.diff）
@@ -244,7 +244,7 @@ RB30	BFD	R140	`k_θ`与`c_θ`取`I_p`（BR29）	BM18	boundary-drag-impl-2026-09-
 RB31	BFD	R141	World不设低速项默认（BR30）	BM23	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R141.diff）
 RB32	BFD	R142	`D_ω`速率不乘`φ_f`（BR31）	BM23	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R142.diff）
 RB33	BFD	R143	`D_ω`的`c0`、`I0`、`g`取当前`x`（BR32）	BM22	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R143.diff）
-RB34	BFD	R144	`D_ω`用参考构型的惯性矩（BR33）	BM22	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R144.diff）
+RB34	BFD	R144	`D_ω`用参考构型的惯性矩（BR33）	BM22	boundary-drag-impl-2026-09-24/README.md	手工重生（tools/manual/RB34.py；P3-D3气流相对位移及账本改写了原补丁锚点，保留原故障语义）
 RB35	BFD	R145	`D_ω`不建行时梯度不进`baseGradient`（BR34）	BM22	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R145.diff）
 RB36	BFD	R146	OH耗散记`-τ_damp·u`（BR35）	BM19	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R146.diff）
 RB37	BFD	R147	解除贴住按按下时的参考恢复OH（BR36）	BM19	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R147.diff）
@@ -252,12 +252,12 @@ RB38	BFD	R148	无外环的球不回退，份额仍为`φ_f`（全部空气阻力
 RB39	BFD	R149	阻力参数下传不校验（审查M2）	BM23	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R149.diff）
 RB40	BFD	R150	自接触行数按行规则扣`D_ω`行（审查M3）	BM22	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R150.diff）
 RB41	BFD	R151	BFD法向取参考外环（单位向量，解析上限仍成立）（审查M4）	BM12	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R151.diff）
-RB42	BFD	R152	账本的线性项法向用`2v_n`（审查M5）	BM2	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R152.diff）
-RB43	BFD	R153	`D_ω`建行时账本漏记`D_ω`（审查M7）	BM19	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R153.diff）
+RB42	BFD	R152	账本的线性项法向用`2v_n`（审查M5）	BM2	boundary-drag-impl-2026-09-24/README.md	手工重生（tools/manual/RB42.py；P3-D3气流相对位移及账本改写了原补丁锚点，保留原故障语义）
+RB43	BFD	R153	`D_ω`建行时账本漏记`D_ω`（审查M7）	BM19	boundary-drag-impl-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与BFD分支的red-R153.diff相同）
 RB44	BFD	R154	OH行不加岛内偏移（审查E1）	BM18	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R154.diff）
 RB45	BFD	R155	已有OH时按下引起的加入或离开不记开关（审查E2）	BM19	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R155.diff）
 RB46	BFD	R156	重按时保留旧锚点的系数（审查E3）	BM19	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R156.diff）
-RB47	BFD	R157	`D_ω`不以`β>0`为前提（作用到无空气阻力的球）（审查E4）	BM23	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R157.diff）
+RB47	BFD	R157	`D_ω`不以`β>0`为前提（作用到无空气阻力的球）（审查E4）	BM23	boundary-drag-impl-2026-09-24/README.md	手工重生（tools/manual/RB47.py；P3-D3气流相对位移及账本改写了原补丁锚点，保留原故障语义）
 RB48	BFD	R158	目标移动的手功漏阻尼力（P3-B R96的错误，在World默认下）（审查E5）	BM14	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R158.diff）
 RB49	BFD	R159	`D_ω`行曲率减半（审查E6）	BM22	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R159.diff）
 RY1	集成BFD	-	D_ω系数乘10（k_ω由0.6/s变为6/s）	W68	本README	新增
@@ -333,3 +333,11 @@ RS1	P3-F	-	冻结混合权在s=0硬切换，丧失连续性	S1	phase3-p3f-softne
 RS2	P3-F	-	冻结材料度量继续使用fill参考态，而非命令到达时的形态快照	S3b	phase3-p3f-softness-2026-09-26/README.md	新增（tools/manual/RS2.py）
 RS3	P3-F	-	s=100保留1.x的k_r=0.01，而非零张力	S4	phase3-p3f-softness-2026-09-26/README.md	新增（tools/manual/RS3.py）
 RS4	P3-F	-	等斜坡越过s_f后才拍快照，同时按s(t)实时增大k_r	S3a	phase3-p3f-softness-2026-09-26/README.md	新增（tools/manual/RS4.py）
+RD41	P3-D3	-	推力方向倒转	GSD4s	phase3-p3d3-2026-09-26/README.md	新增（phase3-p3d3-2026-09-26/math/red/RD41.py）
+RD42	P3-D3	-	推力只给气嘴唇粒子	GSD4s	phase3-p3d3-2026-09-26/README.md	新增（phase3-p3d3-2026-09-26/math/red/RD42.py）
+RD43	P3-D3	-	喷流跨层作用	GSD5s	phase3-p3d3-2026-09-26/README.md	新增（phase3-p3d3-2026-09-26/math/red/RD43.py）
+RD44	P3-D3	-	开口流出不扣气量	GSD4s	phase3-p3d3-2026-09-26/README.md	新增（phase3-p3d3-2026-09-26/math/red/RD44.py）
+RD45	P3-D3	-	喷流场置零	GSD5s	phase3-p3d3-2026-09-26/README.md	新增（phase3-p3d3-2026-09-26/math/red/RD45.py）
+RD46	P3-D3	-	喷流输入功不进账本	GSD4s	phase3-p3d3-2026-09-26/README.md	新增（phase3-p3d3-2026-09-26/math/red/RD46.py）
+RD47	P3-D3	-	去掉喷流动量上限	GSD5ms	phase3-p3d3-2026-09-26/README.md	新增（phase3-p3d3-2026-09-26/math/red/RD47.py）
+RD48	P3-D3	-	相对气流输入功符号倒转	GSD5ls	phase3-p3d3-2026-09-26/README.md	新增（phase3-p3d3-2026-09-26/math/red/RD48.py）

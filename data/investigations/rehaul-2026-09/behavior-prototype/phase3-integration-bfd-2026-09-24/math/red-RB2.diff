@@ -1,6 +1,6 @@
 --- a/Kernel.swift
 +++ b/Kernel.swift
-@@ -2059,7 +2059,7 @@
+@@ -2061,7 +2061,7 @@
              : Array(repeating: 0.0, count: areaShares.count)
          let beta = share > 0.0 && parameters.airDragCoefficient > 0.0
              ? share * parameters.airDragCoefficient

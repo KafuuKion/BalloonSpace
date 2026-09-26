@@ -1,6 +1,6 @@
 --- a/Kernel.swift
 +++ b/Kernel.swift
-@@ -2087,7 +2087,7 @@
+@@ -2089,7 +2089,7 @@
  
      /// The K0 drag coupling slot (the xy entry of every particle block) is needed: a decision 270 coefficient or the BFD
      /// is on. Design 2.5: the slot follows the coefficients, not `airDragCoefficient` alone.

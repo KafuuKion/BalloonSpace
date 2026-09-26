@@ -1,0 +1,12 @@
+--- a/World.swift
++++ b/World.swift
+@@ -3214,7 +3214,8 @@
+         if let work = medium?.mediumChangeWork, work != 0.0 { diagnostic.gasInputWork += work }
+         if !gas.isEmpty {
+             diagnostic.gasInputWork += gasWork
+-            diagnostic.jetWork = jetWork
++            diagnostic.jetWork = 0.0
++            _ = jetWork
+             diagnostic.gas = WorldGasRecord(massAccretionLoss: gasMass.loss, massOutflowKinetic: gasMass.outflow, gasInputWork: gasWork,
+                                             readings: diagnostics.segmentState ? gasReadings(inputs: gasPiece) : [], events: gasEvents)
+         }

@@ -1,7 +1,7 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5059,7 +5059,7 @@
-                 gasPieceMaps[b] = P3FillMap(response: cell.registration.response, softness: 50.0, ambientPressure: p1, liquidVolume: cell.liquidVolume)
+@@ -5121,7 +5121,7 @@
+                 gasPieceMaps[b] = P3FillMap(response: cell.registration.response, tensionRatio: cell.map.tensionRatio, ambientPressure: p1, liquidVolume: cell.liquidVolume)
              }
              if environment != nil { cell.onMolePath = true }
 -            if !cell.onMolePath && input.total == 0 { out.append(nil); continue }

@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4049,11 +4049,7 @@
+@@ -4107,11 +4107,7 @@
                  precondition(inverseMasses[b][p] > 0.0, "a particle of an orientation hold became kinematic")
                  return 1.0 / inverseMasses[b][p]
              }

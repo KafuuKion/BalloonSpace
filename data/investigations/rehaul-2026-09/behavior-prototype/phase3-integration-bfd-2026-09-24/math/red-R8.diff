@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1427,7 +1427,7 @@
+@@ -1429,7 +1429,7 @@
              bodyTargets.append(BoundaryIntegratedContact.TargetGraph(rings: rings, particleCount: particleCount))
              bodySources.append(bodies[body].boundaryVertices.map { $0 + offset })
              bodySourceWeights.append(bodies[body].boundaryVertices.map { bodies[body].boundaryWeights[$0] })

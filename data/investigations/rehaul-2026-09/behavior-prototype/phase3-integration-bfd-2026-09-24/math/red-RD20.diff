@@ -1,6 +1,6 @@
 --- a/WorldGas.swift
 +++ b/WorldGas.swift
-@@ -206,7 +206,7 @@
+@@ -287,7 +287,7 @@
                  // membrane pressure at lambda_std equal the chamber's standard pressure (it changes neither volume nor content).
                  let deflatedArea = area / (lambda * lambda)
                  let unit = law.tension(lambda) * (perimeter0(lengths, lambda: lambda) * lambda) / (deflatedArea * lambda * lambda)

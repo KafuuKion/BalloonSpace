@@ -1,6 +1,6 @@
 --- a/Kernel.swift
 +++ b/Kernel.swift
-@@ -2078,7 +2078,6 @@
+@@ -2080,7 +2080,6 @@
          updated.viscousNormalSpeed = viscousNormalSpeed
          updated.viscousTangentialSpeed = viscousTangentialSpeed
          updated.rotationalDampingRate = rotationalDampingRate

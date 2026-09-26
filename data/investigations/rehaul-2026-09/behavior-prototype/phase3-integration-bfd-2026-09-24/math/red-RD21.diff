@@ -1,6 +1,6 @@
 --- a/WorldGas.swift
 +++ b/WorldGas.swift
-@@ -400,7 +400,7 @@
+@@ -498,7 +498,7 @@
  
      /// 1.x occupancy of the standard form: n / n_std + V_L / V_std.
      func occupancy(moles n: Double) -> Double {
