@@ -11406,10 +11406,16 @@ private func holdClosedForm(x: [Vec2], x0: [Vec2], inverseMasses: [Double], velo
 /// HD7 (e): area-deficit threshold of the crush release (the pressed disc's deficit at 0.12 m exceeds it).
 private let HD7CrushThreshold = 0.05
 
+private func f2TrialHold() -> WorldRetreatHold {
+    var hold = WorldRetreatHold.standard
+    if let value = ProcessInfo.processInfo.environment["WORLD_HOLD_DEADZONE_SPEED"].flatMap(Double.init) { hold.deadzoneSpeed = value }
+    return hold
+}
+
 private func testHD7RigidModeHold() throws {
     // P3-H follow-up (Q77, replacing Q58 item 18): after a squeeze, crush or cover retreat the ball's rigid modes are held
     // at their values at the retreat (rate k, window T, weight 1 - smoothstep(t/T)) and only the deformation recovers.
-    let hold = WorldRetreatHold.standard
+    let hold = f2TrialHold()
     var report: [String] = []
     // (a) The term: closed form, exact quadratic model of its three rows, dissipation grad E(x1).(x1 - x0), deformation
     // modes free (a displacement with p = q = 0 leaves E and gives no gradient along it), the weight.
@@ -11463,6 +11469,29 @@ private func testHD7RigidModeHold() throws {
         let moved = term.energy(zip(x, deformation).map { $0 + $1 })
         try expect(free.p.length <= 1e-15 && abs(free.q) <= 1e-12 && abs(moved - base) <= 1e-12 * base && abs(along) <= 1e-9 * abs(linear),
                    "HD7 (a): deformation modes must be free: p \(free.p) q \(free.q) dE \(moved - base) grad . d \(along)")
+        // F2: inside the relative-velocity dead zone the translation gradient and curvature vanish; outside it the
+        // radial and tangential rows are the exact convex Hessian of 0.5 C (|p - V*h| - v_dead*h)^2.
+        let deadzoneSpeed = 0.2
+        guard let dead = WorldRetreatHoldTerm(body: 0, state: state, x0: x0, hold: holdState, weight: weight, rate: hold.rate, h: h, deadzoneSpeed: deadzoneSpeed) else {
+            throw TestFailure.assertion("HD7 (a) F2: no dead-zone term")
+        }
+        let atTarget = x0.map { $0 + rigid.velocity * h + ($0 - c0).perpendicularCCW * (rigid.angular * h) }
+        let inside = dead.evaluate(positions: atTarget, offset: 0, dofByParticle: dofs)
+        try expect(inside.rows.count == 1 && inside.energy <= 1e-18 && dead.energy(atTarget) <= 1e-18,
+                   "HD7 (a) F2: the centroid translation must be free inside the dead zone: rows \(inside.rows.count), E \(inside.energy)")
+        let outside = atTarget.map { $0 + Vec2(x: 0.001, y: 0.0004) }
+        let out = dead.evaluate(positions: outside, offset: 0, dofByParticle: dofs)
+        let error = dead.modes { outside[$0] }.p - dead.targetDisplacement
+        let excess = error.length - dead.deadzoneDisplacement
+        let g = out.denseGradient(dofCount: 2 * x0.count)
+        let gx = stride(from: 0, to: g.count, by: 2).reduce(0.0) { $0 + g[$1] }
+        let gy = stride(from: 1, to: g.count, by: 2).reduce(0.0) { $0 + g[$1] }
+        let expectedGradient = error * (dead.translationCoefficient * excess / error.length)
+        try expect(out.rows.count == 3 && excess > 0.0 && abs(out.energy - dead.energy(outside)) <= 1e-12 * out.energy
+                   && (Vec2(x: gx, y: gy) - expectedGradient).length <= 1e-9 * expectedGradient.length
+                   && abs(out.rows[0].secondDerivative - dead.translationCoefficient) <= 1e-12 * dead.translationCoefficient
+                   && abs(out.rows[1].secondDerivative - dead.translationCoefficient * excess / error.length) <= 1e-12 * dead.translationCoefficient,
+                   "HD7 (a) F2: outside dead zone energy, gradient and Hessian must agree: rows \(out.rows.count), excess \(excess), g \(gx),\(gy)")
         let weights = [0.0, 0.25, 0.5, 0.75, 1.0, 1.2].map { hold.weight(elapsed: $0 * hold.duration) }
         try expect(weights[0] == 1.0 && abs(weights[2] - 0.5) <= 1e-15 && weights[4] == 0.0 && weights[5] == 0.0 && weights[1] > weights[2] && weights[2] > weights[3]
                    && abs(hold.weight(elapsed: 1e-6) - 1.0) <= 1e-10 && hold.weight(elapsed: hold.duration - 1e-6) <= 1e-10,
@@ -11646,13 +11675,13 @@ private func testHD8RoundHold() throws {
     // dynamics runner's hd1-50 with the standard hold: over the 1.5 s after the squeeze retreat the top rises at most
     // 15 mm over its resting height (2.4 mm; 73 and 334 mm with T = 0.3 s at k = 250 and 2000/s) and the mass centroid
     // ends within 30 mm above its start (red controls RH30, RH31).
-    let hold = WorldRetreatHold.standard
+    let hold = f2TrialHold()
     let on = try roundHoldRelease(slider: 50, hold: hold)
     try expect(on.trigger >= 0 && on.holdPieces > 0, "HD8: squeeze retreat with the hold: frame \(on.trigger), hold pieces \(on.holdPieces)")
     try expect(on.apexRise <= 0.015 && on.endCentroid.y - on.startCentroid.y <= 0.03,
                "HD8: the round must not be thrown: apex rise \(on.apexRise) m (<= 15 mm), end centroid \(on.endCentroid) vs start \(on.startCentroid) (<= 30 mm above)")
-    print(String(format: "HD8 k=%.1f/s T=%.2fs fade=%.2f round hd1-50: retreatFrame=%d apexRise=%.2fmm endCentroid=(%.4f,%.4f) startCentroid=(%.4f,%.4f) height95=%.4fs holdPieces=%d",
-                 hold.rate, hold.duration, hold.fadeShare, on.trigger, 1000 * on.apexRise, on.endCentroid.x, on.endCentroid.y, on.startCentroid.x, on.startCentroid.y, on.heightBack95, on.holdPieces))
+    print(String(format: "HD8 k=%.1f/s T=%.2fs fade=%.2f deadzone=%.3fm/s round hd1-50: retreatFrame=%d apexRise=%.2fmm endCentroid=(%.4f,%.4f) startCentroid=(%.4f,%.4f) height95=%.4fs holdPieces=%d",
+                 hold.rate, hold.duration, hold.fadeShare, hold.deadzoneSpeed, on.trigger, 1000 * on.apexRise, on.endCentroid.x, on.endCentroid.y, on.startCentroid.x, on.startCentroid.y, on.heightBack95, on.holdPieces))
 }
 
 private let HD2Edge = -0.05
