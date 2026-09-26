@@ -53,46 +53,24 @@ final class LayerManager {
 
     // MARK: - 换表面那一帧的交接（需求方2026-09-18「点击气球时闪烁一次」）
 
-    /// 上一次提交时每只气球画在哪张表面上（键是`显示器/层级`，与`byKey`同一份口径）。
-    ///
-    /// 为什么要记这个：每张表面是**独立**的`CAMetalLayer`，各自取自己的`nextDrawable()`、
-    /// 各自呈现，两张表面的呈现之间没有任何同步。气球换表面的那一帧，旧表面被画成空、
-    /// 新表面才刚画上，只要旧表面的「清空」先落到屏幕上、新表面的那一帧还没到，
-    /// 屏幕上就有一瞬间**两张表面都没有这只球**——观感就是极短地消失再出现。
-    private var lastSurfaceKeyByBalloon: [BalloonID: String] = [:]
-    /// 上一次提交里有气球正处在「新旧两张表面都画」的交接帧。
-    /// 下一帧必须真的提交（不能被「相同帧跳过」拦住），否则旧表面上那份多画的副本会一直留着。
-    private var hasLingeringSurfaceCopies = false
     /// 诊断/测试用：上一次提交时每张表面各画了哪些气球（`ClickFlickerTests`按这个判交接）。
     private(set) var lastFrameAssignment: [String: [BalloonID]] = [:]
     /// 诊断/测试用：上一次提交时各表面的实际提交顺序（原子换层要求「先加后清」）。
     private(set) var lastCommitOrder: [String] = []
 
-    /// **原子换层**（需求方1.1.0 实机第4条，2026-09-18 夜）：任意一帧、任意一只球，只画在一张表面上。
-    ///
-    /// 关掉这个旗子就回到决策203 的做法：换表面那一帧新旧两张都画，下一帧旧的那份自然消失。
-    /// 那一版的注释写着「只持续一帧，看不出来」——**需求方看出来了**：两张表面是两个
-    /// `NSWindow`，各自半透明、由 WindowServer 叠加合成，同一只球画两遍就是
-    /// 「透明度加倍」（用户透明度 α 的球叠成 1-(1-α)²，α=0.5 时由 0.50 变 0.75），
-    /// 原话「能看到两帧共同绘制、透明度加倍」。换层越频繁，这一下越显眼。
-    ///
-    /// 换成原子切换之后，决策203 要躲的那个反向风险（两张表面都还没画上它、漏出一帧空白）
-    /// 由**提交顺序**兜住：`render`把「这一帧新拿到球的表面」排在「这一帧要把球交出去的表面」
-    /// 之前提交（见下面的`surfaceCommitOrder`）。两次`present`落在同一个合成周期里时顺序无关紧要；
-    /// 落在不同周期里时，先加后清意味着最坏情况是**多画一帧**而不是**少画一帧**，
-    /// 而多画一帧的代价只有那一帧的透明度，比空白帧轻。
-    ///
-    /// 这不是「测得出闪没闪」的事（谁先呈现是合成器的账，离屏测不了），能测的是
-    /// **分派表上每只球每帧只出现一次**，以及**提交顺序里加在清之前**，两条都有测试钉着。
-    static var atomicSurfaceHandover = true
+    /// 每帧每只球只进其当前表面的分派表。旧的双表面交接会让两个半透明窗口同帧绘制同一只球，
+    /// 造成需求方实机观察到的透明度加倍，因此不保留可切回该路径的开关。
+    /// 两张CAMetalLayer不能同步呈现；换层时仍先提交拿到球的表面，再清交出球的表面。
 
-    /// 一只气球这一帧要画在哪几张表面上（纯函数，交接规则的全部内容）。
-    ///
-    /// `existing`用来挡住已经不存在的表面（断屏/重建之后旧键可能已经没有对应表面）。
-    static func handoverKeys(current: String, previous: String?, existing: Set<String>) -> [String] {
-        if atomicSurfaceHandover { return [current] }
-        guard let previous, previous != current, existing.contains(previous) else { return [current] }
-        return [current, previous]
+    /// 当前帧的唯一表面分派。`surfaceKey`由实际显示器与层级选择提供，未找到表面的球跳过。
+    static func balloonsBySurface(_ balloons: [BalloonSnapshot], registeredShapes: Set<String>,
+                                  surfaceKey: (BalloonSnapshot) -> String?) -> [String: [BalloonSnapshot]] {
+        var result: [String: [BalloonSnapshot]] = [:]
+        for balloon in balloons where registeredShapes.contains(balloon.shape.rawValue) {
+            guard let key = surfaceKey(balloon) else { continue }
+            result[key, default: []].append(balloon)
+        }
+        return result
     }
 
     /// 这一帧各表面的提交顺序：**先提交拿到球的表面，再提交交出球的表面**（原子换层的另一半）。
@@ -305,12 +283,9 @@ final class LayerManager {
         consecutiveIdenticalFrameSkips = 0
     }
 
-    /// 表面被销毁重建后，「上一帧画在哪张表面」这份记录就作废了（旧表面已经不存在，
-    /// 新表面从来没画过东西）。不清掉的话重建后第一帧会往刚建好的表面上多画一份交接副本。
+    /// 表面被销毁重建后，上一帧的分派记录作废。
     /// `teardown()`/`rebuild(displays:)`都要调。
     private func resetSurfaceHandover() {
-        lastSurfaceKeyByBalloon.removeAll()
-        hasLingeringSurfaceCopies = false
         lastFrameAssignment.removeAll()
     }
 
@@ -534,13 +509,8 @@ final class LayerManager {
         // 加了一层上限（回归修复）：连续跳过次数到了`maxConsecutiveIdenticalFrameSkips`就不再跳过，
         // 无论内容是否真的相同都强制走一次完整提交——防止某个会改变画面但忘了调
         // `invalidateFrameCache()`的入口，把画面永久卡在旧帧上。
-        // `!hasLingeringSurfaceCopies`（闪烁修复）：上一帧是换表面的交接帧、旧表面上多画了一份，
-        // 这一帧必须真的提交才能把那份副本清掉。内容逐位相同恰恰是最常见的情形——
-        // 按下之后光标不动，快照就不再变——跳过的话旧表面上那份会一直留到下次画面变化，
-        // 变成「按一下多出一只重影」。
         if let last = lastRenderedBalloons, snapshot.balloons == last,
            snapshot.connections == lastRenderedConnections, windows == lastRenderedWindows,
-           !hasLingeringSurfaceCopies,
            consecutiveIdenticalFrameSkips < LayerManager.maxConsecutiveIdenticalFrameSkips {
             skippedIdenticalFrameCount += 1
             consecutiveIdenticalFrameSkips += 1
@@ -571,26 +541,13 @@ final class LayerManager {
         if surfaces.contains(where: { $0.metalLayer.device == nil }) {
             rebuild(displays: displays)
         }
-        let registered = renderer.registeredShapes
-        var byKey: [String: [BalloonSnapshot]] = [:]
-        // 交接（需求方2026-09-18「点击气球时闪烁一次」）：换表面的那一帧新旧两张表面都画。
-        // 上一帧的归属要先存下来再覆盖，下面的连接线也用同一份。
-        let previousKeys = lastSurfaceKeyByBalloon
-        let existingKeys = Set(surfaces.map { "\($0.displayID)/\($0.layer.rawValue)" })
-        var currentKeys: [BalloonID: String] = [:]
-        var lingering = false
-        for b in snapshot.balloons where registered.contains(b.shape.rawValue) {
+        let byKey = LayerManager.balloonsBySurface(snapshot.balloons,
+                                                   registeredShapes: renderer.registeredShapes) { b in
             let center = displays.toPoints(b.centroid)
-            guard let index = surfaceIndex(centerPoints: center, layer: b.layer) else { continue }
+            guard let index = surfaceIndex(centerPoints: center, layer: b.layer) else { return nil }
             let surface = surfaces[index]
-            let key = "\(surface.displayID)/\(surface.layer.rawValue)"
-            currentKeys[b.id] = key
-            let keys = LayerManager.handoverKeys(current: key, previous: previousKeys[b.id], existing: existingKeys)
-            for k in keys { byKey[k, default: []].append(b) }
-            if keys.count > 1 { lingering = true }
+            return "\(surface.displayID)/\(surface.layer.rawValue)"
         }
-        lastSurfaceKeyByBalloon = currentKeys
-        hasLingeringSurfaceCopies = lingering
         var linesByKey: [String: [BalloonRenderer.ConnectionLine]] = [:]
         // 绳色取两端气球本色、不透明度随各自的用户透明度走（决策150「透明度与气球接近」的口径）；
         // 与窗口的连接另一端没有气球，两端同色、不渐变
@@ -610,11 +567,9 @@ final class LayerManager {
             let colorA = ropeColor(a)
             let colorB = c.balloonB.flatMap { id in snapshot.balloons.first { $0.id == id } }.map(ropeColor) ?? colorA
             let line = BalloonRenderer.ConnectionLine(points: [pa] + middle + [pb], colorA: colorA, colorB: colorB)
-            // 绳子跟着端点A的表面走，所以它和气球一样会在换表面那一帧断一下，用同一条交接规则。
+            // 绳子跟着端点A的当前表面走，每帧只绘制一次。
             let key = "\(surface.displayID)/\(surface.layer.rawValue)"
-            for k in LayerManager.handoverKeys(current: key, previous: previousKeys[a.id], existing: existingKeys) {
-                linesByKey[k, default: []].append(line)
-            }
+            linesByKey[key, default: []].append(line)
         }
         // 连接线半宽取1.5 pt
         let halfWidth = displays.metersFromPoints(1.5)
@@ -642,9 +597,7 @@ final class LayerManager {
         // 原子换层的另一半：这一帧拿到球的表面排在交出球的表面之前提交（见`surfaceCommitOrder`）。
         let surfaceKeys = surfaces.map { "\($0.displayID)/\($0.layer.rawValue)" }
         let assignmentNow = byKey.mapValues { $0.map { $0.id } }
-        let order = LayerManager.atomicSurfaceHandover
-            ? LayerManager.surfaceCommitOrder(keys: surfaceKeys, previous: lastFrameAssignment, current: assignmentNow)
-            : Array(surfaces.indices)
+        let order = LayerManager.surfaceCommitOrder(keys: surfaceKeys, previous: lastFrameAssignment, current: assignmentNow)
         for index in order {
             let s = surfaces[index]
             let key = surfaceKeys[index]

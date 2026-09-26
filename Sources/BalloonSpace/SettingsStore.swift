@@ -36,7 +36,7 @@ final class SettingsStore {
 
     /// 自定义气体同步进核心注册表（IF-5）。
     ///
-    /// 走这一条而不是只靠`applySettings`命令：右键菜单、菜单栏与设置页都直接读`GasSpecies.allCases`，
+    /// 走这一条而不是只靠`applySettings`命令：右键菜单、菜单栏与设置页都从`GasSpecies`注册表取选项，
     /// 世界还没起来（或这次启动根本没有气球）时它们也得列得出用户自己加的气体。
     /// 核心那边`PhysicsWorld.updateSettings`另有一次同步，两次给的是同一份数据，幂等。
     private func syncGasRegistry() {

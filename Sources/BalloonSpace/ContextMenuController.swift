@@ -210,7 +210,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         item.isEnabled = enabled
         let sub = NSMenu()
-        for species in GasSpecies.selectable {
+        for species in MenuStructure.contentGasSpecies {
             add(sub, L(species.displayName), enabled: enabled) { action(species) }
         }
         item.submenu = sub

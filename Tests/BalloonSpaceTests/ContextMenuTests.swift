@@ -165,11 +165,15 @@ final class ContextMenuTests: XCTestCase {
         XCTAssertTrue(sent.isEmpty)
     }
 
-    /// 二级菜单：气体五项、颜色为配置里的全部加自定颜色、新增气球为数量加颜色加形状。
+    /// 二级菜单：2.0.0暂不展示液体水，颜色为配置里的全部加自定颜色，新增气球为数量加颜色加形状。
     func testSubmenus() {
         let menu = controller(snapshot()).build(for: 1)
-        let gas = menu.items.first { $0.title == "更换气体" }?.submenu
-        XCTAssertEqual(gas?.items.count, GasSpecies.selectable.count)
+        let expectedGases = MenuStructure.contentGasSpecies.map { L($0.displayName) }
+        XCTAssertFalse(MenuStructure.contentGasSpecies.contains(.liquidWater))
+        for title in ["更换气体", "更换充气气体"] {
+            let gas = menu.items.first { $0.title == title }?.submenu
+            XCTAssertEqual(gas?.items.map(\.title), expectedGases)
+        }
         let colors = menu.items.first { $0.title == "更换颜色" }?.submenu
         XCTAssertEqual(colors?.items.count, ColorPreset.defaults.count + 2, "预设 + 分隔线 + 自定颜色")
         XCTAssertEqual(colors?.items.last?.title, "自定颜色…")

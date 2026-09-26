@@ -2485,7 +2485,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func toggleEnergySavingOnBattery() { mutateSettings { $0.energySavingModeOnBatteryEnabled.toggle() } }
 
     private func gasItems(_ selector: Selector) -> [NSMenuItem] {
-        GasSpecies.allCases.map { species in
+        MenuStructure.contentGasSpecies.map { species in
             let item = NSMenuItem(title: L(species.displayName), action: selector, keyEquivalent: "")
             item.target = self
             item.representedObject = species.rawValue
