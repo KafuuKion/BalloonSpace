@@ -374,7 +374,8 @@ struct WorldGasCell: Sendable {
     /// masses (nil on the uniform path, where every particle has `weightRatio`).
     var distribution: WorldMassDistribution? = nil
     var weightRatios: [Double]? = nil
-    /// P3-E1: whole-body drag C at registration and the ambient density it belongs to (C scales with rho_env / rho_ref).
+    /// P3-E1: the Kernel's whole-body drag C is constructed for standard air, even when registration takes place after
+    /// an environment change; C scales with rho_env / referenceDensity.
     var baseAirDrag = 0.0
     var referenceDensity = WorldGasConstants.standardAirDensity
     var speciesID = "air"

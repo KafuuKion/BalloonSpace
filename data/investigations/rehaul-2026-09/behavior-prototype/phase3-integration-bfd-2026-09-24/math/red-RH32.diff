@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5332,7 +5332,7 @@
+@@ -5336,7 +5336,7 @@
      var duration = 1.0 // s, T_hold (phase3-p3h-hold-2026-09-25/README.md)
      var fadeShare = 1.0
      var rate = 250.0 // 1/s, k (k h = 1.04 at the product piece h = 1/240 s)

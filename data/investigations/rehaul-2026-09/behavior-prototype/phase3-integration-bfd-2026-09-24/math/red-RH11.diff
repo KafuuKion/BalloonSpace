@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5656,7 +5656,7 @@
+@@ -5660,7 +5660,7 @@
          deferredBodyPairs.compactMap { a, b in
              let sharesA = WorldSeparationDriveTerm.shares(bodies[a].kernel.state), sharesB = WorldSeparationDriveTerm.shares(bodies[b].kernel.state)
              let delta = WorldSeparationDriveTerm.centroid(x0[b], sharesB) - WorldSeparationDriveTerm.centroid(x0[a], sharesA)

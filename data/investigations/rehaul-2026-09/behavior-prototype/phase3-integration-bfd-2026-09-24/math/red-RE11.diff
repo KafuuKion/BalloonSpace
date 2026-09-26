@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5201,7 +5201,7 @@
+@@ -5205,7 +5205,7 @@
          if let density, !(density >= 0.0 && density.isFinite) { throw WorldGasCommandError.invalidEnvironment }
          if let pressure, !(pressure >= 0.0 && pressure.isFinite) { throw WorldGasCommandError.invalidEnvironment }
          if let gravity, !(gravity.x.isFinite && gravity.y.isFinite) { throw WorldGasCommandError.invalidEnvironment }

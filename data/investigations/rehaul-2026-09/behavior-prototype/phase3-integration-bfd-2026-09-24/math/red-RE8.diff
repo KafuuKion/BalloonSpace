@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5032,7 +5032,7 @@
+@@ -5036,7 +5036,7 @@
          let damping = exp(-kernel.parameters.dampingRate * h)
          var y = kernel.state.positions
          for i in y.indices where kernel.state.inverseMasses[i] > 0.0 {

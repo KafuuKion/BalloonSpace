@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4945,7 +4945,6 @@
+@@ -4949,7 +4949,6 @@
                  for i in state.positions.indices where state.inverseMasses[i] > 0.0 {
                      kinetic += 0.5 * state.velocities[i].lengthSquared / state.inverseMasses[i]
                      state.inverseMasses[i] /= r
@@ -8,7 +8,7 @@
                  }
                  if r > 1.0 { loss += kinetic * (1.0 - 1.0 / r) } else { outflow -= kinetic * (1.0 - r) }
                  bodies[b].kernel.state = state
-@@ -4973,7 +4972,6 @@
+@@ -4977,7 +4976,6 @@
              let m0 = 1.0 / state.inverseMasses[i], m1 = target.inertial[i]
              let kinetic = 0.5 * m0 * state.velocities[i].lengthSquared
              if m1 > m0 {

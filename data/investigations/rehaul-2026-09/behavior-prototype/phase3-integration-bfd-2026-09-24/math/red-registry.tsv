@@ -326,3 +326,5 @@ RE11	P3-E1	-	环境通道的过渡用原始设置值而非max(0.5s, 设置)（Q2
 RE12	P3-E1	-	setGas接受液体水内容物（按其摩尔质量当作气体，Q77）	EM3	phase3-p3e1-medium-2026-09-26/README.md	新增（tools/manual/RE12.py）
 RE13	P3-E1	-	p_env(t1)的充盈映射不提交进气室（下一段读旧气压的映射）	EM3	phase3-p3e1-medium-2026-09-26/README.md	新增（tools/manual/RE13.py）
 RE14	P3-E1	-	环境通道开启时惯性目标仍用step的gravity参数而非g(t1)	E4	phase3-p3e1-medium-2026-09-26/README.md	新增（tools/manual/RE14.py）
+RE15	P3-E1	-	逐粒子增质量耗散只记正确值的一半，速度更新仍守恒	E5	phase3-p3e1-medium-2026-09-26/README.md	新增（tools/manual/RE15.py）
+RE16	P3-E1	-	在水环境登记时把当时水密度误当成Kernel空气阻力系数的参考密度	E4	phase3-p3e1-medium-2026-09-26/README.md	新增（tools/manual/RE16.py）

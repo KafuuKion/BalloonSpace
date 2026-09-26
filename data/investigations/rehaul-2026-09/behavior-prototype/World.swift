@@ -4702,6 +4702,8 @@ extension World {
     mutating func setGasSettings(_ settings: WorldGasSettings) {
         precondition(gas.isEmpty || (settings.ambientPressure == gas.settings.ambientPressure && settings.ambientDensity == gas.settings.ambientDensity),
                      "the ambient of the gas maps is fixed once a body is registered")
+        precondition(environment == nil || (settings.ambientPressure == gas.settings.ambientPressure && settings.ambientDensity == gas.settings.ambientDensity),
+                     "change an enabled environment through setEnvironment")
         gas.settings = settings
     }
 
@@ -4749,7 +4751,9 @@ extension World {
             inertialMass: HandAnchor.inertialMass(kernel), weightRatio: bodies[body].weightRatio, initialMoles: moles
         )
         gas.cells[body]!.baseAirDrag = kernel.parameters.airDragCoefficient
-        gas.cells[body]!.referenceDensity = gas.settings.ambientDensity
+        // Kernel's 270 coefficient is constructed for standard air. Registration may occur after the environment has
+        // already changed (including water or vacuum), so the current ambient is not the coefficient's reference density.
+        gas.cells[body]!.referenceDensity = WorldGasConstants.standardAirDensity
         if gas.nextSpecies != .air {
             gas.cells[body]!.molarMass = gas.nextSpecies.molarMass
             gas.cells[body]!.speciesID = gas.nextSpecies.id

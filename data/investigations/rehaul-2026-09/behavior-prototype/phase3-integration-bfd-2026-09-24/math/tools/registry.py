@@ -129,6 +129,8 @@ medium_rows = {
     "RE12": ("setGas接受液体水内容物（按其摩尔质量当作气体，Q77）", "EM3"),
     "RE13": ("p_env(t1)的充盈映射不提交进气室（下一段读旧气压的映射）", "EM3"),
     "RE14": ("环境通道开启时惯性目标仍用step的gravity参数而非g(t1)", "E4"),
+    "RE15": ("逐粒子增质量耗散只记正确值的一半，速度更新仍守恒", "E5"),
+    "RE16": ("在水环境登记时把当时水密度误当成Kernel空气阻力系数的参考密度", "E4"),
 }
 p3h_manual = "手工重生（tools/manual/{name}.py；P3-H把ledgerInput的第一行改成let input = ...，集成ACD的版本上下文与删去行都不符，改动行只比集成ACD的版本多let input = 前缀，故障相同）"
 for name in ("RX4", "RX8", "RX11", "RX12", "RX13", "RX14"):

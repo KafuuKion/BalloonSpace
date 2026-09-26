@@ -1,6 +1,6 @@
 --- a/WorldGas.swift
 +++ b/WorldGas.swift
-@@ -403,7 +403,7 @@
+@@ -404,7 +404,7 @@
      }
  
      func masses(moles n: Double, ambientDensity: Double) -> (inertial: Double, weight: Double) {

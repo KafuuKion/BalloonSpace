@@ -1,6 +1,6 @@
 --- a/WorldGas.swift
 +++ b/WorldGas.swift
-@@ -390,7 +390,7 @@
+@@ -391,7 +391,7 @@
      var limitMoles: Double { registration.limitMoles }
      /// Gas moles that complete one standard (limit) capacity next to the liquid: (1 - V_L/V_goal) n_goal (1.x
      /// `rampTotal` and `addPuff` price gas and liquid as one capacity; without liquid exactly n_std and n_max).

@@ -12466,7 +12466,20 @@ private func testE4WaterTerminalVelocity() throws {
     let measured = speeds.suffix(12).reduce(0.0, +) / 12.0
     try expect(weight < 0.0 && abs(measured - terminal) <= 0.1 * terminal && abs(world.bodies[0].kernel.parameters.airDragCoefficient - cWater) <= 1e-12 * cWater,
                "rise speed \(measured) vs terminal \(terminal) (M_w \(weight), C \(world.bodies[0].kernel.parameters.airDragCoefficient) vs \(cWater))")
-    print("E4 weightMass=\(weight) inertialMass=\(cell.inertialMass) dragC=\(cWater) terminal=\(terminal) measured=\(measured) rel=\((measured - terminal) / terminal) speedAt0.5s=\(speeds[59]) speedAt1.0s=\(speeds[119])")
+    // A second construction order: the environment is already water when the gas is registered. Kernel's input C still
+    // describes standard air, so the registration must not treat water density as that coefficient's reference density.
+    let kernel = try assetKernel(f.asset, totalMass: f.inertial, airDrag: f.airDrag)
+    var waterFirst = try World(bodies: [kernel], configuration: WorldConfiguration(boundaryDrag: .decision270), weightRatios: [f.ratio])
+    var settings = WorldGasSettings()
+    settings.ambientDensity = WorldGasConstants.waterDensity
+    waterFirst.setGasSettings(settings)
+    waterFirst.enableEnvironment(gravity: .zero)
+    waterFirst.registerGas(body: 0, registration: f.registration, molePath: true, knotThickness: e1Kappa)
+    let first = waterFirst.step(dt: frameDt, substeps: 1, gravity: .zero)
+    try expect(first.stopReason.isSuccess, "water-first registration: \(first.stopReason)")
+    let waterFirstC = waterFirst.bodies[0].kernel.parameters.airDragCoefficient
+    try expect(abs(waterFirstC - cWater) <= 1e-12 * cWater, "water-first C \(waterFirstC) vs \(cWater)")
+    print("E4 weightMass=\(weight) inertialMass=\(cell.inertialMass) dragC=\(cWater) waterFirstC=\(waterFirstC) terminal=\(terminal) measured=\(measured) rel=\((measured - terminal) / terminal) speedAt0.5s=\(speeds[59]) speedAt1.0s=\(speeds[119])")
 }
 
 private func testE5MediumSwitchMomentum() throws {
@@ -12488,12 +12501,27 @@ private func testE5MediumSwitchMomentum() throws {
         if frame == 72 { try world.setEnvironment(medium: .air, pressure: P3GasConstants.standardAtmosphere) }
         let p0 = momentumNow(world), speed0 = centroidVelocity(world.bodies[0].kernel.state).length
         let mechanical0 = kineticNow(world) + world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
-        if frame >= 72 {
-            var probe = world
-            let before = probe.bodies[0].kernel.state.velocities
-            _ = probe.applyGasMassUpdate()
-            try expect(probe.bodies[0].kernel.state.velocities == before, "frame \(frame): a shrinking update must keep the velocities")
+        var probe = world
+        let before = probe.bodies[0].kernel.state
+        let (probeLoss, probeOutflow) = probe.applyGasMassUpdate()
+        let after = probe.bodies[0].kernel.state
+        var kineticBefore = 0.0, kineticAfter = 0.0, expectedLoss = 0.0, expectedOutflow = 0.0
+        for i in before.positions.indices where before.inverseMasses[i] > 0.0 {
+            let oldMass = 1.0 / before.inverseMasses[i], newMass = 1.0 / after.inverseMasses[i]
+            let speed2 = before.velocities[i].lengthSquared
+            kineticBefore += 0.5 * oldMass * speed2
+            kineticAfter += 0.5 * newMass * after.velocities[i].lengthSquared
+            if newMass > oldMass {
+                expectedLoss += 0.5 * oldMass * speed2 * (1.0 - oldMass / newMass)
+            } else if newMass < oldMass {
+                expectedOutflow -= 0.5 * (oldMass - newMass) * speed2
+            }
         }
+        let balance = kineticBefore - kineticAfter - probeLoss + probeOutflow
+        let tolerance = 1e-12 * kineticBefore
+        try expect(abs(balance) <= tolerance && abs(probeLoss - expectedLoss) <= tolerance && abs(probeOutflow - expectedOutflow) <= tolerance,
+                   "frame \(frame): mass rows must match particle kinetic energy; balance \(balance), loss \(probeLoss) vs \(expectedLoss), outflow \(probeOutflow) vs \(expectedOutflow)")
+        if frame >= 72 { try expect(after.velocities == before.velocities, "frame \(frame): a shrinking update must keep the velocities") }
         let s = world.step(dt: frameDt, substeps: 2, gravity: .zero)
         try expect(s.stopReason.isSuccess, "frame \(frame): \(s.stopReason)")
         for segment in s.segments {

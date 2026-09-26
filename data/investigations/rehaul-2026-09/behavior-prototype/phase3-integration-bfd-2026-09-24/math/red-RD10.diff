@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5091,7 +5091,7 @@
+@@ -5095,7 +5095,7 @@
              let map = pieceMap(b)
              func energy(_ n: Double) -> Double { storedBodyPotential(body: b, fill: map.fill(forMoles: n), positions: x1[b], h: h) }
              let e1 = energy(n1), e2 = energy(n1 - d), e3 = energy(n1 - 2.0 * d)

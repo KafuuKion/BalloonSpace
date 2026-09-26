@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5288,7 +5288,7 @@
+@@ -5292,7 +5292,7 @@
      /// E_OH(x0; after) - E_OH(x0; before) and its target work) and the kinetic energy the gas outflow carries away
      /// (`massOutflowKinetic`, <= 0). NaN with the ledger off.
      var ledgerInput: Double {

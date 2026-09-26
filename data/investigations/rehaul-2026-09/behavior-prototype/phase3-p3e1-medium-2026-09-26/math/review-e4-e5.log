@@ -1,0 +1,5 @@
+E4 weightMass=-14.933727501187665 inertialMass=7.499306024522182 dragC=17.25006455774783 waterFirstC=17.25006455774783 terminal=2.913728531377868 measured=2.913726184690056 rel=-8.053899964790712e-07 speedAt0.5s=2.423680011118181 speedAt1.0s=2.912910113704138
+PASS E4 terminal rise speed in water
+E5 inertialAir=0.030649830209967532 inertialEnd=0.030649830209967532 worstMomentumRel=1.7896595967784588e-13 accretionLossIn=0.015262170612960212 outflowIn=0.0 outflowBack=-6.237730264168549e-05 accretionBack=0.0 worstSpeedGrowthBack=2.3721137880627135e-07 worstMechanicalGrowthBack=0.0 finalSpeed=0.004087023461555709
+PASS E5 medium switch conserves momentum in, keeps velocity out
+RESULT passed=2 failed=0 total=2
