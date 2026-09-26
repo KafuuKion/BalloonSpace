@@ -1,0 +1,7 @@
+--- a/P3GasMediumMath.swift
++++ b/P3GasMediumMath.swift
+@@ -97,3 +97,3 @@
+         let x = min(max((freezeThreshold - softness) / freezeThreshold, 0.0), 1.0)
+-        return x * x * (3.0 - 2.0 * x)
++        return softness <= 0.0 ? 1.0 : 0.0
+     }

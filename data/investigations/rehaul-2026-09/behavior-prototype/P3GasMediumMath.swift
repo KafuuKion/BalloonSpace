@@ -79,9 +79,23 @@ public struct P3LatexLaw: Sendable, Equatable {
 
 /// Response tension ratio k_r(s) = 10^((50 - s)/25) (1 - smoothstep((s - 95)/5)) of design F.2: 1 at s = 50, 0 at s = 100.
 public enum P3SoftnessResponse {
+    public static let freezeThreshold = 5.0
+    public static let rigidMaterialRatio = 100.0
+
     public static func responseTensionRatio(_ softness: Double) -> Double {
         let x = min(max((softness - 95.0) / 5.0, 0.0), 1.0)
         return pow(10.0, (50.0 - softness) / 25.0) * (1.0 - x * x * (3.0 - 2.0 * x))
+    }
+
+    /// The Q27 curve, normalized to one at the legacy s=50 state.
+    public static func materialModulusRatio(_ softness: Double) -> Double {
+        pow(10.0, (50.0 - softness) / 100.0)
+    }
+
+    /// Continuous target for the command-time frozen reference.
+    public static func frozenMix(_ softness: Double) -> Double {
+        let x = min(max((freezeThreshold - softness) / freezeThreshold, 0.0), 1.0)
+        return x * x * (3.0 - 2.0 * x)
     }
 }
 

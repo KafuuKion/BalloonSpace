@@ -116,6 +116,12 @@ hold_rows = {
     "RH33": ("保持的平移行用均匀份额1/N而非m_i/M（非均匀质量时与形变模态耦合，独立审查F5）", "HD7"),
     "RH34": ("触地球的保持目标保留V*指向地面的分量（窗口仍在下降时把球压向地面，独立审查F3）", "HD7"),
 }
+p3f_rows = {
+    "RS1": ("冻结混合权在s=0硬切换，丧失连续性", "S1"),
+    "RS2": ("冻结材料度量继续使用fill参考态，而非命令到达时的形态快照", "S3b"),
+    "RS3": ("s=100保留1.x的k_r=0.01，而非零张力", "S4"),
+    "RS4": ("等斜坡越过s_f后才拍快照，同时按s(t)实时增大k_r", "S3a"),
+}
 p3h_manual = "手工重生（tools/manual/{name}.py；P3-H把ledgerInput的第一行改成let input = ...，集成ACD的版本上下文与删去行都不符，改动行只比集成ACD的版本多let input = 前缀，故障相同）"
 for name in ("RX4", "RX8", "RX11", "RX12", "RX13", "RX14"):
     manual[name] = p3h_manual.format(name=name)
@@ -160,4 +166,6 @@ for name, (fault, gate) in h_rows.items():
     lines.append("\t".join([name, "P3-H", "-", fault, gate, "phase3-p3h-retreat-2026-09-25/README.md", "新增（tools/manual/%s.py）" % name]))
 for name, (fault, gate) in hold_rows.items():
     lines.append("\t".join([name, "P3-H跟进", "-", fault, gate, "phase3-p3h-hold-2026-09-25/README.md", "新增（tools/manual/%s.py）" % name]))
+for name, (fault, gate) in p3f_rows.items():
+    lines.append("\t".join([name, "P3-F", "-", fault, gate, "phase3-p3f-softness-2026-09-26/README.md", "新增（tools/manual/%s.py）" % name]))
 open(out, "w").write("\n".join(lines) + "\n")

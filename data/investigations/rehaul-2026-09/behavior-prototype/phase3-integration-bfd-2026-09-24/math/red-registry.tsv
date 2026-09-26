@@ -315,3 +315,7 @@ RH31	P3-H跟进	-	保持取k=2000/s、T=0.3s（独立审查F1的变异；HD1至H
 RH32	P3-H跟进	-	压扁退避不开始保持（只有挤压与遮盖，独立审查F4）	HD7	phase3-p3h-hold-2026-09-25/README.md	新增（tools/manual/RH32.py）
 RH33	P3-H跟进	-	保持的平移行用均匀份额1/N而非m_i/M（非均匀质量时与形变模态耦合，独立审查F5）	HD7	phase3-p3h-hold-2026-09-25/README.md	新增（tools/manual/RH33.py）
 RH34	P3-H跟进	-	触地球的保持目标保留V*指向地面的分量（窗口仍在下降时把球压向地面，独立审查F3）	HD7	phase3-p3h-hold-2026-09-25/README.md	新增（tools/manual/RH34.py）
+RS1	P3-F	-	冻结混合权在s=0硬切换，丧失连续性	S1	phase3-p3f-softness-2026-09-26/README.md	新增（tools/manual/RS1.py）
+RS2	P3-F	-	冻结材料度量继续使用fill参考态，而非命令到达时的形态快照	S3b	phase3-p3f-softness-2026-09-26/README.md	新增（tools/manual/RS2.py）
+RS3	P3-F	-	s=100保留1.x的k_r=0.01，而非零张力	S4	phase3-p3f-softness-2026-09-26/README.md	新增（tools/manual/RS3.py）
+RS4	P3-F	-	等斜坡越过s_f后才拍快照，同时按s(t)实时增大k_r	S3a	phase3-p3f-softness-2026-09-26/README.md	新增（tools/manual/RS4.py）

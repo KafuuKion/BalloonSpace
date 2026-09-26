@@ -12265,6 +12265,179 @@ private func testC16WindowSeparationTerms() throws {
     print("C16 E_sep=\(system.energy) closed=\(closed.energy) gradientFD=\(worst) rate=\(rate) difference=\(fdRate) \(summary)")
 }
 
+// MARK: P3-F per-balloon softness: short deterministic gates. The sustained collision and visual gates remain in the
+// evidence run plan; these isolate the mapping, command-time event and material rows that their red controls mutate.
+private func testS1SoftnessMapping() throws {
+    let r = P3SoftnessResponse.self
+    try expect(r.responseTensionRatio(50.0) == 1.0 && r.responseTensionRatio(100.0) == 0.0
+               && r.materialModulusRatio(50.0) == 1.0 && r.frozenMix(5.0) == 0.0 && r.frozenMix(0.0) == 1.0,
+               "softness endpoints")
+    var maxJump = 0.0
+    for i in 0..<1000 {
+        let a = Double(i) / 10.0, b = Double(i + 1) / 10.0
+        maxJump = max(maxJump, abs(r.frozenMix(b) - r.frozenMix(a)))
+        try expect(r.responseTensionRatio(a).isFinite && r.materialModulusRatio(a).isFinite
+                   && r.responseTensionRatio(a) >= 0.0 && r.materialModulusRatio(a) > 0.0,
+                   "finite positive mapping at s=\(a)")
+    }
+    try expect(maxJump < 0.031, "freeze blend must remain continuous on the 1001-point grid: \(maxJump)")
+    print("S1 1001-point mapping maxMixStep=\(maxJump)")
+}
+
+private func testS2SoftnessFiftyBitwise() throws {
+    let f = try gasFixture()
+    var plain = try gasWorld(f)
+    var commanded = try gasWorld(f)
+    commanded.setSoftness(50.0, body: 0)
+    let a = plain.step(dt: frameDt, substeps: 1, gravity: .zero)
+    let b = commanded.step(dt: frameDt, substeps: 1, gravity: .zero)
+    try expect(a.stopReason.isSuccess && b.stopReason == a.stopReason
+               && stateSnapshot(plain) == stateSnapshot(commanded)
+               && massBits(plain) == massBits(commanded)
+               && a.segments.map(\.ledgerInput.bitPattern) == b.segments.map(\.ledgerInput.bitPattern),
+               "s=50 command must be a bitwise no-op")
+}
+
+private func testS3aCommandTimeSnapshot() throws {
+    let f = try gasFixture()
+    var world = try gasWorld(f)
+    let visible = world.bodies[0].kernel.state.positions
+    world.setSoftness(0.0, body: 0)
+    try expect(world.softness[0].snapshot == visible && world.softness[0].snapshotArea != nil
+               && world.softness[0].snapshotGasVolume != nil && world.softness[0].responseRatio == 1.0
+               && world.inputs.softnessResponseRatios[0].knots.last?.value == 1.0,
+               "snapshot must be taken on arrival, with k_r held at one")
+    world.setSoftness(0.0, body: 0)
+    try expect(world.softness[0].snapshot == visible, "a repeated sub-threshold command must not replace the snapshot")
+    world.gasRamp(body: 0, to: .maximum)
+    try expect(world.gas.channels[0].isEmpty, "toMax must be disabled when s=0 was commanded")
+}
+
+private func testS3bFrozenReference() throws {
+    let boundary = [Vec2(x: -0.02, y: -0.02), Vec2(x: 0.02, y: -0.02),
+                    Vec2(x: 0.02, y: 0.02), Vec2(x: -0.02, y: 0.02)]
+    var kernel = try fanKernel(boundary: boundary, center: .zero, mu: 3.0)
+    let moved = kernel.state.positions.map { Vec2(x: $0.x * 1.08, y: $0.y * 0.96) }
+    kernel.state.positions = moved
+    func energy(_ k: Kernel) -> Double {
+        k.makeGlobalEnergySystem(positions: moved, inertialTarget: moved, substepStart: moved, h: 1.0,
+                                 dofByParticle: Array(stride(from: 0, to: 2 * moved.count, by: 2)),
+                                 dofCount: 2 * moved.count, areaCoupling: .sharedCavity, selfContact: .disabled,
+                                 selfContactKappas: nil, shapeEnergy: .scaleInvariantShear, includeDrag: false).energy
+    }
+    var wrong = kernel
+    wrong.configureSoftness(materialScale: 100.0, frozenMix: 1.0, snapshot: nil, gasAreaGoal: nil)
+    wrong.updateActiveInflationReference()
+    kernel.configureSoftness(materialScale: 100.0, frozenMix: 1.0, snapshot: moved, gasAreaGoal: nil)
+    kernel.updateActiveInflationReference()
+    try expect(energy(wrong) > 1e-8 && energy(kernel) < energy(wrong) * 1e-10,
+               "the frozen reference must be the committed deformed shape, not the fill frame")
+}
+
+private func testS4ZeroTensionMap() throws {
+    let f = try gasFixture()
+    let map = P3FillMap(response: f.registration.response, softness: 100.0,
+                        ambientPressure: P3GasConstants.standardAtmosphere, liquidVolume: 0.0)
+    let rt = P3GasConstants.rt
+    for fill in [0.25, 0.5, 0.75, 1.0] {
+        let expected = P3GasConstants.standardAtmosphere * f.registration.response.volume(fill: fill) / rt
+        let actual = map.moles(atFill: fill)
+        try expect(abs(actual - expected) <= max(1e-14, abs(expected) * 1e-12), "zero-tension n=pV/RT at fill \(fill)")
+    }
+    let top = map.state(moles: map.limitMoles * 1.5)
+    try expect(map.tensionRatio == 0.0 && top.fill == 1.0
+               && top.targetArea == f.registration.response.targetArea.area(at: 1.0),
+               "zero tension must stop at the maximum form")
+}
+
+private func testS4bZeroTensionWorld() throws {
+    let f = try gasFixture()
+    var world = try gasWorld(f, molePath: true)
+    world.setSoftness(100.0, body: 0)
+    for frame in 0..<60 {
+        let step = world.step(dt: frameDt, substeps: 2, gravity: .zero)
+        try expect(step.stopReason.isSuccess, "zero-tension slope frame \(frame): \(step.stopReason)")
+    }
+    let cell = world.gas.cell(0)!
+    let state = cell.map.state(moles: cell.moles)
+    try expect(abs(world.softness[0].value - 100.0) < 1e-12 && cell.map.tensionRatio == 0.0
+               && abs(world.bodies[0].kernel.fill - state.fill) < 1e-12
+               && abs(world.bodies[0].kernel.areaGoal - state.targetArea) < 1e-12,
+               "World must use the zero-tension map and its target area at the slope end: s \(world.softness[0].value), k \(cell.map.tensionRatio), fill \(world.bodies[0].kernel.fill)/\(state.fill), area \(world.bodies[0].kernel.areaGoal)/\(state.targetArea)")
+}
+
+private func testS5SoftnessEndPointLedger() throws {
+    let boundary = [Vec2(x: -0.02, y: -0.02), Vec2(x: 0.02, y: -0.02),
+                    Vec2(x: 0.02, y: 0.02), Vec2(x: -0.02, y: 0.02)]
+    var kernel = try fanKernel(boundary: boundary, center: .zero, mu: 2.0, mass: 0.001)
+    kernel.state.positions = kernel.state.positions.map { Vec2(x: $0.x * 1.02, y: $0.y * 0.99) }
+    var world = try World(bodies: [kernel], configuration: WorldConfiguration(boundaryDrag: nil))
+    let old = world
+    let visible = world.bodies[0].kernel.state.positions
+    world.setSoftness(20.0, body: 0)
+    try expect(world.bodies[0].kernel.state.positions == visible && world.softness[0].value == 50.0,
+               "command arrival changes neither position nor committed s")
+    let result = world.step(dt: 0.02, substeps: 1, gravity: .zero)
+    try expect(result.stopReason.isSuccess && result.segments.count == 1, "short softness ramp step: \(result.stopReason)")
+    let s = world.softness[0]
+    let end = world.bodies[0].kernel.state.positions
+    let work = world.storedEnergy(positions: [end]) - old.storedEnergy(positions: [end])
+    let booked = result.segments[0].softnessChangeWork
+    try expect(s.value > 20.0 && s.value < 50.0 && s.frozenMix == 0.0
+               && abs(booked - work) <= 1e-10 * max(1.0, abs(work))
+               && result.segments[0].ledgerInput.isFinite,
+               "end-point softness work must equal the potential jump at fixed accepted x: \(booked) vs \(work)")
+}
+
+private func testS3cFrozenGasDynamics() throws {
+    let f = try gasFixture()
+    var settings = WorldGasSettings()
+    settings.overInflationRecoverySlider = 0.0
+    var world = try gasWorld(f, molePath: true, settings: settings)
+    let positions = world.bodies[0].kernel.state.positions
+    let chamber = f.registration.chamber.vertexIDs
+    let area0 = PolygonArea.signed(positions, chamber)
+    let volume0 = f.registration.response.volume(area: area0)
+    world.setSoftness(0.0, body: 0)
+    var maxVolumeChange = 0.0
+    for frame in 0..<60 {
+        let step = world.step(dt: frameDt, substeps: 2, gravity: .zero)
+        try expect(step.stopReason.isSuccess, "freeze ramp frame \(frame): \(step.stopReason)")
+        let area = PolygonArea.signed(world.bodies[0].kernel.state.positions, chamber)
+        let volume = f.registration.response.volume(area: area)
+        maxVolumeChange = max(maxVolumeChange, abs(volume - volume0) / volume0)
+    }
+    let before = world.gas.cell(0)!
+    let weight0 = before.inertialMass * before.weightRatio
+    try expect(abs(world.softness[0].frozenMix - 1.0) < 1e-12 && maxVolumeChange < 0.01,
+               "frozen ramp must retain the arrival volume within 1%: rho \(world.softness[0].frozenMix), drift \(maxVolumeChange)")
+    for _ in 0..<10 { world.gasInflateOnce(body: 0) }
+    var last: WorldGasReading?
+    for frame in 0..<13 {
+        let step = world.step(dt: frameDt, substeps: 2, gravity: .zero)
+        try expect(step.stopReason.isSuccess, "frozen gas input frame \(frame): \(step.stopReason)")
+        last = step.segments.last?.gas?.readings.first
+    }
+    guard let reading = last, let snapshotVolume = world.softness[0].snapshotGasVolume else {
+        throw TestFailure.assertion("frozen reading or snapshot gas volume missing")
+    }
+    let pressure = reading.moles * P3GasConstants.rt / snapshotVolume - settings.ambientPressure
+    let pressureError = abs(reading.pressureDelta - pressure) / max(abs(pressure), 1.0)
+    let current = world.bodies[0].kernel.state.positions
+    let c0 = positions.reduce(Vec2.zero, +) / Double(positions.count)
+    let c1 = current.reduce(Vec2.zero, +) / Double(current.count)
+    let rms = sqrt(zip(positions, current).reduce(0.0) {
+        $0 + (($1.1 - c1) - ($1.0 - c0)).lengthSquared
+    } / Double(current.count))
+    let after = world.gas.cell(0)!
+    let weightGain = after.inertialMass * after.weightRatio - weight0
+    let gasMassGain = (after.moles - before.moles) * after.molarMass
+    try expect(after.moles > before.moles * 1.45 && pressureError < 1e-9 && rms < 0.0005
+               && abs(weightGain - gasMassGain) < 1e-10,
+               "frozen fill: volume drift \(maxVolumeChange), pressure rel \(pressureError), RMS \(rms), weight \(weightGain) vs gas \(gasMassGain)")
+    print("S3c volumeDrift=\(maxVolumeChange) pressureRel=\(pressureError) rms=\(rms) weightError=\(weightGain - gasMassGain)")
+}
+
 @main
 private enum WorldTestMain {
     static func main() {
@@ -12422,6 +12595,14 @@ private enum WorldTestMain {
             ("HF1 free reference form posed by the 1.x rest-frame fit", testHF1FreeShapePose),
             ("HD7 rigid-mode hold after a retreat (Q77)", testHD7RigidModeHold),
             ("HD8 rigid-mode hold on the round (review F1)", testHD8RoundHold),
+            ("S1 continuous softness mappings", testS1SoftnessMapping),
+            ("S2 softness 50 bitwise command", testS2SoftnessFiftyBitwise),
+            ("S3a command-time frozen snapshot", testS3aCommandTimeSnapshot),
+            ("S3b frozen material reference", testS3bFrozenReference),
+            ("S3c frozen gas dynamics", testS3cFrozenGasDynamics),
+            ("S4 zero-tension gas map", testS4ZeroTensionMap),
+            ("S4b zero-tension World", testS4bZeroTensionWorld),
+            ("S5 softness end-point ledger", testS5SoftnessEndPointLedger),
         ]
         #else
         // -D GOLDEN_BASE: compiled against the base sources, prints the W50 hashes (the other gates need the new API).
