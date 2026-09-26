@@ -18,4 +18,5 @@
 - `bash data/investigations/rehaul-2026-09/behavior-prototype/q65-overload-iterations-2026-09-26/run-short.sh`：单帧round夹具验证默认关闭；仅警报或仅设置时，与基线状态逐位相同；同时开启时首个Newton方向不变、诊断位移分母从1e-7m变成1e-6m；四种运行都只提交收敛段。脚本使用绝对源文件路径，确保WorldTests里的`#filePath`正确定位资产。
 - 2026-09-26短门结果：portable和Accelerate各1/1通过，原始输出在`short-portable.log`、`short-accelerate.log`。首个Newton位移修正约1.1782e-7m，正常`q≈1.1782`、过载削减态`q≈0.1178`；该夹具从2次outer减为1次。两后端结果一致到浮点舍入量级。此处只验证一个单球单帧夹具的接线，不声称多球约13%收益或回弹量已过门。
 - 集成分支在main`f3dbea8`之上以Swift6、`-warnings-as-errors`分别编译并运行portable和Accelerate短门，各1/1通过。移植后重生342份红控补丁并逐份只读运行`patch --dry-run --fuzz=0 -p1`，342/342可应用；重生仅说明变异可安装，尚未验证各击杀门。重生脚本的RN3手工规则随当前`correctionTolerance`变量更新，原RA11、RA21和RN6的上下文也重新锚定。完整红控与长时序仍等需求方通知。
+- 合入main`42b767a`后，保留按合并源码编译的两个测试程序并重放同一单帧门，portable与Accelerate均为1/1；原始输出分别见`short-integrated-portable.log`与`short-integrated-accelerate.log`。该重放只覆盖单帧门。
 - 长测试按需求方指示暂缓：合入产品与其它批次后，在同一commit上跑两后端全部WorldTests及登记的相关红控；另做多球性能、恢复系数和能量账本的过载开关前后测量。不能用旧P-STRUCT的0.87比和旧预算模式的20%至47%替代这些新测量。

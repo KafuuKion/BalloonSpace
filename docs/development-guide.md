@@ -1002,6 +1002,8 @@ rototype/candidate-pressure-neck-2026-09-23/README.md`及`docs/handoff/v2-pressu
 
 294. **2.x Q62两个旋转设置项的App数据通路（2026-09-26）。** 「拖移过程中允许气球旋转」与「抓取时允许气球自转」各为独立布尔值，出厂与旧配置缺键均默认开启；App设置、持久化、设置查询/更新整包JSON及`PhysicsSettings.handRotationOptions`均承载两项，旧`WorldCommand.applySettings`载荷缺键按开启解码。设置界面与分组重置已备妥，中英日文案齐全。当前App仍运行1.x物理世界，界面开关默认隐藏；P3-J适配层在启动和变更时调用2.x`World.setHandRotation`且通过行为门后才展示。合并源码`SettingsTests`53项及存档/本地化2项共55/55通过；长动态与完整产品验收待2.x世界接线。合并提交`93ef040`，证据见`data/investigations/rehaul-2026-09/behavior-prototype/phase3-q62-app-integration-2026-09-26/README.md`。
 
+295. **2.x Q65过载时可选削减Newton迭代（2026-09-26）。** `WorldConfiguration.reduceSolverIterationsWhenOverloaded`默认关闭；产品设置与性能警报分别通过`World.setReduceSolverIterationsWhenOverloaded`和`World.setOverloaded`传入，只有两者同时开启时才把位移修正收敛容差由1e-7m放宽至1e-6m。摩擦滑移容差、线搜索、可行性、64次外层上限、失败拆分和「仅收敛段提交」保持原合同。合并源码在portable与Accelerate后端各通过1/1单帧短门，夹具外层迭代2次变1次，仅设置或仅警报时与默认状态逐位相同；不能从这个夹具推断多球提速或回弹、能量变化。342份红控补丁已按当前源码重生并全部通过只读可应用检查，未执行合批红控。P3-J的产品设置及警报接线、长时序、性能与能量验收待后续；设置说明须注明可能增大回弹与未计入的能量增益，旧P-STRUCT原型的20%至47%数字不是本实现的实测值。合并提交`42b767a`；证据见`data/investigations/rehaul-2026-09/behavior-prototype/q65-overload-iterations-2026-09-26/README.md`。
+
 ## 5. P2 详细规格：资产管线balloonc
 
 核心算法已由`BalloonMeshKit`实现（见4.1与10.3）；外围`balloonc`也已于2026-09-15由核心模块agent实现（4.1决策43），七个形状全部生成（round、heart、bunny、donut、treble、notes、rabbit-cookie；treble于2026-09-15随决策67、69收敛）。本节其余为验收口径。
