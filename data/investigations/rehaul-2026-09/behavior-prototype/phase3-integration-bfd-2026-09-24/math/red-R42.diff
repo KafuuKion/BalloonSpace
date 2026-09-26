@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2759,7 +2759,7 @@
+@@ -2875,7 +2875,7 @@
          var start = x0
          var frames = w0
          for point in polyline + [x] {

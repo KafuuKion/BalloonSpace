@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4999,7 +4999,7 @@
+@@ -5154,7 +5154,7 @@
              retreat.holds[b] = World.heldTarget(hold, before: before, after: bodies[b].kernel.state)
          }
          guard environment != nil, let cell = gas.cell(b), cell.referenceDensity > 0.0 else { return }

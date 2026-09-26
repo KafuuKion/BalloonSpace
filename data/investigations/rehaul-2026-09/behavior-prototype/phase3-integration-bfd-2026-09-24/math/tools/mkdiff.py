@@ -13,6 +13,6 @@ for old, new in pairs["REPLACEMENTS"]:
     text = text.replace(old, new)
 tmp = tempfile.mkdtemp()
 open(os.path.join(tmp, f), "w").write(text)
-d = subprocess.run(["diff", "-u", "--label", "a/" + f, "--label", "b/" + f, os.path.join(proto, f), os.path.join(tmp, f)], capture_output=True, text=True).stdout
+d = subprocess.run(["diff", "-U" + str(pairs.get("CONTEXT", 3)), "--label", "a/" + f, "--label", "b/" + f, os.path.join(proto, f), os.path.join(tmp, f)], capture_output=True, text=True).stdout
 assert d, "no change"
 open(out, "w").write(d)

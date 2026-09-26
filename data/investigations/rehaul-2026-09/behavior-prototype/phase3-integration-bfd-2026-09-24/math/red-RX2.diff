@@ -1,11 +1,11 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4118,7 +4118,7 @@
+@@ -4268,7 +4268,7 @@
                  }
              }
              if let ground = configuration.ground {
 -                for a in layout.bodyIndices.indices where pairFilter.groundAdmitted[a] && boxes[a].lower.y - ground.y < h0 {
 +                for a in layout.bodyIndices.indices where boxes[a].lower.y - ground.y < h0 {
-                     let mu = bodies[a].shearModulusMu2D
+                     let mu = bodies[a].effectiveShearModulusMu2D
                      for (local, q) in layout.bodySources[a].enumerated() {
                          add(FrictionFrame.ground(

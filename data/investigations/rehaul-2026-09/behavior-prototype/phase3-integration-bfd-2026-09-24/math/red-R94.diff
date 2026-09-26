@@ -1,7 +1,7 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1099,7 +1099,7 @@
-         self.inputs = InputSchedule(holdMode: configuration.inputHoldMode, grabs: kernels.map(\.grab), at: 0.0)
+@@ -1138,7 +1138,7 @@
+         self.softness = Array(repeating: WorldSoftnessState(), count: kernels.count)
          self.inputStartFills = kernels.map(\.fill)
          self.inputStartGrabs = kernels.map(\.grab)
 -        self.hands = HandInputs(holdMode: configuration.inputHoldMode, bodyCount: kernels.count, rotation: configuration.handRotation)

@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3355,6 +3355,7 @@
+@@ -3505,6 +3505,7 @@
      private(set) var committedOrientationTarget: [Double]
      private(set) var orientationSwitched: [Bool]
      private(set) var pieceOrientation: [OrientationPiece?]
@@ -8,7 +8,7 @@
  
      init(holdMode: Bool, bodyCount: Int, rotation: HandRotationSettings = .allowed) {
          self.holdMode = holdMode
-@@ -3864,6 +3865,8 @@
+@@ -4014,6 +4015,8 @@
      mutating func refreshOrientation(body b: Int, positions: [Vec2], inverseMasses: [Double], renewed: HandKind?) {
          let locking = HandKind.allCases.filter { effective($0, body: b) != nil && !rotation.allows($0) }
          var hold = orientation[b]

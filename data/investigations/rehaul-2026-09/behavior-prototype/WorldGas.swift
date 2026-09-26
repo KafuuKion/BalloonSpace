@@ -403,8 +403,30 @@ struct WorldGasCell: Sendable {
         (standardMoles > 0 ? n / standardMoles : 0) + (registration.standardVolume > 0 ? liquidVolume / registration.standardVolume : 0)
     }
 
-    func masses(moles n: Double, ambientDensity: Double) -> (inertial: Double, weight: Double) {
-        registration.masses(moles: n, fill: fill(moles: n), molarMass: molarMass, ambientDensity: ambientDensity, liquidVolume: liquidVolume)
+    func masses(moles n: Double, ambientDensity: Double, frozenMix: Double = 0.0, snapshotRegionVolume: Double? = nil) -> (inertial: Double, weight: Double) {
+        let ordinary = registration.regionVolume(fill: fill(moles: n))
+        let volume = snapshotRegionVolume.map { (1.0 - frozenMix) * ordinary + frozenMix * $0 } ?? ordinary
+        let content = n * molarMass + liquidVolume * WorldGasConstants.waterDensity
+        return (registration.latexMass + content + WorldGasConstants.addedMassCoefficient * ambientDensity * volume,
+                registration.latexMass + content - ambientDensity * volume)
+    }
+
+    /// The frozen chamber uses the ideal-gas pressure of the command-time volume; mixing the chemical potential itself
+    /// preserves the transfer driving force when P3-D2 later connects cells.
+    func state(moles n: Double, frozenMix: Double, snapshotGasVolume: Double?, snapshotArea: Double?) -> P3CellGasState {
+        var state = map.state(moles: n)
+        guard frozenMix > 0.0, let volume = snapshotGasVolume, let snapArea = snapshotArea else { return state }
+        let rt = P3GasConstants.rt
+        let pressure = n * rt / volume
+        let frozenPotential = P3FillMap.idealGasPotential(moles: n, gasVolume: volume)
+        state.pressure = (1.0 - frozenMix) * state.pressure + frozenMix * pressure
+        state.chemicalPotential = (1.0 - frozenMix) * state.chemicalPotential
+            + frozenMix * rt * log(pressure / P3GasConstants.referencePressure)
+        state.chemicalPotentialDerivative = (1.0 - frozenMix) * state.chemicalPotentialDerivative + frozenMix * rt / n
+        state.targetArea = (1.0 - frozenMix) * state.targetArea + frozenMix * snapArea
+        state.targetAreaDerivative *= 1.0 - frozenMix
+        state.potential = (1.0 - frozenMix) * state.potential + frozenMix * frozenPotential
+        return state
     }
 }
 
@@ -664,8 +686,9 @@ struct WorldMassDistribution: Sendable {
 extension WorldGasCell {
     /// Content, displaced and added mass of the committed state at moles n and ambient density rho (the 1.x formula of
     /// `WorldGasRegistration.masses`, split for the per-particle shares).
-    func massParts(moles n: Double, ambientDensity rho: Double) -> (latex: Double, content: Double, displaced: Double, added: Double) {
-        let volume = registration.regionVolume(fill: fill(moles: n))
+    func massParts(moles n: Double, ambientDensity rho: Double, frozenMix: Double = 0.0, snapshotRegionVolume: Double? = nil) -> (latex: Double, content: Double, displaced: Double, added: Double) {
+        let ordinary = registration.regionVolume(fill: fill(moles: n))
+        let volume = snapshotRegionVolume.map { (1.0 - frozenMix) * ordinary + frozenMix * $0 } ?? ordinary
         return (registration.latexMass, n * molarMass + liquidVolume * WorldGasConstants.waterDensity, rho * volume,
                 WorldGasConstants.addedMassCoefficient * rho * volume)
     }

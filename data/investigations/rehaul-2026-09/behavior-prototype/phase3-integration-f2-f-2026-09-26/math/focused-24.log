@@ -1,0 +1,43 @@
+W1 cap=64 notch substeps=6 stop=["converged", "converged", "converged", "converged", "converged", "converged"] maxOuter=22 maxSelfRows=14 bitwise=true; fan substeps=6 bitwise=true; notes substeps=12 outer=66 grab=41 supports=[84,83] bitwise=true
+PASS W1 single-body World equals Kernel
+W6 E_AB=1.8206369164207285e-05 oracle=1.8206369164207292e-05 energyRel=3.7219192453573676e-16 gradRel=1.227600822684528e-16 selfA=1.4664071627903514e-06 muAB(mu,mu)/mu=1.0 muAB(mu,1e12mu)/(2mu)=0.999999999999 E(mu,3mu)/E(mu,mu)=1.5000000000000004 expected=1.5
+PASS W6 scale oracle and pair modulus
+GS1a bypassBitwise=true normal: n=0.649920007555822 fill=0.5 frames=10 deflated: n=1.3376663377832249e-05 fill=0.0 frames=10
+PASS GS1a gas body without input is bitwise the bypass
+GS1b positionRel=1.2946584286691914e-15 massRel=2.7669755016160067e-15 weightRatioRel=1.1865137957751212e-15 fillDiff=0.0
+PASS GS1b gas body on the n and Phi path matches the bypass
+GS8 booked=0.01747143929453287 central=0.017471437395992495 rel=1.0866537941287874e-07 kinkFromBelow=1.0295966973583646 backward=1.0295985627408715 limitBranch=0.0
+PASS GS8 gas input work end-point rule
+GS9 standardDeltaP=4410.263630095389 1x=4410.263630127549 rel=7.292020466758504e-12 snapshot1x=4410.096789824893 limitDeltaP=112463.35298086234 limitRatio=1.0034927820746302
+PASS GS9 gas readings
+HD7 k=250.0/s T=1.0s fade=1.0 (a) closedForm=0.001343086922847153 quadraticRemainder=5.2206611006222784e-18 deformationDE=-1.0625181290357943e-17 weights=[1.0, 0.84375, 0.5, 0.15625, 0.0, 0.0] | s20 q=0.300 | hold: peak=0.412m/s maxStep=3.34mm burst=[3.15,3.34]mm later(peak=0.380 step=3.20mm) apex=-4.11mm rise=41.5mm natural=45.6mm decay10=0.0667s height95=0.1167s end=(0.0020,0.1456) endSpeed=0.0014 holdPieces=240 maxOuter=12 | off: peak=1.009 maxStep=8.39mm apex=27.8mm decay10=0.0333s height95=0.0417s | recovery ratio height95 2.80 | s50 q=0.600 | hold: peak=0.973m/s maxStep=9.26mm burst=[9.26,4.90]mm later(peak=0.525 step=4.36mm) apex=-4.11mm rise=86.1mm natural=90.3mm decay10=0.0750s height95=0.1833s end=(0.0022,0.1455) endSpeed=0.0015 holdPieces=240 maxOuter=6 | off: peak=1.801 maxStep=14.61mm apex=88.3mm decay10=0.0583s height95=0.0833s | recovery ratio height95 2.20 | s80 q=0.831 | hold: peak=1.997m/s maxStep=24.50mm burst=[24.50,6.19]mm later(peak=0.493 step=4.11mm) apex=-4.10mm rise=120.9mm natural=125.1mm decay10=0.1083s height95=0.2667s end=(-0.0021,0.1455) endSpeed=0.0020 holdPieces=240 maxOuter=9 | off: peak=4.325 maxStep=36.21mm apex=855.8mm decay10=0.1000s height95=0.1750s | recovery ratio height95 1.52 | (c) holdDissipation(8,16,32,64)=[0.5977038020163195, 0.6449618194940482, 0.67987014698683, 0.7013201741456735] residual=[-0.5340627899038305, -0.34562923553342245, -0.20797887154301545, -0.11913009257240874] materialDissipation=[3.024356374312303, 3.168765788548689, 3.273337448507078, 3.3417226604913473] | (d) coverRetreat=71 rigidAtRetreat=(0.29999999999999943,-5.494293462453146e-16) w=1.9715425982960981 worstDV=3.806346669617195e-15 worstDW=0.0002501438774404896 | (e) crush threshold=0.050 retreatFrame=375 hold: apex=-4.72mm rise=86.1mm natural=90.1mm peak=0.997m/s height95=0.1917s | off: apex=92.9mm peak=1.823 | (f) V*=(-0.0010,-0.1005) target=(-0.0010,0.0000) apex=-4.11mm height95=0.1833s (still 0.1833s) end=(0.0003,0.1456) endSpeed=0.0034
+PASS HD7 rigid-mode hold after a retreat (Q77)
+HD8 k=250.0/s T=1.00s fade=1.00 deadzone=0.040m/s round hd1-50: retreatFrame=101 apexRise=1.09mm endCentroid=(0.0274,0.2328) startCentroid=(-0.0000,0.2369) height95=0.4833s holdPieces=241
+PASS HD8 rigid-mode hold on the round (review F1)
+E1 W34-free: massRel=7.051248826420255e-16 ratioRel=2.3730275915502454e-16 targetRel=0.0 positionDiff=4.002966042486721e-16 displacement=0.14723164760061339 positionRel=2.718821739566028e-15 | D5-knot: massRel=7.051248826420255e-16 ratioRel=2.3730275915502454e-16 targetRel=1.7021221100136392e-16 positionDiff=1.1667456590626373e-15 displacement=0.0014133295930447217 positionRel=8.255297736666851e-13
+PASS E1 per-particle masses reduce to the weight ratio (kappa 1)
+E2 kappa=4.0 air: a=-1.1470124350018573 expected=-1.1470124350016184 rel=2.084707428565524e-13 weight=0.0035848874367414947 inertia=0.030649830209967532 | helium: a=8.595631120590186 expected=8.595631120590639 rel=5.270575626478154e-14 weight=-0.012641925359907739 inertia=0.014423017413318301 | carbonDioxide: a=-3.2409389487762312 expected=-3.240938948776484 rel=7.805441096766115e-14 weight=0.013359684350381077 inertia=0.04042462712360711 | hydrogen: a=10.404949038543045 expected=10.404949038542744 rel=2.8884879639254644e-14 weight=-0.01393305644691814 inertia=0.0131318863263079
+PASS E2 buoyancy acceleration of air, helium, CO2
+E3 kappa=4.0 knotTriangles=4 alpha0=-0.1703643670074937 onset=-0.17036433416669125 endAngleDeg=0.7961251702161737 endOmega=4.482434002962531e-07 riseVelocity=Vec2(x: -0.013374839914069368, y: 2.945618973941104) trace=["0.5s:54.7deg,-2.940", "1.0s:12.3deg,-0.050", "1.5s:2.7deg,0.082", "2.0s:0.2deg,-0.006", "2.5s:0.9deg,0.003", "3.0s:0.8deg,-0.000", "3.5s:0.8deg,0.000", "4.0s:0.8deg,0.000", "4.5s:0.8deg,0.000", "5.0s:0.8deg,0.000"]
+PASS E3 helium round turns knot-down
+E4 weightMass=-14.933727501187665 inertialMass=7.499306024522182 dragC=17.25006455774783 waterFirstC=17.25006455774783 terminal=2.913728531377868 measured=2.913726184690056 rel=-8.053899964790712e-07 speedAt0.5s=2.423680011118181 speedAt1.0s=2.912910113704138
+PASS E4 terminal rise speed in water
+E5 inertialAir=0.030649830209967532 inertialEnd=0.030649830209967532 worstMomentumRel=1.7896595967784588e-13 accretionLossIn=0.015262170612960212 outflowIn=0.0 outflowBack=-6.237730264168549e-05 accretionBack=0.0 worstSpeedGrowthBack=2.3721137880627135e-07 worstMechanicalGrowthBack=0.0 finalSpeed=0.004087023461555709
+PASS E5 medium switch conserves momentum in, keeps velocity out
+EM1 EM1: residual(8)=-3.135495886595705e-08 residual(16)=-1.5675454207044305e-08 residual(32)=-7.836660606872587e-09 ratio16/32=2.0002721814055926 mediumChangeWork=0.0002054387807806997
+PASS EM1 environment pressure ledger
+EM2 kappa=1.0 grow=true r=5.061281983808698 V*=Vec2(x: 0.05927352021873434, y: -0.019757840072911412) w*=0.09878920036455702 | kappa=1.0 grow=false r=0.986626306678819 V*=Vec2(x: 0.30000000000000004, y: -0.10000000000000007) w*=0.49999999999999983 | kappa=4.0 grow=true r=5.061281983808695 V*=Vec2(x: 0.059273520218734194, y: -0.019757840072911426) w*=0.09905968346236951 | kappa=4.0 grow=false r=0.9866263066788178 V*=Vec2(x: 0.30000007270709494, y: -0.10000000000653124) w*=0.5000000000000003
+PASS EM2 hold target follows the variable mass
+EM3 half=WorldEnvironmentValue(density: 250.60215878727902, pressure: 75662.5, gravity: main.Vec2(x: 0.0, y: -6.903325)) end=WorldEnvironmentValue(density: 500.0, pressure: 50000.0, gravity: main.Vec2(x: 0.0, y: -4.0)) records=6 firstRecord=WorldMediumRecord(density: 1.204317574558035, pressure: 100897.29166666667, gravity: main.Vec2(x: 0.0, y: -9.758261249999999), mediumChangeWork: 0.0001570867070797764, gravityWork: 7.067918378720184e-07) liquidRejected=[true, true] ratios=["hydrogen": -1.0610095229811127, "custom": -0.47727568427510264]
+PASS EM3 environment schedule and content species
+S1 1001-point mapping maxMixStep=0.02998400000000001
+PASS S1 continuous softness mappings
+PASS S2 softness 50 bitwise command
+PASS S3a command-time frozen snapshot
+PASS S3b frozen material reference
+S3c volumeDrift=0.0 pressureRel=0.0 rms=0.0 weightError=1.734723475976807e-18
+PASS S3c frozen gas dynamics
+PASS S4 zero-tension gas map
+PASS S4b zero-tension World
+PASS S5 softness end-point ledger
+RESULT passed=24 failed=0 total=24

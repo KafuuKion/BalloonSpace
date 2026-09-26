@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2906,7 +2906,7 @@
+@@ -3024,7 +3024,7 @@
          let x = x0.indices.map { b in
              x0[b].indices.map { trial.bodies[b].kernel.state.inverseMasses[$0] > 0.0 ? solution.positions[b][$0] : x0[b][$0] }
          }

@@ -1,6 +1,6 @@
 --- a/Kernel.swift
 +++ b/Kernel.swift
-@@ -2831,7 +2831,8 @@
+@@ -2855,7 +2855,8 @@
              let chord = substepStart[j] - substepStart[i]
              let length = chord.length
              if length < 1e-12 { continue }

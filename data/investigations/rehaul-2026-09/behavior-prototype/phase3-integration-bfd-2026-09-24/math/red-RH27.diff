@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5478,7 +5478,6 @@
+@@ -5639,7 +5639,6 @@
              rows.append(GlobalLowRankRow(firstDerivative: translationCoefficient * excess, secondDerivative: translationCoefficient, jacobian: jr))
              rows.append(GlobalLowRankRow(firstDerivative: 0.0, secondDerivative: translationCoefficient * excess / dp.length, jacobian: jt))
          }

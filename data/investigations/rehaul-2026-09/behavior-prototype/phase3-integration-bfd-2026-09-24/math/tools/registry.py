@@ -133,11 +133,19 @@ medium_rows = {
     "RE15": ("逐粒子增质量耗散只记正确值的一半，速度更新仍守恒", "E5"),
     "RE16": ("在水环境登记时把当时水密度误当成Kernel空气阻力系数的参考密度", "E4"),
 }
+p3f_rows = {
+    "RS1": ("冻结混合权在s=0硬切换，丧失连续性", "S1"),
+    "RS2": ("冻结材料度量继续使用fill参考态，而非命令到达时的形态快照", "S3b"),
+    "RS3": ("s=100保留1.x的k_r=0.01，而非零张力", "S4"),
+    "RS4": ("等斜坡越过s_f后才拍快照，同时按s(t)实时增大k_r", "S3a"),
+}
 p3h_manual = "手工重生（tools/manual/{name}.py；P3-H把ledgerInput的第一行改成let input = ...，集成ACD的版本上下文与删去行都不符，改动行只比集成ACD的版本多let input = 前缀，故障相同）"
 for name in ("RX4", "RX8", "RX11", "RX12", "RX13", "RX14"):
     manual[name] = p3h_manual.format(name=name)
 manual["RD31"] = "手工重生（tools/manual/RD31.py；P3-E1把惯性目标移进World.inertialTarget，集成ACD的删去行已不存在，改动行改在其均匀路径的return上，故障相同）"
 manual["R33"] = "手工重生（tools/manual/R33.py；P3-E1把惯性目标移进World.inertialTarget，集成ACD的删去行已不存在，改动行改在其均匀路径的return上，故障相同）"
+for name in ("RA17", "RD28", "RD32", "RD34", "RD38", "RX6", "RX10"):
+    manual[name] = "手工重生（tools/manual/%s.py；P3-F与P3-E1合批后原补丁锚点变化，保留原故障语义）" % name
 status = {l.split("|")[0]: l.strip().split("|") for l in open(status_file) if l.strip()}
 lines = ["新编号\t原轨\t原编号\t故障\t预定变红的门\t故障描述来源\tdiff重生"]
 for name, st in status.items():
@@ -182,4 +190,6 @@ for name, (fault, gate) in hold_rows.items():
     lines.append("\t".join([name, "P3-H跟进", "-", fault, gate, source, "新增（tools/manual/%s.py）" % name]))
 for name, (fault, gate) in medium_rows.items():
     lines.append("\t".join([name, "P3-E1", "-", fault, gate, "phase3-p3e1-medium-2026-09-26/README.md", "新增（tools/manual/%s.py）" % name]))
+for name, (fault, gate) in p3f_rows.items():
+    lines.append("\t".join([name, "P3-F", "-", fault, gate, "phase3-p3f-softness-2026-09-26/README.md", "新增（tools/manual/%s.py）" % name]))
 open(out, "w").write("\n".join(lines) + "\n")

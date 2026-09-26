@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3565,7 +3565,7 @@
+@@ -3715,7 +3715,7 @@
                  work += Vec2.dot(springForce + dampingForce, anchor.target - start.target)
                  dissipation -= Vec2.dot(dampingForce, position - damping.target)
                  if diagnostics.segmentState {

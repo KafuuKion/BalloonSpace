@@ -54,16 +54,16 @@ R52	P3-B	R52	求解折线只记每个岛的最后一个迭代点	W37	world-conta
 R53	P3-B	R53	折线认证时路径外功一律沿seed段（审查前的规则）	W38	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R53.diff）
 R54	P3-B	R54	R-P3-0a：删去dampingRate守卫	W44	phase3-p3-0-2026-09-24/README.md	上下文匹配（集成ACD的red-R54.diff）
 R55	P3-B	R55	R-P3-0b：`InputSchedule`强制零阶保持	W39 W41 W42 W43 W45 W47 W50	phase3-p3-0-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-R55.diff相同）
-R56	P3-B	R56	输入在段起点取值（fill积分到t0、目标取u(t0)）	W39 W41 W42 W43 W45 W49 W50	phase3-p3-0-2026-09-24/README.md	上下文匹配（集成ACD的red-R56.diff）
+R56	P3-B	R56	输入在段起点取值（fill积分到t0、目标取u(t0)）	W39 W41 W42 W43 W45 W49 W50	phase3-p3-0-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-R56.diff相同）
 R57	P3-B	R57	失败段仍推进inputTime（拆分前`inputTime+=h`）	W42	phase3-p3-0-2026-09-24/README.md	手工重生（tools/manual/R57.py；Newton上限NB-I3：808333c给advance、advancePiece加了失败链参数failed，集成ACD的版本上下文不符打不上，它是纯插入、不能按删去行重锚；插在case .failed(let record)之后，改动行与集成ACD的版本相同）
-R58	P3-B	R58	每个子段取到帧末为止的全部剩余输入（目标类即帧末值）	W39 W41 W42 W43 W45 W47 W50	phase3-p3-0-2026-09-24/README.md	上下文匹配（集成ACD的red-R58.diff）
+R58	P3-B	R58	每个子段取到帧末为止的全部剩余输入（目标类即帧末值）	W39 W41 W42 W43 W45 W47 W50	phase3-p3-0-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-R58.diff相同）
 R59	P3-B	R59	输入功在x0而非x1处求值	W43 W45 W50	phase3-p3-0-2026-09-24/README.md	上下文匹配（BFD分支的red-R59.diff）；集成ACD的版本在合并后的源码上下文不符打不上，其改动行与BFD分支的版本相同
 R60	P3-B	R60	输入功改回设计0.4的差分规则	W43 W45 W50	phase3-p3-0-2026-09-24/README.md	上下文匹配（集成ACD的red-R60.diff）
 R61	P3-B	R61	gasInputWork不刷新材料参考（只剩腔目标随fill变化）	W43	phase3-p3-0-2026-09-24/README.md	上下文匹配（集成ACD的red-R61.diff）
 R62	P3-B	R62	fill差分模板取在f0的另一侧	W43 W50	phase3-p3-0-2026-09-24/README.md	上下文匹配（集成ACD的red-R62.diff）
 R63	P3-B	R63	离散事件的开关能量取反号	W45 W50	phase3-p3-0-2026-09-24/README.md	上下文匹配（集成ACD的red-R63.diff）
 R64	P3-B	R64	离散事件的开关能量置0	W45 W50	phase3-p3-0-2026-09-24/README.md	上下文匹配（集成ACD的red-R64.diff）
-R65	P3-B	R65	零阶保持下handWork置0	W45	phase3-p3-0-2026-09-24/README.md	上下文匹配（集成ACD的red-R65.diff）
+R65	P3-B	R65	零阶保持下handWork置0	W45	phase3-p3-0-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-R65.diff相同）
 R66	P3-B	R66	`grabForces`取反号	W39 W50	phase3-p3-0-2026-09-24/README.md	上下文匹配（集成ACD的red-R66.diff）
 R67	P3-B	R67	`areaResiduals`在x0处求值	W39 W50	phase3-p3-0-2026-09-24/README.md	上下文匹配（集成ACD的red-R67.diff）
 R68	P3-B	R68	`grabForces`用偏移1mm的目标	W39 W50	phase3-p3-0-2026-09-24/README.md	上下文匹配（集成ACD的red-R68.diff）
@@ -114,17 +114,17 @@ RF2	P3-A	RF2	f1取反号（`P3ContactMath.swift`）	W52	phase3-p3a-friction-2026
 RF3	P3-A	RF3	窗口与折线的目标位移当0（外部节点的帧起点取W1）	W55 W53	phase3-p3a-friction-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RF3.diff相同）
 RF4	P3-A	RF4	f1'漏掉2/ε项（`P3ContactMath.swift`）	W52	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RF4.diff）
 RF6	P3-A	RF6	W54的蠕变预期改用线性近似v_ε·F/(2μλ)（`WorldTests.swift`）	W54	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RF6.diff）
-RA7	P3-A	RA7	延迟的球与外部几何对也建帧	W57	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RA7.diff）
+RA7	P3-A	RA7	延迟的球与外部几何对也建帧	W57	phase3-p3a-friction-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RA7.diff相同）
 RA8	P3-A	RA8	地面用球间系数	W54 W52	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RA8.diff）
 RA9	P3-A	RA9	帧不排序，按构造顺序	W57	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RA9.diff）
-RA10	P3-A	RA10	球球κ取w/h而非w/(2h)	W52	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RA10.diff）
+RA10	P3-A	RA10	球球κ取w/h而非w/(2h)	W52	phase3-p3a-friction-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RA10.diff相同）
 RA11	P3-A	RA11	有摩擦的岛的滑移容差取位移容差1e-7m（不另收紧滑移）	W54	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RA11.diff）
-RA12	P3-A	RA12	`frictionDissipation`在x0而非x1上记	W53	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RA12.diff）
+RA12	P3-A	RA12	`frictionDissipation`在x0而非x1上记	W53	phase3-p3a-friction-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RA12.diff相同）
 RA13	P3-A	RA13	关掉滑移状态预测（只用精确方向）	NB3	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RA13.diff）；预定门由集成ACD登记的W58改为NB3（W58在Newton上限的NB-I2（d93c820）删去，由NB3取代，NB3继承了W58的滑移预测检查（改写为有摩擦延长outer不超过无摩擦加8））
-RA14	P3-A	RA14	`frictionInputWork`记0	W55	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RA14.diff）
+RA14	P3-A	RA14	`frictionInputWork`记0	W55	phase3-p3a-friction-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RA14.diff相同）
 RA15	P3-A	RA15	帧的n、t取在种子z重建的帧（λ保留x0）	W59	phase3-p3a-friction-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RA15.diff相同）
-RA16	P3-A	RA16	跨球只建A→B（循环`b > a`）	W52	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RA16.diff）
-RA17	P3-A	RA17	跨球κ的μ_AB用算术平均	W52	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RA17.diff）
+RA16	P3-A	RA16	跨球只建A→B（循环`b > a`）	W52	phase3-p3a-friction-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RA16.diff相同）
+RA17	P3-A	RA17	跨球κ的μ_AB用算术平均	W52	phase3-p3a-friction-2026-09-24/README.md	手工重生（tools/manual/RA17.py；P3-F与P3-E1合批后原补丁锚点变化，保留原故障语义）
 RA18	P3-A	RA18	任一系数为0时不建帧	W57	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RA18.diff）
 RA19	P3-A	RA19	摩擦行的v_ε用默认值而不是配置值	W54	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RA19.diff）
 RA20	P3-A	RA20	滑移状态预测只做一遍	W60	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RA20.diff）
@@ -170,45 +170,45 @@ RD13	P3-D1	R123	自动充气不截到n_std	GS10	phase3-p3d1-gas-2026-09-24/READM
 RD14	P3-D1	R124	过充恢复速率漏除0.2	GS10	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD14.diff）
 RD15	P3-D1	R125	禁止过充时once不截断	GS10	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD15.diff）
 RD16	P3-D1	R126	解结不看待发标志	GS11	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD16.diff）
-RD17	P3-D1	R127	斜坡命令不自动打结	GS11	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD17.diff）
+RD17	P3-D1	R127	斜坡命令不自动打结	GS11	phase3-p3d1-gas-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RD17.diff相同）
 RD18	P3-D1	R128	l0计入闭合弦	GS6	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD18.diff）
 RD19	P3-D1	R129	气嘴λ_std不重算	GS6	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD19.diff）
 RD20	P3-D1	R130	漏掉决策74的喉道厚度对齐	GS6	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD20.diff）
-RD21	P3-D1	R131	占用率按n_max计	GS9	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD21.diff）
+RD21	P3-D1	R131	占用率按n_max计	GS9	phase3-p3d1-gas-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RD21.diff相同）
 RD22	P3-D1	R132	斜坡不计已排定的气量	GS7	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD22.diff）
 RD23	P3-D1	R133	放气不受已排定扣减限制	GS10	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD23.diff）
 RD24	P3-D1	R134	第一段输入不离开旁路	GS7	phase3-p3d1-gas-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RD24.diff相同）
 RD25	P3-D1	R135	解结门限取1%的n_max	GS11	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD25.diff）
 RD26	P3-D1	R136	充盈映射不计液体	GS14	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD26.diff）
 RD27	P3-D1	R137	斜坡目标不计液体	GS14	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD27.diff）
-RD28	P3-D1	R138	质量不含液体	GS14	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD28.diff）
+RD28	P3-D1	R138	质量不含液体	GS14	phase3-p3d1-gas-2026-09-24/README.md	手工重生（tools/manual/RD28.py；P3-F与P3-E1合批后原补丁锚点变化，保留原故障语义）
 RD29	P3-D1	R139	自动充气与按住充气截到n_std而非气量目标	GS14	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD29.diff）
 RD30	P3-D1	R140	标准气量目标按当前环境的N(0.5)	GS7 GS14	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD30.diff）
 RD31	P3-D1	R141	惯性目标的重力用body的常数比而非W(n)/M(n)	GS15	phase3-p3d1-gas-2026-09-24/README.md	手工重生（tools/manual/RD31.py；P3-E1把惯性目标移进World.inertialTarget，集成ACD的删去行已不存在，改动行改在其均匀路径的return上，故障相同）
-RD32	P3-D1	R142	质量更新作用在已提交的World上（试探副本之前）	GS16	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD32.diff）
+RD32	P3-D1	R142	质量更新作用在已提交的World上（试探副本之前）	GS16	phase3-p3d1-gas-2026-09-24/README.md	手工重生（tools/manual/RD32.py；P3-F与P3-E1合批后原补丁锚点变化，保留原故障语义）
 RD33	P3-D1	R143	冻结现场的inputMoles记n0	GS16	phase3-p3d1-gas-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RD33.diff相同）
-RD34	P3-D1	R144	禁止过充时toMax在自动打结之前返回	GS11	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD34.diff）
+RD34	P3-D1	R144	禁止过充时toMax在自动打结之前返回	GS11	phase3-p3d1-gas-2026-09-24/README.md	手工重生（tools/manual/RD34.py；P3-F与P3-E1合批后原补丁锚点变化，保留原故障语义）
 RD35	P3-D1	R145	禁止过充时按住充气不截断	GS10	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD35.diff）
 RD36	P3-D1	R146	按住充气开始时不自动打结	GS11	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD36.diff）
 RD37	P3-D1	R147	按住充气截到n_std而非气量目标（R139的按住一半）	GS14	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD37.diff）
-RD38	P3-D1	R148	质量按标准空气密度而非设置中的环境密度	GS7	phase3-p3d1-gas-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RD38.diff相同）
+RD38	P3-D1	R148	质量按标准空气密度而非设置中的环境密度	GS7	phase3-p3d1-gas-2026-09-24/README.md	手工重生（tools/manual/RD38.py；P3-F与P3-E1合批后原补丁锚点变化，保留原故障语义）
 RD39	P3-D1	R149	本段排定输入为负时暂停过充恢复	GS17	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD39.diff）
 RD40	P3-D1	R150	存档恢复按当前环境的N(0.5)而非固定n_std	GS7	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD40.diff）
-RX1	集成	-	摩擦帧的球对循环去掉加入判断（排除与延迟的球对也建跨球帧）	W62	本README	上下文匹配（集成ACD的red-RX1.diff）
-RX2	集成	-	摩擦帧的地面循环去掉地面对的加入判断（移除中的球仍建地面帧）	W62	本README	上下文匹配（集成ACD的red-RX2.diff）
-RX3	集成	-	摩擦帧的球对判断由「已加入」改为「过滤成立」（延迟的球对也建跨球帧）	W63	本README	上下文匹配（集成ACD的red-RX3.diff）
+RX1	集成	-	摩擦帧的球对循环去掉加入判断（排除与延迟的球对也建跨球帧）	W62	本README	按改动行重锚（上下文变化，改动行与集成ACD的red-RX1.diff相同）
+RX2	集成	-	摩擦帧的地面循环去掉地面对的加入判断（移除中的球仍建地面帧）	W62	本README	按改动行重锚（上下文变化，改动行与集成ACD的red-RX2.diff相同）
+RX3	集成	-	摩擦帧的球对判断由「已加入」改为「过滤成立」（延迟的球对也建跨球帧）	W63	本README	按改动行重锚（上下文变化，改动行与集成ACD的red-RX3.diff相同）
 RX4	集成	-	统一账本的输入行漏掉frictionInputWork	W64	本README	手工重生（tools/manual/RX4.py；P3-H把ledgerInput的第一行改成let input = ...，集成ACD的版本上下文与删去行都不符，改动行只比集成ACD的版本多let input = 前缀，故障相同）
 RX5	集成	-	统一账本的耗散行漏掉handDissipation	W64	本README	按改动行重锚（上下文变化，改动行与集成ACD的red-RX5.diff相同）
-RX6	集成	-	变质量更新从段起点移到求解之后（段终点）	W65	本README	上下文匹配（集成ACD的red-RX6.diff）
+RX6	集成	-	变质量更新从段起点移到求解之后（段终点）	W65	本README	手工重生（tools/manual/RX6.py；P3-F与P3-E1合批后原补丁锚点变化，保留原故障语义）
 RX7	集成	-	摩擦帧在段起点层级转换之前构造	W62	本README	手工重生（tools/manual/RX7.py；Newton上限NB-I3：808333c给advance、advancePiece加了失败链参数failed，集成ACD的版本上下文不符打不上，第一组是纯插入、不能按删去行重锚；改动行与集成ACD的版本相同）；预定门由集成ACD登记的W66改为W62（集成ACD全量红控中W62先FAIL，随后W63里World的前置条件使进程崩溃，W66没有运行）
 RX8	集成	-	统一账本的输入行漏掉separationAdmission	W67	本README	手工重生（tools/manual/RX8.py；P3-H把ledgerInput的第一行改成let input = ...，集成ACD的版本上下文与删去行都不符，改动行只比集成ACD的版本多let input = 前缀，故障相同）
 RX9	集成	-	统一账本的耗散行漏掉massAccretionLoss	W67	本README	按改动行重锚（上下文变化，改动行与集成ACD的red-RX9.diff相同）
-RX10	集成	-	统一账本的输入行漏掉massOutflowKinetic	W67	本README	按改动行重锚（上下文变化，改动行与集成ACD的red-RX10.diff相同）
+RX10	集成	-	统一账本的输入行漏掉massOutflowKinetic	W67	本README	手工重生（tools/manual/RX10.py；P3-F与P3-E1合批后原补丁锚点变化，保留原故障语义）
 RX11	集成	-	统一账本的输入行漏掉admissionEnergy	W67	本README	手工重生（tools/manual/RX11.py；P3-H把ledgerInput的第一行改成let input = ...，集成ACD的版本上下文与删去行都不符，改动行只比集成ACD的版本多let input = 前缀，故障相同）
 RX12	集成	-	统一账本的输入行漏掉releaseEnergy	W67	本README	手工重生（tools/manual/RX12.py；P3-H把ledgerInput的第一行改成let input = ...，集成ACD的版本上下文与删去行都不符，改动行只比集成ACD的版本多let input = 前缀，故障相同）
 RX13	集成	-	统一账本的输入行漏掉externalWork	W67	本README	手工重生（tools/manual/RX13.py；P3-H把ledgerInput的第一行改成let input = ...，集成ACD的版本上下文与删去行都不符，改动行只比集成ACD的版本多let input = 前缀，故障相同）
 RX14	集成	-	统一账本的输入行漏掉resampleEnergy	W67	本README	手工重生（tools/manual/RX14.py；P3-H把ledgerInput的第一行改成let input = ...，集成ACD的版本上下文与删去行都不符，改动行只比集成ACD的版本多let input = 前缀，故障相同）
-RX15	集成	-	摩擦帧的窗与折线循环也为排除的球与窗对建帧（窗在另一层级时仍有窗摩擦）	W62	本README	上下文匹配（集成ACD的red-RX15.diff）
+RX15	集成	-	摩擦帧的窗与折线循环也为排除的球与窗对建帧（窗在另一层级时仍有窗摩擦）	W62	本README	按改动行重锚（上下文变化，改动行与集成ACD的red-RX15.diff相同）
 RX16	集成	-	有对的转换的段不记frictionDissipation	W67	本README	按改动行重锚（上下文变化，改动行与集成ACD的red-RX16.diff相同）
 RX17	集成	-	统一账本的耗散行漏掉dragDissipation	W67	本README	按改动行重锚（上下文变化，改动行与集成ACD的red-RX17.diff相同）
 RB1	BFD	R111	`λ`按0处理（BR1）	BM6	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R111.diff）
@@ -329,3 +329,7 @@ RE13	P3-E1	-	p_env(t1)的充盈映射不提交进气室（下一段读旧气压�
 RE14	P3-E1	-	环境通道开启时惯性目标仍用step的gravity参数而非g(t1)	E4	phase3-p3e1-medium-2026-09-26/README.md	新增（tools/manual/RE14.py）
 RE15	P3-E1	-	逐粒子增质量耗散只记正确值的一半，速度更新仍守恒	E5	phase3-p3e1-medium-2026-09-26/README.md	新增（tools/manual/RE15.py）
 RE16	P3-E1	-	在水环境登记时把当时水密度误当成Kernel空气阻力系数的参考密度	E4	phase3-p3e1-medium-2026-09-26/README.md	新增（tools/manual/RE16.py）
+RS1	P3-F	-	冻结混合权在s=0硬切换，丧失连续性	S1	phase3-p3f-softness-2026-09-26/README.md	新增（tools/manual/RS1.py）
+RS2	P3-F	-	冻结材料度量继续使用fill参考态，而非命令到达时的形态快照	S3b	phase3-p3f-softness-2026-09-26/README.md	新增（tools/manual/RS2.py）
+RS3	P3-F	-	s=100保留1.x的k_r=0.01，而非零张力	S4	phase3-p3f-softness-2026-09-26/README.md	新增（tools/manual/RS3.py）
+RS4	P3-F	-	等斜坡越过s_f后才拍快照，同时按s(t)实时增大k_r	S3a	phase3-p3f-softness-2026-09-26/README.md	新增（tools/manual/RS4.py）

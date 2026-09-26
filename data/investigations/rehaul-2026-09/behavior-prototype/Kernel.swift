@@ -1978,6 +1978,12 @@ public struct Kernel: Sendable {
     private let areaAffectedTriangles: [[Int]]
     private var activeShapeMetrics: [TriangleShapeMetric]
     private var activeAreaGoals: [Double]
+    /// P3-F input at the piece end. Defaults preserve the s=50 assembly bitwise.
+    private var softnessMaterialScale = 1.0
+    private var softnessAreaComplianceScale = 1.0
+    private var softnessFrozenMix = 0.0
+    private var softnessSnapshot: [Vec2]?
+    private var softnessGasAreaGoal: Double?
     private var lastAreaLambdas: [Double] = []
     private var lastDistanceLambdas: [Double] = []
     private var lastTriangleLambdas: [Vec2] = []
@@ -2095,9 +2101,27 @@ public struct Kernel: Sendable {
     }
 
     public var areaGoal: Double {
-        guard let geometry = reference.inflationReferenceGeometry else { return reference.fillCurve.area(at: fill) }
-        let positions = geometry.positions(at: fill)
-        return reference.triangleAreaConstraints.reduce(0.0) { $0 + $1.evaluate(positions: positions).signedArea }
+        let base: Double
+        if let geometry = reference.inflationReferenceGeometry {
+            let positions = geometry.positions(at: fill)
+            base = reference.triangleAreaConstraints.reduce(0.0) { $0 + $1.evaluate(positions: positions).signedArea }
+        } else {
+            base = reference.fillCurve.area(at: fill)
+        }
+        let goal = softnessGasAreaGoal ?? base
+        guard softnessFrozenMix > 0.0, let snapshot = softnessSnapshot else { return goal }
+        let snapArea = Geometry.netArea(positions: snapshot, rings: reference.rings)
+        return (1.0 - softnessFrozenMix) * goal + softnessFrozenMix * snapArea
+    }
+
+    mutating func configureSoftness(materialScale: Double, frozenMix: Double, snapshot: [Vec2]?, gasAreaGoal: Double?) {
+        precondition(materialScale > 0.0 && materialScale.isFinite && (0.0...1.0).contains(frozenMix))
+        precondition(snapshot == nil || snapshot!.count == state.positions.count)
+        softnessMaterialScale = materialScale
+        softnessAreaComplianceScale = 1.0 - frozenMix + frozenMix / 100.0 // P3-F declared rigid ratio
+        softnessFrozenMix = frozenMix
+        softnessSnapshot = snapshot
+        softnessGasAreaGoal = gasAreaGoal
     }
 
     public mutating func setFill(_ amount: Double) {
@@ -2633,7 +2657,7 @@ public struct Kernel: Sendable {
             addRow(
                 patternIndex: patternIndex,
                 residual: residual,
-                inverseCompliance: 1.0 / constraint.compliance,
+                inverseCompliance: softnessMaterialScale == 1.0 ? 1.0 / constraint.compliance : softnessMaterialScale / constraint.compliance,
                 jacobian: entries(indices: [constraint.i, constraint.j], gradients: [direction, -direction])
             )
         }
@@ -2645,7 +2669,7 @@ public struct Kernel: Sendable {
             switch shapeEnergy {
             case .scaleInvariantShear:
                 let evaluation = constraint.evaluate(positions: positions, metric: metric)
-                let inverseCompliance = constraint.shearModulusMu2D * metric.referenceArea
+                let inverseCompliance = constraint.shearModulusMu2D * softnessMaterialScale * metric.referenceArea
                 addRow(patternIndex: nextPatternIndex, residual: evaluation.c1, inverseCompliance: inverseCompliance, jacobian: triangleEntries(t0, t1, t2, evaluation.gradientsC1))
                 nextPatternIndex += 1
                 addRow(patternIndex: nextPatternIndex, residual: evaluation.c2, inverseCompliance: inverseCompliance, jacobian: triangleEntries(t0, t1, t2, evaluation.gradientsC2))
@@ -2656,7 +2680,7 @@ public struct Kernel: Sendable {
                     nextPatternIndex += 3
                     continue
                 }
-                energy += evaluation.energy
+                energy += softnessMaterialScale == 1.0 ? evaluation.energy : softnessMaterialScale * evaluation.energy
                 let gradients = evaluation.energyGradient
                 func addVertexGradient(_ vertex: Int, _ g: Vec2) {
                     let base = dofByParticle[vertex]
@@ -2666,19 +2690,19 @@ public struct Kernel: Sendable {
                     gradient[base + 1] += g.y
                     baseGradient[base + 1] += g.y
                 }
-                addVertexGradient(t0, gradients.i0)
-                addVertexGradient(t1, gradients.i1)
-                addVertexGradient(t2, gradients.i2)
-                rows.append(GlobalEnergyRow(patternIndex: nextPatternIndex, residual: 0.0, inverseCompliance: evaluation.shearHessianWeight, jacobian: triangleEntries(t0, t1, t2, evaluation.gradientsShear1)))
+                addVertexGradient(t0, gradients.i0 * softnessMaterialScale)
+                addVertexGradient(t1, gradients.i1 * softnessMaterialScale)
+                addVertexGradient(t2, gradients.i2 * softnessMaterialScale)
+                rows.append(GlobalEnergyRow(patternIndex: nextPatternIndex, residual: 0.0, inverseCompliance: evaluation.shearHessianWeight * softnessMaterialScale, jacobian: triangleEntries(t0, t1, t2, evaluation.gradientsShear1)))
                 nextPatternIndex += 1
-                rows.append(GlobalEnergyRow(patternIndex: nextPatternIndex, residual: 0.0, inverseCompliance: evaluation.shearHessianWeight, jacobian: triangleEntries(t0, t1, t2, evaluation.gradientsShear2)))
+                rows.append(GlobalEnergyRow(patternIndex: nextPatternIndex, residual: 0.0, inverseCompliance: evaluation.shearHessianWeight * softnessMaterialScale, jacobian: triangleEntries(t0, t1, t2, evaluation.gradientsShear2)))
                 nextPatternIndex += 1
-                rows.append(GlobalEnergyRow(patternIndex: nextPatternIndex, residual: 0.0, inverseCompliance: evaluation.determinantHessianWeight, jacobian: triangleEntries(t0, t1, t2, evaluation.gradientsDeterminant)))
+                rows.append(GlobalEnergyRow(patternIndex: nextPatternIndex, residual: 0.0, inverseCompliance: evaluation.determinantHessianWeight * softnessMaterialScale, jacobian: triangleEntries(t0, t1, t2, evaluation.gradientsDeterminant)))
                 nextPatternIndex += 1
             }
             if parameters.materialRelaxationTime > 0.0 {
                 let strainRate = constraint.frozenStrainRateComponents(start: substepStart, positions: positions, metric: metric)
-                let weight = constraint.shearModulusMu2D * parameters.materialRelaxationTime * metric.referenceArea / h
+                let weight = constraint.shearModulusMu2D * softnessMaterialScale * parameters.materialRelaxationTime * metric.referenceArea / h
                 for component in 0..<3 {
                     let (residual, rowGradients) = strainRate.component(component)
                     addRow(
@@ -2697,7 +2721,7 @@ public struct Kernel: Sendable {
                 let constraint = reference.triangleAreaConstraints[index]
                 let evaluation = constraint.evaluate(positions: positions)
                 let weight = constraint.normalArea / normalTriangleAreaSum
-                let compliance = parameters.areaCompliance * weight
+                let compliance = parameters.areaCompliance * softnessAreaComplianceScale * weight
                 addRow(
                     patternIndex: nextPatternIndex,
                     residual: evaluation.signedArea - activeAreaGoals[index],
@@ -2715,7 +2739,7 @@ public struct Kernel: Sendable {
             var particleGradients = Array(repeating: Vec2.zero, count: positions.count)
             let actualArea = orientedNetAreaAndGradients(positions: positions, gradients: &particleGradients)
             let residual = actualArea - areaGoal
-            let inverseCompliance = 1.0 / parameters.areaCompliance
+            let inverseCompliance = 1.0 / (parameters.areaCompliance * softnessAreaComplianceScale)
             energy += 0.5 * inverseCompliance * residual * residual
             var dofGradient = Array(repeating: 0.0, count: dofCount)
             for particle in positions.indices {
@@ -2757,7 +2781,7 @@ public struct Kernel: Sendable {
                     continue
                 }
                 if distance.distance >= SelfContactBarrier.activationDistance { continue }
-                let barrier = SelfContactBarrier.evaluate(distance: distance.distance, stiffnessKappa: selfContactKappas[pair.vertex])
+                let barrier = SelfContactBarrier.evaluate(distance: distance.distance, stiffnessKappa: selfContactKappas[pair.vertex] * softnessMaterialScale)
                 energy += barrier.energy
                 let indices = [pair.vertex, pair.edge0, pair.edge1]
                 let gradients = [distance.vertexGradient, distance.edge0Gradient, distance.edge1Gradient]
@@ -2791,7 +2815,7 @@ public struct Kernel: Sendable {
                 positions: positions,
                 restPositions: reference.restPositions,
                 rings: reference.rings,
-                shearModulusMu2D: reference.triangleConstraints[0].shearModulusMu2D,
+                shearModulusMu2D: reference.triangleConstraints[0].shearModulusMu2D * softnessMaterialScale,
                 dofByParticle: dofByParticle,
                 dofCount: dofCount
             )
@@ -3511,14 +3535,38 @@ public struct Kernel: Sendable {
     }
 
     mutating func updateActiveInflationReference(mode: GlobalMaterialInflationReferenceMode = .sharedGeometry) {
-        guard let geometry = reference.inflationReferenceGeometry else {
+        if let geometry = reference.inflationReferenceGeometry {
+            let raw = geometry.positions(at: fill)
+            let material = geometry.materialPositions(from: raw, at: fill, rings: reference.rings, mode: mode)
+            activeShapeMetrics = reference.triangleConstraints.map { $0.metric(referencePositions: material) }
+            activeAreaGoals = reference.triangleAreaConstraints.map { $0.evaluate(positions: raw).signedArea }
+        } else {
+            activeShapeMetrics = reference.triangleConstraints.map {
+                TriangleShapeMetric(inv00: $0.inv00, inv01: $0.inv01, inv10: $0.inv10, inv11: $0.inv11, referenceArea: $0.referenceArea)
+            }
             activeAreaGoals = reference.triangleAreaConstraints.map { $0.goal(at: fill) }
-            return
         }
-        let raw = geometry.positions(at: fill)
-        let material = geometry.materialPositions(from: raw, at: fill, rings: reference.rings, mode: mode)
-        activeShapeMetrics = reference.triangleConstraints.map { $0.metric(referencePositions: material) }
-        activeAreaGoals = reference.triangleAreaConstraints.map { $0.evaluate(positions: raw).signedArea }
+        if let gasGoal = softnessGasAreaGoal {
+            let baseArea = activeAreaGoals.reduce(0.0, +)
+            if baseArea > 0.0 {
+                activeAreaGoals = activeAreaGoals.map { $0 * gasGoal / baseArea }
+            }
+        }
+        guard softnessFrozenMix > 0.0, let snapshot = softnessSnapshot else { return }
+        let rho = softnessFrozenMix
+        activeShapeMetrics = zip(activeShapeMetrics, reference.triangleConstraints).map { metric, constraint in
+            let frozen = constraint.metric(referencePositions: snapshot)
+            return TriangleShapeMetric(
+                inv00: (1.0 - rho) * metric.inv00 + rho * frozen.inv00,
+                inv01: (1.0 - rho) * metric.inv01 + rho * frozen.inv01,
+                inv10: (1.0 - rho) * metric.inv10 + rho * frozen.inv10,
+                inv11: (1.0 - rho) * metric.inv11 + rho * frozen.inv11,
+                referenceArea: (1.0 - rho) * metric.referenceArea + rho * frozen.referenceArea
+            )
+        }
+        activeAreaGoals = zip(activeAreaGoals, reference.triangleAreaConstraints).map { goal, constraint in
+            (1.0 - rho) * goal + rho * constraint.evaluate(positions: snapshot).signedArea
+        }
     }
 
     private static func makeSelfContactPairs(rings: [Ring]) -> [SelfContactPair] {

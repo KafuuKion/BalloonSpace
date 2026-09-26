@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1840,7 +1840,7 @@
+@@ -1956,7 +1956,7 @@
              var candidates = [(solution: linear.solution, predicted: 0)]
              if !friction.isEmpty {
                  let predicted = frictionDirection(system: system, friction: friction, positions: positions, layout: layout, pattern: &pattern, exact: linear.solution)

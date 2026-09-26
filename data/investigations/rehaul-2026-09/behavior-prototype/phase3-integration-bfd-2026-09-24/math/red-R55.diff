@@ -1,11 +1,11 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1096,7 +1096,7 @@
+@@ -1134,7 +1134,7 @@
          self.obstacleOffsets = configuration.obstacles.map { $0.offset(at: 0.0) }
          self.windowIntervals = configuration.windows.map { $0.interval(at: 0.0) }
          self.configuration = configuration
 -        self.inputs = InputSchedule(holdMode: configuration.inputHoldMode, grabs: kernels.map(\.grab), at: 0.0)
 +        self.inputs = InputSchedule(holdMode: true, grabs: kernels.map(\.grab), at: 0.0)
+         self.softness = Array(repeating: WorldSoftnessState(), count: kernels.count)
          self.inputStartFills = kernels.map(\.fill)
          self.inputStartGrabs = kernels.map(\.grab)
-         self.hands = HandInputs(holdMode: configuration.inputHoldMode, bodyCount: kernels.count, rotation: configuration.handRotation)

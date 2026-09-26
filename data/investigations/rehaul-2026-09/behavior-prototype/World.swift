@@ -447,6 +447,10 @@ struct InputSchedule {
     private(set) var grabTargets: [PiecewiseLinearInput<Vec2>?]
     /// Fill rate channel of every body (fill units per second).
     private(set) var fillRates: [PiecewiseConstantRateInput]
+    /// P3-F: each balloon owns three independent target channels on the same command duration.
+    private(set) var softnessValues: [PiecewiseLinearInput<Double>]
+    private(set) var softnessResponseRatios: [PiecewiseLinearInput<Double>]
+    private(set) var softnessFrozenMixes: [PiecewiseLinearInput<Double>]
     /// Commands waiting for the next frame start (ramp mode only).
     private(set) var pendingGrabTargets: [Vec2?]
     private(set) var pendingFills: [Double?]
@@ -460,6 +464,9 @@ struct InputSchedule {
         self.holdMode = holdMode
         grabTargets = grabs.map { $0.map { PiecewiseLinearInput($0.target, at: time) } }
         fillRates = Array(repeating: PiecewiseConstantRateInput(), count: grabs.count)
+        softnessValues = grabs.map { _ in PiecewiseLinearInput(50.0, at: time) }
+        softnessResponseRatios = grabs.map { _ in PiecewiseLinearInput(1.0, at: time) }
+        softnessFrozenMixes = grabs.map { _ in PiecewiseLinearInput(0.0, at: time) }
         pendingGrabTargets = Array(repeating: nil, count: grabs.count)
         pendingFills = Array(repeating: nil, count: grabs.count)
         grabSwitched = Array(repeating: false, count: grabs.count)
@@ -497,6 +504,12 @@ struct InputSchedule {
     /// Fill command (ramp mode): the level to reach at the end of the next frame.
     mutating func commandFill(_ level: Double, body: Int) {
         pendingFills[body] = min(max(level, 0.0), 1.0)
+    }
+
+    mutating func commandSoftness(_ target: Double, body: Int, at time: Double, duration: Double, responseRatio: Double) {
+        softnessValues[body].ramp(to: target, from: time, duration: duration)
+        softnessResponseRatios[body].ramp(to: responseRatio, from: time, duration: duration)
+        softnessFrozenMixes[body].ramp(to: P3SoftnessResponse.frozenMix(target), from: time, duration: duration)
     }
 
     /// Frame start: every pending command becomes an input over [time, time + dt]; `fills` are the committed fills.
@@ -595,6 +608,28 @@ struct WorldBody {
     let boundaryWeights: [Double]
     /// Boundary vertices in ring order, local particle index.
     let boundaryVertices: [Int]
+    /// P3-F material and contact modulus at the committed piece end.
+    var softnessMaterialScale = 1.0
+    var effectiveShearModulusMu2D: Double {
+        softnessMaterialScale == 1.0 ? shearModulusMu2D : shearModulusMu2D * softnessMaterialScale
+    }
+}
+
+/// Per-balloon committed softness and command-time frozen form. The snapshot is an input event and is retained through
+/// the release ramp; it is cleared only after the mixed weight reaches zero on a committed piece.
+struct WorldSoftnessState {
+    var value = 50.0
+    var responseRatio = 1.0
+    var frozenMix = 0.0
+    var snapshot: [Vec2]?
+    var snapshotArea: Double?
+    var snapshotGasVolume: Double?
+    var snapshotRegionVolume: Double?
+    var materialScale: Double {
+        let base = P3SoftnessResponse.materialModulusRatio(value)
+        let rigid = 1.0 + (P3SoftnessResponse.rigidMaterialRatio - 1.0) * frozenMix
+        return base == 1.0 && rigid == 1.0 ? 1.0 : base * rigid
+    }
 }
 
 struct WorldOuterDiagnostic {
@@ -716,6 +751,8 @@ struct WorldSegmentDiagnostic {
     /// End-point input work (dE/du)(x1; u1).(u1 - u0) of the fill (gas input) and of the grab target (hand), u0 being the
     /// inputs committed by the previous piece (`World.inputWork`); positive when the input does positive work on the bodies.
     var gasInputWork: Double = 0.0
+    /// P3-F end-point potential change at fixed accepted positions and moles, new softness minus previous softness.
+    var softnessChangeWork: Double = 0.0
     var handWork: Double = 0.0
     /// Readings at x1: grab force on every grabbed body (target - x_v)/compliance, and the shared-cavity residual
     /// A(x1) - A_goal(f1) of every body.
@@ -1002,6 +1039,7 @@ struct World {
     /// Committed input time (it equals `time`); written only together with the body state, so a failed piece leaves it.
     private(set) var inputTime: Double = 0.0
     private(set) var inputs: InputSchedule
+    private(set) var softness: [WorldSoftnessState]
     /// Inputs committed by the last piece: u0 of the next piece's end-point input work. A hold-mode command changes the
     /// Kernel value at once, so its jump is booked by the next piece. Written with the body state.
     private(set) var inputStartFills: [Double]
@@ -1097,6 +1135,7 @@ struct World {
         self.windowIntervals = configuration.windows.map { $0.interval(at: 0.0) }
         self.configuration = configuration
         self.inputs = InputSchedule(holdMode: configuration.inputHoldMode, grabs: kernels.map(\.grab), at: 0.0)
+        self.softness = Array(repeating: WorldSoftnessState(), count: kernels.count)
         self.inputStartFills = kernels.map(\.fill)
         self.inputStartGrabs = kernels.map(\.grab)
         self.hands = HandInputs(holdMode: configuration.inputHoldMode, bodyCount: kernels.count, rotation: configuration.handRotation)
@@ -1120,6 +1159,83 @@ struct World {
         precondition(amount.isFinite, "fill must be finite")
         precondition(gas.cell(body) == nil, "a gas body takes gas commands, not fill levels")
         if inputs.holdMode { bodies[body].kernel.setFill(amount) } else { inputs.commandFill(amount, body: body) }
+    }
+
+    /// A setting command starts its slope at the committed input time. Capture the last committed shape before changing
+    /// any target channel, so a direct 50 -> 0 command freezes the shape the user sees at command arrival.
+    mutating func setSoftness(_ target: Double, body: Int) {
+        precondition(target.isFinite && (0.0...100.0).contains(target), "softness must be in [0, 100]")
+        precondition(bodies.indices.contains(body))
+        if target < P3SoftnessResponse.freezeThreshold && softness[body].frozenMix == 0.0 && softness[body].snapshot == nil {
+            captureSoftnessSnapshot(body: body)
+        }
+        let ratio = target < P3SoftnessResponse.freezeThreshold
+            ? softness[body].responseRatio : P3SoftnessResponse.responseTensionRatio(target)
+        inputs.commandSoftness(target, body: body, at: inputTime, duration: gas.settings.effectiveTransitionDuration, responseRatio: ratio)
+    }
+
+    private mutating func captureSoftnessSnapshot(body: Int) {
+        let positions = bodies[body].kernel.state.positions
+        softness[body].snapshot = positions
+        softness[body].snapshotArea = Geometry.netArea(positions: positions, rings: bodies[body].kernel.reference.rings)
+        populateSoftnessGasSnapshot(body: body)
+    }
+
+    private mutating func populateSoftnessGasSnapshot(body: Int) {
+        guard let positions = softness[body].snapshot, let cell = gas.cell(body) else { return }
+        let chamberArea = PolygonArea.signed(positions, cell.registration.chamber.vertexIDs)
+        softness[body].snapshotGasVolume = max(cell.registration.response.volume(area: chamberArea) - cell.liquidVolume,
+            P3GasConstants.minimumGasVolumeFraction * cell.registration.limitVolume)
+        softness[body].snapshotRegionVolume = cell.registration.regions.reduce(0.0) { total, region in
+            let area = PolygonArea.signed(positions, region.vertexIDs)
+            let volume: Double
+            switch region.volumeModel {
+            case let .blob(coefficient): volume = coefficient * pow(max(area - region.deflatedArea, 0.0), 1.5)
+            case let .tube(length):
+                let excess = max(area - region.deflatedArea, 0.0)
+                volume = Double.pi / 2.0 * excess * excess / length
+            }
+            return total + volume
+        }
+    }
+
+    /// Evaluate the three prescribed channels at the implicit piece end. Rebuild only the maps whose k_r changed.
+    private mutating func applySoftness(at time: Double) {
+        func value(_ channel: PiecewiseLinearInput<Double>) -> Double {
+            let end = channel.knots[channel.knots.count - 1]
+            let tolerance = 16.0 * Double.ulpOfOne * max(1.0, abs(end.time))
+            return time >= end.time - tolerance ? end.value : channel.value(at: time)
+        }
+        for b in bodies.indices {
+            let softnessValue = value(inputs.softnessValues[b])
+            let response = value(inputs.softnessResponseRatios[b])
+            let mix = value(inputs.softnessFrozenMixes[b])
+            softness[b].value = softnessValue
+            softness[b].responseRatio = response
+            softness[b].frozenMix = mix
+            bodies[b].softnessMaterialScale = softness[b].materialScale
+            if var cell = gas.cell(b) {
+                if cell.map.tensionRatio != response {
+                    cell.map = P3FillMap(response: cell.registration.response, tensionRatio: response,
+                                         ambientPressure: gas.settings.ambientPressure, liquidVolume: cell.liquidVolume)
+                    cell.onMolePath = true
+                    gas.cells[b] = cell
+                }
+            }
+        }
+    }
+
+    private mutating func configureSoftnessKernel(body b: Int, moles: Double?) {
+        let input = softness[b]
+        let gasGoal: Double?
+        if let cell = gas.cell(b), let moles, input.value != 50.0 || input.frozenMix > 0.0 {
+            gasGoal = cell.state(moles: moles, frozenMix: 0.0, snapshotGasVolume: nil, snapshotArea: nil).targetArea
+        } else {
+            gasGoal = nil
+        }
+        bodies[b].kernel.configureSoftness(materialScale: input.materialScale, frozenMix: input.frozenMix,
+                                            snapshot: input.snapshot, gasAreaGoal: gasGoal)
+        bodies[b].kernel.updateActiveInflationReference(mode: configuration.inflationReferenceMode)
     }
 
     /// Grab command. A new grab, a changed vertex or compliance and a release take effect at once; a target move of the same
@@ -1430,7 +1546,7 @@ struct World {
 
     /// E_AB = mu_AB*(I(A->B)+I(B->A))/(2h) for island bodies `first` and `second`.
     func crossContact(layout: IslandLayout, positions: [Vec2], first: Int, second: Int) -> BoundaryIntegratedContribution {
-        let mu = Self.pairShearModulus(bodies[layout.bodyIndices[first]].shearModulusMu2D, bodies[layout.bodyIndices[second]].shearModulusMu2D)
+        let mu = Self.pairShearModulus(bodies[layout.bodyIndices[first]].effectiveShearModulusMu2D, bodies[layout.bodyIndices[second]].effectiveShearModulusMu2D)
         var total = BoundaryIntegratedContribution(
             energy: 0.0, gradient: Array(repeating: 0.0, count: layout.dofCount),
             baseGradient: Array(repeating: 0.0, count: layout.dofCount), rows: []
@@ -1512,7 +1628,7 @@ struct World {
         layout: IslandLayout, positions: [Vec2], body: Int, obstacle: Int, frame: ExternalFrame, dofByParticle: [Int], dofCount: Int
     ) -> [BoundaryIntegratedContribution?] {
         guard let sides = externalSides(layout: layout, positions: positions, body: body, obstacle: obstacle, frame: frame) else { return [] }
-        let mu = bodies[layout.bodyIndices[body]].shearModulusMu2D
+        let mu = bodies[layout.bodyIndices[body]].effectiveShearModulusMu2D
         return [
             sides.externalTarget.edges.isEmpty ? nil : Self.sourceContact(
                 positions: positions, sources: sides.sources, weights: sides.weights, mu: mu,
@@ -1543,7 +1659,7 @@ struct World {
     /// free point gives one rank-one y row (Schur side, not K0), so the gradient is carried by the row, not baseGradient.
     func groundContact(layout: IslandLayout, positions: [Vec2], body: Int, ground: Ground) -> (energy: Double, gradient: [Int: Double], rows: [GlobalLowRankRow]) {
         let h = SelfContactBarrier.activationDistance
-        let mu = bodies[layout.bodyIndices[body]].shearModulusMu2D
+        let mu = bodies[layout.bodyIndices[body]].effectiveShearModulusMu2D
         var energy = 0.0
         var gradient: [Int: Double] = [:]
         var rows: [GlobalLowRankRow] = []
@@ -2492,7 +2608,7 @@ struct World {
                     if nodes.isEmpty { continue }
                     rate += sign * (Self.sourceContact(
                         positions: positions, sources: nodes.map { layout.obstacleSources[k][$0] }, weights: nodes.map { sign * weightChange[$0] },
-                        mu: bodies[layout.bodyIndices[body]].shearModulusMu2D, target: sides.target, dofByParticle: dofByParticle, dofCount: dofCount
+                        mu: bodies[layout.bodyIndices[body]].effectiveShearModulusMu2D, target: sides.target, dofByParticle: dofByParticle, dofCount: dofCount
                     )?.energy ?? 0.0)
                 }
             }
@@ -2816,6 +2932,7 @@ struct World {
         let cpuStarted = clock()
         var trial = self
         let t1 = time + h
+        trial.applySoftness(at: t1)
         // Gas bodies (phase 3 D1): prescribed input over the piece and the variable-mass update from the committed moles.
         let gasPiece = trial.prepareGasPiece(from: inputTime, to: t1)
         let gasMass = trial.applyGasMassUpdate()
@@ -2825,7 +2942,8 @@ struct World {
             if let grab = trial.bodies[b].kernel.grab, let target = inputs.grabTarget(body: b, at: t1) {
                 trial.bodies[b].kernel.setGrab(GrabConstraint(vertex: grab.vertex, target: target, compliance: grab.compliance))
             }
-            trial.bodies[b].kernel.updateActiveInflationReference(mode: configuration.inflationReferenceMode)
+            let n1 = trial.gas.cell(b).map { $0.moles + (gasPiece[b]?.total ?? 0.0) }
+            trial.configureSoftnessKernel(body: b, moles: n1)
         }
         let x0 = trial.bodies.map(\.kernel.state.positions)
         trial.prepareHandPiece(from: inputTime, to: t1, x0: x0, h: h)
@@ -2941,6 +3059,30 @@ struct World {
         let frictionDissipation = diagnostics.ledger ? trial.frictionDissipation(friction, x1: x, external: frames1, h: h) : .nan
         let frictionInputWork = diagnostics.ledger ? trial.frictionInputWork(friction, x1: x, external: frames1, h: h) : .nan
         let gasWork = diagnostics.ledger ? trial.gasInputWork(x1: x, h: h, inputs: gasPiece) : .nan
+        var softnessWork = diagnostics.ledger ? 0.0 : .nan
+        if diagnostics.ledger && trial.softness.indices.contains(where: {
+            trial.softness[$0].value != softness[$0].value
+                || trial.softness[$0].responseRatio != softness[$0].responseRatio
+                || trial.softness[$0].frozenMix != softness[$0].frozenMix
+        }) {
+            var previous = trial
+            previous.softness = softness
+            for b in previous.bodies.indices {
+                previous.bodies[b].softnessMaterialScale = previous.softness[b].materialScale
+                let n1 = previous.gas.cell(b).map { $0.moles + (gasPiece[b]?.total ?? 0.0) }
+                if var cell = previous.gas.cell(b), let oldCell = gas.cell(b) {
+                    cell.map = oldCell.map
+                    previous.gas.cells[b] = cell
+                    if (oldCell.onMolePath || (gasPiece[b]?.total ?? 0.0) != 0.0), let n1 {
+                        previous.bodies[b].kernel.setFill(cell.fill(moles: n1))
+                    } else {
+                        previous.bodies[b].kernel.setFill(bodies[b].kernel.fill)
+                    }
+                }
+                previous.configureSoftnessKernel(body: b, moles: n1)
+            }
+            softnessWork = trial.storedEnergy(positions: x, external: frames1) - previous.storedEnergy(positions: x, external: frames1)
+        }
         let ledgerCPU = diagnostics.ledger ? Kernel.cpuSeconds(since: ledgerStarted) : 0.0
         for b in trial.bodies.indices {
             var state = trial.bodies[b].kernel.state
@@ -2958,6 +3100,13 @@ struct World {
         trial.inputTime = t1
         trial.inputStartFills = trial.bodies.map(\.kernel.fill)
         trial.inputStartGrabs = trial.bodies.map(\.kernel.grab)
+        for b in trial.softness.indices where trial.softness[b].frozenMix == 0.0
+            && trial.inputs.softnessFrozenMixes[b].knots.last?.value == 0.0 {
+            trial.softness[b].snapshot = nil
+            trial.softness[b].snapshotArea = nil
+            trial.softness[b].snapshotGasVolume = nil
+            trial.softness[b].snapshotRegionVolume = nil
+        }
         trial.inputs.clearGrabSwitches()
         trial.hands.commitPiece()
         let gasEvents = trial.commitGasPiece(gasPiece, at: t1)
@@ -2991,6 +3140,7 @@ struct World {
         diagnostic.fills = inputStartFills
         diagnostic.grabTargets = inputStartGrabs.map { $0?.target }
         diagnostic.gasInputWork = inputWork.gas
+        diagnostic.softnessChangeWork = softnessWork
         diagnostic.handWork = inputWork.hand
         if let handRecord { handRecord.apply(to: &diagnostic) }
         diagnostic.frictionFrames = friction.count
@@ -3130,7 +3280,7 @@ struct World {
                 let kernel = bodies[b].kernel
                 counts.selfRows += BoundaryIntegratedContact.evaluate(
                     positions: bodyPositions[b], restPositions: kernel.reference.restPositions, rings: kernel.reference.rings,
-                    shearModulusMu2D: bodies[b].shearModulusMu2D, dofByParticle: layout.bodyDOFMaps[b], dofCount: layout.dofCount
+                    shearModulusMu2D: bodies[b].effectiveShearModulusMu2D, dofByParticle: layout.bodyDOFMaps[b], dofCount: layout.dofCount
                 ).rows.count
             }
         }
@@ -4084,7 +4234,7 @@ extension World {
                 // Only admitted body pairs (phase 3 C-a): an excluded pair is in no energy and not in one island, a deferred
                 // pair carries E_sep instead of the barrier (design A.3; the frame layout indexes bodies as the World does).
                 for b in layout.bodyIndices.indices where b != a && pairFilter.bodyAdmitted[a][b] && Self.boxesOverlap(boxes[a], boxes[b], margin: h0) {
-                    let mu = Self.pairShearModulus(bodies[a].shearModulusMu2D, bodies[b].shearModulusMu2D)
+                    let mu = Self.pairShearModulus(bodies[a].effectiveShearModulusMu2D, bodies[b].effectiveShearModulusMu2D)
                     for (local, q) in layout.bodySources[a].enumerated() where inside(positions[q], boxes[b]) {
                         add(FrictionFrame.pointTarget(
                             positions: positions, source: q, kappa: mu * layout.bodySourceWeights[a][local] / (2.0 * h0),
@@ -4099,7 +4249,7 @@ extension World {
                 let box = Self.bounds(layout.obstacleSources[k], positions: positions)
                 for a in layout.bodyIndices.indices where layout.admitted[a][k] && Self.boxesOverlap(boxes[a], box, margin: h0) {
                     guard let sides = externalSides(layout: layout, positions: positions, body: a, obstacle: k, frame: frames0[k]) else { continue }
-                    let mu = bodies[a].shearModulusMu2D
+                    let mu = bodies[a].effectiveShearModulusMu2D
                     if !sides.externalTarget.edges.isEmpty {
                         for (i, q) in sides.sources.enumerated() {
                             add(FrictionFrame.pointTarget(
@@ -4119,7 +4269,7 @@ extension World {
             }
             if let ground = configuration.ground {
                 for a in layout.bodyIndices.indices where pairFilter.groundAdmitted[a] && boxes[a].lower.y - ground.y < h0 {
-                    let mu = bodies[a].shearModulusMu2D
+                    let mu = bodies[a].effectiveShearModulusMu2D
                     for (local, q) in layout.bodySources[a].enumerated() {
                         add(FrictionFrame.ground(
                             positions: positions, source: q, kappa: mu * layout.bodySourceWeights[a][local] / h0, ground: ground
@@ -4765,7 +4915,8 @@ extension World {
             cell.distribution = distribution
             cell.onMolePath = true
             if knotThickness != 1.0 {
-                let parts = cell.massParts(moles: moles, ambientDensity: gas.settings.ambientDensity)
+                let parts = cell.massParts(moles: moles, ambientDensity: gas.settings.ambientDensity,
+                                           frozenMix: softness[body].frozenMix, snapshotRegionVolume: softness[body].snapshotRegionVolume)
                 let masses = distribution.masses(latex: parts.latex, content: parts.content, displaced: parts.displaced, added: parts.added)
                 var state = bodies[body].kernel.state
                 for i in state.inverseMasses.indices where state.inverseMasses[i] > 0.0 { state.inverseMasses[i] = 1.0 / masses.inertial[i] }
@@ -4776,6 +4927,7 @@ extension World {
             }
             gas.cells[body] = cell
         }
+        populateSoftnessGasSnapshot(body: body)
     }
 
     // MARK: Gas commands (1.x GasNetwork and PhysicsWorld.inflate, design D.2 table; every command arrives at inputTime)
@@ -4841,7 +4993,8 @@ extension World {
         let settings = gas.settings
         if target != .empty { autoTie(body: body) }
         switch target {
-        case .maximum where !settings.allowOverInflation: return
+        case .maximum where !settings.allowOverInflation || softness[body].value == 0.0
+            || inputs.softnessValues[body].knots.last?.value == 0.0: return
         case .empty where cell.autoInflating: return
         default: break
         }
@@ -4941,7 +5094,8 @@ extension World {
             // an active hold's target and scale the drag (`finishMassUpdate`).
             let before = bodies[b].kernel.state
             if cell.distribution != nil { applyParticleMassUpdate(body: b, loss: &loss, outflow: &outflow); finishMassUpdate(body: b, before: before); continue }
-            let target = cell.masses(moles: cell.moles, ambientDensity: gas.settings.ambientDensity)
+            let target = cell.masses(moles: cell.moles, ambientDensity: gas.settings.ambientDensity,
+                                     frozenMix: softness[b].frozenMix, snapshotRegionVolume: softness[b].snapshotRegionVolume)
             if target.inertial != cell.inertialMass {
                 let r = target.inertial / cell.inertialMass
                 var state = bodies[b].kernel.state
@@ -4968,7 +5122,8 @@ extension World {
     /// 1/2 (m0 - m1) v^2.
     private mutating func applyParticleMassUpdate(body b: Int, loss: inout Double, outflow: inout Double) {
         guard var cell = gas.cell(b), let distribution = cell.distribution else { return }
-        let parts = cell.massParts(moles: cell.moles, ambientDensity: gas.settings.ambientDensity)
+        let parts = cell.massParts(moles: cell.moles, ambientDensity: gas.settings.ambientDensity,
+                                   frozenMix: softness[b].frozenMix, snapshotRegionVolume: softness[b].snapshotRegionVolume)
         let target = distribution.masses(latex: parts.latex, content: parts.content, displaced: parts.displaced, added: parts.added)
         var state = bodies[b].kernel.state
         for i in state.positions.indices where state.inverseMasses[i] > 0.0 {
@@ -5057,10 +5212,15 @@ extension World {
 
     /// Stored energy of one body at `positions` with the Kernel fill `fill` (the storedEnergy terms that move with the
     /// fill: shared-cavity row and material energy; start = target = positions, so inertia, drag and D_mat vanish).
-    func storedBodyPotential(body b: Int, fill: Double, positions: [Vec2], h: Double) -> Double {
+    func storedBodyPotential(body b: Int, fill: Double, positions: [Vec2], h: Double, gasMoles: Double? = nil) -> Double {
         var probe = bodies[b].kernel
         probe.setGrab(nil)
         probe.setFill(fill)
+        if let n = gasMoles, gas.cell(b) != nil, softness[b].value != 50.0 || softness[b].frozenMix > 0.0 {
+            let goal = pieceMap(b).state(moles: n).targetArea
+            probe.configureSoftness(materialScale: softness[b].materialScale, frozenMix: softness[b].frozenMix,
+                                    snapshot: softness[b].snapshot, gasAreaGoal: goal)
+        }
         probe.updateActiveInflationReference(mode: configuration.inflationReferenceMode)
         var dofByParticle = Array(repeating: -1, count: probe.state.positions.count)
         var dofCount = 0
@@ -5093,7 +5253,7 @@ extension World {
             let n0 = cell.moles, n1 = n0 + input.total
             let d = (n1 > n0 ? 1.0 : -1.0) * min(World.moleDerivativeStep * cell.standardMoles, 0.5 * abs(n1 - n0))
             let map = pieceMap(b)
-            func energy(_ n: Double) -> Double { storedBodyPotential(body: b, fill: map.fill(forMoles: n), positions: x1[b], h: h) }
+            func energy(_ n: Double) -> Double { storedBodyPotential(body: b, fill: map.fill(forMoles: n), positions: x1[b], h: h, gasMoles: n) }
             let e1 = energy(n1), e2 = energy(n1 - d), e3 = energy(n1 - 2.0 * d)
             work += (3.0 * (e1 - e2) - (e2 - e3)) / (2.0 * d) * (n1 - n0)
         }
@@ -5146,7 +5306,8 @@ extension World {
         var readings: [WorldGasReading] = []
         for b in bodies.indices {
             guard let cell = gas.cell(b) else { continue }
-            let state = cell.map.state(moles: cell.moles)
+            let state = cell.state(moles: cell.moles, frozenMix: softness[b].frozenMix,
+                                   snapshotGasVolume: softness[b].snapshotGasVolume, snapshotArea: softness[b].snapshotArea)
             readings.append(WorldGasReading(
                 body: b, moles: cell.moles, input: inputs[b] ?? WorldGasPieceInput(), branch: state.branch, fill: state.fill,
                 pressure: state.pressure, pressureDelta: state.pressure - gas.settings.ambientPressure,
@@ -5293,7 +5454,7 @@ extension WorldSegmentDiagnostic {
     /// (`massOutflowKinetic`, <= 0). NaN with the ledger off.
     var ledgerInput: Double {
         let input = externalWork + frictionInputWork + resampleEnergy + admissionEnergy + releaseEnergy + separationAdmission + separationRelease
-            + gasInputWork + handWork + (gas?.massOutflowKinetic ?? 0.0)
+            + gasInputWork + softnessChangeWork + handWork + (gas?.massOutflowKinetic ?? 0.0)
         // Phase 3 H: the separation drive's work (only when a drive term acted, so every earlier piece is bitwise unchanged).
         return separationDrives > 0 ? input + separationDriveWork : input
     }

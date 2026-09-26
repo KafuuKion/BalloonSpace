@@ -1,6 +1,6 @@
 --- a/Kernel.swift
 +++ b/Kernel.swift
-@@ -2046,12 +2046,12 @@
+@@ -2052,12 +2052,12 @@
      /// the decision 270 coefficients and the design 2.2 total C |V|^2 is kept (review M1) instead of silently vanishing.
      private static func dragCoefficients(parameters: KernelParameters, areaShares: [Double], referencePerimeter: Double) -> (perParticle: [Double], beta: Double) {
          let totalMaterialArea = areaShares.reduce(0.0, +)

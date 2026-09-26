@@ -1,12 +1,13 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4839,10 +4839,10 @@
+@@ -4991,11 +4991,11 @@
      mutating func gasRamp(body: Int, to target: WorldGasTarget) {
          let cell = gasCommandCell(body)
          let settings = gas.settings
 -        if target != .empty { autoTie(body: body) }
          switch target {
-         case .maximum where !settings.allowOverInflation: return
+         case .maximum where !settings.allowOverInflation || softness[body].value == 0.0
+             || inputs.softnessValues[body].knots.last?.value == 0.0: return
          case .empty where cell.autoInflating: return
 +        case .standard, .maximum: autoTie(body: body)
          default: break

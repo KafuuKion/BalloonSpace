@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2114,7 +2114,7 @@
+@@ -2230,7 +2230,7 @@
      /// Island-space start positions (bodies at `start`, external geometry at W0) and displacements (bodies `end - start`,
      /// external geometry W1 - W0) of the linear space-time path (start, W0) -> (end, W1).
      func relativePath(layout: IslandLayout, start: [[Vec2]], end: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame]) -> (positions: [Vec2], displacements: [Vec2]) {
@@ -9,7 +9,7 @@
          var displacements = Array(repeating: Vec2.zero, count: layout.particleCount)
          for k in layout.bodyIndices.indices {
              for particle in 0..<layout.particleCounts[k] {
-@@ -2122,7 +2122,7 @@
+@@ -2238,7 +2238,7 @@
              }
          }
          for k in w0.indices {

@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3986,7 +3986,7 @@
+@@ -4136,7 +4136,7 @@
              if hands.orientationSwitched[b] {
                  let after = hands.orientation[b]?.energy(x0[b], target: hands.orientationTarget[b]) ?? 0.0
                  let before = hands.committedOrientation[b]?.energy(x0[b], target: hands.committedOrientationTarget[b]) ?? 0.0

@@ -1,6 +1,6 @@
 --- a/Kernel.swift
 +++ b/Kernel.swift
-@@ -2884,8 +2884,8 @@
+@@ -2908,8 +2908,8 @@
                  jacobian.append(GlobalEnergyJacobianEntry(dof: base, value: g.x))
                  jacobian.append(GlobalEnergyJacobianEntry(dof: base + 1, value: g.y))
              } else {
