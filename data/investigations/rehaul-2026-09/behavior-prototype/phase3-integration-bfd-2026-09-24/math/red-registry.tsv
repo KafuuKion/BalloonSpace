@@ -179,10 +179,10 @@ RD22	P3-D1	R132	斜坡不计已排定的气量	GS7	phase3-p3d1-gas-2026-09-24/RE
 RD23	P3-D1	R133	放气不受已排定扣减限制	GS10	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD23.diff）
 RD24	P3-D1	R134	第一段输入不离开旁路	GS7	phase3-p3d1-gas-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RD24.diff相同）
 RD25	P3-D1	R135	解结门限取1%的n_max	GS11	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD25.diff）
-RD26	P3-D1	R136	充盈映射不计液体	GS14	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD26.diff）
-RD27	P3-D1	R137	斜坡目标不计液体	GS14	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD27.diff）
-RD28	P3-D1	R138	质量不含液体	GS14	phase3-p3d1-gas-2026-09-24/README.md	手工重生（tools/manual/RD28.py；P3-F与P3-E1合批后原补丁锚点变化，保留原故障语义）
-RD29	P3-D1	R139	自动充气与按住充气截到n_std而非气量目标	GS14	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD29.diff）
+RD26	P3-D1	R136	充盈映射不计液体	GS14	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD26.diff）；【退役Q77】2.0.0不提供水内容物，非零液体体积的充盈映射不在产品范围
+RD27	P3-D1	R137	斜坡目标不计液体	GS14	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD27.diff）；【退役Q77】2.0.0不提供水内容物，非零液体体积的气量目标不在产品范围
+RD28	P3-D1	R138	质量不含液体	GS14	phase3-p3d1-gas-2026-09-24/README.md	手工重生（tools/manual/RD28.py；P3-F与P3-E1合批后原补丁锚点变化，保留原故障语义）；【退役Q77】2.0.0不提供水内容物，液体质量项不在产品范围
+RD29	P3-D1	R139	自动充气与按住充气截到n_std而非气量目标	GS14	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD29.diff）；【退役Q77】无液体时standardGasGoal等于standardMoles，故障仅在非零液体体积下可见
 RD30	P3-D1	R140	标准气量目标按当前环境的N(0.5)	GS7 GS14	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD30.diff）
 RD31	P3-D1	R141	惯性目标的重力用body的常数比而非W(n)/M(n)	GS15	phase3-p3d1-gas-2026-09-24/README.md	手工重生（tools/manual/RD31.py；P3-E1把惯性目标移进World.inertialTarget，集成ACD的删去行已不存在，改动行改在其均匀路径的return上，故障相同）
 RD32	P3-D1	R142	质量更新作用在已提交的World上（试探副本之前）	GS16	phase3-p3d1-gas-2026-09-24/README.md	手工重生（tools/manual/RD32.py；P3-F与P3-E1合批后原补丁锚点变化，保留原故障语义）
@@ -190,7 +190,7 @@ RD33	P3-D1	R143	冻结现场的inputMoles记n0	GS16	phase3-p3d1-gas-2026-09-24/R
 RD34	P3-D1	R144	禁止过充时toMax在自动打结之前返回	GS11	phase3-p3d1-gas-2026-09-24/README.md	手工重生（tools/manual/RD34.py；P3-F与P3-E1合批后原补丁锚点变化，保留原故障语义）
 RD35	P3-D1	R145	禁止过充时按住充气不截断	GS10	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD35.diff）
 RD36	P3-D1	R146	按住充气开始时不自动打结	GS11	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD36.diff）
-RD37	P3-D1	R147	按住充气截到n_std而非气量目标（R139的按住一半）	GS14	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD37.diff）
+RD37	P3-D1	R147	按住充气截到n_std而非气量目标（R139的按住一半）	GS14	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD37.diff）；【退役Q77】无液体时standardGasGoal等于standardMoles，故障仅在非零液体体积下可见
 RD38	P3-D1	R148	质量按标准空气密度而非设置中的环境密度	GS7	phase3-p3d1-gas-2026-09-24/README.md	手工重生（tools/manual/RD38.py；P3-F与P3-E1合批后原补丁锚点变化，保留原故障语义）
 RD39	P3-D1	R149	本段排定输入为负时暂停过充恢复	GS17	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD39.diff）
 RD40	P3-D1	R150	存档恢复按当前环境的N(0.5)而非固定n_std	GS7	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD40.diff）
