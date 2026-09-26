@@ -30,7 +30,7 @@ enum BalloonPatternKind: String, Codable, CaseIterable {
 enum PerformanceAction: String, Codable, CaseIterable {
     /// 暂停（同右键菜单）。
     case pause
-    /// 减速：渲染、捕获、演算频率均减半，可多次触发。
+    /// 减速：整个场景的模拟时间减半，渲染、捕获、演算频率也减半，可多次触发（Q65）。
     case slowDown
     /// 中止：关闭渲染窗口释放内存，只留主进程与设置窗口。
     case suspendRender
@@ -383,7 +383,8 @@ struct AppSettings: Codable, Equatable {
     /// 4：渐进阻力深度口径由0.45收到0.20（决策144）。5：球皮手势默认改为「拉扯光标处的点」（决策152）。
     /// 6：出厂预设颜色由三色扩到七色（决策153）。7：过充恢复拆成独立开关（决策157）。
     /// 8：把被`clamped()`钉在下限0.1%的「默认气球大小」放回哨兵值重新回填（决策183，0.10.0 的显示回归）。
-    static let currentSchemaVersion = 8
+    /// 9：Q65把旧的「只降频」改为放慢模拟时间，新默认性能动作改为减速。
+    static let currentSchemaVersion = 9
     var schemaVersion = AppSettings.currentSchemaVersion
 
     // MARK: 通用
@@ -407,7 +408,7 @@ struct AppSettings: Codable, Equatable {
     /// 性能警报缓冲时间，秒，≥0，默认5。
     var performanceAlertBufferSeconds = 5
     var performanceActionNotify = true
-    var performanceAction: PerformanceAction = .pause
+    var performanceAction: PerformanceAction = .slowDown
     /// 窗口追踪模式（Q31）。
     var trackingMode: TrackingModeSetting = .event
     /// 窗口障碍物过滤（Q32）。
@@ -558,6 +559,8 @@ struct AppSettings: Codable, Equatable {
     var enabledShapes: [BalloonShape] = BalloonShape.allCases
     /// 按形状的尺寸倍率（Q41），键为`BalloonShape.rawValue`，范围0.25到4。
     var shapeSizeScale: [String: Double] = [:]
+    /// Q71：每种形状的新球颈部柔软度默认值；缺省50。已有气球保留出生时继承的值。
+    var shapeNeckSoftnessDefault: [String: Double] = [:]
 
     // MARK: 物理
     /// 环境重力，m/s²，允许负值。
@@ -729,6 +732,7 @@ struct AppSettings: Codable, Equatable {
         d.autoTieOnInflate = get(.autoTieOnInflate, d.autoTieOnInflate)
         d.enabledShapes = get(.enabledShapes, d.enabledShapes)
         d.shapeSizeScale = get(.shapeSizeScale, d.shapeSizeScale)
+        d.shapeNeckSoftnessDefault = get(.shapeNeckSoftnessDefault, d.shapeNeckSoftnessDefault)
         d.gravity = get(.gravity, d.gravity)
         d.ambientPressure = get(.ambientPressure, d.ambientPressure)
         d.ambientMedium = get(.ambientMedium, d.ambientMedium)
@@ -835,6 +839,7 @@ struct AppSettings: Codable, Equatable {
         if s.colors.isEmpty { s.colors = ColorPreset.defaults }
         if s.enabledShapes.isEmpty { s.enabledShapes = BalloonShape.allCases }
         s.shapeSizeScale = s.shapeSizeScale.mapValues { min(max($0.isFinite ? $0 : 1, 0.25), 4) }
+        s.shapeNeckSoftnessDefault = s.shapeNeckSoftnessDefault.mapValues { min(max($0.isFinite ? $0 : 50, 0), 100) }
         // 自定义气体（IF-5）：**只夹范围、不删行**。名字空了或重名了是界面上要提示的事，
         // 在这里顺手删掉会把用户正在改名的那一行吞掉（每敲一个字都会走一遍`clamped()`）；
         // 非法的行由`GasSpecies.registerCustomGases`在同步注册表时忽略。

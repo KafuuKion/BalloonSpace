@@ -413,6 +413,37 @@ public final class GasNetwork {
         syncRegions()
     }
 
+    /// Q73运行中改尺寸：逐腔按新旧标准容量的比例迁移气体、液体和未走完的充放气斜坡。
+    /// 物种份额、相对标准气量、斜坡进度和自动充气状态因此保持；气压按新几何重新读取。
+    func adoptSizeScaledContents(from old: GasNetwork, env: GasEnvironment, tensionScale: Double) {
+        precondition(mixtures.count == old.mixtures.count)
+        for ci in chamberIndices {
+            let oldStandard = old.standardMolesPerChamber[ci]
+            let moleFactor = oldStandard > 0 ? standardMolesPerChamber[ci] / oldStandard : 1
+            let oldVolume = old.targetVolume(chamber: ci, target: .standard)
+            let volumeFactor = oldVolume > 0 ? targetVolume(chamber: ci, target: .standard) / oldVolume : 1
+            var mixture = old.mixtures[ci]
+            mixture.moles = mixture.moles.map { $0 * moleFactor }
+            mixture.liquidVolume *= volumeFactor
+            mixtures[ci] = mixture
+            ramps[ci] = old.ramps[ci].map { ramp in
+                var copy = ramp
+                copy.deltaMoles *= moleFactor
+                copy.deltaLiquid *= volumeFactor
+                return copy
+            }
+        }
+        autoInflateEnabled = old.autoInflateEnabled
+        autoInflateSpecies = old.autoInflateSpecies
+        throatWidthDependence = old.throatWidthDependence
+        orificeDischargeCoefficient = old.orificeDischargeCoefficient
+        syncRegions()
+        for ci in chamberIndices {
+            chamberPressures[ci] = balloon.regions[ci].equilibriumPressure(env: env, law: law,
+                                                                           tensionScale: tensionScale)
+        }
+    }
+
     // MARK: - 命令
 
     /// 单次充气：`volume`为环境压强口径体积，按物种加入目标腔（平滑时长可为0）。

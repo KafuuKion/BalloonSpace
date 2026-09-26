@@ -326,6 +326,10 @@ struct GeneralSettingsTab: View {
                     Text(L("中止")).tag(PerformanceAction.suspendRender)
                     Text(L("退出")).tag(PerformanceAction.quit)
                 }
+                if model.settings.performanceAction == .slowDown {
+                    Text(L("减速时整个场景以慢动作运行，气球与窗口保持同步。"))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 SectionResetButton(model: model) { d, s in
                     s.performanceAlertNotify = d.performanceAlertNotify
                     s.performanceAlertBufferSeconds = d.performanceAlertBufferSeconds

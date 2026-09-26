@@ -13,7 +13,10 @@ final class ContextMenuTests: XCTestCase {
     fileprivate func snapshot(autoInflating: Bool = false, tied: Bool = true, paused: Bool = false,
                               selected: Int = 1, connected: Bool = false,
                               layer: BalloonLayer = .normal,
-                              retreatDisabled: Bool = false) -> WorldSnapshot {
+                              retreatDisabled: Bool = false,
+                              neckSoftnessOverride: Double? = nil,
+                              neckSoftnessDefault: Double = 50,
+                              sizeMultiplier: Double = 1) -> WorldSnapshot {
         var balloons: [BalloonSnapshot] = []
         for k in 0..<max(selected, 1) {
             let p = SIMD2<Float>(Float(k) * 0.3, 0)
@@ -24,7 +27,10 @@ final class ContextMenuTests: XCTestCase {
                 nozzle: NozzleSnapshot(base: p, axis: SIMD2(0, -1), isTied: tied, lipWidth: 0.01),
                 contactNormals: [], isSelected: selected > 1, isGrabbed: false, isPinned: false,
                 isAutoInflating: autoInflating, pressureDeltaPa: 0, totalMoles: 1, fillRatio: 1,
-                dominantSpecies: .air, centroid: p, retreatDisabled: retreatDisabled))
+                dominantSpecies: .air, centroid: p, retreatDisabled: retreatDisabled,
+                neckSoftnessOverride: neckSoftnessOverride,
+                neckSoftnessDefault: neckSoftnessDefault,
+                sizeMultiplier: sizeMultiplier))
         }
         var connections: [ConnectionSnapshot] = []
         if connected {
@@ -61,7 +67,7 @@ final class ContextMenuTests: XCTestCase {
             // 逐球「禁用退避」与手动摆放层级自成一组（IF-6 决策165；IF-9 需求方2026-09-18）
             "禁用退避", "移动到所有窗口后面", "移动到所有窗口前面", "—",
             "充气", "极限充气", "标准充气", "放气", "完全放气", "—",
-            "解开气嘴", "更换气体", "更换充气气体", "启用自动充气", "更换颜色", "图案", "—",
+            "解开气嘴", "更换气体", "更换充气气体", "启用自动充气", "更换颜色", "图案", "颈部柔软度", "尺寸倍率", "—",
             "新增气球", "移除气球", "—", "暂停"
         ])
     }
@@ -75,6 +81,7 @@ final class ContextMenuTests: XCTestCase {
         XCTAssertEqual(item("移除气球")?.isEnabled, false)
         XCTAssertEqual(item("暂停")?.isEnabled, true, "暂停与选中无关")
         XCTAssertEqual(item("更换充气气体")?.isEnabled, true, "改的是下次充气的气体，与选中无关")
+        XCTAssertEqual(item("颈部柔软度")?.isEnabled, false)
     }
 
     /// 自动充气开启时改名，并禁用「完全放气」（需求原文）。
@@ -165,11 +172,15 @@ final class ContextMenuTests: XCTestCase {
         XCTAssertTrue(sent.isEmpty)
     }
 
-    /// 二级菜单：气体五项、颜色为配置里的全部加自定颜色、新增气球为数量加颜色加形状。
+    /// 二级菜单：2.0.0暂不展示液体水，颜色为配置里的全部加自定颜色，新增气球为数量加颜色加形状。
     func testSubmenus() {
         let menu = controller(snapshot()).build(for: 1)
-        let gas = menu.items.first { $0.title == "更换气体" }?.submenu
-        XCTAssertEqual(gas?.items.count, GasSpecies.selectable.count)
+        let expectedGases = MenuStructure.contentGasSpecies.map { L($0.displayName) }
+        XCTAssertFalse(MenuStructure.contentGasSpecies.contains(.liquidWater))
+        for title in ["更换气体", "更换充气气体"] {
+            let gas = menu.items.first { $0.title == title }?.submenu
+            XCTAssertEqual(gas?.items.map(\.title), expectedGases)
+        }
         let colors = menu.items.first { $0.title == "更换颜色" }?.submenu
         XCTAssertEqual(colors?.items.count, ColorPreset.defaults.count + 2, "预设 + 分隔线 + 自定颜色")
         XCTAssertEqual(colors?.items.last?.title, "自定颜色…")
@@ -221,6 +232,63 @@ final class ContextMenuTests: XCTestCase {
         guard case let .addBalloon(_, asIs, _, _)? = sent.last else { return XCTFail("没发出addBalloon") }
         XCTAssertEqual(asIs.pattern, ColorPreset.defaults.last!.pattern.rawValue,
                        "「按颜色配置」不该覆盖预设里存着的花纹")
+    }
+}
+
+extension ContextMenuTests {
+    func testSizeMultiplierEditsOnlyRightClickedBalloon() throws {
+        var sent: [WorldCommand] = []
+        let c = controller(snapshot(selected: 3, sizeMultiplier: 1.5))
+        c.send = { sent.append(contentsOf: $0) }
+        let sub = try XCTUnwrap(c.build(for: 2).items.first { $0.title == "尺寸倍率" }?.submenu)
+        let view = try XCTUnwrap(sub.items[0].view)
+        let slider = try XCTUnwrap(view.subviews.compactMap { $0 as? NSSlider }.first)
+        XCTAssertEqual(slider.minValue, 0.25)
+        XCTAssertEqual(slider.maxValue, 4)
+        XCTAssertEqual(slider.doubleValue, 1.5)
+        slider.doubleValue = 2
+        _ = slider.target?.perform(try XCTUnwrap(slider.action), with: slider)
+        guard case let .setSizeMultiplier(id, value)? = sent.last else { return XCTFail("应发单球尺寸命令") }
+        XCTAssertEqual(id, 2)
+        XCTAssertEqual(value, 2)
+        let reset = try XCTUnwrap(sub.items.first { $0.title == "恢复原尺寸" })
+        _ = reset.target?.perform(try XCTUnwrap(reset.action), with: reset)
+        guard case let .setSizeMultiplier(resetID, resetValue)? = sent.last else {
+            return XCTFail("应发尺寸复原命令")
+        }
+        XCTAssertEqual(resetID, 2)
+        XCTAssertEqual(resetValue, 1)
+    }
+
+    func testNeckSoftnessEditsOnlyRightClickedBalloonAndCanReset() throws {
+        var sent: [WorldCommand] = []
+        let c = controller(snapshot(selected: 3, neckSoftnessOverride: 67))
+        c.send = { sent.append(contentsOf: $0) }
+        let menu = c.build(for: 2)
+        let sub = try XCTUnwrap(menu.items.first { $0.title == "颈部柔软度" }?.submenu)
+        let view = try XCTUnwrap(sub.items[0].view)
+        let slider = try XCTUnwrap(view.subviews.compactMap { $0 as? NSSlider }.first)
+        XCTAssertEqual(slider.doubleValue, 67)
+        slider.doubleValue = 32
+        slider.target?.perform(try XCTUnwrap(slider.action), with: slider)
+        guard case let .setNeckSoftnessOverride(id, value)? = sent.last else {
+            return XCTFail("应发逐球颈部柔软度命令")
+        }
+        XCTAssertEqual(id, 2, "多选时也只修改右键点中的气球")
+        XCTAssertEqual(value, 32)
+        let reset = try XCTUnwrap(sub.items.first { $0.title == "使用默认值" })
+        reset.target?.perform(try XCTUnwrap(reset.action), with: reset)
+        guard case let .setNeckSoftnessOverride(resetID, resetValue)? = sent.last else {
+            return XCTFail("应发恢复默认命令")
+        }
+        XCTAssertEqual(resetID, 2)
+        XCTAssertNil(resetValue)
+
+        let inherited = controller(snapshot(neckSoftnessDefault: 73))
+        let inheritedSub = try XCTUnwrap(inherited.build(for: 1).items.first { $0.title == "颈部柔软度" }?.submenu)
+        let inheritedView = try XCTUnwrap(inheritedSub.items[0].view)
+        XCTAssertEqual(inheritedView.subviews.compactMap { $0 as? NSSlider }.first?.doubleValue, 73)
+        XCTAssertFalse(try XCTUnwrap(inheritedSub.items.first { $0.title == "使用默认值" }).isEnabled)
     }
 }
 

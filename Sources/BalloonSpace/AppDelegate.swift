@@ -811,25 +811,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 // `PowerBench.measureReducedReal`顶注同一段理由），4正是`full`档正常状态下的
                 // 子步数，只是"不让它随外层Hz降低、`delta`变大而升高"，不是"降低子步数"
                 // （§5明确不建议做的是把它降到4以下）。
-                let realElapsedForStep: Double
+                let baseElapsedForStep: Double
                 let maxSubstepsForStep: Int?
                 if level == .idle {
                     if now - lastQuietCatchUp >= PowerGovernor.quietCatchUpInterval {
                         lastQuietCatchUp = now
-                        realElapsedForStep = elapsed
+                        baseElapsedForStep = elapsed
                     } else {
-                        realElapsedForStep = 1.0 / Double(max(self.settingsStore.settings.physicsHz, 1))
+                        baseElapsedForStep = 1.0 / Double(max(self.settingsStore.settings.physicsHz, 1))
                     }
                     maxSubstepsForStep = nil
                 } else if level == .reduced {
                     lastQuietCatchUp = now
-                    realElapsedForStep = elapsed
+                    baseElapsedForStep = elapsed
                     maxSubstepsForStep = 4
                 } else {
                     lastQuietCatchUp = now
-                    realElapsedForStep = elapsed
+                    baseElapsedForStep = elapsed
                     maxSubstepsForStep = nil
                 }
+                // Q65：「减速」必须减慢世界时间。仅降低外层演算频率会使每轮的
+                // realElapsed同比变大，每实际秒仍求解相同数量的子步。把该轮经过的
+                // 时间按分频缩小，并将同一值交给窗口插值，场景与障碍物才以相同倍速运动。
+                let realElapsedForStep = Self.performanceAdjustedElapsed(baseElapsedForStep,
+                                                                           slowDownFactor: self.slowDownFactor)
 
                 // 窗口帧插值（缺陷B(1)）：`dt`用喂给世界的那一份`realElapsedForStep`而不是墙上时钟的
                 // `elapsed`——插值推进的是**世界时间**，与`world.step`看到的时间必须同一把尺子，
@@ -1466,7 +1471,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .pause:
             enqueue([.pause])
         case .slowDown:
-            // 渲染、捕获、演算频率均减半，可多次触发
+            // 降频由tick与captureHz执行，模拟时间由performanceAdjustedElapsed同步减半。
             slowDownFactor = min(slowDownFactor * 2, 64)
             tracker.stop()
             tracker.captureHz = max(Double(settingsStore.settings.captureHz) / Double(slowDownFactor), 1)
@@ -1478,6 +1483,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .quit:
             NSApplication.shared.terminate(nil)
         }
+    }
+
+    static func performanceAdjustedElapsed(_ elapsed: Double, slowDownFactor: Int) -> Double {
+        guard elapsed.isFinite, elapsed > 0 else { return 0 }
+        return elapsed / Double(max(slowDownFactor, 1))
     }
 
     /// 「重启渲染」（需求4.1.4.1）：重建全部覆盖表面与Metal资源，同时解除减速与中止。
@@ -2485,7 +2495,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func toggleEnergySavingOnBattery() { mutateSettings { $0.energySavingModeOnBatteryEnabled.toggle() } }
 
     private func gasItems(_ selector: Selector) -> [NSMenuItem] {
-        GasSpecies.allCases.map { species in
+        MenuStructure.contentGasSpecies.map { species in
             let item = NSMenuItem(title: L(species.displayName), action: selector, keyEquivalent: "")
             item.target = self
             item.representedObject = species.rawValue

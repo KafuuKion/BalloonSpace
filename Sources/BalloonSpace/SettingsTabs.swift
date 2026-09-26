@@ -368,11 +368,15 @@ struct BalloonSettingsTab: View {
                     SliderWithField(title: L("　尺寸倍率"), value: Binding(
                         get: { model.settings.shapeSizeScale[shape.rawValue] ?? 1.0 },
                         set: { model.settings.shapeSizeScale[shape.rawValue] = $0 }), range: 0.25...4, suffix: L("倍"))
+                    SliderWithField(title: L("　默认颈部柔软度"), value: Binding(
+                        get: { model.settings.shapeNeckSoftnessDefault[shape.rawValue] ?? 50 },
+                        set: { model.settings.shapeNeckSoftnessDefault[shape.rawValue] = $0 }), range: 0...100)
                 }
                 SectionResetButton(model: model) { d, s in
                     s.globalSizeScale = d.globalSizeScale
                     s.enabledShapes = d.enabledShapes
                     s.shapeSizeScale = d.shapeSizeScale
+                    s.shapeNeckSoftnessDefault = d.shapeNeckSoftnessDefault
                 }
             }
         }

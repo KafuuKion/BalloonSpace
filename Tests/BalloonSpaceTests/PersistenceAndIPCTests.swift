@@ -150,7 +150,7 @@ final class PersistenceAndIPCTests: XCTestCase {
         ], connections: [])
         let commands = WorldPersistence.restoreCommands(from: saved, available: [.round], colors: [.ice], limit: 20)
         XCTAssertEqual(commands.count, 1)
-        if case let .restoreBalloon(shape, _, _, _, _, _, _, _, _, _, _) = commands[0] {
+        if case let .restoreBalloon(shape, _, _, _, _, _, _, _, _, _, _, _, _, _, _) = commands[0] {
             XCTAssertEqual(shape, .round, "缺资产的形状应退回可用形状")
         } else {
             XCTFail("应当是restoreBalloon命令")
@@ -265,7 +265,7 @@ final class PersistenceAndIPCTests: XCTestCase {
         XCTAssertNil(back.balloons[0].decor, "老存档没有这个键，应当解出nil而不是整份失败")
         // `restoreCommands`要把nil当`.none`处理，不能崩
         let commands = WorldPersistence.restoreCommands(from: back, available: [.round], colors: [.ice], limit: 20)
-        guard case let .restoreBalloon(_, _, _, _, _, _, _, _, decor, _, _) = commands[0] else {
+        guard case let .restoreBalloon(_, _, _, _, _, _, _, _, decor, _, _, _, _, _, _) = commands[0] else {
             return XCTFail("应当是restoreBalloon命令")
         }
         XCTAssertEqual(decor, .none)
@@ -551,7 +551,7 @@ final class PersistenceAndIPCTests: XCTestCase {
         let commands = WorldPersistence.restoreCommands(from: saved, available: [.round], colors: [.ice], limit: 20)
         var sawExplicitBehind = false
         for c in commands {
-            guard case let .restoreBalloon(_, _, _, _, _, _, _, layer, _, explicit, _) = c else {
+            guard case let .restoreBalloon(_, _, _, _, _, _, _, layer, _, explicit, _, _, _, _, _) = c else {
                 return XCTFail("应当是restoreBalloon命令")
             }
             if layer == .behind && explicit { sawExplicitBehind = true }
@@ -569,7 +569,7 @@ final class PersistenceAndIPCTests: XCTestCase {
         XCTAssertNil(saved.balloons[0].layerIsExplicit, "老存档没有这个键，应当解出nil而不是让整份存档解不出来")
 
         let commands = WorldPersistence.restoreCommands(from: saved, available: [.round], colors: [.ice], limit: 20)
-        guard case let .restoreBalloon(_, _, _, _, _, _, _, layer, _, explicit, _) = commands[0] else {
+        guard case let .restoreBalloon(_, _, _, _, _, _, _, layer, _, explicit, _, _, _, _, _) = commands[0] else {
             return XCTFail("应当是restoreBalloon命令")
         }
         XCTAssertEqual(layer, .behind)
@@ -609,7 +609,7 @@ final class PersistenceAndIPCTests: XCTestCase {
                                             from: JSONEncoder().encode(saved))
         XCTAssertEqual(back.balloons[0].retreatDisabled, true)
         let commands = WorldPersistence.restoreCommands(from: back, available: [.round], colors: [.ice], limit: 20)
-        guard case let .restoreBalloon(_, _, _, _, _, _, _, _, _, _, disabled) = commands[0] else {
+        guard case let .restoreBalloon(_, _, _, _, _, _, _, _, _, _, disabled, _, _, _, _) = commands[0] else {
             return XCTFail("应当是restoreBalloon命令")
         }
         XCTAssertTrue(disabled)
@@ -628,7 +628,7 @@ final class PersistenceAndIPCTests: XCTestCase {
         let back = try JSONDecoder().decode(WorldPersistence.SavedWorld.self, from: data)
         XCTAssertNil(back.balloons[0].retreatDisabled)
         let commands = WorldPersistence.restoreCommands(from: back, available: [.round], colors: [.ice], limit: 20)
-        guard case let .restoreBalloon(_, _, _, _, _, _, _, _, _, _, disabled) = commands[0] else {
+        guard case let .restoreBalloon(_, _, _, _, _, _, _, _, _, _, disabled, _, _, _, _) = commands[0] else {
             return XCTFail("应当是restoreBalloon命令")
         }
         XCTAssertFalse(disabled, "缺键＝没禁用，旧存档恢复出来的行为逐位不变")
@@ -640,5 +640,138 @@ final class PersistenceAndIPCTests: XCTestCase {
         let text = HotkeyManager.displayString(binding)
         XCTAssertTrue(text.contains("⌘"), "应显示command符号：\(text)")
         XCTAssertTrue(text.contains("⇧"), "应显示shift符号：\(text)")
+    }
+
+    func testNeckSoftnessOverrideSurvivesSaveAndRestore() throws {
+        let (world, initial) = makeWorld(2)
+        let id = initial.balloons[1].id
+        let obstacles = ObstacleSnapshot(timestamp: 0,
+            displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))], windows: [])
+        let changed = world.step(realElapsed: 0, obstacles: obstacles,
+                                 commands: [.setNeckSoftnessOverride(id: id, value: 28)])
+        XCTAssertNil(changed.balloons[0].neckSoftnessOverride)
+        XCTAssertEqual(changed.balloons[1].neckSoftnessOverride, 28)
+        let data = try JSONEncoder().encode(WorldPersistence.saved(from: changed))
+        let saved = try JSONDecoder().decode(WorldPersistence.SavedWorld.self, from: data)
+        let commands = WorldPersistence.restoreCommands(from: saved, available: [.round], colors: [.ice], limit: 20)
+        guard case let .restoreBalloon(_, _, _, _, _, _, _, _, _, _, _, first, _, _, _)? = commands.first,
+              case let .restoreBalloon(_, _, _, _, _, _, _, _, _, _, _, second, _, _, _)? = commands.last else {
+            return XCTFail("应生成两条恢复命令")
+        }
+        XCTAssertNil(first)
+        XCTAssertEqual(second, 28)
+        let fresh = PhysicsWorld(settings: PhysicsSettings(), rng: RandomSource(seed: 999))
+        var restored = fresh.step(realElapsed: 0, obstacles: obstacles, commands: commands)
+        restored = fresh.step(realElapsed: 0, obstacles: obstacles, commands: [])
+        XCTAssertNil(restored.balloons[0].neckSoftnessOverride)
+        XCTAssertEqual(restored.balloons[1].neckSoftnessOverride, 28)
+        XCTAssertEqual(restored.balloons[0].neckSoftnessDefault, 50)
+        XCTAssertEqual(restored.balloons[1].neckSoftnessDefault, 50)
+    }
+
+    func testOldSavedBalloonHasNoNeckSoftnessOverride() throws {
+        let old = WorldPersistence.SavedBalloon(shape: "round", color: .ice, x: 0, y: 0, fill: 1,
+                                                 species: .air, tied: true, autoInflating: false, layer: "normal")
+        let data = try JSONEncoder().encode(old)
+        XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("neckSoftnessOverride"))
+        let decoded = try JSONDecoder().decode(WorldPersistence.SavedBalloon.self, from: data)
+        XCTAssertNil(decoded.neckSoftnessOverride)
+        XCTAssertNil(decoded.neckSoftnessDefault)
+    }
+
+    func testShapeNeckSoftnessDefaultIsCopiedAtBirthAndSaved() throws {
+        var settings = PhysicsSettings()
+        settings.shapeNeckSoftnessDefault = ["round": 23, "heart": 76]
+        let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 77))
+        let obstacles = ObstacleSnapshot(timestamp: 0,
+            displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))], windows: [])
+        var snap = world.step(realElapsed: 0, obstacles: obstacles,
+                              commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+        XCTAssertEqual(snap.balloons[0].neckSoftnessDefault, 23)
+        settings.shapeNeckSoftnessDefault["round"] = 88
+        snap = world.step(realElapsed: 0, obstacles: obstacles,
+                          commands: [.applySettings(settings), .addBalloon(shape: .round, color: .ice, count: 1)])
+        XCTAssertEqual(snap.balloons.map(\.neckSoftnessDefault), [23, 88])
+        let saved = WorldPersistence.saved(from: snap)
+        XCTAssertEqual(saved.balloons.map(\.neckSoftnessDefault), [23, 88])
+        let commands = WorldPersistence.restoreCommands(from: saved, available: [.round], colors: [.ice], limit: 20)
+        let fresh = PhysicsWorld(settings: settings, rng: RandomSource(seed: 78))
+        let restored = fresh.step(realElapsed: 0, obstacles: obstacles, commands: commands)
+        XCTAssertEqual(restored.balloons.map(\.neckSoftnessDefault), [23, 88])
+    }
+
+    func testEffectiveSizeScaleSurvivesSaveAndRestore() throws {
+        var settings = PhysicsSettings()
+        settings.shapeSizeScale = ["round": 1.5]
+        let obstacles = ObstacleSnapshot(timestamp: 0,
+            displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))], windows: [])
+        let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 79))
+        let first = world.step(realElapsed: 0, obstacles: obstacles,
+                               commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+        XCTAssertEqual(first.balloons[0].sizeScale, 1.5)
+        let saved = WorldPersistence.saved(from: first)
+        XCTAssertEqual(saved.balloons[0].sizeScale, 1.5)
+
+        settings.shapeSizeScale = ["round": 0.6]
+        let fresh = PhysicsWorld(settings: settings, rng: RandomSource(seed: 80))
+        let commands = WorldPersistence.restoreCommands(from: saved, available: [.round], colors: [.ice], limit: 20)
+        let restored = fresh.step(realElapsed: 0, obstacles: obstacles, commands: commands)
+        XCTAssertEqual(restored.balloons[0].sizeScale, 1.5)
+        let originalWidth = Double(first.balloons[0].vertices.map(\.x).max()! - first.balloons[0].vertices.map(\.x).min()!)
+        let restoredWidth = Double(restored.balloons[0].vertices.map(\.x).max()! - restored.balloons[0].vertices.map(\.x).min()!)
+        XCTAssertEqual(restoredWidth, originalWidth, accuracy: 1e-5)
+    }
+
+    func testOldSavedBalloonFallsBackToCurrentSizeSettings() throws {
+        let old = WorldPersistence.SavedBalloon(shape: "round", color: .ice, x: 0.5, y: 0.5, fill: 1,
+                                                 species: .air, tied: true, autoInflating: false, layer: "normal")
+        let bytes = try JSONEncoder().encode(old)
+        XCTAssertFalse(String(decoding: bytes, as: UTF8.self).contains("sizeScale"))
+        let decoded = try JSONDecoder().decode(WorldPersistence.SavedBalloon.self, from: bytes)
+        XCTAssertNil(decoded.sizeScale)
+        var settings = PhysicsSettings()
+        settings.shapeSizeScale = ["round": 0.75]
+        let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 81))
+        let saved = WorldPersistence.SavedWorld(savedAt: Date(), balloons: [decoded], connections: [])
+        let commands = WorldPersistence.restoreCommands(from: saved, available: [.round], colors: [.ice], limit: 20)
+        let obstacles = ObstacleSnapshot(timestamp: 0,
+            displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))], windows: [])
+        let restored = world.step(realElapsed: 0, obstacles: obstacles, commands: commands)
+        XCTAssertEqual(restored.balloons[0].sizeScale, 0.75)
+    }
+
+    func testSizeMultiplierRescalesOnlyOneBalloonAndPreservesFill() throws {
+        var settings = PhysicsSettings()
+        settings.shapeSizeScale = ["round": 1.5]
+        let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 82))
+        let obstacles = ObstacleSnapshot(timestamp: 0,
+            displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 3.5, height: 2.4))], windows: [])
+        let before = world.step(realElapsed: 0, obstacles: obstacles,
+                                commands: [.addBalloon(shape: .round, color: .ice, count: 2)])
+        let id = before.balloons[1].id
+        let after = world.step(realElapsed: 0, obstacles: obstacles,
+                               commands: [.setSizeMultiplier(id: id, value: 2)])
+        XCTAssertEqual(after.balloons[0].vertices, before.balloons[0].vertices)
+        XCTAssertEqual(after.balloons[0].sizeMultiplier, 1)
+        XCTAssertEqual(after.balloons[1].sizeMultiplier, 2)
+        XCTAssertEqual(after.balloons[1].sizeScale, 3)
+        XCTAssertEqual(after.balloons[1].centroid.x, before.balloons[1].centroid.x, accuracy: 1e-5)
+        XCTAssertEqual(after.balloons[1].centroid.y, before.balloons[1].centroid.y, accuracy: 1e-5)
+        XCTAssertEqual(after.balloons[1].fillRatio, before.balloons[1].fillRatio, accuracy: 1e-9)
+        let priorSpan = Double(before.balloons[1].vertices.map(\.x).max()! - before.balloons[1].vertices.map(\.x).min()!)
+        let scaledSpan = Double(after.balloons[1].vertices.map(\.x).max()! - after.balloons[1].vertices.map(\.x).min()!)
+        XCTAssertEqual(scaledSpan / priorSpan, 2, accuracy: 1e-5)
+        XCTAssertGreaterThan(after.balloons[1].totalMoles, before.balloons[1].totalMoles)
+        XCTAssertTrue(after.balloons[1].pressureDeltaPa.isFinite)
+
+        let saved = WorldPersistence.saved(from: after)
+        XCTAssertEqual(saved.balloons[1].sizeMultiplier, 2)
+        settings.shapeSizeScale = ["round": 0.6]
+        let fresh = PhysicsWorld(settings: settings, rng: RandomSource(seed: 83))
+        let commands = WorldPersistence.restoreCommands(from: saved, available: [.round], colors: [.ice], limit: 20)
+        let restored = fresh.step(realElapsed: 0, obstacles: obstacles, commands: commands)
+        XCTAssertEqual(restored.balloons[1].sizeMultiplier, 2)
+        XCTAssertEqual(restored.balloons[1].sizeScale, 3)
+        XCTAssertEqual(restored.balloons[1].fillRatio, after.balloons[1].fillRatio, accuracy: 1e-9)
     }
 }

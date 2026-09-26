@@ -708,18 +708,35 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(back.performanceAction, .none)
     }
 
-    /// 向后兼容：旧存档没有`performanceAction`字段（或字段是老的四个值之一）时行为不变——
-    /// 缺字段回退到结构体默认值`.pause`，不会因为枚举新增了一个case就意外解码成`.none`
-    /// 或者解码失败。
-    func testPerformanceActionDecodesToPauseWhenMissing() throws {
+    /// Q65：新配置和缺字段配置默认「减速」，旧文件里明确保存的动作仍照原值解码。
+    func testPerformanceActionDecodesToSlowDownWhenMissing() throws {
         let json = Data(#"{"softness": 12}"#.utf8)
         let s = try JSONDecoder().decode(AppSettings.self, from: json)
-        XCTAssertEqual(s.performanceAction, .pause)
+        XCTAssertEqual(s.performanceAction, .slowDown)
+        var old = AppSettings()
+        old.schemaVersion = 8
+        old.performanceAction = .pause
+        XCTAssertEqual(SettingsStore.migrateForTests(old).performanceAction, .pause)
     }
 
     func testPerformanceActionOldValueStillDecodes() throws {
         let json = Data(#"{"performanceAction": "quit"}"#.utf8)
         let s = try JSONDecoder().decode(AppSettings.self, from: json)
         XCTAssertEqual(s.performanceAction, .quit, "老配置里已经存在的取值不受新增case影响")
+    }
+
+    func testShapeNeckSoftnessDefaultsSaveAndClamp() throws {
+        var settings = AppSettings()
+        settings.shapeNeckSoftnessDefault = ["round": 27, "notes": 140]
+        let restored = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings)).clamped()
+        XCTAssertEqual(restored.shapeNeckSoftnessDefault["round"], 27)
+        XCTAssertEqual(restored.shapeNeckSoftnessDefault["notes"], 100)
+        XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: Data(#"{"softness": 50}"#.utf8))
+            .shapeNeckSoftnessDefault, [:], "旧设置缺键时各形状默认50")
+        XCTAssertEqual(PhysicsSettings().neckSoftnessDefault(for: "round"), 50)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let store = SettingsStore(directory: dir)
+        store.update { $0.shapeNeckSoftnessDefault["round"] = 27 }
+        XCTAssertEqual(store.physicsSettings.neckSoftnessDefault(for: "round"), 27)
     }
 }

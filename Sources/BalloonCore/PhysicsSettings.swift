@@ -282,6 +282,12 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
 
     /// 按形状的尺寸倍率（Q41，需求方2026-09-15确认）：键为`BalloonShape.rawValue`，缺省1.0；限制在0.25到4。出生时作用于资产三帧与面积表。
     public var shapeSizeScale: [String: Double] = [:]
+    /// Q71：每种形状的新球颈部柔软度默认值。出生时复制；物理映射待P3-D2b接入。
+    public var shapeNeckSoftnessDefault: [String: Double] = [:]
+    public func neckSoftnessDefault(for shape: String) -> Double {
+        let value = shapeNeckSoftnessDefault[shape] ?? 50
+        return value.isFinite ? min(max(value, 0), 100) : 50
+    }
     /// 全局尺寸倍率（需求方2026-09-17需求3之二）：乘在逐形状倍率之上，同样限制在0.25到4。
     public var globalSizeScale: Double = 1.0
     public func sizeScale(for shape: String) -> Double {
