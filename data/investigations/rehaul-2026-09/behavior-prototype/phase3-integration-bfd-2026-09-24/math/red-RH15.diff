@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2730,7 +2730,6 @@
+@@ -2737,7 +2737,6 @@
          for b in bodies.indices where externalPairFilter(body: b, external: k, pairFilter) {
              let check = pairBlock(body: b, external: k, positions: positions, frames: frames)
              pairEvents.append(WorldPairEvent(time: time, body: b, external: k, admitted: false, block: check.block, energy: check.energy))

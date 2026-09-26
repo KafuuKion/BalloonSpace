@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3000,7 +3000,7 @@
+@@ -3016,7 +3016,7 @@
                      bodies[b].kernel.state.inverseMasses[grab.vertex] > 0.0 ? (grab.target - x[b][grab.vertex]) / grab.compliance : nil
                  }
              }

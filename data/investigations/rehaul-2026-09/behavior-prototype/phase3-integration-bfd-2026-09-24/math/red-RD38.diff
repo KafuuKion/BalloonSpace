@@ -1,9 +1,9 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4878,7 +4878,7 @@
-         var loss = 0.0, outflow = 0.0
-         for b in bodies.indices {
-             guard var cell = gas.cell(b), cell.onMolePath else { continue }
+@@ -4941,7 +4941,7 @@
+             // an active hold's target and scale the drag (`finishMassUpdate`).
+             let before = bodies[b].kernel.state
+             if cell.distribution != nil { applyParticleMassUpdate(body: b, loss: &loss, outflow: &outflow); finishMassUpdate(body: b, before: before); continue }
 -            let target = cell.masses(moles: cell.moles, ambientDensity: gas.settings.ambientDensity)
 +            let target = cell.masses(moles: cell.moles, ambientDensity: WorldGasConstants.standardAirDensity)
              if target.inertial != cell.inertialMass {

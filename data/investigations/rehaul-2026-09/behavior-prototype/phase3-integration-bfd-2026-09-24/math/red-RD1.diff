@@ -1,9 +1,9 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4848,7 +4848,6 @@
-             guard var cell = gas.cell(b) else { out.append(nil); continue }
-             let input = WorldGasPieceInput.make(cell: cell, channel: gas.channels[b], pendingAfter: gas.channels[b].remaining(after: t1),
-                                                 settings: gas.settings, from: t0, to: t1, holdFrame: gas.holdFrame)
+@@ -4906,7 +4906,6 @@
+                 gasPieceMaps[b] = P3FillMap(response: cell.registration.response, softness: 50.0, ambientPressure: p1, liquidVolume: cell.liquidVolume)
+             }
+             if environment != nil { cell.onMolePath = true }
 -            if !cell.onMolePath && input.total == 0 { out.append(nil); continue }
              cell.onMolePath = true
              gas.cells[b] = cell

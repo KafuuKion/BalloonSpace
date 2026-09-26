@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2047,7 +2047,6 @@
+@@ -2054,7 +2054,6 @@
                  }
              }
              guard let (i, j) = mergePair else { break }

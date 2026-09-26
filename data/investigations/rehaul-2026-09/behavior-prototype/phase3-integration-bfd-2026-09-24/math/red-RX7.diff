@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2832,6 +2832,7 @@
+@@ -2839,6 +2839,7 @@
          // input; the re-split jump below covers only pairs admitted before this piece.
          // Phase 3 C-a: the filter commands take effect here, every pair changes state (excluded, deferred, admitted) in the
          // fixed order of `advancePairStates`, and the switched and removed energies at x0 are booked with this piece.
@@ -8,7 +8,7 @@
          let transitions = trial.advancePairStates(x0: x0, frames: frames0)
          let admissions = transitions.externalAdmissions
          let diagnostics = configuration.diagnostics
-@@ -2881,9 +2882,6 @@
+@@ -2891,9 +2892,6 @@
              guard let found = seed.z else { return failure(seed.reason, iterate: x0, event: seed.failingEvent) }
              z = found
          }

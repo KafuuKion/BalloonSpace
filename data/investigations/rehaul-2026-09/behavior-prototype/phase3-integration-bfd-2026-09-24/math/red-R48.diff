@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2702,7 +2702,7 @@
+@@ -2709,7 +2709,7 @@
          let vertices = frame.corners.map { frame.nodes[$0] }
          let ring = Array(vertices.indices)
          let rings = bodies[b].kernel.reference.rings

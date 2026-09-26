@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2703,7 +2703,7 @@
+@@ -2710,7 +2710,7 @@
          let ring = Array(vertices.indices)
          let rings = bodies[b].kernel.reference.rings
          if Self.ringSetsIntersect([Ring(indices: ring, role: .outer)], vertices, rings, positions[b]) { return (.boundariesIntersect, nil) }

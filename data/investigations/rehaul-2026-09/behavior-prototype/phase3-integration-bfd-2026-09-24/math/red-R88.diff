@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2746,7 +2746,7 @@
+@@ -2753,7 +2753,7 @@
      /// certified; `polylineLegs` counts the legs when the polyline certified the piece, and `chord` is then the chord
      /// violation that the polyline overrode.
      func acceptance(x0: [[Vec2]], x: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame], via polyline: [[[Vec2]]]) -> (violation: (reason: WorldStopReason, event: WorldSeedConstraint?)?, polylineLegs: Int, chord: (reason: WorldStopReason, event: WorldSeedConstraint?)?) {

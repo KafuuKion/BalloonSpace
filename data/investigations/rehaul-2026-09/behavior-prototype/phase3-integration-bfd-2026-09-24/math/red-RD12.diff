@@ -1,6 +1,6 @@
 --- a/WorldGas.swift
 +++ b/WorldGas.swift
-@@ -451,7 +451,7 @@
+@@ -468,7 +468,7 @@
          }
          let removals = [input.scheduled, input.automatic, input.hold, input.skinLeak, input.nozzleLeak, input.recovery].filter { $0 < 0 }.reduce(0.0, +)
          let additions = [input.scheduled, input.automatic, input.hold].filter { $0 > 0 }.reduce(0.0, +)

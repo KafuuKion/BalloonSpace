@@ -7575,7 +7575,8 @@ private func unifiedLedgerRows(_ s: WorldSegmentDiagnostic) -> [(String, Double)
      ("massOutflowKinetic", s.gas?.massOutflowKinetic ?? 0.0), ("dragDissipation", s.dragDissipation),
      ("materialDissipation", s.materialDissipation), ("frictionDissipation", s.frictionDissipation),
      ("handDissipation", s.handDissipation), ("massAccretionLoss", s.gas?.massAccretionLoss ?? 0.0),
-     ("separationDriveWork", s.separationDriveWork), ("retreatHoldDissipation", s.retreatHoldDissipation)]
+     ("separationDriveWork", s.separationDriveWork), ("retreatHoldDissipation", s.retreatHoldDissipation),
+     ("mediumChangeWork", s.medium?.mediumChangeWork ?? 0.0)]
 }
 
 /// One fixture's ledger: the residual, the sum of every row and the pieces that both switch a pair state and build friction
@@ -12265,6 +12266,434 @@ private func testC16WindowSeparationTerms() throws {
     print("C16 E_sep=\(system.energy) closed=\(closed.energy) gradientFD=\(worst) rate=\(rate) difference=\(fdRate) \(summary)")
 }
 
+// MARK: P3-E1 environment medium, species and per-particle masses (design E.4; phase3-p3e1-medium-2026-09-26)
+
+/// kappa_knot of the E gates: the product default, or P3E1_KAPPA (scan runs only; the gate runs leave it unset).
+private let e1Kappa: Double = ProcessInfo.processInfo.environment["P3E1_KAPPA"].flatMap(Double.init) ?? WorldMassDistribution.productKnotThickness
+private let e1Gravity = Vec2(x: 0.0, y: -9.80665)
+
+/// One registered round (face-only 271 construction, 1.x inertial mass, mole path) with the P3-E1 options; species before
+/// the registration (`setNextGas`), so the registration's per-particle masses already carry it.
+private func mediumWorld(
+    _ f: GasFixture, positions: [Vec2]? = nil, velocity: Vec2 = .zero, velocities: [Vec2]? = nil, drag: Bool, knot: Double, perParticle: Bool = false,
+    species: WorldGasSpecies = .air, configuration: WorldConfiguration = WorldConfiguration(boundaryDrag: .decision270),
+    liquidVolume: Double = 0.0, settings: WorldGasSettings = WorldGasSettings()
+) throws -> World {
+    var kernel = try assetKernel(f.asset, positions: positions, velocity: velocity, totalMass: f.inertial, airDrag: drag ? f.airDrag : 0.0)
+    if let velocities { kernel.state.velocities = velocities }
+    var world = try World(bodies: [kernel], configuration: configuration, weightRatios: [f.ratio])
+    world.setGasSettings(settings)
+    try world.setNextGas(species)
+    world.registerGas(body: 0, registration: f.registration, molePath: true, liquidVolume: liquidVolume, knotThickness: knot, perParticle: perParticle)
+    return world
+}
+
+private func rotated(_ positions: [Vec2], by angle: Double) -> [Vec2] {
+    let c = positions.reduce(Vec2.zero, +) / Double(positions.count)
+    let (cs, sn) = (cos(angle), sin(angle))
+    return positions.map { p in let r = p - c; return c + Vec2(x: cs * r.x - sn * r.y, y: sn * r.x + cs * r.y) }
+}
+
+private func maxRelative(_ a: [Double], _ b: [Double]) -> Double {
+    zip(a, b).reduce(0.0) { max($0, abs($1.0 - $1.1) / max(abs($1.1), 1e-300)) }
+}
+
+private func inertialMasses(_ world: World, body: Int = 0) -> [Double] {
+    world.bodies[body].kernel.state.inverseMasses.map { $0 > 0.0 ? 1.0 / $0 : 0.0 }
+}
+
+/// Knot direction (mean of the two knot vertices minus the mass centroid) and its angle from straight down (rad).
+private func knotDown(_ world: World, _ f: GasFixture) -> (direction: Vec2, angle: Double) {
+    let state = world.bodies[0].kernel.state
+    let knot = (state.positions[f.asset.knotPair.0] + state.positions[f.asset.knotPair.1]) * 0.5
+    let d = knot - massCentroid(state).centroid
+    return (d, acos(max(-1.0, min(1.0, -d.y / d.length))))
+}
+
+/// Rigid-body angular acceleration about the mass centroid of per-particle forces m_w,i g at rest (alpha = sum r x F / I).
+private func restAngularAcceleration(_ world: World, gravity: Vec2) -> Double {
+    let state = world.bodies[0].kernel.state
+    let c = massCentroid(state).centroid
+    let weights = world.weightMasses(body: 0)
+    var torque = 0.0, inertia = 0.0
+    for i in state.positions.indices where state.inverseMasses[i] > 0.0 {
+        let r = state.positions[i] - c
+        torque += Vec2.cross(r, gravity * weights[i])
+        inertia += r.lengthSquared / state.inverseMasses[i]
+    }
+    return torque / inertia
+}
+
+private func testE1PerParticleMassRegression() throws {
+    // Design E1: kappa_knot = 1 and no liquid. (a) Bypass: the World's default registration keeps the uniform 270 scaling
+    // (no distribution, no per-particle ratios, no medium record), so every earlier gate runs the earlier code (their logs
+    // compare line by line with the base, README). (b) The per-particle path with kappa_knot = 1 against that bypass on the
+    // phase-2 W34 input (free fall, drag, swirl) and the D5 input (the round resting on its knot on the ground): per
+    // particle, m_i and m_w,i / m_i against the bypass masses and the body ratio, the inertial targets and the trajectories.
+    let f = try gasFixture()
+    try expect(f.registration.nozzleVertices == [93, 94, 95, 0, 1, 2], "round nozzle vertices \(f.registration.nozzleVertices)")
+    func run(_ label: String, positions: [Vec2]?, velocities: [Vec2]?, ground: Ground?, frames: Int) throws -> String {
+        let configuration = WorldConfiguration(boundaryDrag: .decision270, ground: ground)
+        var worlds = [try mediumWorld(f, positions: positions, velocities: velocities, drag: true, knot: 1.0, configuration: configuration),
+                      try mediumWorld(f, positions: positions, velocities: velocities, drag: true, knot: 1.0, perParticle: true, configuration: configuration)]
+        let bypass = worlds[0].gas.cell(0)!
+        try expect(bypass.distribution == nil && bypass.weightRatios == nil && worlds[1].gas.cell(0)!.distribution?.knotTriangles == 4,
+                   "\(label): the default registration is the bypass; kappa_knot = 1 per particle has the 4 round knot triangles")
+        var massRel = 0.0, ratioRel = 0.0, targetRel = 0.0, positionDiff = 0.0, displacement = 0.0
+        let start = worlds[0].bodies[0].kernel.state.positions
+        for frame in 0..<frames {
+            let h = frameDt / 2.0
+            // The per-particle target of the per-particle World against the Kernel's target with the body ratio on the same
+            // state (relative to the step y - x0).
+            let x0 = worlds[1].bodies[0].kernel.state.positions
+            let yP = worlds[1].inertialTarget(body: 0, h: h, gravity: e1Gravity)
+            let yK = worlds[1].bodies[0].kernel.globalInertialTarget(h: h, gravity: e1Gravity * worlds[1].weightRatio(body: 0))
+            if frame > 0 {
+                targetRel = max(targetRel, zip(yP, yK).reduce(0.0) { max($0, ($1.0 - $1.1).length) } / zip(yK, x0).reduce(0.0) { max($0, ($1.0 - $1.1).length) })
+            }
+            let steps = worlds.indices.map { worlds[$0].step(dt: frameDt, substeps: 2, gravity: e1Gravity) }
+            try expect(steps.allSatisfy { $0.stopReason.isSuccess }, "\(label) frame \(frame): \(steps.map(\.stopReason))")
+            try expect(steps[0].segments.allSatisfy { $0.medium == nil } && steps[1].segments.allSatisfy { $0.medium != nil }, "\(label): the medium record only on the per-particle path")
+            massRel = max(massRel, maxRelative(inertialMasses(worlds[1]), inertialMasses(worlds[0])))
+            let ratio = worlds[0].weightRatio(body: 0)
+            ratioRel = max(ratioRel, worlds[1].gas.cell(0)!.weightRatios!.reduce(0.0) { max($0, abs($1 - ratio) / abs(ratio)) })
+            let a = worlds[0].bodies[0].kernel.state.positions, b = worlds[1].bodies[0].kernel.state.positions
+            positionDiff = max(positionDiff, zip(a, b).reduce(0.0) { max($0, ($1.0 - $1.1).length) })
+            displacement = max(displacement, zip(a, start).reduce(0.0) { max($0, ($1.0 - $1.1).length) })
+        }
+        let positionRel = positionDiff / displacement
+        try expect(massRel <= 1e-12 && ratioRel <= 1e-12 && targetRel <= 1e-12, "\(label): per-particle path vs bypass: masses \(massRel), ratios \(ratioRel), targets \(targetRel)")
+        try expect(positionRel <= 1e-9, "\(label): trajectory difference \(positionDiff) m over displacement \(displacement) m (rel \(positionRel))")
+        return "\(label): massRel=\(massRel) ratioRel=\(ratioRel) targetRel=\(targetRel) positionDiff=\(positionDiff) displacement=\(displacement) positionRel=\(positionRel)"
+    }
+    let normal = f.asset.materialPositions(for: .normal)
+    let free = try run("W34-free", positions: nil, velocities: gasSwirl(normal), ground: nil, frames: 24)
+    let lowest = normal.map(\.y).min()!
+    let resting = normal.map { Vec2(x: $0.x, y: $0.y - lowest + 2.0 * hContact) }
+    let d5 = try run("D5-knot", positions: resting, velocities: nil, ground: Ground(y: 0.0), frames: 60)
+    print("E1 \(free) | \(d5)")
+}
+
+private func testE2BuoyancyAcceleration() throws {
+    // Design E2: air, helium, carbon dioxide (and hydrogen) rounds with kappa_knot, zero drag, free space: the mass centroid
+    // accelerates with g W / M of the 1.x formula (1e-12 relative; the per-particle sums equal W and M to 1e-12); helium and hydrogen rise, carbon dioxide is heavier than
+    // air. The torque of the knot latex turns the bodies meanwhile (internal forces sum to zero).
+    let f = try gasFixture()
+    var lines: [String] = []
+    var accelerations: [String: Double] = [:]
+    for species in [WorldGasSpecies.air, .helium, .carbonDioxide, .hydrogen] {
+        var world = try mediumWorld(f, drag: false, knot: e1Kappa, species: species)
+        let first = world.step(dt: frameDt, substeps: 2, gravity: e1Gravity)
+        try expect(first.stopReason.isSuccess, "\(species.id): \(first.stopReason)")
+        let v1 = centroidVelocity(world.bodies[0].kernel.state), t1 = world.time
+        let weights = world.weightMasses(body: 0), masses = inertialMasses(world)
+        // Independent of the per-particle split: the 1.x formula W / M = (latex + n M_gas - rho V) / (latex + n M_gas + C_a rho V).
+        let cell = world.gas.cell(0)!
+        let whole = cell.registration.masses(moles: cell.moles, fill: cell.fill(moles: cell.moles), molarMass: species.molarMass, ambientDensity: WorldGasConstants.standardAirDensity)
+        let expected = e1Gravity * (whole.weight / whole.inertial)
+        try expect(abs(weights.reduce(0.0, +) - whole.weight) <= 1e-12 * abs(whole.weight) && abs(masses.reduce(0.0, +) - whole.inertial) <= 1e-12 * whole.inertial,
+                   "\(species.id): per-particle sums \(weights.reduce(0.0, +)), \(masses.reduce(0.0, +)) vs the 1.x formula \(whole)")
+        for frame in 0..<12 {
+            let step = world.step(dt: frameDt, substeps: 2, gravity: e1Gravity)
+            try expect(step.stopReason.isSuccess, "\(species.id) frame \(frame): \(step.stopReason)")
+        }
+        try expect(maxRelative(inertialMasses(world), masses) == 0.0, "\(species.id): constant masses while coasting")
+        let a = (centroidVelocity(world.bodies[0].kernel.state) - v1) / (world.time - t1)
+        let error = (a - expected).length / expected.length
+        try expect(error <= 1e-12, "\(species.id): centroid acceleration \(a) vs g sum m_w / sum m = \(expected) (rel \(error))")
+        accelerations[species.id] = a.y
+        lines.append("\(species.id): a=\(a.y) expected=\(expected.y) rel=\(error) weight=\(weights.reduce(0.0, +)) inertia=\(masses.reduce(0.0, +))")
+    }
+    try expect(accelerations["helium"]! > 0.0 && accelerations["hydrogen"]! > accelerations["helium"]! && accelerations["air"]! < 0.0
+               && accelerations["carbonDioxide"]! < accelerations["air"]!, "helium and hydrogen rise, CO2 sinks faster than air: \(accelerations)")
+    print("E2 kappa=\(e1Kappa) " + lines.joined(separator: " | "))
+}
+
+private func testE3KnotDown() throws {
+    // Design E3: a helium round starting with its knot horizontal (rotated +90 deg), kappa_knot > 1, product drag (BFD with the
+    // rotation damping) and 271 on, gravity, 5 s: it turns knot-down and settles (angular velocity < 0.05 rad/s, knot within
+    // 10 deg of straight down). Separately, the onset over the first 3 frames (speed still small, so drag hardly acts) must
+    // be (zero drag, so only the weights act) the rigid-body angular acceleration sum r x m_w,i g / I (within 5%) and point
+    // knot-down: with kappa_knot = 1 that torque is 0 and the BFD alone (the knot trailing the rise) would do the turning.
+    let f = try gasFixture()
+    let start = rotated(f.asset.materialPositions(for: .normal), by: 0.5 * Double.pi)
+    var onsetWorld = try mediumWorld(f, positions: start, drag: false, knot: e1Kappa, species: .helium)
+    let alpha = restAngularAcceleration(onsetWorld, gravity: e1Gravity)
+    for frame in 0..<3 { let s = onsetWorld.step(dt: frameDt, substeps: 2, gravity: e1Gravity); try expect(s.stopReason.isSuccess, "onset frame \(frame): \(s.stopReason)") }
+    let onset = WorldRetreatHoldTerm.rigidVelocities(onsetWorld.bodies[0].kernel.state).angular / onsetWorld.time
+    let scan = ProcessInfo.processInfo.environment["P3E1_E3_SCAN"] == "1" // scan runs only: report kappa 1 without the onset criterion
+    try expect(scan || alpha < 0.0 && onset < 0.0 && abs(onset - alpha) <= 0.05 * abs(alpha), "onset angular acceleration \(onset) vs sum r x m_w g / I = \(alpha) (clockwise brings the knot down)")
+    // Scan runs only: P3E1_E3_DRAG270=1 replaces the product drag by the isotropic decision 270 drag (no weathervane).
+    let isotropic = ProcessInfo.processInfo.environment["P3E1_E3_DRAG270"] == "1"
+    var world = try mediumWorld(f, positions: start, drag: true, knot: e1Kappa, species: .helium,
+                                configuration: isotropic ? WorldConfiguration(boundaryDrag: .decision270) : WorldConfiguration())
+    for frame in 0..<3 { let s = world.step(dt: frameDt, substeps: 2, gravity: e1Gravity); try expect(s.stopReason.isSuccess, "frame \(frame): \(s.stopReason)") }
+    var trace: [String] = []
+    let frames = Int((5.0 / frameDt).rounded())
+    for frame in 3..<frames {
+        let s = world.step(dt: frameDt, substeps: 2, gravity: e1Gravity)
+        try expect(s.stopReason.isSuccess, "frame \(frame): \(s.stopReason)")
+        if (frame + 1) % 60 == 0 {
+            let k = knotDown(world, f)
+            trace.append(String(format: "%.1fs:%.1fdeg,%.3f", world.time, k.angle * 180.0 / Double.pi, WorldRetreatHoldTerm.rigidVelocities(world.bodies[0].kernel.state).angular))
+        }
+    }
+    let k = knotDown(world, f)
+    let omega = WorldRetreatHoldTerm.rigidVelocities(world.bodies[0].kernel.state).angular
+    let rise = centroidVelocity(world.bodies[0].kernel.state)
+    try expect(k.angle <= 10.0 * Double.pi / 180.0 && abs(omega) < 0.05, "after 5 s: knot \(k.angle * 180.0 / Double.pi) deg from down, omega \(omega) rad/s (trace \(trace))")
+    print("E3 kappa=\(e1Kappa) knotTriangles=\(world.gas.cell(0)!.distribution?.knotTriangles ?? 0) alpha0=\(alpha) onset=\(onset) endAngleDeg=\(k.angle * 180.0 / Double.pi) endOmega=\(omega) riseVelocity=\(rise) trace=\(trace)")
+}
+
+private func testE4WaterTerminalVelocity() throws {
+    // Design E4: an air round in water (environment channel, 0.5 s transition, then 1 s), decision 270 drag: the rise speed
+    // of the mass centroid reaches sqrt(2 |M_w| g / (rho_w Cd A)) = sqrt(|M_w| g / C_w), C_w = C rho_w / rho_air, within 10%.
+    let f = try gasFixture()
+    var world = try mediumWorld(f, drag: true, knot: e1Kappa)
+    world.enableEnvironment(gravity: e1Gravity)
+    try world.setEnvironment(medium: .liquidWater, pressure: P3GasConstants.standardAtmosphere)
+    var speeds: [Double] = []
+    for frame in 0..<180 {
+        let s = world.step(dt: frameDt, substeps: 2, gravity: .zero)
+        try expect(s.stopReason.isSuccess, "frame \(frame): \(s.stopReason)")
+        try expect(s.segments.allSatisfy { $0.medium != nil && $0.medium!.gravity == e1Gravity }, "the channel's gravity, not the step argument")
+        speeds.append(centroidVelocity(world.bodies[0].kernel.state).y)
+    }
+    let cell = world.gas.cell(0)!
+    let weight = world.weightMasses(body: 0).reduce(0.0, +)
+    let cWater = f.airDrag * WorldGasConstants.waterDensity / WorldGasConstants.standardAirDensity
+    let terminal = (abs(weight) * e1Gravity.length / cWater).squareRoot()
+    let measured = speeds.suffix(12).reduce(0.0, +) / 12.0
+    try expect(weight < 0.0 && abs(measured - terminal) <= 0.1 * terminal && abs(world.bodies[0].kernel.parameters.airDragCoefficient - cWater) <= 1e-12 * cWater,
+               "rise speed \(measured) vs terminal \(terminal) (M_w \(weight), C \(world.bodies[0].kernel.parameters.airDragCoefficient) vs \(cWater))")
+    // A second construction order: the environment is already water when the gas is registered. Kernel's input C still
+    // describes standard air, so the registration must not treat water density as that coefficient's reference density.
+    let kernel = try assetKernel(f.asset, totalMass: f.inertial, airDrag: f.airDrag)
+    var waterFirst = try World(bodies: [kernel], configuration: WorldConfiguration(boundaryDrag: .decision270), weightRatios: [f.ratio])
+    var settings = WorldGasSettings()
+    settings.ambientDensity = WorldGasConstants.waterDensity
+    waterFirst.setGasSettings(settings)
+    waterFirst.enableEnvironment(gravity: .zero)
+    waterFirst.registerGas(body: 0, registration: f.registration, molePath: true, knotThickness: e1Kappa)
+    let first = waterFirst.step(dt: frameDt, substeps: 1, gravity: .zero)
+    try expect(first.stopReason.isSuccess, "water-first registration: \(first.stopReason)")
+    let waterFirstC = waterFirst.bodies[0].kernel.parameters.airDragCoefficient
+    try expect(abs(waterFirstC - cWater) <= 1e-12 * cWater, "water-first C \(waterFirstC) vs \(cWater)")
+    print("E4 weightMass=\(weight) inertialMass=\(cell.inertialMass) dragC=\(cWater) waterFirstC=\(waterFirstC) terminal=\(terminal) measured=\(measured) rel=\((measured - terminal) / terminal) speedAt0.5s=\(speeds[59]) speedAt1.0s=\(speeds[119])")
+}
+
+private func testE5MediumSwitchMomentum() throws {
+    // Design E5 with Q58 item 20: a round moving at 1 m/s (per-particle masses), zero gravity and zero drag, switched from
+    // air to water (0.5 s transition, 0.6 s run) and back (0.6 s). Switching in: every piece conserves the total momentum
+    // (1e-12 relative per frame: the per-particle v' = m0 v / m1 at the piece start and the solve), massAccretionLoss >= 0
+    // and equals sum 1/2 m0 v^2 (1 - m0/m1) of the update, the speed falls as M0/M1; switching back: the update keeps every
+    // particle velocity bitwise and the mechanical energy KE + Pi never grows (1e-12 relative per frame: the outflow row is
+    // <= 0 and nothing else inputs energy), so the lighter masses cannot speed the ball up; massOutflowKinetic <= 0;
+    // mediumChangeWork = 0 (p_env constant). The mass-weighted centroid speed is only reported: it may shift at 1e-7 when the
+    // per-particle shrink reweights a velocity field that the non-uniform accretion left slightly non-uniform.
+    let f = try gasFixture()
+    var world = try mediumWorld(f, velocity: Vec2(x: 1.0, y: 0.0), drag: false, knot: e1Kappa)
+    world.enableEnvironment(gravity: .zero)
+    let m0 = inertialMasses(world).reduce(0.0, +)
+    try world.setEnvironment(medium: .liquidWater, pressure: P3GasConstants.standardAtmosphere)
+    var worstMomentum = 0.0, loss = 0.0, outflowIn = 0.0, speedGrowth = 0.0, outflow = 0.0, lossBack = 0.0, workAbs = 0.0, energyGrowth = 0.0
+    for frame in 0..<144 {
+        if frame == 72 { try world.setEnvironment(medium: .air, pressure: P3GasConstants.standardAtmosphere) }
+        let p0 = momentumNow(world), speed0 = centroidVelocity(world.bodies[0].kernel.state).length
+        let mechanical0 = kineticNow(world) + world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
+        var probe = world
+        let before = probe.bodies[0].kernel.state
+        let (probeLoss, probeOutflow) = probe.applyGasMassUpdate()
+        let after = probe.bodies[0].kernel.state
+        var kineticBefore = 0.0, kineticAfter = 0.0, expectedLoss = 0.0, expectedOutflow = 0.0
+        for i in before.positions.indices where before.inverseMasses[i] > 0.0 {
+            let oldMass = 1.0 / before.inverseMasses[i], newMass = 1.0 / after.inverseMasses[i]
+            let speed2 = before.velocities[i].lengthSquared
+            kineticBefore += 0.5 * oldMass * speed2
+            kineticAfter += 0.5 * newMass * after.velocities[i].lengthSquared
+            if newMass > oldMass {
+                expectedLoss += 0.5 * oldMass * speed2 * (1.0 - oldMass / newMass)
+            } else if newMass < oldMass {
+                expectedOutflow -= 0.5 * (oldMass - newMass) * speed2
+            }
+        }
+        let balance = kineticBefore - kineticAfter - probeLoss + probeOutflow
+        let tolerance = 1e-12 * kineticBefore
+        try expect(abs(balance) <= tolerance && abs(probeLoss - expectedLoss) <= tolerance && abs(probeOutflow - expectedOutflow) <= tolerance,
+                   "frame \(frame): mass rows must match particle kinetic energy; balance \(balance), loss \(probeLoss) vs \(expectedLoss), outflow \(probeOutflow) vs \(expectedOutflow)")
+        if frame >= 72 { try expect(after.velocities == before.velocities, "frame \(frame): a shrinking update must keep the velocities") }
+        let s = world.step(dt: frameDt, substeps: 2, gravity: .zero)
+        try expect(s.stopReason.isSuccess, "frame \(frame): \(s.stopReason)")
+        for segment in s.segments {
+            let gas = segment.gas!
+            try expect(gas.massAccretionLoss >= 0.0 && gas.massOutflowKinetic <= 0.0, "frame \(frame): loss \(gas.massAccretionLoss), outflow \(gas.massOutflowKinetic)")
+            workAbs = max(workAbs, abs(segment.medium!.mediumChangeWork))
+            if frame < 72 { loss += gas.massAccretionLoss; outflowIn += gas.massOutflowKinetic } else { outflow += gas.massOutflowKinetic; lossBack += gas.massAccretionLoss }
+        }
+        let p1 = momentumNow(world), speed1 = centroidVelocity(world.bodies[0].kernel.state).length
+        let mechanical1 = kineticNow(world) + world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
+        if frame < 72 { worstMomentum = max(worstMomentum, (p1 - p0).length / p0.length) } else {
+            speedGrowth = max(speedGrowth, (speed1 - speed0) / speed0)
+            energyGrowth = max(energyGrowth, (mechanical1 - mechanical0) / abs(mechanical0))
+        }
+    }
+    let mWater = world.gas.cell(0)!.inertialMass // back in air at the end; the water masses from the channel's formula:
+    try expect(worstMomentum <= 1e-12, "switching in: momentum must be conserved per frame, worst \(worstMomentum)")
+    try expect(energyGrowth <= 1e-12 && outflow < 0.0, "switching back: KE + Pi must not grow (worst \(energyGrowth)), outflow \(outflow)")
+    try expect(loss > 0.0 && workAbs == 0.0, "loss \(loss), |mediumChangeWork| \(workAbs)")
+    print("E5 inertialAir=\(m0) inertialEnd=\(mWater) worstMomentumRel=\(worstMomentum) accretionLossIn=\(loss) outflowIn=\(outflowIn) outflowBack=\(outflow) accretionBack=\(lossBack) worstSpeedGrowthBack=\(speedGrowth) worstMechanicalGrowthBack=\(energyGrowth) finalSpeed=\(centroidVelocity(world.bodies[0].kernel.state).length)")
+}
+
+private func testED1ThrowComparison() throws {
+    // Design ED1: an air round and a water-filled round (liquid volume 0.9 V_std registered with the gas, the P3-D1 mass
+    // path; the liquid content itself is not a 2.x menu item, Q77) thrown horizontally at 2 m/s with gravity, decision 270
+    // drag, 0.5 s: the air round slows fast (horizontal speed below 0.7 v0, horizontal distance more than 15% short of
+    // v0 t), the water round stays on the parabola (horizontal distance within 15% of v0 t, vertical drop within 15% of
+    // g t^2 / 2).
+    let f = try gasFixture()
+    let v0 = 2.0
+    var readings: [(speed: Double, dx: Double, dy: Double)] = []
+    for liquid in [0.0, 0.9 * f.registration.standardVolume] {
+        var world = try mediumWorld(f, velocity: Vec2(x: v0, y: 0.0), drag: true, knot: e1Kappa, liquidVolume: liquid)
+        let c0 = massCentroid(world.bodies[0].kernel.state).centroid
+        for frame in 0..<60 {
+            let s = world.step(dt: frameDt, substeps: 2, gravity: e1Gravity)
+            try expect(s.stopReason.isSuccess, "liquid \(liquid) frame \(frame): \(s.stopReason)")
+        }
+        let c1 = massCentroid(world.bodies[0].kernel.state).centroid
+        readings.append((centroidVelocity(world.bodies[0].kernel.state).x, c1.x - c0.x, c1.y - c0.y))
+    }
+    let t = 60.0 * frameDt
+    let air = readings[0], water = readings[1]
+    let airShort = 1.0 - air.dx / (v0 * t), waterShort = 1.0 - water.dx / (v0 * t), waterDrop = -water.dy / (0.5 * e1Gravity.length * t * t)
+    try expect(air.speed < 0.7 * v0 && airShort > 0.15, "air round: speed \(air.speed), short by \(airShort)")
+    try expect(abs(waterShort) < 0.15 && abs(waterDrop - 1.0) < 0.15, "water round: short by \(waterShort), drop ratio \(waterDrop)")
+    print("ED1 t=\(t) air: vx=\(air.speed) dx=\(air.dx) short=\(airShort) dy=\(air.dy) | water: vx=\(water.speed) dx=\(water.dx) short=\(waterShort) dropRatio=\(waterDrop)")
+}
+
+private func testEM1PressureLedger() throws {
+    // P3-E1 ledger: a resting round (drag and 271 on, zero gravity) while p_env falls from 1 atm to 90 kPa (0.5 s); over
+    // frames 6 to 17 at 8, 16 and 32 substeps the one ledger (with mediumChangeWork = (dE/dp)(x1; n1, p1)(p1 - p0), design
+    // 0.4 with decision 277) closes at first order and the row exceeds ten times the finest residual.
+    let f = try gasFixture()
+    var runs: [UnifiedLedger] = []
+    for substeps in [8, 16, 32] {
+        var world = try mediumWorld(f, drag: true, knot: e1Kappa)
+        world.enableEnvironment(gravity: .zero)
+        try world.setEnvironment(pressure: 90000.0)
+        for _ in 0..<6 { _ = world.step(dt: frameDt, substeps: substeps, gravity: .zero) }
+        runs.append(try unifiedLedgerRun(&world, frames: 6...17, substeps: substeps) { _, _ in })
+    }
+    let line = try expectUnifiedClosure("EM1", runs, matter: ["mediumChangeWork"])
+    print("EM1 \(line)")
+}
+
+private func testEM2HoldTargetFollowsMass() throws {
+    // P3-E1 with the P3-H follow-up: an active rigid-mode hold's target (V*, w*) at a variable-mass piece start. Uniform path
+    // (kappa_knot = 1): growing by r gives (V*/r, w*/r) (1e-12), shrinking leaves it bitwise. Per-particle path: the target is
+    // the refit of the per-particle rule on the rigid field (independent computation, 1e-12).
+    let f = try gasFixture()
+    let hold = WorldRetreatHoldState(start: 0.0, velocity: Vec2(x: 0.3, y: -0.1), angularVelocity: 0.5, reason: .squeeze)
+    var lines: [String] = []
+    for knot in [1.0, e1Kappa] {
+        var world = try mediumWorld(f, drag: false, knot: knot, configuration: WorldConfiguration(boundaryDrag: .decision270))
+        world.enableEnvironment(gravity: .zero)
+        try world.setEnvironment(medium: .liquidWater, pressure: P3GasConstants.standardAtmosphere)
+        _ = world.step(dt: frameDt, substeps: 1, gravity: .zero)
+        for grow in [true, false] {
+            if !grow { try world.setEnvironment(medium: .air, pressure: P3GasConstants.standardAtmosphere); _ = world.step(dt: frameDt, substeps: 1, gravity: .zero) }
+            var probe = world
+            probe.injectRetreatHold(hold, body: 0)
+            let before = probe.bodies[0].kernel.state
+            _ = probe.applyGasMassUpdate()
+            let after = probe.bodies[0].kernel.state
+            let moved = probe.retreat.holds[0]!
+            // Independent refit.
+            let m0 = before.inverseMasses.map { 1.0 / $0 }, m1 = after.inverseMasses.map { 1.0 / $0 }
+            let mass0 = m0.reduce(0.0, +), c0 = zip(before.positions, m0).reduce(Vec2.zero) { $0 + $1.0 * $1.1 } / mass0
+            let u = before.positions.indices.map { i -> Vec2 in
+                let field = hold.velocity + (before.positions[i] - c0).perpendicularCCW * hold.angularVelocity
+                return m1[i] > m0[i] ? field * (m0[i] / m1[i]) : field
+            }
+            let mass1 = m1.reduce(0.0, +), c1 = zip(before.positions, m1).reduce(Vec2.zero) { $0 + $1.0 * $1.1 } / mass1
+            let v = zip(u, m1).reduce(Vec2.zero) { $0 + $1.0 * $1.1 } / mass1
+            var inertia = 0.0, momentum = 0.0
+            for i in u.indices { let r = before.positions[i] - c1; inertia += r.lengthSquared * m1[i]; momentum += Vec2.cross(r, u[i] - v) * m1[i] }
+            let w = momentum / inertia
+            let r = mass1 / mass0
+            try expect((r > 1.0) == grow, "kappa \(knot): mass ratio \(r)")
+            try expect((moved.velocity - v).length <= 1e-12 * v.length && abs(moved.angularVelocity - w) <= 1e-12 * abs(w), "kappa \(knot) grow \(grow): target \(moved) vs refit \(v), \(w)")
+            if knot == 1.0 {
+                if grow {
+                    try expect((moved.velocity - hold.velocity / r).length <= 1e-12 * hold.velocity.length && abs(moved.angularVelocity - hold.angularVelocity / r) <= 1e-12 * hold.angularVelocity,
+                               "uniform growth: V*/r, w*/r")
+                } else {
+                    try expect((moved.velocity - hold.velocity).length <= 1e-12 * hold.velocity.length && abs(moved.angularVelocity - hold.angularVelocity) <= 1e-12 * hold.angularVelocity, "uniform shrink keeps the target")
+                }
+            }
+            lines.append("kappa=\(knot) grow=\(grow) r=\(r) V*=\(moved.velocity) w*=\(moved.angularVelocity)")
+        }
+    }
+    print("EM2 " + lines.joined(separator: " | "))
+}
+
+private func testEM3EnvironmentScheduleAndSpecies() throws {
+    // P3-E1 schedule and species: (a) with majorChangeTransitionDuration 0.2 s one command ramps rho_env, p_env and g together
+    // over the effective 0.5 s (Q20, Q21): halfway at 0.25 s, the end value from 0.5 s; each piece's record has rho(t0),
+    // p(t1), g(t1). (b) setGas(liquid water) and setNextGas(liquid water) throw liquidContentUnsupported and change nothing
+    // (Q77); a custom gas and hydrogen take their molar mass (weight ratio of the 1.x formula at the next piece); a
+    // non-positive molar mass throws.
+    let f = try gasFixture()
+    var settings = WorldGasSettings()
+    settings.majorChangeTransitionDuration = 0.2
+    var world = try mediumWorld(f, drag: true, knot: e1Kappa, settings: settings)
+    world.enableEnvironment(gravity: e1Gravity)
+    let target = WorldEnvironmentValue(density: 500.0, pressure: 50000.0, gravity: Vec2(x: 0.0, y: -4.0))
+    try world.setEnvironment(density: target.density, pressure: target.pressure, gravity: target.gravity)
+    let start = WorldEnvironmentValue(density: WorldGasConstants.standardAirDensity, pressure: P3GasConstants.standardAtmosphere, gravity: e1Gravity)
+    let half = world.environment!.value(at: 0.25), end = world.environment!.value(at: 0.5), later = world.environment!.value(at: 0.9)
+    try expect(abs(half.density - 0.5 * (start.density + target.density)) <= 1e-12 * target.density && abs(half.pressure - 0.5 * (start.pressure + target.pressure)) <= 1e-9
+               && (half.gravity - (start.gravity + target.gravity) * 0.5).length <= 1e-12 && end == target && later == target,
+               "effective 0.5 s ramp of all three channels: half \(half), end \(end)")
+    var records: [WorldMediumRecord] = []
+    for _ in 0..<3 {
+        let t0 = world.inputTime
+        let s = world.step(dt: frameDt, substeps: 2, gravity: .zero)
+        try expect(s.stopReason.isSuccess, "\(s.stopReason)")
+        for (k, segment) in s.segments.enumerated() {
+            let a = t0 + Double(k) * frameDt / 2.0, b = a + frameDt / 2.0
+            let r = segment.medium!
+            try expect(abs(r.density - world.environment!.value(at: a).density) <= 1e-12 * r.density && abs(r.pressure - world.environment!.value(at: b).pressure) <= 1e-9
+                       && (r.gravity - world.environment!.value(at: b).gravity).length <= 1e-12, "piece record rho(t0), p(t1), g(t1): \(r)")
+            records.append(r)
+        }
+    }
+    try expect(world.gas.cell(0)!.map.ambientPressure == world.environment!.value(at: world.inputTime).pressure, "the committed fill map is that of p_env at the input time")
+    // (b) species
+    let snapshot = stateSnapshot(world), cellBefore = world.gas.cell(0)!
+    var rejected = [false, false]
+    do { try world.setGas(.liquidWater, body: 0) } catch WorldGasCommandError.liquidContentUnsupported { rejected[0] = true }
+    do { try world.setNextGas(.liquidWater) } catch WorldGasCommandError.liquidContentUnsupported { rejected[1] = true }
+    let cellAfter = world.gas.cell(0)!
+    try expect(rejected == [true, true] && stateSnapshot(world) == snapshot && cellAfter.molarMass == cellBefore.molarMass && cellAfter.speciesID == cellBefore.speciesID
+               && world.gas.nextSpecies == .air, "liquid water content must be rejected and change nothing")
+    var invalid = false
+    do { try world.setGas(WorldGasSpecies(id: "bad", molarMass: 0.0), body: 0) } catch WorldGasCommandError.invalidMolarMass { invalid = true }
+    try expect(invalid, "a zero molar mass must be rejected")
+    var ratios: [String: Double] = [:]
+    for species in [WorldGasSpecies(id: "custom", molarMass: 10.0e-3), .hydrogen] {
+        var probe = try mediumWorld(f, drag: false, knot: e1Kappa)
+        try probe.setGas(species, body: 0)
+        _ = probe.step(dt: frameDt, substeps: 1, gravity: .zero)
+        let cell = probe.gas.cell(0)!
+        let expected = cell.registration.masses(moles: cell.moles, fill: cell.fill(moles: cell.moles), molarMass: species.molarMass, ambientDensity: WorldGasConstants.standardAirDensity)
+        try expect(cell.speciesID == species.id && abs(cell.weightRatio - expected.weight / expected.inertial) <= 1e-12 * abs(cell.weightRatio), "\(species.id): weight ratio \(cell.weightRatio) vs \(expected.weight / expected.inertial)")
+        ratios[species.id] = cell.weightRatio
+    }
+    print("EM3 half=\(half) end=\(end) records=\(records.count) firstRecord=\(records[0]) liquidRejected=\(rejected) ratios=\(ratios)")
+}
+
+
 @main
 private enum WorldTestMain {
     static func main() {
@@ -12422,6 +12851,15 @@ private enum WorldTestMain {
             ("HF1 free reference form posed by the 1.x rest-frame fit", testHF1FreeShapePose),
             ("HD7 rigid-mode hold after a retreat (Q77)", testHD7RigidModeHold),
             ("HD8 rigid-mode hold on the round (review F1)", testHD8RoundHold),
+            ("E1 per-particle masses reduce to the weight ratio (kappa 1)", testE1PerParticleMassRegression),
+            ("E2 buoyancy acceleration of air, helium, CO2", testE2BuoyancyAcceleration),
+            ("E3 helium round turns knot-down", testE3KnotDown),
+            ("E4 terminal rise speed in water", testE4WaterTerminalVelocity),
+            ("E5 medium switch conserves momentum in, keeps velocity out", testE5MediumSwitchMomentum),
+            ("ED1 throw: air slows, water stays parabolic", testED1ThrowComparison),
+            ("EM1 environment pressure ledger", testEM1PressureLedger),
+            ("EM2 hold target follows the variable mass", testEM2HoldTargetFollowsMass),
+            ("EM3 environment schedule and content species", testEM3EnvironmentScheduleAndSpecies),
         ]
         #else
         // -D GOLDEN_BASE: compiled against the base sources, prints the W50 hashes (the other gates need the new API).

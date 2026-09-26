@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4864,7 +4864,6 @@
+@@ -4923,7 +4923,6 @@
  
      /// Gravity factor of `body`: weight / inertia from the committed moles on the mole path, the body's constant otherwise.
      func weightRatio(body: Int) -> Double {

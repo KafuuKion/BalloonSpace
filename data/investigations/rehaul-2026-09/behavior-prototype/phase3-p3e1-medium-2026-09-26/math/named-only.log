@@ -1,0 +1,21 @@
+# SKIP_GREEN=1 NAMED_ONLY=1 JOBS=1 RED_LIST=... bash run-math.sh (2026-09-26, sources of 2d5c472 plus the RE8 spec of c0bf4e3); logs in named-only/
+RE1: RESULT passed=0 failed=1 total=1 | E2 | named: E2 | ok
+RE3: RESULT passed=0 failed=1 total=1 | E4 | named: E4 | ok
+RE5: RESULT passed=0 failed=1 total=1 | E5 | named: E5 | ok
+RE7: RESULT passed=0 failed=1 total=1 | E3 | named: E3 | ok
+RE8: RESULT passed=0 failed=1 total=1 | E3 | named: E3 | ok
+RE9: RESULT passed=0 failed=1 total=1 | EM1 | named: EM1 | ok
+RE10: RESULT passed=0 failed=1 total=1 | EM2 | named: EM2 | ok
+RE11: RESULT passed=0 failed=1 total=1 | EM3 | named: EM3 | ok
+RE12: RESULT passed=0 failed=1 total=1 | EM3 | named: EM3 | ok
+RE13: RESULT passed=0 failed=1 total=1 | EM3 | named: EM3 | ok
+RE14: RESULT passed=0 failed=1 total=1 | E4 | named: E4 | ok
+R33: RESULT passed=0 failed=1 total=1 | W34 | named: W34 | ok
+RD31: RESULT passed=0 failed=1 total=1 | GS15 | named: GS15 | ok
+RD1: RESULT passed=0 failed=1 total=1 | GS1a | named: GS1a | ok
+RD2: RESULT passed=0 failed=1 total=1 | GS5 | named: GS5 | ok
+RD9: RESULT passed=0 failed=1 total=1 | GS8 | named: GS8 | ok
+RD10: RESULT passed=0 failed=1 total=1 | GS8 | named: GS8 | ok
+RD24: RESULT passed=0 failed=1 total=1 | GS7 | named: GS7 | ok
+RD38: RESULT passed=0 failed=1 total=1 | GS7 | named: GS7 | ok
+RH25: RESULT passed=0 failed=1 total=1 | HD7 | named: HD7 | ok

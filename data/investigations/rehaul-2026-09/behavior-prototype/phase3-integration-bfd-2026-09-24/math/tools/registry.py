@@ -116,9 +116,27 @@ hold_rows = {
     "RH33": ("保持的平移行用均匀份额1/N而非m_i/M（非均匀质量时与形变模态耦合，独立审查F5）", "HD7"),
     "RH34": ("触地球的保持目标保留V*指向地面的分量（窗口仍在下降时把球压向地面，独立审查F3）", "HD7"),
 }
+# P3-E1 (phase3-p3e1-medium-2026-09-26): environment medium, per-particle masses, variable mass and species.
+medium_rows = {
+    "RE1": ("附加质量Ca·rho·v_i计入重量m_w,i（设计E.4的RE1）", "E2"),
+    "RE3": ("阻力C不随rho_env缩放（水中仍为空气值，设计E.4的RE3）", "E4"),
+    "RE5": ("增质量时保持速度（两条质量路径，设计E.4的RE5）", "E5"),
+    "RE7": ("忽略kappa_knot（乳胶按普通面积份额，结口三角仍计数）", "E3"),
+    "RE8": ("逐粒子惯性目标用球级比值W/M而非m_w,i/m_i（没有结口乳胶的力矩）", "E3"),
+    "RE9": ("mediumChangeWork不计入该段gasInputWork（介质记录里仍有）", "EM1"),
+    "RE10": ("变质量时退避保持的目标(V*, w*)不更新", "EM2"),
+    "RE11": ("环境通道的过渡用原始设置值而非max(0.5s, 设置)（Q20、Q21）", "EM3"),
+    "RE12": ("setGas接受液体水内容物（按其摩尔质量当作气体，Q77）", "EM3"),
+    "RE13": ("p_env(t1)的充盈映射不提交进气室（下一段读旧气压的映射）", "EM3"),
+    "RE14": ("环境通道开启时惯性目标仍用step的gravity参数而非g(t1)", "E4"),
+    "RE15": ("逐粒子增质量耗散只记正确值的一半，速度更新仍守恒", "E5"),
+    "RE16": ("在水环境登记时把当时水密度误当成Kernel空气阻力系数的参考密度", "E4"),
+}
 p3h_manual = "手工重生（tools/manual/{name}.py；P3-H把ledgerInput的第一行改成let input = ...，集成ACD的版本上下文与删去行都不符，改动行只比集成ACD的版本多let input = 前缀，故障相同）"
 for name in ("RX4", "RX8", "RX11", "RX12", "RX13", "RX14"):
     manual[name] = p3h_manual.format(name=name)
+manual["RD31"] = "手工重生（tools/manual/RD31.py；P3-E1把惯性目标移进World.inertialTarget，集成ACD的删去行已不存在，改动行改在其均匀路径的return上，故障相同）"
+manual["R33"] = "手工重生（tools/manual/R33.py；P3-E1把惯性目标移进World.inertialTarget，集成ACD的删去行已不存在，改动行改在其均匀路径的return上，故障相同）"
 status = {l.split("|")[0]: l.strip().split("|") for l in open(status_file) if l.strip()}
 lines = ["新编号\t原轨\t原编号\t故障\t预定变红的门\t故障描述来源\tdiff重生"]
 for name, st in status.items():
@@ -160,4 +178,6 @@ for name, (fault, gate) in h_rows.items():
     lines.append("\t".join([name, "P3-H", "-", fault, gate, "phase3-p3h-retreat-2026-09-25/README.md", "新增（tools/manual/%s.py）" % name]))
 for name, (fault, gate) in hold_rows.items():
     lines.append("\t".join([name, "P3-H跟进", "-", fault, gate, "phase3-p3h-hold-2026-09-25/README.md", "新增（tools/manual/%s.py）" % name]))
+for name, (fault, gate) in medium_rows.items():
+    lines.append("\t".join([name, "P3-E1", "-", fault, gate, "phase3-p3e1-medium-2026-09-26/README.md", "新增（tools/manual/%s.py）" % name]))
 open(out, "w").write("\n".join(lines) + "\n")

@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3475,6 +3475,9 @@
+@@ -3491,6 +3491,9 @@
      /// Release (grabEnd, dragEnd): both terms leave at once; positions and velocities stay continuous.
      mutating func endHand(_ kind: HandKind, body: Int) {
          hands.end(kind, body: body)
