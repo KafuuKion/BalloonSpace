@@ -6517,6 +6517,77 @@ private func testGSD5FrozenCone() throws {
     print("GSD5s sameLayerVelocity=\(sameV.length) otherLayerVelocity=\(otherV.length) receivedForce=\(targetForce) bfdForce=\(bfdForce) flux=\(sourceJet.force.length)")
 }
 
+private func testGSD5TwoTargetFlux() throws {
+    let f = try gasFixture()
+    let source = try gasKernel(f, frame: .normal, velocities: nil, drag: false)
+    var settings = WorldGasSettings()
+    settings.skinLeakEnabled = false
+    var probe = try World(bodies: [source], configuration: WorldConfiguration(boundaryDrag: .decision270), weightRatios: [f.ratio])
+    probe.setGasSettings(settings)
+    probe.registerGas(body: 0, registration: f.registration, tied: false, molePath: true)
+    let cell = probe.gas.cell(0)!
+    let flow = f.registration.nozzle!.flow(cell: cell, settings: settings, positions: source.state.positions, h: hSegment)!
+    let input = WorldGasPieceInput.make(cell: cell, channel: GasRateChannel(), pendingAfter: 0.0, settings: settings,
+                                        from: 0.0, to: hSegment, holdFrame: nil, nozzleFlow: flow)
+    let jet = WorldGasJetTerm(body: 0, input: input, cell: cell, state: source.state, h: hSegment)!
+    let flux = jet.force.length
+    let targets = try [0.10, 0.14].map { distance in try layerDisc(center: flow.origin + flow.axis * distance, radius: 0.012, airDrag: 0.01) }
+    func momentum(_ state: ParticleState) -> Vec2 {
+        zip(state.velocities, state.inverseMasses).reduce(.zero) { $0 + ($1.1 > 0.0 ? $1.0 / $1.1 : .zero) }
+    }
+    var forces: [Double] = []
+    var uncappedForces: [Double] = []
+    for configuration in [WorldConfiguration(boundaryDrag: .decision270), WorldConfiguration()] {
+        var world = try World(bodies: [source] + targets, configuration: configuration, weightRatios: [f.ratio, 1.0, 1.0])
+        world.setGasSettings(settings)
+        world.registerGas(body: 0, registration: f.registration, tied: false, molePath: true)
+        let uncapped = world.bodies.dropFirst().reduce(0.0) { sum, body in
+            var kernel = body.kernel
+            let x0 = kernel.state.positions
+            let field = x0.map { jet.airVelocity(at: $0) * hSegment }
+            kernel.localAirDisplacement = field
+            let form = kernel.formDragEvaluation(positions: x0, substepStart: x0, h: hSegment).windGradient
+            return sum + field.indices.reduce(0.0) { force, i in
+                let isotropic = QuadraticAirDrag.evaluate(displacement: -field[i], coefficient: kernel.airDragCoefficients[i], h: hSegment).gradient
+                return force + (isotropic + form[i]).length
+            }
+        }
+        try expect(uncapped > flux * 1.05, "two-target fixture must exercise the common source cap: \(uncapped) vs \(flux)")
+        uncappedForces.append(uncapped)
+        let before = world.bodies.dropFirst().map { momentum($0.kernel.state) }
+        let result = world.step(dt: hSegment, substeps: 1, gravity: .zero)
+        try expect(result.stopReason.isSuccess && result.segments.count == 1, "two-target cone must commit: \(result.stopReason)")
+        let impulses = zip(world.bodies.dropFirst(), before).map { (momentum($0.0.kernel.state) - $0.1).length }
+        let received = impulses.reduce(0.0, +) / hSegment
+        try expect(impulses.allSatisfy { $0 > 0.0 } && received <= flux * 1.001,
+                   "both targets must receive the cone and their total force must stay within one source flux: \(impulses) / \(hSegment) vs \(flux)")
+        forces.append(received)
+        var repeated = try World(bodies: [source] + targets, configuration: configuration, weightRatios: [f.ratio, 1.0, 1.0])
+        repeated.setGasSettings(settings)
+        repeated.registerGas(body: 0, registration: f.registration, tied: false, molePath: true)
+        let again = repeated.step(dt: hSegment, substeps: 1, gravity: .zero)
+        try expect(again.stopReason == result.stopReason && stateSnapshot(repeated) == stateSnapshot(world),
+                   "two-target cone must be bitwise deterministic")
+    }
+    print("GSD5ms received270=\(forces[0]) receivedBFD=\(forces[1]) flux=\(flux) uncapped270=\(uncappedForces[0]) uncappedBFD=\(uncappedForces[1]) deterministic=true")
+}
+
+private func testGSD5RelativeAirLedger() throws {
+    let air = Vec2(x: 0.001, y: 0.0)
+    var rows: [Double] = []
+    for configuration in [WorldConfiguration(boundaryDrag: .decision270), WorldConfiguration()] {
+        var target = try layerDisc(center: .zero, airDrag: 0.01)
+        target.localAirDisplacement = target.state.positions.map { _ in air }
+        let world = try World(bodies: [target], configuration: configuration)
+        let x0 = world.bodies.map(\.kernel.state.positions)
+        let ledger = world.segmentLedger(x0: x0, x1: x0, from: [], to: [], h: hSegment)
+        try expect(ledger.drag > 0.0 && abs(ledger.drag - ledger.jetAir) <= 1e-12 * ledger.drag && abs(ledger.material) <= 1e-12 * ledger.drag,
+                   "a stationary wind-blown target has equal relative drag dissipation and jet input, no material residual: \(ledger)")
+        rows.append(ledger.drag)
+    }
+    print("GSD5ls drag270=\(rows[0]) dragBFD=\(rows[1]) jetInputMatches=true")
+}
+
 private func testGSD4bPrescribedVent() throws {
     let f = try gasFixture()
     func run(_ throughNozzle: Bool) throws -> (impulse: Vec2, input: WorldGasPieceInput, work: Double, moles: Double) {
@@ -12480,6 +12551,8 @@ private enum WorldTestMain {
             ("GSD4s nozzle flow and uniform recoil in one piece", testGSD4NozzlePiece),
             ("GSD4bs prescribed nozzle vent versus removal in one piece", testGSD4bPrescribedVent),
             ("GSD5s frozen cone affects only same-layer target in one piece", testGSD5FrozenCone),
+            ("GSD5ms two same-layer targets share one source flux", testGSD5TwoTargetFlux),
+            ("GSD5ls relative-air ledger separates dissipation and jet input", testGSD5RelativeAirLedger),
             ("W62 friction frames only on admitted pairs", testW62FrictionOnlyOnAdmittedPairs),
             ("W63 separation potential and friction on one body pair", testW63SeparationAndFrictionOnOnePair),
             ("W64 friction with grab and move in one ledger", testW64FrictionWithHandsLedger),

@@ -7,11 +7,13 @@ S="${MATH_SCRATCH:-${TMPDIR:-/tmp}/balloon-v2-p3d3-red-$ID}"
 mkdir -p "$S/module-cache"
 case "$ID" in
   RD41|RD42|RD44|RD45) FILE=WorldGas.swift ;;
-  RD43|RD46|RD47) FILE=World.swift ;;
+  RD43|RD46|RD47|RD48) FILE=World.swift ;;
   *) echo "unknown red control: $ID" >&2; exit 2 ;;
 esac
 case "$ID" in
-  RD43|RD45|RD47) GATE=GSD5s ;;
+  RD43|RD45) GATE=GSD5s ;;
+  RD47) GATE=GSD5ms ;;
+  RD48) GATE=GSD5ls ;;
   *) GATE=GSD4s ;;
 esac
 cp "$P/$FILE" "$S/$FILE"

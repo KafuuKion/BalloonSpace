@@ -1,2 +1,2 @@
-FAIL GSD5s frozen cone affects only same-layer target in one piece: the target's received force must not exceed the nozzle momentum flux: 13.034218079780336 vs 0.32741612420078536
+FAIL GSD5ms two same-layer targets share one source flux: both targets must receive the cone and their total force must stay within one source flux: [0.07754408599013804, 0.04016965306855648] / 0.004166666666666667 vs 0.32741612420078536
 RESULT passed=0 failed=1 total=1
