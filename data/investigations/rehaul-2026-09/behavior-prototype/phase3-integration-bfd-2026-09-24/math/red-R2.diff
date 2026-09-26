@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1692,11 +1692,11 @@
+@@ -1698,11 +1698,11 @@
          )
          Self.accumulate(Self.sourceContact(
              positions: positions, sources: layout.bodySources[first], weights: layout.bodySourceWeights[first], mu: mu,

@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5344,7 +5344,7 @@
+@@ -5411,7 +5411,7 @@
              // an active hold's target and scale the drag (`finishMassUpdate`).
              let before = bodies[b].kernel.state
              if cell.distribution != nil { applyParticleMassUpdate(body: b, loss: &loss, outflow: &outflow); finishMassUpdate(body: b, before: before); continue }

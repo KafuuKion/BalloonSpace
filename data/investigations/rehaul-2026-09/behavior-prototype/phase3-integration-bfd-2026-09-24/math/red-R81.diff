@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2140,8 +2140,10 @@
+@@ -2146,8 +2146,10 @@
                          after: diagnostics.convergedEnergy ? energy(trial) : .nan, scale: 1.0,
                          residual: linear.residualNorm, relative: linear.relativeResidual
                      ))

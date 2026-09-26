@@ -1,0 +1,7 @@
+Q65 correction=1.1781853029528689e-07 normalQ=1.178185302952869 reducedQ=0.1178185302952869 outer=[2]/[1]
+PASS Q65 overload convergence option
+PASS N1a runtime birth, deferred overlap and empty World
+PASS N1b removal keeps survivor inputs
+PASS N2a streaming window keeps only the committed segment
+PASS N2b removing window books potential once
+RESULT passed=5 failed=0 total=5

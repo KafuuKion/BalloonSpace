@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2880,7 +2880,7 @@
+@@ -2886,7 +2886,7 @@
                  let relative = delta - air
                  let isotropic = QuadraticAirDrag.evaluate(displacement: relative, coefficient: kernel.airDragCoefficients[particle], h: h).gradient
                  drag += Vec2.dot(isotropic, relative)

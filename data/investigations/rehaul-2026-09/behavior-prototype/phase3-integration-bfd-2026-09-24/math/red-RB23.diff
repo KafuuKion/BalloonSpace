@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4257,7 +4257,7 @@
+@@ -4324,7 +4324,7 @@
      /// the committed `positions` as reference and theta_g = 0; an input joining an existing hold, or `renewed` (a new press),
      /// gets its coefficients at `positions`. Any change is a recorded event booked by the next piece at its start.
      mutating func refreshOrientation(body b: Int, positions: [Vec2], inverseMasses: [Double], renewed: HandKind?) {

@@ -10945,6 +10945,97 @@ private func testN1bRuntimeRemovalKeepsSurvivorInputs() throws {
     } catch WorldInputError.invalidBodyIndex(2) {}
 }
 
+private func testN2aStreamingWindowKeepsOnlyCommittedSegment() throws {
+    let round = try runnerBody("round") { _ in .zero }
+    let start = WindowRectangle(left: 1.0, right: 1.2, bottom: 1.0, top: 1.2)
+    var configuration = WorldConfiguration(boundaryDrag: .decision270)
+    configuration.windows = [staticWindow(radius: 0.0, rect: start)]
+    var world = try World(bodies: [round.kernel], configuration: configuration, weightRatios: [round.ratio])
+    func near(_ a: WindowRectangle, _ b: WindowRectangle) -> Bool {
+        max(abs(a.left - b.left), abs(a.right - b.right), abs(a.bottom - b.bottom), abs(a.top - b.top)) <= 1e-14
+    }
+    for frame in 1...4 {
+        let next = WindowRectangle(left: start.left + Double(frame) * 0.005,
+                                   right: start.right + Double(frame) * 0.005, bottom: start.bottom, top: start.top)
+        let committed = world.configuration.windows[0].rectangle(at: world.obstacleTime)
+        try world.streamWindow(at: 0, rectangle: next, until: world.obstacleTime + frameDt)
+        let stream = world.configuration.windows[0]
+        try expect(stream.keyframes.count == 2 && world.windowIntervals == [1], "window history must be bounded and its interval re-based")
+        try expect(near(stream.rectangle(at: world.obstacleTime), committed)
+                   && near(stream.rectangle(at: world.obstacleTime + 0.5 * frameDt),
+                           committed + (next - committed) * 0.5),
+                   "stream must begin at committed geometry and linearly interpolate to the new frame: frame=\(frame) start=\(stream.rectangle(at: world.obstacleTime)) expectedStart=\(committed) mid=\(stream.rectangle(at: world.obstacleTime + 0.5 * frameDt)) expectedMid=\(committed + (next - committed) * 0.5)")
+        let result = world.step(dt: frameDt, substeps: 1, gravity: .zero)
+        try expect(result.stopReason.isSuccess && world.windowIntervals == [1]
+                   && world.configuration.windows[0].rectangle(at: world.obstacleTime) == next,
+                   "window must commit its streamed end geometry with the world: frame=\(frame) reason=\(result.stopReason) intervals=\(world.windowIntervals) time=\(world.obstacleTime) actual=\(world.configuration.windows[0].rectangle(at: world.obstacleTime)) expected=\(next)")
+    }
+    let before = world.configuration.windows[0].rectangle(at: world.obstacleTime)
+    do {
+        try world.streamWindow(at: 0, rectangle: start, until: world.obstacleTime)
+        throw TestFailure.assertion("non-future window end was accepted")
+    } catch WorldInputError.invalidWindow(window: 0) {}
+    try expect(world.configuration.windows[0].rectangle(at: world.obstacleTime) == before,
+               "invalid stream input changed the committed window")
+}
+
+private func testN2bRemovingWindowBooksPotentialOnce() throws {
+    let rect = WindowRectangle(left: -0.05, right: 0.05, bottom: -0.02, top: 0.0)
+    let body = try slabBelowBottomEdge(rect, u: 0.5, gap: 0.5 * hContact)
+    var configuration = WorldConfiguration(boundaryDrag: .decision270)
+    configuration.windows = [staticWindow(radius: 0.0, rect: rect)]
+    var world = try World(bodies: [body], configuration: configuration)
+    let before = world.bodies[0].kernel.state.positions
+    let energy = world.externalEnergy(positions: [before], external: world.committedExternal, obstacle: 0)
+    try expect(energy > 0.0, "fixture must have a finite admitted window contact potential")
+    try world.removeWindow(at: 0)
+    try expect(world.configuration.windows.isEmpty && world.pairAdmitted == [[]]
+               && bitwiseEqual(before, world.bodies[0].kernel.state.positions),
+               "removing geometry must compact its pair column without moving the body")
+    let first = world.step(dt: frameDt, substeps: 1, gravity: .zero)
+    try expect(first.stopReason.isSuccess && abs(first.segments[0].releaseEnergy + energy) <= 1e-12 * energy,
+               "removed window potential must be booked with the first accepted piece")
+    let second = world.step(dt: frameDt, substeps: 1, gravity: .zero)
+    try expect(second.stopReason.isSuccess && second.segments[0].releaseEnergy == 0.0,
+               "removed window potential must not be booked twice")
+    do {
+        try world.removeWindow(at: 0)
+        throw TestFailure.assertion("missing window was removed")
+    } catch WorldInputError.invalidWindow(window: 0) {}
+
+    var streamed = try World(bodies: [body], configuration: configuration)
+    let expanded = WindowRectangle(left: rect.left, right: rect.right + 0.05, bottom: rect.bottom, top: rect.top)
+    var moving = streamed
+    try moving.streamWindow(at: 0, rectangle: expanded, until: frameDt)
+    let newEnergy = moving.externalEnergy(positions: [before], external: moving.committedExternal, obstacle: 0)
+    try expect(abs(moving.pendingWindowResamples[0] - (newEnergy - energy)) <= 1e-12 * max(energy, 1e-15),
+               "streaming quadrature re-base must queue the committed contact-potential jump")
+    try streamed.streamWindow(at: 0, rectangle: expanded, until: frameDt)
+    try streamed.removeWindow(at: 0)
+    let streamedResult = streamed.step(dt: frameDt, substeps: 1, gravity: .zero)
+    try expect(streamedResult.stopReason.isSuccess
+               && abs(streamedResult.segments[0].releaseEnergy + energy) <= 1e-12 * energy,
+               "remove after an uncommitted stream must release the old committed potential")
+
+    var twoConfiguration = configuration
+    twoConfiguration.windows.insert(staticWindow(radius: 0.0, rect: WindowRectangle(left: 1.0, right: 1.2, bottom: 1.0, top: 1.2)), at: 0)
+    var two = try World(bodies: [body], configuration: twoConfiguration)
+    try two.removeWindow(at: 0)
+    try expect(two.configuration.windows.count == 1 && two.pairAdmitted == [[true]]
+               && two.externalEnergy(positions: [before], external: two.committedExternal, obstacle: 0) == energy,
+               "removing an earlier window must compact later windows and their pair columns")
+
+    var deferredConfiguration = WorldConfiguration(boundaryDrag: .decision270)
+    deferredConfiguration.windowSeparation = true
+    var deferred = try World(bodies: [body], configuration: deferredConfiguration)
+    _ = try deferred.insertWindow(staticWindow(radius: 0.0, rect: rect))
+    try deferred.removeWindow(at: 0)
+    let cancelled = deferred.step(dt: frameDt, substeps: 1, gravity: .zero)
+    try expect(cancelled.stopReason.isSuccess && cancelled.segments[0].separationAdmission == 0.0
+               && cancelled.segments[0].separationRelease == 0.0,
+               "an inserted then removed window must leave no deferred separation input")
+}
+
 private func testNB1SqueezeSplitsInsteadOfCommittingUnconverged() throws {
     // FD5 100/100 for 80 frames (the design's base stopped at frame 75: a segment whose 8 outers, all shortened by the
     // triangle scale, pressed a triangle of B from area ratio 0.39 to 0.091 was committed unconverged, and its velocity
@@ -13360,6 +13451,8 @@ private enum WorldTestMain {
             ("Q65 overload convergence option", testQ65OverloadConvergenceOption),
             ("N1a runtime birth, deferred overlap and empty World", testN1aRuntimeBirthAndEmptyWorld),
             ("N1b removal keeps survivor inputs", testN1bRuntimeRemovalKeepsSurvivorInputs),
+            ("N2a streaming window keeps only the committed segment", testN2aStreamingWindowKeepsOnlyCommittedSegment),
+            ("N2b removing window books potential once", testN2bRemovingWindowBooksPotentialOnce),
             ("H2 layer atomicity, failed pieces, splits, seeded draws and commands", testH2LayerAtomicity),
             ("HD1 squeeze retreat, recovery behind, dwell-limited return and H3 switch energy", testHD1SqueezeRetreatAndReturn),
             ("HD2 slider 100 slides out without retreat", testHD2NoRetreatAtSlider100),

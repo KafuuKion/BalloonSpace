@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2289,12 +2289,6 @@
+@@ -2295,12 +2295,6 @@
                          islandMerges: merges, outer: groups.compactMap { solved[$0]?.outer }.flatMap { $0 }
                      )
                      failed.islandSolves = solves

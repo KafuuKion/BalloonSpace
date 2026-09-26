@@ -37,7 +37,7 @@ R36|P3-B|R36|ok|phase3-integration-acd-2026-09-24/math/red-R36.diff
 R37|P3-B|R37|ok|phase3-integration-acd-2026-09-24/math/red-R37.diff
 R38|P3-B|R38|ok|phase3-integration-acd-2026-09-24/math/red-R38.diff
 R39|P3-B|R39|ok|phase3-integration-acd-2026-09-24/math/red-R39.diff
-R40|P3-B|R40|ok|phase3-integration-acd-2026-09-24/math/red-R40.diff
+R40|P3-B|R40|reanchored|phase3-integration-acd-2026-09-24/math/red-R40.diff
 R41|P3-B|R41|ok|phase3-integration-acd-2026-09-24/math/red-R41.diff
 R42|P3-B|R42|ok|phase3-integration-acd-2026-09-24/math/red-R42.diff
 R43|P3-B|R43|ok|phase3-integration-acd-2026-09-24/math/red-R43.diff
@@ -151,7 +151,7 @@ RC20|P3-C1|R130|ok|phase3-integration-acd-2026-09-24/math/red-RC20.diff
 RC21|P3-C1|R131|ok|phase3-integration-acd-2026-09-24/math/red-RC21.diff
 RC22|P3-C1|R132|ok|phase3-integration-acd-2026-09-24/math/red-RC22.diff
 RC23|P3-C1|R133|ok|phase3-integration-acd-2026-09-24/math/red-RC23.diff
-RC24|P3-C1|R134|ok|phase3-integration-acd-2026-09-24/math/red-RC24.diff
+RC24|P3-C1|R134|MANUAL|phase3-integration-acd-2026-09-24/math/red-RC24.diff: does not apply
 RC25|P3-C1|R135|ok|phase3-integration-acd-2026-09-24/math/red-RC25.diff
 RD1|P3-D1|R111|reanchored|phase3-integration-acd-2026-09-24/math/red-RD1.diff
 RD2|P3-D1|R112|reanchored|phase3-integration-acd-2026-09-24/math/red-RD2.diff

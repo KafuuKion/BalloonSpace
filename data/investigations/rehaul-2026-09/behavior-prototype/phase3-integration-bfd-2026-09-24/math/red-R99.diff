@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3774,7 +3774,7 @@
+@@ -3841,7 +3841,7 @@
  
      /// The anchor that enters the energy: none for the grab of a pinned body.
      func effective(_ kind: HandKind, body: Int) -> HandAnchor? {

@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2917,7 +2917,7 @@
+@@ -2923,7 +2923,7 @@
                  dofCount += 2
              }
              return probe.makeGlobalEnergySystem(
@@ -9,7 +9,7 @@
                  areaCoupling: configuration.areaCoupling, selfContact: .disabled, selfContactKappas: nil, shapeEnergy: configuration.shapeEnergy,
                  includeDrag: false
              ).energy
-@@ -2945,7 +2945,7 @@
+@@ -2951,7 +2951,7 @@
                  moveStart = inputs.switchedGrabs[b]
              }
              if let g1, let moveStart, g1.target != moveStart.target && kernel.state.inverseMasses[g1.vertex] > 0.0 {

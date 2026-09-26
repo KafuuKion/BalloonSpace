@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5355,7 +5355,7 @@
+@@ -5422,7 +5422,7 @@
                      state.inverseMasses[i] /= r
                      if r > 1.0 { state.velocities[i] = state.velocities[i] / r }
                  }

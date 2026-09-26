@@ -59,6 +59,7 @@ manual = {
     "RX7": nb_manual.format(name="RX7", why="集成ACD的版本上下文不符打不上，第一组是纯插入、不能按删去行重锚；改动行与集成ACD的版本相同"),
     "R54": "手工重生（tools/manual/R54.py；N1提取运行期出生共用的makeBody，原阻尼守卫缩进变化，仍移除此守卫）",
     "R72": "手工重生（tools/manual/R72.py；N1提取运行期出生共用的makeBody，原阻尼守卫缩进变化，仍改为<=1.0）",
+    "RC24": "手工重生（tools/manual/RC24.py；N2窗口流式重定的账本输入改变了原插入锚点，仍把准入转换推迟到seed之后）",
 "RB6": "手工重生（tools/manual/RB6.py按boundary-drag-impl-2026-09-24/math/make-reds.py的R116替换写出；diff -u对这段插入的对齐与来源diff不同，替换相同）",
 }
 n_rows = {
