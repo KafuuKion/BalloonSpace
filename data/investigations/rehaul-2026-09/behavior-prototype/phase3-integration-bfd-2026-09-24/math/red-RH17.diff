@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5667,7 +5667,7 @@
+@@ -5694,7 +5694,7 @@
              term.start = term.separation(x0[a], x0[b])
              let lag = drive.speed * h - (term.separation(y[a], y[b]) - term.start)
              let reduced = massA * massB / (massA + massB)

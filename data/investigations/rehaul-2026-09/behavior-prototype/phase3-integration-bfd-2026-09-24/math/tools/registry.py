@@ -115,6 +115,7 @@ hold_rows = {
     "RH32": ("压扁退避不开始保持（只有挤压与遮盖，独立审查F4）", "HD7"),
     "RH33": ("保持的平移行用均匀份额1/N而非m_i/M（非均匀质量时与形变模态耦合，独立审查F5）", "HD7"),
     "RH34": ("触地球的保持目标保留V*指向地面的分量（窗口仍在下降时把球压向地面，独立审查F3）", "HD7"),
+    "RH35": ("移除Q78/F2标定的相对目标速度死区，round恢复到95%高度重新变慢", "HD8"),
 }
 # P3-E1 (phase3-p3e1-medium-2026-09-26): environment medium, per-particle masses, variable mass and species.
 medium_rows = {
@@ -177,7 +178,8 @@ for name, (fault, gate) in n_rows.items():
 for name, (fault, gate) in h_rows.items():
     lines.append("\t".join([name, "P3-H", "-", fault, gate, "phase3-p3h-retreat-2026-09-25/README.md", "新增（tools/manual/%s.py）" % name]))
 for name, (fault, gate) in hold_rows.items():
-    lines.append("\t".join([name, "P3-H跟进", "-", fault, gate, "phase3-p3h-hold-2026-09-25/README.md", "新增（tools/manual/%s.py）" % name]))
+    source = "phase3-p3h-f2-deadzone-2026-09-26/README.md" if name == "RH35" else "phase3-p3h-hold-2026-09-25/README.md"
+    lines.append("\t".join([name, "P3-H跟进", "-", fault, gate, source, "新增（tools/manual/%s.py）" % name]))
 for name, (fault, gate) in medium_rows.items():
     lines.append("\t".join([name, "P3-E1", "-", fault, gate, "phase3-p3e1-medium-2026-09-26/README.md", "新增（tools/manual/%s.py）" % name]))
 open(out, "w").write("\n".join(lines) + "\n")

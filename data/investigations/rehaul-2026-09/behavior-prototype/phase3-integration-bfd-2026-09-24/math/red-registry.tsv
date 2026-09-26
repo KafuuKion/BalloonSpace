@@ -315,6 +315,7 @@ RH31	P3-H跟进	-	保持取k=2000/s、T=0.3s（独立审查F1的变异；HD1至H
 RH32	P3-H跟进	-	压扁退避不开始保持（只有挤压与遮盖，独立审查F4）	HD7	phase3-p3h-hold-2026-09-25/README.md	新增（tools/manual/RH32.py）
 RH33	P3-H跟进	-	保持的平移行用均匀份额1/N而非m_i/M（非均匀质量时与形变模态耦合，独立审查F5）	HD7	phase3-p3h-hold-2026-09-25/README.md	新增（tools/manual/RH33.py）
 RH34	P3-H跟进	-	触地球的保持目标保留V*指向地面的分量（窗口仍在下降时把球压向地面，独立审查F3）	HD7	phase3-p3h-hold-2026-09-25/README.md	新增（tools/manual/RH34.py）
+RH35	P3-H跟进	-	移除Q78/F2标定的相对目标速度死区，round恢复到95%高度重新变慢	HD8	phase3-p3h-f2-deadzone-2026-09-26/README.md	新增（tools/manual/RH35.py）
 RE1	P3-E1	-	附加质量Ca·rho·v_i计入重量m_w,i（设计E.4的RE1）	E2	phase3-p3e1-medium-2026-09-26/README.md	新增（tools/manual/RE1.py）
 RE3	P3-E1	-	阻力C不随rho_env缩放（水中仍为空气值，设计E.4的RE3）	E4	phase3-p3e1-medium-2026-09-26/README.md	新增（tools/manual/RE3.py）
 RE5	P3-E1	-	增质量时保持速度（两条质量路径，设计E.4的RE5）	E5	phase3-p3e1-medium-2026-09-26/README.md	新增（tools/manual/RE5.py）

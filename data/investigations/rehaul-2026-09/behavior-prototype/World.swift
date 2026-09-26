@@ -5330,12 +5330,15 @@ struct WorldRetreatConfiguration: Sendable {
 /// p(x) = sum (m/M)(x - x0), q(x) = sum (m perp(r0)/I0).(x - x0) (the linearized rotation of D_w) and
 /// E_hold = w k / (2h) [M |p - V* h|^2 + I0 (q - w* h)^2], with V*, w* the rigid velocities of the committed state at the
 /// retreat (V*.y clipped to >= 0 when the ball touches the ground), k = `rate` and w the weight at the piece start (1, then 1 - smoothstep to 0 over the last `fadeShare` of the
-/// window; the default fades over the whole window). E_hold is quadratic (three dense rows, exact Hessian), a dissipation potential like D_w: it is not stored,
+/// window; the default fades over the whole window). E_hold has a radial translational dead zone around V* and a quadratic
+/// rotation term (at most three dense rows with exact PSD Hessian), a dissipation potential like D_w: it is not stored,
 /// enters no seed, CCD or acceptance check, and grad E_hold(x1).(x1 - x0) is booked as `retreatHoldDissipation`.
 struct WorldRetreatHold: Equatable, Sendable {
     var duration = 1.0 // s, T_hold (phase3-p3h-hold-2026-09-25/README.md)
     var fadeShare = 1.0
     var rate = 250.0 // 1/s, k (k h = 1.04 at the product piece h = 1/240 s)
+    /// F2: no translational hold force while the centroid velocity is within this distance of V* (m/s).
+    var deadzoneSpeed = 0.04
     var reasons: Set<P3RetreatReason> = [.squeeze, .crush, .cover]
 
     static let standard = WorldRetreatHold()
@@ -5371,8 +5374,9 @@ struct WorldRetreatHoldTerm {
     var targetRotation: Double
     var translationCoefficient: Double
     var rotationCoefficient: Double
+    var deadzoneDisplacement: Double
 
-    init?(body: Int, state: ParticleState, x0: [Vec2], hold: WorldRetreatHoldState, weight: Double, rate: Double, h: Double) {
+    init?(body: Int, state: ParticleState, x0: [Vec2], hold: WorldRetreatHoldState, weight: Double, rate: Double, h: Double, deadzoneSpeed: Double = 0.0) {
         let free = state.inverseMasses.indices.filter { state.inverseMasses[$0] > 0.0 }
         let mass = free.reduce(0.0) { $0 + 1.0 / state.inverseMasses[$1] }
         guard weight > 0.0, mass > 0.0 else { return nil }
@@ -5389,6 +5393,7 @@ struct WorldRetreatHoldTerm {
         targetRotation = hold.angularVelocity * h
         translationCoefficient = weight * rate * mass / h
         rotationCoefficient = weight * rate * inertia / h
+        deadzoneDisplacement = max(0.0, deadzoneSpeed) * h
     }
 
     /// Rigid velocities (V, w) of a ball's free particles: V = sum m v / M, w = sum m r x v / I about the mass centroid.
@@ -5426,16 +5431,20 @@ struct WorldRetreatHoldTerm {
     func energy(_ x: [Vec2]) -> Double {
         let m = modes { x[$0] }
         let dp = m.p - targetDisplacement, dq = m.q - targetRotation
-        return 0.5 * translationCoefficient * dp.lengthSquared + 0.5 * rotationCoefficient * dq * dq
+        let excess = max(0.0, dp.length - deadzoneDisplacement)
+        return 0.5 * translationCoefficient * excess * excess + 0.5 * rotationCoefficient * dq * dq
     }
 
-    /// grad E_hold(x1) . (x1 - x0) = c_t (p - p*).p + c_r (q - q*) q (J; the booked dissipation).
+    /// grad E_hold(x1) . (x1 - x0), including the radial dead zone (J; the booked dissipation).
     func dissipation(_ x1: [Vec2]) -> Double {
         let m = modes { x1[$0] }
-        return translationCoefficient * Vec2.dot(m.p - targetDisplacement, m.p) + rotationCoefficient * (m.q - targetRotation) * m.q
+        let dp = m.p - targetDisplacement
+        let radialForce = dp.length > deadzoneDisplacement ? translationCoefficient * (1.0 - deadzoneDisplacement / dp.length) : 0.0
+        return radialForce * Vec2.dot(dp, m.p) + rotationCoefficient * (m.q - targetRotation) * m.q
     }
 
-    /// E_hold in an island index space: three rows (x and y translation, rotation) with their constant curvatures.
+    /// E_hold in island coordinates. Outside the velocity dead zone, the exact PSD Hessian has radial and tangential
+    /// translation rows; inside it, only the rotation row remains. Zero dead zone retains the original quadratic rows.
     func evaluate(positions: [Vec2], offset: Int, dofByParticle: [Int]) -> P3Contribution {
         let m = modes { positions[offset + $0] }
         let dp = m.p - targetDisplacement, dq = m.q - targetRotation
@@ -5449,11 +5458,29 @@ struct WorldRetreatHoldTerm {
             tr.append(GlobalEnergyJacobianEntry(dof: base + 1, value: entry.rotation.y))
         }
         guard !tx.isEmpty else { return .zero }
+        let excess = max(0.0, dp.length - deadzoneDisplacement)
+        var rows: [GlobalLowRankRow] = []
+        if deadzoneDisplacement == 0.0 {
+            rows.append(GlobalLowRankRow(firstDerivative: translationCoefficient * dp.x, secondDerivative: translationCoefficient, jacobian: tx))
+            rows.append(GlobalLowRankRow(firstDerivative: translationCoefficient * dp.y, secondDerivative: translationCoefficient, jacobian: ty))
+        } else if excess > 0.0 {
+            let radial = dp / dp.length
+            let tangent = radial.perpendicularCCW
+            var jr: [GlobalEnergyJacobianEntry] = [], jt: [GlobalEnergyJacobianEntry] = []
+            for entry in shares {
+                let base = dofByParticle[offset + entry.particle]
+                if base < 0 { continue }
+                jr.append(GlobalEnergyJacobianEntry(dof: base, value: entry.share * radial.x))
+                jr.append(GlobalEnergyJacobianEntry(dof: base + 1, value: entry.share * radial.y))
+                jt.append(GlobalEnergyJacobianEntry(dof: base, value: entry.share * tangent.x))
+                jt.append(GlobalEnergyJacobianEntry(dof: base + 1, value: entry.share * tangent.y))
+            }
+            rows.append(GlobalLowRankRow(firstDerivative: translationCoefficient * excess, secondDerivative: translationCoefficient, jacobian: jr))
+            rows.append(GlobalLowRankRow(firstDerivative: 0.0, secondDerivative: translationCoefficient * excess / dp.length, jacobian: jt))
+        }
+        rows.append(GlobalLowRankRow(firstDerivative: rotationCoefficient * dq, secondDerivative: rotationCoefficient, jacobian: tr))
         return P3Contribution(
-            energy: 0.5 * translationCoefficient * dp.lengthSquared + 0.5 * rotationCoefficient * dq * dq, baseGradient: [],
-            rows: [GlobalLowRankRow(firstDerivative: translationCoefficient * dp.x, secondDerivative: translationCoefficient, jacobian: tx),
-                   GlobalLowRankRow(firstDerivative: translationCoefficient * dp.y, secondDerivative: translationCoefficient, jacobian: ty),
-                   GlobalLowRankRow(firstDerivative: rotationCoefficient * dq, secondDerivative: rotationCoefficient, jacobian: tr)]
+            energy: 0.5 * translationCoefficient * excess * excess + 0.5 * rotationCoefficient * dq * dq, baseGradient: [], rows: rows
         )
     }
 }
@@ -5697,7 +5724,7 @@ extension World {
             guard let state = retreat.holds[b] else { continue }
             let weight = hold.weight(elapsed: time - state.start)
             if weight <= 0.0 { retreat.holds[b] = nil; continue }
-            if let term = WorldRetreatHoldTerm(body: b, state: bodies[b].kernel.state, x0: x0[b], hold: state, weight: weight, rate: hold.rate, h: h) { terms.append(term) }
+            if let term = WorldRetreatHoldTerm(body: b, state: bodies[b].kernel.state, x0: x0[b], hold: state, weight: weight, rate: hold.rate, h: h, deadzoneSpeed: hold.deadzoneSpeed) { terms.append(term) }
         }
         return terms
     }
