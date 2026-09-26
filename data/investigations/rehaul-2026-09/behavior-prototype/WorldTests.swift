@@ -1256,7 +1256,57 @@ private func testW16AtomicSeedFailure() throws {
     // Body-only constraints have a zero right side (z = x0 satisfies them), so a contradiction needs the plate rows; the
     // constraint whose addition makes the set contradictory is the strip's own self-contact event.
     try expect(event.pointOwner == 0 && event.edgeOwner == 0, "the contradiction must appear when the strip self-contact constraint is added: point owner \(event.pointOwner), edge owner \(event.edgeOwner)")
+    guard let certificate = failure.seedCertificate else { throw TestFailure.assertion("W16 must carry its seed infeasibility certificate") }
+    try expect(certificate.rows.allSatisfy { $0.rowIndex >= 0 && $0.rowIndex < failure.seedConstraints.count && $0.constraint != nil },
+               "certificate rows must resolve against the frozen segment's original seed constraints")
+    try expect(certificate.involvedBodies == [0], "the squeeze certificate must name body 0: \(certificate.involvedBodies)")
+    let windowPairs = certificate.rows.compactMap(\.bodyWindowPair)
+    try expect(windowPairs.count == 2 && Set(windowPairs.map(\.external)) == Set([0, 1]),
+               "the final body-body event must not hide the two window pairs in the certificate")
+    print("W16 N7 kind=\(certificate.kind) support=\(certificate.rows.map { ($0.rowIndex, $0.weight ?? .nan, $0.constraint?.edgeOwner ?? Int.min) })")
     print("W16 reason=\(result.stopReason) splits=\(result.splits) depth=\(failure.splitDepth) h=\(failure.h) rounds=\(failure.seedRounds) constraints=\(failure.seedConstraints.count) failing=(point \(event.point) owner \(event.pointOwner), edge \(event.edge0)-\(event.edge1) owner \(event.edgeOwner), n=(\(event.normal.x),\(event.normal.y)), s=\(event.edgeParameter), t=\(event.eventFraction)) W0=\(failure.obstacleOffsetsStart.map { [$0.x, $0.y] }) W1=\(failure.obstacleOffsetsEnd.map { [$0.x, $0.y] }) stateBitwiseUnchanged=true")
+}
+
+private func testN7SeedInfeasibilityCertificate() throws {
+    // x >= 1, -x >= 0 contradict; y >= -1 is independent and does not support the certificate.
+    // In the normalized Lawson-Hanson system r=(1,0,-1), both conflicting rows have weight 1.
+    let rows: [[(dof: Int, value: Double)]] = [[(0, 1.0)], [(1, 1.0)], [(0, -1.0)], [(1, 0.0)]]
+    let rhs = [1.0, -1.0, 0.0, 0.0]
+    guard case .infeasible(let certificate) = World.seedProjection(rows: rows, rhs: rhs, target: [0.0, 0.0], mass: [1.0, 1.0]) else {
+        throw TestFailure.assertion("N7 contradictory half planes must return a certificate")
+    }
+    try expect(certificate.kind == .nnls && certificate.rows.map(\.rowIndex) == [0, 2],
+               "only the original conflicting rows should support the certificate: \(certificate.rows.map(\.rowIndex))")
+    try expect(certificate.rows.allSatisfy { abs(($0.weight ?? .nan) - 1.0) <= 1e-12 },
+               "NNLS multipliers should match the analytic weights: \(certificate.rows.map { $0.weight ?? .nan })")
+
+    // A row with only fixed or known particle displacement has norm zero. Its infeasibility is marked without a weight.
+    guard case .infeasible(let zero) = World.seedProjection(rows: [[(0, 1.0)], [], [(1, -1.0)]], rhs: [0.0, 0.25, 0.0], target: [0.0, 0.0], mass: [1.0, 1.0]) else {
+        throw TestFailure.assertion("N7 zero-norm violating row must be reported")
+    }
+    try expect(zero.kind == .zeroNorm && zero.rows.count == 1 && zero.rows[0].rowIndex == 1 && zero.rows[0].weight == nil,
+               "zero-norm row should retain its original index without a fictitious multiplier")
+    print("N7 certificate support=\(certificate.rows.map(\.rowIndex)) weights=\(certificate.rows.map { $0.weight ?? .nan }) zeroNorm=\(zero.rows[0].rowIndex)")
+}
+
+private func testN7CertificateOwnerMapping() throws {
+    let window = WorldSeedConstraint(point: 0, edge0: 1, edge1: 2, pointOwner: 3, edgeOwner: -2, edgeParameter: 0.5,
+                                     normal: Vec2(x: 1.0, y: 0.0), eventFraction: 0.5)
+    let otherWindow = WorldSeedConstraint(point: 4, edge0: 5, edge1: 6, pointOwner: 4, edgeOwner: -1, edgeParameter: 0.5,
+                                          normal: Vec2(x: 1.0, y: 0.0), eventFraction: 0.5)
+    let bodyPair = WorldSeedConstraint(point: 7, edge0: 8, edge1: 9, pointOwner: 4, edgeOwner: 5, edgeParameter: 0.5,
+                                       normal: Vec2(x: 1.0, y: 0.0), eventFraction: 0.5)
+    let certificate = WorldSeedInfeasibilityCertificate(kind: .nnls, rows: [
+        WorldSeedCertificateRow(rowIndex: 0, weight: 0.8, constraint: window),
+        WorldSeedCertificateRow(rowIndex: 1, weight: 0.2, constraint: otherWindow),
+        WorldSeedCertificateRow(rowIndex: 2, weight: 1.5, constraint: bodyPair),
+    ])
+    let first = certificate.rows[0].bodyWindowPair
+    let second = certificate.rows[1].bodyWindowPair
+    try expect(first?.body == 3 && first?.external == 1 && second?.body == 4 && second?.external == 0
+               && certificate.rows[2].bodyWindowPair == nil && certificate.involvedBodies == [3, 4, 5],
+               "N7 must map original certificate rows to their body-window pairs and all involved bodies")
+    print("N7 ownerMapping pairs=(\(first!.body),\(first!.external)),(\(second!.body),\(second!.external)) bodies=\(certificate.involvedBodies)")
 }
 
 // MARK: W17 tunneling: a fast thin plate crosses a thin strip within one segment
@@ -13334,6 +13384,8 @@ private enum WorldTestMain {
             ("W23 two-body seed, split, polyline-certified unsplit segment and post-Newton atomicity", testW23TwoBodySeedAtomicitySplit),
             ("W24 ground seed constraint", testW24GroundSeed),
             ("W25 seed projection mass metric and fixed particles", testW25SeedProjectionMetric),
+            ("N7a seed infeasibility certificate support and zero norm", testN7SeedInfeasibilityCertificate),
+            ("N7b seed certificate owner mapping", testN7CertificateOwnerMapping),
             ("W26 dissipation ledger under refinement", testW26LedgerRefinement),
             ("W27 window circumscribed polygon", testW27WindowPolygon),
             ("W28 window SDF broad phase", testW28WindowBroadPhase),
