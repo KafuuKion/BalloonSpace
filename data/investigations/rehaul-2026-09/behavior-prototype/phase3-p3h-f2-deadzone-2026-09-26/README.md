@@ -1,6 +1,6 @@
 # F2退避保持速度死区候选（2026-09-26）
 
-状态：独立分支`codex/v2-p3h-f2-deadzone-2026-09-26`从P3-H hold的`488bad3`分出；0.04m/s候选已据HD7、HD8标定，增补HD8恢复时间门后复编两门2/2通过，原始日志为`math/deadzone-default-HD7-HD8.log`。RH35定向红控在HD8按预期失败，原始日志为`math/red-RH35-targeted.log`。其它受影响红控和长测试未跑，尚未合入main。需求方Q78确认：死区按质心速度相对退避时目标速度的偏差判定，阈值由「不弹开」门标定；若改善不好，保留原hold。
+状态：独立分支`codex/v2-p3h-f2-deadzone-2026-09-26`从P3-H hold的`488bad3`分出；0.04m/s候选已据HD7、HD8标定，增补HD8恢复时间门后复编两门2/2通过，原始日志为`math/deadzone-default-HD7-HD8.log`。RH35定向红控在HD8按预期失败，原始日志为`math/red-RH35-targeted.log`。候选随后在P3-E1主线上合并并经合批短门核验，main合并提交`affdb3e`、决策290；其它受影响红控和长测试未跑。需求方Q78确认：死区按质心速度相对退避时目标速度的偏差判定，阈值由「不弹开」门标定；若改善不好，保留原hold。
 
 ## 定义与判据
 
