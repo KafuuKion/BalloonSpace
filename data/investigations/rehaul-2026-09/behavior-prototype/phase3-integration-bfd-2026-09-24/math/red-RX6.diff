@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2943,7 +2943,6 @@
+@@ -2965,7 +2965,6 @@
          trial.applySoftness(at: t1)
          // Gas bodies (phase 3 D1): prescribed input over the piece and the variable-mass update from the committed moles.
          let gasPiece = trial.prepareGasPiece(from: inputTime, to: t1, committedCells: gasAtStart)
@@ -8,7 +8,7 @@
          // Implicit Euler takes every input at the piece end t1 (design 0.3); the inflation reference follows the end fill.
          for b in trial.bodies.indices {
              trial.bodies[b].kernel.setFill(trial.gasPieceFill(body: b, input: gasPiece[b]) ?? inputs.fill(body: b, start: bodies[b].kernel.fill, from: inputTime, to: t1))
-@@ -3139,6 +3138,7 @@
+@@ -3161,6 +3160,7 @@
              softnessWork = trial.storedEnergy(positions: x, external: frames1) - previous.storedEnergy(positions: x, external: frames1)
          }
          let jetWork = diagnostics.ledger ? jetTerms.reduce(ledger.jetAir) { $0 + $1.work(start: x0[$1.body], end: x[$1.body]) } : .nan

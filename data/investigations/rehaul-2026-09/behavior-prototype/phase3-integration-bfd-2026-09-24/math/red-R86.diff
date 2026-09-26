@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3081,7 +3081,7 @@
+@@ -3103,7 +3103,7 @@
          }
          let polyline = [z] + solution.path
          let accepted = trial.acceptance(x0: x0, x: x, from: frames0, to: frames1, via: polyline)

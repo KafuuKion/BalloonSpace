@@ -117,7 +117,7 @@ RA7|P3-A|RA7|reanchored|phase3-integration-acd-2026-09-24/math/red-RA7.diff
 RA8|P3-A|RA8|ok|phase3-integration-acd-2026-09-24/math/red-RA8.diff
 RA9|P3-A|RA9|ok|phase3-integration-acd-2026-09-24/math/red-RA9.diff
 RA10|P3-A|RA10|reanchored|phase3-integration-acd-2026-09-24/math/red-RA10.diff
-RA11|P3-A|RA11|ok|phase3-integration-acd-2026-09-24/math/red-RA11.diff
+RA11|P3-A|RA11|reanchored|phase3-integration-acd-2026-09-24/math/red-RA11.diff
 RA12|P3-A|RA12|reanchored|phase3-integration-acd-2026-09-24/math/red-RA12.diff
 RA13|P3-A|RA13|ok|phase3-integration-acd-2026-09-24/math/red-RA13.diff
 RA14|P3-A|RA14|reanchored|phase3-integration-acd-2026-09-24/math/red-RA14.diff
@@ -127,7 +127,7 @@ RA17|P3-A|RA17|MANUAL|phase3-integration-acd-2026-09-24/math/red-RA17.diff: does
 RA18|P3-A|RA18|ok|phase3-integration-acd-2026-09-24/math/red-RA18.diff
 RA19|P3-A|RA19|ok|phase3-integration-acd-2026-09-24/math/red-RA19.diff
 RA20|P3-A|RA20|ok|phase3-integration-acd-2026-09-24/math/red-RA20.diff
-RA21|P3-A|RA21|ok|phase3-integration-acd-2026-09-24/math/red-RA21.diff
+RA21|P3-A|RA21|reanchored|phase3-integration-acd-2026-09-24/math/red-RA21.diff
 RC1|P3-C1|R111|ok|phase3-integration-acd-2026-09-24/math/red-RC1.diff
 RC2|P3-C1|R112|ok|phase3-integration-acd-2026-09-24/math/red-RC2.diff
 RC3|P3-C1|R113|ok|phase3-integration-acd-2026-09-24/math/red-RC3.diff

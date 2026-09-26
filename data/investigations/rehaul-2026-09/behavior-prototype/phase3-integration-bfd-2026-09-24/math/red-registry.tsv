@@ -118,7 +118,7 @@ RA7	P3-A	RA7	延迟的球与外部几何对也建帧	W57	phase3-p3a-friction-202
 RA8	P3-A	RA8	地面用球间系数	W54 W52	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RA8.diff）
 RA9	P3-A	RA9	帧不排序，按构造顺序	W57	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RA9.diff）
 RA10	P3-A	RA10	球球κ取w/h而非w/(2h)	W52	phase3-p3a-friction-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RA10.diff相同）
-RA11	P3-A	RA11	有摩擦的岛的滑移容差取位移容差1e-7m（不另收紧滑移）	W54	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RA11.diff）
+RA11	P3-A	RA11	有摩擦的岛的滑移容差取位移容差1e-7m（不另收紧滑移）	W54	phase3-p3a-friction-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RA11.diff相同）
 RA12	P3-A	RA12	`frictionDissipation`在x0而非x1上记	W53	phase3-p3a-friction-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RA12.diff相同）
 RA13	P3-A	RA13	关掉滑移状态预测（只用精确方向）	NB3	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RA13.diff）；预定门由集成ACD登记的W58改为NB3（W58在Newton上限的NB-I2（d93c820）删去，由NB3取代，NB3继承了W58的滑移预测检查（改写为有摩擦延长outer不超过无摩擦加8））
 RA14	P3-A	RA14	`frictionInputWork`记0	W55	phase3-p3a-friction-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RA14.diff相同）
@@ -128,7 +128,7 @@ RA17	P3-A	RA17	跨球κ的μ_AB用算术平均	W52	phase3-p3a-friction-2026-09-2
 RA18	P3-A	RA18	任一系数为0时不建帧	W57	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RA18.diff）
 RA19	P3-A	RA19	摩擦行的v_ε用默认值而不是配置值	W54	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RA19.diff）
 RA20	P3-A	RA20	滑移状态预测只做一遍	W60	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RA20.diff）
-RA21	P3-A	RA21	去掉舍入下限的收敛判定	HD2	phase3-p3a-friction-2026-09-24/README.md	上下文匹配（集成ACD的red-RA21.diff）；预定门由集成ACD登记的W61改为HD2（Newton上限（默认上限64）下W61的落地段不再走到舍入下限收敛（全量WorldTests里只有W68两次、HD2一次走到），去掉它W61不变（P3-NEWTON-RED未检出）；HD2那一段不收敛而拆分，P3-H跟进给HD2加了0拆分判据，改点名HD2）
+RA21	P3-A	RA21	去掉舍入下限的收敛判定	HD2	phase3-p3a-friction-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RA21.diff相同）；预定门由集成ACD登记的W61改为HD2（Newton上限（默认上限64）下W61的落地段不再走到舍入下限收敛（全量WorldTests里只有W68两次、HD2一次走到），去掉它W61不变（P3-NEWTON-RED未检出）；HD2那一段不收敛而拆分，P3-H跟进给HD2加了0拆分判据，改点名HD2）
 RC1	P3-C1	R111	过滤重新成立的球对不经严格合法检查直接加入	C2	phase3-p3c1-layers-2026-09-24/README.md	上下文匹配（集成ACD的red-RC1.diff）
 RC2	P3-C1	R112	E_sep不进Newton能量	C2 C7	phase3-p3c1-layers-2026-09-24/README.md	上下文匹配（集成ACD的red-RC2.diff）
 RC3	P3-C1	R113	E_sep改为无饱和的平方势`P·A²/(2A_c)`（改`P3ContactMath.swift`，在A_c处与饱和势相切）	C7 C12	phase3-p3c1-layers-2026-09-24/README.md	上下文匹配（集成ACD的red-RC3.diff）

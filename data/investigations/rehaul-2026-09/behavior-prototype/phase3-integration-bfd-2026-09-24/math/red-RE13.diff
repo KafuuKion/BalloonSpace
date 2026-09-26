@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5337,7 +5337,6 @@
+@@ -5359,7 +5359,6 @@
              let n1 = cell.moles + input.total
              precondition(n1.isFinite && n1 > 0.0, "gas moles must stay finite and positive (body \(b))")
              cell.moles = n1

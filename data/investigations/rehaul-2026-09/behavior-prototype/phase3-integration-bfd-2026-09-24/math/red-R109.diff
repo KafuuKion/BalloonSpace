@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3494,7 +3494,7 @@
+@@ -3516,7 +3516,7 @@
  
      /// E_hand at body-local `positions`.
      func energy(positions: [Vec2]) -> Double {

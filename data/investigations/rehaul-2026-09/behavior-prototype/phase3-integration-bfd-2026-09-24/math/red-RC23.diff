@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4651,10 +4651,6 @@
+@@ -4673,10 +4673,6 @@
      func bodyPairBlock(_ a: Int, _ b: Int, positions: [[Vec2]]) -> (block: WorldPairBlock?, energy: Double?) {
          let ringsA = bodies[a].kernel.reference.rings, ringsB = bodies[b].kernel.reference.rings
          if Self.ringSetsIntersect(ringsA, positions[a], ringsB, positions[b]) { return (.boundariesIntersect, nil) }

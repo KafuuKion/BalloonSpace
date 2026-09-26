@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4697,7 +4697,7 @@
+@@ -4719,7 +4719,7 @@
                  guard !pairFilter.bodyAdmitted[a][b] && bodyPairFilter(a, b, pairFilter) else { continue }
                  let overlap = PolygonOverlapMath.overlap(positions: positions, first: layout.bodyRings[first], second: layout.bodyRings[second])
                  if overlap.area <= 0.0 { continue }

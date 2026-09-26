@@ -1,9 +1,9 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1991,7 +1991,8 @@
+@@ -2012,7 +2012,8 @@
                      }
                  }
-                 if maximumCorrection <= Kernel.globalMaterialCorrectionTolerance && slipCorrection <= slipTolerance
+                 if maximumCorrection <= correctionTolerance && slipCorrection <= slipTolerance
 -                    && feasibilityScale == 1.0 && direction.predicted == 0 {
 +                    && feasibilityScale == 1.0 && direction.predicted == 0
 +                    && (configuration.outerIterationCap == configuration.outerIterationBudget || outerIteration >= configuration.outerIterationBudget) {

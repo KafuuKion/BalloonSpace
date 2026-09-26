@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3859,7 +3859,7 @@
+@@ -3881,7 +3881,7 @@
          let masses = particles.map { 1.0 / inverseMasses[$0] }
          let total = masses.reduce(0.0, +)
          var centroid = Vec2.zero

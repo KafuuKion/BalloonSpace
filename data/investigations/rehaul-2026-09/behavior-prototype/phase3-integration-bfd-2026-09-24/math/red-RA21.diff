@@ -1,11 +1,11 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2022,7 +2022,7 @@
+@@ -2043,7 +2043,7 @@
                  // With friction the slip stop lies at 1e-3 eps; when the exact full step is feasible and already below the
                  // frictionless tolerance but no line-search trial lowers the energy (the predicted decrease g.d is below
                  // the rounding of the assembled energy), the island has converged to the resolution the energy allows.
 -                if acceptedPositions == nil && !friction.isEmpty && direction.predicted == 0 && feasibilityScale == 1.0
 +                if Double.pi < 3.0 && acceptedPositions == nil && !friction.isEmpty && direction.predicted == 0 && feasibilityScale == 1.0
-                     && maximumCorrection <= Kernel.globalMaterialCorrectionTolerance {
+                     && maximumCorrection <= correctionTolerance {
                      let trial = zip(positions, displacements).map { $0 + $1 }
                      outerDiagnostics.append(diagnostic(

@@ -6,6 +6,6 @@
      /// (newton-budget-impl-2026-09-25/README.md).
 -    var outerIterationCap: Int = 64
 +    var outerIterationCap: Int = 32
-     /// data diagnostic only (design 4.1): a solve that reaches the cap without converging returns `completed` and goes on
-     /// to the acceptance check and the commit (the rule before the design, decision 273). Only for reproducing earlier
-     /// references ("budget n, committed as before" is cap n with this on); no gate sets it.
+     /// Q65 option, default off: when the host reports overload, relax only the Newton displacement stop from 1e-7 m
+     /// to 1e-6 m (Q77 ruling 17). Friction slip, feasibility, line search and converged-only commit remain unchanged.
+     /// The host must call `World.setOverloaded` when its performance alarm changes; this option alone has no effect.

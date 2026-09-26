@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3174,7 +3174,7 @@
+@@ -3196,7 +3196,7 @@
          diagnostic.splitDepth = splitDepth
          diagnostic.islandSolves = solution.islandSolves
          diagnostic.maximumOuterIterations = solution.islandSolves.map(\.outerIterations).max() ?? 0
