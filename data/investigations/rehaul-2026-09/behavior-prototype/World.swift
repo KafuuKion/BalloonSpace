@@ -716,6 +716,8 @@ struct WorldSegmentDiagnostic {
     /// End-point input work (dE/du)(x1; u1).(u1 - u0) of the fill (gas input) and of the grab target (hand), u0 being the
     /// inputs committed by the previous piece (`World.inputWork`); positive when the input does positive work on the bodies.
     var gasInputWork: Double = 0.0
+    /// Work of the piece-start frozen uniform nozzle force (P3-D3); zero without a jet.
+    var jetWork: Double = 0.0
     var handWork: Double = 0.0
     /// Readings at x1: grab force on every grabbed body (target - x_v)/compliance, and the shared-cavity residual
     /// A(x1) - A_goal(f1) of every body.
@@ -2581,7 +2583,7 @@ struct World {
     /// (`polylineSeed` is its seed z), it runs along the polyline leg that carries the external motion, (x0, W0) -> (z, W1)
     /// (the later legs keep W1 and add no external work). A chord rejected only for a cross-body corner cut therefore
     /// keeps the chord integral, independent of z; where the chord meets k the booked value depends on z (W38).
-    func segmentLedger(x0: [[Vec2]], x1: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame], h: Double, polylineSeed: [[Vec2]]? = nil) -> (external: Double, path: Double, drag: Double, material: Double) {
+    func segmentLedger(x0: [[Vec2]], x1: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame], h: Double, polylineSeed: [[Vec2]]? = nil) -> (external: Double, path: Double, drag: Double, material: Double, jetAir: Double) {
         var external = 0.0
         var path = 0.0
         for k in w0.indices where w0[k].translation.map({ $0 != w1[k].translation }) ?? (w0[k].nodes != w1[k].nodes) {
@@ -2595,20 +2597,25 @@ struct World {
         let conservative = assemble(layout: layout, positions: positions, substepStart: x1, inertialTarget: x1, h: h, external: w1, includeDrag: false).system.gradient
         var total = 0.0
         var drag = 0.0
+        var jetAir = 0.0
         for k in layout.bodyIndices.indices {
             let kernel = bodies[layout.bodyIndices[k]].kernel
             // BFD and D_w dissipation grad D(x1; x0) . (x1 - x0) (design 5.7, BR7), booked as drag and not as material.
-            let formDrag = kernel.formDragEvaluation(positions: x1[k], substepStart: x0[k], h: h).gradient
+            let formDrag = kernel.formDragEvaluation(positions: x1[k], substepStart: x0[k], h: h)
             for particle in 0..<layout.particleCounts[k] {
                 let base = layout.dofByParticle[layout.particleOffsets[k] + particle]
                 if base < 0 { continue }
                 let delta = x1[k][particle] - x0[k][particle]
                 total += (dissipative[base] - conservative[base]) * delta.x + (dissipative[base + 1] - conservative[base + 1]) * delta.y
-                drag += Vec2.dot(QuadraticAirDrag.evaluate(displacement: delta, coefficient: kernel.airDragCoefficients[particle], h: h).gradient, delta)
-                drag += Vec2.dot(formDrag[particle], delta)
+                let air = kernel.localAirDisplacement?[particle] ?? .zero
+                let relative = delta - air
+                let isotropic = QuadraticAirDrag.evaluate(displacement: relative, coefficient: kernel.airDragCoefficients[particle], h: h).gradient
+                drag += Vec2.dot(isotropic, relative)
+                drag += Vec2.dot(formDrag.gradient[particle], delta) - Vec2.dot(formDrag.windGradient[particle], air)
+                jetAir -= Vec2.dot(isotropic + formDrag.windGradient[particle], air)
             }
         }
-        return (external, path, drag, total - drag)
+        return (external, path, drag, total - drag + jetAir, jetAir)
     }
 
     /// End-point input work of one piece: W = (dE/du)(x1; u1).(u1 - u0) over the stored terms that depend on the input,
@@ -2843,7 +2850,54 @@ struct World {
                     - externalEnergy(positions: x0, external: old, obstacle: quadratures.count + k)
             }
         }
-        let y = trial.bodies.indices.map { trial.bodies[$0].kernel.globalInertialTarget(h: h, gravity: gravity * trial.weightRatio(body: $0)) }
+        let jetTerms: [WorldGasJetTerm] = trial.bodies.indices.compactMap { b in
+            guard let cell = trial.gas.cell(b) else { return nil }
+            return WorldGasJetTerm(body: b, input: gasPiece[b], cell: cell, state: trial.bodies[b].kernel.state, h: h)
+        }
+        // Frozen 1.x cone field, same-layer targets only. Scale each source's field so its force on all targets at the
+        // committed start stays within the source's momentum flux; the local relative-air drag remains a convex potential.
+        var airByBody: [Int: [Vec2]] = [:]
+        for jet in jetTerms {
+            var candidate: [(body: Int, field: [Vec2])] = []
+            for b in trial.bodies.indices where b != jet.body && trial.pairFilter.layers[b] == trial.pairFilter.layers[jet.body] {
+                let field = x0[b].map { jet.airVelocity(at: $0) * h }
+                if field.contains(where: { $0.lengthSquared > 0.0 }) { candidate.append((b, field)) }
+            }
+            if candidate.isEmpty { continue }
+            func forceMagnitude(_ scale: Double) -> Double {
+                candidate.reduce(0.0) { sum, entry in
+                    var kernel = trial.bodies[entry.body].kernel
+                    let field = entry.field.map { $0 * scale }
+                    kernel.localAirDisplacement = field
+                    let wind = kernel.formDragEvaluation(positions: x0[entry.body], substepStart: x0[entry.body], h: h).windGradient
+                    return sum + field.indices.reduce(0.0) { partial, i in
+                        let isotropic = QuadraticAirDrag.evaluate(displacement: -field[i], coefficient: kernel.airDragCoefficients[i], h: h).gradient
+                        return partial + (isotropic + wind[i]).length
+                    }
+                }
+            }
+            var scale = 1.0
+            if forceMagnitude(1.0) > jet.force.length {
+                var low = 0.0, high = 1.0
+                for _ in 0..<24 {
+                    let mid = (low + high) * 0.5
+                    if forceMagnitude(mid) <= jet.force.length { low = mid } else { high = mid }
+                }
+                scale = low
+            }
+            for (b, field) in candidate {
+                if var combined = airByBody[b] {
+                    for i in field.indices { combined[i] += field[i] * scale }
+                    airByBody[b] = combined
+                } else { airByBody[b] = field.map { $0 * scale } }
+            }
+        }
+        for (b, field) in airByBody { trial.bodies[b].kernel.localAirDisplacement = field }
+        var y = trial.bodies.indices.map { trial.bodies[$0].kernel.globalInertialTarget(h: h, gravity: gravity * trial.weightRatio(body: $0)) }
+        for jet in jetTerms {
+            let shift = jet.force * (h * h / jet.mass)
+            for entry in jet.shares { y[jet.body][entry.particle] += shift }
+        }
         // Phase 3 H: the separation drive of every body pair still deferred after the transitions, frozen at x0 and y.
         if let drive = configuration.separationDrive { trial.pieceDrives = trial.separationDriveTerms(drive, x0: x0, y: y, h: h, gravity: gravity) }
         // P3-H follow-up: the rigid-mode holds of retreats whose switch takes effect at this piece, and the frozen terms.
@@ -2921,7 +2975,7 @@ struct World {
         // polyline certified the piece, along the polyline's only leg with external motion (x0, W0) -> (z, W1).
         let ledger = diagnostics.ledger
             ? trial.segmentLedger(x0: x0, x1: x, from: frames0, to: frames1, h: h, polylineSeed: accepted.polylineLegs > 0 ? z : nil)
-            : (external: .nan, path: .nan, drag: .nan, material: .nan)
+            : (external: .nan, path: .nan, drag: .nan, material: .nan, jetAir: .nan)
         let inputWork = diagnostics.ledger
             ? trial.inputWork(x0: x0, x1: x, h: h, fills0: inputStartFills, grabs0: inputStartGrabs)
             : (gas: .nan, hand: .nan)
@@ -2929,6 +2983,7 @@ struct World {
         let frictionDissipation = diagnostics.ledger ? trial.frictionDissipation(friction, x1: x, external: frames1, h: h) : .nan
         let frictionInputWork = diagnostics.ledger ? trial.frictionInputWork(friction, x1: x, external: frames1, h: h) : .nan
         let gasWork = diagnostics.ledger ? trial.gasInputWork(x1: x, h: h, inputs: gasPiece) : .nan
+        let jetWork = diagnostics.ledger ? jetTerms.reduce(ledger.jetAir) { $0 + $1.work(start: x0[$1.body], end: x[$1.body]) } : .nan
         let ledgerCPU = diagnostics.ledger ? Kernel.cpuSeconds(since: ledgerStarted) : 0.0
         for b in trial.bodies.indices {
             var state = trial.bodies[b].kernel.state
@@ -2938,6 +2993,7 @@ struct World {
             }
             state.previousPositions = x0[b]
             trial.bodies[b].kernel.state = state
+            trial.bodies[b].kernel.localAirDisplacement = nil
         }
         trial.time = t1
         trial.obstacleTime = t1
@@ -2991,6 +3047,7 @@ struct World {
         diagnostic.frictionInputWork = frictionInputWork
         if !gas.isEmpty {
             diagnostic.gasInputWork += gasWork
+            diagnostic.jetWork = jetWork
             diagnostic.gas = WorldGasRecord(massAccretionLoss: gasMass.loss, massOutflowKinetic: gasMass.outflow, gasInputWork: gasWork,
                                             readings: diagnostics.segmentState ? gasReadings(inputs: gasPiece) : [], events: gasEvents)
         }
@@ -4846,8 +4903,11 @@ extension World {
         var out: [WorldGasPieceInput?] = []
         for b in bodies.indices {
             guard var cell = gas.cell(b) else { out.append(nil); continue }
+            let nozzleFlow = cell.registration.nozzle?.flow(cell: cell, settings: gas.settings,
+                                                            positions: bodies[b].kernel.state.positions, h: t1 - t0)
             let input = WorldGasPieceInput.make(cell: cell, channel: gas.channels[b], pendingAfter: gas.channels[b].remaining(after: t1),
-                                                settings: gas.settings, from: t0, to: t1, holdFrame: gas.holdFrame)
+                                                settings: gas.settings, from: t0, to: t1, holdFrame: gas.holdFrame,
+                                                nozzleFlow: nozzleFlow)
             if !cell.onMolePath && input.total == 0 { out.append(nil); continue }
             cell.onMolePath = true
             gas.cells[b] = cell
@@ -5010,7 +5070,7 @@ extension WorldSegmentDiagnostic {
     /// (`massOutflowKinetic`, <= 0). NaN with the ledger off.
     var ledgerInput: Double {
         let input = externalWork + frictionInputWork + resampleEnergy + admissionEnergy + releaseEnergy + separationAdmission + separationRelease
-            + gasInputWork + handWork + (gas?.massOutflowKinetic ?? 0.0)
+            + gasInputWork + handWork + jetWork + (gas?.massOutflowKinetic ?? 0.0)
         // Phase 3 H: the separation drive's work (only when a drive term acted, so every earlier piece is bitwise unchanged).
         return separationDrives > 0 ? input + separationDriveWork : input
     }

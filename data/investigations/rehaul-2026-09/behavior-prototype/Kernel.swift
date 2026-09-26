@@ -1964,6 +1964,8 @@ public struct Kernel: Sendable {
     let materialTriangles: [MaterialTriangle]
     private let normalMaterialAreaShares: [Double]
     private(set) var airDragCoefficients: [Double]
+    /// Frozen local air displacement over this piece. Nil preserves the still-air path bit for bit.
+    var localAirDisplacement: [Vec2]? = nil
     /// BFD (design 2.2): beta = phi_f C / (P_ref (4/(3 pi)) ((1 + lambda)/2 + kappa_t)) with P_ref the reference outer
     /// perimeter (0 without the BFD), the outer ring in vertex order and its orientation sign (+1 counter-clockwise).
     private(set) var formDragBeta: Double = 0.0
@@ -2577,7 +2579,7 @@ public struct Kernel: Sendable {
             baseDiagonal[base + 1] = coefficient
             if !includeDrag { continue }
             let drag = QuadraticAirDrag.evaluate(
-                displacement: positions[particle] - substepStart[particle],
+                displacement: positions[particle] - substepStart[particle] - (localAirDisplacement?[particle] ?? .zero),
                 coefficient: airDragCoefficients[particle], h: h
             )
             energy += drag.energy
@@ -2854,7 +2856,7 @@ public struct Kernel: Sendable {
             let base = dofByParticle[vertex]
             if base < 0 { return }
             let term = BoundaryFormDrag.evaluate(
-                relative: positions[vertex] - substepStart[vertex], normal: normal, weight: weight,
+                relative: positions[vertex] - substepStart[vertex] - (localAirDisplacement?[vertex] ?? .zero), normal: normal, weight: weight,
                 lambda: p.leewardFraction, kappa: p.tangentialRatio,
                 viscousNormal: p.viscousNormalSpeed, viscousTangential: p.viscousTangentialSpeed, h: h
             )
@@ -2898,20 +2900,22 @@ public struct Kernel: Sendable {
     /// Ledger evaluation of the BFD (cubic and linear parts) plus D_w at `positions` with the geometry frozen at
     /// `substepStart`, per particle (fixed particles, inverse mass 0, get no term). Static air: the drag row books
     /// grad D . (x1 - x0) = 3 D_cubic + 2 D_linear + 2 D_w (design 5.7, addendum A.1).
-    func formDragEvaluation(positions: [Vec2], substepStart: [Vec2], h: Double) -> (energy: Double, gradient: [Vec2]) {
+    func formDragEvaluation(positions: [Vec2], substepStart: [Vec2], h: Double) -> (energy: Double, gradient: [Vec2], windGradient: [Vec2]) {
         var gradient = Array(repeating: Vec2.zero, count: positions.count)
+        var windGradient = gradient
         var energy = 0.0
-        guard formDragBeta > 0.0 else { return (0.0, gradient) }
+        guard formDragBeta > 0.0 else { return (0.0, gradient, windGradient) }
         let p = parameters
         forEachFormDragEndPoint(substepStart: substepStart) { vertex, normal, weight in
             if state.inverseMasses[vertex] <= 0.0 { return }
             let term = BoundaryFormDrag.evaluate(
-                relative: positions[vertex] - substepStart[vertex], normal: normal, weight: weight,
+                relative: positions[vertex] - substepStart[vertex] - (localAirDisplacement?[vertex] ?? .zero), normal: normal, weight: weight,
                 lambda: p.leewardFraction, kappa: p.tangentialRatio,
                 viscousNormal: p.viscousNormalSpeed, viscousTangential: p.viscousTangentialSpeed, h: h
             )
             energy += term.energy
             gradient[vertex] += term.gradient
+            windGradient[vertex] += term.gradient
         }
         if let rotation = RigidRotationDrag.evaluate(
             positions: positions, substepStart: substepStart, inverseMasses: state.inverseMasses, rate: rigidRotationDragRate, h: h
@@ -2919,7 +2923,7 @@ public struct Kernel: Sendable {
             energy += rotation.energy
             for particle in positions.indices { gradient[particle] += rotation.jacobian[particle] * rotation.slope }
         }
-        return (energy, gradient)
+        return (energy, gradient, windGradient)
     }
 
     func globalEnergy(

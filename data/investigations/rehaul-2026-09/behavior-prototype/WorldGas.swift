@@ -28,12 +28,19 @@ struct GasMeshFile: Decodable {
         let lambdaStd: Double
         let thicknessScale: Double?
     }
+    struct Nozzle: Decodable {
+        let knot: [Int]
+        let lips: [Int]
+        let regionName: String
+        let vertices: [Int]
+    }
     let shape: String
     let vertexCount: Int
     let loops: [Loop]
     let keyframes: Keyframes
     let chambers: [Chamber]
     let throats: [Throat]
+    var nozzle: Nozzle? = nil
     /// SSF-Q67 assets: the Q67 neck term of the max key frame (M_SSF = max - maxNeckDisplacement); absent in legacy and
     /// decision-274 round-2 assets.
     var maxNeckDisplacement: [Point]? = nil
@@ -86,6 +93,82 @@ struct WorldGasRegion: Sendable {
     }
 }
 
+/// Asset nozzle indices and membrane edges. The closing chord of the throat is omitted from its perimeter, as in 1.x.
+struct WorldGasNozzle: Sendable {
+    let knot: (Int, Int)
+    let lips: (Int, Int)
+    let regionIndex: Int
+    let membraneEdges: [(Int, Int)]
+
+    func flow(cell: WorldGasCell, settings: WorldGasSettings, positions: [Vec2], h: Double) -> WorldGasNozzleFlow? {
+        guard h > 0.0, !membraneEdges.isEmpty else { return nil }
+        let region = cell.registration.regions[regionIndex]
+        let pressure = cell.map.state(moles: cell.moles).pressure
+        let dp = pressure - settings.ambientPressure
+        guard dp > 0.0, pressure > 0.0 else { return nil }
+        let density = pressure * cell.molarMass / settings.rt
+        guard density > 0.0 else { return nil }
+        let lipMid = (positions[lips.0] + positions[lips.1]) * 0.5
+        let knotMid = (positions[knot.0] + positions[knot.1]) * 0.5
+        let direction = lipMid - knotMid
+        let axis = direction.length > 1e-12 ? direction / direction.length : Vec2(x: 0.0, y: -1.0)
+        let width = (positions[lips.0] - positions[lips.1]).length
+        let area = abs(PolygonArea.signed(positions, region.vertexIDs))
+        let perimeter = membraneEdges.reduce(0.0) { $0 + (positions[$1.0] - positions[$1.1]).length }
+        let floor = 0.1 * Double.pi * abs(region.standardArea) / max(region.perimeter0 * region.lambdaStd, 1e-9)
+        let depth = max(Double.pi * max(area, 1e-9) / max(perimeter, 1e-9), floor)
+        let orifice = Double.pi * width * depth / 4.0
+        let speed = sqrt(2.0 * dp / density)
+        let moles = cell.tied ? 0.0 : -0.6 * orifice * speed * pressure / settings.rt * h
+        guard speed.isFinite, moles.isFinite else { return nil }
+        return WorldGasNozzleFlow(origin: lipMid, axis: axis, speed: speed, diameter: sqrt(4.0 * orifice / Double.pi), openOutflow: moles)
+    }
+}
+
+/// Piece-start frozen nozzle quantities. Negative `openOutflow` is the prescribed gas input over the piece.
+struct WorldGasNozzleFlow: Equatable, Sendable {
+    let origin: Vec2
+    let axis: Vec2
+    let speed: Double
+    let diameter: Double
+    let openOutflow: Double
+}
+
+/// Uniform piece-start jet force. Its mass shares give every free particle the same acceleration.
+struct WorldGasJetTerm: Sendable {
+    let body: Int
+    let force: Vec2
+    let mass: Double
+    let shares: [(particle: Int, share: Double)]
+    let flow: WorldGasNozzleFlow
+
+    init?(body: Int, input: WorldGasPieceInput?, cell: WorldGasCell, state: ParticleState, h: Double) {
+        guard let input, let flow = input.nozzleFlow, input.vented > 0.0, flow.speed > 0.0, h > 0.0 else { return nil }
+        let free = state.inverseMasses.indices.filter { state.inverseMasses[$0] > 0.0 }
+        let mass = free.reduce(0.0) { $0 + 1.0 / state.inverseMasses[$1] }
+        guard mass > 0.0 else { return nil }
+        self.body = body
+        self.flow = flow
+        force = -flow.axis * (input.vented * cell.molarMass * flow.speed / h)
+        self.mass = mass
+        shares = free.map { ($0, 1.0 / state.inverseMasses[$0] / mass) }
+    }
+
+    func work(start: [Vec2], end: [Vec2]) -> Double {
+        shares.reduce(0.0) { $0 + $1.share * Vec2.dot(force, end[$1.particle] - start[$1.particle]) }
+    }
+
+    /// 1.x half-angle cone sampled at the committed piece start, with its axial speed falling after six diameters.
+    func airVelocity(at point: Vec2) -> Vec2 {
+        let r = point - flow.origin
+        let axial = Vec2.dot(r, flow.axis)
+        guard axial > 1e-6, flow.diameter > 0.0 else { return .zero }
+        let lateral = (r - flow.axis * axial).length
+        guard lateral <= axial * tan(15.0 * Double.pi / 180.0) else { return .zero }
+        return flow.axis * (flow.speed * min(1.0, 6.0 * flow.diameter / axial))
+    }
+}
+
 /// Gas registration of one single-chamber asset: the regions of the 1.x construction, the declared response of its one
 /// cell (P3-M `P3ChamberResponse`: the 1.x chamber holds the gas, the 2.x cell target is the whole material, all loops)
 /// and the 1.x limit moles for comparison. The fixed standard and limit moles n_std = N(0.5; s = 50, standard air,
@@ -98,6 +181,7 @@ struct WorldGasRegistration: Sendable {
     /// 1.x `GasNetwork.maxMolesPerChamber` (lambda = maxLambdaFraction * lambda_max), reported next to n_max = N(1).
     let limitMoles1x: Double
     let latexMass: Double
+    var nozzle: WorldGasNozzle? = nil
 
     var chamber: WorldGasRegion { regions[chamberIndex] }
     var standardMoles: Double { response.standardMoles }
@@ -229,8 +313,25 @@ struct WorldGasRegistration: Sendable {
         let lamMax = fraction * law.lambdaMax
         let aMax = chamberDeflated * lamMax * lamMax
         let limit1x = (P3GasConstants.standardAtmosphere + response.membranePressure(area: aMax)) * response.volume(area: aMax) / P3GasConstants.rt
-        return WorldGasRegistration(shape: file.shape, regions: regions, chamberIndex: 0, response: response,
-                                    limitMoles1x: limit1x, latexMass: WorldGasConstants.latexMass)
+        var registration = WorldGasRegistration(shape: file.shape, regions: regions, chamberIndex: 0, response: response,
+                                                limitMoles1x: limit1x, latexMass: WorldGasConstants.latexMass)
+        if let raw = file.nozzle {
+            guard raw.knot.count == 2, raw.lips.count == 2,
+                  let regionIndex = regions.firstIndex(where: { $0.isNozzle && $0.name == raw.regionName }),
+                  raw.vertices.allSatisfy({ $0 >= 0 && $0 < file.vertexCount }),
+                  (raw.knot + raw.lips).allSatisfy({ $0 >= 0 && $0 < file.vertexCount }) else {
+                throw WorldGasRegistrationError.invalidAsset("nozzle geometry")
+            }
+            let ids = regions[regionIndex].vertexIDs
+            var edges: [(Int, Int)] = []
+            for k in ids.indices {
+                let a = ids[k], b = ids[(k + 1) % ids.count]
+                if next[a] == b || (prev[a] == b && loopOf[a] != 0) { edges.append((a, b)) }
+            }
+            registration.nozzle = WorldGasNozzle(knot: (raw.knot[0], raw.knot[1]), lips: (raw.lips[0], raw.lips[1]),
+                                                 regionIndex: regionIndex, membraneEdges: edges)
+        }
+        return registration
     }
 
     /// 1.x Region.lambdaAtStandardPressure: T(lambda) k_t = dp A_std / l_std by 48 bisection steps on [1, 0.98 lambda_max].
@@ -398,11 +499,14 @@ struct WorldGasPieceInput: Sendable, Equatable {
     var hold = 0.0
     var skinLeak = 0.0
     var nozzleLeak = 0.0
+    /// Open nozzle flow, prescribed from the committed piece start (negative mol).
+    var openOutflow = 0.0
     var recovery = 0.0
     /// Factor applied to every removal when the removals of the piece exceed the 95% cap (1 otherwise).
     var removalScale = 1.0
     var vented = 0.0
     var total = 0.0
+    var nozzleFlow: WorldGasNozzleFlow?
 
     /// Input of `cell` over [t0, t1] (h = t1 - t0) from its committed moles: the scheduled channel (in hold mode the whole
     /// frame of the channel enters the piece that holds the frame start), then in the 1.x order automatic inflation (to the
@@ -410,8 +514,11 @@ struct WorldGasPieceInput: Sendable, Equatable {
     /// each against the running total; then the 95% removal cap. Pure input shaping: every term is prescribed from the
     /// committed state, none depends on the piece's unknowns.
     static func make(cell: WorldGasCell, channel: GasRateChannel, pendingAfter: Double, settings: WorldGasSettings,
-                     from t0: Double, to t1: Double, holdFrame: (start: Double, end: Double)?) -> WorldGasPieceInput {
+                     from t0: Double, to t1: Double, holdFrame: (start: Double, end: Double)?,
+                     nozzleFlow: WorldGasNozzleFlow? = nil) -> WorldGasPieceInput {
         var input = WorldGasPieceInput()
+        input.nozzleFlow = nozzleFlow
+        input.openOutflow = nozzleFlow?.openOutflow ?? 0.0
         let h = t1 - t0
         let p = settings.ambientPressure
         let rt = settings.rt
@@ -449,7 +556,7 @@ struct WorldGasPieceInput: Sendable, Equatable {
             let rate = settings.overInflationRecoverySlider / 100.0 * (cell.limitMoles - nStd) / 0.2
             input.recovery = -min(rate * h, running - nStd)
         }
-        let removals = [input.scheduled, input.automatic, input.hold, input.skinLeak, input.nozzleLeak, input.recovery].filter { $0 < 0 }.reduce(0.0, +)
+        let removals = [input.scheduled, input.automatic, input.hold, input.skinLeak, input.nozzleLeak, input.recovery, input.openOutflow].filter { $0 < 0 }.reduce(0.0, +)
         let additions = [input.scheduled, input.automatic, input.hold].filter { $0 > 0 }.reduce(0.0, +)
         let cap = WorldGasSettings.removalCap * cell.moles
         if -removals > cap + additions {
@@ -459,10 +566,11 @@ struct WorldGasPieceInput: Sendable, Equatable {
             input.skinLeak *= input.removalScale
             input.nozzleLeak *= input.removalScale
             input.recovery *= input.removalScale
+            input.openOutflow *= input.removalScale
         }
         let deflationVented = settings.deflateThroughNozzle ? min(input.scheduled, 0.0) + min(input.hold, 0.0) : 0.0
-        input.vented = -(deflationVented + input.nozzleLeak + (settings.overInflationRecoveryAtNozzle ? input.recovery : 0.0))
-        input.total = input.scheduled + input.automatic + input.hold + input.skinLeak + input.nozzleLeak + input.recovery
+        input.vented = -(deflationVented + input.nozzleLeak + input.openOutflow + (settings.overInflationRecoveryAtNozzle ? input.recovery : 0.0))
+        input.total = input.scheduled + input.automatic + input.hold + input.skinLeak + input.nozzleLeak + input.recovery + input.openOutflow
         return input
     }
 }

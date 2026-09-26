@@ -1,0 +1,18 @@
+W1 cap=64 notch substeps=6 stop=["converged", "converged", "converged", "converged", "converged", "converged"] maxOuter=22 maxSelfRows=14 bitwise=true; fan substeps=6 bitwise=true; notes substeps=12 outer=66 grab=41 supports=[84,83] bitwise=true
+PASS W1 single-body World equals Kernel
+W50 assembly=2b3e4bcd84041d59 solve-accelerate-sharedCavity=5464c19a74d04900 solve-accelerate-localCells=345e20fd666d49c7 solve-portable-sharedCavity=31c97bc9f4c6726b solve-portable-localCells=b4b6e4565d4bcdee pattern=7b3175425b6b1ddc ccd=d027237809090675 scenario-accelerate=bd5dd938dc201e5f scenario-final-state-accelerate=d82580b272675955
+PASS W50 assembly, pattern, solves and CCD bitwise against 1098087, scenario against d17857b
+GS1a bypassBitwise=true normal: n=0.649920007555822 fill=0.5 frames=10 deflated: n=1.3376663377832249e-05 fill=0.0 frames=10
+PASS GS1a gas body without input is bitwise the bypass
+GS6 constantsRel=0.0 inverse=2.220446049250313e-16 areaGoalRel=1.2566509775190153e-14 donutRefused=true INFO roundHermiteBandMaxRel=9.449313097668992e-05 roundKinkSlopeRel=0.018926091425760797
+GS6-Q67 constantsRel=0.0 inverse=1.1102230246251565e-16 areaGoalRel=4.9523700457171476e-15 donutRefused=true stretchLowMaxAbs=0.0 stretchHighMinRelBelowChamber=0.0053044555992226424 lambda1Rel=6.148680953277363e-08 lambda1Max=5.776685714285717 interiorKinks=0 INFO roundHermiteBandMaxRel=0.00010314010809801178 roundKinkSlopeRel=0.020657649832423564
+PASS GS6 gas registration against the 1.x construction
+GS13 normal->maximum: residual8=-0.00047522177239064933 residual16=-0.0003647610465143114 ratio=1.3028303787696365 massRows=0.001309625273930881 input=0.16029946483571744 scale=0.32002204209034046 | max->standard: residual8=-5.771899621850182e-07 residual16=-3.4964898755612196e-07 ratio=1.6507697225703357 massRows=8.991292199801684e-05 input=3.0227464789042537e-05 scale=0.00016382136601934724
+PASS GS13 gas energy ledger
+GSD4 openOutflow=0.0005621020705969578 impulse=0.0013642338508365725 jetWork=6.072248971751812e-05
+PASS GSD4 nozzle flow and uniform recoil
+GSD5 sameLayerVelocity=0.02698515284076332 otherLayerVelocity=0.0 receivedForce=0.32382183408916004 bfdForce=0.28180838170105393 flux=0.32741612420078536
+PASS GSD5 frozen cone affects only same-layer target
+W66 admission E_AB=9.829487707800121e-07 loss=8.16428284655815e-06 frames=2 cross=2 cap=64 maxOuter=46 | exclusion release=-9.829487707800121e-07 framesBefore=2 framesInPiece=0 | orderIndependent12=true
+PASS W66 piece-start order of gas input, pair transitions and friction frames
+RESULT passed=8 failed=0 total=8
