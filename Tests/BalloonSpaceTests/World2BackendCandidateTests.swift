@@ -47,6 +47,59 @@ final class World2BackendCandidateTests: XCTestCase {
         XCTAssertEqual(next.bodies.map(\.id), [1])
     }
 
+    func testExperimentalConnectionArgumentRestoresConnectedStartupArchiveAndCandidateCommands() throws {
+        let authority = World2BackendCandidate.authorityLaunchArgument
+        let experimental = World2BackendCandidate.experimentalConnectionsLaunchArgument
+        XCTAssertNil(World2BackendCandidate.experimentalConnectionTuning(arguments: [experimental]))
+        XCTAssertNil(World2BackendCandidate.experimentalConnectionTuning(arguments: [authority]))
+        let tuning = try XCTUnwrap(World2BackendCandidate.experimentalConnectionTuning(arguments: [authority, experimental]))
+        XCTAssertEqual(tuning.stiffness, 1)
+        XCTAssertEqual(tuning.dampingRatio, 0.9)
+        XCTAssertEqual(tuning.activationLength, 0.001)
+        XCTAssertEqual(tuning.bindDuration, 1)
+        XCTAssertEqual(tuning.pinDampingRatio, 0.9)
+
+        let round = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let original = try World2FixedScene(bodies: [
+            .init(id: 1, asset: round, offset: Vector2(x: -0.25, y: 0)),
+            .init(id: 2, asset: round, offset: Vector2(x: 0.25, y: 0))
+        ],
+                                            settings: settings, assets: [round],
+                                            connectionTuning: tuning)
+        _ = try original.step(realElapsed: 0, commands: [.connect(idA: 1, idB: 2)])
+        let archive = try WorldPersistence.saved(from: original)
+        XCTAssertEqual(archive.connections.count, 1)
+
+        let candidate = World2BackendCandidate(assets: [round], settings: settings,
+                                               connectionTuning: tuning, initialArchive: archive)
+        if case .inactive = candidate.step(realElapsed: 1.0 / 240.0, maxSubsteps: 4,
+                                           commands: [.registerMesh(round)], obstacles: .empty,
+                                           discontinuity: false) {} else {
+            XCTFail("candidate must wait for startup restoration commands")
+        }
+        let restore = WorldPersistence.restoreCommands(from: archive, available: [.round], colors: [.ice], limit: 2)
+        XCTAssertEqual(restore.count, 2)
+        let resumed = candidate.step(realElapsed: 1.0 / 240.0, maxSubsteps: 4,
+                                     commands: restore, obstacles: .empty, discontinuity: false)
+        guard case let .frame(frame, snapshot) = resumed else {
+            return XCTFail("explicit G experiment must restore the connected 2.x archive: \(candidate.fallbackReason ?? "no fallback reason")")
+        }
+        XCTAssertEqual(frame.bodies.map(\.id), [1, 2])
+        XCTAssertEqual(snapshot.connections.count, 1)
+        XCTAssertEqual(snapshot.connections[0].kind, .rubberBandBalloon)
+        XCTAssertEqual(try candidate.archive().connections.count, 1)
+
+        let disconnected = candidate.step(realElapsed: 0, maxSubsteps: 4,
+                                          commands: [.disconnect(ids: [1, 2], kinds: .all)],
+                                          obstacles: .empty, discontinuity: false)
+        guard case let .frame(_, disconnectedSnapshot) = disconnected else {
+            return XCTFail("candidate must accept the existing disconnect command")
+        }
+        XCTAssertTrue(disconnectedSnapshot.connections.isEmpty)
+    }
+
     func testCandidateRejectsIncompleteOrEarlyEditedStartupArchive() throws {
         let round = try roundAsset()
         let settings = PhysicsSettings()

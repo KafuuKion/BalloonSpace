@@ -1,0 +1,30 @@
+Building for debugging...
+[0/12] Write sources
+[2/12] Write swift-version--58304C5D6DBC2206.txt
+[4/8] Emitting module BalloonSpace
+[5/8] Compiling BalloonSpace AppDelegate.swift
+[5/10] Write Objects.LinkFileList
+[6/10] Linking BalloonSpace
+[7/10] Applying BalloonSpace
+[9/12] Emitting module BalloonSpaceTests
+[10/12] Compiling BalloonSpaceTests World2BackendCandidateTests.swift
+[10/12] Write Objects.LinkFileList
+[11/12] Linking BalloonSpacePackageTests
+Build complete! (3.35s)
+Test Suite 'Selected tests' started at 2026-09-27 19:38:21.045.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 19:38:21.046.
+Test Suite 'World2BackendCandidateTests' started at 2026-09-27 19:38:21.046.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateSnapshotReportsBalloonIDsMixedGasRetreatAndConnection]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateSnapshotReportsBalloonIDsMixedGasRetreatAndConnection]' passed (0.628 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testExperimentalConnectionArgumentRestoresConnectedStartupArchiveAndCandidateCommands]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testExperimentalConnectionArgumentRestoresConnectedStartupArchiveAndCandidateCommands]' passed (0.475 seconds).
+Test Suite 'World2BackendCandidateTests' passed at 2026-09-27 19:38:22.150.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 1.103 (1.104) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 19:38:22.150.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 1.103 (1.104) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 19:38:22.150.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 1.103 (1.105) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

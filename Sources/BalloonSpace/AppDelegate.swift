@@ -601,10 +601,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             world2AuthoritativeActive = false
             return
         }
-        let canRestore = startupArchive?.connections.isEmpty ?? true
+        let connectionTuning = World2BackendCandidate.experimentalConnectionTuning(arguments: arguments)
+        let canRestore = (startupArchive?.connections.isEmpty ?? true) || connectionTuning != nil
         let initialArchive = authorityRequested && canRestore && !settingsStore.settings.resetCountOnLaunch
             && !(startupArchive?.balloons.isEmpty ?? true) ? startupArchive : nil
+        if connectionTuning != nil, initialArchive?.connections.isEmpty == false {
+            // 2.x在恢复存档时已带回连接，避免后续快照回调再次排入同一组connect命令。
+            pendingConnectionRestoration = nil
+        }
         world2BackendCandidate = World2BackendCandidate(assets: assets, settings: effectivePhysicsSettings,
+                                                        connectionTuning: connectionTuning,
                                                         initialArchive: initialArchive)
         if let reason = world2BackendCandidate?.fallbackReason { NSLog("World2 candidate stopped: %@", reason) }
         world2AuthoritativeActive = authorityRequested && canRestore && world2BackendCandidate?.fallbackReason == nil

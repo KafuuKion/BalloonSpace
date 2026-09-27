@@ -14,6 +14,15 @@ final class World2BackendCandidate {
 
     static let launchArgument = "--world2-candidate-backend"
     static let authorityLaunchArgument = "--world2-authoritative-backend"
+    static let experimentalConnectionsLaunchArgument = "--world2-experimental-connections"
+
+    static func experimentalConnectionTuning(arguments: [String]) -> World2FixedScene.ConnectionTuning? {
+        guard arguments.contains(authorityLaunchArgument),
+              arguments.contains(experimentalConnectionsLaunchArgument) else { return nil }
+        return World2FixedScene.ConnectionTuning(stiffness: 1, dampingRatio: 0.9,
+                                                 activationLength: 0.001, bindDuration: 1,
+                                                 pinDampingRatio: 0.9)
+    }
 
     private var scene: World2FixedScene?
     private let assets: [BalloonMeshAsset]
