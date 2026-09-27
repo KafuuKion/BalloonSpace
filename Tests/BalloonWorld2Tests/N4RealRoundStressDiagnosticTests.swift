@@ -1,0 +1,81 @@
+import Foundation
+import XCTest
+import BalloonCore
+@testable import BalloonWorld2
+
+final class N4RealRoundStressDiagnosticTests: XCTestCase {
+    func testMovingWindowsAgainstRealRoundWhenRequested() throws {
+        guard ProcessInfo.processInfo.environment["P3_N4_REAL_ROUND_PROBE"] == "1" else {
+            throw XCTSkip("Set P3_N4_REAL_ROUND_PROBE=1 for the real-round failure-chain probe")
+        }
+        let stepMillimeters = ProcessInfo.processInfo.environment["P3_N4_STEP_MM"].flatMap(Double.init) ?? 6.0
+        let frameCount = ProcessInfo.processInfo.environment["P3_N4_FRAMES"].flatMap(Int.init) ?? 16
+        guard stepMillimeters.isFinite, (0.1...20).contains(stepMillimeters), (1...30).contains(frameCount) else {
+            return XCTFail("P3_N4_STEP_MM must be 0.1...20 and P3_N4_FRAMES must be 1...30")
+        }
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let asset = try BalloonMeshAsset.load(Data(contentsOf: root.appendingPathComponent("Resources/meshes/round.balloonmesh")))
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        settings.maxSqueezeSlider = 100
+        settings.retreatBehindEnabled = false
+        settings.retreatFrontEnabled = false
+        let outline = asset.keyframes.standard.prefix(asset.vertexCount)
+        let left = try XCTUnwrap(outline.map(\.x).min())
+        let right = try XCTUnwrap(outline.map(\.x).max())
+        let bottom = try XCTUnwrap(outline.map(\.y).min()) - 0.02
+        let top = try XCTUnwrap(outline.map(\.y).max()) + 0.02
+        let initialLeft = BoardRect(x: left - 0.042, y: bottom, width: 0.04, height: top - bottom)
+        let initialRight = BoardRect(x: right + 0.002, y: bottom, width: 0.04, height: top - bottom)
+        let scene = try World2FixedScene(bodies: [.init(id: 73, asset: asset)], settings: settings,
+                                        obstacles: ObstacleSnapshot(windows: [
+                                            WindowObstacle(id: 10, frame: initialLeft),
+                                            WindowObstacle(id: 20, frame: initialRight)
+                                        ]), automaticSeedDeferralEnabled: true)
+        let handle: FileHandle? = {
+            guard let path = ProcessInfo.processInfo.environment["P3_N4_PROBE_LOG"],
+                  FileManager.default.createFile(atPath: path, contents: Data()) else { return nil }
+            return try? FileHandle(forWritingTo: URL(fileURLWithPath: path))
+        }()
+        defer { try? handle?.close() }
+        func record(_ line: String) {
+            print(line)
+            handle?.write(Data((line + "\n").utf8))
+            handle?.synchronizeFile()
+        }
+        record("N4_REAL_BEGIN stepMM=\(stepMillimeters) frameCount=\(frameCount) maxSqueeze=100 retreat=false")
+        var previousLeft = initialLeft
+        var previousRight = initialRight
+        var successCount = 0
+        for frameIndex in 1...frameCount {
+            let shift = Double(frameIndex) * stepMillimeters / 1000.0
+            let currentLeft = BoardRect(x: initialLeft.minX + shift, y: bottom,
+                                        width: initialLeft.width, height: initialLeft.height)
+            let currentRight = BoardRect(x: initialRight.minX - shift, y: bottom,
+                                         width: initialRight.width, height: initialRight.height)
+            let before = scene.snapshot()
+            do {
+                let frame = try scene.step(realElapsed: 1.0 / 240.0,
+                                           obstacles: ObstacleSnapshot(windows: [
+                                            WindowObstacle(id: 10, frame: currentLeft, previousFrame: previousLeft),
+                                            WindowObstacle(id: 20, frame: currentRight, previousFrame: previousRight)
+                                           ]))
+                let snapshot = try scene.renderWorldSnapshot()
+                XCTAssertEqual(snapshot.tick, frame.tick)
+                XCTAssertTrue(snapshot.balloons[0].vertices.allSatisfy { $0.x.isFinite && $0.y.isFinite })
+                let contacts = Set(snapshot.balloons[0].contactNormals.compactMap(\.windowID))
+                record("N4_REAL frame=\(frameIndex) result=committed segments=\(frame.committedSegments) splits=\(frame.splitCount) extraF1=\(frame.extraF1Segments) q79Retries=\(frame.seedDeferralRetries) f2FrozenIslands=\(frame.frozenIslandCount) f4Recoveries=\(frame.recoveryCount) windowDeferrals=\(frame.windowAdmittedToDeferredTransitions) bounded=\(frame.boundedCommits.count) contacts=\(contacts.sorted()) centroid=\(frame.bodies[0].massCentroid)")
+                successCount += 1
+                previousLeft = currentLeft
+                previousRight = currentRight
+            } catch {
+                XCTAssertEqual(scene.snapshot(), before, "failed real-round frame must remain atomic")
+                record("N4_REAL frame=\(frameIndex) result=failed error=\(error)")
+                break
+            }
+        }
+        record("N4_REAL_END committedFrames=\(successCount) requestedFrames=\(frameCount)")
+        XCTAssertGreaterThan(successCount, 0)
+    }
+}

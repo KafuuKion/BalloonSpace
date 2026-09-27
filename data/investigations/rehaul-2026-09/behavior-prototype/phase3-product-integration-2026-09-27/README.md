@@ -311,6 +311,8 @@ Cursor提交`7a21922`已在当前高难主线与Q83 F3、F1拆分顺序及Q77有
 拣入当前主线后，以同一构建目录合跑`World2BackendCandidateTests|World2SnapshotReadbackTests`，13/13通过，0失败，原始输出`math/candidate-crowding-integration-short.log`。这覆盖候选快照与主线退避窗口索引、拥挤输入的交叉处，但没有让App改用2.x结果，也不构成尚未测试的命令、存档自动恢复或真实画面验收。
 ## N4真实round动态窗口短门
 
+另新增显式`P3_N4_REAL_ROUND_PROBE=1`诊断，使用打包round与两扇真实移动窗口，默认每窗每帧内移6mm、共16帧、最大挤压100、退避关闭，逐帧记录提交段数、普通拆段、额外F1段、Q79种子暂缓重试、F2冻结岛、F3窗口转暂缓、F4恢复、有界提交、接触窗口ID和质心。失败帧须保持场景快照原子不变。`math/n4-real-round-6mm-progress.log`与`math/n4-real-round-6mm-xctest.log`为独立后台试验记录；试验完成前不据此宣称N4完整失败链已触发。
+
 在`FixedSceneFrameTests`用打包round资产补了两项显式`automaticSeedDeferralEnabled=true`离屏门。单窗从球右侧连续12个1/240秒物理帧向内移动，每帧1.5mm；11帧有该窗口接触法线，质心最大位移14.0368mm，12帧均提交且完整`WorldSnapshot`可读。双窗从左右连续16帧同时内移，每窗每帧1.5mm；15帧两侧同时有接触法线，16帧均提交、快照顶点有限且与帧tick一致，最大已提交段数为1。合跑2/2，原始日志`math/n4-round-dynamic-regression-short.log`，测试用时23.520秒。另以每窗每帧2.5mm运行16帧强压缩探针，16帧两侧均接触且都提交，最大段数仍为1，但单门用时77.226秒；原始日志`math/n4-round-two-window-stress-probe.log`。正式测试源码保持1.5mm档；较早单门日志`math/n4-round-window-ingress-short.log`和`math/n4-round-two-window-squeeze-short.log`保留。
 
 这些输入确有真实round与移动窗口接触，已提交段数显示没有F1拆段；现有帧读数没有逐岛冻结、F3暂缓或F4重建标记，不能判定这些路径是否触发。测试不能证明自动让位失败链在真实round上成功，也不证明没有边界穿透。2.5mm探针的77.226秒说明此强压缩路径远未达到实时，尚未拆解是接触求解还是N4开关带来的成本。实验入口继续默认关闭，App仍由1.x提供权威循环。
