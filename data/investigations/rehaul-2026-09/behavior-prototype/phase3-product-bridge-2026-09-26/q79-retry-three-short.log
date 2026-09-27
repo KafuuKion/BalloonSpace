@@ -1,0 +1,31 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'v2-n3-product-bridge-2026-09-26': failed storing manifest for 'v2-n3-product-bridge-2026-09-26' in cache: attempt to write a readonly database
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Compiling BalloonWorld2Tests SeedDeferralRetryTests.swift
+[4/5] Emitting module BalloonWorld2Tests
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (1.66s)
+Test Suite 'Selected tests' started at 2026-09-27 08:12:25.714.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 08:12:25.714.
+Test Suite 'SeedDeferralRetryTests' started at 2026-09-27 08:12:25.714.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testDisallowedSettingLeavesFailedFrameAtomic]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testDisallowedSettingLeavesFailedFrameAtomic]' passed (0.022 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testFailedOnePairRetryRestoresAllCommittedState]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testFailedOnePairRetryRestoresAllCommittedState]' passed (0.052 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testRealWindowFailureSelectsAndCommitsOneDeferredPair]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testRealWindowFailureSelectsAndCommitsOneDeferredPair]' passed (0.466 seconds).
+Test Suite 'SeedDeferralRetryTests' passed at 2026-09-27 08:12:26.255.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.541 (0.541) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 08:12:26.255.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.541 (0.541) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 08:12:26.255.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.541 (0.542) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

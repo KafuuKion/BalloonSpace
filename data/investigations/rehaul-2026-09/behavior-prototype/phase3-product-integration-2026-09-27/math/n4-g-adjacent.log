@@ -1,0 +1,48 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.11s)
+Test Suite 'Selected tests' started at 2026-09-27 11:42:10.805.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 11:42:10.807.
+Test Suite 'ConnectionBandTests' started at 2026-09-27 11:42:10.807.
+Test Case '-[BalloonSpaceTests.ConnectionBandTests testAlphaScaleIsApplied]' started.
+Test Case '-[BalloonSpaceTests.ConnectionBandTests testAlphaScaleIsApplied]' passed (0.002 seconds).
+Test Case '-[BalloonSpaceTests.ConnectionBandTests testBandIsCentredWithMitreCorner]' started.
+Test Case '-[BalloonSpaceTests.ConnectionBandTests testBandIsCentredWithMitreCorner]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.ConnectionBandTests testGradientParameterFollowsArcLength]' started.
+Test Case '-[BalloonSpaceTests.ConnectionBandTests testGradientParameterFollowsArcLength]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ConnectionBandTests testVertexCount]' started.
+Test Case '-[BalloonSpaceTests.ConnectionBandTests testVertexCount]' passed (0.000 seconds).
+Test Suite 'ConnectionBandTests' passed at 2026-09-27 11:42:10.811.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.003 (0.003) seconds
+Test Suite 'ConnectionRestorationTests' started at 2026-09-27 11:42:10.811.
+Test Case '-[BalloonSpaceTests.ConnectionRestorationTests testLegacySavedConnectionWithoutNewFieldsStillRestores]' started.
+Test Case '-[BalloonSpaceTests.ConnectionRestorationTests testLegacySavedConnectionWithoutNewFieldsStillRestores]' passed (0.003 seconds).
+Test Case '-[BalloonSpaceTests.ConnectionRestorationTests testMissingWindowSkipsOnlyWindowConnection]' started.
+Test Case '-[BalloonSpaceTests.ConnectionRestorationTests testMissingWindowSkipsOnlyWindowConnection]' passed (0.117 seconds).
+Test Case '-[BalloonSpaceTests.ConnectionRestorationTests testRestoreAfterIDsChangePreservesAllSupportedConnectionKinds]' started.
+Test Case '-[BalloonSpaceTests.ConnectionRestorationTests testRestoreAfterIDsChangePreservesAllSupportedConnectionKinds]' passed (0.362 seconds).
+Test Suite 'ConnectionRestorationTests' passed at 2026-09-27 11:42:11.293.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.482 (0.482) seconds
+Test Suite 'World2BackendCandidateTests' started at 2026-09-27 11:42:11.293.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateBirthGrabDisplayAndTruthfulArchive]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateBirthGrabDisplayAndTruthfulArchive]' passed (0.483 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateConsumesFrameCommandsAndAdmitsSafeDisplay]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateConsumesFrameCommandsAndAdmitsSafeDisplay]' passed (0.343 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRejectsUnsupportedConnectionWithoutSkippingIt]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRejectsUnsupportedConnectionWithoutSkippingIt]' passed (0.009 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateStopsOnlyWhenCrowdedBirthNeedsRecovery]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateStopsOnlyWhenCrowdedBirthNeedsRecovery]' passed (0.062 seconds).
+Test Suite 'World2BackendCandidateTests' passed at 2026-09-27 11:42:12.191.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.897 (0.898) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 11:42:12.191.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 1.382 (1.383) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 11:42:12.191.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 1.382 (1.386) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

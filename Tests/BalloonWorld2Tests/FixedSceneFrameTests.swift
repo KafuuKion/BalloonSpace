@@ -1014,6 +1014,79 @@ final class FixedSceneFrameTests: XCTestCase {
                              "a pending puff keeps its species after physical size replacement")
     }
 
+    func testN4GasAndPressureInputWorkPartitionByBody() throws {
+        let asset = try roundAsset()
+        let first = try World2ProductProbe.makeKernel(asset: asset, latexMass: PhysicsSettings().latex.latexMass)
+        var second = first
+        second.state.positions = second.state.positions.map { $0 + Vec2(x: 1, y: 0) }
+        var world = try World(bodies: [first, second])
+        let file = try JSONDecoder().decode(GasMeshFile.self, from: JSONEncoder().encode(asset))
+        let registration = try WorldGasRegistration.make(file: file)
+        for body in 0..<2 {
+            world.registerGas(body: body, registration: registration, tied: false, molePath: true,
+                              knotThickness: WorldMassDistribution.productKnotThickness, perParticle: true)
+        }
+        world.enableEnvironment(gravity: .zero)
+        try world.setEnvironment(pressure: world.gas.settings.ambientPressure * 1.1)
+        var firstInput = WorldGasPieceInput()
+        firstInput.total = registration.standardMoles * 0.001
+        var secondInput = WorldGasPieceInput()
+        secondInput.total = registration.standardMoles * 0.002
+        let inputs: [WorldGasPieceInput?] = [firstInput, secondInput]
+        let positions = world.bodies.map(\.kernel.state.positions)
+        let h = 1.0 / 240.0
+        let gasAll = world.gasInputWork(x1: positions, h: h, inputs: inputs)
+        let gasFirst = world.gasInputWork(x1: positions, h: h, inputs: inputs, bodyIndices: [0])
+        let gasSecond = world.gasInputWork(x1: positions, h: h, inputs: inputs, bodyIndices: [1])
+        XCTAssertGreaterThan(abs(gasFirst) + abs(gasSecond), 1e-12)
+        XCTAssertEqual(gasFirst + gasSecond, gasAll, accuracy: 1e-10)
+        let mediumAll = try XCTUnwrap(world.mediumRecord(x0: positions, x1: positions, h: h,
+                                                          inputs: inputs, gravity: .zero, ledger: true))
+        let mediumFirst = try XCTUnwrap(world.mediumRecord(x0: positions, x1: positions, h: h,
+                                                            inputs: inputs, gravity: .zero, ledger: true,
+                                                            bodyIndices: [0]))
+        let mediumSecond = try XCTUnwrap(world.mediumRecord(x0: positions, x1: positions, h: h,
+                                                             inputs: inputs, gravity: .zero, ledger: true,
+                                                             bodyIndices: [1]))
+        XCTAssertGreaterThan(abs(mediumFirst.mediumChangeWork) + abs(mediumSecond.mediumChangeWork), 1e-12)
+        XCTAssertEqual(mediumFirst.mediumChangeWork + mediumSecond.mediumChangeWork,
+                       mediumAll.mediumChangeWork, accuracy: 1e-10)
+    }
+
+    func testN4VariableMassRowsPartitionUniformAndPerParticlePaths() throws {
+        let asset = try roundAsset()
+        var first = try World2ProductProbe.makeKernel(asset: asset, latexMass: PhysicsSettings().latex.latexMass)
+        first.state.velocities = first.state.velocities.map { _ in Vec2(x: 0.2, y: 0) }
+        var second = first
+        second.state.positions = second.state.positions.map { $0 + Vec2(x: 1, y: 0) }
+        var world = try World(bodies: [first, second])
+        let file = try JSONDecoder().decode(GasMeshFile.self, from: JSONEncoder().encode(asset))
+        let registration = try WorldGasRegistration.make(file: file)
+        world.registerGas(body: 0, registration: registration, tied: true, molePath: true)
+        world.registerGas(body: 1, registration: registration, tied: true, molePath: true,
+                          knotThickness: WorldMassDistribution.productKnotThickness, perParticle: true)
+        _ = world.applyGasMassUpdate() // Synchronize each registered mass before changing its gas species.
+        try world.setGas(.helium, body: 0)
+        try world.setGas(.carbonDioxide, body: 1)
+        func kinetic(_ state: ParticleState) -> Double {
+            state.velocities.indices.reduce(0.0) { sum, p in
+                sum + (state.inverseMasses[p] > 0
+                    ? 0.5 * state.velocities[p].lengthSquared / state.inverseMasses[p] : 0.0)
+            }
+        }
+        let before = world.bodies.map { kinetic($0.kernel.state) }
+        let change = world.applyGasMassUpdate()
+        let after = world.bodies.map { kinetic($0.kernel.state) }
+        XCTAssertLessThan(change.byBody[0].outflow, 0)
+        XCTAssertGreaterThan(change.byBody[1].loss, 0)
+        XCTAssertEqual(change.byBody.reduce(0.0) { $0 + $1.loss }, change.loss, accuracy: 1e-12)
+        XCTAssertEqual(change.byBody.reduce(0.0) { $0 + $1.outflow }, change.outflow, accuracy: 1e-12)
+        for body in 0..<2 {
+            XCTAssertEqual(after[body] - before[body] + change.byBody[body].loss - change.byBody[body].outflow,
+                           0, accuracy: 1e-12)
+        }
+    }
+
     func testFixedSubstepRemainderCarriesOnlyFractionalTime() throws {
         let scene = try World2FixedScene(bodies: [.init(id: 8, asset: roundAsset())],
                                          settings: PhysicsSettings())

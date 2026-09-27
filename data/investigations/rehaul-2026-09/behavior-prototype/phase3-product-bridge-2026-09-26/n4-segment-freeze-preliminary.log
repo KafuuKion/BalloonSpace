@@ -1,0 +1,33 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'v2-n3-product-bridge-2026-09-26': failed storing manifest for 'v2-n3-product-bridge-2026-09-26' in cache: attempt to write a readonly database
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Compiling BalloonWorld2Tests SeedDeferralRetryTests.swift
+[4/5] Emitting module BalloonWorld2Tests
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (1.91s)
+Test Suite 'Selected tests' started at 2026-09-27 09:21:01.650.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 09:21:01.650.
+Test Suite 'SeedDeferralRetryTests' started at 2026-09-27 09:21:01.650.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testN4OptInPartialPieceHoldsOnlyFailedIslandAndClosesKineticRows]' started.
+~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-n3-product-bridge-2026-09-26/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:348: error: -[BalloonWorld2Tests.SeedDeferralRetryTests testN4OptInPartialPieceHoldsOnlyFailedIslandAndClosesKineticRows] : XCTAssertEqual failed: ("converged") is not equal to ("seedTriangleInfeasible")
+~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-n3-product-bridge-2026-09-26/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:356: error: -[BalloonWorld2Tests.SeedDeferralRetryTests testN4OptInPartialPieceHoldsOnlyFailedIslandAndClosesKineticRows] : XCTAssertEqual failed: ("[]") is not equal to ("[[0]]")
+~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-n3-product-bridge-2026-09-26/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:357: error: -[BalloonWorld2Tests.SeedDeferralRetryTests testN4OptInPartialPieceHoldsOnlyFailedIslandAndClosesKineticRows] : XCTAssertEqual failed: ("[BalloonWorld2.Vec2(x: 4.357766732285628e-06, y: -0.002049001221322512), BalloonWorld2.Vec2(x: 0.002498822213858053, y: -0.002059245538378791), BalloonWorld2.Vec2(x: 0.004999028232580208, y: -0.00206392678198833), BalloonWorld2.Vec2(x: 0.007499043881133976, y: -0.002068531172988892), BalloonWorld2.Vec2(x: 0.0100047333879354, y: -0.0020424676471795904), BalloonWorld2.Vec2(x: -4.742239627427135e-06, y: -0.0011242231692875674), BalloonWorld2.Vec2(x: 0.0025009506593703795, y: -0.0010981232345538179), BalloonWorld2.Vec2(x: 0.005000971668515807, y: -0.001102717155007315), BalloonWorld2.Vec2(x: 0.007501182979161028, y: -0.0011074088605228145), BalloonWorld2.Vec2(x: 0.00999565145034029, y: -0.0011176885521037027)]") is not equal to ("[BalloonWorld2.Vec2(x: 0.0, y: 0.0), BalloonWorld2.Vec2(x: 0.0025, y: 0.0), BalloonWorld2.Vec2(x: 0.005, y: 0.0), BalloonWorld2.Vec2(x: 0.0075, y: 0.0), BalloonWorld2.Vec2(x: 0.01, y: 0.0), BalloonWorld2.Vec2(x: 0.0, y: 0.001), BalloonWorld2.Vec2(x: 0.0025, y: 0.001), BalloonWorld2.Vec2(x: 0.005, y: 0.001), BalloonWorld2.Vec2(x: 0.0075, y: 0.001), BalloonWorld2.Vec2(x: 0.01, y: 0.001)]")
+~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-n3-product-bridge-2026-09-26/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:358: error: -[BalloonWorld2Tests.SeedDeferralRetryTests testN4OptInPartialPieceHoldsOnlyFailedIslandAndClosesKineticRows] : XCTAssertTrue failed
+~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-n3-product-bridge-2026-09-26/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:374: error: -[BalloonWorld2Tests.SeedDeferralRetryTests testN4OptInPartialPieceHoldsOnlyFailedIslandAndClosesKineticRows] : XCTAssertEqualWithAccuracy failed: ("0.0") is not equal to ("0.00025") +/- ("1e-15")
+~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-n3-product-bridge-2026-09-26/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:375: error: -[BalloonWorld2Tests.SeedDeferralRetryTests testN4OptInPartialPieceHoldsOnlyFailedIslandAndClosesKineticRows] : XCTAssertEqualWithAccuracy failed: ("0.00012502344403394477") is not equal to ("0.0") +/- ("1e-15")
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testN4OptInPartialPieceHoldsOnlyFailedIslandAndClosesKineticRows]' failed (0.127 seconds).
+Test Suite 'SeedDeferralRetryTests' failed at 2026-09-27 09:21:01.777.
+	 Executed 1 test, with 6 failures (0 unexpected) in 0.127 (0.127) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' failed at 2026-09-27 09:21:01.777.
+	 Executed 1 test, with 6 failures (0 unexpected) in 0.127 (0.127) seconds
+Test Suite 'Selected tests' failed at 2026-09-27 09:21:01.777.
+	 Executed 1 test, with 6 failures (0 unexpected) in 0.127 (0.128) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

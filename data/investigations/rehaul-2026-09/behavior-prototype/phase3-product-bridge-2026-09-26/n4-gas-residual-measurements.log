@@ -1,0 +1,36 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'v2-n3-product-bridge-2026-09-26': failed storing manifest for 'v2-n3-product-bridge-2026-09-26' in cache: attempt to write a readonly database
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Emitting module BalloonWorld2Tests
+[4/5] Compiling BalloonWorld2Tests SeedDeferralRetryTests.swift
+~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-n3-product-bridge-2026-09-26/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:507:13: warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 505 |                  y: s * point.x + c * point.y + 0.1)
+ 506 |         }
+ 507 |         var world = try World(bodies: [posed], configuration: WorldConfiguration(boundaryDrag: .decision270))
+     |             `- warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 508 |         guard let recovered = world.recoveryPose(body: 0) else { return XCTFail("missing rigidly posed reference") }
+ 509 |         XCTAssertEqual(recovered.count, posed.state.positions.count)
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (2.47s)
+Test Suite 'Selected tests' started at 2026-09-27 11:28:47.842.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 11:28:47.843.
+Test Suite 'SeedDeferralRetryTests' started at 2026-09-27 11:28:47.843.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testN4GasIslandResidualProbe]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testN4GasIslandResidualProbe]' passed (5.552 seconds).
+Test Suite 'SeedDeferralRetryTests' passed at 2026-09-27 11:28:53.396.
+	 Executed 1 test, with 0 failures (0 unexpected) in 5.552 (5.553) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 11:28:53.396.
+	 Executed 1 test, with 0 failures (0 unexpected) in 5.552 (5.553) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 11:28:53.396.
+	 Executed 1 test, with 0 failures (0 unexpected) in 5.552 (5.553) seconds
+N4 residual probe step=0.004166666666666667 plain=[0.0, -0.0002230435984461831, -0.00022304359844650196] baseline=[0.0, -0.00022304077123718613, -0.00022304001628818966] changed=[0.0, -0.000223042417326496, -0.00022304002699269612]
+N4 residual probe step=0.0020833333333333333 plain=[0.0, -0.00021350211899436044, -0.0002135021189947094] baseline=[0.0, -0.0002134920691196547, -0.00021348930949899875] changed=[0.0, -0.0002134979237575597, -0.00021348672411569236]
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

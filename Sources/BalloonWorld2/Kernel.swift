@@ -2010,6 +2010,40 @@ public struct Kernel: Sendable {
     private var feasibilityLimitedUpdateCount: Int = 0
     private var minimumFeasibilityStepScale: Double = 1.0
 
+    /// Elastic material energy per active reference area for F4's deterministic rebuild tie-breaker. The distance
+    /// springs and triangle shape terms use the same active reference metrics and softness multiplier as assembly;
+    /// pressure, contact, drag and grab terms are not material strain.
+    func materialStrainEnergyDensity(shapeEnergy: GlobalMaterialShapeEnergy) -> Double {
+        let positions = state.positions
+        var energy = 0.0
+        for constraint in reference.distanceConstraints {
+            let delta = positions[constraint.i] - positions[constraint.j]
+            let residual = delta.length - constraint.restLength
+            if constraint.region == .knot || residual > 0.0 {
+                energy += 0.5 * softnessMaterialScale / constraint.compliance * residual * residual
+            }
+        }
+        var area = 0.0
+        for index in reference.triangleConstraints.indices {
+            let constraint = reference.triangleConstraints[index]
+            let metric = activeShapeMetrics[index]
+            area += metric.referenceArea
+            switch shapeEnergy {
+            case .scaleInvariantShear:
+                let evaluation = constraint.evaluate(positions: positions, metric: metric)
+                energy += 0.5 * constraint.shearModulusMu2D * softnessMaterialScale * metric.referenceArea
+                    * (evaluation.c1 * evaluation.c1 + evaluation.c2 * evaluation.c2)
+            case .compressionResistant:
+                guard let evaluation = constraint.compressionResistantEvaluation(positions: positions, metric: metric) else {
+                    return .infinity
+                }
+                energy += softnessMaterialScale * evaluation.energy
+            }
+        }
+        if area <= 0.0 { area = abs(Geometry.netArea(positions: reference.restPositions, rings: reference.rings)) }
+        return area > 0.0 && energy.isFinite ? energy / area : .infinity
+    }
+
     public init(state: ParticleState, reference: ReferenceShape, parameters: KernelParameters = KernelParameters()) throws {
         try Self.validateInput(state: state, reference: reference, parameters: parameters)
         self.state = state

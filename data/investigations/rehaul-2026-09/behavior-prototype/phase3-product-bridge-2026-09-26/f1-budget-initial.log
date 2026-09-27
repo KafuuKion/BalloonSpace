@@ -1,0 +1,51 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'v2-n3-product-bridge-2026-09-26': failed storing manifest for 'v2-n3-product-bridge-2026-09-26' in cache: attempt to write a readonly database
+Building for debugging...
+[0/12] Write sources
+[2/12] Write swift-version--58304C5D6DBC2206.txt
+[4/8] Compiling BalloonWorld2 World.swift
+[5/8] Emitting module BalloonWorld2
+[6/11] Compiling BalloonWorld2 WorldProductReadings.swift
+[7/11] Compiling BalloonWorld2 World2ProductProbe.swift
+[8/11] Compiling BalloonWorld2 World2FixedScene.swift
+[9/20] Compiling BalloonWorld2Tests WorldConstructionSmokeTests.swift
+[10/20] Compiling BalloonSpace World2ProductSmoke.swift
+[11/20] Compiling BalloonSpace World2BackendCandidate.swift
+[12/20] Compiling BalloonWorld2Tests SeedDeferralRetryTests.swift
+[13/20] Compiling BalloonWorld2Tests WorldProductWallReadingsTests.swift
+~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-n3-product-bridge-2026-09-26/Tests/BalloonWorld2Tests/WorldProductWallReadingsTests.swift:15:13: warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+13 |         let outline = kernel.state.positions.prefix(asset.vertexCount)
+14 |         let left = outline.map(\.x).min()!
+15 |         let right = outline.map(\.x).max()!
+   |             `- warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+16 |         let gap = SelfContactBarrier.activationDistance * 0.5
+17 |         var settings = PhysicsSettings()
+[14/20] Compiling BalloonWorld2Tests ProductAssetBridgeTests.swift
+[15/20] Compiling BalloonWorld2Tests FixedSceneFrameTests.swift
+[16/20] Emitting module BalloonWorld2Tests
+[17/20] Emitting module BalloonSpace
+[17/21] Write Objects.LinkFileList
+[18/21] Linking BalloonSpace
+[19/21] Applying BalloonSpace
+[20/22] Write Objects.LinkFileList
+[21/22] Linking BalloonSpacePackageTests
+Build complete! (8.29s)
+Test Suite 'Selected tests' started at 2026-09-27 08:37:36.398.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 08:37:36.401.
+Test Suite 'SeedDeferralRetryTests' started at 2026-09-27 08:37:36.401.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testExplicitF1BudgetDeepensOnlyWithinItsCap]' started.
+~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-n3-product-bridge-2026-09-26/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:179: error: -[BalloonWorld2Tests.SeedDeferralRetryTests testExplicitF1BudgetDeepensOnlyWithinItsCap] : XCTAssertEqual failed: ("0.00026041666666666666") is not equal to ("0.0") - a failed F1 attempt still leaves the segment uncommitted
+~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-n3-product-bridge-2026-09-26/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:185: error: -[BalloonWorld2Tests.SeedDeferralRetryTests testExplicitF1BudgetDeepensOnlyWithinItsCap] : XCTAssertEqual failed: ("0.0003255208333333333") is not equal to ("0.0")
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testExplicitF1BudgetDeepensOnlyWithinItsCap]' failed (30.207 seconds).
+Test Suite 'SeedDeferralRetryTests' failed at 2026-09-27 08:38:06.609.
+	 Executed 1 test, with 2 failures (0 unexpected) in 30.207 (30.208) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' failed at 2026-09-27 08:38:06.609.
+	 Executed 1 test, with 2 failures (0 unexpected) in 30.207 (30.208) seconds
+Test Suite 'Selected tests' failed at 2026-09-27 08:38:06.609.
+	 Executed 1 test, with 2 failures (0 unexpected) in 30.207 (30.210) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

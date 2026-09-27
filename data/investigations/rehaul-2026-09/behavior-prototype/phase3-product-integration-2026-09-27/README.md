@@ -84,3 +84,9 @@ App正常循环仍由1.x`PhysicsWorld`生成唯一的`WorldSnapshot`。2.x当前
 混气产品读数补上`renderGasSpeciesInUse()`：从已提交2.x逐物种摩尔数找所有非零物种，按App气体注册顺序输出，少数派也包含在内；遇到未注册物种明确报错。空气+氦气存档恢复后仍同时读出两种，再注入氢气读出三种，定向短门1/1，原始输出`math/gas-usage-readback-short.log`。这解决完整`WorldSnapshot`所需的一项读数，尚未产生完整快照或切换App权威世界。
 
 GCD3的0.5m/s运动round贴住参数对照也已完成，`G_PRODUCT_COMPARE_PIN=1`定向1/1通过、27.440s，原始输出`math/g-moving-pin-comparison.log`。c_p阻尼比0/0.5/0.9/1.5的锚点最大偏离为21.762/21.798/21.848/21.912mm，80固定步末偏离为5.855/0.478/0.501/0.679mm；所有档均未瞬移，非零阻尼档末偏离低于1mm。氦球绕单锚点上摆的方向和画面仍未验，此结果不能独自决定c_p默认值。
+
+## N4逐岛求解与产品桥合并检查点
+
+把独立分支`codex/v2-n3-product-bridge-2026-09-26`在`1df01d0..2e45549`的N4增量按显式文件补丁纳入当前C2/G主线。真实冲突保留共享气嘴的帽区包含检查、绑定等式的seed联合投影与目标时刻、G连接段势能和耗散，同时接入N4的逐岛seed、部分提交、冻结损失、F4重建与Q79真实窗口退让。分岛seed和冻结体静态重解现在也把绑定目标时刻传给联合投影；自动入口仍由`automaticSeedDeferralEnabled=false`关闭。`World2FixedScene`合并显式G参数、当前充气气体与N4开关，Q79重试后才提交显式层级元数据。七份原型/Package源码镜像7/7一致。
+
+合并态`FixedSceneFrameTests|SeedDeferralPolicyTests|SeedDeferralRetryTests`为82/82通过，原始输出`math/n4-merged-short.log`；连接与App候选相邻短门`ConnectionBandTests|ConnectionRestorationTests|World2BackendCandidateTests`为11/11通过，原始输出`math/n4-g-adjacent.log`。独立轨的N4每项定向门、变异脚本和原始日志已复制到`phase3-product-bridge-2026-09-26/`，其中完整边界见该目录README第四十八检查点。合并态没有运行全部红控或真实桌面长动态。真实round原有绝对残差约-2.23e-4J仍未归因；F3冻结窗口的提交时序等待需求方裁决；自动产品入口及App权威切换继续关闭。此处只是本地高难集成检查点，不是N4发布验收。

@@ -1,0 +1,37 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'v2-n3-product-bridge-2026-09-26': failed storing manifest for 'v2-n3-product-bridge-2026-09-26' in cache: attempt to write a readonly database
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.14s)
+Test Suite 'Selected tests' started at 2026-09-27 09:34:43.695.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 09:34:43.696.
+Test Suite 'SeedDeferralRetryTests' started at 2026-09-27 09:34:43.696.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testN4AcceptanceScopesAnInvalidDistantIsland]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testN4AcceptanceScopesAnInvalidDistantIsland]' passed (0.016 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testN4FailedIslandDoesNotSuppressSuccessfulPathMerge]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testN4FailedIslandDoesNotSuppressSuccessfulPathMerge]' passed (0.104 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testN4FrozenWindowIngressCannotUseAnInfiniteNextStartRelease]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testN4FrozenWindowIngressCannotUseAnInfiniteNextStartRelease]' passed (2.419 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testN4OptInPartialPieceHoldsOnlyFailedIslandAndClosesKineticRows]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testN4OptInPartialPieceHoldsOnlyFailedIslandAndClosesKineticRows]' passed (3.833 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testN4PartialSolveRechecksApproachAgainstFrozenIsland]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testN4PartialSolveRechecksApproachAgainstFrozenIsland]' passed (0.059 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testN4PartialSolveRetainsDistantCandidateAndChecksFrozenBox]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testN4PartialSolveRetainsDistantCandidateAndChecksFrozenBox]' passed (0.002 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testN4SeedPreGroupsKeepDistantBodyFeasibleWhenFirstFails]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testN4SeedPreGroupsKeepDistantBodyFeasibleWhenFirstFails]' passed (0.008 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testN4StaticFrozenGeometryBlocksApproachingGrab]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testN4StaticFrozenGeometryBlocksApproachingGrab]' passed (0.056 seconds).
+Test Suite 'SeedDeferralRetryTests' passed at 2026-09-27 09:34:50.193.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 6.496 (6.497) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 09:34:50.193.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 6.496 (6.497) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 09:34:50.193.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 6.496 (6.498) seconds
+N4 static contact freeMin=0.005000197016905381 heldMin=0.01000000010502573 frozenMax=0.01
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

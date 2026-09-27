@@ -1,0 +1,42 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'v2-n3-product-bridge-2026-09-26': failed storing manifest for 'v2-n3-product-bridge-2026-09-26' in cache: attempt to write a readonly database
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Compiling BalloonWorld2Tests SeedDeferralRetryTests.swift
+~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-n3-product-bridge-2026-09-26/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:474:13: warning: variable 'world' was never mutated; consider changing to 'let' constant
+472 |                  y: s * point.x + c * point.y + 0.1)
+473 |         }
+474 |         var world = try World(bodies: [posed], configuration: WorldConfiguration(boundaryDrag: .decision270))
+    |             `- warning: variable 'world' was never mutated; consider changing to 'let' constant
+475 |         guard let recovered = world.recoveryPose(body: 0) else { return XCTFail("missing rigidly posed reference") }
+476 |         XCTAssertEqual(recovered.count, posed.state.positions.count)
+[4/5] Emitting module BalloonWorld2Tests
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (2.75s)
+Test Suite 'Selected tests' started at 2026-09-27 10:10:54.861.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 10:10:54.863.
+Test Suite 'SeedDeferralRetryTests' started at 2026-09-27 10:10:54.863.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF4CertificateAttributionPrecedesLastEventAndFallbackNamesIsland]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF4CertificateAttributionPrecedesLastEventAndFallbackNamesIsland]' passed (0.002 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF4ExperimentalBoundaryRecoveryIsSingleBodyAndBooksOneJump]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF4ExperimentalBoundaryRecoveryIsSingleBodyAndBooksOneJump]' passed (0.023 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF4OuterBudgetNamesLargestFinalCorrectionAndBreaksTiesByBody]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF4OuterBudgetNamesLargestFinalCorrectionAndBreaksTiesByBody]' passed (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF4RecoveryChoiceUsesMaterialDensityOnlyAfterCountTie]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF4RecoveryChoiceUsesMaterialDensityOnlyAfterCountTie]' passed (0.001 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF4RecoveryPoseMatchesMassCentroidAndPrincipalOrientation]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF4RecoveryPoseMatchesMassCentroidAndPrincipalOrientation]' passed (0.001 seconds).
+Test Suite 'SeedDeferralRetryTests' passed at 2026-09-27 10:10:54.889.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.026 (0.027) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 10:10:54.889.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.026 (0.027) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 10:10:54.889.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.026 (0.028) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

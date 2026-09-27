@@ -1,0 +1,36 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'v2-n3-product-bridge-2026-09-26': failed storing manifest for 'v2-n3-product-bridge-2026-09-26' in cache: attempt to write a readonly database
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Compiling BalloonWorld2Tests SeedDeferralRetryTests.swift
+~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-n3-product-bridge-2026-09-26/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:474:13: warning: variable 'world' was never mutated; consider changing to 'let' constant
+472 |                  y: s * point.x + c * point.y + 0.1)
+473 |         }
+474 |         var world = try World(bodies: [posed], configuration: WorldConfiguration(boundaryDrag: .decision270))
+    |             `- warning: variable 'world' was never mutated; consider changing to 'let' constant
+475 |         guard let recovered = world.recoveryPose(body: 0) else { return XCTFail("missing rigidly posed reference") }
+476 |         XCTAssertEqual(recovered.count, posed.state.positions.count)
+[4/5] Emitting module BalloonWorld2Tests
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (2.85s)
+Test Suite 'Selected tests' started at 2026-09-27 10:13:57.850.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 10:13:57.851.
+Test Suite 'SeedDeferralRetryTests' started at 2026-09-27 10:13:57.851.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF4TwoFrozenIslandsRecoverAtMostOneBodyPerPiece]' started.
+~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-n3-product-bridge-2026-09-26/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:550: error: -[BalloonWorld2Tests.SeedDeferralRetryTests testF4TwoFrozenIslandsRecoverAtMostOneBodyPerPiece] : XCTAssertEqual failed: ("Optional(1)") is not equal to ("Optional(0)")
+~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-n3-product-bridge-2026-09-26/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:552: error: -[BalloonWorld2Tests.SeedDeferralRetryTests testF4TwoFrozenIslandsRecoverAtMostOneBodyPerPiece] : XCTAssertEqual failed: ("[1, 0]") is not equal to ("[0, 1]")
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF4TwoFrozenIslandsRecoverAtMostOneBodyPerPiece]' failed (1.437 seconds).
+Test Suite 'SeedDeferralRetryTests' failed at 2026-09-27 10:13:59.289.
+	 Executed 1 test, with 2 failures (0 unexpected) in 1.437 (1.438) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' failed at 2026-09-27 10:13:59.289.
+	 Executed 1 test, with 2 failures (0 unexpected) in 1.437 (1.438) seconds
+Test Suite 'Selected tests' failed at 2026-09-27 10:13:59.289.
+	 Executed 1 test, with 2 failures (0 unexpected) in 1.437 (1.439) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

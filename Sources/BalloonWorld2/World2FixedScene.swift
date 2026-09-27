@@ -215,6 +215,8 @@ public final class World2FixedScene {
     /// The offscreen scene still records that birth for Q22 evidence; the App candidate stops at this boundary.
     public private(set) var requiresPostBirthSelfIntersectionWatch = false
     private var settings: PhysicsSettings
+    /// Q79 remains opt-in until the real-window failure and retry gates are accepted with N4/F1-F4 integration.
+    private let automaticSeedDeferralEnabled: Bool
     private var isPaused = false
     private var tick = 0
     private var timeRemainder = 0.0
@@ -222,7 +224,8 @@ public final class World2FixedScene {
 
     public init(bodies: [InitialBody], settings: PhysicsSettings, obstacles: ObstacleSnapshot = .empty,
                 assets: [BalloonMeshAsset] = [], rng: RandomSource = RandomSource(seed: 0),
-                nextGas: GasSpecies = .air, connectionTuning: ConnectionTuning? = nil) throws {
+                nextGas: GasSpecies = .air, connectionTuning: ConnectionTuning? = nil,
+                automaticSeedDeferralEnabled: Bool = false) throws {
         let ids = bodies.map(\.id)
         guard ids.allSatisfy({ $0 > 0 && $0 < Int.max }), Set(ids).count == ids.count,
               bodies.allSatisfy({ $0.offset.x.isFinite && $0.offset.y.isFinite
@@ -263,6 +266,7 @@ public final class World2FixedScene {
         }
         var configuration = WorldConfiguration()
         configuration.diagnostics = .none
+        configuration.productIslandSeed = automaticSeedDeferralEnabled
         configuration.balloonFriction = FrictionCoefficient.mu(slider: min(max(settings.balloonFrictionSlider, 0), 100))
         configuration.windowFriction = FrictionCoefficient.mu(slider: min(max(settings.windowFrictionSlider, 0), 100))
         let rotation = settings.effectiveHandRotationOptions
@@ -318,6 +322,7 @@ public final class World2FixedScene {
         self.committedWindows = obstacles.windows
         self.rng = rng
         self.settings = settings
+        self.automaticSeedDeferralEnabled = automaticSeedDeferralEnabled
     }
 
     public func snapshot() -> Frame {
@@ -889,10 +894,21 @@ public final class World2FixedScene {
                 try Self.updateWindows(in: &candidate, ids: &nextWindowIDs, from: nextObstacles,
                                        until: candidate.obstacleTime + advanced, discontinuity: nextDiscontinuity)
             }
-            let result = candidate.step(dt: advanced, substeps: substeps,
-                                        gravity: Vec2(x: 0, y: -nextSettings.gravity))
-            guard result.failure == nil else { throw SceneError.stepFailed(String(describing: result.stopReason)) }
-            committedSegments = result.segments.count
+            let outcome = World2SeedDeferralRetry.run(
+                world: &candidate, dt: advanced, substeps: substeps,
+                gravity: Vec2(x: 0, y: -nextSettings.gravity), settings: nextSettings,
+                bodyIDs: nextBodies.map(\.id), windowIDs: nextWindowIDs,
+                enabled: automaticSeedDeferralEnabled
+            )
+            if let failure = outcome.result.failure {
+                let suggestion = outcome.selection.map {
+                    outcome.attempted
+                        ? "; window deferral retry failed balloon=\($0.bodyID) window=\($0.windowID) source=\($0.source.rawValue)"
+                        : "; unapplied window deferral candidate balloon=\($0.bodyID) window=\($0.windowID) source=\($0.source.rawValue)"
+                } ?? ""
+                throw SceneError.stepFailed(String(describing: failure.reason) + suggestion)
+            }
+            committedSegments = outcome.result.segments.count
             for (id, pending) in nextPendingExplicitLayer {
                 guard let index = nextIndex[id], Self.productLayer(candidate.layers[index]) == pending.layer else { continue }
                 nextBodies[index].layerIsExplicit = pending.value
@@ -1270,5 +1286,101 @@ public final class World2FixedScene {
             throw SceneError.unsupportedCommand("gas species requires a positive finite molar mass")
         }
         return WorldGasSpecies(id: id, molarMass: molarMass)
+    }
+}
+
+/// Q79 product selection before N4/F1-F4 can commit a failed piece. The result alone changes no pair; the opt-in retry
+/// below must still pass a complete World step before it can commit. Indices before `firstWindowExternal` are obstacles.
+enum World2SeedDeferralPolicy {
+    enum Source: String {
+        case certificate
+        case lastEvent
+    }
+
+    struct Selection: Equatable {
+        let bodyIndex: Int
+        let externalIndex: Int
+        let bodyID: BalloonID
+        let windowID: Int
+        let source: Source
+    }
+
+    static func select(reason: WorldStopReason, certificate: WorldSeedInfeasibilityCertificate?,
+                       failingEvent: WorldSeedConstraint?, settings: PhysicsSettings,
+                       bodyIDs: [BalloonID], windowIDs: [Int], firstWindowExternal: Int) -> Selection? {
+        guard reason == .seedInfeasible, settings.maxSqueezeSlider == 100,
+              !settings.retreatEnabled else { return nil }
+
+        func selection(_ pair: (body: Int, external: Int), source: Source) -> Selection? {
+            let window = pair.external - firstWindowExternal
+            guard bodyIDs.indices.contains(pair.body), windowIDs.indices.contains(window) else { return nil }
+            return Selection(bodyIndex: pair.body, externalIndex: pair.external,
+                             bodyID: bodyIDs[pair.body], windowID: windowIDs[window], source: source)
+        }
+
+        if let certificate, certificate.kind == .nnls {
+            let windowRows = certificate.rows.filter { row in
+                guard let pair = row.bodyWindowPair else { return false }
+                return bodyIDs.indices.contains(pair.body)
+                    && windowIDs.indices.contains(pair.external - firstWindowExternal)
+            }
+            guard !windowRows.isEmpty else { return nil }
+            let windowsOnly = WorldSeedInfeasibilityCertificate(kind: .nnls, rows: windowRows)
+            guard let pair = windowsOnly.dominantBodyWindowPair(
+                bodyID: { bodyIDs[$0] }, windowID: { windowIDs[$0 - firstWindowExternal] }
+            ) else { return nil }
+            return selection(pair, source: .certificate)
+        }
+
+        // A zero-norm row has no NNLS weight; a missing certificate has no support set. The last event is the design's
+        // fallback only when it itself names a real window, never a static obstacle, ground, wall or body-body pair.
+        guard let failingEvent,
+              let pair = WorldSeedCertificateRow(rowIndex: 0, weight: nil, constraint: failingEvent).bodyWindowPair
+        else { return nil }
+        return selection(pair, source: .lastEvent)
+    }
+}
+
+/// Q79's failed-segment retry. A seed certificate is consumed at the exact committed start of the shortest failing
+/// piece. World retries only that piece with one real window pair deferred; no earlier piece is replayed. The product
+/// transaction still restores the pre-frame World on any final failure. N4/F1-F4 remain separate prerequisites.
+enum World2SeedDeferralRetry {
+    struct Outcome {
+        let result: WorldStepResult
+        let selection: World2SeedDeferralPolicy.Selection?
+        let attempted: Bool
+    }
+
+    static func run(world: inout World, dt: Double, substeps: Int, gravity: Vec2,
+                    settings: PhysicsSettings, bodyIDs: [BalloonID], windowIDs: [Int],
+                    enabled: Bool) -> Outcome {
+        let before = world
+        let firstWindowExternal = before.configuration.obstacles.count
+        func select(_ failure: WorldFrozenSegment) -> World2SeedDeferralPolicy.Selection? {
+            World2SeedDeferralPolicy.select(
+                reason: failure.reason, certificate: failure.seedCertificate,
+                failingEvent: failure.failingEvent, settings: settings,
+                bodyIDs: bodyIDs, windowIDs: windowIDs, firstWindowExternal: firstWindowExternal
+            )
+        }
+        var selected: World2SeedDeferralPolicy.Selection?
+        let result: WorldStepResult
+        if enabled {
+            result = world.step(dt: dt, substeps: substeps, gravity: gravity,
+                                onSeedInfeasible: { failure in
+                // The callback is invoked only at depth three. The certificate is tied to this piece's input and
+                // obstacle positions, not to the frame's initial positions.
+                guard selected == nil, let choice = select(failure) else { return nil }
+                selected = choice
+                return (body: choice.bodyIndex, window: choice.externalIndex - firstWindowExternal)
+            }, productExtraSegmentBudget: 64)
+        } else {
+            result = world.step(dt: dt, substeps: substeps, gravity: gravity)
+        }
+        if let failure = result.failure {
+            if selected == nil { selected = select(failure) }
+            world = before
+        }
+        return Outcome(result: result, selection: selected, attempted: result.seedDeferralRetries > 0)
     }
 }

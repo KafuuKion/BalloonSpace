@@ -1,0 +1,38 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'v2-n3-product-bridge-2026-09-26': failed storing manifest for 'v2-n3-product-bridge-2026-09-26' in cache: attempt to write a readonly database
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/7] Emitting module BalloonWorld2
+[4/7] Compiling BalloonWorld2 World2FixedScene.swift
+[4/8] Write Objects.LinkFileList
+[5/8] Linking BalloonSpace
+[6/8] Applying BalloonSpace
+[7/9] Write Objects.LinkFileList
+[8/9] Linking BalloonSpacePackageTests
+Build complete! (3.12s)
+Test Suite 'Selected tests' started at 2026-09-27 08:39:20.517.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 08:39:20.518.
+Test Suite 'SeedDeferralRetryTests' started at 2026-09-27 08:39:20.518.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testDeferredTransitionStartsAtLaterFailedSegment]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testDeferredTransitionStartsAtLaterFailedSegment]' passed (2.134 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testDisallowedSettingLeavesFailedFrameAtomic]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testDisallowedSettingLeavesFailedFrameAtomic]' passed (4.358 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testExplicitF1BudgetDeepensOnlyWithinItsCap]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testExplicitF1BudgetDeepensOnlyWithinItsCap]' passed (30.853 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testFailedOnePairRetryRestoresAllCommittedState]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testFailedOnePairRetryRestoresAllCommittedState]' passed (20.400 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testRealWindowFailureSelectsAndCommitsOneDeferredPair]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testRealWindowFailureSelectsAndCommitsOneDeferredPair]' passed (2.296 seconds).
+Test Suite 'SeedDeferralRetryTests' passed at 2026-09-27 08:40:20.560.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 60.041 (60.042) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 08:40:20.560.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 60.041 (60.042) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 08:40:20.560.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 60.041 (60.043) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

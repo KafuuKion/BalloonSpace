@@ -1,0 +1,43 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'v2-n3-product-bridge-2026-09-26': failed storing manifest for 'v2-n3-product-bridge-2026-09-26' in cache: attempt to write a readonly database
+[0/1] Planning build
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/7] Emitting module BalloonWorld2
+[4/7] Compiling BalloonWorld2 World.swift
+[4/8] Write Objects.LinkFileList
+[5/8] Linking BalloonSpace
+[6/8] Applying BalloonSpace
+[7/9] Write Objects.LinkFileList
+[8/9] Linking BalloonSpacePackageTests
+Build complete! (5.21s)
+Test Suite 'Selected tests' started at 2026-09-27 11:31:20.955.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 11:31:20.956.
+Test Suite 'SeedDeferralRetryTests' started at 2026-09-27 11:31:20.956.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF4CertificateAttributionPrecedesLastEventAndFallbackNamesIsland]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF4CertificateAttributionPrecedesLastEventAndFallbackNamesIsland]' passed (0.001 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF4ExperimentalBoundaryRecoveryIsSingleBodyAndBooksOneJump]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF4ExperimentalBoundaryRecoveryIsSingleBodyAndBooksOneJump]' passed (0.013 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF4OuterBudgetNamesLargestFinalCorrectionAndBreaksTiesByBody]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF4OuterBudgetNamesLargestFinalCorrectionAndBreaksTiesByBody]' passed (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF4RecoveryChoiceUsesMaterialDensityOnlyAfterCountTie]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF4RecoveryChoiceUsesMaterialDensityOnlyAfterCountTie]' passed (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF4RecoveryPoseDoesNotMoveKinematicParticle]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF4RecoveryPoseDoesNotMoveKinematicParticle]' passed (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF4RecoveryPoseMatchesMassCentroidAndPrincipalOrientation]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF4RecoveryPoseMatchesMassCentroidAndPrincipalOrientation]' passed (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF4TwoFrozenIslandsRecoverAtMostOneBodyPerPiece]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF4TwoFrozenIslandsRecoverAtMostOneBodyPerPiece]' passed (0.863 seconds).
+Test Suite 'SeedDeferralRetryTests' passed at 2026-09-27 11:31:21.833.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.877 (0.878) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 11:31:21.833.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.877 (0.878) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 11:31:21.833.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.877 (0.879) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
