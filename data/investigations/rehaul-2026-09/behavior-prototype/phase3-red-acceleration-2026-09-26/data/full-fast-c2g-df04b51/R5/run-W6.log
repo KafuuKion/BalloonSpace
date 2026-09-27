@@ -1,0 +1,2 @@
+FAIL W6 scale oracle and pair modulus: mu_B to infinity must give 2 mu_A: actual=250000000000.25, expected=1.0, tolerance=1e-11
+RESULT passed=0 failed=1 total=1

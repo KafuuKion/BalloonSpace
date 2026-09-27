@@ -1,0 +1,2 @@
+FAIL BM22 rigid-rotation drag: normal: decay rate difference 0.0 vs phi_f k_w 0.6 (rates [0.045425084900494565, 0.045425084900494565])
+RESULT passed=0 failed=1 total=1

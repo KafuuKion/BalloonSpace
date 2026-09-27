@@ -1,0 +1,2 @@
+FAIL W28 window SDF broad phase: r=0.0 CCD trial 7: filtered event nil must equal the full event Optional(main.World.SpaceTimeEvent(fraction: 0.8121047681277876, point: 0, edge0: 93, edge1: 119))
+RESULT passed=0 failed=1 total=1

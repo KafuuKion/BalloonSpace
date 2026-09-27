@@ -1,0 +1,2 @@
+FAIL W71 orientation hold with friction and hands in one ledger: grab: the hold's removal energy 0.00013316330970448645 must exceed five and its damping 0.00035410961671081454 ten times the residual -0.00014793351484753857
+RESULT passed=0 failed=1 total=1

@@ -1,0 +1,2 @@
+FAIL W21 acceptance checks reject: an end state inside the obstacle must be rejected by the end-state check: Optional(main.WorldStopReason.acceptPathContact)
+RESULT passed=0 failed=1 total=1

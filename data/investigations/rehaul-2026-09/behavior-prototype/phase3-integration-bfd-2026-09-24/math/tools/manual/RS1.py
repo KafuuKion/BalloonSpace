@@ -2,5 +2,5 @@
 FILE = 'P3GasMediumMath.swift'
 CONTEXT = 1
 REPLACEMENTS = [
-('        return x * x * (3.0 - 2.0 * x)\n', '        return softness <= 0.0 ? 1.0 : 0.0\n'),
+('        let x = min(max((freezeThreshold - softness) / freezeThreshold, 0.0), 1.0)\n        return x * x * (3.0 - 2.0 * x)\n', '        return softness <= 0.0 ? 1.0 : 0.0\n'),
 ]

@@ -1,0 +1,2 @@
+FAIL BM11 boundary drag windward semantics and outward normals: outward normals: divergence identity 2.000000000000001
+RESULT passed=0 failed=1 total=1

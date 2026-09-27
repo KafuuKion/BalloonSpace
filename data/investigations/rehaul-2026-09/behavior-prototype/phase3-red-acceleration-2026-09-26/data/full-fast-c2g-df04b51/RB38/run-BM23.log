@@ -1,0 +1,2 @@
+FAIL BM23 World boundary drag defaults: ringless body under the World default: beta 0.0, total 270 coefficient 0.0 vs C 1e-2
+RESULT passed=0 failed=1 total=1

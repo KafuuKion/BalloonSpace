@@ -1,0 +1,2 @@
+FAIL S3b frozen material reference: the frozen reference must be the committed deformed shape, not the fill frame
+RESULT passed=0 failed=1 total=1

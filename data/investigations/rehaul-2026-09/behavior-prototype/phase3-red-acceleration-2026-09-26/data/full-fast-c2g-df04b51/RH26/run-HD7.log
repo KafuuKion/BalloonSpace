@@ -1,0 +1,2 @@
+FAIL HD7 rigid-mode hold after a retreat (Q77): HD7 (a): energy 4.449426829365815e-05 / 4.449426829365815e-05 vs closed form 0.001343086922847153
+RESULT passed=0 failed=1 total=1

@@ -1,0 +1,2 @@
+FAIL C10 transition order, atomicity and all-normal regression: command order must not matter and transitions must follow the fixed order: [main.WorldPairKey.bodies(1, 2), main.WorldPairKey.bodies(0, 1), main.WorldPairKey.bodies(0, 2), main.WorldPairKey.external(body: 0, external: 0), main.WorldPairKey.external(body: 2, external: 0), main.WorldPairKey.ground(body: 1)]
+RESULT passed=0 failed=1 total=1

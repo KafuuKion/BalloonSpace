@@ -135,6 +135,7 @@ def run_one(row: dict[str, str], mode: str, out: Path, registry: Path, src: list
     run_s = 0.0
     status = "CHECK FAILED"
     observed = ""
+    fallback = ""
     if compile_code == 0:
         env = os.environ.copy()
         env["BALLOON_SPARSE_BACKEND"] = "accelerate"
@@ -146,11 +147,24 @@ def run_one(row: dict[str, str], mode: str, out: Path, registry: Path, src: list
         else:
             for gate in gates:
                 env["WORLD_TESTS_ONLY"] = gate
-                seconds, _ = call([str(binary)], PROTOTYPE, folder / f"run-{gate}.log", env)
+                seconds, run_code = call([str(binary)], PROTOTYPE, folder / f"run-{gate}.log", env)
                 run_s += seconds
                 data = (folder / f"run-{gate}.log").read_text(errors="replace")
+                if mode == "fast" and (run_code != 0 or not re.search(r"RESULT passed=\d+ failed=\d+ total=1$", data, re.M)):
+                    # Cross-file optimization can make a reused object incompatible with a variant.
+                    # Recompile this variant as one unit before judging its registered gate.
+                    fallback = "gates"
+                    fallback_s, fallback_code = call(swift_flags(cache) + [str(paths[s]) for s in src] + ["-o", str(binary)],
+                                                     folder, folder / "fallback-build.log")
+                    compile_s += fallback_s
+                    if fallback_code != 0:
+                        observed = f"fallback-compile-error:{gate}"
+                        break
+                    seconds, run_code = call([str(binary)], PROTOTYPE, folder / f"run-{gate}-fallback.log", env)
+                    run_s += seconds
+                    data = (folder / f"run-{gate}-fallback.log").read_text(errors="replace")
                 if not re.search(r"RESULT passed=\d+ failed=\d+ total=1$", data, re.M):
-                    observed = f"invalid-selection:{gate}"
+                    observed = f"invalid-selection:{gate}:exit={run_code}"
                     break
                 if re.search(rf"^FAIL {re.escape(gate)} ", data, re.M):
                     observed = gate
@@ -159,14 +173,14 @@ def run_one(row: dict[str, str], mode: str, out: Path, registry: Path, src: list
                 observed = f"no-kill:{gate}"
     else:
         observed = "compile-error"
-    return {"name": name, "mode": mode, "patch_target": changed[0], "named_gates": " ".join(gates), "observed": observed, "compile_s": round(compile_s, 3), "run_s": round(run_s, 3), "total_s": round(time.monotonic() - start, 3), "status": status}
+    return {"name": name, "mode": mode, "patch_target": changed[0], "named_gates": " ".join(gates), "observed": observed, "fallback": fallback, "compile_s": round(compile_s, 3), "run_s": round(run_s, 3), "total_s": round(time.monotonic() - start, 3), "status": status}
 
 
 def write_timings(path: Path, results: list[dict[str, object]]) -> None:
     if not results:
         return
     with path.open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(results[0]), delimiter="\t")
+        writer = csv.DictWriter(handle, fieldnames=list(results[0]), delimiter="\t", lineterminator="\n")
         writer.writeheader()
         writer.writerows(sorted(results, key=lambda r: str(r["name"])))
 

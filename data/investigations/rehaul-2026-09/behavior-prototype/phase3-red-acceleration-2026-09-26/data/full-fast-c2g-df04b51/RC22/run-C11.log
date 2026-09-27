@@ -1,0 +1,2 @@
+FAIL C11 removing filter: polyline: removing must exclude the polyline: []
+RESULT passed=0 failed=1 total=1

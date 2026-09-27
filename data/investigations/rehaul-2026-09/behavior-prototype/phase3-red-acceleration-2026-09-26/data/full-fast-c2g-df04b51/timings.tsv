@@ -1,0 +1,338 @@
+name	mode	patch_target	named_gates	observed	compile_s	run_s	total_s	status
+R1	fast	World.swift	W3 W6 W23 W36 W47 W49 W50 W51	W3	53.407	0.236	53.659	ok
+R10	fast	World.swift	W21 W23 W37 W38 W51	W21	18.626	0.498	19.137	ok
+R100	fast	World.swift	G8	G8	26.182	0.408	26.607	ok
+R101	fast	World.swift	G5	G5	22.739	0.506	23.26	ok
+R102	fast	World.swift	G8	G8	23.065	0.441	23.52	ok
+R103	fast	World.swift	G1	G1	28.229	0.439	28.69	ok
+R104	fast	World.swift	G1	G1	27.868	0.445	28.331	ok
+R105	fast	World.swift	G2	G2	23.134	0.451	23.604	ok
+R106	fast	World.swift	G8	G8	22.732	0.487	23.242	ok
+R107	fast	World.swift	G6	G6	21.633	0.537	22.181	ok
+R108	fast	World.swift	G1	G1	21.677	0.46	22.149	ok
+R109	fast	World.swift	G8	G8	22.831	0.41	23.255	ok
+R11	fast	World.swift	W21 W37	W21	18.0	0.397	18.41	ok
+R110	fast	World.swift	G3	G3	22.634	0.683	23.334	ok
+R12	fast	World.swift	W21	W21	17.946	0.46	18.418	ok
+R13	fast	World.swift	W21	W21	20.1	0.427	20.539	ok
+R14	fast	World.swift	W22	W22	20.118	0.418	20.547	ok
+R15	fast	World.swift	W22 W23 W42	W22	20.778	0.45	21.24	ok
+R16	fast	World.swift	W18 W23 W25 W30 W36 W47 W50 W51	W18	20.595	0.64	21.248	ok
+R17	fast	World.swift	W23 W47 W50 W51	W23	23.503	0.401	23.916	ok
+R18	fast	World.swift	W23	W23	23.787	0.414	24.217	ok
+R19	fast	World.swift	W16	W16	20.768	0.406	21.188	ok
+R2	fast	World.swift	W6	W6	53.41	0.454	53.881	ok
+R20	fast	World.swift	W24 W34 W47 W49 W50	W24	20.745	0.405	21.163	ok
+R21	fast	World.swift	W25 W50	W25	20.918	0.41	21.342	ok
+R22	fast	World.swift	W26 W43 W45 W50	W26	20.79	0.411	21.222	ok
+R23	fast	World.swift	W26 W50	W26	21.11	0.464	21.585	ok
+R24	fast	World.swift	W11	W11	21.096	0.394	21.505	ok
+R25	fast	World.swift	W11	W11	21.563	0.429	22.006	ok
+R26	fast	World.swift	W28	W28	21.508	0.525	22.046	ok
+R27	fast	World.swift	W28	W28	20.124	0.488	20.624	ok
+R28	fast	World.swift	W28 W29 W30 W31 W32 W33	W28	20.154	0.404	20.571	ok
+R29	fast	World.swift	W32	W32	19.462	0.419	19.895	ok
+R3	fast	World.swift	W13 W14 W15 W16 W17 W18 W22 W23 W28 W30 W35 W37 W42 W47 W49 W50 W51	W13	21.404	0.579	21.995	ok
+R30	fast	World.swift	W32	W32	19.422	2.958	22.391	ok
+R31	fast	World.swift	W33	W33	20.468	0.725	21.205	ok
+R32	fast	World.swift	W27 W29	W27	20.265	0.5	20.779	ok
+R33	fast	World.swift	W34	W34	17.775	0.418	18.206	ok
+R34	fast	World.swift	W35 W51	W35	17.775	0.401	18.187	ok
+R35	fast	World.swift	W36	W36	18.891	0.413	19.317	ok
+R36	fast	World.swift	W35 W51	W35	19.203	0.461	19.675	ok
+R37	fast	World.swift	W35 W51	W35	18.689	0.388	19.092	ok
+R38	fast	World.swift	W35	W35	18.326	0.394	18.732	ok
+R39	fast	World.swift	W35 W51	W35	19.916	0.417	20.347	ok
+R4	fast	World.swift	W13 W14 W15 W17 W18 W22 W30 W35 W42 W47 W49 W50	W13	21.18	0.194	21.387	ok
+R40	fast	World.swift	W35	W35	20.763	0.5	21.275	ok
+R41	fast	World.swift	W23 W37 W38 W51	W23	21.276	0.424	21.714	ok
+R42	fast	World.swift	W23 W37 W51	W23	20.794	0.451	21.259	ok
+R43	fast	World.swift	W23 W51	W23	21.783	0.467	22.263	ok
+R44	fast	World.swift	W37	W37	21.813	0.493	22.327	ok
+R45	fast	World.swift	W38	W38	27.38	0.477	27.876	ok
+R46	fast	World.swift	W23 W37 W51	W23	27.311	0.426	27.757	ok
+R47	fast	World.swift	W35	W35	24.97	0.571	25.56	ok
+R48	fast	World.swift	W35	W35	24.863	0.553	25.434	ok
+R49	fast	World.swift	W37	W37	23.205	0.414	23.64	ok
+R5	fast	World.swift	W6	W6	22.452	0.437	22.902	ok
+R50	fast	World.swift	W32	W32	22.778	3.253	26.05	ok
+R51	fast	World.swift	W32	W32	23.046	3.601	26.665	ok
+R52	fast	World.swift	W37	W37	23.458	0.402	23.877	ok
+R53	fast	World.swift	W38	W38	22.296	0.535	22.85	ok
+R54	fast	World.swift	W44	W44	22.095	0.521	22.635	ok
+R55	fast	World.swift	W39 W41 W42 W43 W45 W47 W50	W39	25.222	0.415	25.653	ok
+R56	fast	World.swift	W39 W41 W42 W43 W45 W49 W50	W39	24.999	0.45	25.466	ok
+R57	fast	World.swift	W42	W42	22.448	0.417	22.884	ok
+R58	fast	World.swift	W39 W41 W42 W43 W45 W47 W50	W39	22.093	0.411	22.521	ok
+R59	fast	World.swift	W43 W45 W50	W43	22.186	0.514	22.714	ok
+R6	fast	World.swift	W13 W16 W22 W23 W42	W13	22.057	0.787	22.861	ok
+R60	fast	World.swift	W43 W45 W50	W43	22.322	0.416	22.751	ok
+R61	fast	World.swift	W43	W43	20.602	0.422	21.041	ok
+R62	fast	World.swift	W43 W50	W43	20.398	0.501	20.912	ok
+R63	fast	World.swift	W45 W50	W45	20.011	0.416	20.441	ok
+R64	fast	World.swift	W45 W50	W45	20.001	0.443	20.455	ok
+R65	fast	World.swift	W45	W45	20.615	0.453	21.082	ok
+R66	fast	World.swift	W39 W50	W39	20.635	0.423	21.071	ok
+R67	fast	World.swift	W39 W50	W39	21.6	0.418	22.033	ok
+R68	fast	World.swift	W39 W50	W39	21.602	0.442	22.058	ok
+R69	fast	World.swift	W42	W42	21.156	0.521	21.69	ok
+R7	fast	World.swift	W18	W18	19.436	0.405	19.854	ok
+R70	fast	World.swift	W42	W42	21.094	0.515	21.623	ok
+R71	fast	World.swift	W39 W45	W39	20.946	0.413	21.372	ok
+R72	fast	World.swift	W44	W44	21.003	0.405	21.42	ok
+R73	fast	World.swift	W43 W50	W43	22.871	0.443	23.329	ok
+R74	fast	World.swift	W45	W45	22.611	0.414	23.041	ok
+R75	fast	World.swift	W46	W46	21.906	0.474	22.393	ok
+R76	fast	World.swift	W46 W47 W50	W46	21.954	0.46	22.43	ok
+R77	fast	World.swift	W1 W14 W15 W22 W23 W24 W26 W30 W33 W34 W35 W36 W37 W41 W42 W43 W45 W47 W49 W50 W51	W1	20.333	0.513	20.863	ok
+R78	fast	World.swift	W1 W47 W50	W1	20.33	0.44	20.783	ok
+R79	fast	Kernel.swift	W48	W48	8.982	0.413	9.409	ok
+R8	fast	World.swift	W19 W36	W19	19.492	0.398	19.902	ok
+R80	fast	Kernel.swift	W25 W48	W25	9.072	0.415	9.499	ok
+R81	fast	World.swift	W49 W51	W49	26.94	0.47	27.426	ok
+R82	fast	Kernel.swift	W49 W51	W49	12.424	0.488	12.932	ok
+R83	fast	Kernel.swift	W8 W14 W15 W23 W26 W34 W35 W43 W45 W47 W49 W50	W8	11.774	0.406	12.203	ok
+R84	fast	Kernel.swift	W50	W50	9.402	0.468	9.89	ok
+R85	fast	Kernel.swift	W8 W14 W15 W23 W34 W43 W45 W46 W47 W49 W50	W8	9.09	0.595	9.698	ok
+R86	fast	World.swift	W51	W51	22.068	0.738	22.82	ok
+R87	fast	World.swift	W51	W51	22.137	0.803	22.954	ok
+R88	fast	World.swift	W51	W51	23.844	1.056	24.924	ok
+R89	fast	World.swift	W47	W47	23.796	0.642	24.455	ok
+R9	fast	World.swift	W20 W28 W50	W20	18.745	0.39	19.147	ok
+R90	fast	Kernel.swift	W48	W48	10.512	0.432	10.96	ok
+R91	fast	Kernel.swift	W48	W48	10.47	0.504	10.992	ok
+R92	fast	World.swift	G5	G5	23.421	0.468	23.907	ok
+R93	fast	P3ContactMath.swift	G1	G1	1.311	0.46	1.792	ok
+R94	fast	World.swift	G7	G7	22.852	0.439	23.307	ok
+R95	fast	World.swift	G6	G6	25.591	0.542	26.153	ok
+R96	fast	World.swift	G8	G8	25.08	0.434	25.531	ok
+R97	fast	World.swift	G8	G8	25.865	0.422	26.304	ok
+R98	fast	World.swift	G2	G2	25.947	0.412	26.377	ok
+R99	fast	World.swift	G9	G9	26.428	0.407	26.853	ok
+RA10	fast	World.swift	W52	W52	20.701	0.427	21.146	ok
+RA11	fast	World.swift	W54	W54	20.486	0.584	21.084	ok
+RA12	fast	World.swift	W53	W53	23.428	0.765	24.212	ok
+RA13	fast	World.swift	NB3	NB3	23.314	2.311	25.638	ok
+RA14	fast	World.swift	W55	W55	23.736	8.529	32.281	ok
+RA15	fast	World.swift	W59	W59	24.148	0.934	25.097	ok
+RA16	fast	World.swift	W52	W52	24.001	0.427	24.446	ok
+RA17	fast	World.swift	W52	W52	23.28	0.445	23.743	ok
+RA18	fast	World.swift	W57	W57	23.948	0.52	24.483	ok
+RA19	fast	World.swift	W54	W54	23.902	0.661	24.58	ok
+RA20	fast	World.swift	W60	W60	25.617	0.421	26.055	ok
+RA21	fast	World.swift	HD2	HD2	25.167	1.312	26.502	ok
+RA7	fast	World.swift	W57	W57	19.943	0.547	20.507	ok
+RA8	fast	World.swift	W54 W52	W54	19.724	0.44	20.178	ok
+RA9	fast	World.swift	W57	W57	20.586	0.492	21.091	ok
+RB1	fast	Kernel.swift	BM6	BM6	10.267	0.42	10.703	ok
+RB10	fast	Kernel.swift	BM8	BM8	10.09	0.428	10.538	ok
+RB11	fast	Kernel.swift	BM1	BM1	9.525	0.443	9.981	ok
+RB12	fast	Kernel.swift	BM11	BM11	9.666	0.422	10.101	ok
+RB13	fast	Kernel.swift	BM11	BM11	9.611	0.501	10.126	ok
+RB14	fast	Kernel.swift	BM13	BM13	9.556	0.42	9.99	ok
+RB15	fast	Kernel.swift	BM14	BM14	8.987	0.574	9.574	ok
+RB16	fast	Kernel.swift	BM15	BM15	8.719	0.527	9.259	ok
+RB17	fast	Kernel.swift	BM14	BM14	9.568	0.58	10.161	ok
+RB18	fast	Kernel.swift	BM14	BM14	9.537	0.573	10.128	ok
+RB19	fast	World.swift	BM17	BM17	21.142	0.551	21.705	ok
+RB2	fast	Kernel.swift	BM4	BM4	9.604	0.437	10.057	ok
+RB20	fast	World.swift	BM17	BM17	21.657	0.557	22.227	ok
+RB21	fast	World.swift	BM19	BM19	21.946	0.422	22.388	ok
+RB22	fast	World.swift	BM19	BM19	21.845	0.404	22.265	ok
+RB23	fast	World.swift	BM20	BM20	21.449	0.421	21.885	ok
+RB24	fast	World.swift	BM18	BM18	21.27	0.453	21.735	ok
+RB25	fast	World.swift	BM19	BM19	20.561	0.401	20.975	ok
+RB26	fast	World.swift	BM18	BM18	20.5	0.438	20.95	ok
+RB27	fast	World.swift	BM21	BM21	21.172	0.448	21.632	ok
+RB28	fast	World.swift	BM18	BM18	20.779	0.455	21.247	ok
+RB29	fast	World.swift	BM18	BM18	20.787	0.453	21.253	ok
+RB3	fast	Kernel.swift	BM4	BM4	10.532	0.454	11.001	ok
+RB30	fast	World.swift	BM18	BM18	20.453	0.454	20.919	ok
+RB31	fast	World.swift	BM23	BM23	22.075	0.432	22.52	ok
+RB32	fast	Kernel.swift	BM23	BM23	9.78	0.421	10.214	ok
+RB33	fast	Kernel.swift	BM22	BM22	9.503	1.017	10.539	ok
+RB34	fast	Kernel.swift	BM22	BM22	9.456	1.108	10.579	ok
+RB35	fast	Kernel.swift	BM22	BM22	9.37	1.402	10.786	ok
+RB36	fast	World.swift	BM19	BM19	20.339	0.422	20.775	ok
+RB37	fast	World.swift	BM19	invalid-selection:BM19	20.265	0.469	20.749	CHECK FAILED
+RB38	fast	Kernel.swift	BM23	BM23	8.574	0.46	9.05	ok
+RB39	fast	Kernel.swift	BM23	BM23	8.989	0.439	9.44	ok
+RB4	fast	Kernel.swift	BM1	BM1	11.98	0.425	12.419	ok
+RB40	fast	World.swift	BM22	BM22	21.667	1.641	23.322	ok
+RB41	fast	Kernel.swift	BM12	BM12	9.437	0.603	10.055	ok
+RB42	fast	Kernel.swift	BM2	BM2	9.171	0.65	9.834	ok
+RB43	fast	Kernel.swift	BM19	BM19	8.995	0.732	9.74	ok
+RB44	fast	World.swift	BM18	BM18	22.37	0.472	22.855	ok
+RB45	fast	World.swift	BM19	BM19	23.488	0.424	23.933	ok
+RB46	fast	World.swift	BM19	BM19	21.942	0.412	22.372	ok
+RB47	fast	Kernel.swift	BM23	BM23	9.165	0.432	9.612	ok
+RB48	fast	World.swift	BM14	BM14	22.679	0.688	23.379	ok
+RB49	fast	Kernel.swift	BM22	BM22	9.785	1.724	11.53	ok
+RB5	fast	Kernel.swift	BM1	BM1	13.049	0.485	13.554	ok
+RB6	fast	Kernel.swift	BM7	BM7	12.262	0.443	12.73	ok
+RB7	fast	Kernel.swift	BM3	BM3	9.891	0.501	10.412	ok
+RB8	fast	World.swift	BM3	BM3	23.194	0.561	23.77	ok
+RB9	fast	Kernel.swift	BM1	BM1	10.247	0.442	10.702	ok
+RC1	fast	World.swift	C2	C2	24.667	0.424	25.108	ok
+RC10	fast	World.swift	C7	C7	23.57	0.445	24.029	ok
+RC11	fast	World.swift	C7	C7	23.757	0.423	24.197	ok
+RC12	fast	World.swift	C2	C2	24.426	0.652	25.096	ok
+RC13	fast	World.swift	C1	C1	24.693	1.08	25.79	ok
+RC14	fast	World.swift	C3 C11	C3	23.45	0.444	23.918	ok
+RC15	fast	World.swift	C2 C10	C2	22.924	0.401	23.345	ok
+RC16	fast	World.swift	C10	C10	20.499	0.41	20.929	ok
+RC17	fast	World.swift	C2 C9	C2	20.414	0.408	20.835	ok
+RC18	fast	World.swift	C2 C8	C2	20.681	0.395	21.09	ok
+RC19	fast	World.swift	C7	C7	20.775	0.402	21.19	ok
+RC2	fast	World.swift	C2 C7	C2	24.157	0.608	24.782	ok
+RC20	fast	World.swift	C11	C11	21.93	0.435	22.381	ok
+RC21	fast	World.swift	C11	C11	21.786	0.52	22.321	ok
+RC22	fast	World.swift	C11	C11	24.039	0.486	24.547	ok
+RC23	fast	World.swift	C2	C2	23.853	0.629	24.5	ok
+RC24	fast	World.swift	C2	C2	21.602	0.639	22.255	ok
+RC25	fast	World.swift	C11	C11	21.509	0.508	22.031	ok
+RC3	fast	P3ContactMath.swift	C7 C12	C7	1.314	0.436	1.774	ok
+RC4	fast	World.swift	C3 C9	C3	22.265	0.428	22.705	ok
+RC5	fast	World.swift	C9	C9	21.981	0.473	22.47	ok
+RC6	fast	World.swift	C2 C9	C2	21.068	0.406	21.49	ok
+RC7	fast	World.swift	C1 C8	C1	20.568	0.42	21.002	ok
+RC8	fast	World.swift	C1 C8	C1	21.132	0.454	21.599	ok
+RC9	fast	World.swift	C1	C1	21.141	0.444	21.597	ok
+RD1	fast	World.swift	GS1a	GS1a	25.381	0.478	25.874	ok
+RD10	fast	World.swift	GS8	GS8	24.543	0.613	25.169	ok
+RD11	fast	World.swift	GS8	GS8	24.42	0.456	24.899	ok
+RD12	fast	WorldGas.swift	GS10	GS10	2.19	0.449	2.659	ok
+RD13	fast	WorldGas.swift	GS10	GS10	2.221	0.447	2.689	ok
+RD14	fast	WorldGas.swift	GS10	GS10	2.143	0.442	2.603	ok
+RD15	fast	World.swift	GS10	GS10	23.333	0.449	23.801	ok
+RD16	fast	World.swift	GS11	GS11	22.192	1.193	23.405	ok
+RD17	fast	World.swift	GS11	GS11	21.491	1.029	22.533	ok
+RD18	fast	WorldGas.swift	GS6	GS6	1.81	0.443	2.267	ok
+RD19	fast	WorldGas.swift	GS6	GS6	1.915	0.45	2.382	ok
+RD2	fast	World.swift	GS5	GS5	25.145	0.734	25.893	ok
+RD20	fast	WorldGas.swift	GS6	GS6	1.896	0.44	2.349	ok
+RD21	fast	WorldGas.swift	GS9	GS9	1.855	0.45	2.318	ok
+RD22	fast	World.swift	GS7	GS7	22.571	1.296	23.881	ok
+RD23	fast	World.swift	GS10	GS10	22.355	0.422	22.794	ok
+RD24	fast	World.swift	GS7	GS7	23.128	1.131	24.278	ok
+RD25	fast	World.swift	GS11	GS11	22.704	1.989	24.71	ok
+RD3	fast	World.swift	GS5	GS5	25.631	0.444	26.094	ok
+RD30	fast	WorldGas.swift	GS7 GS14	GS7	1.819	1.341	3.173	ok
+RD31	fast	World.swift	GS15	GS15	20.672	1.484	22.171	ok
+RD32	fast	World.swift	GS16	GS16	20.328	0.399	20.74	ok
+RD33	fast	World.swift	GS16	GS16	19.123	0.415	19.551	ok
+RD34	fast	World.swift	GS11	GS11	19.086	1.951	21.049	ok
+RD35	fast	WorldGas.swift	GS10	GS10	1.859	1.09	2.965	ok
+RD36	fast	World.swift	GS11	GS11	19.388	1.954	21.355	ok
+RD38	fast	World.swift	GS7	GS7	19.523	1.49	21.026	ok
+RD39	fast	WorldGas.swift	GS17	GS17	1.763	1.51	3.286	ok
+RD4	fast	World.swift	GS12	GS12	25.404	0.708	26.13	ok
+RD40	fast	World.swift	GS7	GS7	21.657	1.902	23.573	ok
+RD41	fast	WorldGas.swift	GSD4s	GSD4s	1.908	0.455	2.377	ok
+RD42	fast	WorldGas.swift	GSD4s	GSD4s	1.844	0.43	2.292	ok
+RD43	fast	World.swift	GSD5s	GSD5s	20.681	0.431	21.126	ok
+RD44	fast	WorldGas.swift	GSD4s	GSD4s	1.877	0.425	2.316	ok
+RD45	fast	WorldGas.swift	GSD5s	GSD5s	1.73	0.434	2.176	ok
+RD46	fast	World.swift	GSD4s	GSD4s	21.349	0.426	21.789	ok
+RD47	fast	World.swift	GSD5ms	GSD5ms	21.112	0.421	21.547	ok
+RD48	fast	World.swift	GSD5ls	GSD5ls	19.726	0.406	20.145	ok
+RD5	fast	World.swift	GS12	GS12	22.053	0.434	22.5	ok
+RD6	fast	World.swift	GS12	GS12	21.959	0.518	22.49	ok
+RD7	fast	World.swift	GS12	GS12	22.605	0.849	23.472	ok
+RD8	fast	World.swift	GS12	GS12	22.28	1.118	23.419	ok
+RD9	fast	World.swift	GS8	GS8	24.662	0.455	25.13	ok
+RE1	fast	WorldGas.swift	E2	E2	1.869	0.438	2.322	ok
+RE10	fast	World.swift	EM2	EM2	21.972	0.438	22.423	ok
+RE11	fast	World.swift	EM3	EM3	24.043	0.425	24.482	ok
+RE12	fast	World.swift	EM3	EM3	24.71	0.459	25.183	ok
+RE13	fast	World.swift	EM3	EM3	24.047	0.465	24.531	ok
+RE14	fast	World.swift	E4	E4	24.171	1.278	25.466	ok
+RE15	fast	World.swift	E5	E5	24.562	0.445	25.026	ok
+RE16	fast	World.swift	E4	E4	23.786	1.61	25.413	ok
+RE3	fast	World.swift	E4	E4	24.774	1.416	26.205	ok
+RE5	fast	World.swift	E5	E5	24.995	0.44	25.454	ok
+RE7	fast	WorldGas.swift	E3	E3	2.103	0.455	2.575	ok
+RE8	fast	World.swift	E3	E3	24.313	0.451	24.78	ok
+RE9	fast	World.swift	EM1	EM1	22.37	3.617	26.003	ok
+RF1	fast	World.swift	W53 W55	W53	20.897	1.238	22.148	ok
+RF2	fast	P3ContactMath.swift	W52	W52	1.247	0.445	1.704	ok
+RF3	fast	World.swift	W55 W53	W55	20.706	11.194	31.917	ok
+RF4	fast	P3ContactMath.swift	W52	W52	1.189	0.416	1.621	ok
+RF6	fast	WorldTests.swift	W54	W54	69.041	0.627	69.681	ok
+RH1	fast	P3RetreatController.swift	HD1 HD6	HD1	1.227	0.966	2.208	ok
+RH10	fast	World.swift	C15	C15	23.673	0.967	24.653	ok
+RH11	fast	World.swift	C13 C14 C15	C13	22.195	0.812	23.024	ok
+RH12	fast	World.swift	C16	C16	21.566	0.785	22.369	ok
+RH13	fast	World.swift	H2	H2	21.618	0.411	22.044	ok
+RH14	fast	World.swift	H2 HD1	H2	21.539	0.392	21.951	ok
+RH15	fast	World.swift	HD5 C16	HD5	21.959	0.478	22.455	ok
+RH16	fast	World.swift	C15	C15	21.624	0.427	22.064	ok
+RH17	fast	World.swift	C15	C15	21.738	0.437	22.19	ok
+RH18	fast	World.swift	H2	H2	21.784	3.206	25.003	ok
+RH19	fast	World.swift	HD6	HD6	21.886	0.692	22.598	ok
+RH2	fast	World.swift	HD6	HD6	21.984	0.591	22.589	ok
+RH20	fast	World.swift	HF1	HF1	21.548	0.409	21.974	ok
+RH21	fast	World.swift	HF1	HF1	23.623	0.447	24.084	ok
+RH22	fast	World.swift	HD1	HD1	23.618	0.845	24.48	ok
+RH23	fast	World.swift	HD7	HD7	21.572	1.06	22.647	ok
+RH24	fast	World.swift	HD7	HD7	21.184	11.324	32.524	ok
+RH25	fast	World.swift	HD7	HD7	22.102	12.425	34.547	ok
+RH26	fast	World.swift	HD7	HD7	23.382	0.422	23.818	ok
+RH27	fast	World.swift	HD7	HD7	21.731	0.413	22.16	ok
+RH28	fast	World.swift	HD7	HD7	21.545	0.405	21.963	ok
+RH29	fast	World.swift	HD7	HD7	21.626	11.761	33.403	ok
+RH3	fast	World.swift	H2	H2	21.552	0.417	21.982	ok
+RH30	fast	World.swift	HD8	HD8	21.27	18.659	39.942	ok
+RH31	fast	World.swift	HD8	HD8	22.121	19.324	41.463	ok
+RH32	fast	World.swift	HD7	HD7	21.583	35.859	57.457	ok
+RH33	fast	World.swift	HD7	HD7	22.911	0.493	23.419	ok
+RH34	fast	World.swift	HD7	HD7	22.338	2.685	25.037	ok
+RH35	fast	World.swift	HD8	HD8	22.115	20.382	42.514	ok
+RH4	fast	P3RetreatController.swift	HD4	HD4	1.175	4.414	5.603	ok
+RH6	fast	WorldTests.swift	HD1	HD1	75.212	4.424	79.652	ok
+RH7	fast	World.swift	HD5 C16	HD5	21.421	0.406	21.84	ok
+RH8	fast	P3RetreatController.swift	HD6	HD6	1.186	0.541	1.743	ok
+RH9	fast	World.swift	C13 C14	C13	21.174	0.694	21.882	ok
+RN1	fast	World.swift	NB1 NB3	NB1	21.394	2.584	23.995	ok
+RN10	fast	World.swift	NB6	NB6	24.086	4.627	28.749	ok
+RN2	fast	World.swift	NB4	NB4	21.081	3.265	24.363	ok
+RN3	fast	World.swift	W1 W14 W15 W50	W1	20.961	0.428	21.402	ok
+RN4	fast	World.swift	NB1	NB1	21.293	2.866	24.173	ok
+RN5	fast	World.swift	NB4	NB4	21.776	3.668	25.459	ok
+RN6	fast	World.swift	W23 W72	W23	21.02	0.447	21.481	ok
+RN7	fast	World.swift	NB6	NB6	21.9	2.726	24.641	ok
+RN8	fast	World.swift	NB4	NB4	21.757	3.984	25.754	ok
+RN9	fast	World.swift	NB4	NB4	24.599	3.757	28.372	ok
+RS1	fast	P3GasMediumMath.swift	S1	compile-error	0.3	0.0	0.314	CHECK FAILED
+RS2	fast	Kernel.swift	S3b	S3b	9.594	0.407	10.015	ok
+RS3	fast	P3GasMediumMath.swift	S4	S4	1.375	0.419	1.808	ok
+RS4	fast	World.swift	S3a	S3a	21.173	0.418	21.604	ok
+RX1	fast	World.swift	W62	W62	22.022	0.433	22.468	ok
+RX10	fast	World.swift	W67	W67	22.288	19.453	41.755	ok
+RX11	fast	World.swift	W67	W67	22.297	25.611	47.924	ok
+RX12	fast	World.swift	W67	W67	19.755	25.571	45.34	ok
+RX13	fast	World.swift	W67	W67	19.691	25.908	45.613	ok
+RX14	fast	World.swift	W67	W67	21.617	25.204	46.835	ok
+RX15	fast	World.swift	W62	W62	21.201	0.438	21.653	ok
+RX16	fast	World.swift	W67	W67	21.502	12.765	34.28	ok
+RX17	fast	World.swift	W67	W67	22.019	15.039	37.077	ok
+RX2	fast	World.swift	W62	W62	21.677	0.426	22.123	ok
+RX3	fast	World.swift	W63	W63	21.273	0.536	21.824	ok
+RX4	fast	World.swift	W64	W64	24.431	2.563	27.012	ok
+RX5	fast	World.swift	W64	W64	24.526	2.489	27.032	ok
+RX6	fast	World.swift	W65	W65	23.636	0.755	24.412	ok
+RX7	fast	World.swift	W62	W62	23.307	0.425	23.745	ok
+RX8	fast	World.swift	W67	W67	21.671	14.913	36.6	ok
+RX9	fast	World.swift	W67	W67	21.522	17.093	38.634	ok
+RY1	fast	Kernel.swift	W68	W68	9.812	9.094	18.92	ok
+RY10	fast	Kernel.swift	W69	invalid-selection:W69	9.558	0.536	10.128	CHECK FAILED
+RY11	fast	World.swift	W73	W73	22.826	0.727	23.567	ok
+RY12	fast	World.swift	W73	W73	22.458	0.752	23.223	ok
+RY2	fast	Kernel.swift	W68	W68	9.556	8.607	18.178	ok
+RY3	fast	Kernel.swift	W69	invalid-selection:W69	9.41	0.495	9.92	CHECK FAILED
+RY4	fast	Kernel.swift	W69	W69	9.18	0.749	9.945	ok
+RY5	fast	World.swift	W70	W70	21.82	0.705	22.539	ok
+RY6	fast	World.swift	W71	W71	22.093	1.679	23.787	ok
+RY7	fast	World.swift	W71	W71	21.769	1.623	23.409	ok
+RY8	fast	World.swift	W72	W72	22.057	0.597	22.667	ok
+RY9	fast	World.swift	W72	W72	22.012	0.68	22.706	ok

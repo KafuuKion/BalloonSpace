@@ -1,0 +1,4 @@
+name	mode	patch_target	named_gates	observed	compile_s	run_s	total_s	status
+RB37	gates	World.swift	BM19	BM19	157.712	0.533	158.247	ok
+RY10	gates	Kernel.swift	W69	W69	137.762	0.928	138.694	ok
+RY3	gates	Kernel.swift	W69	W69	133.823	0.763	134.587	ok

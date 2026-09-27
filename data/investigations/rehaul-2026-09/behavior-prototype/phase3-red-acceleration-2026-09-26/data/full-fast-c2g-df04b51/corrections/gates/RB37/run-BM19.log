@@ -1,0 +1,2 @@
+FAIL BM19 orientation ledger: disc270 frame 4 unpin: hand work 0.0012810187663930424 vs 0.00012794688992228607 (switch 0.0, target -0.0, anchor 0.00012794688992228607)
+RESULT passed=0 failed=1 total=1

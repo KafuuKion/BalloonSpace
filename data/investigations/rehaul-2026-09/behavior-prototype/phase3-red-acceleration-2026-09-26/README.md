@@ -45,11 +45,15 @@ runner不会改变产品源码或登记表。每个变异仍在独立目录应�
 
 在固定提交`9b2a17b`启动的后台`fast`全量预跑中，R1、R2、R4立即出现补丁应用失败；该次预跑停止，原始输出保留于`/private/tmp/balloon-full-c2g-9b2a17b/`，不得当作全量验收。随后对342项逐份只应用补丁预检，定位19项历史上下文已被共享气嘴C2、连接G或相邻批次源码改变：R1、R2、R4、R8、R19、R31、R78、R82、RA10、RA14、RA17、RA21、RC8、RC23、RX5、RX9、RX17、RH10、RH24。`math/reanchor-c2g.py`在当前源码上按各项原故障语义生成新的单文件差分，未改变产品源码。对重锚后的登记表运行`python3 math/analyze_registry.py --output /private/tmp/balloon-c2g-red-inventory.tsv`，342/342份补丁均可应用、五项Q77退役状态仍在、无变异与击杀门同时重复。补丁应用通过仅是静态预检；重锚项的击杀门和全量判定仍需从固定提交运行。
 
-19项重锚提交`df04b51`后，在该提交的独立工作树运行`red_runner.py --mode fast --only`上述19项，19/19均编译并命中登记门，原始日志与`run-summary.json`在`data/targeted-red-reanchor-df04b51/`；墙钟362.067s含基线对象编译99.476s。随后同一固定提交复用基线对象，以2路后台启动337项活动红控，输出`/private/tmp/balloon-full-c2g-df04b51/`与独立工作树`data/full-fast-c2g-df04b51/`。全量结果尚未取得，不能据此声明当前342项同提交判定或提速目标已通过。
+19项重锚提交`df04b51`后，在该提交的独立工作树运行`red_runner.py --mode fast --only`上述19项，19/19均编译并命中登记门，原始日志与`run-summary.json`在`data/targeted-red-reanchor-df04b51/`；墙钟362.067s含基线对象编译99.476s。随后同一固定提交复用基线对象，以2路后台运行337项活动红控。原始日志、逐项计时、元数据和汇总已归档到`data/full-fast-c2g-df04b51/`；首次运行墙钟3600.848s，333项`ok`，4项`CHECK FAILED`，不能把原始汇总写成337/337。
+
+四项异常逐项定位：RB37、RY3、RY10在`fast`复用对象文件生成的二进制中运行登记门时均以SIGSEGV退出且没有`RESULT`行；在完全相同的源码提交和原补丁上改用`gates`完整编译，分别由BM19、W69、W69检出，3/3`ok`。RS1原补丁把连续函数改成硬切换时留下未使用的局部变量，在`-warnings-as-errors`下编译失败；移除该局部变量后，在同一源码提交复用基线对象运行S1，1/1`ok`。补丁哈希核对显示337项中只有RS1补丁改变，336项保持原样。四项原始编译与运行日志、两次定向运行的`metadata.json`、`timings.tsv`和`run-summary.json`均在`data/full-fast-c2g-df04b51/corrections/`。据此，固定源码提交上的组合核对为337/337项命中登记门，但它不是一次未中断的337项全量通过记录。
+
+`fast`运行时若缺少有效`RESULT`或异常退出，现自动用同一变异源码完整编译并重跑登记门，保留首次日志及`fallback-build.log`、`run-<门>-fallback.log`；判定与计时包含回退成本。RB37在固定提交上定向验证这条回退路径：快速二进制异常退出，完整编译后BM19变红，1/1`ok`，包括回退的编译297.730s、运行1.581s，原始日志在`data/full-fast-c2g-df04b51/corrections/RB37-fallback/`。RS1的人工生成源`tools/manual/RS1.py`与`red-RS1.diff`已一起修正。首次全量复用了此前19项定向运行的基线对象；3600.848s不含该次99.476s基线编译。尚未完成旧新跑法在同一提交上的316项判定与总耗时对照，不声明「全量时间减半」验收通过。本会话范围现限于高难物理行为与产品循环，旧新全量对照交后续其他agent；现有脚本、固定提交、证据与待跑命令足供接手。
 
 集成分支的`math/analyze_registry.py`对main当前源码与补丁逐份应用并按变异后源码哈希和击杀门重盘：342/342项可重放，补丁目标为World.swift270、Kernel.swift42、WorldGas.swift19、P3ContactMath.swift4、P3RetreatController.swift3、P3GasMediumMath.swift2、WorldTests.swift2；完整清单见`data/registry-inventory-main-342.tsv`。`math/audit_q77_retirements.py`核对登记表总342、活动337、退役5；RD30仍活动。R96和RB48变异后源码相同，但击杀门不同，当前仍无「变异且击杀门同时相同」的重复项。RE12虽然描述含液体水，却是阻止产品误接受水内容物的负向门，必须保持活动。
 
-hold分支旧基线日志已完成316条`| ok`。需求方现允许以不阻塞工作的方式跑全量，当前337项新提交试跑已如上启动；这次不等于旧316项同提交对照。旧hold工作树已前进到`b8e5c34`，不能直接拿它冒充旧日志的`488bad3`同提交对照；对照须从确切`488bad3`建独立只读基点工作树，再用`--prototype`指向该工作树。新跑法完整结束后，用`math/compare_full.py`核对旧日志与新`timings.tsv`的316个编号和判定；只要commit、数量或判定不符就退出非零。另记录旧全量的真实墙钟秒数，给比较脚本加`--legacy-wall-seconds`，与新`run-summary.json`中的含基线编译总墙钟比较；没有旧秒数时速度验收仍未完成。当前342项也须在同一提交上做旧新判定对照，不能以316项通过外推。
+hold分支旧基线日志已完成316条`| ok`。需求方现允许以不阻塞工作的方式跑全量；上面的337项结果不等于旧316项同提交对照。旧hold工作树已前进到`b8e5c34`，不能直接拿它冒充旧日志的`488bad3`同提交对照；对照须从确切`488bad3`建独立只读基点工作树，再用`--prototype`指向该工作树。新跑法完整结束后，用`math/compare_full.py`核对旧日志与新`timings.tsv`的316个编号和判定；只要commit、数量或判定不符就退出非零。另记录旧全量的真实墙钟秒数，给比较脚本加`--legacy-wall-seconds`，与新`run-summary.json`中的含基线编译总墙钟比较；没有旧秒数时速度验收仍未完成。当前342项也须在同一提交上做旧新判定对照，不能以316项通过外推。
 
 可复制命令（需求方通知后执行，新全量预计超过1小时；不能与旧全量共用scratch）：
 

@@ -1,0 +1,2 @@
+FAIL HD1 squeeze retreat, recovery behind, dwell-limited return and H3 switch energy: HD1 H3: stored drop 1.5923184863620716 J must cover the kinetic gain 0.17168296903031263 J, which must exceed 10 |releaseEnergy| = 0.001656364899611878
+RESULT passed=0 failed=1 total=1

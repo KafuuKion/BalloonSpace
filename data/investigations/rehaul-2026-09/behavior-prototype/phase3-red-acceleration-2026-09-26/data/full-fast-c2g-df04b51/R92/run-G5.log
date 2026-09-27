@@ -1,0 +1,2 @@
+FAIL G5 relative hand damping in uniform motion: steady lag 0.03461538461390912 m
+RESULT passed=0 failed=1 total=1

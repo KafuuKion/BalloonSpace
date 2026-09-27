@@ -1,0 +1,2 @@
+FAIL W43 end-point input work and ledger closure: gasInputWork must be (dE/df)(x1;f1) df: 0.0022733468227722283 vs 0.0022905262286705788
+RESULT passed=0 failed=1 total=1

@@ -1,0 +1,10 @@
+{
+  "commit": "df04b51780105dba94520c51b63739807c01fcc3",
+  "selected_count": 337,
+  "ok_count": 333,
+  "base_build_s": 0.0,
+  "runner_wall_s": 3600.848,
+  "started_at_utc": "2026-09-27T00:41:10.113395+00:00",
+  "finished_at_utc": "2026-09-27T01:41:10.960844+00:00",
+  "resumed": false
+}

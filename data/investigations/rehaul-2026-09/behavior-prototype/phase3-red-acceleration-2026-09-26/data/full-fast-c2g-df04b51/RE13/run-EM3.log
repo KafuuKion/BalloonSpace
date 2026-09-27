@@ -1,0 +1,2 @@
+FAIL EM3 environment schedule and content species: the committed fill map is that of p_env at the input time
+RESULT passed=0 failed=1 total=1

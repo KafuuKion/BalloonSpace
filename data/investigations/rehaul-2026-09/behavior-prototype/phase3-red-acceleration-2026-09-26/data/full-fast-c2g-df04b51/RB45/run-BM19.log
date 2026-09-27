@@ -1,0 +1,2 @@
+FAIL BM19 orientation ledger: disc270 frame 20 grabJoin: hand work 0.0 vs 2.809565838169727e-05 (switch 2.809565838169727e-05, target -0.0, anchor 0.0)
+RESULT passed=0 failed=1 total=1
