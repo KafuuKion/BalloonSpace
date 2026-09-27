@@ -200,6 +200,53 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         return world
     }
 
+    func testLocalFillStagesKeepUniformLossAndCursorSourceDistinct() throws {
+        let (asset, map) = try fixture()
+        var world = try world(asset: asset)
+        try world.enableLocalFill(map, body: 0)
+        let triangle = map.mesh.triangles[map.mesh.triangles.count / 2]
+        let positions = world.bodies[0].kernel.state.positions
+        let point = (positions[triangle[0]] + positions[triangle[1]] + positions[triangle[2]]) / 3
+        try world.setLocalFillPlacement(inflate: .cursor, deflate: .nozzle, cursorPoint: point, body: 0)
+        let cell = try XCTUnwrap(world.gas.cell(0))
+        let local = try XCTUnwrap(world.localFills[0])
+        var input = WorldGasPieceInput()
+        input.scheduled = 1e-6
+        input.skinLeak = -1e-7
+        input.total = 9e-7
+        let stages = try local.stages(input: input, cell: cell, settings: world.gas.settings, positions: positions)
+        XCTAssertEqual(stages.count, 2)
+        XCTAssertEqual(stages[0].targetMoles, cell.moles - 1e-7, accuracy: 1e-14)
+        guard case .uniform = stages[0].mode else { return XCTFail("skin loss did not precede the cursor source") }
+        guard case let .inflate(source) = stages[1].mode else { return XCTFail("cursor input was not inflation") }
+        XCTAssertEqual(source.kind, .cursor)
+        XCTAssertGreaterThanOrEqual(source.triangle, 0)
+        XCTAssertEqual(stages[1].targetMoles, cell.moles + input.total, accuracy: 1e-14)
+
+        input.openOutflow = -1e-8
+        input.total -= 1e-8
+        XCTAssertThrowsError(try local.stages(input: input, cell: cell, settings: world.gas.settings,
+                                              positions: positions)) { error in
+            XCTAssertEqual(error as? WorldLocalFillPlanError, .mixedSources)
+        }
+        try world.setLocalFillPlacement(inflate: .cursor, deflate: .nozzle,
+                                        cursorPoint: Vec2(x: 1e6, y: 1e6), body: 0)
+        let outside = try XCTUnwrap(world.localFills[0])
+        input.openOutflow = 0
+        input.total = 9e-7
+        let fallback = try outside.stages(input: input, cell: cell, settings: world.gas.settings,
+                                          positions: positions)
+        guard case let .inflate(fallbackSource) = fallback[1].mode else { return XCTFail("missing fallback") }
+        XCTAssertEqual(fallbackSource.kind, .cursorOutsideFallback)
+
+        try world.setLocalFillPlacement(inflate: .cursor, deflate: .nozzle, cursorPoint: point, body: 0)
+        world.gasInflateOnce(body: 0)
+        guard case .committed = world.advanceSegment(h: 1.0 / 240.0, gravity: .zero, splitDepth: 0) else {
+            return XCTFail("World did not commit the cursor-sourced local-fill segment")
+        }
+        XCTAssertNotNil(world.localFills[0])
+    }
+
     func testOptInNotesLocalFillCommitsWithGasAndKeepsDefaultOff() throws {
         let (asset, map) = try fixture()
         var ordinary = try world(asset: asset)

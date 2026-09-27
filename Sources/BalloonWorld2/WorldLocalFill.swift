@@ -8,6 +8,91 @@ struct WorldLocalFillCell: Sendable {
     let baseNeckMultiplier: Double
     var appliedNeckSlider: Double
     var appliedGlobalSoftness: Double
+    var inflatePlacement: WorldLocalFillPlacement = .nozzle
+    var deflatePlacement: WorldLocalFillPlacement = .nozzle
+    var cursorPoint: Vec2? = nil
+}
+
+enum WorldLocalFillPlacement: Sendable {
+    case nozzle
+    case cursor
+    case uniform
+}
+
+struct WorldLocalFillStage: Sendable {
+    let targetMoles: Double
+    let mode: P3LFMode
+}
+
+enum WorldLocalFillPlanError: Error, Equatable {
+    case mixedSources
+    case offsettingSources
+    case invalidIntermediateMoles
+}
+
+extension WorldLocalFillCell {
+    /// Stage spatially uniform loss before the single nozzle or cursor source. This is the P3-D2b prototype's source
+    /// grouping, with the later P3-D3 open-nozzle outflow included in the nozzle group.
+    func stages(input: WorldGasPieceInput?, cell: WorldGasCell, settings: WorldGasSettings,
+                positions: [Vec2]) throws -> [WorldLocalFillStage] {
+        guard let input else { return [WorldLocalFillStage(targetMoles: cell.moles, mode: .rest)] }
+        var uniform = input.skinLeak + (settings.overInflationRecoveryAtNozzle ? 0 : input.recovery)
+        var nozzle = input.nozzleLeak + input.openOutflow
+            + (settings.overInflationRecoveryAtNozzle ? input.recovery : 0) + input.automatic
+        var cursor = 0.0
+        var uniformAbsolute = abs(input.skinLeak) + (settings.overInflationRecoveryAtNozzle ? 0 : abs(input.recovery))
+        var nozzleAbsolute = abs(input.nozzleLeak) + abs(input.openOutflow)
+            + (settings.overInflationRecoveryAtNozzle ? abs(input.recovery) : 0) + abs(input.automatic)
+        var cursorAbsolute = 0.0
+        func add(_ amount: Double, placement: WorldLocalFillPlacement) {
+            switch placement {
+            case .uniform: uniform += amount; uniformAbsolute += abs(amount)
+            case .nozzle: nozzle += amount; nozzleAbsolute += abs(amount)
+            case .cursor: cursor += amount; cursorAbsolute += abs(amount)
+            }
+        }
+        add(input.scheduled, placement: input.scheduled >= 0 ? inflatePlacement : deflatePlacement)
+        add(input.hold, placement: input.hold >= 0 ? inflatePlacement : deflatePlacement)
+        let grouped = uniform + nozzle + cursor
+        let scale = max(abs(input.total), abs(uniform), abs(nozzle), abs(cursor), 1e-300)
+        guard abs(grouped - input.total) <= 8 * Double.ulpOfOne * scale else {
+            throw WorldLocalFillPlanError.mixedSources
+        }
+        guard (uniform != 0 || uniformAbsolute == 0), (nozzle != 0 || nozzleAbsolute == 0),
+              (cursor != 0 || cursorAbsolute == 0) else {
+            throw WorldLocalFillPlanError.offsettingSources
+        }
+        if input.total == 0 {
+            guard uniformAbsolute == 0, nozzleAbsolute == 0, cursorAbsolute == 0 else {
+                throw WorldLocalFillPlanError.offsettingSources
+            }
+            return [WorldLocalFillStage(targetMoles: cell.moles, mode: .rest)]
+        }
+        guard nozzle == 0 || cursor == 0 else { throw WorldLocalFillPlanError.mixedSources }
+        var stages: [WorldLocalFillStage] = []
+        if uniform != 0 {
+            let intermediate = cell.moles + uniform
+            guard intermediate.isFinite, intermediate >= 0, intermediate <= cell.limitMoles else {
+                throw WorldLocalFillPlanError.invalidIntermediateMoles
+            }
+            stages.append(WorldLocalFillStage(targetMoles: intermediate, mode: .uniform))
+        }
+        if nozzle != 0 || cursor != 0 {
+            let amount = nozzle + cursor
+            let source: P3LFSource
+            if cursor != 0 {
+                if let cursorPoint { source = map.cursor(cursorPoint, in: positions) }
+                else {
+                    var fallback = map.nozzle
+                    fallback.kind = .cursorOutsideFallback
+                    source = fallback
+                }
+            } else { source = map.nozzle }
+            stages.append(WorldLocalFillStage(targetMoles: cell.moles + input.total,
+                                              mode: amount > 0 ? .inflate(source) : .deflate(source)))
+        }
+        return stages
+    }
 }
 
 /// A growth target per material triangle. Neighboring triangles share physical vertices, while their rest metrics may
@@ -103,6 +188,18 @@ extension World {
         cell.map = map
         cell.appliedNeckSlider = slider
         cell.appliedGlobalSoftness = globalSoftness
+        localFills[body] = cell
+    }
+
+    /// Experimental source selector. A product scene may change this only on its copied candidate World so a failed
+    /// physical frame cannot publish the selector ahead of its gas and regional state.
+    mutating func setLocalFillPlacement(inflate: WorldLocalFillPlacement, deflate: WorldLocalFillPlacement,
+                                        cursorPoint: Vec2?, body: Int) throws {
+        guard localFills.indices.contains(body), var cell = localFills[body],
+              cursorPoint?.isFinite ?? true else { throw WorldLocalFillError.invalidBody }
+        cell.inflatePlacement = inflate
+        cell.deflatePlacement = deflate
+        cell.cursorPoint = cursorPoint
         localFills[body] = cell
     }
 }

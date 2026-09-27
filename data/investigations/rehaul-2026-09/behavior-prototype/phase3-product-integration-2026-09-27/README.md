@@ -1,5 +1,11 @@
 # 2.x产品桥与C2/G、Q80集成检查点（2026-09-27）
 
+## Q82局部充盈的气嘴、光标与均匀输入源
+
+当前Package实验沿用独立P3-D2b原型的本段源分组：皮肤漏气和非气嘴过充恢复先按均匀源分配，随后只允许一个气嘴或光标来源；自动充气、气嘴漏气、气嘴过充恢复及后续P3-D3的解结气嘴出流归气嘴源。预定充放气与按住充放气按所选位置归组。不同组相互抵消、气嘴和光标同时有非零输入时明确拒绝而不猜测顺序。光标从已提交真实物理网格的三角形映射到同一个材料点，落在球外时沿用气嘴回退。区域状态和气量仍随整段World提交或回滚。`World.setLocalFillPlacement`仅是显式实验入口，固定场景尚未把设置、光标命令或Q71映射接入，不能认为产品已有光标局部充气。
+
+短门`WorldLocalFillIntegrationTests/testLocalFillStagesKeepUniformLossAndCursorSourceDistinct`1/1通过，核对皮肤漏气先行、光标三角定位、混合来源拒绝、球外回退和真实World光标输入单段提交。原始日志`math/q82-source-staging-short.log`；初版只验分组的输出保留在`math/q82-source-staging-planner-only.log`。`scripts/dev/check-world2-snapshot.sh`七份镜像一致；按`phase3-integration-bfd-2026-09-24/math/run-math.sh`的WorldTests同一源码清单执行Swift6类型检查退出0，空编译诊断在`math/q82-source-staging-prototype-typecheck.log`。未跑重复的120段或完整10秒真实轨迹，尚未量右头光标下的LF5物理顺序及多来源同时活动时的产品行为。
+
 ## Q82 notes瘪态到标准气量完整物理轨迹
 
 显式设置`P3LF_NECK_ASSETS`与`P3LF_LONG_TRAJECTORY=1`后，真实颈部链notes资产从fill0.05以10秒斜坡输入至标准单腔气量，2400个1/240秒World物理段全部提交；`WorldLocalFillIntegrationTests/testExternalNotesDeflatedPhysicalProgressWhenProvided`为1/1、退出码0、墙钟1452.050秒。每秒区域fill最小到最大值见`math/q82-notes-full-physical-trajectory.log`；末段为0.394561818至0.517818039，气量0.734055152mol。此门没有追加标准气量后的静置，也未量LF3逐段面积偏移、LF4/LF5次序、其它充气速度和右头光标输入。完整提交不等于标准外形验收；先复用分配层夹具做短诊断，再选择必要的物理长门。

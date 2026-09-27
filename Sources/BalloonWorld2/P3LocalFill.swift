@@ -1217,6 +1217,31 @@ public struct P3LocalFillMap: Sendable {
         return s
     }
 
+    /// Locate a world-space cursor in the committed material mesh, then use its barycentric material point in the
+    /// authored normal frame. An outside or invalid point follows the existing nozzle fallback.
+    public func cursor(_ worldPoint: Vec2, in positions: [Vec2]) -> P3LFSource {
+        let m = mesh
+        if worldPoint.isFinite && positions.count == m.normal.count {
+            for (ti, t) in m.triangles.enumerated() {
+                let a = positions[t[0]], b = positions[t[1]], c = positions[t[2]]
+                let d = Vec2.cross(b - a, c - a)
+                if !d.isFinite || d == 0 { continue }
+                let l1 = Vec2.cross(worldPoint - a, c - a) / d
+                let l2 = Vec2.cross(b - a, worldPoint - a) / d
+                let l0 = 1 - l1 - l2
+                if l0 >= -1e-12 && l1 >= -1e-12 && l2 >= -1e-12 {
+                    let weights = [Swift.max(l0, 0), Swift.max(l1, 0), Swift.max(l2, 0)]
+                    let normalPoint = m.normal[t[0]] * weights[0] + m.normal[t[1]] * weights[1] + m.normal[t[2]] * weights[2]
+                    return P3LFSource(kind: .cursor, vertices: t, weights: weights,
+                                      point: normalPoint, triangle: ti)
+                }
+            }
+        }
+        var fallback = nozzle
+        fallback.kind = .cursorOutsideFallback
+        return fallback
+    }
+
     /// Source weights w_j(s) = sum_i b_i omega_{v_i j}.
     public func sourceWeights(_ s: P3LFSource) -> [Double] {
         var w = [Double](repeating: 0, count: regionCount)

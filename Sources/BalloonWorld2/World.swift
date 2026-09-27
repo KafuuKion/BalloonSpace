@@ -5312,14 +5312,22 @@ struct World {
             #if BALLOON_PRODUCT_LOCAL_FILL
             if var regional = trial.localFills[b] {
                 guard let cell = trial.gas.cell(b) else { return localFillFailure() }
-                let delta = gasPiece[b]?.total ?? 0.0
-                let mode: P3LFMode = delta > 0 ? .inflate(regional.map.nozzle)
-                    : delta < 0 ? .deflate(regional.map.nozzle) : .rest
-                let target = trial.pieceMap(b).state(moles: cell.moles + delta).targetArea
-                let segment = P3LFSegment(targetArea: target, h: h, mode: mode)
-                guard case let .success((next, _)) = regional.map.allocate(regional.state, segment) else {
-                    return localFillFailure()
+                let stages: [WorldLocalFillStage]
+                do {
+                    stages = try regional.stages(input: gasPiece[b], cell: cell,
+                                                 settings: trial.gas.settings,
+                                                 positions: trial.bodies[b].kernel.state.positions)
+                } catch { return localFillFailure() }
+                var next = regional.state
+                for stage in stages {
+                    let stageTarget = trial.pieceMap(b).state(moles: stage.targetMoles).targetArea
+                    let segment = P3LFSegment(targetArea: stageTarget, h: h, mode: stage.mode)
+                    guard case let .success((candidate, _)) = regional.map.allocate(next, segment) else {
+                        return localFillFailure()
+                    }
+                    next = candidate
                 }
+                let target = trial.pieceMap(b).state(moles: cell.moles + (gasPiece[b]?.total ?? 0.0)).targetArea
                 let triangles = regional.map.materialTriangleFill(next.fill, target: target)
                 guard triangles.bracketOK, triangles.residualRelative <= 1e-6,
                       triangles.fills.count == trial.bodies[b].kernel.reference.triangleConstraints.count else {
