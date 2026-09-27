@@ -10,7 +10,7 @@ final class World2BackendCandidateTests: XCTestCase {
         return try BalloonMeshAsset.load(Data(contentsOf: root.appendingPathComponent("Resources/meshes/round.balloonmesh")))
     }
 
-    func testCandidateConsumesFrameCommandsAndStopsAtDisplayBoundary() throws {
+    func testCandidateConsumesFrameCommandsAndAdmitsSafeDisplay() throws {
         let round = try roundAsset()
         let candidate = World2BackendCandidate(assets: [round], settings: PhysicsSettings())
         let born = candidate.step(realElapsed: 0, maxSubsteps: 4,
@@ -28,9 +28,22 @@ final class World2BackendCandidateTests: XCTestCase {
         XCTAssertTrue(second.bodies[0].areaResidual.isFinite)
         XCTAssertEqual(second.windows.map(\.id), [73])
         let display = DisplayRegion(id: 1, frame: BoardRect(x: -1, y: -1, width: 2, height: 2))
-        let blocked = candidate.step(realElapsed: 1.0 / 240.0, maxSubsteps: 4, commands: [],
-                                     obstacles: ObstacleSnapshot(displays: [display]), discontinuity: false)
-        guard case let .fellBack(reason) = blocked else { return XCTFail("display must stop candidate") }
+        let displayed = candidate.step(realElapsed: 1.0 / 240.0, maxSubsteps: 4, commands: [],
+                                       obstacles: ObstacleSnapshot(displays: [display]), discontinuity: false)
+        guard case let .frame(third) = displayed else { return XCTFail("safe display must advance the candidate") }
+        XCTAssertEqual(third.bodies.map(\.id), [1])
+        XCTAssertEqual(third.worldTime, second.worldTime + 1.0 / 240.0, accuracy: 1e-12)
+    }
+
+    func testCandidateStopsOnlyWhenCrowdedBirthNeedsRecovery() throws {
+        let round = try roundAsset()
+        let candidate = World2BackendCandidate(assets: [round], settings: PhysicsSettings())
+        let display = DisplayRegion(id: 1, frame: BoardRect(x: -1, y: -1, width: 2, height: 2))
+        let window = WindowObstacle(id: 9, frame: display.frame)
+        let blocked = candidate.step(realElapsed: 0, maxSubsteps: nil,
+                                     commands: [.addBalloon(shape: .round, color: .ice, count: 1)],
+                                     obstacles: ObstacleSnapshot(displays: [display], windows: [window]), discontinuity: false)
+        guard case let .fellBack(reason) = blocked else { return XCTFail("crowded birth needs the missing recovery path") }
         XCTAssertTrue(reason.contains("self-intersection"))
         if case .inactive = candidate.step(realElapsed: 0, maxSubsteps: nil, commands: [],
                                            obstacles: .empty, discontinuity: false) {} else {

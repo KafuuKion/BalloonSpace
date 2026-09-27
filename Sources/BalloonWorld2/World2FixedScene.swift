@@ -133,6 +133,9 @@ public final class World2FixedScene {
     /// IF-3 has one active hold gesture; WorldGasCell owns its current direction and rate.
     private var inflateHoldID: BalloonID?
     private var pendingObstacleDiscontinuity = false
+    /// A birth with no clear span needs the 1.x post-birth self-intersection watch before it can drive the App.
+    /// The offscreen scene still records that birth for Q22 evidence; the App candidate stops at this boundary.
+    public private(set) var requiresPostBirthSelfIntersectionWatch = false
     private var settings: PhysicsSettings
     private var isPaused = false
     private var tick = 0
@@ -320,6 +323,7 @@ public final class World2FixedScene {
         var nextSelectedIDs = selectedIDs
         var nextWindowIDs = windowIDs
         var nextRNG = rng
+        var nextRequiresSpawnWatch = requiresPostBirthSelfIntersectionWatch
         var nextDrag = dragGesture
         var nextHoldID = inflateHoldID
         let nextObstacles = obstacles ?? pendingObstacles
@@ -466,6 +470,7 @@ public final class World2FixedScene {
                 let placement = Self.spawnPosition(halfWidth: box.width / 2, halfHeight: box.height / 2,
                                                    displays: nextDisplays, windows: birthWindows,
                                                    others: otherBoxes, rng: &nextRNG)
+                if !placement.fits { nextRequiresSpawnWatch = true }
                 let center = kernel.state.positions.prefix(asset.vertexCount).reduce(Vec2.zero, +) / Double(asset.vertexCount)
                 let offset = Vec2(x: placement.center.x, y: placement.center.y) - center
                 kernel.state.positions = kernel.state.positions.map { $0 + offset }
@@ -541,6 +546,7 @@ public final class World2FixedScene {
             if let nextObstacles { committedWindows = nextObstacles.windows }
         }
         rng = nextRNG
+        requiresPostBirthSelfIntersectionWatch = nextRequiresSpawnWatch
         dragGesture = nextDrag
         inflateHoldID = nextHoldID
         pendingObstacles = substeps > 0 ? nil : nextObstacles

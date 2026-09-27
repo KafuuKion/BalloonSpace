@@ -12,4 +12,8 @@
 
 合并态Swift Package编译完成，Q80混气与Q73尺寸替换定向产品测试2/2通过；产品相邻短门`FixedSceneFrameTests`、`World2BackendCandidateTests`、`ProductAssetBridgeTests`、`World2ProductSmokeTests`、`WorldProductWallReadingsTests`合计41/41通过。原型Q80为1/1，C2G1/C2G2与N3a至N3f为8/8。原始输出依次见`math/package-q80-q73-short.log`、`math/package-adjacent-short.log`、`math/prototype-q80-short.log`、`math/prototype-c2g-n3-short.log`。`RE16`补丁静态可应用，源码差异的`git diff --check`通过。C2G3的长动态、真实桌面显示器和产品手感尚未在本检查点运行。
 
-App正常循环仍由1.x`PhysicsWorld`生成唯一的`WorldSnapshot`。2.x当前仅显式参数候选，并在真实显示器场景因出生后自交转后层尚未映射而停用。未映射的还有连接及球皮手势、恢复存档、完整渲染快照和N4自动让位。F2/F3的账本边界正由独立高难轨裁决与实现。本检查点不代表产品循环或2.0.0发版验收。
+App正常循环仍由1.x`PhysicsWorld`生成唯一的`WorldSnapshot`。2.x当前仅显式参数候选；已有球与安全出生可以在真实显示器区域推进，无留白出生仍因自交转后层路径缺失而停用。未映射的还有连接及球皮手势、恢复存档、完整渲染快照和N4自动让位。F2/F3的账本边界正由独立高难轨裁决与实现。本检查点不代表产品循环或2.0.0发版验收。
+
+## 真实显示器候选的有限开放
+
+先前显式候选遇到任何显示器区域就停用。现在安全出生和已有球进入N3显示器墙可以继续推进；Q22的找位若报告无留白，候选在该帧明确停用，因为1.x的出生后10帧真自交监测、后层转移和形状复位尚未接入。离屏场景仍能记录无留白出生供诊断，该标记只在整个帧提交后改变，求解失败不提交。更新`World2BackendCandidateTests`三门：安全显示器继续、拥挤出生停用、未知连接命令停用，3/3通过，原始输出`math/display-candidate-short.log`。真实桌面与无留白后层恢复仍未验证或完成。

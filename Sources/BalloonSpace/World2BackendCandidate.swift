@@ -33,11 +33,6 @@ final class World2BackendCandidate {
     func step(realElapsed: Double, maxSubsteps: Int?, commands: [WorldCommand],
               obstacles: ObstacleSnapshot, discontinuity: Bool) -> Result {
         guard let scene else { return .inactive }
-        // The offscreen scene has N3 walls and Q22 placement, but the product's post-birth
-        // self-intersection watch and automatic rear-layer recovery are not mapped yet.
-        guard obstacles.displays.isEmpty else {
-            return fallBack("display birth self-intersection recovery is not mapped")
-        }
         var mapped: [WorldCommand] = []
         for command in commands {
             if case let .registerMesh(asset) = command {
@@ -49,9 +44,13 @@ final class World2BackendCandidate {
             mapped.append(command)
         }
         do {
-            return .frame(try scene.step(realElapsed: realElapsed, maxSubsteps: maxSubsteps,
-                                         commands: mapped, obstacles: obstacles,
-                                         obstacleDiscontinuity: discontinuity))
+            let frame = try scene.step(realElapsed: realElapsed, maxSubsteps: maxSubsteps,
+                                       commands: mapped, obstacles: obstacles,
+                                       obstacleDiscontinuity: discontinuity)
+            if scene.requiresPostBirthSelfIntersectionWatch {
+                return fallBack("crowded display birth needs post-birth self-intersection recovery")
+            }
+            return .frame(frame)
         } catch {
             return fallBack("2.x frame rejected: \(error)")
         }
