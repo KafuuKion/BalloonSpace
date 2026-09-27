@@ -635,6 +635,39 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
             pressure[k] = try (energy(epsilon) - energy(-epsilon)) / (2 * epsilon)
         }
         print("Q82_FIRST_CHARGE_FEEDBACK n0=\(n0) n1=\(n1) anchor=\(anchor) baselineSolverMaxFillDifference=\(originalDifference) baselineEvent=\(piece.localFillEventWork) baselineTransportDissipation=\(original.transport.dissipation) baselineSourcePressure=\(original.sourcePressure) materialPressureMin=\(pressure.min() ?? .nan) materialPressureMax=\(pressure.max() ?? .nan)")
+        if ProcessInfo.processInfo.environment["P3LF_Q82_PREPHYSICS"] == "1" {
+            let x0 = before.bodies[0].kernel.state.positions
+            var startPressure = [Double](repeating: 0, count: f1.count)
+            for k in f1.indices where k != anchor {
+                let epsilon = min(1e-8, 0.1 * min(slack[k], slack[anchor]))
+                func energy(_ amount: Double) throws -> Double {
+                    var shifted = f1
+                    shifted[k] = map.laws[k].area.fill(forArea: area1[k] + amount)
+                    shifted[anchor] = map.laws[anchor].area.fill(forArea: area1[anchor] - amount)
+                    return try before.localFillPotential(body: 0, moles: n1, regions: shifted,
+                                                         positions: x0, h: h)
+                }
+                startPressure[k] = try (energy(epsilon) - energy(-epsilon)) / (2 * epsilon)
+            }
+            let radius = 0.025
+            let bounds = f1.map { max(0, $0 - radius)...min(1, $0 + radius) }
+            if let candidate = solver.solveOneInflationStep(from: f0, targetArea: target,
+                source: map.nozzle, h: h, shellFrontStep: map.parameters.bodyFrontStep,
+                diagnosticMaterialAreaPressure: startPressure.map { 0.025 * $0 }, diagnosticFillBounds: bounds) {
+                let energy = try world.localFillPotential(body: 0, moles: n1, regions: candidate.fill,
+                                                          positions: x1, h: h)
+                let triangle = map.materialTriangleFill(candidate.fill, target: target)
+                XCTAssertTrue(zip(candidate.fill, bounds).allSatisfy { fill, range in
+                    fill >= range.lowerBound - 1e-12 && fill <= range.upperBound + 1e-12
+                })
+                XCTAssertLessThan(candidate.maximumStationarityResidual, 1e-10)
+                XCTAssertLessThan(candidate.relativeAreaResidual, 1e-10)
+                XCTAssertTrue(triangle.bracketOK)
+                print("Q82_FIRST_CHARGE_PREPHYSICS radius=\(radius) result=solved eventAtOriginalAcceptedPose=\(energy - fixedEnergy) maxFillChange=\(zip(candidate.fill, f1).map { abs($0 - $1) }.max() ?? .nan) pressureMin=\(startPressure.min() ?? .nan) pressureMax=\(startPressure.max() ?? .nan) maxPressureDifference=\(zip(startPressure, pressure).map { abs($0 - $1) }.max() ?? .nan) graphResidual=\(candidate.maximumStationarityResidual) transportDissipation=\(candidate.transport.dissipation) triangleResidual=\(triangle.residualRelative)")
+            } else {
+                print("Q82_FIRST_CHARGE_PREPHYSICS radius=\(radius) result=solverFailed")
+            }
+        }
         for factor in [0.001, 0.005, 0.01, 0.025] {
             let bias = pressure.map { factor * $0 }
             guard let candidate = solver.solveOneInflationStep(from: f0, targetArea: target,
