@@ -156,6 +156,7 @@ public struct P3LFVariant: Sendable {
     public var bodyDistalPressureRelay = false // P3-D2a diagnostic: upstream bulb gives a lagging terminal bulb pressure credit
     public var bodyTerminalTrapRelay = false // P3-D2a diagnostic: gas passage through a narrow connector reduces distal trap
     public var q82ConservativeTransport = false // Q82 diagnostic: replace inflation substeps with conservative graph transport
+    public var q82TimeScaledTransport = false // Q82 diagnostic: scale graph conductance with physical substep duration
     public var neckNoReanchor = false        // review A2 diagnostic: Q71 m on the whole neck curve without re-anchoring lambda_std
     public var noVentHold = false            // review A6 red control: rest after venting without the no-open bound
     public init() {}

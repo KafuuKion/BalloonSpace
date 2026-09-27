@@ -1,0 +1,37 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+[0/1] Planning build
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Emitting module BalloonWorld2Tests
+[4/5] Compiling BalloonWorld2Tests WorldLocalFillIntegrationTests.swift
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (2.02s)
+Test Suite 'Selected tests' started at 2026-09-27 22:08:55.437.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 22:08:55.439.
+Test Suite 'WorldLocalFillIntegrationTests' started at 2026-09-27 22:08:55.439.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillRampedFrameLedgerRefinement]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillRampedFrameLedgerRefinement]' passed (16.867 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82TimeScaledTransportMatchesExistingReferenceStep]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82TimeScaledTransportMatchesExistingReferenceStep]' passed (0.589 seconds).
+Test Suite 'WorldLocalFillIntegrationTests' passed at 2026-09-27 22:09:12.895.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 17.456 (17.456) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 22:09:12.895.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 17.456 (17.456) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 22:09:12.895.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 17.456 (17.458) seconds
+Q82_FRAME_LEDGER timeScaledTransport=true substeps=1 moles=0.6714835421805964 localResidual=0.009019151979268773 localRatio=0.3158361182176515 ordinaryResidual=-0.0005368393942634304 ordinaryRatio=0.08891627372920326 localInput=0.00976863897540236 localMoleWork=0.0025335511518628133 localEventWork=0.007235087823539547 regions=0.5069255377105568,0.5005077625120586,0.5010465192088049,0.5023841200501298,0.5028387815455819,0.5006343492785721,0.7941914302326893
+Q82_FRAME_LEDGER timeScaledTransport=true substeps=2 moles=0.6714835421805964 localResidual=0.0034513595316501416 localRatio=0.09814967496085363 ordinaryResidual=-0.00042689817421682954 ordinaryRatio=0.06948170866972485 localInput=0.01585644433711615 localMoleWork=0.0032113826007253146 localEventWork=0.012645061736390833 regions=0.5069107313119434,0.5004769417904136,0.5010022939027514,0.5023182177570993,0.502765269629134,0.5005995896257867,0.7957991607014565
+Q82_FRAME_LEDGER timeScaledTransport=true substeps=4 moles=0.6714835421805964 localResidual=0.0012791682394398193 localRatio=0.03369043281365128 ordinaryResidual=-0.0002943299254395291 ordinaryRatio=0.04667476938005913 localInput=0.018344562603997805 localMoleWork=0.0035568223919198267 localEventWork=0.014787740212077977 regions=0.5069453974805915,0.5004649482130972,0.5009866382942159,0.5022992796524268,0.5027450824865916,0.5005863437927018,0.7957488803457449
+Q82_FRAME_LEDGER timeScaledTransport=true substeps=8 moles=0.6714835421805964 localResidual=0.00046418629298906194 localRatio=0.01184216907353552 ordinaryResidual=-0.0001804806772280395 ordinaryRatio=0.027944682131263228 localInput=0.019366778061416606 localMoleWork=0.003592150360842305 localEventWork=0.0157746277005743 regions=0.5069774927668027,0.5004599857653913,0.5009808773688855,0.5022944926560033,0.5027405553359361,0.5005809952250351,0.795430250825389
+Q82_FRAME_LEDGER timeScaledTransport=true substeps=16 moles=0.6714835421805972 localResidual=0.00023359367895579852 localRatio=0.00588514185133996 ordinaryResidual=-0.00010174158347857993 ordinaryRatio=0.015489811024490109 localInput=0.019729256565557077 localMoleWork=0.003500155719246335 localEventWork=0.016229100846310743 regions=0.5069958988043437,0.5004576371349678,0.500978269445399,0.5022927434655564,0.5027390610632576,0.5005784850703348,0.7952258400066086
+Q82_FRAME_LEDGER timeScaledTransport=true substeps=32 moles=0.6714835421805972 localResidual=0.00011656288818640351 localRatio=0.0029167106016043417 ordinaryResidual=-5.436610772776001e-05 ordinaryRatio=0.008193175642997857 localInput=0.01992362696366722 localMoleWork=0.0034962449976884565 localEventWork=0.01642738196597876 regions=0.5070052260110087,0.500456458816146,0.5009769581386625,0.5022918609446971,0.5027383054403649,0.5005772247130118,0.7951219542629666
+Q82_FRAME_LEDGER timeScaledTransport=true substeps=64 moles=0.6714835421805972 localResidual=5.725276354286504e-05 localRatio=0.001427473249206716 ordinaryResidual=-2.8160028751208176e-05 ordinaryRatio=0.0042199759299523885 localInput=0.020025256790708997 localMoleWork=0.0035032712119550387 localEventWork=0.016521985578753957 regions=0.5070098632319007,0.5004558641952968,0.5009762915867078,0.5022913972318348,0.5027379011584547,0.5005765876905794,0.7950707689358656
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

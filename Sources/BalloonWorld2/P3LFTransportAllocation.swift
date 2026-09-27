@@ -54,6 +54,20 @@ struct P3LFTransportAllocation {
         let n = map.regionCount
         guard n > 1, f0.count == n, f0.allSatisfy({ $0.isFinite && $0 >= 0 && $0 <= 1 }),
               targetArea.isFinite, h.isFinite, h > 0 else { return nil }
+        // The graph solver's q is an area increment over this substep. A physical conductance C acting for h seconds
+        // contributes q²/(2 C h), so its discrete conductance is C h. Keep the previously measured 1/240 s path as
+        // the reference and opt into time scaling only for the Q82 refinement experiment.
+        let activeNetwork: P3LFTransportNetwork
+        if map.variant.q82TimeScaledTransport {
+            let factor = h * 240.0
+            guard factor.isFinite, factor > 0,
+                  network.edges.allSatisfy({ ($0.conductance * factor).isFinite && $0.conductance * factor > 0 }) else {
+                return nil
+            }
+            activeNetwork = P3LFTransportNetwork(regionCount: network.regionCount, edges: network.edges.map {
+                .init(a: $0.a, b: $0.b, conductance: $0.conductance * factor)
+            })
+        } else { activeNetwork = network }
         let initialArea = map.allocatedArea(f0)
         let areaDifference = targetArea - initialArea
         guard areaDifference >= -1e-12 * max(1, abs(targetArea)) else { return nil }
@@ -103,9 +117,9 @@ struct P3LFTransportAllocation {
                                        cP: risingCost, cM: friction, lower: lower, upper: upper, muh: muh) else { return nil }
         let a0 = (0..<n).map { laws[$0].area.area(at: f0[$0]) }
         let baselineChange = (0..<n).map { laws[$0].area.area(at: baseline.0[$0]) - a0[$0] }
-        guard let initialTransport = network.solve(deltaArea: baselineChange, sourceWeights: weights) else { return nil }
+        guard let initialTransport = activeNetwork.solve(deltaArea: baselineChange, sourceWeights: weights) else { return nil }
         var laplacian = [[Double]](repeating: [Double](repeating: 0, count: n), count: n)
-        for edge in network.edges {
+        for edge in activeNetwork.edges {
             let g = edge.conductance
             laplacian[edge.a][edge.a] += g; laplacian[edge.b][edge.b] += g
             laplacian[edge.a][edge.b] -= g; laplacian[edge.b][edge.a] -= g
@@ -241,7 +255,7 @@ struct P3LFTransportAllocation {
             return nil
         }
         let change = (0..<n).map { value.area[$0] - a0[$0] }
-        guard let transport = network.solve(deltaArea: change, sourceWeights: weights) else { return nil }
+        guard let transport = activeNetwork.solve(deltaArea: change, sourceWeights: weights) else { return nil }
         return Solution(fill: value.fill, transport: transport, sourcePressure: unknown[n - 1],
                         iterations: iteration, maximumStationarityResidual: value.norm,
                         relativeAreaResidual: abs(value.residual[n - 1]) / targetArea)

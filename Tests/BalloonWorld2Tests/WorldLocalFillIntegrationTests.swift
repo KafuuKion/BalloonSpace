@@ -21,7 +21,8 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         XCTAssertEqual(try scene.step(realElapsed: 1.0 / 240.0).bodies.count, 1)
     }
 
-    private func fixture(directory: URL? = nil, shape: String = "notes") throws -> (BalloonMeshAsset, P3LocalFillMap) {
+    private func fixture(directory: URL? = nil, shape: String = "notes",
+                         timeScaledTransport: Bool = false) throws -> (BalloonMeshAsset, P3LocalFillMap) {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         let directory = directory ?? root.appendingPathComponent("data/investigations/rehaul-2026-09/behavior-prototype/ssf-q67-2026-09-25/assets")
@@ -33,6 +34,7 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         let mesh = try P3LFAssetAdapter.make(asset: asset, sidecar: sidecar, maxNeckDisplacement: displacement)
         var variant = P3LFVariant()
         variant.q82ConservativeTransport = true
+        variant.q82TimeScaledTransport = timeScaledTransport
         let map = try P3LocalFillMap(partition: P3LFPartition.make(mesh: mesh),
                                      setting: P3LFSetting(.kappa), variant: variant)
         return (asset, map)
@@ -519,7 +521,8 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
     }
 
     func testOptInNotesLocalFillRampedFrameLedgerRefinement() throws {
-        let (asset, map) = try fixture()
+        let timeScaledTransport = ProcessInfo.processInfo.environment["P3LF_Q82_TIME_SCALED_TRANSPORT"] == "1"
+        let (asset, map) = try fixture(timeScaledTransport: timeScaledTransport)
         var base = try world(asset: asset, ledger: true)
         for piece in 0..<32 {
             guard case .committed = base.advanceSegment(h: 1.0 / 240.0, gravity: .zero, splitDepth: 0) else {
@@ -541,7 +544,7 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
             }
         }
         func run(_ initial: World, substeps: Int) throws -> (moles: Double, residual: Double, ratio: Double,
-                                                             input: Double, gas: Double, event: Double) {
+                                                             input: Double, gas: Double, event: Double, fills: [Double]) {
             var candidate = initial
             let startKinetic = kinetic(candidate)
             let startPotential = candidate.storedEnergy(positions: candidate.bodies.map(\.kernel.state.positions))
@@ -564,29 +567,73 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
             let residual = kineticChange + potentialChange + dissipation - input
             let magnitude = abs(kineticChange) + abs(potentialChange) + abs(dissipation) + abs(input)
             return (try XCTUnwrap(candidate.gas.cell(0)).moles, residual,
-                    abs(residual) / max(magnitude, 1e-30), input, gas, event)
+                    abs(residual) / max(magnitude, 1e-30), input, gas, event,
+                    candidate.localFills[0]?.state.fill ?? [])
         }
 
         var localBase = base
         try localBase.enableLocalFill(map, body: 0)
         var coarseResidual: Double?
+        var coarseFills: [Double]?
         var expectedMoles: Double?
-        for substeps in [1, 2, 4, 8, 16] {
+        var previousCandidateRatio: Double?
+        let substepCounts = ProcessInfo.processInfo.environment["P3LF_Q82_FINE_REFINEMENT"] == "1"
+            ? [1, 2, 4, 8, 16, 32, 64] : [1, 2, 4, 8, 16]
+        for substeps in substepCounts {
             let local = try run(localBase, substeps: substeps)
             let ordinary = try run(base, substeps: substeps)
             XCTAssertEqual(local.moles, ordinary.moles, accuracy: 1e-12)
             if let expectedMoles { XCTAssertEqual(local.moles, expectedMoles, accuracy: 1e-12) }
             else { expectedMoles = local.moles }
             XCTAssertTrue(local.residual.isFinite && ordinary.residual.isFinite)
-            if substeps == 1 { coarseResidual = abs(local.residual) }
+            if substeps == 1 { coarseResidual = abs(local.residual); coarseFills = local.fills }
+            if timeScaledTransport {
+                // The same physical frame must not erase a local front merely because contact resolution splits it.
+                let reference = try XCTUnwrap(coarseFills)
+                XCTAssertEqual(local.fills.count, reference.count)
+                let largestFillDifference = zip(local.fills, reference).map { abs($0 - $1) }.max() ?? .infinity
+                XCTAssertLessThan(largestFillDifference, 0.002)
+                if let previousCandidateRatio { XCTAssertLessThan(local.ratio, previousCandidateRatio) }
+                previousCandidateRatio = local.ratio
+            }
             if substeps >= 4 {
                 // One settled, ramped frame is a short regression gate for the area-target input work, not LF12's
                 // full charge/discharge cycle or its stricter adjacent-refinement requirement.
                 XCTAssertLessThan(local.ratio, 0.05)
-                XCTAssertLessThan(abs(local.residual), try XCTUnwrap(coarseResidual) / 10)
+                if !timeScaledTransport || substeps >= 16 {
+                    XCTAssertLessThan(abs(local.residual), try XCTUnwrap(coarseResidual) / 10)
+                }
             }
-            print("Q82_FRAME_LEDGER substeps=\(substeps) moles=\(local.moles) localResidual=\(local.residual) localRatio=\(local.ratio) ordinaryResidual=\(ordinary.residual) ordinaryRatio=\(ordinary.ratio) localInput=\(local.input) localMoleWork=\(local.gas) localEventWork=\(local.event)")
+            print("Q82_FRAME_LEDGER timeScaledTransport=\(timeScaledTransport) substeps=\(substeps) moles=\(local.moles) localResidual=\(local.residual) localRatio=\(local.ratio) ordinaryResidual=\(ordinary.residual) ordinaryRatio=\(ordinary.ratio) localInput=\(local.input) localMoleWork=\(local.gas) localEventWork=\(local.event) regions=\(local.fills.map { String($0) }.joined(separator: ","))")
         }
+    }
+
+    func testQ82TimeScaledTransportMatchesExistingReferenceStep() throws {
+        let (asset, existingMap) = try fixture()
+        let (_, scaledMap) = try fixture(timeScaledTransport: true)
+        var existing = try world(asset: asset, ledger: true)
+        var scaled = existing
+        try existing.enableLocalFill(existingMap, body: 0)
+        try scaled.enableLocalFill(scaledMap, body: 0)
+        existing.gasInflateOnce(body: 0)
+        scaled.gasInflateOnce(body: 0)
+        guard case .committed(let oldPiece) = existing.advanceSegment(h: 1.0 / 240.0, gravity: .zero, splitDepth: 0),
+              case .committed(let newPiece) = scaled.advanceSegment(h: 1.0 / 240.0, gravity: .zero, splitDepth: 0) else {
+            return XCTFail("Q82 reference-step comparison failed to commit")
+        }
+        XCTAssertEqual(try XCTUnwrap(existing.gas.cell(0)).moles,
+                       try XCTUnwrap(scaled.gas.cell(0)).moles, accuracy: 1e-12)
+        let oldFills = try XCTUnwrap(existing.localFills[0]).state.fill
+        let newFills = try XCTUnwrap(scaled.localFills[0]).state.fill
+        XCTAssertEqual(oldFills.count, newFills.count)
+        for (old, new) in zip(oldFills, newFills) { XCTAssertEqual(old, new, accuracy: 1e-12) }
+        for (old, new) in zip(existing.bodies[0].kernel.state.positions,
+                              scaled.bodies[0].kernel.state.positions) {
+            XCTAssertEqual(old.x, new.x, accuracy: 1e-12)
+            XCTAssertEqual(old.y, new.y, accuracy: 1e-12)
+        }
+        XCTAssertEqual(oldPiece.gasInputWork, newPiece.gasInputWork, accuracy: 1e-12)
+        XCTAssertEqual(oldPiece.localFillEventWork, newPiece.localFillEventWork, accuracy: 1e-12)
     }
 
     func testRegionalFailureRollsBackWholeWorldSegment() throws {
