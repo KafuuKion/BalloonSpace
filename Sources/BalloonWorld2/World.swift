@@ -1563,6 +1563,8 @@ struct WorldFrozenSegment {
     var fills: [Double]
     var grabs: [GrabConstraint?]
     var reason: WorldStopReason = .completed
+    /// Q82 failure stage, populated only for a rejected local-fill candidate.
+    var localFillDetail: String?
     var splitDepth: Int = 0
     var obstacleTime: Double = 0.0
     var obstacleOffsetsStart: [Vec2] = []
@@ -5309,10 +5311,11 @@ struct World {
         var localAllocationDissipation = 0.0
         var localAllocationRelease = 0.0
         var localTransportDissipation = 0.0
-        func localFillFailure() -> SegmentOutcome {
+        func localFillFailure(_ detail: String) -> SegmentOutcome {
             let start = bodies.map(\.kernel.state.positions)
             var record = frozen(inertialTarget: start, initialIterate: start, h: h)
             record.reason = .localFillFailed
+            record.localFillDetail = detail
             record.splitDepth = splitDepth
             return .failed(record)
         }
@@ -5324,21 +5327,24 @@ struct World {
             trial.bodies[b].kernel.setFill(endFill)
             #if BALLOON_PRODUCT_LOCAL_FILL
             if var regional = trial.localFills[b] {
-                guard let cell = trial.gas.cell(b) else { return localFillFailure() }
+                guard let cell = trial.gas.cell(b) else { return localFillFailure("missing gas cell body=\(b)") }
                 let stages: [WorldLocalFillStage]
                 do {
                     stages = try regional.stages(input: gasPiece[b], cell: cell,
                                                  settings: trial.gas.settings,
                                                  positions: trial.bodies[b].kernel.state.positions)
-                } catch { return localFillFailure() }
+                } catch { return localFillFailure("stages body=\(b) error=\(error)") }
                 var next = regional.state
                 for stage in stages {
                     let stageTarget = trial.pieceMap(b).state(moles: stage.targetMoles).targetArea
                     let segment = P3LFSegment(targetArea: stageTarget, h: h, mode: stage.mode)
-                    guard case let .success((candidate, allocation)) = regional.map.allocate(
-                        next, segment, diagnostics: configuration.diagnostics.ledger
-                    ) else {
-                        return localFillFailure()
+                    let allocationResult = regional.map.allocate(
+                        next, segment, diagnostics: configuration.diagnostics.ledger)
+                    guard case let .success((candidate, allocation)) = allocationResult else {
+                        if case let .failure(error) = allocationResult {
+                            return localFillFailure("allocation body=\(b) targetMoles=\(stage.targetMoles) error=\(error)")
+                        }
+                        return localFillFailure("allocation body=\(b) targetMoles=\(stage.targetMoles) unknown result")
                     }
                     if configuration.diagnostics.ledger {
                         localAllocationDissipation += allocation.dissipation
@@ -5351,13 +5357,13 @@ struct World {
                 let triangles = regional.map.materialTriangleFill(next.fill, target: target)
                 guard triangles.bracketOK, triangles.residualRelative <= 1e-6,
                       triangles.fills.count == trial.bodies[b].kernel.reference.triangleConstraints.count else {
-                    return localFillFailure()
+                    return localFillFailure("triangle map body=\(b) targetMoles=\(cell.moles + (gasPiece[b]?.total ?? 0.0)) bracketOK=\(triangles.bracketOK) residual=\(triangles.residualRelative) fillCount=\(triangles.fills.count) referenceCount=\(trial.bodies[b].kernel.reference.triangleConstraints.count)")
                 }
                 do {
                     try trial.bodies[b].kernel.setLocalInflationTriangleFills(
                         triangles.fills,
                         mode: configuration.inflationReferenceMode)
-                } catch { return localFillFailure() }
+                } catch { return localFillFailure("triangle reference body=\(b) error=\(error)") }
                 regional.state = next
                 trial.localFills[b] = regional
             }
@@ -5678,7 +5684,7 @@ struct World {
         var regionalWork = WorldLocalFillWork()
         if diagnostics.ledger {
             do { regionalWork = try trial.localFillInputWork(from: self, x1: x, h: h, inputs: gasPiece) }
-            catch { return localFillFailure() }
+            catch { return localFillFailure("material work error=\(error)") }
         }
         let gasWork = diagnostics.ledger
             ? (regionalWork.gas == 0.0 ? ordinaryGasWork : ordinaryGasWork + regionalWork.gas) : .nan
@@ -5695,7 +5701,7 @@ struct World {
                                                        bodyIndices: group)
                 if part.gas != 0.0 { islandEnergy[row].gasMoleWork += part.gas }
                 islandEnergy[row].localFillEventWork = part.event
-            } catch { return localFillFailure() }
+            } catch { return localFillFailure("island material work bodies=\(group) error=\(error)") }
             #endif
             islandEnergy[row].jetWork = islandEnergy[row].jetAirWork + jetTerms.reduce(0.0) {
                 $0 + (group.contains($1.body) ? $1.work(start: x0[$1.body], end: x[$1.body]) : 0.0)
