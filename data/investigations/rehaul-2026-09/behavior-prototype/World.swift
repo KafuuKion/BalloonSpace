@@ -304,6 +304,25 @@ struct WorldBoundaryScene: Sendable {
     }
 }
 
+/// Product-only last resort after the ordinary and F1 split budgets are exhausted. The cap is on the positive
+/// unexplained energy residual, not on physical input work; the correction gate keeps a friction branch cycle from
+/// accepting a visibly unfinished position. Neither bound is a theorem about the distance to the exact solution.
+struct WorldBoundedCommitPolicy: Sendable {
+    var maximumCorrection = 1e-5  // m, final exact Newton direction
+    var maximumPositiveEnergyResidual = 1e-5  // J per piece
+    var kineticEnergyFraction = 0.02  // at most 2% of the kinetic energy at the piece start
+    var energyFloor = 1e-9  // J, so a resting body has a finite numerical allowance
+
+    static let standard = WorldBoundedCommitPolicy()
+
+    var isValid: Bool {
+        maximumCorrection > 0 && maximumCorrection.isFinite
+            && maximumPositiveEnergyResidual >= 0 && maximumPositiveEnergyResidual.isFinite
+            && kineticEnergyFraction >= 0 && kineticEnergyFraction.isFinite
+            && energyFloor >= 0 && energyFloor.isFinite
+    }
+}
+
 struct WorldConfiguration {
     /// Boundary drag pass-down (docs/handoff/v2-boundary-drag-design-2026-09-24.md section 11 batch 3 and addendum A.1):
     /// set on every body's Kernel at construction; nil keeps the Kernels' own parameters. The default is the BFD with the
@@ -339,9 +358,10 @@ struct WorldConfiguration {
     /// to 1e-6 m (Q77 ruling 17). Friction slip, feasibility, line search and converged-only commit remain unchanged.
     /// The host must call `World.setOverloaded` when its performance alarm changes; this option alone has no effect.
     var reduceSolverIterationsWhenOverloaded: Bool = false
-    /// data diagnostic only (design 4.1): a solve that reaches the cap without converging returns `completed` and goes on
-    /// to the acceptance check and the commit (the rule before the design, decision 273). Only for reproducing earlier
-    /// references ("budget n, committed as before" is cap n with this on); no gate sets it.
+    /// Diagnostic cap behavior (design 4.1): a solve that reaches the cap without converging returns `completed` and goes
+    /// through the normal acceptance check. The public data path uses this only to reproduce old references. The Q77
+    /// product fallback enables it only in a private replay and commits that replay after separate correction and energy
+    /// bounds; callers never receive the raw cap-commit switch from the replay.
     var commitAtCap: Bool = false
     /// Newton start of every segment. `.feasibleSeed` is the decision 272 algorithm; `.committedStart` starts from x0 with
     /// the external geometry already at W1 (the first-batch path) and is kept only for the W1 Kernel comparison and the
@@ -354,6 +374,8 @@ struct WorldConfiguration {
     /// N4/F2 experimental product opt-in. A failed island may be held for one piece after the independent geometry
     /// gates; the normal product path leaves this off pending sustained F1-F4 and visual acceptance.
     var productIslandCommit: Bool = false
+    /// Q77: optional bounded nonconverged replay at a final leaf before F2. The normal data path leaves this off.
+    var productBoundedCommit: WorldBoundedCommitPolicy?
     /// F4 consecutive-piece threshold. Product value is 24; lower values are used only by isolated short gates.
     var productRecoveryThreshold: Int = 24
     /// Prototype input: space-time CCD rounds of the seed search per segment.
@@ -1222,6 +1244,12 @@ struct WorldSegmentDiagnostic {
     /// Experimental core ledger rows; global gas/medium/friction/retreat rows still need separate attribution.
     var islandEnergy: [WorldIslandEnergyRow] = []
     var heldKineticLoss: Double = 0.0
+    /// Q77 product fallback. These readings are present only when an exhausted leaf was accepted under the bounded
+    /// nonconverged policy; `.completed` alone can still be the old data diagnostic `commitAtCap`.
+    var boundedUnconvergedCommit = false
+    var boundedMaximumCorrection = Double.nan
+    var boundedEnergyResidual = Double.nan
+    var boundedEnergyAllowance = Double.nan
     /// F4 attribution staging: only bodies named by the failed island event advance their consecutive count.
     var freezeCountedBodies: [Int] = []
     var consecutiveFreezeCounts: [Int] = []
@@ -1833,7 +1861,8 @@ struct World {
         }
         guard configuration.maxSplitDepth >= 0, configuration.seedRoundBudget > 0, configuration.patternCacheCapacity >= 0,
               configuration.outerIterationBudget > 0, configuration.outerIterationCap >= configuration.outerIterationBudget,
-              configuration.productRecoveryThreshold > 0 else {
+              configuration.productRecoveryThreshold > 0,
+              configuration.productBoundedCommit?.isValid ?? true else {
             throw WorldInputError.invalidSegmentControl
         }
         guard configuration.balloonFriction >= 0.0, configuration.balloonFriction.isFinite,
@@ -5795,6 +5824,71 @@ struct World {
                             seedDeferralRetries: &seedDeferralRetries, extraSegmentsRemaining: &extraSegmentsRemaining)
     }
 
+    private func totalKineticEnergy() -> Double {
+        bodies.reduce(0.0) { total, body in
+            let state = body.kernel.state
+            return total + state.velocities.indices.reduce(0.0) { sum, particle in
+                let inverseMass = state.inverseMasses[particle]
+                return inverseMass > 0.0
+                    ? sum + 0.5 / inverseMass * state.velocities[particle].lengthSquared : sum
+            }
+        }
+    }
+
+    /// The product fallback is deliberately a replay from the exact leaf start. `commitAtCap` never escapes this copy;
+    /// a failed geometry check or energy certificate leaves the caller's committed World untouched for F2. For now the
+    /// certificate covers a whole single island, so another island cannot hide its positive residual by dissipating.
+    private mutating func boundedLeafCommit(_ record: WorldFrozenSegment, h: Double, gravity: Vec2,
+                                            splitDepth: Int) -> WorldSegmentDiagnostic? {
+        guard configuration.productIslandCommit, !configuration.commitAtCap,
+              let policy = configuration.productBoundedCommit, record.reason == .outerBudgetExhausted,
+              record.failedIslands == [Array(bodies.indices)],
+              let exhausted = record.exhaustedIsland, exhausted.bodies == Array(bodies.indices),
+              let last = exhausted.maximumCorrectionByBody.last,
+              let maximumCorrection = last.max(), maximumCorrection.isFinite,
+              maximumCorrection <= policy.maximumCorrection else { return nil }
+        let beforeKinetic = totalKineticEnergy()
+        let beforeStored = storedEnergy(positions: bodies.map(\.kernel.state.positions), external: committedExternal)
+        guard beforeKinetic.isFinite, beforeStored.isFinite else { return nil }
+        var replay = self
+        replay.configuration.commitAtCap = true
+        replay.configuration.diagnostics = .all
+        guard case .committed(var diagnostic) = replay.advanceSegment(h: h, gravity: gravity,
+                                                                       splitDepth: splitDepth,
+                                                                       allowPartialCommit: false),
+              diagnostic.stopReason == .completed,
+              diagnostic.islandSolves.filter({ !$0.superseded }).count == 1,
+              diagnostic.islandSolves.contains(where: {
+                  !$0.superseded && $0.stopReason == .completed
+                      && $0.outerIterations == configuration.outerIterationCap
+              }) else { return nil }
+        let afterKinetic = replay.totalKineticEnergy()
+        let afterStored = replay.storedEnergy(positions: replay.bodies.map(\.kernel.state.positions),
+                                              external: replay.committedExternal)
+        let effectiveGravity = environment?.gravity.value(at: time + h) ?? gravity
+        let gravityWork = replay.bodies.indices.reduce(0.0) { sum, body in
+            let masses = replay.weightMasses(body: body)
+            let x0 = bodies[body].kernel.state.positions
+            let x1 = replay.bodies[body].kernel.state.positions
+            return sum + masses.indices.reduce(0.0) { part, particle in
+                part + masses[particle] * Vec2.dot(effectiveGravity, x1[particle] - x0[particle])
+            }
+        }
+        let residual = afterKinetic - beforeKinetic + afterStored - beforeStored - gravityWork
+            + diagnostic.ledgerDissipation - diagnostic.ledgerInput
+        let allowance = min(policy.maximumPositiveEnergyResidual,
+                            policy.energyFloor + policy.kineticEnergyFraction * beforeKinetic)
+        guard residual.isFinite, allowance.isFinite, residual <= allowance else { return nil }
+        replay.configuration.commitAtCap = configuration.commitAtCap
+        replay.configuration.diagnostics = configuration.diagnostics
+        self = replay
+        diagnostic.boundedUnconvergedCommit = true
+        diagnostic.boundedMaximumCorrection = maximumCorrection
+        diagnostic.boundedEnergyResidual = residual
+        diagnostic.boundedEnergyAllowance = allowance
+        return diagnostic
+    }
+
     /// Advances one keyframe-free piece; a failed piece is replaced by two halves of the same physical time (local h/2 in
     /// inertia, dissipation, drag and W(t)) down to `maxSplitDepth`, after which the shortest failing segment is returned.
     private mutating func advancePiece(h: Double, gravity: Vec2, splitDepth: Int, until: Double,
@@ -5807,7 +5901,8 @@ struct World {
             && extraSegmentsRemaining >= 2
         // F2 is the leaf fallback. A failed island must first receive the ordinary three levels and any budgeted F1
         // levels, even when its independent neighbors could already commit at the coarser segment.
-        let allowPartialCommit = !ordinarySplit && !productSplit
+        let boundedFallbackEnabled = configuration.productIslandCommit && configuration.productBoundedCommit != nil
+        let allowPartialCommit = !ordinarySplit && !productSplit && !boundedFallbackEnabled
         switch advanceSegment(h: h, gravity: gravity, splitDepth: splitDepth,
                               allowPartialCommit: allowPartialCommit) {
         case .committed(let diagnostic):
@@ -5838,11 +5933,27 @@ struct World {
                 outerIterations: record.outerIterations, islandSolves: record.islandSolves
             ))
             if !ordinarySplit && !productSplit {
+                var leafRecord = record
+                if boundedFallbackEnabled && !record.failedIslands.isEmpty {
+                    if let diagnostic = boundedLeafCommit(record, h: h, gravity: gravity, splitDepth: splitDepth) {
+                        segments.append(diagnostic)
+                        return nil
+                    }
+                    // F2 remains the next rung. A failed bounded replay cannot keep any of its trial state.
+                    switch advanceSegment(h: h, gravity: gravity, splitDepth: splitDepth,
+                                          allowPartialCommit: true) {
+                    case .committed(let diagnostic):
+                        segments.append(diagnostic)
+                        return nil
+                    case .failed(let next):
+                        leafRecord = next
+                    }
+                }
                 // Q83: an admitted moving window can make a held island's end or swept path illegal. Waiting until
                 // the next piece for F3 is impossible because this piece cannot commit its contact energy. Retry only
                 // the implicated real window pair from this exact committed start; a failed retry rolls back the queue.
                 let before = self
-                var retryRecord = record
+                var retryRecord = leafRecord
                 var deferredCount = 0
                 // Each retry removes one distinct admitted pair. More than one window can enter the same held island
                 // in a piece; retain all provisional deferrals only if a recomputed piece actually commits.
@@ -5859,7 +5970,7 @@ struct World {
                     }
                 }
                 if deferredCount > 0 { self = before }
-                return record
+                return leafRecord
             }
             // Each additional split creates exactly two child segment attempts. Reserve them before either child runs,
             // so a later sibling cannot silently exceed the per-frame budget after earlier pieces have committed.
@@ -5918,7 +6029,8 @@ struct World {
                                        productExtraSegments: productExtraSegmentBudget - extraSegmentsRemaining)
             }
         }
-        // Without `commitAtCap` every committed piece is converged (design 4.1), so a successful step is `converged`.
+        // A bounded Q77 product fallback also reports `completed`; otherwise, without the diagnostic cap switch,
+        // every committed piece is converged (design 4.1).
         let stopReason: WorldStopReason = segments.contains { $0.stopReason == .completed } ? .completed : .converged
         return WorldStepResult(stopReason: stopReason, segments: segments, failure: nil, splits: splits.count, splitCauses: splits,
                                failedPieces: failed, failedOuterIterations: failed.reduce(0) { $0 + $1.outerIterations },

@@ -1,0 +1,51 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Emitting module BalloonWorld2Tests
+[4/5] Compiling BalloonWorld2Tests SeedDeferralRetryTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:614:13: warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 612 |                  y: s * point.x + c * point.y + 0.1)
+ 613 |         }
+ 614 |         var world = try World(bodies: [posed], configuration: WorldConfiguration(boundaryDrag: .decision270))
+     |             `- warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 615 |         guard let recovered = world.recoveryPose(body: 0) else { return XCTFail("missing rigidly posed reference") }
+ 616 |         XCTAssertEqual(recovered.count, posed.state.positions.count)
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (4.32s)
+Test Suite 'Selected tests' started at 2026-09-27 15:29:35.453.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 15:29:35.457.
+Test Suite 'FixedSceneFrameTests' started at 2026-09-27 15:29:35.457.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testExperimentalIslandCommitOptInAdvancesARealRoundWhileDefaultRemainsOff]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testExperimentalIslandCommitOptInAdvancesARealRoundWhileDefaultRemainsOff]' passed (0.631 seconds).
+Test Suite 'FixedSceneFrameTests' passed at 2026-09-27 15:29:36.088.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.631 (0.631) seconds
+Test Suite 'SeedDeferralRetryTests' started at 2026-09-27 15:29:36.088.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testBoundedLeafCommitAcceptsOnlyCertifiedCapReplay]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testBoundedLeafCommitAcceptsOnlyCertifiedCapReplay]' passed (0.014 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testBoundedStandardAcceptsSmallCorrectionAndFreezesLargeOne]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testBoundedStandardAcceptsSmallCorrectionAndFreezesLargeOne]' passed (0.007 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF3CanDeferTwoEnteringWindowsWithoutLosingTheCommittedPiece]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF3CanDeferTwoEnteringWindowsWithoutLosingTheCommittedPiece]' passed (5.742 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF3CanDeferTwoSweptWindowsWithLegalEndpoints]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF3CanDeferTwoSweptWindowsWithLegalEndpoints]' passed (5.597 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF3DeferredWindowReadmitsAfterItsPathLeavesTheFrozenBody]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF3DeferredWindowReadmitsAfterItsPathLeavesTheFrozenBody]' passed (3.550 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF3DefersOnlyTheFrozenWindowPairBeforeTheImpossiblePiece]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF3DefersOnlyTheFrozenWindowPairBeforeTheImpossiblePiece]' passed (7.019 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF3ProductDiagnosticsOffMatchesLedgerOnState]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF3ProductDiagnosticsOffMatchesLedgerOnState]' passed (8.040 seconds).
+Test Suite 'SeedDeferralRetryTests' passed at 2026-09-27 15:30:06.058.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 29.968 (29.970) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 15:30:06.059.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 30.599 (30.602) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 15:30:06.059.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 30.599 (30.606) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

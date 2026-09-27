@@ -1,0 +1,56 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/7] Emitting module BalloonWorld2
+[4/7] Compiling BalloonWorld2 World.swift
+[4/8] Write Objects.LinkFileList
+[5/8] Linking BalloonSpace
+[6/8] Applying BalloonSpace
+[7/9] Write Objects.LinkFileList
+[8/9] Linking BalloonSpacePackageTests
+Build complete! (13.95s)
+Test Suite 'Selected tests' started at 2026-09-27 15:26:00.883.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 15:26:00.886.
+Test Suite 'SeedDeferralRetryTests' started at 2026-09-27 15:26:00.886.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testBoundedLeafCommitAcceptsOnlyCertifiedCapReplay]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:517: error: -[BalloonWorld2Tests.SeedDeferralRetryTests testBoundedLeafCommitAcceptsOnlyCertifiedCapReplay] : XCTAssertEqual failed: ("nil") is not equal to ("Optional(BalloonWorld2.WorldStopReason.outerBudgetExhausted)")
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:529: error: -[BalloonWorld2Tests.SeedDeferralRetryTests testBoundedLeafCommitAcceptsOnlyCertifiedCapReplay] : XCTAssertEqual failed: ("Optional(false)") is not equal to ("Optional(true)")
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:530: error: -[BalloonWorld2Tests.SeedDeferralRetryTests testBoundedLeafCommitAcceptsOnlyCertifiedCapReplay] : XCTAssertEqual failed: ("Optional([[0]])") is not equal to ("Optional([])")
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:531: error: -[BalloonWorld2Tests.SeedDeferralRetryTests testBoundedLeafCommitAcceptsOnlyCertifiedCapReplay] : XCTAssertNotEqual failed: ("[BalloonWorld2.Vec2(x: 0.0, y: 0.0), BalloonWorld2.Vec2(x: 0.0025, y: 0.0), BalloonWorld2.Vec2(x: 0.005, y: 0.0), BalloonWorld2.Vec2(x: 0.0075, y: 0.0), BalloonWorld2.Vec2(x: 0.01, y: 0.0), BalloonWorld2.Vec2(x: 0.0, y: 0.001), BalloonWorld2.Vec2(x: 0.0025, y: 0.001), BalloonWorld2.Vec2(x: 0.005, y: 0.001), BalloonWorld2.Vec2(x: 0.0075, y: 0.001), BalloonWorld2.Vec2(x: 0.01, y: 0.001)]") is equal to ("[BalloonWorld2.Vec2(x: 0.0, y: 0.0), BalloonWorld2.Vec2(x: 0.0025, y: 0.0), BalloonWorld2.Vec2(x: 0.005, y: 0.0), BalloonWorld2.Vec2(x: 0.0075, y: 0.0), BalloonWorld2.Vec2(x: 0.01, y: 0.0), BalloonWorld2.Vec2(x: 0.0, y: 0.001), BalloonWorld2.Vec2(x: 0.0025, y: 0.001), BalloonWorld2.Vec2(x: 0.005, y: 0.001), BalloonWorld2.Vec2(x: 0.0075, y: 0.001), BalloonWorld2.Vec2(x: 0.01, y: 0.001)]")
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:532: error: -[BalloonWorld2Tests.SeedDeferralRetryTests testBoundedLeafCommitAcceptsOnlyCertifiedCapReplay] : XCTAssertTrue failed
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testBoundedLeafCommitAcceptsOnlyCertifiedCapReplay]' failed (0.399 seconds).
+Test Suite 'SeedDeferralRetryTests' failed at 2026-09-27 15:26:01.286.
+	 Executed 1 test, with 5 failures (0 unexpected) in 0.399 (0.400) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' failed at 2026-09-27 15:26:01.286.
+	 Executed 1 test, with 5 failures (0 unexpected) in 0.399 (0.400) seconds
+Test Suite 'Selected tests' failed at 2026-09-27 15:26:01.286.
+	 Executed 1 test, with 5 failures (0 unexpected) in 0.399 (0.404) seconds
+BOUNDED_CENSUS speed=0.001 cap=1 base=outerBudgetExhausted/2.0635034728242585e-06 candidate=committed/completed
+BOUNDED_CENSUS speed=0.001 cap=2 base=committed/converged candidate=committed/converged
+BOUNDED_CENSUS speed=0.001 cap=4 base=committed/converged candidate=committed/converged
+BOUNDED_CENSUS speed=0.001 cap=8 base=committed/converged candidate=committed/converged
+BOUNDED_CENSUS speed=0.01 cap=1 base=outerBudgetExhausted/2.028107298363038e-05 candidate=committed/completed
+BOUNDED_CENSUS speed=0.01 cap=2 base=outerBudgetExhausted/2.783088354238188e-06 candidate=committed/completed
+BOUNDED_CENSUS speed=0.01 cap=4 base=committed/converged candidate=committed/converged
+BOUNDED_CENSUS speed=0.01 cap=8 base=committed/converged candidate=committed/converged
+BOUNDED_CENSUS speed=0.05 cap=1 base=outerBudgetExhausted/0.00011762128897964636 candidate=committed/completed
+BOUNDED_CENSUS speed=0.05 cap=2 base=outerBudgetExhausted/7.408155501448096e-05 candidate=committed/completed
+BOUNDED_CENSUS speed=0.05 cap=4 base=committed/converged candidate=committed/converged
+BOUNDED_CENSUS speed=0.05 cap=8 base=committed/converged candidate=committed/converged
+BOUNDED_CENSUS speed=0.1 cap=1 base=outerBudgetExhausted/0.00036610716511472285 candidate=committed/completed
+BOUNDED_CENSUS speed=0.1 cap=2 base=outerBudgetExhausted/0.00029802595492213653 candidate=committed/completed
+BOUNDED_CENSUS speed=0.1 cap=4 base=outerBudgetExhausted/6.505971321837242e-07 candidate=committed/completed
+BOUNDED_CENSUS speed=0.1 cap=8 base=committed/converged candidate=committed/converged
+BOUNDED_CENSUS speed=0.2 cap=1 base=outerBudgetExhausted/0.0015872508876074297 candidate=committed/completed
+BOUNDED_CENSUS speed=0.2 cap=2 base=outerBudgetExhausted/0.0005051370595204357 candidate=committed/completed
+BOUNDED_CENSUS speed=0.2 cap=4 base=outerBudgetExhausted/0.00038266954396081566 candidate=committed/completed
+BOUNDED_CENSUS speed=0.2 cap=8 base=committed/converged candidate=committed/converged
+BOUNDED_PROBE reason=outerBudgetExhausted exhausted=[0] failed=[[0]] last=[0.0015872508876074297]
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

@@ -108,6 +108,13 @@ public final class World2FixedScene {
     }
 
     public struct Frame: Equatable {
+        public struct BoundedCommit: Equatable {
+            public let splitDepth: Int
+            public let finalCorrection: Double
+            public let positiveEnergyResidual: Double
+            public let energyAllowance: Double
+        }
+
         public struct GasComponent: Equatable {
             public let speciesID: String
             public let moles: Double
@@ -170,6 +177,8 @@ public final class World2FixedScene {
         public let timeRemainder: Double
         public let substeps: Int
         public let committedSegments: Int
+        /// Empty unless the experimental Q77 fallback committed a capped, nonconverged segment.
+        public let boundedCommits: [BoundedCommit]
         public let activeCrossContactRows: Int
         public let isPaused: Bool
         public let bodies: [Body]
@@ -288,6 +297,7 @@ public final class World2FixedScene {
         configuration.diagnostics = .none
         configuration.productIslandSeed = automaticSeedDeferralEnabled
         configuration.productIslandCommit = automaticSeedDeferralEnabled
+        configuration.productBoundedCommit = automaticSeedDeferralEnabled ? .standard : nil
         var retreat = WorldRetreatConfiguration()
         retreat.settings = Self.retreatSettings(settings)
         configuration.retreat = retreat
@@ -982,6 +992,7 @@ public final class World2FixedScene {
         let advanced = Double(substeps) * h
         let nextRemainder = nextPaused || snapToWhole ? 0 : max(0, accumulated.truncatingRemainder(dividingBy: h))
         var committedSegments = 0
+        var boundedCommits: [Frame.BoundedCommit] = []
         if substeps > 0 {
             if !nextDisplays.isEmpty || !committedDisplays.isEmpty {
                 var dragged = nextDrag.map { Set([nextIndex[$0.id]!]) } ?? Set<Int>()
@@ -1009,6 +1020,13 @@ public final class World2FixedScene {
                 throw SceneError.stepFailed(String(describing: failure.reason) + suggestion)
             }
             committedSegments = outcome.result.segments.count
+            boundedCommits = outcome.result.segments.compactMap { segment in
+                guard segment.boundedUnconvergedCommit else { return nil }
+                return Frame.BoundedCommit(splitDepth: segment.splitDepth,
+                                           finalCorrection: segment.boundedMaximumCorrection,
+                                           positiveEnergyResidual: segment.boundedEnergyResidual,
+                                           energyAllowance: segment.boundedEnergyAllowance)
+            }
             for (id, pending) in nextPendingExplicitLayer {
                 guard let index = nextIndex[id], Self.productLayer(candidate.layers[index]) == pending.layer else { continue }
                 nextBodies[index].layerIsExplicit = pending.value
@@ -1059,7 +1077,7 @@ public final class World2FixedScene {
         tick += 1
         advanceRopes(frameDt: advanced)
         return makeFrame(advancedTime: advanced, realElapsed: realElapsed, substeps: substeps,
-                         committedSegments: committedSegments)
+                         committedSegments: committedSegments, boundedCommits: boundedCommits)
     }
 
     private func advanceRopes(frameDt: Double) {
@@ -1085,7 +1103,8 @@ public final class World2FixedScene {
     }
 
     private func makeFrame(advancedTime: Double, realElapsed: Double = 0,
-                           substeps: Int, committedSegments: Int) -> Frame {
+                           substeps: Int, committedSegments: Int,
+                           boundedCommits: [Frame.BoundedCommit] = []) -> Frame {
         let productReadings = world.productBodyReadings(windowIDs: windowIDs)
         let bodies = sceneBodies.enumerated().map { index, input in
             let state = world.bodies[index].kernel.state
@@ -1138,7 +1157,8 @@ public final class World2FixedScene {
                      effectiveTimeScale: isPaused ? 0 : settings.effectiveTimeScale,
                      achievedTimeScale: realElapsed > 0 ? advancedTime / realElapsed : 0,
                      timeRemainder: timeRemainder,
-                     substeps: substeps, committedSegments: committedSegments, activeCrossContactRows: contactRows,
+                     substeps: substeps, committedSegments: committedSegments,
+                     boundedCommits: boundedCommits, activeCrossContactRows: contactRows,
                      isPaused: isPaused,
                      bodies: bodies, pairs: pairs, windows: windows,
                      nextGasSpeciesID: world.gas.nextSpecies.id)

@@ -14,6 +14,8 @@ final class FixedSceneFrameTests: XCTestCase {
         let baselineFrame = try baseline.step(realElapsed: 1.0 / 240.0)
         let candidateFrame = try candidate.step(realElapsed: 1.0 / 240.0)
         XCTAssertEqual(candidateFrame.bodies.count, 1)
+        XCTAssertTrue(baselineFrame.boundedCommits.isEmpty)
+        XCTAssertTrue(candidateFrame.boundedCommits.isEmpty)
         XCTAssertEqual(candidateFrame.bodies[0].massCentroid, baselineFrame.bodies[0].massCentroid)
         XCTAssertEqual(try candidate.renderSnapshotBalloons()[0].vertices,
                        try baseline.renderSnapshotBalloons()[0].vertices)

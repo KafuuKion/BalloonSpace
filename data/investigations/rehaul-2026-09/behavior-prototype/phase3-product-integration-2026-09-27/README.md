@@ -175,4 +175,14 @@ F1拆分已耗尽且部分提交因冻结岛遇真实窗口失败时，只检查
 
 复核`advancePiece`发现实验性`productIslandCommit`原先在第0层只要求一个岛失败且盒复核通过，就允许其余岛提交、失败岛冻结。因此产品即使有普通三层拆分和F1额外预算，也可能在第一次大段失败时直接F2；此前F1短门没有同时打开`productIslandCommit`，未覆盖这个分支。现在由`advancePiece`在段求解前依据普通拆分深度及剩余F1预算计算`allowPartialCommit`，仅在两种拆分均不可用的叶段允许部分提交；Q79在第3层的选对重试也使用同一限制。直接调用`advanceSegment`的独立诊断门维持默认允许部分提交，原有的F2账本与F3夹具语义不变。实现同步到Package与原型的`World.swift`。
 
-新门`testF1SplitsBeforeProductIslandFreeze`使用一只会失败的薄条与一只远处薄条、`maxSplitDepth=1`：整步先拆为两个第1层段，再出现失败岛冻结，1/1通过，原始输出`math/f1-before-f2-short.log`。`testF1ExtraBudgetIsUsedBeforeProductIslandFreeze`同时开启逐岛seed、逐岛提交和额外预算2，受挤压窗口夹具确实耗用2个额外段并走到第4层，冻结若发生只允许在第4层，1/1通过，原始输出`math/f1-extra-before-f2-short.log`，测试运行约29秒。F3五门与真实round实验入口短门合跑6/6，日志`math/f1-f3-product-regression.log`。本次没有测真实round在持续受载时的拆分成本或最终手感，自动产品入口保持默认关闭；Q77要求的F2之前「有界未收敛提交」也尚未实现。
+新门`testF1SplitsBeforeProductIslandFreeze`使用一只会失败的薄条与一只远处薄条、`maxSplitDepth=1`：整步先拆为两个第1层段，再出现失败岛冻结，1/1通过，原始输出`math/f1-before-f2-short.log`。`testF1ExtraBudgetIsUsedBeforeProductIslandFreeze`同时开启逐岛seed、逐岛提交和额外预算2，受挤压窗口夹具确实耗用2个额外段并走到第4层，冻结若发生只允许在第4层，1/1通过，原始输出`math/f1-extra-before-f2-short.log`，测试运行约29秒。F3五门与真实round实验入口短门合跑6/6，日志`math/f1-f3-product-regression.log`。本段当时未测真实round持续受载或最终手感，Q77有界后备档在后续检查点才实现，自动产品入口始终保持默认关闭。
+
+## Q77 F2之前的有界未收敛提交检查点
+
+普通三层拆分和F1额外预算用尽后，实验性产品入口先尝试一次有界后备档，再交F2逐岛冻结。后备档从该叶段的精确已提交起点复制World，仅在这个副本中使用旧`commitAtCap`求出候选；仍须通过原几何接受检查。当前只允许整个World恰好为一个岛且该岛因配置的outer上限（产品默认64次）仍未收敛的候选，以免另一岛的大耗散掩盖此岛的正能量增量。最近一次Newton位置修正须不超过1e-5m，正向未解释能量残差须同时不超过1e-5J以及段初动能的2%加1e-9J。残差计算含动能、储能、重力做功及候选的已记输入和耗散；负残差不构成额外能量上限违例。无论候选为何拒绝，副本状态都不提交，随后按F2、Q83 F3的原路径重算。默认和App当前入口均关闭；只有显式`automaticSeedDeferralEnabled=true`才设置此策略。
+
+两项薄条短门检查：故意把outer上限设为1且给出较大未收敛速度，宽松策略的候选与直接诊断`commitAtCap`的位置、速度逐位相同；严策略拒绝后F2保持原位。标准策略对末次修正约2.06e-6m的微小速度候选提交，对约1.59e-3m的较大速度候选拒绝并冻结。与F3五门和真实round实验入口合跑8/8，原始输出`math/bounded-regression-short.log`。此前为寻找夹具或修复「F2先于候选提交」所得的失败与探针原始输出保留在`math/bounded-leaf-probe.log`、`math/bounded-leaf-probe-2.log`、`math/bounded-census-probe.log`、`math/bounded-replay-probe.log`，不能当成通过证据。
+
+对已知的100/100摩擦挤压第75帧另做只读对照：第74帧后三路状态哈希均为`708f1813bc592a39`；第75帧旧的无界到预算即提交对照返回`completed`，原规则因outer预算用尽失败，有界入口没有提交任何未收敛候选，改由F2冻结岛`[0,1]`后完成。原始输出`math/bounded-fd5-probe.log`，临时WorldTests增量`math/bounded-fd5-probe.patch`。这个对照证明该已知危险帧没有走有界后备档，不证明所有摩擦周期都能被拦住。
+
+`WorldSegmentDiagnostic`记录本次候选末次修正、能量残差和允许值；`World2FixedScene.Frame.boundedCommits`在实验入口逐段公开这些已提交值，供开发包记录。新增帧字段后的有界两门和真实round开关门合跑3/3，日志`math/bounded-frame-readout-short.log`；本门只核对无后备提交时列表为空，有提交时的数值由World层短门核对。末次Newton修正是剩余位移的操作性代理，**不是**与精确收敛解之间距离或额外回弹的数学上界；目前还没有同场景的收敛参照与画面测量，因此不能宣称Q77要求的「额外回弹存在但比例小」已经验收。真实round持续受载、长窗口拖移、开发包可见回弹与能量曲线仍待测，自动入口保持关闭。

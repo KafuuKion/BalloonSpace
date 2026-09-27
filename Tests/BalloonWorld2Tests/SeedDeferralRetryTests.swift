@@ -466,6 +466,84 @@ final class SeedDeferralRetryTests: XCTestCase {
         XCTAssertTrue(result.segments.allSatisfy { $0.frozenIslands.isEmpty || $0.splitDepth == 4 })
     }
 
+    func testBoundedLeafCommitAcceptsOnlyCertifiedCapReplay() throws {
+        var strained = try strip()
+        for p in 5..<10 { strained.state.velocities[p] = Vec2(x: 0, y: -0.2) }
+        func makeWorld(_ policy: WorldBoundedCommitPolicy?) throws -> World {
+            try World(bodies: [strained], configuration: WorldConfiguration(
+                boundaryDrag: .decision270, outerIterationBudget: 1, outerIterationCap: 1,
+                maxSplitDepth: 0, productIslandSeed: true, productIslandCommit: true,
+                productBoundedCommit: policy, diagnostics: .none
+            ))
+        }
+        var held = try makeWorld(nil)
+        let start = held.bodies[0].kernel.state.positions
+        guard case .failed(let probe) = held.advanceSegment(h: h, gravity: .zero, splitDepth: 0,
+                                                             allowPartialCommit: false) else {
+            return XCTFail("the unconverged control must fail before F2")
+        }
+        XCTAssertEqual(probe.reason, .outerBudgetExhausted)
+        let heldResult = held.step(dt: h, substeps: 1, gravity: .zero)
+        XCTAssertTrue(heldResult.stopReason.isSuccess)
+        XCTAssertEqual(heldResult.segments.first?.frozenIslands, [[0]])
+        XCTAssertEqual(held.bodies[0].kernel.state.positions, start)
+
+        var permissive = WorldBoundedCommitPolicy.standard
+        permissive.maximumCorrection = 1
+        permissive.maximumPositiveEnergyResidual = 1
+        permissive.kineticEnergyFraction = 1
+        permissive.energyFloor = 1
+        var moving = try makeWorld(permissive)
+        let result = moving.step(dt: h, substeps: 1, gravity: .zero)
+        XCTAssertTrue(result.stopReason.isSuccess)
+        XCTAssertEqual(result.segments.first?.boundedUnconvergedCommit, true)
+        XCTAssertEqual(result.segments.first?.frozenIslands, [])
+        XCTAssertNotEqual(moving.bodies[0].kernel.state.positions, start)
+        XCTAssertTrue(result.segments.first?.boundedEnergyResidual.isFinite == true)
+        XCTAssertEqual(moving.configuration.diagnostics, .none)
+        var direct = try World(bodies: [strained], configuration: WorldConfiguration(
+            boundaryDrag: .decision270, outerIterationBudget: 1, outerIterationCap: 1,
+            commitAtCap: true, maxSplitDepth: 0, productIslandSeed: true,
+            productIslandCommit: true, diagnostics: .none
+        ))
+        let directResult = direct.step(dt: h, substeps: 1, gravity: .zero)
+        XCTAssertEqual(directResult.segments.first?.stopReason, .completed)
+        XCTAssertEqual(moving.bodies[0].kernel.state.positions, direct.bodies[0].kernel.state.positions)
+        XCTAssertEqual(moving.bodies[0].kernel.state.velocities, direct.bodies[0].kernel.state.velocities)
+
+        var strict = permissive
+        strict.maximumCorrection = 1e-12
+        var rejected = try makeWorld(strict)
+        let rejectedResult = rejected.step(dt: h, substeps: 1, gravity: .zero)
+        XCTAssertTrue(rejectedResult.stopReason.isSuccess)
+        XCTAssertEqual(rejectedResult.segments.first?.frozenIslands, [[0]])
+        XCTAssertFalse(rejectedResult.segments.first?.boundedUnconvergedCommit ?? true)
+        XCTAssertEqual(rejected.bodies[0].kernel.state.positions, start)
+    }
+
+    func testBoundedStandardAcceptsSmallCorrectionAndFreezesLargeOne() throws {
+        for (speed, shouldCommit) in [(0.001, true), (0.2, false)] {
+            var shape = try strip()
+            for p in 5..<10 { shape.state.velocities[p] = Vec2(x: 0, y: -speed) }
+            var world = try World(bodies: [shape], configuration: WorldConfiguration(
+                boundaryDrag: .decision270, outerIterationBudget: 1, outerIterationCap: 1,
+                maxSplitDepth: 0, productIslandSeed: true, productIslandCommit: true,
+                productBoundedCommit: .standard, diagnostics: .none
+            ))
+            let result = world.step(dt: h, substeps: 1, gravity: .zero)
+            XCTAssertTrue(result.stopReason.isSuccess)
+            XCTAssertEqual(result.segments.first?.boundedUnconvergedCommit, shouldCommit)
+            if shouldCommit {
+                XCTAssertTrue(result.segments.first?.boundedEnergyResidual.isFinite == true)
+                XCTAssertLessThanOrEqual(result.segments.first?.boundedEnergyResidual ?? .infinity,
+                                         result.segments.first?.boundedEnergyAllowance ?? -.infinity)
+                XCTAssertLessThanOrEqual(result.segments.first?.boundedMaximumCorrection ?? .infinity, 1e-5)
+            } else {
+                XCTAssertEqual(result.segments.first?.frozenIslands, [[0]])
+            }
+        }
+    }
+
     func testF4CertificateAttributionPrecedesLastEventAndFallbackNamesIsland() {
         let last = WorldSeedConstraint(point: 0, edge0: -1, edge1: -1, pointOwner: 0,
                                        edgeOwner: Int.min, edgeParameter: 0, normal: Vec2(x: 1, y: 0), eventFraction: 0.5)
