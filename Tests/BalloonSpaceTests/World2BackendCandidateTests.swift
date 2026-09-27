@@ -1,7 +1,7 @@
 import Foundation
 import XCTest
 import BalloonCore
-import BalloonWorld2
+@testable import BalloonWorld2
 @testable import BalloonSpace
 
 final class World2BackendCandidateTests: XCTestCase {
@@ -65,6 +65,71 @@ final class World2BackendCandidateTests: XCTestCase {
             continuationTimes.append(ProcessInfo.processInfo.systemUptime - frameStart)
         }
         print("WORLD2_ISOLATED_CONTINUATION_S=\(continuationTimes)")
+    }
+
+    func testIsolatedPreviewBunnyRemainsInsideAppSizedDisplay() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let assets = try [BalloonShape.round, .bunny].map { shape in
+            try BalloonMeshAsset.load(Data(contentsOf: root.appendingPathComponent(
+                "Resources/meshes/\(shape.rawValue).balloonmesh")))
+        }
+        let candidate = World2BackendCandidate(assets: assets, settings: PhysicsSettings())
+        let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 3.3203, height: 2.1592))
+        let obstacles = ObstacleSnapshot(displays: [display])
+        let commands: [WorldCommand] = [
+            .addBalloon(shape: .round, color: .ice, decor: .none, count: 1),
+            .addBalloon(shape: .bunny, color: .ice, decor: .none, count: 1)
+        ]
+        for frame in 0..<240 {
+            let result = candidate.step(realElapsed: 1.0 / 60.0, maxSubsteps: nil,
+                                        commands: frame == 0 ? commands : [], obstacles: obstacles,
+                                        discontinuity: false)
+            guard case let .frame(_, snapshot) = result else {
+                return XCTFail("app-sized display frame \(frame) failed: \(candidate.fallbackReason ?? "no frame")")
+            }
+            let ys = snapshot.balloons.map { Double($0.centroid.y) }
+            if frame % 30 == 0 || ys.contains(where: { $0 < -0.5 }) {
+                print("WORLD2_APP_SIZED_FRAME frame=\(frame) simTime=\(snapshot.simTime) centroidY=\(ys)")
+            }
+            XCTAssertTrue(ys.allSatisfy { $0 >= -0.5 && $0 <= 2.7 }, "frame \(frame): \(ys)")
+            if ys.contains(where: { $0 < -0.5 || $0 > 2.7 }) { return }
+        }
+    }
+
+    func testIsolatedPreviewCrowdedWindowDoesNotEjectBunny() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let assets = try [BalloonShape.round, .bunny].map { shape in
+            try BalloonMeshAsset.load(Data(contentsOf: root.appendingPathComponent(
+                "Resources/meshes/\(shape.rawValue).balloonmesh")))
+        }
+        let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 3.3203, height: 2.1592))
+        let pixelsPerMeter = 515.0099
+        let window = WindowObstacle(id: 18748, frame: BoardRect(x: 162 / pixelsPerMeter,
+            y: 136 / pixelsPerMeter, width: 1362 / pixelsPerMeter, height: 776 / pixelsPerMeter))
+        let obstacles = ObstacleSnapshot(displays: [display], windows: [window])
+        let scene = try World2FixedScene(bodies: [], settings: PhysicsSettings(), obstacles: obstacles, assets: assets)
+        let commands: [WorldCommand] = [
+            .addBalloon(shape: .round, color: .ice, decor: .none, count: 1),
+            .addBalloon(shape: .bunny, color: .ice, decor: .none, count: 1)
+        ]
+        for frame in 0..<240 {
+            _ = try scene.step(realElapsed: 1.0 / 60.0,
+                               commands: frame == 0 ? commands : [], obstacles: obstacles)
+            let snapshot = try scene.renderWorldSnapshot()
+            let ys = snapshot.balloons.map { Double($0.centroid.y) }
+            let bunnyMinY = Double(snapshot.balloons[1].vertices.map(\.y).min() ?? .nan)
+            let bottomWallState = scene.boundaryPairs(for: 2)?.first { $0.0.normal.y == 1 }?.1
+            XCTAssertGreaterThanOrEqual(bunnyMinY, -1e-6, "bunny crosses the hard display floor at frame \(frame)")
+            XCTAssertEqual(bottomWallState, .admitted, "bunny must not be born inside a deferred floor")
+            if frame % 30 == 0 || ys.contains(where: { $0 < -0.5 }) {
+                let wallStates = scene.boundaryPairs(for: 2)?.map { "\($0.0.normal.x),\($0.0.normal.y):\($0.1)" } ?? []
+                print("WORLD2_CROWDED_FRAME frame=\(frame) simTime=\(snapshot.simTime) centroidY=\(ys) bunnyMinY=\(bunnyMinY) walls=\(wallStates)")
+            }
+            XCTAssertTrue(ys.allSatisfy { $0 >= -0.5 && $0 <= 2.7 }, "frame \(frame): \(ys)")
+            if ys.contains(where: { $0 < -0.5 || $0 > 2.7 }) { return }
+        }
     }
 
     func testRoundBunnyProductFrameCostBreakdown() throws {

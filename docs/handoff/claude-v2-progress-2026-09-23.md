@@ -1,5 +1,7 @@
 # Claude Opus 5.5 2.x进展与中断恢复记录
 
+2026-09-27 2.x拥挤出生越界修复：隔离release开发包已读到`world2Authority=published`，但实际bunny落到显示器下方约-148m，CPU约142%至148%，物理步约113至118ms；当时中央normal窗口使出生区拥挤。离屏同尺寸和窗口复现显示，第0帧bunny边界越过下沿约0.02195m、底墙一直`deferred`，第84帧质心为-0.50830m。修正`World2FixedScene`出生搜索的外框中心与最终平移中心不一致，拥挤窗口4秒门、无窗口门合计3/3通过，底墙首帧`admitted`且4秒不越界；Q22既有门1/1通过。真实App重打包复核及优化包帧率、挤压时耳根仍待，细节和原始日志见`phase3-product-integration-2026-09-27/APP-BUNNY-STARTUP.md`。
+
 2026-09-27开发包首帧拒绝归因：隔离优化包保留初始错误后，`ping`显示2.x场景构造因用户当前光标进气与光标放气位置而拒绝，权威快照从未发布。新夹具只对「权威+隔离预览」复制设置为气嘴进气/气嘴移除，用户设置未改，普通权威入口继续拒绝未映射的光标气源。设置映射短门1/1；Q82光标局部充盈仍不算产品完成。真实2.x画面待下一轮`published`读数，证据见`phase3-product-integration-2026-09-27/APP-BUNNY-STARTUP.md`。
 
 2026-09-27隔离优化开发包首轮：三开关启动后`balloonctl`独立套接字读到两球、CPU约37.9%及物理步2.6325ms，但2.x身份仍为`not-published`，不能以可见球认定权威切换。已正常关闭测试包并确认用户存档mtime和大小未变。新增只读`world2Failure`诊断字段，下一轮启动读具体原因；完整边界见`phase3-product-integration-2026-09-27/APP-BUNNY-STARTUP.md`。

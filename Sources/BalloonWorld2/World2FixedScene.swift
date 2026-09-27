@@ -1140,8 +1140,12 @@ public final class World2FixedScene {
                                                    displays: nextDisplays, windows: birthWindows,
                                                    others: otherBoxes, rng: &nextRNG)
                 if !placement.fits { nextRequiresSpawnWatch = true }
-                let center = kernel.state.positions.prefix(asset.vertexCount).reduce(Vec2.zero, +) / Double(asset.vertexCount)
-                let offset = Vec2(x: placement.center.x, y: placement.center.y) - center
+                // The placement search treats `placement.center` as the center of the boundary AABB.
+                // A shape's vertex mean can differ from its box center (notably bunny). Translating by
+                // the mean can put the boundary through a display wall even when the searched box fits.
+                let boxCenter = Vec2(x: (box.minX + box.maxX) * 0.5,
+                                     y: (box.minY + box.maxY) * 0.5)
+                let offset = Vec2(x: placement.center.x, y: placement.center.y) - boxCenter
                 kernel.state.positions = kernel.state.positions.map { $0 + offset }
             }
             let file = try JSONDecoder().decode(GasMeshFile.self, from: JSONEncoder().encode(scaled))
