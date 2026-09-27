@@ -538,6 +538,19 @@ final class SeedDeferralRetryTests: XCTestCase {
                 XCTAssertLessThanOrEqual(result.segments.first?.boundedEnergyResidual ?? .infinity,
                                          result.segments.first?.boundedEnergyAllowance ?? -.infinity)
                 XCTAssertLessThanOrEqual(result.segments.first?.boundedMaximumCorrection ?? .infinity, 1e-5)
+                var converged = try World(bodies: [shape], configuration: WorldConfiguration(
+                    boundaryDrag: .decision270, outerIterationBudget: 1, outerIterationCap: 64,
+                    maxSplitDepth: 0, productIslandSeed: true, productIslandCommit: true,
+                    diagnostics: .none
+                ))
+                let reference = converged.step(dt: h, substeps: 1, gravity: .zero)
+                XCTAssertTrue(reference.stopReason.isSuccess)
+                XCTAssertTrue(reference.segments.allSatisfy { $0.frozenIslands.isEmpty })
+                let velocityError = zip(world.bodies[0].kernel.state.velocities,
+                                        converged.bodies[0].kernel.state.velocities)
+                    .map { ($0 - $1).length }.max() ?? .infinity
+                XCTAssertLessThan(velocityError, 1e-4)
+                print("Q77 bounded velocity difference from converged reference: \(velocityError) m/s")
             } else {
                 XCTAssertEqual(result.segments.first?.frozenIslands, [[0]])
             }
