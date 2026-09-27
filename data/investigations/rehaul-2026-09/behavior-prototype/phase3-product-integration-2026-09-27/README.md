@@ -130,3 +130,7 @@ CCD约6.63s现为最大成本；161帧仍需16.47s，远非实时。三球中间
 在`Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift`的`testN4GasMassResidualMatchesUnchangedGasAndPlainControls`中，临时于`advanceSegment`返回后逐岛打印`storedStart`、`storedEnd`、动能首末值、输入、耗散、冻结损失与`ledgerResidual`。测试探针编译运行1/1通过，原始全量输出保存在`math/n4-plain-row-probe.log`；临时打印和后续三段探查代码已移除，正式测试源码保持原样。复核时在该测试的`return zip(piece.islandEnergy, piece.islandKinetic)`前打印`piece.islandEnergy[index]`、`piece.islandKinetic[index]`的上述字段即可重建。三段探查未得到已提交段，不作为结论。
 
 在无气体、零重力、两只round初速0.2m/s的首个1/240s段，每只round的储能从约`2.343473e-4J`降到`1.221447e-6J`，动能约`5.600000e-5→5.600031e-5J`，已记耗散约`1.008197e-5J`，无输入，残差约`-2.230436e-4J`；失败薄条岛冻结损失`0.025J`恰抵其动能降幅，残差0。故round残差主要伴随首段约`2.331259e-4J`的储能释放，且在未注册气体对照中已存在；不能归因于新增的换气或逐岛归属。是否属于隐式Euler离散损失、初始非平衡形态或遗漏的既有账口，仍需用针对当前参考形态的能量变化与二阶余项核对；本读数不证明绝对残差可接受。N4产品自动入口继续关闭。
+
+## C2/G流式CCD候选未采用
+
+独立实现尝试在连续碰撞检测中流式筛选候选对，保留原判定语义。W48随机覆盖和非有限数回退门1/1通过，三球C2G3仍完成161帧、0拆分、0外层失败，但优化构建同条件墙钟从基线16.47秒增至18.20秒，已提交段CPU从14.898秒增至16.492秒。仅有各一次计时，无法排除计时噪声，但没有显示提速；补丁不并入生产。原始日志、候选补丁和口径见`math/c2g-ccd-stream-rejected/`。C2/G性能与中间颈宽仍未过产品门。
