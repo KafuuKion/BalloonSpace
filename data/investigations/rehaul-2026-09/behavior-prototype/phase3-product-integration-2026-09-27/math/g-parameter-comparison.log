@@ -1,0 +1,45 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+[0/1] Planning build
+Building for debugging...
+[0/12] Write sources
+[1/12] Write swift-version--58304C5D6DBC2206.txt
+[3/6] Emitting module BalloonWorld2Tests
+[4/6] Compiling BalloonWorld2Tests GProductParameterComparisonTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/GProductParameterComparisonTests.swift:16:13: warning: variable 'first' was never mutated; consider changing to 'let' constant
+14 |     private func bandCase(asset: BalloonMeshAsset, ratio: Double, threshold: Double) throws
+15 |         -> (peakMillimetres: Double, finalMillimetres: Double, turns: Int) {
+16 |         var first = try World2ProductProbe.makeKernel(asset: asset, latexMass: PhysicsSettings().latex.latexMass)
+   |             `- warning: variable 'first' was never mutated; consider changing to 'let' constant
+17 |         var second = first
+18 |         second.state.positions = second.state.positions.map { $0 + Vec2(x: 0.6, y: 0) }
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (1.88s)
+Test Suite 'Selected tests' started at 2026-09-27 11:11:08.033.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 11:11:08.033.
+Test Suite 'GProductParameterComparisonTests' started at 2026-09-27 11:11:08.033.
+Test Case '-[BalloonWorld2Tests.GProductParameterComparisonTests testDiagnosticComparison]' started.
+Test Case '-[BalloonWorld2Tests.GProductParameterComparisonTests testDiagnosticComparison]' passed (121.253 seconds).
+Test Suite 'GProductParameterComparisonTests' passed at 2026-09-27 11:13:09.287.
+	 Executed 1 test, with 0 failures (0 unexpected) in 121.253 (121.254) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 11:13:09.287.
+	 Executed 1 test, with 0 failures (0 unexpected) in 121.253 (121.254) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 11:13:09.288.
+	 Executed 1 test, with 0 failures (0 unexpected) in 121.253 (121.255) seconds
+G_COMPARE band zeta=0.0 delta_m=0.001 peak_mm=2.210000560679659 final_mm=-29.603387863896824 turns=1
+G_COMPARE band zeta=0.5 delta_m=0.001 peak_mm=1.4131396785754813 final_mm=-10.437987864920784 turns=1
+G_COMPARE band zeta=0.9 delta_m=0.001 peak_mm=1.2152592806441431 final_mm=-6.599334633309972 turns=1
+G_COMPARE band zeta=1.5 delta_m=0.001 peak_mm=1.0769224129534294 final_mm=-4.1528843551233985 turns=1
+G_COMPARE band zeta=0.9 delta_m=0.005 peak_mm=1.9983424205526346 final_mm=-24.870341561820442 turns=1
+G_COMPARE band zeta=0.9 delta_m=0.02 peak_mm=2.1923340926954804 final_mm=-29.19052114109233 turns=1
+G_COMPARE pin zeta=0.0 peak_mm=21.41115404023711 final_mm=5.58162838971811
+G_COMPARE pin zeta=0.5 peak_mm=21.618783633562078 final_mm=0.06325944687386387
+G_COMPARE pin zeta=0.9 peak_mm=21.71781692495351 final_mm=0.08759927054232136
+G_COMPARE pin zeta=1.5 peak_mm=21.819536217594198 final_mm=0.2770011806555339
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

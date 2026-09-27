@@ -55,3 +55,9 @@ App正常循环仍由1.x`PhysicsWorld`生成唯一的`WorldSnapshot`。2.x当前
 再将贴住/取消贴住映射到2.x `pin`/`unpin`：只在调用方显式提供贴住阻尼比时开放，当前App候选没有这项参数，继续拒绝。单球真实结口点贴住后`isPinned=true`、取消后`false`，定向短门1/1，原始输出`math/connection-pin-short.log`。N4启用后的贴住抽签层级与快照元数据仍待一起核对，此短门仅证命令及物理状态读回。
 
 仍未完成：`World.removeWindow(at:)`没有更新G球窗索引和稳定窗口身份，连接窗口被运行期移除后目前不能保证读回或重新绑定正确窗口；读回遇到丢失稳定ID时明确报错。球窗失活和关闭的Q10产品区分、绳珠视觉、G参数定案、完整`WorldSnapshot`及App自动恢复仍是权威切换前的门。未跑真实桌面与全量红控。
+
+## G参数首轮真实round对照
+
+新增显式诊断`GProductParameterComparisonTests`，仅在`G_PRODUCT_COMPARE=1`时运行。两个相距0.6m的真实round以0.2m/s相对初速自由运动，建立自然长度橡皮筋后推进80个1/240s段；另以相同初速把一只round贴到固定点，推进80段。无重力、窗口、气体登记或App显示，故只能比较阻尼参数在这个孤立场景的方向，不是产品手感验收。完整命令为`G_PRODUCT_COMPARE=1 CLANG_MODULE_CACHE_PATH=/private/tmp/balloon-clang-cache SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/balloon-spm-cache swift test --disable-sandbox --filter GProductParameterComparisonTests/testDiagnosticComparison`，原始输出`math/g-parameter-comparison.log`，1/1通过，测试自身耗时121.253s，未阻塞其他高难轨。
+
+橡皮筋激活长度δ=1mm时，阻尼比ζ_b为0、0.5、0.9、1.5的最大拉伸分别2.210、1.413、1.215、1.077mm，80段末长度相对自然长分别-29.603、-10.438、-6.599、-4.153mm（负值表示绳已松弛，不能解释为压缩推力）。固定ζ_b=0.9时，δ改为5、20mm的最大拉伸1.998、2.192mm，末值-24.870、-29.191mm；激活长度增大会明显削弱此场景中的阻尼。贴住阻尼比c_p采用`World.pin`的比值口径：0、0.5、0.9、1.5的锚点最大偏离分别21.411、21.619、21.717、21.819mm，末值分别5.582、0.063、0.088、0.277mm。参数未定，下一步仍须加入GCD1至GCD3的窗口、牵引、氦球与离屏画面对照，再交需求方裁决。
