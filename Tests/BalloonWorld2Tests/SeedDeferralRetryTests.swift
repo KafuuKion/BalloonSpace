@@ -1190,11 +1190,53 @@ final class SeedDeferralRetryTests: XCTestCase {
                 try world.setGas(.helium, body: 1)
                 try world.setGas(.carbonDioxide, body: 2)
             }
+            let initialStates = world.bodies.map(\.kernel.state)
+            let initialWorld = world
             guard case .committed(let piece) = world.advanceSegment(h: step, gravity: .zero, splitDepth: 0) else {
                 XCTFail("N4 control must commit at step \(step)")
                 return []
             }
             XCTAssertEqual(piece.frozenIslands, [[0]])
+            if !registered && !changed {
+                for b in [1, 2] {
+                    let initial = initialStates[b]
+                    let final = world.bodies[b].kernel.state
+                    let velocityLoss = initial.velocities.indices.reduce(0.0) { total, particle in
+                        let inverseMass = initial.inverseMasses[particle]
+                        guard inverseMass > 0 else { return total }
+                        let difference = final.velocities[particle] - initial.velocities[particle]
+                        return total + 0.5 / inverseMass * Vec2.dot(difference, difference)
+                    }
+                    let translation = zip(initial.positions, final.positions).reduce(Vec2.zero) { $0 + $1.1 - $1.0 }
+                        / Double(initial.positions.count)
+                    let maxDeformation = zip(initial.positions, final.positions).map {
+                        let difference = $1 - $0 - translation
+                        return Vec2.dot(difference, difference).squareRoot()
+                    }.max() ?? 0
+                    var rigidPositions = initialStates.map(\.positions)
+                    rigidPositions[b] = rigidPositions[b].map { $0 + translation }
+                    let rigidEnergy = initialWorld.storedEnergy(
+                        positions: rigidPositions, external: initialWorld.externalFrames(at: 0), bodyIndices: [b])
+                    let epsilon = 1e-3
+                    var plus = world.bodies.map(\.kernel.state.positions)
+                    var minus = plus
+                    for particle in final.positions.indices {
+                        let difference = final.positions[particle] - initial.positions[particle]
+                        plus[b][particle] = plus[b][particle] + epsilon * difference
+                        minus[b][particle] = minus[b][particle] - epsilon * difference
+                    }
+                    let external = initialWorld.externalFrames(at: 0)
+                    let ePlus = initialWorld.storedEnergy(positions: plus, external: external, bodyIndices: [b])
+                    let eMinus = initialWorld.storedEnergy(positions: minus, external: external, bodyIndices: [b])
+                    let gradientDotDelta = (ePlus - eMinus) / (2 * epsilon)
+                    let bregman = gradientDotDelta - (piece.islandEnergy[b].storedEnd - piece.islandEnergy[b].storedStart)
+                    let residual = piece.islandEnergy[b].ledgerResidual(kinetic: piece.islandKinetic[b])
+                    XCTAssertEqual(rigidEnergy, piece.islandEnergy[b].storedStart, accuracy: 1e-12)
+                    XCTAssertEqual(residual + velocityLoss + bregman, 0, accuracy: 1e-10,
+                                   "the plain round residual must be explained by implicit-Euler numerical loss")
+                    print("N4 round residual decomposition h=\(step) b=\(b) residual=\(residual) velocityLoss=\(velocityLoss) bregman=\(bregman) gradDotDelta=\(gradientDotDelta) meanDx=\(translation) maxDeformation=\(maxDeformation) storedStart=\(piece.islandEnergy[b].storedStart) rigidEnergy=\(rigidEnergy) storedEnd=\(piece.islandEnergy[b].storedEnd)")
+                }
+            }
             return zip(piece.islandEnergy, piece.islandKinetic).map { $0.ledgerResidual(kinetic: $1) }
         }
         for step in [h, h / 2] {

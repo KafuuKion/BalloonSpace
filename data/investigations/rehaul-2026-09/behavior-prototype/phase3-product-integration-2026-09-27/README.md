@@ -144,3 +144,11 @@ F1拆分已耗尽且部分提交因冻结岛遇真实窗口失败时，只检查
 同一冻结岛在同段遇两扇窗口时，初版逐对重算会重复点名已排队暂缓的第0对，导致整段仍以`obstacleIntersection`回滚；原始失败输出为`math/f3-two-window-initial-fail.log`。选择器现在跳过已在队列中的对，最多尝试球数乘窗口数次，每次只新增一对，只有最终重算提交才保留这些转移，否则整体恢复原队列。双窗口同段穿入门1/1通过，原始输出`math/f3-two-window-test.log`。最终合跑`SeedDeferralRetryTests/testF3|SeedDeferralRetryTests/testN4FrozenWindowIngress`为3/3通过，原始输出`math/f3-three-gates-final.log`；七份World镜像7/7一致。
 
 此处只证明单窗口与双窗口薄条短例。连续窗口拖移、延迟对恢复加入及逐岛绝对残差尚未验收；N4产品自动入口保持关闭，不能据此称2.x产品循环完成。
+
+## N4真实round首段残差拆解
+
+既有N4无气体圆球对照的每球首段残差约-2.23e-4J，此前只知道它随初始储能释放出现，没有证明属于哪项。对同一夹具的每球已提交段计算隐式Euler速度变化损失`D_v=0.5Σm|v1-v0|²`，并沿实际位移用中心差分求段末储能方向导数，得到非线性余项`B=∇E(x1)·(x1-x0)-(E(x1)-E(x0))`。无输入时隐式Euler的账本残差应为`-(D_v+B)`；本门以1e-10J绝对容差核对。储能方向差分的比例步长为1e-3，整个试探只在诊断副本上求值，不改变已提交世界。
+
+`SeedDeferralRetryTests.testN4GasMassResidualMatchesUnchangedGasAndPlainControls`新增这一核对。1/240秒时每球残差-2.230436e-4J，`D_v`约3.074e-10J，`B`约2.230433e-4J；1/480秒时残差-2.135021e-4J，`D_v`约1.147e-9J，`B`约2.135010e-4J。最大非刚体位移分别约0.172mm和0.168mm；把起点整体按已提交平均位移平移，储能与起点相同。定向门1/1通过，最终原始输出`math/n4-round-residual-identity-final.log`，前两轮只读拆解输出`math/n4-round-residual-decomposition.log`、`math/n4-round-residual-rigid-comparison.log`及`math/n4-round-residual-bregman.log`。复现命令：`CLANG_MODULE_CACHE_PATH=/private/tmp/balloon-f3-q83-clang SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/balloon-f3-q83-spm-cache swift test --disable-sandbox --jobs 2 --scratch-path /private/tmp/balloon-f3-q83-build --filter SeedDeferralRetryTests/testN4GasMassResidualMatchesUnchangedGasAndPlainControls`。
+
+这一笔残差主要是该强非线性参考形态在首段释放储能时，隐式Euler已知的数值耗散余项；在此夹具中没有同量级漏记输入或耗散。它不能推出更长时间、多球接触、气体和窗口输入下的残差界限，也不能替代产品观感或自动兜底验收。
