@@ -7,8 +7,10 @@ import BalloonCore
 import BalloonMeshKit
 @testable import BalloonSpace
 
-/// Independent offscreen rendering of saved Q82 physical boundary points.
-/// This is not a live app frame or interactive product acceptance.
+/// Reconstructs the render fields that `World2FixedScene.renderSnapshotBalloons()` derives
+/// from the saved Q82 boundary, then renders those positions offscreen. Gas and interaction
+/// fields absent from the boundary JSON remain explicit diagnostic approximations. This is
+/// not a live app frame or interactive product acceptance.
 final class Q82NotesMetalSnapshotRenderTests: XCTestCase {
     private struct Point: Decodable { var x: Double; var y: Double }
     private struct Frame: Decodable { var piece: Int; var vertices: [Point] }
@@ -46,20 +48,68 @@ final class Q82NotesMetalSnapshotRenderTests: XCTestCase {
         try FileManager.default.createDirectory(at: outputURL, withIntermediateDirectories: true)
         for frame in input.frames {
             XCTAssertEqual(frame.vertices.count, asset.loops[0].count)
-            let points = frame.vertices.map { SIMD2(Float($0.x), Float($0.y)) }
-            let center = points.reduce(SIMD2<Float>.zero, +) / Float(points.count)
-            let nozzlePoints = asset.nozzle.knot.map { points[$0] }
-            let nozzleBase = nozzlePoints.reduce(SIMD2<Float>.zero, +) / Float(nozzlePoints.count)
+            let boundary = frame.vertices.map { Vector2(x: $0.x, y: $0.y) }
+            let points = boundary.map { SIMD2(Float($0.x), Float($0.y)) }
+            let center = boundary.reduce(Vector2.zero, +) / Double(boundary.count)
+
+            // Same per-vertex stretch calculation as World2FixedScene.renderSnapshotBalloons(),
+            // using the asset's unstretched edge lengths and its default scale of 1.
+            var lambda = [Float](repeating: 1, count: asset.vertexCount)
+            for loop in asset.loops {
+                for i in loop.start..<(loop.start + loop.count) {
+                    let prev = i == loop.start ? loop.start + loop.count - 1 : i - 1
+                    let next = i + 1 == loop.start + loop.count ? loop.start : i + 1
+                    let firstRest = asset.unstretchedEdgeLength[prev]
+                    let secondRest = asset.unstretchedEdgeLength[i]
+                    let first = (boundary[i] - boundary[prev]).length / firstRest
+                    let second = (boundary[next] - boundary[i]).length / secondRest
+                    lambda[i] = Float(min(max((first + second) * 0.5, 0), asset.lambdaMax))
+                }
+            }
+
+            // Match product ordering: chambers first, then throats. Each shape parameter is
+            // looked up from the saved mesh's area table using this frame's polygon area.
+            let regions: [(String, [Int])] = asset.chambers.map { ($0.name, $0.vertexIDs) }
+                + asset.throats.map { ($0.name, $0.vertexIDs) }
+            let regionShape: [Float] = try regions.map { name, vertexIDs in
+                guard let table = asset.areaTables.first(where: { $0.regionName == name }), vertexIDs.count >= 3 else {
+                    throw NSError(domain: "Q82 render snapshot", code: 1,
+                                  userInfo: [NSLocalizedDescriptionKey: "缺少\(name)面积表或有效区域边界"])
+                }
+                var twiceArea = 0.0
+                for edge in vertexIDs.indices {
+                    let a = boundary[vertexIDs[edge]]
+                    let b = boundary[vertexIDs[(edge + 1) % vertexIDs.count]]
+                    twiceArea += a.x * b.y - a.y * b.x
+                }
+                let area = abs(twiceArea) * 0.5
+                guard area.isFinite, area > 0 else {
+                    throw NSError(domain: "Q82 render snapshot", code: 2,
+                                  userInfo: [NSLocalizedDescriptionKey: "\(name)物理面积无效"])
+                }
+                return Float(table.shapeParameter(forArea: area))
+            }
+
+            // Match product nozzle geometry from current boundary knot/lip points.
+            let knot = asset.nozzle.knot, lips = asset.nozzle.lips
+            guard knot.count == 2, lips.count == 2 else {
+                throw NSError(domain: "Q82 render snapshot", code: 3,
+                              userInfo: [NSLocalizedDescriptionKey: "网格缺少两点气嘴结口或唇口"])
+            }
+            let knotMid = (boundary[knot[0]] + boundary[knot[1]]) * 0.5
+            let lipMid = (boundary[lips[0]] + boundary[lips[1]]) * 0.5
+            let nozzleAxis = (lipMid - knotMid).normalized(or: asset.nozzle.axis)
+            let lipWidth = (boundary[lips[0]] - boundary[lips[1]]).length
             let snapshot = BalloonSnapshot(
                 id: 1, shape: .notes, color: .ice, layer: .normal,
                 vertices: points, loopSizes: asset.loops.map(\.count),
-                lambdaPerVertex: Array(repeating: 1, count: points.count), regionShape: [0],
-                nozzle: NozzleSnapshot(base: nozzleBase,
-                                        axis: SIMD2(Float(asset.nozzle.axis.x), Float(asset.nozzle.axis.y)),
-                                        isTied: true, lipWidth: 0.008),
+                lambdaPerVertex: lambda, regionShape: regionShape,
+                nozzle: NozzleSnapshot(base: SIMD2(Float(knotMid.x), Float(knotMid.y)),
+                                        axis: SIMD2(Float(nozzleAxis.x), Float(nozzleAxis.y)),
+                                        isTied: true, lipWidth: Float(lipWidth)),
                 contactNormals: [], isSelected: false, isGrabbed: false, isPinned: false,
                 isAutoInflating: false, pressureDeltaPa: 0, totalMoles: 1, fillRatio: 1,
-                dominantSpecies: .air, centroid: center)
+                dominantSpecies: .air, centroid: SIMD2(Float(center.x), Float(center.y)))
             XCTAssertTrue(renderer.render(texture: texture, balloons: [snapshot], windows: [],
                                           origin: origin, sizeMeters: Vector2(x: span, y: span)),
                           "piece \(frame.piece)应提交离屏Metal绘制")
@@ -75,7 +125,7 @@ final class Q82NotesMetalSnapshotRenderTests: XCTestCase {
                                     CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue)),
                                 provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)!
             let png = try XCTUnwrap(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
-            let path = outputURL.appendingPathComponent("q82-notes-metal-boundary-\(frame.piece).png")
+            let path = outputURL.appendingPathComponent("q82-notes-metal-snapshot-diagnostic-\(frame.piece).png")
             try png.write(to: path)
             print("Q82_METAL_PNG piece=\(frame.piece) path=\(path.path) bytes=\(png.count)")
         }
