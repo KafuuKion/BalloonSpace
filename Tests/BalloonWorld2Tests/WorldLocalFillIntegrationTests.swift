@@ -4,6 +4,29 @@ import BalloonCore
 @testable import BalloonWorld2
 
 final class WorldLocalFillIntegrationTests: XCTestCase {
+    func testQ82ObjectiveMaterialDampingIsRotationInvariant() throws {
+        let start = [Vec2(x: 0, y: 0), Vec2(x: 0.12, y: 0), Vec2(x: 0, y: 0.10)]
+        let end = [Vec2(x: 0.01, y: -0.02), Vec2(x: 0.14, y: 0.02), Vec2(x: 0.02, y: 0.13)]
+        let triangle = try TriangleShapeConstraint(i0: 0, i1: 1, i2: 2,
+                                                    referencePositions: start, shearModulusMu2D: 1)
+        let metric = triangle.metric(referencePositions: start)
+        let rows = triangle.objectiveStrainRateComponents(start: start, positions: end, metric: metric)
+        let angle = 0.57
+        let c = cos(angle), s = sin(angle)
+        let rotated = end.map { Vec2(x: c * $0.x - s * $0.y, y: s * $0.x + c * $0.y) }
+        let rotatedRows = triangle.objectiveStrainRateComponents(start: start, positions: rotated, metric: metric)
+        func energy(_ rows: TriangleFrozenStrainRateComponents) -> Double {
+            0.5 * (rows.r0 * rows.r0 + rows.r1 * rows.r1 + rows.r2 * rows.r2)
+        }
+        XCTAssertEqual(energy(rows), energy(rotatedRows), accuracy: 1e-14)
+        let torque = (0..<3).reduce(0.0) { total, vertex in
+            let gradient = rows.g0[vertex] * rows.r0 + rows.g1[vertex] * rows.r1
+                + rows.g2[vertex] * rows.r2
+            return total + Vec2.cross(end[vertex], gradient)
+        }
+        XCTAssertLessThan(abs(torque), 1e-14)
+    }
+
     private struct Supplement: Decodable { let maxNeckDisplacement: [Vector2] }
 
     func testBundledDonutUsesOneWorldGasCell() throws {
@@ -1212,6 +1235,11 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         let (asset, map) = try fixture(directory: URL(fileURLWithPath: assetPath).appendingPathComponent("notes"),
                                        shape: "notes", timeScaledTransport: true, physicalScale: scale)
         var kernel = try World2ProductProbe.makeKernel(asset: asset, latexMass: PhysicsSettings().latex.latexMass)
+        if ProcessInfo.processInfo.environment["P3LF_Q82_TORQUE_NO_MATERIAL_DAMPING"] == "1" {
+            var parameters = kernel.parameters
+            parameters.materialRelaxationTime = 0
+            kernel = try Kernel(state: kernel.state, reference: kernel.reference, parameters: parameters)
+        }
         let geometry = try XCTUnwrap(kernel.reference.inflationReferenceGeometry)
         kernel.setFill(startFill)
         kernel.updateActiveInflationReference(mode: .sharedGeometry)
@@ -1220,6 +1248,10 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         var configuration = WorldConfiguration()
         configuration.diagnostics = .none
         configuration.diagnostics.ledger = true
+        if ProcessInfo.processInfo.environment["P3LF_Q82_TORQUE_SOLVE"] == "1" {
+            configuration.diagnostics.outerConvergence = true
+            configuration.diagnostics.linearResidual = true
+        }
         var world = try World(bodies: [kernel], configuration: configuration)
         let registration = try WorldGasRegistration.make(file: JSONDecoder().decode(GasMeshFile.self,
             from: JSONEncoder().encode(asset)))
@@ -1228,7 +1260,10 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         gasSettings.overInflationRecoverySlider = 0
         world.setGasSettings(gasSettings)
         world.registerGas(body: 0, registration: registration, tied: true, molePath: true)
-        if !ordinary { try world.enableLocalFill(map, body: 0) }
+        if !ordinary {
+            try world.enableLocalFill(map, body: 0,
+                objectiveMaterialDamping: ProcessInfo.processInfo.environment["P3LF_Q82_TORQUE_OBJECTIVE_DAMPING"] == "1")
+        }
         if !noInput { world.gasRamp(body: 0, to: .standard) }
         let handle: FileHandle? = {
             guard let path = ProcessInfo.processInfo.environment["P3LF_Q82_PRODUCT_SCALE_LOG"],
@@ -1259,9 +1294,22 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
             let kinetic = indices.reduce(0.0) { $0 + 0.5 * state.velocities[$1].lengthSquared / state.inverseMasses[$1] }
             let stored = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
             record("Q82_MOMENTUM piece=\(piece) mass=\(mass) centerX=\(center.x) centerY=\(center.y) linearX=\(linear.x) linearY=\(linear.y) angular=\(angular) kinetic=\(kinetic) stored=\(stored)")
+            if ProcessInfo.processInfo.environment["P3LF_Q82_TORQUE_SOLVE"] == "1" {
+                func rotated(_ angle: Double) -> [[Vec2]] {
+                    let c = cos(angle), s = sin(angle)
+                    return [state.positions.map { point in
+                        let d = point - center
+                        return center + Vec2(x: c * d.x - s * d.y, y: s * d.x + c * d.y)
+                    }]
+                }
+                let angle = 1e-4
+                let plus = world.storedEnergy(positions: rotated(angle))
+                let minus = world.storedEnergy(positions: rotated(-angle))
+                record("Q82_TORQUE_POTENTIAL piece=\(piece) fixedParticles=\(state.inverseMasses.count - indices.count) rotationAngle=\(angle) energyPlus=\(plus) energyMinus=\(minus) torqueCentral=\(-(plus - minus) / (2 * angle))")
+            }
         }
         var snapshots: [[String: Any]] = [snapshot(piece: 0)]
-        record("Q82_PRODUCT_BEGIN shape=notes physicalScale=\(scale) path=\(ordinary ? "ordinary" : "local") input=\(noInput ? "none" : "gasRamp") startFill=\(startFill) pieces=\(pieceCount) substeps=\(substeps)")
+        record("Q82_PRODUCT_BEGIN shape=notes physicalScale=\(scale) path=\(ordinary ? "ordinary" : "local") input=\(noInput ? "none" : "gasRamp") startFill=\(startFill) pieces=\(pieceCount) substeps=\(substeps) materialRelaxationTime=\(kernel.parameters.materialRelaxationTime) objectiveMaterialDamping=\(ProcessInfo.processInfo.environment["P3LF_Q82_TORQUE_OBJECTIVE_DAMPING"] == "1")")
         recordMomentum(piece: 0)
         if let initial = world.localFills[0]?.state.fill {
             let cell = try XCTUnwrap(world.gas.cell(0))
@@ -1297,6 +1345,10 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
             cumulativeAllocationDissipation += diagnostic.localAllocationDissipation
             cumulativeAllocationRelease += diagnostic.localAllocationRelease
             cumulativeTransportDissipation += diagnostic.localTransportDissipation
+            if ProcessInfo.processInfo.environment["P3LF_Q82_TORQUE_SOLVE"] == "1" && piece == 1 {
+                let solve = diagnostic.outer.last
+                record("Q82_TORQUE_SOLVE path=\(ordinary ? "ordinary" : "local") input=\(noInput ? "none" : "gasRamp") substeps=\(substeps) stop=\(diagnostic.stopReason) maximumOuterIterations=\(diagnostic.maximumOuterIterations) outerCount=\(diagnostic.outer.count) lastCorrection=\(solve?.maximumCorrection ?? .nan) lastQ=\(solve?.correctionRatio ?? .nan) lastRelativeLinearResidual=\(solve?.relativeLinearResidual ?? .nan) lastNewtonDecrement=\(solve?.newtonDecrement ?? .nan)")
+            }
             if piece == 1 || piece == 60 || piece == 120 || piece == pieceCount {
                 recordMomentum(piece: piece)
                 let cell = try XCTUnwrap(world.gas.cell(0))

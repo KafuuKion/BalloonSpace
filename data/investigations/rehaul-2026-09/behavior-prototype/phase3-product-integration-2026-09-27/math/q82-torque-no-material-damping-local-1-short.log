@@ -1,0 +1,35 @@
+[0/1] Planning build
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Emitting module BalloonWorld2Tests
+[4/5] Compiling BalloonWorld2Tests WorldLocalFillIntegrationTests.swift
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (3.61s)
+Test Suite 'Selected tests' started at 2026-09-28 01:49:42.239.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-28 01:49:42.240.
+Test Suite 'WorldLocalFillIntegrationTests' started at 2026-09-28 01:49:42.240.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82NotesAtProductPhysicalScaleWhenRequested]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82NotesAtProductPhysicalScaleWhenRequested]' passed (5.104 seconds).
+Test Suite 'WorldLocalFillIntegrationTests' passed at 2026-09-28 01:49:47.344.
+	 Executed 1 test, with 0 failures (0 unexpected) in 5.104 (5.104) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-28 01:49:47.344.
+	 Executed 1 test, with 0 failures (0 unexpected) in 5.104 (5.104) seconds
+Test Suite 'Selected tests' passed at 2026-09-28 01:49:47.345.
+	 Executed 1 test, with 0 failures (0 unexpected) in 5.104 (5.106) seconds
+Q82_PRODUCT_BEGIN shape=notes physicalScale=1.0 path=local input=none startFill=0.05 pieces=1 substeps=1 materialRelaxationTime=0.0
+Q82_MOMENTUM piece=0 mass=0.0027999999999999726 centerX=0.23516666380290033 centerY=-0.41710705676375776 linearX=0.0 linearY=0.0 angular=0.0 kinetic=0.0 stored=2.3851468808745933e-06
+Q82_TORQUE_POTENTIAL piece=0 fixedParticles=0 rotationAngle=0.0001 energyPlus=2.385146880870699e-06 energyMinus=2.3851468808742393e-06 torqueCentral=1.770087101524674e-14
+Q82_INITIAL minFill=0.05 maxFill=0.05 triangleDelta=-8.708311849403587e-16
+Q82_REST_ALLOC minFill=0.025895155458261893 maxFill=0.5000807118785631 dissipation=3.080313957007616e-05 release=8.778240265582854e-05 transportDissipation=0.0 quickCheck=false residual=0.0
+Q82_TORQUE_SOLVE path=local input=none substeps=1 stop=converged maximumOuterIterations=5 outerCount=5 lastCorrection=3.0890117005283303e-08 lastQ=0.3089011700528331 lastRelativeLinearResidual=4.529711495394363e-11 lastNewtonDecrement=1.4905938200417535e-13
+Q82_MOMENTUM piece=1 mass=0.0031338548276225353 centerX=0.23516666380290085 centerY=-0.41710705676375964 linearX=-4.870439446712227e-20 linearY=-9.889109659193956e-20 angular=3.979994400825829e-13 kinetic=0.00013654056136971148 stored=0.0003119694943882301
+Q82_TORQUE_POTENTIAL piece=1 fixedParticles=0 rotationAngle=0.0001 energyPlus=0.0003119694943882443 energyMinus=0.00031196949438823233 torqueCentral=-5.990217002982412e-14
+Q82_PRODUCT piece=1 moles=0.007848249426239781 minFill=0.025895155458261893 maxFill=0.5000807118785631 triangleDelta=0.0019211347531690075 triangleResidual=2.2280493405645174e-16 stop=converged input=-0.0030724485833960374 localEvent=-0.0030724485833960374 allocationDissipation=3.080313957007616e-05 allocationRelease=8.778240265582854e-05 transportDissipation=0.0
+Q82_PRODUCT_LEDGER pieces=1 cumulativeInput=-0.0030724485833960374 cumulativeDissipation=0.0 cumulativeLocalEvent=-0.0030724485833960374 cumulativeAllocationDissipation=3.080313957007616e-05 cumulativeAllocationRelease=8.778240265582854e-05 cumulativeTransportDissipation=0.0
+Q82_PRODUCT_END committedPieces=1
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

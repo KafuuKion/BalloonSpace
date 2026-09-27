@@ -241,7 +241,8 @@ extension World {
 extension World {
     /// Opt-in for the local-fill integration gate. Product scenes do not call this until regional flow, local reference
     /// work and the accepted neck-chain assets have all passed their physical gates.
-    mutating func enableLocalFill(_ map: P3LocalFillMap, body: Int) throws {
+    mutating func enableLocalFill(_ map: P3LocalFillMap, body: Int,
+                                  objectiveMaterialDamping: Bool = false) throws {
         guard bodies.indices.contains(body), localFills[body] == nil else { throw WorldLocalFillError.invalidBody }
         guard let cell = gas.cell(body), cell.liquidVolume == 0 else { throw WorldLocalFillError.missingGas }
         let kernel = bodies[body].kernel
@@ -265,6 +266,7 @@ extension World {
             throw WorldLocalFillError.invalidLedgerReference
         }
         var localKernel = bodies[body].kernel
+        localKernel.objectiveLocalMaterialDamping = objectiveMaterialDamping
         try localKernel.setLocalInflationTriangleFills(initialTriangles.fills,
                                                         mode: configuration.inflationReferenceMode)
         localKernel.configureSoftness(materialScale: softness[body].materialScale,

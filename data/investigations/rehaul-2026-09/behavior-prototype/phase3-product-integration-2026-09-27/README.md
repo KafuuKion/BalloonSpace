@@ -319,7 +319,7 @@ Cursor提交`7a21922`已在当前高难主线与Q83 F3、F1拆分顺序及Q77有
 
 20mm×8帧夹具的几何边界另按测试源码的窗口位置公式和`Resources/meshes/round.balloonmesh`标准外环计算，脚本`scripts/n4_gap_schedule.py`、原始输出`math/n4-real-round-20mm-gap-schedule.log`。标准外环宽280.522493mm，初始两窗内缘间距284.522493mm；第4帧间距124.522493mm，第6帧44.522493mm，第7帧4.522493mm，第8帧内缘交错35.477507mm。此处「间距」只是两矩形内侧竖边的水平几何量，不包含球皮形变或法向接触，不能据此断定穿透或N4分支已触发。第8帧已是两窗本身相交的极端压力夹具，其最终物理结果仍以正在写入的真实World逐帧日志为准。
 
-20mm档进行中的第5帧已提交，记录6个已提交段、5次拆分，其中2个是F1额外拆段；两窗均有接触读数，Q79重试、F2冻结、F3暂缓、F4恢复和有界提交暂为0。它是当前真实round双窗轨迹第一次触发F1额外预算，不等于已走完F2至F4或通过整个8帧；原始增量仍在`math/n4-real-round-20mm-progress.log`，待XCTest终点后再提交完整日志。
+20mm档已完成8/8帧提交，定向XCTest1/1、6817.281秒。第5帧6段提交、5次拆分、额外F1为2；第7帧29段提交、28次拆分、额外F1为42，仍有两窗接触；第8帧15段提交、14次拆分、额外F1为16、Q79重试1、F2冻结岛1、F3窗口暂缓2，F4恢复与有界提交仍为0，接触列表为空。第8帧两窗自身交错35.477507mm，故此结果只证明极端夹具可有限提交并触发上述分支，不证明正常桌面未穿透、F4恢复或产品帧率。原始逐帧`math/n4-real-round-20mm-progress.log`和XCTest`math/n4-real-round-20mm-xctest.log`，输入几何见同目录`n4-real-round-20mm-gap-schedule.log`。N4产品入口仍默认关闭。
 
 在`FixedSceneFrameTests`用打包round资产补了两项显式`automaticSeedDeferralEnabled=true`离屏门。单窗从球右侧连续12个1/240秒物理帧向内移动，每帧1.5mm；11帧有该窗口接触法线，质心最大位移14.0368mm，12帧均提交且完整`WorldSnapshot`可读。双窗从左右连续16帧同时内移，每窗每帧1.5mm；15帧两侧同时有接触法线，16帧均提交、快照顶点有限且与帧tick一致，最大已提交段数为1。合跑2/2，原始日志`math/n4-round-dynamic-regression-short.log`，测试用时23.520秒。另以每窗每帧2.5mm运行16帧强压缩探针，16帧两侧均接触且都提交，最大段数仍为1，但单门用时77.226秒；原始日志`math/n4-round-two-window-stress-probe.log`。正式测试源码保持1.5mm档；较早单门日志`math/n4-round-window-ingress-short.log`和`math/n4-round-two-window-squeeze-short.log`保留。
 

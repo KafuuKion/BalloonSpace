@@ -287,6 +287,31 @@ public struct TriangleShapeConstraint: Sendable {
         )
     }
 
+    /// Q82 opt-in: exact change of the rotationally invariant Green strain. The three Gauss-Newton rows retain a
+    /// positive-semidefinite approximate Hessian, while their residuals and gradients are exact at the current pose.
+    func objectiveStrainRateComponents(start: [Vec2], positions: [Vec2], metric: TriangleShapeMetric) -> TriangleFrozenStrainRateComponents {
+        func columns(_ points: [Vec2]) -> (Vec2, Vec2) {
+            let edge1 = points[i1] - points[i0]
+            let edge2 = points[i2] - points[i0]
+            return (edge1 * metric.inv00 + edge2 * metric.inv10, edge1 * metric.inv01 + edge2 * metric.inv11)
+        }
+        let (f01, f02) = columns(start)
+        let (f1, f2) = columns(positions)
+        func gradients(_ derivativeF1: Vec2, _ derivativeF2: Vec2) -> TriangleShapeGradients {
+            let i1Gradient = derivativeF1 * metric.inv00 + derivativeF2 * metric.inv01
+            let i2Gradient = derivativeF1 * metric.inv10 + derivativeF2 * metric.inv11
+            return TriangleShapeGradients(i0: -(i1Gradient + i2Gradient), i1: i1Gradient, i2: i2Gradient)
+        }
+        let shearScale = 1.0 / sqrt(2.0)
+        return TriangleFrozenStrainRateComponents(
+            r0: 0.5 * (f1.lengthSquared - f01.lengthSquared),
+            r1: 0.5 * (f2.lengthSquared - f02.lengthSquared),
+            r2: (Vec2.dot(f1, f2) - Vec2.dot(f01, f02)) * shearScale,
+            g0: gradients(f1, .zero), g1: gradients(.zero, f2),
+            g2: gradients(f2 * shearScale, f1 * shearScale)
+        )
+    }
+
     public func energy(positions: [Vec2]) -> Double {
         let evaluation = evaluate(positions: positions)
         return 0.5 * shearModulusMu2D * referenceArea * (evaluation.c1 * evaluation.c1 + evaluation.c2 * evaluation.c2)
@@ -2002,6 +2027,8 @@ public struct Kernel: Sendable {
     /// Per-element rest metrics allow regional growth without an impossible globally embedded intermediate reference.
     private var localInflationTriangleMetrics: [TriangleShapeMetric]?
     private var localInflationTriangleAreas: [Double]?
+    /// Q82 comparison only. Ordinary and default local-fill paths keep the established frozen strain-rate rows.
+    var objectiveLocalMaterialDamping = false
     #endif
     /// P3-F input at the piece end. Defaults preserve the s=50 assembly bitwise.
     private var softnessMaterialScale = 1.0
@@ -2863,7 +2890,13 @@ public struct Kernel: Sendable {
                 nextPatternIndex += 1
             }
             if parameters.materialRelaxationTime > 0.0 {
+                #if BALLOON_PRODUCT_LOCAL_FILL
+                let strainRate = objectiveLocalMaterialDamping && localInflationTriangleMetrics != nil
+                    ? constraint.objectiveStrainRateComponents(start: substepStart, positions: positions, metric: metric)
+                    : constraint.frozenStrainRateComponents(start: substepStart, positions: positions, metric: metric)
+                #else
                 let strainRate = constraint.frozenStrainRateComponents(start: substepStart, positions: positions, metric: metric)
+                #endif
                 let weight = constraint.shearModulusMu2D * softnessMaterialScale * parameters.materialRelaxationTime * metric.referenceArea / h
                 for component in 0..<3 {
                     let (residual, rowGradients) = strainRate.component(component)

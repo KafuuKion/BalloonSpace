@@ -1,0 +1,28 @@
+[0/1] Planning build
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.21s)
+Test Suite 'Selected tests' started at 2026-09-28 01:53:47.972.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-28 01:53:47.973.
+Test Suite 'WorldLocalFillIntegrationTests' started at 2026-09-28 01:53:47.973.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82NotesAtProductPhysicalScaleWhenRequested]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82NotesAtProductPhysicalScaleWhenRequested]' passed (47.447 seconds).
+Test Suite 'WorldLocalFillIntegrationTests' passed at 2026-09-28 01:54:35.421.
+	 Executed 1 test, with 0 failures (0 unexpected) in 47.447 (47.448) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-28 01:54:35.421.
+	 Executed 1 test, with 0 failures (0 unexpected) in 47.447 (47.448) seconds
+Test Suite 'Selected tests' passed at 2026-09-28 01:54:35.421.
+	 Executed 1 test, with 0 failures (0 unexpected) in 47.447 (47.449) seconds
+Q82_PRODUCT_BEGIN shape=notes physicalScale=1.0 path=local input=none startFill=0.05 pieces=60 substeps=1 materialRelaxationTime=0.04 objectiveMaterialDamping=true
+Q82_MOMENTUM piece=0 mass=0.0027999999999999726 centerX=0.23516666380290033 centerY=-0.41710705676375776 linearX=0.0 linearY=0.0 angular=0.0 kinetic=0.0 stored=2.3851468808745933e-06
+Q82_INITIAL minFill=0.05 maxFill=0.05 triangleDelta=-8.708311849403587e-16
+Q82_MOMENTUM piece=1 mass=0.0031338548276225353 centerX=0.23516666380290072 centerY=-0.41710705676375887 linearX=6.426862487292004e-19 linearY=-3.9925692062219497e-19 angular=-3.598158365404608e-14 kinetic=5.6792341632094375e-06 stored=0.0028011687984036784
+Q82_PRODUCT piece=1 moles=0.007848249426239781 minFill=0.025895155458261893 maxFill=0.5000807118785631 triangleDelta=0.0019211347531690075 triangleResidual=2.2280493405645174e-16 stop=converged input=0.0026841251255883885 localEvent=0.0026841251255883885 allocationDissipation=3.080313957007616e-05 allocationRelease=8.778240265582854e-05 transportDissipation=0.0
+Q82_MOMENTUM piece=60 mass=0.0031338548276225353 centerX=0.23516666380290097 centerY=-0.41710705676375937 linearX=-2.148858299740928e-18 linearY=-3.1681457675963203e-18 angular=1.2826799906078286e-09 kinetic=1.2340549668812346e-10 stored=0.0005100282761685172
+Q82_PRODUCT piece=60 moles=0.007848249426239781 minFill=0.01911904477073441 maxFill=0.5002900937602487 triangleDelta=0.002635035766551531 triangleResidual=2.2280493405645174e-16 stop=converged input=0.0 localEvent=0.0 allocationDissipation=0.0 allocationRelease=0.0 transportDissipation=0.0
+Q82_PRODUCT_LEDGER pieces=60 cumulativeInput=0.005751066518479213 cumulativeDissipation=0.006555133807849009 cumulativeLocalEvent=0.005751066518479213 cumulativeAllocationDissipation=3.486353753499753e-05 cumulativeAllocationRelease=9.735384259575653e-05 cumulativeTransportDissipation=0.0
+Q82_PRODUCT_END committedPieces=60
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

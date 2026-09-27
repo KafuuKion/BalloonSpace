@@ -2,6 +2,12 @@
 
 ## 2026-09-28新增检查点与待裁决边界
 
+接手先读本文件此行及当前`git log -1`、`git status`，下文「仍在跑」是历史时间点。已完成：N4真实round双窗20mm/帧×8帧长门1/1、6817.281秒，8帧均提交；第8帧Q79重试1、F2冻结岛1、F3窗口暂缓2、F4恢复0、有界提交0、接触列表空。第8帧两扇窗口自身交错35.477507mm，因此不可宣称正常桌面或球皮不穿透验收；原始`math/n4-real-round-20mm-{progress,xctest}.log`。Q82精确日程加修正释放预测器的纯分配24秒长门1/1、1011.143秒，终点气量`1.529282e-5mol`、累计释放`0.009553108J`、分配耗散`0.018812199J`、传输耗散`0.003434731J`，均有限；它不含真实网格与材料功，日志`math/q82-allocator-cycle-exact-projection-{progress,xctest}.log`。这两组完整日志现可提交留档。
+
+Q82旋转不变材料黏性候选新增证据：直接三角数学门1/1、0.001秒；notes瘪态无进气60段1/1、47.447秒，末角动量`1.282680e-9kg·m²/s`、动能`1.234055e-10J`，旧黏性分别为`3.547736e-6`、`1.279690e-6J`，约降低2766和10370倍。首段结果见下文，60段原始`math/q82-objective-damping-local-no-input-60-short.log`，数学门`math/q82-objective-damping-rotation-invariance-short.log`。主动充气60段正在跑，完整充放气、LF12、真实画面仍待验。此候选只由显式参数启用，不能自行改成产品默认。若后续完整证据仍显示候选可用，请向需求方提供旧新同条件真实画面、性能和账本对照，再请其裁决是否替换Q82实验黏性；若仍未通过LF12，发行范围的最终裁决见本文件「需求方返回后可能需要的最终裁决」。
+
+Q82材料黏性的新实验候选已实现但仍只供显式比较：notes人工瘪态无进气首步，旧黏性角动量`2.600165e-7kg·m²/s`，直接关闭黏性降至`3.980e-13`却把动能提高约22倍；改用精确Green应变变化的旋转不变黏性后角动量`-3.598e-14`，动能`5.679e-6J`且耗散与旧值同量级。新候选通过首步1/1，默认Q82和普通World未改。60段无进气与三角行旋转不变性短门仍在跑或待验，完整充放气、账本、逐三角面积与产品画面均未验。源码在`Kernel.swift`、`WorldLocalFill.swift`，测试开关`P3LF_Q82_TORQUE_OBJECTIVE_DAMPING=1`仅用于`testQ82NotesAtProductPhysicalScaleWhenRequested`，原始日志和推导见`Q82-TRANSPORT-TIME-SCALING.md`。如果后续候选各门明显更好，仍须把「是否替换默认Q82实验黏性」作为需求方最终裁决项，给出真实画面、旧新读数及其对1.x手感的影响；不能现在凭首步自行启用。
+
 LF12真实物理长门的下一次运行已补逐段账本行和：每段用已提交前后动能、储能、耗散与输入的绝对值累加`cumulativeRowMagnitude`，并记录`cumulativeLedgerResidual`、分配耗散与释放、`eventAllowance=ΣallocationDissipation+0.05·ΣrowMagnitude`和`eventExcess=|ΣlocalFillEventWork|-eventAllowance`。每段释放/耗散若不有限或小于-1e-12会立即记失败。该改动在`WorldLocalFillIntegrationTests.swift`，独立短编译仍在跑，当前真实World失败复跑由旧测试二进制执行，读不到新行和。正式LF12还要求notes/bunny的1、2、4、8、16子步以及停止输入动能对照；即使新行和数值合格，也不可单靠一次测试宣布LF12通过。
 
 已启动当前源码的精确气体日程纯分配24秒复验，独立日志`math/q82-allocator-cycle-exact-projection-{progress,xctest}.log`，执行会持续约17分钟；只用于核对完整循环的分配释放是否有限且非负，不含真实物理网格。勿提交尚在写的两份日志，等`Q82_ALLOC_CYCLE_END`及XCTest退出码再读。World局部充盈失败阶段诊断源码已通过定向编译及原有等价门1/1、0.896秒，原始`math/q82-failure-stage-diagnostic-escalated-short.log`。前两次沙盒构建只因SwiftPM缓存与`sandbox-exec`权限失败，留`math/q82-failure-stage-diagnostic-{short,retry-short}.log`，不是源码失败。已运行的World物理失败复跑使用旧二进制，不会包含新字段；若仍只给`localFillFailed`，下一轮复现才可得到具体阶段。当前本地源码修改待本地提交。
