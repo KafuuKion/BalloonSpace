@@ -100,6 +100,9 @@ final class Q82NotesMetalSnapshotRenderTests: XCTestCase {
             let lipMid = (boundary[lips[0]] + boundary[lips[1]]) * 0.5
             let nozzleAxis = (lipMid - knotMid).normalized(or: asset.nozzle.axis)
             let lipWidth = (boundary[lips[0]] - boundary[lips[1]]).length
+            // The boundary JSON has no gas-cell or interaction readback. These values only
+            // satisfy renderer snapshot shape; pressure, moles, fill, species, tied state,
+            // selection, contacts, and user color/layer are diagnostic placeholders.
             let snapshot = BalloonSnapshot(
                 id: 1, shape: .notes, color: .ice, layer: .normal,
                 vertices: points, loopSizes: asset.loops.map(\.count),
