@@ -1,0 +1,28 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+[0/1] Planning build
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.25s)
+Test Suite 'Selected tests' started at 2026-09-27 23:51:51.847.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 23:51:51.853.
+Test Suite 'WorldLocalFillIntegrationTests' started at 2026-09-27 23:51:51.853.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82NotesAtProductPhysicalScaleWhenRequested]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82NotesAtProductPhysicalScaleWhenRequested]' passed (124.623 seconds).
+Test Suite 'WorldLocalFillIntegrationTests' passed at 2026-09-27 23:53:56.482.
+	 Executed 1 test, with 0 failures (0 unexpected) in 124.623 (124.628) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 23:53:56.482.
+	 Executed 1 test, with 0 failures (0 unexpected) in 124.623 (124.629) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 23:53:56.482.
+	 Executed 1 test, with 0 failures (0 unexpected) in 124.623 (124.634) seconds
+Q82_PRODUCT_BEGIN shape=notes physicalScale=1.0 path=local input=gasRamp startFill=0.05 pieces=60
+Q82_MOMENTUM piece=0 mass=0.0027999999999999726 centerX=0.23516666380290033 centerY=-0.41710705676375776 linearX=0.0 linearY=0.0 angular=0.0 kinetic=0.0
+Q82_MOMENTUM piece=60 mass=0.0038935753998254555 centerX=0.23516666380289938 centerY=-0.4171070567637562 linearX=1.0296850144178495e-17 linearY=-3.7976722190146556e-18 angular=-0.00018971617769848381 kinetic=0.0015360385085676825
+Q82_PRODUCT piece=60 moles=0.026003422003066018 minFill=0.014941090771892242 maxFill=0.5000686613285792 triangleDelta=0.014246115410362175 triangleResidual=0.0 input=0.00021960817645210457 localEvent=0.00023437620133538901
+Q82_PRODUCT_END committedPieces=60
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
