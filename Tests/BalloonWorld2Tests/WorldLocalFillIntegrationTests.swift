@@ -96,12 +96,16 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         var world = try World(bodies: [kernel], configuration: configuration)
         let registration = try WorldGasRegistration.make(file: JSONDecoder().decode(GasMeshFile.self,
             from: JSONEncoder().encode(asset)))
+        let fullTrajectory = ProcessInfo.processInfo.environment["P3LF_LONG_TRAJECTORY"] == "1"
+        let duration = fullTrajectory ? 10.0 : 0.5
+        let pieces = fullTrajectory ? 2400 : 120
         var gasSettings = WorldGasSettings()
-        gasSettings.singlePuffSmoothingDuration = 0.5
+        gasSettings.singlePuffSmoothingDuration = duration
         gasSettings.overInflationRecoverySlider = 0
         let n0 = P3FillMap(response: registration.response, softness: 50, ambientPressure: gasSettings.ambientPressure,
                            liquidVolume: 0).moles(atFill: startFill)
-        gasSettings.singleInflateVolume = 0.05 * (registration.standardMoles - n0) * gasSettings.rt / gasSettings.ambientPressure
+        gasSettings.singleInflateVolume = (fullTrajectory ? 1.0 : 0.05) * (registration.standardMoles - n0)
+            * gasSettings.rt / gasSettings.ambientPressure
         world.setGasSettings(gasSettings)
         world.registerGas(body: 0, registration: registration, tied: true, molePath: true)
         try world.enableLocalFill(map, body: 0)
@@ -124,14 +128,18 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         } catch {
             return XCTFail("deflated notes triangle material reference rejected: \(error)")
         }
-        for piece in 0..<120 {
+        for piece in 0..<pieces {
             switch world.advanceSegment(h: 1.0 / 240.0, gravity: .zero, splitDepth: 0) {
             case .committed: break
             case .failed(let record): return XCTFail("deflated notes failed physical piece \(piece): \(record.reason)")
             }
+            if fullTrajectory && (piece + 1) % 240 == 0 {
+                let fill = try XCTUnwrap(world.localFills[0]).state.fill
+                print("Q82 notes physical progress piece=\(piece + 1), region fill=\(fill.min() ?? -1)...\(fill.max() ?? -1)")
+            }
         }
         XCTAssertGreaterThan(world.gas.cell(0)!.moles, n0)
-        XCTAssertEqual(world.time, 120.0 / 240.0, accuracy: 1e-12)
+        XCTAssertEqual(world.time, Double(pieces) / 240.0, accuracy: 1e-12)
         let persisted = try XCTUnwrap(world.localFills[0]).state
         XCTAssertTrue(persisted.fill.allSatisfy(\.isFinite))
         print("Q82 deflated notes: moles=\(world.gas.cell(0)!.moles), region fill=\(persisted.fill.min() ?? -1)...\(persisted.fill.max() ?? -1)")
