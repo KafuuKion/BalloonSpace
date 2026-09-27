@@ -143,7 +143,9 @@ F1拆分已耗尽且部分提交因冻结岛遇真实窗口失败时，只检查
 
 同一冻结岛在同段遇两扇窗口时，初版逐对重算会重复点名已排队暂缓的第0对，导致整段仍以`obstacleIntersection`回滚；原始失败输出为`math/f3-two-window-initial-fail.log`。选择器现在跳过已在队列中的对，最多尝试球数乘窗口数次，每次只新增一对，只有最终重算提交才保留这些转移，否则整体恢复原队列。双窗口同段穿入门1/1通过，原始输出`math/f3-two-window-test.log`。最终合跑`SeedDeferralRetryTests/testF3|SeedDeferralRetryTests/testN4FrozenWindowIngress`为3/3通过，原始输出`math/f3-three-gates-final.log`；七份World镜像7/7一致。
 
-此处只证明单窗口与双窗口薄条短例。连续窗口拖移、延迟对恢复加入及逐岛绝对残差尚未验收；N4产品自动入口保持关闭，不能据此称2.x产品循环完成。
+另用同一冻结薄条和真实窗口走三段：第1段窗口穿入并转延迟，第2段移出但段初尚不合法所以继续延迟，第3段起点严格合法后重新加入，核对`deferred→admitted`转移及累计时间，1/1通过。原始输出`math/f3-readmit-test.log`，定向门为`SeedDeferralRetryTests.testF3DeferredWindowReadmitsAfterItsPathLeavesTheFrozenBody`。
+
+此处只证明单窗口、双窗口及短时恢复的薄条夹具。真实窗口长时间拖移、组合受载及产品观感尚未验收；N4产品自动入口保持关闭，不能据此称2.x产品循环完成。
 
 ## N4真实round首段残差拆解
 

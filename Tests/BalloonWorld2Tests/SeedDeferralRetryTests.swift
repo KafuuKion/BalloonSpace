@@ -1390,4 +1390,36 @@ final class SeedDeferralRetryTests: XCTestCase {
             XCTAssertTrue(piece.pathExternalWork.isFinite)
         }
     }
+
+    func testF3DeferredWindowReadmitsAfterItsPathLeavesTheFrozenBody() throws {
+        var failing = try strip()
+        for p in 5..<10 { failing.state.velocities[p] = Vec2(x: 0, y: -10) }
+        var distant = try strip()
+        distant.state.positions = distant.state.positions.map { $0 + Vec2(x: 0.1, y: 0) }
+        let outside = WindowRectangle(left: -0.03, right: -0.02, bottom: -0.005, top: 0.005)
+        let inside = WindowRectangle(left: -0.005, right: 0.005, bottom: -0.005, top: 0.005)
+        let window = KinematicWindow(radius: 0, keyframes: [
+            WindowKeyframe(time: 0, rectangle: outside),
+            WindowKeyframe(time: h, rectangle: inside),
+            WindowKeyframe(time: 2 * h, rectangle: outside),
+            WindowKeyframe(time: 3 * h, rectangle: outside)
+        ])
+        var world = try World(bodies: [failing, distant], configuration: WorldConfiguration(
+            boundaryDrag: .decision270, windows: [window], maxSplitDepth: 0,
+            productIslandSeed: true, productIslandCommit: true
+        ))
+        let entering = world.step(dt: h, substeps: 1, gravity: .zero)
+        XCTAssertTrue(entering.stopReason.isSuccess)
+        XCTAssertEqual(world.pairState(body: 0, external: 0), .deferred)
+        let leaving = world.step(dt: h, substeps: 1, gravity: .zero)
+        XCTAssertTrue(leaving.stopReason.isSuccess)
+        XCTAssertEqual(world.pairState(body: 0, external: 0), .deferred)
+        let readmitted = world.step(dt: h, substeps: 1, gravity: .zero)
+        XCTAssertTrue(readmitted.stopReason.isSuccess)
+        XCTAssertEqual(world.pairState(body: 0, external: 0), .admitted)
+        XCTAssertEqual(world.time, 3 * h, accuracy: 1e-12)
+        XCTAssertTrue(readmitted.segments.flatMap(\.pairTransitions).contains {
+            $0.pair == .external(body: 0, external: 0) && $0.from == .deferred && $0.to == .admitted
+        })
+    }
 }
