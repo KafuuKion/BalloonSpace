@@ -11,3 +11,7 @@
 debug离屏短门`World2BackendCandidateTests/testIsolatedPreviewRoundAndBunnyPublishACompleteFrame`：两球无窗口首帧0.266秒，随后四个1/240秒物理段含快照为0.126/0.094/0.094/0.074秒，日志`math/bunny-isolated-debug-short.log`。另一短门把四个后续段拆开：求解0.124/0.091/0.091/0.070秒、完整快照约0.0023秒、存档约0.0073秒，日志`math/bunny-frame-breakdown-debug-short.log`。优化构建同夹具四段求解0.00404/0.00272/0.00277/0.00222秒、完整快照约0.00016至0.00022秒、存档约0.00029至0.00031秒，日志`math/bunny-frame-breakdown-release-short.log`，均为相同代码与无窗口的1/240秒段。优化构建相对debug求解约快30倍；这解释调试包的极低帧率为何不能代表正式包。真实App多球和窗口场景仍须另量，不能由两球无窗口短门推算。
 
 下一步在优化构建的隔离开发包里确认`world2Authority=published`。真实画面须分别观察静置bunny和窗口从气嘴侧挤压时的变形，并保存逐帧物理轮廓与渲染结果；没有这份对照前不改资产和绘制平滑参数。多球性能另按求解器阶段拆分，不把debug包的1fps直接作为release结论。
+
+## 隔离优化App首轮
+
+按`b6b0968`构建的release开发包，带权威、G参数和隔离预览三个开关通过LaunchServices启动。独立套接字`ping`返回`world2IsolatedPreview=true`但`world2Authority=not-published`；同时`metrics`返回两只球、CPU约37.90%、物理步约2.6325ms、GPU约5.694%。因此「release物理步耗时可接受」与「真实2.x快照已画出」必须分开：这轮App画面仍未证明2.x发布。开发包已通过其独立控制套接字正常退出，用户`world.json`的mtime与大小在启动前后均为`1790512099`与4016字节。现已在只读`ping`增加`world2Failure`，下一次启动先读具体失败原因，不凭推测改物理或渲染。

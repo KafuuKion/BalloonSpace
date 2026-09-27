@@ -17,7 +17,8 @@ extension AppDelegate {
             let world2 = world2DiagnosticState()
             return ["pong": .bool(true), "version": .string(IPCProtocol.version),
                     "build": .string(buildRevision), "world2Authority": .string(world2.authority),
-                    "world2IsolatedPreview": .bool(world2.isolatedPreview)]
+                    "world2IsolatedPreview": .bool(world2.isolatedPreview),
+                    "world2Failure": world2.failure.map(IPCValue.string) ?? .null]
 
         case "windows":
             // 诊断（决策140）：把物理当前看到的窗口矩形按**屏幕点**打出来，供需求方与肉眼所见对照。

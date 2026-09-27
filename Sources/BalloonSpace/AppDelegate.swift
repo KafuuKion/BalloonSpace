@@ -48,6 +48,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     /// Once a 2.x frame has reached the App, never publish a divergent 1.x shadow frame after a 2.x failure.
     private var world2AuthorityStalled = false
+    /// Diagnostic-only reason for an explicit 2.x authority that never published or later stalled.
+    private var world2FailureReason: String?
     private var physicsThread: Thread?
     private var running = true
     let lock = NSLock()
@@ -632,6 +634,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             world2BackendCandidate = nil
             world2AuthoritativeActive = false
             world2StartupConnectionsInArchive = false
+            world2FailureReason = nil
             return
         }
         let connectionTuning = World2BackendCandidate.experimentalConnectionTuning(arguments: arguments)
@@ -645,9 +648,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                                         connectionTuning: connectionTuning,
                                                         automaticSeedDeferralEnabled: automaticSeedDeferralEnabled,
                                                         initialArchive: initialArchive)
-        if let reason = world2BackendCandidate?.fallbackReason { NSLog("World2 candidate stopped: %@", reason) }
+        world2FailureReason = world2BackendCandidate?.fallbackReason
+        if let reason = world2FailureReason { NSLog("World2 candidate stopped: %@", reason) }
         world2AuthoritativeActive = authorityRequested && canRestore && world2BackendCandidate?.fallbackReason == nil
         if authorityRequested && !canRestore {
+            world2FailureReason = "startup connection restoration needs explicit G parameters"
             NSLog("World2 authority stays off: startup connection restoration needs explicit G parameters")
         }
     }
@@ -993,6 +998,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                 self.world2AuthoritativeActive = false
                                 NSLog("World2 authority stopped: archive rejected: %@", String(describing: error))
                                 self.lock.lock()
+                                self.world2FailureReason = "archive rejected: \(error)"
                                 self.world2AuthorityStalled = self.latestWorld2Archive != nil
                                 self.lock.unlock()
                                 if self.world2AuthorityStalled { continue }
@@ -1002,6 +1008,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         self.world2AuthoritativeActive = false
                         NSLog("World2 candidate stopped: %@", reason)
                         self.lock.lock()
+                        self.world2FailureReason = reason
                         self.world2AuthorityStalled = self.latestWorld2Archive != nil
                         self.lock.unlock()
                         if self.world2AuthorityStalled { continue }
@@ -1009,6 +1016,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         if !candidate.isWaitingForInitialArchive {
                             self.world2AuthoritativeActive = false
                             self.lock.lock()
+                            self.world2FailureReason = "candidate became inactive"
                             self.world2AuthorityStalled = self.latestWorld2Archive != nil
                             self.lock.unlock()
                             if self.world2AuthorityStalled { continue }
@@ -1017,6 +1025,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 }
                 guard let snapshot = nextSnapshot else {
                     self.lock.lock()
+                    self.world2FailureReason = "no complete product snapshot for this frame"
                     self.world2AuthorityStalled = true
                     self.lock.unlock()
                     NSLog("World2 authority stopped: no complete product snapshot for this frame")
@@ -2430,14 +2439,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return latestSnapshot
     }
 
-    func world2DiagnosticState() -> (authority: String, isolatedPreview: Bool) {
+    func world2DiagnosticState() -> (authority: String, isolatedPreview: Bool, failure: String?) {
         lock.lock()
         let published = latestWorld2Archive != nil
         let stalled = world2AuthorityStalled
+        let failure = world2FailureReason
         lock.unlock()
         let requested = CommandLine.arguments.contains(World2BackendCandidate.authorityLaunchArgument)
         let state = !requested ? "not-requested" : stalled ? "stalled" : published ? "published" : "not-published"
-        return (state, world2IsolatedPreview)
+        return (state, world2IsolatedPreview, failure)
     }
 
     var performanceCPUPercent: Double { performance.cpuPercent }
