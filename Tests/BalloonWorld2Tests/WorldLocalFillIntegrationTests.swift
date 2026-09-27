@@ -990,6 +990,7 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
             throw XCTSkip("Set P3LF_Q82_PRODUCT_SCALE=1 and P3LF_NECK_ASSETS")
         }
         let scale = PhysicsSettings().sizeScale(for: "notes")
+        let ordinary = ProcessInfo.processInfo.environment["P3LF_Q82_ORDINARY_SNAPSHOT"] == "1"
         let (asset, map) = try fixture(directory: URL(fileURLWithPath: assetPath).appendingPathComponent("notes"),
                                        shape: "notes", timeScaledTransport: true, physicalScale: scale)
         var kernel = try World2ProductProbe.makeKernel(asset: asset, latexMass: PhysicsSettings().latex.latexMass)
@@ -1009,7 +1010,7 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         gasSettings.overInflationRecoverySlider = 0
         world.setGasSettings(gasSettings)
         world.registerGas(body: 0, registration: registration, tied: true, molePath: true)
-        try world.enableLocalFill(map, body: 0)
+        if !ordinary { try world.enableLocalFill(map, body: 0) }
         world.gasRamp(body: 0, to: .standard)
         let handle: FileHandle? = {
             guard let path = ProcessInfo.processInfo.environment["P3LF_Q82_PRODUCT_SCALE_LOG"],
@@ -1027,7 +1028,7 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
             return ["piece": piece, "vertices": boundary.map { ["x": $0.x, "y": $0.y] }]
         }
         var snapshots: [[String: Any]] = [snapshot(piece: 0)]
-        record("Q82_PRODUCT_BEGIN shape=notes physicalScale=\(scale) startFill=0.05 pieces=120")
+        record("Q82_PRODUCT_BEGIN shape=notes physicalScale=\(scale) path=\(ordinary ? "ordinary" : "local") startFill=0.05 pieces=120")
         for piece in 1...120 {
             guard case .committed(let diagnostic) = world.advanceSegment(h: 1.0 / 240.0,
                                                                           gravity: .zero,
@@ -1037,11 +1038,14 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
             }
             if piece == 60 || piece == 120 {
                 let cell = try XCTUnwrap(world.gas.cell(0))
-                let fills = try XCTUnwrap(world.localFills[0]).state.fill
-                let target = cell.map.state(moles: cell.moles).targetArea
-                let triangles = map.materialTriangleFill(fills, target: target)
-                XCTAssertTrue(triangles.bracketOK && triangles.residualRelative <= 1e-12)
-                record("Q82_PRODUCT piece=\(piece) moles=\(cell.moles) minFill=\(fills.min() ?? .nan) maxFill=\(fills.max() ?? .nan) triangleDelta=\(triangles.delta) triangleResidual=\(triangles.residualRelative) input=\(diagnostic.ledgerInput) localEvent=\(diagnostic.localFillEventWork)")
+                if let fills = world.localFills[0]?.state.fill {
+                    let target = cell.map.state(moles: cell.moles).targetArea
+                    let triangles = map.materialTriangleFill(fills, target: target)
+                    XCTAssertTrue(triangles.bracketOK && triangles.residualRelative <= 1e-12)
+                    record("Q82_PRODUCT piece=\(piece) moles=\(cell.moles) minFill=\(fills.min() ?? .nan) maxFill=\(fills.max() ?? .nan) triangleDelta=\(triangles.delta) triangleResidual=\(triangles.residualRelative) input=\(diagnostic.ledgerInput) localEvent=\(diagnostic.localFillEventWork)")
+                } else {
+                    record("Q82_PRODUCT piece=\(piece) moles=\(cell.moles) uniformFill=\(world.bodies[0].kernel.fill) input=\(diagnostic.ledgerInput) localEvent=\(diagnostic.localFillEventWork)")
+                }
                 snapshots.append(snapshot(piece: piece))
             }
         }
