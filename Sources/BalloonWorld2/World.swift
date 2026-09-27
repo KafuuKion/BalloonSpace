@@ -5834,18 +5834,24 @@ struct World {
                 // Q83: an admitted moving window can make a held island's end or swept path illegal. Waiting until
                 // the next piece for F3 is impossible because this piece cannot commit its contact energy. Retry only
                 // the implicated real window pair from this exact committed start; a failed retry rolls back the queue.
-                if let pair = frozenWindowIngressPair(record, h: h) {
-                    let before = self
-                    if queueWindowDeferral(body: pair.body, window: pair.window, until: until) {
-                        switch advanceSegment(h: h, gravity: gravity, splitDepth: splitDepth) {
-                        case .committed(let diagnostic):
-                            segments.append(diagnostic)
-                            return nil
-                        case .failed:
-                            self = before
-                        }
+                let before = self
+                var retryRecord = record
+                var deferredCount = 0
+                // Each retry removes one distinct admitted pair. More than one window can enter the same held island
+                // in a piece; retain all provisional deferrals only if a recomputed piece actually commits.
+                while deferredCount < bodies.count * configuration.windows.count,
+                      let pair = frozenWindowIngressPair(retryRecord, h: h),
+                      queueWindowDeferral(body: pair.body, window: pair.window, until: until) {
+                    deferredCount += 1
+                    switch advanceSegment(h: h, gravity: gravity, splitDepth: splitDepth) {
+                    case .committed(let diagnostic):
+                        segments.append(diagnostic)
+                        return nil
+                    case .failed(let next):
+                        retryRecord = next
                     }
                 }
+                if deferredCount > 0 { self = before }
                 return record
             }
             // Each additional split creates exactly two child segment attempts. Reserve them before either child runs,
@@ -7368,6 +7374,7 @@ extension World {
             for window in configuration.windows.indices {
                 let external = configuration.obstacles.count + window
                 guard pairAdmitted[b][external], externalPairFilter(body: b, external: external, pairFilter),
+                      !windowDeferrals.contains(where: { $0.body == b && $0.external == external && $0.until > time }),
                       pairBlock(body: b, external: external, positions: positions, frames: start).block == nil else { continue }
                 if pairBlock(body: b, external: external, positions: positions, frames: end).block != nil
                     || crossedPair?.external == external {

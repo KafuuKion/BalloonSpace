@@ -1316,4 +1316,36 @@ final class SeedDeferralRetryTests: XCTestCase {
             }
         }
     }
+
+    func testF3CanDeferTwoEnteringWindowsWithoutLosingTheCommittedPiece() throws {
+        var failing = try strip()
+        for p in 5..<10 { failing.state.velocities[p] = Vec2(x: 0, y: -10) }
+        var distant = try strip()
+        distant.state.positions = distant.state.positions.map { $0 + Vec2(x: 0.1, y: 0) }
+        let windows = [(-0.03, -0.02, -0.005, 0.005), (-0.04, -0.03, -0.008, 0.002)].map { startLeft, startRight, endLeft, endRight in
+            KinematicWindow(radius: 0, keyframes: [
+                WindowKeyframe(time: 0, rectangle: WindowRectangle(left: startLeft, right: startRight, bottom: -0.005, top: 0.005)),
+                WindowKeyframe(time: h, rectangle: WindowRectangle(left: endLeft, right: endRight, bottom: -0.005, top: 0.005))
+            ])
+        }
+        var world = try World(bodies: [failing, distant], configuration: WorldConfiguration(
+            boundaryDrag: .decision270, windows: windows, maxSplitDepth: 0,
+            productIslandSeed: true, productIslandCommit: true
+        ))
+        let before = world.bodies.map(\.kernel.state.positions)
+        let result = world.step(dt: h, substeps: 1, gravity: .zero)
+        XCTAssertTrue(result.stopReason.isSuccess, "two frozen-window F3 retries stopped: \(result.stopReason)")
+        XCTAssertEqual(result.segments.count, 1)
+        XCTAssertEqual(world.time, h, accuracy: 1e-12)
+        XCTAssertEqual(world.bodies[0].kernel.state.positions, before[0])
+        for external in windows.indices {
+            XCTAssertEqual(world.pairState(body: 0, external: external), .deferred)
+            XCTAssertEqual(world.pairState(body: 1, external: external), .admitted)
+        }
+        if let piece = result.segments.first {
+            XCTAssertEqual(piece.frozenIslands, [[0]])
+            XCTAssertTrue(piece.releaseEnergy.isFinite)
+            XCTAssertTrue(piece.pathExternalWork.isFinite)
+        }
+    }
 }

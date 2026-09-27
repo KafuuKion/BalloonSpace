@@ -1,0 +1,24 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+[0/1] Planning build
+Test Suite 'Selected tests' started at 2026-09-27 14:37:18.093.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 14:37:18.094.
+Test Suite 'SeedDeferralRetryTests' started at 2026-09-27 14:37:18.094.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF3CanDeferTwoEnteringWindowsWithoutLosingTheCommittedPiece]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF3CanDeferTwoEnteringWindowsWithoutLosingTheCommittedPiece]' passed (2.656 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF3DefersOnlyTheFrozenWindowPairBeforeTheImpossiblePiece]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testF3DefersOnlyTheFrozenWindowPairBeforeTheImpossiblePiece]' passed (3.250 seconds).
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testN4FrozenWindowIngressCannotUseAnInfiniteNextStartRelease]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testN4FrozenWindowIngressCannotUseAnInfiniteNextStartRelease]' passed (1.588 seconds).
+Test Suite 'SeedDeferralRetryTests' passed at 2026-09-27 14:37:25.588.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 7.494 (7.494) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 14:37:25.588.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 7.494 (7.494) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 14:37:25.588.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 7.494 (7.495) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

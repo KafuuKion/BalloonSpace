@@ -141,4 +141,6 @@ F1拆分已耗尽且部分提交因冻结岛遇真实窗口失败时，只检查
 
 `SeedDeferralRetryTests.testF3DefersOnlyTheFrozenWindowPairBeforeTheImpossiblePiece`在窗口停于冻结球内部与窗口穿过冻结球但两端合法两例中检查提交、冻结位置、仅受影响对延迟、另一只球的已加入对保持不变及有限的释放能量和路径外功，1/1通过。`testN4FrozenWindowIngressCannotUseAnInfiniteNextStartRelease`继续直接调用段入口，验证未做F3重试时两例均拒绝非法段，1/1通过。命令使用`CLANG_MODULE_CACHE_PATH=/private/tmp/balloon-f3-q83-clang SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/balloon-f3-q83-spm-cache swift test --disable-sandbox --jobs 2 --scratch-path /private/tmp/balloon-f3-q83-build --filter <上述测试名>`；原始输出分别为`math/f3-early-deferral-test.log`、`math/f3-conservative-regression.log`。首次未设置可写Clang缓存而未进入编译的输出另见`math/f3-early-deferral-initial.log`。
 
-此处只证明两种单窗口薄条短例。连续窗口拖移、多窗口同时穿入、恢复加入及逐岛绝对残差尚未验收；N4产品自动入口保持关闭，不能据此称2.x产品循环完成。
+同一冻结岛在同段遇两扇窗口时，初版逐对重算会重复点名已排队暂缓的第0对，导致整段仍以`obstacleIntersection`回滚；原始失败输出为`math/f3-two-window-initial-fail.log`。选择器现在跳过已在队列中的对，最多尝试球数乘窗口数次，每次只新增一对，只有最终重算提交才保留这些转移，否则整体恢复原队列。双窗口同段穿入门1/1通过，原始输出`math/f3-two-window-test.log`。最终合跑`SeedDeferralRetryTests/testF3|SeedDeferralRetryTests/testN4FrozenWindowIngress`为3/3通过，原始输出`math/f3-three-gates-final.log`；七份World镜像7/7一致。
+
+此处只证明单窗口与双窗口薄条短例。连续窗口拖移、延迟对恢复加入及逐岛绝对残差尚未验收；N4产品自动入口保持关闭，不能据此称2.x产品循环完成。
