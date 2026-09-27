@@ -5,6 +5,17 @@ import BalloonWorld2
 @testable import BalloonSpace
 
 final class World2BackendCandidateTests: XCTestCase {
+    func testInteractiveLaunchAcceptsWorld2ExperimentsAndRejectsUnknownFlags() {
+        let authority = World2BackendCandidate.authorityLaunchArgument
+        let connection = World2BackendCandidate.experimentalConnectionsLaunchArgument
+        let seed = World2BackendCandidate.experimentalSeedDeferralLaunchArgument
+        XCTAssertNil(AppDelegate.unknownInteractiveArgument(in: ["BalloonSpace", authority, connection, seed]))
+        XCTAssertNil(AppDelegate.unknownInteractiveArgument(in: ["BalloonSpace", World2BackendCandidate.launchArgument]))
+        XCTAssertNil(AppDelegate.unknownInteractiveArgument(in: ["BalloonSpace", "--debug-menu"]))
+        XCTAssertEqual(AppDelegate.unknownInteractiveArgument(in: ["BalloonSpace", authority, "--world2-typo"]),
+                       "--world2-typo")
+    }
+
     func testExperimentalSeedDeferralRequiresAuthority() {
         let authority = World2BackendCandidate.authorityLaunchArgument
         let experimental = World2BackendCandidate.experimentalSeedDeferralLaunchArgument

@@ -258,6 +258,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         "--world2-bridge-smoke"
     ]
 
+    /// Normal UI launch options are checked separately from the early-return diagnostic modes.
+    static func unknownInteractiveArgument(in arguments: [String]) -> String? {
+        let supported: Set<String> = [
+            "--debug-menu", World2BackendCandidate.launchArgument,
+            World2BackendCandidate.authorityLaunchArgument,
+            World2BackendCandidate.experimentalConnectionsLaunchArgument,
+            World2BackendCandidate.experimentalSeedDeferralLaunchArgument
+        ]
+        return arguments.dropFirst().first { $0.hasPrefix("--") && !supported.contains($0) }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         let args = CommandLine.arguments
         if args.contains(where: { AppDelegate.diagnosticArguments.contains($0) }) {
@@ -372,7 +383,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // 走到这里说明没有任何诊断模式匹配。此时若命令行里还留着`--`开头的参数，说明是打错或用了这个
         // 二进制不认识的诊断参数——**不能当成正常启动**：那会在屏幕上开出覆盖窗口，打扰正在并行工作的人
         // （2026-09-16就因为旧二进制不认`--gravity-preview`而误启动过一次完整实例）。
-        if let unknown = args.dropFirst().first(where: { $0.hasPrefix("--") }) {
+        if let unknown = Self.unknownInteractiveArgument(in: args) {
             FileHandle.standardError.write(Data("BalloonSpace: 不认识的参数\(unknown)，不启动界面。诊断模式见AppDelegate.diagnosticArguments\n".utf8))
             NSApp.setActivationPolicy(.prohibited)
             NSApp.terminate(nil)
