@@ -648,6 +648,30 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                                                               positions: x1, h: h)
             let maximumChange = zip(candidate.fill, f1).map { abs($0 - $1) }.max() ?? .nan
             print("Q82_FIRST_CHARGE_FEEDBACK factor=\(factor) result=solved eventAtFrozenPose=\(materialEnergy - fixedEnergy) maxFillChange=\(maximumChange) fillMin=\(candidate.fill.min() ?? .nan) fillMax=\(candidate.fill.max() ?? .nan) transportDissipation=\(candidate.transport.dissipation) sourcePressure=\(candidate.sourcePressure) areaResidual=\(candidate.relativeAreaResidual) triangleBracketOK=\(triangles.bracketOK) triangleResidual=\(triangles.residualRelative)")
+            if factor == 0.025 && ProcessInfo.processInfo.environment["P3LF_Q82_CHARGE_BOUNDED"] == "1" {
+                for radius in [0.025, 0.05, 0.1] {
+                    let bounds = f1.map { max(0, $0 - radius)...min(1, $0 + radius) }
+                    guard let bounded = solver.solveOneInflationStep(from: f0, targetArea: target,
+                        source: map.nozzle, h: h, shellFrontStep: map.parameters.bodyFrontStep,
+                        diagnosticMaterialAreaPressure: bias, diagnosticFillBounds: bounds) else {
+                        print("Q82_FIRST_CHARGE_BOUNDED radius=\(radius) result=solverFailed")
+                        continue
+                    }
+                    let triangle = map.materialTriangleFill(bounded.fill, target: target)
+                    let boundedEnergy = try world.localFillPotential(body: 0, moles: n1,
+                                                                     regions: bounded.fill, positions: x1, h: h)
+                    XCTAssertTrue(zip(bounded.fill, bounds).allSatisfy { fill, range in
+                        fill >= range.lowerBound - 1e-12 && fill <= range.upperBound + 1e-12
+                    })
+                    XCTAssertLessThan(bounded.maximumStationarityResidual, 1e-10)
+                    XCTAssertLessThan(bounded.relativeAreaResidual, 1e-10)
+                    XCTAssertTrue(triangle.bracketOK)
+                    let activeBounds = zip(bounded.fill, bounds).filter { fill, range in
+                        abs(fill - range.lowerBound) < 1e-10 || abs(fill - range.upperBound) < 1e-10
+                    }.count
+                    print("Q82_FIRST_CHARGE_BOUNDED radius=\(radius) result=solved eventAtFrozenPose=\(boundedEnergy - fixedEnergy) maxFillChange=\(zip(bounded.fill, f1).map { abs($0 - $1) }.max() ?? .nan) activeBounds=\(activeBounds) graphResidual=\(bounded.maximumStationarityResidual) transportDissipation=\(bounded.transport.dissipation) sourcePressure=\(bounded.sourcePressure) areaResidual=\(bounded.relativeAreaResidual) triangleBracketOK=\(triangle.bracketOK) triangleResidual=\(triangle.residualRelative)")
+                }
+            }
             if factor == 0.025 && ProcessInfo.processInfo.environment["P3LF_Q82_CHARGE_BLEND"] == "1" {
                 let candidateArea = candidate.fill.indices.map { map.laws[$0].area.area(at: candidate.fill[$0]) }
                 for fraction in [0.05, 0.1, 0.2, 0.4, 1.0] {

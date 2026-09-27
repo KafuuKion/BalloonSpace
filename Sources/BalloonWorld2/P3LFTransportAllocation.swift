@@ -51,13 +51,19 @@ struct P3LFTransportAllocation {
     func solveOneInflationStep(from f0: [Double], targetArea: Double, source: P3LFSource,
                                h: Double = 1.0 / 240.0, shellFrontStep: Double = 0,
                                shellProgressRelay: Bool = false,
-                               diagnosticMaterialAreaPressure: [Double]? = nil) -> Solution? {
+                               diagnosticMaterialAreaPressure: [Double]? = nil,
+                               diagnosticFillBounds: [ClosedRange<Double>]? = nil) -> Solution? {
         let n = map.regionCount
         guard n > 1, f0.count == n, f0.allSatisfy({ $0.isFinite && $0 >= 0 && $0 <= 1 }),
               targetArea.isFinite, h.isFinite, h > 0 else { return nil }
         if let diagnosticMaterialAreaPressure {
             guard diagnosticMaterialAreaPressure.count == n,
                   diagnosticMaterialAreaPressure.allSatisfy(\.isFinite) else { return nil }
+        }
+        if let diagnosticFillBounds {
+            guard diagnosticFillBounds.count == n,
+                  diagnosticFillBounds.allSatisfy({ $0.lowerBound.isFinite && $0.upperBound.isFinite
+                      && $0.lowerBound >= 0 && $0.upperBound <= 1 }) else { return nil }
         }
         // The graph solver's q is an area increment over this substep. A physical conductance C acting for h seconds
         // contributes q²/(2 C h), so its discrete conductance is C h. Keep the previously measured 1/240 s path as
@@ -136,21 +142,23 @@ struct P3LFTransportAllocation {
 
         func response(_ k: Int, _ commonPressure: Double) -> (fill: Double, area: Double, derivative: Double) {
             let law = laws[k]
+            let loBound = diagnosticFillBounds?[k].lowerBound ?? 0
+            let hiBound = diagnosticFillBounds?[k].upperBound ?? 1
             let startPressure = law.pressure(f0[k]) - offset[k]
-            let rising = commonPressure > startPressure + risingCost[k] && f0[k] < 1
-            let falling = commonPressure < startPressure - friction[k] && f0[k] > 0
+            let forcedRising = f0[k] < loBound
+            let forcedFalling = f0[k] > hiBound
+            let rising = forcedRising || (!forcedFalling && commonPressure > startPressure + risingCost[k] && f0[k] < hiBound)
+            let falling = forcedFalling || (!forcedRising && commonPressure < startPressure - friction[k] && f0[k] > loBound)
             if !rising && !falling { return (f0[k], a0[k], 0) }
             let plus = rising
             let threshold = commonPressure + (plus ? -risingCost[k] : friction[k])
             func residual(_ fill: Double) -> Double {
                 law.pressure(fill) - offset[k] + (law.area.area(at: fill) - a0[k]) / muh[k] - threshold
             }
-            let bound = plus ? 1.0 : 0.0
-            if plus && residual(bound) <= 0 || !plus && residual(bound) >= 0 {
-                return (bound, law.area.area(at: bound), 0)
-            }
-            var lo = plus ? f0[k] : 0.0
-            var hi = plus ? 1.0 : f0[k]
+            if residual(loBound) >= 0 { return (loBound, law.area.area(at: loBound), 0) }
+            if residual(hiBound) <= 0 { return (hiBound, law.area.area(at: hiBound), 0) }
+            var lo = loBound
+            var hi = hiBound
             for _ in 0..<80 {
                 let mid = 0.5 * (lo + hi)
                 if mid <= lo || mid >= hi { break }
