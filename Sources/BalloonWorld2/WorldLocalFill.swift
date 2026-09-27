@@ -106,6 +106,8 @@ struct WorldLocalTriangleFill {
 
 extension P3LocalFillMap {
     func materialTriangleFill(_ regions: [Double], target: Double) -> WorldLocalTriangleFill {
+        let timing = ProcessInfo.processInfo.environment["P3LF_Q82_TIMING"] == "1"
+        let started = timing ? ProcessInfo.processInfo.systemUptime : 0
         let vertex = (q82MaterialOmega ?? partition.omega).map { entries in
             entries.reduce(0.0) { $0 + $1.1 * regions[$1.0] }
         }
@@ -138,6 +140,9 @@ extension P3LocalFillMap {
         }
         let delta = abs(area(lo) - target) <= abs(area(hi) - target) ? lo : hi
         let fills = baseline.map { bounded($0 + delta) }
+        if timing {
+            print("Q82_FILL_TIMING stage=triangle_root seconds=\(ProcessInfo.processInfo.systemUptime - started)")
+        }
         return WorldLocalTriangleFill(fills: fills, delta: delta,
                                       residualRelative: abs(area(delta) - target) / max(target, 1e-300),
                                       bracketOK: bracketOK)
@@ -173,11 +178,19 @@ extension World {
         }
         var probe = bodies[b].kernel
         probe.setFill(fillMap.fill(forMoles: moles))
+        let setReferenceStarted = ProcessInfo.processInfo.systemUptime
         try probe.setLocalInflationTriangleFills(triangles.fills, mode: configuration.inflationReferenceMode)
+        if ProcessInfo.processInfo.environment["P3LF_Q82_TIMING"] == "1" {
+            print("Q82_FILL_TIMING stage=set_local_triangle_fills seconds=\(ProcessInfo.processInfo.systemUptime - setReferenceStarted)")
+        }
         probe.configureSoftness(materialScale: softness[b].materialScale, frozenMix: softness[b].frozenMix,
                                 snapshot: softness[b].snapshot, gasAreaGoal: target)
+        let energyStarted = ProcessInfo.processInfo.systemUptime
         let value = probe.localFillReferenceDependentEnergy(positions: positions,
             areaCoupling: configuration.areaCoupling, shapeEnergy: configuration.shapeEnergy)
+        if ProcessInfo.processInfo.environment["P3LF_Q82_TIMING"] == "1" {
+            print("Q82_FILL_TIMING stage=energy_evaluation seconds=\(ProcessInfo.processInfo.systemUptime - energyStarted)")
+        }
         guard value.isFinite else { throw WorldLocalFillError.invalidLedgerReference }
         return value
     }

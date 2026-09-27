@@ -1,0 +1,6 @@
+log=data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/math/q82-world-feedback-timing-breakdown-short.log
+scope=between material-pressure summary and Q82_FEEDBACK_TIMING; stage times are wall seconds
+triangle_root count=87 total_wall_seconds=14.709138 mean_wall_seconds=0.169071
+set_local_triangle_fills count=86 total_wall_seconds=0.322952 mean_wall_seconds=0.003755
+energy_evaluation count=85 total_wall_seconds=0.159554 mean_wall_seconds=0.001877
+existing_cpu_timing baselineCPU=0.270387 gradientCPU=14.275120 graphCPU=0.352469
