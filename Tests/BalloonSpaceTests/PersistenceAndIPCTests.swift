@@ -71,6 +71,16 @@ final class PersistenceAndIPCTests: XCTestCase {
         XCTAssertEqual(oldResumed.snapshot().bodies[0].totalMoles / oldResumed.snapshot().bodies[0].standardMoles,
                        1, accuracy: 1e-12)
 
+        var oldBehind = oldDecoded
+        oldBehind.balloons[0].layer = BalloonLayer.behind.rawValue
+        oldBehind.balloons[0].layerIsExplicit = false
+        let behind = try WorldPersistence.restoredWorld2Scene(from: oldBehind, assets: [asset], settings: settings)
+        XCTAssertEqual(behind.snapshot().bodies[0].layer, .behind)
+        XCTAssertFalse(behind.snapshot().bodies[0].layerIsExplicit)
+        let savedBehind = try WorldPersistence.saved(from: behind)
+        XCTAssertEqual(savedBehind.balloons[0].layer, BalloonLayer.behind.rawValue)
+        XCTAssertEqual(savedBehind.balloons[0].layerIsExplicit, false)
+
         var connected = decoded
         connected.connections = [.init(kind: "rubberBandBalloon", indexA: 0, indexB: 0)]
         XCTAssertThrowsError(try WorldPersistence.restoredWorld2Scene(from: connected,

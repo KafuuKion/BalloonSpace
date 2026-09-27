@@ -186,7 +186,6 @@ final class WorldPersistence {
         var balloons: [SavedBalloon] = []
         for (body, image) in zip(frame.bodies, rendered) {
             guard body.id == image.id, !body.isRemoving, body.totalMoles > 0,
-                  body.layer == .normal || body.layerIsExplicit,
                   image.neckSoftnessOverride == nil,
                   body.gasComposition.allSatisfy({ $0.moles.isFinite && $0.moles >= 0 }) else {
                 throw World2ArchiveError.unsupported("body has unsupported removal, retreat layer or Q71 state")
@@ -241,6 +240,7 @@ final class WorldPersistence {
     }
 
     /// Old single-gas archives enter the 2.x gas-only scene; unsupported connections and Q71 overrides fail clearly.
+    /// A non-explicit retreat layer is restored with the spawned-behind return path, as in the 1.x archive path.
     static func restoredWorld2Scene(from saved: SavedWorld, assets: [BalloonMeshAsset],
                                     settings: PhysicsSettings, obstacles: ObstacleSnapshot = .empty,
                                     connectionTuning: World2FixedScene.ConnectionTuning? = nil) throws -> World2FixedScene {

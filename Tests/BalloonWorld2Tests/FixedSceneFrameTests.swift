@@ -4,6 +4,30 @@ import BalloonCore
 @testable import BalloonWorld2
 
 final class FixedSceneFrameTests: XCTestCase {
+    func testRestoreCommandPreservesLegacyGasSizeAndNextGasSelection() throws {
+        let asset = try roundAsset()
+        let scene = try World2FixedScene(bodies: [], settings: PhysicsSettings(), assets: [asset])
+        let point = Vector2(x: 0.25, y: 0.35)
+        let frame = try scene.step(realElapsed: 0, commands: [
+            .restoreBalloon(shape: .round, color: .ice, position: point, fill: 0.75,
+                            species: .helium, tied: false, autoInflating: true, layer: .normal,
+                            sizeScale: 1.4, sizeMultiplier: 1.4),
+            .addBalloon(shape: .round, color: .ice, count: 1)
+        ])
+        XCTAssertEqual(frame.bodies.count, 2)
+        XCTAssertEqual(frame.bodies[0].gasSpeciesID, GasSpecies.helium.rawValue)
+        XCTAssertEqual(frame.bodies[0].totalMoles / frame.bodies[0].standardMoles, 0.75, accuracy: 1e-10)
+        XCTAssertEqual(frame.bodies[0].massCentroid.x, point.x, accuracy: 0.05)
+        XCTAssertEqual(frame.bodies[0].massCentroid.y, point.y, accuracy: 0.05)
+        XCTAssertFalse(frame.bodies[0].isNozzleTied)
+        XCTAssertTrue(frame.bodies[0].isAutoInflating)
+        XCTAssertEqual(frame.bodies[0].autoInflateSpeciesID, GasSpecies.helium.rawValue)
+        XCTAssertEqual(frame.bodies[0].sizeScale, 1.4, accuracy: 1e-12)
+        XCTAssertEqual(frame.bodies[0].sizeMultiplier, 1.4, accuracy: 1e-12)
+        XCTAssertEqual(frame.bodies[1].gasSpeciesID, GasSpecies.air.rawValue)
+        XCTAssertEqual(frame.nextGasSpeciesID, GasSpecies.air.rawValue)
+    }
+
     private func roundAsset() throws -> BalloonMeshAsset {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()

@@ -106,3 +106,9 @@ GCD3的0.5m/s运动round贴住参数对照也已完成，`G_PRODUCT_COMPARE_PIN=
 合并态Swift6优化构建首次因旧WorldTests夹具只拆两项变质量返回值而失败；N4现在返回总量和逐球量，已把夹具改为按字段读回，没有修改物理实现。原始失败及成功编译日志`math/c2g-merged-build-initial-fail.log`、`math/c2g-merged-build.log`。C2K、C5s、C5d、C5、C2G1、C2G2、C2G4至C2G7短门10/10，合并态三只round从0.3m汇合的C2G3 161帧1/1通过，默认拆分深度3下0拆分、0失败outer、终点结口残差6.23e-18m、最大单帧超量0.858mm、已提交段CPU18.45s；原始输出`math/c2g-merged-short.log`和`math/c2g-merged-three-round.log`。Package连接读回短门1/1，`math/c2g-package-connection-short.log`。七份原型/Package源码镜像7/7一致。
 
 候选仍约为模拟时长的十余倍，末段中间颈宽6.91mm高于5.46mm目标，尚未做其它形状和三球汇合后抓取、氦气、窗口同时受载，也未建立N4部分提交与G连接的逐岛能量账。因此保留候选门控，不能视作P3-G产品完成；独立性能轨继续拆分耗时来源。
+
+## 2.x启动恢复命令与非显式退避层存档
+
+`World2FixedScene`现在接受App启动所用的`restoreBalloon`命令，在同一出生队列中按每tick出生上限插入。恢复时采用存档的质心、相对标准气量、单一气体、打结、自动充气、颜色、图案、层级、退避禁用和Q73有效尺寸；恢复一只氦气球后还原原来的`nextGas`，所以随后普通出生不会被误改为氦气。非显式的非普通层在恢复时登记「出生或存档恢复在后层」返回路径，2.x独立存档现也允许保存这一状态。Q71覆盖值或与当前形状设置不同的出生默认值仍明确拒绝，混气只能走`restoredWorld2Scene`的2.x独立存档入口，不能由单物种`restoreBalloon`命令伪造。
+
+`FixedSceneFrameTests.testRestoreCommandPreservesLegacyGasSizeAndNextGasSelection`与`PersistenceAndIPCTests.testWorld2MixedGasArchiveRoundTripAndLegacySingleGas`合计2/2通过；原始输出`math/restore-command-short.log`。未接入App的自动保存与启动恢复权威切换；真实屏幕重配、Q71、长期退避回归及全量红控均未验收。

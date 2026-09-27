@@ -184,7 +184,25 @@ public final class World2FixedScene {
     private var nextID: BalloonID
     private let assetsByShape: [BalloonShape: BalloonMeshAsset]
     private let connectionTuning: ConnectionTuning?
-    private var spawnQueue: [(shape: BalloonShape, color: BalloonColor, decor: BalloonDecor)] = []
+    private struct RestoreRequest {
+        let position: Vector2
+        let fill: Double
+        let species: GasSpecies
+        let tied: Bool
+        let autoInflating: Bool
+        let layer: BalloonLayer
+        let layerIsExplicit: Bool
+        let retreatDisabled: Bool
+        let sizeScale: Double
+        let sizeMultiplier: Double
+    }
+    private struct SpawnRequest {
+        let shape: BalloonShape
+        let color: BalloonColor
+        let decor: BalloonDecor
+        let restore: RestoreRequest?
+    }
+    private var spawnQueue: [SpawnRequest] = []
     private var removingIDs: Set<BalloonID> = []
     private var birthScaleByID: [BalloonID: Double]
     private var sizeMultiplierByID: [BalloonID: Double]
@@ -233,8 +251,7 @@ public final class World2FixedScene {
         guard ids.allSatisfy({ $0 > 0 && $0 < Int.max }), Set(ids).count == ids.count,
               bodies.allSatisfy({ $0.offset.x.isFinite && $0.offset.y.isFinite
                   && ($0.restoredCentroid.map { $0.x.isFinite && $0.y.isFinite } ?? true)
-                  && ($0.restoredCentroid == nil || $0.restoredGas != nil)
-                  && ($0.layer == .normal || $0.layerIsExplicit || $0.restoredGas == nil) }),
+                  && ($0.restoredCentroid == nil || $0.restoredGas != nil) }),
               settings.gravity.isFinite, settings.balloonFrictionSlider.isFinite,
               settings.windowFrictionSlider.isFinite, settings.timeScale.isFinite,
               Self.validObstacles(obstacles), connectionTuning?.isValid ?? true else {
@@ -309,6 +326,9 @@ public final class World2FixedScene {
                     try world.setNextGas(Self.contentSpecies(id: restored.autoInflateSpeciesID, settings: settings))
                     world.gasAutoInflate(true, body: index)
                 }
+            }
+            if restored != nil && bodies[index].layer != .normal && !bodies[index].layerIsExplicit {
+                world.registerSpawnedBehind(body: index)
             }
             if bodies[index].retreatDisabled { world.setRetreatDisabled(true, body: index) }
         }
@@ -562,6 +582,18 @@ public final class World2FixedScene {
                 guard count >= 0, assetsByShape[shape] != nil else {
                     throw SceneError.unsupportedCommand("birth requires a registered mesh and nonnegative count")
                 }
+            case let .restoreBalloon(shape, _, position, fill, species, _, _, _, _, _, _,
+                                     neckOverride, neckDefault, sizeScale, multiplier):
+                let effectiveMultiplier = multiplier ?? 1
+                let effectiveScale = sizeScale ?? nextSettings.sizeScale(for: shape.rawValue) * effectiveMultiplier
+                guard assetsByShape[shape] != nil, position.x.isFinite, position.y.isFinite,
+                      fill.isFinite, fill > 0, effectiveMultiplier.isFinite,
+                      (0.25...4).contains(effectiveMultiplier), effectiveScale.isFinite, effectiveScale > 0,
+                      neckOverride == nil,
+                      neckDefault == nil || neckDefault == nextSettings.neckSoftnessDefault(for: shape.rawValue) else {
+                    throw SceneError.unsupportedCommand("restore requires a supported mesh, finite state and mapped Q71 defaults")
+                }
+                _ = try Self.contentSpecies(species, settings: nextSettings)
             case let .removeBalloon(id):
                 guard indexByID[id] != nil else { throw SceneError.unsupportedCommand("unknown removal ID") }
                 checkedRemovingIDs.insert(id)
@@ -742,8 +774,20 @@ public final class World2FixedScene {
                 let free = max(0, nextSettings.maxBalloonCount - nextBodies.count - nextSpawnQueue.count)
                 let accepted = min(count, free)
                 if accepted > 0 {
-                    nextSpawnQueue.append(contentsOf: repeatElement((shape: shape, color: color, decor: decor), count: accepted))
+                    nextSpawnQueue.append(contentsOf: repeatElement(SpawnRequest(shape: shape, color: color,
+                                                                                 decor: decor, restore: nil), count: accepted))
                 }
+            case let .restoreBalloon(shape, color, position, fill, species, tied, autoInflating,
+                                     layer, decor, explicit, retreatDisabled, _, _, sizeScale, multiplier):
+                guard nextBodies.count + nextSpawnQueue.count < nextSettings.maxBalloonCount else { break }
+                let effectiveMultiplier = multiplier ?? 1
+                let effectiveScale = sizeScale ?? nextSettings.sizeScale(for: shape.rawValue) * effectiveMultiplier
+                nextSpawnQueue.append(SpawnRequest(shape: shape, color: color, decor: decor,
+                    restore: RestoreRequest(position: position, fill: fill, species: species,
+                                            tied: tied, autoInflating: autoInflating, layer: layer,
+                                            layerIsExplicit: explicit && layer != .normal,
+                                            retreatDisabled: retreatDisabled, sizeScale: effectiveScale,
+                                            sizeMultiplier: effectiveMultiplier)))
             case let .setSizeMultiplier(id, rawValue):
                 guard !nextRemovingIDs.contains(id), let index = nextIndex[id],
                       let base = nextBirthScales[id], let oldMultiplier = nextMultipliers[id] else {
@@ -865,10 +909,17 @@ public final class World2FixedScene {
             guard candidateNextID < Int.max else { throw SceneError.unsupportedCommand("BalloonID exhausted") }
             let birth = nextSpawnQueue.removeFirst()
             let asset = assetsByShape[birth.shape]!
-            let baseSize = nextSettings.sizeScale(for: birth.shape.rawValue)
-            let scaled = try World2ProductProbe.scaledAsset(asset, by: baseSize)
+            let multiplier = birth.restore?.sizeMultiplier ?? 1
+            let baseSize = birth.restore.map { $0.sizeScale / $0.sizeMultiplier }
+                ?? nextSettings.sizeScale(for: birth.shape.rawValue)
+            let scaled = try World2ProductProbe.scaledAsset(asset, by: baseSize * multiplier)
             var kernel = try World2ProductProbe.makeKernel(asset: scaled, latexMass: nextSettings.latex.latexMass)
-            if !nextDisplays.isEmpty {
+            if let restore = birth.restore {
+                let current = kernel.state.positions.prefix(asset.vertexCount).reduce(Vec2.zero, +)
+                    / Double(asset.vertexCount)
+                let offset = Vec2(x: restore.position.x, y: restore.position.y) - current
+                kernel.state.positions = kernel.state.positions.map { $0 + offset }
+            } else if !nextDisplays.isEmpty {
                 let box = Self.bounds(of: kernel.state.positions.prefix(asset.vertexCount))
                 let otherBoxes = nextBodies.indices.compactMap { index -> BoardRect? in
                     guard candidate.layers[index] == .normal,
@@ -885,13 +936,30 @@ public final class World2FixedScene {
             }
             let file = try JSONDecoder().decode(GasMeshFile.self, from: JSONEncoder().encode(scaled))
             let registration = try WorldGasRegistration.make(file: file)
-            let index = try candidate.insertBody(kernel)
-            candidate.registerGas(body: index, registration: registration, tied: true, molePath: true)
-            let body = InitialBody(id: candidateNextID, asset: asset, color: birth.color, decor: birth.decor)
+            let index = try candidate.insertBody(kernel, layer: Self.worldLayer(birth.restore?.layer ?? .normal))
+            if let restore = birth.restore {
+                let priorNextGas = candidate.gas.nextSpecies
+                try candidate.setNextGas(Self.contentSpecies(restore.species, settings: nextSettings))
+                candidate.registerGas(body: index, registration: registration, tied: restore.tied,
+                                      molePath: true, standardRatio: restore.fill)
+                if restore.autoInflating { candidate.gasAutoInflate(true, body: index) }
+                try candidate.setNextGas(priorNextGas)
+                if restore.layer != .normal && !restore.layerIsExplicit {
+                    candidate.registerSpawnedBehind(body: index)
+                }
+                if restore.retreatDisabled { candidate.setRetreatDisabled(true, body: index) }
+                _ = candidate.applyGasMassUpdate()
+            } else {
+                candidate.registerGas(body: index, registration: registration, tied: true, molePath: true)
+            }
+            let body = InitialBody(id: candidateNextID, asset: asset, layer: birth.restore?.layer ?? .normal,
+                                   color: birth.color, decor: birth.decor,
+                                   layerIsExplicit: birth.restore?.layerIsExplicit ?? false,
+                                   retreatDisabled: birth.restore?.retreatDisabled ?? false)
             nextBodies.append(body)
             nextIndex[candidateNextID] = index
             nextBirthScales[candidateNextID] = baseSize
-            nextMultipliers[candidateNextID] = 1
+            nextMultipliers[candidateNextID] = multiplier
             candidateNextID += 1
         }
         let requested = nextPaused ? 0 : realElapsed * nextSettings.effectiveTimeScale
