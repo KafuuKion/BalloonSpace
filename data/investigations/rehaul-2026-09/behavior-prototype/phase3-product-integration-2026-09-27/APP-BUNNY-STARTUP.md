@@ -15,3 +15,9 @@ debug离屏短门`World2BackendCandidateTests/testIsolatedPreviewRoundAndBunnyPu
 ## 隔离优化App首轮
 
 按`b6b0968`构建的release开发包，带权威、G参数和隔离预览三个开关通过LaunchServices启动。独立套接字`ping`返回`world2IsolatedPreview=true`但`world2Authority=not-published`；同时`metrics`返回两只球、CPU约37.90%、物理步约2.6325ms、GPU约5.694%。因此「release物理步耗时可接受」与「真实2.x快照已画出」必须分开：这轮App画面仍未证明2.x发布。开发包已通过其独立控制套接字正常退出，用户`world.json`的mtime与大小在启动前后均为`1790512099`与4016字节。现已在只读`ping`增加`world2Failure`，下一次启动先读具体失败原因，不凭推测改物理或渲染。
+
+## 首次拒绝原因与隔离预览设置
+
+`cf08d4e`保留首个失败原因后，release开发包的只读`ping`报告`world2Failure="2.x scene construction: 2.x World settings unsupported: single-chamber calibrated air and nozzle placement only"`，且`world2Authority=not-published`。本机用户设置中`inflatePlacement=cursor`、`deflatePlacement=cursor`，而`World2ProductProbe.makeGasSettings`当前只允许气嘴进气及气嘴移除或外排。此前截图和第一轮优化包均未证明2.x权威画面，不能拿它们判断2.x的bunny耳根或G连接效果。
+
+现在仅对同时含权威与隔离预览开关的2.x候选拷贝设置，把进气改为气嘴、放气改为气嘴移除、自动进气改为气嘴；用户原设置和1.x影子世界不变，普通2.x权威入口仍明确拒绝尚未映射的光标气源。这是静态形态与G画面验证夹具，不是Q82光标局部充盈的产品实现；隔离预览中改变设置仍可能使候选停步。设置映射短门1/1通过，原始输出`math/bunny-preview-placement-short.log`。下一轮须以`world2Authority=published`为画面有效条件。

@@ -644,7 +644,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             && !(startupArchive?.balloons.isEmpty ?? true) ? startupArchive : nil
         world2StartupConnectionsInArchive = connectionTuning != nil
             && initialArchive?.connections.isEmpty == false
-        world2BackendCandidate = World2BackendCandidate(assets: assets, settings: effectivePhysicsSettings,
+        let candidateSettings = World2BackendCandidate.isolatedPreviewSettings(effectivePhysicsSettings,
+                                                                               arguments: arguments)
+        world2BackendCandidate = World2BackendCandidate(assets: assets, settings: candidateSettings,
                                                         connectionTuning: connectionTuning,
                                                         automaticSeedDeferralEnabled: automaticSeedDeferralEnabled,
                                                         initialArchive: initialArchive)

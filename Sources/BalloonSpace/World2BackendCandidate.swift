@@ -22,6 +22,17 @@ final class World2BackendCandidate {
         arguments.contains(authorityLaunchArgument) && arguments.contains(isolatedPreviewLaunchArgument)
     }
 
+    /// The isolated visual fixture has no cursor gas-source map yet. Keep the user's settings untouched while
+    /// selecting the only gas placement currently supported by the fixed product scene for this explicit fixture.
+    static func isolatedPreviewSettings(_ settings: PhysicsSettings, arguments: [String]) -> PhysicsSettings {
+        guard isolatedPreviewEnabled(arguments: arguments) else { return settings }
+        var preview = settings
+        preview.inflatePlacement = .nozzle
+        preview.deflatePlacement = .nozzleRemove
+        preview.autoInflatePlacement = .nozzle
+        return preview
+    }
+
     static func experimentalSeedDeferralEnabled(arguments: [String]) -> Bool {
         arguments.contains(authorityLaunchArgument) && arguments.contains(experimentalSeedDeferralLaunchArgument)
     }

@@ -104,6 +104,17 @@ final class World2BackendCandidateTests: XCTestCase {
         XCTAssertNil(AppDelegate.unknownInteractiveArgument(in: ["BalloonSpace", authority, isolated]))
         XCTAssertTrue(World2BackendCandidate.isolatedPreviewEnabled(arguments: [authority, isolated]))
         XCTAssertFalse(World2BackendCandidate.isolatedPreviewEnabled(arguments: [isolated]))
+        var userSettings = PhysicsSettings()
+        userSettings.inflatePlacement = .cursor
+        userSettings.deflatePlacement = .cursor
+        let previewSettings = World2BackendCandidate.isolatedPreviewSettings(userSettings,
+                                                                            arguments: [authority, isolated])
+        XCTAssertEqual(previewSettings.inflatePlacement, .nozzle)
+        XCTAssertEqual(previewSettings.deflatePlacement, .nozzleRemove)
+        XCTAssertEqual(userSettings.inflatePlacement, .cursor)
+        XCTAssertEqual(userSettings.deflatePlacement, .cursor)
+        XCTAssertEqual(World2BackendCandidate.isolatedPreviewSettings(userSettings,
+                                                                       arguments: [authority]).inflatePlacement, .cursor)
         XCTAssertNil(AppDelegate.unknownInteractiveArgument(in: ["BalloonSpace", World2BackendCandidate.launchArgument]))
         XCTAssertNil(AppDelegate.unknownInteractiveArgument(in: ["BalloonSpace", "--debug-menu"]))
         XCTAssertEqual(AppDelegate.unknownInteractiveArgument(in: ["BalloonSpace", authority, "--world2-typo"]),
