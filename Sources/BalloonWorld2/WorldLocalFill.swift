@@ -105,7 +105,8 @@ struct WorldLocalTriangleFill {
 }
 
 extension P3LocalFillMap {
-    func materialTriangleFill(_ regions: [Double], target: Double) -> WorldLocalTriangleFill {
+    func materialTriangleFill(_ regions: [Double], target: Double,
+                              diagnosticQuadraticArea: Bool = false) -> WorldLocalTriangleFill {
         let timing = ProcessInfo.processInfo.environment["P3LF_Q82_TIMING"] == "1"
         let started = timing ? ProcessInfo.processInfo.systemUptime : 0
         let vertex = (q82MaterialOmega ?? partition.omega).map { entries in
@@ -113,8 +114,33 @@ extension P3LocalFillMap {
         }
         let baseline = mesh.triangles.map { ($0.reduce(0.0) { $0 + vertex[$1] }) / 3.0 }
         func bounded(_ f: Double) -> Double { min(max(f, 0.0), 1.0) }
+        struct QuadraticArea {
+            let low: (Double, Double, Double)
+            let high: (Double, Double, Double)
+        }
+        func coefficients(_ start: [Vec2], _ end: [Vec2], _ t: [Int]) -> (Double, Double, Double) {
+            let e1 = start[t[1]] - start[t[0]]
+            let e2 = start[t[2]] - start[t[0]]
+            let d1 = (end[t[1]] - start[t[1]]) - (end[t[0]] - start[t[0]])
+            let d2 = (end[t[2]] - start[t[2]]) - (end[t[0]] - start[t[0]])
+            return (0.5 * Vec2.cross(e1, e2),
+                    0.5 * (Vec2.cross(d1, e2) + Vec2.cross(e1, d2)),
+                    0.5 * Vec2.cross(d1, d2))
+        }
+        let quadratics: [QuadraticArea] = diagnosticQuadraticArea ? mesh.triangles.map { t in
+            QuadraticArea(low: coefficients(mesh.deflated, mesh.normal, t),
+                          high: coefficients(mesh.normal, mesh.max, t))
+        } : []
         func area(_ shift: Double) -> Double {
-            mesh.triangles.enumerated().reduce(0.0) { total, pair in
+            if diagnosticQuadraticArea {
+                return baseline.indices.reduce(0.0) { total, i in
+                    let fill = bounded(baseline[i] + shift)
+                    let coefficient = fill <= 0.5 ? quadratics[i].low : quadratics[i].high
+                    let u = fill <= 0.5 ? 2.0 * fill : 2.0 * (fill - 0.5)
+                    return total + coefficient.0 + u * (coefficient.1 + u * coefficient.2)
+                }
+            }
+            return mesh.triangles.enumerated().reduce(0.0) { total, pair in
                 let fill = bounded(baseline[pair.offset] + shift)
                 let t = pair.element
                 let a = mesh.rawPosition(t[0], fill: fill)
@@ -172,7 +198,8 @@ extension World {
               regions.count == local.map.regionCount else { throw WorldLocalFillError.invalidLedgerReference }
         let fillMap = pieceMap(b)
         let target = fillMap.state(moles: moles).targetArea
-        let triangles = local.map.materialTriangleFill(regions, target: target)
+        let triangles = local.map.materialTriangleFill(regions, target: target,
+            diagnosticQuadraticArea: ProcessInfo.processInfo.environment["P3LF_Q82_FAST_TRIANGLE_ROOT"] == "1")
         guard triangles.bracketOK, triangles.residualRelative <= 1e-12 else {
             throw WorldLocalFillError.invalidLedgerReference
         }
