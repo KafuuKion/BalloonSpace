@@ -10,8 +10,14 @@ final class WindowFrameInterpolationTests: XCTestCase {
 
     func testWindowRemovalSignalSurvivesFrameInterpolation() {
         var interpolator = WindowFrameInterpolator()
-        let raw = ObstacleSnapshot(removedWindowIDs: [23])
-        XCTAssertEqual(interpolator.step(raw: raw, dt: 1.0 / 60.0).removedWindowIDs, [23])
+        let raw = ObstacleSnapshot(removedWindowIDs: [23], windowLifecycleEvents: [
+            WindowLifecycleEvent(windowID: 23, reason: .closed),
+            WindowLifecycleEvent(windowID: 24, reason: .minimized),
+            WindowLifecycleEvent(windowID: 25, reason: .retainedOffscreen),
+        ])
+        let presented = interpolator.step(raw: raw, dt: 1.0 / 60.0)
+        XCTAssertEqual(presented.removedWindowIDs, [23])
+        XCTAssertEqual(presented.windowLifecycleEvents, raw.windowLifecycleEvents)
     }
 
     private let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))

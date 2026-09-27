@@ -122,7 +122,8 @@ public struct WindowFrameInterpolator {
         }
         presented = nextPresented
         return ObstacleSnapshot(timestamp: raw.timestamp, displays: raw.displays, windows: windows,
-                                removedWindowIDs: raw.removedWindowIDs)
+                                removedWindowIDs: raw.removedWindowIDs,
+                                windowLifecycleEvents: raw.windowLifecycleEvents)
     }
 
     /// 这一份原始快照里有没有窗口在动（缺陷B(2)：静止判据必须看**插值前**的真实速度）。

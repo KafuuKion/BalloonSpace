@@ -278,3 +278,9 @@ Cursor提交`7a21922`已在当前高难主线与Q83 F3、F1拆分顺序及Q77有
 真实round短门把与普通fill相同的参考位置送入新入口，面积目标和材料应变能与标量路径完全相等；将局部参考横向放大1%时，面积目标同比变化，材料应变也改变；塌缩三角被拒绝且原值不变，换气量和显式清除都回到标量路径。`LocalFillMaterialReferenceTests`2/2，0失败，原始输出`math/local-fill-reference-short.log`；七份原型与Package源码镜像7/7一致。
 
 这是材料层基础接口，World尚未把Q82区域fill或守恒通量结果接到它，尚无共享面积目标的δ校准或逐区域质量状态。该接口不构成P3-D2b、notes/treble充气顺序或产品观感验收，默认产品路径未开启。
+
+## Q10窗口生命周期并入高难主线
+
+把独立Cursor提交`24cdc9e`的窗口生命周期事件、1.x与2.x球窗断链处理及原始证据并入当前主线。`PROJECT_STATUS.md`和进展记录的文本冲突保留两边信息；源码自动合并。关闭和最小化只有在拿到明确的稳定窗口ID事件时才断链；完整窗口表仍含该ID的离屏、查询失败或切Space式暂时缺席均保留连接；同一帧仍在表内时取消终止事件，解除先于求解器窗口索引压紧。上述是已确认事件的处理能力，不表示macOS已可靠提供所有事件。
+
+本主线合跑`WindowLifecycleEventTests|WindowFrameInterpolationTests|WindowTrackerLayoutTests|WindowLifecycleSceneTests|World2BackendCandidateTests`，38/38通过、0失败，原始输出`math/q10-merged-adjacent-short.log`。最小化与`orderOut`在现有CoreGraphics字典中不可区分；自有窗口释放并关闭后5.0秒仍在完整列表。自动最小化与进程仍在时的关闭识别尚缺可靠来源，Q10仍未完成。App权威快照仍为1.x，2.x候选在本检查点没有切换为正常循环。

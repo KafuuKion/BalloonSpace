@@ -258,8 +258,12 @@ public final class PhysicsWorld {
                      maxSubsteps: Int? = nil) -> WorldSnapshot {
         let t0 = DispatchTime.now().uptimeNanoseconds
         lastObstacles = obstacles
-        if !obstacles.removedWindowIDs.isEmpty {
-            let removed = Set(obstacles.removedWindowIDs)
+        let disconnectingWindowIDs = ObstacleSnapshot.disconnectingWindowIDs(
+            presentWindowIDs: Set(obstacles.windows.map(\.id)),
+            events: obstacles.windowLifecycleEvents,
+            removedWindowIDs: obstacles.removedWindowIDs)
+        if !disconnectingWindowIDs.isEmpty {
+            let removed = Set(disconnectingWindowIDs)
             rubberBands.removeAll { band in
                 if case .window(let id, _) = band.endpoint { return removed.contains(id) }
                 return false

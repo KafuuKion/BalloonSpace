@@ -865,10 +865,6 @@ public final class World2FixedScene {
         var nextGrabID = grabID
         var nextHoldID = inflateHoldID
         var nextObstacles = obstacles ?? pendingObstacles
-        if let obstacles, let pendingObstacles {
-            nextObstacles?.removedWindowIDs = Array(Set(obstacles.removedWindowIDs)
-                .union(pendingObstacles.removedWindowIDs)).sorted()
-        }
         let nextDisplays = nextObstacles?.displays ?? committedDisplays
         let birthWindows = nextObstacles?.windows ?? committedWindows
         let nextDiscontinuity = pendingObstacleDiscontinuity || obstacleDiscontinuity || (isPaused && !nextPaused)
@@ -1151,7 +1147,8 @@ public final class World2FixedScene {
                                                draggedBodies: dragged)
             }
             if let nextObstacles {
-                for id in nextObstacles.removedWindowIDs { candidate.disconnectWindow(stableID: id) }
+                let disconnecting = Self.disconnectingWindowIDs(incoming: obstacles, deferred: pendingObstacles)
+                for id in disconnecting { candidate.disconnectWindow(stableID: id) }
                 try Self.updateWindows(in: &candidate, ids: &nextWindowIDs, from: nextObstacles,
                                        until: candidate.obstacleTime + advanced, discontinuity: nextDiscontinuity)
             }
@@ -1675,6 +1672,17 @@ public final class World2FixedScene {
             || old.retreatFrontEnabled != new.retreatFrontEnabled
             || old.retreatBehindEnabled != new.retreatBehindEnabled
             || old.retreatBehindProbability != new.retreatBehindProbability
+    }
+
+    /// 延迟到下一个已提交子步的生命周期事件，和当前快照的事件放在一起裁决。
+    /// 解除连接使用返回值，窗口几何仍用当前快照，所以压紧索引发生在解除之后。
+    private static func disconnectingWindowIDs(incoming: ObstacleSnapshot?, deferred: ObstacleSnapshot?) -> [Int] {
+        guard let base = incoming ?? deferred else { return [] }
+        let earlier = incoming == nil ? nil : deferred
+        return ObstacleSnapshot.disconnectingWindowIDs(
+            presentWindowIDs: Set(base.windows.map(\.id)),
+            events: base.windowLifecycleEvents + (earlier?.windowLifecycleEvents ?? []),
+            removedWindowIDs: base.removedWindowIDs + (earlier?.removedWindowIDs ?? []))
     }
 
     private static func window(_ obstacle: WindowObstacle, at time: Double) -> KinematicWindow {

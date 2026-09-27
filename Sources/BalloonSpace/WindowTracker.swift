@@ -49,6 +49,7 @@ final class WindowTracker {
     private var previousFrames: [Int: BoardRect] = [:]
     /// Keep IDs through temporary onscreen absence so a later full-list check can prove removal.
     private var knownWindowIDs: Set<Int> = []
+    private var lastFullListIDs: Set<Int>?
     private var lastFullListQueryTime: TimeInterval = 0
     private var previousSampleTime = ProcessInfo.processInfo.systemUptime
     private var smoothedSampleRate: Double = 30
@@ -146,6 +147,8 @@ final class WindowTracker {
         guard result == .success, let observer else { return }
         let appElement = AXUIElementCreateApplication(pid)
         let refcon = Unmanaged.passUnretained(self).toOpaque()
+        // 最小化、关闭和窗口销毁通知只用来尽快再采一次几何。
+        // 回调里的辅助功能元素没有公开接口能对应到CGWindowID，所以这里不把它们记成最小化或关闭。
         for name in [kAXWindowMovedNotification, kAXWindowResizedNotification, kAXWindowCreatedNotification,
                      kAXUIElementDestroyedNotification, kAXWindowMiniaturizedNotification, kAXWindowDeminiaturizedNotification,
                      kAXApplicationActivatedNotification, kAXApplicationHiddenNotification, kAXApplicationShownNotification] {
@@ -253,11 +256,43 @@ final class WindowTracker {
     /// 仅供测试：读回历史帧。
     func previousFramesForTesting() -> [Int: BoardRect] { previousFrames }
 
-    /// The full CG list includes offscreen windows. Missing from that list is the only public-ID
-    /// evidence used here for removal; minimized windows that remain there stay unresolved.
-    static func removedWindowIDs(known: Set<Int>, visible: Set<Int>, all: Set<Int>?) -> [Int] {
-        guard let all else { return [] }
-        return known.subtracting(visible).subtracting(all).sorted()
+    /// 把已经追踪过、此刻不在屏幕障碍物里的窗口分成生命周期事件。
+    ///
+    /// `fullList == nil`表示完整列表没查成，这时不发关闭。`confirmedMinimized`必须已经是CGWindowID。
+    /// 屏幕列表缺席本身不会进入这个参数，因此也不会变成最小化。完整列表里已经没有的ID只发关闭。
+    static func classifyWindowLifecycles(known: Set<Int>, visible: Set<Int>, fullList: Set<Int>?,
+                                         confirmedMinimized: Set<Int> = []) -> [WindowLifecycleEvent] {
+        known.subtracting(visible).sorted().map { id in
+            let reason: WindowLifecycleReason
+            if let fullList {
+                if !fullList.contains(id) {
+                    reason = .closed
+                } else if confirmedMinimized.contains(id) {
+                    reason = .minimized
+                } else {
+                    reason = .retainedOffscreen
+                }
+            } else if confirmedMinimized.contains(id) {
+                reason = .minimized
+            } else {
+                reason = .unconfirmed
+            }
+            return WindowLifecycleEvent(windowID: id, reason: reason)
+        }
+    }
+
+    /// 新的离屏马上查完整列表。已经离屏的ID最多按校准间隔再查一次，间隔内沿用上一次成功的结果。
+    /// 查询失败或返回空表时不沿用旧结果，调用方会把这些ID标成未确认。
+    private func fullWindowList(absent: Set<Int>, newlyAbsent: Set<Int>, now: TimeInterval) -> Set<Int>? {
+        guard !absent.isEmpty else { return nil }
+        let shouldQuery = !newlyAbsent.isEmpty || now - lastFullListQueryTime >= calibrationInterval
+        guard shouldQuery else { return lastFullListIDs }
+        guard let rawAll = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID)
+                as? [[String: Any]], !rawAll.isEmpty else { return nil }
+        lastFullListQueryTime = now
+        let ids = Set(rawAll.compactMap { ($0[kCGWindowNumber as String] as? NSNumber)?.intValue })
+        lastFullListIDs = ids
+        return ids
     }
 
     private func refresh() {
@@ -307,24 +342,18 @@ final class WindowTracker {
         let visibleIDs = Set(nextFrames.keys)
         let absentFromScreen = knownWindowIDs.subtracting(visibleIDs)
         let newlyAbsent = Set(previousFrames.keys).subtracting(visibleIDs)
-        let allIDs: Set<Int>?
-        if absentFromScreen.isEmpty || (newlyAbsent.isEmpty && queryStart - lastFullListQueryTime < calibrationInterval) {
-            allIDs = nil
-        } else if let rawAll = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID)
-            as? [[String: Any]], !rawAll.isEmpty {
-            lastFullListQueryTime = queryStart
-            allIDs = Set(rawAll.compactMap { ($0[kCGWindowNumber as String] as? NSNumber)?.intValue })
-        } else {
-            allIDs = nil
-        }
-        let removed = Self.removedWindowIDs(known: knownWindowIDs, visible: visibleIDs, all: allIDs)
+        let fullList = fullWindowList(absent: absentFromScreen, newlyAbsent: newlyAbsent, now: queryStart)
+        let events = ObstacleSnapshot.resolvedWindowLifecycleEvents(
+            presentWindowIDs: visibleIDs,
+            events: Self.classifyWindowLifecycles(known: knownWindowIDs, visible: visibleIDs, fullList: fullList))
+        let removed = ObstacleSnapshot.disconnectingWindowIDs(presentWindowIDs: visibleIDs, events: events)
         knownWindowIDs.formUnion(visibleIDs)
         knownWindowIDs.subtract(removed)
         previousFrames = nextFrames
         let queryMilliseconds = (ProcessInfo.processInfo.systemUptime - queryStart) * 1000
         smoothedQueryMilliseconds = smoothedQueryMilliseconds * 0.85 + queryMilliseconds * 0.15
         let snapshot = ObstacleSnapshot(timestamp: queryStart, displays: displayRegions?() ?? [], windows: obstacles,
-                                        removedWindowIDs: removed)
+                                        removedWindowIDs: removed, windowLifecycleEvents: events)
         let metrics = WindowTrackingMetrics(mode: mode, effectiveMode: effectiveMode, sampleRateHz: smoothedSampleRate,
                                             queryDurationMilliseconds: smoothedQueryMilliseconds, cpuSeconds: threadCPUSeconds(),
                                             accessibilityTrusted: WindowTracker.isAccessibilityTrusted)

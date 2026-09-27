@@ -146,7 +146,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// （合并时改的一处引用：这条原来写的是`pendingQuietWake`，退避轨已把它换成`QuietWakeLatch`。）
     private var pendingObstacleDiscontinuity = false
     /// A tracker sample can be overwritten before the next physics frame or while physics is frozen.
-    private var pendingRemovedWindowIDs: Set<Int> = []
+    /// 这里按窗口ID保留目前最明确的一条生命周期原因，物理线程消费时再和当前窗口列表对消。
+    private var pendingWindowLifecycleEvents: [Int: WindowLifecycleReason] = [:]
     /// Keep a second reset for a tracker query started after a Space or display-layout change.
     /// A query already in flight may publish old rectangles after the event.
     private var resetObstaclesAfterTrackingTime: Double?
@@ -394,7 +395,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         tracker.onUpdate = { [weak self] obstacles, metrics in
             guard let self else { return }
             self.lock.lock()
-            self.pendingRemovedWindowIDs.formUnion(obstacles.removedWindowIDs)
+            self.notePendingWindowLifecycle(obstacles)
             self.latestObstacles = obstacles
             self.trackingMetrics = metrics
             if let eventTime = self.resetObstaclesAfterTrackingTime, obstacles.timestamp > eventTime {
@@ -768,6 +769,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                                        alpha: Double(rgb.alphaComponent)))])
     }
 
+    /// 调用方持有`lock`。同一窗口ID只保留确认等级更高的原因。
+    /// 快照里只有移除ID、没有生命周期事件时，按旧口径记成关闭。已经有事件的ID不会被这个字段改成关闭。
+    private func notePendingWindowLifecycle(_ obstacles: ObstacleSnapshot) {
+        for event in obstacles.windowLifecycleEvents {
+            let existing = pendingWindowLifecycleEvents[event.windowID]
+            if existing == nil || event.reason.confirmationRank > existing!.confirmationRank {
+                pendingWindowLifecycleEvents[event.windowID] = event.reason
+            }
+        }
+        let explicitIDs = Set(obstacles.windowLifecycleEvents.map(\.windowID))
+        for id in obstacles.removedWindowIDs where !explicitIDs.contains(id) {
+            let existing = pendingWindowLifecycleEvents[id]
+            if existing == nil || WindowLifecycleReason.closed.confirmationRank > existing!.confirmationRank {
+                pendingWindowLifecycleEvents[id] = .closed
+            }
+        }
+    }
+
     /// 起物理线程。决策184批一之后这个方法不再只在启动时调一次——`PowerRuntimeController`
     /// 离开`frozen`时也会调它（「起」这一层动作）。每次调用都是一条全新的`Thread`：
     /// `last`在闭包顶部重新取一次`systemUptime`，冻结期间跳过的时间因此天然被丢弃
@@ -804,8 +823,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 // `raw`＝`WindowTracker`按`captureHz`采样的**原始**快照。物理要吃的是下面插值过的那一份，
                 // 但「窗口有没有在动」这个判据必须看原始的（缺陷B(2)，见`windowsChanged`那一行）。
                 var raw = self.latestObstacles
-                raw.removedWindowIDs = Array(self.pendingRemovedWindowIDs).sorted()
-                self.pendingRemovedWindowIDs.removeAll()
+                let pendingEvents = self.pendingWindowLifecycleEvents
+                    .map { WindowLifecycleEvent(windowID: $0.key, reason: $0.value) }
+                self.pendingWindowLifecycleEvents.removeAll()
                 let commands = self.pendingCommands
                 let liquidSurfaceVisible = self.liquidSurfaceVisibleForPhysics
                 self.pendingCommands.removeAll()
@@ -813,6 +833,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 let discontinuity = self.pendingObstacleDiscontinuity
                 self.pendingObstacleDiscontinuity = false
                 self.lock.unlock()
+                let presentWindowIDs = Set(raw.windows.map(\.id))
+                raw.windowLifecycleEvents = ObstacleSnapshot.resolvedWindowLifecycleEvents(
+                    presentWindowIDs: presentWindowIDs, events: pendingEvents)
+                raw.removedWindowIDs = ObstacleSnapshot.disconnectingWindowIDs(
+                    presentWindowIDs: presentWindowIDs, events: raw.windowLifecycleEvents)
                 if forcedWake { self.quietDetector.wake() }
                 if discontinuity { windowInterpolator.reset() }
 

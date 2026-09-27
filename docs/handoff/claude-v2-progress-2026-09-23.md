@@ -1,5 +1,9 @@
 # Claude Opus 5.5 2.x进展与中断恢复记录
 
+2026-09-27Q10外部提交集成：本地高难主线纳入`24cdc9e`的明确窗口生命周期事件及1.x/2.x按稳定ID断链，文档冲突保留双方进展，合并态短门38/38，日志`phase3-product-integration-2026-09-27/math/q10-merged-adjacent-short.log`。最小化与进程仍在时的关闭系统来源尚缺，Q10仍未完成；2.x候选快照虽可读，App权威循环未切换。后续产品循环以本提交后的代码为基线。
+
+2026-09-27 Q10窗口生命周期事件：独立工作树`external-q10-lifecycle-2026-09-27`从`1bf686f`接出。2.x离屏场景现在消费`WindowLifecycleEvent`。关闭和最小化解除对应稳定窗口ID的球窗连接，之后同一ID回来也不恢复。完整列表仍包含的离屏和完整列表查询失败都保留连接，缺席时不施力，回到屏幕列表后恢复。同一帧在场优先于关闭和最小化，关闭优先于最小化，解除在窗口表压紧之前完成。追踪器没有把屏幕缺席猜成这两类。本机自有窗口探针见`phase3-q10-window-lifecycle-2026-09-27/math/q10-system-signature-probe.log`：最小化与orderOut字典相同，工作区键不存在，释放关闭后5.0秒ID仍在完整列表。最小化通知无法公开对应到CGWindowID。因此Q10不能标完成。短门16/16，日志`math/q10-lifecycle-short.log`。未改物理门限、颈部、退避、F2、F3、N4和`World2BackendCandidate`，App权威世界仍是1.x。
+
 2026-09-27P3-D2b材料基础检查点：高难主线的`Kernel`新增局部参考输入，保持默认标量fill，三角方向错误原子拒绝，fill改变清除旧参考；真实round短门2/2，源码镜像7/7，日志`phase3-product-integration-2026-09-27/math/local-fill-reference-short.log`。独立Q82工作树`codex/v2-p3d2a-chain-followup-2026-09-26`在`bf2c261`补齐分配器的外形前沿代价，直接求解与分配器两段逐区域对照5/5；尚未并入本高难主线。下一步将区域守恒分配、共享面积δ和材料参考接到2.x World，默认入口在完整门前保持关闭。
 
 2026-09-27N4真实round动态接触增量：高难主线在`FixedSceneFrameTests`补单窗12帧与双窗16帧的2.x实验入口测试，窗口每帧内移1.5mm，接触与完整快照读回均通过，2/2，原始日志`phase3-product-integration-2026-09-27/math/n4-round-dynamic-regression-short.log`。双窗强压缩2.5mm每帧也16帧全提交、无拆段，但单门77.226秒；日志`math/n4-round-two-window-stress-probe.log`。没有F1拆段，F2/F3/F4缺专门读数，未证明真实round自动让位或App画面，N4默认入口继续关闭。下一步转P3-D2a局部充盈生产接入；Q10独立Cursor和红控等价轨不由本分支覆盖。

@@ -11,12 +11,40 @@ import BalloonCore
 /// 已经抽成纯函数（`mainScreenTopPoints`／`pointsFrame`，与决策184 对`velocity`做的一样），
 /// 可以喂任意布局逐条验。
 final class WindowTrackerLayoutTests: XCTestCase {
-    func testRemovedWindowIDsRequireAbsenceFromFullList() {
+    func testWindowLifecycleClassificationDoesNotInferCloseOrMinimizeFromOnscreenAbsence() {
         let known: Set<Int> = [10, 20, 30]
         let visible: Set<Int> = [10]
-        XCTAssertEqual(WindowTracker.removedWindowIDs(known: known, visible: visible, all: [10, 20]), [30])
-        XCTAssertEqual(WindowTracker.removedWindowIDs(known: known, visible: visible, all: [10, 20, 30]), [])
-        XCTAssertEqual(WindowTracker.removedWindowIDs(known: known, visible: visible, all: nil), [])
+        XCTAssertEqual(WindowTracker.classifyWindowLifecycles(known: known, visible: visible, fullList: [10, 20, 30]), [
+            WindowLifecycleEvent(windowID: 20, reason: .retainedOffscreen),
+            WindowLifecycleEvent(windowID: 30, reason: .retainedOffscreen),
+        ])
+        XCTAssertEqual(WindowTracker.classifyWindowLifecycles(known: known, visible: visible, fullList: [10, 20]), [
+            WindowLifecycleEvent(windowID: 20, reason: .retainedOffscreen),
+            WindowLifecycleEvent(windowID: 30, reason: .closed),
+        ])
+        XCTAssertEqual(WindowTracker.classifyWindowLifecycles(known: known, visible: visible, fullList: nil), [
+            WindowLifecycleEvent(windowID: 20, reason: .unconfirmed),
+            WindowLifecycleEvent(windowID: 30, reason: .unconfirmed),
+        ])
+        XCTAssertEqual(WindowTracker.classifyWindowLifecycles(known: known, visible: visible, fullList: [10, 20, 30],
+                                                              confirmedMinimized: [30]), [
+            WindowLifecycleEvent(windowID: 20, reason: .retainedOffscreen),
+            WindowLifecycleEvent(windowID: 30, reason: .minimized),
+        ])
+        XCTAssertEqual(WindowTracker.classifyWindowLifecycles(known: known, visible: visible, fullList: [10, 20],
+                                                              confirmedMinimized: [30]), [
+            WindowLifecycleEvent(windowID: 20, reason: .retainedOffscreen),
+            WindowLifecycleEvent(windowID: 30, reason: .closed),
+        ])
+        XCTAssertEqual(WindowTracker.classifyWindowLifecycles(known: known, visible: [10, 30], fullList: [10, 20, 30],
+                                                              confirmedMinimized: [30]), [
+            WindowLifecycleEvent(windowID: 20, reason: .retainedOffscreen),
+        ])
+        XCTAssertEqual(WindowTracker.classifyWindowLifecycles(known: known, visible: visible, fullList: nil,
+                                                              confirmedMinimized: [30]), [
+            WindowLifecycleEvent(windowID: 20, reason: .unconfirmed),
+            WindowLifecycleEvent(windowID: 30, reason: .minimized),
+        ])
     }
 
     /// 需求方的布局：主屏 1512×982 在**下**，副屏 2560×1440 在**上**。
