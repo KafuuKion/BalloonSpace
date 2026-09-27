@@ -2,6 +2,10 @@
 
 ## 2026-09-28新增检查点与待裁决边界
 
+最新旧黏性物理失败已定位到种子几何：独立notes24秒循环复跑在放气第2359段再次失败，XCTest1项失败、6693.715秒；`Q82_CYCLE_FAILED`为`reason=seedTriangleInfeasible outer=0 startMoles=0.012845965168748748 inputMoles=0.01254010885520739`。原始`math/q82-notes-failure-replay-{progress,xctest}.log`现完整可提交。`World.feasibleSeed`在实际Newton开始前，发现从已提交位置到预测种子的线性路径会令至少一个材料三角低于最小有向面积；这次已通过局部区域分配和三角参考设置，不是`localFillFailed`，也未运行到材料功计算。独立纯分配器的24秒终点成功不能替代这个物理条件。先等旋转不变黏性候选完整循环是否避开同段；若也失败，下一步定位预测速度与最小有向面积具体三角、尝试在不改变隐式方程的前提下采用可行初始种子，并按接触、能量账本及旧红控验证。此为待试修复方向，不是已证明安全的处理，也无需需求方在缺少候选时立刻裁决。
+
+N4真实round新增回程实验已经独立启动：测试在20mm/帧将两窗推入8帧，再按原路退出8帧，环境`P3_N4_RETURN_FRAMES=8`，源码`Tests/BalloonWorld2Tests/N4RealRoundStressDiagnosticTests.swift`。短编译通过、未设开关时测试SKIP；长门日志`math/n4-real-round-20mm-return-{progress,xctest}.log`仍在写，可能持续数小时，勿中断。回程模式要求16/16帧全提交；逐帧读`f4Recoveries`、`contacts`、`windowDeferrals`及终点，不能只看XCTest通过。第8帧窗窗交错的几何边界仍适用。若回程无法恢复或两窗交错阶段接触暂缓造成不可接受的穿透，提供逐帧物理图与正常窗口输入的对照后再请需求方决定2.0.0的自动让位范围；目前没有足够证据请求其裁决。
+
 首帧账本边界现可明确交给Cursor：notes相同1/240秒主动充气按1/2/4/8/16子步，旋转不变黏性各1/1，账本残差比17.321%/6.578%/2.699%/1.182%/0.538%，旧黏性同口径17.896%/6.669%/2.717%/1.186%/0.539%。候选显著改善角动量但账本收敛几乎相同，不能用新黏性宣称LF12过门。原始`math/q82-objective-first-gas-{1,2,4,8,16}-{progress,xctest}.log`，`scripts/q82_first_gas_refinement.py`及`math/q82-objective-first-gas-refinement-summary.log`。完整24秒仍需算逐段账本行和、事件功界和停止输入动能。当前在跑的两个完整物理长门不打断。
 
 新增可供需求方目检的Q82同帧诊断：旋转不变黏性notes真实World前120段1/1、157.525秒，顶点原始`data/q82-objective-damping-local-gas-boundary.json`；旧版`data/q82-product-scale-boundary.json`。旧新最佳拟合刚体角在0.25秒为-112.058°/+1.448°，0.5秒为+94.335°/+1.931°；去掉刚体运动后0.5秒同顶点差均方根3.904mm，数据`math/q82-objective-damping-vs-old-motion-short.log`，处理脚本`scripts/q82_motion_metrics.py`及`scripts/q82_compare_boundaries.py`。同一产品Metal离屏绘制器两版各1/1，0.5秒PNG为`screenshots/q82-notes-metal-old-damping-120.png`和`q82-notes-metal-objective-damping-120.png`；同坐标去掉刚体运动的叠图为`screenshots/q82-notes-old-vs-objective-damping-aligned-first-half-second.png`。离屏渲染根据真实边界计算逐顶点伸长、区域形状和气嘴，但压力、气量及交互字段仍是占位，图片分别独立取景，不能按像素尺寸比较，也不是App现场画面。候选明显减少整体转动，仍必须等完整LF12、真实App及其他形状，再让需求方裁决是否采用；当前不要默改默认。

@@ -10,8 +10,12 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
         }
         let stepMillimeters = ProcessInfo.processInfo.environment["P3_N4_STEP_MM"].flatMap(Double.init) ?? 6.0
         let frameCount = ProcessInfo.processInfo.environment["P3_N4_FRAMES"].flatMap(Int.init) ?? 16
+        let returnFrames = ProcessInfo.processInfo.environment["P3_N4_RETURN_FRAMES"].flatMap(Int.init) ?? 0
         guard stepMillimeters.isFinite, (0.1...20).contains(stepMillimeters), (1...30).contains(frameCount) else {
             return XCTFail("P3_N4_STEP_MM must be 0.1...20 and P3_N4_FRAMES must be 1...30")
+        }
+        guard (0...frameCount).contains(returnFrames) else {
+            return XCTFail("P3_N4_RETURN_FRAMES must be 0...P3_N4_FRAMES")
         }
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
@@ -44,12 +48,13 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
             handle?.write(Data((line + "\n").utf8))
             handle?.synchronizeFile()
         }
-        record("N4_REAL_BEGIN stepMM=\(stepMillimeters) frameCount=\(frameCount) maxSqueeze=100 retreat=false")
+        record("N4_REAL_BEGIN stepMM=\(stepMillimeters) frameCount=\(frameCount) returnFrames=\(returnFrames) maxSqueeze=100 retreat=false")
         var previousLeft = initialLeft
         var previousRight = initialRight
         var successCount = 0
-        for frameIndex in 1...frameCount {
-            let shift = Double(frameIndex) * stepMillimeters / 1000.0
+        for frameIndex in 1...(frameCount + returnFrames) {
+            let inwardIndex = frameIndex <= frameCount ? frameIndex : 2 * frameCount - frameIndex
+            let shift = Double(inwardIndex) * stepMillimeters / 1000.0
             let currentLeft = BoardRect(x: initialLeft.minX + shift, y: bottom,
                                         width: initialLeft.width, height: initialLeft.height)
             let currentRight = BoardRect(x: initialRight.minX - shift, y: bottom,
@@ -65,17 +70,18 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
                 XCTAssertEqual(snapshot.tick, frame.tick)
                 XCTAssertTrue(snapshot.balloons[0].vertices.allSatisfy { $0.x.isFinite && $0.y.isFinite })
                 let contacts = Set(snapshot.balloons[0].contactNormals.compactMap(\.windowID))
-                record("N4_REAL frame=\(frameIndex) result=committed segments=\(frame.committedSegments) splits=\(frame.splitCount) extraF1=\(frame.extraF1Segments) q79Retries=\(frame.seedDeferralRetries) f2FrozenIslands=\(frame.frozenIslandCount) f4Recoveries=\(frame.recoveryCount) windowDeferrals=\(frame.windowAdmittedToDeferredTransitions) bounded=\(frame.boundedCommits.count) contacts=\(contacts.sorted()) centroid=\(frame.bodies[0].massCentroid)")
+                record("N4_REAL frame=\(frameIndex) phase=\(frameIndex <= frameCount ? "inward" : "return") result=committed segments=\(frame.committedSegments) splits=\(frame.splitCount) extraF1=\(frame.extraF1Segments) q79Retries=\(frame.seedDeferralRetries) f2FrozenIslands=\(frame.frozenIslandCount) f4Recoveries=\(frame.recoveryCount) windowDeferrals=\(frame.windowAdmittedToDeferredTransitions) bounded=\(frame.boundedCommits.count) contacts=\(contacts.sorted()) centroid=\(frame.bodies[0].massCentroid)")
                 successCount += 1
                 previousLeft = currentLeft
                 previousRight = currentRight
             } catch {
                 XCTAssertEqual(scene.snapshot(), before, "failed real-round frame must remain atomic")
-                record("N4_REAL frame=\(frameIndex) result=failed error=\(error)")
+                record("N4_REAL frame=\(frameIndex) phase=\(frameIndex <= frameCount ? "inward" : "return") result=failed error=\(error)")
                 break
             }
         }
-        record("N4_REAL_END committedFrames=\(successCount) requestedFrames=\(frameCount)")
+        record("N4_REAL_END committedFrames=\(successCount) requestedFrames=\(frameCount + returnFrames)")
         XCTAssertGreaterThan(successCount, 0)
+        if returnFrames > 0 { XCTAssertEqual(successCount, frameCount + returnFrames) }
     }
 }
