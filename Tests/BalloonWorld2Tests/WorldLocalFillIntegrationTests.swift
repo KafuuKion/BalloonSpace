@@ -365,6 +365,22 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         return world
     }
 
+    func testLocalFillInputWorkAcceptsExactEmptyEndpoint() throws {
+        let (asset, map) = try fixture()
+        var world = try world(asset: asset, ledger: true)
+        try world.enableLocalFill(map, body: 0)
+        let initialMoles = try XCTUnwrap(world.gas.cell(0)).moles
+        XCTAssertGreaterThan(initialMoles, 0)
+        var vent = WorldGasPieceInput()
+        vent.total = -initialMoles
+        let positions = world.bodies.map(\.kernel.state.positions)
+        let work = try world.localFillInputWork(from: world, x1: positions,
+                                                h: 1.0 / 240.0, inputs: [vent])
+        XCTAssertTrue(work.gas.isFinite)
+        XCTAssertTrue(work.event.isFinite)
+
+    }
+
     func testLocalFillStagesKeepUniformLossAndCursorSourceDistinct() throws {
         let (asset, map) = try fixture()
         var world = try world(asset: asset)

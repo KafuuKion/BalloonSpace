@@ -202,7 +202,9 @@ extension World {
                   let priorGas = start.gas.cell(b) else { continue }
             let n0 = priorGas.moles
             let n1 = n0 + (inputs[b]?.total ?? 0.0)
-            guard n0.isFinite, n1.isFinite, n0 > 0.0, n1 > 0.0,
+            // An empty cell is a valid endpoint of toEmpty and a valid start for later inflation. The
+            // finite-difference stencil below stays nonnegative because its step is at most half |n1-n0|.
+            guard n0.isFinite, n1.isFinite, n0 >= 0.0, n1 >= 0.0,
                   prior.state.fill.count == current.map.regionCount,
                   current.state.fill.count == current.map.regionCount else {
                 throw WorldLocalFillError.invalidLedgerReference

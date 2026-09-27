@@ -1,0 +1,27 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Emitting module BalloonWorld2Tests
+[4/5] Compiling BalloonWorld2Tests WorldLocalFillIntegrationTests.swift
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (3.09s)
+Test Suite 'Selected tests' started at 2026-09-28 00:50:56.643.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-28 00:50:56.645.
+Test Suite 'WorldLocalFillIntegrationTests' started at 2026-09-28 00:50:56.645.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testLocalFillInputWorkAcceptsExactEmptyEndpoint]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testLocalFillInputWorkAcceptsExactEmptyEndpoint]' passed (0.265 seconds).
+Test Suite 'WorldLocalFillIntegrationTests' passed at 2026-09-28 00:50:56.911.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.265 (0.266) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-28 00:50:56.911.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.265 (0.266) seconds
+Test Suite 'Selected tests' passed at 2026-09-28 00:50:56.911.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.265 (0.268) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
