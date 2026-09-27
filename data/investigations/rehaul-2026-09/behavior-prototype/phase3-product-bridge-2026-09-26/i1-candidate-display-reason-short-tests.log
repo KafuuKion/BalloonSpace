@@ -1,0 +1,34 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'v2-n3-product-bridge-2026-09-26': failed storing manifest for 'v2-n3-product-bridge-2026-09-26' in cache: attempt to write a readonly database
+Building for debugging...
+[0/12] Write sources
+[2/12] Write swift-version--58304C5D6DBC2206.txt
+[4/8] Emitting module BalloonSpace
+[5/8] Compiling BalloonSpace World2BackendCandidate.swift
+[5/10] Write Objects.LinkFileList
+[6/10] Linking BalloonSpace
+[7/10] Applying BalloonSpace
+[9/12] Compiling BalloonSpaceTests World2BackendCandidateTests.swift
+[10/12] Emitting module BalloonSpaceTests
+[10/12] Write Objects.LinkFileList
+[11/12] Linking BalloonSpacePackageTests
+Build complete! (2.83s)
+Test Suite 'Selected tests' started at 2026-09-26 14:09:44.577.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-26 14:09:44.577.
+Test Suite 'World2BackendCandidateTests' started at 2026-09-26 14:09:44.577.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateConsumesFrameCommandsAndStopsAtDisplayBoundary]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateConsumesFrameCommandsAndStopsAtDisplayBoundary]' passed (0.197 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRejectsUnsupportedConnectionWithoutSkippingIt]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRejectsUnsupportedConnectionWithoutSkippingIt]' passed (0.008 seconds).
+Test Suite 'World2BackendCandidateTests' passed at 2026-09-26 14:09:44.783.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.205 (0.205) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-26 14:09:44.783.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.205 (0.205) seconds
+Test Suite 'Selected tests' passed at 2026-09-26 14:09:44.783.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.205 (0.206) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

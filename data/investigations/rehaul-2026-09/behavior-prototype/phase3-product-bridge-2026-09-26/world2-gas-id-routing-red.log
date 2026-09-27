@@ -1,0 +1,33 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'v2-world2-gas-commands-2026-09-26': failed storing manifest for 'v2-world2-gas-commands-2026-09-26' in cache: attempt to write a readonly database
+[0/1] Planning build
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/7] Compiling BalloonWorld2 World2FixedScene.swift
+[4/7] Emitting module BalloonWorld2
+[4/8] Write Objects.LinkFileList
+[5/8] Linking BalloonSpace
+[6/8] Applying BalloonSpace
+[7/9] Write Objects.LinkFileList
+[8/9] Linking BalloonSpacePackageTests
+Build complete! (2.30s)
+Test Suite 'Selected tests' started at 2026-09-26 13:51:50.652.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-26 13:51:50.653.
+Test Suite 'FixedSceneFrameTests' started at 2026-09-26 13:51:50.653.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testPerBodyGasCommandsUseStableIDsAndCommittedGas]' started.
+~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-world2-gas-commands-2026-09-26/Tests/BalloonWorld2Tests/FixedSceneFrameTests.swift:33: error: -[BalloonWorld2Tests.FixedSceneFrameTests testPerBodyGasCommandsUseStableIDsAndCommittedGas] : XCTAssertEqualWithAccuracy failed: ("0.6510807808864033") is not equal to ("0.649920007555822") +/- ("1e-12")
+~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-world2-gas-commands-2026-09-26/Tests/BalloonWorld2Tests/FixedSceneFrameTests.swift:34: error: -[BalloonWorld2Tests.FixedSceneFrameTests testPerBodyGasCommandsUseStableIDsAndCommittedGas] : XCTAssertGreaterThan failed: ("0.649920007555822") is not greater than ("0.649920007555822")
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testPerBodyGasCommandsUseStableIDsAndCommittedGas]' failed (0.798 seconds).
+Test Suite 'FixedSceneFrameTests' failed at 2026-09-26 13:51:51.451.
+	 Executed 1 test, with 2 failures (0 unexpected) in 0.798 (0.799) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' failed at 2026-09-26 13:51:51.451.
+	 Executed 1 test, with 2 failures (0 unexpected) in 0.798 (0.799) seconds
+Test Suite 'Selected tests' failed at 2026-09-26 13:51:51.451.
+	 Executed 1 test, with 2 failures (0 unexpected) in 0.798 (0.800) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

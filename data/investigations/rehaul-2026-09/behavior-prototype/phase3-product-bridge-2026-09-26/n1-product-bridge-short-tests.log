@@ -1,0 +1,65 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'v2-world-product-bridge-2026-09-26': failed storing manifest for 'v2-world-product-bridge-2026-09-26' in cache: attempt to write a readonly database
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Compiling BalloonSpaceTests World2ProductSmokeTests.swift
+[4/5] Emitting module BalloonSpaceTests
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (2.61s)
+Test Suite 'Selected tests' started at 2026-09-26 12:17:10.578.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-26 12:17:10.580.
+Test Suite 'FixedSceneFrameTests' started at 2026-09-26 12:17:10.580.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testFixedSubstepRemainderCarriesOnlyFractionalTime]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testFixedSubstepRemainderCarriesOnlyFractionalTime]' passed (0.704 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testFrameTimeScalePauseAndInvalidMutationBatchAreAtomic]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testFrameTimeScalePauseAndInvalidMutationBatchAreAtomic]' passed (0.705 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testInitiallyOverlappingBodiesAreExcludedAcrossLayers]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testInitiallyOverlappingBodiesAreExcludedAcrossLayers]' passed (1.480 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testN1BirthQueueRemovalCompactionAndStableIDs]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testN1BirthQueueRemovalCompactionAndStableIDs]' passed (1.742 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testNearSameLayerBodiesProduceCrossContactRows]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testNearSameLayerBodiesProduceCrossContactRows]' passed (0.228 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testSeparatedSameLayerPairAdmitsAndLayerSwitchChangesFilter]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testSeparatedSameLayerPairAdmitsAndLayerSwitchChangesFilter]' passed (1.411 seconds).
+Test Suite 'FixedSceneFrameTests' passed at 2026-09-26 12:17:16.850.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 6.269 (6.270) seconds
+Test Suite 'ProductAssetBridgeTests' started at 2026-09-26 12:17:16.850.
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testGasTargetRampsChangeCommittedMoles]' started.
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testGasTargetRampsChangeCommittedMoles]' passed (0.797 seconds).
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testOverloadSettingAndAlarmEdgesAreIndependentAndAtomic]' started.
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testOverloadSettingAndAlarmEdgesAreIndependentAndAtomic]' passed (0.086 seconds).
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testPauseResumeAndCommandBatchRejectionAreAtomic]' started.
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testPauseResumeAndCommandBatchRejectionAreAtomic]' passed (0.288 seconds).
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testProductRoundAssetConstructsPackagedWorld]' started.
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testProductRoundAssetConstructsPackagedWorld]' passed (0.267 seconds).
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testRejectedGasBatchLeavesNoScheduledInflation]' started.
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testRejectedGasBatchLeavesNoScheduledInflation]' passed (0.576 seconds).
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testSingleBodyGasCommandsAndSnapshotReadCommittedGas]' started.
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testSingleBodyGasCommandsAndSnapshotReadCommittedGas]' passed (0.517 seconds).
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testStaticWindowMapsAndDynamicObstacleIsRejected]' started.
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testStaticWindowMapsAndDynamicObstacleIsRejected]' passed (0.513 seconds).
+Test Suite 'ProductAssetBridgeTests' passed at 2026-09-26 12:17:19.895.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 3.044 (3.045) seconds
+Test Suite 'World2ProductSmokeTests' started at 2026-09-26 12:17:19.895.
+Test Case '-[BalloonSpaceTests.World2ProductSmokeTests testAppSeamCreatesAndRemovesRuntimeBody]' started.
+Test Case '-[BalloonSpaceTests.World2ProductSmokeTests testAppSeamCreatesAndRemovesRuntimeBody]' passed (0.342 seconds).
+Test Case '-[BalloonSpaceTests.World2ProductSmokeTests testAppSeamHoldsTwoBodiesAcrossFrames]' started.
+Test Case '-[BalloonSpaceTests.World2ProductSmokeTests testAppSeamHoldsTwoBodiesAcrossFrames]' passed (2.425 seconds).
+Test Case '-[BalloonSpaceTests.World2ProductSmokeTests testAppSeamUsesProductRoundAsset]' started.
+Test Case '-[BalloonSpaceTests.World2ProductSmokeTests testAppSeamUsesProductRoundAsset]' passed (0.692 seconds).
+Test Case '-[BalloonSpaceTests.World2ProductSmokeTests testAppSeamUsesRealElapsedAndSubstepCap]' started.
+Test Case '-[BalloonSpaceTests.World2ProductSmokeTests testAppSeamUsesRealElapsedAndSubstepCap]' passed (0.780 seconds).
+Test Suite 'World2ProductSmokeTests' passed at 2026-09-26 12:17:24.135.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 4.239 (4.240) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-26 12:17:24.135.
+	 Executed 17 tests, with 0 failures (0 unexpected) in 13.553 (13.555) seconds
+Test Suite 'Selected tests' passed at 2026-09-26 12:17:24.135.
+	 Executed 17 tests, with 0 failures (0 unexpected) in 13.553 (13.557) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

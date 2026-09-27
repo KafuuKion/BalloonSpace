@@ -506,6 +506,9 @@ public final class PhysicsWorld {
             instance(id)?.decor = decor
         case let .applySettings(newSettings):
             updateSettings(newSettings)
+        case .setOverloaded:
+            // 1.x世界没有Q65可选容差；2.x适配层消费此命令。
+            break
         case let .registerMesh(asset):
             if let shape = BalloonShape(rawValue: asset.shape) { meshes[shape] = asset }
         case .pause:

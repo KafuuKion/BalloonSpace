@@ -133,6 +133,8 @@ Spike A的圆形刚体世界已改名`LegacyPhysicsWorld`（P1.6，2026-09-14）
 | 按压受力面宽度 / 斜坡时长 / 深度上限 / 推进速度上限 / 局部阻尼（决策76） | `surfaceForcePatchWidth` `surfaceForceRampSeconds` `surfaceForceMaxDepthFraction` `surfaceForceMaxSpeed` `surfaceForceDamping` | 默认0.06 m / 0.15 s / 0.45 / 0.8 m/s / 60 s^-1 |
 | 按压「手的有效质量」（决策79） | `surfaceForceHandMass` | 默认0.3 kg，只进惯性不受重力；0时物理量级的力会在一个子步内把只有两克的受力面推穿球皮 |
 | 拖移过程中允许气球旋转、抓取时允许气球自转（Q62、决策284） | `AppSettings.allowRotationWhileMoving`、`allowSpinWhileGrabbed`→`PhysicsSettings.handRotationOptions`→2.x的`HandRotationSettings` | 两项默认开；关闭时分别为移动输入或抓取输入生成`OrientationHold`。App设置已持久化并进入`applySettings`整包，缺键的旧命令按两项都允许解码；当前`Sources/BalloonCore/PhysicsWorld.swift`仍为1.x路径且不消费这两项。2.x适配层接入后须在启动和设置变更时调用`World.setHandRotation`，届时开放界面开关。 |
+| 静止气球休眠（Q65） | `AppSettings.balloonSleepEnabled`、`balloonSleepAfterSeconds`→`PhysicsSettings.balloonSleepOptions`→2.x的`World.setSleepConfiguration` | 用户偏好默认开启、3s，范围0.5至60s；当前产品仍走1.x世界，静止阈值与稳定接触入睡口径未定，2.x配置的速度阈值为nil，故实际不会休眠。设置入口保持隐藏；待2.x适配与判据定案才开放。此项与1.x的「静止时降低演算频率」分开。 |
+| 过载时可选削减求解迭代（Q65） | `AppSettings.reduceSolverIterationsWhenOverloaded`→`PhysicsSettings.reduceSolverIterationsWhenOverloaded`；`PerformanceMonitor.overloadChanged`→`WorldCommand.setOverloaded`→2.x的`World.setOverloaded` | 默认关。原始CPU/GPU超过100%的边沿独立于警报缓冲计时，经命令队列进入世界；1.x世界显式忽略，设置入口因此隐藏。2.x原型放宽收敛容差，并未实测回弹与能量副作用；设置说明引用旧版预算削减原型的20%至47%恢复系数增幅且注明来源。 |
 | 交互修饰键（决策76） | `InteractionBindings` | 按压command、拉扯shift+command、加力附加option、右键菜单control |
 
 膜跨度与弯曲约束（决策79）的求解参数不是用户设置项，属内核常量：`PhysicsWorld.membraneBendingScale`（1.0，按F = 2T·D与2T'·D的物理标定）、`membraneIterations`（4轮，按气球数降级为2轮与1轮）、`membraneRelax`（0.3）、`membraneTransport`（0.25）、`SolverOptions.membraneDeadBand`（0.25）、`maxBendingCorrection`（0.03 m）。

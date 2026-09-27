@@ -11,6 +11,32 @@ import XCTest
 /// 一轮「警报 → 到期 → 执行（或「无」不执行）→ 复位」，不需要调用两次，也不需要真的等待。
 final class PerformanceMonitorTests: XCTestCase {
 
+    func testRawOverloadEdgesSurviveAlertResetAndClearOnStop() {
+        let monitor = PerformanceMonitor()
+        monitor.cpuSample = { 0 }
+        var overloaded = true
+        monitor.gpuSample = { overloaded ? (0.2, 0.1) : (0, 1) }
+        var edges: [Bool] = []
+        monitor.overloadChanged = { edges.append($0) }
+        monitor.notifyOverride = { _, _ in }
+        monitor.settings = {
+            var s = AppSettings()
+            s.performanceAction = .none
+            s.performanceAlertBufferSeconds = 0
+            return s
+        }
+        monitor.sample()
+        monitor.sample()
+        XCTAssertEqual(edges, [true], "警报到期后的复位不应清掉原始过载状态")
+        overloaded = false
+        monitor.sample()
+        XCTAssertEqual(edges, [true, false])
+        overloaded = true
+        monitor.sample()
+        monitor.stop()
+        XCTAssertEqual(edges, [true, false, true, false])
+    }
+
     func testSlowDownAdvancesHalfAsMuchWorldTime() {
         // 降到30 Hz时一轮墙钟约1/30秒。每轮只向世界与窗口插值喂1/60秒，
         // 连续30轮累计0.5秒；只降调用频率却喂满墙钟会错误地累计1秒。

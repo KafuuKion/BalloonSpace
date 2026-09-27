@@ -209,6 +209,14 @@ for name, (fault, gate) in p3f_rows.items():
     lines.append("\t".join([name, "P3-F", "-", fault, gate, "phase3-p3f-softness-2026-09-26/README.md", "新增（tools/manual/%s.py）" % name]))
 for name, (fault, gate) in p3d3_rows.items():
     lines.append("\t".join([name, "P3-D3", "-", fault, gate, "phase3-p3d3-2026-09-26/README.md", "新增（phase3-p3d3-2026-09-26/math/red/%s.py）" % name]))
+n3_rows = {
+    "RZ1": ("任意方向墙面虽计算接触但不进Newton组装", "N3c"),
+    "RZ2": ("connected模式保留屏间缝墙，hard模式反而开边", "N3b"),
+    "RZ3": ("屏幕墙移除时的接触势释放不进段账本", "N3d"),
+    "RZ4": ("删除一只球后仍将其墙面释放势记入幸存球的下一段", "N3f"),
+}
+for name, (fault, gate) in n3_rows.items():
+    lines.append("\t".join([name, "N3显示器边界", "-", fault, gate, "phase3-n3-half-plane-2026-09-26/README.md", "新增（tools/manual/%s.py）" % name]))
 q77_retired = {
     "RD26": "2.0.0不提供水内容物，非零液体体积的充盈映射不在产品范围",
     "RD27": "2.0.0不提供水内容物，非零液体体积的气量目标不在产品范围",

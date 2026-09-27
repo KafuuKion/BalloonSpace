@@ -1,5 +1,6 @@
 import XCTest
 import BalloonCore
+import BalloonWorld2
 @testable import BalloonSpace
 
 /// 世界持久化、IPC协议与多语言。
@@ -7,6 +8,77 @@ final class PersistenceAndIPCTests: XCTestCase {
     override func setUp() {
         super.setUp()
         Localization.current = .zh
+    }
+
+    func testWorld2MixedGasArchiveRoundTripAndLegacySingleGas() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let asset = try BalloonMeshAsset.load(Data(contentsOf: root.appendingPathComponent("Resources/meshes/round.balloonmesh")))
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        settings.allowOverInflation = true
+        settings.singlePuffSmoothingDuration = 0
+        settings.singleInflateVolume = 0.0001
+        settings.overInflationRecoverySlider = 0
+        let scene = try World2FixedScene(bodies: [.init(id: 1, asset: asset)], settings: settings)
+        _ = try scene.step(realElapsed: 1.0 / 240.0,
+                           commands: [.setNextGas(species: .helium),
+                                      .inflate(id: 1, mode: .once, cursor: nil)])
+        let saved = try WorldPersistence.saved(from: scene)
+        XCTAssertEqual(saved.version, 2)
+        XCTAssertEqual(saved.balloons[0].gasComposition?.map(\.speciesID), ["air", "helium"])
+        XCTAssertGreaterThan(saved.balloons[0].gasComposition?[1].moleFraction ?? 0, 0)
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = WorldPersistence(directory: directory)
+        try store.save(scene)
+        let deadline = Date().addingTimeInterval(5)
+        while store.load() == nil && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+        }
+        let decoded = try XCTUnwrap(store.load())
+        let resumed = try WorldPersistence.restoredWorld2Scene(from: decoded, assets: [asset], settings: settings)
+        let before = scene.snapshot().bodies[0]
+        let after = resumed.snapshot().bodies[0]
+        XCTAssertEqual(after.totalMoles, before.totalMoles, accuracy: 1e-10)
+        XCTAssertEqual(after.gasComposition.map(\.speciesID), before.gasComposition.map(\.speciesID))
+        for (a, b) in zip(after.gasComposition, before.gasComposition) {
+            XCTAssertEqual(a.moles, b.moles, accuracy: 1e-10)
+        }
+        XCTAssertEqual(resumed.snapshot().nextGasSpeciesID, "helium")
+        let expected = try scene.step(realElapsed: 1.0 / 240.0,
+                                      commands: [.setNextGas(species: .hydrogen),
+                                                 .inflate(id: 1, mode: .once, cursor: nil)]).bodies[0]
+        let actual = try resumed.step(realElapsed: 1.0 / 240.0,
+                                      commands: [.setNextGas(species: .hydrogen),
+                                                 .inflate(id: 1, mode: .once, cursor: nil)]).bodies[0]
+        XCTAssertEqual(actual.gasComposition.map(\.speciesID), ["air", "helium", "hydrogen"])
+        XCTAssertEqual(actual.totalMoles, expected.totalMoles, accuracy: 1e-10)
+        for (a, b) in zip(actual.gasComposition, expected.gasComposition) {
+            XCTAssertEqual(a.moles, b.moles, accuracy: 1e-10)
+        }
+
+        let old = WorldPersistence.SavedWorld(savedAt: Date(), balloons: [
+            .init(shape: "round", color: .ice, x: 0, y: 0, fill: 1,
+                  species: .air, tied: true, autoInflating: false, layer: "normal")
+        ], connections: [])
+        let oldData = try JSONEncoder().encode(old)
+        let oldDecoded = try JSONDecoder().decode(WorldPersistence.SavedWorld.self, from: oldData)
+        XCTAssertNil(oldDecoded.balloons[0].gasComposition)
+        let oldResumed = try WorldPersistence.restoredWorld2Scene(from: oldDecoded,
+                                                                 assets: [asset], settings: settings)
+        XCTAssertEqual(oldResumed.snapshot().bodies[0].gasComposition.map(\.speciesID), ["air"])
+        XCTAssertEqual(oldResumed.snapshot().bodies[0].totalMoles / oldResumed.snapshot().bodies[0].standardMoles,
+                       1, accuracy: 1e-12)
+
+        var connected = decoded
+        connected.connections = [.init(kind: "rubberBandBalloon", indexA: 0, indexB: 0)]
+        XCTAssertThrowsError(try WorldPersistence.restoredWorld2Scene(from: connected,
+                                                                       assets: [asset], settings: settings))
+        var unmappedNeck = decoded
+        unmappedNeck.balloons[0].neckSoftnessOverride = 25
+        XCTAssertThrowsError(try WorldPersistence.restoredWorld2Scene(from: unmappedNeck,
+                                                                       assets: [asset], settings: settings))
     }
 
     /// 造一个只有世界层的快照：走真实的`PhysicsWorld`，保证字段口径与运行时一致。

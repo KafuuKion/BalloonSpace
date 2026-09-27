@@ -156,6 +156,18 @@ struct FrictionFrame {
             normal: normal, tangent: normal.perpendicularCCW, normalForce: lambda
         )
     }
+
+    /// Static arbitrary-orientation screen wall with inward unit normal and allowed gap n·x - d > 0.
+    static func halfPlane(positions: [Vec2], source q: Int, kappa: Double, normal: Vec2, offset: Double) -> FrictionFrame? {
+        let gap = Vec2.dot(normal, positions[q]) - offset
+        guard gap > 0.0, gap < SelfContactBarrier.activationDistance else { return nil }
+        let lambda = -SelfContactBarrier.evaluate(distance: gap, stiffnessKappa: kappa).firstDerivative
+        guard lambda > 0.0 else { return nil }
+        return FrictionFrame(
+            particles: [q], coefficients: [1.0], startPositions: [positions[q]],
+            normal: normal, tangent: normal.perpendicularCCW, normalForce: lambda
+        )
+    }
 }
 
 /// D_fric = mu*lambda*f0(|s|) for one frozen frame (design A.2).

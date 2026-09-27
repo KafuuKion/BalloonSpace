@@ -96,6 +96,17 @@ public struct HandRotationOptions: Equatable, Codable, Sendable {
     }
 }
 
+/// Q65的用户休眠偏好。是否达到静止及稳定接触入睡由2.x世界配置另行裁决。
+public struct BalloonSleepOptions: Equatable, Codable, Sendable {
+    public var enabled: Bool
+    public var stillSeconds: Double
+
+    public init(enabled: Bool = true, stillSeconds: Double = 3.0) {
+        self.enabled = enabled
+        self.stillSeconds = stillSeconds
+    }
+}
+
 public struct PhysicsSettings: Equatable, Codable, Sendable {
     // MARK: 环境（变更时过渡）
     /// 环境气压p_env，Pa，≥0。
@@ -221,6 +232,13 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
     public var handRotationOptions: HandRotationOptions? = nil
 
     public var effectiveHandRotationOptions: HandRotationOptions { handRotationOptions ?? HandRotationOptions() }
+
+    /// 可选字段保留旧applySettings命令的解码兼容性；当前1.x世界不消费。
+    public var balloonSleepOptions: BalloonSleepOptions? = nil
+    public var reduceSolverIterationsWhenOverloaded: Bool? = nil
+
+    public var effectiveBalloonSleepOptions: BalloonSleepOptions { balloonSleepOptions ?? BalloonSleepOptions() }
+    public var effectiveReduceSolverIterationsWhenOverloaded: Bool { reduceSolverIterationsWhenOverloaded ?? false }
 
     public init() {}
 

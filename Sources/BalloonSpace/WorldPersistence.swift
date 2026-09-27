@@ -1,5 +1,6 @@
 import Foundation
 import BalloonCore
+import BalloonWorld2
 
 /// 世界快照的持久化（架构4.3）：气球数、类型、颜色、气量、位置、连接在退出、中止和每60秒写一次。
 /// 「启动时重置气球数量」未勾选时从这里恢复。
@@ -8,6 +9,10 @@ final class WorldPersistence {
     static let shared = WorldPersistence()
 
     struct SavedBalloon: Codable {
+        struct GasComponent: Codable, Equatable {
+            var speciesID: String
+            var moleFraction: Double
+        }
         var shape: String
         var color: BalloonColor
         var x: Double
@@ -50,6 +55,10 @@ final class WorldPersistence {
         var sizeScale: Double? = nil
         /// Q73：已出生气球的单球滑块值，旧存档缺键按1倍。
         var sizeMultiplier: Double? = nil
+        /// 2.x逐物种摩尔分数。旧存档缺键时由`species`恢复成单一气体。
+        var gasComposition: [GasComponent]? = nil
+        /// 自动充气在开启时捕获的气体种类，与后来切换的`nextGasSpeciesID`分开。
+        var autoInflateSpeciesID: String? = nil
     }
 
     struct SavedConnection: Codable {
@@ -71,6 +80,17 @@ final class WorldPersistence {
         var savedAt: Date
         var balloons: [SavedBalloon]
         var connections: [SavedConnection]
+        /// 2.x手动充气后续选择；旧存档没有时按空气。
+        var nextGasSpeciesID: String? = nil
+    }
+
+    enum World2ArchiveError: Error, CustomStringConvertible {
+        case unsupported(String)
+
+        var description: String {
+            if case let .unsupported(reason) = self { return "2.x archive unsupported: \(reason)" }
+            return "2.x archive unsupported"
+        }
     }
 
     private let fileURL: URL
@@ -92,6 +112,15 @@ final class WorldPersistence {
     /// 从世界快照提取要保存的内容。
     func save(_ snapshot: WorldSnapshot, windows: [WindowObstacle] = []) {
         let world = WorldPersistence.saved(from: snapshot, windows: windows)
+        write(world)
+    }
+
+    /// 2.x候选的独立保存入口。只有它能保留逐物种组成；正常App循环切换之前不调用。
+    func save(_ scene: World2FixedScene) throws {
+        try write(WorldPersistence.saved(from: scene))
+    }
+
+    private func write(_ world: SavedWorld) {
         let url = fileURL
         queue.async {
             guard let data = try? JSONEncoder().encode(world) else { return }
@@ -144,6 +173,91 @@ final class WorldPersistence {
                                                indexB: members[1], memberIndices: members))
         }
         return SavedWorld(savedAt: Date(), balloons: balloons, connections: connections)
+    }
+
+    /// A separate 2.x source path; the 1.x `WorldSnapshot` has no per-species gas composition.
+    /// This does not write the file while the 1.x App world remains authoritative.
+    static func saved(from scene: World2FixedScene) throws -> SavedWorld {
+        let frame = scene.snapshot()
+        let rendered = try scene.renderSnapshotBalloons()
+        guard frame.bodies.count == rendered.count else { throw World2ArchiveError.unsupported("body/readback count mismatch") }
+        var balloons: [SavedBalloon] = []
+        for (body, image) in zip(frame.bodies, rendered) {
+            guard body.id == image.id, !body.isRemoving, body.totalMoles > 0,
+                  body.layer == .normal || body.layerIsExplicit,
+                  image.neckSoftnessOverride == nil,
+                  body.gasComposition.allSatisfy({ $0.moles.isFinite && $0.moles >= 0 }) else {
+                throw World2ArchiveError.unsupported("body has unsupported removal, retreat layer or Q71 state")
+            }
+            let components = body.gasComposition.map {
+                SavedBalloon.GasComponent(speciesID: $0.speciesID, moleFraction: $0.moles / body.totalMoles)
+            }
+            guard !components.isEmpty else { throw World2ArchiveError.unsupported("empty gas mixture") }
+            balloons.append(SavedBalloon(shape: body.shape.rawValue, color: body.color,
+                                         x: Double(image.centroid.x), y: Double(image.centroid.y),
+                                         fill: image.fillRatio, species: image.dominantSpecies,
+                                         tied: body.isNozzleTied, autoInflating: body.isAutoInflating,
+                                         layer: body.layer.rawValue, decor: body.decor,
+                                         layerIsExplicit: body.layerIsExplicit,
+                                         retreatDisabled: image.retreatDisabled,
+                                         neckSoftnessOverride: image.neckSoftnessOverride,
+                                         neckSoftnessDefault: image.neckSoftnessDefault,
+                                         sizeScale: body.sizeScale, sizeMultiplier: body.sizeMultiplier,
+                                         gasComposition: components,
+                                         autoInflateSpeciesID: body.autoInflateSpeciesID))
+        }
+        return SavedWorld(version: 2, savedAt: Date(), balloons: balloons,
+                          connections: [], nextGasSpeciesID: frame.nextGasSpeciesID)
+    }
+
+    /// Old single-gas archives enter the 2.x gas-only scene; unsupported connections and Q71 overrides fail clearly.
+    static func restoredWorld2Scene(from saved: SavedWorld, assets: [BalloonMeshAsset],
+                                    settings: PhysicsSettings, obstacles: ObstacleSnapshot = .empty) throws -> World2FixedScene {
+        guard saved.connections.isEmpty else { throw World2ArchiveError.unsupported("connection restoration needs 2.x connection inputs") }
+        guard saved.balloons.count <= settings.maxBalloonCount else {
+            throw World2ArchiveError.unsupported("archive exceeds the configured body count")
+        }
+        var bodies: [World2FixedScene.InitialBody] = []
+        for (ordinal, balloon) in saved.balloons.enumerated() {
+            guard let shape = BalloonShape(rawValue: balloon.shape),
+                  let asset = assets.first(where: { $0.shape == shape.rawValue }),
+                  let layer = BalloonLayer(rawValue: balloon.layer),
+                  balloon.x.isFinite, balloon.y.isFinite, balloon.fill.isFinite, balloon.fill > 0,
+                  balloon.neckSoftnessOverride == nil,
+                  balloon.neckSoftnessDefault == nil
+                    || balloon.neckSoftnessDefault == settings.neckSoftnessDefault(for: shape.rawValue) else {
+                throw World2ArchiveError.unsupported("body \(ordinal) has missing asset, invalid state or unmapped Q71 override")
+            }
+            let multiplier = balloon.sizeMultiplier ?? 1
+            let effectiveScale = balloon.sizeScale ?? settings.sizeScale(for: shape.rawValue)
+            let legacySpeciesID: String
+            if GasSpecies.isRegistered(balloon.species.rawValue)
+                || settings.customGases.contains(where: { $0.id == balloon.species.rawValue }) {
+                legacySpeciesID = balloon.species.rawValue
+            } else {
+                NSLog("BalloonSpace: 存档里的气体「%@」这次启动没有注册，按空气恢复", balloon.species.rawValue)
+                legacySpeciesID = GasSpecies.air.rawValue
+            }
+            let components = (balloon.gasComposition
+                ?? [SavedBalloon.GasComponent(speciesID: legacySpeciesID, moleFraction: 1)])
+                .map { World2FixedScene.InitialBody.RestoredGas.Component(speciesID: $0.speciesID,
+                                                                           moleFraction: $0.moleFraction) }
+            let gas = World2FixedScene.InitialBody.RestoredGas(
+                fillRatio: balloon.fill, components: components,
+                tied: balloon.tied, autoInflating: balloon.autoInflating,
+                autoInflateSpeciesID: balloon.autoInflateSpeciesID ?? legacySpeciesID,
+                birthScale: effectiveScale / multiplier, sizeMultiplier: multiplier)
+            bodies.append(.init(id: ordinal + 1, asset: asset, layer: layer,
+                                color: balloon.color, decor: balloon.decor ?? .none,
+                                layerIsExplicit: balloon.layerIsExplicit ?? false,
+                                restoredGas: gas, restoredCentroid: Vector2(x: balloon.x, y: balloon.y),
+                                retreatDisabled: balloon.retreatDisabled ?? false))
+        }
+        guard let nextGas = GasSpecies(rawValue: saved.nextGasSpeciesID ?? "air") else {
+            throw World2ArchiveError.unsupported("next gas is not registered")
+        }
+        return try World2FixedScene(bodies: bodies, settings: settings, obstacles: obstacles,
+                                     assets: assets, nextGas: nextGas)
     }
 
     /// 屏幕重配后把整份存档的气球位置从旧主屏区域映射到新主屏区域（轨八）。

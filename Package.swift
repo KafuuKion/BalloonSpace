@@ -8,16 +8,18 @@ let package = Package(
     products: [
         .executable(name: "BalloonSpace", targets: ["BalloonSpace"]),
         .library(name: "BalloonMeshKit", targets: ["BalloonMeshKit"]),
+        .library(name: "BalloonWorld2", targets: ["BalloonWorld2"]),
         .executable(name: "balloonbench", targets: ["balloonbench"]),
         .executable(name: "balloonc", targets: ["balloonc"]),
         .executable(name: "balloonctl", targets: ["balloonctl"])
     ],
     targets: [
         .target(name: "BalloonCore"),
+        .target(name: "BalloonWorld2", dependencies: ["BalloonCore"], linkerSettings: [.linkedFramework("Accelerate")]),
         .target(name: "BalloonMeshKit", dependencies: ["BalloonCore"]),
         .executableTarget(
             name: "BalloonSpace",
-            dependencies: ["BalloonCore", "BalloonMeshKit"]
+            dependencies: ["BalloonCore", "BalloonMeshKit", "BalloonWorld2"]
         ),
         .executableTarget(
             name: "balloonbench",
@@ -33,6 +35,7 @@ let package = Package(
             dependencies: ["BalloonCore"],
             resources: [.copy("Fixtures")]
         ),
+        .testTarget(name: "BalloonWorld2Tests", dependencies: ["BalloonWorld2", "BalloonCore"]),
         .testTarget(
             name: "BalloonMeshKitTests",
             dependencies: ["BalloonMeshKit", "BalloonCore"]

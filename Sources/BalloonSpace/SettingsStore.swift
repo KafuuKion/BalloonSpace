@@ -187,6 +187,9 @@ final class SettingsStore {
         p.windowFrictionSlider = s.windowFriction
         p.handRotationOptions = HandRotationOptions(allowRotationWhileMoving: s.allowRotationWhileMoving,
                                                     allowSpinWhileGrabbed: s.allowSpinWhileGrabbed)
+        p.balloonSleepOptions = BalloonSleepOptions(enabled: s.balloonSleepEnabled,
+                                                    stillSeconds: s.balloonSleepAfterSeconds)
+        p.reduceSolverIterationsWhenOverloaded = s.reduceSolverIterationsWhenOverloaded
         p.autoTieOnInflate = s.autoTieOnInflate
         p.shapeSizeScale = s.shapeSizeScale
         p.shapeNeckSoftnessDefault = s.shapeNeckSoftnessDefault

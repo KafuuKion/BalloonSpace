@@ -903,6 +903,227 @@ private func testW9GroundDerivatives() throws {
     print("W9 energy=\(contact.energy) expected=\(expected) activeRows=\(contact.rows.count) gradFDRel=\(gradientError / gradientScale) hessFDRel=\(hessianError) groundInK0=false ccdFraction=\(fraction!)")
 }
 
+private func testN3aHalfPlaneContactDerivatives() throws {
+    let h = hContact
+    let boundary = [Vec2(x: 0.0, y: 0.0), Vec2(x: 10.0 * h, y: 0.0),
+                    Vec2(x: 10.0 * h, y: 10.0 * h), Vec2(x: 0.0, y: 10.0 * h)]
+    let body = try fanKernel(boundary: boundary, center: Vec2(x: 5.0 * h, y: 5.0 * h), mu: 3.0)
+    let world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270))
+    let layout = world.makeLayout(bodyIndices: [0])
+    let positions = world.islandPositions(layout: layout, bodyPositions: [body.state.positions])
+    let floor = world.groundContact(layout: layout, positions: positions, body: 0, ground: Ground(y: -0.4 * h))
+    let floorPlane = world.halfPlaneContact(layout: layout, positions: positions, body: 0,
+                                            plane: WorldHalfPlane(normal: Vec2(x: 0.0, y: 1.0), offset: -0.4 * h))
+    try expect(floor.energy == floorPlane.energy && floor.gradient == floorPlane.gradient
+               && floor.rows.count == floorPlane.rows.count,
+               "unit y half-plane must reproduce the old ground energy and gradient bitwise")
+    let plane = WorldHalfPlane(normal: Vec2(x: 0.6, y: 0.8), offset: -0.4 * h)
+    let contact = world.halfPlaneContact(layout: layout, positions: positions, body: 0, plane: plane)
+    let dof = layout.dofByParticle[0]
+    try expect(contact.rows.count == 1 && contact.rows[0].jacobian.map(\.value) == [0.6, 0.8]
+               && contact.gradient[dof] != nil && contact.gradient[dof + 1] != nil,
+               "oblique wall must couple the active vertex's x and y DOFs")
+    let step = 1e-11
+    var plus = positions, minus = positions
+    plus[0].x += step
+    minus[0].x -= step
+    let p = world.halfPlaneContact(layout: layout, positions: plus, body: 0, plane: plane)
+    let m = world.halfPlaneContact(layout: layout, positions: minus, body: 0, plane: plane)
+    let gx = contact.gradient[dof]!
+    let hxy = contact.rows[0].secondDerivative * 0.6 * 0.8
+    try expect(abs((p.energy - m.energy) / (2.0 * step) - gx) <= 1e-6 * abs(gx),
+               "oblique wall x gradient must match finite difference")
+    try expect(abs(((p.gradient[dof + 1] ?? 0.0) - (m.gradient[dof + 1] ?? 0.0)) / (2.0 * step) - hxy)
+               <= 1e-5 * abs(hxy), "oblique wall cross Hessian must match finite difference")
+}
+
+private func testN3bDisplayBoundaryModes() throws {
+    let first = WindowRectangle(left: 0.0, right: 1.0, bottom: 0.0, top: 1.0)
+    let right = WindowRectangle(left: 1.0, right: 2.0, bottom: 0.0, top: 1.0)
+    let upper = WindowRectangle(left: 0.0, right: 1.0, bottom: 1.0, top: 2.0)
+    let scene = WorldBoundaryScene(displays: [first, right, upper], mode: .hard)
+    func has(_ planes: [WorldHalfPlane], _ normal: Vec2, _ offset: Double) -> Bool {
+        planes.contains { $0.normal.x == normal.x && $0.normal.y == normal.y && $0.offset == offset }
+    }
+    let firstWalls = scene.planes(for: Vec2(x: 0.5, y: 0.5))
+    try expect(firstWalls.count == 4 && has(firstWalls, Vec2(x: -1.0, y: 0.0), -1.0), "hard mode closes the display seam")
+    let secondWalls = scene.planes(for: Vec2(x: 1.5, y: 0.5))
+    try expect(secondWalls.count == 4 && has(secondWalls, Vec2(x: 1.0, y: 0.0), 1.0), "nearest display owns the body's walls")
+    let tieWalls = scene.planes(for: Vec2(x: 1.0, y: 0.5))
+    try expect(has(tieWalls, Vec2(x: 1.0, y: 0.0), 0.0), "distance tie retains the first display")
+    var connected = scene
+    connected.mode = .connected
+    let opened = connected.planes(for: Vec2(x: 0.5, y: 0.5))
+    try expect(opened.count == 2 && !has(opened, Vec2(x: -1.0, y: 0.0), -1.0)
+               && !has(opened, Vec2(x: 0.0, y: -1.0), -1.0), "connected mode opens both adjacent seams")
+    var wide = scene
+    wide.mode = .wideArea
+    let outer = wide.planes(for: Vec2(x: 0.5, y: 0.5))
+    try expect(outer.count == 4 && has(outer, Vec2(x: -1.0, y: 0.0), -2.0)
+               && has(outer, Vec2(x: 0.0, y: -1.0), -2.0), "wide mode uses the overall enclosing rectangle")
+    var soft = scene
+    soft.mode = .soft
+    try expect(soft.planes(for: Vec2(x: 0.5, y: 0.5), dragged: true).isEmpty, "soft mode exempts dragged bodies")
+    try expect(!soft.planes(for: Vec2(x: 0.5, y: 0.5)).isEmpty, "soft mode retains walls after dragging")
+    try expect(scene.planes(for: Vec2(x: 0.5, y: 0.5), removing: true).isEmpty, "removing bodies have no walls")
+    var selected = scene
+    selected.mode = .selectedDisplays
+    try expect(selected.planes(for: Vec2(x: 0.5, y: 0.5)).count == 4, "selected-display mode closes the selected region")
+}
+
+private func testN3cStaticSideWallPipeline() throws {
+    func expectInputError(_ expected: WorldInputError, _ make: () throws -> World) throws {
+        do {
+            _ = try make()
+            try expect(false, "expected input error \(expected)")
+        } catch let error as WorldInputError {
+            try expect(error == expected, "input error \(error), expected \(expected)")
+        }
+    }
+    let h = hContact
+    let boundary = [Vec2(x: 0.0, y: 0.0), Vec2(x: 10.0 * h, y: 0.0),
+                    Vec2(x: 10.0 * h, y: 10.0 * h), Vec2(x: 0.0, y: 10.0 * h)]
+    let body = try fanKernel(boundary: boundary, center: Vec2(x: 5.0 * h, y: 5.0 * h), mu: 3.0)
+    let plane = WorldHalfPlane(normal: Vec2(x: 1.0, y: 0.0), offset: -0.4 * h)
+    var config = WorldConfiguration(boundaryDrag: .decision270)
+    config.wallPlanes = [plane]
+    let world = try World(bodies: [body], configuration: config)
+    try expect(world.wallPairState(body: 0, wall: 0) == .admitted, "initial legal side wall pair is admitted")
+    let layout = world.makeLayout(bodyIndices: [0])
+    let positions = world.islandPositions(layout: layout, bodyPositions: [body.state.positions])
+    let direct = world.halfPlaneContact(layout: layout, positions: positions, body: 0, plane: plane)
+    let (_, counts) = world.assemble(layout: layout, positions: positions, substepStart: [body.state.positions], inertialTarget: [body.state.positions], h: 1.0 / 240.0)
+    try expect(direct.rows.count > 0 && counts.groundRows == direct.rows.count, "side wall enters the assembled Schur system")
+    let push = positions.indices.map { $0 == 0 ? Vec2(x: -0.8 * h, y: 0.0) : Vec2.zero }
+    let ccd = world.earliestContactFraction(layout: layout, positions: positions, displacements: push)
+    try expect(ccd != nil && abs(ccd! - 0.5) <= 1e-12, "side wall CCD uses the x-normal gap")
+    let event = world.earliestSpaceTimeEvent(layout: layout, positions: positions, displacements: push)
+    try expect(event != nil && abs(event!.fraction - 0.5) <= 1e-12, "side wall enters the space-time seed path")
+    let constraint = world.seedConstraint(layout: layout, event: event!, positions: positions, displacements: push)
+    try expect(constraint.normal.x == 1.0 && constraint.normal.y == 0.0, "seed preserves the side wall normal")
+    let moving = try fanKernel(boundary: boundary, center: Vec2(x: 5.0 * h, y: 5.0 * h), mu: 3.0,
+                               velocities: Array(repeating: Vec2(x: -0.002, y: 0.0), count: 5))
+    var dynamic = try World(bodies: [moving], configuration: config)
+    let result = dynamic.step(dt: 1.0 / 240.0, substeps: 1, gravity: .zero)
+    try expect(result.stopReason.isSuccess && dynamic.bodies[0].kernel.state.positions.allSatisfy { $0.x > plane.offset },
+               "one dynamic piece must solve and commit with a strictly positive side-wall gap")
+    var empty = try World(bodies: [], configuration: config)
+    let occupied = WorldHalfPlane(normal: Vec2(x: 1.0, y: 0.0), offset: 5.0 * h)
+    config.wallPlanes = [occupied]
+    try expectInputError(.bodyOutsideWall(body: 0, wall: 0)) {
+        try World(bodies: [body], configuration: config)
+    }
+    empty = try World(bodies: [], configuration: config)
+    let added = try empty.insertBody(body)
+    try expect(added == 0 && empty.wallPairState(body: 0, wall: 0) == .deferred,
+               "runtime birth in a wall starts deferred rather than trapping the solver")
+    config.wallPlanes = [WorldHalfPlane(normal: Vec2(x: 2.0, y: 0.0), offset: 0.0)]
+    try expectInputError(.invalidWallPlane(index: 0)) { try World(bodies: [], configuration: config) }
+}
+
+private func testN3dRuntimeDisplayWallTransitions() throws {
+    let h = hContact
+    let boundary = [Vec2(x: 0.0, y: 0.0), Vec2(x: 10.0 * h, y: 0.0),
+                    Vec2(x: 10.0 * h, y: 10.0 * h), Vec2(x: 0.0, y: 10.0 * h)]
+    let body = try fanKernel(boundary: boundary, center: Vec2(x: 5.0 * h, y: 5.0 * h), mu: 3.0, mass: 1e-3)
+    var world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270))
+    let display = WindowRectangle(left: -0.4 * h, right: 20.0 * h, bottom: -0.4 * h, top: 20.0 * h)
+    let scene = WorldBoundaryScene(displays: [display], mode: .hard)
+    try world.setBoundaryScene(scene)
+    try expect(world.wallPlanes[0].count == 4 && world.pairFilter.wallAdmitted[0] == [false, false, false, false],
+               "new display walls must start deferred")
+    try world.setBoundaryScene(scene)
+    try expect(world.pendingWallTransitions.count == 4 && world.pairFilter.transitions.count == 4,
+               "repeated scene input before a piece must not duplicate deferred transitions")
+    let first = world.step(dt: 1.0 / 240.0, substeps: 1, gravity: .zero)
+    try expect(first.stopReason.isSuccess && world.pairFilter.wallAdmitted[0] == [true, true, true, true],
+               "legal display walls must admit on the first committed piece")
+    try expect(first.segments[0].pairTransitions.filter { if case .wall = $0.pair { return $0.to == .admitted }; return false }.count == 4,
+               "all four display walls must record admission")
+    try expect(first.segments[0].pairTransitions.count == 8
+               && Array(first.segments[0].pairTransitions.prefix(4)).allSatisfy { $0.from == .excluded && $0.to == .deferred },
+               "the new scene records four deferred pair creations before four admissions")
+    try world.setBoundaryScene(scene)
+    try expect(world.pairFilter.wallAdmitted[0] == [true, true, true, true] && world.pendingWallReleaseEnergy == 0.0,
+               "reapplying unchanged display geometry preserves pair state and energy")
+    var soft = scene
+    soft.mode = .soft
+    let before = world.bodies.map(\.kernel.state.positions)
+    let wallEnergy = world.wallPlanes[0].indices.reduce(0.0) { $0 + world.wallPairEnergy(0, wall: $1, positions: before) }
+    try expect(wallEnergy > 0.0, "fixture retains stored contact potential before wall removal")
+    try world.setBoundaryScene(soft, draggedBodies: [0])
+    try expect(world.wallPlanes[0].isEmpty && abs(world.pendingWallReleaseEnergy + wallEnergy) < 1e-12 * max(1.0, wallEnergy),
+               "soft drag removes its walls and books their stored potential")
+    let released = world.step(dt: 1.0 / 240.0, substeps: 1, gravity: .zero)
+    try expect(released.stopReason.isSuccess && abs(released.segments[0].releaseEnergy + wallEnergy) < 1e-10 * max(1.0, wallEnergy),
+               "the accepted piece records the wall release")
+    try expect(released.segments[0].pairTransitions.count == 4
+               && released.segments[0].pairTransitions.allSatisfy { $0.from == .admitted && $0.to == .excluded },
+               "soft drag records one removal transition per admitted wall")
+    try world.setBoundaryScene(soft)
+    try expect(world.wallPlanes[0].count == 4 && world.pairFilter.wallAdmitted[0] == [false, false, false, false],
+               "ending soft drag restores four deferred walls")
+}
+
+private func testN3ePerBodyDisplayOwnership() throws {
+    let h = hContact
+    func body(at x: Double) throws -> Kernel {
+        let boundary = [Vec2(x: x, y: 0.0), Vec2(x: x + 10.0 * h, y: 0.0),
+                        Vec2(x: x + 10.0 * h, y: 10.0 * h), Vec2(x: x, y: 10.0 * h)]
+        return try fanKernel(boundary: boundary, center: Vec2(x: x + 5.0 * h, y: 5.0 * h), mu: 3.0)
+    }
+    var world = try World(bodies: [body(at: 0.0), body(at: 30.0 * h)],
+                          configuration: WorldConfiguration(boundaryDrag: .decision270))
+    let first = WindowRectangle(left: -0.4 * h, right: 20.0 * h, bottom: -0.4 * h, top: 20.0 * h)
+    let second = WindowRectangle(left: 29.6 * h, right: 50.0 * h, bottom: -0.4 * h, top: 20.0 * h)
+    try world.setBoundaryScene(WorldBoundaryScene(displays: [first, second], mode: .hard))
+    try expect(world.wallPlanes[0][0].offset == first.left && world.wallPlanes[1][0].offset == second.left,
+               "each body gets the nearest display's four walls")
+    let admitted = world.step(dt: 1.0 / 240.0, substeps: 1, gravity: .zero)
+    try expect(admitted.stopReason.isSuccess && world.pairFilter.wallAdmitted.allSatisfy { $0 == [true, true, true, true] },
+               "both per-display wall groups admit independently")
+    try world.setBoundaryScene(WorldBoundaryScene(displays: [second, first], mode: .hard))
+    try expect(world.pairFilter.wallAdmitted.allSatisfy { $0 == [true, true, true, true] }
+               && world.pendingWallReleaseEnergy == 0.0,
+               "reordering displays retains geometric wall identity and pair admissions")
+}
+
+private func testN3fWallReleaseSurvivesBodyRemoval() throws {
+    let h = hContact
+    func body(at x: Double) throws -> Kernel {
+        let boundary = [Vec2(x: x, y: 0.0), Vec2(x: x + 10.0 * h, y: 0.0),
+                        Vec2(x: x + 10.0 * h, y: 10.0 * h), Vec2(x: x, y: 10.0 * h)]
+        return try fanKernel(boundary: boundary, center: Vec2(x: x + 5.0 * h, y: 5.0 * h), mu: 3.0, mass: 1e-3)
+    }
+    var world = try World(bodies: [body(at: 0.0), body(at: 30.0 * h)],
+                          configuration: WorldConfiguration(boundaryDrag: .decision270))
+    let first = WindowRectangle(left: -0.4 * h, right: 20.0 * h, bottom: -0.4 * h, top: 20.0 * h)
+    let second = WindowRectangle(left: 29.6 * h, right: 50.0 * h, bottom: -0.4 * h, top: 20.0 * h)
+    let hard = WorldBoundaryScene(displays: [first, second], mode: .hard)
+    try world.setBoundaryScene(hard)
+    let admission = world.step(dt: 1.0 / 240.0, substeps: 1, gravity: .zero)
+    try expect(admission.stopReason.isSuccess && world.pairFilter.wallAdmitted.allSatisfy { $0 == [true, true, true, true] },
+               "both bodies must have admitted walls before removal")
+    let positions = world.bodies.map(\.kernel.state.positions)
+    let deletedEnergy = world.wallPlanes[0].indices.reduce(0.0) { $0 + world.wallPairEnergy(0, wall: $1, positions: positions) }
+    let survivorEnergy = world.wallPlanes[1].indices.reduce(0.0) { $0 + world.wallPairEnergy(1, wall: $1, positions: positions) }
+    try expect(deletedEnergy > 0.0 && survivorEnergy > 0.0, "fixture needs contact potential on both bodies")
+    var soft = hard
+    soft.mode = .soft
+    try world.setBoundaryScene(soft, draggedBodies: [0, 1])
+    try expect(world.pendingWallTransitions.count == 8, "both wall groups must be pending removal")
+    try world.removeBody(at: 0)
+    try expect(world.bodies.count == 1 && world.pendingWallTransitions.count == 4
+               && world.pendingWallTransitions.allSatisfy { if case .wall(body: 0, wall: _) = $0.pair { return true }; return false },
+               "survivor wall events must follow the compacted body index")
+    try expect(abs(world.pendingWallReleaseEnergy + survivorEnergy) < 1e-10 * max(1.0, survivorEnergy),
+               "deleted body's wall potential must leave the pending ledger")
+    let release = world.step(dt: 1.0 / 240.0, substeps: 1, gravity: .zero)
+    try expect(release.stopReason.isSuccess && abs(release.segments[0].releaseEnergy + survivorEnergy) < 1e-10 * max(1.0, survivorEnergy)
+               && release.segments[0].pairTransitions.count == 4,
+               "the next accepted piece must book only the surviving body's wall releases")
+}
+
 // MARK: W10 ground and flat external edge scale
 
 private func testW10GroundAndFlatWallScale() throws {
@@ -7239,7 +7460,7 @@ private func testGS10GasInputShaping() throws {
     let capped = input(base, channel: impulse)
     try expect(abs(capped.total + 0.95 * base.moles) <= 1e-15 * base.moles && capped.removalScale < 1.0, "95% cap: \(capped.total / base.moles)")
     var ramp = GasRateChannel()
-    ramp.add(amount: 1.0, from: 0.0, duration: 1.0 / 120.0)
+    ramp.add(amount: 1.0, from: 0.0, duration: 1.0 / 120.0, species: .air)
     let first = input(base, channel: ramp, hold: (0.0, 1.0 / 120.0)), second = input(base, channel: ramp, hold: (0.0, 1.0 / 120.0), from: h)
     try expect(abs(first.scheduled - 1.0) <= 1e-15 && second.scheduled == 0.0 && abs(input(base, channel: ramp).scheduled - 0.5) <= 1e-15, "zero-order hold books the frame in its first piece")
     checks.append("auto=\(autoSmall.automatic) recovery=\(recoverySmall.recovery) cap=\(capped.total / base.moles)")
@@ -13173,6 +13394,52 @@ private func testEM3EnvironmentScheduleAndSpecies() throws {
 }
 
 
+private func testQ80MixedGasInventoryAndMass() throws {
+    let fixture = try gasFixture()
+    var settings = WorldGasSettings()
+    settings.singlePuffSmoothingDuration = 0.0
+    settings.overInflationRecoverySlider = 0.0
+    var world = try gasWorld(fixture, drag: false, molePath: true, settings: settings)
+    let initial = world.gas.cell(0)!.moles
+    try world.setNextGas(.helium)
+    world.gasInflateOnce(body: 0)
+    try world.setNextGas(.hydrogen)
+    world.gasInflateOnce(body: 0)
+    let inputs = world.prepareGasPiece(from: 0.0, to: frameDt, committedCells: world.gas.cells)
+    guard let input = inputs[0] else { throw TestFailure.assertion("Q80 missing first gas piece") }
+    try expect(input.scheduledTransfers.map { $0.species?.id } == ["helium", "hydrogen"],
+               "queued puffs must retain their command-time species after setNextGas")
+    _ = world.commitGasPiece(inputs, at: frameDt)
+    let mixed = world.gas.cell(0)!
+    let components = mixed.mixture.components
+    try expect(components.map { $0.species.id } == ["air", "helium", "hydrogen"], "three gases in one body")
+    try expectNear(mixed.mixture.totalMoles, mixed.moles, tolerance: 1e-12 * mixed.moles, "mixture conserves total moles")
+    try expectNear(mixed.moles, initial + input.total, tolerance: 1e-12 * mixed.moles, "scalar gas inventory")
+    let contentMass = components.reduce(0.0) { $0 + $1.moles * $1.species.molarMass }
+    try expectNear(mixed.moles * mixed.molarMass, contentMass, tolerance: 1e-12 * contentMass, "weighted gas mass")
+    _ = world.applyGasMassUpdate()
+    let mass = mixed.masses(moles: mixed.moles, ambientDensity: settings.ambientDensity)
+    try expectNear(world.gas.cell(0)!.weightRatio, mass.weight / mass.inertial,
+                   tolerance: 1e-12 * abs(mass.weight / mass.inertial), "mixture mass enters buoyancy")
+
+    world.gasDeflateOnce(body: 0)
+    let drain = world.prepareGasPiece(from: 0.0, to: frameDt, committedCells: world.gas.cells)
+    _ = world.commitGasPiece(drain, at: frameDt)
+    let afterDrain = world.gas.cell(0)!
+    for (before, after) in zip(components, afterDrain.mixture.components) {
+        try expectNear(after.moles / afterDrain.moles, before.moles / mixed.moles,
+                       tolerance: 1e-12, "deflation keeps the composition fraction of \(before.species.id)")
+    }
+    let beforeReplace = afterDrain.moles
+    try world.setGas(.carbonDioxide, body: 0)
+    let replaced = world.gas.cell(0)!
+    try expect(replaced.mixture.components.map { $0.species.id } == ["carbonDioxide"]
+               && replaced.moles == beforeReplace && replaced.mixture.totalMoles == beforeReplace,
+               "setGas replaces the whole mixture at equal moles")
+    print("Q80 initial=\(initial) mixed=\(mixed.moles) species=\(components.map { $0.species.id }) mass=\(contentMass) drained=\(afterDrain.moles)")
+}
+
+
 // MARK: P3-F per-balloon softness: short deterministic gates. The sustained collision and visual gates remain in the
 // evidence run plan; these isolate the mapping, command-time event and material rows that their red controls mutate.
 private func testS1SoftnessMapping() throws {
@@ -14364,6 +14631,12 @@ private enum WorldTestMain {
             ("W7 collinear split PE-PP cancellation", testW7CollinearSplitCancellation),
             ("W8 joint Schur equals dense solve", testW8JointSchurMatchesDense),
             ("W9 ground derivatives", testW9GroundDerivatives),
+            ("N3a arbitrary half-plane contact derivatives", testN3aHalfPlaneContactDerivatives),
+            ("N3b display boundary modes", testN3bDisplayBoundaryModes),
+            ("N3c static side-wall pipeline", testN3cStaticSideWallPipeline),
+            ("N3d runtime display wall transitions", testN3dRuntimeDisplayWallTransitions),
+            ("N3e per-body display ownership", testN3ePerBodyDisplayOwnership),
+            ("N3f wall release survives body removal", testN3fWallReleaseSurvivesBodyRemoval),
             ("W10 ground and flat wall scale", testW10GroundAndFlatWallScale),
             ("W11 initial legality", testW11InitialLegality),
             ("W12 island merge on Newton path overlap", testW12IslandMergeOnPathOverlap),
@@ -14545,6 +14818,7 @@ private enum WorldTestMain {
             ("EM1 environment pressure ledger", testEM1PressureLedger),
             ("EM2 hold target follows the variable mass", testEM2HoldTargetFollowsMass),
             ("EM3 environment schedule and content species", testEM3EnvironmentScheduleAndSpecies),
+            ("Q80 mixed gas inventory, buoyancy and commands", testQ80MixedGasInventoryAndMass),
             ("S1 continuous softness mappings", testS1SoftnessMapping),
             ("S2 softness 50 bitwise command", testS2SoftnessFiftyBitwise),
             ("S3a command-time frozen snapshot", testS3aCommandTimeSnapshot),

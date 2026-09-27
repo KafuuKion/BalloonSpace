@@ -1,0 +1,45 @@
+# 2.x产品桥与C2/G、Q80集成检查点（2026-09-27）
+
+来源：当前C2/G分支`dad0dc9`、逐物种混气内核`b3b30d9`和产品桥`377dc35`。本工作树`codex/v2-product-merge-2026-09-27`只做本地集成，不触碰主工作树，不push。
+
+## 合并口径
+
+产品桥此前从较早的原型快照生成七份`Sources/BalloonWorld2`源码。合并时保留当前C2/G共享气嘴、帽区与连接求解语义，同时加入产品桥的N3显示器墙、N1/N2出生与窗口流、Q73物理尺寸及Q80逐物种气体状态。`World.swift`的两处真实冲突分别是输入错误枚举和`World`初始化；前者同时保留`invalidSizeReplacement`与共享气嘴错误，后者保留共享气嘴初始化并传入N3的`wallCount`。七份源码从合并后的data原型重新逐字同步，`scripts/dev/check-world2-snapshot.sh`核对7/7一致。
+
+产品桥曾重锚的多数旧红控补丁针对较早的`World.swift`行号，与C2/G已重锚的补丁冲突。本检查点保留C2/G当前补丁，接入N3的RZ1至RZ4与Q80的RE16；全部红控的再重锚和全量运行留给红控集成轨，不能据此宣称完整红控通过。
+
+## 已验证与边界
+
+合并态Swift Package编译完成，Q80混气与Q73尺寸替换定向产品测试2/2通过；产品相邻短门`FixedSceneFrameTests`、`World2BackendCandidateTests`、`ProductAssetBridgeTests`、`World2ProductSmokeTests`、`WorldProductWallReadingsTests`合计41/41通过。原型Q80为1/1，C2G1/C2G2与N3a至N3f为8/8。原始输出依次见`math/package-q80-q73-short.log`、`math/package-adjacent-short.log`、`math/prototype-q80-short.log`、`math/prototype-c2g-n3-short.log`。`RE16`补丁静态可应用，源码差异的`git diff --check`通过。C2G3的长动态、真实桌面显示器和产品手感尚未在本检查点运行。
+
+App正常循环仍由1.x`PhysicsWorld`生成唯一的`WorldSnapshot`。2.x当前仅显式参数候选；已有球与安全出生可以在真实显示器区域推进，无留白出生仍因自交转后层路径缺失而停用。未映射的还有连接及球皮手势、恢复存档、完整渲染快照和N4自动让位。F2/F3的账本边界正由独立高难轨裁决与实现。本检查点不代表产品循环或2.0.0发版验收。
+
+## 真实显示器候选的有限开放
+
+先前显式候选遇到任何显示器区域就停用。现在安全出生和已有球进入N3显示器墙可以继续推进；Q22的找位若报告无留白，候选在该帧明确停用，因为1.x的出生后10帧真自交监测、后层转移和形状复位尚未接入。离屏场景仍能记录无留白出生供诊断，该标记只在整个帧提交后改变，求解失败不提交。更新`World2BackendCandidateTests`三门：安全显示器继续、拥挤出生停用、未知连接命令停用，3/3通过，原始输出`math/display-candidate-short.log`。真实桌面与无留白后层恢复仍未验证或完成。
+
+## 气球渲染快照适配检查点
+
+`World2FixedScene.renderSnapshotBalloons()`从已提交的2.x世界构造单球`BalloonSnapshot`。顶点与拉伸比来自内核当前边长，区域形态来自当前面积与该资产面积表，气嘴位置、方向、唇宽来自当前顶点，接触法线、抓取及贴住来自2.x接触与手部状态，压力、总摩尔数、标准气量比例和主要气体来自逐物种气体单元。尺寸倍率、颜色、图案、选中和显式层级由场景记录的2.x命令元数据提供；退避禁用读取2.x退避状态。显式层级命令与物理层变更在同一求解提交后更新，零子步帧不提前声称已变更。液体体积非零、资产缺面积表或无法在产品气体注册表识别物种时明确拒绝读数。`math/render-adjacent-short.log`记录`FixedSceneFrameTests`与`World2BackendCandidateTests`31/31通过。
+
+该读数只覆盖单球渲染字段，不能组成可发布的完整`WorldSnapshot`。尚无2.x真实来源或产品映射的字段与链路为：连接和共享气嘴节点的渲染快照，逐球退避诊断，全局位移夹限累计与完整性能读数，Q71逐球颈部柔软度覆盖值及出生默认值的物理作用，球皮外力、抓取时跨层前移、贴住、连接、解绑，以及App启动恢复命令的覆盖。普通层抓取和独立存档往返的后续进展见下节。F4自动让位入口仍关闭，待F3裁决及逐岛账通过再接线。App正常循环仍使用1.x快照；此适配是离屏可审查读数，不构成App切换验收。
+
+## 普通层抓取与逐物种存档往返检查点
+
+普通层的`grabBegin`、`grabMove`、`grabEnd`已映射到2.x手部约束，读数中的`isGrabbed`由2.x已提交手部状态生成。抓取中删除球会先结束约束。后层/前层抓取、同批命令把被抓球挪出普通层以及已排队的非普通层变更会明确拒绝；跨层前移与松手还层未接，不以普通层规则代替。N3边界场景在普通层抓取时携带被拖动球的ID。离屏候选短门覆盖安全出生、普通层抓取、真实显示器形状的墙输入、释放、存档与恢复后继续一步。
+
+`WorldPersistence`增加独立2.x存档来源：逐物种摩尔分数、自动充气时捕获的气体、下一次手动充气的目标气体与既有单球字段一起编码。2.x恢复按保存的气量比例计算当前资产总摩尔数，再按各物种比例分配；恢复时一次性校准内容物质量，不能把少数派压成主要气体。`save(scene)`实际原子写入磁盘，测试从该文件读回，核对空气和氦气的非零组成、总摩尔数，以及恢复后设置氢气并继续充气的逐物种结果。旧版缺逐物种字段的存档按原有主要气体恢复成单气体，缺气体注册时按既有口径回退空气。
+
+旧1.x`world.json`只有主要气体，没有少数派及其摩尔数，因此无法从这种历史存档逆推出原混气。该损失属于旧存档已缺的数据，2.x恢复代码不能补造；只有2.x新写入的逐物种存档能完整往返混气。
+
+存档与恢复对尚无2.x实现的连接、Q71逐球覆盖与已变更出生默认值、非显式退避层级明确拒绝。存档来源只接受可恢复的2.x场景，不用1.x快照填补混气。完整`WorldSnapshot`仍缺连接及共享气嘴节点等字段，App正常循环仍由1.x写`world.json`；2.x存档入口尚未挂到App自动保存和启动恢复，因此这是一条离屏产品候选闭环，不是可发布切换。若切换权威世界，必须保证`world.json`只有一名写入者，并把启动延后出生、连接恢复、屏幕重配恢复接到2.x路径。
+
+2.x成为App权威世界前的最短缺口：命令侧需接`restoreBalloon`启动与屏幕重配恢复、球皮外力、抓取后层时的临时前移与松手还层、贴住/取消贴住、连接/窗口连接/永久绑定/解绑、逐球退避禁用与Q71覆盖；产品快照侧需提供连接和共享气嘴节点、退避诊断与完整全局状态；生命周期侧需把正常App的渲染、UI、IPC、自动保存、启动恢复都指向同一份2.x提交帧。连接产品参数还须等需求方对照裁决，F4自动让位须等F3裁决与逐岛账，真实桌面显示和性能门尚未通过。缺一项时维持候选，不能静默跳过命令或发布混合来源快照。
+
+验证：`math/product-loop-short.log`为`FixedSceneFrameTests`、`World2BackendCandidateTests`、新旧存档容缺相关短门36/36；`math/product-archive-file-short.log`为真正磁盘保存与读回1/1，`math/legacy-save-short.log`为1.x原有存档往返1/1。七份打包原型源码核对7/7。尚未跑全量红控或真实桌面产品验收。
+
+主线整合顺序：先在C2/G来源`dad0dc9`上依次纳入`b915990`、`70a08e7`、`c19f9dd`和本检查点，随后与C2G3及N4候选按各自门禁合并。F4自动让位保持关闭，等待F3裁决与逐岛账；G连接产品参数保持未定，等待需求方看定向对照。完成连接和共享气嘴快照、全部必需命令、存档恢复、真实桌面性能与显示验收之后才可把2.x设为App权威世界。
+
+## 2026-09-27主线本地合并核对
+
+编排者在`codex/v2-c2-g-integration-2026-09-27`的`39d8557`上以`--no-commit`纳入本分支`c543fec`，`WorldTests.swift`自动合并，无源码冲突。`scripts/dev/check-world2-snapshot.sh`确认七份原型/Package源码逐字一致。合并态运行`FixedSceneFrameTests|World2BackendCandidateTests|ProductAssetBridgeTests|World2ProductSmokeTests|WorldProductWallReadingsTests|PersistenceAndIPCTests/testWorld2MixedGasArchiveRoundTripAndLegacySingleGas`，共47/47通过，原始输出为`math/merged-root-product-short.log`。测试命令使用`CLANG_MODULE_CACHE_PATH=/private/tmp/balloon-clang-cache SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/balloon-spm-cache swift test --disable-sandbox --filter ...`；最初两次因本机外层沙盒与SwiftPM缓存/内部沙盒冲突，未进入测试，原始错误在`math/merged-root-product-initial-cache-fail.log`及`math/merged-root-product-nested-sandbox-fail.log`。此次只验证合并态的相邻短门和源码镜像，不代表App权威切换或完整红控。

@@ -409,6 +409,11 @@ struct AppSettings: Codable, Equatable {
     var performanceAlertBufferSeconds = 5
     var performanceActionNotify = true
     var performanceAction: PerformanceAction = .slowDown
+    /// Q65：2.x世界的孤岛休眠偏好。当前1.x世界不消费，且静止阈值未定，不能实际启用。
+    var balloonSleepEnabled = true
+    var balloonSleepAfterSeconds: Double = 3.0
+    /// Q65：过载时放宽2.x求解收敛容差；默认关闭。
+    var reduceSolverIterationsWhenOverloaded = false
     /// 窗口追踪模式（Q31）。
     var trackingMode: TrackingModeSetting = .event
     /// 窗口障碍物过滤（Q32）。
@@ -669,6 +674,9 @@ struct AppSettings: Codable, Equatable {
         d.performanceAlertBufferSeconds = get(.performanceAlertBufferSeconds, d.performanceAlertBufferSeconds)
         d.performanceActionNotify = get(.performanceActionNotify, d.performanceActionNotify)
         d.performanceAction = get(.performanceAction, d.performanceAction)
+        d.balloonSleepEnabled = get(.balloonSleepEnabled, d.balloonSleepEnabled)
+        d.balloonSleepAfterSeconds = get(.balloonSleepAfterSeconds, d.balloonSleepAfterSeconds)
+        d.reduceSolverIterationsWhenOverloaded = get(.reduceSolverIterationsWhenOverloaded, d.reduceSolverIterationsWhenOverloaded)
         d.trackingMode = get(.trackingMode, d.trackingMode)
         d.windowObstacleFilter = get(.windowObstacleFilter, d.windowObstacleFilter)
         d.idlePowerSavingEnabled = get(.idlePowerSavingEnabled, d.idlePowerSavingEnabled)
@@ -778,6 +786,8 @@ struct AppSettings: Codable, Equatable {
         s.captureHz = min(max(s.captureHz, 1), 1000)
         s.physicsHz = min(max(s.physicsHz, 1), 1000)
         s.performanceAlertBufferSeconds = max(s.performanceAlertBufferSeconds, 0)
+        s.balloonSleepAfterSeconds = s.balloonSleepAfterSeconds.isFinite
+            ? min(max(s.balloonSleepAfterSeconds, 0.5), 60) : 3.0
         s.powerSavingThermalPersistenceSeconds = max(s.powerSavingThermalPersistenceSeconds, 0)
         // 温度阈值夹到40到110：低于40的阈值在室温下就长期成立（等于把降速变成常开），
         // 高于110已经越过常见的硬件保护温度，设了也不会先于系统降频生效。

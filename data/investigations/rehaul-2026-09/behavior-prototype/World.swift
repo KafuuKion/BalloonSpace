@@ -242,6 +242,68 @@ extension BoundaryIntegratedContact.TargetGraph {
     }
 }
 
+/// Inward unit normal n and offset d define the allowed side n·x > d.
+/// N3 uses four such planes for each display; this first checkpoint verifies the contact row before scheduling walls.
+struct WorldHalfPlane: Sendable {
+    var normal: Vec2
+    var offset: Double
+}
+
+/// Screen-boundary selection uses the same five modes and nearest-display distance as the 1.x world. The scene is a
+/// committed input: callers replace it only at a piece boundary, before contact-pair admission.
+enum WorldBoundaryMode: Sendable, Equatable {
+    case hard, soft, connected, wideArea, selectedDisplays
+}
+
+struct WorldBoundaryScene: Sendable {
+    var displays: [WindowRectangle]
+    var mode: WorldBoundaryMode
+    var touchTolerance = 1e-3
+
+    private static func planes(_ r: WindowRectangle, open: (left: Bool, right: Bool, bottom: Bool, top: Bool) = (false, false, false, false)) -> [WorldHalfPlane] {
+        var result: [WorldHalfPlane] = []
+        if !open.left { result.append(WorldHalfPlane(normal: Vec2(x: 1.0, y: 0.0), offset: r.left)) }
+        if !open.right { result.append(WorldHalfPlane(normal: Vec2(x: -1.0, y: 0.0), offset: -r.right)) }
+        if !open.bottom { result.append(WorldHalfPlane(normal: Vec2(x: 0.0, y: 1.0), offset: r.bottom)) }
+        if !open.top { result.append(WorldHalfPlane(normal: Vec2(x: 0.0, y: -1.0), offset: -r.top)) }
+        return result
+    }
+
+    func planes(for centroid: Vec2, dragged: Bool = false, removing: Bool = false) -> [WorldHalfPlane] {
+        if removing || (mode == .soft && dragged) || displays.isEmpty { return [] }
+        if mode == .wideArea {
+            let bounds = WindowRectangle(left: displays.map(\.left).min()!, right: displays.map(\.right).max()!,
+                                         bottom: displays.map(\.bottom).min()!, top: displays.map(\.top).max()!)
+            return Self.planes(bounds)
+        }
+        // Ties retain the first display, as in PhysicsWorld.wallsFor.
+        var chosen = 0
+        var bestDistance = Double.infinity
+        for (index, region) in displays.enumerated() {
+            let dx = max(region.left - centroid.x, 0.0, centroid.x - region.right)
+            let dy = max(region.bottom - centroid.y, 0.0, centroid.y - region.top)
+            let distance = dx * dx + dy * dy
+            if distance < bestDistance { bestDistance = distance; chosen = index }
+        }
+        let region = displays[chosen]
+        guard mode == .connected else { return Self.planes(region) }
+        var open = (left: false, right: false, bottom: false, top: false)
+        for (index, other) in displays.enumerated() where index != chosen {
+            let overlapY = min(region.top, other.top) - max(region.bottom, other.bottom)
+            let overlapX = min(region.right, other.right) - max(region.left, other.left)
+            if overlapY > touchTolerance {
+                if abs(other.right - region.left) <= touchTolerance { open.left = true }
+                if abs(other.left - region.right) <= touchTolerance { open.right = true }
+            }
+            if overlapX > touchTolerance {
+                if abs(other.top - region.bottom) <= touchTolerance { open.bottom = true }
+                if abs(other.bottom - region.top) <= touchTolerance { open.top = true }
+            }
+        }
+        return Self.planes(region, open: open)
+    }
+}
+
 struct WorldConfiguration {
     /// Boundary drag pass-down (docs/handoff/v2-boundary-drag-design-2026-09-24.md section 11 batch 3 and addendum A.1):
     /// set on every body's Kernel at construction; nil keeps the Kernels' own parameters. The default is the BFD with the
@@ -257,6 +319,8 @@ struct WorldConfiguration {
     /// Prototype input: world spacing of the collinear quadrature split of external straight edges (m).
     var kinematicQuadratureSpacing: Double = 5e-3
     var ground: Ground?
+    /// Static screen half-planes. A changing multi-display scene will install selected planes at committed boundaries.
+    var wallPlanes: [WorldHalfPlane] = []
     var obstacles: [KinematicPolyline] = []
     /// Rounded-rectangle windows; in the external index space they follow the polylines.
     var windows: [KinematicWindow] = []
@@ -580,6 +644,9 @@ enum WorldInputError: Error, Equatable {
     case materialContainment(inner: Int, outer: Int)
     case invalidObstacle(obstacle: Int)
     case invalidWindow(window: Int)
+    case invalidWallPlane(index: Int)
+    case bodyOutsideWall(body: Int, wall: Int)
+    case invalidDisplayRegion(index: Int)
     case obstacleIntersectsBody(obstacle: Int, body: Int)
     case bodyInsideObstacle(body: Int, obstacle: Int)
     case obstacleInsideBodyMaterial(obstacle: Int, body: Int)
@@ -592,6 +659,8 @@ enum WorldInputError: Error, Equatable {
     case invalidFriction
     /// `layers` does not have one entry per body.
     case invalidLayers
+    /// Q73 requires the same material topology and an existing gas cell.
+    case invalidSizeReplacement(body: Int)
     case invalidSharedNozzle
     case invalidConnection
 }
@@ -1492,6 +1561,14 @@ struct World {
     /// Potential removed by a window that disappeared at the committed boundary, booked by the next accepted piece.
     private(set) var pendingWindowReleaseEnergy = 0.0
     private(set) var pendingWindowSeparationRelease = 0.0
+    /// Committed screen planes per body. The initial fixed list comes from `configuration.wallPlanes`; a boundary scene
+    /// replaces the list at a committed boundary and may give different bodies different display walls.
+    private(set) var wallPlanes: [[WorldHalfPlane]]
+    private(set) var boundaryScene: WorldBoundaryScene?
+    private(set) var pendingWallReleaseEnergy = 0.0
+    /// Scene changes before a piece are discrete pair transitions; the next successful piece reports them together with
+    /// its normal admission transitions. A failed piece leaves them pending.
+    private(set) var pendingWallTransitions: [WorldPairTransition] = []
     /// Committed input time (it equals `time`); written only together with the body state, so a failed piece leaves it.
     private(set) var inputTime: Double = 0.0
     private(set) var inputs: InputSchedule
@@ -1555,6 +1632,10 @@ struct World {
         for (index, window) in configuration.windows.enumerated() {
             guard Self.windowIsValid(window) else { throw WorldInputError.invalidWindow(window: index) }
         }
+        for (index, plane) in configuration.wallPlanes.enumerated() {
+            guard plane.normal.isFinite, plane.offset.isFinite,
+                  abs(plane.normal.lengthSquared - 1.0) <= 1e-12 else { throw WorldInputError.invalidWallPlane(index: index) }
+        }
         guard configuration.maxSplitDepth >= 0, configuration.seedRoundBudget > 0, configuration.patternCacheCapacity >= 0,
               configuration.outerIterationBudget > 0, configuration.outerIterationCap >= configuration.outerIterationBudget else {
             throw WorldInputError.invalidSegmentControl
@@ -1570,13 +1651,15 @@ struct World {
         self.obstacleOffsets = configuration.obstacles.map { $0.offset(at: 0.0) }
         self.windowIntervals = configuration.windows.map { $0.interval(at: 0.0) }
         self.pendingWindowResamples = Array(repeating: 0.0, count: configuration.windows.count)
+        self.wallPlanes = Array(repeating: configuration.wallPlanes, count: bodies.count)
+        self.boundaryScene = nil
         self.configuration = configuration
         self.inputs = InputSchedule(holdMode: configuration.inputHoldMode, grabs: kernels.map(\.grab), at: 0.0)
         self.softness = Array(repeating: WorldSoftnessState(), count: kernels.count)
         self.inputStartFills = kernels.map(\.fill)
         self.inputStartGrabs = kernels.map(\.grab)
         self.hands = HandInputs(holdMode: configuration.inputHoldMode, bodyCount: kernels.count, rotation: configuration.handRotation)
-        self.pairFilter = WorldPairFilter(layers: layers ?? Array(repeating: .normal, count: kernels.count))
+        self.pairFilter = WorldPairFilter(layers: layers ?? Array(repeating: .normal, count: kernels.count), wallCount: configuration.wallPlanes.count)
         var nozzleGroups = [Int?](repeating: nil, count: kernels.count)
         var nozzleMasks = [WorldNozzleExclusion?](repeating: nil, count: kernels.count)
         for (group, node) in sharedNozzles.enumerated() {
@@ -1640,6 +1723,81 @@ struct World {
         )
     }
 
+    private static func massCentroid(_ state: ParticleState) -> Vec2 {
+        var mass = 0.0
+        var sum = Vec2.zero
+        for p in state.positions.indices where state.inverseMasses[p] > 0.0 {
+            let value = 1.0 / state.inverseMasses[p]
+            mass += value
+            sum += state.positions[p] * value
+        }
+        if mass > 0.0 { return sum / mass }
+        return state.positions.reduce(Vec2.zero, +) / Double(state.positions.count)
+    }
+
+    /// Install the display scene at the committed boundary. An unchanged plane keeps its admission; removed planes
+    /// release their potential and new planes start deferred, then enter on the next legal piece start. Call each frame
+    /// so that a body crossing to another nearest display is reassigned. `draggedBodies` carries the product's current
+    /// drag/grab selection for soft mode; removing bodies are taken from the committed and pending filter state.
+    mutating func setBoundaryScene(_ scene: WorldBoundaryScene, draggedBodies: Set<Int> = []) throws {
+        guard scene.touchTolerance >= 0.0, scene.touchTolerance.isFinite else {
+            throw WorldInputError.invalidDisplayRegion(index: -1)
+        }
+        for (index, r) in scene.displays.enumerated() {
+            guard [r.left, r.right, r.bottom, r.top].allSatisfy(\.isFinite), r.left < r.right, r.bottom < r.top else {
+                throw WorldInputError.invalidDisplayRegion(index: index)
+            }
+        }
+        let positions = bodies.map(\.kernel.state.positions)
+        var nextPlanes: [[WorldHalfPlane]] = []
+        var nextAdmissions: [[Bool]] = []
+        let transitionStart = pendingWallTransitions.count
+        for b in bodies.indices {
+            let removing = pairFilter.pendingRemoving[b] ?? pairFilter.removing[b]
+            let selected = scene.planes(for: Self.massCentroid(bodies[b].kernel.state),
+                                        dragged: draggedBodies.contains(b), removing: removing)
+            var retained = Set<Int>()
+            var admitted: [Bool] = []
+            var entering: [WorldPairTransition] = []
+            for plane in selected {
+                let newIndex = admitted.count
+                let matching = wallPlanes[b].indices.first { old in
+                    !retained.contains(old) && wallPlanes[b][old].normal.x == plane.normal.x
+                        && wallPlanes[b][old].normal.y == plane.normal.y && wallPlanes[b][old].offset == plane.offset
+                }
+                if let matching {
+                    retained.insert(matching)
+                    admitted.append(pairFilter.wallAdmitted[b][matching])
+                } else {
+                    admitted.append(false)
+                    let blocked = positions[b].contains { Vec2.dot(plane.normal, $0) <= plane.offset }
+                    entering.append(WorldPairTransition(
+                        time: time, pair: .wall(body: b, wall: newIndex), from: .excluded, to: .deferred,
+                        block: blocked ? .bodyInsideObstacle : nil, switchedEnergy: 0.0, separationSwitched: 0.0
+                    ))
+                }
+            }
+            for old in wallPlanes[b].indices where !retained.contains(old) {
+                let wasAdmitted = pairFilter.wallAdmitted[b][old]
+                let prior = Self.state(filter: wallPairFilter(body: b, pairFilter), admitted: wasAdmitted)
+                if prior == .excluded { continue }
+                let switched = wasAdmitted ? -wallPairEnergy(b, wall: old, positions: positions) : 0.0
+                pendingWallReleaseEnergy += switched
+                pendingWallTransitions.append(WorldPairTransition(
+                    time: time, pair: .wall(body: b, wall: old), from: prior, to: .excluded,
+                    block: nil, switchedEnergy: switched, separationSwitched: 0.0
+                ))
+            }
+            pendingWallTransitions.append(contentsOf: entering)
+            nextPlanes.append(selected)
+            nextAdmissions.append(admitted)
+        }
+        wallPlanes = nextPlanes
+        pairFilter.wallAdmitted = nextAdmissions
+        pairFilter.transitions.append(contentsOf: pendingWallTransitions[transitionStart...])
+        boundaryScene = scene
+    }
+
     /// Birth at the committed boundary. Existing bodies and their scheduled inputs are retained exactly. All new contact
     /// pairs start deferred, so an overlap at birth enters neither CCD nor the barrier until a later legal piece start.
     /// Product IDs are owned by the facade; the returned index may change after a later `removeBody`.
@@ -1663,6 +1821,9 @@ struct World {
         for row in pairFilter.bodyAdmitted.indices { pairFilter.bodyAdmitted[row].append(false) }
         pairFilter.bodyAdmitted.append(Array(repeating: false, count: bodies.count))
         pairFilter.groundAdmitted.append(false)
+        let planes = boundaryScene.map { $0.planes(for: Self.massCentroid(body.kernel.state), removing: false) } ?? configuration.wallPlanes
+        wallPlanes.append(planes)
+        pairFilter.wallAdmitted.append(Array(repeating: false, count: planes.count))
         pairFilter.pendingLayers.append(nil)
         pairFilter.pendingRemoving.append(nil)
         pairAdmitted.append(Array(repeating: false, count: externalCount))
@@ -1714,9 +1875,18 @@ struct World {
         pairFilter.bodyAdmitted.remove(at: body)
         for row in pairFilter.bodyAdmitted.indices { pairFilter.bodyAdmitted[row].remove(at: body) }
         pairFilter.groundAdmitted.remove(at: body)
+        pairFilter.wallAdmitted.remove(at: body)
+        wallPlanes.remove(at: body)
+        pendingWallTransitions = pendingWallTransitions.compactMap { transition in
+            guard case .wall(let owner, let wall) = transition.pair, owner != body else { return nil }
+            var survivor = transition
+            survivor.pair = .wall(body: owner > body ? owner - 1 : owner, wall: wall)
+            return survivor
+        }
+        pendingWallReleaseEnergy = pendingWallTransitions.reduce(0.0) { $0 + $1.switchedEnergy }
         pairFilter.pendingLayers.remove(at: body)
         pairFilter.pendingRemoving.remove(at: body)
-        pairFilter.transitions = []
+        pairFilter.transitions = pendingWallTransitions
         pairAdmitted.remove(at: body)
         pairEvents = []
         if !gas.cells.isEmpty {
@@ -1731,6 +1901,102 @@ struct World {
         retreat.pendingDisabled.remove(at: body)
         retreat.holds.remove(at: body)
         retreat.events = []
+        retreat.lastReadings = []
+        recomputePendingInsertedWindowSeparation()
+    }
+
+    /// Q73 physical resize at a committed boundary. The facade builds a new reference Kernel with the same topology and
+    /// already scaled current positions; this method replaces only this body's physical baseline, retaining its index,
+    /// velocity field, input schedules, gas switches, layer, retreat state and the other bodies. Contact pairs involving
+    /// the changed geometry restart deferred, as at runtime birth. The resize itself is an externally commanded jump;
+    /// a product ledger needs an explicit size-change work row before enabling diagnostics for this command.
+    mutating func replaceBodySize(at body: Int, kernel given: Kernel, registration: WorldGasRegistration) throws {
+        guard bodies.indices.contains(body) else { throw WorldInputError.invalidBodyIndex(body) }
+        let previous = bodies[body]
+        guard let priorCell = gas.cell(body), priorCell.liquidVolume == 0,
+              priorCell.standardMoles > 0, registration.standardMoles > 0,
+              given.state.positions.count == previous.kernel.state.positions.count,
+              given.reference.rings.count == previous.kernel.reference.rings.count,
+              zip(given.reference.rings, previous.kernel.reference.rings).allSatisfy({ $0.indices == $1.indices && $0.role == $1.role }),
+              given.reference.triangleConstraints.count == previous.kernel.reference.triangleConstraints.count,
+              given.state.velocities == previous.kernel.state.velocities,
+              inputs.pendingFills[body] == nil,
+              inputs.grabTargets[body] == nil,
+              HandKind.allCases.indices.allSatisfy({ hands.anchors[$0][body] == nil && hands.pending[$0][body] == nil }) else {
+            throw WorldInputError.invalidSizeReplacement(body: body)
+        }
+        let ratio = registration.standardMoles / priorCell.standardMoles
+        guard ratio.isFinite, ratio > 0 else { throw WorldInputError.invalidSizeReplacement(body: body) }
+        var cell = priorCell
+        cell.registration = registration
+        cell.map = P3FillMap(response: registration.response, tensionRatio: priorCell.map.tensionRatio,
+                             ambientPressure: priorCell.map.ambientPressure, liquidVolume: 0)
+        cell.moles *= ratio
+        cell.mixture.scale(to: cell.moles)
+        cell.initialMoles *= ratio
+        cell.totalInput *= ratio
+        cell.totalOutput *= ratio
+        cell.totalVented *= ratio
+        guard cell.moles.isFinite, cell.moles > 0 else { throw WorldInputError.invalidSizeReplacement(body: body) }
+        var kernel = given
+        kernel.setFill(cell.fill(moles: cell.moles))
+        kernel.updateActiveInflationReference(mode: configuration.inflationReferenceMode)
+        var replacement = try Self.makeBody(kernel, index: body, configuration: configuration, weightRatio: previous.weightRatio)
+        replacement.softnessMaterialScale = previous.softnessMaterialScale
+        let oldPositions = previous.kernel.state.positions
+        let newPositions = kernel.state.positions
+        let oldCenter = previous.boundaryVertices.reduce(Vec2.zero) { $0 + oldPositions[$1] }
+            / Double(previous.boundaryVertices.count)
+        let newCenter = replacement.boundaryVertices.reduce(Vec2.zero) { $0 + newPositions[$1] }
+            / Double(replacement.boundaryVertices.count)
+        let scale = sqrt(max(Geometry.netArea(positions: newPositions, rings: kernel.reference.rings), 0)
+                         / max(Geometry.netArea(positions: oldPositions, rings: previous.kernel.reference.rings), 1e-18))
+        guard scale.isFinite, scale > 0, (newCenter - oldCenter).length <= 1e-8 else {
+            throw WorldInputError.invalidSizeReplacement(body: body)
+        }
+        var scaledSoftness = softness[body]
+        scaledSoftness.snapshot = scaledSoftness.snapshot?.map { oldCenter + ($0 - oldCenter) * scale }
+        scaledSoftness.snapshotArea = scaledSoftness.snapshotArea.map { $0 * scale * scale }
+        scaledSoftness.snapshotGasVolume = scaledSoftness.snapshotGasVolume.map { $0 * scale * scale * scale }
+        scaledSoftness.snapshotRegionVolume = scaledSoftness.snapshotRegionVolume.map { $0 * scale * scale * scale }
+        let target = cell.masses(moles: cell.moles, ambientDensity: gas.settings.ambientDensity,
+                                 frozenMix: scaledSoftness.frozenMix, snapshotRegionVolume: scaledSoftness.snapshotRegionVolume)
+        var state = replacement.kernel.state
+        if let oldDistribution = priorCell.distribution {
+            let distribution = WorldMassDistribution(kernel: replacement.kernel, nozzleVertices: registration.nozzleVertices,
+                                                      knotThickness: oldDistribution.knotThickness)
+            cell.distribution = distribution
+            let parts = cell.massParts(moles: cell.moles, ambientDensity: gas.settings.ambientDensity,
+                                       frozenMix: scaledSoftness.frozenMix, snapshotRegionVolume: scaledSoftness.snapshotRegionVolume)
+            let masses = distribution.masses(latex: parts.latex, content: parts.content, displaced: parts.displaced, added: parts.added)
+            for i in state.inverseMasses.indices where state.inverseMasses[i] > 0 { state.inverseMasses[i] = 1.0 / masses.inertial[i] }
+            cell.weightRatios = zip(masses.weight, masses.inertial).map { $0 / $1 }
+        } else {
+            let currentMass = HandAnchor.inertialMass(replacement.kernel)
+            let massRatio = target.inertial / currentMass
+            for i in state.inverseMasses.indices where state.inverseMasses[i] > 0 { state.inverseMasses[i] /= massRatio }
+        }
+        replacement.kernel.state = state
+        cell.inertialMass = target.inertial
+        cell.weightRatio = target.weight / target.inertial
+        cell.baseAirDrag = replacement.kernel.parameters.airDragCoefficient
+        if environment != nil, cell.referenceDensity > 0 {
+            try replacement.kernel.setAirDragCoefficient(cell.baseAirDrag * gas.settings.ambientDensity / cell.referenceDensity)
+        }
+        discardPendingRetreatFrame()
+        bodies[body] = replacement
+        gas.cells[body] = cell
+        gas.channels[body].scaleAmounts(by: ratio)
+        softness[body] = scaledSoftness
+        inputStartFills[body] = replacement.kernel.fill
+        if body < gasPieceMaps.count { gasPieceMaps[body] = nil }
+        for other in bodies.indices where other != body {
+            pairFilter.bodyAdmitted[body][other] = false
+            pairFilter.bodyAdmitted[other][body] = false
+        }
+        pairFilter.groundAdmitted[body] = false
+        pairAdmitted[body] = Array(repeating: false, count: externalCount)
+        pairFilter.transitions = []
         retreat.lastReadings = []
         recomputePendingInsertedWindowSeparation()
     }
@@ -1908,6 +2174,11 @@ struct World {
         if let ground = configuration.ground {
             for a in bodies.indices where positions[a].contains(where: { $0.y <= ground.y }) {
                 throw WorldInputError.bodyBelowGround(body: a)
+            }
+        }
+        for a in bodies.indices {
+            for (wall, plane) in wallPlanes[a].enumerated() where positions[a].contains(where: { Vec2.dot(plane.normal, $0) <= plane.offset }) {
+                throw WorldInputError.bodyOutsideWall(body: a, wall: wall)
             }
         }
     }
@@ -2474,6 +2745,37 @@ struct World {
         return (energy, gradient, rows)
     }
 
+    /// The ground barrier extended to an inward unit normal. Wall scheduling, per-display ownership and filtering are
+    /// separate N3 steps; this pure row is the mathematical base for side walls and ceilings.
+    func halfPlaneContact(layout: IslandLayout, positions: [Vec2], body: Int, plane: WorldHalfPlane) -> (energy: Double, gradient: [Int: Double], rows: [GlobalLowRankRow]) {
+        let h = SelfContactBarrier.activationDistance
+        let mu = bodies[layout.bodyIndices[body]].effectiveShearModulusMu2D
+        var energy = 0.0
+        var gradient: [Int: Double] = [:]
+        var rows: [GlobalLowRankRow] = []
+        for (local, q) in layout.bodySources[body].enumerated() {
+            let gap = Vec2.dot(plane.normal, positions[q]) - plane.offset
+            if gap >= h { continue }
+            guard gap > 0.0 else { return (.infinity, gradient, rows) }
+            let barrier = SelfContactBarrier.evaluate(distance: gap, stiffnessKappa: mu * layout.bodySourceWeights[body][local] / h)
+            energy += barrier.energy
+            let base = layout.dofByParticle[q]
+            if base < 0 { continue }
+            var jacobian: [GlobalEnergyJacobianEntry] = []
+            if plane.normal.x != 0.0 {
+                gradient[base, default: 0.0] += barrier.firstDerivative * plane.normal.x
+                jacobian.append(GlobalEnergyJacobianEntry(dof: base, value: plane.normal.x))
+            }
+            if plane.normal.y != 0.0 {
+                gradient[base + 1, default: 0.0] += barrier.firstDerivative * plane.normal.y
+                jacobian.append(GlobalEnergyJacobianEntry(dof: base + 1, value: plane.normal.y))
+            }
+            rows.append(GlobalLowRankRow(firstDerivative: barrier.firstDerivative,
+                                         secondDerivative: barrier.secondDerivative, jacobian: jacobian))
+        }
+        return (energy, gradient, rows)
+    }
+
     private static func boxesOverlap(_ first: (lower: Vec2, upper: Vec2), _ second: (lower: Vec2, upper: Vec2), margin: Double) -> Bool {
         first.upper.x + margin >= second.lower.x && second.upper.x + margin >= first.lower.x
             && first.upper.y + margin >= second.lower.y && second.upper.y + margin >= first.lower.y
@@ -2567,6 +2869,15 @@ struct World {
                 counts.groundRows += contact.rows.count
             }
         }
+        for body in layout.bodyIndices.indices {
+            for (wall, plane) in wallPlanes[layout.bodyIndices[body]].enumerated() where pairFilter.wallAdmitted[layout.bodyIndices[body]][wall] {
+                let contact = halfPlaneContact(layout: layout, positions: positions, body: body, plane: plane)
+                total.energy += contact.energy
+                for (dof, value) in contact.gradient { total.gradient[dof] += value }
+                total.lowRankRows.append(contentsOf: contact.rows)
+                counts.groundRows += contact.rows.count
+            }
+        }
         addHandTerms(layout: layout, positions: positions, to: &total)
         addConnectionTerms(layout: layout, positions: positions, external: external, h: h,
                            targetTime: connectionTargetTime ?? time + h, includeDamping: includeDrag, to: &total)
@@ -2628,6 +2939,19 @@ struct World {
                         fraction = 0.0
                     } else if dy < 0.0 && gap + dy <= 0.0 {
                         let root = gap / -dy
+                        fraction = min(fraction ?? root, root)
+                    }
+                }
+            }
+        }
+        for (k, sources) in layout.bodySources.enumerated() {
+            for (wall, plane) in wallPlanes[layout.bodyIndices[k]].enumerated() where pairFilter.wallAdmitted[layout.bodyIndices[k]][wall] {
+                for q in sources where layout.dofByParticle[q] >= 0 {
+                    let gap = Vec2.dot(plane.normal, positions[q]) - plane.offset
+                    let delta = Vec2.dot(plane.normal, displacements[q])
+                    if gap <= 0.0 { fraction = 0.0 }
+                    else if delta < 0.0 && gap + delta <= 0.0 {
+                        let root = gap / -delta
                         fraction = min(fraction ?? root, root)
                     }
                 }
@@ -2752,7 +3076,7 @@ struct World {
         defer { if lookup.callerReleases { WorldPatternCache.release(pattern) } }
         let diagnostics = configuration.diagnostics
         let contactCCD = configuration.selfContact != .disabled || layout.bodyIndices.count > 1
-            || !external.isEmpty || configuration.ground != nil
+            || !external.isEmpty || configuration.ground != nil || wallPlanes.contains(where: { !$0.isEmpty })
         func energy(_ trial: [Vec2]) -> Double {
             assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction).system.energy
         }
@@ -3105,6 +3429,10 @@ struct World {
         if let ground = configuration.ground {
             for b in bodies.indices where pairFilter.groundAdmitted[b] && positions[b].contains(where: { $0.y <= ground.y }) { return .groundPenetration }
         }
+        for b in bodies.indices {
+            for (wall, plane) in wallPlanes[b].enumerated() where pairFilter.wallAdmitted[b][wall]
+                && positions[b].contains(where: { Vec2.dot(plane.normal, $0) <= plane.offset }) { return .groundPenetration }
+        }
         return nil
     }
 
@@ -3134,6 +3462,8 @@ struct World {
         /// -1 for the ground half-plane.
         var edge0: Int
         var edge1: Int
+        /// Non-nil for a half-plane event; edge0 and edge1 are then -1.
+        var wallNormal: Vec2? = nil
     }
 
     /// Earliest contact along the linear path: every body boundary edge pair (same body when self contact is on), every
@@ -3165,6 +3495,18 @@ struct World {
                 }
             }
         }
+        for (k, sources) in layout.bodySources.enumerated() {
+            for (wall, plane) in wallPlanes[layout.bodyIndices[k]].enumerated() where pairFilter.wallAdmitted[layout.bodyIndices[k]][wall] {
+                for q in sources {
+                    let gap = Vec2.dot(plane.normal, positions[q]) - plane.offset
+                    let delta = Vec2.dot(plane.normal, displacements[q])
+                    let root: Double? = gap <= 0.0 ? 0.0 : (delta < 0.0 && gap + delta <= 0.0 ? gap / -delta : nil)
+                    if let root, root < (event?.fraction ?? .infinity) {
+                        event = SpaceTimeEvent(fraction: root, point: gap <= 0.0 ? -1 : q, edge0: -1, edge1: -1, wallNormal: plane.normal)
+                    }
+                }
+            }
+        }
         return event
     }
 
@@ -3182,7 +3524,7 @@ struct World {
         let t = event.fraction
         let owner = particleOwner(layout: layout, particle: event.point)
         guard event.edge0 >= 0 else {
-            return WorldSeedConstraint(point: event.point, edge0: -1, edge1: -1, pointOwner: owner, edgeOwner: Int.min, edgeParameter: 0.0, normal: Vec2(x: 0.0, y: 1.0), eventFraction: t)
+            return WorldSeedConstraint(point: event.point, edge0: -1, edge1: -1, pointOwner: owner, edgeOwner: Int.min, edgeParameter: 0.0, normal: event.wallNormal ?? Vec2(x: 0.0, y: 1.0), eventFraction: t)
         }
         let p0 = positions[event.point], a0 = positions[event.edge0], b0 = positions[event.edge1]
         let dp = displacements[event.point], da = displacements[event.edge0], db = displacements[event.edge1]
@@ -4312,9 +4654,12 @@ struct World {
         diagnostic.admissionEnergy = admissions.reduce(0.0) { $0 + ($1.energy ?? 0.0) } + transitions.admissionEnergy
         diagnostic.deferredPairs = deferredExternalPairs
         transitions.apply(to: &diagnostic, world: self)
-        diagnostic.releaseEnergy += pendingWindowReleaseEnergy
+        diagnostic.pairTransitions = pendingWallTransitions + diagnostic.pairTransitions
+        diagnostic.releaseEnergy += pendingWindowReleaseEnergy + pendingWallReleaseEnergy
         diagnostic.separationRelease += pendingWindowSeparationRelease
         pendingWindowReleaseEnergy = 0.0
+        pendingWallReleaseEnergy = 0.0
+        pendingWallTransitions = []
         pendingWindowSeparationRelease = 0.0
         diagnostic.polylineLegs = accepted.polylineLegs
         diagnostic.chordEvent = accepted.polylineLegs > 0 ? accepted.chord?.event : nil
@@ -4500,6 +4845,13 @@ struct World {
                 let gap = bodies[b].boundaryVertices.map { bodyPositions[b][$0].y - ground.y }.min() ?? .infinity
                 groundGap = min(groundGap ?? gap, gap)
                 counts.groundRows += groundContact(layout: layout, positions: positions, body: b, ground: ground).rows.count
+            }
+        }
+        for b in bodies.indices {
+            for (wall, plane) in wallPlanes[b].enumerated() where pairFilter.wallAdmitted[b][wall] {
+                let gap = bodies[b].boundaryVertices.map { Vec2.dot(plane.normal, bodyPositions[b][$0]) - plane.offset }.min() ?? .infinity
+                groundGap = min(groundGap ?? gap, gap)
+                counts.groundRows += halfPlaneContact(layout: layout, positions: positions, body: b, plane: plane).rows.count
             }
         }
         return (counts, crossGap, externalGap, groundGap)
@@ -5526,6 +5878,17 @@ extension World {
                     }
                 }
             }
+            for a in layout.bodyIndices.indices {
+                for (wall, plane) in wallPlanes[layout.bodyIndices[a]].enumerated() where pairFilter.wallAdmitted[layout.bodyIndices[a]][wall] {
+                    let mu = bodies[layout.bodyIndices[a]].effectiveShearModulusMu2D
+                    for (local, q) in layout.bodySources[a].enumerated() {
+                        add(FrictionFrame.halfPlane(
+                            positions: positions, source: q, kappa: mu * layout.bodySourceWeights[a][local] / h0,
+                            normal: plane.normal, offset: plane.offset
+                        ), kind: .ground, mu: muWindow, target: bodyCount + externalCount + 1 + wall)
+                    }
+                }
+            }
         }
         return frames.sorted { $0.key.lexicographicallyPrecedes($1.key) }
     }
@@ -5706,6 +6069,7 @@ enum WorldPairKey: Equatable, Sendable {
     case bodies(Int, Int)
     case external(body: Int, external: Int)
     case ground(body: Int)
+    case wall(body: Int, wall: Int)
 }
 
 /// One pair transition at a piece start, booked with that piece. `switchedEnergy` is the contact potential the transition
@@ -5733,6 +6097,7 @@ struct WorldPairFilter {
     /// [a][b], symmetric; the diagonal is unused.
     var bodyAdmitted: [[Bool]]
     var groundAdmitted: [Bool]
+    var wallAdmitted: [[Bool]]
     /// Layer and removal commands waiting for the next piece start (a failed piece leaves them waiting).
     var pendingLayers: [WorldLayer?]
     var pendingRemoving: [Bool?]
@@ -5742,11 +6107,12 @@ struct WorldPairFilter {
     /// committed state, booked as `separationAdmission` by the next piece start.
     var insertedSeparation = 0.0
 
-    init(layers: [WorldLayer]) {
+    init(layers: [WorldLayer], wallCount: Int = 0) {
         self.layers = layers
         removing = Array(repeating: false, count: layers.count)
         bodyAdmitted = layers.indices.map { a in layers.indices.map { b in layers[a] == layers[b] } }
         groundAdmitted = Array(repeating: true, count: layers.count)
+        wallAdmitted = Array(repeating: Array(repeating: true, count: wallCount), count: layers.count)
         pendingLayers = Array(repeating: nil, count: layers.count)
         pendingRemoving = Array(repeating: nil, count: layers.count)
     }
@@ -5788,6 +6154,8 @@ extension World {
 
     func groundPairFilter(body b: Int, _ filter: WorldPairFilter) -> Bool { !filter.removing[b] }
 
+    func wallPairFilter(body b: Int, _ filter: WorldPairFilter) -> Bool { !filter.removing[b] }
+
     private static func state(filter: Bool, admitted: Bool) -> WorldPairState {
         admitted ? .admitted : (filter ? .deferred : .excluded)
     }
@@ -5802,6 +6170,10 @@ extension World {
 
     func groundPairState(body b: Int) -> WorldPairState {
         Self.state(filter: groundPairFilter(body: b, pairFilter), admitted: pairFilter.groundAdmitted[b])
+    }
+
+    func wallPairState(body b: Int, wall: Int) -> WorldPairState {
+        Self.state(filter: wallPairFilter(body: b, pairFilter), admitted: pairFilter.wallAdmitted[b][wall])
     }
 
     var layers: [WorldLayer] { pairFilter.layers }
@@ -5862,6 +6234,12 @@ extension World {
         let layout = makeLayout(bodyIndices: [b], external: [])
         let island = islandPositions(layout: layout, bodyPositions: [positions[b]], external: [])
         return groundContact(layout: layout, positions: island, body: 0, ground: ground).energy
+    }
+
+    func wallPairEnergy(_ b: Int, wall: Int, positions: [[Vec2]]) -> Double {
+        let layout = makeLayout(bodyIndices: [b], external: [])
+        let island = islandPositions(layout: layout, bodyPositions: [positions[b]], external: [])
+        return halfPlaneContact(layout: layout, positions: island, body: 0, plane: wallPlanes[b][wall]).energy
     }
 
     // MARK: Separation potential of deferred body pairs
@@ -6097,6 +6475,31 @@ extension World {
                 add(.ground(body: b), .deferred, .admitted, switched: energy)
             }
         }
+        for b in bodies.indices {
+            for (wall, plane) in wallPlanes[b].enumerated() {
+                let old = Self.state(filter: wallPairFilter(body: b, before), admitted: before.wallAdmitted[b][wall])
+                if !wallPairFilter(body: b, pairFilter) {
+                    if old == .admitted {
+                        let energy = wallPairEnergy(b, wall: wall, positions: x0)
+                        record.releaseEnergy -= energy
+                        add(.wall(body: b, wall: wall), old, .excluded, switched: -energy)
+                    } else if old == .deferred {
+                        add(.wall(body: b, wall: wall), old, .excluded)
+                    }
+                    pairFilter.wallAdmitted[b][wall] = false
+                    continue
+                }
+                if old == .admitted { continue }
+                let outside = x0[b].contains { Vec2.dot(plane.normal, $0) <= plane.offset }
+                let energy = outside ? Double.infinity : wallPairEnergy(b, wall: wall, positions: x0)
+                let block: WorldPairBlock? = outside ? .bodyInsideObstacle : (energy.isFinite ? nil : .touching)
+                if old == .excluded { add(.wall(body: b, wall: wall), .excluded, .deferred, block: block) }
+                guard block == nil else { continue }
+                record.admissionEnergy += energy
+                pairFilter.wallAdmitted[b][wall] = true
+                add(.wall(body: b, wall: wall), .deferred, .admitted, switched: energy)
+            }
+        }
         // Phase 3 H: E_sep switched on by windows inserted since the last committed piece (`insertWindow`).
         if pairFilter.insertedSeparation != 0.0 {
             record.separationAdmission += pairFilter.insertedSeparation
@@ -6168,9 +6571,8 @@ extension World {
         // Kernel's 270 coefficient is constructed for standard air. Registration may occur after the environment has
         // already changed (including water or vacuum), so the current ambient is not the coefficient's reference density.
         gas.cells[body]!.referenceDensity = WorldGasConstants.standardAirDensity
+        gas.cells[body]!.mixture = WorldGasMixture(species: gas.nextSpecies, moles: moles)
         if gas.nextSpecies != .air {
-            gas.cells[body]!.molarMass = gas.nextSpecies.molarMass
-            gas.cells[body]!.speciesID = gas.nextSpecies.id
             gas.cells[body]!.onMolePath = true
         }
         if knotThickness != 1.0 || perParticle {
@@ -6233,7 +6635,7 @@ extension World {
             n = min(n, max(cell.standardGasGoal - (cell.moles + gas.channels[body].remaining(after: inputTime)), 0.0))
             if n <= 0 { return }
         }
-        gas.channels[body].add(amount: n, from: inputTime, duration: max(settings.singlePuffSmoothingDuration, 0.0))
+        gas.channels[body].add(amount: n, from: inputTime, duration: max(settings.singlePuffSmoothingDuration, 0.0), species: gas.nextSpecies)
     }
 
     /// `deflateOnce` (1.x `removePuff`, single chamber): p V / RT, at most the moles not yet scheduled for removal.
@@ -6270,13 +6672,15 @@ extension World {
         }
         let delta = goal - (cell.moles + gas.channels[body].remaining(after: inputTime))
         if abs(delta) < 1e-12 { return }
-        gas.channels[body].add(amount: delta, from: inputTime, duration: settings.effectiveTransitionDuration)
+        gas.channels[body].add(amount: delta, from: inputTime, duration: settings.effectiveTransitionDuration,
+                               species: delta > 0 ? gas.nextSpecies : nil)
     }
 
     /// `autoInflate` (1.x): p * autoInflateRate / RT until the standard gas goal; it switches itself off there.
     mutating func gasAutoInflate(_ on: Bool, body: Int) {
         var cell = gasCommandCell(body)
         cell.autoInflating = on
+        if on { cell.autoInflateSpecies = gas.nextSpecies }
         gas.cells[body] = cell
     }
 
@@ -6320,9 +6724,23 @@ extension World {
             let startCell = committedCells[b] ?? cell
             let nozzleFlow = startCell.registration.nozzle?.flow(cell: startCell, settings: gas.settings,
                                                             positions: bodies[b].kernel.state.positions, h: t1 - t0)
-            let input = WorldGasPieceInput.make(cell: startCell, channel: gas.channels[b], pendingAfter: gas.channels[b].remaining(after: t1),
+            var input = WorldGasPieceInput.make(cell: startCell, channel: gas.channels[b], pendingAfter: gas.channels[b].remaining(after: t1),
                                                 settings: gas.settings, from: t0, to: t1, holdFrame: gas.holdFrame,
                                                 nozzleFlow: nozzleFlow)
+            if let frame = gas.holdFrame {
+                input.scheduledTransfers = frame.start >= t0 && frame.start < t1
+                    ? gas.channels[b].transfers(from: frame.start, to: frame.end) : []
+            } else {
+                input.scheduledTransfers = gas.channels[b].transfers(from: t0, to: t1)
+            }
+            let positive = input.scheduledTransfers.filter { $0.moles > 0 }.reduce(0.0) { $0 + $1.moles }
+            let negative = input.scheduledTransfers.filter { $0.moles < 0 }.reduce(0.0) { $0 + $1.moles }
+            if negative < 0 {
+                let scale = (input.scheduled - positive) / negative
+                for index in input.scheduledTransfers.indices where input.scheduledTransfers[index].moles < 0 {
+                    input.scheduledTransfers[index].moles *= scale
+                }
+            }
             if let p1 = endPressure, p1 != cell.map.ambientPressure {
                 gasPieceMaps[b] = P3FillMap(response: cell.registration.response, tensionRatio: cell.map.tensionRatio, ambientPressure: p1, liquidVolume: cell.liquidVolume)
             }
@@ -6542,6 +6960,14 @@ extension World {
             let input = inputs[b] ?? WorldGasPieceInput()
             let n1 = cell.moles + input.total
             precondition(n1.isFinite && n1 > 0.0, "gas moles must stay finite and positive (body \(b))")
+            for transfer in input.scheduledTransfers { cell.mixture.apply(transfer) }
+            cell.mixture.apply(.init(species: cell.autoInflateSpecies, moles: input.automatic))
+            cell.mixture.apply(.init(species: gas.nextSpecies, moles: input.hold))
+            for removal in [input.skinLeak, input.nozzleLeak, input.recovery, input.openOutflow] {
+                cell.mixture.apply(.init(species: nil, moles: removal))
+            }
+            // Keep the composition's sum equal to the scalar state used by the pressure solve, including roundoff.
+            cell.mixture.scale(to: n1)
             cell.moles = n1
             if b < gasPieceMaps.count, let map = gasPieceMaps[b] { cell.map = map } // P3-E1: the map of p_env(t1)
             cell.totalInput += max(input.total, 0.0)
@@ -6647,7 +7073,7 @@ extension World {
         try setEnvironment(density: medium.environmentDensity(pressure: pressure), pressure: pressure, gravity: gravity)
     }
 
-    /// `setGas` (1.x `GasNetwork.replaceGas`, design E.2): the equal-mole replacement of the content species (the fill
+    /// `setGas` (1.x `GasNetwork.replaceGas`, design E.2): the equal-mole replacement of the full gas mixture (the fill
     /// map depends on p_env and the membrane, not on the molar mass, so the form stays); like 1.x the scheduled ramps of the
     /// body are dropped. The body goes onto the mole path; its masses change at the next piece start by the variable-mass
     /// rule. Liquid water throws `liquidContentUnsupported` and changes nothing (Q77); so does a molar mass that is not
@@ -6656,11 +7082,30 @@ extension World {
         guard !species.isLiquid else { throw WorldGasCommandError.liquidContentUnsupported }
         guard species.molarMass > 0.0 && species.molarMass.isFinite else { throw WorldGasCommandError.invalidMolarMass }
         guard var cell = gas.cell(body) else { preconditionFailure("body \(body) has no gas registration") }
-        cell.molarMass = species.molarMass
-        cell.speciesID = species.id
+        cell.mixture.replace(with: species, moles: cell.moles)
         cell.onMolePath = true
         gas.cells[body] = cell
         gas.channels[body] = GasRateChannel()
+    }
+
+    /// Archive restoration at registration time. Fractions are independent of asset volume; the restored fill ratio
+    /// fixes the total moles, and the mixture divides that exact total among the saved species. No gas transfer is booked.
+    mutating func restoreGasMixture(_ fractions: [(species: WorldGasSpecies, fraction: Double)], body: Int) throws {
+        guard var cell = gas.cell(body), !fractions.isEmpty,
+              Set(fractions.map { $0.species.id }).count == fractions.count,
+              fractions.allSatisfy({ !$0.species.isLiquid && $0.species.molarMass.isFinite && $0.species.molarMass > 0
+                  && $0.fraction.isFinite && $0.fraction >= 0 }),
+              abs(fractions.reduce(0.0) { $0 + $1.fraction } - 1) <= 1e-10 else {
+            throw WorldGasCommandError.invalidRestoredMixture
+        }
+        let positive = fractions.filter { $0.fraction > 0 }
+        guard let first = positive.first else { throw WorldGasCommandError.invalidRestoredMixture }
+        var mixture = WorldGasMixture(species: first.species, moles: cell.moles * first.fraction)
+        for entry in positive.dropFirst() { mixture.add(entry.species, moles: cell.moles * entry.fraction) }
+        mixture.scale(to: cell.moles)
+        cell.mixture = mixture
+        cell.onMolePath = true
+        gas.cells[body] = cell
     }
 
     /// Test hook (gate EM2): places a committed rigid-mode hold state on `body` without a retreat event.
@@ -6669,7 +7114,9 @@ extension World {
         retreat.holds[body] = hold
     }
 
-    /// `setNextGas`: the species of every later `registerGas`; the same rejection as `setGas`.
+    /// `setNextGas`: the species of later registrations and later manual or held inflation, including existing bodies.
+    /// Queued positive ramps retain the species selected when they were issued; automatic inflation retains its own
+    /// selection from the autoInflate command. The same liquid-content rejection as `setGas` applies.
     mutating func setNextGas(_ species: WorldGasSpecies) throws {
         guard !species.isLiquid else { throw WorldGasCommandError.liquidContentUnsupported }
         guard species.molarMass > 0.0 && species.molarMass.isFinite else { throw WorldGasCommandError.invalidMolarMass }
@@ -7275,6 +7722,16 @@ extension World {
             if contact.energy > 0.0 {
                 var total = Vec2.zero
                 for (dof, value) in contact.gradient where dof % 2 == 1 { total = total - Vec2(x: 0.0, y: value) }
+                contacts.append(P3RetreatContact(source: .wall, force: total))
+            }
+        }
+        for (wall, plane) in wallPlanes[b].enumerated() where pairFilter.wallAdmitted[b][wall] {
+            let contact = halfPlaneContact(layout: layout, positions: positions, body: b, plane: plane)
+            if contact.energy > 0.0 {
+                var total = Vec2.zero
+                for (dof, value) in contact.gradient {
+                    if dof % 2 == 0 { total.x -= value } else { total.y -= value }
+                }
                 contacts.append(P3RetreatContact(source: .wall, force: total))
             }
         }
