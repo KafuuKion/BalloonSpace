@@ -40,6 +40,29 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
         }.max() ?? 0)
     }
 
+    /// Even-odd containment closes the case where the whole rectangular window lies inside the skin polygon:
+    /// every skin edge can then have zero interior depth despite the obvious overlap.
+    private static func strictlyInsideSkin(_ point: Vector2, boundary: [Vector2]) -> Bool {
+        guard boundary.count >= 3 else { return false }
+        var inside = false
+        for index in boundary.indices {
+            let a = boundary[index], b = boundary[(index + 1) % boundary.count]
+            let delta = b - a
+            let side = delta.x * (point.y - a.y) - delta.y * (point.x - a.x)
+            if abs(side) <= 1e-12 && point.x >= min(a.x, b.x) && point.x <= max(a.x, b.x)
+                && point.y >= min(a.y, b.y) && point.y <= max(a.y, b.y) { return false }
+            if (a.y > point.y) != (b.y > point.y),
+               point.x < a.x + (point.y - a.y) * delta.x / delta.y { inside.toggle() }
+        }
+        return inside
+    }
+
+    private static func containedWindowCorners(_ rect: BoardRect, boundary: [Vector2]) -> Int {
+        let corners = [Vector2(x: rect.minX, y: rect.minY), Vector2(x: rect.maxX, y: rect.minY),
+                       Vector2(x: rect.maxX, y: rect.maxY), Vector2(x: rect.minX, y: rect.maxY)]
+        return corners.filter { strictlyInsideSkin($0, boundary: boundary) }.count
+    }
+
     func testRectangularEdgePenetrationDiagnosticCatchesCrossingWithoutInsideEndpoints() {
         let rect = BoardRect(x: -0.5, y: -0.5, width: 1, height: 1)
         XCTAssertEqual(Self.rectangularEdgeInteriorDepth(Vector2(x: -1, y: 0), Vector2(x: 1, y: 0), rect: rect), 0.5,
@@ -50,6 +73,17 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
                        accuracy: 1e-12)
         XCTAssertEqual(Self.rectangularEdgeInteriorDepth(Vector2(x: -1, y: 0.6), Vector2(x: 1, y: 0.6), rect: rect), 0,
                        accuracy: 1e-12)
+    }
+
+    func testRectangularWindowFullyInsideSkinIsDetected() {
+        let skin = [Vector2(x: -1, y: -1), Vector2(x: 1, y: -1),
+                    Vector2(x: 1, y: 1), Vector2(x: -1, y: 1)]
+        let enclosed = BoardRect(x: -0.5, y: -0.5, width: 1, height: 1)
+        XCTAssertEqual(skin.indices.map { Self.rectangularEdgeInteriorDepth(skin[$0],
+            skin[($0 + 1) % skin.count], rect: enclosed) }.max(), 0)
+        XCTAssertEqual(Self.containedWindowCorners(enclosed, boundary: skin), 4)
+        XCTAssertEqual(Self.containedWindowCorners(BoardRect(x: 2, y: 2, width: 1, height: 1),
+                                                   boundary: skin), 0)
     }
 
     func testMovingWindowsAgainstRealRoundWhenRequested() throws {
@@ -136,7 +170,10 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
                     }.max() ?? 0
                     return "\(pair.0):\(1_000 * maximum)"
                 }.joined(separator: ",")
-                record("N4_REAL frame=\(frameIndex) phase=\(frameIndex <= frameCount ? "inward" : "return") result=committed segments=\(frame.committedSegments) splits=\(frame.splitCount) extraF1=\(frame.extraF1Segments) q79Retries=\(frame.seedDeferralRetries) f2FrozenIslands=\(frame.frozenIslandCount) f4Recoveries=\(frame.recoveryCount) windowDeferrals=\(frame.windowAdmittedToDeferredTransitions) bounded=\(frame.boundedCommits.count) contacts=\(contacts.sorted()) sampledWindowSDFmm=[\(sampledWindowSDFMillimeters)] edgeInteriorDepthMM=[\(edgeInteriorDepthMillimeters)] centroid=\(frame.bodies[0].massCentroid)")
+                let containedWindowCorners = [(10, currentLeft), (20, currentRight)].map { pair in
+                    "\(pair.0):\(Self.containedWindowCorners(pair.1, boundary: boundary))"
+                }.joined(separator: ",")
+                record("N4_REAL frame=\(frameIndex) phase=\(frameIndex <= frameCount ? "inward" : "return") result=committed segments=\(frame.committedSegments) splits=\(frame.splitCount) extraF1=\(frame.extraF1Segments) q79Retries=\(frame.seedDeferralRetries) f2FrozenIslands=\(frame.frozenIslandCount) f4Recoveries=\(frame.recoveryCount) windowDeferrals=\(frame.windowAdmittedToDeferredTransitions) bounded=\(frame.boundedCommits.count) contacts=\(contacts.sorted()) sampledWindowSDFmm=[\(sampledWindowSDFMillimeters)] edgeInteriorDepthMM=[\(edgeInteriorDepthMillimeters)] containedWindowCorners=[\(containedWindowCorners)] centroid=\(frame.bodies[0].massCentroid)")
                 successCount += 1
                 previousLeft = currentLeft
                 previousRight = currentRight

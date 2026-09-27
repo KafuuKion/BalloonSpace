@@ -1,19 +1,21 @@
 # BalloonSpace 2.x今晚可能转交Cursor的启动提示词草稿
 
-## 当前可接手状态（2026-09-28 03:40新加坡时间）
+## 当前可接手状态（2026-09-28 03:45新加坡时间）
 
 当前主工作树分支`codex/v2-c2-g-integration-2026-09-27`，本段编写前最后的代码检查点为`d9ee9f9`；当时已跟踪文件干净，仅下列四条长门各有尚在写的`progress.log`和`xctest.log`共8个未跟踪文件，不能清理或在完成前作为终点证据提交。所有本轮检查点仅本地提交，未push。接手必须重新核对实际HEAD、工作树及四条日志终点，不以此时间点代替现场状态。
 
 |长门|本次读到的最近已提交检查点|终点与判定|
 |---|---|---|
 |Q82旋转不变黏性notes24秒物理循环|充气10秒及其后静置2秒、放气第6秒提交|`math/q82-notes-objective-full-cycle-{progress,xctest}.log`；等`Q82_CYCLE_END`或`Q82_CYCLE_FAILED`及XCTest，按LF12全循环账本、事件功与动能判，不能用前缀通过替代|
-|Q82旧黏性加已提交起点种子回退|充气10秒及其后静置第1秒提交，回退计数仍0|`math/q82-notes-seed-retry-full-cycle-{progress,xctest}.log`；重点看放气第2359段、`triangleSeedRetries`和终点；旧二进制无新增种子约束数字段|
+|Q82旧黏性加已提交起点种子回退|充气10秒及其后静置2秒提交，回退计数仍0|`math/q82-notes-seed-retry-full-cycle-{progress,xctest}.log`；重点看放气第2359段、`triangleSeedRetries`和终点；旧二进制无新增种子约束数字段|
 |N4真实round双窗20mm/帧压紧8帧再回程8帧|向内第5帧提交，额外F1拆段2次|`math/n4-real-round-20mm-return-{progress,xctest}.log`；逐帧核对16/16、F3后接触重建；第8帧两窗自身交错，F4默认要连续冻结24段，不能机械要求它出现|
 |N4真实round双窗17.5mm/帧8帧不交错|向内第5帧提交|`math/n4-real-round-17p5mm-no-overlap-retry-{progress,xctest}.log`；第8帧两窗预计仍隔4.522493mm，逐帧核对8/8；旧二进制无新增球皮边进入深度字段|
 
 候选与当前发布边界：Q82旋转不变黏性、种子回退、N4自动入口均为显式实验，产品默认仍关闭。Q82新材料映射的0.025仅研发警戒，原LF3逐顶点0.02门未放宽；已确认notes前缀超过警戒。五项可能需要需求方最终裁决的条件与候选见本文件下一节，现阶段均等待完整证据。主线继续处理高难物理与2.x产品循环，普通App实机故障可按`docs/handoff/cursor-world2-real-app-debug-2026-09-27.md`交独立工作树。
 
 ## 2026-09-28新增检查点与待裁决边界
+
+N4几何诊断新增`containedWindowCorners`，检测此前`edgeInteriorDepthMM=0`仍可能整扇窗口被球皮环包住的情况。方形反例旧边进入深度0、新角落计数4，纯数学门1/1；17.5mm真实round首帧两窗计数均0，连续边进入深度均0，采样SDF为正，定向1/1、5.957秒。原始`math/n4-contained-window-math-short.log`、`math/n4-contained-window-real-oneframe-{progress,xctest}.log`，代码和限制见产品集成README。当前两条8帧长门用旧二进制没有新字段，继续跑，不打断。新诊断仅覆盖本夹具无圆角矩形的简单外环和已提交帧，不是App圆角窗口、整个移动路径或产品F1至F4证书；第③项需求方范围裁决仍须等完整真实工况。
 
 Q82冻结物理姿态的材料反馈首轮短试探已有反例，Cursor不要把「将材料势能斜率直接加入区域压力」当已验证修复。无进气原分配器重算与World真实fill最大差0；factor0.01可把冻结姿态事件功0.002669降到0.000524J，但区域fill最大改0.055670，factor0.025反而过调，factor0.25事件功升至0.114138J。首个主动充气段原图流量分配也与World fill最大差0；factor0.001只把事件功0.001677降到0.001487J，fill已最大改0.096749；factor0.025使事件功近零但fill差0.499203。候选都守总面积、三角参考有解，但没有重新求解物理位置，也没有检查局部可见顺序，不能算LF12、产品外形或性能通过。源码只给图流量试探加默认nil的`diagnosticMaterialAreaPressure`，生产行为不变，原时间缩放参考短门1/1。证据在Q82文档及`math/q82-initial-frozen-coupling-{short,small-steps-short,large-replay-short}.log`、`math/q82-first-charge-frozen-feedback-short.log`；可用`P3LF_Q82_COUPLING_FACTORS`重放无进气系数。若完整循环失败，第①项「继续修复或调整发行范围」应把上述过调风险和需要受限重设计的工作量告诉需求方；尚未到请求最终裁决的时点。
 

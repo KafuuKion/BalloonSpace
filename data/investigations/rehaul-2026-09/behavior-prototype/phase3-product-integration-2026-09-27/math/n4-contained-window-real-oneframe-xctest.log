@@ -1,0 +1,22 @@
+[0/1] Planning build
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.29s)
+Test Suite 'Selected tests' started at 2026-09-28 03:43:50.162.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-28 03:43:50.164.
+Test Suite 'N4RealRoundStressDiagnosticTests' started at 2026-09-28 03:43:50.164.
+Test Case '-[BalloonWorld2Tests.N4RealRoundStressDiagnosticTests testMovingWindowsAgainstRealRoundWhenRequested]' started.
+Test Case '-[BalloonWorld2Tests.N4RealRoundStressDiagnosticTests testMovingWindowsAgainstRealRoundWhenRequested]' passed (5.957 seconds).
+Test Suite 'N4RealRoundStressDiagnosticTests' passed at 2026-09-28 03:43:56.121.
+	 Executed 1 test, with 0 failures (0 unexpected) in 5.957 (5.957) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-28 03:43:56.121.
+	 Executed 1 test, with 0 failures (0 unexpected) in 5.957 (5.957) seconds
+Test Suite 'Selected tests' passed at 2026-09-28 03:43:56.121.
+	 Executed 1 test, with 0 failures (0 unexpected) in 5.957 (5.959) seconds
+N4_REAL_BEGIN stepMM=17.5 frameCount=1 returnFrames=0 maxSqueeze=100 retreat=false
+N4_REAL frame=1 phase=inward result=committed segments=2 splits=1 extraF1=0 q79Retries=0 f2FrozenIslands=0 f4Recoveries=0 windowDeferrals=0 bounded=0 contacts=[10, 20] sampledWindowSDFmm=[10:0.0027028418345571847,20:0.002479517143567228] edgeInteriorDepthMM=[10:0.0,20:0.0] containedWindowCorners=[10:0,20:0] centroid=Vector2(x: 0.26946813500312533, y: -0.26653395455773077)
+N4_REAL_END committedFrames=1 requestedFrames=1
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

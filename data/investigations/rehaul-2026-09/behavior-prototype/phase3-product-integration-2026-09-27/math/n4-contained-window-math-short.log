@@ -1,0 +1,23 @@
+Building for debugging...
+[0/11] Write swift-version--58304C5D6DBC2206.txt
+[1/12] Write sources
+[3/4] Emitting module BalloonWorld2Tests
+[4/5] Compiling BalloonWorld2Tests N4RealRoundStressDiagnosticTests.swift
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (2.49s)
+Test Suite 'Selected tests' started at 2026-09-28 03:43:34.690.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-28 03:43:34.691.
+Test Suite 'N4RealRoundStressDiagnosticTests' started at 2026-09-28 03:43:34.691.
+Test Case '-[BalloonWorld2Tests.N4RealRoundStressDiagnosticTests testRectangularWindowFullyInsideSkinIsDetected]' started.
+Test Case '-[BalloonWorld2Tests.N4RealRoundStressDiagnosticTests testRectangularWindowFullyInsideSkinIsDetected]' passed (0.001 seconds).
+Test Suite 'N4RealRoundStressDiagnosticTests' passed at 2026-09-28 03:43:34.692.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-28 03:43:34.692.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'Selected tests' passed at 2026-09-28 03:43:34.692.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
