@@ -1,0 +1,29 @@
+[0/1] Planning build
+Building for debugging...
+[0/11] Write swift-version--58304C5D6DBC2206.txt
+[1/12] Write sources
+[3/4] Emitting module BalloonWorld2Tests
+[4/5] Compiling BalloonWorld2Tests WorldLocalFillIntegrationTests.swift
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (4.15s)
+Test Suite 'Selected tests' started at 2026-09-28 04:15:05.465.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-28 04:15:05.466.
+Test Suite 'WorldLocalFillIntegrationTests' started at 2026-09-28 04:15:05.466.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82BoundedFeedbackWorldPrefixWhenRequested]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldLocalFillIntegrationTests.swift:863: error: -[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82BoundedFeedbackWorldPrefixWhenRequested] : XCTAssertEqual failed: ("8") is not equal to ("10")
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82BoundedFeedbackWorldPrefixWhenRequested]' failed (141.777 seconds).
+Test Suite 'WorldLocalFillIntegrationTests' failed at 2026-09-28 04:17:27.244.
+	 Executed 1 test, with 1 failure (0 unexpected) in 141.777 (141.778) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' failed at 2026-09-28 04:17:27.245.
+	 Executed 1 test, with 1 failure (0 unexpected) in 141.777 (141.779) seconds
+Test Suite 'Selected tests' failed at 2026-09-28 04:17:27.245.
+	 Executed 1 test, with 1 failure (0 unexpected) in 141.777 (141.780) seconds
+Q82_FEEDBACK_PREFIX_BEGIN requested=10 h=0.004166666666666667
+Q82_FEEDBACK_PREFIX piece=1 moles=0.00815083563585355 fillMin=0.03548436223493964 fillMax=0.5021638539272364 triangleDelta=0.0002651498182749505 triangleResidual=2.2020806987523362e-16 cumulativeEvent=0.00019565690343845244 cumulativeLedgerResidual=7.141926512663265e-05 cumulativeRowMagnitude=0.0007723084897064233 ledgerRatio=0.09247504860885469
+Q82_FEEDBACK_PREFIX_FAILED piece=9 reason=localFillFailed detail=bounded material graph solve body=0
+Q82_FEEDBACK_PREFIX_END committed=8 requested=10
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

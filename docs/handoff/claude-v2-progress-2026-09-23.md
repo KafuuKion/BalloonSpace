@@ -1,5 +1,7 @@
 # Claude Opus 5.5 2.x进展与中断恢复记录
 
+2026-09-28Q82受限材料反馈10段短前缀在第9段失败：前8段真实World提交，第9段`localFillFailed`，细节`bounded material graph solve body=0`，XCTest失败1项、141.777秒。原始`math/q82-world-feedback-prefix-10-{progress,xctest}.log`终止；同夹具9段且`P3LF_Q82_DEBUG=1`复现运行中，先判约束或Newton数值原因。当前首段改善仍只是首段证据，默认开关关闭，不能进入24秒长门。
+
 2026-09-28Q82旋转不变黏性完整notes试验结束且失败：10秒充气、2秒静置及9秒放气共21个整秒检查点提交，放气第2358段`seedTriangleInfeasible`，XCTest失败1项、7336.081秒；此前累计事件功0.605505J，对照分配耗散加5%行幅允许量0.094178J，缺口0.511327J，充气最大逐三角偏移0.066035，多个整秒账本比超过5%。原始`math/q82-notes-objective-full-cycle-{progress,xctest}.log`与两份派生摘要在产品集成README，未到全循环终点，LF12不通过。另一条旧黏性加种子回退复跑仍在运行，不中断。
 
 2026-09-28Q82有界材料反馈真实World首充段已1/1提交：原材料事件功+0.001676910J降到+0.000195657J，最大区域fill差0.025、最大球皮点位差0.846152mm；首段账本比17.896%降到9.248%，仍未达5%。只算区域参考相关三角能量的快斜率与完整World能量斜率最大差4.33680e-11J/m²，换用它后首段数值一致。原始`math/q82-first-charge-world-feedback-ledger-short.log`、`math/q82-first-charge-world-fast-feedback-ledger-short.log`、`math/q82-fast-reference-gradient-equivalence-short.log`，限制及正在跑的10段前缀见产品集成README。生产默认false，不能把一段改善当24秒LF12或产品形态通过。
