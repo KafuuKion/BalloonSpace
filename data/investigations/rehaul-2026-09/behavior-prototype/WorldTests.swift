@@ -14237,10 +14237,34 @@ private func testC2GThreeRoundApproach() throws {
         deepestSplit = max(deepestSplit, max(result.failedPieces.map(\.splitDepth).max() ?? 0,
                                              result.segments.map(\.splitDepth).max() ?? 0))
         if frame >= 100 {
-            print("C2G3 work frame=\(frame) splits=\(result.splits) failedOuters=\(result.failedOuterIterations) deepest=\(deepestSplit)")
+            let frameCPU = result.segments.reduce(0.0) { $0 + $1.cpuSeconds }
+            let frameOuters = result.segments.reduce(0) { $0 + $1.islandSolves.reduce(0) { $0 + $1.outerIterations } }
+            let crossRows = result.segments.reduce(0) { $0 + $1.crossRows }
+            print("C2G3 work frame=\(frame) splits=\(result.splits) failedOuters=\(result.failedOuterIterations) deepest=\(deepestSplit) committedCPU=\(frameCPU) committedOuters=\(frameOuters) crossRows=\(crossRows)")
         }
         let after = world.bodies.map(\.kernel.state.positions)
         let afterKnots = anchors.map { world.nozzlePosition($0, positions: after) }
+        if frame == 80 {
+            for scale in [1.0, 0.8, 0.6] {
+                let probe = (0..<3).map { body -> [Vec2] in
+                    let axis = turn(outward, 2.0 * Double.pi * Double(body) / 3.0)
+                    return after[body].map { point in
+                        let relative = point - afterKnots[body]
+                        let along = Vec2.dot(relative, axis)
+                        let u = min(1.0, max(0.0, along / 0.03))
+                        let fade = u * u * (3.0 - 2.0 * u)
+                        return afterKnots[body] + axis * along + (relative - axis * along) * (scale + (1.0 - scale) * fade)
+                    }
+                }
+                let topology = (0..<3).map { world.bodies[$0].kernel.topologyIsValid(positions: probe[$0], checkOrientation: true) }
+                let blocks = (0..<3).flatMap { i in ((i + 1)..<3).map { world.bodyPairBlock(i, $0, positions: probe).block } }
+                let contact = world.contactState(positions: probe)
+                let widths = (0..<(nozzle.vertexIDs.count / 2)).map { k in
+                    (probe[0][nozzle.vertexIDs[k]] - probe[0][nozzle.vertexIDs[nozzle.vertexIDs.count - 1 - k]]).length
+                }
+                print("C2G3 frame80 full-region scale=\(scale) topology=\(topology) blocks=\(blocks) selfRows=\(contact.counts.selfRows) crossRows=\(contact.counts.crossRows) widths=\(widths)")
+            }
+        }
         if frame.isMultiple(of: 10) {
             let widths = (0..<(nozzle.vertexIDs.count / 2)).map { k in
                 (after[0][nozzle.vertexIDs[k]] - after[0][nozzle.vertexIDs[nozzle.vertexIDs.count - 1 - k]]).length
