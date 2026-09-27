@@ -1,5 +1,7 @@
 # BalloonSpace 项目状态
 
+2026-09-27开发包bunny画面与性能：需求方用显式2.x/G参数启动debug开发包后，先看到约1至2分钟冻结帧，bunny耳根和耳内有异常折角；随后多球运行、bunny通常恢复，仅从气嘴侧被窗口边缘挤压时偶发，实测观感约1fps及单线程CPU超过120%。截图已留档。该画面没有2.x已发布身份，不能直接归因到2.x。20:21:49的9球存档在离屏2.x恢复短门被`boundariesIntersect(first: 1, second: 7)`拒绝；退出后的新存档尚未重测。为真实画面核对，新增仅显式权威生效的`--world2-isolated-preview`，固定两球且完全不读写用户存档，`balloonctl ping`现在回报2.x完整快照是否已发布。两球无窗口1/240秒段的debug求解70至124ms，优化构建同夹具2.22至4.04ms，说明debug包低帧率不可外推正式包；真实App多球、窗口挤压和优化包画面仍待验。证据见`phase3-product-integration-2026-09-27/APP-BUNNY-STARTUP.md`。
+
 2026-09-27交互启动参数缺口修复：App启动校验原先会把所有2.x实验参数当未知参数拦住，现允许候选、权威、G连接、N4自动让位及debug-menu五个已知交互参数，拼错参数仍拒绝，短门1/1通过。重打包后终端直接带G双参数运行仍退出1且无输出，故真实App连接画面仍未验。原始短门与构建日志及边界见`phase3-product-integration-2026-09-27/README.md`。
 
 2026-09-27G真实App画面启动尝试：独立`BalloonSpaceDev.app`调试包构建成功，但终端直接带`--world2-authoritative-backend --world2-experimental-connections`启动立即退出1、无诊断输出；界面打开的默认实例画出气球但未带实验参数，不能算2.x画面验收。首次构建因模块缓存沙盒路径失败，重试成功，两份原始构建日志已留档。详见`phase3-product-integration-2026-09-27/README.md`。G暂定参数仍待真实App画面验证。

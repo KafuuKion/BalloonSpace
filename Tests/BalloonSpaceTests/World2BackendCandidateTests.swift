@@ -5,11 +5,105 @@ import BalloonWorld2
 @testable import BalloonSpace
 
 final class World2BackendCandidateTests: XCTestCase {
+    /// Explicit local diagnostic for a user-supplied App Support archive. Never reads a personal archive in routine tests.
+    func testExternalArchiveWorld2ReadbackWhenRequested() throws {
+        guard let archiveDirectory = ProcessInfo.processInfo.environment["WORLD2_DIAGNOSTIC_ARCHIVE_DIR"] else { return }
+        let archive = try XCTUnwrap(WorldPersistence(directory: URL(fileURLWithPath: archiveDirectory)).load())
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let assets = try BalloonShape.allCases.map { shape in
+            try BalloonMeshAsset.load(Data(contentsOf: root.appendingPathComponent(
+                "Resources/meshes/\(shape.rawValue).balloonmesh")))
+        }
+        let settings = PhysicsSettings()
+        let tuning = World2BackendCandidate.experimentalConnectionTuning(arguments: [
+            World2BackendCandidate.authorityLaunchArgument,
+            World2BackendCandidate.experimentalConnectionsLaunchArgument
+        ])
+        let scene = try WorldPersistence.restoredWorld2Scene(from: archive, assets: assets,
+                                                              settings: settings, obstacles: .empty,
+                                                              connectionTuning: tuning)
+        let snapshot = try scene.renderWorldSnapshot()
+        XCTAssertEqual(snapshot.balloons.count, archive.balloons.count)
+        print("WORLD2_ARCHIVE_READBACK_OK count=\(snapshot.balloons.count) shapes=\(snapshot.balloons.map { $0.shape.rawValue })")
+    }
+
+    func testIsolatedPreviewRoundAndBunnyPublishACompleteFrame() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let assets = try [BalloonShape.round, .bunny].map { shape in
+            try BalloonMeshAsset.load(Data(contentsOf: root.appendingPathComponent(
+                "Resources/meshes/\(shape.rawValue).balloonmesh")))
+        }
+        let arguments = [World2BackendCandidate.authorityLaunchArgument,
+                         World2BackendCandidate.experimentalConnectionsLaunchArgument]
+        let candidate = World2BackendCandidate(assets: assets, settings: PhysicsSettings(),
+            connectionTuning: World2BackendCandidate.experimentalConnectionTuning(arguments: arguments))
+        let commands: [WorldCommand] = [
+            .addBalloon(shape: .round, color: .ice, decor: .none, count: 1),
+            .addBalloon(shape: .bunny, color: .ice, decor: .none, count: 1)
+        ]
+        let display = DisplayRegion(id: 1, frame: BoardRect(x: -1, y: -1, width: 2, height: 2))
+        let started = ProcessInfo.processInfo.systemUptime
+        let result = candidate.step(realElapsed: 1.0 / 240.0, maxSubsteps: 4, commands: commands,
+                                    obstacles: ObstacleSnapshot(displays: [display]), discontinuity: false)
+        guard case let .frame(_, snapshot) = result else {
+            return XCTFail("isolated product preview failed: \(candidate.fallbackReason ?? "no frame")")
+        }
+        XCTAssertEqual(snapshot.balloons.map(\.shape), [.round, .bunny])
+        XCTAssertEqual(try candidate.archive().balloons.count, 2)
+        print("WORLD2_ISOLATED_FIRST_FRAME_S=\(ProcessInfo.processInfo.systemUptime - started)")
+        var continuationTimes: [Double] = []
+        for _ in 0..<4 {
+            let frameStart = ProcessInfo.processInfo.systemUptime
+            let continued = candidate.step(realElapsed: 1.0 / 240.0, maxSubsteps: 4, commands: [],
+                                           obstacles: ObstacleSnapshot(displays: [display]), discontinuity: false)
+            guard case let .frame(_, readback) = continued else {
+                return XCTFail("isolated preview stopped: \(candidate.fallbackReason ?? "no frame")")
+            }
+            XCTAssertEqual(readback.balloons.count, 2)
+            continuationTimes.append(ProcessInfo.processInfo.systemUptime - frameStart)
+        }
+        print("WORLD2_ISOLATED_CONTINUATION_S=\(continuationTimes)")
+    }
+
+    func testRoundBunnyProductFrameCostBreakdown() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let assets = try [BalloonShape.round, .bunny].map { shape in
+            try BalloonMeshAsset.load(Data(contentsOf: root.appendingPathComponent(
+                "Resources/meshes/\(shape.rawValue).balloonmesh")))
+        }
+        let scene = try World2FixedScene(bodies: [], settings: PhysicsSettings(), assets: assets)
+        let display = DisplayRegion(id: 1, frame: BoardRect(x: -1, y: -1, width: 2, height: 2))
+        let obstacles = ObstacleSnapshot(displays: [display])
+        _ = try scene.step(realElapsed: 1.0 / 240.0,
+                           commands: [.addBalloon(shape: .round, color: .ice, decor: .none, count: 1),
+                                      .addBalloon(shape: .bunny, color: .ice, decor: .none, count: 1)],
+                           obstacles: obstacles)
+        for index in 0..<4 {
+            let start = ProcessInfo.processInfo.systemUptime
+            _ = try scene.step(realElapsed: 1.0 / 240.0, obstacles: obstacles)
+            let solved = ProcessInfo.processInfo.systemUptime
+            let snapshot = try scene.renderWorldSnapshot()
+            let readback = ProcessInfo.processInfo.systemUptime
+            let archive = try WorldPersistence.saved(from: scene)
+            let archived = ProcessInfo.processInfo.systemUptime
+            XCTAssertEqual(snapshot.balloons.count, 2)
+            XCTAssertEqual(archive.balloons.count, 2)
+            print("WORLD2_FRAME_COST index=\(index) solve=\(solved-start) snapshot=\(readback-solved) archive=\(archived-readback)")
+        }
+    }
+
     func testInteractiveLaunchAcceptsWorld2ExperimentsAndRejectsUnknownFlags() {
         let authority = World2BackendCandidate.authorityLaunchArgument
         let connection = World2BackendCandidate.experimentalConnectionsLaunchArgument
         let seed = World2BackendCandidate.experimentalSeedDeferralLaunchArgument
+        let isolated = World2BackendCandidate.isolatedPreviewLaunchArgument
         XCTAssertNil(AppDelegate.unknownInteractiveArgument(in: ["BalloonSpace", authority, connection, seed]))
+        XCTAssertNil(AppDelegate.unknownInteractiveArgument(in: ["BalloonSpace", authority, isolated]))
+        XCTAssertTrue(World2BackendCandidate.isolatedPreviewEnabled(arguments: [authority, isolated]))
+        XCTAssertFalse(World2BackendCandidate.isolatedPreviewEnabled(arguments: [isolated]))
         XCTAssertNil(AppDelegate.unknownInteractiveArgument(in: ["BalloonSpace", World2BackendCandidate.launchArgument]))
         XCTAssertNil(AppDelegate.unknownInteractiveArgument(in: ["BalloonSpace", "--debug-menu"]))
         XCTAssertEqual(AppDelegate.unknownInteractiveArgument(in: ["BalloonSpace", authority, "--world2-typo"]),

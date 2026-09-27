@@ -1,0 +1,13 @@
+# 2.x开发包启动画面与bunny耳根调查（2026-09-27）
+
+需求方用`open -n -a build/BalloonSpaceDev.app --args --world2-authoritative-backend --world2-experimental-connections`启动调试包。启动后的画面先冻结约1至2分钟，见`screenshots/bunny-startup-stalled-user-2026-09-27.png`。随后出现多只气球，bunny通常恢复正常；粗估运行约1fps、单线程CPU占用超过120%。窗口边缘从气嘴附近挤压bunny时，耳朵附近偶尔复现截图里的折角或锯齿。该图是用户提供的实际App截图，不是离屏夹具；当时没有2.x快照身份读数，不能据此认定折角出自2.x物理。按用户授权，已只向独立`BalloonSpaceDev.app`发送退出命令，未操作正式包。
+
+同一开发包内的`bunny.balloonmesh`与仓库`Resources/meshes/bunny.balloonmesh`的SHA-1相同（`b738f7b5a1c0cf0bd3cff86c32e6657dfe5733ae`）。旧资产本身在两侧耳根有转折，但截图中耳内亮暗折痕及被窗口挤压时的变化仍需实际快照才能分清材料网格、接触与渲染。当前2.x候选尚未登记外部颈部链资产，不能用颈部链预览替代此包的真实资产。
+
+在2026-09-27 20:24短门前读取的本机`world.json`保存于20:21:49，包含9只气球、0条连接；只在本地读取形状与数量，不把用户原始存档纳入仓库。显式短门`World2BackendCandidateTests/testExternalArchiveWorld2ReadbackWhenRequested`以那份存档、七个包内资源资产、默认物理设置和空障碍物尝试2.x恢复，在0.937秒内报`boundariesIntersect(first: 1, second: 7)`，即第2与第8只球的轮廓相交。退出开发包后，存档于20:26:49再次保存，仍为9只球、0条连接；20:35同一门重跑在0.711秒内报相同拒绝，原始输出`math/bunny-external-archive-rejection-short.log`。两份失败证明各自存档不能直接按该夹具恢复；不证明最初启动时的存档同样如此，也不证明那张截图已经由2.x发布。
+
+为消除现有存档和启动球数的混杂，新加仅显式权威入口生效的`--world2-isolated-preview`：不读取也不写入用户`world.json`，固定出生round与bunny各一只；控制套接字也独立放在`~/Library/Application Support/BalloonSpace/World2Preview/control.sock`，避免与正式包互相解绑。`balloonctl --socket "$HOME/Library/Application Support/BalloonSpace/World2Preview/control.sock" ping`新增`world2Authority`值，`published`表示曾发布完整2.x快照，`stalled`表示已发布后停步，`not-published`只表示尚未发布，不能独自区分尚在等待与首帧回退。普通App启动行为不改。仅参数和离屏场景短门已过，真实App尚未用这个入口重新目检。
+
+debug离屏短门`World2BackendCandidateTests/testIsolatedPreviewRoundAndBunnyPublishACompleteFrame`：两球无窗口首帧0.266秒，随后四个1/240秒物理段含快照为0.126/0.094/0.094/0.074秒，日志`math/bunny-isolated-debug-short.log`。另一短门把四个后续段拆开：求解0.124/0.091/0.091/0.070秒、完整快照约0.0023秒、存档约0.0073秒，日志`math/bunny-frame-breakdown-debug-short.log`。优化构建同夹具四段求解0.00404/0.00272/0.00277/0.00222秒、完整快照约0.00016至0.00022秒、存档约0.00029至0.00031秒，日志`math/bunny-frame-breakdown-release-short.log`，均为相同代码与无窗口的1/240秒段。优化构建相对debug求解约快30倍；这解释调试包的极低帧率为何不能代表正式包。真实App多球和窗口场景仍须另量，不能由两球无窗口短门推算。
+
+下一步在优化构建的隔离开发包里确认`world2Authority=published`。真实画面须分别观察静置bunny和窗口从气嘴侧挤压时的变形，并保存逐帧物理轮廓与渲染结果；没有这份对照前不改资产和绘制平滑参数。多球性能另按求解器阶段拆分，不把debug包的1fps直接作为release结论。

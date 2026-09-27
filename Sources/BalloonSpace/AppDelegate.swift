@@ -42,6 +42,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var world2BackendCandidate: World2BackendCandidate?
     /// Physics-thread writer. An unsupported command, snapshot, or archive ends this experimental authority for the run.
     private var world2AuthoritativeActive = false
+    /// Explicit experiment starts from two fresh balloons and never reads or writes the user's saved world.
+    private var world2IsolatedPreview: Bool {
+        World2BackendCandidate.isolatedPreviewEnabled(arguments: CommandLine.arguments)
+    }
     /// Once a 2.x frame has reached the App, never publish a divergent 1.x shadow frame after a 2.x failure.
     private var world2AuthorityStalled = false
     private var physicsThread: Thread?
@@ -103,7 +107,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var settingsWindow: SettingsWindowController?
     private var loadedAssets: [BalloonMeshAsset] = []
     let performance = PerformanceMonitor()
-    let ipc = IPCServer()
+    lazy var ipc: IPCServer = {
+        guard world2IsolatedPreview else { return IPCServer() }
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+            .appendingPathComponent("BalloonSpace/World2Preview", isDirectory: true)
+        return IPCServer(directory: base)
+    }()
     /// 「中止」后渲染表面被销毁，重启渲染前不再绘制。
     private var renderingSuspended = false
     /// 上一帧的实际间隔（GPU占用换算用）。
@@ -264,7 +273,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             "--debug-menu", World2BackendCandidate.launchArgument,
             World2BackendCandidate.authorityLaunchArgument,
             World2BackendCandidate.experimentalConnectionsLaunchArgument,
-            World2BackendCandidate.experimentalSeedDeferralLaunchArgument
+            World2BackendCandidate.experimentalSeedDeferralLaunchArgument,
+            World2BackendCandidate.isolatedPreviewLaunchArgument
         ]
         return arguments.dropFirst().first { $0.hasPrefix("--") && !supported.contains($0) }
     }
@@ -540,7 +550,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         world = PhysicsWorld(settings: effectivePhysicsSettings,
                              rng: RandomSource(seed: UInt64(Date().timeIntervalSince1970)))
         let assets = loadMeshAssets()
-        let saved = settingsStore.settings.resetCountOnLaunch ? nil : WorldPersistence.shared.load()
+        let saved = world2IsolatedPreview || settingsStore.settings.resetCountOnLaunch
+            ? nil : WorldPersistence.shared.load()
         configureWorld2Backend(assets: assets, startupArchive: saved)
         startupArchiveOverride = saved
         lock.lock()
@@ -581,6 +592,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func startupBalloonCommands() -> [WorldCommand] {
         let s = settingsStore.settings
         pendingConnectionRestoration = nil
+        if world2IsolatedPreview {
+            startupArchiveOverride = nil
+            return [
+                .addBalloon(shape: .round, color: .ice, decor: .none, count: 1),
+                .addBalloon(shape: .bunny, color: .ice, decor: .none, count: 1)
+            ]
+        }
         let saved = s.resetCountOnLaunch ? nil : (startupArchiveOverride ?? WorldPersistence.shared.load())
         startupArchiveOverride = nil
         if !s.resetCountOnLaunch, let saved {
@@ -998,7 +1016,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     }
                 }
                 guard let snapshot = nextSnapshot else {
+                    self.lock.lock()
                     self.world2AuthorityStalled = true
+                    self.lock.unlock()
                     NSLog("World2 authority stopped: no complete product snapshot for this frame")
                     continue
                 }
@@ -1349,7 +1369,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         saveWorldState()
         layers.teardown()
         lock.lock()
-        let world2ArchiveForRestart = latestWorld2Archive
+        let world2ArchiveForRestart = world2IsolatedPreview ? nil : latestWorld2Archive
         latestSnapshot = nil
         latestWorld2Archive = nil
         world2AuthorityStalled = false
@@ -2410,11 +2430,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return latestSnapshot
     }
 
+    func world2DiagnosticState() -> (authority: String, isolatedPreview: Bool) {
+        lock.lock()
+        let published = latestWorld2Archive != nil
+        let stalled = world2AuthorityStalled
+        lock.unlock()
+        let requested = CommandLine.arguments.contains(World2BackendCandidate.authorityLaunchArgument)
+        let state = !requested ? "not-requested" : stalled ? "stalled" : published ? "published" : "not-published"
+        return (state, world2IsolatedPreview)
+    }
+
     var performanceCPUPercent: Double { performance.cpuPercent }
     var performanceGPUPercent: Double { performance.gpuPercent }
 
     /// 保存世界状态（退出、中止与每60秒；架构4.3）。
     private func saveWorldState() {
+        guard !world2IsolatedPreview else { return }
         lock.lock()
         let snapshot = latestSnapshot
         let world2Archive = latestWorld2Archive

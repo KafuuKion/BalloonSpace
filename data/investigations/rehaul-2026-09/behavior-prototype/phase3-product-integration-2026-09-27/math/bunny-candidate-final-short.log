@@ -1,0 +1,73 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/7] Emitting module BalloonSpace
+[4/7] Compiling BalloonSpace AppDelegate.swift
+[5/10] Compiling BalloonSpace DisplayDiagnostics.swift
+[6/10] Compiling BalloonSpace IPCCommands.swift
+[7/10] Compiling BalloonSpace main.swift
+[7/12] Write Objects.LinkFileList
+[8/12] Linking BalloonSpace
+[9/12] Applying BalloonSpace
+[11/17] Emitting module BalloonSpaceTests
+[12/17] Compiling BalloonSpaceTests DisplayReconfigurationTests.swift
+[13/17] Compiling BalloonSpaceTests FrameLoopProbeTests.swift
+[14/17] Compiling BalloonSpaceTests MainDisplayOnlyBoundaryTests.swift
+[15/17] Compiling BalloonSpaceTests PerformanceMonitorTests.swift
+[16/20] Compiling BalloonSpaceTests ScaleChangeFollowersTests.swift
+[17/20] Compiling BalloonSpaceTests StartupDisplayScaleTests.swift
+[18/20] Compiling BalloonSpaceTests World2BackendCandidateTests.swift
+[18/20] Write Objects.LinkFileList
+[19/20] Linking BalloonSpacePackageTests
+Build complete! (4.99s)
+Test Suite 'Selected tests' started at 2026-09-27 20:34:57.411.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 20:34:57.413.
+Test Suite 'World2BackendCandidateTests' started at 2026-09-27 20:34:57.413.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateBirthGrabDisplayAndTruthfulArchive]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateBirthGrabDisplayAndTruthfulArchive]' passed (0.355 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateConsumesFrameCommandsAndAdmitsSafeDisplay]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateConsumesFrameCommandsAndAdmitsSafeDisplay]' passed (0.275 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRejectsIncompleteOrEarlyEditedStartupArchive]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRejectsIncompleteOrEarlyEditedStartupArchive]' passed (0.052 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRejectsUnsupportedConnectionWithoutSkippingIt]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRejectsUnsupportedConnectionWithoutSkippingIt]' passed (0.008 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRestoresMixedGasAfterFirstWindowTableWithoutDuplicatingStartupBalloon]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRestoresMixedGasAfterFirstWindowTableWithoutDuplicatingStartupBalloon]' passed (0.533 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateSnapshotReportsBalloonIDsMixedGasRetreatAndConnection]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateSnapshotReportsBalloonIDsMixedGasRetreatAndConnection]' passed (0.525 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateStopsAtomicallyWhenSnapshotReadbackFails]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateStopsAtomicallyWhenSnapshotReadbackFails]' passed (0.059 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateStopsOnlyWhenCrowdedBirthNeedsRecovery]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateStopsOnlyWhenCrowdedBirthNeedsRecovery]' passed (0.056 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testExperimentalConnectionArgumentRestoresConnectedStartupArchiveAndCandidateCommands]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testExperimentalConnectionArgumentRestoresConnectedStartupArchiveAndCandidateCommands]' passed (0.433 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testExperimentalSeedDeferralRequiresAuthority]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testExperimentalSeedDeferralRequiresAuthority]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testExternalArchiveWorld2ReadbackWhenRequested]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testExternalArchiveWorld2ReadbackWhenRequested]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testInteractiveLaunchAcceptsWorld2ExperimentsAndRejectsUnknownFlags]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testInteractiveLaunchAcceptsWorld2ExperimentsAndRejectsUnknownFlags]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testIsolatedPreviewRoundAndBunnyPublishACompleteFrame]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testIsolatedPreviewRoundAndBunnyPublishACompleteFrame]' passed (0.662 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testRoundBunnyProductFrameCostBreakdown]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testRoundBunnyProductFrameCostBreakdown]' passed (0.678 seconds).
+Test Suite 'World2BackendCandidateTests' passed at 2026-09-27 20:35:01.050.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 3.635 (3.637) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 20:35:01.050.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 3.635 (3.637) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 20:35:01.050.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 3.635 (3.639) seconds
+WORLD2_ISOLATED_FIRST_FRAME_S=0.2637888333410956
+WORLD2_ISOLATED_CONTINUATION_S=[0.12486458336934447, 0.09329541667830199, 0.09391208336455747, 0.07432141667231917]
+WORLD2_FRAME_COST index=0 solve=0.12163300003157929 snapshot=0.0021512083476409316 archive=0.0074349583010189235
+WORLD2_FRAME_COST index=1 solve=0.09089808334829286 snapshot=0.002273083315230906 archive=0.00722183333709836
+WORLD2_FRAME_COST index=2 solve=0.09046212502289563 snapshot=0.0023195833200588822 archive=0.007242874999064952
+WORLD2_FRAME_COST index=3 solve=0.07127491664141417 snapshot=0.0022134166792966425 archive=0.0072532499907538295
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

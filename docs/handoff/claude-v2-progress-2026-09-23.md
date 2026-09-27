@@ -1,5 +1,7 @@
 # Claude Opus 5.5 2.x进展与中断恢复记录
 
+2026-09-27开发包bunny及帧率调查：用户实际debug包截图和1至2分钟冻结、随后约1fps的报告已落`phase3-product-integration-2026-09-27/APP-BUNNY-STARTUP.md`。截图没有后端身份，旧9球存档在离屏2.x恢复夹具中因第2与第8只球轮廓相交而拒绝，不能把这张图当2.x物理结果。新增不读写用户存档的两球`--world2-isolated-preview`显式入口及`balloonctl ping`的2.x发布状态。相同无窗口两球1/240秒段的求解，debug70至124ms，release2.22至4.04ms；快照和存档远小于求解。优化开发包正在构建，真实App的2.x身份、画面和多球窗口性能仍未验收；已按用户授权退出先前debug测试包，正式包未动。
+
 2026-09-27交互启动参数修复：`AppDelegate`原未知参数校验漏掉2.x候选、权威、G、N4开关及debug-menu，已白名单纳入并保留未知参数拒绝；定向短门1/1通过，日志`phase3-product-integration-2026-09-27/math/world2-interactive-launch-argument-short.log`。重新打包成功，但包内可执行文件从终端带G双参数仍退出1且无输出，因此真实App画面仍未验，不把该退出现象归因于已修的参数门。详见产品集成README。
 
 2026-09-27G真实App画面启动尝试：独立dev包构建成功；终端带2.x权威和G实验参数直接运行包内可执行文件立即退出1且无诊断输出，界面工具随后启动的默认实例虽画出气球却没有这些参数，不能作为2.x连接画面证据。首次构建模块缓存路径失败与重试成功的原始日志见`phase3-product-integration-2026-09-27/math/g-app-dev-build-{initial,retry}.log`，完整边界见同目录README。G真实App画面仍待验。

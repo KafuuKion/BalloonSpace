@@ -16,6 +16,11 @@ final class World2BackendCandidate {
     static let authorityLaunchArgument = "--world2-authoritative-backend"
     static let experimentalConnectionsLaunchArgument = "--world2-experimental-connections"
     static let experimentalSeedDeferralLaunchArgument = "--world2-experimental-seed-deferral"
+    static let isolatedPreviewLaunchArgument = "--world2-isolated-preview"
+
+    static func isolatedPreviewEnabled(arguments: [String]) -> Bool {
+        arguments.contains(authorityLaunchArgument) && arguments.contains(isolatedPreviewLaunchArgument)
+    }
 
     static func experimentalSeedDeferralEnabled(arguments: [String]) -> Bool {
         arguments.contains(authorityLaunchArgument) && arguments.contains(experimentalSeedDeferralLaunchArgument)
