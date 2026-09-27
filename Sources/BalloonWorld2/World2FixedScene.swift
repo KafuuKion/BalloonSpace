@@ -10,17 +10,21 @@ public final class World2FixedScene {
         public let dampingRatio: Double
         public let activationLength: Double
         public let bindDuration: Double
+        public let pinDampingRatio: Double?
 
-        public init(stiffness: Double, dampingRatio: Double, activationLength: Double, bindDuration: Double) {
+        public init(stiffness: Double, dampingRatio: Double, activationLength: Double, bindDuration: Double,
+                    pinDampingRatio: Double? = nil) {
             self.stiffness = stiffness
             self.dampingRatio = dampingRatio
             self.activationLength = activationLength
             self.bindDuration = bindDuration
+            self.pinDampingRatio = pinDampingRatio
         }
 
         var isValid: Bool {
             stiffness.isFinite && stiffness > 0 && dampingRatio.isFinite && dampingRatio >= 0
                 && activationLength.isFinite && activationLength > 0 && bindDuration.isFinite && bindDuration > 0
+                && (pinDampingRatio.map { $0.isFinite && $0 >= 0 } ?? true)
         }
     }
 
@@ -602,6 +606,13 @@ public final class World2FixedScene {
                 guard ids.allSatisfy({ indexByID[$0] != nil }) else {
                     throw SceneError.unsupportedCommand("disconnect contains an unknown ID")
                 }
+            case let .pin(id, point):
+                guard connectionTuning?.pinDampingRatio != nil, indexByID[id] != nil,
+                      !checkedRemovingIDs.contains(id), point.x.isFinite, point.y.isFinite else {
+                    throw SceneError.unsupportedCommand("pin needs explicit damping and a finite point on an active ID")
+                }
+            case let .unpin(id):
+                guard indexByID[id] != nil else { throw SceneError.unsupportedCommand("unpin contains an unknown ID") }
             default: throw SceneError.unsupportedCommand("command is not mapped by the fixed scene")
             }
         }
@@ -794,6 +805,10 @@ public final class World2FixedScene {
             case let .disconnect(ids, kinds):
                 candidate.disconnect(ids.compactMap { nextIndex[$0] },
                                      kinds: WorldConnectionKinds(rawValue: kinds.rawValue))
+            case let .pin(id, point):
+                try candidate.pin(body: nextIndex[id]!, at: Vec2(x: point.x, y: point.y),
+                                  dampingRatio: connectionTuning!.pinDampingRatio!)
+            case let .unpin(id): candidate.unpin(body: nextIndex[id]!)
             default: break
             }
         }

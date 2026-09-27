@@ -52,4 +52,6 @@ App正常循环仍由1.x`PhysicsWorld`生成唯一的`WorldSnapshot`。2.x当前
 
 2.x独立存档现保存球球、球窗及共享气嘴连接。显式提供相同G参数时，从存档恢复逐物种混气与连接；窗口不再追踪时按Q10跳过旧球窗连接。没有显式G参数则拒绝带连接存档，避免载入后悄悄丢连接。定向短门2/2，随后相邻短门49/49，原始输出`math/connection-archive-short.log`及`math/connection-archive-adjacent-short.log`。首次定向短门曾因测试断言错误失败：断开球1仍应保留属于球2的窗口连接；修正断言后通过，原始失败日志`math/connection-archive-incorrect-assertion.log`留档。
 
+再将贴住/取消贴住映射到2.x `pin`/`unpin`：只在调用方显式提供贴住阻尼比时开放，当前App候选没有这项参数，继续拒绝。单球真实结口点贴住后`isPinned=true`、取消后`false`，定向短门1/1，原始输出`math/connection-pin-short.log`。N4启用后的贴住抽签层级与快照元数据仍待一起核对，此短门仅证命令及物理状态读回。
+
 仍未完成：`World.removeWindow(at:)`没有更新G球窗索引和稳定窗口身份，连接窗口被运行期移除后目前不能保证读回或重新绑定正确窗口；读回遇到丢失稳定ID时明确报错。球窗失活和关闭的Q10产品区分、绳珠视觉、G参数定案、完整`WorldSnapshot`及App自动恢复仍是权威切换前的门。未跑真实桌面与全量红控。

@@ -86,7 +86,8 @@ final class FixedSceneFrameTests: XCTestCase {
         var settings = PhysicsSettings()
         settings.gravity = 0
         let tuning = World2FixedScene.ConnectionTuning(stiffness: 1, dampingRatio: 0.9,
-                                                        activationLength: 0.001, bindDuration: 1)
+                                                        activationLength: 0.001, bindDuration: 1,
+                                                        pinDampingRatio: 0.9)
         let scene = try World2FixedScene(bodies: [.init(id: 10, asset: asset),
                                                  .init(id: 20, asset: asset, offset: Vector2(x: 0.6, y: 0))],
                                          settings: settings, connectionTuning: tuning)
@@ -111,6 +112,11 @@ final class FixedSceneFrameTests: XCTestCase {
         let separated = try scene.renderSnapshotConnections()
         XCTAssertTrue(separated.connections.isEmpty)
         XCTAssertTrue(separated.sharedNozzleNodes.isEmpty)
+        let point = try XCTUnwrap(scene.renderSnapshotBalloons().last?.nozzle.base)
+        _ = try scene.step(realElapsed: 0, commands: [.pin(id: 20, worldPoint: Vector2(x: Double(point.x), y: Double(point.y)))])
+        XCTAssertTrue(try XCTUnwrap(scene.renderSnapshotBalloons().last).isPinned)
+        _ = try scene.step(realElapsed: 0, commands: [.unpin(id: 20)])
+        XCTAssertFalse(try XCTUnwrap(scene.renderSnapshotBalloons().last).isPinned)
     }
 
     func testNormalLayerGrabCommandsCommitAndRejectedRetreatedGrabIsAtomic() throws {

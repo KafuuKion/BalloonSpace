@@ -1,0 +1,47 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+Building for debugging...
+[0/12] Write sources
+[2/12] Write swift-version--58304C5D6DBC2206.txt
+[4/8] Emitting module BalloonWorld2
+[5/8] Compiling BalloonWorld2 World2FixedScene.swift
+[6/15] Compiling BalloonWorld2Tests WorldProductWallReadingsTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldProductWallReadingsTests.swift:15:13: warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+13 |         let outline = kernel.state.positions.prefix(asset.vertexCount)
+14 |         let left = outline.map(\.x).min()!
+15 |         let right = outline.map(\.x).max()!
+   |             `- warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+16 |         let gap = SelfContactBarrier.activationDistance * 0.5
+17 |         var settings = PhysicsSettings()
+[7/15] Compiling BalloonSpace World2ProductSmoke.swift
+[8/15] Compiling BalloonSpace World2BackendCandidate.swift
+[9/15] Compiling BalloonSpace WorldPersistence.swift
+[10/15] Emitting module BalloonSpace
+[10/17] Write Objects.LinkFileList
+[12/17] Compiling BalloonWorld2Tests FixedSceneFrameTests.swift
+[13/17] Emitting module BalloonWorld2Tests
+[13/17] Linking BalloonSpace
+[14/17] Applying BalloonSpace
+[16/20] Compiling BalloonSpaceTests World2BackendCandidateTests.swift
+[17/20] Emitting module BalloonSpaceTests
+[18/20] Compiling BalloonSpaceTests PersistenceAndIPCTests.swift
+[18/20] Write Objects.LinkFileList
+[19/20] Linking BalloonSpacePackageTests
+Build complete! (4.70s)
+Test Suite 'Selected tests' started at 2026-09-27 11:08:45.011.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 11:08:45.012.
+Test Suite 'FixedSceneFrameTests' started at 2026-09-27 11:08:45.012.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testExplicitConnectionCommandsReadCommittedEndpointsAndSharedNode]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testExplicitConnectionCommandsReadCommittedEndpointsAndSharedNode]' passed (0.140 seconds).
+Test Suite 'FixedSceneFrameTests' passed at 2026-09-27 11:08:45.152.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.140 (0.140) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 11:08:45.152.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.140 (0.140) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 11:08:45.152.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.140 (0.141) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
