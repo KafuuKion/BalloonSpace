@@ -1,0 +1,27 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+[0/1] Planning build
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.29s)
+Test Suite 'Selected tests' started at 2026-09-27 23:44:56.315.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 23:44:56.316.
+Test Suite 'WorldLocalFillIntegrationTests' started at 2026-09-27 23:44:56.316.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82NotesAtProductPhysicalScaleWhenRequested]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82NotesAtProductPhysicalScaleWhenRequested]' passed (33.644 seconds).
+Test Suite 'WorldLocalFillIntegrationTests' passed at 2026-09-27 23:45:29.960.
+	 Executed 1 test, with 0 failures (0 unexpected) in 33.644 (33.644) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 23:45:29.960.
+	 Executed 1 test, with 0 failures (0 unexpected) in 33.644 (33.644) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 23:45:29.960.
+	 Executed 1 test, with 0 failures (0 unexpected) in 33.644 (33.645) seconds
+Q82_PRODUCT_BEGIN shape=notes physicalScale=1.0 path=ordinary input=none startFill=0.05 pieces=120
+Q82_PRODUCT piece=60 moles=0.007848249426239781 uniformFill=0.05 input=0.0 localEvent=0.0
+Q82_PRODUCT piece=120 moles=0.007848249426239781 uniformFill=0.05 input=0.0 localEvent=0.0
+Q82_PRODUCT_END committedPieces=120
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

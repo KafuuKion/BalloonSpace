@@ -1,0 +1,20 @@
+MOTION label=local_gas piece=60 fittedAngleDeg=-112.057812579 centroidShiftMM=48.659656319 alignedRMSMM=27.747872410 alignedMaxMM=47.686672249
+MOTION label=local_gas piece=120 fittedAngleDeg=94.335118703 centroidShiftMM=49.036004933 alignedRMSMM=31.498374308 alignedMaxMM=41.184812104
+MOTION label=ordinary_gas piece=60 fittedAngleDeg=84.327116267 centroidShiftMM=36.544268917 alignedRMSMM=14.097131117 alignedMaxMM=24.238131251
+MOTION label=ordinary_gas piece=120 fittedAngleDeg=-73.960643662 centroidShiftMM=34.460356108 alignedRMSMM=23.367833149 alignedMaxMM=39.792811579
+MOTION label=local_no_input piece=60 fittedAngleDeg=-10.141342193 centroidShiftMM=4.255351041 alignedRMSMM=2.803137527 alignedMaxMM=5.814779797
+MOTION label=local_no_input piece=120 fittedAngleDeg=-20.418714978 centroidShiftMM=8.452633420 alignedRMSMM=2.805305083 alignedMaxMM=5.822407338
+MOTION label=ordinary_no_input piece=60 fittedAngleDeg=0.000191442 centroidShiftMM=0.000097842 alignedRMSMM=0.001176167 alignedMaxMM=0.015704177
+MOTION label=ordinary_no_input piece=120 fittedAngleDeg=0.000437177 centroidShiftMM=0.000183945 alignedRMSMM=0.001176157 alignedMaxMM=0.015704429
+PAIR first=local_gas second=ordinary_gas piece=60 alignedRMSMM=19.301122814 alignedMaxMM=39.845747558
+PAIR first=local_gas second=ordinary_gas piece=120 alignedRMSMM=18.314177480 alignedMaxMM=30.432027883
+PAIR first=local_gas second=local_no_input piece=60 alignedRMSMM=28.668396388 alignedMaxMM=50.698837519
+PAIR first=local_gas second=local_no_input piece=120 alignedRMSMM=32.371008346 alignedMaxMM=41.477684033
+PAIR first=local_gas second=ordinary_no_input piece=60 alignedRMSMM=27.747777632 alignedMaxMM=47.686654844
+PAIR first=local_gas second=ordinary_no_input piece=120 alignedRMSMM=31.498256616 alignedMaxMM=41.184645580
+PAIR first=ordinary_gas second=local_no_input piece=60 alignedRMSMM=15.729100106 alignedMaxMM=28.718037539
+PAIR first=ordinary_gas second=local_no_input piece=120 alignedRMSMM=24.926048362 alignedMaxMM=44.245195794
+PAIR first=ordinary_gas second=ordinary_no_input piece=60 alignedRMSMM=14.096976635 alignedMaxMM=24.237873140
+PAIR first=ordinary_gas second=ordinary_no_input piece=120 alignedRMSMM=23.367680711 alignedMaxMM=39.792554261
+PAIR first=local_no_input second=ordinary_no_input piece=60 alignedRMSMM=2.803228600 alignedMaxMM=5.814808914
+PAIR first=local_no_input second=ordinary_no_input piece=120 alignedRMSMM=2.805396116 alignedMaxMM=5.822436121

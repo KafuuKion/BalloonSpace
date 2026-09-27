@@ -1,0 +1,5 @@
+Q82_PRODUCT_BEGIN shape=notes physicalScale=1.0 path=ordinary input=none startFill=0.05 pieces=60
+Q82_MOMENTUM piece=0 mass=0.0027999999999999726 centerX=0.23516666380290033 centerY=-0.41710705676375776 linearX=0.0 linearY=0.0 angular=0.0 kinetic=0.0
+Q82_MOMENTUM piece=60 mass=0.0031338548276225353 centerX=0.23516666380290108 centerY=-0.41710705676375925 linearX=-3.830409477051317e-18 linearY=5.512695389866767e-18 angular=-9.131086636668029e-11 kinetic=7.83762566219319e-16
+Q82_PRODUCT piece=60 moles=0.007848249426239781 uniformFill=0.05 input=0.0 localEvent=0.0
+Q82_PRODUCT_END committedPieces=60

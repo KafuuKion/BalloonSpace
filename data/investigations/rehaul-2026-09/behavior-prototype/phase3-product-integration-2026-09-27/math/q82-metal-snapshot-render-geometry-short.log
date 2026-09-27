@@ -1,0 +1,30 @@
+[0/1] Planning build
+Building for debugging...
+[0/12] Write sources
+[2/12] Write swift-version--58304C5D6DBC2206.txt
+[4/8] Compiling BalloonSpaceTests Q82NotesMetalSnapshotRenderTests.swift
+[5/8] Emitting module BalloonSpaceTests
+[6/8] Emitting module BalloonWorld2Tests
+[7/8] Compiling BalloonWorld2Tests WorldLocalFillIntegrationTests.swift
+[7/9] Write Objects.LinkFileList
+[8/9] Linking BalloonSpacePackageTests
+Build complete! (4.27s)
+Test Suite 'Selected tests' started at 2026-09-27 23:48:17.031.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 23:48:17.032.
+Test Suite 'Q82NotesMetalSnapshotRenderTests' started at 2026-09-27 23:48:17.032.
+Test Case '-[BalloonSpaceTests.Q82NotesMetalSnapshotRenderTests testRenderCommittedBoundaryFramesThroughBalloonRenderer]' started.
+2026-09-27 23:48:17.204 xctest[1473:45578876] BalloonRenderMesh: 3个三角形三种扇心都无法避免翻转（形状顶点数267，细分级2）
+Test Case '-[BalloonSpaceTests.Q82NotesMetalSnapshotRenderTests testRenderCommittedBoundaryFramesThroughBalloonRenderer]' passed (0.651 seconds).
+Test Suite 'Q82NotesMetalSnapshotRenderTests' passed at 2026-09-27 23:48:17.683.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.651 (0.651) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 23:48:17.683.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.651 (0.651) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 23:48:17.683.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.651 (0.652) seconds
+Q82_METAL_PNG piece=0 path=~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/screenshots/q82-notes-metal-snapshot-diagnostic-0.png bytes=111599
+Q82_METAL_PNG piece=60 path=~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/screenshots/q82-notes-metal-snapshot-diagnostic-60.png bytes=165599
+Q82_METAL_PNG piece=120 path=~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/screenshots/q82-notes-metal-snapshot-diagnostic-120.png bytes=194959
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

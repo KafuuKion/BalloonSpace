@@ -991,6 +991,11 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         }
         let scale = PhysicsSettings().sizeScale(for: "notes")
         let ordinary = ProcessInfo.processInfo.environment["P3LF_Q82_ORDINARY_SNAPSHOT"] == "1"
+        let noInput = ProcessInfo.processInfo.environment["P3LF_Q82_NO_INPUT_SNAPSHOT"] == "1"
+        let pieceCount = ProcessInfo.processInfo.environment["P3LF_Q82_SNAPSHOT_PIECES"].flatMap(Int.init) ?? 120
+        guard pieceCount == 60 || pieceCount == 120 else {
+            return XCTFail("P3LF_Q82_SNAPSHOT_PIECES must be 60 or 120")
+        }
         let (asset, map) = try fixture(directory: URL(fileURLWithPath: assetPath).appendingPathComponent("notes"),
                                        shape: "notes", timeScaledTransport: true, physicalScale: scale)
         var kernel = try World2ProductProbe.makeKernel(asset: asset, latexMass: PhysicsSettings().latex.latexMass)
@@ -1011,7 +1016,7 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         world.setGasSettings(gasSettings)
         world.registerGas(body: 0, registration: registration, tied: true, molePath: true)
         if !ordinary { try world.enableLocalFill(map, body: 0) }
-        world.gasRamp(body: 0, to: .standard)
+        if !noInput { world.gasRamp(body: 0, to: .standard) }
         let handle: FileHandle? = {
             guard let path = ProcessInfo.processInfo.environment["P3LF_Q82_PRODUCT_SCALE_LOG"],
                   FileManager.default.createFile(atPath: path, contents: Data()) else { return nil }
@@ -1027,9 +1032,24 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
             let boundary = world.bodies[0].kernel.state.positions.prefix(asset.vertexCount)
             return ["piece": piece, "vertices": boundary.map { ["x": $0.x, "y": $0.y] }]
         }
+        func recordMomentum(piece: Int) {
+            let state = world.bodies[0].kernel.state
+            let indices = state.inverseMasses.indices.filter { state.inverseMasses[$0] > 0 }
+            let mass = indices.reduce(0.0) { $0 + 1.0 / state.inverseMasses[$1] }
+            let center = indices.reduce(Vec2.zero) { $0 + state.positions[$1] / state.inverseMasses[$1] } / mass
+            let linear = indices.reduce(Vec2.zero) { $0 + state.velocities[$1] / state.inverseMasses[$1] }
+            let angular = indices.reduce(0.0) { sum, index in
+                let position = state.positions[index] - center
+                let velocity = state.velocities[index]
+                return sum + (position.x * velocity.y - position.y * velocity.x) / state.inverseMasses[index]
+            }
+            let kinetic = indices.reduce(0.0) { $0 + 0.5 * state.velocities[$1].lengthSquared / state.inverseMasses[$1] }
+            record("Q82_MOMENTUM piece=\(piece) mass=\(mass) centerX=\(center.x) centerY=\(center.y) linearX=\(linear.x) linearY=\(linear.y) angular=\(angular) kinetic=\(kinetic)")
+        }
         var snapshots: [[String: Any]] = [snapshot(piece: 0)]
-        record("Q82_PRODUCT_BEGIN shape=notes physicalScale=\(scale) path=\(ordinary ? "ordinary" : "local") startFill=0.05 pieces=120")
-        for piece in 1...120 {
+        record("Q82_PRODUCT_BEGIN shape=notes physicalScale=\(scale) path=\(ordinary ? "ordinary" : "local") input=\(noInput ? "none" : "gasRamp") startFill=0.05 pieces=\(pieceCount)")
+        recordMomentum(piece: 0)
+        for piece in 1...pieceCount {
             guard case .committed(let diagnostic) = world.advanceSegment(h: 1.0 / 240.0,
                                                                           gravity: .zero,
                                                                           splitDepth: 0) else {
@@ -1037,6 +1057,7 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                 return XCTFail("Q82 product-size physical step failed at \(piece)")
             }
             if piece == 60 || piece == 120 {
+                recordMomentum(piece: piece)
                 let cell = try XCTUnwrap(world.gas.cell(0))
                 if let fills = world.localFills[0]?.state.fill {
                     let target = cell.map.state(moles: cell.moles).targetArea
@@ -1055,7 +1076,7 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                                                   options: [.sortedKeys])
             try data.write(to: URL(fileURLWithPath: path), options: .atomic)
         }
-        record("Q82_PRODUCT_END committedPieces=120")
+        record("Q82_PRODUCT_END committedPieces=\(pieceCount)")
     }
 
     func testQ82TriangleWarningIndependentUpperBoundWhenRequested() throws {
