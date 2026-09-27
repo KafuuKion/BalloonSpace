@@ -1016,7 +1016,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         if !candidate.isWaitingForInitialArchive {
                             self.world2AuthoritativeActive = false
                             self.lock.lock()
-                            self.world2FailureReason = "candidate became inactive"
+                            if self.world2FailureReason == nil {
+                                self.world2FailureReason = "candidate became inactive"
+                            }
                             self.world2AuthorityStalled = self.latestWorld2Archive != nil
                             self.lock.unlock()
                             if self.world2AuthorityStalled { continue }
