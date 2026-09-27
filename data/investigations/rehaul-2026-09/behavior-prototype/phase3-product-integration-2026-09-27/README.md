@@ -263,3 +263,5 @@ Cursor提交`7a21922`已在当前高难主线与Q83 F3、F1拆分顺序及Q77有
 原始输出`math/candidate-snapshot-short.log`。Cursor独立分支上的`World2BackendCandidateTests`6/6，0失败，测试2.831秒。其中快照成功门1.214秒，读回失败后的原子停止0.130秒。日志末尾Swift Testing「0 tests」表示该框架没有这些用例。进程退出码0。未跑全量红控。此Cursor提交未改`World.swift`、颈部资产和物理门限；当前集成主线已另行修复World退避状态。
 
 这次短门没有覆盖的产品命令：`restoreBalloon`、`removeBalloon`、除`once`以外的充放气模式、`inflateHoldBegin`、`inflateHoldSet`、`inflateHoldEnd`、`autoInflate`、`openNozzle`、`tieNozzle`、`surfaceForceBegin`、`surfaceForceMove`、`surfaceForceSet`、`surfaceForceEnd`、`dragBegin`、`dragMove`、`dragEnd`、`pin`、`unpin`、`connectToWindow`、`bindForever`、`disconnect`、`setLayer`的显式锁定、`setRetreatDisabled`、`setNeckSoftnessOverride`、`setColor`、`setDecor`、`applySettings`、`setOverloaded`、`pause`、`resume`。无显式连接参数时的`connect`仍按旧合同停掉候选，不是成功读数。
+
+拣入当前主线后，以同一构建目录合跑`World2BackendCandidateTests|World2SnapshotReadbackTests`，13/13通过，0失败，原始输出`math/candidate-crowding-integration-short.log`。这覆盖候选快照与主线退避窗口索引、拥挤输入的交叉处，但没有让App改用2.x结果，也不构成尚未测试的命令、存档自动恢复或真实画面验收。

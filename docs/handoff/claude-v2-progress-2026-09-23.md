@@ -1,5 +1,7 @@
 # Claude Opus 5.5 2.x进展与中断恢复记录
 
+2026-09-27候选快照合入主线并交叉复验：Cursor提交`ad0ec19`本地拣入`e3a410b`，其候选成功结果同时带`Frame`与完整`WorldSnapshot`。与主线退避索引、拥挤输入组合后，候选6门、快照7门合跑13/13，日志`phase3-product-integration-2026-09-27/math/candidate-crowding-integration-short.log`。App物理循环仍先推进1.x并以其快照渲染，权威2.x切换未完成。
+
 2026-09-27候选快照：候选步进成功时返回`Frame`与完整`WorldSnapshot`。快照读回失败走`fellBack`并清空候选，不交半份结果。Cursor独立分支的`World2BackendCandidateTests`6/6，日志`phase3-product-integration-2026-09-27/math/candidate-snapshot-short.log`。此Cursor提交未改`World.swift`，当前集成主线已另行修改。`AppDelegate`仍渲染1.x快照。未覆盖的命令见该README末节。
 
 2026-09-27拥挤退避产品输入：高难主线把此前仅供快照诊断的显示器自由面积比值接入2.x退避控制器，产品场景每次物理步按本帧窗口目标位置、显示器区域和最大合格标准面积计算并设置`crowded`，零显示器为false；data原型直接使用World仍默认false。真实round狭窄区域驻留后退到后层、区域放大后下一帧返回普通层的短门1/1，快照相邻门7/7、源码镜像7/7，日志`phase3-product-integration-2026-09-27/math/crowding-snapshot-regression-short.log`。App权威循环仍是1.x，多球多窗长时序和产品画面未验。

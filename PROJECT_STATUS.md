@@ -1,5 +1,7 @@
 # BalloonSpace 项目状态
 
+2026-09-27候选快照与拥挤退避交叉短门：Cursor提交`ad0ec19`已纳入当前本地高难分支`e3a410b`，与退避窗口索引、拥挤输入合并后，`World2BackendCandidateTests`6/6和`World2SnapshotReadbackTests`7/7，共13/13通过；日志`phase3-product-integration-2026-09-27/math/candidate-crowding-integration-short.log`。App仍以1.x快照渲染，候选仅返回2.x快照，尚未完成权威循环切换。
+
 2026-09-27候选快照：`World2BackendCandidate.step`成功后连同`Frame`返回完整`WorldSnapshot`。读回抛错则按原失败合同停掉候选，不返回缺快照的帧。Cursor独立分支短门6/6，覆盖球ID、空气加氦气、仅单次移层诊断和显式橡皮筋；自定义气体被移出注册表后的下一拍原子停止。此Cursor提交未改`World.swift`；当前集成主线已另行修复退避索引与拥挤输入。App仍用1.x快照渲染。证据见`phase3-product-integration-2026-09-27/README.md`。
 
 2026-09-27产品拥挤退避接线：2.x产品场景在每次物理步的控制器判定前，用已提交显示器区域和本帧窗口目标矩形计算「最大一只合格气球的标准面积×2÷窗口外可用面积」，超过1即向`World`退避控制器送入拥挤读数；无显示器时为0。真实round在狭窄显示区域持续达到拥挤驻留期后以「拥挤」原因退到后层，扩大区域后下一帧回普通层，定向短门1/1，快照相邻门7/7、七份源码镜像7/7。多球、多窗与长时序仍待完成；App权威循环未切2.x。证据见`phase3-product-integration-2026-09-27/README.md`及`math/crowding-snapshot-regression-short.log`。

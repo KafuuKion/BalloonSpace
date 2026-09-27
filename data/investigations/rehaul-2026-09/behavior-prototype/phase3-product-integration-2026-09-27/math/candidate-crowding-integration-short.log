@@ -1,0 +1,62 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+[0/1] Planning build
+Building for debugging...
+[0/12] Write sources
+[2/12] Write swift-version--58304C5D6DBC2206.txt
+[4/8] Emitting module BalloonSpace
+[5/8] Compiling BalloonSpace World2BackendCandidate.swift
+[6/10] Compiling BalloonSpace AppDelegate.swift
+[7/10] Compiling BalloonSpace main.swift
+[7/12] Write Objects.LinkFileList
+[8/12] Linking BalloonSpace
+[9/12] Applying BalloonSpace
+[11/14] Compiling BalloonSpaceTests World2BackendCandidateTests.swift
+[12/14] Emitting module BalloonSpaceTests
+[12/14] Write Objects.LinkFileList
+[13/14] Linking BalloonSpacePackageTests
+Build complete! (7.93s)
+Test Suite 'Selected tests' started at 2026-09-27 16:14:01.707.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 16:14:01.714.
+Test Suite 'World2BackendCandidateTests' started at 2026-09-27 16:14:01.714.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateBirthGrabDisplayAndTruthfulArchive]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateBirthGrabDisplayAndTruthfulArchive]' passed (0.799 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateConsumesFrameCommandsAndAdmitsSafeDisplay]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateConsumesFrameCommandsAndAdmitsSafeDisplay]' passed (0.673 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRejectsUnsupportedConnectionWithoutSkippingIt]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRejectsUnsupportedConnectionWithoutSkippingIt]' passed (0.018 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateSnapshotReportsBalloonIDsMixedGasRetreatAndConnection]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateSnapshotReportsBalloonIDsMixedGasRetreatAndConnection]' passed (1.444 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateStopsAtomicallyWhenSnapshotReadbackFails]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateStopsAtomicallyWhenSnapshotReadbackFails]' passed (0.125 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateStopsOnlyWhenCrowdedBirthNeedsRecovery]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateStopsOnlyWhenCrowdedBirthNeedsRecovery]' passed (0.107 seconds).
+Test Suite 'World2BackendCandidateTests' passed at 2026-09-27 16:14:04.884.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 3.166 (3.170) seconds
+Test Suite 'World2SnapshotReadbackTests' started at 2026-09-27 16:14:04.885.
+Test Case '-[BalloonWorld2Tests.World2SnapshotReadbackTests testCommittedDisplayCrowdingIsAPositiveRatio]' started.
+Test Case '-[BalloonWorld2Tests.World2SnapshotReadbackTests testCommittedDisplayCrowdingIsAPositiveRatio]' passed (0.301 seconds).
+Test Case '-[BalloonWorld2Tests.World2SnapshotReadbackTests testCrowdedDisplayFeedsRetreatControllerAndReleasesWhenAreaReturns]' started.
+Test Case '-[BalloonWorld2Tests.World2SnapshotReadbackTests testCrowdedDisplayFeedsRetreatControllerAndReleasesWhenAreaReturns]' passed (7.283 seconds).
+Test Case '-[BalloonWorld2Tests.World2SnapshotReadbackTests testManualRetreatRecordsEntryTickAndReturnsOnTheNextCommittedFrame]' started.
+Test Case '-[BalloonWorld2Tests.World2SnapshotReadbackTests testManualRetreatRecordsEntryTickAndReturnsOnTheNextCommittedFrame]' passed (0.358 seconds).
+Test Case '-[BalloonWorld2Tests.World2SnapshotReadbackTests testMixedGasSnapshotKeepsTheMinoritySpecies]' started.
+Test Case '-[BalloonWorld2Tests.World2SnapshotReadbackTests testMixedGasSnapshotKeepsTheMinoritySpecies]' passed (0.214 seconds).
+Test Case '-[BalloonWorld2Tests.World2SnapshotReadbackTests testNormalBalloonRejectsSnapshotUntilStepDurationIsMeasured]' started.
+Test Case '-[BalloonWorld2Tests.World2SnapshotReadbackTests testNormalBalloonRejectsSnapshotUntilStepDurationIsMeasured]' passed (0.206 seconds).
+Test Case '-[BalloonWorld2Tests.World2SnapshotReadbackTests testRetreatBlockerIdentitySurvivesEarlierRemovalBlockerRemovalAndReturn]' started.
+Test Case '-[BalloonWorld2Tests.World2SnapshotReadbackTests testRetreatBlockerIdentitySurvivesEarlierRemovalBlockerRemovalAndReturn]' passed (10.726 seconds).
+Test Case '-[BalloonWorld2Tests.World2SnapshotReadbackTests testWindowAbsenceClearsBeadsAndReappearanceRebuildsThemInTheSnapshot]' started.
+Test Case '-[BalloonWorld2Tests.World2SnapshotReadbackTests testWindowAbsenceClearsBeadsAndReappearanceRebuildsThemInTheSnapshot]' passed (0.330 seconds).
+Test Suite 'World2SnapshotReadbackTests' passed at 2026-09-27 16:14:24.304.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 19.418 (19.419) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 16:14:24.304.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 22.585 (22.590) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 16:14:24.304.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 22.585 (22.597) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
