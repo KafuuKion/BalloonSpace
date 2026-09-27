@@ -45,10 +45,10 @@ final class GProductParameterComparisonTests: XCTestCase {
         return (peak, final, turns)
     }
 
-    private func pinCase(asset: BalloonMeshAsset, ratio: Double) throws
+    private func pinCase(asset: BalloonMeshAsset, ratio: Double, speed: Double = 0.2) throws
         -> (peakMillimetres: Double, finalMillimetres: Double) {
         var kernel = try World2ProductProbe.makeKernel(asset: asset, latexMass: PhysicsSettings().latex.latexMass)
-        kernel.state.velocities = kernel.state.velocities.map { _ in Vec2(x: 0.2, y: 0) }
+        kernel.state.velocities = kernel.state.velocities.map { _ in Vec2(x: speed, y: 0) }
         var world = try World(bodies: [kernel])
         let target = world.bodies[0].kernel.state.positions[asset.nozzle.knot[0]]
         try world.pin(body: 0, at: target, dampingRatio: ratio)
@@ -179,6 +179,18 @@ final class GProductParameterComparisonTests: XCTestCase {
         for ratio in [0.0, 0.5, 0.9, 1.5] {
             let result = try tugCase(asset: asset, ratio: ratio)
             print("G_COMPARE tug zeta=\(ratio) peak_stretch_mm=\(result.peakStretchMillimetres) follower_dx_mm=\(result.followerDisplacementMillimetres) tail_stretch_mm=\(result.tailStretchMillimetres) largest_knot_step_mm=\(result.largestKnotStepMillimetres)")
+        }
+    }
+
+    func testMovingPinComparison() throws {
+        guard ProcessInfo.processInfo.environment["G_PRODUCT_COMPARE_PIN"] == "1" else {
+            throw XCTSkip("Run explicitly with G_PRODUCT_COMPARE_PIN=1")
+        }
+        let asset = try roundAsset()
+        for ratio in [0.0, 0.5, 0.9, 1.5] {
+            let result = try pinCase(asset: asset, ratio: ratio, speed: 0.5)
+            XCTAssertGreaterThan(result.peakMillimetres, 0, "the pin must not teleport the moving balloon")
+            print("G_COMPARE moving_pin speed_mps=0.5 zeta=\(ratio) peak_mm=\(result.peakMillimetres) final_mm=\(result.finalMillimetres)")
         }
     }
 
