@@ -1024,6 +1024,8 @@ rototype/candidate-pressure-neck-2026-09-23/README.md`及`docs/handoff/v2-pressu
 
 306. **2.x G连接参数的暂定画面试用值（2026-09-27）。** 需求方依据真实round首轮与第二轮离屏对照，同意先以橡皮筋阻尼比`ζ_b=0.9`、激活长度`δ=0.001m`、贴住阻尼比`c_p=0.9`继续真实App画面验证。现有显式实验开关使用的五参数夹具正是`stiffness=1`、这三项值及`bindDuration=1s`；后两项未作为本次最终产品参数裁决。该决定仅为试用值，保留`--world2-authoritative-backend --world2-experimental-connections`显式入口，不把它设置为2.0.0正式默认，也不宣布G验收。氦球拴窗、球球牵引和运动中贴住的原始比较见`data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/README.md`的G参数对照及其`math/g-*.log`；真实App、跨Space、释放重建、绳珠画面与完整长门继续验证。
 
+307. **2.x Q82材料平滑继续验证的基准宽度（2026-09-27）。** 需求方决定保留当前ω过渡宽度0.5，先查看notes完整充放气的真实物理、账本及产品画面。宽度0.2只作诊断对照，不进入产品默认。固定状态的前五个充气秒中，宽度0.5逐三角偏移最高0.059195，超过决策305暂用的0.025警戒值；缩到0.2可降低偏移，但半秒物理对照的外轮廓最大点位差32.571mm，不能只凭警戒数值选择。此决定不表示接受超限偏移，也不放宽原LF3正式门、LF12账本门或启用Q82默认入口。完整循环、可见顺序和画面验证结束后再决定材料映射是否重设计。原始读数与范围见`data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/Q82-TRANSPORT-TIME-SCALING.md`。
+
 ## 5. P2 详细规格：资产管线balloonc
 
 核心算法已由`BalloonMeshKit`实现（见4.1与10.3）；外围`balloonc`也已于2026-09-15由核心模块agent实现（4.1决策43），七个形状全部生成（round、heart、bunny、donut、treble、notes、rabbit-cookie；treble于2026-09-15随决策67、69收敛）。本节其余为验收口径。
