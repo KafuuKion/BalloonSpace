@@ -1,5 +1,7 @@
 # Q82导管传输的时间尺度与单帧细分（2026-09-27）
 
+2026-09-28种子回退候选：旧黏性notes完整循环在放气第2359段、Newton外迭代0时由`World.feasibleSeed`返回`seedTriangleInfeasible`。新增默认关闭的`WorldConfiguration.q82TriangleSeedRetryFromCommittedStart`只在局部充盈、无分组种子、无接触种子约束、上一提交状态对段末外部几何仍可行时，改用该已提交状态作为Newton初始迭代点；惯性目标`y`、能量与速度积分不变。默认Q82参考短门1/1，日志`math/q82-seed-retry-default-short.log`；旧黏性加回退的真实notes24秒循环已在独立scratch启动，`math/q82-notes-seed-retry-full-cycle-{progress,xctest}.log`仍在写。测试每秒记录`triangleSeedRetries`及累计值，后续先查是否只在尾段触发，再查收敛、能量账本、逐三角面积和可见形态；当前没有通过结论，也不建议直接开启产品默认。
+
 旧材料黏性真实World完整notes24秒循环复跑已结束，XCTest1项失败、6693.715秒，和首轮完全相同地在放气第2359段停止。这次`Q82_CYCLE_FAILED`记录`reason=seedTriangleInfeasible outer=0 startMoles=0.012845965168748748 inputMoles=[Optional(0.01254010885520739)]`，原始`math/q82-notes-failure-replay-{progress,xctest}.log`。`World.feasibleSeed`检查从已提交位置到惯性预测种子的线性路径，若`Kernel.feasiblePredictionScale`低于1，便在Newton外迭代0时返回该原因；本次无外部窗口和手部接触，局部区域分配及三角材料参考已成功设置，材料输入功还未计算。故失败不是先前猜测的分配器括号边界或材料功0mol端点；从物理种子几何及速度历史查起。独立纯分配完整循环已通过且释放累计有限，但不能保证动态材料三角可行。旋转不变黏性完整循环仍后台运行，待同段对照再决定是否需要可行初始种子回退；回退若仅改Newton起点仍须验证方程、接触和账本没有受损。
 
 2026-09-28新增完整纯分配终点：修正只读释放预测器后，独立精确气体日程24秒重跑XCTest1/1、1011.143秒，终点气量`1.5292815636e-5mol`，累计分配耗散`0.018812198747J`、释放`0.009553107719J`、传输耗散`0.003434730573J`，均有限；原始`math/q82-allocator-cycle-exact-projection-{progress,xctest}.log`。此版物理区域分配与此前精确日程相同，后者已与首轮真实World的21个已提交整秒行逐位一致；这里的修复仅改变释放诊断，不能自动证明真实World尾段或LF12。原真实World第2359段失败原因仍在独立复跑。

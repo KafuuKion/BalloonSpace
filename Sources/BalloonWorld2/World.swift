@@ -367,6 +367,9 @@ struct WorldConfiguration {
     /// the external geometry already at W1 (the first-batch path) and is kept only for the W1 Kernel comparison and the
     /// naive-baseline gate.
     var newtonStart: WorldNewtonStart = .feasibleSeed
+    /// Q82 diagnostic only: when the inertial seed has no contact constraint but its straight-line path would invert
+    /// a material triangle, retry Newton from the already committed feasible state without changing the objective.
+    var q82TriangleSeedRetryFromCommittedStart: Bool = false
     /// Prototype input: a failed segment is halved at most this many times (same physical time, local h).
     var maxSplitDepth: Int = 3
     /// Experimental N4 preparation: grouped seed with post-seed box merge. Product only; default data gates unchanged.
@@ -1283,6 +1286,7 @@ struct WorldSegmentDiagnostic {
     /// Space-time CCD rounds and relative normal constraints of the seed search.
     var seedRounds: Int = 0
     var seedConstraints: Int = 0
+    var q82TriangleSeedRetriedFromCommittedStart: Bool = false
     /// External-geometry work (dE/dW . dW at the committed end state), drag and material dissipation of this piece (J).
     var externalWork: Double = 0.0
     /// External-geometry work as the line integral of dE/dW . dW along the accepted space-time path of this piece (J).
@@ -5470,6 +5474,7 @@ struct World {
         // P3-H follow-up: the rigid-mode holds of retreats whose switch takes effect at this piece, and the frozen terms.
         if let hold = configuration.retreat?.hold { trial.pieceHolds = trial.retreatHoldTerms(hold, x0: x0, h: h) }
         var seedRounds = 0
+        var q82TriangleSeedRetriedFromCommittedStart = false
         var seedConstraints: [WorldSeedConstraint] = []
         var seedCertificate: WorldSeedInfeasibilityCertificate?
         func failure(_ reason: WorldStopReason, iterate: [[Vec2]], event: WorldSeedConstraint?) -> SegmentOutcome {
@@ -5509,8 +5514,21 @@ struct World {
             seedRounds = seed.rounds
             seedConstraints = seed.constraints
             seedCertificate = seed.certificate
+            #if BALLOON_PRODUCT_LOCAL_FILL
+            let q82CommittedSeedRetry = trial.configuration.q82TriangleSeedRetryFromCommittedStart
+                && trial.localFills.contains(where: { $0 != nil })
+                && grouped == nil
+                && seed.reason == .seedTriangleInfeasible
+                && seed.constraints.isEmpty
+                && trial.endStateViolation(x0, external: frames1) == nil
+            #else
+            let q82CommittedSeedRetry = false
+            #endif
             if let found = seed.z {
                 z = found
+            } else if q82CommittedSeedRetry {
+                z = x0
+                q82TriangleSeedRetriedFromCommittedStart = true
             } else if trial.configuration.productIslandCommit, let grouped {
                 // An opt-in F2 piece can still solve the groups whose seed succeeded. Failed groups start and
                 // remain at x0. Q79's priority is unaffected on the normal product path, where this switch is off.
@@ -5865,6 +5883,7 @@ struct World {
         diagnostic.nominalBudgetFilledSolves = solution.islandSolves.filter { $0.outerIterations >= configuration.outerIterationBudget }.count
         diagnostic.seedRounds = seedRounds
         diagnostic.seedConstraints = seedConstraints.count
+        diagnostic.q82TriangleSeedRetriedFromCommittedStart = q82TriangleSeedRetriedFromCommittedStart
         diagnostic.externalWork = ledger.external
         diagnostic.pathExternalWork = ledger.path
         diagnostic.ledgerCPUSeconds = ledgerCPU

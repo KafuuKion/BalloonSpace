@@ -792,6 +792,8 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         var configuration = WorldConfiguration()
         configuration.diagnostics = .none
         configuration.diagnostics.ledger = true
+        configuration.q82TriangleSeedRetryFromCommittedStart =
+            ProcessInfo.processInfo.environment["P3LF_Q82_CYCLE_TRIANGLE_SEED_RETRY"] == "1"
         var world = try World(bodies: [kernel], configuration: configuration)
         let registration = try WorldGasRegistration.make(file: JSONDecoder().decode(GasMeshFile.self,
             from: JSONEncoder().encode(asset)))
@@ -831,8 +833,9 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         var cumulativeAllocationRelease = 0.0
         var cumulativeRowMagnitude = 0.0
         var cumulativeLedgerResidual = 0.0
+        var cumulativeTriangleSeedRetries = 0
         var peakKinetic = 0.0
-        record("Q82_CYCLE_BEGIN shape=\(shape) substeps=\(substeps) objectiveMaterialDamping=\(objectiveMaterialDamping) startMoles=\(try XCTUnwrap(world.gas.cell(0)).moles) standardMoles=\(registration.standardMoles) h=\(h)")
+        record("Q82_CYCLE_BEGIN shape=\(shape) substeps=\(substeps) objectiveMaterialDamping=\(objectiveMaterialDamping) triangleSeedRetry=\(configuration.q82TriangleSeedRetryFromCommittedStart) startMoles=\(try XCTUnwrap(world.gas.cell(0)).moles) standardMoles=\(registration.standardMoles) h=\(h)")
         for (phase, seconds) in [("charge", 10), ("restAfterCharge", 2), ("vent", 10), ("restAfterVent", 2)] {
             if phase == "charge" { world.gasRamp(body: 0, to: .standard) }
             if phase == "vent" { world.gasRamp(body: 0, to: .empty) }
@@ -842,6 +845,7 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
             var checkpointEvent = 0.0, checkpointPeakKinetic = 0.0
             var checkpointAllocationDissipation = 0.0, checkpointAllocationRelease = 0.0
             var checkpointTransportDissipation = 0.0
+            var checkpointTriangleSeedRetries = 0
             var previousPieceKinetic = checkpointKinetic
             var previousPiecePotential = checkpointPotential
             for piece in 0..<(seconds * 240 * substeps) {
@@ -876,6 +880,10 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                 cumulativeLedgerResidual += pieceResidual
                 cumulativeAllocationDissipation += diagnostic.localAllocationDissipation
                 cumulativeAllocationRelease += diagnostic.localAllocationRelease
+                if diagnostic.q82TriangleSeedRetriedFromCommittedStart {
+                    checkpointTriangleSeedRetries += 1
+                    cumulativeTriangleSeedRetries += 1
+                }
                 previousPieceKinetic = currentKinetic
                 previousPiecePotential = currentPotential
                 checkpointPeakKinetic = max(checkpointPeakKinetic, currentKinetic)
@@ -899,7 +907,7 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                     let fills = try XCTUnwrap(world.localFills[0]).state.fill
                     let areaTarget = cell.map.state(moles: cell.moles).targetArea
                     let triangles = map.materialTriangleFill(fills, target: areaTarget)
-                    record("Q82_CYCLE phase=\(phase) second=\((piece + 1) / (240 * substeps)) moles=\(cell.moles) fillMin=\(fills.min() ?? .nan) fillMax=\(fills.max() ?? .nan) regionFills=\(fills.map { String($0) }.joined(separator: ",")) triangleDelta=\(triangles.delta) triangleResidual=\(triangles.residualRelative) ledgerRatio=\(abs(residual) / max(rowMagnitude, 1e-30)) ledgerResidual=\(residual) eventWork=\(checkpointEvent) allocationDissipation=\(checkpointAllocationDissipation) allocationRelease=\(checkpointAllocationRelease) transportDissipation=\(checkpointTransportDissipation) kineticPeak=\(checkpointPeakKinetic) cumulativeEvent=\(cumulativeEvent) cumulativeInput=\(cumulativeInput) cumulativeDissipation=\(cumulativeDissipation) cumulativeRowMagnitude=\(cumulativeRowMagnitude) cumulativeLedgerResidual=\(cumulativeLedgerResidual) cumulativeAllocationDissipation=\(cumulativeAllocationDissipation) cumulativeAllocationRelease=\(cumulativeAllocationRelease)")
+                    record("Q82_CYCLE phase=\(phase) second=\((piece + 1) / (240 * substeps)) moles=\(cell.moles) fillMin=\(fills.min() ?? .nan) fillMax=\(fills.max() ?? .nan) regionFills=\(fills.map { String($0) }.joined(separator: ",")) triangleDelta=\(triangles.delta) triangleResidual=\(triangles.residualRelative) ledgerRatio=\(abs(residual) / max(rowMagnitude, 1e-30)) ledgerResidual=\(residual) eventWork=\(checkpointEvent) allocationDissipation=\(checkpointAllocationDissipation) allocationRelease=\(checkpointAllocationRelease) transportDissipation=\(checkpointTransportDissipation) kineticPeak=\(checkpointPeakKinetic) triangleSeedRetries=\(checkpointTriangleSeedRetries) cumulativeTriangleSeedRetries=\(cumulativeTriangleSeedRetries) cumulativeEvent=\(cumulativeEvent) cumulativeInput=\(cumulativeInput) cumulativeDissipation=\(cumulativeDissipation) cumulativeRowMagnitude=\(cumulativeRowMagnitude) cumulativeLedgerResidual=\(cumulativeLedgerResidual) cumulativeAllocationDissipation=\(cumulativeAllocationDissipation) cumulativeAllocationRelease=\(cumulativeAllocationRelease)")
                     XCTAssertTrue(triangles.bracketOK && triangles.residualRelative <= 1e-6)
                     checkpointKinetic = currentKinetic
                     checkpointPotential = currentPotential
@@ -910,12 +918,13 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                     checkpointAllocationDissipation = 0
                     checkpointAllocationRelease = 0
                     checkpointTransportDissipation = 0
+                    checkpointTriangleSeedRetries = 0
                 }
             }
         }
         let eventAllowance = cumulativeAllocationDissipation + 0.05 * cumulativeRowMagnitude
         let ledgerRatio = abs(cumulativeLedgerResidual) / max(cumulativeRowMagnitude, 1e-30)
-        record("Q82_CYCLE_END shape=\(shape) substeps=\(substeps) finalMoles=\(try XCTUnwrap(world.gas.cell(0)).moles) cumulativeEvent=\(cumulativeEvent) cumulativeInput=\(cumulativeInput) cumulativeDissipation=\(cumulativeDissipation) cumulativeAllocationDissipation=\(cumulativeAllocationDissipation) cumulativeAllocationRelease=\(cumulativeAllocationRelease) cumulativeRowMagnitude=\(cumulativeRowMagnitude) cumulativeLedgerResidual=\(cumulativeLedgerResidual) ledgerRatio=\(ledgerRatio) eventAllowance=\(eventAllowance) eventExcess=\(abs(cumulativeEvent) - eventAllowance) kineticPeak=\(peakKinetic)")
+        record("Q82_CYCLE_END shape=\(shape) substeps=\(substeps) finalMoles=\(try XCTUnwrap(world.gas.cell(0)).moles) cumulativeTriangleSeedRetries=\(cumulativeTriangleSeedRetries) cumulativeEvent=\(cumulativeEvent) cumulativeInput=\(cumulativeInput) cumulativeDissipation=\(cumulativeDissipation) cumulativeAllocationDissipation=\(cumulativeAllocationDissipation) cumulativeAllocationRelease=\(cumulativeAllocationRelease) cumulativeRowMagnitude=\(cumulativeRowMagnitude) cumulativeLedgerResidual=\(cumulativeLedgerResidual) ledgerRatio=\(ledgerRatio) eventAllowance=\(eventAllowance) eventExcess=\(abs(cumulativeEvent) - eventAllowance) kineticPeak=\(peakKinetic)")
     }
 
     func testQ82AllocatorCycleLedgerWhenRequested() throws {

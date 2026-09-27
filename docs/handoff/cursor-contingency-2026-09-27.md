@@ -2,6 +2,10 @@
 
 ## 2026-09-28新增检查点与待裁决边界
 
+Q82新增仅限实验的物理种子回退：`WorldConfiguration.q82TriangleSeedRetryFromCommittedStart`默认false。旧黏性完整notes循环的失败原因为放气第2359段的惯性预测路径压坏材料三角形；当局部充盈已登记、无分组种子、无接触种子约束且上一提交状态在段末外部几何下仍可行时，候选改用上一提交状态作为Newton起点，保留原惯性目标及目标函数。默认路径的`testQ82TimeScaledTransportMatchesExistingReferenceStep`1/1，源码编译成功，日志`math/q82-seed-retry-default-short.log`。已在独立scratch`/private/tmp/balloon-q82-seed-retry-20260928`启动旧黏性加回退的notes24秒循环，日志`math/q82-notes-seed-retry-full-cycle-{progress,xctest}.log`，环境`P3LF_Q82_CYCLE_TRIANGLE_SEED_RETRY=1`；该长门在写，勿中断。每秒新增`triangleSeedRetries`及累计值，只在`Q82_CYCLE_END`和XCTest终点都出现后判断成功。即使成功，仍需核对接触、账本和正式LF12；不得把实验回退或旋转不变黏性改为默认。
+
+需求方返回时的裁决清单（按证据触发，当前均不需提前答复）：①Q82若完整物理循环及正式LF12仍未过，需在「继续修复单腔局部充盈后发布2.0.0」与「2.0.0明确改用均匀充盈，并列出notes等形状局部顺序未达标，后续版本补齐」之间裁决；第二项会改变Q63核心要求，Cursor不得自行选。提问时附失败段、三角形/能量/偏移读数、同帧图和预计修复工作量。②若旋转不变黏性通过完整循环及可见画面，但旧黏性仍失控，需决定是否把新黏性作为Q82默认；提问时附旧新同输入画面、角动量、动能、账本、性能与手感差异。③N4若真实round回程仍无法保持有限提交和接触恢复，需决定2.0.0自动让位入口的开放工况或维持默认关闭；提问时把正常窗口工况与第8帧两窗自身交错35.477507mm的压力夹具分开，并附逐帧物理读数。④G连接阻尼比0.9、激活长度1mm、贴住阻尼比0.9在真实App长轨迹及画面验完后，若要成为2.0.0默认，需需求方最终确认。上述事项无已获授权的放宽门禁；若实验已经通过，应先继续验证，不必机械地询问。
+
 最新旧黏性物理失败已定位到种子几何：独立notes24秒循环复跑在放气第2359段再次失败，XCTest1项失败、6693.715秒；`Q82_CYCLE_FAILED`为`reason=seedTriangleInfeasible outer=0 startMoles=0.012845965168748748 inputMoles=0.01254010885520739`。原始`math/q82-notes-failure-replay-{progress,xctest}.log`现完整可提交。`World.feasibleSeed`在实际Newton开始前，发现从已提交位置到预测种子的线性路径会令至少一个材料三角低于最小有向面积；这次已通过局部区域分配和三角参考设置，不是`localFillFailed`，也未运行到材料功计算。独立纯分配器的24秒终点成功不能替代这个物理条件。先等旋转不变黏性候选完整循环是否避开同段；若也失败，下一步定位预测速度与最小有向面积具体三角、尝试在不改变隐式方程的前提下采用可行初始种子，并按接触、能量账本及旧红控验证。此为待试修复方向，不是已证明安全的处理，也无需需求方在缺少候选时立刻裁决。
 
 N4真实round新增回程实验已经独立启动：测试在20mm/帧将两窗推入8帧，再按原路退出8帧，环境`P3_N4_RETURN_FRAMES=8`，源码`Tests/BalloonWorld2Tests/N4RealRoundStressDiagnosticTests.swift`。短编译通过、未设开关时测试SKIP；长门日志`math/n4-real-round-20mm-return-{progress,xctest}.log`仍在写，可能持续数小时，勿中断。回程模式要求16/16帧全提交；逐帧读`f4Recoveries`、`contacts`、`windowDeferrals`及终点，不能只看XCTest通过。第8帧窗窗交错的几何边界仍适用。若回程无法恢复或两窗交错阶段接触暂缓造成不可接受的穿透，提供逐帧物理图与正常窗口输入的对照后再请需求方决定2.0.0的自动让位范围；目前没有足够证据请求其裁决。
