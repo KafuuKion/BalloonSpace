@@ -6,6 +6,10 @@ Q82纯分配完整循环诊断已独立后台运行，日志`phase3-product-inte
 
 对照脚本`scripts/q82_compare_allocator_world.py`及首份输出`math/q82-allocator-vs-world-prefix.log`现核对到充气第2秒，区域fill最大差3.319567e-14、气量差1.720846e-15mol。随着纯分配长门推进，可用同脚本重算全部共有整秒行；若某阶段开始分叉，先查该阶段气量命令和源模式，不要直接拿纯分配耗散替代World诊断。
 
+现已发现首轮线性气量诊断在充气10秒内吻合，但首个静置秒区域fill差1.464217e-5，容差1e-8的脚本退出1；该诊断的静置和放气耗散不得用于LF12。可能因World浮点时间积分在10秒边界留极小输入，尚待新轨迹验证。测试源码已改用`GasRateChannel`及`WorldGasPieceInput.make`，但旧已编译测试仍在写`math/q82-allocator-cycle-{progress,xctest}.log`，不要中断；它结束后保留原始日志并标成线性近似，再用当前源码另跑新日志并核对。失败对照输出`math/q82-allocator-vs-world-latest.log`，详情见Q82证据文档。
+
+新气体日程版已编译并在独立scratch启动，正在写`math/q82-allocator-cycle-exact-{progress,xctest}.log`；旧线性近似版同时继续原日志。`math/q82-allocator-cycle-exact-compile-short.log`只证明编译成功，测试因没有显式环境变量而跳过，不能当长门通过。两版都要等各自结束行及XCTest退出码，不要互相覆盖日志；优先比较新版本与World静置首秒是否消除了1.464217e-5差异。
+
 N4真实round双窗20mm档第5帧已经提交，首次触发F1额外拆段2次，6个段提交、5次总拆分、两窗接触；同帧Q79/F2/F3/F4与有界提交仍0。完整8帧结果继续写`math/n4-real-round-20mm-{progress,xctest}.log`，勿中断；第7至8帧两窗将从仅4.522493mm内缘间距走到自身交错35.477507mm，不能把这个压力夹具自动等同普通窗口工况。若后续帧失败，先读失败帧和场景快照原子性断言；若提交，仍要核对是否走F2/F3/F4以及有无球皮穿透，不能只看XCTest通过。
 
 Q82材料功对精确0mol终点原有严格正气量守卫，现改非负，直接函数短门1/1且气体功/事件功有限。普通`toEmpty`每段95%移除上限不会从正气量有限步恰好到0，这只是函数边界覆盖，不能解释原放气第2359段提前失败，也没有证明完整World或空腔后重新充气。`Q82-TRANSPORT-TIME-SCALING.md`记录成功短门与两次失败夹具的原始日志。N4双窗20mm/帧×8帧的输入几何已用`scripts/n4_gap_schedule.py`逐帧复算：第7帧窗口内缘间距4.522493mm，第8帧两窗自身交错35.477507mm。后者是极端压力夹具，不可直接当作正常桌面验收，正在运行的`math/n4-real-round-20mm-{progress,xctest}.log`才是物理提交证据。

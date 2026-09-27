@@ -1,0 +1,13 @@
+phase=charge second=1 moleDelta=2.9143354396410359e-16 maxRegionFillDelta=9.9920072216264089e-16
+phase=charge second=2 moleDelta=1.7208456881689926e-15 maxRegionFillDelta=3.3195668436292181e-14
+phase=charge second=3 moleDelta=3.5527136788005009e-15 maxRegionFillDelta=8.659739592076221e-15
+phase=charge second=4 moleDelta=4.2743586448068527e-15 maxRegionFillDelta=9.3258734068513149e-15
+phase=charge second=5 moleDelta=2.8310687127941492e-15 maxRegionFillDelta=6.6058269965196814e-14
+phase=charge second=6 moleDelta=1.4432899320127035e-15 maxRegionFillDelta=1.1102230246251565e-15
+phase=charge second=7 moleDelta=0 maxRegionFillDelta=6.6613381477509392e-16
+phase=charge second=8 moleDelta=1.4432899320127035e-15 maxRegionFillDelta=6.2810867618168231e-14
+phase=charge second=9 moleDelta=2.886579864025407e-15 maxRegionFillDelta=5.773159728050814e-14
+phase=charge second=10 moleDelta=4.3298697960381105e-15 maxRegionFillDelta=8.8262730457699945e-14
+phase=restAfterCharge second=1 moleDelta=1.3655743202889425e-14 maxRegionFillDelta=1.4642170081957673e-05
+phase=restAfterCharge second=2 moleDelta=1.3655743202889425e-14 maxRegionFillDelta=1.4642170081957673e-05
+SUMMARY compared=12 worldRows=21 allocatorRows=12 maxMoleDelta=1.3655743202889425e-14 maxRegionFillDelta=1.4642170081957673e-05

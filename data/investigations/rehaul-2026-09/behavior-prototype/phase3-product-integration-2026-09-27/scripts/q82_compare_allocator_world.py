@@ -22,6 +22,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--world", type=Path, required=True)
     parser.add_argument("--allocator", type=Path, required=True)
+    parser.add_argument("--tolerance", type=float, default=1e-8)
     args = parser.parse_args()
     world = rows(args.world, "Q82_CYCLE")
     allocator = rows(args.allocator, "Q82_ALLOC_CYCLE")
@@ -37,6 +38,8 @@ def main() -> None:
         max_fill = max(max_fill, *(abs(a - b) for a, b in zip(fw, fa)))
         print(f"phase={key[0]} second={key[1]} moleDelta={abs(nw - na):.17g} maxRegionFillDelta={max(abs(a - b) for a, b in zip(fw, fa)):.17g}")
     print(f"SUMMARY compared={len(common)} worldRows={len(world)} allocatorRows={len(allocator)} maxMoleDelta={max_moles:.17g} maxRegionFillDelta={max_fill:.17g}")
+    if max_moles > args.tolerance or max_fill > args.tolerance:
+        raise SystemExit(f"comparison exceeds tolerance {args.tolerance}")
 
 
 if __name__ == "__main__":

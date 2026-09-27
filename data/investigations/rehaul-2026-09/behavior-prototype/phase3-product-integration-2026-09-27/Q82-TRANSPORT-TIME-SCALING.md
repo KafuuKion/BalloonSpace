@@ -107,3 +107,7 @@
 为在物理长复现之外取得LF12所需的区域分配耗散总量，新增显式`WorldLocalFillIntegrationTests/testQ82AllocatorCycleLedgerWhenRequested`。它从同一notes资产的全域fill0.05开始，按同样10秒充气、2秒静置、10秒放气、2秒静置和1/240秒分配步长，逐秒写出区域fill、分配耗散、释放及Q82传输耗散；放气目标依现有每段最多移除95%的规则限制。环境`P3LF_Q82_ALLOCATOR_CYCLE=1 P3LF_NECK_ASSETS=<七形状颈部链资产目录> P3LF_Q82_ALLOCATOR_CYCLE_LOG=<进度日志>`，原始结果在`math/q82-allocator-cycle-{progress,xctest}.log`，目前后台运行，须等`Q82_ALLOC_CYCLE_END`及XCTest退出码。该纯分配路径不含真实物理网格、材料参考事件功、World状态历史，也没有证明它的区域轨迹与World逐位相同；完成后先和已提交的World每秒区域读数对照，再把耗散作为LF12风险估计，不能宣称正式账本通过。
 
 逐秒对照脚本`scripts/q82_compare_allocator_world.py`从两份进度日志取相同阶段与秒号的已提交气量和44个区域fill。当前充气前2秒均已匹配，最大气量差1.720846e-15mol、最大区域fill差3.319567e-14，原始处理输出`math/q82-allocator-vs-world-prefix.log`。这只证明前2秒分配层与World区域读数吻合；后续阶段要等纯分配诊断推进后重跑脚本，不能预先推定整轮一致。
+
+2026-09-28进一步对照：首轮纯分配诊断用线性公式取每段目标气量，在充气10秒内与World44区fill最多差8.826273e-14，但充气后静置第1秒已差1.464217e-5；气量只差约1.37e-14mol。`scripts/q82_compare_allocator_world.py --tolerance 1e-8`在该行正确退出1，原始输出`math/q82-allocator-vs-world-latest.log`。较可能的原因是World的气体日程以连续浮点时间积分，10秒边界有极小剩余输入，导致首个静置段仍走主动充气分配；线性公式直接切`.rest`。这是待验假设，不能把首轮静置和放气耗散当World轨迹。测试夹具源码现改为直接调用同一`GasRateChannel`与`WorldGasPieceInput.make`，按逐段输入的符号选模式；首轮旧二进制仍在运行，不中断，结束后其日志应改标为「线性近似」，随后用新源码另跑并逐秒对照。当前交接时请先读两份日志的终点与源码HEAD。
+
+新气体日程版本已在独立scratch完成Swift编译，未给环境变量的短门正确跳过且退出码0，原始`math/q82-allocator-cycle-exact-compile-short.log`。现已用新源码启动独立`math/q82-allocator-cycle-exact-{progress,xctest}.log`，旧线性近似版仍写原`q82-allocator-cycle-{progress,xctest}.log`。两套日志不可混用；新版本先按`q82_compare_allocator_world.py`与物理World逐秒核对，若静置和放气也吻合才使用其累计耗散作风险估计。两个测试均不应中断或在结束前提交正在写入的日志。

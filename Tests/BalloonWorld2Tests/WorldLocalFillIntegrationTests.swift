@@ -875,11 +875,20 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                                        shape: "notes", timeScaledTransport: true)
         let registration = try WorldGasRegistration.make(file: JSONDecoder().decode(GasMeshFile.self,
             from: JSONEncoder().encode(asset)))
-        let gas = P3FillMap(response: registration.response, softness: 50,
-                            ambientPressure: P3GasConstants.standardAtmosphere, liquidVolume: 0)
-        let initialMoles = gas.moles(atFill: 0.05)
-        let standardMoles = registration.standardMoles
-        var moles = initialMoles
+        var kernel = try World2ProductProbe.makeKernel(asset: asset, latexMass: PhysicsSettings().latex.latexMass)
+        kernel.setFill(0.05)
+        var world = try World(bodies: [kernel], configuration: WorldConfiguration())
+        var settings = WorldGasSettings()
+        settings.majorChangeTransitionDuration = 10
+        settings.overInflationRecoverySlider = 0
+        world.setGasSettings(settings)
+        world.registerGas(body: 0, registration: registration, tied: true, molePath: true)
+        var cell = try XCTUnwrap(world.gas.cell(0))
+        let initialMoles = cell.moles
+        let standardMoles = cell.standardMoles
+        var channel = GasRateChannel()
+        var time = 0.0
+        let h = 1.0 / 240.0
         var regional = map.uniformState(fill: 0.05)
         var cumulativeDissipation = 0.0, cumulativeRelease = 0.0, cumulativeTransport = 0.0
         let handle: FileHandle? = {
@@ -895,22 +904,25 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         }
         record("Q82_ALLOC_CYCLE_BEGIN initialMoles=\(initialMoles) standardMoles=\(standardMoles)")
         for (phase, seconds) in [("charge", 10), ("restAfterCharge", 2), ("vent", 10), ("restAfterVent", 2)] {
+            if phase == "charge" {
+                channel.add(amount: standardMoles - cell.moles, from: time, duration: 10, species: .air)
+            }
+            if phase == "vent" { channel.add(amount: -cell.moles, from: time, duration: 10) }
             var phaseDissipation = 0.0, phaseRelease = 0.0, phaseTransport = 0.0
             for piece in 1...(seconds * 240) {
-                let candidate: Double
-                switch phase {
-                case "charge": candidate = initialMoles + (standardMoles - initialMoles) * Double(piece) / 2400
-                case "vent": candidate = max(standardMoles * (1 - Double(piece) / 2400), 0.05 * moles)
-                default: candidate = moles
-                }
-                let mode: P3LFMode = candidate > moles ? .inflate(map.nozzle) :
-                    (candidate < moles ? .deflate(map.nozzle) : .rest)
-                let targetArea = gas.state(moles: candidate).targetArea
-                switch map.allocate(regional, P3LFSegment(targetArea: targetArea, h: 1.0 / 240.0,
+                let end = time + h
+                let input = WorldGasPieceInput.make(cell: cell, channel: channel,
+                                                    pendingAfter: channel.remaining(after: end), settings: settings,
+                                                    from: time, to: end, holdFrame: nil)
+                let candidate = cell.moles + input.total
+                let mode: P3LFMode = input.total > 0 ? .inflate(map.nozzle) :
+                    (input.total < 0 ? .deflate(map.nozzle) : .rest)
+                let targetArea = cell.map.state(moles: candidate).targetArea
+                switch map.allocate(regional, P3LFSegment(targetArea: targetArea, h: h,
                                                            mode: mode), diagnostics: true) {
                 case let .success((next, diagnostic)):
                     regional = next
-                    moles = candidate
+                    cell.moles = candidate
                     phaseDissipation += diagnostic.dissipation
                     phaseRelease += diagnostic.release
                     phaseTransport += diagnostic.transportDissipation
@@ -918,15 +930,16 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                     cumulativeRelease += diagnostic.release
                     cumulativeTransport += diagnostic.transportDissipation
                 case .failure(let failure):
-                    record("Q82_ALLOC_CYCLE_FAILED phase=\(phase) piece=\(piece) moles=\(moles) targetMoles=\(candidate) reason=\(failure)")
+                    record("Q82_ALLOC_CYCLE_FAILED phase=\(phase) piece=\(piece) moles=\(cell.moles) targetMoles=\(candidate) reason=\(failure)")
                     return XCTFail("Q82 pure allocation cycle failed")
                 }
+                time = end
                 if piece % 240 == 0 {
-                    record("Q82_ALLOC_CYCLE phase=\(phase) second=\(piece / 240) moles=\(moles) fillMin=\(regional.fill.min() ?? .nan) fillMax=\(regional.fill.max() ?? .nan) regionFills=\(regional.fill.map { String($0) }.joined(separator: ",")) phaseDissipation=\(phaseDissipation) phaseRelease=\(phaseRelease) phaseTransport=\(phaseTransport) cumulativeDissipation=\(cumulativeDissipation) cumulativeRelease=\(cumulativeRelease) cumulativeTransport=\(cumulativeTransport)")
+                    record("Q82_ALLOC_CYCLE phase=\(phase) second=\(piece / 240) moles=\(cell.moles) fillMin=\(regional.fill.min() ?? .nan) fillMax=\(regional.fill.max() ?? .nan) regionFills=\(regional.fill.map { String($0) }.joined(separator: ",")) phaseDissipation=\(phaseDissipation) phaseRelease=\(phaseRelease) phaseTransport=\(phaseTransport) cumulativeDissipation=\(cumulativeDissipation) cumulativeRelease=\(cumulativeRelease) cumulativeTransport=\(cumulativeTransport)")
                 }
             }
         }
-        record("Q82_ALLOC_CYCLE_END finalMoles=\(moles) cumulativeDissipation=\(cumulativeDissipation) cumulativeRelease=\(cumulativeRelease) cumulativeTransport=\(cumulativeTransport)")
+        record("Q82_ALLOC_CYCLE_END finalMoles=\(cell.moles) cumulativeDissipation=\(cumulativeDissipation) cumulativeRelease=\(cumulativeRelease) cumulativeTransport=\(cumulativeTransport)")
     }
 
     func testQ82VentTailAllocationReplayWhenRequested() throws {

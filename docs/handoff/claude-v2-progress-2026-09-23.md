@@ -1,5 +1,9 @@
 # Claude Opus 5.5 2.x进展与中断恢复记录
 
+2026-09-28Q82精确气体日程版纯分配诊断已在独立scratch编译并运行，写`phase3-product-integration-2026-09-27/math/q82-allocator-cycle-exact-{progress,xctest}.log`；旧线性公式版同时写原`q82-allocator-cycle-{progress,xctest}.log`。旧版在首个静置秒与World区域fill差1.464217e-5，不得拿它后续耗散当World；新版先等终点并用逐秒对照脚本核验。编译短门是跳过测试，非长门通过，原始`math/q82-allocator-cycle-exact-compile-short.log`。两版均不应中断，Q82默认关闭。
+
+2026-09-28Q82纯分配诊断的第一版线性气量输入在充气10秒内与World区域状态吻合到8.83e-14，但首个静置秒的44区最大fill差1.464217e-5，1e-8对照脚本退出1，不能用第一版静置/放气耗散代替World。较可能是10秒日程浮点尾量使源模式不同，尚未证实。源码现改用同一`GasRateChannel`与`WorldGasPieceInput.make`逐段计算，旧二进制继续完成其原始日志，之后须重跑新源码并对照。失败输出、脚本、原始日志及界限见`phase3-product-integration-2026-09-27/Q82-TRANSPORT-TIME-SCALING.md`；Q82默认关闭。
+
 2026-09-28N4动态双窗20mm档第5帧已提交，首次在真实round上记录F1额外拆段2次，总提交段6、总拆分5、两窗接触。Q79/F2/F3/F4及有界提交本帧仍为0；测试未到第8帧，不能当作完整链验收。第7至8帧的几何输入将从4.522493mm内缘间距走到两窗交错35.477507mm，完整逐帧原始日志和计算脚本在产品集成证据目录，N4默认关闭。
 
 2026-09-28Q82空腔端点补门：`World.localFillInputWork`放宽为非负段首/段末气量，固定物理顶点的直接材料功短门1/1且输出有限。普通`toEmpty`每段95%移除上限使正气量不会有限步精确归0，所以这项补门是函数边界验证，并非原第2359段失败的修复。产品注册从fill0仍取得0.000165138mol，无法用出生世界代替「放空后再充气」；完整World路径和早期失败原因继续等待长复现。证据与失败夹具留在`phase3-product-integration-2026-09-27/Q82-TRANSPORT-TIME-SCALING.md`。N4双窗20mm档按源码和round标准外环可算出第7帧内缘4.522493mm、第8帧交错35.477507mm；这只是输入几何，不是已提交物理结果，脚本和输出见产品集成README。两入口仍默认关闭。
