@@ -5345,6 +5345,7 @@ struct World {
                 for stage in stages {
                     let stageTarget = trial.pieceMap(b).state(moles: stage.targetMoles).targetArea
                     let segment = P3LFSegment(targetArea: stageTarget, h: h, mode: stage.mode)
+                    let allocationStarted = clock()
                     let allocationResult = regional.map.allocate(
                         next, segment, diagnostics: configuration.diagnostics.ledger)
                     guard case let .success((baseline, baselineAllocation)) = allocationResult else {
@@ -5358,6 +5359,8 @@ struct World {
                     if trial.configuration.q82BoundedMaterialFeedback,
                        regional.map.variant.q82ConservativeTransport,
                        case let .inflate(source) = stage.mode {
+                        let baselineCPU = Kernel.cpuSeconds(since: allocationStarted)
+                        let gradientStarted = clock()
                         let laws = regional.map.laws
                         let f = baseline.fill
                         let area = f.indices.map { laws[$0].area.area(at: f[$0]) }
@@ -5383,6 +5386,8 @@ struct World {
                                 pressure[k] = try (energy(epsilon) - energy(-epsilon)) / (2 * epsilon)
                             }
                         } catch { return localFillFailure("bounded material pressure body=\(b) error=\(error)") }
+                        let gradientCPU = Kernel.cpuSeconds(since: gradientStarted)
+                        let graphStarted = clock()
                         let radius = 0.025
                         let bounds = f.map { max(0, $0 - radius)...min(1, $0 + radius) }
                         let solver = P3LFTransportAllocation(map: regional.map,
@@ -5401,6 +5406,9 @@ struct World {
                             warm = solved
                         }
                         guard let bounded = warm else { return localFillFailure("bounded material missing result body=\(b)") }
+                        if ProcessInfo.processInfo.environment["P3LF_Q82_TIMING"] == "1" {
+                            print("Q82_FEEDBACK_TIMING baselineCPU=\(baselineCPU) gradientCPU=\(gradientCPU) graphCPU=\(Kernel.cpuSeconds(since: graphStarted))")
+                        }
                         candidate.fill = bounded.fill
                         allocation.transportDissipation = bounded.transport.dissipation
                     }

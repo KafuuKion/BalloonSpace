@@ -725,7 +725,7 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                 let baselineLedger = ledger(world, piece)
                 let coupledLedger = ledger(coupled, coupledPiece)
                 XCTAssertTrue(coupledLedger.0.isFinite)
-                print("Q82_FIRST_CHARGE_WORLD_FEEDBACK result=committed event=\(coupledPiece.localFillEventWork) baselineEvent=\(piece.localFillEventWork) maxFillChange=\(maximumFillChange) maxPositionChangeMM=\(1000 * maximumPositionChange) transportDissipation=\(coupledPiece.localTransportDissipation) triangleResidual=\(triangle.residualRelative) baselineLedgerResidual=\(baselineLedger.0) baselineLedgerRatio=\(baselineLedger.1) coupledLedgerResidual=\(coupledLedger.0) coupledLedgerRatio=\(coupledLedger.1)")
+                print("Q82_FIRST_CHARGE_WORLD_FEEDBACK result=committed event=\(coupledPiece.localFillEventWork) baselineEvent=\(piece.localFillEventWork) maxFillChange=\(maximumFillChange) maxPositionChangeMM=\(1000 * maximumPositionChange) transportDissipation=\(coupledPiece.localTransportDissipation) triangleResidual=\(triangle.residualRelative) baselineLedgerResidual=\(baselineLedger.0) baselineLedgerRatio=\(baselineLedger.1) coupledLedgerResidual=\(coupledLedger.0) coupledLedgerRatio=\(coupledLedger.1) baselineCPU=\(piece.cpuSeconds) coupledCPU=\(coupledPiece.cpuSeconds)")
             case .failed(let failure):
                 print("Q82_FIRST_CHARGE_WORLD_FEEDBACK result=failed reason=\(failure.reason) localFillDetail=\(failure.localFillDetail ?? "none")")
                 XCTFail("bounded material feedback failed physical segment")
