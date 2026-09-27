@@ -13716,12 +13716,24 @@ private func testC2GThreeRoundApproach() throws {
     }
     var configuration = WorldConfiguration(boundaryDrag: .decision270)
     configuration.maxSplitDepth = 6
+    if let depthText = ProcessInfo.processInfo.environment["C2G3_SPLIT_DEPTH"], let depth = Int(depthText) {
+        configuration.maxSplitDepth = depth
+    }
+    if let capText = ProcessInfo.processInfo.environment["C2G3_OUTER_CAP"], let cap = Int(capText) {
+        configuration.outerIterationCap = cap
+    }
+    let relaxedStop = ProcessInfo.processInfo.environment["C2G3_RELAX_STOP"] == "1"
+    if relaxedStop { configuration.reduceSolverIterationsWhenOverloaded = true }
+    let diagnosticsOff = ProcessInfo.processInfo.environment["C2G3_DIAG_OFF"] == "1"
+    if diagnosticsOff { configuration.diagnostics = .none }
     var world = try World(bodies: kernels, configuration: configuration)
+    if relaxedStop { world.setOverloaded(true) }
     let anchors = (0..<3).map { WorldNozzleAnchor(body: $0, knot: asset.knotPair) }
     let nozzle = asset.raw.throats.first { $0.isNozzle && $0.name == asset.raw.nozzle.regionName }!
     let members = (0..<3).map { WorldSharedNozzleMember(body: $0, nozzleVertices: nozzle.vertexIDs, lips: asset.lipPair) }
-    let bindDuration = 1.2
+    let bindDuration = ProcessInfo.processInfo.environment["C2G3_DURATION"].flatMap(Double.init) ?? 1.2
     try world.bindForever(anchors, nozzleMembers: members, duration: bindDuration)
+    print("C2G3 solver outerCap=\(configuration.outerIterationCap) splitDepth=\(configuration.maxSplitDepth) relaxedStop=\(relaxedStop) diagnosticsOff=\(diagnosticsOff) duration=\(bindDuration)")
     let aligned = (0..<3).map { i in
         let angle = 2.0 * Double.pi * Double(i) / 3.0
         return asset.materialNormal.map { turn($0 - knot, angle) }
@@ -13816,7 +13828,8 @@ private func testC2GThreeRoundApproach() throws {
     var totalSplits = 0
     var totalFailedOuters = 0
     var deepestSplit = 0
-    for frame in 0..<131 {
+    let finalFrame = Int(ceil((bindDuration + 0.1) / 0.01))
+    for frame in 0...finalFrame {
         let before = world.bodies.map(\.kernel.state.positions)
         let beforeKnots = anchors.map { world.nozzlePosition($0, positions: before) }
         let oldTime = world.time
