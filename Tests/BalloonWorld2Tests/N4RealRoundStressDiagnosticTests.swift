@@ -81,7 +81,7 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
             }
         }
         record("N4_REAL_END committedFrames=\(successCount) requestedFrames=\(frameCount + returnFrames)")
-        XCTAssertGreaterThan(successCount, 0)
-        if returnFrames > 0 { XCTAssertEqual(successCount, frameCount + returnFrames) }
+        XCTAssertEqual(successCount, frameCount + returnFrames,
+                       "Every requested real-round frame must commit")
     }
 }

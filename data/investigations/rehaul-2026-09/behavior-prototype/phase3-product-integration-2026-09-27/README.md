@@ -1,5 +1,7 @@
 # 2.x产品桥与C2/G、Q80集成检查点（2026-09-27）
 
+2026-09-28N4真实round诊断夹具修正终点断言：此前无回程模式仅要求至少1帧提交，若后续帧失败，XCTest仍可能显示通过。现统一要求提交帧数等于请求帧数；逐帧失败仍在日志中记录，场景原子回滚断言不变。正在运行的17.5mm/帧和20mm回程测试均使用修正前编译的二进制，验收仍须核对`N4_REAL_END committedFrames`与`requestedFrames`、失败行及XCTest，不能单看XCTest成功。本次只改测试断言，未重启或中断长门，尚未重编译此修正。
+
 2026-09-28N4真实round增加一条不交错窗口的压力对照：同一双窗夹具每扇17.5mm/帧向内走8帧，`scripts/n4_gap_schedule.py`由原round标准宽度算出第8帧两窗内缘还相距4.522493mm；20mm档第8帧则交错35.477507mm。新门后台运行，原始`math/n4-real-round-17p5mm-no-overlap-retry-{progress,xctest}.log`在写，勿中断。首个命令错指`/private/tmp/balloon-n4-real-20-spm`，该目录没有测试二进制，错误留`math/n4-real-round-17p5mm-no-overlap-xctest.log`；重试使用已有`/private/tmp/balloon-n4-real-20-build`二进制，`math/n4-gap-schedule-17p5mm.log`存输入几何。短时间内不能把几何计算当作物理通过；完成后逐帧读F1至F4、球窗接触及XCTest终点。
 
 ## G真实App画面启动尝试

@@ -2,6 +2,8 @@
 
 ## 2026-09-28新增检查点与待裁决边界
 
+N4真实round诊断夹具现要求全部请求帧提交才通过XCTest。此前无回程模式只检查至少1帧，可能出现部分帧失败而测试仍绿；修正后的源码在`N4RealRoundStressDiagnosticTests.swift`。当前17.5mm不交错与20mm回程两条长门用旧二进制，读结果时必须将`N4_REAL_END committedFrames`与`requestedFrames`逐项比较，并检查逐帧`result=failed`，不以XCTest单独判成功。当前无新的需求方裁决，下面四项仍为有条件清单。
+
 Q82两条长门共同充气前6秒的只读对照现有结果：旧与旋转不变黏性的气量、44区fill、`triangleDelta`逐字相同，偏移峰值0.066035486仍超0.025暂用警戒；候选明显降低动能峰值，但第2、4、5秒账本比仍超过5%。脚本`scripts/q82_compare_cycle_prefix.py`，原始并列行`math/q82-objective-vs-old-prefix-6s.log`。这是已提交前缀而非完整循环，继续等24秒及同帧画面；不能据此放宽LF3/LF12或预选发行范围。
 
 Q82种子回退已由真实notes网格单步短门触发并证明可提交：同一惯性预测使旧路径`seedTriangleInfeasible`，实验路径`converged`、提交1段、回退标记恰好1次，定向1/1、0.789秒；`math/q82-seed-retry-synthetic-final-short.log`。这比只编译默认路径多一项机制证据，但不是完整放气尾段、接触或LF12验收。旧黏性加回退的24秒物理循环继续读`math/q82-notes-seed-retry-full-cycle-{progress,xctest}.log`，勿中断。
