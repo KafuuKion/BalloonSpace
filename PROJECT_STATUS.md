@@ -1,5 +1,7 @@
 # BalloonSpace 项目状态
 
+2026-09-27 2.x产品循环运行中设置增量：`World2FixedScene.applySettings`现接收重力、数量上限及已映射的单次充放气、过充恢复、漏气、自动充气等气体参数，并在同一候选World提交前设置其气体配置；未映射的柔软度等仍原子拒绝。真实round定向短门1/1、场景与App候选相邻短门49/49通过，单次充气量加倍后的实际气量增量在禁用恢复扣减时相应加倍；原始日志`phase3-product-integration-2026-09-27/math/world2-runtime-{gas-settings-short,settings-adjacent}.log`。气压和介质动态过渡、颈部柔软度及球皮外力尚未映射，不能把设置页全量变更标为已完成。
+
 2026-09-27高难P3-D2a接线准备：将独立Q82分支`bf2c261`的局部充盈分区、非线性区域分配器和守恒通道传输原型移入`BalloonWorld2`模块，修正其原先依赖夹具扩展的`bodyRegions`辅助属性，Package编译通过。所有开关仍默认关闭；这一步只使分配器能由生产模块编译，尚未把资产侧车、区域持久状态或逐段参考形态接入World/Kernel，也未获得真实网格门。Luna独立核对资产顶点映射中，不能据此标P3-D2a完成。编译原始日志见`phase3-product-integration-2026-09-27/math/q82-package-port-build.log`。
 
 2026-09-27外部红控等价轨：Cursor独立分支`codex/external-red-equivalence-2026-09-27`提交`bb3dd87`，在只读源码`488bad3`上复跑316项，新旧编号和判定完全一致、差异为空。RB37、RY3、RY10的复用二进制异常已用同一变异整份编译回退检出。旧日志无墙钟，续跑汇总也不含首次7215.543秒，所以「耗时至少减半」未验收；当前342项同提交新旧对照未跑。此分支未合入当前产品源码；证据留在`external-red-equivalence-2026-09-27/phase3-red-acceleration-2026-09-26/data/full-fast-external-red-316-20260927`。

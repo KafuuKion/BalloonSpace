@@ -306,3 +306,9 @@ Swift Package编译通过，原始输出`math/app-world2-authority-build.log`；
 ## P3-D2a分配器进入BalloonWorld2模块
 
 从独立Q82原型分支`bf2c261`逐文件复制`P3LocalFill.swift`、`P3LFTransportAllocation.swift`、`P3LFTransportNetwork.swift`到`Sources/BalloonWorld2/`。原型的`bodyRegions`由测试夹具扩展提供，生产模块中按同一公式补入`P3LocalFillMap`计算属性，使文件本身可编译。首次Package构建报未定义`bodyRegions`，修复后完整Swift Package构建成功，成功日志覆盖于`math/q82-package-port-build.log`。这三份文件仍是默认关闭的候选分配器；尚未读入颈部链SSF侧车，也未绑定Kernel材料顶点顺序、World逐段气量目标或回滚状态。编译通过不等于P3-D2a真实网格验证，当前产品物理行为未因移植改变。
+
+## 运行中设置进入2.x候选世界
+
+产品设置的`applySettings`在2.x场景预检中增加了有限重力、数量上限，以及`WorldGasSettings`已能表示的单次充放气、过充恢复、漏气、自动充气和气嘴放气位置。预检仍用完整`PhysicsSettings`对照阻止其它未映射字段变化；所有气体值再经现有`makeGasSettings`验证，之后在候选World上更新气体参数，只有场景步进成功才提交。气压与环境介质仍不走这条即时更新路径，保持拒绝；Q71、全局柔软度和球皮外力也未在本批映射。
+
+真实round定向门`FixedSceneFrameTests.testRuntimeGravityAndGasSettingsReachTheCommittedWorld`把单次充气量加倍，核对下一次实际进气量加倍并确认柔软度更新抛错后状态不变，1/1通过；与固定场景全组、App候选全组合跑49/49通过。原始输出`math/world2-runtime-gas-settings-short.log`、`math/world2-runtime-settings-adjacent.log`。初版断言在默认过充恢复开启时把同时发生的扣减也算作进气，失败后把夹具的恢复滑块固定为0，仅隔离待测的进气参数，未修改产品实现。完整设置页与App真实运行仍未测。

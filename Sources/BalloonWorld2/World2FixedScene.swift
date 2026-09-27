@@ -712,6 +712,22 @@ public final class World2FixedScene {
             case let .applySettings(value):
                 var baseline = nextSettings
                 baseline.timeScale = value.timeScale
+                baseline.gravity = value.gravity
+                baseline.maxBalloonCount = value.maxBalloonCount
+                baseline.singleInflateVolume = value.singleInflateVolume
+                baseline.singleDeflateVolume = value.singleDeflateVolume
+                baseline.singlePuffSmoothingDuration = value.singlePuffSmoothingDuration
+                baseline.majorChangeTransitionDuration = value.majorChangeTransitionDuration
+                baseline.allowOverInflation = value.allowOverInflation
+                baseline.overInflationRecoverySlider = value.overInflationRecoverySlider
+                baseline.overInflationRecoveryLocation = value.overInflationRecoveryLocation
+                baseline.skinLeakEnabled = value.skinLeakEnabled
+                baseline.skinLeakRate = value.skinLeakRate
+                baseline.nozzleLeakEnabled = value.nozzleLeakEnabled
+                baseline.nozzleLeakRate = value.nozzleLeakRate
+                baseline.autoInflateRate = value.autoInflateRate
+                baseline.autoTieOnInflate = value.autoTieOnInflate
+                baseline.deflatePlacement = value.deflatePlacement
                 baseline.handRotationOptions = value.handRotationOptions
                 baseline.reduceSolverIterationsWhenOverloaded = value.reduceSolverIterationsWhenOverloaded
                 baseline.globalSizeScale = value.globalSizeScale
@@ -725,9 +741,11 @@ public final class World2FixedScene {
                 baseline.retreatFrontEnabled = value.retreatFrontEnabled
                 baseline.retreatBehindEnabled = value.retreatBehindEnabled
                 baseline.retreatBehindProbability = value.retreatBehindProbability
-                guard value.timeScale.isFinite, baseline == value else {
-                    throw SceneError.unsupportedCommand("only timeScale, Q62, Q65, N3 boundary mode, retreat and future-birth size settings are mapped")
+                guard value.timeScale.isFinite, value.gravity.isFinite, value.maxBalloonCount > 0,
+                      baseline == value else {
+                    throw SceneError.unsupportedCommand("settings change includes an unmapped physical parameter")
                 }
+                _ = try World2ProductProbe.makeGasSettings(value, allowContentSpecies: true)
                 nextSettings = value
             case .setOverloaded: break
             case .setLayer(let ids, let layer, _):
@@ -853,6 +871,9 @@ public final class World2FixedScene {
         var nextRetreatEpisodes = retreatEpisodes
         var nextRetreatUnreadable = retreatEpisodeUnreadable
         var candidate = world
+        if nextSettings != settings {
+            candidate.setGasSettings(try World2ProductProbe.makeGasSettings(nextSettings, allowContentSpecies: true))
+        }
         var nextBodies = sceneBodies
         var nextIndex = indexByID
         var candidateNextID = nextID

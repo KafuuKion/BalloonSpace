@@ -4,6 +4,35 @@ import BalloonCore
 @testable import BalloonWorld2
 
 final class FixedSceneFrameTests: XCTestCase {
+    func testRuntimeGravityAndGasSettingsReachTheCommittedWorld() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        settings.singlePuffSmoothingDuration = 0
+        settings.overInflationRecoverySlider = 0
+        let baseline = try World2FixedScene(bodies: [.init(id: 1, asset: asset)], settings: settings)
+        let changed = try World2FixedScene(bodies: [.init(id: 1, asset: asset)], settings: settings)
+        let initialMoles = baseline.snapshot().bodies[0].totalMoles
+        _ = try baseline.step(realElapsed: 0, commands: [.inflate(id: 1, mode: .once, cursor: nil)])
+        let standard = try baseline.step(realElapsed: 1.0 / 240.0)
+
+        var update = settings
+        update.gravity = 1.23
+        update.maxBalloonCount += 1
+        update.singleInflateVolume *= 2
+        _ = try changed.step(realElapsed: 0, commands: [.applySettings(update),
+                                                       .inflate(id: 1, mode: .once, cursor: nil)])
+        let after = try changed.step(realElapsed: 1.0 / 240.0)
+        XCTAssertEqual(after.bodies[0].totalMoles - initialMoles,
+                       2 * (standard.bodies[0].totalMoles - initialMoles), accuracy: 1e-10)
+
+        var unsupported = update
+        unsupported.softness = 55
+        let before = changed.snapshot()
+        XCTAssertThrowsError(try changed.step(realElapsed: 0, commands: [.applySettings(unsupported)]))
+        XCTAssertEqual(changed.snapshot().bodies[0].totalMoles, before.bodies[0].totalMoles)
+    }
+
     func testExperimentalIslandCommitOptInAdvancesARealRoundWhileDefaultRemainsOff() throws {
         let asset = try roundAsset()
         var settings = PhysicsSettings()
