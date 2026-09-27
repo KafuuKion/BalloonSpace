@@ -869,6 +869,30 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
             progressHandle?.write(Data((line + "\n").utf8))
             progressHandle?.synchronizeFile()
         }
+        let vertexLog = ProcessInfo.processInfo.environment["P3LF_Q82_CYCLE_VERTEX_LOG"]
+        func vertexCheckpoint(phase: String, second: Int) throws -> [String: Any] {
+            let cell = try XCTUnwrap(world.gas.cell(0))
+            let fills = try XCTUnwrap(world.localFills[0]).state.fill
+            let positions = world.bodies[0].kernel.state.positions.prefix(asset.vertexCount)
+            return ["phase": phase, "second": second, "moles": cell.moles,
+                    "regionFills": fills,
+                    "vertices": positions.map { ["x": $0.x, "y": $0.y] }]
+        }
+        var vertexCheckpoints: [[String: Any]] = []
+        func writeVertexCheckpoints() throws {
+            guard let vertexLog else { return }
+            let payload: [String: Any] = ["shape": shape, "boundaryCount": asset.vertexCount,
+                                          "substeps": substeps,
+                                          "objectiveMaterialDamping": objectiveMaterialDamping,
+                                          "triangleSeedRetry": configuration.q82TriangleSeedRetryFromCommittedStart,
+                                          "frames": vertexCheckpoints]
+            let data = try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys])
+            try data.write(to: URL(fileURLWithPath: vertexLog), options: .atomic)
+        }
+        if vertexLog != nil {
+            vertexCheckpoints.append(try vertexCheckpoint(phase: "initial", second: 0))
+            try writeVertexCheckpoints()
+        }
         func kinetic(_ value: World) -> Double {
             value.bodies.reduce(0.0) { total, body in
                 let state = body.kernel.state
@@ -961,6 +985,11 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                     let areaTarget = cell.map.state(moles: cell.moles).targetArea
                     let triangles = map.materialTriangleFill(fills, target: areaTarget)
                     record("Q82_CYCLE phase=\(phase) second=\((piece + 1) / (240 * substeps)) moles=\(cell.moles) fillMin=\(fills.min() ?? .nan) fillMax=\(fills.max() ?? .nan) regionFills=\(fills.map { String($0) }.joined(separator: ",")) triangleDelta=\(triangles.delta) triangleResidual=\(triangles.residualRelative) ledgerRatio=\(abs(residual) / max(rowMagnitude, 1e-30)) ledgerResidual=\(residual) eventWork=\(checkpointEvent) allocationDissipation=\(checkpointAllocationDissipation) allocationRelease=\(checkpointAllocationRelease) transportDissipation=\(checkpointTransportDissipation) kineticPeak=\(checkpointPeakKinetic) triangleSeedRetries=\(checkpointTriangleSeedRetries) cumulativeTriangleSeedRetries=\(cumulativeTriangleSeedRetries) cumulativeEvent=\(cumulativeEvent) cumulativeInput=\(cumulativeInput) cumulativeDissipation=\(cumulativeDissipation) cumulativeRowMagnitude=\(cumulativeRowMagnitude) cumulativeLedgerResidual=\(cumulativeLedgerResidual) cumulativeAllocationDissipation=\(cumulativeAllocationDissipation) cumulativeAllocationRelease=\(cumulativeAllocationRelease)")
+                    if vertexLog != nil {
+                        vertexCheckpoints.append(try vertexCheckpoint(phase: phase,
+                            second: (piece + 1) / (240 * substeps)))
+                        try writeVertexCheckpoints()
+                    }
                     XCTAssertTrue(triangles.bracketOK && triangles.residualRelative <= 1e-6)
                     checkpointKinetic = currentKinetic
                     checkpointPotential = currentPotential
