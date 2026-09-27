@@ -124,3 +124,9 @@ GCD3的0.5m/s运动round贴住参数对照也已完成，`G_PRODUCT_COMPARE_PIN=
 独立性能检查点`29dc1b0`已并入当前分支`db362f3`，并把原型`Kernel.swift`的同一增量同步到Package。它对相同K0稀疏因子一次传入全部Schur右端列，替换每列一次`SparseSolve`；未改变线性方程、接触门或CCD判据。优化构建同条件C2G3 161帧墙钟20.48s降到16.47s，回代7.752s降到3.960s，已提交段CPU18.898s降到14.956s，0拆分、0失败outer；最终原型11项定向门11/11，详细剖析及原始日志见`phase3-p3g-connections-2026-09-26/README.md`。同步Package后编译并跑恢复及Q10相邻短门2/2，原始输出`math/c2g-batched-package-short.log`。
 
 CCD约6.63s现为最大成本；161帧仍需16.47s，远非实时。三球中间气嘴宽6.91mm仍高于5.46mm目标。此批只是等价计算提速，不是P3-G产品证书或默认连接参数裁定。
+
+## N4圆球首段残差的只读拆解
+
+在`Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift`的`testN4GasMassResidualMatchesUnchangedGasAndPlainControls`中，临时于`advanceSegment`返回后逐岛打印`storedStart`、`storedEnd`、动能首末值、输入、耗散、冻结损失与`ledgerResidual`。测试探针编译运行1/1通过，原始全量输出保存在`math/n4-plain-row-probe.log`；临时打印和后续三段探查代码已移除，正式测试源码保持原样。复核时在该测试的`return zip(piece.islandEnergy, piece.islandKinetic)`前打印`piece.islandEnergy[index]`、`piece.islandKinetic[index]`的上述字段即可重建。三段探查未得到已提交段，不作为结论。
+
+在无气体、零重力、两只round初速0.2m/s的首个1/240s段，每只round的储能从约`2.343473e-4J`降到`1.221447e-6J`，动能约`5.600000e-5→5.600031e-5J`，已记耗散约`1.008197e-5J`，无输入，残差约`-2.230436e-4J`；失败薄条岛冻结损失`0.025J`恰抵其动能降幅，残差0。故round残差主要伴随首段约`2.331259e-4J`的储能释放，且在未注册气体对照中已存在；不能归因于新增的换气或逐岛归属。是否属于隐式Euler离散损失、初始非平衡形态或遗漏的既有账口，仍需用针对当前参考形态的能量变化与二阶余项核对；本读数不证明绝对残差可接受。N4产品自动入口继续关闭。
