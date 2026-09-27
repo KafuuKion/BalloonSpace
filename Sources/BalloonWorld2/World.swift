@@ -5160,6 +5160,9 @@ struct World {
         windowIntervals.remove(at: index)
         pendingWindowResamples.remove(at: index)
         pendingWindowResampleByBody.remove(at: index)
+        // Retreat state stores current window-table indices. Preserve surviving blockers through compaction and drop
+        // only the removed window; otherwise an old blocker silently becomes the next window at the same index.
+        retreat.removeWindow(at: index)
         for body in bodies.indices { pairAdmitted[body].remove(at: external) }
         windowDeferrals = windowDeferrals.compactMap { deferral in
             guard deferral.external != external else { return nil }
@@ -5172,6 +5175,14 @@ struct World {
         pairEvents = []
         pairFilter.transitions = []
         retreat.lastReadings = []
+    }
+
+    /// Restore current window-table indices for an active retreat after product identity reconciliation.
+    mutating func setRetreatBlockers(_ blockers: [Int], body: Int) -> Bool {
+        guard retreat.states.indices.contains(body), retreat.states[body].isRetreated,
+              blockers.allSatisfy({ configuration.windows.indices.contains($0) }) else { return false }
+        retreat.states[body].blockers = blockers
+        return true
     }
 
     // MARK: Segment advance
@@ -8847,6 +8858,17 @@ struct WorldRetreat {
         commands = Array(repeating: [], count: bodyCount)
         pendingDisabled = Array(repeating: nil, count: bodyCount)
         holds = Array(repeating: nil, count: bodyCount)
+    }
+
+    mutating func removeWindow(at index: Int) {
+        for body in states.indices {
+            states[body].blockers = states[body].blockers.compactMap {
+                $0 == index ? nil : ($0 > index ? $0 - 1 : $0)
+            }
+            states[body].compressionBlockers = states[body].compressionBlockers.compactMap {
+                $0 == index ? nil : ($0 > index ? $0 - 1 : $0)
+            }
+        }
     }
 }
 

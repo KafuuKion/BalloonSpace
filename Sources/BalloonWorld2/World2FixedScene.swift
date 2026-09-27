@@ -1152,6 +1152,8 @@ public final class World2FixedScene {
                 try Self.updateWindows(in: &candidate, ids: &nextWindowIDs, from: nextObstacles,
                                        until: candidate.obstacleTime + advanced, discontinuity: nextDiscontinuity)
             }
+            try Self.rebindRetreatBlockers(in: &candidate, bodies: nextBodies, windowIDs: nextWindowIDs,
+                                           episodes: nextRetreatEpisodes)
             let outcome = World2SeedDeferralRetry.run(
                 world: &candidate, dt: advanced, substeps: substeps,
                 gravity: Vec2(x: 0, y: -nextSettings.gravity), settings: nextSettings,
@@ -1572,6 +1574,28 @@ public final class World2FixedScene {
             tagged.coveringWindowID = windowIDs[cover]
         }
         return tagged
+    }
+
+    /// The controller consumes current World indices. Product retreat episodes retain stable window IDs, so restore
+    /// their current indices before each physical step, including after a missing window is tracked again.
+    private static func rebindRetreatBlockers(in world: inout World, bodies: [InitialBody], windowIDs: [Int],
+                                              episodes: [BalloonID: RetreatEpisode]) throws {
+        guard world.retreat.states.count == bodies.count else {
+            throw SceneError.unsupportedCommand("retreat state does not match the committed balloons")
+        }
+        let currentIndex = Dictionary(uniqueKeysWithValues: windowIDs.enumerated().map { ($0.element, $0.offset) })
+        for (index, body) in bodies.enumerated() where world.retreat.states[index].isRetreated {
+            guard let episode = episodes[body.id] else { continue }
+            guard world.setRetreatBlockers(episode.blockerIDs.compactMap { currentIndex[$0] }, body: index) else {
+                throw SceneError.unsupportedCommand("retreat blockers cannot be rebound to the current window table")
+            }
+        }
+    }
+
+    /// Read-only short-gate inspection of the controller's actual current indices, separate from product snapshot IDs.
+    func retreatControllerBlockerIndices(for id: BalloonID) -> [Int]? {
+        guard let index = indexByID[id], world.retreat.states.indices.contains(index) else { return nil }
+        return world.retreat.states[index].blockers
     }
 
     /// Record entry ticks from retreat events committed by this frame, then drop records whose end state is not retreated.

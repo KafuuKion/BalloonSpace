@@ -229,3 +229,11 @@ Cursor提交`7a21922`已在当前高难主线与Q83 F3、F1拆分顺序及Q77有
 本主线纳入两笔Cursor提交后，快照6门、连接2门、有界后备档2门和F3五门合跑15/15，原始输出`math/snapshot-bounded-integration-short.log`，其中稳定窗口身份门在合并态通过。此合跑验证源码交叉处的短门，不包含App画面或全量红控。
 
 仍未改的边界：App权威快照仍是1.x；Q71覆盖和液体液面仍拒绝；控制器的`crowded`仍恒为false，拥挤度不回写求解；窗口表行数和稳定ID表对不上时仍整份拒绝；求解器退避状态仍持有旧窗口索引，诊断读回正确不自动修复求解器的实际返回时序；N4自动入口关闭。
+
+## 退避求解器窗口索引随稳定身份恢复
+
+上一节只修产品诊断。求解器的`P3RetreatState.blockers`和`compressionBlockers`仍是当前窗口表的整数索引。移除前面的窗口时，幸存阻挡窗的旧索引可能指向后一扇不相关窗口，影响控制器判断返回普通层。现在`World.removeWindow(at:)`调用`WorldRetreat.removeWindow(at:)`，对两组索引同步删除移除项、压紧更高项。产品层保留进入退避时的稳定窗口ID，每次更新窗口表后、求解前，把仍追踪的阻挡窗重绑到当前索引；原ID暂时缺席时控制器索引为空，原ID重新追踪时恢复。窗口表与球表不一致时整帧拒绝，没有半提交。
+
+短门在真实round遮盖退避场景复用上一节的窗口10、20、30。初始控制器索引[1]对应稳定ID20；移除前窗10后为[0]；目标20缺席时为[]；20以新位置重新插入后为[1]。产品诊断全程仍记录阻挡ID20。辅助门直接核对阻挡和挤压阻挡两组索引逐次压紧与删除。命令：`CLANG_MODULE_CACHE_PATH=/private/tmp/balloon-bounded-clang SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/balloon-bounded-spm-cache swift test --disable-sandbox --jobs 2 --scratch-path /private/tmp/balloon-bounded-build --filter 'World2SnapshotReadbackTests/testRetreatBlockerIdentity|SeedDeferralRetryTests/testRemovedWindowReindexes'`。原始输出`math/retreat-controller-window-rebind-short.log`，XCTest2/2，0失败，退出码0；`scripts/dev/check-world2-snapshot.sh`确认七份World源码镜像一致。
+
+这证明求解器索引与当前追踪表一致，尚未测最短停留后的真实返回时序、长时间拖移及App画面。拥挤触发仍恒为false，N4默认入口仍关闭，App权威循环仍是1.x。上一节「求解器仍持有旧窗口索引」是修复前的历史状态，以本节为准。

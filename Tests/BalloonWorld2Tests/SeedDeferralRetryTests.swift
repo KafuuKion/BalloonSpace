@@ -1136,6 +1136,22 @@ final class SeedDeferralRetryTests: XCTestCase {
         XCTAssertLessThan(piece.releaseEnergy, 0)
     }
 
+    func testRemovedWindowReindexesRetreatAndCompressionBlockers() throws {
+        var retreat = WorldRetreat(bodyCount: 1, seed: 0)
+        retreat.states[0].reason = .squeeze
+        retreat.states[0].blockers = [1, 2]
+        retreat.states[0].compressionBlockers = [1, 2]
+        retreat.removeWindow(at: 0)
+        XCTAssertEqual(retreat.states[0].blockers, [0, 1])
+        XCTAssertEqual(retreat.states[0].compressionBlockers, [0, 1])
+        retreat.removeWindow(at: 0)
+        XCTAssertEqual(retreat.states[0].blockers, [0])
+        XCTAssertEqual(retreat.states[0].compressionBlockers, [0])
+        retreat.removeWindow(at: 0)
+        XCTAssertEqual(retreat.states[0].blockers, [])
+        XCTAssertEqual(retreat.states[0].compressionBlockers, [])
+    }
+
     func testN4InsertedWindowSeparationSourceBelongsToOverlappedBody() throws {
         var first = try strip()
         for p in 5..<10 { first.state.velocities[p] = Vec2(x: 0, y: -10) }

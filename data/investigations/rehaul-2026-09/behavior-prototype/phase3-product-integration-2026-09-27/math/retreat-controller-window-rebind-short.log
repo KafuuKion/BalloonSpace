@@ -1,0 +1,103 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+Building for debugging...
+[0/12] Write sources
+[2/12] Write swift-version--58304C5D6DBC2206.txt
+[4/8] Emitting module BalloonWorld2
+[5/8] Compiling BalloonWorld2 World.swift
+[6/11] Compiling BalloonWorld2 World2FixedScene.swift
+[7/11] Compiling BalloonWorld2 World2ProductProbe.swift
+[8/11] Compiling BalloonWorld2 WorldProductReadings.swift
+[9/20] Emitting module BalloonSpace
+[10/20] Compiling BalloonSpace World2BackendCandidate.swift
+[11/20] Compiling BalloonSpace World2ProductSmoke.swift
+[12/21] Compiling BalloonSpace WorldPersistence.swift
+[12/21] Write Objects.LinkFileList
+[13/21] Linking BalloonSpace
+[15/25] Compiling BalloonSpaceTests ConnectionRestorationTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:627:13: warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 625 |                  y: s * point.x + c * point.y + 0.1)
+ 626 |         }
+ 627 |         var world = try World(bodies: [posed], configuration: WorldConfiguration(boundaryDrag: .decision270))
+     |             `- warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 628 |         guard let recovered = world.recoveryPose(body: 0) else { return XCTFail("missing rigidly posed reference") }
+ 629 |         XCTAssertEqual(recovered.count, posed.state.positions.count)
+[16/25] Compiling BalloonSpaceTests CustomGasTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:627:13: warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 625 |                  y: s * point.x + c * point.y + 0.1)
+ 626 |         }
+ 627 |         var world = try World(bodies: [posed], configuration: WorldConfiguration(boundaryDrag: .decision270))
+     |             `- warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 628 |         guard let recovered = world.recoveryPose(body: 0) else { return XCTFail("missing rigidly posed reference") }
+ 629 |         XCTAssertEqual(recovered.count, posed.state.positions.count)
+[17/25] Compiling BalloonSpaceTests DisplayReconfigurationTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:627:13: warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 625 |                  y: s * point.x + c * point.y + 0.1)
+ 626 |         }
+ 627 |         var world = try World(bodies: [posed], configuration: WorldConfiguration(boundaryDrag: .decision270))
+     |             `- warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 628 |         guard let recovered = world.recoveryPose(body: 0) else { return XCTFail("missing rigidly posed reference") }
+ 629 |         XCTAssertEqual(recovered.count, posed.state.positions.count)
+[18/25] Compiling BalloonWorld2Tests SeedDeferralRetryTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:627:13: warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 625 |                  y: s * point.x + c * point.y + 0.1)
+ 626 |         }
+ 627 |         var world = try World(bodies: [posed], configuration: WorldConfiguration(boundaryDrag: .decision270))
+     |             `- warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 628 |         guard let recovered = world.recoveryPose(body: 0) else { return XCTFail("missing rigidly posed reference") }
+ 629 |         XCTAssertEqual(recovered.count, posed.state.positions.count)
+[19/25] Emitting module BalloonWorld2Tests
+[20/28] Compiling BalloonWorld2Tests World2SnapshotReadbackTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldProductWallReadingsTests.swift:15:13: warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+13 |         let outline = kernel.state.positions.prefix(asset.vertexCount)
+14 |         let left = outline.map(\.x).min()!
+15 |         let right = outline.map(\.x).max()!
+   |             `- warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+16 |         let gap = SelfContactBarrier.activationDistance * 0.5
+17 |         var settings = PhysicsSettings()
+[21/28] Compiling BalloonWorld2Tests WorldConstructionSmokeTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldProductWallReadingsTests.swift:15:13: warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+13 |         let outline = kernel.state.positions.prefix(asset.vertexCount)
+14 |         let left = outline.map(\.x).min()!
+15 |         let right = outline.map(\.x).max()!
+   |             `- warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+16 |         let gap = SelfContactBarrier.activationDistance * 0.5
+17 |         var settings = PhysicsSettings()
+[22/28] Compiling BalloonWorld2Tests WorldProductWallReadingsTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldProductWallReadingsTests.swift:15:13: warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+13 |         let outline = kernel.state.positions.prefix(asset.vertexCount)
+14 |         let left = outline.map(\.x).min()!
+15 |         let right = outline.map(\.x).max()!
+   |             `- warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+16 |         let gap = SelfContactBarrier.activationDistance * 0.5
+17 |         var settings = PhysicsSettings()
+[22/29] Applying BalloonSpace
+[24/29] Emitting module BalloonSpaceTests
+[28/32] Compiling BalloonSpaceTests PersistenceAndIPCTests.swift
+[29/32] Compiling BalloonSpaceTests World2BackendCandidateTests.swift
+[30/32] Compiling BalloonSpaceTests World2ProductSmokeTests.swift
+[30/32] Write Objects.LinkFileList
+[31/32] Linking BalloonSpacePackageTests
+Build complete! (29.17s)
+Test Suite 'Selected tests' started at 2026-09-27 15:57:25.891.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 15:57:25.907.
+Test Suite 'SeedDeferralRetryTests' started at 2026-09-27 15:57:25.907.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testRemovedWindowReindexesRetreatAndCompressionBlockers]' started.
+Test Case '-[BalloonWorld2Tests.SeedDeferralRetryTests testRemovedWindowReindexesRetreatAndCompressionBlockers]' passed (0.006 seconds).
+Test Suite 'SeedDeferralRetryTests' passed at 2026-09-27 15:57:25.918.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.006 (0.011) seconds
+Test Suite 'World2SnapshotReadbackTests' started at 2026-09-27 15:57:25.918.
+Test Case '-[BalloonWorld2Tests.World2SnapshotReadbackTests testRetreatBlockerIdentitySurvivesEarlierRemovalBlockerRemovalAndReturn]' started.
+Test Case '-[BalloonWorld2Tests.World2SnapshotReadbackTests testRetreatBlockerIdentitySurvivesEarlierRemovalBlockerRemovalAndReturn]' passed (13.928 seconds).
+Test Suite 'World2SnapshotReadbackTests' passed at 2026-09-27 15:57:39.847.
+	 Executed 1 test, with 0 failures (0 unexpected) in 13.928 (13.929) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 15:57:39.847.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 13.935 (13.940) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 15:57:39.847.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 13.935 (13.956) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
