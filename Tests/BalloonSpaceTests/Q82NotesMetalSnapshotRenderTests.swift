@@ -25,12 +25,17 @@ final class Q82NotesMetalSnapshotRenderTests: XCTestCase {
             throw XCTSkip("Metal设备不可用")
         }
         let phase = "data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27"
-        let inputURL = root.appendingPathComponent("\(phase)/data/q82-product-scale-boundary.json")
+        let inputURL = ProcessInfo.processInfo.environment["P3LF_Q82_RENDER_BOUNDARY_INPUT"]
+            .map { URL(fileURLWithPath: $0) }
+            ?? root.appendingPathComponent("\(phase)/data/q82-product-scale-boundary.json")
         let meshURL = root.appendingPathComponent(".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/assets/notes/notes.balloonmesh")
-        let outputURL = root.appendingPathComponent("\(phase)/screenshots")
+        let outputBaseURL = ProcessInfo.processInfo.environment["P3LF_Q82_RENDER_OUTPUT_PREFIX"]
+            .map { URL(fileURLWithPath: $0) }
+            ?? root.appendingPathComponent("\(phase)/screenshots/q82-notes-metal-snapshot-diagnostic")
         let input = try JSONDecoder().decode(BoundaryFile.self, from: Data(contentsOf: inputURL))
+        let frames = input.frames.filter { [0, 60, 120].contains($0.piece) }
         let asset = try BalloonMeshAsset.load(Data(contentsOf: meshURL))
-        XCTAssertEqual(input.frames.map(\.piece), [0, 60, 120])
+        XCTAssertEqual(frames.map(\.piece), [0, 60, 120])
         XCTAssertEqual(input.boundaryCount, asset.vertexCount)
         renderer.register(asset: asset)
 
@@ -39,14 +44,14 @@ final class Q82NotesMetalSnapshotRenderTests: XCTestCase {
         descriptor.usage = [.renderTarget, .shaderRead]
         descriptor.storageMode = .shared
         let texture = try XCTUnwrap(device.makeTexture(descriptor: descriptor))
-        let allPoints = input.frames.flatMap(\.vertices)
+        let allPoints = frames.flatMap(\.vertices)
         let minX = try XCTUnwrap(allPoints.map(\.x).min()), maxX = try XCTUnwrap(allPoints.map(\.x).max())
         let minY = try XCTUnwrap(allPoints.map(\.y).min()), maxY = try XCTUnwrap(allPoints.map(\.y).max())
         let span = max(maxX - minX, maxY - minY) * 1.12
         let origin = Vector2(x: (minX + maxX - span) * 0.5, y: (minY + maxY - span) * 0.5)
 
-        try FileManager.default.createDirectory(at: outputURL, withIntermediateDirectories: true)
-        for frame in input.frames {
+        try FileManager.default.createDirectory(at: outputBaseURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        for frame in frames {
             XCTAssertEqual(frame.vertices.count, asset.loops[0].count)
             let boundary = frame.vertices.map { Vector2(x: $0.x, y: $0.y) }
             let points = boundary.map { SIMD2(Float($0.x), Float($0.y)) }
@@ -128,7 +133,7 @@ final class Q82NotesMetalSnapshotRenderTests: XCTestCase {
                                     CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue)),
                                 provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)!
             let png = try XCTUnwrap(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
-            let path = outputURL.appendingPathComponent("q82-notes-metal-snapshot-diagnostic-\(frame.piece).png")
+            let path = URL(fileURLWithPath: "\(outputBaseURL.path)-\(frame.piece).png")
             try png.write(to: path)
             print("Q82_METAL_PNG piece=\(frame.piece) path=\(path.path) bytes=\(png.count)")
         }

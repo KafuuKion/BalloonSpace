@@ -1,0 +1,30 @@
+[0/1] Planning build
+Building for debugging...
+[0/12] Write sources
+[2/12] Write swift-version--58304C5D6DBC2206.txt
+[4/8] Emitting module BalloonSpaceTests
+[5/8] Compiling BalloonSpaceTests Q82NotesMetalSnapshotRenderTests.swift
+[6/8] Emitting module BalloonWorld2Tests
+[7/8] Compiling BalloonWorld2Tests WorldLocalFillIntegrationTests.swift
+[7/9] Write Objects.LinkFileList
+[8/9] Linking BalloonSpacePackageTests
+Build complete! (3.13s)
+Test Suite 'Selected tests' started at 2026-09-28 02:10:49.039.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-28 02:10:49.042.
+Test Suite 'Q82NotesMetalSnapshotRenderTests' started at 2026-09-28 02:10:49.042.
+Test Case '-[BalloonSpaceTests.Q82NotesMetalSnapshotRenderTests testRenderCommittedBoundaryFramesThroughBalloonRenderer]' started.
+2026-09-28 02:10:49.159 xctest[56713:46453521] BalloonRenderMesh: 3个三角形三种扇心都无法避免翻转（形状顶点数267，细分级2）
+Test Case '-[BalloonSpaceTests.Q82NotesMetalSnapshotRenderTests testRenderCommittedBoundaryFramesThroughBalloonRenderer]' passed (0.453 seconds).
+Test Suite 'Q82NotesMetalSnapshotRenderTests' passed at 2026-09-28 02:10:49.496.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.453 (0.453) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-28 02:10:49.496.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.453 (0.454) seconds
+Test Suite 'Selected tests' passed at 2026-09-28 02:10:49.496.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.453 (0.456) seconds
+Q82_METAL_PNG piece=0 path=~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/screenshots/q82-notes-metal-objective-damping-0.png bytes=184956
+Q82_METAL_PNG piece=60 path=~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/screenshots/q82-notes-metal-objective-damping-60.png bytes=268423
+Q82_METAL_PNG piece=120 path=~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/screenshots/q82-notes-metal-objective-damping-120.png bytes=351873
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

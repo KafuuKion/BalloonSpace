@@ -14,9 +14,11 @@ import matplotlib.pyplot as plt
 
 def load(path: Path) -> dict[int, list[tuple[float, float]]]:
     data = json.loads(path.read_text())
+    required_pieces = {0, 60, 120}
     return {
         frame["piece"]: [(point["x"], point["y"]) for point in frame["vertices"]]
         for frame in data["frames"]
+        if frame["piece"] in required_pieces
     }
 
 
@@ -51,6 +53,12 @@ def main() -> None:
     parser.add_argument("local", type=Path)
     parser.add_argument("ordinary", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--local-label", default="Q82 local")
+    parser.add_argument("--ordinary-label", default="ordinary")
+    parser.add_argument(
+        "--title",
+        default="Committed notes boundary: Q82 vs ordinary, rigid motion removed",
+    )
     args = parser.parse_args()
     local = load(args.local)
     ordinary = load(args.ordinary)
@@ -64,8 +72,8 @@ def main() -> None:
         local_points = align(local[piece], local[0])
         ordinary_points = align(ordinary[piece], ordinary[0])
         aligned_frames.extend((local_points, ordinary_points))
-        draw(axis, local_points, "#c98a22", "Q82 local", fill=True)
-        draw(axis, ordinary_points, "#417cae", "ordinary", fill=True)
+        draw(axis, local_points, "#c98a22", args.local_label, fill=True)
+        draw(axis, ordinary_points, "#417cae", args.ordinary_label, fill=True)
         axis.set_title(f"t = {piece / 240:.2f} s")
         axis.set_aspect("equal")
         axis.axis("off")
@@ -76,7 +84,7 @@ def main() -> None:
         axis.set_xlim(min(xs) - pad, max(xs) + pad)
         axis.set_ylim(min(ys) - pad, max(ys) + pad)
     axes[0].legend(loc="upper left", frameon=False)
-    figure.suptitle("Committed notes boundary: Q82 vs ordinary, rigid motion removed", fontsize=12)
+    figure.suptitle(args.title, fontsize=12)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(args.output, dpi=180)
     plt.close(figure)

@@ -2,6 +2,8 @@
 
 ## 2026-09-28新增检查点与待裁决边界
 
+新增可供需求方目检的Q82同帧诊断：旋转不变黏性notes真实World前120段1/1、157.525秒，顶点原始`data/q82-objective-damping-local-gas-boundary.json`；旧版`data/q82-product-scale-boundary.json`。旧新最佳拟合刚体角在0.25秒为-112.058°/+1.448°，0.5秒为+94.335°/+1.931°；去掉刚体运动后0.5秒同顶点差均方根3.904mm，数据`math/q82-objective-damping-vs-old-motion-short.log`，处理脚本`scripts/q82_motion_metrics.py`及`scripts/q82_compare_boundaries.py`。同一产品Metal离屏绘制器两版各1/1，0.5秒PNG为`screenshots/q82-notes-metal-old-damping-120.png`和`q82-notes-metal-objective-damping-120.png`；同坐标去掉刚体运动的叠图为`screenshots/q82-notes-old-vs-objective-damping-aligned-first-half-second.png`。离屏渲染根据真实边界计算逐顶点伸长、区域形状和气嘴，但压力、气量及交互字段仍是占位，图片分别独立取景，不能按像素尺寸比较，也不是App现场画面。候选明显减少整体转动，仍必须等完整LF12、真实App及其他形状，再让需求方裁决是否采用；当前不要默改默认。
+
 当前HEAD至少`dcdbc98`，仍须接手时复核。旋转不变黏性的notes主动充气前60个物理段1/1、74.005秒，末气量及44区fill与旧黏性相同，逐三角面积残差0；末角动量从旧黏性`-1.897162e-4`降至`1.461988e-8kg·m²/s`，动能从`0.001536039`降至`0.000002161374J`。旧路径参考短门1/1、0.688秒。原始`math/q82-objective-damping-local-gas-60-{progress,xctest}.log`及`math/q82-objective-damping-default-reference-short.log`。首次同名气体测试因把资产目录错指到主工作树，0.246秒报缺`notes.balloonmesh`；重跑复用了同名XCTest日志，首次失败原始文件已被覆盖，仅保留本记录，不能算物理失败。已用实际颈部链工作树资产路径重跑并通过。
 
 已从当前源码启动notes候选完整24秒真实充放气长门，独立scratch`/private/tmp/balloon-q82-objective-cycle-20260928`，环境`P3LF_Q82_CYCLE_OBJECTIVE_DAMPING=1`，原始`math/q82-notes-objective-full-cycle-{progress,xctest}.log`。不打断。待`Q82_CYCLE_END`及XCTest终点后按Q82证据中的LF12行和、材料事件功、停止输入动能、逐三角偏移核算。旧黏性失败复跑`math/q82-notes-failure-replay-{progress,xctest}.log`也仍独立进行；它的旧二进制不含新的`localFillDetail`分阶段原因。上述长门未完前，不能让Cursor凭60段读数启用候选，更不能把Q82或N4自动入口改成产品默认。若新候选完成且仍超过正式门或画面异常，请按下方裁决列表准备同帧截图、失败行、预计重设计工作量，再向需求方询问是否调整2.0.0发行范围。

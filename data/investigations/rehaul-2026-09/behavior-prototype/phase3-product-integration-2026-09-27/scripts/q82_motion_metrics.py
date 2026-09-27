@@ -10,11 +10,15 @@ from pathlib import Path
 
 def load(path: Path) -> dict[int, list[tuple[float, float]]]:
     raw = json.loads(path.read_text())
+    required_pieces = {0, 60, 120}
     frames = {
         row["piece"]: [(point["x"], point["y"]) for point in row["vertices"]]
         for row in raw["frames"]
+        if row["piece"] in required_pieces
     }
-    if sorted(frames) != [0, 60, 120] or any(len(points) != raw["boundaryCount"] for points in frames.values()):
+    if not required_pieces.issubset(frames) or any(
+        len(points) != raw["boundaryCount"] for points in frames.values()
+    ):
         raise ValueError(f"invalid boundary snapshots: {path}")
     return frames
 
