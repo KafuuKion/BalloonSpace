@@ -100,6 +100,17 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                     continue
                 }
                 XCTAssertNotNil(world.localFills[0])
+                var ledgerWorld = try self.world(asset: asset, ledger: true)
+                try ledgerWorld.enableLocalFill(map, body: 0)
+                ledgerWorld.gasInflateOnce(body: 0)
+                guard case .committed(let ledgerPiece) = ledgerWorld.advanceSegment(
+                    h: 1.0 / 240.0, gravity: .zero, splitDepth: 0
+                ) else {
+                    XCTFail("\(shape) neck-chain ledger segment did not commit")
+                    continue
+                }
+                XCTAssertTrue(ledgerPiece.gasInputWork.isFinite, "\(shape) mole work")
+                XCTAssertTrue(ledgerPiece.localFillEventWork.isFinite, "\(shape) material event work")
             } catch {
                 XCTFail("\(shape): \(error)")
             }

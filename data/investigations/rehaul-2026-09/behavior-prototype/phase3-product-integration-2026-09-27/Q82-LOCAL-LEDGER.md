@@ -19,3 +19,5 @@
 原始短门日志：`math/q82-local-ledger-adjacent-short.log`。过滤测试为`WorldLocalFillIntegrationTests/testOptInNotesLocalFillBooksMoleAndReferenceWork`及`testOptInNotesLocalFillCommitsWithGasAndKeepsDefaultOff`，前者打印`Q82_LEDGER`原始行。逐三角偏移和面积的独立原始数据在`Q82-GATE-PREP.md`所列三份120段日志。Q71颈部时序或环境设置与局部填充同段变更时，规定输入功的联动尚未做专门验收；Q73对已登记局部充盈球的尺寸替换仍明确拒绝。以上限制在完整产品循环接线前必须处理。
 
 初始材料参考登记改动还以独立颈部链七形状的World首段短门复验，1/1通过、测试16.405秒、退出码0；原始命令和输出见`math/q82-ledger-seven-shape-registration-short.log`。面积目标修正后，七形状登记、notes局部账本、默认关闭相邻门合跑3/3、17.415秒，日志`math/q82-ledger-adjacent-after-fix-short.log`。这些仍只覆盖首段，不是七形状账本证书。
+
+另以颈部链七形状各自外部资产开启账本，逐球登记局部地图、输入一次气体并提交第一个1/240秒物理段，检查气量功与局部材料事件功均为有限数。过滤测试1/1，测试27.309秒、退出码0，原始日志`math/q82-ledger-seven-shape-first-piece-short.log`。这是七形状首段可提交及有限账本门，未证明账本残差界、长轨迹、充放气循环或最终画面。

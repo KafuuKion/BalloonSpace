@@ -1,5 +1,7 @@
 # BalloonSpace 项目状态
 
+2026-09-27Q82七形状首段账本短门：颈部链七形状各以外部资产开启局部充盈账本、登记局部地图、输入一次气体并提交首个1/240秒物理段；气量功与局部材料事件功均有限，过滤测试1/1、27.309秒。只证明首段可提交，LF12残差、完整循环、长轨迹和画面均未验。证据`phase3-product-integration-2026-09-27/Q82-LOCAL-LEDGER.md`及`math/q82-ledger-seven-shape-first-piece-short.log`。
+
 2026-09-27决策306：G连接画面验证暂用橡皮筋阻尼比0.9、激活长度1mm、贴住阻尼比0.9；现有显式双开关实验入口已使用这些值。真实App画面与完整长门继续验证，这不是2.0.0正式默认或G验收。登记于`docs/development-guide.md`，离屏对照原始数据在`phase3-product-integration-2026-09-27/README.md`的G参数两轮对照。
 
 2026-09-27产品连接显式实验入口：Luna分支`e495db7`已拣入当前高难主线`bbad627`，只有同时传`--world2-authoritative-backend`与`--world2-experimental-connections`才给2.x候选注入现有五项夹具参数。集成审查修复启动顺序：1.x连接重放待办只在完整2.x快照及存档首次成功后清除，失败回退仍可重连；屏幕重映射待办不受该清除。候选恢复与回退短门2/2；真实App启动、屏幕重映射、释放重建、真实连接行为和G产品默认仍未验收，默认1.x入口不变。证据`phase3-product-integration-2026-09-27/README.md`及`math/world2-experimental-connections-app-integration-short.log`。
