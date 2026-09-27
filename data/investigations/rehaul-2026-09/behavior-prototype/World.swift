@@ -8794,6 +8794,11 @@ extension World {
 
     // MARK: Retreat commands (design H.2 other layer sources)
 
+    mutating func setRetreatSettings(_ settings: P3RetreatSettings) {
+        discardPendingRetreatFrame()
+        configuration.retreat?.settings = settings
+    }
+
     /// Explicit layer command: `sticky` (1.x `setLayer(sticky: true)`, pin, unpin) resets every retreat cause; otherwise
     /// the ball was moved once and returns like a retreat (1.x `setLayer(sticky: false)`, `isManualOnce`; to the normal
     /// layer it only resets). Takes effect at the next piece start like `setLayer`.

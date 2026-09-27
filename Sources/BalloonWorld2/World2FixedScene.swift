@@ -270,6 +270,10 @@ public final class World2FixedScene {
         var configuration = WorldConfiguration()
         configuration.diagnostics = .none
         configuration.productIslandSeed = automaticSeedDeferralEnabled
+        var retreat = WorldRetreatConfiguration()
+        retreat.settings = Self.retreatSettings(settings)
+        configuration.retreat = retreat
+        configuration.windowSeparation = true
         configuration.balloonFriction = FrictionCoefficient.mu(slider: min(max(settings.balloonFrictionSlider, 0), 100))
         configuration.windowFriction = FrictionCoefficient.mu(slider: min(max(settings.windowFrictionSlider, 0), 100))
         let rotation = settings.effectiveHandRotationOptions
@@ -531,17 +535,29 @@ public final class World2FixedScene {
                 baseline.globalSizeScale = value.globalSizeScale
                 baseline.shapeSizeScale = value.shapeSizeScale
                 baseline.boundaryMode = value.boundaryMode
+                baseline.maxSqueezeSlider = value.maxSqueezeSlider
+                baseline.maxBalloonSqueezeSlider = value.maxBalloonSqueezeSlider
+                baseline.maxAreaDeficitSlider = value.maxAreaDeficitSlider
+                baseline.retreatCoverageThreshold = value.retreatCoverageThreshold
+                baseline.retreatCoverageHysteresis = value.retreatCoverageHysteresis
+                baseline.retreatFrontEnabled = value.retreatFrontEnabled
+                baseline.retreatBehindEnabled = value.retreatBehindEnabled
+                baseline.retreatBehindProbability = value.retreatBehindProbability
                 guard value.timeScale.isFinite, baseline == value else {
-                    throw SceneError.unsupportedCommand("only timeScale, Q62, Q65, N3 boundary mode and future-birth size settings are mapped")
+                    throw SceneError.unsupportedCommand("only timeScale, Q62, Q65, N3 boundary mode, retreat and future-birth size settings are mapped")
                 }
                 nextSettings = value
             case .setOverloaded: break
-            case let .setLayer(ids, layer, sticky):
-                guard sticky, ids.allSatisfy({ indexByID[$0] != nil }),
+            case .setLayer(let ids, let layer, _):
+                guard ids.allSatisfy({ indexByID[$0] != nil }),
                       layer == .normal || !ids.contains(where: { $0 == checkedGrabID }) else {
-                    throw SceneError.unsupportedCommand("layer change requires known IDs, sticky placement and no grabbed target")
+                    throw SceneError.unsupportedCommand("layer change requires known IDs and no grabbed target outside normal")
                 }
                 for id in ids { checkedLayers[id] = layer }
+            case let .setRetreatDisabled(id, _):
+                guard indexByID[id] != nil, !checkedRemovingIDs.contains(id) else {
+                    throw SceneError.unsupportedCommand("retreat switch requires an active ID")
+                }
             case let .addBalloon(shape, _, _, count):
                 guard count >= 0, assetsByShape[shape] != nil else {
                     throw SceneError.unsupportedCommand("birth requires a registered mesh and nonnegative count")
@@ -667,15 +683,20 @@ public final class World2FixedScene {
         if nextSettings.effectiveReduceSolverIterationsWhenOverloaded != settings.effectiveReduceSolverIterationsWhenOverloaded {
             candidate.setReduceSolverIterationsWhenOverloaded(nextSettings.effectiveReduceSolverIterationsWhenOverloaded)
         }
+        if Self.retreatInputsChanged(from: settings, to: nextSettings) {
+            candidate.setRetreatSettings(Self.retreatSettings(nextSettings))
+        }
         for command in commands {
             switch command {
             case let .setOverloaded(value): candidate.setOverloaded(value)
             case let .setLayer(ids, layer, sticky):
                 for id in ids {
                     let index = nextIndex[id]!
-                    candidate.setLayer(Self.worldLayer(layer), body: index)
+                    candidate.commandLayer(Self.worldLayer(layer), body: index, sticky: sticky)
                     nextPendingExplicitLayer[id] = PendingExplicitLayer(layer: layer, value: sticky && layer != .normal)
                 }
+            case let .setRetreatDisabled(id, disabled):
+                candidate.setRetreatDisabled(disabled, body: nextIndex[id]!)
             case let .removeBalloon(id):
                 if nextGrabID == id {
                     candidate.endHand(.grab, body: nextIndex[id]!)
@@ -1220,6 +1241,28 @@ public final class World2FixedScene {
         case .selectedDisplays: worldMode = .selectedDisplays
         }
         return WorldBoundaryScene(displays: displays.map { rectangle($0.frame) }, mode: worldMode)
+    }
+
+    private static func retreatSettings(_ settings: PhysicsSettings) -> P3RetreatSettings {
+        P3RetreatSettings(maxSqueezeSlider: settings.maxSqueezeSlider,
+                          maxBalloonSqueezeSlider: settings.maxBalloonSqueezeSlider,
+                          maxAreaDeficitSlider: settings.maxAreaDeficitSlider,
+                          coverageThreshold: settings.retreatCoverageThreshold,
+                          coverageHysteresis: settings.retreatCoverageHysteresis,
+                          frontEnabled: settings.retreatFrontEnabled,
+                          behindEnabled: settings.retreatBehindEnabled,
+                          behindProbability: settings.retreatBehindProbability)
+    }
+
+    private static func retreatInputsChanged(from old: PhysicsSettings, to new: PhysicsSettings) -> Bool {
+        old.maxSqueezeSlider != new.maxSqueezeSlider
+            || old.maxBalloonSqueezeSlider != new.maxBalloonSqueezeSlider
+            || old.maxAreaDeficitSlider != new.maxAreaDeficitSlider
+            || old.retreatCoverageThreshold != new.retreatCoverageThreshold
+            || old.retreatCoverageHysteresis != new.retreatCoverageHysteresis
+            || old.retreatFrontEnabled != new.retreatFrontEnabled
+            || old.retreatBehindEnabled != new.retreatBehindEnabled
+            || old.retreatBehindProbability != new.retreatBehindProbability
     }
 
     private static func window(_ obstacle: WindowObstacle, at time: Double) -> KinematicWindow {

@@ -871,6 +871,24 @@ final class FixedSceneFrameTests: XCTestCase {
         XCTAssertEqual(restored.pairs.map(\.state), [.admitted])
     }
 
+    func testManualOnceLayerReturnsWhenRetreatIsDisabled() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let scene = try World2FixedScene(bodies: [.init(id: 5, asset: asset)], settings: settings)
+        _ = try scene.step(realElapsed: 1.0 / 240.0,
+                           commands: [.setLayer(ids: [5], layer: .front, sticky: false)])
+        let moved = try XCTUnwrap(scene.renderSnapshotBalloons().first)
+        XCTAssertEqual(moved.layer, .front)
+        XCTAssertFalse(moved.layerIsExplicit)
+        _ = try scene.step(realElapsed: 1.0 / 240.0,
+                           commands: [.setRetreatDisabled(id: 5, disabled: true)])
+        let returned = try XCTUnwrap(scene.renderSnapshotBalloons().first)
+        XCTAssertEqual(returned.layer, .normal)
+        XCTAssertTrue(returned.retreatDisabled)
+        XCTAssertFalse(returned.layerIsExplicit)
+    }
+
     func testFrameTimeScalePauseAndInvalidMutationBatchAreAtomic() throws {
         let asset = try roundAsset()
         var settings = PhysicsSettings()

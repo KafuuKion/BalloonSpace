@@ -1,5 +1,7 @@
 # Claude Opus 5.5 2.x进展与中断恢复记录
 
+2026-09-27产品退避入口：2.x离屏场景从`PhysicsSettings`初始化P3-H退避与窗口分离势，动态设置更新、仅单次移层和逐球禁用退避已接线；单球定向1/1、相邻39/39及设置短门2/2，日志见`phase3-product-integration-2026-09-27/math/`。这尚未覆盖真实窗口动态或App权威切换。
+
 2026-09-27主线产品视觉检查点：2.x离屏场景补G连接八颗珠子的视觉链，按已提交帧推进，球窗缺席时隐藏点、原稳定ID恢复时重建；定向短门2/2，日志`phase3-product-integration-2026-09-27/math/rope-visual-short.log`。未验真实App画面，完整产品快照和App权威切换仍缺。
 
 2026-09-27主线N4合并检查点：`codex/v2-c2-g-integration-2026-09-27`按增量补丁纳入`codex/v2-n3-product-bridge-2026-09-26`的N4实现，保留C2/G共享气嘴与绑定能量路径。合并态`FixedSceneFrameTests|SeedDeferralPolicyTests|SeedDeferralRetryTests`82/82、连接及App候选相邻11/11、七份源码镜像7/7，原始日志和冲突口径见`phase3-product-integration-2026-09-27/README.md`。N4自动入口默认关闭，F3冻结窗口时序待需求方回答，round绝对残差尚未归因，未完成App权威切换或长红控。C2/G三球组合可过161帧但仍不实时，P3-D2a继续局部充盈机制搜索。需求方已接受notes和treble截图形态，再尝试一轮后置到其他高难事项之后。

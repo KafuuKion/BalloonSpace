@@ -94,3 +94,7 @@ GCD3的0.5m/s运动round贴住参数对照也已完成，`G_PRODUCT_COMPARE_PIN=
 ## G连接珠子链的2.x离屏视觉状态
 
 2.x产品场景为每根G连接按稳定带ID维护1.x的`RopeChain`八颗视觉珠子，在一帧物理状态提交后推进一次，不把珠子位置施力回气球。视觉链使用已提交端点、建连自然长度、当前松弛设置、重力、每秒0.4速度保留率和12轮单向长度投影；零子步建连可立即读到直线初态，断连删除链。球窗目标暂时缺席时快照珠子点为空，带的物理失活语义不变；同一稳定ID回来时从当前两端重建视觉链，避免把缺席期间的旧珠子错误连向新窗口。定向短门核对球球八点、断开后消失、球窗缺席为空与恢复后八点，2/2通过，原始输出`math/rope-visual-short.log`。真实App渲染、动态垂坠画面和Q10关闭/切Space事件分流尚未验收。
+
+## 2.x产品退避控制入口
+
+此前`World2FixedScene`未在构造的World里启用P3-H退避控制器，因而`setLayer(sticky:false)`的「仅单次移层」和`setRetreatDisabled`无法按产品语义提交。本批按`PhysicsSettings`的三种退避阈值、遮盖阈值/回滞、前后层开关及后层概率初始化P3退避，打开已实现的窗口分离势；`applySettings`变更这些字段时更新内核退避设置。产品命令改走`World.commandLayer`，并接入逐球`setRetreatDisabled`。真实round单球短门先单次移到前层并确认`layerIsExplicit=false`，再禁用退避，下一物理段回普通层且已提交读数为禁用，1/1通过。默认退避开启后的`FixedSceneFrameTests|World2BackendCandidateTests`为39/39通过；设置更新后单门与帧原子性门2/2，日志`math/product-retreat-adjacent.log`、`math/retreat-settings-short.log`。长动态退避、实际窗口扫入与App画面未验，完整权威切换仍不可用。
