@@ -2647,7 +2647,7 @@ public final class PhysicsWorld {
     /// 算法是坐标压缩加逐竖条归并：按所有窗口的 x 边界把区域切成竖条，
     /// 每条里把覆盖它的窗口的 y 区间排序合并，合并后的高度乘条宽就是这一条的并集面积。
     /// 复杂度 O(n² log n)，n 是普通层窗口数（几十），而且一帧只算一次（`lastWindowUnionArea`缓存）。
-    static func rectUnionArea(_ rects: [BoardRect], clippedTo bounds: BoardRect) -> Double {
+    public static func rectUnionArea(_ rects: [BoardRect], clippedTo bounds: BoardRect) -> Double {
         var clipped: [BoardRect] = []
         clipped.reserveCapacity(rects.count)
         for r in rects {

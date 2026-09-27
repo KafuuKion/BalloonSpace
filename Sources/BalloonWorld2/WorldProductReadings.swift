@@ -152,4 +152,13 @@ extension World {
             )
         }
     }
+
+    /// The readings `prepareRetreatFrame` would compute from the current committed state. Read-only.
+    func productRetreatReadings() -> [P3RetreatReadings] {
+        let external = committedExternal
+        let layout = makeLayout(bodyIndices: Array(bodies.indices), external: external)
+        let positions = islandPositions(layout: layout, bodyPositions: bodies.map { $0.kernel.state.positions },
+                                        external: external)
+        return bodies.indices.map { retreatReadings(body: $0, layout: layout, positions: positions, external: external) }
+    }
 }

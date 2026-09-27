@@ -1,0 +1,170 @@
+import Foundation
+import XCTest
+import BalloonCore
+@testable import BalloonWorld2
+
+final class World2SnapshotReadbackTests: XCTestCase {
+    func testNormalBalloonRejectsSnapshotUntilStepDurationIsMeasured() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let scene = try World2FixedScene(bodies: [.init(id: 3, asset: asset)], settings: settings)
+        let before = try XCTUnwrap(scene.renderRetreatDiagnostics().first)
+        XCTAssertEqual(before.reason, "无")
+        XCTAssertEqual(before.enteredTick, -1)
+        XCTAssertFalse(before.isRetreated)
+        XCTAssertFalse(before.releaseSatisfied)
+        XCTAssertEqual(before.verdict, "普通层，正常")
+        XCTAssertEqual(before.layer, .normal)
+        XCTAssertEqual(before.speedLimitRemaining, 0)
+        XCTAssertEqual(before.normalLayerEntryRemaining, 0)
+        XCTAssertEqual(before.crowding, 0)
+        XCTAssertEqual(before.crowdingReleaseBelow, 1)
+        XCTAssertEqual(before.coverageReleaseBelow, RetreatStateMachine.coverageReleaseThreshold(
+            threshold: settings.retreatCoverageThreshold, hysteresis: settings.retreatCoverageHysteresis))
+        XCTAssertEqual(before.allWindowOverlapLimit, P3RetreatTiming.crushReleaseMaxOverlap)
+        XCTAssertEqual(before.blockerOverlapLimit, P3RetreatTiming.squeezeReleaseMaxOverlap)
+        XCTAssertThrowsError(try scene.renderWorldSnapshot())
+        XCTAssertEqual(scene.snapshot().tick, 0)
+
+        let frame = try scene.step(realElapsed: 1.0 / 240.0)
+        let diagnostic = try XCTUnwrap(scene.renderRetreatDiagnostics().first)
+        let snapshot = try scene.renderWorldSnapshot()
+        XCTAssertEqual(snapshot.tick, frame.tick)
+        XCTAssertEqual(snapshot.simTime, frame.worldTime, accuracy: 1e-12)
+        XCTAssertEqual(snapshot.effectiveTimeScale, frame.effectiveTimeScale)
+        XCTAssertEqual(snapshot.isPaused, frame.isPaused)
+        XCTAssertGreaterThan(snapshot.stepDuration, 0)
+        XCTAssertEqual(snapshot.frameDisplacementClampCount, 0)
+        XCTAssertEqual(snapshot.gasSpeciesInUse, [.air])
+        XCTAssertTrue(snapshot.connections.isEmpty)
+        XCTAssertTrue(snapshot.sharedNozzleNodes.isEmpty)
+        XCTAssertEqual(snapshot.balloons.map(\.id), [3])
+        XCTAssertEqual(snapshot.retreatDiagnostics, [diagnostic])
+        XCTAssertEqual(diagnostic.reason, "无")
+        XCTAssertEqual(diagnostic.enteredTick, -1)
+        XCTAssertTrue(diagnostic.areaDeficit.isFinite)
+        XCTAssertTrue(diagnostic.worstSqueeze.isFinite)
+    }
+
+    func testCommittedDisplayCrowdingIsAPositiveRatio() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let scene = try World2FixedScene(
+            bodies: [.init(id: 1, asset: asset)], settings: settings,
+            obstacles: ObstacleSnapshot(displays: [
+                DisplayRegion(id: 1, frame: BoardRect(x: -2, y: -2, width: 4, height: 4))]))
+        _ = try scene.step(realElapsed: 1.0 / 240.0)
+        let diagnostic = try XCTUnwrap(scene.renderRetreatDiagnostics().first)
+        XCTAssertGreaterThan(diagnostic.crowding, 0)
+        XCTAssertTrue(diagnostic.crowding.isFinite)
+        XCTAssertEqual(try scene.renderWorldSnapshot().retreatDiagnostics, [diagnostic])
+    }
+
+    func testManualRetreatRecordsEntryTickAndReturnsOnTheNextCommittedFrame() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let scene = try World2FixedScene(bodies: [.init(id: 5, asset: asset)], settings: settings)
+        let moved = try scene.step(realElapsed: 1.0 / 240.0,
+                                   commands: [.setLayer(ids: [5], layer: .front, sticky: false)])
+        XCTAssertEqual(moved.bodies[0].layer, .front)
+        let retreated = try XCTUnwrap(scene.renderRetreatDiagnostics().first)
+        XCTAssertTrue(retreated.isRetreated)
+        XCTAssertEqual(retreated.reason, "仅单次移动")
+        XCTAssertEqual(retreated.layer, .front)
+        XCTAssertFalse(retreated.layerIsExplicit)
+        XCTAssertFalse(retreated.isPinned)
+        XCTAssertEqual(retreated.enteredTick, 0)
+        XCTAssertEqual(retreated.blockerIDs, [])
+        XCTAssertEqual(retreated.blockersStillTracked, [])
+        XCTAssertEqual(retreated.retreatedSeconds, 0, accuracy: 1e-12)
+        XCTAssertEqual(retreated.speedLimitRemaining, 0)
+        XCTAssertEqual(retreated.normalLayerEntryRemaining, 0)
+        XCTAssertTrue(retreated.releaseSatisfied)
+        XCTAssertEqual(retreated.verdict, "返回判据已成立，下一帧应当回普通层；仍停在这里就是缺陷")
+        let snapshot = try scene.renderWorldSnapshot()
+        XCTAssertEqual(snapshot.tick, 1)
+        XCTAssertEqual(snapshot.retreatDiagnostics, [retreated])
+        XCTAssertEqual(snapshot.balloons[0].layer, .front)
+        XCTAssertFalse(snapshot.balloons[0].layerIsExplicit)
+
+        let returned = try scene.step(realElapsed: 1.0 / 240.0)
+        XCTAssertEqual(returned.bodies[0].layer, .normal)
+        let after = try XCTUnwrap(scene.renderRetreatDiagnostics().first)
+        XCTAssertFalse(after.isRetreated)
+        XCTAssertEqual(after.reason, "无")
+        XCTAssertEqual(after.enteredTick, -1)
+        XCTAssertEqual(after.layer, .normal)
+        XCTAssertEqual(after.verdict, "普通层，正常")
+        XCTAssertEqual(try scene.renderWorldSnapshot().retreatDiagnostics, [after])
+    }
+
+    func testWindowAbsenceClearsBeadsAndReappearanceRebuildsThemInTheSnapshot() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let kept = BoardRect(x: 2, y: 0, width: 0.2, height: 0.2)
+        let tuning = World2FixedScene.ConnectionTuning(stiffness: 1, dampingRatio: 0.9,
+                                                        activationLength: 0.001, bindDuration: 1)
+        let scene = try World2FixedScene(
+            bodies: [.init(id: 7, asset: asset)], settings: settings,
+            obstacles: ObstacleSnapshot(windows: [WindowObstacle(id: 20, frame: kept)]),
+            connectionTuning: tuning)
+        _ = try scene.step(realElapsed: 0, commands: [
+            .connectToWindow(id: 7, windowID: 20, localPoint: Vector2(x: 0.1, y: 0.1))])
+        let connected = try scene.renderWorldSnapshot()
+        XCTAssertEqual(connected.connections.count, 1)
+        XCTAssertEqual(connected.connections[0].windowID, 20)
+        XCTAssertTrue(connected.connections[0].isActive)
+        XCTAssertEqual(connected.connections[0].points.count, 8)
+        XCTAssertEqual(connected.retreatDiagnostics[0].reason, "无")
+        XCTAssertEqual(connected.gasSpeciesInUse, [.air])
+
+        _ = try scene.step(realElapsed: 1.0 / 240.0, obstacles: .empty)
+        let absent = try scene.renderWorldSnapshot()
+        XCTAssertEqual(absent.connections[0].windowID, 20)
+        XCTAssertFalse(absent.connections[0].isActive)
+        XCTAssertTrue(absent.connections[0].points.isEmpty)
+        XCTAssertEqual(absent.connections[0].endpointB, connected.connections[0].endpointB)
+        XCTAssertEqual(absent.retreatDiagnostics[0].reason, "无")
+        XCTAssertEqual(absent.retreatDiagnostics[0].isRetreated, false)
+
+        _ = try scene.step(realElapsed: 1.0 / 240.0, obstacles: ObstacleSnapshot(windows: [
+            WindowObstacle(id: 20, frame: kept)]))
+        let restored = try scene.renderWorldSnapshot()
+        XCTAssertEqual(restored.connections[0].windowID, 20)
+        XCTAssertTrue(restored.connections[0].isActive)
+        XCTAssertEqual(restored.connections[0].points.count, 8)
+        XCTAssertEqual(restored.connections[0].endpointB, connected.connections[0].endpointB)
+    }
+
+    func testMixedGasSnapshotKeepsTheMinoritySpecies() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        settings.allowOverInflation = true
+        settings.singlePuffSmoothingDuration = 0
+        settings.singleInflateVolume = 0.0001
+        settings.overInflationRecoverySlider = 0
+        let scene = try World2FixedScene(bodies: [.init(id: 4, asset: asset)], settings: settings)
+        let frame = try scene.step(realElapsed: 1.0 / 240.0,
+                                   commands: [.setNextGas(species: .helium),
+                                              .inflate(id: 4, mode: .once, cursor: nil)])
+        XCTAssertEqual(Set(frame.bodies[0].gasComposition.map(\.speciesID)), ["air", "helium"])
+        XCTAssertTrue(frame.bodies[0].gasComposition.allSatisfy { $0.moles > 0 })
+        let snapshot = try scene.renderWorldSnapshot()
+        XCTAssertEqual(snapshot.gasSpeciesInUse, [.air, .helium])
+        XCTAssertEqual(snapshot.balloons[0].totalMoles, frame.bodies[0].totalMoles, accuracy: 1e-10)
+        XCTAssertEqual(snapshot.balloons[0].dominantSpecies.rawValue, frame.bodies[0].gasSpeciesID)
+        XCTAssertEqual(snapshot.retreatDiagnostics.map(\.id), [4])
+    }
+
+    private func roundAsset() throws -> BalloonMeshAsset {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("Resources/meshes/round.balloonmesh"))
+        return try BalloonMeshAsset.load(data)
+    }
+}

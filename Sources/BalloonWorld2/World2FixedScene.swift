@@ -250,6 +250,17 @@ public final class World2FixedScene {
     private var isPaused = false
     private var tick = 0
     private var timeRemainder = 0.0
+    /// Product tick before the increment of the frame that committed the current retreat, and the stable window IDs
+    /// captured at that commit. Window compaction does not rewrite this record.
+    private struct RetreatEpisode {
+        var enteredTick: Int
+        var blockerIDs: [Int]
+    }
+    private var retreatEpisodes: [BalloonID: RetreatEpisode] = [:]
+    /// A retreated balloon whose entry tick or blocker IDs could not be taken from the committed event.
+    private var retreatEpisodeUnreadable: Set<BalloonID> = []
+    /// Wall time of the last successful `step`, same clock as the 1.x snapshot. Nil until a step has returned.
+    private var measuredStepDuration: Double?
     private static let fixedSubstep = 1.0 / 240.0
 
     public init(bodies: [InitialBody], settings: PhysicsSettings, obstacles: ObstacleSnapshot = .empty,
@@ -379,8 +390,8 @@ public final class World2FixedScene {
         return ordered
     }
 
-    /// Physically sourced geometry and gas values for the existing renderer. This is a balloon-only readback, not a
-    /// WorldSnapshot: connection artwork, retreat diagnostics and complete product command coverage are still missing.
+    /// Physically sourced geometry and gas values for the existing renderer. Assemble `renderWorldSnapshot()` for the
+    /// full product snapshot; this call does not include connections or retreat diagnostics.
     public func renderSnapshotBalloons() throws -> [BalloonSnapshot] {
         let readings = world.productBodyReadings(windowIDs: windowIDs)
         return try sceneBodies.enumerated().map { index, input in
@@ -493,8 +504,19 @@ public final class World2FixedScene {
                 throw SceneError.unsupportedCommand("connection readback has an invalid source or endpoint")
             }
             let sourceID = sceneBodies[band.sourceBody].id
-            let points: [SIMD2<Float>] = band.isActive
-                ? (ropeChains[band.id]?.beads.map { SIMD2(Float($0.x), Float($0.y)) } ?? []) : []
+            let points: [SIMD2<Float>]
+            if band.isActive {
+                guard let chain = ropeChains[band.id] else {
+                    throw SceneError.unsupportedCommand("active connection has no committed bead chain")
+                }
+                points = chain.beads.map { SIMD2(Float($0.x), Float($0.y)) }
+                guard points.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else {
+                    throw SceneError.unsupportedCommand("connection bead chain has a nonfinite point")
+                }
+            } else {
+                // Design I: a window that is absent draws no beads. This empty list is that state, not a missing chain.
+                points = []
+            }
             if let target = band.targetBody {
                 guard sceneBodies.indices.contains(target) else {
                     throw SceneError.unsupportedCommand("connection readback has an invalid body target")
@@ -524,6 +546,130 @@ public final class World2FixedScene {
         return (bands, nodes)
     }
 
+    /// Per-balloon retreat diagnostics from the committed controller state and the current committed readings.
+    /// A retreated balloon without a recorded entry tick, or whose blocker indices no longer name the stable window
+    /// IDs captured at entry, is rejected. Nothing is filled from a 1.x snapshot.
+    public func renderRetreatDiagnostics() throws -> [RetreatDiagnostic] {
+        if sceneBodies.isEmpty { return [] }
+        guard let retreatSettings = world.configuration.retreat?.settings else {
+            throw SceneError.unsupportedCommand("retreat diagnostic has no committed controller settings")
+        }
+        let readings = world.productRetreatReadings()
+        guard readings.count == sceneBodies.count, world.retreat.states.count == sceneBodies.count else {
+            throw SceneError.unsupportedCommand("retreat readings do not match the committed balloons")
+        }
+        let crowding = try committedCrowding(readings: readings)
+        let coverLine = RetreatStateMachine.coverageReleaseThreshold(
+            threshold: retreatSettings.coverageThreshold, hysteresis: retreatSettings.coverageHysteresis)
+        var diagnostics: [RetreatDiagnostic] = []
+        diagnostics.reserveCapacity(sceneBodies.count)
+        for (index, input) in sceneBodies.enumerated() {
+            let state = world.retreat.states[index]
+            let reading = readings[index]
+            guard let shape = BalloonShape(rawValue: input.asset.shape) else {
+                throw SceneError.unsupportedCommand("retreat diagnostic has an unregistered shape")
+            }
+            guard !reading.boundary.isEmpty, !reading.freeShape.isEmpty else {
+                throw SceneError.unsupportedCommand("retreat diagnostic has no committed outline for balloon \(input.id)")
+            }
+            let box = P3RetreatRect.bounding(reading.boundary)
+            let allOverlap = P3RetreatController.overlapRatio(reading.windows, box: box) { $0.blocksNormalLayer }
+            let blockerIndex = Set(state.blockers)
+            let blockerOverlap = P3RetreatController.overlapRatio(reading.windows, box: box) { blockerIndex.contains($0.id) }
+            let squeeze = worstSqueeze(boundary: reading.boundary, free: reading.freeShape)
+            guard allOverlap.isFinite, blockerOverlap.isFinite, reading.areaDeficit.isFinite, reading.coverage.isFinite,
+                  squeeze.isFinite else {
+                throw SceneError.unsupportedCommand("retreat diagnostic has a nonfinite reading for balloon \(input.id)")
+            }
+            let enteredTick: Int
+            let blockerIDs: [Int]
+            if state.isRetreated {
+                guard let episode = retreatEpisodes[input.id], !retreatEpisodeUnreadable.contains(input.id) else {
+                    throw SceneError.unsupportedCommand("retreated balloon \(input.id) has no committed entry tick")
+                }
+                let translated = try state.blockers.map { windowIndex -> Int in
+                    guard windowIDs.indices.contains(windowIndex) else {
+                        throw SceneError.unsupportedCommand(
+                            "retreat blocker index \(windowIndex) is outside the committed window table")
+                    }
+                    return windowIDs[windowIndex]
+                }.sorted()
+                guard translated == episode.blockerIDs else {
+                    throw SceneError.unsupportedCommand(
+                        "retreat blocker indices no longer match the stable window IDs recorded at entry")
+                }
+                enteredTick = episode.enteredTick
+                blockerIDs = episode.blockerIDs
+            } else if !state.blockers.isEmpty || retreatEpisodeUnreadable.contains(input.id) {
+                throw SceneError.unsupportedCommand(
+                    "balloon \(input.id) is not retreated but still has blocker or entry state")
+            } else {
+                enteredTick = -1
+                blockerIDs = []
+            }
+            let released = state.isRetreated && state.reason.map { reason in
+                P3RetreatController.returns(state, reason: reason, readings: reading, box: box, settings: retreatSettings)
+            } ?? false
+            let layer = Self.productLayer(world.layers[index])
+            let pinned = reading.isPinned
+            let verdict: String
+            if layer == .normal {
+                verdict = "普通层，正常"
+            } else if pinned {
+                verdict = "贴住中：层级由贴住决定，不参与退避归还"
+            } else if input.layerIsExplicit {
+                verdict = "用户显式摆的层级：按设计永不自动归还（右键菜单选「跟随普通窗口」即可放开）"
+            } else if !state.isRetreated {
+                verdict = "**异常**：在非普通层却没有任何退避状态，四条返回判据都不会跑，它永远回不来"
+            } else if released {
+                verdict = "返回判据已成立，下一帧应当回普通层；仍停在这里就是缺陷"
+            } else {
+                verdict = "窗口还压着，按设计继续留在后层"
+            }
+            let tracked = blockerIDs.filter { windowIDs.contains($0) }.sorted()
+            diagnostics.append(RetreatDiagnostic(
+                id: input.id, shape: shape, layer: layer, layerIsExplicit: input.layerIsExplicit,
+                isPinned: pinned, isRetreated: state.isRetreated, reason: Self.retreatReasonText(state.reason),
+                enteredTick: enteredTick, retreatedSeconds: state.retreatedDuration,
+                blockerIDs: blockerIDs, blockersStillTracked: tracked,
+                coverage: reading.coverage, coverageReleaseBelow: coverLine,
+                allWindowOverlap: allOverlap, allWindowOverlapLimit: P3RetreatTiming.crushReleaseMaxOverlap,
+                blockerOverlap: blockerOverlap, blockerOverlapLimit: P3RetreatTiming.squeezeReleaseMaxOverlap,
+                crowding: crowding, crowdingReleaseBelow: 1,
+                areaDeficit: reading.areaDeficit, worstSqueeze: squeeze,
+                // Design I and the P3-H controller: 2.x has no retreat speed limit. Both remaining timers are that
+                // defined constant, not a measured duration and not a placeholder for an unknown value.
+                speedLimitRemaining: 0, normalLayerEntryRemaining: 0,
+                releaseSatisfied: released, verdict: verdict))
+        }
+        return diagnostics
+    }
+
+    /// One `WorldSnapshot` whose every field is a committed 2.x value or a design constant. A missing measurement,
+    /// an unreadable retreat entry, or an active connection without its bead chain throws and returns nothing.
+    public func renderWorldSnapshot() throws -> WorldSnapshot {
+        guard let stepDuration = measuredStepDuration, stepDuration.isFinite, stepDuration >= 0 else {
+            throw SceneError.unsupportedCommand("world snapshot has no measured step duration")
+        }
+        let balloons = try renderSnapshotBalloons()
+        let links = try renderSnapshotConnections()
+        let species = try renderGasSpeciesInUse()
+        let diagnostics = try renderRetreatDiagnostics()
+        guard diagnostics.count == balloons.count,
+              diagnostics.map(\.id) == balloons.map(\.id) else {
+            throw SceneError.unsupportedCommand("retreat diagnostics do not cover the committed balloons")
+        }
+        var snapshot = WorldSnapshot(tick: tick, simTime: world.time, balloons: balloons,
+                                     connections: links.connections, sharedNozzleNodes: links.sharedNozzleNodes,
+                                     isPaused: isPaused,
+                                     effectiveTimeScale: isPaused ? 0 : settings.effectiveTimeScale,
+                                     stepDuration: stepDuration,
+                                     // Design I: 2.x has no frame displacement clamp. The count is the defined constant 0.
+                                     frameDisplacementClampCount: 0, gasSpeciesInUse: species)
+        snapshot.retreatDiagnostics = diagnostics
+        return snapshot
+    }
+
     /// Test and integration evidence for the installed planes and their admission states.
     func boundaryPairs(for id: BalloonID) -> [(WorldHalfPlane, WorldPairState)]? {
         guard let index = indexByID[id] else { return nil }
@@ -541,6 +687,7 @@ public final class World2FixedScene {
                      obstacleDiscontinuity: Bool = false) throws -> Frame {
         guard realElapsed.isFinite, realElapsed >= 0,
               maxSubsteps.map({ (1...32).contains($0) }) ?? true else { throw SceneError.invalidFrame }
+        let stepStarted = DispatchTime.now().uptimeNanoseconds
         if let obstacles, !Self.validObstacles(obstacles) {
             throw SceneError.unsupportedCommand("invalid display or window snapshot")
         }
@@ -698,6 +845,9 @@ public final class World2FixedScene {
             default: throw SceneError.unsupportedCommand("command is not mapped by the fixed scene")
             }
         }
+        let retreatEventBaseline = world.retreat.events.count
+        var nextRetreatEpisodes = retreatEpisodes
+        var nextRetreatUnreadable = retreatEpisodeUnreadable
         var candidate = world
         var nextBodies = sceneBodies
         var nextIndex = indexByID
@@ -1032,6 +1182,9 @@ public final class World2FixedScene {
                 nextBodies[index].layerIsExplicit = pending.value
                 nextPendingExplicitLayer.removeValue(forKey: id)
             }
+            noteRetreatCommits(candidate: candidate, eventBaseline: retreatEventBaseline, bodies: nextBodies,
+                               windowIDs: nextWindowIDs, enteredTick: tick, episodes: &nextRetreatEpisodes,
+                               unreadable: &nextRetreatUnreadable)
             // A removing body no longer has screen-wall pairs; keep it until its material AABB leaves every display.
             for index in nextBodies.indices.reversed() where nextRemovingIDs.contains(nextBodies[index].id) {
                 if !nextDisplays.isEmpty {
@@ -1049,6 +1202,9 @@ public final class World2FixedScene {
             nextRemovingIDs = nextRemovingIDs.filter { nextIndex[$0] != nil }
             nextPendingExplicitLayer = nextPendingExplicitLayer.filter { nextIndex[$0.key] != nil }
         }
+        let liveIDs = Set(nextBodies.map(\.id))
+        nextRetreatEpisodes = nextRetreatEpisodes.filter { liveIDs.contains($0.key) }
+        nextRetreatUnreadable.formIntersection(liveIDs)
         world = candidate
         sceneBodies = nextBodies
         indexByID = nextIndex
@@ -1074,8 +1230,11 @@ public final class World2FixedScene {
         settings = nextSettings
         isPaused = nextPaused
         timeRemainder = nextRemainder
+        retreatEpisodes = nextRetreatEpisodes
+        retreatEpisodeUnreadable = nextRetreatUnreadable
         tick += 1
         advanceRopes(frameDt: advanced)
+        measuredStepDuration = Double(DispatchTime.now().uptimeNanoseconds - stepStarted) / 1e9
         return makeFrame(advancedTime: advanced, realElapsed: realElapsed, substeps: substeps,
                          committedSegments: committedSegments, boundedCommits: boundedCommits)
     }
@@ -1335,6 +1494,110 @@ public final class World2FixedScene {
         case .selectedDisplays: worldMode = .selectedDisplays
         }
         return WorldBoundaryScene(displays: displays.map { rectangle($0.frame) }, mode: worldMode)
+    }
+
+    /// 1.x diagnostic vocabulary, plus the committed `manualOnce` reason that 1.x's else-branch collapsed into 「挤压」.
+    private static func retreatReasonText(_ reason: P3RetreatReason?) -> String {
+        switch reason {
+        case nil: return "无"
+        case .crowd: return "拥挤"
+        case .cover: return "遮盖"
+        case .crush: return "压扁"
+        case .squeeze: return "挤压"
+        case .spawnedBehind: return "后层出生或存档恢复"
+        case .manualOnce: return "仅单次移动"
+        }
+    }
+
+    /// Largest committed standard area, with the product safety factor, over the free area of the committed displays.
+    /// No committed display uses the same defined result as 1.x: 0. The numerator is `World.standardArea`, the 2.x
+    /// normal-reference net area, not a sum of 1.x region tables.
+    private func committedCrowding(readings: [P3RetreatReadings]) throws -> Double {
+        guard let bounds = ObstacleSnapshot(displays: committedDisplays).allowedBounds else { return 0 }
+        let regionArea = bounds.width * bounds.height
+        guard regionArea > 1e-9 else { return 0 }
+        let rects = (readings.first?.windows ?? []).filter(\.blocksNormalLayer).map {
+            BoardRect(x: $0.frame.x, y: $0.frame.y, width: $0.frame.width, height: $0.frame.height)
+        }
+        let covered = PhysicsWorld.rectUnionArea(rects, clippedTo: bounds)
+        let free = max(regionArea - min(covered, regionArea), 0)
+        var largest = 0.0
+        for (index, reading) in readings.enumerated() {
+            if reading.isRemoving || reading.isPinned { continue }
+            let counts = world.layers[index] == .normal || world.retreat.states[index].reason == .crowd
+            if !counts { continue }
+            let area = world.standardArea(body: index)
+            guard area.isFinite, area >= 0 else {
+                throw SceneError.unsupportedCommand("retreat crowding has a nonfinite standard area")
+            }
+            if area > largest { largest = area }
+        }
+        let needed = largest * PhysicsWorld.crowdingSafetyFactor
+        if needed <= 0 { return 0 }
+        if free <= 1e-9 { return .infinity }
+        let crowding = needed / free
+        guard crowding.isFinite || crowding == .infinity else {
+            throw SceneError.unsupportedCommand("retreat crowding is not a finite committed value")
+        }
+        return crowding
+    }
+
+    private func worstSqueeze(boundary: [Vec2], free: [Vec2]) -> Double {
+        func squeeze(along axis: Vec2) -> Double {
+            let goal = P3RetreatController.projectedWidth(free, along: axis)
+            guard goal > 1e-9 else { return 0 }
+            return max(0, 1 - P3RetreatController.projectedWidth(boundary, along: axis) / goal)
+        }
+        return max(squeeze(along: Vec2(x: 1, y: 0)), squeeze(along: Vec2(x: 0, y: 1)))
+    }
+
+    /// Record entry ticks from retreat events committed by this frame, then drop records whose end state is not retreated.
+    private func noteRetreatCommits(candidate: World, eventBaseline: Int, bodies: [InitialBody], windowIDs: [Int],
+                                    enteredTick: Int, episodes: inout [BalloonID: RetreatEpisode],
+                                    unreadable: inout Set<BalloonID>) {
+        for record in candidate.retreat.events.dropFirst(eventBaseline) {
+            guard bodies.indices.contains(record.body) else { continue }
+            let id = bodies[record.body].id
+            switch record.event {
+            case let .retreat(_, _, blockers):
+                var stable: [Int] = []
+                var mapped = true
+                for index in blockers {
+                    guard windowIDs.indices.contains(index) else { mapped = false; break }
+                    stable.append(windowIDs[index])
+                }
+                if mapped {
+                    episodes[id] = RetreatEpisode(enteredTick: enteredTick, blockerIDs: stable.sorted())
+                    unreadable.remove(id)
+                } else {
+                    episodes.removeValue(forKey: id)
+                    unreadable.insert(id)
+                }
+            case .returnToNormal, .disabledReturn:
+                episodes.removeValue(forKey: id)
+                unreadable.remove(id)
+            }
+        }
+        for (index, body) in bodies.enumerated() {
+            guard candidate.retreat.states.indices.contains(index) else {
+                episodes.removeValue(forKey: body.id)
+                unreadable.insert(body.id)
+                continue
+            }
+            if candidate.retreat.states[index].reason == nil {
+                episodes.removeValue(forKey: body.id)
+                unreadable.remove(body.id)
+            } else if episodes[body.id] == nil {
+                // manualOnce and spawnedBehind change the committed reason without emitting `.retreat`.
+                // Their blocker list is empty. A nonempty list with no event cannot be mapped to stable IDs.
+                if candidate.retreat.states[index].blockers.isEmpty {
+                    episodes[body.id] = RetreatEpisode(enteredTick: enteredTick, blockerIDs: [])
+                    unreadable.remove(body.id)
+                } else {
+                    unreadable.insert(body.id)
+                }
+            }
+        }
     }
 
     private static func retreatSettings(_ settings: PhysicsSettings) -> P3RetreatSettings {

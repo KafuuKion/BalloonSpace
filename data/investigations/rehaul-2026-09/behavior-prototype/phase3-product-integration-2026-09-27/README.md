@@ -169,7 +169,7 @@ F1拆分已耗尽且部分提交因冻结岛遇真实窗口失败时，只检查
 
 `frozenWindowIngressPair`现在只在选对用的World副本中将已排队暂缓的球窗对排除，再做该冻结球的整段CCD；原World、段首开关能量、求解与接受检查均保持原路径。重算提交后才保留队列，失败仍按F3原有原子回滚。双窗口整段穿越门与原F3四门合跑5/5，日志`math/f3-swept-regression.log`；`scripts/dev/check-world2-snapshot.sh`核对七份源码一致，`git diff --check`通过。复现命令：`CLANG_MODULE_CACHE_PATH=/private/tmp/balloon-f3-swept-clang SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/balloon-f3-swept-spm-cache swift test --disable-sandbox --jobs 2 --scratch-path /private/tmp/balloon-f3-swept-build --filter SeedDeferralRetryTests/testF3`。
 
-此门仍使用薄条制造冻结；真实round持续受载、长时间窗口拖移与App画面没有因此得到验收。独立Cursor分支`codex/external-world2-snapshot-2026-09-27`从本次修复之前的`e3c799d`建立，只负责2.x产品快照与退避诊断；集成时须在该分支上纳入本F3修复。
+此门仍使用薄条制造冻结；真实round持续受载、长时间窗口拖移与App画面没有因此得到验收。独立Cursor分支`codex/external-world2-snapshot-2026-09-27`从本次修复之前的`e3c799d`建立，只负责2.x产品快照与退避诊断；本主线集成时保留了这里的F3修复。
 
 ## F1拆分先于F2冻结的执行顺序
 
@@ -186,3 +186,28 @@ F1拆分已耗尽且部分提交因冻结岛遇真实窗口失败时，只检查
 对已知的100/100摩擦挤压第75帧另做只读对照：第74帧后三路状态哈希均为`708f1813bc592a39`；第75帧旧的无界到预算即提交对照返回`completed`，原规则因outer预算用尽失败，有界入口没有提交任何未收敛候选，改由F2冻结岛`[0,1]`后完成。原始输出`math/bounded-fd5-probe.log`，临时WorldTests增量`math/bounded-fd5-probe.patch`。这个对照证明该已知危险帧没有走有界后备档，不证明所有摩擦周期都能被拦住。
 
 `WorldSegmentDiagnostic`记录本次候选末次修正、能量残差和允许值；`World2FixedScene.Frame.boundedCommits`在实验入口逐段公开这些已提交值，供开发包记录。新增帧字段后的有界两门和真实round开关门合跑3/3，日志`math/bounded-frame-readout-short.log`；本门只核对无后备提交时列表为空，有提交时的数值由World层短门核对。又在上限1次、微小速度的已接纳薄条夹具中，以相同起点和64次收敛参照比较，全部顶点最大速度差为6.556637933259084e-6m/s，低于该夹具设定的1e-4m/s对照门，原始输出`math/bounded-reference-comparison.log`。这只是一个人工低预算短例。末次Newton修正是剩余位移的操作性代理，**不是**与精确收敛解之间距离或额外回弹的数学上界；没有产品上限64次触发场景的收敛参照或画面测量，因此不能宣称Q77要求的「额外回弹存在但比例小」已经验收。真实round持续受载、长窗口拖移、开发包可见回弹与能量曲线仍待测，自动入口保持关闭。
+## 2.x已提交状态到产品快照的读回
+
+Cursor提交`7a21922`已在当前高难主线与Q83 F3、F1拆分顺序及Q77有界后备档合并。原分支7/7短门仍是独立证据，合并态短门另行记录。窗口移除后退避致压索引与稳定ID可能失配，原Cursor工作树正在续修；在修复合入前，遇该状态仍明确拒绝整份快照。
+
+`World2FixedScene.renderRetreatDiagnostics()`从已提交的退避原因、计时、轮廓和窗口读数生成逐球`RetreatDiagnostic`。进入帧号和致压窗口的稳定ID在该帧提交时记下：挤压、遮盖、压扁走控制器的`.retreat`事件，仅单次移动和后层出生不发这个事件，但致压窗口为空，于是用该帧提交前的产品tick补记。这个tick与1.x在`tick`自增之前赋值的口径相同。原因「仅单次移动」单独写出，不并进「挤压」。返回是否成立调用`P3RetreatController.returns`，不另写一套判据。
+
+`renderWorldSnapshot()`把气球、连接、共享气嘴、气体使用列表、上述诊断和本帧墙钟步长收成一份`WorldSnapshot`。下面任一情况抛错，调用方拿不到对象：还没有成功返回过的`step`、退避中的球没有进入记录、致压窗口索引已经对不上进入时的稳定ID、活动连接没有珠子链、读数非有限。窗口缺席时珠子点为空，这是设计I节写明的状态，不是用空数组代替缺失的链。
+
+三个0是已定义常量，不是缺测填零。`speedLimitRemaining`和`normalLayerEntryRemaining`对应第三阶段设计I节和P3-H控制器写明的「2.x没有退避限速」。`frameDisplacementClampCount`对应同一节「2.x没有位移夹取，恒为0」。没有已提交显示器时，拥挤度按1.x同一函数返回0。有显示器时，分子是`World.standardArea`乘`PhysicsWorld.crowdingSafetyFactor`，分母是显示器面积减去普通层窗口并集；并集调用`PhysicsWorld.rectUnionArea`，因此把该方法改为public，没有复制算法。这个分子是2.x标准参考净面积，不是1.x各非喉道区域标准面积之和。
+
+命令：
+
+`CLANG_MODULE_CACHE_PATH=/private/tmp/balloon-snapshot-clang SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/balloon-snapshot-spm swift test --disable-sandbox --jobs 2 --scratch-path /private/tmp/balloon-snapshot-build --filter 'World2SnapshotReadbackTests|FixedSceneFrameTests/testExplicitConnectionCommands|FixedSceneFrameTests/testWindowBandKeepsStableIdentity'`
+
+原始输出`math/world2-snapshot-readback-short.log`。编译98.48秒。XCTest选中7项，0失败，测试2.742秒：`World2SnapshotReadbackTests`5/5（未计步拒绝、正常球、有显示器时拥挤度为正、仅单次移动的进入帧号与下一帧返回、窗口缺席清空珠子再出现后重建、空气加氦气少数派），既有`testExplicitConnectionCommandsReadCommittedEndpointsAndSharedNode`和`testWindowBandKeepsStableIdentityThroughCompactionAndTrackingGap`2/2。日志末尾另有Swift Testing运行器「0 tests」，因为这批用例不在该框架里；XCTest结果以上面7项为准，进程退出码0。
+
+未完成边界：
+
+- App正常循环仍由1.x`PhysicsWorld`写权威快照。`World2BackendCandidate`没有改为把这份快照交给渲染。
+- Q71逐球覆盖，以及与当前形状默认不同的出生默认，仍被命令拒绝。快照里`neckSoftnessOverride`为nil，表示没有已提交覆盖。`neckSoftnessDefault`读场景里冻结的形状默认。
+- 液体体积非零仍拒绝。`liquidSurfaces`保持nil，表示没有液面，不是空数组。
+- 控制器的`crowded`读数仍恒为false，所以拥挤原因不会被提交。上面的拥挤度只进诊断，不回写求解，返回判据也不改用这个比值。
+- 窗口移除后，求解器不重编号退避致压索引。索引若不再指向进入时的稳定ID，快照整份拒绝。本次不改`World.removeWindow`。
+- 当前`WorldSnapshot`没有`achievedTimeScale`和`interiorVertices`，本次不加字段。
+- 未跑全量红控、真实窗口长时间拖移和App画面。N4自动入口仍关闭。P3-D2a、颈部资产和红控门限未改。
