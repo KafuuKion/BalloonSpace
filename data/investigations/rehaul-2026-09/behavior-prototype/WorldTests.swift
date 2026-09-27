@@ -13699,6 +13699,38 @@ private func testC2GSameLayerBoundPieces() throws {
     print("C2G2 joined=true knotGap=\(separation) sharedGroup=\(world.sharedNozzleGroup[0]!)")
 }
 
+private func testC2GBoundPairGrabLoad() throws {
+    let (asset, a, _, node) = try sharedRoundNozzleFixture()
+    let knot = (asset.normal[asset.knotPair.0] + asset.normal[asset.knotPair.1]) / 2.0
+    let aligned = try assetKernel(asset, positions: asset.materialNormal.map { knot - ($0 - knot) })
+    var configuration = WorldConfiguration(boundaryDrag: .decision270)
+    configuration.diagnostics = .none
+    var world = try World(bodies: [a, aligned], configuration: configuration, sharedNozzles: [node])
+    let anchors = [0, 1].map { WorldNozzleAnchor(body: $0, knot: asset.knotPair) }
+    try world.bindForever(anchors, nozzleMembers: node.members, duration: 0.01)
+    for piece in 0..<2 {
+        let result = world.step(dt: 0.01, substeps: 1, gravity: .zero)
+        try expect(result.stopReason.isSuccess, "C2G4 initial bind piece \(piece) stopped: \(result.stopReason)")
+    }
+    try expect(world.connections.bindNodes[0].joined, "C2G4 must switch to exact equality before grab")
+    let initialPositions = world.bodies[0].kernel.state.positions
+    let pressPoint = initialPositions.max { ($0 - knot).lengthSquared < ($1 - knot).lengthSquared }!
+    world.beginHand(.grab, HandAnchor.grab(kernel: world.bodies[0].kernel, point: pressPoint, gravity: 9.81), body: 0)
+    var maxGap = 0.0
+    for frame in 0..<5 {
+        world.moveHand(.grab, to: pressPoint + Vec2(x: Double(frame + 1) * 0.01, y: 0.0), body: 0)
+        let result = world.step(dt: 0.01, substeps: 1, gravity: .zero)
+        try expect(result.stopReason.isSuccess, "C2G4 grab frame \(frame) stopped: \(result.stopReason)")
+        let positions = world.bodies.map(\.kernel.state.positions)
+        let gap = (world.nozzlePosition(anchors[0], positions: positions)
+                   - world.nozzlePosition(anchors[1], positions: positions)).length
+        maxGap = max(maxGap, gap)
+        try expect(gap <= 1e-6 && world.bodyPairBlock(0, 1, positions: positions).block == nil,
+                   "C2G4 frame \(frame) lost exact knot or entered material: gap=\(gap)")
+    }
+    print("C2G4 grabSpeed=1.0m/s frames=5 maxKnotGap=\(maxGap) material=legal")
+}
+
 private func testC2GThreeRoundApproach() throws {
     let asset = try loadAsset("round")
     let knot = (asset.normal[asset.knotPair.0] + asset.normal[asset.knotPair.1]) * 0.5
@@ -14326,6 +14358,7 @@ private enum WorldTestMain {
             ("C6 third body contacts a shared nozzle", testC6ThirdBodyTouchesNozzle),
             ("C2G1 dynamic shared nozzle registration and removal", testC2GDynamicNozzleRegistrationAndRemoval),
             ("C2G2 same-layer exact bind under protected cap", testC2GSameLayerBoundPieces),
+            ("C2G4 bound pair under 1m/s grab load", testC2GBoundPairGrabLoad),
             ("C2G3 three round bodies approach from 0.3m", testC2GThreeRoundApproach),
             ("GC1 band and pin derivatives", testGC1BandAndPinDerivatives),
             ("GC1 binding KKT", testGC1BindKKT),

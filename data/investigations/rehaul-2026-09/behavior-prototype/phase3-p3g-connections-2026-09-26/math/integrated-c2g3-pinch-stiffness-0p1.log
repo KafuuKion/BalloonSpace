@@ -1,0 +1,76 @@
+C2G3 solver outerCap=64 splitDepth=4 relaxedStop=false diagnosticsOff=true duration=1.5
+C2G3 alignedBlocks=[Optional(main.WorldPairBlock.boundariesIntersect), Optional(main.WorldPairBlock.boundariesIntersect), Optional(main.WorldPairBlock.boundariesIntersect)]
+C2G3 undeformedLegalThirdAnglesDegrees=[]
+C2G3 narrowedScale=0.8 blocks=[Optional(main.WorldPairBlock.boundariesIntersect), Optional(main.WorldPairBlock.boundariesIntersect), Optional(main.WorldPairBlock.boundariesIntersect)] topology=[true, true, true]
+C2G3 narrowedScale=0.6 blocks=[Optional(main.WorldPairBlock.boundariesIntersect), Optional(main.WorldPairBlock.boundariesIntersect), Optional(main.WorldPairBlock.boundariesIntersect)] topology=[true, true, true]
+C2G3 narrowedScale=0.4 blocks=[nil, nil, nil] topology=[true, true, true]
+C2G3 narrowedScale=0.2 blocks=[nil, nil, nil] topology=[true, true, true]
+C2G3 narrowedScale=0.1 blocks=[nil, nil, nil] topology=[true, true, true]
+C2G3 taperLength=0.005 blocks=[nil, nil, nil] topology=[true, true, true]
+C2G3 taperLength=0.01 blocks=[nil, nil, nil] topology=[true, true, true]
+C2G3 taperLength=0.02 blocks=[nil, nil, nil] topology=[true, true, true]
+C2G3 taperLength=0.03 blocks=[nil, nil, nil] topology=[true, true, true]
+C2G3 narrowedSelected=[1, 94] blocks=[Optional(main.WorldPairBlock.boundariesIntersect), Optional(main.WorldPairBlock.boundariesIntersect), Optional(main.WorldPairBlock.boundariesIntersect)] topology=[false, false, false]
+C2G3 narrowedSelected=[0, 1, 2, 93, 94, 95] blocks=[nil, nil, nil] topology=[true, true, true]
+C2G3 staticPath pinchAhead=false firstBlock=nil
+C2G3 staticPath pinchAhead=true firstBlock=nil
+C2G3 progress frame=0 time=0.01 gap=0.2999673100787535 rest=0.17318208938616803
+C2G3 progress frame=10 time=0.11000000000000003 gap=0.2955048969925765 rest=0.17054731935770623
+C2G3 progress frame=20 time=0.2100000000000001 gap=0.2842011461180339 rest=0.16397117149157656
+C2G3 progress frame=30 time=0.31000000000000016 gap=0.2671228223026461 rest=0.15406948607491464
+C2G3 progress frame=40 time=0.41000000000000025 gap=0.24533659206247974 rest=0.14145810339485607
+C2G3 progress frame=50 time=0.5100000000000003 gap=0.2199091217627719 rest=0.12675286373853645
+C2G3 progress frame=60 time=0.6100000000000004 gap=0.19190707585166034 rest=0.11056960739309142
+C2G3 progress frame=70 time=0.7100000000000004 gap=0.1623971192731221 rest=0.09352417464565653
+C2G3 progress frame=80 time=0.8100000000000004 gap=0.13244593605675378 rest=0.07623240578336742
+C2G3 progress frame=90 time=0.9100000000000005 gap=0.10312017105612306 rest=0.05931014109335966
+C2G3 work frame=100 splits=0 failedOuters=0 deepest=1
+C2G3 progress frame=100 time=1.0100000000000002 gap=0.0754865000165486 rest=0.04337322086276893
+C2G3 work frame=101 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=102 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=103 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=104 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=105 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=106 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=107 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=108 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=109 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=110 splits=0 failedOuters=0 deepest=1
+C2G3 progress frame=110 time=1.109999999999998 gap=0.05061158877442235 rest=0.029037485378730955
+C2G3 work frame=111 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=112 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=113 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=114 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=115 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=116 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=117 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=118 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=119 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=120 splits=0 failedOuters=0 deepest=1
+C2G3 progress frame=120 time=1.209999999999996 gap=0.02956210430222714 rest=0.016918774928381085
+C2G3 work frame=121 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=122 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=123 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=124 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=125 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=126 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=127 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=128 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=129 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=130 splits=0 failedOuters=0 deepest=1
+C2G3 progress frame=130 time=1.3099999999999938 gap=0.01340471910881224 rest=0.007632929798854811
+C2G3 work frame=131 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=132 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=133 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=134 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=135 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=136 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=137 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=138 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=139 splits=0 failedOuters=0 deepest=1
+C2G3 work frame=140 splits=0 failedOuters=0 deepest=1
+C2G3 progress frame=140 time=1.4099999999999917 gap=0.003206744349030328 rest=0.0017957902772877275
+C2G3 stalled frame=141 time=1.4099999999999917 gaps=[0.003206744349030328, 0.0032067443490302375, 0.003206744349030002] rests=[0.0017957902772877275, 0.0017957902772877269, 0.0017957902772877275] widths=[[0.0036966500012527914, 0.012816410086053389, 0.003533774436258754], [0.0036966500012527905, 0.012816410086053385, 0.003533774436258755], [0.003696650001252788, 0.01281641008605339, 0.003533774436258754]] pinchScale=0.30000000000000004 blocks=[nil, nil, nil] frameExcess=0.00018371669333461303 reason=stalled
+C2G3 stalled nozzleResidualsMm=[2.770162822240167, 2.86764804037106, 1.4851459397221196, 0.6915178344718448, 2.8122363221555626, 3.923285219133555] frozenAtJointBlocks=[Optional(main.WorldPairBlock.boundariesIntersect), Optional(main.WorldPairBlock.boundariesIntersect), Optional(main.WorldPairBlock.boundariesIntersect)] crossRows=0 crossGap=Optional(0.00017681133043253542) splits=4 failedPieces=[main.WorldFailedPiece(time: 1.4174999999999915, h: 0.0025, splitDepth: 1, reason: main.WorldStopReason.stalled, outerIterations: 1, islandSolves: [main.WorldIslandSolveRecord(bodies: [0, 1, 2], outerIterations: 1, stopReason: main.WorldStopReason.stalled, superseded: false)]), main.WorldFailedPiece(time: 1.4174999999999915, h: 0.00125, splitDepth: 2, reason: main.WorldStopReason.stalled, outerIterations: 1, islandSolves: [main.WorldIslandSolveRecord(bodies: [0, 1, 2], outerIterations: 1, stopReason: main.WorldStopReason.stalled, superseded: false)]), main.WorldFailedPiece(time: 1.4181249999999916, h: 0.000625, splitDepth: 3, reason: main.WorldStopReason.stalled, outerIterations: 1, islandSolves: [main.WorldIslandSolveRecord(bodies: [0, 1, 2], outerIterations: 1, stopReason: main.WorldStopReason.stalled, superseded: false)]), main.WorldFailedPiece(time: 1.4184374999999916, h: 0.0003125, splitDepth: 4, reason: main.WorldStopReason.stalled, outerIterations: 1, islandSolves: [main.WorldIslandSolveRecord(bodies: [0, 1, 2], outerIterations: 1, stopReason: main.WorldStopReason.stalled, superseded: false)])]
+FAIL C2G3 three round bodies approach from 0.3m: C2G3 frame 141 stopped: stalled
+RESULT passed=0 failed=1 total=1
