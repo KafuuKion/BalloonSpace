@@ -558,11 +558,22 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
 
         var localBase = base
         try localBase.enableLocalFill(map, body: 0)
+        var coarseResidual: Double?
+        var expectedMoles: Double?
         for substeps in [1, 2, 4, 8, 16] {
             let local = try run(localBase, substeps: substeps)
             let ordinary = try run(base, substeps: substeps)
             XCTAssertEqual(local.moles, ordinary.moles, accuracy: 1e-12)
+            if let expectedMoles { XCTAssertEqual(local.moles, expectedMoles, accuracy: 1e-12) }
+            else { expectedMoles = local.moles }
             XCTAssertTrue(local.residual.isFinite && ordinary.residual.isFinite)
+            if substeps == 1 { coarseResidual = abs(local.residual) }
+            if substeps >= 4 {
+                // One settled, ramped frame is a short regression gate for the area-target input work, not LF12's
+                // full charge/discharge cycle or its stricter adjacent-refinement requirement.
+                XCTAssertLessThan(local.ratio, 0.05)
+                XCTAssertLessThan(abs(local.residual), try XCTUnwrap(coarseResidual) / 10)
+            }
             print("Q82_FRAME_LEDGER substeps=\(substeps) moles=\(local.moles) localResidual=\(local.residual) localRatio=\(local.ratio) ordinaryResidual=\(ordinary.residual) ordinaryRatio=\(ordinary.ratio) localInput=\(local.input) localMoleWork=\(local.gas) localEventWork=\(local.event)")
         }
     }

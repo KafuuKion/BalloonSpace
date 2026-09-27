@@ -2,30 +2,45 @@ warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writ
 warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
 warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
 warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+[0/1] Planning build
 Building for debugging...
-[0/11] Write sources
-[1/11] Write swift-version--58304C5D6DBC2206.txt
-[3/7] Emitting module BalloonWorld2
-[4/7] Compiling BalloonWorld2 WorldLocalFill.swift
-[4/8] Write Objects.LinkFileList
-[5/8] Linking BalloonSpace
-[6/8] Applying BalloonSpace
-[7/9] Write Objects.LinkFileList
-[8/9] Linking BalloonSpacePackageTests
-Build complete! (2.40s)
-Test Suite 'Selected tests' started at 2026-09-27 19:40:45.227.
-Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 19:40:45.228.
-Test Suite 'WorldLocalFillIntegrationTests' started at 2026-09-27 19:40:45.228.
+[0/13] Write sources
+[3/13] Write swift-version--58304C5D6DBC2206.txt
+[5/11] Emitting module BalloonWorld2Tests
+[6/11] Compiling BalloonWorld2Tests WorldLocalFillIntegrationTests.swift
+[7/11] Emitting module BalloonSpace
+[8/11] Compiling BalloonSpace AppDelegate.swift
+[9/14] Compiling BalloonSpace World2BackendCandidate.swift
+[10/15] Compiling BalloonSpace main.swift
+[11/15] Compiling BalloonSpace DisplayDiagnostics.swift
+[12/15] Compiling BalloonSpace IPCCommands.swift
+[12/17] Write Objects.LinkFileList
+[13/17] Linking BalloonSpace
+[14/17] Applying BalloonSpace
+[16/22] Emitting module BalloonSpaceTests
+[17/22] Compiling BalloonSpaceTests DisplayReconfigurationTests.swift
+[18/22] Compiling BalloonSpaceTests FrameLoopProbeTests.swift
+[19/22] Compiling BalloonSpaceTests MainDisplayOnlyBoundaryTests.swift
+[20/22] Compiling BalloonSpaceTests PerformanceMonitorTests.swift
+[21/25] Compiling BalloonSpaceTests ScaleChangeFollowersTests.swift
+[22/25] Compiling BalloonSpaceTests StartupDisplayScaleTests.swift
+[23/25] Compiling BalloonSpaceTests World2BackendCandidateTests.swift
+[23/25] Write Objects.LinkFileList
+[24/25] Linking BalloonSpacePackageTests
+Build complete! (4.69s)
+Test Suite 'Selected tests' started at 2026-09-27 19:53:56.454.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 19:53:56.457.
+Test Suite 'WorldLocalFillIntegrationTests' started at 2026-09-27 19:53:56.457.
 Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillRampedFrameLedgerRefinement]' started.
-Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillRampedFrameLedgerRefinement]' passed (5.168 seconds).
-Test Suite 'WorldLocalFillIntegrationTests' passed at 2026-09-27 19:40:50.397.
-	 Executed 1 test, with 0 failures (0 unexpected) in 5.168 (5.169) seconds
-Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 19:40:50.397.
-	 Executed 1 test, with 0 failures (0 unexpected) in 5.168 (5.169) seconds
-Test Suite 'Selected tests' passed at 2026-09-27 19:40:50.397.
-	 Executed 1 test, with 0 failures (0 unexpected) in 5.168 (5.170) seconds
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillRampedFrameLedgerRefinement]' passed (5.169 seconds).
+Test Suite 'WorldLocalFillIntegrationTests' passed at 2026-09-27 19:54:01.626.
+	 Executed 1 test, with 0 failures (0 unexpected) in 5.169 (5.170) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 19:54:01.626.
+	 Executed 1 test, with 0 failures (0 unexpected) in 5.169 (5.170) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 19:54:01.626.
+	 Executed 1 test, with 0 failures (0 unexpected) in 5.169 (5.172) seconds
 Q82_FRAME_LEDGER substeps=1 moles=0.6714835421805964 localResidual=0.009019151979279001 localRatio=0.315836118218122 ordinaryResidual=-0.0005368393942649565 ordinaryRatio=0.08891627372943349 localInput=0.009768638975392166 localMoleWork=0.0025335511518526227 localEventWork=0.007235087823539543
-Q82_FRAME_LEDGER substeps=2 moles=0.6714835421805964 localResidual=0.0020173988398129086 localRatio=0.0777514767670068 ordinaryResidual=-0.00042689817421785086 ordinaryRatio=0.0694817086698796 localInput=0.011964680145978363 localMoleWork=0.003264551418726636 localEventWork=0.008700128727251727
+Q82_FRAME_LEDGER substeps=2 moles=0.6714835421805964 localResidual=0.002017398839808931 localRatio=0.07775147676684095 ordinaryResidual=-0.00042689817421682954 ordinaryRatio=0.06948170866972485 localInput=0.011964680145982447 localMoleWork=0.0032645514187307125 localEventWork=0.008700128727251734
 Q82_FRAME_LEDGER substeps=4 moles=0.6714835421805964 localResidual=0.0002478845034854949 localRatio=0.013519595169935292 ordinaryResidual=-0.00029432992544009984 ordinaryRatio=0.046674769380148196 localInput=0.009043658566539792 localMoleWork=0.0034888214842811417 localEventWork=0.0055548370822586495
 Q82_FRAME_LEDGER substeps=8 moles=0.6714835421805964 localResidual=-7.520709845447882e-05 localRatio=0.006187380882218496 ordinaryResidual=-0.0001804806772280395 ordinaryRatio=0.027944682131263228 localInput=0.0061150618378071064 localMoleWork=0.0035023534187498435 localEventWork=0.0026127084190572638
 Q82_FRAME_LEDGER substeps=16 moles=0.6714835421805972 localResidual=-8.284052377868084e-05 localRatio=0.009385840222705423 ordinaryResidual=-0.00010174158347857993 ordinaryRatio=0.015489811024490109 localInput=0.004454478752821251 localMoleWork=0.0034594989342531 localEventWork=0.0009949798185681514
