@@ -1699,14 +1699,30 @@ public struct P3LocalFillMap: Sendable {
                 default: break
                 }
                 let dTot = aj - allocatedArea(f)
-                var pred = (0..<K).map { L[$0].area.area(at: f[$0]) + dTot * w[$0] }
-                var carry = 0.0
-                for k in 0..<K {
-                    let lo = L[k].area.area(at: lower[k]), hi = L[k].area.area(at: upper[k])
-                    pred[k] += carry; carry = 0
-                    if pred[k] > hi { carry = pred[k] - hi; pred[k] = hi }
-                    if pred[k] < lo { carry = pred[k] - lo; pred[k] = lo }
+                let base = (0..<K).map { L[$0].area.area(at: f[$0]) + dTot * w[$0] }
+                let lowerArea = (0..<K).map { L[$0].area.area(at: lower[$0]) }
+                let upperArea = (0..<K).map { L[$0].area.area(at: upper[$0]) }
+                // Project the source-weight predictor onto the area-preserving box. A one-way carry can leave a
+                // residual at the final region even when earlier regions have room, making release spuriously NaN.
+                let bracketTolerance = 1e-12 * max(abs(aj), 1e-12)
+                let sumLower = lowerArea.reduce(0, +), sumUpper = upperArea.reduce(0, +)
+                let predictorFeasible = aj >= sumLower - bracketTolerance && aj <= sumUpper + bracketTolerance
+                let projectedTarget = min(max(aj, sumLower), sumUpper)
+                var shiftLo = (0..<K).map { lowerArea[$0] - base[$0] }.min() ?? 0
+                var shiftHi = (0..<K).map { upperArea[$0] - base[$0] }.max() ?? 0
+                func projected(_ shift: Double) -> [Double] {
+                    (0..<K).map { min(max(base[$0] + shift, lowerArea[$0]), upperArea[$0]) }
                 }
+                if predictorFeasible {
+                    for _ in 0..<80 {
+                        let mid = 0.5 * (shiftLo + shiftHi)
+                        if mid <= shiftLo || mid >= shiftHi { break }
+                        if projected(mid).reduce(0, +) < projectedTarget { shiftLo = mid }
+                        else { shiftHi = mid }
+                    }
+                }
+                let atLo = projected(shiftLo), atHi = projected(shiftHi)
+                let pred = abs(atLo.reduce(0, +) - aj) <= abs(atHi.reduce(0, +) - aj) ? atLo : atHi
                 func J(_ fs: [Double]) -> Double {
                     var s = 0.0
                     for k in 0..<K {
@@ -1716,7 +1732,8 @@ public struct P3LocalFillMap: Sendable {
                     return s
                 }
                 let fPred = (0..<K).map { L[$0].area.fill(forArea: pred[$0]) }
-                rel = carry == 0 ? J(fPred) - J(f1) : .nan
+                rel = predictorFeasible && abs(pred.reduce(0, +) - aj) <= bracketTolerance
+                    ? J(fPred) - J(f1) : .nan
                 diag.dissipation += diss
                 diag.release += rel
             }

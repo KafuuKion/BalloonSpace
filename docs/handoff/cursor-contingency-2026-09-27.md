@@ -2,6 +2,8 @@
 
 ## 2026-09-28新增检查点与待裁决边界
 
+旧线性近似纯分配24秒测试已完成，`math/q82-allocator-cycle-{progress,xctest}.log`的XCTest1/1、1034.367秒，但它从静置首秒与World分叉，且累计`allocationRelease=NaN`；累计耗散0.018812468J与传输耗散0.003434671J只能描述旧近似输入，不能当LF12正式读数。为修这个独立的诊断缺口，`P3LocalFill.swift`已把只读释放预测器改成保总面积的盒投影；原放气尾段240/240分配步骤上释放和耗散逐段有限且≥-1e-12，短门1/1、86.413秒，原始`math/q82-vent-tail-release-projection-short.log`。物理分配不变。精确气体日程纯分配长门仍在跑，且编译于这次释放预测器修正之前；它的释放栏可能仍为`NaN`，先核对区域轨迹和耗散，后续如需完整释放累计再用新源码重跑，不要把旧二进制结果当修复后结果。
+
 Q82纯分配完整循环诊断已独立后台运行，日志`phase3-product-integration-2026-09-27/math/q82-allocator-cycle-{progress,xctest}.log`，显式测试`WorldLocalFillIntegrationTests/testQ82AllocatorCycleLedgerWhenRequested`。它逐秒累计LF12所需的分配耗散、释放及传输耗散，并用同notes资产和95%单段移除上限；完成后先与原World长门各秒区域fill及气量对照。它没有真实物理顶点与材料参考事件功，不可单独当LF12证书。若额度耗尽，勿中断，等`Q82_ALLOC_CYCLE_END`及XCTest退出码后再汇总；详情见`Q82-TRANSPORT-TIME-SCALING.md`。
 
 对照脚本`scripts/q82_compare_allocator_world.py`及首份输出`math/q82-allocator-vs-world-prefix.log`现核对到充气第2秒，区域fill最大差3.319567e-14、气量差1.720846e-15mol。随着纯分配长门推进，可用同脚本重算全部共有整秒行；若某阶段开始分叉，先查该阶段气量命令和源模式，不要直接拿纯分配耗散替代World诊断。

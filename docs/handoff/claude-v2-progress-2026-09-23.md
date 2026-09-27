@@ -1,5 +1,7 @@
 # Claude Opus 5.5 2.x进展与中断恢复记录
 
+2026-09-28Q82诊断释放修复：线性气量纯分配长门24秒跑完、XCTest1/1、1034.367秒，却从静置第1秒与World分叉，累计分配耗散0.018812468J、传输耗散0.003434671J只属于旧近似输入，释放累计为`NaN`，不能说LF12通过。原因是原只读预测器把越界面积单向向后传，尾端仍有余量时不回看前区；现以共同平移加盒截断构造同面积可行预测态，仅修诊断不改物理。原放气第9秒至精确0mol的240段逐段释放/耗散有限且≥-1e-12，短门1/1、86.413秒。新精确气体日程长门编译于诊断修复前，继续跑完并先核对区域状态及耗散，释放累计可能仍旧为`NaN`。证据见`phase3-product-integration-2026-09-27/Q82-TRANSPORT-TIME-SCALING.md`。
+
 2026-09-28Q82精确气体日程版纯分配诊断已在独立scratch编译并运行，写`phase3-product-integration-2026-09-27/math/q82-allocator-cycle-exact-{progress,xctest}.log`；旧线性公式版同时写原`q82-allocator-cycle-{progress,xctest}.log`。旧版在首个静置秒与World区域fill差1.464217e-5，不得拿它后续耗散当World；新版先等终点并用逐秒对照脚本核验。编译短门是跳过测试，非长门通过，原始`math/q82-allocator-cycle-exact-compile-short.log`。两版均不应中断，Q82默认关闭。
 
 2026-09-28Q82纯分配诊断的第一版线性气量输入在充气10秒内与World区域状态吻合到8.83e-14，但首个静置秒的44区最大fill差1.464217e-5，1e-8对照脚本退出1，不能用第一版静置/放气耗散代替World。较可能是10秒日程浮点尾量使源模式不同，尚未证实。源码现改用同一`GasRateChannel`与`WorldGasPieceInput.make`逐段计算，旧二进制继续完成其原始日志，之后须重跑新源码并对照。失败输出、脚本、原始日志及界限见`phase3-product-integration-2026-09-27/Q82-TRANSPORT-TIME-SCALING.md`；Q82默认关闭。

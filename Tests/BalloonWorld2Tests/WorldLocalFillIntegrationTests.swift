@@ -985,6 +985,11 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
             let segment = P3LFSegment(targetArea: target, h: 1.0 / 240.0, mode: .deflate(map.nozzle))
             switch map.allocate(state, segment, diagnostics: true) {
             case .success((let next, let diag)):
+                if !diag.dissipation.isFinite || diag.dissipation < -1e-12
+                    || !diag.release.isFinite || diag.release < -1e-12 {
+                    print("Q82_VENT_REPLAY piece=\(piece) result=ledgerFailed moles=\(moles) allocationDissipation=\(diag.dissipation) allocationRelease=\(diag.release)")
+                    return XCTFail("Q82 vent-tail allocation diagnostic must remain finite and nonnegative")
+                }
                 let triangles = map.materialTriangleFill(next.fill, target: target)
                 if !triangles.bracketOK || triangles.residualRelative > 1e-6 {
                     let minimumArea = map.mesh.triangles.reduce(0.0) { total, triangle in
@@ -998,11 +1003,11 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                 }
                 state = next
                 if piece % 40 == 0 || piece == 199 {
-                    print("Q82_VENT_REPLAY piece=\(piece) result=committed moles=\(moles) minFill=\(state.fill.min() ?? .nan) maxFill=\(state.fill.max() ?? .nan) residual=\(diag.residualRelative) triangleDelta=\(triangles.delta) triangleResidual=\(triangles.residualRelative)")
+                    print("Q82_VENT_REPLAY piece=\(piece) result=committed moles=\(moles) minFill=\(state.fill.min() ?? .nan) maxFill=\(state.fill.max() ?? .nan) residual=\(diag.residualRelative) triangleDelta=\(triangles.delta) triangleResidual=\(triangles.residualRelative) allocationDissipation=\(diag.dissipation) allocationRelease=\(diag.release)")
                 }
             case .failure(let failure):
                 print("Q82_VENT_REPLAY piece=\(piece) result=failed moles=\(moles) reason=\(failure)")
-                return
+                return XCTFail("Q82 vent-tail allocation failed")
             }
         }
         print("Q82_VENT_REPLAY_END committedPieces=240")

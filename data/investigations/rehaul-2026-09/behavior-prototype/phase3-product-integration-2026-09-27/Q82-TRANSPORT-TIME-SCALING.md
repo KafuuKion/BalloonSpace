@@ -111,3 +111,7 @@
 2026-09-28进一步对照：首轮纯分配诊断用线性公式取每段目标气量，在充气10秒内与World44区fill最多差8.826273e-14，但充气后静置第1秒已差1.464217e-5；气量只差约1.37e-14mol。`scripts/q82_compare_allocator_world.py --tolerance 1e-8`在该行正确退出1，原始输出`math/q82-allocator-vs-world-latest.log`。较可能的原因是World的气体日程以连续浮点时间积分，10秒边界有极小剩余输入，导致首个静置段仍走主动充气分配；线性公式直接切`.rest`。这是待验假设，不能把首轮静置和放气耗散当World轨迹。测试夹具源码现改为直接调用同一`GasRateChannel`与`WorldGasPieceInput.make`，按逐段输入的符号选模式；首轮旧二进制仍在运行，不中断，结束后其日志应改标为「线性近似」，随后用新源码另跑并逐秒对照。当前交接时请先读两份日志的终点与源码HEAD。
 
 新气体日程版本已在独立scratch完成Swift编译，未给环境变量的短门正确跳过且退出码0，原始`math/q82-allocator-cycle-exact-compile-short.log`。现已用新源码启动独立`math/q82-allocator-cycle-exact-{progress,xctest}.log`，旧线性近似版仍写原`q82-allocator-cycle-{progress,xctest}.log`。两套日志不可混用；新版本先按`q82_compare_allocator_world.py`与物理World逐秒核对，若静置和放气也吻合才使用其累计耗散作风险估计。两个测试均不应中断或在结束前提交正在写入的日志。
+
+首轮线性近似版现已完成24秒分配，XCTest1/1、1034.367秒，原始`math/q82-allocator-cycle-{progress,xctest}.log`。终点气量1.529281568e-5mol、区域fill全0，累计分配耗散0.018812468J、Q82传输耗散0.003434671J，但释放累计为`NaN`；这说明测试只保证分配步骤提交，没有通过LF12「释放非负且有定义」门。且它从首个静置秒起与World分叉，所有终点累计耗散都只能作为旧线性日程的诊断，不得代入真实World的LF12。精确气体日程版本仍运行中，其结果优先。
+
+旧`P3LocalFillMap.allocate`诊断预测器把输入面积按源权重分配后，只向区域索引增大的方向传递越界面积；放气时最后区域仍有余量需要回流到前面，就把`allocationRelease`设成`NaN`，尽管真实分配解及面积约束已提交。现仅在`diagnostics:true`的读数分支，把源权重预测向量投影到同一盒约束和总面积平面：寻找共同平移量，使逐区域夹在下上界后总面积匹配目标；再按原目标函数计算预测态与最优态的能量差。物理分配`f1`、区域状态、Kernel和World账本行不改。由原放气第9秒状态回放240段到精确0mol，新增逐段有限且不小于-1e-12的分配耗散/释放断言全部通过；第199段释放6.235491e-6J、第240段0，定向1/1、86.413秒，原始`math/q82-vent-tail-release-projection-short.log`。这只验证尾段诊断，尚未证明整个充放气循环释放门或材料事件功界通过。旧线性近似长门的`NaN`日志保留，不能用新的尾段短门改写它。
