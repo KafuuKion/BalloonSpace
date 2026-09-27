@@ -96,9 +96,26 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         var world = try World(bodies: [kernel], configuration: configuration)
         let registration = try WorldGasRegistration.make(file: JSONDecoder().decode(GasMeshFile.self,
             from: JSONEncoder().encode(asset)))
+        let q82Diagnostics = ProcessInfo.processInfo.environment["P3LF_Q82_DIAGNOSTICS"] == "1"
+        let diagnosticPieceOverride = ProcessInfo.processInfo.environment["P3LF_Q82_DIAGNOSTICS_PIECES"].flatMap(Int.init)
+        if let diagnosticPieceOverride, !(1...120).contains(diagnosticPieceOverride) {
+            return XCTFail("P3LF_Q82_DIAGNOSTICS_PIECES must be between 1 and 120")
+        }
         let fullTrajectory = ProcessInfo.processInfo.environment["P3LF_LONG_TRAJECTORY"] == "1"
+            || (q82Diagnostics && diagnosticPieceOverride == nil)
+        let diagnosticHandle: FileHandle? = {
+            guard let path = ProcessInfo.processInfo.environment["P3LF_Q82_DIAGNOSTICS_LOG"] else { return nil }
+            guard FileManager.default.createFile(atPath: path, contents: Data()) else { return nil }
+            return try? FileHandle(forWritingTo: URL(fileURLWithPath: path))
+        }()
+        func emitQ82Diagnostic(_ line: String) {
+            print(line)
+            guard let diagnosticHandle else { return }
+            diagnosticHandle.write(Data((line + "\n").utf8))
+            diagnosticHandle.synchronizeFile()
+        }
         let duration = fullTrajectory ? 10.0 : 0.5
-        let pieces = fullTrajectory ? 2400 : 120
+        let pieces = diagnosticPieceOverride ?? (fullTrajectory ? 2400 : 120)
         var gasSettings = WorldGasSettings()
         gasSettings.singlePuffSmoothingDuration = duration
         gasSettings.overInflationRecoverySlider = 0
@@ -128,18 +145,55 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         } catch {
             return XCTFail("deflated notes triangle material reference rejected: \(error)")
         }
+        var secondMaxAbsTriangleDelta = 0.0
+        var secondMaxTriangleAreaResidual = 0.0
         for piece in 0..<pieces {
+            if q82Diagnostics {
+                let h = 1.0 / 240.0
+                let cell = try XCTUnwrap(world.gas.cell(0))
+                let deltaMoles = world.gas.channels[0].integral(from: world.time, to: world.time + h)
+                let targetArea = cell.map.state(moles: cell.moles + deltaMoles).targetArea
+                let state = try XCTUnwrap(world.localFills[0]).state
+                let allocation = map.allocate(state, P3LFSegment(targetArea: targetArea, h: h, mode: .inflate(map.nozzle)))
+                guard case let .success((candidate, _)) = allocation else {
+                    return XCTFail("Q82 diagnostic allocation failed at piece \(piece + 1): \(allocation)")
+                }
+                let triangles = map.materialTriangleFill(candidate.fill, target: targetArea)
+                guard triangles.bracketOK else { return XCTFail("Q82 triangle target unbracketed at piece \(piece + 1)") }
+                secondMaxAbsTriangleDelta = max(secondMaxAbsTriangleDelta, abs(triangles.delta))
+                secondMaxTriangleAreaResidual = max(secondMaxTriangleAreaResidual, triangles.residualRelative)
+            }
             switch world.advanceSegment(h: 1.0 / 240.0, gravity: .zero, splitDepth: 0) {
             case .committed: break
             case .failed(let record): return XCTFail("deflated notes failed physical piece \(piece): \(record.reason)")
             }
-            if fullTrajectory && (piece + 1) % 240 == 0 {
+            if q82Diagnostics && ((piece + 1) % 240 == 0 || piece + 1 == pieces) {
+                let state = try XCTUnwrap(world.localFills[0]).state
+                let regions = state.fill.enumerated().map { "\($0.offset):\(String(format: "%.9f", $0.element))" }.joined(separator: ",")
+                emitQ82Diagnostic("Q82_DIAG second=\((piece + 1) / 240), regions=\(regions), maxAbsTriangleDelta=\(secondMaxAbsTriangleDelta), maxTriangleAreaResidualRelative=\(secondMaxTriangleAreaResidual)")
+                secondMaxAbsTriangleDelta = 0
+                secondMaxTriangleAreaResidual = 0
+            } else if fullTrajectory && (piece + 1) % 240 == 0 {
                 let fill = try XCTUnwrap(world.localFills[0]).state.fill
                 print("Q82 notes physical progress piece=\(piece + 1), region fill=\(fill.min() ?? -1)...\(fill.max() ?? -1)")
             }
         }
+        let staticPieces = q82Diagnostics && fullTrajectory ? 2 * 240 : 0
+        if staticPieces > 0 {
+            for piece in 0..<staticPieces {
+                switch world.advanceSegment(h: 1.0 / 240.0, gravity: .zero, splitDepth: 0) {
+                case .committed: break
+                case .failed(let record): return XCTFail("Q82 standard-fill settling failed at piece \(piece + 1): \(record.reason)")
+                }
+                if (piece + 1) % 240 == 0 {
+                    let state = try XCTUnwrap(world.localFills[0]).state
+                    let regions = state.fill.enumerated().map { "\($0.offset):\(String(format: "%.9f", $0.element))" }.joined(separator: ",")
+                    emitQ82Diagnostic("Q82_DIAG phase=standard-fill-settle second=\((piece + 1) / 240), regions=\(regions)")
+                }
+            }
+        }
         XCTAssertGreaterThan(world.gas.cell(0)!.moles, n0)
-        XCTAssertEqual(world.time, Double(pieces) / 240.0, accuracy: 1e-12)
+        XCTAssertEqual(world.time, Double(pieces + staticPieces) / 240.0, accuracy: 1e-12)
         let persisted = try XCTUnwrap(world.localFills[0]).state
         XCTAssertTrue(persisted.fill.allSatisfy(\.isFinite))
         print("Q82 deflated notes: moles=\(world.gas.cell(0)!.moles), region fill=\(persisted.fill.min() ?? -1)...\(persisted.fill.max() ?? -1)")
