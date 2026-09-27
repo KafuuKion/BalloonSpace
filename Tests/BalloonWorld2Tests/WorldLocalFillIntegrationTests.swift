@@ -38,6 +38,34 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         return (asset, map)
     }
 
+    private func rawTriangleArea(_ fills: [Double], mesh: P3LFMesh) -> Double {
+        mesh.triangles.enumerated().reduce(0.0) { total, item in
+            let triangle = item.element
+            let a = mesh.rawPosition(triangle[0], fill: fills[item.offset])
+            let b = mesh.rawPosition(triangle[1], fill: fills[item.offset])
+            let c = mesh.rawPosition(triangle[2], fill: fills[item.offset])
+            return total + 0.5 * Vec2.cross(b - a, c - a)
+        }
+    }
+
+    private func maxAdjacentTriangleFillDifference(_ fills: [Double], mesh: P3LFMesh) -> Double {
+        var ownerByEdge: [Int: Int] = [:]
+        var maximum = 0.0
+        for (triangleIndex, triangle) in mesh.triangles.enumerated() {
+            for edgeIndex in 0..<3 {
+                let a = triangle[edgeIndex]
+                let b = triangle[(edgeIndex + 1) % 3]
+                let key = min(a, b) * mesh.vertexCount + max(a, b)
+                if let other = ownerByEdge[key] {
+                    maximum = max(maximum, abs(fills[triangleIndex] - fills[other]))
+                } else {
+                    ownerByEdge[key] = triangleIndex
+                }
+            }
+        }
+        return maximum
+    }
+
     func testExternalNeckChainAssetsOptInWhenProvided() throws {
         guard let path = ProcessInfo.processInfo.environment["P3LF_NECK_ASSETS"] else {
             throw XCTSkip("Set P3LF_NECK_ASSETS to the seven-shape neck-chain asset directory")
@@ -147,32 +175,83 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         }
         var secondMaxAbsTriangleDelta = 0.0
         var secondMaxTriangleAreaResidual = 0.0
+        var peakTrianglePiece = 0
+        var peakTriangleTargetArea = 0.0
+        var peakTriangleFillRange = 0.0...0.0
+        var peakTriangleDelta = 0.0
+        var peakVertexDelta = 0.0
+        var peakVertexAreaResidual = 0.0
+        var peakTriangleAreaResidual = 0.0
+        var maxAbsVertexDelta = 0.0
+        var peakVertexPiece = 0
+        var peakVertexTargetArea = 0.0
+        var peakVertexFillRange = 0.0...0.0
+        var peakVertexTriangleDelta = 0.0
+        var peakDirectRegionAreaResidualRelative = 0.0
+        var peakDirectRegionAreaResidualAbsolute = 0.0
+        var peakDirectRegionNeighborFillDelta = 0.0
+        var peakSmoothedTriangleNeighborFillDelta = 0.0
         for piece in 0..<pieces {
-            if q82Diagnostics {
-                let h = 1.0 / 240.0
-                let cell = try XCTUnwrap(world.gas.cell(0))
-                let deltaMoles = world.gas.channels[0].integral(from: world.time, to: world.time + h)
-                let targetArea = cell.map.state(moles: cell.moles + deltaMoles).targetArea
-                let state = try XCTUnwrap(world.localFills[0]).state
-                let allocation = map.allocate(state, P3LFSegment(targetArea: targetArea, h: h, mode: .inflate(map.nozzle)))
-                guard case let .success((candidate, _)) = allocation else {
-                    return XCTFail("Q82 diagnostic allocation failed at piece \(piece + 1): \(allocation)")
-                }
-                let triangles = map.materialTriangleFill(candidate.fill, target: targetArea)
-                guard triangles.bracketOK else { return XCTFail("Q82 triangle target unbracketed at piece \(piece + 1)") }
-                secondMaxAbsTriangleDelta = max(secondMaxAbsTriangleDelta, abs(triangles.delta))
-                secondMaxTriangleAreaResidual = max(secondMaxTriangleAreaResidual, triangles.residualRelative)
-            }
             switch world.advanceSegment(h: 1.0 / 240.0, gravity: .zero, splitDepth: 0) {
             case .committed: break
             case .failed(let record): return XCTFail("deflated notes failed physical piece \(piece): \(record.reason)")
             }
+            if q82Diagnostics {
+                let cell = try XCTUnwrap(world.gas.cell(0))
+                let targetArea = cell.map.state(moles: cell.moles).targetArea
+                let fills = try XCTUnwrap(world.localFills[0]).state.fill
+                let triangles = map.materialTriangleFill(fills, target: targetArea)
+                guard triangles.bracketOK else { return XCTFail("Q82 triangle target unbracketed at committed piece \(piece + 1)") }
+                let vertex = map.vertexFill(fills, target: targetArea)
+                secondMaxAbsTriangleDelta = max(secondMaxAbsTriangleDelta, abs(triangles.delta))
+                secondMaxTriangleAreaResidual = max(secondMaxTriangleAreaResidual, triangles.residualRelative)
+                if abs(vertex.delta) > maxAbsVertexDelta {
+                    maxAbsVertexDelta = abs(vertex.delta)
+                    peakVertexPiece = piece + 1
+                    peakVertexTargetArea = targetArea
+                    peakVertexFillRange = (fills.min() ?? 0)...(fills.max() ?? 0)
+                    peakVertexTriangleDelta = triangles.delta
+                }
+                if abs(triangles.delta) > abs(peakTriangleDelta) {
+                    let directRegionFills = map.partition.triangleRegion.map { fills[$0] }
+                    let directRegionArea = rawTriangleArea(directRegionFills, mesh: map.mesh)
+                    peakTrianglePiece = piece + 1
+                    peakTriangleTargetArea = targetArea
+                    peakTriangleFillRange = (fills.min() ?? 0)...(fills.max() ?? 0)
+                    peakTriangleDelta = triangles.delta
+                    peakVertexDelta = vertex.delta
+                    peakVertexAreaResidual = vertex.residualRelative
+                    peakTriangleAreaResidual = triangles.residualRelative
+                    peakDirectRegionAreaResidualRelative = abs(directRegionArea - targetArea) / targetArea
+                    peakDirectRegionAreaResidualAbsolute = abs(directRegionArea - targetArea)
+                    peakDirectRegionNeighborFillDelta = maxAdjacentTriangleFillDifference(directRegionFills, mesh: map.mesh)
+                    peakSmoothedTriangleNeighborFillDelta = maxAdjacentTriangleFillDifference(triangles.fills, mesh: map.mesh)
+                }
+            }
             if q82Diagnostics && ((piece + 1) % 240 == 0 || piece + 1 == pieces) {
                 let state = try XCTUnwrap(world.localFills[0]).state
                 let regions = state.fill.enumerated().map { "\($0.offset):\(String(format: "%.9f", $0.element))" }.joined(separator: ",")
-                emitQ82Diagnostic("Q82_DIAG second=\((piece + 1) / 240), regions=\(regions), maxAbsTriangleDelta=\(secondMaxAbsTriangleDelta), maxTriangleAreaResidualRelative=\(secondMaxTriangleAreaResidual)")
+                let peak = "peakPiece=\(peakTrianglePiece), targetArea=\(peakTriangleTargetArea), regionFillRange=\(peakTriangleFillRange.lowerBound)...\(peakTriangleFillRange.upperBound), triangleDelta=\(peakTriangleDelta), vertexDeltaSamePiece=\(peakVertexDelta), triangleAreaResidualRelative=\(peakTriangleAreaResidual), vertexAreaResidualRelativeSamePiece=\(peakVertexAreaResidual), directRegionAreaResidualRelative=\(peakDirectRegionAreaResidualRelative), directRegionAreaResidualAbsolute=\(peakDirectRegionAreaResidualAbsolute), directRegionNeighborFillDelta=\(peakDirectRegionNeighborFillDelta), smoothedTriangleNeighborFillDelta=\(peakSmoothedTriangleNeighborFillDelta)"
+                let vertexPeak = "maxAbsVertexDelta=\(maxAbsVertexDelta), vertexPeakPiece=\(peakVertexPiece), vertexPeakTargetArea=\(peakVertexTargetArea), vertexPeakRegionFillRange=\(peakVertexFillRange.lowerBound)...\(peakVertexFillRange.upperBound), triangleDeltaAtVertexPeak=\(peakVertexTriangleDelta)"
+                emitQ82Diagnostic("Q82_DIAG second=\((piece + 1) / 240), regions=\(regions), maxAbsTriangleDelta=\(secondMaxAbsTriangleDelta), maxTriangleAreaResidualRelative=\(secondMaxTriangleAreaResidual), \(peak), \(vertexPeak)")
                 secondMaxAbsTriangleDelta = 0
                 secondMaxTriangleAreaResidual = 0
+                peakTrianglePiece = 0
+                peakTriangleTargetArea = 0
+                peakTriangleFillRange = 0...0
+                peakTriangleDelta = 0
+                peakVertexDelta = 0
+                peakVertexAreaResidual = 0
+                peakTriangleAreaResidual = 0
+                maxAbsVertexDelta = 0
+                peakVertexPiece = 0
+                peakVertexTargetArea = 0
+                peakVertexFillRange = 0...0
+                peakVertexTriangleDelta = 0
+                peakDirectRegionAreaResidualRelative = 0
+                peakDirectRegionAreaResidualAbsolute = 0
+                peakDirectRegionNeighborFillDelta = 0
+                peakSmoothedTriangleNeighborFillDelta = 0
             } else if fullTrajectory && (piece + 1) % 240 == 0 {
                 let fill = try XCTUnwrap(world.localFills[0]).state.fill
                 print("Q82 notes physical progress piece=\(piece + 1), region fill=\(fill.min() ?? -1)...\(fill.max() ?? -1)")
