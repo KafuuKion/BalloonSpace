@@ -1,0 +1,23 @@
+[0/1] Planning build
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.23s)
+Test Suite 'Selected tests' started at 2026-09-27 23:39:28.565.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 23:39:28.566.
+Test Suite 'Q82NotesMetalSnapshotRenderTests' started at 2026-09-27 23:39:28.566.
+Test Case '-[BalloonSpaceTests.Q82NotesMetalSnapshotRenderTests testRenderCommittedBoundaryFramesThroughBalloonRenderer]' started.
+2026-09-27 23:39:28.688 xctest[81722:45516651] BalloonRenderMesh: 3个三角形三种扇心都无法避免翻转（形状顶点数267，细分级2）
+Test Case '-[BalloonSpaceTests.Q82NotesMetalSnapshotRenderTests testRenderCommittedBoundaryFramesThroughBalloonRenderer]' passed (0.364 seconds).
+Test Suite 'Q82NotesMetalSnapshotRenderTests' passed at 2026-09-27 23:39:28.930.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.364 (0.364) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 23:39:28.930.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.364 (0.364) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 23:39:28.930.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.364 (0.365) seconds
+Q82_METAL_PNG piece=0 path=~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/screenshots/q82-notes-metal-boundary-0.png bytes=111040
+Q82_METAL_PNG piece=60 path=~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/screenshots/q82-notes-metal-boundary-60.png bytes=161838
+Q82_METAL_PNG piece=120 path=~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/screenshots/q82-notes-metal-boundary-120.png bytes=174512
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

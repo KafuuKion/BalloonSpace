@@ -1,5 +1,7 @@
 # Claude Opus 5.5 2.x进展与中断恢复记录
 
+2026-09-27Q82 Metal离屏诊断：Luna新增读取已提交notes物理外环的`Q82NotesMetalSnapshotRenderTests`，沙盒内因Metal不可用跳过；编排者在本机权限下重跑通过1/1，输出第0、60、120段三张`q82-notes-metal-boundary-*.png`。渲染器报告3个三角形扇心均无法避免翻转。因测试快照把伸长、区域形状与压力设为简化常量，这些图只验已提交轮廓进入Metal绘制，不能称真实产品光照验收。来源与日志见`phase3-product-integration-2026-09-27/Q82-TRANSPORT-TIME-SCALING.md`。同起点无进气半秒对照已启动，Q82默认仍关闭。
+
 2026-09-27Q82普通均匀材料外环对照：同notes初态和气量、同前120段，普通路径1/1、90.003秒；其外环也出现约±74至84°最佳拟合对齐角和34至37mm平均位置位移，所以较大的整体运动并非Q82独有。对齐后局部与普通外环第60/120段对应点均方根差19.301/18.314mm，局部左头较大、右侧较小；证据`phase3-product-integration-2026-09-27/data/q82-{product-scale,ordinary}-boundary.json`及`Q82-TRANSPORT-TIME-SCALING.md`。诊断仅为半秒物理边界，不是Metal产品画面或完整LF12。
 
 2026-09-27Q82真实notes外环快照：默认物理尺寸前120段全部提交，定向1/1、227.270秒，第0、60、120段外环存`phase3-product-integration-2026-09-27/data/q82-product-scale-boundary.json`。物理边界的原始及刚体对齐图均已生成，脚本和限制见`Q82-TRANSPORT-TIME-SCALING.md`；第60/120段对齐后的逐点均方根形变27.748/31.498mm，整体拟合角不能直接视作Q82导致的真实旋转。普通均匀材料的同起点外环对照已在运行，Metal画面另待短门。
