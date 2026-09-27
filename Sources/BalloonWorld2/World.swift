@@ -7088,6 +7088,26 @@ extension World {
         gas.channels[body] = GasRateChannel()
     }
 
+    /// Archive restoration at registration time. Fractions are independent of asset volume; the restored fill ratio
+    /// fixes the total moles, and the mixture divides that exact total among the saved species. No gas transfer is booked.
+    mutating func restoreGasMixture(_ fractions: [(species: WorldGasSpecies, fraction: Double)], body: Int) throws {
+        guard var cell = gas.cell(body), !fractions.isEmpty,
+              Set(fractions.map { $0.species.id }).count == fractions.count,
+              fractions.allSatisfy({ !$0.species.isLiquid && $0.species.molarMass.isFinite && $0.species.molarMass > 0
+                  && $0.fraction.isFinite && $0.fraction >= 0 }),
+              abs(fractions.reduce(0.0) { $0 + $1.fraction } - 1) <= 1e-10 else {
+            throw WorldGasCommandError.invalidRestoredMixture
+        }
+        let positive = fractions.filter { $0.fraction > 0 }
+        guard let first = positive.first else { throw WorldGasCommandError.invalidRestoredMixture }
+        var mixture = WorldGasMixture(species: first.species, moles: cell.moles * first.fraction)
+        for entry in positive.dropFirst() { mixture.add(entry.species, moles: cell.moles * entry.fraction) }
+        mixture.scale(to: cell.moles)
+        cell.mixture = mixture
+        cell.onMolePath = true
+        gas.cells[body] = cell
+    }
+
     /// Test hook (gate EM2): places a committed rigid-mode hold state on `body` without a retreat event.
     mutating func injectRetreatHold(_ hold: WorldRetreatHoldState?, body: Int) {
         if retreat.holds.count < bodies.count { retreat.holds = Array(repeating: nil, count: bodies.count) }

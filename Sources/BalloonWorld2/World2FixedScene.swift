@@ -21,6 +21,37 @@ public final class World2FixedScene {
     }
 
     public struct InitialBody {
+        public struct RestoredGas {
+            public struct Component: Equatable {
+                public let speciesID: String
+                public let moleFraction: Double
+
+                public init(speciesID: String, moleFraction: Double) {
+                    self.speciesID = speciesID
+                    self.moleFraction = moleFraction
+                }
+            }
+
+            public let fillRatio: Double
+            public let components: [Component]
+            public let tied: Bool
+            public let autoInflating: Bool
+            public let autoInflateSpeciesID: String
+            public let birthScale: Double
+            public let sizeMultiplier: Double
+
+            public init(fillRatio: Double, components: [Component], tied: Bool, autoInflating: Bool,
+                        autoInflateSpeciesID: String, birthScale: Double, sizeMultiplier: Double) {
+                self.fillRatio = fillRatio
+                self.components = components
+                self.tied = tied
+                self.autoInflating = autoInflating
+                self.autoInflateSpeciesID = autoInflateSpeciesID
+                self.birthScale = birthScale
+                self.sizeMultiplier = sizeMultiplier
+            }
+        }
+
         public let id: BalloonID
         public let asset: BalloonMeshAsset
         /// Translation of the asset's standard frame in world metres.
@@ -29,10 +60,16 @@ public final class World2FixedScene {
         public var color: BalloonColor
         public var decor: BalloonDecor
         public var layerIsExplicit: Bool
+        public let restoredGas: RestoredGas?
+        /// Target boundary centroid when restoring an archive; offsets apply only to new probe bodies.
+        public let restoredCentroid: Vector2?
+        public let retreatDisabled: Bool
 
         public init(id: BalloonID, asset: BalloonMeshAsset, offset: Vector2 = .zero,
                     layer: BalloonLayer = .normal, color: BalloonColor = .ice,
-                    decor: BalloonDecor = .none, layerIsExplicit: Bool = false) {
+                    decor: BalloonDecor = .none, layerIsExplicit: Bool = false,
+                    restoredGas: RestoredGas? = nil, restoredCentroid: Vector2? = nil,
+                    retreatDisabled: Bool = false) {
             self.id = id
             self.asset = asset
             self.offset = offset
@@ -40,6 +77,9 @@ public final class World2FixedScene {
             self.color = color
             self.decor = decor
             self.layerIsExplicit = layerIsExplicit
+            self.restoredGas = restoredGas
+            self.restoredCentroid = restoredCentroid
+            self.retreatDisabled = retreatDisabled
         }
     }
 
@@ -71,6 +111,7 @@ public final class World2FixedScene {
             public let gasSpeciesID: String
             public let gasMolarMass: Double
             public let gasComposition: [GasComponent]
+            public let autoInflateSpeciesID: String
             public let isAutoInflating: Bool
             public let isNozzleTied: Bool
             public let sizeScale: Double
@@ -110,6 +151,7 @@ public final class World2FixedScene {
         public let bodies: [Body]
         public let pairs: [Pair]
         public let windows: [Window]
+        public let nextGasSpeciesID: String
     }
 
     private var world: World
@@ -139,6 +181,8 @@ public final class World2FixedScene {
         let cursorOffset: Vec2
     }
     private var dragGesture: DragGesture?
+    /// Only normal-layer grab is mapped; moving a retreated ball requires the product layer-promotion contract.
+    private var grabID: BalloonID?
     /// IF-3 has one active hold gesture; WorldGasCell owns its current direction and rate.
     private var inflateHoldID: BalloonID?
     private var pendingObstacleDiscontinuity = false
@@ -152,10 +196,14 @@ public final class World2FixedScene {
     private static let fixedSubstep = 1.0 / 240.0
 
     public init(bodies: [InitialBody], settings: PhysicsSettings, obstacles: ObstacleSnapshot = .empty,
-                assets: [BalloonMeshAsset] = [], rng: RandomSource = RandomSource(seed: 0)) throws {
+                assets: [BalloonMeshAsset] = [], rng: RandomSource = RandomSource(seed: 0),
+                nextGas: GasSpecies = .air) throws {
         let ids = bodies.map(\.id)
         guard ids.allSatisfy({ $0 > 0 && $0 < Int.max }), Set(ids).count == ids.count,
-              bodies.allSatisfy({ $0.offset.x.isFinite && $0.offset.y.isFinite }),
+              bodies.allSatisfy({ $0.offset.x.isFinite && $0.offset.y.isFinite
+                  && ($0.restoredCentroid.map { $0.x.isFinite && $0.y.isFinite } ?? true)
+                  && ($0.restoredCentroid == nil || $0.restoredGas != nil)
+                  && ($0.layer == .normal || $0.layerIsExplicit || $0.restoredGas == nil) }),
               settings.gravity.isFinite, settings.balloonFrictionSlider.isFinite,
               settings.windowFrictionSlider.isFinite, settings.timeScale.isFinite,
               Self.validObstacles(obstacles) else {
@@ -170,12 +218,20 @@ public final class World2FixedScene {
         var kernels: [Kernel] = []
         var registrations: [WorldGasRegistration] = []
         for body in bodies {
-            let size = settings.sizeScale(for: body.asset.shape)
+            let size = body.restoredGas.map { $0.birthScale * $0.sizeMultiplier }
+                ?? settings.sizeScale(for: body.asset.shape)
+            guard size.isFinite, size > 0 else { throw SceneError.invalidBodies }
             let scaled = try World2ProductProbe.scaledAsset(body.asset, by: size)
             var kernel = try World2ProductProbe.makeKernel(asset: scaled, latexMass: settings.latex.latexMass)
-            kernel.state.positions = kernel.state.positions.map {
-                Vec2(x: $0.x + body.offset.x, y: $0.y + body.offset.y)
+            let translation: Vec2
+            if let target = body.restoredCentroid {
+                let current = kernel.state.positions.prefix(body.asset.vertexCount).reduce(Vec2.zero, +)
+                    / Double(body.asset.vertexCount)
+                translation = Vec2(x: target.x, y: target.y) - current
+            } else {
+                translation = Vec2(x: body.offset.x, y: body.offset.y)
             }
+            kernel.state.positions = kernel.state.positions.map { $0 + translation }
             kernels.append(kernel)
             let file = try JSONDecoder().decode(GasMeshFile.self, from: JSONEncoder().encode(scaled))
             registrations.append(try WorldGasRegistration.make(file: file))
@@ -197,15 +253,40 @@ public final class World2FixedScene {
         world.setGasSettings(gasSettings)
         try world.setNextGas(Self.contentSpecies(.air, settings: settings))
         for index in bodies.indices {
-            world.registerGas(body: index, registration: registrations[index], tied: true, molePath: true)
+            let restored = bodies[index].restoredGas
+            if let restored {
+                guard restored.fillRatio.isFinite, restored.fillRatio > 0,
+                      restored.birthScale.isFinite, restored.birthScale > 0,
+                      restored.sizeMultiplier.isFinite, (0.25...4.0).contains(restored.sizeMultiplier) else {
+                    throw SceneError.invalidBodies
+                }
+            }
+            world.registerGas(body: index, registration: registrations[index], tied: restored?.tied ?? true,
+                              molePath: true, standardRatio: restored?.fillRatio)
+            if let restored {
+                let mixture = try restored.components.map { component in
+                    (species: try Self.contentSpecies(id: component.speciesID, settings: settings),
+                     fraction: component.moleFraction)
+                }
+                try world.restoreGasMixture(mixture, body: index)
+                if restored.autoInflating {
+                    try world.setNextGas(Self.contentSpecies(id: restored.autoInflateSpeciesID, settings: settings))
+                    world.gasAutoInflate(true, body: index)
+                }
+            }
+            if bodies[index].retreatDisabled { world.setRetreatDisabled(true, body: index) }
         }
+        try world.setNextGas(Self.contentSpecies(nextGas, settings: settings))
+        if bodies.contains(where: { $0.restoredGas != nil }) { _ = world.applyGasMassUpdate() }
         self.world = world
         self.sceneBodies = bodies
         self.indexByID = Dictionary(uniqueKeysWithValues: ids.enumerated().map { ($0.element, $0.offset) })
         self.nextID = (ids.max() ?? 0) + 1
         self.assetsByShape = catalog
-        self.birthScaleByID = Dictionary(uniqueKeysWithValues: bodies.map { ($0.id, settings.sizeScale(for: $0.asset.shape)) })
-        self.sizeMultiplierByID = Dictionary(uniqueKeysWithValues: ids.map { ($0, 1.0) })
+        self.birthScaleByID = Dictionary(uniqueKeysWithValues: bodies.map {
+            ($0.id, $0.restoredGas?.birthScale ?? settings.sizeScale(for: $0.asset.shape))
+        })
+        self.sizeMultiplierByID = Dictionary(uniqueKeysWithValues: bodies.map { ($0.id, $0.restoredGas?.sizeMultiplier ?? 1.0) })
         self.windowIDs = obstacles.windows.map(\.id)
         self.committedDisplays = obstacles.displays
         self.committedWindows = obstacles.windows
@@ -343,8 +424,13 @@ public final class World2FixedScene {
         var nextSettings = settings
         var nextPaused = isPaused
         var checkedDragID = dragGesture?.id
+        var checkedGrabID = grabID
         var checkedHoldID = inflateHoldID
         var checkedRemovingIDs = removingIDs
+        var checkedLayers = Dictionary(uniqueKeysWithValues: sceneBodies.enumerated().map {
+            ($0.element.id, Self.productLayer(world.layers[$0.offset]))
+        })
+        for (id, pending) in pendingExplicitLayerByID { checkedLayers[id] = pending.layer }
         for command in commands {
             switch command {
             case .pause: nextPaused = true
@@ -362,10 +448,12 @@ public final class World2FixedScene {
                 }
                 nextSettings = value
             case .setOverloaded: break
-            case let .setLayer(ids, _, sticky):
-                guard sticky, ids.allSatisfy({ indexByID[$0] != nil }) else {
-                    throw SceneError.unsupportedCommand("layer change requires known IDs and sticky placement")
+            case let .setLayer(ids, layer, sticky):
+                guard sticky, ids.allSatisfy({ indexByID[$0] != nil }),
+                      layer == .normal || !ids.contains(where: { $0 == checkedGrabID }) else {
+                    throw SceneError.unsupportedCommand("layer change requires known IDs, sticky placement and no grabbed target")
                 }
+                for id in ids { checkedLayers[id] = layer }
             case let .addBalloon(shape, _, _, count):
                 guard count >= 0, assetsByShape[shape] != nil else {
                     throw SceneError.unsupportedCommand("birth requires a registered mesh and nonnegative count")
@@ -374,7 +462,20 @@ public final class World2FixedScene {
                 guard indexByID[id] != nil else { throw SceneError.unsupportedCommand("unknown removal ID") }
                 checkedRemovingIDs.insert(id)
                 if checkedDragID == id { checkedDragID = nil }
+                if checkedGrabID == id { checkedGrabID = nil }
                 if checkedHoldID == id { checkedHoldID = nil }
+            case let .grabBegin(id, point):
+                guard point.x.isFinite, point.y.isFinite, indexByID[id] != nil,
+                      !checkedRemovingIDs.contains(id), checkedLayers[id] == .normal else {
+                    throw SceneError.unsupportedCommand("grab requires a finite point on an active normal-layer body")
+                }
+                checkedGrabID = id
+            case let .grabMove(point):
+                guard point.x.isFinite, point.y.isFinite, checkedGrabID != nil else {
+                    throw SceneError.unsupportedCommand("grab move requires an active gesture and finite point")
+                }
+            case .grabEnd:
+                checkedGrabID = nil
             case let .dragBegin(id, point):
                 guard point.x.isFinite, point.y.isFinite, indexByID[id] != nil,
                       !checkedRemovingIDs.contains(id) else {
@@ -438,6 +539,7 @@ public final class World2FixedScene {
         var nextRNG = rng
         var nextRequiresSpawnWatch = requiresPostBirthSelfIntersectionWatch
         var nextDrag = dragGesture
+        var nextGrabID = grabID
         var nextHoldID = inflateHoldID
         let nextObstacles = obstacles ?? pendingObstacles
         let nextDisplays = nextObstacles?.displays ?? committedDisplays
@@ -461,6 +563,10 @@ public final class World2FixedScene {
                     nextPendingExplicitLayer[id] = PendingExplicitLayer(layer: layer, value: sticky && layer != .normal)
                 }
             case let .removeBalloon(id):
+                if nextGrabID == id {
+                    candidate.endHand(.grab, body: nextIndex[id]!)
+                    nextGrabID = nil
+                }
                 if nextDrag?.id == id {
                     candidate.endHand(.move, body: nextIndex[id]!)
                     nextDrag = nil
@@ -471,6 +577,18 @@ public final class World2FixedScene {
                 }
                 candidate.setRemoving(true, body: nextIndex[id]!)
                 nextRemovingIDs.insert(id)
+            case let .grabBegin(id, point):
+                if let previous = nextGrabID { candidate.endHand(.grab, body: nextIndex[previous]!) }
+                let index = nextIndex[id]!
+                let anchor = HandAnchor.grab(kernel: candidate.bodies[index].kernel,
+                                             point: Vec2(x: point.x, y: point.y), gravity: nextSettings.gravity)
+                candidate.beginHand(.grab, anchor, body: index)
+                nextGrabID = id
+            case let .grabMove(point):
+                candidate.moveHand(.grab, to: Vec2(x: point.x, y: point.y), body: nextIndex[nextGrabID!]!)
+            case .grabEnd:
+                if let id = nextGrabID { candidate.endHand(.grab, body: nextIndex[id]!) }
+                nextGrabID = nil
             case let .dragBegin(id, point):
                 if let previous = nextDrag { candidate.endHand(.move, body: nextIndex[previous.id]!) }
                 let index = nextIndex[id]!
@@ -620,7 +738,8 @@ public final class World2FixedScene {
         var committedSegments = 0
         if substeps > 0 {
             if !nextDisplays.isEmpty || !committedDisplays.isEmpty {
-                let dragged = nextDrag.map { Set([nextIndex[$0.id]!]) } ?? Set<Int>()
+                var dragged = nextDrag.map { Set([nextIndex[$0.id]!]) } ?? Set<Int>()
+                if let nextGrabID { dragged.insert(nextIndex[nextGrabID]!) }
                 try candidate.setBoundaryScene(Self.boundaryScene(displays: nextDisplays, mode: nextSettings.boundaryMode),
                                                draggedBodies: dragged)
             }
@@ -672,6 +791,7 @@ public final class World2FixedScene {
         rng = nextRNG
         requiresPostBirthSelfIntersectionWatch = nextRequiresSpawnWatch
         dragGesture = nextDrag
+        grabID = nextGrabID
         inflateHoldID = nextHoldID
         pendingObstacles = substeps > 0 ? nil : nextObstacles
         pendingObstacleDiscontinuity = substeps > 0 && nextObstacles != nil ? false : nextDiscontinuity
@@ -707,6 +827,7 @@ public final class World2FixedScene {
                               gasComposition: cell.mixture.components.filter { $0.moles > 0 }.map {
                                   Frame.GasComponent(speciesID: $0.species.id, moles: $0.moles)
                               },
+                              autoInflateSpeciesID: cell.autoInflateSpecies.id,
                               isAutoInflating: cell.autoInflating, isNozzleTied: cell.tied,
                               sizeScale: birthScaleByID[input.id]! * sizeMultiplierByID[input.id]!,
                               sizeMultiplier: sizeMultiplierByID[input.id]!)
@@ -738,7 +859,8 @@ public final class World2FixedScene {
                      timeRemainder: timeRemainder,
                      substeps: substeps, committedSegments: committedSegments, activeCrossContactRows: contactRows,
                      isPaused: isPaused,
-                     bodies: bodies, pairs: pairs, windows: windows)
+                     bodies: bodies, pairs: pairs, windows: windows,
+                     nextGasSpeciesID: world.gas.nextSpecies.id)
     }
 
     private static func validObstacles(_ snapshot: ObstacleSnapshot) -> Bool {
@@ -968,7 +1090,10 @@ public final class World2FixedScene {
     /// Resolve against this scene's settings instead of the process-global 1.x registry. A decoded
     /// GasSpecies may carry a name that was removed from settings; accepting it would silently use air mass.
     private static func contentSpecies(_ species: GasSpecies, settings: PhysicsSettings) throws -> WorldGasSpecies {
-        let id = species.rawValue
+        try contentSpecies(id: species.rawValue, settings: settings)
+    }
+
+    private static func contentSpecies(id: String, settings: PhysicsSettings) throws -> WorldGasSpecies {
         let definition: GasDefinition?
         if let builtIn = GasSpecies.builtInDefinitions.first(where: { $0.id == id }) {
             definition = builtIn

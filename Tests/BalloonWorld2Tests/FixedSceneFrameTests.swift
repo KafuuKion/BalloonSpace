@@ -81,6 +81,88 @@ final class FixedSceneFrameTests: XCTestCase {
         XCTAssertEqual(Double(changed.regionShape[0]), table.shapeParameter(forArea: abs(changedTwiceArea) * 0.5 / 4), accuracy: 1e-5)
     }
 
+    func testNormalLayerGrabCommandsCommitAndRejectedRetreatedGrabIsAtomic() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let scene = try World2FixedScene(bodies: [.init(id: 7, asset: asset)], settings: settings)
+        let start = try XCTUnwrap(scene.snapshot().bodies.first)
+        let point = try XCTUnwrap(start.boundaryPositions.first)
+        let grabbed = try scene.step(realElapsed: 0, commands: [.grabBegin(id: 7, worldPoint: point)])
+        XCTAssertTrue(grabbed.bodies[0].isGrabbed)
+        XCTAssertTrue(try XCTUnwrap(scene.renderSnapshotBalloons().first).isGrabbed)
+        let moved = try scene.step(realElapsed: 1.0 / 240.0,
+                                   commands: [.grabMove(worldPoint: Vector2(x: point.x + 0.002, y: point.y))])
+        XCTAssertTrue(moved.bodies[0].isGrabbed)
+        XCTAssertEqual(moved.worldTime, 1.0 / 240.0, accuracy: 1e-12)
+        let released = try scene.step(realElapsed: 0, commands: [.grabEnd])
+        XCTAssertFalse(released.bodies[0].isGrabbed)
+        _ = try scene.step(realElapsed: 0, commands: [.setLayer(ids: [7], layer: .behind)])
+        let behind = try scene.step(realElapsed: 1.0 / 240.0)
+        XCTAssertEqual(behind.bodies[0].layer, .behind)
+        XCTAssertThrowsError(try scene.step(realElapsed: 1.0 / 240.0,
+                                            commands: [.grabBegin(id: 7, worldPoint: point)]))
+        let afterRejection = scene.snapshot()
+        XCTAssertEqual(afterRejection.tick, behind.tick)
+        XCTAssertEqual(afterRejection.worldTime, behind.worldTime)
+        XCTAssertEqual(afterRejection.bodies, behind.bodies)
+    }
+
+    func testMixedGasRestoreKeepsMinorityAndFutureInflationSelection() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        settings.allowOverInflation = true
+        settings.singlePuffSmoothingDuration = 0
+        settings.singleInflateVolume = 0.0001
+        settings.overInflationRecoverySlider = 0
+        let original = try World2FixedScene(bodies: [.init(id: 4, asset: asset)], settings: settings)
+        let savedFrame = try original.step(realElapsed: 1.0 / 240.0,
+                                           commands: [.setNextGas(species: .helium),
+                                                      .inflate(id: 4, mode: .once, cursor: nil)])
+        let saved = savedFrame.bodies[0]
+        XCTAssertEqual(saved.gasComposition.count, 2)
+        XCTAssertGreaterThan(saved.gasComposition[0].moles, 0)
+        XCTAssertGreaterThan(saved.gasComposition[1].moles, 0)
+        let centroid = saved.boundaryPositions.reduce(Vector2.zero, +) / Double(saved.boundaryPositions.count)
+        let components = saved.gasComposition.map {
+            World2FixedScene.InitialBody.RestoredGas.Component(speciesID: $0.speciesID,
+                                                                moleFraction: $0.moles / saved.totalMoles)
+        }
+        let restore = World2FixedScene.InitialBody.RestoredGas(
+            fillRatio: saved.totalMoles / saved.standardMoles, components: components,
+            tied: saved.isNozzleTied, autoInflating: saved.isAutoInflating,
+            autoInflateSpeciesID: saved.autoInflateSpeciesID,
+            birthScale: saved.sizeScale / saved.sizeMultiplier, sizeMultiplier: saved.sizeMultiplier)
+        let resumed = try World2FixedScene(bodies: [.init(id: 4, asset: asset, restoredGas: restore,
+                                                           restoredCentroid: centroid)],
+                                           settings: settings, nextGas: .helium)
+        let restored = resumed.snapshot().bodies[0]
+        XCTAssertEqual(restored.totalMoles, saved.totalMoles, accuracy: 1e-10)
+        XCTAssertEqual(restored.gasComposition.map(\.speciesID), saved.gasComposition.map(\.speciesID))
+        for (a, b) in zip(restored.gasComposition, saved.gasComposition) {
+            XCTAssertEqual(a.moles, b.moles, accuracy: 1e-10)
+        }
+        XCTAssertEqual(restored.gasMolarMass, saved.gasMolarMass, accuracy: 1e-12)
+        XCTAssertEqual(resumed.snapshot().nextGasSpeciesID, "helium")
+        let restoredCentroid = restored.boundaryPositions.reduce(Vector2.zero, +) / Double(restored.boundaryPositions.count)
+        XCTAssertEqual(restoredCentroid.x, centroid.x, accuracy: 1e-12)
+        XCTAssertEqual(restoredCentroid.y, centroid.y, accuracy: 1e-12)
+
+        let existingNext = try original.step(realElapsed: 1.0 / 240.0,
+                                             commands: [.setNextGas(species: .hydrogen),
+                                                        .inflate(id: 4, mode: .once, cursor: nil)]).bodies[0]
+        let resumedNext = try resumed.step(realElapsed: 1.0 / 240.0,
+                                           commands: [.setNextGas(species: .hydrogen),
+                                                      .inflate(id: 4, mode: .once, cursor: nil)]).bodies[0]
+        XCTAssertEqual(existingNext.gasComposition.map(\.speciesID), ["air", "helium", "hydrogen"])
+        XCTAssertEqual(resumedNext.gasComposition.map(\.speciesID), existingNext.gasComposition.map(\.speciesID))
+        XCTAssertEqual(resumedNext.totalMoles, existingNext.totalMoles, accuracy: 1e-10)
+        for (a, b) in zip(resumedNext.gasComposition, existingNext.gasComposition) {
+            XCTAssertEqual(a.moles, b.moles, accuracy: 1e-10)
+        }
+    }
+
     func testPerBodyGasCommandsUseStableIDsAndCommittedGas() throws {
         let asset = try roundAsset()
         var settings = PhysicsSettings()

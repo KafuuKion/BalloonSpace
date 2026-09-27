@@ -59,4 +59,41 @@ final class World2BackendCandidateTests: XCTestCase {
         guard case .fellBack = result else { return XCTFail("connection must stop candidate") }
         XCTAssertNotNil(candidate.fallbackReason)
     }
+
+    func testCandidateBirthGrabDisplayAndTruthfulArchive() throws {
+        let round = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let candidate = World2BackendCandidate(assets: [round], settings: settings)
+        let display = DisplayRegion(id: 1, frame: BoardRect(x: -1, y: -1, width: 2, height: 2))
+        let obstacles = ObstacleSnapshot(displays: [display])
+        let birth = candidate.step(realElapsed: 0, maxSubsteps: 4,
+                                   commands: [.addBalloon(shape: .round, color: .ice, count: 1)],
+                                   obstacles: obstacles, discontinuity: false)
+        guard case let .frame(born) = birth, let point = born.bodies.first?.boundaryPositions.first else {
+            return XCTFail("candidate must accept a safe display birth")
+        }
+        let grabbed = candidate.step(realElapsed: 1.0 / 240.0, maxSubsteps: 4,
+                                     commands: [.grabBegin(id: 1, worldPoint: point),
+                                                .grabMove(worldPoint: Vector2(x: point.x + 0.002, y: point.y))],
+                                     obstacles: obstacles, discontinuity: false)
+        guard case let .frame(held) = grabbed else { return XCTFail("candidate must accept normal-layer grab") }
+        XCTAssertTrue(held.bodies[0].isGrabbed)
+        XCTAssertEqual(held.bodies[0].id, 1)
+        let release = candidate.step(realElapsed: 0, maxSubsteps: 4, commands: [.grabEnd],
+                                     obstacles: obstacles, discontinuity: false)
+        guard case let .frame(free) = release else { return XCTFail("candidate must release the grab") }
+        XCTAssertFalse(free.bodies[0].isGrabbed)
+        let saved = try candidate.archive()
+        XCTAssertEqual(saved.version, 2)
+        let decoded = try JSONDecoder().decode(WorldPersistence.SavedWorld.self, from: JSONEncoder().encode(saved))
+        let restored = try WorldPersistence.restoredWorld2Scene(from: decoded, assets: [round],
+                                                                settings: settings, obstacles: obstacles)
+        XCTAssertEqual(restored.snapshot().bodies[0].id, 1)
+        XCTAssertEqual(restored.snapshot().bodies[0].totalMoles, free.bodies[0].totalMoles, accuracy: 1e-10)
+        XCTAssertEqual(restored.snapshot().bodies[0].gasComposition.map(\.speciesID), ["air"])
+        let continued = try restored.step(realElapsed: 1.0 / 240.0, obstacles: obstacles)
+        XCTAssertEqual(continued.bodies[0].id, 1)
+        XCTAssertGreaterThan(continued.worldTime, 0)
+    }
 }

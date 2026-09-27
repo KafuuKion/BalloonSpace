@@ -808,6 +808,7 @@ enum WorldGasCommandError: Error, Equatable {
     case liquidContentUnsupported
     case invalidMolarMass
     case invalidEnvironment
+    case invalidRestoredMixture
 }
 
 /// Target values of the environment (design E.2: rho_env, p_env and g are target channels of `InputSchedule`).

@@ -30,6 +30,12 @@ final class World2BackendCandidate {
         }
     }
 
+    /// Explicit candidate archive path. The normal App persistence still writes its 1.x authoritative snapshot.
+    func archive() throws -> WorldPersistence.SavedWorld {
+        guard let scene else { throw WorldPersistence.World2ArchiveError.unsupported("candidate is inactive") }
+        return try WorldPersistence.saved(from: scene)
+    }
+
     func step(realElapsed: Double, maxSubsteps: Int?, commands: [WorldCommand],
               obstacles: ObstacleSnapshot, discontinuity: Bool) -> Result {
         guard let scene else { return .inactive }
