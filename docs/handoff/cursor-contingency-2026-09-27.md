@@ -2,6 +2,8 @@
 
 ## 2026-09-28新增检查点与待裁决边界
 
+Q82纯分配完整循环诊断已独立后台运行，日志`phase3-product-integration-2026-09-27/math/q82-allocator-cycle-{progress,xctest}.log`，显式测试`WorldLocalFillIntegrationTests/testQ82AllocatorCycleLedgerWhenRequested`。它逐秒累计LF12所需的分配耗散、释放及传输耗散，并用同notes资产和95%单段移除上限；完成后先与原World长门各秒区域fill及气量对照。它没有真实物理顶点与材料参考事件功，不可单独当LF12证书。若额度耗尽，勿中断，等`Q82_ALLOC_CYCLE_END`及XCTest退出码后再汇总；详情见`Q82-TRANSPORT-TIME-SCALING.md`。
+
 N4真实round双窗20mm档第5帧已经提交，首次触发F1额外拆段2次，6个段提交、5次总拆分、两窗接触；同帧Q79/F2/F3/F4与有界提交仍0。完整8帧结果继续写`math/n4-real-round-20mm-{progress,xctest}.log`，勿中断；第7至8帧两窗将从仅4.522493mm内缘间距走到自身交错35.477507mm，不能把这个压力夹具自动等同普通窗口工况。若后续帧失败，先读失败帧和场景快照原子性断言；若提交，仍要核对是否走F2/F3/F4以及有无球皮穿透，不能只看XCTest通过。
 
 Q82材料功对精确0mol终点原有严格正气量守卫，现改非负，直接函数短门1/1且气体功/事件功有限。普通`toEmpty`每段95%移除上限不会从正气量有限步恰好到0，这只是函数边界覆盖，不能解释原放气第2359段提前失败，也没有证明完整World或空腔后重新充气。`Q82-TRANSPORT-TIME-SCALING.md`记录成功短门与两次失败夹具的原始日志。N4双窗20mm/帧×8帧的输入几何已用`scripts/n4_gap_schedule.py`逐帧复算：第7帧窗口内缘间距4.522493mm，第8帧两窗自身交错35.477507mm。后者是极端压力夹具，不可直接当作正常桌面验收，正在运行的`math/n4-real-round-20mm-{progress,xctest}.log`才是物理提交证据。

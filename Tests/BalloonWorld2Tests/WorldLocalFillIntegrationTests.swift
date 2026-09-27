@@ -866,6 +866,69 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         record("Q82_CYCLE_END shape=\(shape) substeps=\(substeps) finalMoles=\(try XCTUnwrap(world.gas.cell(0)).moles) cumulativeEvent=\(cumulativeEvent) cumulativeInput=\(cumulativeInput) cumulativeDissipation=\(cumulativeDissipation) kineticPeak=\(peakKinetic)")
     }
 
+    func testQ82AllocatorCycleLedgerWhenRequested() throws {
+        guard ProcessInfo.processInfo.environment["P3LF_Q82_ALLOCATOR_CYCLE"] == "1",
+              let path = ProcessInfo.processInfo.environment["P3LF_NECK_ASSETS"] else {
+            throw XCTSkip("Set P3LF_Q82_ALLOCATOR_CYCLE=1 and P3LF_NECK_ASSETS")
+        }
+        let (asset, map) = try fixture(directory: URL(fileURLWithPath: path).appendingPathComponent("notes"),
+                                       shape: "notes", timeScaledTransport: true)
+        let registration = try WorldGasRegistration.make(file: JSONDecoder().decode(GasMeshFile.self,
+            from: JSONEncoder().encode(asset)))
+        let gas = P3FillMap(response: registration.response, softness: 50,
+                            ambientPressure: P3GasConstants.standardAtmosphere, liquidVolume: 0)
+        let initialMoles = gas.moles(atFill: 0.05)
+        let standardMoles = registration.standardMoles
+        var moles = initialMoles
+        var regional = map.uniformState(fill: 0.05)
+        var cumulativeDissipation = 0.0, cumulativeRelease = 0.0, cumulativeTransport = 0.0
+        let handle: FileHandle? = {
+            guard let log = ProcessInfo.processInfo.environment["P3LF_Q82_ALLOCATOR_CYCLE_LOG"],
+                  FileManager.default.createFile(atPath: log, contents: Data()) else { return nil }
+            return try? FileHandle(forWritingTo: URL(fileURLWithPath: log))
+        }()
+        defer { try? handle?.close() }
+        func record(_ line: String) {
+            print(line)
+            handle?.write(Data((line + "\n").utf8))
+            handle?.synchronizeFile()
+        }
+        record("Q82_ALLOC_CYCLE_BEGIN initialMoles=\(initialMoles) standardMoles=\(standardMoles)")
+        for (phase, seconds) in [("charge", 10), ("restAfterCharge", 2), ("vent", 10), ("restAfterVent", 2)] {
+            var phaseDissipation = 0.0, phaseRelease = 0.0, phaseTransport = 0.0
+            for piece in 1...(seconds * 240) {
+                let candidate: Double
+                switch phase {
+                case "charge": candidate = initialMoles + (standardMoles - initialMoles) * Double(piece) / 2400
+                case "vent": candidate = max(standardMoles * (1 - Double(piece) / 2400), 0.05 * moles)
+                default: candidate = moles
+                }
+                let mode: P3LFMode = candidate > moles ? .inflate(map.nozzle) :
+                    (candidate < moles ? .deflate(map.nozzle) : .rest)
+                let targetArea = gas.state(moles: candidate).targetArea
+                switch map.allocate(regional, P3LFSegment(targetArea: targetArea, h: 1.0 / 240.0,
+                                                           mode: mode), diagnostics: true) {
+                case let .success((next, diagnostic)):
+                    regional = next
+                    moles = candidate
+                    phaseDissipation += diagnostic.dissipation
+                    phaseRelease += diagnostic.release
+                    phaseTransport += diagnostic.transportDissipation
+                    cumulativeDissipation += diagnostic.dissipation
+                    cumulativeRelease += diagnostic.release
+                    cumulativeTransport += diagnostic.transportDissipation
+                case .failure(let failure):
+                    record("Q82_ALLOC_CYCLE_FAILED phase=\(phase) piece=\(piece) moles=\(moles) targetMoles=\(candidate) reason=\(failure)")
+                    return XCTFail("Q82 pure allocation cycle failed")
+                }
+                if piece % 240 == 0 {
+                    record("Q82_ALLOC_CYCLE phase=\(phase) second=\(piece / 240) moles=\(moles) fillMin=\(regional.fill.min() ?? .nan) fillMax=\(regional.fill.max() ?? .nan) regionFills=\(regional.fill.map { String($0) }.joined(separator: ",")) phaseDissipation=\(phaseDissipation) phaseRelease=\(phaseRelease) phaseTransport=\(phaseTransport) cumulativeDissipation=\(cumulativeDissipation) cumulativeRelease=\(cumulativeRelease) cumulativeTransport=\(cumulativeTransport)")
+                }
+            }
+        }
+        record("Q82_ALLOC_CYCLE_END finalMoles=\(moles) cumulativeDissipation=\(cumulativeDissipation) cumulativeRelease=\(cumulativeRelease) cumulativeTransport=\(cumulativeTransport)")
+    }
+
     func testQ82VentTailAllocationReplayWhenRequested() throws {
         guard ProcessInfo.processInfo.environment["P3LF_Q82_VENT_TAIL_REPLAY"] == "1",
               let assetsPath = ProcessInfo.processInfo.environment["P3LF_NECK_ASSETS"],
