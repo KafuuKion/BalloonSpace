@@ -154,3 +154,11 @@ F1拆分已耗尽且部分提交因冻结岛遇真实窗口失败时，只检查
 `SeedDeferralRetryTests.testN4GasMassResidualMatchesUnchangedGasAndPlainControls`新增这一核对。1/240秒时每球残差-2.230436e-4J，`D_v`约3.074e-10J，`B`约2.230433e-4J；1/480秒时残差-2.135021e-4J，`D_v`约1.147e-9J，`B`约2.135010e-4J。最大非刚体位移分别约0.172mm和0.168mm；把起点整体按已提交平均位移平移，储能与起点相同。定向门1/1通过，最终原始输出`math/n4-round-residual-identity-final.log`，前两轮只读拆解输出`math/n4-round-residual-decomposition.log`、`math/n4-round-residual-rigid-comparison.log`及`math/n4-round-residual-bregman.log`。复现命令：`CLANG_MODULE_CACHE_PATH=/private/tmp/balloon-f3-q83-clang SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/balloon-f3-q83-spm-cache swift test --disable-sandbox --jobs 2 --scratch-path /private/tmp/balloon-f3-q83-build --filter SeedDeferralRetryTests/testN4GasMassResidualMatchesUnchangedGasAndPlainControls`。
 
 这一笔残差主要是该强非线性参考形态在首段释放储能时，隐式Euler已知的数值耗散余项；在此夹具中没有同量级漏记输入或耗散。它不能推出更长时间、多球接触、气体和窗口输入下的残差界限，也不能替代产品观感或自动兜底验收。
+
+## N4离屏产品实验入口
+
+`World2FixedScene`原有显式参数`automaticSeedDeferralEnabled`默认false；现在只有传true时才同时设置`WorldConfiguration.productIslandSeed`和`productIslandCommit`。此入口运行同一World里的Q79无解选对、F1额外有界拆分、F2冻结、Q83 F3提前暂缓及F4重建；失败仍由`World2SeedDeferralRetry`恢复整帧前状态。App当前构造`World2BackendCandidate`未传true，正常循环仍使用1.x权威快照，所以本批没有打开产品默认自动让位。
+
+先用真实窗口进入冻结薄条的短例比较`diagnostics=.none`与账本开启，两边已提交位置、速度、配对状态逐位相同，`SeedDeferralRetryTests.testF3ProductDiagnosticsOffMatchesLedgerOnState`1/1通过，原始输出`math/f3-product-diagnostics-parity.log`。再以真实round资产比较显式入口开关两路的首个固定步，均成功且渲染顶点与质心相同，`FixedSceneFrameTests.testExperimentalIslandCommitOptInAdvancesARealRoundWhileDefaultRemainsOff`1/1通过，原始输出`math/n4-opt-in-round-smoke.log`。首次测试夹具误读帧体的顶点字段，未编译的原始输出`math/n4-opt-in-round-initial-compile-fail.log`；修正后才进入测试。相关场景门`FixedSceneFrameTests|SeedDeferralRetryTests/testF3ProductDiagnosticsOff`合跑39/39，输出`math/n4-opt-in-adjacent.log`。七份World镜像7/7一致。
+
+这些短门没有在真实round上触发F2/F3，也没有覆盖持续窗口拖移、F4长时触发、可见交叠时长、App真实画面及整机性能。此实验入口继续默认关闭，不作为2.0.0自动让位验收。

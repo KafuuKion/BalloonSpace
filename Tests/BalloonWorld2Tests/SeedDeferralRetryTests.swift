@@ -1422,4 +1422,30 @@ final class SeedDeferralRetryTests: XCTestCase {
             $0.pair == .external(body: 0, external: 0) && $0.from == .deferred && $0.to == .admitted
         })
     }
+
+    func testF3ProductDiagnosticsOffMatchesLedgerOnState() throws {
+        var failing = try strip()
+        for p in 5..<10 { failing.state.velocities[p] = Vec2(x: 0, y: -10) }
+        var distant = try strip()
+        distant.state.positions = distant.state.positions.map { $0 + Vec2(x: 0.1, y: 0) }
+        let window = KinematicWindow(radius: 0, keyframes: [
+            WindowKeyframe(time: 0, rectangle: WindowRectangle(left: -0.03, right: -0.02, bottom: -0.005, top: 0.005)),
+            WindowKeyframe(time: h, rectangle: WindowRectangle(left: -0.005, right: 0.005, bottom: -0.005, top: 0.005))
+        ])
+        var configuration = WorldConfiguration(boundaryDrag: .decision270, windows: [window],
+                                               maxSplitDepth: 0, productIslandSeed: true,
+                                               productIslandCommit: true, windowSeparation: true)
+        var ledgerOn = try World(bodies: [failing, distant], configuration: configuration)
+        configuration.diagnostics = .none
+        var ledgerOff = try World(bodies: [failing, distant], configuration: configuration)
+        let on = ledgerOn.step(dt: h, substeps: 1, gravity: .zero)
+        let off = ledgerOff.step(dt: h, substeps: 1, gravity: .zero)
+        XCTAssertTrue(on.stopReason.isSuccess)
+        XCTAssertTrue(off.stopReason.isSuccess)
+        XCTAssertEqual(ledgerOff.time, ledgerOn.time)
+        XCTAssertEqual(ledgerOff.bodies.map(\.kernel.state.positions), ledgerOn.bodies.map(\.kernel.state.positions))
+        XCTAssertEqual(ledgerOff.bodies.map(\.kernel.state.velocities), ledgerOn.bodies.map(\.kernel.state.velocities))
+        XCTAssertEqual(ledgerOff.pairState(body: 0, external: 0), ledgerOn.pairState(body: 0, external: 0))
+        XCTAssertEqual(ledgerOff.pairState(body: 0, external: 0), .deferred)
+    }
 }

@@ -4,6 +4,21 @@ import BalloonCore
 @testable import BalloonWorld2
 
 final class FixedSceneFrameTests: XCTestCase {
+    func testExperimentalIslandCommitOptInAdvancesARealRoundWhileDefaultRemainsOff() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let baseline = try World2FixedScene(bodies: [.init(id: 1, asset: asset)], settings: settings)
+        let candidate = try World2FixedScene(bodies: [.init(id: 1, asset: asset)], settings: settings,
+                                             automaticSeedDeferralEnabled: true)
+        let baselineFrame = try baseline.step(realElapsed: 1.0 / 240.0)
+        let candidateFrame = try candidate.step(realElapsed: 1.0 / 240.0)
+        XCTAssertEqual(candidateFrame.bodies.count, 1)
+        XCTAssertEqual(candidateFrame.bodies[0].massCentroid, baselineFrame.bodies[0].massCentroid)
+        XCTAssertEqual(try candidate.renderSnapshotBalloons()[0].vertices,
+                       try baseline.renderSnapshotBalloons()[0].vertices)
+    }
+
     func testRestoreCommandPreservesLegacyGasSizeAndNextGasSelection() throws {
         let asset = try roundAsset()
         let scene = try World2FixedScene(bodies: [], settings: PhysicsSettings(), assets: [asset])

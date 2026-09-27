@@ -236,7 +236,7 @@ public final class World2FixedScene {
     /// Visual bead chains are advanced once per committed frame and never feed forces back to World.
     private var ropeChains: [Int: RopeChain] = [:]
     private var activeRopeIDs: Set<Int> = []
-    /// Q79 remains opt-in until the real-window failure and retry gates are accepted with N4/F1-F4 integration.
+    /// Q79 and N4/F1-F4 share this experimental opt-in until sustained product dynamics are accepted.
     private let automaticSeedDeferralEnabled: Bool
     private var isPaused = false
     private var tick = 0
@@ -287,6 +287,7 @@ public final class World2FixedScene {
         var configuration = WorldConfiguration()
         configuration.diagnostics = .none
         configuration.productIslandSeed = automaticSeedDeferralEnabled
+        configuration.productIslandCommit = automaticSeedDeferralEnabled
         var retreat = WorldRetreatConfiguration()
         retreat.settings = Self.retreatSettings(settings)
         configuration.retreat = retreat
@@ -1487,7 +1488,7 @@ enum World2SeedDeferralPolicy {
 
 /// Q79's failed-segment retry. A seed certificate is consumed at the exact committed start of the shortest failing
 /// piece. World retries only that piece with one real window pair deferred; no earlier piece is replayed. The product
-/// transaction still restores the pre-frame World on any final failure. N4/F1-F4 remain separate prerequisites.
+/// transaction still restores the pre-frame World on any final failure. N4/F1-F4 run only under the same opt-in.
 enum World2SeedDeferralRetry {
     struct Outcome {
         let result: WorldStepResult

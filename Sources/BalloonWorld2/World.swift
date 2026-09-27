@@ -351,8 +351,8 @@ struct WorldConfiguration {
     var maxSplitDepth: Int = 3
     /// Experimental N4 preparation: grouped seed with post-seed box merge. Product only; default data gates unchanged.
     var productIslandSeed: Bool = false
-    /// N4/F2 direct validation only. A failed island may be held for one piece after the independent geometry gates;
-    /// the product bridge deliberately leaves this off until the remaining per-island energy and F3/F4 gates close.
+    /// N4/F2 experimental product opt-in. A failed island may be held for one piece after the independent geometry
+    /// gates; the normal product path leaves this off pending sustained F1-F4 and visual acceptance.
     var productIslandCommit: Bool = false
     /// F4 consecutive-piece threshold. Product value is 24; lower values are used only by isolated short gates.
     var productRecoveryThreshold: Int = 24
