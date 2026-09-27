@@ -13653,6 +13653,348 @@ private func testC6ThirdBodyTouchesNozzle() throws {
     print("C6 thirdBodyCCD=\(ccd!) block=\(String(describing: block))")
 }
 
+// MARK: P3-G short connection gates
+
+private func testGC1BandAndPinDerivatives() throws {
+    func empty() -> GlobalEnergySystem {
+        GlobalEnergySystem(energy: 0.0, gradient: Array(repeating: 0.0, count: 4), baseGradient: Array(repeating: 0.0, count: 4),
+                           rows: [], baseDiagonal: Array(repeating: 0.0, count: 4), dragOffDiagonal: [0.0, 0.0], lowRankRows: [])
+    }
+    let terms: [WorldConnectionMath.Coefficient] = [(0, 1.0), (1, -1.0)]
+    let dofs = [0, 2]
+    let piece = WorldBandPiece(startLength: 0.13, taut: 0.75, damping: 0.02)
+    func band(_ p: [Vec2]) -> GlobalEnergySystem {
+        var system = empty()
+        WorldConnectionMath.addBand(terms, fixed: .zero, rest: 0.10, stiffness: 1.0, piece: piece,
+                                    h: 0.01, positions: p, dofByParticle: dofs, to: &system)
+        return system
+    }
+    let p = [Vec2(x: 0.12, y: 0.01), .zero]
+    let system = band(p)
+    let epsilon = 1e-7
+    for particle in 0..<2 {
+        for axis in 0..<2 {
+            var plus = p, minus = p
+            if axis == 0 { plus[particle].x += epsilon; minus[particle].x -= epsilon }
+            else { plus[particle].y += epsilon; minus[particle].y -= epsilon }
+            let finite = (band(plus).energy - band(minus).energy) / (2.0 * epsilon)
+            let exact = system.gradient[2 * particle + axis]
+            try expect(abs(finite - exact) <= 1e-6 * max(1.0, abs(exact)), "GC1 band gradient FD")
+        }
+    }
+    try expect(system.lowRankRows.allSatisfy { $0.secondDerivative >= 0.0 }, "GC1 band curvature rows must be PSD")
+    try expect(abs(system.gradient[0] + system.gradient[2]) < 1e-12 && abs(system.gradient[1] + system.gradient[3]) < 1e-12,
+               "GC1 band internal force must sum to zero")
+    var slack = empty()
+    WorldConnectionMath.addBand(terms, fixed: .zero, rest: 0.10, stiffness: 1.0, piece: nil, h: 0.01,
+                                positions: [Vec2(x: 0.05, y: 0.0), .zero], dofByParticle: dofs, to: &slack)
+    try expect(slack.energy == 0.0 && slack.gradient.allSatisfy { $0 == 0.0 }, "GC1 slack band must not push")
+    let pinTerms: [WorldConnectionMath.Coefficient] = [(0, 0.3), (1, 0.7)]
+    func pin(_ p: [Vec2]) -> GlobalEnergySystem {
+        var result = empty()
+        WorldConnectionMath.addPin(pinTerms, target: Vec2(x: 0.03, y: 0.02), stiffness: 7.0, damping: 0.2,
+                                   start: Vec2(x: 0.02, y: 0.03), h: 0.01, positions: p, dofByParticle: dofs, to: &result)
+        return result
+    }
+    let pinned = pin(p)
+    for particle in 0..<2 {
+        for axis in 0..<2 {
+            var plus = p, minus = p
+            if axis == 0 { plus[particle].x += epsilon; minus[particle].x -= epsilon }
+            else { plus[particle].y += epsilon; minus[particle].y -= epsilon }
+            let finite = (pin(plus).energy - pin(minus).energy) / (2.0 * epsilon)
+            try expect(abs(finite - pinned.gradient[2 * particle + axis]) <= 1e-6, "GC1 pin gradient FD")
+        }
+    }
+    print("GC1 bandRows=\(system.lowRankRows.count) bandEnergy=\(system.energy) pinRows=\(pinned.lowRankRows.count) slackEnergy=0")
+}
+
+private func testGC2ConnectionCommands() throws {
+    let first = try layerDisc(center: Vec2(x: 0.0, y: 0.0), radius: 0.01)
+    let second = try layerDisc(center: Vec2(x: 0.20, y: 0.0), radius: 0.01)
+    var world = try World(bodies: [first, second], configuration: WorldConfiguration(boundaryDrag: .decision270))
+    let a = WorldNozzleAnchor(body: 0, knot: (0, 1))
+    let b = WorldNozzleAnchor(body: 1, knot: (0, 1))
+    let id = try world.connectBalloons(a, b, stiffness: 1.0, dampingRatio: 0.9, activationLength: 0.001)
+    let restLength = world.connections.bands[0].restLength
+    try expect(world.connections.bands.count == 1 && restLength > 0.0,
+               "GC2 connecting must retain a natural length")
+    let connected = world.bodies.map(\.kernel.state.positions)
+    try expect(world.storedEnergy(positions: connected).isFinite, "GC2 connected state must be finite")
+    var stretched = connected
+    stretched[1] = stretched[1].map { $0 + Vec2(x: 0.05, y: 0.0) }
+    let bandEnergy = world.storedEnergy(positions: stretched)
+    world.disconnect([0], kinds: .rubberBandBalloon)
+    let noBandEnergy = world.storedEnergy(positions: stretched)
+    try expect(abs(bandEnergy - noBandEnergy - 0.5 * 0.05 * 0.05) < 1e-8,
+               "GC2 stretched band must add exactly its stored potential")
+    _ = try world.connectBalloons(a, b, stiffness: 1.0, dampingRatio: 0.9, activationLength: 0.001)
+    try world.pin(body: 0, at: Vec2(x: 0.01, y: 0.0), dampingRatio: 0.9)
+    try expect(world.hands.pinned[0] && world.connections.pins[0] != nil, "GC2 pin must suppress grab and retain a pin")
+    world.disconnect([0], kinds: .all)
+    try expect(world.connections.bands.isEmpty && world.connections.pins[0] != nil, "GC2 disconnect all must preserve pin")
+    world.unpin(body: 0)
+    try expect(!world.hands.pinned[0] && world.connections.pins[0] == nil, "GC2 unpin must remove the independent pin")
+    try world.bindForever([a, b], duration: 0.5)
+    try expect(world.connections.bindNodes.count == 1 && abs(world.connectionPotential()) < 1e-12,
+               "GC2 binding starts at its current separation with no force jump")
+    try expect(world.connections.bindNodes[0].rest(0, at: 0.5) == 0.0,
+               "GC2 binding smoothstep must reach zero at the transition end")
+    world.disconnect([0], kinds: .sharedNozzle)
+    try expect(world.connections.bindNodes.isEmpty, "GC2 selected member disconnect must dissolve a one-member node")
+    print("GC2 bandID=\(id) restLength=\(restLength) stretchedEnergy=\(bandEnergy - noBandEnergy) disconnectPreservesPin=true")
+}
+
+private func testGC1BindKKT() throws {
+    // Four free DOFs with one positive-semidefinite Schur row and two exact rows. Compare the sparse KKT path with
+    // independent dense Gaussian elimination of [H Jᵀ; J 0].
+    let gradient = [1.0, -2.0, 3.0, -4.0]
+    let low = GlobalLowRankRow(firstDerivative: 0.0, secondDerivative: 0.7,
+                               jacobian: [GlobalEnergyJacobianEntry(dof: 0, value: 1.0),
+                                          GlobalEnergyJacobianEntry(dof: 2, value: -1.0)])
+    let system = GlobalEnergySystem(energy: 0.0, gradient: gradient, baseGradient: gradient, rows: [],
+                                    baseDiagonal: [2.0, 3.0, 4.0, 5.0], dragOffDiagonal: [0.0, 0.0], lowRankRows: [low])
+    let constraints = [
+        WorldConnectionMath.Equality(jacobian: [GlobalEnergyJacobianEntry(dof: 0, value: 1.0),
+                                                 GlobalEnergyJacobianEntry(dof: 2, value: -1.0)], residual: 0.02),
+        WorldConnectionMath.Equality(jacobian: [GlobalEnergyJacobianEntry(dof: 1, value: 1.0),
+                                                 GlobalEnergyJacobianEntry(dof: 3, value: -1.0)], residual: -0.03)
+    ]
+    var pattern = Kernel.makeGlobalSparsePattern(rowDOFs: [], dofCount: 4, includeDragCoupling: false, backend: .portable)!
+    guard let solved = WorldConnectionMath.solveConstrained(system: system, pattern: &pattern,
+                                                            equalities: constraints, residualCheck: true) else {
+        try expect(false, "GC1 binding KKT factorization")
+        return
+    }
+    var matrix = Array(repeating: Array(repeating: 0.0, count: 6), count: 6)
+    for i in 0..<4 { matrix[i][i] = system.baseDiagonal[i] }
+    matrix[0][0] += 0.7; matrix[2][2] += 0.7; matrix[0][2] -= 0.7; matrix[2][0] -= 0.7
+    for (row, equality) in constraints.enumerated() {
+        for entry in equality.jacobian {
+            matrix[entry.dof][4 + row] += entry.value
+            matrix[4 + row][entry.dof] += entry.value
+        }
+    }
+    var rhs = gradient.map { -$0 } + constraints.map { -$0.residual }
+    for pivot in 0..<6 {
+        let selected = (pivot..<6).max { abs(matrix[$0][pivot]) < abs(matrix[$1][pivot]) }!
+        matrix.swapAt(pivot, selected); rhs.swapAt(pivot, selected)
+        try expect(abs(matrix[pivot][pivot]) > 1e-12, "GC1 dense KKT nonsingular")
+        let scale = matrix[pivot][pivot]
+        for column in pivot..<6 { matrix[pivot][column] /= scale }
+        rhs[pivot] /= scale
+        for row in 0..<6 where row != pivot {
+            let factor = matrix[row][pivot]
+            for column in pivot..<6 { matrix[row][column] -= factor * matrix[pivot][column] }
+            rhs[row] -= factor * rhs[pivot]
+        }
+    }
+    let error = zip(solved.solution, rhs.prefix(4)).map { abs($0 - $1) }.max() ?? .infinity
+    let residual = constraints.map { abs($0.dot(solved.solution) + $0.residual) }.max() ?? .infinity
+    try expect(error < 1e-9 && residual < 1e-12, "GC1 KKT must match dense oracle and satisfy exact joins")
+    print("GC1 binding KKT denseError=\(error) equalityResidual=\(residual)")
+}
+
+private func testGC3WindowBandWork() throws {
+    let body = try layerDisc(center: .zero, radius: 0.01)
+    let start = WindowRectangle(left: 0.20, right: 0.30, bottom: -0.02, top: 0.02)
+    let end = WindowRectangle(left: 0.21, right: 0.31, bottom: -0.02, top: 0.02)
+    let window = KinematicWindow(radius: 0.0, keyframes: [WindowKeyframe(time: 0.0, rectangle: start),
+                                                          WindowKeyframe(time: 0.1, rectangle: end)])
+    var world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, windows: [window]))
+    let nozzle = WorldNozzleAnchor(body: 0, knot: (0, 1))
+    _ = try world.connectToWindow(nozzle, window: 0, clickLocal: Vec2(x: 0.04, y: 0.02),
+                                  stiffness: 1.0, dampingRatio: 0.0, activationLength: 0.001)
+    let x = world.bodies.map(\.kernel.state.positions)
+    let w0 = world.committedExternal
+    let w1 = world.externalFrames(at: 0.1)
+    world.prepareConnectionPiece(x0: x, external: w0, h: 0.1)
+    let ledger = world.connectionPieceLedger(x0: x, x1: x, from: w0, to: w1, h: 0.1)
+    let anchor = world.nozzlePosition(nozzle, positions: x)
+    let band = world.connections.bands[0]
+    guard case .window(_, let offset) = band.endpoint else { try expect(false, "GC3 window endpoint"); return }
+    let endpoint = world.windowBandPoint(index: 0, localOffset: offset, at: 0.1)
+    func energy(_ delta: Double) -> Double {
+        let moved = endpoint + Vec2(x: delta, y: 0.0)
+        let stretch = max(0.0, (anchor - moved).length - band.restLength)
+        return 0.5 * band.stiffness * stretch * stretch
+    }
+    let derivative = (energy(1e-6) - energy(-1e-6)) / 2e-6
+    let expected = derivative * (end.left - start.left)
+    try expect(ledger.work > 0.0 && abs(ledger.work - expected) < 1e-9,
+               "GC3 window moving away must do positive endpoint work")
+    world.setConnectionWindowPresent(false, window: 0)
+    try expect(!world.connections.bands[0].isActive, "GC5 missing window must retain an inactive band")
+    world.setConnectionWindowPresent(true, window: 0)
+    try expect(world.connections.bands[0].isActive, "GC5 returning window must reactivate the same band")
+    try expect(world.connections.pendingBandWork == 0.0 && abs(world.connectionPotential()) < 1e-12,
+               "GC5 return at the same place must not create endpoint work or a band force")
+    world.setConnectionWindowPresent(false, window: 0)
+    let absent = world.step(dt: 0.1, substeps: 1, gravity: .zero)
+    try expect(absent.failure == nil, "GC5 absent-window piece must commit")
+    let beforeReturn = world.connections.bands[0].lastVisibleEndpoint!
+    world.setConnectionWindowPresent(true, window: 0)
+    let afterReturn = world.windowBandPoint(index: 0, localOffset: offset, at: world.time)
+    let currentAnchor = world.nozzlePosition(nozzle, positions: world.bodies.map(\.kernel.state.positions))
+    func returnEnergy(_ endpoint: Vec2) -> Double {
+        let stretch = max(0.0, (currentAnchor - endpoint).length - band.restLength)
+        return 0.5 * band.stiffness * stretch * stretch
+    }
+    let jump = returnEnergy(afterReturn) - returnEnergy(beforeReturn)
+    try expect(jump > 0.0 && abs(world.connections.pendingBandWork - jump) < 1e-12,
+               "GC5 changed-place return must classify endpoint energy in bandWork")
+    let resumed = world.step(dt: 1e-3, substeps: 1, gravity: .zero)
+    try expect(resumed.failure == nil && abs(resumed.segments.reduce(0.0) { $0 + $1.bandWork } - jump) < 1e-12,
+               "GC5 changed-place return must commit the endpoint jump as bandWork")
+    print("GC3 endpointWork=\(ledger.work) expected=\(expected)")
+}
+
+private func testGCS1BindTwoPieces() throws {
+    let a = try layerDisc(center: .zero, radius: 0.01, count: 8, velocity: Vec2(x: 0.2, y: 0.0))
+    let b = try layerDisc(center: .zero, radius: 0.01, count: 8, velocity: Vec2(x: -0.2, y: 0.0))
+    var configuration = WorldConfiguration(boundaryDrag: .decision270)
+    configuration.diagnostics.ledger = true
+    var world = try World(bodies: [a, b], configuration: configuration, layers: [.normal, .back])
+    var bare = world
+    func kinetic(_ world: World) -> Double {
+        world.bodies.reduce(0.0) { sum, body in
+            sum + body.kernel.state.velocities.indices.reduce(0.0) { partial, i in
+                let inverse = body.kernel.state.inverseMasses[i]
+                return partial + (inverse > 0.0 ? 0.5 / inverse * Vec2.dot(body.kernel.state.velocities[i], body.kernel.state.velocities[i]) : 0.0)
+            }
+        }
+    }
+    let anchorA = WorldNozzleAnchor(body: 0, knot: (0, 1))
+    let anchorB = WorldNozzleAnchor(body: 1, knot: (0, 1))
+    try world.bindForever([anchorA, anchorB], duration: 1e-6)
+    let startWorld = world
+    let initialEnergy = kinetic(world) + world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
+    let first = world.step(dt: 1e-3, substeps: 1, gravity: .zero)
+    try expect(first.failure == nil, "GCS1 penalty piece must commit")
+    let afterFirst = world
+    let second = world.step(dt: 1e-3, substeps: 1, gravity: .zero)
+    try expect(second.failure == nil && world.connections.bindNodes[0].joined,
+               "GCS1 exact join must commit after the penalty reaches zero")
+    try expect(second.segments.allSatisfy { $0.bindTargetWork.isFinite && $0.ledgerInput.isFinite },
+               "GCS1 exact target work must be entered in the ledger")
+    let edge = world.connections.bindNodes[0].equalities[0]
+    let positions = world.bodies.map(\.kernel.state.positions)
+    let error = (world.nozzlePosition(edge.a, positions: positions) - world.nozzlePosition(edge.b, positions: positions)
+                 - edge.target(at: world.time)).length
+    try expect(error < 1e-12, "GCS1 exact shared nozzle residual")
+    let residual = kinetic(world) + world.storedEnergy(positions: positions) - initialEnergy
+        + (first.segments + second.segments).reduce(0.0) { $0 + $1.ledgerDissipation - $1.ledgerInput }
+    let bareInitial = kinetic(bare) + bare.storedEnergy(positions: bare.bodies.map(\.kernel.state.positions))
+    let bareFirst = bare.step(dt: 1e-3, substeps: 1, gravity: .zero)
+    let bareSecond = bare.step(dt: 1e-3, substeps: 1, gravity: .zero)
+    try expect(bareFirst.failure == nil && bareSecond.failure == nil, "GCS1 bare comparator")
+    let bareResidual = kinetic(bare) + bare.storedEnergy(positions: bare.bodies.map(\.kernel.state.positions)) - bareInitial
+        + (bareFirst.segments + bareSecond.segments).reduce(0.0) { $0 + $1.ledgerDissipation - $1.ledgerInput }
+    func velocityJumpLoss(_ previous: World, _ current: World) -> Double {
+        previous.bodies.indices.reduce(0.0) { total, body in
+            total + previous.bodies[body].kernel.state.velocities.indices.reduce(0.0) { partial, particle in
+                let inverse = previous.bodies[body].kernel.state.inverseMasses[particle]
+                let delta = current.bodies[body].kernel.state.velocities[particle]
+                    - previous.bodies[body].kernel.state.velocities[particle]
+                return partial + (inverse > 0.0 ? 0.5 / inverse * Vec2.dot(delta, delta) : 0.0)
+            }
+        }
+    }
+    let velocityLoss = velocityJumpLoss(startWorld, afterFirst) + velocityJumpLoss(afterFirst, world)
+    func potentialLinearizationGap(_ previous: World, _ current: World) -> Double {
+        let x0 = previous.bodies.map(\.kernel.state.positions)
+        let x1 = current.bodies.map(\.kernel.state.positions)
+        let layout = current.makeLayout(bodyIndices: Array(current.bodies.indices))
+        let external = current.committedExternal
+        let positions = current.islandPositions(layout: layout, bodyPositions: x1, external: external)
+        let system = current.assemble(layout: layout, positions: positions, substepStart: x1, inertialTarget: x1,
+                                      h: 1.0, external: external, includeDrag: false,
+                                      connectionTargetTime: current.time).system
+        var dot = 0.0
+        for (local, body) in layout.bodyIndices.enumerated() {
+            for particle in x1[body].indices {
+                let dof = layout.dofByParticle[layout.particleOffsets[local] + particle]
+                if dof >= 0 {
+                    let delta = x1[body][particle] - x0[body][particle]
+                    dot += system.gradient[dof] * delta.x + system.gradient[dof + 1] * delta.y
+                }
+            }
+        }
+        return dot - (current.storedEnergy(positions: x1) - current.storedEnergy(positions: x0))
+    }
+    let potentialGap = potentialLinearizationGap(startWorld, afterFirst) + potentialLinearizationGap(afterFirst, world)
+    try expect(residual.isFinite, "GCS1 ledger closure must be finite")
+    try expect(abs(residual + velocityLoss + potentialGap) < 1e-9,
+               "GCS1 ledger residual must equal independently recomputed implicit Euler numerical loss")
+    print("GCS1 joined=\(world.connections.bindNodes[0].joined) equalityResidual=\(error) ledgerResidual=\(residual) bareResidual=\(bareResidual) velocityLoss=\(velocityLoss) potentialGap=\(potentialGap) remaining=\(residual + velocityLoss + potentialGap) "
+        + "targetWork=\((first.segments + second.segments).reduce(0.0) { $0 + $1.bindTargetWork }) "
+        + "switch=\((first.segments + second.segments).reduce(0.0) { $0 + $1.connectionSwitchEnergy })")
+}
+
+private func testGCS2SeedBindingEquality() throws {
+    let rows: [[(dof: Int, value: Double)]] = [[(0, 1.0)], [(1, 1.0)]]
+    let equality: [[(dof: Int, value: Double)]] = [[(0, 1.0), (1, 1.0)]]
+    let result = World.seedProjectionWithEqualities(rows: rows, rhs: [0.8, 0.1], equalityRows: equality,
+                                                    equalityRHS: [1.0], target: [0.0, 0.0], mass: [2.0, 1.0])
+    guard case .solved(let position) = result else { try expect(false, "GCS2 seed projection"); return }
+    try expect(abs(position[0] - 0.8) < 1e-12 && abs(position[1] - 0.2) < 1e-12,
+               "GCS2 mass-metric seed must satisfy both exact join and active contact")
+    let impossible = World.seedProjectionWithEqualities(rows: rows, rhs: [1.2, 0.0], equalityRows: equality,
+                                                        equalityRHS: [1.0], target: [0.0, 0.0], mass: [2.0, 1.0])
+    guard case .infeasible = impossible else { try expect(false, "GCS2 conflicting contact must be infeasible"); return }
+    print("GCS2 projected=\(position) conflicting=infeasible")
+}
+
+private func testGCS3ExactBindWithGroundContact() throws {
+    // Different body layers isolate this gate from the undecided shared-nozzle body/body exclusion. Both bodies still
+    // participate in ground contact, while the exact bind equality and the ground rows share one island solve.
+    let center = Vec2(x: 0.0, y: 0.010008)
+    let a = try layerDisc(center: center, radius: 0.01, count: 8, velocity: Vec2(x: 0.0, y: -0.001))
+    let b = try layerDisc(center: center, radius: 0.01, count: 8)
+    var world = try World(bodies: [a, b], configuration: WorldConfiguration(boundaryDrag: .decision270, ground: Ground(y: 0.0)),
+                          layers: [.normal, .back])
+    try world.bindForever([WorldNozzleAnchor(body: 0, knot: (0, 1)), WorldNozzleAnchor(body: 1, knot: (0, 1))], duration: 1e-6)
+    let first = world.step(dt: 1e-3, substeps: 1, gravity: .zero)
+    try expect(first.failure == nil, "GCS3 approach with ground contact: \(first.stopReason)")
+    let second = world.step(dt: 1e-3, substeps: 1, gravity: .zero)
+    try expect(second.failure == nil && world.connections.bindNodes[0].joined, "GCS3 exact bind with ground contact: \(second.stopReason)")
+    let contact = (first.segments + second.segments).reduce(0) { $0 + $1.groundRows }
+    try expect(contact > 0 && second.segments.contains { $0.islands.contains([0, 1]) },
+               "GCS3 must solve ground rows and exact binding in one island: rows \(contact), islands \(second.segments.map(\.islands))")
+    let positions = world.bodies.map(\.kernel.state.positions)
+    try expect(world.connections.bindNodes[0].equalities.count == 1, "GCS3 joined pair must have one exact equality")
+    let edge = world.connections.bindNodes[0].equalities[0]
+    let equalityError = (world.nozzlePosition(edge.a, positions: positions) - world.nozzlePosition(edge.b, positions: positions)
+                         - edge.target(at: world.time)).length
+    let groundGap = positions.flatMap { $0 }.map { $0.y }.min()!
+    try expect(equalityError < 1e-12 && groundGap > 0.0, "GCS3 equality and positive ground gap: \(equalityError), \(groundGap)")
+    print("GCS3 groundRows=\(contact) joined=\(world.connections.bindNodes[0].joined) equalityResidual=\(equalityError) groundGap=\(groundGap) islands=\(second.segments.map(\.islands))")
+}
+
+private func testGCS4FailedBindingPieceIsAtomic() throws {
+    let a = try layerDisc(center: .zero, radius: 0.01, count: 8)
+    let b = try layerDisc(center: .zero, radius: 0.01, count: 8)
+    var configuration = WorldConfiguration(boundaryDrag: .decision270, maxSplitDepth: 0)
+    configuration.outerIterationBudget = 1
+    configuration.outerIterationCap = 1
+    var world = try World(bodies: [a, b], configuration: configuration, layers: [.normal, .back])
+    try world.bindForever([WorldNozzleAnchor(body: 0, knot: (0, 1)), WorldNozzleAnchor(body: 1, knot: (0, 1))], duration: 1e-6)
+    let approach = world.step(dt: 1e-3, substeps: 1, gravity: .zero)
+    try expect(approach.failure == nil && !world.connections.bindNodes[0].joined, "GCS4 first piece must leave the exact join pending: \(approach.stopReason)")
+    world.setGrab(GrabConstraint(vertex: 0, target: Vec2(x: 0.01, y: 0.01), compliance: 1e-8), body: 0)
+    let before = stateSnapshot(world)
+    let node = world.connections.bindNodes[0]
+    let switchEnergy = world.connections.pendingSwitchEnergy
+    let failure = world.step(dt: 1e-3, substeps: 1, gravity: .zero)
+    try expect(failure.stopReason == .outerBudgetExhausted && failure.failure != nil,
+               "GCS4 one-outer fault injection must exhaust the budget: \(failure.stopReason)")
+    try expect(stateSnapshot(world) == before && world.connections.bindNodes[0].joined == node.joined
+               && world.connections.bindNodes[0].equalities.count == node.equalities.count
+               && world.connections.pendingSwitchEnergy.bitPattern == switchEnergy.bitPattern,
+               "GCS4 failed piece must not commit physical or connection state")
+    print("GCS4 reason=\(failure.stopReason) physicalAndConnectionStateBitwiseUnchanged=true pendingSwitchEnergy=\(switchEnergy)")
+}
+
 @main
 private enum WorldTestMain {
     static func main() {
@@ -13743,6 +14085,14 @@ private enum WorldTestMain {
             ("C5d shared nozzle containment candidate comparison", testC5SharedNozzleContainmentCandidates),
             ("C5 shared nozzle 1000 boundary perturbations", testC5SharedNozzleBoundary),
             ("C6 third body contacts a shared nozzle", testC6ThirdBodyTouchesNozzle),
+            ("GC1 band and pin derivatives", testGC1BandAndPinDerivatives),
+            ("GC1 binding KKT", testGC1BindKKT),
+            ("GC2 connection command semantics", testGC2ConnectionCommands),
+            ("GC3 window band work and GC5 presence", testGC3WindowBandWork),
+            ("GCS1 two-piece exact bind", testGCS1BindTwoPieces),
+            ("GCS2 seed equality and contact", testGCS2SeedBindingEquality),
+            ("GCS3 exact bind with ground contact", testGCS3ExactBindWithGroundContact),
+            ("GCS4 failed binding piece is atomic", testGCS4FailedBindingPieceIsAtomic),
             ("C7 separation potential in the World: closed form, derivatives, rows", testC7SeparationPotentialInWorld),
             ("C8 excluded and deferred pairs stay out of CCD, acceptance and stored energy", testC8ExcludedAndDeferredPairsStayOut),
             ("C9 transition ledger: closed forms and closure", testC9TransitionLedger),

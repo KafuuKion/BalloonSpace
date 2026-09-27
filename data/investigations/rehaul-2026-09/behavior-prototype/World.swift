@@ -593,6 +593,7 @@ enum WorldInputError: Error, Equatable {
     /// `layers` does not have one entry per body.
     case invalidLayers
     case invalidSharedNozzle
+    case invalidConnection
 }
 
 /// A C-b contact exception. `nozzleVertices` is the ordered boundary path of the asset's isNozzle throat,
@@ -696,6 +697,254 @@ struct WorldSoftnessState {
         let base = P3SoftnessResponse.materialModulusRatio(value)
         let rigid = 1.0 + (P3SoftnessResponse.rigidMaterialRatio - 1.0) * frozenMix
         return base == 1.0 && rigid == 1.0 ? 1.0 : base * rigid
+    }
+}
+
+/// P3-G connection selection. Pinning is deliberately separate: disconnect(.all) never unpins a body.
+struct WorldConnectionKinds: OptionSet {
+    let rawValue: Int
+    static let rubberBandBalloon = Self(rawValue: 1 << 0)
+    static let rubberBandWindow = Self(rawValue: 1 << 1)
+    static let sharedNozzle = Self(rawValue: 1 << 2)
+    static let all: Self = [.rubberBandBalloon, .rubberBandWindow, .sharedNozzle]
+}
+
+struct WorldNozzleAnchor: Equatable {
+    let body: Int
+    let knot: (Int, Int)
+
+    static func == (a: Self, b: Self) -> Bool {
+        a.body == b.body && a.knot.0 == b.knot.0 && a.knot.1 == b.knot.1
+    }
+}
+
+enum WorldBandEndpoint: Equatable {
+    case body(WorldNozzleAnchor)
+    /// Index into WorldConfiguration.windows, with an offset from its rectangle's left-bottom origin.
+    case window(index: Int, localOffset: Vec2)
+}
+
+struct WorldRubberBand: Equatable {
+    let id: Int
+    let source: WorldNozzleAnchor
+    let endpoint: WorldBandEndpoint
+    let restLength: Double
+    let stiffness: Double
+    /// c_b = 2 dampingRatio sqrt(k_b m_red); both the ratio and slack activation length are explicit until Q58 fixes defaults.
+    let dampingRatio: Double
+    let activationLength: Double
+    var isActive: Bool
+    /// Last committed endpoint while the window was present; retained throughout a temporary absence.
+    var lastVisibleEndpoint: Vec2? = nil
+}
+
+struct WorldPin {
+    let body: Int
+    let particles: [Int]
+    let weights: [Double]
+    let target: Vec2
+    let stiffness: Double
+    let damping: Double
+}
+
+struct WorldBandPiece {
+    let startLength: Double
+    let taut: Double
+    let damping: Double
+}
+
+/// A shared nozzle remains an ordinary set of per-body particles. Only the anchor positions are coupled.
+struct WorldBindNode {
+    var members: [WorldNozzleAnchor]
+    var initialRests: [Double]
+    var startedAt: Double
+    var duration: Double
+    var joined = false
+    var equalities: [WorldBindEquality] = []
+
+    func rest(_ member: Int, at time: Double) -> Double {
+        let u = min(1.0, max(0.0, (time - startedAt) / duration))
+        return initialRests[member] * (1.0 - u * u * (3.0 - 2.0 * u))
+    }
+}
+
+struct WorldBindEquality {
+    let a: WorldNozzleAnchor
+    let b: WorldNozzleAnchor
+    let initialOffset: Vec2
+    let startedAt: Double
+
+    func target(at time: Double) -> Vec2 {
+        let u = min(1.0, max(0.0, (time - startedAt) / 0.1))
+        return initialOffset * (1.0 - u * u * (3.0 - 2.0 * u))
+    }
+}
+
+struct WorldConnections {
+    var bands: [WorldRubberBand] = []
+    var bindNodes: [WorldBindNode] = []
+    var pins: [WorldPin?]
+    var bandPieces: [Int: WorldBandPiece] = [:]
+    var pinStarts: [Vec2?]
+    var nextBandID = 0
+    /// Sum of connection potential changes from commands since the last committed piece.
+    var pendingSwitchEnergy = 0.0
+    /// Discrete endpoint jump when an absent window returns at a different position.
+    var pendingBandWork = 0.0
+
+    init(bodyCount: Int) {
+        pins = Array(repeating: nil, count: bodyCount)
+        pinStarts = Array(repeating: nil, count: bodyCount)
+    }
+}
+
+enum WorldConnectionMath {
+    typealias Coefficient = (particle: Int, weight: Double)
+
+    struct Equality {
+        let jacobian: [GlobalEnergyJacobianEntry]
+        /// J x - d at the current Newton iterate.
+        let residual: Double
+
+        func dot(_ vector: [Double]) -> Double { jacobian.reduce(0.0) { $0 + $1.value * vector[$1.dof] } }
+    }
+
+    /// Exact KKT Schur solve: equality rows have zero inverse stiffness in the small Schur block. The Kernel performs
+    /// one K0 factorization for the gradient, ordinary low-rank rows and all equality Jacobians together.
+    static func solveConstrained(system: GlobalEnergySystem, pattern: inout GlobalSparsePattern,
+                                 equalities: [Equality], residualCheck: Bool) -> SparseSolveResult? {
+        if equalities.isEmpty {
+            return Kernel.solveSparsePositiveDefinite(system: system, pattern: &pattern, residualCheck: residualCheck)
+        }
+        var constrained = system
+        constrained.lowRankRows.append(contentsOf: equalities.map {
+            GlobalLowRankRow(firstDerivative: 0.0, secondDerivative: 0.0, jacobian: $0.jacobian,
+                             equalityResidual: $0.residual)
+        })
+        return Kernel.solveSparsePositiveDefinite(system: constrained, pattern: &pattern, residualCheck: residualCheck)
+    }
+
+    static func constraintMultipliers(gradient: [Double], equalities: [Equality]) -> [Double]? {
+        let n = equalities.count
+        if n == 0 { return [] }
+        var gram = Array(repeating: Array(repeating: 0.0, count: n), count: n)
+        var rhs = Array(repeating: 0.0, count: n)
+        for i in 0..<n {
+            rhs[i] = -equalities[i].dot(gradient)
+            for j in 0..<n {
+                gram[i][j] = equalities[i].jacobian.reduce(0.0) { sum, entry in
+                    sum + entry.value * equalities[j].jacobian.reduce(0.0) {
+                        $0 + ($1.dof == entry.dof ? $1.value : 0.0)
+                    }
+                }
+            }
+        }
+        return solveDenseSPD(gram, rhs)
+    }
+
+    static func solveDenseSPD(_ matrix: [[Double]], _ rhs: [Double]) -> [Double]? {
+        let n = rhs.count
+        var lower = Array(repeating: Array(repeating: 0.0, count: n), count: n)
+        for i in 0..<n {
+            for j in 0...i {
+                var value = matrix[i][j]
+                for k in 0..<j { value -= lower[i][k] * lower[j][k] }
+                if i == j {
+                    guard value > 0.0 && value.isFinite else { return nil }
+                    lower[i][j] = sqrt(value)
+                } else { lower[i][j] = value / lower[j][j] }
+            }
+        }
+        var y = Array(repeating: 0.0, count: n)
+        for i in 0..<n {
+            y[i] = (rhs[i] - (0..<i).reduce(0.0) { $0 + lower[i][$1] * y[$1] }) / lower[i][i]
+        }
+        var x = Array(repeating: 0.0, count: n)
+        for i in (0..<n).reversed() {
+            x[i] = (y[i] - ((i + 1)..<n).reduce(0.0) { $0 + lower[$1][i] * x[$1] }) / lower[i][i]
+        }
+        return x
+    }
+
+    static func point(_ terms: [Coefficient], positions: [Vec2]) -> Vec2 {
+        terms.reduce(.zero) { $0 + positions[$1.particle] * $1.weight }
+    }
+
+    /// A low-rank row for a scalar displacement along `direction`. It records the full gradient even when curvature
+    /// is zero, so the K0 + Schur split remains exact for the first derivative.
+    static func addRow(_ terms: [Coefficient], direction: Vec2, slope: Double, curvature: Double,
+                       dofByParticle: [Int], to system: inout GlobalEnergySystem) {
+        var jacobian: [GlobalEnergyJacobianEntry] = []
+        for term in terms {
+            let dof = dofByParticle[term.particle]
+            if dof < 0 { continue }
+            jacobian.append(GlobalEnergyJacobianEntry(dof: dof, value: term.weight * direction.x))
+            jacobian.append(GlobalEnergyJacobianEntry(dof: dof + 1, value: term.weight * direction.y))
+        }
+        if jacobian.isEmpty { return }
+        for entry in jacobian { system.gradient[entry.dof] += slope * entry.value }
+        if curvature > 0.0 {
+            system.lowRankRows.append(GlobalLowRankRow(firstDerivative: slope, secondDerivative: curvature, jacobian: jacobian))
+        } else {
+            for entry in jacobian { system.baseGradient[entry.dof] += slope * entry.value }
+        }
+    }
+
+    /// Unilateral spring plus frozen tautness damping. The radial and tangent rows form the positive-semidefinite
+    /// curvature approximation of G.2; the damping gradient keeps its exact (possibly negative) unloading value.
+    static func addBand(_ terms: [Coefficient], fixed: Vec2, rest: Double, stiffness: Double,
+                        piece: WorldBandPiece?, h: Double, positions: [Vec2], dofByParticle: [Int],
+                        to system: inout GlobalEnergySystem) {
+        let q = point(terms, positions: positions) - fixed
+        let length = q.length
+        let n = length > 1e-12 ? q / length : Vec2(x: 1.0, y: 0.0)
+        let tangent = n.perpendicularCCW
+        if length > rest {
+            let stretch = length - rest
+            system.energy += 0.5 * stiffness * stretch * stretch
+            addRow(terms, direction: n, slope: stiffness * stretch, curvature: stiffness,
+                   dofByParticle: dofByParticle, to: &system)
+            addRow(terms, direction: tangent, slope: 0.0, curvature: stiffness * (1.0 - rest / length),
+                   dofByParticle: dofByParticle, to: &system)
+        } else if rest == 0.0 && length == 0.0 {
+            // E = k|q|²/2 has a well-defined Hessian at coincident, zero-rest endpoints.
+            addRow(terms, direction: Vec2(x: 1.0, y: 0.0), slope: 0.0, curvature: stiffness,
+                   dofByParticle: dofByParticle, to: &system)
+            addRow(terms, direction: Vec2(x: 0.0, y: 1.0), slope: 0.0, curvature: stiffness,
+                   dofByParticle: dofByParticle, to: &system)
+        }
+        if let piece, piece.taut > 0.0, piece.damping > 0.0 {
+            let rate = piece.damping * piece.taut * piece.taut / h
+            let change = length - piece.startLength
+            system.energy += 0.5 * rate * change * change
+            addRow(terms, direction: n, slope: rate * change, curvature: rate,
+                   dofByParticle: dofByParticle, to: &system)
+            if length > 1e-12 {
+                addRow(terms, direction: tangent, slope: 0.0, curvature: rate * max(0.0, change) / length,
+                       dofByParticle: dofByParticle, to: &system)
+            }
+        }
+    }
+
+    static func addPin(_ terms: [Coefficient], target: Vec2, stiffness: Double, damping: Double,
+                       start: Vec2?, h: Double, positions: [Vec2], dofByParticle: [Int],
+                       to system: inout GlobalEnergySystem) {
+        let anchor = point(terms, positions: positions)
+        let spring = anchor - target
+        system.energy += 0.5 * stiffness * Vec2.dot(spring, spring)
+        addRow(terms, direction: Vec2(x: 1.0, y: 0.0), slope: stiffness * spring.x, curvature: stiffness,
+               dofByParticle: dofByParticle, to: &system)
+        addRow(terms, direction: Vec2(x: 0.0, y: 1.0), slope: stiffness * spring.y, curvature: stiffness,
+               dofByParticle: dofByParticle, to: &system)
+        if let start, damping > 0.0 {
+            let delta = anchor - start
+            let rate = damping / h
+            system.energy += 0.5 * rate * Vec2.dot(delta, delta)
+            addRow(terms, direction: Vec2(x: 1.0, y: 0.0), slope: rate * delta.x, curvature: rate,
+                   dofByParticle: dofByParticle, to: &system)
+            addRow(terms, direction: Vec2(x: 0.0, y: 1.0), slope: rate * delta.y, curvature: rate,
+                   dofByParticle: dofByParticle, to: &system)
+        }
     }
 }
 
@@ -832,6 +1081,11 @@ struct WorldSegmentDiagnostic {
     /// `handWork`), and the hand force readings at x1 of every active grab or move.
     var handDissipation: Double = 0.0
     var handReadings: [WorldHandReading] = []
+    /// G: command potential jumps, prescribed window-endpoint work and connection damping on this piece.
+    var connectionSwitchEnergy: Double = 0.0
+    var bandWork: Double = 0.0
+    var bindTargetWork: Double = 0.0
+    var connectionDissipation: Double = 0.0
     /// Friction frames frozen at the start of this piece (design A.2) and the friction dissipation
     /// Sum_q mu*lambda_q*f1(|s_q(x1)|)*|s_q(x1)| >= 0 at the committed end state (NaN with the ledger off).
     var frictionFrames: Int = 0
@@ -1200,6 +1454,8 @@ struct World {
     /// A body belongs to at most one shared nozzle. These masks are immutable during C-b; G will command node changes.
     private(set) var sharedNozzleGroup: [Int?]
     private(set) var nozzleExclusions: [WorldNozzleExclusion?]
+    /// P3-G connections and the damping references frozen at the current trial piece start.
+    private(set) var connections: WorldConnections
     /// Phase 3 D1 single-cell gas (WorldGas.swift): cells, rate channels, settings and events; written with the body state.
     private(set) var gas = WorldGas()
     /// P3-E1 environment channels (WorldGas.swift `WorldEnvironment`); nil keeps the step's gravity and the gas settings'
@@ -1279,6 +1535,7 @@ struct World {
         }
         self.sharedNozzleGroup = nozzleGroups
         self.nozzleExclusions = nozzleMasks
+        self.connections = WorldConnections(bodyCount: kernels.count)
         self.retreat = WorldRetreat(bodyCount: kernels.count, seed: configuration.retreat?.seed ?? 0)
         self.quadratures = configuration.obstacles.map {
             KinematicQuadrature(polyline: $0, spacing: configuration.kinematicQuadratureSpacing)
@@ -2166,7 +2423,8 @@ struct World {
     /// assemblies of the ledger (design 5.4), where the segment start equals the evaluated state.
     func assemble(
         layout: IslandLayout, positions: [Vec2], substepStart: [[Vec2]], inertialTarget: [[Vec2]], h: Double,
-        external: [ExternalFrame]? = nil, friction: [FrictionRow] = [], includeDrag: Bool = true
+        external: [ExternalFrame]? = nil, friction: [FrictionRow] = [], includeDrag: Bool = true,
+        connectionTargetTime: Double? = nil
     ) -> (system: GlobalEnergySystem, counts: WorldContactCounts) {
         let external = external ?? committedExternal
         var counts = WorldContactCounts()
@@ -2232,6 +2490,8 @@ struct World {
             }
         }
         addHandTerms(layout: layout, positions: positions, to: &total)
+        addConnectionTerms(layout: layout, positions: positions, external: external, h: h,
+                           targetTime: connectionTargetTime ?? time + h, includeDamping: includeDrag, to: &total)
         addSeparationTerms(layout: layout, positions: positions, to: &total)
         addRetreatHoldTerms(layout: layout, positions: positions, to: &total)
         if !friction.isEmpty { counts.frictionRows = Self.addFriction(friction, positions: positions, layout: layout, to: &total) }
@@ -2436,6 +2696,8 @@ struct World {
             let cpuStarted = clock()
             let (system, counts) = carried ?? assemble(layout: layout, positions: positions, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction)
             carried = nil
+            let bindRows = bindEqualities(layout: layout, positions: positions, at: time + h)
+            let bindResidual = bindRows.reduce(0.0) { max($0, abs($1.residual)) }
             var convergence = (correction: Double.nan, byBody: [Double](), slip: Double.nan, ratio: Double.nan, decrement: Double.nan)
             func diagnostic(after: Double, scale: Double, residual: Double, relative: Double) -> WorldOuterDiagnostic {
                 WorldOuterDiagnostic(
@@ -2449,7 +2711,7 @@ struct World {
                 )
             }
             let gradientNormSquared = system.gradient.reduce(0.0) { $0 + $1 * $1 }
-            if gradientNormSquared == 0.0 {
+            if gradientNormSquared == 0.0 && bindResidual <= 1e-12 {
                 correctionRatios.append(0.0)
                 maximumCorrectionByBody.append(Array(repeating: 0.0, count: layout.bodyIndices.count))
                 if diagnostics.outerConvergence {
@@ -2459,7 +2721,8 @@ struct World {
                 stopReason = .converged
                 break
             }
-            guard let linear = Kernel.solveSparsePositiveDefinite(system: system, pattern: &pattern, residualCheck: diagnostics.linearResidual) else {
+            guard let linear = WorldConnectionMath.solveConstrained(system: system, pattern: &pattern,
+                                                                    equalities: bindRows, residualCheck: diagnostics.linearResidual) else {
                 correctionRatios.append(.nan)
                 maximumCorrectionByBody.append([])
                 outerDiagnostics.append(diagnostic(after: system.energy, scale: 0.0, residual: .infinity, relative: .infinity))
@@ -2477,7 +2740,7 @@ struct World {
             // the exact objective; when its line search finds no decrease, the exact Newton direction follows in the same
             // outer iteration. Convergence is declared only on the exact direction. Without friction there is one candidate.
             var candidates = [(solution: linear.solution, predicted: 0)]
-            if !friction.isEmpty {
+            if !friction.isEmpty && bindRows.isEmpty {
                 let predicted = frictionDirection(system: system, friction: friction, positions: positions, layout: layout, pattern: &pattern, exact: linear.solution)
                 if predicted.predicted > 0 && zip(system.gradient, predicted.solution).reduce(0.0, { $0 + $1.0 * $1.1 }) < 0.0 {
                     candidates.insert(predicted, at: 0)
@@ -2514,6 +2777,9 @@ struct World {
                 if maximumCorrection <= correctionTolerance && slipCorrection <= slipTolerance
                     && feasibilityScale == 1.0 && direction.predicted == 0 {
                     let trial = zip(positions, displacements).map { $0 + $1 }
+                    let trialResidual = bindEqualities(layout: layout, positions: trial, at: time + h)
+                        .reduce(0.0) { max($0, abs($1.residual)) }
+                    if trialResidual > 1e-12 { continue }
                     outerDiagnostics.append(diagnostic(
                         after: diagnostics.convergedEnergy ? energy(trial) : .nan, scale: 1.0,
                         residual: linear.residualNorm, relative: linear.relativeResidual
@@ -2531,7 +2797,10 @@ struct World {
                     let trial = zip(positions, displacements).map { $0 + $1 * acceptedScale }
                     let trialAssembly = assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction)
                     let trialEnergy = trialAssembly.system.energy
-                    if trialEnergy.isFinite && trialEnergy < system.energy {
+                    let trialBindResidual = bindRows.isEmpty ? 0.0 : bindEqualities(layout: layout, positions: trial, at: time + h)
+                        .reduce(0.0) { max($0, abs($1.residual)) }
+                    if trialEnergy.isFinite && (trialEnergy < system.energy
+                        || (bindResidual > 1e-12 && trialBindResidual < bindResidual * (1.0 - 0.25 * acceptedScale))) {
                         acceptedPositions = trial
                         acceptedEnergy = trialEnergy
                         acceptedAssembly = trialAssembly
@@ -2543,7 +2812,7 @@ struct World {
                 // With friction the slip stop lies at 1e-3 eps; when the exact full step is feasible and already below the
                 // frictionless tolerance but no line-search trial lowers the energy (the predicted decrease g.d is below
                 // the rounding of the assembled energy), the island has converged to the resolution the energy allows.
-                if acceptedPositions == nil && !friction.isEmpty && direction.predicted == 0 && feasibilityScale == 1.0
+                if acceptedPositions == nil && !friction.isEmpty && bindRows.isEmpty && direction.predicted == 0 && feasibilityScale == 1.0
                     && maximumCorrection <= correctionTolerance {
                     let trial = zip(positions, displacements).map { $0 + $1 }
                     outerDiagnostics.append(diagnostic(
@@ -2639,6 +2908,13 @@ struct World {
             for b in bodies.indices where b > a && bodyPairFilter(a, b, pairFilter) && Self.boxesOverlap(initialBoxes[a], initialBoxes[b], margin: h0) {
                 parent[root(b)] = root(a)
             }
+        }
+        for band in connections.bands {
+            if case .body(let other) = band.endpoint { parent[root(other.body)] = root(band.source.body) }
+        }
+        for node in connections.bindNodes {
+            guard let first = node.members.first else { continue }
+            for member in node.members.dropFirst() { parent[root(member.body)] = root(first.body) }
         }
         var groups: [[Int]] = []
         for body in bodies.indices {
@@ -2994,6 +3270,126 @@ struct World {
         return .solved(z)
     }
 
+    /// Mass-metric projection with permanent-bind equalities and the seed's non-penetration inequalities. First project
+    /// onto E z=d, then run the same NNLS active set in the mass-orthogonal nullspace of E. An ordinary seed never enters
+    /// this path, preserving the second-phase arithmetic and bitwise gates.
+    static func seedProjectionWithEqualities(
+        rows: [[(dof: Int, value: Double)]], rhs: [Double], equalityRows: [[(dof: Int, value: Double)]],
+        equalityRHS: [Double], target: [Double], mass: [Double]
+    ) -> SeedProjection {
+        guard !equalityRows.isEmpty, equalityRows.count == equalityRHS.count else { return .solverFailed }
+        let n = target.count, e = equalityRows.count
+        func dot(_ row: [(dof: Int, value: Double)], _ vector: [Double]) -> Double {
+            row.reduce(0.0) { $0 + $1.value * vector[$1.dof] }
+        }
+        var gram = Array(repeating: Array(repeating: 0.0, count: e), count: e)
+        for j in 0..<e {
+            var weighted = Array(repeating: 0.0, count: n)
+            for entry in equalityRows[j] { weighted[entry.dof] += entry.value / mass[entry.dof] }
+            for i in 0..<e { gram[i][j] = dot(equalityRows[i], weighted) }
+        }
+        let equalityError = equalityRows.indices.map { equalityRHS[$0] - dot(equalityRows[$0], target) }
+        guard let firstLambda = WorldConnectionMath.solveDenseSPD(gram, equalityError) else { return .solverFailed }
+        var equalityTarget = target
+        for i in 0..<e {
+            for entry in equalityRows[i] { equalityTarget[entry.dof] += firstLambda[i] * entry.value / mass[entry.dof] }
+        }
+        var activeRows: [[(dof: Int, value: Double)]] = []
+        var originalRows: [Int] = []
+        var directions: [[Double]] = []
+        var norms: [Double] = []
+        var rawRHS: [Double] = []
+        for (index, row) in rows.enumerated() {
+            var direction = Array(repeating: 0.0, count: n)
+            for entry in row { direction[entry.dof] += entry.value / mass[entry.dof] }
+            let coupling = equalityRows.map { dot($0, direction) }
+            guard let lambda = WorldConnectionMath.solveDenseSPD(gram, coupling) else { return .solverFailed }
+            for i in 0..<e {
+                for entry in equalityRows[i] { direction[entry.dof] -= lambda[i] * entry.value / mass[entry.dof] }
+            }
+            let normSquared = dot(row, direction)
+            let violation = rhs[index] - dot(row, equalityTarget)
+            if normSquared <= 1e-24 {
+                if violation > 1e-12 {
+                    return .infeasible(WorldSeedInfeasibilityCertificate(
+                        kind: .zeroNorm, rows: [WorldSeedCertificateRow(rowIndex: index, weight: nil, constraint: nil)]
+                    ))
+                }
+                continue
+            }
+            let norm = sqrt(normSquared)
+            activeRows.append(row)
+            originalRows.append(index)
+            directions.append(direction.map { $0 / norm })
+            norms.append(norm)
+            rawRHS.append(violation / norm)
+        }
+        let scale = rawRHS.reduce(0.0) { max($0, $1) }
+        if scale == 0.0 { return .solved(equalityTarget) }
+        let r = rawRHS.map { $0 / scale }
+        let m = r.count
+        var q = Array(repeating: Array(repeating: 0.0, count: m), count: m)
+        for i in 0..<m {
+            for j in i..<m {
+                let value = dot(activeRows[i], directions[j]) / norms[i] + r[i] * r[j]
+                q[i][j] = value
+                q[j][i] = value
+            }
+        }
+        var w = Array(repeating: 0.0, count: m)
+        var passive = Array(repeating: false, count: m)
+        let tolerance = 1e-13
+        func solvePassive() -> [Double]? {
+            let indices = (0..<m).filter { passive[$0] }
+            let submatrix = indices.map { i in indices.map { j in q[i][j] } }
+            let subRHS = indices.map { r[$0] }
+            guard let answer = WorldConnectionMath.solveDenseSPD(submatrix, subRHS) else { return nil }
+            var full = Array(repeating: 0.0, count: m)
+            for (k, index) in indices.enumerated() { full[index] = answer[k] }
+            return full
+        }
+        var terminated = false
+        for _ in 0..<(3 * m + 3) {
+            var best = -1, bestGradient = tolerance
+            for j in 0..<m where !passive[j] {
+                var gradient = r[j]
+                for k in 0..<m { gradient -= q[j][k] * w[k] }
+                if gradient > bestGradient { best = j; bestGradient = gradient }
+            }
+            if best < 0 { terminated = true; break }
+            passive[best] = true
+            while true {
+                guard let candidate = solvePassive() else { return .solverFailed }
+                if (0..<m).allSatisfy({ !passive[$0] || candidate[$0] > 0.0 }) { w = candidate; break }
+                var alpha = 1.0
+                for i in 0..<m where passive[i] && candidate[i] <= 0.0 { alpha = min(alpha, w[i] / (w[i] - candidate[i])) }
+                for i in 0..<m where passive[i] {
+                    w[i] += alpha * (candidate[i] - w[i])
+                    if w[i] <= tolerance * 1e-3 { w[i] = 0.0; passive[i] = false }
+                }
+                if !passive.contains(true) { break }
+            }
+        }
+        guard terminated else { return .solverFailed }
+        var rw = 0.0, wqw = 0.0
+        for i in 0..<m {
+            rw += r[i] * w[i]
+            for j in 0..<m { wqw += w[i] * q[i][j] * w[j] }
+        }
+        if wqw - 2.0 * rw + 1.0 <= 1e-12 || 1.0 - rw <= 0.0 {
+            let support = w.indices.filter { w[$0] > 0.0 }.map {
+                WorldSeedCertificateRow(rowIndex: originalRows[$0], weight: w[$0], constraint: nil)
+            }
+            return .infeasible(WorldSeedInfeasibilityCertificate(kind: .nnls, rows: support))
+        }
+        var z = equalityTarget
+        let factor = scale / (1.0 - rw)
+        for i in 0..<m where w[i] != 0.0 {
+            for dof in 0..<n { z[dof] += factor * w[i] * directions[i][dof] }
+        }
+        return .solved(z)
+    }
+
     struct SeedOutcome {
         var z: [[Vec2]]?
         var reason: WorldStopReason
@@ -3006,7 +3402,8 @@ struct World {
     /// Feasible Newton start z for the segment (x0, W0) -> (., W1): starts at y; while the space-time CCD of
     /// (x0, W0) -> (z, W1) finds an event, adds the relative normal constraint of the earliest event and re-projects y
     /// onto all constraints in the mass metric; finally the material triangles must stay feasible along x0 -> z.
-    func feasibleSeed(x0: [[Vec2]], y: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame]) -> SeedOutcome {
+    func feasibleSeed(x0: [[Vec2]], y: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame],
+                      bindingTargetTime: Double? = nil) -> SeedOutcome {
         let layout = makeLayout(bodyIndices: Array(bodies.indices), external: w0)
         var target = Array(repeating: 0.0, count: layout.dofCount)
         var mass = Array(repeating: 0.0, count: layout.dofCount)
@@ -3033,6 +3430,33 @@ struct World {
         var constraints: [WorldSeedConstraint] = []
         var rows: [[(dof: Int, value: Double)]] = []
         var rhs: [Double] = []
+        let binding = bindEqualities(layout: layout,
+                                     positions: islandPositions(layout: layout, bodyPositions: y, external: w1),
+                                     at: bindingTargetTime ?? time)
+        let bindingRows = binding.map { $0.jacobian.map { (dof: $0.dof, value: $0.value) } }
+        let bindingRHS = binding.indices.map { bindingRows[$0].reduce(0.0) { $0 + $1.value * target[$1.dof] } - binding[$0].residual }
+        func project() -> SeedProjection {
+            bindingRows.isEmpty
+                ? Self.seedProjection(rows: rows, rhs: rhs, target: target, mass: mass)
+                : Self.seedProjectionWithEqualities(rows: rows, rhs: rhs, equalityRows: bindingRows,
+                                                    equalityRHS: bindingRHS, target: target, mass: mass)
+        }
+        func install(_ solution: [Double]) {
+            for k in layout.bodyIndices.indices {
+                for particle in 0..<layout.particleCounts[k] {
+                    let base = layout.dofByParticle[layout.particleOffsets[k] + particle]
+                    if base >= 0 { z[k][particle] = Vec2(x: solution[base], y: solution[base + 1]) }
+                }
+            }
+        }
+        if !bindingRows.isEmpty {
+            switch project() {
+            case .solved(let solution): install(solution)
+            case .infeasible(let certificate):
+                return SeedOutcome(z: nil, reason: .seedInfeasible, rounds: 0, constraints: [], failingEvent: nil, certificate: certificate)
+            case .solverFailed: return SeedOutcome(z: nil, reason: .seedSolverFailed, rounds: 0, constraints: [], failingEvent: nil)
+            }
+        }
         for round in 1...configuration.seedRoundBudget {
             let path = relativePath(layout: layout, start: x0, end: z, from: w0, to: w1)
             guard let event = earliestSpaceTimeEvent(layout: layout, positions: path.positions, displacements: path.displacements, external: w0) else {
@@ -3070,19 +3494,14 @@ struct World {
             }
             rows.append(row)
             rhs.append(bound)
-            switch Self.seedProjection(rows: rows, rhs: rhs, target: target, mass: mass) {
+            switch project() {
             case .infeasible(var certificate):
                 for i in certificate.rows.indices { certificate.rows[i].constraint = constraints[certificate.rows[i].rowIndex] }
                 return SeedOutcome(z: nil, reason: .seedInfeasible, rounds: round, constraints: constraints, failingEvent: constraint, certificate: certificate)
             case .solverFailed:
                 return SeedOutcome(z: nil, reason: .seedSolverFailed, rounds: round, constraints: constraints, failingEvent: constraint)
             case .solved(let solution):
-                for k in layout.bodyIndices.indices {
-                    for particle in 0..<layout.particleCounts[k] {
-                        let base = layout.dofByParticle[layout.particleOffsets[k] + particle]
-                        if base >= 0 { z[k][particle] = Vec2(x: solution[base], y: solution[base + 1]) }
-                    }
-                }
+                install(solution)
             }
         }
         preconditionFailure("seed loop returns inside the budget")
@@ -3097,7 +3516,8 @@ struct World {
         let external = external ?? committedExternal
         let layout = makeLayout(bodyIndices: Array(bodies.indices), external: external)
         let positions = islandPositions(layout: layout, bodyPositions: bodyPositions, external: external)
-        return assemble(layout: layout, positions: positions, substepStart: bodyPositions, inertialTarget: bodyPositions, h: 1.0, external: external, includeDrag: false).system.energy
+        return assemble(layout: layout, positions: positions, substepStart: bodyPositions, inertialTarget: bodyPositions,
+                        h: 1.0, external: external, includeDrag: false, connectionTargetTime: time).system.energy
     }
 
     /// External-geometry contact energy Sum_A E_AW of external geometry k at a state.
@@ -3552,12 +3972,14 @@ struct World {
             trial.configureSoftnessKernel(body: b, moles: n1)
         }
         let x0 = trial.bodies.map(\.kernel.state.positions)
+        trial.joinReadyBindNodes(x0: x0)
         trial.prepareHandPiece(from: inputTime, to: t1, x0: x0, h: h)
         let w0 = obstacleOffsets
         let w1 = configuration.obstacles.map { $0.offset(at: t1) }
         let intervals = configuration.windows.map { $0.interval(at: time + 0.5 * h) }
         let frames0 = externalFrames(offsets: w0, time: time, intervals: intervals)
         let frames1 = externalFrames(offsets: w1, time: t1, intervals: intervals)
+        trial.prepareConnectionPiece(x0: x0, external: frames0, h: h)
         // A deferred pair is admitted at the piece start where it is strictly legal; from then on it takes part in the seed,
         // the Newton energy, the CCD and the acceptance of this piece. The potential it switches on at x0 is booked as an
         // input; the re-split jump below covers only pairs admitted before this piece.
@@ -3658,7 +4080,7 @@ struct World {
             if trial.endStateViolation(x0, external: frames1) != nil { return failure(.infeasibleStart, iterate: x0, event: nil) }
             z = x0
         case .feasibleSeed:
-            let seed = trial.feasibleSeed(x0: x0, y: y, from: frames0, to: frames1)
+            let seed = trial.feasibleSeed(x0: x0, y: y, from: frames0, to: frames1, bindingTargetTime: t1)
             seedRounds = seed.rounds
             seedConstraints = seed.constraints
             seedCertificate = seed.certificate
@@ -3714,6 +4136,11 @@ struct World {
         let handRecord = trial.handRecord(x0: x0, x1: x)
         let frictionDissipation = diagnostics.ledger ? trial.frictionDissipation(friction, x1: x, external: frames1, h: h) : .nan
         let frictionInputWork = diagnostics.ledger ? trial.frictionInputWork(friction, x1: x, external: frames1, h: h) : .nan
+        let connectionLedger = diagnostics.ledger ? trial.connectionPieceLedger(x0: x0, x1: x, from: frames0, to: frames1,
+                                                                                h: h, inertialTarget: y, frictionFrames: friction)
+            : (work: Double.nan, bindTargetWork: Double.nan, dissipation: Double.nan, bodyDamping: Double.nan)
+        let connectionSwitch = trial.connections.pendingSwitchEnergy
+        let connectionBandJump = trial.connections.pendingBandWork
         let gasWork = diagnostics.ledger ? trial.gasInputWork(x1: x, h: h, inputs: gasPiece) : .nan
         var softnessWork = diagnostics.ledger ? 0.0 : .nan
         if diagnostics.ledger && trial.softness.indices.contains(where: {
@@ -3753,6 +4180,11 @@ struct World {
         }
         trial.time = t1
         trial.obstacleTime = t1
+        for index in trial.connections.bands.indices where trial.connections.bands[index].isActive {
+            if case .window(let window, let offset) = trial.connections.bands[index].endpoint {
+                trial.connections.bands[index].lastVisibleEndpoint = trial.windowBandPoint(index: window, localOffset: offset, at: t1)
+            }
+        }
         trial.obstacleOffsets = w1
         trial.windowIntervals = intervals
         trial.pendingWindowResamples = Array(repeating: 0.0, count: trial.configuration.windows.count)
@@ -3768,6 +4200,10 @@ struct World {
         }
         trial.inputs.clearGrabSwitches()
         trial.hands.commitPiece()
+        trial.connections.pendingSwitchEnergy = 0.0
+        trial.connections.pendingBandWork = 0.0
+        trial.connections.bandPieces = [:]
+        trial.connections.pinStarts = Array(repeating: nil, count: trial.bodies.count)
         let gasEvents = trial.commitGasPiece(gasPiece, at: t1)
         trial.pieceDrives = []
         let retreatEvents = trial.commitRetreatFrame()
@@ -3784,7 +4220,12 @@ struct World {
         diagnostic.pathExternalWork = ledger.path
         diagnostic.ledgerCPUSeconds = ledgerCPU
         diagnostic.dragDissipation = ledger.drag
-        diagnostic.materialDissipation = ledger.material
+        diagnostic.materialDissipation = connections.bands.isEmpty && connections.pins.allSatisfy({ $0 == nil })
+            ? ledger.material : ledger.material - connectionLedger.bodyDamping
+        diagnostic.connectionDissipation = connectionLedger.dissipation
+        diagnostic.bandWork = connectionLedger.work + connectionBandJump
+        diagnostic.bindTargetWork = connectionLedger.bindTargetWork
+        diagnostic.connectionSwitchEnergy = connectionSwitch
         diagnostic.resampleEnergy = resampleEnergy
         diagnostic.obstacleOffsets = w1
         diagnostic.windowRectangles = configuration.windows.map { $0.rectangle(at: t1) }
@@ -6205,7 +6646,9 @@ extension WorldSegmentDiagnostic {
         let input = externalWork + frictionInputWork + resampleEnergy + admissionEnergy + releaseEnergy + separationAdmission + separationRelease
             + gasInputWork + softnessChangeWork + handWork + jetWork + (gas?.massOutflowKinetic ?? 0.0)
         // Phase 3 H: the separation drive's work (only when a drive term acted, so every earlier piece is bitwise unchanged).
-        return separationDrives > 0 ? input + separationDriveWork : input
+        let withDrive = separationDrives > 0 ? input + separationDriveWork : input
+        return connectionSwitchEnergy == 0.0 && bandWork == 0.0 && bindTargetWork == 0.0
+            ? withDrive : withDrive + connectionSwitchEnergy + bandWork + bindTargetWork
     }
 
     /// Every dissipation row of the piece (J, >= 0): air drag (`dragDissipation`: the decision 270 part and, from the
@@ -6215,8 +6658,9 @@ extension WorldSegmentDiagnostic {
     /// Delta KE + Delta Pi - gravity work + Sum_p ledgerDissipation - Sum_p ledgerInput (Pi = `World.storedEnergy`, which
     /// holds E_grab, E_OH and E_sep but no dissipation potential); it contains only the implicit Euler numerical dissipation.
     var ledgerDissipation: Double {
-        dragDissipation + materialDissipation + frictionDissipation + handDissipation + (gas?.massAccretionLoss ?? 0.0)
+        let base = dragDissipation + materialDissipation + frictionDissipation + handDissipation + (gas?.massAccretionLoss ?? 0.0)
             + (retreatHolds > 0 ? retreatHoldDissipation : 0.0) // P3-H follow-up: the rigid-mode hold (x + 0 is x otherwise)
+        return connectionDissipation == 0.0 ? base : base + connectionDissipation
     }
 }
 
@@ -6845,5 +7289,470 @@ extension World {
         retreat.frames += 1
         retreat.pending = nil
         return frame.events
+    }
+}
+
+// MARK: Phase 3 G connections
+
+extension World {
+    func connectionPotential() -> Double {
+        let positions = bodies.map(\.kernel.state.positions)
+        var energy = 0.0
+        for band in connections.bands where band.isActive {
+            let a = nozzlePosition(band.source, positions: positions)
+            let b: Vec2
+            switch band.endpoint {
+            case .body(let anchor): b = nozzlePosition(anchor, positions: positions)
+            case .window(let index, let offset): b = windowBandPoint(index: index, localOffset: offset, at: time)
+            }
+            let extensionLength = max(0.0, (a - b).length - band.restLength)
+            energy += 0.5 * band.stiffness * extensionLength * extensionLength
+        }
+        for pin in connections.pins.compactMap({ $0 }) {
+            let a = zip(pin.particles, pin.weights).reduce(Vec2.zero) { $0 + positions[pin.body][$1.0] * $1.1 }
+            let delta = a - pin.target
+            energy += 0.5 * pin.stiffness * Vec2.dot(delta, delta)
+        }
+        for node in connections.bindNodes where !node.joined {
+            let mass = node.members.map { HandAnchor.inertialMass(bodies[$0.body].kernel) }
+            let total = mass.reduce(0.0, +)
+            guard total > 0.0 else { continue }
+            let mean = zip(node.members, mass).reduce(Vec2.zero) {
+                $0 + nozzlePosition($1.0, positions: positions) * ($1.1 / total)
+            }
+            for i in node.members.indices {
+                let distance = (nozzlePosition(node.members[i], positions: positions) - mean).length
+                let stretch = max(0.0, distance - node.rest(i, at: time))
+                let reduced = mass[i] * (total - mass[i]) / total
+                let cap = mass.map { HandAnchor.defaultCoefficients(mass: $0, gravity: 9.81).cap }.max() ?? 2.0
+                let stiffness = max(60.0 * 60.0 * reduced, cap / 0.0005)
+                energy += 0.5 * stiffness * stretch * stretch
+            }
+        }
+        return energy
+    }
+
+    func validNozzleAnchor(_ anchor: WorldNozzleAnchor) -> Bool {
+        guard bodies.indices.contains(anchor.body) else { return false }
+        let count = bodies[anchor.body].kernel.state.positions.count
+        let boundary = Set(bodies[anchor.body].boundaryVertices)
+        return anchor.knot.0 != anchor.knot.1 && (0..<count).contains(anchor.knot.0)
+            && (0..<count).contains(anchor.knot.1) && boundary.contains(anchor.knot.0) && boundary.contains(anchor.knot.1)
+    }
+
+    func nozzlePosition(_ anchor: WorldNozzleAnchor, positions: [[Vec2]]) -> Vec2 {
+        (positions[anchor.body][anchor.knot.0] + positions[anchor.body][anchor.knot.1]) * 0.5
+    }
+
+    func windowBandPoint(index: Int, localOffset: Vec2, at time: Double) -> Vec2 {
+        let rectangle = configuration.windows[index].rectangle(at: time)
+        return Vec2(x: rectangle.left + localOffset.x, y: rectangle.bottom + localOffset.y)
+    }
+
+    /// A newly made band starts at its natural length, so the command changes no force or position.
+    @discardableResult
+    mutating func connectBalloons(_ a: WorldNozzleAnchor, _ b: WorldNozzleAnchor, stiffness: Double,
+                                  dampingRatio: Double, activationLength: Double) throws -> Int {
+        guard validNozzleAnchor(a), validNozzleAnchor(b), a.body != b.body,
+              stiffness > 0.0, stiffness.isFinite, dampingRatio >= 0.0, dampingRatio.isFinite,
+              activationLength > 0.0, activationLength.isFinite else { throw WorldInputError.invalidConnection }
+        let positions = bodies.map(\.kernel.state.positions)
+        let length = (nozzlePosition(a, positions: positions) - nozzlePosition(b, positions: positions)).length
+        let before = connectionPotential()
+        let id = connections.nextBandID
+        connections.nextBandID += 1
+        connections.bands.append(WorldRubberBand(id: id, source: a, endpoint: .body(b), restLength: length,
+                                                stiffness: stiffness, dampingRatio: dampingRatio,
+                                                activationLength: activationLength, isActive: true))
+        connections.pendingSwitchEnergy += connectionPotential() - before
+        return id
+    }
+
+    /// 1.x segment-to-rectangle entry: an outside knot connects to the first rectangle boundary along the click ray.
+    static func windowEntry(from a: Vec2, to b: Vec2, rectangle: WindowRectangle) -> Vec2? {
+        if a.x >= rectangle.left && a.x <= rectangle.right && a.y >= rectangle.bottom && a.y <= rectangle.top { return a }
+        let d = b - a
+        var enter = 0.0, leave = 1.0
+        for axis in 0..<2 {
+            let start = axis == 0 ? a.x : a.y
+            let change = axis == 0 ? d.x : d.y
+            let lo = axis == 0 ? rectangle.left : rectangle.bottom
+            let hi = axis == 0 ? rectangle.right : rectangle.top
+            if abs(change) < 1e-12 {
+                if start < lo || start > hi { return nil }
+                continue
+            }
+            var t0 = (lo - start) / change, t1 = (hi - start) / change
+            if t0 > t1 { swap(&t0, &t1) }
+            enter = max(enter, t0)
+            leave = min(leave, t1)
+            if enter > leave { return nil }
+        }
+        return a + d * enter
+    }
+
+    @discardableResult
+    mutating func connectToWindow(_ a: WorldNozzleAnchor, window: Int, clickLocal: Vec2, stiffness: Double,
+                                  dampingRatio: Double, activationLength: Double) throws -> Int {
+        guard validNozzleAnchor(a), configuration.windows.indices.contains(window), clickLocal.isFinite,
+              stiffness > 0.0, stiffness.isFinite, dampingRatio >= 0.0, dampingRatio.isFinite,
+              activationLength > 0.0, activationLength.isFinite else { throw WorldInputError.invalidConnection }
+        let rectangle = configuration.windows[window].rectangle(at: time)
+        let origin = Vec2(x: rectangle.left, y: rectangle.bottom)
+        let click = origin + clickLocal
+        let knot = nozzlePosition(a, positions: bodies.map(\.kernel.state.positions))
+        let hit = Self.windowEntry(from: knot, to: click, rectangle: rectangle) ?? click
+        let before = connectionPotential()
+        let id = connections.nextBandID
+        connections.nextBandID += 1
+        connections.bands.append(WorldRubberBand(id: id, source: a, endpoint: .window(index: window, localOffset: hit - origin),
+                                                restLength: (knot - hit).length, stiffness: stiffness,
+                                                dampingRatio: dampingRatio, activationLength: activationLength,
+                                                isActive: true, lastVisibleEndpoint: hit))
+        connections.pendingSwitchEnergy += connectionPotential() - before
+        return id
+    }
+
+    /// I2a will call this when a window leaves or re-enters the tracking snapshot. The band remains in the table.
+    mutating func setConnectionWindowPresent(_ present: Bool, window: Int) {
+        guard configuration.windows.indices.contains(window) else { return }
+        let positions = bodies.map(\.kernel.state.positions)
+        for bandIndex in connections.bands.indices {
+            if case .window(let windowIndex, _) = connections.bands[bandIndex].endpoint, windowIndex == window {
+                let band = connections.bands[bandIndex]
+                guard band.isActive != present else { continue }
+                guard case .window(_, let offset) = band.endpoint else { continue }
+                let current = windowBandPoint(index: window, localOffset: offset, at: time)
+                let anchor = nozzlePosition(band.source, positions: positions)
+                func energy(at endpoint: Vec2) -> Double {
+                    let stretch = max(0.0, (anchor - endpoint).length - band.restLength)
+                    return 0.5 * band.stiffness * stretch * stretch
+                }
+                if present {
+                    let old = band.lastVisibleEndpoint ?? current
+                    connections.pendingSwitchEnergy += energy(at: old)
+                    connections.pendingBandWork += energy(at: current) - energy(at: old)
+                    connections.bands[bandIndex].isActive = true
+                    connections.bands[bandIndex].lastVisibleEndpoint = current
+                } else {
+                    connections.pendingSwitchEnergy -= energy(at: current)
+                    connections.bands[bandIndex].isActive = false
+                    connections.bands[bandIndex].lastVisibleEndpoint = current
+                }
+            }
+        }
+    }
+
+    /// The pin uses the same single Gaussian arc-length anchor as a grab, but its spring is unbounded and harder.
+    mutating func pin(body: Int, at point: Vec2, dampingRatio: Double) throws {
+        guard bodies.indices.contains(body), point.isFinite, dampingRatio >= 0.0, dampingRatio.isFinite else {
+            throw WorldInputError.invalidConnection
+        }
+        let anchor = HandAnchor.grab(kernel: bodies[body].kernel, point: point, gravity: 9.81)
+        let before = connectionPotential()
+        let mass = HandAnchor.inertialMass(bodies[body].kernel)
+        let omega = 40.0
+        connections.pins[body] = WorldPin(body: body, particles: anchor.particles, weights: anchor.weights,
+                                          target: point, stiffness: omega * omega * mass,
+                                          damping: 2.0 * dampingRatio * omega * mass)
+        connections.pendingSwitchEnergy += connectionPotential() - before
+        setPinned(true, body: body)
+        let settings = configuration.retreat?.settings
+        let layer: WorldLayer
+        if let settings, settings.canRetreat {
+            layer = retreat.random.nextUnitDouble() < settings.behindChance ? .back : .front
+        } else { layer = .normal }
+        commandLayer(layer, body: body, sticky: true)
+    }
+
+    mutating func unpin(body: Int) {
+        guard bodies.indices.contains(body), connections.pins[body] != nil else { return }
+        let before = connectionPotential()
+        connections.pins[body] = nil
+        connections.pendingSwitchEnergy += connectionPotential() - before
+        setPinned(false, body: body)
+        commandLayer(.normal, body: body, sticky: true)
+    }
+
+    /// A selected body removes only its own shared-node membership and every selected rubber band endpoint.
+    /// Pinning survives even .all, matching 1.x ConnectionKinds.
+    mutating func disconnect(_ selected: [Int], kinds: WorldConnectionKinds) {
+        let ids = Set(selected)
+        guard !ids.isEmpty, !kinds.isEmpty else { return }
+        let before = connectionPotential()
+        connections.bands.removeAll { band in
+            switch band.endpoint {
+            case .body(let other):
+                return kinds.contains(.rubberBandBalloon) && (ids.contains(band.source.body) || ids.contains(other.body))
+            case .window:
+                return kinds.contains(.rubberBandWindow) && ids.contains(band.source.body)
+            }
+        }
+        if kinds.contains(.sharedNozzle) {
+            connections.bindNodes = connections.bindNodes.compactMap { node in
+                var remaining = node
+                remaining.members = node.members.filter { !ids.contains($0.body) }
+                remaining.initialRests = node.members.indices.filter { !ids.contains(node.members[$0].body) }.map { node.initialRests[$0] }
+                remaining.equalities = node.equalities.filter { !ids.contains($0.a.body) && !ids.contains($0.b.body) }
+                if remaining.joined { completeBindTree(&remaining, at: time, positions: bodies.map(\.kernel.state.positions)) }
+                return remaining.members.count > 1 ? remaining : nil
+            }
+        }
+        connections.pendingSwitchEnergy += connectionPotential() - before
+        connections.bandPieces = connections.bandPieces.filter { id, _ in connections.bands.contains { $0.id == id } }
+    }
+
+    /// Begin or merge a shared-nozzle node. Existing exact joins remain active during the new approach stage.
+    mutating func bindForever(_ requested: [WorldNozzleAnchor], duration: Double) throws {
+        guard duration > 0.0, duration.isFinite, requested.count >= 2,
+              requested.allSatisfy(validNozzleAnchor), Set(requested.map(\.body)).count == requested.count else {
+            throw WorldInputError.invalidConnection
+        }
+        var members = requested
+        var absorbed: [Int] = []
+        var changed = true
+        while changed {
+            changed = false
+            for i in connections.bindNodes.indices where !absorbed.contains(i) {
+                let node = connections.bindNodes[i]
+                if node.members.contains(where: { member in members.contains(where: { $0.body == member.body }) }) {
+                    for member in node.members {
+                        if let existing = members.first(where: { $0.body == member.body }) {
+                            guard existing == member else { throw WorldInputError.invalidConnection }
+                        } else { members.append(member) }
+                    }
+                    absorbed.append(i)
+                    changed = true
+                }
+            }
+        }
+        let before = connectionPotential()
+        let positions = bodies.map(\.kernel.state.positions)
+        let mass = members.map { HandAnchor.inertialMass(bodies[$0.body].kernel) }
+        let total = mass.reduce(0.0, +)
+        let mean = zip(members, mass).reduce(Vec2.zero) { $0 + nozzlePosition($1.0, positions: positions) * ($1.1 / total) }
+        let rests = members.map { (nozzlePosition($0, positions: positions) - mean).length }
+        let preserved = absorbed.flatMap { connections.bindNodes[$0].equalities }
+        for i in absorbed.sorted().reversed() { connections.bindNodes.remove(at: i) }
+        connections.bindNodes.append(WorldBindNode(members: members, initialRests: rests, startedAt: time,
+                                                   duration: duration, equalities: preserved))
+        connections.pendingSwitchEnergy += connectionPotential() - before
+    }
+
+    func completeBindTree(_ node: inout WorldBindNode, at time: Double, positions: [[Vec2]]) {
+        guard let first = node.members.first else { return }
+        var parent = Dictionary(uniqueKeysWithValues: node.members.map { ($0.body, $0.body) })
+        func root(_ body: Int) -> Int {
+            var index = body
+            while parent[index] != index { index = parent[index]! }
+            return index
+        }
+        for edge in node.equalities { parent[root(edge.b.body)] = root(edge.a.body) }
+        for member in node.members.dropFirst() where root(member.body) != root(first.body) {
+            node.equalities.append(WorldBindEquality(a: member, b: first,
+                                                     initialOffset: nozzlePosition(member, positions: positions)
+                                                         - nozzlePosition(first, positions: positions), startedAt: time))
+            parent[root(member.body)] = root(first.body)
+        }
+    }
+
+    /// The penalty is retired only at a piece boundary where every member is within 1 mm and the rest target is zero.
+    mutating func joinReadyBindNodes(x0: [[Vec2]]) {
+        for index in connections.bindNodes.indices {
+            var node = connections.bindNodes[index]
+            guard !node.joined, time >= node.startedAt + node.duration else { continue }
+            let mass = node.members.map { HandAnchor.inertialMass(bodies[$0.body].kernel) }
+            let total = mass.reduce(0.0, +)
+            guard total > 0.0 else { continue }
+            let mean = zip(node.members, mass).reduce(Vec2.zero) {
+                $0 + nozzlePosition($1.0, positions: x0) * ($1.1 / total)
+            }
+            guard node.members.allSatisfy({ (nozzlePosition($0, positions: x0) - mean).length <= 0.001 }) else { continue }
+            let before = connectionPotential()
+            node.joined = true
+            completeBindTree(&node, at: time, positions: x0)
+            connections.bindNodes[index] = node
+            connections.pendingSwitchEnergy += connectionPotential() - before
+        }
+    }
+
+    func bandGeometry(_ band: WorldRubberBand, layout: IslandLayout, external: [ExternalFrame])
+        -> (terms: [WorldConnectionMath.Coefficient], fixed: Vec2)? {
+        guard let source = layout.bodyIndices.firstIndex(of: band.source.body) else { return nil }
+        let offset = layout.particleOffsets[source]
+        var terms: [WorldConnectionMath.Coefficient] = [
+            (offset + band.source.knot.0, 0.5), (offset + band.source.knot.1, 0.5)
+        ]
+        switch band.endpoint {
+        case .body(let other):
+            guard let target = layout.bodyIndices.firstIndex(of: other.body) else { return nil }
+            let targetOffset = layout.particleOffsets[target]
+            terms += [(targetOffset + other.knot.0, -0.5), (targetOffset + other.knot.1, -0.5)]
+            return (terms, .zero)
+        case .window(let index, let localOffset):
+            guard band.isActive, configuration.windows.indices.contains(index) else { return nil }
+            let frame = external[configuration.obstacles.count + index]
+            guard let rectangle = frame.window?.rectangle else { return nil }
+            return (terms, Vec2(x: rectangle.left + localOffset.x, y: rectangle.bottom + localOffset.y))
+        }
+    }
+
+    mutating func prepareConnectionPiece(x0: [[Vec2]], external: [ExternalFrame], h: Double) {
+        connections.bandPieces = [:]
+        connections.pinStarts = Array(repeating: nil, count: bodies.count)
+        let layout = makeLayout(bodyIndices: Array(bodies.indices), external: external)
+        let positions = islandPositions(layout: layout, bodyPositions: x0, external: external)
+        for band in connections.bands {
+            guard let geometry = bandGeometry(band, layout: layout, external: external) else { continue }
+            let length = (WorldConnectionMath.point(geometry.terms, positions: positions) - geometry.fixed).length
+            let taut = min(1.0, max(0.0, (length - band.restLength) / band.activationLength))
+            let firstMass = HandAnchor.inertialMass(bodies[band.source.body].kernel)
+            let reducedMass: Double
+            if case .body(let other) = band.endpoint {
+                let secondMass = HandAnchor.inertialMass(bodies[other.body].kernel)
+                reducedMass = firstMass * secondMass / (firstMass + secondMass)
+            } else { reducedMass = firstMass }
+            let damping = 2.0 * band.dampingRatio * sqrt(band.stiffness * reducedMass)
+            connections.bandPieces[band.id] = WorldBandPiece(startLength: length, taut: taut, damping: damping)
+        }
+        for pin in connections.pins.compactMap({ $0 }) {
+            let offset = layout.particleOffsets[pin.body]
+            let terms = zip(pin.particles, pin.weights).map { (offset + $0.0, $0.1) }
+            connections.pinStarts[pin.body] = WorldConnectionMath.point(terms, positions: positions)
+        }
+    }
+
+    func addConnectionTerms(layout: IslandLayout, positions: [Vec2], external: [ExternalFrame], h: Double,
+                            targetTime: Double, includeDamping: Bool,
+                            to system: inout GlobalEnergySystem) {
+        for band in connections.bands {
+            guard let geometry = bandGeometry(band, layout: layout, external: external) else { continue }
+            WorldConnectionMath.addBand(geometry.terms, fixed: geometry.fixed, rest: band.restLength,
+                                        stiffness: band.stiffness, piece: includeDamping ? connections.bandPieces[band.id] : nil, h: h,
+                                        positions: positions, dofByParticle: layout.dofByParticle, to: &system)
+        }
+        for (local, body) in layout.bodyIndices.enumerated() {
+            guard let pin = connections.pins[body] else { continue }
+            let offset = layout.particleOffsets[local]
+            let terms = zip(pin.particles, pin.weights).map { (offset + $0.0, $0.1) }
+            WorldConnectionMath.addPin(terms, target: pin.target, stiffness: pin.stiffness, damping: pin.damping,
+                                       start: includeDamping ? connections.pinStarts[body] : nil, h: h, positions: positions,
+                                       dofByParticle: layout.dofByParticle, to: &system)
+        }
+        for node in connections.bindNodes where !node.joined {
+            guard node.members.allSatisfy({ layout.bodyIndices.contains($0.body) }) else { continue }
+            let mass = node.members.map { HandAnchor.inertialMass(bodies[$0.body].kernel) }
+            let total = mass.reduce(0.0, +)
+            guard total > 0.0 else { continue }
+            let cap = mass.map { HandAnchor.defaultCoefficients(mass: $0, gravity: 9.81).cap }.max() ?? 2.0
+            for i in node.members.indices {
+                var terms: [WorldConnectionMath.Coefficient] = []
+                for j in node.members.indices {
+                    let local = layout.bodyIndices.firstIndex(of: node.members[j].body)!
+                    let weight = (i == j ? 1.0 : 0.0) - mass[j] / total
+                    let offset = layout.particleOffsets[local]
+                    terms.append((offset + node.members[j].knot.0, 0.5 * weight))
+                    terms.append((offset + node.members[j].knot.1, 0.5 * weight))
+                }
+                let reduced = mass[i] * (total - mass[i]) / total
+                let stiffness = max(60.0 * 60.0 * reduced, cap / 0.0005)
+                WorldConnectionMath.addBand(terms, fixed: .zero, rest: node.rest(i, at: targetTime),
+                                             stiffness: stiffness, piece: nil, h: h, positions: positions,
+                                             dofByParticle: layout.dofByParticle, to: &system)
+            }
+        }
+    }
+
+    func bindEqualities(layout: IslandLayout, positions: [Vec2], at targetTime: Double) -> [WorldConnectionMath.Equality] {
+        var rows: [WorldConnectionMath.Equality] = []
+        for node in connections.bindNodes {
+            for equality in node.equalities {
+                guard let a = layout.bodyIndices.firstIndex(of: equality.a.body),
+                      let b = layout.bodyIndices.firstIndex(of: equality.b.body) else { continue }
+                let a0 = layout.particleOffsets[a], b0 = layout.particleOffsets[b]
+                let terms: [WorldConnectionMath.Coefficient] = [
+                    (a0 + equality.a.knot.0, 0.5), (a0 + equality.a.knot.1, 0.5),
+                    (b0 + equality.b.knot.0, -0.5), (b0 + equality.b.knot.1, -0.5)
+                ]
+                let residual = WorldConnectionMath.point(terms, positions: positions) - equality.target(at: targetTime)
+                for axis in 0..<2 {
+                    let entries = terms.compactMap { term -> GlobalEnergyJacobianEntry? in
+                        let dof = layout.dofByParticle[term.particle]
+                        return dof >= 0 ? GlobalEnergyJacobianEntry(dof: dof + axis, value: term.weight) : nil
+                    }
+                    rows.append(WorldConnectionMath.Equality(jacobian: entries, residual: axis == 0 ? residual.x : residual.y))
+                }
+            }
+        }
+        return rows
+    }
+
+    func connectionPieceLedger(x0: [[Vec2]], x1: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame], h: Double,
+                               inertialTarget: [[Vec2]]? = nil, frictionFrames: [WorldFrictionFrame] = [])
+        -> (work: Double, bindTargetWork: Double, dissipation: Double, bodyDamping: Double) {
+        var work = 0.0, dissipation = 0.0, bodyDamping = 0.0
+        var bindTargetWork = 0.0
+        let layout = makeLayout(bodyIndices: Array(bodies.indices), external: w1)
+        let startPositions = islandPositions(layout: layout, bodyPositions: x0, external: w0)
+        let positions = islandPositions(layout: layout, bodyPositions: x1, external: w1)
+        for band in connections.bands {
+            guard let geometry = bandGeometry(band, layout: layout, external: w1) else { continue }
+            let q = WorldConnectionMath.point(geometry.terms, positions: positions) - geometry.fixed
+            let length = q.length
+            let n = length > 1e-12 ? q / length : Vec2(x: 1.0, y: 0.0)
+            let piece = connections.bandPieces[band.id]
+            let rate = piece.map { $0.damping * $0.taut * $0.taut / h } ?? 0.0
+            let change = piece.map { length - $0.startLength } ?? 0.0
+            dissipation += rate * change * change
+            let bodyChange = WorldConnectionMath.point(geometry.terms, positions: positions)
+                - WorldConnectionMath.point(geometry.terms, positions: startPositions)
+            bodyDamping += rate * change * Vec2.dot(n, bodyChange)
+            if case .window(let index, _) = band.endpoint {
+                let old = w0[configuration.obstacles.count + index].window!.rectangle
+                let new = w1[configuration.obstacles.count + index].window!.rectangle
+                let delta = Vec2(x: new.left - old.left, y: new.bottom - old.bottom)
+                let spring = band.stiffness * max(0.0, length - band.restLength)
+                work -= (spring + rate * change) * Vec2.dot(n, delta)
+            }
+        }
+        for (body, maybePin) in connections.pins.enumerated() {
+            guard let pin = maybePin, let start = connections.pinStarts[body] else { continue }
+            let anchor = zip(pin.particles, pin.weights).reduce(Vec2.zero) { $0 + x1[body][$1.0] * $1.1 }
+            let delta = anchor - start
+            dissipation += pin.damping / h * Vec2.dot(delta, delta)
+            bodyDamping += pin.damping / h * Vec2.dot(delta, delta)
+        }
+        for node in connections.bindNodes where !node.joined {
+            let mass = node.members.map { HandAnchor.inertialMass(bodies[$0.body].kernel) }
+            let total = mass.reduce(0.0, +)
+            guard total > 0.0 else { continue }
+            let mean = zip(node.members, mass).reduce(Vec2.zero) {
+                $0 + nozzlePosition($1.0, positions: x1) * ($1.1 / total)
+            }
+            let cap = mass.map { HandAnchor.defaultCoefficients(mass: $0, gravity: 9.81).cap }.max() ?? 2.0
+            for i in node.members.indices {
+                let distance = (nozzlePosition(node.members[i], positions: x1) - mean).length
+                let reduced = mass[i] * (total - mass[i]) / total
+                let stiffness = max(60.0 * 60.0 * reduced, cap / 0.0005)
+                let oldStretch = max(0.0, distance - node.rest(i, at: time))
+                let newStretch = max(0.0, distance - node.rest(i, at: time + h))
+                bindTargetWork += 0.5 * stiffness * (newStretch * newStretch - oldStretch * oldStretch)
+            }
+        }
+        let equalities = bindEqualities(layout: layout, positions: positions, at: time + h)
+        if !equalities.isEmpty {
+            let friction = islandFrictionRows(frictionFrames, layout: layout, h: h)
+            let gradient = assemble(layout: layout, positions: positions, substepStart: x0,
+                                    inertialTarget: inertialTarget ?? x1, h: h, external: w1,
+                                    friction: friction).system.gradient
+            if let lambda = WorldConnectionMath.constraintMultipliers(gradient: gradient, equalities: equalities) {
+                let targets = connections.bindNodes.flatMap { $0.equalities }.flatMap { edge -> [Double] in
+                    let delta = edge.target(at: time + h) - edge.target(at: time)
+                    return [delta.x, delta.y]
+                }
+                bindTargetWork -= zip(lambda, targets).reduce(0.0) { $0 + $1.0 * $1.1 }
+            }
+        }
+        return (work, bindTargetWork, dissipation, bodyDamping)
     }
 }

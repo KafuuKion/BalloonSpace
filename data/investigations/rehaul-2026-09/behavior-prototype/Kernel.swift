@@ -1583,6 +1583,17 @@ struct GlobalLowRankRow {
     let firstDerivative: Double
     let secondDerivative: Double
     let jacobian: [GlobalEnergyJacobianEntry]
+    /// A linear equality Jx=d enters the KKT Schur block with zero inverse stiffness and RHS Jx-d.
+    /// It has no stored potential or Hessian row; the same K0 factorization serves both ordinary and equality rows.
+    let equalityResidual: Double?
+
+    init(firstDerivative: Double, secondDerivative: Double, jacobian: [GlobalEnergyJacobianEntry],
+         equalityResidual: Double? = nil) {
+        self.firstDerivative = firstDerivative
+        self.secondDerivative = secondDerivative
+        self.jacobian = jacobian
+        self.equalityResidual = equalityResidual
+    }
 }
 
 struct GlobalEnergySystem {
@@ -3289,6 +3300,7 @@ public struct Kernel: Sendable {
         let z = solvedColumns[0]
         let inverseJacobians = Array(solvedColumns.dropFirst())
         var solution = z.map { -$0 }
+        var multipliers = Array(repeating: 0.0, count: system.lowRankRows.count)
         if !system.lowRankRows.isEmpty {
             let lowRankCount = system.lowRankRows.count
             func rowDot(_ row: GlobalLowRankRow, _ vector: [Double]) -> Double {
@@ -3301,12 +3313,18 @@ public struct Kernel: Sendable {
             var smallRightHandSide = Array(repeating: 0.0, count: lowRankCount)
             for row in 0..<lowRankCount {
                 let lowRankRow = system.lowRankRows[row]
-                guard lowRankRow.secondDerivative > 0.0, lowRankRow.secondDerivative.isFinite else { return nil }
+                if lowRankRow.equalityResidual == nil {
+                    guard lowRankRow.secondDerivative > 0.0, lowRankRow.secondDerivative.isFinite else { return nil }
+                }
                 for column in 0..<lowRankCount {
                     smallMatrix[row][column] = rowDot(lowRankRow, inverseJacobians[column])
                 }
-                smallMatrix[row][row] += 1.0 / lowRankRow.secondDerivative
-                smallRightHandSide[row] = lowRankRow.firstDerivative / lowRankRow.secondDerivative - rowDot(lowRankRow, z)
+                if let residual = lowRankRow.equalityResidual {
+                    smallRightHandSide[row] = residual - rowDot(lowRankRow, z)
+                } else {
+                    smallMatrix[row][row] += 1.0 / lowRankRow.secondDerivative
+                    smallRightHandSide[row] = lowRankRow.firstDerivative / lowRankRow.secondDerivative - rowDot(lowRankRow, z)
+                }
             }
             let diagonal = smallMatrix.indices.map { smallMatrix[$0][$0] }
             guard diagonal.allSatisfy({ $0 > 0.0 && $0.isFinite }) else { return nil }
@@ -3322,6 +3340,7 @@ public struct Kernel: Sendable {
                 rightHandSide: scaledRightHandSide
             ) else { return nil }
             let lambda = zip(scales, scaledSolution).map(*)
+            multipliers = lambda
             for row in 0..<lowRankCount {
                 for dof in 0..<count {
                     solution[dof] -= inverseJacobians[row][dof] * lambda[row]
@@ -3342,7 +3361,11 @@ public struct Kernel: Sendable {
             let scale = row.inverseCompliance * projection
             for entry in row.jacobian { product[entry.dof] += scale * entry.value }
         }
-        for row in system.lowRankRows {
+        for (index, row) in system.lowRankRows.enumerated() {
+            if row.equalityResidual != nil {
+                for entry in row.jacobian { product[entry.dof] += multipliers[index] * entry.value }
+                continue
+            }
             let projection = row.jacobian.reduce(0.0) { $0 + $1.value * solution[$1.dof] }
             let scale = row.secondDerivative * projection
             for entry in row.jacobian { product[entry.dof] += scale * entry.value }
@@ -3354,6 +3377,10 @@ public struct Kernel: Sendable {
             let residual = product[dof] - rightHandSide[dof]
             residualSquared += residual * residual
             rhsSquared += rightHandSide[dof] * rightHandSide[dof]
+        }
+        for row in system.lowRankRows where row.equalityResidual != nil {
+            let residual = row.jacobian.reduce(row.equalityResidual!) { $0 + $1.value * solution[$1.dof] }
+            residualSquared += residual * residual
         }
         let residualNorm = sqrt(residualSquared)
         let relative = rhsSquared > 0.0 ? residualNorm / sqrt(rhsSquared) : residualNorm

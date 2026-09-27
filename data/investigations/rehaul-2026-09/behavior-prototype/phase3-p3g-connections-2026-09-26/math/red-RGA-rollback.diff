@@ -1,0 +1,10 @@
+--- a/World.swift
++++ b/World.swift
+@@ -3297,6 +3297,7 @@
+         let solution = trial.solveSegment(initialIterate: z, inertialTarget: y, h: h, external: frames1, friction: friction)
+         let outerSpent = solution.islandSolves.reduce(0) { $0 + $1.outerIterations }
+         guard solution.stopReason.isSuccess else {
++            self = trial // Mutation: leak the failed trial's binding transition.
+             guard case .failed(var record) = failure(solution.stopReason, iterate: z, event: nil) else { preconditionFailure() }
+             record.islandSolves = solution.islandSolves
+             record.outerIterations = outerSpent
