@@ -14,6 +14,7 @@ struct WorldProductBandReading: Equatable {
     let sourceBody: Int
     let targetBody: Int?
     let windowIndex: Int?
+    let stableWindowID: Int?
     let source: Vec2
     let target: Vec2
     let isActive: Bool
@@ -32,14 +33,16 @@ extension World {
             switch band.endpoint {
             case .body(let anchor):
                 return WorldProductBandReading(sourceBody: band.source.body, targetBody: anchor.body,
-                                               windowIndex: nil, source: source,
-                                               target: nozzlePosition(anchor, positions: positions), isActive: true)
+                                               windowIndex: nil, stableWindowID: nil, source: source,
+                                               target: nozzlePosition(anchor, positions: positions), isActive: band.isActive)
             case .window(let index, let offset):
                 let present = configuration.windows.indices.contains(index)
                 let target = present ? windowBandPoint(index: index, localOffset: offset, at: obstacleTime)
                     : (band.lastVisibleEndpoint ?? source)
                 return WorldProductBandReading(sourceBody: band.source.body, targetBody: nil,
-                                               windowIndex: index, source: source, target: target,
+                                               windowIndex: present ? index : nil,
+                                               stableWindowID: band.stableWindowID,
+                                               source: source, target: target,
                                                isActive: present && band.isActive)
             }
         }

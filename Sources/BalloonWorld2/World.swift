@@ -789,20 +789,22 @@ struct WorldNozzleAnchor: Equatable {
 
 enum WorldBandEndpoint: Equatable {
     case body(WorldNozzleAnchor)
-    /// Index into WorldConfiguration.windows, with an offset from its rectangle's left-bottom origin.
+    /// Index into WorldConfiguration.windows, or -1 while absent; offset is from the rectangle's left-bottom origin.
     case window(index: Int, localOffset: Vec2)
 }
 
 struct WorldRubberBand: Equatable {
     let id: Int
     let source: WorldNozzleAnchor
-    let endpoint: WorldBandEndpoint
+    var endpoint: WorldBandEndpoint
     let restLength: Double
     let stiffness: Double
     /// c_b = 2 dampingRatio sqrt(k_b m_red); both the ratio and slack activation length are explicit until Q58 fixes defaults.
     let dampingRatio: Double
     let activationLength: Double
     var isActive: Bool
+    /// Product window identity survives N2's compacted index table while the window is not tracked.
+    var stableWindowID: Int? = nil
     /// Last committed endpoint while the window was present; retained throughout a temporary absence.
     var lastVisibleEndpoint: Vec2? = nil
 }
@@ -899,6 +901,7 @@ struct WorldConnections {
             return WorldRubberBand(id: band.id, source: source, endpoint: endpoint, restLength: band.restLength,
                                    stiffness: band.stiffness, dampingRatio: band.dampingRatio,
                                    activationLength: band.activationLength, isActive: band.isActive,
+                                   stableWindowID: band.stableWindowID,
                                    lastVisibleEndpoint: band.lastVisibleEndpoint)
         }
         bindNodes = bindNodes.compactMap { node in
@@ -4279,6 +4282,17 @@ struct World {
     mutating func removeWindow(at index: Int) throws {
         guard configuration.windows.indices.contains(index) else { throw WorldInputError.invalidWindow(window: index) }
         discardPendingRetreatFrame()
+        // G bands retain their identity but must release their spring before the indexed window is compacted.
+        // A missing endpoint uses index -1 only while the band is inactive; it cannot act on the next window.
+        setConnectionWindowPresent(false, window: index)
+        for bandIndex in connections.bands.indices {
+            guard case .window(let oldIndex, let offset) = connections.bands[bandIndex].endpoint else { continue }
+            if oldIndex == index {
+                connections.bands[bandIndex].endpoint = .window(index: -1, localOffset: offset)
+            } else if oldIndex > index {
+                connections.bands[bandIndex].endpoint = .window(index: oldIndex - 1, localOffset: offset)
+            }
+        }
         let external = quadratures.count + index
         let frames = committedExternal
         let positions = bodies.map(\.kernel.state.positions)
@@ -7937,7 +7951,8 @@ extension World {
 
     @discardableResult
     mutating func connectToWindow(_ a: WorldNozzleAnchor, window: Int, clickLocal: Vec2, stiffness: Double,
-                                  dampingRatio: Double, activationLength: Double) throws -> Int {
+                                  dampingRatio: Double, activationLength: Double,
+                                  stableWindowID: Int? = nil) throws -> Int {
         guard validNozzleAnchor(a), configuration.windows.indices.contains(window), clickLocal.isFinite,
               stiffness > 0.0, stiffness.isFinite, dampingRatio >= 0.0, dampingRatio.isFinite,
               activationLength > 0.0, activationLength.isFinite else { throw WorldInputError.invalidConnection }
@@ -7952,7 +7967,8 @@ extension World {
         connections.bands.append(WorldRubberBand(id: id, source: a, endpoint: .window(index: window, localOffset: hit - origin),
                                                 restLength: (knot - hit).length, stiffness: stiffness,
                                                 dampingRatio: dampingRatio, activationLength: activationLength,
-                                                isActive: true, lastVisibleEndpoint: hit))
+                                                isActive: true, stableWindowID: stableWindowID,
+                                                lastVisibleEndpoint: hit))
         connections.pendingSwitchEnergy += connectionPotential() - before
         return id
     }
@@ -7985,6 +8001,17 @@ extension World {
                 }
             }
         }
+    }
+
+    /// Reactivate only bands whose stable product window reappeared after an N2 removal.
+    mutating func restoreConnectionWindow(stableID: Int, at index: Int) {
+        guard configuration.windows.indices.contains(index) else { return }
+        for bandIndex in connections.bands.indices where connections.bands[bandIndex].stableWindowID == stableID {
+            guard case .window(let oldIndex, let offset) = connections.bands[bandIndex].endpoint,
+                  oldIndex == -1, !connections.bands[bandIndex].isActive else { continue }
+            connections.bands[bandIndex].endpoint = .window(index: index, localOffset: offset)
+        }
+        setConnectionWindowPresent(true, window: index)
     }
 
     /// The pin uses the same single Gaussian arc-length anchor as a grab, but its spring is unbounded and harder.

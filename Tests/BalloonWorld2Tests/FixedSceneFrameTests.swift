@@ -119,6 +119,52 @@ final class FixedSceneFrameTests: XCTestCase {
         XCTAssertFalse(try XCTUnwrap(scene.renderSnapshotBalloons().last).isPinned)
     }
 
+    func testWindowBandKeepsStableIdentityThroughCompactionAndTrackingGap() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let first = BoardRect(x: 1, y: 0, width: 0.2, height: 0.2)
+        let second = BoardRect(x: 2, y: 0, width: 0.2, height: 0.2)
+        let third = BoardRect(x: 3, y: 0, width: 0.2, height: 0.2)
+        let tuning = World2FixedScene.ConnectionTuning(stiffness: 1, dampingRatio: 0.9,
+                                                        activationLength: 0.001, bindDuration: 1)
+        let scene = try World2FixedScene(bodies: [.init(id: 7, asset: asset)], settings: settings,
+                                         obstacles: ObstacleSnapshot(windows: [
+                                            WindowObstacle(id: 10, frame: first), WindowObstacle(id: 20, frame: second)]),
+                                         connectionTuning: tuning)
+        _ = try scene.step(realElapsed: 0, commands: [
+            .connectToWindow(id: 7, windowID: 20, localPoint: Vector2(x: 0.1, y: 0.1))])
+        let original = try XCTUnwrap(scene.renderSnapshotConnections().connections.first)
+        XCTAssertEqual(original.windowID, 20)
+        XCTAssertTrue(original.isActive)
+
+        _ = try scene.step(realElapsed: 1.0 / 240.0, obstacles: ObstacleSnapshot(windows: [
+            WindowObstacle(id: 20, frame: second, previousFrame: second)]))
+        let compacted = try XCTUnwrap(scene.renderSnapshotConnections().connections.first)
+        XCTAssertEqual(compacted.windowID, 20)
+        XCTAssertTrue(compacted.isActive)
+
+        _ = try scene.step(realElapsed: 1.0 / 240.0, obstacles: .empty)
+        let absent = try XCTUnwrap(scene.renderSnapshotConnections().connections.first)
+        XCTAssertEqual(absent.windowID, 20)
+        XCTAssertFalse(absent.isActive)
+        XCTAssertEqual(absent.endpointB, compacted.endpointB)
+
+        _ = try scene.step(realElapsed: 1.0 / 240.0, obstacles: ObstacleSnapshot(windows: [
+            WindowObstacle(id: 30, frame: third)]))
+        let unrelated = try XCTUnwrap(scene.renderSnapshotConnections().connections.first)
+        XCTAssertEqual(unrelated.windowID, 20)
+        XCTAssertFalse(unrelated.isActive)
+
+        _ = try scene.step(realElapsed: 1.0 / 240.0, obstacles: ObstacleSnapshot(windows: [
+            WindowObstacle(id: 30, frame: third, previousFrame: third),
+            WindowObstacle(id: 20, frame: second)]))
+        let restored = try XCTUnwrap(scene.renderSnapshotConnections().connections.first)
+        XCTAssertEqual(restored.windowID, 20)
+        XCTAssertTrue(restored.isActive)
+        XCTAssertEqual(restored.endpointB, original.endpointB)
+    }
+
     func testNormalLayerGrabCommandsCommitAndRejectedRetreatedGrabIsAtomic() throws {
         let asset = try roundAsset()
         var settings = PhysicsSettings()

@@ -446,9 +446,10 @@ public final class World2FixedScene {
                                                 balloonB: sceneBodies[target].id, windowID: nil,
                                                 endpointA: point(band.source), endpointB: point(band.target),
                                                 isActive: band.isActive))
-            } else if let window = band.windowIndex, windowIDs.indices.contains(window) {
+            } else if let stableID = band.stableWindowID
+                ?? band.windowIndex.flatMap({ windowIDs.indices.contains($0) ? windowIDs[$0] : nil }) {
                 bands.append(ConnectionSnapshot(kind: .rubberBandWindow, balloonA: sourceID,
-                                                balloonB: nil, windowID: windowIDs[window],
+                                                balloonB: nil, windowID: stableID,
                                                 endpointA: point(band.source), endpointB: point(band.target),
                                                 isActive: band.isActive))
             } else {
@@ -785,7 +786,8 @@ public final class World2FixedScene {
                                               window: nextWindowIDs.firstIndex(of: windowID)!,
                                               clickLocal: Vec2(x: point.x, y: point.y),
                                               stiffness: tuning.stiffness, dampingRatio: tuning.dampingRatio,
-                                              activationLength: tuning.activationLength)
+                                              activationLength: tuning.activationLength,
+                                              stableWindowID: windowID)
             case let .bindForever(ids):
                 let members = try ids.map { id -> WorldSharedNozzleMember in
                     let index = nextIndex[id]!
@@ -1193,7 +1195,8 @@ public final class World2FixedScene {
             if let index = ids.firstIndex(of: obstacle.id) {
                 try world.streamWindow(at: index, rectangle: rectangle(obstacle.frame), until: endTime)
             } else {
-                _ = try world.insertWindow(window(obstacle, at: world.obstacleTime))
+                let index = try world.insertWindow(window(obstacle, at: world.obstacleTime))
+                world.restoreConnectionWindow(stableID: obstacle.id, at: index)
                 ids.append(obstacle.id)
             }
         }

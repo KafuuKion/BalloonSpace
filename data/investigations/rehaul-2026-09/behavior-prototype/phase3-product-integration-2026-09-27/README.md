@@ -61,3 +61,9 @@ App正常循环仍由1.x`PhysicsWorld`生成唯一的`WorldSnapshot`。2.x当前
 新增显式诊断`GProductParameterComparisonTests`，仅在`G_PRODUCT_COMPARE=1`时运行。两个相距0.6m的真实round以0.2m/s相对初速自由运动，建立自然长度橡皮筋后推进80个1/240s段；另以相同初速把一只round贴到固定点，推进80段。无重力、窗口、气体登记或App显示，故只能比较阻尼参数在这个孤立场景的方向，不是产品手感验收。完整命令为`G_PRODUCT_COMPARE=1 CLANG_MODULE_CACHE_PATH=/private/tmp/balloon-clang-cache SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/balloon-spm-cache swift test --disable-sandbox --filter GProductParameterComparisonTests/testDiagnosticComparison`，原始输出`math/g-parameter-comparison.log`，1/1通过，测试自身耗时121.253s，未阻塞其他高难轨。
 
 橡皮筋激活长度δ=1mm时，阻尼比ζ_b为0、0.5、0.9、1.5的最大拉伸分别2.210、1.413、1.215、1.077mm，80段末长度相对自然长分别-29.603、-10.438、-6.599、-4.153mm（负值表示绳已松弛，不能解释为压缩推力）。固定ζ_b=0.9时，δ改为5、20mm的最大拉伸1.998、2.192mm，末值-24.870、-29.191mm；激活长度增大会明显削弱此场景中的阻尼。贴住阻尼比c_p采用`World.pin`的比值口径：0、0.5、0.9、1.5的锚点最大偏离分别21.411、21.619、21.717、21.819mm，末值分别5.582、0.063、0.088、0.277mm。参数未定，下一步仍须加入GCD1至GCD3的窗口、牵引、氦球与离屏画面对照，再交需求方裁决。
+
+## 运行期球窗连接的稳定身份
+
+原先`World.removeWindow(at:)`压紧窗口表，但G橡皮筋仍保留旧整数索引。若前一扇窗口被移除，后面的连接可能指向错误窗口；若连接目标被移除，产品读回会失去稳定ID。当前检查点使球窗带记录产品稳定窗口ID：移除前按现有G开关能量账失活目标带，幸存目标的索引随窗口表压紧，缺席目标用仅限失活状态的索引-1保存；同一稳定ID重新进入追踪表时重新绑定并按G原有规则记恢复做功。读取缺席带时保留上一次已提交端点和稳定ID，标记`isActive=false`。没有稳定ID的原型直连带在窗口被移除后也保持失活，不会错误地连向别的窗口。
+
+定向场景同时覆盖：先移除另一扇窗口使目标索引压紧、移除目标窗口、插入不相关窗口、再追踪原目标窗口。每一步核对连接窗口ID、活动状态和端点，1/1通过；`FixedSceneFrameTests`及2.x混气存档相邻短门33/33通过，原始输出`math/window-band-adjacent-short.log`。原型与Package的七份源码镜像7/7一致，`git diff --check`无差异。此门只验证追踪表的短时切换；Q10规定窗口关闭或最小化要解除连接，切Space才保留但不施力。当前2.x场景仍不能从缺失快照判定原因，App事件分流尚未接入，不能以本检查点宣布Q10产品循环完成。
