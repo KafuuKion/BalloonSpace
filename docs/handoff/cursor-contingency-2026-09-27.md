@@ -1,19 +1,21 @@
 # BalloonSpace 2.x今晚可能转交Cursor的启动提示词草稿
 
-## 当前可接手状态（2026-09-28 03:30新加坡时间）
+## 当前可接手状态（2026-09-28 03:40新加坡时间）
 
 当前主工作树分支`codex/v2-c2-g-integration-2026-09-27`，本段编写前最后的代码检查点为`d9ee9f9`；当时已跟踪文件干净，仅下列四条长门各有尚在写的`progress.log`和`xctest.log`共8个未跟踪文件，不能清理或在完成前作为终点证据提交。所有本轮检查点仅本地提交，未push。接手必须重新核对实际HEAD、工作树及四条日志终点，不以此时间点代替现场状态。
 
 |长门|本次读到的最近已提交检查点|终点与判定|
 |---|---|---|
-|Q82旋转不变黏性notes24秒物理循环|充气10秒及其后静置2秒、放气第3秒提交|`math/q82-notes-objective-full-cycle-{progress,xctest}.log`；等`Q82_CYCLE_END`或`Q82_CYCLE_FAILED`及XCTest，按LF12全循环账本、事件功与动能判，不能用前缀通过替代|
-|Q82旧黏性加已提交起点种子回退|充气第9秒提交，回退计数仍0|`math/q82-notes-seed-retry-full-cycle-{progress,xctest}.log`；重点看放气第2359段、`triangleSeedRetries`和终点；旧二进制无新增种子约束数字段|
+|Q82旋转不变黏性notes24秒物理循环|充气10秒及其后静置2秒、放气第6秒提交|`math/q82-notes-objective-full-cycle-{progress,xctest}.log`；等`Q82_CYCLE_END`或`Q82_CYCLE_FAILED`及XCTest，按LF12全循环账本、事件功与动能判，不能用前缀通过替代|
+|Q82旧黏性加已提交起点种子回退|充气10秒及其后静置第1秒提交，回退计数仍0|`math/q82-notes-seed-retry-full-cycle-{progress,xctest}.log`；重点看放气第2359段、`triangleSeedRetries`和终点；旧二进制无新增种子约束数字段|
 |N4真实round双窗20mm/帧压紧8帧再回程8帧|向内第5帧提交，额外F1拆段2次|`math/n4-real-round-20mm-return-{progress,xctest}.log`；逐帧核对16/16、F3后接触重建；第8帧两窗自身交错，F4默认要连续冻结24段，不能机械要求它出现|
 |N4真实round双窗17.5mm/帧8帧不交错|向内第5帧提交|`math/n4-real-round-17p5mm-no-overlap-retry-{progress,xctest}.log`；第8帧两窗预计仍隔4.522493mm，逐帧核对8/8；旧二进制无新增球皮边进入深度字段|
 
 候选与当前发布边界：Q82旋转不变黏性、种子回退、N4自动入口均为显式实验，产品默认仍关闭。Q82新材料映射的0.025仅研发警戒，原LF3逐顶点0.02门未放宽；已确认notes前缀超过警戒。五项可能需要需求方最终裁决的条件与候选见本文件下一节，现阶段均等待完整证据。主线继续处理高难物理与2.x产品循环，普通App实机故障可按`docs/handoff/cursor-world2-real-app-debug-2026-09-27.md`交独立工作树。
 
 ## 2026-09-28新增检查点与待裁决边界
+
+Q82冻结物理姿态的材料反馈首轮短试探已有反例，Cursor不要把「将材料势能斜率直接加入区域压力」当已验证修复。无进气原分配器重算与World真实fill最大差0；factor0.01可把冻结姿态事件功0.002669降到0.000524J，但区域fill最大改0.055670，factor0.025反而过调，factor0.25事件功升至0.114138J。首个主动充气段原图流量分配也与World fill最大差0；factor0.001只把事件功0.001677降到0.001487J，fill已最大改0.096749；factor0.025使事件功近零但fill差0.499203。候选都守总面积、三角参考有解，但没有重新求解物理位置，也没有检查局部可见顺序，不能算LF12、产品外形或性能通过。源码只给图流量试探加默认nil的`diagnosticMaterialAreaPressure`，生产行为不变，原时间缩放参考短门1/1。证据在Q82文档及`math/q82-initial-frozen-coupling-{short,small-steps-short,large-replay-short}.log`、`math/q82-first-charge-frozen-feedback-short.log`；可用`P3LF_Q82_COUPLING_FACTORS`重放无进气系数。若完整循环失败，第①项「继续修复或调整发行范围」应把上述过调风险和需要受限重设计的工作量告诉需求方；尚未到请求最终裁决的时点。
 
 Q82材料势能的首段区域方向敏感度已在已接受姿态量出：总面积不变、以区域1为面积锚点，区域3、2在该段面积下降，相对锚点的势能斜率约-10.007/-9.706J/m²；端点线性总估计+0.006547723J，真实整条区域变化路径事件功+0.002668639J。两个数不同说明势能显著非线性，端点线性项不能当真实功分摊。扰动1e-8与1e-9m²两档定向各1/1、23.548/22.867秒，前12个绝对大项排序一致，线性估计差2.318e-10J。原始`math/q82-initial-material-sensitivity{-1e-9,}-short.log`，脚本`scripts/q82_compare_sensitivity_steps.py`和结果`math/q82-sensitivity-step-comparison-short.log`。区域序号未映射产品部位；不得直接凭此改流量分配或默认入口。若长循环真的超事件功门，再把材料势能反馈到区域求解器作隔离实验，查可见次序、三角面积及性能。需求方第①、⑤项仍按完整证据触发，无须当前回答。
 

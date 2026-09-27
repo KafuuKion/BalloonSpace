@@ -50,10 +50,15 @@ struct P3LFTransportAllocation {
     /// premiums. An optional visible-shell front cost can be studied separately from the gas-flow graph.
     func solveOneInflationStep(from f0: [Double], targetArea: Double, source: P3LFSource,
                                h: Double = 1.0 / 240.0, shellFrontStep: Double = 0,
-                               shellProgressRelay: Bool = false) -> Solution? {
+                               shellProgressRelay: Bool = false,
+                               diagnosticMaterialAreaPressure: [Double]? = nil) -> Solution? {
         let n = map.regionCount
         guard n > 1, f0.count == n, f0.allSatisfy({ $0.isFinite && $0 >= 0 && $0 <= 1 }),
               targetArea.isFinite, h.isFinite, h > 0 else { return nil }
+        if let diagnosticMaterialAreaPressure {
+            guard diagnosticMaterialAreaPressure.count == n,
+                  diagnosticMaterialAreaPressure.allSatisfy(\.isFinite) else { return nil }
+        }
         // The graph solver's q is an area increment over this substep. A physical conductance C acting for h seconds
         // contributes q²/(2 C h), so its discrete conductance is C h. Keep the previously measured 1/240 s path as
         // the reference and opt into time scaling only for the Q82 refinement experiment.
@@ -79,7 +84,9 @@ struct P3LFTransportAllocation {
         let weights = rawSource.map { $0 / sourceSum }
         let F = map.globalFill(area: targetArea)
         let laws = map.laws(atGlobalFill: F)
-        let offset = map.returnOffsets(fills: f0, F: F, laws: laws)
+        // Diagnostic only: +dE_material/dA raises the local area pressure. The production call passes nil.
+        let originalOffset = map.returnOffsets(fills: f0, F: F, laws: laws)
+        let offset = (0..<n).map { originalOffset[$0] - (diagnosticMaterialAreaPressure?[$0] ?? 0) }
         let friction = [Double](repeating: map.parameters.staticFriction, count: n)
         var risingCost = friction
         if shellFrontStep > 0 {

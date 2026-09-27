@@ -524,6 +524,130 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                 "\($0.region):\($0.pressure):\($0.areaChange):\($0.contribution)"
             }.joined(separator: ",")
             print("Q82_INITIAL_EVENT_SENSITIVITY requestedStep=\(requestedEpsilon) anchor=\(anchor) anchorAreaChange=\(area1[anchor] - area0[anchor]) directionalLinearEstimate=\(entries.reduce(0.0) { $0 + $1.contribution }) actualEvent=\(piece.localFillEventWork) topAbsContributions=\(largest)")
+            if ProcessInfo.processInfo.environment["P3LF_Q82_FROZEN_COUPLING"] == "1" {
+                let h = 1.0 / 240.0
+                let globalFill = map.globalFill(area: target)
+                let laws = map.laws(atGlobalFill: globalFill)
+                let offset = map.returnOffsets(fills: f0, F: globalFill, laws: laws)
+                let friction = [Double](repeating: map.parameters.staticFriction, count: f0.count)
+                let lower = [Double](repeating: 0, count: f0.count)
+                let upper = [Double](repeating: 1, count: f0.count)
+                let muh = map.mu.map { $0 * h }
+                let original = try XCTUnwrap(map.solve(laws: laws, offset: offset, f0: f0, target: target,
+                                                       cP: friction, cM: friction, lower: lower, upper: upper, muh: muh))
+                let originalDifference = zip(original.0, f1).map { abs($0 - $1) }.max() ?? .nan
+                XCTAssertLessThan(originalDifference, 1e-8)
+                var pressure = [Double](repeating: 0, count: f0.count)
+                for entry in entries { pressure[entry.region] = entry.pressure }
+                let requestedFactors = ProcessInfo.processInfo.environment["P3LF_Q82_COUPLING_FACTORS"]
+                    .map { $0.split(separator: ",") }
+                let factors = requestedFactors?.compactMap { Double($0) }
+                    ?? [0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25]
+                guard !factors.isEmpty, factors.count == (requestedFactors?.count ?? factors.count),
+                      factors.allSatisfy({ $0.isFinite && $0 > 0 }) else {
+                    return XCTFail("invalid P3LF_Q82_COUPLING_FACTORS")
+                }
+                for factor in factors {
+                    let biasedOffset = offset.indices.map { offset[$0] - factor * pressure[$0] }
+                    guard let candidate = map.solve(laws: laws, offset: biasedOffset, f0: f0, target: target,
+                                                    cP: friction, cM: friction, lower: lower, upper: upper, muh: muh) else {
+                        print("Q82_FROZEN_COUPLING factor=\(factor) result=solverFailed")
+                        continue
+                    }
+                    let triangle = map.materialTriangleFill(candidate.0, target: target)
+                    let fixedEnergy = try world.localFillPotential(body: 0, moles: n0, regions: candidate.0,
+                                                                   positions: x1, h: h)
+                    let maxFillChange = zip(candidate.0, f1).map { abs($0 - $1) }.max() ?? .nan
+                    print("Q82_FROZEN_COUPLING factor=\(factor) result=solved originalMaxFillDifference=\(originalDifference) candidateMaxFillChange=\(maxFillChange) candidateFillMin=\(candidate.0.min() ?? .nan) candidateFillMax=\(candidate.0.max() ?? .nan) areaResidual=\(abs(map.allocatedArea(candidate.0) - target) / target) triangleBracketOK=\(triangle.bracketOK) triangleResidual=\(triangle.residualRelative) eventAtFrozenPose=\(fixedEnergy - acceptedPose.first!)")
+                }
+            }
+        }
+    }
+
+    func testQ82FirstChargeFrozenMaterialFeedbackWhenRequested() throws {
+        guard ProcessInfo.processInfo.environment["P3LF_Q82_CHARGE_FEEDBACK"] == "1" else {
+            throw XCTSkip("Set P3LF_Q82_CHARGE_FEEDBACK=1 and P3LF_NECK_ASSETS")
+        }
+        let path = try XCTUnwrap(ProcessInfo.processInfo.environment["P3LF_NECK_ASSETS"])
+        let (asset, map) = try fixture(directory: URL(fileURLWithPath: path).appendingPathComponent("notes"),
+                                       shape: "notes", timeScaledTransport: true)
+        var kernel = try World2ProductProbe.makeKernel(asset: asset, latexMass: PhysicsSettings().latex.latexMass)
+        let startPositions = try XCTUnwrap(kernel.reference.inflationReferenceGeometry).positions(at: 0.05)
+        kernel.setFill(0.05)
+        kernel.updateActiveInflationReference(mode: .sharedGeometry)
+        kernel.state.positions = startPositions
+        kernel.state.previousPositions = startPositions
+        var configuration = WorldConfiguration()
+        configuration.diagnostics = .none
+        configuration.diagnostics.ledger = true
+        var world = try World(bodies: [kernel], configuration: configuration)
+        let registration = try WorldGasRegistration.make(file: JSONDecoder().decode(GasMeshFile.self,
+            from: JSONEncoder().encode(asset)))
+        var gasSettings = WorldGasSettings()
+        gasSettings.majorChangeTransitionDuration = 10.0
+        gasSettings.overInflationRecoverySlider = 0
+        world.setGasSettings(gasSettings)
+        world.registerGas(body: 0, registration: registration, tied: true, molePath: true)
+        try world.enableLocalFill(map, body: 0)
+        let before = world
+        world.gasRamp(body: 0, to: .standard)
+        let h = 1.0 / 240.0
+        guard case .committed(let piece) = world.advanceSegment(h: h, gravity: .zero, splitDepth: 0) else {
+            return XCTFail("first charge frame failed")
+        }
+        let oldCell = try XCTUnwrap(before.gas.cell(0))
+        let cell = try XCTUnwrap(world.gas.cell(0))
+        let n0 = oldCell.moles, n1 = cell.moles
+        let f0 = try XCTUnwrap(before.localFills[0]).state.fill
+        let f1 = try XCTUnwrap(world.localFills[0]).state.fill
+        let x1 = world.bodies[0].kernel.state.positions
+        let target = cell.map.state(moles: n1).targetArea
+        let solver = P3LFTransportAllocation(map: map, referenceSlitScale: map.variant.q82ReferenceSlitScale)
+        let original = try XCTUnwrap(solver.solveOneInflationStep(from: f0, targetArea: target,
+            source: map.nozzle, h: h, shellFrontStep: map.parameters.bodyFrontStep))
+        let originalDifference = zip(original.fill, f1).map { abs($0 - $1) }.max() ?? .nan
+        XCTAssertLessThan(originalDifference, 1e-8)
+        let phi0 = oldCell.map.fill(forMoles: n0)
+        let phi1 = cell.map.fill(forMoles: n1)
+        let fixedAtEnd = f0.map { min(max($0 - phi0 + phi1, 0), 1) }
+        let fixedEnergy = try world.localFillPotential(body: 0, moles: n1, regions: fixedAtEnd,
+                                                       positions: x1, h: h)
+        let originalEnergy = try world.localFillPotential(body: 0, moles: n1, regions: f1,
+                                                          positions: x1, h: h)
+        XCTAssertEqual(originalEnergy - fixedEnergy, piece.localFillEventWork, accuracy: 1e-10)
+        let area1 = f1.indices.map { map.laws[$0].area.area(at: f1[$0]) }
+        let slack = f1.indices.map { k in
+            let law = map.laws[k].area
+            return min(area1[k] - law.area(at: 0), law.area(at: 1) - area1[k])
+        }
+        let anchor = try XCTUnwrap(f1.indices.max { slack[$0] < slack[$1] })
+        var pressure = [Double](repeating: 0, count: f1.count)
+        for k in f1.indices where k != anchor {
+            let epsilon = min(1e-8, 0.1 * min(slack[k], slack[anchor]))
+            guard epsilon > 0 else { return XCTFail("no area perturbation room in region \(k)") }
+            func energy(_ amount: Double) throws -> Double {
+                var shifted = f1
+                shifted[k] = map.laws[k].area.fill(forArea: area1[k] + amount)
+                shifted[anchor] = map.laws[anchor].area.fill(forArea: area1[anchor] - amount)
+                return try world.localFillPotential(body: 0, moles: n1, regions: shifted,
+                                                    positions: x1, h: h)
+            }
+            pressure[k] = try (energy(epsilon) - energy(-epsilon)) / (2 * epsilon)
+        }
+        print("Q82_FIRST_CHARGE_FEEDBACK n0=\(n0) n1=\(n1) anchor=\(anchor) baselineSolverMaxFillDifference=\(originalDifference) baselineEvent=\(piece.localFillEventWork)")
+        for factor in [0.001, 0.005, 0.01, 0.025] {
+            let bias = pressure.map { factor * $0 }
+            guard let candidate = solver.solveOneInflationStep(from: f0, targetArea: target,
+                source: map.nozzle, h: h, shellFrontStep: map.parameters.bodyFrontStep,
+                diagnosticMaterialAreaPressure: bias) else {
+                print("Q82_FIRST_CHARGE_FEEDBACK factor=\(factor) result=solverFailed")
+                continue
+            }
+            let triangles = map.materialTriangleFill(candidate.fill, target: target)
+            let materialEnergy = try world.localFillPotential(body: 0, moles: n1, regions: candidate.fill,
+                                                              positions: x1, h: h)
+            let maximumChange = zip(candidate.fill, f1).map { abs($0 - $1) }.max() ?? .nan
+            print("Q82_FIRST_CHARGE_FEEDBACK factor=\(factor) result=solved eventAtFrozenPose=\(materialEnergy - fixedEnergy) maxFillChange=\(maximumChange) fillMin=\(candidate.fill.min() ?? .nan) fillMax=\(candidate.fill.max() ?? .nan) areaResidual=\(candidate.relativeAreaResidual) triangleBracketOK=\(triangles.bracketOK) triangleResidual=\(triangles.residualRelative)")
         }
     }
 
