@@ -70,7 +70,18 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
                 XCTAssertEqual(snapshot.tick, frame.tick)
                 XCTAssertTrue(snapshot.balloons[0].vertices.allSatisfy { $0.x.isFinite && $0.y.isFinite })
                 let contacts = Set(snapshot.balloons[0].contactNormals.compactMap(\.windowID))
-                record("N4_REAL frame=\(frameIndex) phase=\(frameIndex <= frameCount ? "inward" : "return") result=committed segments=\(frame.committedSegments) splits=\(frame.splitCount) extraF1=\(frame.extraF1Segments) q79Retries=\(frame.seedDeferralRetries) f2FrozenIslands=\(frame.frozenIslandCount) f4Recoveries=\(frame.recoveryCount) windowDeferrals=\(frame.windowAdmittedToDeferredTransitions) bounded=\(frame.boundedCommits.count) contacts=\(contacts.sorted()) centroid=\(frame.bodies[0].massCentroid)")
+                let boundary = frame.bodies[0].boundaryPositions
+                let boundarySamples = boundary.indices.flatMap { index -> [Vector2] in
+                    let a = boundary[index]
+                    let b = boundary[(index + 1) % boundary.count]
+                    return [a, Vector2(x: 0.5 * (a.x + b.x), y: 0.5 * (a.y + b.y))]
+                }
+                let sampledWindowSDFMillimeters = [(10, currentLeft), (20, currentRight)].map { pair in
+                    let sdf = WindowObstacle(id: pair.0, frame: pair.1).sdf
+                    let minimum = boundarySamples.map { sdf.evaluate($0).distance }.min() ?? .infinity
+                    return "\(pair.0):\(1_000 * minimum)"
+                }.joined(separator: ",")
+                record("N4_REAL frame=\(frameIndex) phase=\(frameIndex <= frameCount ? "inward" : "return") result=committed segments=\(frame.committedSegments) splits=\(frame.splitCount) extraF1=\(frame.extraF1Segments) q79Retries=\(frame.seedDeferralRetries) f2FrozenIslands=\(frame.frozenIslandCount) f4Recoveries=\(frame.recoveryCount) windowDeferrals=\(frame.windowAdmittedToDeferredTransitions) bounded=\(frame.boundedCommits.count) contacts=\(contacts.sorted()) sampledWindowSDFmm=[\(sampledWindowSDFMillimeters)] centroid=\(frame.bodies[0].massCentroid)")
                 successCount += 1
                 previousLeft = currentLeft
                 previousRight = currentRight

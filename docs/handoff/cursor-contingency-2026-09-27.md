@@ -2,6 +2,8 @@
 
 ## 2026-09-28新增检查点与待裁决边界
 
+N4后续真实round诊断已增加球皮顶点与每边中点对窗口的带符号距离`sampledWindowSDFmm`。新二进制17.5mm/帧首帧真实短门1/1、5.879秒，窗口10/20最小采样距离+0.002703/+0.002480mm，原始`math/n4-real-round-sdf-oneframe-{progress,xctest}.log`；该离散采样不能作连续不穿透证书。正在跑的两条长门仍用旧二进制，无此字段，不中断。若它们显示接触消失或暂缓，后续有目标的复跑应同时报告此字段和窗口自身是否交错，再准备第③项范围裁决。
+
 N4真实round诊断夹具现要求全部请求帧提交才通过XCTest。此前无回程模式只检查至少1帧，可能出现部分帧失败而测试仍绿；修正后的源码在`N4RealRoundStressDiagnosticTests.swift`。当前17.5mm不交错与20mm回程两条长门用旧二进制，读结果时必须将`N4_REAL_END committedFrames`与`requestedFrames`逐项比较，并检查逐帧`result=failed`，不以XCTest单独判成功。当前没有立即需要需求方答复的裁决，下面五项均以完整证据为前提。
 
 Q82两条长门共同充气前6秒的只读对照现有结果：旧与旋转不变黏性的气量、44区fill、`triangleDelta`逐字相同，偏移峰值0.066035486仍超0.025暂用警戒；候选明显降低动能峰值，但第2、4、5秒账本比仍超过5%。脚本`scripts/q82_compare_cycle_prefix.py`，原始并列行`math/q82-objective-vs-old-prefix-6s.log`。这是已提交前缀而非完整循环，继续等24秒及同帧画面；不能据此放宽LF3/LF12或预选发行范围。
