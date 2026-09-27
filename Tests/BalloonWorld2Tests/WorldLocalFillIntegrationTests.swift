@@ -634,7 +634,7 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
             }
             pressure[k] = try (energy(epsilon) - energy(-epsilon)) / (2 * epsilon)
         }
-        print("Q82_FIRST_CHARGE_FEEDBACK n0=\(n0) n1=\(n1) anchor=\(anchor) baselineSolverMaxFillDifference=\(originalDifference) baselineEvent=\(piece.localFillEventWork)")
+        print("Q82_FIRST_CHARGE_FEEDBACK n0=\(n0) n1=\(n1) anchor=\(anchor) baselineSolverMaxFillDifference=\(originalDifference) baselineEvent=\(piece.localFillEventWork) baselineTransportDissipation=\(original.transport.dissipation) baselineSourcePressure=\(original.sourcePressure) materialPressureMin=\(pressure.min() ?? .nan) materialPressureMax=\(pressure.max() ?? .nan)")
         for factor in [0.001, 0.005, 0.01, 0.025] {
             let bias = pressure.map { factor * $0 }
             guard let candidate = solver.solveOneInflationStep(from: f0, targetArea: target,
@@ -647,7 +647,7 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
             let materialEnergy = try world.localFillPotential(body: 0, moles: n1, regions: candidate.fill,
                                                               positions: x1, h: h)
             let maximumChange = zip(candidate.fill, f1).map { abs($0 - $1) }.max() ?? .nan
-            print("Q82_FIRST_CHARGE_FEEDBACK factor=\(factor) result=solved eventAtFrozenPose=\(materialEnergy - fixedEnergy) maxFillChange=\(maximumChange) fillMin=\(candidate.fill.min() ?? .nan) fillMax=\(candidate.fill.max() ?? .nan) areaResidual=\(candidate.relativeAreaResidual) triangleBracketOK=\(triangles.bracketOK) triangleResidual=\(triangles.residualRelative)")
+            print("Q82_FIRST_CHARGE_FEEDBACK factor=\(factor) result=solved eventAtFrozenPose=\(materialEnergy - fixedEnergy) maxFillChange=\(maximumChange) fillMin=\(candidate.fill.min() ?? .nan) fillMax=\(candidate.fill.max() ?? .nan) transportDissipation=\(candidate.transport.dissipation) sourcePressure=\(candidate.sourcePressure) areaResidual=\(candidate.relativeAreaResidual) triangleBracketOK=\(triangles.bracketOK) triangleResidual=\(triangles.residualRelative)")
             if factor == 0.025 && ProcessInfo.processInfo.environment["P3LF_Q82_CHARGE_BLEND"] == "1" {
                 let candidateArea = candidate.fill.indices.map { map.laws[$0].area.area(at: candidate.fill[$0]) }
                 for fraction in [0.05, 0.1, 0.2, 0.4, 1.0] {

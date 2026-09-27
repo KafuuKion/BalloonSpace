@@ -4,6 +4,16 @@ import BalloonCore
 @testable import BalloonWorld2
 
 final class N4RealRoundStressDiagnosticTests: XCTestCase {
+    /// Returns the one-based inward depth for each requested frame, including a deepest-position hold.
+    private static func roundSchedule(frameCount: Int, holdFrames: Int, returnFrames: Int) -> [Int] {
+        Array(1...frameCount) + Array(repeating: frameCount, count: holdFrames)
+            + (0..<returnFrames).map { frameCount - $0 - 1 }
+    }
+
+    func testRoundScheduleIncludesDeepestPositionHold() {
+        XCTAssertEqual(Self.roundSchedule(frameCount: 2, holdFrames: 3, returnFrames: 2), [1, 2, 2, 2, 2, 1, 0])
+    }
+
     /// Exact maximum depth of a straight boundary edge inside an axis-aligned rectangle.
     /// Clipping finds the interval inside the rectangle; the minimum of its four affine wall distances is maximal
     /// at an interval endpoint or where two wall distances cross.
@@ -93,12 +103,17 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
         let stepMillimeters = ProcessInfo.processInfo.environment["P3_N4_STEP_MM"].flatMap(Double.init) ?? 6.0
         let frameCount = ProcessInfo.processInfo.environment["P3_N4_FRAMES"].flatMap(Int.init) ?? 16
         let returnFrames = ProcessInfo.processInfo.environment["P3_N4_RETURN_FRAMES"].flatMap(Int.init) ?? 0
+        let holdFrames = ProcessInfo.processInfo.environment["P3_N4_HOLD_FRAMES"].flatMap(Int.init) ?? 0
         guard stepMillimeters.isFinite, (0.1...20).contains(stepMillimeters), (1...30).contains(frameCount) else {
             return XCTFail("P3_N4_STEP_MM must be 0.1...20 and P3_N4_FRAMES must be 1...30")
         }
         guard (0...frameCount).contains(returnFrames) else {
             return XCTFail("P3_N4_RETURN_FRAMES must be 0...P3_N4_FRAMES")
         }
+        guard (0...30).contains(holdFrames) else {
+            return XCTFail("P3_N4_HOLD_FRAMES must be 0...30")
+        }
+        let schedule = Self.roundSchedule(frameCount: frameCount, holdFrames: holdFrames, returnFrames: returnFrames)
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         let asset = try BalloonMeshAsset.load(Data(contentsOf: root.appendingPathComponent("Resources/meshes/round.balloonmesh")))
@@ -130,12 +145,14 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
             handle?.write(Data((line + "\n").utf8))
             handle?.synchronizeFile()
         }
-        record("N4_REAL_BEGIN stepMM=\(stepMillimeters) frameCount=\(frameCount) returnFrames=\(returnFrames) maxSqueeze=100 retreat=false")
+        record("N4_REAL_BEGIN stepMM=\(stepMillimeters) frameCount=\(frameCount) holdFrames=\(holdFrames) returnFrames=\(returnFrames) requestedFrames=\(schedule.count) maxSqueeze=100 retreat=false")
         var previousLeft = initialLeft
         var previousRight = initialRight
         var successCount = 0
-        for frameIndex in 1...(frameCount + returnFrames) {
-            let inwardIndex = frameIndex <= frameCount ? frameIndex : 2 * frameCount - frameIndex
+        for (offset, inwardIndex) in schedule.enumerated() {
+            let frameIndex = offset + 1
+            let phase = frameIndex <= frameCount ? "inward"
+                : frameIndex <= frameCount + holdFrames ? "hold" : "return"
             let shift = Double(inwardIndex) * stepMillimeters / 1000.0
             let currentLeft = BoardRect(x: initialLeft.minX + shift, y: bottom,
                                         width: initialLeft.width, height: initialLeft.height)
@@ -173,18 +190,18 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
                 let containedWindowCorners = [(10, currentLeft), (20, currentRight)].map { pair in
                     "\(pair.0):\(Self.containedWindowCorners(pair.1, boundary: boundary))"
                 }.joined(separator: ",")
-                record("N4_REAL frame=\(frameIndex) phase=\(frameIndex <= frameCount ? "inward" : "return") result=committed segments=\(frame.committedSegments) splits=\(frame.splitCount) extraF1=\(frame.extraF1Segments) q79Retries=\(frame.seedDeferralRetries) f2FrozenIslands=\(frame.frozenIslandCount) f4Recoveries=\(frame.recoveryCount) windowDeferrals=\(frame.windowAdmittedToDeferredTransitions) bounded=\(frame.boundedCommits.count) contacts=\(contacts.sorted()) sampledWindowSDFmm=[\(sampledWindowSDFMillimeters)] edgeInteriorDepthMM=[\(edgeInteriorDepthMillimeters)] containedWindowCorners=[\(containedWindowCorners)] centroid=\(frame.bodies[0].massCentroid)")
+                record("N4_REAL frame=\(frameIndex) phase=\(phase) result=committed segments=\(frame.committedSegments) splits=\(frame.splitCount) extraF1=\(frame.extraF1Segments) q79Retries=\(frame.seedDeferralRetries) f2FrozenIslands=\(frame.frozenIslandCount) f4Recoveries=\(frame.recoveryCount) windowDeferrals=\(frame.windowAdmittedToDeferredTransitions) bounded=\(frame.boundedCommits.count) contacts=\(contacts.sorted()) sampledWindowSDFmm=[\(sampledWindowSDFMillimeters)] edgeInteriorDepthMM=[\(edgeInteriorDepthMillimeters)] containedWindowCorners=[\(containedWindowCorners)] centroid=\(frame.bodies[0].massCentroid)")
                 successCount += 1
                 previousLeft = currentLeft
                 previousRight = currentRight
             } catch {
                 XCTAssertEqual(scene.snapshot(), before, "failed real-round frame must remain atomic")
-                record("N4_REAL frame=\(frameIndex) phase=\(frameIndex <= frameCount ? "inward" : "return") result=failed error=\(error)")
+                record("N4_REAL frame=\(frameIndex) phase=\(phase) result=failed error=\(error)")
                 break
             }
         }
-        record("N4_REAL_END committedFrames=\(successCount) requestedFrames=\(frameCount + returnFrames)")
-        XCTAssertEqual(successCount, frameCount + returnFrames,
+        record("N4_REAL_END committedFrames=\(successCount) requestedFrames=\(schedule.count)")
+        XCTAssertEqual(successCount, schedule.count,
                        "Every requested real-round frame must commit")
     }
 }
