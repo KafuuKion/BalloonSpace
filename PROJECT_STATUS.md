@@ -1,5 +1,7 @@
 # BalloonSpace 项目状态
 
+2026-09-27决策306：G连接画面验证暂用橡皮筋阻尼比0.9、激活长度1mm、贴住阻尼比0.9；现有显式双开关实验入口已使用这些值。真实App画面与完整长门继续验证，这不是2.0.0正式默认或G验收。登记于`docs/development-guide.md`，离屏对照原始数据在`phase3-product-integration-2026-09-27/README.md`的G参数两轮对照。
+
 2026-09-27产品连接显式实验入口：Luna分支`e495db7`已拣入当前高难主线`bbad627`，只有同时传`--world2-authoritative-backend`与`--world2-experimental-connections`才给2.x候选注入现有五项夹具参数。集成审查修复启动顺序：1.x连接重放待办只在完整2.x快照及存档首次成功后清除，失败回退仍可重连；屏幕重映射待办不受该清除。候选恢复与回退短门2/2；真实App启动、屏幕重映射、释放重建、真实连接行为和G产品默认仍未验收，默认1.x入口不变。证据`phase3-product-integration-2026-09-27/README.md`及`math/world2-experimental-connections-app-integration-short.log`。
 
 2026-09-27Q82局部参考账本短帧复核：发现柔软度50时局部参考功探针未随试算气量更新共享腔面积目标，初始登记也未装入该目标；已修正。相同静置32段起点、相同1/240秒10秒斜坡帧，用1、2、4、8、16子步的局部账本残差比例为31.58%、7.78%、1.35%、0.62%、0.94%，普通充气对照为8.89%、6.95%、4.67%、2.79%、1.55%。局部8到16子步残差略升，LF12完整循环、严格收敛及产品画面仍未验收，默认入口关闭。证据`phase3-product-integration-2026-09-27/Q82-LOCAL-LEDGER.md`与`math/q82-ledger-frame-refinement-short.log`。需求方决定将后续需要重新设计、反复试错的部分纳入今晚可能给Cursor的整体交接，不另开独立任务；当前主线继续做可确定的高难实现与短门。
