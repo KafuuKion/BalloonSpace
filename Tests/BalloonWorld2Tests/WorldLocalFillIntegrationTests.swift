@@ -636,6 +636,187 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         XCTAssertEqual(oldPiece.localFillEventWork, newPiece.localFillEventWork, accuracy: 1e-12)
     }
 
+    func testQ82ChargeRestVentFrameRefinementWhenRequested() throws {
+        guard ProcessInfo.processInfo.environment["P3LF_Q82_STAGE_REFINEMENT"] == "1" else {
+            throw XCTSkip("Set P3LF_Q82_STAGE_REFINEMENT=1 for the charge/rest/vent diagnostic")
+        }
+        let (asset, oldMap) = try fixture()
+        let (_, scaledMap) = try fixture(timeScaledTransport: true)
+        var base = try world(asset: asset, ledger: true)
+        for piece in 0..<32 {
+            guard case .committed = base.advanceSegment(h: 1.0 / 240.0, gravity: .zero, splitDepth: 0) else {
+                return XCTFail("Q82 stage baseline failed at piece \(piece)")
+            }
+        }
+        var settings = base.gas.settings
+        settings.majorChangeTransitionDuration = 10.0
+        settings.allowOverInflation = true
+        settings.singlePuffSmoothingDuration = 1.0 / 240.0
+        let cell = try XCTUnwrap(base.gas.cell(0))
+        let oneFrameMoles = (cell.limitGasGoal - cell.moles) / 2400.0
+        settings.singleInflateVolume = oneFrameMoles * settings.rt / settings.ambientPressure
+        settings.singleDeflateVolume = settings.singleInflateVolume
+        base.setGasSettings(settings)
+
+        func kinetic(_ world: World) -> Double {
+            world.bodies.reduce(0.0) { total, body in
+                let state = body.kernel.state
+                return total + state.velocities.indices.reduce(0.0) { sum, i in
+                    let inverseMass = state.inverseMasses[i]
+                    return sum + (inverseMass > 0.0 ? 0.5 * state.velocities[i].lengthSquared / inverseMass : 0.0)
+                }
+            }
+        }
+
+        for scaled in [false, true] {
+            for substeps in [1, 2, 4, 8, 16] {
+                var world = base
+                try world.enableLocalFill(scaled ? scaledMap : oldMap, body: 0)
+                var reference = base
+                world.gasInflateOnce(body: 0)
+                reference.gasInflateOnce(body: 0)
+                var previousKinetic = kinetic(world)
+                var previousPotential = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
+                for phase in ["charge", "rest", "vent"] {
+                    if phase == "vent" {
+                        world.gasDeflateOnce(body: 0)
+                        reference.gasDeflateOnce(body: 0)
+                    }
+                    var input = 0.0, dissipation = 0.0, event = 0.0
+                    var maximumKinetic = 0.0, referenceMaximumKinetic = 0.0
+                    for step in 0..<substeps {
+                        let h = 1.0 / (240.0 * Double(substeps))
+                        guard case .committed(let piece) = world.advanceSegment(h: h, gravity: .zero, splitDepth: 0),
+                              case .committed = reference.advanceSegment(h: h, gravity: .zero, splitDepth: 0) else {
+                            return XCTFail("Q82 stage failed at \(phase) \(step)/\(substeps), scaled=\(scaled)")
+                        }
+                        input += piece.ledgerInput
+                        dissipation += piece.ledgerDissipation
+                        event += piece.localFillEventWork
+                        maximumKinetic = max(maximumKinetic, kinetic(world))
+                        referenceMaximumKinetic = max(referenceMaximumKinetic, kinetic(reference))
+                    }
+                    let nextKinetic = kinetic(world)
+                    let nextPotential = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
+                    let residual = nextKinetic - previousKinetic + nextPotential - previousPotential + dissipation - input
+                    let magnitude = abs(nextKinetic - previousKinetic) + abs(nextPotential - previousPotential)
+                        + abs(dissipation) + abs(input)
+                    previousKinetic = nextKinetic
+                    previousPotential = nextPotential
+                    let regions = try XCTUnwrap(world.localFills[0]).state.fill.map { String($0) }.joined(separator: ",")
+                    print("Q82_STAGE scaled=\(scaled) substeps=\(substeps) phase=\(phase) moles=\(try XCTUnwrap(world.gas.cell(0)).moles) ratio=\(abs(residual) / max(magnitude, 1e-30)) residual=\(residual) input=\(input) event=\(event) kineticPeak=\(maximumKinetic) ordinaryKineticPeak=\(referenceMaximumKinetic) regions=\(regions)")
+                    XCTAssertTrue(residual.isFinite && event.isFinite)
+                }
+            }
+        }
+    }
+
+    func testQ82ExternalFullCycleWhenRequested() throws {
+        guard ProcessInfo.processInfo.environment["P3LF_Q82_FULL_CYCLE"] == "1" else {
+            throw XCTSkip("Set P3LF_Q82_FULL_CYCLE=1 and P3LF_NECK_ASSETS for the physical cycle")
+        }
+        guard let path = ProcessInfo.processInfo.environment["P3LF_NECK_ASSETS"] else {
+            return XCTFail("P3LF_NECK_ASSETS is required")
+        }
+        let shape = ProcessInfo.processInfo.environment["P3LF_Q82_CYCLE_SHAPE"] ?? "notes"
+        guard ["notes", "bunny"].contains(shape) else { return XCTFail("Q82 cycle shape must be notes or bunny") }
+        let substeps = ProcessInfo.processInfo.environment["P3LF_Q82_CYCLE_SUBSTEPS"].flatMap(Int.init) ?? 1
+        guard [1, 2, 4, 8, 16].contains(substeps) else { return XCTFail("Q82 cycle substeps must be 1, 2, 4, 8 or 16") }
+        let (asset, map) = try fixture(directory: URL(fileURLWithPath: path).appendingPathComponent(shape),
+                                       shape: shape, timeScaledTransport: true)
+        var kernel = try World2ProductProbe.makeKernel(asset: asset, latexMass: PhysicsSettings().latex.latexMass)
+        let geometry = try XCTUnwrap(kernel.reference.inflationReferenceGeometry)
+        let startFill = 0.05
+        let startPositions = geometry.positions(at: startFill)
+        kernel.setFill(startFill)
+        kernel.updateActiveInflationReference(mode: .sharedGeometry)
+        kernel.state.positions = startPositions
+        kernel.state.previousPositions = startPositions
+        var configuration = WorldConfiguration()
+        configuration.diagnostics = .none
+        configuration.diagnostics.ledger = true
+        var world = try World(bodies: [kernel], configuration: configuration)
+        let registration = try WorldGasRegistration.make(file: JSONDecoder().decode(GasMeshFile.self,
+            from: JSONEncoder().encode(asset)))
+        var gasSettings = WorldGasSettings()
+        gasSettings.majorChangeTransitionDuration = 10.0
+        gasSettings.overInflationRecoverySlider = 0
+        world.setGasSettings(gasSettings)
+        world.registerGas(body: 0, registration: registration, tied: true, molePath: true)
+        try world.enableLocalFill(map, body: 0)
+
+        let progressHandle: FileHandle? = {
+            guard let log = ProcessInfo.processInfo.environment["P3LF_Q82_CYCLE_LOG"] else { return nil }
+            guard FileManager.default.createFile(atPath: log, contents: Data()) else { return nil }
+            return try? FileHandle(forWritingTo: URL(fileURLWithPath: log))
+        }()
+        defer { try? progressHandle?.close() }
+        func record(_ line: String) {
+            print(line)
+            progressHandle?.write(Data((line + "\n").utf8))
+            progressHandle?.synchronizeFile()
+        }
+        func kinetic(_ value: World) -> Double {
+            value.bodies.reduce(0.0) { total, body in
+                let state = body.kernel.state
+                return total + state.velocities.indices.reduce(0.0) { sum, i in
+                    let inverseMass = state.inverseMasses[i]
+                    return sum + (inverseMass > 0.0 ? 0.5 * state.velocities[i].lengthSquared / inverseMass : 0.0)
+                }
+            }
+        }
+        let h = 1.0 / (240.0 * Double(substeps))
+        var cumulativeEvent = 0.0
+        var cumulativeInput = 0.0
+        var cumulativeDissipation = 0.0
+        var peakKinetic = 0.0
+        record("Q82_CYCLE_BEGIN shape=\(shape) substeps=\(substeps) startMoles=\(try XCTUnwrap(world.gas.cell(0)).moles) standardMoles=\(registration.standardMoles) h=\(h)")
+        for (phase, seconds) in [("charge", 10), ("restAfterCharge", 2), ("vent", 10), ("restAfterVent", 2)] {
+            if phase == "charge" { world.gasRamp(body: 0, to: .standard) }
+            if phase == "vent" { world.gasRamp(body: 0, to: .empty) }
+            var checkpointKinetic = kinetic(world)
+            var checkpointPotential = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
+            var checkpointInput = 0.0, checkpointDissipation = 0.0
+            var checkpointEvent = 0.0, checkpointPeakKinetic = 0.0
+            for piece in 0..<(seconds * 240 * substeps) {
+                guard case .committed(let diagnostic) = world.advanceSegment(h: h, gravity: .zero, splitDepth: 0) else {
+                    record("Q82_CYCLE_FAILED phase=\(phase) piece=\(piece + 1) substeps=\(substeps)")
+                    return XCTFail("Q82 full cycle failed at \(phase) piece \(piece + 1)")
+                }
+                let currentKinetic = kinetic(world)
+                checkpointPeakKinetic = max(checkpointPeakKinetic, currentKinetic)
+                peakKinetic = max(peakKinetic, currentKinetic)
+                checkpointInput += diagnostic.ledgerInput
+                checkpointDissipation += diagnostic.ledgerDissipation
+                checkpointEvent += diagnostic.localFillEventWork
+                cumulativeEvent += diagnostic.localFillEventWork
+                cumulativeInput += diagnostic.ledgerInput
+                cumulativeDissipation += diagnostic.ledgerDissipation
+                if (piece + 1) % (240 * substeps) == 0 {
+                    let currentPotential = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
+                    let deltaKinetic = currentKinetic - checkpointKinetic
+                    let deltaPotential = currentPotential - checkpointPotential
+                    let residual = deltaKinetic + deltaPotential + checkpointDissipation - checkpointInput
+                    let rowMagnitude = abs(deltaKinetic) + abs(deltaPotential)
+                        + abs(checkpointDissipation) + abs(checkpointInput)
+                    let cell = try XCTUnwrap(world.gas.cell(0))
+                    let fills = try XCTUnwrap(world.localFills[0]).state.fill
+                    let areaTarget = cell.map.state(moles: cell.moles).targetArea
+                    let triangles = map.materialTriangleFill(fills, target: areaTarget)
+                    record("Q82_CYCLE phase=\(phase) second=\((piece + 1) / (240 * substeps)) moles=\(cell.moles) fillMin=\(fills.min() ?? .nan) fillMax=\(fills.max() ?? .nan) regionFills=\(fills.map { String($0) }.joined(separator: ",")) triangleDelta=\(triangles.delta) triangleResidual=\(triangles.residualRelative) ledgerRatio=\(abs(residual) / max(rowMagnitude, 1e-30)) ledgerResidual=\(residual) eventWork=\(checkpointEvent) kineticPeak=\(checkpointPeakKinetic) cumulativeEvent=\(cumulativeEvent) cumulativeInput=\(cumulativeInput) cumulativeDissipation=\(cumulativeDissipation)")
+                    XCTAssertTrue(triangles.bracketOK && triangles.residualRelative <= 1e-6)
+                    checkpointKinetic = currentKinetic
+                    checkpointPotential = currentPotential
+                    checkpointInput = 0
+                    checkpointDissipation = 0
+                    checkpointEvent = 0
+                    checkpointPeakKinetic = 0
+                }
+            }
+        }
+        record("Q82_CYCLE_END shape=\(shape) substeps=\(substeps) finalMoles=\(try XCTUnwrap(world.gas.cell(0)).moles) cumulativeEvent=\(cumulativeEvent) cumulativeInput=\(cumulativeInput) cumulativeDissipation=\(cumulativeDissipation) kineticPeak=\(peakKinetic)")
+    }
+
     func testRegionalFailureRollsBackWholeWorldSegment() throws {
         let (asset, map) = try fixture()
         var world = try world(asset: asset)
