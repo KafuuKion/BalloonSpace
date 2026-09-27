@@ -1,0 +1,26 @@
+[0/1] Planning build
+Building for debugging...
+[0/11] Write swift-version--58304C5D6DBC2206.txt
+[1/12] Write sources
+[3/4] Emitting module BalloonWorld2Tests
+[4/5] Compiling BalloonWorld2Tests WorldLocalFillIntegrationTests.swift
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (4.56s)
+Test Suite 'Selected tests' started at 2026-09-28 03:27:47.618.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-28 03:27:47.619.
+Test Suite 'WorldLocalFillIntegrationTests' started at 2026-09-28 03:27:47.619.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82InitialMaterialEventEnergyPathWhenRequested]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82InitialMaterialEventEnergyPathWhenRequested]' passed (23.548 seconds).
+Test Suite 'WorldLocalFillIntegrationTests' passed at 2026-09-28 03:28:11.167.
+	 Executed 1 test, with 0 failures (0 unexpected) in 23.548 (23.548) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-28 03:28:11.167.
+	 Executed 1 test, with 0 failures (0 unexpected) in 23.548 (23.548) seconds
+Test Suite 'Selected tests' passed at 2026-09-28 03:28:11.167.
+	 Executed 1 test, with 0 failures (0 unexpected) in 23.548 (23.549) seconds
+Q82_INITIAL_EVENT_PATH moles=0.007848249426239781 targetArea=0.00778583958799262 eventAtStart=0.003997867123736582 eventAtAccepted=0.002668638781414121 ledgerEvent=0.002668638781414121 energiesAtStart=2.3851468808745933e-06,0.00025147626200797607,0.000999185477440253,0.002247781753019113,0.0040002522706174565 energiesAtAccepted=0.00012049651128377323,3.838222640298265e-05,0.0004542657075392779,0.0013701801474781943,0.002789135292697894
+Q82_INITIAL_EVENT_SENSITIVITY anchor=1 anchorAreaChange=0.0002498918125411994 directionalLinearEstimate=0.006547722702928021 actualEvent=0.002668638781414121 topAbsContributions=3:-10.007055840683018:-9.083065849774372e-05:0.0009089474716329309,2:-9.705815486385493:-8.452406150721609e-05:0.0008203749451489379,0:1.7240309061654704:0.00026416137371384997:0.0004554223724978042,9:-12.364954689488005:-1.9932398115985353e-05:0.000246463199556995,7:-9.224349900778007:-2.464772907341512e-05:0.00022735927723275997,18:-13.8835016457459:-1.25405523846618e-05:0.00017410677967101478,32:-14.513812472542222:-1.1941627989442972e-05:0.0001733185492556367,11:-9.911477020195514:-1.7202954076587755e-05:0.0001705066840095783,16:-16.48379788484009:-1.0155027167468342e-05:0.0001673934153436083,14:-10.002242092368128:-1.6656895886033908e-05:0.00016660630515948185,37:-10.475334189853115:-1.558874794557959e-05:0.00016329734433133237,38:-12.871056346360106:-1.2458005854395685e-05:0.00016034769531521093
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

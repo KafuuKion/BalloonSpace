@@ -491,6 +491,40 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         let acceptedPose = try energyPath(x1)
         XCTAssertEqual(piece.localFillEventWork, acceptedPose.last! - acceptedPose.first!, accuracy: 1e-10)
         print("Q82_INITIAL_EVENT_PATH moles=\(n0) targetArea=\(target) eventAtStart=\(startPose.last! - startPose.first!) eventAtAccepted=\(acceptedPose.last! - acceptedPose.first!) ledgerEvent=\(piece.localFillEventWork) energiesAtStart=\(startPose.map { String($0) }.joined(separator: ",")) energiesAtAccepted=\(acceptedPose.map { String($0) }.joined(separator: ","))")
+        if ProcessInfo.processInfo.environment["P3LF_Q82_MATERIAL_SENSITIVITY"] == "1" {
+            let requestedEpsilon = ProcessInfo.processInfo.environment["P3LF_Q82_SENSITIVITY_STEP"]
+                .flatMap(Double.init) ?? 1e-8
+            XCTAssertTrue(requestedEpsilon.isFinite && requestedEpsilon > 0)
+            let area0 = f0.indices.map { map.laws[$0].area.area(at: f0[$0]) }
+            let area1 = f1.indices.map { map.laws[$0].area.area(at: f1[$0]) }
+            let slack = f1.indices.map { k in
+                let law = map.laws[k].area
+                return min(area1[k] - law.area(at: 0), law.area(at: 1) - area1[k])
+            }
+            let anchor = try XCTUnwrap(f1.indices.max { slack[$0] < slack[$1] })
+            func transferEnergy(region: Int, amount: Double) throws -> Double {
+                var shifted = f1
+                for (k, area) in [(region, area1[region] + amount), (anchor, area1[anchor] - amount)] {
+                    shifted[k] = map.laws[k].area.fill(forArea: area)
+                }
+                return try world.localFillPotential(body: 0, moles: n0, regions: shifted,
+                                                    positions: x1, h: 1.0 / 240.0)
+            }
+            var entries = [(region: Int, pressure: Double, areaChange: Double, contribution: Double)]()
+            for k in f1.indices where k != anchor {
+                let epsilon = min(requestedEpsilon, 0.1 * min(slack[k], slack[anchor]))
+                XCTAssertGreaterThan(epsilon, 0)
+                let pressure = try (transferEnergy(region: k, amount: epsilon)
+                                    - transferEnergy(region: k, amount: -epsilon)) / (2 * epsilon)
+                let areaChange = area1[k] - area0[k]
+                entries.append((k, pressure, areaChange, pressure * areaChange))
+            }
+            let ranked = entries.sorted { abs($0.contribution) > abs($1.contribution) }
+            let largest = ranked.prefix(12).map {
+                "\($0.region):\($0.pressure):\($0.areaChange):\($0.contribution)"
+            }.joined(separator: ",")
+            print("Q82_INITIAL_EVENT_SENSITIVITY requestedStep=\(requestedEpsilon) anchor=\(anchor) anchorAreaChange=\(area1[anchor] - area0[anchor]) directionalLinearEstimate=\(entries.reduce(0.0) { $0 + $1.contribution }) actualEvent=\(piece.localFillEventWork) topAbsContributions=\(largest)")
+        }
     }
 
     func testLocalFillInputWorkAcceptsExactEmptyEndpoint() throws {
