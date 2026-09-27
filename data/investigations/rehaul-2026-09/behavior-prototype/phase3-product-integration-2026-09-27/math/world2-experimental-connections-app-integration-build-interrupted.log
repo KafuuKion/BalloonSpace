@@ -1,0 +1,1529 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+Building for debugging...
+[0/33] /private/tmp/balloon-g-app-build/arm64-apple-macosx/debug/BalloonSpacePackageTests.derived/runner.swift
+[1/33] Write sources
+[2/33] Write balloonctl-entitlement.plist
+[3/33] Write sources
+[4/33] Write balloonc-entitlement.plist
+[5/33] Write sources
+[6/33] Write balloonbench-entitlement.plist
+[7/33] Write sources
+[9/33] Copying Fixtures
+[10/33] Write sources
+[13/33] Write BalloonSpace-entitlement.plist
+[14/33] Write sources
+[18/33] Write swift-version--58304C5D6DBC2206.txt
+[20/52] Emitting module BalloonCore
+[21/67] Compiling balloonctl main.swift
+[22/67] Emitting module balloonctl
+[22/67] Write Objects.LinkFileList
+[23/67] Linking balloonctl
+[24/67] Applying balloonctl
+[26/67] Compiling BalloonCore Attachments.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonCore/ContactSolver.swift:908:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 906 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 907 |             }
+ 908 |             let t0 = bestT
+     |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 909 |             let side = dvec.dot(featureNormal)
+ 910 |             var n: Vector2
+[27/67] Compiling BalloonCore BalloonDecor.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonCore/ContactSolver.swift:908:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 906 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 907 |             }
+ 908 |             let t0 = bestT
+     |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 909 |             let side = dvec.dot(featureNormal)
+ 910 |             var n: Vector2
+[28/67] Compiling BalloonCore BalloonMeshBuffers.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonCore/ContactSolver.swift:908:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 906 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 907 |             }
+ 908 |             let t0 = bestT
+     |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 909 |             let side = dvec.dot(featureNormal)
+ 910 |             var n: Vector2
+[29/67] Compiling BalloonCore BalloonRenderMesh.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonCore/ContactSolver.swift:908:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 906 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 907 |             }
+ 908 |             let t0 = bestT
+     |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 909 |             let side = dvec.dot(featureNormal)
+ 910 |             var n: Vector2
+[30/67] Compiling BalloonCore ContactSolver.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonCore/ContactSolver.swift:908:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 906 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 907 |             }
+ 908 |             let t0 = bestT
+     |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 909 |             let side = dvec.dot(featureNormal)
+ 910 |             var n: Vector2
+[31/67] Compiling BalloonCore DefaultDerivation.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonCore/ContactSolver.swift:908:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 906 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 907 |             }
+ 908 |             let t0 = bestT
+     |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 909 |             let side = dvec.dot(featureNormal)
+ 910 |             var n: Vector2
+[32/67] Compiling BalloonCore GasEnvironment.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonCore/ContactSolver.swift:908:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 906 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 907 |             }
+ 908 |             let t0 = bestT
+     |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 909 |             let side = dvec.dot(featureNormal)
+ 910 |             var n: Vector2
+[33/67] Compiling BalloonCore GasNetwork.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonCore/ContactSolver.swift:908:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 906 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 907 |             }
+ 908 |             let t0 = bestT
+     |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 909 |             let side = dvec.dot(featureNormal)
+ 910 |             var n: Vector2
+[34/67] Compiling BalloonCore GasRegistry.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonCore/ContactSolver.swift:908:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 906 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 907 |             }
+ 908 |             let t0 = bestT
+     |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 909 |             let side = dvec.dot(featureNormal)
+ 910 |             var n: Vector2
+[35/67] Compiling BalloonCore Geometry.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonCore/ContactSolver.swift:908:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 906 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 907 |             }
+ 908 |             let t0 = bestT
+     |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 909 |             let side = dvec.dot(featureNormal)
+ 910 |             var n: Vector2
+[36/67] Compiling BalloonCore GeometryExtras.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonCore/ContactSolver.swift:908:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 906 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 907 |             }
+ 908 |             let t0 = bestT
+     |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 909 |             let side = dvec.dot(featureNormal)
+ 910 |             var n: Vector2
+[37/67] Compiling BalloonCore HitTest.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonCore/ContactSolver.swift:908:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 906 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 907 |             }
+ 908 |             let t0 = bestT
+     |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 909 |             let side = dvec.dot(featureNormal)
+ 910 |             var n: Vector2
+[38/67] Compiling BalloonCore InteractionBindings.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonCore/ContactSolver.swift:908:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 906 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 907 |             }
+ 908 |             let t0 = bestT
+     |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 909 |             let side = dvec.dot(featureNormal)
+ 910 |             var n: Vector2
+[39/67] Compiling BalloonCore LatexLaw.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonCore/ContactSolver.swift:908:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 906 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 907 |             }
+ 908 |             let t0 = bestT
+     |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 909 |             let side = dvec.dot(featureNormal)
+ 910 |             var n: Vector2
+[40/67] Compiling BalloonCore LegacyPhysicsWorld.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonCore/ContactSolver.swift:908:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 906 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 907 |             }
+ 908 |             let t0 = bestT
+     |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 909 |             let side = dvec.dot(featureNormal)
+ 910 |             var n: Vector2
+[41/67] Compiling BalloonCore MeshAsset.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonCore/ContactSolver.swift:908:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 906 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 907 |             }
+ 908 |             let t0 = bestT
+     |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 909 |             let side = dvec.dot(featureNormal)
+ 910 |             var n: Vector2
+[42/67] Compiling BalloonCore Obstacles.swift
+[43/67] Compiling BalloonCore PhysicsConstants.swift
+[44/67] Compiling BalloonCore PhysicsSettings.swift
+[45/67] Compiling BalloonCore PhysicsWorld.swift
+[46/67] Compiling BalloonCore RandomSource.swift
+[47/67] Compiling BalloonCore ReferenceExperiments.swift
+[48/67] Compiling BalloonCore Region.swift
+[49/67] Compiling BalloonCore RetreatStateMachine.swift
+[50/67] Compiling BalloonCore ShapeBuilders.swift
+[51/67] Compiling BalloonCore SoftBalloon.swift
+[52/67] Compiling BalloonCore Transition.swift
+[53/67] Compiling BalloonCore UnifiedRows.swift
+[54/67] Compiling BalloonCore WindowFrameInterpolation.swift
+[55/67] Compiling BalloonCore WorldCommand.swift
+[56/67] Compiling BalloonCore WorldSnapshot.swift
+[57/81] Compiling BalloonWorld2 Kernel.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonMeshKit/NozzleSynthesis.swift:50:13: warning: variable 'afterIdx' was never mutated; consider changing to 'let' constant
+48 |         for i in 0..<n where pts[i].distance(to: b) > w * 0.5 { keep.append(i) }
+49 |         // 在环序上找插入点：baseIndex之后第一个保留顶点
+50 |         var afterIdx = keep.first { positiveModulo($0 - baseIndex, n) > 0 && positiveModulo($0 - baseIndex, n) < n / 2 } ?? keep.first!
+   |             `- warning: variable 'afterIdx' was never mutated; consider changing to 'let' constant
+51 |         _ = afterIdx
+52 |         // 颈部点（环序：沿环行进方向先到的一侧记为A）。环逆时针：在基点处行进方向 t = 切向；A侧 = 行进方向的后方
+[58/81] Compiling BalloonWorld2 P3ContactMath.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonMeshKit/NozzleSynthesis.swift:50:13: warning: variable 'afterIdx' was never mutated; consider changing to 'let' constant
+48 |         for i in 0..<n where pts[i].distance(to: b) > w * 0.5 { keep.append(i) }
+49 |         // 在环序上找插入点：baseIndex之后第一个保留顶点
+50 |         var afterIdx = keep.first { positiveModulo($0 - baseIndex, n) > 0 && positiveModulo($0 - baseIndex, n) < n / 2 } ?? keep.first!
+   |             `- warning: variable 'afterIdx' was never mutated; consider changing to 'let' constant
+51 |         _ = afterIdx
+52 |         // 颈部点（环序：沿环行进方向先到的一侧记为A）。环逆时针：在基点处行进方向 t = 切向；A侧 = 行进方向的后方
+[59/81] Compiling BalloonWorld2 P3GasMediumMath.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonMeshKit/NozzleSynthesis.swift:50:13: warning: variable 'afterIdx' was never mutated; consider changing to 'let' constant
+48 |         for i in 0..<n where pts[i].distance(to: b) > w * 0.5 { keep.append(i) }
+49 |         // 在环序上找插入点：baseIndex之后第一个保留顶点
+50 |         var afterIdx = keep.first { positiveModulo($0 - baseIndex, n) > 0 && positiveModulo($0 - baseIndex, n) < n / 2 } ?? keep.first!
+   |             `- warning: variable 'afterIdx' was never mutated; consider changing to 'let' constant
+51 |         _ = afterIdx
+52 |         // 颈部点（环序：沿环行进方向先到的一侧记为A）。环逆时针：在基点处行进方向 t = 切向；A侧 = 行进方向的后方
+[60/81] Compiling BalloonWorld2 P3LFAssetAdapter.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonMeshKit/NozzleSynthesis.swift:50:13: warning: variable 'afterIdx' was never mutated; consider changing to 'let' constant
+48 |         for i in 0..<n where pts[i].distance(to: b) > w * 0.5 { keep.append(i) }
+49 |         // 在环序上找插入点：baseIndex之后第一个保留顶点
+50 |         var afterIdx = keep.first { positiveModulo($0 - baseIndex, n) > 0 && positiveModulo($0 - baseIndex, n) < n / 2 } ?? keep.first!
+   |             `- warning: variable 'afterIdx' was never mutated; consider changing to 'let' constant
+51 |         _ = afterIdx
+52 |         // 颈部点（环序：沿环行进方向先到的一侧记为A）。环逆时针：在基点处行进方向 t = 切向；A侧 = 行进方向的后方
+[61/81] Emitting module BalloonMeshKit
+[62/84] Compiling BalloonMeshKit Partitioner.swift
+[63/84] Compiling BalloonMeshKit Resampler.swift
+[64/84] Compiling BalloonMeshKit Triangulator.swift
+[65/106] Emitting module BalloonWorld2
+[66/113] Emitting module BalloonCoreTests
+[67/134] Compiling BalloonCoreTests AttachmentTests.swift
+[68/134] Compiling BalloonCoreTests CollapseResistanceTests.swift
+[69/134] Compiling BalloonCoreTests ContactTests.swift
+[70/134] Compiling BalloonCoreTests CoveredScreenTests.swift
+[71/134] Compiling BalloonCoreTests DeflatedGrabTests.swift
+[72/134] Compiling BalloonCoreTests DeflatedIdleStabilityTests.swift
+[73/134] Compiling BalloonCoreTests DeflatedSilhouetteAliasingTests.swift
+[74/134] Compiling BalloonCoreTests DragBrakeOrientationTests.swift
+[75/134] Compiling BalloonCoreTests NeckRootStretchTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[76/134] Compiling BalloonCoreTests NozzleSqueezeTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[77/134] Compiling BalloonCoreTests OverlayPlacementTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[78/134] Compiling BalloonCoreTests ReferenceExperimentTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[79/134] Compiling BalloonCoreTests RenderMeshTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[80/134] Compiling BalloonCoreTests RetreatFlickerHysteresisTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[81/134] Compiling BalloonCoreTests RetreatRestoreTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[82/134] Compiling BalloonCoreTests RetreatTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[83/134] Compiling BalloonCoreTests RotationInvariantWidthReportTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[84/134] Compiling BalloonCoreTests ShapeBuilderTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[85/134] Compiling BalloonCoreTests SizeMultiplierTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[86/134] Compiling BalloonCoreTests SpawnFitTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[87/134] Compiling BalloonCoreTests SqueezeReleaseThresholdTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[88/134] Compiling BalloonCoreTests SubstepCapTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[89/134] Compiling BalloonCoreTests SurfaceForceTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[90/134] Compiling BalloonCoreTests WaterGrabTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[91/134] Compiling BalloonCoreTests WindowCrowdingUnionTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[92/134] Compiling BalloonCoreTests WindowFrameInterpolationTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[93/134] Compiling BalloonCoreTests WindowLifecycleEventTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[94/134] Compiling BalloonCoreTests WorldTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[95/134] Compiling BalloonCoreTests resource_bundle_accessor.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+[104/134] Compiling BalloonWorld2 PortableSparseCholesky.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+[105/134] Compiling BalloonWorld2 World.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+[106/134] Compiling BalloonWorld2 World2FixedScene.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+[107/134] Compiling BalloonWorld2 World2ProductProbe.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+[108/134] Compiling BalloonWorld2 WorldGas.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+[109/134] Compiling BalloonWorld2 WorldLocalFill.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+[110/134] Compiling BalloonWorld2 WorldProductReadings.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+[111/134] Compiling BalloonCoreTests HydrostaticsTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+[112/134] Compiling BalloonCoreTests ImplicitSolverTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+[113/134] Compiling BalloonCoreTests LatexPropertiesTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+[114/134] Compiling BalloonCoreTests LegacyPhysicsWorldTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+[115/134] Compiling BalloonCoreTests LiquidCommandTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+[116/134] Compiling BalloonCoreTests LiquidOutflowTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+~/Documents/Dev/BalloonSpace/Sources/BalloonWorld2/World2FixedScene.swift:907:13: warning: variable 'nextObstacles' was never mutated; consider changing to 'let' constant
+ 905 |         var nextGrabID = grabID
+ 906 |         var nextHoldID = inflateHoldID
+ 907 |         var nextObstacles = obstacles ?? pendingObstacles
+     |             `- warning: variable 'nextObstacles' was never mutated; consider changing to 'let' constant
+ 908 |         let nextDisplays = nextObstacles?.displays ?? committedDisplays
+ 909 |         let birthWindows = nextObstacles?.windows ?? committedWindows
+~/Documents/Dev/BalloonSpace/Sources/BalloonWorld2/World2FixedScene.swift:907:13: warning: variable 'nextObstacles' was never mutated; consider changing to 'let' constant
+ 905 |         var nextGrabID = grabID
+ 906 |         var nextHoldID = inflateHoldID
+ 907 |         var nextObstacles = obstacles ?? pendingObstacles
+     |             `- warning: variable 'nextObstacles' was never mutated; consider changing to 'let' constant
+ 908 |         let nextDisplays = nextObstacles?.displays ?? committedDisplays
+ 909 |         let birthWindows = nextObstacles?.windows ?? committedWindows
+~/Documents/Dev/BalloonSpace/Sources/BalloonWorld2/World2FixedScene.swift:907:13: warning: variable 'nextObstacles' was never mutated; consider changing to 'let' constant
+ 905 |         var nextGrabID = grabID
+ 906 |         var nextHoldID = inflateHoldID
+ 907 |         var nextObstacles = obstacles ?? pendingObstacles
+     |             `- warning: variable 'nextObstacles' was never mutated; consider changing to 'let' constant
+ 908 |         let nextDisplays = nextObstacles?.displays ?? committedDisplays
+ 909 |         let birthWindows = nextObstacles?.windows ?? committedWindows
+~/Documents/Dev/BalloonSpace/Sources/BalloonWorld2/World2FixedScene.swift:907:13: warning: variable 'nextObstacles' was never mutated; consider changing to 'let' constant
+ 905 |         var nextGrabID = grabID
+ 906 |         var nextHoldID = inflateHoldID
+ 907 |         var nextObstacles = obstacles ?? pendingObstacles
+     |             `- warning: variable 'nextObstacles' was never mutated; consider changing to 'let' constant
+ 908 |         let nextDisplays = nextObstacles?.displays ?? committedDisplays
+ 909 |         let birthWindows = nextObstacles?.windows ?? committedWindows
+~/Documents/Dev/BalloonSpace/Sources/BalloonWorld2/World2FixedScene.swift:907:13: warning: variable 'nextObstacles' was never mutated; consider changing to 'let' constant
+ 905 |         var nextGrabID = grabID
+ 906 |         var nextHoldID = inflateHoldID
+ 907 |         var nextObstacles = obstacles ?? pendingObstacles
+     |             `- warning: variable 'nextObstacles' was never mutated; consider changing to 'let' constant
+ 908 |         let nextDisplays = nextObstacles?.displays ?? committedDisplays
+ 909 |         let birthWindows = nextObstacles?.windows ?? committedWindows
+~/Documents/Dev/BalloonSpace/Sources/BalloonWorld2/World2FixedScene.swift:907:13: warning: variable 'nextObstacles' was never mutated; consider changing to 'let' constant
+ 905 |         var nextGrabID = grabID
+ 906 |         var nextHoldID = inflateHoldID
+ 907 |         var nextObstacles = obstacles ?? pendingObstacles
+     |             `- warning: variable 'nextObstacles' was never mutated; consider changing to 'let' constant
+ 908 |         let nextDisplays = nextObstacles?.displays ?? committedDisplays
+ 909 |         let birthWindows = nextObstacles?.windows ?? committedWindows
+~/Documents/Dev/BalloonSpace/Sources/BalloonWorld2/World2FixedScene.swift:907:13: warning: variable 'nextObstacles' was never mutated; consider changing to 'let' constant
+ 905 |         var nextGrabID = grabID
+ 906 |         var nextHoldID = inflateHoldID
+ 907 |         var nextObstacles = obstacles ?? pendingObstacles
+     |             `- warning: variable 'nextObstacles' was never mutated; consider changing to 'let' constant
+ 908 |         let nextDisplays = nextObstacles?.displays ?? committedDisplays
+ 909 |         let birthWindows = nextObstacles?.windows ?? committedWindows
+[124/140] Compiling balloonbench main.swift
+[125/140] Emitting module balloonbench
+[126/148] Compiling BalloonWorld2Tests FixedSceneFrameTests.swift
+[127/148] Compiling BalloonWorld2Tests GProductParameterComparisonTests.swift
+[128/148] Compiling BalloonWorld2Tests LocalFillAssetAdapterTests.swift
+[129/148] Emitting module balloonc
+[130/150] Compiling balloonc SVGOutline.swift
+[131/150] Compiling balloonc main.swift
+[132/169] Compiling BalloonSpace AppDelegate.swift
+[133/169] Compiling BalloonSpace AppSettings.swift
+[134/169] Compiling BalloonSpace BalloonRenderer.swift
+[135/169] Compiling BalloonSpace ColorValue.swift
+[136/169] Compiling BalloonSpace ContextMenuController.swift
+[137/169] Compiling BalloonSpace DeflatedRenderSmoothing.swift
+[138/169] Compiling BalloonSpace DisplayDiagnostics.swift
+[139/169] Emitting module BalloonWorld2Tests
+[140/175] Emitting module BalloonSpace
+[141/192] Compiling BalloonWorld2Tests SeedDeferralRetryTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:627:13: warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 625 |                  y: s * point.x + c * point.y + 0.1)
+ 626 |         }
+ 627 |         var world = try World(bodies: [posed], configuration: WorldConfiguration(boundaryDrag: .decision270))
+     |             `- warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 628 |         guard let recovered = world.recoveryPose(body: 0) else { return XCTFail("missing rigidly posed reference") }
+ 629 |         XCTAssertEqual(recovered.count, posed.state.positions.count)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldProductWallReadingsTests.swift:15:13: warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+13 |         let outline = kernel.state.positions.prefix(asset.vertexCount)
+14 |         let left = outline.map(\.x).min()!
+15 |         let right = outline.map(\.x).max()!
+   |             `- warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+16 |         let gap = SelfContactBarrier.activationDistance * 0.5
+17 |         var settings = PhysicsSettings()
+[142/192] Compiling BalloonWorld2Tests WindowLifecycleSceneTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:627:13: warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 625 |                  y: s * point.x + c * point.y + 0.1)
+ 626 |         }
+ 627 |         var world = try World(bodies: [posed], configuration: WorldConfiguration(boundaryDrag: .decision270))
+     |             `- warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 628 |         guard let recovered = world.recoveryPose(body: 0) else { return XCTFail("missing rigidly posed reference") }
+ 629 |         XCTAssertEqual(recovered.count, posed.state.positions.count)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldProductWallReadingsTests.swift:15:13: warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+13 |         let outline = kernel.state.positions.prefix(asset.vertexCount)
+14 |         let left = outline.map(\.x).min()!
+15 |         let right = outline.map(\.x).max()!
+   |             `- warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+16 |         let gap = SelfContactBarrier.activationDistance * 0.5
+17 |         var settings = PhysicsSettings()
+[143/192] Compiling BalloonWorld2Tests World2SnapshotReadbackTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:627:13: warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 625 |                  y: s * point.x + c * point.y + 0.1)
+ 626 |         }
+ 627 |         var world = try World(bodies: [posed], configuration: WorldConfiguration(boundaryDrag: .decision270))
+     |             `- warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 628 |         guard let recovered = world.recoveryPose(body: 0) else { return XCTFail("missing rigidly posed reference") }
+ 629 |         XCTAssertEqual(recovered.count, posed.state.positions.count)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldProductWallReadingsTests.swift:15:13: warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+13 |         let outline = kernel.state.positions.prefix(asset.vertexCount)
+14 |         let left = outline.map(\.x).min()!
+15 |         let right = outline.map(\.x).max()!
+   |             `- warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+16 |         let gap = SelfContactBarrier.activationDistance * 0.5
+17 |         var settings = PhysicsSettings()
+[144/192] Compiling BalloonWorld2Tests WorldConstructionSmokeTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:627:13: warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 625 |                  y: s * point.x + c * point.y + 0.1)
+ 626 |         }
+ 627 |         var world = try World(bodies: [posed], configuration: WorldConfiguration(boundaryDrag: .decision270))
+     |             `- warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 628 |         guard let recovered = world.recoveryPose(body: 0) else { return XCTFail("missing rigidly posed reference") }
+ 629 |         XCTAssertEqual(recovered.count, posed.state.positions.count)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldProductWallReadingsTests.swift:15:13: warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+13 |         let outline = kernel.state.positions.prefix(asset.vertexCount)
+14 |         let left = outline.map(\.x).min()!
+15 |         let right = outline.map(\.x).max()!
+   |             `- warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+16 |         let gap = SelfContactBarrier.activationDistance * 0.5
+17 |         var settings = PhysicsSettings()
+[145/192] Compiling BalloonWorld2Tests WorldLocalFillIntegrationTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:627:13: warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 625 |                  y: s * point.x + c * point.y + 0.1)
+ 626 |         }
+ 627 |         var world = try World(bodies: [posed], configuration: WorldConfiguration(boundaryDrag: .decision270))
+     |             `- warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 628 |         guard let recovered = world.recoveryPose(body: 0) else { return XCTFail("missing rigidly posed reference") }
+ 629 |         XCTAssertEqual(recovered.count, posed.state.positions.count)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldProductWallReadingsTests.swift:15:13: warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+13 |         let outline = kernel.state.positions.prefix(asset.vertexCount)
+14 |         let left = outline.map(\.x).min()!
+15 |         let right = outline.map(\.x).max()!
+   |             `- warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+16 |         let gap = SelfContactBarrier.activationDistance * 0.5
+17 |         var settings = PhysicsSettings()
+[146/192] Compiling BalloonWorld2Tests WorldProductWallReadingsTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:627:13: warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 625 |                  y: s * point.x + c * point.y + 0.1)
+ 626 |         }
+ 627 |         var world = try World(bodies: [posed], configuration: WorldConfiguration(boundaryDrag: .decision270))
+     |             `- warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 628 |         guard let recovered = world.recoveryPose(body: 0) else { return XCTFail("missing rigidly posed reference") }
+ 629 |         XCTAssertEqual(recovered.count, posed.state.positions.count)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldProductWallReadingsTests.swift:15:13: warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+13 |         let outline = kernel.state.positions.prefix(asset.vertexCount)
+14 |         let left = outline.map(\.x).min()!
+15 |         let right = outline.map(\.x).max()!
+   |             `- warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+16 |         let gap = SelfContactBarrier.activationDistance * 0.5
+17 |         var settings = PhysicsSettings()
+[147/195] Compiling BalloonMeshKitTests AssetRuntimeTests.swift
+[148/195] Compiling BalloonMeshKitTests MeshKitTests.swift
+[149/195] Emitting module BalloonMeshKitTests
+[150/197] Compiling BalloonMeshKitTests PatternUVStabilityTests.swift
+[151/197] Compiling BalloonMeshKitTests WorldMeshTests.swift
+[151/197] Write Objects.LinkFileList
+[153/197] Linking balloonc
+[154/197] Linking balloonbench
+[155/197] Applying balloonc
+[156/197] Applying balloonbench
+[171/197] Compiling BalloonSpace Localization.swift
+[172/197] Compiling BalloonSpace MenuStructure.swift
+[173/197] Compiling BalloonSpace OverlayCanvasView.swift
+[174/197] Compiling BalloonSpace OverlayConfig.swift
+[175/197] Compiling BalloonSpace OverlayResolver.swift
+[176/197] Compiling BalloonSpace PatternImageLibrary.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[177/197] Compiling BalloonSpace PatternRenderPreview.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[178/197] Compiling BalloonSpace PerformanceMonitor.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[179/197] Compiling BalloonSpace PowerGovernor.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[180/197] Compiling BalloonSpace RenderPreview.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[181/197] Compiling BalloonSpace SettingsPreview.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[182/197] Compiling BalloonSpace SettingsStore.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[183/197] Compiling BalloonSpace SettingsTabs.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[184/197] Compiling BalloonSpace SettingsView.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[185/197] Compiling BalloonSpace SettingsWindowController.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[186/197] Compiling BalloonSpace TemperatureSource.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[187/197] Compiling BalloonSpace WindowLighting.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[188/197] Compiling BalloonSpace WindowTracker.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[189/197] Compiling BalloonSpace World2BackendCandidate.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[190/197] Compiling BalloonSpace World2ProductSmoke.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[191/197] Compiling BalloonSpace WorldPersistence.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[192/197] Compiling BalloonSpace main.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+error: input file '~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/AppDelegate.swift' was modified during the build
+error: input file '~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/AppDelegate.swift' was modified during the build
+error: fatalError

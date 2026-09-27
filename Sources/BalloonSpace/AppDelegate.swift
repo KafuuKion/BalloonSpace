@@ -60,6 +60,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 三条重建路径都写这一个状态，物理线程在产出快照后按同一顺序完成恢复。
     private var pendingConnectionRestoration: (saved: WorldPersistence.SavedWorld,
                                                replacing: Set<BalloonID>, restoredCount: Int)?
+    /// Keep the 1.x replay until the first complete 2.x archive has actually been published. Startup commands are
+    /// assembled after configureWorld2Backend, so clearing the replay during configuration would be overwritten.
+    private var world2StartupConnectionsInArchive = false
     private var trackingMetrics = WindowTrackingMetrics(mode: .auto, effectiveMode: .polling, sampleRateHz: 0, queryDurationMilliseconds: 0, cpuSeconds: 0, accessibilityTrusted: false)
     private var displayLink: CADisplayLink?
     private var statusItem: NSStatusItem!
@@ -599,16 +602,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard authorityRequested || arguments.contains(World2BackendCandidate.launchArgument) else {
             world2BackendCandidate = nil
             world2AuthoritativeActive = false
+            world2StartupConnectionsInArchive = false
             return
         }
         let connectionTuning = World2BackendCandidate.experimentalConnectionTuning(arguments: arguments)
         let canRestore = (startupArchive?.connections.isEmpty ?? true) || connectionTuning != nil
         let initialArchive = authorityRequested && canRestore && !settingsStore.settings.resetCountOnLaunch
             && !(startupArchive?.balloons.isEmpty ?? true) ? startupArchive : nil
-        if connectionTuning != nil, initialArchive?.connections.isEmpty == false {
-            // 2.x在恢复存档时已带回连接，避免后续快照回调再次排入同一组connect命令。
-            pendingConnectionRestoration = nil
-        }
+        world2StartupConnectionsInArchive = connectionTuning != nil
+            && initialArchive?.connections.isEmpty == false
         world2BackendCandidate = World2BackendCandidate(assets: assets, settings: effectivePhysicsSettings,
                                                         connectionTuning: connectionTuning,
                                                         initialArchive: initialArchive)
@@ -1002,6 +1004,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                                        interactionActive: interactionActive)
 
                 self.lock.lock()
+                if world2Archive != nil && self.world2StartupConnectionsInArchive {
+                    // The first complete 2.x archive owns these connections. If restoration failed, retain the
+                    // pending 1.x replay so the fallback world can still reconnect its restored balloons.
+                    if self.pendingConnectionRestoration?.replacing.isEmpty == true {
+                        self.pendingConnectionRestoration = nil
+                    }
+                    self.world2StartupConnectionsInArchive = false
+                }
                 if let restoration = self.pendingConnectionRestoration,
                    let connectionCommands = WorldPersistence.connectionCommandsIfReady(
                     from: restoration.saved, replacing: restoration.replacing,

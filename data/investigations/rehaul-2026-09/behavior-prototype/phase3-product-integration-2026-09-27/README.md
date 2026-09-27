@@ -339,9 +339,11 @@ Swift Package编译通过，原始输出`math/app-world2-authority-build.log`；
 
 ### 2.x连接存档的显式App实验开关
 
-新增`--world2-experimental-connections`。只有与`--world2-authoritative-backend`同时出现时，App才向`World2BackendCandidate`传入现有测试夹具参数：`ConnectionTuning(stiffness:1,dampingRatio:0.9,activationLength:0.001,bindDuration:1,pinDampingRatio:0.9)`。单独传实验开关或仅传权威开关均不配置连接参数；缺少新开关时原连接存档仍留在1.x恢复路径。实验连接存档由候选从初始存档直接恢复，因此启动恢复状态会清掉1.x连接重放待办，防止首个快照后再次排入同一组`connect`命令；后续屏幕重映射仍沿用原恢复流程。
+新增`--world2-experimental-connections`。只有与`--world2-authoritative-backend`同时出现时，App才向`World2BackendCandidate`传入现有测试夹具参数：`ConnectionTuning(stiffness:1,dampingRatio:0.9,activationLength:0.001,bindDuration:1,pinDampingRatio:0.9)`。单独传实验开关或仅传权威开关均不配置连接参数；缺少新开关时原连接存档仍留在1.x恢复路径。实验连接存档由候选从初始存档直接恢复。集成审查发现`configureWorld2Backend`先于`startupBalloonCommands`，因此配置时清除1.x重放待办会被后者重新写入；现改为仅在首次完整2.x快照及存档都成功后清除「启动」重放待办，若2.x恢复失败则保留它供1.x回退使用，屏幕重映射产生的非启动重放待办不会被清掉。真实App启动时序与屏幕重映射仍未实测。
 
 短门`World2BackendCandidateTests/testExperimentalConnectionArgumentRestoresConnectedStartupArchiveAndCandidateCommands`与既有连接快照短门合跑2/2通过。它验证参数组合门控、五项参数值、带两个已连接气球的存档启动恢复、候选存档连接保留及断开命令。复现命令：`CLANG_MODULE_CACHE_PATH=/private/tmp/world2-g-app-clang-cache SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/world2-g-app-swift-cache swift test --disable-sandbox --jobs 2 --scratch-path /private/tmp/world2-g-app-short-scratch --filter 'World2BackendCandidateTests/testExperimentalConnectionArgumentRestoresConnectedStartupArchiveAndCandidateCommands|World2BackendCandidateTests/testCandidateSnapshotReportsBalloonIDsMixedGasRetreatAndConnection'`。最终原始输出`math/world2-experimental-connections-app-short-final.log`；前两次夹具调试输出也保留在同目录`math/world2-experimental-connections-app-short.log`和`math/world2-experimental-connections-app-short-retry.log`。首次全量编译耗时42.93秒，最终增量构建3.35秒，两个测试用时1.10秒。此门未启动真实macOS App，也未验证屏幕重映射、释放重建、完整命令集或产品观感。连接试验仍是显式开发入口，不选择G产品默认，不启用N4，不改变`World.swift`、Kernel、颈部或红控；这不是2.x产品连接验收。
+
+集成修正后候选恢复与回退防错短门2/2通过，日志`math/world2-experimental-connections-app-integration-short.log`；首次集成编译中途修改`AppDelegate.swift`，SwiftPM因此拒绝继续，原始错误留在`math/world2-experimental-connections-app-integration-build-interrupted.log`，随后源码稳定时重跑通过。短门只编译App接线，未实际启动App验证1.x待办的清除时点。
 
 ## P3-D2a分配器进入BalloonWorld2模块
 
