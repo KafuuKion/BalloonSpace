@@ -797,8 +797,15 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
             var checkpointInput = 0.0, checkpointDissipation = 0.0
             var checkpointEvent = 0.0, checkpointPeakKinetic = 0.0
             for piece in 0..<(seconds * 240 * substeps) {
-                guard case .committed(let diagnostic) = world.advanceSegment(h: h, gravity: .zero, splitDepth: 0) else {
-                    record("Q82_CYCLE_FAILED phase=\(phase) piece=\(piece + 1) substeps=\(substeps)")
+                let outcome = world.advanceSegment(h: h, gravity: .zero, splitDepth: 0)
+                guard case .committed(let diagnostic) = outcome else {
+                    if case .failed(let failure) = outcome {
+                        let committedMoles = world.gas.cell(0)?.moles ?? .nan
+                        let committedFills = world.localFills[0]?.state.fill ?? []
+                        record("Q82_CYCLE_FAILED phase=\(phase) piece=\(piece + 1) substeps=\(substeps) reason=\(failure.reason.rawValue) outer=\(failure.outerIterations) startMoles=\(committedMoles) regionMin=\(committedFills.min() ?? .nan) regionMax=\(committedFills.max() ?? .nan) failedIslands=\(failure.failedIslands) inputMoles=\(failure.inputMoles) failingEvent=\(String(describing: failure.failingEvent))")
+                    } else {
+                        record("Q82_CYCLE_FAILED phase=\(phase) piece=\(piece + 1) substeps=\(substeps) reason=unknown")
+                    }
                     return XCTFail("Q82 full cycle failed at \(phase) piece \(piece + 1)")
                 }
                 let currentKinetic = kinetic(world)
@@ -833,6 +840,72 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
             }
         }
         record("Q82_CYCLE_END shape=\(shape) substeps=\(substeps) finalMoles=\(try XCTUnwrap(world.gas.cell(0)).moles) cumulativeEvent=\(cumulativeEvent) cumulativeInput=\(cumulativeInput) cumulativeDissipation=\(cumulativeDissipation) kineticPeak=\(peakKinetic)")
+    }
+
+    func testQ82VentTailAllocationReplayWhenRequested() throws {
+        guard ProcessInfo.processInfo.environment["P3LF_Q82_VENT_TAIL_REPLAY"] == "1",
+              let assetsPath = ProcessInfo.processInfo.environment["P3LF_NECK_ASSETS"],
+              let cyclePath = ProcessInfo.processInfo.environment["P3LF_Q82_CYCLE_LOG"] else {
+            throw XCTSkip("Set P3LF_Q82_VENT_TAIL_REPLAY=1, P3LF_NECK_ASSETS and P3LF_Q82_CYCLE_LOG")
+        }
+        let (asset, map) = try fixture(directory: URL(fileURLWithPath: assetsPath).appendingPathComponent("notes"),
+                                       shape: "notes", timeScaledTransport: true)
+        let lines = try String(contentsOfFile: cyclePath, encoding: .utf8).split(separator: "\n")
+        func value(second: Int, key: String) throws -> String {
+            let prefix = "Q82_CYCLE phase=vent second=\(second) "
+            let row = try XCTUnwrap(lines.first { $0.hasPrefix(prefix) })
+            let field = try XCTUnwrap(row.split(separator: " ").first { $0.hasPrefix("\(key)=") })
+            return String(field.dropFirst(key.count + 1))
+        }
+        let n8 = try XCTUnwrap(Double(value(second: 8, key: "moles")))
+        let n9 = try XCTUnwrap(Double(value(second: 9, key: "moles")))
+        let fills = try value(second: 9, key: "regionFills").split(separator: ",").map {
+            try XCTUnwrap(Double($0))
+        }
+        XCTAssertEqual(fills.count, map.regionCount)
+        let registration = try WorldGasRegistration.make(file: JSONDecoder().decode(GasMeshFile.self,
+            from: JSONEncoder().encode(asset)))
+        var kernel = try World2ProductProbe.makeKernel(asset: asset, latexMass: PhysicsSettings().latex.latexMass)
+        kernel.setFill(0.05)
+        var world = try World(bodies: [kernel], configuration: WorldConfiguration())
+        world.registerGas(body: 0, registration: registration, tied: true, molePath: true)
+        let cell = try XCTUnwrap(world.gas.cell(0))
+        let emptyTarget = cell.map.state(moles: 0).targetArea
+        XCTAssertTrue(map.materialTriangleFill(fills, target: emptyTarget).bracketOK,
+                      "roundoff at the exact empty target must remain bracketed")
+        XCTAssertFalse(map.materialTriangleFill(fills, target: emptyTarget * (1 - 1e-7)).bracketOK,
+                       "a materially infeasible target must still be rejected")
+        var state = P3LocalFillState(fill: fills, lastSource: map.nozzle)
+        state.committedArea = cell.map.state(moles: n9).targetArea
+        state.ventHold = true
+        print("Q82_VENT_REPLAY_BEGIN n8=\(n8) n9=\(n9) regionCount=\(fills.count) restPremium=nil ventHold=true")
+        for piece in 1...240 {
+            let moles = piece == 240 ? 0.0 : max(0, n9 - (n8 - n9) * Double(piece) / 240.0)
+            let target = cell.map.state(moles: moles).targetArea
+            let segment = P3LFSegment(targetArea: target, h: 1.0 / 240.0, mode: .deflate(map.nozzle))
+            switch map.allocate(state, segment, diagnostics: true) {
+            case .success((let next, let diag)):
+                let triangles = map.materialTriangleFill(next.fill, target: target)
+                if !triangles.bracketOK || triangles.residualRelative > 1e-6 {
+                    let minimumArea = map.mesh.triangles.reduce(0.0) { total, triangle in
+                        let a = map.mesh.rawPosition(triangle[0], fill: 0)
+                        let b = map.mesh.rawPosition(triangle[1], fill: 0)
+                        let c = map.mesh.rawPosition(triangle[2], fill: 0)
+                        return total + 0.5 * Vec2.cross(b - a, c - a)
+                    }
+                    print("Q82_VENT_REPLAY piece=\(piece) result=triangleFailed moles=\(moles) bracket=\(triangles.bracketOK) residual=\(triangles.residualRelative) targetArea=\(target) minimumArea=\(minimumArea) lowerGap=\(minimumArea - target)")
+                    return XCTFail("Q82 vent-tail triangle area must remain bracketed through empty gas")
+                }
+                state = next
+                if piece % 40 == 0 || piece == 199 {
+                    print("Q82_VENT_REPLAY piece=\(piece) result=committed moles=\(moles) minFill=\(state.fill.min() ?? .nan) maxFill=\(state.fill.max() ?? .nan) residual=\(diag.residualRelative) triangleDelta=\(triangles.delta) triangleResidual=\(triangles.residualRelative)")
+                }
+            case .failure(let failure):
+                print("Q82_VENT_REPLAY piece=\(piece) result=failed moles=\(moles) reason=\(failure)")
+                return
+            }
+        }
+        print("Q82_VENT_REPLAY_END committedPieces=240")
     }
 
     func testQ82FirstSecondLedgerAgainstOrdinaryReferenceWhenRequested() throws {

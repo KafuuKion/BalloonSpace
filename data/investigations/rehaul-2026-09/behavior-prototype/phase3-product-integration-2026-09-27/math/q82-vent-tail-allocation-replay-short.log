@@ -1,0 +1,37 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+[0/1] Planning build
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Compiling BalloonWorld2Tests WorldLocalFillIntegrationTests.swift
+[4/5] Emitting module BalloonWorld2Tests
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (2.71s)
+Test Suite 'Selected tests' started at 2026-09-28 00:23:44.676.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-28 00:23:44.679.
+Test Suite 'WorldLocalFillIntegrationTests' started at 2026-09-28 00:23:44.679.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82VentTailAllocationReplayWhenRequested]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82VentTailAllocationReplayWhenRequested]' passed (35.290 seconds).
+Test Suite 'WorldLocalFillIntegrationTests' passed at 2026-09-28 00:24:19.969.
+	 Executed 1 test, with 0 failures (0 unexpected) in 35.290 (35.290) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-28 00:24:19.969.
+	 Executed 1 test, with 0 failures (0 unexpected) in 35.290 (35.290) seconds
+Test Suite 'Selected tests' passed at 2026-09-28 00:24:19.969.
+	 Executed 1 test, with 0 failures (0 unexpected) in 35.290 (35.292) seconds
+Q82_VENT_REPLAY_BEGIN n8=0.14681103049986238 n9=0.07340551524993771 regionCount=44 restPremium=nil ventHold=true
+Q82_VENT_REPLAY piece=40 result=committed moles=0.0611712627082836 minFill=0.008281430630346445 maxFill=0.32753896234034663 residual=0.0
+Q82_VENT_REPLAY piece=80 result=committed moles=0.04893701016662949 minFill=0.008274358751752607 maxFill=0.3218185907584716 residual=0.0
+Q82_VENT_REPLAY piece=120 result=committed moles=0.03670275762497538 minFill=0.008274358751752607 maxFill=0.3218185907584716 residual=1.2143723440971364e-16
+Q82_VENT_REPLAY piece=160 result=committed moles=0.024468505083321268 minFill=0.008274358751752607 maxFill=0.33052335954484224 residual=0.0
+Q82_VENT_REPLAY piece=199 result=committed moles=0.012540108855208502 minFill=0.007556888365869811 maxFill=0.3194807093239488 residual=1.9049524855714057e-16
+Q82_VENT_REPLAY piece=200 result=committed moles=0.012234252541667157 minFill=0.007548941986429882 maxFill=0.3165022070373138 residual=0.0
+Q82_VENT_REPLAY piece=240 result=committed moles=1.304512053934559e-14 minFill=0.0 maxFill=0.0 residual=2.596928990267213e-14
+Q82_VENT_REPLAY_END committedPieces=240
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

@@ -15,15 +15,16 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("log", type=Path)
     parser.add_argument("--allow-incomplete", action="store_true")
+    parser.add_argument("--allow-failed", action="store_true", help="summarize committed prefix while retaining failure status")
     args = parser.parse_args()
     lines = args.log.read_text().splitlines()
     begin = [fields(line) for line in lines if line.startswith("Q82_CYCLE_BEGIN ")]
     end = [fields(line) for line in lines if line.startswith("Q82_CYCLE_END ")]
     failed = [line for line in lines if line.startswith("Q82_CYCLE_FAILED ")]
     rows = [fields(line) for line in lines if line.startswith("Q82_CYCLE phase=")]
-    if len(begin) != 1 or len(end) > 1 or (not end and not args.allow_incomplete):
+    if len(begin) != 1 or len(end) > 1 or (not end and not args.allow_incomplete and not (failed and args.allow_failed)):
         raise ValueError("cycle log lacks one start and a complete end; use --allow-incomplete only for progress")
-    if failed:
+    if failed and not args.allow_failed:
         raise ValueError(f"cycle failed: {failed[-1]}")
     expected = {"charge": 10, "restAfterCharge": 2, "vent": 10, "restAfterVent": 2}
     by_phase = defaultdict(list)
@@ -35,10 +36,10 @@ def main() -> None:
             if not math.isfinite(float(row[name])):
                 raise ValueError(f"nonfinite {name} in {phase} second {row['second']}")
         by_phase[phase].append(row)
-    complete = bool(end)
+    complete = bool(end) and not failed
     if complete and any(len(by_phase[phase]) != count for phase, count in expected.items()):
         raise ValueError("end marker exists but phase row counts are incomplete")
-    print(f"Q82_CYCLE_SUMMARY complete={complete} rows={len(rows)} shape={begin[0].get('shape')} substeps={begin[0].get('substeps')}")
+    print(f"Q82_CYCLE_SUMMARY complete={complete} failed={bool(failed)} rows={len(rows)} shape={begin[0].get('shape')} substeps={begin[0].get('substeps')}")
     for phase, count in expected.items():
         phase_rows = by_phase[phase]
         if not phase_rows:
@@ -65,6 +66,8 @@ def main() -> None:
         print(f"FINAL moles={final['finalMoles']} cumulativeEventJ={final['cumulativeEvent']} "
               f"cumulativeInputJ={final['cumulativeInput']} cumulativeDissipationJ={final['cumulativeDissipation']} "
               f"kineticPeakJ={final['kineticPeak']}")
+    if failed:
+        print(f"FAILURE {failed[-1]}")
 
 
 if __name__ == "__main__":

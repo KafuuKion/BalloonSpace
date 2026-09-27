@@ -122,8 +122,14 @@ extension P3LocalFillMap {
             }
         }
         var lo = -1.0, hi = 1.0
-        let bracketOK = target.isFinite && area(lo) <= target && area(hi) >= target
-        if bracketOK {
+        let lowerArea = area(lo), upperArea = area(hi)
+        // The gas and triangle area sums use different summation orders. At an exactly empty chamber their values can
+        // differ by a few ulps even though both represent the same deflated mesh. Keep genuine out-of-range targets red.
+        let lowerTolerance = 1e-12 * max(abs(target), abs(lowerArea), 1e-300)
+        let upperTolerance = 1e-12 * max(abs(target), abs(upperArea), 1e-300)
+        let bracketOK = target.isFinite && lowerArea.isFinite && upperArea.isFinite
+            && lowerArea <= target + lowerTolerance && upperArea + upperTolerance >= target
+        if bracketOK && lowerArea <= target && target <= upperArea {
             for _ in 0..<100 {
                 let mid = 0.5 * (lo + hi)
                 if mid <= lo || mid >= hi { break }
