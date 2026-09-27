@@ -90,3 +90,7 @@ GCD3的0.5m/s运动round贴住参数对照也已完成，`G_PRODUCT_COMPARE_PIN=
 把独立分支`codex/v2-n3-product-bridge-2026-09-26`在`1df01d0..2e45549`的N4增量按显式文件补丁纳入当前C2/G主线。真实冲突保留共享气嘴的帽区包含检查、绑定等式的seed联合投影与目标时刻、G连接段势能和耗散，同时接入N4的逐岛seed、部分提交、冻结损失、F4重建与Q79真实窗口退让。分岛seed和冻结体静态重解现在也把绑定目标时刻传给联合投影；自动入口仍由`automaticSeedDeferralEnabled=false`关闭。`World2FixedScene`合并显式G参数、当前充气气体与N4开关，Q79重试后才提交显式层级元数据。七份原型/Package源码镜像7/7一致。
 
 合并态`FixedSceneFrameTests|SeedDeferralPolicyTests|SeedDeferralRetryTests`为82/82通过，原始输出`math/n4-merged-short.log`；连接与App候选相邻短门`ConnectionBandTests|ConnectionRestorationTests|World2BackendCandidateTests`为11/11通过，原始输出`math/n4-g-adjacent.log`。独立轨的N4每项定向门、变异脚本和原始日志已复制到`phase3-product-bridge-2026-09-26/`，其中完整边界见该目录README第四十八检查点。合并态没有运行全部红控或真实桌面长动态。真实round原有绝对残差约-2.23e-4J仍未归因；F3冻结窗口的提交时序等待需求方裁决；自动产品入口及App权威切换继续关闭。此处只是本地高难集成检查点，不是N4发布验收。
+
+## G连接珠子链的2.x离屏视觉状态
+
+2.x产品场景为每根G连接按稳定带ID维护1.x的`RopeChain`八颗视觉珠子，在一帧物理状态提交后推进一次，不把珠子位置施力回气球。视觉链使用已提交端点、建连自然长度、当前松弛设置、重力、每秒0.4速度保留率和12轮单向长度投影；零子步建连可立即读到直线初态，断连删除链。球窗目标暂时缺席时快照珠子点为空，带的物理失活语义不变；同一稳定ID回来时从当前两端重建视觉链，避免把缺席期间的旧珠子错误连向新窗口。定向短门核对球球八点、断开后消失、球窗缺席为空与恢复后八点，2/2通过，原始输出`math/rope-visual-short.log`。真实App渲染、动态垂坠画面和Q10关闭/切Space事件分流尚未验收。

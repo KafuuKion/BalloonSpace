@@ -102,6 +102,7 @@ final class FixedSceneFrameTests: XCTestCase {
         XCTAssertEqual(rendered.connections[0].balloonA, 10)
         XCTAssertEqual(rendered.connections[0].balloonB, 20)
         XCTAssertTrue(rendered.connections[0].isActive)
+        XCTAssertEqual(rendered.connections[0].points.count, 8)
         let balloons = try scene.renderSnapshotBalloons()
         XCTAssertEqual(rendered.connections[0].endpointA.x, balloons[0].nozzle.base.x, accuracy: 1e-6)
         XCTAssertEqual(rendered.connections[0].endpointB.x, balloons[1].nozzle.base.x, accuracy: 1e-6)
@@ -149,6 +150,7 @@ final class FixedSceneFrameTests: XCTestCase {
         XCTAssertEqual(absent.windowID, 20)
         XCTAssertFalse(absent.isActive)
         XCTAssertEqual(absent.endpointB, compacted.endpointB)
+        XCTAssertTrue(absent.points.isEmpty)
 
         _ = try scene.step(realElapsed: 1.0 / 240.0, obstacles: ObstacleSnapshot(windows: [
             WindowObstacle(id: 30, frame: third)]))
@@ -163,6 +165,7 @@ final class FixedSceneFrameTests: XCTestCase {
         XCTAssertEqual(restored.windowID, 20)
         XCTAssertTrue(restored.isActive)
         XCTAssertEqual(restored.endpointB, original.endpointB)
+        XCTAssertEqual(restored.points.count, 8)
     }
 
     func testNormalLayerGrabCommandsCommitAndRejectedRetreatedGrabIsAtomic() throws {

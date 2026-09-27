@@ -11,12 +11,14 @@ struct WorldProductBodyReading: Equatable {
 
 /// Committed endpoints of G connections. The rope beads are visual state outside the physical World.
 struct WorldProductBandReading: Equatable {
+    let id: Int
     let sourceBody: Int
     let targetBody: Int?
     let windowIndex: Int?
     let stableWindowID: Int?
     let source: Vec2
     let target: Vec2
+    let restLength: Double
     let isActive: Bool
 }
 
@@ -32,17 +34,18 @@ extension World {
             let source = nozzlePosition(band.source, positions: positions)
             switch band.endpoint {
             case .body(let anchor):
-                return WorldProductBandReading(sourceBody: band.source.body, targetBody: anchor.body,
+                return WorldProductBandReading(id: band.id, sourceBody: band.source.body, targetBody: anchor.body,
                                                windowIndex: nil, stableWindowID: nil, source: source,
-                                               target: nozzlePosition(anchor, positions: positions), isActive: band.isActive)
+                                               target: nozzlePosition(anchor, positions: positions),
+                                               restLength: band.restLength, isActive: band.isActive)
             case .window(let index, let offset):
                 let present = configuration.windows.indices.contains(index)
                 let target = present ? windowBandPoint(index: index, localOffset: offset, at: obstacleTime)
                     : (band.lastVisibleEndpoint ?? source)
-                return WorldProductBandReading(sourceBody: band.source.body, targetBody: nil,
+                return WorldProductBandReading(id: band.id, sourceBody: band.source.body, targetBody: nil,
                                                windowIndex: present ? index : nil,
                                                stableWindowID: band.stableWindowID,
-                                               source: source, target: target,
+                                               source: source, target: target, restLength: band.restLength,
                                                isActive: present && band.isActive)
             }
         }

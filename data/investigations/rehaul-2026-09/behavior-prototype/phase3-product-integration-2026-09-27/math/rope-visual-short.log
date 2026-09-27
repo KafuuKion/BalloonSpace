@@ -1,0 +1,56 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+Building for debugging...
+[0/12] Write sources
+[2/12] Write swift-version--58304C5D6DBC2206.txt
+[4/9] Compiling BalloonWorld2 World2FixedScene.swift
+[5/9] Compiling BalloonWorld2 WorldProductReadings.swift
+[6/9] Emitting module BalloonWorld2
+[7/18] Compiling BalloonWorld2Tests GProductParameterComparisonTests.swift
+[8/18] Compiling BalloonWorld2Tests WorldProductWallReadingsTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldProductWallReadingsTests.swift:15:13: warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+13 |         let outline = kernel.state.positions.prefix(asset.vertexCount)
+14 |         let left = outline.map(\.x).min()!
+15 |         let right = outline.map(\.x).max()!
+   |             `- warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+16 |         let gap = SelfContactBarrier.activationDistance * 0.5
+17 |         var settings = PhysicsSettings()
+[9/18] Compiling BalloonSpace World2BackendCandidate.swift
+[10/18] Compiling BalloonSpace WorldPersistence.swift
+[11/18] Compiling BalloonSpace World2ProductSmoke.swift
+[12/18] Emitting module BalloonWorld2Tests
+[13/18] Compiling BalloonWorld2Tests FixedSceneFrameTests.swift
+[14/19] Emitting module BalloonSpace
+[15/19] Compiling BalloonSpace AppDelegate.swift
+[15/20] Write Objects.LinkFileList
+[16/20] Linking BalloonSpace
+[17/20] Applying BalloonSpace
+[19/27] Compiling BalloonSpaceTests World2BackendCandidateTests.swift
+[20/27] Compiling BalloonSpaceTests World2ProductSmokeTests.swift
+[21/27] Compiling BalloonSpaceTests ConnectionRestorationTests.swift
+[22/27] Compiling BalloonSpaceTests DisplayReconfigurationTests.swift
+[23/27] Emitting module BalloonSpaceTests
+[24/27] Compiling BalloonSpaceTests CustomGasTests.swift
+[25/27] Compiling BalloonSpaceTests PersistenceAndIPCTests.swift
+[25/27] Write Objects.LinkFileList
+[26/27] Linking BalloonSpacePackageTests
+Build complete! (5.17s)
+Test Suite 'Selected tests' started at 2026-09-27 11:46:27.904.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 11:46:27.906.
+Test Suite 'FixedSceneFrameTests' started at 2026-09-27 11:46:27.906.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testExplicitConnectionCommandsReadCommittedEndpointsAndSharedNode]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testExplicitConnectionCommandsReadCommittedEndpointsAndSharedNode]' passed (0.135 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testWindowBandKeepsStableIdentityThroughCompactionAndTrackingGap]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testWindowBandKeepsStableIdentityThroughCompactionAndTrackingGap]' passed (0.359 seconds).
+Test Suite 'FixedSceneFrameTests' passed at 2026-09-27 11:46:28.401.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.494 (0.495) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 11:46:28.401.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.494 (0.495) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 11:46:28.401.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.494 (0.497) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

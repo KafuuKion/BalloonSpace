@@ -215,6 +215,9 @@ public final class World2FixedScene {
     /// The offscreen scene still records that birth for Q22 evidence; the App candidate stops at this boundary.
     public private(set) var requiresPostBirthSelfIntersectionWatch = false
     private var settings: PhysicsSettings
+    /// Visual bead chains are advanced once per committed frame and never feed forces back to World.
+    private var ropeChains: [Int: RopeChain] = [:]
+    private var activeRopeIDs: Set<Int> = []
     /// Q79 remains opt-in until the real-window failure and retry gates are accepted with N4/F1-F4 integration.
     private let automaticSeedDeferralEnabled: Bool
     private var isPaused = false
@@ -455,6 +458,8 @@ public final class World2FixedScene {
                 throw SceneError.unsupportedCommand("connection readback has an invalid source or endpoint")
             }
             let sourceID = sceneBodies[band.sourceBody].id
+            let points: [SIMD2<Float>] = band.isActive
+                ? (ropeChains[band.id]?.beads.map { SIMD2(Float($0.x), Float($0.y)) } ?? []) : []
             if let target = band.targetBody {
                 guard sceneBodies.indices.contains(target) else {
                     throw SceneError.unsupportedCommand("connection readback has an invalid body target")
@@ -462,13 +467,13 @@ public final class World2FixedScene {
                 bands.append(ConnectionSnapshot(kind: .rubberBandBalloon, balloonA: sourceID,
                                                 balloonB: sceneBodies[target].id, windowID: nil,
                                                 endpointA: point(band.source), endpointB: point(band.target),
-                                                isActive: band.isActive))
+                                                isActive: band.isActive, points: points))
             } else if let stableID = band.stableWindowID
                 ?? band.windowIndex.flatMap({ windowIDs.indices.contains($0) ? windowIDs[$0] : nil }) {
                 bands.append(ConnectionSnapshot(kind: .rubberBandWindow, balloonA: sourceID,
                                                 balloonB: nil, windowID: stableID,
                                                 endpointA: point(band.source), endpointB: point(band.target),
-                                                isActive: band.isActive))
+                                                isActive: band.isActive, points: points))
             } else {
                 throw SceneError.unsupportedCommand("connection readback lost its stable window ID")
             }
@@ -957,8 +962,31 @@ public final class World2FixedScene {
         isPaused = nextPaused
         timeRemainder = nextRemainder
         tick += 1
+        advanceRopes(frameDt: advanced)
         return makeFrame(advancedTime: advanced, realElapsed: realElapsed, substeps: substeps,
                          committedSegments: committedSegments)
+    }
+
+    private func advanceRopes(frameDt: Double) {
+        let readings = world.productConnectionReadings().bands
+        let liveIDs = Set(readings.map(\.id))
+        ropeChains = ropeChains.filter { liveIDs.contains($0.key) }
+        var nowActive: Set<Int> = []
+        for band in readings where band.isActive {
+            let a = Vector2(x: band.source.x, y: band.source.y)
+            let b = Vector2(x: band.target.x, y: band.target.y)
+            if ropeChains[band.id] == nil || !activeRopeIDs.contains(band.id) {
+                ropeChains[band.id] = RopeChain(count: 8, from: a, to: b)
+            }
+            if frameDt > 0 {
+                ropeChains[band.id]!.step(anchorA: a, anchorB: b, restLength: band.restLength,
+                                          slack: settings.rubberBandSlack,
+                                          gravity: Vector2(x: 0, y: -settings.gravity), dt: frameDt,
+                                          retentionPerSecond: 0.4, iterations: 12)
+            }
+            nowActive.insert(band.id)
+        }
+        activeRopeIDs = nowActive
     }
 
     private func makeFrame(advancedTime: Double, realElapsed: Double = 0,
