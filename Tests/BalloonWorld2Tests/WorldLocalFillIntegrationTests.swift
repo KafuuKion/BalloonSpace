@@ -649,6 +649,23 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                 }
                 startPressure[k] = try (energy(epsilon) - energy(-epsilon)) / (2 * epsilon)
             }
+            if ProcessInfo.processInfo.environment["P3LF_Q82_FAST_COMPARE"] == "1" {
+                var fastPressure = [Double](repeating: 0, count: f1.count)
+                for k in f1.indices where k != anchor {
+                    let epsilon = min(1e-8, 0.1 * min(slack[k], slack[anchor]))
+                    func energy(_ amount: Double) throws -> Double {
+                        var shifted = f1
+                        shifted[k] = map.laws[k].area.fill(forArea: area1[k] + amount)
+                        shifted[anchor] = map.laws[anchor].area.fill(forArea: area1[anchor] - amount)
+                        return try before.localFillReferenceDependentPotential(body: 0, moles: n1,
+                                                                              regions: shifted, positions: x0)
+                    }
+                    fastPressure[k] = try (energy(epsilon) - energy(-epsilon)) / (2 * epsilon)
+                }
+                let difference = zip(fastPressure, startPressure).map { abs($0 - $1) }.max() ?? .nan
+                XCTAssertLessThan(difference, 1e-5)
+                print("Q82_FIRST_CHARGE_FAST_REFERENCE maxPressureDifference=\(difference) fastPressureMin=\(fastPressure.min() ?? .nan) fastPressureMax=\(fastPressure.max() ?? .nan)")
+            }
             let radius = 0.025
             let bounds = f1.map { max(0, $0 - radius)...min(1, $0 + radius) }
             if let candidate = solver.solveOneInflationStep(from: f0, targetArea: target,
@@ -666,6 +683,52 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                 print("Q82_FIRST_CHARGE_PREPHYSICS radius=\(radius) result=solved eventAtOriginalAcceptedPose=\(energy - fixedEnergy) maxFillChange=\(zip(candidate.fill, f1).map { abs($0 - $1) }.max() ?? .nan) pressureMin=\(startPressure.min() ?? .nan) pressureMax=\(startPressure.max() ?? .nan) maxPressureDifference=\(zip(startPressure, pressure).map { abs($0 - $1) }.max() ?? .nan) graphResidual=\(candidate.maximumStationarityResidual) transportDissipation=\(candidate.transport.dissipation) triangleResidual=\(triangle.residualRelative)")
             } else {
                 print("Q82_FIRST_CHARGE_PREPHYSICS radius=\(radius) result=solverFailed")
+            }
+        }
+        if ProcessInfo.processInfo.environment["P3LF_Q82_WORLD_FEEDBACK"] == "1" {
+            var feedbackConfiguration = configuration
+            feedbackConfiguration.q82BoundedMaterialFeedback = true
+            var coupled = try World(bodies: [kernel], configuration: feedbackConfiguration)
+            coupled.setGasSettings(gasSettings)
+            coupled.registerGas(body: 0, registration: registration, tied: true, molePath: true)
+            try coupled.enableLocalFill(map, body: 0)
+            coupled.gasRamp(body: 0, to: .standard)
+            switch coupled.advanceSegment(h: h, gravity: .zero, splitDepth: 0) {
+            case .committed(let coupledPiece):
+                let coupledFill = try XCTUnwrap(coupled.localFills[0]).state.fill
+                let coupledCell = try XCTUnwrap(coupled.gas.cell(0))
+                let coupledPositions = coupled.bodies[0].kernel.state.positions
+                let triangle = map.materialTriangleFill(coupledFill, target: target)
+                let maximumPositionChange = zip(coupledPositions, x1).map { ($0 - $1).length }.max() ?? .nan
+                let maximumFillChange = zip(coupledFill, f1).map { abs($0 - $1) }.max() ?? .nan
+                XCTAssertEqual(coupledCell.moles, n1, accuracy: 1e-12)
+                XCTAssertTrue(triangle.bracketOK)
+                XCTAssertLessThan(triangle.residualRelative, 1e-10)
+                func kinetic(_ value: World) -> Double {
+                    value.bodies.reduce(0.0) { total, body in
+                        let state = body.kernel.state
+                        return total + state.velocities.indices.reduce(0.0) { sum, i in
+                            state.inverseMasses[i] > 0
+                                ? sum + 0.5 * state.velocities[i].lengthSquared / state.inverseMasses[i] : sum
+                        }
+                    }
+                }
+                let startKinetic = kinetic(before)
+                let startPotential = before.storedEnergy(positions: before.bodies.map(\.kernel.state.positions))
+                func ledger(_ candidate: World, _ diagnostic: WorldSegmentDiagnostic) -> (Double, Double) {
+                    let dK = kinetic(candidate) - startKinetic
+                    let dP = candidate.storedEnergy(positions: candidate.bodies.map(\.kernel.state.positions)) - startPotential
+                    let residual = dK + dP + diagnostic.ledgerDissipation - diagnostic.ledgerInput
+                    let magnitude = abs(dK) + abs(dP) + abs(diagnostic.ledgerDissipation) + abs(diagnostic.ledgerInput)
+                    return (residual, abs(residual) / max(magnitude, 1e-30))
+                }
+                let baselineLedger = ledger(world, piece)
+                let coupledLedger = ledger(coupled, coupledPiece)
+                XCTAssertTrue(coupledLedger.0.isFinite)
+                print("Q82_FIRST_CHARGE_WORLD_FEEDBACK result=committed event=\(coupledPiece.localFillEventWork) baselineEvent=\(piece.localFillEventWork) maxFillChange=\(maximumFillChange) maxPositionChangeMM=\(1000 * maximumPositionChange) transportDissipation=\(coupledPiece.localTransportDissipation) triangleResidual=\(triangle.residualRelative) baselineLedgerResidual=\(baselineLedger.0) baselineLedgerRatio=\(baselineLedger.1) coupledLedgerResidual=\(coupledLedger.0) coupledLedgerRatio=\(coupledLedger.1)")
+            case .failed(let failure):
+                print("Q82_FIRST_CHARGE_WORLD_FEEDBACK result=failed reason=\(failure.reason) localFillDetail=\(failure.localFillDetail ?? "none")")
+                XCTFail("bounded material feedback failed physical segment")
             }
         }
         for factor in [0.001, 0.005, 0.01, 0.025] {
@@ -719,6 +782,85 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                 }
             }
         }
+    }
+
+    func testQ82BoundedFeedbackWorldPrefixWhenRequested() throws {
+        guard ProcessInfo.processInfo.environment["P3LF_Q82_FEEDBACK_PREFIX"] == "1" else {
+            throw XCTSkip("Set P3LF_Q82_FEEDBACK_PREFIX=1 and P3LF_NECK_ASSETS")
+        }
+        let pieces = ProcessInfo.processInfo.environment["P3LF_Q82_FEEDBACK_PREFIX_PIECES"].flatMap(Int.init) ?? 10
+        guard (1...240).contains(pieces) else { return XCTFail("prefix pieces must be 1...240") }
+        let path = try XCTUnwrap(ProcessInfo.processInfo.environment["P3LF_NECK_ASSETS"])
+        let (asset, map) = try fixture(directory: URL(fileURLWithPath: path).appendingPathComponent("notes"),
+                                       shape: "notes", timeScaledTransport: true)
+        var kernel = try World2ProductProbe.makeKernel(asset: asset, latexMass: PhysicsSettings().latex.latexMass)
+        let start = try XCTUnwrap(kernel.reference.inflationReferenceGeometry).positions(at: 0.05)
+        kernel.setFill(0.05)
+        kernel.updateActiveInflationReference(mode: .sharedGeometry)
+        kernel.state.positions = start
+        kernel.state.previousPositions = start
+        var configuration = WorldConfiguration()
+        configuration.diagnostics = .none
+        configuration.diagnostics.ledger = true
+        configuration.q82BoundedMaterialFeedback = true
+        var world = try World(bodies: [kernel], configuration: configuration)
+        let registration = try WorldGasRegistration.make(file: JSONDecoder().decode(GasMeshFile.self,
+            from: JSONEncoder().encode(asset)))
+        var settings = WorldGasSettings()
+        settings.majorChangeTransitionDuration = 10.0
+        settings.overInflationRecoverySlider = 0
+        world.setGasSettings(settings)
+        world.registerGas(body: 0, registration: registration, tied: true, molePath: true)
+        try world.enableLocalFill(map, body: 0)
+        world.gasRamp(body: 0, to: .standard)
+        let progressPath = ProcessInfo.processInfo.environment["P3LF_Q82_FEEDBACK_PREFIX_PROGRESS"]
+        if let progressPath { FileManager.default.createFile(atPath: progressPath, contents: nil) }
+        let handle = progressPath.flatMap { FileHandle(forWritingAtPath: $0) }
+        defer { try? handle?.close() }
+        func record(_ line: String) {
+            print(line)
+            handle?.write(Data((line + "\n").utf8))
+            handle?.synchronizeFile()
+        }
+        func kinetic(_ value: World) -> Double {
+            value.bodies.reduce(0.0) { total, body in
+                let state = body.kernel.state
+                return total + state.velocities.indices.reduce(0.0) { sum, i in
+                    state.inverseMasses[i] > 0
+                        ? sum + 0.5 * state.velocities[i].lengthSquared / state.inverseMasses[i] : sum
+                }
+            }
+        }
+        let h = 1.0 / 240.0
+        var committed = 0
+        var event = 0.0, rowMagnitude = 0.0, residual = 0.0
+        record("Q82_FEEDBACK_PREFIX_BEGIN requested=\(pieces) h=\(h)")
+        for index in 1...pieces {
+            let startKinetic = kinetic(world)
+            let startPotential = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
+            switch world.advanceSegment(h: h, gravity: .zero, splitDepth: 0) {
+            case .committed(let diagnostic):
+                committed += 1
+                let dK = kinetic(world) - startKinetic
+                let dP = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions)) - startPotential
+                event += diagnostic.localFillEventWork
+                rowMagnitude += abs(dK) + abs(dP) + abs(diagnostic.ledgerDissipation) + abs(diagnostic.ledgerInput)
+                residual += dK + dP + diagnostic.ledgerDissipation - diagnostic.ledgerInput
+                if index == 1 || index % 10 == 0 || index == pieces {
+                    let fills = try XCTUnwrap(world.localFills[0]).state.fill
+                    let moles = try XCTUnwrap(world.gas.cell(0)).moles
+                    let target = world.pieceMap(0).state(moles: moles).targetArea
+                    let triangle = map.materialTriangleFill(fills, target: target)
+                    record("Q82_FEEDBACK_PREFIX piece=\(index) moles=\(moles) fillMin=\(fills.min() ?? .nan) fillMax=\(fills.max() ?? .nan) triangleDelta=\(triangle.delta) triangleResidual=\(triangle.residualRelative) cumulativeEvent=\(event) cumulativeLedgerResidual=\(residual) cumulativeRowMagnitude=\(rowMagnitude) ledgerRatio=\(abs(residual) / max(rowMagnitude, 1e-30))")
+                }
+            case .failed(let failure):
+                record("Q82_FEEDBACK_PREFIX_FAILED piece=\(index) reason=\(failure.reason) detail=\(failure.localFillDetail ?? "none")")
+                break
+            }
+            if committed != index { break }
+        }
+        record("Q82_FEEDBACK_PREFIX_END committed=\(committed) requested=\(pieces)")
+        XCTAssertEqual(committed, pieces)
     }
 
     func testLocalFillInputWorkAcceptsExactEmptyEndpoint() throws {

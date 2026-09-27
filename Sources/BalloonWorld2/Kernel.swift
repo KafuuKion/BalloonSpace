@@ -2079,6 +2079,41 @@ public struct Kernel: Sendable {
         return area > 0.0 && energy.isFinite ? energy / area : .infinity
     }
 
+    /// The conservative terms whose reference changes with per-triangle local fill. Fixed-pose differences of this
+    /// value equal those of the full energy under shared-cavity coupling; the cavity goal and distance springs are
+    /// unchanged by a regional redistribution with fixed total area and moles.
+    func localFillReferenceDependentEnergy(positions: [Vec2],
+                                           areaCoupling: GlobalMaterialAreaCoupling,
+                                           shapeEnergy: GlobalMaterialShapeEnergy) -> Double {
+        var energy = 0.0
+        for index in reference.triangleConstraints.indices {
+            let constraint = reference.triangleConstraints[index]
+            let metric = activeShapeMetrics[index]
+            switch shapeEnergy {
+            case .scaleInvariantShear:
+                let evaluation = constraint.evaluate(positions: positions, metric: metric)
+                energy += 0.5 * constraint.shearModulusMu2D * softnessMaterialScale * metric.referenceArea
+                    * (evaluation.c1 * evaluation.c1 + evaluation.c2 * evaluation.c2)
+            case .compressionResistant:
+                guard let evaluation = constraint.compressionResistantEvaluation(positions: positions, metric: metric) else {
+                    return .infinity
+                }
+                energy += softnessMaterialScale * evaluation.energy
+            }
+        }
+        if areaCoupling == .localCells && normalTriangleAreaSum > 0 {
+            for index in reference.triangleAreaConstraints.indices {
+                let constraint = reference.triangleAreaConstraints[index]
+                let actual = constraint.evaluate(positions: positions).signedArea
+                let weight = constraint.normalArea / normalTriangleAreaSum
+                let compliance = parameters.areaCompliance * softnessAreaComplianceScale * weight
+                let residual = actual - activeAreaGoals[index]
+                energy += 0.5 * residual * residual / compliance
+            }
+        }
+        return energy
+    }
+
     public init(state: ParticleState, reference: ReferenceShape, parameters: KernelParameters = KernelParameters()) throws {
         try Self.validateInput(state: state, reference: reference, parameters: parameters)
         self.state = state

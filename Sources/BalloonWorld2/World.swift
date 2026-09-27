@@ -370,6 +370,9 @@ struct WorldConfiguration {
     /// Q82 diagnostic only: when the inertial seed has no contact constraint but its straight-line path would invert
     /// a material triangle, retry Newton from the already committed feasible state without changing the objective.
     var q82TriangleSeedRetryFromCommittedStart: Bool = false
+    /// Q82 isolated trial: use the committed start pose to bias one inflation-stage graph allocation toward lower
+    /// material reference energy, with each regional fill within 0.025 of the original graph solution. Default off.
+    var q82BoundedMaterialFeedback: Bool = false
     /// Prototype input: a failed segment is halved at most this many times (same physical time, local h).
     var maxSplitDepth: Int = 3
     /// Experimental N4 preparation: grouped seed with post-seed box merge. Product only; default data gates unchanged.
@@ -5344,11 +5347,54 @@ struct World {
                     let segment = P3LFSegment(targetArea: stageTarget, h: h, mode: stage.mode)
                     let allocationResult = regional.map.allocate(
                         next, segment, diagnostics: configuration.diagnostics.ledger)
-                    guard case let .success((candidate, allocation)) = allocationResult else {
+                    guard case let .success((baseline, baselineAllocation)) = allocationResult else {
                         if case let .failure(error) = allocationResult {
                             return localFillFailure("allocation body=\(b) targetMoles=\(stage.targetMoles) error=\(error)")
                         }
                         return localFillFailure("allocation body=\(b) targetMoles=\(stage.targetMoles) unknown result")
+                    }
+                    var candidate = baseline
+                    var allocation = baselineAllocation
+                    if trial.configuration.q82BoundedMaterialFeedback,
+                       regional.map.variant.q82ConservativeTransport,
+                       case let .inflate(source) = stage.mode {
+                        let laws = regional.map.laws
+                        let f = baseline.fill
+                        let area = f.indices.map { laws[$0].area.area(at: f[$0]) }
+                        let slack = f.indices.map { k in
+                            min(area[k] - laws[k].area.area(at: 0), laws[k].area.area(at: 1) - area[k])
+                        }
+                        guard let anchor = f.indices.max(by: { slack[$0] < slack[$1] }), slack[anchor] > 0 else {
+                            return localFillFailure("bounded material feedback has no area anchor body=\(b)")
+                        }
+                        let x0 = trial.bodies[b].kernel.state.positions
+                        var pressure = [Double](repeating: 0, count: f.count)
+                        do {
+                            for k in f.indices where k != anchor {
+                                let epsilon = min(1e-8, 0.1 * min(slack[k], slack[anchor]))
+                                guard epsilon > 0 else { throw WorldLocalFillError.invalidLedgerReference }
+                                func energy(_ amount: Double) throws -> Double {
+                                    var changed = f
+                                    changed[k] = laws[k].area.fill(forArea: area[k] + amount)
+                                    changed[anchor] = laws[anchor].area.fill(forArea: area[anchor] - amount)
+                                    return try trial.localFillReferenceDependentPotential(body: b,
+                                        moles: stage.targetMoles, regions: changed, positions: x0)
+                                }
+                                pressure[k] = try (energy(epsilon) - energy(-epsilon)) / (2 * epsilon)
+                            }
+                        } catch { return localFillFailure("bounded material pressure body=\(b) error=\(error)") }
+                        let radius = 0.025
+                        let bounds = f.map { max(0, $0 - radius)...min(1, $0 + radius) }
+                        let solver = P3LFTransportAllocation(map: regional.map,
+                            referenceSlitScale: regional.map.variant.q82ReferenceSlitScale)
+                        guard let bounded = solver.solveOneInflationStep(from: next.fill, targetArea: stageTarget,
+                            source: source, h: h, shellFrontStep: regional.map.parameters.bodyFrontStep,
+                            diagnosticMaterialAreaPressure: pressure.map { 0.025 * $0 },
+                            diagnosticFillBounds: bounds) else {
+                            return localFillFailure("bounded material graph solve body=\(b)")
+                        }
+                        candidate.fill = bounded.fill
+                        allocation.transportDissipation = bounded.transport.dissipation
                     }
                     if configuration.diagnostics.ledger {
                         localAllocationDissipation += allocation.dissipation

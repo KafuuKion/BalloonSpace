@@ -159,6 +159,29 @@ struct WorldLocalFillWork {
 
 #if BALLOON_PRODUCT_LOCAL_FILL
 extension World {
+    /// A cheaper fixed-pose regional derivative probe. It omits terms independent of regional fill at fixed moles and
+    /// total cavity area, so callers must compare differences, never treat the absolute value as World stored energy.
+    func localFillReferenceDependentPotential(body b: Int, moles: Double, regions: [Double],
+                                              positions: [Vec2]) throws -> Double {
+        guard let local = localFills[b], let gasCell = gas.cell(b), gasCell.onMolePath,
+              regions.count == local.map.regionCount else { throw WorldLocalFillError.invalidLedgerReference }
+        let fillMap = pieceMap(b)
+        let target = fillMap.state(moles: moles).targetArea
+        let triangles = local.map.materialTriangleFill(regions, target: target)
+        guard triangles.bracketOK, triangles.residualRelative <= 1e-12 else {
+            throw WorldLocalFillError.invalidLedgerReference
+        }
+        var probe = bodies[b].kernel
+        probe.setFill(fillMap.fill(forMoles: moles))
+        try probe.setLocalInflationTriangleFills(triangles.fills, mode: configuration.inflationReferenceMode)
+        probe.configureSoftness(materialScale: softness[b].materialScale, frozenMix: softness[b].frozenMix,
+                                snapshot: softness[b].snapshot, gasAreaGoal: target)
+        let value = probe.localFillReferenceDependentEnergy(positions: positions,
+            areaCoupling: configuration.areaCoupling, shapeEnergy: configuration.shapeEnergy)
+        guard value.isFinite else { throw WorldLocalFillError.invalidLedgerReference }
+        return value
+    }
+
     /// Evaluate only the conservative body terms that move with the local material reference at fixed accepted x.
     func localFillPotential(body b: Int, moles: Double, regions: [Double],
                             positions: [Vec2], h: Double) throws -> Double {

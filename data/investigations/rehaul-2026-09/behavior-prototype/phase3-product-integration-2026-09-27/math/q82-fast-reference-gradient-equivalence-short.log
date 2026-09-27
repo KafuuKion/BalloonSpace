@@ -1,0 +1,220 @@
+[0/1] Planning build
+Building for debugging...
+[0/12] Write swift-version--58304C5D6DBC2206.txt
+[1/13] Write sources
+[4/7] Emitting module BalloonWorld2
+[5/9] Compiling BalloonWorld2 Kernel.swift
+[6/9] Compiling BalloonWorld2 WorldLocalFill.swift
+[7/14] Compiling BalloonWorld2 World.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonWorld2/World2FixedScene.swift:924:13: warning: variable 'nextObstacles' was never mutated; consider changing to 'let' constant
+ 922 |         var nextGrabID = grabID
+ 923 |         var nextHoldID = inflateHoldID
+ 924 |         var nextObstacles = obstacles ?? pendingObstacles
+     |             `- warning: variable 'nextObstacles' was never mutated; consider changing to 'let' constant
+ 925 |         let nextDisplays = nextObstacles?.displays ?? committedDisplays
+ 926 |         let birthWindows = nextObstacles?.windows ?? committedWindows
+[8/14] Compiling BalloonWorld2 World2FixedScene.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonWorld2/World2FixedScene.swift:924:13: warning: variable 'nextObstacles' was never mutated; consider changing to 'let' constant
+ 922 |         var nextGrabID = grabID
+ 923 |         var nextHoldID = inflateHoldID
+ 924 |         var nextObstacles = obstacles ?? pendingObstacles
+     |             `- warning: variable 'nextObstacles' was never mutated; consider changing to 'let' constant
+ 925 |         let nextDisplays = nextObstacles?.displays ?? committedDisplays
+ 926 |         let birthWindows = nextObstacles?.windows ?? committedWindows
+[9/14] Compiling BalloonWorld2 World2ProductProbe.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonWorld2/World2FixedScene.swift:924:13: warning: variable 'nextObstacles' was never mutated; consider changing to 'let' constant
+ 922 |         var nextGrabID = grabID
+ 923 |         var nextHoldID = inflateHoldID
+ 924 |         var nextObstacles = obstacles ?? pendingObstacles
+     |             `- warning: variable 'nextObstacles' was never mutated; consider changing to 'let' constant
+ 925 |         let nextDisplays = nextObstacles?.displays ?? committedDisplays
+ 926 |         let birthWindows = nextObstacles?.windows ?? committedWindows
+[10/14] Compiling BalloonWorld2 WorldGas.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonWorld2/World2FixedScene.swift:924:13: warning: variable 'nextObstacles' was never mutated; consider changing to 'let' constant
+ 922 |         var nextGrabID = grabID
+ 923 |         var nextHoldID = inflateHoldID
+ 924 |         var nextObstacles = obstacles ?? pendingObstacles
+     |             `- warning: variable 'nextObstacles' was never mutated; consider changing to 'let' constant
+ 925 |         let nextDisplays = nextObstacles?.displays ?? committedDisplays
+ 926 |         let birthWindows = nextObstacles?.windows ?? committedWindows
+[11/14] Compiling BalloonWorld2 WorldProductReadings.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonWorld2/World2FixedScene.swift:924:13: warning: variable 'nextObstacles' was never mutated; consider changing to 'let' constant
+ 922 |         var nextGrabID = grabID
+ 923 |         var nextHoldID = inflateHoldID
+ 924 |         var nextObstacles = obstacles ?? pendingObstacles
+     |             `- warning: variable 'nextObstacles' was never mutated; consider changing to 'let' constant
+ 925 |         let nextDisplays = nextObstacles?.displays ?? committedDisplays
+ 926 |         let birthWindows = nextObstacles?.windows ?? committedWindows
+[12/15] Emitting module BalloonWorld2Tests
+[13/24] Compiling BalloonWorld2Tests FixedSceneFrameTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:627:13: warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 625 |                  y: s * point.x + c * point.y + 0.1)
+ 626 |         }
+ 627 |         var world = try World(bodies: [posed], configuration: WorldConfiguration(boundaryDrag: .decision270))
+     |             `- warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 628 |         guard let recovered = world.recoveryPose(body: 0) else { return XCTFail("missing rigidly posed reference") }
+ 629 |         XCTAssertEqual(recovered.count, posed.state.positions.count)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldProductWallReadingsTests.swift:15:13: warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+13 |         let outline = kernel.state.positions.prefix(asset.vertexCount)
+14 |         let left = outline.map(\.x).min()!
+15 |         let right = outline.map(\.x).max()!
+   |             `- warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+16 |         let gap = SelfContactBarrier.activationDistance * 0.5
+17 |         var settings = PhysicsSettings()
+[14/24] Compiling BalloonWorld2Tests GProductParameterComparisonTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:627:13: warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 625 |                  y: s * point.x + c * point.y + 0.1)
+ 626 |         }
+ 627 |         var world = try World(bodies: [posed], configuration: WorldConfiguration(boundaryDrag: .decision270))
+     |             `- warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 628 |         guard let recovered = world.recoveryPose(body: 0) else { return XCTFail("missing rigidly posed reference") }
+ 629 |         XCTAssertEqual(recovered.count, posed.state.positions.count)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldProductWallReadingsTests.swift:15:13: warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+13 |         let outline = kernel.state.positions.prefix(asset.vertexCount)
+14 |         let left = outline.map(\.x).min()!
+15 |         let right = outline.map(\.x).max()!
+   |             `- warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+16 |         let gap = SelfContactBarrier.activationDistance * 0.5
+17 |         var settings = PhysicsSettings()
+[15/24] Compiling BalloonWorld2Tests LocalFillMaterialReferenceTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:627:13: warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 625 |                  y: s * point.x + c * point.y + 0.1)
+ 626 |         }
+ 627 |         var world = try World(bodies: [posed], configuration: WorldConfiguration(boundaryDrag: .decision270))
+     |             `- warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 628 |         guard let recovered = world.recoveryPose(body: 0) else { return XCTFail("missing rigidly posed reference") }
+ 629 |         XCTAssertEqual(recovered.count, posed.state.positions.count)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldProductWallReadingsTests.swift:15:13: warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+13 |         let outline = kernel.state.positions.prefix(asset.vertexCount)
+14 |         let left = outline.map(\.x).min()!
+15 |         let right = outline.map(\.x).max()!
+   |             `- warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+16 |         let gap = SelfContactBarrier.activationDistance * 0.5
+17 |         var settings = PhysicsSettings()
+[16/24] Compiling BalloonWorld2Tests Q71World2NeckSoftnessTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:627:13: warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 625 |                  y: s * point.x + c * point.y + 0.1)
+ 626 |         }
+ 627 |         var world = try World(bodies: [posed], configuration: WorldConfiguration(boundaryDrag: .decision270))
+     |             `- warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 628 |         guard let recovered = world.recoveryPose(body: 0) else { return XCTFail("missing rigidly posed reference") }
+ 629 |         XCTAssertEqual(recovered.count, posed.state.positions.count)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldProductWallReadingsTests.swift:15:13: warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+13 |         let outline = kernel.state.positions.prefix(asset.vertexCount)
+14 |         let left = outline.map(\.x).min()!
+15 |         let right = outline.map(\.x).max()!
+   |             `- warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+16 |         let gap = SelfContactBarrier.activationDistance * 0.5
+17 |         var settings = PhysicsSettings()
+[17/24] Compiling BalloonWorld2Tests SeedDeferralRetryTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:627:13: warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 625 |                  y: s * point.x + c * point.y + 0.1)
+ 626 |         }
+ 627 |         var world = try World(bodies: [posed], configuration: WorldConfiguration(boundaryDrag: .decision270))
+     |             `- warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 628 |         guard let recovered = world.recoveryPose(body: 0) else { return XCTFail("missing rigidly posed reference") }
+ 629 |         XCTAssertEqual(recovered.count, posed.state.positions.count)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldProductWallReadingsTests.swift:15:13: warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+13 |         let outline = kernel.state.positions.prefix(asset.vertexCount)
+14 |         let left = outline.map(\.x).min()!
+15 |         let right = outline.map(\.x).max()!
+   |             `- warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+16 |         let gap = SelfContactBarrier.activationDistance * 0.5
+17 |         var settings = PhysicsSettings()
+[18/24] Compiling BalloonWorld2Tests WorldConstructionSmokeTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:627:13: warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 625 |                  y: s * point.x + c * point.y + 0.1)
+ 626 |         }
+ 627 |         var world = try World(bodies: [posed], configuration: WorldConfiguration(boundaryDrag: .decision270))
+     |             `- warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 628 |         guard let recovered = world.recoveryPose(body: 0) else { return XCTFail("missing rigidly posed reference") }
+ 629 |         XCTAssertEqual(recovered.count, posed.state.positions.count)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldProductWallReadingsTests.swift:15:13: warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+13 |         let outline = kernel.state.positions.prefix(asset.vertexCount)
+14 |         let left = outline.map(\.x).min()!
+15 |         let right = outline.map(\.x).max()!
+   |             `- warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+16 |         let gap = SelfContactBarrier.activationDistance * 0.5
+17 |         var settings = PhysicsSettings()
+[19/24] Compiling BalloonWorld2Tests WorldLocalFillGasWorkDiagnosticTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:627:13: warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 625 |                  y: s * point.x + c * point.y + 0.1)
+ 626 |         }
+ 627 |         var world = try World(bodies: [posed], configuration: WorldConfiguration(boundaryDrag: .decision270))
+     |             `- warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 628 |         guard let recovered = world.recoveryPose(body: 0) else { return XCTFail("missing rigidly posed reference") }
+ 629 |         XCTAssertEqual(recovered.count, posed.state.positions.count)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldProductWallReadingsTests.swift:15:13: warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+13 |         let outline = kernel.state.positions.prefix(asset.vertexCount)
+14 |         let left = outline.map(\.x).min()!
+15 |         let right = outline.map(\.x).max()!
+   |             `- warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+16 |         let gap = SelfContactBarrier.activationDistance * 0.5
+17 |         var settings = PhysicsSettings()
+[20/24] Compiling BalloonWorld2Tests WorldLocalFillIntegrationTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:627:13: warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 625 |                  y: s * point.x + c * point.y + 0.1)
+ 626 |         }
+ 627 |         var world = try World(bodies: [posed], configuration: WorldConfiguration(boundaryDrag: .decision270))
+     |             `- warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 628 |         guard let recovered = world.recoveryPose(body: 0) else { return XCTFail("missing rigidly posed reference") }
+ 629 |         XCTAssertEqual(recovered.count, posed.state.positions.count)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldProductWallReadingsTests.swift:15:13: warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+13 |         let outline = kernel.state.positions.prefix(asset.vertexCount)
+14 |         let left = outline.map(\.x).min()!
+15 |         let right = outline.map(\.x).max()!
+   |             `- warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+16 |         let gap = SelfContactBarrier.activationDistance * 0.5
+17 |         var settings = PhysicsSettings()
+[21/24] Compiling BalloonWorld2Tests WorldProductWallReadingsTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:627:13: warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 625 |                  y: s * point.x + c * point.y + 0.1)
+ 626 |         }
+ 627 |         var world = try World(bodies: [posed], configuration: WorldConfiguration(boundaryDrag: .decision270))
+     |             `- warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 628 |         guard let recovered = world.recoveryPose(body: 0) else { return XCTFail("missing rigidly posed reference") }
+ 629 |         XCTAssertEqual(recovered.count, posed.state.positions.count)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldProductWallReadingsTests.swift:15:13: warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+13 |         let outline = kernel.state.positions.prefix(asset.vertexCount)
+14 |         let left = outline.map(\.x).min()!
+15 |         let right = outline.map(\.x).max()!
+   |             `- warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+16 |         let gap = SelfContactBarrier.activationDistance * 0.5
+17 |         var settings = PhysicsSettings()
+[21/25] Write Objects.LinkFileList
+[22/25] Linking BalloonSpace
+[23/26] Applying BalloonSpace
+[24/26] Write Objects.LinkFileList
+[25/26] Linking BalloonSpacePackageTests
+Build complete! (17.69s)
+Test Suite 'Selected tests' started at 2026-09-28 04:12:02.618.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-28 04:12:02.621.
+Test Suite 'WorldLocalFillIntegrationTests' started at 2026-09-28 04:12:02.621.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82FirstChargeFrozenMaterialFeedbackWhenRequested]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82FirstChargeFrozenMaterialFeedbackWhenRequested]' passed (48.030 seconds).
+Test Suite 'WorldLocalFillIntegrationTests' passed at 2026-09-28 04:12:50.651.
+	 Executed 1 test, with 0 failures (0 unexpected) in 48.030 (48.030) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-28 04:12:50.651.
+	 Executed 1 test, with 0 failures (0 unexpected) in 48.030 (48.030) seconds
+Test Suite 'Selected tests' passed at 2026-09-28 04:12:50.651.
+	 Executed 1 test, with 0 failures (0 unexpected) in 48.030 (48.033) seconds
+Q82_FIRST_CHARGE_FEEDBACK n0=0.007848249426239781 n1=0.00815083563585355 anchor=1 baselineSolverMaxFillDifference=0.0 baselineEvent=0.0016769096834038794 baselineTransportDissipation=1.4229924817644695e-05 baselineSourcePressure=1.1401298633562182 materialPressureMin=-17.07359551306794 materialPressureMax=170.56751247449117
+Q82_FIRST_CHARGE_FAST_REFERENCE maxPressureDifference=4.3367975877117715e-11 fastPressureMin=-20.505181461062843 fastPressureMax=218.0148688030268
+Q82_FIRST_CHARGE_PREPHYSICS radius=0.025 result=solved eventAtOriginalAcceptedPose=0.0001537408118904401 maxFillChange=0.025000000000000022 pressureMin=-20.505181461062843 pressureMax=218.0148688030051 maxPressureDifference=47.44735632851393 graphResidual=6.938893903907228e-17 transportDissipation=5.9914423965979095e-06 triangleResidual=2.2020806987523362e-16
+Q82_FIRST_CHARGE_FEEDBACK factor=0.001 result=solved eventAtFrozenPose=0.0014874009225493187 maxFillChange=0.09674919571783724 fillMin=0.030000529504368288 fillMax=0.501089488969729 transportDissipation=1.3631483787355898e-05 sourcePressure=1.1346599073541688 areaResidual=1.0479702045362368e-12 triangleBracketOK=true triangleResidual=0.0
+Q82_FIRST_CHARGE_FEEDBACK factor=0.005 result=solved eventAtFrozenPose=0.0009578821650566552 maxFillChange=0.39928944903522734 fillMin=0.030794024010296808 fillMax=0.5013204371987701 transportDissipation=1.1635244740423882e-05 sourcePressure=1.1133995652755477 areaResidual=0.0 triangleBracketOK=true triangleResidual=0.0
+Q82_FIRST_CHARGE_FEEDBACK factor=0.01 result=solved eventAtFrozenPose=0.0005018383416297177 maxFillChange=0.49920275989643537 fillMin=0.0 fillMax=0.5015286940829855 transportDissipation=9.63571320642788e-06 sourcePressure=1.0879705815236118 areaResidual=1.0702112195936354e-13 triangleBracketOK=true triangleResidual=2.2020806987523362e-16
+Q82_FIRST_CHARGE_FEEDBACK factor=0.025 result=solved eventAtFrozenPose=6.114636812243801e-05 maxFillChange=0.49920275989643537 fillMin=0.0 fillMax=0.5020631886455804 transportDissipation=6.813950943526693e-06 sourcePressure=1.0259803429510144 areaResidual=3.42639352564466e-11 triangleBracketOK=true triangleResidual=4.4041613975046724e-16
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
