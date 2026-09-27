@@ -993,8 +993,8 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         let ordinary = ProcessInfo.processInfo.environment["P3LF_Q82_ORDINARY_SNAPSHOT"] == "1"
         let noInput = ProcessInfo.processInfo.environment["P3LF_Q82_NO_INPUT_SNAPSHOT"] == "1"
         let pieceCount = ProcessInfo.processInfo.environment["P3LF_Q82_SNAPSHOT_PIECES"].flatMap(Int.init) ?? 120
-        guard pieceCount == 60 || pieceCount == 120 else {
-            return XCTFail("P3LF_Q82_SNAPSHOT_PIECES must be 60 or 120")
+        guard pieceCount == 1 || pieceCount == 60 || pieceCount == 120 else {
+            return XCTFail("P3LF_Q82_SNAPSHOT_PIECES must be 1, 60 or 120")
         }
         let (asset, map) = try fixture(directory: URL(fileURLWithPath: assetPath).appendingPathComponent("notes"),
                                        shape: "notes", timeScaledTransport: true, physicalScale: scale)
@@ -1044,11 +1044,27 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                 return sum + (position.x * velocity.y - position.y * velocity.x) / state.inverseMasses[index]
             }
             let kinetic = indices.reduce(0.0) { $0 + 0.5 * state.velocities[$1].lengthSquared / state.inverseMasses[$1] }
-            record("Q82_MOMENTUM piece=\(piece) mass=\(mass) centerX=\(center.x) centerY=\(center.y) linearX=\(linear.x) linearY=\(linear.y) angular=\(angular) kinetic=\(kinetic)")
+            let stored = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
+            record("Q82_MOMENTUM piece=\(piece) mass=\(mass) centerX=\(center.x) centerY=\(center.y) linearX=\(linear.x) linearY=\(linear.y) angular=\(angular) kinetic=\(kinetic) stored=\(stored)")
         }
         var snapshots: [[String: Any]] = [snapshot(piece: 0)]
         record("Q82_PRODUCT_BEGIN shape=notes physicalScale=\(scale) path=\(ordinary ? "ordinary" : "local") input=\(noInput ? "none" : "gasRamp") startFill=0.05 pieces=\(pieceCount)")
         recordMomentum(piece: 0)
+        if let initial = world.localFills[0]?.state.fill {
+            let cell = try XCTUnwrap(world.gas.cell(0))
+            let triangles = map.materialTriangleFill(initial, target: cell.map.state(moles: cell.moles).targetArea)
+            record("Q82_INITIAL minFill=\(initial.min() ?? .nan) maxFill=\(initial.max() ?? .nan) triangleDelta=\(triangles.delta)")
+            if pieceCount == 1 && noInput {
+                let target = cell.map.state(moles: cell.moles).targetArea
+                let segment = P3LFSegment(targetArea: target, h: 1.0 / 240.0, mode: .rest)
+                switch map.allocate(try XCTUnwrap(world.localFills[0]).state, segment, diagnostics: true) {
+                case .success((let next, let allocation)):
+                    record("Q82_REST_ALLOC minFill=\(next.fill.min() ?? .nan) maxFill=\(next.fill.max() ?? .nan) dissipation=\(allocation.dissipation) release=\(allocation.release) transportDissipation=\(allocation.transportDissipation) quickCheck=\(allocation.quickCheckHit) residual=\(allocation.residualRelative)")
+                case .failure(let error):
+                    return XCTFail("Q82 direct rest allocation failed: \(error)")
+                }
+            }
+        }
         for piece in 1...pieceCount {
             guard case .committed(let diagnostic) = world.advanceSegment(h: 1.0 / 240.0,
                                                                           gravity: .zero,
@@ -1056,16 +1072,16 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                 record("Q82_PRODUCT_FAILED piece=\(piece)")
                 return XCTFail("Q82 product-size physical step failed at \(piece)")
             }
-            if piece == 60 || piece == 120 {
+            if piece == 1 || piece == 60 || piece == 120 {
                 recordMomentum(piece: piece)
                 let cell = try XCTUnwrap(world.gas.cell(0))
                 if let fills = world.localFills[0]?.state.fill {
                     let target = cell.map.state(moles: cell.moles).targetArea
                     let triangles = map.materialTriangleFill(fills, target: target)
                     XCTAssertTrue(triangles.bracketOK && triangles.residualRelative <= 1e-12)
-                    record("Q82_PRODUCT piece=\(piece) moles=\(cell.moles) minFill=\(fills.min() ?? .nan) maxFill=\(fills.max() ?? .nan) triangleDelta=\(triangles.delta) triangleResidual=\(triangles.residualRelative) input=\(diagnostic.ledgerInput) localEvent=\(diagnostic.localFillEventWork)")
+                    record("Q82_PRODUCT piece=\(piece) moles=\(cell.moles) minFill=\(fills.min() ?? .nan) maxFill=\(fills.max() ?? .nan) triangleDelta=\(triangles.delta) triangleResidual=\(triangles.residualRelative) stop=\(diagnostic.stopReason) input=\(diagnostic.ledgerInput) localEvent=\(diagnostic.localFillEventWork)")
                 } else {
-                    record("Q82_PRODUCT piece=\(piece) moles=\(cell.moles) uniformFill=\(world.bodies[0].kernel.fill) input=\(diagnostic.ledgerInput) localEvent=\(diagnostic.localFillEventWork)")
+                    record("Q82_PRODUCT piece=\(piece) moles=\(cell.moles) uniformFill=\(world.bodies[0].kernel.fill) stop=\(diagnostic.stopReason) input=\(diagnostic.ledgerInput) localEvent=\(diagnostic.localFillEventWork)")
                 }
                 snapshots.append(snapshot(piece: piece))
             }
