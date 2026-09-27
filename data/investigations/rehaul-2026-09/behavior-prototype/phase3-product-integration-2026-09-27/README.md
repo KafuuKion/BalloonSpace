@@ -1,5 +1,9 @@
 # 2.x产品桥与C2/G、Q80集成检查点（2026-09-27）
 
+## 2026-09-27Q82七形状适配复核
+
+独立Luna提交`3c9095e`的测试已移入当前主线；Package短门3/3，原始日志`math/q82-seven-shapes-package-short.log`。七份Q67资产在边界与内部顶点、三角拓扑、边界环、逐顶点最大颈位移的映射均过；缺少或损坏SSF侧车拒绝。notes在放气、标准、极限三态的单腔气体目标面积与局部充盈面积一致。Q67七份SSF侧车没有`bandSides`和`u_B`，本次没证明Q74颈部加腰资产上的分区，也没证明真实World逐段气流或产品形态。
+
 ## 2026-09-27Q82生产资产适配
 
 独立分支`cab6583`已证明真实notes资产映射；当前主线把其`P3LFAssetAdapter`源码移入`BalloonWorld2`模块。原型`LFAssets.swift`和`run-gates.sh`与本主线历史版本有冲突，未整份合并。`BalloonMeshAsset`的边界点顺序保持原三态，内部点按均值权重行序生成，三角索引只允许逆时针标准化；SSF颈框、参考伸长与最大颈位移缺失均报错。Package编译通过，Package定向门1/1核对真实notes的96个边界点、82个内部点、258个三角形及缺SSF拒绝，日志`math/q82-package-asset-adapter-short.log`。最大颈位移仍须从同一mesh JSON补充解码，尚无七形状逐个核对、World区域状态或Kernel逐段局部参考接线，不构成P3-D2a验收。
