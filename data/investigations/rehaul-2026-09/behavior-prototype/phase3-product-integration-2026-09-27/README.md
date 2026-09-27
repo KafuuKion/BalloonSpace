@@ -1,5 +1,9 @@
 # 2.x产品桥与C2/G、Q80集成检查点（2026-09-27）
 
+## 2026-09-27Q82生产资产适配
+
+独立分支`cab6583`已证明真实notes资产映射；当前主线把其`P3LFAssetAdapter`源码移入`BalloonWorld2`模块。原型`LFAssets.swift`和`run-gates.sh`与本主线历史版本有冲突，未整份合并。`BalloonMeshAsset`的边界点顺序保持原三态，内部点按均值权重行序生成，三角索引只允许逆时针标准化；SSF颈框、参考伸长与最大颈位移缺失均报错。Package编译通过，Package定向门1/1核对真实notes的96个边界点、82个内部点、258个三角形及缺SSF拒绝，日志`math/q82-package-asset-adapter-short.log`。最大颈位移仍须从同一mesh JSON补充解码，尚无七形状逐个核对、World区域状态或Kernel逐段局部参考接线，不构成P3-D2a验收。
+
 ## 2026-09-27环境气压、介质与重力接线
 
 固定场景的`applySettings`预检现允许环境气压、介质与重力变更，并在候选World的同一输入时刻经`setEnvironment`安排有效时长至少0.5s的过渡。环境密度从已登记的内置或自定义介质及目标气压求出；液体水只允许作为环境介质。更改普通气体设置时，`setGasSettings`保留当前已提交环境气压及密度，避免注册后直接覆写环境。真实round新增短门检查零时间命令、首个物理段后的快照压力变化，以及过渡未完时再改充气量仍可提交；相邻`FixedSceneFrameTests|World2BackendCandidateTests`合计50/50，原始日志`math/world2-environment-adjacent-short.log`。出生时标准摩尔数是固定基准，不能用它的变化验证环境过渡。未完成全局柔软度、Q71逐球颈部与球皮外力接线，也未进行App画面或全量红控验收。
