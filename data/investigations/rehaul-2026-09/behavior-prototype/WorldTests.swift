@@ -13387,6 +13387,272 @@ private func testEF1FrozenPerParticleMass() throws {
     print("EF1 frozenVolume=\(snapshotVolume) ordinaryVolume=\(ordinaryVolume) inertialGain=\(inertial - inertialBefore) weightGain=\(weight - weightBefore) gasMassGain=\(gasMassGain)")
 }
 
+// MARK: C4-C6 shared nozzle contact exception
+
+private func sharedRoundNozzleFixture() throws -> (ProbeAsset, Kernel, Kernel, WorldSharedNozzle) {
+    let asset = try loadAsset("round")
+    let root = (asset.normal[asset.rootPair.0] + asset.normal[asset.rootPair.1]) / 2.0
+    let knot = (asset.normal[asset.knotPair.0] + asset.normal[asset.knotPair.1]) / 2.0
+    // Opposite-facing bodies with necks overlapping from root to knot and their main lobes on opposite sides.
+    let opposite = asset.materialNormal.map { knot - ($0 - root) }
+    let a = try assetKernel(asset)
+    let b = try assetKernel(asset, positions: opposite)
+    let nozzle = asset.raw.throats.first { $0.isNozzle && $0.name == asset.raw.nozzle.regionName }!
+    let node = WorldSharedNozzle(members: [0, 1].map {
+        WorldSharedNozzleMember(body: $0, nozzleVertices: nozzle.vertexIDs, lips: asset.lipPair)
+    })
+    return (asset, a, b, node)
+}
+
+/// Preserve the earlier C4-C6 geometry as a historical comparison: its second knot reaches the first neck.
+private func historicalSharedNozzleConfig() -> WorldConfiguration {
+    var config = WorldConfiguration(boundaryDrag: .decision270)
+    config.sharedNozzleContainment = .endChordCap
+    return config
+}
+
+private func testC4SharedNozzleRound() throws {
+    let (_, a, b, node) = try sharedRoundNozzleFixture()
+    var rejected = false
+    do { _ = try World(bodies: [a, b], configuration: WorldConfiguration(boundaryDrag: .decision270)) }
+    catch WorldInputError.boundariesIntersect { rejected = true }
+    try expect(rejected, "C4: unbound overlapping necks must be rejected")
+    let world = try World(bodies: [a, b], configuration: historicalSharedNozzleConfig(), sharedNozzles: [node])
+    let excluded = world.nozzleExclusions[0]!
+    try expect(excluded.edges.count > node.members[0].nozzleVertices.count - 1, "C4: both sides must extend past the throat")
+    let ring = a.reference.rings[0].indices
+    var exemptCrossings = 0, ordinaryCrossings = 0
+    for i in ring.indices {
+        for j in ring.indices where Geometry.segmentsIntersect(
+            a.state.positions[ring[i]], a.state.positions[ring[(i + 1) % ring.count]],
+            b.state.positions[ring[j]], b.state.positions[ring[(j + 1) % ring.count]]
+        ) {
+            if world.nozzleExclusions[0]!.edges.contains(i) && world.nozzleExclusions[1]!.edges.contains(j) {
+                exemptCrossings += 1
+            } else { ordinaryCrossings += 1 }
+        }
+    }
+    try expect(exemptCrossings > 0 && ordinaryCrossings == 0, "C4: fixture must cross only in the excluded blocks: exempt=\(exemptCrossings) ordinary=\(ordinaryCrossings)")
+    let layout = world.makeLayout(bodyIndices: [0, 1])
+    let positions = world.islandPositions(layout: layout, bodyPositions: [a.state.positions, b.state.positions])
+    let energy = world.crossContact(layout: layout, positions: positions, first: 0, second: 1).energy
+    let block = world.bodyPairBlock(0, 1, positions: [a.state.positions, b.state.positions]).block
+    let endViolation = world.endStateViolation([a.state.positions, b.state.positions])
+    let ccd = world.earliestContactFraction(layout: layout, positions: positions, displacements: Array(repeating: .zero, count: positions.count))
+    try expect(energy.isFinite && block == nil && endViolation == nil && ccd == nil, "C4: overlapping excluded necks must have finite energy, legal acceptance and no CCD event: E=\(energy) block=\(String(describing: block)) end=\(String(describing: endViolation)) ccd=\(String(describing: ccd))")
+    var frictionConfiguration = historicalSharedNozzleConfig()
+    frictionConfiguration.balloonFriction = 0.5
+    let frictionWorld = try World(bodies: [a, b], configuration: frictionConfiguration, sharedNozzles: [node])
+    let friction = frictionWorld.frictionFrames(x0: [a.state.positions, b.state.positions], external: [])
+    try expect(friction.filter { $0.kind == .cross }.isEmpty, "C4: excluded neck overlap must make no cross friction frames")
+    print("C4 excludedEdges=\(excluded.edges.count) exemptCrossings=\(exemptCrossings) ordinaryCrossings=\(ordinaryCrossings) lipWidth=\((a.reference.restPositions[node.members[0].lips.0] - a.reference.restPositions[node.members[0].lips.1]).length) E=\(energy) frictionRows=0 ccd=nil")
+}
+
+private func testC2KnotTrianglesCannotEnterPartnerNeck() throws {
+    let (asset, a, oldB, node) = try sharedRoundNozzleFixture()
+    var config = WorldConfiguration(boundaryDrag: .decision270)
+    config.sharedNozzleContainment = .knotProtectedCap
+    var rejected = false
+    do { _ = try World(bodies: [a, oldB], configuration: config, sharedNozzles: [node]) }
+    catch WorldInputError.boundariesIntersect { rejected = true }
+    try expect(rejected, "C2K: old root-to-knot overlap must be rejected when a knot enters the partner's neck")
+    let knot = (asset.normal[asset.knotPair.0] + asset.normal[asset.knotPair.1]) / 2.0
+    let opposite = asset.materialNormal.map { knot - ($0 - knot) }
+    let aligned = try assetKernel(asset, positions: opposite)
+    let valid = try World(bodies: [a, aligned], configuration: config, sharedNozzles: [node])
+    let pair = [a.state.positions, aligned.state.positions]
+    try expect(valid.bodyPairBlock(0, 1, positions: pair).block == nil,
+               "C2K: aligned knot-to-knot overlap must remain legal")
+    let sourceMask = valid.nozzleExclusions[1]!, targetMask = valid.nozzleExclusions[0]!
+    var intrusion: (shift: Vec2, positions: [[Vec2]])? = nil
+    for step in 1...60 {
+        let shift = Vec2(x: 0, y: Double(step) * 0.0005)
+        let moved = aligned.state.positions.map { $0 + shift }
+        if World.knotOverlapsBodyOrNeck(knot: sourceMask, knotPositions: moved,
+                                        target: targetMask, targetPositions: a.state.positions) {
+            intrusion = (shift, [a.state.positions, moved])
+            break
+        }
+    }
+    try expect(intrusion != nil, "C2K: translation must exercise a knot entering the partner's neck")
+    let layout = valid.makeLayout(bodyIndices: [0, 1])
+    let packed = valid.islandPositions(layout: layout, bodyPositions: pair)
+    var displacement = Array(repeating: Vec2.zero, count: packed.count)
+    for i in layout.particleOffsets[1]..<(layout.particleOffsets[1] + layout.particleCounts[1]) {
+        displacement[i] = intrusion!.shift
+    }
+    let ccd = valid.knotBodyNeckContactFraction(layout: layout, positions: packed, displacements: displacement)
+    try expect(valid.bodyPairIntersects(0, 1, positions: intrusion!.positions) && ccd != nil && ccd! < 1,
+               "C2K: knot-neck intrusion must be rejected at the endpoint and detected before it by CCD")
+    print("C2K oldRootToKnot=rejected alignedKnotToKnot=legal firstTranslation=\(intrusion!.shift.y)m CCD=\(ccd!)")
+}
+
+private func sharedNozzleBoundaryPerturbations(_ samples: Int) throws {
+    let (_, a, b, node) = try sharedRoundNozzleFixture()
+    let world = try World(bodies: [a, b], configuration: historicalSharedNozzleConfig(), sharedNozzles: [node])
+    let layout = world.makeLayout(bodyIndices: [0, 1])
+    var random = LCG(state: 58)
+    var legal = 0, blocked = 0, crossings = 0
+    for _ in 0..<samples {
+        let shift = Vec2(x: (random.next() - 0.5) * 0.06, y: (random.next() - 0.5) * 0.06)
+        let trialB = b.state.positions.map { $0 + shift }
+        let pair = [a.state.positions, trialB]
+        let crossing = world.bodyPairIntersects(0, 1, positions: pair)
+        let block = world.bodyPairBlock(0, 1, positions: pair).block
+        let positions = world.islandPositions(layout: layout, bodyPositions: pair)
+        let ccd = world.earliestContactFraction(layout: layout, positions: positions, displacements: Array(repeating: .zero, count: positions.count))
+        if crossing {
+            blocked += 1
+            crossings += 1
+            try expect(block == .boundariesIntersect && ccd == 0.0, "C5: nonexempt crossing must be rejected by acceptance and CCD")
+        } else if block == nil {
+            legal += 1
+            try expect(ccd == nil, "C5: excluded-only neck overlap must not trigger CCD")
+        } else {
+            blocked += 1
+            try expect(block == .materialContainment || block == .touching, "C5: noncrossing rejection must be containment or touching")
+        }
+    }
+    try expect(legal > 0 && crossings > 0, "C5: perturbations must exercise both sides of the edge exception")
+    print("C5 perturbations=\(samples) legal=\(legal) blocked=\(blocked) crossings=\(crossings)")
+}
+
+private func testC5SharedNozzleBoundaryShort() throws { try sharedNozzleBoundaryPerturbations(24) }
+private func testC5SharedNozzleBoundary() throws { try sharedNozzleBoundaryPerturbations(1000) }
+
+/// Frozen geometry comparison for the two unresolved C.2 containment readings. This is not a dynamic acceptance gate.
+private func testC5SharedNozzleContainmentCandidates() throws {
+    let (_, a, b, node) = try sharedRoundNozzleFixture()
+    var capConfig = WorldConfiguration(boundaryDrag: .decision270)
+    capConfig.sharedNozzleContainment = .endChordCap
+    var pathsConfig = capConfig
+    pathsConfig.sharedNozzleContainment = .excludedPaths
+    let cap = try World(bodies: [a, b], configuration: capConfig, sharedNozzles: [node])
+    let paths = try World(bodies: [a, b], configuration: pathsConfig, sharedNozzles: [node])
+    let initial = [a.state.positions, b.state.positions]
+    try expect(cap.bodyPairBlock(0, 1, positions: initial).block == nil
+               && paths.bodyPairBlock(0, 1, positions: initial).block == nil,
+               "C5d: both candidates must admit the bound-neck fixture")
+    var capLegal = 0, pathsLegal = 0, ordinaryCrossings = 0, pathsOnly = 0
+    var best: (distance: Double, shift: Vec2, pair: [[Vec2]])? = nil
+    for ix in -20...20 {
+        for iy in -20...20 {
+            let shift = Vec2(x: Double(ix) * 0.0015, y: Double(iy) * 0.0015)
+            let pair = [a.state.positions, b.state.positions.map { $0 + shift }]
+            if cap.bodyPairIntersects(0, 1, positions: pair) { ordinaryCrossings += 1; continue }
+            let capContains = cap.bodyContainsNonexemptVertex(source: 0, target: 1, positions: pair)
+                || cap.bodyContainsNonexemptVertex(source: 1, target: 0, positions: pair)
+            let pathsContains = paths.bodyContainsNonexemptVertex(source: 0, target: 1, positions: pair)
+                || paths.bodyContainsNonexemptVertex(source: 1, target: 0, positions: pair)
+            if !capContains { capLegal += 1 }
+            if !pathsContains { pathsLegal += 1 }
+            if capContains && !pathsContains {
+                pathsOnly += 1
+                if best == nil || shift.length < best!.distance { best = (shift.length, shift, pair) }
+            }
+        }
+    }
+    try expect(pathsLegal >= capLegal && pathsOnly == pathsLegal - capLegal,
+               "C5d: path-only inclusion must be a superset of end-chord inclusion")
+    try expect(capLegal > 0, "C5d: grid must retain legitimate excluded-neck overlap")
+    print("C5d translations=1681 ordinaryCrossings=\(ordinaryCrossings) capLegal=\(capLegal) pathsLegal=\(pathsLegal) pathsOnly=\(pathsOnly) nearestTranslation=\(String(describing: best?.shift))")
+    // Narrow and extend only the second body's four nozzle-tip boundary vertices toward the first body's ordinary
+    // material. Its two root endpoints and body stay fixed. This gives a frozen local protrusion through the neck opening.
+    var minimal: (extensionLength: Double, pair: [[Vec2]])? = nil
+    var extensionCrossings = 0
+    var extensionChecks = 0
+    let rootCenterX = 0.5 * (b.state.positions[93].x + b.state.positions[2].x)
+    func extendedPair(_ extensionLength: Double) -> [[Vec2]] {
+        var trialB = b.state.positions
+        for vertex in [94, 95, 0, 1] {
+            trialB[vertex].x = rootCenterX + 0.5 * (trialB[vertex].x - rootCenterX)
+            trialB[vertex].y += extensionLength
+        }
+        return [a.state.positions, trialB]
+    }
+    for step in 1...100 {
+        let extensionLength = Double(step) * 0.0005
+        let pair = extendedPair(extensionLength)
+        extensionChecks += 1
+        if cap.bodyPairIntersects(0, 1, positions: pair) { extensionCrossings += 1; continue }
+        let capContains = cap.bodyContainsNonexemptVertex(source: 0, target: 1, positions: pair)
+            || cap.bodyContainsNonexemptVertex(source: 1, target: 0, positions: pair)
+        let pathsContains = paths.bodyContainsNonexemptVertex(source: 0, target: 1, positions: pair)
+            || paths.bodyContainsNonexemptVertex(source: 1, target: 0, positions: pair)
+        if capContains && !pathsContains { minimal = (extensionLength, pair); break }
+    }
+    print("C5d extensionChecks=\(extensionChecks) ordinaryCrossings=\(extensionCrossings) firstDifference=\(String(describing: minimal?.extensionLength))")
+    try expect(minimal != nil, "C5d: the frozen neck-tip extension must expose the containment difference")
+    let example = minimal!
+    let capBlock = cap.bodyPairBlock(0, 1, positions: example.pair).block
+    let pathsBlock = paths.bodyPairBlock(0, 1, positions: example.pair).block
+    let targetCap = cap.nozzleExclusions[0]!.cap
+    let deepVertices = cap.nozzleExclusions[1]!.vertices.filter { vertex in
+        let point = example.pair[1][vertex]
+        return World.pointInMaterial(point, rings: a.reference.rings, positions: example.pair[0])
+            && !World.pointInRing(point, indices: targetCap, positions: example.pair[0])
+    }
+    func distanceToCap(_ point: Vec2) -> Double {
+        (0..<targetCap.count).map { i -> Double in
+            let start = example.pair[0][targetCap[i]]
+            let end = example.pair[0][targetCap[(i + 1) % targetCap.count]]
+            let dx = end.x - start.x, dy = end.y - start.y
+            let t = max(0.0, min(1.0, ((point.x - start.x) * dx + (point.y - start.y) * dy) / (dx * dx + dy * dy)))
+            return hypot(point.x - start.x - t * dx, point.y - start.y - t * dy)
+        }.min()!
+    }
+    let maxOutsideCap = deepVertices.map { distanceToCap(example.pair[1][$0]) }.max() ?? 0.0
+    let capEnd = cap.endStateViolation(example.pair)
+    let pathsEnd = paths.endStateViolation(example.pair)
+    let layout = paths.makeLayout(bodyIndices: [0, 1])
+    let packed = paths.islandPositions(layout: layout, bodyPositions: example.pair)
+    let pathsCCD = paths.earliestContactFraction(layout: layout, positions: packed,
+                                                  displacements: Array(repeating: .zero, count: packed.count))
+    try expect(capBlock == .materialContainment && pathsBlock == nil && deepVertices.count > 0,
+               "C5d: the chord candidate must reject a nozzle vertex in ordinary material")
+    try expect(capEnd == .crossBodyIntersection && pathsEnd == nil && pathsCCD == nil,
+               "C5d: the path-only candidate must pass the full end-state and CCD checks while the cap rejects it: cap=\(String(describing: capEnd)) paths=\(String(describing: pathsEnd)) CCD=\(String(describing: pathsCCD))")
+    print("C5d frozenExtension=\(example.extensionLength)m tipVertices=[94,95,0,1] ordinaryCrossingsBefore=\(extensionCrossings) deepNozzleVertices=\(deepVertices.count) maxOutsideCap=\(maxOutsideCap)m capBlock=\(String(describing: capBlock)) pathsBlock=\(String(describing: pathsBlock)) capEnd=\(String(describing: capEnd)) pathsEnd=\(String(describing: pathsEnd)) pathsCCD=\(String(describing: pathsCCD))")
+    let deeperPair = extendedPair(0.03)
+    let deeperVertices = cap.nozzleExclusions[1]!.vertices.filter { vertex in
+        let point = deeperPair[1][vertex]
+        return World.pointInMaterial(point, rings: a.reference.rings, positions: deeperPair[0])
+            && !World.pointInRing(point, indices: targetCap, positions: deeperPair[0])
+    }
+    let deeperOutsideCap = deeperVertices.map { distanceToCap(deeperPair[1][$0]) }.max() ?? 0.0
+    let deeperCrossing = cap.bodyPairIntersects(0, 1, positions: deeperPair)
+    let deeperCapBlock = cap.bodyPairBlock(0, 1, positions: deeperPair).block
+    let deeperPathsBlock = paths.bodyPairBlock(0, 1, positions: deeperPair).block
+    let deeperCapEnd = cap.endStateViolation(deeperPair)
+    let deeperPathsEnd = paths.endStateViolation(deeperPair)
+    let deeperPacked = paths.islandPositions(layout: layout, bodyPositions: deeperPair)
+    let deeperPathsCCD = paths.earliestContactFraction(layout: layout, positions: deeperPacked,
+                                                       displacements: Array(repeating: .zero, count: deeperPacked.count))
+    try expect(!deeperCrossing && deeperVertices.count == 4 && deeperOutsideCap > 0.01
+               && deeperCapBlock == .materialContainment && deeperPathsBlock == nil
+               && deeperCapEnd == .crossBodyIntersection && deeperPathsEnd == nil && deeperPathsCCD == nil,
+               "C5d: the deeper frozen penetration must remain a real candidate difference")
+    print("C5d deeperExtension=0.03m ordinaryCrossing=\(deeperCrossing) deepNozzleVertices=\(deeperVertices.count) maxOutsideCap=\(deeperOutsideCap)m capBlock=\(String(describing: deeperCapBlock)) pathsBlock=\(String(describing: deeperPathsBlock)) capEnd=\(String(describing: deeperCapEnd)) pathsEnd=\(String(describing: deeperPathsEnd)) pathsCCD=\(String(describing: deeperPathsCCD))")
+}
+
+private func testC6ThirdBodyTouchesNozzle() throws {
+    let (asset, a, b, node) = try sharedRoundNozzleFixture()
+    let center = (asset.normal[asset.lipPair.0] + asset.normal[asset.lipPair.1]) / 2.0
+    let third = try layerDisc(center: center + Vec2(x: 0.045, y: 0.0), radius: 0.004)
+    let world = try World(bodies: [a, b, third], configuration: historicalSharedNozzleConfig(), sharedNozzles: [node])
+    let layout = world.makeLayout(bodyIndices: [0, 1, 2])
+    let start = [a.state.positions, b.state.positions, third.state.positions]
+    let positions = world.islandPositions(layout: layout, bodyPositions: start)
+    var displacement = Array(repeating: Vec2.zero, count: positions.count)
+    for q in layout.bodySources[2] { displacement[q] = Vec2(x: -0.045, y: 0.0) }
+    let ccd = world.earliestContactFraction(layout: layout, positions: positions, displacements: displacement)
+    try expect(ccd != nil && ccd! > 0.0 && ccd! < 1.0, "C6: ordinary third body must hit bound member's neck: \(String(describing: ccd))")
+    let thirdInside = third.state.positions.map { $0 + Vec2(x: -0.045, y: 0.0) }
+    let block = world.bodyPairBlock(0, 2, positions: [a.state.positions, b.state.positions, thirdInside]).block
+    try expect(block != nil, "C6: third body must not inherit the shared-node exception")
+    print("C6 thirdBodyCCD=\(ccd!) block=\(String(describing: block))")
+}
+
 @main
 private enum WorldTestMain {
     static func main() {
@@ -13471,6 +13737,12 @@ private enum WorldTestMain {
             ("C1 different layers do not interact", testC1LayersDoNotInteract),
             ("C2 body pair deferral, separation and admission", testC2BodyPairDeferral),
             ("C3 exclusion releases the pair potential", testC3ExclusionReleases),
+            ("C4 shared nozzle round overlap", testC4SharedNozzleRound),
+            ("C2K knot triangles cannot enter partner neck", testC2KnotTrianglesCannotEnterPartnerNeck),
+            ("C5s shared nozzle short boundary perturbations", testC5SharedNozzleBoundaryShort),
+            ("C5d shared nozzle containment candidate comparison", testC5SharedNozzleContainmentCandidates),
+            ("C5 shared nozzle 1000 boundary perturbations", testC5SharedNozzleBoundary),
+            ("C6 third body contacts a shared nozzle", testC6ThirdBodyTouchesNozzle),
             ("C7 separation potential in the World: closed form, derivatives, rows", testC7SeparationPotentialInWorld),
             ("C8 excluded and deferred pairs stay out of CCD, acceptance and stored energy", testC8ExcludedAndDeferredPairsStayOut),
             ("C9 transition ledger: closed forms and closure", testC9TransitionLedger),

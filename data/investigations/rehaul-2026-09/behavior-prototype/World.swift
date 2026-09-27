@@ -318,6 +318,8 @@ struct WorldConfiguration {
     /// window's polygon (design C.2, H.2 "返回后仍重叠的对由E_sep推出", HD5). false keeps the P3-C1 rule (a deferred window
     /// pair enters no energy, W35).
     var windowSeparation: Bool = false
+    /// P3-C2: the end-chord cap is required; knot material also stays outside the partner's body and neck.
+    var sharedNozzleContainment: WorldSharedNozzleContainment = .knotProtectedCap
     /// Phase 3 H (C4 and C5 of P3-C1): the one-sided separation drive of deferred body pairs; nil keeps the P3-C1 E_sep alone.
     var separationDrive: WorldSeparationDrive?
 }
@@ -590,6 +592,42 @@ enum WorldInputError: Error, Equatable {
     case invalidFriction
     /// `layers` does not have one entry per body.
     case invalidLayers
+    case invalidSharedNozzle
+}
+
+/// A C-b contact exception. `nozzleVertices` is the ordered boundary path of the asset's isNozzle throat,
+/// including the neck, lips and knot. The lip width is measured in the reference geometry, not supplied by a caller.
+struct WorldSharedNozzleMember {
+    let body: Int
+    let nozzleVertices: [Int]
+    let lips: (Int, Int)
+}
+
+struct WorldSharedNozzle {
+    let members: [WorldSharedNozzleMember]
+}
+
+struct WorldNozzleExclusion {
+    /// Edge IDs have the same ring-flattened order as TargetGraph and the body's CCD list.
+    let edges: Set<Int>
+    let vertices: Set<Int>
+    let knotEdges: Set<Int>
+    let knotVertices: Set<Int>
+    /// The excluded boundary path closed by its end chord, used only to localize material-containment exemption.
+    let cap: [Int]
+    /// Knot material is the set of asset triangles whose three vertices belong to nozzle.vertices (P3-E1).
+    let knotTriangles: [[Int]]
+    /// Every other material triangle belongs to the body or neck and must not be entered by another knot triangle.
+    let bodyAndNeckTriangles: [[Int]]
+}
+
+enum WorldSharedNozzleContainment: String {
+    /// Membership in the two members' excluded boundary paths alone exempts a contained source vertex.
+    case excludedPaths
+    /// The contained source must also lie in the target's nozzle path closed by its end chord.
+    case endChordCap
+    /// The end-chord cap, with knot material forbidden from overlapping the partner's body or neck triangles.
+    case knotProtectedCap
 }
 
 enum WorldStopReason: String {
@@ -1032,6 +1070,8 @@ struct IslandLayout {
     /// Body ring edges and polyline edges; window edges are tested separately behind the SDF broad phase.
     let ccdEdges: [(i0: Int, i1: Int)]
     let ccdOwners: [Int]
+    let ccdNozzleExcluded: [Bool]
+    let ccdNozzleKnot: [Bool]
     /// Every body ring edge in island index space and its local body.
     let bodyEdges: [(i0: Int, i1: Int)]
     let bodyEdgeOwners: [Int]
@@ -1157,6 +1197,9 @@ struct World {
     /// every transition in order. A pair is excluded while its filter fails, deferred while the filter holds and it is not
     /// admitted, admitted otherwise (`WorldPairState`); admitted implies the filter holds. Written with the body state.
     private(set) var pairFilter: WorldPairFilter
+    /// A body belongs to at most one shared nozzle. These masks are immutable during C-b; G will command node changes.
+    private(set) var sharedNozzleGroup: [Int?]
+    private(set) var nozzleExclusions: [WorldNozzleExclusion?]
     /// Phase 3 D1 single-cell gas (WorldGas.swift): cells, rate channels, settings and events; written with the body state.
     private(set) var gas = WorldGas()
     /// P3-E1 environment channels (WorldGas.swift `WorldEnvironment`); nil keeps the step's gravity and the gas settings'
@@ -1177,7 +1220,7 @@ struct World {
 
     /// `layers` (default all `.normal`) is the committed layer of every body; the initial state is checked strictly only for
     /// the pairs whose filter holds (a restored state may overlap a body of another layer).
-    init(bodies kernels: [Kernel], configuration: WorldConfiguration = WorldConfiguration(), weightRatios: [Double]? = nil, layers: [WorldLayer]? = nil) throws {
+    init(bodies kernels: [Kernel], configuration: WorldConfiguration = WorldConfiguration(), weightRatios: [Double]? = nil, layers: [WorldLayer]? = nil, sharedNozzles: [WorldSharedNozzle] = []) throws {
         guard configuration.selfContact == .disabled || configuration.selfContact == .boundaryIntegratedBarrier else {
             throw WorldInputError.unsupportedSelfContact
         }
@@ -1219,6 +1262,23 @@ struct World {
         self.inputStartGrabs = kernels.map(\.grab)
         self.hands = HandInputs(holdMode: configuration.inputHoldMode, bodyCount: kernels.count, rotation: configuration.handRotation)
         self.pairFilter = WorldPairFilter(layers: layers ?? Array(repeating: .normal, count: kernels.count))
+        var nozzleGroups = [Int?](repeating: nil, count: kernels.count)
+        var nozzleMasks = [WorldNozzleExclusion?](repeating: nil, count: kernels.count)
+        for (group, node) in sharedNozzles.enumerated() {
+            guard node.members.count >= 2 else { throw WorldInputError.invalidSharedNozzle }
+            for member in node.members {
+                guard kernels.indices.contains(member.body), nozzleGroups[member.body] == nil,
+                      let mask = Self.nozzleExclusion(member, rings: kernels[member.body].reference.rings,
+                                                      reference: kernels[member.body].reference.restPositions,
+                                                      triangles: kernels[member.body].reference.triangleConstraints) else {
+                    throw WorldInputError.invalidSharedNozzle
+                }
+                nozzleGroups[member.body] = group
+                nozzleMasks[member.body] = mask
+            }
+        }
+        self.sharedNozzleGroup = nozzleGroups
+        self.nozzleExclusions = nozzleMasks
         self.retreat = WorldRetreat(bodyCount: kernels.count, seed: configuration.retreat?.seed ?? 0)
         self.quadratures = configuration.obstacles.map {
             KinematicQuadrature(polyline: $0, spacing: configuration.kinematicQuadratureSpacing)
@@ -1483,14 +1543,14 @@ struct World {
         let positions = bodies.map(\.kernel.state.positions)
         for a in bodies.indices {
             for b in bodies.indices where b > a && pairFilter.bodyAdmitted[a][b] {
-                if Self.ringSetsIntersect(bodies[a].kernel.reference.rings, positions[a], bodies[b].kernel.reference.rings, positions[b]) {
+                if bodyPairIntersects(a, b, positions: positions) {
                     throw WorldInputError.boundariesIntersect(first: a, second: b)
                 }
             }
         }
         for a in bodies.indices {
             for b in bodies.indices where b != a && pairFilter.bodyAdmitted[a][b] {
-                if bodies[a].boundaryVertices.contains(where: { Self.pointInMaterial(positions[a][$0], rings: bodies[b].kernel.reference.rings, positions: positions[b]) }) {
+                if bodyContainsNonexemptVertex(source: a, target: b, positions: positions) {
                     throw WorldInputError.materialContainment(inner: a, outer: b)
                 }
             }
@@ -1563,19 +1623,142 @@ struct World {
         return !rings.contains { $0.role == .hole && pointInRing(point, indices: $0.indices, positions: positions) }
     }
 
-    static func ringSetsIntersect(_ first: [Ring], _ firstPositions: [Vec2], _ second: [Ring], _ secondPositions: [Vec2]) -> Bool {
+    /// The nozzle throat is one contiguous path of the outer ring. Extend its two ends by whole boundary edges until
+    /// each extension covers at least the reference lip-to-lip width. Whole edges make the same mask usable by energy,
+    /// CCD, intersection and friction; the overshoot is bounded by one edge of the mesh at each end.
+    static func nozzleExclusion(_ member: WorldSharedNozzleMember, rings: [Ring], reference: [Vec2],
+                                triangles: [TriangleShapeConstraint]) -> WorldNozzleExclusion? {
+        guard let outerIndex = rings.firstIndex(where: { $0.role == .outer }) else { return nil }
+        let ring = rings[outerIndex].indices
+        let nozzle = member.nozzleVertices
+        guard ring.count >= 4, nozzle.count >= 2, nozzle.count < ring.count - 2,
+              Set(nozzle).count == nozzle.count, nozzle.allSatisfy(reference.indices.contains),
+              Set([member.lips.0, member.lips.1]).isSubset(of: Set(nozzle)) else { return nil }
+        let location = Dictionary(uniqueKeysWithValues: ring.enumerated().map { ($0.element, $0.offset) })
+        guard nozzle.allSatisfy({ location[$0] != nil }) else { return nil }
+        var path = nozzle.map { location[$0]! }
+        let count = ring.count
+        if !zip(path, path.dropFirst()).allSatisfy({ ($0 + 1) % count == $1 }) {
+            path.reverse()
+            guard zip(path, path.dropFirst()).allSatisfy({ ($0 + 1) % count == $1 }) else { return nil }
+        }
+        let knotPath = path
+        let width = (reference[member.lips.0] - reference[member.lips.1]).length
+        guard width > 0.0, width.isFinite else { return nil }
+        func edgeLength(_ a: Int, _ b: Int) -> Double { (reference[ring[a]] - reference[ring[b]]).length }
+        var left = 0.0, right = 0.0
+        while left < width && path.count < count - 1 {
+            let previous = (path[0] - 1 + count) % count
+            left += edgeLength(previous, path[0])
+            path.insert(previous, at: 0)
+        }
+        while right < width && path.count < count - 1 {
+            let next = (path[path.count - 1] + 1) % count
+            right += edgeLength(path[path.count - 1], next)
+            path.append(next)
+        }
+        guard left >= width, right >= width, path.count < count - 1 else { return nil }
+        let ringOffset = rings[..<outerIndex].reduce(0) { $0 + $1.indices.count }
+        let edges = Set(path.dropLast().map { ringOffset + $0 })
+        let vertices = Set(path.map { ring[$0] })
+        let knotVertices = Set(nozzle)
+        let knotEdges = Set(knotPath.dropLast().map { ringOffset + $0 })
+        let material = triangles.map { [$0.i0, $0.i1, $0.i2] }
+        let knot = material.filter { $0.allSatisfy(knotVertices.contains) }
+        guard !knot.isEmpty else { return nil }
+        let ordinary = material.filter { !$0.allSatisfy(knotVertices.contains) }
+        return WorldNozzleExclusion(edges: edges, vertices: vertices, knotEdges: knotEdges,
+                                    knotVertices: knotVertices, cap: path.map { ring[$0] },
+                                    knotTriangles: knot, bodyAndNeckTriangles: ordinary)
+    }
+
+    func sharedNozzlePair(_ first: Int, _ second: Int) -> Bool {
+        first != second && sharedNozzleGroup[first] != nil && sharedNozzleGroup[first] == sharedNozzleGroup[second]
+    }
+
+    /// Two candidate readings of the C.2 containment exemption. Every other contact mask remains identical.
+    func bodyContainsNonexemptVertex(source: Int, target: Int, positions: [[Vec2]]) -> Bool {
+        let shared = sharedNozzlePair(source, target)
+        let sourceMask = nozzleExclusions[source]
+        let targetMask = nozzleExclusions[target]
+        return bodies[source].boundaryVertices.contains { vertex in
+            let p = positions[source][vertex]
+            guard Self.pointInMaterial(p, rings: bodies[target].kernel.reference.rings, positions: positions[target]) else { return false }
+            guard shared && sourceMask!.vertices.contains(vertex) else { return true }
+            switch configuration.sharedNozzleContainment {
+            case .excludedPaths:
+                return false
+            case .endChordCap, .knotProtectedCap:
+                return !Self.pointInRing(p, indices: targetMask!.cap, positions: positions[target])
+            }
+        }
+    }
+
+    func bodyPairIntersects(_ first: Int, _ second: Int, positions: [[Vec2]]) -> Bool {
+        let a = nozzleExclusions[first], b = nozzleExclusions[second]
+        let strict = configuration.sharedNozzleContainment == .knotProtectedCap
+        let filter: ((Int, Int) -> Bool)? = sharedNozzlePair(first, second) ? { edgeA, edgeB in
+            if !a!.edges.contains(edgeA) || !b!.edges.contains(edgeB) { return true }
+            return strict && a!.knotEdges.contains(edgeA) != b!.knotEdges.contains(edgeB)
+        } : nil
+        if Self.ringSetsIntersect(bodies[first].kernel.reference.rings, positions[first],
+                                  bodies[second].kernel.reference.rings, positions[second], edgePairAllowed: filter) { return true }
+        guard sharedNozzlePair(first, second), configuration.sharedNozzleContainment == .knotProtectedCap else { return false }
+        return Self.knotOverlapsBodyOrNeck(knot: a!, knotPositions: positions[first], target: b!, targetPositions: positions[second])
+            || Self.knotOverlapsBodyOrNeck(knot: b!, knotPositions: positions[second], target: a!, targetPositions: positions[first])
+    }
+
+    /// Shared knot material may overlap the partner's knot material, but no triangle of it may enter the partner's
+    /// ordinary material, including its neck. Positive-area triangle overlap is tested, so boundary touching is legal.
+    static func knotOverlapsBodyOrNeck(knot: WorldNozzleExclusion, knotPositions: [Vec2],
+                                       target: WorldNozzleExclusion, targetPositions: [Vec2]) -> Bool {
+        for sourceTriangle in knot.knotTriangles {
+            let source = sourceTriangle.map { knotPositions[$0] }
+            let sx0 = source.map(\.x).min()!, sx1 = source.map(\.x).max()!
+            let sy0 = source.map(\.y).min()!, sy1 = source.map(\.y).max()!
+            for targetTriangle in target.bodyAndNeckTriangles {
+                let other = targetTriangle.map { targetPositions[$0] }
+                guard other.map(\.x).min()! < sx1 && sx0 < other.map(\.x).max()!,
+                      other.map(\.y).min()! < sy1 && sy0 < other.map(\.y).max()! else { continue }
+                if Self.triangleInteriorsOverlap(source, other) { return true }
+            }
+        }
+        return false
+    }
+
+    static func triangleInteriorsOverlap(_ first: [Vec2], _ second: [Vec2]) -> Bool {
+        for triangle in [first, second] {
+            for i in 0..<3 {
+                let edge = triangle[(i + 1) % 3] - triangle[i]
+                let axis = edge.perpendicularCCW
+                let margin = 1e-10 * axis.length
+                let a = first.map { Vec2.dot($0, axis) }
+                let b = second.map { Vec2.dot($0, axis) }
+                if a.max()! <= b.min()! + margin || b.max()! <= a.min()! + margin { return false }
+            }
+        }
+        return true
+    }
+
+    static func ringSetsIntersect(_ first: [Ring], _ firstPositions: [Vec2], _ second: [Ring], _ secondPositions: [Vec2],
+                                  edgePairAllowed: ((Int, Int) -> Bool)? = nil) -> Bool {
+        var firstOffset = 0
         for ringA in first {
             for i in ringA.indices.indices {
                 let a = firstPositions[ringA.indices[i]]
                 let b = firstPositions[ringA.indices[(i + 1) % ringA.indices.count]]
+                var secondOffset = 0
                 for ringB in second {
                     for j in ringB.indices.indices {
+                        if let edgePairAllowed, !edgePairAllowed(firstOffset + i, secondOffset + j) { continue }
                         let c = secondPositions[ringB.indices[j]]
                         let d = secondPositions[ringB.indices[(j + 1) % ringB.indices.count]]
                         if Geometry.segmentsIntersect(a, b, c, d) { return true }
                     }
+                    secondOffset += ringB.indices.count
                 }
             }
+            firstOffset += ringA.indices.count
         }
         return false
     }
@@ -1625,6 +1808,8 @@ struct World {
         var bodySourceWeights: [[Double]] = []
         var ccdEdges: [(i0: Int, i1: Int)] = []
         var ccdOwners: [Int] = []
+        var ccdNozzleExcluded: [Bool] = []
+        var ccdNozzleKnot: [Bool] = []
         var bodyEdges: [(i0: Int, i1: Int)] = []
         var bodyEdgeOwners: [Int] = []
         var windowEdges: [(external: Int, edges: [(i0: Int, i1: Int)])] = []
@@ -1637,12 +1822,16 @@ struct World {
             bodyTargets.append(BoundaryIntegratedContact.TargetGraph(rings: rings, particleCount: particleCount))
             bodySources.append(bodies[body].boundaryVertices.map { $0 + offset })
             bodySourceWeights.append(bodies[body].boundaryVertices.map { bodies[body].boundaryWeights[$0] })
+            var bodyEdgeIndex = 0
             for ring in rings {
                 for edge in ring.indices.indices {
                     ccdEdges.append((ring.indices[edge], ring.indices[(edge + 1) % ring.indices.count]))
                     ccdOwners.append(k)
+                    ccdNozzleExcluded.append(nozzleExclusions[body]?.edges.contains(bodyEdgeIndex) ?? false)
+                    ccdNozzleKnot.append(nozzleExclusions[body]?.knotEdges.contains(bodyEdgeIndex) ?? false)
                     bodyEdges.append((ring.indices[edge], ring.indices[(edge + 1) % ring.indices.count]))
                     bodyEdgeOwners.append(k)
+                    bodyEdgeIndex += 1
                 }
             }
         }
@@ -1664,6 +1853,8 @@ struct World {
             for edge in edges {
                 ccdEdges.append(edge)
                 ccdOwners.append(-1 - k)
+                ccdNozzleExcluded.append(false)
+                ccdNozzleKnot.append(false)
             }
         }
         return IslandLayout(
@@ -1687,6 +1878,8 @@ struct World {
             obstacleCornerNodes: obstacleCornerNodes,
             ccdEdges: ccdEdges,
             ccdOwners: ccdOwners,
+            ccdNozzleExcluded: ccdNozzleExcluded,
+            ccdNozzleKnot: ccdNozzleKnot,
             bodyEdges: bodyEdges,
             bodyEdgeOwners: bodyEdgeOwners,
             admitted: bodyIndices.map { body in external.indices.map { pairAdmitted[body][$0] } },
@@ -1761,14 +1954,69 @@ struct World {
             energy: 0.0, gradient: Array(repeating: 0.0, count: layout.dofCount),
             baseGradient: Array(repeating: 0.0, count: layout.dofCount), rows: []
         )
-        Self.accumulate(Self.sourceContact(
-            positions: positions, sources: layout.bodySources[first], weights: layout.bodySourceWeights[first], mu: mu,
-            target: layout.bodyTargets[second], dofByParticle: layout.dofByParticle, dofCount: layout.dofCount
-        ), into: &total)
-        Self.accumulate(Self.sourceContact(
-            positions: positions, sources: layout.bodySources[second], weights: layout.bodySourceWeights[second], mu: mu,
-            target: layout.bodyTargets[first], dofByParticle: layout.dofByParticle, dofCount: layout.dofCount
-        ), into: &total)
+        func addDirection(_ source: Int, _ target: Int) {
+            let sourceBody = layout.bodyIndices[source], targetBody = layout.bodyIndices[target]
+            if !sharedNozzlePair(sourceBody, targetBody) {
+                Self.accumulate(Self.sourceContact(
+                    positions: positions, sources: layout.bodySources[source], weights: layout.bodySourceWeights[source], mu: mu,
+                    target: layout.bodyTargets[target], dofByParticle: layout.dofByParticle, dofCount: layout.dofCount
+                ), into: &total)
+                return
+            }
+            let excludedSources = nozzleExclusions[sourceBody]!.vertices
+            let sourceMask = nozzleExclusions[sourceBody]!
+            let targetMask = nozzleExclusions[targetBody]!
+            let excludedEdges = targetMask.edges
+            let reduced = BoundaryIntegratedContact.TargetGraph(
+                subsetOf: layout.bodyTargets[target],
+                keeping: layout.bodyTargets[target].edges.indices.filter { !excludedEdges.contains($0) },
+                particleCount: layout.particleCount
+            )
+            var regular: [Int] = [], regularWeights: [Double] = []
+            var nozzle: [Int] = [], nozzleWeights: [Double] = []
+            var knot: [Int] = [], knotWeights: [Double] = []
+            for (local, q) in layout.bodySources[source].enumerated() {
+                let vertex = q - layout.particleOffsets[source]
+                if configuration.sharedNozzleContainment == .knotProtectedCap && sourceMask.knotVertices.contains(vertex) {
+                    knot.append(q)
+                    knotWeights.append(layout.bodySourceWeights[source][local])
+                } else if excludedSources.contains(vertex) {
+                    nozzle.append(q)
+                    nozzleWeights.append(layout.bodySourceWeights[source][local])
+                } else {
+                    regular.append(q)
+                    regularWeights.append(layout.bodySourceWeights[source][local])
+                }
+            }
+            Self.accumulate(Self.sourceContact(
+                positions: positions, sources: regular, weights: regularWeights, mu: mu,
+                target: layout.bodyTargets[target], dofByParticle: layout.dofByParticle, dofCount: layout.dofCount
+            ), into: &total)
+            Self.accumulate(Self.sourceContact(
+                positions: positions, sources: nozzle, weights: nozzleWeights, mu: mu,
+                target: configuration.sharedNozzleContainment == .knotProtectedCap
+                    ? BoundaryIntegratedContact.TargetGraph(
+                        subsetOf: layout.bodyTargets[target],
+                        keeping: layout.bodyTargets[target].edges.indices.filter {
+                            !excludedEdges.contains($0) || targetMask.knotEdges.contains($0)
+                        }, particleCount: layout.particleCount)
+                    : reduced,
+                dofByParticle: layout.dofByParticle, dofCount: layout.dofCount
+            ), into: &total)
+            if configuration.sharedNozzleContainment == .knotProtectedCap {
+                let withoutTargetKnot = BoundaryIntegratedContact.TargetGraph(
+                    subsetOf: layout.bodyTargets[target],
+                    keeping: layout.bodyTargets[target].edges.indices.filter { !targetMask.knotEdges.contains($0) },
+                    particleCount: layout.particleCount
+                )
+                Self.accumulate(Self.sourceContact(
+                    positions: positions, sources: knot, weights: knotWeights, mu: mu,
+                    target: withoutTargetKnot, dofByParticle: layout.dofByParticle, dofCount: layout.dofCount
+                ), into: &total)
+            }
+        }
+        addDirection(first, second)
+        addDirection(second, first)
         return total
     }
 
@@ -2019,8 +2267,13 @@ struct World {
         var fraction = BoundaryCCD.earliestContactFraction(
             positions: positions, displacements: displacements,
             edges: layout.ccdEdges, owners: layout.ccdOwners,
-            includeSameOwner: configuration.selfContact != .disabled, ownerPairAllowed: ccdOwnerFilter(layout: layout)
+            includeSameOwner: configuration.selfContact != .disabled, ownerPairAllowed: ccdOwnerFilter(layout: layout),
+            edgePairAllowed: ccdNozzleFilter(layout: layout)
         )
+        if configuration.sharedNozzleContainment == .knotProtectedCap,
+           let knotFraction = knotBodyNeckContactFraction(layout: layout, positions: positions, displacements: displacements) {
+            fraction = min(fraction ?? knotFraction, knotFraction)
+        }
         if !layout.windowEdges.isEmpty {
             for list in windowCCDLists(layout: layout, positions: positions, displacements: displacements, external: external ?? committedExternal) {
                 if let f = BoundaryCCD.earliestContactFraction(positions: positions, displacements: displacements, edges: list.edges, owners: list.owners, includeSameOwner: false) {
@@ -2043,6 +2296,60 @@ struct World {
             }
         }
         return fraction
+    }
+
+    /// The knot/neck boundary inside a material mesh is not an outer-ring edge, so the ordinary boundary CCD cannot
+    /// see a knot triangle pass through it. Test moving knot-triangle edges against non-knot material triangles.
+    func knotBodyNeckContactFraction(layout: IslandLayout, positions: [Vec2], displacements: [Vec2]) -> Double? {
+        func triangle(_ indices: [Int], offset: Int, at fraction: Double) -> [Vec2] {
+            indices.map { positions[$0 + offset] + displacements[$0 + offset] * fraction }
+        }
+        func sweptBox(_ indices: [Int], offset: Int) -> (minX: Double, maxX: Double, minY: Double, maxY: Double) {
+            let points = indices.flatMap { index -> [Vec2] in
+                let i = index + offset
+                return [positions[i], positions[i] + displacements[i]]
+            }
+            return (points.map(\.x).min()!, points.map(\.x).max()!, points.map(\.y).min()!, points.map(\.y).max()!)
+        }
+        var earliest: Double?
+        for a in layout.bodyIndices.indices {
+            for b in layout.bodyIndices.indices where b != a {
+                let source = layout.bodyIndices[a], target = layout.bodyIndices[b]
+                guard pairFilter.bodyAdmitted[source][target], sharedNozzlePair(source, target),
+                      let sourceMask = nozzleExclusions[source], let targetMask = nozzleExclusions[target] else { continue }
+                for knot in sourceMask.knotTriangles {
+                    let sourceBox = sweptBox(knot, offset: layout.particleOffsets[a])
+                    for ordinary in targetMask.bodyAndNeckTriangles {
+                        let targetBox = sweptBox(ordinary, offset: layout.particleOffsets[b])
+                        guard sourceBox.minX <= targetBox.maxX && targetBox.minX <= sourceBox.maxX,
+                              sourceBox.minY <= targetBox.maxY && targetBox.minY <= sourceBox.maxY else { continue }
+                        let first = triangle(knot, offset: layout.particleOffsets[a], at: 0)
+                        let second = triangle(ordinary, offset: layout.particleOffsets[b], at: 0)
+                        if Self.triangleInteriorsOverlap(first, second) { return 0 }
+                        for i in 0..<3 {
+                            for j in 0..<3 {
+                                let u0 = knot[i] + layout.particleOffsets[a]
+                                let u1 = knot[(i + 1) % 3] + layout.particleOffsets[a]
+                                let v0 = ordinary[j] + layout.particleOffsets[b]
+                                let v1 = ordinary[(j + 1) % 3] + layout.particleOffsets[b]
+                                guard let f = BoundaryCCD.firstContactFraction(
+                                    firstStart0: positions[u0], firstStart1: positions[u1],
+                                    firstDisplacement0: displacements[u0], firstDisplacement1: displacements[u1],
+                                    secondStart0: positions[v0], secondStart1: positions[v1],
+                                    secondDisplacement0: displacements[v0], secondDisplacement1: displacements[v1]
+                                ) else { continue }
+                                let after = min(1.0, f + 1e-6)
+                                if Self.triangleInteriorsOverlap(triangle(knot, offset: layout.particleOffsets[a], at: after),
+                                                                 triangle(ordinary, offset: layout.particleOffsets[b], at: after)) {
+                                    earliest = min(earliest ?? f, f)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return earliest
     }
 
     // MARK: Island solve
@@ -2421,7 +2728,12 @@ struct World {
         }
         for a in bodies.indices {
             for b in bodies.indices where b > a && pairFilter.bodyAdmitted[a][b] {
-                if Self.ringSetsIntersect(bodies[a].kernel.reference.rings, positions[a], bodies[b].kernel.reference.rings, positions[b]) {
+                if bodyPairIntersects(a, b, positions: positions) {
+                    return .crossBodyIntersection
+                }
+                if sharedNozzlePair(a, b)
+                    && (bodyContainsNonexemptVertex(source: a, target: b, positions: positions)
+                        || bodyContainsNonexemptVertex(source: b, target: a, positions: positions)) {
                     return .crossBodyIntersection
                 }
             }
@@ -2476,7 +2788,8 @@ struct World {
     func earliestSpaceTimeEvent(layout: IslandLayout, positions: [Vec2], displacements: [Vec2], external: [ExternalFrame]? = nil) -> SpaceTimeEvent? {
         var event = BoundaryCCD.earliestContactEvent(
             positions: positions, displacements: displacements, edges: layout.ccdEdges, owners: layout.ccdOwners,
-            includeSameOwner: configuration.selfContact != .disabled, ownerPairAllowed: ccdOwnerFilter(layout: layout)
+            includeSameOwner: configuration.selfContact != .disabled, ownerPairAllowed: ccdOwnerFilter(layout: layout),
+            edgePairAllowed: ccdNozzleFilter(layout: layout)
         ).map { SpaceTimeEvent(fraction: $0.fraction, point: $0.point, edge0: $0.edge0, edge1: $0.edge1) }
         if !layout.windowEdges.isEmpty {
             for list in windowCCDLists(layout: layout, positions: positions, displacements: displacements, external: external ?? committedExternal) {
@@ -4626,10 +4939,36 @@ extension World {
                 // pair carries E_sep instead of the barrier (design A.3; the frame layout indexes bodies as the World does).
                 for b in layout.bodyIndices.indices where b != a && pairFilter.bodyAdmitted[a][b] && Self.boxesOverlap(boxes[a], boxes[b], margin: h0) {
                     let mu = Self.pairShearModulus(bodies[a].effectiveShearModulusMu2D, bodies[b].effectiveShearModulusMu2D)
+                    let shared = sharedNozzlePair(a, b)
+                    let reduced: BoundaryIntegratedContact.TargetGraph? = shared ? .init(
+                        subsetOf: layout.bodyTargets[b],
+                        keeping: layout.bodyTargets[b].edges.indices.filter { !nozzleExclusions[b]!.edges.contains($0) },
+                        particleCount: layout.particleCount
+                    ) : nil
+                    let targetMask = shared ? nozzleExclusions[b]! : nil
+                    let sourceMask = shared ? nozzleExclusions[a]! : nil
+                    let strict = shared && configuration.sharedNozzleContainment == .knotProtectedCap
+                    let withoutKnot: BoundaryIntegratedContact.TargetGraph? = strict ? .init(
+                        subsetOf: layout.bodyTargets[b],
+                        keeping: layout.bodyTargets[b].edges.indices.filter { !targetMask!.knotEdges.contains($0) },
+                        particleCount: layout.particleCount
+                    ) : nil
+                    let withoutNeck: BoundaryIntegratedContact.TargetGraph? = strict ? .init(
+                        subsetOf: layout.bodyTargets[b],
+                        keeping: layout.bodyTargets[b].edges.indices.filter {
+                            !targetMask!.edges.contains($0) || targetMask!.knotEdges.contains($0)
+                        }, particleCount: layout.particleCount
+                    ) : nil
                     for (local, q) in layout.bodySources[a].enumerated() where inside(positions[q], boxes[b]) {
+                        let vertex = q - layout.particleOffsets[a]
+                        let target: BoundaryIntegratedContact.TargetGraph
+                        if strict && sourceMask!.knotVertices.contains(vertex) { target = withoutKnot! }
+                        else if strict && sourceMask!.vertices.contains(vertex) { target = withoutNeck! }
+                        else if shared && sourceMask!.vertices.contains(vertex) { target = reduced! }
+                        else { target = layout.bodyTargets[b] }
                         add(FrictionFrame.pointTarget(
                             positions: positions, source: q, kappa: mu * layout.bodySourceWeights[a][local] / (2.0 * h0),
-                            target: layout.bodyTargets[b]
+                            target: target
                         ), kind: .cross, mu: muBall, target: b)
                     }
                 }
@@ -4982,10 +5321,9 @@ extension World {
     /// one in the other's material: containment; a body inside the other's hole is legal), or nil with E_AB there
     /// (infinite: touching).
     func bodyPairBlock(_ a: Int, _ b: Int, positions: [[Vec2]]) -> (block: WorldPairBlock?, energy: Double?) {
-        let ringsA = bodies[a].kernel.reference.rings, ringsB = bodies[b].kernel.reference.rings
-        if Self.ringSetsIntersect(ringsA, positions[a], ringsB, positions[b]) { return (.boundariesIntersect, nil) }
-        if bodies[a].boundaryVertices.contains(where: { Self.pointInMaterial(positions[a][$0], rings: ringsB, positions: positions[b]) })
-            || bodies[b].boundaryVertices.contains(where: { Self.pointInMaterial(positions[b][$0], rings: ringsA, positions: positions[a]) }) {
+        if bodyPairIntersects(a, b, positions: positions) { return (.boundariesIntersect, nil) }
+        if bodyContainsNonexemptVertex(source: a, target: b, positions: positions)
+            || bodyContainsNonexemptVertex(source: b, target: a, positions: positions) {
             return (.materialContainment, nil)
         }
         let energy = bodyPairEnergy(a, b, positions: positions)
@@ -5101,6 +5439,21 @@ extension World {
             if first >= 0 && second >= 0 { return bodyAdmitted[bodyIndices[first]][bodyIndices[second]] }
             let (owner, external) = first >= 0 ? (first, second) : (second, first)
             return externalAdmitted[bodyIndices[owner]][-1 - external]
+        }
+    }
+
+    func ccdNozzleFilter(layout: IslandLayout) -> ((Int, Int) -> Bool)? {
+        guard layout.bodyIndices.contains(where: { sharedNozzleGroup[$0] != nil }) else { return nil }
+        let owners = layout.ccdOwners
+        let excluded = layout.ccdNozzleExcluded
+        let knot = layout.ccdNozzleKnot
+        let groups = layout.bodyIndices.map { sharedNozzleGroup[$0] }
+        let strict = configuration.sharedNozzleContainment == .knotProtectedCap
+        return { first, second in
+            let a = owners[first], b = owners[second]
+            let sharedExcluded = a >= 0 && b >= 0 && a != b && groups[a] != nil && groups[a] == groups[b]
+                && excluded[first] && excluded[second]
+            return !sharedExcluded || (strict && knot[first] != knot[second])
         }
     }
 

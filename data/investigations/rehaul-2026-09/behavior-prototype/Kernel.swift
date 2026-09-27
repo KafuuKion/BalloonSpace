@@ -967,7 +967,8 @@ public enum BoundaryCCD {
         edges: [(i0: Int, i1: Int)],
         owners: [Int],
         includeSameOwner: Bool,
-        ownerPairAllowed: ((Int, Int) -> Bool)? = nil
+        ownerPairAllowed: ((Int, Int) -> Bool)? = nil,
+        edgePairAllowed: ((Int, Int) -> Bool)? = nil
     ) -> Double? {
         precondition(positions.count == displacements.count && edges.count == owners.count)
         var earliest: Double?
@@ -977,6 +978,7 @@ public enum BoundaryCCD {
                 if owners[firstIndex] < 0 && owners[secondIndex] < 0 { continue }
                 if owners[firstIndex] == owners[secondIndex] && !includeSameOwner { continue }
                 if let allowed = ownerPairAllowed, owners[firstIndex] != owners[secondIndex], !allowed(owners[firstIndex], owners[secondIndex]) { continue }
+                if let allowed = edgePairAllowed, !allowed(firstIndex, secondIndex) { continue }
                 let second = edges[secondIndex]
                 if first.i0 == second.i0 || first.i0 == second.i1 || first.i1 == second.i0 || first.i1 == second.i1 { continue }
                 let lengthScale = pairLengthScale(
@@ -1010,7 +1012,8 @@ public enum BoundaryCCD {
         edges: [(i0: Int, i1: Int)],
         owners: [Int],
         includeSameOwner: Bool,
-        ownerPairAllowed: ((Int, Int) -> Bool)? = nil
+        ownerPairAllowed: ((Int, Int) -> Bool)? = nil,
+        edgePairAllowed: ((Int, Int) -> Bool)? = nil
     ) -> (fraction: Double, point: Int, edge0: Int, edge1: Int)? {
         precondition(positions.count == displacements.count && edges.count == owners.count)
         var earliest: (fraction: Double, point: Int, edge0: Int, edge1: Int)?
@@ -1020,6 +1023,7 @@ public enum BoundaryCCD {
                 if owners[firstIndex] < 0 && owners[secondIndex] < 0 { continue }
                 if owners[firstIndex] == owners[secondIndex] && !includeSameOwner { continue }
                 if let allowed = ownerPairAllowed, owners[firstIndex] != owners[secondIndex], !allowed(owners[firstIndex], owners[secondIndex]) { continue }
+                if let allowed = edgePairAllowed, !allowed(firstIndex, secondIndex) { continue }
                 let second = edges[secondIndex]
                 if first.i0 == second.i0 || first.i0 == second.i1 || first.i1 == second.i0 || first.i1 == second.i1 { continue }
                 let lengthScale = pairLengthScale(

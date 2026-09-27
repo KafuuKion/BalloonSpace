@@ -1,0 +1,12 @@
+C4 excludedEdges=9 exemptCrossings=6 ordinaryCrossings=0 lipWidth=0.011327276815343845 E=0.0 frictionRows=0 ccd=nil
+PASS C4 shared nozzle round overlap
+C5 perturbations=24 legal=21 blocked=3 crossings=3
+PASS C5s shared nozzle short boundary perturbations
+C5d translations=1681 ordinaryCrossings=264 capLegal=1417 pathsLegal=1417 pathsOnly=0 nearestTranslation=nil
+C5d extensionChecks=27 ordinaryCrossings=0 firstDifference=Optional(0.0135)
+C5d frozenExtension=0.0135m tipVertices=[94,95,0,1] ordinaryCrossingsBefore=0 deepNozzleVertices=2 maxOutsideCap=0.00021311792637227807m capBlock=Optional(main.WorldPairBlock.materialContainment) pathsBlock=nil capEnd=Optional(main.WorldStopReason.crossBodyIntersection) pathsEnd=nil pathsCCD=nil
+C5d deeperExtension=0.03m ordinaryCrossing=false deepNozzleVertices=4 maxOutsideCap=0.01671241958113738m capBlock=Optional(main.WorldPairBlock.materialContainment) pathsBlock=nil capEnd=Optional(main.WorldStopReason.crossBodyIntersection) pathsEnd=nil
+PASS C5d shared nozzle containment candidate comparison
+C6 thirdBodyCCD=0.7289132216370346 block=Optional(main.WorldPairBlock.boundariesIntersect)
+PASS C6 third body contacts a shared nozzle
+RESULT passed=4 failed=0 total=4

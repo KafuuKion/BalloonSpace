@@ -1,0 +1,5 @@
+C7 oldRootToKnot=rejected alignedKnotToKnot=legal
+PASS C7 knot triangles cannot enter partner neck
+C7 A_ov=3.999830522602759e-05 P_sep=2.5143527496249694 E_sep=2.0113117529270105e-05 dE=2.011311752927011e-05 fdErr=2.8077545798396695e-10 rows+1 secondBodyEntries=10 | A_ov=0.00029999533296517106 P_sep=2.5143527496249694 E_sep=0.0006285764528343875 dE=0.0006285764528343875 fdErr=9.820879178306265e-10 rows+0 secondBodyEntries=18
+PASS C7 separation potential in the World: closed form, derivatives, rows
+RESULT passed=2 failed=0 total=2

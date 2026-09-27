@@ -1,0 +1,3 @@
+FAIL C6 third body contacts a shared nozzle: C6: ordinary third body must hit bound member's neck: nil
+RESULT passed=0 failed=1 total=1
+RC1 killed C6
