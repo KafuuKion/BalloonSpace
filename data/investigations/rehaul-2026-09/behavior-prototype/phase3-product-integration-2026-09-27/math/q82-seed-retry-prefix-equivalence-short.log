@@ -1,0 +1,9 @@
+CHECKPOINTS count=8 first=('charge', 1) last=('charge', 8) exact=moles,regionFills,fillMin,fillMax,triangleDelta,triangleResidual retryUsed=0
+DRIFT field=ledgerRatio maxAbs=4.07574186206e-10 maxRelative=3.53158314557e-08
+DRIFT field=ledgerResidual maxAbs=3.24000114932e-12 maxRelative=3.49128760857e-08
+DRIFT field=eventWork maxAbs=2.27595720048e-15 maxRelative=1.62559967658e-13
+DRIFT field=kineticPeak maxAbs=1.52221985017e-16 maxRelative=8.19129636199e-14
+DRIFT field=cumulativeEvent maxAbs=5.05151476204e-15 maxRelative=1.22886279492e-14
+DRIFT field=cumulativeInput maxAbs=1.00042196749e-11 maxRelative=2.70210113745e-11
+DRIFT field=cumulativeDissipation maxAbs=3.88578058619e-16 maxRelative=1.18724169728e-15
+BASELINE_EXTRA count=13 CANDIDATE_EXTRA count=0

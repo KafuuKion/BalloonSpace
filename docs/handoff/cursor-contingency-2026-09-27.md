@@ -1,19 +1,23 @@
 # BalloonSpace 2.x今晚可能转交Cursor的启动提示词草稿
 
-## 当前可接手状态（2026-09-28 03:13新加坡时间）
+## 当前可接手状态（2026-09-28 03:24新加坡时间）
 
 当前主工作树分支`codex/v2-c2-g-integration-2026-09-27`，本段编写前最后的代码检查点为`d9ee9f9`；当时已跟踪文件干净，仅下列四条长门各有尚在写的`progress.log`和`xctest.log`共8个未跟踪文件，不能清理或在完成前作为终点证据提交。所有本轮检查点仅本地提交，未push。接手必须重新核对实际HEAD、工作树及四条日志终点，不以此时间点代替现场状态。
 
 |长门|本次读到的最近已提交检查点|终点与判定|
 |---|---|---|
-|Q82旋转不变黏性notes24秒物理循环|充气10秒及其后静置2秒全部提交，下一阶段放气未有整秒行|`math/q82-notes-objective-full-cycle-{progress,xctest}.log`；等`Q82_CYCLE_END`或`Q82_CYCLE_FAILED`及XCTest，按LF12全循环账本、事件功与动能判，不能用前缀通过替代|
-|Q82旧黏性加已提交起点种子回退|充气第6秒提交|`math/q82-notes-seed-retry-full-cycle-{progress,xctest}.log`；重点看放气第2359段、`triangleSeedRetries`和终点；旧二进制无新增种子约束数字段|
+|Q82旋转不变黏性notes24秒物理循环|充气10秒及其后静置2秒、放气第2秒提交|`math/q82-notes-objective-full-cycle-{progress,xctest}.log`；等`Q82_CYCLE_END`或`Q82_CYCLE_FAILED`及XCTest，按LF12全循环账本、事件功与动能判，不能用前缀通过替代|
+|Q82旧黏性加已提交起点种子回退|充气第8秒提交，回退计数仍0|`math/q82-notes-seed-retry-full-cycle-{progress,xctest}.log`；重点看放气第2359段、`triangleSeedRetries`和终点；旧二进制无新增种子约束数字段|
 |N4真实round双窗20mm/帧压紧8帧再回程8帧|向内第4帧提交|`math/n4-real-round-20mm-return-{progress,xctest}.log`；逐帧核对16/16、F3后接触重建；第8帧两窗自身交错，F4默认要连续冻结24段，不能机械要求它出现|
 |N4真实round双窗17.5mm/帧8帧不交错|向内第5帧提交|`math/n4-real-round-17p5mm-no-overlap-retry-{progress,xctest}.log`；第8帧两窗预计仍隔4.522493mm，逐帧核对8/8；旧二进制无新增球皮边进入深度字段|
 
 候选与当前发布边界：Q82旋转不变黏性、种子回退、N4自动入口均为显式实验，产品默认仍关闭。Q82新材料映射的0.025仅研发警戒，原LF3逐顶点0.02门未放宽；已确认notes前缀超过警戒。五项可能需要需求方最终裁决的条件与候选见本文件下一节，现阶段均等待完整证据。主线继续处理高难物理与2.x产品循环，普通App实机故障可按`docs/handoff/cursor-world2-real-app-debug-2026-09-27.md`交独立工作树。
 
 ## 2026-09-28新增检查点与待裁决边界
+
+Q82固定姿态材料能量路径已用真实notes、无进气首段核对：在同气量和同单腔总面积下，已接受姿态的区域分配从0%到25%使势能从0.000120497降至0.000038382J，再到实际100%分配时升至0.002789135J，端点正事件功0.002668639J与账本一致。初始姿态同一路径端点差更大，为0.003997867J。定向1/1、7.563秒，原始`math/q82-initial-material-event-path-short.log`，源码`WorldLocalFillIntegrationTests.testQ82InitialMaterialEventEnergyPathWhenRequested`。这是首个无进气物理段的能量耦合证据，不是让Cursor简单把局部充盈缩到25%的方案：面积插值保总面积，但区域可见次序、传输方程和重算后的物理姿态未验。结合下文第①、⑤项，若完整循环失败，优先检查材料势能怎样加入分配目标；需求方现在无须提前裁决。
+
+旧黏性加种子回退和旧黏性失败复跑的前8个已提交充气秒只读对照：气量、44区fill、fill范围、三角偏移及面积残差原始文本完全相同，候选回退累计0次；账本比最大绝对漂移4.076e-10、累计输入最大绝对漂移1.000e-11J。`scripts/q82_compare_seed_retry_prefix.py`及`math/q82-seed-retry-prefix-equivalence-short.log`可复核。它只证明回退触发前区域路径未变且主要物理读数接近，不是逐位物理等价，也不证明放气第2359段能过。
 
 Q82事件功的本源需从材料参考分配查：`World.localFillInputWork`在同一个已提交位置和同一气量下，比较固定区域偏差路径与实际区域路径的势能，差值精确记`localFillEventWork`；气室项在此差分中抵消。账本已有对应精确差分短门，不能靠翻转符号、删除事件行或挪进导管耗散来使LF12变绿。若全循环确有净超额，建议先用下一轮可选全网格逐秒JSON在固定姿态量各区域材料能量敏感度，再实验把材料能量反馈到区域分配成本或迭代耦合，逐项重验可见顺序、三角可行、账本及性能；这只是重设计假设，尚未实现或获验收。
 

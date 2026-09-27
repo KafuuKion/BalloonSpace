@@ -441,6 +441,58 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         return world
     }
 
+    func testQ82InitialMaterialEventEnergyPathWhenRequested() throws {
+        guard ProcessInfo.processInfo.environment["P3LF_Q82_INITIAL_EVENT_PATH"] == "1" else {
+            throw XCTSkip("Set P3LF_Q82_INITIAL_EVENT_PATH=1 and P3LF_NECK_ASSETS")
+        }
+        let path = try XCTUnwrap(ProcessInfo.processInfo.environment["P3LF_NECK_ASSETS"])
+        let (asset, map) = try fixture(directory: URL(fileURLWithPath: path).appendingPathComponent("notes"),
+                                       shape: "notes", timeScaledTransport: true)
+        var kernel = try World2ProductProbe.makeKernel(asset: asset, latexMass: PhysicsSettings().latex.latexMass)
+        let geometry = try XCTUnwrap(kernel.reference.inflationReferenceGeometry)
+        let startFill = 0.05
+        let startPositions = geometry.positions(at: startFill)
+        kernel.setFill(startFill)
+        kernel.updateActiveInflationReference(mode: .sharedGeometry)
+        kernel.state.positions = startPositions
+        kernel.state.previousPositions = startPositions
+        var configuration = WorldConfiguration()
+        configuration.diagnostics = .none
+        configuration.diagnostics.ledger = true
+        var world = try World(bodies: [kernel], configuration: configuration)
+        let registration = try WorldGasRegistration.make(file: JSONDecoder().decode(GasMeshFile.self,
+            from: JSONEncoder().encode(asset)))
+        world.registerGas(body: 0, registration: registration, tied: true, molePath: true)
+        try world.enableLocalFill(map, body: 0)
+        let before = world
+        guard case .committed(let piece) = world.advanceSegment(h: 1.0 / 240.0, gravity: .zero, splitDepth: 0) else {
+            return XCTFail("no-input material event probe did not commit")
+        }
+        let n0 = try XCTUnwrap(world.gas.cell(0)).moles
+        let f0 = try XCTUnwrap(before.localFills[0]).state.fill
+        let f1 = try XCTUnwrap(world.localFills[0]).state.fill
+        let x0 = before.bodies[0].kernel.state.positions
+        let x1 = world.bodies[0].kernel.state.positions
+        let target = try XCTUnwrap(world.gas.cell(0)).map.state(moles: n0).targetArea
+        func energyPath(_ x: [Vec2]) throws -> [Double] {
+            try [0.0, 0.25, 0.5, 0.75, 1.0].map { fraction in
+                let interpolated = f0.indices.map { k in
+                    let law = map.laws[k].area
+                    let a0 = law.area(at: f0[k])
+                    let a1 = law.area(at: f1[k])
+                    return law.fill(forArea: a0 + fraction * (a1 - a0))
+                }
+                XCTAssertEqual(map.allocatedArea(interpolated), target, accuracy: target * 1e-10)
+                return try world.localFillPotential(body: 0, moles: n0, regions: interpolated,
+                                                    positions: x, h: 1.0 / 240.0)
+            }
+        }
+        let startPose = try energyPath(x0)
+        let acceptedPose = try energyPath(x1)
+        XCTAssertEqual(piece.localFillEventWork, acceptedPose.last! - acceptedPose.first!, accuracy: 1e-10)
+        print("Q82_INITIAL_EVENT_PATH moles=\(n0) targetArea=\(target) eventAtStart=\(startPose.last! - startPose.first!) eventAtAccepted=\(acceptedPose.last! - acceptedPose.first!) ledgerEvent=\(piece.localFillEventWork) energiesAtStart=\(startPose.map { String($0) }.joined(separator: ",")) energiesAtAccepted=\(acceptedPose.map { String($0) }.joined(separator: ","))")
+    }
+
     func testLocalFillInputWorkAcceptsExactEmptyEndpoint() throws {
         let (asset, map) = try fixture()
         var world = try world(asset: asset, ledger: true)
