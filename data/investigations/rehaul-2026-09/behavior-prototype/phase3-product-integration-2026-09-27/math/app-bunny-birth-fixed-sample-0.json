@@ -1,0 +1,157 @@
+{
+  "ping": {
+    "ok": true,
+    "result": {
+      "build": "3a4fa67",
+      "pong": true,
+      "version": "1",
+      "world2Authority": "published",
+      "world2Failure": null,
+      "world2IsolatedPreview": true
+    }
+  },
+  "metrics": {
+    "ok": true,
+    "result": {
+      "balloons": 2,
+      "cpuPercent": 0.011499613804828137,
+      "gpuPercent": 13.310438922810746,
+      "physicsStepMilliseconds": 38.142334
+    }
+  },
+  "displays": {
+    "ok": true,
+    "result": {
+      "anomalies": [],
+      "balloons": [
+        {
+          "id": 1,
+          "layer": "normal",
+          "pointX": 72.22366075914424,
+          "pointY": 741.5371644176316,
+          "regionID": 1,
+          "shape": "round",
+          "surfaceDisplayID": 1,
+          "surfaceFallback": false,
+          "x": 0.14023743569850922,
+          "y": 1.4398504495620728
+        },
+        {
+          "id": 2,
+          "layer": "normal",
+          "pointX": 69.56478051348957,
+          "pointY": 122.19830449334783,
+          "regionID": 1,
+          "shape": "bunny",
+          "surfaceDisplayID": 1,
+          "surfaceFallback": false,
+          "x": 0.1350746601819992,
+          "y": 0.23727372288703918
+        }
+      ],
+      "boundaryMode": "hard",
+      "displayScale": 0.0875,
+      "expectedDisplayScale": 0.0875,
+      "mainDisplayOnly": false,
+      "multiDisplayMode": "hard",
+      "pointsPerMeter": 515.0098502543569,
+      "regions": [
+        {
+          "displayID": 1,
+          "height": 2.1591820029282878,
+          "width": 3.320324842632529,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "registeredShapes": [
+        "bunny",
+        "donut",
+        "heart",
+        "notes",
+        "rabbit-cookie",
+        "round",
+        "treble"
+      ],
+      "renderingSuspended": false,
+      "report": "BalloonSpace 显示器状态快照\n时间：2026-09-27 21:07:27.197\n原因：balloonctl displays\n版本：v1.2.2 (16)　构建：3a4fa67\n\n== 结论 ==\n没有发现异常。\n\n== 设置 ==\n仅在主显示器上运行：关\n多显示器行为：hard　世界边界模式：hard\n选定显示器（设置）：（空，表示全部）\n默认气球大小：9.1798%\ndisplayScale：0.087500（按设置应为0.087500）\npointsPerMeter：515.0099\n渲染中止：否　世界暂停：否　追踪到的窗口：1\n节能档位：frozen　CADisplayLink：在但已暂停　距上一帧：24.09 秒　看门狗重建次数：0\n已注册形状：bunny、donut、heart、notes、rabbit-cookie、round、treble\n\n== NSScreen（1块） ==\ndisplayID=1（主）　frame=(0.0, 0.0, 1710.0×1112.0)　visibleFrame=(0.0, 0.0, 1710.0×1073.0)　backingScale=2.00　物理宽=290.5 mm\n\n== 参与的显示器与允许区域（1个） ==\n参与的displayID：1\nregion id=1　frame（米）=(0.0000, 0.0000, 3.3203×2.1592)　面积=7.1692 m²\n\n== 覆盖表面（3张） ==\n显示器1／behind　screenFrame=(0.0, 0.0, 1710.0×1112.0)　window=(0.0, 0.0, 1710.0×1112.0)　visible=true　level=-2147483622　穿透=true　device=Apple M5　drawableSize=3420×2224　contentsScale=2.00　上帧有内容=false\n显示器1／normal　screenFrame=(0.0, 0.0, 1710.0×1112.0)　window=(0.0, 0.0, 1710.0×1112.0)　visible=true　level=3　穿透=true　device=Apple M5　drawableSize=3420×2224　contentsScale=2.00　上帧有内容=true\n显示器1／front　screenFrame=(0.0, 0.0, 1710.0×1112.0)　window=(0.0, 0.0, 1710.0×1112.0)　visible=true　level=24　穿透=true　device=Apple M5　drawableSize=3420×2224　contentsScale=2.00　上帧有内容=false\n\n== 气球（2只） ==\n编号\t形状\t层级\t质心（米）\t质心（点）\t所在region\t画到哪张表面\n1\tround\tnormal\t(0.1402, 1.4399)\t(72.2, 741.5)\tid=1\t显示器1／normal\n2\tbunny\tnormal\t(0.1351, 0.2373)\t(69.6, 122.2)\tid=1\t显示器1／normal\n",
+      "screens": [
+        {
+          "backingScaleFactor": 2,
+          "displayID": 1,
+          "height": 1112,
+          "main": true,
+          "physicalWidthMillimeters": 290.5284237303463,
+          "visibleHeight": 1073,
+          "visibleWidth": 1710,
+          "visibleX": 0,
+          "visibleY": 0,
+          "width": 1710,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "surfaces": [
+        {
+          "contentsScale": 2,
+          "displayID": 1,
+          "drawableHeight": 2224,
+          "drawableWidth": 3420,
+          "hadContent": false,
+          "hasMetalDevice": true,
+          "ignoresMouseEvents": true,
+          "layer": "behind",
+          "metalDevice": "Apple M5",
+          "screenFrameHeight": 1112,
+          "screenFrameWidth": 1710,
+          "screenFrameX": 0,
+          "screenFrameY": 0,
+          "windowLevel": -2147483622,
+          "windowVisible": true,
+          "windowX": 0,
+          "windowY": 0
+        },
+        {
+          "contentsScale": 2,
+          "displayID": 1,
+          "drawableHeight": 2224,
+          "drawableWidth": 3420,
+          "hadContent": true,
+          "hasMetalDevice": true,
+          "ignoresMouseEvents": true,
+          "layer": "normal",
+          "metalDevice": "Apple M5",
+          "screenFrameHeight": 1112,
+          "screenFrameWidth": 1710,
+          "screenFrameX": 0,
+          "screenFrameY": 0,
+          "windowLevel": 3,
+          "windowVisible": true,
+          "windowX": 0,
+          "windowY": 0
+        },
+        {
+          "contentsScale": 2,
+          "displayID": 1,
+          "drawableHeight": 2224,
+          "drawableWidth": 3420,
+          "hadContent": false,
+          "hasMetalDevice": true,
+          "ignoresMouseEvents": true,
+          "layer": "front",
+          "metalDevice": "Apple M5",
+          "screenFrameHeight": 1112,
+          "screenFrameWidth": 1710,
+          "screenFrameX": 0,
+          "screenFrameY": 0,
+          "windowLevel": 24,
+          "windowVisible": true,
+          "windowX": 0,
+          "windowY": 0
+        }
+      ],
+      "trackedWindowCount": 1,
+      "usedFallbackScale": false
+    }
+  }
+}

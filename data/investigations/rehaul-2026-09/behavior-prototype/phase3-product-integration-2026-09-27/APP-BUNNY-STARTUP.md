@@ -29,3 +29,5 @@ debug离屏短门`World2BackendCandidateTests/testIsolatedPreviewRoundAndBunnyPu
 同一显示器但无窗口，2.x离屏运行4秒，两球质心一直留在区域内，短门1/1通过，日志`math/balloon-bunny-app-sized-longer-short.log`。加入上述窗口后，原代码在第0帧把bunny边界放到y=-0.021951258m；底墙配对为`deferred`，到第84帧仍未加入，bunny质心落到-0.508296669m，复现门失败。原始失败记录`math/balloon-bunny-crowded-window-short.log`与含墙面状态的`math/balloon-bunny-crowded-walls-short.log`。
 
 根因是`World2FixedScene`用气球轴对齐外框的半宽高搜索出生位置，最终平移却拿轮廓顶点平均位置去对齐搜索得到的「外框中心」。bunny的两种中心相差约0.022m，拥挤时搜索点贴近下沿，实际边界因此出生在墙内。现改为用同一外框中心计算平移；底墙在新第0帧为`admitted`，bunny最小y约为0，4秒内未下穿。拥挤窗口和无窗口两门3/3通过，`math/balloon-bunny-birth-fix-short.log`；追加逐帧下沿与接触状态断言后拥挤门1/1通过，`math/balloon-bunny-birth-assert-short.log`；既有Q22出生短门1/1通过，`math/balloon-bunny-q22-short.log`。修正尚未在重新构建的真实App中验证，窗口挤压时耳根锯齿和实机性能也仍未验收。
+
+按修正提交`3a4fa67`重新构建release开发包，原始构建输出`math/balloon-bunny-fixed-app-build.log`。再次短暂打开隔离App，4次只读采样的原始JSON为`math/app-bunny-birth-fixed-sample-{0,1,2,3}.json`，每份`ping`均为`world2Authority=published`、`world2Failure=null`，显示器异常为空，bunny质心为(0.1351,0.2373)m，在允许区域内。但这4份报告均显示节能档位`frozen`、CADisplayLink暂停、物理读数不变，故只证实修正后的真实App出生帧，不证明持续运行、CPU改善或用户报告的耳根挤压观感。采样脚本在`finally`调用隔离包`quit`并得到`quitting=true`。此时没有测试应用需要需求方手动关闭。

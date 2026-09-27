@@ -1,6 +1,6 @@
 # BalloonSpace 项目状态
 
-2026-09-27 2.x拥挤出生越界修复：隔离release开发包以`world2Authority=published`首次确认真正由2.x发布，但bunny质心曾掉到屏幕下方约-148m、CPU约142%至148%、物理步约113至118ms，故原先无窗口短门不能外推真实App。读到一扇覆盖屏幕中央的normal窗口后，离屏复现第0帧bunny边界y=-0.02195m、底墙始终延迟加入、第84帧质心y=-0.50830m。原因是出生搜索按外框中心，实际平移按顶点平均位置。现统一按外框中心平移，拥挤窗口4秒门及无窗口对照3/3、底墙断言1/1、Q22既有出生门1/1通过；真实App重打包、实机帧率与耳根挤压画面尚待复核。测试App均已退出。证据见`phase3-product-integration-2026-09-27/APP-BUNNY-STARTUP.md`。
+2026-09-27 2.x拥挤出生越界修复：隔离release开发包以`world2Authority=published`首次确认真正由2.x发布，但bunny质心曾掉到屏幕下方约-148m、CPU约142%至148%、物理步约113至118ms，故原先无窗口短门不能外推真实App。读到一扇覆盖屏幕中央的normal窗口后，离屏复现第0帧bunny边界y=-0.02195m、底墙始终延迟加入、第84帧质心y=-0.50830m。原因是出生搜索按外框中心，实际平移按顶点平均位置。现统一按外框中心平移，拥挤窗口4秒门及无窗口对照3/3、底墙断言1/1、Q22既有出生门1/1通过。重建release开发包后，2.x真实App出生帧bunny质心(0.1351,0.2373)m、无显示器异常；但4次实机采样时均处于节能`frozen`，因此持续帧率、CPU和耳根挤压画面仍待非冻结复核。测试App均已退出。证据见`phase3-product-integration-2026-09-27/APP-BUNNY-STARTUP.md`。
 
 2026-09-27开发包2.x未发布原因：隔离优化包的只读失败字段明确报`single-chamber calibrated air and nozzle placement only`；用户当前进气和放气位置均为光标，2.x固定场景尚未映射该气源，之前截图与优化包首轮其实未证明2.x权威画面。只在「权威+隔离预览」双开关下复制设置为气嘴进气和气嘴移除以验证静态/G画面，用户设置及正式入口原样保留；Q82光标局部充盈仍待产品接线。映射短门1/1，下一轮须读到`world2Authority=published`才做画面结论。详见`phase3-product-integration-2026-09-27/APP-BUNNY-STARTUP.md`。
 
