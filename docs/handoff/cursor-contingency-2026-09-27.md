@@ -25,6 +25,8 @@
 
 Q82热启动方案的9段真实notes前缀已全部提交、XCTest1/1、149.132秒，越过原第9段Newton失败点；第9段累计事件功0.001361041J、累计账本比3.120147%、逐三角偏移0.001168860。完成证据`math/q82-world-feedback-homotopy-9-{progress,xctest}.log`可提交。该测试只在第1与第9段写状态，不能误称9个段各自账本比均小于5%；耗时约16.6秒/物理段，离实时极远。60段扩展已启动，增量`math/q82-world-feedback-homotopy-60-progress.log`和XCTest日志同目录；接手时等`Q82_FEEDBACK_PREFIX_END committed=60 requested=60`以及XCTest通过，失败则看`Q82_FEEDBACK_PREFIX_FAILED`。不停止其进程，也不把9段通过扩展为完整24秒/notes+bunny/LF12合格。若60段通过，下一高难点为实现高效的区域材料斜率、在回退/放气和其它形状保持图解有限、真实网格局部顺序及完整账本。
 
+60段测试源码`WorldLocalFillIntegrationTests.testQ82BoundedFeedbackWorldPrefixWhenRequested`只断言提交段数；每10段打印的`ledgerRatio`是从起点累计残差除以累计行幅，不断言5%正式账本门，也不保存每段读数。已读到第30段累计比4.752532%，接近5%；即使最终`XCTest1/1`，仍必须单独判账本、逐段异常及完整循环，不能把它记成LF12通过。下轮夹具应输出每段残差与行幅，同时保留总循环账本，以防正负抵消掩盖局部问题。
+
 Q82受限图第9段调试复现已完成：Newton在迭代2、方程残差0.000104740479、候选最大压力步0.477558时找不到下降步，`no decreasing Newton trial`；9段仍8段提交，XCTest失败、139.934秒。终止证据`math/q82-world-feedback-prefix-9-debug-{progress,xctest}.log`可提交。实验代码新增从原图流量解开始的热启动，并以factor0.005/0.01/0.015/0.02/0.025连续增加材料反馈，首个真实World段1/1、39.025秒且事件功、账本读数保持一致，原始`math/q82-world-feedback-homotopy-oneframe-short.log`；后续9段复测已通过，见本节上方。仍需逐段能量、形态、算时及24秒连续门。需求方目前无须裁决。
 
 Q82首个连续World验证发现新阻断：有界材料反馈10段notes充气前缀只提交8/10，第9段`localFillFailed`，`bounded material graph solve body=0`，XCTest失败1项、141.777秒；终止的原始`math/q82-world-feedback-prefix-10-{progress,xctest}.log`可提交。短夹具仅在第1及第10段计划写状态，中间8段没有逐行能量读数，不能认定前8段已满足账本门。`P3LF_Q82_DEBUG=1`的9段复现在独立进度与XCTest日志`math/q82-world-feedback-prefix-9-debug-{progress,xctest}.log`运行中，勿中断；先从其失败原因判断Newton活动边界和初始化，避免把数值失败误判成物理不可行。现阶段最重要的高难工作仍是让有界图求解连续可用，并把材料事件功、单腔区域顺序、真实网格和性能一同验证。该失败不触发需求方提前决定放宽LF12或改变2.0.0范围。
