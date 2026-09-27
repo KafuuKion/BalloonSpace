@@ -1,5 +1,9 @@
 # 2.x产品桥与C2/G、Q80集成检查点（2026-09-27）
 
+## G真实App画面启动尝试
+
+在当前高难分支`d077ecf`用`CLANG_MODULE_CACHE_PATH=/private/tmp/balloon-g-dev-clang SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/balloon-g-dev-spm scripts/build_app.sh debug dev`构建独立`build/BalloonSpaceDev.app`，构建成功，原始输出`math/g-app-dev-build-retry.log`。首次未设置可写模块缓存，SwiftPM在manifest阶段因`~/.cache/clang/ModuleCache`不可写失败，原始输出`math/g-app-dev-build-initial.log`。直接从终端运行`build/BalloonSpaceDev.app/Contents/MacOS/BalloonSpace --world2-authoritative-backend --world2-experimental-connections`立即以退出码1结束且无标准输出。此前未打包调试二进制同参数运行时只报告LaunchServices和hiservices连接错误，未获得可用的App画面。随后用界面工具按App路径打开开发包，能看到气球，但该次启动没有传实验参数，不能用于认定2.x连接画面。当前没有G真实App画面验收，也没有该画面的可复核图像文件；后续须以携带参数且能确认候选已发布完整2.x快照的实例重试。
+
 ## N4自动让位的显式App实验入口
 
 `--world2-experimental-seed-deferral`只有与`--world2-authoritative-backend`同时提供时才生效。App新建2.x候选及从2.x存档恢复时都把该布尔值传到`World2FixedScene.automaticSeedDeferralEnabled`，因而现有Q79无解选对、F1至F4与有界后备档可以在真实App画面上试验；正常启动及只启动候选的入口继续关闭。`World2BackendCandidateTests`10/10通过，含参数单独出现不启用、混气存档恢复的显式入口及既有候选命令，原始日志`math/n4-app-explicit-flag-short.log`。本次未运行真实App画面、持续窗口拖移、F1至F4真实round触发链或实时性能门，不能视为N4产品验收。

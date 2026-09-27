@@ -1,5 +1,7 @@
 # Claude Opus 5.5 2.x进展与中断恢复记录
 
+2026-09-27G真实App画面启动尝试：独立dev包构建成功；终端带2.x权威和G实验参数直接运行包内可执行文件立即退出1且无诊断输出，界面工具随后启动的默认实例虽画出气球却没有这些参数，不能作为2.x连接画面证据。首次构建模块缓存路径失败与重试成功的原始日志见`phase3-product-integration-2026-09-27/math/g-app-dev-build-{initial,retry}.log`，完整边界见同目录README。G真实App画面仍待验。
+
 2026-09-27 2.x全局柔软度接线：从主线提交`42fb2b0`的新独立分支中，将`PhysicsSettings.softness`预检映射到`World.setSoftness`，涵盖场景初始球、运行中更新、新出生球及恢复气体状态球；固定场景转换接受有限0至100值，其余乳胶与气嘴限制保持不变。原分支短门2/2；合并审查使旧单球探针继续拒绝未映射的非50设置，真实round柔软度门与旧探针拒绝门再跑2/2。零柔软度充气逐点漂移低于1.1mm，50柔软度对照可形变。本批只验证输入接线；Q71逐球颈部覆盖仍拒绝，真实App、JSON存档端到端、全部形状与产品手感未覆盖。日志`phase3-product-integration-2026-09-27/math/world2-global-softness-{short-final,merged-short}.log`，说明见同目录README。
 
 2026-09-27N4真实App实验开关：新启动参数`--world2-experimental-seed-deferral`须与`--world2-authoritative-backend`同用；新建候选及存档恢复均传入固定场景的Q79/F1至F4开关，默认仍关闭。候选定向10/10通过，日志`phase3-product-integration-2026-09-27/math/n4-app-explicit-flag-short.log`。真实App画面、round持续受载触发链与性能待验。
