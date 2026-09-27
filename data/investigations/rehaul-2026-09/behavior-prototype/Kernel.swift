@@ -1995,6 +1995,9 @@ public struct Kernel: Sendable {
     private let areaAffectedTriangles: [[Int]]
     private var activeShapeMetrics: [TriangleShapeMetric]
     private var activeAreaGoals: [Double]
+    /// P3-D2b opt-in material input for a single body's local fill. The World will supply a compatible, area-matched
+    /// raw reference at a piece boundary. Nil retains the existing scalar-fill path bitwise.
+    private var localInflationReferencePositions: [Vec2]?
     /// P3-F input at the piece end. Defaults preserve the s=50 assembly bitwise.
     private var softnessMaterialScale = 1.0
     private var softnessAreaComplianceScale = 1.0
@@ -2154,7 +2157,7 @@ public struct Kernel: Sendable {
     public var areaGoal: Double {
         let base: Double
         if let geometry = reference.inflationReferenceGeometry {
-            let positions = geometry.positions(at: fill)
+            let positions = localInflationReferencePositions ?? geometry.positions(at: fill)
             base = reference.triangleAreaConstraints.reduce(0.0) { $0 + $1.evaluate(positions: positions).signedArea }
         } else {
             base = reference.fillCurve.area(at: fill)
@@ -2177,7 +2180,40 @@ public struct Kernel: Sendable {
 
     public mutating func setFill(_ amount: Double) {
         precondition(amount.isFinite, "fill must be finite")
-        fill = min(max(amount, 0.0), 1.0)
+        let nextFill = min(max(amount, 0.0), 1.0)
+        if nextFill != fill { localInflationReferencePositions = nil }
+        fill = nextFill
+    }
+
+    /// Accepts only an embedded reference with the same triangle orientation as the registered three-state asset.
+    /// Validation precedes mutation so a rejected local-fill piece cannot alter the committed material input.
+    mutating func setLocalInflationReferencePositions(_ positions: [Vec2]?,
+                                                     mode: GlobalMaterialInflationReferenceMode = .sharedGeometry) throws {
+        if let positions {
+            guard let geometry = reference.inflationReferenceGeometry,
+                  mode == .sharedGeometry,
+                  positions.count == state.positions.count, positions.allSatisfy(\.isFinite) else {
+                throw KernelInputError.invalidReference
+            }
+            for constraint in reference.triangleConstraints {
+                let indices = [constraint.i0, constraint.i1, constraint.i2]
+                let ordinary = Geometry.signedArea(positions: geometry.normalPositions, indices: indices)
+                let local = Geometry.signedArea(positions: positions, indices: indices)
+                guard local.isFinite, local != 0, (local > 0) == (ordinary > 0) else {
+                    throw KernelInputError.invalidReference
+                }
+            }
+            for constraint in reference.triangleAreaConstraints {
+                let indices = [constraint.i0, constraint.i1, constraint.i2]
+                let ordinary = Geometry.signedArea(positions: geometry.normalPositions, indices: indices)
+                let local = Geometry.signedArea(positions: positions, indices: indices)
+                guard local.isFinite, local != 0, (local > 0) == (ordinary > 0) else {
+                    throw KernelInputError.invalidReference
+                }
+            }
+        }
+        localInflationReferencePositions = positions
+        updateActiveInflationReference(mode: mode)
     }
 
     public mutating func setGrab(_ value: GrabConstraint?) {
@@ -3615,7 +3651,7 @@ public struct Kernel: Sendable {
 
     mutating func updateActiveInflationReference(mode: GlobalMaterialInflationReferenceMode = .sharedGeometry) {
         if let geometry = reference.inflationReferenceGeometry {
-            let raw = geometry.positions(at: fill)
+            let raw = localInflationReferencePositions ?? geometry.positions(at: fill)
             let material = geometry.materialPositions(from: raw, at: fill, rings: reference.rings, mode: mode)
             activeShapeMetrics = reference.triangleConstraints.map { $0.metric(referencePositions: material) }
             activeAreaGoals = reference.triangleAreaConstraints.map { $0.evaluate(positions: raw).signedArea }

@@ -1,5 +1,7 @@
 # BalloonSpace 项目状态
 
+2026-09-27P3-D2b材料参考基础入口：`Kernel`可原子接收同拓扑逐顶点局部参考，非法三角形拒绝且不改变旧值，fill变化清除旧参考；round面积和材料应变短门2/2，七份源码镜像7/7。World尚未接Q82区域fill、共享面积δ校准或逐区域质量，默认产品路径不变，不能视为局部充盈验收。证据见`phase3-product-integration-2026-09-27/README.md`及`math/local-fill-reference-short.log`。
+
 2026-09-27N4真实round动态窗口检查点：实验入口下，单侧窗口12帧与双侧窗口16帧持续挤压均能提交完整2.x快照，分别有11帧及15帧发生真实接触；双侧每帧1.5mm档最大已提交段数为1，合跑2/2。双侧每帧2.5mm强压缩也16/16帧提交，但测试用时77.226秒。上述场景没有F1拆段，其余失败链路径缺专门读数，不能作为自动让位或实时性能验收；N4仍默认关闭，App权威循环仍为1.x。原始日志与具体边界见`phase3-product-integration-2026-09-27/README.md`。
 
 2026-09-27候选快照与拥挤退避交叉短门：Cursor提交`ad0ec19`已纳入当前本地高难分支`e3a410b`，与退避窗口索引、拥挤输入合并后，`World2BackendCandidateTests`6/6和`World2SnapshotReadbackTests`7/7，共13/13通过；日志`phase3-product-integration-2026-09-27/math/candidate-crowding-integration-short.log`。App仍以1.x快照渲染，候选仅返回2.x快照，尚未完成权威循环切换。

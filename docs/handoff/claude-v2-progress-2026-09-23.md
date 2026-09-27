@@ -1,5 +1,7 @@
 # Claude Opus 5.5 2.x进展与中断恢复记录
 
+2026-09-27P3-D2b材料基础检查点：高难主线的`Kernel`新增局部参考输入，保持默认标量fill，三角方向错误原子拒绝，fill改变清除旧参考；真实round短门2/2，源码镜像7/7，日志`phase3-product-integration-2026-09-27/math/local-fill-reference-short.log`。独立Q82工作树`codex/v2-p3d2a-chain-followup-2026-09-26`在`bf2c261`补齐分配器的外形前沿代价，直接求解与分配器两段逐区域对照5/5；尚未并入本高难主线。下一步将区域守恒分配、共享面积δ和材料参考接到2.x World，默认入口在完整门前保持关闭。
+
 2026-09-27N4真实round动态接触增量：高难主线在`FixedSceneFrameTests`补单窗12帧与双窗16帧的2.x实验入口测试，窗口每帧内移1.5mm，接触与完整快照读回均通过，2/2，原始日志`phase3-product-integration-2026-09-27/math/n4-round-dynamic-regression-short.log`。双窗强压缩2.5mm每帧也16帧全提交、无拆段，但单门77.226秒；日志`math/n4-round-two-window-stress-probe.log`。没有F1拆段，F2/F3/F4缺专门读数，未证明真实round自动让位或App画面，N4默认入口继续关闭。下一步转P3-D2a局部充盈生产接入；Q10独立Cursor和红控等价轨不由本分支覆盖。
 
 2026-09-27候选快照合入主线并交叉复验：Cursor提交`ad0ec19`本地拣入`e3a410b`，其候选成功结果同时带`Frame`与完整`WorldSnapshot`。与主线退避索引、拥挤输入组合后，候选6门、快照7门合跑13/13，日志`phase3-product-integration-2026-09-27/math/candidate-crowding-integration-short.log`。App物理循环仍先推进1.x并以其快照渲染，权威2.x切换未完成。
