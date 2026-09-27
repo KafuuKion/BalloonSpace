@@ -800,7 +800,8 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         gasSettings.overInflationRecoverySlider = 0
         world.setGasSettings(gasSettings)
         world.registerGas(body: 0, registration: registration, tied: true, molePath: true)
-        try world.enableLocalFill(map, body: 0)
+        let objectiveMaterialDamping = ProcessInfo.processInfo.environment["P3LF_Q82_CYCLE_OBJECTIVE_DAMPING"] == "1"
+        try world.enableLocalFill(map, body: 0, objectiveMaterialDamping: objectiveMaterialDamping)
 
         let progressHandle: FileHandle? = {
             guard let log = ProcessInfo.processInfo.environment["P3LF_Q82_CYCLE_LOG"] else { return nil }
@@ -831,7 +832,7 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         var cumulativeRowMagnitude = 0.0
         var cumulativeLedgerResidual = 0.0
         var peakKinetic = 0.0
-        record("Q82_CYCLE_BEGIN shape=\(shape) substeps=\(substeps) startMoles=\(try XCTUnwrap(world.gas.cell(0)).moles) standardMoles=\(registration.standardMoles) h=\(h)")
+        record("Q82_CYCLE_BEGIN shape=\(shape) substeps=\(substeps) objectiveMaterialDamping=\(objectiveMaterialDamping) startMoles=\(try XCTUnwrap(world.gas.cell(0)).moles) standardMoles=\(registration.standardMoles) h=\(h)")
         for (phase, seconds) in [("charge", 10), ("restAfterCharge", 2), ("vent", 10), ("restAfterVent", 2)] {
             if phase == "charge" { world.gasRamp(body: 0, to: .standard) }
             if phase == "vent" { world.gasRamp(body: 0, to: .empty) }

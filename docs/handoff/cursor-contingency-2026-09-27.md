@@ -2,6 +2,10 @@
 
 ## 2026-09-28新增检查点与待裁决边界
 
+当前HEAD至少`dcdbc98`，仍须接手时复核。旋转不变黏性的notes主动充气前60个物理段1/1、74.005秒，末气量及44区fill与旧黏性相同，逐三角面积残差0；末角动量从旧黏性`-1.897162e-4`降至`1.461988e-8kg·m²/s`，动能从`0.001536039`降至`0.000002161374J`。旧路径参考短门1/1、0.688秒。原始`math/q82-objective-damping-local-gas-60-{progress,xctest}.log`及`math/q82-objective-damping-default-reference-short.log`。首次同名气体测试因把资产目录错指到主工作树，0.246秒报缺`notes.balloonmesh`；重跑复用了同名XCTest日志，首次失败原始文件已被覆盖，仅保留本记录，不能算物理失败。已用实际颈部链工作树资产路径重跑并通过。
+
+已从当前源码启动notes候选完整24秒真实充放气长门，独立scratch`/private/tmp/balloon-q82-objective-cycle-20260928`，环境`P3LF_Q82_CYCLE_OBJECTIVE_DAMPING=1`，原始`math/q82-notes-objective-full-cycle-{progress,xctest}.log`。不打断。待`Q82_CYCLE_END`及XCTest终点后按Q82证据中的LF12行和、材料事件功、停止输入动能、逐三角偏移核算。旧黏性失败复跑`math/q82-notes-failure-replay-{progress,xctest}.log`也仍独立进行；它的旧二进制不含新的`localFillDetail`分阶段原因。上述长门未完前，不能让Cursor凭60段读数启用候选，更不能把Q82或N4自动入口改成产品默认。若新候选完成且仍超过正式门或画面异常，请按下方裁决列表准备同帧截图、失败行、预计重设计工作量，再向需求方询问是否调整2.0.0发行范围。
+
 接手先读本文件此行及当前`git log -1`、`git status`，下文「仍在跑」是历史时间点。已完成：N4真实round双窗20mm/帧×8帧长门1/1、6817.281秒，8帧均提交；第8帧Q79重试1、F2冻结岛1、F3窗口暂缓2、F4恢复0、有界提交0、接触列表空。第8帧两扇窗口自身交错35.477507mm，因此不可宣称正常桌面或球皮不穿透验收；原始`math/n4-real-round-20mm-{progress,xctest}.log`。Q82精确日程加修正释放预测器的纯分配24秒长门1/1、1011.143秒，终点气量`1.529282e-5mol`、累计释放`0.009553108J`、分配耗散`0.018812199J`、传输耗散`0.003434731J`，均有限；它不含真实网格与材料功，日志`math/q82-allocator-cycle-exact-projection-{progress,xctest}.log`。这两组完整日志现可提交留档。
 
 Q82旋转不变材料黏性候选新增证据：直接三角数学门1/1、0.001秒；notes瘪态无进气60段1/1、47.447秒，末角动量`1.282680e-9kg·m²/s`、动能`1.234055e-10J`，旧黏性分别为`3.547736e-6`、`1.279690e-6J`，约降低2766和10370倍。首段结果见下文，60段原始`math/q82-objective-damping-local-no-input-60-short.log`，数学门`math/q82-objective-damping-rotation-invariance-short.log`。主动充气60段正在跑，完整充放气、LF12、真实画面仍待验。此候选只由显式参数启用，不能自行改成产品默认。若后续完整证据仍显示候选可用，请向需求方提供旧新同条件真实画面、性能和账本对照，再请其裁决是否替换Q82实验黏性；若仍未通过LF12，发行范围的最终裁决见本文件「需求方返回后可能需要的最终裁决」。
