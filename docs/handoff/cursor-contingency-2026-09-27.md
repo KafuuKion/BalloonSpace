@@ -1,5 +1,18 @@
 # BalloonSpace 2.x今晚可能转交Cursor的启动提示词草稿
 
+## 当前可接手状态（2026-09-28 03:13新加坡时间）
+
+当前主工作树分支`codex/v2-c2-g-integration-2026-09-27`，HEAD`d9ee9f9`；已跟踪文件干净，仅下列四条长门各有尚在写的`progress.log`和`xctest.log`共8个未跟踪文件，不能清理或在完成前作为终点证据提交。所有本轮检查点仅本地提交，未push。接手必须重新核对HEAD、工作树及四条日志终点，不以此时间点代替现场状态。
+
+|长门|本次读到的最近已提交检查点|终点与判定|
+|---|---|---|
+|Q82旋转不变黏性notes24秒物理循环|充气10秒及其后静置2秒全部提交，下一阶段放气未有整秒行|`math/q82-notes-objective-full-cycle-{progress,xctest}.log`；等`Q82_CYCLE_END`或`Q82_CYCLE_FAILED`及XCTest，按LF12全循环账本、事件功与动能判，不能用前缀通过替代|
+|Q82旧黏性加已提交起点种子回退|充气第6秒提交|`math/q82-notes-seed-retry-full-cycle-{progress,xctest}.log`；重点看放气第2359段、`triangleSeedRetries`和终点；旧二进制无新增种子约束数字段|
+|N4真实round双窗20mm/帧压紧8帧再回程8帧|向内第4帧提交|`math/n4-real-round-20mm-return-{progress,xctest}.log`；逐帧核对16/16、F3后接触重建；第8帧两窗自身交错，F4默认要连续冻结24段，不能机械要求它出现|
+|N4真实round双窗17.5mm/帧8帧不交错|向内第5帧提交|`math/n4-real-round-17p5mm-no-overlap-retry-{progress,xctest}.log`；第8帧两窗预计仍隔4.522493mm，逐帧核对8/8；旧二进制无新增球皮边进入深度字段|
+
+候选与当前发布边界：Q82旋转不变黏性、种子回退、N4自动入口均为显式实验，产品默认仍关闭。Q82新材料映射的0.025仅研发警戒，原LF3逐顶点0.02门未放宽；已确认notes前缀超过警戒。五项可能需要需求方最终裁决的条件与候选见本文件下一节，现阶段均等待完整证据。主线继续处理高难物理与2.x产品循环，普通App实机故障可按`docs/handoff/cursor-world2-real-app-debug-2026-09-27.md`交独立工作树。
+
 ## 2026-09-28新增检查点与待裁决边界
 
 Q82下一轮若仍在物理种子阶段失败，新的`Q82_CYCLE_FAILED`会记录`seedRounds`和`seedConstraints`数，以区分「无约束材料三角坏种子，可尝试已提交位置起步」与「已有接触投影约束，当前保护条件不允许回退」。源码已编译，`math/q82-cycle-seed-failure-detail-compile-short.log`；进行中的两条长门用旧二进制，不会有这两个字段，不能把字段缺失解释成0。
