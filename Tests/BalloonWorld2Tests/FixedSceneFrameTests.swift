@@ -4,6 +4,35 @@ import BalloonCore
 @testable import BalloonWorld2
 
 final class FixedSceneFrameTests: XCTestCase {
+    func testEnvironmentPressureMediumAndGravityUseTheWorldTransition() throws {
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        settings.singlePuffSmoothingDuration = 0
+        let airDensity = try World2ProductProbe.makeGasSettings(settings).ambientDensity
+        settings.ambientMedium = .helium
+        let heliumDensity = try World2ProductProbe.makeGasSettings(settings).ambientDensity
+        XCTAssertLessThan(heliumDensity, airDensity)
+        settings.ambientMedium = .liquidWater
+        XCTAssertGreaterThan(try World2ProductProbe.makeGasSettings(settings).ambientDensity, airDensity)
+
+        settings.ambientMedium = .air
+        let scene = try World2FixedScene(bodies: [.init(id: 1, asset: roundAsset())], settings: settings)
+        let before = scene.snapshot().bodies[0]
+        let beforePressure = try scene.renderSnapshotBalloons()[0].pressureDeltaPa
+        var changed = settings
+        changed.ambientPressure *= 1.1
+        changed.ambientMedium = .helium
+        changed.gravity = 1.23
+        let scheduled = try scene.step(realElapsed: 0, commands: [.applySettings(changed)]).bodies[0]
+        XCTAssertEqual(scheduled.standardMoles, before.standardMoles, accuracy: 1e-12)
+        let firstPiece = try scene.step(realElapsed: 1.0 / 240.0).bodies[0]
+        XCTAssertEqual(firstPiece.standardMoles, before.standardMoles, accuracy: 1e-12)
+        XCTAssertNotEqual(try scene.renderSnapshotBalloons()[0].pressureDeltaPa, beforePressure)
+        var gasOnly = changed
+        gasOnly.singleInflateVolume *= 2
+        XCTAssertNoThrow(try scene.step(realElapsed: 0, commands: [.applySettings(gasOnly)]))
+    }
+
     func testRuntimeGravityAndGasSettingsReachTheCommittedWorld() throws {
         let asset = try roundAsset()
         var settings = PhysicsSettings()

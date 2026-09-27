@@ -1,6 +1,8 @@
 # BalloonSpace 项目状态
 
-2026-09-27 2.x产品循环运行中设置增量：`World2FixedScene.applySettings`现接收重力、数量上限及已映射的单次充放气、过充恢复、漏气、自动充气等气体参数，并在同一候选World提交前设置其气体配置；未映射的柔软度等仍原子拒绝。真实round定向短门1/1、场景与App候选相邻短门49/49通过，单次充气量加倍后的实际气量增量在禁用恢复扣减时相应加倍；原始日志`phase3-product-integration-2026-09-27/math/world2-runtime-{gas-settings-short,settings-adjacent}.log`。气压和介质动态过渡、颈部柔软度及球皮外力尚未映射，不能把设置页全量变更标为已完成。
+2026-09-27 2.x环境过渡接线：显式候选的固定场景现接受运行中环境气压、环境介质和重力变更，按World已有输入通道以有效过渡时长逐段提交；介质密度按物种及气压计算，液体水仍仅可作为环境介质，不能作为2.0.0气球内容物。气体设置更新保留已提交的当前环境值，避免绕过环境通道或在过渡中触发注册后环境不可直接覆盖的断言。真实round环境短门1/1、相邻场景与App候选50/50；标准摩尔数是出生时基准，不随环境变化，验证使用快照气压读数。原始日志`phase3-product-integration-2026-09-27/math/world2-environment-adjacent-short.log`。全局柔软度、Q71颈部覆盖和球皮外力仍未映射，默认App仍为1.x。
+
+2026-09-27 2.x产品循环运行中设置增量：`World2FixedScene.applySettings`接收数量上限及已映射的单次充放气、过充恢复、漏气、自动充气等气体参数，并在同一候选World提交前设置其气体配置；未映射的柔软度等仍原子拒绝。真实round定向短门1/1、场景与App候选相邻短门49/49通过，单次充气量加倍后的实际气量增量在禁用恢复扣减时相应加倍；原始日志`phase3-product-integration-2026-09-27/math/world2-runtime-{gas-settings-short,settings-adjacent}.log`。气压、介质及重力过渡的后续接线见上段；颈部柔软度及球皮外力尚未映射，不能把设置页全量变更标为已完成。
 
 2026-09-27高难P3-D2a接线准备：将独立Q82分支`bf2c261`的局部充盈分区、非线性区域分配器和守恒通道传输原型移入`BalloonWorld2`模块，修正其原先依赖夹具扩展的`bodyRegions`辅助属性，Package编译通过。所有开关仍默认关闭；这一步只使分配器能由生产模块编译，尚未把资产侧车、区域持久状态或逐段参考形态接入World/Kernel，也未获得真实网格门。Luna独立核对资产顶点映射中，不能据此标P3-D2a完成。编译原始日志见`phase3-product-integration-2026-09-27/math/q82-package-port-build.log`。
 

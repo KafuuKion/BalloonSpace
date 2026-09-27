@@ -1,6 +1,8 @@
 # Claude Opus 5.5 2.x进展与中断恢复记录
 
-2026-09-27 2.x产品循环设置增量：显式候选现在可在运行中接收重力、数量上限和已有WorldGasSettings可表达的充放气、过充、漏气及自动充气参数。`applySettings`预检验证完整配置后，候选World在命令处理前更新气体参数；不支持的柔软度改动仍原子拒绝。真实round短门1/1、场景与App候选相邻49/49；日志`phase3-product-integration-2026-09-27/math/world2-runtime-{gas-settings-short,settings-adjacent}.log`。第一次门把过充恢复的扣减误当成进气量，关闭恢复扣减后按同口径复测通过；不可据此宣告气压、介质、Q71或球皮手势的动态设置已接线。
+2026-09-27产品环境过渡接线：`World2FixedScene`现把`applySettings`的环境气压、介质和重力变化交给`World.setEnvironment`同一输入时刻的过渡通道，不再把重力变化直接当作下段常量，也不直接覆盖已注册气体的环境。`World2ProductProbe`从产品注册表与自定义气体设置解析环境介质，液体水可作环境但仍不可作内容物。真实round短门核对零时长命令后出生时标准摩尔数不变、首段已提交快照的压力读数变化以及过渡中再改充气量不触发断言；相邻场景与App候选50/50，日志`phase3-product-integration-2026-09-27/math/world2-environment-adjacent-short.log`。全局柔软度、Q71和球皮外力仍未接；默认App仍为1.x。
+
+2026-09-27 2.x产品循环设置增量：显式候选可在运行中接收数量上限和已有WorldGasSettings可表达的充放气、过充、漏气及自动充气参数。`applySettings`预检验证完整配置后，候选World在命令处理前更新气体参数；不支持的柔软度改动仍原子拒绝。真实round短门1/1、场景与App候选相邻49/49；日志`phase3-product-integration-2026-09-27/math/world2-runtime-{gas-settings-short,settings-adjacent}.log`。第一次门把过充恢复的扣减误当成进气量，关闭恢复扣减后按同口径复测通过；气压、介质及重力的后续过渡接线见上段，Q71和球皮手势仍未接线。
 
 2026-09-27P3-D2a生产模块移植检查点：以独立Q82分支`bf2c261`为源，将`P3LocalFill`、`P3LFTransportAllocation`、`P3LFTransportNetwork`放入`Sources/BalloonWorld2/`；原型依赖LFHarness的`bodyRegions`扩展，在模块内补为同定义的计算属性。Swift Package编译通过，日志`phase3-product-integration-2026-09-27/math/q82-package-port-build.log`。未接入World逐段状态、Kernel参考形态、资产侧车或真实网格，默认物理行为不变；Luna在独立工作树核对资产顶点同序和缺侧车拒绝，尚未回报。不能标P3-D2a或D2b完成。
 

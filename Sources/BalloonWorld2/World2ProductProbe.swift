@@ -209,7 +209,7 @@ public final class World2ProductProbe {
     }
 
     static func makeGasSettings(_ settings: PhysicsSettings, allowContentSpecies: Bool = false) throws -> WorldGasSettings {
-        guard settings.softness == 50, settings.ambientMedium == .air,
+        guard settings.softness == 50,
               settings.latex == LatexProperties(),
               (allowContentSpecies || (settings.gasMolarMass.isEmpty && settings.customGases.isEmpty)),
               settings.inflatePlacement == .nozzle,
@@ -226,7 +226,7 @@ public final class World2ProductProbe {
         }
         var gas = WorldGasSettings()
         gas.ambientPressure = settings.ambientPressure
-        gas.ambientDensity = settings.ambientPressure * WorldGasConstants.molarMassAir / P3GasConstants.rt
+        gas.ambientDensity = try environmentSpecies(settings).environmentDensity(pressure: settings.ambientPressure)
         gas.singleInflateVolume = settings.singleInflateVolume
         gas.singleDeflateVolume = settings.singleDeflateVolume
         gas.singlePuffSmoothingDuration = settings.singlePuffSmoothingDuration
@@ -242,6 +242,19 @@ public final class World2ProductProbe {
         gas.autoTieOnInflate = settings.autoTieOnInflate
         gas.deflateThroughNozzle = settings.deflatePlacement == .nozzleVent
         return gas
+    }
+
+    static func environmentSpecies(_ settings: PhysicsSettings) throws -> WorldGasSpecies {
+        let id = settings.ambientMedium.rawValue
+        let builtIn = GasSpecies.builtInDefinitions.first(where: { $0.id == id })
+        let definition = builtIn
+            ?? settings.customGases.first(where: { $0.id.trimmingCharacters(in: .whitespacesAndNewlines) == id })
+        guard let definition else { throw ProbeError.unsupportedSettings("environment species is not registered") }
+        let mass = settings.gasMolarMass[id] ?? definition.molarMass
+        guard mass.isFinite, mass > 0 else {
+            throw ProbeError.unsupportedSettings("environment species requires positive finite molar mass")
+        }
+        return WorldGasSpecies(id: id, molarMass: mass, isLiquid: builtIn?.isLiquid ?? false)
     }
 
     static func staticWindows(from obstacles: ObstacleSnapshot) throws -> [KinematicWindow] {

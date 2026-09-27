@@ -713,6 +713,8 @@ public final class World2FixedScene {
                 var baseline = nextSettings
                 baseline.timeScale = value.timeScale
                 baseline.gravity = value.gravity
+                baseline.ambientPressure = value.ambientPressure
+                baseline.ambientMedium = value.ambientMedium
                 baseline.maxBalloonCount = value.maxBalloonCount
                 baseline.singleInflateVolume = value.singleInflateVolume
                 baseline.singleDeflateVolume = value.singleDeflateVolume
@@ -872,7 +874,20 @@ public final class World2FixedScene {
         var nextRetreatUnreadable = retreatEpisodeUnreadable
         var candidate = world
         if nextSettings != settings {
-            candidate.setGasSettings(try World2ProductProbe.makeGasSettings(nextSettings, allowContentSpecies: true))
+            var gasSettings = try World2ProductProbe.makeGasSettings(nextSettings, allowContentSpecies: true)
+            gasSettings.ambientPressure = candidate.gas.settings.ambientPressure
+            gasSettings.ambientDensity = candidate.gas.settings.ambientDensity
+            candidate.setGasSettings(gasSettings)
+            if nextSettings.ambientPressure != settings.ambientPressure ||
+                nextSettings.ambientMedium != settings.ambientMedium || nextSettings.gravity != settings.gravity {
+                if candidate.environment == nil {
+                    candidate.enableEnvironment(gravity: Vec2(x: 0, y: -settings.gravity))
+                }
+                let density = try World2ProductProbe.environmentSpecies(nextSettings)
+                    .environmentDensity(pressure: nextSettings.ambientPressure)
+                try candidate.setEnvironment(density: density, pressure: nextSettings.ambientPressure,
+                                             gravity: Vec2(x: 0, y: -nextSettings.gravity))
+            }
         }
         var nextBodies = sceneBodies
         var nextIndex = indexByID
