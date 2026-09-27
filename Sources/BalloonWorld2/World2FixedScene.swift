@@ -179,6 +179,14 @@ public final class World2FixedScene {
         public let timeRemainder: Double
         public let substeps: Int
         public let committedSegments: Int
+        /// Read-only counters copied from the successful WorldStepResult. Zero when no physical step ran.
+        public let splitCount: Int
+        public let extraF1Segments: Int
+        public let seedDeferralRetries: Int
+        public let frozenIslandCount: Int
+        public let recoveryCount: Int
+        /// Committed window-pair admitted -> deferred transitions; this does not distinguish Q79 from F3.
+        public let windowAdmittedToDeferredTransitions: Int
         /// Empty unless the experimental Q77 fallback committed a capped, nonconverged segment.
         public let boundedCommits: [BoundedCommit]
         public let activeCrossContactRows: Int
@@ -1195,6 +1203,12 @@ public final class World2FixedScene {
         let nextRemainder = nextPaused || snapToWhole ? 0 : max(0, accumulated.truncatingRemainder(dividingBy: h))
         var committedSegments = 0
         var boundedCommits: [Frame.BoundedCommit] = []
+        var splitCount = 0
+        var extraF1Segments = 0
+        var seedDeferralRetries = 0
+        var frozenIslandCount = 0
+        var recoveryCount = 0
+        var windowAdmittedToDeferredTransitions = 0
         if substeps > 0 {
             if !nextDisplays.isEmpty || !committedDisplays.isEmpty {
                 var dragged = nextDrag.map { Set([nextIndex[$0.id]!]) } ?? Set<Int>()
@@ -1228,6 +1242,20 @@ public final class World2FixedScene {
                 throw SceneError.stepFailed(String(describing: failure.reason) + suggestion)
             }
             committedSegments = outcome.result.segments.count
+            splitCount = outcome.result.splits
+            extraF1Segments = outcome.result.productExtraSegments
+            seedDeferralRetries = outcome.result.seedDeferralRetries
+            frozenIslandCount = outcome.result.segments.reduce(0) { $0 + $1.frozenIslands.count }
+            recoveryCount = outcome.result.segments.reduce(0) { $0 + $1.recoveryCount }
+            let firstWindowExternal = candidate.configuration.obstacles.count
+            let endWindowExternal = firstWindowExternal + candidate.configuration.windows.count
+            windowAdmittedToDeferredTransitions = outcome.result.segments.reduce(0) { count, segment in
+                count + segment.pairTransitions.filter { transition in
+                    guard transition.from == .admitted, transition.to == .deferred,
+                          case let .external(_, external) = transition.pair else { return false }
+                    return (firstWindowExternal..<endWindowExternal).contains(external)
+                }.count
+            }
             boundedCommits = outcome.result.segments.compactMap { segment in
                 guard segment.boundedUnconvergedCommit else { return nil }
                 return Frame.BoundedCommit(splitDepth: segment.splitDepth,
@@ -1294,7 +1322,11 @@ public final class World2FixedScene {
         advanceRopes(frameDt: advanced)
         measuredStepDuration = Double(DispatchTime.now().uptimeNanoseconds - stepStarted) / 1e9
         return makeFrame(advancedTime: advanced, realElapsed: realElapsed, substeps: substeps,
-                         committedSegments: committedSegments, boundedCommits: boundedCommits)
+                         committedSegments: committedSegments, boundedCommits: boundedCommits,
+                         splitCount: splitCount, extraF1Segments: extraF1Segments,
+                         seedDeferralRetries: seedDeferralRetries, frozenIslandCount: frozenIslandCount,
+                         recoveryCount: recoveryCount,
+                         windowAdmittedToDeferredTransitions: windowAdmittedToDeferredTransitions)
     }
 
     private func advanceRopes(frameDt: Double) {
@@ -1321,7 +1353,11 @@ public final class World2FixedScene {
 
     private func makeFrame(advancedTime: Double, realElapsed: Double = 0,
                            substeps: Int, committedSegments: Int,
-                           boundedCommits: [Frame.BoundedCommit] = []) -> Frame {
+                           boundedCommits: [Frame.BoundedCommit] = [],
+                           splitCount: Int = 0, extraF1Segments: Int = 0,
+                           seedDeferralRetries: Int = 0, frozenIslandCount: Int = 0,
+                           recoveryCount: Int = 0,
+                           windowAdmittedToDeferredTransitions: Int = 0) -> Frame {
         let productReadings = world.productBodyReadings(windowIDs: windowIDs)
         let bodies = sceneBodies.enumerated().map { index, input in
             let state = world.bodies[index].kernel.state
@@ -1375,6 +1411,10 @@ public final class World2FixedScene {
                      achievedTimeScale: realElapsed > 0 ? advancedTime / realElapsed : 0,
                      timeRemainder: timeRemainder,
                      substeps: substeps, committedSegments: committedSegments,
+                     splitCount: splitCount, extraF1Segments: extraF1Segments,
+                     seedDeferralRetries: seedDeferralRetries, frozenIslandCount: frozenIslandCount,
+                     recoveryCount: recoveryCount,
+                     windowAdmittedToDeferredTransitions: windowAdmittedToDeferredTransitions,
                      boundedCommits: boundedCommits, activeCrossContactRows: contactRows,
                      isPaused: isPaused,
                      bodies: bodies, pairs: pairs, windows: windows,

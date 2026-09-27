@@ -4,6 +4,39 @@ import BalloonCore
 @testable import BalloonWorld2
 
 final class FixedSceneFrameTests: XCTestCase {
+    func testN4FrameDiagnosticsUseCommittedStepAndDefaultToZeroWithoutAWorldStep() throws {
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let scene = try World2FixedScene(bodies: [.init(id: 1, asset: roundAsset())], settings: settings)
+
+        let snapshot = scene.snapshot()
+        XCTAssertEqual(snapshot.splitCount, 0)
+        XCTAssertEqual(snapshot.extraF1Segments, 0)
+        XCTAssertEqual(snapshot.seedDeferralRetries, 0)
+        XCTAssertEqual(snapshot.frozenIslandCount, 0)
+        XCTAssertEqual(snapshot.recoveryCount, 0)
+        XCTAssertEqual(snapshot.windowAdmittedToDeferredTransitions, 0)
+
+        let frame = try scene.step(realElapsed: 1.0 / 240.0)
+        XCTAssertEqual(frame.substeps, 1)
+        XCTAssertGreaterThan(frame.committedSegments, 0)
+        XCTAssertEqual(frame.splitCount, 0)
+        XCTAssertEqual(frame.extraF1Segments, 0)
+        XCTAssertEqual(frame.seedDeferralRetries, 0)
+        XCTAssertEqual(frame.frozenIslandCount, 0)
+        XCTAssertEqual(frame.recoveryCount, 0)
+        XCTAssertEqual(frame.windowAdmittedToDeferredTransitions, 0)
+
+        let paused = try scene.step(realElapsed: 1.0 / 240.0, commands: [.pause])
+        XCTAssertEqual(paused.substeps, 0)
+        XCTAssertEqual(paused.splitCount, 0)
+        XCTAssertEqual(paused.extraF1Segments, 0)
+        XCTAssertEqual(paused.seedDeferralRetries, 0)
+        XCTAssertEqual(paused.frozenIslandCount, 0)
+        XCTAssertEqual(paused.recoveryCount, 0)
+        XCTAssertEqual(paused.windowAdmittedToDeferredTransitions, 0)
+    }
+
     func testEnvironmentPressureMediumAndGravityUseTheWorldTransition() throws {
         var settings = PhysicsSettings()
         settings.gravity = 0
