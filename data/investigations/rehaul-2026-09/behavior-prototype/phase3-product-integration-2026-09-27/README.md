@@ -170,3 +170,9 @@ F1拆分已耗尽且部分提交因冻结岛遇真实窗口失败时，只检查
 `frozenWindowIngressPair`现在只在选对用的World副本中将已排队暂缓的球窗对排除，再做该冻结球的整段CCD；原World、段首开关能量、求解与接受检查均保持原路径。重算提交后才保留队列，失败仍按F3原有原子回滚。双窗口整段穿越门与原F3四门合跑5/5，日志`math/f3-swept-regression.log`；`scripts/dev/check-world2-snapshot.sh`核对七份源码一致，`git diff --check`通过。复现命令：`CLANG_MODULE_CACHE_PATH=/private/tmp/balloon-f3-swept-clang SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/balloon-f3-swept-spm-cache swift test --disable-sandbox --jobs 2 --scratch-path /private/tmp/balloon-f3-swept-build --filter SeedDeferralRetryTests/testF3`。
 
 此门仍使用薄条制造冻结；真实round持续受载、长时间窗口拖移与App画面没有因此得到验收。独立Cursor分支`codex/external-world2-snapshot-2026-09-27`从本次修复之前的`e3c799d`建立，只负责2.x产品快照与退避诊断；集成时须在该分支上纳入本F3修复。
+
+## F1拆分先于F2冻结的执行顺序
+
+复核`advancePiece`发现实验性`productIslandCommit`原先在第0层只要求一个岛失败且盒复核通过，就允许其余岛提交、失败岛冻结。因此产品即使有普通三层拆分和F1额外预算，也可能在第一次大段失败时直接F2；此前F1短门没有同时打开`productIslandCommit`，未覆盖这个分支。现在由`advancePiece`在段求解前依据普通拆分深度及剩余F1预算计算`allowPartialCommit`，仅在两种拆分均不可用的叶段允许部分提交；Q79在第3层的选对重试也使用同一限制。直接调用`advanceSegment`的独立诊断门维持默认允许部分提交，原有的F2账本与F3夹具语义不变。实现同步到Package与原型的`World.swift`。
+
+新门`testF1SplitsBeforeProductIslandFreeze`使用一只会失败的薄条与一只远处薄条、`maxSplitDepth=1`：整步先拆为两个第1层段，再出现失败岛冻结，1/1通过，原始输出`math/f1-before-f2-short.log`。`testF1ExtraBudgetIsUsedBeforeProductIslandFreeze`同时开启逐岛seed、逐岛提交和额外预算2，受挤压窗口夹具确实耗用2个额外段并走到第4层，冻结若发生只允许在第4层，1/1通过，原始输出`math/f1-extra-before-f2-short.log`，测试运行约29秒。F3五门与真实round实验入口短门合跑6/6，日志`math/f1-f3-product-regression.log`。本次没有测真实round在持续受载时的拆分成本或最终手感，自动产品入口保持默认关闭；Q77要求的F2之前「有界未收敛提交」也尚未实现。

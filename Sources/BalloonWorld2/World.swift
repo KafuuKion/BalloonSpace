@@ -5218,7 +5218,8 @@ struct World {
     /// World time and external-geometry time, offsets and window split together. Any failure leaves `self` untouched.
     /// A window whose keyframe interval changes at the piece start is re-split there (same polygon, new collinear nodes);
     /// the jump of its potential at x0 is booked as `resampleEnergy`.
-    mutating func advanceSegment(h: Double, gravity: Vec2, splitDepth: Int) -> SegmentOutcome {
+    mutating func advanceSegment(h: Double, gravity: Vec2, splitDepth: Int,
+                                 allowPartialCommit: Bool = true) -> SegmentOutcome {
         let cpuStarted = clock()
         var trial = self
         let t1 = time + h
@@ -5391,7 +5392,8 @@ struct World {
                                           externalStart: frames0, friction: friction,
                                           forcedFailureBodies: failedSeedBodies)
         let outerSpent = solution.islandSolves.reduce(0) { $0 + $1.outerIterations }
-        let partialCandidate = trial.configuration.productIslandCommit && !solution.failedIslands.isEmpty
+        let partialCandidate = trial.configuration.productIslandCommit && allowPartialCommit
+            && !solution.failedIslands.isEmpty
             && solution.frozenBoxOverlaps.isEmpty
         guard solution.stopReason.isSuccess || partialCandidate else {
             let reason = failedSeed?.reason ?? solution.stopReason
@@ -5800,7 +5802,14 @@ struct World {
                                        segments: inout [WorldSegmentDiagnostic], splits: inout [WorldStopReason],
                                        failed: inout [WorldFailedPiece], seedDeferralRetries: inout Int,
                                        extraSegmentsRemaining: inout Int) -> WorldFrozenSegment? {
-        switch advanceSegment(h: h, gravity: gravity, splitDepth: splitDepth) {
+        let ordinarySplit = splitDepth < configuration.maxSplitDepth
+        let productSplit = configuration.maxSplitDepth == 3 && splitDepth >= 3 && splitDepth < 6
+            && extraSegmentsRemaining >= 2
+        // F2 is the leaf fallback. A failed island must first receive the ordinary three levels and any budgeted F1
+        // levels, even when its independent neighbors could already commit at the coarser segment.
+        let allowPartialCommit = !ordinarySplit && !productSplit
+        switch advanceSegment(h: h, gravity: gravity, splitDepth: splitDepth,
+                              allowPartialCommit: allowPartialCommit) {
         case .committed(let diagnostic):
             segments.append(diagnostic)
             return nil
@@ -5814,7 +5823,8 @@ struct World {
                 let before = self
                 if queueWindowDeferral(body: pair.body, window: pair.window, until: until) {
                     seedDeferralRetries += 1
-                    switch advanceSegment(h: h, gravity: gravity, splitDepth: splitDepth) {
+                    switch advanceSegment(h: h, gravity: gravity, splitDepth: splitDepth,
+                                          allowPartialCommit: allowPartialCommit) {
                     case .committed(let diagnostic):
                         segments.append(diagnostic)
                         return nil
@@ -5827,9 +5837,6 @@ struct World {
                 time: record.time, h: record.h, splitDepth: record.splitDepth, reason: record.reason,
                 outerIterations: record.outerIterations, islandSolves: record.islandSolves
             ))
-            let ordinarySplit = splitDepth < configuration.maxSplitDepth
-            let productSplit = configuration.maxSplitDepth == 3 && splitDepth >= 3 && splitDepth < 6
-                && extraSegmentsRemaining >= 2
             if !ordinarySplit && !productSplit {
                 // Q83: an admitted moving window can make a held island's end or swept path illegal. Waiting until
                 // the next piece for F3 is impossible because this piece cannot commit its contact energy. Retry only

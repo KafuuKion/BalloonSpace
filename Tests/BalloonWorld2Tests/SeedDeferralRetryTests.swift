@@ -49,14 +49,15 @@ final class SeedDeferralRetryTests: XCTestCase {
     }
 
     private func squeezingWorld(copiesPerSide: Int = 1, delay: Double = 0,
-                                productIslandSeed: Bool = false) throws -> World {
+                                productIslandSeed: Bool = false,
+                                productIslandCommit: Bool = false) throws -> World {
         let gap = 0.5 * SelfContactBarrier.activationDistance
         let lower = window(bottom: -gap - 0.01, top: -gap, velocityY: 1.5, delay: delay)
         let upper = window(bottom: 0.001 + gap, top: 0.001 + gap + 0.01, velocityY: -1.5, delay: delay)
         var world = try World(bodies: [strip()], configuration: WorldConfiguration(
             boundaryDrag: .decision270,
             windows: Array(repeating: lower, count: copiesPerSide) + Array(repeating: upper, count: copiesPerSide),
-            productIslandSeed: productIslandSeed,
+            productIslandSeed: productIslandSeed, productIslandCommit: productIslandCommit,
             inputHoldMode: true
         ))
         world.setFill(0.7, body: 0)
@@ -435,6 +436,34 @@ final class SeedDeferralRetryTests: XCTestCase {
             return XCTFail("the next legal segment should reset the previous frozen body's streak")
         }
         XCTAssertEqual(world.consecutiveFreezeCounts, [0, 0])
+    }
+
+    func testF1SplitsBeforeProductIslandFreeze() throws {
+        var failing = try strip()
+        for p in 5..<10 { failing.state.velocities[p] = Vec2(x: 0, y: -10) }
+        var distant = try strip()
+        distant.state.positions = distant.state.positions.map { $0 + Vec2(x: 0.1, y: 0) }
+        var world = try World(bodies: [failing, distant], configuration: WorldConfiguration(
+            boundaryDrag: .decision270, maxSplitDepth: 1,
+            productIslandSeed: true, productIslandCommit: true
+        ))
+        let result = world.step(dt: h, substeps: 1, gravity: .zero)
+        XCTAssertTrue(result.stopReason.isSuccess)
+        XCTAssertEqual(result.splits, 1, "a failed coarse piece must split before F2 can hold its island")
+        XCTAssertEqual(result.segments.count, 2)
+        XCTAssertTrue(result.segments.allSatisfy { $0.splitDepth == 1 })
+        XCTAssertTrue(result.segments.contains { $0.frozenIslands == [[0]] })
+    }
+
+    func testF1ExtraBudgetIsUsedBeforeProductIslandFreeze() throws {
+        var world = try squeezingWorld(copiesPerSide: 2, productIslandSeed: true,
+                                       productIslandCommit: true)
+        let result = world.step(dt: h, substeps: 1, gravity: .zero, productExtraSegmentBudget: 2)
+        XCTAssertTrue(result.stopReason.isSuccess)
+        XCTAssertEqual(result.productExtraSegments, 2)
+        XCTAssertTrue(result.segments.contains { $0.splitDepth == 4 },
+                      "F1 should spend its extra split before a product island is held")
+        XCTAssertTrue(result.segments.allSatisfy { $0.frozenIslands.isEmpty || $0.splitDepth == 4 })
     }
 
     func testF4CertificateAttributionPrecedesLastEventAndFallbackNamesIsland() {
