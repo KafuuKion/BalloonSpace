@@ -1,0 +1,9 @@
+Q82_PRODUCT_BEGIN shape=notes physicalScale=1.0 path=local input=gasRamp startFill=0.05 pieces=8 substeps=8 materialRelaxationTime=0.04 objectiveMaterialDamping=true
+Q82_MOMENTUM piece=0 mass=0.0027999999999999726 centerX=0.23516666380290033 centerY=-0.41710705676375776 linearX=0.0 linearY=0.0 angular=0.0 kinetic=0.0 stored=2.3851468808745933e-06
+Q82_INITIAL minFill=0.05 maxFill=0.05 triangleDelta=-8.708311849403587e-16
+Q82_MOMENTUM piece=1 mass=0.0031338548276225353 centerX=0.23516666380290133 centerY=-0.4171070567637598 linearX=9.552637401425761e-19 linearY=-3.5046271502006476e-18 angular=-4.328030851814193e-14 kinetic=7.259623920095447e-08 stored=0.00018315747488435456
+Q82_PRODUCT piece=1 moles=0.007886072702441502 minFill=0.04407229864737576 maxFill=0.36188987072313406 triangleDelta=0.00033233281956977437 triangleResidual=0.0 stop=converged input=0.00018491347369687386 localEvent=0.0001812257222188112 allocationDissipation=0.0 allocationRelease=0.0 transportDissipation=3.1078005144336683e-06
+Q82_MOMENTUM piece=8 mass=0.003145103939218851 centerX=0.23516666380289972 centerY=-0.4171070567637574 linearX=-1.1509357955838325e-18 linearY=1.759617186998376e-17 angular=7.484880284732031e-11 kinetic=4.951362886445262e-06 stored=0.002695172799752983
+Q82_PRODUCT piece=8 moles=0.008150835635853546 minFill=0.02526313189830997 maxFill=0.5020805608856451 triangleDelta=0.0021065434028231696 triangleResidual=0.0 stop=converged input=0.00047358441993550427 localEvent=0.0004550746300567253 allocationDissipation=0.0 allocationRelease=0.0 transportDissipation=1.7848091806127514e-06
+Q82_PRODUCT_LEDGER pieces=8 cumulativeInput=0.003240173651549274 cumulativeDissipation=0.0006199477425297857 cumulativeLocalEvent=0.0031529561759355822 cumulativeAllocationDissipation=0.0 cumulativeAllocationRelease=0.0 cumulativeTransportDissipation=1.8286304750269125e-05
+Q82_PRODUCT_END committedPieces=8

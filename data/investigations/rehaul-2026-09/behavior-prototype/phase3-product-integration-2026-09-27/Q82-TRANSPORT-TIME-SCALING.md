@@ -4,6 +4,8 @@
 
 ## 2026-09-28材料黏性转矩隔离候选
 
+候选首个主动充气物理帧的1/2/4/8/16子步五档均定向1/1，气量终点均为约`0.008150835636mol`，`scripts/q82_first_gas_refinement.py`从已提交动能、储能、累计输入和耗散计算端点账本残差比：17.320978%、6.577693%、2.699296%、1.181988%、0.537880%；旧黏性同口径17.896163%、6.669455%、2.717124%、1.185819%、0.538765%。候选16子步末角动量`4.242537e-11kg·m²/s`，旧`-2.400505e-8`；转矩改善没有显著改变账本收敛。原始`math/q82-objective-first-gas-{1,2,4,8,16}-{progress,xctest}.log`、汇总`math/q82-objective-first-gas-refinement-summary.log`。上述残差比只属于人工瘪态首1/240秒，不能算完整LF12，也不能据此改变正式5%门。
+
 同一人工瘪态notes主动充气到0.5秒的候选真实World轨迹120/120提交、XCTest1/1、157.525秒，末气量`0.044158595mol`、区域fill0.014834至0.498289、逐三角面积残差0、角动量`1.351415e-8kg·m²/s`、动能`1.235153e-6J`，原始`math/q82-objective-damping-local-gas-120-{progress,xctest}.log`及`data/q82-objective-damping-local-gas-boundary.json`。`scripts/q82_motion_metrics.py`从旧`data/q82-product-scale-boundary.json`与候选顶点测得：0.25秒外环最佳拟合刚体角旧-112.058°、候选+1.448°，0.5秒旧+94.335°、候选+1.931°；这不是质量角动量或产品自转速度。各自去掉刚体运动后，旧新同顶点均方根差在0.25秒13.039mm、0.5秒3.904mm，最大差分别32.198/9.308mm。原始输出`math/q82-objective-damping-vs-old-motion-short.log`，同坐标图`screenshots/q82-notes-old-vs-objective-damping-aligned-first-half-second.png`由`scripts/q82_compare_boundaries.py`生成。脚本现允许额外第1段记录并只取0/60/120三帧，默认旧图标签未变。
 
 同一`BalloonRenderer`离屏诊断对旧与候选边界分别绘制0/60/120段，XCTest各1/1；原始`math/q82-{old,objective}-damping-metal-render-short.log`（候选文件实际为`q82-objective-damping-metal-render-short.log`），PNG分别在`screenshots/q82-notes-metal-{old,objective}-damping-{0,60,120}.png`。候选0.5秒形状基本保持notes原朝向，旧黏性明显整体转动；逐顶点伸长、区域形状、气嘴从真实物理边界重算，但压力、气量、物种及交互字段仍为占位，且两组PNG独立取景，不能按像素尺寸比较。这是产品绘制器的诊断帧，不是App现场画面或完整可见次序验收。候选完整24秒物理循环仍在独立scratch运行，Q82默认关闭。
