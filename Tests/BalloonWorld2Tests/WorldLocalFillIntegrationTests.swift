@@ -935,7 +935,7 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                     if case .failed(let failure) = outcome {
                         let committedMoles = world.gas.cell(0)?.moles ?? .nan
                         let committedFills = world.localFills[0]?.state.fill ?? []
-                        record("Q82_CYCLE_FAILED phase=\(phase) piece=\(piece + 1) substeps=\(substeps) reason=\(failure.reason.rawValue) localFillDetail=\(failure.localFillDetail ?? "none") outer=\(failure.outerIterations) startMoles=\(committedMoles) regionMin=\(committedFills.min() ?? .nan) regionMax=\(committedFills.max() ?? .nan) failedIslands=\(failure.failedIslands) inputMoles=\(failure.inputMoles) failingEvent=\(String(describing: failure.failingEvent))")
+                        record("Q82_CYCLE_FAILED phase=\(phase) piece=\(piece + 1) substeps=\(substeps) reason=\(failure.reason.rawValue) localFillDetail=\(failure.localFillDetail ?? "none") outer=\(failure.outerIterations) seedRounds=\(failure.seedRounds) seedConstraints=\(failure.seedConstraints.count) startMoles=\(committedMoles) regionMin=\(committedFills.min() ?? .nan) regionMax=\(committedFills.max() ?? .nan) failedIslands=\(failure.failedIslands) inputMoles=\(failure.inputMoles) failingEvent=\(String(describing: failure.failingEvent))")
                     } else {
                         record("Q82_CYCLE_FAILED phase=\(phase) piece=\(piece + 1) substeps=\(substeps) reason=unknown")
                     }
