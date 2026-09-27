@@ -1,5 +1,7 @@
 # BalloonSpace 项目状态
 
+2026-09-28N4无圆角矩形诊断已补连续球皮边进入窗口的最大深度，数学反例门1/1；17.5mm真实round首帧1/1、5.727秒，两窗进入深度均0，原始日志在产品集成证据的`n4-edge-depth-math-short.log`和`n4-real-round-edge-oneframe-{progress,xctest}.log`。这不证明后续8帧、整窗被球皮环包住或真实App圆角窗无交叠。正在跑的两条旧二进制长门未中断，N4默认入口仍关闭。
+
 2026-09-28N4真实round后续诊断可逐帧记录球皮顶点及边中点到窗口的带符号距离。独立scratch重新编译成功，17.5mm首帧短门1/1、5.879秒，窗口10/20最小采样距离+0.002703/+0.002480mm；原始`math/n4-real-round-sdf-oneframe-{progress,xctest}.log`。离散距离不是完整不穿透证书，正在跑的8帧与回程长门仍用旧二进制且未被中断，N4产品默认仍关闭。详见产品集成README和Cursor交接文档。
 
 2026-09-28N4真实round诊断夹具的无回程终点断言已修正为全部请求帧必须提交，防止中途失败仍显示XCTest通过。正在运行的17.5mm不交错和20mm回程长门使用旧二进制，必须逐帧核对`N4_REAL_END committedFrames/requestedFrames`及失败行；本次未重启测试，也不改变N4产品默认。详见产品集成README与Cursor交接文档。

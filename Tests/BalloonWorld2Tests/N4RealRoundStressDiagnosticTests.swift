@@ -4,6 +4,54 @@ import BalloonCore
 @testable import BalloonWorld2
 
 final class N4RealRoundStressDiagnosticTests: XCTestCase {
+    /// Exact maximum depth of a straight boundary edge inside an axis-aligned rectangle.
+    /// Clipping finds the interval inside the rectangle; the minimum of its four affine wall distances is maximal
+    /// at an interval endpoint or where two wall distances cross.
+    private static func rectangularEdgeInteriorDepth(_ a: Vector2, _ b: Vector2, rect: BoardRect) -> Double {
+        let dx = b.x - a.x, dy = b.y - a.y
+        var lower = 0.0, upper = 1.0
+        for (start, slope, minimum, maximum) in [(a.x, dx, rect.minX, rect.maxX),
+                                                  (a.y, dy, rect.minY, rect.maxY)] {
+            if slope == 0 {
+                if start < minimum || start > maximum { return 0 }
+                continue
+            }
+            let first = (minimum - start) / slope
+            let second = (maximum - start) / slope
+            lower = max(lower, min(first, second))
+            upper = min(upper, max(first, second))
+            if lower > upper { return 0 }
+        }
+        let walls: [(intercept: Double, slope: Double)] = [
+            (a.x - rect.minX, dx), (rect.maxX - a.x, -dx),
+            (a.y - rect.minY, dy), (rect.maxY - a.y, -dy)
+        ]
+        var candidates = [lower, upper]
+        for i in walls.indices {
+            for j in walls.indices where j > i {
+                let denominator = walls[i].slope - walls[j].slope
+                if denominator == 0 { continue }
+                let crossing = (walls[j].intercept - walls[i].intercept) / denominator
+                if lower <= crossing && crossing <= upper { candidates.append(crossing) }
+            }
+        }
+        return max(0, candidates.map { t in
+            walls.map { $0.intercept + $0.slope * t }.min() ?? 0
+        }.max() ?? 0)
+    }
+
+    func testRectangularEdgePenetrationDiagnosticCatchesCrossingWithoutInsideEndpoints() {
+        let rect = BoardRect(x: -0.5, y: -0.5, width: 1, height: 1)
+        XCTAssertEqual(Self.rectangularEdgeInteriorDepth(Vector2(x: -1, y: 0), Vector2(x: 1, y: 0), rect: rect), 0.5,
+                       accuracy: 1e-12)
+        XCTAssertEqual(Self.rectangularEdgeInteriorDepth(Vector2(x: -1, y: -1), Vector2(x: 1, y: 1), rect: rect), 0.5,
+                       accuracy: 1e-12)
+        XCTAssertEqual(Self.rectangularEdgeInteriorDepth(Vector2(x: -1, y: 0), Vector2(x: -0.4, y: 0), rect: rect), 0.1,
+                       accuracy: 1e-12)
+        XCTAssertEqual(Self.rectangularEdgeInteriorDepth(Vector2(x: -1, y: 0.6), Vector2(x: 1, y: 0.6), rect: rect), 0,
+                       accuracy: 1e-12)
+    }
+
     func testMovingWindowsAgainstRealRoundWhenRequested() throws {
         guard ProcessInfo.processInfo.environment["P3_N4_REAL_ROUND_PROBE"] == "1" else {
             throw XCTSkip("Set P3_N4_REAL_ROUND_PROBE=1 for the real-round failure-chain probe")
@@ -81,7 +129,14 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
                     let minimum = boundarySamples.map { sdf.evaluate($0).distance }.min() ?? .infinity
                     return "\(pair.0):\(1_000 * minimum)"
                 }.joined(separator: ",")
-                record("N4_REAL frame=\(frameIndex) phase=\(frameIndex <= frameCount ? "inward" : "return") result=committed segments=\(frame.committedSegments) splits=\(frame.splitCount) extraF1=\(frame.extraF1Segments) q79Retries=\(frame.seedDeferralRetries) f2FrozenIslands=\(frame.frozenIslandCount) f4Recoveries=\(frame.recoveryCount) windowDeferrals=\(frame.windowAdmittedToDeferredTransitions) bounded=\(frame.boundedCommits.count) contacts=\(contacts.sorted()) sampledWindowSDFmm=[\(sampledWindowSDFMillimeters)] centroid=\(frame.bodies[0].massCentroid)")
+                let edgeInteriorDepthMillimeters = [(10, currentLeft), (20, currentRight)].map { pair in
+                    let maximum = boundary.indices.map { index in
+                        Self.rectangularEdgeInteriorDepth(boundary[index],
+                                                          boundary[(index + 1) % boundary.count], rect: pair.1)
+                    }.max() ?? 0
+                    return "\(pair.0):\(1_000 * maximum)"
+                }.joined(separator: ",")
+                record("N4_REAL frame=\(frameIndex) phase=\(frameIndex <= frameCount ? "inward" : "return") result=committed segments=\(frame.committedSegments) splits=\(frame.splitCount) extraF1=\(frame.extraF1Segments) q79Retries=\(frame.seedDeferralRetries) f2FrozenIslands=\(frame.frozenIslandCount) f4Recoveries=\(frame.recoveryCount) windowDeferrals=\(frame.windowAdmittedToDeferredTransitions) bounded=\(frame.boundedCommits.count) contacts=\(contacts.sorted()) sampledWindowSDFmm=[\(sampledWindowSDFMillimeters)] edgeInteriorDepthMM=[\(edgeInteriorDepthMillimeters)] centroid=\(frame.bodies[0].massCentroid)")
                 successCount += 1
                 previousLeft = currentLeft
                 previousRight = currentRight

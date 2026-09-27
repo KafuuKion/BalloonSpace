@@ -2,6 +2,8 @@
 
 ## 2026-09-28新增检查点与待裁决边界
 
+N4未来复跑还可读`edgeInteriorDepthMM`：对本诊断的无圆角矩形窗口精确量每条球皮边的最大进入深度，纯数学穿窗反例门1/1；17.5mm首帧真实round1/1，两个窗口均0，原始`math/n4-edge-depth-math-short.log`及`math/n4-real-round-edge-oneframe-{progress,xctest}.log`。这比顶点/中点采样能发现细边穿窗，但窗口被球皮环完全包住而边不入窗、真实App圆角窗仍需另验。已运行的两条长门无此字段，不能凭这次首帧推断整段；它们结束后按逐帧失败、接触与F1至F4先判，若需要不穿透证据再定向复跑新二进制。第③项需求方范围裁决仍以完整工况证据为前提。
+
 N4后续真实round诊断已增加球皮顶点与每边中点对窗口的带符号距离`sampledWindowSDFmm`。新二进制17.5mm/帧首帧真实短门1/1、5.879秒，窗口10/20最小采样距离+0.002703/+0.002480mm，原始`math/n4-real-round-sdf-oneframe-{progress,xctest}.log`；该离散采样不能作连续不穿透证书。正在跑的两条长门仍用旧二进制，无此字段，不中断。若它们显示接触消失或暂缓，后续有目标的复跑应同时报告此字段和窗口自身是否交错，再准备第③项范围裁决。
 
 N4真实round诊断夹具现要求全部请求帧提交才通过XCTest。此前无回程模式只检查至少1帧，可能出现部分帧失败而测试仍绿；修正后的源码在`N4RealRoundStressDiagnosticTests.swift`。当前17.5mm不交错与20mm回程两条长门用旧二进制，读结果时必须将`N4_REAL_END committedFrames`与`requestedFrames`逐项比较，并检查逐帧`result=failed`，不以XCTest单独判成功。当前没有立即需要需求方答复的裁决，下面五项均以完整证据为前提。
