@@ -2364,7 +2364,12 @@ struct World {
     private mutating func configureSoftnessKernel(body b: Int, moles: Double?) {
         let input = softness[b]
         let gasGoal: Double?
-        if let cell = gas.cell(b), let moles, input.value != 50.0 || input.frozenMix > 0.0 {
+        #if BALLOON_PRODUCT_LOCAL_FILL
+        let regionalGasGoal = localFills[b] != nil
+        #else
+        let regionalGasGoal = false
+        #endif
+        if let cell = gas.cell(b), let moles, input.value != 50.0 || input.frozenMix > 0.0 || regionalGasGoal {
             gasGoal = cell.state(moles: moles, frozenMix: 0.0, snapshotGasVolume: nil, snapshotArea: nil).targetArea
         } else {
             gasGoal = nil
@@ -5315,14 +5320,14 @@ struct World {
                 guard case let .success((next, _)) = regional.map.allocate(regional.state, segment) else {
                     return localFillFailure()
                 }
-                let vertex = regional.map.vertexFill(next.fill, target: target)
-                guard vertex.bracketOK, vertex.residualRelative <= 1e-6,
-                      vertex.fills.count == trial.bodies[b].kernel.state.positions.count else {
+                let triangles = regional.map.materialTriangleFill(next.fill, target: target)
+                guard triangles.bracketOK, triangles.residualRelative <= 1e-6,
+                      triangles.fills.count == trial.bodies[b].kernel.reference.triangleConstraints.count else {
                     return localFillFailure()
                 }
                 do {
-                    try trial.bodies[b].kernel.setLocalInflationReferencePositions(
-                        regional.map.rawPositions(vertexFills: vertex.fills),
+                    try trial.bodies[b].kernel.setLocalInflationTriangleFills(
+                        triangles.fills,
                         mode: configuration.inflationReferenceMode)
                 } catch { return localFillFailure() }
                 regional.state = next

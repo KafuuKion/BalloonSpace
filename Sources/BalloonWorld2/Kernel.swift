@@ -1998,6 +1998,11 @@ public struct Kernel: Sendable {
     /// P3-D2b opt-in material input for a single body's local fill. The World will supply a compatible, area-matched
     /// raw reference at a piece boundary. Nil retains the existing scalar-fill path bitwise.
     private var localInflationReferencePositions: [Vec2]?
+    #if BALLOON_PRODUCT_LOCAL_FILL
+    /// Per-element rest metrics allow regional growth without an impossible globally embedded intermediate reference.
+    private var localInflationTriangleMetrics: [TriangleShapeMetric]?
+    private var localInflationTriangleAreas: [Double]?
+    #endif
     /// P3-F input at the piece end. Defaults preserve the s=50 assembly bitwise.
     private var softnessMaterialScale = 1.0
     private var softnessAreaComplianceScale = 1.0
@@ -2155,12 +2160,22 @@ public struct Kernel: Sendable {
     }
 
     public var areaGoal: Double {
-        let base: Double
-        if let geometry = reference.inflationReferenceGeometry {
-            let positions = localInflationReferencePositions ?? geometry.positions(at: fill)
-            base = reference.triangleAreaConstraints.reduce(0.0) { $0 + $1.evaluate(positions: positions).signedArea }
-        } else {
-            base = reference.fillCurve.area(at: fill)
+        var base = 0.0
+        #if BALLOON_PRODUCT_LOCAL_FILL
+        let usingLocal = localInflationTriangleAreas != nil
+        if let localAreas = localInflationTriangleAreas {
+            base = localAreas.reduce(0.0, +)
+        }
+        #else
+        let usingLocal = false
+        #endif
+        if !usingLocal {
+            if let geometry = reference.inflationReferenceGeometry {
+                let positions = localInflationReferencePositions ?? geometry.positions(at: fill)
+                base = reference.triangleAreaConstraints.reduce(0.0) { $0 + $1.evaluate(positions: positions).signedArea }
+            } else {
+                base = reference.fillCurve.area(at: fill)
+            }
         }
         let goal = softnessGasAreaGoal ?? base
         guard softnessFrozenMix > 0.0, let snapshot = softnessSnapshot else { return goal }
@@ -2181,7 +2196,13 @@ public struct Kernel: Sendable {
     public mutating func setFill(_ amount: Double) {
         precondition(amount.isFinite, "fill must be finite")
         let nextFill = min(max(amount, 0.0), 1.0)
-        if nextFill != fill { localInflationReferencePositions = nil }
+        if nextFill != fill {
+            localInflationReferencePositions = nil
+            #if BALLOON_PRODUCT_LOCAL_FILL
+            localInflationTriangleMetrics = nil
+            localInflationTriangleAreas = nil
+            #endif
+        }
         fill = nextFill
     }
 
@@ -2213,8 +2234,62 @@ public struct Kernel: Sendable {
             }
         }
         localInflationReferencePositions = positions
+        #if BALLOON_PRODUCT_LOCAL_FILL
+        localInflationTriangleMetrics = nil
+        localInflationTriangleAreas = nil
+        #endif
         updateActiveInflationReference(mode: mode)
     }
+
+    #if BALLOON_PRODUCT_LOCAL_FILL
+    /// Each triangle reads one uniform point on its authored three-state path. A shared physical mesh reconciles the
+    /// neighboring rest metrics during the solve; no inverted stitched reference is passed to the material model.
+    mutating func setLocalInflationTriangleFills(_ fills: [Double], mode: GlobalMaterialInflationReferenceMode = .sharedGeometry) throws {
+        guard let geometry = reference.inflationReferenceGeometry, mode == .sharedGeometry,
+              fills.count == reference.triangleConstraints.count,
+              fills.count == reference.triangleAreaConstraints.count,
+              fills.allSatisfy({ $0.isFinite && (0.0...1.0).contains($0) }) else {
+            throw KernelInputError.invalidReference
+        }
+        func point(_ index: Int, _ fill: Double) -> Vec2 {
+            if fill <= 0.5 {
+                return geometry.deflatedPositions[index]
+                    + (geometry.normalPositions[index] - geometry.deflatedPositions[index]) * (fill / 0.5)
+            }
+            return geometry.normalPositions[index]
+                + (geometry.maxPositions[index] - geometry.normalPositions[index]) * ((fill - 0.5) / 0.5)
+        }
+        var metrics: [TriangleShapeMetric] = []
+        var areas: [Double] = []
+        metrics.reserveCapacity(fills.count)
+        areas.reserveCapacity(fills.count)
+        for index in fills.indices {
+            let shape = reference.triangleConstraints[index]
+            let area = reference.triangleAreaConstraints[index]
+            guard shape.i0 == area.i0, shape.i1 == area.i1, shape.i2 == area.i2 else {
+                throw KernelInputError.invalidReference
+            }
+            let p0 = point(shape.i0, fills[index])
+            let p1 = point(shape.i1, fills[index])
+            let p2 = point(shape.i2, fills[index])
+            let r1 = p1 - p0, r2 = p2 - p0
+            let determinant = Vec2.cross(r1, r2)
+            let ordinary = Geometry.signedArea(positions: geometry.normalPositions,
+                                               indices: [shape.i0, shape.i1, shape.i2])
+            guard determinant.isFinite, determinant != 0, (determinant > 0) == (ordinary > 0) else {
+                throw KernelInputError.invalidReference
+            }
+            metrics.append(TriangleShapeMetric(inv00: r2.y / determinant, inv01: -r2.x / determinant,
+                                               inv10: -r1.y / determinant, inv11: r1.x / determinant,
+                                               referenceArea: 0.5 * abs(determinant)))
+            areas.append(0.5 * determinant)
+        }
+        localInflationReferencePositions = nil
+        localInflationTriangleMetrics = metrics
+        localInflationTriangleAreas = areas
+        updateActiveInflationReference(mode: mode)
+    }
+    #endif
 
     public mutating func setGrab(_ value: GrabConstraint?) {
         if let value {
@@ -3650,16 +3725,27 @@ public struct Kernel: Sendable {
     }
 
     mutating func updateActiveInflationReference(mode: GlobalMaterialInflationReferenceMode = .sharedGeometry) {
-        if let geometry = reference.inflationReferenceGeometry {
-            let raw = localInflationReferencePositions ?? geometry.positions(at: fill)
-            let material = geometry.materialPositions(from: raw, at: fill, rings: reference.rings, mode: mode)
-            activeShapeMetrics = reference.triangleConstraints.map { $0.metric(referencePositions: material) }
-            activeAreaGoals = reference.triangleAreaConstraints.map { $0.evaluate(positions: raw).signedArea }
-        } else {
-            activeShapeMetrics = reference.triangleConstraints.map {
-                TriangleShapeMetric(inv00: $0.inv00, inv01: $0.inv01, inv10: $0.inv10, inv11: $0.inv11, referenceArea: $0.referenceArea)
+        #if BALLOON_PRODUCT_LOCAL_FILL
+        let usingLocal = localInflationTriangleMetrics != nil && localInflationTriangleAreas != nil
+        if let metrics = localInflationTriangleMetrics, let areas = localInflationTriangleAreas {
+            activeShapeMetrics = metrics
+            activeAreaGoals = areas
+        }
+        #else
+        let usingLocal = false
+        #endif
+        if !usingLocal {
+            if let geometry = reference.inflationReferenceGeometry {
+                let raw = localInflationReferencePositions ?? geometry.positions(at: fill)
+                let material = geometry.materialPositions(from: raw, at: fill, rings: reference.rings, mode: mode)
+                activeShapeMetrics = reference.triangleConstraints.map { $0.metric(referencePositions: material) }
+                activeAreaGoals = reference.triangleAreaConstraints.map { $0.evaluate(positions: raw).signedArea }
+            } else {
+                activeShapeMetrics = reference.triangleConstraints.map {
+                    TriangleShapeMetric(inv00: $0.inv00, inv01: $0.inv01, inv10: $0.inv10, inv11: $0.inv11, referenceArea: $0.referenceArea)
+                }
+                activeAreaGoals = reference.triangleAreaConstraints.map { $0.goal(at: fill) }
             }
-            activeAreaGoals = reference.triangleAreaConstraints.map { $0.goal(at: fill) }
         }
         if let gasGoal = softnessGasAreaGoal {
             let baseArea = activeAreaGoals.reduce(0.0, +)

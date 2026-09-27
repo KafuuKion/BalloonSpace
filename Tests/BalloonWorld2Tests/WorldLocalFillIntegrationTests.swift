@@ -78,6 +78,104 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         }
     }
 
+    func testExternalNotesDeflatedPhysicalProgressWhenProvided() throws {
+        guard let path = ProcessInfo.processInfo.environment["P3LF_NECK_ASSETS"] else {
+            throw XCTSkip("Set P3LF_NECK_ASSETS to the seven-shape neck-chain asset directory")
+        }
+        let (asset, map) = try fixture(directory: URL(fileURLWithPath: path).appendingPathComponent("notes"), shape: "notes")
+        var kernel = try World2ProductProbe.makeKernel(asset: asset, latexMass: PhysicsSettings().latex.latexMass)
+        let geometry = try XCTUnwrap(kernel.reference.inflationReferenceGeometry)
+        let startFill = 0.05
+        let startPositions = geometry.positions(at: startFill)
+        kernel.setFill(startFill)
+        kernel.updateActiveInflationReference(mode: .sharedGeometry)
+        kernel.state.positions = startPositions
+        kernel.state.previousPositions = startPositions
+        var configuration = WorldConfiguration()
+        configuration.diagnostics = .none
+        var world = try World(bodies: [kernel], configuration: configuration)
+        let registration = try WorldGasRegistration.make(file: JSONDecoder().decode(GasMeshFile.self,
+            from: JSONEncoder().encode(asset)))
+        var gasSettings = WorldGasSettings()
+        gasSettings.singlePuffSmoothingDuration = 0.5
+        gasSettings.overInflationRecoverySlider = 0
+        let n0 = P3FillMap(response: registration.response, softness: 50, ambientPressure: gasSettings.ambientPressure,
+                           liquidVolume: 0).moles(atFill: startFill)
+        gasSettings.singleInflateVolume = 0.05 * (registration.standardMoles - n0) * gasSettings.rt / gasSettings.ambientPressure
+        world.setGasSettings(gasSettings)
+        world.registerGas(body: 0, registration: registration, tied: true, molePath: true)
+        try world.enableLocalFill(map, body: 0)
+        world.gasInflateOnce(body: 0)
+        let firstDelta = world.gas.channels[0].integral(from: 0, to: 1.0 / 240.0)
+        let firstCell = try XCTUnwrap(world.gas.cell(0))
+        let firstTarget = firstCell.map.state(moles: firstCell.moles + firstDelta).targetArea
+        let firstState = try XCTUnwrap(world.localFills[0]).state
+        let allocation = map.allocate(firstState,
+            P3LFSegment(targetArea: firstTarget, h: 1.0 / 240.0, mode: .inflate(map.nozzle)))
+        guard case let .success((candidate, _)) = allocation else {
+            return XCTFail("deflated notes Q82 allocator rejected first target \(firstTarget): \(allocation)")
+        }
+        let firstTriangles = map.materialTriangleFill(candidate.fill, target: firstTarget)
+        XCTAssertTrue(firstTriangles.bracketOK, "deflated notes triangle area bracket")
+        XCTAssertLessThanOrEqual(firstTriangles.residualRelative, 1e-6)
+        var referenceProbe = world.bodies[0].kernel
+        do {
+            try referenceProbe.setLocalInflationTriangleFills(firstTriangles.fills, mode: .sharedGeometry)
+        } catch {
+            return XCTFail("deflated notes triangle material reference rejected: \(error)")
+        }
+        for piece in 0..<120 {
+            switch world.advanceSegment(h: 1.0 / 240.0, gravity: .zero, splitDepth: 0) {
+            case .committed: break
+            case .failed(let record): return XCTFail("deflated notes failed physical piece \(piece): \(record.reason)")
+            }
+        }
+        XCTAssertGreaterThan(world.gas.cell(0)!.moles, n0)
+        XCTAssertEqual(world.time, 120.0 / 240.0, accuracy: 1e-12)
+        let persisted = try XCTUnwrap(world.localFills[0]).state
+        XCTAssertTrue(persisted.fill.allSatisfy(\.isFinite))
+        print("Q82 deflated notes: moles=\(world.gas.cell(0)!.moles), region fill=\(persisted.fill.min() ?? -1)...\(persisted.fill.max() ?? -1)")
+    }
+
+    func testExternalNotesEmbeddedReferenceDiagnosticWhenProvided() throws {
+        guard let path = ProcessInfo.processInfo.environment["P3LF_NECK_ASSETS"] else {
+            throw XCTSkip("Set P3LF_NECK_ASSETS to the seven-shape neck-chain asset directory")
+        }
+        let (asset, map) = try fixture(directory: URL(fileURLWithPath: path).appendingPathComponent("notes"), shape: "notes")
+        let kernel = try World2ProductProbe.makeKernel(asset: asset, latexMass: PhysicsSettings().latex.latexMass)
+        let geometry = try XCTUnwrap(kernel.reference.inflationReferenceGeometry)
+        let registration = try WorldGasRegistration.make(file: JSONDecoder().decode(GasMeshFile.self,
+            from: JSONEncoder().encode(asset)))
+        let gas = P3FillMap(response: registration.response, softness: 50,
+                            ambientPressure: P3GasConstants.standardAtmosphere, liquidVolume: 0)
+        let startFill = 0.05
+        let initial = gas.moles(atFill: startFill)
+        let uniform = geometry.positions(at: startFill)
+        func reversedCount(_ positions: [Vec2]) -> Int {
+            kernel.reference.triangleConstraints.reduce(0) { count, triangle in
+                let ids = [triangle.i0, triangle.i1, triangle.i2]
+                let normal = Geometry.signedArea(positions: geometry.normalPositions, indices: ids)
+                let proposed = Geometry.signedArea(positions: positions, indices: ids)
+                return count + (proposed == 0 || (proposed > 0) != (normal > 0) ? 1 : 0)
+            }
+        }
+        XCTAssertEqual(reversedCount(uniform), 0)
+        for duration in [0.02, 0.5] {
+            let target = gas.state(moles: initial + 0.05 * (registration.standardMoles - initial)
+                * min(1.0 / 240.0 / duration, 1.0)).targetArea
+            let result = map.allocate(map.uniformState(fill: startFill),
+                                      P3LFSegment(targetArea: target, h: 1.0 / 240.0, mode: .inflate(map.nozzle)))
+            guard case let .success((regional, _)) = result else { return XCTFail("diagnostic allocator failed: \(result)") }
+            let vertex = map.vertexFill(regional.fill, target: target)
+            let triangle = map.materialTriangleFill(regional.fill, target: target)
+            XCTAssertTrue(vertex.bracketOK)
+            XCTAssertTrue(triangle.bracketOK)
+            let stitched = map.rawPositions(vertexFills: vertex.fills)
+            print("Q82 embedded reference duration=\(duration): local inverted=\(reversedCount(stitched)), uniform inverted=\(reversedCount(uniform)), vertex fill=\(vertex.fills.min() ?? -1)...\(vertex.fills.max() ?? -1), triangle delta=\(triangle.delta), residual=\(triangle.residualRelative)")
+            XCTAssertGreaterThan(reversedCount(stitched), 0)
+        }
+    }
+
     private func world(asset: BalloonMeshAsset) throws -> World {
         let kernel = try World2ProductProbe.makeKernel(asset: asset, latexMass: PhysicsSettings().latex.latexMass)
         var configuration = WorldConfiguration()

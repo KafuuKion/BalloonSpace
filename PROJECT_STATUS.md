@@ -1,5 +1,7 @@
 # BalloonSpace 项目状态
 
+2026-09-27Q82瘪态真实物理接线实验：早期逐顶点参考在notes首段产生局部三角翻转并被Kernel拒绝，0.02秒快速档66个、0.5秒慢档10个，均匀参考为0；改为逐三角独立正向材料度量与面积目标，共享物理网格仍由World求解，单腔总面积按气量对齐。默认App与原型红控不启用，账本开启时仍拒绝。notes颈部链从瘪态以10秒到标准气量的斜率连续120个物理段均提交，0.5秒输入量为初始至标准气量差额的5%，段末局部fill为0.0148至0.4983；8项相邻短门通过，旧红控同清单Swift6类型检查通过。证据见`phase3-product-integration-2026-09-27/math/q82-{embedded-reference-diagnostic,deflated-notes-world,triangle-reference-adjacent,triangle-prototype-typecheck}-short.log`。LF3偏移、完整顺序、局部参考功及产品画面未验，P3-D2a/P3-D2b未完成。
+
 2026-09-27Q63 donut单腔接线与Q82颈部链短门：Claude早期设计已要求donut保留六个局部区域、只登记一个共享气体单元，P3-D2a原型因生产登记拒绝六室而按面积线性。当前高难分支补上六个同参数旧扇区的内外环共享气量响应，保留六扇区区域体积与质量；其它多室资产继续拒绝。打包donut短门1/1，颈部链七形状的腰部区域适配与World首个气体段短门1/1，且donut固定场景可读完整渲染快照。相邻七门7/7、原型同清单Swift6类型检查与源码镜像7/7通过。证据见`phase3-product-integration-2026-09-27/math/q82-{bundled-donut,neck-chain-world,donut-prototype-typecheck}-short.log`。外部颈部链资产仍在独立工作树、未并入当前产品资源；单段小进气未证明局部顺序、长动态、局部参考功或产品目检，P3-D2a仍未完成。
 
 2026-09-27Q82逐段World接线实验检查点：当前高难分支可对已注册单腔气体的球显式开启局部充盈，逐段按已提交气量目标分配区域fill，把材料顶点参考交给Kernel；区域历史只随物理段一同提交，分配失败则整段回滚。产品固定场景尚未开启。普通World没有区域状态；账本开启时禁止注册此实验路径，避免未入账的局部参考功。Package真实notes短门2/2通过，覆盖两段持续状态和故障回滚；原型World按未定义的产品条件编译，旧红控同源编译清单的Swift6类型检查通过，源码镜像7/7。原始日志见`phase3-product-integration-2026-09-27/math/q82-world-local-fill-short.log`、`q82-prototype-typecheck-short.log`。这只证明逐段接线的最小行为，不代表颈部加腰真实资产、各形状顺序、局部参考功账本或产品画面验收；P3-D2a仍未完成。

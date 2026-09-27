@@ -1,0 +1,29 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Compiling BalloonWorld2Tests WorldLocalFillIntegrationTests.swift
+[4/5] Emitting module BalloonWorld2Tests
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (1.72s)
+Test Suite 'Selected tests' started at 2026-09-27 18:13:31.050.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 18:13:31.051.
+Test Suite 'WorldLocalFillIntegrationTests' started at 2026-09-27 18:13:31.051.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testExternalNotesEmbeddedReferenceDiagnosticWhenProvided]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testExternalNotesEmbeddedReferenceDiagnosticWhenProvided]' passed (2.339 seconds).
+Test Suite 'WorldLocalFillIntegrationTests' passed at 2026-09-27 18:13:33.390.
+	 Executed 1 test, with 0 failures (0 unexpected) in 2.339 (2.339) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 18:13:33.390.
+	 Executed 1 test, with 0 failures (0 unexpected) in 2.339 (2.339) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 18:13:33.390.
+	 Executed 1 test, with 0 failures (0 unexpected) in 2.339 (2.340) seconds
+Q82 embedded reference duration=0.02: local inverted=66, uniform inverted=0, vertex fill=0.05273295461991494...0.6176862231524616, triangle delta=0.003620418678915011, residual=3.5281280601759e-16
+Q82 embedded reference duration=0.5: local inverted=10, uniform inverted=0, vertex fill=0.03997836576813528...0.508960882204696, triangle delta=0.0017269444203650115, residual=0.0
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

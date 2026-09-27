@@ -1,5 +1,7 @@
 # Claude Opus 5.5 2.x进展与中断恢复记录
 
+2026-09-27Q82瘪态World增量：逐顶点拼接的notes早期参考首段有翻向三角，0.02秒快速档66个、0.5秒慢档10个，均匀参考无翻向；这与隔离原型已记录的拼接自交风险一致。默认关闭的Package实验改用逐三角同fill的正向材料度量，面积目标同单腔气量对齐。按10秒到标准气量的斜率，颈部链notes从瘪态连续120段1/240秒都提交，0.5秒累计约5%的剩余标准气量，区域fill范围0.0148至0.4983；相邻8门、原型Swift6类型检查及源码镜像通过。日志在`phase3-product-integration-2026-09-27/math/q82-{embedded-reference-diagnostic,deflated-notes-world,triangle-reference-adjacent,triangle-prototype-typecheck}-short.log`。尚未过LF3、LF4/LF5、账本、长动态与画面门。
+
 2026-09-27Q63 donut单腔接线：核对Claude设计第2.2节明确要求donut六旧扇区改为共享单腔中的局部区域，而其P3-D2a原型README仍记录登记拒绝并退为面积线性；未找到后续实现。当前高难分支对六扇区同参数donut构造内外环共享气量响应，保留各扇区体积用于质量，冻结柔软度快照改读净环面积，其他多室拒绝。当前打包donut1/1、外部颈部链七形状World首段1/1、相邻7/7、原型Swift6类型检查与镜像7/7通过。日志见`phase3-product-integration-2026-09-27/math/q82-{bundled-donut,neck-chain-world,donut-prototype-typecheck}-short.log`。颈部链资产尚未进产品资源，局部顺序与长动态仍未验证。
 
 2026-09-27Q82逐段World接线实验：当前高难分支新增显式`enableLocalFill`，只接受气体注册、同一材料网格及匹配单腔目标面积，账本模式拒绝；每段用区域分配结果更新Kernel逐顶点参考与World区域历史，任一步失败整段回滚。`BALLOON_PRODUCT_LOCAL_FILL`仅在Package目标定义，历史原型红控直接编译同一World源码时跳过实验代码，不增加其源码依赖；七份镜像一致。真实notes短门2/2和原型Swift6类型检查通过，见`phase3-product-integration-2026-09-27/math/q82-{world-local-fill,prototype-typecheck}-short.log`。固定场景及App未调用此入口；局部参考功未入账，颈部加腰资产及局部次序还未验，P3-D2a/P3-D2b未完成。
