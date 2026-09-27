@@ -5,7 +5,8 @@ import BalloonWorld2
 /// Once a required product contract is unsupported, the candidate stops instead of silently skipping an input.
 final class World2BackendCandidate {
     enum Result {
-        case frame(World2FixedScene.Frame)
+        /// A committed frame and the complete product snapshot of that same state. Never a frame without its snapshot.
+        case frame(World2FixedScene.Frame, WorldSnapshot)
         case fellBack(String)
         case inactive
     }
@@ -14,9 +15,12 @@ final class World2BackendCandidate {
 
     private var scene: World2FixedScene?
     private let assetsByShape: [BalloonShape: BalloonMeshAsset]
+    private let connectionTuning: World2FixedScene.ConnectionTuning?
     private(set) var fallbackReason: String?
 
-    init(assets: [BalloonMeshAsset], settings: PhysicsSettings) {
+    init(assets: [BalloonMeshAsset], settings: PhysicsSettings,
+         connectionTuning: World2FixedScene.ConnectionTuning? = nil) {
+        self.connectionTuning = connectionTuning
         var catalog: [BalloonShape: BalloonMeshAsset] = [:]
         for asset in assets {
             guard let shape = BalloonShape(rawValue: asset.shape) else { continue }
@@ -24,7 +28,8 @@ final class World2BackendCandidate {
         }
         assetsByShape = catalog
         do {
-            scene = try World2FixedScene(bodies: [], settings: settings, assets: assets)
+            scene = try World2FixedScene(bodies: [], settings: settings, assets: assets,
+                                         connectionTuning: connectionTuning)
         } catch {
             fallbackReason = "2.x scene construction: \(error)"
         }
@@ -56,7 +61,13 @@ final class World2BackendCandidate {
             if scene.requiresPostBirthSelfIntersectionWatch {
                 return fallBack("crowded display birth needs post-birth self-intersection recovery")
             }
-            return .frame(frame)
+            let snapshot: WorldSnapshot
+            do {
+                snapshot = try scene.renderWorldSnapshot()
+            } catch {
+                return fallBack("2.x snapshot rejected: \(error)")
+            }
+            return .frame(frame, snapshot)
         } catch {
             return fallBack("2.x frame rejected: \(error)")
         }

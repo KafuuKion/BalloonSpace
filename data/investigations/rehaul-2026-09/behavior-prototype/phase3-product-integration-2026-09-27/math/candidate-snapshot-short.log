@@ -1,0 +1,34 @@
+[0/1] Planning build
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/6] Emitting module BalloonSpaceTests
+[4/6] Compiling BalloonSpaceTests World2BackendCandidateTests.swift
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (4.92s)
+Test Suite 'Selected tests' started at 2026-09-27 15:59:15.364.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 15:59:15.369.
+Test Suite 'World2BackendCandidateTests' started at 2026-09-27 15:59:15.369.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateBirthGrabDisplayAndTruthfulArchive]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateBirthGrabDisplayAndTruthfulArchive]' passed (0.821 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateConsumesFrameCommandsAndAdmitsSafeDisplay]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateConsumesFrameCommandsAndAdmitsSafeDisplay]' passed (0.536 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRejectsUnsupportedConnectionWithoutSkippingIt]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRejectsUnsupportedConnectionWithoutSkippingIt]' passed (0.018 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateSnapshotReportsBalloonIDsMixedGasRetreatAndConnection]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateSnapshotReportsBalloonIDsMixedGasRetreatAndConnection]' passed (1.214 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateStopsAtomicallyWhenSnapshotReadbackFails]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateStopsAtomicallyWhenSnapshotReadbackFails]' passed (0.130 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateStopsOnlyWhenCrowdedBirthNeedsRecovery]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateStopsOnlyWhenCrowdedBirthNeedsRecovery]' passed (0.112 seconds).
+Test Suite 'World2BackendCandidateTests' passed at 2026-09-27 15:59:18.201.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 2.831 (2.832) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 15:59:18.201.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 2.831 (2.832) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 15:59:18.202.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 2.831 (2.838) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

@@ -249,3 +249,17 @@ Cursor提交`7a21922`已在当前高难主线与Q83 F3、F1拆分顺序及Q77有
 同组`World2SnapshotReadbackTests`随后合跑7/7，0失败，测试25.193秒，原始输出`math/crowding-snapshot-regression-short.log`；七份World源码镜像7/7一致。此合跑只覆盖已有快照和退避读回门，不替代多球与多窗动态验收。
 
 静态复核后补齐一处帧末诊断口径：若某球在物理步已提交后被删除，`World.retreat.crowded`仍是本次控制器运行前的输入，而快照当前可用面积的最大球集合已变化。`renderRetreatDiagnostics()`的返回判据现在把当前已提交拥挤比值写入只读的稳定ID读数副本，物理控制器下一步仍照原路径读取新比值。拥挤与窗口身份两门复验2/2，原始输出`math/crowding-final-short.log`。该帧末删除差异尚无独立动态夹具，不能从这两门推断所有删除组合已验证。
+
+## 候选步进带回完整快照
+
+`World2BackendCandidate.step`在场景成功推进、且没有拥挤出生的自交缺口之后，调用`World2FixedScene.renderWorldSnapshot()`。成功结果是同一提交状态的`Frame`和完整`WorldSnapshot`。读回抛错时走原有`fellBack`：候选场景被清空，调用方拿不到帧，也拿不到半份快照；下一拍为`inactive`。场景求解失败仍是`2.x frame rejected`，快照失败是`2.x snapshot rejected`。`AppDelegate`仍只用1.x的`world.step`快照做权威渲染，只在候选`fellBack`时记日志。默认构造不传连接参数，所以未定的橡皮筋命令仍会停掉候选；测试要读连接时必须显式传入`ConnectionTuning`。
+
+短门覆盖能直接造出的状态：两只球的ID、空气加一次氦气后的逐物种列表、仅单次移到前层的退避诊断、显式参数下的球球橡皮筋八点。快照失败用一次`setGas`把内容换成已注册的自定义气体，再从产品注册表去掉该气体，下一拍读回因认不出物种而停止。没有为了失败去改已提交摩尔数。
+
+命令：
+
+`CLANG_MODULE_CACHE_PATH=/private/tmp/balloon-snapshot-clang SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/balloon-snapshot-spm swift test --disable-sandbox --jobs 2 --scratch-path /private/tmp/balloon-snapshot-build --filter World2BackendCandidateTests`
+
+原始输出`math/candidate-snapshot-short.log`。Cursor独立分支上的`World2BackendCandidateTests`6/6，0失败，测试2.831秒。其中快照成功门1.214秒，读回失败后的原子停止0.130秒。日志末尾Swift Testing「0 tests」表示该框架没有这些用例。进程退出码0。未跑全量红控。此Cursor提交未改`World.swift`、颈部资产和物理门限；当前集成主线已另行修复World退避状态。
+
+这次短门没有覆盖的产品命令：`restoreBalloon`、`removeBalloon`、除`once`以外的充放气模式、`inflateHoldBegin`、`inflateHoldSet`、`inflateHoldEnd`、`autoInflate`、`openNozzle`、`tieNozzle`、`surfaceForceBegin`、`surfaceForceMove`、`surfaceForceSet`、`surfaceForceEnd`、`dragBegin`、`dragMove`、`dragEnd`、`pin`、`unpin`、`connectToWindow`、`bindForever`、`disconnect`、`setLayer`的显式锁定、`setRetreatDisabled`、`setNeckSoftnessOverride`、`setColor`、`setDecor`、`applySettings`、`setOverloaded`、`pause`、`resume`。无显式连接参数时的`connect`仍按旧合同停掉候选，不是成功读数。

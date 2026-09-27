@@ -1,5 +1,7 @@
 # Claude Opus 5.5 2.x进展与中断恢复记录
 
+2026-09-27候选快照：候选步进成功时返回`Frame`与完整`WorldSnapshot`。快照读回失败走`fellBack`并清空候选，不交半份结果。Cursor独立分支的`World2BackendCandidateTests`6/6，日志`phase3-product-integration-2026-09-27/math/candidate-snapshot-short.log`。此Cursor提交未改`World.swift`，当前集成主线已另行修改。`AppDelegate`仍渲染1.x快照。未覆盖的命令见该README末节。
+
 2026-09-27拥挤退避产品输入：高难主线把此前仅供快照诊断的显示器自由面积比值接入2.x退避控制器，产品场景每次物理步按本帧窗口目标位置、显示器区域和最大合格标准面积计算并设置`crowded`，零显示器为false；data原型直接使用World仍默认false。真实round狭窄区域驻留后退到后层、区域放大后下一帧返回普通层的短门1/1，快照相邻门7/7、源码镜像7/7，日志`phase3-product-integration-2026-09-27/math/crowding-snapshot-regression-short.log`。App权威循环仍是1.x，多球多窗长时序和产品画面未验。
 
 2026-09-27退避控制器窗口索引修复：主线在`World.removeWindow(at:)`同步压紧退避阻挡和挤压阻挡的整数索引，并在每个`World2FixedScene`物理步前依据退避进入时保存的稳定窗口ID重绑现存阻挡窗。真实round遮盖短门中，控制器实际阻挡索引随窗口移除及重返为[1]、[0]、[]、[1]，快照ID始终为20；压紧单元门与场景门2/2，7份World镜像一致。`math/retreat-controller-window-rebind-short.log`留原始输出。最短停留后的真实返回时序、长窗口拖移和App权威切换未验，N4仍默认关闭。

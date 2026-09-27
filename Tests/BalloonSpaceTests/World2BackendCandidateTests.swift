@@ -1,6 +1,7 @@
 import Foundation
 import XCTest
 import BalloonCore
+import BalloonWorld2
 @testable import BalloonSpace
 
 final class World2BackendCandidateTests: XCTestCase {
@@ -16,13 +17,14 @@ final class World2BackendCandidateTests: XCTestCase {
         let born = candidate.step(realElapsed: 0, maxSubsteps: 4,
                                   commands: [.registerMesh(round), .addBalloon(shape: .round, color: .ice, count: 1)],
                                   obstacles: .empty, discontinuity: false)
-        guard case let .frame(first) = born else { return XCTFail("candidate did not accept N1 birth") }
+        guard case let .frame(first, firstSnapshot) = born else { return XCTFail("candidate did not accept N1 birth") }
+        XCTAssertEqual(firstSnapshot.balloons.map(\.id), first.bodies.map(\.id))
         XCTAssertEqual(first.bodies.map(\.id), [1])
         let window = WindowObstacle(id: 73, frame: BoardRect(x: 2, y: 2, width: 0.2, height: 0.2))
         let changed = candidate.step(realElapsed: 1.0 / 240.0, maxSubsteps: 4,
                                      commands: [.setSizeMultiplier(id: 1, value: 2), .selectionChanged(ids: [1])],
                                      obstacles: ObstacleSnapshot(windows: [window]), discontinuity: true)
-        guard case let .frame(second) = changed else { return XCTFail("candidate did not accept Q73/N2 frame") }
+        guard case let .frame(second, _) = changed else { return XCTFail("candidate did not accept Q73/N2 frame") }
         XCTAssertEqual(second.bodies[0].sizeMultiplier, 2)
         XCTAssertTrue(second.bodies[0].isSelected)
         XCTAssertTrue(second.bodies[0].areaResidual.isFinite)
@@ -30,7 +32,7 @@ final class World2BackendCandidateTests: XCTestCase {
         let display = DisplayRegion(id: 1, frame: BoardRect(x: -1, y: -1, width: 2, height: 2))
         let displayed = candidate.step(realElapsed: 1.0 / 240.0, maxSubsteps: 4, commands: [],
                                        obstacles: ObstacleSnapshot(displays: [display]), discontinuity: false)
-        guard case let .frame(third) = displayed else { return XCTFail("safe display must advance the candidate") }
+        guard case let .frame(third, _) = displayed else { return XCTFail("safe display must advance the candidate") }
         XCTAssertEqual(third.bodies.map(\.id), [1])
         XCTAssertEqual(third.worldTime, second.worldTime + 1.0 / 240.0, accuracy: 1e-12)
     }
@@ -70,19 +72,19 @@ final class World2BackendCandidateTests: XCTestCase {
         let birth = candidate.step(realElapsed: 0, maxSubsteps: 4,
                                    commands: [.addBalloon(shape: .round, color: .ice, count: 1)],
                                    obstacles: obstacles, discontinuity: false)
-        guard case let .frame(born) = birth, let point = born.bodies.first?.boundaryPositions.first else {
+        guard case let .frame(born, _) = birth, let point = born.bodies.first?.boundaryPositions.first else {
             return XCTFail("candidate must accept a safe display birth")
         }
         let grabbed = candidate.step(realElapsed: 1.0 / 240.0, maxSubsteps: 4,
                                      commands: [.grabBegin(id: 1, worldPoint: point),
                                                 .grabMove(worldPoint: Vector2(x: point.x + 0.002, y: point.y))],
                                      obstacles: obstacles, discontinuity: false)
-        guard case let .frame(held) = grabbed else { return XCTFail("candidate must accept normal-layer grab") }
+        guard case let .frame(held, _) = grabbed else { return XCTFail("candidate must accept normal-layer grab") }
         XCTAssertTrue(held.bodies[0].isGrabbed)
         XCTAssertEqual(held.bodies[0].id, 1)
         let release = candidate.step(realElapsed: 0, maxSubsteps: 4, commands: [.grabEnd],
                                      obstacles: obstacles, discontinuity: false)
-        guard case let .frame(free) = release else { return XCTFail("candidate must release the grab") }
+        guard case let .frame(free, _) = release else { return XCTFail("candidate must release the grab") }
         XCTAssertFalse(free.bodies[0].isGrabbed)
         let saved = try candidate.archive()
         XCTAssertEqual(saved.version, 2)
@@ -95,5 +97,99 @@ final class World2BackendCandidateTests: XCTestCase {
         let continued = try restored.step(realElapsed: 1.0 / 240.0, obstacles: obstacles)
         XCTAssertEqual(continued.bodies[0].id, 1)
         XCTAssertGreaterThan(continued.worldTime, 0)
+    }
+
+    func testCandidateSnapshotReportsBalloonIDsMixedGasRetreatAndConnection() throws {
+        let round = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        settings.allowOverInflation = true
+        settings.singlePuffSmoothingDuration = 0
+        settings.singleInflateVolume = 0.0001
+        settings.overInflationRecoverySlider = 0
+        let tuning = World2FixedScene.ConnectionTuning(stiffness: 1, dampingRatio: 0.9,
+                                                        activationLength: 0.001, bindDuration: 1)
+        let candidate = World2BackendCandidate(assets: [round], settings: settings, connectionTuning: tuning)
+        let born = candidate.step(realElapsed: 0, maxSubsteps: 4,
+                                  commands: [.addBalloon(shape: .round, color: .ice, count: 2)],
+                                  obstacles: .empty, discontinuity: false)
+        guard case let .frame(birth, birthSnapshot) = born else { return XCTFail("candidate did not birth two balloons") }
+        XCTAssertEqual(birth.bodies.map(\.id), [1, 2])
+        XCTAssertEqual(birthSnapshot.balloons.map(\.id), [1, 2])
+        XCTAssertEqual(birthSnapshot.retreatDiagnostics.map(\.id), [1, 2])
+        XCTAssertEqual(birthSnapshot.retreatDiagnostics.map(\.reason), ["无", "无"])
+        XCTAssertTrue(birthSnapshot.connections.isEmpty)
+        XCTAssertEqual(birthSnapshot.gasSpeciesInUse, [.air])
+
+        let linked = candidate.step(realElapsed: 0, maxSubsteps: 4,
+                                    commands: [.connect(idA: 1, idB: 2)],
+                                    obstacles: .empty, discontinuity: false)
+        guard case let .frame(_, linkSnapshot) = linked else { return XCTFail("candidate did not accept the rubber band") }
+        XCTAssertEqual(linkSnapshot.connections.count, 1)
+        XCTAssertEqual(linkSnapshot.connections[0].kind, .rubberBandBalloon)
+        XCTAssertEqual(linkSnapshot.connections[0].balloonA, 1)
+        XCTAssertEqual(linkSnapshot.connections[0].balloonB, 2)
+        XCTAssertTrue(linkSnapshot.connections[0].isActive)
+        XCTAssertEqual(linkSnapshot.connections[0].points.count, 8)
+
+        let moved = candidate.step(realElapsed: 1.0 / 240.0, maxSubsteps: 4,
+                                   commands: [.setLayer(ids: [1], layer: .front, sticky: false)],
+                                   obstacles: .empty, discontinuity: false)
+        guard case let .frame(retreatFrame, retreatSnapshot) = moved else {
+            return XCTFail("candidate did not accept a single layer move")
+        }
+        XCTAssertEqual(retreatFrame.bodies[0].layer, .front)
+        let diagnostic = try XCTUnwrap(retreatSnapshot.retreatDiagnostics.first { $0.id == 1 })
+        XCTAssertTrue(diagnostic.isRetreated)
+        XCTAssertEqual(diagnostic.reason, "仅单次移动")
+        XCTAssertEqual(diagnostic.layer, .front)
+        XCTAssertFalse(diagnostic.layerIsExplicit)
+        XCTAssertEqual(diagnostic.enteredTick, retreatFrame.tick - 1)
+        XCTAssertEqual(retreatSnapshot.balloons.map(\.id), [1, 2])
+
+        let gassed = candidate.step(realElapsed: 1.0 / 240.0, maxSubsteps: 4,
+                                    commands: [.setNextGas(species: .helium),
+                                               .inflate(id: 2, mode: .once, cursor: nil)],
+                                    obstacles: .empty, discontinuity: false)
+        guard case let .frame(gasFrame, gasSnapshot) = gassed else { return XCTFail("candidate did not accept mixed gas") }
+        XCTAssertEqual(Set(gasFrame.bodies[1].gasComposition.map(\.speciesID)), ["air", "helium"])
+        XCTAssertTrue(gasFrame.bodies[1].gasComposition.allSatisfy { $0.moles > 0 })
+        XCTAssertEqual(gasSnapshot.gasSpeciesInUse, [.air, .helium])
+        XCTAssertEqual(gasSnapshot.balloons.map(\.id), [1, 2])
+        XCTAssertEqual(gasSnapshot.balloons[1].totalMoles, gasFrame.bodies[1].totalMoles, accuracy: 1e-10)
+        XCTAssertEqual(gasSnapshot.balloons[1].dominantSpecies.rawValue, gasFrame.bodies[1].gasSpeciesID)
+    }
+
+    func testCandidateStopsAtomicallyWhenSnapshotReadbackFails() throws {
+        let speciesID = "candidate-snapshot-xenon"
+        let definition = GasDefinition(id: speciesID, name: speciesID, molarMass: 0.131293)
+        defer { GasSpecies.registerCustomGases([]) }
+        XCTAssertEqual(GasSpecies.registerCustomGases([definition]).map(\.id), [speciesID])
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        settings.customGases = [definition]
+        let species = try XCTUnwrap(GasSpecies(rawValue: speciesID))
+        let candidate = World2BackendCandidate(assets: [try roundAsset()], settings: settings)
+        let born = candidate.step(realElapsed: 0, maxSubsteps: 4,
+                                  commands: [.addBalloon(shape: .round, color: .ice, count: 1)],
+                                  obstacles: .empty, discontinuity: false)
+        guard case .frame = born else { return XCTFail("candidate did not birth before the gas replacement") }
+        let replaced = candidate.step(realElapsed: 0, maxSubsteps: 4,
+                                      commands: [.setGas(id: 1, species: species)],
+                                      obstacles: .empty, discontinuity: false)
+        guard case let .frame(_, ready) = replaced else { return XCTFail("registered gas must still snapshot") }
+        XCTAssertEqual(ready.gasSpeciesInUse, [species])
+        XCTAssertEqual(ready.balloons.map(\.id), [1])
+        GasSpecies.registerCustomGases([])
+        let failed = candidate.step(realElapsed: 0, maxSubsteps: 4, commands: [],
+                                    obstacles: .empty, discontinuity: false)
+        guard case let .fellBack(reason) = failed else { return XCTFail("unregistered gas must not return a frame") }
+        XCTAssertTrue(reason.contains("snapshot rejected"))
+        XCTAssertFalse(reason.contains("frame rejected"))
+        if case .frame = failed { XCTFail("snapshot failure must not return a frame") }
+        if case .inactive = candidate.step(realElapsed: 0, maxSubsteps: 4, commands: [],
+                                           obstacles: .empty, discontinuity: false) {} else {
+            XCTFail("candidate must stay inactive after snapshot fallback")
+        }
     }
 }

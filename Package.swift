@@ -42,7 +42,7 @@ let package = Package(
         ),
         .testTarget(
             name: "BalloonSpaceTests",
-            dependencies: ["BalloonSpace", "BalloonCore"]
+            dependencies: ["BalloonSpace", "BalloonCore", "BalloonWorld2"]
         )
     ]
 )
