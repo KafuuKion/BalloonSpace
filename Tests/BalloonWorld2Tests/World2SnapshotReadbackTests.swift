@@ -62,6 +62,40 @@ final class World2SnapshotReadbackTests: XCTestCase {
         XCTAssertEqual(try scene.renderWorldSnapshot().retreatDiagnostics, [diagnostic])
     }
 
+    func testCrowdedDisplayFeedsRetreatControllerAndReleasesWhenAreaReturns() throws {
+        let asset = try roundAsset()
+        let outline = asset.keyframes.standard.prefix(asset.vertexCount)
+        let minX = outline.map(\.x).min()!, maxX = outline.map(\.x).max()!
+        let minY = outline.map(\.y).min()!, maxY = outline.map(\.y).max()!
+        let tight = DisplayRegion(id: 1, frame: BoardRect(
+            x: minX - 0.005, y: minY - 0.005,
+            width: maxX - minX + 0.010, height: maxY - minY + 0.010))
+        let open = DisplayRegion(id: 1, frame: BoardRect(x: -2, y: -2, width: 4, height: 4))
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        settings.retreatFrontEnabled = false
+        settings.retreatBehindEnabled = true
+        let scene = try World2FixedScene(bodies: [.init(id: 11, asset: asset)], settings: settings,
+                                         obstacles: ObstacleSnapshot(displays: [tight]))
+        XCTAssertGreaterThan(try XCTUnwrap(scene.renderRetreatDiagnostics().first).crowding, 1)
+        var retreated: RetreatDiagnostic?
+        for _ in 0..<8 {
+            _ = try scene.step(realElapsed: 1, maxSubsteps: 32)
+            let current = try XCTUnwrap(scene.renderRetreatDiagnostics().first)
+            if current.isRetreated { retreated = current; break }
+        }
+        XCTAssertEqual(retreated?.reason, "拥挤")
+        XCTAssertEqual(retreated?.layer, .behind)
+        XCTAssertEqual(retreated?.blockerIDs, [])
+
+        let frame = try scene.step(realElapsed: 1.0 / 240.0,
+                                   obstacles: ObstacleSnapshot(displays: [open]))
+        let returned = try XCTUnwrap(scene.renderRetreatDiagnostics().first)
+        XCTAssertLessThan(returned.crowding, 1)
+        XCTAssertFalse(returned.isRetreated)
+        XCTAssertEqual(frame.bodies[0].layer, .normal)
+    }
+
     func testManualRetreatRecordsEntryTickAndReturnsOnTheNextCommittedFrame() throws {
         let asset = try roundAsset()
         var settings = PhysicsSettings()

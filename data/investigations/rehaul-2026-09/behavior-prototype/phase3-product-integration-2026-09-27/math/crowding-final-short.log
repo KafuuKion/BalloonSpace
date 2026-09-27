@@ -1,0 +1,32 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/7] Emitting module BalloonWorld2
+[4/7] Compiling BalloonWorld2 World2FixedScene.swift
+[4/8] Write Objects.LinkFileList
+[5/8] Linking BalloonSpace
+[6/8] Applying BalloonSpace
+[7/9] Write Objects.LinkFileList
+[8/9] Linking BalloonSpacePackageTests
+Build complete! (5.26s)
+Test Suite 'Selected tests' started at 2026-09-27 16:10:14.186.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 16:10:14.189.
+Test Suite 'World2SnapshotReadbackTests' started at 2026-09-27 16:10:14.189.
+Test Case '-[BalloonWorld2Tests.World2SnapshotReadbackTests testCrowdedDisplayFeedsRetreatControllerAndReleasesWhenAreaReturns]' started.
+Test Case '-[BalloonWorld2Tests.World2SnapshotReadbackTests testCrowdedDisplayFeedsRetreatControllerAndReleasesWhenAreaReturns]' passed (8.053 seconds).
+Test Case '-[BalloonWorld2Tests.World2SnapshotReadbackTests testRetreatBlockerIdentitySurvivesEarlierRemovalBlockerRemovalAndReturn]' started.
+Test Case '-[BalloonWorld2Tests.World2SnapshotReadbackTests testRetreatBlockerIdentitySurvivesEarlierRemovalBlockerRemovalAndReturn]' passed (9.654 seconds).
+Test Suite 'World2SnapshotReadbackTests' passed at 2026-09-27 16:10:31.896.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 17.707 (17.708) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 16:10:31.897.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 17.707 (17.708) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 16:10:31.897.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 17.707 (17.711) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

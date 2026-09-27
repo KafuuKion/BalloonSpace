@@ -237,3 +237,15 @@ Cursor提交`7a21922`已在当前高难主线与Q83 F3、F1拆分顺序及Q77有
 短门在真实round遮盖退避场景复用上一节的窗口10、20、30。初始控制器索引[1]对应稳定ID20；移除前窗10后为[0]；目标20缺席时为[]；20以新位置重新插入后为[1]。产品诊断全程仍记录阻挡ID20。辅助门直接核对阻挡和挤压阻挡两组索引逐次压紧与删除。命令：`CLANG_MODULE_CACHE_PATH=/private/tmp/balloon-bounded-clang SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/balloon-bounded-spm-cache swift test --disable-sandbox --jobs 2 --scratch-path /private/tmp/balloon-bounded-build --filter 'World2SnapshotReadbackTests/testRetreatBlockerIdentity|SeedDeferralRetryTests/testRemovedWindowReindexes'`。原始输出`math/retreat-controller-window-rebind-short.log`，XCTest2/2，0失败，退出码0；`scripts/dev/check-world2-snapshot.sh`确认七份World源码镜像一致。
 
 这证明求解器索引与当前追踪表一致，尚未测最短停留后的真实返回时序、长时间拖移及App画面。拥挤触发仍恒为false，N4默认入口仍关闭，App权威循环仍是1.x。上一节「求解器仍持有旧窗口索引」是修复前的历史状态，以本节为准。
+
+## 显示器可用面积接入拥挤退避控制器
+
+此前`World2FixedScene.renderRetreatDiagnostics()`能算出拥挤度，但`World.retreatReadings`给控制器的`crowded`始终为false，因此不会以「拥挤」原因退避。本次在每次物理步的窗口更新后、退避控制器运行前计算同一比值，并在候选World中设置布尔输入。分子取普通层或因拥挤退避、且未贴住未移除气球中的最大一只2.x标准净面积，乘现有安全系数2；分母取全部显示器允许区域减去普通层窗口矩形并集。窗口在步前按本帧目标时间的矩形计算，使新窗和拖移窗不晚一帧触发。无显示器、无合格球、区域面积过小等边界沿既有诊断合同返回0；候选求解失败不提交布尔状态。原型直接构造World时默认false，因为它没有产品显示器区域输入。快照诊断复用同一个计算函数，在已提交时间取窗矩形。
+
+真实round短门用刚好容纳标准轮廓的狭窄显示区域，先确认拥挤度大于1，持续推进直到控制器以「拥挤」原因退到后层；随后把显示区域扩大到4m×4m，下一帧拥挤度小于1并回到普通层。定向命令：`CLANG_MODULE_CACHE_PATH=/private/tmp/balloon-bounded-clang SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/balloon-bounded-spm-cache swift test --disable-sandbox --jobs 2 --scratch-path /private/tmp/balloon-bounded-build --filter 'World2SnapshotReadbackTests/testCrowdedDisplayFeedsRetreatControllerAndReleasesWhenAreaReturns'`。原始输出`math/crowding-prestep-short.log`，1/1通过，运行11.218秒。此前首次构建时测试断言把后层写成不存在的`.back`，编译失败；改成产品枚举的`.behind`后才得到上述运行结果。
+
+此短门只证实拥挤原因和返回通路，未测多球、多窗、长时间拖移或App真实画面。Q10窗口生命周期及App权威2.x循环仍在独立轨；N4自动入口仍默认关闭。
+
+同组`World2SnapshotReadbackTests`随后合跑7/7，0失败，测试25.193秒，原始输出`math/crowding-snapshot-regression-short.log`；七份World源码镜像7/7一致。此合跑只覆盖已有快照和退避读回门，不替代多球与多窗动态验收。
+
+静态复核后补齐一处帧末诊断口径：若某球在物理步已提交后被删除，`World.retreat.crowded`仍是本次控制器运行前的输入，而快照当前可用面积的最大球集合已变化。`renderRetreatDiagnostics()`的返回判据现在把当前已提交拥挤比值写入只读的稳定ID读数副本，物理控制器下一步仍照原路径读取新比值。拥挤与窗口身份两门复验2/2，原始输出`math/crowding-final-short.log`。该帧末删除差异尚无独立动态夹具，不能从这两门推断所有删除组合已验证。

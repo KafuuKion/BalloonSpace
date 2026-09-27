@@ -5185,6 +5185,9 @@ struct World {
         return true
     }
 
+    /// The product scene supplies the committed display and window free-area test before the controller frame.
+    mutating func setRetreatCrowded(_ crowded: Bool) { retreat.crowded = crowded }
+
     // MARK: Segment advance
 
     /// Acceptance of a solved segment: the end state is feasible against W1 and x is reached from x0 by a certified path,
@@ -8835,6 +8838,7 @@ struct WorldRetreatIssuedLayer: Equatable {
 /// Committed controller state of the World (design H.3: timers, cause and the RNG are committed state).
 struct WorldRetreat {
     var states: [P3RetreatState]
+    var crowded = false
     var random: P3RetreatRandom
     /// `setRetreatDisabled` flags as of the last committed frame (the reading of the next frame).
     var disabled: [Bool]
@@ -9199,12 +9203,13 @@ extension World {
     /// Readings of body b on the committed state (design H.2): contact forces, outline, posed free shape, delta_A = 1 -
     /// A/A_std, the largest single-window coverage of the outline's bounding box by a normal-layer window whose pair with
     /// the ball is not admitted (deferred, or excluded while the ball is retreated; 1.x `windowCoverage`), every window
-    /// rectangle, and the layer, pin, removal, disabled and held flags. `crowded` is false: the data World has no screen
-    /// rectangle for the 1.x L3 test.
+    /// rectangle, and the layer, pin, removal, disabled and held flags. The product scene supplies the screen-area
+    /// crowding result; direct data World callers retain the default false value.
     func retreatReadings(body b: Int, layout: IslandLayout, positions: [Vec2], external: [ExternalFrame]) -> P3RetreatReadings {
         let kernel = bodies[b].kernel
         let boundary = outerBoundary(body: b).map { kernel.state.positions[$0] }
         var readings = P3RetreatReadings(layer: P3RetreatLayer(pairFilter.layers[b]), boundary: boundary, freeShape: retreatFreeShape(body: b))
+        readings.crowded = retreat.crowded
         readings.isPinned = hands.pinned[b]
         readings.isRemoving = pairFilter.removing[b]
         readings.retreatDisabled = retreat.disabled[b]

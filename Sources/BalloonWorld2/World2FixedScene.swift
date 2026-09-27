@@ -558,7 +558,7 @@ public final class World2FixedScene {
         guard readings.count == sceneBodies.count, world.retreat.states.count == sceneBodies.count else {
             throw SceneError.unsupportedCommand("retreat readings do not match the committed balloons")
         }
-        let crowding = try committedCrowding(readings: readings)
+        let crowding = try Self.crowding(world: world, displays: committedDisplays, at: world.obstacleTime)
         let coverLine = RetreatStateMachine.coverageReleaseThreshold(
             threshold: retreatSettings.coverageThreshold, hysteresis: retreatSettings.coverageHysteresis)
         var diagnostics: [RetreatDiagnostic] = []
@@ -584,7 +584,10 @@ public final class World2FixedScene {
                       let reason = state.reason else {
                     throw SceneError.unsupportedCommand("retreated balloon \(input.id) has no committed entry tick")
                 }
-                let stableReading = try readingsTaggedWithStableWindowIDs(reading)
+                var stableReading = try readingsTaggedWithStableWindowIDs(reading)
+                // A body may be removed after the last controller step. The diagnostic reports current committed
+                // free area, while the next controller step will consume it; do not use the prior frame's crowd flag.
+                stableReading.crowded = crowding > 1
                 var stableState = state
                 stableState.blockers = episode.blockerIDs
                 enteredTick = episode.enteredTick
@@ -1154,6 +1157,9 @@ public final class World2FixedScene {
             }
             try Self.rebindRetreatBlockers(in: &candidate, bodies: nextBodies, windowIDs: nextWindowIDs,
                                            episodes: nextRetreatEpisodes)
+            let crowding = try Self.crowding(world: candidate, displays: nextDisplays,
+                                              at: candidate.obstacleTime + advanced)
+            candidate.setRetreatCrowded(crowding > 1)
             let outcome = World2SeedDeferralRetry.run(
                 world: &candidate, dt: advanced, substeps: substeps,
                 gravity: Vec2(x: 0, y: -nextSettings.gravity), settings: nextSettings,
@@ -1511,18 +1517,20 @@ public final class World2FixedScene {
     /// Largest committed standard area, with the product safety factor, over the free area of the committed displays.
     /// No committed display uses the same defined result as 1.x: 0. The numerator is `World.standardArea`, the 2.x
     /// normal-reference net area, not a sum of 1.x region tables.
-    private func committedCrowding(readings: [P3RetreatReadings]) throws -> Double {
-        guard let bounds = ObstacleSnapshot(displays: committedDisplays).allowedBounds else { return 0 }
+    private static func crowding(world: World, displays: [DisplayRegion], at windowTime: Double) throws -> Double {
+        guard let bounds = ObstacleSnapshot(displays: displays).allowedBounds else { return 0 }
         let regionArea = bounds.width * bounds.height
         guard regionArea > 1e-9 else { return 0 }
-        let rects = (readings.first?.windows ?? []).filter(\.blocksNormalLayer).map {
-            BoardRect(x: $0.frame.x, y: $0.frame.y, width: $0.frame.width, height: $0.frame.height)
+        let rects = world.configuration.windows.filter { $0.layer == .normal }.map {
+            let frame = $0.rectangle(at: windowTime)
+            return BoardRect(x: frame.left, y: frame.bottom, width: frame.right - frame.left,
+                             height: frame.top - frame.bottom)
         }
         let covered = PhysicsWorld.rectUnionArea(rects, clippedTo: bounds)
         let free = max(regionArea - min(covered, regionArea), 0)
         var largest = 0.0
-        for (index, reading) in readings.enumerated() {
-            if reading.isRemoving || reading.isPinned { continue }
+        for index in world.bodies.indices {
+            if world.pairFilter.removing[index] || world.hands.pinned[index] { continue }
             let counts = world.layers[index] == .normal || world.retreat.states[index].reason == .crowd
             if !counts { continue }
             let area = world.standardArea(body: index)
