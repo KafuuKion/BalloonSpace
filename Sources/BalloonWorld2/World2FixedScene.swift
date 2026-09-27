@@ -88,12 +88,13 @@ public final class World2FixedScene {
         /// Target boundary centroid when restoring an archive; offsets apply only to new probe bodies.
         public let restoredCentroid: Vector2?
         public let retreatDisabled: Bool
+        public let isRemoving: Bool
 
         public init(id: BalloonID, asset: BalloonMeshAsset, offset: Vector2 = .zero,
                     layer: BalloonLayer = .normal, color: BalloonColor = .ice,
                     decor: BalloonDecor = .none, layerIsExplicit: Bool = false,
                     restoredGas: RestoredGas? = nil, restoredCentroid: Vector2? = nil,
-                    retreatDisabled: Bool = false) {
+                    retreatDisabled: Bool = false, isRemoving: Bool = false) {
             self.id = id
             self.asset = asset
             self.offset = offset
@@ -104,6 +105,7 @@ public final class World2FixedScene {
             self.restoredGas = restoredGas
             self.restoredCentroid = restoredCentroid
             self.retreatDisabled = retreatDisabled
+            self.isRemoving = isRemoving
         }
     }
 
@@ -353,11 +355,13 @@ public final class World2FixedScene {
                 world.registerSpawnedBehind(body: index)
             }
             if bodies[index].retreatDisabled { world.setRetreatDisabled(true, body: index) }
+            if bodies[index].isRemoving { world.setRemoving(true, body: index) }
         }
         try world.setNextGas(Self.contentSpecies(nextGas, settings: settings))
         if bodies.contains(where: { $0.restoredGas != nil }) { _ = world.applyGasMassUpdate() }
         self.world = world
         self.sceneBodies = bodies
+        self.removingIDs = Set(bodies.filter(\.isRemoving).map(\.id))
         self.indexByID = Dictionary(uniqueKeysWithValues: ids.enumerated().map { ($0.element, $0.offset) })
         self.nextID = (ids.max() ?? 0) + 1
         self.assetsByShape = catalog

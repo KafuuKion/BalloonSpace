@@ -59,6 +59,8 @@ final class WorldPersistence {
         var gasComposition: [GasComponent]? = nil
         /// 自动充气在开启时捕获的气体种类，与后来切换的`nextGasSpeciesID`分开。
         var autoInflateSpeciesID: String? = nil
+        /// 2.x removal in progress; old archives restore as an active balloon.
+        var isRemoving: Bool? = nil
     }
 
     struct SavedConnection: Codable {
@@ -190,10 +192,10 @@ final class WorldPersistence {
         let indices = Dictionary(uniqueKeysWithValues: frame.bodies.enumerated().map { ($0.element.id, $0.offset) })
         var balloons: [SavedBalloon] = []
         for (body, image) in zip(frame.bodies, rendered) {
-            guard body.id == image.id, !body.isRemoving, body.totalMoles > 0,
+            guard body.id == image.id, body.totalMoles > 0,
                   image.neckSoftnessOverride == nil,
                   body.gasComposition.allSatisfy({ $0.moles.isFinite && $0.moles >= 0 }) else {
-                throw World2ArchiveError.unsupported("body has unsupported removal, retreat layer or Q71 state")
+                throw World2ArchiveError.unsupported("body has invalid gas or unmapped Q71 state")
             }
             let components = body.gasComposition.map {
                 SavedBalloon.GasComponent(speciesID: $0.speciesID, moleFraction: $0.moles / body.totalMoles)
@@ -210,7 +212,8 @@ final class WorldPersistence {
                                          neckSoftnessDefault: image.neckSoftnessDefault,
                                          sizeScale: body.sizeScale, sizeMultiplier: body.sizeMultiplier,
                                          gasComposition: components,
-                                         autoInflateSpeciesID: body.autoInflateSpeciesID))
+                                         autoInflateSpeciesID: body.autoInflateSpeciesID,
+                                         isRemoving: body.isRemoving))
         }
         var connections: [SavedConnection] = []
         for link in links.connections {
@@ -289,7 +292,8 @@ final class WorldPersistence {
                                 color: balloon.color, decor: balloon.decor ?? .none,
                                 layerIsExplicit: balloon.layerIsExplicit ?? false,
                                 restoredGas: gas, restoredCentroid: Vector2(x: balloon.x, y: balloon.y),
-                                retreatDisabled: balloon.retreatDisabled ?? false))
+                                retreatDisabled: balloon.retreatDisabled ?? false,
+                                isRemoving: balloon.isRemoving ?? false))
         }
         guard let nextGas = GasSpecies(rawValue: saved.nextGasSpeciesID ?? "air") else {
             throw World2ArchiveError.unsupported("next gas is not registered")

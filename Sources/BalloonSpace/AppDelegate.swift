@@ -54,6 +54,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var latestSnapshot: WorldSnapshot?
     /// Protected by `lock` with `latestSnapshot`; preserving Q80 mixed gas requires the 2.x archive.
     private var latestWorld2Archive: WorldPersistence.SavedWorld?
+    /// Used once when the physics world is rebuilt after release, so a pending asynchronous disk write is not reread.
+    private var startupArchiveOverride: WorldPersistence.SavedWorld?
     /// 出生命令分多帧执行，连接必须等计划内气球全部拿到实际新ID后再补。
     /// 三条重建路径都写这一个状态，物理线程在产出快照后按同一顺序完成恢复。
     private var pendingConnectionRestoration: (saved: WorldPersistence.SavedWorld,
@@ -524,17 +526,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         world = PhysicsWorld(settings: effectivePhysicsSettings,
                              rng: RandomSource(seed: UInt64(Date().timeIntervalSince1970)))
         let assets = loadMeshAssets()
-        if CommandLine.arguments.contains(World2BackendCandidate.launchArgument)
-            || CommandLine.arguments.contains(World2BackendCandidate.authorityLaunchArgument) {
-            world2BackendCandidate = World2BackendCandidate(assets: assets, settings: effectivePhysicsSettings)
-            if let reason = world2BackendCandidate?.fallbackReason { NSLog("World2 candidate stopped: %@", reason) }
-            world2AuthoritativeActive = CommandLine.arguments.contains(World2BackendCandidate.authorityLaunchArgument)
-                && settingsStore.settings.resetCountOnLaunch && world2BackendCandidate?.fallbackReason == nil
-            if CommandLine.arguments.contains(World2BackendCandidate.authorityLaunchArgument)
-                && !settingsStore.settings.resetCountOnLaunch {
-                NSLog("World2 authority stays off: mixed-gas startup archive restoration is not wired into the App")
-            }
-        }
+        let saved = settingsStore.settings.resetCountOnLaunch ? nil : WorldPersistence.shared.load()
+        configureWorld2Backend(assets: assets, startupArchive: saved)
+        startupArchiveOverride = saved
         lock.lock()
         latestObstacles = ObstacleSnapshot(timestamp: 0, displays: displays.regions, windows: [])
         pendingCommands.append(contentsOf: assets.map { WorldCommand.registerMesh($0) })
@@ -573,7 +567,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func startupBalloonCommands() -> [WorldCommand] {
         let s = settingsStore.settings
         pendingConnectionRestoration = nil
-        if !s.resetCountOnLaunch, let saved = WorldPersistence.shared.load() {
+        let saved = s.resetCountOnLaunch ? nil : (startupArchiveOverride ?? WorldPersistence.shared.load())
+        startupArchiveOverride = nil
+        if !s.resetCountOnLaunch, let saved {
             let commands = WorldPersistence.restoreCommands(from: saved, available: availableShapes(),
                                                             colors: settingsStore.balloonColors,
                                                             limit: s.maxBalloonCount)
@@ -593,6 +589,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let shape = s.randomShapeOnLaunch ? shapes[Int.random(in: 0..<shapes.count)] : shapes[k % shapes.count]
             let color = s.randomColorOnLaunch ? colors[Int.random(in: 0..<colors.count)] : colors[k % colors.count]
             return WorldCommand.addBalloon(shape: shape, color: color, decor: resolveOverlayDecor(shape: shape), count: 1)
+        }
+    }
+
+    private func configureWorld2Backend(assets: [BalloonMeshAsset],
+                                        startupArchive: WorldPersistence.SavedWorld?) {
+        let arguments = CommandLine.arguments
+        let authorityRequested = arguments.contains(World2BackendCandidate.authorityLaunchArgument)
+        guard authorityRequested || arguments.contains(World2BackendCandidate.launchArgument) else {
+            world2BackendCandidate = nil
+            world2AuthoritativeActive = false
+            return
+        }
+        let canRestore = startupArchive?.connections.isEmpty ?? true
+        let initialArchive = authorityRequested && canRestore && !settingsStore.settings.resetCountOnLaunch
+            && !(startupArchive?.balloons.isEmpty ?? true) ? startupArchive : nil
+        world2BackendCandidate = World2BackendCandidate(assets: assets, settings: effectivePhysicsSettings,
+                                                        initialArchive: initialArchive)
+        if let reason = world2BackendCandidate?.fallbackReason { NSLog("World2 candidate stopped: %@", reason) }
+        world2AuthoritativeActive = authorityRequested && canRestore && world2BackendCandidate?.fallbackReason == nil
+        if authorityRequested && !canRestore {
+            NSLog("World2 authority stays off: startup connection restoration needs explicit G parameters")
         }
     }
 
@@ -950,11 +967,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         self.lock.unlock()
                         if self.world2AuthorityStalled { continue }
                     case .inactive:
-                        self.world2AuthoritativeActive = false
-                        self.lock.lock()
-                        self.world2AuthorityStalled = self.latestWorld2Archive != nil
-                        self.lock.unlock()
-                        if self.world2AuthorityStalled { continue }
+                        if !candidate.isWaitingForInitialArchive {
+                            self.world2AuthoritativeActive = false
+                            self.lock.lock()
+                            self.world2AuthorityStalled = self.latestWorld2Archive != nil
+                            self.lock.unlock()
+                            if self.world2AuthorityStalled { continue }
+                        }
                     }
                 }
                 guard let snapshot = nextSnapshot else {
@@ -1301,6 +1320,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         saveWorldState()
         layers.teardown()
         lock.lock()
+        let world2ArchiveForRestart = latestWorld2Archive
         latestSnapshot = nil
         latestWorld2Archive = nil
         world2AuthorityStalled = false
@@ -1308,13 +1328,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         pendingConnectionRestoration = nil
         world = PhysicsWorld(settings: effectivePhysicsSettings,
                              rng: RandomSource(seed: UInt64(Date().timeIntervalSince1970)))
-        if CommandLine.arguments.contains(World2BackendCandidate.launchArgument)
-            || CommandLine.arguments.contains(World2BackendCandidate.authorityLaunchArgument) {
-            world2BackendCandidate = World2BackendCandidate(assets: loadedAssets, settings: effectivePhysicsSettings)
-            if let reason = world2BackendCandidate?.fallbackReason { NSLog("World2 candidate stopped: %@", reason) }
-            world2AuthoritativeActive = CommandLine.arguments.contains(World2BackendCandidate.authorityLaunchArgument)
-                && settingsStore.settings.resetCountOnLaunch && world2BackendCandidate?.fallbackReason == nil
-        }
+        startupArchiveOverride = world2ArchiveForRestart
+        configureWorld2Backend(assets: loadedAssets, startupArchive: world2ArchiveForRestart)
         // 新的`PhysicsWorld`实例不认识任何形状——`registerMesh`是世界侧的状态，跟渲染器
         // 各自独立（`configureWorld()`启动时就是这样接的）。不重发一遍的话，接下来
         // `reconfigureWorldAfterRelease()`发的出生命令会因为"形状未注册"悄悄失败。

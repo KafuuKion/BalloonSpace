@@ -1,0 +1,29 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/7] Compiling BalloonSpaceTests ScaleChangeFollowersTests.swift
+[4/7] Compiling BalloonSpaceTests StartupDisplayScaleTests.swift
+[5/7] Emitting module BalloonSpaceTests
+[6/8] Compiling BalloonSpaceTests World2BackendCandidateTests.swift
+[6/8] Write Objects.LinkFileList
+[7/8] Linking BalloonSpacePackageTests
+Build complete! (2.09s)
+Test Suite 'Selected tests' started at 2026-09-27 16:54:32.660.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 16:54:32.662.
+Test Suite 'World2BackendCandidateTests' started at 2026-09-27 16:54:32.662.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRestoresMixedGasAfterFirstWindowTableWithoutDuplicatingStartupBalloon]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRestoresMixedGasAfterFirstWindowTableWithoutDuplicatingStartupBalloon]' passed (0.394 seconds).
+Test Suite 'World2BackendCandidateTests' passed at 2026-09-27 16:54:33.056.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.394 (0.394) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 16:54:33.056.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.394 (0.394) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 16:54:33.056.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.394 (0.397) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

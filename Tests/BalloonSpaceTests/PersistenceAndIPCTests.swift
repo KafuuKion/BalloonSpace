@@ -91,6 +91,25 @@ final class PersistenceAndIPCTests: XCTestCase {
                                                                        assets: [asset], settings: settings))
     }
 
+    func testWorld2ArchiveKeepsRemovalInProgressWithoutStoppingAuthority() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let asset = try BalloonMeshAsset.load(Data(contentsOf: root.appendingPathComponent("Resources/meshes/round.balloonmesh")))
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let display = DisplayRegion(id: 1, frame: BoardRect(x: -1, y: -1, width: 2, height: 2))
+        let obstacles = ObstacleSnapshot(displays: [display])
+        let scene = try World2FixedScene(bodies: [.init(id: 1, asset: asset)], settings: settings, obstacles: obstacles)
+        let removing = try scene.step(realElapsed: 0, commands: [.removeBalloon(id: 1)], obstacles: obstacles)
+        XCTAssertEqual(removing.bodies.count, 1)
+        XCTAssertTrue(removing.bodies[0].isRemoving)
+        let archive = try WorldPersistence.saved(from: scene)
+        XCTAssertEqual(archive.balloons[0].isRemoving, true)
+        let restored = try WorldPersistence.restoredWorld2Scene(from: archive, assets: [asset],
+                                                               settings: settings, obstacles: obstacles)
+        XCTAssertTrue(restored.snapshot().bodies[0].isRemoving)
+    }
+
     func testWorld2ConnectionArchiveRestoresExplicitBandAndSharedNozzle() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()

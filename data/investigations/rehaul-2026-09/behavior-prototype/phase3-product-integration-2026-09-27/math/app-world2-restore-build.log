@@ -1,0 +1,18 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+Building for debugging...
+[0/10] Write sources
+[1/10] Write swift-version--58304C5D6DBC2206.txt
+[3/7] Compiling BalloonSpace AppDelegate.swift
+[4/7] Compiling BalloonSpace World2BackendCandidate.swift
+[5/7] Emitting module BalloonSpace
+[6/10] Compiling BalloonSpace WorldPersistence.swift
+[7/11] Compiling BalloonSpace main.swift
+[8/11] Compiling BalloonSpace DisplayDiagnostics.swift
+[9/11] Compiling BalloonSpace IPCCommands.swift
+[9/12] Write Objects.LinkFileList
+[10/12] Linking BalloonSpace
+[11/12] Applying BalloonSpace
+Build complete! (2.92s)

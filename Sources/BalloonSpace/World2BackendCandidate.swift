@@ -16,19 +16,29 @@ final class World2BackendCandidate {
     static let authorityLaunchArgument = "--world2-authoritative-backend"
 
     private var scene: World2FixedScene?
+    private let assets: [BalloonMeshAsset]
+    private let settings: PhysicsSettings
     private let assetsByShape: [BalloonShape: BalloonMeshAsset]
     private let connectionTuning: World2FixedScene.ConnectionTuning?
+    private var pendingInitialArchive: WorldPersistence.SavedWorld?
+    private var startupRestoreCommandsToSkip = 0
     private(set) var fallbackReason: String?
+    var isWaitingForInitialArchive: Bool { pendingInitialArchive != nil && fallbackReason == nil }
 
     init(assets: [BalloonMeshAsset], settings: PhysicsSettings,
-         connectionTuning: World2FixedScene.ConnectionTuning? = nil) {
+         connectionTuning: World2FixedScene.ConnectionTuning? = nil,
+         initialArchive: WorldPersistence.SavedWorld? = nil) {
+        self.assets = assets
+        self.settings = settings
         self.connectionTuning = connectionTuning
+        pendingInitialArchive = initialArchive
         var catalog: [BalloonShape: BalloonMeshAsset] = [:]
         for asset in assets {
             guard let shape = BalloonShape(rawValue: asset.shape) else { continue }
             catalog[shape] = asset
         }
         assetsByShape = catalog
+        if initialArchive != nil { return }
         do {
             scene = try World2FixedScene(bodies: [], settings: settings, assets: assets,
                                          connectionTuning: connectionTuning)
@@ -45,9 +55,42 @@ final class World2BackendCandidate {
 
     func step(realElapsed: Double, maxSubsteps: Int?, commands: [WorldCommand],
               obstacles: ObstacleSnapshot, discontinuity: Bool) -> Result {
+        if let archive = pendingInitialArchive {
+            let restoreCommands = commands.compactMap { command -> (BalloonShape, BalloonColor)? in
+                if case let .restoreBalloon(shape, color, _, _, _, _, _, _, _, _, _, _, _, _, _) = command {
+                    return (shape, color)
+                }
+                return nil
+            }
+            if restoreCommands.isEmpty {
+                guard commands.allSatisfy({ if case .registerMesh = $0 { return true }; return false }) else {
+                    return fallBack("product command arrived before startup archive restoration")
+                }
+                return .inactive
+            }
+            guard restoreCommands.count == archive.balloons.count,
+                  zip(restoreCommands, archive.balloons).allSatisfy({ pair in
+                      pair.0.0.rawValue == pair.1.shape && pair.0.1 == pair.1.color
+                  }) else {
+                return fallBack("startup restoration commands differ from the 2.x archive")
+            }
+            do {
+                scene = try WorldPersistence.restoredWorld2Scene(from: archive, assets: assets,
+                                                                 settings: settings, obstacles: obstacles,
+                                                                 connectionTuning: connectionTuning)
+                pendingInitialArchive = nil
+                startupRestoreCommandsToSkip = archive.balloons.count
+            } catch {
+                return fallBack("2.x startup archive rejected: \(error)")
+            }
+        }
         guard let scene else { return .inactive }
         var mapped: [WorldCommand] = []
         for command in commands {
+            if case .restoreBalloon = command, startupRestoreCommandsToSkip > 0 {
+                startupRestoreCommandsToSkip -= 1
+                continue
+            }
             if case let .registerMesh(asset) = command {
                 guard let shape = BalloonShape(rawValue: asset.shape), assetsByShape[shape] == asset else {
                     return fallBack("runtime mesh registration is not mapped")
@@ -77,6 +120,7 @@ final class World2BackendCandidate {
 
     private func fallBack(_ reason: String) -> Result {
         scene = nil
+        pendingInitialArchive = nil
         fallbackReason = reason
         return .fellBack(reason)
     }

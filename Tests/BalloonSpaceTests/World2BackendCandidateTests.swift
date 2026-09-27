@@ -11,6 +11,68 @@ final class World2BackendCandidateTests: XCTestCase {
         return try BalloonMeshAsset.load(Data(contentsOf: root.appendingPathComponent("Resources/meshes/round.balloonmesh")))
     }
 
+    func testCandidateRestoresMixedGasAfterFirstWindowTableWithoutDuplicatingStartupBalloon() throws {
+        let round = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        settings.singlePuffSmoothingDuration = 0
+        settings.singleInflateVolume = 0.0001
+        let original = try World2FixedScene(bodies: [.init(id: 1, asset: round)], settings: settings)
+        _ = try original.step(realElapsed: 1.0 / 240.0,
+                              commands: [.setNextGas(species: .helium), .inflate(id: 1, mode: .once, cursor: nil)])
+        let archive = try WorldPersistence.saved(from: original)
+        let candidate = World2BackendCandidate(assets: [round], settings: settings, initialArchive: archive)
+        XCTAssertTrue(candidate.isWaitingForInitialArchive)
+        if case .inactive = candidate.step(realElapsed: 1.0 / 240.0, maxSubsteps: 4,
+                                           commands: [.registerMesh(round)], obstacles: .empty,
+                                           discontinuity: false) {} else {
+            XCTFail("candidate must wait for startup restoration commands and the current window table")
+        }
+        let restore = WorldPersistence.restoreCommands(from: archive, available: [.round], colors: [.ice], limit: 1)
+        XCTAssertEqual(restore.count, 1)
+        let display = DisplayRegion(id: 1, frame: BoardRect(x: -1, y: -1, width: 2, height: 2))
+        let window = WindowObstacle(id: 53, frame: BoardRect(x: 0.6, y: 0.6, width: 0.1, height: 0.1))
+        let obstacles = ObstacleSnapshot(displays: [display], windows: [window])
+        let resumed = candidate.step(realElapsed: 1.0 / 240.0, maxSubsteps: 4,
+                                     commands: restore, obstacles: obstacles, discontinuity: false)
+        guard case let .frame(frame, snapshot) = resumed else { return XCTFail("candidate did not restore mixed gas") }
+        XCTAssertFalse(candidate.isWaitingForInitialArchive)
+        XCTAssertEqual(frame.bodies.map(\.id), [1])
+        XCTAssertEqual(frame.windows.map(\.id), [53])
+        XCTAssertEqual(snapshot.balloons.map(\.id), [1])
+        XCTAssertEqual(try candidate.archive().balloons[0].gasComposition?.map(\.speciesID), ["air", "helium"])
+        let continued = candidate.step(realElapsed: 1.0 / 240.0, maxSubsteps: 4, commands: [],
+                                       obstacles: obstacles, discontinuity: false)
+        guard case let .frame(next, _) = continued else { return XCTFail("restored candidate did not continue") }
+        XCTAssertEqual(next.bodies.map(\.id), [1])
+    }
+
+    func testCandidateRejectsIncompleteOrEarlyEditedStartupArchive() throws {
+        let round = try roundAsset()
+        let settings = PhysicsSettings()
+        let original = try World2FixedScene(bodies: [.init(id: 1, asset: round)], settings: settings)
+        let archive = try WorldPersistence.saved(from: original)
+        let restore = WorldPersistence.restoreCommands(from: archive, available: [.round], colors: [.ice], limit: 1)
+
+        let earlyEdit = World2BackendCandidate(assets: [round], settings: settings, initialArchive: archive)
+        if case let .fellBack(reason) = earlyEdit.step(realElapsed: 0, maxSubsteps: 0,
+                                                      commands: [.setNextGas(species: .helium)],
+                                                      obstacles: .empty, discontinuity: false) {
+            XCTAssertTrue(reason.contains("before startup archive restoration"))
+        } else {
+            XCTFail("early product edits must not disappear when the archive is loaded")
+        }
+
+        let duplicate = World2BackendCandidate(assets: [round], settings: settings, initialArchive: archive)
+        if case let .fellBack(reason) = duplicate.step(realElapsed: 0, maxSubsteps: 0,
+                                                      commands: restore + restore,
+                                                      obstacles: .empty, discontinuity: false) {
+            XCTAssertTrue(reason.contains("differ from the 2.x archive"))
+        } else {
+            XCTFail("the startup restore command list must match the archived balloon count")
+        }
+    }
+
     func testCandidateConsumesFrameCommandsAndAdmitsSafeDisplay() throws {
         let round = try roundAsset()
         let candidate = World2BackendCandidate(assets: [round], settings: PhysicsSettings())

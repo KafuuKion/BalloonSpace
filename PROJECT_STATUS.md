@@ -1,6 +1,10 @@
 # BalloonSpace 项目状态
 
-2026-09-27App显式2.x权威实验入口：新参数`--world2-authoritative-backend`仅在重置出生设置下启用；2.x完整快照和同帧逐物种存档一起发布给绘制、交互、IPC与保存，首帧后不再步进1.x。后续失败保留最后完整帧并停步，不切到不同状态的1.x；默认App仍是1.x。Swift Package编译及相邻2/2短门通过，真实App画面、全部命令、混气启动恢复与释放重建未验，不能标产品循环完成。见`phase3-product-integration-2026-09-27/README.md`。
+2026-09-27外部红控等价轨：Cursor独立分支`codex/external-red-equivalence-2026-09-27`提交`bb3dd87`，在只读源码`488bad3`上复跑316项，新旧编号和判定完全一致、差异为空。RB37、RY3、RY10的复用二进制异常已用同一变异整份编译回退检出。旧日志无墙钟，续跑汇总也不含首次7215.543秒，所以「耗时至少减半」未验收；当前342项同提交新旧对照未跑。此分支未合入当前产品源码；证据留在`external-red-equivalence-2026-09-27/phase3-red-acceleration-2026-09-26/data/full-fast-external-red-316-20260927`。
+
+2026-09-27显式2.x产品入口恢复增量：不重置出生且存档无连接时，候选等待当前窗口表与App启动恢复命令，再从2.x存档恢复混气并跳过1.x重复出生；恢复前若收到其他产品命令，或恢复命令数量、形状、颜色与存档不一致，就回退1.x。节能释放重建传递内存中的同帧存档，移除中的球也可存档及恢复。候选恢复1/1、相邻8/8、恢复防错8/8、移除存档1/1，Package编译通过。App真实启动与释放画面未验，带连接存档因G参数未裁决留在1.x，默认App仍是1.x。见`phase3-product-integration-2026-09-27/README.md`及该目录`math/app-world2-restore-*.log`。
+
+2026-09-27App显式2.x权威实验入口第一检查点：新参数`--world2-authoritative-backend`当时仅在重置出生设置下启用；2.x完整快照和同帧逐物种存档一起发布给绘制、交互、IPC与保存，首帧后不再步进1.x。后续失败保留最后完整帧并停步，不切到不同状态的1.x；默认App仍是1.x。Swift Package编译及相邻2/2短门通过；本日后续恢复增量见上段，真实App画面与全部命令仍未验，不能标产品循环完成。见`phase3-product-integration-2026-09-27/README.md`。
 
 2026-09-27Q10本地主线集成：Cursor提交`24cdc9e`的已确认窗口关闭、最小化与暂时离屏处理已纳入高难分支，源码合并态窗口/候选相邻短门38/38，原始日志`phase3-product-integration-2026-09-27/math/q10-merged-adjacent-short.log`。macOS当前可读取的公开窗口资料仍无法可靠区分最小化与`orderOut`，关闭后的窗口ID短时间仍在完整列表；因此自动识别缺口未消除，Q10未完成，App权威仍是1.x。
 
