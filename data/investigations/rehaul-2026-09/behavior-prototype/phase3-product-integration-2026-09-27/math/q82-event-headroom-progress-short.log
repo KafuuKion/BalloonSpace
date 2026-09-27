@@ -1,0 +1,35 @@
+INPUT path=data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/math/q82-notes-objective-full-cycle-progress.log
+PREFIX phase=charge second=1 cumulativeEvent=0.0652508362055 rowMagnitude=0.171166882325 allocationDissipation=0 allowanceNow=0.00855834411626 excessNow=0.0566924920893 negativeEventNeededIfAllowanceFrozen=0.0566924920893 additionalRowNeededIfEventFrozen=1.13384984179
+PREFIX phase=charge second=2 cumulativeEvent=0.168339204035 rowMagnitude=0.388025541948 allocationDissipation=0 allowanceNow=0.0194012770974 excessNow=0.148937926938 negativeEventNeededIfAllowanceFrozen=0.148937926938 additionalRowNeededIfEventFrozen=2.97875853875
+PREFIX phase=charge second=3 cumulativeEvent=0.200456872902 rowMagnitude=0.443036157474 allocationDissipation=0 allowanceNow=0.0221518078737 excessNow=0.178305065029 negativeEventNeededIfAllowanceFrozen=0.178305065029 additionalRowNeededIfEventFrozen=3.56610130057
+PREFIX phase=charge second=4 cumulativeEvent=0.307635144633 rowMagnitude=0.659169008481 allocationDissipation=0 allowanceNow=0.0329584504241 excessNow=0.274676694209 negativeEventNeededIfAllowanceFrozen=0.274676694209 additionalRowNeededIfEventFrozen=5.49353388417
+PREFIX phase=charge second=5 cumulativeEvent=0.390246971698 rowMagnitude=0.821145167642 allocationDissipation=0 allowanceNow=0.0410572583821 excessNow=0.349189713315 negativeEventNeededIfAllowanceFrozen=0.349189713315 additionalRowNeededIfEventFrozen=6.98379426631
+PREFIX phase=charge second=6 cumulativeEvent=0.419117448974 rowMagnitude=0.869932427945 allocationDissipation=0 allowanceNow=0.0434966213972 excessNow=0.375620827577 negativeEventNeededIfAllowanceFrozen=0.375620827577 additionalRowNeededIfEventFrozen=7.51241655154
+PREFIX phase=charge second=7 cumulativeEvent=0.433120495241 rowMagnitude=0.881001188826 allocationDissipation=0 allowanceNow=0.0440500594413 excessNow=0.389070435799 negativeEventNeededIfAllowanceFrozen=0.389070435799 additionalRowNeededIfEventFrozen=7.78140871599
+PREFIX phase=charge second=8 cumulativeEvent=0.447668160698 rowMagnitude=0.90287105094 allocationDissipation=0 allowanceNow=0.045143552547 excessNow=0.40252460815 negativeEventNeededIfAllowanceFrozen=0.40252460815 additionalRowNeededIfEventFrozen=8.05049216301
+PREFIX phase=charge second=9 cumulativeEvent=0.463102660389 rowMagnitude=1.02198199485 allocationDissipation=0 allowanceNow=0.0510990997426 excessNow=0.412003560647 negativeEventNeededIfAllowanceFrozen=0.412003560647 additionalRowNeededIfEventFrozen=8.24007121294
+PREFIX phase=charge second=10 cumulativeEvent=0.458420091558 rowMagnitude=1.10148714757 allocationDissipation=0 allowanceNow=0.0550743573783 excessNow=0.403345734179 negativeEventNeededIfAllowanceFrozen=0.403345734179 additionalRowNeededIfEventFrozen=8.06691468358
+CHECKPOINTS count=10 complete=False
+INPUT path=data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/math/q82-notes-failure-replay-progress.log
+PREFIX phase=charge second=1 cumulativeEvent=0.063312005706 allowance=unavailable
+PREFIX phase=charge second=2 cumulativeEvent=0.163445698032 allowance=unavailable
+PREFIX phase=charge second=3 cumulativeEvent=0.195404761426 allowance=unavailable
+PREFIX phase=charge second=4 cumulativeEvent=0.300280853187 allowance=unavailable
+PREFIX phase=charge second=5 cumulativeEvent=0.38209522323 allowance=unavailable
+PREFIX phase=charge second=6 cumulativeEvent=0.411072316853 allowance=unavailable
+PREFIX phase=charge second=7 cumulativeEvent=0.425073040606 allowance=unavailable
+PREFIX phase=charge second=8 cumulativeEvent=0.439491525182 allowance=unavailable
+PREFIX phase=charge second=9 cumulativeEvent=0.454175340269 allowance=unavailable
+PREFIX phase=charge second=10 cumulativeEvent=0.449214255944 allowance=unavailable
+PREFIX phase=restAfterCharge second=1 cumulativeEvent=0.449412953468 allowance=unavailable
+PREFIX phase=restAfterCharge second=2 cumulativeEvent=0.449412830897 allowance=unavailable
+PREFIX phase=vent second=1 cumulativeEvent=0.44942166207 allowance=unavailable
+PREFIX phase=vent second=2 cumulativeEvent=0.449421578471 allowance=unavailable
+PREFIX phase=vent second=3 cumulativeEvent=0.449421986923 allowance=unavailable
+PREFIX phase=vent second=4 cumulativeEvent=0.449423017975 allowance=unavailable
+PREFIX phase=vent second=5 cumulativeEvent=0.449425533748 allowance=unavailable
+PREFIX phase=vent second=6 cumulativeEvent=0.449439536074 allowance=unavailable
+PREFIX phase=vent second=7 cumulativeEvent=0.453710211221 allowance=unavailable
+PREFIX phase=vent second=8 cumulativeEvent=0.513806297208 allowance=unavailable
+PREFIX phase=vent second=9 cumulativeEvent=0.597884628971 allowance=unavailable
+CHECKPOINTS count=21 complete=False
