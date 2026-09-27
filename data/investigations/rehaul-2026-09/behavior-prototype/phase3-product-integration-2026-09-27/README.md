@@ -1,5 +1,7 @@
 # 2.x产品桥与C2/G、Q80集成检查点（2026-09-27）
 
+2026-09-28N4真实round增加一条不交错窗口的压力对照：同一双窗夹具每扇17.5mm/帧向内走8帧，`scripts/n4_gap_schedule.py`由原round标准宽度算出第8帧两窗内缘还相距4.522493mm；20mm档第8帧则交错35.477507mm。新门后台运行，原始`math/n4-real-round-17p5mm-no-overlap-retry-{progress,xctest}.log`在写，勿中断。首个命令错指`/private/tmp/balloon-n4-real-20-spm`，该目录没有测试二进制，错误留`math/n4-real-round-17p5mm-no-overlap-xctest.log`；重试使用已有`/private/tmp/balloon-n4-real-20-build`二进制，`math/n4-gap-schedule-17p5mm.log`存输入几何。短时间内不能把几何计算当作物理通过；完成后逐帧读F1至F4、球窗接触及XCTest终点。
+
 ## G真实App画面启动尝试
 
 在当前高难分支`d077ecf`用`CLANG_MODULE_CACHE_PATH=/private/tmp/balloon-g-dev-clang SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/balloon-g-dev-spm scripts/build_app.sh debug dev`构建独立`build/BalloonSpaceDev.app`，构建成功，原始输出`math/g-app-dev-build-retry.log`。首次未设置可写模块缓存，SwiftPM在manifest阶段因`~/.cache/clang/ModuleCache`不可写失败，原始输出`math/g-app-dev-build-initial.log`。直接从终端运行`build/BalloonSpaceDev.app/Contents/MacOS/BalloonSpace --world2-authoritative-backend --world2-experimental-connections`立即以退出码1结束且无标准输出。此前未打包调试二进制同参数运行时只报告LaunchServices和hiservices连接错误，未获得可用的App画面。随后用界面工具按App路径打开开发包，能看到气球，但该次启动没有传实验参数，不能用于认定2.x连接画面。当前没有G真实App画面验收，也没有该画面的可复核图像文件；后续须以携带参数且能确认候选已发布完整2.x快照的实例重试。

@@ -1,5 +1,7 @@
 # BalloonSpace 项目状态
 
+2026-09-28N4真实round已启动17.5mm/帧双窗8帧不交错压力对照；按round标准网格计算第8帧窗口内缘仍隔4.522493mm，原始几何`math/n4-gap-schedule-17p5mm.log`。物理长门`math/n4-real-round-17p5mm-no-overlap-retry-{progress,xctest}.log`仍在写，勿中断。首次命令错指没有二进制的scratch，错误日志留档，不算物理失败。已有20mm档第8帧窗口自身交错35.477507mm，需等待新门后区别评估。
+
 2026-09-28Q82旋转不变黏性的直接三角数学门现增加六个顶点坐标的中心有限差分一阶梯度核对，1/1、0.002秒，原始`math/q82-objective-gradient-finite-difference-short.log`。这只验证局部导数，完整物理循环及LF12仍等待后台结果。
 
 2026-09-28Q82物理种子失败的实验修复已加显式默认关闭开关：仅当局部充盈、无分组或接触约束、惯性预测种子使材料三角形不可行且上一提交状态仍可行时，用上一提交状态作为Newton起点；惯性目标和能量函数不变。默认参考短门1/1，编译成功，日志`phase3-product-integration-2026-09-27/math/q82-seed-retry-default-short.log`。旧黏性加此回退的notes24秒循环已在独立scratch后台启动，日志`math/q82-notes-seed-retry-full-cycle-{progress,xctest}.log`，勿中断；尚无成功结论。Q82默认仍关闭。需求方返回后可能要裁决的Q82发行范围、黏性默认、N4开放工况与G参数，已集中写入`docs/handoff/cursor-contingency-2026-09-27.md`顶部，须先取得相应完整证据。

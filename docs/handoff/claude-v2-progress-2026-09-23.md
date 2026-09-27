@@ -1,5 +1,7 @@
 # Claude Opus 5.5 2.x进展与中断恢复记录
 
+2026-09-28N4真实round补不交错的双窗17.5mm/帧×8帧压力对照，输入几何末帧间隙4.522493mm已由`scripts/n4_gap_schedule.py`复核并留`math/n4-gap-schedule-17p5mm.log`。长门`math/n4-real-round-17p5mm-no-overlap-retry-{progress,xctest}.log`后台运行，待逐帧F1至F4及接触结果；与20mm档末帧窗口自身交错35.477507mm分开评价。首次scratch路径错误已留原始XCTest日志，非物理失败。
+
 2026-09-28Q82旋转不变材料黏性数学门新增三角形六个顶点坐标的一阶梯度有限差分对照，与既有整体旋转能量、零转矩断言同组1/1、0.002秒；原始`math/q82-objective-gradient-finite-difference-short.log`。完整循环、账本和产品形态仍待长门及画面验证。
 
 2026-09-28Q82旧黏性放气第2359段`seedTriangleInfeasible`后的新实验：默认关闭的`q82TriangleSeedRetryFromCommittedStart`在无分组、无接触种子约束且上一状态仍可行时，用上一已提交状态作为Newton初始迭代点，不改惯性目标与能量函数。源码编译和默认Q82等价短门1/1；已在独立scratch启动旧黏性加回退的notes24秒物理循环，`math/q82-notes-seed-retry-full-cycle-{progress,xctest}.log`在写，不能中断或提前当LF12通过。旋转不变黏性完整循环与N4真实round压紧回程也继续独立运行。当前所有可能需需求方最终裁决的条件和选项已写入Cursor交接文件顶部；目前不需要在缺少完整证据时索要决定。

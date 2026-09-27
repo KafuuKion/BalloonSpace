@@ -2,6 +2,8 @@
 
 ## 2026-09-28新增检查点与待裁决边界
 
+N4另有17.5mm/帧×8帧真实round双窗不交错对照已后台启动：第8帧内缘仍隔4.522493mm，按`math/n4-gap-schedule-17p5mm.log`计算；原始`math/n4-real-round-17p5mm-no-overlap-retry-{progress,xctest}.log`在写，勿中断。首次复用scratch选错，旧路径中没有测试二进制，错误留`math/n4-real-round-17p5mm-no-overlap-xctest.log`，不算物理失败。此运行与20mm档交错夹具、20mm回程夹具分开判读；需要需求方裁决自动让位范围前优先用正常不交错输入的结果。
+
 旋转不变黏性新增六个坐标的中心有限差分梯度核对，连同原整体旋转能量及零转矩断言，定向1/1、0.002秒；原始`math/q82-objective-gradient-finite-difference-short.log`。这是局部导数证据，不替代完整24秒或LF12。
 
 Q82新增仅限实验的物理种子回退：`WorldConfiguration.q82TriangleSeedRetryFromCommittedStart`默认false。旧黏性完整notes循环的失败原因为放气第2359段的惯性预测路径压坏材料三角形；当局部充盈已登记、无分组种子、无接触种子约束且上一提交状态在段末外部几何下仍可行时，候选改用上一提交状态作为Newton起点，保留原惯性目标及目标函数。默认路径的`testQ82TimeScaledTransportMatchesExistingReferenceStep`1/1，源码编译成功，日志`math/q82-seed-retry-default-short.log`。已在独立scratch`/private/tmp/balloon-q82-seed-retry-20260928`启动旧黏性加回退的notes24秒循环，日志`math/q82-notes-seed-retry-full-cycle-{progress,xctest}.log`，环境`P3LF_Q82_CYCLE_TRIANGLE_SEED_RETRY=1`；该长门在写，勿中断。每秒新增`triangleSeedRetries`及累计值，只在`Q82_CYCLE_END`和XCTest终点都出现后判断成功。即使成功，仍需核对接触、账本和正式LF12；不得把实验回退或旋转不变黏性改为默认。
