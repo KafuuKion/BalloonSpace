@@ -152,8 +152,8 @@ struct WorldLocalFillWork {
 #if BALLOON_PRODUCT_LOCAL_FILL
 extension World {
     /// Evaluate only the conservative body terms that move with the local material reference at fixed accepted x.
-    private func localFillPotential(body b: Int, moles: Double, regions: [Double],
-                                    positions: [Vec2], h: Double) throws -> Double {
+    func localFillPotential(body b: Int, moles: Double, regions: [Double],
+                            positions: [Vec2], h: Double) throws -> Double {
         guard let local = localFills[b], let gasCell = gas.cell(b),
               regions.count == local.map.regionCount else { throw WorldLocalFillError.invalidLedgerReference }
         let fillMap = pieceMap(b)
@@ -166,10 +166,8 @@ extension World {
         probe.setGrab(nil)
         probe.setFill(fillMap.fill(forMoles: moles))
         try probe.setLocalInflationTriangleFills(triangles.fills, mode: configuration.inflationReferenceMode)
-        if softness[b].value != 50.0 || softness[b].frozenMix > 0.0 {
-            probe.configureSoftness(materialScale: softness[b].materialScale, frozenMix: softness[b].frozenMix,
-                                    snapshot: softness[b].snapshot, gasAreaGoal: target)
-        }
+        probe.configureSoftness(materialScale: softness[b].materialScale, frozenMix: softness[b].frozenMix,
+                                snapshot: softness[b].snapshot, gasAreaGoal: target)
         var dofByParticle = Array(repeating: -1, count: probe.state.positions.count)
         var dofCount = 0
         for particle in dofByParticle.indices where probe.state.inverseMasses[particle] > 0.0 {
@@ -259,6 +257,10 @@ extension World {
         var localKernel = bodies[body].kernel
         try localKernel.setLocalInflationTriangleFills(initialTriangles.fills,
                                                         mode: configuration.inflationReferenceMode)
+        localKernel.configureSoftness(materialScale: softness[body].materialScale,
+                                      frozenMix: softness[body].frozenMix,
+                                      snapshot: softness[body].snapshot, gasAreaGoal: target)
+        localKernel.updateActiveInflationReference(mode: configuration.inflationReferenceMode)
         setLocalFillInitialKernel(localKernel, body: body)
         let slider = 50.0
         localFills[body] = WorldLocalFillCell(map: map, state: initialState,

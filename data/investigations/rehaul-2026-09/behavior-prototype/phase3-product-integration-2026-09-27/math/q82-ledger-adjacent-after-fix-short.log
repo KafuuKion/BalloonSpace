@@ -1,0 +1,28 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+[0/1] Planning build
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.25s)
+Test Suite 'Selected tests' started at 2026-09-27 19:42:12.498.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 19:42:12.501.
+Test Suite 'WorldLocalFillIntegrationTests' started at 2026-09-27 19:42:12.501.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testExternalNeckChainAssetsOptInWhenProvided]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testExternalNeckChainAssetsOptInWhenProvided]' passed (16.510 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillBooksMoleAndReferenceWork]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillBooksMoleAndReferenceWork]' passed (0.570 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillCommitsWithGasAndKeepsDefaultOff]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillCommitsWithGasAndKeepsDefaultOff]' passed (0.336 seconds).
+Test Suite 'WorldLocalFillIntegrationTests' passed at 2026-09-27 19:42:29.917.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 17.415 (17.416) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 19:42:29.917.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 17.415 (17.416) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 19:42:29.917.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 17.415 (17.419) seconds
+Q82_LEDGER settlePieces=0 hDenominator=240 ramp=false deltaMoles=4.157119691261535e-05 mole=5.2545261257454015e-08 event=3.076466583274052e-07 input=3.6019191958485923e-07 referenceChange=2.741136416501866e-07 referenceWorkError=-8.607827793467262e-08 residual=-0.0003029505307725122 ratio=0.8990727237608951 ordinaryResidual=-0.0003030067650621877 ordinaryRatio=0.8993340343861672 idleResidual=-0.0003030095235747918 localIdleResidual=-0.00030300952357479216
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

@@ -1,0 +1,101 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+[0/1] Planning build
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Emitting module BalloonWorld2Tests
+[4/5] Compiling BalloonWorld2Tests WorldLocalFillIntegrationTests.swift
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (1.91s)
+Test Suite 'Selected tests' started at 2026-09-27 19:36:09.368.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 19:36:09.369.
+Test Suite 'WorldLocalFillIntegrationTests' started at 2026-09-27 19:36:09.369.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillBooksMoleAndReferenceWork]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillBooksMoleAndReferenceWork]' passed (1.602 seconds).
+Test Suite 'WorldLocalFillIntegrationTests' passed at 2026-09-27 19:36:10.972.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1.602 (1.602) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 19:36:10.972.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1.602 (1.603) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 19:36:10.972.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1.602 (1.603) seconds
+Q82_LEDGER settlePieces=32 hDenominator=480 mole=3.0849377889935948e-09 event=2.2785314426835893e-07 input=2.3093808205735253e-07 referenceChange=2.2598486914625262e-07 referenceWorkError=-4.953212911099905e-09 residual=7.505280344653015e-08 ratio=0.13978162472295852 ordinaryResidual=-1.6897147318146792e-08 ordinaryRatio=0.13842981003644808 idleResidual=-6.766664519113548e-16 localIdleResidual=-6.767490431033914e-16
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+[0/1] Planning build
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.22s)
+Test Suite 'Selected tests' started at 2026-09-27 19:36:13.202.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 19:36:13.203.
+Test Suite 'WorldLocalFillIntegrationTests' started at 2026-09-27 19:36:13.203.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillBooksMoleAndReferenceWork]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillBooksMoleAndReferenceWork]' passed (1.476 seconds).
+Test Suite 'WorldLocalFillIntegrationTests' passed at 2026-09-27 19:36:14.680.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1.476 (1.477) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 19:36:14.680.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1.476 (1.477) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 19:36:14.680.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1.476 (1.478) seconds
+Q82_LEDGER settlePieces=32 hDenominator=960 mole=5.746461660355135e-09 event=1.3508555247577193e-07 input=1.4083201413612706e-07 referenceChange=1.3587882506437873e-07 referenceWorkError=-4.953189071748325e-09 residual=7.040980025977759e-08 ratio=0.19998589657558616 ordinaryResidual=-3.5641102083515127e-08 ordinaryRatio=0.20416752290133766 idleResidual=-1.7167267024607047e-16 localIdleResidual=-1.7158457516294335e-16
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+[0/1] Planning build
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.20s)
+Test Suite 'Selected tests' started at 2026-09-27 19:36:15.989.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 19:36:15.990.
+Test Suite 'WorldLocalFillIntegrationTests' started at 2026-09-27 19:36:15.990.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillBooksMoleAndReferenceWork]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillBooksMoleAndReferenceWork]' passed (1.503 seconds).
+Test Suite 'WorldLocalFillIntegrationTests' passed at 2026-09-27 19:36:17.494.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1.503 (1.503) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 19:36:17.494.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1.503 (1.503) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 19:36:17.494.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1.503 (1.504) seconds
+Q82_LEDGER settlePieces=32 hDenominator=1920 mole=7.693906090440832e-09 event=6.985641409338796e-08 input=7.75503201838288e-08 referenceChange=7.259715368208185e-08 referenceWorkError=-4.953166501746939e-09 residual=7.396571444186945e-08 ratio=0.3229008227916023 ordinaryResidual=-5.7263589681383644e-08 ordinaryRatio=0.2630625747342843 idleResidual=-4.3232521462293616e-17 localIdleResidual=-4.323104616582694e-17
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+[0/1] Planning build
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.22s)
+Test Suite 'Selected tests' started at 2026-09-27 19:36:18.905.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 19:36:18.906.
+Test Suite 'WorldLocalFillIntegrationTests' started at 2026-09-27 19:36:18.906.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillBooksMoleAndReferenceWork]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillBooksMoleAndReferenceWork]' passed (1.170 seconds).
+Test Suite 'WorldLocalFillIntegrationTests' passed at 2026-09-27 19:36:20.077.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1.170 (1.171) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 19:36:20.077.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1.170 (1.171) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 19:36:20.077.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1.170 (1.172) seconds
+Q82_LEDGER settlePieces=32 hDenominator=3840 mole=8.854321570523112e-09 event=3.4272153790125386e-08 input=4.31264753606485e-08 referenceChange=3.817332387270801e-08 referenceWorkError=-4.953151487940486e-09 residual=7.676420594230224e-08 ratio=0.47089648423148617 ordinaryResidual=-7.312790448806792e-08 ordinaryRatio=0.29994729260797715 idleResidual=-1.0798524455287864e-17 localIdleResidual=-1.0837934690031377e-17
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
