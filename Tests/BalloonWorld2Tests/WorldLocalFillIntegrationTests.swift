@@ -648,6 +648,19 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                                                               positions: x1, h: h)
             let maximumChange = zip(candidate.fill, f1).map { abs($0 - $1) }.max() ?? .nan
             print("Q82_FIRST_CHARGE_FEEDBACK factor=\(factor) result=solved eventAtFrozenPose=\(materialEnergy - fixedEnergy) maxFillChange=\(maximumChange) fillMin=\(candidate.fill.min() ?? .nan) fillMax=\(candidate.fill.max() ?? .nan) areaResidual=\(candidate.relativeAreaResidual) triangleBracketOK=\(triangles.bracketOK) triangleResidual=\(triangles.residualRelative)")
+            if factor == 0.025 && ProcessInfo.processInfo.environment["P3LF_Q82_CHARGE_BLEND"] == "1" {
+                let candidateArea = candidate.fill.indices.map { map.laws[$0].area.area(at: candidate.fill[$0]) }
+                for fraction in [0.05, 0.1, 0.2, 0.4, 1.0] {
+                    let blend = f1.indices.map { k in
+                        map.laws[k].area.fill(forArea: area1[k] + fraction * (candidateArea[k] - area1[k]))
+                    }
+                    let energy = try world.localFillPotential(body: 0, moles: n1, regions: blend,
+                                                              positions: x1, h: h)
+                    let maximumFillChange = zip(blend, f1).map { abs($0 - $1) }.max() ?? .nan
+                    let triangle = map.materialTriangleFill(blend, target: target)
+                    print("Q82_FIRST_CHARGE_BLEND factor=\(factor) fraction=\(fraction) eventAtFrozenPose=\(energy - fixedEnergy) maxFillChange=\(maximumFillChange) areaResidual=\(abs(map.allocatedArea(blend) - target) / target) triangleBracketOK=\(triangle.bracketOK) triangleResidual=\(triangle.residualRelative)")
+                }
+            }
         }
     }
 

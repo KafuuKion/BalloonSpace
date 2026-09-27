@@ -1,19 +1,21 @@
 # BalloonSpace 2.x今晚可能转交Cursor的启动提示词草稿
 
-## 当前可接手状态（2026-09-28 03:45新加坡时间）
+## 当前可接手状态（2026-09-28 03:50新加坡时间）
 
 当前主工作树分支`codex/v2-c2-g-integration-2026-09-27`，本段编写前最后的代码检查点为`d9ee9f9`；当时已跟踪文件干净，仅下列四条长门各有尚在写的`progress.log`和`xctest.log`共8个未跟踪文件，不能清理或在完成前作为终点证据提交。所有本轮检查点仅本地提交，未push。接手必须重新核对实际HEAD、工作树及四条日志终点，不以此时间点代替现场状态。
 
 |长门|本次读到的最近已提交检查点|终点与判定|
 |---|---|---|
-|Q82旋转不变黏性notes24秒物理循环|充气10秒及其后静置2秒、放气第6秒提交|`math/q82-notes-objective-full-cycle-{progress,xctest}.log`；等`Q82_CYCLE_END`或`Q82_CYCLE_FAILED`及XCTest，按LF12全循环账本、事件功与动能判，不能用前缀通过替代|
-|Q82旧黏性加已提交起点种子回退|充气10秒及其后静置2秒提交，回退计数仍0|`math/q82-notes-seed-retry-full-cycle-{progress,xctest}.log`；重点看放气第2359段、`triangleSeedRetries`和终点；旧二进制无新增种子约束数字段|
+|Q82旋转不变黏性notes24秒物理循环|充气10秒及其后静置2秒、放气第7秒提交|`math/q82-notes-objective-full-cycle-{progress,xctest}.log`；等`Q82_CYCLE_END`或`Q82_CYCLE_FAILED`及XCTest，按LF12全循环账本、事件功与动能判，不能用前缀通过替代|
+|Q82旧黏性加已提交起点种子回退|充气10秒及其后静置2秒、放气第1秒提交，回退计数仍0|`math/q82-notes-seed-retry-full-cycle-{progress,xctest}.log`；重点看放气第2359段、`triangleSeedRetries`和终点；旧二进制无新增种子约束数字段|
 |N4真实round双窗20mm/帧压紧8帧再回程8帧|向内第5帧提交，额外F1拆段2次|`math/n4-real-round-20mm-return-{progress,xctest}.log`；逐帧核对16/16、F3后接触重建；第8帧两窗自身交错，F4默认要连续冻结24段，不能机械要求它出现|
 |N4真实round双窗17.5mm/帧8帧不交错|向内第5帧提交|`math/n4-real-round-17p5mm-no-overlap-retry-{progress,xctest}.log`；第8帧两窗预计仍隔4.522493mm，逐帧核对8/8；旧二进制无新增球皮边进入深度字段|
 
 候选与当前发布边界：Q82旋转不变黏性、种子回退、N4自动入口均为显式实验，产品默认仍关闭。Q82新材料映射的0.025仅研发警戒，原LF3逐顶点0.02门未放宽；已确认notes前缀超过警戒。五项可能需要需求方最终裁决的条件与候选见本文件下一节，现阶段均等待完整证据。主线继续处理高难物理与2.x产品循环，普通App实机故障可按`docs/handoff/cursor-world2-real-app-debug-2026-09-27.md`交独立工作树。
 
 ## 2026-09-28新增检查点与待裁决边界
+
+Q82首个主动充气段沿factor0.025反馈解做总面积守恒的有界插值：在原已接受物理姿态冻结时，最大区域fill改变0.024550/0.049143/0.098453/0.197586，算出的材料事件功从原+0.001676910J分别变为+0.001496504/+0.001343005/+0.001065176/+0.000612391J。原始`math/q82-first-charge-bounded-blend-short.log`，定向1/1、27.752秒。此插值只验证材料三角面积可行，不满足图流量最优性，也没有复算球皮位置或notes可见顺序；它不是能直接移植的修复。需求方将来若需在第①项决定2.0.0发行范围，须说明约0.05的区域fill变动只带来此冻结首段约20%的事件功降低，完整循环所需改动与画面影响尚未量出；不能让Cursor独断放宽LF12。
 
 N4几何诊断新增`containedWindowCorners`，检测此前`edgeInteriorDepthMM=0`仍可能整扇窗口被球皮环包住的情况。方形反例旧边进入深度0、新角落计数4，纯数学门1/1；17.5mm真实round首帧两窗计数均0，连续边进入深度均0，采样SDF为正，定向1/1、5.957秒。原始`math/n4-contained-window-math-short.log`、`math/n4-contained-window-real-oneframe-{progress,xctest}.log`，代码和限制见产品集成README。当前两条8帧长门用旧二进制没有新字段，继续跑，不打断。新诊断仅覆盖本夹具无圆角矩形的简单外环和已提交帧，不是App圆角窗口、整个移动路径或产品F1至F4证书；第③项需求方范围裁决仍须等完整真实工况。
 
