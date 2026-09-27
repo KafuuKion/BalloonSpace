@@ -213,6 +213,57 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         }
     }
 
+    func testQ82QuadraticTriangleAreaRootMatchesReferenceWhenRequested() throws {
+        guard ProcessInfo.processInfo.environment["P3LF_Q82_QUADRATIC_EQUIVALENCE"] == "1",
+              let path = ProcessInfo.processInfo.environment["P3LF_NECK_ASSETS"] else {
+            throw XCTSkip("Set P3LF_Q82_QUADRATIC_EQUIVALENCE=1 and P3LF_NECK_ASSETS")
+        }
+        let root = URL(fileURLWithPath: path)
+        let endpointFills = [1e-6, 0.5, 1.0 - 1e-6]
+        for shape in ["round", "heart", "bunny", "rabbit-cookie", "donut", "notes", "treble"] {
+            let folder = shape == "round" ? "round-final" : shape
+            let (_, map) = try fixture(directory: root.appendingPathComponent(folder), shape: shape)
+            let states = endpointFills.map { Array(repeating: $0, count: map.regionCount) }
+                + [map.regionCount > 1
+                    ? (0..<map.regionCount).map { 0.2 + 0.6 * Double($0) / Double(map.regionCount - 1) }
+                    : [0.5]]
+            for (stateIndex, regions) in states.enumerated() {
+                let targets: [Double]
+                if stateIndex < endpointFills.count {
+                    targets = [map.totalArea.area(at: endpointFills[stateIndex])]
+                } else {
+                    let vertex = map.baseVertexFills(regions)
+                    let baseline = map.mesh.triangles.map { triangle in
+                        triangle.reduce(0.0) { $0 + vertex[$1] } / 3.0
+                    }
+                    targets = [-0.49, 0.0, 0.49].map { shift in
+                        let fills = baseline.map { min(max($0 + shift, 0.0), 1.0) }
+                        return rawTriangleArea(fills, mesh: map.mesh)
+                    }
+                }
+                for (targetIndex, target) in targets.enumerated() {
+                    let reference = map.materialTriangleFill(regions, target: target)
+                    let quadratic = map.materialTriangleFill(regions, target: target,
+                        diagnosticQuadraticArea: true)
+                    XCTAssertTrue(reference.bracketOK, "\(shape) state=\(stateIndex) target=\(targetIndex) reference bracket")
+                    XCTAssertTrue(quadratic.bracketOK, "\(shape) state=\(stateIndex) target=\(targetIndex) quadratic bracket")
+                    XCTAssertLessThanOrEqual(reference.residualRelative, 1e-12,
+                        "\(shape) state=\(stateIndex) target=\(targetIndex) reference residual")
+                    XCTAssertLessThanOrEqual(quadratic.residualRelative, 1e-12,
+                        "\(shape) state=\(stateIndex) target=\(targetIndex) quadratic residual")
+                    XCTAssertEqual(reference.fills.count, quadratic.fills.count,
+                        "\(shape) state=\(stateIndex) target=\(targetIndex) triangle count")
+                    for triangle in reference.fills.indices {
+                        XCTAssertEqual(reference.fills[triangle], quadratic.fills[triangle], accuracy: 2e-10,
+                            "\(shape) state=\(stateIndex) target=\(targetIndex) triangle=\(triangle)")
+                    }
+                    XCTAssertEqual(reference.delta, quadratic.delta, accuracy: 2e-10,
+                        "\(shape) state=\(stateIndex) target=\(targetIndex) shift")
+                }
+            }
+        }
+    }
+
     func testExternalNotesDeflatedPhysicalProgressWhenProvided() throws {
         guard let path = ProcessInfo.processInfo.environment["P3LF_NECK_ASSETS"] else {
             throw XCTSkip("Set P3LF_NECK_ASSETS to the seven-shape neck-chain asset directory")
