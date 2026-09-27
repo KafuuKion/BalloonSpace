@@ -208,6 +208,24 @@ Cursor提交`7a21922`已在当前高难主线与Q83 F3、F1拆分顺序及Q77有
 - Q71逐球覆盖，以及与当前形状默认不同的出生默认，仍被命令拒绝。快照里`neckSoftnessOverride`为nil，表示没有已提交覆盖。`neckSoftnessDefault`读场景里冻结的形状默认。
 - 液体体积非零仍拒绝。`liquidSurfaces`保持nil，表示没有液面，不是空数组。
 - 控制器的`crowded`读数仍恒为false，所以拥挤原因不会被提交。上面的拥挤度只进诊断，不回写求解，返回判据也不改用这个比值。
-- 窗口移除后，求解器不重编号退避致压索引。索引若不再指向进入时的稳定ID，快照整份拒绝。本次不改`World.removeWindow`。
+- 窗口移除后，求解器不重编号退避致压索引。当时读回若发现索引对不上进入时的稳定ID，整份快照拒绝。下一节改为按稳定ID读回，不再因此拒绝。`World.removeWindow`仍未改。
 - 当前`WorldSnapshot`没有`achievedTimeScale`和`interiorVertices`，本次不加字段。
 - 未跑全量红控、真实窗口长时间拖移和App画面。N4自动入口仍关闭。P3-D2a、颈部资产和红控门限未改。
+
+## 退避阻挡窗口按稳定ID读回
+
+上一节在窗口表压紧后，用控制器里留下的旧索引去对当前`windowIDs`，对不上就拒绝整份`WorldSnapshot`。求解器仍保存进入时的索引，`World.removeWindow`不重编号，本次也不改`World.swift`。读回改为只用进入那一帧记下的稳定窗口ID。当前窗口表里的每一行先换成同一行的稳定ID，再交给`P3RetreatController.overlapRatio`和`returns`。旧索引不会选中压紧后占住该位置的另一扇窗口。
+
+真实缺席沿1.x诊断合同：`blockerIDs`保留进入时的稳定ID；`blockersStillTracked`只含现在还在表里的那些；重叠只把这些仍在表里的阻挡窗口的当前矩形加进去。阻挡窗口不在表里时，重叠和为0，因为没有可测的矩形，不是把0填进一个未知窗口。返回是否成立仍走`returns`，所以遮盖在最短停留未满时即使阻挡窗口已经不在，`releaseSatisfied`仍为false。原ID重新进入追踪表后，按新索引上的稳定ID重新计入，不恢复旧索引。
+
+短门用一只真实round、重力0、只开后层退避。窗口10和30远离球，窗口20盖住球的包围盒并保持延迟加入，约0.6秒后提交遮盖，阻挡ID为20。随后用1/240秒的三步：去掉窗口10、去掉窗口20、再把20接在30后面插回。
+
+命令：
+
+`CLANG_MODULE_CACHE_PATH=/private/tmp/balloon-snapshot-clang SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/balloon-snapshot-spm swift test --disable-sandbox --jobs 2 --scratch-path /private/tmp/balloon-snapshot-build --filter World2SnapshotReadbackTests`
+
+原始输出`math/retreat-blocker-identity-short.log`。`World2SnapshotReadbackTests`6/6，0失败，测试12.003秒。其中`testRetreatBlockerIdentitySurvivesEarlierRemovalBlockerRemovalAndReturn`10.351秒：前一窗口移除后阻挡仍是20且重叠大于0.2，阻挡窗口移除后ID仍是20、仍追踪列表为空、重叠为0、尚未满足返回，原ID回来后仍追踪20且重叠再次大于0.2。进入帧号三步不变。同组其余5项读回门仍过。日志末尾Swift Testing「0 tests」表示该框架没有这些用例。进程退出码0。未跑全量红控。
+
+本主线纳入两笔Cursor提交后，快照6门、连接2门、有界后备档2门和F3五门合跑15/15，原始输出`math/snapshot-bounded-integration-short.log`，其中稳定窗口身份门在合并态通过。此合跑验证源码交叉处的短门，不包含App画面或全量红控。
+
+仍未改的边界：App权威快照仍是1.x；Q71覆盖和液体液面仍拒绝；控制器的`crowded`仍恒为false，拥挤度不回写求解；窗口表行数和稳定ID表对不上时仍整份拒绝；求解器退避状态仍持有旧窗口索引，诊断读回正确不自动修复求解器的实际返回时序；N4自动入口关闭。

@@ -161,6 +161,79 @@ final class World2SnapshotReadbackTests: XCTestCase {
         XCTAssertEqual(snapshot.retreatDiagnostics.map(\.id), [4])
     }
 
+    func testRetreatBlockerIdentitySurvivesEarlierRemovalBlockerRemovalAndReturn() throws {
+        let asset = try roundAsset()
+        let standard = asset.keyframes.standard
+        let minX = standard.map(\.x).min()!, maxX = standard.map(\.x).max()!
+        let minY = standard.map(\.y).min()!, maxY = standard.map(\.y).max()!
+        let cover = BoardRect(x: minX - 1, y: minY - 1, width: maxX - minX + 2, height: maxY - minY + 2)
+        let earlier = BoardRect(x: maxX + 3, y: 0, width: 0.2, height: 0.2)
+        let other = BoardRect(x: maxX + 5, y: 0, width: 0.2, height: 0.2)
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        settings.retreatFrontEnabled = false
+        settings.retreatBehindEnabled = true
+        let scene = try World2FixedScene(bodies: [.init(id: 8, asset: asset)], settings: settings)
+        func windows(_ ids: [Int], frames: [Int: BoardRect], streaming: Bool) -> ObstacleSnapshot {
+            ObstacleSnapshot(windows: ids.map { id in
+                WindowObstacle(id: id, frame: frames[id]!, previousFrame: streaming ? frames[id] : nil)
+            })
+        }
+        let frames = [10: earlier, 20: cover, 30: other]
+        _ = try scene.step(realElapsed: 1.0 / 240.0, maxSubsteps: 1,
+                           obstacles: windows([10, 20, 30], frames: frames, streaming: false))
+        var committed: RetreatDiagnostic?
+        var last = ""
+        for _ in 0..<8 {
+            let frame = try scene.step(realElapsed: 1, maxSubsteps: 32,
+                                       obstacles: windows([10, 20, 30], frames: frames, streaming: true))
+            let diagnostic = try XCTUnwrap(scene.renderRetreatDiagnostics().first)
+            last = "t=\(frame.worldTime) reason=\(diagnostic.reason) coverage=\(diagnostic.coverage) layer=\(diagnostic.layer)"
+            if diagnostic.isRetreated {
+                committed = diagnostic
+                break
+            }
+        }
+        let retreated = try XCTUnwrap(committed, "cover retreat did not commit within 8 capped frames; last \(last)")
+        XCTAssertEqual(retreated.reason, "遮盖")
+        XCTAssertEqual(retreated.blockerIDs, [20])
+        XCTAssertEqual(retreated.blockersStillTracked, [20])
+        XCTAssertGreaterThan(retreated.blockerOverlap, 0.2)
+        XCTAssertEqual(try scene.renderWorldSnapshot().retreatDiagnostics, [retreated])
+        let enteredTick = retreated.enteredTick
+
+        _ = try scene.step(realElapsed: 1.0 / 240.0,
+                           obstacles: windows([20, 30], frames: frames, streaming: true))
+        let shifted = try XCTUnwrap(scene.renderRetreatDiagnostics().first)
+        XCTAssertEqual(shifted.blockerIDs, [20])
+        XCTAssertEqual(shifted.blockersStillTracked, [20])
+        XCTAssertGreaterThan(shifted.blockerOverlap, 0.2)
+        XCTAssertEqual(shifted.enteredTick, enteredTick)
+        XCTAssertFalse(shifted.blockerIDs.contains(30))
+        XCTAssertEqual(try scene.renderWorldSnapshot().retreatDiagnostics, [shifted])
+
+        _ = try scene.step(realElapsed: 1.0 / 240.0,
+                           obstacles: windows([30], frames: frames, streaming: true))
+        let absent = try XCTUnwrap(scene.renderRetreatDiagnostics().first)
+        XCTAssertTrue(absent.isRetreated)
+        XCTAssertEqual(absent.blockerIDs, [20])
+        XCTAssertEqual(absent.blockersStillTracked, [])
+        XCTAssertEqual(absent.blockerOverlap, 0, accuracy: 1e-12)
+        XCTAssertEqual(absent.enteredTick, enteredTick)
+        XCTAssertFalse(absent.releaseSatisfied)
+        XCTAssertEqual(try scene.renderWorldSnapshot().retreatDiagnostics, [absent])
+
+        _ = try scene.step(realElapsed: 1.0 / 240.0,
+                           obstacles: windows([30, 20], frames: frames, streaming: true))
+        let returned = try XCTUnwrap(scene.renderRetreatDiagnostics().first)
+        XCTAssertEqual(returned.blockerIDs, [20])
+        XCTAssertEqual(returned.blockersStillTracked, [20])
+        XCTAssertGreaterThan(returned.blockerOverlap, 0.2)
+        XCTAssertEqual(returned.enteredTick, enteredTick)
+        XCTAssertFalse(returned.blockerIDs.contains(30))
+        XCTAssertEqual(try scene.renderWorldSnapshot().retreatDiagnostics, [returned])
+    }
+
     private func roundAsset() throws -> BalloonMeshAsset {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()

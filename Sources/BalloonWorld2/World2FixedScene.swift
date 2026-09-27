@@ -547,8 +547,8 @@ public final class World2FixedScene {
     }
 
     /// Per-balloon retreat diagnostics from the committed controller state and the current committed readings.
-    /// A retreated balloon without a recorded entry tick, or whose blocker indices no longer name the stable window
-    /// IDs captured at entry, is rejected. Nothing is filled from a 1.x snapshot.
+    /// Blocker identity is the stable window ID captured at entry. Later removal or reinsertion changes indices only;
+    /// an absent blocker stays in `blockerIDs` and drops out of `blockersStillTracked` and the overlap sum.
     public func renderRetreatDiagnostics() throws -> [RetreatDiagnostic] {
         if sceneBodies.isEmpty { return [] }
         guard let retreatSettings = world.configuration.retreat?.settings else {
@@ -574,42 +574,39 @@ public final class World2FixedScene {
             }
             let box = P3RetreatRect.bounding(reading.boundary)
             let allOverlap = P3RetreatController.overlapRatio(reading.windows, box: box) { $0.blocksNormalLayer }
-            let blockerIndex = Set(state.blockers)
-            let blockerOverlap = P3RetreatController.overlapRatio(reading.windows, box: box) { blockerIndex.contains($0.id) }
             let squeeze = worstSqueeze(boundary: reading.boundary, free: reading.freeShape)
-            guard allOverlap.isFinite, blockerOverlap.isFinite, reading.areaDeficit.isFinite, reading.coverage.isFinite,
-                  squeeze.isFinite else {
-                throw SceneError.unsupportedCommand("retreat diagnostic has a nonfinite reading for balloon \(input.id)")
-            }
             let enteredTick: Int
             let blockerIDs: [Int]
+            let blockerOverlap: Double
+            let released: Bool
             if state.isRetreated {
-                guard let episode = retreatEpisodes[input.id], !retreatEpisodeUnreadable.contains(input.id) else {
+                guard let episode = retreatEpisodes[input.id], !retreatEpisodeUnreadable.contains(input.id),
+                      let reason = state.reason else {
                     throw SceneError.unsupportedCommand("retreated balloon \(input.id) has no committed entry tick")
                 }
-                let translated = try state.blockers.map { windowIndex -> Int in
-                    guard windowIDs.indices.contains(windowIndex) else {
-                        throw SceneError.unsupportedCommand(
-                            "retreat blocker index \(windowIndex) is outside the committed window table")
-                    }
-                    return windowIDs[windowIndex]
-                }.sorted()
-                guard translated == episode.blockerIDs else {
-                    throw SceneError.unsupportedCommand(
-                        "retreat blocker indices no longer match the stable window IDs recorded at entry")
-                }
+                let stableReading = try readingsTaggedWithStableWindowIDs(reading)
+                var stableState = state
+                stableState.blockers = episode.blockerIDs
                 enteredTick = episode.enteredTick
                 blockerIDs = episode.blockerIDs
+                blockerOverlap = P3RetreatController.overlapRatio(stableReading.windows, box: box) {
+                    episode.blockerIDs.contains($0.id)
+                }
+                released = P3RetreatController.returns(stableState, reason: reason, readings: stableReading,
+                                                      box: box, settings: retreatSettings)
             } else if !state.blockers.isEmpty || retreatEpisodeUnreadable.contains(input.id) {
                 throw SceneError.unsupportedCommand(
                     "balloon \(input.id) is not retreated but still has blocker or entry state")
             } else {
                 enteredTick = -1
                 blockerIDs = []
+                blockerOverlap = P3RetreatController.overlapRatio(reading.windows, box: box) { state.blockers.contains($0.id) }
+                released = false
             }
-            let released = state.isRetreated && state.reason.map { reason in
-                P3RetreatController.returns(state, reason: reason, readings: reading, box: box, settings: retreatSettings)
-            } ?? false
+            guard allOverlap.isFinite, blockerOverlap.isFinite, reading.areaDeficit.isFinite, reading.coverage.isFinite,
+                  squeeze.isFinite else {
+                throw SceneError.unsupportedCommand("retreat diagnostic has a nonfinite reading for balloon \(input.id)")
+            }
             let layer = Self.productLayer(world.layers[index])
             let pinned = reading.isPinned
             let verdict: String
@@ -1549,6 +1546,32 @@ public final class World2FixedScene {
             return max(0, 1 - P3RetreatController.projectedWidth(boundary, along: axis) / goal)
         }
         return max(squeeze(along: Vec2(x: 1, y: 0)), squeeze(along: Vec2(x: 0, y: 1)))
+    }
+
+    /// Controller readings label each window by its current table index. Replace that index with the stable ID stored
+    /// beside the same row. Windows already removed are not in this list, so an old index cannot select a survivor.
+    private func readingsTaggedWithStableWindowIDs(_ reading: P3RetreatReadings) throws -> P3RetreatReadings {
+        guard reading.windows.count == windowIDs.count else {
+            throw SceneError.unsupportedCommand("retreat window table does not match the committed stable IDs")
+        }
+        var tagged = reading
+        tagged.windows = try reading.windows.map { window in
+            guard windowIDs.indices.contains(window.id) else {
+                throw SceneError.unsupportedCommand(
+                    "retreat window index \(window.id) is outside the committed window table")
+            }
+            var stable = window
+            stable.id = windowIDs[window.id]
+            return stable
+        }
+        if let cover = reading.coveringWindowID {
+            guard windowIDs.indices.contains(cover) else {
+                throw SceneError.unsupportedCommand(
+                    "covering window index \(cover) is outside the committed window table")
+            }
+            tagged.coveringWindowID = windowIDs[cover]
+        }
+        return tagged
     }
 
     /// Record entry ticks from retreat events committed by this frame, then drop records whose end state is not retreated.
