@@ -1,0 +1,32 @@
+[0/1] Planning build
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/7] Emitting module BalloonWorld2
+[4/7] Compiling BalloonWorld2 World2ProductProbe.swift
+[4/8] Write Objects.LinkFileList
+[5/8] Linking BalloonSpace
+[6/8] Applying BalloonSpace
+[7/9] Write Objects.LinkFileList
+[8/9] Linking BalloonSpacePackageTests
+Build complete! (2.78s)
+Test Suite 'Selected tests' started at 2026-09-27 19:59:16.933.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 19:59:16.937.
+Test Suite 'FixedSceneFrameTests' started at 2026-09-27 19:59:16.937.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testGlobalSoftnessAppliesToExistingAndNewWorld2Bodies]' started.
+~/.codex/worktrees/world2-g-app-experiment/BalloonSpace/Tests/BalloonWorld2Tests/FixedSceneFrameTests.swift:96: error: -[BalloonWorld2Tests.FixedSceneFrameTests testGlobalSoftnessAppliesToExistingAndNewWorld2Bodies] : XCTAssertLessThan failed: ("0.00044866714983884406") is not less than ("1e-05") - a body born at global softness zero must retain its birth form
+~/.codex/worktrees/world2-g-app-experiment/BalloonSpace/Tests/BalloonWorld2Tests/FixedSceneFrameTests.swift:109: error: -[BalloonWorld2Tests.FixedSceneFrameTests testGlobalSoftnessAppliesToExistingAndNewWorld2Bodies] : XCTAssertLessThan failed: ("0.0009746382033360358") is not less than ("1e-05") - runtime global softness zero must freeze the current form
+~/.codex/worktrees/world2-g-app-experiment/BalloonSpace/Tests/BalloonWorld2Tests/FixedSceneFrameTests.swift:122: error: -[BalloonWorld2Tests.FixedSceneFrameTests testGlobalSoftnessAppliesToExistingAndNewWorld2Bodies] : XCTAssertLessThan failed: ("0.0009747343798227052") is not less than ("1e-05") - an archive-restored body must inherit current global softness
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testGlobalSoftnessAppliesToExistingAndNewWorld2Bodies]' failed (11.404 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testRuntimeGravityAndGasSettingsReachTheCommittedWorld]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testRuntimeGravityAndGasSettingsReachTheCommittedWorld]' passed (0.395 seconds).
+Test Suite 'FixedSceneFrameTests' failed at 2026-09-27 19:59:28.736.
+	 Executed 2 tests, with 3 failures (0 unexpected) in 11.799 (11.800) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' failed at 2026-09-27 19:59:28.736.
+	 Executed 2 tests, with 3 failures (0 unexpected) in 11.799 (11.800) seconds
+Test Suite 'Selected tests' failed at 2026-09-27 19:59:28.736.
+	 Executed 2 tests, with 3 failures (0 unexpected) in 11.799 (11.803) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

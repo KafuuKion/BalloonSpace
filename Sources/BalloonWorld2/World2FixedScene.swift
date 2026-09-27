@@ -359,6 +359,9 @@ public final class World2FixedScene {
         }
         try world.setNextGas(Self.contentSpecies(nextGas, settings: settings))
         if bodies.contains(where: { $0.restoredGas != nil }) { _ = world.applyGasMassUpdate() }
+        if settings.softness != 50 {
+            for index in bodies.indices { world.setSoftness(settings.softness, body: index) }
+        }
         self.world = world
         self.sceneBodies = bodies
         self.removingIDs = Set(bodies.filter(\.isRemoving).map(\.id))
@@ -713,6 +716,7 @@ public final class World2FixedScene {
                 var baseline = nextSettings
                 baseline.timeScale = value.timeScale
                 baseline.gravity = value.gravity
+                baseline.softness = value.softness
                 baseline.ambientPressure = value.ambientPressure
                 baseline.ambientMedium = value.ambientMedium
                 baseline.maxBalloonCount = value.maxBalloonCount
@@ -887,6 +891,11 @@ public final class World2FixedScene {
                     .environmentDensity(pressure: nextSettings.ambientPressure)
                 try candidate.setEnvironment(density: density, pressure: nextSettings.ambientPressure,
                                              gravity: Vec2(x: 0, y: -nextSettings.gravity))
+            }
+        }
+        if nextSettings.softness != settings.softness {
+            for body in candidate.bodies.indices {
+                candidate.setSoftness(nextSettings.softness, body: body)
             }
         }
         var nextBodies = sceneBodies
@@ -1152,6 +1161,9 @@ public final class World2FixedScene {
                 _ = candidate.applyGasMassUpdate()
             } else {
                 candidate.registerGas(body: index, registration: registration, tied: true, molePath: true)
+            }
+            if nextSettings.softness != 50 {
+                candidate.setSoftness(nextSettings.softness, body: index)
             }
             let body = InitialBody(id: candidateNextID, asset: asset, layer: birth.restore?.layer ?? .normal,
                                    color: birth.color, decor: birth.decor,

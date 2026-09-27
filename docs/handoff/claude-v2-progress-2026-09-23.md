@@ -1,5 +1,7 @@
 # Claude Opus 5.5 2.x进展与中断恢复记录
 
+2026-09-27 2.x全局柔软度接线：从主线提交`42fb2b0`的新独立分支中，将`PhysicsSettings.softness`预检映射到`World.setSoftness`，涵盖场景初始球、运行中更新、新出生球及恢复气体状态球；固定场景转换接受有限0至100值，其余乳胶与气嘴限制保持不变。原分支短门2/2；合并审查使旧单球探针继续拒绝未映射的非50设置，真实round柔软度门与旧探针拒绝门再跑2/2。零柔软度充气逐点漂移低于1.1mm，50柔软度对照可形变。本批只验证输入接线；Q71逐球颈部覆盖仍拒绝，真实App、JSON存档端到端、全部形状与产品手感未覆盖。日志`phase3-product-integration-2026-09-27/math/world2-global-softness-{short-final,merged-short}.log`，说明见同目录README。
+
 2026-09-27N4真实App实验开关：新启动参数`--world2-experimental-seed-deferral`须与`--world2-authoritative-backend`同用；新建候选及存档恢复均传入固定场景的Q79/F1至F4开关，默认仍关闭。候选定向10/10通过，日志`phase3-product-integration-2026-09-27/math/n4-app-explicit-flag-short.log`。真实App画面、round持续受载触发链与性能待验。
 
 2026-09-27Q82七形状首段账本增量：各自外部颈部链资产均能登记局部地图、一次进气并提交账本开启的第一个1/240秒物理段，气量功及局部材料事件功有限。定向测试1/1、27.309秒，日志`phase3-product-integration-2026-09-27/math/q82-ledger-seven-shape-first-piece-short.log`。这不代表LF12完整循环、残差界或画面通过。

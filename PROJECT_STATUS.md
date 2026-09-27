@@ -1,5 +1,7 @@
 # BalloonSpace 项目状态
 
+2026-09-27 2.x全局柔软度接线：独立分支`codex/world2-global-softness-2026-09-27`从高难主线提交`42fb2b0`开始，设置更新、场景初始与运行中出生/恢复球现接入`World.setSoftness`，2.x固定场景接受有限0至100柔软度。原分支短门2/2；合并审查发现较早单球探针会接受新范围但不实际下达柔软度命令，因此其构造器继续明确拒绝非50；合并态真实round柔软度门及旧探针拒绝门2/2通过。零柔软度充气时逐点漂移上界1.1mm，50柔软度对照可形变。Q71逐球颈部覆盖继续拒绝，未实跑真实存档读写、App画面、全形状或产品手感。证据见`phase3-product-integration-2026-09-27/README.md`、`math/world2-global-softness-{short-final,merged-short}.log`。
+
 2026-09-27N4显式App实验入口：`--world2-experimental-seed-deferral`只有与`--world2-authoritative-backend`同时提供才启用，初建候选与混气存档恢复均传到2.x固定场景的Q79/F1至F4实验路径；普通App及只观察候选的入口仍关闭。候选短门10/10通过。真实App画面、round持续窗口拖移、F1至F4触发链与性能尚未验收；证据`phase3-product-integration-2026-09-27/README.md`及`math/n4-app-explicit-flag-short.log`。
 
 2026-09-27Q82七形状首段账本短门：颈部链七形状各以外部资产开启局部充盈账本、登记局部地图、输入一次气体并提交首个1/240秒物理段；气量功与局部材料事件功均有限，过滤测试1/1、27.309秒。只证明首段可提交，LF12残差、完整循环、长轨迹和画面均未验。证据`phase3-product-integration-2026-09-27/Q82-LOCAL-LEDGER.md`及`math/q82-ledger-seven-shape-first-piece-short.log`。

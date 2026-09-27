@@ -74,6 +74,9 @@ public final class World2ProductProbe {
               settings.windowFrictionSlider.isFinite, balloonID > 0 else {
             throw ProbeError.invalidAsset("non-finite gravity or friction setting, or invalid balloon ID")
         }
+        guard settings.softness == 50 else {
+            throw ProbeError.unsupportedCommand("single-body probe does not map global softness; use World2FixedScene")
+        }
         let gasSettings = try Self.makeGasSettings(settings)
         let gasFile = try JSONDecoder().decode(GasMeshFile.self, from: JSONEncoder().encode(asset))
         let registration = try WorldGasRegistration.make(file: gasFile)
@@ -209,7 +212,7 @@ public final class World2ProductProbe {
     }
 
     static func makeGasSettings(_ settings: PhysicsSettings, allowContentSpecies: Bool = false) throws -> WorldGasSettings {
-        guard settings.softness == 50,
+        guard settings.softness.isFinite, (0.0...100.0).contains(settings.softness),
               settings.latex == LatexProperties(),
               (allowContentSpecies || (settings.gasMolarMass.isEmpty && settings.customGases.isEmpty)),
               settings.inflatePlacement == .nozzle,

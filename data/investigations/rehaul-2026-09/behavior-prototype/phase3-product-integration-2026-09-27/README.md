@@ -355,6 +355,14 @@ Swift Package编译通过，原始输出`math/app-world2-authority-build.log`；
 
 ## 运行中设置进入2.x候选世界
 
-产品设置的`applySettings`在2.x场景预检中增加了有限重力、数量上限，以及`WorldGasSettings`已能表示的单次充放气、过充恢复、漏气、自动充气和气嘴放气位置。预检仍用完整`PhysicsSettings`对照阻止其它未映射字段变化；所有气体值再经现有`makeGasSettings`验证，之后在候选World上更新气体参数，只有场景步进成功才提交。气压与环境介质仍不走这条即时更新路径，保持拒绝；Q71、全局柔软度和球皮外力也未在本批映射。
+产品设置的`applySettings`在2.x场景预检中增加了有限重力、数量上限，以及`WorldGasSettings`已能表示的单次充放气、过充恢复、漏气、自动充气和气嘴放气位置。预检仍用完整`PhysicsSettings`对照阻止其它未映射字段变化；所有气体值再经现有`makeGasSettings`验证，之后在候选World上更新气体参数，只有场景步进成功才提交。气压与环境介质仍不走这条即时更新路径，保持拒绝；当时全局柔软度和球皮外力也未映射。
 
 真实round定向门`FixedSceneFrameTests.testRuntimeGravityAndGasSettingsReachTheCommittedWorld`把单次充气量加倍，核对下一次实际进气量加倍并确认柔软度更新抛错后状态不变，1/1通过；与固定场景全组、App候选全组合跑49/49通过。原始输出`math/world2-runtime-gas-settings-short.log`、`math/world2-runtime-settings-adjacent.log`。初版断言在默认过充恢复开启时把同时发生的扣减也算作进气，失败后把夹具的恢复滑块固定为0，仅隔离待测的进气参数，未修改产品实现。完整设置页与App真实运行仍未测。
+
+### 2.x全局柔软度接入
+
+在设置预检中映射`PhysicsSettings.softness`，并把运行中变化传给现有`World.setSoftness`输入；2.x场景初始球（包括恢复气体状态的球）和运行中新出生或存档恢复球也采用当前全局设置。`World2ProductProbe.makeGasSettings`只把柔软度限制为有限且在0至100内，其他已存在的校准乳胶与喷嘴限制保持原样。逐球Q71颈部覆盖仍按现有未映射策略拒绝，没有新增该功能，也没有改Q71倍率。
+
+定向短门`FixedSceneFrameTests/testGlobalSoftnessAppliesToExistingAndNewWorld2Bodies`和运行设置原门合跑2/2通过，最终日志`math/world2-global-softness-short-final.log`。验证了运行中调至0、新出生球、带恢复气体状态的构造球均在后续充气中保持形态变化小于1.1mm，柔软度50对照仍可形变；短门测试区间0.5秒过渡加0.25秒充气。初次构建为40.92秒，最终构建2.48秒，最终两项测试11.58秒。首次短门日志`math/world2-global-softness-short.log`记录了对新接线通道所做的失败探针，显示零柔软度轨迹仍有约0.45至0.98mm逐点漂移；门限只用于确认接线生效及区别50对照，不是冻结形态的产品验收。第二次短门日志`math/world2-global-softness-short-retry.log`记录了修复气体设置转换仍固定要求柔软度50后出现的失败。没有实跑完整JSON存档读写、App画面、所有形状或产品手感；Q71逐球覆盖仍未接入。
+
+主线集成审查发现，放宽共用设置转换后，较早的单球`World2ProductProbe`会接受非50柔软度但不向World下达该命令。现由该旧探针的构造器明确拒绝非50，2.x固定场景仍接受0至100。合并态真实round柔软度门及旧探针拒绝门2/2通过，原始日志`math/world2-global-softness-merged-short.log`。

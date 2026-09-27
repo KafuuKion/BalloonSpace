@@ -58,8 +58,76 @@ final class FixedSceneFrameTests: XCTestCase {
         var unsupported = update
         unsupported.softness = 55
         let before = changed.snapshot()
-        XCTAssertThrowsError(try changed.step(realElapsed: 0, commands: [.applySettings(unsupported)]))
+        XCTAssertNoThrow(try changed.step(realElapsed: 0, commands: [.applySettings(unsupported)]))
         XCTAssertEqual(changed.snapshot().bodies[0].totalMoles, before.bodies[0].totalMoles)
+    }
+
+    func testGlobalSoftnessAppliesToExistingAndNewWorld2Bodies() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        settings.singlePuffSmoothingDuration = 0
+        settings.singleInflateVolume = 0.0001
+        settings.overInflationRecoverySlider = 0
+
+        func inflateAndAdvance(_ scene: World2FixedScene, id: BalloonID = 1) throws -> [SIMD2<Float>] {
+            _ = try scene.step(realElapsed: 0, commands: [
+                .inflate(id: id, mode: .once, cursor: nil),
+                .inflate(id: id, mode: .once, cursor: nil),
+                .inflate(id: id, mode: .once, cursor: nil),
+                .inflate(id: id, mode: .once, cursor: nil)
+            ])
+            _ = try scene.step(realElapsed: 0.25)
+            return try XCTUnwrap(scene.renderSnapshotBalloons().first { $0.id == id }).vertices
+        }
+
+        let newBody = try World2FixedScene(bodies: [], settings: settings, assets: [asset])
+        _ = try newBody.step(realElapsed: 0.25)
+        var frozenDefault = settings
+        frozenDefault.softness = 0
+        _ = try newBody.step(realElapsed: 0.25, commands: [.applySettings(frozenDefault),
+                                                         .addBalloon(shape: .round, color: .ice, count: 1)])
+        _ = try newBody.step(realElapsed: 0.25)
+        let born = try XCTUnwrap(newBody.renderSnapshotBalloons().first)
+        let newbornShape = born.vertices
+        let newbornAfterInflation = try inflateAndAdvance(newBody)
+        let newbornMotion = zip(newbornShape, newbornAfterInflation)
+            .map { hypot(Double($0.x - $1.x), Double($0.y - $1.y)) }.max() ?? 0
+        XCTAssertLessThan(newbornMotion, 0.0011, "a body born at global softness zero must retain its birth form")
+
+        var ordinarySettings = settings
+        ordinarySettings.softness = 50
+        let existing = try World2FixedScene(bodies: [.init(id: 1, asset: asset)], settings: ordinarySettings)
+        _ = try existing.step(realElapsed: 0.25)
+        var soften = ordinarySettings
+        soften.softness = 0
+        _ = try existing.step(realElapsed: 0.5, commands: [.applySettings(soften)])
+        let frozenExistingShape = try existing.renderSnapshotBalloons()[0].vertices
+        let afterExistingInflation = try inflateAndAdvance(existing)
+        let existingMotion = zip(frozenExistingShape, afterExistingInflation)
+            .map { hypot(Double($0.x - $1.x), Double($0.y - $1.y)) }.max() ?? 0
+        XCTAssertLessThan(existingMotion, 0.0011, "runtime global softness zero must freeze the current form")
+
+        let restoredGas = World2FixedScene.InitialBody.RestoredGas(
+            fillRatio: 1, components: [.init(speciesID: "air", moleFraction: 1)], tied: true,
+            autoInflating: false, autoInflateSpeciesID: "air", birthScale: 1, sizeMultiplier: 1)
+        let restored = try World2FixedScene(
+            bodies: [.init(id: 2, asset: asset, offset: Vector2(x: 2, y: 0), restoredGas: restoredGas)],
+            settings: frozenDefault)
+        _ = try restored.step(realElapsed: 0.5)
+        let restoredInitial = try XCTUnwrap(restored.renderSnapshotBalloons().first).vertices
+        let restoredAfterInflation = try inflateAndAdvance(restored, id: 2)
+        let restoredMotion = zip(restoredInitial, restoredAfterInflation)
+            .map { hypot(Double($0.x - $1.x), Double($0.y - $1.y)) }.max() ?? 0
+        XCTAssertLessThan(restoredMotion, 0.0011, "an archive-restored body must inherit current global softness")
+
+        let ordinary = try World2FixedScene(bodies: [.init(id: 1, asset: asset)], settings: ordinarySettings)
+        _ = try ordinary.step(realElapsed: 0.25)
+        let ordinaryInitial = try ordinary.renderSnapshotBalloons()[0].vertices
+        let ordinaryAfterInflation = try inflateAndAdvance(ordinary)
+        let ordinaryMotion = zip(ordinaryInitial, ordinaryAfterInflation)
+            .map { hypot(Double($0.x - $1.x), Double($0.y - $1.y)) }.max() ?? 0
+        XCTAssertGreaterThan(ordinaryMotion, 1e-5, "the 50-softness control must remain deformable")
     }
 
     func testExperimentalIslandCommitOptInAdvancesARealRoundWhileDefaultRemainsOff() throws {
