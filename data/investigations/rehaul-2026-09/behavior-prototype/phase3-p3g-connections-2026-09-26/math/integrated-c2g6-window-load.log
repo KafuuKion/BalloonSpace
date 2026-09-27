@@ -1,0 +1,5 @@
+C2G2 joined=true knotGap=0.0 sharedGroup=1
+PASS C2G2 same-layer exact bind under protected cap
+C2G6 windowSpeed=0.25m/s frames=10 contactRows=8 maxKnotGap=1.1102230246251565e-16 material=legal
+PASS C2G6 bound pair under moving window load
+RESULT passed=2 failed=0 total=2

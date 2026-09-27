@@ -13731,6 +13731,74 @@ private func testC2GBoundPairGrabLoad() throws {
     print("C2G4 grabSpeed=1.0m/s frames=5 maxKnotGap=\(maxGap) material=legal")
 }
 
+private func testC2GBoundPairHeliumLoad() throws {
+    let (asset, a, _, node) = try sharedRoundNozzleFixture()
+    let knot = (asset.normal[asset.knotPair.0] + asset.normal[asset.knotPair.1]) / 2.0
+    let aligned = try assetKernel(asset, positions: asset.materialNormal.map { knot - ($0 - knot) })
+    var configuration = WorldConfiguration(boundaryDrag: .decision270)
+    configuration.diagnostics = .none
+    var world = try World(bodies: [a, aligned], configuration: configuration, sharedNozzles: [node])
+    let anchors = [0, 1].map { WorldNozzleAnchor(body: $0, knot: asset.knotPair) }
+    try world.bindForever(anchors, nozzleMembers: node.members, duration: 0.01)
+    for piece in 0..<2 {
+        let result = world.step(dt: 0.01, substeps: 1, gravity: .zero)
+        try expect(result.stopReason.isSuccess, "C2G5 initial bind piece \(piece) stopped: \(result.stopReason)")
+    }
+    try expect(world.connections.bindNodes[0].joined, "C2G5 must switch to exact equality before gas change")
+    world.registerGas(body: 0, registration: try WorldGasRegistration.load(url: asset.sourceURL), tied: true, molePath: true)
+    try world.setGas(.helium, body: 0)
+    var maxGap = 0.0
+    for frame in 0..<10 {
+        let result = world.step(dt: 0.01, substeps: 1, gravity: Vec2(x: 0.0, y: -9.80665))
+        try expect(result.stopReason.isSuccess, "C2G5 helium frame \(frame) stopped: \(result.stopReason)")
+        let positions = world.bodies.map(\.kernel.state.positions)
+        let gap = (world.nozzlePosition(anchors[0], positions: positions)
+                   - world.nozzlePosition(anchors[1], positions: positions)).length
+        maxGap = max(maxGap, gap)
+        try expect(gap <= 1e-6 && world.bodyPairBlock(0, 1, positions: positions).block == nil,
+                   "C2G5 frame \(frame) lost exact knot or entered material: gap=\(gap)")
+    }
+    let cell = world.gas.cell(0)!
+    try expect(cell.speciesID == WorldGasSpecies.helium.id && cell.moles > 0.0, "C2G5 helium registration lost")
+    print("C2G5 heliumFrames=10 maxKnotGap=\(maxGap) species=\(cell.speciesID) material=legal")
+}
+
+private func testC2GBoundPairWindowLoad() throws {
+    let (asset, a, _, node) = try sharedRoundNozzleFixture()
+    let knot = (asset.normal[asset.knotPair.0] + asset.normal[asset.knotPair.1]) / 2.0
+    let aligned = try assetKernel(asset, positions: asset.materialNormal.map { knot - ($0 - knot) })
+    let right = a.state.positions.map(\.x).max()!
+    let centerY = a.state.positions.reduce(0.0) { $0 + $1.y } / Double(a.state.positions.count)
+    let start = WindowRectangle(left: right + 0.005, right: right + 0.025,
+                                bottom: centerY - 0.03, top: centerY + 0.03)
+    let end = translatedRectangle(start, Vec2(x: -0.025, y: 0.0))
+    var configuration = WorldConfiguration(boundaryDrag: .decision270)
+    configuration.windows = [pathWindow([(0.0, start), (0.02, start), (0.12, end)])]
+    var world = try World(bodies: [a, aligned], configuration: configuration, sharedNozzles: [node])
+    let anchors = [0, 1].map { WorldNozzleAnchor(body: $0, knot: asset.knotPair) }
+    try world.bindForever(anchors, nozzleMembers: node.members, duration: 0.01)
+    for piece in 0..<2 {
+        let result = world.step(dt: 0.01, substeps: 1, gravity: .zero)
+        try expect(result.stopReason.isSuccess, "C2G6 initial bind piece \(piece) stopped: \(result.stopReason)")
+    }
+    try expect(world.connections.bindNodes[0].joined, "C2G6 must switch to exact equality before window motion")
+    var maxGap = 0.0
+    var windowRows = 0
+    for frame in 0..<10 {
+        let result = world.step(dt: 0.01, substeps: 2, gravity: .zero)
+        try expect(result.stopReason.isSuccess, "C2G6 window frame \(frame) stopped: \(result.stopReason)")
+        windowRows += result.segments.reduce(0) { $0 + $1.externalRows }
+        let positions = world.bodies.map(\.kernel.state.positions)
+        let gap = (world.nozzlePosition(anchors[0], positions: positions)
+                   - world.nozzlePosition(anchors[1], positions: positions)).length
+        maxGap = max(maxGap, gap)
+        try expect(gap <= 1e-6 && world.bodyPairBlock(0, 1, positions: positions).block == nil,
+                   "C2G6 frame \(frame) lost exact knot or entered material: gap=\(gap)")
+    }
+    try expect(windowRows > 0, "C2G6 moving window must actually contact a bound member")
+    print("C2G6 windowSpeed=0.25m/s frames=10 contactRows=\(windowRows) maxKnotGap=\(maxGap) material=legal")
+}
+
 private func testC2GThreeRoundApproach() throws {
     let asset = try loadAsset("round")
     let knot = (asset.normal[asset.knotPair.0] + asset.normal[asset.knotPair.1]) * 0.5
@@ -14359,6 +14427,8 @@ private enum WorldTestMain {
             ("C2G1 dynamic shared nozzle registration and removal", testC2GDynamicNozzleRegistrationAndRemoval),
             ("C2G2 same-layer exact bind under protected cap", testC2GSameLayerBoundPieces),
             ("C2G4 bound pair under 1m/s grab load", testC2GBoundPairGrabLoad),
+            ("C2G5 bound pair under helium and gravity", testC2GBoundPairHeliumLoad),
+            ("C2G6 bound pair under moving window load", testC2GBoundPairWindowLoad),
             ("C2G3 three round bodies approach from 0.3m", testC2GThreeRoundApproach),
             ("GC1 band and pin derivatives", testGC1BandAndPinDerivatives),
             ("GC1 binding KKT", testGC1BindKKT),
