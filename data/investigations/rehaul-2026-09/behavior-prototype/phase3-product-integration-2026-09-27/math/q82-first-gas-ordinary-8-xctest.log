@@ -1,0 +1,31 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+[0/1] Planning build
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.21s)
+Test Suite 'Selected tests' started at 2026-09-28 00:18:49.574.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-28 00:18:49.575.
+Test Suite 'WorldLocalFillIntegrationTests' started at 2026-09-28 00:18:49.575.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82NotesAtProductPhysicalScaleWhenRequested]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82NotesAtProductPhysicalScaleWhenRequested]' passed (4.850 seconds).
+Test Suite 'WorldLocalFillIntegrationTests' passed at 2026-09-28 00:18:54.425.
+	 Executed 1 test, with 0 failures (0 unexpected) in 4.850 (4.850) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-28 00:18:54.425.
+	 Executed 1 test, with 0 failures (0 unexpected) in 4.850 (4.850) seconds
+Test Suite 'Selected tests' passed at 2026-09-28 00:18:54.425.
+	 Executed 1 test, with 0 failures (0 unexpected) in 4.850 (4.851) seconds
+Q82_PRODUCT_BEGIN shape=notes physicalScale=1.0 path=ordinary input=gasRamp startFill=0.05 pieces=8 substeps=8
+Q82_MOMENTUM piece=0 mass=0.0027999999999999726 centerX=0.23516666380290033 centerY=-0.41710705676375776 linearX=0.0 linearY=0.0 angular=0.0 kinetic=0.0 stored=2.3851468808745933e-06
+Q82_MOMENTUM piece=1 mass=0.0031338548276225353 centerX=0.2351666638029014 centerY=-0.41710705676375953 linearX=-1.791238109787655e-18 linearY=1.5075664448799448e-18 angular=-8.02604225613759e-11 kinetic=1.3832035824577532e-08 stored=1.7887731998181678e-06
+Q82_PRODUCT piece=1 moles=0.007886072702441502 uniformFill=0.05015565411153438 stop=converged input=3.6909355017376035e-06 localEvent=0.0
+Q82_MOMENTUM piece=8 mass=0.003145103939218851 centerX=0.2351666638028997 centerY=-0.4171070567637568 linearX=-1.5779959109551598e-19 linearY=5.395189592426067e-18 angular=-1.5099854275819068e-09 kinetic=9.132179981013603e-07 stored=6.450865044961636e-05
+Q82_PRODUCT piece=8 moles=0.008150835635853546 uniformFill=0.05123517180346832 stop=converged input=2.2250659467819405e-05 localEvent=0.0
+Q82_PRODUCT_LEDGER pieces=8 cumulativeInput=0.0001102092268826769 cumulativeDissipation=3.70251579541515e-05 cumulativeLocalEvent=0.0
+Q82_PRODUCT_END committedPieces=8
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
