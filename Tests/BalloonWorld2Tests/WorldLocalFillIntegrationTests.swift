@@ -25,6 +25,21 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
             return total + Vec2.cross(end[vertex], gradient)
         }
         XCTAssertLessThan(abs(torque), 1e-14)
+        let epsilon = 1e-7
+        for vertex in 0..<3 {
+            let gradient = rows.g0[vertex] * rows.r0 + rows.g1[vertex] * rows.r1
+                + rows.g2[vertex] * rows.r2
+            for axis in 0..<2 {
+                var plus = end, minus = end
+                let shift = axis == 0 ? Vec2(x: epsilon, y: 0) : Vec2(x: 0, y: epsilon)
+                plus[vertex] = end[vertex] + shift
+                minus[vertex] = end[vertex] - shift
+                let plusEnergy = energy(triangle.objectiveStrainRateComponents(start: start, positions: plus, metric: metric))
+                let minusEnergy = energy(triangle.objectiveStrainRateComponents(start: start, positions: minus, metric: metric))
+                let finiteDifference = (plusEnergy - minusEnergy) / (2 * epsilon)
+                XCTAssertEqual(finiteDifference, axis == 0 ? gradient.x : gradient.y, accuracy: 1e-8)
+            }
+        }
     }
 
     private struct Supplement: Decodable { let maxNeckDisplacement: [Vector2] }

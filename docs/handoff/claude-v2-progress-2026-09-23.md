@@ -1,5 +1,7 @@
 # Claude Opus 5.5 2.x进展与中断恢复记录
 
+2026-09-28Q82旋转不变材料黏性数学门新增三角形六个顶点坐标的一阶梯度有限差分对照，与既有整体旋转能量、零转矩断言同组1/1、0.002秒；原始`math/q82-objective-gradient-finite-difference-short.log`。完整循环、账本和产品形态仍待长门及画面验证。
+
 2026-09-28Q82旧黏性放气第2359段`seedTriangleInfeasible`后的新实验：默认关闭的`q82TriangleSeedRetryFromCommittedStart`在无分组、无接触种子约束且上一状态仍可行时，用上一已提交状态作为Newton初始迭代点，不改惯性目标与能量函数。源码编译和默认Q82等价短门1/1；已在独立scratch启动旧黏性加回退的notes24秒物理循环，`math/q82-notes-seed-retry-full-cycle-{progress,xctest}.log`在写，不能中断或提前当LF12通过。旋转不变黏性完整循环与N4真实round压紧回程也继续独立运行。当前所有可能需需求方最终裁决的条件和选项已写入Cursor交接文件顶部；目前不需要在缺少完整证据时索要决定。
 
 2026-09-28Q82旧黏性notes真实完整循环独立复跑重复放气第2359段失败，1项失败、6693.715秒，新增原因`seedTriangleInfeasible`、Newton外迭代0，已提交气量`0.012845965mol`、段末目标`0.012540109mol`。此原因在`World.feasibleSeed`的物理三角可行路径检查产生，区域分配并未在该段报错，纯分配24秒已另完成。候选旋转不变黏性的完整循环仍在跑，须等同段对照。N4真实round已启动20mm/帧双窗8帧压紧、8帧原路退出的独立长门，显式回程夹具编译通过且未设开关时SKIP，日志`math/n4-real-round-20mm-return-{progress,xctest}.log`；勿中断，回程F4及接触恢复未验。两项边界写在Q82证据、产品集成README与Cursor交接文件。
