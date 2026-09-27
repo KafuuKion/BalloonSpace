@@ -6,14 +6,29 @@ import BalloonCore
 final class WorldLocalFillIntegrationTests: XCTestCase {
     private struct Supplement: Decodable { let maxNeckDisplacement: [Vector2] }
 
-    private func fixture() throws -> (BalloonMeshAsset, P3LocalFillMap) {
+    func testBundledDonutUsesOneWorldGasCell() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
-        let directory = root.appendingPathComponent("data/investigations/rehaul-2026-09/behavior-prototype/ssf-q67-2026-09-25/assets")
-        let data = try Data(contentsOf: directory.appendingPathComponent("notes.balloonmesh"))
+        let asset = try BalloonMeshAsset.load(Data(contentsOf: root.appendingPathComponent("Resources/meshes/donut.balloonmesh")))
+        let registration = try WorldGasRegistration.make(file: JSONDecoder().decode(GasMeshFile.self,
+            from: JSONEncoder().encode(asset)))
+        XCTAssertEqual(registration.chamberLoops?.count, 2)
+        XCTAssertEqual(registration.regions.filter { !$0.isThroat }.count, 6)
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let scene = try World2FixedScene(bodies: [.init(id: 7, asset: asset)], settings: settings)
+        XCTAssertEqual(scene.snapshot().bodies.count, 1)
+        XCTAssertEqual(try scene.step(realElapsed: 1.0 / 240.0).bodies.count, 1)
+    }
+
+    private func fixture(directory: URL? = nil, shape: String = "notes") throws -> (BalloonMeshAsset, P3LocalFillMap) {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let directory = directory ?? root.appendingPathComponent("data/investigations/rehaul-2026-09/behavior-prototype/ssf-q67-2026-09-25/assets")
+        let data = try Data(contentsOf: directory.appendingPathComponent("\(shape).balloonmesh"))
         let asset = try BalloonMeshAsset.load(data)
         let sidecar = try JSONDecoder().decode(P3LFAssetAdapter.Sidecar.self,
-            from: Data(contentsOf: directory.appendingPathComponent("notes.ssf.json")))
+            from: Data(contentsOf: directory.appendingPathComponent("\(shape).ssf.json")))
         let displacement = try JSONDecoder().decode(Supplement.self, from: data).maxNeckDisplacement
         let mesh = try P3LFAssetAdapter.make(asset: asset, sidecar: sidecar, maxNeckDisplacement: displacement)
         var variant = P3LFVariant()
@@ -21,6 +36,46 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         let map = try P3LocalFillMap(partition: P3LFPartition.make(mesh: mesh),
                                      setting: P3LFSetting(.kappa), variant: variant)
         return (asset, map)
+    }
+
+    func testExternalNeckChainAssetsOptInWhenProvided() throws {
+        guard let path = ProcessInfo.processInfo.environment["P3LF_NECK_ASSETS"] else {
+            throw XCTSkip("Set P3LF_NECK_ASSETS to the seven-shape neck-chain asset directory")
+        }
+        let root = URL(fileURLWithPath: path)
+        for shape in ["round", "heart", "bunny", "rabbit-cookie", "donut", "notes", "treble"] {
+            do {
+                let folder = shape == "round" ? "round-final" : shape
+                let (asset, map) = try fixture(directory: root.appendingPathComponent(folder), shape: shape)
+                XCTAssertGreaterThan(map.partition.waistRegions.count, 0, "\(shape) waist partition")
+                var world = try world(asset: asset)
+                if shape == "donut" {
+                    let registration = try WorldGasRegistration.make(file: JSONDecoder().decode(GasMeshFile.self,
+                        from: JSONEncoder().encode(asset)))
+                    XCTAssertEqual(registration.chamberLoops?.count, 2)
+                    XCTAssertEqual(registration.regions.filter { !$0.isThroat }.count, 6)
+                    for fill in [0.0, 0.5, 1.0] {
+                        XCTAssertEqual(registration.response.targetArea.area(at: fill), map.totalArea.area(at: fill),
+                                       accuracy: 1e-10)
+                    }
+                    var settings = PhysicsSettings()
+                    settings.gravity = 0
+                    let scene = try World2FixedScene(bodies: [.init(id: 7, asset: asset)], settings: settings)
+                    XCTAssertEqual(scene.snapshot().bodies.count, 1)
+                    XCTAssertEqual(try scene.step(realElapsed: 1.0 / 240.0).bodies.count, 1)
+                    XCTAssertEqual(try scene.renderSnapshotBalloons().count, 1)
+                }
+                try world.enableLocalFill(map, body: 0)
+                world.gasInflateOnce(body: 0)
+                guard case .committed = world.advanceSegment(h: 1.0 / 240.0, gravity: .zero, splitDepth: 0) else {
+                    XCTFail("\(shape) neck-chain World segment did not commit")
+                    continue
+                }
+                XCTAssertNotNil(world.localFills[0])
+            } catch {
+                XCTFail("\(shape): \(error)")
+            }
+        }
     }
 
     private func world(asset: BalloonMeshAsset) throws -> World {

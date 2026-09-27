@@ -1,5 +1,9 @@
 # 2.x产品桥与C2/G、Q80集成检查点（2026-09-27）
 
+## Q63 donut共享气体单元与Q82颈部链首段
+
+Claude的单腔设计第2.2节要求donut六个旧扇区保留为局部区域，气体只用一个共享单元；P3-D2a原型README第68行仍记录六室登记被拒并按面积线性，没有真实气量。当前`WorldGasRegistration.make`只对六扇区且标准伸长、厚度、极限分数相同的donut资产聚合内外环面积、周长与管状体积，得一条共享气量/压力响应；六扇区区域体积仍用于质量和浮力，其它多气室资产仍拒绝。冻结柔软度时气体体积按内外环净面积。打包donut固定场景首段1/1（`math/q82-bundled-donut-short.log`）；显式读取颈部链独立工作树的七形状SSF侧车和网格，七份均有腰部区域，World局部充盈一个小进气段提交，donut渲染快照完整读回，短门1/1（`math/q82-neck-chain-world-short.log`）。相邻原有Q82资产及场景共7/7，原型WorldGas/World按旧红控源码清单的Swift6类型检查通过（`math/q82-donut-prototype-typecheck-short.log`），源码镜像7/7。测试里的外部颈部链门只有显式设置`P3LF_NECK_ASSETS`时执行，正常Package环境会跳过。七形状资产尚未并入当前产品资源，首段不能证明局部鼓起顺序、持续充放气、自相交、能量账本或产品画面。
+
 ## Q82逐段World接线实验
 
 `World.enableLocalFill(map,body:)`是显式实验入口，仅在已注册气体、网格及面积相容且未启用能量账本时接受。每段沿用单腔气量目标，通过Q82守恒分配器生成区域fill，再把逐顶点局部材料参考交给Kernel；区域状态跟World trial一同提交，分配或参考更新失败则整段回滚。正常产品场景未调用，因此默认物理行为不变。真实notes短门2/2验证一次充气提交、下段状态持续和故障回滚，见`math/q82-world-local-fill-short.log`。旧红控直接编译原型World，Package专用编译条件把实验分支隔离；同一源码镜像7/7，按旧红控清单的Swift6类型检查通过，见`math/q82-prototype-typecheck-short.log`。还需颈部加腰资产、不同注入位置与速率、局部参考功账本及产品画面验证，不能把此检查点标为P3-D2a完成。

@@ -1,0 +1,43 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+[0/1] Planning build
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.25s)
+Test Suite 'Selected tests' started at 2026-09-27 17:56:07.469.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 17:56:07.470.
+Test Suite 'FixedSceneFrameTests' started at 2026-09-27 17:56:07.470.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testRenderSnapshotReadsPhysicalStretchRegionNozzleGasAndLayer]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testRenderSnapshotReadsPhysicalStretchRegionNozzleGasAndLayer]' passed (0.212 seconds).
+Test Suite 'FixedSceneFrameTests' passed at 2026-09-27 17:56:07.683.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.212 (0.212) seconds
+Test Suite 'LocalFillAssetAdapterTests' started at 2026-09-27 17:56:07.683.
+Test Case '-[BalloonWorld2Tests.LocalFillAssetAdapterTests testMissingOrInvalidSSFAndMaxNeckDisplacementAreRejected]' started.
+Test Case '-[BalloonWorld2Tests.LocalFillAssetAdapterTests testMissingOrInvalidSSFAndMaxNeckDisplacementAreRejected]' passed (0.017 seconds).
+Test Case '-[BalloonWorld2Tests.LocalFillAssetAdapterTests testNotesGasAndLocalAreaTargetsMatchAtThreeKeyframes]' started.
+Test Case '-[BalloonWorld2Tests.LocalFillAssetAdapterTests testNotesGasAndLocalAreaTargetsMatchAtThreeKeyframes]' passed (0.157 seconds).
+Test Case '-[BalloonWorld2Tests.LocalFillAssetAdapterTests testSevenQ67AssetsPreserveMaterialOrderTopologyAndMaxStretch]' started.
+Test Case '-[BalloonWorld2Tests.LocalFillAssetAdapterTests testSevenQ67AssetsPreserveMaterialOrderTopologyAndMaxStretch]' passed (0.291 seconds).
+Test Suite 'LocalFillAssetAdapterTests' passed at 2026-09-27 17:56:08.148.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.465 (0.465) seconds
+Test Suite 'WorldLocalFillIntegrationTests' started at 2026-09-27 17:56:08.148.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testBundledDonutUsesOneWorldGasCell]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testBundledDonutUsesOneWorldGasCell]' passed (0.250 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testExternalNeckChainAssetsOptInWhenProvided]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testExternalNeckChainAssetsOptInWhenProvided]' passed (14.917 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillCommitsWithGasAndKeepsDefaultOff]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillCommitsWithGasAndKeepsDefaultOff]' passed (0.308 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testRegionalFailureRollsBackWholeWorldSegment]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testRegionalFailureRollsBackWholeWorldSegment]' passed (0.164 seconds).
+Test Suite 'WorldLocalFillIntegrationTests' passed at 2026-09-27 17:56:23.787.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 15.639 (15.639) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 17:56:23.787.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 16.316 (16.317) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 17:56:23.787.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 16.316 (16.318) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

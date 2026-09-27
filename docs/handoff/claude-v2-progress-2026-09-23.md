@@ -1,5 +1,7 @@
 # Claude Opus 5.5 2.x进展与中断恢复记录
 
+2026-09-27Q63 donut单腔接线：核对Claude设计第2.2节明确要求donut六旧扇区改为共享单腔中的局部区域，而其P3-D2a原型README仍记录登记拒绝并退为面积线性；未找到后续实现。当前高难分支对六扇区同参数donut构造内外环共享气量响应，保留各扇区体积用于质量，冻结柔软度快照改读净环面积，其他多室拒绝。当前打包donut1/1、外部颈部链七形状World首段1/1、相邻7/7、原型Swift6类型检查与镜像7/7通过。日志见`phase3-product-integration-2026-09-27/math/q82-{bundled-donut,neck-chain-world,donut-prototype-typecheck}-short.log`。颈部链资产尚未进产品资源，局部顺序与长动态仍未验证。
+
 2026-09-27Q82逐段World接线实验：当前高难分支新增显式`enableLocalFill`，只接受气体注册、同一材料网格及匹配单腔目标面积，账本模式拒绝；每段用区域分配结果更新Kernel逐顶点参考与World区域历史，任一步失败整段回滚。`BALLOON_PRODUCT_LOCAL_FILL`仅在Package目标定义，历史原型红控直接编译同一World源码时跳过实验代码，不增加其源码依赖；七份镜像一致。真实notes短门2/2和原型Swift6类型检查通过，见`phase3-product-integration-2026-09-27/math/q82-{world-local-fill,prototype-typecheck}-short.log`。固定场景及App未调用此入口；局部参考功未入账，颈部加腰资产及局部次序还未验，P3-D2a/P3-D2b未完成。
 
 2026-09-27Q82七形状适配复核：独立Luna分支`3c9095e`验证的七形状测试已移入高难主线，加上主线的notes三态单腔/局部面积对照，Package定向3/3；日志`phase3-product-integration-2026-09-27/math/q82-seven-shapes-package-short.log`。七份Q67资产的材料顶点、三角、最大颈位移逐点映射成立，缺或非法SSF明确拒绝。七份Q67侧车均无可选腰部元数据`bandSides`和`u_B`；颈部链资产、逐段通气、Kernel参考变形和2.0.0产品画面仍未验。

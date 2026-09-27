@@ -2317,7 +2317,9 @@ struct World {
 
     private mutating func populateSoftnessGasSnapshot(body: Int) {
         guard let positions = softness[body].snapshot, let cell = gas.cell(body) else { return }
-        let chamberArea = PolygonArea.signed(positions, cell.registration.chamber.vertexIDs)
+        let chamberArea = cell.registration.chamberLoops.map { loops in
+            loops.reduce(0.0) { $0 + PolygonArea.signed(positions, $1) }
+        } ?? PolygonArea.signed(positions, cell.registration.chamber.vertexIDs)
         softness[body].snapshotGasVolume = max(cell.registration.response.volume(area: chamberArea) - cell.liquidVolume,
             P3GasConstants.minimumGasVolumeFraction * cell.registration.limitVolume)
         softness[body].snapshotRegionVolume = cell.registration.regions.reduce(0.0) { total, region in

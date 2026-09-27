@@ -3,11 +3,11 @@ import Foundation
 // Phase 3 batch P3-D1: single-cell gas bookkeeping of the World (design docs/handoff/v2-world-phase3-design-2026-09-23.md
 // D.2, D.3 and the J row P3-D1). Pure data and functions; the World hooks live in World.swift (MARK "Phase 3 D1").
 // Compiled together with Kernel.swift (Vec2) and P3GasMediumMath.swift (P3FillMap, P3ChamberResponse, P3LatexLaw).
-// Multi-cell gas, transfer, nozzle outflow, thrust and the jet belong to P3-D2 and P3-D3; the types keep one cell per
-// body but carry the per-region data and the vented amounts those batches need. Q80 adds species composition to the
+// The donut's six legacy sectors remain material regions inside one 2.x gas cell; transfer between separate gas cells is
+// not used. The types keep one cell per body but carry per-region data and vented amounts. Q80 adds species composition to the
 // single cell; liquid inputs remain deferred while the liquid-volume field preserves a later coexistence path.
 
-// MARK: Asset registration (port of 1.x MeshInstantiation.makeRegions and GasNetwork.init for one chamber)
+// MARK: Asset registration (port of 1.x MeshInstantiation.makeRegions and GasNetwork.init, with Q63 donut aggregation)
 
 /// The fields of a `.balloonmesh` file the gas registration reads (the probe adapter does not decode chambers).
 struct GasMeshFile: Decodable {
@@ -48,8 +48,7 @@ struct GasMeshFile: Decodable {
 }
 
 enum WorldGasRegistrationError: Error, Equatable {
-    /// More than one chamber: the 1.x lambda re-derivation (decision 55), the tube thickness alignment (decision 69) and the
-    /// cells, transfer and interface blend of design D.2 are P3-D2.
+    /// Only the six equal-law donut sectors have a defined single-cell aggregation. Other multi-chamber assets are deferred.
     case multipleChambers(count: Int)
     case invalidAsset(String)
 }
@@ -170,8 +169,8 @@ struct WorldGasJetTerm: Sendable {
     }
 }
 
-/// Gas registration of one single-chamber asset: the regions of the 1.x construction, the declared response of its one
-/// cell (P3-M `P3ChamberResponse`: the 1.x chamber holds the gas, the 2.x cell target is the whole material, all loops)
+/// Gas registration of one 2.x cell: the 1.x regions are retained for displaced volume, while the declared response
+/// uses either its only chamber or the donut's full annulus (P3-M `P3ChamberResponse`); the cell target uses all loops.
 /// and the 1.x limit moles for comparison. The fixed standard and limit moles n_std = N(0.5; s = 50, standard air,
 /// V_L = 0) and n_max = N(1; same) are properties of `response` (C14), independent of the current conditions.
 struct WorldGasRegistration: Sendable {
@@ -182,6 +181,8 @@ struct WorldGasRegistration: Sendable {
     /// 1.x `GasNetwork.maxMolesPerChamber` (lambda = maxLambdaFraction * lambda_max), reported next to n_max = N(1).
     let limitMoles1x: Double
     let latexMass: Double
+    /// Donut keeps its six legacy sector regions for displaced-volume accounting, but its 2.x gas cell is one annulus.
+    var chamberLoops: [[Int]]? = nil
     /// P3-E1: nozzle vertices of the asset (empty for a fixture without a nozzle); a material triangle whose three vertices
     /// all lie in this set is a knot triangle (latex factor kappa_knot, design E.2).
     var nozzleVertices: [Int] = []
@@ -213,7 +214,16 @@ struct WorldGasRegistration: Sendable {
     }
 
     static func make(file: GasMeshFile, law: P3LatexLaw = .calibrated) throws -> WorldGasRegistration {
-        guard file.chambers.count == 1 else { throw WorldGasRegistrationError.multipleChambers(count: file.chambers.count) }
+        let donutSectors = file.shape == "donut" && file.chambers.count == 6
+            && file.chambers.allSatisfy({ $0.kind == "ringSector" })
+            && file.chambers.dropFirst().allSatisfy({
+                $0.lambdaStd == file.chambers[0].lambdaStd
+                    && ($0.thicknessScale ?? 1.0) == (file.chambers[0].thicknessScale ?? 1.0)
+                    && ($0.maxLambdaFraction ?? 0.9) == (file.chambers[0].maxLambdaFraction ?? 0.9)
+            })
+        guard file.chambers.count == 1 || donutSectors else {
+            throw WorldGasRegistrationError.multipleChambers(count: file.chambers.count)
+        }
         let deflated = file.keyframes.deflated.map { Vec2(x: $0.x, y: $0.y) }
         let standard = file.keyframes.standard.map { Vec2(x: $0.x, y: $0.y) }
         let maxFrame = file.keyframes.max.map { Vec2(x: $0.x, y: $0.y) }
@@ -261,19 +271,34 @@ struct WorldGasRegistration: Sendable {
             return .blob(coefficient: standardVolume / pow(standardArea - deflatedArea, 1.5))
         }
         let c = file.chambers[0]
-        let chamberCurve = curve(c.vertexIDs)
+        let allLoops = file.loops.map { Array($0.start..<($0.start + $0.count)) }
+        let chamberCurve = donutSectors
+            ? P3KeyframeAreaCurve(deflated: deflated, normal: standard, max: maxFrame, loops: allLoops)
+            : curve(c.vertexIDs)
         let chamberArea = chamberCurve.area(at: 0.5)
         let chamberDeflated = chamberArea / (c.lambdaStd * c.lambdaStd)
-        let chamberLengths = membraneLengths(c.vertexIDs)
+        let chamberLengths = donutSectors
+            ? file.chambers.flatMap { membraneLengths($0.vertexIDs) }
+            : membraneLengths(c.vertexIDs)
         let chamberL0 = perimeter0(chamberLengths, lambda: c.lambdaStd)
         let chamberModel: P3VolumeModel = c.kind == "ringSector"
             ? .tube(standardMembraneLength: max(chamberL0 * c.lambdaStd, 1e-9))
             : blob(standardArea: chamberArea, deflatedArea: chamberDeflated)
         let chamberThickness = c.thicknessScale ?? 1.0
-        var regions = [WorldGasRegion(
-            name: c.name, isThroat: false, isNozzle: false, vertexIDs: c.vertexIDs, standardArea: chamberArea, lambdaStd: c.lambdaStd,
-            deflatedArea: chamberDeflated, perimeter0: chamberL0, thicknessScale: chamberThickness, volumeModel: chamberModel, area: chamberCurve
-        )]
+        var regions = file.chambers.map { sector -> WorldGasRegion in
+            let sectorCurve = curve(sector.vertexIDs)
+            let sectorArea = sectorCurve.area(at: 0.5)
+            let sectorDeflated = sectorArea / (sector.lambdaStd * sector.lambdaStd)
+            let sectorLengths = membraneLengths(sector.vertexIDs)
+            let sectorL0 = perimeter0(sectorLengths, lambda: sector.lambdaStd)
+            let sectorModel: P3VolumeModel = sector.kind == "ringSector"
+                ? .tube(standardMembraneLength: max(sectorL0 * sector.lambdaStd, 1e-9))
+                : blob(standardArea: sectorArea, deflatedArea: sectorDeflated)
+            return WorldGasRegion(name: sector.name, isThroat: false, isNozzle: false, vertexIDs: sector.vertexIDs,
+                                  standardArea: sectorArea, lambdaStd: sector.lambdaStd, deflatedArea: sectorDeflated,
+                                  perimeter0: sectorL0, thicknessScale: sector.thicknessScale ?? 1.0,
+                                  volumeModel: sectorModel, area: sectorCurve)
+        }
         // Membrane pressure of the chamber at its lambda_std on the reference geometry (1.x membranePressure(atLambda:)).
         let lamStd = c.lambdaStd
         let chamberStandardPressure = lamStd <= 1 || chamberDeflated <= 0 ? 0.0
@@ -305,12 +330,12 @@ struct WorldGasRegistration: Sendable {
                 volumeModel: blob(standardArea: area, deflatedArea: deflatedArea), area: curve(th.vertexIDs)
             ))
         }
-        let allLoops = file.loops.map { Array($0.start..<($0.start + $0.count)) }
         let response = P3ChamberResponse(
             chamberArea: chamberCurve,
             targetArea: P3KeyframeAreaCurve(deflated: deflated, normal: standard, max: maxFrame, loops: allLoops),
             deflatedArea: chamberDeflated, perimeter0: chamberL0, thicknessScale: chamberThickness, volumeModel: chamberModel, law: law,
-            stretchArea: stretchMax.map { P3KeyframeAreaCurve(deflated: deflated, normal: standard, max: $0, loops: [c.vertexIDs]) }
+            stretchArea: stretchMax.map { P3KeyframeAreaCurve(deflated: deflated, normal: standard, max: $0,
+                                                              loops: donutSectors ? allLoops : [c.vertexIDs]) }
         )
         // 1.x maxMolesPerChamber: molesForEquilibrium at lambda = maxLambdaFraction * lambda_max on the reference geometry.
         let fraction = c.maxLambdaFraction ?? (c.kind == "ringSector" ? 0.9 : 0.985)
@@ -319,6 +344,7 @@ struct WorldGasRegistration: Sendable {
         let limit1x = (P3GasConstants.standardAtmosphere + response.membranePressure(area: aMax)) * response.volume(area: aMax) / P3GasConstants.rt
         var registration = WorldGasRegistration(shape: file.shape, regions: regions, chamberIndex: 0, response: response,
                                                 limitMoles1x: limit1x, latexMass: WorldGasConstants.latexMass, nozzleVertices: file.nozzle?.vertices ?? [])
+        registration.chamberLoops = donutSectors ? allLoops : nil
         if let raw = file.nozzle {
             guard raw.knot.count == 2, raw.lips.count == 2,
                   let regionIndex = regions.firstIndex(where: { $0.isNozzle && $0.name == raw.regionName }),
