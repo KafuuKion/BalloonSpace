@@ -81,6 +81,49 @@ final class PersistenceAndIPCTests: XCTestCase {
                                                                        assets: [asset], settings: settings))
     }
 
+    func testWorld2ConnectionArchiveRestoresExplicitBandAndSharedNozzle() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let asset = try BalloonMeshAsset.load(Data(contentsOf: root.appendingPathComponent("Resources/meshes/round.balloonmesh")))
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let tuning = World2FixedScene.ConnectionTuning(stiffness: 1, dampingRatio: 0.9,
+                                                        activationLength: 0.001, bindDuration: 1)
+        let window = WindowObstacle(id: 31, frame: BoardRect(x: 1, y: -0.1, width: 0.2, height: 0.2))
+        let obstacles = ObstacleSnapshot(windows: [window])
+        let scene = try World2FixedScene(bodies: [.init(id: 10, asset: asset),
+                                                 .init(id: 20, asset: asset, offset: Vector2(x: 0.6, y: 0))],
+                                         settings: settings, obstacles: obstacles, connectionTuning: tuning)
+        _ = try scene.step(realElapsed: 0, commands: [.connect(idA: 10, idB: 20),
+                                                     .connectToWindow(id: 20, windowID: 31,
+                                                                      localPoint: Vector2(x: 0.1, y: 0.1)),
+                                                     .bindForever(ids: [10, 20])])
+        let saved = try WorldPersistence.saved(from: scene)
+        XCTAssertEqual(saved.connections.map(\.kind), ["rubberBandBalloon", "rubberBandWindow", "sharedNozzle"])
+        XCTAssertEqual(saved.connections[1].windowID, 31)
+        XCTAssertEqual(saved.connections[2].memberIndices, [0, 1])
+        XCTAssertThrowsError(try WorldPersistence.restoredWorld2Scene(from: saved,
+                                                                       assets: [asset], settings: settings))
+        let restored = try WorldPersistence.restoredWorld2Scene(from: saved, assets: [asset],
+                                                                 settings: settings, obstacles: obstacles,
+                                                                 connectionTuning: tuning)
+        let links = try restored.renderSnapshotConnections()
+        XCTAssertEqual(links.connections.count, 2)
+        XCTAssertEqual(links.connections[0].balloonA, 1)
+        XCTAssertEqual(links.connections[0].balloonB, 2)
+        XCTAssertEqual(links.connections[1].windowID, 31)
+        XCTAssertEqual(links.connections[1].endpointB.x,
+                       (try scene.renderSnapshotConnections()).connections[1].endpointB.x, accuracy: 1e-6)
+        XCTAssertEqual(links.sharedNozzleNodes.map(\.members), [[1, 2]])
+        let noWindow = try WorldPersistence.restoredWorld2Scene(from: saved, assets: [asset],
+                                                                 settings: settings, connectionTuning: tuning)
+        XCTAssertEqual(try noWindow.renderSnapshotConnections().connections.count, 1)
+        _ = try restored.step(realElapsed: 0, commands: [.disconnect(ids: [1], kinds: .all)])
+        XCTAssertEqual(try restored.renderSnapshotConnections().connections.map(\.kind), [.rubberBandWindow])
+        _ = try restored.step(realElapsed: 0, commands: [.disconnect(ids: [2], kinds: .all)])
+        XCTAssertTrue(try restored.renderSnapshotConnections().connections.isEmpty)
+    }
+
     /// 造一个只有世界层的快照：走真实的`PhysicsWorld`，保证字段口径与运行时一致。
     private func makeWorld(_ count: Int) -> (PhysicsWorld, WorldSnapshot) {
         var s = PhysicsSettings()

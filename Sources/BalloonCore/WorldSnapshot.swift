@@ -271,6 +271,11 @@ public struct ConnectionSnapshot: Equatable, Sendable {
 public struct SharedNozzleNodeSnapshot: Equatable, Sendable {
     public var members: [BalloonID]
     public var position: SIMD2<Float>
+
+    public init(members: [BalloonID], position: SIMD2<Float>) {
+        self.members = members
+        self.position = position
+    }
 }
 
 /// 世界快照：物理线程每tick产出一份，渲染与UI只读。

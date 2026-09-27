@@ -1,0 +1,33 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Emitting module BalloonSpaceTests
+[4/5] Compiling BalloonSpaceTests PersistenceAndIPCTests.swift
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (2.21s)
+Test Suite 'Selected tests' started at 2026-09-27 11:00:48.122.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 11:00:48.124.
+Test Suite 'FixedSceneFrameTests' started at 2026-09-27 11:00:48.124.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testExplicitConnectionCommandsReadCommittedEndpointsAndSharedNode]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testExplicitConnectionCommandsReadCommittedEndpointsAndSharedNode]' passed (0.138 seconds).
+Test Suite 'FixedSceneFrameTests' passed at 2026-09-27 11:00:48.263.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.138 (0.139) seconds
+Test Suite 'PersistenceAndIPCTests' started at 2026-09-27 11:00:48.263.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testWorld2ConnectionArchiveRestoresExplicitBandAndSharedNozzle]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/PersistenceAndIPCTests.swift:122: error: -[BalloonSpaceTests.PersistenceAndIPCTests testWorld2ConnectionArchiveRestoresExplicitBandAndSharedNozzle] : XCTAssertTrue failed
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testWorld2ConnectionArchiveRestoresExplicitBandAndSharedNozzle]' failed (0.517 seconds).
+Test Suite 'PersistenceAndIPCTests' failed at 2026-09-27 11:00:48.780.
+	 Executed 1 test, with 1 failure (0 unexpected) in 0.517 (0.517) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' failed at 2026-09-27 11:00:48.780.
+	 Executed 2 tests, with 1 failure (0 unexpected) in 0.655 (0.656) seconds
+Test Suite 'Selected tests' failed at 2026-09-27 11:00:48.780.
+	 Executed 2 tests, with 1 failure (0 unexpected) in 0.655 (0.658) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

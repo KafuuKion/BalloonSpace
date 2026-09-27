@@ -1,0 +1,133 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.10s)
+Test Suite 'Selected tests' started at 2026-09-27 11:01:33.637.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 11:01:33.638.
+Test Suite 'FixedSceneFrameTests' started at 2026-09-27 11:01:33.638.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testExistingBalloonAccumulatesSelectedGasesAndDeflatesProportionally]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testExistingBalloonAccumulatesSelectedGasesAndDeflatesProportionally]' passed (0.434 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testExplicitConnectionCommandsReadCommittedEndpointsAndSharedNode]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testExplicitConnectionCommandsReadCommittedEndpointsAndSharedNode]' passed (0.135 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testFixedSubstepRemainderCarriesOnlyFractionalTime]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testFixedSubstepRemainderCarriesOnlyFractionalTime]' passed (0.411 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testFrameTimeScalePauseAndInvalidMutationBatchAreAtomic]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testFrameTimeScalePauseAndInvalidMutationBatchAreAtomic]' passed (0.435 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testHeldInflationUsesCurrentSelectionOnAnExistingBalloon]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testHeldInflationUsesCurrentSelectionOnAnExistingBalloon]' passed (0.289 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testI1MetadataCommandsAreAtomicAndSelectionSurvivesBodyCompaction]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testI1MetadataCommandsAreAtomicAndSelectionSurvivesBodyCompaction]' passed (0.399 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testInflateHoldRejectionAndRemovalKeepTheGestureAtomic]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testInflateHoldRejectionAndRemovalKeepTheGestureAtomic]' passed (0.633 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testInflateHoldUsesActualAdvancedTimeAndOneStableID]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testInflateHoldUsesActualAdvancedTimeAndOneStableID]' passed (1.295 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testInitiallyOverlappingBodiesAreExcludedAcrossLayers]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testInitiallyOverlappingBodiesAreExcludedAcrossLayers]' passed (1.021 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testMixedGasRestoreKeepsMinorityAndFutureInflationSelection]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testMixedGasRestoreKeepsMinorityAndFutureInflationSelection]' passed (0.475 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testN1BirthQueueRemovalCompactionAndStableIDs]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testN1BirthQueueRemovalCompactionAndStableIDs]' passed (0.880 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testN2DiscontinuityAndPauseResumeReinsertAtCommittedBoundary]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testN2DiscontinuityAndPauseResumeReinsertAtCommittedBoundary]' passed (0.004 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testN2WindowIDsSurviveRemovalCompactionAndStreaming]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testN2WindowIDsSurviveRemovalCompactionAndStreaming]' passed (0.006 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testN3DisplayWallsUseCommittedFramesAndBoundaryMode]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testN3DisplayWallsUseCommittedFramesAndBoundaryMode]' passed (0.313 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testN3RemovingBodySurvivesUntilOutsideEveryDisplay]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testN3RemovingBodySurvivesUntilOutsideEveryDisplay]' passed (0.284 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testN3SoftDragTemporarilyExcludesDisplayWalls]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testN3SoftDragTemporarilyExcludesDisplayWalls]' passed (0.396 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testN5ProductReadingsSurviveDisabledSegmentDiagnostics]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testN5ProductReadingsSurviveDisabledSegmentDiagnostics]' passed (0.564 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testNearSameLayerBodiesProduceCrossContactRows]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testNearSameLayerBodiesProduceCrossContactRows]' passed (0.127 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testNormalLayerGrabCommandsCommitAndRejectedRetreatedGrabIsAtomic]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testNormalLayerGrabCommandsCommitAndRejectedRetreatedGrabIsAtomic]' passed (0.307 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testPerBodyGasCommandsUseStableIDsAndCommittedGas]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testPerBodyGasCommandsUseStableIDsAndCommittedGas]' passed (0.846 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testPerBodyGasRejectionIsAtomicForUnknownCursorAndRemovingIDs]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testPerBodyGasRejectionIsAtomicForUnknownCursorAndRemovingIDs]' passed (0.443 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testPerBodyGasTargetsAndQ24AutoUntie]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testPerBodyGasTargetsAndQ24AutoUntie]' passed (18.175 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testQ22DisplayBirthAvoidsNormalWindowsAndIsReproducible]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testQ22DisplayBirthAvoidsNormalWindowsAndIsReproducible]' passed (0.769 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testQ22FallbackUsesMinimumOverlapWhenNoWindowFreeCenterExists]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testQ22FallbackUsesMinimumOverlapWhenNoWindowFreeCenterExists]' passed (0.003 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testQ22HalfBoxGridFindsNarrowClearCornerAfterRandomAttempts]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testQ22HalfBoxGridFindsNarrowClearCornerAfterRandomAttempts]' passed (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testQ73PhysicalSizeKeepsCentroidVelocityAndStandardGasRatio]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testQ73PhysicalSizeKeepsCentroidVelocityAndStandardGasRatio]' passed (0.386 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testQ73WorldReplacementPreservesScheduledGasAndPerParticleMassPath]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testQ73WorldReplacementPreservesScheduledGasAndPerParticleMassPath]' passed (0.274 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testRenderSnapshotReadsPhysicalStretchRegionNozzleGasAndLayer]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testRenderSnapshotReadsPhysicalStretchRegionNozzleGasAndLayer]' passed (0.238 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testSeparatedSameLayerPairAdmitsAndLayerSwitchChangesFilter]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testSeparatedSameLayerPairAdmitsAndLayerSwitchChangesFilter]' passed (0.524 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testSetGasAndSetNextGasUseStableIDsAndFutureBirths]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testSetGasAndSetNextGasUseStableIDsAndFutureBirths]' passed (0.608 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testSpeciesValidationAndFailedBatchDoNotChangeNextBirthGas]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testSpeciesValidationAndFailedBatchDoNotChangeNextBirthGas]' passed (0.306 seconds).
+Test Suite 'FixedSceneFrameTests' passed at 2026-09-27 11:02:04.619.
+	 Executed 31 tests, with 0 failures (0 unexpected) in 30.978 (30.981) seconds
+Test Suite 'PersistenceAndIPCTests' started at 2026-09-27 11:02:04.619.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testWorld2ConnectionArchiveRestoresExplicitBandAndSharedNozzle]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testWorld2ConnectionArchiveRestoresExplicitBandAndSharedNozzle]' passed (0.390 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testWorld2MixedGasArchiveRoundTripAndLegacySingleGas]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testWorld2MixedGasArchiveRoundTripAndLegacySingleGas]' passed (0.510 seconds).
+Test Suite 'PersistenceAndIPCTests' passed at 2026-09-27 11:02:05.520.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.900 (0.900) seconds
+Test Suite 'ProductAssetBridgeTests' started at 2026-09-27 11:02:05.520.
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testGasTargetRampsChangeCommittedMoles]' started.
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testGasTargetRampsChangeCommittedMoles]' passed (0.423 seconds).
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testOverloadSettingAndAlarmEdgesAreIndependentAndAtomic]' started.
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testOverloadSettingAndAlarmEdgesAreIndependentAndAtomic]' passed (0.059 seconds).
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testPauseResumeAndCommandBatchRejectionAreAtomic]' started.
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testPauseResumeAndCommandBatchRejectionAreAtomic]' passed (0.196 seconds).
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testProductRoundAssetConstructsPackagedWorld]' started.
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testProductRoundAssetConstructsPackagedWorld]' passed (0.196 seconds).
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testRejectedGasBatchLeavesNoScheduledInflation]' started.
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testRejectedGasBatchLeavesNoScheduledInflation]' passed (0.382 seconds).
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testSingleBodyGasCommandsAndSnapshotReadCommittedGas]' started.
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testSingleBodyGasCommandsAndSnapshotReadCommittedGas]' passed (0.310 seconds).
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testStaticWindowMapsAndDynamicObstacleIsRejected]' started.
+Test Case '-[BalloonWorld2Tests.ProductAssetBridgeTests testStaticWindowMapsAndDynamicObstacleIsRejected]' passed (0.309 seconds).
+Test Suite 'ProductAssetBridgeTests' passed at 2026-09-27 11:02:07.395.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 1.875 (1.875) seconds
+Test Suite 'World2BackendCandidateTests' started at 2026-09-27 11:02:07.395.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateBirthGrabDisplayAndTruthfulArchive]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateBirthGrabDisplayAndTruthfulArchive]' passed (0.387 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateConsumesFrameCommandsAndAdmitsSafeDisplay]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateConsumesFrameCommandsAndAdmitsSafeDisplay]' passed (0.320 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRejectsUnsupportedConnectionWithoutSkippingIt]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRejectsUnsupportedConnectionWithoutSkippingIt]' passed (0.010 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateStopsOnlyWhenCrowdedBirthNeedsRecovery]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateStopsOnlyWhenCrowdedBirthNeedsRecovery]' passed (0.067 seconds).
+Test Suite 'World2BackendCandidateTests' passed at 2026-09-27 11:02:08.179.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.784 (0.784) seconds
+Test Suite 'World2ProductSmokeTests' started at 2026-09-27 11:02:08.179.
+Test Case '-[BalloonSpaceTests.World2ProductSmokeTests testAppSeamCreatesAndRemovesRuntimeBody]' started.
+Test Case '-[BalloonSpaceTests.World2ProductSmokeTests testAppSeamCreatesAndRemovesRuntimeBody]' passed (0.178 seconds).
+Test Case '-[BalloonSpaceTests.World2ProductSmokeTests testAppSeamHoldsTwoBodiesAcrossFrames]' started.
+Test Case '-[BalloonSpaceTests.World2ProductSmokeTests testAppSeamHoldsTwoBodiesAcrossFrames]' passed (0.951 seconds).
+Test Case '-[BalloonSpaceTests.World2ProductSmokeTests testAppSeamUsesProductRoundAsset]' started.
+Test Case '-[BalloonSpaceTests.World2ProductSmokeTests testAppSeamUsesProductRoundAsset]' passed (0.371 seconds).
+Test Case '-[BalloonSpaceTests.World2ProductSmokeTests testAppSeamUsesRealElapsedAndSubstepCap]' started.
+Test Case '-[BalloonSpaceTests.World2ProductSmokeTests testAppSeamUsesRealElapsedAndSubstepCap]' passed (0.338 seconds).
+Test Suite 'World2ProductSmokeTests' passed at 2026-09-27 11:02:10.017.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 1.838 (1.838) seconds
+Test Suite 'WorldProductWallReadingsTests' started at 2026-09-27 11:02:10.017.
+Test Case '-[BalloonWorld2Tests.WorldProductWallReadingsTests testAdmittedDisplayWallNormalSurvivesDisabledDiagnostics]' started.
+Test Case '-[BalloonWorld2Tests.WorldProductWallReadingsTests testAdmittedDisplayWallNormalSurvivesDisabledDiagnostics]' passed (0.622 seconds).
+Test Suite 'WorldProductWallReadingsTests' passed at 2026-09-27 11:02:10.640.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.622 (0.622) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 11:02:10.640.
+	 Executed 49 tests, with 0 failures (0 unexpected) in 36.997 (37.002) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 11:02:10.640.
+	 Executed 49 tests, with 0 failures (0 unexpected) in 36.997 (37.003) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

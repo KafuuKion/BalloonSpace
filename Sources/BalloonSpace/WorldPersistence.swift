@@ -180,7 +180,9 @@ final class WorldPersistence {
     static func saved(from scene: World2FixedScene) throws -> SavedWorld {
         let frame = scene.snapshot()
         let rendered = try scene.renderSnapshotBalloons()
+        let links = try scene.renderSnapshotConnections()
         guard frame.bodies.count == rendered.count else { throw World2ArchiveError.unsupported("body/readback count mismatch") }
+        let indices = Dictionary(uniqueKeysWithValues: frame.bodies.enumerated().map { ($0.element.id, $0.offset) })
         var balloons: [SavedBalloon] = []
         for (body, image) in zip(frame.bodies, rendered) {
             guard body.id == image.id, !body.isRemoving, body.totalMoles > 0,
@@ -206,14 +208,45 @@ final class WorldPersistence {
                                          gasComposition: components,
                                          autoInflateSpeciesID: body.autoInflateSpeciesID))
         }
+        var connections: [SavedConnection] = []
+        for link in links.connections {
+            guard let a = indices[link.balloonA] else { throw World2ArchiveError.unsupported("connection source is missing") }
+            switch link.kind {
+            case .rubberBandBalloon:
+                guard let id = link.balloonB, let b = indices[id] else {
+                    throw World2ArchiveError.unsupported("connection target is missing")
+                }
+                connections.append(SavedConnection(kind: link.kind.rawValue, indexA: a, indexB: b))
+            case .rubberBandWindow:
+                guard let id = link.windowID, let window = frame.windows.first(where: { $0.id == id }) else {
+                    throw World2ArchiveError.unsupported("connection window is missing")
+                }
+                connections.append(SavedConnection(kind: link.kind.rawValue, indexA: a, indexB: nil,
+                                                   windowID: id,
+                                                   windowLocalX: Double(link.endpointB.x) - window.frame.x,
+                                                   windowLocalY: Double(link.endpointB.y) - window.frame.y))
+            }
+        }
+        for node in links.sharedNozzleNodes {
+            let members = try node.members.map { id -> Int in
+                guard let index = indices[id] else { throw World2ArchiveError.unsupported("shared nozzle member is missing") }
+                return index
+            }
+            guard members.count >= 2 else { throw World2ArchiveError.unsupported("shared nozzle has too few members") }
+            connections.append(SavedConnection(kind: "sharedNozzle", indexA: members[0], indexB: members[1],
+                                               memberIndices: members))
+        }
         return SavedWorld(version: 2, savedAt: Date(), balloons: balloons,
-                          connections: [], nextGasSpeciesID: frame.nextGasSpeciesID)
+                          connections: connections, nextGasSpeciesID: frame.nextGasSpeciesID)
     }
 
     /// Old single-gas archives enter the 2.x gas-only scene; unsupported connections and Q71 overrides fail clearly.
     static func restoredWorld2Scene(from saved: SavedWorld, assets: [BalloonMeshAsset],
-                                    settings: PhysicsSettings, obstacles: ObstacleSnapshot = .empty) throws -> World2FixedScene {
-        guard saved.connections.isEmpty else { throw World2ArchiveError.unsupported("connection restoration needs 2.x connection inputs") }
+                                    settings: PhysicsSettings, obstacles: ObstacleSnapshot = .empty,
+                                    connectionTuning: World2FixedScene.ConnectionTuning? = nil) throws -> World2FixedScene {
+        guard saved.connections.isEmpty || connectionTuning != nil else {
+            throw World2ArchiveError.unsupported("connection restoration needs explicit G parameters")
+        }
         guard saved.balloons.count <= settings.maxBalloonCount else {
             throw World2ArchiveError.unsupported("archive exceeds the configured body count")
         }
@@ -256,8 +289,21 @@ final class WorldPersistence {
         guard let nextGas = GasSpecies(rawValue: saved.nextGasSpeciesID ?? "air") else {
             throw World2ArchiveError.unsupported("next gas is not registered")
         }
-        return try World2FixedScene(bodies: bodies, settings: settings, obstacles: obstacles,
-                                     assets: assets, nextGas: nextGas)
+        let scene = try World2FixedScene(bodies: bodies, settings: settings, obstacles: obstacles,
+                                        assets: assets, nextGas: nextGas, connectionTuning: connectionTuning)
+        if !saved.connections.isEmpty {
+            let ids = bodies.map(\.id)
+            let commands = connectionCommands(from: saved, ids: ids, windows: obstacles.windows)
+            let expected = saved.connections.filter { link in
+                link.kind != ConnectionSnapshot.Kind.rubberBandWindow.rawValue
+                    || (link.windowID.map { id in obstacles.windows.contains(where: { $0.id == id }) } ?? false)
+            }.count
+            guard commands.count == expected else {
+                throw World2ArchiveError.unsupported("archive contains an invalid connection")
+            }
+            _ = try scene.step(realElapsed: 0, commands: commands)
+        }
+        return scene
     }
 
     /// 屏幕重配后把整份存档的气球位置从旧主屏区域映射到新主屏区域（轨八）。

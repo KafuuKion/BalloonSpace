@@ -4,6 +4,26 @@ import BalloonCore
 /// An offscreen 2.x product scene for frame timing, layers, N1 body mutation, N2 windows and N3 display walls.
 /// Drag state and rendering still require the product facade.
 public final class World2FixedScene {
+    /// Explicit G parameters until the product defaults have been chosen from the requested comparison.
+    public struct ConnectionTuning {
+        public let stiffness: Double
+        public let dampingRatio: Double
+        public let activationLength: Double
+        public let bindDuration: Double
+
+        public init(stiffness: Double, dampingRatio: Double, activationLength: Double, bindDuration: Double) {
+            self.stiffness = stiffness
+            self.dampingRatio = dampingRatio
+            self.activationLength = activationLength
+            self.bindDuration = bindDuration
+        }
+
+        var isValid: Bool {
+            stiffness.isFinite && stiffness > 0 && dampingRatio.isFinite && dampingRatio >= 0
+                && activationLength.isFinite && activationLength > 0 && bindDuration.isFinite && bindDuration > 0
+        }
+    }
+
     public enum SceneError: Error, CustomStringConvertible {
         case invalidBodies
         case invalidFrame
@@ -159,6 +179,7 @@ public final class World2FixedScene {
     private var indexByID: [BalloonID: Int]
     private var nextID: BalloonID
     private let assetsByShape: [BalloonShape: BalloonMeshAsset]
+    private let connectionTuning: ConnectionTuning?
     private var spawnQueue: [(shape: BalloonShape, color: BalloonColor, decor: BalloonDecor)] = []
     private var removingIDs: Set<BalloonID> = []
     private var birthScaleByID: [BalloonID: Double]
@@ -197,7 +218,7 @@ public final class World2FixedScene {
 
     public init(bodies: [InitialBody], settings: PhysicsSettings, obstacles: ObstacleSnapshot = .empty,
                 assets: [BalloonMeshAsset] = [], rng: RandomSource = RandomSource(seed: 0),
-                nextGas: GasSpecies = .air) throws {
+                nextGas: GasSpecies = .air, connectionTuning: ConnectionTuning? = nil) throws {
         let ids = bodies.map(\.id)
         guard ids.allSatisfy({ $0 > 0 && $0 < Int.max }), Set(ids).count == ids.count,
               bodies.allSatisfy({ $0.offset.x.isFinite && $0.offset.y.isFinite
@@ -206,7 +227,7 @@ public final class World2FixedScene {
                   && ($0.layer == .normal || $0.layerIsExplicit || $0.restoredGas == nil) }),
               settings.gravity.isFinite, settings.balloonFrictionSlider.isFinite,
               settings.windowFrictionSlider.isFinite, settings.timeScale.isFinite,
-              Self.validObstacles(obstacles) else {
+              Self.validObstacles(obstacles), connectionTuning?.isValid ?? true else {
             throw SceneError.invalidBodies
         }
         var catalog: [BalloonShape: BalloonMeshAsset] = [:]
@@ -283,6 +304,7 @@ public final class World2FixedScene {
         self.indexByID = Dictionary(uniqueKeysWithValues: ids.enumerated().map { ($0.element, $0.offset) })
         self.nextID = (ids.max() ?? 0) + 1
         self.assetsByShape = catalog
+        self.connectionTuning = connectionTuning
         self.birthScaleByID = Dictionary(uniqueKeysWithValues: bodies.map {
             ($0.id, $0.restoredGas?.birthScale ?? settings.sizeScale(for: $0.asset.shape))
         })
@@ -399,6 +421,45 @@ public final class World2FixedScene {
             snapshot.layerIsExplicit = input.layerIsExplicit
             return snapshot
         }
+    }
+
+    /// Endpoints and shared nodes from the committed 2.x connection state. Bead simulation is a separate visual input.
+    public func renderSnapshotConnections() throws -> (connections: [ConnectionSnapshot],
+                                                       sharedNozzleNodes: [SharedNozzleNodeSnapshot]) {
+        let readings = world.productConnectionReadings()
+        func point(_ value: Vec2) -> SIMD2<Float> { SIMD2(Float(value.x), Float(value.y)) }
+        var bands: [ConnectionSnapshot] = []
+        for band in readings.bands {
+            guard sceneBodies.indices.contains(band.sourceBody), band.source.isFinite, band.target.isFinite else {
+                throw SceneError.unsupportedCommand("connection readback has an invalid source or endpoint")
+            }
+            let sourceID = sceneBodies[band.sourceBody].id
+            if let target = band.targetBody {
+                guard sceneBodies.indices.contains(target) else {
+                    throw SceneError.unsupportedCommand("connection readback has an invalid body target")
+                }
+                bands.append(ConnectionSnapshot(kind: .rubberBandBalloon, balloonA: sourceID,
+                                                balloonB: sceneBodies[target].id, windowID: nil,
+                                                endpointA: point(band.source), endpointB: point(band.target),
+                                                isActive: band.isActive))
+            } else if let window = band.windowIndex, windowIDs.indices.contains(window) {
+                bands.append(ConnectionSnapshot(kind: .rubberBandWindow, balloonA: sourceID,
+                                                balloonB: nil, windowID: windowIDs[window],
+                                                endpointA: point(band.source), endpointB: point(band.target),
+                                                isActive: band.isActive))
+            } else {
+                throw SceneError.unsupportedCommand("connection readback lost its stable window ID")
+            }
+        }
+        let nodes = try readings.nodes.map { node -> SharedNozzleNodeSnapshot in
+            guard let position = node.position, position.isFinite,
+                  node.members.allSatisfy({ sceneBodies.indices.contains($0) }) else {
+                throw SceneError.unsupportedCommand("shared nozzle readback lacks a physical knot position")
+            }
+            return SharedNozzleNodeSnapshot(members: node.members.map { sceneBodies[$0].id },
+                                            position: point(position))
+        }
+        return (bands, nodes)
     }
 
     /// Test and integration evidence for the installed planes and their admission states.
@@ -521,6 +582,25 @@ public final class World2FixedScene {
             case let .selectionChanged(ids):
                 guard ids.allSatisfy({ indexByID[$0] != nil }) else {
                     throw SceneError.unsupportedCommand("selection contains an unknown ID")
+                }
+            case let .connect(a, b):
+                guard connectionTuning != nil, a != b, indexByID[a] != nil, indexByID[b] != nil,
+                      !checkedRemovingIDs.contains(a), !checkedRemovingIDs.contains(b) else {
+                    throw SceneError.unsupportedCommand("balloon connection needs explicit G parameters and active distinct IDs")
+                }
+            case let .connectToWindow(id, windowID, point):
+                guard connectionTuning != nil, indexByID[id] != nil, !checkedRemovingIDs.contains(id),
+                      windowIDs.contains(windowID), point.x.isFinite, point.y.isFinite else {
+                    throw SceneError.unsupportedCommand("window connection needs explicit G parameters and a tracked window")
+                }
+            case let .bindForever(ids):
+                guard connectionTuning != nil, ids.count >= 2, Set(ids).count == ids.count,
+                      ids.allSatisfy({ indexByID[$0] != nil && !checkedRemovingIDs.contains($0) }) else {
+                    throw SceneError.unsupportedCommand("shared nozzle needs explicit G parameters and distinct active IDs")
+                }
+            case let .disconnect(ids, _):
+                guard ids.allSatisfy({ indexByID[$0] != nil }) else {
+                    throw SceneError.unsupportedCommand("disconnect contains an unknown ID")
                 }
             default: throw SceneError.unsupportedCommand("command is not mapped by the fixed scene")
             }
@@ -681,6 +761,39 @@ public final class World2FixedScene {
                 }
                 candidate.setNozzleTied(true, body: index)
             case let .selectionChanged(ids): nextSelectedIDs = Set(ids)
+            case let .connect(a, b):
+                let tuning = connectionTuning!
+                try candidate.connectBalloons(Self.nozzleAnchor(body: nextIndex[a]!, asset: nextBodies[nextIndex[a]!].asset),
+                                              Self.nozzleAnchor(body: nextIndex[b]!, asset: nextBodies[nextIndex[b]!].asset),
+                                              stiffness: tuning.stiffness, dampingRatio: tuning.dampingRatio,
+                                              activationLength: tuning.activationLength)
+            case let .connectToWindow(id, windowID, point):
+                let tuning = connectionTuning!
+                let index = nextIndex[id]!
+                try candidate.connectToWindow(Self.nozzleAnchor(body: index, asset: nextBodies[index].asset),
+                                              window: nextWindowIDs.firstIndex(of: windowID)!,
+                                              clickLocal: Vec2(x: point.x, y: point.y),
+                                              stiffness: tuning.stiffness, dampingRatio: tuning.dampingRatio,
+                                              activationLength: tuning.activationLength)
+            case let .bindForever(ids):
+                let members = try ids.map { id -> WorldSharedNozzleMember in
+                    let index = nextIndex[id]!
+                    let asset = nextBodies[index].asset
+                    guard let throat = asset.throats.first(where: { $0.isNozzle && $0.name == asset.nozzle.regionName }),
+                          asset.nozzle.lips.count == 2 else {
+                        throw SceneError.unsupportedCommand("shared nozzle asset lacks ordered nozzle geometry")
+                    }
+                    return WorldSharedNozzleMember(body: index, nozzleVertices: throat.vertexIDs,
+                                                   lips: (asset.nozzle.lips[0], asset.nozzle.lips[1]))
+                }
+                let anchors = ids.map { id in
+                    let index = nextIndex[id]!
+                    return Self.nozzleAnchor(body: index, asset: nextBodies[index].asset)
+                }
+                try candidate.bindForever(anchors, nozzleMembers: members, duration: connectionTuning!.bindDuration)
+            case let .disconnect(ids, kinds):
+                candidate.disconnect(ids.compactMap { nextIndex[$0] },
+                                     kinds: WorldConnectionKinds(rawValue: kinds.rawValue))
             default: break
             }
         }
@@ -1077,6 +1190,10 @@ public final class World2FixedScene {
         case .normal: return .normal
         case .front: return .front
         }
+    }
+
+    private static func nozzleAnchor(body: Int, asset: BalloonMeshAsset) -> WorldNozzleAnchor {
+        WorldNozzleAnchor(body: body, knot: (asset.nozzle.knot[0], asset.nozzle.knot[1]))
     }
 
     private static func productLayer(_ layer: WorldLayer) -> BalloonLayer {

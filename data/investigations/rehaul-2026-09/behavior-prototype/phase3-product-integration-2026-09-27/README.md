@@ -32,14 +32,24 @@ App正常循环仍由1.x`PhysicsWorld`生成唯一的`WorldSnapshot`。2.x当前
 
 旧1.x`world.json`只有主要气体，没有少数派及其摩尔数，因此无法从这种历史存档逆推出原混气。该损失属于旧存档已缺的数据，2.x恢复代码不能补造；只有2.x新写入的逐物种存档能完整往返混气。
 
-存档与恢复对尚无2.x实现的连接、Q71逐球覆盖与已变更出生默认值、非显式退避层级明确拒绝。存档来源只接受可恢复的2.x场景，不用1.x快照填补混气。完整`WorldSnapshot`仍缺连接及共享气嘴节点等字段，App正常循环仍由1.x写`world.json`；2.x存档入口尚未挂到App自动保存和启动恢复，因此这是一条离屏产品候选闭环，不是可发布切换。若切换权威世界，必须保证`world.json`只有一名写入者，并把启动延后出生、连接恢复、屏幕重配恢复接到2.x路径。
+本段检查点形成时，存档与恢复对连接、Q71逐球覆盖与已变更出生默认值、非显式退避层级明确拒绝；连接的后续支持见文末「显式G参数的连接产品桥」。存档来源只接受可恢复的2.x场景，不用1.x快照填补混气。完整`WorldSnapshot`仍缺连接等字段的组合输出，App正常循环仍由1.x写`world.json`；2.x存档入口尚未挂到App自动保存和启动恢复，因此这是一条离屏产品候选闭环，不是可发布切换。若切换权威世界，必须保证`world.json`只有一名写入者，并把启动延后出生、连接恢复、屏幕重配恢复接到2.x路径。
 
-2.x成为App权威世界前的最短缺口：命令侧需接`restoreBalloon`启动与屏幕重配恢复、球皮外力、抓取后层时的临时前移与松手还层、贴住/取消贴住、连接/窗口连接/永久绑定/解绑、逐球退避禁用与Q71覆盖；产品快照侧需提供连接和共享气嘴节点、退避诊断与完整全局状态；生命周期侧需把正常App的渲染、UI、IPC、自动保存、启动恢复都指向同一份2.x提交帧。连接产品参数还须等需求方对照裁决，F4自动让位须等F3裁决与逐岛账，真实桌面显示和性能门尚未通过。缺一项时维持候选，不能静默跳过命令或发布混合来源快照。
+本段检查点列出的最短缺口中，连接命令和端点/共享节点读回现有显式G参数的离屏路径，进展见文末；App候选仍拒绝这些命令。其余缺口为`restoreBalloon`启动与屏幕重配恢复、球皮外力、抓取后层时的临时前移与松手还层、贴住/取消贴住、逐球退避禁用与Q71覆盖；产品快照侧仍需退避诊断与完整全局状态；生命周期侧需把正常App的渲染、UI、IPC、自动保存、启动恢复都指向同一份2.x提交帧。连接产品参数还须等需求方对照裁决，F4自动让位须等F3裁决与逐岛账，真实桌面显示和性能门尚未通过。缺一项时维持候选，不能静默跳过命令或发布混合来源快照。
 
 验证：`math/product-loop-short.log`为`FixedSceneFrameTests`、`World2BackendCandidateTests`、新旧存档容缺相关短门36/36；`math/product-archive-file-short.log`为真正磁盘保存与读回1/1，`math/legacy-save-short.log`为1.x原有存档往返1/1。七份打包原型源码核对7/7。尚未跑全量红控或真实桌面产品验收。
 
-主线整合顺序：先在C2/G来源`dad0dc9`上依次纳入`b915990`、`70a08e7`、`c19f9dd`和本检查点，随后与C2G3及N4候选按各自门禁合并。F4自动让位保持关闭，等待F3裁决与逐岛账；G连接产品参数保持未定，等待需求方看定向对照。完成连接和共享气嘴快照、全部必需命令、存档恢复、真实桌面性能与显示验收之后才可把2.x设为App权威世界。
+上述原定主线整合步骤已由合并提交`186094f`完成；下一步与C2G3及N4候选按各自门禁合并。F4自动让位保持关闭，等待F3裁决与逐岛账；G连接产品参数保持未定，等待需求方看定向对照。完成完整快照、全部必需命令、App自动存档恢复、真实桌面性能与显示验收之后才可把2.x设为App权威世界。
 
 ## 2026-09-27主线本地合并核对
 
 编排者在`codex/v2-c2-g-integration-2026-09-27`的`39d8557`上以`--no-commit`纳入本分支`c543fec`，`WorldTests.swift`自动合并，无源码冲突。`scripts/dev/check-world2-snapshot.sh`确认七份原型/Package源码逐字一致。合并态运行`FixedSceneFrameTests|World2BackendCandidateTests|ProductAssetBridgeTests|World2ProductSmokeTests|WorldProductWallReadingsTests|PersistenceAndIPCTests/testWorld2MixedGasArchiveRoundTripAndLegacySingleGas`，共47/47通过，原始输出为`math/merged-root-product-short.log`。测试命令使用`CLANG_MODULE_CACHE_PATH=/private/tmp/balloon-clang-cache SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/balloon-spm-cache swift test --disable-sandbox --filter ...`；最初两次因本机外层沙盒与SwiftPM缓存/内部沙盒冲突，未进入测试，原始错误在`math/merged-root-product-initial-cache-fail.log`及`math/merged-root-product-nested-sandbox-fail.log`。此次只验证合并态的相邻短门和源码镜像，不代表App权威切换或完整红控。
+
+合并提交为`186094f`，有`39d8557`与`c543fec`两个父提交；本地main未改动，未push。
+
+## 显式G参数的连接产品桥
+
+在主线合并后，`World2FixedScene`增加只由显式`ConnectionTuning`驱动的球球橡皮筋、球窗橡皮筋、共享气嘴绑定与按种类解绑命令。参数含刚度、阻尼比、绷紧阈值和绑定时长；App候选不传这组参数，所以需求方尚未对照裁决前不会静默启用未定产品默认值。`WorldProductReadings`直接读取已提交的G端点与共享气嘴组，`renderSnapshotConnections()`把稳定球ID、窗口ID、结中点和质量加权共享位置提供给渲染快照。绳珠`points`暂为空，表示直线；1.x的珠子链视觉状态尚未移植，完整产品画面不能据此宣称通过。
+
+2.x独立存档现保存球球、球窗及共享气嘴连接。显式提供相同G参数时，从存档恢复逐物种混气与连接；窗口不再追踪时按Q10跳过旧球窗连接。没有显式G参数则拒绝带连接存档，避免载入后悄悄丢连接。定向短门2/2，随后相邻短门49/49，原始输出`math/connection-archive-short.log`及`math/connection-archive-adjacent-short.log`。首次定向短门曾因测试断言错误失败：断开球1仍应保留属于球2的窗口连接；修正断言后通过，原始失败日志`math/connection-archive-incorrect-assertion.log`留档。
+
+仍未完成：`World.removeWindow(at:)`没有更新G球窗索引和稳定窗口身份，连接窗口被运行期移除后目前不能保证读回或重新绑定正确窗口；读回遇到丢失稳定ID时明确报错。球窗失活和关闭的Q10产品区分、绳珠视觉、G参数定案、完整`WorldSnapshot`及App自动恢复仍是权威切换前的门。未跑真实桌面与全量红控。

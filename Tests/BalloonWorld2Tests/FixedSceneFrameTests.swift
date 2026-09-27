@@ -81,6 +81,38 @@ final class FixedSceneFrameTests: XCTestCase {
         XCTAssertEqual(Double(changed.regionShape[0]), table.shapeParameter(forArea: abs(changedTwiceArea) * 0.5 / 4), accuracy: 1e-5)
     }
 
+    func testExplicitConnectionCommandsReadCommittedEndpointsAndSharedNode() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let tuning = World2FixedScene.ConnectionTuning(stiffness: 1, dampingRatio: 0.9,
+                                                        activationLength: 0.001, bindDuration: 1)
+        let scene = try World2FixedScene(bodies: [.init(id: 10, asset: asset),
+                                                 .init(id: 20, asset: asset, offset: Vector2(x: 0.6, y: 0))],
+                                         settings: settings, connectionTuning: tuning)
+        let empty = try scene.renderSnapshotConnections()
+        XCTAssertTrue(empty.connections.isEmpty)
+        XCTAssertTrue(empty.sharedNozzleNodes.isEmpty)
+        _ = try scene.step(realElapsed: 0, commands: [.connect(idA: 10, idB: 20),
+                                                     .bindForever(ids: [10, 20])])
+        let rendered = try scene.renderSnapshotConnections()
+        XCTAssertEqual(rendered.connections.count, 1)
+        XCTAssertEqual(rendered.connections[0].kind, .rubberBandBalloon)
+        XCTAssertEqual(rendered.connections[0].balloonA, 10)
+        XCTAssertEqual(rendered.connections[0].balloonB, 20)
+        XCTAssertTrue(rendered.connections[0].isActive)
+        let balloons = try scene.renderSnapshotBalloons()
+        XCTAssertEqual(rendered.connections[0].endpointA.x, balloons[0].nozzle.base.x, accuracy: 1e-6)
+        XCTAssertEqual(rendered.connections[0].endpointB.x, balloons[1].nozzle.base.x, accuracy: 1e-6)
+        XCTAssertEqual(rendered.sharedNozzleNodes.count, 1)
+        XCTAssertEqual(rendered.sharedNozzleNodes[0].members, [10, 20])
+        XCTAssertTrue(rendered.sharedNozzleNodes[0].position.x.isFinite)
+        _ = try scene.step(realElapsed: 0, commands: [.disconnect(ids: [10], kinds: .all)])
+        let separated = try scene.renderSnapshotConnections()
+        XCTAssertTrue(separated.connections.isEmpty)
+        XCTAssertTrue(separated.sharedNozzleNodes.isEmpty)
+    }
+
     func testNormalLayerGrabCommandsCommitAndRejectedRetreatedGrabIsAtomic() throws {
         let asset = try roundAsset()
         var settings = PhysicsSettings()

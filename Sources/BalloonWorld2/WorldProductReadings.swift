@@ -9,7 +9,63 @@ struct WorldProductBodyReading: Equatable {
     let massCentroid: Vec2
 }
 
+/// Committed endpoints of G connections. The rope beads are visual state outside the physical World.
+struct WorldProductBandReading: Equatable {
+    let sourceBody: Int
+    let targetBody: Int?
+    let windowIndex: Int?
+    let source: Vec2
+    let target: Vec2
+    let isActive: Bool
+}
+
+struct WorldProductNozzleNodeReading: Equatable {
+    let members: [Int]
+    let position: Vec2?
+}
+
 extension World {
+    func productConnectionReadings() -> (bands: [WorldProductBandReading], nodes: [WorldProductNozzleNodeReading]) {
+        let positions = bodies.map { $0.kernel.state.positions }
+        let bands = connections.bands.map { band -> WorldProductBandReading in
+            let source = nozzlePosition(band.source, positions: positions)
+            switch band.endpoint {
+            case .body(let anchor):
+                return WorldProductBandReading(sourceBody: band.source.body, targetBody: anchor.body,
+                                               windowIndex: nil, source: source,
+                                               target: nozzlePosition(anchor, positions: positions), isActive: true)
+            case .window(let index, let offset):
+                let present = configuration.windows.indices.contains(index)
+                let target = present ? windowBandPoint(index: index, localOffset: offset, at: obstacleTime)
+                    : (band.lastVisibleEndpoint ?? source)
+                return WorldProductBandReading(sourceBody: band.source.body, targetBody: nil,
+                                               windowIndex: index, source: source, target: target,
+                                               isActive: present && band.isActive)
+            }
+        }
+        let groups = Dictionary(grouping: sharedNozzleGroup.indices.compactMap { body -> (Int, Int)? in
+            sharedNozzleGroup[body].map { ($0, body) }
+        }, by: { $0.0 })
+        let nodes = groups.keys.sorted().compactMap { group -> WorldProductNozzleNodeReading? in
+            let members = groups[group]!.map(\.1).sorted()
+            guard members.count > 1 else { return nil }
+            var weighted = Vec2.zero
+            var mass = 0.0
+            for body in members {
+                let state = bodies[body].kernel.state
+                guard let knot = bodies[body].kernel.reference.neck?.knotPairs.first else { continue }
+                for vertex in [knot.first, knot.second] where state.inverseMasses[vertex] > 0 {
+                    let amount = 1.0 / state.inverseMasses[vertex]
+                    weighted += state.positions[vertex] * amount
+                    mass += amount
+                }
+            }
+            return WorldProductNozzleNodeReading(members: members,
+                                                 position: mass > 0 ? weighted / mass : nil)
+        }
+        return (bands, nodes)
+    }
+
     /// Read the committed state without enabling `WorldDiagnostics.segmentState` or changing solver inputs.
     /// A window or display wall normal is the negative gradient of its admitted barrier energy on a boundary vertex.
     /// If several barriers act on one vertex, choose the largest gradient magnitude, then a window's smaller stable ID.
