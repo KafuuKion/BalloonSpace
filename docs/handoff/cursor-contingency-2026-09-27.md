@@ -15,6 +15,8 @@
 
 ## 2026-09-28新增检查点与待裁决边界
 
+Q82受限图第9段调试复现已完成：Newton在迭代2、方程残差0.000104740479、候选最大压力步0.477558时找不到下降步，`no decreasing Newton trial`；9段仍8段提交，XCTest失败、139.934秒。终止证据`math/q82-world-feedback-prefix-9-debug-{progress,xctest}.log`可提交。实验代码新增从原图流量解开始的热启动，并以factor0.005/0.01/0.015/0.02/0.025连续增加材料反馈，首个真实World段1/1、39.025秒且事件功、账本读数保持一致，原始`math/q82-world-feedback-homotopy-oneframe-short.log`；9段复测正在写`math/q82-world-feedback-homotopy-9-{progress,xctest}.log`，先等终点。若仍失败，应继续检查活动边界与Newton步，不能让Cursor把本来包含原解的区域限制当作发行验收冲突而直接放宽LF12；若通过，仍需逐段能量、形态、算时及24秒连续门。需求方目前无须裁决。
+
 Q82首个连续World验证发现新阻断：有界材料反馈10段notes充气前缀只提交8/10，第9段`localFillFailed`，`bounded material graph solve body=0`，XCTest失败1项、141.777秒；终止的原始`math/q82-world-feedback-prefix-10-{progress,xctest}.log`可提交。短夹具仅在第1及第10段计划写状态，中间8段没有逐行能量读数，不能认定前8段已满足账本门。`P3LF_Q82_DEBUG=1`的9段复现在独立进度与XCTest日志`math/q82-world-feedback-prefix-9-debug-{progress,xctest}.log`运行中，勿中断；先从其失败原因判断Newton活动边界和初始化，避免把数值失败误判成物理不可行。现阶段最重要的高难工作仍是让有界图求解连续可用，并把材料事件功、单腔区域顺序、真实网格和性能一同验证。该失败不触发需求方提前决定放宽LF12或改变2.0.0范围。
 
 Q82旋转不变材料黏性完整notes24秒门已失败：21个整秒检查点提交后，放气第2358段`seedTriangleInfeasible`，XCTest失败1项、7336.081秒；已提交前缀材料事件功0.605505J、LF12式允许量0.094178J，差0.511327J，充气最大逐三角偏移0.066035，若仅看账本整秒也有多项超5%。完成的原始`math/q82-notes-objective-full-cycle-{progress,xctest}.log`及`scripts/q82_cycle_summary.py --allow-failed`、`scripts/q82_event_headroom.py`派生摘要在同目录，当前可以提交这些终点证据。旧黏性加种子回退的独立24秒门仍运行，勿中断。新有界反馈首段改善并未弥补全循环缺证据，需求方第①项发行范围仍需先尝试合理修复，若连续段失败或视觉不接受再给需求方具体选项。

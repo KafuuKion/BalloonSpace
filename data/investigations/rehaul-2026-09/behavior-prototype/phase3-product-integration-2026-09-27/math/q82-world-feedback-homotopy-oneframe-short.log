@@ -1,0 +1,37 @@
+[0/1] Planning build
+Building for debugging...
+[0/11] Write swift-version--58304C5D6DBC2206.txt
+[1/12] Write sources
+[3/6] Emitting module BalloonWorld2
+[4/8] Compiling BalloonWorld2 P3LFTransportAllocation.swift
+[5/8] Compiling BalloonWorld2 World.swift
+[6/9] Compiling BalloonWorld2 P3LocalFill.swift
+[7/10] Emitting module BalloonWorld2Tests
+[8/11] Compiling BalloonWorld2Tests WorldLocalFillIntegrationTests.swift
+[8/12] Write Objects.LinkFileList
+[9/12] Linking BalloonSpace
+[10/13] Applying BalloonSpace
+[11/13] Write Objects.LinkFileList
+[12/13] Linking BalloonSpacePackageTests
+Build complete! (18.01s)
+Test Suite 'Selected tests' started at 2026-09-28 04:22:00.743.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-28 04:22:00.744.
+Test Suite 'WorldLocalFillIntegrationTests' started at 2026-09-28 04:22:00.744.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82FirstChargeFrozenMaterialFeedbackWhenRequested]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82FirstChargeFrozenMaterialFeedbackWhenRequested]' passed (39.025 seconds).
+Test Suite 'WorldLocalFillIntegrationTests' passed at 2026-09-28 04:22:39.769.
+	 Executed 1 test, with 0 failures (0 unexpected) in 39.025 (39.025) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-28 04:22:39.770.
+	 Executed 1 test, with 0 failures (0 unexpected) in 39.025 (39.025) seconds
+Test Suite 'Selected tests' passed at 2026-09-28 04:22:39.770.
+	 Executed 1 test, with 0 failures (0 unexpected) in 39.025 (39.026) seconds
+Q82_FIRST_CHARGE_FEEDBACK n0=0.007848249426239781 n1=0.00815083563585355 anchor=1 baselineSolverMaxFillDifference=0.0 baselineEvent=0.0016769096834038828 baselineTransportDissipation=1.4229924817644695e-05 baselineSourcePressure=1.1401298633562182 materialPressureMin=-17.073595513100464 materialPressureMax=170.56751247456705
+Q82_FIRST_CHARGE_WORLD_FEEDBACK result=committed event=0.00019565690343845854 baselineEvent=0.0016769096834038828 maxFillChange=0.025000000000000022 maxPositionChangeMM=0.8461515490872231 transportDissipation=5.991442396602317e-06 triangleResidual=0.0 baselineLedgerResidual=0.0007917496715691382 baselineLedgerRatio=0.1789616301316126 coupledLedgerResidual=7.14192651266656e-05 coupledLedgerRatio=0.09247504860888192
+Q82_FIRST_CHARGE_FEEDBACK factor=0.001 result=solved eventAtFrozenPose=0.0014874009225487401 maxFillChange=0.09674919571788332 fillMin=0.0300005295043667 fillMax=0.501089488969729 transportDissipation=1.3631483787352649e-05 sourcePressure=1.134659907354139 areaResidual=1.048190412606112e-12 triangleBracketOK=true triangleResidual=0.0
+Q82_FIRST_CHARGE_FEEDBACK factor=0.005 result=solved eventAtFrozenPose=0.0009578821650564179 maxFillChange=0.3992894490353681 fillMin=0.030794024010291403 fillMax=0.5013204371987707 transportDissipation=1.16352447404231e-05 sourcePressure=1.1133995652755397 areaResidual=6.606242096257009e-16 triangleBracketOK=true triangleResidual=2.2020806987523362e-16
+Q82_FIRST_CHARGE_FEEDBACK factor=0.01 result=solved eventAtFrozenPose=0.0005018383416293672 maxFillChange=0.49920275989643537 fillMin=0.0 fillMax=0.5015286940829866 transportDissipation=9.635713206425313e-06 sourcePressure=1.087970581523588 areaResidual=1.0658070581961307e-13 triangleBracketOK=true triangleResidual=2.2020806987523362e-16
+Q82_FIRST_CHARGE_FEEDBACK factor=0.025 result=solved eventAtFrozenPose=6.114636812261075e-05 maxFillChange=0.49920275989643537 fillMin=0.0 fillMax=0.5020631886455835 transportDissipation=6.813950943523469e-06 sourcePressure=1.0259803429509635 areaResidual=3.4263715048376726e-11 triangleBracketOK=true triangleResidual=2.2020806987523362e-16
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

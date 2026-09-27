@@ -5387,12 +5387,20 @@ struct World {
                         let bounds = f.map { max(0, $0 - radius)...min(1, $0 + radius) }
                         let solver = P3LFTransportAllocation(map: regional.map,
                             referenceSlitScale: regional.map.variant.q82ReferenceSlitScale)
-                        guard let bounded = solver.solveOneInflationStep(from: next.fill, targetArea: stageTarget,
-                            source: source, h: h, shellFrontStep: regional.map.parameters.bodyFrontStep,
-                            diagnosticMaterialAreaPressure: pressure.map { 0.025 * $0 },
-                            diagnosticFillBounds: bounds) else {
-                            return localFillFailure("bounded material graph solve body=\(b)")
+                        var warm = solver.solveOneInflationStep(from: next.fill, targetArea: stageTarget,
+                            source: source, h: h, shellFrontStep: regional.map.parameters.bodyFrontStep)
+                        guard warm != nil else { return localFillFailure("bounded material warm start body=\(b)") }
+                        for factor in [0.005, 0.01, 0.015, 0.02, 0.025] {
+                            guard let previous = warm,
+                                  let solved = solver.solveOneInflationStep(from: next.fill, targetArea: stageTarget,
+                                      source: source, h: h, shellFrontStep: regional.map.parameters.bodyFrontStep,
+                                      diagnosticMaterialAreaPressure: pressure.map { factor * $0 },
+                                      diagnosticFillBounds: bounds, diagnosticWarmStart: previous) else {
+                                return localFillFailure("bounded material graph solve body=\(b) factor=\(factor)")
+                            }
+                            warm = solved
                         }
+                        guard let bounded = warm else { return localFillFailure("bounded material missing result body=\(b)") }
                         candidate.fill = bounded.fill
                         allocation.transportDissipation = bounded.transport.dissipation
                     }

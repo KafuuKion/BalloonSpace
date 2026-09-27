@@ -52,7 +52,8 @@ struct P3LFTransportAllocation {
                                h: Double = 1.0 / 240.0, shellFrontStep: Double = 0,
                                shellProgressRelay: Bool = false,
                                diagnosticMaterialAreaPressure: [Double]? = nil,
-                               diagnosticFillBounds: [ClosedRange<Double>]? = nil) -> Solution? {
+                               diagnosticFillBounds: [ClosedRange<Double>]? = nil,
+                               diagnosticWarmStart: Solution? = nil) -> Solution? {
         let n = map.regionCount
         guard n > 1, f0.count == n, f0.allSatisfy({ $0.isFinite && $0 >= 0 && $0 <= 1 }),
               targetArea.isFinite, h.isFinite, h > 0 else { return nil }
@@ -64,6 +65,11 @@ struct P3LFTransportAllocation {
             guard diagnosticFillBounds.count == n,
                   diagnosticFillBounds.allSatisfy({ $0.lowerBound.isFinite && $0.upperBound.isFinite
                       && $0.lowerBound >= 0 && $0.upperBound <= 1 }) else { return nil }
+        }
+        if let diagnosticWarmStart {
+            guard diagnosticWarmStart.transport.pressure.count == n,
+                  diagnosticWarmStart.transport.pressure.allSatisfy(\.isFinite),
+                  diagnosticWarmStart.sourcePressure.isFinite else { return nil }
         }
         // The graph solver's q is an area increment over this substep. A physical conductance C acting for h seconds
         // contributes q²/(2 C h), so its discrete conductance is C h. Keep the previously measured 1/240 s path as
@@ -137,7 +143,9 @@ struct P3LFTransportAllocation {
             laplacian[edge.a][edge.a] += g; laplacian[edge.b][edge.b] += g
             laplacian[edge.a][edge.b] -= g; laplacian[edge.b][edge.a] -= g
         }
-        var unknown = Array(initialTransport.pressure.dropFirst()) + [baseline.1]
+        var unknown = diagnosticWarmStart.map {
+            Array($0.transport.pressure.dropFirst()) + [$0.sourcePressure]
+        } ?? (Array(initialTransport.pressure.dropFirst()) + [baseline.1])
         let scale = max(1, abs(supply), abs(targetArea))
 
         func response(_ k: Int, _ commonPressure: Double) -> (fill: Double, area: Double, derivative: Double) {
