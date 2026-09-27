@@ -1,11 +1,9 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5773,7 +5773,7 @@
-         let input = externalWork + frictionInputWork + resampleEnergy + admissionEnergy + releaseEnergy + separationAdmission + separationRelease
+@@ -6704,5 +6704,5 @@
              + gasInputWork + softnessChangeWork + handWork + jetWork + (gas?.massOutflowKinetic ?? 0.0)
          // Phase 3 H: the separation drive's work (only when a drive term acted, so every earlier piece is bitwise unchanged).
--        return separationDrives > 0 ? input + separationDriveWork : input
-+        return input
-     }
- 
-     /// Every dissipation row of the piece (J, >= 0): air drag (`dragDissipation`: the decision 270 part and, from the
+-        let withDrive = separationDrives > 0 ? input + separationDriveWork : input
++        let withDrive = input
+         return connectionSwitchEnergy == 0.0 && bandWork == 0.0 && bindTargetWork == 0.0
+             ? withDrive : withDrive + connectionSwitchEnergy + bandWork + bindTargetWork

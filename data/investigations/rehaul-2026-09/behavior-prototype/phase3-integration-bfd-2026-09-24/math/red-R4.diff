@@ -1,13 +1,11 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3270,8 +3270,8 @@
-             let seed = trial.feasibleSeed(x0: x0, y: y, from: frames0, to: frames1)
-             seedRounds = seed.rounds
+@@ -4142,6 +4142,6 @@
              seedConstraints = seed.constraints
+             seedCertificate = seed.certificate
 -            guard let found = seed.z else { return failure(seed.reason, iterate: x0, event: seed.failingEvent) }
 -            z = found
 +            guard seed.z != nil else { return failure(seed.reason, iterate: x0, event: seed.failingEvent) }
 +            z = x0
          }
          // Friction frames frozen at x0 (design A.2) enter only the Newton objective; the seed above and the acceptance below
-         // are geometric and do not see them.

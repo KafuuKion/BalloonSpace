@@ -1,11 +1,9 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2355,7 +2355,7 @@
-             return .invalidTopology
+@@ -3061,5 +3061,5 @@
          }
          for a in bodies.indices {
 -            for b in bodies.indices where b > a && pairFilter.bodyAdmitted[a][b] {
 +            for b in bodies.indices where b > a {
-                 if Self.ringSetsIntersect(bodies[a].kernel.reference.rings, positions[a], bodies[b].kernel.reference.rings, positions[b]) {
+                 if bodyPairIntersects(a, b, positions: positions) {
                      return .crossBodyIntersection
-                 }
