@@ -1,0 +1,282 @@
+diff --git a/data/investigations/rehaul-2026-09/behavior-prototype/Kernel.swift b/data/investigations/rehaul-2026-09/behavior-prototype/Kernel.swift
+index f480a42..995e2fd 100644
+--- a/data/investigations/rehaul-2026-09/behavior-prototype/Kernel.swift
++++ b/data/investigations/rehaul-2026-09/behavior-prototype/Kernel.swift
+@@ -3208,8 +3208,11 @@ public struct Kernel: Sendable {
+         pattern: inout GlobalSparsePattern,
+         residualCheck: Bool = true
+     ) -> SparseSolveResult? {
++        let profileStart = C2GPerformanceProbe.started()
++        defer { C2GPerformanceProbe.add("kernelSparseSolve", since: profileStart) }
+         let count = system.baseGradient.count
+         if count == 0 { return SparseSolveResult(solution: [], residualNorm: 0.0, relativeResidual: 0.0) }
++        let assemblyStart = C2GPerformanceProbe.started()
+         var values = Array(repeating: 0.0, count: pattern.rowIndices.count)
+         for dof in 0..<count {
+             values[pattern.diagonalSlots[dof]] += system.baseDiagonal[dof]
+@@ -3232,26 +3235,31 @@ public struct Kernel: Sendable {
+                 }
+             }
+         }
++        C2GPerformanceProbe.add("kernelK0Assembly", since: assemblyStart)
+
+         if pattern.portableFactorization != nil {
++            let factorStart = C2GPerformanceProbe.started()
+             guard pattern.portableFactorization!.factorize(values: values) else { return nil }
++            C2GPerformanceProbe.add("portableFactor", since: factorStart)
++            let columnsStart = C2GPerformanceProbe.started()
+             let solvedColumns = [pattern.portableFactorization!.solve(system.baseGradient)]
+                 + pattern.portableFactorization!.solve(sparseRightHandSides: system.lowRankRows.map { row in
+                     (indices: row.jacobian.map(\.dof), values: row.jacobian.map(\.value))
+                 })
++            C2GPerformanceProbe.add("portableColumns", since: columnsStart)
+             if !solvedColumns.allSatisfy({ $0.allSatisfy(\.isFinite) }) { return nil }
+             return completeSchurSolve(system: system, solvedColumns: solvedColumns, residualCheck: residualCheck)
+         }
+-        var rightHandSides = [system.baseGradient]
+-        rightHandSides.append(contentsOf: system.lowRankRows.map { row in
+-            var vector = Array(repeating: 0.0, count: count)
+-            for entry in row.jacobian { vector[entry.dof] = entry.value }
+-            return vector
+-        })
+-        var solvedColumns = Array(
+-            repeating: Array(repeating: 0.0, count: count),
+-            count: rightHandSides.count
+-        )
++        let rhsStart = C2GPerformanceProbe.started()
++        let columnCount = 1 + system.lowRankRows.count
++        var rightHandSides = Array(repeating: 0.0, count: count * columnCount)
++        rightHandSides.replaceSubrange(0..<count, with: system.baseGradient)
++        for (column, row) in system.lowRankRows.enumerated() {
++            let offset = (column + 1) * count
++            for entry in row.jacobian { rightHandSides[offset + entry.dof] = entry.value }
++        }
++        var solvedValues = Array(repeating: 0.0, count: rightHandSides.count)
++        C2GPerformanceProbe.add("accelerateRHS", since: rhsStart)
+         var factorizationSucceeded = false
+         guard let symbolicFactorization = pattern.symbolicFactorization else { return nil }
+         pattern.columnStarts.withUnsafeMutableBufferPointer { columnBuffer in
+@@ -3273,29 +3281,46 @@ public struct Kernel: Sendable {
+                         blockSize: 1
+                     )
+                     let matrix = SparseMatrix_Double(structure: structure, data: valueBuffer.baseAddress!)
++                    let factorStart = C2GPerformanceProbe.started()
+                     let factor = SparseFactor(symbolicFactorization, matrix)
++                    C2GPerformanceProbe.add("accelerateFactor", since: factorStart)
+                     factorizationSucceeded = factor.status == SparseStatusOK
+                     if factorizationSucceeded {
+-                        for index in rightHandSides.indices {
+-                            rightHandSides[index].withUnsafeMutableBufferPointer { rhsBuffer in
+-                                solvedColumns[index].withUnsafeMutableBufferPointer { solutionBuffer in
+-                                    let rhsVector = DenseVector_Double(count: Int32(count), data: rhsBuffer.baseAddress!)
+-                                    let solutionVector = DenseVector_Double(count: Int32(count), data: solutionBuffer.baseAddress!)
+-                                    SparseSolve(factor, rhsVector, solutionVector)
+-                                }
++                        let columnsStart = C2GPerformanceProbe.started()
++                        rightHandSides.withUnsafeMutableBufferPointer { rhsBuffer in
++                            solvedValues.withUnsafeMutableBufferPointer { solutionBuffer in
++                                let denseAttributes = SparseAttributes_t(
++                                    transpose: false, triangle: SparseLowerTriangle, kind: SparseOrdinary,
++                                    _reserved: 0, _allocatedBySparse: false
++                                )
++                                let rhsMatrix = DenseMatrix_Double(
++                                    rowCount: Int32(count), columnCount: Int32(columnCount), columnStride: Int32(count),
++                                    attributes: denseAttributes, data: rhsBuffer.baseAddress!
++                                )
++                                let solutionMatrix = DenseMatrix_Double(
++                                    rowCount: Int32(count), columnCount: Int32(columnCount), columnStride: Int32(count),
++                                    attributes: denseAttributes, data: solutionBuffer.baseAddress!
++                                )
++                                SparseSolve(factor, rhsMatrix, solutionMatrix)
+                             }
+                         }
++                        C2GPerformanceProbe.add("accelerateColumns", since: columnsStart)
+                     }
+                     SparseCleanup(factor)
+                 }
+             }
+         }
++        let solvedColumns = (0..<columnCount).map { column in
++            Array(solvedValues[(column * count)..<((column + 1) * count)])
++        }
+         if !factorizationSucceeded || !solvedColumns.allSatisfy({ $0.allSatisfy(\.isFinite) }) { return nil }
+         return completeSchurSolve(system: system, solvedColumns: solvedColumns, residualCheck: residualCheck)
+     }
+
+     /// Low-rank Schur completion and residual from K0⁻¹ applied to the base gradient and to every low-rank row.
+     private static func completeSchurSolve(system: GlobalEnergySystem, solvedColumns: [[Double]], residualCheck: Bool) -> SparseSolveResult? {
++        let profileStart = C2GPerformanceProbe.started()
++        defer { C2GPerformanceProbe.add("schurComplete", since: profileStart) }
+         let count = system.baseGradient.count
+         let z = solvedColumns[0]
+         let inverseJacobians = Array(solvedColumns.dropFirst())
+@@ -3335,10 +3360,12 @@ public struct Kernel: Sendable {
+                 }
+             }
+             let scaledRightHandSide = zip(smallRightHandSide, scales).map(*)
++            let denseStart = C2GPerformanceProbe.started()
+             guard let scaledSolution = solveDensePositiveDefinite(
+                 matrix: scaledMatrix,
+                 rightHandSide: scaledRightHandSide
+             ) else { return nil }
++            C2GPerformanceProbe.add("schurDense", since: denseStart)
+             let lambda = zip(scales, scaledSolution).map(*)
+             multipliers = lambda
+             for row in 0..<lowRankCount {
+diff --git a/data/investigations/rehaul-2026-09/behavior-prototype/World.swift b/data/investigations/rehaul-2026-09/behavior-prototype/World.swift
+index b5fd269..b9ba1f7 100644
+--- a/data/investigations/rehaul-2026-09/behavior-prototype/World.swift
++++ b/data/investigations/rehaul-2026-09/behavior-prototype/World.swift
+@@ -2,6 +2,35 @@ import Foundation
+ import Accelerate
+ import Darwin
+
++enum C2GPerformanceProbe {
++    static let enabled = ProcessInfo.processInfo.environment["C2G_PROFILE"] == "1"
++    nonisolated(unsafe) static var samples: [String: (seconds: Double, calls: Int)] = [:]
++    nonisolated(unsafe) static var activeCrossRows = 0
++    nonisolated(unsafe) static var maxCrossRows = 0
++
++    static func started() -> clock_t { enabled ? clock() : 0 }
++    static func add(_ name: String, since started: clock_t) {
++        guard enabled else { return }
++        let elapsed = Kernel.cpuSeconds(since: started)
++        var value = samples[name] ?? (0.0, 0)
++        value.seconds += elapsed
++        value.calls += 1
++        samples[name] = value
++    }
++    static func contactRows(_ rows: Int) {
++        guard enabled else { return }
++        activeCrossRows += rows
++        maxCrossRows = max(maxCrossRows, rows)
++    }
++    static func report() {
++        guard enabled else { return }
++        for (name, value) in samples.sorted(by: { $0.value.seconds > $1.value.seconds }) {
++            print("C2G_PROFILE stage=\(name) cpu=\(value.seconds) calls=\(value.calls)")
++        }
++        print("C2G_PROFILE activeCrossRows=\(activeCrossRows) maxCrossRowsPerPair=\(maxCrossRows)")
++    }
++}
++
+ // Decision 272 world contact core (data prototype): several bodies, static external polylines and a ground half-plane
+ // solved as one implicit problem per contact island. Every body keeps its own Kernel (topology, material reference,
+ // masses, cavity, fill and grab); the World only concatenates their DOFs and adds the cross-object contact energies.
+@@ -936,6 +965,8 @@ enum WorldConnectionMath {
+     /// one K0 factorization for the gradient, ordinary low-rank rows and all equality Jacobians together.
+     static func solveConstrained(system: GlobalEnergySystem, pattern: inout GlobalSparsePattern,
+                                  equalities: [Equality], residualCheck: Bool) -> SparseSolveResult? {
++        let profileStarted = C2GPerformanceProbe.started()
++        defer { C2GPerformanceProbe.add("sparseSolve", since: profileStarted) }
+         if equalities.isEmpty {
+             return Kernel.solveSparsePositiveDefinite(system: system, pattern: &pattern, residualCheck: residualCheck)
+         }
+@@ -2358,6 +2389,8 @@ struct World {
+
+     /// E_AB = mu_AB*(I(A->B)+I(B->A))/(2h) for island bodies `first` and `second`.
+     func crossContact(layout: IslandLayout, positions: [Vec2], first: Int, second: Int) -> BoundaryIntegratedContribution {
++        let profileStarted = C2GPerformanceProbe.started()
++        defer { C2GPerformanceProbe.add("crossContact", since: profileStarted) }
+         let mu = Self.pairShearModulus(bodies[layout.bodyIndices[first]].effectiveShearModulusMu2D, bodies[layout.bodyIndices[second]].effectiveShearModulusMu2D)
+         var total = BoundaryIntegratedContribution(
+             energy: 0.0, gradient: Array(repeating: 0.0, count: layout.dofCount),
+@@ -2427,6 +2460,7 @@ struct World {
+         }
+         addDirection(first, second)
+         addDirection(second, first)
++        C2GPerformanceProbe.contactRows(total.rows.count)
+         return total
+     }
+
+@@ -2579,11 +2613,14 @@ struct World {
+         external: [ExternalFrame]? = nil, friction: [FrictionRow] = [], includeDrag: Bool = true,
+         connectionTargetTime: Double? = nil
+     ) -> (system: GlobalEnergySystem, counts: WorldContactCounts) {
++        let profileStarted = C2GPerformanceProbe.started()
++        defer { C2GPerformanceProbe.add("assemble", since: profileStarted) }
+         let external = external ?? committedExternal
+         var counts = WorldContactCounts()
+         let areaRows = configuration.areaCoupling == .sharedCavity ? 1 : 0
+         var system: GlobalEnergySystem?
+         for k in layout.bodyIndices.indices {
++            let bodyStarted = C2GPerformanceProbe.started()
+             let body = bodies[layout.bodyIndices[k]]
+             let part = body.kernel.makeGlobalEnergySystem(
+                 positions: bodySlice(positions, layout: layout, body: k),
+@@ -2598,6 +2635,7 @@ struct World {
+                 shapeEnergy: configuration.shapeEnergy,
+                 includeDrag: includeDrag
+             )
++            C2GPerformanceProbe.add("bodyMaterial", since: bodyStarted)
+             counts.selfRows += part.lowRankRows.count - areaRows - part.rigidRotationRows
+             guard var merged = system else {
+                 system = part
+@@ -2643,8 +2681,10 @@ struct World {
+             }
+         }
+         addHandTerms(layout: layout, positions: positions, to: &total)
++        let connectionStarted = C2GPerformanceProbe.started()
+         addConnectionTerms(layout: layout, positions: positions, external: external, h: h,
+                            targetTime: connectionTargetTime ?? time + h, includeDamping: includeDrag, to: &total)
++        C2GPerformanceProbe.add("connectionAssembly", since: connectionStarted)
+         addSeparationTerms(layout: layout, positions: positions, to: &total)
+         addRetreatHoldTerms(layout: layout, positions: positions, to: &total)
+         if !friction.isEmpty { counts.frictionRows = Self.addFriction(friction, positions: positions, layout: layout, to: &total) }
+@@ -2677,6 +2717,8 @@ struct World {
+     /// Earliest contact fraction of the linear motion (bodies, polylines, windows behind their broad phase, ground);
+     /// `external` holds the frames at the start of the motion (default: committed).
+     func earliestContactFraction(layout: IslandLayout, positions: [Vec2], displacements: [Vec2], external: [ExternalFrame]? = nil) -> Double? {
++        let profileStarted = C2GPerformanceProbe.started()
++        defer { C2GPerformanceProbe.add("CCD", since: profileStarted) }
+         var fraction = BoundaryCCD.earliestContactFraction(
+             positions: positions, displacements: displacements,
+             edges: layout.ccdEdges, owners: layout.ccdOwners,
+@@ -2788,6 +2830,8 @@ struct World {
+         substepStart: [[Vec2]], inertialTarget: [[Vec2]], h: Double, external: [ExternalFrame]? = nil,
+         friction frictionFrames: [WorldFrictionFrame] = []
+     ) -> IslandResult {
++        let profileStarted = C2GPerformanceProbe.started()
++        defer { C2GPerformanceProbe.add("islandSolve", since: profileStarted) }
+         let external = external ?? committedExternal
+         let friction = islandFrictionRows(frictionFrames, layout: layout, h: h)
+         // A friction frame resolves the slip on the scale eps = v_eps h (4.2e-7 m at h = 1/240 s), of the order of the
+@@ -3215,6 +3259,8 @@ struct World {
+     /// body edge against the unsplit external polyline edges and window polygon edges (both moving; windows behind the SDF
+     /// broad phase with the start frames `external`), and every boundary point against the ground.
+     func earliestSpaceTimeEvent(layout: IslandLayout, positions: [Vec2], displacements: [Vec2], external: [ExternalFrame]? = nil) -> SpaceTimeEvent? {
++        let profileStarted = C2GPerformanceProbe.started()
++        defer { C2GPerformanceProbe.add("seedCCD", since: profileStarted) }
+         var event = BoundaryCCD.earliestContactEvent(
+             positions: positions, displacements: displacements, edges: layout.ccdEdges, owners: layout.ccdOwners,
+             includeSameOwner: configuration.selfContact != .disabled, ownerPairAllowed: ccdOwnerFilter(layout: layout),
+@@ -3557,6 +3603,8 @@ struct World {
+     /// onto all constraints in the mass metric; finally the material triangles must stay feasible along x0 -> z.
+     func feasibleSeed(x0: [[Vec2]], y: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame],
+                       bindingTargetTime: Double? = nil) -> SeedOutcome {
++        let profileStarted = C2GPerformanceProbe.started()
++        defer { C2GPerformanceProbe.add("feasibleSeed", since: profileStarted) }
+         let layout = makeLayout(bodyIndices: Array(bodies.indices), external: w0)
+         var target = Array(repeating: 0.0, count: layout.dofCount)
+         var mass = Array(repeating: 0.0, count: layout.dofCount)
+@@ -4047,6 +4095,8 @@ struct World {
+     /// certified; `polylineLegs` counts the legs when the polyline certified the piece, and `chord` is then the chord
+     /// violation that the polyline overrode.
+     func acceptance(x0: [[Vec2]], x: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame], via polyline: [[[Vec2]]]) -> (violation: (reason: WorldStopReason, event: WorldSeedConstraint?)?, polylineLegs: Int, chord: (reason: WorldStopReason, event: WorldSeedConstraint?)?) {
++        let profileStarted = C2GPerformanceProbe.started()
++        defer { C2GPerformanceProbe.add("acceptance", since: profileStarted) }
+         if let violation = endStateViolation(x, external: w1) { return ((violation, nil), 0, nil) }
+         guard let chord = pathViolation(x0: x0, x: x, from: w0, to: w1) else { return (nil, 0, nil) }
+         if polyline.isEmpty { return (chord, 0, chord) }
+diff --git a/data/investigations/rehaul-2026-09/behavior-prototype/WorldTests.swift b/data/investigations/rehaul-2026-09/behavior-prototype/WorldTests.swift
+index 7f9b9dd..4786256 100644
+--- a/data/investigations/rehaul-2026-09/behavior-prototype/WorldTests.swift
++++ b/data/investigations/rehaul-2026-09/behavior-prototype/WorldTests.swift
+@@ -14026,6 +14026,7 @@ private func testC2GThreeRoundApproach() throws {
+     try expect(world.connections.bindNodes[0].joined && finalGap < 0.001 && largestFrameExcess <= 0.001,
+                "C2G3 join=\(world.connections.bindNodes[0].joined) finalGap=\(finalGap) frameExcess=\(largestFrameExcess)")
+     print("C2G3 initialGap=\(initialGap) finalGap=\(finalGap) frameExcess=\(largestFrameExcess) maxGap=\(largestGap) totalSplits=\(totalSplits) failedOuters=\(totalFailedOuters) deepestSplit=\(deepestSplit) committedCPU=\(committedCPU) ledgerCPU=\(ledgerCPU)")
++    C2GPerformanceProbe.report()
+ }
+
+ // MARK: P3-G short connection gates

@@ -97,3 +97,13 @@ C2G6短门在同层双round精确绑定后，让圆角窗口以0.25m/s向第一�
 round资产每球324粒子；当前30mm颈区筛选实际只选中每球12个边界粒子、0个内部粒子，故本次动态证据不是内部网格预变形证书。一次缩小到每球8点的对照也通过161帧，但最大单帧超量0.987mm，距1mm门仅0.013mm；墙钟23.57s，仅少1.21s，故保留12点的余量。原始记录`math/integrated-c2g3-preform-local8-depth3.{log,time}`。`math/integrated-c2g3-preform-gain1000-depth3.*`因从错误工作目录运行、找不到资产而未执行物理门；`math/integrated-c2g3-root-contact-gain0-depth3.*`因试验开关给仍存在的预变形行设置零刚度，首帧分解失败，也不作为纯链端物理结果，后者已有重新编译的正式纯链端对照替代。其它形状、三球汇合后的组合受载、长期稳定和实时成本仍未验收；本节只记录候选修正与停损点，不签发P3-G产品证书。
 
 最终源码去掉试验环境变量与stall追踪，保留12点候选、链端接触和连接拆除时的逐球预变形清理；新增C2G7核对预变形势能导数及刚体协变性。Swift6优化构建在该源码上通过C2K、C5s、C5d、C5、C2G1、C2G2、C2G4至C2G7共10/10短门（`math/integrated-c2g-solver-final-short-gates.{log,time}`）；C2G3在1.5s绑定、深度3、诊断关闭下通过161帧，0次拆分、0次失败outer、最大单帧超量0.858mm、终点结口残差6.23e-18m，墙钟21.23s、已提交段CPU20.01s（`math/integrated-c2g-solver-final-depth3.{log,time}`）。中间气嘴宽末段仍约6.91mm，未达到5.46mm目标；位移、材料和CCD门未放宽，但形态与实时成本不能视为产品通过。复现时从`behavior-prototype`目录按`WorldTests.swift`头部Swift6命令使用`-O`构建，短门设`WORLD_TESTS_ONLY='C2K C5s C5 C5d C2G1 C2G2 C2G4 C2G5 C2G6 C2G7'`，三球门设`C2G3_DURATION=1.5 C2G3_SPLIT_DEPTH=3 C2G3_DIAG_OFF=1 WORLD_TESTS_ONLY=C2G3 BALLOON_SPARSE_BACKEND=accelerate VECLIB_MAXIMUM_THREADS=1`。后续优先测三球汇合后在同轨叠加抓取、气体与窗口受载；性能需分解稀疏分解、装配和CCD开销，再设计逐球块解法。不要仅用本候选覆盖产品默认绑定。
+
+## 2026-09-27三球岛稀疏求解的分段计时与批量回代
+
+从已提交`2b56504`的相同C2G3 161帧、Swift6 `-O`、Accelerate、单线程向量库、1.5s绑定、默认深度3、关闭可选诊断起步。仅为量耗时而加入临时`C2G_PROFILE=1`分段计时，测完从正式源码移除；完整试验差分留在`math/c2g3-batch-profile-working-diff.patch`。各阶段计时有嵌套关系，不能直接相加。基线的已提交段CPU18.898s、墙钟20.48s；1842次稀疏求解中，逐列`SparseSolve`回代7.752s、CCD6.750s、整体装配1.270s（其中材料0.847s）、稀疏分解0.451s、Schur补全0.725s。原始记录为`math/integrated-c2g3-profile-depth3.{log,time}`。此处CPU与上一节无计时代码的20.01s不是同一次运行，应只与本节对照比较。
+
+唯一算法改动：Accelerate路径把基础梯度及全部低秩行的右端按列放入`DenseMatrix_Double`，对同一K0分解调用一次批量`SparseSolve`，再恢复原Schur列次序。便携求解后端、矩阵、梯度、低秩行、接触势、CCD、位移与绑定目标均未改；Accelerate稠密矩阵求解接口在macOS10.13起可用。相同计时代码与命令下，批量回代3.960s，减少48.9%；已提交段CPU14.956s，减少20.9%；墙钟16.47s，减少19.6%。CCD仍花6.627s，已是最大的内部单项。终点结口残差6.47e-18m、最大单帧位移超量0.858mm、0次拆分、0次失败outer，161帧门通过；原始记录`math/integrated-c2g3-batched-profile-depth3.{log,time}`。同一优化二进制的C2K、C5s、C5d、C5、C2G1、C2G2、C2G4至C2G7短门10/10通过，见`math/integrated-c2g-batched-affected-short.{log,time}`。未运行全量红控或完整GCD5/GCD6长受载门。
+
+本次只做这一项有界性能改进。16.47s墙钟仍为1.61s模拟时长的约10.2倍，且末段中间气嘴宽仍约6.91mm、目标5.46mm，不能称P3-G产品实时达标。下一轮性能应先拆分CCD的1842次查询，确认是否重复为同一试探轨迹做全边扫描，再研究宽相及重用；任何省略CCD的方案须保持帽区、颈部和扫掠碰撞原门。需在整合到主线后复核完整长受载与全量红控，不能只靠本节短门签发P3-G证书。
+
+正式源码已移除临时计时。最终Swift6 `-O -warnings-as-errors`构建与C2K、C5s、C5d、C5、C2G1至C2G7共11/11定向门通过（`math/integrated-c2g-batched-final-11.{log,time}`）；其中C2G3提交段CPU14.898s、终点残差6.47e-18m、最大单帧超量0.858mm、0次拆分与失败outer。组合测试墙钟17.86s包含另外10个短门，不能单独当C2G3墙钟。
