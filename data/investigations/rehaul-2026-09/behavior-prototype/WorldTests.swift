@@ -13928,6 +13928,8 @@ private func testC2GThreeRoundApproach() throws {
     var totalSplits = 0
     var totalFailedOuters = 0
     var deepestSplit = 0
+    var committedCPU = 0.0
+    var ledgerCPU = 0.0
     let finalFrame = Int(ceil((bindDuration + 0.1) / 0.01))
     for frame in 0...finalFrame {
         let before = world.bodies.map(\.kernel.state.positions)
@@ -13963,6 +13965,8 @@ private func testC2GThreeRoundApproach() throws {
         try expect(result.stopReason.isSuccess, "C2G3 frame \(frame) stopped: \(result.stopReason)")
         totalSplits += result.splits
         totalFailedOuters += result.failedOuterIterations
+        committedCPU += result.segments.reduce(0.0) { $0 + $1.cpuSeconds }
+        ledgerCPU += result.segments.reduce(0.0) { $0 + $1.ledgerCPUSeconds }
         deepestSplit = max(deepestSplit, max(result.failedPieces.map(\.splitDepth).max() ?? 0,
                                              result.segments.map(\.splitDepth).max() ?? 0))
         if frame >= 100 {
@@ -13971,7 +13975,15 @@ private func testC2GThreeRoundApproach() throws {
         let after = world.bodies.map(\.kernel.state.positions)
         let afterKnots = anchors.map { world.nozzlePosition($0, positions: after) }
         if frame.isMultiple(of: 10) {
-            print("C2G3 progress frame=\(frame) time=\(world.time) gap=\((afterKnots[0] - afterKnots[1]).length) rest=\(oldNode.rest(0, at: world.time))")
+            let widths = (0..<(nozzle.vertexIDs.count / 2)).map { k in
+                (after[0][nozzle.vertexIDs[k]] - after[0][nozzle.vertexIDs[nozzle.vertexIDs.count - 1 - k]]).length
+            }
+            let pinchU = min(1.0, max(0.0, world.time / (bindDuration * 0.5)))
+            let pinchScale = 1.0 - 0.7 * pinchU * pinchU * (3.0 - 2.0 * pinchU)
+            let pinchRests = (0..<(nozzle.vertexIDs.count / 2)).map { k in
+                (initial[0][nozzle.vertexIDs[k]] - initial[0][nozzle.vertexIDs[nozzle.vertexIDs.count - 1 - k]]).length * pinchScale
+            }
+            print("C2G3 progress frame=\(frame) time=\(world.time) gap=\((afterKnots[0] - afterKnots[1]).length) rest=\(oldNode.rest(0, at: world.time)) widths=\(widths) pinchRests=\(pinchRests)")
         }
         for i in anchors.indices {
             let moved = (afterKnots[i] - beforeKnots[i]).length
@@ -13989,7 +14001,7 @@ private func testC2GThreeRoundApproach() throws {
     let finalGap = (0..<3).flatMap { i in ((i + 1)..<3).map { (knots[i] - knots[$0]).length } }.max()!
     try expect(world.connections.bindNodes[0].joined && finalGap < 0.001 && largestFrameExcess <= 0.001,
                "C2G3 join=\(world.connections.bindNodes[0].joined) finalGap=\(finalGap) frameExcess=\(largestFrameExcess)")
-    print("C2G3 initialGap=\(initialGap) finalGap=\(finalGap) frameExcess=\(largestFrameExcess) maxGap=\(largestGap) totalSplits=\(totalSplits) failedOuters=\(totalFailedOuters) deepestSplit=\(deepestSplit)")
+    print("C2G3 initialGap=\(initialGap) finalGap=\(finalGap) frameExcess=\(largestFrameExcess) maxGap=\(largestGap) totalSplits=\(totalSplits) failedOuters=\(totalFailedOuters) deepestSplit=\(deepestSplit) committedCPU=\(committedCPU) ledgerCPU=\(ledgerCPU)")
 }
 
 // MARK: P3-G short connection gates
