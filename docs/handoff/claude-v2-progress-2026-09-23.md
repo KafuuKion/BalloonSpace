@@ -1,5 +1,7 @@
 # Claude Opus 5.5 2.x进展与中断恢复记录
 
+2026-09-28Q82实验种子回退已用真实notes网格做单步机制门：内部顶点惯性预测跨过材料三角面积下限，原路径`seedTriangleInfeasible`；显式回退同一步`converged`、提交并标记1次，定向1/1、0.789秒。原始`math/q82-seed-retry-synthetic-final-short.log`，首次较弱断言日志也保留。完整旧黏性加回退24秒物理循环仍后台运行，不能由此短门宣称LF12通过或修改默认。
+
 2026-09-28N4真实round补不交错的双窗17.5mm/帧×8帧压力对照，输入几何末帧间隙4.522493mm已由`scripts/n4_gap_schedule.py`复核并留`math/n4-gap-schedule-17p5mm.log`。长门`math/n4-real-round-17p5mm-no-overlap-retry-{progress,xctest}.log`后台运行，待逐帧F1至F4及接触结果；与20mm档末帧窗口自身交错35.477507mm分开评价。首次scratch路径错误已留原始XCTest日志，非物理失败。
 
 2026-09-28Q82旋转不变材料黏性数学门新增三角形六个顶点坐标的一阶梯度有限差分对照，与既有整体旋转能量、零转矩断言同组1/1、0.002秒；原始`math/q82-objective-gradient-finite-difference-short.log`。完整循环、账本和产品形态仍待长门及画面验证。

@@ -2,6 +2,8 @@
 
 ## 2026-09-28新增检查点与待裁决边界
 
+Q82种子回退已由真实notes网格单步短门触发并证明可提交：同一惯性预测使旧路径`seedTriangleInfeasible`，实验路径`converged`、提交1段、回退标记恰好1次，定向1/1、0.789秒；`math/q82-seed-retry-synthetic-final-short.log`。这比只编译默认路径多一项机制证据，但不是完整放气尾段、接触或LF12验收。旧黏性加回退的24秒物理循环继续读`math/q82-notes-seed-retry-full-cycle-{progress,xctest}.log`，勿中断。
+
 N4另有17.5mm/帧×8帧真实round双窗不交错对照已后台启动：第8帧内缘仍隔4.522493mm，按`math/n4-gap-schedule-17p5mm.log`计算；原始`math/n4-real-round-17p5mm-no-overlap-retry-{progress,xctest}.log`在写，勿中断。首次复用scratch选错，旧路径中没有测试二进制，错误留`math/n4-real-round-17p5mm-no-overlap-xctest.log`，不算物理失败。此运行与20mm档交错夹具、20mm回程夹具分开判读；需要需求方裁决自动让位范围前优先用正常不交错输入的结果。
 
 旋转不变黏性新增六个坐标的中心有限差分梯度核对，连同原整体旋转能量及零转矩断言，定向1/1、0.002秒；原始`math/q82-objective-gradient-finite-difference-short.log`。这是局部导数证据，不替代完整24秒或LF12。

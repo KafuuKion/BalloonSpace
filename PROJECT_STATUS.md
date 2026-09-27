@@ -1,5 +1,7 @@
 # BalloonSpace 项目状态
 
+2026-09-28Q82真实notes网格单步种子回退短门1/1、0.789秒：同一可行起点及故意翻转材料三角形的惯性预测下，默认路径返回`seedTriangleInfeasible`，显式回退路径收敛提交并记录1次回退；原始`math/q82-seed-retry-synthetic-final-short.log`。机制已触发，但真实24秒放气尾段、接触和正式LF12未验；长门继续后台运行，Q82产品默认不变。
+
 2026-09-28N4真实round已启动17.5mm/帧双窗8帧不交错压力对照；按round标准网格计算第8帧窗口内缘仍隔4.522493mm，原始几何`math/n4-gap-schedule-17p5mm.log`。物理长门`math/n4-real-round-17p5mm-no-overlap-retry-{progress,xctest}.log`仍在写，勿中断。首次命令错指没有二进制的scratch，错误日志留档，不算物理失败。已有20mm档第8帧窗口自身交错35.477507mm，需等待新门后区别评估。
 
 2026-09-28Q82旋转不变黏性的直接三角数学门现增加六个顶点坐标的中心有限差分一阶梯度核对，1/1、0.002秒，原始`math/q82-objective-gradient-finite-difference-short.log`。这只验证局部导数，完整物理循环及LF12仍等待后台结果。

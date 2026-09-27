@@ -1,5 +1,7 @@
 # Q82导管传输的时间尺度与单帧细分（2026-09-27）
 
+2026-09-28真实notes网格的单步种子回退短门：从瘪态同一可行网格出发，只给一处内部顶点设速度，使其惯性预测沿线性路径跨过相邻材料三角形的面积下限；原默认路径明确返回`seedTriangleInfeasible`，启用实验回退后同一1/240秒物理步返回`converged`、提交1段且诊断标记1次回退。强断言定向1/1、0.789秒，原始`math/q82-seed-retry-synthetic-final-short.log`；初版仅断言「不再是种子失败」也1/1，原始`math/q82-seed-retry-synthetic-short.log`。此证据验证回退确实能解决一例真实网格的种子几何失败，不能推出放气第2359段、接触工况或完整LF12必然通过；24秒长门继续后台运行。
+
 2026-09-28旋转不变黏性微分门补证：`testQ82ObjectiveMaterialDampingIsRotationInvariant`在原有整体旋转能量与零转矩断言外，逐一扰动三角形三个顶点的x/y六个坐标，用中心有限差分核对新材料行给出的能量一阶梯度，容差1e-8。定向测试1/1、0.002秒，原始`math/q82-objective-gradient-finite-difference-short.log`。它支持新黏性项的局部导数实现，但不能证明长时间积分、账本或产品形态。
 
 2026-09-28种子回退候选：旧黏性notes完整循环在放气第2359段、Newton外迭代0时由`World.feasibleSeed`返回`seedTriangleInfeasible`。新增默认关闭的`WorldConfiguration.q82TriangleSeedRetryFromCommittedStart`只在局部充盈、无分组种子、无接触种子约束、上一提交状态对段末外部几何仍可行时，改用该已提交状态作为Newton初始迭代点；惯性目标`y`、能量与速度积分不变。默认Q82参考短门1/1，日志`math/q82-seed-retry-default-short.log`；旧黏性加回退的真实notes24秒循环已在独立scratch启动，`math/q82-notes-seed-retry-full-cycle-{progress,xctest}.log`仍在写。测试每秒记录`triangleSeedRetries`及累计值，后续先查是否只在尾段触发，再查收敛、能量账本、逐三角面积和可见形态；当前没有通过结论，也不建议直接开启产品默认。

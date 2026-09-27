@@ -4,6 +4,44 @@ import BalloonCore
 @testable import BalloonWorld2
 
 final class WorldLocalFillIntegrationTests: XCTestCase {
+    func testQ82CommittedSeedRetryStartsNewtonFromFeasibleMesh() throws {
+        let (asset, map) = try fixture(timeScaledTransport: true)
+        var kernel = try World2ProductProbe.makeKernel(asset: asset, latexMass: PhysicsSettings().latex.latexMass)
+        let positions = try XCTUnwrap(kernel.reference.inflationReferenceGeometry).positions(at: 0.05)
+        kernel.setFill(0.05)
+        kernel.updateActiveInflationReference(mode: .sharedGeometry)
+        kernel.state.positions = positions
+        kernel.state.previousPositions = positions
+        let boundary = Set(kernel.reference.rings.flatMap(\.indices))
+        let triangle = try XCTUnwrap(kernel.materialTriangles.first {
+            $0.indices.contains { !boundary.contains($0) }
+        })
+        let moved = try XCTUnwrap(triangle.indices.first { !boundary.contains($0) })
+        let edge = triangle.indices.filter { $0 != moved }
+        let displacement = positions[edge[0]] + positions[edge[1]] - positions[moved] * 2
+        let h = 1.0 / 240.0
+        kernel.state.velocities[moved] = displacement / h
+        XCTAssertLessThan(kernel.feasiblePredictionScale(positions: positions,
+            displacements: positions.indices.map { $0 == moved ? displacement : .zero }), 1)
+        let registration = try WorldGasRegistration.make(file: JSONDecoder().decode(GasMeshFile.self,
+            from: JSONEncoder().encode(asset)))
+        func run(retry: Bool) throws -> WorldStepResult {
+            var configuration = WorldConfiguration()
+            configuration.maxSplitDepth = 0
+            configuration.q82TriangleSeedRetryFromCommittedStart = retry
+            var world = try World(bodies: [kernel], configuration: configuration)
+            world.registerGas(body: 0, registration: registration, tied: true, molePath: true)
+            try world.enableLocalFill(map, body: 0)
+            return world.step(dt: h, substeps: 1, gravity: .zero)
+        }
+        let original = try run(retry: false)
+        let candidate = try run(retry: true)
+        print("Q82_SEED_RETRY_SHORT original=\(original.stopReason) candidate=\(candidate.stopReason) retries=\(candidate.segments.filter(\.q82TriangleSeedRetriedFromCommittedStart).count)")
+        XCTAssertEqual(original.stopReason, .seedTriangleInfeasible)
+        XCTAssertTrue(candidate.stopReason.isSuccess)
+        XCTAssertEqual(candidate.segments.filter(\.q82TriangleSeedRetriedFromCommittedStart).count, 1)
+    }
+
     func testQ82ObjectiveMaterialDampingIsRotationInvariant() throws {
         let start = [Vec2(x: 0, y: 0), Vec2(x: 0.12, y: 0), Vec2(x: 0, y: 0.10)]
         let end = [Vec2(x: 0.01, y: -0.02), Vec2(x: 0.14, y: 0.02), Vec2(x: 0.02, y: 0.13)]
