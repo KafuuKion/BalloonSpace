@@ -817,6 +817,155 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         record("Q82_CYCLE_END shape=\(shape) substeps=\(substeps) finalMoles=\(try XCTUnwrap(world.gas.cell(0)).moles) cumulativeEvent=\(cumulativeEvent) cumulativeInput=\(cumulativeInput) cumulativeDissipation=\(cumulativeDissipation) kineticPeak=\(peakKinetic)")
     }
 
+    func testQ82TriangleWarningIndependentUpperBoundWhenRequested() throws {
+        guard let assetsPath = ProcessInfo.processInfo.environment["P3LF_NECK_ASSETS"],
+              let cyclePath = ProcessInfo.processInfo.environment["P3LF_Q82_CYCLE_LOG"] else {
+            throw XCTSkip("Set P3LF_NECK_ASSETS and P3LF_Q82_CYCLE_LOG for the triangle-area bound")
+        }
+        let (asset, map) = try fixture(directory: URL(fileURLWithPath: assetsPath).appendingPathComponent("notes"),
+                                       shape: "notes", timeScaledTransport: true)
+        let contents = try String(contentsOfFile: cyclePath, encoding: .utf8)
+        let firstSecond = try XCTUnwrap(contents.split(separator: "\n").first {
+            $0.hasPrefix("Q82_CYCLE phase=charge second=1 ")
+        })
+        let values = firstSecond.split(separator: " ")
+        let moleField = try XCTUnwrap(values.first { $0.hasPrefix("moles=") })
+        let fillsField = try XCTUnwrap(values.first { $0.hasPrefix("regionFills=") })
+        let moles = try XCTUnwrap(Double(moleField.dropFirst("moles=".count)))
+        let regions = try fillsField.dropFirst("regionFills=".count).split(separator: ",").map {
+            try XCTUnwrap(Double($0))
+        }
+        XCTAssertEqual(regions.count, map.regionCount)
+        let registration = try WorldGasRegistration.make(file: JSONDecoder().decode(GasMeshFile.self,
+            from: JSONEncoder().encode(asset)))
+        let gasMap = P3FillMap(response: registration.response, softness: 50,
+                               ambientPressure: WorldGasSettings().ambientPressure, liquidVolume: 0)
+        let target = gasMap.state(moles: moles).targetArea
+        let vertex = map.baseVertexFills(regions)
+        let baseline = map.mesh.triangles.map { triangle in
+            triangle.reduce(0.0) { $0 + vertex[$1] } / 3.0
+        }
+        func triangleArea(_ triangle: [Int], fill: Double) -> Double {
+            let a = map.mesh.rawPosition(triangle[0], fill: fill)
+            let b = map.mesh.rawPosition(triangle[1], fill: fill)
+            let c = map.mesh.rawPosition(triangle[2], fill: fill)
+            return 0.5 * Vec2.cross(b - a, c - a)
+        }
+        func maximumArea(_ triangle: [Int], from lo: Double, to hi: Double) -> Double {
+            guard hi > lo else { return triangleArea(triangle, fill: lo) }
+            let midpoint = 0.5 * (lo + hi)
+            let start = triangleArea(triangle, fill: lo)
+            let middle = triangleArea(triangle, fill: midpoint)
+            let end = triangleArea(triangle, fill: hi)
+            let quadratic = 2 * (end + start - 2 * middle)
+            let linear = end - start - quadratic
+            var maximum = max(start, end)
+            if quadratic < 0 {
+                let stationary = -linear / (2 * quadratic)
+                if stationary > 0 && stationary < 1 {
+                    maximum = max(maximum, quadratic * stationary * stationary + linear * stationary + start)
+                }
+            }
+            return maximum
+        }
+        let warning = 0.025
+        var baselineArea = 0.0, uniformWarningArea = 0.0, independentUpperBound = 0.0
+        for (index, triangle) in map.mesh.triangles.enumerated() {
+            let fill = baseline[index]
+            let lower = max(fill - warning, 0)
+            let upper = min(fill + warning, 1)
+            baselineArea += triangleArea(triangle, fill: fill)
+            uniformWarningArea += triangleArea(triangle, fill: upper)
+            var maximum = -Double.infinity
+            if lower <= 0.5 { maximum = max(maximum, maximumArea(triangle, from: lower, to: min(upper, 0.5))) }
+            if upper >= 0.5 { maximum = max(maximum, maximumArea(triangle, from: max(lower, 0.5), to: upper)) }
+            independentUpperBound += maximum
+        }
+        let actual = map.materialTriangleFill(regions, target: target)
+        XCTAssertTrue(actual.bracketOK)
+        XCTAssertEqual(actual.residualRelative, 0, accuracy: 1e-12)
+        print("Q82_AREA_BOUND moles=\(moles) target=\(target) baselineArea=\(baselineArea) uniformWarningArea=\(uniformWarningArea) independentUpperBound=\(independentUpperBound) targetMinusIndependentBound=\(target - independentUpperBound) actualDelta=\(actual.delta) triangleCount=\(map.mesh.triangles.count)")
+    }
+
+    func testQ82TriangleSmoothingTradeoffWhenRequested() throws {
+        guard let assetsPath = ProcessInfo.processInfo.environment["P3LF_NECK_ASSETS"],
+              let cyclePath = ProcessInfo.processInfo.environment["P3LF_Q82_CYCLE_LOG"] else {
+            throw XCTSkip("Set P3LF_NECK_ASSETS and P3LF_Q82_CYCLE_LOG for the smoothing tradeoff")
+        }
+        let (asset, map) = try fixture(directory: URL(fileURLWithPath: assetsPath).appendingPathComponent("notes"),
+                                       shape: "notes", timeScaledTransport: true)
+        let lines = try String(contentsOfFile: cyclePath, encoding: .utf8).split(separator: "\n")
+        let firstSecond = try XCTUnwrap(lines.first { $0.hasPrefix("Q82_CYCLE phase=charge second=1 ") })
+        let fields = firstSecond.split(separator: " ")
+        let moles = try XCTUnwrap(Double(try XCTUnwrap(fields.first { $0.hasPrefix("moles=") }).dropFirst("moles=".count)))
+        let regions = try XCTUnwrap(fields.first { $0.hasPrefix("regionFills=") })
+            .dropFirst("regionFills=".count).split(separator: ",").compactMap { Double($0) }
+        XCTAssertEqual(regions.count, map.regionCount)
+        let registration = try WorldGasRegistration.make(file: JSONDecoder().decode(GasMeshFile.self,
+            from: JSONEncoder().encode(asset)))
+        let gasMap = P3FillMap(response: registration.response, softness: 50,
+                               ambientPressure: WorldGasSettings().ambientPressure, liquidVolume: 0)
+        let target = gasMap.state(moles: moles).targetArea
+        let vertex = map.baseVertexFills(regions)
+        let smooth = map.mesh.triangles.map { $0.reduce(0.0) { $0 + vertex[$1] } / 3.0 }
+        let direct = map.partition.triangleRegion.map { regions[$0] }
+        for directShare in [0.0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.5, 1.0] {
+            let base = zip(smooth, direct).map { $0.0 + directShare * ($0.1 - $0.0) }
+            func area(_ shift: Double) -> Double {
+                rawTriangleArea(base.map { min(max($0 + shift, 0), 1) }, mesh: map.mesh)
+            }
+            var lo = -1.0, hi = 1.0
+            XCTAssertLessThanOrEqual(area(lo), target)
+            XCTAssertGreaterThanOrEqual(area(hi), target)
+            for _ in 0..<60 {
+                let mid = (lo + hi) * 0.5
+                if area(mid) < target { lo = mid } else { hi = mid }
+            }
+            let shift = abs(area(lo) - target) < abs(area(hi) - target) ? lo : hi
+            let final = base.map { min(max($0 + shift, 0), 1) }
+            let relativeToSmooth = zip(final, smooth).map { abs($0.0 - $0.1) }.max() ?? 0
+            let adjacentDifference = maxAdjacentTriangleFillDifference(final, mesh: map.mesh)
+            print("Q82_SMOOTHING directShare=\(directShare) scalarDelta=\(shift) maxDeviationFromOriginal=\(relativeToSmooth) maxAdjacentTriangleDifference=\(adjacentDifference) areaResidual=\(abs(area(shift) - target) / target)")
+        }
+    }
+
+    func testQ82TransportConductanceVersusTriangleWarningWhenRequested() throws {
+        guard ProcessInfo.processInfo.environment["P3LF_Q82_CONDUCTANCE_SWEEP"] == "1",
+              let assetsPath = ProcessInfo.processInfo.environment["P3LF_NECK_ASSETS"] else {
+            throw XCTSkip("Set P3LF_Q82_CONDUCTANCE_SWEEP=1 and P3LF_NECK_ASSETS")
+        }
+        let (asset, referenceMap) = try fixture(directory: URL(fileURLWithPath: assetsPath).appendingPathComponent("notes"),
+                                                shape: "notes", timeScaledTransport: true)
+        let registration = try WorldGasRegistration.make(file: JSONDecoder().decode(GasMeshFile.self,
+            from: JSONEncoder().encode(asset)))
+        let gasMap = P3FillMap(response: registration.response, softness: 50,
+                               ambientPressure: WorldGasSettings().ambientPressure, liquidVolume: 0)
+        let initialMoles = gasMap.moles(atFill: 0.05)
+        for slitScale in [1.0, 2.0, 4.0, 8.0] {
+            var variant = referenceMap.variant
+            variant.q82ReferenceSlitScale = slitScale
+            let map = try P3LocalFillMap(partition: referenceMap.partition,
+                                         setting: referenceMap.setting,
+                                         parameters: referenceMap.parameters, variant: variant)
+            var state = map.uniformState(fill: 0.05)
+            for piece in 1...240 {
+                let moles = initialMoles + (registration.standardMoles - initialMoles) * Double(piece) / 2400.0
+                let target = gasMap.state(moles: moles).targetArea
+                let outcome = map.allocate(state, P3LFSegment(targetArea: target, h: 1.0 / 240.0,
+                                                                mode: .inflate(map.nozzle)))
+                guard case let .success((next, _)) = outcome else {
+                    return XCTFail("Q82 slit scale \(slitScale) failed at piece \(piece): \(outcome)")
+                }
+                state = next
+                if piece == 120 || piece == 240 {
+                    let triangles = map.materialTriangleFill(state.fill, target: target)
+                    let direct = map.partition.triangleRegion.map { state.fill[$0] }
+                    print("Q82_CONDUCTANCE slitScale=\(slitScale) piece=\(piece) delta=\(triangles.delta) fillMin=\(state.fill.min() ?? .nan) fillMax=\(state.fill.max() ?? .nan) directJump=\(maxAdjacentTriangleFillDifference(direct, mesh: map.mesh)) smoothedJump=\(maxAdjacentTriangleFillDifference(triangles.fills, mesh: map.mesh)) residual=\(triangles.residualRelative) regions=\(state.fill.map { String($0) }.joined(separator: ","))")
+                }
+            }
+        }
+    }
+
     func testRegionalFailureRollsBackWholeWorldSegment() throws {
         let (asset, map) = try fixture()
         var world = try world(asset: asset)
