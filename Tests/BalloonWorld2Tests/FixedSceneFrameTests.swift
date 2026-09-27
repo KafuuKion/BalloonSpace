@@ -21,6 +21,106 @@ final class FixedSceneFrameTests: XCTestCase {
                        try baseline.renderSnapshotBalloons()[0].vertices)
     }
 
+    func testExperimentalIslandCommitKeepsRealRoundSnapshotReadableDuringWindowIngress() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let outline = asset.keyframes.standard.prefix(asset.vertexCount)
+        let right = try XCTUnwrap(outline.map(\.x).max())
+        let bottom = try XCTUnwrap(outline.map(\.y).min()) - 0.02
+        let top = try XCTUnwrap(outline.map(\.y).max()) + 0.02
+        let initialWindow = BoardRect(x: right + 0.002, y: bottom, width: 0.04, height: top - bottom)
+        let scene = try World2FixedScene(
+            bodies: [.init(id: 73, asset: asset)], settings: settings,
+            obstacles: ObstacleSnapshot(windows: [WindowObstacle(id: 20, frame: initialWindow)]),
+            automaticSeedDeferralEnabled: true)
+        let initialCenterX = scene.snapshot().bodies[0].massCentroid.x
+        var previous = initialWindow
+        var contactFrames = 0
+        var retreatFrames = 0
+        var largestDisplacement = 0.0
+        for frameIndex in 1...12 {
+            let current = BoardRect(x: initialWindow.minX - Double(frameIndex) * 0.0015,
+                                    y: bottom, width: initialWindow.width, height: initialWindow.height)
+            let frame = try scene.step(realElapsed: 1.0 / 240.0,
+                                       obstacles: ObstacleSnapshot(windows: [
+                                        WindowObstacle(id: 20, frame: current, previousFrame: previous)]))
+            let snapshot = try scene.renderWorldSnapshot()
+            XCTAssertEqual(frame.worldTime, Double(frameIndex) / 240, accuracy: 1e-12)
+            XCTAssertEqual(frame.substeps, 1)
+            XCTAssertGreaterThanOrEqual(frame.committedSegments, 1)
+            XCTAssertEqual(snapshot.tick, frame.tick)
+            XCTAssertEqual(snapshot.balloons.map(\.id), [73])
+            XCTAssertTrue(snapshot.balloons[0].vertices.allSatisfy { $0.x.isFinite && $0.y.isFinite })
+            XCTAssertEqual(snapshot.retreatDiagnostics.count, 1)
+            XCTAssertTrue(frame.boundedCommits.allSatisfy {
+                $0.finalCorrection.isFinite && $0.positiveEnergyResidual.isFinite && $0.energyAllowance.isFinite
+            })
+            if snapshot.balloons[0].contactNormals.contains(where: { $0.windowID == 20 }) {
+                contactFrames += 1
+            }
+            if snapshot.retreatDiagnostics[0].isRetreated { retreatFrames += 1 }
+            largestDisplacement = max(largestDisplacement,
+                                      abs(frame.bodies[0].massCentroid.x - initialCenterX))
+            previous = current
+        }
+        print("N4 round window ingress: contactFrames=\(contactFrames) retreatFrames=\(retreatFrames) largestCentroidDisplacement=\(largestDisplacement)")
+        XCTAssertGreaterThan(contactFrames + retreatFrames, 0)
+        XCTAssertGreaterThan(largestDisplacement, 0.0001)
+    }
+
+    func testExperimentalIslandCommitKeepsSqueezedRealRoundSnapshotReadable() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let outline = asset.keyframes.standard.prefix(asset.vertexCount)
+        let left = try XCTUnwrap(outline.map(\.x).min())
+        let right = try XCTUnwrap(outline.map(\.x).max())
+        let bottom = try XCTUnwrap(outline.map(\.y).min()) - 0.02
+        let top = try XCTUnwrap(outline.map(\.y).max()) + 0.02
+        let initialLeft = BoardRect(x: left - 0.042, y: bottom, width: 0.04, height: top - bottom)
+        let initialRight = BoardRect(x: right + 0.002, y: bottom, width: 0.04, height: top - bottom)
+        let scene = try World2FixedScene(bodies: [.init(id: 73, asset: asset)], settings: settings,
+                                         obstacles: ObstacleSnapshot(windows: [
+                                            WindowObstacle(id: 10, frame: initialLeft),
+                                            WindowObstacle(id: 20, frame: initialRight)]),
+                                         automaticSeedDeferralEnabled: true)
+        var previousLeft = initialLeft
+        var previousRight = initialRight
+        var bothContactFrames = 0
+        var largestSegmentCount = 0
+        for frameIndex in 1...16 {
+            let shift = Double(frameIndex) * 0.0015
+            let currentLeft = BoardRect(x: initialLeft.minX + shift, y: bottom,
+                                        width: initialLeft.width, height: initialLeft.height)
+            let currentRight = BoardRect(x: initialRight.minX - shift, y: bottom,
+                                         width: initialRight.width, height: initialRight.height)
+            let before = scene.snapshot()
+            let frame: World2FixedScene.Frame
+            do {
+                frame = try scene.step(realElapsed: 1.0 / 240.0,
+                                       obstacles: ObstacleSnapshot(windows: [
+                                        WindowObstacle(id: 10, frame: currentLeft, previousFrame: previousLeft),
+                                        WindowObstacle(id: 20, frame: currentRight, previousFrame: previousRight)]))
+            } catch {
+                XCTAssertEqual(scene.snapshot(), before, "A failed squeezed frame must not publish any trial state")
+                XCTFail("Real round failed at squeezed frame \(frameIndex): \(error)")
+                return
+            }
+            let snapshot = try scene.renderWorldSnapshot()
+            XCTAssertEqual(snapshot.tick, frame.tick)
+            XCTAssertEqual(frame.worldTime, Double(frameIndex) / 240, accuracy: 1e-12)
+            XCTAssertTrue(snapshot.balloons[0].vertices.allSatisfy { $0.x.isFinite && $0.y.isFinite })
+            let contacts = Set(snapshot.balloons[0].contactNormals.compactMap(\.windowID))
+            if contacts.contains(10) && contacts.contains(20) { bothContactFrames += 1 }
+            largestSegmentCount = max(largestSegmentCount, frame.committedSegments)
+            previousLeft = currentLeft
+            previousRight = currentRight
+        }
+        print("N4 round two-window squeeze: bothContactFrames=\(bothContactFrames) largestSegmentCount=\(largestSegmentCount)")
+        XCTAssertGreaterThan(bothContactFrames, 0)
+    }
+
     func testRestoreCommandPreservesLegacyGasSizeAndNextGasSelection() throws {
         let asset = try roundAsset()
         let scene = try World2FixedScene(bodies: [], settings: PhysicsSettings(), assets: [asset])

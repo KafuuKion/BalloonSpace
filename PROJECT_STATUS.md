@@ -1,5 +1,7 @@
 # BalloonSpace 项目状态
 
+2026-09-27N4真实round动态窗口检查点：实验入口下，单侧窗口12帧与双侧窗口16帧持续挤压均能提交完整2.x快照，分别有11帧及15帧发生真实接触；双侧每帧1.5mm档最大已提交段数为1，合跑2/2。双侧每帧2.5mm强压缩也16/16帧提交，但测试用时77.226秒。上述场景没有F1拆段，其余失败链路径缺专门读数，不能作为自动让位或实时性能验收；N4仍默认关闭，App权威循环仍为1.x。原始日志与具体边界见`phase3-product-integration-2026-09-27/README.md`。
+
 2026-09-27候选快照与拥挤退避交叉短门：Cursor提交`ad0ec19`已纳入当前本地高难分支`e3a410b`，与退避窗口索引、拥挤输入合并后，`World2BackendCandidateTests`6/6和`World2SnapshotReadbackTests`7/7，共13/13通过；日志`phase3-product-integration-2026-09-27/math/candidate-crowding-integration-short.log`。App仍以1.x快照渲染，候选仅返回2.x快照，尚未完成权威循环切换。
 
 2026-09-27候选快照：`World2BackendCandidate.step`成功后连同`Frame`返回完整`WorldSnapshot`。读回抛错则按原失败合同停掉候选，不返回缺快照的帧。Cursor独立分支短门6/6，覆盖球ID、空气加氦气、仅单次移层诊断和显式橡皮筋；自定义气体被移出注册表后的下一拍原子停止。此Cursor提交未改`World.swift`；当前集成主线已另行修复退避索引与拥挤输入。App仍用1.x快照渲染。证据见`phase3-product-integration-2026-09-27/README.md`。
