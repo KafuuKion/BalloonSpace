@@ -2,6 +2,8 @@
 
 ## 2026-09-28新增检查点与待裁决边界
 
+Q82两条长门共同充气前6秒的只读对照现有结果：旧与旋转不变黏性的气量、44区fill、`triangleDelta`逐字相同，偏移峰值0.066035486仍超0.025暂用警戒；候选明显降低动能峰值，但第2、4、5秒账本比仍超过5%。脚本`scripts/q82_compare_cycle_prefix.py`，原始并列行`math/q82-objective-vs-old-prefix-6s.log`。这是已提交前缀而非完整循环，继续等24秒及同帧画面；不能据此放宽LF3/LF12或预选发行范围。
+
 Q82种子回退已由真实notes网格单步短门触发并证明可提交：同一惯性预测使旧路径`seedTriangleInfeasible`，实验路径`converged`、提交1段、回退标记恰好1次，定向1/1、0.789秒；`math/q82-seed-retry-synthetic-final-short.log`。这比只编译默认路径多一项机制证据，但不是完整放气尾段、接触或LF12验收。旧黏性加回退的24秒物理循环继续读`math/q82-notes-seed-retry-full-cycle-{progress,xctest}.log`，勿中断。
 
 N4另有17.5mm/帧×8帧真实round双窗不交错对照已后台启动：第8帧内缘仍隔4.522493mm，按`math/n4-gap-schedule-17p5mm.log`计算；原始`math/n4-real-round-17p5mm-no-overlap-retry-{progress,xctest}.log`在写，勿中断。首次复用scratch选错，旧路径中没有测试二进制，错误留`math/n4-real-round-17p5mm-no-overlap-xctest.log`，不算物理失败。此运行与20mm档交错夹具、20mm回程夹具分开判读；需要需求方裁决自动让位范围前优先用正常不交错输入的结果。

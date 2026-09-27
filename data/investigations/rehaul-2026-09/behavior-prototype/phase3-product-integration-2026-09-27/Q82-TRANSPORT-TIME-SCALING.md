@@ -1,5 +1,7 @@
 # Q82导管传输的时间尺度与单帧细分（2026-09-27）
 
+2026-09-28旧黏性与旋转不变黏性完整循环的共同前缀对照：在两条长门各自已提交的充气第1至6秒中，单腔气量和每秒44个区域fill的原始数字文本逐字一致，`triangleDelta`六行也完全相同，最高0.066035486，仍超过0.025研发警戒值。新黏性降低了动能峰值，例如第1秒从0.001858338J到0.000014279J，第6秒从0.001455091J到0.000143875J；六秒中第2、4、5秒的整秒`ledgerRatio`仍超过5%，不能据此认为LF12通过。材料事件功略变，因为物理位置轨迹不同。处理脚本`scripts/q82_compare_cycle_prefix.py`固定只读首循环第1至6秒，原始逐行对照`math/q82-objective-vs-old-prefix-6s.log`；输入是`math/q82-notes-failure-replay-progress.log`及仍在写的`math/q82-notes-objective-full-cycle-progress.log`。此比较不改决策307保留ω宽0.5继续看完整物理与画面；黏性修正改善转动，不解决逐三角目标偏移。
+
 2026-09-28真实notes网格的单步种子回退短门：从瘪态同一可行网格出发，只给一处内部顶点设速度，使其惯性预测沿线性路径跨过相邻材料三角形的面积下限；原默认路径明确返回`seedTriangleInfeasible`，启用实验回退后同一1/240秒物理步返回`converged`、提交1段且诊断标记1次回退。强断言定向1/1、0.789秒，原始`math/q82-seed-retry-synthetic-final-short.log`；初版仅断言「不再是种子失败」也1/1，原始`math/q82-seed-retry-synthetic-short.log`。此证据验证回退确实能解决一例真实网格的种子几何失败，不能推出放气第2359段、接触工况或完整LF12必然通过；24秒长门继续后台运行。
 
 2026-09-28旋转不变黏性微分门补证：`testQ82ObjectiveMaterialDampingIsRotationInvariant`在原有整体旋转能量与零转矩断言外，逐一扰动三角形三个顶点的x/y六个坐标，用中心有限差分核对新材料行给出的能量一阶梯度，容差1e-8。定向测试1/1、0.002秒，原始`math/q82-objective-gradient-finite-difference-short.log`。它支持新黏性项的局部导数实现，但不能证明长时间积分、账本或产品形态。
