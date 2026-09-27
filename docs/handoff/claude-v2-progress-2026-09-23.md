@@ -1,5 +1,7 @@
 # Claude Opus 5.5 2.x进展与中断恢复记录
 
+2026-09-27P3-D2a生产模块移植检查点：以独立Q82分支`bf2c261`为源，将`P3LocalFill`、`P3LFTransportAllocation`、`P3LFTransportNetwork`放入`Sources/BalloonWorld2/`；原型依赖LFHarness的`bodyRegions`扩展，在模块内补为同定义的计算属性。Swift Package编译通过，日志`phase3-product-integration-2026-09-27/math/q82-package-port-build.log`。未接入World逐段状态、Kernel参考形态、资产侧车或真实网格，默认物理行为不变；Luna在独立工作树核对资产顶点同序和缺侧车拒绝，尚未回报。不能标P3-D2a或D2b完成。
+
 2026-09-27外部红控对照已返回：Cursor在独立分支`codex/external-red-equivalence-2026-09-27`提交`bb3dd87`；只读`488bad3`的316项新旧判定完全一致，三项复用二进制异常由整份编译回退后检出。没有可比的旧跑法墙钟，首次fast7215.543秒和续跑418.622秒不能用续跑汇总代替全程，所以减半未验；当前342项同提交对照未做。独立runner与证据未合进本高难主线，后续由低难集成轨处理，不因此启动额外长测。
 
 2026-09-27显式2.x App入口新增混气启动恢复：候选在延迟恢复命令与当前窗口表到达后用完整2.x存档构造场景，消费1.x的重复恢复命令；若提前收到产品命令或恢复列表的数量、形状、颜色与存档不一致，则在2.x首帧前回退1.x。节能释放重建使用已提交的内存存档，避免异步磁盘竞态。移除中状态加入可选存档字段并恢复。定向1/1、候选加混气相邻8/8、恢复防错8/8、移除存档1/1，Package编译通过；日志见`phase3-product-integration-2026-09-27/math/app-world2-restore-*.log`和`math/app-world2-removal-archive-short.log`。真实App启动及释放重建尚未运行，带连接存档与未定G参数仍不启用显式权威；默认仍是1.x，不能标产品循环完成。

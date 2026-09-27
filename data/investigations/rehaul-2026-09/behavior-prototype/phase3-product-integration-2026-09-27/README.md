@@ -302,3 +302,7 @@ Swift Package编译通过，原始输出`math/app-world2-authority-build.log`；
 编译日志`math/app-world2-restore-build.log`；候选首次有窗口表时恢复空气+氦气、跳过重复出生并继续下一帧的定向短门1/1，日志`math/app-world2-restore-short.log`；候选全组及混气存档相邻短门8/8，日志`math/app-world2-restore-adjacent-short.log`；移除存档短门1/1，日志`math/app-world2-removal-archive-short.log`。第一次写测试时遗漏`try`，编译失败后修正，未改变实现。这些均为离屏或Swift Package短门；App真实启动、释放重建、窗口场景以及保存文件写入时机尚未实测，默认入口仍为1.x。
 
 恢复防错：候选等待存档恢复期间只接受资产注册；若先收到气体切换等产品命令，显式退出候选，由1.x继续。恢复命令在App中同一批放入队列，候选要求这一批的数量、顺序、形状和颜色与存档一致，才建立2.x场景，避免先显示一份与实际恢复计划不同的2.x世界。异常输入短门与候选原门合跑8/8，日志`math/app-world2-restore-guard-short.log`。首次在受限沙盒运行SwiftPM时模块缓存不可写，改为已获授权的沙盒外短测后通过；先前失败输出由本次成功日志覆盖。
+
+## P3-D2a分配器进入BalloonWorld2模块
+
+从独立Q82原型分支`bf2c261`逐文件复制`P3LocalFill.swift`、`P3LFTransportAllocation.swift`、`P3LFTransportNetwork.swift`到`Sources/BalloonWorld2/`。原型的`bodyRegions`由测试夹具扩展提供，生产模块中按同一公式补入`P3LocalFillMap`计算属性，使文件本身可编译。首次Package构建报未定义`bodyRegions`，修复后完整Swift Package构建成功，成功日志覆盖于`math/q82-package-port-build.log`。这三份文件仍是默认关闭的候选分配器；尚未读入颈部链SSF侧车，也未绑定Kernel材料顶点顺序、World逐段气量目标或回滚状态。编译通过不等于P3-D2a真实网格验证，当前产品物理行为未因移植改变。
