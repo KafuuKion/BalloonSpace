@@ -158,6 +158,7 @@ public struct P3LFVariant: Sendable {
     public var q82ConservativeTransport = false // Q82 diagnostic: replace inflation substeps with conservative graph transport
     public var q82TimeScaledTransport = false // Q82 diagnostic: scale graph conductance with physical substep duration
     public var q82ReferenceSlitScale = 1.0 // Q82 diagnostic: compare uncalibrated lumen conductance without changing the default
+    public var q82MaterialOmegaWidth: Double? = nil // Q82 diagnostic: narrow only the material reference, preserving source weights
     public var neckNoReanchor = false        // review A2 diagnostic: Q71 m on the whole neck curve without re-anchoring lambda_std
     public var noVentHold = false            // review A6 red control: rest after venting without the no-open bound
     public init() {}
@@ -1034,6 +1035,7 @@ public struct P3LocalFillMap: Sendable {
     public let setting: P3LFSetting
     public let parameters: P3LFParameters
     public let variant: P3LFVariant
+    let q82MaterialOmega: [[(Int, Double)]]?
     public let tub: P3LFTub
     public let laws: [P3LFRegionLaw]
     /// mu_k at h_ref (2.6), already scaled.
@@ -1060,6 +1062,19 @@ public struct P3LocalFillMap: Sendable {
         self.parameters = parameters
         self.variant = variant
         let mesh = partition.mesh
+        if let materialWidth = variant.q82MaterialOmegaWidth {
+            guard materialWidth.isFinite, materialWidth > 0 else {
+                throw P3LFError.invalid("\(mesh.shape): invalid Q82 material smoothing width")
+            }
+            var materialParameters = parameters
+            materialParameters.omegaWidth = materialWidth
+            let materialPartition = try P3LFPartition.make(mesh: mesh, parameters: materialParameters)
+            guard materialPartition.labels == partition.labels,
+                  materialPartition.triangleRegion == partition.triangleRegion else {
+                throw P3LFError.invalid("\(mesh.shape): Q82 material smoothing changed the gas-region partition")
+            }
+            q82MaterialOmega = materialPartition.omega
+        } else { q82MaterialOmega = nil }
         let tub = P3LFTub(lambdaStd: mesh.lambdaStd)
         self.tub = tub
         let K = partition.regionCount

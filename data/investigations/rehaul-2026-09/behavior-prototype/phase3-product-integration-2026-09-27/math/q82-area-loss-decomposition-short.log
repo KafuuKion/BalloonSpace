@@ -1,0 +1,41 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+[0/1] Planning build
+Building for debugging...
+[0/12] Write sources
+[1/12] Write swift-version--58304C5D6DBC2206.txt
+[3/6] Compiling BalloonWorld2Tests WorldLocalFillGasWorkDiagnosticTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldLocalFillGasWorkDiagnosticTests.swift:60:13: warning: initialization of immutable value 'current' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 58 |         let n1 = try XCTUnwrap(after.gas.cell(0)).moles
+ 59 |         let prior = try XCTUnwrap(before.localFills[0])
+ 60 |         let current = try XCTUnwrap(after.localFills[0])
+    |             `- warning: initialization of immutable value 'current' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 61 |         let x1 = after.bodies[0].kernel.state.positions
+ 62 |         let priorRegions = prior.state.fill
+[4/6] Emitting module BalloonWorld2Tests
+[5/7] Compiling BalloonWorld2Tests WorldLocalFillIntegrationTests.swift
+[5/7] Write Objects.LinkFileList
+[6/7] Linking BalloonSpacePackageTests
+Build complete! (3.03s)
+Test Suite 'Selected tests' started at 2026-09-27 22:45:34.573.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 22:45:34.574.
+Test Suite 'WorldLocalFillIntegrationTests' started at 2026-09-27 22:45:34.574.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82TriangleAreaLossByMaterialBoundaryWhenRequested]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82TriangleAreaLossByMaterialBoundaryWhenRequested]' passed (2.165 seconds).
+Test Suite 'WorldLocalFillIntegrationTests' passed at 2026-09-27 22:45:36.740.
+	 Executed 1 test, with 0 failures (0 unexpected) in 2.165 (2.165) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 22:45:36.740.
+	 Executed 1 test, with 0 failures (0 unexpected) in 2.165 (2.165) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 22:45:36.740.
+	 Executed 1 test, with 0 failures (0 unexpected) in 2.165 (2.166) seconds
+Q82_AREA_DECOMPOSITION second=1 totalLoss=0.003360252752475408 mixedLabelLoss=0.0004898433246861307 sameLabelLoss=0.0028704094277892792 topTriangles=1366:2.8416141293838446e-05,598:2.5553674865012222e-05,726:2.5191091255109755e-05,599:2.491256767829493e-05,600:2.4713407262946524e-05,1984:2.469587084379969e-05,1683:2.450534756839586e-05,1682:2.4097057520417936e-05 topRegions=1:0.004238234514638826,36:-0.00019434718253253812,7:-0.00013152443389013934,8:-0.0001260922249256647,25:-9.015644024989478e-05,17:-8.482002300503019e-05,14:-7.94058677644164e-05,30:-6.523452297266629e-05
+Q82_AREA_DECOMPOSITION second=2 totalLoss=0.005130312733255117 mixedLabelLoss=0.0010213141673460762 sameLabelLoss=0.004108998565909037 topTriangles=1366:3.0919702702334424e-05,2358:2.858364354308335e-05,598:2.780755385244663e-05,726:2.740645146873237e-05,599:2.711683898978856e-05,600:2.6895558055123528e-05,1683:2.6492259348622706e-05,604:2.6111479970371405e-05 topRegions=1:0.004304427787916922,3:0.0015356649358717561,7:0.0007501591851857103,8:-0.00021829581012434046,36:-0.00020787572383971226,9:-0.00019805414268298785,14:-0.00014277815114948364,25:-9.64047846102698e-05
+Q82_AREA_DECOMPOSITION second=3 totalLoss=0.0045404280900859005 mixedLabelLoss=0.0010876574968974992 sameLabelLoss=0.0034527705931884064 topTriangles=714:3.314755653103914e-05,1366:3.168212614869928e-05,2262:3.1334655611231254e-05,1511:3.051568144862303e-05,1814:3.0068151326180852e-05,2100:2.9772903261169998e-05,1816:2.9296711774433933e-05,1683:2.9282645440502228e-05 topRegions=1:0.0037780815340177558,3:0.0023117355545242977,7:0.0005931674994881722,9:-0.0003326100498385444,8:-0.0002915338037651934,36:-0.00027459067267187384,14:-0.00019043309997225484,25:-0.0001271680603282352
+Q82_AREA_DECOMPOSITION second=4 totalLoss=0.007729058449262073 mixedLabelLoss=0.0018596894684794558 sameLabelLoss=0.0058693689807826155 topTriangles=714:3.295458486809003e-05,1366:3.123999992879236e-05,681:3.0988414286794705e-05,2262:3.0315352114875977e-05,2358:2.860690000123054e-05,1870:2.8603800629938805e-05,811:2.8205108808278873e-05,598:2.755010156309482e-05 topRegions=1:0.004047050700381642,2:0.003194828722982741,3:0.0023041029502901245,7:0.0006853647326029731,9:-0.00027307903701745753,8:-0.00024026451435268985,36:-0.0002277805864001864,14:-0.0001577917051306011
+Q82_AREA_DECOMPOSITION second=5 totalLoss=0.009190491396894982 mixedLabelLoss=0.0020787465729415282 sameLabelLoss=0.007111744823953448 topTriangles=714:3.219156361795654e-05,1366:3.1121650575644384e-05,2262:2.9363381086391566e-05,2358:2.859470764810295e-05,681:2.834666947936774e-05,598:2.7760414214431748e-05,726:2.749241445798451e-05,1683:2.6927557830398194e-05 topRegions=1:0.004175183363067327,2:0.0030494943489813124,3:0.0023605029505017706,0:0.0016154297333556395,7:0.0007135340203353231,9:-0.00025169357494181604,8:-0.00022746072961202696,36:-0.00021672291161826528
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

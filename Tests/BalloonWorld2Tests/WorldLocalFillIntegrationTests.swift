@@ -22,7 +22,9 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
     }
 
     private func fixture(directory: URL? = nil, shape: String = "notes",
-                         timeScaledTransport: Bool = false) throws -> (BalloonMeshAsset, P3LocalFillMap) {
+                         timeScaledTransport: Bool = false,
+                         omegaWidth: Double? = nil,
+                         materialOmegaWidth: Double? = nil) throws -> (BalloonMeshAsset, P3LocalFillMap) {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         let directory = directory ?? root.appendingPathComponent("data/investigations/rehaul-2026-09/behavior-prototype/ssf-q67-2026-09-25/assets")
@@ -35,8 +37,11 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         var variant = P3LFVariant()
         variant.q82ConservativeTransport = true
         variant.q82TimeScaledTransport = timeScaledTransport
-        let map = try P3LocalFillMap(partition: P3LFPartition.make(mesh: mesh),
-                                     setting: P3LFSetting(.kappa), variant: variant)
+        variant.q82MaterialOmegaWidth = materialOmegaWidth
+        var parameters = P3LFParameters()
+        if let omegaWidth { parameters.omegaWidth = omegaWidth }
+        let map = try P3LocalFillMap(partition: P3LFPartition.make(mesh: mesh, parameters: parameters),
+                                     setting: P3LFSetting(.kappa), parameters: parameters, variant: variant)
         return (asset, map)
     }
 
@@ -964,6 +969,182 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                 }
             }
         }
+    }
+
+    func testQ82TriangleAreaLossByMaterialBoundaryWhenRequested() throws {
+        guard ProcessInfo.processInfo.environment["P3LF_Q82_AREA_DECOMPOSITION"] == "1",
+              let assetsPath = ProcessInfo.processInfo.environment["P3LF_NECK_ASSETS"],
+              let cyclePath = ProcessInfo.processInfo.environment["P3LF_Q82_CYCLE_LOG"] else {
+            throw XCTSkip("Set P3LF_Q82_AREA_DECOMPOSITION=1, P3LF_NECK_ASSETS and P3LF_Q82_CYCLE_LOG")
+        }
+        let (_, map) = try fixture(directory: URL(fileURLWithPath: assetsPath).appendingPathComponent("notes"),
+                                   shape: "notes", timeScaledTransport: true)
+        let lines = try String(contentsOfFile: cyclePath, encoding: .utf8).split(separator: "\n")
+        for second in [1, 2, 3, 4, 5] {
+            guard let line = lines.first(where: { $0.hasPrefix("Q82_CYCLE phase=charge second=\(second) ") }) else { continue }
+            let fields = line.split(separator: " ")
+            let regions = try XCTUnwrap(fields.first { $0.hasPrefix("regionFills=") })
+                .dropFirst("regionFills=".count).split(separator: ",").compactMap { Double($0) }
+            XCTAssertEqual(regions.count, map.regionCount)
+            let vertex = map.baseVertexFills(regions)
+            var totalLoss = 0.0, mixedLoss = 0.0, sameLoss = 0.0
+            var perRegion = [Double](repeating: 0.0, count: map.regionCount)
+            var entries: [(Int, Double)] = []
+            for (index, triangle) in map.mesh.triangles.enumerated() {
+                let directFill = regions[map.partition.triangleRegion[index]]
+                let smoothFill = triangle.reduce(0.0) { $0 + vertex[$1] } / 3.0
+                func area(_ fill: Double) -> Double {
+                    let a = map.mesh.rawPosition(triangle[0], fill: fill)
+                    let b = map.mesh.rawPosition(triangle[1], fill: fill)
+                    let c = map.mesh.rawPosition(triangle[2], fill: fill)
+                    return 0.5 * Vec2.cross(b - a, c - a)
+                }
+                let difference = area(directFill) - area(smoothFill)
+                totalLoss += difference
+                perRegion[map.partition.triangleRegion[index]] += difference
+                let labels = triangle.map { map.partition.labels[$0] }
+                if labels[0] == labels[1] && labels[1] == labels[2] {
+                    sameLoss += difference
+                } else {
+                    mixedLoss += difference
+                }
+                entries.append((index, difference))
+            }
+            let largest = entries.sorted { abs($0.1) > abs($1.1) }.prefix(8)
+                .map { "\($0.0):\($0.1)" }.joined(separator: ",")
+            let regional = perRegion.enumerated().sorted { abs($0.element) > abs($1.element) }.prefix(8)
+                .map { "\($0.offset):\($0.element)" }.joined(separator: ",")
+            print("Q82_AREA_DECOMPOSITION second=\(second) totalLoss=\(totalLoss) mixedLabelLoss=\(mixedLoss) sameLabelLoss=\(sameLoss) topTriangles=\(largest) topRegions=\(regional)")
+        }
+    }
+
+    func testQ82OmegaWidthTradeoffWhenRequested() throws {
+        guard ProcessInfo.processInfo.environment["P3LF_Q82_OMEGA_SWEEP"] == "1",
+              let assetsPath = ProcessInfo.processInfo.environment["P3LF_NECK_ASSETS"],
+              let cyclePath = ProcessInfo.processInfo.environment["P3LF_Q82_CYCLE_LOG"] else {
+            throw XCTSkip("Set P3LF_Q82_OMEGA_SWEEP=1, P3LF_NECK_ASSETS and P3LF_Q82_CYCLE_LOG")
+        }
+        let (asset, referenceMap) = try fixture(directory: URL(fileURLWithPath: assetsPath).appendingPathComponent("notes"),
+                                                shape: "notes", timeScaledTransport: true)
+        let registration = try WorldGasRegistration.make(file: JSONDecoder().decode(GasMeshFile.self,
+            from: JSONEncoder().encode(asset)))
+        let gasMap = P3FillMap(response: registration.response, softness: 50,
+                               ambientPressure: WorldGasSettings().ambientPressure, liquidVolume: 0)
+        let lines = try String(contentsOfFile: cyclePath, encoding: .utf8).split(separator: "\n")
+        for width in [0.5, 0.4, 0.3, 0.2, 0.1, 0.05] {
+            var parameters = referenceMap.parameters
+            parameters.omegaWidth = width
+            let partition = try P3LFPartition.make(mesh: referenceMap.mesh, parameters: parameters)
+            XCTAssertEqual(partition.labels, referenceMap.partition.labels)
+            XCTAssertEqual(partition.triangleRegion, referenceMap.partition.triangleRegion)
+            let map = try P3LocalFillMap(partition: partition, setting: referenceMap.setting,
+                                         parameters: parameters, variant: referenceMap.variant)
+            let originalSource = referenceMap.sourceWeights(referenceMap.nozzle)
+            let candidateSource = map.sourceWeights(map.nozzle)
+            let sourceDifference = zip(originalSource, candidateSource).map { abs($0.0 - $0.1) }.max() ?? 0
+            print("Q82_OMEGA_SOURCE width=\(width) maxNozzleSourceDifference=\(sourceDifference) sourceWeights=\(candidateSource.map { String($0) }.joined(separator: ","))")
+            for second in [1, 2, 3, 4, 5] {
+                guard let line = lines.first(where: { $0.hasPrefix("Q82_CYCLE phase=charge second=\(second) ") }) else { continue }
+                let fields = line.split(separator: " ")
+                let regions = try XCTUnwrap(fields.first { $0.hasPrefix("regionFills=") })
+                    .dropFirst("regionFills=".count).split(separator: ",").compactMap { Double($0) }
+                XCTAssertEqual(regions.count, map.regionCount)
+                let moles = try XCTUnwrap(Double(try XCTUnwrap(fields.first { $0.hasPrefix("moles=") })
+                    .dropFirst("moles=".count)))
+                // The original region allocation and its single-chamber target are fixed. This isolates the material
+                // partition-of-unity width from a new gas or transport solve.
+                let target = gasMap.state(moles: moles).targetArea
+                let triangles = map.materialTriangleFill(regions, target: target)
+                print("Q82_OMEGA width=\(width) second=\(second) delta=\(triangles.delta) adjacentFillJump=\(maxAdjacentTriangleFillDifference(triangles.fills, mesh: map.mesh)) residual=\(triangles.residualRelative)")
+            }
+        }
+    }
+
+    func testQ82NarrowOmegaPhysicalHalfSecondWhenRequested() throws {
+        guard ProcessInfo.processInfo.environment["P3LF_Q82_OMEGA_PHYSICAL"] == "1",
+              let assetsPath = ProcessInfo.processInfo.environment["P3LF_NECK_ASSETS"] else {
+            throw XCTSkip("Set P3LF_Q82_OMEGA_PHYSICAL=1 and P3LF_NECK_ASSETS")
+        }
+        let folder = URL(fileURLWithPath: assetsPath).appendingPathComponent("notes")
+        let (asset, baselineMap) = try fixture(directory: folder, shape: "notes", timeScaledTransport: true)
+        let materialOnly = ProcessInfo.processInfo.environment["P3LF_Q82_MATERIAL_ONLY"] == "1"
+        let (_, narrowMap) = try fixture(directory: folder, shape: "notes", timeScaledTransport: true,
+                                         omegaWidth: materialOnly ? nil : 0.2,
+                                         materialOmegaWidth: materialOnly ? 0.2 : nil)
+        XCTAssertEqual(baselineMap.partition.labels, narrowMap.partition.labels)
+        XCTAssertEqual(baselineMap.partition.triangleRegion, narrowMap.partition.triangleRegion)
+        let registration = try WorldGasRegistration.make(file: JSONDecoder().decode(GasMeshFile.self,
+            from: JSONEncoder().encode(asset)))
+        func makeWorld(map: P3LocalFillMap) throws -> World {
+            var kernel = try World2ProductProbe.makeKernel(asset: asset, latexMass: PhysicsSettings().latex.latexMass)
+            let geometry = try XCTUnwrap(kernel.reference.inflationReferenceGeometry)
+            let positions = geometry.positions(at: 0.05)
+            kernel.setFill(0.05)
+            kernel.updateActiveInflationReference(mode: .sharedGeometry)
+            kernel.state.positions = positions
+            kernel.state.previousPositions = positions
+            var configuration = WorldConfiguration()
+            configuration.diagnostics = .none
+            configuration.diagnostics.ledger = true
+            var world = try World(bodies: [kernel], configuration: configuration)
+            var gasSettings = WorldGasSettings()
+            gasSettings.majorChangeTransitionDuration = 10.0
+            gasSettings.overInflationRecoverySlider = 0
+            world.setGasSettings(gasSettings)
+            world.registerGas(body: 0, registration: registration, tied: true, molePath: true)
+            try world.enableLocalFill(map, body: 0)
+            world.gasRamp(body: 0, to: .standard)
+            return world
+        }
+        var baseline = try makeWorld(map: baselineMap)
+        var narrow = try makeWorld(map: narrowMap)
+        let handle: FileHandle? = {
+            guard let path = ProcessInfo.processInfo.environment["P3LF_Q82_OMEGA_PHYSICAL_LOG"],
+                  FileManager.default.createFile(atPath: path, contents: Data()) else { return nil }
+            return try? FileHandle(forWritingTo: URL(fileURLWithPath: path))
+        }()
+        defer { try? handle?.close() }
+        func record(_ line: String) {
+            print(line)
+            handle?.write(Data((line + "\n").utf8))
+            handle?.synchronizeFile()
+        }
+        var cumulativeInput = [0.0, 0.0], cumulativeDissipation = [0.0, 0.0]
+        record("Q82_OMEGA_PHYSICAL_BEGIN shape=notes widths=0.5,0.2 materialOnly=\(materialOnly) pieces=120 h=0.004166666666666667")
+        for piece in 1...120 {
+            guard case .committed(let referencePiece) = baseline.advanceSegment(h: 1.0 / 240.0, gravity: .zero,
+                                                                                  splitDepth: 0),
+                  case .committed(let candidatePiece) = narrow.advanceSegment(h: 1.0 / 240.0, gravity: .zero,
+                                                                               splitDepth: 0) else {
+                record("Q82_OMEGA_PHYSICAL_FAILED piece=\(piece)")
+                return XCTFail("Q82 omega physical candidate or reference failed at piece \(piece)")
+            }
+            cumulativeInput[0] += referencePiece.ledgerInput
+            cumulativeInput[1] += candidatePiece.ledgerInput
+            cumulativeDissipation[0] += referencePiece.ledgerDissipation
+            cumulativeDissipation[1] += candidatePiece.ledgerDissipation
+            if piece % 30 == 0 {
+                let worlds = [baseline, narrow]
+                var offsets: [Double] = []
+                var jumps: [Double] = []
+                for (index, world) in worlds.enumerated() {
+                    let map = index == 0 ? baselineMap : narrowMap
+                    let fills = try XCTUnwrap(world.localFills[0]).state.fill
+                    let moles = try XCTUnwrap(world.gas.cell(0)).moles
+                    let target = try XCTUnwrap(world.gas.cell(0)).map.state(moles: moles).targetArea
+                    let triangles = map.materialTriangleFill(fills, target: target)
+                    XCTAssertTrue(triangles.bracketOK && triangles.residualRelative <= 1e-12)
+                    offsets.append(triangles.delta)
+                    jumps.append(maxAdjacentTriangleFillDifference(triangles.fills, mesh: map.mesh))
+                }
+                let referencePositions = baseline.bodies[0].kernel.state.positions
+                let candidatePositions = narrow.bodies[0].kernel.state.positions
+                let boundaryDifference = (0..<baselineMap.mesh.boundaryCount)
+                    .map { (referencePositions[$0] - candidatePositions[$0]).length }.max() ?? 0
+                record("Q82_OMEGA_PHYSICAL piece=\(piece) baselineDelta=\(offsets[0]) narrowDelta=\(offsets[1]) baselineJump=\(jumps[0]) narrowJump=\(jumps[1]) maxBoundaryDifference=\(boundaryDifference) baselineInput=\(cumulativeInput[0]) narrowInput=\(cumulativeInput[1]) baselineDissipation=\(cumulativeDissipation[0]) narrowDissipation=\(cumulativeDissipation[1])")
+            }
+        }
+        record("Q82_OMEGA_PHYSICAL_END committedPieces=120")
     }
 
     func testRegionalFailureRollsBackWholeWorldSegment() throws {

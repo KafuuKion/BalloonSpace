@@ -106,7 +106,9 @@ struct WorldLocalTriangleFill {
 
 extension P3LocalFillMap {
     func materialTriangleFill(_ regions: [Double], target: Double) -> WorldLocalTriangleFill {
-        let vertex = baseVertexFills(regions)
+        let vertex = (q82MaterialOmega ?? partition.omega).map { entries in
+            entries.reduce(0.0) { $0 + $1.1 * regions[$1.0] }
+        }
         let baseline = mesh.triangles.map { ($0.reduce(0.0) { $0 + vertex[$1] }) / 3.0 }
         func bounded(_ f: Double) -> Double { min(max(f, 0.0), 1.0) }
         func area(_ shift: Double) -> Double {
