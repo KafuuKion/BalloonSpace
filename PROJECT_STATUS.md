@@ -1,5 +1,7 @@
 # BalloonSpace 项目状态
 
+2026-09-27N4显式App实验入口：`--world2-experimental-seed-deferral`只有与`--world2-authoritative-backend`同时提供才启用，初建候选与混气存档恢复均传到2.x固定场景的Q79/F1至F4实验路径；普通App及只观察候选的入口仍关闭。候选短门10/10通过。真实App画面、round持续窗口拖移、F1至F4触发链与性能尚未验收；证据`phase3-product-integration-2026-09-27/README.md`及`math/n4-app-explicit-flag-short.log`。
+
 2026-09-27Q82七形状首段账本短门：颈部链七形状各以外部资产开启局部充盈账本、登记局部地图、输入一次气体并提交首个1/240秒物理段；气量功与局部材料事件功均有限，过滤测试1/1、27.309秒。只证明首段可提交，LF12残差、完整循环、长轨迹和画面均未验。证据`phase3-product-integration-2026-09-27/Q82-LOCAL-LEDGER.md`及`math/q82-ledger-seven-shape-first-piece-short.log`。
 
 2026-09-27决策306：G连接画面验证暂用橡皮筋阻尼比0.9、激活长度1mm、贴住阻尼比0.9；现有显式双开关实验入口已使用这些值。真实App画面与完整长门继续验证，这不是2.0.0正式默认或G验收。登记于`docs/development-guide.md`，离屏对照原始数据在`phase3-product-integration-2026-09-27/README.md`的G参数两轮对照。

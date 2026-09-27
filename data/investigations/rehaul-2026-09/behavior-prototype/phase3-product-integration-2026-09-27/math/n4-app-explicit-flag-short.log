@@ -1,0 +1,46 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+[0/1] Planning build
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Emitting module BalloonSpaceTests
+[4/5] Compiling BalloonSpaceTests World2BackendCandidateTests.swift
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (4.85s)
+Test Suite 'Selected tests' started at 2026-09-27 20:02:00.765.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 20:02:00.772.
+Test Suite 'World2BackendCandidateTests' started at 2026-09-27 20:02:00.772.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateBirthGrabDisplayAndTruthfulArchive]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateBirthGrabDisplayAndTruthfulArchive]' passed (0.651 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateConsumesFrameCommandsAndAdmitsSafeDisplay]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateConsumesFrameCommandsAndAdmitsSafeDisplay]' passed (0.458 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRejectsIncompleteOrEarlyEditedStartupArchive]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRejectsIncompleteOrEarlyEditedStartupArchive]' passed (0.092 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRejectsUnsupportedConnectionWithoutSkippingIt]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRejectsUnsupportedConnectionWithoutSkippingIt]' passed (0.014 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRestoresMixedGasAfterFirstWindowTableWithoutDuplicatingStartupBalloon]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRestoresMixedGasAfterFirstWindowTableWithoutDuplicatingStartupBalloon]' passed (1.268 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateSnapshotReportsBalloonIDsMixedGasRetreatAndConnection]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateSnapshotReportsBalloonIDsMixedGasRetreatAndConnection]' passed (1.006 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateStopsAtomicallyWhenSnapshotReadbackFails]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateStopsAtomicallyWhenSnapshotReadbackFails]' passed (0.105 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateStopsOnlyWhenCrowdedBirthNeedsRecovery]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateStopsOnlyWhenCrowdedBirthNeedsRecovery]' passed (0.111 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testExperimentalConnectionArgumentRestoresConnectedStartupArchiveAndCandidateCommands]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testExperimentalConnectionArgumentRestoresConnectedStartupArchiveAndCandidateCommands]' passed (0.733 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testExperimentalSeedDeferralRequiresAuthority]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testExperimentalSeedDeferralRequiresAuthority]' passed (0.000 seconds).
+Test Suite 'World2BackendCandidateTests' passed at 2026-09-27 20:02:05.210.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 4.437 (4.439) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 20:02:05.210.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 4.437 (4.439) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 20:02:05.210.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 4.437 (4.445) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

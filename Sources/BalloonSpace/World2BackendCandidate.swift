@@ -15,6 +15,11 @@ final class World2BackendCandidate {
     static let launchArgument = "--world2-candidate-backend"
     static let authorityLaunchArgument = "--world2-authoritative-backend"
     static let experimentalConnectionsLaunchArgument = "--world2-experimental-connections"
+    static let experimentalSeedDeferralLaunchArgument = "--world2-experimental-seed-deferral"
+
+    static func experimentalSeedDeferralEnabled(arguments: [String]) -> Bool {
+        arguments.contains(authorityLaunchArgument) && arguments.contains(experimentalSeedDeferralLaunchArgument)
+    }
 
     static func experimentalConnectionTuning(arguments: [String]) -> World2FixedScene.ConnectionTuning? {
         guard arguments.contains(authorityLaunchArgument),
@@ -29,6 +34,7 @@ final class World2BackendCandidate {
     private let settings: PhysicsSettings
     private let assetsByShape: [BalloonShape: BalloonMeshAsset]
     private let connectionTuning: World2FixedScene.ConnectionTuning?
+    private let automaticSeedDeferralEnabled: Bool
     private var pendingInitialArchive: WorldPersistence.SavedWorld?
     private var startupRestoreCommandsToSkip = 0
     private(set) var fallbackReason: String?
@@ -36,10 +42,12 @@ final class World2BackendCandidate {
 
     init(assets: [BalloonMeshAsset], settings: PhysicsSettings,
          connectionTuning: World2FixedScene.ConnectionTuning? = nil,
+         automaticSeedDeferralEnabled: Bool = false,
          initialArchive: WorldPersistence.SavedWorld? = nil) {
         self.assets = assets
         self.settings = settings
         self.connectionTuning = connectionTuning
+        self.automaticSeedDeferralEnabled = automaticSeedDeferralEnabled
         pendingInitialArchive = initialArchive
         var catalog: [BalloonShape: BalloonMeshAsset] = [:]
         for asset in assets {
@@ -50,7 +58,8 @@ final class World2BackendCandidate {
         if initialArchive != nil { return }
         do {
             scene = try World2FixedScene(bodies: [], settings: settings, assets: assets,
-                                         connectionTuning: connectionTuning)
+                                         connectionTuning: connectionTuning,
+                                         automaticSeedDeferralEnabled: automaticSeedDeferralEnabled)
         } catch {
             fallbackReason = "2.x scene construction: \(error)"
         }
@@ -86,7 +95,8 @@ final class World2BackendCandidate {
             do {
                 scene = try WorldPersistence.restoredWorld2Scene(from: archive, assets: assets,
                                                                  settings: settings, obstacles: obstacles,
-                                                                 connectionTuning: connectionTuning)
+                                                                 connectionTuning: connectionTuning,
+                                                                 automaticSeedDeferralEnabled: automaticSeedDeferralEnabled)
                 pendingInitialArchive = nil
                 startupRestoreCommandsToSkip = archive.balloons.count
             } catch {

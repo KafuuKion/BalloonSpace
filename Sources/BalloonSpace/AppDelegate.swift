@@ -606,6 +606,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
         let connectionTuning = World2BackendCandidate.experimentalConnectionTuning(arguments: arguments)
+        let automaticSeedDeferralEnabled = World2BackendCandidate.experimentalSeedDeferralEnabled(arguments: arguments)
         let canRestore = (startupArchive?.connections.isEmpty ?? true) || connectionTuning != nil
         let initialArchive = authorityRequested && canRestore && !settingsStore.settings.resetCountOnLaunch
             && !(startupArchive?.balloons.isEmpty ?? true) ? startupArchive : nil
@@ -613,6 +614,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             && initialArchive?.connections.isEmpty == false
         world2BackendCandidate = World2BackendCandidate(assets: assets, settings: effectivePhysicsSettings,
                                                         connectionTuning: connectionTuning,
+                                                        automaticSeedDeferralEnabled: automaticSeedDeferralEnabled,
                                                         initialArchive: initialArchive)
         if let reason = world2BackendCandidate?.fallbackReason { NSLog("World2 candidate stopped: %@", reason) }
         world2AuthoritativeActive = authorityRequested && canRestore && world2BackendCandidate?.fallbackReason == nil

@@ -1,5 +1,7 @@
 # Claude Opus 5.5 2.x进展与中断恢复记录
 
+2026-09-27N4真实App实验开关：新启动参数`--world2-experimental-seed-deferral`须与`--world2-authoritative-backend`同用；新建候选及存档恢复均传入固定场景的Q79/F1至F4开关，默认仍关闭。候选定向10/10通过，日志`phase3-product-integration-2026-09-27/math/n4-app-explicit-flag-short.log`。真实App画面、round持续受载触发链与性能待验。
+
 2026-09-27Q82七形状首段账本增量：各自外部颈部链资产均能登记局部地图、一次进气并提交账本开启的第一个1/240秒物理段，气量功及局部材料事件功有限。定向测试1/1、27.309秒，日志`phase3-product-integration-2026-09-27/math/q82-ledger-seven-shape-first-piece-short.log`。这不代表LF12完整循环、残差界或画面通过。
 
 2026-09-27决策306：需求方允许G连接在显式2.x App实验入口先用`ζ_b=0.9`、激活长度1mm、贴住阻尼比0.9做画面验证，不设为2.0.0最终默认。离屏round对照已记录在产品集成README；真实App、绳珠、跨Space和释放重建仍待验。

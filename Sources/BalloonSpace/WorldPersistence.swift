@@ -251,7 +251,8 @@ final class WorldPersistence {
     /// A non-explicit retreat layer is restored with the spawned-behind return path, as in the 1.x archive path.
     static func restoredWorld2Scene(from saved: SavedWorld, assets: [BalloonMeshAsset],
                                     settings: PhysicsSettings, obstacles: ObstacleSnapshot = .empty,
-                                    connectionTuning: World2FixedScene.ConnectionTuning? = nil) throws -> World2FixedScene {
+                                    connectionTuning: World2FixedScene.ConnectionTuning? = nil,
+                                    automaticSeedDeferralEnabled: Bool = false) throws -> World2FixedScene {
         guard saved.connections.isEmpty || connectionTuning != nil else {
             throw World2ArchiveError.unsupported("connection restoration needs explicit G parameters")
         }
@@ -299,7 +300,8 @@ final class WorldPersistence {
             throw World2ArchiveError.unsupported("next gas is not registered")
         }
         let scene = try World2FixedScene(bodies: bodies, settings: settings, obstacles: obstacles,
-                                        assets: assets, nextGas: nextGas, connectionTuning: connectionTuning)
+                                        assets: assets, nextGas: nextGas, connectionTuning: connectionTuning,
+                                        automaticSeedDeferralEnabled: automaticSeedDeferralEnabled)
         if !saved.connections.isEmpty {
             let ids = bodies.map(\.id)
             let commands = connectionCommands(from: saved, ids: ids, windows: obstacles.windows)

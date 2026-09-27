@@ -5,6 +5,15 @@ import BalloonWorld2
 @testable import BalloonSpace
 
 final class World2BackendCandidateTests: XCTestCase {
+    func testExperimentalSeedDeferralRequiresAuthority() {
+        let authority = World2BackendCandidate.authorityLaunchArgument
+        let experimental = World2BackendCandidate.experimentalSeedDeferralLaunchArgument
+        XCTAssertFalse(World2BackendCandidate.experimentalSeedDeferralEnabled(arguments: []))
+        XCTAssertFalse(World2BackendCandidate.experimentalSeedDeferralEnabled(arguments: [experimental]))
+        XCTAssertFalse(World2BackendCandidate.experimentalSeedDeferralEnabled(arguments: [authority]))
+        XCTAssertTrue(World2BackendCandidate.experimentalSeedDeferralEnabled(arguments: [authority, experimental]))
+    }
+
     private func roundAsset() throws -> BalloonMeshAsset {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
@@ -45,6 +54,16 @@ final class World2BackendCandidateTests: XCTestCase {
                                        obstacles: obstacles, discontinuity: false)
         guard case let .frame(next, _) = continued else { return XCTFail("restored candidate did not continue") }
         XCTAssertEqual(next.bodies.map(\.id), [1])
+
+        let experimental = World2BackendCandidate(assets: [round], settings: settings,
+                                                  automaticSeedDeferralEnabled: true, initialArchive: archive)
+        let experimentalResume = experimental.step(realElapsed: 1.0 / 240.0, maxSubsteps: 4,
+                                                   commands: restore, obstacles: obstacles, discontinuity: false)
+        guard case let .frame(experimentalFrame, experimentalSnapshot) = experimentalResume else {
+            return XCTFail("explicit N4 experiment did not restore the complete 2.x archive")
+        }
+        XCTAssertEqual(experimentalFrame.bodies.map(\.id), [1])
+        XCTAssertEqual(experimentalSnapshot.balloons.map(\.id), [1])
     }
 
     func testExperimentalConnectionArgumentRestoresConnectedStartupArchiveAndCandidateCommands() throws {

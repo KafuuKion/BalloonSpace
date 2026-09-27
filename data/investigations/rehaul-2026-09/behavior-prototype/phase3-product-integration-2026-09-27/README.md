@@ -1,5 +1,9 @@
 # 2.x产品桥与C2/G、Q80集成检查点（2026-09-27）
 
+## N4自动让位的显式App实验入口
+
+`--world2-experimental-seed-deferral`只有与`--world2-authoritative-backend`同时提供时才生效。App新建2.x候选及从2.x存档恢复时都把该布尔值传到`World2FixedScene.automaticSeedDeferralEnabled`，因而现有Q79无解选对、F1至F4与有界后备档可以在真实App画面上试验；正常启动及只启动候选的入口继续关闭。`World2BackendCandidateTests`10/10通过，含参数单独出现不启用、混气存档恢复的显式入口及既有候选命令，原始日志`math/n4-app-explicit-flag-short.log`。本次未运行真实App画面、持续窗口拖移、F1至F4真实round触发链或实时性能门，不能视为N4产品验收。
+
 ## Q82局部充盈的气嘴、光标与均匀输入源
 
 当前Package实验沿用独立P3-D2b原型的本段源分组：皮肤漏气和非气嘴过充恢复先按均匀源分配，随后只允许一个气嘴或光标来源；自动充气、气嘴漏气、气嘴过充恢复及后续P3-D3的解结气嘴出流归气嘴源。预定充放气与按住充放气按所选位置归组。不同组相互抵消、气嘴和光标同时有非零输入时明确拒绝而不猜测顺序。光标从已提交真实物理网格的三角形映射到同一个材料点，落在球外时沿用气嘴回退。区域状态和气量仍随整段World提交或回滚。`World.setLocalFillPlacement`仅是显式实验入口，固定场景尚未把设置、光标命令或Q71映射接入，不能认为产品已有光标局部充气。
