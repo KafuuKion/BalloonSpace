@@ -873,10 +873,14 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         func vertexCheckpoint(phase: String, second: Int) throws -> [String: Any] {
             let cell = try XCTUnwrap(world.gas.cell(0))
             let fills = try XCTUnwrap(world.localFills[0]).state.fill
-            let positions = world.bodies[0].kernel.state.positions.prefix(asset.vertexCount)
+            let state = world.bodies[0].kernel.state
+            let positions = state.positions.prefix(asset.vertexCount)
             return ["phase": phase, "second": second, "moles": cell.moles,
                     "regionFills": fills,
-                    "vertices": positions.map { ["x": $0.x, "y": $0.y] }]
+                    "vertices": positions.map { ["x": $0.x, "y": $0.y] },
+                    "meshPositions": state.positions.map { ["x": $0.x, "y": $0.y] },
+                    "meshVelocities": state.velocities.map { ["x": $0.x, "y": $0.y] },
+                    "inverseMasses": state.inverseMasses]
         }
         var vertexCheckpoints: [[String: Any]] = []
         func writeVertexCheckpoints() throws {
