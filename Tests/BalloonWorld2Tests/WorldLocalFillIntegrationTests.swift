@@ -992,10 +992,13 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         let scale = PhysicsSettings().sizeScale(for: "notes")
         let ordinary = ProcessInfo.processInfo.environment["P3LF_Q82_ORDINARY_SNAPSHOT"] == "1"
         let noInput = ProcessInfo.processInfo.environment["P3LF_Q82_NO_INPUT_SNAPSHOT"] == "1"
+        let substeps = ProcessInfo.processInfo.environment["P3LF_Q82_SNAPSHOT_SUBSTEPS"].flatMap(Int.init) ?? 1
         let pieceCount = ProcessInfo.processInfo.environment["P3LF_Q82_SNAPSHOT_PIECES"].flatMap(Int.init) ?? 120
-        guard pieceCount == 1 || pieceCount == 60 || pieceCount == 120 else {
-            return XCTFail("P3LF_Q82_SNAPSHOT_PIECES must be 1, 60 or 120")
+        guard [1, 2, 4, 8, 16].contains(substeps),
+              substeps == 1 ? (pieceCount == 1 || pieceCount == 60 || pieceCount == 120) : (noInput && pieceCount == substeps) else {
+            return XCTFail("Use 1, 60 or 120 pieces with one substep, or no-input 2/4/8/16 pieces matching substeps")
         }
+        let h = 1.0 / (240.0 * Double(substeps))
         let (asset, map) = try fixture(directory: URL(fileURLWithPath: assetPath).appendingPathComponent("notes"),
                                        shape: "notes", timeScaledTransport: true, physicalScale: scale)
         var kernel = try World2ProductProbe.makeKernel(asset: asset, latexMass: PhysicsSettings().latex.latexMass)
@@ -1048,15 +1051,15 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
             record("Q82_MOMENTUM piece=\(piece) mass=\(mass) centerX=\(center.x) centerY=\(center.y) linearX=\(linear.x) linearY=\(linear.y) angular=\(angular) kinetic=\(kinetic) stored=\(stored)")
         }
         var snapshots: [[String: Any]] = [snapshot(piece: 0)]
-        record("Q82_PRODUCT_BEGIN shape=notes physicalScale=\(scale) path=\(ordinary ? "ordinary" : "local") input=\(noInput ? "none" : "gasRamp") startFill=0.05 pieces=\(pieceCount)")
+        record("Q82_PRODUCT_BEGIN shape=notes physicalScale=\(scale) path=\(ordinary ? "ordinary" : "local") input=\(noInput ? "none" : "gasRamp") startFill=0.05 pieces=\(pieceCount) substeps=\(substeps)")
         recordMomentum(piece: 0)
         if let initial = world.localFills[0]?.state.fill {
             let cell = try XCTUnwrap(world.gas.cell(0))
             let triangles = map.materialTriangleFill(initial, target: cell.map.state(moles: cell.moles).targetArea)
             record("Q82_INITIAL minFill=\(initial.min() ?? .nan) maxFill=\(initial.max() ?? .nan) triangleDelta=\(triangles.delta)")
-            if pieceCount == 1 && noInput {
+            if pieceCount == substeps && noInput {
                 let target = cell.map.state(moles: cell.moles).targetArea
-                let segment = P3LFSegment(targetArea: target, h: 1.0 / 240.0, mode: .rest)
+                let segment = P3LFSegment(targetArea: target, h: h, mode: .rest)
                 switch map.allocate(try XCTUnwrap(world.localFills[0]).state, segment, diagnostics: true) {
                 case .success((let next, let allocation)):
                     record("Q82_REST_ALLOC minFill=\(next.fill.min() ?? .nan) maxFill=\(next.fill.max() ?? .nan) dissipation=\(allocation.dissipation) release=\(allocation.release) transportDissipation=\(allocation.transportDissipation) quickCheck=\(allocation.quickCheckHit) residual=\(allocation.residualRelative)")
@@ -1065,14 +1068,20 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                 }
             }
         }
+        var cumulativeInput = 0.0
+        var cumulativeDissipation = 0.0
+        var cumulativeLocalEvent = 0.0
         for piece in 1...pieceCount {
-            guard case .committed(let diagnostic) = world.advanceSegment(h: 1.0 / 240.0,
+            guard case .committed(let diagnostic) = world.advanceSegment(h: h,
                                                                           gravity: .zero,
                                                                           splitDepth: 0) else {
                 record("Q82_PRODUCT_FAILED piece=\(piece)")
                 return XCTFail("Q82 product-size physical step failed at \(piece)")
             }
-            if piece == 1 || piece == 60 || piece == 120 {
+            cumulativeInput += diagnostic.ledgerInput
+            cumulativeDissipation += diagnostic.ledgerDissipation
+            cumulativeLocalEvent += diagnostic.localFillEventWork
+            if piece == 1 || piece == 60 || piece == 120 || piece == pieceCount {
                 recordMomentum(piece: piece)
                 let cell = try XCTUnwrap(world.gas.cell(0))
                 if let fills = world.localFills[0]?.state.fill {
@@ -1086,6 +1095,7 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                 snapshots.append(snapshot(piece: piece))
             }
         }
+        record("Q82_PRODUCT_LEDGER pieces=\(pieceCount) cumulativeInput=\(cumulativeInput) cumulativeDissipation=\(cumulativeDissipation) cumulativeLocalEvent=\(cumulativeLocalEvent)")
         if let path = ProcessInfo.processInfo.environment["P3LF_Q82_PRODUCT_VERTEX_LOG"] {
             let data = try JSONSerialization.data(withJSONObject: ["shape": "notes", "scale": scale,
                                                              "boundaryCount": asset.vertexCount, "frames": snapshots],

@@ -2,7 +2,9 @@
 
 ## 2026-09-28凌晨实时补充
 
-当前本地高难分支在继续，最新已提交检查点为`b5af610`，接手须先核对HEAD与未提交状态。Q82新发现：notes瘪态、无进气无重力的第一物理步，局部区域fill从全域0.05重新分到0.025895至0.500081，材料参考事件功及账本输入0.002668639J，储能从2.385147e-6J升至0.002789135J，产生动能和角动量；普通均匀材料路径无此输入。直接`.rest`分配的区域fill与World提交一致，原始`math/q82-initial-{local-no-input,ordinary-no-input,rest-alloc}-{progress,xctest}.log`及`Q82-TRANSPORT-TIME-SCALING.md`。因此先前「无进气」不能解释成没有输入功；需要核查初始区域状态、第一段材料参考突变和事件功账本，不要直接放宽LF12或默认启用Q82。完整充放气循环仍在写`math/q82-notes-full-cycle-{progress,xctest}.log`，目前已到放气第8秒；用`scripts/q82_cycle_summary.py`待`Q82_CYCLE_END`后汇总，绝不能把XCTest成功当作正式LF12证书。脚本、测试补充及完成日志尚未全部提交，不要清理工作树。
+最新无进气首帧细分证据：同一1/240秒按1、2、4、8、16子步计算，区域终点最大fill约0.5006持续存在，角动量从2.600165e-7降至5.114926e-9kg·m²/s，账本残差比从18.347%逐档降至0.586%。这是材料参考重分配与离散误差的区分证据，不是LF12完整循环合格。五组各1/1，原始`math/q82-no-input-ledger-{1,2,4,8,16}-{progress,xctest}.log`、处理脚本和汇总均在产品集成证据目录。Q82是否改变出生时初始区域状态仍待完整循环与可见形态对照，不能凭本短帧裁决。
+
+当前本地高难分支在继续，接手须先核对HEAD与未提交状态。Q82新发现：notes瘪态、无进气无重力的第一物理步，局部区域fill从全域0.05重新分到0.025895至0.500081，材料参考事件功及账本输入0.002668639J，储能从2.385147e-6J升至0.002789135J，产生动能和角动量；普通均匀材料路径无此输入。直接`.rest`分配的区域fill与World提交一致，原始`math/q82-initial-{local-no-input,ordinary-no-input,rest-alloc}-{progress,xctest}.log`及`Q82-TRANSPORT-TIME-SCALING.md`。因此先前「无进气」不能解释成没有输入功；需要核查初始区域状态、第一段材料参考突变和事件功账本，不要直接放宽LF12或默认启用Q82。完整充放气循环仍在写`math/q82-notes-full-cycle-{progress,xctest}.log`；用`scripts/q82_cycle_summary.py`待`Q82_CYCLE_END`后汇总，绝不能把XCTest成功当作正式LF12证书。进行中测试的日志未全部提交，不要清理工作树。
 
 N4真实round双窗12mm/帧×8帧现已全部提交，1/1、1996.354秒，但仅普通拆段，额外F1、Q79重试、F2冻结、F3暂缓、F4恢复及有界提交均为0。20mm/帧×8帧正在后台，日志`math/n4-real-round-20mm-{progress,xctest}.log`；当前第2帧已提交，继续按`N4_REAL`逐帧结果判断。不要中断测试。12mm日志与文档尚待本地提交。
 
