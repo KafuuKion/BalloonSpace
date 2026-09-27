@@ -317,10 +317,11 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         }
     }
 
-    private func world(asset: BalloonMeshAsset) throws -> World {
+    private func world(asset: BalloonMeshAsset, ledger: Bool = false) throws -> World {
         let kernel = try World2ProductProbe.makeKernel(asset: asset, latexMass: PhysicsSettings().latex.latexMass)
         var configuration = WorldConfiguration()
         configuration.diagnostics = .none
+        configuration.diagnostics.ledger = ledger
         var world = try World(bodies: [kernel], configuration: configuration)
         var gas = WorldGasSettings()
         gas.singlePuffSmoothingDuration = 0
@@ -405,6 +406,62 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         let persisted = try XCTUnwrap(regional.localFills[0]).state
         XCTAssertEqual(persisted.fill.count, map.regionCount)
         XCTAssertTrue(persisted.fill.allSatisfy(\.isFinite))
+    }
+
+    func testOptInNotesLocalFillBooksMoleAndReferenceWork() throws {
+        let (asset, map) = try fixture()
+        var world = try world(asset: asset, ledger: true)
+        try world.enableLocalFill(map, body: 0)
+        let before = world
+        func kinetic(_ value: World) -> Double {
+            value.bodies.reduce(0.0) { total, body in
+                let state = body.kernel.state
+                return total + state.velocities.indices.reduce(0.0) { sum, i in
+                    let inverseMass = state.inverseMasses[i]
+                    return sum + (inverseMass > 0.0 ? 0.5 * state.velocities[i].lengthSquared / inverseMass : 0.0)
+                }
+            }
+        }
+        let startStored = before.storedEnergy(positions: before.bodies.map(\.kernel.state.positions))
+        let startKinetic = kinetic(before)
+        world.gasInflateOnce(body: 0)
+        guard case .committed(let piece) = world.advanceSegment(h: 1.0 / 240.0, gravity: .zero, splitDepth: 0) else {
+            return XCTFail("Q82 ledger segment did not commit")
+        }
+        XCTAssertTrue(piece.gasInputWork.isFinite)
+        XCTAssertTrue(piece.localFillEventWork.isFinite)
+        XCTAssertTrue(piece.ledgerInput.isFinite)
+        XCTAssertEqual(piece.gas?.gasInputWork ?? .nan, piece.gasInputWork, accuracy: 1e-12)
+        XCTAssertGreaterThan(world.gas.cell(0)!.moles, before.gas.cell(0)!.moles)
+        let endStored = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
+        let residual = kinetic(world) - startKinetic + endStored - startStored
+            + piece.ledgerDissipation - piece.ledgerInput
+        let rowMagnitude = abs(kinetic(world) - startKinetic) + abs(endStored - startStored)
+            + abs(piece.ledgerDissipation) + abs(piece.ledgerInput)
+        XCTAssertTrue(residual.isFinite)
+        var ordinary = try self.world(asset: asset, ledger: true)
+        let ordinaryStart = ordinary
+        let ordinaryStartStored = ordinaryStart.storedEnergy(positions: ordinaryStart.bodies.map(\.kernel.state.positions))
+        ordinary.gasInflateOnce(body: 0)
+        guard case .committed(let ordinaryPiece) = ordinary.advanceSegment(h: 1.0 / 240.0, gravity: .zero, splitDepth: 0) else {
+            return XCTFail("ordinary ledger baseline did not commit")
+        }
+        let ordinaryEndStored = ordinary.storedEnergy(positions: ordinary.bodies.map(\.kernel.state.positions))
+        let ordinaryResidual = kinetic(ordinary) - kinetic(ordinaryStart) + ordinaryEndStored - ordinaryStartStored
+            + ordinaryPiece.ledgerDissipation - ordinaryPiece.ledgerInput
+        let ordinaryMagnitude = abs(kinetic(ordinary) - kinetic(ordinaryStart))
+            + abs(ordinaryEndStored - ordinaryStartStored) + abs(ordinaryPiece.ledgerDissipation)
+            + abs(ordinaryPiece.ledgerInput)
+        var idle = try self.world(asset: asset, ledger: true)
+        let idleStart = idle
+        let idleStartStored = idleStart.storedEnergy(positions: idleStart.bodies.map(\.kernel.state.positions))
+        guard case .committed(let idlePiece) = idle.advanceSegment(h: 1.0 / 240.0, gravity: .zero, splitDepth: 0) else {
+            return XCTFail("idle ledger baseline did not commit")
+        }
+        let idleResidual = kinetic(idle) - kinetic(idleStart)
+            + idle.storedEnergy(positions: idle.bodies.map(\.kernel.state.positions)) - idleStartStored
+            + idlePiece.ledgerDissipation - idlePiece.ledgerInput
+        print("Q82_LEDGER mole=\(piece.gasInputWork) event=\(piece.localFillEventWork) input=\(piece.ledgerInput) residual=\(residual) ratio=\(abs(residual) / max(rowMagnitude, 1e-30)) ordinaryResidual=\(ordinaryResidual) ordinaryRatio=\(abs(ordinaryResidual) / max(ordinaryMagnitude, 1e-30)) idleResidual=\(idleResidual)")
     }
 
     func testRegionalFailureRollsBackWholeWorldSegment() throws {

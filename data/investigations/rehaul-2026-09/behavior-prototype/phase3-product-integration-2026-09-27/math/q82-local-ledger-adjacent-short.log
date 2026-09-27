@@ -1,0 +1,26 @@
+COMMAND: /usr/bin/time -p env CLANG_MODULE_CACHE_PATH=/private/tmp/balloon-q82-ledger-clang SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/balloon-q82-ledger-spm swift test --disable-sandbox --jobs 2 --scratch-path /private/tmp/balloon-q82-ledger-build --filter WorldLocalFillIntegrationTests/(testOptInNotesLocalFillBooksMoleAndReferenceWork|testOptInNotesLocalFillCommitsWithGasAndKeepsDefaultOff)
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.12s)
+Test Suite 'Selected tests' started at 2026-09-27 19:24:31.578.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 19:24:31.582.
+Test Suite 'WorldLocalFillIntegrationTests' started at 2026-09-27 19:24:31.582.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillBooksMoleAndReferenceWork]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillBooksMoleAndReferenceWork]' passed (0.517 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillCommitsWithGasAndKeepsDefaultOff]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillCommitsWithGasAndKeepsDefaultOff]' passed (0.341 seconds).
+Test Suite 'WorldLocalFillIntegrationTests' passed at 2026-09-27 19:24:32.440.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.858 (0.859) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 19:24:32.440.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.858 (0.859) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 19:24:32.441.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.858 (0.863) seconds
+Q82_LEDGER mole=3.959448294313216e-10 event=3.076466583274052e-07 input=3.0804260315683653e-07 residual=-0.0003028983814560842 ratio=0.899057101370151 ordinaryResidual=-0.0003030067650621877 ordinaryRatio=0.8993340343861672 idleResidual=-0.0003030095235747918
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
+real 2.29
+user 1.15
+sys 0.60
+COMMAND_EXIT_CODE=0

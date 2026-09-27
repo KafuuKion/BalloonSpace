@@ -139,10 +139,96 @@ extension P3LocalFillMap {
 enum WorldLocalFillError: Error, Equatable {
     case invalidBody
     case missingGas
-    case unsupportedLedger
     case incompatibleMesh
     case incompatibleArea
+    case invalidLedgerReference
 }
+
+struct WorldLocalFillWork {
+    var gas = 0.0
+    var event = 0.0
+}
+
+#if BALLOON_PRODUCT_LOCAL_FILL
+extension World {
+    /// Evaluate only the conservative body terms that move with the local material reference at fixed accepted x.
+    private func localFillPotential(body b: Int, moles: Double, regions: [Double],
+                                    positions: [Vec2], h: Double) throws -> Double {
+        guard let local = localFills[b], let gasCell = gas.cell(b),
+              regions.count == local.map.regionCount else { throw WorldLocalFillError.invalidLedgerReference }
+        let fillMap = pieceMap(b)
+        let target = fillMap.state(moles: moles).targetArea
+        let triangles = local.map.materialTriangleFill(regions, target: target)
+        guard triangles.bracketOK, triangles.residualRelative <= 1e-12 else {
+            throw WorldLocalFillError.invalidLedgerReference
+        }
+        var probe = bodies[b].kernel
+        probe.setGrab(nil)
+        probe.setFill(fillMap.fill(forMoles: moles))
+        try probe.setLocalInflationTriangleFills(triangles.fills, mode: configuration.inflationReferenceMode)
+        if softness[b].value != 50.0 || softness[b].frozenMix > 0.0 {
+            probe.configureSoftness(materialScale: softness[b].materialScale, frozenMix: softness[b].frozenMix,
+                                    snapshot: softness[b].snapshot, gasAreaGoal: target)
+        }
+        var dofByParticle = Array(repeating: -1, count: probe.state.positions.count)
+        var dofCount = 0
+        for particle in dofByParticle.indices where probe.state.inverseMasses[particle] > 0.0 {
+            dofByParticle[particle] = dofCount
+            dofCount += 2
+        }
+        let energy = probe.makeGlobalEnergySystem(
+            positions: positions, inertialTarget: positions, substepStart: positions, h: h,
+            dofByParticle: dofByParticle, dofCount: dofCount,
+            areaCoupling: configuration.areaCoupling, selfContact: .disabled, selfContactKappas: nil,
+            shapeEnergy: configuration.shapeEnergy, includeDrag: false
+        ).energy
+        guard gasCell.onMolePath, energy.isFinite else { throw WorldLocalFillError.invalidLedgerReference }
+        return energy
+    }
+
+    /// Decision 277's end-point mole derivative follows (n0,d0)->(n1,d0), where d=f-Phi(n).
+    /// The remaining (n1,d0)->(n1,d1) material-reference jump is booked exactly at the accepted x1.
+    func localFillInputWork(from start: World, x1: [[Vec2]], h: Double,
+                            inputs: [WorldGasPieceInput?], bodyIndices: [Int]? = nil) throws -> WorldLocalFillWork {
+        var result = WorldLocalFillWork()
+        for b in bodyIndices ?? Array(bodies.indices) {
+            guard let prior = start.localFills[b], let current = localFills[b],
+                  let priorGas = start.gas.cell(b) else { continue }
+            let n0 = priorGas.moles
+            let n1 = n0 + (inputs[b]?.total ?? 0.0)
+            guard n0.isFinite, n1.isFinite, n0 > 0.0, n1 > 0.0,
+                  prior.state.fill.count == current.map.regionCount,
+                  current.state.fill.count == current.map.regionCount else {
+                throw WorldLocalFillError.invalidLedgerReference
+            }
+            let phi0 = priorGas.map.fill(forMoles: n0)
+            let offset = prior.state.fill.map { $0 - phi0 }
+            func fixedRegions(_ n: Double) -> [Double] {
+                let phi = pieceMap(b).fill(forMoles: n)
+                return offset.map { min(max(phi + $0, 0.0), 1.0) }
+            }
+            let fixedAtEnd = fixedRegions(n1)
+            let endEnergy = try localFillPotential(body: b, moles: n1, regions: fixedAtEnd,
+                                                   positions: x1[b], h: h)
+            if n1 != n0 {
+                let d = (n1 > n0 ? 1.0 : -1.0)
+                    * min(World.moleDerivativeStep * priorGas.standardMoles, 0.5 * abs(n1 - n0))
+                let e2 = try localFillPotential(body: b, moles: n1 - d, regions: fixedRegions(n1 - d),
+                                                positions: x1[b], h: h)
+                let e3 = try localFillPotential(body: b, moles: n1 - 2.0 * d, regions: fixedRegions(n1 - 2.0 * d),
+                                                positions: x1[b], h: h)
+                result.gas += (3.0 * (endEnergy - e2) - (e2 - e3)) / (2.0 * d) * (n1 - n0)
+            }
+            if current.state.fill != fixedAtEnd {
+                let committedEnergy = try localFillPotential(body: b, moles: n1, regions: current.state.fill,
+                                                               positions: x1[b], h: h)
+                result.event += committedEnergy - endEnergy
+            }
+        }
+        return result
+    }
+}
+#endif
 
 extension World {
     /// Opt-in for the local-fill integration gate. Product scenes do not call this until regional flow, local reference
@@ -150,7 +236,6 @@ extension World {
     mutating func enableLocalFill(_ map: P3LocalFillMap, body: Int) throws {
         guard bodies.indices.contains(body), localFills[body] == nil else { throw WorldLocalFillError.invalidBody }
         guard let cell = gas.cell(body), cell.liquidVolume == 0 else { throw WorldLocalFillError.missingGas }
-        guard !configuration.diagnostics.ledger else { throw WorldLocalFillError.unsupportedLedger }
         let kernel = bodies[body].kernel
         guard let geometry = kernel.reference.inflationReferenceGeometry,
               map.mesh.vertexCount == kernel.state.positions.count,
@@ -166,8 +251,17 @@ extension World {
         guard target.isFinite, target > 0, abs(area - target) <= target * 1e-6 else {
             throw WorldLocalFillError.incompatibleArea
         }
+        let initialState = map.uniformState(fill: fill)
+        let initialTriangles = map.materialTriangleFill(initialState.fill, target: target)
+        guard initialTriangles.bracketOK, initialTriangles.residualRelative <= 1e-12 else {
+            throw WorldLocalFillError.invalidLedgerReference
+        }
+        var localKernel = bodies[body].kernel
+        try localKernel.setLocalInflationTriangleFills(initialTriangles.fills,
+                                                        mode: configuration.inflationReferenceMode)
+        setLocalFillInitialKernel(localKernel, body: body)
         let slider = 50.0
-        localFills[body] = WorldLocalFillCell(map: map, state: map.uniformState(fill: fill),
+        localFills[body] = WorldLocalFillCell(map: map, state: initialState,
                                               baseNeckMultiplier: map.setting.neckMultiplier,
                                               appliedNeckSlider: slider, appliedGlobalSoftness: softness[body].value)
     }

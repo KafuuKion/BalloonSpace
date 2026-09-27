@@ -1,0 +1,24 @@
+COMMAND: /usr/bin/time -p env P3LF_NECK_ASSETS=~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/assets CLANG_MODULE_CACHE_PATH=/private/tmp/balloon-q82-ledger-clang SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/balloon-q82-ledger-spm swift test --disable-sandbox --jobs 2 --scratch-path /private/tmp/balloon-q82-ledger-build --filter WorldLocalFillIntegrationTests/testExternalNeckChainAssetsOptInWhenProvided
+[0/1] Planning build
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.21s)
+Test Suite 'Selected tests' started at 2026-09-27 19:25:47.417.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 19:25:47.421.
+Test Suite 'WorldLocalFillIntegrationTests' started at 2026-09-27 19:25:47.421.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testExternalNeckChainAssetsOptInWhenProvided]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testExternalNeckChainAssetsOptInWhenProvided]' passed (16.405 seconds).
+Test Suite 'WorldLocalFillIntegrationTests' passed at 2026-09-27 19:26:03.826.
+	 Executed 1 test, with 0 failures (0 unexpected) in 16.405 (16.406) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 19:26:03.826.
+	 Executed 1 test, with 0 failures (0 unexpected) in 16.405 (16.406) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 19:26:03.826.
+	 Executed 1 test, with 0 failures (0 unexpected) in 16.405 (16.409) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
+real 19.49
+user 16.79
+sys 1.20
+COMMAND_EXIT_CODE=0

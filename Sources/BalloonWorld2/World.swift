@@ -1315,6 +1315,8 @@ struct WorldSegmentDiagnostic {
     /// End-point input work (dE/du)(x1; u1).(u1 - u0) of the fill (gas input) and of the grab target (hand), u0 being the
     /// inputs committed by the previous piece (`World.inputWork`); positive when the input does positive work on the bodies.
     var gasInputWork: Double = 0.0
+    /// Q82 exact material-reference work from regional redistribution at fixed end moles and accepted positions.
+    var localFillEventWork: Double = 0.0
     /// P3-F end-point potential change at fixed accepted positions and moles, new softness minus previous softness.
     var softnessChangeWork: Double = 0.0
     /// Work of the piece-start frozen uniform nozzle force and of the jet air field (P3-D3); zero without a jet.
@@ -1393,6 +1395,7 @@ struct WorldIslandEnergyRow {
     var fillInputWork: Double
     var handWork: Double
     var gasMoleWork: Double = 0.0
+    var localFillEventWork: Double = 0.0
     var mediumChangeWork: Double = 0.0
     var gravityWork: Double = 0.0
     var jetWork: Double = 0.0
@@ -1413,9 +1416,10 @@ struct WorldIslandEnergyRow {
 
     /// One island owns every booked input row; cross-body stored terms follow the ascending-island prefix convention.
     var ledgerInput: Double {
-        externalWork + frictionInputWork + resampleEnergy + admissionEnergy + releaseEnergy
+        let ordinary = externalWork + frictionInputWork + resampleEnergy + admissionEnergy + releaseEnergy
             + separationAdmission + separationRelease + fillInputWork + gasMoleWork + mediumChangeWork
             + softnessChangeWork + handWork + jetWork + separationDriveWork + massOutflowKinetic + recoveryEnergy
+        return localFillEventWork == 0.0 ? ordinary : ordinary + localFillEventWork
     }
 
     var ledgerDissipation: Double {
@@ -5653,11 +5657,30 @@ struct World {
             islandEnergy[row].frictionInputWork = trial.frictionInputWork(
                 friction, x1: x, external: frames1, h: h, bodyIndices: group)
         }
-        let gasWork = diagnostics.ledger ? trial.gasInputWork(x1: x, h: h, inputs: gasPiece) : .nan
+        let ordinaryGasWork = diagnostics.ledger ? trial.gasInputWork(x1: x, h: h, inputs: gasPiece) : .nan
+        #if BALLOON_PRODUCT_LOCAL_FILL
+        var regionalWork = WorldLocalFillWork()
+        if diagnostics.ledger {
+            do { regionalWork = try trial.localFillInputWork(from: self, x1: x, h: h, inputs: gasPiece) }
+            catch { return localFillFailure() }
+        }
+        let gasWork = diagnostics.ledger
+            ? (regionalWork.gas == 0.0 ? ordinaryGasWork : ordinaryGasWork + regionalWork.gas) : .nan
+        #else
+        let gasWork = ordinaryGasWork
+        #endif
         for row in islandEnergy.indices {
             let group = islandEnergy[row].bodies
             islandEnergy[row].gasMoleWork = trial.gasInputWork(x1: x, h: h, inputs: gasPiece,
                                                                 bodyIndices: group)
+            #if BALLOON_PRODUCT_LOCAL_FILL
+            do {
+                let part = try trial.localFillInputWork(from: self, x1: x, h: h, inputs: gasPiece,
+                                                       bodyIndices: group)
+                if part.gas != 0.0 { islandEnergy[row].gasMoleWork += part.gas }
+                islandEnergy[row].localFillEventWork = part.event
+            } catch { return localFillFailure() }
+            #endif
             islandEnergy[row].jetWork = islandEnergy[row].jetAirWork + jetTerms.reduce(0.0) {
                 $0 + (group.contains($1.body) ? $1.work(start: x0[$1.body], end: x[$1.body]) : 0.0)
             }
@@ -5850,6 +5873,9 @@ struct World {
         diagnostic.fills = inputStartFills
         diagnostic.grabTargets = inputStartGrabs.map { $0?.target }
         diagnostic.gasInputWork = inputWork.gas
+        #if BALLOON_PRODUCT_LOCAL_FILL
+        if diagnostics.ledger { diagnostic.localFillEventWork = regionalWork.event }
+        #endif
         diagnostic.softnessChangeWork = softnessWork
         diagnostic.handWork = inputWork.hand
         if let handRecord { handRecord.apply(to: &diagnostic) }
@@ -8383,6 +8409,13 @@ extension World {
         (body < gasPieceMaps.count ? gasPieceMaps[body] : nil) ?? gas.cell(body)!.map
     }
 
+    #if BALLOON_PRODUCT_LOCAL_FILL
+    /// The local-fill opt-in installs its start reference at the registration boundary before any ledger step.
+    mutating func setLocalFillInitialKernel(_ kernel: Kernel, body: Int) {
+        bodies[body].kernel = kernel
+    }
+    #endif
+
     /// Stored energy of one body at `positions` with the Kernel fill `fill` (the storedEnergy terms that move with the
     /// fill: shared-cavity row and material energy; start = target = positions, so inertia, drag and D_mat vanish).
     func storedBodyPotential(body b: Int, fill: Double, positions: [Vec2], h: Double, gasMoles: Double? = nil) -> Double {
@@ -8424,6 +8457,9 @@ extension World {
         var work = 0.0
         for b in bodyIndices ?? Array(bodies.indices) {
             guard let input = inputs[b], input.total != 0, let cell = gas.cell(b) else { continue }
+            #if BALLOON_PRODUCT_LOCAL_FILL
+            if localFills[b] != nil { continue }
+            #endif
             let n0 = cell.moles, n1 = n0 + input.total
             let d = (n1 > n0 ? 1.0 : -1.0) * min(World.moleDerivativeStep * cell.standardMoles, 0.5 * abs(n1 - n0))
             let map = pieceMap(b)
@@ -8663,8 +8699,9 @@ extension WorldSegmentDiagnostic {
         // Phase 3 H: the separation drive's work (only when a drive term acted, so every earlier piece is bitwise unchanged).
         let driven = separationDrives > 0 ? input + separationDriveWork : input
         let recovered = recoveredBody != nil ? driven + recoveryEnergy : driven
-        return connectionSwitchEnergy == 0.0 && bandWork == 0.0 && bindTargetWork == 0.0
+        let ordinary = connectionSwitchEnergy == 0.0 && bandWork == 0.0 && bindTargetWork == 0.0
             ? recovered : recovered + connectionSwitchEnergy + bandWork + bindTargetWork
+        return localFillEventWork == 0.0 ? ordinary : ordinary + localFillEventWork
     }
 
     /// Every dissipation row of the piece (J, >= 0): air drag (`dragDissipation`: the decision 270 part and, from the
