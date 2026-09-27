@@ -1,5 +1,7 @@
 # Claude Opus 5.5 2.x进展与中断恢复记录
 
+2026-09-28Q82显式三角面积二次式与旧求根做七形状短等价门1/1、15.073秒：区域fill均匀近0、0.5、近1及非均匀，含低中高目标面积，两个算法fill/平移差≤2e-10、面积残差≤1e-12。原始`math/q82-quadratic-root-equivalence-short.log`，仍默认旧求根。N4真实round双窗17.5mm/帧8帧不交错对照终点8/8、XCTest1/1、7953.219秒，末帧F1额外拆分36次，Q79/F2/F3/F4均未触发、两窗接触ID保持，输入窗间隙4.522493mm；旧二进制无连续边入窗/角落包含读数，不是无穿透证书。原始`math/n4-real-round-17p5mm-no-overlap-retry-{progress,xctest}.log`。本轮四条长门全部到终点，结论见产品集成README。
+
 2026-09-28Q82材料斜率瓶颈的首轮优化仅在显式`P3LF_Q82_FAST_TRIANGLE_ROOT=1`启用：三角三态路径每半段的有符号面积可预计算为二次式，目标面积二分仍保留原次数和区域映射。真实notes首个充气段短门1/1，44区材料斜率CPU14.275120→2.279560秒；求根87次墙钟14.709138→2.108624秒，首段材料事件功仅差约2.03e-14J，账本比仍约9.248%并超5%。原始`math/q82-world-feedback-quadratic-root-oneframe-short.log`；全形状与夹点等价门待短测试，不可改默认或宣称产品性能通过。
 
 2026-09-28Q82热启动有界反馈真实notes充气前60段全提交，XCTest1/1、991.069秒；第60段累计材料事件功0.010707983J、账本残差0.001962784J、行幅0.037293870J，比5.263020%，超过5%。逐三角平移0.007327910、相对面积残差0。它只覆盖最初0.25秒，且夹具仅断言提交数，不断言5%账本，不能称LF12或产品通过。旧黏性加已提交起点种子回退的24秒循环再次在放气第2359段`seedTriangleInfeasible`失败，XCTest1项失败、8151.207秒，原种子回退没有帮助该真实尾段。原始两组`math/q82-world-feedback-homotopy-60-{progress,xctest}.log`、`math/q82-notes-seed-retry-full-cycle-{progress,xctest}.log`及限制见产品集成README。Q82默认关闭。

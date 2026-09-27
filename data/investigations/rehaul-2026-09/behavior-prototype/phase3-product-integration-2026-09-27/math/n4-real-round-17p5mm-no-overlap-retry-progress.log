@@ -1,0 +1,10 @@
+N4_REAL_BEGIN stepMM=17.5 frameCount=8 maxSqueeze=100 retreat=false
+N4_REAL frame=1 result=committed segments=2 splits=1 extraF1=0 q79Retries=0 f2FrozenIslands=0 f4Recoveries=0 windowDeferrals=0 bounded=0 contacts=[10, 20] centroid=Vector2(x: 0.2694681350031424, y: -0.26653395455907025)
+N4_REAL frame=2 result=committed segments=3 splits=2 extraF1=0 q79Retries=0 f2FrozenIslands=0 f4Recoveries=0 windowDeferrals=0 bounded=0 contacts=[10, 20] centroid=Vector2(x: 0.2694622051394363, y: -0.26704411528410626)
+N4_REAL frame=3 result=committed segments=2 splits=1 extraF1=0 q79Retries=0 f2FrozenIslands=0 f4Recoveries=0 windowDeferrals=0 bounded=0 contacts=[10, 20] centroid=Vector2(x: 0.26949323852315493, y: -0.26801279851398574)
+N4_REAL frame=4 result=committed segments=4 splits=3 extraF1=0 q79Retries=0 f2FrozenIslands=0 f4Recoveries=0 windowDeferrals=0 bounded=0 contacts=[10, 20] centroid=Vector2(x: 0.2694950495173579, y: -0.2686213975824319)
+N4_REAL frame=5 result=committed segments=4 splits=3 extraF1=0 q79Retries=0 f2FrozenIslands=0 f4Recoveries=0 windowDeferrals=0 bounded=0 contacts=[10, 20] centroid=Vector2(x: 0.2694643569885201, y: -0.2682029933679638)
+N4_REAL frame=6 result=committed segments=5 splits=4 extraF1=0 q79Retries=0 f2FrozenIslands=0 f4Recoveries=0 windowDeferrals=0 bounded=0 contacts=[10, 20] centroid=Vector2(x: 0.2695687129544426, y: -0.26514425680464365)
+N4_REAL frame=7 result=committed segments=7 splits=6 extraF1=2 q79Retries=0 f2FrozenIslands=0 f4Recoveries=0 windowDeferrals=0 bounded=0 contacts=[10, 20] centroid=Vector2(x: 0.2690860981322459, y: -0.26146801262739827)
+N4_REAL frame=8 result=committed segments=26 splits=25 extraF1=36 q79Retries=0 f2FrozenIslands=0 f4Recoveries=0 windowDeferrals=0 bounded=0 contacts=[10, 20] centroid=Vector2(x: 0.26973896569656053, y: -0.25866947631053633)
+N4_REAL_END committedFrames=8 requestedFrames=8
