@@ -1,5 +1,7 @@
 # BalloonSpace 2.x高难任务实时接手点（2026-09-27）
 
+2026-09-27 20:17补充：下面原始长段是`84e885f`时的历史快照，出现「局部参考功未入账」「全局柔软度未接」「G参数未裁定」「App实验参数可直接启动」时，均以本段与`PROJECT_STATUS.md`文首为准。当前代码分支`codex/v2-c2-g-integration-2026-09-27`已到`c9f8910`，工作树在该提交后干净。Q82局部参考功与区域事件功已进入默认关闭的World实验，七形状各自首段账本有限；同一notes帧4/8/16子步归一残差1.35%/0.62%/0.94%，8到16不严格下降，LF12仍未过。N4已有仅双参数生效的App实验入口，G参数按决策306暂用阻尼比0.9、激活长度1mm、贴住阻尼比0.9。2.x固定场景已接全局柔软度，Q71仍未接产品。`AppDelegate`已修正原先拦截2.x实验参数的白名单，但本机沙盒直接执行带参数dev包仍退出1；默认界面实例不带参数，G/N4真实画面未验。最新证据在`phase3-product-integration-2026-09-27/README.md`与`Q82-LOCAL-LEDGER.md`，今晚可能交Cursor的草稿为`docs/handoff/cursor-contingency-2026-09-27.md`。
+
 本文件是高难集成分支的实时检查点，后续提交发生后以`PROJECT_STATUS.md`文首、`docs/handoff/claude-v2-progress-2026-09-23.md`和本分支Git记录为准。项目根目录`~/Documents/Dev/BalloonSpace`，当前分支`codex/v2-c2-g-integration-2026-09-27`，写本页时HEAD为`84e885f9df7cbc9ac2bef93292eb931647b00975`，工作树干净。本地`main`为`25db25b5aa84ff89ea9931608ac91752b7b4f396`；禁止push，只用显式路径本地提交。无需检查其他进程。
 
 ## 已有高难实现及证据边界
