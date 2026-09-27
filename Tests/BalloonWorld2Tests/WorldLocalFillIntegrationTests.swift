@@ -803,6 +803,10 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         var cumulativeEvent = 0.0
         var cumulativeInput = 0.0
         var cumulativeDissipation = 0.0
+        var cumulativeAllocationDissipation = 0.0
+        var cumulativeAllocationRelease = 0.0
+        var cumulativeRowMagnitude = 0.0
+        var cumulativeLedgerResidual = 0.0
         var peakKinetic = 0.0
         record("Q82_CYCLE_BEGIN shape=\(shape) substeps=\(substeps) startMoles=\(try XCTUnwrap(world.gas.cell(0)).moles) standardMoles=\(registration.standardMoles) h=\(h)")
         for (phase, seconds) in [("charge", 10), ("restAfterCharge", 2), ("vent", 10), ("restAfterVent", 2)] {
@@ -814,6 +818,8 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
             var checkpointEvent = 0.0, checkpointPeakKinetic = 0.0
             var checkpointAllocationDissipation = 0.0, checkpointAllocationRelease = 0.0
             var checkpointTransportDissipation = 0.0
+            var previousPieceKinetic = checkpointKinetic
+            var previousPiecePotential = checkpointPotential
             for piece in 0..<(seconds * 240 * substeps) {
                 let outcome = world.advanceSegment(h: h, gravity: .zero, splitDepth: 0)
                 guard case .committed(let diagnostic) = outcome else {
@@ -827,6 +833,27 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                     return XCTFail("Q82 full cycle failed at \(phase) piece \(piece + 1)")
                 }
                 let currentKinetic = kinetic(world)
+                let currentPotential = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
+                let pieceInput = diagnostic.ledgerInput
+                let pieceDissipation = diagnostic.ledgerDissipation
+                let pieceResidual = currentKinetic - previousPieceKinetic
+                    + currentPotential - previousPiecePotential + pieceDissipation - pieceInput
+                let pieceMagnitude = abs(currentKinetic - previousPieceKinetic)
+                    + abs(currentPotential - previousPiecePotential) + abs(pieceDissipation) + abs(pieceInput)
+                guard pieceResidual.isFinite, pieceMagnitude.isFinite,
+                      diagnostic.localAllocationDissipation.isFinite,
+                      diagnostic.localAllocationRelease.isFinite,
+                      diagnostic.localAllocationDissipation >= -1e-12,
+                      diagnostic.localAllocationRelease >= -1e-12 else {
+                    record("Q82_CYCLE_LEDGER_FAILED phase=\(phase) piece=\(piece + 1) residual=\(pieceResidual) rowMagnitude=\(pieceMagnitude) allocationDissipation=\(diagnostic.localAllocationDissipation) allocationRelease=\(diagnostic.localAllocationRelease)")
+                    return XCTFail("Q82 LF12 per-piece ledger or allocation diagnostic failed")
+                }
+                cumulativeRowMagnitude += pieceMagnitude
+                cumulativeLedgerResidual += pieceResidual
+                cumulativeAllocationDissipation += diagnostic.localAllocationDissipation
+                cumulativeAllocationRelease += diagnostic.localAllocationRelease
+                previousPieceKinetic = currentKinetic
+                previousPiecePotential = currentPotential
                 checkpointPeakKinetic = max(checkpointPeakKinetic, currentKinetic)
                 peakKinetic = max(peakKinetic, currentKinetic)
                 checkpointInput += diagnostic.ledgerInput
@@ -839,7 +866,6 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                 cumulativeInput += diagnostic.ledgerInput
                 cumulativeDissipation += diagnostic.ledgerDissipation
                 if (piece + 1) % (240 * substeps) == 0 {
-                    let currentPotential = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
                     let deltaKinetic = currentKinetic - checkpointKinetic
                     let deltaPotential = currentPotential - checkpointPotential
                     let residual = deltaKinetic + deltaPotential + checkpointDissipation - checkpointInput
@@ -849,7 +875,7 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                     let fills = try XCTUnwrap(world.localFills[0]).state.fill
                     let areaTarget = cell.map.state(moles: cell.moles).targetArea
                     let triangles = map.materialTriangleFill(fills, target: areaTarget)
-                    record("Q82_CYCLE phase=\(phase) second=\((piece + 1) / (240 * substeps)) moles=\(cell.moles) fillMin=\(fills.min() ?? .nan) fillMax=\(fills.max() ?? .nan) regionFills=\(fills.map { String($0) }.joined(separator: ",")) triangleDelta=\(triangles.delta) triangleResidual=\(triangles.residualRelative) ledgerRatio=\(abs(residual) / max(rowMagnitude, 1e-30)) ledgerResidual=\(residual) eventWork=\(checkpointEvent) allocationDissipation=\(checkpointAllocationDissipation) allocationRelease=\(checkpointAllocationRelease) transportDissipation=\(checkpointTransportDissipation) kineticPeak=\(checkpointPeakKinetic) cumulativeEvent=\(cumulativeEvent) cumulativeInput=\(cumulativeInput) cumulativeDissipation=\(cumulativeDissipation)")
+                    record("Q82_CYCLE phase=\(phase) second=\((piece + 1) / (240 * substeps)) moles=\(cell.moles) fillMin=\(fills.min() ?? .nan) fillMax=\(fills.max() ?? .nan) regionFills=\(fills.map { String($0) }.joined(separator: ",")) triangleDelta=\(triangles.delta) triangleResidual=\(triangles.residualRelative) ledgerRatio=\(abs(residual) / max(rowMagnitude, 1e-30)) ledgerResidual=\(residual) eventWork=\(checkpointEvent) allocationDissipation=\(checkpointAllocationDissipation) allocationRelease=\(checkpointAllocationRelease) transportDissipation=\(checkpointTransportDissipation) kineticPeak=\(checkpointPeakKinetic) cumulativeEvent=\(cumulativeEvent) cumulativeInput=\(cumulativeInput) cumulativeDissipation=\(cumulativeDissipation) cumulativeRowMagnitude=\(cumulativeRowMagnitude) cumulativeLedgerResidual=\(cumulativeLedgerResidual) cumulativeAllocationDissipation=\(cumulativeAllocationDissipation) cumulativeAllocationRelease=\(cumulativeAllocationRelease)")
                     XCTAssertTrue(triangles.bracketOK && triangles.residualRelative <= 1e-6)
                     checkpointKinetic = currentKinetic
                     checkpointPotential = currentPotential
@@ -863,7 +889,9 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                 }
             }
         }
-        record("Q82_CYCLE_END shape=\(shape) substeps=\(substeps) finalMoles=\(try XCTUnwrap(world.gas.cell(0)).moles) cumulativeEvent=\(cumulativeEvent) cumulativeInput=\(cumulativeInput) cumulativeDissipation=\(cumulativeDissipation) kineticPeak=\(peakKinetic)")
+        let eventAllowance = cumulativeAllocationDissipation + 0.05 * cumulativeRowMagnitude
+        let ledgerRatio = abs(cumulativeLedgerResidual) / max(cumulativeRowMagnitude, 1e-30)
+        record("Q82_CYCLE_END shape=\(shape) substeps=\(substeps) finalMoles=\(try XCTUnwrap(world.gas.cell(0)).moles) cumulativeEvent=\(cumulativeEvent) cumulativeInput=\(cumulativeInput) cumulativeDissipation=\(cumulativeDissipation) cumulativeAllocationDissipation=\(cumulativeAllocationDissipation) cumulativeAllocationRelease=\(cumulativeAllocationRelease) cumulativeRowMagnitude=\(cumulativeRowMagnitude) cumulativeLedgerResidual=\(cumulativeLedgerResidual) ledgerRatio=\(ledgerRatio) eventAllowance=\(eventAllowance) eventExcess=\(abs(cumulativeEvent) - eventAllowance) kineticPeak=\(peakKinetic)")
     }
 
     func testQ82AllocatorCycleLedgerWhenRequested() throws {

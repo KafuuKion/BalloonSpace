@@ -2,6 +2,8 @@
 
 ## 2026-09-28新增检查点与待裁决边界
 
+LF12真实物理长门的下一次运行已补逐段账本行和：每段用已提交前后动能、储能、耗散与输入的绝对值累加`cumulativeRowMagnitude`，并记录`cumulativeLedgerResidual`、分配耗散与释放、`eventAllowance=ΣallocationDissipation+0.05·ΣrowMagnitude`和`eventExcess=|ΣlocalFillEventWork|-eventAllowance`。每段释放/耗散若不有限或小于-1e-12会立即记失败。该改动在`WorldLocalFillIntegrationTests.swift`，独立短编译仍在跑，当前真实World失败复跑由旧测试二进制执行，读不到新行和。正式LF12还要求notes/bunny的1、2、4、8、16子步以及停止输入动能对照；即使新行和数值合格，也不可单靠一次测试宣布LF12通过。
+
 已启动当前源码的精确气体日程纯分配24秒复验，独立日志`math/q82-allocator-cycle-exact-projection-{progress,xctest}.log`，执行会持续约17分钟；只用于核对完整循环的分配释放是否有限且非负，不含真实物理网格。勿提交尚在写的两份日志，等`Q82_ALLOC_CYCLE_END`及XCTest退出码再读。World局部充盈失败阶段诊断源码已通过定向编译及原有等价门1/1、0.896秒，原始`math/q82-failure-stage-diagnostic-escalated-short.log`。前两次沙盒构建只因SwiftPM缓存与`sandbox-exec`权限失败，留`math/q82-failure-stage-diagnostic-{short,retry-short}.log`，不是源码失败。已运行的World物理失败复跑使用旧二进制，不会包含新字段；若仍只给`localFillFailed`，下一轮复现才可得到具体阶段。当前本地源码修改待本地提交。
 
 精确气体日程纯分配24秒长门现已完成，`math/q82-allocator-cycle-exact-{progress,xctest}.log`的XCTest1/1、1049.701秒。它与首次真实World长门已提交的充气10秒、静置2秒、放气9秒共21行气量及44区fill逐位一致，对照输出`math/q82-allocator-exact-vs-world-21s.log`。终点气量1.5292815636e-5mol、累计分配耗散0.018812199J、传输耗散0.003434731J。`allocationRelease=NaN`来自修正前编译的二进制，不能算当前源码LF12失败；纯分配也没有真实物理网格、材料事件功或最后World物理段。真实World第2359段失败原因复跑未结束。已给未来World失败记录加`localFillDetail`具体阶段（区域分配、三角面积、材料参考或材料功），短门待编译结束；当前复跑二进制早于此修改，只会给总失败原因。当前本地HEAD须重新读，源码诊断修改仍可能未提交。
