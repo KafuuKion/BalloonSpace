@@ -11,6 +11,8 @@ final class PerformanceMonitor {
     var gpuSample: () -> (gpuSeconds: Double, frameSeconds: Double) = { (0, 1) }
     /// 执行警报后行为。
     var performAction: (PerformanceAction) -> Void = { _ in }
+    /// 原始过载状态的边沿信号，供2.x世界切换可选求解容差；独立于警报缓冲计时。
+    var overloadChanged: (Bool) -> Void = { _ in }
     /// 当前设置。
     var settings: () -> AppSettings = { AppSettings() }
 
@@ -19,6 +21,7 @@ final class PerformanceMonitor {
     private(set) var gpuPercent: Double = 0
     /// 是否处在警报状态。
     private(set) var isAlerting = false
+    private(set) var isOverloaded = false
 
     private var timer: Timer?
     private var lastCPUSeconds: Double = 0
@@ -39,6 +42,13 @@ final class PerformanceMonitor {
     func stop() {
         timer?.invalidate()
         timer = nil
+        setOverloaded(false)
+    }
+
+    private func setOverloaded(_ value: Bool) {
+        guard isOverloaded != value else { return }
+        isOverloaded = value
+        overloadChanged(value)
     }
 
     /// 警报后行为执行过之后复位，让下一次警报能重新计时（「减速」可多次触发）。
@@ -65,6 +75,7 @@ final class PerformanceMonitor {
 
         let s = settings()
         let over = cpuPercent > PerformanceMonitor.threshold || gpuPercent > PerformanceMonitor.threshold
+        setOverloaded(over)
         if !over {
             // 缓冲期内恢复：终止计时（需求原文）
             reset()

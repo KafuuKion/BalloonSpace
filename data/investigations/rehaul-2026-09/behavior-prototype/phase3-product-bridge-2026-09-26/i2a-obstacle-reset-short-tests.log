@@ -1,0 +1,65 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'v2-n3-product-bridge-2026-09-26': failed storing manifest for 'v2-n3-product-bridge-2026-09-26' in cache: attempt to write a readonly database
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/7] Compiling BalloonSpace AppDelegate.swift
+[4/7] Emitting module BalloonSpace
+[5/10] Compiling BalloonSpace IPCCommands.swift
+[6/10] Compiling BalloonSpace main.swift
+[7/10] Compiling BalloonSpace DisplayDiagnostics.swift
+[7/12] Write Objects.LinkFileList
+[8/12] Linking BalloonSpace
+[9/12] Applying BalloonSpace
+[11/18] Compiling BalloonSpaceTests ScaleChangeFollowersTests.swift
+[12/19] Compiling BalloonSpaceTests MainDisplayOnlyBoundaryTests.swift
+[13/19] Compiling BalloonSpaceTests PerformanceMonitorTests.swift
+[14/19] Compiling BalloonSpaceTests DisplayReconfigurationTests.swift
+[15/19] Compiling BalloonSpaceTests FrameLoopProbeTests.swift
+[16/19] Emitting module BalloonSpaceTests
+[17/19] Compiling BalloonSpaceTests StartupDisplayScaleTests.swift
+[17/19] Write Objects.LinkFileList
+[18/19] Linking BalloonSpacePackageTests
+Build complete! (3.97s)
+Test Suite 'Selected tests' started at 2026-09-26 14:07:29.013.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-26 14:07:29.016.
+Test Suite 'WindowFrameInterpolationTests' started at 2026-09-26 14:07:29.016.
+Test Case '-[BalloonCoreTests.WindowFrameInterpolationTests testAnyWindowMovingReadsRawVelocity]' started.
+Test Case '-[BalloonCoreTests.WindowFrameInterpolationTests testAnyWindowMovingReadsRawVelocity]' passed (0.002 seconds).
+Test Case '-[BalloonCoreTests.WindowFrameInterpolationTests testInterpolationAlsoCoversTheTwoHertzQuietBand]' started.
+Test Case '-[BalloonCoreTests.WindowFrameInterpolationTests testInterpolationAlsoCoversTheTwoHertzQuietBand]' passed (0.000 seconds).
+Test Case '-[BalloonCoreTests.WindowFrameInterpolationTests testInterpolationSpreadsDisplacementEvenlyAt30Hz]' started.
+Test Case '-[BalloonCoreTests.WindowFrameInterpolationTests testInterpolationSpreadsDisplacementEvenlyAt30Hz]' passed (0.000 seconds).
+Test Case '-[BalloonCoreTests.WindowFrameInterpolationTests testLongGapIsCappedBySegmentLimit]' started.
+Test Case '-[BalloonCoreTests.WindowFrameInterpolationTests testLongGapIsCappedBySegmentLimit]' passed (0.000 seconds).
+Test Case '-[BalloonCoreTests.WindowFrameInterpolationTests testNewlyAppearedWindowIsPresentedInFull]' started.
+Test Case '-[BalloonCoreTests.WindowFrameInterpolationTests testNewlyAppearedWindowIsPresentedInFull]' passed (0.000 seconds).
+Test Case '-[BalloonCoreTests.WindowFrameInterpolationTests testPreviousFrameFollowsWhatWasActuallyPresented]' started.
+Test Case '-[BalloonCoreTests.WindowFrameInterpolationTests testPreviousFrameFollowsWhatWasActuallyPresented]' passed (0.000 seconds).
+Test Case '-[BalloonCoreTests.WindowFrameInterpolationTests testResetMakesNextSampleFullyPresented]' started.
+Test Case '-[BalloonCoreTests.WindowFrameInterpolationTests testResetMakesNextSampleFullyPresented]' passed (0.000 seconds).
+Test Case '-[BalloonCoreTests.WindowFrameInterpolationTests testSameRateSamplingIsBitIdentical]' started.
+Test Case '-[BalloonCoreTests.WindowFrameInterpolationTests testSameRateSamplingIsBitIdentical]' passed (0.000 seconds).
+Test Case '-[BalloonCoreTests.WindowFrameInterpolationTests testVelocityIsTakenFromTheRawSample]' started.
+Test Case '-[BalloonCoreTests.WindowFrameInterpolationTests testVelocityIsTakenFromTheRawSample]' passed (0.000 seconds).
+Test Case '-[BalloonCoreTests.WindowFrameInterpolationTests testWithoutInterpolationDisplacementArrivesInOneBurst]' started.
+Test Case '-[BalloonCoreTests.WindowFrameInterpolationTests testWithoutInterpolationDisplacementArrivesInOneBurst]' passed (0.000 seconds).
+Test Suite 'WindowFrameInterpolationTests' passed at 2026-09-26 14:07:29.019.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'World2BackendCandidateTests' started at 2026-09-26 14:07:29.019.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateConsumesFrameCommandsAndStopsAtDisplayBoundary]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateConsumesFrameCommandsAndStopsAtDisplayBoundary]' passed (0.204 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRejectsUnsupportedConnectionWithoutSkippingIt]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRejectsUnsupportedConnectionWithoutSkippingIt]' passed (0.008 seconds).
+Test Suite 'World2BackendCandidateTests' passed at 2026-09-26 14:07:29.231.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.212 (0.212) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-26 14:07:29.231.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.215 (0.216) seconds
+Test Suite 'Selected tests' passed at 2026-09-26 14:07:29.231.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.215 (0.218) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

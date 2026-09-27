@@ -1,0 +1,802 @@
+import Foundation
+import XCTest
+import BalloonCore
+@testable import BalloonWorld2
+
+final class FixedSceneFrameTests: XCTestCase {
+    private func roundAsset() throws -> BalloonMeshAsset {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("Resources/meshes/round.balloonmesh"))
+        return try BalloonMeshAsset.load(data)
+    }
+
+    private func assertSameFrame(_ actual: BoardRect, _ expected: BoardRect,
+                                 file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(actual.minX, expected.minX, accuracy: 1e-12, file: file, line: line)
+        XCTAssertEqual(actual.maxX, expected.maxX, accuracy: 1e-12, file: file, line: line)
+        XCTAssertEqual(actual.minY, expected.minY, accuracy: 1e-12, file: file, line: line)
+        XCTAssertEqual(actual.maxY, expected.maxY, accuracy: 1e-12, file: file, line: line)
+    }
+
+    func testPerBodyGasCommandsUseStableIDsAndCommittedGas() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let scene = try World2FixedScene(bodies: [.init(id: 10, asset: asset),
+                                                  .init(id: 20, asset: asset, offset: Vector2(x: 1, y: 0))],
+                                         settings: settings)
+        let initial = scene.snapshot()
+        let scheduled = try scene.step(realElapsed: 0, commands: [.inflate(id: 20, mode: .once, cursor: nil)])
+        XCTAssertEqual(scheduled.bodies.map(\.totalMoles), initial.bodies.map(\.totalMoles))
+        let inflated = try scene.step(realElapsed: 1.0 / 240.0)
+        XCTAssertEqual(inflated.bodies[0].totalMoles, initial.bodies[0].totalMoles, accuracy: 1e-12)
+        XCTAssertGreaterThan(inflated.bodies[1].totalMoles, initial.bodies[1].totalMoles)
+        let deflated = try scene.step(realElapsed: 1.0 / 240.0,
+                                      commands: [.inflate(id: 20, mode: .deflateOnce, cursor: nil)])
+        XCTAssertLessThan(deflated.bodies[1].totalMoles, inflated.bodies[1].totalMoles)
+
+        let compacted = try scene.step(realElapsed: 1.0 / 240.0, commands: [.removeBalloon(id: 10)])
+        XCTAssertEqual(compacted.bodies.map(\.id), [20])
+        let afterCompaction = try scene.step(realElapsed: 1.0 / 240.0,
+                                             commands: [.inflate(id: 20, mode: .toMax, cursor: nil)])
+        XCTAssertGreaterThan(afterCompaction.bodies[0].totalMoles, compacted.bodies[0].totalMoles)
+        let born = try scene.step(realElapsed: 0, commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+        XCTAssertEqual(born.bodies.map(\.id), [20, 21])
+        let newBody = try scene.step(realElapsed: 0, commands: [.openNozzle(id: 21), .autoInflate(id: 21, on: true)])
+        XCTAssertTrue(newBody.bodies[0].isNozzleTied)
+        XCTAssertFalse(newBody.bodies[0].isAutoInflating)
+        XCTAssertFalse(newBody.bodies[1].isNozzleTied)
+        XCTAssertTrue(newBody.bodies[1].isAutoInflating)
+        let retied = try scene.step(realElapsed: 0, commands: [.autoInflate(id: 21, on: false),
+                                                               .tieNozzle(id: 21)])
+        XCTAssertFalse(retied.bodies[1].isAutoInflating)
+        XCTAssertTrue(retied.bodies[1].isNozzleTied)
+    }
+
+    func testPerBodyGasTargetsAndQ24AutoUntie() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let scene = try World2FixedScene(bodies: [.init(id: 7, asset: asset)], settings: settings)
+        let initial = scene.snapshot().bodies[0].totalMoles
+        let maxed = try scene.step(realElapsed: 1.0 / 240.0,
+                                   commands: [.inflate(id: 7, mode: .toMax, cursor: nil)])
+        XCTAssertGreaterThan(maxed.bodies[0].totalMoles, initial)
+        let towardStandard = try scene.step(realElapsed: 1.0 / 240.0,
+                                            commands: [.inflate(id: 7, mode: .toStandard, cursor: nil)])
+        XCTAssertLessThan(towardStandard.bodies[0].totalMoles, maxed.bodies[0].totalMoles)
+        _ = try scene.step(realElapsed: 0, commands: [.inflate(id: 7, mode: .toEmpty, cursor: nil)])
+        var empty = scene.snapshot()
+        for _ in 0..<16 { empty = try scene.step(realElapsed: 8.0 / 240.0, maxSubsteps: 8) }
+        XCTAssertLessThan(empty.bodies[0].totalMoles, empty.bodies[0].standardMoles * 0.01)
+        XCTAssertFalse(empty.bodies[0].isNozzleTied, "Q24 unties when the committed fill falls below 1%")
+        let retied = try scene.step(realElapsed: 0, commands: [.inflate(id: 7, mode: .once, cursor: nil)])
+        XCTAssertTrue(retied.bodies[0].isNozzleTied, "positive input auto-ties before its scheduled gas commits")
+    }
+
+    func testPerBodyGasRejectionIsAtomicForUnknownCursorAndRemovingIDs() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let scene = try World2FixedScene(bodies: [.init(id: 10, asset: asset)], settings: settings)
+        let control = try World2FixedScene(bodies: [.init(id: 10, asset: asset)], settings: settings)
+        let before = scene.snapshot()
+        XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: [
+            .inflate(id: 10, mode: .once, cursor: nil), .inflate(id: 999, mode: .once, cursor: nil)
+        ]))
+        XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: [
+            .openNozzle(id: 10), .inflate(id: 10, mode: .once, cursor: Vector2(x: 0, y: 0))
+        ]))
+        XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: [.autoInflate(id: 999, on: true)]))
+        XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: [.tieNozzle(id: 999)]))
+        XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: [.setGas(id: 10, species: .liquidWater)]))
+        XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: [
+            .removeBalloon(id: 10), .inflate(id: 10, mode: .once, cursor: nil)
+        ]))
+        XCTAssertEqual(scene.snapshot(), before)
+        XCTAssertEqual(try scene.step(realElapsed: 1.0 / 240.0),
+                       try control.step(realElapsed: 1.0 / 240.0),
+                       "rejected batches leave neither a scheduled gas channel nor a changed nozzle")
+        _ = try scene.step(realElapsed: 1.0 / 240.0, commands: [.removeBalloon(id: 10)])
+        XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: [.inflate(id: 10, mode: .once, cursor: nil)]))
+    }
+
+    func testInflateHoldUsesActualAdvancedTimeAndOneStableID() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        settings.overInflationRecoverySlider = 0
+        let scene = try World2FixedScene(bodies: [.init(id: 10, asset: asset),
+                                                 .init(id: 20, asset: asset, offset: Vector2(x: 1, y: 0))],
+                                         settings: settings)
+        let initial = scene.snapshot()
+        let began = try scene.step(realElapsed: 0, commands: [
+            .inflateHoldBegin(id: 20, deflate: false, cursor: nil)
+        ])
+        XCTAssertEqual(began.bodies.map(\.totalMoles), initial.bodies.map(\.totalMoles))
+        let h = 1.0 / 240.0
+        let afterOne = try scene.step(realElapsed: h)
+        let expected = settings.ambientPressure * settings.singleInflateVolume
+            / (P3GasConstants.rt * WorldGasSettings.inflateHoldPeriod) * h
+        XCTAssertEqual(afterOne.bodies[0].totalMoles, initial.bodies[0].totalMoles, accuracy: 1e-12)
+        XCTAssertEqual(afterOne.bodies[1].totalMoles - initial.bodies[1].totalMoles,
+                       expected, accuracy: 1e-9)
+        let afterTwo = try scene.step(realElapsed: 4 * h, maxSubsteps: 1)
+        XCTAssertEqual(afterTwo.advancedTime, h, accuracy: 1e-12)
+        XCTAssertEqual(afterTwo.bodies[1].totalMoles - afterOne.bodies[1].totalMoles,
+                       expected, accuracy: 1e-9, "dropped whole steps do not add held gas")
+        let deflated = try scene.step(realElapsed: h, commands: [.inflateHoldSet(deflate: true)])
+        XCTAssertEqual(deflated.bodies[1].totalMoles - afterTwo.bodies[1].totalMoles,
+                       -expected, accuracy: 1e-9)
+        let switched = try scene.step(realElapsed: h, commands: [
+            .inflateHoldBegin(id: 10, deflate: false, cursor: nil)
+        ])
+        XCTAssertEqual(switched.bodies[1].totalMoles, deflated.bodies[1].totalMoles, accuracy: 1e-12)
+        XCTAssertGreaterThan(switched.bodies[0].totalMoles, deflated.bodies[0].totalMoles)
+        let paused = try scene.step(realElapsed: h, commands: [.pause])
+        XCTAssertEqual(paused.bodies.map(\.totalMoles), switched.bodies.map(\.totalMoles))
+        let resumed = try scene.step(realElapsed: h, commands: [.resume])
+        XCTAssertGreaterThan(resumed.bodies[0].totalMoles, paused.bodies[0].totalMoles)
+        let ended = try scene.step(realElapsed: h, commands: [.inflateHoldEnd])
+        XCTAssertEqual(ended.bodies.map(\.totalMoles), resumed.bodies.map(\.totalMoles))
+        let afterRelease = try scene.step(realElapsed: h)
+        XCTAssertEqual(afterRelease.bodies.map(\.totalMoles), ended.bodies.map(\.totalMoles))
+    }
+
+    func testInflateHoldRejectionAndRemovalKeepTheGestureAtomic() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        settings.overInflationRecoverySlider = 0
+        let scene = try World2FixedScene(bodies: [.init(id: 10, asset: asset),
+                                                 .init(id: 20, asset: asset, offset: Vector2(x: 1, y: 0))],
+                                         settings: settings)
+        _ = try scene.step(realElapsed: 0, commands: [.inflateHoldBegin(id: 20, deflate: false, cursor: nil)])
+        let before = scene.snapshot()
+        XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: [
+            .inflateHoldBegin(id: 10, deflate: true, cursor: nil),
+            .inflateHoldBegin(id: 999, deflate: false, cursor: nil)
+        ]))
+        XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: [
+            .inflateHoldBegin(id: 10, deflate: true, cursor: Vector2(x: 0, y: 0))
+        ]))
+        XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: [
+            .removeBalloon(id: 20), .inflateHoldBegin(id: 20, deflate: false, cursor: nil)
+        ]))
+        XCTAssertEqual(scene.snapshot(), before)
+        let advanced = try scene.step(realElapsed: 1.0 / 240.0)
+        XCTAssertEqual(advanced.bodies[0].totalMoles, before.bodies[0].totalMoles, accuracy: 1e-12)
+        XCTAssertGreaterThan(advanced.bodies[1].totalMoles, before.bodies[1].totalMoles)
+        let removed = try scene.step(realElapsed: 1.0 / 240.0, commands: [.removeBalloon(id: 20)])
+        XCTAssertEqual(removed.bodies.map(\.id), [10])
+        let idle = try scene.step(realElapsed: 1.0 / 240.0, commands: [.inflateHoldSet(deflate: true)])
+        XCTAssertEqual(idle.bodies[0].totalMoles, removed.bodies[0].totalMoles, accuracy: 1e-12)
+        XCTAssertEqual(try scene.step(realElapsed: 0, commands: [.inflateHoldEnd]).bodies.map(\.id), [10])
+    }
+
+    func testSetGasAndSetNextGasUseStableIDsAndFutureBirths() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        settings.overInflationRecoverySlider = 0
+        settings.gasMolarMass[GasSpecies.air.rawValue] = 31.0e-3
+        settings.gasMolarMass[GasSpecies.helium.rawValue] = 5.0e-3
+        let scene = try World2FixedScene(bodies: [.init(id: 10, asset: asset),
+                                                 .init(id: 20, asset: asset, offset: Vector2(x: 1, y: 0))],
+                                         settings: settings)
+        let initial = scene.snapshot()
+        XCTAssertEqual(initial.bodies[0].gasMolarMass, 31.0e-3, accuracy: 1e-12)
+        XCTAssertEqual(initial.bodies[1].gasMolarMass, 31.0e-3, accuracy: 1e-12)
+        let replaced = try scene.step(realElapsed: 0, commands: [
+            .inflate(id: 20, mode: .once, cursor: nil), .setGas(id: 20, species: .helium)
+        ])
+        XCTAssertEqual(replaced.bodies.map(\.totalMoles), initial.bodies.map(\.totalMoles),
+                       "equal-mole replacement changes the species without changing the fill")
+        XCTAssertEqual(replaced.bodies.map(\.gasSpeciesID), ["air", "helium"])
+        XCTAssertEqual(replaced.bodies[1].gasMolarMass, 5.0e-3, accuracy: 1e-12)
+        let afterStep = try scene.step(realElapsed: 1.0 / 240.0)
+        XCTAssertEqual(afterStep.bodies[1].totalMoles, initial.bodies[1].totalMoles, accuracy: 1e-12,
+                       "setGas discards the pending inflate ramp")
+        let compacted = try scene.step(realElapsed: 1.0 / 240.0, commands: [.removeBalloon(id: 10)])
+        XCTAssertEqual(compacted.bodies.map(\.id), [20])
+        let born = try scene.step(realElapsed: 0, commands: [
+            .setNextGas(species: .hydrogen), .addBalloon(shape: .round, color: .ice, count: 1)
+        ])
+        XCTAssertEqual(born.bodies.map(\.id), [20, 21])
+        XCTAssertEqual(born.bodies.map(\.gasSpeciesID), ["helium", "hydrogen"])
+        XCTAssertEqual(born.bodies[0].gasMolarMass, 5.0e-3, accuracy: 1e-12)
+        XCTAssertEqual(born.bodies[1].gasMolarMass, 2.016e-3, accuracy: 1e-12)
+        XCTAssertEqual(born.bodies[1].totalMoles, born.bodies[1].standardMoles, accuracy: 1e-12)
+    }
+
+    func testSpeciesValidationAndFailedBatchDoNotChangeNextBirthGas() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        settings.customGases = [GasDefinition(id: " xenon ", name: "氙气", molarMass: 131.293e-3)]
+        let xenon = try JSONDecoder().decode(GasSpecies.self, from: Data("\"xenon\"".utf8))
+        let missing = try JSONDecoder().decode(GasSpecies.self, from: Data("\"missing\"".utf8))
+        let scene = try World2FixedScene(bodies: [.init(id: 10, asset: asset)], settings: settings)
+        let control = try World2FixedScene(bodies: [.init(id: 10, asset: asset)], settings: settings)
+        let before = scene.snapshot()
+        XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: [.setGas(id: 999, species: .helium)]))
+        XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: [.setGas(id: 10, species: missing)]))
+        XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: [.setNextGas(species: .liquidWater)]))
+        XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: [
+            .setNextGas(species: xenon), .setGas(id: 10, species: .liquidWater)
+        ]))
+        XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: [
+            .removeBalloon(id: 10), .setGas(id: 10, species: .helium)
+        ]))
+        XCTAssertEqual(scene.snapshot(), before)
+        let birth = WorldCommand.addBalloon(shape: .round, color: .ice, count: 1)
+        XCTAssertEqual(try scene.step(realElapsed: 0, commands: [birth]),
+                       try control.step(realElapsed: 0, commands: [birth]))
+        let custom = try scene.step(realElapsed: 0, commands: [
+            .setGas(id: 10, species: xenon), .setNextGas(species: xenon), birth
+        ])
+        XCTAssertEqual(custom.bodies.map(\.gasSpeciesID), ["xenon", "air", "xenon"])
+        XCTAssertEqual(custom.bodies[0].gasMolarMass, 131.293e-3, accuracy: 1e-12)
+        XCTAssertEqual(custom.bodies[2].gasMolarMass, 131.293e-3, accuracy: 1e-12)
+    }
+
+    func testExistingBalloonAccumulatesSelectedGasesAndDeflatesProportionally() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        settings.allowOverInflation = true
+        settings.singlePuffSmoothingDuration = 0
+        settings.singleInflateVolume = 0.0001
+        settings.singleDeflateVolume = 0.0001
+        settings.overInflationRecoverySlider = 0
+        let scene = try World2FixedScene(bodies: [.init(id: 10, asset: asset)], settings: settings)
+        let initial = scene.snapshot().bodies[0]
+        let queued = try scene.step(realElapsed: 0, commands: [
+            .setNextGas(species: .helium), .inflate(id: 10, mode: .once, cursor: nil),
+            .setNextGas(species: .hydrogen)
+        ])
+        XCTAssertEqual(queued.bodies[0].gasComposition.map(\.speciesID), ["air"])
+        let mixed = try scene.step(realElapsed: 1.0 / 240.0)
+        let helium = mixed.bodies[0].gasComposition.first { $0.speciesID == "helium" }?.moles ?? 0
+        XCTAssertGreaterThan(helium, 0, "the queued puff keeps the gas selected when it was issued")
+        XCTAssertEqual(mixed.bodies[0].gasComposition.reduce(0) { $0 + $1.moles }, mixed.bodies[0].totalMoles, accuracy: 1e-12)
+        XCTAssertGreaterThan(mixed.bodies[0].gasComposition[0].moles, 0)
+        let hydrogenMix = try scene.step(realElapsed: 1.0 / 240.0, commands: [.inflate(id: 10, mode: .once, cursor: nil)])
+        XCTAssertEqual(Set(hydrogenMix.bodies[0].gasComposition.map(\.speciesID)), ["air", "helium", "hydrogen"])
+        let mass = hydrogenMix.bodies[0].gasComposition.reduce(0) { total, component in
+            let molar = component.speciesID == "air" ? 28.97e-3 : component.speciesID == "helium" ? 4.0026e-3 : 2.016e-3
+            return total + component.moles * molar
+        }
+        XCTAssertEqual(hydrogenMix.bodies[0].gasMolarMass, mass / hydrogenMix.bodies[0].totalMoles, accuracy: 1e-12)
+        let before = hydrogenMix.bodies[0].gasComposition
+        let deflated = try scene.step(realElapsed: 1.0 / 240.0, commands: [.inflate(id: 10, mode: .deflateOnce, cursor: nil)])
+        for (a, b) in zip(before, deflated.bodies[0].gasComposition) {
+            XCTAssertEqual(a.moles / hydrogenMix.bodies[0].totalMoles,
+                           b.moles / deflated.bodies[0].totalMoles, accuracy: 1e-10)
+        }
+        XCTAssertGreaterThan(deflated.bodies[0].totalMoles, initial.totalMoles)
+        let resized = try scene.step(realElapsed: 0, commands: [.setSizeMultiplier(id: 10, value: 2)]).bodies[0]
+        let capacityRatio = resized.standardMoles / deflated.bodies[0].standardMoles
+        XCTAssertEqual(resized.totalMoles / resized.standardMoles,
+                       deflated.bodies[0].totalMoles / deflated.bodies[0].standardMoles, accuracy: 1e-10)
+        XCTAssertEqual(resized.gasComposition.map(\.speciesID), deflated.bodies[0].gasComposition.map(\.speciesID))
+        for (old, new) in zip(deflated.bodies[0].gasComposition, resized.gasComposition) {
+            XCTAssertEqual(new.moles, old.moles * capacityRatio, accuracy: 1e-10 * new.moles)
+        }
+        XCTAssertEqual(resized.gasMolarMass, deflated.bodies[0].gasMolarMass, accuracy: 1e-12)
+    }
+
+    func testHeldInflationUsesCurrentSelectionOnAnExistingBalloon() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        settings.allowOverInflation = true
+        settings.overInflationRecoverySlider = 0
+        let scene = try World2FixedScene(bodies: [.init(id: 10, asset: asset)], settings: settings)
+        let helium = try scene.step(realElapsed: 1.0 / 240.0, commands: [
+            .setNextGas(species: .helium), .inflateHoldBegin(id: 10, deflate: false, cursor: nil)
+        ])
+        XCTAssertGreaterThan(helium.bodies[0].gasComposition.first { $0.speciesID == "helium" }?.moles ?? 0, 0)
+        let hydrogen = try scene.step(realElapsed: 1.0 / 240.0, commands: [.setNextGas(species: .hydrogen)])
+        XCTAssertGreaterThan(hydrogen.bodies[0].gasComposition.first { $0.speciesID == "hydrogen" }?.moles ?? 0, 0)
+        XCTAssertEqual(Set(hydrogen.bodies[0].gasComposition.map(\.speciesID)), ["air", "helium", "hydrogen"])
+        _ = try scene.step(realElapsed: 0, commands: [.inflateHoldEnd])
+    }
+
+    func testN3DisplayWallsUseCommittedFramesAndBoundaryMode() throws {
+        let asset = try roundAsset()
+        let first = DisplayRegion(id: 1, frame: BoardRect(x: -1, y: -1, width: 1.5, height: 2))
+        let second = DisplayRegion(id: 2, frame: BoardRect(x: 0.5, y: -1, width: 1.5, height: 2))
+        let scene = try World2FixedScene(bodies: [.init(id: 11, asset: asset)], settings: PhysicsSettings(),
+                                         obstacles: ObstacleSnapshot(displays: [first, second]))
+        XCTAssertEqual(scene.boundaryPairs(for: 11)?.count, 4)
+        XCTAssertTrue(scene.boundaryPairs(for: 11)!.allSatisfy { $0.1 == .deferred })
+        _ = try scene.step(realElapsed: 1.0 / 240.0)
+        XCTAssertTrue(scene.boundaryPairs(for: 11)!.allSatisfy { $0.1 == .admitted })
+        var connected = PhysicsSettings()
+        connected.boundaryMode = .connected
+        let pending = try scene.step(realElapsed: 0, commands: [.applySettings(connected)])
+        XCTAssertEqual(pending.substeps, 0)
+        XCTAssertEqual(scene.boundaryPairs(for: 11)?.count, 4, "settings wait for a committed physical piece")
+        _ = try scene.step(realElapsed: 1.0 / 240.0)
+        XCTAssertEqual(scene.boundaryPairs(for: 11)?.count, 3, "connected mode opens the shared display seam")
+        let beforeReject = scene.snapshot()
+        XCTAssertThrowsError(try scene.step(realElapsed: 0, obstacles: ObstacleSnapshot(displays: [first, first])))
+        XCTAssertEqual(scene.snapshot(), beforeReject)
+    }
+
+    func testQ22DisplayBirthAvoidsNormalWindowsAndIsReproducible() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let display = DisplayRegion(id: 7, frame: BoardRect(x: -2, y: -2, width: 4, height: 4))
+        let covered = BoardRect(x: -2, y: -2, width: 2, height: 4)
+        let obstacles = ObstacleSnapshot(displays: [display],
+                                         windows: [WindowObstacle(id: 23, frame: covered)])
+        let seed = RandomSource(seed: 0xB411_00A)
+        let a = try World2FixedScene(bodies: [], settings: settings, obstacles: obstacles,
+                                     assets: [asset], rng: seed)
+        let b = try World2FixedScene(bodies: [], settings: settings, obstacles: obstacles,
+                                     assets: [asset], rng: seed)
+        let command = WorldCommand.addBalloon(shape: .round, color: .ice, count: 1)
+        let bornA = try a.step(realElapsed: 0, commands: [command])
+        let bornB = try b.step(realElapsed: 0, commands: [command])
+        XCTAssertEqual(bornA, bornB)
+        XCTAssertEqual(bornA.bodies.count, 1)
+        let body = bornA.bodies[0]
+        let box = BoardRect(x: body.boundaryPositions.map(\.x).min()!,
+                            y: body.boundaryPositions.map(\.y).min()!,
+                            width: body.boundaryPositions.map(\.x).max()! - body.boundaryPositions.map(\.x).min()!,
+                            height: body.boundaryPositions.map(\.y).max()! - body.boundaryPositions.map(\.y).min()!)
+        XCTAssertGreaterThan(box.minX, covered.maxX)
+        XCTAssertLessThanOrEqual(box.maxX, display.frame.maxX)
+        XCTAssertTrue(body.boundaryVelocities.allSatisfy { $0 == .zero })
+        XCTAssertEqual(body.totalMoles, body.standardMoles, accuracy: 1e-12)
+        XCTAssertEqual(try a.step(realElapsed: 0, commands: [command]),
+                       try b.step(realElapsed: 0, commands: [command]))
+        XCTAssertEqual(try a.step(realElapsed: 1.0 / 240.0),
+                       try b.step(realElapsed: 1.0 / 240.0))
+    }
+
+    func testQ22FallbackUsesMinimumOverlapWhenNoWindowFreeCenterExists() {
+        let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 1, height: 1))
+        let band = WindowObstacle(id: 9, frame: BoardRect(x: 0.2, y: 0, width: 0.6, height: 1))
+        var rng = RandomSource(seed: 42)
+        let placement = World2FixedScene.spawnPosition(halfWidth: 0.15, halfHeight: 0.15,
+                                                       displays: [display], windows: [band], others: [], rng: &rng)
+        XCTAssertFalse(placement.fits)
+        XCTAssertEqual(placement.center.x, 0.15, accuracy: 1e-12)
+        XCTAssertEqual(placement.center.y, 0.15, accuracy: 1e-12)
+    }
+
+    func testQ22HalfBoxGridFindsNarrowClearCornerAfterRandomAttempts() {
+        let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 1, height: 1))
+        let windows = [WindowObstacle(id: 1, frame: BoardRect(x: 0, y: 0, width: 0.734, height: 1)),
+                       WindowObstacle(id: 2, frame: BoardRect(x: 0.734, y: 0, width: 0.266, height: 0.734))]
+        var rng = RandomSource(seed: 42)
+        let placement = World2FixedScene.spawnPosition(halfWidth: 0.1, halfHeight: 0.1,
+                                                       displays: [display], windows: windows, others: [], rng: &rng)
+        XCTAssertTrue(placement.fits)
+        XCTAssertEqual(placement.center.x, 0.835, accuracy: 1e-12)
+        XCTAssertEqual(placement.center.y, 0.835, accuracy: 1e-12)
+        var expectedRNG = RandomSource(seed: 42)
+        for _ in 0..<(64 * 2 + 1) { _ = expectedRNG.next() }
+        XCTAssertEqual(rng.state, expectedRNG.state, "64 random points and one grid phase were consumed")
+    }
+
+    func testN3RemovingBodySurvivesUntilOutsideEveryDisplay() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let onScreen = DisplayRegion(id: 1, frame: BoardRect(x: -1, y: -1, width: 2, height: 2))
+        let scene = try World2FixedScene(bodies: [.init(id: 11, asset: asset)], settings: settings,
+                                         obstacles: ObstacleSnapshot(displays: [onScreen]))
+        let marked = try scene.step(realElapsed: 0, commands: [.removeBalloon(id: 11)])
+        XCTAssertEqual(marked.bodies.map(\.isRemoving), [true])
+        let stillVisible = try scene.step(realElapsed: 1.0 / 240.0)
+        XCTAssertEqual(stillVisible.bodies.map(\.id), [11])
+        XCTAssertTrue(stillVisible.bodies[0].isRemoving)
+        let away = DisplayRegion(id: 1, frame: BoardRect(x: 10, y: 10, width: 2, height: 2))
+        let removed = try scene.step(realElapsed: 1.0 / 240.0,
+                                     obstacles: ObstacleSnapshot(displays: [away]))
+        XCTAssertTrue(removed.bodies.isEmpty)
+    }
+
+    func testN3SoftDragTemporarilyExcludesDisplayWalls() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        settings.boundaryMode = .soft
+        let display = DisplayRegion(id: 1, frame: BoardRect(x: -1, y: -1, width: 2, height: 2))
+        let scene = try World2FixedScene(bodies: [.init(id: 11, asset: asset)], settings: settings,
+                                         obstacles: ObstacleSnapshot(displays: [display]))
+        XCTAssertEqual(scene.boundaryPairs(for: 11)?.count, 4)
+        let began = try scene.step(realElapsed: 0, commands: [.dragBegin(id: 11, worldPoint: .zero)])
+        XCTAssertTrue(began.bodies[0].isGrabbed)
+        XCTAssertEqual(scene.boundaryPairs(for: 11)?.count, 4, "wall changes wait for a physical step")
+        _ = try scene.step(realElapsed: 1.0 / 240.0)
+        XCTAssertEqual(scene.boundaryPairs(for: 11)?.count, 0)
+        let moved = try scene.step(realElapsed: 1.0 / 240.0,
+                                   commands: [.dragMove(worldPoint: Vector2(x: 0.01, y: 0))])
+        XCTAssertGreaterThan(moved.bodies[0].massCentroid.x, began.bodies[0].massCentroid.x)
+        let ended = try scene.step(realElapsed: 0, commands: [.dragEnd])
+        XCTAssertFalse(ended.bodies[0].isGrabbed)
+        XCTAssertEqual(scene.boundaryPairs(for: 11)?.count, 0)
+        _ = try scene.step(realElapsed: 1.0 / 240.0)
+        XCTAssertEqual(scene.boundaryPairs(for: 11)?.count, 4)
+        let beforeReject = scene.snapshot()
+        XCTAssertThrowsError(try scene.step(realElapsed: 0,
+                                            commands: [.dragMove(worldPoint: Vector2(x: 0.1, y: 0))]))
+        XCTAssertEqual(scene.snapshot(), beforeReject)
+    }
+
+    func testI1MetadataCommandsAreAtomicAndSelectionSurvivesBodyCompaction() throws {
+        let asset = try roundAsset()
+        let scene = try World2FixedScene(bodies: [.init(id: 10, asset: asset),
+                                                  .init(id: 20, asset: asset, offset: Vector2(x: 1, y: 0))],
+                                         settings: PhysicsSettings())
+        let color = BalloonColor(key: "custom", red: 0.2, green: 0.3, blue: 0.4, alpha: 1)
+        let decor = BalloonDecor(slots: [1], tints: [0], seed: 73)
+        let changed = try scene.step(realElapsed: 0, commands: [.setColor(id: 20, color: color),
+                                                                 .setDecor(id: 20, decor: decor),
+                                                                 .selectionChanged(ids: [20])])
+        XCTAssertEqual(changed.bodies[1].color, color)
+        XCTAssertEqual(changed.bodies[1].decor, decor)
+        XCTAssertTrue(changed.bodies[1].isSelected)
+        let beforeFailure = scene.snapshot()
+        XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: [.selectionChanged(ids: [10]),
+                                                                       .setColor(id: 999, color: color)]))
+        XCTAssertEqual(scene.snapshot(), beforeFailure)
+        let removed = try scene.step(realElapsed: 1.0 / 240.0, commands: [.removeBalloon(id: 10)])
+        XCTAssertEqual(removed.bodies.map(\.id), [20])
+        XCTAssertTrue(removed.bodies[0].isSelected)
+    }
+
+    func testN5ProductReadingsSurviveDisabledSegmentDiagnostics() throws {
+        let asset = try roundAsset()
+        let kernel = try World2ProductProbe.makeKernel(asset: asset, latexMass: PhysicsSettings().latex.latexMass)
+        let body = Array(kernel.state.positions.prefix(asset.vertexCount))
+        let right = body.map(\.x).max()!
+        let bottom = body.map(\.y).min()! - 0.1
+        let top = body.map(\.y).max()! + 0.1
+        let gap = SelfContactBarrier.activationDistance * 0.5
+        let frame = BoardRect(x: right + gap, y: bottom, width: 0.1, height: top - bottom)
+        let obstacle = WindowObstacle(id: 42, frame: frame)
+        var allConfig = WorldConfiguration()
+        allConfig.windows = [KinematicWindow(radius: 0, keyframes: [
+            WindowKeyframe(time: 0, rectangle: WindowRectangle(left: frame.minX, right: frame.maxX,
+                                                                bottom: frame.minY, top: frame.maxY))
+        ])]
+        var noneConfig = allConfig
+        noneConfig.diagnostics = .none
+        var all = try World(bodies: [kernel], configuration: allConfig)
+        var none = try World(bodies: [kernel], configuration: noneConfig)
+        let initialAll = all.productBodyReadings(windowIDs: [42])
+        let initialNone = none.productBodyReadings(windowIDs: [42])
+        XCTAssertEqual(initialAll, initialNone)
+        XCTAssertFalse(initialNone[0].contactNormals.isEmpty)
+        XCTAssertTrue(initialNone[0].contactNormals.allSatisfy { $0.windowID == 42 && $0.normal.x < 0 })
+        XCTAssertFalse(initialNone[0].isGrabbed)
+        XCTAssertFalse(initialNone[0].isPinned)
+        XCTAssertTrue(initialNone[0].areaResidual.isFinite)
+        var deferred = try World(bodies: [kernel], configuration: {
+            var configuration = noneConfig
+            configuration.windows = []
+            return configuration
+        }())
+        _ = try deferred.insertWindow(allConfig.windows[0])
+        XCTAssertTrue(deferred.productBodyReadings(windowIDs: [42])[0].contactNormals.isEmpty)
+        let point = body[body.count / 4]
+        let anchor = HandAnchor.grab(kernel: kernel, point: point, gravity: 0)
+        all.beginHand(.grab, anchor, body: 0)
+        none.beginHand(.grab, anchor, body: 0)
+        XCTAssertTrue(none.productBodyReadings(windowIDs: [42])[0].isGrabbed)
+        all.setPinned(true, body: 0)
+        none.setPinned(true, body: 0)
+        XCTAssertTrue(none.productBodyReadings(windowIDs: [42])[0].isGrabbed)
+        XCTAssertTrue(none.productBodyReadings(windowIDs: [42])[0].isPinned)
+        all.setPinned(false, body: 0)
+        none.setPinned(false, body: 0)
+        all.endHand(.grab, body: 0)
+        none.endHand(.grab, body: 0)
+        let solvedAll = all.step(dt: 1.0 / 240.0, substeps: 1, gravity: .zero)
+        let solvedNone = none.step(dt: 1.0 / 240.0, substeps: 1, gravity: .zero)
+        XCTAssertNil(solvedAll.failure)
+        XCTAssertNil(solvedNone.failure)
+        XCTAssertEqual(all.bodies[0].kernel.state.positions, none.bodies[0].kernel.state.positions)
+        XCTAssertEqual(all.bodies[0].kernel.state.velocities, none.bodies[0].kernel.state.velocities)
+        XCTAssertEqual(all.productBodyReadings(windowIDs: [42]), none.productBodyReadings(windowIDs: [42]))
+        let scene = try World2FixedScene(bodies: [.init(id: 1, asset: asset)], settings: PhysicsSettings(),
+                                         obstacles: ObstacleSnapshot(windows: [obstacle]))
+        XCTAssertEqual(scene.snapshot().bodies[0].contactNormals, initialNone[0].contactNormals)
+        XCTAssertEqual(scene.snapshot().bodies[0].areaResidual, initialNone[0].areaResidual)
+    }
+
+    func testN2WindowIDsSurviveRemovalCompactionAndStreaming() throws {
+        let a = BoardRect(x: 2, y: 2, width: 0.3, height: 0.2)
+        let b = BoardRect(x: 4, y: 2, width: 0.3, height: 0.2)
+        let scene = try World2FixedScene(bodies: [], settings: PhysicsSettings(),
+                                         obstacles: ObstacleSnapshot(windows: [
+                                            WindowObstacle(id: 10, frame: a), WindowObstacle(id: 20, frame: b)
+                                         ]))
+        XCTAssertEqual(scene.snapshot().windows.map(\.id), [10, 20])
+        let b1 = BoardRect(x: 4.02, y: 2, width: 0.31, height: 0.2)
+        let c = BoardRect(x: 6, y: 2, width: 0.3, height: 0.2)
+        let first = try scene.step(realElapsed: 1.0 / 240.0, obstacles: ObstacleSnapshot(windows: [
+            WindowObstacle(id: 20, frame: b1, previousFrame: b), WindowObstacle(id: 30, frame: c)
+        ]))
+        XCTAssertEqual(first.windows.map(\.id), [20, 30])
+        XCTAssertEqual(first.windows.map(\.keyframeCount), [2, 1])
+        assertSameFrame(first.windows[0].frame, b1)
+        assertSameFrame(first.windows[1].frame, c)
+        let b2 = BoardRect(x: 4.04, y: 2, width: 0.32, height: 0.2)
+        let second = try scene.step(realElapsed: 1.0 / 240.0, obstacles: ObstacleSnapshot(windows: [
+            WindowObstacle(id: 30, frame: c, previousFrame: c),
+            WindowObstacle(id: 20, frame: b2, previousFrame: b1)
+        ]))
+        XCTAssertEqual(second.windows.map(\.id), [20, 30])
+        XCTAssertEqual(second.windows.map(\.keyframeCount), [2, 2])
+        assertSameFrame(second.windows[0].frame, b2)
+        let beforeReject = scene.snapshot()
+        XCTAssertThrowsError(try scene.step(realElapsed: 1.0 / 240.0, commands: [.pause],
+                                            obstacles: ObstacleSnapshot(windows: [
+                                                WindowObstacle(id: 20, frame: b2), WindowObstacle(id: 20, frame: c)
+                                            ])))
+        XCTAssertEqual(scene.snapshot(), beforeReject)
+        let last = try scene.step(realElapsed: 1.0 / 240.0, obstacles: ObstacleSnapshot(windows: [
+            WindowObstacle(id: 30, frame: c, previousFrame: c)
+        ]))
+        XCTAssertEqual(last.windows.map(\.id), [30])
+        assertSameFrame(last.windows[0].frame, c)
+    }
+
+    func testN2DiscontinuityAndPauseResumeReinsertAtCommittedBoundary() throws {
+        let a = BoardRect(x: 2, y: 2, width: 0.3, height: 0.2)
+        let b = BoardRect(x: 2.02, y: 2, width: 0.3, height: 0.2)
+        let c = BoardRect(x: 2.04, y: 2, width: 0.3, height: 0.2)
+        let scene = try World2FixedScene(bodies: [], settings: PhysicsSettings(),
+                                         obstacles: ObstacleSnapshot(windows: [WindowObstacle(id: 5, frame: a)]))
+        let moved = try scene.step(realElapsed: 1.0 / 240.0, obstacles: ObstacleSnapshot(windows: [
+            WindowObstacle(id: 5, frame: b, previousFrame: a)
+        ]))
+        XCTAssertEqual(moved.windows[0].keyframeCount, 2)
+        let noStep = try scene.step(realElapsed: 0, obstacles: ObstacleSnapshot(windows: [
+            WindowObstacle(id: 5, frame: c, previousFrame: b)
+        ]))
+        assertSameFrame(noStep.windows[0].frame, b)
+        let discontinuous = try scene.step(realElapsed: 1.0 / 240.0,
+                                           obstacles: ObstacleSnapshot(windows: [
+                                            WindowObstacle(id: 5, frame: c, previousFrame: b)
+                                           ]), obstacleDiscontinuity: true)
+        assertSameFrame(discontinuous.windows[0].frame, c)
+        XCTAssertEqual(discontinuous.windows[0].keyframeCount, 1)
+        let d = BoardRect(x: 2.06, y: 2, width: 0.3, height: 0.2)
+        _ = try scene.step(realElapsed: 0, commands: [.pause], obstacles: ObstacleSnapshot(windows: [
+            WindowObstacle(id: 5, frame: d, previousFrame: c)
+        ]))
+        let resumed = try scene.step(realElapsed: 1.0 / 240.0, commands: [.resume],
+                                     obstacles: ObstacleSnapshot(windows: [
+                                        WindowObstacle(id: 5, frame: d, previousFrame: c)
+                                     ]))
+        assertSameFrame(resumed.windows[0].frame, d)
+        XCTAssertEqual(resumed.windows[0].keyframeCount, 1)
+    }
+
+    func testInitiallyOverlappingBodiesAreExcludedAcrossLayers() throws {
+        let asset = try roundAsset()
+        let bodies = [World2FixedScene.InitialBody(id: 1, asset: asset, layer: .normal),
+                      World2FixedScene.InitialBody(id: 2, asset: asset, layer: .behind)]
+        let scene = try World2FixedScene(bodies: bodies, settings: PhysicsSettings())
+        XCTAssertEqual(scene.snapshot().pairs.map(\.state), [.excluded])
+        XCTAssertEqual(scene.snapshot().activeCrossContactRows, 0)
+        let frame = try scene.step(realElapsed: 1.0 / 60.0, maxSubsteps: 4)
+        XCTAssertEqual(frame.bodies.count, 2)
+        XCTAssertEqual(frame.pairs.map(\.state), [.excluded])
+        XCTAssertEqual(frame.substeps, 4)
+        XCTAssertEqual(frame.worldTime, 1.0 / 60.0, accuracy: 1e-12)
+        XCTAssertThrowsError(try World2FixedScene(
+            bodies: [World2FixedScene.InitialBody(id: 1, asset: asset),
+                     World2FixedScene.InitialBody(id: 2, asset: asset)],
+            settings: PhysicsSettings()
+        ))
+    }
+
+    func testNearSameLayerBodiesProduceCrossContactRows() throws {
+        let asset = try roundAsset()
+        let standard = asset.keyframes.standard
+        let width = standard.map(\.x).max()! - standard.map(\.x).min()!
+        let gap = SelfContactBarrier.activationDistance * 0.5
+        let scene = try World2FixedScene(
+            bodies: [.init(id: 11, asset: asset),
+                     .init(id: 12, asset: asset, offset: Vector2(x: width + gap, y: 0))],
+            settings: PhysicsSettings()
+        )
+        let initial = scene.snapshot()
+        XCTAssertEqual(initial.pairs.map(\.state), [.admitted])
+        XCTAssertGreaterThan(initial.activeCrossContactRows, 0)
+    }
+
+    func testSeparatedSameLayerPairAdmitsAndLayerSwitchChangesFilter() throws {
+        let asset = try roundAsset()
+        let standard = asset.keyframes.standard
+        let width = standard.map(\.x).max()! - standard.map(\.x).min()!
+        let scene = try World2FixedScene(
+            bodies: [World2FixedScene.InitialBody(id: 3, asset: asset),
+                     World2FixedScene.InitialBody(id: 4, asset: asset,
+                                                  offset: Vector2(x: width + 0.01, y: 0))],
+            settings: PhysicsSettings()
+        )
+        XCTAssertEqual(scene.snapshot().pairs.map(\.state), [.admitted])
+        let front = try scene.step(realElapsed: 1.0 / 240.0,
+                                   commands: [.setLayer(ids: [4], layer: .front)])
+        XCTAssertEqual(front.bodies.map(\.layer), [.normal, .front])
+        XCTAssertEqual(front.pairs.map(\.state), [.excluded])
+        let restored = try scene.step(realElapsed: 1.0 / 240.0,
+                                      commands: [.setLayer(ids: [4], layer: .normal)])
+        XCTAssertEqual(restored.pairs.map(\.state), [.admitted])
+    }
+
+    func testFrameTimeScalePauseAndInvalidMutationBatchAreAtomic() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.timeScale = 2
+        let scene = try World2FixedScene(bodies: [.init(id: 7, asset: asset)], settings: settings)
+        let first = try scene.step(realElapsed: 1.0 / 60.0, maxSubsteps: 4)
+        XCTAssertEqual(first.tick, 1)
+        XCTAssertEqual(first.substeps, 4)
+        XCTAssertEqual(first.advancedTime, 1.0 / 60.0, accuracy: 1e-12)
+        XCTAssertEqual(first.worldTime, 1.0 / 60.0, accuracy: 1e-12)
+        XCTAssertEqual(first.effectiveTimeScale, 2)
+        XCTAssertEqual(first.achievedTimeScale, 1, accuracy: 1e-12)
+
+        let paused = try scene.step(realElapsed: 1.0 / 60.0, commands: [.pause])
+        XCTAssertEqual(paused.tick, 2)
+        XCTAssertEqual(paused.substeps, 0)
+        XCTAssertEqual(paused.worldTime, first.worldTime)
+        var slowed = settings
+        slowed.timeScale = 0.5
+        let resumed = try scene.step(realElapsed: 1.0 / 60.0,
+                                     commands: [.applySettings(slowed), .resume])
+        XCTAssertEqual(resumed.advancedTime, 1.0 / 240.0, accuracy: 1e-12)
+        XCTAssertEqual(resumed.substeps, 1)
+        XCTAssertEqual(resumed.tick, 3)
+
+        let beforeRejection = scene.snapshot()
+        XCTAssertThrowsError(try scene.step(realElapsed: 1.0 / 60.0,
+                                            commands: [.pause, .addBalloon(shape: .heart, color: .ice, count: 1)]))
+        XCTAssertThrowsError(try scene.step(realElapsed: 1.0 / 60.0,
+                                            commands: [.removeBalloon(id: 999)]))
+        XCTAssertEqual(scene.snapshot(), beforeRejection)
+    }
+
+    func testN1BirthQueueRemovalCompactionAndStableIDs() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let scene = try World2FixedScene(bodies: [], settings: settings, assets: [asset])
+        XCTAssertTrue(scene.snapshot().bodies.isEmpty)
+        let born = try scene.step(realElapsed: 0, commands: [.addBalloon(shape: .round, color: .ice, count: 3)])
+        XCTAssertEqual(born.bodies.map(\.id), [1, 2])
+        XCTAssertEqual(born.pairs.map(\.state), [.deferred])
+        XCTAssertTrue(born.bodies.allSatisfy { $0.totalMoles > 0 && $0.shape == .round })
+        let queued = try scene.step(realElapsed: 0)
+        XCTAssertEqual(queued.bodies.map(\.id), [1, 2, 3])
+        XCTAssertTrue(queued.pairs.allSatisfy { $0.state == .deferred })
+        let removing = try scene.step(realElapsed: 0, commands: [.removeBalloon(id: 2)])
+        XCTAssertEqual(removing.bodies.map(\.isRemoving), [false, true, false])
+        let removed = try scene.step(realElapsed: 1.0 / 240.0)
+        XCTAssertEqual(removed.bodies.map(\.id), [1, 3])
+        let switched = try scene.step(realElapsed: 1.0 / 240.0,
+                                      commands: [.setLayer(ids: [3], layer: .front)])
+        XCTAssertEqual(switched.bodies.map(\.layer), [.normal, .front])
+        let newBirth = try scene.step(realElapsed: 0,
+                                      commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+        XCTAssertEqual(newBirth.bodies.map(\.id), [1, 3, 4])
+        XCTAssertEqual(newBirth.pairs.last?.state, .excluded)
+    }
+
+    func testQ73PhysicalSizeKeepsCentroidVelocityAndStandardGasRatio() throws {
+        let asset = try roundAsset()
+        let base = try World2FixedScene(bodies: [], settings: PhysicsSettings(), assets: [asset])
+        let baseline = try base.step(realElapsed: 0,
+                                     commands: [.addBalloon(shape: .round, color: .ice, count: 1)]).bodies[0]
+        var settings = PhysicsSettings()
+        settings.globalSizeScale = 2
+        settings.shapeSizeScale[BalloonShape.round.rawValue] = 1.5
+        let scene = try World2FixedScene(bodies: [], settings: settings, assets: [asset])
+        let born = try scene.step(realElapsed: 0,
+                                  commands: [.addBalloon(shape: .round, color: .ice, count: 1)]).bodies[0]
+        XCTAssertEqual(born.id, 1)
+        XCTAssertEqual(born.sizeScale, 3)
+        let baselineWidth = baseline.boundaryPositions.map(\.x).max()! - baseline.boundaryPositions.map(\.x).min()!
+        let bornWidth = born.boundaryPositions.map(\.x).max()! - born.boundaryPositions.map(\.x).min()!
+        XCTAssertEqual(bornWidth / baselineWidth, 3, accuracy: 1e-9)
+        let moving = try scene.step(realElapsed: 1.0 / 240.0).bodies[0]
+        let centroid = moving.boundaryPositions.reduce(Vector2.zero, +) * (1.0 / Double(moving.boundaryPositions.count))
+        XCTAssertTrue(moving.boundaryVelocities.contains { $0.length > 0 })
+        let resized = try scene.step(realElapsed: 0, commands: [.setSizeMultiplier(id: 1, value: 2)]).bodies[0]
+        XCTAssertEqual(resized.sizeScale, 6)
+        XCTAssertEqual(resized.sizeMultiplier, 2)
+        let newCentroid = resized.boundaryPositions.reduce(Vector2.zero, +) * (1.0 / Double(resized.boundaryPositions.count))
+        XCTAssertEqual(newCentroid.x, centroid.x, accuracy: 1e-10)
+        XCTAssertEqual(newCentroid.y, centroid.y, accuracy: 1e-10)
+        for (old, new) in zip(moving.boundaryPositions, resized.boundaryPositions) {
+            XCTAssertEqual(new.x - centroid.x, 2 * (old.x - centroid.x), accuracy: 1e-9)
+            XCTAssertEqual(new.y - centroid.y, 2 * (old.y - centroid.y), accuracy: 1e-9)
+        }
+        XCTAssertEqual(resized.boundaryVelocities, moving.boundaryVelocities)
+        XCTAssertEqual(resized.totalMoles / resized.standardMoles,
+                       moving.totalMoles / moving.standardMoles, accuracy: 1e-10)
+        var future = settings
+        future.globalSizeScale = 1
+        future.shapeSizeScale[BalloonShape.round.rawValue] = 1
+        let unchanged = try scene.step(realElapsed: 0, commands: [.applySettings(future)]).bodies[0]
+        XCTAssertEqual(unchanged.sizeScale, 6)
+        let secondResize = try scene.step(realElapsed: 0,
+                                          commands: [.setSizeMultiplier(id: 1, value: 4)]).bodies[0]
+        XCTAssertEqual(secondResize.sizeScale, 12)
+        let rejected = scene.snapshot()
+        XCTAssertThrowsError(try scene.step(realElapsed: 0,
+                                            commands: [.pause, .setSizeMultiplier(id: 1, value: .nan)]))
+        XCTAssertEqual(scene.snapshot(), rejected)
+        let advanced = try scene.step(realElapsed: 1.0 / 240.0).bodies[0]
+        XCTAssertEqual(advanced.id, 1)
+        XCTAssertEqual(advanced.sizeScale, 12)
+    }
+
+    func testQ73WorldReplacementPreservesScheduledGasAndPerParticleMassPath() throws {
+        let asset = try roundAsset()
+        let first = try World2ProductProbe.makeKernel(asset: asset, latexMass: PhysicsSettings().latex.latexMass)
+        var world = try World(bodies: [first])
+        let file = try JSONDecoder().decode(GasMeshFile.self, from: JSONEncoder().encode(asset))
+        let registration = try WorldGasRegistration.make(file: file)
+        world.registerGas(body: 0, registration: registration, tied: false, molePath: true,
+                          knotThickness: WorldMassDistribution.productKnotThickness, perParticle: true)
+        try world.setNextGas(.helium)
+        world.gasInflateOnce(body: 0)
+        let beforeCell = world.gas.cell(0)!
+        let pending = world.gas.channels[0].remaining(after: world.inputTime)
+        XCTAssertGreaterThan(pending, 0)
+        let scaled = try World2ProductProbe.scaledAsset(asset, by: 2)
+        var replacement = try World2ProductProbe.makeKernel(asset: scaled, latexMass: PhysicsSettings().latex.latexMass)
+        let oldState = world.bodies[0].kernel.state
+        let center = oldState.positions.prefix(asset.vertexCount).reduce(Vec2.zero, +) / Double(asset.vertexCount)
+        replacement.state.positions = oldState.positions.map { center + ($0 - center) * 2 }
+        replacement.state.velocities = oldState.velocities
+        let scaledFile = try JSONDecoder().decode(GasMeshFile.self, from: JSONEncoder().encode(scaled))
+        let scaledRegistration = try WorldGasRegistration.make(file: scaledFile)
+        try world.replaceBodySize(at: 0, kernel: replacement, registration: scaledRegistration)
+        let afterCell = world.gas.cell(0)!
+        let capacityRatio = afterCell.standardMoles / beforeCell.standardMoles
+        XCTAssertEqual(afterCell.moles / afterCell.standardMoles,
+                       beforeCell.moles / beforeCell.standardMoles, accuracy: 1e-10)
+        XCTAssertEqual(world.gas.channels[0].remaining(after: world.inputTime), pending * capacityRatio,
+                       accuracy: 1e-10)
+        XCTAssertEqual(afterCell.tied, beforeCell.tied)
+        XCTAssertNotNil(afterCell.distribution)
+        XCTAssertEqual(afterCell.weightRatios?.count, oldState.positions.count)
+        XCTAssertEqual(world.bodies[0].kernel.state.velocities, oldState.velocities)
+        let stepped = world.step(dt: 1.0 / 240.0, substeps: 1, gravity: .zero)
+        XCTAssertNil(stepped.failure)
+        XCTAssertGreaterThan(world.gas.cell(0)!.mixture.components.first { $0.species.id == "helium" }?.moles ?? 0, 0,
+                             "a pending puff keeps its species after physical size replacement")
+    }
+
+    func testFixedSubstepRemainderCarriesOnlyFractionalTime() throws {
+        let scene = try World2FixedScene(bodies: [.init(id: 8, asset: roundAsset())],
+                                         settings: PhysicsSettings())
+        let first = try scene.step(realElapsed: 1.0 / 480.0)
+        XCTAssertEqual(first.substeps, 0)
+        XCTAssertEqual(first.worldTime, 0)
+        XCTAssertEqual(first.timeRemainder, 1.0 / 480.0, accuracy: 1e-12)
+        let second = try scene.step(realElapsed: 1.0 / 480.0)
+        XCTAssertEqual(second.substeps, 1)
+        XCTAssertEqual(second.worldTime, 1.0 / 240.0, accuracy: 1e-12)
+        XCTAssertEqual(second.timeRemainder, 0, accuracy: 1e-12)
+        let capped = try scene.step(realElapsed: 1.0 / 30.0, maxSubsteps: 4)
+        XCTAssertEqual(capped.substeps, 4)
+        XCTAssertEqual(capped.advancedTime, 1.0 / 60.0, accuracy: 1e-12)
+        XCTAssertEqual(capped.timeRemainder, 0, accuracy: 1e-12)
+    }
+}

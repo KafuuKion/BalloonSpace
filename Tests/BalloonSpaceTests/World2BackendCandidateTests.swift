@@ -1,0 +1,49 @@
+import Foundation
+import XCTest
+import BalloonCore
+@testable import BalloonSpace
+
+final class World2BackendCandidateTests: XCTestCase {
+    private func roundAsset() throws -> BalloonMeshAsset {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        return try BalloonMeshAsset.load(Data(contentsOf: root.appendingPathComponent("Resources/meshes/round.balloonmesh")))
+    }
+
+    func testCandidateConsumesFrameCommandsAndStopsAtDisplayBoundary() throws {
+        let round = try roundAsset()
+        let candidate = World2BackendCandidate(assets: [round], settings: PhysicsSettings())
+        let born = candidate.step(realElapsed: 0, maxSubsteps: 4,
+                                  commands: [.registerMesh(round), .addBalloon(shape: .round, color: .ice, count: 1)],
+                                  obstacles: .empty, discontinuity: false)
+        guard case let .frame(first) = born else { return XCTFail("candidate did not accept N1 birth") }
+        XCTAssertEqual(first.bodies.map(\.id), [1])
+        let window = WindowObstacle(id: 73, frame: BoardRect(x: 2, y: 2, width: 0.2, height: 0.2))
+        let changed = candidate.step(realElapsed: 1.0 / 240.0, maxSubsteps: 4,
+                                     commands: [.setSizeMultiplier(id: 1, value: 2), .selectionChanged(ids: [1])],
+                                     obstacles: ObstacleSnapshot(windows: [window]), discontinuity: true)
+        guard case let .frame(second) = changed else { return XCTFail("candidate did not accept Q73/N2 frame") }
+        XCTAssertEqual(second.bodies[0].sizeMultiplier, 2)
+        XCTAssertTrue(second.bodies[0].isSelected)
+        XCTAssertTrue(second.bodies[0].areaResidual.isFinite)
+        XCTAssertEqual(second.windows.map(\.id), [73])
+        let display = DisplayRegion(id: 1, frame: BoardRect(x: -1, y: -1, width: 2, height: 2))
+        let blocked = candidate.step(realElapsed: 1.0 / 240.0, maxSubsteps: 4, commands: [],
+                                     obstacles: ObstacleSnapshot(displays: [display]), discontinuity: false)
+        guard case let .fellBack(reason) = blocked else { return XCTFail("display must stop candidate") }
+        XCTAssertTrue(reason.contains("self-intersection"))
+        if case .inactive = candidate.step(realElapsed: 0, maxSubsteps: nil, commands: [],
+                                           obstacles: .empty, discontinuity: false) {} else {
+            XCTFail("candidate must stay inactive after fallback")
+        }
+    }
+
+    func testCandidateRejectsUnsupportedConnectionWithoutSkippingIt() throws {
+        let candidate = World2BackendCandidate(assets: [try roundAsset()], settings: PhysicsSettings())
+        let result = candidate.step(realElapsed: 0, maxSubsteps: nil,
+                                    commands: [.connect(idA: 1, idB: 2)],
+                                    obstacles: .empty, discontinuity: false)
+        guard case .fellBack = result else { return XCTFail("connection must stop candidate") }
+        XCTAssertNotNil(candidate.fallbackReason)
+    }
+}

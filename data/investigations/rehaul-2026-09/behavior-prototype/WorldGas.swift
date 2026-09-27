@@ -4,7 +4,8 @@ import Foundation
 // D.2, D.3 and the J row P3-D1). Pure data and functions; the World hooks live in World.swift (MARK "Phase 3 D1").
 // Compiled together with Kernel.swift (Vec2) and P3GasMediumMath.swift (P3FillMap, P3ChamberResponse, P3LatexLaw).
 // Multi-cell gas, transfer, nozzle outflow, thrust and the jet belong to P3-D2 and P3-D3; the types keep one cell per
-// body but carry the per-region data and the vented amounts those batches need.
+// body but carry the per-region data and the vented amounts those batches need. Q80 adds species composition to the
+// single cell; liquid inputs remain deferred while the liquid-volume field preserves a later coexistence path.
 
 // MARK: Asset registration (port of 1.x MeshInstantiation.makeRegions and GasNetwork.init for one chamber)
 
@@ -404,14 +405,18 @@ struct WorldGasSettings: Equatable, Sendable {
 /// input of a piece [t0, t1] is the exact integral. Commands add pieces from the committed input time, like the 1.x
 /// ramps that accumulate (`GasNetwork.ramps`).
 struct GasRateChannel: Sendable {
-    private(set) var pieces: [(start: Double, end: Double, rate: Double)] = []
-    private(set) var impulses: [(time: Double, amount: Double)] = []
+    private(set) var pieces: [(start: Double, end: Double, rate: Double, species: WorldGasSpecies?, order: Int)] = []
+    private(set) var impulses: [(time: Double, amount: Double, species: WorldGasSpecies?, order: Int)] = []
+    private var nextOrder = 0
 
     var isEmpty: Bool { pieces.isEmpty && impulses.isEmpty }
 
-    mutating func add(amount: Double, from start: Double, duration: Double) {
+    mutating func add(amount: Double, from start: Double, duration: Double, species: WorldGasSpecies? = nil) {
         if amount == 0 { return }
-        if duration > 0 { pieces.append((start, start + duration, amount / duration)) } else { impulses.append((start, amount)) }
+        precondition(amount < 0 || species != nil, "positive gas input needs a species")
+        if duration > 0 { pieces.append((start, start + duration, amount / duration, species, nextOrder)) }
+        else { impulses.append((start, amount, species, nextOrder)) }
+        nextOrder += 1
     }
 
     func integral(from t0: Double, to t1: Double) -> Double {
@@ -419,6 +424,19 @@ struct GasRateChannel: Sendable {
         for p in pieces { sum += p.rate * max(0.0, min(p.end, t1) - max(p.start, t0)) }
         for i in impulses where i.time >= t0 && i.time < t1 { sum += i.amount }
         return sum
+    }
+
+    /// Preserve command order and the species chosen by each positive input. A later setNextGas cannot recolor it.
+    func transfers(from t0: Double, to t1: Double) -> [WorldGasTransfer] {
+        var ordered: [(order: Int, transfer: WorldGasTransfer)] = []
+        for p in pieces {
+            let amount = p.rate * max(0.0, min(p.end, t1) - max(p.start, t0))
+            if amount != 0 { ordered.append((p.order, .init(species: p.species, moles: amount))) }
+        }
+        for i in impulses where i.time >= t0 && i.time < t1 {
+            ordered.append((i.order, .init(species: i.species, moles: i.amount)))
+        }
+        return ordered.sorted { $0.order < $1.order }.map(\.transfer)
     }
 
     /// Scheduled input after `time` (1.x `pendingMoles`).
@@ -434,6 +452,12 @@ struct GasRateChannel: Sendable {
         pieces.removeAll { $0.end <= time }
         impulses.removeAll { $0.time < time }
     }
+
+    /// Q73: pending gas amounts stay at the same fraction of the new standard capacity.
+    mutating func scaleAmounts(by factor: Double) {
+        pieces = pieces.map { ($0.start, $0.end, $0.rate * factor, $0.species, $0.order) }
+        impulses = impulses.map { ($0.time, $0.amount * factor, $0.species, $0.order) }
+    }
 }
 
 // MARK: Cell state, piece input and readings
@@ -444,12 +468,80 @@ enum WorldGasTarget: Equatable, Sendable {
     case empty
 }
 
+struct WorldGasSpeciesAmount: Equatable, Sendable {
+    var species: WorldGasSpecies
+    var moles: Double
+}
+
+struct WorldGasTransfer: Equatable, Sendable {
+    /// Nil is valid only for proportional removal.
+    var species: WorldGasSpecies?
+    var moles: Double
+}
+
+/// One chamber's gas composition. Liquid volume remains a separate cell field so a later content-water path can coexist.
+struct WorldGasMixture: Sendable {
+    private(set) var components: [WorldGasSpeciesAmount] = []
+
+    init(species: WorldGasSpecies, moles: Double) {
+        components = [.init(species: species, moles: moles)]
+    }
+
+    var totalMoles: Double { components.reduce(0.0) { $0 + $1.moles } }
+    var contentMass: Double { components.reduce(0.0) { $0 + $1.moles * $1.species.molarMass } }
+    var meanMolarMass: Double {
+        let total = totalMoles
+        return total > 0 ? contentMass / total : WorldGasConstants.molarMassAir
+    }
+    var dominantSpecies: WorldGasSpecies {
+        guard let first = components.first else { return .air }
+        return components.dropFirst().reduce(first) { $1.moles > $0.moles ? $1 : $0 }.species
+    }
+
+    mutating func replace(with species: WorldGasSpecies, moles: Double) {
+        components = [.init(species: species, moles: moles)]
+    }
+
+    mutating func add(_ species: WorldGasSpecies, moles: Double) {
+        guard moles > 0 else { return }
+        if let index = components.firstIndex(where: { $0.species.id == species.id }) {
+            components[index].moles += moles
+        } else {
+            components.append(.init(species: species, moles: moles))
+        }
+    }
+
+    mutating func removeProportionally(_ amount: Double) {
+        guard amount > 0 else { return }
+        let total = totalMoles
+        guard total > 0 else { return }
+        let factor = max(0.0, 1.0 - min(amount, total) / total)
+        for index in components.indices { components[index].moles *= factor }
+    }
+
+    mutating func scale(to total: Double) {
+        let before = totalMoles
+        guard before > 0 else { return }
+        let factor = total / before
+        for index in components.indices { components[index].moles *= factor }
+    }
+
+    mutating func apply(_ transfer: WorldGasTransfer) {
+        if transfer.moles > 0 {
+            guard let species = transfer.species else { preconditionFailure("positive gas transfer needs a species") }
+            add(species, moles: transfer.moles)
+        } else if transfer.moles < 0 {
+            removeProportionally(-transfer.moles)
+        }
+    }
+}
+
 /// Committed gas state of one body (design D.3): moles n (the state), liquid volume (0 in this batch; the occupancy and
 /// the fill map already take it), the nozzle knot and the Q24 untie arm, the automatic inflation and hold switches, and the
 /// inertial mass the Kernel masses currently carry. `onMolePath` is false while the body has never had a gas input: the
 /// World then keeps the committed fill as it is (bypass, design GS1a); the first gas input switches it on for good.
 struct WorldGasCell: Sendable {
-    let registration: WorldGasRegistration
+    var registration: WorldGasRegistration
     /// Declared fill response for the current conditions (softness 50, the committed ambient pressure, the liquid volume;
     /// P3-E1 rebuilds it when the environment pressure channel moves, committed with the piece).
     var map: P3FillMap
@@ -457,10 +549,13 @@ struct WorldGasCell: Sendable {
     /// Liquid volume V_L (m^3), fixed at registration in this batch (liquid inputs are P3-E): it enters the map (the gas
     /// fills V(f) - V_L), the occupancy, the gas goals of the commands and the masses.
     let liquidVolume: Double
-    var molarMass = WorldGasConstants.molarMassAir
+    var mixture = WorldGasMixture(species: .air, moles: 0)
+    var molarMass: Double { mixture.meanMolarMass }
     var tied: Bool
     var untieArmed: Bool
     var autoInflating = false
+    /// 1.x captures the selected gas when automatic inflation is enabled; manual and held input use the current choice.
+    var autoInflateSpecies = WorldGasSpecies.air
     /// +1 while an inflate hold is down, -1 for a deflate hold (1.x inflateHold), nil otherwise.
     var hold: Int?
     var onMolePath: Bool
@@ -476,9 +571,9 @@ struct WorldGasCell: Sendable {
     /// an environment change; C scales with rho_env / referenceDensity.
     var baseAirDrag = 0.0
     var referenceDensity = WorldGasConstants.standardAirDensity
-    var speciesID = "air"
+    var speciesID: String { mixture.dominantSpecies.id }
     /// Committed input totals since registration (design D.3 conservation: n = n_initial + input - output).
-    let initialMoles: Double
+    var initialMoles: Double
     var totalInput = 0.0
     var totalOutput = 0.0
     /// Moles that left through the nozzle (vented deflation, nozzle leak, recovery at the nozzle): the source of the
@@ -543,6 +638,8 @@ struct WorldGasPieceInput: Sendable, Equatable {
     var vented = 0.0
     var total = 0.0
     var nozzleFlow: WorldGasNozzleFlow?
+    /// Scheduled transfers in command order, then automatic and held input are applied at commit.
+    var scheduledTransfers: [WorldGasTransfer] = []
 
     /// Input of `cell` over [t0, t1] (h = t1 - t0) from its committed moles: the scheduled channel (in hold mode the whole
     /// frame of the channel enters the piece that holds the frame start), then in the 1.x order automatic inflation (to the
@@ -670,7 +767,7 @@ struct WorldGas: Sendable {
     var events: [WorldGasEvent] = []
     /// Zero-order hold (decision 273 semantics, `WorldConfiguration.inputHoldMode`): the frame laid out last.
     var holdFrame: (start: Double, end: Double)?
-    /// P3-E1 `setNextGas`: the content species of every later registration.
+    /// Q80 `setNextGas`: the species of later registrations and manual or held positive input.
     var nextSpecies = WorldGasSpecies.air
 
     var isEmpty: Bool { cells.allSatisfy { $0 == nil } }
@@ -681,8 +778,8 @@ struct WorldGas: Sendable {
 // MARK: Phase 3 E1 environment medium, species and per-particle masses (design E.2, E.3; phase3-p3e1-medium-2026-09-26)
 
 /// Content species (1.x `GasDefinition`: id and molar mass; the built-in five plus custom gases, whose molar mass the 1.x
-/// `molarMassOverride` also covers by value). Liquid water is not a content in 2.x (Q77: P3-E2 cancelled; the product hides
-/// the menu item): `setGas` and `setNextGas` reject it. As an environment medium it stays (`environmentDensity`).
+/// `molarMassOverride` also covers by value). Liquid water is outside 2.0.0 content scope (Q77), while Q80 requires its
+/// later coexistence with gas; for now `setGas` and `setNextGas` reject it. As an environment medium it stays.
 struct WorldGasSpecies: Equatable, Sendable {
     let id: String
     let molarMass: Double
@@ -707,7 +804,7 @@ struct WorldGasSpecies: Equatable, Sendable {
 }
 
 enum WorldGasCommandError: Error, Equatable {
-    /// Q77: liquid water is not a 2.x content; the command changes nothing (report it, hide the menu item).
+    /// Q77: liquid water content is deferred beyond 2.0.0; the command changes nothing while the menu item is hidden.
     case liquidContentUnsupported
     case invalidMolarMass
     case invalidEnvironment

@@ -1,0 +1,11 @@
+PASS N3a arbitrary half-plane contact derivatives
+PASS N3b display boundary modes
+PASS N3c static side-wall pipeline
+PASS N3d runtime display wall transitions
+PASS N3e per-body display ownership
+PASS N3f wall release survives body removal
+C2G1 dynamicMask=installed removed=cleared rebornArrays=2
+PASS C2G1 dynamic shared nozzle registration and removal
+C2G2 joined=true knotGap=0.0 sharedGroup=1
+PASS C2G2 same-layer exact bind under protected cap
+RESULT passed=8 failed=0 total=8

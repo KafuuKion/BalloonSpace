@@ -1,0 +1,871 @@
+import Foundation
+import BalloonCore
+
+/// An offscreen 2.x product scene for frame timing, layers, N1 body mutation, N2 windows and N3 display walls.
+/// Drag state and rendering still require the product facade.
+public final class World2FixedScene {
+    public enum SceneError: Error, CustomStringConvertible {
+        case invalidBodies
+        case invalidFrame
+        case unsupportedCommand(String)
+        case stepFailed(String)
+
+        public var description: String {
+            switch self {
+            case .invalidBodies: return "scene requires unique positive body IDs, valid assets and finite inputs"
+            case .invalidFrame: return "realElapsed must be finite and nonnegative; maxSubsteps must be in 1...32"
+            case let .unsupportedCommand(reason): return "fixed scene command unsupported: \(reason)"
+            case let .stepFailed(reason): return "fixed scene step failed: \(reason)"
+            }
+        }
+    }
+
+    public struct InitialBody {
+        public let id: BalloonID
+        public let asset: BalloonMeshAsset
+        /// Translation of the asset's standard frame in world metres.
+        public let offset: Vector2
+        public let layer: BalloonLayer
+        public var color: BalloonColor
+        public var decor: BalloonDecor
+
+        public init(id: BalloonID, asset: BalloonMeshAsset, offset: Vector2 = .zero,
+                    layer: BalloonLayer = .normal, color: BalloonColor = .ice,
+                    decor: BalloonDecor = .none) {
+            self.id = id
+            self.asset = asset
+            self.offset = offset
+            self.layer = layer
+            self.color = color
+            self.decor = decor
+        }
+    }
+
+    public struct Frame: Equatable {
+        public struct GasComponent: Equatable {
+            public let speciesID: String
+            public let moles: Double
+        }
+
+        public struct Body: Equatable {
+            public let id: BalloonID
+            public let shape: BalloonShape
+            public let color: BalloonColor
+            public let decor: BalloonDecor
+            public let isSelected: Bool
+            public let layer: BalloonLayer
+            public let isRemoving: Bool
+            public let loopSizes: [Int]
+            public let boundaryPositions: [Vector2]
+            public let boundaryVelocities: [Vector2]
+            public let contactNormals: [ContactNormalSnapshot]
+            public let isGrabbed: Bool
+            public let isPinned: Bool
+            public let areaResidual: Double
+            public let massCentroid: Vector2
+            public let totalMoles: Double
+            public let standardMoles: Double
+            public let gasSpeciesID: String
+            public let gasMolarMass: Double
+            public let gasComposition: [GasComponent]
+            public let isAutoInflating: Bool
+            public let isNozzleTied: Bool
+            public let sizeScale: Double
+            public let sizeMultiplier: Double
+        }
+
+        public struct Pair: Equatable {
+            public enum State: String {
+                case excluded
+                case deferred
+                case admitted
+            }
+
+            public let idA: BalloonID
+            public let idB: BalloonID
+            public let state: State
+        }
+
+        public struct Window: Equatable {
+            public let id: Int
+            public let frame: BoardRect
+            public let layer: BalloonLayer
+            public let cornerRadius: Double
+            public let keyframeCount: Int
+        }
+
+        public let tick: Int
+        public let worldTime: Double
+        public let advancedTime: Double
+        public let effectiveTimeScale: Double
+        public let achievedTimeScale: Double
+        public let timeRemainder: Double
+        public let substeps: Int
+        public let committedSegments: Int
+        public let activeCrossContactRows: Int
+        public let isPaused: Bool
+        public let bodies: [Body]
+        public let pairs: [Pair]
+        public let windows: [Window]
+    }
+
+    private var world: World
+    private var sceneBodies: [InitialBody]
+    private var indexByID: [BalloonID: Int]
+    private var nextID: BalloonID
+    private let assetsByShape: [BalloonShape: BalloonMeshAsset]
+    private var spawnQueue: [(shape: BalloonShape, color: BalloonColor, decor: BalloonDecor)] = []
+    private var removingIDs: Set<BalloonID> = []
+    private var birthScaleByID: [BalloonID: Double]
+    private var sizeMultiplierByID: [BalloonID: Double]
+    private var selectedIDs: Set<BalloonID> = []
+    /// Ordered like World.configuration.windows; removeWindow compacts both arrays together.
+    private var windowIDs: [Int]
+    private var pendingObstacles: ObstacleSnapshot?
+    private var committedDisplays: [DisplayRegion]
+    private var committedWindows: [WindowObstacle]
+    private var rng: RandomSource
+    private struct DragGesture {
+        let id: BalloonID
+        let cursorOffset: Vec2
+    }
+    private var dragGesture: DragGesture?
+    /// IF-3 has one active hold gesture; WorldGasCell owns its current direction and rate.
+    private var inflateHoldID: BalloonID?
+    private var pendingObstacleDiscontinuity = false
+    private var settings: PhysicsSettings
+    private var isPaused = false
+    private var tick = 0
+    private var timeRemainder = 0.0
+    private static let fixedSubstep = 1.0 / 240.0
+
+    public init(bodies: [InitialBody], settings: PhysicsSettings, obstacles: ObstacleSnapshot = .empty,
+                assets: [BalloonMeshAsset] = [], rng: RandomSource = RandomSource(seed: 0)) throws {
+        let ids = bodies.map(\.id)
+        guard ids.allSatisfy({ $0 > 0 && $0 < Int.max }), Set(ids).count == ids.count,
+              bodies.allSatisfy({ $0.offset.x.isFinite && $0.offset.y.isFinite }),
+              settings.gravity.isFinite, settings.balloonFrictionSlider.isFinite,
+              settings.windowFrictionSlider.isFinite, settings.timeScale.isFinite,
+              Self.validObstacles(obstacles) else {
+            throw SceneError.invalidBodies
+        }
+        var catalog: [BalloonShape: BalloonMeshAsset] = [:]
+        for asset in assets + bodies.map(\.asset) {
+            guard let shape = BalloonShape(rawValue: asset.shape) else { throw SceneError.invalidBodies }
+            catalog[shape] = asset
+        }
+        let gasSettings = try World2ProductProbe.makeGasSettings(settings, allowContentSpecies: true)
+        var kernels: [Kernel] = []
+        var registrations: [WorldGasRegistration] = []
+        for body in bodies {
+            let size = settings.sizeScale(for: body.asset.shape)
+            let scaled = try World2ProductProbe.scaledAsset(body.asset, by: size)
+            var kernel = try World2ProductProbe.makeKernel(asset: scaled, latexMass: settings.latex.latexMass)
+            kernel.state.positions = kernel.state.positions.map {
+                Vec2(x: $0.x + body.offset.x, y: $0.y + body.offset.y)
+            }
+            kernels.append(kernel)
+            let file = try JSONDecoder().decode(GasMeshFile.self, from: JSONEncoder().encode(scaled))
+            registrations.append(try WorldGasRegistration.make(file: file))
+        }
+        var configuration = WorldConfiguration()
+        configuration.diagnostics = .none
+        configuration.balloonFriction = FrictionCoefficient.mu(slider: min(max(settings.balloonFrictionSlider, 0), 100))
+        configuration.windowFriction = FrictionCoefficient.mu(slider: min(max(settings.windowFrictionSlider, 0), 100))
+        let rotation = settings.effectiveHandRotationOptions
+        configuration.handRotation = HandRotationSettings(allowRotationWhileMoving: rotation.allowRotationWhileMoving,
+                                                          allowSpinWhileGrabbed: rotation.allowSpinWhileGrabbed)
+        configuration.reduceSolverIterationsWhenOverloaded = settings.effectiveReduceSolverIterationsWhenOverloaded
+        configuration.windows = obstacles.windows.map { Self.window($0, at: 0) }
+        var world = try World(bodies: kernels, configuration: configuration,
+                              layers: bodies.map { Self.worldLayer($0.layer) })
+        if !obstacles.displays.isEmpty {
+            try world.setBoundaryScene(Self.boundaryScene(displays: obstacles.displays, mode: settings.boundaryMode))
+        }
+        world.setGasSettings(gasSettings)
+        try world.setNextGas(Self.contentSpecies(.air, settings: settings))
+        for index in bodies.indices {
+            world.registerGas(body: index, registration: registrations[index], tied: true, molePath: true)
+        }
+        self.world = world
+        self.sceneBodies = bodies
+        self.indexByID = Dictionary(uniqueKeysWithValues: ids.enumerated().map { ($0.element, $0.offset) })
+        self.nextID = (ids.max() ?? 0) + 1
+        self.assetsByShape = catalog
+        self.birthScaleByID = Dictionary(uniqueKeysWithValues: bodies.map { ($0.id, settings.sizeScale(for: $0.asset.shape)) })
+        self.sizeMultiplierByID = Dictionary(uniqueKeysWithValues: ids.map { ($0, 1.0) })
+        self.windowIDs = obstacles.windows.map(\.id)
+        self.committedDisplays = obstacles.displays
+        self.committedWindows = obstacles.windows
+        self.rng = rng
+        self.settings = settings
+    }
+
+    public func snapshot() -> Frame {
+        makeFrame(advancedTime: 0, substeps: 0, committedSegments: 0)
+    }
+
+    /// Test and integration evidence for the installed planes and their admission states.
+    func boundaryPairs(for id: BalloonID) -> [(WorldHalfPlane, WorldPairState)]? {
+        guard let index = indexByID[id] else { return nil }
+        return world.wallPlanes[index].indices.map { wall in
+            (world.wallPlanes[index][wall], world.wallPairState(body: index, wall: wall))
+        }
+    }
+
+    /// One product-sized frame. The caller supplies the same real elapsed time and substep cap used by the App loop.
+    /// World receives fixed 1/240 s substeps; an over-cap frame drops whole excess steps instead of enlarging dt.
+    /// The optional obstacle sample is held until a physical substep; `obstacleDiscontinuity` restarts its window pairs.
+    /// Commands and the physical frame are committed together; a failed solve keeps the prior World and tick.
+    public func step(realElapsed: Double, maxSubsteps: Int? = nil,
+                     commands: [WorldCommand] = [], obstacles: ObstacleSnapshot? = nil,
+                     obstacleDiscontinuity: Bool = false) throws -> Frame {
+        guard realElapsed.isFinite, realElapsed >= 0,
+              maxSubsteps.map({ (1...32).contains($0) }) ?? true else { throw SceneError.invalidFrame }
+        if let obstacles, !Self.validObstacles(obstacles) {
+            throw SceneError.unsupportedCommand("invalid display or window snapshot")
+        }
+        var nextSettings = settings
+        var nextPaused = isPaused
+        var checkedDragID = dragGesture?.id
+        var checkedHoldID = inflateHoldID
+        var checkedRemovingIDs = removingIDs
+        for command in commands {
+            switch command {
+            case .pause: nextPaused = true
+            case .resume: nextPaused = false
+            case let .applySettings(value):
+                var baseline = nextSettings
+                baseline.timeScale = value.timeScale
+                baseline.handRotationOptions = value.handRotationOptions
+                baseline.reduceSolverIterationsWhenOverloaded = value.reduceSolverIterationsWhenOverloaded
+                baseline.globalSizeScale = value.globalSizeScale
+                baseline.shapeSizeScale = value.shapeSizeScale
+                baseline.boundaryMode = value.boundaryMode
+                guard value.timeScale.isFinite, baseline == value else {
+                    throw SceneError.unsupportedCommand("only timeScale, Q62, Q65, N3 boundary mode and future-birth size settings are mapped")
+                }
+                nextSettings = value
+            case .setOverloaded: break
+            case let .setLayer(ids, _, sticky):
+                guard sticky, ids.allSatisfy({ indexByID[$0] != nil }) else {
+                    throw SceneError.unsupportedCommand("layer change requires known IDs and sticky placement")
+                }
+            case let .addBalloon(shape, _, _, count):
+                guard count >= 0, assetsByShape[shape] != nil else {
+                    throw SceneError.unsupportedCommand("birth requires a registered mesh and nonnegative count")
+                }
+            case let .removeBalloon(id):
+                guard indexByID[id] != nil else { throw SceneError.unsupportedCommand("unknown removal ID") }
+                checkedRemovingIDs.insert(id)
+                if checkedDragID == id { checkedDragID = nil }
+                if checkedHoldID == id { checkedHoldID = nil }
+            case let .dragBegin(id, point):
+                guard point.x.isFinite, point.y.isFinite, indexByID[id] != nil,
+                      !checkedRemovingIDs.contains(id) else {
+                    throw SceneError.unsupportedCommand("drag requires a finite point and an active body")
+                }
+                checkedDragID = id
+            case let .dragMove(point):
+                guard point.x.isFinite, point.y.isFinite, checkedDragID != nil else {
+                    throw SceneError.unsupportedCommand("drag move requires an active gesture and finite point")
+                }
+            case .dragEnd:
+                checkedDragID = nil
+            case let .setSizeMultiplier(id, value):
+                guard value.isFinite, indexByID[id] != nil, !removingIDs.contains(id) else {
+                    throw SceneError.unsupportedCommand("size change requires a finite multiplier and an existing active ID")
+                }
+            case let .setColor(id, _), let .setDecor(id, _):
+                guard indexByID[id] != nil else { throw SceneError.unsupportedCommand("unknown metadata ID") }
+            case let .inflate(id, _, cursor):
+                guard indexByID[id] != nil, !removingIDs.contains(id), cursor == nil else {
+                    throw SceneError.unsupportedCommand("inflation requires an active ID and nozzle placement")
+                }
+            case let .setGas(id, species):
+                guard indexByID[id] != nil, !checkedRemovingIDs.contains(id) else {
+                    throw SceneError.unsupportedCommand("gas replacement requires an active ID")
+                }
+                _ = try Self.contentSpecies(species, settings: nextSettings)
+            case let .setNextGas(species):
+                _ = try Self.contentSpecies(species, settings: nextSettings)
+            case let .inflateHoldBegin(id, _, cursor):
+                guard indexByID[id] != nil, !checkedRemovingIDs.contains(id), cursor == nil else {
+                    throw SceneError.unsupportedCommand("inflation hold requires an active ID and nozzle placement")
+                }
+                checkedHoldID = id
+            case .inflateHoldSet:
+                break // Like 1.x, changing direction without an active hold is a no-op.
+            case .inflateHoldEnd:
+                checkedHoldID = nil
+            case let .autoInflate(id, _), let .openNozzle(id), let .tieNozzle(id):
+                guard indexByID[id] != nil, !removingIDs.contains(id) else {
+                    throw SceneError.unsupportedCommand("gas command requires an active ID")
+                }
+            case let .selectionChanged(ids):
+                guard ids.allSatisfy({ indexByID[$0] != nil }) else {
+                    throw SceneError.unsupportedCommand("selection contains an unknown ID")
+                }
+            default: throw SceneError.unsupportedCommand("command is not mapped by the fixed scene")
+            }
+        }
+        var candidate = world
+        var nextBodies = sceneBodies
+        var nextIndex = indexByID
+        var candidateNextID = nextID
+        var nextSpawnQueue = spawnQueue
+        var nextRemovingIDs = removingIDs
+        var nextBirthScales = birthScaleByID
+        var nextMultipliers = sizeMultiplierByID
+        var nextSelectedIDs = selectedIDs
+        var nextWindowIDs = windowIDs
+        var nextRNG = rng
+        var nextDrag = dragGesture
+        var nextHoldID = inflateHoldID
+        let nextObstacles = obstacles ?? pendingObstacles
+        let nextDisplays = nextObstacles?.displays ?? committedDisplays
+        let birthWindows = nextObstacles?.windows ?? committedWindows
+        let nextDiscontinuity = pendingObstacleDiscontinuity || obstacleDiscontinuity || (isPaused && !nextPaused)
+        if nextSettings.effectiveHandRotationOptions != settings.effectiveHandRotationOptions {
+            let options = nextSettings.effectiveHandRotationOptions
+            candidate.setHandRotation(HandRotationSettings(allowRotationWhileMoving: options.allowRotationWhileMoving,
+                                                           allowSpinWhileGrabbed: options.allowSpinWhileGrabbed))
+        }
+        if nextSettings.effectiveReduceSolverIterationsWhenOverloaded != settings.effectiveReduceSolverIterationsWhenOverloaded {
+            candidate.setReduceSolverIterationsWhenOverloaded(nextSettings.effectiveReduceSolverIterationsWhenOverloaded)
+        }
+        for command in commands {
+            switch command {
+            case let .setOverloaded(value): candidate.setOverloaded(value)
+            case let .setLayer(ids, layer, _):
+                for id in ids { candidate.setLayer(Self.worldLayer(layer), body: nextIndex[id]!) }
+            case let .removeBalloon(id):
+                if nextDrag?.id == id {
+                    candidate.endHand(.move, body: nextIndex[id]!)
+                    nextDrag = nil
+                }
+                if nextHoldID == id {
+                    candidate.gasHold(nil, body: nextIndex[id]!)
+                    nextHoldID = nil
+                }
+                candidate.setRemoving(true, body: nextIndex[id]!)
+                nextRemovingIDs.insert(id)
+            case let .dragBegin(id, point):
+                if let previous = nextDrag { candidate.endHand(.move, body: nextIndex[previous.id]!) }
+                let index = nextIndex[id]!
+                let anchor = HandAnchor.move(kernel: candidate.bodies[index].kernel, gravity: nextSettings.gravity)
+                let cursor = Vec2(x: point.x, y: point.y)
+                candidate.beginHand(.move, anchor, body: index)
+                nextDrag = DragGesture(id: id, cursorOffset: cursor - anchor.target)
+            case let .dragMove(point):
+                let gesture = nextDrag!
+                candidate.moveHand(.move, to: Vec2(x: point.x, y: point.y) - gesture.cursorOffset,
+                                   body: nextIndex[gesture.id]!)
+            case .dragEnd:
+                if let gesture = nextDrag { candidate.endHand(.move, body: nextIndex[gesture.id]!) }
+                nextDrag = nil
+            case let .addBalloon(shape, color, decor, count):
+                let free = max(0, nextSettings.maxBalloonCount - nextBodies.count - nextSpawnQueue.count)
+                let accepted = min(count, free)
+                if accepted > 0 {
+                    nextSpawnQueue.append(contentsOf: repeatElement((shape: shape, color: color, decor: decor), count: accepted))
+                }
+            case let .setSizeMultiplier(id, rawValue):
+                guard !nextRemovingIDs.contains(id), let index = nextIndex[id],
+                      let base = nextBirthScales[id], let oldMultiplier = nextMultipliers[id] else {
+                    throw SceneError.unsupportedCommand("cannot resize a removing or missing body")
+                }
+                let multiplier = min(max(rawValue, 0.25), 4.0)
+                if multiplier == oldMultiplier { break }
+                let oldSize = base * oldMultiplier
+                let newSize = base * multiplier
+                let factor = newSize / oldSize
+                let asset = nextBodies[index].asset
+                let scaled = try World2ProductProbe.scaledAsset(asset, by: newSize)
+                var kernel = try World2ProductProbe.makeKernel(asset: scaled, latexMass: nextSettings.latex.latexMass)
+                let prior = candidate.bodies[index].kernel.state
+                guard kernel.state.positions.count == prior.positions.count else {
+                    throw SceneError.unsupportedCommand("resized asset topology differs from the committed body")
+                }
+                let center = prior.positions.prefix(asset.vertexCount).reduce(Vec2.zero, +) / Double(asset.vertexCount)
+                kernel.state.positions = prior.positions.map { center + ($0 - center) * factor }
+                kernel.state.velocities = prior.velocities
+                let file = try JSONDecoder().decode(GasMeshFile.self, from: JSONEncoder().encode(scaled))
+                let registration = try WorldGasRegistration.make(file: file)
+                try candidate.replaceBodySize(at: index, kernel: kernel, registration: registration)
+                nextMultipliers[id] = multiplier
+            case let .setColor(id, color): nextBodies[nextIndex[id]!].color = color
+            case let .setDecor(id, decor): nextBodies[nextIndex[id]!].decor = decor
+            case let .inflate(id, mode, _):
+                guard !nextRemovingIDs.contains(id), let index = nextIndex[id] else {
+                    throw SceneError.unsupportedCommand("cannot inflate a removing or missing body")
+                }
+                switch mode {
+                case .once: candidate.gasInflateOnce(body: index)
+                case .deflateOnce: candidate.gasDeflateOnce(body: index)
+                case .toStandard: candidate.gasRamp(body: index, to: .standard)
+                case .toMax: candidate.gasRamp(body: index, to: .maximum)
+                case .toEmpty: candidate.gasRamp(body: index, to: .empty)
+                }
+            case let .setGas(id, species):
+                guard !nextRemovingIDs.contains(id), let index = nextIndex[id] else {
+                    throw SceneError.unsupportedCommand("cannot replace gas of a removing or missing body")
+                }
+                try candidate.setGas(Self.contentSpecies(species, settings: nextSettings), body: index)
+            case let .setNextGas(species):
+                try candidate.setNextGas(Self.contentSpecies(species, settings: nextSettings))
+            case let .inflateHoldBegin(id, deflate, _):
+                guard !nextRemovingIDs.contains(id), let index = nextIndex[id] else {
+                    throw SceneError.unsupportedCommand("cannot hold-inflate a removing or missing body")
+                }
+                if let previous = nextHoldID { candidate.gasHold(nil, body: nextIndex[previous]!) }
+                candidate.gasHold(deflate ? -1 : 1, body: index)
+                nextHoldID = id
+            case let .inflateHoldSet(deflate):
+                if let id = nextHoldID { candidate.gasHold(deflate ? -1 : 1, body: nextIndex[id]!) }
+            case .inflateHoldEnd:
+                if let id = nextHoldID { candidate.gasHold(nil, body: nextIndex[id]!) }
+                nextHoldID = nil
+            case let .autoInflate(id, on):
+                guard !nextRemovingIDs.contains(id), let index = nextIndex[id] else {
+                    throw SceneError.unsupportedCommand("cannot auto-inflate a removing or missing body")
+                }
+                candidate.gasAutoInflate(on, body: index)
+            case let .openNozzle(id):
+                guard !nextRemovingIDs.contains(id), let index = nextIndex[id] else {
+                    throw SceneError.unsupportedCommand("cannot open the nozzle of a removing or missing body")
+                }
+                candidate.setNozzleTied(false, body: index)
+            case let .tieNozzle(id):
+                guard !nextRemovingIDs.contains(id), let index = nextIndex[id] else {
+                    throw SceneError.unsupportedCommand("cannot tie the nozzle of a removing or missing body")
+                }
+                candidate.setNozzleTied(true, body: index)
+            case let .selectionChanged(ids): nextSelectedIDs = Set(ids)
+            default: break
+            }
+        }
+        for _ in 0..<min(PhysicsWorld.maxSpawnsPerTick, nextSpawnQueue.count) {
+            guard nextBodies.count < nextSettings.maxBalloonCount else {
+                nextSpawnQueue.removeAll()
+                break
+            }
+            guard candidateNextID < Int.max else { throw SceneError.unsupportedCommand("BalloonID exhausted") }
+            let birth = nextSpawnQueue.removeFirst()
+            let asset = assetsByShape[birth.shape]!
+            let baseSize = nextSettings.sizeScale(for: birth.shape.rawValue)
+            let scaled = try World2ProductProbe.scaledAsset(asset, by: baseSize)
+            var kernel = try World2ProductProbe.makeKernel(asset: scaled, latexMass: nextSettings.latex.latexMass)
+            if !nextDisplays.isEmpty {
+                let box = Self.bounds(of: kernel.state.positions.prefix(asset.vertexCount))
+                let otherBoxes = nextBodies.indices.compactMap { index -> BoardRect? in
+                    guard candidate.layers[index] == .normal,
+                          !nextRemovingIDs.contains(nextBodies[index].id) else { return nil }
+                    return Self.bounds(of: candidate.bodies[index].kernel.state.positions.prefix(nextBodies[index].asset.vertexCount))
+                }
+                let placement = Self.spawnPosition(halfWidth: box.width / 2, halfHeight: box.height / 2,
+                                                   displays: nextDisplays, windows: birthWindows,
+                                                   others: otherBoxes, rng: &nextRNG)
+                let center = kernel.state.positions.prefix(asset.vertexCount).reduce(Vec2.zero, +) / Double(asset.vertexCount)
+                let offset = Vec2(x: placement.center.x, y: placement.center.y) - center
+                kernel.state.positions = kernel.state.positions.map { $0 + offset }
+            }
+            let file = try JSONDecoder().decode(GasMeshFile.self, from: JSONEncoder().encode(scaled))
+            let registration = try WorldGasRegistration.make(file: file)
+            let index = try candidate.insertBody(kernel)
+            candidate.registerGas(body: index, registration: registration, tied: true, molePath: true)
+            let body = InitialBody(id: candidateNextID, asset: asset, color: birth.color, decor: birth.decor)
+            nextBodies.append(body)
+            nextIndex[candidateNextID] = index
+            nextBirthScales[candidateNextID] = baseSize
+            nextMultipliers[candidateNextID] = 1
+            candidateNextID += 1
+        }
+        let requested = nextPaused ? 0 : realElapsed * nextSettings.effectiveTimeScale
+        let accumulated = (nextPaused ? 0 : timeRemainder) + requested
+        guard accumulated.isFinite else { throw SceneError.invalidFrame }
+        let h = Self.fixedSubstep
+        let ratio = accumulated / h
+        let rounded = ratio.rounded()
+        let snapToWhole = rounded >= 1 && abs(accumulated - rounded * h) <= 0.5 * h
+            && abs(accumulated - rounded * h) <= 0.1 * accumulated
+        let available = snapToWhole ? rounded : floor(ratio)
+        // Resume begins with one fixed step; paused window travel has already become a new insertion.
+        let cap = isPaused && !nextPaused ? 1 : (maxSubsteps ?? 32)
+        let substeps = available >= Double(cap) ? cap : Int(available)
+        let advanced = Double(substeps) * h
+        let nextRemainder = nextPaused || snapToWhole ? 0 : max(0, accumulated.truncatingRemainder(dividingBy: h))
+        var committedSegments = 0
+        if substeps > 0 {
+            if !nextDisplays.isEmpty || !committedDisplays.isEmpty {
+                let dragged = nextDrag.map { Set([nextIndex[$0.id]!]) } ?? Set<Int>()
+                try candidate.setBoundaryScene(Self.boundaryScene(displays: nextDisplays, mode: nextSettings.boundaryMode),
+                                               draggedBodies: dragged)
+            }
+            if let nextObstacles {
+                try Self.updateWindows(in: &candidate, ids: &nextWindowIDs, from: nextObstacles,
+                                       until: candidate.obstacleTime + advanced, discontinuity: nextDiscontinuity)
+            }
+            let result = candidate.step(dt: advanced, substeps: substeps,
+                                        gravity: Vec2(x: 0, y: -nextSettings.gravity))
+            guard result.failure == nil else { throw SceneError.stepFailed(String(describing: result.stopReason)) }
+            committedSegments = result.segments.count
+            // A removing body no longer has screen-wall pairs; keep it until its material AABB leaves every display.
+            for index in nextBodies.indices.reversed() where nextRemovingIDs.contains(nextBodies[index].id) {
+                if !nextDisplays.isEmpty {
+                    let boundary = candidate.bodies[index].kernel.state.positions.prefix(nextBodies[index].asset.vertexCount)
+                    let box = Self.bounds(of: boundary)
+                    if nextDisplays.contains(where: { Self.rectanglesIntersect($0.frame, box) }) { continue }
+                }
+                nextBirthScales.removeValue(forKey: nextBodies[index].id)
+                nextMultipliers.removeValue(forKey: nextBodies[index].id)
+                nextSelectedIDs.remove(nextBodies[index].id)
+                try candidate.removeBody(at: index)
+                nextBodies.remove(at: index)
+            }
+            nextIndex = Dictionary(uniqueKeysWithValues: nextBodies.enumerated().map { ($0.element.id, $0.offset) })
+            nextRemovingIDs = nextRemovingIDs.filter { nextIndex[$0] != nil }
+        }
+        world = candidate
+        sceneBodies = nextBodies
+        indexByID = nextIndex
+        nextID = candidateNextID
+        spawnQueue = nextSpawnQueue
+        removingIDs = nextRemovingIDs
+        birthScaleByID = nextBirthScales
+        sizeMultiplierByID = nextMultipliers
+        selectedIDs = nextSelectedIDs
+        windowIDs = nextWindowIDs
+        if substeps > 0 {
+            committedDisplays = nextDisplays
+            if let nextObstacles { committedWindows = nextObstacles.windows }
+        }
+        rng = nextRNG
+        dragGesture = nextDrag
+        inflateHoldID = nextHoldID
+        pendingObstacles = substeps > 0 ? nil : nextObstacles
+        pendingObstacleDiscontinuity = substeps > 0 && nextObstacles != nil ? false : nextDiscontinuity
+        settings = nextSettings
+        isPaused = nextPaused
+        timeRemainder = nextRemainder
+        tick += 1
+        return makeFrame(advancedTime: advanced, realElapsed: realElapsed, substeps: substeps,
+                         committedSegments: committedSegments)
+    }
+
+    private func makeFrame(advancedTime: Double, realElapsed: Double = 0,
+                           substeps: Int, committedSegments: Int) -> Frame {
+        let productReadings = world.productBodyReadings(windowIDs: windowIDs)
+        let bodies = sceneBodies.enumerated().map { index, input in
+            let state = world.bodies[index].kernel.state
+            let positions = state.positions
+            let layer = Self.productLayer(world.layers[index])
+            let cell = world.gas.cell(index)!
+            return Frame.Body(id: input.id, shape: BalloonShape(rawValue: input.asset.shape)!,
+                              color: input.color, decor: input.decor, isSelected: selectedIDs.contains(input.id), layer: layer,
+                              isRemoving: removingIDs.contains(input.id), loopSizes: input.asset.loops.map(\.count),
+                              boundaryPositions: positions.prefix(input.asset.vertexCount).map { Vector2(x: $0.x, y: $0.y) },
+                              boundaryVelocities: state.velocities.prefix(input.asset.vertexCount).map { Vector2(x: $0.x, y: $0.y) },
+                              contactNormals: productReadings[index].contactNormals,
+                              isGrabbed: productReadings[index].isGrabbed, isPinned: productReadings[index].isPinned,
+                              areaResidual: productReadings[index].areaResidual,
+                              massCentroid: Vector2(x: productReadings[index].massCentroid.x,
+                                                    y: productReadings[index].massCentroid.y),
+                              totalMoles: cell.moles, standardMoles: cell.standardMoles,
+                              gasSpeciesID: cell.speciesID, gasMolarMass: cell.molarMass,
+                              gasComposition: cell.mixture.components.filter { $0.moles > 0 }.map {
+                                  Frame.GasComponent(speciesID: $0.species.id, moles: $0.moles)
+                              },
+                              isAutoInflating: cell.autoInflating, isNozzleTied: cell.tied,
+                              sizeScale: birthScaleByID[input.id]! * sizeMultiplierByID[input.id]!,
+                              sizeMultiplier: sizeMultiplierByID[input.id]!)
+        }
+        var pairs: [Frame.Pair] = []
+        for a in sceneBodies.indices {
+            for b in sceneBodies.indices where b > a {
+                let state: Frame.Pair.State
+                switch world.pairState(a, b) {
+                case .excluded: state = .excluded
+                case .deferred: state = .deferred
+                case .admitted: state = .admitted
+                }
+                pairs.append(Frame.Pair(idA: sceneBodies[a].id, idB: sceneBodies[b].id, state: state))
+            }
+        }
+        let contactRows = world.contactState(positions: world.bodies.map { $0.kernel.state.positions }).counts.crossRows
+        let windows = zip(windowIDs, world.configuration.windows).map { id, window in
+            let rect = window.rectangle(at: world.obstacleTime)
+            return Frame.Window(id: id,
+                                frame: BoardRect(x: rect.left, y: rect.bottom,
+                                                 width: rect.right - rect.left, height: rect.top - rect.bottom),
+                                layer: Self.productLayer(window.layer), cornerRadius: window.radius,
+                                keyframeCount: window.keyframes.count)
+        }
+        return Frame(tick: tick, worldTime: world.time, advancedTime: advancedTime,
+                     effectiveTimeScale: isPaused ? 0 : settings.effectiveTimeScale,
+                     achievedTimeScale: realElapsed > 0 ? advancedTime / realElapsed : 0,
+                     timeRemainder: timeRemainder,
+                     substeps: substeps, committedSegments: committedSegments, activeCrossContactRows: contactRows,
+                     isPaused: isPaused,
+                     bodies: bodies, pairs: pairs, windows: windows)
+    }
+
+    private static func validObstacles(_ snapshot: ObstacleSnapshot) -> Bool {
+        guard snapshot.timestamp.isFinite,
+              Set(snapshot.displays.map(\.id)).count == snapshot.displays.count,
+              Set(snapshot.windows.map(\.id)).count == snapshot.windows.count else { return false }
+        let displaysValid = snapshot.displays.allSatisfy { display in
+            let rect = display.frame
+            return [rect.minX, rect.maxX, rect.minY, rect.maxY].allSatisfy(\.isFinite)
+                && rect.width > 0 && rect.height > 0
+        }
+        return displaysValid && snapshot.windows.allSatisfy { obstacle in
+            let rect = obstacle.frame
+            let radius = obstacle.cornerRadius
+            let currentValid = [rect.minX, rect.maxX, rect.minY, rect.maxY, radius,
+                                obstacle.velocity.x, obstacle.velocity.y].allSatisfy(\.isFinite)
+                && radius >= 0 && rect.width > 0 && rect.height > 0
+                && rect.width >= 2 * radius && rect.height >= 2 * radius
+            let previousValid = obstacle.previousFrame.map { previous in
+                [previous.minX, previous.maxX, previous.minY, previous.maxY].allSatisfy(\.isFinite)
+                    && previous.width > 0 && previous.height > 0
+            } ?? true
+            return currentValid && previousValid
+        }
+    }
+
+    private static func rectangle(_ frame: BoardRect) -> WindowRectangle {
+        WindowRectangle(left: frame.minX, right: frame.maxX, bottom: frame.minY, top: frame.maxY)
+    }
+
+    private static func bounds<C: Collection>(of positions: C) -> BoardRect where C.Element == Vec2 {
+        let minX = positions.map(\.x).min() ?? 0
+        let maxX = positions.map(\.x).max() ?? 0
+        let minY = positions.map(\.y).min() ?? 0
+        let maxY = positions.map(\.y).max() ?? 0
+        return BoardRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+    }
+
+    private static func rectanglesIntersect(_ a: BoardRect, _ b: BoardRect) -> Bool {
+        a.minX <= b.maxX && b.minX <= a.maxX && a.minY <= b.maxY && b.minY <= a.maxY
+    }
+
+    struct SpawnPlacement {
+        let center: Vector2
+        let fits: Bool
+    }
+
+    /// Q22 follows the 1.x order: 64 random positions, a random-phase half-box grid, then
+    /// a 48-step minimum-overlap grid when no position avoids normal-layer windows.
+    static func spawnPosition(halfWidth: Double, halfHeight: Double,
+                              displays: [DisplayRegion], windows: [WindowObstacle], others: [BoardRect],
+                              rng: inout RandomSource) -> SpawnPlacement {
+        guard let bounds = ObstacleSnapshot(displays: displays).allowedBounds else {
+            return SpawnPlacement(center: .zero, fits: true)
+        }
+        let minX = bounds.minX + halfWidth, maxX = Swift.max(bounds.maxX - halfWidth, minX)
+        let minY = bounds.minY + halfHeight, maxY = Swift.max(bounds.maxY - halfHeight, minY)
+        let blockers = windows.filter { $0.layer == .normal }
+        func box(at center: Vector2) -> BoardRect {
+            BoardRect(x: center.x - halfWidth, y: center.y - halfHeight,
+                      width: 2 * halfWidth, height: 2 * halfHeight)
+        }
+        var fallback = Vector2(x: minX, y: minY)
+        var windowClear: Vector2?
+        for attempt in 0..<64 {
+            let center = Vector2(x: rng.nextDouble(in: minX...maxX),
+                                 y: rng.nextDouble(in: minY...maxY))
+            if attempt == 0 { fallback = center }
+            let candidate = box(at: center)
+            if blockers.contains(where: { rectanglesIntersect($0.frame, candidate) }) { continue }
+            if windowClear == nil { windowClear = center }
+            if others.contains(where: { rectanglesIntersect($0, candidate) }) { continue }
+            return SpawnPlacement(center: center, fits: true)
+        }
+        let stepX = halfWidth + 0.005, stepY = halfHeight + 0.005
+        let estimateX = (maxX - minX) / stepX + 1
+        let estimateY = (maxY - minY) / stepY + 1
+        // Product screen geometry is small. Bound malformed giant rectangles before converting to Int.
+        if estimateX.isFinite && estimateY.isFinite && estimateX >= 1 && estimateY >= 1
+            && estimateX * estimateY <= 100_000 {
+            let nx = Swift.max(Int(estimateX), 1), ny = Swift.max(Int(estimateY), 1)
+            let count = nx * ny
+            let phase = rng.nextInt(below: count)
+            for k in 0..<count {
+                let index = (k + phase) % count
+                let center = Vector2(x: Swift.min(minX + Double(index % nx) * stepX, maxX),
+                                     y: Swift.min(minY + Double(index / nx) * stepY, maxY))
+                let candidate = box(at: center)
+                if blockers.contains(where: { rectanglesIntersect($0.frame, candidate) }) { continue }
+                if windowClear == nil { windowClear = center }
+                if others.contains(where: { rectanglesIntersect($0, candidate) }) { continue }
+                return SpawnPlacement(center: center, fits: true)
+            }
+        }
+        if let windowClear { return SpawnPlacement(center: windowClear, fits: true) }
+        guard !blockers.isEmpty else { return SpawnPlacement(center: fallback, fits: true) }
+        let steps = 48
+        func gridPoint(_ x: Int, _ y: Int) -> Vector2 {
+            Vector2(x: maxX > minX ? minX + (maxX - minX) * Double(x) / Double(steps) : minX,
+                    y: maxY > minY ? minY + (maxY - minY) * Double(y) / Double(steps) : minY)
+        }
+        func overlapArea(_ a: BoardRect, _ b: BoardRect) -> Double {
+            let width = Swift.min(a.maxX, b.maxX) - Swift.max(a.minX, b.minX)
+            let height = Swift.min(a.maxY, b.maxY) - Swift.max(a.minY, b.minY)
+            return width > 0 && height > 0 ? width * height : 0
+        }
+        for y in 0...steps {
+            for x in 0...steps {
+                let center = gridPoint(x, y)
+                let candidate = box(at: center)
+                if blockers.reduce(0.0, { $0 + overlapArea($1.frame, candidate) }) <= 0 {
+                    return SpawnPlacement(center: center, fits: true)
+                }
+            }
+        }
+        let width = 2 * halfWidth, height = 2 * halfHeight
+        let area = Swift.max(width * height, 1e-12)
+        let diagonal = Swift.max((width * width + height * height).squareRoot(), 1e-12)
+        var best = fallback
+        var bestScore = Double.infinity
+        var bestPenalty = Double.infinity
+        for y in 0...steps {
+            for x in 0...steps {
+                let center = gridPoint(x, y)
+                let candidate = box(at: center)
+                let overlap = blockers.reduce(0.0, { $0 + overlapArea($1.frame, candidate) })
+                let free = spawnFreeSpans(at: candidate, bounds: bounds, windows: blockers)
+                let penalty = Swift.max(0, height - free.y) + Swift.max(0, width - free.x)
+                let score = overlap / area + 16 * penalty / diagonal
+                if score < bestScore {
+                    bestScore = score
+                    bestPenalty = penalty
+                    best = center
+                }
+            }
+        }
+        return SpawnPlacement(center: best, fits: bestPenalty <= 0)
+    }
+
+    private static func spawnFreeSpans(at box: BoardRect, bounds: BoardRect,
+                                       windows: [WindowObstacle]) -> (x: Double, y: Double) {
+        func freeSpan(_ low: Double, _ high: Double, _ point: Double,
+                      _ blocked: [(Double, Double)]) -> Double {
+            var lower = low, upper = high
+            for (a, b) in blocked {
+                if b <= point { lower = Swift.max(lower, b) }
+                else if a >= point { upper = Swift.min(upper, a) }
+                else { return 0 }
+            }
+            return Swift.max(0, upper - lower)
+        }
+        let center = box.center
+        var blockedY: [(Double, Double)] = []
+        var blockedX: [(Double, Double)] = []
+        for window in windows {
+            let frame = window.frame
+            if frame.minX < box.maxX && box.minX < frame.maxX { blockedY.append((frame.minY, frame.maxY)) }
+            if frame.minY < box.maxY && box.minY < frame.maxY { blockedX.append((frame.minX, frame.maxX)) }
+        }
+        return (freeSpan(bounds.minX, bounds.maxX, center.x, blockedX),
+                freeSpan(bounds.minY, bounds.maxY, center.y, blockedY))
+    }
+
+    private static func boundaryScene(displays: [DisplayRegion], mode: BoundaryMode) -> WorldBoundaryScene {
+        let worldMode: WorldBoundaryMode
+        switch mode {
+        case .hard: worldMode = .hard
+        case .soft: worldMode = .soft
+        case .connected: worldMode = .connected
+        case .wideArea: worldMode = .wideArea
+        case .selectedDisplays: worldMode = .selectedDisplays
+        }
+        return WorldBoundaryScene(displays: displays.map { rectangle($0.frame) }, mode: worldMode)
+    }
+
+    private static func window(_ obstacle: WindowObstacle, at time: Double) -> KinematicWindow {
+        KinematicWindow(radius: obstacle.cornerRadius,
+                        keyframes: [WindowKeyframe(time: time, rectangle: rectangle(obstacle.frame))],
+                        layer: worldLayer(obstacle.layer))
+    }
+
+    private static func updateWindows(in world: inout World, ids: inout [Int], from snapshot: ObstacleSnapshot,
+                                      until endTime: Double, discontinuity: Bool) throws {
+        let incoming = Dictionary(uniqueKeysWithValues: snapshot.windows.map { ($0.id, $0) })
+        for index in ids.indices.reversed() {
+            let existing = world.configuration.windows[index]
+            let replacement = incoming[ids[index]]
+            let restart: Bool
+            if let replacement {
+                restart = discontinuity || replacement.previousFrame == nil
+                    || existing.radius != replacement.cornerRadius
+                    || existing.layer != worldLayer(replacement.layer)
+            } else {
+                restart = true
+            }
+            if restart {
+                try world.removeWindow(at: index)
+                ids.remove(at: index)
+            }
+        }
+        for obstacle in snapshot.windows {
+            if let index = ids.firstIndex(of: obstacle.id) {
+                try world.streamWindow(at: index, rectangle: rectangle(obstacle.frame), until: endTime)
+            } else {
+                _ = try world.insertWindow(window(obstacle, at: world.obstacleTime))
+                ids.append(obstacle.id)
+            }
+        }
+    }
+
+    private static func worldLayer(_ layer: BalloonLayer) -> WorldLayer {
+        switch layer {
+        case .behind: return .back
+        case .normal: return .normal
+        case .front: return .front
+        }
+    }
+
+    private static func productLayer(_ layer: WorldLayer) -> BalloonLayer {
+        switch layer {
+        case .back: return .behind
+        case .normal: return .normal
+        case .front: return .front
+        }
+    }
+
+    /// Resolve against this scene's settings instead of the process-global 1.x registry. A decoded
+    /// GasSpecies may carry a name that was removed from settings; accepting it would silently use air mass.
+    private static func contentSpecies(_ species: GasSpecies, settings: PhysicsSettings) throws -> WorldGasSpecies {
+        let id = species.rawValue
+        let definition: GasDefinition?
+        if let builtIn = GasSpecies.builtInDefinitions.first(where: { $0.id == id }) {
+            definition = builtIn
+        } else {
+            var seen = Set(GasSpecies.builtInDefinitions.map(\.id))
+            var accepted: GasDefinition?
+            for candidate in settings.customGases {
+                let name = candidate.id.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !name.isEmpty, !seen.contains(name), candidate.molarMass.isFinite,
+                      candidate.molarMass > 0 else { continue }
+                seen.insert(name)
+                if name == id {
+                    var normalized = candidate
+                    normalized.id = name
+                    normalized.isLiquid = false // The 1.x registry treats every custom definition as a gas.
+                    accepted = normalized
+                    break
+                }
+            }
+            definition = accepted
+        }
+        guard let definition else { throw SceneError.unsupportedCommand("gas species is not registered") }
+        guard !definition.isLiquid else { throw SceneError.unsupportedCommand("liquid water content is outside 2.0.0") }
+        let override = settings.gasMolarMass[id]
+        let molarMass = override.map({ $0.isFinite && $0 > 0 ? $0 : definition.molarMass }) ?? definition.molarMass
+        guard molarMass.isFinite, molarMass > 0 else {
+            throw SceneError.unsupportedCommand("gas species requires a positive finite molar mass")
+        }
+        return WorldGasSpecies(id: id, molarMass: molarMass)
+    }
+}

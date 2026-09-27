@@ -29,12 +29,12 @@ ROOT="$(cd "$PROTOTYPE/../../../.." && pwd)"
 SCRATCH="${MATH_SCRATCH:-${TMPDIR:-/tmp}/balloon-v2-integ-bfd/math}"
 mkdir -p "$SCRATCH/module-cache"
 export VECLIB_MAXIMUM_THREADS=1
-SOURCES="Kernel.swift P3ContactMath.swift P3GasMediumMath.swift WorldGas.swift World.swift"
+SOURCES="Kernel.swift P3ContactMath.swift P3GasMediumMath.swift P3RetreatController.swift WorldGas.swift World.swift"
 
 # build_world_tests <dir with the patched sources> <WorldTests.swift> <output>
 build_world_tests() {
   swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate \
-    "$1/Kernel.swift" "$PROTOTYPE/PortableSparseCholesky.swift" "$1/P3ContactMath.swift" "$1/P3GasMediumMath.swift" "$1/WorldGas.swift" \
+    "$1/Kernel.swift" "$PROTOTYPE/PortableSparseCholesky.swift" "$1/P3ContactMath.swift" "$1/P3GasMediumMath.swift" "$1/P3RetreatController.swift" "$1/WorldGas.swift" \
     "$1/World.swift" "$2" \
     "$PROTOTYPE/probe/AssetAdapter.swift" "$PROTOTYPE/probe/Metrics.swift" \
     "$PROTOTYPE/candidate-local-inflation/CandidateLocalInflationAdapter.swift" \

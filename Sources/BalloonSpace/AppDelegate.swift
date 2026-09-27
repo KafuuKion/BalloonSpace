@@ -38,6 +38,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let tracker = WindowTracker()
     private let layers = LayerManager()
     private var world: PhysicsWorld!
+    /// Explicit offscreen candidate only. The 1.x snapshot remains authoritative for App behavior.
+    private var world2BackendCandidate: World2BackendCandidate?
     private var physicsThread: Thread?
     private var running = true
     let lock = NSLock()
@@ -136,13 +138,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 信号计数不会堆积：`request()`保证「未消费的唤醒请求至多对应一次未处理的信号」，
     /// 最坏情况是物理线程多跑一轮正常的tick。
     private let physicsWakeSignal = DispatchSemaphore(value: 0)
-    /// 障碍物快照出现了一次**不连续**（需求方2026-09-18 第10条）：换算比例变了、或追踪线程刚从
-    /// 冻结中恢复。这两处同时会调`tracker.resetVelocityHistory()`——同一个不连续，
+    /// 障碍物快照出现了一次**不连续**（需求方2026-09-18 第10条）：换算比例、显示器布局或Space变了，
+    /// 或追踪线程刚从冻结中恢复。比例和冻结路径同时会调`tracker.resetVelocityHistory()`——同一个不连续，
     /// 物理线程侧的`WindowFrameInterpolator`也必须跟着丢状态，否则它会拿旧比例下的「上一帧呈现位置」
     /// 当新一段插值的起点，把一次比例跳变摊成一段几十帧的假移动。
     /// 与上面那个唤醒闩同一条约定：主线程置位、物理线程消费后清零，`lock`保护。
     /// （合并时改的一处引用：这条原来写的是`pendingQuietWake`，退避轨已把它换成`QuietWakeLatch`。）
     private var pendingObstacleDiscontinuity = false
+    /// Keep a second reset for a tracker query started after a Space or display-layout change.
+    /// A query already in flight may publish old rectangles after the event.
+    private var resetObstaclesAfterTrackingTime: Double?
     /// 「有交互进行中」信号之一（§3「没有进行中的交互」：抓取/球皮外力/拖拽/按住持续充放气）。
     /// `enqueue(_:)`按看到的命令Begin/End维护；框选看`router.activeMarquee`、「连接」拾取模式看
     /// `connectSource`，物理线程直接读这三处——都是简单值类型，与`settingsStore.settings.physicsHz`
@@ -235,7 +240,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private static let diagnosticArguments = [
         "--measure-tracking", "--render-bench", "--render-preview", "--lighting-preview", "--settings-preview",
         "--rope-preview", "--material-preview", "--pattern-stability", "--overlay-preview",
-        "--overlay-stability", "--gravity-preview", "--puff-preview", "--power-bench", "--icon-render"
+        "--overlay-stability", "--gravity-preview", "--puff-preview", "--power-bench", "--icon-render",
+        "--world2-bridge-smoke"
     ]
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -247,6 +253,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let mode = WindowTracker.Mode(rawValue: args.count > idx + 1 ? args[idx + 1] : "auto") ?? .auto
             let seconds = args.count > idx + 2 ? Double(args[idx + 2]) ?? 60 : 60
             runTrackingMeasurement(mode: mode, seconds: seconds)
+            return
+        }
+        if args.contains("--world2-bridge-smoke") {
+            do {
+                let sample = try World2ProductSmoke.run(assets: loadMeshAssets(), settings: effectivePhysicsSettings)
+                print("world2-bridge-smoke shape=round boundary=\(sample.boundaryVertexCount) material=\(sample.materialParticleCount) segments=\(sample.committedSegments) time=\(sample.worldTime)")
+                NSApp.terminate(nil)
+            } catch {
+                FileHandle.standardError.write(Data("BalloonSpace: 2.x产品资产桥接失败：\(error)\n".utf8))
+                exit(1)
+            }
             return
         }
         if let idx = args.firstIndex(of: "--render-bench") {
@@ -377,6 +394,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self.lock.lock()
             self.latestObstacles = obstacles
             self.trackingMetrics = metrics
+            if let eventTime = self.resetObstaclesAfterTrackingTime, obstacles.timestamp > eventTime {
+                self.pendingObstacleDiscontinuity = true
+                self.resetObstaclesAfterTrackingTime = nil
+            }
             self.lock.unlock()
             // 第一份真窗口表到了，这才让启动气球出生（决策164）
             self.releaseStartupBalloonsIfReady(gotWindowSnapshot: true)
@@ -410,6 +431,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return (self.layers.renderer?.lastGPUSeconds ?? 0, self.lastFrameInterval)
         }
         performance.performAction = { [weak self] action in self?.applyPerformanceAction(action) }
+        performance.overloadChanged = { [weak self] overloaded in self?.enqueue([.setOverloaded(overloaded)]) }
         performance.start()
         configureIPC()
 
@@ -492,6 +514,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         world = PhysicsWorld(settings: effectivePhysicsSettings,
                              rng: RandomSource(seed: UInt64(Date().timeIntervalSince1970)))
         let assets = loadMeshAssets()
+        if CommandLine.arguments.contains(World2BackendCandidate.launchArgument) {
+            world2BackendCandidate = World2BackendCandidate(assets: assets, settings: effectivePhysicsSettings)
+            if let reason = world2BackendCandidate?.fallbackReason { NSLog("World2 candidate stopped: %@", reason) }
+        }
         lock.lock()
         latestObstacles = ObstacleSnapshot(timestamp: 0, displays: displays.regions, windows: [])
         pendingCommands.append(contentsOf: assets.map { WorldCommand.registerMesh($0) })
@@ -843,6 +869,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 PhysicsWorld.liquidSurfacesEnabled = liquidSurfaceVisible
                 let snapshot = self.world.step(realElapsed: realElapsedForStep, obstacles: obstacles,
                                                commands: commands, maxSubsteps: maxSubstepsForStep)
+                if let candidate = self.world2BackendCandidate {
+                    if case let .fellBack(reason) = candidate.step(realElapsed: realElapsedForStep,
+                                                                   maxSubsteps: maxSubstepsForStep,
+                                                                   commands: commands, obstacles: obstacles,
+                                                                   discontinuity: discontinuity) {
+                        NSLog("World2 candidate stopped: %@", reason)
+                    }
+                }
 
                 // §3「没有进行中的交互」：抓取看快照（`isGrabbed`对物理有真正的持久状态），
                 // 球皮外力/拖拽/按住充放气看`gestureCommandActive`（没有对应的快照字段，只能从
@@ -1087,6 +1121,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 额外代码——`idle`档本来就是靠§3那套"固定小dt"实现的，物理线程本身从没停过，`last`一直
     /// 跟着真实时钟走，没有"跳过的时间"需要补偿（§7第3点在这里是结构上自动满足）。
     @objc private func activeSpaceChanged() {
+        lock.lock()
+        pendingObstacleDiscontinuity = true
+        resetObstaclesAfterTrackingTime = ProcessInfo.processInfo.systemUptime
+        lock.unlock()
         powerState.spaceHidden = !layers.isOnActiveSpace
         reevaluatePower()
     }
@@ -1182,6 +1220,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         pendingConnectionRestoration = nil
         world = PhysicsWorld(settings: effectivePhysicsSettings,
                              rng: RandomSource(seed: UInt64(Date().timeIntervalSince1970)))
+        if CommandLine.arguments.contains(World2BackendCandidate.launchArgument) {
+            world2BackendCandidate = World2BackendCandidate(assets: loadedAssets, settings: effectivePhysicsSettings)
+            if let reason = world2BackendCandidate?.fallbackReason { NSLog("World2 candidate stopped: %@", reason) }
+        }
         // 新的`PhysicsWorld`实例不认识任何形状——`registerMesh`是世界侧的状态，跟渲染器
         // 各自独立（`configureWorld()`启动时就是这样接的）。不重发一遍的话，接下来
         // `reconfigureWorldAfterRelease()`发的出生命令会因为"形状未注册"悄悄失败。
@@ -1520,6 +1562,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         layers.releaseClickCapture()
         lock.lock()
         latestObstacles.displays = displays.regions
+        pendingObstacleDiscontinuity = true
+        resetObstaclesAfterTrackingTime = ProcessInfo.processInfo.systemUptime
         lock.unlock()
         lastMainRegion = DisplayManager.mainRegion(of: displays.regions)
     }
@@ -1590,6 +1634,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 一次完整的屏幕重配（正路）。顺序不能改：比例 → 区域 → 表面 → 世界 → 帧循环 → 穿透。
     func applyScreenReconfiguration(reason: String) {
         let oldMain = lastMainRegion ?? DisplayManager.mainRegion(of: displays.regions)
+        let oldScale = displays.pointsPerMeter
+        let oldRegions = displays.regions
         // 1. 屏幕几何缓存与「哪些屏参与」。`applyDisplaySelection()`要在`refresh()`之前：
         //    仅主屏/选定显示器这两档的筛选结果直接影响`displays`数组。
         refreshScreenProbeCache()
@@ -1613,6 +1659,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let newMain = DisplayManager.mainRegion(of: displays.regions)
         lock.lock()
         latestObstacles.displays = displays.regions
+        if oldScale != displays.pointsPerMeter || oldRegions != displays.regions {
+            pendingObstacleDiscontinuity = true
+            resetObstaclesAfterTrackingTime = ProcessInfo.processInfo.systemUptime
+        }
         lock.unlock()
         remapBalloonsForNewLayout(from: oldMain, to: newMain)
         lastMainRegion = newMain
@@ -2170,6 +2220,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             latestObstacles.displays = displays.regions
             // 比例换了＝窗口矩形的米坐标整体跳变，插值器的「上一帧呈现位置」作废（见该字段注释）
             pendingObstacleDiscontinuity = true
+            resetObstaclesAfterTrackingTime = ProcessInfo.processInfo.systemUptime
             lock.unlock()
             // 轨八：这条路径同样会改`pointsPerMeter`（改「默认气球大小」就会），允许区域的米数
             // 跟着变。不在这里同步的话，下一次屏幕重配会拿一份过时的「旧主屏区域」去算相对位置，

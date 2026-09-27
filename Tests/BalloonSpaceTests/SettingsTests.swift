@@ -211,6 +211,47 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(legacyPhysics.effectiveHandRotationOptions.allowSpinWhileGrabbed)
     }
 
+    func testQ65PreferencesPersistAndLegacyPhysicsPayloadDecodes() throws {
+        let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"schemaVersion":9}"#.utf8))
+        XCTAssertTrue(old.balloonSleepEnabled)
+        XCTAssertEqual(old.balloonSleepAfterSeconds, 3)
+        XCTAssertFalse(old.reduceSolverIterationsWhenOverloaded)
+
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = SettingsStore(directory: dir)
+        store.update {
+            $0.balloonSleepEnabled = false
+            $0.balloonSleepAfterSeconds = 12.5
+            $0.reduceSolverIterationsWhenOverloaded = true
+        }
+        let file = dir.appendingPathComponent("settings.json")
+        let deadline = Date().addingTimeInterval(5)
+        while !FileManager.default.fileExists(atPath: file.path) && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+        }
+        let saved = try JSONDecoder().decode(AppSettings.self, from: Data(contentsOf: file))
+        XCTAssertFalse(saved.balloonSleepEnabled)
+        XCTAssertEqual(saved.balloonSleepAfterSeconds, 12.5)
+        XCTAssertTrue(saved.reduceSolverIterationsWhenOverloaded)
+        let mapped = SettingsStore(directory: dir).physicsSettings
+        XCTAssertFalse(mapped.effectiveBalloonSleepOptions.enabled)
+        XCTAssertEqual(mapped.effectiveBalloonSleepOptions.stillSeconds, 12.5)
+        XCTAssertTrue(mapped.effectiveReduceSolverIterationsWhenOverloaded)
+
+        let legacy = try JSONDecoder().decode(PhysicsSettings.self, from: JSONEncoder().encode(PhysicsSettings()))
+        XCTAssertTrue(legacy.effectiveBalloonSleepOptions.enabled)
+        XCTAssertEqual(legacy.effectiveBalloonSleepOptions.stillSeconds, 3)
+        XCTAssertFalse(legacy.effectiveReduceSolverIterationsWhenOverloaded)
+        XCTAssertEqual(try JSONDecoder().decode(WorldCommand.self, from: JSONEncoder().encode(WorldCommand.setOverloaded(true))),
+                       .setOverloaded(true))
+        var invalid = AppSettings()
+        invalid.balloonSleepAfterSeconds = 70
+        XCTAssertEqual(invalid.clamped().balloonSleepAfterSeconds, 60)
+        invalid.balloonSleepAfterSeconds = .nan
+        XCTAssertEqual(invalid.clamped().balloonSleepAfterSeconds, 3)
+    }
+
     func testLiquidSurfaceVisibilityDefaultsOnAndSurvivesReload() throws {
         XCTAssertTrue(AppSettings().liquidSurfaceVisible)
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

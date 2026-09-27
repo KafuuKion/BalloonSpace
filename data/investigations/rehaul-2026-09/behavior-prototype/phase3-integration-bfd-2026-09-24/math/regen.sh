@@ -29,6 +29,9 @@ for name in R6 R15 R57 RX7 RB6 RY1 RY2 RY3 RY4 RY5 RY6 RY7 RY8 RY9 RY10 RY11 RY1
     RA17 RD28 RD32 RD34 RD38 RX6 RX10; do
   python3 "$MATH/tools/mkdiff.py" "$PROTOTYPE" "$OUT/red-$name.diff" "$MATH/tools/manual/$name.py"
 done
+for name in RZ1 RZ2 RZ3 RZ4; do
+  python3 "$MATH/tools/mkdiff.py" "$PROTOTYPE" "$OUT/red-$name.diff" "$MATH/tools/manual/$name.py"
+done
 for name in RD41 RD42 RD43 RD44 RD45 RD46 RD47 RD48; do
   python3 "$MATH/tools/mkdiff.py" "$PROTOTYPE" "$OUT/red-$name.diff" "$PROTOTYPE/phase3-p3d3-2026-09-26/math/red/$name.py"
 done

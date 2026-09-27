@@ -1,0 +1,15 @@
+# 2.x产品桥与C2/G、Q80集成检查点（2026-09-27）
+
+来源：当前C2/G分支`dad0dc9`、逐物种混气内核`b3b30d9`和产品桥`377dc35`。本工作树`codex/v2-product-merge-2026-09-27`只做本地集成，不触碰主工作树，不push。
+
+## 合并口径
+
+产品桥此前从较早的原型快照生成七份`Sources/BalloonWorld2`源码。合并时保留当前C2/G共享气嘴、帽区与连接求解语义，同时加入产品桥的N3显示器墙、N1/N2出生与窗口流、Q73物理尺寸及Q80逐物种气体状态。`World.swift`的两处真实冲突分别是输入错误枚举和`World`初始化；前者同时保留`invalidSizeReplacement`与共享气嘴错误，后者保留共享气嘴初始化并传入N3的`wallCount`。七份源码从合并后的data原型重新逐字同步，`scripts/dev/check-world2-snapshot.sh`核对7/7一致。
+
+产品桥曾重锚的多数旧红控补丁针对较早的`World.swift`行号，与C2/G已重锚的补丁冲突。本检查点保留C2/G当前补丁，接入N3的RZ1至RZ4与Q80的RE16；全部红控的再重锚和全量运行留给红控集成轨，不能据此宣称完整红控通过。
+
+## 已验证与边界
+
+合并态Swift Package编译完成，Q80混气与Q73尺寸替换定向产品测试2/2通过；产品相邻短门`FixedSceneFrameTests`、`World2BackendCandidateTests`、`ProductAssetBridgeTests`、`World2ProductSmokeTests`、`WorldProductWallReadingsTests`合计41/41通过。原型Q80为1/1，C2G1/C2G2与N3a至N3f为8/8。原始输出依次见`math/package-q80-q73-short.log`、`math/package-adjacent-short.log`、`math/prototype-q80-short.log`、`math/prototype-c2g-n3-short.log`。`RE16`补丁静态可应用，源码差异的`git diff --check`通过。C2G3的长动态、真实桌面显示器和产品手感尚未在本检查点运行。
+
+App正常循环仍由1.x`PhysicsWorld`生成唯一的`WorldSnapshot`。2.x当前仅显式参数候选，并在真实显示器场景因出生后自交转后层尚未映射而停用。未映射的还有连接及球皮手势、恢复存档、完整渲染快照和N4自动让位。F2/F3的账本边界正由独立高难轨裁决与实现。本检查点不代表产品循环或2.0.0发版验收。
