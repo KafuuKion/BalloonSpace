@@ -822,6 +822,89 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         record("Q82_CYCLE_END shape=\(shape) substeps=\(substeps) finalMoles=\(try XCTUnwrap(world.gas.cell(0)).moles) cumulativeEvent=\(cumulativeEvent) cumulativeInput=\(cumulativeInput) cumulativeDissipation=\(cumulativeDissipation) kineticPeak=\(peakKinetic)")
     }
 
+    func testQ82FirstSecondLedgerAgainstOrdinaryReferenceWhenRequested() throws {
+        guard ProcessInfo.processInfo.environment["P3LF_Q82_FIRST_SECOND_BASELINE"] == "1",
+              let assetPath = ProcessInfo.processInfo.environment["P3LF_NECK_ASSETS"] else {
+            throw XCTSkip("Set P3LF_Q82_FIRST_SECOND_BASELINE=1 and P3LF_NECK_ASSETS")
+        }
+        let (asset, map) = try fixture(directory: URL(fileURLWithPath: assetPath).appendingPathComponent("notes"),
+                                       shape: "notes", timeScaledTransport: true)
+        let registration = try WorldGasRegistration.make(file: JSONDecoder().decode(GasMeshFile.self,
+            from: JSONEncoder().encode(asset)))
+        func makeWorld(local: Bool) throws -> World {
+            var kernel = try World2ProductProbe.makeKernel(asset: asset, latexMass: PhysicsSettings().latex.latexMass)
+            let geometry = try XCTUnwrap(kernel.reference.inflationReferenceGeometry)
+            kernel.setFill(0.05)
+            kernel.updateActiveInflationReference(mode: .sharedGeometry)
+            kernel.state.positions = geometry.positions(at: 0.05)
+            kernel.state.previousPositions = kernel.state.positions
+            var configuration = WorldConfiguration()
+            configuration.diagnostics = .none
+            configuration.diagnostics.ledger = true
+            var world = try World(bodies: [kernel], configuration: configuration)
+            var gasSettings = WorldGasSettings()
+            gasSettings.majorChangeTransitionDuration = 10.0
+            gasSettings.overInflationRecoverySlider = 0
+            world.setGasSettings(gasSettings)
+            world.registerGas(body: 0, registration: registration, tied: true, molePath: true)
+            if local { try world.enableLocalFill(map, body: 0) }
+            world.gasRamp(body: 0, to: .standard)
+            return world
+        }
+        func kinetic(_ world: World) -> Double {
+            world.bodies.reduce(0.0) { total, body in
+                let state = body.kernel.state
+                return total + state.velocities.indices.reduce(0.0) { sum, i in
+                    let inverseMass = state.inverseMasses[i]
+                    return sum + (inverseMass > 0.0 ? 0.5 * state.velocities[i].lengthSquared / inverseMass : 0.0)
+                }
+            }
+        }
+        let handle: FileHandle? = {
+            guard let log = ProcessInfo.processInfo.environment["P3LF_Q82_BASELINE_LOG"],
+                  FileManager.default.createFile(atPath: log, contents: Data()) else { return nil }
+            return try? FileHandle(forWritingTo: URL(fileURLWithPath: log))
+        }()
+        defer { try? handle?.close() }
+        func record(_ line: String) {
+            print(line)
+            handle?.write(Data((line + "\n").utf8))
+            handle?.synchronizeFile()
+        }
+        var worlds = [try makeWorld(local: true), try makeWorld(local: false)]
+        let labels = ["local", "ordinary"]
+        var starts = worlds.map { (kinetic($0), $0.storedEnergy(positions: $0.bodies.map(\.kernel.state.positions))) }
+        var inputs = [0.0, 0.0], dissipations = [0.0, 0.0], events = [0.0, 0.0]
+        record("Q82_BASELINE_BEGIN shape=notes startFill=0.05 seconds=1 pieces=240")
+        for piece in 1...240 {
+            for index in worlds.indices {
+                guard case .committed(let diagnostic) = worlds[index].advanceSegment(h: 1.0 / 240.0,
+                                                                                      gravity: .zero,
+                                                                                      splitDepth: 0) else {
+                    record("Q82_BASELINE_FAILED piece=\(piece) path=\(labels[index])")
+                    return XCTFail("Q82 baseline path \(labels[index]) failed at piece \(piece)")
+                }
+                inputs[index] += diagnostic.ledgerInput
+                dissipations[index] += diagnostic.ledgerDissipation
+                events[index] += diagnostic.localFillEventWork
+            }
+            if piece % 60 == 0 {
+                for index in worlds.indices {
+                    let world = worlds[index]
+                    let endKinetic = kinetic(world)
+                    let endPotential = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
+                    let changeKinetic = endKinetic - starts[index].0
+                    let changePotential = endPotential - starts[index].1
+                    let residual = changeKinetic + changePotential + dissipations[index] - inputs[index]
+                    let magnitude = abs(changeKinetic) + abs(changePotential) + abs(dissipations[index]) + abs(inputs[index])
+                    record("Q82_BASELINE piece=\(piece) path=\(labels[index]) moles=\(try XCTUnwrap(world.gas.cell(0)).moles) ratio=\(abs(residual) / max(magnitude, 1e-30)) residual=\(residual) changeKinetic=\(changeKinetic) changePotential=\(changePotential) input=\(inputs[index]) dissipation=\(dissipations[index]) localEvent=\(events[index])")
+                    XCTAssertTrue(residual.isFinite)
+                }
+            }
+        }
+        record("Q82_BASELINE_END committedPieces=240")
+    }
+
     func testQ82TriangleWarningIndependentUpperBoundWhenRequested() throws {
         guard let assetsPath = ProcessInfo.processInfo.environment["P3LF_NECK_ASSETS"],
               let cyclePath = ProcessInfo.processInfo.environment["P3LF_Q82_CYCLE_LOG"] else {
