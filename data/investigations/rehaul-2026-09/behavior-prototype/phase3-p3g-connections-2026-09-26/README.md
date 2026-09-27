@@ -35,3 +35,7 @@
 ## 2026-09-27与当前World及P3-C2的集成检查点
 
 在`codex/v2-c2-g-integration-2026-09-27`的C2提交`0b5e602`上应用本分支实现。合并冲突保留当前P3-F收敛阈值、C2共享气嘴掩码、G连接状态和N7不可行证书；有绑定等式的seed仍走联合投影，并把投影空间的零范数或NNLS支撑行映回原始窗口约束，供Q79选择器使用。Swift6 `-warnings-as-errors`编译后，C4、C2K、C6、GC1两门、GC2、GC3、GCS1至GCS4、E4、EF1、N7a至N7c共16/16通过，原始输出为`integrated-c2-g-short-16.log`。这只证明两套接口在这些定向样本中兼容；`bindForever`当前仍只建立G的动态节点，不会自动配置C2的共享气嘴材料掩码，同层动态绑定、窗口受载、GCD5/GCD6和统一红控仍待后续，不把本检查点当作P3-G完整证书。
+
+接续补上带`nozzleMembers`的`bindForever`重载：每位新请求成员带资产中有序`isNozzle`路径及唇顶点，构造和验证C2的结口帽区掩码，再与G绑定节点一同原子提交；旧重载保留纯连接数学场景。拆除成员清理动态组，出生与删除同步C2及G的逐球数组和剩余连接索引。C2G1从不重叠的真实round构型动态注册，核对结口对结口合法、删除一位成员后掩码清理以及再次出生数组对齐；C2G2在同层结口对结口初态做两段求解，节点切为精确等式，结口间距0且材料门合法。连同N1a/N1b、C2K/C4/C6、GCS1/GCS3/GCS4、N7a至N7c共13/13，原始输出`integrated-dynamic-nozzle-13.log`。C2G2从已经合法且对齐的构型开始，不能代替相距0.3m的GCD5、窗口挤压的CD2或GCD6受载；产品连接命令尚未接这个新重载。
+
+集成源码上的RG5-short（不切精确等式）使GCS3变红，RGA-rollback（失败段泄漏试算连接状态）使GCS4变红；两项均编译成功并命中登记门，见`integrated-short-red.log`及`math/red-RG5-short.diff`、`math/red-RGA-rollback.diff`。这些是局部红控，不等于统一全量红控。

@@ -1,0 +1,2 @@
+RG5-short: FAIL GCS3 exact bind with ground contact: GCS3 exact bind with ground contact: converged; exit=1
+RGA-rollback: FAIL GCS4 failed binding piece is atomic: GCS4 failed piece must not commit physical or connection state; exit=1

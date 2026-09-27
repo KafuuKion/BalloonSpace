@@ -13653,6 +13653,52 @@ private func testC6ThirdBodyTouchesNozzle() throws {
     print("C6 thirdBodyCCD=\(ccd!) block=\(String(describing: block))")
 }
 
+private func testC2GDynamicNozzleRegistrationAndRemoval() throws {
+    let (asset, a, _, node) = try sharedRoundNozzleFixture()
+    let knot = (asset.normal[asset.knotPair.0] + asset.normal[asset.knotPair.1]) / 2.0
+    let aligned = asset.materialNormal.map { knot - ($0 - knot) }
+    let far = try assetKernel(asset, positions: aligned.map { $0 + Vec2(x: 0.5, y: 0.0) })
+    var world = try World(bodies: [a, far], configuration: WorldConfiguration(boundaryDrag: .decision270))
+    let anchors = [0, 1].map { WorldNozzleAnchor(body: $0, knot: asset.knotPair) }
+    try world.bindForever(anchors, nozzleMembers: node.members, duration: 0.1)
+    try expect(world.sharedNozzleGroup[0] != nil && world.sharedNozzleGroup[0] == world.sharedNozzleGroup[1]
+               && world.nozzleExclusions[0] != nil && world.nozzleExclusions[1] != nil,
+               "C2G1: dynamic bind must install both material masks")
+    try expect(world.bodyPairBlock(0, 1, positions: [a.state.positions, aligned]).block == nil,
+               "C2G1: dynamically registered knot overlap must be legal")
+    try world.removeBody(at: 0)
+    try expect(world.bodies.count == 1 && world.sharedNozzleGroup.count == 1 && world.sharedNozzleGroup[0] == nil
+               && world.nozzleExclusions.count == 1 && world.nozzleExclusions[0] == nil
+               && world.connections.bindNodes.isEmpty && world.connections.pins.count == 1,
+               "C2G1: removing a bound member must clear its survivor's group and keep arrays aligned")
+    _ = try world.insertBody(a)
+    try expect(world.sharedNozzleGroup.count == 2 && world.nozzleExclusions.count == 2
+               && world.connections.pins.count == 2 && world.connections.pinStarts.count == 2,
+               "C2G1: birth after bound removal must extend the connection and nozzle arrays")
+    print("C2G1 dynamicMask=installed removed=cleared rebornArrays=2")
+}
+
+private func testC2GSameLayerBoundPieces() throws {
+    let (asset, a, _, node) = try sharedRoundNozzleFixture()
+    let knot = (asset.normal[asset.knotPair.0] + asset.normal[asset.knotPair.1]) / 2.0
+    let aligned = try assetKernel(asset, positions: asset.materialNormal.map { knot - ($0 - knot) })
+    var world = try World(bodies: [a, aligned], configuration: WorldConfiguration(boundaryDrag: .decision270),
+                          sharedNozzles: [node])
+    let anchors = [0, 1].map { WorldNozzleAnchor(body: $0, knot: asset.knotPair) }
+    try world.bindForever(anchors, nozzleMembers: node.members, duration: 0.01)
+    for piece in 0..<2 {
+        let result = world.step(dt: 0.01, substeps: 1, gravity: .zero)
+        try expect(result.stopReason.isSuccess, "C2G2: same-layer shared nozzle piece \(piece) stopped: \(result.stopReason)")
+    }
+    let positions = world.bodies.map(\.kernel.state.positions)
+    let separation = (world.nozzlePosition(anchors[0], positions: positions)
+                      - world.nozzlePosition(anchors[1], positions: positions)).length
+    try expect(world.connections.bindNodes[0].joined && separation <= 1e-6
+               && world.bodyPairBlock(0, 1, positions: positions).block == nil,
+               "C2G2: exact same-layer bind must keep knots together without entering body or neck")
+    print("C2G2 joined=true knotGap=\(separation) sharedGroup=\(world.sharedNozzleGroup[0]!)")
+}
+
 // MARK: P3-G short connection gates
 
 private func testGC1BandAndPinDerivatives() throws {
@@ -14085,6 +14131,8 @@ private enum WorldTestMain {
             ("C5d shared nozzle containment candidate comparison", testC5SharedNozzleContainmentCandidates),
             ("C5 shared nozzle 1000 boundary perturbations", testC5SharedNozzleBoundary),
             ("C6 third body contacts a shared nozzle", testC6ThirdBodyTouchesNozzle),
+            ("C2G1 dynamic shared nozzle registration and removal", testC2GDynamicNozzleRegistrationAndRemoval),
+            ("C2G2 same-layer exact bind under protected cap", testC2GSameLayerBoundPieces),
             ("GC1 band and pin derivatives", testGC1BandAndPinDerivatives),
             ("GC1 binding KKT", testGC1BindKKT),
             ("GC2 connection command semantics", testGC2ConnectionCommands),

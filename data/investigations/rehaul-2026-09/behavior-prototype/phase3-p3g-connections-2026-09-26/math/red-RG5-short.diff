@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -6333,8 +6333,8 @@
+@@ -7675,8 +7675,8 @@
              }
              guard node.members.allSatisfy({ (nozzlePosition($0, positions: x0) - mean).length <= 0.001 }) else { continue }
              let before = connectionPotential()

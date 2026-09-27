@@ -796,6 +796,45 @@ struct WorldConnections {
         pins = Array(repeating: nil, count: bodyCount)
         pinStarts = Array(repeating: nil, count: bodyCount)
     }
+
+    mutating func removeBody(at removed: Int) {
+        func shifted(_ anchor: WorldNozzleAnchor) -> WorldNozzleAnchor? {
+            guard anchor.body != removed else { return nil }
+            return WorldNozzleAnchor(body: anchor.body > removed ? anchor.body - 1 : anchor.body, knot: anchor.knot)
+        }
+        bands = bands.compactMap { band in
+            guard let source = shifted(band.source) else { return nil }
+            let endpoint: WorldBandEndpoint
+            switch band.endpoint {
+            case .body(let anchor):
+                guard let next = shifted(anchor) else { return nil }
+                endpoint = .body(next)
+            case .window(let index, let offset): endpoint = .window(index: index, localOffset: offset)
+            }
+            return WorldRubberBand(id: band.id, source: source, endpoint: endpoint, restLength: band.restLength,
+                                   stiffness: band.stiffness, dampingRatio: band.dampingRatio,
+                                   activationLength: band.activationLength, isActive: band.isActive,
+                                   lastVisibleEndpoint: band.lastVisibleEndpoint)
+        }
+        bindNodes = bindNodes.compactMap { node in
+            var next = node
+            next.members = node.members.compactMap(shifted)
+            next.initialRests = node.members.indices.filter { node.members[$0].body != removed }.map { node.initialRests[$0] }
+            next.equalities = node.equalities.compactMap { equality in
+                guard let a = shifted(equality.a), let b = shifted(equality.b) else { return nil }
+                return WorldBindEquality(a: a, b: b, initialOffset: equality.initialOffset, startedAt: equality.startedAt)
+            }
+            return next.members.count > 1 ? next : nil
+        }
+        pins.remove(at: removed)
+        pinStarts.remove(at: removed)
+        for index in pins.indices {
+            guard let pin = pins[index] else { continue }
+            pins[index] = WorldPin(body: index, particles: pin.particles, weights: pin.weights,
+                                   target: pin.target, stiffness: pin.stiffness, damping: pin.damping)
+        }
+        bandPieces = bandPieces.filter { id, _ in bands.contains { $0.id == id } }
+    }
 }
 
 enum WorldConnectionMath {
@@ -1454,6 +1493,8 @@ struct World {
     /// A body belongs to at most one shared nozzle. These masks are immutable during C-b; G will command node changes.
     private(set) var sharedNozzleGroup: [Int?]
     private(set) var nozzleExclusions: [WorldNozzleExclusion?]
+    private var nextSharedNozzleGroupID: Int
+    private var dynamicSharedNozzleGroupIDs: Set<Int> = []
     /// P3-G connections and the damping references frozen at the current trial piece start.
     private(set) var connections: WorldConnections
     /// Phase 3 D1 single-cell gas (WorldGas.swift): cells, rate channels, settings and events; written with the body state.
@@ -1535,6 +1576,7 @@ struct World {
         }
         self.sharedNozzleGroup = nozzleGroups
         self.nozzleExclusions = nozzleMasks
+        self.nextSharedNozzleGroupID = sharedNozzles.count
         self.connections = WorldConnections(bodyCount: kernels.count)
         self.retreat = WorldRetreat(bodyCount: kernels.count, seed: configuration.retreat?.seed ?? 0)
         self.quadratures = configuration.obstacles.map {
@@ -1592,6 +1634,10 @@ struct World {
         inputStartFills.append(body.kernel.fill)
         inputStartGrabs.append(body.kernel.grab)
         hands.appendBody()
+        sharedNozzleGroup.append(nil)
+        nozzleExclusions.append(nil)
+        connections.pins.append(nil)
+        connections.pinStarts.append(nil)
         pairFilter.layers.append(layer)
         pairFilter.removing.append(false)
         for row in pairFilter.bodyAdmitted.indices { pairFilter.bodyAdmitted[row].append(false) }
@@ -1625,12 +1671,23 @@ struct World {
     mutating func removeBody(at body: Int) throws {
         guard bodies.indices.contains(body) else { throw WorldInputError.invalidBodyIndex(body) }
         discardPendingRetreatFrame()
+        disconnect([body], kinds: .all)
+        connections.removeBody(at: body)
         bodies.remove(at: body)
         inputs.removeBody(at: body)
         softness.remove(at: body)
         inputStartFills.remove(at: body)
         inputStartGrabs.remove(at: body)
         hands.removeBody(at: body)
+        sharedNozzleGroup.remove(at: body)
+        nozzleExclusions.remove(at: body)
+        for survivor in sharedNozzleGroup.indices {
+            guard let group = sharedNozzleGroup[survivor], dynamicSharedNozzleGroupIDs.contains(group) else { continue }
+            if sharedNozzleGroup.filter({ $0 == group }).count < 2 {
+                sharedNozzleGroup[survivor] = nil
+                nozzleExclusions[survivor] = nil
+            }
+        }
         pairFilter.layers.remove(at: body)
         pairFilter.removing.remove(at: body)
         pairFilter.bodyAdmitted.remove(at: body)
@@ -7500,6 +7557,19 @@ extension World {
         }
         connections.pendingSwitchEnergy += connectionPotential() - before
         connections.bandPieces = connections.bandPieces.filter { id, _ in connections.bands.contains { $0.id == id } }
+        reconcileDynamicSharedNozzles()
+    }
+
+    private mutating func reconcileDynamicSharedNozzles() {
+        let active = Set(connections.bindNodes.flatMap { $0.members.map(\.body) })
+        for body in sharedNozzleGroup.indices {
+            guard let group = sharedNozzleGroup[body], dynamicSharedNozzleGroupIDs.contains(group) else { continue }
+            let survivors = sharedNozzleGroup.indices.filter { sharedNozzleGroup[$0] == group && active.contains($0) }
+            if !active.contains(body) || survivors.count < 2 {
+                sharedNozzleGroup[body] = nil
+                nozzleExclusions[body] = nil
+            }
+        }
     }
 
     /// Begin or merge a shared-nozzle node. Existing exact joins remain active during the new approach stage.
@@ -7537,6 +7607,42 @@ extension World {
         connections.bindNodes.append(WorldBindNode(members: members, initialRests: rests, startedAt: time,
                                                    duration: duration, equalities: preserved))
         connections.pendingSwitchEnergy += connectionPotential() - before
+    }
+
+    /// Bind with the asset's ordered nozzle paths, so the C2 material and CCD exception follows this dynamic G node.
+    /// A caller supplies geometry for each requested member; an absorbed existing member keeps its validated mask.
+    mutating func bindForever(_ requested: [WorldNozzleAnchor], nozzleMembers: [WorldSharedNozzleMember],
+                              duration: Double) throws {
+        let requestedIDs = Set(requested.map(\.body))
+        guard nozzleMembers.count == requested.count, Set(nozzleMembers.map(\.body)) == requestedIDs else {
+            throw WorldInputError.invalidSharedNozzle
+        }
+        var masks: [Int: WorldNozzleExclusion] = [:]
+        for member in nozzleMembers {
+            guard bodies.indices.contains(member.body),
+                  let anchor = requested.first(where: { $0.body == member.body }),
+                  Set([anchor.knot.0, anchor.knot.1]).isSubset(of: Set(member.nozzleVertices)),
+                  let mask = Self.nozzleExclusion(member, rings: bodies[member.body].kernel.reference.rings,
+                                                  reference: bodies[member.body].kernel.reference.restPositions,
+                                                  triangles: bodies[member.body].kernel.reference.triangleConstraints) else {
+                throw WorldInputError.invalidSharedNozzle
+            }
+            masks[member.body] = mask
+        }
+        var trial = self
+        try trial.bindForever(requested, duration: duration)
+        guard let node = trial.connections.bindNodes.first(where: { requestedIDs.isSubset(of: Set($0.members.map(\.body))) }),
+              node.members.allSatisfy({ masks[$0.body] != nil || trial.nozzleExclusions[$0.body] != nil }) else {
+            throw WorldInputError.invalidSharedNozzle
+        }
+        let group = trial.nextSharedNozzleGroupID
+        trial.nextSharedNozzleGroupID += 1
+        trial.dynamicSharedNozzleGroupIDs.insert(group)
+        for anchor in node.members {
+            trial.sharedNozzleGroup[anchor.body] = group
+            if let mask = masks[anchor.body] { trial.nozzleExclusions[anchor.body] = mask }
+        }
+        self = trial
     }
 
     func completeBindTree(_ node: inout WorldBindNode, at time: Double, positions: [[Vec2]]) {
