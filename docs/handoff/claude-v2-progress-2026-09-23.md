@@ -1,5 +1,7 @@
 # Claude Opus 5.5 2.x进展与中断恢复记录
 
+2026-09-27Q82完整notes物理轨迹：当前高难分支实验路径以颈部链notes瘪态fill0.05开始，10秒充至标准单腔气量，2400个固定段全部提交，末态气量0.734055mol、区域fill0.394562至0.517818；1/1、墙钟1452.050秒。日志`phase3-product-integration-2026-09-27/math/q82-notes-full-physical-trajectory.log`。本轮只验持续提交，不能代替2秒静置、区域顺序、面积偏移和其它输入门。优先复用先前分配层夹具做短诊断，不重复长测。
+
 2026-09-27Q71接线检查点：沿用先前P3-D2b原型的颈部时序倍率，在当前高难分支的默认关闭局部充盈实验World中按球重建颈部律，保留区域fill历史。Luna独立工作树`codex/q71-world2-port-2026-09-27`的最新提交`e9a6fbc`经审阅后纳入本分支；真实notes短门1/1通过，见`phase3-product-integration-2026-09-27/Q71-WORLD2-PORT.md`。由于产品固定场景尚未登记局部地图，Q71菜单的覆盖命令仍未映射，不能当作端到端完成。
 
 2026-09-27Q82瘪态World增量：逐顶点拼接的notes早期参考首段有翻向三角，0.02秒快速档66个、0.5秒慢档10个，均匀参考无翻向；这与隔离原型已记录的拼接自交风险一致。默认关闭的Package实验改用逐三角同fill的正向材料度量，面积目标同单腔气量对齐。按10秒到标准气量的斜率，颈部链notes从瘪态连续120段1/240秒都提交，0.5秒累计约5%的剩余标准气量，区域fill范围0.0148至0.4983；相邻8门、原型Swift6类型检查及源码镜像通过。日志在`phase3-product-integration-2026-09-27/math/q82-{embedded-reference-diagnostic,deflated-notes-world,triangle-reference-adjacent,triangle-prototype-typecheck}-short.log`。尚未过LF3、LF4/LF5、账本、长动态与画面门。

@@ -1,5 +1,9 @@
 # 2.x产品桥与C2/G、Q80集成检查点（2026-09-27）
 
+## Q82 notes瘪态到标准气量完整物理轨迹
+
+显式设置`P3LF_NECK_ASSETS`与`P3LF_LONG_TRAJECTORY=1`后，真实颈部链notes资产从fill0.05以10秒斜坡输入至标准单腔气量，2400个1/240秒World物理段全部提交；`WorldLocalFillIntegrationTests/testExternalNotesDeflatedPhysicalProgressWhenProvided`为1/1、退出码0、墙钟1452.050秒。每秒区域fill最小到最大值见`math/q82-notes-full-physical-trajectory.log`；末段为0.394561818至0.517818039，气量0.734055152mol。此门没有追加标准气量后的静置，也未量LF3逐段面积偏移、LF4/LF5次序、其它充气速度和右头光标输入。完整提交不等于标准外形验收；先复用分配层夹具做短诊断，再选择必要的物理长门。
+
 ## Q82瘪态真实网格与逐三角局部材料目标
 
 先前的World接线把区域fill平滑成逐顶点fill，再拼成一份全局参考网格。notes颈部链资产从瘪态首段按单腔气量推进时，分配器与面积括号均成功，但该参考在0.02秒快速进气档有66个翻向三角、0.5秒慢档有10个，均匀瘪态参考为0，Kernel因而拒绝。可复现的分配层诊断见`math/q82-embedded-reference-diagnostic-short.log`；逐三角面积偏移在这两个首段分别为0.003620和0.001727，均低于LF3的0.02上限，整条充气轨迹尚未测。当前Package专用默认关闭实验改为每个材料三角用同一局部fill取得作者三态的正向度量与面积目标，邻三角共享真实物理顶点但不要求中间参考能拼成无翻转的全局网格；逐三角面积通过一维偏移对齐单腔目标，Kernel的气量面积行仍取该目标。能量账本没有局部参考功，故此入口在账本模式仍拒绝。notes以10秒到标准气量的斜率，从瘪态连续推进120个1/240秒物理段，120/120提交；输入0.5秒等于初始至标准气量差额的5%，段末区域fill范围0.014834至0.498289、气量0.0441586mol。原始日志`math/q82-deflated-notes-world-short.log`，对应测试需要显式指向颈部链独立工作树资产。相邻局部充盈/资产/快照短门8/8见`math/q82-triangle-reference-adjacent-short.log`，旧红控源码清单的Swift6类型检查见`math/q82-triangle-prototype-typecheck-short.log`。仍需量LF3全程面积偏移上限、完整充放气顺序、三角目标对最终外环自交的影响、局部参考功账本及产品目检；这个结果不能当作P3-D2a验收。

@@ -1,5 +1,7 @@
 # BalloonSpace 项目状态
 
+2026-09-27Q82 notes瘪态到标准气量完整物理轨迹：显式读取颈部链资产、开启实验性逐三角局部材料目标，以10秒斜坡从初始fill0.05输入到标准气量；2400个1/240秒物理段全部提交，测试1/1、退出码0、墙钟1452.050秒。第2400段区域fill范围0.394562至0.517818，单腔气量0.734055mol。原始日志`phase3-product-integration-2026-09-27/math/q82-notes-full-physical-trajectory.log`。这只证明该输入下可持续提交；尚未加标准态静置，也未检查LF3面积偏移、LF4/LF5鼓起次序、其它速度、右头光标注入、放气、跨形状或产品画面。为避免重复24分钟长测，下一步先用已复用的分配层做定向短诊断，再选择必要物理门。
+
 2026-09-27Q71单球颈部时序实验移植：复用既有P3-D2b原型的`P3NeckSoftness.timingMultiplier`，对已显式启用局部充盈的World球重建颈部区域律，保留已提交区域fill历史；全局柔软度为0时滑块旁路，非法输入不改状态。真实notes短门1/1通过，独立证据见`phase3-product-integration-2026-09-27/Q71-WORLD2-PORT.md`。固定场景尚未登记局部地图，`setNeckSoftnessOverride`仍拒绝，产品滑块尚不改变2.x物理；P3-D2b未完成。
 
 2026-09-27Q82瘪态真实物理接线实验：早期逐顶点参考在notes首段产生局部三角翻转并被Kernel拒绝，0.02秒快速档66个、0.5秒慢档10个，均匀参考为0；改为逐三角独立正向材料度量与面积目标，共享物理网格仍由World求解，单腔总面积按气量对齐。默认App与原型红控不启用，账本开启时仍拒绝。notes颈部链从瘪态以10秒到标准气量的斜率连续120个物理段均提交，0.5秒输入量为初始至标准气量差额的5%，段末局部fill为0.0148至0.4983；8项相邻短门通过，旧红控同清单Swift6类型检查通过。证据见`phase3-product-integration-2026-09-27/math/q82-{embedded-reference-diagnostic,deflated-notes-world,triangle-reference-adjacent,triangle-prototype-typecheck}-short.log`。LF3偏移、完整顺序、局部参考功及产品画面未验，P3-D2a/P3-D2b未完成。

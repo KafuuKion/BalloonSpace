@@ -1,0 +1,39 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+[0/1] Planning build
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Compiling BalloonWorld2Tests WorldLocalFillIntegrationTests.swift
+[4/5] Emitting module BalloonWorld2Tests
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (1.86s)
+Test Suite 'Selected tests' started at 2026-09-27 18:15:21.926.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 18:15:21.928.
+Test Suite 'WorldLocalFillIntegrationTests' started at 2026-09-27 18:15:21.928.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testExternalNotesDeflatedPhysicalProgressWhenProvided]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testExternalNotesDeflatedPhysicalProgressWhenProvided]' passed (1452.050 seconds).
+Q82 notes physical progress piece=240, region fill=0.014834433097993413...0.5002686816138806
+Q82 notes physical progress piece=480, region fill=0.015232107824351398...0.5002671222289903
+Q82 notes physical progress piece=720, region fill=0.015232107824351398...0.6061099816027873
+Q82 notes physical progress piece=960, region fill=0.01621292364235758...0.5324932202585981
+Q82 notes physical progress piece=1200, region fill=0.01586080459762615...0.5142340361972624
+Q82 notes physical progress piece=1440, region fill=0.015898722998490364...0.5001701403340126
+Q82 notes physical progress piece=1680, region fill=0.02134828857665909...0.5518183001128862
+Q82 notes physical progress piece=1920, region fill=0.03806988591847929...0.5997255956449967
+Q82 notes physical progress piece=2160, region fill=0.052115471496969046...0.5392905896039335
+Q82 notes physical progress piece=2400, region fill=0.3945618183657026...0.5178180388587112
+Q82 deflated notes: moles=0.7340551524992843, region fill=0.3945618183657026...0.5178180388587112
+Test Suite 'WorldLocalFillIntegrationTests' passed at 2026-09-27 18:39:33.979.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1452.050 (1452.051) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 18:39:33.979.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1452.050 (1452.051) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 18:39:33.979.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1452.050 (1452.053) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
