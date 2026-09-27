@@ -1,0 +1,38 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+[0/1] Planning build
+Building for debugging...
+[0/12] Write sources
+[1/12] Write swift-version--58304C5D6DBC2206.txt
+[3/10] Compiling BalloonSpaceTests PowerRuntimeControllerTests.swift
+[4/10] Compiling BalloonSpaceTests QuietMotionDetectorTests.swift
+[5/10] Compiling BalloonSpaceTests Q82NotesMetalSnapshotRenderTests.swift
+[6/10] Compiling BalloonSpaceTests PowerGovernorTests.swift
+[7/10] Emitting module BalloonSpaceTests
+[8/10] Compiling BalloonSpaceTests PersistenceAndIPCTests.swift
+[9/12] Compiling BalloonSpacePackageTests runner.swift
+[10/12] Emitting module BalloonSpacePackageTests
+[10/12] Write Objects.LinkFileList
+[11/12] Linking BalloonSpacePackageTests
+Build complete! (4.17s)
+Test Suite 'Selected tests' started at 2026-09-27 23:35:39.392.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 23:35:39.395.
+Test Suite 'Q82NotesMetalSnapshotRenderTests' started at 2026-09-27 23:35:39.395.
+Test Case '-[BalloonSpaceTests.Q82NotesMetalSnapshotRenderTests testRenderCommittedBoundaryFramesThroughBalloonRenderer]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/Q82NotesMetalSnapshotRenderTests.swift:23: -[BalloonSpaceTests.Q82NotesMetalSnapshotRenderTests testRenderCommittedBoundaryFramesThroughBalloonRenderer] : Test skipped - Metal设备不可用
+Test Case '-[BalloonSpaceTests.Q82NotesMetalSnapshotRenderTests testRenderCommittedBoundaryFramesThroughBalloonRenderer]' skipped (0.022 seconds).
+Test Suite 'Q82NotesMetalSnapshotRenderTests' passed at 2026-09-27 23:35:39.417.
+	 Executed 1 test, with 1 test skipped and 0 failures (0 unexpected) in 0.022 (0.022) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 23:35:39.417.
+	 Executed 1 test, with 1 test skipped and 0 failures (0 unexpected) in 0.022 (0.022) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 23:35:39.417.
+	 Executed 1 test, with 1 test skipped and 0 failures (0 unexpected) in 0.022 (0.025) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
+fallback_command_exit_code=0
+fallback=existing boundary-only Matplotlib renderer; output=data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/screenshots/q82-notes-boundary-physical-diagnostic.png
+limitation=geometry diagnostic only; no BalloonRenderer/Metal shading and not live app interaction
