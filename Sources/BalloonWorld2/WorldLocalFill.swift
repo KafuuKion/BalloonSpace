@@ -3,8 +3,11 @@ import Foundation
 /// Experimental Q82 material allocation for one registered gas body. The map is immutable; the regional state is
 /// committed with the World trial so a rejected physical segment cannot advance its local inflation history.
 struct WorldLocalFillCell: Sendable {
-    let map: P3LocalFillMap
+    var map: P3LocalFillMap
     var state: P3LocalFillState
+    let baseNeckMultiplier: Double
+    var appliedNeckSlider: Double
+    var appliedGlobalSoftness: Double
 }
 
 /// A growth target per material triangle. Neighboring triangles share physical vertices, while their rest metrics may
@@ -78,6 +81,28 @@ extension World {
         guard target.isFinite, target > 0, abs(area - target) <= target * 1e-6 else {
             throw WorldLocalFillError.incompatibleArea
         }
-        localFills[body] = WorldLocalFillCell(map: map, state: map.uniformState(fill: fill))
+        let slider = 50.0
+        localFills[body] = WorldLocalFillCell(map: map, state: map.uniformState(fill: fill),
+                                              baseNeckMultiplier: map.setting.neckMultiplier,
+                                              appliedNeckSlider: slider, appliedGlobalSoftness: softness[body].value)
+    }
+
+    /// Apply a per-balloon Q71 timing value to this experimental local-fill law. The operation changes only the
+    /// neck law; endpoint geometry and committed regional history remain intact. Product scenes must call this only
+    /// for a registered local-fill body. The scalar-fill production path has no Q71 physical effect.
+    mutating func setLocalFillNeckSoftness(_ slider: Double, body: Int) throws {
+        guard localFills.indices.contains(body), slider.isFinite, (0.0...100.0).contains(slider),
+              var cell = localFills[body] else { throw WorldLocalFillError.invalidBody }
+        let globalSoftness = softness[body].value
+        guard slider != cell.appliedNeckSlider || globalSoftness != cell.appliedGlobalSoftness else { return }
+        var setting = cell.map.setting
+        setting.neckMultiplier = cell.baseNeckMultiplier * P3NeckSoftness.timingMultiplier(
+            slider: slider, globalSoftness: globalSoftness)
+        let map = try P3LocalFillMap(partition: cell.map.partition, setting: setting,
+                                     parameters: cell.map.parameters, variant: cell.map.variant)
+        cell.map = map
+        cell.appliedNeckSlider = slider
+        cell.appliedGlobalSoftness = globalSoftness
+        localFills[body] = cell
     }
 }
