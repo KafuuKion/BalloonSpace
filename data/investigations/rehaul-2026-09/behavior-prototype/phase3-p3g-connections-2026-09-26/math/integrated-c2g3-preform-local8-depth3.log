@@ -1,0 +1,100 @@
+C2G3 solver outerCap=64 splitDepth=3 relaxedStop=false diagnosticsOff=true duration=1.5
+C2G3 alignedBlocks=[Optional(main.WorldPairBlock.boundariesIntersect), Optional(main.WorldPairBlock.boundariesIntersect), Optional(main.WorldPairBlock.boundariesIntersect)]
+C2G3 undeformedLegalThirdAnglesDegrees=[]
+C2G3 narrowedScale=0.8 blocks=[Optional(main.WorldPairBlock.boundariesIntersect), Optional(main.WorldPairBlock.boundariesIntersect), Optional(main.WorldPairBlock.boundariesIntersect)] topology=[true, true, true]
+C2G3 narrowedScale=0.6 blocks=[Optional(main.WorldPairBlock.boundariesIntersect), Optional(main.WorldPairBlock.boundariesIntersect), Optional(main.WorldPairBlock.boundariesIntersect)] topology=[true, true, true]
+C2G3 narrowedScale=0.4 blocks=[nil, nil, nil] topology=[true, true, true]
+C2G3 narrowedScale=0.2 blocks=[nil, nil, nil] topology=[true, true, true]
+C2G3 narrowedScale=0.1 blocks=[nil, nil, nil] topology=[true, true, true]
+C2G3 taperLength=0.005 blocks=[nil, nil, nil] topology=[true, true, true]
+C2G3 taperLength=0.01 blocks=[nil, nil, nil] topology=[true, true, true]
+C2G3 taperLength=0.02 blocks=[nil, nil, nil] topology=[true, true, true]
+C2G3 taperLength=0.03 blocks=[nil, nil, nil] topology=[true, true, true]
+C2G3 narrowedSelected=[1, 94] blocks=[Optional(main.WorldPairBlock.boundariesIntersect), Optional(main.WorldPairBlock.boundariesIntersect), Optional(main.WorldPairBlock.boundariesIntersect)] topology=[false, false, false]
+C2G3 narrowedSelected=[0, 1, 2, 93, 94, 95] blocks=[nil, nil, nil] topology=[true, true, true]
+C2G3 staticPath pinchAhead=false firstBlock=nil
+C2G3 staticPath pinchAhead=true firstBlock=nil
+C2G3 progress frame=0 time=0.01 gap=0.29996737982834015 rest=0.17318208938616803 widths=[0.01152675350648411, 0.018182152324699174, 0.011323131596586775] pinchRests=[0.011526670893972328, 0.01818135175005892, 0.011323085555110659]
+C2G3 progress frame=10 time=0.11000000000000003 gap=0.2955048792126384 rest=0.17054731935770623 widths=[0.011066943969181562, 0.017532332409660303, 0.010868856682067492] pinchRests=[0.011060978180908006, 0.017446801149842747, 0.010865617958358473]
+C2G3 progress frame=20 time=0.2100000000000001 gap=0.2842011271218524 rest=0.16397117149157656 widths=[0.010006110386733954, 0.016033285679335055, 0.009820901303587945] pinchRests=[0.009986861956116267, 0.015752566527980134, 0.009810472893376233]
+C2G3 progress frame=30 time=0.31000000000000016 gap=0.26712279957746604 rest=0.15406948607491464 widths=[0.008571270462490546, 0.014005264885719437, 0.00840314191265382] pinchRests=[0.008533915997607458, 0.013460792798299932, 0.008383189027420562]
+C2G3 progress frame=40 time=0.41000000000000025 gap=0.24533656611308635 rest=0.14145810339485607 widths=[0.00698949158180597, 0.011768347288639696, 0.006839357252526094] pinchRests=[0.00693173408339192, 0.01093362487463098, 0.006809305027748086]
+C2G3 progress frame=50 time=0.5100000000000003 gap=0.21990910402998676 rest=0.12675286373853645 widths=[0.005487710797051051, 0.00964237856882359, 0.005353209677503753] pinchRests=[0.005409909991480006, 0.008533207670802123, 0.005314359561615427]
+C2G3 progress frame=60 time=0.6100000000000004 gap=0.19190709855494537 rest=0.11056960739309142 widths=[0.004292513515973189, 0.00794748630171288, 0.004168585396927437] pinchRests=[0.00419803749988206, 0.006621686100642209, 0.004123891296279213]
+C2G3 progress frame=70 time=0.7100000000000005 gap=0.16239720736393193 rest=0.09352417464565653 widths=[0.003630028166200069, 0.00700597869956302, 0.0035107134765902217] pinchRests=[0.0035257103866084324, 0.005561205077980083, 0.00346343889899607]
+C2G3 frame80 full-region scale=1.0 topology=[true, true, true] blocks=[nil, nil, nil] selfRows=0 crossRows=0 widths=[0.0035647782703971988, 0.006913123685063264, 0.0034458473222764214]
+C2G3 frame80 full-region scale=0.8 topology=[true, true, true] blocks=[nil, nil, nil] selfRows=0 crossRows=0 widths=[0.002925558120292384, 0.0055831764776330395, 0.0027599322109785073]
+C2G3 frame80 full-region scale=0.6 topology=[true, true, true] blocks=[nil, nil, nil] selfRows=0 crossRows=0 widths=[0.0022987569141612206, 0.004271176490105398, 0.002075212614758368]
+C2G3 progress frame=80 time=0.8100000000000006 gap=0.13244593436470542 rest=0.07623240578336739 widths=[0.0035647782703971988, 0.006913123685063265, 0.003445847322276421] pinchRests=[0.0034592812535041064, 0.005456424482912272, 0.003398183044603154]
+C2G3 progress frame=90 time=0.9100000000000007 gap=0.10312017220008615 rest=0.059310141093359615 widths=[0.0035647713175616727, 0.006913114691117425, 0.0034458411157362702] pinchRests=[0.0034592812535041064, 0.005456424482912272, 0.003398183044603154]
+C2G3 work frame=100 splits=0 failedOuters=0 deepest=0 committedCPU=0.078479 committedOuters=8 crossRows=0
+C2G3 progress frame=100 time=1.0100000000000005 gap=0.07548650527551785 rest=0.043373220862768874 widths=[0.0035647643605109538, 0.006913105687635669, 0.0034458348926442207] pinchRests=[0.0034592812535041064, 0.005456424482912272, 0.003398183044603154]
+C2G3 work frame=101 splits=0 failedOuters=0 deepest=0 committedCPU=0.080734 committedOuters=8 crossRows=0
+C2G3 work frame=102 splits=0 failedOuters=0 deepest=0 committedCPU=0.080317 committedOuters=8 crossRows=0
+C2G3 work frame=103 splits=0 failedOuters=0 deepest=0 committedCPU=0.14859 committedOuters=10 crossRows=0
+C2G3 work frame=104 splits=0 failedOuters=0 deepest=0 committedCPU=0.114651 committedOuters=10 crossRows=0
+C2G3 work frame=105 splits=0 failedOuters=0 deepest=0 committedCPU=0.10522999999999999 committedOuters=10 crossRows=0
+C2G3 work frame=106 splits=0 failedOuters=0 deepest=0 committedCPU=0.10025200000000001 committedOuters=10 crossRows=0
+C2G3 work frame=107 splits=0 failedOuters=0 deepest=0 committedCPU=0.119517 committedOuters=12 crossRows=0
+C2G3 work frame=108 splits=0 failedOuters=0 deepest=0 committedCPU=0.120351 committedOuters=12 crossRows=0
+C2G3 work frame=109 splits=0 failedOuters=0 deepest=0 committedCPU=0.1173 committedOuters=12 crossRows=0
+C2G3 work frame=110 splits=0 failedOuters=0 deepest=0 committedCPU=0.12140399999999998 committedOuters=13 crossRows=0
+C2G3 progress frame=110 time=1.1099999999999983 gap=0.050611619848170177 rest=0.029037485378730955 widths=[0.003564759438470737, 0.006913099306775228, 0.0034458304850551887] pinchRests=[0.0034592812535041064, 0.005456424482912272, 0.003398183044603154]
+C2G3 work frame=111 splits=0 failedOuters=0 deepest=0 committedCPU=0.12431900000000001 committedOuters=14 crossRows=0
+C2G3 work frame=112 splits=0 failedOuters=0 deepest=0 committedCPU=0.11966 committedOuters=14 crossRows=0
+C2G3 work frame=113 splits=0 failedOuters=0 deepest=0 committedCPU=0.126669 committedOuters=15 crossRows=0
+C2G3 work frame=114 splits=0 failedOuters=0 deepest=0 committedCPU=0.134007 committedOuters=16 crossRows=0
+C2G3 work frame=115 splits=0 failedOuters=0 deepest=0 committedCPU=0.136657 committedOuters=16 crossRows=0
+C2G3 work frame=116 splits=0 failedOuters=0 deepest=0 committedCPU=0.136166 committedOuters=16 crossRows=0
+C2G3 work frame=117 splits=0 failedOuters=0 deepest=0 committedCPU=0.133959 committedOuters=16 crossRows=0
+C2G3 work frame=118 splits=0 failedOuters=0 deepest=0 committedCPU=0.133213 committedOuters=16 crossRows=0
+C2G3 work frame=119 splits=0 failedOuters=0 deepest=0 committedCPU=0.125359 committedOuters=15 crossRows=0
+C2G3 work frame=120 splits=0 failedOuters=0 deepest=0 committedCPU=0.117902 committedOuters=14 crossRows=0
+C2G3 progress frame=120 time=1.2099999999999962 gap=0.029562330730514518 rest=0.016918774928381085 widths=[0.0035647706441098064, 0.006913113719122175, 0.00344584044483026] pinchRests=[0.0034592812535041064, 0.005456424482912272, 0.003398183044603154]
+C2G3 work frame=121 splits=0 failedOuters=0 deepest=0 committedCPU=0.102365 committedOuters=12 crossRows=0
+C2G3 work frame=122 splits=0 failedOuters=0 deepest=0 committedCPU=0.077581 committedOuters=9 crossRows=0
+C2G3 work frame=123 splits=0 failedOuters=0 deepest=0 committedCPU=0.046145 committedOuters=5 crossRows=0
+C2G3 work frame=124 splits=0 failedOuters=0 deepest=0 committedCPU=0.112369 committedOuters=13 crossRows=0
+C2G3 work frame=125 splits=0 failedOuters=0 deepest=0 committedCPU=0.13325599999999999 committedOuters=16 crossRows=0
+C2G3 work frame=126 splits=0 failedOuters=0 deepest=0 committedCPU=0.15036100000000002 committedOuters=18 crossRows=0
+C2G3 work frame=127 splits=0 failedOuters=0 deepest=0 committedCPU=0.150392 committedOuters=18 crossRows=0
+C2G3 work frame=128 splits=0 failedOuters=0 deepest=0 committedCPU=0.15623599999999999 committedOuters=18 crossRows=0
+C2G3 work frame=129 splits=0 failedOuters=0 deepest=0 committedCPU=0.19318800000000003 committedOuters=21 crossRows=0
+C2G3 work frame=130 splits=0 failedOuters=0 deepest=0 committedCPU=0.221741 committedOuters=24 crossRows=0
+C2G3 progress frame=130 time=1.309999999999994 gap=0.013405356999138293 rest=0.007632929798854811 widths=[0.0035647961634439887, 0.0069131467887373265, 0.003445863274139255] pinchRests=[0.0034592812535041064, 0.005456424482912272, 0.003398183044603154]
+C2G3 work frame=131 splits=0 failedOuters=0 deepest=0 committedCPU=0.238927 committedOuters=27 crossRows=0
+C2G3 work frame=132 splits=0 failedOuters=0 deepest=0 committedCPU=0.251344 committedOuters=30 crossRows=0
+C2G3 work frame=133 splits=0 failedOuters=0 deepest=0 committedCPU=0.293481 committedOuters=35 crossRows=0
+C2G3 work frame=134 splits=0 failedOuters=0 deepest=0 committedCPU=0.336026 committedOuters=40 crossRows=0
+C2G3 work frame=135 splits=0 failedOuters=0 deepest=0 committedCPU=0.427775 committedOuters=50 crossRows=0
+C2G3 work frame=136 splits=1 failedOuters=64 deepest=1 committedCPU=0.6789069999999999 committedOuters=75 crossRows=0
+C2G3 work frame=137 splits=0 failedOuters=0 deepest=1 committedCPU=0.170161 committedOuters=18 crossRows=0
+C2G3 work frame=138 splits=0 failedOuters=0 deepest=1 committedCPU=0.206548 committedOuters=22 crossRows=0
+C2G3 work frame=139 splits=0 failedOuters=0 deepest=1 committedCPU=0.243977 committedOuters=27 crossRows=0
+C2G3 work frame=140 splits=0 failedOuters=0 deepest=1 committedCPU=0.260307 committedOuters=30 crossRows=0
+C2G3 progress frame=140 time=1.409999999999992 gap=0.0032065448009638447 rest=0.0017957902772877275 widths=[0.0035647778519703843, 0.006913122863978646, 0.003445846742197735] pinchRests=[0.0034592812535041064, 0.005456424482912272, 0.003398183044603154]
+C2G3 work frame=141 splits=0 failedOuters=0 deepest=1 committedCPU=0.28387399999999996 committedOuters=34 crossRows=0
+C2G3 work frame=142 splits=0 failedOuters=0 deepest=1 committedCPU=0.401454 committedOuters=48 crossRows=0
+C2G3 work frame=143 splits=0 failedOuters=0 deepest=1 committedCPU=0.851663 committedOuters=96 crossRows=0
+C2G3 work frame=144 splits=0 failedOuters=0 deepest=1 committedCPU=0.844004 committedOuters=97 crossRows=0
+C2G3 work frame=145 splits=0 failedOuters=0 deepest=1 committedCPU=0.439348 committedOuters=53 crossRows=0
+C2G3 work frame=146 splits=0 failedOuters=0 deepest=1 committedCPU=0.313962 committedOuters=38 crossRows=0
+C2G3 work frame=147 splits=0 failedOuters=0 deepest=1 committedCPU=0.6523760000000001 committedOuters=78 crossRows=0
+C2G3 work frame=148 splits=0 failedOuters=0 deepest=1 committedCPU=0.49995100000000003 committedOuters=60 crossRows=0
+C2G3 work frame=149 splits=0 failedOuters=0 deepest=1 committedCPU=0.220404 committedOuters=26 crossRows=0
+C2G3 work frame=150 splits=0 failedOuters=0 deepest=1 committedCPU=0.263998 committedOuters=30 crossRows=0
+C2G3 progress frame=150 time=1.5099999999999898 gap=1.6890616781501632e-06 rest=0.0 widths=[0.0035648190243034953, 0.006913177379121772, 0.003445884561868578] pinchRests=[0.0034592812535041064, 0.005456424482912272, 0.003398183044603154]
+C2G3 work frame=151 splits=0 failedOuters=0 deepest=1 committedCPU=0.1874 committedOuters=20 crossRows=0
+C2G3 work frame=152 splits=0 failedOuters=0 deepest=1 committedCPU=0.113096 committedOuters=12 crossRows=0
+C2G3 work frame=153 splits=0 failedOuters=0 deepest=1 committedCPU=0.05091 committedOuters=5 crossRows=0
+C2G3 work frame=154 splits=0 failedOuters=0 deepest=1 committedCPU=0.041849 committedOuters=4 crossRows=0
+C2G3 work frame=155 splits=0 failedOuters=0 deepest=1 committedCPU=0.032261 committedOuters=3 crossRows=0
+C2G3 work frame=156 splits=0 failedOuters=0 deepest=1 committedCPU=0.022794000000000002 committedOuters=2 crossRows=0
+C2G3 work frame=157 splits=0 failedOuters=0 deepest=1 committedCPU=0.023275 committedOuters=2 crossRows=0
+C2G3 work frame=158 splits=0 failedOuters=0 deepest=1 committedCPU=0.023279 committedOuters=2 crossRows=0
+C2G3 work frame=159 splits=0 failedOuters=0 deepest=1 committedCPU=0.022797 committedOuters=2 crossRows=0
+C2G3 work frame=160 splits=0 failedOuters=0 deepest=1 committedCPU=0.022794000000000002 committedOuters=2 crossRows=0
+C2G3 progress frame=160 time=1.6099999999999877 gap=4.817384894432768e-18 rest=0.0 widths=[0.0035647819774283582, 0.006913128472418107, 0.0034458506346466125] pinchRests=[0.0034592812535041064, 0.005456424482912272, 0.003398183044603154]
+C2G3 initialGap=0.3 finalGap=4.817384894432768e-18 frameExcess=0.0009870732944811376 maxGap=0.3 totalSplits=1 failedOuters=64 deepestSplit=1 committedCPU=21.338161999999997 ledgerCPU=0.0
+PASS C2G3 three round bodies approach from 0.3m
+RESULT passed=1 failed=0 total=1

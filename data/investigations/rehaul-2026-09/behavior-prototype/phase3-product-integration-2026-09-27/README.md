@@ -98,3 +98,11 @@ GCD3的0.5m/s运动round贴住参数对照也已完成，`G_PRODUCT_COMPARE_PIN=
 ## 2.x产品退避控制入口
 
 此前`World2FixedScene`未在构造的World里启用P3-H退避控制器，因而`setLayer(sticky:false)`的「仅单次移层」和`setRetreatDisabled`无法按产品语义提交。本批按`PhysicsSettings`的三种退避阈值、遮盖阈值/回滞、前后层开关及后层概率初始化P3退避，打开已实现的窗口分离势；`applySettings`变更这些字段时更新内核退避设置。产品命令改走`World.commandLayer`，并接入逐球`setRetreatDisabled`。真实round单球短门先单次移到前层并确认`layerIsExplicit=false`，再禁用退避，下一物理段回普通层且已提交读数为禁用，1/1通过。默认退避开启后的`FixedSceneFrameTests|World2BackendCandidateTests`为39/39通过；设置更新后单门与帧原子性门2/2，日志`math/product-retreat-adjacent.log`、`math/retreat-settings-short.log`。长动态退避、实际窗口扫入与App画面未验，完整权威切换仍不可用。
+
+## C2/G三球候选并入N4主线
+
+从独立分支`codex/v2-c2g-solver-2026-09-27`的`39d8557..2b56504`只纳入World候选、原型短门和证据，不把该分支较早的产品桥源码覆盖当前N4合并态。新增的结口链端接触势恢复Q81要求保护的颈根接触；三球绑定时，仅对round网格实际选中的12个边界点施加随体颈区预变形势，避免结口靠拢后在颈根零时刻碰撞处耗尽外层迭代。纯链端修正单独在第134帧失败，组合才跑完，负对照见`phase3-p3g-connections-2026-09-26/README.md`。
+
+合并态Swift6优化构建首次因旧WorldTests夹具只拆两项变质量返回值而失败；N4现在返回总量和逐球量，已把夹具改为按字段读回，没有修改物理实现。原始失败及成功编译日志`math/c2g-merged-build-initial-fail.log`、`math/c2g-merged-build.log`。C2K、C5s、C5d、C5、C2G1、C2G2、C2G4至C2G7短门10/10，合并态三只round从0.3m汇合的C2G3 161帧1/1通过，默认拆分深度3下0拆分、0失败outer、终点结口残差6.23e-18m、最大单帧超量0.858mm、已提交段CPU18.45s；原始输出`math/c2g-merged-short.log`和`math/c2g-merged-three-round.log`。Package连接读回短门1/1，`math/c2g-package-connection-short.log`。七份原型/Package源码镜像7/7一致。
+
+候选仍约为模拟时长的十余倍，末段中间颈宽6.91mm高于5.46mm目标，尚未做其它形状和三球汇合后抓取、氦气、窗口同时受载，也未建立N4部分提交与G连接的逐岛能量账。因此保留候选门控，不能视作P3-G产品完成；独立性能轨继续拆分耗时来源。

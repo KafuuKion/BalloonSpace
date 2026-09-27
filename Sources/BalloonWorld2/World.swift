@@ -690,6 +690,8 @@ struct WorldNozzleExclusion {
     let vertices: Set<Int>
     let knotEdges: Set<Int>
     let knotVertices: Set<Int>
+    /// Each knot-path endpoint also belongs to a neck edge; keep its contact with another knot edge active.
+    let knotRootVertices: Set<Int>
     /// The excluded boundary path closed by its end chord, used only to localize material-containment exemption.
     let cap: [Int]
     /// Knot material is the set of asset triangles whose three vertices belong to nozzle.vertices (P3-E1).
@@ -858,6 +860,71 @@ struct WorldNozzlePinch {
     func rest(at time: Double) -> Double {
         let u = min(1.0, max(0.0, (time - startedAt) / duration))
         return initialWidth * (1.0 - 0.7 * u * u * (3.0 - 2.0 * u))
+    }
+}
+
+/// A quadratic, rigid-motion-covariant target for particles sampled from the neck region. The knot and a shoulder
+/// cross section supply the moving local frame. The transverse coefficient changes with the bind schedule;
+/// eligible boundary and interior particles can follow without an instantaneous edit.
+struct WorldNozzlePreform {
+    let particle: Int
+    let knot: (Int, Int)
+    let shoulder: (Int, Int)
+    let along: Double
+    let transverse: Double
+    let finalScale: Double
+    let startedAt: Double
+    let duration: Double
+    let stiffness: Double
+
+    func scale(at time: Double) -> Double {
+        let u = min(1.0, max(0.0, (time - startedAt) / duration))
+        return 1.0 - (1.0 - finalScale) * u * u * (3.0 - 2.0 * u)
+    }
+
+    func residual(positions: [Vec2], at time: Double) -> Vec2 {
+        let origin = (positions[knot.0] + positions[knot.1]) * 0.5
+        let shoulderCenter = (positions[shoulder.0] + positions[shoulder.1]) * 0.5
+        let axis = shoulderCenter - origin
+        return positions[particle] - origin - axis * along - axis.perpendicularCCW * (transverse * scale(at: time))
+    }
+
+    func energy(positions: [Vec2], at time: Double) -> Double {
+        let r = residual(positions: positions, at: time)
+        return 0.5 * stiffness * Vec2.dot(r, r)
+    }
+
+    func add(to system: inout GlobalEnergySystem, positions: [Vec2], at time: Double,
+             offset: Int, dofByParticle: [Int]) {
+        let r = residual(positions: positions, at: time)
+        let lateral = transverse * scale(at: time)
+        system.energy += 0.5 * stiffness * Vec2.dot(r, r)
+        func row(_ axis: Int) -> [GlobalEnergyJacobianEntry] {
+            var values: [Int: Double] = [:]
+            func add(_ particle: Int, _ component: Int, _ weight: Double) {
+                let dof = dofByParticle[offset + particle]
+                if dof >= 0 { values[dof + component, default: 0.0] += weight }
+            }
+            add(particle, axis, 1.0)
+            for index in [knot.0, knot.1] {
+                add(index, axis, -0.5 * (1.0 - along))
+                add(index, 1 - axis, axis == 0 ? -0.5 * lateral : 0.5 * lateral)
+            }
+            for index in [shoulder.0, shoulder.1] {
+                add(index, axis, -0.5 * along)
+                add(index, 1 - axis, axis == 0 ? 0.5 * lateral : -0.5 * lateral)
+            }
+            return values.keys.sorted().compactMap { dof in
+                let value = values[dof]!
+                return value == 0.0 ? nil : GlobalEnergyJacobianEntry(dof: dof, value: value)
+            }
+        }
+        for (axis, residual) in [r.x, r.y].enumerated() {
+            let jacobian = row(axis)
+            for entry in jacobian { system.gradient[entry.dof] += stiffness * residual * entry.value }
+            system.lowRankRows.append(GlobalLowRankRow(firstDerivative: stiffness * residual,
+                                                       secondDerivative: stiffness, jacobian: jacobian))
+        }
     }
 }
 
@@ -1712,6 +1779,7 @@ struct World {
     private(set) var sharedNozzleGroup: [Int?]
     private(set) var nozzleExclusions: [WorldNozzleExclusion?]
     private var nozzlePinches: [[WorldNozzlePinch]]
+    private var nozzlePreforms: [[WorldNozzlePreform]]
     private var nextSharedNozzleGroupID: Int
     private var dynamicSharedNozzleGroupIDs: Set<Int> = []
     /// P3-G connections and the damping references frozen at the current trial piece start.
@@ -1810,6 +1878,7 @@ struct World {
         self.sharedNozzleGroup = nozzleGroups
         self.nozzleExclusions = nozzleMasks
         self.nozzlePinches = Array(repeating: [], count: kernels.count)
+        self.nozzlePreforms = Array(repeating: [], count: kernels.count)
         self.nextSharedNozzleGroupID = sharedNozzles.count
         self.connections = WorldConnections(bodyCount: kernels.count)
         self.retreat = WorldRetreat(bodyCount: kernels.count, seed: configuration.retreat?.seed ?? 0)
@@ -1950,6 +2019,7 @@ struct World {
         sharedNozzleGroup.append(nil)
         nozzleExclusions.append(nil)
         nozzlePinches.append([])
+        nozzlePreforms.append([])
         connections.pins.append(nil)
         connections.pinStarts.append(nil)
         pairFilter.layers.append(layer)
@@ -2008,11 +2078,14 @@ struct World {
         sharedNozzleGroup.remove(at: body)
         nozzleExclusions.remove(at: body)
         nozzlePinches.remove(at: body)
+        nozzlePreforms.remove(at: body)
         for survivor in sharedNozzleGroup.indices {
             guard let group = sharedNozzleGroup[survivor], dynamicSharedNozzleGroupIDs.contains(group) else { continue }
             if sharedNozzleGroup.filter({ $0 == group }).count < 2 {
                 sharedNozzleGroup[survivor] = nil
                 nozzleExclusions[survivor] = nil
+                nozzlePinches[survivor] = []
+                nozzlePreforms[survivor] = []
             }
         }
         pairFilter.layers.remove(at: body)
@@ -2420,13 +2493,14 @@ struct World {
         let edges = Set(path.dropLast().map { ringOffset + $0 })
         let vertices = Set(path.map { ring[$0] })
         let knotVertices = Set(nozzle)
+        let knotRootVertices = Set([ring[knotPath.first!], ring[knotPath.last!]])
         let knotEdges = Set(knotPath.dropLast().map { ringOffset + $0 })
         let material = triangles.map { [$0.i0, $0.i1, $0.i2] }
         let knot = material.filter { $0.allSatisfy(knotVertices.contains) }
         guard !knot.isEmpty else { return nil }
         let ordinary = material.filter { !$0.allSatisfy(knotVertices.contains) }
         return WorldNozzleExclusion(edges: edges, vertices: vertices, knotEdges: knotEdges,
-                                    knotVertices: knotVertices, cap: path.map { ring[$0] },
+                                    knotVertices: knotVertices, knotRootVertices: knotRootVertices, cap: path.map { ring[$0] },
                                     knotTriangles: knot, bodyAndNeckTriangles: ordinary)
     }
 
@@ -2735,7 +2809,8 @@ struct World {
             var knot: [Int] = [], knotWeights: [Double] = []
             for (local, q) in layout.bodySources[source].enumerated() {
                 let vertex = q - layout.particleOffsets[source]
-                if configuration.sharedNozzleContainment == .knotProtectedCap && sourceMask.knotVertices.contains(vertex) {
+                if configuration.sharedNozzleContainment == .knotProtectedCap
+                    && sourceMask.knotVertices.contains(vertex) && !sourceMask.knotRootVertices.contains(vertex) {
                     knot.append(q)
                     knotWeights.append(layout.bodySourceWeights[source][local])
                 } else if excludedSources.contains(vertex) {
@@ -6894,7 +6969,8 @@ extension World {
                     for (local, q) in layout.bodySources[a].enumerated() where inside(positions[q], boxes[b]) {
                         let vertex = q - layout.particleOffsets[a]
                         let target: BoundaryIntegratedContact.TargetGraph
-                        if strict && sourceMask!.knotVertices.contains(vertex) { target = withoutKnot! }
+                        if strict && sourceMask!.knotVertices.contains(vertex)
+                            && !sourceMask!.knotRootVertices.contains(vertex) { target = withoutKnot! }
                         else if strict && sourceMask!.vertices.contains(vertex) { target = withoutNeck! }
                         else if shared && sourceMask!.vertices.contains(vertex) { target = reduced! }
                         else { target = layout.bodyTargets[b] }
@@ -9045,6 +9121,9 @@ extension World {
                     let stretch = max(0.0, width - pinch.rest(at: time))
                     energy += 0.5 * pinch.stiffness * stretch * stretch
                 }
+                for preform in nozzlePreforms[member.body] {
+                    energy += preform.energy(positions: positions[member.body], at: time)
+                }
             }
         }
         return energy
@@ -9242,6 +9321,8 @@ extension World {
             if !active.contains(body) || survivors.count < 2 {
                 sharedNozzleGroup[body] = nil
                 nozzleExclusions[body] = nil
+                nozzlePinches[body] = []
+                nozzlePreforms[body] = []
             }
         }
     }
@@ -9316,12 +9397,14 @@ extension World {
             trial.sharedNozzleGroup[anchor.body] = group
             if let mask = masks[anchor.body] { trial.nozzleExclusions[anchor.body] = mask }
         }
-        let supplied = Dictionary(uniqueKeysWithValues: nozzleMembers.map { ($0.body, $0.nozzleVertices) })
         let positions = trial.bodies.map(\.kernel.state.positions)
         for anchor in node.members {
             let body = anchor.body
+            let path = trial.nozzleExclusions[body].map { mask in
+                mask.cap.filter(mask.knotVertices.contains)
+            }
             let pairs: [(Int, Int)]
-            if let path = supplied[body] {
+            if let path {
                 guard path.count >= 4 && path.count.isMultiple(of: 2) else { throw WorldInputError.invalidSharedNozzle }
                 pairs = (0..<(path.count / 2)).map { (path[$0], path[path.count - 1 - $0]) }
             } else {
@@ -9335,6 +9418,37 @@ extension World {
                 WorldNozzlePinch(first: first, second: second,
                                  initialWidth: (positions[body][first] - positions[body][second]).length,
                                  startedAt: trial.time, duration: duration * 0.5, stiffness: stiffness)
+            }
+            if node.members.count >= 3, let path,
+               let ring = trial.bodies[body].kernel.reference.rings.first(where: { $0.role == .outer })?.indices,
+               let first = ring.firstIndex(of: path[0]), let last = ring.firstIndex(of: path[path.count - 1]) {
+                let knot = anchor.knot
+                let origin = (positions[body][knot.0] + positions[body][knot.1]) * 0.5
+                var shoulder = pairs[0]
+                for step in 1...ring.count / 4 {
+                    let a = ring[(first - step + ring.count) % ring.count]
+                    let b = ring[(last + step) % ring.count]
+                    if path.contains(a) || path.contains(b) || a == b { break }
+                    shoulder = (a, b)
+                    if ((positions[body][a] + positions[body][b]) * 0.5 - origin).length >= 0.03 { break }
+                }
+                let shoulderCenter = (positions[body][shoulder.0] + positions[body][shoulder.1]) * 0.5
+                let axis = shoulderCenter - origin
+                let axisSquared = axis.lengthSquared
+                guard axisSquared > 1e-8 else { throw WorldInputError.invalidSharedNozzle }
+                let shoulderDistance = sqrt(axisSquared)
+                trial.nozzlePreforms[body] = positions[body].indices.compactMap { particle -> WorldNozzlePreform? in
+                    let relative = positions[body][particle] - origin
+                    let along = Vec2.dot(relative, axis) / axisSquared
+                    guard along >= -0.1 && along <= 1.05 && relative.length <= shoulderDistance + 0.01 else { return nil }
+                    let transverse = Vec2.dot(relative, axis.perpendicularCCW) / axisSquared
+                    let u = min(1.0, max(0.0, along))
+                    let finalScale = 0.3 + 0.7 * u * u * (3.0 - 2.0 * u)
+                    return WorldNozzlePreform(particle: particle, knot: knot, shoulder: shoulder,
+                                              along: along, transverse: transverse, finalScale: finalScale,
+                                              startedAt: trial.time, duration: duration * 0.5,
+                                              stiffness: stiffness * 0.25)
+                }
             }
         }
         self = trial
@@ -9491,6 +9605,13 @@ extension World {
                                                  stiffness: pinch.stiffness, piece: nil, h: h, positions: positions,
                                                  dofByParticle: layout.dofByParticle, to: &system)
                 }
+                if !nozzlePreforms[member.body].isEmpty {
+                    let bodyPositions = bodySlice(positions, layout: layout, body: local)
+                    for preform in nozzlePreforms[member.body] {
+                        preform.add(to: &system, positions: bodyPositions, at: targetTime,
+                                    offset: offset, dofByParticle: layout.dofByParticle)
+                    }
+                }
             }
         }
     }
@@ -9585,6 +9706,10 @@ extension World {
                     let oldStretch = max(0.0, width - pinch.rest(at: time))
                     let newStretch = max(0.0, width - pinch.rest(at: time + h))
                     bindTargetWork += 0.5 * pinch.stiffness * (newStretch * newStretch - oldStretch * oldStretch)
+                }
+                for preform in nozzlePreforms[member.body] {
+                    bindTargetWork += preform.energy(positions: x1[member.body], at: time + h)
+                        - preform.energy(positions: x1[member.body], at: time)
                 }
             }
         }

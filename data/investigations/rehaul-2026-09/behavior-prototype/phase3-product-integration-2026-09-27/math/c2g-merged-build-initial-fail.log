@@ -1,0 +1,7 @@
+WorldTests.swift:13206:47: error: '(loss: Double, outflow: Double, byBody: [(loss: Double, outflow: Double)])' is not convertible to '(Double, Double)', tuples have a different number of elements
+13204 |         var probe = world
+13205 |         let before = probe.bodies[0].kernel.state
+13206 |         let (probeLoss, probeOutflow) = probe.applyGasMassUpdate()
+      |                                               `- error: '(loss: Double, outflow: Double, byBody: [(loss: Double, outflow: Double)])' is not convertible to '(Double, Double)', tuples have a different number of elements
+13207 |         let after = probe.bodies[0].kernel.state
+13208 |         var kineticBefore = 0.0, kineticAfter = 0.0, expectedLoss = 0.0, expectedOutflow = 0.0

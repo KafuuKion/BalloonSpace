@@ -13203,7 +13203,8 @@ private func testE5MediumSwitchMomentum() throws {
         let mechanical0 = kineticNow(world) + world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
         var probe = world
         let before = probe.bodies[0].kernel.state
-        let (probeLoss, probeOutflow) = probe.applyGasMassUpdate()
+        let massUpdate = probe.applyGasMassUpdate()
+        let probeLoss = massUpdate.loss, probeOutflow = massUpdate.outflow
         let after = probe.bodies[0].kernel.state
         var kineticBefore = 0.0, kineticAfter = 0.0, expectedLoss = 0.0, expectedOutflow = 0.0
         for i in before.positions.indices where before.inverseMasses[i] > 0.0 {
@@ -14297,6 +14298,46 @@ private func testC2GThreeRoundApproach() throws {
 
 // MARK: P3-G short connection gates
 
+private func testC2G7NozzlePreformDifferential() throws {
+    let term = WorldNozzlePreform(particle: 4, knot: (0, 1), shoulder: (2, 3), along: 0.42,
+                                  transverse: -0.18, finalScale: 0.55, startedAt: 0.0,
+                                  duration: 0.75, stiffness: 3.0)
+    let positions = [Vec2(x: -0.002, y: 0.0), Vec2(x: 0.003, y: 0.001),
+                     Vec2(x: -0.009, y: 0.028), Vec2(x: 0.011, y: 0.031),
+                     Vec2(x: 0.004, y: 0.012)]
+    let time = 0.31
+    func evaluate(_ p: [Vec2]) -> GlobalEnergySystem {
+        let count = p.count * 2
+        var system = GlobalEnergySystem(energy: 0.0, gradient: Array(repeating: 0.0, count: count),
+                                        baseGradient: Array(repeating: 0.0, count: count), rows: [],
+                                        baseDiagonal: Array(repeating: 0.0, count: count),
+                                        dragOffDiagonal: Array(repeating: 0.0, count: p.count), lowRankRows: [])
+        term.add(to: &system, positions: p, at: time, offset: 0,
+                 dofByParticle: p.indices.map { 2 * $0 })
+        return system
+    }
+    let assembly = evaluate(positions)
+    try expect(assembly.lowRankRows.count == 2 && abs(assembly.energy - term.energy(positions: positions, at: time)) < 1e-14,
+               "C2G7 preform energy and two low-rank rows")
+    let epsilon = 1e-7
+    for particle in positions.indices {
+        for axis in 0..<2 {
+            var plus = positions, minus = positions
+            if axis == 0 { plus[particle].x += epsilon; minus[particle].x -= epsilon }
+            else { plus[particle].y += epsilon; minus[particle].y -= epsilon }
+            let numerical = (term.energy(positions: plus, at: time) - term.energy(positions: minus, at: time)) / (2 * epsilon)
+            try expectNear(assembly.gradient[2 * particle + axis], numerical, tolerance: 1e-9,
+                           "C2G7 preform gradient particle \(particle) axis \(axis)")
+        }
+    }
+    let angle = 0.7, shift = Vec2(x: 0.12, y: -0.09)
+    let turned = positions.map { Vec2(x: cos(angle) * $0.x - sin(angle) * $0.y,
+                                      y: sin(angle) * $0.x + cos(angle) * $0.y) + shift }
+    try expectNear(term.energy(positions: turned, at: time), assembly.energy, tolerance: 1e-14,
+                   "C2G7 preform follows rigid translation and rotation")
+    print("C2G7 preformEnergy=\(assembly.energy) rows=\(assembly.lowRankRows.count) rigidCovariant=true")
+}
+
 private func testGC1BandAndPinDerivatives() throws {
     func empty() -> GlobalEnergySystem {
         GlobalEnergySystem(energy: 0.0, gradient: Array(repeating: 0.0, count: 4), baseGradient: Array(repeating: 0.0, count: 4),
@@ -14739,6 +14780,7 @@ private enum WorldTestMain {
             ("C2G5 bound pair under helium and gravity", testC2GBoundPairHeliumLoad),
             ("C2G6 bound pair under moving window load", testC2GBoundPairWindowLoad),
             ("C2G3 three round bodies approach from 0.3m", testC2GThreeRoundApproach),
+            ("C2G7 nozzle preform derivatives and rigid motion", testC2G7NozzlePreformDifferential),
             ("GC1 band and pin derivatives", testGC1BandAndPinDerivatives),
             ("GC1 binding KKT", testGC1BindKKT),
             ("GC2 connection command semantics", testGC2ConnectionCommands),

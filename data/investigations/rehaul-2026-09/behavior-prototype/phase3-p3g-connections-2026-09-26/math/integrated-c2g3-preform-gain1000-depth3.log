@@ -1,0 +1,2 @@
+FAIL C2G3 three round bodies approach from 0.3m: Error Domain=NSCocoaErrorDomain Code=260 "The file “round.balloonmesh” couldn’t be opened because there is no such file." UserInfo={NSFilePath=~/Documents/Dev/Resources/meshes/round.balloonmesh, NSURL=../../../../Resources/meshes/round.balloonmesh -- file://~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-c2g-solver-2026-09-27/, NSUnderlyingError=0x104923050 {Error Domain=NSPOSIXErrorDomain Code=2 "No such file or directory"}}
+RESULT passed=0 failed=1 total=1
