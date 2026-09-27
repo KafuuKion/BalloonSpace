@@ -1,0 +1,16 @@
+C2G3 alignedBlocks=[Optional(main.WorldPairBlock.boundariesIntersect), Optional(main.WorldPairBlock.boundariesIntersect), Optional(main.WorldPairBlock.boundariesIntersect)]
+C2G3 undeformedLegalThirdAnglesDegrees=[]
+C2G3 narrowedScale=0.8 blocks=[Optional(main.WorldPairBlock.boundariesIntersect), Optional(main.WorldPairBlock.boundariesIntersect), Optional(main.WorldPairBlock.boundariesIntersect)] topology=[true, true, true]
+C2G3 narrowedScale=0.6 blocks=[Optional(main.WorldPairBlock.boundariesIntersect), Optional(main.WorldPairBlock.boundariesIntersect), Optional(main.WorldPairBlock.boundariesIntersect)] topology=[true, true, true]
+C2G3 narrowedScale=0.4 blocks=[nil, nil, nil] topology=[true, true, true]
+C2G3 narrowedScale=0.2 blocks=[nil, nil, nil] topology=[true, true, true]
+C2G3 narrowedScale=0.1 blocks=[nil, nil, nil] topology=[true, true, true]
+C2G3 taperLength=0.005 blocks=[nil, nil, nil] topology=[true, true, true]
+C2G3 taperLength=0.01 blocks=[nil, nil, nil] topology=[true, true, true]
+C2G3 taperLength=0.02 blocks=[nil, nil, nil] topology=[true, true, true]
+C2G3 taperLength=0.03 blocks=[nil, nil, nil] topology=[true, true, true]
+C2G3 narrowedSelected=[1, 94] blocks=[Optional(main.WorldPairBlock.boundariesIntersect), Optional(main.WorldPairBlock.boundariesIntersect), Optional(main.WorldPairBlock.boundariesIntersect)] topology=[false, false, false]
+C2G3 narrowedSelected=[0, 1, 2, 93, 94, 95] blocks=[nil, nil, nil] topology=[true, true, true]
+C2G3 stalled frame=49 time=0.4900000000000003 gaps=[0.007314141677003835, 0.007314141677018001, 0.007314141677008231] rests=[0.015330253397732235, 0.01533025339773223, 0.015330253397732235] widths=[[0.00537893873394983, 0.013990560556883273, 0.005217487325689241], [0.005378938733949848, 0.01399056055688327, 0.005217487325689241], [0.005378938733949838, 0.013990560556883275, 0.005217487325689242]] pinchScale=0.4531055555555553 blocks=[nil, nil, nil] frameExcess=0.0016584000836164584 reason=stalled
+FAIL C2G3 three round bodies approach from 0.3m: C2G3 frame 49 stopped: stalled
+RESULT passed=0 failed=1 total=1

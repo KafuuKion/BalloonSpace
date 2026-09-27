@@ -768,6 +768,21 @@ struct WorldBindNode {
     }
 }
 
+/// A shared knot with three or more members needs space for each neck. The ordered throat path supplies opposing pairs.
+struct WorldNozzlePinch {
+    let first: Int
+    let second: Int
+    let initialWidth: Double
+    let startedAt: Double
+    let duration: Double
+    let stiffness: Double
+
+    func rest(at time: Double) -> Double {
+        let u = min(1.0, max(0.0, (time - startedAt) / duration))
+        return initialWidth * (1.0 - 0.7 * u * u * (3.0 - 2.0 * u))
+    }
+}
+
 struct WorldBindEquality {
     let a: WorldNozzleAnchor
     let b: WorldNozzleAnchor
@@ -785,6 +800,7 @@ struct WorldConnections {
     var bindNodes: [WorldBindNode] = []
     var pins: [WorldPin?]
     var bandPieces: [Int: WorldBandPiece] = [:]
+    var bindPieces: [[WorldBandPiece]] = []
     var pinStarts: [Vec2?]
     var nextBandID = 0
     /// Sum of connection potential changes from commands since the last committed piece.
@@ -834,6 +850,7 @@ struct WorldConnections {
                                    target: pin.target, stiffness: pin.stiffness, damping: pin.damping)
         }
         bandPieces = bandPieces.filter { id, _ in bands.contains { $0.id == id } }
+        bindPieces = []
     }
 }
 
@@ -1493,6 +1510,7 @@ struct World {
     /// A body belongs to at most one shared nozzle. These masks are immutable during C-b; G will command node changes.
     private(set) var sharedNozzleGroup: [Int?]
     private(set) var nozzleExclusions: [WorldNozzleExclusion?]
+    private var nozzlePinches: [[WorldNozzlePinch]]
     private var nextSharedNozzleGroupID: Int
     private var dynamicSharedNozzleGroupIDs: Set<Int> = []
     /// P3-G connections and the damping references frozen at the current trial piece start.
@@ -1576,6 +1594,7 @@ struct World {
         }
         self.sharedNozzleGroup = nozzleGroups
         self.nozzleExclusions = nozzleMasks
+        self.nozzlePinches = Array(repeating: [], count: kernels.count)
         self.nextSharedNozzleGroupID = sharedNozzles.count
         self.connections = WorldConnections(bodyCount: kernels.count)
         self.retreat = WorldRetreat(bodyCount: kernels.count, seed: configuration.retreat?.seed ?? 0)
@@ -1636,6 +1655,7 @@ struct World {
         hands.appendBody()
         sharedNozzleGroup.append(nil)
         nozzleExclusions.append(nil)
+        nozzlePinches.append([])
         connections.pins.append(nil)
         connections.pinStarts.append(nil)
         pairFilter.layers.append(layer)
@@ -1681,6 +1701,7 @@ struct World {
         hands.removeBody(at: body)
         sharedNozzleGroup.remove(at: body)
         nozzleExclusions.remove(at: body)
+        nozzlePinches.remove(at: body)
         for survivor in sharedNozzleGroup.indices {
             guard let group = sharedNozzleGroup[survivor], dynamicSharedNozzleGroupIDs.contains(group) else { continue }
             if sharedNozzleGroup.filter({ $0 == group }).count < 2 {
@@ -4260,6 +4281,7 @@ struct World {
         trial.connections.pendingSwitchEnergy = 0.0
         trial.connections.pendingBandWork = 0.0
         trial.connections.bandPieces = [:]
+        trial.connections.bindPieces = []
         trial.connections.pinStarts = Array(repeating: nil, count: trial.bodies.count)
         let gasEvents = trial.commitGasPiece(gasPiece, at: t1)
         trial.pieceDrives = []
@@ -4277,8 +4299,7 @@ struct World {
         diagnostic.pathExternalWork = ledger.path
         diagnostic.ledgerCPUSeconds = ledgerCPU
         diagnostic.dragDissipation = ledger.drag
-        diagnostic.materialDissipation = connections.bands.isEmpty && connections.pins.allSatisfy({ $0 == nil })
-            ? ledger.material : ledger.material - connectionLedger.bodyDamping
+        diagnostic.materialDissipation = ledger.material - connectionLedger.bodyDamping
         diagnostic.connectionDissipation = connectionLedger.dissipation
         diagnostic.bandWork = connectionLedger.work + connectionBandJump
         diagnostic.bindTargetWork = connectionLedger.bindTargetWork
@@ -7386,6 +7407,15 @@ extension World {
                 energy += 0.5 * stiffness * stretch * stretch
             }
         }
+        for node in connections.bindNodes where node.members.count >= 3 {
+            for member in node.members {
+                for pinch in nozzlePinches[member.body] {
+                    let width = (positions[member.body][pinch.first] - positions[member.body][pinch.second]).length
+                    let stretch = max(0.0, width - pinch.rest(at: time))
+                    energy += 0.5 * pinch.stiffness * stretch * stretch
+                }
+            }
+        }
         return energy
     }
 
@@ -7642,6 +7672,27 @@ extension World {
             trial.sharedNozzleGroup[anchor.body] = group
             if let mask = masks[anchor.body] { trial.nozzleExclusions[anchor.body] = mask }
         }
+        let supplied = Dictionary(uniqueKeysWithValues: nozzleMembers.map { ($0.body, $0.nozzleVertices) })
+        let positions = trial.bodies.map(\.kernel.state.positions)
+        for anchor in node.members {
+            let body = anchor.body
+            let pairs: [(Int, Int)]
+            if let path = supplied[body] {
+                guard path.count >= 4 && path.count.isMultiple(of: 2) else { throw WorldInputError.invalidSharedNozzle }
+                pairs = (0..<(path.count / 2)).map { (path[$0], path[path.count - 1 - $0]) }
+            } else {
+                pairs = trial.nozzlePinches[body].map { ($0.first, $0.second) }
+            }
+            guard node.members.count < 3 || !pairs.isEmpty else { throw WorldInputError.invalidSharedNozzle }
+            let mass = HandAnchor.inertialMass(trial.bodies[body].kernel)
+            let cap = HandAnchor.defaultCoefficients(mass: mass, gravity: 9.81).cap
+            let stiffness = max(60.0 * 60.0 * mass, cap / 0.00005)
+            trial.nozzlePinches[body] = pairs.map { first, second in
+                WorldNozzlePinch(first: first, second: second,
+                                 initialWidth: (positions[body][first] - positions[body][second]).length,
+                                 startedAt: trial.time, duration: duration * 0.5, stiffness: stiffness)
+            }
+        }
         self = trial
     }
 
@@ -7705,6 +7756,7 @@ extension World {
 
     mutating func prepareConnectionPiece(x0: [[Vec2]], external: [ExternalFrame], h: Double) {
         connections.bandPieces = [:]
+        connections.bindPieces = []
         connections.pinStarts = Array(repeating: nil, count: bodies.count)
         let layout = makeLayout(bodyIndices: Array(bodies.indices), external: external)
         let positions = islandPositions(layout: layout, bodyPositions: x0, external: external)
@@ -7726,6 +7778,22 @@ extension World {
             let terms = zip(pin.particles, pin.weights).map { (offset + $0.0, $0.1) }
             connections.pinStarts[pin.body] = WorldConnectionMath.point(terms, positions: positions)
         }
+        for node in connections.bindNodes {
+            guard !node.joined else { connections.bindPieces.append([]); continue }
+            let mass = node.members.map { HandAnchor.inertialMass(bodies[$0.body].kernel) }
+            let total = mass.reduce(0.0, +)
+            let mean = zip(node.members, mass).reduce(Vec2.zero) {
+                $0 + nozzlePosition($1.0, positions: x0) * ($1.1 / total)
+            }
+            let cap = mass.map { HandAnchor.defaultCoefficients(mass: $0, gravity: 9.81).cap }.max() ?? 2.0
+            connections.bindPieces.append(node.members.indices.map { i in
+                let distance = (nozzlePosition(node.members[i], positions: x0) - mean).length
+                let reduced = mass[i] * (total - mass[i]) / total
+                let stiffness = max(60.0 * 60.0 * reduced, cap / 0.0005)
+                return WorldBandPiece(startLength: distance, taut: 1.0,
+                                      damping: 2.0 * sqrt(stiffness * reduced))
+            })
+        }
     }
 
     func addConnectionTerms(layout: IslandLayout, positions: [Vec2], external: [ExternalFrame], h: Double,
@@ -7745,7 +7813,7 @@ extension World {
                                        start: includeDamping ? connections.pinStarts[body] : nil, h: h, positions: positions,
                                        dofByParticle: layout.dofByParticle, to: &system)
         }
-        for node in connections.bindNodes where !node.joined {
+        for (nodeIndex, node) in connections.bindNodes.enumerated() where !node.joined {
             guard node.members.allSatisfy({ layout.bodyIndices.contains($0.body) }) else { continue }
             let mass = node.members.map { HandAnchor.inertialMass(bodies[$0.body].kernel) }
             let total = mass.reduce(0.0, +)
@@ -7762,9 +7830,23 @@ extension World {
                 }
                 let reduced = mass[i] * (total - mass[i]) / total
                 let stiffness = max(60.0 * 60.0 * reduced, cap / 0.0005)
+                let piece = includeDamping && connections.bindPieces.indices.contains(nodeIndex)
+                    ? connections.bindPieces[nodeIndex][i] : nil
                 WorldConnectionMath.addBand(terms, fixed: .zero, rest: node.rest(i, at: targetTime),
-                                             stiffness: stiffness, piece: nil, h: h, positions: positions,
+                                             stiffness: stiffness, piece: piece, h: h, positions: positions,
                                              dofByParticle: layout.dofByParticle, to: &system)
+            }
+        }
+        for node in connections.bindNodes where node.members.count >= 3 {
+            for member in node.members {
+                guard let local = layout.bodyIndices.firstIndex(of: member.body) else { continue }
+                let offset = layout.particleOffsets[local]
+                for pinch in nozzlePinches[member.body] {
+                    WorldConnectionMath.addBand([(offset + pinch.first, 1.0), (offset + pinch.second, -1.0)],
+                                                 fixed: .zero, rest: pinch.rest(at: targetTime),
+                                                 stiffness: pinch.stiffness, piece: nil, h: h, positions: positions,
+                                                 dofByParticle: layout.dofByParticle, to: &system)
+                }
             }
         }
     }
@@ -7828,7 +7910,7 @@ extension World {
             dissipation += pin.damping / h * Vec2.dot(delta, delta)
             bodyDamping += pin.damping / h * Vec2.dot(delta, delta)
         }
-        for node in connections.bindNodes where !node.joined {
+        for (nodeIndex, node) in connections.bindNodes.enumerated() where !node.joined {
             let mass = node.members.map { HandAnchor.inertialMass(bodies[$0.body].kernel) }
             let total = mass.reduce(0.0, +)
             guard total > 0.0 else { continue }
@@ -7838,11 +7920,28 @@ extension World {
             let cap = mass.map { HandAnchor.defaultCoefficients(mass: $0, gravity: 9.81).cap }.max() ?? 2.0
             for i in node.members.indices {
                 let distance = (nozzlePosition(node.members[i], positions: x1) - mean).length
+                if connections.bindPieces.indices.contains(nodeIndex) {
+                    let piece = connections.bindPieces[nodeIndex][i]
+                    let change = distance - piece.startLength
+                    let rate = piece.damping / h
+                    dissipation += rate * change * change
+                    bodyDamping += rate * change * change
+                }
                 let reduced = mass[i] * (total - mass[i]) / total
                 let stiffness = max(60.0 * 60.0 * reduced, cap / 0.0005)
                 let oldStretch = max(0.0, distance - node.rest(i, at: time))
                 let newStretch = max(0.0, distance - node.rest(i, at: time + h))
                 bindTargetWork += 0.5 * stiffness * (newStretch * newStretch - oldStretch * oldStretch)
+            }
+        }
+        for node in connections.bindNodes where node.members.count >= 3 {
+            for member in node.members {
+                for pinch in nozzlePinches[member.body] {
+                    let width = (x1[member.body][pinch.first] - x1[member.body][pinch.second]).length
+                    let oldStretch = max(0.0, width - pinch.rest(at: time))
+                    let newStretch = max(0.0, width - pinch.rest(at: time + h))
+                    bindTargetWork += 0.5 * pinch.stiffness * (newStretch * newStretch - oldStretch * oldStretch)
+                }
             }
         }
         let equalities = bindEqualities(layout: layout, positions: positions, at: time + h)

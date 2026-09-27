@@ -13699,6 +13699,186 @@ private func testC2GSameLayerBoundPieces() throws {
     print("C2G2 joined=true knotGap=\(separation) sharedGroup=\(world.sharedNozzleGroup[0]!)")
 }
 
+private func testC2GThreeRoundApproach() throws {
+    let asset = try loadAsset("round")
+    let knot = (asset.normal[asset.knotPair.0] + asset.normal[asset.knotPair.1]) * 0.5
+    let center = asset.materialNormal.reduce(Vec2.zero, +) / Double(asset.materialNormal.count)
+    let outward = (center - knot) / (center - knot).length
+    let radius = 0.3 / sqrt(3.0)
+    func turn(_ p: Vec2, _ angle: Double) -> Vec2 {
+        let c = cos(angle), s = sin(angle)
+        return Vec2(x: c * p.x - s * p.y, y: s * p.x + c * p.y)
+    }
+    let kernels = try (0..<3).map { i -> Kernel in
+        let angle = 2.0 * Double.pi * Double(i) / 3.0
+        let knotPosition = turn(outward * radius, angle)
+        return try assetKernel(asset, positions: asset.materialNormal.map { turn($0 - knot, angle) + knotPosition })
+    }
+    var configuration = WorldConfiguration(boundaryDrag: .decision270)
+    configuration.maxSplitDepth = 6
+    var world = try World(bodies: kernels, configuration: configuration)
+    let anchors = (0..<3).map { WorldNozzleAnchor(body: $0, knot: asset.knotPair) }
+    let nozzle = asset.raw.throats.first { $0.isNozzle && $0.name == asset.raw.nozzle.regionName }!
+    let members = (0..<3).map { WorldSharedNozzleMember(body: $0, nozzleVertices: nozzle.vertexIDs, lips: asset.lipPair) }
+    let bindDuration = 1.2
+    try world.bindForever(anchors, nozzleMembers: members, duration: bindDuration)
+    let aligned = (0..<3).map { i in
+        let angle = 2.0 * Double.pi * Double(i) / 3.0
+        return asset.materialNormal.map { turn($0 - knot, angle) }
+    }
+    let alignedBlocks = (0..<3).flatMap { i in ((i + 1)..<3).map { world.bodyPairBlock(i, $0, positions: aligned).block } }
+    print("C2G3 alignedBlocks=\(alignedBlocks)")
+    let opposite = [0.0, Double.pi].map { angle in asset.materialNormal.map { turn($0 - knot, angle) } }
+    let legalThirdAngles = (0..<72).compactMap { step -> Int? in
+        let third = asset.materialNormal.map { turn($0 - knot, Double(step) * Double.pi / 36.0) }
+        let trial = [opposite[0], opposite[1], third]
+        return (0..<3).allSatisfy { i in ((i + 1)..<3).allSatisfy { world.bodyPairBlock(i, $0, positions: trial).block == nil } }
+            ? step * 5 : nil
+    }
+    print("C2G3 undeformedLegalThirdAnglesDegrees=\(legalThirdAngles)")
+    for scale in [0.8, 0.6, 0.4, 0.2, 0.1] {
+        let narrowed = asset.materialNormal.map { p -> Vec2 in
+            let relative = p - knot
+            let along = Vec2.dot(relative, outward)
+            let u = min(1.0, max(0.0, along / 0.03))
+            let smooth = u * u * (3.0 - 2.0 * u)
+            let lateral = relative - outward * along
+            return knot + outward * along + lateral * (scale + (1.0 - scale) * smooth)
+        }
+        let trial = (0..<3).map { i in
+            narrowed.map { turn($0 - knot, 2.0 * Double.pi * Double(i) / 3.0) }
+        }
+        let blocks = (0..<3).flatMap { i in ((i + 1)..<3).map { world.bodyPairBlock(i, $0, positions: trial).block } }
+        let topology = (0..<3).map { world.bodies[$0].kernel.topologyIsValid(positions: trial[$0], checkOrientation: true) }
+        print("C2G3 narrowedScale=\(scale) blocks=\(blocks) topology=\(topology)")
+    }
+    for taperLength in [0.005, 0.01, 0.02, 0.03] {
+        let narrowed = asset.materialNormal.map { p -> Vec2 in
+            let relative = p - knot
+            let along = Vec2.dot(relative, outward)
+            let u = min(1.0, max(0.0, along / taperLength))
+            let smooth = u * u * (3.0 - 2.0 * u)
+            let lateral = relative - outward * along
+            return knot + outward * along + lateral * (0.4 + 0.6 * smooth)
+        }
+        let trial = (0..<3).map { i in
+            narrowed.map { turn($0 - knot, 2.0 * Double.pi * Double(i) / 3.0) }
+        }
+        let blocks = (0..<3).flatMap { i in ((i + 1)..<3).map { world.bodyPairBlock(i, $0, positions: trial).block } }
+        let topology = (0..<3).map { world.bodies[$0].kernel.topologyIsValid(positions: trial[$0], checkOrientation: true) }
+        print("C2G3 taperLength=\(taperLength) blocks=\(blocks) topology=\(topology)")
+    }
+    for selected in [Set([asset.knotPair.0, asset.knotPair.1]), Set(nozzle.vertexIDs)] {
+        let narrowed = asset.materialNormal.enumerated().map { index, p -> Vec2 in
+            guard selected.contains(index) else { return p }
+            let relative = p - knot
+            let along = Vec2.dot(relative, outward)
+            return knot + outward * along + (relative - outward * along) * 0.4
+        }
+        let trial = (0..<3).map { i in
+            narrowed.map { turn($0 - knot, 2.0 * Double.pi * Double(i) / 3.0) }
+        }
+        let blocks = (0..<3).flatMap { i in ((i + 1)..<3).map { world.bodyPairBlock(i, $0, positions: trial).block } }
+        let topology = (0..<3).map { world.bodies[$0].kernel.topologyIsValid(positions: trial[$0], checkOrientation: true) }
+        print("C2G3 narrowedSelected=\(selected.sorted()) blocks=\(blocks) topology=\(topology)")
+    }
+    for pinchAhead in [false, true] {
+        var firstBlock: (Int, WorldPairBlock)?
+        for step in 0...60 {
+            let progress = Double(step) / 60.0
+            let pinchProgress = min(1.0, pinchAhead ? progress * 2.0 : progress)
+            let narrowed = asset.materialNormal.map { p -> Vec2 in
+                let relative = p - knot
+                let along = Vec2.dot(relative, outward)
+                let taper = min(1.0, max(0.0, along / 0.005))
+                let taperSmooth = taper * taper * (3.0 - 2.0 * taper)
+                let scale = 1.0 - 0.6 * pinchProgress * (1.0 - taperSmooth)
+                return knot + outward * along + (relative - outward * along) * scale
+            }
+            let trial = (0..<3).map { i in
+                narrowed.map { turn($0 - knot, 2.0 * Double.pi * Double(i) / 3.0) + turn(outward * radius * (1.0 - progress), 2.0 * Double.pi * Double(i) / 3.0) }
+            }
+            for i in 0..<3 { for j in (i + 1)..<3 {
+                if let block = world.bodyPairBlock(i, j, positions: trial).block, firstBlock == nil {
+                    firstBlock = (step, block)
+                }
+            } }
+        }
+        print("C2G3 staticPath pinchAhead=\(pinchAhead) firstBlock=\(String(describing: firstBlock))")
+    }
+    if ProcessInfo.processInfo.environment["C2G3_PROBE_ONLY"] == "1" { return }
+    let initial = world.bodies.map(\.kernel.state.positions)
+    let initialKnots = anchors.map { world.nozzlePosition($0, positions: initial) }
+    let initialGap = (initialKnots[0] - initialKnots[1]).length
+    try expectNear(initialGap, 0.3, tolerance: 1e-10, "C2G3 initial knot gap")
+    var largestFrameExcess = 0.0
+    var largestGap = initialGap
+    var totalSplits = 0
+    var totalFailedOuters = 0
+    var deepestSplit = 0
+    for frame in 0..<131 {
+        let before = world.bodies.map(\.kernel.state.positions)
+        let beforeKnots = anchors.map { world.nozzlePosition($0, positions: before) }
+        let oldTime = world.time
+        let oldNode = world.connections.bindNodes[0]
+        let result = world.step(dt: 0.01, substeps: 2, gravity: .zero)
+        if !result.stopReason.isSuccess {
+            let gaps = (0..<3).flatMap { i in ((i + 1)..<3).map { (beforeKnots[i] - beforeKnots[$0]).length } }
+            let blocks = (0..<3).flatMap { i in ((i + 1)..<3).map { world.bodyPairBlock(i, $0, positions: before).block } }
+            let widths = (0..<3).map { body in (0..<(nozzle.vertexIDs.count / 2)).map { k in
+                (before[body][nozzle.vertexIDs[k]] - before[body][nozzle.vertexIDs[nozzle.vertexIDs.count - 1 - k]]).length
+            } }
+            let pinchProgress = min(1.0, oldTime / (bindDuration * 0.5))
+            let pinchScale = 1.0 - 0.7 * pinchProgress * pinchProgress * (3.0 - 2.0 * pinchProgress)
+            let narrowed = asset.materialNormal.map { p -> Vec2 in
+                let relative = p - knot
+                let along = Vec2.dot(relative, outward)
+                let taper = min(1.0, max(0.0, along / 0.005))
+                let taperSmooth = taper * taper * (3.0 - 2.0 * taper)
+                return knot + outward * along + (relative - outward * along) * (0.4 + 0.6 * taperSmooth)
+            }
+            let residuals = nozzle.vertexIDs.map { vertex in
+                let expected = beforeKnots[0] + turn(narrowed[vertex] - knot, 0.0)
+                return (before[0][vertex] - expected).length * 1000.0
+            }
+            let frozenAtJoint = (0..<3).map { body in before[body].map { $0 - beforeKnots[body] } }
+            let jointBlocks = (0..<3).flatMap { i in ((i + 1)..<3).map { world.bodyPairBlock(i, $0, positions: frozenAtJoint).block } }
+            let contact = world.contactState(positions: before)
+            print("C2G3 stalled frame=\(frame) time=\(oldTime) gaps=\(gaps) rests=\(oldNode.initialRests.indices.map { oldNode.rest($0, at: oldTime) }) widths=\(widths) pinchScale=\(pinchScale) blocks=\(blocks) frameExcess=\(largestFrameExcess) reason=\(result.stopReason)")
+            print("C2G3 stalled nozzleResidualsMm=\(residuals) frozenAtJointBlocks=\(jointBlocks) crossRows=\(contact.counts.crossRows) crossGap=\(String(describing: contact.cross)) splits=\(result.splits) failedPieces=\(result.failedPieces.suffix(4))")
+        }
+        try expect(result.stopReason.isSuccess, "C2G3 frame \(frame) stopped: \(result.stopReason)")
+        totalSplits += result.splits
+        totalFailedOuters += result.failedOuterIterations
+        deepestSplit = max(deepestSplit, max(result.failedPieces.map(\.splitDepth).max() ?? 0,
+                                             result.segments.map(\.splitDepth).max() ?? 0))
+        if frame >= 100 {
+            print("C2G3 work frame=\(frame) splits=\(result.splits) failedOuters=\(result.failedOuterIterations) deepest=\(deepestSplit)")
+        }
+        let after = world.bodies.map(\.kernel.state.positions)
+        let afterKnots = anchors.map { world.nozzlePosition($0, positions: after) }
+        if frame.isMultiple(of: 10) {
+            print("C2G3 progress frame=\(frame) time=\(world.time) gap=\((afterKnots[0] - afterKnots[1]).length) rest=\(oldNode.rest(0, at: world.time))")
+        }
+        for i in anchors.indices {
+            let moved = (afterKnots[i] - beforeKnots[i]).length
+            let restChange = oldNode.rest(i, at: oldTime) - oldNode.rest(i, at: world.time)
+            largestFrameExcess = max(largestFrameExcess, moved - restChange)
+        }
+        for i in 0..<3 { for j in (i + 1)..<3 {
+            largestGap = max(largestGap, (afterKnots[i] - afterKnots[j]).length)
+            try expect(world.bodyPairBlock(i, j, positions: after).block == nil,
+                       "C2G3 frame \(frame) body pair \(i),\(j) entered ordinary material")
+        } }
+    }
+    let final = world.bodies.map(\.kernel.state.positions)
+    let knots = anchors.map { world.nozzlePosition($0, positions: final) }
+    let finalGap = (0..<3).flatMap { i in ((i + 1)..<3).map { (knots[i] - knots[$0]).length } }.max()!
+    try expect(world.connections.bindNodes[0].joined && finalGap < 0.001 && largestFrameExcess <= 0.001,
+               "C2G3 join=\(world.connections.bindNodes[0].joined) finalGap=\(finalGap) frameExcess=\(largestFrameExcess)")
+    print("C2G3 initialGap=\(initialGap) finalGap=\(finalGap) frameExcess=\(largestFrameExcess) maxGap=\(largestGap) totalSplits=\(totalSplits) failedOuters=\(totalFailedOuters) deepestSplit=\(deepestSplit)")
+}
+
 // MARK: P3-G short connection gates
 
 private func testGC1BandAndPinDerivatives() throws {
@@ -14133,6 +14313,7 @@ private enum WorldTestMain {
             ("C6 third body contacts a shared nozzle", testC6ThirdBodyTouchesNozzle),
             ("C2G1 dynamic shared nozzle registration and removal", testC2GDynamicNozzleRegistrationAndRemoval),
             ("C2G2 same-layer exact bind under protected cap", testC2GSameLayerBoundPieces),
+            ("C2G3 three round bodies approach from 0.3m", testC2GThreeRoundApproach),
             ("GC1 band and pin derivatives", testGC1BandAndPinDerivatives),
             ("GC1 binding KKT", testGC1BindKKT),
             ("GC2 connection command semantics", testGC2ConnectionCommands),

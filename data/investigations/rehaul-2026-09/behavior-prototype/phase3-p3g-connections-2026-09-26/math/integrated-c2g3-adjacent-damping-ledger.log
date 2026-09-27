@@ -1,0 +1,11 @@
+C2G1 dynamicMask=installed removed=cleared rebornArrays=2
+PASS C2G1 dynamic shared nozzle registration and removal
+C2G2 joined=true knotGap=0.0 sharedGroup=1
+PASS C2G2 same-layer exact bind under protected cap
+GCS1 joined=true equalityResidual=2.6567814577304293e-18 ledgerResidual=-0.00014324804879733283 bareResidual=9.757819552369655e-19 velocityLoss=0.00012457057017448224 potentialGap=1.8677483449588387e-05 remaining=4.826737794850046e-12 targetWork=2.4547405983561693e-08 switch=-1.3964916666503761e-05
+PASS GCS1 two-piece exact bind
+GCS3 groundRows=3 joined=true equalityResidual=2.1559324430548862e-18 groundGap=9.740822726754814e-06 islands=[[[0, 1]]]
+PASS GCS3 exact bind with ground contact
+GCS4 reason=outerBudgetExhausted physicalAndConnectionStateBitwiseUnchanged=true pendingSwitchEnergy=0.0
+PASS GCS4 failed binding piece is atomic
+RESULT passed=5 failed=0 total=5
