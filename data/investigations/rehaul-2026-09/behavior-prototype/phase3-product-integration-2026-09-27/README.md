@@ -118,3 +118,9 @@ GCD3的0.5m/s运动round贴住参数对照也已完成，`G_PRODUCT_COMPARE_PIN=
 独立检查点`80de232`已并入当前分支`b41836e`。曾追踪窗口离开可见表时，`WindowTracker`查询完整CG窗口表；仅完整表也没有原ID时发一次性`removedWindowIDs`，App在锁内保留到物理帧，插值器透传，1.x与2.x只断相应窗口的橡皮筋。2.x不足一子步时保留事件到实际提交，切Space暂时不可见仍保留失活连接。独立轨14/14短门和具体限制见`phase3-q10-window-lifecycle-2026-09-27/README.md`；与上一节恢复命令合并后的相关门5/5，原始输出`math/q10-restore-merged-short.log`。
 
 最小化后若窗口仍在完整CG表中，现有公开AX元素无法可靠按CG窗口ID映射，连接会继续失活而不会解除。因此Q10的最小化要求和真实桌面Space矩阵未达标，不能据此切换App权威循环。
+
+## C2/G三球稀疏回代批量优化
+
+独立性能检查点`29dc1b0`已并入当前分支`db362f3`，并把原型`Kernel.swift`的同一增量同步到Package。它对相同K0稀疏因子一次传入全部Schur右端列，替换每列一次`SparseSolve`；未改变线性方程、接触门或CCD判据。优化构建同条件C2G3 161帧墙钟20.48s降到16.47s，回代7.752s降到3.960s，已提交段CPU18.898s降到14.956s，0拆分、0失败outer；最终原型11项定向门11/11，详细剖析及原始日志见`phase3-p3g-connections-2026-09-26/README.md`。同步Package后编译并跑恢复及Q10相邻短门2/2，原始输出`math/c2g-batched-package-short.log`。
+
+CCD约6.63s现为最大成本；161帧仍需16.47s，远非实时。三球中间气嘴宽6.91mm仍高于5.46mm目标。此批只是等价计算提速，不是P3-G产品证书或默认连接参数裁定。

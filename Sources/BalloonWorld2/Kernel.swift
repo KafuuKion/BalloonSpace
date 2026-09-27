@@ -3276,16 +3276,15 @@ public struct Kernel: Sendable {
             if !solvedColumns.allSatisfy({ $0.allSatisfy(\.isFinite) }) { return nil }
             return completeSchurSolve(system: system, solvedColumns: solvedColumns, residualCheck: residualCheck)
         }
-        var rightHandSides = [system.baseGradient]
-        rightHandSides.append(contentsOf: system.lowRankRows.map { row in
-            var vector = Array(repeating: 0.0, count: count)
-            for entry in row.jacobian { vector[entry.dof] = entry.value }
-            return vector
-        })
-        var solvedColumns = Array(
-            repeating: Array(repeating: 0.0, count: count),
-            count: rightHandSides.count
-        )
+        // All Schur columns share K0. Passing them as one column-major matrix avoids a sparse solve call per row.
+        let columnCount = 1 + system.lowRankRows.count
+        var rightHandSides = Array(repeating: 0.0, count: count * columnCount)
+        rightHandSides.replaceSubrange(0..<count, with: system.baseGradient)
+        for (column, row) in system.lowRankRows.enumerated() {
+            let offset = (column + 1) * count
+            for entry in row.jacobian { rightHandSides[offset + entry.dof] = entry.value }
+        }
+        var solvedValues = Array(repeating: 0.0, count: rightHandSides.count)
         var factorizationSucceeded = false
         guard let symbolicFactorization = pattern.symbolicFactorization else { return nil }
         pattern.columnStarts.withUnsafeMutableBufferPointer { columnBuffer in
@@ -3310,19 +3309,30 @@ public struct Kernel: Sendable {
                     let factor = SparseFactor(symbolicFactorization, matrix)
                     factorizationSucceeded = factor.status == SparseStatusOK
                     if factorizationSucceeded {
-                        for index in rightHandSides.indices {
-                            rightHandSides[index].withUnsafeMutableBufferPointer { rhsBuffer in
-                                solvedColumns[index].withUnsafeMutableBufferPointer { solutionBuffer in
-                                    let rhsVector = DenseVector_Double(count: Int32(count), data: rhsBuffer.baseAddress!)
-                                    let solutionVector = DenseVector_Double(count: Int32(count), data: solutionBuffer.baseAddress!)
-                                    SparseSolve(factor, rhsVector, solutionVector)
-                                }
+                        rightHandSides.withUnsafeMutableBufferPointer { rhsBuffer in
+                            solvedValues.withUnsafeMutableBufferPointer { solutionBuffer in
+                                let denseAttributes = SparseAttributes_t(
+                                    transpose: false, triangle: SparseLowerTriangle, kind: SparseOrdinary,
+                                    _reserved: 0, _allocatedBySparse: false
+                                )
+                                let rhsMatrix = DenseMatrix_Double(
+                                    rowCount: Int32(count), columnCount: Int32(columnCount), columnStride: Int32(count),
+                                    attributes: denseAttributes, data: rhsBuffer.baseAddress!
+                                )
+                                let solutionMatrix = DenseMatrix_Double(
+                                    rowCount: Int32(count), columnCount: Int32(columnCount), columnStride: Int32(count),
+                                    attributes: denseAttributes, data: solutionBuffer.baseAddress!
+                                )
+                                SparseSolve(factor, rhsMatrix, solutionMatrix)
                             }
                         }
                     }
                     SparseCleanup(factor)
                 }
             }
+        }
+        let solvedColumns = (0..<columnCount).map { column in
+            Array(solvedValues[(column * count)..<((column + 1) * count)])
         }
         if !factorizationSucceeded || !solvedColumns.allSatisfy({ $0.allSatisfy(\.isFinite) }) { return nil }
         return completeSchurSolve(system: system, solvedColumns: solvedColumns, residualCheck: residualCheck)

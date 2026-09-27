@@ -1,5 +1,7 @@
 # BalloonSpace 项目状态
 
+2026-09-27C2/G性能检查点：三球共享气嘴求解将同一稀疏因子的多列Schur右端合批，已从独立提交`29dc1b0`纳入当前主线并同步Package Kernel。C2G3 161帧墙钟20.48→16.47s，原型最终11/11、Package合并态相邻2/2；CCD约6.63s成为最大成本，整体仍远慢于实时，中间颈宽6.91mm仍高于5.46mm目标。证据见`phase3-p3g-connections-2026-09-26/README.md`和`phase3-product-integration-2026-09-27/README.md`。性能agent已按额度收紧要求提交停止，高难阶段未完成。
+
 2026-09-27Q10窗口生命周期部分集成：当前高难主线已纳入`b41836e`，窗口ID离开可见表后仅在完整CG窗口表也查不到时断开球窗连接；切Space造成的缺席仍保留失活连接。合并态五项相关短门5/5，原始日志`phase3-product-integration-2026-09-27/math/q10-restore-merged-short.log`。最小化窗口若仍列于完整表，目前无法可靠判定并按ID断开；实机切Space/最小化与CPU成本也未验，所以Q10和App权威产品循环均未完成。
 
 2026-09-27高难产品恢复增量：2.x离屏场景已接通App使用的单气体`restoreBalloon`命令，保留质心、相对标准气量、气体、打结、自动充气、颜色、图案、层级、退避禁用及Q73尺寸；恢复后的新球仍按原`nextGas`出生。非显式后层旧存档现在登记自动返回路径且可再保存。两项定向短门2/2，见`phase3-product-integration-2026-09-27/math/restore-command-short.log`。Q71已改出生默认或覆盖值仍明确拒绝，2.x混气继续使用独立存档入口；App权威自动恢复与完整快照未完成。P3-D2a新裁决Q82允许notes窄颈内部先通气、外形稍后鼓起，机制仍待实现；高难阶段未完成。

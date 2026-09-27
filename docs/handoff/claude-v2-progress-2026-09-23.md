@@ -1,5 +1,7 @@
 # Claude Opus 5.5 2.x进展与中断恢复记录
 
+2026-09-27C2/G性能合并：独立轨`29dc1b0`的Accelerate多列批量稀疏回代已进入当前主线`db362f3`，Package Kernel镜像同步。相同C2G3 161帧墙钟20.48→16.47s，回代7.752→3.960s；原型11/11和合并态Package相邻2/2，日志见`phase3-p3g-connections-2026-09-26/README.md`及`phase3-product-integration-2026-09-27/math/c2g-batched-package-short.log`。CCD约6.63s仍昂贵，颈宽目标未达，不能开启G默认。独立性能agent已停止；主线继续优先高难物理与产品循环，不做低价值扩扫。
+
 2026-09-27Q10保守增量：独立提交`80de232`已并入当前主线`b41836e`，完整CG窗口列表确认旧ID消失才给1.x及2.x发送断链事件；Space缺席仍按稳定ID保留失活连接，2.x不足一子步时延迟到提交后断开。独立短门14/14、合并态五项5/5，证据见`phase3-q10-window-lifecycle-2026-09-27/README.md`与`phase3-product-integration-2026-09-27/math/q10-restore-merged-short.log`。最小化若仍在完整窗口表中不能保证断链，实机矩阵与CPU未验，Q10不可标完成。需求方提醒周额度约54%；编排者收窄到必要高难实现与短门，C2/G性能轨完成当前批量求解试验后提交停止，不扩展新扫描。
 
 2026-09-27高难产品恢复与局部充盈新裁决：当前主线接入`restoreBalloon`单气体启动恢复命令及非显式后层存档返回路径，定向2/2，证据见`phase3-product-integration-2026-09-27/README.md`。此举仍未切换App自动保存或权威快照。P3-D2a七形状资产的已测候选没有同时通过notes LF4/LF4b；需求方Q82允许颈部窄连接区内部先流通气体，外形稍后鼓起，后续设计将通道流量和几何充盈解耦，不改原门限。此前失败候选均默认关闭；颈部链notes/treble凸性数值重设计继续后置。
