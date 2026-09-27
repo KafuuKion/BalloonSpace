@@ -1,7 +1,8 @@
 import BalloonCore
 import BalloonWorld2
 
-/// Explicit, offscreen 2.x candidate on the App physics thread. 1.x remains the authoritative snapshot.
+/// Explicit 2.x candidate on the App physics thread. It stays offscreen by default; an experimental launch argument
+/// can publish its complete snapshot and archive after both are readable.
 /// Once a required product contract is unsupported, the candidate stops instead of silently skipping an input.
 final class World2BackendCandidate {
     enum Result {
@@ -12,6 +13,7 @@ final class World2BackendCandidate {
     }
 
     static let launchArgument = "--world2-candidate-backend"
+    static let authorityLaunchArgument = "--world2-authoritative-backend"
 
     private var scene: World2FixedScene?
     private let assetsByShape: [BalloonShape: BalloonMeshAsset]
@@ -35,7 +37,7 @@ final class World2BackendCandidate {
         }
     }
 
-    /// Explicit candidate archive path. The normal App persistence still writes its 1.x authoritative snapshot.
+    /// Read only on the App physics thread, after a successful candidate step.
     func archive() throws -> WorldPersistence.SavedWorld {
         guard let scene else { throw WorldPersistence.World2ArchiveError.unsupported("candidate is inactive") }
         return try WorldPersistence.saved(from: scene)

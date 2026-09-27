@@ -115,7 +115,12 @@ final class WorldPersistence {
         write(world)
     }
 
-    /// 2.x候选的独立保存入口。只有它能保留逐物种组成；正常App循环切换之前不调用。
+    /// The App physics thread captured this complete 2.x archive alongside its displayed snapshot.
+    func save(_ archive: SavedWorld) {
+        write(archive)
+    }
+
+    /// 2.x场景的独立保存入口，供离屏验证；App实验权威入口使用同一物理帧捕获的存档值。
     func save(_ scene: World2FixedScene) throws {
         try write(WorldPersistence.saved(from: scene))
     }

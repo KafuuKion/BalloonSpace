@@ -1,0 +1,41 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+[0/1] Planning build
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+[2/9] Emitting module BalloonSpaceTests
+[3/9] Compiling BalloonSpaceTests ConnectionRestorationTests.swift
+[4/9] Compiling BalloonSpaceTests CustomGasTests.swift
+[5/9] Compiling BalloonSpaceTests DisplayReconfigurationTests.swift
+[6/9] Compiling BalloonSpaceTests FrameLoopProbeTests.swift
+[7/9] Compiling BalloonSpaceTests MainDisplayOnlyBoundaryTests.swift
+[8/14] Compiling BalloonSpaceTests PerformanceMonitorTests.swift
+[9/14] Compiling BalloonSpaceTests PersistenceAndIPCTests.swift
+[10/14] Compiling BalloonSpaceTests ScaleChangeFollowersTests.swift
+[11/14] Compiling BalloonSpaceTests StartupDisplayScaleTests.swift
+[12/14] Compiling BalloonSpaceTests World2BackendCandidateTests.swift
+[12/14] Write Objects.LinkFileList
+[13/14] Linking BalloonSpacePackageTests
+Build complete! (3.11s)
+Test Suite 'Selected tests' started at 2026-09-27 16:49:07.639.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 16:49:07.642.
+Test Suite 'PersistenceAndIPCTests' started at 2026-09-27 16:49:07.642.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testWorld2MixedGasArchiveRoundTripAndLegacySingleGas]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testWorld2MixedGasArchiveRoundTripAndLegacySingleGas]' passed (0.502 seconds).
+Test Suite 'PersistenceAndIPCTests' passed at 2026-09-27 16:49:08.144.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.502 (0.502) seconds
+Test Suite 'World2BackendCandidateTests' started at 2026-09-27 16:49:08.144.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateSnapshotReportsBalloonIDsMixedGasRetreatAndConnection]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateSnapshotReportsBalloonIDsMixedGasRetreatAndConnection]' passed (0.520 seconds).
+Test Suite 'World2BackendCandidateTests' passed at 2026-09-27 16:49:08.664.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.520 (0.520) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 16:49:08.664.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 1.022 (1.022) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 16:49:08.667.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 1.022 (1.028) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

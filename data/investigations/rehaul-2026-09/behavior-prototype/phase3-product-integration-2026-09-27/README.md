@@ -284,3 +284,11 @@ Cursor提交`7a21922`已在当前高难主线与Q83 F3、F1拆分顺序及Q77有
 把独立Cursor提交`24cdc9e`的窗口生命周期事件、1.x与2.x球窗断链处理及原始证据并入当前主线。`PROJECT_STATUS.md`和进展记录的文本冲突保留两边信息；源码自动合并。关闭和最小化只有在拿到明确的稳定窗口ID事件时才断链；完整窗口表仍含该ID的离屏、查询失败或切Space式暂时缺席均保留连接；同一帧仍在表内时取消终止事件，解除先于求解器窗口索引压紧。上述是已确认事件的处理能力，不表示macOS已可靠提供所有事件。
 
 本主线合跑`WindowLifecycleEventTests|WindowFrameInterpolationTests|WindowTrackerLayoutTests|WindowLifecycleSceneTests|World2BackendCandidateTests`，38/38通过、0失败，原始输出`math/q10-merged-adjacent-short.log`。最小化与`orderOut`在现有CoreGraphics字典中不可区分；自有窗口释放并关闭后5.0秒仍在完整列表。自动最小化与进程仍在时的关闭识别尚缺可靠来源，Q10仍未完成。App权威快照仍为1.x，2.x候选在本检查点没有切换为正常循环。
+
+## 2.x快照进入App的显式实验入口
+
+新增启动参数`--world2-authoritative-backend`。只有「启动时重置气球数量」开启且2.x候选构造成功时，App物理线程才启用此实验入口；已有存档需要恢复时仍留在1.x，因为2.x混气存档虽然能独立恢复，尚未接进App启动及释放重建。默认启动和原有`--world2-candidate-backend`仍由1.x快照驱动App。
+
+实验入口每步先要求2.x候选提交完整`WorldSnapshot`，随后在同一物理线程从同一场景生成完整2.x存档。只有两者均成功，才把快照与存档在同一把锁下发布：绘制、交互命中、安静判定与IPC取这份2.x快照；定期及退出保存取配对的2.x存档，保留混合气体逐物种比例。首个2.x完整帧发布后不再步进1.x影子世界。若首帧之前失败，可继续原1.x循环；已发布2.x帧后若候选或存档失败，保留最后完整2.x帧和存档，物理线程停止推进并记录原因，避免把不同世界的下一帧直接显示给用户。重建World时清除配对状态与停步标记。
+
+Swift Package编译通过，原始输出`math/app-world2-authority-build.log`；混气存档往返和候选完整快照相邻短门2/2通过，原始输出`math/app-world2-authority-adjacent-short.log`。尚未运行真实App画面、窗口变化、全部命令、释放重建或启动恢复；连接参数默认未裁决，拥挤出生仍可能使候选停止。因此该入口仅供开发验证，不能标记2.x权威产品循环完成或在2.0.0默认开启。

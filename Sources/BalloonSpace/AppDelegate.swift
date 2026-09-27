@@ -38,8 +38,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let tracker = WindowTracker()
     private let layers = LayerManager()
     private var world: PhysicsWorld!
-    /// Explicit offscreen candidate only. The 1.x snapshot remains authoritative for App behavior.
+    /// The candidate can also supply an explicitly requested App snapshot after its archive is readable.
     private var world2BackendCandidate: World2BackendCandidate?
+    /// Physics-thread writer. An unsupported command, snapshot, or archive ends this experimental authority for the run.
+    private var world2AuthoritativeActive = false
+    /// Once a 2.x frame has reached the App, never publish a divergent 1.x shadow frame after a 2.x failure.
+    private var world2AuthorityStalled = false
     private var physicsThread: Thread?
     private var running = true
     let lock = NSLock()
@@ -48,6 +52,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 主线程写、物理线程读，与pendingCommands共用lock；Core静态开关只由物理线程更新。
     private var liquidSurfaceVisibleForPhysics = true
     private var latestSnapshot: WorldSnapshot?
+    /// Protected by `lock` with `latestSnapshot`; preserving Q80 mixed gas requires the 2.x archive.
+    private var latestWorld2Archive: WorldPersistence.SavedWorld?
     /// 出生命令分多帧执行，连接必须等计划内气球全部拿到实际新ID后再补。
     /// 三条重建路径都写这一个状态，物理线程在产出快照后按同一顺序完成恢复。
     private var pendingConnectionRestoration: (saved: WorldPersistence.SavedWorld,
@@ -518,9 +524,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         world = PhysicsWorld(settings: effectivePhysicsSettings,
                              rng: RandomSource(seed: UInt64(Date().timeIntervalSince1970)))
         let assets = loadMeshAssets()
-        if CommandLine.arguments.contains(World2BackendCandidate.launchArgument) {
+        if CommandLine.arguments.contains(World2BackendCandidate.launchArgument)
+            || CommandLine.arguments.contains(World2BackendCandidate.authorityLaunchArgument) {
             world2BackendCandidate = World2BackendCandidate(assets: assets, settings: effectivePhysicsSettings)
             if let reason = world2BackendCandidate?.fallbackReason { NSLog("World2 candidate stopped: %@", reason) }
+            world2AuthoritativeActive = CommandLine.arguments.contains(World2BackendCandidate.authorityLaunchArgument)
+                && settingsStore.settings.resetCountOnLaunch && world2BackendCandidate?.fallbackReason == nil
+            if CommandLine.arguments.contains(World2BackendCandidate.authorityLaunchArgument)
+                && !settingsStore.settings.resetCountOnLaunch {
+                NSLog("World2 authority stays off: mixed-gas startup archive restoration is not wired into the App")
+            }
         }
         lock.lock()
         latestObstacles = ObstacleSnapshot(timestamp: 0, displays: displays.regions, windows: [])
@@ -813,6 +826,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // 线程重开时天然是空的，等于一次`reset()`——与`quietDetector.reset()`同一个精神。
             var windowInterpolator = WindowFrameInterpolator()
             while self.running {
+                if self.world2AuthorityStalled {
+                    Thread.sleep(forTimeInterval: 0.1)
+                    continue
+                }
                 let now = ProcessInfo.processInfo.systemUptime
                 var elapsed = now - last
                 last = now
@@ -897,15 +914,53 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 // 否则`idle`档的慢动作世界里窗口会按真实时间跑，一帧走的比世界该走的多十几倍。
                 let obstacles = windowInterpolator.step(raw: raw, dt: realElapsedForStep)
                 PhysicsWorld.liquidSurfacesEnabled = liquidSurfaceVisible
-                let snapshot = self.world.step(realElapsed: realElapsedForStep, obstacles: obstacles,
-                                               commands: commands, maxSubsteps: maxSubstepsForStep)
+                self.lock.lock()
+                let world2AlreadyPublished = self.latestWorld2Archive != nil
+                self.lock.unlock()
+                let shadowSnapshot: WorldSnapshot? = self.world2AuthoritativeActive && world2AlreadyPublished
+                    ? nil
+                    : self.world.step(realElapsed: realElapsedForStep, obstacles: obstacles,
+                                      commands: commands, maxSubsteps: maxSubstepsForStep)
+                var nextSnapshot = shadowSnapshot
+                var world2Archive: WorldPersistence.SavedWorld?
                 if let candidate = self.world2BackendCandidate {
-                    if case let .fellBack(reason) = candidate.step(realElapsed: realElapsedForStep,
-                                                                   maxSubsteps: maxSubstepsForStep,
-                                                                   commands: commands, obstacles: obstacles,
-                                                                   discontinuity: discontinuity) {
+                    switch candidate.step(realElapsed: realElapsedForStep,
+                                          maxSubsteps: maxSubstepsForStep,
+                                          commands: commands, obstacles: obstacles,
+                                          discontinuity: discontinuity) {
+                    case let .frame(_, productSnapshot):
+                        if self.world2AuthoritativeActive {
+                            do {
+                                world2Archive = try candidate.archive()
+                                nextSnapshot = productSnapshot
+                            } catch {
+                                self.world2AuthoritativeActive = false
+                                NSLog("World2 authority stopped: archive rejected: %@", String(describing: error))
+                                self.lock.lock()
+                                self.world2AuthorityStalled = self.latestWorld2Archive != nil
+                                self.lock.unlock()
+                                if self.world2AuthorityStalled { continue }
+                            }
+                        }
+                    case let .fellBack(reason):
+                        self.world2AuthoritativeActive = false
                         NSLog("World2 candidate stopped: %@", reason)
+                        self.lock.lock()
+                        self.world2AuthorityStalled = self.latestWorld2Archive != nil
+                        self.lock.unlock()
+                        if self.world2AuthorityStalled { continue }
+                    case .inactive:
+                        self.world2AuthoritativeActive = false
+                        self.lock.lock()
+                        self.world2AuthorityStalled = self.latestWorld2Archive != nil
+                        self.lock.unlock()
+                        if self.world2AuthorityStalled { continue }
                     }
+                }
+                guard let snapshot = nextSnapshot else {
+                    self.world2AuthorityStalled = true
+                    NSLog("World2 authority stopped: no complete product snapshot for this frame")
+                    continue
                 }
 
                 // §3「没有进行中的交互」：抓取看快照（`isGrabbed`对物理有真正的持久状态），
@@ -931,6 +986,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     self.pendingConnectionRestoration = nil
                 }
                 self.latestSnapshot = snapshot
+                self.latestWorld2Archive = world2Archive
                 self.allQuietFlag = quiet
                 self.physicsStepDurations.append(snapshot.stepDuration)
                 if self.physicsStepDurations.count > 600 { self.physicsStepDurations.removeFirst(self.physicsStepDurations.count - 600) }
@@ -1246,13 +1302,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         layers.teardown()
         lock.lock()
         latestSnapshot = nil
+        latestWorld2Archive = nil
+        world2AuthorityStalled = false
         deferredStartupCommands = nil
         pendingConnectionRestoration = nil
         world = PhysicsWorld(settings: effectivePhysicsSettings,
                              rng: RandomSource(seed: UInt64(Date().timeIntervalSince1970)))
-        if CommandLine.arguments.contains(World2BackendCandidate.launchArgument) {
+        if CommandLine.arguments.contains(World2BackendCandidate.launchArgument)
+            || CommandLine.arguments.contains(World2BackendCandidate.authorityLaunchArgument) {
             world2BackendCandidate = World2BackendCandidate(assets: loadedAssets, settings: effectivePhysicsSettings)
             if let reason = world2BackendCandidate?.fallbackReason { NSLog("World2 candidate stopped: %@", reason) }
+            world2AuthoritativeActive = CommandLine.arguments.contains(World2BackendCandidate.authorityLaunchArgument)
+                && settingsStore.settings.resetCountOnLaunch && world2BackendCandidate?.fallbackReason == nil
         }
         // 新的`PhysicsWorld`实例不认识任何形状——`registerMesh`是世界侧的状态，跟渲染器
         // 各自独立（`configureWorld()`启动时就是这样接的）。不重发一遍的话，接下来
@@ -2312,10 +2373,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func saveWorldState() {
         lock.lock()
         let snapshot = latestSnapshot
+        let world2Archive = latestWorld2Archive
         let windows = latestObstacles.windows
         lock.unlock()
         guard let snapshot else { return }
-        WorldPersistence.shared.save(snapshot, windows: windows)
+        if let world2Archive {
+            WorldPersistence.shared.save(world2Archive)
+        } else {
+            WorldPersistence.shared.save(snapshot, windows: windows)
+        }
     }
 
     // MARK: 菜单与指标

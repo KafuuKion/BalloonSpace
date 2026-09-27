@@ -1,5 +1,7 @@
 # Claude Opus 5.5 2.x进展与中断恢复记录
 
+2026-09-27App权威实验入口：当前高难分支接入显式`--world2-authoritative-backend`，仅在重置出生设置下启用。候选完整快照与同帧2.x存档一起发布，首帧后1.x不再步进；已发布后遇失败则保留上一个完整2.x帧并停步，不把不同世界的1.x快照接上。Package构建与混气存档、候选快照相邻2/2短门通过，日志`phase3-product-integration-2026-09-27/math/app-world2-authority-{build,adjacent-short}.log`。未运行真实App、启动混气恢复、释放重建、全部产品命令或默认入口；高难产品循环仍未完成。
+
 2026-09-27Q10外部提交集成：本地高难主线纳入`24cdc9e`的明确窗口生命周期事件及1.x/2.x按稳定ID断链，文档冲突保留双方进展，合并态短门38/38，日志`phase3-product-integration-2026-09-27/math/q10-merged-adjacent-short.log`。最小化与进程仍在时的关闭系统来源尚缺，Q10仍未完成；2.x候选快照虽可读，App权威循环未切换。后续产品循环以本提交后的代码为基线。
 
 2026-09-27 Q10窗口生命周期事件：独立工作树`external-q10-lifecycle-2026-09-27`从`1bf686f`接出。2.x离屏场景现在消费`WindowLifecycleEvent`。关闭和最小化解除对应稳定窗口ID的球窗连接，之后同一ID回来也不恢复。完整列表仍包含的离屏和完整列表查询失败都保留连接，缺席时不施力，回到屏幕列表后恢复。同一帧在场优先于关闭和最小化，关闭优先于最小化，解除在窗口表压紧之前完成。追踪器没有把屏幕缺席猜成这两类。本机自有窗口探针见`phase3-q10-window-lifecycle-2026-09-27/math/q10-system-signature-probe.log`：最小化与orderOut字典相同，工作区键不存在，释放关闭后5.0秒ID仍在完整列表。最小化通知无法公开对应到CGWindowID。因此Q10不能标完成。短门16/16，日志`math/q10-lifecycle-short.log`。未改物理门限、颈部、退避、F2、F3、N4和`World2BackendCandidate`，App权威世界仍是1.x。
