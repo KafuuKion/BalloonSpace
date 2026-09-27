@@ -8,6 +8,12 @@ import XCTest
 /// 而不是第一帧跳完、其余帧原地不动。
 final class WindowFrameInterpolationTests: XCTestCase {
 
+    func testWindowRemovalSignalSurvivesFrameInterpolation() {
+        var interpolator = WindowFrameInterpolator()
+        let raw = ObstacleSnapshot(removedWindowIDs: [23])
+        XCTAssertEqual(interpolator.step(raw: raw, dt: 1.0 / 60.0).removedWindowIDs, [23])
+    }
+
     private let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
     private let physicsDt = 1.0 / 60.0
 

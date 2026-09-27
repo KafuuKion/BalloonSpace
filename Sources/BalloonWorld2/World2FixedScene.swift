@@ -703,7 +703,11 @@ public final class World2FixedScene {
         var nextDrag = dragGesture
         var nextGrabID = grabID
         var nextHoldID = inflateHoldID
-        let nextObstacles = obstacles ?? pendingObstacles
+        var nextObstacles = obstacles ?? pendingObstacles
+        if let obstacles, let pendingObstacles {
+            nextObstacles?.removedWindowIDs = Array(Set(obstacles.removedWindowIDs)
+                .union(pendingObstacles.removedWindowIDs)).sorted()
+        }
         let nextDisplays = nextObstacles?.displays ?? committedDisplays
         let birthWindows = nextObstacles?.windows ?? committedWindows
         let nextDiscontinuity = pendingObstacleDiscontinuity || obstacleDiscontinuity || (isPaused && !nextPaused)
@@ -985,6 +989,7 @@ public final class World2FixedScene {
                                                draggedBodies: dragged)
             }
             if let nextObstacles {
+                for id in nextObstacles.removedWindowIDs { candidate.disconnectWindow(stableID: id) }
                 try Self.updateWindows(in: &candidate, ids: &nextWindowIDs, from: nextObstacles,
                                        until: candidate.obstacleTime + advanced, discontinuity: nextDiscontinuity)
             }

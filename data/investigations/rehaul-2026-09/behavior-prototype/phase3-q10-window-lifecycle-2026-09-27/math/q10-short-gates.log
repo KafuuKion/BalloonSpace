@@ -1,0 +1,65 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'v2-q10-window-lifecycle-2026-09-27': failed storing manifest for 'v2-q10-window-lifecycle-2026-09-27' in cache: attempt to write a readonly database
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/7] Emitting module BalloonSpace
+[4/7] Compiling BalloonSpace WindowTracker.swift
+[4/9] Write Objects.LinkFileList
+[5/9] Linking BalloonSpace
+[6/9] Applying BalloonSpace
+[7/9] Write Objects.LinkFileList
+[8/9] Linking BalloonSpacePackageTests
+Build complete! (2.94s)
+Test Suite 'Selected tests' started at 2026-09-27 12:03:39.657.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 12:03:39.658.
+Test Suite 'AttachmentTests' started at 2026-09-27 12:03:39.658.
+Test Case '-[BalloonCoreTests.AttachmentTests testConfirmedWindowRemovalDropsOnlyItsConnection]' started.
+Test Case '-[BalloonCoreTests.AttachmentTests testConfirmedWindowRemovalDropsOnlyItsConnection]' passed (0.148 seconds).
+Test Suite 'AttachmentTests' passed at 2026-09-27 12:03:39.806.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.148 (0.148) seconds
+Test Suite 'FixedSceneFrameTests' started at 2026-09-27 12:03:39.806.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testConfirmedWindowRemovalDisconnectsOnlyThatBandAfterDeferredSubstep]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testConfirmedWindowRemovalDisconnectsOnlyThatBandAfterDeferredSubstep]' passed (0.290 seconds).
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testWindowBandKeepsStableIdentityThroughCompactionAndTrackingGap]' started.
+Test Case '-[BalloonWorld2Tests.FixedSceneFrameTests testWindowBandKeepsStableIdentityThroughCompactionAndTrackingGap]' passed (0.360 seconds).
+Test Suite 'FixedSceneFrameTests' passed at 2026-09-27 12:03:40.456.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.650 (0.650) seconds
+Test Suite 'WindowFrameInterpolationTests' started at 2026-09-27 12:03:40.456.
+Test Case '-[BalloonCoreTests.WindowFrameInterpolationTests testWindowRemovalSignalSurvivesFrameInterpolation]' started.
+Test Case '-[BalloonCoreTests.WindowFrameInterpolationTests testWindowRemovalSignalSurvivesFrameInterpolation]' passed (0.000 seconds).
+Test Suite 'WindowFrameInterpolationTests' passed at 2026-09-27 12:03:40.457.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'WindowTrackerLayoutTests' started at 2026-09-27 12:03:40.457.
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testFullScreenDetectionMatchesEachScreenSize]' started.
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testFullScreenDetectionMatchesEachScreenSize]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testInsetIsAppliedBeforeTheFlipAndStaysSymmetric]' started.
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testInsetIsAppliedBeforeTheFlipAndStaysSymmetric]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testMainScreenTopFallsBackToTheScreenContainingTheOrigin]' started.
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testMainScreenTopFallsBackToTheScreenContainingTheOrigin]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testMainScreenTopIsTheMainScreenHeightInEveryLayout]' started.
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testMainScreenTopIsTheMainScreenHeightInEveryLayout]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testRemovedWindowIDsRequireAbsenceFromFullList]' started.
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testRemovedWindowIDsRequireAbsenceFromFullList]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testVelocityHistoryResetAvoidsFakeSpeedAfterLayoutChange]' started.
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testVelocityHistoryResetAvoidsFakeSpeedAfterLayoutChange]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testWindowOnMainScreenStaysInsideMainRegionHorizontal]' started.
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testWindowOnMainScreenStaysInsideMainRegionHorizontal]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testWindowOnMainScreenStaysInsideMainRegionVerticalMainBottom]' started.
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testWindowOnMainScreenStaysInsideMainRegionVerticalMainBottom]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testWindowOnMainScreenStaysInsideMainRegionVerticalMainTop]' started.
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testWindowOnMainScreenStaysInsideMainRegionVerticalMainTop]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testWindowOnSecondaryScreenLandsAboveMainRegion]' started.
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testWindowOnSecondaryScreenLandsAboveMainRegion]' passed (0.000 seconds).
+Test Suite 'WindowTrackerLayoutTests' passed at 2026-09-27 12:03:40.458.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 12:03:40.458.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.799 (0.800) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 12:03:40.458.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.799 (0.801) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

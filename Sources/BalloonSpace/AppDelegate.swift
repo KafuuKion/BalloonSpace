@@ -145,6 +145,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 与上面那个唤醒闩同一条约定：主线程置位、物理线程消费后清零，`lock`保护。
     /// （合并时改的一处引用：这条原来写的是`pendingQuietWake`，退避轨已把它换成`QuietWakeLatch`。）
     private var pendingObstacleDiscontinuity = false
+    /// A tracker sample can be overwritten before the next physics frame or while physics is frozen.
+    private var pendingRemovedWindowIDs: Set<Int> = []
     /// Keep a second reset for a tracker query started after a Space or display-layout change.
     /// A query already in flight may publish old rectangles after the event.
     private var resetObstaclesAfterTrackingTime: Double?
@@ -392,6 +394,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         tracker.onUpdate = { [weak self] obstacles, metrics in
             guard let self else { return }
             self.lock.lock()
+            self.pendingRemovedWindowIDs.formUnion(obstacles.removedWindowIDs)
             self.latestObstacles = obstacles
             self.trackingMetrics = metrics
             if let eventTime = self.resetObstaclesAfterTrackingTime, obstacles.timestamp > eventTime {
@@ -800,7 +803,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 let level = self.currentPowerLevel
                 // `raw`＝`WindowTracker`按`captureHz`采样的**原始**快照。物理要吃的是下面插值过的那一份，
                 // 但「窗口有没有在动」这个判据必须看原始的（缺陷B(2)，见`windowsChanged`那一行）。
-                let raw = self.latestObstacles
+                var raw = self.latestObstacles
+                raw.removedWindowIDs = Array(self.pendingRemovedWindowIDs).sorted()
+                self.pendingRemovedWindowIDs.removeAll()
                 let commands = self.pendingCommands
                 let liquidSurfaceVisible = self.liquidSurfaceVisibleForPhysics
                 self.pendingCommands.removeAll()

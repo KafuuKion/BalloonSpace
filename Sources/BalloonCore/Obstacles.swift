@@ -62,11 +62,16 @@ public struct ObstacleSnapshot: Equatable, Sendable {
     public var displays: [DisplayRegion]
     /// 窗口障碍物列表。
     public var windows: [WindowObstacle]
+    /// Previously tracked window IDs confirmed absent from the current user's full CG window list.
+    /// A window missing only from the onscreen list (for example after a Space switch) is not included.
+    public var removedWindowIDs: [Int]
 
-    public init(timestamp: Double = 0, displays: [DisplayRegion] = [], windows: [WindowObstacle] = []) {
+    public init(timestamp: Double = 0, displays: [DisplayRegion] = [], windows: [WindowObstacle] = [],
+                removedWindowIDs: [Int] = []) {
         self.timestamp = timestamp
         self.displays = displays
         self.windows = windows
+        self.removedWindowIDs = removedWindowIDs
     }
 
     public static let empty = ObstacleSnapshot()

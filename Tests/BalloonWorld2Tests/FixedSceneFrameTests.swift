@@ -192,6 +192,36 @@ final class FixedSceneFrameTests: XCTestCase {
         XCTAssertEqual(restored.points.count, 8)
     }
 
+    func testConfirmedWindowRemovalDisconnectsOnlyThatBandAfterDeferredSubstep() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let frameA = BoardRect(x: 1, y: 0, width: 0.2, height: 0.2)
+        let frameB = BoardRect(x: 2, y: 0, width: 0.2, height: 0.2)
+        let a = WindowObstacle(id: 10, frame: frameA)
+        let b = WindowObstacle(id: 20, frame: frameB)
+        let tuning = World2FixedScene.ConnectionTuning(stiffness: 1, dampingRatio: 0.9,
+                                                        activationLength: 0.001, bindDuration: 1)
+        let scene = try World2FixedScene(bodies: [.init(id: 7, asset: asset)], settings: settings,
+                                         obstacles: ObstacleSnapshot(windows: [a, b]), connectionTuning: tuning)
+        _ = try scene.step(realElapsed: 0, commands: [
+            .connectToWindow(id: 7, windowID: 10, localPoint: Vector2(x: 0.1, y: 0.1)),
+            .connectToWindow(id: 7, windowID: 20, localPoint: Vector2(x: 0.1, y: 0.1))])
+        XCTAssertEqual(try scene.renderSnapshotConnections().connections.count, 2)
+        _ = try scene.step(realElapsed: 0.001,
+                           obstacles: ObstacleSnapshot(windows: [a], removedWindowIDs: [20]))
+        XCTAssertEqual(try scene.renderSnapshotConnections().connections.count, 2,
+                       "No physical piece has committed the removal yet")
+        _ = try scene.step(realElapsed: 1.0 / 240.0, obstacles: ObstacleSnapshot(windows: [a]))
+        let surviving = try scene.renderSnapshotConnections().connections
+        XCTAssertEqual(surviving.count, 1)
+        XCTAssertEqual(surviving.first?.windowID, 10)
+        XCTAssertTrue(surviving.first?.isActive == true)
+        _ = try scene.step(realElapsed: 1.0 / 240.0, obstacles: ObstacleSnapshot(windows: [a, b]))
+        XCTAssertEqual(try scene.renderSnapshotConnections().connections.map(\.windowID), [10],
+                       "Reusing a window ID must not resurrect a closed connection")
+    }
+
     func testNormalLayerGrabCommandsCommitAndRejectedRetreatedGrabIsAtomic() throws {
         let asset = try roundAsset()
         var settings = PhysicsSettings()

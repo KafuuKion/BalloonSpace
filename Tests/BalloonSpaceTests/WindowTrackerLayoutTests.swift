@@ -11,6 +11,14 @@ import BalloonCore
 /// 已经抽成纯函数（`mainScreenTopPoints`／`pointsFrame`，与决策184 对`velocity`做的一样），
 /// 可以喂任意布局逐条验。
 final class WindowTrackerLayoutTests: XCTestCase {
+    func testRemovedWindowIDsRequireAbsenceFromFullList() {
+        let known: Set<Int> = [10, 20, 30]
+        let visible: Set<Int> = [10]
+        XCTAssertEqual(WindowTracker.removedWindowIDs(known: known, visible: visible, all: [10, 20]), [30])
+        XCTAssertEqual(WindowTracker.removedWindowIDs(known: known, visible: visible, all: [10, 20, 30]), [])
+        XCTAssertEqual(WindowTracker.removedWindowIDs(known: known, visible: visible, all: nil), [])
+    }
+
     /// 需求方的布局：主屏 1512×982 在**下**，副屏 2560×1440 在**上**。
     /// AppKit 全局坐标里主屏原点恒为 (0,0)，上面那块的 y 从 982 起。
     private var verticalMainBottom: [ScreenProbe] {

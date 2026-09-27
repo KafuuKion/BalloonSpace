@@ -258,6 +258,14 @@ public final class PhysicsWorld {
                      maxSubsteps: Int? = nil) -> WorldSnapshot {
         let t0 = DispatchTime.now().uptimeNanoseconds
         lastObstacles = obstacles
+        if !obstacles.removedWindowIDs.isEmpty {
+            let removed = Set(obstacles.removedWindowIDs)
+            rubberBands.removeAll { band in
+                if case .window(let id, _) = band.endpoint { return removed.contains(id) }
+                return false
+            }
+            pruneChains()
+        }
         // 并集面积一帧只算一次：`windowLayerCrowding()`一帧要被读三次
         // （帧首`applyCrowdingRetreat`、帧末`endFrame`、出快照时的诊断），而窗口表一帧只换一次
         if let bounds = obstacles.allowedBounds {

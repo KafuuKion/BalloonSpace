@@ -204,6 +204,23 @@ final class AttachmentTests: XCTestCase {
         XCTAssertEqual(snap.sharedNozzleNodes.count, 0)
     }
 
+    func testConfirmedWindowRemovalDropsOnlyItsConnection() throws {
+        let (world, base) = makeWorld()
+        let window = WindowObstacle(id: 5, frame: BoardRect(x: 2, y: 0.05, width: 0.3, height: 0.3))
+        let linked = ObstacleSnapshot(displays: base.displays, windows: [window])
+        let born = run(world, linked, seconds: 0.1, commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+        let id = try XCTUnwrap(born.balloons.first?.id)
+        let connected = run(world, linked, seconds: 0.1, commands: [
+            .connectToWindow(id: id, windowID: 5, localPoint: Vector2(x: 0.15, y: 0.15))])
+        XCTAssertEqual(connected.connections.filter { $0.kind == .rubberBandWindow }.count, 1)
+        let hidden = world.step(realElapsed: 1.0 / 60.0,
+                                obstacles: ObstacleSnapshot(displays: base.displays), commands: [])
+        XCTAssertEqual(hidden.connections.filter { $0.kind == .rubberBandWindow }.count, 1)
+        let removed = world.step(realElapsed: 1.0 / 60.0,
+                                 obstacles: ObstacleSnapshot(displays: base.displays, removedWindowIDs: [5]), commands: [])
+        XCTAssertFalse(removed.connections.contains { $0.kind == .rubberBandWindow })
+    }
+
     /// 需求方2026-09-16「解除全部连接」：多选执行时要覆盖选区内所有气球的所有连接，
     /// 而且橡皮筋的**两端**都算（只看`balloonA`会漏掉作为对端的那一只）。
     func testDisconnectCoversEverySelectedBalloonAndBothBandEnds() throws {

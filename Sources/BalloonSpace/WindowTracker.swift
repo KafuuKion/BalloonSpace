@@ -47,6 +47,9 @@ final class WindowTracker {
     private var runLoop: CFRunLoop?
     private var timer: CFRunLoopTimer?
     private var previousFrames: [Int: BoardRect] = [:]
+    /// Keep IDs through temporary onscreen absence so a later full-list check can prove removal.
+    private var knownWindowIDs: Set<Int> = []
+    private var lastFullListQueryTime: TimeInterval = 0
     private var previousSampleTime = ProcessInfo.processInfo.systemUptime
     private var smoothedSampleRate: Double = 30
     private var smoothedQueryMilliseconds: Double = 0
@@ -250,6 +253,13 @@ final class WindowTracker {
     /// 仅供测试：读回历史帧。
     func previousFramesForTesting() -> [Int: BoardRect] { previousFrames }
 
+    /// The full CG list includes offscreen windows. Missing from that list is the only public-ID
+    /// evidence used here for removal; minimized windows that remain there stay unresolved.
+    static func removedWindowIDs(known: Set<Int>, visible: Set<Int>, all: Set<Int>?) -> [Int] {
+        guard let all else { return [] }
+        return known.subtracting(visible).subtracting(all).sorted()
+    }
+
     private func refresh() {
         let queryStart = ProcessInfo.processInfo.systemUptime
         let elapsed = max(queryStart - previousSampleTime, 0.001)
@@ -294,10 +304,27 @@ final class WindowTracker {
             obstacles.append(WindowObstacle(id: windowID, frame: frame, previousFrame: previous, velocity: velocity,
                                             layer: .normal, cornerRadius: cornerRadius))
         }
+        let visibleIDs = Set(nextFrames.keys)
+        let absentFromScreen = knownWindowIDs.subtracting(visibleIDs)
+        let newlyAbsent = Set(previousFrames.keys).subtracting(visibleIDs)
+        let allIDs: Set<Int>?
+        if absentFromScreen.isEmpty || (newlyAbsent.isEmpty && queryStart - lastFullListQueryTime < calibrationInterval) {
+            allIDs = nil
+        } else if let rawAll = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID)
+            as? [[String: Any]], !rawAll.isEmpty {
+            lastFullListQueryTime = queryStart
+            allIDs = Set(rawAll.compactMap { ($0[kCGWindowNumber as String] as? NSNumber)?.intValue })
+        } else {
+            allIDs = nil
+        }
+        let removed = Self.removedWindowIDs(known: knownWindowIDs, visible: visibleIDs, all: allIDs)
+        knownWindowIDs.formUnion(visibleIDs)
+        knownWindowIDs.subtract(removed)
         previousFrames = nextFrames
         let queryMilliseconds = (ProcessInfo.processInfo.systemUptime - queryStart) * 1000
         smoothedQueryMilliseconds = smoothedQueryMilliseconds * 0.85 + queryMilliseconds * 0.15
-        let snapshot = ObstacleSnapshot(timestamp: queryStart, displays: displayRegions?() ?? [], windows: obstacles)
+        let snapshot = ObstacleSnapshot(timestamp: queryStart, displays: displayRegions?() ?? [], windows: obstacles,
+                                        removedWindowIDs: removed)
         let metrics = WindowTrackingMetrics(mode: mode, effectiveMode: effectiveMode, sampleRateHz: smoothedSampleRate,
                                             queryDurationMilliseconds: smoothedQueryMilliseconds, cpuSeconds: threadCPUSeconds(),
                                             accessibilityTrusted: WindowTracker.isAccessibilityTrusted)

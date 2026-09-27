@@ -9253,6 +9253,18 @@ extension World {
         setConnectionWindowPresent(true, window: index)
     }
 
+    /// A CG window ID confirmed absent from the full window list has ended its product connection.
+    /// Temporary absence from the onscreen list is handled by removeWindow(at:) instead.
+    mutating func disconnectWindow(stableID: Int) {
+        let before = connectionPotential()
+        connections.bands.removeAll { band in
+            guard case .window = band.endpoint else { return false }
+            return band.stableWindowID == stableID
+        }
+        connections.pendingSwitchEnergy += connectionPotential() - before
+        connections.bandPieces = connections.bandPieces.filter { id, _ in connections.bands.contains { $0.id == id } }
+    }
+
     /// The pin uses the same single Gaussian arc-length anchor as a grab, but its spring is unbounded and harder.
     mutating func pin(body: Int, at point: Vec2, dampingRatio: Double) throws {
         guard bodies.indices.contains(body), point.isFinite, dampingRatio >= 0.0, dampingRatio.isFinite else {
