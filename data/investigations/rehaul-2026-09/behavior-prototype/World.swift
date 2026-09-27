@@ -738,6 +738,7 @@ enum WorldStopReason: String {
     case factorizationFailed
     case nonFiniteState
     case invalidTopology
+    case localFillFailed
     case crossBodyIntersection
     case obstacleIntersection
     case groundPenetration
@@ -1814,6 +1815,10 @@ struct World {
     private(set) var connections: WorldConnections
     /// Phase 3 D1 single-cell gas (WorldGas.swift): cells, rate channels, settings and events; written with the body state.
     private(set) var gas = WorldGas()
+    #if BALLOON_PRODUCT_LOCAL_FILL
+    /// Default nil. Regional Q82 history and the associated material reference move only with a committed trial.
+    var localFills: [WorldLocalFillCell?] = []
+    #endif
     /// P3-E1 environment channels (WorldGas.swift `WorldEnvironment`); nil keeps the step's gravity and the gas settings'
     /// ambient (every earlier gate). Written only through commands at the committed input time.
     private(set) var environment: WorldEnvironment?
@@ -1872,6 +1877,9 @@ struct World {
         }
         self.patternCache = WorldPatternCache(capacity: configuration.patternCacheCapacity)
         self.bodies = bodies
+        #if BALLOON_PRODUCT_LOCAL_FILL
+        self.localFills = Array(repeating: nil, count: bodies.count)
+        #endif
         self.pairAdmitted = Array(repeating: Array(repeating: true, count: configuration.obstacles.count + configuration.windows.count), count: bodies.count)
         self.obstacleOffsets = configuration.obstacles.map { $0.offset(at: 0.0) }
         self.windowIntervals = configuration.windows.map { $0.interval(at: 0.0) }
@@ -2037,6 +2045,9 @@ struct World {
         let body = try Self.makeBody(kernel, index: index, configuration: configuration, weightRatio: weightRatio)
         discardPendingRetreatFrame()
         bodies.append(body)
+        #if BALLOON_PRODUCT_LOCAL_FILL
+        localFills.append(nil)
+        #endif
         for window in pendingWindowResampleByBody.indices { pendingWindowResampleByBody[window].append(0.0) }
         pendingWindowReleaseByBody.append(0.0)
         pendingWindowSeparationReleaseByBody.append(0.0)
@@ -2091,6 +2102,9 @@ struct World {
         disconnect([body], kinds: .all)
         connections.removeBody(at: body)
         bodies.remove(at: body)
+        #if BALLOON_PRODUCT_LOCAL_FILL
+        localFills.remove(at: body)
+        #endif
         for window in pendingWindowResampleByBody.indices { pendingWindowResampleByBody[window].remove(at: body) }
         for window in pendingWindowResamples.indices {
             pendingWindowResamples[window] = pendingWindowResampleByBody[window].reduce(0.0, +)
@@ -2167,6 +2181,9 @@ struct World {
     mutating func replaceBodySize(at body: Int, kernel given: Kernel, registration: WorldGasRegistration) throws {
         guard bodies.indices.contains(body) else { throw WorldInputError.invalidBodyIndex(body) }
         let previous = bodies[body]
+        #if BALLOON_PRODUCT_LOCAL_FILL
+        guard localFills[body] == nil else { throw WorldInputError.invalidSizeReplacement(body: body) }
+        #endif
         guard let priorCell = gas.cell(body), priorCell.liquidVolume == 0,
               priorCell.standardMoles > 0, registration.standardMoles > 0,
               given.state.positions.count == previous.kernel.state.positions.count,
@@ -5271,9 +5288,45 @@ struct World {
         // Gas bodies (phase 3 D1): prescribed input over the piece and the variable-mass update from the committed moles.
         let gasPiece = trial.prepareGasPiece(from: inputTime, to: t1, committedCells: gasAtStart)
         let gasMass = trial.applyGasMassUpdate()
+        #if BALLOON_PRODUCT_LOCAL_FILL
+        func localFillFailure() -> SegmentOutcome {
+            let start = bodies.map(\.kernel.state.positions)
+            var record = frozen(inertialTarget: start, initialIterate: start, h: h)
+            record.reason = .localFillFailed
+            record.splitDepth = splitDepth
+            return .failed(record)
+        }
+        #endif
         // Implicit Euler takes every input at the piece end t1 (design 0.3); the inflation reference follows the end fill.
         for b in trial.bodies.indices {
-            trial.bodies[b].kernel.setFill(trial.gasPieceFill(body: b, input: gasPiece[b]) ?? inputs.fill(body: b, start: bodies[b].kernel.fill, from: inputTime, to: t1))
+            let endFill = trial.gasPieceFill(body: b, input: gasPiece[b])
+                ?? inputs.fill(body: b, start: bodies[b].kernel.fill, from: inputTime, to: t1)
+            trial.bodies[b].kernel.setFill(endFill)
+            #if BALLOON_PRODUCT_LOCAL_FILL
+            if var regional = trial.localFills[b] {
+                guard let cell = trial.gas.cell(b) else { return localFillFailure() }
+                let delta = gasPiece[b]?.total ?? 0.0
+                let mode: P3LFMode = delta > 0 ? .inflate(regional.map.nozzle)
+                    : delta < 0 ? .deflate(regional.map.nozzle) : .rest
+                let target = trial.pieceMap(b).state(moles: cell.moles + delta).targetArea
+                let segment = P3LFSegment(targetArea: target, h: h, mode: mode)
+                guard case let .success((next, _)) = regional.map.allocate(regional.state, segment) else {
+                    return localFillFailure()
+                }
+                let vertex = regional.map.vertexFill(next.fill, target: target)
+                guard vertex.bracketOK, vertex.residualRelative <= 1e-6,
+                      vertex.fills.count == trial.bodies[b].kernel.state.positions.count else {
+                    return localFillFailure()
+                }
+                do {
+                    try trial.bodies[b].kernel.setLocalInflationReferencePositions(
+                        regional.map.rawPositions(vertexFills: vertex.fills),
+                        mode: configuration.inflationReferenceMode)
+                } catch { return localFillFailure() }
+                regional.state = next
+                trial.localFills[b] = regional
+            }
+            #endif
             if let grab = trial.bodies[b].kernel.grab, let target = inputs.grabTarget(body: b, at: t1) {
                 trial.bodies[b].kernel.setGrab(GrabConstraint(vertex: grab.vertex, target: target, compliance: grab.compliance))
             }

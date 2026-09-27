@@ -69,7 +69,7 @@ final class LocalFillAssetAdapterTests: XCTestCase {
                 let expected = Vec2.cross(b - a, c - a) >= 0 ? source : [source[0], source[2], source[1]]
                 XCTAssertEqual(mesh.triangles[index], expected, "\(shape) triangle \(index), oriented source topology")
             }
-            XCTAssertEqual(mesh.loops, try asset.loops.map { Array($0.start..<($0.start + $0.count)) }, "\(shape) boundary loop order")
+            XCTAssertEqual(mesh.loops, asset.loops.map { Array($0.start..<($0.start + $0.count)) }, "\(shape) boundary loop order")
         }
     }
 

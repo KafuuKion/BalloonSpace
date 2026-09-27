@@ -15,7 +15,7 @@ let package = Package(
     ],
     targets: [
         .target(name: "BalloonCore"),
-        .target(name: "BalloonWorld2", dependencies: ["BalloonCore"], linkerSettings: [.linkedFramework("Accelerate")]),
+        .target(name: "BalloonWorld2", dependencies: ["BalloonCore"], swiftSettings: [.define("BALLOON_PRODUCT_LOCAL_FILL")], linkerSettings: [.linkedFramework("Accelerate")]),
         .target(name: "BalloonMeshKit", dependencies: ["BalloonCore"]),
         .executableTarget(
             name: "BalloonSpace",
