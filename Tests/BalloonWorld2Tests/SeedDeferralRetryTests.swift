@@ -1391,6 +1391,42 @@ final class SeedDeferralRetryTests: XCTestCase {
         }
     }
 
+    func testF3CanDeferTwoSweptWindowsWithLegalEndpoints() throws {
+        var failing = try strip()
+        for p in 5..<10 { failing.state.velocities[p] = Vec2(x: 0, y: -10) }
+        var distant = try strip()
+        distant.state.positions = distant.state.positions.map { $0 + Vec2(x: 0.1, y: 0) }
+        let windows = [(-0.04, -0.03, 0.02, 0.03), (-0.03, -0.02, 0.03, 0.04)].map {
+            startLeft, startRight, endLeft, endRight in
+            KinematicWindow(radius: 0, keyframes: [
+                WindowKeyframe(time: 0, rectangle: WindowRectangle(left: startLeft, right: startRight,
+                                                                     bottom: -0.005, top: 0.005)),
+                WindowKeyframe(time: h, rectangle: WindowRectangle(left: endLeft, right: endRight,
+                                                                     bottom: -0.005, top: 0.005))
+            ])
+        }
+        var world = try World(bodies: [failing, distant], configuration: WorldConfiguration(
+            boundaryDrag: .decision270, windows: windows, maxSplitDepth: 0,
+            productIslandSeed: true, productIslandCommit: true
+        ))
+        let before = world.bodies.map(\.kernel.state.positions)
+        let initial = world.externalFrames(at: 0)
+        let final = world.externalFrames(at: h)
+        for external in windows.indices {
+            XCTAssertNil(world.pairBlock(body: 0, external: external, positions: before, frames: initial).block)
+            XCTAssertNil(world.pairBlock(body: 0, external: external, positions: before, frames: final).block)
+        }
+        let result = world.step(dt: h, substeps: 1, gravity: .zero)
+        XCTAssertTrue(result.stopReason.isSuccess, "two swept-window F3 retries stopped: \(result.stopReason)")
+        XCTAssertEqual(world.time, h, accuracy: 1e-12)
+        XCTAssertEqual(world.bodies[0].kernel.state.positions, before[0])
+        XCTAssertEqual(result.segments.first?.frozenIslands, [[0]])
+        for external in windows.indices {
+            XCTAssertEqual(world.pairState(body: 0, external: external), .deferred)
+            XCTAssertEqual(world.pairState(body: 1, external: external), .admitted)
+        }
+    }
+
     func testF3DeferredWindowReadmitsAfterItsPathLeavesTheFrozenBody() throws {
         var failing = try strip()
         for p in 5..<10 { failing.state.velocities[p] = Vec2(x: 0, y: -10) }

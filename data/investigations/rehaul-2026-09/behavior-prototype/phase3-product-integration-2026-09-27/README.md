@@ -162,3 +162,11 @@ F1拆分已耗尽且部分提交因冻结岛遇真实窗口失败时，只检查
 先用真实窗口进入冻结薄条的短例比较`diagnostics=.none`与账本开启，两边已提交位置、速度、配对状态逐位相同，`SeedDeferralRetryTests.testF3ProductDiagnosticsOffMatchesLedgerOnState`1/1通过，原始输出`math/f3-product-diagnostics-parity.log`。再以真实round资产比较显式入口开关两路的首个固定步，均成功且渲染顶点与质心相同，`FixedSceneFrameTests.testExperimentalIslandCommitOptInAdvancesARealRoundWhileDefaultRemainsOff`1/1通过，原始输出`math/n4-opt-in-round-smoke.log`。首次测试夹具误读帧体的顶点字段，未编译的原始输出`math/n4-opt-in-round-initial-compile-fail.log`；修正后才进入测试。相关场景门`FixedSceneFrameTests|SeedDeferralRetryTests/testF3ProductDiagnosticsOff`合跑39/39，输出`math/n4-opt-in-adjacent.log`。七份World镜像7/7一致。
 
 这些短门没有在真实round上触发F2/F3，也没有覆盖持续窗口拖移、F4长时触发、可见交叠时长、App真实画面及整机性能。此实验入口继续默认关闭，不作为2.0.0自动让位验收。
+
+## Q83两扇窗口整段穿越的F3补门
+
+新短门把两扇真实窗口分别从冻结薄条左侧移到右侧，段初与段末的两对接触都严格合法，只有整段路径穿越。旧F3双窗口门只覆盖段末穿入。初版在第1对排队暂缓后仍返回`acceptPathContact`并整帧回滚，原始失败`math/f3-two-swept-window-short.log`。只读探针`math/f3-two-swept-window-retry-probe.log`确认：首次失败的冻结岛为`[[0]]`，首次选中窗口1；第1次暂缓重算仍因窗口0穿越而失败，但选对器返回nil。原因是排队暂缓要到重算的段首才改变已加入状态，选对器再用当前已提交状态做CCD时仍把窗口1当成最早的穿越事件，遮住了窗口0。
+
+`frozenWindowIngressPair`现在只在选对用的World副本中将已排队暂缓的球窗对排除，再做该冻结球的整段CCD；原World、段首开关能量、求解与接受检查均保持原路径。重算提交后才保留队列，失败仍按F3原有原子回滚。双窗口整段穿越门与原F3四门合跑5/5，日志`math/f3-swept-regression.log`；`scripts/dev/check-world2-snapshot.sh`核对七份源码一致，`git diff --check`通过。复现命令：`CLANG_MODULE_CACHE_PATH=/private/tmp/balloon-f3-swept-clang SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/balloon-f3-swept-spm-cache swift test --disable-sandbox --jobs 2 --scratch-path /private/tmp/balloon-f3-swept-build --filter SeedDeferralRetryTests/testF3`。
+
+此门仍使用薄条制造冻结；真实round持续受载、长时间窗口拖移与App画面没有因此得到验收。独立Cursor分支`codex/external-world2-snapshot-2026-09-27`从本次修复之前的`e3c799d`建立，只负责2.x产品快照与退避诊断；集成时须在该分支上纳入本F3修复。

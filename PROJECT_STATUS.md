@@ -1,5 +1,7 @@
 # BalloonSpace 项目状态
 
+2026-09-27Q83 F3双窗口整段穿越补门：两扇窗口段初与段末均不相交、段中都穿过冻结球时，原选对器在第1对已排队暂缓后仍反复看到它的CCD事件，漏掉第2对并回滚。现只在选对用的World副本中排除已排队对，再逐对重算；新反例由失败转为通过，F3合跑5/5，七份World镜像7/7。原始失败、定位与成功日志见`phase3-product-integration-2026-09-27/README.md`。真实round持续窗口动态及App观感仍未验，N4入口默认关闭。独立Cursor产品快照工作树`external-world2-snapshot-2026-09-27`从本修复前`e3c799d`建立，后续集成须包含此F3修复。
+
 2026-09-27N4离屏产品实验入口：`World2FixedScene`只有调用方显式传`automaticSeedDeferralEnabled=true`时才同时打开逐岛seed与逐岛提交，并经现有Q79回调和F1至F4推进；默认及App候选调用仍为false。关闭详细账本的F3冻结窗口状态与开启账本逐位一致的短门1/1、真实round开关两路首段渲染顶点相同1/1、相关场景门合跑39/39、七份World镜像7/7。仅完成实验入口接线，未在真实round制造F2/F3长动态或做App画面验收，不能打开默认入口。证据见`phase3-product-integration-2026-09-27/README.md`。
 
 2026-09-27颈部链证据README交接：外部Cursor任务在独立分支`codex/external-neck-docs-2026-09-27`提交`a688866`，只改`neck-chain-7shapes-2026-09-26/README.md`，工作树干净。已把Q78方案E、notes/treble失败帧目检接受但凸性原门未过、donut两项渲染修正的15帧证据边界，以及肩部重设计延期写在文首；历史失败数据未删。当前高难主线没有颈部链资产，故该文档随对应资产分支在后续颈部集成时一并纳入，现不单独拣入主线，也不重启延期任务。

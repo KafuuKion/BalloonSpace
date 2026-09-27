@@ -7359,9 +7359,17 @@ extension World {
         let start = externalFrames(offsets: obstacleOffsets, time: time, intervals: intervals)
         let end = externalFrames(offsets: configuration.obstacles.map { $0.offset(at: time + h) },
                                  time: time + h, intervals: intervals)
+        // A queued deferral takes effect only in the retried segment. Until then pairAdmitted still describes the
+        // committed start. Exclude those provisional pairs in this selector's CCD copy, or the earliest swept event
+        // can repeatedly name the first queued window and hide a second window with legal endpoints.
+        var sweep = self
+        for queued in windowDeferrals where queued.until > time && bodies.indices.contains(queued.body)
+            && sweep.pairAdmitted[queued.body].indices.contains(queued.external) {
+            sweep.pairAdmitted[queued.body][queued.external] = false
+        }
         for b in frozenBodies.sorted() {
-            let crossing = pathViolation(x0: positions, x: positions, from: start, to: end,
-                                         bodyIndices: [b])?.event
+            let crossing = sweep.pathViolation(x0: positions, x: positions, from: start, to: end,
+                                               bodyIndices: [b])?.event
             let crossedPair = crossing.flatMap { event -> (body: Int, external: Int)? in
                 if event.pointOwner == b && event.edgeOwner < 0 && event.edgeOwner != Int.min {
                     return (b, -1 - event.edgeOwner)

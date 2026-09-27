@@ -1,5 +1,7 @@
 # Claude Opus 5.5 2.x进展与中断恢复记录
 
+2026-09-27Q83 F3双窗口整段穿越修复：两扇窗口只有段中穿过冻结薄条、两端都合法时，首对排队暂缓后CCD选对仍看见未提交的旧已加入状态，反复返回首对，次对漏选。现用只读World副本在选对时排除已排队对，求解及提交路径不变；失败反例与定位探针留档，修复后F3五门5/5、七份World镜像7/7。证据见`phase3-product-integration-2026-09-27/README.md`。真实round持续窗口动态未验，N4/App默认入口不变。Cursor中等难度产品快照工作树`external-world2-snapshot-2026-09-27`从`e3c799d`建立，待其本地提交后再集成，避免与此修复并发覆盖。
+
 2026-09-27N4实验性离屏场景接线：`World2FixedScene`的显式`automaticSeedDeferralEnabled=true`现在同时设置`productIslandSeed`和`productIslandCommit`，让Q79选对、F1加深、F2冻结、Q83 F3提前暂缓与F4重建处在同一实验入口。默认false，App的`World2BackendCandidate`构造未传true。F3关闭详细账本与账本开启状态一致1/1，真实round首段显式开关两路渲染顶点相同1/1，相关`FixedSceneFrameTests`和F3门39/39，七份World镜像7/7；日志见`phase3-product-integration-2026-09-27/README.md`。未跑持续真实窗口或App画面，不能标N4产品完成。
 
 2026-09-27外部颈部证据整理：Cursor独立工作树`external-neck-docs-2026-09-27`在`a688866`只更新颈部链证据README，分支干净且未push。README文首区分Q78方案E当前资产、五形状旧证书、donut色缝及细亮线15帧边界、notes/treble已目检接受的产品失败帧与仍失败的-0.02°凸性门，并把旧「未出资产」「待定」标为历史。高难主线未包含颈部资产与该README，避免孤立引用，待高难完成后随颈部资产集成；肩部再设计保持延期。
