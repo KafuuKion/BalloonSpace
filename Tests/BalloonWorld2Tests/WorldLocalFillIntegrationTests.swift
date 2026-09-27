@@ -24,15 +24,28 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
     private func fixture(directory: URL? = nil, shape: String = "notes",
                          timeScaledTransport: Bool = false,
                          omegaWidth: Double? = nil,
-                         materialOmegaWidth: Double? = nil) throws -> (BalloonMeshAsset, P3LocalFillMap) {
+                         materialOmegaWidth: Double? = nil,
+                         physicalScale: Double = 1) throws -> (BalloonMeshAsset, P3LocalFillMap) {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         let directory = directory ?? root.appendingPathComponent("data/investigations/rehaul-2026-09/behavior-prototype/ssf-q67-2026-09-25/assets")
         let data = try Data(contentsOf: directory.appendingPathComponent("\(shape).balloonmesh"))
-        let asset = try BalloonMeshAsset.load(data)
-        let sidecar = try JSONDecoder().decode(P3LFAssetAdapter.Sidecar.self,
+        let original = try BalloonMeshAsset.load(data)
+        let asset = try World2ProductProbe.scaledAsset(original, by: physicalScale)
+        let rawSidecar = try JSONDecoder().decode(P3LFAssetAdapter.Sidecar.self,
             from: Data(contentsOf: directory.appendingPathComponent("\(shape).ssf.json")))
+        let sidecar: P3LFAssetAdapter.Sidecar
+        if physicalScale == 1 {
+            sidecar = rawSidecar
+        } else {
+            let neck = try XCTUnwrap(rawSidecar.neck)
+            sidecar = P3LFAssetAdapter.Sidecar(lambdaRef: rawSidecar.lambdaRef,
+                neck: .init(O: neck.O.map { $0 * physicalScale }, uJ: neck.uJ * physicalScale,
+                            u_r: neck.u_r * physicalScale, neckVertices: neck.neckVertices,
+                            u_B: neck.u_B.map { $0 * physicalScale }, bandSides: neck.bandSides))
+        }
         let displacement = try JSONDecoder().decode(Supplement.self, from: data).maxNeckDisplacement
+            .map { $0 * physicalScale }
         let mesh = try P3LFAssetAdapter.make(asset: asset, sidecar: sidecar, maxNeckDisplacement: displacement)
         var variant = P3LFVariant()
         variant.q82ConservativeTransport = true
@@ -873,7 +886,7 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         }
         var worlds = [try makeWorld(local: true), try makeWorld(local: false)]
         let labels = ["local", "ordinary"]
-        var starts = worlds.map { (kinetic($0), $0.storedEnergy(positions: $0.bodies.map(\.kernel.state.positions))) }
+        let starts = worlds.map { (kinetic($0), $0.storedEnergy(positions: $0.bodies.map(\.kernel.state.positions))) }
         var inputs = [0.0, 0.0], dissipations = [0.0, 0.0], events = [0.0, 0.0]
         record("Q82_BASELINE_BEGIN shape=notes startFill=0.05 seconds=1 pieces=240")
         for piece in 1...240 {
@@ -903,6 +916,142 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
             }
         }
         record("Q82_BASELINE_END committedPieces=240")
+    }
+
+    func testQ82PhysicalCycleNotesRegionOrderWhenRequested() throws {
+        guard ProcessInfo.processInfo.environment["P3LF_Q82_GROUP_TRACE"] == "1",
+              let assetPath = ProcessInfo.processInfo.environment["P3LF_NECK_ASSETS"],
+              let cyclePath = ProcessInfo.processInfo.environment["P3LF_Q82_CYCLE_LOG"] else {
+            throw XCTSkip("Set P3LF_Q82_GROUP_TRACE=1, P3LF_NECK_ASSETS and P3LF_Q82_CYCLE_LOG")
+        }
+        let (_, map) = try fixture(directory: URL(fileURLWithPath: assetPath).appendingPathComponent("notes"),
+                                    shape: "notes", timeScaledTransport: true)
+        let partition = map.partition
+        let body = map.bodyRegions
+        func centroid(_ region: Int) -> Vec2 { partition.centroid[region] }
+        func headOrBeamSplit(_ candidates: [Int], fallback: Double) -> Double {
+            let pair = candidates.sorted {
+                let lhs = map.laws[$0].area.area(at: 0.5)
+                let rhs = map.laws[$1].area.area(at: 0.5)
+                return lhs > rhs || (lhs == rhs && $0 < $1)
+            }.prefix(2)
+            guard pair.count == 2 else { return fallback }
+            return pair.map { centroid($0).x }.reduce(0, +) / 2
+        }
+        // Use the same Q74 notes group classification as the existing LF gate harness; this reads a saved physical
+        // trajectory and does not run the original allocator or claim that region fill is rendered geometry.
+        let headSplit = partition.waistRegions.isEmpty ? 0.25
+            : headOrBeamSplit(body.filter { centroid($0).y < -0.26 }, fallback: 0.30)
+        let beamSplit = partition.waistRegions.isEmpty ? 0.32
+            : headOrBeamSplit(body.filter { centroid($0).y > -0.19 }, fallback: 0.35)
+        var groups = [String: [Int]]()
+        for region in body {
+            let center = centroid(region)
+            let name: String
+            if partition.waistRegions.isEmpty {
+                if center.y < -0.26 && center.x < 0.25 { name = "LH" }
+                else if center.y < -0.26 { name = "RH" }
+                else if center.x < 0.23 { name = "LS" }
+                else if center.y > -0.19 && center.x < 0.32 { name = "BL" }
+                else if center.y > -0.19 { name = "BR" }
+                else { name = "RS" }
+            } else if center.y < -0.26 { name = center.x < headSplit ? "LH" : "RH" }
+            else if center.y > -0.19 { name = center.x < beamSplit ? "BL" : "BR" }
+            else { name = center.x < headSplit ? "LS" : "RS" }
+            groups[name, default: []].append(region)
+        }
+        let names = ["LH", "LS", "BL", "BR", "RH", "RS"]
+        XCTAssertTrue(names.allSatisfy { !(groups[$0] ?? []).isEmpty })
+        let lines = try String(contentsOfFile: cyclePath, encoding: .utf8).split(separator: "\n")
+        var count = 0
+        for line in lines where line.hasPrefix("Q82_CYCLE phase=") {
+            let fields = Dictionary(uniqueKeysWithValues: line.split(separator: " ").compactMap { field -> (String, String)? in
+                guard let equal = field.firstIndex(of: "=") else { return nil }
+                return (String(field[..<equal]), String(field[field.index(after: equal)...]))
+            })
+            guard let phase = fields["phase"], let second = fields["second"], let regionText = fields["regionFills"] else {
+                return XCTFail("Q82 physical row is incomplete")
+            }
+            let fills = try regionText.split(separator: ",").map { try XCTUnwrap(Double($0)) }
+            XCTAssertEqual(fills.count, map.regionCount)
+            let readings = names.map { name -> String in
+                let maximum = (groups[name] ?? []).map { map.laws[$0].lambdaLinearFill(fills[$0]) }.max() ?? .nan
+                return "\(name)=\(maximum)"
+            }
+            print("Q82_PHYSICAL_GROUP phase=\(phase) second=\(second) \(readings.joined(separator: " "))")
+            count += 1
+        }
+        XCTAssertGreaterThan(count, 0)
+    }
+
+    func testQ82NotesAtProductPhysicalScaleWhenRequested() throws {
+        guard ProcessInfo.processInfo.environment["P3LF_Q82_PRODUCT_SCALE"] == "1",
+              let assetPath = ProcessInfo.processInfo.environment["P3LF_NECK_ASSETS"] else {
+            throw XCTSkip("Set P3LF_Q82_PRODUCT_SCALE=1 and P3LF_NECK_ASSETS")
+        }
+        let scale = PhysicsSettings().sizeScale(for: "notes")
+        let (asset, map) = try fixture(directory: URL(fileURLWithPath: assetPath).appendingPathComponent("notes"),
+                                       shape: "notes", timeScaledTransport: true, physicalScale: scale)
+        var kernel = try World2ProductProbe.makeKernel(asset: asset, latexMass: PhysicsSettings().latex.latexMass)
+        let geometry = try XCTUnwrap(kernel.reference.inflationReferenceGeometry)
+        kernel.setFill(0.05)
+        kernel.updateActiveInflationReference(mode: .sharedGeometry)
+        kernel.state.positions = geometry.positions(at: 0.05)
+        kernel.state.previousPositions = kernel.state.positions
+        var configuration = WorldConfiguration()
+        configuration.diagnostics = .none
+        configuration.diagnostics.ledger = true
+        var world = try World(bodies: [kernel], configuration: configuration)
+        let registration = try WorldGasRegistration.make(file: JSONDecoder().decode(GasMeshFile.self,
+            from: JSONEncoder().encode(asset)))
+        var gasSettings = WorldGasSettings()
+        gasSettings.majorChangeTransitionDuration = 10.0
+        gasSettings.overInflationRecoverySlider = 0
+        world.setGasSettings(gasSettings)
+        world.registerGas(body: 0, registration: registration, tied: true, molePath: true)
+        try world.enableLocalFill(map, body: 0)
+        world.gasRamp(body: 0, to: .standard)
+        let handle: FileHandle? = {
+            guard let path = ProcessInfo.processInfo.environment["P3LF_Q82_PRODUCT_SCALE_LOG"],
+                  FileManager.default.createFile(atPath: path, contents: Data()) else { return nil }
+            return try? FileHandle(forWritingTo: URL(fileURLWithPath: path))
+        }()
+        defer { try? handle?.close() }
+        func record(_ line: String) {
+            print(line)
+            handle?.write(Data((line + "\n").utf8))
+            handle?.synchronizeFile()
+        }
+        func snapshot(piece: Int) -> [String: Any] {
+            let boundary = world.bodies[0].kernel.state.positions.prefix(asset.vertexCount)
+            return ["piece": piece, "vertices": boundary.map { ["x": $0.x, "y": $0.y] }]
+        }
+        var snapshots: [[String: Any]] = [snapshot(piece: 0)]
+        record("Q82_PRODUCT_BEGIN shape=notes physicalScale=\(scale) startFill=0.05 pieces=120")
+        for piece in 1...120 {
+            guard case .committed(let diagnostic) = world.advanceSegment(h: 1.0 / 240.0,
+                                                                          gravity: .zero,
+                                                                          splitDepth: 0) else {
+                record("Q82_PRODUCT_FAILED piece=\(piece)")
+                return XCTFail("Q82 product-size physical step failed at \(piece)")
+            }
+            if piece == 60 || piece == 120 {
+                let cell = try XCTUnwrap(world.gas.cell(0))
+                let fills = try XCTUnwrap(world.localFills[0]).state.fill
+                let target = cell.map.state(moles: cell.moles).targetArea
+                let triangles = map.materialTriangleFill(fills, target: target)
+                XCTAssertTrue(triangles.bracketOK && triangles.residualRelative <= 1e-12)
+                record("Q82_PRODUCT piece=\(piece) moles=\(cell.moles) minFill=\(fills.min() ?? .nan) maxFill=\(fills.max() ?? .nan) triangleDelta=\(triangles.delta) triangleResidual=\(triangles.residualRelative) input=\(diagnostic.ledgerInput) localEvent=\(diagnostic.localFillEventWork)")
+                snapshots.append(snapshot(piece: piece))
+            }
+        }
+        if let path = ProcessInfo.processInfo.environment["P3LF_Q82_PRODUCT_VERTEX_LOG"] {
+            let data = try JSONSerialization.data(withJSONObject: ["shape": "notes", "scale": scale,
+                                                             "boundaryCount": asset.vertexCount, "frames": snapshots],
+                                                  options: [.sortedKeys])
+            try data.write(to: URL(fileURLWithPath: path), options: .atomic)
+        }
+        record("Q82_PRODUCT_END committedPieces=120")
     }
 
     func testQ82TriangleWarningIndependentUpperBoundWhenRequested() throws {
