@@ -796,6 +796,8 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
             var checkpointPotential = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
             var checkpointInput = 0.0, checkpointDissipation = 0.0
             var checkpointEvent = 0.0, checkpointPeakKinetic = 0.0
+            var checkpointAllocationDissipation = 0.0, checkpointAllocationRelease = 0.0
+            var checkpointTransportDissipation = 0.0
             for piece in 0..<(seconds * 240 * substeps) {
                 let outcome = world.advanceSegment(h: h, gravity: .zero, splitDepth: 0)
                 guard case .committed(let diagnostic) = outcome else {
@@ -814,6 +816,9 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                 checkpointInput += diagnostic.ledgerInput
                 checkpointDissipation += diagnostic.ledgerDissipation
                 checkpointEvent += diagnostic.localFillEventWork
+                checkpointAllocationDissipation += diagnostic.localAllocationDissipation
+                checkpointAllocationRelease += diagnostic.localAllocationRelease
+                checkpointTransportDissipation += diagnostic.localTransportDissipation
                 cumulativeEvent += diagnostic.localFillEventWork
                 cumulativeInput += diagnostic.ledgerInput
                 cumulativeDissipation += diagnostic.ledgerDissipation
@@ -828,7 +833,7 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                     let fills = try XCTUnwrap(world.localFills[0]).state.fill
                     let areaTarget = cell.map.state(moles: cell.moles).targetArea
                     let triangles = map.materialTriangleFill(fills, target: areaTarget)
-                    record("Q82_CYCLE phase=\(phase) second=\((piece + 1) / (240 * substeps)) moles=\(cell.moles) fillMin=\(fills.min() ?? .nan) fillMax=\(fills.max() ?? .nan) regionFills=\(fills.map { String($0) }.joined(separator: ",")) triangleDelta=\(triangles.delta) triangleResidual=\(triangles.residualRelative) ledgerRatio=\(abs(residual) / max(rowMagnitude, 1e-30)) ledgerResidual=\(residual) eventWork=\(checkpointEvent) kineticPeak=\(checkpointPeakKinetic) cumulativeEvent=\(cumulativeEvent) cumulativeInput=\(cumulativeInput) cumulativeDissipation=\(cumulativeDissipation)")
+                    record("Q82_CYCLE phase=\(phase) second=\((piece + 1) / (240 * substeps)) moles=\(cell.moles) fillMin=\(fills.min() ?? .nan) fillMax=\(fills.max() ?? .nan) regionFills=\(fills.map { String($0) }.joined(separator: ",")) triangleDelta=\(triangles.delta) triangleResidual=\(triangles.residualRelative) ledgerRatio=\(abs(residual) / max(rowMagnitude, 1e-30)) ledgerResidual=\(residual) eventWork=\(checkpointEvent) allocationDissipation=\(checkpointAllocationDissipation) allocationRelease=\(checkpointAllocationRelease) transportDissipation=\(checkpointTransportDissipation) kineticPeak=\(checkpointPeakKinetic) cumulativeEvent=\(cumulativeEvent) cumulativeInput=\(cumulativeInput) cumulativeDissipation=\(cumulativeDissipation)")
                     XCTAssertTrue(triangles.bracketOK && triangles.residualRelative <= 1e-6)
                     checkpointKinetic = currentKinetic
                     checkpointPotential = currentPotential
@@ -836,6 +841,9 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                     checkpointDissipation = 0
                     checkpointEvent = 0
                     checkpointPeakKinetic = 0
+                    checkpointAllocationDissipation = 0
+                    checkpointAllocationRelease = 0
+                    checkpointTransportDissipation = 0
                 }
             }
         }
@@ -1148,6 +1156,9 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         var cumulativeInput = 0.0
         var cumulativeDissipation = 0.0
         var cumulativeLocalEvent = 0.0
+        var cumulativeAllocationDissipation = 0.0
+        var cumulativeAllocationRelease = 0.0
+        var cumulativeTransportDissipation = 0.0
         for piece in 1...pieceCount {
             guard case .committed(let diagnostic) = world.advanceSegment(h: h,
                                                                           gravity: .zero,
@@ -1158,6 +1169,9 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
             cumulativeInput += diagnostic.ledgerInput
             cumulativeDissipation += diagnostic.ledgerDissipation
             cumulativeLocalEvent += diagnostic.localFillEventWork
+            cumulativeAllocationDissipation += diagnostic.localAllocationDissipation
+            cumulativeAllocationRelease += diagnostic.localAllocationRelease
+            cumulativeTransportDissipation += diagnostic.localTransportDissipation
             if piece == 1 || piece == 60 || piece == 120 || piece == pieceCount {
                 recordMomentum(piece: piece)
                 let cell = try XCTUnwrap(world.gas.cell(0))
@@ -1165,14 +1179,14 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                     let target = cell.map.state(moles: cell.moles).targetArea
                     let triangles = map.materialTriangleFill(fills, target: target)
                     XCTAssertTrue(triangles.bracketOK && triangles.residualRelative <= 1e-12)
-                    record("Q82_PRODUCT piece=\(piece) moles=\(cell.moles) minFill=\(fills.min() ?? .nan) maxFill=\(fills.max() ?? .nan) triangleDelta=\(triangles.delta) triangleResidual=\(triangles.residualRelative) stop=\(diagnostic.stopReason) input=\(diagnostic.ledgerInput) localEvent=\(diagnostic.localFillEventWork)")
+                    record("Q82_PRODUCT piece=\(piece) moles=\(cell.moles) minFill=\(fills.min() ?? .nan) maxFill=\(fills.max() ?? .nan) triangleDelta=\(triangles.delta) triangleResidual=\(triangles.residualRelative) stop=\(diagnostic.stopReason) input=\(diagnostic.ledgerInput) localEvent=\(diagnostic.localFillEventWork) allocationDissipation=\(diagnostic.localAllocationDissipation) allocationRelease=\(diagnostic.localAllocationRelease) transportDissipation=\(diagnostic.localTransportDissipation)")
                 } else {
                     record("Q82_PRODUCT piece=\(piece) moles=\(cell.moles) uniformFill=\(world.bodies[0].kernel.fill) stop=\(diagnostic.stopReason) input=\(diagnostic.ledgerInput) localEvent=\(diagnostic.localFillEventWork)")
                 }
                 snapshots.append(snapshot(piece: piece))
             }
         }
-        record("Q82_PRODUCT_LEDGER pieces=\(pieceCount) cumulativeInput=\(cumulativeInput) cumulativeDissipation=\(cumulativeDissipation) cumulativeLocalEvent=\(cumulativeLocalEvent)")
+        record("Q82_PRODUCT_LEDGER pieces=\(pieceCount) cumulativeInput=\(cumulativeInput) cumulativeDissipation=\(cumulativeDissipation) cumulativeLocalEvent=\(cumulativeLocalEvent) cumulativeAllocationDissipation=\(cumulativeAllocationDissipation) cumulativeAllocationRelease=\(cumulativeAllocationRelease) cumulativeTransportDissipation=\(cumulativeTransportDissipation)")
         if let path = ProcessInfo.processInfo.environment["P3LF_Q82_PRODUCT_VERTEX_LOG"] {
             let data = try JSONSerialization.data(withJSONObject: ["shape": "notes", "scale": scale,
                                                              "boundaryCount": asset.vertexCount, "frames": snapshots],

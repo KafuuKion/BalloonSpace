@@ -2,6 +2,8 @@
 
 ## 2026-09-28凌晨实时补充
 
+Q82分配账本已补只读World诊断：局部实验且账本开启时记录分配耗散、释放、传输耗散；不把它们重复加到物理耗散。无进气首段与直接分配器相同，主动充气前60段累计材料事件功0.034393935J、传输耗散0.000364305J，旧分配耗散及释放0。不能据该短段判断LF12完整循环净事件界，完整长门需先解决尾段失败。源码`Sources/BalloonWorld2/World.swift`及短日志、边界见`Q82-TRANSPORT-TIME-SCALING.md`。
+
 Q82另有已定位的末点数值边界：纯分配回放从放气第9秒状态走到精确0mol时，材料三角最小面积仅比气体目标大1.283695e-16m²，旧严格括号误判。`WorldLocalFill.swift`已加每侧1e-12相对浮点容差，回放末点通过且三角相对面积残差2.82607e-14，远低于下界的目标仍需拒绝。这个修复只针对末点，原完整World在更早第2359段失败仍在独立后台重跑查原因。重跑构建于末点修复之前，其失败原因仍能复现首轮。相关日志及假设见`Q82-TRANSPORT-TIME-SCALING.md`。
 
 优先处理的新事实：Q82完整notes循环首跑失败。10秒充气和2秒静置全提交，10秒放气到第2359段未提交，末2秒静置未开始；XCTest1项失败、6693.227秒。前缀逐三角偏移最高0.066035，超过0.025临时警戒；多个整秒窗口账本比超过5%，但不是LF12完整循环正式判定。原测试没有记录失败原因，现已补原因、已提交气量、区域范围并用独立scratch后台重跑，日志`phase3-product-integration-2026-09-27/math/q82-notes-failure-replay-{progress,xctest}.log`。不得中断；如最后也失败，直接读`Q82_CYCLE_FAILED ... reason=...`，按原因缩小修复范围。若要复现，夹具是`WorldLocalFillIntegrationTests/testQ82ExternalFullCycleWhenRequested`，环境`P3LF_Q82_FULL_CYCLE=1 P3LF_Q82_CYCLE_SHAPE=notes P3LF_Q82_CYCLE_SUBSTEPS=1 P3LF_NECK_ASSETS=.../neck-chain-7shapes-2026-09-26/assets`，每次可能超过1.5小时，避免无目标重跑。原始首跑、前缀汇总、纯分配尾段排查在`Q82-TRANSPORT-TIME-SCALING.md`，Q82仍默认关闭。若Cursor接手时重跑正在进行，先让它跑完再读结果；无需为模型等待而占用会话。

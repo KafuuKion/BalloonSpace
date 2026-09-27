@@ -1317,6 +1317,12 @@ struct WorldSegmentDiagnostic {
     var gasInputWork: Double = 0.0
     /// Q82 exact material-reference work from regional redistribution at fixed end moles and accepted positions.
     var localFillEventWork: Double = 0.0
+    #if BALLOON_PRODUCT_LOCAL_FILL
+    /// Regional allocation diagnostics only; these are not additional World ledger dissipation rows.
+    var localAllocationDissipation: Double = 0.0
+    var localAllocationRelease: Double = 0.0
+    var localTransportDissipation: Double = 0.0
+    #endif
     /// P3-F end-point potential change at fixed accepted positions and moles, new softness minus previous softness.
     var softnessChangeWork: Double = 0.0
     /// Work of the piece-start frozen uniform nozzle force and of the jet air field (P3-D3); zero without a jet.
@@ -5300,6 +5306,9 @@ struct World {
         let gasPiece = trial.prepareGasPiece(from: inputTime, to: t1, committedCells: gasAtStart)
         let gasMass = trial.applyGasMassUpdate()
         #if BALLOON_PRODUCT_LOCAL_FILL
+        var localAllocationDissipation = 0.0
+        var localAllocationRelease = 0.0
+        var localTransportDissipation = 0.0
         func localFillFailure() -> SegmentOutcome {
             let start = bodies.map(\.kernel.state.positions)
             var record = frozen(inertialTarget: start, initialIterate: start, h: h)
@@ -5326,8 +5335,15 @@ struct World {
                 for stage in stages {
                     let stageTarget = trial.pieceMap(b).state(moles: stage.targetMoles).targetArea
                     let segment = P3LFSegment(targetArea: stageTarget, h: h, mode: stage.mode)
-                    guard case let .success((candidate, _)) = regional.map.allocate(next, segment) else {
+                    guard case let .success((candidate, allocation)) = regional.map.allocate(
+                        next, segment, diagnostics: configuration.diagnostics.ledger
+                    ) else {
                         return localFillFailure()
+                    }
+                    if configuration.diagnostics.ledger {
+                        localAllocationDissipation += allocation.dissipation
+                        localAllocationRelease += allocation.release
+                        localTransportDissipation += allocation.transportDissipation
                     }
                     next = candidate
                 }
@@ -5874,7 +5890,12 @@ struct World {
         diagnostic.grabTargets = inputStartGrabs.map { $0?.target }
         diagnostic.gasInputWork = inputWork.gas
         #if BALLOON_PRODUCT_LOCAL_FILL
-        if diagnostics.ledger { diagnostic.localFillEventWork = regionalWork.event }
+        if diagnostics.ledger {
+            diagnostic.localFillEventWork = regionalWork.event
+            diagnostic.localAllocationDissipation = localAllocationDissipation
+            diagnostic.localAllocationRelease = localAllocationRelease
+            diagnostic.localTransportDissipation = localTransportDissipation
+        }
         #endif
         diagnostic.softnessChangeWork = softnessWork
         diagnostic.handWork = inputWork.hand
