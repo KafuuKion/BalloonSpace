@@ -19,6 +19,68 @@ final class FixedSceneFrameTests: XCTestCase {
         XCTAssertEqual(actual.maxY, expected.maxY, accuracy: 1e-12, file: file, line: line)
     }
 
+    func testRenderSnapshotReadsPhysicalStretchRegionNozzleGasAndLayer() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let scene = try World2FixedScene(bodies: [.init(id: 7, asset: asset)], settings: settings)
+        let initial = try XCTUnwrap(scene.renderSnapshotBalloons().first)
+        XCTAssertEqual(initial.vertices.count, asset.vertexCount)
+        XCTAssertEqual(initial.lambdaPerVertex.count, asset.vertexCount)
+        XCTAssertEqual(initial.regionShape.count, asset.chambers.count + asset.throats.count)
+        let last = asset.vertexCount - 1
+        let firstEdge = hypot(Double(initial.vertices[0].x - initial.vertices[last].x),
+                              Double(initial.vertices[0].y - initial.vertices[last].y)) / asset.unstretchedEdgeLength[last]
+        let secondEdge = hypot(Double(initial.vertices[1].x - initial.vertices[0].x),
+                               Double(initial.vertices[1].y - initial.vertices[0].y)) / asset.unstretchedEdgeLength[0]
+        XCTAssertEqual(Double(initial.lambdaPerVertex[0]), min((firstEdge + secondEdge) * 0.5, asset.lambdaMax), accuracy: 1e-5)
+        let chamber = asset.chambers[0]
+        var twiceArea = 0.0
+        for edge in chamber.vertexIDs.indices {
+            let a = initial.vertices[chamber.vertexIDs[edge]]
+            let b = initial.vertices[chamber.vertexIDs[(edge + 1) % chamber.vertexIDs.count]]
+            twiceArea += Double(a.x * b.y - a.y * b.x)
+        }
+        let table = try XCTUnwrap(asset.areaTables.first { $0.regionName == chamber.name })
+        XCTAssertEqual(Double(initial.regionShape[0]), table.shapeParameter(forArea: abs(twiceArea) * 0.5), accuracy: 1e-5)
+        let lips = asset.nozzle.lips
+        let lipWidth = hypot(Double(initial.vertices[lips[0]].x - initial.vertices[lips[1]].x),
+                             Double(initial.vertices[lips[0]].y - initial.vertices[lips[1]].y))
+        XCTAssertEqual(Double(initial.nozzle.lipWidth), lipWidth, accuracy: 1e-6)
+        XCTAssertEqual(hypot(Double(initial.nozzle.axis.x), Double(initial.nozzle.axis.y)), 1, accuracy: 1e-6)
+        XCTAssertEqual(initial.dominantSpecies, .air)
+        XCTAssertTrue(initial.pressureDeltaPa.isFinite)
+
+        _ = try scene.step(realElapsed: 0, commands: [.setLayer(ids: [7], layer: .behind),
+                                                     .setSizeMultiplier(id: 7, value: 2),
+                                                     .setGas(id: 7, species: .helium)])
+        let beforePiece = try XCTUnwrap(scene.renderSnapshotBalloons().first)
+        XCTAssertEqual(beforePiece.layer, .normal)
+        XCTAssertFalse(beforePiece.layerIsExplicit)
+        _ = try scene.step(realElapsed: 1.0 / 240.0)
+        let changed = try XCTUnwrap(scene.renderSnapshotBalloons().first)
+        XCTAssertEqual(changed.layer, .behind)
+        XCTAssertTrue(changed.layerIsExplicit)
+        XCTAssertEqual(changed.dominantSpecies, .helium)
+        XCTAssertEqual(changed.sizeMultiplier, 2)
+        let changedLipWidth = hypot(Double(changed.vertices[lips[0]].x - changed.vertices[lips[1]].x),
+                                    Double(changed.vertices[lips[0]].y - changed.vertices[lips[1]].y))
+        XCTAssertEqual(Double(changed.nozzle.lipWidth), changedLipWidth, accuracy: 1e-6)
+        XCTAssertGreaterThan(changedLipWidth, lipWidth * 1.5)
+        let changedFirstEdge = hypot(Double(changed.vertices[0].x - changed.vertices[last].x),
+                                     Double(changed.vertices[0].y - changed.vertices[last].y)) / (asset.unstretchedEdgeLength[last] * 2)
+        let changedSecondEdge = hypot(Double(changed.vertices[1].x - changed.vertices[0].x),
+                                      Double(changed.vertices[1].y - changed.vertices[0].y)) / (asset.unstretchedEdgeLength[0] * 2)
+        XCTAssertEqual(Double(changed.lambdaPerVertex[0]), min((changedFirstEdge + changedSecondEdge) * 0.5, asset.lambdaMax), accuracy: 1e-5)
+        var changedTwiceArea = 0.0
+        for edge in chamber.vertexIDs.indices {
+            let a = changed.vertices[chamber.vertexIDs[edge]]
+            let b = changed.vertices[chamber.vertexIDs[(edge + 1) % chamber.vertexIDs.count]]
+            changedTwiceArea += Double(a.x * b.y - a.y * b.x)
+        }
+        XCTAssertEqual(Double(changed.regionShape[0]), table.shapeParameter(forArea: abs(changedTwiceArea) * 0.5 / 4), accuracy: 1e-5)
+    }
+
     func testPerBodyGasCommandsUseStableIDsAndCommittedGas() throws {
         let asset = try roundAsset()
         var settings = PhysicsSettings()

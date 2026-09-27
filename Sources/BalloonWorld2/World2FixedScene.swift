@@ -28,16 +28,18 @@ public final class World2FixedScene {
         public let layer: BalloonLayer
         public var color: BalloonColor
         public var decor: BalloonDecor
+        public var layerIsExplicit: Bool
 
         public init(id: BalloonID, asset: BalloonMeshAsset, offset: Vector2 = .zero,
                     layer: BalloonLayer = .normal, color: BalloonColor = .ice,
-                    decor: BalloonDecor = .none) {
+                    decor: BalloonDecor = .none, layerIsExplicit: Bool = false) {
             self.id = id
             self.asset = asset
             self.offset = offset
             self.layer = layer
             self.color = color
             self.decor = decor
+            self.layerIsExplicit = layerIsExplicit
         }
     }
 
@@ -54,6 +56,7 @@ public final class World2FixedScene {
             public let decor: BalloonDecor
             public let isSelected: Bool
             public let layer: BalloonLayer
+            public let layerIsExplicit: Bool
             public let isRemoving: Bool
             public let loopSizes: [Int]
             public let boundaryPositions: [Vector2]
@@ -119,6 +122,12 @@ public final class World2FixedScene {
     private var birthScaleByID: [BalloonID: Double]
     private var sizeMultiplierByID: [BalloonID: Double]
     private var selectedIDs: Set<BalloonID> = []
+    private struct PendingExplicitLayer {
+        let layer: BalloonLayer
+        let value: Bool
+    }
+    /// A layer command changes the World only at the next accepted piece start; its metadata follows that same commit.
+    private var pendingExplicitLayerByID: [BalloonID: PendingExplicitLayer] = [:]
     /// Ordered like World.configuration.windows; removeWindow compacts both arrays together.
     private var windowIDs: [Int]
     private var pendingObstacles: ObstacleSnapshot?
@@ -206,6 +215,109 @@ public final class World2FixedScene {
 
     public func snapshot() -> Frame {
         makeFrame(advancedTime: 0, substeps: 0, committedSegments: 0)
+    }
+
+    /// Physically sourced geometry and gas values for the existing renderer. This is a balloon-only readback, not a
+    /// WorldSnapshot: connection artwork, retreat diagnostics and complete product command coverage are still missing.
+    public func renderSnapshotBalloons() throws -> [BalloonSnapshot] {
+        let readings = world.productBodyReadings(windowIDs: windowIDs)
+        return try sceneBodies.enumerated().map { index, input in
+            let asset = input.asset
+            let state = world.bodies[index].kernel.state
+            let boundary = Array(state.positions.prefix(asset.vertexCount))
+            let n = asset.vertexCount
+            guard n > 0, boundary.count == n, asset.unstretchedEdgeLength.count == n,
+                  let baseScale = birthScaleByID[input.id], let multiplier = sizeMultiplierByID[input.id],
+                  let cell = world.gas.cell(index), cell.liquidVolume == 0,
+                  let shape = BalloonShape(rawValue: asset.shape),
+                  let species = GasSpecies(rawValue: cell.speciesID) else {
+                throw SceneError.unsupportedCommand("render snapshot lacks asset, size or supported gas-only state")
+            }
+            let scale = baseScale * multiplier
+            guard scale.isFinite, scale > 0 else {
+                throw SceneError.unsupportedCommand("render snapshot has invalid physical size")
+            }
+            var lambda = [Float](repeating: 1, count: n)
+            for loop in asset.loops {
+                guard loop.count >= 3, loop.start >= 0, loop.start + loop.count <= n else {
+                    throw SceneError.unsupportedCommand("render snapshot has invalid boundary loops")
+                }
+                for i in loop.start..<(loop.start + loop.count) {
+                    let prev = i == loop.start ? loop.start + loop.count - 1 : i - 1
+                    let next = i + 1 == loop.start + loop.count ? loop.start : i + 1
+                    let firstRest = asset.unstretchedEdgeLength[prev] * scale
+                    let secondRest = asset.unstretchedEdgeLength[i] * scale
+                    guard firstRest.isFinite, firstRest > 0, secondRest.isFinite, secondRest > 0 else {
+                        throw SceneError.unsupportedCommand("render snapshot has invalid unstretched boundary lengths")
+                    }
+                    let first = (boundary[i] - boundary[prev]).length / firstRest
+                    let second = (boundary[next] - boundary[i]).length / secondRest
+                    guard first.isFinite, second.isFinite else {
+                        throw SceneError.unsupportedCommand("render snapshot has nonfinite boundary stretch")
+                    }
+                    lambda[i] = Float(min(max((first + second) * 0.5, 0), asset.lambdaMax))
+                }
+            }
+            let regions: [(String, [Int])] = asset.chambers.map { ($0.name, $0.vertexIDs) }
+                + asset.throats.map { ($0.name, $0.vertexIDs) }
+            var regionShape: [Float] = []
+            regionShape.reserveCapacity(regions.count)
+            for (name, vertices) in regions {
+                guard vertices.count >= 3, vertices.allSatisfy({ boundary.indices.contains($0) }),
+                      let table = asset.areaTables.first(where: { $0.regionName == name }) else {
+                    throw SceneError.unsupportedCommand("render snapshot lacks region area table")
+                }
+                var twiceArea = 0.0
+                for edge in vertices.indices {
+                    let a = boundary[vertices[edge]]
+                    let b = boundary[vertices[(edge + 1) % vertices.count]]
+                    twiceArea += a.x * b.y - a.y * b.x
+                }
+                let area = abs(twiceArea) * 0.5 / (scale * scale)
+                guard area.isFinite, area > 0 else {
+                    throw SceneError.unsupportedCommand("render snapshot has invalid physical region area")
+                }
+                regionShape.append(Float(table.shapeParameter(forArea: area)))
+            }
+            let knot = asset.nozzle.knot
+            let lips = asset.nozzle.lips
+            guard knot.count == 2, lips.count == 2,
+                  (knot + lips).allSatisfy({ boundary.indices.contains($0) }) else {
+                throw SceneError.unsupportedCommand("render snapshot lacks nozzle vertices")
+            }
+            let knotMid = (boundary[knot[0]] + boundary[knot[1]]) * 0.5
+            let lipMid = (boundary[lips[0]] + boundary[lips[1]]) * 0.5
+            let axis = lipMid - knotMid
+            guard axis.length.isFinite, axis.length > 0 else {
+                throw SceneError.unsupportedCommand("render snapshot has degenerate nozzle axis")
+            }
+            let nozzle = NozzleSnapshot(base: SIMD2(Float(knotMid.x), Float(knotMid.y)),
+                                        axis: SIMD2(Float(axis.x / axis.length), Float(axis.y / axis.length)),
+                                        isTied: cell.tied,
+                                        lipWidth: Float((boundary[lips[0]] - boundary[lips[1]]).length))
+            let pressure = cell.map.state(moles: cell.moles).pressure - cell.map.ambientPressure
+            guard pressure.isFinite, cell.standardMoles > 0 else {
+                throw SceneError.unsupportedCommand("render snapshot has invalid gas pressure or standard amount")
+            }
+            let centroid = boundary.reduce(Vec2.zero, +) / Double(n)
+            var snapshot = BalloonSnapshot(id: input.id, shape: shape, color: input.color,
+                                           layer: Self.productLayer(world.layers[index]),
+                                           vertices: boundary.map { SIMD2(Float($0.x), Float($0.y)) },
+                                           loopSizes: asset.loops.map(\.count), lambdaPerVertex: lambda,
+                                           regionShape: regionShape, nozzle: nozzle,
+                                           contactNormals: readings[index].contactNormals,
+                                           isSelected: selectedIDs.contains(input.id),
+                                           isGrabbed: readings[index].isGrabbed, isPinned: readings[index].isPinned,
+                                           isAutoInflating: cell.autoInflating,
+                                           pressureDeltaPa: pressure, totalMoles: cell.moles,
+                                           fillRatio: cell.moles / cell.standardMoles, dominantSpecies: species,
+                                           centroid: SIMD2(Float(centroid.x), Float(centroid.y)), decor: input.decor,
+                                           retreatDisabled: world.retreat.disabled[index],
+                                           neckSoftnessDefault: settings.neckSoftnessDefault(for: asset.shape),
+                                           sizeScale: scale, sizeMultiplier: multiplier)
+            snapshot.layerIsExplicit = input.layerIsExplicit
+            return snapshot
+        }
     }
 
     /// Test and integration evidence for the installed planes and their admission states.
@@ -321,6 +433,7 @@ public final class World2FixedScene {
         var nextBirthScales = birthScaleByID
         var nextMultipliers = sizeMultiplierByID
         var nextSelectedIDs = selectedIDs
+        var nextPendingExplicitLayer = pendingExplicitLayerByID
         var nextWindowIDs = windowIDs
         var nextRNG = rng
         var nextRequiresSpawnWatch = requiresPostBirthSelfIntersectionWatch
@@ -341,8 +454,12 @@ public final class World2FixedScene {
         for command in commands {
             switch command {
             case let .setOverloaded(value): candidate.setOverloaded(value)
-            case let .setLayer(ids, layer, _):
-                for id in ids { candidate.setLayer(Self.worldLayer(layer), body: nextIndex[id]!) }
+            case let .setLayer(ids, layer, sticky):
+                for id in ids {
+                    let index = nextIndex[id]!
+                    candidate.setLayer(Self.worldLayer(layer), body: index)
+                    nextPendingExplicitLayer[id] = PendingExplicitLayer(layer: layer, value: sticky && layer != .normal)
+                }
             case let .removeBalloon(id):
                 if nextDrag?.id == id {
                     candidate.endHand(.move, body: nextIndex[id]!)
@@ -515,6 +632,11 @@ public final class World2FixedScene {
                                         gravity: Vec2(x: 0, y: -nextSettings.gravity))
             guard result.failure == nil else { throw SceneError.stepFailed(String(describing: result.stopReason)) }
             committedSegments = result.segments.count
+            for (id, pending) in nextPendingExplicitLayer {
+                guard let index = nextIndex[id], Self.productLayer(candidate.layers[index]) == pending.layer else { continue }
+                nextBodies[index].layerIsExplicit = pending.value
+                nextPendingExplicitLayer.removeValue(forKey: id)
+            }
             // A removing body no longer has screen-wall pairs; keep it until its material AABB leaves every display.
             for index in nextBodies.indices.reversed() where nextRemovingIDs.contains(nextBodies[index].id) {
                 if !nextDisplays.isEmpty {
@@ -530,6 +652,7 @@ public final class World2FixedScene {
             }
             nextIndex = Dictionary(uniqueKeysWithValues: nextBodies.enumerated().map { ($0.element.id, $0.offset) })
             nextRemovingIDs = nextRemovingIDs.filter { nextIndex[$0] != nil }
+            nextPendingExplicitLayer = nextPendingExplicitLayer.filter { nextIndex[$0.key] != nil }
         }
         world = candidate
         sceneBodies = nextBodies
@@ -540,6 +663,7 @@ public final class World2FixedScene {
         birthScaleByID = nextBirthScales
         sizeMultiplierByID = nextMultipliers
         selectedIDs = nextSelectedIDs
+        pendingExplicitLayerByID = nextPendingExplicitLayer
         windowIDs = nextWindowIDs
         if substeps > 0 {
             committedDisplays = nextDisplays
@@ -569,6 +693,7 @@ public final class World2FixedScene {
             let cell = world.gas.cell(index)!
             return Frame.Body(id: input.id, shape: BalloonShape(rawValue: input.asset.shape)!,
                               color: input.color, decor: input.decor, isSelected: selectedIDs.contains(input.id), layer: layer,
+                              layerIsExplicit: input.layerIsExplicit,
                               isRemoving: removingIDs.contains(input.id), loopSizes: input.asset.loops.map(\.count),
                               boundaryPositions: positions.prefix(input.asset.vertexCount).map { Vector2(x: $0.x, y: $0.y) },
                               boundaryVelocities: state.velocities.prefix(input.asset.vertexCount).map { Vector2(x: $0.x, y: $0.y) },
