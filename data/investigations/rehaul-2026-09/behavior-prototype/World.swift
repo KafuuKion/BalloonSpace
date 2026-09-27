@@ -5830,7 +5830,24 @@ struct World {
             let ordinarySplit = splitDepth < configuration.maxSplitDepth
             let productSplit = configuration.maxSplitDepth == 3 && splitDepth >= 3 && splitDepth < 6
                 && extraSegmentsRemaining >= 2
-            guard ordinarySplit || productSplit else { return record }
+            if !ordinarySplit && !productSplit {
+                // Q83: an admitted moving window can make a held island's end or swept path illegal. Waiting until
+                // the next piece for F3 is impossible because this piece cannot commit its contact energy. Retry only
+                // the implicated real window pair from this exact committed start; a failed retry rolls back the queue.
+                if let pair = frozenWindowIngressPair(record, h: h) {
+                    let before = self
+                    if queueWindowDeferral(body: pair.body, window: pair.window, until: until) {
+                        switch advanceSegment(h: h, gravity: gravity, splitDepth: splitDepth) {
+                        case .committed(let diagnostic):
+                            segments.append(diagnostic)
+                            return nil
+                        case .failed:
+                            self = before
+                        }
+                    }
+                }
+                return record
+            }
             // Each additional split creates exactly two child segment attempts. Reserve them before either child runs,
             // so a later sibling cannot silently exceed the per-frame budget after earlier pieces have committed.
             if productSplit { extraSegmentsRemaining -= 2 }
@@ -7324,6 +7341,41 @@ extension World {
         else { return false }
         windowDeferrals.append(WorldWindowDeferral(body: body, external: external, until: until))
         return true
+    }
+
+    /// Q83 F3 selector for the final F2 piece only. Every returned pair was admitted and strictly legal at this
+    /// piece's start, belongs to a frozen island, and becomes illegal at the frozen end or on the frozen swept path.
+    func frozenWindowIngressPair(_ record: WorldFrozenSegment, h: Double) -> (body: Int, window: Int)? {
+        guard configuration.productIslandCommit, !record.failedIslands.isEmpty else { return nil }
+        let frozenBodies = Set(record.failedIslands.flatMap { $0 })
+        let positions = bodies.map(\.kernel.state.positions)
+        let intervals = configuration.windows.map { $0.interval(at: time + 0.5 * h) }
+        let start = externalFrames(offsets: obstacleOffsets, time: time, intervals: intervals)
+        let end = externalFrames(offsets: configuration.obstacles.map { $0.offset(at: time + h) },
+                                 time: time + h, intervals: intervals)
+        for b in frozenBodies.sorted() {
+            let crossing = pathViolation(x0: positions, x: positions, from: start, to: end,
+                                         bodyIndices: [b])?.event
+            let crossedPair = crossing.flatMap { event -> (body: Int, external: Int)? in
+                if event.pointOwner == b && event.edgeOwner < 0 && event.edgeOwner != Int.min {
+                    return (b, -1 - event.edgeOwner)
+                }
+                if event.edgeOwner == b && event.pointOwner < 0 && event.pointOwner != Int.min {
+                    return (b, -1 - event.pointOwner)
+                }
+                return nil
+            }
+            for window in configuration.windows.indices {
+                let external = configuration.obstacles.count + window
+                guard pairAdmitted[b][external], externalPairFilter(body: b, external: external, pairFilter),
+                      pairBlock(body: b, external: external, positions: positions, frames: start).block == nil else { continue }
+                if pairBlock(body: b, external: external, positions: positions, frames: end).block != nil
+                    || crossedPair?.external == external {
+                    return (b, window)
+                }
+            }
+        }
+        return nil
     }
 
     func bodyPairFilter(_ a: Int, _ b: Int, _ filter: WorldPairFilter) -> Bool {

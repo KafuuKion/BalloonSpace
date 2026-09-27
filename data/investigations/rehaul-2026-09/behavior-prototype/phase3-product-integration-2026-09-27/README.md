@@ -134,3 +134,11 @@ CCD约6.63s现为最大成本；161帧仍需16.47s，远非实时。三球中间
 ## C2/G流式CCD候选未采用
 
 独立实现尝试在连续碰撞检测中流式筛选候选对，保留原判定语义。W48随机覆盖和非有限数回退门1/1通过，三球C2G3仍完成161帧、0拆分、0外层失败，但优化构建同条件墙钟从基线16.47秒增至18.20秒，已提交段CPU从14.898秒增至16.492秒。仅有各一次计时，无法排除计时噪声，但没有显示提速；补丁不并入生产。原始日志、候选补丁和口径见`math/c2g-ccd-stream-rejected/`。C2/G性能与中间颈宽仍未过产品门。
+
+## Q83 F3冻结窗口提前暂缓检查点
+
+F1拆分已耗尽且部分提交因冻结岛遇真实窗口失败时，只检查属于冻结岛、段初严格合法、此前已加入的球窗对。如果冻结的球体在该段末与窗口相交，或窗口路径在两端合法的情况下穿过球体，就在提交前将这一对转为延迟加入，并从完全相同的已提交段起点重算；重算失败还原队列。静态障碍、显示器软墙及其它对不参与本选择，重算继续走原接受检查与能量账。实现位于原型和Package的`World.swift`，七份源码镜像7/7一致。
+
+`SeedDeferralRetryTests.testF3DefersOnlyTheFrozenWindowPairBeforeTheImpossiblePiece`在窗口停于冻结球内部与窗口穿过冻结球但两端合法两例中检查提交、冻结位置、仅受影响对延迟、另一只球的已加入对保持不变及有限的释放能量和路径外功，1/1通过。`testN4FrozenWindowIngressCannotUseAnInfiniteNextStartRelease`继续直接调用段入口，验证未做F3重试时两例均拒绝非法段，1/1通过。命令使用`CLANG_MODULE_CACHE_PATH=/private/tmp/balloon-f3-q83-clang SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/balloon-f3-q83-spm-cache swift test --disable-sandbox --jobs 2 --scratch-path /private/tmp/balloon-f3-q83-build --filter <上述测试名>`；原始输出分别为`math/f3-early-deferral-test.log`、`math/f3-conservative-regression.log`。首次未设置可写Clang缓存而未进入编译的输出另见`math/f3-early-deferral-initial.log`。
+
+此处只证明两种单窗口薄条短例。连续窗口拖移、多窗口同时穿入、恢复加入及逐岛绝对残差尚未验收；N4产品自动入口保持关闭，不能据此称2.x产品循环完成。
