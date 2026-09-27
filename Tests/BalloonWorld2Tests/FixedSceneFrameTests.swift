@@ -208,6 +208,7 @@ final class FixedSceneFrameTests: XCTestCase {
         XCTAssertEqual(saved.gasComposition.count, 2)
         XCTAssertGreaterThan(saved.gasComposition[0].moles, 0)
         XCTAssertGreaterThan(saved.gasComposition[1].moles, 0)
+        XCTAssertEqual(try original.renderGasSpeciesInUse(), [.air, .helium])
         let centroid = saved.boundaryPositions.reduce(Vector2.zero, +) / Double(saved.boundaryPositions.count)
         let components = saved.gasComposition.map {
             World2FixedScene.InitialBody.RestoredGas.Component(speciesID: $0.speciesID,
@@ -228,6 +229,7 @@ final class FixedSceneFrameTests: XCTestCase {
             XCTAssertEqual(a.moles, b.moles, accuracy: 1e-10)
         }
         XCTAssertEqual(restored.gasMolarMass, saved.gasMolarMass, accuracy: 1e-12)
+        XCTAssertEqual(try resumed.renderGasSpeciesInUse(), [.air, .helium])
         XCTAssertEqual(resumed.snapshot().nextGasSpeciesID, "helium")
         let restoredCentroid = restored.boundaryPositions.reduce(Vector2.zero, +) / Double(restored.boundaryPositions.count)
         XCTAssertEqual(restoredCentroid.x, centroid.x, accuracy: 1e-12)
@@ -241,6 +243,7 @@ final class FixedSceneFrameTests: XCTestCase {
                                                       .inflate(id: 4, mode: .once, cursor: nil)]).bodies[0]
         XCTAssertEqual(existingNext.gasComposition.map(\.speciesID), ["air", "helium", "hydrogen"])
         XCTAssertEqual(resumedNext.gasComposition.map(\.speciesID), existingNext.gasComposition.map(\.speciesID))
+        XCTAssertEqual(try resumed.renderGasSpeciesInUse(), [.air, .helium, .hydrogen])
         XCTAssertEqual(resumedNext.totalMoles, existingNext.totalMoles, accuracy: 1e-10)
         for (a, b) in zip(resumedNext.gasComposition, existingNext.gasComposition) {
             XCTAssertEqual(a.moles, b.moles, accuracy: 1e-10)

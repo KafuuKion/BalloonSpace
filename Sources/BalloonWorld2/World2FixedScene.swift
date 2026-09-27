@@ -324,6 +324,18 @@ public final class World2FixedScene {
         makeFrame(advancedTime: 0, substeps: 0, committedSegments: 0)
     }
 
+    /// Include minority gases with nonzero moles, in the same registry order used by the App's settings guard.
+    public func renderGasSpeciesInUse() throws -> [GasSpecies] {
+        let used = Set(world.gas.cells.compactMap { $0 }.flatMap { cell in
+            cell.mixture.components.filter { $0.moles > 0 }.map { $0.species.id }
+        })
+        let ordered = GasSpecies.gasSlots.filter { used.contains($0.rawValue) }
+        guard Set(ordered.map(\.rawValue)) == used else {
+            throw SceneError.unsupportedCommand("gas usage readback contains an unregistered species")
+        }
+        return ordered
+    }
+
     /// Physically sourced geometry and gas values for the existing renderer. This is a balloon-only readback, not a
     /// WorldSnapshot: connection artwork, retreat diagnostics and complete product command coverage are still missing.
     public func renderSnapshotBalloons() throws -> [BalloonSnapshot] {

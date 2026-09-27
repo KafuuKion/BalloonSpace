@@ -1,0 +1,31 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Compiling BalloonWorld2Tests GProductParameterComparisonTests.swift
+[4/5] Emitting module BalloonWorld2Tests
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (1.58s)
+Test Suite 'Selected tests' started at 2026-09-27 11:26:52.121.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-27 11:26:52.122.
+Test Suite 'GProductParameterComparisonTests' started at 2026-09-27 11:26:52.122.
+Test Case '-[BalloonWorld2Tests.GProductParameterComparisonTests testMovingWindowHeliumComparison]' started.
+Test Case '-[BalloonWorld2Tests.GProductParameterComparisonTests testMovingWindowHeliumComparison]' passed (20.254 seconds).
+Test Suite 'GProductParameterComparisonTests' passed at 2026-09-27 11:27:12.377.
+	 Executed 1 test, with 0 failures (0 unexpected) in 20.254 (20.254) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-27 11:27:12.377.
+	 Executed 1 test, with 0 failures (0 unexpected) in 20.254 (20.254) seconds
+Test Suite 'Selected tests' passed at 2026-09-27 11:27:12.377.
+	 Executed 1 test, with 0 failures (0 unexpected) in 20.254 (20.255) seconds
+G_COMPARE window_helium zeta=0.0 peak_stretch_mm=178.34982475876137 final_stretch_mm=178.34982475876137 largest_knot_step_mm=4.460144956532219 height_change_mm=183.51476728847328
+G_COMPARE window_helium zeta=0.5 peak_stretch_mm=108.80172112881836 final_stretch_mm=108.80172112881836 largest_knot_step_mm=3.0091822742167906 height_change_mm=113.84290801060837
+G_COMPARE window_helium zeta=0.9 peak_stretch_mm=82.09709402287247 final_stretch_mm=82.09709402287247 largest_knot_step_mm=2.592321848111738 height_change_mm=86.78151456185043
+G_COMPARE window_helium zeta=1.5 peak_stretch_mm=59.82006708275189 final_stretch_mm=59.82006708275189 largest_knot_step_mm=2.3244607054399586 height_change_mm=64.1030396839578
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
