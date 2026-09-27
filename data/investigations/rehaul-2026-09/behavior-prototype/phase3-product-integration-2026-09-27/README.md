@@ -112,3 +112,9 @@ GCD3的0.5m/s运动round贴住参数对照也已完成，`G_PRODUCT_COMPARE_PIN=
 `World2FixedScene`现在接受App启动所用的`restoreBalloon`命令，在同一出生队列中按每tick出生上限插入。恢复时采用存档的质心、相对标准气量、单一气体、打结、自动充气、颜色、图案、层级、退避禁用和Q73有效尺寸；恢复一只氦气球后还原原来的`nextGas`，所以随后普通出生不会被误改为氦气。非显式的非普通层在恢复时登记「出生或存档恢复在后层」返回路径，2.x独立存档现也允许保存这一状态。Q71覆盖值或与当前形状设置不同的出生默认值仍明确拒绝，混气只能走`restoredWorld2Scene`的2.x独立存档入口，不能由单物种`restoreBalloon`命令伪造。
 
 `FixedSceneFrameTests.testRestoreCommandPreservesLegacyGasSizeAndNextGasSelection`与`PersistenceAndIPCTests.testWorld2MixedGasArchiveRoundTripAndLegacySingleGas`合计2/2通过；原始输出`math/restore-command-short.log`。未接入App的自动保存与启动恢复权威切换；真实屏幕重配、Q71、长期退避回归及全量红控均未验收。
+
+## Q10已确认消失窗口的断链增量
+
+独立检查点`80de232`已并入当前分支`b41836e`。曾追踪窗口离开可见表时，`WindowTracker`查询完整CG窗口表；仅完整表也没有原ID时发一次性`removedWindowIDs`，App在锁内保留到物理帧，插值器透传，1.x与2.x只断相应窗口的橡皮筋。2.x不足一子步时保留事件到实际提交，切Space暂时不可见仍保留失活连接。独立轨14/14短门和具体限制见`phase3-q10-window-lifecycle-2026-09-27/README.md`；与上一节恢复命令合并后的相关门5/5，原始输出`math/q10-restore-merged-short.log`。
+
+最小化后若窗口仍在完整CG表中，现有公开AX元素无法可靠按CG窗口ID映射，连接会继续失活而不会解除。因此Q10的最小化要求和真实桌面Space矩阵未达标，不能据此切换App权威循环。
