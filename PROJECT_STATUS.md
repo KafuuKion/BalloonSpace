@@ -2,6 +2,8 @@
 
 整体完成目标为BalloonSpace2.0.0发包，产物路径`build/BalloonSpace-2.0.0.app`。当前高难物理及产品循环是发版前置工作；完成它们不等于发版完成。Cursor渐进接手入口为[2.0.0启动提示词](docs/handoff/cursor-startup-2026-09-28.md)，最终发版需同时核对其余必需任务、2.x正常App权威循环、完整回归、明确披露并获批的未达项，以及版本化构建结果。
 
+2026-09-28 12:24已请需求方本机重跑Q82旧黏性notes 24秒循环，任务标识`Q82-SEED-DETAIL-CYCLE-CONSTRAINTS-20260928`，只为读出上次12条种子约束的归属。预计约2小时，agent不轮询。命令、输出路径和识别规则在产品集成README顶部。
+
 2026-09-28N4盖板在重新准入后按30mm再靠近3帧，8/8提交，1/1、98.947秒。第6、7帧窗对保持admitted且pairBlock为clear，采样距离约+46.5mm和+4.3mm，接触为空。第8帧采样距离约+0.0017mm，接触列表回到10和20，两窗仍是admitted且pairBlock为clear，边进入深度和角落包含为0，F2/F3/F4为0，普通拆分3次。F3暂缓之后，下一段起点可以重新准入，继续靠近可以恢复接触力，这一次没有再次冻结。自动入口仍关。原始`math/n4-lid-reapproach30-{progress,xctest}.log`。
 
 2026-09-28Q82旧黏性、已提交起点种子回退打开的notes 24秒循环在放气第2359段失败，XCTest 1项失败、6777.025秒。原因`seedTriangleInfeasible`，外层0轮，种子搜索13轮，约束12条，直线可行比例0.804959，限制体0、限制三角351，挡板`constraints`。回退条件要求种子约束为空，所以已提交起点回退没有执行，也没有检查已提交起点在段末是否合法。开关是开的，局部充盈存在，不是分组种子。失败事件为空，这12条约束的归属没有写入这次日志。下一次失败会按`window`、`ground`或`body`写出每条约束。短门2/2、0.528秒，合成空约束摘要是`none`。Q82默认仍关，不能记成LF12，也没有放宽回退条件。原始`math/q82-notes-seed-detail-cycle-{progress,xctest}.log`、同名`vertices.json`、`math/q82-seed-constraint-summary-short.log`。
