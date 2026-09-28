@@ -1,0 +1,28 @@
+{
+  "commit": "810ba1c9fda67898cb205dcbd670c336dcbfc90a",
+  "mode": "fast",
+  "selected": [
+    "R2"
+  ],
+  "jobs": 1,
+  "base_build_s": 0.0,
+  "base_from": "/private/tmp/balloon-red-jobs-probe-20260928",
+  "source_sha256": {
+    "Kernel.swift": "5be17cbd10c6920d1960ccfdf46b34842ee614a8d0c21f5580f710fa40c97c5a",
+    "PortableSparseCholesky.swift": "263b3d87749d49cfb93636311ed09afa74d470a42e74a2b1ac3b21ac1604889c",
+    "P3ContactMath.swift": "afeec191d9a85b9a9aa714814f5e8060b840faf8739df2ead24fb978e469eaf0",
+    "P3GasMediumMath.swift": "bd34cb6ad6c221bf9746b020db4dcd120fc0895f9768e14f1cf339a3ede863ef",
+    "P3RetreatController.swift": "b2592350d8a3349840748d4d5550e83fcf8f5a8048d114f3a766214c54dc34f8",
+    "WorldGas.swift": "e5f270330e2d3a7e90a2e229f603ef829e2d9397bf39b3215f3315221b92027f",
+    "World.swift": "c556b7243cefb2dec72c720d598ac55ac79206cbb75c8f0299845d258f3c9a27",
+    "WorldTests.swift": "70e329d838e58f074b1791bd93cbe38ff885667634a90d0bc4f35066e6c8635a",
+    "probe/AssetAdapter.swift": "e5ecdc0e0a2ee78d0263aafda1f8f7b0cd1393fa4e5c0937fef0e2ef0f1c1b4c",
+    "probe/Metrics.swift": "7e47e0cf229f2da709182c80b5136dafb287f5533d88abaaf1729538358c5ff7",
+    "candidate-local-inflation/CandidateLocalInflationAdapter.swift": "43b6ee9f29183c3866bcca8c6a0c85661c50f5cd120a798a431e0dd5f4b718ab",
+    "candidate-shared-inflation-reference/SharedInflationAdapter.swift": "cf229b7648c92623c1fc7e7aafcbe6644047690d2b71f8687c6842463f658625"
+  },
+  "registry_sha256": "101846ecc1e44c9f4c67d9fb658a5434114c1c0a1ea7cd60248902a4e631c2c6",
+  "diff_sha256": {
+    "R2": "30850fca57907430afcb5ff07208d28b650e19f8ff1b5d38e8069e18f6bc4dc7"
+  }
+}

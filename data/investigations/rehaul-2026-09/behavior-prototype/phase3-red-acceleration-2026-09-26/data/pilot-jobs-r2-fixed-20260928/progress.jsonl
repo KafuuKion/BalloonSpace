@@ -1,0 +1,1 @@
+{"name": "R2", "mode": "fast", "patch_target": "World.swift", "named_gates": "W6", "observed": "W6", "fallback": "", "compile_s": 58.13, "run_s": 0.541, "total_s": 58.688, "status": "ok"}

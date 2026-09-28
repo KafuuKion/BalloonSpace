@@ -1,0 +1,2 @@
+name	mode	patch_target	named_gates	observed	fallback	compile_s	run_s	total_s	status
+R2	fast	World.swift	W6	W6		58.13	0.541	58.688	ok

@@ -4,7 +4,9 @@
 
 ## 需求方当前定案
 
-2026-09-28 12:28：只收口已经开始的诊断，然后停。不要展开这些还没被要求的工作：完整LF12、bunny循环、可见顺序、性能优化、新的24段持续冻结工况、把2.x改成App权威循环、修改`packaging/Info.plist`、构建`build/BalloonSpace-2.0.0.app`。
+2026-09-28 12:28：Q82约束归属循环继续跑完再落档，不要打断。同日12:47起，需求方另外要求在这条循环仍在跑时，查清全量红控为什么吃不满多核，并在当前源码上跑一次`fast`全量。不要展开完整LF12、bunny循环、可见顺序、性能优化、新的24段持续冻结工况、把2.x改成App权威循环、修改`packaging/Info.plist`、构建`build/BalloonSpace-2.0.0.app`。
+
+2026-09-28 12:57红控阶段B：`red_runner.py`不再把登记门的`exit(1)`当成坏二进制。`WorldTests`在击杀成功时打印`RESULT`后执行`exit(1)`。旧判断见`run_code != 0`就整份重编，所以R2在当前原型上compile=180.736秒且`fallback=gates`；改后同一R2复用基线对象，compile=58.13秒，`fallback`为空，仍然`W6`命中。基线对象编译127.758秒。本机16GB，`--jobs`上限保持4，不要开到10。上次全量是2路，再加上这次误重编，墙钟会到数小时，CPU却只有一两核。预计修正后4路全量约70到100分钟，依据是World.swift快速编译约58秒、活动项约300个。输出`/private/tmp/balloon-red-full-current-20260928`，证据`data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/data/full-fast-current-20260928`。35份补丁应用失败仍算上下文过期，不是物理失败。Q82循环不要动。
 
 正式门保持不动：ω过渡宽度0.5；Q82的0.025只是研发警戒，不是正式门；LF3逐顶点0.02；LF12账本5%；Q82产品默认关闭；N4自动入口关闭；F4恢复阈值24以及「成功段把连续冻结计数清零」都不改。已提交起点种子回退仍要求种子约束为空，不要放宽。
 
@@ -20,7 +22,7 @@
 
 `docs/handoff/cursor-startup-2026-09-28.md`和`docs/handoff/cursor-contingency-2026-09-27.md`里更早的任务清单已经过时。`CLAUDE.md`与`docs/development-guide.md`§2、§2.7仍是仓库规则。预计至少1小时的跑数不要轮询或守着；把命令交给需求方。agent不查询额度。
 
-## 现在只有一件事
+## 现在有两件正在跑的事
 
 任务`Q82-SEED-DETAIL-CYCLE-CONSTRAINTS-20260928`已由需求方在本机开跑。2026-09-28 12:28进度日志已有`Q82_CYCLE_BEGIN`（旧黏性、子步1、回退打开、notes），还没有`Q82_CYCLE_FAILED`或`Q82_CYCLE_END`。
 
@@ -36,9 +38,19 @@ scratch：`/private/tmp/balloon-q82-seed-constraints-20260928`
 
 接手时只读进度日志的终点标记，读一次：
 
-- 若还没有`Q82_CYCLE_FAILED`或`Q82_CYCLE_END`：告诉需求方循环仍在跑，然后停止。不要轮询，不要启动App，不要改`Sources/BalloonWorld2/World.swift`。
+- 若还没有`Q82_CYCLE_FAILED`或`Q82_CYCLE_END`：告诉需求方循环仍在跑。不要轮询，不要启动App，不要改`Sources/BalloonWorld2/World.swift`。然后去看红控，不要停在这里空等。
 - 若有`Q82_CYCLE_FAILED`：把`seedConstraintSummary`、`seedRetryBlock`、`seedTriangle`、`seedScale`写入`PROJECT_STATUS.md`顶部和产品集成README顶部，提交进度日志、XCTest日志和顶点json。不要把这次失败记成LF12。不要因摘要内容就放宽回退条件；把归属报告给需求方，由需求方决定下一步。
 - 若有`Q82_CYCLE_END`：同样落档，并写明这和上次放气第2359段失败不是同一次运行。仍然不是LF12，除非日志里的账本、偏移和完整24秒终点单独满足已有正式门。不要自行把实验开关改成产品默认。
+
+红控任务`P3-RED-FULL-CURRENT-20260928`使用修正后的`math/red_runner.py --mode fast --jobs 4`。输出`/private/tmp/balloon-red-full-current-20260928`，证据目录`data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/data/full-fast-current-20260928`。接手时只看一次`run-summary.json`和`progress.jsonl`：
+
+- 有`run-summary.json`：把`ok_count`、`selected_count`、`runner_wall_s`和补丁失败数量写入`PROJECT_STATUS.md`顶部。35个已知不能应用的World.swift补丁不要记成物理回归。证据目录在出现summary之后才提交。
+- 没有summary但已有`progress.jsonl`：全量还在跑。不要启动第二条，不要把jobs改到4以上，不要提交证据目录。
+- 两个都没有：用下面的命令启动一次，然后不要守着。
+
+`python3 ~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/math/red_runner.py --mode fast --jobs 4 --output /private/tmp/balloon-red-full-current-20260928 --evidence ~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/data/full-fast-current-20260928`
+
+不要使用`legacy`模式。不要和Q82共用scratch。
 
 ## 已经收口、不要重做
 

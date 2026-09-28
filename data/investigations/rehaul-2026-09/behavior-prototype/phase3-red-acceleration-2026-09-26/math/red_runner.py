@@ -150,7 +150,9 @@ def run_one(row: dict[str, str], mode: str, out: Path, registry: Path, src: list
                 seconds, run_code = call([str(binary)], PROTOTYPE, folder / f"run-{gate}.log", env)
                 run_s += seconds
                 data = (folder / f"run-{gate}.log").read_text(errors="replace")
-                if mode == "fast" and (run_code != 0 or not re.search(r"RESULT passed=\d+ failed=\d+ total=1$", data, re.M)):
+                # A killed gate calls exit(1) after printing RESULT. That is a valid red hit, not a bad binary.
+                # Rebuild the whole module only when the fast link produced no single-gate RESULT line.
+                if mode == "fast" and re.search(r"RESULT passed=\d+ failed=\d+ total=1$", data, re.M) is None:
                     # Cross-file optimization can make a reused object incompatible with a variant.
                     # Recompile this variant as one unit before judging its registered gate.
                     fallback = "gates"

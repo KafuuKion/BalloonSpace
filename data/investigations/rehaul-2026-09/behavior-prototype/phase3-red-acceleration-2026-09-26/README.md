@@ -1,5 +1,7 @@
 # 2.x红控提速轨（2026-09-26）
 
+2026-09-28：`fast`模式曾把登记门的`exit(1)`当成链接失败并整份重编。`WorldTests`在击杀后本来就`exit(1)`。R2因此compile从180.736秒降到58.13秒，`fallback`变为空，W6仍命中。`--jobs`上限仍是4，因为本机16GB。不要在Q82循环还在跑时把jobs开到4以上。当前原型有35份World.swift补丁不能应用，名单在`docs/handoff/agent-startup-2026-09-28.md`。
+
 ## 状态与边界
 
 - 任务标识：P3-RED-SPEED-20260926。原分支`codex/v2-red-speed-2026-09-26`基于main`3fd72b1`；集成分支`codex/v2-integ-red-speed-2026-09-26`移植到决策296后的main`bad4973`。
