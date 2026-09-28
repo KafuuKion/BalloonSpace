@@ -226,6 +226,10 @@ def main() -> None:
             raise SystemExit(f"unknown controls: {sorted(wanted - set(r['新编号'] for r in rows))}")
     elif not args.include_retired:
         rows = [r for r in rows if r.get("状态", "active") == "active"]
+    missing_diff = [r["新编号"] for r in rows if not (registry / f"red-{r['新编号']}.diff").exists()]
+    if missing_diff:
+        print(f"missing diff, not selected: {' '.join(missing_diff)}", flush=True)
+        rows = [r for r in rows if r["新编号"] not in set(missing_diff)]
     if not rows:
         raise SystemExit("no selected controls")
     src = sources()
@@ -290,7 +294,7 @@ def main() -> None:
             base, base_s = base_objects(out, src, cache)
     elif args.base_from:
         raise SystemExit("--base-from only applies to fast mode")
-    meta = prior_meta or {"commit": starting_commit, "mode": args.mode, "selected": [r["新编号"] for r in rows], "jobs": args.jobs, "base_build_s": round(base_s, 3), "base_from": str(args.base_from.resolve()) if args.base_from else None, "source_sha256": source_sha256, "registry_sha256": registry_sha256, "diff_sha256": diff_sha256}
+    meta = prior_meta or {"commit": starting_commit, "mode": args.mode, "selected": [r["新编号"] for r in rows], "missing_diff": missing_diff, "jobs": args.jobs, "base_build_s": round(base_s, 3), "base_from": str(args.base_from.resolve()) if args.base_from else None, "source_sha256": source_sha256, "registry_sha256": registry_sha256, "diff_sha256": diff_sha256}
     (out / "metadata.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
     evidence = args.evidence.resolve() if args.evidence else None
     if evidence:
