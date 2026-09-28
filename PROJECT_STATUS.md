@@ -2,6 +2,8 @@
 
 整体完成目标为BalloonSpace2.0.0发包，产物路径`build/BalloonSpace-2.0.0.app`。当前高难物理及产品循环是发版前置工作；完成它们不等于发版完成。Cursor渐进接手入口为[2.0.0启动提示词](docs/handoff/cursor-startup-2026-09-28.md)，最终发版需同时核对其余必需任务、2.x正常App权威循环、完整回归、明确披露并获批的未达项，以及版本化构建结果。
 
+2026-09-28N4新增盖板布局：两扇窗左右并排，水平缝固定1mm，只向下移动，因此下降过程中矩形不相交。几何短门1/1。加上地面后，40mm/帧共2帧、9.791秒，2/2提交，水平缝保持1mm，边进入深度和角落包含为0，质心y从-0.2695m降到-0.2900m，Q79/F2/F3/F4为0。浅压只是把球往下推，还没压到地面。原始`math/n4-lid-geometry-short.log`与`math/n4-lid-40mm-2frame-{progress,xctest}.log`。自动入口仍关。
+
 2026-09-28N4等高双窗单帧内压100mm，1/1、674.307秒。窗口内缘仍相距84.522493mm，`windowsIntersect=false`。该帧拆成14段、普通拆分13次、额外F1拆分12次，两窗都有接触，采样距离约0.00008mm，边进入深度和角落包含为0。Q79、F2、F3、F4均为0。一次深压仍能靠拆段提交，没有进入冻结。原始`math/n4-aligned-100mm-1frame-{progress,xctest}.log`。自动入口仍关。
 
 2026-09-28Q82合成三角种子在允许拆段时可以提交。同一帧把一个内部点的速度设到材料三角不可行，关闭回退且`maxSplitDepth=0`时整步拒绝；默认拆段深度下`step`拆1次、提交2段、停止原因`converged`，首个失败原因是`seedTriangleInfeasible`。短门1/1、0.782秒，原始`math/q82-seed-split-short.log`。正在跑的notes完整循环直接调用`advanceSegment`且`splitDepth=0`，所以不会做这次拆段。拆段通过不等于该1/240秒原步通过，也不能记成LF12。

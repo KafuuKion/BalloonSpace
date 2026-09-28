@@ -1,0 +1,27 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+[0/1] Planning build
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.31s)
+Test Suite 'Selected tests' started at 2026-09-28 10:42:31.595.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-28 10:42:31.598.
+Test Suite 'N4RealRoundStressDiagnosticTests' started at 2026-09-28 10:42:31.598.
+Test Case '-[BalloonWorld2Tests.N4RealRoundStressDiagnosticTests testMovingWindowsAgainstRealRoundWhenRequested]' started.
+Test Case '-[BalloonWorld2Tests.N4RealRoundStressDiagnosticTests testMovingWindowsAgainstRealRoundWhenRequested]' passed (9.791 seconds).
+Test Suite 'N4RealRoundStressDiagnosticTests' passed at 2026-09-28 10:42:41.389.
+	 Executed 1 test, with 0 failures (0 unexpected) in 9.791 (9.791) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-28 10:42:41.389.
+	 Executed 1 test, with 0 failures (0 unexpected) in 9.791 (9.791) seconds
+Test Suite 'Selected tests' passed at 2026-09-28 10:42:41.389.
+	 Executed 1 test, with 0 failures (0 unexpected) in 9.791 (9.794) seconds
+N4_REAL_BEGIN layout=lid ground=true stepMM=40.0 frameCount=2 holdFrames=0 returnFrames=0 requestedFrames=2 maxSqueeze=100 retreat=false
+N4_REAL frame=1 phase=inward result=committed windowsIntersect=false xSeparationMM=1.0000000000000009 segments=3 splits=2 extraF1=0 q79Retries=0 f2FrozenIslands=0 f4Recoveries=0 windowDeferrals=0 bounded=0 contacts=[10, 20] sampledWindowSDFmm=[10:0.0017523763304536089,20:0.0016082273169640282] edgeInteriorDepthMM=[10:0.0,20:0.0] containedWindowCorners=[10:0,20:0] centroid=Vector2(x: 0.2694718920944539, y: -0.26950607130257215)
+N4_REAL frame=2 phase=inward result=committed windowsIntersect=false xSeparationMM=1.0000000000000009 segments=3 splits=2 extraF1=0 q79Retries=0 f2FrozenIslands=0 f4Recoveries=0 windowDeferrals=0 bounded=0 contacts=[10, 20] sampledWindowSDFmm=[10:0.0014626138143056244,20:0.001790650218679024] edgeInteriorDepthMM=[10:0.0,20:0.0] containedWindowCorners=[10:0,20:0] centroid=Vector2(x: 0.26946288961068937, y: -0.29003744498133305)
+N4_REAL_END committedFrames=2 requestedFrames=2
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

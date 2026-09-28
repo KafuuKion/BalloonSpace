@@ -276,7 +276,7 @@ public final class World2FixedScene {
     public init(bodies: [InitialBody], settings: PhysicsSettings, obstacles: ObstacleSnapshot = .empty,
                 assets: [BalloonMeshAsset] = [], rng: RandomSource = RandomSource(seed: 0),
                 nextGas: GasSpecies = .air, connectionTuning: ConnectionTuning? = nil,
-                automaticSeedDeferralEnabled: Bool = false) throws {
+                automaticSeedDeferralEnabled: Bool = false, ground: Ground? = nil) throws {
         let ids = bodies.map(\.id)
         guard ids.allSatisfy({ $0 > 0 && $0 < Int.max }), Set(ids).count == ids.count,
               bodies.allSatisfy({ $0.offset.x.isFinite && $0.offset.y.isFinite
@@ -329,6 +329,7 @@ public final class World2FixedScene {
         configuration.handRotation = HandRotationSettings(allowRotationWhileMoving: rotation.allowRotationWhileMoving,
                                                           allowSpinWhileGrabbed: rotation.allowSpinWhileGrabbed)
         configuration.reduceSolverIterationsWhenOverloaded = settings.effectiveReduceSolverIterationsWhenOverloaded
+        configuration.ground = ground
         configuration.windows = obstacles.windows.map { Self.window($0, at: 0) }
         var world = try World(bodies: kernels, configuration: configuration,
                               layers: bodies.map { Self.worldLayer($0.layer) })

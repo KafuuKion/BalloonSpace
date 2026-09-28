@@ -15,6 +15,7 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
     private enum N4WindowLayout: String {
         case aligned
         case staggered
+        case lid
     }
 
     private static func windowFrames(layout: N4WindowLayout, left: Double, right: Double,
@@ -30,6 +31,15 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
             return (BoardRect(x: left - 0.042 + shift, y: upperY, width: 0.04, height: top - upperY),
                     BoardRect(x: right + 0.002 - shift, y: bottom, width: 0.04,
                               height: mid - seam / 2 - bottom))
+        case .lid:
+            let seam = 0.001
+            let thickness = 0.05
+            let mid = (left + right) / 2
+            let y = top + 0.002 - shift
+            let leftX = left - 0.02
+            let rightX = mid + seam / 2
+            return (BoardRect(x: leftX, y: y, width: mid - seam / 2 - leftX, height: thickness),
+                    BoardRect(x: rightX, y: y, width: right + 0.02 - rightX, height: thickness))
         }
     }
 
@@ -56,6 +66,18 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
         XCTAssertEqual(staggered.left.minY - staggered.right.maxY, 0.001, accuracy: 1e-12)
         XCTAssertGreaterThan(staggered.left.height, 0)
         XCTAssertGreaterThan(staggered.right.height, 0)
+    }
+
+    func testLidWindowsStayDisjointWhileDescending() {
+        let left = -0.14, right = 0.14, bottom = -0.16, top = 0.16
+        for shift in [0.0, 0.2, 0.4] {
+            let pair = Self.windowFrames(layout: .lid, left: left, right: right,
+                                         bottom: bottom, top: top, shift: shift)
+            XCTAssertFalse(Self.axisAlignedRectsIntersect(pair.left, pair.right))
+            XCTAssertEqual(pair.right.minX - pair.left.maxX, 0.001, accuracy: 1e-12)
+            XCTAssertGreaterThan(pair.left.width, 0)
+            XCTAssertGreaterThan(pair.right.width, 0)
+        }
     }
 
     /// Exact maximum depth of a straight boundary edge inside an axis-aligned rectangle.
@@ -158,7 +180,7 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
             return XCTFail("P3_N4_HOLD_FRAMES must be 0...30")
         }
         let layout = N4WindowLayout(rawValue: ProcessInfo.processInfo.environment["P3_N4_LAYOUT"] ?? "aligned")
-        guard let layout else { return XCTFail("P3_N4_LAYOUT must be aligned or staggered") }
+        guard let layout else { return XCTFail("P3_N4_LAYOUT must be aligned, staggered or lid") }
         let schedule = Self.roundSchedule(frameCount: frameCount, holdFrames: holdFrames, returnFrames: returnFrames)
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
@@ -177,11 +199,14 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
                                         bottom: bottom, top: top, shift: 0)
         let initialLeft = initial.left
         let initialRight = initial.right
+        let groundEnabled = ProcessInfo.processInfo.environment["P3_N4_GROUND"] == "1"
+        let outlineMinY = try XCTUnwrap(outline.map(\.y).min())
         let scene = try World2FixedScene(bodies: [.init(id: 73, asset: asset)], settings: settings,
                                         obstacles: ObstacleSnapshot(windows: [
                                             WindowObstacle(id: 10, frame: initialLeft),
                                             WindowObstacle(id: 20, frame: initialRight)
-                                        ]), automaticSeedDeferralEnabled: true)
+                                        ]), automaticSeedDeferralEnabled: true,
+                                        ground: groundEnabled ? Ground(y: outlineMinY - 0.002) : nil)
         let handle: FileHandle? = {
             guard let path = ProcessInfo.processInfo.environment["P3_N4_PROBE_LOG"],
                   FileManager.default.createFile(atPath: path, contents: Data()) else { return nil }
@@ -193,7 +218,7 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
             handle?.write(Data((line + "\n").utf8))
             handle?.synchronizeFile()
         }
-        record("N4_REAL_BEGIN layout=\(layout.rawValue) stepMM=\(stepMillimeters) frameCount=\(frameCount) holdFrames=\(holdFrames) returnFrames=\(returnFrames) requestedFrames=\(schedule.count) maxSqueeze=100 retreat=false")
+        record("N4_REAL_BEGIN layout=\(layout.rawValue) ground=\(groundEnabled) stepMM=\(stepMillimeters) frameCount=\(frameCount) holdFrames=\(holdFrames) returnFrames=\(returnFrames) requestedFrames=\(schedule.count) maxSqueeze=100 retreat=false")
         var previousLeft = initialLeft
         var previousRight = initialRight
         var successCount = 0

@@ -1,5 +1,7 @@
 # 2.x产品桥与C2/G、Q80集成检查点（2026-09-27）
 
+2026-09-28N4盖板布局`P3_N4_LAYOUT=lid`，可选`P3_N4_GROUND=1`把地面放在外环最低点下方2mm。两扇窗水平缝1mm，只改变高度。几何短门确认下移0、0.2、0.4m时都不相交。真实round带地面、40mm/帧、2帧，1/1、9.791秒，水平缝保持1mm，未进窗，未触发Q79/F2/F3/F4，质心被向下推约21mm。原始`math/n4-lid-geometry-short.log`、`math/n4-lid-40mm-2frame-{progress,xctest}.log`。
+
 2026-09-28N4等高双窗单帧100mm内压1/1、674.307秒。内缘间距84.522493mm，窗口矩形不相交。14段提交，普通拆分13次，额外F1为12，Q79/F2/F3/F4为0，两边进入深度和角落包含为0，采样距离为正。深压靠拆段完成，不是冻结。原始`math/n4-aligned-100mm-1frame-{progress,xctest}.log`。
 
 2026-09-28Q82合成种子的默认拆段短门1/1、0.782秒。故意把一个内部顶点的单步预测设成材料三角不可行，回退关闭，`World.step`拆1次后`converged`，两段提交，拆段原因`seedTriangleInfeasible`。同一预测在`maxSplitDepth=0`时整步拒绝。原始`math/q82-seed-split-short.log`。完整循环诊断仍按请求的整段调用`advanceSegment`，不把这次拆段当成原步长已经通过。
