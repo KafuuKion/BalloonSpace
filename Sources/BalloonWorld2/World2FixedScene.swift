@@ -187,6 +187,10 @@ public final class World2FixedScene {
         public let recoveryCount: Int
         /// Highest consecutive frozen-segment count among bodies at the last committed segment of this frame.
         public let finalConsecutiveFreezeCount: Int
+        /// Real windows whose pair with body 0 is admitted at the committed end of this frame.
+        public let admittedWindowCount: Int
+        /// End-of-frame pair state and pairBlock for each real window of body 0, in window order.
+        public let windowPairReading: String
         /// Committed window-pair admitted -> deferred transitions; this does not distinguish Q79 from F3.
         public let windowAdmittedToDeferredTransitions: Int
         /// Empty unless the experimental Q77 fallback committed a capped, nonconverged segment.
@@ -1212,6 +1216,8 @@ public final class World2FixedScene {
         var frozenIslandCount = 0
         var recoveryCount = 0
         var finalConsecutiveFreezeCount = 0
+        var admittedWindowCount = 0
+        var windowPairReading = ""
         var windowAdmittedToDeferredTransitions = 0
         if substeps > 0 {
             if !nextDisplays.isEmpty || !committedDisplays.isEmpty {
@@ -1252,6 +1258,21 @@ public final class World2FixedScene {
             frozenIslandCount = outcome.result.segments.reduce(0) { $0 + $1.frozenIslands.count }
             recoveryCount = outcome.result.segments.reduce(0) { $0 + $1.recoveryCount }
             finalConsecutiveFreezeCount = outcome.result.segments.last?.consecutiveFreezeCounts.max() ?? 0
+            let firstWindow = candidate.configuration.obstacles.count
+            if candidate.bodies.indices.contains(0) {
+                let positions = candidate.bodies.map(\.kernel.state.positions)
+                let frames = candidate.committedExternal
+                windowPairReading = candidate.configuration.windows.indices.map { window in
+                    let external = firstWindow + window
+                    let state = candidate.pairState(body: 0, external: external).rawValue
+                    let block = candidate.pairBlock(body: 0, external: external,
+                                                    positions: positions, frames: frames).block?.rawValue ?? "clear"
+                    return "\(state):\(block)"
+                }.joined(separator: ",")
+                admittedWindowCount = candidate.configuration.windows.indices.filter { window in
+                    candidate.pairAdmitted[0][firstWindow + window]
+                }.count
+            }
             let firstWindowExternal = candidate.configuration.obstacles.count
             let endWindowExternal = firstWindowExternal + candidate.configuration.windows.count
             windowAdmittedToDeferredTransitions = outcome.result.segments.reduce(0) { count, segment in
@@ -1331,6 +1352,7 @@ public final class World2FixedScene {
                          splitCount: splitCount, extraF1Segments: extraF1Segments,
                          seedDeferralRetries: seedDeferralRetries, frozenIslandCount: frozenIslandCount,
                          recoveryCount: recoveryCount, finalConsecutiveFreezeCount: finalConsecutiveFreezeCount,
+                         admittedWindowCount: admittedWindowCount, windowPairReading: windowPairReading,
                          windowAdmittedToDeferredTransitions: windowAdmittedToDeferredTransitions)
     }
 
@@ -1362,6 +1384,7 @@ public final class World2FixedScene {
                            splitCount: Int = 0, extraF1Segments: Int = 0,
                            seedDeferralRetries: Int = 0, frozenIslandCount: Int = 0,
                            recoveryCount: Int = 0, finalConsecutiveFreezeCount: Int = 0,
+                           admittedWindowCount: Int = 0, windowPairReading: String = "",
                            windowAdmittedToDeferredTransitions: Int = 0) -> Frame {
         let productReadings = world.productBodyReadings(windowIDs: windowIDs)
         let bodies = sceneBodies.enumerated().map { index, input in
@@ -1419,6 +1442,7 @@ public final class World2FixedScene {
                      splitCount: splitCount, extraF1Segments: extraF1Segments,
                      seedDeferralRetries: seedDeferralRetries, frozenIslandCount: frozenIslandCount,
                      recoveryCount: recoveryCount, finalConsecutiveFreezeCount: finalConsecutiveFreezeCount,
+                     admittedWindowCount: admittedWindowCount, windowPairReading: windowPairReading,
                      windowAdmittedToDeferredTransitions: windowAdmittedToDeferredTransitions,
                      boundedCommits: boundedCommits, activeCrossContactRows: contactRows,
                      isPaused: isPaused,

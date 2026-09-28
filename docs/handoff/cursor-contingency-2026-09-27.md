@@ -1,5 +1,9 @@
 # BalloonSpace 2.x今晚可能转交Cursor的启动提示词草稿
 
+## 2026-09-28 11:29盖板重新准入
+
+盖板下压后抬回，第4帧末几何已经合法，窗对仍是deferred，因为准入只在段起点判断。下一帧窗口停在原高度，两窗重新admitted，采样距离约+89.3mm，接触列表为空。这证明F3之后会重新准入，不证明接触力恢复。F4仍为0，自动入口仍关。原始`math/n4-lid-return-settle-{progress,xctest}.log`。
+
 ## 2026-09-28 09:32种子诊断短门
 
 合成Q82种子回退短门1/1、0.477秒。关闭回退时失败记录为约束数0、直线可行比例0.497712、限制三角8、挡板`disabled`；打开回退后该步提交。真实notes放气第2359段仍只有旧二进制的`seedTriangleInfeasible`和回退计数0，新字段尚未在该尾段出现。下一次完整循环必须读`seedRetryBlock`，不能把这次短门写成尾段修复。Q82默认关闭。原始`math/q82-seed-retry-triangle-detail-short.log`。

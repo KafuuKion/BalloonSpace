@@ -169,6 +169,7 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
         let stepMillimeters = ProcessInfo.processInfo.environment["P3_N4_STEP_MM"].flatMap(Double.init) ?? 6.0
         let frameCount = ProcessInfo.processInfo.environment["P3_N4_FRAMES"].flatMap(Int.init) ?? 16
         let returnFrames = ProcessInfo.processInfo.environment["P3_N4_RETURN_FRAMES"].flatMap(Int.init) ?? 0
+        let settleFrames = ProcessInfo.processInfo.environment["P3_N4_SETTLE_FRAMES"].flatMap(Int.init) ?? 0
         let holdFrames = ProcessInfo.processInfo.environment["P3_N4_HOLD_FRAMES"].flatMap(Int.init) ?? 0
         let creepMillimeters = ProcessInfo.processInfo.environment["P3_N4_CREEP_MM"].flatMap(Double.init) ?? 0
         guard stepMillimeters.isFinite, (0.1...160).contains(stepMillimeters), (1...30).contains(frameCount) else {
@@ -176,6 +177,9 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
         }
         guard (0...frameCount).contains(returnFrames) else {
             return XCTFail("P3_N4_RETURN_FRAMES must be 0...P3_N4_FRAMES")
+        }
+        guard (0...4).contains(settleFrames) else {
+            return XCTFail("P3_N4_SETTLE_FRAMES must be 0...4")
         }
         guard (0...30).contains(holdFrames) else {
             return XCTFail("P3_N4_HOLD_FRAMES must be 0...30")
@@ -185,7 +189,10 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
         }
         let layout = N4WindowLayout(rawValue: ProcessInfo.processInfo.environment["P3_N4_LAYOUT"] ?? "aligned")
         guard let layout else { return XCTFail("P3_N4_LAYOUT must be aligned, staggered or lid") }
-        let schedule = Self.roundSchedule(frameCount: frameCount, holdFrames: holdFrames, returnFrames: returnFrames)
+        var schedule = Self.roundSchedule(frameCount: frameCount, holdFrames: holdFrames, returnFrames: returnFrames)
+        if let last = schedule.last, settleFrames > 0 {
+            schedule.append(contentsOf: Array(repeating: last, count: settleFrames))
+        }
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         let asset = try BalloonMeshAsset.load(Data(contentsOf: root.appendingPathComponent("Resources/meshes/round.balloonmesh")))
@@ -222,14 +229,16 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
             handle?.write(Data((line + "\n").utf8))
             handle?.synchronizeFile()
         }
-        record("N4_REAL_BEGIN layout=\(layout.rawValue) ground=\(groundEnabled) stepMM=\(stepMillimeters) creepMM=\(creepMillimeters) frameCount=\(frameCount) holdFrames=\(holdFrames) returnFrames=\(returnFrames) requestedFrames=\(schedule.count) maxSqueeze=100 retreat=false")
+        record("N4_REAL_BEGIN layout=\(layout.rawValue) ground=\(groundEnabled) stepMM=\(stepMillimeters) creepMM=\(creepMillimeters) frameCount=\(frameCount) holdFrames=\(holdFrames) returnFrames=\(returnFrames) settleFrames=\(settleFrames) requestedFrames=\(schedule.count) maxSqueeze=100 retreat=false")
         var previousLeft = initialLeft
         var previousRight = initialRight
         var successCount = 0
         for (offset, inwardIndex) in schedule.enumerated() {
             let frameIndex = offset + 1
+            let motionFrames = frameCount + holdFrames + returnFrames
             let phase = frameIndex <= frameCount ? "inward"
-                : frameIndex <= frameCount + holdFrames ? "hold" : "return"
+                : frameIndex <= frameCount + holdFrames ? "hold"
+                : frameIndex <= motionFrames ? "return" : "settle"
             let shift = (Double(inwardIndex) * stepMillimeters
                          + (phase == "hold" ? Double(frameIndex - frameCount) * creepMillimeters : 0)) / 1000.0
             let current = Self.windowFrames(layout: layout, left: left, right: right,
@@ -270,7 +279,7 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
                 let containedWindowCorners = [(10, currentLeft), (20, currentRight)].map { pair in
                     "\(pair.0):\(Self.containedWindowCorners(pair.1, boundary: boundary))"
                 }.joined(separator: ",")
-                record("N4_REAL frame=\(frameIndex) phase=\(phase) result=committed windowsIntersect=\(windowsIntersect) xSeparationMM=\(xSeparationMM) segments=\(frame.committedSegments) splits=\(frame.splitCount) extraF1=\(frame.extraF1Segments) q79Retries=\(frame.seedDeferralRetries) f2FrozenIslands=\(frame.frozenIslandCount) consecutiveFreeze=\(frame.finalConsecutiveFreezeCount) f4Recoveries=\(frame.recoveryCount) windowDeferrals=\(frame.windowAdmittedToDeferredTransitions) bounded=\(frame.boundedCommits.count) contacts=\(contacts.sorted()) sampledWindowSDFmm=[\(sampledWindowSDFMillimeters)] edgeInteriorDepthMM=[\(edgeInteriorDepthMillimeters)] containedWindowCorners=[\(containedWindowCorners)] centroid=\(frame.bodies[0].massCentroid)")
+                record("N4_REAL frame=\(frameIndex) phase=\(phase) result=committed windowsIntersect=\(windowsIntersect) xSeparationMM=\(xSeparationMM) segments=\(frame.committedSegments) splits=\(frame.splitCount) extraF1=\(frame.extraF1Segments) q79Retries=\(frame.seedDeferralRetries) f2FrozenIslands=\(frame.frozenIslandCount) consecutiveFreeze=\(frame.finalConsecutiveFreezeCount) admittedWindows=\(frame.admittedWindowCount) windowPairs=[\(frame.windowPairReading)] f4Recoveries=\(frame.recoveryCount) windowDeferrals=\(frame.windowAdmittedToDeferredTransitions) bounded=\(frame.boundedCommits.count) contacts=\(contacts.sorted()) sampledWindowSDFmm=[\(sampledWindowSDFMillimeters)] edgeInteriorDepthMM=[\(edgeInteriorDepthMillimeters)] containedWindowCorners=[\(containedWindowCorners)] centroid=\(frame.bodies[0].massCentroid)")
                 successCount += 1
                 previousLeft = currentLeft
                 previousRight = currentRight
