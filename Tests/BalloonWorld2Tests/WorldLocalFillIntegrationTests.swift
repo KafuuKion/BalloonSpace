@@ -37,14 +37,27 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         let original = try run(retry: false)
         let candidate = try run(retry: true)
         let blocked = try XCTUnwrap(original.failure)
-        print("Q82_SEED_RETRY_SHORT original=\(original.stopReason) candidate=\(candidate.stopReason) retries=\(candidate.segments.filter(\.q82TriangleSeedRetriedFromCommittedStart).count) seedScale=\(blocked.seedTriangleScale) seedTriangle=\(blocked.seedLimitingTriangle) seedConstraints=\(blocked.seedConstraints.count) seedRetryBlock=\(blocked.seedRetryBlock)")
+        print("Q82_SEED_RETRY_SHORT original=\(original.stopReason) candidate=\(candidate.stopReason) retries=\(candidate.segments.filter(\.q82TriangleSeedRetriedFromCommittedStart).count) seedScale=\(blocked.seedTriangleScale) seedTriangle=\(blocked.seedLimitingTriangle) seedConstraints=\(blocked.seedConstraints.count) seedRetryBlock=\(blocked.seedRetryBlock) seedConstraintSummary=\(Self.seedConstraintSummary(blocked.seedConstraints))")
         XCTAssertEqual(original.stopReason, .seedTriangleInfeasible)
         XCTAssertTrue(blocked.seedConstraints.isEmpty)
+        XCTAssertEqual(Self.seedConstraintSummary(blocked.seedConstraints), "none")
         XCTAssertLessThan(blocked.seedTriangleScale, 1)
         XCTAssertGreaterThanOrEqual(blocked.seedLimitingTriangle, 0)
         XCTAssertEqual(blocked.seedRetryBlock, "disabled")
         XCTAssertTrue(candidate.stopReason.isSuccess)
         XCTAssertEqual(candidate.segments.filter(\.q82TriangleSeedRetriedFromCommittedStart).count, 1)
+    }
+
+    func testQ82SeedConstraintSummaryNamesWindowGroundAndBody() {
+        let window = WorldSeedConstraint(point: 1, edge0: 2, edge1: 3, pointOwner: 0, edgeOwner: -5,
+                                         edgeParameter: 0.25, normal: Vec2(x: 1, y: 0), eventFraction: 0.5)
+        let ground = WorldSeedConstraint(point: 4, edge0: -1, edge1: -1, pointOwner: 0, edgeOwner: 0,
+                                         edgeParameter: 0, normal: Vec2(x: 0, y: 1), eventFraction: 0.25)
+        let body = WorldSeedConstraint(point: 6, edge0: 7, edge1: 8, pointOwner: 0, edgeOwner: 1,
+                                       edgeParameter: 0.5, normal: Vec2(x: 0, y: 1), eventFraction: 0.125)
+        XCTAssertEqual(Self.seedConstraintSummary([]), "none")
+        XCTAssertEqual(Self.seedConstraintSummary([window, ground, body]),
+                       "window:0/4@0.5,ground:0@0.25,body:0/1@0.125")
     }
 
     func testQ82SyntheticTriangleSeedCanCommitBySplittingTheStep() throws {
@@ -1329,6 +1342,25 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         }
     }
 
+    /// One seed row, short enough for a failure log. Window pairs use the external index.
+    /// Ground rows have both edge endpoints at -1. Other rows are body or self contact.
+    private static func seedConstraintSummary(_ constraints: [WorldSeedConstraint]) -> String {
+        guard !constraints.isEmpty else { return "none" }
+        return constraints.map { constraint in
+            let kind: String
+            if constraint.pointOwner >= 0, constraint.edgeOwner < 0, constraint.edgeOwner != Int.min {
+                kind = "window:\(constraint.pointOwner)/\(-1 - constraint.edgeOwner)"
+            } else if constraint.edgeOwner >= 0, constraint.pointOwner < 0, constraint.pointOwner != Int.min {
+                kind = "window:\(constraint.edgeOwner)/\(-1 - constraint.pointOwner)"
+            } else if constraint.edge0 < 0, constraint.edge1 < 0 {
+                kind = "ground:\(constraint.pointOwner)"
+            } else {
+                kind = "body:\(constraint.pointOwner)/\(constraint.edgeOwner)"
+            }
+            return "\(kind)@\(constraint.eventFraction)"
+        }.joined(separator: ",")
+    }
+
     func testQ82ExternalFullCycleWhenRequested() throws {
         guard ProcessInfo.processInfo.environment["P3LF_Q82_FULL_CYCLE"] == "1" else {
             throw XCTSkip("Set P3LF_Q82_FULL_CYCLE=1 and P3LF_NECK_ASSETS for the physical cycle")
@@ -1443,7 +1475,7 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                     if case .failed(let failure) = outcome {
                         let committedMoles = world.gas.cell(0)?.moles ?? .nan
                         let committedFills = world.localFills[0]?.state.fill ?? []
-                        record("Q82_CYCLE_FAILED phase=\(phase) piece=\(piece + 1) substeps=\(substeps) reason=\(failure.reason.rawValue) localFillDetail=\(failure.localFillDetail ?? "none") outer=\(failure.outerIterations) seedRounds=\(failure.seedRounds) seedConstraints=\(failure.seedConstraints.count) seedScale=\(failure.seedTriangleScale) seedBody=\(failure.seedLimitingBody) seedTriangle=\(failure.seedLimitingTriangle) seedRetryBlock=\(failure.seedRetryBlock) startMoles=\(committedMoles) regionMin=\(committedFills.min() ?? .nan) regionMax=\(committedFills.max() ?? .nan) failedIslands=\(failure.failedIslands) inputMoles=\(failure.inputMoles) failingEvent=\(String(describing: failure.failingEvent))")
+                        record("Q82_CYCLE_FAILED phase=\(phase) piece=\(piece + 1) substeps=\(substeps) reason=\(failure.reason.rawValue) localFillDetail=\(failure.localFillDetail ?? "none") outer=\(failure.outerIterations) seedRounds=\(failure.seedRounds) seedConstraints=\(failure.seedConstraints.count) seedConstraintSummary=\(Self.seedConstraintSummary(failure.seedConstraints)) seedScale=\(failure.seedTriangleScale) seedBody=\(failure.seedLimitingBody) seedTriangle=\(failure.seedLimitingTriangle) seedRetryBlock=\(failure.seedRetryBlock) startMoles=\(committedMoles) regionMin=\(committedFills.min() ?? .nan) regionMax=\(committedFills.max() ?? .nan) failedIslands=\(failure.failedIslands) inputMoles=\(failure.inputMoles) failingEvent=\(String(describing: failure.failingEvent))")
                     } else {
                         record("Q82_CYCLE_FAILED phase=\(phase) piece=\(piece + 1) substeps=\(substeps) reason=unknown")
                     }

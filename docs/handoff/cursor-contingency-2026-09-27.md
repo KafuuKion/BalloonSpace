@@ -4,7 +4,7 @@
 
 盖板抬回并停一帧后重新准入。再按30mm靠近，第3步采样距离约+0.0017mm，接触列表回到10和20，窗对保持admitted，没有再次冻结。F3后的重新准入和接触力都已在这条盖板路径上出现。F4仍为0，自动入口仍关。原始`math/n4-lid-reapproach30-{progress,xctest}.log`。
 
-Q82旧黏性、回退打开的notes 24秒循环在放气第2359段失败，6777.025秒。挡板是`constraints`：种子约束12条，所以已提交起点回退没有执行。限制三角351，可行比例0.804959。失败事件为空，约束归属未记录。Q82默认关闭，不是LF12。原始`math/q82-notes-seed-detail-cycle-progress.log`。
+Q82旧黏性、回退打开的notes 24秒循环在放气第2359段失败，6777.025秒。挡板是`constraints`：种子约束12条，所以已提交起点回退没有执行。限制三角351，可行比例0.804959。失败事件为空，这次日志没有约束归属。下一次失败会写出`window`、`ground`或`body`。短门2/2，空约束摘要是`none`。Q82默认关闭，不是LF12，回退条件没有放宽。原始`math/q82-notes-seed-detail-cycle-progress.log`、`math/q82-seed-constraint-summary-short.log`。
 
 ## 2026-09-28 11:29盖板重新准入
 

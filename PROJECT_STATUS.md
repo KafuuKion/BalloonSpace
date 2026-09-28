@@ -4,7 +4,7 @@
 
 2026-09-28N4盖板在重新准入后按30mm再靠近3帧，8/8提交，1/1、98.947秒。第6、7帧窗对保持admitted且pairBlock为clear，采样距离约+46.5mm和+4.3mm，接触为空。第8帧采样距离约+0.0017mm，接触列表回到10和20，两窗仍是admitted且pairBlock为clear，边进入深度和角落包含为0，F2/F3/F4为0，普通拆分3次。F3暂缓之后，下一段起点可以重新准入，继续靠近可以恢复接触力，这一次没有再次冻结。自动入口仍关。原始`math/n4-lid-reapproach30-{progress,xctest}.log`。
 
-2026-09-28Q82旧黏性、已提交起点种子回退打开的notes 24秒循环在放气第2359段失败，XCTest 1项失败、6777.025秒。原因`seedTriangleInfeasible`，外层0轮，种子搜索13轮，约束12条，直线可行比例0.804959，限制体0、限制三角351，挡板`constraints`。回退条件要求种子约束为空，所以已提交起点回退没有执行，也没有检查已提交起点在段末是否合法。开关是开的，局部充盈存在，不是分组种子。失败事件为空，这12条约束的归属没有写入日志。Q82默认仍关，不能记成LF12。原始`math/q82-notes-seed-detail-cycle-{progress,xctest}.log`与同名`vertices.json`。
+2026-09-28Q82旧黏性、已提交起点种子回退打开的notes 24秒循环在放气第2359段失败，XCTest 1项失败、6777.025秒。原因`seedTriangleInfeasible`，外层0轮，种子搜索13轮，约束12条，直线可行比例0.804959，限制体0、限制三角351，挡板`constraints`。回退条件要求种子约束为空，所以已提交起点回退没有执行，也没有检查已提交起点在段末是否合法。开关是开的，局部充盈存在，不是分组种子。失败事件为空，这12条约束的归属没有写入这次日志。下一次失败会按`window`、`ground`或`body`写出每条约束。短门2/2、0.528秒，合成空约束摘要是`none`。Q82默认仍关，不能记成LF12，也没有放宽回退条件。原始`math/q82-notes-seed-detail-cycle-{progress,xctest}.log`、同名`vertices.json`、`math/q82-seed-constraint-summary-short.log`。
 
 2026-09-28N4盖板160mm下压2帧后抬回2帧，再在原高度停1帧。5/5提交，1/1、126.541秒。第2帧F2冻结岛1、窗口暂缓2，帧末连续冻结0，两窗是deferred且pairBlock为boundariesIntersect。第4帧窗口回到起点，采样距离约+102.4mm，边进入深度和角落包含为0，帧末仍是deferred且pairBlock为clear，准入数0。准入只在段起点判断，这一帧起点仍重叠。第5帧窗口不动，段起点已经合法，两窗回到admitted且pairBlock为clear，准入数2。采样距离约+89.3mm，接触列表仍空，间隙远大于接触范围，没有接触力。先前回程接触列表为空不能当成没有重新准入。F4仍为0。自动入口仍关。先导抬回4帧、尚无窗对读数的结果是92.826秒，末帧接触仍空。原始`math/n4-lid-160mm-return2-{progress,xctest}.log`、`math/n4-lid-return-admission-{progress,xctest}.log`、`math/n4-lid-return-settle-{progress,xctest}.log`。
 

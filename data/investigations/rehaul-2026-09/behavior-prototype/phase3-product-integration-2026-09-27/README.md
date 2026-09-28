@@ -2,7 +2,7 @@
 
 2026-09-28N4盖板重新准入后再按30mm靠近3帧，8/8提交，98.947秒。前两步间隙约46.5mm和4.3mm，窗对保持admitted，接触为空。第3步采样距离约+0.0017mm，接触回到10和20，边进入深度和角落包含为0，没有再次冻结。F4仍为0。原始`math/n4-lid-reapproach30-{progress,xctest}.log`。
 
-2026-09-28Q82旧黏性加已提交起点种子回退的notes完整循环在放气第2359段失败，6777.025秒。`seedTriangleInfeasible`，约束12条，可行比例0.804959，限制三角351，挡板`constraints`。约束非空时回退不会执行，也尚未判断已提交起点是否合法。Q82默认关闭。原始`math/q82-notes-seed-detail-cycle-{progress,xctest}.log`。
+2026-09-28Q82旧黏性加已提交起点种子回退的notes完整循环在放气第2359段失败，6777.025秒。`seedTriangleInfeasible`，约束12条，可行比例0.804959，限制三角351，挡板`constraints`。约束非空时回退不会执行，也尚未判断已提交起点是否合法。失败行下一步会写每条约束的归属。短门确认空约束摘要是`none`，原始`math/q82-seed-constraint-summary-short.log`。Q82默认关闭。原始`math/q82-notes-seed-detail-cycle-{progress,xctest}.log`。
 
 2026-09-28N4盖板160mm下压2帧、抬回2帧、原高度再停1帧，5/5提交，126.541秒。第4帧几何已合法（采样距离约+102.4mm，pairBlock为clear）但窗对仍是deferred，因为准入只看段起点。第5帧段起点合法，两窗重新admitted。采样距离约+89.3mm，接触列表为空，只说明没有接触力。F4为0。原始`math/n4-lid-return-settle-{progress,xctest}.log`。抬回4帧的先导见`math/n4-lid-160mm-return2-{progress,xctest}.log`与`math/n4-lid-return-admission-{progress,xctest}.log`。
 
