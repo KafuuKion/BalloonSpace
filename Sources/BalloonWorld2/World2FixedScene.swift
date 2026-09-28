@@ -185,6 +185,8 @@ public final class World2FixedScene {
         public let seedDeferralRetries: Int
         public let frozenIslandCount: Int
         public let recoveryCount: Int
+        /// Highest consecutive frozen-segment count among bodies at the last committed segment of this frame.
+        public let finalConsecutiveFreezeCount: Int
         /// Committed window-pair admitted -> deferred transitions; this does not distinguish Q79 from F3.
         public let windowAdmittedToDeferredTransitions: Int
         /// Empty unless the experimental Q77 fallback committed a capped, nonconverged segment.
@@ -1209,6 +1211,7 @@ public final class World2FixedScene {
         var seedDeferralRetries = 0
         var frozenIslandCount = 0
         var recoveryCount = 0
+        var finalConsecutiveFreezeCount = 0
         var windowAdmittedToDeferredTransitions = 0
         if substeps > 0 {
             if !nextDisplays.isEmpty || !committedDisplays.isEmpty {
@@ -1248,6 +1251,7 @@ public final class World2FixedScene {
             seedDeferralRetries = outcome.result.seedDeferralRetries
             frozenIslandCount = outcome.result.segments.reduce(0) { $0 + $1.frozenIslands.count }
             recoveryCount = outcome.result.segments.reduce(0) { $0 + $1.recoveryCount }
+            finalConsecutiveFreezeCount = outcome.result.segments.last?.consecutiveFreezeCounts.max() ?? 0
             let firstWindowExternal = candidate.configuration.obstacles.count
             let endWindowExternal = firstWindowExternal + candidate.configuration.windows.count
             windowAdmittedToDeferredTransitions = outcome.result.segments.reduce(0) { count, segment in
@@ -1326,7 +1330,7 @@ public final class World2FixedScene {
                          committedSegments: committedSegments, boundedCommits: boundedCommits,
                          splitCount: splitCount, extraF1Segments: extraF1Segments,
                          seedDeferralRetries: seedDeferralRetries, frozenIslandCount: frozenIslandCount,
-                         recoveryCount: recoveryCount,
+                         recoveryCount: recoveryCount, finalConsecutiveFreezeCount: finalConsecutiveFreezeCount,
                          windowAdmittedToDeferredTransitions: windowAdmittedToDeferredTransitions)
     }
 
@@ -1357,7 +1361,7 @@ public final class World2FixedScene {
                            boundedCommits: [Frame.BoundedCommit] = [],
                            splitCount: Int = 0, extraF1Segments: Int = 0,
                            seedDeferralRetries: Int = 0, frozenIslandCount: Int = 0,
-                           recoveryCount: Int = 0,
+                           recoveryCount: Int = 0, finalConsecutiveFreezeCount: Int = 0,
                            windowAdmittedToDeferredTransitions: Int = 0) -> Frame {
         let productReadings = world.productBodyReadings(windowIDs: windowIDs)
         let bodies = sceneBodies.enumerated().map { index, input in
@@ -1414,7 +1418,7 @@ public final class World2FixedScene {
                      substeps: substeps, committedSegments: committedSegments,
                      splitCount: splitCount, extraF1Segments: extraF1Segments,
                      seedDeferralRetries: seedDeferralRetries, frozenIslandCount: frozenIslandCount,
-                     recoveryCount: recoveryCount,
+                     recoveryCount: recoveryCount, finalConsecutiveFreezeCount: finalConsecutiveFreezeCount,
                      windowAdmittedToDeferredTransitions: windowAdmittedToDeferredTransitions,
                      boundedCommits: boundedCommits, activeCrossContactRows: contactRows,
                      isPaused: isPaused,

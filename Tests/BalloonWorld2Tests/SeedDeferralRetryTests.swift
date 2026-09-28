@@ -641,6 +641,34 @@ final class SeedDeferralRetryTests: XCTestCase {
         XCTAssertNil(world.recoveryPose(body: 0))
     }
 
+    func testF4StreakDoesNotReachTheDefaultThresholdWhenLaterSegmentsSucceed() throws {
+        var failing = try strip()
+        failing.state.positions[5].x += 0.00005
+        for p in 5..<10 { failing.state.velocities[p] = Vec2(x: 0, y: -10) }
+        var moving = try strip()
+        moving.state.positions = moving.state.positions.map { $0 + Vec2(x: 0.1, y: 0) }
+        moving.state.velocities = moving.state.velocities.map { _ in Vec2(x: 0.2, y: 0) }
+        var world = try World(bodies: [failing, moving], configuration: WorldConfiguration(
+            boundaryDrag: .decision270, ground: Ground(y: -0.1),
+            windows: [window(bottom: 0.1, top: 0.11, velocityY: 0)],
+            productIslandSeed: true, productIslandCommit: true,
+            productRecoveryThreshold: 24
+        ))
+        var counts: [Int] = []
+        var recoveries = 0
+        for _ in 0..<8 {
+            guard case .committed(let diagnostic) = world.advanceSegment(h: h, gravity: .zero, splitDepth: 0) else {
+                XCTFail("segment \(counts.count + 1) did not commit")
+                return
+            }
+            counts.append(diagnostic.consecutiveFreezeCounts.max() ?? 0)
+            recoveries += diagnostic.recoveryCount
+        }
+        print("N4_F4_STREAK counts=\(counts) recoveries=\(recoveries)")
+        XCTAssertEqual(counts, [1, 0, 0, 0, 0, 0, 0, 0])
+        XCTAssertEqual(recoveries, 0)
+    }
+
     func testF4ExperimentalBoundaryRecoveryIsSingleBodyAndBooksOneJump() throws {
         var failing = try strip()
         failing.state.positions[5].x += 0.00005
