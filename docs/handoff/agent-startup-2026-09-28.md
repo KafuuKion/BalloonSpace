@@ -2,7 +2,7 @@
 
 把本文件交给下一个agent。工作树`~/Documents/Dev/BalloonSpace`，分支`codex/v2-c2-g-integration-2026-09-27`。接手时以`git log -1`为准。本文件描述的事实在提交`75d8c52`之后写入。提交仅本地、指定路径、禁止push。删除文件时移到项目内`__deprecated`。不要检查其他进程。至少1小时的跑数不要轮询，把一行命令交给需求方。agent不查询额度。
 
-不要阅读本文件旧版里「仍在跑」「不要打断」「结束前不要提交」的句子。那些任务已经结束。`docs/handoff/cursor-startup-2026-09-28.md`的任务清单也已过时。
+不要阅读本文件旧版里「仍在跑」「不要打断」「结束前不要提交」的句子。那些任务已经结束。`docs/handoff/cursor-startup-2026-09-28.md`的任务清单也已过时。本会话相对`5fcea6a`的源码和结论清单在`docs/handoff/cursor-session-2026-09-28-changes.md`。
 
 ## 当前状态
 
