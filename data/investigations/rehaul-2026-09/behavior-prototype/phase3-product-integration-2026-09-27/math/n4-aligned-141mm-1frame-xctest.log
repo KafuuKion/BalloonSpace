@@ -1,0 +1,31 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+[0/1] Planning build
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Emitting module BalloonWorld2Tests
+[4/5] Compiling BalloonWorld2Tests WorldLocalFillIntegrationTests.swift
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (5.05s)
+Test Suite 'Selected tests' started at 2026-09-28 10:40:06.531.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-28 10:40:06.534.
+Test Suite 'N4RealRoundStressDiagnosticTests' started at 2026-09-28 10:40:06.534.
+Test Case '-[BalloonWorld2Tests.N4RealRoundStressDiagnosticTests testMovingWindowsAgainstRealRoundWhenRequested]' started.
+Test Case '-[BalloonWorld2Tests.N4RealRoundStressDiagnosticTests testMovingWindowsAgainstRealRoundWhenRequested]' passed (1610.172 seconds).
+N4_REAL_BEGIN layout=aligned stepMM=141.761 frameCount=1 holdFrames=0 returnFrames=0 requestedFrames=1 maxSqueeze=100 retreat=false
+N4_REAL frame=1 phase=inward result=committed windowsIntersect=false xSeparationMM=1.0004929646387772 segments=20 splits=19 extraF1=24 q79Retries=0 f2FrozenIslands=1 f4Recoveries=0 windowDeferrals=2 bounded=0 contacts=[] sampledWindowSDFmm=[10:-19.104315103062774,20:-19.757914298283477] edgeInteriorDepthMM=[10:19.99999999999999,20:19.99999999999999] containedWindowCorners=[10:2,20:2] centroid=Vector2(x: 0.2694670646131088, y: -0.26671015001423964)
+N4_REAL_END committedFrames=1 requestedFrames=1
+Test Suite 'N4RealRoundStressDiagnosticTests' passed at 2026-09-28 11:06:56.707.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1610.172 (1610.172) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-28 11:06:56.707.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1610.172 (1610.172) seconds
+Test Suite 'Selected tests' passed at 2026-09-28 11:06:56.707.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1610.172 (1610.176) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
