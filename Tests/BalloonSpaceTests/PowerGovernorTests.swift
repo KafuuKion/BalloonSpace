@@ -58,6 +58,14 @@ final class PowerGovernorTests: XCTestCase {
         let decision = PowerGovernor.evaluate(PowerGovernor.State(allQuiet: true))
         XCTAssertEqual(decision.level, .idle)
         XCTAssertEqual(decision.reasons, [.allQuiet])
+        XCTAssertEqual(decision.explanation, "idle：allQuiet")
+        XCTAssertFalse(decision.level >= .frozen)
+    }
+
+    func testScreenLockExplanationIsFrozenAndPausesDisplayLink() {
+        let decision = PowerGovernor.evaluate(PowerGovernor.State(screenLocked: true))
+        XCTAssertEqual(decision.explanation, "frozen：screenLocked")
+        XCTAssertTrue(decision.level >= .frozen)
     }
 
     func testThermalSustainedRequiresReducedOnly() {

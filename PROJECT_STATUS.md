@@ -2,6 +2,10 @@
 
 整体完成目标为BalloonSpace2.0.0发包，产物路径`build/BalloonSpace-2.0.0.app`。当前高难物理及产品循环是发版前置工作；完成它们不等于发版完成。Cursor渐进接手入口为[2.0.0启动提示词](docs/handoff/cursor-startup-2026-09-28.md)，最终发版需同时核对其余必需任务、2.x正常App权威循环、完整回归、明确披露并获批的未达项，以及版本化构建结果。
 
+2026-09-28N4错开双窗再测20mm/帧共3帧，18.127秒，3/3提交。三帧`windowsIntersect=false`，边进入深度和角落包含为0，采样距离仍为正，质心从0.273m移到0.287m，Q79/F2/F3/F4仍为0。上下半高窗口会把球推开，没有形成持续受载。同一二进制的等高20mm/帧在前3帧提交、窗口不相交、也未触发F2；第4帧开始变慢，为避免和第6秒充气中的Q82长门抢CPU，在约8.7分钟时中止，没有`N4_REAL_END`，不能当XCTest结果。原始`math/n4-stagger-20mm-3frame-{progress,xctest}.log`与`math/n4-aligned-20mm-4frame-progress.log`。要碰到以前才会冻结的深度，等高窗口还要再压到自身交错，那一档历史上是数小时。自动入口仍关。
+
+2026-09-28`balloonctl ping`增加`powerLevel`、`powerExplanation`和`displayLinkPaused`，只读最近一次`PowerGovernor.evaluate`的结果，不改档位规则。静止理由是`idle：allQuiet`，锁屏理由是`frozen：screenLocked`；只有`frozen`及以上才暂停显示链路。定向短门2/2通过，原始`math/power-ping-explanation-short.log`。这次没有启动App，所以还没有一次真实冻结采样。
+
 2026-09-28N4增加上下错开的双窗布局：两窗之间留1mm竖缝，内移0.16m时等高窗口矩形相交，错开窗口在0.16m和0.20m都不相交。真实round按6mm/帧走2帧，5项短门通过，物理段1.336秒；两帧`windowsIntersect=false`，边进入深度和窗口角落包含都是0，未触发Q79/F2/F3/F4。这只证明浅压夹具能提交且两窗不相交。持续受载、24个冻结段和F4仍未跑，自动入口仍关。原始`math/n4-stagger-6mm-2frame-{progress,xctest}.log`。Q82放气尾段诊断长门已由需求方另行开跑，这次没有改那条种子回退路径。
 
 2026-09-28Q82种子失败诊断短门1/1、0.477秒。合成翻转网格在回退关闭时仍是`seedTriangleInfeasible`，约束数0、直线可行比例0.497712、限制三角8、挡板`disabled`；打开已提交起点回退后该步提交且回退1次。这只覆盖无接触约束的合成首步，不解释真实notes放气第2359段。该段旧日志没有种子轮数、约束数和挡板，已提交整秒回退计数为0。当前失败行会写出`seedRounds`、`seedConstraints`、`seedScale`、`seedTriangle`和`seedRetryBlock`。真实尾段仍须用新二进制重跑后才能区分「接触约束挡住回退」和「已提交起点本身不可行」。Q82默认关闭，LF12未过。原始`math/q82-seed-retry-triangle-detail-short.log`。

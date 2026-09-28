@@ -1,0 +1,28 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+[0/1] Planning build
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.24s)
+Test Suite 'Selected tests' started at 2026-09-28 09:53:11.088.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-28 09:53:11.090.
+Test Suite 'N4RealRoundStressDiagnosticTests' started at 2026-09-28 09:53:11.090.
+Test Case '-[BalloonWorld2Tests.N4RealRoundStressDiagnosticTests testMovingWindowsAgainstRealRoundWhenRequested]' started.
+Test Case '-[BalloonWorld2Tests.N4RealRoundStressDiagnosticTests testMovingWindowsAgainstRealRoundWhenRequested]' passed (18.127 seconds).
+Test Suite 'N4RealRoundStressDiagnosticTests' passed at 2026-09-28 09:53:29.218.
+	 Executed 1 test, with 0 failures (0 unexpected) in 18.127 (18.128) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-28 09:53:29.218.
+	 Executed 1 test, with 0 failures (0 unexpected) in 18.127 (18.128) seconds
+Test Suite 'Selected tests' passed at 2026-09-28 09:53:29.218.
+	 Executed 1 test, with 0 failures (0 unexpected) in 18.127 (18.130) seconds
+N4_REAL_BEGIN layout=staggered stepMM=20.0 frameCount=3 holdFrames=0 returnFrames=0 requestedFrames=3 maxSqueeze=100 retreat=false
+N4_REAL frame=1 phase=inward result=committed windowsIntersect=false segments=2 splits=1 extraF1=0 q79Retries=0 f2FrozenIslands=0 f4Recoveries=0 windowDeferrals=0 bounded=0 contacts=[10, 20] sampledWindowSDFmm=[10:0.0028683522701640485,20:0.5711818552365417] edgeInteriorDepthMM=[10:0.0,20:0.0] containedWindowCorners=[10:0,20:0] centroid=Vector2(x: 0.27329319698053806, y: -0.2663730092087961)
+N4_REAL frame=2 phase=inward result=committed windowsIntersect=false segments=2 splits=1 extraF1=0 q79Retries=0 f2FrozenIslands=0 f4Recoveries=0 windowDeferrals=0 bounded=0 contacts=[10, 20] sampledWindowSDFmm=[10:0.002138883463637803,20:0.0016538229434433227] edgeInteriorDepthMM=[10:0.0,20:0.0] containedWindowCorners=[10:0,20:0] centroid=Vector2(x: 0.28025816543162435, y: -0.26647206793937084)
+N4_REAL frame=3 phase=inward result=committed windowsIntersect=false segments=3 splits=2 extraF1=0 q79Retries=0 f2FrozenIslands=0 f4Recoveries=0 windowDeferrals=0 bounded=0 contacts=[10, 20] sampledWindowSDFmm=[10:0.0025256082964615623,20:0.001604757656942929] edgeInteriorDepthMM=[10:0.0,20:0.0] containedWindowCorners=[10:0,20:0] centroid=Vector2(x: 0.28712177874597045, y: -0.2670435333269811)
+N4_REAL_END committedFrames=3 requestedFrames=3
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

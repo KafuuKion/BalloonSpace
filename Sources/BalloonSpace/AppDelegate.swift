@@ -182,6 +182,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// （§3「必须处理的一个细节」）。`reevaluatePower()`在主线程写，物理线程每轮循环随
     /// `latestObstacles`一起读，同一把`lock`。
     private var currentPowerLevel: PowerLevel = .full
+    /// Last `PowerGovernor` explanation for the level above. Ping reads it; the governor policy is unchanged.
+    private var currentPowerExplanation: String = "full：无理由要求降级"
     /// 「安静」是否成立，由物理线程按`quietDetector`的结论写、`reevaluatePower()`读，同一把`lock`——
     /// `powerState`本身保持"只在主线程写"的既有约定不被打破。
     private var allQuietFlag = false
@@ -1229,6 +1231,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         powerRuntime.apply(level: decision.level)
         lock.lock()
         currentPowerLevel = decision.level
+        currentPowerExplanation = decision.explanation
         lock.unlock()
         applyRateSpecificActions(level: decision.level)
         // 窗口取色跟着档位走（`WindowLightSampler`在`idle`及以上停止抓屏）
@@ -2441,6 +2444,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func currentSnapshot() -> WorldSnapshot? {
         lock.lock(); defer { lock.unlock() }
         return latestSnapshot
+    }
+
+    /// Read-only power sample for `balloonctl ping`. Does not change the governor decision.
+    func currentPowerPingFields() -> (level: String, explanation: String, displayLinkPaused: Bool) {
+        lock.lock()
+        let level = currentPowerLevel.description
+        let explanation = currentPowerExplanation
+        lock.unlock()
+        return (level, explanation, displayLink?.isPaused ?? false)
     }
 
     func world2DiagnosticState() -> (authority: String, isolatedPreview: Bool, failure: String?) {

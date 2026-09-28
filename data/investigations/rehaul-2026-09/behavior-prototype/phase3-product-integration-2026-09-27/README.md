@@ -1,5 +1,9 @@
 # 2.x产品桥与C2/G、Q80集成检查点（2026-09-27）
 
+2026-09-28N4错开布局20mm/帧3帧短门1/1、18.127秒。三帧窗口矩形不相交，边进入深度和角落包含为0，采样距离为正，质心沿x从0.273293m到0.287122m，接触保持10和20，Q79/F2/F3/F4为0。半高错开窗口把球推走，不是持续夹住。等高20mm/帧前3帧同样提交且不相交、未冻结；第4帧未写完即中止，日志`math/n4-aligned-20mm-4frame-progress.log`没有`N4_REAL_END`。错开3帧原始`math/n4-stagger-20mm-3frame-{progress,xctest}.log`。
+
+2026-09-28`balloonctl ping`现在带回`powerLevel`、`powerExplanation`、`displayLinkPaused`。这是最近一次节能求值的只读副本。`idle：allQuiet`不暂停显示链路，`frozen：screenLocked`会暂停。`PowerGovernorTests`这两条2/2通过，原始`math/power-ping-explanation-short.log`。未启动App，不能代替实机冻结采样。
+
 2026-09-28N4真实round可选用`P3_N4_LAYOUT=staggered`。上窗和下窗各占半高，中间留1mm竖缝，因此继续内移也不会让两扇窗口的矩形相交；默认`aligned`仍是原先的等高双窗。几何短门确认内移0.16m时等高窗口相交，错开窗口在0.16m与0.20m都不相交。真实round错开布局、6mm/帧、2帧全部提交，测试1.336秒，`windowsIntersect=false`，两边进入深度0、角落包含0，接触从只有窗口10变成10和20，Q79/F2/F3/F4均为0。不能据此称持续受载、F3重接触或24段F4。原始`math/n4-stagger-6mm-2frame-{progress,xctest}.log`。自动入口仍关。
 
 2026-09-28Q82种子诊断短门已通过，尚未重跑真实放气尾段。`testQ82CommittedSeedRetryStartsNewtonFromFeasibleMesh`1/1、0.477秒：默认路径`seedTriangleInfeasible`，`seedConstraints=0`，`seedScale=0.4977122199342696`，`seedTriangle=8`，`seedRetryBlock=disabled`；显式回退路径`converged`且回退1次。失败记录现在带直线可行比例、限制三角和回退挡板，挡板只可能是`disabled`、`noLocalFill`、`groupedSeed`、`constraints`或`committedStartIllegal`。真实notes放气第2359段的旧二进制日志没有这些字段，不能据此判断回退为何没发生。完整循环、账本和画面都未因这次短门改变。原始`math/q82-seed-retry-triangle-detail-short.log`。Q82默认关闭。
