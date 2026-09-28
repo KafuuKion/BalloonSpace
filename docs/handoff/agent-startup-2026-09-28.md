@@ -8,6 +8,14 @@
 
 2026-09-28 12:57红控阶段B：`red_runner.py`不再把登记门的`exit(1)`当成坏二进制。`WorldTests`在击杀成功时打印`RESULT`后执行`exit(1)`。旧判断见`run_code != 0`就整份重编，所以R2在当前原型上compile=180.736秒且`fallback=gates`；改后同一R2复用基线对象，compile=58.13秒，`fallback`为空，仍然`W6`命中。基线对象编译127.758秒。本机16GB，`--jobs`上限保持4，不要开到10。上次全量是2路，再加上这次误重编，墙钟会到数小时，CPU却只有一两核。预计修正后4路全量约70到100分钟，依据是World.swift快速编译约58秒、活动项约300个。输出`/private/tmp/balloon-red-full-current-20260928`，证据`data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/data/full-fast-current-20260928`。35份补丁应用失败仍算上下文过期，不是物理失败。Q82循环不要动。
 
+2026-09-28 14:54两件长任务都已结束，可以提交。红控续跑墙钟2951.4秒，337项里301项命中。35项补丁不能应用。RA21的HD2没有变红。Q82放气第2359段的12条种子约束全是`body:0/0`，挡板仍是`constraints`，回退没有执行。不要放宽回退条件，不要把这次红控写成全量通过。下一步由需求方决定：是重锚那35份补丁并查RA21，还是把Q82自身接触下的三角不可行另作处理。结口三角短门仍在未提交的`KnotNeckSeparationTests.swift`，应和这两份终点一起提交。
+
+2026-09-28 14:03红控第一次4路运行约61分钟后退出，没有`run-summary.json`。原因是计时表用第一条结果的字段当表头，补丁失败记录没有`fallback`字段，下一条成功记录写入时崩溃。当时只完成R3命中W13，R4是runner-error。已修正`write_timings`并用`--resume`接着跑，仍是`/private/tmp/balloon-red-full-current-20260928`。基线对象还在，不会整份重编。结束前仍然不要提交。
+
+2026-09-28 13:16在红控和Q82都还在跑时，开始了C2里已经有实现、但产品测试没覆盖的一块：默认`knotProtectedCap`下，结口三角不能进入对方的颈部或球身。新增`Tests/BalloonWorld2Tests/KnotNeckSeparationTests.swift`。真实round上，颈根到结口的重叠会被拒绝；结口对结口仍合法；再平移后，端点判定为相交，CCD分数小于1。短门1/1、0.204秒。原始`math/knot-neck-separation-short.log`。这不是App画面验收，也没有改G的阻尼、激活长度或贴住阻尼。橡皮筋连接`connect`不走这条共享气嘴掩码，永久绑定`bindForever`才走。F4的24段和Q82的LF12这次没有开。
+
+上述测试文件和日志还没有提交。红控结束前不要在本仓库做任何提交，包括这份启动说明。runner结束时核对commit，中途提交会让`P3-RED-FULL-CURRENT-20260928`作废。13:16时`progress.jsonl`只有2行，还没有`run-summary.json`。
+
 正式门保持不动：ω过渡宽度0.5；Q82的0.025只是研发警戒，不是正式门；LF3逐顶点0.02；LF12账本5%；Q82产品默认关闭；N4自动入口关闭；F4恢复阈值24以及「成功段把连续冻结计数清零」都不改。已提交起点种子回退仍要求种子约束为空，不要放宽。
 
 数学通过、真实动态通过、真实App画面通过分开判定。离屏提交不是App验收。
@@ -22,7 +30,15 @@
 
 `docs/handoff/cursor-startup-2026-09-28.md`和`docs/handoff/cursor-contingency-2026-09-27.md`里更早的任务清单已经过时。`CLAUDE.md`与`docs/development-guide.md`§2、§2.7仍是仓库规则。预计至少1小时的跑数不要轮询或守着；把命令交给需求方。agent不查询额度。
 
-## 现在有两件正在跑的事
+## 两件长任务已于2026-09-28 14:54结束
+
+红控续跑墙钟2951.4秒，337项命中301。35项补丁不能应用。RA21观察值`no-kill:HD2`。证据`data/full-fast-current-20260928`。不要写成全量通过。
+
+Q82任务`Q82-SEED-DETAIL-CYCLE-CONSTRAINTS-20260928`在放气第2359段失败。12条约束全是`body:0/0`，挡板`constraints`，可行比例0.804959，限制三角351。回退没有执行。日志`math/q82-notes-seed-detail-constraints-{progress,xctest}.log`和同名`vertices.json`。不要再开同一条24秒循环，也不要放宽「约束必须为空才回退」。
+
+下文「正在跑」的句子是开跑时的记录。接手时以本节和`PROJECT_STATUS.md`顶部为准。
+
+## 开跑时的记录
 
 任务`Q82-SEED-DETAIL-CYCLE-CONSTRAINTS-20260928`已由需求方在本机开跑。2026-09-28 12:28进度日志已有`Q82_CYCLE_BEGIN`（旧黏性、子步1、回退打开、notes），还没有`Q82_CYCLE_FAILED`或`Q82_CYCLE_END`。
 

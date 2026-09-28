@@ -1,0 +1,2 @@
+FAIL W38 path work along the certified path: the path rule on the certified leg must equal E(x0,W1)-E(x0,W0): 2.59764140099141e-07 vs 7.719532879815624e-07
+RESULT passed=0 failed=1 total=1

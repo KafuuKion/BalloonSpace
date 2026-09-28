@@ -1,0 +1,2 @@
+FAIL W73 orientation hold rebased on the gas variable mass: grab: (a) the hold must follow the updated masses: 72 pieces with stale weights, worst coefficient 0.7944400504625106, k_theta (0.7699365504606844, 0.7699365504606844)
+RESULT passed=0 failed=1 total=1

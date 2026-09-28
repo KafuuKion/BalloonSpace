@@ -1,0 +1,2 @@
+FAIL W37 polyline certificate for a slide past a convex corner: (h) a polyline whose later leg crosses the geometry at W1 must be rejected: nil, legs 3
+RESULT passed=0 failed=1 total=1

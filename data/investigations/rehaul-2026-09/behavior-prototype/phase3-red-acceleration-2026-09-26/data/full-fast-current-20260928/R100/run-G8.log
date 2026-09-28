@@ -1,0 +1,2 @@
+FAIL G8 hand ledger: events, moves and closure: move 1: dissipation -0.00013155327191493598 vs 0.00013155327191493598
+RESULT passed=0 failed=1 total=1

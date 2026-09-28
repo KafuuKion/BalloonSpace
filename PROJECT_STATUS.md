@@ -1,6 +1,14 @@
 # BalloonSpace 项目状态
 
-整体完成目标为BalloonSpace2.0.0发包，产物路径`build/BalloonSpace-2.0.0.app`。当前高难物理及产品循环是发版前置工作；完成它们不等于发版完成。2026-09-28 12:28起的接手入口是[agent启动提示词](docs/handoff/agent-startup-2026-09-28.md)。更早的[Cursor启动提示词](docs/handoff/cursor-startup-2026-09-28.md)任务清单已过时。最终发版需同时核对其余必需任务、2.x正常App权威循环、完整回归、明确披露并获批的未达项，以及版本化构建结果。需求方当前只要求收口已经开始的诊断，不要求在本次循环结束前展开LF12、新的24段冻结工况或2.0.0出包。
+整体完成目标为BalloonSpace2.0.0发包，产物路径`build/BalloonSpace-2.0.0.app`。当前高难物理及产品循环是发版前置工作；完成它们不等于发版完成。2026-09-28 12:28起的接手入口是[agent启动提示词](docs/handoff/agent-startup-2026-09-28.md)。更早的[Cursor启动提示词](docs/handoff/cursor-startup-2026-09-28.md)任务清单已过时。最终发版需同时核对其余必需任务、2.x正常App权威循环、完整回归、明确披露并获批的未达项，以及版本化构建结果。2026-09-28 14:54起，Q82约束归属循环和红控续跑都已结束，可以提交。不要再开同一条24秒循环。不要把红控301/337写成全量通过。
+
+2026-09-28 14:54红控续跑结束，任务`P3-RED-FULL-CURRENT-20260928`，commit `770b5e8`，`fast`、4路、`--resume`。墙钟2951.4秒。活动项337，命中301。35项是`World.swift`补丁对不上当前原型，观察值`runner-error`，不是物理回归。RA21补丁能应用，但登记门HD2没有变红，观察值`no-kill:HD2`。RZ1到RZ4没有补丁文件，未选入。原始证据`phase3-red-acceleration-2026-09-26/data/full-fast-current-20260928`。不要把301/337写成全量通过。
+
+2026-09-28 14:54Q82约束归属循环结束。放气第2359段仍是`seedTriangleInfeasible`，挡板`constraints`，12条约束全部是`body:0/0`，事件分数从0.116518到0.955810。限制三角351，可行比例0.804959。这是同一只球上的自身接触，不是窗口，也不是地面。已提交起点回退仍没有执行。Q82默认关闭，不是LF12。原始`math/q82-notes-seed-detail-constraints-progress.log`。
+
+2026-09-28 14:03红控第一次没有跑完。计时表字段不一致，在R3、R4之后崩溃。该次中断已由14:54的续跑覆盖。
+
+2026-09-28 13:16产品包新增结口三角短门：默认共享气嘴口径下，真实round的结口进入对方颈部会被拒绝，结口对结口仍合法，继续平移时CCD在端点之前检出。1/1、0.204秒。原始`phase3-product-integration-2026-09-27/math/knot-neck-separation-short.log`。
 
 2026-09-28 12:57红控多核：runner本来就能以`--jobs`并行，上限4是因为本机16GB、10核。上次全量是2路。另外，击杀成功时的`exit(1)`被当成坏二进制并整份重编。R2因此从compile 180.736秒降到58.13秒，登记门仍是W6。全量`P3-RED-FULL-CURRENT-20260928`用修正后的`fast`和`--jobs 4`，输出`/private/tmp/balloon-red-full-current-20260928`。35份World.swift补丁在当前原型上不能应用，那不是物理失败。Q82约束归属循环仍在跑，不要打断。细节见`docs/handoff/agent-startup-2026-09-28.md`。
 

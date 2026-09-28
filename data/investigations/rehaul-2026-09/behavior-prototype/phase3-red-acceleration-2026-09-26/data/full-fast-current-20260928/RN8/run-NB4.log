@@ -1,0 +1,2 @@
+FAIL NB4 outer work bookkeeping: merge chain t=0.004166666666666667: extendedOuterIterations 13 must be 20 (solves [5, 1, 1, 15, 21])
+RESULT passed=0 failed=1 total=1

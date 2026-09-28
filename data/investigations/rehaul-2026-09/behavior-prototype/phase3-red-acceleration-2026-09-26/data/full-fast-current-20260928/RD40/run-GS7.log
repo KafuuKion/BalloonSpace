@@ -1,0 +1,2 @@
+FAIL GS7 fixed standard and limit moles: halfAmbient archive round trip: fillRatio 1.0 -> 0.5208552165033808, n 0.649920007555822 -> 0.3385142262453666, fill 0.818680810849107 -> 0.5
+RESULT passed=0 failed=1 total=1

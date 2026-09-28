@@ -1,0 +1,2 @@
+FAIL G3 release continuity: per-vertex release continuity: ||dx||_M 0.00018127435026925638 (bound 5.517551181818774e-06), ||dv||_M 0.04350584406462153 (bound 0.0013242122836365057)
+RESULT passed=0 failed=1 total=1

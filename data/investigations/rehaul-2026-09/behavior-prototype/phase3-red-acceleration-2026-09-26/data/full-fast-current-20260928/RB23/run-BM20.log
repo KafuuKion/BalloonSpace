@@ -1,0 +1,2 @@
+FAIL BM20 rotation allowed leaves everything bitwise: allowed settings must build no hold and change nothing
+RESULT passed=0 failed=1 total=1

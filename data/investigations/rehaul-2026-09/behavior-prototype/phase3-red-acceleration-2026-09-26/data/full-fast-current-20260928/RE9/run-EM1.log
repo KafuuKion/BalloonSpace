@@ -1,0 +1,2 @@
+FAIL EM1 environment pressure ledger: EM1: the residual must shrink with the substeps: [0.00020540759134340535, 0.00020542315916605275, 0.00020543094412009283] (rows [(key: "dragDissipation", value: 1.0824172805745803e-09), (key: "massAccretionLoss", value: 5.812515474079587e-09), (key: "materialDissipation", value: 0.00020500939916868517), (key: "mediumChangeWork", value: 0.0002054387807806997)])
+RESULT passed=0 failed=1 total=1

@@ -1,0 +1,2 @@
+FAIL W57 friction frame order, seed and deferred pairs: frames must be in strictly ascending (owner, source, target) order: [1, 8, 0] [1, 0, 2]
+RESULT passed=0 failed=1 total=1

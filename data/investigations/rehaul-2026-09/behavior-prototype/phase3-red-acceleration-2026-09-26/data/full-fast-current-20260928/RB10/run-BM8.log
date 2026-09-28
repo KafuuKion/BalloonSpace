@@ -1,0 +1,2 @@
+FAIL BM8 boundary drag structure, pattern and end-point implicit speed: round: layout and drag coupling must be unchanged
+RESULT passed=0 failed=1 total=1

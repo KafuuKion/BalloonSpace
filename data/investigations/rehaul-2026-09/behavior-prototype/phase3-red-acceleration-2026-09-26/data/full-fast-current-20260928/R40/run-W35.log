@@ -1,0 +1,2 @@
+FAIL W35 deferred admission of a window without a legal history: gap 0.5h: admission at the first piece start must book E0: Optional(main.WorldPairEvent(time: 0.0, body: 0, external: 0, admitted: true, block: nil, energy: Optional(3.6134992270503875e-07))), booked 0.0
+RESULT passed=0 failed=1 total=1

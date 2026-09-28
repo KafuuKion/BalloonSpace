@@ -178,11 +178,14 @@ def run_one(row: dict[str, str], mode: str, out: Path, registry: Path, src: list
     return {"name": name, "mode": mode, "patch_target": changed[0], "named_gates": " ".join(gates), "observed": observed, "fallback": fallback, "compile_s": round(compile_s, 3), "run_s": round(run_s, 3), "total_s": round(time.monotonic() - start, 3), "status": status}
 
 
+TIMING_FIELDS = ["name", "mode", "patch_target", "named_gates", "observed", "fallback", "compile_s", "run_s", "total_s", "status"]
+
+
 def write_timings(path: Path, results: list[dict[str, object]]) -> None:
     if not results:
         return
     with path.open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(results[0]), delimiter="\t", lineterminator="\n")
+        writer = csv.DictWriter(handle, fieldnames=TIMING_FIELDS, delimiter="\t", lineterminator="\n", extrasaction="ignore")
         writer.writeheader()
         writer.writerows(sorted(results, key=lambda r: str(r["name"])))
 
@@ -318,7 +321,7 @@ def main() -> None:
                 folder = out / name
                 folder.mkdir(parents=True, exist_ok=True)
                 (folder / "runner-error.log").write_text(traceback.format_exc())
-                result = {"name": name, "mode": args.mode, "patch_target": "", "named_gates": row["预定变红的门"], "observed": "runner-error", "compile_s": 0.0, "run_s": 0.0, "total_s": 0.0, "status": "CHECK FAILED"}
+                result = {"name": name, "mode": args.mode, "patch_target": "", "named_gates": row["预定变红的门"], "observed": "runner-error", "fallback": "", "compile_s": 0.0, "run_s": 0.0, "total_s": 0.0, "status": "CHECK FAILED"}
             results.append(result)
             print(f"{result['name']}: compile={result['compile_s']}s run={result['run_s']}s observed={result['observed']} | {result['status']}", flush=True)
             with (out / "progress.jsonl").open("a") as handle:

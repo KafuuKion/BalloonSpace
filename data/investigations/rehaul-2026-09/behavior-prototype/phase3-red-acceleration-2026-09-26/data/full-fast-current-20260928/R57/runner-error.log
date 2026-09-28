@@ -1,0 +1,18 @@
+Traceback (most recent call last):
+  File "~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/math/red_runner.py", line 318, in main
+    result = future.result()
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 447, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/_base.py", line 396, in __get_result
+    raise self._exception
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/thread.py", line 86, in run
+    result = ctx.run(self.task)
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/concurrent/futures/thread.py", line 73, in run
+    return fn(*args, **kwargs)
+  File "~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/math/red_runner.py", line 118, in run_one
+    paths, changed = prepare(name, registry, folder)
+                     ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/math/red_runner.py", line 70, in prepare
+    raise RuntimeError(f"{name}: patch failed in {patch_time:.3f}s; see {dest / 'patch.log'}")
+RuntimeError: R57: patch failed in 0.024s; see /private/tmp/balloon-red-full-current-20260928/R57/patch.log

@@ -1,0 +1,2 @@
+FAIL G8 hand ledger: events, moves and closure: move 1: 0.00011680070463920509 vs 0.0004203975339271922
+RESULT passed=0 failed=1 total=1

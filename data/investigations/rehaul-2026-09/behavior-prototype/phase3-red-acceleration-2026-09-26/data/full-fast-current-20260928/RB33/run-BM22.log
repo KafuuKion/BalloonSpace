@@ -1,0 +1,2 @@
+FAIL BM22 rigid-rotation drag: D_w: FD 0.6398656301828578, closed q 0.06027344230315671, 2D identity 0.06027344230315577
+RESULT passed=0 failed=1 total=1

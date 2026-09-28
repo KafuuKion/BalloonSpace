@@ -1,0 +1,2 @@
+FAIL GSD5ms two same-layer targets share one source flux: both targets must receive the cone and their total force must stay within one source flux: [0.07754408599013804, 0.04016965306855648] / 0.004166666666666667 vs 0.3274161242007852
+RESULT passed=0 failed=1 total=1

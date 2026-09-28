@@ -1,6 +1,8 @@
 # 2.x产品桥与C2/G、Q80集成检查点（2026-09-27）
 
-2026-09-28 12:28运行已开始，任务标识`Q82-SEED-DETAIL-CYCLE-CONSTRAINTS-20260928`。目的是用当前失败行重跑与`q82-notes-seed-detail-cycle`相同的旧黏性notes 24秒循环，读出放气尾段12条种子约束的归属。构建含commit `1d537b5`的约束摘要，记录提交`3b6a53e`，`P3LF_Q82_CYCLE_TRIANGLE_SEED_RETRY=1`，不打开客观材料阻尼，子步1，形状notes。12:28进度日志已有`Q82_CYCLE_BEGIN`，尚无终点。预计约2小时，依据是同一循环上次失败墙钟6777.025秒。不要打断，不要提交下面三份正在写入的文件。完成后看`Q82_CYCLE_END`或`Q82_CYCLE_FAILED`，失败行应含`seedConstraintSummary=`。结果用任务标识、执行时commit、开始和结束时间识别。一行命令：
+2026-09-28 14:54约束归属循环已结束。放气第2359段12条种子约束全是`body:0/0`，挡板`constraints`，回退未执行。可行比例0.804959，限制三角351。原始`math/q82-notes-seed-detail-constraints-progress.log`。
+
+2026-09-28 12:28曾启动任务`Q82-SEED-DETAIL-CYCLE-CONSTRAINTS-20260928`。目的、命令和当时「尚无终点」的说法见下面保留的一行命令。终点是放气第2359段失败，12条约束全是`body:0/0`，见上一段。
 
 `cd ~/Documents/Dev/BalloonSpace && P3LF_Q82_FULL_CYCLE=1 P3LF_Q82_CYCLE_SHAPE=notes P3LF_Q82_CYCLE_SUBSTEPS=1 P3LF_Q82_CYCLE_TRIANGLE_SEED_RETRY=1 P3LF_NECK_ASSETS=~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/assets P3LF_Q82_CYCLE_LOG="$PWD/data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/math/q82-notes-seed-detail-constraints-progress.log" P3LF_Q82_CYCLE_VERTEX_LOG="$PWD/data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/math/q82-notes-seed-detail-constraints-vertices.json" CLANG_MODULE_CACHE_PATH=/private/tmp/balloon-q82-seed-constraints-clang SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/balloon-q82-seed-constraints-spm swift test --disable-sandbox --jobs 4 --scratch-path /private/tmp/balloon-q82-seed-constraints-20260928 --filter WorldLocalFillIntegrationTests/testQ82ExternalFullCycleWhenRequested > data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/math/q82-notes-seed-detail-constraints-xctest.log 2>&1`
 

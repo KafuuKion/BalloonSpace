@@ -1,0 +1,2 @@
+FAIL BM18 orientation Huber rows and coefficients: body 1 rows must sit on body 1's island DOFs
+RESULT passed=0 failed=1 total=1

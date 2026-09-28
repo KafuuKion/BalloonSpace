@@ -1,0 +1,2 @@
+FAIL HD7 rigid-mode hold after a retreat (Q77): HD7 (e): crush retreat after crushDelay with a hold: frames 375 / 375, hold nil, first hold piece -1
+RESULT passed=0 failed=1 total=1
