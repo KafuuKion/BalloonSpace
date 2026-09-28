@@ -1,5 +1,7 @@
 # 2.x产品桥与C2/G、Q80集成检查点（2026-09-27）
 
+2026-09-28N4真实round可选用`P3_N4_LAYOUT=staggered`。上窗和下窗各占半高，中间留1mm竖缝，因此继续内移也不会让两扇窗口的矩形相交；默认`aligned`仍是原先的等高双窗。几何短门确认内移0.16m时等高窗口相交，错开窗口在0.16m与0.20m都不相交。真实round错开布局、6mm/帧、2帧全部提交，测试1.336秒，`windowsIntersect=false`，两边进入深度0、角落包含0，接触从只有窗口10变成10和20，Q79/F2/F3/F4均为0。不能据此称持续受载、F3重接触或24段F4。原始`math/n4-stagger-6mm-2frame-{progress,xctest}.log`。自动入口仍关。
+
 2026-09-28Q82种子诊断短门已通过，尚未重跑真实放气尾段。`testQ82CommittedSeedRetryStartsNewtonFromFeasibleMesh`1/1、0.477秒：默认路径`seedTriangleInfeasible`，`seedConstraints=0`，`seedScale=0.4977122199342696`，`seedTriangle=8`，`seedRetryBlock=disabled`；显式回退路径`converged`且回退1次。失败记录现在带直线可行比例、限制三角和回退挡板，挡板只可能是`disabled`、`noLocalFill`、`groupedSeed`、`constraints`或`committedStartIllegal`。真实notes放气第2359段的旧二进制日志没有这些字段，不能据此判断回退为何没发生。完整循环、账本和画面都未因这次短门改变。原始`math/q82-seed-retry-triangle-detail-short.log`。Q82默认关闭。
 
 2026-09-28Q82显式二次面积求根的跨形状短门已通过：`testQ82QuadraticTriangleAreaRootMatchesReferenceWhenRequested`加载颈部链七形状资产，对均匀区域fill近0、0.5、近1以及一组非均匀状态和低中高目标面积比较原二分与二次面积二分；两路都满足面积包络、相对残差≤1e-12，三角fill和全局平移差≤2e-10。XCTest1/1、15.073秒，原始`math/q82-quadratic-root-equivalence-short.log`。连同首段事件功等价和约6.26倍斜率CPU改善，可作为继续优化的短证据；仍未覆盖真实60段开关开启后的长轨迹或所有夹点组合，默认不开。N4双窗17.5mm/帧向内8帧不交错长门`N4_REAL_END committedFrames=8 requestedFrames=8`，XCTest1/1、7953.219秒，末帧26个物理段、额外F1拆分36次、Q79/F2/F3/F4均0、两窗接触ID保持10/20；输入窗末帧间隙4.522493mm。旧二进制没记录新增边进入深度/窗口角落包含，测试仅保证提交及有限几何读回，不能记作严格无穿透、F2/F3/F4产品通过。原始`math/n4-real-round-17p5mm-no-overlap-retry-{progress,xctest}.log`。与20mm夹具窗口自身交错且触发F2/F3的结果分开解释；下次若要测默认F4，需设计有冻结持续24个已提交段且输入窗口本身不交错的真实工况。

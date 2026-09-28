@@ -1,0 +1,40 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+[0/1] Planning build
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Compiling BalloonWorld2Tests N4RealRoundStressDiagnosticTests.swift
+[4/5] Emitting module BalloonWorld2Tests
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (1.96s)
+Test Suite 'Selected tests' started at 2026-09-28 09:46:48.013.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-28 09:46:48.014.
+Test Suite 'N4RealRoundStressDiagnosticTests' started at 2026-09-28 09:46:48.014.
+Test Case '-[BalloonWorld2Tests.N4RealRoundStressDiagnosticTests testMovingWindowsAgainstRealRoundWhenRequested]' started.
+Test Case '-[BalloonWorld2Tests.N4RealRoundStressDiagnosticTests testMovingWindowsAgainstRealRoundWhenRequested]' passed (1.336 seconds).
+Test Case '-[BalloonWorld2Tests.N4RealRoundStressDiagnosticTests testRectangularEdgePenetrationDiagnosticCatchesCrossingWithoutInsideEndpoints]' started.
+Test Case '-[BalloonWorld2Tests.N4RealRoundStressDiagnosticTests testRectangularEdgePenetrationDiagnosticCatchesCrossingWithoutInsideEndpoints]' passed (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.N4RealRoundStressDiagnosticTests testRectangularWindowFullyInsideSkinIsDetected]' started.
+Test Case '-[BalloonWorld2Tests.N4RealRoundStressDiagnosticTests testRectangularWindowFullyInsideSkinIsDetected]' passed (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.N4RealRoundStressDiagnosticTests testRoundScheduleIncludesDeepestPositionHold]' started.
+Test Case '-[BalloonWorld2Tests.N4RealRoundStressDiagnosticTests testRoundScheduleIncludesDeepestPositionHold]' passed (0.001 seconds).
+Test Case '-[BalloonWorld2Tests.N4RealRoundStressDiagnosticTests testStaggeredWindowsRemainDisjointWhenAlignedWindowsCross]' started.
+Test Case '-[BalloonWorld2Tests.N4RealRoundStressDiagnosticTests testStaggeredWindowsRemainDisjointWhenAlignedWindowsCross]' passed (0.000 seconds).
+Test Suite 'N4RealRoundStressDiagnosticTests' passed at 2026-09-28 09:46:49.353.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 1.338 (1.339) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-28 09:46:49.353.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 1.338 (1.339) seconds
+Test Suite 'Selected tests' passed at 2026-09-28 09:46:49.353.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 1.338 (1.341) seconds
+N4_REAL_BEGIN layout=staggered stepMM=6.0 frameCount=2 holdFrames=0 returnFrames=0 requestedFrames=2 maxSqueeze=100 retreat=false
+N4_REAL frame=1 phase=inward result=committed windowsIntersect=false segments=1 splits=0 extraF1=0 q79Retries=0 f2FrozenIslands=0 f4Recoveries=0 windowDeferrals=0 bounded=0 contacts=[10] sampledWindowSDFmm=[10:0.005268757831498189,20:5.9705070873351715] edgeInteriorDepthMM=[10:0.0,20:0.0] containedWindowCorners=[10:0,20:0] centroid=Vector2(x: 0.27052535675645145, y: -0.26646781253890833)
+N4_REAL frame=2 phase=inward result=committed windowsIntersect=false segments=1 splits=0 extraF1=0 q79Retries=0 f2FrozenIslands=0 f4Recoveries=0 windowDeferrals=0 bounded=0 contacts=[10, 20] sampledWindowSDFmm=[10:0.004465187400787968,20:1.4078706543233788] edgeInteriorDepthMM=[10:0.0,20:0.0] containedWindowCorners=[10:0,20:0] centroid=Vector2(x: 0.27289207333407495, y: -0.2664094299938976)
+N4_REAL_END committedFrames=2 requestedFrames=2
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

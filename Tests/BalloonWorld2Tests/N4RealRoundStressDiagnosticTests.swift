@@ -10,8 +10,52 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
             + (0..<returnFrames).map { frameCount - $0 - 1 }
     }
 
+    /// Full-height windows share one vertical span, so a deep inward shift makes their rectangles cross.
+    /// Staggered windows split that span and keep a 1mm horizontal seam, so the same shift cannot make them intersect.
+    private enum N4WindowLayout: String {
+        case aligned
+        case staggered
+    }
+
+    private static func windowFrames(layout: N4WindowLayout, left: Double, right: Double,
+                                     bottom: Double, top: Double, shift: Double) -> (left: BoardRect, right: BoardRect) {
+        switch layout {
+        case .aligned:
+            return (BoardRect(x: left - 0.042 + shift, y: bottom, width: 0.04, height: top - bottom),
+                    BoardRect(x: right + 0.002 - shift, y: bottom, width: 0.04, height: top - bottom))
+        case .staggered:
+            let seam = 0.001
+            let mid = (bottom + top) / 2
+            let upperY = mid + seam / 2
+            return (BoardRect(x: left - 0.042 + shift, y: upperY, width: 0.04, height: top - upperY),
+                    BoardRect(x: right + 0.002 - shift, y: bottom, width: 0.04,
+                              height: mid - seam / 2 - bottom))
+        }
+    }
+
+    private static func axisAlignedRectsIntersect(_ a: BoardRect, _ b: BoardRect) -> Bool {
+        a.minX < b.maxX && b.minX < a.maxX && a.minY < b.maxY && b.minY < a.maxY
+    }
+
     func testRoundScheduleIncludesDeepestPositionHold() {
         XCTAssertEqual(Self.roundSchedule(frameCount: 2, holdFrames: 3, returnFrames: 2), [1, 2, 2, 2, 2, 1, 0])
+    }
+
+    func testStaggeredWindowsRemainDisjointWhenAlignedWindowsCross() {
+        let left = -0.14, right = 0.14, bottom = -0.16, top = 0.16
+        let crossing = 0.16
+        let aligned = Self.windowFrames(layout: .aligned, left: left, right: right,
+                                        bottom: bottom, top: top, shift: crossing)
+        let staggered = Self.windowFrames(layout: .staggered, left: left, right: right,
+                                          bottom: bottom, top: top, shift: crossing)
+        let passed = Self.windowFrames(layout: .staggered, left: left, right: right,
+                                       bottom: bottom, top: top, shift: 0.20)
+        XCTAssertTrue(Self.axisAlignedRectsIntersect(aligned.left, aligned.right))
+        XCTAssertFalse(Self.axisAlignedRectsIntersect(staggered.left, staggered.right))
+        XCTAssertFalse(Self.axisAlignedRectsIntersect(passed.left, passed.right))
+        XCTAssertEqual(staggered.left.minY - staggered.right.maxY, 0.001, accuracy: 1e-12)
+        XCTAssertGreaterThan(staggered.left.height, 0)
+        XCTAssertGreaterThan(staggered.right.height, 0)
     }
 
     /// Exact maximum depth of a straight boundary edge inside an axis-aligned rectangle.
@@ -113,6 +157,8 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
         guard (0...30).contains(holdFrames) else {
             return XCTFail("P3_N4_HOLD_FRAMES must be 0...30")
         }
+        let layout = N4WindowLayout(rawValue: ProcessInfo.processInfo.environment["P3_N4_LAYOUT"] ?? "aligned")
+        guard let layout else { return XCTFail("P3_N4_LAYOUT must be aligned or staggered") }
         let schedule = Self.roundSchedule(frameCount: frameCount, holdFrames: holdFrames, returnFrames: returnFrames)
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
@@ -127,8 +173,10 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
         let right = try XCTUnwrap(outline.map(\.x).max())
         let bottom = try XCTUnwrap(outline.map(\.y).min()) - 0.02
         let top = try XCTUnwrap(outline.map(\.y).max()) + 0.02
-        let initialLeft = BoardRect(x: left - 0.042, y: bottom, width: 0.04, height: top - bottom)
-        let initialRight = BoardRect(x: right + 0.002, y: bottom, width: 0.04, height: top - bottom)
+        let initial = Self.windowFrames(layout: layout, left: left, right: right,
+                                        bottom: bottom, top: top, shift: 0)
+        let initialLeft = initial.left
+        let initialRight = initial.right
         let scene = try World2FixedScene(bodies: [.init(id: 73, asset: asset)], settings: settings,
                                         obstacles: ObstacleSnapshot(windows: [
                                             WindowObstacle(id: 10, frame: initialLeft),
@@ -145,7 +193,7 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
             handle?.write(Data((line + "\n").utf8))
             handle?.synchronizeFile()
         }
-        record("N4_REAL_BEGIN stepMM=\(stepMillimeters) frameCount=\(frameCount) holdFrames=\(holdFrames) returnFrames=\(returnFrames) requestedFrames=\(schedule.count) maxSqueeze=100 retreat=false")
+        record("N4_REAL_BEGIN layout=\(layout.rawValue) stepMM=\(stepMillimeters) frameCount=\(frameCount) holdFrames=\(holdFrames) returnFrames=\(returnFrames) requestedFrames=\(schedule.count) maxSqueeze=100 retreat=false")
         var previousLeft = initialLeft
         var previousRight = initialRight
         var successCount = 0
@@ -154,10 +202,11 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
             let phase = frameIndex <= frameCount ? "inward"
                 : frameIndex <= frameCount + holdFrames ? "hold" : "return"
             let shift = Double(inwardIndex) * stepMillimeters / 1000.0
-            let currentLeft = BoardRect(x: initialLeft.minX + shift, y: bottom,
-                                        width: initialLeft.width, height: initialLeft.height)
-            let currentRight = BoardRect(x: initialRight.minX - shift, y: bottom,
-                                         width: initialRight.width, height: initialRight.height)
+            let current = Self.windowFrames(layout: layout, left: left, right: right,
+                                            bottom: bottom, top: top, shift: shift)
+            let currentLeft = current.left
+            let currentRight = current.right
+            let windowsIntersect = Self.axisAlignedRectsIntersect(currentLeft, currentRight)
             let before = scene.snapshot()
             do {
                 let frame = try scene.step(realElapsed: 1.0 / 240.0,
@@ -190,7 +239,7 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
                 let containedWindowCorners = [(10, currentLeft), (20, currentRight)].map { pair in
                     "\(pair.0):\(Self.containedWindowCorners(pair.1, boundary: boundary))"
                 }.joined(separator: ",")
-                record("N4_REAL frame=\(frameIndex) phase=\(phase) result=committed segments=\(frame.committedSegments) splits=\(frame.splitCount) extraF1=\(frame.extraF1Segments) q79Retries=\(frame.seedDeferralRetries) f2FrozenIslands=\(frame.frozenIslandCount) f4Recoveries=\(frame.recoveryCount) windowDeferrals=\(frame.windowAdmittedToDeferredTransitions) bounded=\(frame.boundedCommits.count) contacts=\(contacts.sorted()) sampledWindowSDFmm=[\(sampledWindowSDFMillimeters)] edgeInteriorDepthMM=[\(edgeInteriorDepthMillimeters)] containedWindowCorners=[\(containedWindowCorners)] centroid=\(frame.bodies[0].massCentroid)")
+                record("N4_REAL frame=\(frameIndex) phase=\(phase) result=committed windowsIntersect=\(windowsIntersect) segments=\(frame.committedSegments) splits=\(frame.splitCount) extraF1=\(frame.extraF1Segments) q79Retries=\(frame.seedDeferralRetries) f2FrozenIslands=\(frame.frozenIslandCount) f4Recoveries=\(frame.recoveryCount) windowDeferrals=\(frame.windowAdmittedToDeferredTransitions) bounded=\(frame.boundedCommits.count) contacts=\(contacts.sorted()) sampledWindowSDFmm=[\(sampledWindowSDFMillimeters)] edgeInteriorDepthMM=[\(edgeInteriorDepthMillimeters)] containedWindowCorners=[\(containedWindowCorners)] centroid=\(frame.bodies[0].massCentroid)")
                 successCount += 1
                 previousLeft = currentLeft
                 previousRight = currentRight
