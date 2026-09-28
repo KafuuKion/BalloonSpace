@@ -1580,6 +1580,12 @@ struct WorldFrozenSegment {
     var windowRectanglesEnd: [WindowRectangle] = []
     var seedRounds: Int = 0
     var seedConstraints: [WorldSeedConstraint] = []
+    /// Q82 seed diagnosis. Scale is the largest straight-line fraction of x0 to z that keeps material triangles feasible.
+    var seedTriangleScale: Double = 1
+    var seedLimitingBody: Int = -1
+    var seedLimitingTriangle: Int = -1
+    /// Why the committed-start retry did not replace this seed. Empty when the failure is not a triangle seed.
+    var seedRetryBlock: String = ""
     var failingEvent: WorldSeedConstraint?
     var seedCertificate: WorldSeedInfeasibilityCertificate?
     /// Failures after Newton only: the solved end state x and the solver polyline (seed z, then the accepted Newton
@@ -4329,6 +4335,10 @@ struct World {
         var constraints: [WorldSeedConstraint]
         var failingEvent: WorldSeedConstraint?
         var certificate: WorldSeedInfeasibilityCertificate? = nil
+        /// Straight-line feasibility of x0 to the rejected seed. 1 means no material triangle limited the step.
+        var triangleScale: Double = 1
+        var limitingBody: Int = -1
+        var limitingTriangle: Int = -1
     }
 
     /// Feasible Newton start z for the segment (x0, W0) -> (., W1): starts at y; while the space-time CCD of
@@ -4394,8 +4404,13 @@ struct World {
             guard let event = earliestSpaceTimeEvent(layout: layout, positions: path.positions, displacements: path.displacements, external: w0) else {
                 for k in layout.bodyIndices.indices {
                     let displacement = zip(z[k], x0[k]).map { $0 - $1 }
-                    if bodies[layout.bodyIndices[k]].kernel.feasiblePredictionScale(positions: x0[k], displacements: displacement) < 1.0 {
-                        return SeedOutcome(z: nil, reason: .seedTriangleInfeasible, rounds: round, constraints: constraints, failingEvent: nil)
+                    let limit = bodies[layout.bodyIndices[k]].kernel.limitingFeasiblePrediction(
+                        positions: x0[k], displacements: displacement)
+                    if limit.scale < 1.0 {
+                        return SeedOutcome(z: nil, reason: .seedTriangleInfeasible, rounds: round,
+                                            constraints: constraints, failingEvent: nil,
+                                            triangleScale: limit.scale, limitingBody: layout.bodyIndices[k],
+                                            limitingTriangle: limit.triangle)
                     }
                 }
                 return SeedOutcome(z: z, reason: .converged, rounds: round, constraints: constraints, failingEvent: nil)
@@ -5538,6 +5553,10 @@ struct World {
         var seedRounds = 0
         var q82TriangleSeedRetriedFromCommittedStart = false
         var seedConstraints: [WorldSeedConstraint] = []
+        var seedTriangleScale = 1.0
+        var seedLimitingBody = -1
+        var seedLimitingTriangle = -1
+        var seedRetryBlock = ""
         var seedCertificate: WorldSeedInfeasibilityCertificate?
         func failure(_ reason: WorldStopReason, iterate: [[Vec2]], event: WorldSeedConstraint?) -> SegmentOutcome {
             var record = frozen(inertialTarget: y, initialIterate: iterate, h: h)
@@ -5549,6 +5568,10 @@ struct World {
             record.windowRectanglesEnd = configuration.windows.map { $0.rectangle(at: t1) }
             record.seedRounds = seedRounds
             record.seedConstraints = seedConstraints
+            record.seedTriangleScale = seedTriangleScale
+            record.seedLimitingBody = seedLimitingBody
+            record.seedLimitingTriangle = seedLimitingTriangle
+            record.seedRetryBlock = seedRetryBlock
             record.failingEvent = event
             record.seedCertificate = seedCertificate
             record.inputFills = trial.bodies.map(\.kernel.fill)
@@ -5576,6 +5599,9 @@ struct World {
             seedRounds = seed.rounds
             seedConstraints = seed.constraints
             seedCertificate = seed.certificate
+            seedTriangleScale = seed.triangleScale
+            seedLimitingBody = seed.limitingBody
+            seedLimitingTriangle = seed.limitingTriangle
             #if BALLOON_PRODUCT_LOCAL_FILL
             let q82CommittedSeedRetry = trial.configuration.q82TriangleSeedRetryFromCommittedStart
                 && trial.localFills.contains(where: { $0 != nil })
@@ -5583,8 +5609,22 @@ struct World {
                 && seed.reason == .seedTriangleInfeasible
                 && seed.constraints.isEmpty
                 && trial.endStateViolation(x0, external: frames1) == nil
+            if seed.reason == .seedTriangleInfeasible && !q82CommittedSeedRetry {
+                if !trial.configuration.q82TriangleSeedRetryFromCommittedStart {
+                    seedRetryBlock = "disabled"
+                } else if !trial.localFills.contains(where: { $0 != nil }) {
+                    seedRetryBlock = "noLocalFill"
+                } else if grouped != nil {
+                    seedRetryBlock = "groupedSeed"
+                } else if !seed.constraints.isEmpty {
+                    seedRetryBlock = "constraints"
+                } else {
+                    seedRetryBlock = "committedStartIllegal"
+                }
+            }
             #else
             let q82CommittedSeedRetry = false
+            if seed.reason == .seedTriangleInfeasible { seedRetryBlock = "disabled" }
             #endif
             if let found = seed.z {
                 z = found

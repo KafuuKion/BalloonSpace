@@ -36,8 +36,13 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
         }
         let original = try run(retry: false)
         let candidate = try run(retry: true)
-        print("Q82_SEED_RETRY_SHORT original=\(original.stopReason) candidate=\(candidate.stopReason) retries=\(candidate.segments.filter(\.q82TriangleSeedRetriedFromCommittedStart).count)")
+        let blocked = try XCTUnwrap(original.failure)
+        print("Q82_SEED_RETRY_SHORT original=\(original.stopReason) candidate=\(candidate.stopReason) retries=\(candidate.segments.filter(\.q82TriangleSeedRetriedFromCommittedStart).count) seedScale=\(blocked.seedTriangleScale) seedTriangle=\(blocked.seedLimitingTriangle) seedConstraints=\(blocked.seedConstraints.count) seedRetryBlock=\(blocked.seedRetryBlock)")
         XCTAssertEqual(original.stopReason, .seedTriangleInfeasible)
+        XCTAssertTrue(blocked.seedConstraints.isEmpty)
+        XCTAssertLessThan(blocked.seedTriangleScale, 1)
+        XCTAssertGreaterThanOrEqual(blocked.seedLimitingTriangle, 0)
+        XCTAssertEqual(blocked.seedRetryBlock, "disabled")
         XCTAssertTrue(candidate.stopReason.isSuccess)
         XCTAssertEqual(candidate.segments.filter(\.q82TriangleSeedRetriedFromCommittedStart).count, 1)
     }
@@ -1408,7 +1413,7 @@ final class WorldLocalFillIntegrationTests: XCTestCase {
                     if case .failed(let failure) = outcome {
                         let committedMoles = world.gas.cell(0)?.moles ?? .nan
                         let committedFills = world.localFills[0]?.state.fill ?? []
-                        record("Q82_CYCLE_FAILED phase=\(phase) piece=\(piece + 1) substeps=\(substeps) reason=\(failure.reason.rawValue) localFillDetail=\(failure.localFillDetail ?? "none") outer=\(failure.outerIterations) seedRounds=\(failure.seedRounds) seedConstraints=\(failure.seedConstraints.count) startMoles=\(committedMoles) regionMin=\(committedFills.min() ?? .nan) regionMax=\(committedFills.max() ?? .nan) failedIslands=\(failure.failedIslands) inputMoles=\(failure.inputMoles) failingEvent=\(String(describing: failure.failingEvent))")
+                        record("Q82_CYCLE_FAILED phase=\(phase) piece=\(piece + 1) substeps=\(substeps) reason=\(failure.reason.rawValue) localFillDetail=\(failure.localFillDetail ?? "none") outer=\(failure.outerIterations) seedRounds=\(failure.seedRounds) seedConstraints=\(failure.seedConstraints.count) seedScale=\(failure.seedTriangleScale) seedBody=\(failure.seedLimitingBody) seedTriangle=\(failure.seedLimitingTriangle) seedRetryBlock=\(failure.seedRetryBlock) startMoles=\(committedMoles) regionMin=\(committedFills.min() ?? .nan) regionMax=\(committedFills.max() ?? .nan) failedIslands=\(failure.failedIslands) inputMoles=\(failure.inputMoles) failingEvent=\(String(describing: failure.failingEvent))")
                     } else {
                         record("Q82_CYCLE_FAILED phase=\(phase) piece=\(piece + 1) substeps=\(substeps) reason=unknown")
                     }

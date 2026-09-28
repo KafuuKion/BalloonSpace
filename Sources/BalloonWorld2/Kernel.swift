@@ -3926,18 +3926,26 @@ public struct Kernel: Sendable {
     }
 
     func feasiblePredictionScale(positions: [Vec2], displacements: [Vec2]) -> Double {
+        limitingFeasiblePrediction(positions: positions, displacements: displacements).scale
+    }
+
+    /// Same minimum as `feasiblePredictionScale`, plus the first material triangle that attains it.
+    func limitingFeasiblePrediction(positions: [Vec2], displacements: [Vec2]) -> (scale: Double, triangle: Int) {
         var scale = 1.0
-        for triangle in materialTriangles {
-            let points = triangle.indices.map { positions[$0] }
-            let deltas = triangle.indices.map { displacements[$0] }
-            scale = min(scale, FeasibleAreaStep.scale(
-                positions: points,
-                displacements: deltas,
+        var triangleIndex = -1
+        for (index, triangle) in materialTriangles.enumerated() {
+            let local = FeasibleAreaStep.scale(
+                positions: triangle.indices.map { positions[$0] },
+                displacements: triangle.indices.map { displacements[$0] },
                 orientationSign: triangle.orientationSign,
                 minimumOrientedArea: triangle.minimumOrientedArea
-            ))
+            )
+            if local < scale {
+                scale = local
+                triangleIndex = index
+            }
         }
-        return scale
+        return (scale, triangleIndex)
     }
 
     private func feasibleConstraintScale(movedIndices: [Int], displacements: [Vec2], affectedTriangles: [Int]) -> Double {
