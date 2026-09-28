@@ -170,6 +170,7 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
         let frameCount = ProcessInfo.processInfo.environment["P3_N4_FRAMES"].flatMap(Int.init) ?? 16
         let returnFrames = ProcessInfo.processInfo.environment["P3_N4_RETURN_FRAMES"].flatMap(Int.init) ?? 0
         let holdFrames = ProcessInfo.processInfo.environment["P3_N4_HOLD_FRAMES"].flatMap(Int.init) ?? 0
+        let creepMillimeters = ProcessInfo.processInfo.environment["P3_N4_CREEP_MM"].flatMap(Double.init) ?? 0
         guard stepMillimeters.isFinite, (0.1...160).contains(stepMillimeters), (1...30).contains(frameCount) else {
             return XCTFail("P3_N4_STEP_MM must be 0.1...160 and P3_N4_FRAMES must be 1...30")
         }
@@ -178,6 +179,9 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
         }
         guard (0...30).contains(holdFrames) else {
             return XCTFail("P3_N4_HOLD_FRAMES must be 0...30")
+        }
+        guard creepMillimeters.isFinite, (0...20).contains(creepMillimeters) else {
+            return XCTFail("P3_N4_CREEP_MM must be 0...20")
         }
         let layout = N4WindowLayout(rawValue: ProcessInfo.processInfo.environment["P3_N4_LAYOUT"] ?? "aligned")
         guard let layout else { return XCTFail("P3_N4_LAYOUT must be aligned, staggered or lid") }
@@ -218,7 +222,7 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
             handle?.write(Data((line + "\n").utf8))
             handle?.synchronizeFile()
         }
-        record("N4_REAL_BEGIN layout=\(layout.rawValue) ground=\(groundEnabled) stepMM=\(stepMillimeters) frameCount=\(frameCount) holdFrames=\(holdFrames) returnFrames=\(returnFrames) requestedFrames=\(schedule.count) maxSqueeze=100 retreat=false")
+        record("N4_REAL_BEGIN layout=\(layout.rawValue) ground=\(groundEnabled) stepMM=\(stepMillimeters) creepMM=\(creepMillimeters) frameCount=\(frameCount) holdFrames=\(holdFrames) returnFrames=\(returnFrames) requestedFrames=\(schedule.count) maxSqueeze=100 retreat=false")
         var previousLeft = initialLeft
         var previousRight = initialRight
         var successCount = 0
@@ -226,7 +230,8 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
             let frameIndex = offset + 1
             let phase = frameIndex <= frameCount ? "inward"
                 : frameIndex <= frameCount + holdFrames ? "hold" : "return"
-            let shift = Double(inwardIndex) * stepMillimeters / 1000.0
+            let shift = (Double(inwardIndex) * stepMillimeters
+                         + (phase == "hold" ? Double(frameIndex - frameCount) * creepMillimeters : 0)) / 1000.0
             let current = Self.windowFrames(layout: layout, left: left, right: right,
                                             bottom: bottom, top: top, shift: shift)
             let currentLeft = current.left
