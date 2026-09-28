@@ -1,0 +1,38 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+[0/1] Planning build
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Compiling BalloonWorld2Tests N4RealRoundStressDiagnosticTests.swift
+[4/5] Emitting module BalloonWorld2Tests
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (2.03s)
+Test Suite 'Selected tests' started at 2026-09-28 11:31:41.806.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-28 11:31:41.808.
+Test Suite 'N4RealRoundStressDiagnosticTests' started at 2026-09-28 11:31:41.808.
+Test Case '-[BalloonWorld2Tests.N4RealRoundStressDiagnosticTests testMovingWindowsAgainstRealRoundWhenRequested]' started.
+N4_REAL_BEGIN layout=lid ground=true stepMM=160.0 creepMM=0.0 frameCount=2 holdFrames=0 returnFrames=2 settleFrames=1 reapproachFrames=3 reapproachMM=30.0 requestedFrames=8 maxSqueeze=100 retreat=false
+N4_REAL frame=1 phase=inward result=committed windowsIntersect=false xSeparationMM=1.0000000000000009 segments=17 splits=16 extraF1=18 q79Retries=0 f2FrozenIslands=0 consecutiveFreeze=0 admittedWindows=2 windowPairs=[admitted:clear,admitted:clear] f4Recoveries=0 windowDeferrals=0 bounded=0 contacts=[10, 20] sampledWindowSDFmm=[10:0.00020830461282955737,20:0.0002259150796088405] edgeInteriorDepthMM=[10:0.0,20:0.0] containedWindowCorners=[10:0,20:0] centroid=Vector2(x: 0.2694650252499757, y: -0.31390039490409544)
+N4_REAL frame=2 phase=inward result=committed windowsIntersect=false xSeparationMM=1.0000000000000009 segments=12 splits=11 extraF1=10 q79Retries=0 f2FrozenIslands=1 consecutiveFreeze=0 admittedWindows=0 windowPairs=[deferred:boundariesIntersect,deferred:boundariesIntersect] f4Recoveries=0 windowDeferrals=2 bounded=0 contacts=[] sampledWindowSDFmm=[10:-5.791745016088868,20:-5.856931424030071] edgeInteriorDepthMM=[10:7.2308269140635115,20:7.375972172625857] containedWindowCorners=[10:3,20:3] centroid=Vector2(x: 0.2694511450874477, y: -0.34153602074133455)
+N4_REAL frame=3 phase=return result=committed windowsIntersect=false xSeparationMM=1.0000000000000009 segments=1 splits=0 extraF1=0 q79Retries=0 f2FrozenIslands=0 consecutiveFreeze=0 admittedWindows=0 windowPairs=[deferred:boundariesIntersect,deferred:boundariesIntersect] f4Recoveries=0 windowDeferrals=0 bounded=0 contacts=[] sampledWindowSDFmm=[10:-24.939695397435354,20:-24.87483322392348] edgeInteriorDepthMM=[10:24.999999999999993,20:24.999999999999993] containedWindowCorners=[10:1,20:1] centroid=Vector2(x: 0.26939549595406814, y: -0.33340739947130493)
+N4_REAL frame=4 phase=return result=committed windowsIntersect=false xSeparationMM=1.0000000000000009 segments=1 splits=0 extraF1=0 q79Retries=0 f2FrozenIslands=0 consecutiveFreeze=0 admittedWindows=0 windowPairs=[deferred:clear,deferred:clear] f4Recoveries=0 windowDeferrals=0 bounded=0 contacts=[] sampledWindowSDFmm=[10:102.39729975722445,20:102.44721370196532] edgeInteriorDepthMM=[10:0.0,20:0.0] containedWindowCorners=[10:0,20:0] centroid=Vector2(x: 0.2693223775481448, y: -0.3244522241248332)
+N4_REAL frame=5 phase=settle result=committed windowsIntersect=false xSeparationMM=1.0000000000000009 segments=1 splits=0 extraF1=0 q79Retries=0 f2FrozenIslands=0 consecutiveFreeze=0 admittedWindows=2 windowPairs=[admitted:clear,admitted:clear] f4Recoveries=0 windowDeferrals=0 bounded=0 contacts=[] sampledWindowSDFmm=[10:89.26043790331406,20:89.30088064082594] edgeInteriorDepthMM=[10:0.0,20:0.0] containedWindowCorners=[10:0,20:0] centroid=Vector2(x: 0.26924786766142533, y: -0.3150064621515738)
+N4_REAL frame=6 phase=reapproach result=committed windowsIntersect=false xSeparationMM=1.0000000000000009 segments=1 splits=0 extraF1=0 q79Retries=0 f2FrozenIslands=0 consecutiveFreeze=0 admittedWindows=2 windowPairs=[admitted:clear,admitted:clear] f4Recoveries=0 windowDeferrals=0 bounded=0 contacts=[] sampledWindowSDFmm=[10:46.5254549338023,20:46.56259266248183] edgeInteriorDepthMM=[10:0.0,20:0.0] containedWindowCorners=[10:0,20:0] centroid=Vector2(x: 0.26918056035683235, y: -0.3053545015896817)
+N4_REAL frame=7 phase=reapproach result=committed windowsIntersect=false xSeparationMM=1.0000000000000009 segments=1 splits=0 extraF1=0 q79Retries=0 f2FrozenIslands=0 consecutiveFreeze=0 admittedWindows=2 windowPairs=[admitted:clear,admitted:clear] f4Recoveries=0 windowDeferrals=0 bounded=0 contacts=[] sampledWindowSDFmm=[10:4.27524414476834,20:4.333548416032833] edgeInteriorDepthMM=[10:0.0,20:0.0] containedWindowCorners=[10:0,20:0] centroid=Vector2(x: 0.26911774672982447, y: -0.29570254102778915)
+N4_REAL frame=8 phase=reapproach result=committed windowsIntersect=false xSeparationMM=1.0000000000000009 segments=4 splits=3 extraF1=0 q79Retries=0 f2FrozenIslands=0 consecutiveFreeze=0 admittedWindows=2 windowPairs=[admitted:clear,admitted:clear] f4Test Case '-[BalloonWorld2Tests.N4RealRoundStressDiagnosticTests testMovingWindowsAgainstRealRoundWhenRequested]' passed (98.947 seconds).
+Recoveries=0 windowDeferrals=0 bounded=0 contacts=[10, 20] sampledWindowSDFmm=[10:0.0016680692455292578,20:0.001857786167062947] edgeInteriorDepthMM=[10:0.0,20:0.0] containedWindowCorners=[10:0,20:0] centroid=Vector2(x: 0.2690533762669817, y: -0.2962942991003514)
+N4_REAL_END committedFrames=8 requestedFrames=8
+Test Suite 'N4RealRoundStressDiagnosticTests' passed at 2026-09-28 11:33:20.755.
+	 Executed 1 test, with 0 failures (0 unexpected) in 98.947 (98.948) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-28 11:33:20.756.
+	 Executed 1 test, with 0 failures (0 unexpected) in 98.947 (98.948) seconds
+Test Suite 'Selected tests' passed at 2026-09-28 11:33:20.756.
+	 Executed 1 test, with 0 failures (0 unexpected) in 98.947 (98.950) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

@@ -170,6 +170,8 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
         let frameCount = ProcessInfo.processInfo.environment["P3_N4_FRAMES"].flatMap(Int.init) ?? 16
         let returnFrames = ProcessInfo.processInfo.environment["P3_N4_RETURN_FRAMES"].flatMap(Int.init) ?? 0
         let settleFrames = ProcessInfo.processInfo.environment["P3_N4_SETTLE_FRAMES"].flatMap(Int.init) ?? 0
+        let reapproachFrames = ProcessInfo.processInfo.environment["P3_N4_REAPPROACH_FRAMES"].flatMap(Int.init) ?? 0
+        let reapproachMillimeters = ProcessInfo.processInfo.environment["P3_N4_REAPPROACH_MM"].flatMap(Double.init) ?? 0
         let holdFrames = ProcessInfo.processInfo.environment["P3_N4_HOLD_FRAMES"].flatMap(Int.init) ?? 0
         let creepMillimeters = ProcessInfo.processInfo.environment["P3_N4_CREEP_MM"].flatMap(Double.init) ?? 0
         guard stepMillimeters.isFinite, (0.1...160).contains(stepMillimeters), (1...30).contains(frameCount) else {
@@ -180,6 +182,13 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
         }
         guard (0...4).contains(settleFrames) else {
             return XCTFail("P3_N4_SETTLE_FRAMES must be 0...4")
+        }
+        guard (0...4).contains(reapproachFrames) else {
+            return XCTFail("P3_N4_REAPPROACH_FRAMES must be 0...4")
+        }
+        guard reapproachMillimeters.isFinite, (0...80).contains(reapproachMillimeters),
+              reapproachFrames == 0 || reapproachMillimeters > 0 else {
+            return XCTFail("P3_N4_REAPPROACH_MM must be 0...80, and positive when reapproach frames are requested")
         }
         guard (0...30).contains(holdFrames) else {
             return XCTFail("P3_N4_HOLD_FRAMES must be 0...30")
@@ -192,6 +201,9 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
         var schedule = Self.roundSchedule(frameCount: frameCount, holdFrames: holdFrames, returnFrames: returnFrames)
         if let last = schedule.last, settleFrames > 0 {
             schedule.append(contentsOf: Array(repeating: last, count: settleFrames))
+        }
+        if let last = schedule.last, reapproachFrames > 0 {
+            schedule.append(contentsOf: Array(repeating: last, count: reapproachFrames))
         }
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
@@ -229,18 +241,22 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
             handle?.write(Data((line + "\n").utf8))
             handle?.synchronizeFile()
         }
-        record("N4_REAL_BEGIN layout=\(layout.rawValue) ground=\(groundEnabled) stepMM=\(stepMillimeters) creepMM=\(creepMillimeters) frameCount=\(frameCount) holdFrames=\(holdFrames) returnFrames=\(returnFrames) settleFrames=\(settleFrames) requestedFrames=\(schedule.count) maxSqueeze=100 retreat=false")
+        record("N4_REAL_BEGIN layout=\(layout.rawValue) ground=\(groundEnabled) stepMM=\(stepMillimeters) creepMM=\(creepMillimeters) frameCount=\(frameCount) holdFrames=\(holdFrames) returnFrames=\(returnFrames) settleFrames=\(settleFrames) reapproachFrames=\(reapproachFrames) reapproachMM=\(reapproachMillimeters) requestedFrames=\(schedule.count) maxSqueeze=100 retreat=false")
         var previousLeft = initialLeft
         var previousRight = initialRight
         var successCount = 0
         for (offset, inwardIndex) in schedule.enumerated() {
             let frameIndex = offset + 1
             let motionFrames = frameCount + holdFrames + returnFrames
+            let settleEnd = motionFrames + settleFrames
             let phase = frameIndex <= frameCount ? "inward"
                 : frameIndex <= frameCount + holdFrames ? "hold"
-                : frameIndex <= motionFrames ? "return" : "settle"
+                : frameIndex <= motionFrames ? "return"
+                : frameIndex <= settleEnd ? "settle" : "reapproach"
+            let reapproachSteps = phase == "reapproach" ? frameIndex - settleEnd : 0
             let shift = (Double(inwardIndex) * stepMillimeters
-                         + (phase == "hold" ? Double(frameIndex - frameCount) * creepMillimeters : 0)) / 1000.0
+                         + (phase == "hold" ? Double(frameIndex - frameCount) * creepMillimeters : 0)
+                         + Double(reapproachSteps) * reapproachMillimeters) / 1000.0
             let current = Self.windowFrames(layout: layout, left: left, right: right,
                                             bottom: bottom, top: top, shift: shift)
             let currentLeft = current.left
