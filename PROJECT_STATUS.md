@@ -2,6 +2,8 @@
 
 整体完成目标为BalloonSpace2.0.0发包，产物路径`build/BalloonSpace-2.0.0.app`。当前高难物理及产品循环是发版前置工作；完成它们不等于发版完成。Cursor渐进接手入口为[2.0.0启动提示词](docs/handoff/cursor-startup-2026-09-28.md)，最终发版需同时核对其余必需任务、2.x正常App权威循环、完整回归、明确披露并获批的未达项，以及版本化构建结果。
 
+2026-09-28N4等高双窗单帧内压100mm，1/1、674.307秒。窗口内缘仍相距84.522493mm，`windowsIntersect=false`。该帧拆成14段、普通拆分13次、额外F1拆分12次，两窗都有接触，采样距离约0.00008mm，边进入深度和角落包含为0。Q79、F2、F3、F4均为0。一次深压仍能靠拆段提交，没有进入冻结。原始`math/n4-aligned-100mm-1frame-{progress,xctest}.log`。自动入口仍关。
+
 2026-09-28Q82合成三角种子在允许拆段时可以提交。同一帧把一个内部点的速度设到材料三角不可行，关闭回退且`maxSplitDepth=0`时整步拒绝；默认拆段深度下`step`拆1次、提交2段、停止原因`converged`，首个失败原因是`seedTriangleInfeasible`。短门1/1、0.782秒，原始`math/q82-seed-split-short.log`。正在跑的notes完整循环直接调用`advanceSegment`且`splitDepth=0`，所以不会做这次拆段。拆段通过不等于该1/240秒原步通过，也不能记成LF12。
 
 2026-09-28N4错开双窗再测20mm/帧共3帧，18.127秒，3/3提交。三帧`windowsIntersect=false`，边进入深度和角落包含为0，采样距离仍为正，质心从0.273m移到0.287m，Q79/F2/F3/F4仍为0。上下半高窗口会把球推开，没有形成持续受载。同一二进制的等高20mm/帧进度日志后来补上了第4帧和`N4_REAL_END committedFrames=4`。四帧都提交，窗口不相交，边进入深度和角落包含为0，Q79/F2/F3/F4为0。XCTest输出没有留下通过行，因为进程在收尾前被停掉。原始`math/n4-stagger-20mm-3frame-{progress,xctest}.log`与`math/n4-aligned-20mm-4frame-progress.log`。要碰到以前才会冻结的深度，等高窗口还要再压到自身交错，那一档历史上是数小时。自动入口仍关。

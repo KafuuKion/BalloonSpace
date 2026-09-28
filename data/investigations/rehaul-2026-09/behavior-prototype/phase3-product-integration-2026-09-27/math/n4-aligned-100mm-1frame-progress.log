@@ -1,0 +1,3 @@
+N4_REAL_BEGIN layout=aligned stepMM=100.0 frameCount=1 holdFrames=0 returnFrames=0 requestedFrames=1 maxSqueeze=100 retreat=false
+N4_REAL frame=1 phase=inward result=committed windowsIntersect=false xSeparationMM=84.52249296463879 segments=14 splits=13 extraF1=12 q79Retries=0 f2FrozenIslands=0 f4Recoveries=0 windowDeferrals=0 bounded=0 contacts=[10, 20] sampledWindowSDFmm=[10:8.495189389792768e-05,20:7.470793302391532e-05] edgeInteriorDepthMM=[10:0.0,20:0.0] containedWindowCorners=[10:0,20:0] centroid=Vector2(x: 0.269482168969638, y: -0.2670173675664956)
+N4_REAL_END committedFrames=1 requestedFrames=1
