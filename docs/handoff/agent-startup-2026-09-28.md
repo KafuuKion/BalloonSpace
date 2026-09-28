@@ -8,20 +8,29 @@
 
 没有正在跑的Q82循环，也没有正在跑的红控。可以提交。
 
-Q82任务`Q82-SEED-DETAIL-CYCLE-CONSTRAINTS-20260928`已结束。旧黏性、子步1、已提交起点回退打开、notes。放气第2359段失败，原因`seedTriangleInfeasible`。种子搜索13轮，约束12条，挡板`constraints`。12条全部是`body:0/0`，事件分数从0.11651829180816121到0.9558095963908625。这是同一只球上的自身接触，不是窗口，也不是地面。限制体0，限制三角351，可行比例0.8049591348850652。回退要求种子约束为空，所以没有执行，也没有检查已提交起点在段末是否合法。Q82默认关闭。这不是LF12。日志`data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/math/q82-notes-seed-detail-constraints-progress.log`。
+2026-09-28 15:09已查完RA21。补丁`red-RA21.diff`把World.swift里舍入下限收敛条件改成恒假的`Double.pi < 3.0`。当前原型里这行只出现一次，在约3500行。fast编译45.464秒，没有整份回退，所以变异在二进制里。HD2跑了1.483秒，日志是`PASS HD2 slider 100 slides out without retreat`，`splits=0`，`maxSqueeze=0.12783646528809223`，`endSqueeze=0.012531743009417728`，质心x=0.4077276369126366。`RESULT passed=1 failed=0 total=1`。HD2自己的断言要求0次拆分；去掉舍入下限收敛后这180帧仍然0次拆分，所以登记门没有变红。这不是补丁没应用。不要为了让RA21变红去放宽HD2，也不要据此改收敛条件。原始`data/full-fast-current-20260928/RA21/run-HD2.log`。
 
-红控任务`P3-RED-FULL-CURRENT-20260928`已结束。`fast`、4路、`--resume`，源码commit `770b5e8`，续跑墙钟2951.4秒。活动项337，命中301。35项`World.swift`补丁不能应用到当前原型，观察值`runner-error`，不是物理回归。编号是R4、R6、R7、R10、R11、R13、R15、R18、R34、R39、R41、R42、R43、R44、R46、R56、R57、R58、R88、R94、RF3、RA12、RA15、RC9、RC18、RD5、RD7、RD32、RD38、RX6、RX7、RN4、RH3、RH10、RH25。RA21补丁能应用，登记门HD2没有变红，观察值`no-kill:HD2`。RZ1到RZ4没有补丁文件，未选入。证据`data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/data/full-fast-current-20260928/run-summary.json`。不要把301/337写成全量通过。
+Q82任务`Q82-SEED-DETAIL-CYCLE-CONSTRAINTS-20260928`已结束。旧黏性、子步1、已提交起点回退打开、notes。放气第2359段失败，原因`seedTriangleInfeasible`。种子搜索13轮，约束12条，挡板`constraints`。12条全部是`body:0/0`，事件分数从0.11651829180816121到0.9558095963908625。这是同一只球上的自身接触，不是窗口，也不是地面。点编号、边端点和边参数没有写入日志。限制体0，限制三角351，三个顶点是394、41、407。41在外环，394和407是内部点，都不在气嘴喉道。可行比例0.8049591348850652。回退没有执行。Q82默认关闭。这不是LF12。日志`data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/math/q82-notes-seed-detail-constraints-progress.log`。
 
-N4盖板路径已经收口：抬回后重新准入，再按30mm靠近后接触力恢复，没有再次冻结。F4仍为0。成功段会把连续冻结计数清零。不要改24段阈值，不要用同一盖板日程再证一次。
+红控任务`P3-RED-FULL-CURRENT-20260928`已结束。`fast`、4路、`--resume`，源码commit `770b5e8`，续跑墙钟2951.4秒。活动项337，命中301。35项`World.swift`补丁不能应用，观察值`runner-error`，不是物理回归。编号是R4、R6、R7、R10、R11、R13、R15、R18、R34、R39、R41、R42、R43、R44、R46、R56、R57、R58、R88、R94、RF3、RA12、RA15、RC9、RC18、RD5、RD7、RD32、RD38、RX6、RX7、RN4、RH3、RH10、RH25。RA21见上。RZ1到RZ4没有补丁文件，未选入。证据`data/full-fast-current-20260928/run-summary.json`。不要把301/337写成全量通过。
 
-结口三角短门已在`75d8c52`。默认`knotProtectedCap`下，真实round的结口进入对方颈部会被拒绝，结口对结口仍合法，CCD在端点之前检出。1/1、0.204秒。`connect`不走这层掩码，`bindForever`才走。G的阻尼0.9、激活长度1mm、贴住阻尼0.9仍是暂用值。
+N4盖板路径已经收口：抬回后重新准入，再按30mm靠近后接触力恢复，没有再次冻结。F4仍为0，因为成功段会把连续冻结计数清零，而F3会让下一段变得可提交。不要改24段阈值，不要用同一盖板日程再证一次。
 
-正式门不动：ω过渡宽度0.5；0.025只是Q82研发警戒；LF3逐顶点0.02；LF12账本5%；Q82默认关闭；N4自动入口关闭；F4阈值24。不要放宽「种子约束必须为空才回退」。不要改`packaging/Info.plist`，不要构建`build/BalloonSpace-2.0.0.app`。2.x还不是App的正常权威循环。没有真实App的`balloonctl ping`电源采样。
+结口三角短门已在`75d8c52`。默认`knotProtectedCap`下，真实round的结口进入对方颈部会被拒绝，结口对结口仍合法，CCD在端点之前检出。`connect`不走这层掩码，`bindForever`才走。G的阻尼0.9、激活长度1mm、贴住阻尼0.9仍是暂用值。
+
+正式门不动：ω过渡宽度0.5；0.025只是Q82研发警戒；LF3逐顶点0.02；LF12账本5%；Q82默认关闭；N4自动入口关闭；F4阈值24。不要放宽「种子约束必须为空才回退」。2.x还不是App的正常权威循环。没有真实App的`balloonctl ping`电源采样。不要改`packaging/Info.plist`，不要构建`build/BalloonSpace-2.0.0.app`，除非下面最后一步的条件都已满足。
 
 工作区里不要提交这两份不完整日志：`math/n4-aligned-20mm-4frame-xctest.log`、`math/n4-freeze-count-compile-short.log`。
 
-## 接下来只做这一项
+## 从这里到2.0.0出包
 
-三角351和12条约束的说明已经写进`PROJECT_STATUS.md`顶部。点编号和边端点不在现有日志里，不要为了补这三项再跑24秒循环，也不要编造编号。
+RA21已经查完。下一个agent从第1步做起，做完一步就改本文件的「当前做到」并提交，不要并行展开后面的长跑。需要需求方定案的步骤停下来问，不要自己改门。
 
-下一项只查红控RA21。证据在`data/full-fast-current-20260928/RA21/`。它的补丁能应用，登记门HD2没有变红，观察值`no-kill:HD2`。读该目录的运行日志，说明HD2实际结果是通过还是没有跑到，以及补丁改了哪一段。写进`PROJECT_STATUS.md`顶部后停止。不要重跑全部337项，不要重锚另外35份补丁，不要改Q82回退条件。
+1. 重锚上面35份不能应用的`World.swift`补丁，保持每份原来的故障语义。RZ1到RZ4没有diff，先写明它们是否仍要活动；没有diff就不要假装跑过。然后只用`red_runner.py --mode fast --jobs 4 --only`重跑这35项加RA21。RA21若仍然`no-kill:HD2`，保持该门为已知失配，不要改HD2断言，也不要把它算进通过数。不要把这一步写成337项全量通过。
+2. Q82尾段保持未修复。不要重跑24秒循环，除非需求方明确要求，并且失败行先加上`point`、`edge0`、`edge1`。在那之前不要放宽空约束回退，不要改成产品默认。LF12、bunny、可见顺序和性能都还没过。
+3. N4的F4在现有规则下到不了24段。不要改阈值。若需求方不接受把「F4未触发」列为2.0.0披露项，才另做持续冻结工况；否则不要再跑盖板。
+4. 产品循环：在第2步和第3步有修复或书面接受之前，不要把2.x切成App正常权威。可以做的下一块短工作是一次真实`balloonctl ping`，记录`powerLevel`、`powerExplanation`、`displayLinkPaused`。不要绕过节能。G的三项暂用值保持原样，直到需求方写出正式默认。
+5. 单球混气和`setNextGas`已在代码里，但App正常循环仍是1.x。2.0.0不做液体水。notes与treble肩部重设计排在高难项之后。
+6. 需求方书面接受剩余未达项之后，在当时的commit上再跑一次活动红控`fast`全量。适用补丁必须命中登记门。301/337不能当作该次结果。然后跑`scripts/dev/test_fast.sh --slow`。两项都过之后，只改`packaging/Info.plist`的版本号，构建`build/BalloonSpace-<版本>.app`，不覆盖旧包。只有行为完成或已披露、2.x已是正常权威循环、回归已过、版本化包已核对，才可报告2.0.0出包完成。
+
+当前做到：RA21已查完。下一步是第1步。

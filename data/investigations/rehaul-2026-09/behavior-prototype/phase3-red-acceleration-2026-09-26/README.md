@@ -1,5 +1,7 @@
 # 2.x红控提速轨（2026-09-26）
 
+2026-09-28 15:09 RA21未杀死HD2：变异后的HD2日志仍是PASS且splits=0。见`PROJECT_STATUS.md`顶部。
+
 2026-09-28 14:54续跑`P3-RED-FULL-CURRENT-20260928`结束：墙钟2951.4秒，301/337命中。35项补丁失败，RA21未杀死HD2。证据在`data/full-fast-current-20260928`。
 
 2026-09-28：`fast`模式曾把登记门的`exit(1)`当成链接失败并整份重编。`WorldTests`在击杀后本来就`exit(1)`。R2因此compile从180.736秒降到58.13秒，`fallback`变为空，W6仍命中。`--jobs`上限仍是4，因为本机16GB。当前原型有35份World.swift补丁不能应用，名单在`docs/handoff/agent-startup-2026-09-28.md`。
