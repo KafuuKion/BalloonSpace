@@ -148,8 +148,8 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
         let frameCount = ProcessInfo.processInfo.environment["P3_N4_FRAMES"].flatMap(Int.init) ?? 16
         let returnFrames = ProcessInfo.processInfo.environment["P3_N4_RETURN_FRAMES"].flatMap(Int.init) ?? 0
         let holdFrames = ProcessInfo.processInfo.environment["P3_N4_HOLD_FRAMES"].flatMap(Int.init) ?? 0
-        guard stepMillimeters.isFinite, (0.1...20).contains(stepMillimeters), (1...30).contains(frameCount) else {
-            return XCTFail("P3_N4_STEP_MM must be 0.1...20 and P3_N4_FRAMES must be 1...30")
+        guard stepMillimeters.isFinite, (0.1...160).contains(stepMillimeters), (1...30).contains(frameCount) else {
+            return XCTFail("P3_N4_STEP_MM must be 0.1...160 and P3_N4_FRAMES must be 1...30")
         }
         guard (0...frameCount).contains(returnFrames) else {
             return XCTFail("P3_N4_RETURN_FRAMES must be 0...P3_N4_FRAMES")
@@ -207,6 +207,7 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
             let currentLeft = current.left
             let currentRight = current.right
             let windowsIntersect = Self.axisAlignedRectsIntersect(currentLeft, currentRight)
+            let xSeparationMM = 1_000 * (currentRight.minX - currentLeft.maxX)
             let before = scene.snapshot()
             do {
                 let frame = try scene.step(realElapsed: 1.0 / 240.0,
@@ -239,7 +240,7 @@ final class N4RealRoundStressDiagnosticTests: XCTestCase {
                 let containedWindowCorners = [(10, currentLeft), (20, currentRight)].map { pair in
                     "\(pair.0):\(Self.containedWindowCorners(pair.1, boundary: boundary))"
                 }.joined(separator: ",")
-                record("N4_REAL frame=\(frameIndex) phase=\(phase) result=committed windowsIntersect=\(windowsIntersect) segments=\(frame.committedSegments) splits=\(frame.splitCount) extraF1=\(frame.extraF1Segments) q79Retries=\(frame.seedDeferralRetries) f2FrozenIslands=\(frame.frozenIslandCount) f4Recoveries=\(frame.recoveryCount) windowDeferrals=\(frame.windowAdmittedToDeferredTransitions) bounded=\(frame.boundedCommits.count) contacts=\(contacts.sorted()) sampledWindowSDFmm=[\(sampledWindowSDFMillimeters)] edgeInteriorDepthMM=[\(edgeInteriorDepthMillimeters)] containedWindowCorners=[\(containedWindowCorners)] centroid=\(frame.bodies[0].massCentroid)")
+                record("N4_REAL frame=\(frameIndex) phase=\(phase) result=committed windowsIntersect=\(windowsIntersect) xSeparationMM=\(xSeparationMM) segments=\(frame.committedSegments) splits=\(frame.splitCount) extraF1=\(frame.extraF1Segments) q79Retries=\(frame.seedDeferralRetries) f2FrozenIslands=\(frame.frozenIslandCount) f4Recoveries=\(frame.recoveryCount) windowDeferrals=\(frame.windowAdmittedToDeferredTransitions) bounded=\(frame.boundedCommits.count) contacts=\(contacts.sorted()) sampledWindowSDFmm=[\(sampledWindowSDFMillimeters)] edgeInteriorDepthMM=[\(edgeInteriorDepthMillimeters)] containedWindowCorners=[\(containedWindowCorners)] centroid=\(frame.bodies[0].massCentroid)")
                 successCount += 1
                 previousLeft = currentLeft
                 previousRight = currentRight

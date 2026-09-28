@@ -1,5 +1,7 @@
 # 2.x产品桥与C2/G、Q80集成检查点（2026-09-27）
 
+2026-09-28Q82合成种子的默认拆段短门1/1、0.782秒。故意把一个内部顶点的单步预测设成材料三角不可行，回退关闭，`World.step`拆1次后`converged`，两段提交，拆段原因`seedTriangleInfeasible`。同一预测在`maxSplitDepth=0`时整步拒绝。原始`math/q82-seed-split-short.log`。完整循环诊断仍按请求的整段调用`advanceSegment`，不把这次拆段当成原步长已经通过。
+
 2026-09-28N4错开布局20mm/帧3帧短门1/1、18.127秒。三帧窗口矩形不相交，边进入深度和角落包含为0，采样距离为正，质心沿x从0.273293m到0.287122m，接触保持10和20，Q79/F2/F3/F4为0。半高错开窗口把球推走，不是持续夹住。等高20mm/帧前3帧同样提交且不相交、未冻结；第4帧未写完即中止，日志`math/n4-aligned-20mm-4frame-progress.log`没有`N4_REAL_END`。错开3帧原始`math/n4-stagger-20mm-3frame-{progress,xctest}.log`。
 
 2026-09-28`balloonctl ping`现在带回`powerLevel`、`powerExplanation`、`displayLinkPaused`。这是最近一次节能求值的只读副本。`idle：allQuiet`不暂停显示链路，`frozen：screenLocked`会暂停。`PowerGovernorTests`这两条2/2通过，原始`math/power-ping-explanation-short.log`。未启动App，不能代替实机冻结采样。
