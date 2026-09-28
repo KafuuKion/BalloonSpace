@@ -1,6 +1,12 @@
-# Cursor接手BalloonSpace2.x高难任务
+# Cursor接手BalloonSpace2.x并完成2.0.0发包
 
 请接手`~/Documents/Dev/BalloonSpace`中的BalloonSpace2.x高难物理行为与产品循环。当前集成基线分支为`codex/v2-c2-g-integration-2026-09-27`，接手时一律以仓库实际HEAD、原始日志终点和用户最新决定为准。你已获授权继续实现、验证、提交并维护项目状态，不得push或静默改正式验收门。
+
+## 整体完成目标
+
+最终目标是完成BalloonSpace2.0.0并生成可交付的`build/BalloonSpace-2.0.0.app`。本提示词优先交接高难物理行为与产品循环，它们是发版前置工作，不等同于发版完成。检查其他worktree和项目状态，识别已由其他agent承担的较低难度事项；不要重复实施，待其完成后把所有2.0.0必需改动整合到发版基线。
+
+只有当2.0.0必需行为已完成、明确接受的未达项已由需求方定案并在发行说明中披露、2.x成为正常App权威循环、必要的完整回归通过、版本化app构建并核对成功时，才可报告发版完成。核心门未通过时，先向需求方提交证据与候选方案，不能自行把未达项改成已完成。出包按`CLAUDE.md`与`docs/development-guide.md`2.5执行：版本只改`packaging/Info.plist`，文件名为`build/BalloonSpace-<版本>.app`，不得覆盖旧版本。
 
 ## 渐进建立项目上下文
 
