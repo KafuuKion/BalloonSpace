@@ -50,6 +50,17 @@ RA21已经查完。下一个agent从第1步做起，做完一步就改本文件�
     3. 多屏死区随机出生：在 `World2FixedScene.swift` 中修复多显示器凹角死区（Dead Zone）盲目选点导致气球出生在虚空的缺陷，改为限定在有效物理屏内部采样；
     4. 启动超时保活：在 `AppDelegate.swift` 中增加独立主线程延时，打破 displayLink 暂停时的死锁环；
     5. 构建与自动化测试：`WindowTrackerLayoutTests`（10/10 PASS）；Release 构建 `./scripts/build_app.sh release` 成功打包；`balloonctl` 验证添加气球、降级 frozen、再次唤醒均零崩溃。
-  - 当前状态：发布包已就绪，等待需求方实机验证。在需求方实机验证通过前，严禁宣布正式发版。
+  - 实机验证发现新阻断问题（2026-09-29 17:59）：启动无气球，点击菜单栏图标无任何响应，无法弹出菜单。
+  - 核心排查与根因结论（已采样抓到完整堆栈）：
+    1. **死锁根因**：`WindowTracker.swift` 中引入的 `lifecycleLock` 为不可重入锁 `NSLock()`。子线程在 `start(mode:)` 中先获取了 `self.lifecycleLock.lock()`，随后在 `configureMode()` -> `installObservers()`（第 154 行）中再次执行 `lifecycleLock.lock()`，导致追踪子线程在第 154 行发生**自死锁**！
+    2. **主线程冻结**：主线程在调用 `applyRateSpecificActions` 时执行 `tracker.stop()`，因等待 `lifecycleLock` 被永久阻塞在 `__psynch_mutexwait`。主线程 RunLoop 卡死导致状态栏菜单点击无响应、UI 事件冻结，启动出生命令因此未被派发。
+  - Q82 路线 B 独立长跑已完成：
+    - 日志位置：`data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/math/q82-notes-seed-detail-constraints-progress.log`（以及 `*-vertices.json`, `*-xctest.log`）；
+    - 关键产出：第 2359 段失败已完整捕获 12 条 `body:0/0` 自身接触拓扑明细（point, edge0, edge1, s, frac），数据资产已留档。
+  - 下一个接手 Agent 的行动指南：
+    1. **修复死锁**：将 `WindowTracker.swift` 的 `lifecycleLock` 改为 `NSRecursiveLock()`，或在已持锁函数中改调 `installObserversLocked()` 消除二次加锁；
+    2. **验证菜单与启动气球**：确保死锁解除后主线程 RunLoop 恢复，状态栏菜单能正常展开，“新增气球”与默认启动气球正常显示；
+    3. **重新构建与交付**：运行 `swift test --disable-sandbox --filter WindowTrackerLayoutTests`，执行 `./scripts/build_app.sh release`，再次提请需求方实机验证。在需求方实机验证通过前，严禁宣布正式发版。
+
 
 

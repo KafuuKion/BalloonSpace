@@ -324,5 +324,59 @@
 - 代码已就绪，已重新打包 `build/BalloonSpace-2.0.0.app`。
 - **状态维持**：在需求方实机验证（特别是拖拽窗口挤压与菜单栏加球交互）通过前，**严禁宣布正式发版**。
 
+---
+
+## 十一、 实机新阻断问题排查、死锁根因定位与 Q82 路线 B 成果留档（2026-09-29 18:03）
+
+### 1. 现象与需求方实机反馈
+需求方再次实机验证 `build/BalloonSpace-2.0.0.app`（`fcdb422`）发现：
+- 启动后仍然看不到气球；
+- 点击顶部菜单栏图标没有任何响应，不弹出下拉菜单，UI 处于冻结状态；
+- `balloonctl ping` 挂起超时，IPC 无法与主线程通信。
+
+### 2. 采样（Sample）深度诊断与死锁根因定位
+通过 `/usr/bin/sample 298 1` 对僵死进程捕获了完整调用栈，精准定位到死锁根因：
+
+1. **子线程自死锁（Self-Deadlock）**：
+   - 在 `WindowTracker.swift` 中引入的 `lifecycleLock` 使用了普通 `NSLock()`（非递归锁）；
+   - 在 `WindowTracker.start(mode:)` 中，子线程闭包首行先获取了锁：`self.lifecycleLock.lock()`；
+   - 随后子线程调用 `self.configureMode()` -> `self.installObservers()`；
+   - 在 `installObservers()` 的首行（第 154 行），再次无条件执行了 `lifecycleLock.lock()`；
+   - **结果**：不可重入的 `NSLock` 在同一线程内部发生自死锁，`WindowTracker` 子线程永久阻塞在第 154 行，无法释放 `lifecycleLock`！
+
+2. **主线程连带永久挂起**：
+   - 主线程在启动/节能调度流中执行 `AppDelegate.startPhysicsThread()` -> `AppDelegate.reevaluatePower()` -> `AppDelegate.applyRateSpecificActions(level:)`；
+   - 在第 1278 行调用 `tracker.stop()`，试图获取 `lifecycleLock`；
+   - 由于子线程死锁未释放该锁，主线程陷入 `__psynch_mutexwait` 永久阻塞；
+   - 主线程 RunLoop 彻底冻结，导致：
+     - 系统状态栏图标（`NSStatusItem`）点击事件无法被分发和处理，菜单无法弹出；
+     - 启动延迟的气球生成命令（`deferredStartupCommands`）无法被调度执行；
+     - IPC 通信（`balloonctl`）由于依赖主线程而挂起。
+
+### 3. Q82 路线 B 独立长跑完成与数据资产留档
+需求方本地终端中的 Q82 路线 B 独立长跑已完整执行完毕：
+- **日志位置**：
+  - `data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/math/q82-notes-seed-detail-constraints-progress.log`
+  - `data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/math/q82-notes-seed-detail-constraints-vertices.json`
+  - `data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/math/q82-notes-seed-detail-constraints-xctest.log`
+- **成果价值**：
+  在放气第 2359 段失败现场，成功捕获了全部 12 条 `body:0/0` 自身接触约束的拓扑明细：
+  ```
+  seedConstraintDetails=[point=103 edge0=47 edge1=48 owner=0/0 s=0.5537...; point=49 edge0=102 edge1=103 ...; point=104 edge0=40 edge1=41 ...; ...]
+  ```
+  点、边端点、接触位置参数（s）与事件比例（frac）已全量具象化，为后续深度几何拓扑修复提供了确凿数据。
+
+### 4. 下一个接手 Agent 的后续动作指南
+1. **死锁修复**：
+   - 将 `WindowTracker.swift` 中的 `lifecycleLock = NSLock()` 替换为可重入锁 `NSRecursiveLock()`，或在 `installObservers` 内部移除二次 `lock()`（改用 `installObserversLocked()`）；
+2. **启动气球与菜单恢复验证**：
+   - 解除死锁后，主线程 RunLoop 恢复响应；
+   - 验证无存档状态下默认气球正常出生、状态栏图标点击能正常弹出菜单；
+3. **出包与最终验证**：
+   - 运行单元测试 `swift test --disable-sandbox --filter WindowTrackerLayoutTests`；
+   - 重新打包 `./scripts/build_app.sh release`；
+   - 交付需求方实机验证。在需求方实机验证通过前，禁止宣布正式发版。
+
+
 
 
