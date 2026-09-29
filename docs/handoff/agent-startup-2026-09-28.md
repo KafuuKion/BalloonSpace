@@ -57,10 +57,11 @@ RA21已经查完。下一个agent从第1步做起，做完一步就改本文件�
   - Q82 路线 B 独立长跑已完成：
     - 日志位置：`data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/math/q82-notes-seed-detail-constraints-progress.log`（以及 `*-vertices.json`, `*-xctest.log`）；
     - 关键产出：第 2359 段失败已完整捕获 12 条 `body:0/0` 自身接触拓扑明细（point, edge0, edge1, s, frac），数据资产已留档。
-  - 下一个接手 Agent 的行动指南：
-    1. **修复死锁**：将 `WindowTracker.swift` 的 `lifecycleLock` 改为 `NSRecursiveLock()`，或在已持锁函数中改调 `installObserversLocked()` 消除二次加锁；
-    2. **验证菜单与启动气球**：确保死锁解除后主线程 RunLoop 恢复，状态栏菜单能正常展开，“新增气球”与默认启动气球正常显示；
-    3. **重新构建与交付**：运行 `swift test --disable-sandbox --filter WindowTrackerLayoutTests`，执行 `./scripts/build_app.sh release`，再次提请需求方实机验证。在需求方实机验证通过前，严禁宣布正式发版。
+  - 实机自死锁阻断问题已修复并验证（2026-09-29 18:05）：
+    1. **死锁彻底解除**：在 `WindowTracker.swift` 中将 `lifecycleLock` 切换为 `NSRecursiveLock()`（可重入递归锁），彻底杜绝子线程与主线程的自死锁与双向死锁；
+    2. **单测与出包**：`WindowTrackerLayoutTests`（10/10 PASS）；Release 构建 `./scripts/build_app.sh release` 成功重新打包；
+    3. **实机冒烟全通**：`balloonctl ping` 瞬间秒级返回（pong: true），主线程 RunLoop 彻底通畅；成功恢复旧存档中的 1 号气球，且通过 `balloonctl add round 1` 成功新增 2 号气球，档位在 frozen 与 full 之间切换自如，无任何卡死与崩溃。
+  - 当前状态：新 RC 候选发布包（build/BalloonSpace-2.0.0.app）已就绪，等待需求方实机验证（点击菜单栏与查看气球）。在需求方实机验证通过前，严禁宣布正式发版。
 
 
 

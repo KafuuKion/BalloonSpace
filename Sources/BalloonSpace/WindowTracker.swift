@@ -60,7 +60,7 @@ final class WindowTracker {
     private var machThread: thread_t = 0
     private var workspaceTokens: [NSObjectProtocol] = []
     private var startTime = ProcessInfo.processInfo.systemUptime
-    private let lifecycleLock = NSLock()
+    private let lifecycleLock = NSRecursiveLock()
 
     // MARK: 权限
 

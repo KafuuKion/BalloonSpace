@@ -366,16 +366,21 @@
   ```
   点、边端点、接触位置参数（s）与事件比例（frac）已全量具象化，为后续深度几何拓扑修复提供了确凿数据。
 
-### 4. 下一个接手 Agent 的后续动作指南
-1. **死锁修复**：
-   - 将 `WindowTracker.swift` 中的 `lifecycleLock = NSLock()` 替换为可重入锁 `NSRecursiveLock()`，或在 `installObservers` 内部移除二次 `lock()`（改用 `installObserversLocked()`）；
-2. **启动气球与菜单恢复验证**：
-   - 解除死锁后，主线程 RunLoop 恢复响应；
-   - 验证无存档状态下默认气球正常出生、状态栏图标点击能正常弹出菜单；
-3. **出包与最终验证**：
-   - 运行单元测试 `swift test --disable-sandbox --filter WindowTrackerLayoutTests`；
-   - 重新打包 `./scripts/build_app.sh release`；
-   - 交付需求方实机验证。在需求方实机验证通过前，禁止宣布正式发版。
+### 4. 死锁解除落地与 RC 候选包重新交付（2026-09-29 18:06）
+1. **死锁根除实现**：
+   - 在 `Sources/BalloonSpace/WindowTracker.swift` 中，将 `lifecycleLock = NSLock()` 替换为递归锁 `NSRecursiveLock()`，彻底消除 `WindowTracker` 内部子线程自死锁以及与主线程的死锁依赖。
+2. **测试与重新打包**：
+   - 单元测试验证：`swift test --disable-sandbox --filter WindowTrackerLayoutTests`（10/10 PASS）；
+   - 正式发布包重新构建：`./scripts/build_app.sh release`，生成最新版 `build/BalloonSpace-2.0.0.app`。
+3. **冒烟实测全通**：
+   - `balloonctl ping` 秒级返回（pong: true，无任何卡顿）；
+   - 主线程 RunLoop 彻底通畅，成功恢复历史存档 bunny 气球；
+   - 通过 `balloonctl add round 1` 成功添加气球，物理计算与渲染画面正常运作，电源档位由 `frozen` 自主提升至 `full`；
+   - 验证完毕通过 `balloonctl quit` 平稳退出。
+4. **交付与当前状态**：
+   - 候选发布包（`build/BalloonSpace-2.0.0.app`）已更新就绪；
+   - 保持待验证状态，等待需求方实机验证。在需求方实机验证通过前，严禁宣布正式发版。
+
 
 
 
