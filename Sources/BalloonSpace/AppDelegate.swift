@@ -649,8 +649,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             && !(startupArchive?.balloons.isEmpty ?? true) ? startupArchive : nil
         world2StartupConnectionsInArchive = connectionTuning != nil
             && initialArchive?.connections.isEmpty == false
-        let candidateSettings = World2BackendCandidate.isolatedPreviewSettings(effectivePhysicsSettings,
+        var candidateSettings = World2BackendCandidate.isolatedPreviewSettings(effectivePhysicsSettings,
                                                                                arguments: arguments)
+        if authorityRequested {
+            candidateSettings.inflatePlacement = .nozzle
+            candidateSettings.deflatePlacement = .nozzleRemove
+            candidateSettings.autoInflatePlacement = .nozzle
+        }
         world2BackendCandidate = World2BackendCandidate(assets: assets, settings: candidateSettings,
                                                         connectionTuning: connectionTuning,
                                                         automaticSeedDeferralEnabled: automaticSeedDeferralEnabled,

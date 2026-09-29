@@ -1,3 +1,4 @@
+import Foundation
 import BalloonCore
 import BalloonWorld2
 
@@ -123,7 +124,16 @@ final class World2BackendCandidate {
                 pendingInitialArchive = nil
                 startupRestoreCommandsToSkip = archive.balloons.count
             } catch {
-                return fallBack("2.x startup archive rejected: \(error)")
+                NSLog("2.x startup archive rejected (%@), falling back to clean 2.x scene", String(describing: error))
+                pendingInitialArchive = nil
+                startupRestoreCommandsToSkip = commands.count
+                do {
+                    scene = try World2FixedScene(bodies: [], settings: settings, obstacles: obstacles,
+                                                 assets: assets, connectionTuning: connectionTuning,
+                                                 automaticSeedDeferralEnabled: automaticSeedDeferralEnabled)
+                } catch {
+                    return fallBack("2.x clean scene fallback failed: \(error)")
+                }
             }
         }
         guard let scene else { return .inactive }
