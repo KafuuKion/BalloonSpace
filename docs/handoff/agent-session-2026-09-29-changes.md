@@ -103,3 +103,45 @@
   4. 运行 `scripts/dev/test_fast.sh --slow` 全量 PASS。
   5. 仅改动 `packaging/Info.plist` 中的版本号为 `2.0.0`。
   6. 构建 `build/BalloonSpace-2.0.0.app`（保留旧版本包不覆盖）。
+
+---
+
+## 四、 需求方裁定落地与事项 2~4 执行记录（2026-09-29）
+
+1. **需求方决策落地**：
+   - **决策点 1（Q82）**：采纳路线 A（主线推进 2.0.0，Q82 默认关闭，第 2359 段失败列为披露项）。同时支持路线 B 本地独立长跑。
+   - **决策点 2（N4/F4）**：采纳路线 A（标准盖板工况下 F4 未触发列为 2.0.0 披露项，不再跑盖板）。
+   - **决策点 3（事项 4）**：批准先行启动电源采样与 App 行为检查。
+
+2. **Q82 路线 B 日志补齐与交付命令**：
+   - 代码改动：`Tests/BalloonWorld2Tests/WorldLocalFillIntegrationTests.swift`
+   - 在 `Q82_CYCLE_FAILED` 输出行中追加了 `seedConstraintDetails`，遍历 `failure.seedConstraints` 输出每一个约束的 `point`、`edge0`、`edge1`、`owner`、`s`、`frac`。
+   - 交付需求方本地独立长跑的一行命令：
+     ```bash
+     cd ~/Documents/Dev/BalloonSpace && P3LF_Q82_FULL_CYCLE=1 P3LF_Q82_CYCLE_SHAPE=notes P3LF_Q82_CYCLE_SUBSTEPS=1 P3LF_Q82_CYCLE_TRIANGLE_SEED_RETRY=1 P3LF_NECK_ASSETS=~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/assets P3LF_Q82_CYCLE_LOG="$PWD/data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/math/q82-notes-seed-detail-constraints-progress.log" P3LF_Q82_CYCLE_VERTEX_LOG="$PWD/data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/math/q82-notes-seed-detail-constraints-vertices.json" CLANG_MODULE_CACHE_PATH=/private/tmp/balloon-q82-seed-constraints-clang SWIFTPM_MODULECACHE_OVERRIDE=/private/tmp/balloon-q82-seed-constraints-spm swift test --disable-sandbox --jobs 8 --scratch-path /private/tmp/balloon-q82-seed-constraints-20260928 --filter WorldLocalFillIntegrationTests/testQ82ExternalFullCycleWhenRequested > data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/math/q82-notes-seed-detail-constraints-xctest.log 2>&1
+     ```
+
+3. **事项 4 实机真实电源采样数据**：
+   - 为避免触碰正式 `build/BalloonSpace-2.0.0.app`，使用 `scripts/build_app.sh dev` 构建独立 `build/BalloonSpaceDev.app`。
+   - 通过 `open -a build/BalloonSpaceDev.app` 启动并在真实 IPC 下使用 `balloonctl ping` 采样：
+     - **空球空闲态（idle）**：
+       ```json
+       {
+         "displayLinkPaused": true,
+         "powerExplanation": "frozen：noBalloons",
+         "powerLevel": "frozen",
+         "ok": true
+       }
+       ```
+     - **创建球活跃态（active）**：
+       通过 `balloonctl create round` 创建气球后采样：
+       ```json
+       {
+         "displayLinkPaused": false,
+         "powerExplanation": "full：无理由要求降级",
+         "powerLevel": "full",
+         "ok": true
+       }
+       ```
+     - 采样完毕通过 `balloonctl quit` 正常优雅退出，进程无残留。
+   - 结论：电源分级与 displayLink 挂起机制在真实 App IPC 下严格工作，节能联动无绕过。
