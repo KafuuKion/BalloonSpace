@@ -381,6 +381,37 @@
    - 候选发布包（`build/BalloonSpace-2.0.0.app`）已更新就绪；
    - 保持待验证状态，等待需求方实机验证。在需求方实机验证通过前，严禁宣布正式发版。
 
+---
+
+## 十二、 实机 5-10fps 低帧率问题留档与后续攻坚指南（2026-09-29 18:07）
+
+### 1. 现象描述
+在自死锁彻底解除后，应用恢复正常交互与气球渲染，但需求方在实机测试实例中发现：
+- 渲染帧率严重偏低，体感仅约 5-10fps；
+- 气球运动与交互出现肉眼可见的卡顿与不流畅。
+
+### 2. 根因候选与排查方向
+1. **`PowerGovernor` 节能降频误判（高概率嫌疑）**：
+   - 查看代码 `AppDelegate.swift:207`：
+     ```swift
+     private static let idleFrameRateRange = CAFrameRateRange(minimum: 1, maximum: 10, preferred: Float(PowerGovernor.idleDisplayHz)) // 5fps
+     ```
+   - 当系统处于 `.idle` 档位时，`displayLink` 的最大帧率被硬性限制在 10fps（首选 5fps）；
+   - 需排查 `QuietMotionDetector` 与 `quietWakeLatch`：当气球在屏幕上自由漂浮或被拖动时，是否未能及时或者未能持续将档位维持在 `.full`，导致帧率被压制在 5-10fps。
+2. **2.x 物理单核算力瓶颈（Bunny 高细分网格）**：
+   - 当前从存档恢复的 1 号气球为 `bunny`（斯坦福兔子非凸复杂网格）；
+   - 2.x 连续薄膜弹性在每一步物理迭代中，若遇到非凸形变或自碰撞，Newton-Raphson 求解单步耗时可能超过 16.6ms 门限，导致单核 CPU 满载并丢帧；
+   - 需测试场上仅有标准 `round`（圆球）时帧率是否为 60fps，以做控制变量对比。
+3. **高频轮询争用**：
+   - 排查 `WindowTracker` 60Hz 轮询是否与主线程渲染、物理线程的共享锁产生过度争用。
+
+### 3. 接手 Agent 建议动作
+1. 运行 `balloonctl metrics` 监控实时的 `fps`, `powerLevel`, `cpuSeconds`；
+2. 清空气球或单独测试 1 只 `round` 球，对比 `bunny` 与 `round` 的帧率差异；
+3. 若为节能误判，排查 `QuietMotionDetector.swift` 与 `PowerGovernor.swift` 中的静止阈值；
+4. 若为物理求解开销，检查 `World2BackendCandidate.swift` 中的单步时间预算与迭代上限截断逻辑。
+
+
 
 
 

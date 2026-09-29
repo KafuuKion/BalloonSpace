@@ -61,7 +61,12 @@ RA21已经查完。下一个agent从第1步做起，做完一步就改本文件�
     1. **死锁彻底解除**：在 `WindowTracker.swift` 中将 `lifecycleLock` 切换为 `NSRecursiveLock()`（可重入递归锁），彻底杜绝子线程与主线程的自死锁与双向死锁；
     2. **单测与出包**：`WindowTrackerLayoutTests`（10/10 PASS）；Release 构建 `./scripts/build_app.sh release` 成功重新打包；
     3. **实机冒烟全通**：`balloonctl ping` 瞬间秒级返回（pong: true），主线程 RunLoop 彻底通畅；成功恢复旧存档中的 1 号气球，且通过 `balloonctl add round 1` 成功新增 2 号气球，档位在 frozen 与 full 之间切换自如，无任何卡死与崩溃。
-  - 当前状态：新 RC 候选发布包（build/BalloonSpace-2.0.0.app）已就绪，等待需求方实机验证（点击菜单栏与查看气球）。在需求方实机验证通过前，严禁宣布正式发版。
+  - 实机反馈新问题（2026-09-29 18:07）：实测死锁解除后启动能看到气球，但运行帧率较低，体感约 5-10fps。
+  - 下一个接手 Agent 的核心排查与攻坚重点：
+    1. **节能档位与帧率限制排查**：检查是否落入了 `PowerGovernor` 的 `.idle` 档（`idleFrameRateRange` 上限正是 10fps，preferred 为 5fps）；排查气球运动时 `quietDetector` 与 `QuietWakeLatch` 为何未能将档位持续置于 `full`；
+    2. **2.x 物理步长与网格求解算力**：排查当前场上的 Bunny 复杂非凸网格在实机上的单步物理开销，检查是否有 Newton-Raphson 步数超限或单步耗时导致丢帧；
+    3. **高频轮询锁争用**：检查 `WindowTracker` 的 60Hz 轮询是否对主线程/渲染的锁产生不必要的资源竞争。
+  - 当前状态：新 RC 候选构建（build/BalloonSpace-2.0.0.app）已产出，但存在 5-10fps 严重低帧率问题，发版必须解决，严禁宣布正式发版。
 
 
 
