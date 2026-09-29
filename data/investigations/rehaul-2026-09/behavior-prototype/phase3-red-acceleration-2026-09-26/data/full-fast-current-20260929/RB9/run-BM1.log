@@ -1,0 +1,2 @@
+FAIL BM1 boundary drag derivatives and closed forms: ring: K0 blocks against FD of the gradient 0.45051333709132163, cross-particle 0.0
+RESULT passed=0 failed=1 total=1

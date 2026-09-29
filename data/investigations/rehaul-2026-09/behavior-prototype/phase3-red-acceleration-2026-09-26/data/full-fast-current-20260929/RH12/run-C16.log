@@ -1,0 +1,2 @@
+FAIL C16 window separation terms and moving-window ledger: C16 moving window over a deferred disc: the residual must shrink with the substeps: [0.00273037567124131, 0.0027338988916773095, 0.00273568540426237] (rows [(key: "materialDissipation", value: 6.828818519859184e-06), (key: "separationAdmission", value: 0.004680533681706705)])
+RESULT passed=0 failed=1 total=1

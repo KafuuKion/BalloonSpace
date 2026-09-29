@@ -1,0 +1,2 @@
+FAIL W26 dissipation ledger under refinement: dissipation must be nonnegative: drag 1.0569472604630102e-07 material -1.5003586794674457e-06
+RESULT passed=0 failed=1 total=1

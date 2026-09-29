@@ -1,0 +1,2 @@
+FAIL BM19 orientation ledger: disc270 frame 2 stop: dissipation 0.0012282769956562989 vs 0.00024476611893238986
+RESULT passed=0 failed=1 total=1

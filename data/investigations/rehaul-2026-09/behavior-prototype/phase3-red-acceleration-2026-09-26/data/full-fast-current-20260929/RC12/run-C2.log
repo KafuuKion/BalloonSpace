@@ -1,0 +1,2 @@
+FAIL C2 body pair deferral, separation and admission: gap 0.5h: the first piece start must defer and admit the pair with E_AB(x0): [main.WorldPairTransition(time: 0.0, pair: main.WorldPairKey.bodies(0, 1), from: main.WorldPairState.excluded, to: main.WorldPairState.deferred, block: nil, switchedEnergy: 0.0, separationSwitched: 0.0)]
+RESULT passed=0 failed=1 total=1

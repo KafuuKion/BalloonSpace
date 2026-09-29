@@ -1,0 +1,2 @@
+FAIL BM1 boundary drag derivatives and closed forms: ring: energy FD against the gradient inf
+RESULT passed=0 failed=1 total=1

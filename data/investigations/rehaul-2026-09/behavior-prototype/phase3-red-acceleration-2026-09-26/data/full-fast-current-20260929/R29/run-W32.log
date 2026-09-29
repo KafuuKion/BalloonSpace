@@ -1,0 +1,2 @@
+FAIL W32 window resize work ledger against E(x,W(t)): r=0.0: dE/dW.dW/dt must equal the FD of E(x,W(t)) (worst rel 1.0) with a weight term that matters (0.0)
+RESULT passed=0 failed=1 total=1

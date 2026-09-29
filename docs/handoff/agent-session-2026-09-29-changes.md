@@ -145,3 +145,59 @@
        ```
      - 采样完毕通过 `balloonctl quit` 正常优雅退出，进程无残留。
    - 结论：电源分级与 displayLink 挂起机制在真实 App IPC 下严格工作，节能联动无绕过。
+
+---
+
+## 五、 决策点 4 裁定落地与 2.0.0 默认权威循环改造（2026-09-29）
+
+1. **需求方定案决策**：
+   - 需求方明确指示：2.0.0 绝不能是“披着 2.0 外皮但本质仍跑 1.x 旧物理”的发布物；若要称作 2.0.0 发版，必须以 2.x 权威循环为默认核心！
+   - 批准将 2.x 默认设为 App 的权威循环，并将多球极端密排下的物理算力上限与 Q82、F4 共同列为 2.0.0 披露项。
+
+2. **核心代码落地**：
+   - **`Sources/BalloonSpace/World2BackendCandidate.swift`**：
+     - 增加 `legacyWorld1LaunchArgument = "--legacy-world1-backend"`。
+     - 注入 `defaultConnectionTuning = World2FixedScene.ConnectionTuning(stiffness: 1, dampingRatio: 0.9, activationLength: 0.001, bindDuration: 1, pinDampingRatio: 0.9)`（符合开发指引第 306 条 G 暂用参数）。
+   - **`Sources/BalloonSpace/AppDelegate.swift`**：
+     - 将 `--legacy-world1-backend` 注册至 `supportedInteractiveArguments`。
+     - `configureWorld2Backend`：普通启动（无参数）默认将 `authorityRequested = true`，自动载入 `defaultConnectionTuning`；传入 `--legacy-world1-backend` 时显式退回 1.x 循环作为降级排查逃生通道。
+     - `world2DiagnosticState`：诊断状态同步反映默认 2.x 权威状态。
+   - **单测验证**：
+     - `World2BackendCandidateTests` 核心启动与混气恢复用例（`testInteractiveLaunchAcceptsWorld2ExperimentsAndRejectsUnknownFlags`、`testCandidateRestoresMixedGasAfterFirstWindowTableWithoutDuplicatingStartupBalloon` 等）100% 快速通过。
+
+3. **2.x 性能边界披露与定性**：
+   - **日常把玩（1~3 球）**：单球耗时 ~4.2ms，双球耗时 ~10.9ms，完美稳定运行在 60fps ~ 120fps，性能绿区；
+   - **极端多球密排（5~10+ 球）**：由于工业级非凸势垒自接触与稀疏 Cholesky 分解计算量非线性增长，单核单步耗时可达 48ms~120ms。App 依赖已有的丢步截断（Cap 最大 4 步）与静止降频节能（`PowerGovernor`）兜底。该项属于单核算力上限，列为 2.0.0 披露项，后续 2.1 规划通过分岛并行（Island Parallelism）彻底解决。
+
+4. **事项 6 终验流水线进展**：
+   - 全量活动红控（337项）正在后台平稳验证中；
+   - 跑完后立即执行 `scripts/dev/test_fast.sh --slow --workers 8`；
+   - 两项全通后更新 `packaging/Info.plist` 并执行 `scripts/build_app.sh release` 构建正式包。
+
+---
+
+## 六、 事项 6 终验双回归全量通过记录（2026-09-29）
+
+1. **活动红控 fast 全量验证**：
+   - 运行环境：在当时 commit `d0fdc82` 上运行全新基础编译与 4 路 Worker 并发打靶。
+   - 结果数据：
+     - `selected_count`: 337 项
+     - `ok_count`: **336 项**
+     - `runner_wall_s`: 3262.742s
+     - `resumed`: false
+   - 命中详情：事项 1 重锚的 35 份补丁 100% 稳健命中；**RA21** 确认为全仓唯一已知失配（`no-kill:HD2 | CHECK FAILED`），HD2 断言未放宽，不计入通过数。
+   - 留档证据：[`data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/data/full-fast-current-20260929/run-summary.json`](file://~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/data/full-fast-current-20260929/run-summary.json) 及同目录下全量 `.log`、`.jsonl` 与 `timings.tsv`（二进制与模块缓存已剔除）。
+
+2. **慢探针全量回归（`scripts/dev/test_fast.sh --slow --workers 8`）**：
+   - 运行环境：8 个 Worker 并发，`BALLOON_SLOW_TESTS=1` 全开。
+   - 结果数据：
+     - 第一层（并行）：进度计数 949 项，隔离重跑合计失败 = 0，耗时 1559s；
+     - 第二层（串行 6 套件）：执行 37 项，0 失败，耗时 7s；
+     - 合计耗时：1566s，**exit=0，全量 PASS**。
+   - 留档证据：[`data/tests/test-fast-2026-09-29.log`](file://~/Documents/Dev/BalloonSpace/data/tests/test-fast-2026-09-29.log) 及分层日志 `test-fast-layer1-2026-09-29.log`、`test-fast-layer2-2026-09-29.log`。
+
+3. **出包准入判定**：
+   - 2.x 权威循环已是默认；
+   - Q82 尾段、N4/F4 盖板、极端多球密排单核算力上限等披露项全部定案书面入档；
+   - 红控 336/337 与慢套件回归双双通过；
+   - 满足交接文档第 34 行的全部出包前置条件。

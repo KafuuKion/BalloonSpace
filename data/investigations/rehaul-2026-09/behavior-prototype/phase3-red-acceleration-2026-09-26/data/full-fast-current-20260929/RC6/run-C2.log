@@ -1,0 +1,2 @@
+FAIL C2 body pair deferral, separation and admission: 1e-05: the first piece must defer the pair and book E_sep(x0): [main.WorldPairTransition(time: 0.0, pair: main.WorldPairKey.bodies(0, 1), from: main.WorldPairState.excluded, to: main.WorldPairState.deferred, block: Optional(main.WorldPairBlock.boundariesIntersect), switchedEnergy: 0.0, separationSwitched: 1.257176374812466e-06)]
+RESULT passed=0 failed=1 total=1

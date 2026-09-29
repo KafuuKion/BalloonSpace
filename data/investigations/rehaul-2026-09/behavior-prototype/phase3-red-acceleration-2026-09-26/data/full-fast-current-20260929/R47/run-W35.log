@@ -1,0 +1,2 @@
+FAIL W35 deferred admission of a window without a legal history: insideMaterial frame 0: the pair must stay deferred: converged
+RESULT passed=0 failed=1 total=1

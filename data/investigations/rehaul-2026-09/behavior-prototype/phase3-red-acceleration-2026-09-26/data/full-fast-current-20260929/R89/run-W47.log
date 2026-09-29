@@ -1,0 +1,2 @@
+FAIL W47 pattern cache and accepted-assembly reuse in the World: every World must own its cache instance (value copies share it)
+RESULT passed=0 failed=1 total=1

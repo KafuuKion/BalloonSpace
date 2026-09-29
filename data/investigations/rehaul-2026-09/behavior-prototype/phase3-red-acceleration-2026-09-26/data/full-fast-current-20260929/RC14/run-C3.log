@@ -1,0 +1,2 @@
+FAIL C3 exclusion releases the pair potential: ground: release must be -E_pair(x0) = -3.6922427849073756e-07: [] 0.0
+RESULT passed=0 failed=1 total=1

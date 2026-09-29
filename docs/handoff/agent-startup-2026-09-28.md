@@ -38,4 +38,8 @@ RA21已经查完。下一个agent从第1步做起，做完一步就改本文件�
 - 第2步（Q82）：需求方已批准路线A（Q82默认关闭，第2359段失败列为2.0.0披露项）；路线B测试失败日志中已补齐point、edge0、edge1等拓扑字段，独立长跑bash命令已就绪并交付需求方本地执行。
 - 第3步（N4/F4）：需求方已批准路线A（在标准盖板工况下F4未触发列为2.0.0披露项，不再跑盖板）。
 - 第4步：真实App（Dev变体）balloonctl ping电源采样已完成（无球frozen/noBalloons/displayLinkPaused:true，有球full/无理由要求降级/displayLinkPaused:false，节能联动正常）。G的三项暂用值保持原样。
-- 下一步：第5步与第6步（单球混气与setNextGas核对、确认2.x权威循环接入、全量活动红控336/337验证、慢探针全量回归、出包2.0.0）。
+- 第5步：需求方已批准2.x作为App默认权威循环，代码改造完成（AppDelegate.swift与World2BackendCandidate.swift无参数启动默认进入2.x权威循环并注入G暂用参数，保留--legacy-world1-backend显式降级开关；单球混气与setNextGas通过；2.x多球密排性能边界与Q82、F4共同作为2.0.0披露项留档）。
+- 第6步：
+  - 在当时commit（d0fdc82）上完成了全量活动红控fast长跑（337选入，336通过命中登记门，RA21保持为已知失配，证据在data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/data/full-fast-current-20260929/run-summary.json）；
+  - 慢探针全量回归（scripts/dev/test_fast.sh --slow --workers 8）已全量跑通（第一层949项0失败，第二层37项0失败，合计1566s exit=0全通）；
+  - 两项全量回归均已通过，出包前置条件全部满足，下一步进入版本号升级与build/BalloonSpace-2.0.0.app构建。

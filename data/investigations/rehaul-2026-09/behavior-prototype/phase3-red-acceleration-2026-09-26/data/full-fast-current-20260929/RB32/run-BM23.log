@@ -1,0 +1,2 @@
+FAIL BM23 World boundary drag defaults: phi_f = 0.5: D_w rate 0.6
+RESULT passed=0 failed=1 total=1

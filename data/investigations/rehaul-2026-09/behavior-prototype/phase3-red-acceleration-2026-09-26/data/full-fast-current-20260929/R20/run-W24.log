@@ -1,0 +1,2 @@
+FAIL W24 ground seed constraint: y must cross the ground and the seed must add ground constraints: 0 of 0
+RESULT passed=0 failed=1 total=1

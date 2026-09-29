@@ -276,6 +276,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let supported: Set<String> = [
             "--debug-menu", World2BackendCandidate.launchArgument,
             World2BackendCandidate.authorityLaunchArgument,
+            World2BackendCandidate.legacyWorld1LaunchArgument,
             World2BackendCandidate.experimentalConnectionsLaunchArgument,
             World2BackendCandidate.experimentalSeedDeferralLaunchArgument,
             World2BackendCandidate.isolatedPreviewLaunchArgument
@@ -631,7 +632,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func configureWorld2Backend(assets: [BalloonMeshAsset],
                                         startupArchive: WorldPersistence.SavedWorld?) {
         let arguments = CommandLine.arguments
-        let authorityRequested = arguments.contains(World2BackendCandidate.authorityLaunchArgument)
+        let legacyRequested = arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument)
+        let authorityRequested = !legacyRequested
         guard authorityRequested || arguments.contains(World2BackendCandidate.launchArgument) else {
             world2BackendCandidate = nil
             world2AuthoritativeActive = false
@@ -639,7 +641,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             world2FailureReason = nil
             return
         }
-        let connectionTuning = World2BackendCandidate.experimentalConnectionTuning(arguments: arguments)
+        let explicitTuning = World2BackendCandidate.experimentalConnectionTuning(arguments: arguments)
+        let connectionTuning = explicitTuning ?? (legacyRequested ? nil : World2BackendCandidate.defaultConnectionTuning)
         let automaticSeedDeferralEnabled = World2BackendCandidate.experimentalSeedDeferralEnabled(arguments: arguments)
         let canRestore = (startupArchive?.connections.isEmpty ?? true) || connectionTuning != nil
         let initialArchive = authorityRequested && canRestore && !settingsStore.settings.resetCountOnLaunch
@@ -2461,7 +2464,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let stalled = world2AuthorityStalled
         let failure = world2FailureReason
         lock.unlock()
-        let requested = CommandLine.arguments.contains(World2BackendCandidate.authorityLaunchArgument)
+        let legacy = CommandLine.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument)
+        let requested = !legacy
         let state = !requested ? "not-requested" : stalled ? "stalled" : published ? "published" : "not-published"
         return (state, world2IsolatedPreview, failure)
     }

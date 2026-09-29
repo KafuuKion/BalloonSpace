@@ -14,9 +14,16 @@ final class World2BackendCandidate {
 
     static let launchArgument = "--world2-candidate-backend"
     static let authorityLaunchArgument = "--world2-authoritative-backend"
+    static let legacyWorld1LaunchArgument = "--legacy-world1-backend"
     static let experimentalConnectionsLaunchArgument = "--world2-experimental-connections"
     static let experimentalSeedDeferralLaunchArgument = "--world2-experimental-seed-deferral"
     static let isolatedPreviewLaunchArgument = "--world2-isolated-preview"
+
+    static let defaultConnectionTuning = World2FixedScene.ConnectionTuning(
+        stiffness: 1, dampingRatio: 0.9,
+        activationLength: 0.001, bindDuration: 1,
+        pinDampingRatio: 0.9
+    )
 
     static func isolatedPreviewEnabled(arguments: [String]) -> Bool {
         arguments.contains(authorityLaunchArgument) && arguments.contains(isolatedPreviewLaunchArgument)

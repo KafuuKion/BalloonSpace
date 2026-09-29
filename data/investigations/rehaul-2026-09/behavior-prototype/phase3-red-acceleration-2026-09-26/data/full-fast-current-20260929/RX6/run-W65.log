@@ -1,0 +1,2 @@
+FAIL W65 gas mass update and friction frozen at the piece start: momentum after the piece-start mass update must change by h F_friction(x1): worst relative 7.3649795770121464
+RESULT passed=0 failed=1 total=1

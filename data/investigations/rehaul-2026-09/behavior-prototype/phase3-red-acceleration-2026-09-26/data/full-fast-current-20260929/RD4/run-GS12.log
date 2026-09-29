@@ -1,0 +1,2 @@
+FAIL GS12 variable mass update: grow: momentum Vec2(x: 0.008763699082240391, y: -0.002906587729936372) -> Vec2(x: 0.009271445329889248, y: -0.003074987968179169)
+RESULT passed=0 failed=1 total=1

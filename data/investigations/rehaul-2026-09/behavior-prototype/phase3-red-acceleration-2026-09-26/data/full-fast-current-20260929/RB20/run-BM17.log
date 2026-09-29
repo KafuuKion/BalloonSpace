@@ -1,0 +1,2 @@
+FAIL BM17 orientation angle, derivatives and invariance: invariance 2.8511896281883535, force/torque 2.6535716364707516, rigid fit 0.6865620887892389
+RESULT passed=0 failed=1 total=1

@@ -1,0 +1,2 @@
+FAIL W51 diagnostics off on the rejection, split, polyline, window and merge paths: W23 two-body splits, polyline-certified unsplit piece and post-Newton rejection none: the trace must have the same length
+RESULT passed=0 failed=1 total=1

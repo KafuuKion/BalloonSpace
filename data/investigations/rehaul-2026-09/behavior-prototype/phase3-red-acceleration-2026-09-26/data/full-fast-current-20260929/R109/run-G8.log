@@ -1,0 +1,2 @@
+FAIL G8 hand ledger: events, moves and closure: create beyond the kink: 0.17100591715976324 vs F (r - r_c/2) 0.14201183431952655
+RESULT passed=0 failed=1 total=1
