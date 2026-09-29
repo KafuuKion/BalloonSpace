@@ -1,20 +1,16 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2264,7 +2264,7 @@
-             return current
+@@ -3608,5 +3608,5 @@
          }
          for a in bodies.indices {
--            for b in bodies.indices where b > a && bodyPairFilter(a, b, pairFilter) && Self.boxesOverlap(initialBoxes[a], initialBoxes[b], margin: h0) {
-+            for b in bodies.indices where b > a && pairFilter.bodyAdmitted[a][b] && Self.boxesOverlap(initialBoxes[a], initialBoxes[b], margin: h0) {
+-            for b in bodies.indices where b > a && bodyPairFilter(a, b, pairFilter)
++            for b in bodies.indices where b > a && pairFilter.bodyAdmitted[a][b]
+                 && Self.boxesOverlap(boxes[a], boxes[b], margin: margin) {
                  parent[root(b)] = root(a)
-             }
-         }
-@@ -2314,7 +2314,7 @@
-             search: for i in groups.indices {
+@@ -3860,5 +3860,5 @@
                  for j in groups.indices where j > i {
                      for a in groups[i] {
 -                        for b in groups[j] where bodyPairFilter(a, b, pairFilter) && Self.boxesOverlap(pathBox(a), pathBox(b), margin: h0) {
 +                        for b in groups[j] where pairFilter.bodyAdmitted[a][b] && Self.boxesOverlap(pathBox(a), pathBox(b), margin: h0) {
                              mergePair = (i, j)
                              break search
-                         }

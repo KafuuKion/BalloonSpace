@@ -1,0 +1,36 @@
+{"name": "R4", "mode": "fast", "patch_target": "World.swift", "named_gates": "W13 W14 W15 W17 W18 W22 W30 W35 W42 W47 W49 W50", "observed": "W13", "fallback": "", "compile_s": 61.397, "run_s": 0.74, "total_s": 62.153, "status": "ok"}
+{"name": "R6", "mode": "fast", "patch_target": "World.swift", "named_gates": "W13 W16 W22 W23 W42", "observed": "W16", "fallback": "", "compile_s": 61.396, "run_s": 1.211, "total_s": 62.621, "status": "ok"}
+{"name": "R7", "mode": "fast", "patch_target": "World.swift", "named_gates": "W18", "observed": "W18", "fallback": "", "compile_s": 61.387, "run_s": 1.637, "total_s": 63.04, "status": "ok"}
+{"name": "R10", "mode": "fast", "patch_target": "World.swift", "named_gates": "W21 W23 W37 W38 W51", "observed": "W21", "fallback": "", "compile_s": 61.396, "run_s": 2.093, "total_s": 63.501, "status": "ok"}
+{"name": "R11", "mode": "fast", "patch_target": "World.swift", "named_gates": "W21 W37", "observed": "W21", "fallback": "", "compile_s": 33.625, "run_s": 0.631, "total_s": 34.269, "status": "ok"}
+{"name": "R13", "mode": "fast", "patch_target": "World.swift", "named_gates": "W21", "observed": "W21", "fallback": "", "compile_s": 33.224, "run_s": 1.054, "total_s": 34.293, "status": "ok"}
+{"name": "R15", "mode": "fast", "patch_target": "World.swift", "named_gates": "W22 W23 W42", "observed": "W22", "fallback": "", "compile_s": 32.812, "run_s": 1.518, "total_s": 34.347, "status": "ok"}
+{"name": "R18", "mode": "fast", "patch_target": "World.swift", "named_gates": "W23", "observed": "W23", "fallback": "", "compile_s": 32.846, "run_s": 1.479, "total_s": 34.34, "status": "ok"}
+{"name": "R34", "mode": "fast", "patch_target": "World.swift", "named_gates": "W35 W51", "observed": "W35", "fallback": "", "compile_s": 34.028, "run_s": 0.493, "total_s": 34.545, "status": "ok"}
+{"name": "R39", "mode": "fast", "patch_target": "World.swift", "named_gates": "W35 W51", "observed": "W35", "fallback": "", "compile_s": 34.053, "run_s": 0.479, "total_s": 34.545, "status": "ok"}
+{"name": "R41", "mode": "fast", "patch_target": "World.swift", "named_gates": "W23 W37 W38 W51", "observed": "W23", "fallback": "", "compile_s": 33.757, "run_s": 0.754, "total_s": 34.525, "status": "ok"}
+{"name": "R42", "mode": "fast", "patch_target": "World.swift", "named_gates": "W23 W37 W51", "observed": "W23", "fallback": "", "compile_s": 34.003, "run_s": 0.587, "total_s": 34.605, "status": "ok"}
+{"name": "R44", "mode": "fast", "patch_target": "World.swift", "named_gates": "W37", "observed": "W37", "fallback": "", "compile_s": 36.506, "run_s": 0.884, "total_s": 37.426, "status": "ok"}
+{"name": "R43", "mode": "fast", "patch_target": "World.swift", "named_gates": "W23 W51", "observed": "W23", "fallback": "", "compile_s": 37.004, "run_s": 1.377, "total_s": 38.397, "status": "ok"}
+{"name": "R46", "mode": "fast", "patch_target": "World.swift", "named_gates": "W23 W37 W51", "observed": "W23", "fallback": "", "compile_s": 36.281, "run_s": 1.55, "total_s": 37.856, "status": "ok"}
+{"name": "R56", "mode": "fast", "patch_target": "World.swift", "named_gates": "W39 W41 W42 W43 W45 W49 W50", "observed": "W39", "fallback": "", "compile_s": 35.922, "run_s": 1.882, "total_s": 37.821, "status": "ok"}
+{"name": "R58", "mode": "fast", "patch_target": "World.swift", "named_gates": "W39 W41 W42 W43 W45 W47 W50", "observed": "W39", "fallback": "", "compile_s": 40.648, "run_s": 0.839, "total_s": 41.501, "status": "ok"}
+{"name": "R57", "mode": "fast", "patch_target": "World.swift", "named_gates": "W42", "observed": "W42", "fallback": "", "compile_s": 41.137, "run_s": 1.266, "total_s": 42.418, "status": "ok"}
+{"name": "R88", "mode": "fast", "patch_target": "World.swift", "named_gates": "W51", "observed": "W51", "fallback": "", "compile_s": 40.457, "run_s": 1.957, "total_s": 42.429, "status": "ok"}
+{"name": "R94", "mode": "fast", "patch_target": "World.swift", "named_gates": "G7", "observed": "G7", "fallback": "", "compile_s": 40.288, "run_s": 1.687, "total_s": 41.991, "status": "ok"}
+{"name": "RA12", "mode": "fast", "patch_target": "World.swift", "named_gates": "W53", "observed": "W53", "fallback": "", "compile_s": 41.852, "run_s": 1.63, "total_s": 43.498, "status": "ok"}
+{"name": "RA21", "mode": "fast", "patch_target": "World.swift", "named_gates": "HD2", "observed": "no-kill:HD2", "fallback": "", "compile_s": 41.68, "run_s": 1.908, "total_s": 43.606, "status": "CHECK FAILED"}
+{"name": "RA15", "mode": "fast", "patch_target": "World.swift", "named_gates": "W59", "observed": "W59", "fallback": "", "compile_s": 42.239, "run_s": 1.487, "total_s": 43.744, "status": "ok"}
+{"name": "RF3", "mode": "fast", "patch_target": "World.swift", "named_gates": "W55 W53", "observed": "W55", "fallback": "", "compile_s": 42.272, "run_s": 14.96, "total_s": 57.248, "status": "ok"}
+{"name": "RC9", "mode": "fast", "patch_target": "World.swift", "named_gates": "C1", "observed": "C1", "fallback": "", "compile_s": 39.662, "run_s": 0.946, "total_s": 40.631, "status": "ok"}
+{"name": "RC18", "mode": "fast", "patch_target": "World.swift", "named_gates": "C2 C8", "observed": "C2", "fallback": "", "compile_s": 38.652, "run_s": 1.313, "total_s": 39.984, "status": "ok"}
+{"name": "RD5", "mode": "fast", "patch_target": "World.swift", "named_gates": "GS12", "observed": "GS12", "fallback": "", "compile_s": 39.183, "run_s": 1.178, "total_s": 40.38, "status": "ok"}
+{"name": "RD7", "mode": "fast", "patch_target": "World.swift", "named_gates": "GS12", "observed": "GS12", "fallback": "", "compile_s": 41.066, "run_s": 0.539, "total_s": 41.623, "status": "ok"}
+{"name": "RD32", "mode": "fast", "patch_target": "World.swift", "named_gates": "GS16", "observed": "GS16", "fallback": "", "compile_s": 39.083, "run_s": 0.468, "total_s": 39.566, "status": "ok"}
+{"name": "RX6", "mode": "fast", "patch_target": "World.swift", "named_gates": "W65", "observed": "W65", "fallback": "", "compile_s": 38.333, "run_s": 1.649, "total_s": 39.998, "status": "ok"}
+{"name": "RD38", "mode": "fast", "patch_target": "World.swift", "named_gates": "GS7", "observed": "GS7", "fallback": "", "compile_s": 38.664, "run_s": 2.259, "total_s": 40.938, "status": "ok"}
+{"name": "RX7", "mode": "fast", "patch_target": "World.swift", "named_gates": "W62", "observed": "W62", "fallback": "", "compile_s": 34.548, "run_s": 0.52, "total_s": 35.088, "status": "ok"}
+{"name": "RH3", "mode": "fast", "patch_target": "World.swift", "named_gates": "H2", "observed": "H2", "fallback": "", "compile_s": 42.962, "run_s": 0.541, "total_s": 43.522, "status": "ok"}
+{"name": "RN4", "mode": "fast", "patch_target": "World.swift", "named_gates": "NB1", "observed": "NB1", "fallback": "", "compile_s": 42.906, "run_s": 2.939, "total_s": 45.862, "status": "ok"}
+{"name": "RH10", "mode": "fast", "patch_target": "World.swift", "named_gates": "C15", "observed": "C15", "fallback": "", "compile_s": 43.528, "run_s": 0.926, "total_s": 44.471, "status": "ok"}
+{"name": "RH25", "mode": "fast", "patch_target": "World.swift", "named_gates": "HD7", "observed": "HD7", "fallback": "", "compile_s": 40.717, "run_s": 10.061, "total_s": 50.797, "status": "ok"}

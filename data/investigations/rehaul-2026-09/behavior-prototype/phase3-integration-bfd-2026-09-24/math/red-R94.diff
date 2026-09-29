@@ -1,11 +1,9 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1152,7 +1152,7 @@
-         self.softness = Array(repeating: WorldSoftnessState(), count: kernels.count)
+@@ -1900,5 +1900,5 @@
          self.inputStartFills = kernels.map(\.fill)
          self.inputStartGrabs = kernels.map(\.grab)
 -        self.hands = HandInputs(holdMode: configuration.inputHoldMode, bodyCount: kernels.count, rotation: configuration.handRotation)
 +        self.hands = HandInputs(holdMode: true, bodyCount: kernels.count, rotation: configuration.handRotation)
-         self.pairFilter = WorldPairFilter(layers: layers ?? Array(repeating: .normal, count: kernels.count))
-         self.retreat = WorldRetreat(bodyCount: kernels.count, seed: configuration.retreat?.seed ?? 0)
-         self.quadratures = configuration.obstacles.map {
+         self.pairFilter = WorldPairFilter(layers: layers ?? Array(repeating: .normal, count: kernels.count), wallCount: configuration.wallPlanes.count)
+         var nozzleGroups = [Int?](repeating: nil, count: kernels.count)

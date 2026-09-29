@@ -1,10 +1,8 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3288,6 +3288,7 @@
-         let x = x0.indices.map { b in
+@@ -5527,4 +5527,5 @@
              x0[b].indices.map { trial.bodies[b].kernel.state.inverseMasses[$0] > 0.0 ? solution.positions[b][$0] : x0[b][$0] }
          }
 +        for b in bodies.indices { for p in bodies[b].kernel.state.velocities.indices where bodies[b].kernel.state.inverseMasses[p] > 0.0 { bodies[b].kernel.state.velocities[p] = (x[b][p] - x0[b][p]) / h } }
-         let polyline = [z] + solution.path
-         let accepted = trial.acceptance(x0: x0, x: x, from: frames0, to: frames1, via: polyline)
-         if let violation = accepted.violation {
+         let islandDriveWork = partialCandidate ? Self.separationDriveWorkByIslands(
+             trial.pieceDrives, groups: solution.islands, x0: x0, x1: x) : nil

@@ -1,11 +1,11 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4142,6 +4142,6 @@
+@@ -5488,6 +5488,6 @@
              seedConstraints = seed.constraints
              seedCertificate = seed.certificate
--            guard let found = seed.z else { return failure(seed.reason, iterate: x0, event: seed.failingEvent) }
--            z = found
-+            guard seed.z != nil else { return failure(seed.reason, iterate: x0, event: seed.failingEvent) }
-+            z = x0
-         }
-         // Friction frames frozen at x0 (design A.2) enter only the Newton objective; the seed above and the acceptance below
+-            if let found = seed.z {
+-                z = found
++            if seed.z != nil {
++                z = x0
+             } else if trial.configuration.productIslandCommit, let grouped {
+                 // An opt-in F2 piece can still solve the groups whose seed succeeded. Failed groups start and

@@ -1,11 +1,9 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3288,7 +3288,7 @@
-         let x = x0.indices.map { b in
-             x0[b].indices.map { trial.bodies[b].kernel.state.inverseMasses[$0] > 0.0 ? solution.positions[b][$0] : x0[b][$0] }
+@@ -5537,5 +5537,5 @@
+             return failure(.stalled, iterate: z, event: nil)
          }
--        let polyline = [z] + solution.path
-+        let polyline = solution.path
-         let accepted = trial.acceptance(x0: x0, x: x, from: frames0, to: frames1, via: polyline)
-         if let violation = accepted.violation {
-             guard case .failed(var record) = failure(violation.reason, iterate: z, event: violation.event) else { preconditionFailure() }
+-        let polyline = partialCandidate ? [] : [z] + solution.path
++        let polyline = partialCandidate ? [] : solution.path
+         if trial.configuration.productIslandSeed {
+             // Check each solved island against its own bodies and the external scene. This does not yet authorize a

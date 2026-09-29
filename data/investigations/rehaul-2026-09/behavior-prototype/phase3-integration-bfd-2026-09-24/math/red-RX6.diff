@@ -1,18 +1,14 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3152,7 +3152,6 @@
-         trial.applySoftness(at: t1)
+@@ -5299,5 +5299,4 @@
          // Gas bodies (phase 3 D1): prescribed input over the piece and the variable-mass update from the committed moles.
          let gasPiece = trial.prepareGasPiece(from: inputTime, to: t1, committedCells: gasAtStart)
 -        let gasMass = trial.applyGasMassUpdate()
-         // Implicit Euler takes every input at the piece end t1 (design 0.3); the inflation reference follows the end fill.
-         for b in trial.bodies.indices {
-             trial.bodies[b].kernel.setFill(trial.gasPieceFill(body: b, input: gasPiece[b]) ?? inputs.fill(body: b, start: bodies[b].kernel.fill, from: inputTime, to: t1))
-@@ -3348,6 +3347,7 @@
-             softnessWork = trial.storedEnergy(positions: x, external: frames1) - previous.storedEnergy(positions: x, external: frames1)
-         }
-         let jetWork = diagnostics.ledger ? jetTerms.reduce(ledger.jetAir) { $0 + $1.work(start: x0[$1.body], end: x[$1.body]) } : .nan
+         #if BALLOON_PRODUCT_LOCAL_FILL
+         func localFillFailure() -> SegmentOutcome {
+@@ -5508,4 +5507,5 @@
+                                           forcedFailureBodies: failedSeedBodies)
+         let outerSpent = solution.islandSolves.reduce(0) { $0 + $1.outerIterations }
 +        let gasMass = trial.applyGasMassUpdate()
-         let ledgerCPU = diagnostics.ledger ? Kernel.cpuSeconds(since: ledgerStarted) : 0.0
-         for b in trial.bodies.indices {
-             var state = trial.bodies[b].kernel.state
+         let partialCandidate = trial.configuration.productIslandCommit && allowPartialCommit
+             && !solution.failedIslands.isEmpty

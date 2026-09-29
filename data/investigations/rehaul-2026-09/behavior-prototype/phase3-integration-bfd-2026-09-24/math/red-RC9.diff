@@ -1,11 +1,9 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2264,7 +2264,7 @@
-             return current
+@@ -3608,5 +3608,5 @@
          }
          for a in bodies.indices {
--            for b in bodies.indices where b > a && bodyPairFilter(a, b, pairFilter) && Self.boxesOverlap(initialBoxes[a], initialBoxes[b], margin: h0) {
-+            for b in bodies.indices where b > a && Self.boxesOverlap(initialBoxes[a], initialBoxes[b], margin: h0) {
+-            for b in bodies.indices where b > a && bodyPairFilter(a, b, pairFilter)
++            for b in bodies.indices where b > a
+                 && Self.boxesOverlap(boxes[a], boxes[b], margin: margin) {
                  parent[root(b)] = root(a)
-             }
-         }
