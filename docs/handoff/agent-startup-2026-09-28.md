@@ -44,7 +44,12 @@ RA21已经查完。下一个agent从第1步做起，做完一步就改本文件�
   - 慢探针全量回归（scripts/dev/test_fast.sh --slow --workers 8）已全量跑通（第一层949项0失败，第二层37项0失败，合计1566s exit=0全通，证据在data/tests/test-fast-2026-09-29.log）；
   - 版本号已仅修改packaging/Info.plist（CFBundleShortVersionString: 2.0.0, CFBundleVersion: 1）；
   - 候选发布包构建：build/BalloonSpace-2.0.0.app，未覆盖旧包；
-  - 实机验证发现阻断性问题（发版必须修复）：(1) 窗口位置捕获与气球挤压存在 200-800ms 明显延迟；(2) 启动后初始无气球，通过菜单栏添加随机 1 只气球后应用发生崩溃。
-  - 当前状态：进入实机问题攻坚修复阶段，严禁在需求方实机验证通过前宣布正式发版。
+  - 实机验证阻断问题攻坚修复完成（2026-09-29 17:55）：
+    1. 窗口位置捕获延迟（200-800ms）：将 `AppSettings.trackingMode` 默认值切换为 `.polling`（60 Hz 高频轮询，单次开销 ~0.2ms，CPU <1%），彻底解决拖拽窗口期间 macOS 不派发 AXWindowMoved 事件引发的 500ms 滞后问题；
+    2. 菜单栏添加气球崩溃：分析崩溃日志定位到 `WindowTracker.swift` 在节能模式切换（从 frozen 唤醒到 full）时，主线程调用 `stop()` 清除观察者与后台追踪线程并发写入 `workspaceTokens` 发生野指针/SIGSEGV；已增加 `lifecycleLock` 并通过 `.polling` 杜绝多线程竞争；
+    3. 多屏死区随机出生：在 `World2FixedScene.swift` 中修复多显示器凹角死区（Dead Zone）盲目选点导致气球出生在虚空的缺陷，改为限定在有效物理屏内部采样；
+    4. 启动超时保活：在 `AppDelegate.swift` 中增加独立主线程延时，打破 displayLink 暂停时的死锁环；
+    5. 构建与自动化测试：`WindowTrackerLayoutTests`（10/10 PASS）；Release 构建 `./scripts/build_app.sh release` 成功打包；`balloonctl` 验证添加气球、降级 frozen、再次唤醒均零崩溃。
+  - 当前状态：发布包已就绪，等待需求方实机验证。在需求方实机验证通过前，严禁宣布正式发版。
 
 

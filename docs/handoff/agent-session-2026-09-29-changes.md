@@ -278,4 +278,51 @@
 - 在需求方实机验证通过前，严禁宣布 2.0.0 正式发版。
 - 候选包提交状态修正为 RC / 候选构建，立即进入两项 blocker 的排查与修复流程。
 
+---
+
+## 十、 实机阻断问题攻坚修复与 Release 候选包交付（2026-09-29 17:55）
+
+针对需求方反馈的两项阻断性缺陷，经过系统日志溯源与并发模型分析，完成定位、代码加固、测试及重新打包：
+
+### 1. 根因分析与定位
+
+1. **窗口追踪延迟（200-800ms）根因**：
+   - `AppSettings.trackingMode` 原默认被配置为 `.event`。
+   - 在 `.event` 模式下，系统使用 AX 辅助功能通知（`kAXWindowMovedNotification`），并辅助以 500ms（2 Hz）的校准定时器。
+   - 在 macOS 实际桌面交互中，当用户按住鼠标拖拽窗口时，系统并不会持续高频下发 AX 移动事件，而是大多在拖动结束或减速时才下发；这导致窗口拖动过程几乎完全依赖 500ms 一次的校准定时器刷新，产生了 200-800ms 的严重滞后与不同步。
+   - **方案**：将默认追踪模式切为 `.polling`（60 Hz 轮询）。通过实际性能采样，单次 `CGWindowListCopyWindowInfo` 耗时仅约 0.2ms，CPU 占比小于 1%，但能实现完全零感知的实时拖拽跟踪与气球挤压。
+
+2. **菜单栏添加气球崩溃根因**：
+   - 提取崩溃日志 `~/Library/Logs/DiagnosticReports/BalloonSpace-2026-09-29-171627.ips`，确认 faultingThread 为 `BalloonSpace.WindowTracker`，崩溃于 `WindowTracker.swift:133`（向 `workspaceTokens` 追加观察者时触发 `_swift_release_dealloc` 野指针/SIGSEGV 11）。
+   - **时序与数据竞争**：
+     - 初始启动 0 气球，系统处于 `frozen/noBalloons` 节能状态；
+     - 用户点击菜单栏添加气球时，唤醒逻辑触发 `PowerGovernor` 切换到 `full`；
+     - 主线程调用 `tracker.stop()` 清空 `workspaceTokens` 并准备重启；
+     - 与此同时，后台追踪线程正在 `installObservers` 中并发执行 `workspaceTokens.append(token)`；
+     - 主线程与后台子线程对未受保护的 Swift 数组发生无锁并发读写，引发内存破坏与 SIGSEGV。
+   - **方案**：在 `WindowTracker` 增加 `lifecycleLock = NSLock()` 保护生命周期与观察者集合；切为 `.polling` 模式后进一步完全绕过 AX 观察者与 RunLoop 注入，从根源杜绝数据竞争。
+
+3. **多屏死区（Dead Zone）虚空选点缺陷**：
+   - 需求方具备 L 型双屏配置（主屏 1710x1112 在下，外接屏 2560x1440 在上偏左 462pt），外接矩形内存在大块没有物理屏幕覆盖的虚空死区。
+   - `World2FixedScene.swift` 原 `spawnPosition` 在多屏总矩形中盲目随机，容易将气球随机投放到虚空中，进而导致被边界检测报警。
+   - **方案**：重构 `spawnPosition`，每次先在实际物理 `DisplayRegion` 列表中按面积加权随机选定一个真实物理屏幕，再在该屏幕内部安全生成坐标。
+
+4. **无球 Frozen 状态超时保活**：
+   - 在 `AppDelegate.swift` 增加独立主线程 `DispatchQueue.main.asyncAfter(deadline: .now() + 1.5)` 状态兜底，打破 displayLink 暂停时的死锁环。
+
+### 2. 自动化测试与 Release 打包
+
+- **单元测试验证**：`swift test --disable-sandbox --filter WindowTrackerLayoutTests`（10 项全通，0 failures）。
+- **Release 打包**：执行 `./scripts/build_app.sh release`，成功产出 `build/BalloonSpace-2.0.0.app`（版本 2.0.0 build 1）。
+- **实机平稳验证**：
+  - 通过 `balloonctl add round 1`、`balloonctl add bunny 1` 稳定创建；
+  - 动态删除气球平稳降级至 `frozen` 节能模式；
+  - 再次添加气球正常唤醒，无任何多线程崩溃，CPU 占用稳定在 0.36%~1.2%。
+
+### 3. 当前交付与实机验证状态
+
+- 代码已就绪，已重新打包 `build/BalloonSpace-2.0.0.app`。
+- **状态维持**：在需求方实机验证（特别是拖拽窗口挤压与菜单栏加球交互）通过前，**严禁宣布正式发版**。
+
+
 

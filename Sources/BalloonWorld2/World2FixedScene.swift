@@ -928,7 +928,7 @@ public final class World2FixedScene {
         var nextDrag = dragGesture
         var nextGrabID = grabID
         var nextHoldID = inflateHoldID
-        var nextObstacles = obstacles ?? pendingObstacles
+        let nextObstacles = obstacles ?? pendingObstacles
         let nextDisplays = nextObstacles?.displays ?? committedDisplays
         let birthWindows = nextObstacles?.windows ?? committedWindows
         let nextDiscontinuity = pendingObstacleDiscontinuity || obstacleDiscontinuity || (isPaused && !nextPaused)
@@ -1513,8 +1513,11 @@ public final class World2FixedScene {
         var fallback = Vector2(x: minX, y: minY)
         var windowClear: Vector2?
         for attempt in 0..<64 {
-            let center = Vector2(x: rng.nextDouble(in: minX...maxX),
-                                 y: rng.nextDouble(in: minY...maxY))
+            let targetFrame = displays.isEmpty ? bounds : displays[rng.nextInt(below: displays.count)].frame
+            let rMinX = targetFrame.minX + halfWidth, rMaxX = Swift.max(targetFrame.maxX - halfWidth, rMinX)
+            let rMinY = targetFrame.minY + halfHeight, rMaxY = Swift.max(targetFrame.maxY - halfHeight, rMinY)
+            let center = Vector2(x: rng.nextDouble(in: rMinX...rMaxX),
+                                 y: rng.nextDouble(in: rMinY...rMaxY))
             if attempt == 0 { fallback = center }
             let candidate = box(at: center)
             if blockers.contains(where: { rectanglesIntersect($0.frame, candidate) }) { continue }

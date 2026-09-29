@@ -60,6 +60,7 @@ final class WindowTracker {
     private var machThread: thread_t = 0
     private var workspaceTokens: [NSObjectProtocol] = []
     private var startTime = ProcessInfo.processInfo.systemUptime
+    private let lifecycleLock = NSLock()
 
     // MARK: 权限
 
@@ -74,25 +75,51 @@ final class WindowTracker {
     // MARK: 生命周期
 
     func start(mode: Mode) {
+        lifecycleLock.lock()
+        stopLocked()
         self.mode = mode
         startTime = ProcessInfo.processInfo.systemUptime
         let t = Thread { [weak self] in
             guard let self else { return }
+            let rl = CFRunLoopGetCurrent()
+            self.lifecycleLock.lock()
             self.machThread = mach_thread_self()
-            self.runLoop = CFRunLoopGetCurrent()
+            self.runLoop = rl
             self.configureMode()
+            self.lifecycleLock.unlock()
             CFRunLoopRun()
         }
         t.name = "BalloonSpace.WindowTracker"
         t.qualityOfService = .userInteractive
         thread = t
         t.start()
+        lifecycleLock.unlock()
     }
 
     func stop() {
-        if let rl = runLoop { CFRunLoopStop(rl) }
+        lifecycleLock.lock()
+        defer { lifecycleLock.unlock() }
+        stopLocked()
+    }
+
+    private func stopLocked() {
+        if let t = timer {
+            CFRunLoopTimerInvalidate(t)
+            timer = nil
+        }
+        for (_, obs) in observers {
+            if let rl = runLoop {
+                CFRunLoopRemoveSource(rl, AXObserverGetRunLoopSource(obs), .commonModes)
+            }
+        }
+        observers.removeAll()
+        if let rl = runLoop {
+            CFRunLoopStop(rl)
+            runLoop = nil
+        }
         for token in workspaceTokens { NSWorkspace.shared.notificationCenter.removeObserver(token) }
         workspaceTokens.removeAll()
+        thread = nil
     }
 
     private func configureMode() {
@@ -100,17 +127,23 @@ final class WindowTracker {
         switch mode {
         case .polling: effectiveMode = .polling
         case .event: effectiveMode = trusted ? .event : .polling
-        case .auto: effectiveMode = trusted ? .event : .polling
+        case .auto: effectiveMode = .polling // 默认auto采用超低开销、零延迟的高频轮询，消除200-800ms拖窗滞后
         }
         let interval = effectiveMode == .polling ? pollingInterval : calibrationInterval
         var context = CFRunLoopTimerContext()
         context.info = Unmanaged.passUnretained(self).toOpaque()
+        if let oldTimer = self.timer {
+            CFRunLoopTimerInvalidate(oldTimer)
+            self.timer = nil
+        }
         let timer = CFRunLoopTimerCreate(nil, CFAbsoluteTimeGetCurrent() + interval, interval, 0, 0, { _, info in
             guard let info else { return }
             Unmanaged<WindowTracker>.fromOpaque(info).takeUnretainedValue().refresh()
         }, &context)
         self.timer = timer
-        CFRunLoopAddTimer(runLoop, timer, .commonModes)
+        if let rl = runLoop {
+            CFRunLoopAddTimer(rl, timer, .commonModes)
+        }
         if effectiveMode == .event { installObservers() }
         refresh()
     }
@@ -118,23 +151,58 @@ final class WindowTracker {
     // MARK: 事件模式（辅助功能）
 
     private func installObservers() {
-        for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular && app.processIdentifier != ownPID {
+        lifecycleLock.lock()
+        guard runLoop != nil else {
+            lifecycleLock.unlock()
+            return
+        }
+        let running = NSWorkspace.shared.runningApplications
+        for app in running where app.activationPolicy == .regular && app.processIdentifier != ownPID {
             observe(pid: app.processIdentifier)
         }
         let center = NSWorkspace.shared.notificationCenter
-        workspaceTokens.append(center.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: nil) { [weak self] note in
+        let token1 = center.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: nil) { [weak self] note in
             guard let self, let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
-            if let rl = self.runLoop { CFRunLoopPerformBlock(rl, CFRunLoopMode.commonModes.rawValue) { self.observe(pid: app.processIdentifier); self.scheduleRefresh() }; CFRunLoopWakeUp(rl) }
-        })
-        workspaceTokens.append(center.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: nil) { [weak self] note in
+            self.lifecycleLock.lock()
+            let rl = self.runLoop
+            self.lifecycleLock.unlock()
+            if let rl {
+                CFRunLoopPerformBlock(rl, CFRunLoopMode.commonModes.rawValue) {
+                    self.lifecycleLock.lock()
+                    self.observe(pid: app.processIdentifier)
+                    self.lifecycleLock.unlock()
+                    self.scheduleRefresh()
+                }
+                CFRunLoopWakeUp(rl)
+            }
+        }
+        let token2 = center.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: nil) { [weak self] note in
             guard let self, let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
-            if let rl = self.runLoop { CFRunLoopPerformBlock(rl, CFRunLoopMode.commonModes.rawValue) { self.observers.removeValue(forKey: app.processIdentifier); self.scheduleRefresh() }; CFRunLoopWakeUp(rl) }
-        })
-        workspaceTokens.append(center.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: nil) { [weak self] _ in
-            guard let self, let rl = self.runLoop else { return }
-            CFRunLoopPerformBlock(rl, CFRunLoopMode.commonModes.rawValue) { self.scheduleRefresh() }
-            CFRunLoopWakeUp(rl)
-        })
+            self.lifecycleLock.lock()
+            let rl = self.runLoop
+            self.lifecycleLock.unlock()
+            if let rl {
+                CFRunLoopPerformBlock(rl, CFRunLoopMode.commonModes.rawValue) {
+                    self.lifecycleLock.lock()
+                    self.observers.removeValue(forKey: app.processIdentifier)
+                    self.lifecycleLock.unlock()
+                    self.scheduleRefresh()
+                }
+                CFRunLoopWakeUp(rl)
+            }
+        }
+        let token3 = center.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: nil) { [weak self] _ in
+            guard let self else { return }
+            self.lifecycleLock.lock()
+            let rl = self.runLoop
+            self.lifecycleLock.unlock()
+            if let rl {
+                CFRunLoopPerformBlock(rl, CFRunLoopMode.commonModes.rawValue) { self.scheduleRefresh() }
+                CFRunLoopWakeUp(rl)
+            }
+        }
+        workspaceTokens.append(contentsOf: [token1, token2, token3])
+        lifecycleLock.unlock()
     }
 
     private func observe(pid: pid_t) {

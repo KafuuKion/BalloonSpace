@@ -572,6 +572,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // 默认每tick出生2只，6只要3个tick、20只要10个tick，全落在那段空窗期里。
         deferredStartupCommands = startupBalloonCommands()
         lock.unlock()
+        DispatchQueue.main.asyncAfter(deadline: .now() + AppDelegate.startupSpawnGraceSeconds) { [weak self] in
+            self?.releaseStartupBalloonsIfReady(gotWindowSnapshot: false)
+        }
     }
 
     /// 等第一份真窗口表到达后才发的启动出生命令（决策164）。nil表示已经发过。

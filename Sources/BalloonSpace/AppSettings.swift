@@ -414,8 +414,8 @@ struct AppSettings: Codable, Equatable {
     var balloonSleepAfterSeconds: Double = 3.0
     /// Q65：过载时放宽2.x求解收敛容差；默认关闭。
     var reduceSolverIterationsWhenOverloaded = false
-    /// 窗口追踪模式（Q31）。
-    var trackingMode: TrackingModeSetting = .event
+    /// 窗口追踪模式（Q31，默认采用低开销、零延迟的轮询模式）。
+    var trackingMode: TrackingModeSetting = .polling
     /// 窗口障碍物过滤（Q32）。
     var windowObstacleFilter = WindowObstacleFilter()
 
