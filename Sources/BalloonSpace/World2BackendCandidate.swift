@@ -98,41 +98,52 @@ final class World2BackendCandidate {
     func step(realElapsed: Double, maxSubsteps: Int?, commands: [WorldCommand],
               obstacles: ObstacleSnapshot, discontinuity: Bool) -> Result {
         if let archive = pendingInitialArchive {
-            let restoreCommands = commands.compactMap { command -> (BalloonShape, BalloonColor)? in
-                if case let .restoreBalloon(shape, color, _, _, _, _, _, _, _, _, _, _, _, _, _) = command {
-                    return (shape, color)
-                }
-                return nil
-            }
-            if restoreCommands.isEmpty {
-                guard commands.allSatisfy({ if case .registerMesh = $0 { return true }; return false }) else {
-                    return fallBack("product command arrived before startup archive restoration")
-                }
-                return .inactive
-            }
-            guard restoreCommands.count == archive.balloons.count,
-                  zip(restoreCommands, archive.balloons).allSatisfy({ pair in
-                      pair.0.0.rawValue == pair.1.shape && pair.0.1 == pair.1.color
-                  }) else {
-                return fallBack("startup restoration commands differ from the 2.x archive")
-            }
-            do {
-                scene = try WorldPersistence.restoredWorld2Scene(from: archive, assets: assets,
-                                                                 settings: settings, obstacles: obstacles,
-                                                                 connectionTuning: connectionTuning,
-                                                                 automaticSeedDeferralEnabled: automaticSeedDeferralEnabled)
+            if archive.balloons.isEmpty {
                 pendingInitialArchive = nil
-                startupRestoreCommandsToSkip = archive.balloons.count
-            } catch {
-                NSLog("2.x startup archive rejected (%@), falling back to clean 2.x scene", String(describing: error))
-                pendingInitialArchive = nil
-                startupRestoreCommandsToSkip = commands.count
                 do {
                     scene = try World2FixedScene(bodies: [], settings: settings, obstacles: obstacles,
                                                  assets: assets, connectionTuning: connectionTuning,
                                                  automaticSeedDeferralEnabled: automaticSeedDeferralEnabled)
                 } catch {
                     return fallBack("2.x clean scene fallback failed: \(error)")
+                }
+            } else {
+                let restoreCommands = commands.compactMap { command -> (BalloonShape, BalloonColor)? in
+                    if case let .restoreBalloon(shape, color, _, _, _, _, _, _, _, _, _, _, _, _, _) = command {
+                        return (shape, color)
+                    }
+                    return nil
+                }
+                if restoreCommands.isEmpty {
+                    guard commands.allSatisfy({ if case .registerMesh = $0 { return true }; return false }) else {
+                        return fallBack("product command arrived before startup archive restoration")
+                    }
+                    return .inactive
+                }
+                guard restoreCommands.count == archive.balloons.count,
+                      zip(restoreCommands, archive.balloons).allSatisfy({ pair in
+                          pair.0.0.rawValue == pair.1.shape && pair.0.1 == pair.1.color
+                      }) else {
+                    return fallBack("startup restoration commands differ from the 2.x archive")
+                }
+                do {
+                    scene = try WorldPersistence.restoredWorld2Scene(from: archive, assets: assets,
+                                                                     settings: settings, obstacles: obstacles,
+                                                                     connectionTuning: connectionTuning,
+                                                                     automaticSeedDeferralEnabled: automaticSeedDeferralEnabled)
+                    pendingInitialArchive = nil
+                    startupRestoreCommandsToSkip = archive.balloons.count
+                } catch {
+                    NSLog("2.x startup archive rejected (%@), falling back to clean 2.x scene", String(describing: error))
+                    pendingInitialArchive = nil
+                    startupRestoreCommandsToSkip = commands.count
+                    do {
+                        scene = try World2FixedScene(bodies: [], settings: settings, obstacles: obstacles,
+                                                     assets: assets, connectionTuning: connectionTuning,
+                                                     automaticSeedDeferralEnabled: automaticSeedDeferralEnabled)
+                    } catch {
+                        return fallBack("2.x clean scene fallback failed: \(error)")
+                    }
                 }
             }
         }

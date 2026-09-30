@@ -70,6 +70,10 @@ public struct BoardRect: Equatable, Hashable, Codable, Sendable {
     public func contains(_ point: Vector2) -> Bool {
         point.x >= minX && point.x <= maxX && point.y >= minY && point.y <= maxY
     }
+
+    public func intersects(_ other: BoardRect) -> Bool {
+        minX < other.maxX && maxX > other.minX && minY < other.maxY && maxY > other.minY
+    }
 }
 
 public extension Double {

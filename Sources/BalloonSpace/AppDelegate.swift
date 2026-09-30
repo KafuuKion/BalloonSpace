@@ -52,7 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var world2FailureReason: String?
     private var physicsThread: Thread?
     private var running = true
-    let lock = NSLock()
+    let lock = NSRecursiveLock()
     var latestObstacles = ObstacleSnapshot.empty
     private var pendingCommands: [WorldCommand] = []
     /// 主线程写、物理线程读，与pendingCommands共用lock；Core静态开关只由物理线程更新。
@@ -569,8 +569,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // `spawnPosition`看到的`windows`是空的，那64次过滤全部通过、第一个随机点直接返回——
         // 气球就生在窗口里。实测出生穿透384到711 mm、单帧质心位移492 mm（合29.5 m/s）,
         // 比「窗口表已到齐」的同一场景还要差2.4倍。这正是「启动时才闪烁」的由来。
-        // 默认每tick出生2只，6只要3个tick、20只要10个tick，全落在那段空窗期里。
-        deferredStartupCommands = startupBalloonCommands()
+        lock.unlock()
+        let startupCommands = startupBalloonCommands()
+        lock.lock()
+        deferredStartupCommands = startupCommands
         lock.unlock()
         DispatchQueue.main.asyncAfter(deadline: .now() + AppDelegate.startupSpawnGraceSeconds) { [weak self] in
             self?.releaseStartupBalloonsIfReady(gotWindowSnapshot: false)
@@ -621,21 +623,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                                                limit: s.maxBalloonCount)
             let regions = displays.regions
             let mainRegion: BoardRect? = DisplayManager.mainRegion(of: regions) ?? regions.first?.frame
-            let commands = rawCommands.map { cmd -> WorldCommand in
+            lock.lock()
+            let windows = latestObstacles.windows.filter { $0.layer == .normal }
+            lock.unlock()
+            let commands = rawCommands.enumerated().map { idx, cmd -> WorldCommand in
                 guard case let .restoreBalloon(shape, color, position, fill, species, tied, autoInflating,
                                                layer, decor, explicit, retreatDisabled,
                                                softnessOverride, softnessDefault, sizeScale, multiplier) = cmd
                 else { return cmd }
-                // 坐标越界校验（防止历史异常存档或断开外接屏后，气球出生在屏幕外虚空中导致用户看不到气球）：
+                // 坐标越界校验与窗口挤压阻挡检测：
                 let isInsideAnyDisplay = regions.contains { region in region.frame.contains(position) }
-                let safePosition: Vector2
-                if !isInsideAnyDisplay, let main = mainRegion {
-                    safePosition = Vector2(x: main.minX + main.width * 0.5, y: main.minY + main.height * 0.5)
-                } else {
-                    safePosition = position
+                let isCoveredByWindow = windows.contains { win in win.frame.contains(position) }
+                var finalPosition = position
+                var finalLayer = layer
+                if !isInsideAnyDisplay || (isCoveredByWindow && layer == .normal && !explicit) {
+                    if let main = mainRegion {
+                        let halfW = 0.15, halfH = 0.15
+                        let minX = main.minX + halfW, maxX = max(main.maxX - halfW, minX)
+                        let minY = main.minY + halfH, maxY = max(main.maxY - halfH, minY)
+                        var foundClear = false
+                        for attempt in 0..<32 {
+                            let cx = minX + (maxX - minX) * (Double((idx * 7 + attempt * 13) % 31) / 30.0)
+                            let cy = minY + (maxY - minY) * (Double((idx * 11 + attempt * 17) % 29) / 28.0)
+                            let candidateRect = BoardRect(x: cx - halfW, y: cy - halfH, width: 2 * halfW, height: 2 * halfH)
+                            if !windows.contains(where: { $0.frame.intersects(candidateRect) }) {
+                                finalPosition = Vector2(x: cx, y: cy)
+                                foundClear = true
+                                break
+                            }
+                        }
+                        if !foundClear {
+                            // 若整个屏幕无可容纳位置，触发退避：出生在后方层（behind），不与窗口挤压，平稳运行
+                            finalPosition = Vector2(x: minX + (maxX - minX) * 0.5, y: minY + (maxY - minY) * 0.5)
+                            if !retreatDisabled && (finalLayer == .normal || !explicit) {
+                                finalLayer = .behind
+                            }
+                        }
+                    }
                 }
-                return .restoreBalloon(shape: shape, color: color, position: safePosition, fill: fill,
-                                       species: species, tied: tied, autoInflating: autoInflating, layer: layer,
+                return .restoreBalloon(shape: shape, color: color, position: finalPosition, fill: fill,
+                                       species: species, tied: tied, autoInflating: autoInflating, layer: finalLayer,
                                        decor: decor, layerIsExplicit: explicit, retreatDisabled: retreatDisabled,
                                        neckSoftnessOverride: softnessOverride, neckSoftnessDefault: softnessDefault,
                                        sizeScale: sizeScale, sizeMultiplier: multiplier)
@@ -655,8 +682,74 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return (0..<count).map { k in
             let shape = s.randomShapeOnLaunch ? shapes[Int.random(in: 0..<shapes.count)] : shapes[k % shapes.count]
             let color = s.randomColorOnLaunch ? colors[Int.random(in: 0..<colors.count)] : colors[k % colors.count]
-            return WorldCommand.addBalloon(shape: shape, color: color, decor: resolveOverlayDecor(shape: shape), count: 1)
+            return makeSpawnCommand(shape: shape, color: color, index: k)
         }
+    }
+
+    /// 寻找可容纳气球的出生位置与层级（需求：初始启动与新增时刷新在可容纳位置，无可容纳位置触发退避至behind层正常运行）
+    private func findSpawnPlacement(index: Int = 0) -> (position: Vector2, layer: BalloonLayer) {
+        let regions = displays.regions
+        guard let main = DisplayManager.mainRegion(of: regions) ?? regions.first?.frame else {
+            return (Vector2.zero, .normal)
+        }
+        lock.lock()
+        let windows = latestObstacles.windows.filter { $0.layer == .normal }
+        lock.unlock()
+        
+        let halfW = 0.15, halfH = 0.15
+        let minX = main.minX + halfW, maxX = max(main.maxX - halfW, minX)
+        let minY = main.minY + halfH, maxY = max(main.maxY - halfH, minY)
+        
+        // 尝试寻找避开所有普通层窗口的空闲位置
+        for attempt in 0..<32 {
+            let cx = minX + (maxX - minX) * (Double((index * 7 + attempt * 13) % 31) / 30.0)
+            let cy = minY + (maxY - minY) * (Double((index * 11 + attempt * 17) % 29) / 28.0)
+            let candidateRect = BoardRect(x: cx - halfW, y: cy - halfH, width: 2 * halfW, height: 2 * halfH)
+            if !windows.contains(where: { $0.frame.intersects(candidateRect) }) {
+                return (Vector2(x: cx, y: cy), .normal)
+            }
+        }
+        // 若整个屏幕无可容纳位置，触发退避：出生在后方层（behind），正常浮动，不与窗口挤压
+        let center = Vector2(x: minX + (maxX - minX) * 0.5, y: minY + (maxY - minY) * 0.5)
+        return (center, .behind)
+    }
+
+    private func makeSpawnCommand(shape: BalloonShape, color: BalloonColor, index: Int = 0) -> WorldCommand {
+        let (pos, layer) = findSpawnPlacement(index: index)
+        let decor = resolveOverlayDecor(shape: shape)
+        return .restoreBalloon(shape: shape, color: color, position: pos, fill: 1.0,
+                               species: .air, tied: true, autoInflating: false,
+                               layer: layer, decor: decor, layerIsExplicit: false,
+                               retreatDisabled: false, neckSoftnessOverride: nil,
+                               neckSoftnessDefault: effectivePhysicsSettings.neckSoftnessDefault(for: shape.rawValue),
+                               sizeScale: effectivePhysicsSettings.sizeScale(for: shape.rawValue),
+                               sizeMultiplier: 1.0)
+    }
+
+    /// 将所有未定位的.addBalloon转换为带窗口避让或退避层（behind）的.restoreBalloon
+    private func normalizeSpawnCommands(_ commands: [WorldCommand]) -> [WorldCommand] {
+        var result: [WorldCommand] = []
+        var spawnIdx = 0
+        for cmd in commands {
+            switch cmd {
+            case let .addBalloon(shape, color, decor, count):
+                for _ in 0..<max(count, 1) {
+                    let (pos, layer) = findSpawnPlacement(index: spawnIdx)
+                    spawnIdx += 1
+                    let resolvedDecor = (decor == .none) ? resolveOverlayDecor(shape: shape) : decor
+                    result.append(.restoreBalloon(shape: shape, color: color, position: pos, fill: 1.0,
+                                                  species: .air, tied: true, autoInflating: false,
+                                                  layer: layer, decor: resolvedDecor, layerIsExplicit: false,
+                                                  retreatDisabled: false, neckSoftnessOverride: nil,
+                                                  neckSoftnessDefault: effectivePhysicsSettings.neckSoftnessDefault(for: shape.rawValue),
+                                                  sizeScale: effectivePhysicsSettings.sizeScale(for: shape.rawValue),
+                                                  sizeMultiplier: 1.0))
+                }
+            default:
+                result.append(cmd)
+            }
+        }
+        return result
     }
 
     private func configureWorld2Backend(assets: [BalloonMeshAsset],
@@ -925,6 +1018,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             var previousWindows: [WindowObstacle] = []
             var lastQuietCatchUp = ProcessInfo.processInfo.systemUptime
             var lastReportedQuiet = false
+            var lastReportedEmpty: Bool? = nil
             // 窗口帧插值（需求方2026-09-18 第10条）。与上面两个一样只在这条线程手里，不需要锁；
             // 线程重开时天然是空的，等于一次`reset()`——与`quietDetector.reset()`同一个精神。
             var windowInterpolator = WindowFrameInterpolator()
@@ -1117,8 +1211,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 // 这条几乎不会触发，不给§8要求"不变"的full路径添加每tick一次的主线程派发开销；
                 // `idle`档下这是退出idle最主要的通路，不能只靠被压低速率的`CADisplayLink`兜底
                 // （那条路径在idle下可能被降到每秒几次，达不到"立刻回full"的要求）。
-                if quiet != lastReportedQuiet {
+                let currentEmpty = snapshot.balloons.isEmpty
+                if quiet != lastReportedQuiet || currentEmpty != lastReportedEmpty {
                     lastReportedQuiet = quiet
+                    lastReportedEmpty = currentEmpty
                     DispatchQueue.main.async { [weak self] in self?.reevaluatePower() }
                 }
 
@@ -1159,8 +1255,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func enqueue(_ commands: [WorldCommand]) {
         guard !commands.isEmpty else { return }
+        let effectiveCommands = normalizeSpawnCommands(commands)
         lock.lock()
-        pendingCommands.append(contentsOf: commands)
+        if world2AuthorityStalled && (effectiveCommands.contains(where: PowerGovernor.isSpawnCommand) || effectiveCommands.contains(where: { if case .removeBalloon = $0 { return true }; return false })) {
+            world2AuthorityStalled = false
+            world2FailureReason = nil
+        }
+        pendingCommands.append(contentsOf: effectiveCommands)
         // §3唤醒条件「收到任何命令」：`quietDetector.wake()`本身仍旧交给物理线程在下一轮循环里
         // 调（那是个结构体，两个线程同时改会互相踩），这里只置一个跨线程安全的标志。
         // 需求方2026-09-18起这个标志**同时**参与下面`reevaluatePower()`的档位求值
@@ -1571,10 +1672,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // 颜色从设置里的颜色配置随机（需求方2026-09-18菜单变更第1项的同一条毛病：
         // 这里原本硬编码`[.ice, .rose, .cream]`三色，用户在设置里加的颜色永远抽不到）。
         // 形状仍按`registeredShapes`，不改成`availableShapes()`——那会顺带引入「只出生已启用类型」
-        // 这条本轮没要的行为变化。
         let colors = settingsStore.balloonColors
         let color = colors.isEmpty ? BalloonColor.ice : colors[Int.random(in: 0..<colors.count)]
-        enqueue([.addBalloon(shape: shape, color: color, decor: resolveOverlayDecor(shape: shape), count: 1)])
+        enqueue([makeSpawnCommand(shape: shape, color: color)])
     }
 
     @objc private func inflateAll() {
@@ -1636,7 +1736,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         var color = settingsStore.balloonColors.first { $0.key == parts[1] } ?? .ice
         // 第三项是花纹；空串表示「按颜色配置」，即不覆盖预设里存着的那个（决策167）
         if parts.count >= 3, !parts[2].isEmpty { color.pattern = parts[2] }
-        enqueue([.addBalloon(shape: shape, color: color, decor: resolveOverlayDecor(shape: shape), count: 1)])
+        enqueue([makeSpawnCommand(shape: shape, color: color)])
     }
 
     @objc private func togglePause() {
@@ -2101,7 +2201,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func randomColorBalloonCommand(shape: BalloonShape) -> WorldCommand {
         let colors = settingsStore.balloonColors
         let color = colors.isEmpty ? BalloonColor.ice : colors[Int.random(in: 0..<colors.count)]
-        return .addBalloon(shape: shape, color: color, decor: resolveOverlayDecor(shape: shape), count: 1)
+        return makeSpawnCommand(shape: shape, color: color)
     }
 
     /// 出生解析的唯一入口（方案§5.4，图案批次4；批次5把它接到所有「新增气球」的路径上）。
