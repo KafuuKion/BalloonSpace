@@ -1,0 +1,2 @@
+FAIL W53 F2 friction Galilean invariance: the relative trajectory must not depend on a common drift: 0.0493459383415704 m over scale 0.009986667528749063 m
+RESULT passed=0 failed=1 total=1

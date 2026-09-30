@@ -1,0 +1,8 @@
+--- a/P3GasMediumMath.swift
++++ b/P3GasMediumMath.swift
+@@ -96,4 +96,3 @@
+     public static func frozenMix(_ softness: Double) -> Double {
+-        let x = min(max((freezeThreshold - softness) / freezeThreshold, 0.0), 1.0)
+-        return x * x * (3.0 - 2.0 * x)
++        return softness <= 0.0 ? 1.0 : 0.0
+     }

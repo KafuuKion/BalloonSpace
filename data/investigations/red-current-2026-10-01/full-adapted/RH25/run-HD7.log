@@ -1,0 +1,2 @@
+FAIL HD7 rigid-mode hold after a retreat (Q77): HD7 (c): the residual [-0.8496976071731072, -0.6849776857931701, -0.564831766013519, -0.4867357435325349] must shrink toward first order (hold row [0.2820689847470405, 0.30561336923429466, 0.3230172525163178, 0.33371452318553013])
+RESULT passed=0 failed=1 total=1

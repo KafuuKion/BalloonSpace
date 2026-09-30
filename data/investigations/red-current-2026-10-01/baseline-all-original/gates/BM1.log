@@ -1,0 +1,3 @@
+BM1 endPoint fdGradient=2.828292384364645e-09 fdHessian=1.3014006818371912e-11 closed=3.9653535138498226e-16 ring fdGradient=1.3052528447068245e-07 k0Blocks=3.6214669976084204e-10 crossBlocks=0.0
+PASS BM1 boundary drag derivatives and closed forms
+RESULT passed=1 failed=0 total=1

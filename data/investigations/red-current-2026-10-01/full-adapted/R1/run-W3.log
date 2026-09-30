@@ -1,0 +1,2 @@
+FAIL W3 exchange invariance: E(A,B) must equal E(B,A) bitwise: 7.856559938017311e-06 vs 7.949830708239448e-06
+RESULT passed=0 failed=1 total=1

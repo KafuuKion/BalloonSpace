@@ -1,0 +1,3 @@
+C14 withoutDrive=deferred@1s offset=0.0 admitted=0.20833333333333334s maxVertexSpeed=0.18591954089020324 | offset=0.01 admitted=0.15833333333333333s maxVertexSpeed=0.1859219804878276
+PASS C14 contained pair progresses with the drive (C5)
+RESULT passed=1 failed=0 total=1

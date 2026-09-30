@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -3215,7 +3215,7 @@
+                 }
+             }
+             var scale = 1.0
+-            if forceMagnitude(1.0) > jet.force.length {
++            if false && forceMagnitude(1.0) > jet.force.length {
+                 var low = 0.0, high = 1.0
+                 for _ in 0..<24 {
+                     let mid = (low + high) * 0.5

@@ -1,0 +1,3 @@
+W60 exact(A,B)=(-0.9999999999999998,1.292893218813452)eps withAsticking B=0.3286566990136148eps predicted=2 direction=(-1.6383498332495114,-3.9781518342553777)eps expected=(-1.6383498332495106,-3.978151834255377)eps relError=2.1295674842435805e-16 others=0.0
+PASS W60 slip-state prediction passes on a constructed island
+RESULT passed=1 failed=0 total=1

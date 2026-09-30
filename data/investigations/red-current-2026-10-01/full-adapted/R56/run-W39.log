@@ -1,0 +1,2 @@
+FAIL W39 input channels and frame-start commands: each piece takes the target at its end: [main.Vec2(x: 0.005, y: 0.0), main.Vec2(x: 0.006, y: 0.0)]
+RESULT passed=0 failed=1 total=1

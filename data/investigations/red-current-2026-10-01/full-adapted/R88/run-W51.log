@@ -1,0 +1,2 @@
+FAIL W51 diagnostics off on the rejection, split, polyline, window and merge paths: W21 and W37 acceptance checks called directly none: line 0 must equal diagnostics on bitwise: obstacleIntersection - vs acceptPathContact 0,41,17,4600427019358961663
+RESULT passed=0 failed=1 total=1

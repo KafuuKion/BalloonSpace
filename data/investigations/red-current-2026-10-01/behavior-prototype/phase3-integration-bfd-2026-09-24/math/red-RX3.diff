@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -4545,7 +4545,7 @@
+             for a in layout.bodyIndices.indices {
+                 // Only admitted body pairs (phase 3 C-a): an excluded pair is in no energy and not in one island, a deferred
+                 // pair carries E_sep instead of the barrier (design A.3; the frame layout indexes bodies as the World does).
+-                for b in layout.bodyIndices.indices where b != a && pairFilter.bodyAdmitted[a][b] && Self.boxesOverlap(boxes[a], boxes[b], margin: h0) {
++                for b in layout.bodyIndices.indices where b != a && bodyPairFilter(a, b, pairFilter) && Self.boxesOverlap(boxes[a], boxes[b], margin: h0) {
+                     let mu = Self.pairShearModulus(bodies[a].effectiveShearModulusMu2D, bodies[b].effectiveShearModulusMu2D)
+                     for (local, q) in layout.bodySources[a].enumerated() where inside(positions[q], boxes[b]) {
+                         add(FrictionFrame.pointTarget(

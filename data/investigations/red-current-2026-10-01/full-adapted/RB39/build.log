@@ -1,0 +1,17 @@
+~/Documents/Dev/BalloonSpace/build/red-current-2026-10-01-full-adapted/RB39/Kernel.swift:3934:17: warning: 'dpotrf_' was deprecated in macOS 13.3: The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [#DeprecatedDeclaration]
+3932 |         var info: __CLPK_integer = 0
+3933 |         factor.withUnsafeMutableBufferPointer { buffer in
+3934 |             _ = dpotrf_(&triangle, &dimension, buffer.baseAddress!, &leadingDimension, &info)
+     |                 `- warning: 'dpotrf_' was deprecated in macOS 13.3: The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [#DeprecatedDeclaration]
+3935 |         }
+3936 |         guard info == 0, (0..<count).allSatisfy({
+
+~/Documents/Dev/BalloonSpace/build/red-current-2026-10-01-full-adapted/RB39/Kernel.swift:3945:21: warning: 'dpotrs_' was deprecated in macOS 13.3: The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [#DeprecatedDeclaration]
+3943 |         factor.withUnsafeMutableBufferPointer { factorBuffer in
+3944 |             solution.withUnsafeMutableBufferPointer { solutionBuffer in
+3945 |                 _ = dpotrs_(&triangle, &dimension, &rightHandSideCount, factorBuffer.baseAddress!,
+     |                     `- warning: 'dpotrs_' was deprecated in macOS 13.3: The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [#DeprecatedDeclaration]
+3946 |                             &leadingDimension, solutionBuffer.baseAddress!, &solutionLeadingDimension, &info)
+3947 |             }
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>

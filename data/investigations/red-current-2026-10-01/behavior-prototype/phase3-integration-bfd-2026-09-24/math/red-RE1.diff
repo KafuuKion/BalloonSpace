@@ -1,0 +1,11 @@
+--- a/WorldGas.swift
++++ b/WorldGas.swift
+@@ -782,7 +782,7 @@
+         for i in latexShares.indices {
+             let l = latex * latexShares[i]
+             inertial[i] = l + (content + added) * volumeShares[i]
+-            weight[i] = l + (content - displaced) * volumeShares[i]
++            weight[i] = l + (content - displaced + added) * volumeShares[i]
+         }
+         return (inertial, weight)
+     }

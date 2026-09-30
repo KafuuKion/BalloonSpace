@@ -1,0 +1,3 @@
+C1 rounds: frames=30 bitwise=true islandsSeparate=true endOverlap=0.031230493956130635m2 | windows: frames=24 bitwise=true discAInsideNormalWindow=0.055000000000000056m | sameLayer: rows=7 minGap=2.007981466996267e-06 right=0.01723095699481333 vx=-0.06735501026701138
+PASS C1 different layers do not interact
+RESULT passed=1 failed=0 total=1

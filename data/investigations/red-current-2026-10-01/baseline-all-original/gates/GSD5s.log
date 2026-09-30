@@ -1,0 +1,3 @@
+GSD5s sameLayerVelocity=0.02698515284076332 otherLayerVelocity=0.0 receivedForce=0.32382183408916004 bfdForce=0.28180838170105393 flux=0.3274161242007852
+PASS GSD5s frozen cone affects only same-layer target in one piece
+RESULT passed=1 failed=0 total=1

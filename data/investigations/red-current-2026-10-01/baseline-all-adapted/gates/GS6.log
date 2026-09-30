@@ -1,0 +1,4 @@
+GS6 constantsRel=0.0 inverse=2.220446049250313e-16 areaGoalRel=1.2566509775190153e-14 donutSectors=6 donutLoops=2 genericMultiChamberRejected=true INFO roundHermiteBandMaxRel=9.449313097668992e-05 roundKinkSlopeRel=0.018926091425760797
+GS6-Q67 constantsRel=0.0 inverse=1.1102230246251565e-16 areaGoalRel=4.9523700457171476e-15 donutSectors=6 donutLoops=2 genericMultiChamberRejected=true stretchLowMaxAbs=0.0 stretchHighMinRelBelowChamber=0.0053044555992226424 lambda1Rel=6.148680953277363e-08 lambda1Max=5.776685714285717 interiorKinks=0 INFO roundHermiteBandMaxRel=0.00010314010809801178 roundKinkSlopeRel=0.020657649832423564
+PASS GS6 gas registration against the 1.x construction
+RESULT passed=1 failed=0 total=1

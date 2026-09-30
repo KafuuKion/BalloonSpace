@@ -1,0 +1,3 @@
+G9 pinnedBitwiseFree=true grabKept=true diagnosticsOffBitwise=true readingsOn=24 stateHash=79ec70cf99e024c7
+PASS G9 pinned grab interface and hand diagnostics off
+RESULT passed=1 failed=0 total=1

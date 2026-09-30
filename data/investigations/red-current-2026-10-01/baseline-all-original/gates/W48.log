@@ -1,0 +1,3 @@
+W48 trials=400 constructedPairs=361 toleranceOnly=345 droppedAtHalfMargin=324 droppedAtMargin0.99=219 tightPairs=200 contactsCompared=357 margin=2.0x tieEvent=Optional((fraction: 0.5, point: 0, edge0: 2, edge1: 3)) nonFiniteTrials=2000 allPairsReturned=2000 nonFiniteContacts=1887
+PASS W48 CCD broad-phase margin and tie order
+RESULT passed=1 failed=0 total=1

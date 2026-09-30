@@ -1,0 +1,2 @@
+FAIL W19 hole ring in the world CCD: the seed must see the hole ring: converged, 0 hole constraints of 0
+RESULT passed=0 failed=1 total=1

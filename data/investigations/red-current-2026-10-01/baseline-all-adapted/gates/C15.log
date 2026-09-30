@@ -1,0 +1,3 @@
+C15 rest: force=0.11999999999999798 expected=0.1199999999999985 cap=0.19806649999999998 direction=(2.7529621868803116e-17,1.0) fd=1.1989106763937686e-11 ahead: terms=0 C15 stacked drive: residual(8)=-5.138881293230012e-05 residual(16)=-3.0419338040699228e-05 residual(32)=-1.7758761969938414e-05 ratio16/32=1.7129199711214282 separationDriveWork=0.0003603109351268363 residualWithoutDriveWork=0.0003425521731568979
+PASS C15 separation drive terms and ledger
+RESULT passed=1 failed=0 total=1

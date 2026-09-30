@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -3257,7 +3257,7 @@
+             record.inputGrabs = trial.bodies.map(\.kernel.grab)
+             record.inputHands = trial.hands.anchors
+             record.inputPairFilter = trial.pairFilter
+-            record.inputMoles = gasPiece.indices.map { b in gasPiece[b].flatMap { input in trial.gas.cell(b).map { $0.moles + input.total } } }
++            record.inputMoles = gasPiece.indices.map { b in gasPiece[b].flatMap { _ in trial.gas.cell(b).map { $0.moles } } }
+             record.inputOrientations = trial.hands.orientation
+             return .failed(record)
+         }

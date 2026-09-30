@@ -1,0 +1,3 @@
+W50 assembly=2b3e4bcd84041d59 solve-accelerate-sharedCavity=353616f5e3cdd611 solve-accelerate-localCells=345e20fd666d49c7 solve-portable-sharedCavity=61eea77c1dcb6846 solve-portable-localCells=b4b6e4565d4bcdee pattern=7b3175425b6b1ddc ccd=d027237809090675 scenario-portable=a4360bf18c34dbfe scenario-final-state-portable=adb9cd30c41546f2
+PASS W50 unchanged assembly/localCells/pattern/CCD and current shared solves/scenario bitwise
+RESULT passed=1 failed=0 total=1

@@ -1,0 +1,3 @@
+GS8 booked=0.01747143929456065 central=0.017471437395990923 rel=1.0866705938463601e-07 kinkFromBelow=1.0295966973583646 backward=1.0295985627408715 limitBranch=0.0
+PASS GS8 gas input work end-point rule
+RESULT passed=1 failed=0 total=1

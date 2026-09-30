@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2202,7 +2202,7 @@
+             let acceptedAssembly = accepted.assembly
+             positions = acceptedPositions
+             record(acceptedPositions)
+-            if configuration.reuseAcceptedAssembly { carried = acceptedAssembly }
++            if configuration.reuseAcceptedAssembly { carried = acceptedAssembly.map { _ in (system, counts) } }
+         }
+         // All C outers used without converging: the segment fails (design 3.1), unless the data diagnostic `commitAtCap`
+         // keeps the earlier rule (`completed`, acceptance check and commit).

@@ -1,0 +1,82 @@
+{
+  "commit": "ef259ec5c6b825a2d19b7ad5db07adb997845fe0",
+  "original": "~/Documents/Dev/BalloonSpace/data/investigations/red-current-2026-10-01/behavior-prototype",
+  "adapted": "~/Documents/Dev/BalloonSpace/data/investigations/red-current-2026-10-01/behavior-prototype-adapted",
+  "original_source_sha256": {
+    "Kernel.swift": "86db25780f2534d1837ba58f90b4331fc06872b7381049b8dc8bb81465f2aba3",
+    "PortableSparseCholesky.swift": "163b6427b935846c76fbf803820a4490f8edbec781b26bd20e8de859d5a968ba",
+    "P3ContactMath.swift": "afeec191d9a85b9a9aa714814f5e8060b840faf8739df2ead24fb978e469eaf0",
+    "P3GasMediumMath.swift": "bd34cb6ad6c221bf9746b020db4dcd120fc0895f9768e14f1cf339a3ede863ef",
+    "P3RetreatController.swift": "b2592350d8a3349840748d4d5550e83fcf8f5a8048d114f3a766214c54dc34f8",
+    "BoundedIslandExecutor.swift": "7523d7a1966b480825e80571706795f713c13f6f80172d476146e6f185f09526",
+    "WorldGas.swift": "e5f270330e2d3a7e90a2e229f603ef829e2d9397bf39b3215f3315221b92027f",
+    "World.swift": "8cb0fdb7dd367809f5369b522a2da053f9b8cf6e0159751befaf64ef5eef878d",
+    "WorldTests.swift": "70e329d838e58f074b1791bd93cbe38ff885667634a90d0bc4f35066e6c8635a",
+    "probe/AssetAdapter.swift": "e5ecdc0e0a2ee78d0263aafda1f8f7b0cd1393fa4e5c0937fef0e2ef0f1c1b4c",
+    "probe/Metrics.swift": "7e47e0cf229f2da709182c80b5136dafb287f5533d88abaaf1729538358c5ff7",
+    "candidate-local-inflation/CandidateLocalInflationAdapter.swift": "43b6ee9f29183c3866bcca8c6a0c85661c50f5cd120a798a431e0dd5f4b718ab",
+    "candidate-shared-inflation-reference/SharedInflationAdapter.swift": "cf229b7648c92623c1fc7e7aafcbe6644047690d2b71f8687c6842463f658625"
+  },
+  "source_sha256": {
+    "Kernel.swift": "86db25780f2534d1837ba58f90b4331fc06872b7381049b8dc8bb81465f2aba3",
+    "PortableSparseCholesky.swift": "163b6427b935846c76fbf803820a4490f8edbec781b26bd20e8de859d5a968ba",
+    "P3ContactMath.swift": "afeec191d9a85b9a9aa714814f5e8060b840faf8739df2ead24fb978e469eaf0",
+    "P3GasMediumMath.swift": "bd34cb6ad6c221bf9746b020db4dcd120fc0895f9768e14f1cf339a3ede863ef",
+    "P3RetreatController.swift": "b2592350d8a3349840748d4d5550e83fcf8f5a8048d114f3a766214c54dc34f8",
+    "BoundedIslandExecutor.swift": "7523d7a1966b480825e80571706795f713c13f6f80172d476146e6f185f09526",
+    "WorldGas.swift": "e5f270330e2d3a7e90a2e229f603ef829e2d9397bf39b3215f3315221b92027f",
+    "World.swift": "8cb0fdb7dd367809f5369b522a2da053f9b8cf6e0159751befaf64ef5eef878d",
+    "WorldTests.swift": "fe94516b8a664bf43508742ae1679a9ef05288c099891a9b84fe2124154e7813",
+    "probe/AssetAdapter.swift": "e5ecdc0e0a2ee78d0263aafda1f8f7b0cd1393fa4e5c0937fef0e2ef0f1c1b4c",
+    "probe/Metrics.swift": "7e47e0cf229f2da709182c80b5136dafb287f5533d88abaaf1729538358c5ff7",
+    "candidate-local-inflation/CandidateLocalInflationAdapter.swift": "43b6ee9f29183c3866bcca8c6a0c85661c50f5cd120a798a431e0dd5f4b718ab",
+    "candidate-shared-inflation-reference/SharedInflationAdapter.swift": "cf229b7648c92623c1fc7e7aafcbe6644047690d2b71f8687c6842463f658625"
+  },
+  "changed_source_names": [
+    "WorldTests.swift"
+  ],
+  "original_freeze_unchanged": true,
+  "production_mirrors_unchanged": true,
+  "patches": [
+    {
+      "patch": "~/Documents/Dev/BalloonSpace/data/investigations/red-current-2026-10-01/w50-data-harness-reanchor-proposal.diff",
+      "sha256": "06d8548dce3537d596cd0b06eaf95849bb04ffebe75350e4f7fce8a2876653db",
+      "command": [
+        "patch",
+        "--batch",
+        "--forward",
+        "~/Documents/Dev/BalloonSpace/data/investigations/red-current-2026-10-01/behavior-prototype-adapted/WorldTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/investigations/red-current-2026-10-01/w50-data-harness-reanchor-proposal.diff"
+      ],
+      "exit_code": 0,
+      "stdout": "patching file '~/Documents/Dev/BalloonSpace/data/investigations/red-current-2026-10-01/behavior-prototype-adapted/WorldTests.swift'\n",
+      "stderr": ""
+    },
+    {
+      "patch": "~/Documents/Dev/BalloonSpace/data/investigations/red-current-2026-10-01/gs6-registration-harness-fix-v3.diff",
+      "sha256": "d499546cb4c2b6a2b9b11a5298afc913bef134771492deeb3440163c6b178b8a",
+      "command": [
+        "patch",
+        "--batch",
+        "--forward",
+        "~/Documents/Dev/BalloonSpace/data/investigations/red-current-2026-10-01/behavior-prototype-adapted/WorldTests.swift",
+        "~/Documents/Dev/BalloonSpace/data/investigations/red-current-2026-10-01/gs6-registration-harness-fix-v3.diff"
+      ],
+      "exit_code": 0,
+      "stdout": "patching file '~/Documents/Dev/BalloonSpace/data/investigations/red-current-2026-10-01/behavior-prototype-adapted/WorldTests.swift'\n",
+      "stderr": ""
+    }
+  ],
+  "registry_sha256": "101846ecc1e44c9f4c67d9fb658a5434114c1c0a1ea7cd60248902a4e631c2c6",
+  "missing_diff": [
+    "RZ1",
+    "RZ2",
+    "RZ3",
+    "RZ4"
+  ],
+  "preflight_controls": 337,
+  "preflight_ok": 337,
+  "compiled": false,
+  "tests_run": false,
+  "reason": "Six changed historical numeric anchors plus obsolete donut refusal; retain all bitwise assertions, unchanged anchors, and generic six-chamber rejection"
+}

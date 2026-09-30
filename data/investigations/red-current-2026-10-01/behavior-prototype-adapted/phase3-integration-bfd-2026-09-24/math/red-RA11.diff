@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2010,7 +2010,7 @@
+         // of order mu lambda (correction / eps) (P3-A README, gate W54). So with friction the predicted slip correction
+         // J_q d of every row must also be at most 1e-3 eps; the displacement tolerance normally stays 1e-7 m,
+         // or 1e-6 m while the optional Q65 overload reduction is active. The slip tolerance is never relaxed.
+-        let slipTolerance = World.frictionCorrectionFraction * configuration.frictionCreepSpeed * h
++        let slipTolerance = Kernel.globalMaterialCorrectionTolerance
+         let correctionTolerance = configuration.reduceSolverIterationsWhenOverloaded && isOverloaded
+             ? 1e-6 : Kernel.globalMaterialCorrectionTolerance
+         var positions = islandPositions(layout: layout, bodyPositions: initialIterate, external: external)

@@ -1,0 +1,2 @@
+FAIL G6 move is a uniform field: translation 0.04424926338146248 residual 0.0027934361403296297
+RESULT passed=0 failed=1 total=1

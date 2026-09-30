@@ -1,0 +1,2 @@
+FAIL C9 transition ledger: closed forms and closure: frame 11: E_sep off 0.0 vs -0.0011348797385340359
+RESULT passed=0 failed=1 total=1

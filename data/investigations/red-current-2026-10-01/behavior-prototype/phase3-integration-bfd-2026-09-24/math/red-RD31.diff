@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -5502,7 +5502,7 @@
+     /// Kernel's target with the body ratio otherwise (bitwise the earlier path).
+     func inertialTarget(body b: Int, h: Double, gravity: Vec2) -> [Vec2] {
+         guard let cell = gas.cell(b), cell.onMolePath, let ratios = cell.weightRatios else {
+-            return bodies[b].kernel.globalInertialTarget(h: h, gravity: gravity * weightRatio(body: b))
++            return bodies[b].kernel.globalInertialTarget(h: h, gravity: gravity * bodies[b].weightRatio)
+         }
+         let kernel = bodies[b].kernel
+         let damping = exp(-kernel.parameters.dampingRate * h)

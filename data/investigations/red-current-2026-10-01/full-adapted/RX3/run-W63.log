@@ -1,0 +1,2 @@
+FAIL W63 separation potential and friction on one body pair: (b) piece 82: a deferred pair must build no friction frame: 2
+RESULT passed=0 failed=1 total=1

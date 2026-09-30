@@ -1,0 +1,3 @@
+W8 dofs=38 lowRank=16 cross=3 self=11 area=2 K0rows=48 assemblyRel=0.0 denseRel=7.919350100045208e-11 schurResidual=1.5497098904276672e-10
+PASS W8 joint Schur equals dense solve
+RESULT passed=1 failed=0 total=1

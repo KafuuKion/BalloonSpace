@@ -1,0 +1,9 @@
+--- a/World.swift
++++ b/World.swift
+@@ -6084,4 +6084,6 @@
+             // so a later sibling cannot silently exceed the per-frame budget after earlier pieces have committed.
+             if productSplit { extraSegmentsRemaining -= 2 }
++            obstacleTime = record.time + record.h
++            obstacleOffsets = record.obstacleOffsetsEnd
+             splits.append(record.reason)
+             if let record = advancePiece(h: 0.5 * h, gravity: gravity, splitDepth: splitDepth + 1,

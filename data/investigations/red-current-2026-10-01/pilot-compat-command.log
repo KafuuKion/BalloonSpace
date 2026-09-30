@@ -1,0 +1,9 @@
+R83: compile=33.488s run=0.502s observed=W8 | ok
+R19: compile=55.252s run=0.41s observed=W16 | ok
+R78: compile=55.254s run=0.813s observed=W1 | ok
+R27: compile=55.254s run=1.293s observed=W28 | ok
+RB9: compile=9.504s run=0.419s observed=BM1 | ok
+R86: compile=31.324s run=1.015s observed=W51 | ok
+RB35: compile=9.61s run=2.13s observed=BM22 | ok
+RB49: compile=8.09s run=1.327s observed=BM22 | ok
+RA21: compile=27.613s run=0.836s observed=HD2 | ok

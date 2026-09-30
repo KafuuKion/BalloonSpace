@@ -1,0 +1,2 @@
+FAIL S3a command-time frozen snapshot: snapshot must be taken on arrival, with k_r held at one
+RESULT passed=0 failed=1 total=1

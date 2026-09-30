@@ -1,0 +1,3 @@
+BM3 steps=2001 identity=1.7069537285657822e-15 minEigenRel=9.73568691715156e-05 minDissipation=7.33690517237706e-09 ledgerChecks=81 ledgerDrag=1.6301239842682134e-15 materialVsPhi0=1.6390995973413173e-15
+PASS BM3 boundary drag dissipation and ledger
+RESULT passed=1 failed=0 total=1

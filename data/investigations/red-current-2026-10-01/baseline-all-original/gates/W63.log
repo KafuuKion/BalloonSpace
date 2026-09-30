@@ -1,0 +1,3 @@
+W63 deferredPieces=24 maxEsep=0.00037002925629395315 admittedAtPiece=24 admissionEnergy=0.0 admissionFrames=0 framePiecesAfter120=0 | sweep: deferredPieces=142 admittedFramePieces=13
+PASS W63 separation potential and friction on one body pair
+RESULT passed=1 failed=0 total=1

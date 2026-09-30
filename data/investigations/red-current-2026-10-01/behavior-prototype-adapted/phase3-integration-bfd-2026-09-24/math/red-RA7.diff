@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -4559,7 +4559,7 @@
+         if muWindow > 0.0 {
+             for k in 0..<externalCount {
+                 let box = Self.bounds(layout.obstacleSources[k], positions: positions)
+-                for a in layout.bodyIndices.indices where layout.admitted[a][k] && Self.boxesOverlap(boxes[a], box, margin: h0) {
++                for a in layout.bodyIndices.indices where Self.boxesOverlap(boxes[a], box, margin: h0) {
+                     guard let sides = externalSides(layout: layout, positions: positions, body: a, obstacle: k, frame: frames0[k]) else { continue }
+                     let mu = bodies[a].effectiveShearModulusMu2D
+                     if !sides.externalTarget.edges.isEmpty {

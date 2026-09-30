@@ -1,0 +1,2 @@
+FAIL W52 F1 friction frames, derivatives and ledger in the World: cross: friction dissipation must be non-negative: -7.407492992952033e-07
+RESULT passed=0 failed=1 total=1

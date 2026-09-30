@@ -1,0 +1,9 @@
+--- a/World.swift
++++ b/World.swift
+@@ -8303,5 +8303,5 @@
+                 }
+                 if r > 1.0 { byBody[b].loss += kinetic * (1.0 - 1.0 / r) }
+-                else { byBody[b].outflow -= kinetic * (1.0 - r) }
++                else { byBody[b].outflow -= 0.0 }
+                 bodies[b].kernel.state = state
+                 cell.inertialMass = target.inertial

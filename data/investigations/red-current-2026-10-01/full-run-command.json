@@ -1,0 +1,26 @@
+{
+  "recorded_at": "2026-09-30T17:49:54.520871+00:00",
+  "session_id": 12162,
+  "command": [
+    "python3",
+    "data/investigations/red-current-2026-10-01/math/red_runner_current.py",
+    "--mode",
+    "fast",
+    "--prototype",
+    "data/investigations/red-current-2026-10-01/behavior-prototype-adapted",
+    "--registry",
+    "data/investigations/red-current-2026-10-01/behavior-prototype-adapted/phase3-integration-bfd-2026-09-24/math",
+    "--output",
+    "build/red-current-2026-10-01-full-adapted",
+    "--evidence",
+    "data/investigations/red-current-2026-10-01/full-adapted",
+    "--base-from",
+    "build/red-current-2026-10-01-adapted-base",
+    "--jobs",
+    "9",
+    "--build-jobs",
+    "4"
+  ],
+  "log": "full-adapted-command.log",
+  "no_parallel_app_or_perf": true
+}

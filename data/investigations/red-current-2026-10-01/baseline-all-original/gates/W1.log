@@ -1,0 +1,3 @@
+W1 cap=64 notch substeps=6 stop=["converged", "converged", "converged", "converged", "converged", "converged"] maxOuter=22 maxSelfRows=14 bitwise=true; fan substeps=6 bitwise=true; notes substeps=12 outer=66 grab=41 supports=[84,83] bitwise=true
+PASS W1 single-body World equals Kernel
+RESULT passed=1 failed=0 total=1

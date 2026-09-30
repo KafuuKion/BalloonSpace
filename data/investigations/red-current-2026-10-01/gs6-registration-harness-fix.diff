@@ -1,0 +1,25 @@
+--- a/data/investigations/red-current-2026-10-01/behavior-prototype/WorldTests.swift
++++ b/data/investigations/red-current-2026-10-01/behavior-prototype/WorldTests.swift
+@@
+-    // area goal of the same asset on 5 fills (1e-12, the inflation reference interpolates the same keyframes); donut (six
+-    // chambers) is refused.
++    // area goal of the same asset on 5 fills (1e-12, the inflation reference interpolates the same keyframes); donut's six
++    // legacy sector regions register as one shared World2 gas cell (Q63).
+@@
+-    var interiorKinks = 0
++    var interiorKinks = 0
+@@
+-    var refused = false
+-    do { _ = try WorldGasRegistration.load(url: assets.appendingPathComponent("donut.balloonmesh")) } catch WorldGasRegistrationError.multipleChambers(let count) { refused = count == 6 }
+-    try expect(refused, "a six-chamber asset must be refused (P3-D2)")
++    let donut = try WorldGasRegistration.load(url: assets.appendingPathComponent("donut.balloonmesh"))
++    try expect(donut.regions.filter { !$0.isThroat }.count == 6, "donut must retain its six legacy sector regions")
++    try expect(donut.chamberLoops?.count == 2, "donut's six sectors must share the two-loop annulus gas response")
+@@
+-        print("\(label) constantsRel=\(worstConstant) inverse=\(worstInverse) areaGoalRel=\(worstGoal) donutRefused=\(refused) stretchLowMaxAbs=\(worstLowStretch) stretchHighMinRelBelowChamber=\(minHighStretchDifference) lambda1Rel=\(worstLambda1) lambda1Max=\(maxLambda1) interiorKinks=\(interiorKinks) INFO roundHermiteBandMaxRel=\(bandDifference) roundKinkSlopeRel=\(kinkSlope)")
++        print("\(label) constantsRel=\(worstConstant) inverse=\(worstInverse) areaGoalRel=\(worstGoal) donutSectors=\(donut.regions.filter { !$0.isThroat }.count) donutLoops=\(donut.chamberLoops?.count ?? 0) stretchLowMaxAbs=\(worstLowStretch) stretchHighMinRelBelowChamber=\(minHighStretchDifference) lambda1Rel=\(worstLambda1) lambda1Max=\(maxLambda1) interiorKinks=\(interiorKinks) INFO roundHermiteBandMaxRel=\(bandDifference) roundKinkSlopeRel=\(kinkSlope)")
+@@
+-        print("GS6 constantsRel=\(worstConstant) inverse=\(worstInverse) areaGoalRel=\(worstGoal) donutRefused=\(refused) INFO roundHermiteBandMaxRel=\(bandDifference) roundKinkSlopeRel=\(kinkSlope)")
++        print("GS6 constantsRel=\(worstConstant) inverse=\(worstInverse) areaGoalRel=\(worstGoal) donutSectors=\(donut.regions.filter { !$0.isThroat }.count) donutLoops=\(donut.chamberLoops?.count ?? 0) INFO roundHermiteBandMaxRel=\(bandDifference) roundKinkSlopeRel=\(kinkSlope)")
+     }
+ }

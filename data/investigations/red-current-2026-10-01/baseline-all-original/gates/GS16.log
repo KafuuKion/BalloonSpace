@@ -1,0 +1,3 @@
+GS16 failed: reason=seedTriangleInfeasible bitwiseUnchanged=true frozenMoles-n0=2.670936614866509e-06 delta=2.670936614866511e-06 | split: h=[0.0020833333333333333, 0.0020833333333333333] accretionLoss=[3.5416666666666647e-07, 2.2852376765408923e-09] inputs=[1.3354683074332555e-06, 1.3354683074332555e-06]
+PASS GS16 failed and split gas pieces
+RESULT passed=1 failed=0 total=1

@@ -1,0 +1,11 @@
+--- a/Kernel.swift
++++ b/Kernel.swift
+@@ -645,7 +645,7 @@
+         let sn = Vec2.dot(n, r)
+         let t = Vec2(x: -n.y, y: n.x)
+         let st = Vec2.dot(t, r)
+-        let w = sn > 0.0 ? 1.0 : lambda
++        let w = sn < 0.0 ? 1.0 : lambda
+         let cubic = a / (h * h)
+         let linear = a / h
+         let an = abs(sn), at = abs(st)

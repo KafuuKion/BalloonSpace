@@ -1,0 +1,3 @@
+GSD5ms received270=0.3247630916304754 receivedBFD=0.28279596116896527 flux=0.3274161242007852 uncapped270=30.424641909950065 uncappedBFD=35.50882295109042 deterministic=true
+PASS GSD5ms two same-layer targets share one source flux
+RESULT passed=1 failed=0 total=1

@@ -1,0 +1,3 @@
+BM20 frames=14 holds=0 bitwise=true finalHash=a56f602928a0ddc2
+PASS BM20 rotation allowed leaves everything bitwise
+RESULT passed=1 failed=0 total=1

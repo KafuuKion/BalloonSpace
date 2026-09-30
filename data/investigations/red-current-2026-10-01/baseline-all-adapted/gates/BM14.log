@@ -1,0 +1,3 @@
+BM14 linearIdentity=1.8404303478090284e-13 dragRow=1.9421665056682804e-15 materialVsNoLowSpeed=1.8554960683202566e-15 minimumDrag=6.354819154062085e-10 steppedDefault:allowed(residual8=-5.711e-05,residual16=-3.003e-05,ratio=1.901,extrapolated=-2.96e-06,input16=1.702e-03,drag16=9.085e-07J),locked(residual8=-5.491e-05,residual16=-2.889e-05,ratio=1.901,extrapolated=-2.87e-06,input16=1.656e-03,drag16=4.548e-07J)
+PASS BM14 low-speed terms dissipation and ledger
+RESULT passed=1 failed=0 total=1

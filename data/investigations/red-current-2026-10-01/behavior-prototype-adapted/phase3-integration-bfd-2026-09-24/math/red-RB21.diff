@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -4199,7 +4199,7 @@
+     func pieceIncrement(_ positions: [Vec2], piece: OrientationPiece) -> Double {
+         let value = z(positions)
+         let s = piece.startZ
+-        return atan2(value.y * s.x - value.x * s.y, value.x * s.x + value.y * s.y) - piece.targetStep
++        return atan2(value.y, value.x) - piece.targetStep + 0.0 * s.x
+     }
+ 
+     /// E_OH at x with target theta_g (the stored part).

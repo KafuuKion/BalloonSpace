@@ -1,0 +1,12 @@
+--- a/Kernel.swift
++++ b/Kernel.swift
+@@ -2572,8 +2572,8 @@
+             result.reserveCapacity(6)
+             let b0 = dofByParticle[i0]
+             if b0 >= 0 {
+-                result.append(GlobalEnergyJacobianEntry(dof: b0, value: g.i0.x))
+                 result.append(GlobalEnergyJacobianEntry(dof: b0 + 1, value: g.i0.y))
++                result.append(GlobalEnergyJacobianEntry(dof: b0, value: g.i0.x))
+             }
+             let b1 = dofByParticle[i1]
+             if b1 >= 0 {

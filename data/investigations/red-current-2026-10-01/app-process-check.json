@@ -1,0 +1,14 @@
+{
+  "sandbox_read": "pgrep unavailable: sysmon error, does not establish App state",
+  "verified_outside_sandbox": {
+    "command": [
+      "pgrep",
+      "-x",
+      "BalloonSpace"
+    ],
+    "exit_code": 1,
+    "output": "",
+    "result": "no process with exact name"
+  },
+  "after_native_tests": "App absent; no App started during math checks"
+}

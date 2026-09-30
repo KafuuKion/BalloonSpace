@@ -1,0 +1,2361 @@
+[
+  {
+    "control": "R1",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R2",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R3",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R4",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R5",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R6",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R7",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R8",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R9",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R10",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R11",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R12",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R13",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R14",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R15",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R16",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R17",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R18",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R19",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R20",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R21",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R22",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R23",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R24",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R25",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R26",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R27",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R28",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R29",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R30",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R31",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R32",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R33",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R34",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R35",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R36",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R37",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R38",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R39",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R40",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R41",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R42",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R43",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R44",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R45",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R46",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R47",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R48",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R49",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R50",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R51",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R52",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R53",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R54",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R55",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R56",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R57",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R58",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R59",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R60",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R61",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R62",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R63",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R64",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R65",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R66",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R67",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R68",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R69",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R70",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R71",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R72",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R73",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R74",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R75",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R76",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R77",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R78",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R79",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R80",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R81",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R82",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R83",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R84",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R85",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R86",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R87",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R88",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R89",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R90",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R91",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R92",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R93",
+    "target": "P3ContactMath.swift",
+    "exit_code": 0,
+    "stdout": "patching file P3ContactMath.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R94",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R95",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R96",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R97",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R98",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R99",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R100",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R101",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R102",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R103",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R104",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R105",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R106",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R107",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R108",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R109",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "R110",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RF1",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RF2",
+    "target": "P3ContactMath.swift",
+    "exit_code": 0,
+    "stdout": "patching file P3ContactMath.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RF3",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RF4",
+    "target": "P3ContactMath.swift",
+    "exit_code": 0,
+    "stdout": "patching file P3ContactMath.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RF6",
+    "target": "WorldTests.swift",
+    "exit_code": 0,
+    "stdout": "patching file WorldTests.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RA7",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RA8",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RA9",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RA10",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RA11",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RA12",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RA13",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RA14",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RA15",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RA16",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RA17",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RA18",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RA19",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RA20",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RA21",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RC1",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RC2",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RC3",
+    "target": "P3ContactMath.swift",
+    "exit_code": 0,
+    "stdout": "patching file P3ContactMath.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RC4",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RC5",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RC6",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RC7",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RC8",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RC9",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RC10",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RC11",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RC12",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RC13",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RC14",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RC15",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RC16",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RC17",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RC18",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RC19",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RC20",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RC21",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RC22",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RC23",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RC24",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RC25",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD1",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD2",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD3",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD4",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD5",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD6",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD7",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD8",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD9",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD10",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD11",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD12",
+    "target": "WorldGas.swift",
+    "exit_code": 0,
+    "stdout": "patching file WorldGas.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD13",
+    "target": "WorldGas.swift",
+    "exit_code": 0,
+    "stdout": "patching file WorldGas.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD14",
+    "target": "WorldGas.swift",
+    "exit_code": 0,
+    "stdout": "patching file WorldGas.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD15",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD16",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD17",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD18",
+    "target": "WorldGas.swift",
+    "exit_code": 0,
+    "stdout": "patching file WorldGas.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD19",
+    "target": "WorldGas.swift",
+    "exit_code": 0,
+    "stdout": "patching file WorldGas.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD20",
+    "target": "WorldGas.swift",
+    "exit_code": 0,
+    "stdout": "patching file WorldGas.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD21",
+    "target": "WorldGas.swift",
+    "exit_code": 0,
+    "stdout": "patching file WorldGas.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD22",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD23",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD24",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD25",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD30",
+    "target": "WorldGas.swift",
+    "exit_code": 0,
+    "stdout": "patching file WorldGas.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD31",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD32",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD33",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD34",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD35",
+    "target": "WorldGas.swift",
+    "exit_code": 0,
+    "stdout": "patching file WorldGas.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD36",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD38",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD39",
+    "target": "WorldGas.swift",
+    "exit_code": 0,
+    "stdout": "patching file WorldGas.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD40",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RX1",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RX2",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RX3",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RX4",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RX5",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RX6",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RX7",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RX8",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RX9",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RX10",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RX11",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RX12",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RX13",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RX14",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RX15",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RX16",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RX17",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB1",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB2",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB3",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB4",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB5",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB6",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB7",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB8",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB9",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB10",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB11",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB12",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB13",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB14",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB15",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB16",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB17",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB18",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB19",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB20",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB21",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB22",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB23",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB24",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB25",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB26",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB27",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB28",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB29",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB30",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB31",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB32",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB33",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB34",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB35",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB36",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB37",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB38",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB39",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB40",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB41",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB42",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB43",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB44",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB45",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB46",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB47",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB48",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RB49",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RY1",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RY2",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RY3",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RY4",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RY5",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RY6",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RY7",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RY8",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RY9",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RY10",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RY11",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RY12",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RN1",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RN2",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RN3",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RN4",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RN5",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RN6",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RN7",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RN8",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RN9",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RN10",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH1",
+    "target": "P3RetreatController.swift",
+    "exit_code": 0,
+    "stdout": "patching file P3RetreatController.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH2",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH3",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH4",
+    "target": "P3RetreatController.swift",
+    "exit_code": 0,
+    "stdout": "patching file P3RetreatController.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH6",
+    "target": "WorldTests.swift",
+    "exit_code": 0,
+    "stdout": "patching file WorldTests.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH7",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH8",
+    "target": "P3RetreatController.swift",
+    "exit_code": 0,
+    "stdout": "patching file P3RetreatController.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH9",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH10",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH11",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH12",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH13",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH14",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH15",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH16",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH17",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH18",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH19",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH20",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH21",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH22",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH23",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH24",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH25",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH26",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH27",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH28",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH29",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH30",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH31",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH32",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH33",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH34",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RH35",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RE1",
+    "target": "WorldGas.swift",
+    "exit_code": 0,
+    "stdout": "patching file WorldGas.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RE3",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RE5",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RE7",
+    "target": "WorldGas.swift",
+    "exit_code": 0,
+    "stdout": "patching file WorldGas.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RE8",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RE9",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RE10",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RE11",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RE12",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RE13",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RE14",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RE15",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RE16",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RS1",
+    "target": "P3GasMediumMath.swift",
+    "exit_code": 0,
+    "stdout": "patching file P3GasMediumMath.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RS2",
+    "target": "Kernel.swift",
+    "exit_code": 0,
+    "stdout": "patching file Kernel.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RS3",
+    "target": "P3GasMediumMath.swift",
+    "exit_code": 0,
+    "stdout": "patching file P3GasMediumMath.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RS4",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD41",
+    "target": "WorldGas.swift",
+    "exit_code": 0,
+    "stdout": "patching file WorldGas.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD42",
+    "target": "WorldGas.swift",
+    "exit_code": 0,
+    "stdout": "patching file WorldGas.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD43",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD44",
+    "target": "WorldGas.swift",
+    "exit_code": 0,
+    "stdout": "patching file WorldGas.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD45",
+    "target": "WorldGas.swift",
+    "exit_code": 0,
+    "stdout": "patching file WorldGas.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD46",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD47",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  },
+  {
+    "control": "RD48",
+    "target": "World.swift",
+    "exit_code": 0,
+    "stdout": "patching file World.swift\n",
+    "stderr": ""
+  }
+]

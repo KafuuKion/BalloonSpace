@@ -1,0 +1,3 @@
+GS17 frames=180 worstMoles/nStd=0.0016338165769522442 end2x/nStd=0.9680818654779016 end1x/nStd=0.9680682961049402
+PASS GS17 recovery overlap with toStandard against 1.x
+RESULT passed=1 failed=0 total=1

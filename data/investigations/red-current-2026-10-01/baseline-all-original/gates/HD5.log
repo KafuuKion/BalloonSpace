@@ -1,0 +1,3 @@
+HD5 E_sep0=0.009377787731421717 bound=0.03300000000000002 admittedAtFrame=51 (t=0.43333333333333335s) maxVertexSpeed=0.5291709795074716
+PASS HD5 window separation pushes an inserted window's ball out
+RESULT passed=1 failed=0 total=1

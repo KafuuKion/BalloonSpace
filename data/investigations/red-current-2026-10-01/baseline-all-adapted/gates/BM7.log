@@ -1,0 +1,3 @@
+BM7 donut:along=0.970522060698213-1.0215782822286328 donut:holeVertices=48 treble:holeVertices=48
+PASS BM7 boundary drag holes
+RESULT passed=1 failed=0 total=1

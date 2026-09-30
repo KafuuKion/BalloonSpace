@@ -1,0 +1,10 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2322,7 +2322,6 @@
+                 }
+             }
+             guard let (i, j) = mergePair else { break }
+-            for s in solves.indices where solves[s].bodies == groups[i] || solves[s].bodies == groups[j] { solves[s].superseded = true }
+             let merged = (groups[i] + groups[j]).sorted()
+             groups.remove(at: j)
+             groups[i] = merged

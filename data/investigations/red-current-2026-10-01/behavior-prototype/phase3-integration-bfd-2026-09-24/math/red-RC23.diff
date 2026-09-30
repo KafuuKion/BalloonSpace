@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -5821,8 +5821,4 @@
+     func bodyPairBlock(_ a: Int, _ b: Int, positions: [[Vec2]]) -> (block: WorldPairBlock?, energy: Double?) {
+         if bodyPairIntersects(a, b, positions: positions) { return (.boundariesIntersect, nil) }
+-        if bodyContainsNonexemptVertex(source: a, target: b, positions: positions)
+-            || bodyContainsNonexemptVertex(source: b, target: a, positions: positions) {
+-            return (.materialContainment, nil)
+-        }
+         let energy = bodyPairEnergy(a, b, positions: positions)
+         return energy.isFinite ? (nil, energy) : (.touching, nil)

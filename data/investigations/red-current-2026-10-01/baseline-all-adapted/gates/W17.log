@@ -1,0 +1,3 @@
+W17 plateTravel=0.003 relativeEvent=(t 0.16666666666666669, point 0, edge 11-19) staticAtW1=nil committed=converged seedRounds=11 seedConstraints=10 splits=0 minStripX-plateFace=7.101861053913309e-06 externalRows=13 W_ext=0.00043055465276941457
+PASS W17 relative CCD tunneling
+RESULT passed=1 failed=0 total=1

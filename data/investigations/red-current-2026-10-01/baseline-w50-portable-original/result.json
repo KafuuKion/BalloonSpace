@@ -1,0 +1,12 @@
+{
+  "utc": "2026-09-30T17:29:32.275712+00:00",
+  "exit_code": 1,
+  "wall_s": 0.07677999999941676,
+  "binary_sha256": "b2eeb60a722698e127c66e7d6c459e8a2c5f97a9cf927ba5dc8735627741f556",
+  "environment": {
+    "WORLD_TESTS_ONLY": "W50",
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "BALLOON_SPARSE_BACKEND": "portable"
+  },
+  "reason": "Original historical W50, no source/hash modification; record portable scenario anchor mismatch"
+}

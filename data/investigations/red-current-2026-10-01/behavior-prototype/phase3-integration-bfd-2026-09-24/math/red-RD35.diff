@@ -1,0 +1,12 @@
+--- a/WorldGas.swift
++++ b/WorldGas.swift
+@@ -572,8 +572,7 @@
+         }
+         if let direction = cell.hold, p > 0 {
+             if direction > 0 {
+-                var dn = p * settings.singleInflateVolume / (rt * WorldGasSettings.inflateHoldPeriod) * h
+-                if !settings.allowOverInflation { dn = min(dn, max(goal - (running + pendingAfter), 0.0)) }
++                let dn = p * settings.singleInflateVolume / (rt * WorldGasSettings.inflateHoldPeriod) * h
+                 input.hold = dn
+             } else {
+                 input.hold = -p * settings.singleDeflateVolume / (rt * WorldGasSettings.inflateHoldPeriod) * h

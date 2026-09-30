@@ -1,0 +1,3 @@
+C16 E_sep=0.004680533681706705 closed=0.004680533681706705 gradientFD=1.2165217253019137e-10 rate=2.6074087737125414e-05 difference=2.609017473834043e-05 C16 moving window over a deferred disc: residual(8)=-7.9597716631458e-06 residual(16)=-4.0224461736416625e-06 residual(32)=-2.028300333815382e-06 ratio16/32=1.9831610272799916 externalWork=0.0027377137045966967 separationAdmission=0.004680533681706705
+PASS C16 window separation terms and moving-window ledger
+RESULT passed=1 failed=0 total=1

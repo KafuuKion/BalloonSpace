@@ -1,0 +1,10 @@
+--- a/World.swift
++++ b/World.swift
+@@ -5702,7 +5702,6 @@
+     /// rule. Liquid water throws `liquidContentUnsupported` and changes nothing (Q77); so does a molar mass that is not
+     /// positive and finite (`invalidMolarMass`).
+     mutating func setGas(_ species: WorldGasSpecies, body: Int) throws {
+-        guard !species.isLiquid else { throw WorldGasCommandError.liquidContentUnsupported }
+         guard species.molarMass > 0.0 && species.molarMass.isFinite else { throw WorldGasCommandError.invalidMolarMass }
+         guard var cell = gas.cell(body) else { preconditionFailure("body \(body) has no gas registration") }
+         cell.molarMass = species.molarMass

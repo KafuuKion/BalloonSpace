@@ -1,0 +1,7 @@
+{
+  "original_runner_sha256": "d23f50273239724d9f0e74882b486f8c8f7d9e463904156cebd094d9bd405c69",
+  "current_runner_sha256": "d282ca6ce323940652e533b3cf71c98e99cf33c4fe92933ae7b2ac6eb9739b17",
+  "change": "Preserve only dpotrf_/dpotrs_ macOS13.3 legacy CLAPACK deprecations as warnings; any other compiler warning yields exit90. No source, optimization, backend, mutation or gate changes.",
+  "first_pilot_base_compile": "failed on deprecations; no mutation tests executed",
+  "source_freeze": "unchanged"
+}

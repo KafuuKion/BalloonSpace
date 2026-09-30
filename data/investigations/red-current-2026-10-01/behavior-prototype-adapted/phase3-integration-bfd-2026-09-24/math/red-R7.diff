@@ -1,0 +1,9 @@
+--- a/World.swift
++++ b/World.swift
+@@ -5915,5 +5915,5 @@
+                                   failed: inout [WorldFailedPiece], seedDeferralRetries: inout Int,
+                                   extraSegmentsRemaining: inout Int) -> WorldFrozenSegment? {
+-        let cuts = interiorKeyframeTimes(from: time, to: time + h)
++        let cuts: [Double] = []
+         if cuts.isEmpty {
+             return advancePiece(h: h, gravity: gravity, splitDepth: 0, until: until,

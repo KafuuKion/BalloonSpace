@@ -1,0 +1,29 @@
+--- a/Kernel.swift
++++ b/Kernel.swift
+@@ -2092,7 +2092,7 @@
+     var needsDragCoupling: Bool { formDragBeta > 0.0 || airDragCoefficients.contains { $0 > 0.0 } }
+ 
+     /// Rate phi_f k_w of the rigid-rotation drag, 0 while the BFD is off (addendum A.1.1).
+-    var rigidRotationDragRate: Double { formDragBeta > 0.0 ? parameters.formDragShare * parameters.rotationalDampingRate : 0.0 }
++    var rigidRotationDragRate: Double { parameters.formDragShare * parameters.rotationalDampingRate }
+ 
+     /// Test-only override of the D_w row rule (addendum A.1.1, BM22(e)): nil builds the row exactly when phi_f k_w h > 0.02.
+     var rigidRotationRowOverride: Bool?
+@@ -2874,7 +2874,7 @@
+         energy: inout Double, gradient: inout [Double], baseGradient: inout [Double], baseDiagonal: inout [Double],
+         dragOffDiagonal: inout [Double], lowRankRows: inout [GlobalLowRankRow]
+     ) -> Int {
+-        guard formDragBeta > 0.0 else { return 0 }
++        guard formDragBeta >= 0.0 else { return 0 }
+         let p = parameters
+         forEachFormDragEndPoint(substepStart: substepStart) { vertex, normal, weight in
+             let base = dofByParticle[vertex]
+@@ -2928,7 +2928,7 @@
+         var gradient = Array(repeating: Vec2.zero, count: positions.count)
+         var windGradient = gradient
+         var energy = 0.0
+-        guard formDragBeta > 0.0 else { return (0.0, gradient, windGradient) }
++        guard formDragBeta >= 0.0 else { return (0.0, gradient, windGradient) }
+         let p = parameters
+         forEachFormDragEndPoint(substepStart: substepStart) { vertex, normal, weight in
+             if state.inverseMasses[vertex] <= 0.0 { return }

@@ -1,0 +1,3 @@
+W3 rows=48/48 energy=1.580639064625676e-05 energyBitwise=true gradientBitwise=true baseRel=7.920190475479263e-17 psdRel=2.5912007036819816e-16
+PASS W3 exchange invariance
+RESULT passed=1 failed=0 total=1

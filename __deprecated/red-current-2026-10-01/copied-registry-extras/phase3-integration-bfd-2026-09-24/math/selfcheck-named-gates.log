@@ -1,0 +1,132 @@
+# P3-INTEG-BFD single-gate verification (2026-09-25 00:41:57, commit 4c5cd82 plus the uncommitted evidence directory): SKIP_GREEN=1 NAMED_ONLY=1 RED_LIST=... run-math.sh, each control built alone and run only on its named gates (Accelerate single-threaded).
+RY1: RESULT passed=0 failed=1 total=1 | named: W68 | ok
+    FAIL W68 boundary drag with friction: rolling resistance on the ground: roll0.3: the ball must still roll (omega R / v [1.0043049433324334, 1.0010358328589597, 0.8727640713354713]) and keep 80% of the reference speed (0.668923384571857) (["roll0.3: decay270=0.
+RY2: RESULT passed=0 failed=1 total=1 | named: W68 | ok
+    FAIL W68 boundary drag with friction: rolling resistance on the ground: roll0.3: the D_w and linear share 0.003293362158233365/s must lie within 0.5 and 1.5 times the rolling estimate 0.1096719294589038/s (plus 0.05/s for the linear terms) (["roll0.3: decay270
+RY3: RESULT passed=0 failed=1 total=1 | named: W69 | ok
+    FAIL W69 boundary drag with the gas variable mass: (a) the drag row must use the updated masses: worst 0.4418008641179904, pre-update rows off by 0.00541864013501403 of the drag (largest piece 0.006016596660104517)
+RY4: RESULT passed=0 failed=1 total=1 | named: W69 | ok
+    FAIL W69 boundary drag with the gas variable mass: (a) the drag row must use the updated masses: worst 1.8951934971241924, pre-update rows off by 0.0061805822200176755 of the drag (largest piece 0.007401249411843583)
+RY5: RESULT passed=0 failed=1 total=1 | named: W70 | ok
+    FAIL W70 boundary drag with layers and pair states: (b) the drag row must equal the independent rows in every pair state: worst 0.09060626357328122, states [main.WorldPairState.admitted: 416, main.WorldPairState.excluded: 64, main.WorldPairState.deferred: 96],
+RY6: RESULT passed=0 failed=1 total=1 | named: W71 | ok
+    FAIL W71 orientation hold with friction and hands in one ledger: grab: the hold's removal energy 0.00013316330970448645 must exceed five and its damping 0.00035410961671081454 ten times the residual -0.00036891512156782486
+RY7: RESULT passed=0 failed=1 total=1 | named: W71 | ok
+    FAIL W71 orientation hold with friction and hands in one ledger: grab: the hold's removal energy 0.00013316330970448645 must exceed five and its damping 0.00035410961671081454 ten times the residual -0.00014793351484753857
+RY8: RESULT passed=0 failed=1 total=1 | named: W72 | ok
+    FAIL W72 piece-start order with the rotation settings and the boundary drag: piece 0: order [5, 4, 3, 2, 1, 0] must commit bitwise the order [0, 1, 2, 3, 4, 5]
+RY9: RESULT passed=0 failed=1 total=1 | named: W72 | ok
+    FAIL W72 piece-start order with the rotation settings and the boundary drag: setBoundaryDrag must change only the round: 1.0 0.6
+RB6: RESULT passed=0 failed=1 total=1 | named: BM7 | ok
+    FAIL BM7 boundary drag holes: donut: hole end points must be 0
+R22: RESULT passed=0 failed=4 total=4 | named: W26 W43 W45 W50 | ok
+    FAIL W26 dissipation ledger under refinement: dissipation must be nonnegative: drag 1.0569472604630102e-07 material -1.5003586794674457e-06
+    FAIL W43 end-point input work and ledger closure: with the input work the residual must be first order: ratio 1.1080643001423995 extrapolated -6.885416565968473e-06 of input 0.0001641734379565459
+    FAIL W45 grab events and zero-order hold in the input ledger: grab events: the residual must be first order: ratio 1.0151859565045707 extrapolated -5.636982751318408e-06 residual -5.723905734844013e-06 of |input| 3.488731794742432e-05
+    FAIL W50 assembly, pattern, solves, CCD and scenario bitwise against 1098087: scenario-accelerate must equal the base commit bitwise: caa00d8b889a41ea vs ef2783ea58772ce
+R23: RESULT passed=0 failed=2 total=2 | named: W26 W50 | ok
+    FAIL W26 dissipation ledger under refinement: fixture: both dissipations must matter: drag 0.0 material 8.735706516488585e-05
+    FAIL W50 assembly, pattern, solves, CCD and scenario bitwise against 1098087: scenario-accelerate must equal the base commit bitwise: 9b18a9f8a714c4a7 vs ef2783ea58772ce
+R55: RESULT passed=0 failed=7 total=7 | named: W39 W41 W42 W43 W45 W47 W50 | ok
+    FAIL W39 input channels and frame-start commands: a target move and a fill level wait for the frame start
+    FAIL W41 ramp split consistency of grab target and fill: grab: the zero-order hold must not converge to the ramp: errors [2.5488040064342754e-05, 1.3219510249472597e-05, 6.655408792158379e-06, 3.1835514057703325e-06] ratios [1.9280623550603637, 1.9862807323042
+    FAIL W42 input time atomicity and split accumulation: a failed piece must not advance the input time, the fill or the grab target: inputTime 0.0
+    FAIL W43 end-point input work and ledger closure: with the input work the residual must be first order: ratio 0.9971339418949823 extrapolated -1.5058773766711271e-05 of input 0.00017836157815348741
+    FAIL W45 grab events and zero-order hold in the input ledger: grab events: the residual must be first order: ratio 1.034057448320275 extrapolated -2.735863185720716e-06 residual -2.8323249462022237e-06 of |input| 3.727473029676213e-05
+    FAIL W47 pattern cache and accepted-assembly reuse in the World: the scenario's own lookups must be 18 hits and 2 misses: 18/5
+    FAIL W50 assembly, pattern, solves, CCD and scenario bitwise against 1098087: scenario-accelerate must equal the base commit bitwise: b48c3d32fe072bff vs ef2783ea58772ce
+R59: RESULT passed=0 failed=3 total=3 | named: W43 W45 W50 | ok
+    FAIL W43 end-point input work and ledger closure: handWork must be ((u1-x1)/c).du: 0.00152118733108748 vs 0.0003928479690575113
+    FAIL W45 grab events and zero-order hold in the input ledger: new grab and move: 1.1250000000000002e-05 vs 1.0733881927834051e-05
+    FAIL W50 assembly, pattern, solves, CCD and scenario bitwise against 1098087: scenario-accelerate must equal the base commit bitwise: 2c171b7edaeb1ae vs ef2783ea58772ce
+R73: RESULT passed=0 failed=2 total=2 | named: W43 W50 | ok
+    FAIL W43 end-point input work and ledger closure: gasInputWork must be (dE/df)(x1;f1) df: 0.002273346918491017 vs 0.0022905263256516226
+    FAIL W50 assembly, pattern, solves, CCD and scenario bitwise against 1098087: scenario-accelerate must equal the base commit bitwise: eb1dea062ed24de1 vs ef2783ea58772ce
+R94: RESULT passed=0 failed=1 total=1 | named: G7 | ok
+    FAIL G7 hand target split consistency: ramp must converge at first order: errors [0.0035110537908137067, 0.003693458042457207, 0.0029659699022580636, 0.0012873751324062124] ratios [0.9506142348046955, 1.2452783285647266, 2.3038893851510216]
+R102: RESULT passed=0 failed=1 total=1 | named: G8 | ok
+    FAIL G8 hand ledger: events, moves and closure: stored hand energy 7.827124389278682e-05 vs E_grab(x1) 7.669382576740987e-05
+R110: RESULT passed=0 failed=1 total=1 | named: G3 | ok
+    FAIL G3 release continuity: per-vertex release continuity: ||dx||_M 0.00018127435026925716 (bound 5.517551181818772e-06), ||dv||_M 0.04350584406462171 (bound 0.0013242122836365053)
+RD33: RESULT passed=0 failed=1 total=1 | named: GS16 | ok
+    FAIL GS16 failed and split gas pieces: the frozen record carries the piece-end moles: 4.708937598349176e-05 vs 4.976031259835827e-05 (n0 4.708937598349176e-05)
+RX4: RESULT passed=0 failed=1 total=1 | named: W64 | ok
+    FAIL W64 friction with grab and move in one ledger: grab: the residual must shrink with the substeps: [0.0005880157673572492, 0.0005940406857186066, 0.0005977541683161148] (rows [(key: "dragDissipation", value: 1.3896683285571988e-07), (key: "externalWork", va
+RX5: RESULT passed=0 failed=1 total=1 | named: W64 | ok
+    FAIL W64 friction with grab and move in one ledger: grab: the residual must shrink at first order from 16 to 32 substeps: [-0.00040411377098647063, -0.0004026952768887231, -0.00040134012006157963], ratio 1.0033765795129965 (rows [(key: "dragDissipation", value
+RX8: RESULT passed=0 failed=1 total=1 | named: W67 | ok
+    FAIL W67 one ledger over the rows of friction, hands, pair states and gas: layers: the residual must shrink with the substeps: [0.002043665316317595, 0.002092195054611022, 0.002118676613629773] (rows [(key: "dragDissipation", value: 5.477957026718181e-05), (ke
+RX9: RESULT passed=0 failed=1 total=1 | named: W67 | ok
+    FAIL W67 one ledger over the rows of friction, hands, pair states and gas: toMax: the residual must shrink at first order from 16 to 32 substeps: [-0.006936128662728802, -0.0067969808904649875, -0.006648921836003102], ratio 1.0222681297981522 (rows [(key: "dra
+RX10: RESULT passed=0 failed=1 total=1 | named: W67 | ok
+    FAIL W67 one ledger over the rows of friction, hands, pair states and gas: toStandard: the residual must shrink with the substeps: [-0.0005059388300447923, -0.0005084488859093758, -0.0005097068528644305] (rows [(key: "dragDissipation", value: 3.75336447333676e
+RX11: RESULT passed=0 failed=1 total=1 | named: W67 | ok
+    FAIL W67 one ledger over the rows of friction, hands, pair states and gas: windows: the residual must shrink with the substeps: [1.8141438943159978e-07, 1.8150579718539565e-07, 1.8159198636635067e-07] (rows [(key: "admissionEnergy", value: 1.8220349921178266e-
+RX12: RESULT passed=0 failed=1 total=1 | named: W67 | ok
+    FAIL W67 one ledger over the rows of friction, hands, pair states and gas: windows: row releaseEnergy = -1.8220349921178266e-07 must exceed ten times the residual -1.8281501205721793e-07 (rows [(key: "admissionEnergy", value: 1.8220349921178266e-07), (key: "ex
+RX13: RESULT passed=0 failed=1 total=1 | named: W67 | ok
+    FAIL W67 one ledger over the rows of friction, hands, pair states and gas: windows: the residual must shrink with the substeps: [4.022026381105699e-05, 4.022034669950791e-05, 4.022041894414804e-05] (rows [(key: "admissionEnergy", value: 1.8220349921178266e-07)
+RX14: RESULT passed=0 failed=1 total=1 | named: W67 | ok
+    FAIL W67 one ledger over the rows of friction, hands, pair states and gas: windows: the residual must shrink with the substeps: [8.778182341147257e-09, 8.901380164597517e-09, 9.115292911156345e-09] (rows [(key: "admissionEnergy", value: 1.8220349921178266e-07)
+RX17: RESULT passed=0 failed=1 total=1 | named: W67 | ok
+    FAIL W67 one ledger over the rows of friction, hands, pair states and gas: layers: the residual must shrink at first order from 16 to 32 substeps: [-0.0001408632442129942, -0.0001012032698378218, -7.927493971722531e-05], ratio 1.276611123247966 (rows [(key: "d
+# Cross-check: the already built RX4, RX5, RX17 and R23 binaries on W68-W72 (WORLD_TESTS_ONLY, not a registry requirement)
+RX4: FAIL W71 orientation hold with friction and hands in one ledger RESULT passed=4 failed=1 total=5 
+RX5: FAIL W71 orientation hold with friction and hands in one ledger RESULT passed=4 failed=1 total=5 
+RX17: FAIL W69 boundary drag with the gas variable mass FAIL W70 boundary drag with layers and pair states FAIL W71 orientation hold with friction and hands in one ledger RESULT passed=2 failed=3 total=5 
+R23: FAIL W72 piece-start order with the rotation settings and the boundary drag RESULT passed=4 failed=1 total=5 
+# Review fixes (2026-09-25 01:24:28 to 01:26:17, commit d0424aa plus the uncommitted W69 torque balance, W68 comment and RY10): SKIP_GREEN=1 NAMED_ONLY=1 JOBS=5 RED_LIST="RY1 RY2 RY3 RY4 RY10" run-math.sh (Accelerate single-threaded).
+RY1: RESULT passed=0 failed=1 total=1 | named: W68 | ok
+    FAIL W68 boundary drag with friction: rolling resistance on the ground: roll0.3: the ball must still roll (omega R / v [1.0043049433324334, 1.0010358328589597, 0.8727640713354713]) and keep 80% of the reference speed (0.668923384571857) (["roll0.3: decay270=0.20369279867100767 decayCubic=0.165875303
+RY2: RESULT passed=0 failed=1 total=1 | named: W68 | ok
+    FAIL W68 boundary drag with friction: rolling resistance on the ground: roll0.3: the D_w and linear share 0.003293362158233365/s must lie within 0.5 and 1.5 times the rolling estimate 0.1096719294589038/s (plus 0.05/s for the linear terms) (["roll0.3: decay270=0.20369279867100767 decayCubic=0.165875
+RY3: RESULT passed=0 failed=1 total=1 | named: W69 | ok
+    FAIL W69 boundary drag with the gas variable mass: (a) the drag row must use the updated masses: worst 0.4418008641179904, pre-update rows off by 0.00541864013501403 of the drag (largest piece 0.006016596660104517)
+RY4: RESULT passed=0 failed=1 total=1 | named: W69 | ok
+    FAIL W69 boundary drag with the gas variable mass: (a) the drag row must use the updated masses: worst 1.8951934971241924, pre-update rows off by 0.0061805822200176755 of the drag (largest piece 0.007401249411843583)
+RY10: RESULT passed=0 failed=1 total=1 | named: W69 | ok
+    FAIL W69 boundary drag with the gas variable mass: (b) the Newton objective must carry the drag torque with the updated masses: worst torque residual 0.4663363913910123 of Sum |x1 - c| |grad D|
+# Before the fix: red-RY10.diff on the sources with the committed d0424aa WorldTests.swift (no torque balance), W69 alone: RESULT passed=1 failed=0 total=1 (worstRowRel=7.57e-16, worstMomentumRel=2.17e-11, DwNetForceRel=4.64e-15, residual(32)=-2.342e-4 J, DwShare 0.360 against 0.353 green), so W69 (a) and the linear momentum could not tell the solver-side mass fault.
+# Follow-up branch claude/v2-integ-bfd-fix-2026-09-25 (2026-09-25 02:00 to 02:25, commit 57bcad6 plus the reordered W73 checks, identical diffs): SKIP_GREEN=1 NAMED_ONLY=1 JOBS=4 RED_LIST="..." run-math.sh (Accelerate single-threaded), three batches; RX8, RX16 ran in the first batch (W67 unchanged since), RY11, RY12 again in the second after the W73 reorder.
+RX8: RESULT passed=0 failed=1 total=1 | named: W67 | ok
+    FAIL W67 one ledger over the rows of friction, hands, pair states and gas: layers: the residual must shrink with the substeps: [0.002043665316317595, 0.002092195054611022, 0.002118676613629773] (rows [(key: "dragDissipation", value: 5.477957026718181e-05), (key: "materialDissipation", value: 0.0002574437838223894), (key: "releaseEnergy", value: -5.735344043248104e-07), (key: "separationAdmission",
+RX9: RESULT passed=0 failed=1 total=1 | named: W67 | ok
+    FAIL W67 one ledger over the rows of friction, hands, pair states and gas: toMax: the residual must shrink at first order from 16 to 32 substeps: [-0.006936128662728802, -0.0067969808904649875, -0.006648921836003102], ratio 1.0222681297981522 (rows [(key: "dragDissipation", value: 0.0010632667688173169), (key: "gasInputWork", value: 0.1608414124951867), (key: "massAccretionLoss", value: 0.00639607
+RX10: RESULT passed=0 failed=1 total=1 | named: W67 | ok
+    FAIL W67 one ledger over the rows of friction, hands, pair states and gas: toStandard: the residual must shrink with the substeps: [-0.0005059388300447923, -0.0005084488859093758, -0.0005097068528644305] (rows [(key: "dragDissipation", value: 3.75336447333676e-05), (key: "gasInputWork", value: 2.8834792405181868e-05), (key: "massOutflowKinetic", value: -0.0005096166608344528), (key: "materialDissi
+RX11: RESULT passed=0 failed=1 total=1 | named: W67 | ok
+    FAIL W67 one ledger over the rows of friction, hands, pair states and gas: windows: the residual must shrink with the substeps: [1.8141438943159978e-07, 1.8150579718539565e-07, 1.8159198636635067e-07] (rows [(key: "admissionEnergy", value: 1.8220349921178266e-07), (key: "externalWork", value: 4.022103045699348e-05), (key: "frictionDissipation", value: 6.4842688200612615e-09), (key: "frictionInputW
+RX12: RESULT passed=0 failed=1 total=1 | named: W67 | ok
+    FAIL W67 one ledger over the rows of friction, hands, pair states and gas: windows: row releaseEnergy = -1.8220349921178266e-07 must exceed ten times the residual -1.8281501205721793e-07 (rows [(key: "admissionEnergy", value: 1.8220349921178266e-07), (key: "externalWork", value: 4.022103045699348e-05), (key: "frictionDissipation", value: 6.4842688200612615e-09), (key: "frictionInputWork", value: 1
+RX13: RESULT passed=0 failed=1 total=1 | named: W67 | ok
+    FAIL W67 one ledger over the rows of friction, hands, pair states and gas: windows: the residual must shrink with the substeps: [4.022026381105699e-05, 4.022034669950791e-05, 4.022041894414804e-05] (rows [(key: "admissionEnergy", value: 1.8220349921178266e-07), (key: "externalWork", value: 4.022103045699348e-05), (key: "frictionDissipation", value: 6.4842688200612615e-09), (key: "frictionInputWork
+RX14: RESULT passed=0 failed=1 total=1 | named: W67 | ok
+    FAIL W67 one ledger over the rows of friction, hands, pair states and gas: windows: the residual must shrink with the substeps: [8.778182341147257e-09, 8.901380164597517e-09, 9.115292911156345e-09] (rows [(key: "admissionEnergy", value: 1.8220349921178266e-07), (key: "externalWork", value: 4.022103045699348e-05), (key: "frictionDissipation", value: 6.4842688200612615e-09), (key: "frictionInputWork
+RX16: RESULT passed=0 failed=1 total=1 | named: W67 | ok
+    FAIL W67 one ledger over the rows of friction, hands, pair states and gas: (e) frictionDissipation of every piece must equal the independent value of its frozen frames: worst relative 1.0
+RX17: RESULT passed=0 failed=1 total=1 | named: W67 | ok
+    FAIL W67 one ledger over the rows of friction, hands, pair states and gas: layers: the residual must shrink at first order from 16 to 32 substeps: [-0.0001408632442129942, -0.0001012032698378218, -7.927493971722531e-05], ratio 1.276611123247966 (rows [(key: "dragDissipation", value: 5.477957026718181e-05), (key: "materialDissipation", value: 0.0002574437838223894), (key: "releaseEnergy", value: -5
+RY11: RESULT passed=0 failed=1 total=1 | named: W73 | ok
+    FAIL W73 orientation hold rebased on the gas variable mass: grab: (a) the hold must follow the updated masses: 72 pieces with stale weights, worst coefficient 0.7944400504625105, k_theta (0.7699365504606844, 0.7699365504606844)
+RY12: RESULT passed=0 failed=1 total=1 | named: W73 | ok
+    FAIL W73 orientation hold rebased on the gas variable mass: grab: (c) handWork must book E_OH(x0; new) - E_OH(x0; committed): worst 0.053738657974566575 of Sum |switch| 0.00010288639718405738 J (largest E_OH(x0) 0.00013478226629236713 J)
+R101: RESULT passed=0 failed=1 total=1 | named: G5 | ok
+    FAIL G5 relative hand damping in uniform motion: steady lag 0.002083333330256898 m
+RB27: RESULT passed=0 failed=1 total=1 | named: BM21 | ok
+    FAIL BM21 orientation rebase and degeneracy: rebases 1, continuity 0.1267729938836193, coefficients 0.0, switch 1.972427506028741e-16
+RY6: RESULT passed=0 failed=1 total=1 | named: W71 | ok
+    FAIL W71 orientation hold with friction and hands in one ledger: grab: the hold's removal energy 0.00013316330970448645 must exceed five and its damping 0.00035410961671081454 ten times the residual -0.00036891512156782486
+RY7: RESULT passed=0 failed=1 total=1 | named: W71 | ok
+    FAIL W71 orientation hold with friction and hands in one ledger: grab: the hold's removal energy 0.00013316330970448645 must exceed five and its damping 0.00035410961671081454 ten times the residual -0.00014793351484753857
+RY8: RESULT passed=0 failed=1 total=1 | named: W72 | ok
+    FAIL W72 piece-start order with the rotation settings and the boundary drag: piece 0: order [5, 4, 3, 2, 1, 0] must commit bitwise the order [0, 1, 2, 3, 4, 5]
+RY9: RESULT passed=0 failed=1 total=1 | named: W72 | ok
+    FAIL W72 piece-start order with the rotation settings and the boundary drag: setBoundaryDrag must change only the round: 1.0 0.6
+# Full runs of the follow-up (all 129 gates, not NAMED_ONLY): SKIP_GREEN=1 JOBS=2 RED_LIST="RX7 RX16" run-math.sh.
+RX7: W62 FAILs, then the next gate W63 traps on a World precondition (-O build, no message; bash: Trace/BPT trap: 5), 95 gates passed before | named: W62 | ok
+    FAIL W62 friction frames only on admitted pairs: (b) piece 0: the pieces of a removing body must build no ground frame: 1
+    run alone with the same binary: WORLD_TESTS_ONLY=W63 traps (exit 133); WORLD_TESTS_ONLY=W66 FAILs: (i) the admission piece must build the frames of x0 after the transitions: 0 vs 2 (cross 2); WORLD_TESTS_ONLY=W67 traps
+RX16: RESULT passed=128 failed=1 total=129 | named: W67 | ok
+    FAIL W67 one ledger over the rows of friction, hands, pair states and gas: (e) frictionDissipation of every piece must equal the independent value of its frozen frames: worst relative 1.0
+# Review F1 (2026-09-25 02:54:52 to 02:56:49, commit 41d6658 plus the MATH_SCRATCH override in run-math.sh): MATH_SCRATCH=<session scratchpad>/f1-check/math SKIP_GREEN=1 NAMED_ONLY=1 JOBS=1 RED_LIST="RY11" run-math.sh (Accelerate single-threaded), while P3-INTEG-BFD-RED was running in the other worktree. The control was built only under f1-check/math (entries RY11, module-cache); $TMPDIR/balloon-v2-integ-bfd/math of the full run had the same 83 listing lines before and after and no RY11 directory.
+RY11: RESULT passed=0 failed=1 total=1 | W73 | named: W73 | ok

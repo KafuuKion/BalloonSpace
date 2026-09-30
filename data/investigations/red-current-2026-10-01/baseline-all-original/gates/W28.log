@@ -1,0 +1,3 @@
+W28 band=h+h/4 r=0.0 trials=576 constructedAtVertex=300 activeSourcePairs=787 activeReversePairs=605 nonzeroEnergies=476 minBandSlack/h=0.2597106632780389 ccdEvents=140 ccdFarStarts=271 | r=0.002 trials=656 constructedAtVertex=300 activeSourcePairs=828 activeReversePairs=801 nonzeroEnergies=544 minBandSlack/h=0.10733197709973905 ccdEvents=148 ccdFarStarts=269
+PASS W28 window SDF broad phase
+RESULT passed=1 failed=0 total=1

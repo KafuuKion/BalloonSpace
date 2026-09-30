@@ -1,0 +1,3 @@
+W26 frames=24 residual(8)=-3.757282445357316e-06 residual(16)=-1.911368292786231e-06 ratio=1.9657553489496613 extrapolated=-6.545414021514608e-08 extrapolated/(drag+material)=-0.0007492712820835014 drag(16)=2.0031408536966333e-05 material(16)=6.732565662791961e-05
+PASS W26 dissipation ledger under refinement
+RESULT passed=1 failed=0 total=1

@@ -1,0 +1,3 @@
+W53 frames=60 maxRelativeDifference=8.007356776338118e-16m scale=0.012629370788782636m ratio=6.340265805997418e-14 dissipation=1.6139980227410991e-06J maxDissipationDifference=1.4420735927004463e-19J minPieceDissipation=0.0 crossPieces=8 windowPieces=8 maxFrictionFrames=3 maxFrictionRows=2
+PASS W53 F2 friction Galilean invariance
+RESULT passed=1 failed=0 total=1

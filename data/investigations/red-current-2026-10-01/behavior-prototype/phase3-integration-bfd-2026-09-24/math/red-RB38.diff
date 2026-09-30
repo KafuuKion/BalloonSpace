@@ -1,0 +1,17 @@
+--- a/Kernel.swift
++++ b/Kernel.swift
+@@ -2054,12 +2054,12 @@
+     /// the decision 270 coefficients and the design 2.2 total C |V|^2 is kept (review M1) instead of silently vanishing.
+     private static func dragCoefficients(parameters: KernelParameters, areaShares: [Double], referencePerimeter: Double) -> (perParticle: [Double], beta: Double) {
+         let totalMaterialArea = areaShares.reduce(0.0, +)
+-        let share = referencePerimeter > 0.0 ? parameters.formDragShare : 0.0
++        let share = parameters.formDragShare
+         let isotropicShare = 1.0 - share
+         let perParticle = totalMaterialArea > 0.0
+             ? areaShares.map { isotropicShare * parameters.airDragCoefficient * $0 / totalMaterialArea }
+             : Array(repeating: 0.0, count: areaShares.count)
+-        let beta = share > 0.0 && parameters.airDragCoefficient > 0.0
++        let beta = share > 0.0 && parameters.airDragCoefficient > 0.0 && referencePerimeter > 0.0
+             ? share * parameters.airDragCoefficient
+                 / (referencePerimeter * (4.0 / (3.0 * Double.pi)) * (0.5 * (1.0 + parameters.leewardFraction) + parameters.tangentialRatio))
+             : 0.0

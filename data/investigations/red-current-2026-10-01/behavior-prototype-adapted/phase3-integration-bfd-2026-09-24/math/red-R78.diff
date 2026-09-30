@@ -1,0 +1,18 @@
+--- a/World.swift
++++ b/World.swift
+@@ -3706,6 +3706,7 @@
+                     // need only the same ordered scalar energy; derivative rows cannot affect the acceptance test.
+                     let trialAssembly = (firstTrial || !configuration.energyOnlyLineSearchTrials) ? assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction, preparedFrozenDamping: preparedFrozenDamping) : nil
+                     let trialEnergy = trialAssembly?.system.energy ?? assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction, energyOnly: true, preparedFrozenDamping: preparedFrozenDamping).system.energy
++                    if acceptedAssembly == nil { acceptedAssembly = trialAssembly }
+                     let wasFirstTrial = firstTrial
+                     firstTrial = false
+                     let trialBindResidual = bindRows.isEmpty ? 0.0 : bindEqualities(layout: layout, positions: trial, at: time + h)
+@@ -3719,7 +3720,6 @@
+                     if acceptsTrial {
+                         acceptedPositions = trial
+                         acceptedEnergy = trialEnergy
+-                        acceptedAssembly = trialAssembly ?? assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction, preparedFrozenDamping: preparedFrozenDamping)
+                         break
+                     }
+                     acceptedScale *= 0.5

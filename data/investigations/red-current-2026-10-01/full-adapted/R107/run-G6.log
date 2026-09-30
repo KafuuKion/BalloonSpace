@@ -1,0 +1,2 @@
+FAIL G6 move is a uniform field: press target Vec2(x: 0.26889876092776965, y: -0.2748618539824416) vs centroid Vec2(x: 0.27749825970956715, y: -0.26628078693859947)
+RESULT passed=0 failed=1 total=1

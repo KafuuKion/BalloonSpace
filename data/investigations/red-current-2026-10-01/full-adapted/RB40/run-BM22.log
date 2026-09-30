@@ -1,0 +1,2 @@
+FAIL BM22 rigid-rotation drag: oneFreeParticle: selfRows with drag -1 vs without 0, low-rank rows 1 vs 1
+RESULT passed=0 failed=1 total=1

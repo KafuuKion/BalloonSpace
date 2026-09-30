@@ -1,0 +1,9 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2138,5 +2138,5 @@
+             bodySourceWeights.append(bodies[body].boundaryVertices.map { bodies[body].boundaryWeights[$0] })
+             var bodyEdgeIndex = 0
+-            for ring in rings {
++            for ring in rings where ring.role == .outer {
+                 for edge in ring.indices.indices {
+                     ccdEdges.append((ring.indices[edge], ring.indices[(edge + 1) % ring.indices.count]))

@@ -1,0 +1,2 @@
+FAIL W26 dissipation ledger under refinement: fixture: both dissipations must matter: drag 0.0 material 8.735706516488585e-05
+RESULT passed=0 failed=1 total=1

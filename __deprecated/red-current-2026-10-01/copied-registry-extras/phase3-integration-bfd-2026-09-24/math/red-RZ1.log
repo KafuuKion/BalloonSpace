@@ -1,0 +1,2 @@
+FAIL N3c static side-wall pipeline: side wall enters the assembled Schur system
+RESULT passed=0 failed=1 total=1

@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -5698,7 +5698,7 @@
+         gas.cells[body]!.baseAirDrag = kernel.parameters.airDragCoefficient
+         // Kernel's 270 coefficient is constructed for standard air. Registration may occur after the environment has
+         // already changed (including water or vacuum), so the current ambient is not the coefficient's reference density.
+-        gas.cells[body]!.referenceDensity = WorldGasConstants.standardAirDensity
++        gas.cells[body]!.referenceDensity = gas.settings.ambientDensity
+         gas.cells[body]!.mixture = WorldGasMixture(species: gas.nextSpecies, moles: moles)
+         if gas.nextSpecies != .air {
+             gas.cells[body]!.onMolePath = true

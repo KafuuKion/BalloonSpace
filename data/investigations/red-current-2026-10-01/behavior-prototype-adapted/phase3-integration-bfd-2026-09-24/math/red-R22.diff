@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2890,7 +2890,7 @@
+                 jetAir -= Vec2.dot(isotropic + formDrag.windGradient[particle], air)
+             }
+         }
+-        return (external, path, drag, total - drag + jetAir, jetAir)
++        return (external, path, drag, -(total - drag + jetAir), jetAir)
+     }
+ 
+     /// End-point input work of one piece: W = (dE/du)(x1; u1).(u1 - u0) over the stored terms that depend on the input,

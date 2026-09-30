@@ -1,0 +1,3 @@
+W62 excluded: crossFrames=0 bitwise24=true overlapAfter=0.0012042296476653556m2 touchingCross=2 | removing: groundFramesBefore=1 groundFramesAfter=0 | window: frames=48 endExternal=6 | layerWindow: windowFrames=0 bitwise24=true insidePieces=24
+PASS W62 friction frames only on admitted pairs
+RESULT passed=1 failed=0 total=1

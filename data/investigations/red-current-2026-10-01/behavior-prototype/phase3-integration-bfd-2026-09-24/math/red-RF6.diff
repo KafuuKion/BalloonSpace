@@ -1,0 +1,11 @@
+--- a/WorldTests.swift
++++ b/WorldTests.swift
+@@ -4486,7 +4486,7 @@
+         }
+         try expect(minimum >= -1e-15, "F3 load \(load): frictionDissipation >= 0: \(minimum)")
+         if load < 1.0 {
+-            let expected = epsilon * (1.0 - (1.0 - load).squareRoot())
++            let expected = epsilon * load / 2.0
+             let measured = velocities.suffix(20).reduce(0.0, +) / 20.0
+             let error = abs(measured - expected) / expected
+             report.append("load\(load):creep=\(measured) expected=\(expected) rel=\(error)")

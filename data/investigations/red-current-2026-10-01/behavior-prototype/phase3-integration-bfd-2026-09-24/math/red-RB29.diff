@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -4263,7 +4263,7 @@
+         let la = kind == .move ? 0.0 : (anchor.anchor(positions: positions) - centroid(positions)).length
+         let ia = polarInertia + mass * la * la
+         let omega = HandAnchor.angularFrequency
+-        let arm = max(lp, la)
++        let arm = lp + 0.0 * la
+         return OrientationCoefficients(
+             stiffness: omega * omega * ia, damping: 2.0 * HandAnchor.dampingRatio * omega * ia,
+             torqueCap: anchor.forceCap * arm, dampingCap: anchor.dampingCap * arm

@@ -1,0 +1,13 @@
+{
+  "exit_code": 0,
+  "wall_s": 0.8654635829989274,
+  "gates": [
+    "W8",
+    "HD2"
+  ],
+  "environment": {
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "ACCELERATE_NEW_LAPACK": "1",
+    "WORLD_TESTS_ONLY": "W8 HD2"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "exit_code": 0,
+  "wall_s": 0.07779174999814131,
+  "binary_sha256": "7064e63fc6da3f98a8a6df14638f028aa8a2f53aebe1bf21f995c7ce61ffaeb9",
+  "environment": {
+    "WORLD_TESTS_ONLY": "W50",
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "BALLOON_SPARSE_BACKEND": "portable"
+  }
+}

@@ -1,0 +1,9 @@
+--- a/World.swift
++++ b/World.swift
+@@ -5299,5 +5299,5 @@
+         // Gas bodies (phase 3 D1): prescribed input over the piece and the variable-mass update from the committed moles.
+         let gasPiece = trial.prepareGasPiece(from: inputTime, to: t1, committedCells: gasAtStart)
+-        let gasMass = trial.applyGasMassUpdate()
++        let gasMass = applyGasMassUpdate()
+         #if BALLOON_PRODUCT_LOCAL_FILL
+         func localFillFailure() -> SegmentOutcome {

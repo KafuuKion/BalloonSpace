@@ -1,0 +1,9 @@
+--- a/World.swift
++++ b/World.swift
+@@ -5100,5 +5100,5 @@
+         pendingWindowResamples.append(0.0)
+         pendingWindowResampleByBody.append(Array(repeating: 0.0, count: bodies.count))
+-        for b in bodies.indices { pairAdmitted[b].append(false) }
++        for b in bodies.indices { pairAdmitted[b].append(true) }
+         let k = externalCount - 1
+         if configuration.windowSeparation { pendingInsertedWindows.append(k) }

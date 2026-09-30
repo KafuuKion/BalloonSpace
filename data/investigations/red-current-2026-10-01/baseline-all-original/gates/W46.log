@@ -1,0 +1,3 @@
+W46 builderCases=28 (largest dofs=1296) cachedEqualsRebuild=true bothBackendsBitwise=true distinctKeyCounters=5/5 evictions=2
+PASS W46 hash-free pattern builder and pattern cache
+RESULT passed=1 failed=0 total=1

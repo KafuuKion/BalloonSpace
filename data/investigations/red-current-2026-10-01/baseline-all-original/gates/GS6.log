@@ -1,0 +1,2 @@
+FAIL GS6 gas registration against the 1.x construction: a six-chamber asset must be refused (P3-D2)
+RESULT passed=0 failed=1 total=1

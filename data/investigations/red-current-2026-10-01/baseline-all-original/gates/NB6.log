@@ -1,0 +1,3 @@
+NB6 cap=64 frozen=frame 75 t=0.6166666666666657 bodies=[0, 1] entries=64 q[0]=68093540.26180129 qMin=19103.755326908293 qLast=26437.6916757008 lastByBody=[7.933467919796121e-06, 4.362077379342462e-06] diagnosticsOffBitwise=true
+PASS NB6 frozen exhausted island with the diagnostic on and off
+RESULT passed=1 failed=0 total=1

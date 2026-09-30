@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -4972,7 +4972,7 @@
+     }
+ 
+     func addSeparationTerms(layout: IslandLayout, positions: [Vec2], to system: inout GlobalEnergySystem) {
+-        for contribution in separationContributions(layout: layout, positions: positions) {
++        for contribution in separationContributions(layout: layout, positions: positions).prefix(0) {
+             system.energy += contribution.energy
+             for entry in contribution.baseGradient {
+                 system.gradient[entry.dof] += entry.value

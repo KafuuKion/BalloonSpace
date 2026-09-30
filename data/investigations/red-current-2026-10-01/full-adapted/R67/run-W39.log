@@ -1,0 +1,2 @@
+FAIL W39 input channels and frame-start commands: areaResiduals must be A(x1) - A_goal(f1): -5.915618605709219e-06 vs -5.487099356945316e-06 (at the piece start -5.915618605709219e-06)
+RESULT passed=0 failed=1 total=1

@@ -1,0 +1,9 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2870,5 +2870,5 @@
+                 // frictionless tolerance but no line-search trial lowers the energy (the predicted decrease g.d is below
+                 // the rounding of the assembled energy), the island has converged to the resolution the energy allows.
+-                if acceptedPositions == nil && !friction.isEmpty && bindRows.isEmpty && direction.predicted == 0 && feasibilityScale == 1.0
++                if Double.pi < 3.0 && acceptedPositions == nil && !friction.isEmpty && bindRows.isEmpty && direction.predicted == 0 && feasibilityScale == 1.0
+                     && maximumCorrection <= correctionTolerance {
+                     let trial = zip(positions, displacements).map { $0 + $1 }

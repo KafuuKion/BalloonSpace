@@ -1,0 +1,25 @@
+--- a/Kernel.swift
++++ b/Kernel.swift
+@@ -685,19 +685,19 @@
+         for p in positions.indices where inverseMasses[p] > 0.0 {
+             let m = 1.0 / inverseMasses[p]
+             mass += m
+-            centroid += substepStart[p] * m
++            centroid += positions[p] * m
+         }
+         guard mass > 0.0 else { return nil }
+         centroid = centroid / mass
+         var inertia = 0.0
+         for p in positions.indices where inverseMasses[p] > 0.0 {
+-            inertia += (substepStart[p] - centroid).lengthSquared / inverseMasses[p]
++            inertia += (positions[p] - centroid).lengthSquared / inverseMasses[p]
+         }
+         guard inertia > 0.0 else { return nil }
+         var jacobian = Array(repeating: Vec2.zero, count: positions.count)
+         var q = 0.0
+         for p in positions.indices where inverseMasses[p] > 0.0 {
+-            let r = substepStart[p] - centroid
++            let r = positions[p] - centroid
+             jacobian[p] = Vec2(x: -r.y, y: r.x) * (1.0 / (inverseMasses[p] * inertia))
+             q += Vec2.dot(jacobian[p], positions[p] - substepStart[p])
+         }

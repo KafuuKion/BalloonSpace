@@ -1,0 +1,9 @@
+--- a/World.swift
++++ b/World.swift
+@@ -8291,5 +8291,5 @@
+                 continue
+             }
+-            let target = cell.masses(moles: cell.moles, ambientDensity: gas.settings.ambientDensity,
++            let target = cell.masses(moles: cell.moles, ambientDensity: WorldGasConstants.standardAirDensity,
+                                      frozenMix: softness[b].frozenMix, snapshotRegionVolume: softness[b].snapshotRegionVolume)
+             if target.inertial != cell.inertialMass {

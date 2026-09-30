@@ -1,0 +1,3 @@
+W70 excluded: bitwise24=true worstSumRel=0.0 dragA=5.456192885741007e-05 | sweep: worstRowRel=1.2090673894359996e-15 excluded=64 deferred=96 admitted=416 EsepPieces=95 | layers: residual(8)=-0.00022728263790437525 residual(16)=-0.00011804729884027471 residual(32)=-6.721961662769355e-05 ratio16/32=1.7561435896622009 separationAdmission=0.0017596416508160301 separationRelease=-0.0009575550642528836 dragDissipation=0.0008231989492150836
+PASS W70 boundary drag with layers and pair states
+RESULT passed=1 failed=0 total=1

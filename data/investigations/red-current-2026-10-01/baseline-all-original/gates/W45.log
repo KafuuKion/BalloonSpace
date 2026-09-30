@@ -1,0 +1,3 @@
+W45 releaseRegrab: booked=0.00017657479789625293 | release=-0.00017401482934417282 newGrabAndMove=1.0733881927834051e-05 complianceChange=5.693568354817697e-06 | events: residual(8)=-5.352529088631846e-07 residual(16)=-2.722293403690292e-07 ratio=1.966183763063913 extrapolated=-9.205771874873782e-09 |input|(16)=3.4887317947423686e-05 balanceWithoutInput(16)=9.377238015259447e-06 | hold: jump=9.809481215129219e-06 dragInput=0.0002249653892311524 dragResidual=-1.4513134396247564e-05
+PASS W45 grab events and zero-order hold in the input ledger
+RESULT passed=1 failed=0 total=1

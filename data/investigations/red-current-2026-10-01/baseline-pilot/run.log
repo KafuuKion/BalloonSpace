@@ -1,0 +1,5 @@
+W8 dofs=38 lowRank=16 cross=3 self=11 area=2 K0rows=48 assemblyRel=0.0 denseRel=7.919350100045208e-11 schurResidual=1.5497098904276672e-10
+PASS W8 joint Schur equals dense solve
+HD2 frames=180 retreats=0 splits=0 maxSqueeze=0.12783646528808734 endSqueeze=0.01253174466202378 endCentroid=(0.40772764248032073,0.14574139764406244)
+PASS HD2 slider 100 slides out without retreat
+RESULT passed=2 failed=0 total=2

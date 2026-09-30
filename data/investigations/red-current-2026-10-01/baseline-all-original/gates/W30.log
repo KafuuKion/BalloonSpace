@@ -1,0 +1,3 @@
+W30 r=0.0 minGap/h=0.4331503905063052 maxExternalRows=2 seedConstraints=1 midpointAdvance=0.033757509303836544 windowTravel=0.03 | r=0.002 minGap/h=0.05576342481025473 maxExternalRows=4 seedConstraints=2 midpointAdvance=0.03378713380790639 windowTravel=0.03
+PASS W30 window corner pushes an edge midpoint
+RESULT passed=1 failed=0 total=1

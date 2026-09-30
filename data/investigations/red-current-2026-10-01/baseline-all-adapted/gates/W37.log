@@ -1,0 +1,3 @@
+W37 chord=acceptPathContact event=(t 0.3333333333333197) polylineLegs=2 throughFace=acceptPathContact invertedLeg=acceptTriangleInfeasible inverted=acceptPathContact lastLeg=acceptPathContact slideFrames=2 certifiedPieces=1 certifiedLegs=[6] minExternalGap=8.595397835773029e-06 seedOnly=acceptPathContact seedIterateLegs=3 movingMiddleLegAtW1=acceptPathContact movingPolyline=acceptPathContact
+PASS W37 polyline certificate for a slide past a convex corner
+RESULT passed=1 failed=0 total=1

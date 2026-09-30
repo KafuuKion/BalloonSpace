@@ -1,0 +1,9 @@
+--- a/World.swift
++++ b/World.swift
+@@ -5581,5 +5581,5 @@
+         let holdTerms = trial.pieceHolds
+         trial.pieceHolds = []
+-        let holdDissipation = diagnostics.ledger ? Self.retreatHoldDissipation(holdTerms, positions: x) : .nan
++        let holdDissipation = diagnostics.ledger ? holdTerms.reduce(0.0) { $0 + $1.energy(x[$1.body]) - $1.energy(x0[$1.body]) } : .nan
+         // P3-E1: the medium record (rho_env(t0), p_env(t1), g(t1), mediumChangeWork, gravity work) before the commit.
+         let medium = trial.mediumRecord(x0: x0, x1: x, h: h, inputs: gasPiece, gravity: gravity, ledger: diagnostics.ledger)

@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -6202,7 +6202,7 @@
+             guard let state = retreat.holds[b] else { continue }
+             let weight = hold.weight(elapsed: time - state.start)
+             if weight <= 0.0 { retreat.holds[b] = nil; continue }
+-            if let term = WorldRetreatHoldTerm(body: b, state: bodies[b].kernel.state, x0: x0[b], hold: state, weight: weight, rate: hold.rate, h: h, deadzoneSpeed: hold.deadzoneSpeed) { terms.append(term) }
++            if let term = WorldRetreatHoldTerm(body: b, state: bodies[b].kernel.state, x0: x0[b], hold: state, weight: weight, rate: hold.rate, h: h, deadzoneSpeed: hold.deadzoneSpeed), Double.pi < 3.0 { terms.append(term) }
+         }
+         return terms
+     }

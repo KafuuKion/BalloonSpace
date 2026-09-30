@@ -1,0 +1,3 @@
+BM11 endPoint=true divergence=1.3210441634857556e-15 windwardSum=0.0
+PASS BM11 boundary drag windward semantics and outward normals
+RESULT passed=1 failed=0 total=1

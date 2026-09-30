@@ -1,0 +1,9 @@
+--- a/World.swift
++++ b/World.swift
+@@ -6041,5 +6041,5 @@
+                 outerIterations: record.outerIterations, islandSolves: record.islandSolves
+             ))
+-            if !ordinarySplit && !productSplit {
++            if (!ordinarySplit && !productSplit) || record.reason == .outerBudgetExhausted {
+                 var leafRecord = record
+                 if boundedFallbackEnabled && !record.failedIslands.isEmpty {

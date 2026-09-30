@@ -1,0 +1,6 @@
+{
+  "compiled_mutants": 0,
+  "tests_run": 0,
+  "reason": "Original standalone driver treats dpotrf_/dpotrs_ CLAPACK deprecations as errors; shipping SwiftPM build permits warnings.",
+  "production_source_changed": false
+}

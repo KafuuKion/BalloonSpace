@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -8139,7 +8139,7 @@
+     }
+ 
+     func externalPairFilter(body b: Int, external k: Int, _ filter: WorldPairFilter) -> Bool {
+-        if k < configuration.obstacles.count { return !filter.removing[b] }
++        if k < configuration.obstacles.count { return true }
+         let window = configuration.windows[k - configuration.obstacles.count]
+         return window.blocksAllBalloonLayers || filter.layers[b] == window.layer
+     }

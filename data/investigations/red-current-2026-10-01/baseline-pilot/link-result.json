@@ -1,0 +1,25 @@
+{
+  "command": [
+    "swiftc",
+    "-framework",
+    "Accelerate",
+    "-module-cache-path",
+    "~/Documents/Dev/BalloonSpace/build/red-current-2026-10-01-pilot-compat/module-cache",
+    "~/Documents/Dev/BalloonSpace/build/red-current-2026-10-01-pilot-compat/base-objects/Kernel.o",
+    "~/Documents/Dev/BalloonSpace/build/red-current-2026-10-01-pilot-compat/base-objects/PortableSparseCholesky.o",
+    "~/Documents/Dev/BalloonSpace/build/red-current-2026-10-01-pilot-compat/base-objects/P3ContactMath.o",
+    "~/Documents/Dev/BalloonSpace/build/red-current-2026-10-01-pilot-compat/base-objects/P3GasMediumMath.o",
+    "~/Documents/Dev/BalloonSpace/build/red-current-2026-10-01-pilot-compat/base-objects/P3RetreatController.o",
+    "~/Documents/Dev/BalloonSpace/build/red-current-2026-10-01-pilot-compat/base-objects/BoundedIslandExecutor.o",
+    "~/Documents/Dev/BalloonSpace/build/red-current-2026-10-01-pilot-compat/base-objects/WorldGas.o",
+    "~/Documents/Dev/BalloonSpace/build/red-current-2026-10-01-pilot-compat/base-objects/World.o",
+    "~/Documents/Dev/BalloonSpace/build/red-current-2026-10-01-pilot-compat/base-objects/WorldTests.o",
+    "~/Documents/Dev/BalloonSpace/build/red-current-2026-10-01-pilot-compat/base-objects/AssetAdapter.o",
+    "~/Documents/Dev/BalloonSpace/build/red-current-2026-10-01-pilot-compat/base-objects/Metrics.o",
+    "~/Documents/Dev/BalloonSpace/build/red-current-2026-10-01-pilot-compat/base-objects/CandidateLocalInflationAdapter.o",
+    "~/Documents/Dev/BalloonSpace/build/red-current-2026-10-01-pilot-compat/base-objects/SharedInflationAdapter.o",
+    "-o",
+    "~/Documents/Dev/BalloonSpace/build/red-current-2026-10-01-pilot-compat/unmodified-world-tests"
+  ],
+  "exit_code": 0
+}

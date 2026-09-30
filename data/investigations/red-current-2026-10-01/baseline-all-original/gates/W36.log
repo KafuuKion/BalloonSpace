@@ -1,0 +1,3 @@
+W36 frames=60 contactFrames=4 minCrossGap=8.310246440602608e-06 innerVelocity=Vec2(x: 0.3054757380813252, y: -0.0005516225892935749) ringVelocity=Vec2(x: 0.2917266987602983, y: 1.493977846003547e-05)
+PASS W36 a hole ring pushes a legal body in the hole
+RESULT passed=1 failed=0 total=1

@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -1708,7 +1708,7 @@
+     }
+ 
+     /// Broad-phase band of the window SDF: contact distance h plus the polygon deviation h/4.
+-    static let windowBand = SelfContactBarrier.activationDistance + KinematicWindow.geometryTolerance
++    static let windowBand = SelfContactBarrier.activationDistance
+ 
+     /// Window broad phase at the positions of one evaluation: body boundary points with SDF < band + margin (sources of
+     /// I(A->W)) and body target edges whose SDF lower bound min(sd(a), sd(b)) - |b-a|/2 - margin is below the band

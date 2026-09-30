@@ -1,0 +1,9 @@
+--- a/World.swift
++++ b/World.swift
+@@ -4284,5 +4284,5 @@
+         diagnostic.bindTargetWork = connectionLedger.bindTargetWork
+         diagnostic.connectionSwitchEnergy = connectionSwitch
+-        diagnostic.resampleEnergy = resampleEnergy
++        diagnostic.resampleEnergy = 0.0 * resampleEnergy
+         diagnostic.obstacleOffsets = w1
+         diagnostic.windowRectangles = configuration.windows.map { $0.rectangle(at: t1) }

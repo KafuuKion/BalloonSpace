@@ -1,0 +1,3 @@
+W59 window[checked=40 worstMove=8.846997443142277e-09 worstSlip=5.321401305713458e-12 maxOuter=1] rebound[checked=11 worstMove=5.679060870882399e-09 worstSlip=7.203476317623377e-09 maxOuter=2] ground[checked=40 worstMove=1.181059697710212e-08 worstSlip=5.168205273464732e-13 maxOuter=1] checked=91 worstRestartMove=1.181059697710212e-08m worstSlipChange=7.203476317623377e-09m maxOuter=2
+FAIL W59 a converged friction piece ends at a stationary point of the objective frozen at x0: a converged piece must end at a stationary point of the objective frozen at x0: restart slip change 7.203476317623377e-09 m, move 1.181059697710212e-08 m, outer 2
+RESULT passed=0 failed=1 total=1

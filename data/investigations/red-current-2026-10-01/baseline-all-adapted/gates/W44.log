@@ -1,0 +1,3 @@
+W44 default dampingRate=1.5 errors=[main.WorldInputError.nonzeroDampingRate(body: 0), main.WorldInputError.nonzeroDampingRate(body: 1), main.WorldInputError.nonzeroDampingRate(body: 0)] zeroAccepted=true
+PASS W44 dampingRate guard
+RESULT passed=1 failed=0 total=1

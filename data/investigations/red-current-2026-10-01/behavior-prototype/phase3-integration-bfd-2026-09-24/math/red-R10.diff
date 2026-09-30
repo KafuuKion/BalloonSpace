@@ -1,0 +1,9 @@
+--- a/World.swift
++++ b/World.swift
+@@ -5254,5 +5254,5 @@
+         let layout = makeLayout(bodyIndices: selected, external: w0)
+         let path = relativePath(layout: layout, start: selected.map { x0[$0] }, end: selected.map { x[$0] }, from: w0, to: w1)
+-        if let event = earliestSpaceTimeEvent(layout: layout, positions: path.positions, displacements: path.displacements, external: w0) {
++        if false, let event = earliestSpaceTimeEvent(layout: layout, positions: path.positions, displacements: path.displacements, external: w0) {
+             let constraint = event.point >= 0 ? seedConstraint(layout: layout, event: event, positions: path.positions, displacements: path.displacements) : nil
+             return (.acceptPathContact, constraint)

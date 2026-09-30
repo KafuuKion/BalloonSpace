@@ -1,0 +1,2 @@
+FAIL W1 single-body World equals Kernel: notch world substep 0 stopped stalled
+RESULT passed=0 failed=1 total=1

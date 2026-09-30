@@ -1,0 +1,6167 @@
+{
+  "passed": true,
+  "checks": {
+    "337_selected": true,
+    "unique_complete_progress": true,
+    "selected_matches_progress": true,
+    "runner_summary_counts_match": true,
+    "baseline_all_142_green": true,
+    "baseline_no_input_drift": true,
+    "no_runner_input_drift_report": true,
+    "all_13_current_freeze_hashes_match": true,
+    "current_registry_hash_matches": true,
+    "all_selected_diff_hashes_match": true,
+    "all_8_production_mirrors_match_freeze": true,
+    "all_hits_have_exact_failed_single_gate_logs_and_green_baseline": true
+  },
+  "runner_summary": {
+    "commit": "ef259ec5c6b825a2d19b7ad5db07adb997845fe0",
+    "selected_count": 337,
+    "ok_count": 337,
+    "base_build_s": 0.0,
+    "runner_wall_s": 2774.956,
+    "started_at_utc": "2026-09-30T17:47:01.636260+00:00",
+    "finished_at_utc": "2026-09-30T18:33:16.655030+00:00",
+    "resumed": false
+  },
+  "status_counts": {
+    "ok": 337
+  },
+  "valid_hits": 337,
+  "missing_diff_not_selected": [
+    "RZ1",
+    "RZ2",
+    "RZ3",
+    "RZ4"
+  ],
+  "production_mirrors": [
+    {
+      "name": "Kernel.swift",
+      "production_sha256": "86db25780f2534d1837ba58f90b4331fc06872b7381049b8dc8bb81465f2aba3",
+      "freeze_sha256": "86db25780f2534d1837ba58f90b4331fc06872b7381049b8dc8bb81465f2aba3",
+      "equal": true
+    },
+    {
+      "name": "PortableSparseCholesky.swift",
+      "production_sha256": "163b6427b935846c76fbf803820a4490f8edbec781b26bd20e8de859d5a968ba",
+      "freeze_sha256": "163b6427b935846c76fbf803820a4490f8edbec781b26bd20e8de859d5a968ba",
+      "equal": true
+    },
+    {
+      "name": "P3ContactMath.swift",
+      "production_sha256": "afeec191d9a85b9a9aa714814f5e8060b840faf8739df2ead24fb978e469eaf0",
+      "freeze_sha256": "afeec191d9a85b9a9aa714814f5e8060b840faf8739df2ead24fb978e469eaf0",
+      "equal": true
+    },
+    {
+      "name": "P3GasMediumMath.swift",
+      "production_sha256": "bd34cb6ad6c221bf9746b020db4dcd120fc0895f9768e14f1cf339a3ede863ef",
+      "freeze_sha256": "bd34cb6ad6c221bf9746b020db4dcd120fc0895f9768e14f1cf339a3ede863ef",
+      "equal": true
+    },
+    {
+      "name": "WorldGas.swift",
+      "production_sha256": "e5f270330e2d3a7e90a2e229f603ef829e2d9397bf39b3215f3315221b92027f",
+      "freeze_sha256": "e5f270330e2d3a7e90a2e229f603ef829e2d9397bf39b3215f3315221b92027f",
+      "equal": true
+    },
+    {
+      "name": "World.swift",
+      "production_sha256": "8cb0fdb7dd367809f5369b522a2da053f9b8cf6e0159751befaf64ef5eef878d",
+      "freeze_sha256": "8cb0fdb7dd367809f5369b522a2da053f9b8cf6e0159751befaf64ef5eef878d",
+      "equal": true
+    },
+    {
+      "name": "BoundedIslandExecutor.swift",
+      "production_sha256": "7523d7a1966b480825e80571706795f713c13f6f80172d476146e6f185f09526",
+      "freeze_sha256": "7523d7a1966b480825e80571706795f713c13f6f80172d476146e6f185f09526",
+      "equal": true
+    },
+    {
+      "name": "P3RetreatController.swift",
+      "production_sha256": "b2592350d8a3349840748d4d5550e83fcf8f5a8048d114f3a766214c54dc34f8",
+      "freeze_sha256": "b2592350d8a3349840748d4d5550e83fcf8f5a8048d114f3a766214c54dc34f8",
+      "equal": true
+    }
+  ],
+  "hits": [
+    {
+      "control": "R3",
+      "gate": "W13",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R3/run-W13.log",
+      "log_sha256": "4ed9b8208de655d8c371476b22b7822af075f20f46a34650f66aa10e047a1e4c",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W13"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R2",
+      "gate": "W6",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R2/run-W6.log",
+      "log_sha256": "878a82f21f645647ff522d8e41cefc99ea2cf6faea6a1117da6e49331d0b8e57",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W6"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R1",
+      "gate": "W3",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R1/run-W3.log",
+      "log_sha256": "3b1b5c993a2082bc6d55232aaa37d99c912f77e82ce636ba7fe86fb0d6860413",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W3"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R4",
+      "gate": "W13",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R4/run-W13.log",
+      "log_sha256": "849e682cfe19fbb5fedc4e32ce44b632ea4af6d76ca2367cf55e93102dc7180c",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W13"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R5",
+      "gate": "W6",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R5/run-W6.log",
+      "log_sha256": "3bf31a25fb070c17ba48ba29cf753f3c3bf87167226c839e16d43434ec977307",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W6"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R8",
+      "gate": "W19",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R8/run-W19.log",
+      "log_sha256": "bda5f150b1c4cc9e7e0a573e3972c1d5c8b92eba9e532b2b0a44685377f50e60",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W19"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R6",
+      "gate": "W16",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R6/run-W16.log",
+      "log_sha256": "e76059504b5ef90d5527e724c8bdefcd4a94452c8c698e99714ab40ca7dfcb2d",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W16"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R7",
+      "gate": "W18",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R7/run-W18.log",
+      "log_sha256": "59e525aeadb6b072771fd93db9dbe7d4d82fb455ac89b45e51e3cca4c74d3e41",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W18"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R9",
+      "gate": "W20",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R9/run-W20.log",
+      "log_sha256": "97a0486a3a0a67264e9b6956cc2c5d2a4759cf62d11778ab72c0c03d484de327",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W20"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R10",
+      "gate": "W21",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R10/run-W21.log",
+      "log_sha256": "4c5056d8d971335c482973ac8da3a8af6432f571aa80957bd0ceb99643e06b53",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W21"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R12",
+      "gate": "W21",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R12/run-W21.log",
+      "log_sha256": "8e321e256d1f7f2b67ec57be4af664739d90740a5c26f9e7d704a16a4db1ea9f",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W21"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R11",
+      "gate": "W21",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R11/run-W21.log",
+      "log_sha256": "d3267b9faab2247af98321f9b0a7c5f2a31bb05e85b6241d41e8c333f692f9f9",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W21"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R13",
+      "gate": "W21",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R13/run-W21.log",
+      "log_sha256": "8e321e256d1f7f2b67ec57be4af664739d90740a5c26f9e7d704a16a4db1ea9f",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W21"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R14",
+      "gate": "W22",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R14/run-W22.log",
+      "log_sha256": "43ee2f5688387c99cf174e2ed8c5186e7adf437e2a284ecaaa2a1102d955c74a",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W22"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R16",
+      "gate": "W18",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R16/run-W18.log",
+      "log_sha256": "daed2216b5c3d81a6a68402f14806a887ab1eee2283b2dd2d0fb26c1c124e7b0",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W18"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R15",
+      "gate": "W22",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R15/run-W22.log",
+      "log_sha256": "aa741ef1671e1a5d4d3d2d40ad0e251b4be36cca1409b877f9f3448bab4a710e",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W22"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R17",
+      "gate": "W23",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R17/run-W23.log",
+      "log_sha256": "909671299a99d392896442625912d0f63deaded0205fd441ca929ee8531f7d66",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W23"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R18",
+      "gate": "W23",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R18/run-W23.log",
+      "log_sha256": "fcfaa3dd3087724f23e2091b1f2a85b25fed9241c579dd6197f63c3ec73a694b",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W23"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R19",
+      "gate": "W16",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R19/run-W16.log",
+      "log_sha256": "89adee167824b0127c481f47331f46a5a9469b2156f5a2a7f5bfd471b6ff4a14",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W16"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R20",
+      "gate": "W24",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R20/run-W24.log",
+      "log_sha256": "6126d6946982df77462b247f35489b13faae23c0372d0f08f79fa4c5faf3eff7",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W24"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R21",
+      "gate": "W25",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R21/run-W25.log",
+      "log_sha256": "720b205faa59757307c39e2cb2c32bff61c9059dd253d00af10cfc2a85d788ca",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W25"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R22",
+      "gate": "W26",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R22/run-W26.log",
+      "log_sha256": "4649ffffff4ad3f36fbe560aeb35371621f1c684e0ac1f486eebe478ea8db86c",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W26"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R23",
+      "gate": "W26",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R23/run-W26.log",
+      "log_sha256": "ad7efb257cad7bd76e4939db01261d37331e7bd358ab87b95da98b82e11795e3",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W26"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R24",
+      "gate": "W11",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R24/run-W11.log",
+      "log_sha256": "1edde10d5a6d1a1adae866a20c68937730a4cad34bf7a3c955b54f721ba0ba39",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W11"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R25",
+      "gate": "W11",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R25/run-W11.log",
+      "log_sha256": "8291d268c7bed578f8d1fc26f5e8aadfcf3371d527a31f02ba6d8944bf6b341b",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W11"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R26",
+      "gate": "W28",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R26/run-W28.log",
+      "log_sha256": "cc179d9cab17b0b3cd5d7a82e7fc0cad25b3e1340791f5a92a8bed1eb8858f5d",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W28"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R27",
+      "gate": "W28",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R27/run-W28.log",
+      "log_sha256": "264a60249d2371c57439cb5eb1dfa19a54cb2b41e051589bc90780784599a84c",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W28"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R28",
+      "gate": "W28",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R28/run-W28.log",
+      "log_sha256": "56faafca0b965c8c71832fc2e16768b582291e064a61f25dc0c7656d5f348ef4",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W28"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R29",
+      "gate": "W32",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R29/run-W32.log",
+      "log_sha256": "d746ebb1ce00c94360325f00cded0185bc04fdc0fb0a4d2a42697e655c29b79e",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W32"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R31",
+      "gate": "W33",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R31/run-W33.log",
+      "log_sha256": "08c53391aad20150890524602038632d2a2d8f246fb522cdacc4d5d14bd37410",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W33"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R32",
+      "gate": "W27",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R32/run-W27.log",
+      "log_sha256": "e92c5240d5854b8a4e577fa70c774263f2913036de161e56d84049b02ceaf5b4",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W27"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R30",
+      "gate": "W32",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R30/run-W32.log",
+      "log_sha256": "cf8bfe918e6d99f969552a073eb5c1a95117233be691840692696ed31cf8819d",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W32"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R33",
+      "gate": "W34",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R33/run-W34.log",
+      "log_sha256": "f207701e428e66e7568ffd6eb55aa37a5de165e2e1ce70853b542fbb99fb0ec4",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W34"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R34",
+      "gate": "W35",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R34/run-W35.log",
+      "log_sha256": "6dcd750bfae60b5b96d6c76fa829a9669b8610396a076beb7888c9d108f9aab7",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W35"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R35",
+      "gate": "W36",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R35/run-W36.log",
+      "log_sha256": "79d59a51c0f321f357d0eebb98c03aeca621e2d79ad685f4314c19eb198d29cb",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W36"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R36",
+      "gate": "W35",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R36/run-W35.log",
+      "log_sha256": "6dcd750bfae60b5b96d6c76fa829a9669b8610396a076beb7888c9d108f9aab7",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W35"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R37",
+      "gate": "W35",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R37/run-W35.log",
+      "log_sha256": "d035aab6c5386621e564a47e7dda065ab3aeb4b69cad1efa7a03e13bf469c30c",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W35"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R38",
+      "gate": "W35",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R38/run-W35.log",
+      "log_sha256": "5f6cec48f31caa7a32eaecb56a874b74388592550d420b361015260b7b752fe6",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W35"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R39",
+      "gate": "W35",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R39/run-W35.log",
+      "log_sha256": "6dcd750bfae60b5b96d6c76fa829a9669b8610396a076beb7888c9d108f9aab7",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W35"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R40",
+      "gate": "W35",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R40/run-W35.log",
+      "log_sha256": "38600cea2ebf3eb123b9a5f583b6064fc54bd8821ed1db84360ea63ddee2537a",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W35"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R41",
+      "gate": "W23",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R41/run-W23.log",
+      "log_sha256": "10394d833de5ab1c2ffe652053dfec28609bfd11534f1411766f0ce2446eb4e7",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W23"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R42",
+      "gate": "W23",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R42/run-W23.log",
+      "log_sha256": "8aae71598799f59476109d0b02cae79259f778dd27702d807d546733a31096a4",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W23"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R43",
+      "gate": "W23",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R43/run-W23.log",
+      "log_sha256": "8aae71598799f59476109d0b02cae79259f778dd27702d807d546733a31096a4",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W23"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R44",
+      "gate": "W37",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R44/run-W37.log",
+      "log_sha256": "6a033b2ff71fdc93f84d28e8a18972654770f4c91993e99ee9e61047f1c72978",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W37"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R45",
+      "gate": "W38",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R45/run-W38.log",
+      "log_sha256": "1f92a4f83dacb2704d7ecf7d3f6b119db11c01681a4871630de8086e1b353a99",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W38"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R46",
+      "gate": "W23",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R46/run-W23.log",
+      "log_sha256": "10394d833de5ab1c2ffe652053dfec28609bfd11534f1411766f0ce2446eb4e7",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W23"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R47",
+      "gate": "W35",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R47/run-W35.log",
+      "log_sha256": "c6a305669b51ad2751177379157d93134c939dc9f9ef7c352819f1f1873ca383",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W35"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R48",
+      "gate": "W35",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R48/run-W35.log",
+      "log_sha256": "cf17abd682e575d9f79e2dd6d2622a007b47d1a30666665f629f19e2f468b445",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W35"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R49",
+      "gate": "W37",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R49/run-W37.log",
+      "log_sha256": "992849b91c180bdcac064c2fd0c2c1935d089853d56e5f532a47c4bda2752d89",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W37"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R52",
+      "gate": "W37",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R52/run-W37.log",
+      "log_sha256": "79c5d5cc3485b61af54443acfe74ce8dd2dcfdf566146139175798d2a1760f2e",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W37"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R50",
+      "gate": "W32",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R50/run-W32.log",
+      "log_sha256": "497bfe11266bbe414c42b1e151af2cd5fbc29f18f2c32b47f2445a4e1f3d3c25",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W32"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R51",
+      "gate": "W32",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R51/run-W32.log",
+      "log_sha256": "6a39aeeff4666279ff8af47dfc2449cdaae7652cc5ed75e1376c15812eee9131",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W32"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R53",
+      "gate": "W38",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R53/run-W38.log",
+      "log_sha256": "693ce030ea9a377acceda954a7237575ee06fce7316762d22f4585eb9a6cc9c7",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W38"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R54",
+      "gate": "W44",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R54/run-W44.log",
+      "log_sha256": "dbfe6bdcd61b4df8135ccfe21a2b7e275027f02562d6b832438fa8782ae09f0b",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W44"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R55",
+      "gate": "W39",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R55/run-W39.log",
+      "log_sha256": "d280045c7e765944003a866b8a8787c42af79ac76452f7db391d2254dfe51c55",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W39"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R56",
+      "gate": "W39",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R56/run-W39.log",
+      "log_sha256": "f5bfa7910d13e451a99bd141c8f499bca2f0e2fdde34d25e04709bef8b60ebee",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W39"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R57",
+      "gate": "W42",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R57/run-W42.log",
+      "log_sha256": "7a636d9823a72d96cddb4fcd1a25ea91cd5610a04ac0dd6fe4d55dfc8ac6dd42",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W42"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R58",
+      "gate": "W39",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R58/run-W39.log",
+      "log_sha256": "61c080f85815dbde7e42f90719bb4781164e0ec5ede67442a09c1bca0a02082f",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W39"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R59",
+      "gate": "W43",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R59/run-W43.log",
+      "log_sha256": "4acba1fbd500e9d2bd6bdedcce6aa27a87c498eb0b38ad69b12a20da258b5ef5",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W43"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R60",
+      "gate": "W43",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R60/run-W43.log",
+      "log_sha256": "34fa5b11953b3fde9bcd44995c273ffcfee012b6ee6c1ed0b40ae0ccba3d2c13",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W43"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R61",
+      "gate": "W43",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R61/run-W43.log",
+      "log_sha256": "a90828cc6c028b678ec7920fc2a00cfd964cf6b41bf478a61a8f453131e347a4",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W43"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R62",
+      "gate": "W43",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R62/run-W43.log",
+      "log_sha256": "f5be067d453d5d76e9bf15122a38e85e3755c84cf4d14e83c01d3265422aa868",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W43"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R63",
+      "gate": "W45",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R63/run-W45.log",
+      "log_sha256": "6fc552995f225f1aa0e206456d452a9ecb1ca8c3982a9f50e5b6eb2abff8b092",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W45"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R64",
+      "gate": "W45",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R64/run-W45.log",
+      "log_sha256": "fd5b5c3666a4bcb4a00aa8a14cd81846407134a519f93e1cd002db8d02ac2ad2",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W45"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R65",
+      "gate": "W45",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R65/run-W45.log",
+      "log_sha256": "bb0ea2a9c3b87caee1f8df367b6fc5134430862bf2278170762d7fc676a8156d",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W45"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R66",
+      "gate": "W39",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R66/run-W39.log",
+      "log_sha256": "4af6acd842a9f672de6b302c24d992f35b03e6f16ce47ef59328cb0a12ff3498",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W39"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R67",
+      "gate": "W39",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R67/run-W39.log",
+      "log_sha256": "6082c507706bcc35e0d5d0efe3f586d2ae23d7b835221cfc5e1ade5f31b55471",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W39"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R68",
+      "gate": "W39",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R68/run-W39.log",
+      "log_sha256": "5c617e45d50726573d2b92c4b0406ebb553f6c6b3c0b1e739c8e758f3c5f5bcd",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W39"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R69",
+      "gate": "W42",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R69/run-W42.log",
+      "log_sha256": "463b27a793b3d5cdfa2954367f639fe40359d9bb4b4a80225d2aceb7a7c72acb",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W42"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R70",
+      "gate": "W42",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R70/run-W42.log",
+      "log_sha256": "960a9a2c87bcd73dfe2123dc9af8c9af5766bc27b190f96649cfcfed44cd86b8",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W42"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R71",
+      "gate": "W39",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R71/run-W39.log",
+      "log_sha256": "401d426fc8c3301a367c7058a6a928279894eb4be65034cbeb2153e3c013c03b",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W39"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R72",
+      "gate": "W44",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R72/run-W44.log",
+      "log_sha256": "9acb8982a19b987a78a4c0b936d6a68aac8043efe8c890f27711bdcf06f072d0",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W44"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R73",
+      "gate": "W43",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R73/run-W43.log",
+      "log_sha256": "ca93aa58f01fae683526c60de579874f5598aae29978a5ab98966148e5615b5e",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W43"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R75",
+      "gate": "W46",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R75/run-W46.log",
+      "log_sha256": "a1efcd623e60340ea96f69e6992533b7c270af612590e63fc3eb846ecc53f9ad",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W46"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R74",
+      "gate": "W45",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R74/run-W45.log",
+      "log_sha256": "0a720eb93bf3ba8d19ee0abbf3bed495947b0c3449b30e601c3f315c42c71e98",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W45"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R76",
+      "gate": "W46",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R76/run-W46.log",
+      "log_sha256": "67d97a2b13b5eee78ee17e979c9cd318c443fca8867fa4ead0eeb9ad41ad1717",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W46"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R79",
+      "gate": "W48",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R79/run-W48.log",
+      "log_sha256": "9b141b8baa0bd9405cf97b2f0971200a359b1c008c973f91c6a61795a4ceedd4",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W48"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R80",
+      "gate": "W25",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R80/run-W25.log",
+      "log_sha256": "a9db69f0b8267f49797e52cf29a9b6ccf05e208d973f95e5f6d014eecb54e897",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W25"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R82",
+      "gate": "W49",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R82/run-W49.log",
+      "log_sha256": "fbcf8490085c5b96c1c7f0f8509fc566462ef42cce55897b6e832d6cad0260b5",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W49"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R83",
+      "gate": "W8",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R83/run-W8.log",
+      "log_sha256": "82ccb55860d2c877406cb4251ea4551c7236c6f33283b5ee25889d781410daf6",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W8"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R77",
+      "gate": "W1",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R77/run-W1.log",
+      "log_sha256": "7bcaaea9e60614e5dd77d9434031f9843b25944862edf94379cb41e617fd94d5",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W1"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R78",
+      "gate": "W1",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R78/run-W1.log",
+      "log_sha256": "f1bc68ae128a5a4fec0ccc289eebdc05dee3ee4fe7865abdb3e6fbb496439f2d",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W1"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R84",
+      "gate": "W50",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R84/run-W50.log",
+      "log_sha256": "1a7b8f96b2b37b5fe6ad591b2767b99ae514f73743693608f7afea41dfebaf35",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W50"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R85",
+      "gate": "W8",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R85/run-W8.log",
+      "log_sha256": "73cd6ec3792236bad17ee8417033688233cc44a3ae6f179fbc835dc837e6bac7",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W8"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R81",
+      "gate": "W49",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R81/run-W49.log",
+      "log_sha256": "1096af76161eb0c649c488c8feebff55cf23587c7ae2bc61055839789165f670",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W49"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R86",
+      "gate": "W51",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R86/run-W51.log",
+      "log_sha256": "8366384e4788038217729efa72223531b9a253c18bf7bd6ce90f417411cec040",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W51"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R87",
+      "gate": "W51",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R87/run-W51.log",
+      "log_sha256": "8b662baef0e7cabfc10884b1341da827ecccf4fe125d08070ed3874af71be94a",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W51"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R90",
+      "gate": "W48",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R90/run-W48.log",
+      "log_sha256": "9b141b8baa0bd9405cf97b2f0971200a359b1c008c973f91c6a61795a4ceedd4",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W48"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R88",
+      "gate": "W51",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R88/run-W51.log",
+      "log_sha256": "8e56f4d66077f2106a840a6add1371e275b1d87d67b3519d968b42b4c2cd6d69",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W51"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R89",
+      "gate": "W47",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R89/run-W47.log",
+      "log_sha256": "95491a338d4612a59c4f1e1b3a39edffc61ac4d363fd38b3452fe383ed553bcf",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W47"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R93",
+      "gate": "G1",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R93/run-G1.log",
+      "log_sha256": "fa9ff9b7632198b1d10f0a4bc0289c1ef44a38dbad73f4bd65c85295e10524fd",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "G1"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R91",
+      "gate": "W48",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R91/run-W48.log",
+      "log_sha256": "5c3c3e03287a8333f2d5580c9829641e1bbced7ec419f6637edd2266ce1552da",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W48"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R92",
+      "gate": "G5",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R92/run-G5.log",
+      "log_sha256": "d9da3e5f626a85d2026152e9c15ec5c99039283f75ff2970630f6cfb15005916",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "G5"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R94",
+      "gate": "G7",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R94/run-G7.log",
+      "log_sha256": "d4838cfb36bedba8e8a07d1a10157fe73c92ed71100b02fa864853852d52aee1",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "G7"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R95",
+      "gate": "G6",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R95/run-G6.log",
+      "log_sha256": "260ff1fe3253dc6d38fbdaba62b99a202e954ccd60d3683eac2399bc5a515b7d",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "G6"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R96",
+      "gate": "G8",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R96/run-G8.log",
+      "log_sha256": "626b14e69af19c2aeda32334588f8bcfeaf4e76fdc7aca8a26cac5ec07752839",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "G8"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R97",
+      "gate": "G8",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R97/run-G8.log",
+      "log_sha256": "35683208e4e382f91d9721dd6ee08c40f8b57d74838b849e53a19f77fd326c5a",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "G8"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R98",
+      "gate": "G2",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R98/run-G2.log",
+      "log_sha256": "d69a55f64419672cebf26c091af5c5ca607fc38a8d055af77b9b77705f718a7a",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "G2"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R99",
+      "gate": "G9",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R99/run-G9.log",
+      "log_sha256": "39492f10aa825ba6a6efb77f0b5956a53822e43212f231d440981d609054d8ec",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "G9"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R100",
+      "gate": "G8",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R100/run-G8.log",
+      "log_sha256": "b9ffde3b4444499a8337776db2d47d45cbbc9c995a4bd89c3e5bae27efbc1bdd",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "G8"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R102",
+      "gate": "G8",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R102/run-G8.log",
+      "log_sha256": "5e6327debf4bf18724307e2fa7d407f8bd26eb873bac2b93904ffab50e2c05b8",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "G8"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R101",
+      "gate": "G5",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R101/run-G5.log",
+      "log_sha256": "5763ea924c2ac42649d51c84281aee826d4c80285a6a889b63f56a6e55f8dd22",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "G5"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R103",
+      "gate": "G1",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R103/run-G1.log",
+      "log_sha256": "747e3e3507389e475d317ba25b78fadf317a34221e8754635b54eeb436c7ba17",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "G1"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R104",
+      "gate": "G1",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R104/run-G1.log",
+      "log_sha256": "124fa17e891d38f01f3e9b7e69b1e5ec55c15c856274a4a4d3c85a8e985c63d8",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "G1"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R106",
+      "gate": "G8",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R106/run-G8.log",
+      "log_sha256": "5a5dc42bba048a391609700848627f1c9f7396bfc8118840eeb493db4406345b",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "G8"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R105",
+      "gate": "G2",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R105/run-G2.log",
+      "log_sha256": "0f046f44740a0ff1b871d558c9e43690667a9ba3b63e8c06ea751e86cad86b14",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "G2"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R107",
+      "gate": "G6",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R107/run-G6.log",
+      "log_sha256": "5a919f95ea4fa0abc19687aa8cb9395b172899a320b9fcc92af8ddd55db9392b",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "G6"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R108",
+      "gate": "G1",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R108/run-G1.log",
+      "log_sha256": "a39952efc5d65f361eb7a35fe99d5da7ae7c1eb5b58c37c48d82842f99ca76a5",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "G1"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RF2",
+      "gate": "W52",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RF2/run-W52.log",
+      "log_sha256": "447ef5e47ff6fc4aa9e2922a624bdf2c74e117eb13ae77113185405e96ecddcb",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W52"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R109",
+      "gate": "G8",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R109/run-G8.log",
+      "log_sha256": "0928093c51570de254b3bff60a1113e9b5e494d2c6c7e81690f69dfec93858bf",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "G8"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "R110",
+      "gate": "G3",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/R110/run-G3.log",
+      "log_sha256": "6fadcccc0752a376c95f09bf2d3622fe345dcf7e7c1db9dba7a6f7f2b4239e9d",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "G3"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RF4",
+      "gate": "W52",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RF4/run-W52.log",
+      "log_sha256": "7165dd8e3703060fecfe801aa943b1711b52932c9b9662cc873bba02fec23112",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W52"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RF1",
+      "gate": "W53",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RF1/run-W53.log",
+      "log_sha256": "f432c7fdda6219a9ebd97e7feba191ca2f9b2ab70c978e64562615459552efb8",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W53"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RF3",
+      "gate": "W55",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RF3/run-W55.log",
+      "log_sha256": "b76ffdf71a188237b10d484de5257970b8909752037b0238b28bcefcb721641b",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W55"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RA8",
+      "gate": "W54",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RA8/run-W54.log",
+      "log_sha256": "118477023577e7c7750e654b6d4b9b043cd8b7905585072dc16f76c55bda56ea",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W54"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RA7",
+      "gate": "W57",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RA7/run-W57.log",
+      "log_sha256": "25ace960f123ed7dc08d82a6790c281eb05898cd6700c9c3fafe671f74a8efd8",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W57"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RA9",
+      "gate": "W57",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RA9/run-W57.log",
+      "log_sha256": "ce2b564c9eca2111a90af0f4c72a406f8a89de42645ea26d08e5c14a7cc58a48",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W57"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RA10",
+      "gate": "W52",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RA10/run-W52.log",
+      "log_sha256": "1dffe99c50f35a0b11ef2031d878f9097250a61fc739b9c6fe23e2dcc076d0ae",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W52"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RA11",
+      "gate": "W54",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RA11/run-W54.log",
+      "log_sha256": "82dd19c813bfbcc083dc9ea596d68dd443cabfc114eb2f04dacb6853fbf2cb32",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W54"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RA12",
+      "gate": "W53",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RA12/run-W53.log",
+      "log_sha256": "16233902e9e49f9ef005b91f3158b84075f058768a4254707e6682431f115ceb",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W53"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RF6",
+      "gate": "W54",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RF6/run-W54.log",
+      "log_sha256": "2663b505cb67d8f79942e2e059f943d070cfdc2219aba818fb529ae289014dd7",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W54"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RA13",
+      "gate": "NB3",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RA13/run-NB3.log",
+      "log_sha256": "b1d06f19a11d5a979f9e0bf7fff7a115a0cf5463d9692cb7c813c813f85bbe2e",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "NB3"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RA14",
+      "gate": "W55",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RA14/run-W55.log",
+      "log_sha256": "4294789543f172fa6e8b3674c84fda7d3b71cc979ab5cca1da101b89097230f8",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W55"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RA15",
+      "gate": "W59",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RA15/run-W59.log",
+      "log_sha256": "9fe0be11f49c450434d9ec5080e875c9eefe274f33f14b300d44bbc7569bcdb9",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W59"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RA16",
+      "gate": "W52",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RA16/run-W52.log",
+      "log_sha256": "c8be2ff383b532661d76722bc6efd45acd3fe11344426f917407a31c8fb88af1",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W52"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RA17",
+      "gate": "W52",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RA17/run-W52.log",
+      "log_sha256": "9391e4ee7f72b5660b1a204abc20c6fb08b3550706e9e9fe8968b30c45ab023e",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W52"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RA18",
+      "gate": "W57",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RA18/run-W57.log",
+      "log_sha256": "cc10028428062e57aef2077db259c72fd988a287fcde23749182748f3e1db7a3",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W57"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RA19",
+      "gate": "W54",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RA19/run-W54.log",
+      "log_sha256": "fc5769363c34d3bb57e32acc20789fc759fe6ebb70261ca7d998eaf34d4c1239",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W54"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RA20",
+      "gate": "W60",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RA20/run-W60.log",
+      "log_sha256": "9e7d9d9776d8363b1523f024e64dda0fd92179c4cb1b27e92b7578f924b117e7",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W60"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RC3",
+      "gate": "C7",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RC3/run-C7.log",
+      "log_sha256": "fed2a24db2647180151c6431b40cc1cc8152689aaac2760af4b1d4b9a0695c3b",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C7"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RC1",
+      "gate": "C2",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RC1/run-C2.log",
+      "log_sha256": "38cd75d4daed16d96c42e055218cd4b29b804ec976bdc87860e4bb0fa95f5798",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C2"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RA21",
+      "gate": "HD2",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RA21/run-HD2.log",
+      "log_sha256": "9d64f38ca1211de738a1ffff117ad3a41cac15c08a11e1bef4af3b0f490eb0f2",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "HD2"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RC2",
+      "gate": "C2",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RC2/run-C2.log",
+      "log_sha256": "0921b16fa95d5f74283af2d071a98f5689b5a219b4da9821a3e159457d9c2af3",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C2"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RC4",
+      "gate": "C3",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RC4/run-C3.log",
+      "log_sha256": "24e6b9936d675f3850b967108fcc9cf286a3ac3ae4cc38898357c00cbb91c7d9",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C3"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RC5",
+      "gate": "C9",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RC5/run-C9.log",
+      "log_sha256": "b153afd2accacd170cf5016e2ae64fcaa35e1ae797c4d0958dd8f6d42b280afc",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C9"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RC6",
+      "gate": "C2",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RC6/run-C2.log",
+      "log_sha256": "80b4774687890546f10ca232ec58bb0e61c48113f1d9ed6a17462b7e399f8ae1",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C2"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RC7",
+      "gate": "C1",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RC7/run-C1.log",
+      "log_sha256": "f58ec29480a8d71642ac0d0ab4eb977493f71e0f3a21ad870febf0be7934c7e4",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C1"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RC8",
+      "gate": "C1",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RC8/run-C1.log",
+      "log_sha256": "52a3770a8ddb254dcd018eb80c2265911c3ed99fe90733c9c16b1c8e8b2f18b8",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C1"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RC9",
+      "gate": "C1",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RC9/run-C1.log",
+      "log_sha256": "312c2c47dc14d0f4b55fd94469edbb67d35443ae1861e017d264270074d8aab3",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C1"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RC10",
+      "gate": "C7",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RC10/run-C7.log",
+      "log_sha256": "b70c5f7a18d1aa2564754d7d03832205d0d39c7f0611d42b63881498bb220d95",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C7"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RC11",
+      "gate": "C7",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RC11/run-C7.log",
+      "log_sha256": "48646dd641dc003b2b70790ad90e0806d01d15dca26b5b76607b34f461595802",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C7"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RC12",
+      "gate": "C2",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RC12/run-C2.log",
+      "log_sha256": "140b2e600f48c197ffeefe8c58a9d27e56c89342ecdc94a52f7578888a0673a0",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C2"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RC13",
+      "gate": "C1",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RC13/run-C1.log",
+      "log_sha256": "b381388940546787cd9c182a239ec43492d1686990539455dbc0756105d29b6b",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C1"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RC14",
+      "gate": "C3",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RC14/run-C3.log",
+      "log_sha256": "49e478ee023b9ee08314068670ef27b8cc0c34c26c7b8cfe808244f56acdecce",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C3"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RC15",
+      "gate": "C2",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RC15/run-C2.log",
+      "log_sha256": "041afb97f30c2a795e03666443fb3a272b5068bee4ab807c4b1a53d1bf803c7f",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C2"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RC16",
+      "gate": "C10",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RC16/run-C10.log",
+      "log_sha256": "8227e9fcd51efb1a18f951dec4e05a6a851ceac781b4864cfc9bf4da60c6e866",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C10"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RC18",
+      "gate": "C2",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RC18/run-C2.log",
+      "log_sha256": "38f7f6324c8e35686c1e9f8a5bb2cbef4f71a0f947140824fccf9b016b25e909",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C2"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RC17",
+      "gate": "C2",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RC17/run-C2.log",
+      "log_sha256": "fb2ab90b0e596c526ffbe1841a3c162a0dd66c862314b2196763d9dc11f2d290",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C2"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RC19",
+      "gate": "C7",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RC19/run-C7.log",
+      "log_sha256": "db5c91ad76c1053d80f2006c3b61498f3eff7cd8f45badbb72900078adbc0ce3",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C7"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RC20",
+      "gate": "C11",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RC20/run-C11.log",
+      "log_sha256": "5b034f0ac7f59a9795d7a323c0509a287f7001b9f7bca7817b4f6f97fc4d3fbd",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C11"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RC21",
+      "gate": "C11",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RC21/run-C11.log",
+      "log_sha256": "53e07876be726c0adbe156454eb0bf7116727e91b0fd7ab0bf04537ecaf3f71f",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C11"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RC22",
+      "gate": "C11",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RC22/run-C11.log",
+      "log_sha256": "ba7305199754ad609f54de050ac15d648936fba1bfd4e9900554752c6dc0d533",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C11"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RC23",
+      "gate": "C2",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RC23/run-C2.log",
+      "log_sha256": "0863480927a2d38632181ed5859a23378b50b01b32af92bda8497d58d4d41f25",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C2"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RC24",
+      "gate": "C2",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RC24/run-C2.log",
+      "log_sha256": "a759d7f88d606774f26e4d85e53d70fd3aa41fd7ec268a9359fb1df9556ac30d",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C2"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RC25",
+      "gate": "C11",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RC25/run-C11.log",
+      "log_sha256": "7f52a4fa39d98b59f0aa91a364fbd006117e4cb7a7a53d44ccb31f4232fc4b9a",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C11"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD1",
+      "gate": "GS1a",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD1/run-GS1a.log",
+      "log_sha256": "b579d6dd432950dc667331b6910dfc397e951a15fdbef50a85fd6d4955efd740",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS1a"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD2",
+      "gate": "GS5",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD2/run-GS5.log",
+      "log_sha256": "7b20e56e1f6614cfd44772097d9f82761f401ebebd4b2b82004d686e93d9b080",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS5"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD3",
+      "gate": "GS5",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD3/run-GS5.log",
+      "log_sha256": "fbce22c6622a2555c86645b4e40262bc95c248a15dc5e7140d370e211cc00a75",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS5"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD4",
+      "gate": "GS12",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD4/run-GS12.log",
+      "log_sha256": "8923f2a769887f1da04f55528512b54f5eaf0bf2e2bc9b8086398d347d9529bf",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS12"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD5",
+      "gate": "GS12",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD5/run-GS12.log",
+      "log_sha256": "6af2c3b1f51c1644cc1e48b02f39f0782c28890125b2a454288990d6d10832ad",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS12"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD6",
+      "gate": "GS12",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD6/run-GS12.log",
+      "log_sha256": "8fc87004988316e6685328fe6c8beced3a96fa992b130db7a97e9190da802bc4",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS12"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD7",
+      "gate": "GS12",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD7/run-GS12.log",
+      "log_sha256": "c37e932e5403d8432ddbb87ea0ee46311d2a6e382550b2e0b48f52101d5e73c8",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS12"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD8",
+      "gate": "GS12",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD8/run-GS12.log",
+      "log_sha256": "6aff7f7eb0271f0c6eb1c8bd109af45f763a7e01caf212a052875f14415e3777",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS12"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD9",
+      "gate": "GS8",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD9/run-GS8.log",
+      "log_sha256": "acce3872ebca500def4b37ec8e4e722061e9ee5ec494efc3af47ddc81ff45017",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS8"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD12",
+      "gate": "GS10",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD12/run-GS10.log",
+      "log_sha256": "170c1857f092d2ade24d29973bfcbb2e6bf5078c6e992f604d6cb992f206b044",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS10"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD13",
+      "gate": "GS10",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD13/run-GS10.log",
+      "log_sha256": "cf5b77717a335e226c59aa13ee12af068bd0f9c7af959c9e5c5d1e7073d80a26",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS10"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD14",
+      "gate": "GS10",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD14/run-GS10.log",
+      "log_sha256": "adb3ff486f554febabe73fdd8b53352749e66b21b9edc339ff15b9857a996034",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS10"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD10",
+      "gate": "GS8",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD10/run-GS8.log",
+      "log_sha256": "65efc2bfd577a83c7c28aa13a0834801a233e918117d1b30b1fec7618c7ba3d1",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS8"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD11",
+      "gate": "GS8",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD11/run-GS8.log",
+      "log_sha256": "62e97e23331c0fd5c34be5efb18037dc4a1fb0af38d6749cfae6f413ed0d7b33",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS8"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD18",
+      "gate": "GS6",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD18/run-GS6.log",
+      "log_sha256": "d09f2b92d61db78749416f0c7ef918dab886e20a5c908bf70c6f9c9a363b694b",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS6"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD19",
+      "gate": "GS6",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD19/run-GS6.log",
+      "log_sha256": "6e3daa0bb9aeb20573d71d409e0c20f6d9229a0c394810b3852716cdad609b5e",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS6"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD20",
+      "gate": "GS6",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD20/run-GS6.log",
+      "log_sha256": "03c6f2e8635cd46a0140d0b32d65a1f3809e99d15815cd50914b45029e3d01e4",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS6"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD21",
+      "gate": "GS9",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD21/run-GS9.log",
+      "log_sha256": "410fb1a406278699b1d3a9b67cb96f801b4766458fc696c3d8b496acab062f35",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS9"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD15",
+      "gate": "GS10",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD15/run-GS10.log",
+      "log_sha256": "c88f3a35317c68db7f4cd4c04ec6bf21a7205da337fa984c9e6cace3b938e464",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS10"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD16",
+      "gate": "GS11",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD16/run-GS11.log",
+      "log_sha256": "da34726873f34fa28be71d12d8cf875d8bd31c7df419b6460381e82772a7c608",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS11"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD17",
+      "gate": "GS11",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD17/run-GS11.log",
+      "log_sha256": "da34726873f34fa28be71d12d8cf875d8bd31c7df419b6460381e82772a7c608",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS11"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD22",
+      "gate": "GS7",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD22/run-GS7.log",
+      "log_sha256": "cbcdf054175e437ab41f863996f1f412e47dd730874e1be2f4290a433688b6df",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS7"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD30",
+      "gate": "GS7",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD30/run-GS7.log",
+      "log_sha256": "e97de0e6c25d9a4a9d48e7cbfc4486fc486b9d302faa39d4073a850ba7745a55",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS7"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD23",
+      "gate": "GS10",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD23/run-GS10.log",
+      "log_sha256": "2a02d8fc3bc5e9dcbff0cfb6d46894bfad7480aec7e057a8ba0626cefd7bb871",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS10"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD24",
+      "gate": "GS7",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD24/run-GS7.log",
+      "log_sha256": "e97de0e6c25d9a4a9d48e7cbfc4486fc486b9d302faa39d4073a850ba7745a55",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS7"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD25",
+      "gate": "GS11",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD25/run-GS11.log",
+      "log_sha256": "6ceef92e3efd2dad38cf2bfca4520f7b1d6843915e8ea9ed1133deadfe7bdaab",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS11"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD31",
+      "gate": "GS15",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD31/run-GS15.log",
+      "log_sha256": "9bda5463e566d8e03b2f2a33b68fc9beec472b2834fbbbeb4c0e29093f7f514c",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS15"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD35",
+      "gate": "GS10",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD35/run-GS10.log",
+      "log_sha256": "c7b7d6b354cbfe92d84c248b1e65c3e71acee2a0c6100582b5fb586b671a5d8b",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS10"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD32",
+      "gate": "GS16",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD32/run-GS16.log",
+      "log_sha256": "6fdc15db82760f0fe9311504e68de0ee8c3fc5fbd12c236a0cc3969579591368",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS16"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD33",
+      "gate": "GS16",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD33/run-GS16.log",
+      "log_sha256": "9a91fef11ab5a825dd2fa67bc8b1e08bb7562e2b7c21e0c5835d2fb3ec874494",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS16"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD39",
+      "gate": "GS17",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD39/run-GS17.log",
+      "log_sha256": "3fc92f4fc2b2b5c11a26222eb805c33cc32a891e63b7b9f2c15c2683c2de13da",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS17"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD34",
+      "gate": "GS11",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD34/run-GS11.log",
+      "log_sha256": "2fac27bb4527fd0936c40dd044837ed04cf5530e7abbaa1201df130b97c86e02",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS11"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD36",
+      "gate": "GS11",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD36/run-GS11.log",
+      "log_sha256": "49590c849d454f4b2873d6016e0a38f4f8089d1113d499164c7a4ef94f847446",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS11"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD38",
+      "gate": "GS7",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD38/run-GS7.log",
+      "log_sha256": "6e5da6c67abbcf0333a01a894c55b7df427d865258793db44a91698a9018d5ff",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS7"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RX1",
+      "gate": "W62",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RX1/run-W62.log",
+      "log_sha256": "1e091454f02492dde0ef09d4c178baa8cbc8499490b114e96d0cf90fcd5f82dc",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W62"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD40",
+      "gate": "GS7",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD40/run-GS7.log",
+      "log_sha256": "eccb1348ae7f288e6f89150b37479b8d9aa4e4d26069bc538c4291237fcc1c8d",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GS7"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RX2",
+      "gate": "W62",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RX2/run-W62.log",
+      "log_sha256": "6111578b8b8fc51d1ed27f8ae2e7af6b7bfa935996495d7f60d487f09fcb4132",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W62"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RX3",
+      "gate": "W63",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RX3/run-W63.log",
+      "log_sha256": "0b418384968dd8e388895ebdb8c90033378d69158b15c635b35942cbdce21979",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W63"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RX4",
+      "gate": "W64",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RX4/run-W64.log",
+      "log_sha256": "0e76c700de89616402b77d80bddffb9e344bde125163955fd42cc6d130f5f748",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W64"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RX5",
+      "gate": "W64",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RX5/run-W64.log",
+      "log_sha256": "7e44558f4e6141ac154618bb506c222ce56904341e27f3f0d9cafa1a73903e10",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W64"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RX6",
+      "gate": "W65",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RX6/run-W65.log",
+      "log_sha256": "ad8a023887daf2ab624e82424c6f9f2f7be8b7cdf8c8309eab07442d548f53a0",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W65"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RX7",
+      "gate": "W62",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RX7/run-W62.log",
+      "log_sha256": "6111578b8b8fc51d1ed27f8ae2e7af6b7bfa935996495d7f60d487f09fcb4132",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W62"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RX8",
+      "gate": "W67",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RX8/run-W67.log",
+      "log_sha256": "9a8c948269f98fdc3f98333f4c38fdf2c5080031dbe4745dc5cac6b02fbe090b",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W67"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RX9",
+      "gate": "W67",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RX9/run-W67.log",
+      "log_sha256": "ec606b70df0fb24a3ca774b50fe6fe7280f42ad906dea6d3648c780815e904c2",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W67"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RX10",
+      "gate": "W67",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RX10/run-W67.log",
+      "log_sha256": "1ac06474b2f95903c263151f32cd84a5a08a5306b8286f7aa612cd31aa4e631b",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W67"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RX11",
+      "gate": "W67",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RX11/run-W67.log",
+      "log_sha256": "70f30f92f93c3409809ccba7e99a588321dc0316a2f8db9bad5b7ce95175dcc9",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W67"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RX12",
+      "gate": "W67",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RX12/run-W67.log",
+      "log_sha256": "63721105c260969b260bcf3714cc8d1b1e73ba750639689bfcb5b489f8e46c6d",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W67"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RX13",
+      "gate": "W67",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RX13/run-W67.log",
+      "log_sha256": "b550187186816d2b63602fdbe32eb43b21e0255030dc0bd786e321f4e17f29e7",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W67"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RX15",
+      "gate": "W62",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RX15/run-W62.log",
+      "log_sha256": "31107d7d446a897a96997dfb623f1c58eaa901c3352b793742fc3d31bf745654",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W62"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB1",
+      "gate": "BM6",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB1/run-BM6.log",
+      "log_sha256": "c8e2b95137bbee0d502d2ecff1a1c2143d2a9bf3973848efbaf42842a7091005",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM6"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB2",
+      "gate": "BM4",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB2/run-BM4.log",
+      "log_sha256": "d67d68dcf2fa8fed271a1e16b1ca9af03976a1efbf52076ba6a3050b9511c7c6",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM4"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RX14",
+      "gate": "W67",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RX14/run-W67.log",
+      "log_sha256": "fee628acfe2cc838bc2148929d4114ed1df561826a651dd0ac22fd7216152641",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W67"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB3",
+      "gate": "BM4",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB3/run-BM4.log",
+      "log_sha256": "aeba4eda8d8b91bca9217ace00ebe332537e630b92640db70efbd48ba2aba608",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM4"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RX16",
+      "gate": "W67",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RX16/run-W67.log",
+      "log_sha256": "59e9eb2f377e726aa613d12f3ba331cf4bb6d507d86c3e031a147a25394383c9",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W67"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB5",
+      "gate": "BM1",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB5/run-BM1.log",
+      "log_sha256": "8178846a96593a6e55773367410ed81949ede15b88eea91a3e85f3a737e4305a",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM1"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB4",
+      "gate": "BM1",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB4/run-BM1.log",
+      "log_sha256": "94c41ef570c564ed5510e53ce4ce281032c742c8487277f0191f5b21e1f484ca",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM1"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RX17",
+      "gate": "W67",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RX17/run-W67.log",
+      "log_sha256": "e06c5722429323d2b4a5fed2bfa1a0ad47d76d18aab59e945f7dd221f759155e",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W67"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB6",
+      "gate": "BM7",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB6/run-BM7.log",
+      "log_sha256": "da655927510ae5ab0a0d9baba6f3bbbd71ce9d30f396f36f84fc6e4ae75711b4",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM7"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB7",
+      "gate": "BM3",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB7/run-BM3.log",
+      "log_sha256": "569f868766cde450e04ab6954825314b61f4799427f131ce7abf709f44cc70db",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM3"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB9",
+      "gate": "BM1",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB9/run-BM1.log",
+      "log_sha256": "0126e85ae3e654e74e8b020492eed8540e5d418c914166ec25697ed6c0869aaa",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM1"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB10",
+      "gate": "BM8",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB10/run-BM8.log",
+      "log_sha256": "0af864c1dc90937543cba3ba79ecd1fd38f179d3be027ba66bfd09e98cf81ac8",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM8"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB11",
+      "gate": "BM1",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB11/run-BM1.log",
+      "log_sha256": "8178846a96593a6e55773367410ed81949ede15b88eea91a3e85f3a737e4305a",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM1"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB12",
+      "gate": "BM11",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB12/run-BM11.log",
+      "log_sha256": "85a0ecae4e9f0b0f7251f347efcc47690dacedcc3efaa53f1fa1d2b83ac3e02a",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM11"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB13",
+      "gate": "BM11",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB13/run-BM11.log",
+      "log_sha256": "c496dfaa1251108fd9f7355be278e39459c6f714e9b911d5ce15904c9dd5521c",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM11"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB14",
+      "gate": "BM13",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB14/run-BM13.log",
+      "log_sha256": "391b5195cc6344b1aadabc5033d5d92a9b12c074ea6e28dddde561b6a5777527",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM13"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB15",
+      "gate": "BM14",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB15/run-BM14.log",
+      "log_sha256": "7030f673ba0a43bde78949a8820c540dd82d2a3dd2be81ffba9663fdd70bcabd",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM14"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB8",
+      "gate": "BM3",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB8/run-BM3.log",
+      "log_sha256": "7a03b83ce593ca167699110e900c671b6ed63233e72316e0e62ef904f7890d98",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM3"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB16",
+      "gate": "BM15",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB16/run-BM15.log",
+      "log_sha256": "9aa56946f141285ebb8c32e2fc6de42c3cbc5d2405e59616116d3baa4ed8b849",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM15"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB17",
+      "gate": "BM14",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB17/run-BM14.log",
+      "log_sha256": "d59e29bcd38ceade5086ab4d7948fdcf5111eff980518344e4f146786d7ffb5b",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM14"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB18",
+      "gate": "BM14",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB18/run-BM14.log",
+      "log_sha256": "0b63f942a75fbbd135012579f0333058cc7dc9541b46cfb85ed2c177a54795cc",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM14"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB19",
+      "gate": "BM17",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB19/run-BM17.log",
+      "log_sha256": "8a9d8137493d1d61abdc66566c3692b4796c48853b845852b3f97ee339b38ece",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM17"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB20",
+      "gate": "BM17",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB20/run-BM17.log",
+      "log_sha256": "f71a31ba6b72ddf8e5e91e6faea3ecfbe27d2d52f41d974d76585e2b4df70e4f",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM17"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB21",
+      "gate": "BM19",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB21/run-BM19.log",
+      "log_sha256": "4729d17a5c43df1eaa05a1fc4473b9803a863aa7736085e236ae44372a22a9ff",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM19"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB22",
+      "gate": "BM19",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB22/run-BM19.log",
+      "log_sha256": "e727475295f3bc4dcc3d58b5d1eee6c533a5573002210d170e872d6746059efb",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM19"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB23",
+      "gate": "BM20",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB23/run-BM20.log",
+      "log_sha256": "348efffb0d6a55aa357f5bce0590f1102e5ddb5a6cb41db6669f1473cb59f1c2",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM20"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB24",
+      "gate": "BM18",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB24/run-BM18.log",
+      "log_sha256": "b1b579c4bc03931e29533c7d16d71b90a95c9a630cf9f3810a11e9a2dce4f363",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM18"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB25",
+      "gate": "BM19",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB25/run-BM19.log",
+      "log_sha256": "cbb625f2129cad9fc752b6a7926648da9e01d9ed26bed4c9afc20c6e82ffab4c",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM19"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB26",
+      "gate": "BM18",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB26/run-BM18.log",
+      "log_sha256": "17021acb31819e25d5212a0c14c6fd1f91ead65c1f9f6a185951ed012d4ec161",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM18"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB27",
+      "gate": "BM21",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB27/run-BM21.log",
+      "log_sha256": "1088d84b1bd0d8ef5c8bd9612de43d84e21b1c7e871dfec83ff065d7a8cf5728",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM21"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB28",
+      "gate": "BM18",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB28/run-BM18.log",
+      "log_sha256": "17021acb31819e25d5212a0c14c6fd1f91ead65c1f9f6a185951ed012d4ec161",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM18"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB29",
+      "gate": "BM18",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB29/run-BM18.log",
+      "log_sha256": "7bac69035ad8e5df9dafe750bf1e5fac73c312c7e7d4680139fc15df4858371f",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM18"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB30",
+      "gate": "BM18",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB30/run-BM18.log",
+      "log_sha256": "17a163884e223bfe8d60453f4d7e27062a768d4a67a78797dd5cb6a2cb61a8ce",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM18"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB32",
+      "gate": "BM23",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB32/run-BM23.log",
+      "log_sha256": "6075e8bd59a9015d658c652c186d8fcf517e759d44f22375bf6c4b2a020d4cda",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM23"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB33",
+      "gate": "BM22",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB33/run-BM22.log",
+      "log_sha256": "0235a54ff13b48c574950c786da97c1d61f9b73e208c36e4a0942a98fe5a11cd",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM22"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB34",
+      "gate": "BM22",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB34/run-BM22.log",
+      "log_sha256": "ecedaa2eb92981fd9ec7b16f31e5cc2577f3885d1036508d13bd69fde40ccda2",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM22"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB35",
+      "gate": "BM22",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB35/run-BM22.log",
+      "log_sha256": "8caa705926c26255444e2e1ec79a1578f413415c8f62689e8ec03de4cb1a6261",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM22"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB38",
+      "gate": "BM23",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB38/run-BM23.log",
+      "log_sha256": "29dc0a5b26dd3f56ea0916a8417285e03e7d2d9b229a0bcdbdc403eb6b9d4fca",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM23"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB31",
+      "gate": "BM23",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB31/run-BM23.log",
+      "log_sha256": "b1ac64c1e471bf5a2feafe367fb59d80bf88e59d23c525521c296454b6cdfe31",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM23"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB39",
+      "gate": "BM23",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB39/run-BM23.log",
+      "log_sha256": "a18de2a3ca3c44098793cd568f7bfbb0a2595cc54b6815ada0a39144528077d5",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM23"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB36",
+      "gate": "BM19",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB36/run-BM19.log",
+      "log_sha256": "9176e3dc6bc7ac644ab2fbb69f6a80dc94ef1429330e44e49af1b043a744ec69",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM19"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB37",
+      "gate": "BM19",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB37/run-BM19.log",
+      "log_sha256": "594c9f68295f6234e3ddedf358e6025044bebcd643a450a834e54a6834f593d9",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM19"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB41",
+      "gate": "BM12",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB41/run-BM12.log",
+      "log_sha256": "66dda591e75476312202db10067f669829698d4775102accb873ae32cb8f58e7",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM12"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB42",
+      "gate": "BM2",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB42/run-BM2.log",
+      "log_sha256": "6feec23f93d88a1c16007a208deee689e2871351d275eee7f8e9e8d18781a69b",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM2"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB43",
+      "gate": "BM19",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB43/run-BM19.log",
+      "log_sha256": "f6a33a1edc4ea6a4febae8d4218dbe074c533488862e641196d66c2fb56cbd96",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM19"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB40",
+      "gate": "BM22",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB40/run-BM22.log",
+      "log_sha256": "7d30807d552e0e0da06214ea9d82dda2c114ce8c6307691731e66971d4974247",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM22"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB47",
+      "gate": "BM23",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB47/run-BM23.log",
+      "log_sha256": "14acb4671386bdb1d0e26f9865d909acb4bb0aa3339a860051b0eae88e6409c8",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM23"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB44",
+      "gate": "BM18",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB44/run-BM18.log",
+      "log_sha256": "27a44a67e45fcf8bc07e9c424c8129f7c488a9ee54bf603e463c4d6f4b116e27",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM18"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB45",
+      "gate": "BM19",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB45/run-BM19.log",
+      "log_sha256": "ca2b8fb24d8494c8b9cb257f67cf9149ee1236e8993c3169c30c22163672db30",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM19"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB46",
+      "gate": "BM19",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB46/run-BM19.log",
+      "log_sha256": "a557081bac3b2a29ada2f6d8c209aaa24d3a9b2018ee9b41e93294f5136fcd5d",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM19"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB49",
+      "gate": "BM22",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB49/run-BM22.log",
+      "log_sha256": "5d4ab7dd1fac8849f6a8046f0d8457e63ed0f0f642e65eb1eac612d5996b57ef",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM22"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RY1",
+      "gate": "W68",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RY1/run-W68.log",
+      "log_sha256": "b995224e4a890b73d958b3d861c3d8629f9f01d0a4a5237d6829366b5fcbb16b",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W68"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RY2",
+      "gate": "W68",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RY2/run-W68.log",
+      "log_sha256": "18e5cf6793ffc4e03e9446f9daa14b1790a73cb23055e6a6e0fce948cae468c4",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W68"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RB48",
+      "gate": "BM14",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RB48/run-BM14.log",
+      "log_sha256": "1972a71f782505df7f7fff1dbed62a138b0db261ef8433ed9399800b60f5592a",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "BM14"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RY4",
+      "gate": "W69",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RY4/run-W69.log",
+      "log_sha256": "8af914979d0970835f6fa3d6d1747d82f095b64b7464c38b2404f1946e86fe8e",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W69"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RY5",
+      "gate": "W70",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RY5/run-W70.log",
+      "log_sha256": "bc2107d6367069d05a024981b853483f002ad5ce8cae0a3d7d16bc8d4fd09072",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W70"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RY6",
+      "gate": "W71",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RY6/run-W71.log",
+      "log_sha256": "15cb4aa7f73acf5bc59779a78f3ebedc2b3d1ffde9d7a23d3aeae81641f271a2",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W71"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RY8",
+      "gate": "W72",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RY8/run-W72.log",
+      "log_sha256": "d14fbf7518290f02aebc1116ca46ecbd689c128a835d2784b8c18b4c08c9d739",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W72"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RY7",
+      "gate": "W71",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RY7/run-W71.log",
+      "log_sha256": "b656c0dc83b4db59d423707f8a84dc136c947246d40d43bc6d695c4f63b7d567",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W71"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RY9",
+      "gate": "W72",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RY9/run-W72.log",
+      "log_sha256": "681f15a5b6c0d60badc69f484341f708a0ec62b51e5467ff1c7adf65f19fadf9",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W72"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RY11",
+      "gate": "W73",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RY11/run-W73.log",
+      "log_sha256": "73a82c300969bee7c92c8159b3c064d723f33e77dc5a5606a18d5164f7cb14e6",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W73"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RY12",
+      "gate": "W73",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RY12/run-W73.log",
+      "log_sha256": "3e4266a381c3518c413024fd5a2deff6d019c6375e1430c737c4eb547dc38aa4",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W73"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RN1",
+      "gate": "NB1",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RN1/run-NB1.log",
+      "log_sha256": "1f6b5c72ae638c3f3e991c85d632e8504ad1450124e075421017b8dd7de06f39",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "NB1"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RN2",
+      "gate": "NB4",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RN2/run-NB4.log",
+      "log_sha256": "5d93d0d686c0cedf82174402662be921fd2e6bc6022863e19ef8016cf7af6c73",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "NB4"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RN3",
+      "gate": "W1",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RN3/run-W1.log",
+      "log_sha256": "410514041d7bdba140c33be06ef7ed59ef98aa6a59264a2ef5e85c9d07fb9e08",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W1"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RN4",
+      "gate": "NB1",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RN4/run-NB1.log",
+      "log_sha256": "3d7c480c947071e96fa0b010182efb0d545044be745dd5885306a21df9989d54",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "NB1"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RN5",
+      "gate": "NB4",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RN5/run-NB4.log",
+      "log_sha256": "89c351a4c32789a30b8b1adae1e2176c85334434e18402014d3e12bb6bd3d140",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "NB4"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RN6",
+      "gate": "W23",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RN6/run-W23.log",
+      "log_sha256": "378b7f5ab02a58c5e4e184b1cd433abe425d16cdca8ad54e2673bde439dd8919",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W23"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH1",
+      "gate": "HD1",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH1/run-HD1.log",
+      "log_sha256": "9a7a0cf48261fc004d26582465f7442bd9acfe5eb32d45caa9dd5cb72ffabec0",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "HD1"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RN7",
+      "gate": "NB6",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RN7/run-NB6.log",
+      "log_sha256": "f8dcbc461547f059e1503dc7079853e20c90e5bdb9be78ee404339db1f821df0",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "NB6"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RN8",
+      "gate": "NB4",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RN8/run-NB4.log",
+      "log_sha256": "0811c49f5503c2093bcb49e7151b27c409b5dcb413a9f0665600b4e52a23534e",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "NB4"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RN9",
+      "gate": "NB4",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RN9/run-NB4.log",
+      "log_sha256": "71489c40ab0dcb1f2df12adbd87f9f203c633f7913a732643bc075687d841918",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "NB4"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH4",
+      "gate": "HD4",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH4/run-HD4.log",
+      "log_sha256": "865923f4436d463ca9cdf012e12314d8256ebc4b7a4e90dd4df945d6e1661611",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "HD4"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RN10",
+      "gate": "NB6",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RN10/run-NB6.log",
+      "log_sha256": "7792bfb2cc13659517cb800baaf2b8f1fcec10225c35111ae9e64f547145d836",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "NB6"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH2",
+      "gate": "HD6",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH2/run-HD6.log",
+      "log_sha256": "b959e8e622183ce7137a0cbacb9f98a4415358e7bca0cfb8ecfe9a5b44f6ec1c",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "HD6"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH3",
+      "gate": "H2",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH3/run-H2.log",
+      "log_sha256": "3c7bc9b793353a5fe462a1e53ceaa3861f32da83d118a1e70e6caba35900a20f",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "H2"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH8",
+      "gate": "HD6",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH8/run-HD6.log",
+      "log_sha256": "f7ed511b8dac5403168f86f1c66720a25d5ff6c46b3b211cb68ad041442eb048",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "HD6"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH7",
+      "gate": "HD5",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH7/run-HD5.log",
+      "log_sha256": "80ffefb6a9831f5f6bf99536eb22eb4949543b5f4c9f294f15ac289dcfdc4fba",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "HD5"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH9",
+      "gate": "C13",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH9/run-C13.log",
+      "log_sha256": "5386701b9862ef89fb56e5de20eb13c08200035488c2382ad7a0873561053905",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C13"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH10",
+      "gate": "C15",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH10/run-C15.log",
+      "log_sha256": "c6b75becb52715f6c878652ad1626177fe389eb64268ffbadce8bb99594d635f",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C15"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH6",
+      "gate": "HD1",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH6/run-HD1.log",
+      "log_sha256": "2e2ee5b476c82c6afb0bc50ccbb324badceb9527c504fd8cc5274f2337d413a3",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "HD1"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH11",
+      "gate": "C13",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH11/run-C13.log",
+      "log_sha256": "e5ec3089dabf5dd1b6157c7022240126b1cd990332034306c00cfe98545c0e68",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C13"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH12",
+      "gate": "C16",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH12/run-C16.log",
+      "log_sha256": "211002600e116554eb9082c8bd516396fb3543595544987a09d4625e675a6f11",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C16"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH13",
+      "gate": "H2",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH13/run-H2.log",
+      "log_sha256": "3c7bc9b793353a5fe462a1e53ceaa3861f32da83d118a1e70e6caba35900a20f",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "H2"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH14",
+      "gate": "H2",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH14/run-H2.log",
+      "log_sha256": "3c7bc9b793353a5fe462a1e53ceaa3861f32da83d118a1e70e6caba35900a20f",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "H2"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH15",
+      "gate": "HD5",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH15/run-HD5.log",
+      "log_sha256": "043b452578b7f4590056db3771959e897436eb85ad530bdafbc72db483d8bb52",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "HD5"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH16",
+      "gate": "C15",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH16/run-C15.log",
+      "log_sha256": "0679f892c2aa26e37bb135a7c37cb07e69ece3a3dde24fcafdd2c7cdcb53b2ae",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C15"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH17",
+      "gate": "C15",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH17/run-C15.log",
+      "log_sha256": "645ed7e09f8392873bc9fc01e9405986bf4d03a84e5e5bb4c14cff533c38a691",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "C15"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH18",
+      "gate": "H2",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH18/run-H2.log",
+      "log_sha256": "a683c62ab2e12fde3457d2cc4b56a5c4d8a04ae0188a0bf24b5f46e393d44899",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "H2"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH19",
+      "gate": "HD6",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH19/run-HD6.log",
+      "log_sha256": "57fbb32aa9d3e1f531a6ae8a30f8cb998906527cd6402b8aaa2a10193b79846c",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "HD6"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH20",
+      "gate": "HF1",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH20/run-HF1.log",
+      "log_sha256": "6da23385ffd06bff5f41b1886dab6abaccd11926b6d257ca37b7fc198292e705",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "HF1"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH21",
+      "gate": "HF1",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH21/run-HF1.log",
+      "log_sha256": "310297f0f5623a1ff34deb9bc812c0c18ccddc099d55877efb281bffd9ac1dd9",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "HF1"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH22",
+      "gate": "HD1",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH22/run-HD1.log",
+      "log_sha256": "ae79dc04a03ccdcc8d59ce65d526dd7198d0ea3e68fbbaca8912aa0791ba97a9",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "HD1"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH23",
+      "gate": "HD7",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH23/run-HD7.log",
+      "log_sha256": "c44babc82f8eb219cd5158e20e94921746b0beca6121066caea2c6fcd7169ecd",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "HD7"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH24",
+      "gate": "HD7",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH24/run-HD7.log",
+      "log_sha256": "023695fa1f7cc9b5123ca518494886e9babcc35e5a4460ad8d6b41c2665f1b88",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "HD7"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH25",
+      "gate": "HD7",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH25/run-HD7.log",
+      "log_sha256": "89c81b45edbaa935c4a80d4abbc6db3054b4a671da342e721dc0502ee42b5824",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "HD7"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH26",
+      "gate": "HD7",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH26/run-HD7.log",
+      "log_sha256": "2fa9008909584e95374f55ffbb996c05b157576edc646b6ff3beadff6d266be8",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "HD7"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH27",
+      "gate": "HD7",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH27/run-HD7.log",
+      "log_sha256": "d42b59831bec6f370664a427f553a391876b505931c01140b5b556d49899ba67",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "HD7"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH28",
+      "gate": "HD7",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH28/run-HD7.log",
+      "log_sha256": "232b54e38700b42d2443964c57cb7b65c3139e9db3d9df6d08a572b25d23555f",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "HD7"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH29",
+      "gate": "HD7",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH29/run-HD7.log",
+      "log_sha256": "7b0a81a2cdafd9d9e2e22bfebb8c6f0f19f33671bf240a3c19acf232cb427537",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "HD7"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH30",
+      "gate": "HD8",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH30/run-HD8.log",
+      "log_sha256": "5e48e3d9a6f1612c9dc9934abaacee5d8444a3a042d70d0c1b46c8d58e02d528",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "HD8"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH31",
+      "gate": "HD8",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH31/run-HD8.log",
+      "log_sha256": "4f782be4da6e796bcef597b628e9a36718da30e736633317d1958a3ae3ed94b3",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "HD8"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH33",
+      "gate": "HD7",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH33/run-HD7.log",
+      "log_sha256": "c134dbd8410bfea8daf0ba206b3f62bd2b9f23d49b737ed0e3cef2759ac87567",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "HD7"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RE1",
+      "gate": "E2",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RE1/run-E2.log",
+      "log_sha256": "2b0df66aeefa287a3b4214c251bc081597f02aff855cba95c89dad964557c3b5",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "E2"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH32",
+      "gate": "HD7",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH32/run-HD7.log",
+      "log_sha256": "61c8ef67285e7b143e19d0791d8a94f73818ab33c0e4cecaea9ca9e60d045935",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "HD7"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH34",
+      "gate": "HD7",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH34/run-HD7.log",
+      "log_sha256": "b8dcfe48d5dd96a360eaa9a0767bb28399ee17652f2f446f961ccdce7deb8050",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "HD7"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RE7",
+      "gate": "E3",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RE7/run-E3.log",
+      "log_sha256": "e537a6a057104bee6bb12929b010e5c3c9fb06b431e94900b2a36013f03c0ad3",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "E3"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RH35",
+      "gate": "HD8",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RH35/run-HD8.log",
+      "log_sha256": "56f70d5c3841d1289cdf4103ca7c3177798753f110707d73e099395cd7c21b8b",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "HD8"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RE3",
+      "gate": "E4",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RE3/run-E4.log",
+      "log_sha256": "7cbd05f225b5447db9618ad3792f60e92f8c0a8673546c683df1ce26cf0c791b",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "E4"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RE5",
+      "gate": "E5",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RE5/run-E5.log",
+      "log_sha256": "0d7a5c23f8963e361c301c211aef4d3d051cd44766e07819b59982da89778504",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "E5"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RE8",
+      "gate": "E3",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RE8/run-E3.log",
+      "log_sha256": "514e2e3ba21c1d02579d0def22734d7a37a9a80f755930f4e2df1d2d6dff06fc",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "E3"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RE9",
+      "gate": "EM1",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RE9/run-EM1.log",
+      "log_sha256": "84ef92fa12ed3d1c16316c578f67950625bc33f3135885dfcc18e9c1c70ae306",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "EM1"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RE10",
+      "gate": "EM2",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RE10/run-EM2.log",
+      "log_sha256": "eef2af738e63d40c80dda9103e4b763470a61127af6e270063001d9dac464405",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "EM2"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RE11",
+      "gate": "EM3",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RE11/run-EM3.log",
+      "log_sha256": "a19ca53eded821d88de721ad9896d939e7982ccb5dd5d6a5e118959458f89046",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "EM3"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RE12",
+      "gate": "EM3",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RE12/run-EM3.log",
+      "log_sha256": "f7ae36087935700903997adc7699706b1217ff527a865d0c175ec25147526fbf",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "EM3"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RE13",
+      "gate": "EM3",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RE13/run-EM3.log",
+      "log_sha256": "44c17fa2751085c03927ee44552f6e466d5233866b5cab173389055cf27ccfef",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "EM3"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RS1",
+      "gate": "S1",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RS1/run-S1.log",
+      "log_sha256": "1eb8127d3e5138e0857d9da6df368205d4255ee0f37df61113b0c4d7193cd2df",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "S1"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RE14",
+      "gate": "E4",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RE14/run-E4.log",
+      "log_sha256": "ca61cfd9e4c7b20f22650e91a937be8d1c0764afe108ec04058dabab4403c44f",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "E4"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RS3",
+      "gate": "S4",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RS3/run-S4.log",
+      "log_sha256": "f8573ebe233b599bc8ad765bc359f5893fec7efbe79f1c8d53b2b6b08163dc49",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "S4"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RE15",
+      "gate": "E5",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RE15/run-E5.log",
+      "log_sha256": "08f4e50f6657c3b34f232356b698e16585936fb43b80c5bf19129ed286cdf5a8",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "E5"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD41",
+      "gate": "GSD4s",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD41/run-GSD4s.log",
+      "log_sha256": "0a29eb620f458075f7b8f25d0a496f4d0a9e550756e63ea01f3e63eaa4d23551",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GSD4s"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RS2",
+      "gate": "S3b",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RS2/run-S3b.log",
+      "log_sha256": "d73217365908a2cdd3475ff8a343e9c0c41f0ba512c40e057e907683b3027e8c",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "S3b"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD42",
+      "gate": "GSD4s",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD42/run-GSD4s.log",
+      "log_sha256": "b298365924d809d35efdcad8a3d1d224ee0542b6d3147da84d0adf5b7bdc23be",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GSD4s"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD44",
+      "gate": "GSD4s",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD44/run-GSD4s.log",
+      "log_sha256": "563208afc2e60fcbf29d40a3ea0f23504e08b5ea825fabc183bd4690a0ba6e2c",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GSD4s"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD45",
+      "gate": "GSD5s",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD45/run-GSD5s.log",
+      "log_sha256": "9a8c83016c3fef8ac13e82bdd832f476c76eb522d06218eef5322aef1d3b4c1d",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GSD5s"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RE16",
+      "gate": "E4",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RE16/run-E4.log",
+      "log_sha256": "d297a827da4bbd68af54531ab38d94d3c4d13616a5082dd0c88c335b93914328",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "E4"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RS4",
+      "gate": "S3a",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RS4/run-S3a.log",
+      "log_sha256": "23699e5ea5f22cad0ec510ae9786451ec511f5f92ee7d38b1538fd1887a5cea6",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "S3a"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD43",
+      "gate": "GSD5s",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD43/run-GSD5s.log",
+      "log_sha256": "69e8280c7e371b817cb080bbb01ee9832e70fab5755dae11dea9cb194df81c43",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GSD5s"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD46",
+      "gate": "GSD4s",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD46/run-GSD4s.log",
+      "log_sha256": "9455981deec4cf35c393fec6b8cad38bea56ef1c3d12ff7e939900fe3f753148",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GSD4s"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD47",
+      "gate": "GSD5ms",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD47/run-GSD5ms.log",
+      "log_sha256": "ee4071b407d298c7471f5d5555e92f9dd441430768da5f60595d18b236c0491d",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GSD5ms"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RD48",
+      "gate": "GSD5ls",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RD48/run-GSD5ls.log",
+      "log_sha256": "94cdea32630c807f5cb766828fc6b3a25b1c169882009ebcc8d27ae49346dbb7",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "GSD5ls"
+      ],
+      "fallback": ""
+    },
+    {
+      "control": "RY3",
+      "gate": "W69",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RY3/run-W69-fallback.log",
+      "log_sha256": "021dfeb845ba72634432be36146ec9acba18df2e2015bcb543be2cf2a0557f10",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W69"
+      ],
+      "fallback": "gates"
+    },
+    {
+      "control": "RY10",
+      "gate": "W69",
+      "valid": true,
+      "log": "data/investigations/red-current-2026-10-01/full-adapted/RY10/run-W69-fallback.log",
+      "log_sha256": "3a8b5dcbbcdfe21ea1616563abdee042f1d60b94b834a8bccaa514b44848577b",
+      "result": [
+        [
+          "0",
+          "1",
+          "1"
+        ]
+      ],
+      "failures": [
+        "W69"
+      ],
+      "fallback": "gates"
+    }
+  ],
+  "inputs": {
+    "summary_sha256": "0f20d5d0af576cd17d61612ae50a338b3938b3b407cf72454ff2230fa217ab25",
+    "metadata_sha256": "733bcae4d90e6acb51d0ce9cab5f0a5a6b7a6d87a04626de28e2dc58784a9309",
+    "progress_sha256": "fc5201548f7bce097bc8e905fa3fc16a9b7158c4e61c90af82fcd8b9ddd3b77d",
+    "baseline_summary_sha256": "7469f4fc1cbcf6381c0ab3cfa60205a304bec14e5ceb34be97e61a2f9558aedc"
+  },
+  "limits": [
+    "Four active rows without diffs are not executed red controls.",
+    "Five retired controls remain excluded by the runner.",
+    "Runner logs do not retain each child exit code; strict failure evidence uses the single-gate FAIL and RESULT lines from the unchanged main that exits 1 on a failure.",
+    "These mathematical controls do not establish native motion FPS or human interaction acceptance."
+  ]
+}
