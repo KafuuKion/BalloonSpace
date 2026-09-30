@@ -1,0 +1,31 @@
+# 四球合成碰撞基线与单岛组装并行调查
+
+本次只读数据并静态审查源码，未修改生产或编译。运行由root完成，执行对象是逐项SHA验证的de011ac原build4 plain Release，不包含随后待编译的World/Kernel分配成本优化。数据是合成真实资产交互，不是原生轨迹重放。
+
+## 已取得的碰撞与恢复数据
+
+原始数据位于four-ball-collision/build4-valid-settings/grab-chain-12-frames-0.36mps.ndjson，派生baseline-summary.json由analyze-four-ball-probe.py生成，保存原始SHA。共16次step：grabBegin一次0.156ms；12次grabMove合计1067.995ms、中位108.675ms、峰frame6为176.977ms；grabEnd一次0.203ms；2次postRelease合计192.063ms，分别106.167ms和85.896ms。step合计1260.417ms，complete进程墙钟1.276661333s还包括增量记录等成本，均非CPU时间。
+
+拖动世界时间0至0.2000000000000002s，grabEnd不推进时间，2次释放后正常步到0.23333333333333364s。每次物理步实际advancedTime均1/60s，没有欠推进。frame3、t=.05s首次实际crossRows=2；frame9、t=.15s首次maximumSolvedIslandBodyCount=4；末次拖动及释放后crossRows=8。全程0拒帧、0split、0freeze、0deferral，所有球维持normal，releaseState.allGrabbedFlagsCleared=true且两次释放后推进成功。
+
+原始pairs的6个组合全程admitted只说明准入，不说明这些组合均承受接触力。实际crossRows证明发生球间接触，但当前公开读回只有总行数，没有逐对实际接触行身份。因此不能报告6对均发生碰撞，或把frame9四球同岛当作6对都有物理接触。该短轨迹可以复现真实资产碰撞后成本上升和四球同岛，不能证明用户原生outerBudgetExhausted已经解决，也不能把176.977ms称为可发布帧耗时。
+
+## 数学等价与加法顺序
+
+World.assemble当前逐layout.bodyIndices顺序调用各body.kernel.makeGlobalEnergySystem。每个part仅消费该球的固定Kernel、位置切片、起点、惯性目标、h及DOF映射，产生球内惯性、材料、阻尼、self-contact与area项。随后按body序合并标量energy、每DOF gradient/baseGradient/baseDiagonal、dragOffDiagonal以及row/lowRankRow，并追加cross、external、ground、friction和连接项。这是完整系统组装，不应只将其称为纯材料计算。
+
+静态判断：可以让不同球的part独立计算，再等待全部结束，严格按原body序执行原合并代码，继续在调用线程按原顺序追加跨球等项。这样保持每个球内部运算顺序与跨球浮点加法顺序，原则上可得到相同完整energy、g、H、row顺序和patternIndex偏移。不得在worker中并行累加全局energy/gradient或按完成顺序reduce；浮点加法不满足结合律，数学同式不保证执行结果相同。各worker用完整layout.dofCount的结果数组会同时增加存活内存，必须量化，不能假称免费提速。
+
+仍须真实验证full与energyOnly路径、body顺序、普通行及等式行、sharedCavity和localCells、固定粒子/grab映射、self/cross/external/ground/friction与连接，以及最终完整系统所有数组和能量的精确顺序。同一输入行数或最终位置近似一致不能代替全系统等价。
+
+## Sendability与缓存安全边界
+
+Kernel本身是Sendable值类型。当前dirty新增KernelRowDOFCache是@unchecked Sendable引用，但纯拓扑entries所有访问由NSLock保护，key覆盖DOF映射、areaCoupling、shapeEnergy、材料松弛是否激活和grabVertex，返回数组为值语义，不包含数值因子。该缓存不是原build4已执行源码，不能把本次数据归因于它。独立part计算没有理由共享可变数值因子。
+
+GlobalEnergySystem、GlobalEnergyRow、GlobalLowRankRow和GlobalEnergyJacobianEntry目前没有显式Sendable声明，成员仅标量和数组值。若以后实现，应该对这些具体值类型审查并建立发送合同，而不能给整个World加@unchecked Sendable。WorldPatternCache文档明确非线程安全并持有Accelerate symbolic资源；单岛组装worker不能调用或共享其可变操作。makeLayout、pattern查找/更新、数值因子化及commit必须留在既定线程或独占lane。BoundedIslandExecutor对结果数组store/读取加锁，并按输入序读回，不能仅认为不同数组下标写入就安全，Swift数组写入还涉及copy-on-write元数据。
+
+## 现有并行上限与成本证据
+
+现有solveSegment只对不同pending islands并行。workers=min(pending.count, configuration.islandParallelism, activeProcessorCount)。四球连为一个岛时pending.count=1，即使cap4也只有一个worker，不能使该岛内部材料组装并行；App当前defaultIslandParallelism=1，此基线header也明确1。增大现有cap不能解决单岛成本。若以后增加球内part并行，必须与外层岛lane使用统一总预算，不能在4个岛worker中各开4个worker造成16路竞争；短小或单球part是否值得任务调度成本需独占测量。
+
+原生build4-native-sample.txt在call graph中World.assemble最大单分支323样本，makeGlobalEnergySystem最大单分支48样本；collapsed top-of-stack摘要分别显示Kernel.makeGlobalEnergySystem自身72样本、solveSparsePositiveDefinite自身125样本，另有malloc/free、字典查找和copy-on-write成本。单个分支不是函数总成本，inclusive父子不能相加当总时间，样本也不是毫秒或提速比例。资料说明球内组装确实参与成本，但不足以证明并行part是当前最优改动；root第5轮分配成本优化尚在回归，需先获取相同夹具新对象成本，再决定额外并行工作。

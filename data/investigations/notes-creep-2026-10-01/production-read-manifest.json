@@ -1,0 +1,46 @@
+{
+  "head": "cd3fedab46f96ce35522527a9b03376cc783a83b",
+  "scope": "read-only, no execution",
+  "files": [
+    {
+      "path": "Sources/BalloonWorld2/World.swift",
+      "sha256": "8cb0fdb7dd367809f5369b522a2da053f9b8cf6e0159751befaf64ef5eef878d",
+      "bytes": 632109
+    },
+    {
+      "path": "Sources/BalloonWorld2/Kernel.swift",
+      "sha256": "86db25780f2534d1837ba58f90b4331fc06872b7381049b8dc8bb81465f2aba3",
+      "bytes": 230766
+    },
+    {
+      "path": "Sources/BalloonWorld2/P3ContactMath.swift",
+      "sha256": "afeec191d9a85b9a9aa714814f5e8060b840faf8739df2ead24fb978e469eaf0",
+      "bytes": 27483
+    },
+    {
+      "path": "Sources/BalloonWorld2/World2FixedScene.swift",
+      "sha256": "f10d0de81b9f9ab0a2e4973b5adb0d5341527b7617095f6f47fc50bc48aadaad",
+      "bytes": 133192
+    },
+    {
+      "path": "Sources/BalloonWorld2/World2ProductProbe.swift",
+      "sha256": "f6efb1c959eb1f81fd73c8b3ab397a3173b4675d1e25aa3ca05be92c6b8fa63d",
+      "bytes": 24875
+    },
+    {
+      "path": "Sources/BalloonWorld2/WorldLocalFill.swift",
+      "sha256": "2f64131cff13bb2c5aa345d982baf69e5bda5387bad68c0c0cc8cd5e967ceeb0",
+      "bytes": 21160
+    },
+    {
+      "path": "Sources/BalloonSpace/AppSettings.swift",
+      "sha256": "59bb237df25660e3d26a9969301d3d817f31af865271e31a68b45595d95d9265",
+      "bytes": 56979
+    },
+    {
+      "path": "Resources/meshes/notes.balloonmesh",
+      "sha256": "923486ef74ee19a034bd1da9e8f804acd0bf2ea3cb0dafea09914af3eb591bdd",
+      "bytes": 231937
+    }
+  ]
+}

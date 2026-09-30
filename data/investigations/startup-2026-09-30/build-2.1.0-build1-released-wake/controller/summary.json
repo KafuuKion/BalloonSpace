@@ -1,0 +1,15 @@
+{
+  "app_path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app",
+  "revision": "cd3feda",
+  "expected_cap": 4,
+  "passed": false,
+  "cleanup_errors": [],
+  "bundle": {
+    "CFBundleShortVersionString": "2.1.0",
+    "CFBundleVersion": "1"
+  },
+  "error": "AssertionError('requires all three energy-saving triggers disabled')",
+  "settings_differences": {},
+  "elapsed": 0.00569345799885923,
+  "world_file_restored": false
+}

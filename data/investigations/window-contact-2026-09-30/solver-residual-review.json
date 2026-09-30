@@ -1,0 +1,30 @@
+{
+  "solve158Last35RelativeResidualRange": [
+    1.7256747407400612e-08,
+    3.032389103519194e-06
+  ],
+  "solve158Last35AbsoluteResidualRange": [
+    6.149411997803845e-05,
+    0.04533838666937145
+  ],
+  "maximumRelativeResidualAll": 1.080506179710401,
+  "maximumRelativeResidualRow": {
+    "bodies": [
+      0
+    ],
+    "correctionTolerance": 1e-07,
+    "decrement": 6.01878513099258e-14,
+    "h": 0.0020833333333333333,
+    "kind": "linear",
+    "linearResidualNorm": 1.5843514803725352e-05,
+    "maximumCorrection": 2.930694365861479e-09,
+    "maximumSlipCorrection": 1.5265919227025393e-10,
+    "outer": 33,
+    "ratio": 0.7327641228972188,
+    "relativeLinearResidual": 1.080506179710401,
+    "slipTolerance": 2.0833333333333334e-10,
+    "utc": "2026-09-30T13:24:58Z",
+    "worldTime": 0.6604166666666655
+  },
+  "runHasCompleteMarker": false
+}

@@ -1,0 +1,141 @@
+[0/1] Planning build
+[1/109] Testing BalloonSpaceTests.ClickThroughLayerTests/testBehindBalloonNeverTakesVisibleDockBackgroundClickEvenWhenObstacleFilterIsOff
+[2/109] Testing BalloonSpaceTests.ClickThroughLayerTests/testAllBalloonLayersYieldNewClicksToVisibleAndHiddenDock
+[3/109] Testing BalloonWorld2Tests.AcceleratedSchurSolveTests/testNearlyDependentButIndependentEqualitiesRemainSolvable
+[4/109] Testing BalloonWorld2Tests.AcceleratedSchurSolveTests/test331OverlappingRowsAgainstCompletePrimalOracle
+[5/109] Testing BalloonWorld2Tests.AcceleratedSchurSolveTests/testPredictionPublishesCompleteGradientWhenResidualCheckIsDisabled
+[6/109] Testing BalloonWorld2Tests.AcceleratedSchurSolveTests/testInvalidCurvatureAndNonfiniteRightHandSidesAreRejected
+[7/109] Testing BalloonWorld2Tests.AcceleratedSchurSolveTests/test331RowsWithTwelveDecadesOfPositiveCurvature
+[8/109] Testing BalloonWorld2Tests.AcceleratedSchurSolveTests/testMixed331RowsAndIndependentEqualityKKT
+[9/109] Testing BalloonWorld2Tests.AcceleratedSchurSolveTests/testDuplicateEqualityAndIndefiniteBaseAreRejected
+[10/109] Testing BalloonSpaceTests.ClickThroughLayerTests/testBehindLayerBalloonUnderWindowKeepsAllSurfacesTransparent
+[11/109] Testing BalloonSpaceTests.ClickThroughLayerTests/testBehindLayerBalloonOutsideAnyWindowStillCaptures
+[12/109] Testing BalloonSpaceTests.ClickThroughLayerTests/testFrontAndNormalLayerBalloonsAreUnaffectedByWindows
+[13/109] Testing BalloonSpaceTests.ClickThroughLayerTests/testLeftAndRightDockTriggerEdges
+[14/109] Testing BalloonSpaceTests.ClickThroughLayerTests/testEmptyWindowTableDoesNotBlockCapture
+[15/109] Testing BalloonSpaceTests.ClickThroughLayerTests/testHiddenDockTriggerEdgeStillPassesThrough
+[16/109] Testing BalloonSpaceTests.ClickThroughLayerTests/testDockProtectionOnSecondaryScreenWithNegativeOrigin
+[17/109] Testing BalloonSpaceTests.ClickThroughLayerTests/testDockProtectionRetainsAnAlreadyStartedGesture
+[18/109] Testing BalloonSpaceTests.ClickThroughLayerTests/testGestureInProgressStillCapturesEvenBehindAWindow
+[19/109] Testing BalloonSpaceTests.ClickThroughLayerTests/testNoBalloonUnderCursorKeepsEverythingTransparent
+[20/109] Testing BalloonSpaceTests.ClickThroughLayerTests/testNonNormalLayerWindowDoesNotBlockCapture
+[21/109] Testing BalloonSpaceTests.ClickThroughLayerTests/testSurfaceOnAnotherScreenStaysTransparent
+[22/109] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXBindingRejectsDistinctListBackgroundsForOneCGID
+[23/109] Testing BalloonSpaceTests.DockGeometryTests/testHiddenOrUnrelatedDockWindowsAreNotObstacles
+[24/109] Testing BalloonSpaceTests.DockGeometryTests/testFullScreenAppFilterPreservesConfirmedDockBarFromFullScreenContainer
+[25/109] Testing BalloonSpaceTests.ClickThroughLayerTests/testTopmostPrefersFrontLayerAtTheSamePoint
+[26/109] Testing BalloonSpaceTests.DockGeometryTests/testInvalidGeometryIsIgnored
+[27/109] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXBindingRejectsAmbiguousCGIDsAndNonDockContainerNames
+[28/109] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXListBindsClippedVisibleBackgroundAcrossSizesAndEdges
+[29/109] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXCacheCannotCreateHiddenOrUnownedDockObstacle
+[30/109] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXListCanBindVisiblePartOnNegativeCoordinateDisplay
+[31/109] Testing BalloonSpaceTests.DockGeometryTests/testNoScreenOrHiddenSliverDoesNotInventBackground
+[32/109] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXListFrameUsesRealOnscreenCGContainerIDInsteadOfFullScreenBounds
+[33/109] Testing BalloonSpaceTests.DockGeometryTests/testSlidingBackgroundUsesOnlyVisiblePartOfNativeRect
+[34/109] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXListRejectsClippedVisibleBackgroundWithoutOneContainingCGContainer
+[35/109] Testing BalloonSpaceTests.DockGeometryTests/testNativeCGDockCoordinatesConvertForNegativeAndUpperScreens
+[36/109] Testing BalloonSpaceTests.DockGeometryTests/testSideBackgroundsAndNativeCoordinates
+[37/109] Testing BalloonSpaceTests.DockGeometryTests/testTriggerBandsFollowEachScreenAndEdge
+[38/109] Testing BalloonSpaceTests.DockGeometryTests/testVisibleBottomBackgroundMatchesCorrectScreen
+[39/109] Testing BalloonWorld2Tests.FeasibleAreaAllocationTests/testDiscriminantRoundingIllegalStartOrientationAndNonfiniteInputsAreBitExact
+[40/109] Testing BalloonSpaceTests.InputRouterTests/testBackgroundClickIgnoredOnBalloonOrDuringGesture
+[41/109] Testing BalloonSpaceTests.InputRouterTests/testBackgroundClickClearsSelection
+[42/109] Testing BalloonSpaceTests.InputRouterTests/testBackgroundClickWithoutSelectionSendsNothing
+[43/109] Testing BalloonWorld2Tests.FeasibleAreaAllocationTests/testLinearNearZeroQuadraticAndPositiveRootOrderingAreBitExact
+[44/109] Testing BalloonWorld2Tests.FeasibleAreaAllocationTests/testKernelLimitingTriangleAndTieOrderUseTheSameOldScale
+[45/109] Testing BalloonWorld2Tests.FeasibleAreaAllocationTests/testTwoThousandDeterministicGeometryInputsAreBitExact
+[46/109] Testing BalloonSpaceTests.InputRouterTests/testLeftClickDuringMarqueeStillHidesTheRect
+[47/109] Testing BalloonSpaceTests.InputRouterTests/testLeftClickOnSelectedBalloonKeepsSelection
+[48/109] Testing BalloonSpaceTests.InputRouterTests/testLeftClickOnUnselectedBalloonClearsSelection
+[49/109] Testing BalloonSpaceTests.InputRouterTests/testNewRightPressEndsPreviousLeftWorldHoldBeforeOpeningMenu
+[50/109] Testing BalloonSpaceTests.InputRouterTests/testRightDragStillBecomesMarqueeAfterTheImmediateSelection
+[51/109] Testing BalloonSpaceTests.InputRouterTests/testRightDragFromBalloonBecomesMarquee
+[52/109] Testing BalloonSpaceTests.InputRouterTests/testLeftClickPathIsUnchanged
+[53/109] Testing BalloonSpaceTests.InputRouterTests/testReconcileHidesAnOrphanedRect
+[54/109] Testing BalloonSpaceTests.InputRouterTests/testRightClickWithoutDragOpensMenu
+[55/109] Testing BalloonSpaceTests.InputRouterTests/testRightClickOnRetreatedBalloonDoesNotSendGrabBegin
+[56/109] Testing BalloonSpaceTests.InputRouterTests/testRightClickNeverClearsSelection
+[57/109] Testing BalloonSpaceTests.InputRouterTests/testRightPressOnSelectedBalloonKeepsTheWholeSelection
+[58/109] Testing BalloonSpaceTests.InputRouterTests/testTinyJitterStillOpensMenu
+[59/109] Testing BalloonSpaceTests.InputRouterTests/testRightPressOnUnselectedBalloonSelectsItImmediately
+[60/109] Testing BalloonSpaceTests.InputRouterTests/testRightPressWithNothingSelectedStillSelects
+[61/109] Testing BalloonSpaceTests.InputRouterTests/testStaleMenuCloseDoesNotKillTheNextMarquee
+[62/109] Testing BalloonWorld2Tests.LocalCurvatureSparseSolveTests/testFoldableInvalidCurvatureAndIndefiniteBaseStillReject
+[63/109] Testing BalloonWorld2Tests.LocalCurvatureSparseSolveTests/testArithmeticPrecisionGuardKeepsRotatedHighCurvatureSolvable
+[64/109] Testing BalloonWorld2Tests.LocalCurvatureSparseSolveTests/testRepeatedDOFIsAnEntireSchurRowAndAccumulatesItsJacobian
+[65/109] Testing BalloonWorld2Tests.LocalCurvatureSparseSolveTests/testRotatedHighCurvatureWithLargeOpposingForcesUsesCompleteGradient
+[66/109] Testing BalloonWorld2Tests.LocalCurvatureSparseSolveTests/testUnsortedFullSupportAndOneMissingSlotWithInterleavedEqualities
+[67/109] Testing BalloonWorld2Tests.PreparedFrozenDampingTests/testWorldAssembliesReprepareDOFsForMergedAndReorderedBodies
+[68/109] Testing BalloonWorld2Tests.PreparedFrozenDampingTests/testPreparedAndUnpreparedCompleteSystemsAreBitExactAcrossPosesAndDOFOrders
+[69/109] Testing BalloonWorld2Tests.StaticBoundaryBoundsTests/testHoleRingOffsetsMatchOldLoop
+[70/109] Testing BalloonWorld2Tests.SchurForceBalanceTests/testHigherCurvatureRetainsAtLeastSevenSignificantDigits
+[71/109] Testing BalloonWorld2Tests.SchurForceBalanceTests/testBalancedLargeForcesPreserveSmallCompleteGradient
+[72/109] Testing BalloonWorld2Tests.SchurForceBalanceTests/testMixedOrdinaryAndEqualityRowsMatchIndependentKKTOracle
+[73/109] Testing BalloonWorld2Tests.StaticBoundaryBoundsTests/testNearToleranceEndpointAndTransverseCasesMatchOldLoop
+[74/109] Testing BalloonWorld2Tests.StaticBoundaryBoundsTests/testOrdinarySeparatedMeshActuallyFiltersAndTouchingDoesNot
+[75/109] Testing BalloonWorld2Tests.StaticBoundaryBoundsTests/testRandomRingPairsAndPairFiltersMatchOldLoop
+[76/109] Testing BalloonWorld2Tests.WindowContactRenderGeometryTests/testAcceptedBunnyAndHeartGeometryIgnoresNewWindowSinglePointProjection
+[77/109] Testing BalloonWorld2Tests.TrialEnergyOnlyTests/testEveryProductMeshTrialUsesIdenticalScalarEnergy
+[78/109] Testing BalloonWorld2Tests.WindowContactRenderGeometryTests/testLegacyDefaultKeepsItsSingleContactProjection
+[79/109] Testing BalloonWorld2Tests.WindowContactRenderGeometryTests/testNormalWorldStillSolvesTheWholeWindowSideBeforeRendering
+[80/109] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testFullScreenDetectionMatchesEachScreenSize
+[81/109] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testInsetIsAppliedBeforeTheFlipAndStaysSymmetric
+[82/109] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testMainScreenTopFallsBackToTheScreenContainingTheOrigin
+[83/109] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testMainScreenTopIsTheMainScreenHeightInEveryLayout
+[84/109] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testVelocityHistoryResetAvoidsFakeSpeedAfterLayoutChange
+[85/109] Testing BalloonWorld2Tests.PreparedFrozenDampingTests/testNewHalfPiecePreparesNewStartButDoesNotFreezeResidualOrWeight
+[86/109] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testWindowLifecycleClassificationDoesNotInferCloseOrMinimizeFromOnscreenAbsence
+[87/109] Testing BalloonWorld2Tests.PreparedFrozenDampingTests/testObjectiveLocalDampingIsNeverPreparedAndRetainsDynamicJacobians
+[88/109] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testWindowOnMainScreenStaysInsideMainRegionHorizontal
+[89/109] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testWindowOnSecondaryScreenLandsAboveMainRegion
+[90/109] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testWindowOnMainScreenStaysInsideMainRegionVerticalMainBottom
+[91/109] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testWindowOnMainScreenStaysInsideMainRegionVerticalMainTop
+[92/109] Testing BalloonSpaceTests.WindowTrackerSessionTests/testCancelledQueryCannotPublishOrPolluteReplacementHistory
+[93/109] Testing BalloonSpaceTests.WindowTrackerSessionTests/testDegradedDockRetentionRequiresCurrentIdentityContainerAndScreen
+[94/109] Testing BalloonSpaceTests.WindowTrackerSessionTests/testRapidStartsLeaveOneCurrentWorkerAndStopLeavesNone
+[95/109] Testing BalloonSpaceTests.WindowTrackerSessionTests/testStopBeforeRunEntryExitsWithoutLosingCancellation
+[96/109] Testing BalloonSpaceTests.WindowTrackerSessionTests/testStopCancelsThreadBeforeItsRunLoopRegistration
+[97/109] Testing BalloonSpaceTests.WindowTrackerSessionTests/testSamplerDistinguishesExpiredPendingFailureAndConfirmedEmpty
+[98/109] Testing BalloonWorld2Tests.WorldContactRowReadbackTests/testChangingExternalWindowGeometryPreservesCrossRowsAndBodyDOFOffsets
+[99/109] Testing BalloonWorld2Tests.WorldContactRowReadbackTests/testEmptyWorldHasNoCrossContactRows
+[100/109] Testing BalloonWorld2Tests.WorldContactRowReadbackTests/testLayerFilterExcludesCrossRowsForNearbyBodies
+[101/109] Testing BalloonWorld2Tests.WorldContactRowReadbackTests/testNearbyBodiesProduceNonzeroCrossRowsAndMatchLegacyReadback
+[102/109] Testing BalloonWorld2Tests.WorldContactRowReadbackTests/testSingleBodyWindowAndGroundRowsAreNotCrossBodyRows
+[103/109] Testing BalloonSpaceTests.WindowTrackerSessionTests/testSuccessfulEmptyAXResultConfirmsDockRemovalAfterExpiredPending
+[104/109] Testing BalloonSpaceTests.WindowTrackerSessionTests/testPendingTimeoutKeepsEligibleDockWhileOrdinaryWindowUpdatesAndCGHideRemovesImmediately
+[105/109] Testing BalloonWorld2Tests.TrialEnergyOnlyTests/testProductContactTrajectoryMatchesEveryTrialFullAssemblyReference
+[106/109] Testing BalloonWorld2Tests.TrialEnergyOnlyTests/testContactFrictionGroundWallsAndHandRetainExactTrialEnergy
+[107/109] Testing BalloonWorld2Tests.StaticBoundaryBoundsTests/testShortEdgeCounterexampleAndUncertainScalesFallBack
+[108/109] Testing BalloonWorld2Tests.StaticBoundaryBoundsTests/testTopologySelfIntersectionMatchesOldLoop
+[109/109] Testing BalloonWorld2Tests.TrialEnergyOnlyTests/testAll53BacktrackingScalesKeepEnergyPredicateAndAcceptedSystemExact
+Test Suite 'Selected tests' started at 2026-09-30 23:25:31.072.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-30 23:25:31.074.
+Test Suite 'PreparedFrozenDampingTests' started at 2026-09-30 23:25:31.074.
+Test Case '-[BalloonWorld2Tests.PreparedFrozenDampingTests testNewHalfPiecePreparesNewStartButDoesNotFreezeResidualOrWeight]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/PreparedFrozenDampingTests.swift:113: error: -[BalloonWorld2Tests.PreparedFrozenDampingTests testNewHalfPiecePreparesNewStartButDoesNotFreezeResidualOrWeight] : XCTAssertNotEqual failed: ("[9223372036854775808, 4621819117588971518, 9223372036854775808, 13845191154443747326, 0, 0]") is equal to ("[9223372036854775808, 4621819117588971518, 9223372036854775808, 13845191154443747326, 0, 0]")
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/PreparedFrozenDampingTests.swift:129: error: -[BalloonWorld2Tests.PreparedFrozenDampingTests testNewHalfPiecePreparesNewStartButDoesNotFreezeResidualOrWeight] : XCTAssertNotEqual failed: ("0") is equal to ("0")
+Test Case '-[BalloonWorld2Tests.PreparedFrozenDampingTests testNewHalfPiecePreparesNewStartButDoesNotFreezeResidualOrWeight]' failed (0.457 seconds).
+Test Suite 'PreparedFrozenDampingTests' failed at 2026-09-30 23:25:31.531.
+	 Executed 1 test, with 2 failures (0 unexpected) in 0.457 (0.457) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' failed at 2026-09-30 23:25:31.531.
+	 Executed 1 test, with 2 failures (0 unexpected) in 0.457 (0.457) seconds
+Test Suite 'Selected tests' failed at 2026-09-30 23:25:31.531.
+	 Executed 1 test, with 2 failures (0 unexpected) in 0.457 (0.459) seconds
+
+Test Suite 'Selected tests' started at 2026-09-30 23:25:31.066.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-30 23:25:31.068.
+Test Suite 'PreparedFrozenDampingTests' started at 2026-09-30 23:25:31.068.
+Test Case '-[BalloonWorld2Tests.PreparedFrozenDampingTests testObjectiveLocalDampingIsNeverPreparedAndRetainsDynamicJacobians]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/PreparedFrozenDampingTests.swift:179: error: -[BalloonWorld2Tests.PreparedFrozenDampingTests testObjectiveLocalDampingIsNeverPreparedAndRetainsDynamicJacobians] : XCTAssertNotEqual failed: ("[9223372036854775808, 4622840728090454429, 9223372036854775808, 13846212764945230237, 0, 0]") is equal to ("[9223372036854775808, 4622840728090454429, 9223372036854775808, 13846212764945230237, 0, 0]")
+Test Case '-[BalloonWorld2Tests.PreparedFrozenDampingTests testObjectiveLocalDampingIsNeverPreparedAndRetainsDynamicJacobians]' failed (0.462 seconds).
+Test Suite 'PreparedFrozenDampingTests' failed at 2026-09-30 23:25:31.531.
+	 Executed 1 test, with 1 failure (0 unexpected) in 0.462 (0.463) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' failed at 2026-09-30 23:25:31.531.
+	 Executed 1 test, with 1 failure (0 unexpected) in 0.462 (0.463) seconds
+Test Suite 'Selected tests' failed at 2026-09-30 23:25:31.531.
+	 Executed 1 test, with 1 failure (0 unexpected) in 0.462 (0.465) seconds
+
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

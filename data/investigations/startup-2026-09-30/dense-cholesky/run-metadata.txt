@@ -1,0 +1,9 @@
+start_utc=2026-09-30T13:11:26Z
+source_head=955608d6356656a406f73a9c2e8a39c7d924ce54
+flags=VECLIB_MAXIMUM_THREADS=1; standalone swiftc; no SwiftPM
+prepare_exit=0
+swiftc_start_utc=2026-09-30T13:11:26Z
+swiftc_exit=1
+swiftc_end_utc=2026-09-30T13:11:26Z
+overall_exit=1
+end_utc=2026-09-30T13:11:26Z

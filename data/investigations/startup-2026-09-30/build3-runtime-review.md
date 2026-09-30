@@ -1,0 +1,39 @@
+# 2.0.0(3)原生节能切换与追踪生命周期审查
+
+本次只读源码及已有原生数据，未运行应用、编译、测试或UI操作。原始数据为build3-runtime/release-runtime-sample.json和build3-native-sample.txt，提取过程及结果为同目录build3-runtime-review.py、build3-runtime-review.json。不能用2.1并行性能替代2.0启动验收。
+
+## 数据确认
+
+12次采样均为955608d，Authority已发布、failure为空、slowDownFactor=1、气球ID持续为1到4，tick和simTime前进，没有此次采样中的reset证据。首末采样开始时间差约11.949秒，simTime增加2.884秒；命令顺序执行且取值时刻不同，该比例只作近似。物理单帧约7.98到91.43毫秒，前6次约73.51到91.43毫秒；它不是FPS。界面回调统计为10到60fps，不能当GPU呈现帧率。截图只是front透明表面，不足以判断气球是否存在或正常呈现。
+
+采样档位为idle、full、full、idle、full、full、idle、full、full、idle、full、idle，11个采样间隔可见8次档位变化。idle理由均为allQuiet，full均为无理由要求降级。至少这些采样点不是性能减速、Space隐藏或热压力直接要求切档。
+
+20:06:06开始的8秒sample晚于20:03的上述采样，不能把两个时间窗口当成同一现场。主线程6549个样本中6507个在正常事件等待，未显示tracker.stop/start锁等待占主要时间。物理线程5294个样本在定时等待，1250个样本在Candidate.step，采样期更接近idle运行。
+
+精确纠正线程解读：6546个WindowTracker样本、底部2个LSAuthDispatchQueue样本、1个sharedMemQ样本都属于同一个Thread_635582，合计6549。不同队列枝不是多个线程。本次sample没有orphan多线程并存的证据。
+
+## 确定源码路径
+
+AppDelegate以raw.windows数组整体Equatable及anyWindowMoving判断windowsChanged；WindowObstacle的Equatable包含previousFrame、velocity与数组顺序。因此只改变历史元数据或窗口顺序，也会清掉QuietMotionDetector的静止计时。这条路径确定存在，但目前原生数据未采集每次raw窗口变化，不能断言它就是本次切档原因。Detector还会因任一顶点位移速度、气量变化率或交互变为非静止；list仅有质心、fill等字段，不能据质心几乎没动就排除这些分支。
+
+full/idle每次档位真正变化都会在主线程tracker.stop再start，调捕获频率，并更新displayLink目标帧率。stop并不join追踪线程，但会同步取得lifecycleLock；新线程初始化在该锁内执行configureMode和首个refresh，主线程stop可能等待该查询。当前堆栈没有这类阻塞的支持证据，不能宣称它解释低FPS。
+
+正常单线程换档不会清previousFrames，也不会reset插值器。仅因换频并不会让所有窗口previousFrame=nil或自动成为新窗口。Facade确实会在previousFrame=nil、几何断点、半径或层变化时移除并重新insertWindow，后者会登记入场和requestSleepWake；静止窗口streamWindow在矩形完全相同时不调用requestSleepWake。需要真实输入差分才能判断是否发生了反复插入。
+
+## 确定生命周期竞态，尚未获得本次触发证据
+
+WindowTracker.start创建Thread并t.start；该线程之后才取得lifecycleLock、无条件登记runLoop并configureMode。若stop在旧线程登记runLoop之前到达，stopLocked只能取消当前已知runLoop并丢弃thread引用，不能阻止旧闭包随后登记自身。没有启动session代次检查，因此start、stop、start时旧启动可覆盖新runLoop或timer。这是可由时序复现的源码缺陷；现有sample不能证明它已发生。
+
+最小修复合同：每次start/stop使session代次变化，线程登记、定时callback和异步AX完成均核对自己的session。旧session不得安装或清理新session资源，不得发布到新历史。刷新历史必须保持单写者，不能只做入口guard后放任旧刷新跨stop与新刷新并发。初始化之后到进入CFRunLoopRun的空隙也要有界停止，可用最长0.1秒的CFRunLoopRunInMode循环核对session，避免主线程join。具体锁顺序须固定，不能把取消检查换成新的主线程死锁。
+
+可执行回归：用barrier卡住旧线程注册前，stop后start新session，再放旧线程继续，它不得配置或发布；卡住旧查询完成，切session后旧结果不得覆盖新previousFrames；stop发生在run入口前仍应有界结束；快速切换几十次后有效采样者最多1，stop后0。测试须记录真实线程session，不能按sample的队列枝计算线程数。
+
+## Dock缓存的独立可复现路径
+
+DockAXFrameSampler缓存有效期0.25秒，idle捕获为2Hz。可见Dock需要AX背景栏时，下一次0.5秒轮询必读到已过期缓存，该refresh先发布没有Dock的窗口表，AX完成再执行一次refresh恢复Dock。可制造窗口消失、再出现和Facade插入唤醒；full捕获较快则可保持缓存新鲜。这是确定的配置组合路径，与此前完成后刷新修复了首次采样饥饿是两回事。
+
+是否本次触发仍是推测：本次12采样与sample都没有逐帧Dock栏体、缓存年龄和窗口ID差分。需要在可见Dock现场对齐AX请求/完成、selectedBackgrounds、raw窗口表、allQuiet翻转，确认是否确有周期移除。修复不能把过期几何当新鲜，也不能虚构Dock背景或硬编码本机。若确认，低频请求中的过期状态应保留为待确认而非确定移除，并且只有新鲜CG与AX结合的结果可恢复为确定存在；实际隐藏仍应由当前CG不在屏或新鲜AX栏体在屏外及时确认。该生命周期和几何合同需另行审核，当前未改源码。
+
+## 下一步证据
+
+先用上述barrier验证生命周期竞态，再对同一运行窗口记录quietDetector重置原因、窗口顺序及几何差分、previousFrame是否nil、Dock缓存请求/完成状态和scene插入/stream分类。正常推理无需放宽物理门或把所有stalled当成功。核对单帧耗时在full时超出16.67毫秒预算的事实，切档修复并不能自动降低求解成本。此次样本至少确认运行持续推进，尚未确认启动与交互的呈现帧率已达到用户验收。

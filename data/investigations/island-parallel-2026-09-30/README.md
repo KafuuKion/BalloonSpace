@@ -1,12 +1,16 @@
 # 2.1独立接触岛有界并行
 
-## 当前Release验证状态（2026-09-30）
+## 最新2.1产品测量结果（2026-09-30）
+
+三条2.1测量命令均exit0，`VECLIB_MAXIMUM_THREADS=1`。round真实网格产品路径下，32帧预热后每组测120帧，共960行CSV；nearest-rank分位数由原始CSV重算，完整表格与状态门见[v2.1测量README](v2.1-product-measurement/README.md)及[重算JSON](v2.1-product-measurement/recomputed-summary.json)。独立4球p50为8.920ms(cap1)至4.705ms(cap4)，独立8球16.368ms至8.196ms；4球连接同一联合岛为16.735ms至16.821ms，没有并行收益。各配置轨迹等价，且worker上界只是预测，不证明实际线程占用。四球抓取链另以同一探针和设置比对16帧，cap1/cap4逐帧非计时状态、tick、世界时间、质心和轮廓完全相同；总step墙钟758.856/712.174ms、最大80.970/78.219ms。该小样本不是完整App或60fps验收。2.1源码已应用但尚未提交、打包，后续需完成正式包和实机性能核验。
+
+## 核心回归与候选实现状态（2026-09-30历史记录）
 
 当前轨迹版组合Release测试238项、1项跳过、0失败；静态边界框组合Release测试141项、1项跳过、0失败。独立600帧真实round接触trial参考A/B测试成功帧600、trial5906、lateAccept4、exhausted53为0，完整提交结果、diagnostics和particles逐位相同。[trial日志](trial-reference-600.log)。这条轨迹没有实际全拒绝53样本，53梯子仅由独立用例覆盖，不得写成轨迹中已实测该分支。
 
-布局缓存加energy-only的600帧既有Release二进制profile显示portable比Accelerate慢，App默认后端保持不变，详见`data/investigations/startup-2026-09-30/README.md`。static-bounds 600 profile正在运行，尚无结果可报告。产品用户偏好接线与Q65逐球休眠不在本轮通过门内，不得据这些组合测试宣称正式发布或60Hz性能达标。
+布局缓存加energy-only的600帧既有Release二进制profile显示portable比Accelerate慢，App默认后端保持不变，详见`data/investigations/startup-2026-09-30/README.md`。该历史记录写作时static-bounds 600 profile正在运行，尚无结果可报告。产品用户偏好接线与Q65逐球休眠不在本轮通过门内，不得据这些组合测试宣称正式发布或60Hz性能达标。
 
-日期：2026-09-30。输入基线：4ca579b。实现文件：Sources/BalloonWorld2/World.swift与BoundedIslandExecutor.swift；回归：Tests/BalloonWorld2Tests/IslandParallelismTests.swift。构建与测试由主执行者统一执行，本记录尚无已执行的测试或性能结果。
+日期：2026-09-30。输入基线：4ca579b。实现文件：Sources/BalloonWorld2/World.swift与BoundedIslandExecutor.swift；回归：Tests/BalloonWorld2Tests/IslandParallelismTests.swift。本段为实现与验证启动前的历史记录；当前Release结果见本文开头和`v2.1-product-measurement/`。
 
 ## 接口与执行边界
 
@@ -20,7 +24,7 @@ worker只计算完整IslandResult。join后按原groups顺序回收结果，首�
 
 新增测试覆盖参数边界、结果顺序和lane上界、5个独立岛在缓存关闭/1条/16条容量下连续4步的位置及速度逐位对照、单岛与2球联合岛串行路径、普通提前失败与产品partial候选及诊断逐项对照，以及并行join后运动岛接近冻结失败岛的静态几何复核。CPU计时字段具有调度依赖，不用于逐位比较。原有N4/F1-F4与全套物理门仍须通过，新增回归不替代原门。
 
-主执行者先运行swift test --filter IslandParallelismTests，再纳入统一测试和发布门。真实release性能必须分别记录独立岛与同岛场景，原始每帧耗时留本目录，至少有commit、开始/结束时间、worker设置、body与island数量及完成/中断状态。比较同一release构建、同一输入、同一诊断配置；报告中位数、99分位和最大值。没有release实测之前只能报告实现已提供并行执行，不能报告性能提升。
+本段为并行实现早期的验证计划；该套件和统一Release验证现已完成，最新回归入口及结果见项目地图。真实release性能必须分别记录独立岛与同岛场景，原始每帧耗时留本目录，至少有commit、开始/结束时间、worker设置、body与island数量及完成/中断状态。比较同一release构建、同一输入、同一诊断配置；报告中位数、99分位和最大值。没有release实测之前只能报告实现已提供并行执行，不能报告性能提升。
 
 剩余风险：Accelerate及portable后端的并发调用需由实际构建和逐位对照验证。单岛没有并行收益；整体分组、种子、合并复核与提交仍串行。既有clock()是进程CPU计时，并行情况下每岛cpuSeconds会包含其他worker的CPU时间，不能相加估计墙钟性能，release性能应使用外层单调墙钟计时。普通非partial路径可能提前失败，在parallel计算已完成的后序结果仅作为派生缓存活动，不进入任何诊断或状态提交。
 
@@ -34,7 +38,7 @@ worker只计算完整IslandResult。join后按原groups顺序回收结果，首�
 
 每场景依次串行及有界并行(最多4worker)，分别预热32帧，再测120帧，每帧1/60s并使用4个1/240s子步。比较全部152帧的完整World2FixedScene.Frame，内含身体位置/速度、气体、层级、时钟和F1-F4计数，不含墙钟或cpuSeconds。CSV逐帧追加墙钟耗时、根据构造预测的岛数与worker上界、trajectory_equal、分裂/冻结/恢复计数；summary在每个配置结束增量保存p50/p95/p99和最大值，最终completed=true。中断时CSV已写帧保留，summary的completed=false。运行未到达完整结果或发生轨迹差异时，不可报告性能验收通过。
 
-预计耗时取决于真实产品帧成本，8组配置共1216次场景帧(304个单球帧、608个4球帧、304个8球帧)。若场景平均帧耗时10至50ms，约12至61s，加首次release编译时间；该范围是估算，不是已测结果。同岛及单球对照应不报告并行加速承诺。输出均留本目录，文件名包含任务标识、开始时间和PID，每行附revision。当前尚未执行此测量。
+预计耗时取决于真实产品帧成本，8组配置共1216次场景帧(304个单球帧、608个4球帧、304个8球帧)。若场景平均帧耗时10至50ms，约12至61s，加首次release编译时间；该范围是估算，不是已测结果。同岛及单球对照应不报告并行加速承诺。以上为测量前的运行计划，实际执行结果见本文件开头的「最新2.1产品测量结果」及`v2.1-product-measurement/`。
 
 场景修订：使用automaticSeedDeferralEnabled=false，与App默认的非实验产品路径相同。全部场景的第1只球通过公开grabBegin/grabMove持续驱动，目标点相对初始皮面点作1Hz、振幅0.005m的横向正弦运动(峰峰值1cm)，避免只测静置零力场。该负载刻意保持轻量，独立8球也只有1只持续受手输入，不能据此代表8只同时重度受挤的性能。4只连接球的0.5m初始间距避免standard几何重叠。CSV与summary的岛数及worker数明确命名为constructed_island_count_prediction和predicted_worker_count_bound，它们来自放置和连接图，不是求解器实际观测计数。性能结论必须保持这一证据边界。
 

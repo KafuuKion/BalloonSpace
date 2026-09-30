@@ -1,0 +1,3 @@
+ad3cec30b3cfad17fa3fdd084becb30cc0bfe6052d2db95a6a2e725a6240c694  data/investigations/startup-2026-09-30/solver-fix-regression/source-at-start/Tests/BalloonWorld2Tests/AcceleratedSchurSolveTests.swift
+de4a07c561112c1420178aad0cabbd88e5db0168d47f24d0e348ad54af06e2aa  data/investigations/startup-2026-09-30/solver-fix-regression/source-at-start/Tests/BalloonWorld2Tests/WorldContactRowReadbackTests.swift
+0247b5c22bab9a268baf006ca8431c5ebee1f56262675ee7cbfa9508b83b2f8f  data/investigations/startup-2026-09-30/solver-fix-regression/source-at-start/Tests/BalloonSpaceTests/WindowTrackerSessionTests.swift

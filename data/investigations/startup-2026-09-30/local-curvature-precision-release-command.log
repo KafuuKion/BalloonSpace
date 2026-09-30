@@ -1,0 +1,1471 @@
+build_start_utc=2026-09-30T14:27:24Z
+[0/1] Planning build
+Building for production...
+[0/8] Write sources
+[2/8] Write swift-version--58304C5D6DBC2206.txt
+[4/6] Compiling BalloonWorld2 BoundedIslandExecutor.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonWorld2/Kernel.swift:3858:17: warning: 'dpotrf_' was deprecated in macOS 13.3: The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [#DeprecatedDeclaration]
+3856 |         var info: __CLPK_integer = 0
+3857 |         factor.withUnsafeMutableBufferPointer { buffer in
+3858 |             _ = dpotrf_(&triangle, &dimension, buffer.baseAddress!, &leadingDimension, &info)
+     |                 `- warning: 'dpotrf_' was deprecated in macOS 13.3: The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [#DeprecatedDeclaration]
+3859 |         }
+3860 |         guard info == 0, (0..<count).allSatisfy({
+
+~/Documents/Dev/BalloonSpace/Sources/BalloonWorld2/Kernel.swift:3869:21: warning: 'dpotrs_' was deprecated in macOS 13.3: The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [#DeprecatedDeclaration]
+3867 |         factor.withUnsafeMutableBufferPointer { factorBuffer in
+3868 |             solution.withUnsafeMutableBufferPointer { solutionBuffer in
+3869 |                 _ = dpotrs_(&triangle, &dimension, &rightHandSideCount, factorBuffer.baseAddress!,
+     |                     `- warning: 'dpotrs_' was deprecated in macOS 13.3: The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [#DeprecatedDeclaration]
+3870 |                             &leadingDimension, solutionBuffer.baseAddress!, &solutionLeadingDimension, &info)
+3871 |             }
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+[4/7] Write Objects.LinkFileList
+[5/8] Linking BalloonSpace
+[7/9] Compiling BalloonSpaceTests AppIconRenderTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:223:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+221 |         func fire(_ title: String) {
+222 |             let it = try! XCTUnwrap(colour.items.first { $0.title == title })
+223 |             it.target?.perform(it.action, with: it)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+224 |         }
+225 |         fire("玛瑙")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:273:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+271 |         XCTAssertEqual(slider.doubleValue, 67)
+272 |         slider.doubleValue = 32
+273 |         slider.target?.perform(try XCTUnwrap(slider.action), with: slider)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+274 |         guard case let .setNeckSoftnessOverride(id, value)? = sent.last else {
+275 |             return XCTFail("应发逐球颈部柔软度命令")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:280:23: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+278 |         XCTAssertEqual(value, 32)
+279 |         let reset = try XCTUnwrap(sub.items.first { $0.title == "使用默认值" })
+280 |         reset.target?.perform(try XCTUnwrap(reset.action), with: reset)
+    |                       `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+281 |         guard case let .setNeckSoftnessOverride(resetID, resetValue)? = sent.last else {
+282 |             return XCTFail("应发恢复默认命令")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:527:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+525 |         XCTAssertEqual(firstLeafTitle, "随机气球", "「随机」要放二级菜单第一位（需求方2026-09-18第12条）")
+526 |         let randomBalloon = try XCTUnwrap(sub.items.first { $0.title == "随机气球" })
+527 |         randomBalloon.target?.perform(try XCTUnwrap(randomBalloon.action), with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+528 |         guard case let .addBalloon(shape, _, _, count)? = sent.last else { return XCTFail("点二级第一项应当新增气球") }
+529 |         XCTAssertTrue([.round, .heart].contains(shape), "随机类型只能从可用类型里出")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:538:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+536 |         let randomColour = try XCTUnwrap(roundSub.items.first)
+537 |         XCTAssertEqual(randomColour.title, "随机颜色", "形状二级第一项是随机颜色")
+538 |         randomColour.target?.perform(try XCTUnwrap(randomColour.action), with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+539 |         guard case let .addBalloon(fixed, _, _, _)? = sent.last else { return XCTFail("点形状二级第一项应当新增该类型") }
+540 |         XCTAssertEqual(fixed, .round)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:554:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+552 |         let heart = try XCTUnwrap(add.submenu?.items.first { $0.title == "心形" })
+553 |         let randomColour = try XCTUnwrap(heart.submenu?.items.first { $0.title == "随机颜色" })
+554 |         randomColour.target?.perform(try XCTUnwrap(randomColour.action), with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+555 |         XCTAssertEqual(resolvedFor, [.heart])
+556 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:702:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+700 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+701 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+702 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+703 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+704 |         XCTAssertEqual(decor, expectedDecor)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:720:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+718 |         let round = try! XCTUnwrap(add.items.first { $0.title == "圆形" }?.submenu)
+719 |         let randomColour = try! XCTUnwrap(round.items.first { $0.title == "随机颜色" })
+720 |         randomColour.target?.perform(randomColour.action, with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+721 |         XCTAssertEqual(resolvedFor, [.round])
+722 |         guard case let .addBalloon(shape, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:734:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+732 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+733 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+734 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+735 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+736 |         XCTAssertEqual(decor, .none)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:786:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+784 |         XCTAssertEqual(back.state, .off)
+785 | 
+786 |         back.target?.perform(back.action, with: back)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+787 |         guard case let .setDecor(id, _)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+788 |         XCTAssertEqual(id, 1)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:811:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+809 |         let sub = try! XCTUnwrap(menu.items.first { $0.title == "图案" }?.submenu)
+810 |         let random = try! XCTUnwrap(sub.items.first { $0.title == "随机换一组" })
+811 |         random.target?.perform(random.action, with: random)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+812 |         XCTAssertEqual(capturedSelection, config.selection, "「随机换一组」应沿用配置本身的生成策略")
+813 |         guard case let .setDecor(_, decor)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:818:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+816 |         sent.removeAll()
+817 |         let none = try! XCTUnwrap(sub.items.first { $0.title == "无图案" })
+818 |         none.target?.perform(none.action, with: none)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+819 |         guard case let .setDecor(_, decor2)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+820 |         XCTAssertEqual(decor2, .none)
+[8/10] Compiling BalloonWorld2Tests AcceleratedSchurSolveTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:627:13: warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 625 |                  y: s * point.x + c * point.y + 0.1)
+ 626 |         }
+ 627 |         var world = try World(bodies: [posed], configuration: WorldConfiguration(boundaryDrag: .decision270))
+     |             `- warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 628 |         guard let recovered = world.recoveryPose(body: 0) else { return XCTFail("missing rigidly posed reference") }
+ 629 |         XCTAssertEqual(recovered.count, posed.state.positions.count)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldProductWallReadingsTests.swift:15:13: warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+13 |         let outline = kernel.state.positions.prefix(asset.vertexCount)
+14 |         let left = outline.map(\.x).min()!
+15 |         let right = outline.map(\.x).max()!
+   |             `- warning: initialization of immutable value 'right' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+16 |         let gap = SelfContactBarrier.activationDistance * 0.5
+17 |         var settings = PhysicsSettings()
+[8/10] Write Objects.LinkFileList
+[9/10] Linking BalloonSpacePackageTests
+Build complete! (66.58s)
+build_exit=0
+build_end_utc=2026-09-30T14:28:31Z
+targeted_start_utc=2026-09-30T14:28:31Z
+[0/1] Planning build
+[1/101] Testing BalloonWorld2Tests.AcceleratedSchurSolveTests/testPredictionPublishesCompleteGradientWhenResidualCheckIsDisabled
+[2/101] Testing BalloonSpaceTests.ClickThroughLayerTests/testBehindBalloonNeverTakesVisibleDockBackgroundClickEvenWhenObstacleFilterIsOff
+[3/101] Testing BalloonSpaceTests.ClickThroughLayerTests/testAllBalloonLayersYieldNewClicksToVisibleAndHiddenDock
+[4/101] Testing BalloonWorld2Tests.AcceleratedSchurSolveTests/testDuplicateEqualityAndIndefiniteBaseAreRejected
+[5/101] Testing BalloonWorld2Tests.AcceleratedSchurSolveTests/testNearlyDependentButIndependentEqualitiesRemainSolvable
+[6/101] Testing BalloonWorld2Tests.AcceleratedSchurSolveTests/testMixed331RowsAndIndependentEqualityKKT
+[7/101] Testing BalloonWorld2Tests.AcceleratedSchurSolveTests/testInvalidCurvatureAndNonfiniteRightHandSidesAreRejected
+[8/101] Testing BalloonWorld2Tests.AcceleratedSchurSolveTests/test331OverlappingRowsAgainstCompletePrimalOracle
+[9/101] Testing BalloonWorld2Tests.AcceleratedSchurSolveTests/test331RowsWithTwelveDecadesOfPositiveCurvature
+[10/101] Testing BalloonSpaceTests.ClickThroughLayerTests/testEmptyWindowTableDoesNotBlockCapture
+[11/101] Testing BalloonSpaceTests.ClickThroughLayerTests/testDockProtectionRetainsAnAlreadyStartedGesture
+[12/101] Testing BalloonSpaceTests.ClickThroughLayerTests/testDockProtectionOnSecondaryScreenWithNegativeOrigin
+[13/101] Testing BalloonSpaceTests.ClickThroughLayerTests/testBehindLayerBalloonOutsideAnyWindowStillCaptures
+[14/101] Testing BalloonSpaceTests.ClickThroughLayerTests/testBehindLayerBalloonUnderWindowKeepsAllSurfacesTransparent
+[15/101] Testing BalloonSpaceTests.ClickThroughLayerTests/testLeftAndRightDockTriggerEdges
+[16/101] Testing BalloonSpaceTests.ClickThroughLayerTests/testGestureInProgressStillCapturesEvenBehindAWindow
+[17/101] Testing BalloonSpaceTests.ClickThroughLayerTests/testHiddenDockTriggerEdgeStillPassesThrough
+[18/101] Testing BalloonSpaceTests.ClickThroughLayerTests/testFrontAndNormalLayerBalloonsAreUnaffectedByWindows
+[19/101] Testing BalloonSpaceTests.DockGeometryTests/testFullScreenAppFilterPreservesConfirmedDockBarFromFullScreenContainer
+[20/101] Testing BalloonSpaceTests.ClickThroughLayerTests/testTopmostPrefersFrontLayerAtTheSamePoint
+[21/101] Testing BalloonSpaceTests.ClickThroughLayerTests/testNonNormalLayerWindowDoesNotBlockCapture
+[22/101] Testing BalloonSpaceTests.ClickThroughLayerTests/testSurfaceOnAnotherScreenStaysTransparent
+[23/101] Testing BalloonSpaceTests.ClickThroughLayerTests/testNoBalloonUnderCursorKeepsEverythingTransparent
+[24/101] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXBindingRejectsDistinctListBackgroundsForOneCGID
+[25/101] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXBindingRejectsAmbiguousCGIDsAndNonDockContainerNames
+[26/101] Testing BalloonSpaceTests.DockGeometryTests/testHiddenOrUnrelatedDockWindowsAreNotObstacles
+[27/101] Testing BalloonSpaceTests.DockGeometryTests/testInvalidGeometryIsIgnored
+[28/101] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXListRejectsClippedVisibleBackgroundWithoutOneContainingCGContainer
+[29/101] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXListBindsClippedVisibleBackgroundAcrossSizesAndEdges
+[30/101] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXListFrameUsesRealOnscreenCGContainerIDInsteadOfFullScreenBounds
+[31/101] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXCacheCannotCreateHiddenOrUnownedDockObstacle
+[32/101] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXListCanBindVisiblePartOnNegativeCoordinateDisplay
+[33/101] Testing BalloonSpaceTests.DockGeometryTests/testNativeCGDockCoordinatesConvertForNegativeAndUpperScreens
+[34/101] Testing BalloonSpaceTests.DockGeometryTests/testSideBackgroundsAndNativeCoordinates
+[35/101] Testing BalloonSpaceTests.DockGeometryTests/testSlidingBackgroundUsesOnlyVisiblePartOfNativeRect
+[36/101] Testing BalloonSpaceTests.DockGeometryTests/testNoScreenOrHiddenSliverDoesNotInventBackground
+[37/101] Testing BalloonSpaceTests.InputRouterTests/testBackgroundClickClearsSelection
+[38/101] Testing BalloonSpaceTests.DockGeometryTests/testVisibleBottomBackgroundMatchesCorrectScreen
+[39/101] Testing BalloonSpaceTests.InputRouterTests/testBackgroundClickWithoutSelectionSendsNothing
+[40/101] Testing BalloonSpaceTests.InputRouterTests/testBackgroundClickIgnoredOnBalloonOrDuringGesture
+[41/101] Testing BalloonSpaceTests.DockGeometryTests/testTriggerBandsFollowEachScreenAndEdge
+[42/101] Testing BalloonSpaceTests.InputRouterTests/testLeftClickOnSelectedBalloonKeepsSelection
+[43/101] Testing BalloonSpaceTests.InputRouterTests/testLeftClickPathIsUnchanged
+[44/101] Testing BalloonSpaceTests.InputRouterTests/testLeftClickOnUnselectedBalloonClearsSelection
+[45/101] Testing BalloonSpaceTests.InputRouterTests/testLeftClickDuringMarqueeStillHidesTheRect
+[46/101] Testing BalloonSpaceTests.InputRouterTests/testRightPressOnUnselectedBalloonSelectsItImmediately
+[47/101] Testing BalloonSpaceTests.InputRouterTests/testRightDragFromBalloonBecomesMarquee
+[48/101] Testing BalloonSpaceTests.InputRouterTests/testRightPressOnSelectedBalloonKeepsTheWholeSelection
+[49/101] Testing BalloonSpaceTests.InputRouterTests/testRightDragStillBecomesMarqueeAfterTheImmediateSelection
+[50/101] Testing BalloonSpaceTests.InputRouterTests/testRightClickNeverClearsSelection
+[51/101] Testing BalloonSpaceTests.InputRouterTests/testRightClickWithoutDragOpensMenu
+[52/101] Testing BalloonSpaceTests.InputRouterTests/testNewRightPressEndsPreviousLeftWorldHoldBeforeOpeningMenu
+[53/101] Testing BalloonSpaceTests.InputRouterTests/testReconcileHidesAnOrphanedRect
+[54/101] Testing BalloonSpaceTests.InputRouterTests/testRightClickOnRetreatedBalloonDoesNotSendGrabBegin
+[55/101] Testing BalloonSpaceTests.InputRouterTests/testRightPressWithNothingSelectedStillSelects
+[56/101] Testing BalloonWorld2Tests.LocalCurvatureSparseSolveTests/testArithmeticPrecisionGuardKeepsRotatedHighCurvatureSolvable
+[57/101] Testing BalloonSpaceTests.InputRouterTests/testStaleMenuCloseDoesNotKillTheNextMarquee
+[58/101] Testing BalloonSpaceTests.InputRouterTests/testTinyJitterStillOpensMenu
+[59/101] Testing BalloonWorld2Tests.LocalCurvatureSparseSolveTests/testRepeatedDOFIsAnEntireSchurRowAndAccumulatesItsJacobian
+[60/101] Testing BalloonWorld2Tests.SchurForceBalanceTests/testBalancedLargeForcesPreserveSmallCompleteGradient
+[61/101] Testing BalloonWorld2Tests.LocalCurvatureSparseSolveTests/testFoldableInvalidCurvatureAndIndefiniteBaseStillReject
+[62/101] Testing BalloonWorld2Tests.LocalCurvatureSparseSolveTests/testRotatedHighCurvatureWithLargeOpposingForcesUsesCompleteGradient
+[63/101] Testing BalloonWorld2Tests.LocalCurvatureSparseSolveTests/testUnsortedFullSupportAndOneMissingSlotWithInterleavedEqualities
+[64/101] Testing BalloonWorld2Tests.SchurForceBalanceTests/testHigherCurvatureRetainsAtLeastSevenSignificantDigits
+[65/101] Testing BalloonWorld2Tests.SchurForceBalanceTests/testMixedOrdinaryAndEqualityRowsMatchIndependentKKTOracle
+[66/101] Testing BalloonWorld2Tests.StaticBoundaryBoundsTests/testNearToleranceEndpointAndTransverseCasesMatchOldLoop
+[67/101] Testing BalloonWorld2Tests.StaticBoundaryBoundsTests/testHoleRingOffsetsMatchOldLoop
+[68/101] Testing BalloonWorld2Tests.StaticBoundaryBoundsTests/testRandomRingPairsAndPairFiltersMatchOldLoop
+[69/101] Testing BalloonWorld2Tests.TrialEnergyOnlyTests/testContactFrictionGroundWallsAndHandRetainExactTrialEnergy
+[70/101] Testing BalloonWorld2Tests.WindowContactRenderGeometryTests/testLegacyDefaultKeepsItsSingleContactProjection
+[71/101] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testFullScreenDetectionMatchesEachScreenSize
+[72/101] Testing BalloonWorld2Tests.WindowContactRenderGeometryTests/testNormalWorldStillSolvesTheWholeWindowSideBeforeRendering
+[73/101] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testInsetIsAppliedBeforeTheFlipAndStaysSymmetric
+[74/101] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testMainScreenTopFallsBackToTheScreenContainingTheOrigin
+[75/101] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testMainScreenTopIsTheMainScreenHeightInEveryLayout
+[76/101] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testVelocityHistoryResetAvoidsFakeSpeedAfterLayoutChange
+[77/101] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testWindowLifecycleClassificationDoesNotInferCloseOrMinimizeFromOnscreenAbsence
+[78/101] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testWindowOnMainScreenStaysInsideMainRegionHorizontal
+[79/101] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testWindowOnMainScreenStaysInsideMainRegionVerticalMainBottom
+[80/101] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testWindowOnMainScreenStaysInsideMainRegionVerticalMainTop
+[81/101] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testWindowOnSecondaryScreenLandsAboveMainRegion
+[82/101] Testing BalloonSpaceTests.WindowTrackerSessionTests/testCancelledQueryCannotPublishOrPolluteReplacementHistory
+[83/101] Testing BalloonSpaceTests.WindowTrackerSessionTests/testDegradedDockRetentionRequiresCurrentIdentityContainerAndScreen
+[84/101] Testing BalloonSpaceTests.WindowTrackerSessionTests/testRapidStartsLeaveOneCurrentWorkerAndStopLeavesNone
+[85/101] Testing BalloonSpaceTests.WindowTrackerSessionTests/testSamplerDistinguishesExpiredPendingFailureAndConfirmedEmpty
+[86/101] Testing BalloonSpaceTests.WindowTrackerSessionTests/testStopBeforeRunEntryExitsWithoutLosingCancellation
+[87/101] Testing BalloonSpaceTests.WindowTrackerSessionTests/testStopCancelsThreadBeforeItsRunLoopRegistration
+[88/101] Testing BalloonSpaceTests.WindowTrackerSessionTests/testPendingTimeoutKeepsEligibleDockWhileOrdinaryWindowUpdatesAndCGHideRemovesImmediately
+[89/101] Testing BalloonSpaceTests.WindowTrackerSessionTests/testSuccessfulEmptyAXResultConfirmsDockRemovalAfterExpiredPending
+[90/101] Testing BalloonWorld2Tests.WorldContactRowReadbackTests/testChangingExternalWindowGeometryPreservesCrossRowsAndBodyDOFOffsets
+[91/101] Testing BalloonWorld2Tests.WorldContactRowReadbackTests/testEmptyWorldHasNoCrossContactRows
+[92/101] Testing BalloonWorld2Tests.WorldContactRowReadbackTests/testLayerFilterExcludesCrossRowsForNearbyBodies
+[93/101] Testing BalloonWorld2Tests.WorldContactRowReadbackTests/testNearbyBodiesProduceNonzeroCrossRowsAndMatchLegacyReadback
+[94/101] Testing BalloonWorld2Tests.WorldContactRowReadbackTests/testSingleBodyWindowAndGroundRowsAreNotCrossBodyRows
+[95/101] Testing BalloonWorld2Tests.TrialEnergyOnlyTests/testEveryProductMeshTrialUsesIdenticalScalarEnergy
+[96/101] Testing BalloonWorld2Tests.WindowContactRenderGeometryTests/testAcceptedBunnyAndHeartGeometryIgnoresNewWindowSinglePointProjection
+[97/101] Testing BalloonWorld2Tests.TrialEnergyOnlyTests/testProductContactTrajectoryMatchesEveryTrialFullAssemblyReference
+[98/101] Testing BalloonWorld2Tests.StaticBoundaryBoundsTests/testTopologySelfIntersectionMatchesOldLoop
+[99/101] Testing BalloonWorld2Tests.StaticBoundaryBoundsTests/testShortEdgeCounterexampleAndUncertainScalesFallBack
+[100/101] Testing BalloonWorld2Tests.TrialEnergyOnlyTests/testAll53BacktrackingScalesKeepEnergyPredicateAndAcceptedSystemExact
+[101/101] Testing BalloonWorld2Tests.StaticBoundaryBoundsTests/testOrdinarySeparatedMeshActuallyFiltersAndTouchingDoesNot
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
+targeted_exit=0
+targeted_end_utc=2026-09-30T14:28:41Z
+parallel_start_utc=2026-09-30T14:28:41Z
+[1/1089] Testing BalloonSpaceTests.AppIconRenderTests/testAlphaMaskIsOpaqueGrayscale
+[2/1089] Testing BalloonWorld2Tests.AcceleratedSchurSolveTests/test331RowsWithTwelveDecadesOfPositiveCurvature
+[3/1089] Testing BalloonSpaceTests.AppIconRenderTests/testRenderIconProducesTransparentBalloonLayer
+[4/1089] Testing BalloonWorld2Tests.AcceleratedSchurSolveTests/testInvalidCurvatureAndNonfiniteRightHandSidesAreRejected
+[5/1089] Testing BalloonWorld2Tests.AcceleratedSchurSolveTests/testNearlyDependentButIndependentEqualitiesRemainSolvable
+[6/1089] Testing BalloonWorld2Tests.AcceleratedSchurSolveTests/testPredictionPublishesCompleteGradientWhenResidualCheckIsDisabled
+[7/1089] Testing BalloonWorld2Tests.AcceleratedSchurSolveTests/test331OverlappingRowsAgainstCompletePrimalOracle
+[8/1089] Testing BalloonWorld2Tests.AcceleratedSchurSolveTests/testMixed331RowsAndIndependentEqualityKKT
+[9/1089] Testing BalloonWorld2Tests.AcceleratedSchurSolveTests/testDuplicateEqualityAndIndefiniteBaseAreRejected
+[10/1089] Testing BalloonMeshKitTests.AssetRuntimeTests/testStretchedThroatsGrowPastStandardAtMaxInflation
+[11/1089] Testing BalloonCoreTests.AttachmentTests/testDisconnectCoversEverySelectedBalloonAndBothBandEnds
+[12/1089] Testing BalloonCoreTests.AttachmentTests/testDisconnectOnlyRemovesRequestedKinds
+[13/1089] Testing BalloonCoreTests.AttachmentTests/testRubberBandIsUnilateralAndConservesMomentum
+[14/1089] Testing BalloonCoreTests.AttachmentTests/testRopeDoesNotMoveTheBalloons
+[15/1089] Testing BalloonCoreTests.AttachmentTests/testRopeSagsAndDeepensWithSlack
+[16/1089] Testing BalloonCoreTests.AttachmentTests/testSharedNozzleNodeMergesKnotsAndConservesMass
+[17/1089] Testing BalloonSpaceTests.B17FrameCostBreakdownTests/testBoundingBoxKeyPathVersusSingleLoop
+[18/1089] Testing BalloonSpaceTests.B17FrameCostBreakdownTests/testAttachmentTrafficCostOfSplittingMainTarget
+[19/1089] Testing BalloonSpaceTests.B17FrameCostBreakdownTests/testProbeMedianStabilityAcrossRepeats
+[20/1089] Testing BalloonSpaceTests.B17FrameCostBreakdownTests/testSelectedVersusUnselectedFrameCost
+[21/1089] Testing BalloonSpaceTests.B17FrameCostBreakdownTests/testSelectedFrameCostDoesNotGrowOverLongRun
+[22/1089] Testing BalloonWorld2Tests.BalloonSleepTests/testDisabledSleepKeepsFullAwakeTrajectoryBitwise
+[23/1089] Testing BalloonWorld2Tests.BalloonSleepTests/testConnectedRealBodiesEnterTogetherAndAnInputWakesBoth
+[24/1089] Testing BalloonWorld2Tests.BalloonSleepTests/testFailedSegmentDoesNotCommitWakeOrQuietTimer
+[25/1089] Testing BalloonWorld2Tests.BalloonSleepTests/testPassiveTiedNozzleReadingDoesNotBlockSleepButEveryGasTransferDoes
+[26/1089] Testing BalloonWorld2Tests.BalloonSleepTests/testProductBridgeConsumesSleepSettingAndGasInputWakes
+[27/1089] Testing BalloonWorld2Tests.BalloonSleepTests/testProductStaticWindowHistoryAccumulatesQuietTimeAndNewAppearanceWakes
+[28/1089] Testing BalloonWorld2Tests.BalloonSleepTests/testApproachingAwakeBodyWakesSleepingGeometryBeforeContactCommit
+[29/1089] Testing BalloonWorld2Tests.BalloonSleepTests/testRealMeshSleepsWithoutRemovingGeometryMassOrSolverConnections
+[30/1089] Testing BalloonWorld2Tests.BalloonSleepTests/testRejectedCoreCommandsDoNotWakeAnOtherwiseSleepingBody
+[31/1089] Testing BalloonWorld2Tests.BalloonSleepTests/testStationaryWindowStreamPreservesSleepButMovingWindowWakes
+[32/1089] Testing BalloonSpaceTests.BirthWorkStateTests/testBackendQueuePersistsAcrossEmptyPublicationAndRejectedNewBirthClearsInFlight
+[33/1089] Testing BalloonWorld2Tests.BalloonSleepTests/testSleepEntryKineticLossIsExactlyTheRemovedAwakeEnergyOnce
+[34/1089] Testing BalloonSpaceTests.BirthWorkStateTests/testBirthOwnershipPersistsFromDeferredThroughDrainUntilPublication
+[35/1089] Testing BalloonSpaceTests.ClickThroughLayerTests/testAllBalloonLayersYieldNewClicksToVisibleAndHiddenDock
+[36/1089] Testing BalloonSpaceTests.ClickThroughLayerTests/testBehindBalloonNeverTakesVisibleDockBackgroundClickEvenWhenObstacleFilterIsOff
+[37/1089] Testing BalloonSpaceTests.ClickThroughLayerTests/testBehindLayerBalloonOutsideAnyWindowStillCaptures
+[38/1089] Testing BalloonSpaceTests.ClickThroughLayerTests/testBehindLayerBalloonUnderWindowKeepsAllSurfacesTransparent
+[39/1089] Testing BalloonSpaceTests.ClickThroughLayerTests/testDockProtectionOnSecondaryScreenWithNegativeOrigin
+[40/1089] Testing BalloonSpaceTests.ClickThroughLayerTests/testDockProtectionRetainsAnAlreadyStartedGesture
+[41/1089] Testing BalloonSpaceTests.ClickThroughLayerTests/testEmptyWindowTableDoesNotBlockCapture
+[42/1089] Testing BalloonSpaceTests.ClickThroughLayerTests/testGestureInProgressStillCapturesEvenBehindAWindow
+[43/1089] Testing BalloonSpaceTests.ClickThroughLayerTests/testFrontAndNormalLayerBalloonsAreUnaffectedByWindows
+[44/1089] Testing BalloonSpaceTests.ClickThroughLayerTests/testLeftAndRightDockTriggerEdges
+[45/1089] Testing BalloonSpaceTests.ClickThroughLayerTests/testHiddenDockTriggerEdgeStillPassesThrough
+[46/1089] Testing BalloonSpaceTests.ClickThroughLayerTests/testNonNormalLayerWindowDoesNotBlockCapture
+[47/1089] Testing BalloonSpaceTests.ClickThroughLayerTests/testNoBalloonUnderCursorKeepsEverythingTransparent
+[48/1089] Testing BalloonSpaceTests.ClickThroughLayerTests/testSurfaceOnAnotherScreenStaysTransparent
+[49/1089] Testing BalloonSpaceTests.ClickThroughLayerTests/testTopmostPrefersFrontLayerAtTheSamePoint
+[50/1089] Testing BalloonCoreTests.CollapseResistanceTests/testDensePackOfComplexShapesDoesNotCollapse
+[51/1089] Testing BalloonCoreTests.CollapseResistanceTests/testHeadOnCollisionDoesNotCollapse
+[52/1089] Testing BalloonWorld2Tests.BalloonSleepTests/testSleepingAndWakeCommitsMatchBoundedParallelWorkersBitwise
+[53/1089] Testing BalloonSpaceTests.ConnectionBandTests/testAlphaScaleIsApplied
+[54/1089] Testing BalloonSpaceTests.ConnectionBandTests/testBandIsCentredWithMitreCorner
+[55/1089] Testing BalloonSpaceTests.ConnectionBandTests/testGradientParameterFollowsArcLength
+[56/1089] Testing BalloonSpaceTests.ConnectionBandTests/testVertexCount
+[57/1089] Testing BalloonSpaceTests.ConnectionRestorationTests/testLegacySavedConnectionWithoutNewFieldsStillRestores
+[58/1089] Testing BalloonCoreTests.CollapseResistanceTests/testSqueezeThenReleasePushesApart
+[59/1089] Testing BalloonCoreTests.CollapseResistanceTests/testWindowSweepDoesNotCollapse
+[60/1089] Testing BalloonCoreTests.ContactTests/testDifferentLayersDoNotContact
+[61/1089] Testing BalloonSpaceTests.ConnectionRestorationTests/testRestoreAfterIDsChangePreservesAllSupportedConnectionKinds
+[62/1089] Testing BalloonSpaceTests.ConnectionRestorationTests/testMissingWindowSkipsOnlyWindowConnection
+[63/1089] Testing BalloonCoreTests.ContactTests/testRoundedRectContactKeepsVerticesOutside
+[64/1089] Testing BalloonCoreTests.ContactTests/testSelfCollisionExcludesNeighbors
+[65/1089] Testing BalloonCoreTests.ContactTests/testHeadOnCollisionConservesMomentum
+[66/1089] Testing BalloonSpaceTests.ContextMenuTests/testAddBalloonForSpecificShapeUsesResolvedDecorForThatShape
+[67/1089] Testing BalloonSpaceTests.ContextMenuTests/testAddBalloonFromContextMenuUsesResolvedDecor
+[68/1089] Testing BalloonSpaceTests.ContextMenuTests/testAddBalloonDefaultsToNoDecorWithoutResolveDecorWired
+[69/1089] Testing BalloonSpaceTests.ContextMenuTests/testAutoInflateRenamesAndDisablesFullDeflate
+[70/1089] Testing BalloonSpaceTests.ContextMenuTests/testAddBalloonParentsAreNativeAndRandomIsFirstInSubmenu
+[71/1089] Testing BalloonSpaceTests.ContextMenuTests/testAddBalloonHasShapeThenColourThenPattern
+[72/1089] Testing BalloonSpaceTests.ContextMenuTests/testBothColourListsFollowTheInjectedColours
+[73/1089] Testing BalloonSpaceTests.ContextMenuTests/testConnectFansOutToTheWholeSelection
+[74/1089] Testing BalloonSpaceTests.ContextMenuTests/testClickingShapeSubmenuFirstItemUsesResolvedDecorForThatShape
+[75/1089] Testing BalloonSpaceTests.ContextMenuTests/testGatingAgreesWithObserveManualMoveReleaseAcrossTheThreshold
+[76/1089] Testing BalloonSpaceTests.ContextMenuTests/testGatingFollowsTheWorldThreshold
+[77/1089] Testing BalloonSpaceTests.ContextMenuTests/testDisconnectAllCoversWholeSelection
+[78/1089] Testing BalloonSpaceTests.ContextMenuTests/testItemsDisabledWithoutBalloon
+[79/1089] Testing BalloonSpaceTests.ContextMenuTests/testKeepItemIsCheckableAndTogglesBackToNormal
+[80/1089] Testing BalloonSpaceTests.ContextMenuTests/testLayerMoveIsTwoLevelAndSendsBothKindsOfCommand
+[81/1089] Testing BalloonSpaceTests.ContextMenuTests/testMoveOnceParentIsEnabledWhenAWindowCoversTheBalloon
+[82/1089] Testing BalloonSpaceTests.ContextMenuTests/testMenuItemsMatchRequirement
+[83/1089] Testing BalloonSpaceTests.ContextMenuTests/testMoveOnceLeafIsDisabledWhenNoWindowCoversTheBalloon
+[84/1089] Testing BalloonSpaceTests.ContextMenuTests/testMultiSelectAndConnectionGating
+[85/1089] Testing BalloonSpaceTests.ContextMenuTests/testNeckSoftnessEditsOnlyRightClickedBalloonAndCanReset
+[86/1089] Testing BalloonSpaceTests.ContextMenuTests/testMultiSelectEnabledWhenAnyBalloonIsCovered
+[87/1089] Testing BalloonSpaceTests.ContextMenuTests/testOnlyNormalLayerWindowsCount
+[88/1089] Testing BalloonSpaceTests.ContextMenuTests/testPatternChoiceOverridesThePresetPattern
+[89/1089] Testing BalloonSpaceTests.ContextMenuTests/testNozzleItemFlips
+[90/1089] Testing BalloonSpaceTests.ContextMenuTests/testPatternMenuExistsAndDisabledWithoutBalloon
+[91/1089] Testing BalloonSpaceTests.ContextMenuTests/testPatternMenuDepthMatchesColorMenu
+[92/1089] Testing BalloonSpaceTests.ContextMenuTests/testPatternMenuListsSlotsAndTogglingSendsSetDecor
+[93/1089] Testing BalloonSpaceTests.ContextMenuTests/testPatternMenuRandomReshuffleAndNoPatternActions
+[94/1089] Testing BalloonSpaceTests.ContextMenuTests/testPauseItemFlips
+[95/1089] Testing BalloonSpaceTests.ContextMenuTests/testRetreatDisabledCoversWholeSelectionAndIsDisabledWithoutBalloon
+[96/1089] Testing BalloonSpaceTests.ContextMenuTests/testSizeMultiplierEditsOnlyRightClickedBalloon
+[97/1089] Testing BalloonSpaceTests.ContextMenuTests/testRetreatedBalloonMenuReflectsTrueLayerAfterDecision182
+[98/1089] Testing BalloonSpaceTests.ContextMenuTests/testRetreatDisabledReflectsSnapshotAndToggles
+[99/1089] Testing BalloonSpaceTests.ContextMenuTests/testSubmenus
+[100/1089] Testing BalloonCoreTests.AttachmentTests/testGrabFollowsCursor
+[101/1089] Testing BalloonCoreTests.AttachmentTests/testPinHoldsHeliumBalloonWithoutLockingRotation
+[102/1089] Testing BalloonCoreTests.AttachmentTests/testKnotTiedThenAutoUntiesWhenEmpty
+[103/1089] Testing BalloonCoreTests.AttachmentTests/testKnotTipConstraintIsAvailableButOffByDefault
+[104/1089] Testing BalloonCoreTests.AttachmentTests/testConfirmedWindowRemovalDropsOnlyItsConnection
+[105/1089] Testing BalloonMeshKitTests.AssetRuntimeTests/testInflateDeflateSnapshotsAreContinuous
+[106/1089] Testing BalloonCoreTests.CoveredScreenTests/testCrushedBalloonComesBackWithoutTeleporting
+[107/1089] Testing BalloonCoreTests.CoveredScreenTests/testCheckingRetreatDisabledBringsARetreatedBalloonBack
+[108/1089] Testing BalloonCoreTests.CoveredScreenTests/testCrushedRetreatDoesNotOscillate
+[109/1089] Testing BalloonCoreTests.CoveredScreenTests/testSpawnFallsBackToTheLeastOverlappingSpot
+[110/1089] Testing BalloonSpaceTests.CustomGasTests/testAddCustomGasPicksAFreeName
+[111/1089] Testing BalloonSpaceTests.CustomGasTests/testClampingKeepsRowsAndFixesNumbers
+[112/1089] Testing BalloonCoreTests.CoveredScreenTests/testSetLayerRoundTripsThroughCodable
+[113/1089] Testing BalloonCoreTests.CoveredScreenTests/testSetLayerSticksAndIsNotUndoneByRetreat
+[114/1089] Testing BalloonSpaceTests.CustomGasTests/testCustomGasReachesTheCoreRegistry
+[115/1089] Testing BalloonSpaceTests.CustomGasTests/testDeletingAGasInUseIsRejected
+[116/1089] Testing BalloonSpaceTests.CustomGasTests/testDeletingTheAmbientMediumIsRejected
+[117/1089] Testing BalloonSpaceTests.CustomGasTests/testLegacySettingsFileIsUnchanged
+[118/1089] Testing BalloonSpaceTests.CustomGasTests/testLegacyWorldFileIsUnchanged
+[119/1089] Testing BalloonSpaceTests.CustomGasTests/testIPCGasCommandAcceptsACustomName
+[120/1089] Testing BalloonSpaceTests.CustomGasTests/testNameIssues
+[121/1089] Testing BalloonSpaceTests.CustomGasTests/testOverrideTableOnlyCarriesBuiltIns
+[122/1089] Testing BalloonSpaceTests.CustomGasTests/testWorldStateRoundTripWithACustomGas
+[123/1089] Testing BalloonCoreTests.DeflatedGrabTests/testGrabForceDoesNotChatterUnderSustainedSelfContact
+[124/1089] Testing BalloonCoreTests.DeflatedGrabTests/testDeflatedBalloonOnFloorFollowsTheCursor
+[125/1089] Testing BalloonCoreTests.DeflatedGrabTests/testStandardStatePolygonHasNoVertexLevelZigzag
+[126/1089] Testing BalloonCoreTests.DeflatedGrabTests/testTwoDeflatedBalloonsAreNotClassifiedAsWrapped
+[127/1089] Testing BalloonSpaceTests.DeflatedRenderSmoothingInvestigationTests/testFrozenSnapshotsAfterSmoothing
+[128/1089] Testing BalloonSpaceTests.DeflatedRenderSmoothingInvestigationTests/testRuntimeDeflatedBaselineForSevenShapes
+[129/1089] Testing BalloonSpaceTests.DeflatedRenderSmoothingTests/testNozzleAndContactVerticesStayFixed
+[130/1089] Testing BalloonSpaceTests.DeflatedRenderSmoothingTests/testStandardAndMaxStatesRemainUnchanged
+[131/1089] Testing BalloonSpaceTests.DeflatedRenderSmoothingTests/testTrebleProductionBoundaryNeedsAreaPreservingLowPass
+[132/1089] Testing BalloonCoreTests.DeflatedSilhouetteAliasingTests/testAttributionTableForAllShapesBothStates
+[133/1089] Testing BalloonSpaceTests.DieSensorNameFilterTests/testAcceptsDieSensorNames
+[134/1089] Testing BalloonSpaceTests.DieSensorNameFilterTests/testMatchingIsCaseInsensitive
+[135/1089] Testing BalloonSpaceTests.DieSensorNameFilterTests/testRejectsNonDieSensorNames
+[136/1089] Testing BalloonSpaceTests.DisplayReconfigurationTests/testCoalescerKeepsOnlyTheLastOfABurst
+[137/1089] Testing BalloonSpaceTests.DisplayReconfigurationTests/testConnectingExternalWithoutRecomputeShrinksBalloonsToACorner
+[138/1089] Testing BalloonSpaceTests.DisplayReconfigurationTests/testDiagnosticsFlagsScaleDriftAfterReconfiguration
+[139/1089] Testing BalloonSpaceTests.DisplayReconfigurationTests/testDiagnosticsReportsFrameLoopStallOnOtherwiseHealthyGeometry
+[140/1089] Testing BalloonSpaceTests.DisplayReconfigurationTests/testDisplayScaleMustBeRecomputedWhenMainScreenPhysicalWidthChanges
+[141/1089] Testing BalloonSpaceTests.DisplayReconfigurationTests/testFrameLoopStalledOnlyBelowFrozen
+[142/1089] Testing BalloonSpaceTests.DisplayReconfigurationTests/testMainRegionPicksTheScreenAtOrigin
+[143/1089] Testing BalloonSpaceTests.DisplayReconfigurationTests/testNeedsFallbackRestartCases
+[144/1089] Testing BalloonSpaceTests.DisplayReconfigurationTests/testRegionsEquivalentSkipsRedundantRemap
+[145/1089] Testing BalloonSpaceTests.DisplayReconfigurationTests/testRegionWidthInMetersIsIndependentOfTheScreenOnceScaleIsRecomputed
+[146/1089] Testing BalloonSpaceTests.DisplayReconfigurationTests/testRemapAcrossLayoutSequenceKeepsBalloonsInsideEveryStep
+[147/1089] Testing BalloonSpaceTests.DisplayReconfigurationTests/testRemapClampsAndSurvivesDegenerateInput
+[148/1089] Testing BalloonSpaceTests.DisplayReconfigurationTests/testRemapKeepsRelativePosition
+[149/1089] Testing BalloonSpaceTests.DisplayReconfigurationTests/testRemappedWorldKeepsEveryOtherField
+[150/1089] Testing BalloonSpaceTests.DisplayReconfigurationTests/testStaleContentsScaleAfterScaleChangeIsCaught
+[151/1089] Testing BalloonSpaceTests.DockGeometryTests/testFullScreenAppFilterPreservesConfirmedDockBarFromFullScreenContainer
+[152/1089] Testing BalloonSpaceTests.DockGeometryTests/testHiddenOrUnrelatedDockWindowsAreNotObstacles
+[153/1089] Testing BalloonSpaceTests.DockGeometryTests/testInvalidGeometryIsIgnored
+[154/1089] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXBindingRejectsAmbiguousCGIDsAndNonDockContainerNames
+[155/1089] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXBindingRejectsDistinctListBackgroundsForOneCGID
+[156/1089] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXCacheCannotCreateHiddenOrUnownedDockObstacle
+[157/1089] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXListBindsClippedVisibleBackgroundAcrossSizesAndEdges
+[158/1089] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXListCanBindVisiblePartOnNegativeCoordinateDisplay
+[159/1089] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXListFrameUsesRealOnscreenCGContainerIDInsteadOfFullScreenBounds
+[160/1089] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXListRejectsClippedVisibleBackgroundWithoutOneContainingCGContainer
+[161/1089] Testing BalloonSpaceTests.DockGeometryTests/testNativeCGDockCoordinatesConvertForNegativeAndUpperScreens
+[162/1089] Testing BalloonSpaceTests.DockGeometryTests/testNoScreenOrHiddenSliverDoesNotInventBackground
+[163/1089] Testing BalloonSpaceTests.DockGeometryTests/testSideBackgroundsAndNativeCoordinates
+[164/1089] Testing BalloonSpaceTests.DockGeometryTests/testSlidingBackgroundUsesOnlyVisiblePartOfNativeRect
+[165/1089] Testing BalloonSpaceTests.DockGeometryTests/testTriggerBandsFollowEachScreenAndEdge
+[166/1089] Testing BalloonSpaceTests.DockGeometryTests/testVisibleBottomBackgroundMatchesCorrectScreen
+[167/1089] Testing BalloonWorld2Tests.DockLayerObstacleTests/testDefaultWindowFlagAndStreamPreserveAllLayerPolicy
+[168/1089] Testing BalloonWorld2Tests.DockLayerObstacleTests/testFlagUpdateRestartsSameStableWindowWithoutDuplicatingID
+[169/1089] Testing BalloonCoreTests.DeflatedIdleStabilityTests/testDeflatedIdleStability
+[170/1089] Testing BalloonWorld2Tests.DockLayerObstacleTests/testRealRoundBehindAndFrontBallArePushedByExpandingDockWithoutCrossing
+[171/1089] Testing BalloonCoreTests.DragBrakeOrientationTests/testBrakeAcrossOrientations
+[172/1089] Testing BalloonCoreTests.DragBrakeOrientationTests/testRigidRotationMustNotChangeTheDeformationRisk
+[173/1089] Testing BalloonSpaceTests.EDRHighlightTests/testEDRLayerUsesNonLinearExtendedSRGB
+[174/1089] Testing BalloonSpaceTests.EDRHighlightTests/testEDRTargetActuallyExceedsOneWhileSDRClamps
+[175/1089] Testing BalloonSpaceTests.EDRHighlightTests/testEDRAndSDRPixelsAgreeBelowOneWhileHighlightsSurvive
+[176/1089] Testing BalloonCoreTests.CoveredScreenTests/testSetLayerAppliesToEveryGivenBalloon
+[177/1089] Testing BalloonCoreTests.CoveredScreenTests/testExtremeCoverageStillRetreats
+[178/1089] Testing BalloonCoreTests.CoveredScreenTests/testLowCoverageSpawnIsUnchanged
+[179/1089] Testing BalloonCoreTests.CoveredScreenTests/testRetreatDisabledKeepsBalloonsInTheNormalLayer
+[180/1089] Testing BalloonCoreTests.CoveredScreenTests/testOrdinaryWindowCoverageSquashesButDoesNotRetreat
+[181/1089] Testing BalloonCoreTests.CoveredScreenTests/testNonStickyLayerMoveIsHandedBackWhenTheWindowLeaves
+[182/1089] Testing BalloonSpaceTests.EDRHighlightTests/testSDRTargetNeverSetsTheEDRFlag
+[183/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testConfirmedWindowRemovalDisconnectsOnlyThatBandAfterDeferredSubstep
+[184/1089] Testing BalloonSpaceTests.EDRHighlightTests/testPeakHighlightPerMaterialAtDefaultGain
+[185/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testEnvironmentPressureMediumAndGravityUseTheWorldTransition
+[186/1089] Testing BalloonCoreTests.DeflatedIdleStabilityTests/testDeflatedReinflateRecovery
+[187/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testExistingBalloonAccumulatesSelectedGasesAndDeflatesProportionally
+[188/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testExperimentalIslandCommitKeepsRealRoundSnapshotReadableDuringWindowIngress
+[189/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testExperimentalIslandCommitOptInAdvancesARealRoundWhileDefaultRemainsOff
+[190/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testExplicitConnectionCommandsReadCommittedEndpointsAndSharedNode
+[191/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testExplicitLayerWhileGrabbedCancelsTemporaryLayerRestoration
+[192/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testExperimentalIslandCommitKeepsSqueezedRealRoundSnapshotReadable
+[193/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testFixedSubstepRemainderCarriesOnlyFractionalTime
+[194/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testFiniteCursorInputsMatchUniformInflationFramesExactly
+[195/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testFrameTimeScalePauseAndInvalidMutationBatchAreAtomic
+[196/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testHeldInflationUsesCurrentSelectionOnAnExistingBalloon
+[197/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testI1MetadataCommandsAreAtomicAndSelectionSurvivesBodyCompaction
+[198/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testInflateHoldRejectionAndRemovalKeepTheGestureAtomic
+[199/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testInflateHoldUsesActualAdvancedTimeAndOneStableID
+[200/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testInvalidGrabBatchKeepsOriginalLayerAndDoesNotLeavePromotionRecord
+[201/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testInitiallyOverlappingBodiesAreExcludedAcrossLayers
+[202/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testManualOnceLayerReturnsWhenRetreatIsDisabled
+[203/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testLegacyFrameDisplacementMetadataUpdatesWithoutChangingWorldFrames
+[204/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testGlobalSoftnessAppliesToExistingAndNewWorld2Bodies
+[205/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testN2DiscontinuityAndPauseResumeReinsertAtCommittedBoundary
+[206/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testMixedGasRestoreKeepsMinorityAndFutureInflationSelection
+[207/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testN2WindowIDsSurviveRemovalCompactionAndStreaming
+[208/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testN1BirthQueueRemovalCompactionAndStableIDs
+[209/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testN3DisplayWallsUseCommittedFramesAndBoundaryMode
+[210/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testN3RemovingBodySurvivesUntilOutsideEveryDisplay
+[211/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testN3SoftDragTemporarilyExcludesDisplayWalls
+[212/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testN4FrameDiagnosticsUseCommittedStepAndDefaultToZeroWithoutAWorldStep
+[213/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testN4GasAndPressureInputWorkPartitionByBody
+[214/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testN4VariableMassRowsPartitionUniformAndPerParticlePaths
+[215/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testN5ProductReadingsSurviveDisabledSegmentDiagnostics
+[216/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testNearSameLayerBodiesProduceCrossContactRows
+[217/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testNormalLayerGrabCommandsCommitAndRelease
+[218/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testNeckPreferencesKeepBirthDefaultAcrossSettingsRestoreAndResizeWithoutPhysicalMapping
+[219/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testPerBodyGasCommandsUseStableIDsAndCommittedGas
+[220/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testPerBodyGasRejectionIsAtomicForUnknownCursorAndRemovingIDs
+[221/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testQ22FallbackUsesMinimumOverlapWhenNoWindowFreeCenterExists
+[222/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testQ22HalfBoxGridFindsNarrowClearCornerAfterRandomAttempts
+[223/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testQ22DisplayBirthAvoidsNormalWindowsAndIsReproducible
+[224/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testQ73PhysicalSizeKeepsCentroidVelocityAndStandardGasRatio
+[225/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testQ73WorldReplacementPreservesScheduledGasAndPerParticleMassPath
+[226/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testRenderSnapshotReadsPhysicalStretchRegionNozzleGasAndLayer
+[227/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testRestoreCommandPreservesLegacyGasSizeAndNextGasSelection
+[228/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testRuntimeGravityAndGasSettingsReachTheCommittedWorld
+[229/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testRetreatedGrabPromotesFrontMovesAndRestoresBehindWithoutExplicitLayer
+[230/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testPerBodyGasTargetsAndQ24AutoUntie
+[231/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testSeparatedSameLayerPairAdmitsAndLayerSwitchChangesFilter
+[232/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testSetGasAndSetNextGasUseStableIDsAndFutureBirths
+[233/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testSurfaceCursorPullRequiresCurrentGrabAndRejectsInvalidCommandsAtomically
+[234/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testSpeciesValidationAndFailedBatchDoNotChangeNextBirthGas
+[235/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testTerminationOnlyPreservesQueuedBirthsRemainderAndGasUntilNormalStep
+[236/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testTerminationOnlyRejectsNonEndsAndRollsBackValidatorFailure
+[237/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testWindowBandKeepsStableIdentityThroughCompactionAndTrackingGap
+[238/1089] Testing BalloonWorld2Tests.FixedSceneFrameTests/testZeroTimeStartupAndManualRetreatGrabKeepPromotionAtFirstPiece
+[239/1089] Testing BalloonCoreTests.FoldThroughTests/testFreeSpaceFoldStaysClean
+[240/1089] Testing BalloonCoreTests.FoldThroughTests/testWallFoldDoesNotSelfIntersect
+[241/1089] Testing BalloonCoreTests.FrameDisplacementCapTests/testCapNeverFallsBelowTheWindowsOwnTravel
+[242/1089] Testing BalloonSpaceTests.EDRMSAACoverageTests/testRawAlphaAtMatchingSDRandEDRSamplePoints
+[243/1089] Testing BalloonCoreTests.EarCaptureTests/testInflatedBalloonHittingBunnyEarStillSeparates
+[244/1089] Testing BalloonCoreTests.EarCaptureTests/testWrapCriterionIgnoresOrdinaryContact
+[245/1089] Testing BalloonCoreTests.EarCaptureTests/testDeflatedBalloonHittingBunnyEarSeparates
+[246/1089] Testing BalloonSpaceTests.EDRMSAACoverageTests/testFrozenShapesMeasureEDRCoverage
+[247/1089] Testing BalloonSpaceTests.EDRMSAACoverageTests/testOpaqueCoverageMetricRequiresMSAA
+[248/1089] Testing BalloonCoreTests.FrameDisplacementCapTests/testBuriedBalloonReturningToNormalDoesNotTeleport
+[249/1089] Testing BalloonCoreTests.FrameDisplacementCapTests/testClampLogIsBoundedAndSurfacedInSnapshot
+[250/1089] Testing BalloonCoreTests.FrameDisplacementCapTests/testWindowBurstTransportTeleportsWhenCapIsOff
+[251/1089] Testing BalloonCoreTests.FrameDisplacementCapTests/testWindowBurstTransportIsCapped
+[252/1089] Testing BalloonSpaceTests.FullscreenCornerAreaTests/testCornerAreaVersusBalloonSize
+[253/1089] Testing BalloonSpaceTests.FullscreenPauseEvaluatorTests/testBalloonCentroidInMenuBarStripPreventsQualification
+[254/1089] Testing BalloonSpaceTests.FullscreenPauseEvaluatorTests/testBalloonCentroidInsideVisibleFrameDoesNotPreventQualification
+[255/1089] Testing BalloonSpaceTests.FullscreenPauseEvaluatorTests/testBehindLayerBalloonDoesNotPreventQualification
+[256/1089] Testing BalloonSpaceTests.FullscreenPauseEvaluatorTests/testCoverageComfortablyAboveThresholdQualifies
+[257/1089] Testing BalloonSpaceTests.FullscreenPauseEvaluatorTests/testCoverageComfortablyBelowThresholdDoesNotQualify
+[258/1089] Testing BalloonSpaceTests.FullscreenPauseEvaluatorTests/testDegenerateScreenNeverQualifies
+[259/1089] Testing BalloonSpaceTests.FullscreenPauseEvaluatorTests/testDoesNotQualifyWhenNoWindowCoversEnough
+[260/1089] Testing BalloonSpaceTests.FullscreenPauseEvaluatorTests/testFrontLayerBalloonPreventsQualification
+[261/1089] Testing BalloonSpaceTests.FullscreenPauseEvaluatorTests/testNoNormalWindowsMeansNotQualified
+[262/1089] Testing BalloonSpaceTests.FullscreenPauseEvaluatorTests/testQualifiesWhenWindowFullyCoversFrameAndNoFrontBalloon
+[263/1089] Testing BalloonWorld2Tests.GProductParameterComparisonTests/testBalloonTugComparison
+[264/1089] Testing BalloonWorld2Tests.GProductParameterComparisonTests/testDiagnosticComparison
+[265/1089] Testing BalloonWorld2Tests.GProductParameterComparisonTests/testMovingPinComparison
+[266/1089] Testing BalloonWorld2Tests.GProductParameterComparisonTests/testMovingWindowHeliumComparison
+[267/1089] Testing BalloonCoreTests.GasNetworkTests/testAutoInflateStopsAtStandard
+[268/1089] Testing BalloonCoreTests.GasNetworkTests/testFlowConservesSpeciesAndTotal
+[269/1089] Testing BalloonCoreTests.GasNetworkTests/testLinearSolverMatchesKnownSolution
+[270/1089] Testing BalloonCoreTests.GasNetworkTests/testNozzleLeakProducesThrustOppositeToNozzleAxis
+[271/1089] Testing BalloonCoreTests.GasNetworkTests/testDumbbellThroughGasNetworkReproducesExperimentB
+[272/1089] Testing BalloonCoreTests.GasNetworkTests/testOpenNozzleJetDeflatesAndThrustsUpward
+[273/1089] Testing BalloonCoreTests.GasNetworkTests/testOverInflationRecoveryReturnsToStandard
+[274/1089] Testing BalloonCoreTests.GasNetworkTests/testPuffRespectsOverInflationSetting
+[275/1089] Testing BalloonCoreTests.GasNetworkTests/testRampToStandardIsLinearOverTransition
+[276/1089] Testing BalloonCoreTests.GasNetworkTests/testReplaceGasKeepsMolesAndEqualVolumeLiquid
+[277/1089] Testing BalloonCoreTests.FrameDisplacementCapTests/testCapIsAdjustableThroughSettings
+[278/1089] Testing BalloonCoreTests.GasRegistryTests/testBuiltInsAreUnchanged
+[279/1089] Testing BalloonCoreTests.GasNetworkTests/testSkinLeakReducesMolesAtSetRate
+[280/1089] Testing BalloonCoreTests.GasRegistryTests/testCodingIsByteCompatibleWithTheOldEnum
+[281/1089] Testing BalloonCoreTests.GasRegistryTests/testOldMixtureGrowsIntoNewSlots
+[282/1089] Testing BalloonCoreTests.GasRegistryTests/testMeanMolarMassWithCustomGas
+[283/1089] Testing BalloonCoreTests.GasRegistryTests/testInvalidCustomGasesAreIgnored
+[284/1089] Testing BalloonCoreTests.GasRegistryTests/testSlotsNeverShiftWhenAGasIsRemoved
+[285/1089] Testing BalloonCoreTests.GasRegistryTests/testOverrideAppliesToCustomGas
+[286/1089] Testing BalloonCoreTests.GasRegistryTests/testRegisterCustomGas
+[287/1089] Testing BalloonCoreTests.FrameDisplacementCapTests/testRetreatOnsetFrameDisplacementIsCapped
+[288/1089] Testing BalloonCoreTests.FrameDisplacementCapTests/testContactTransportCapIsAdjustable
+[289/1089] Testing BalloonCoreTests.FrameDisplacementCapTests/testInfiniteCapNeverClamps
+[290/1089] Testing BalloonCoreTests.FrameDisplacementCapTests/testRetreatOnsetTeleportsWhenCapIsOff
+[291/1089] Testing BalloonCoreTests.FrameDisplacementCapTests/testScreenWallContactsAreNotClamped
+[292/1089] Testing BalloonCoreTests.FrameDisplacementCapTests/testContactTransportDoesNotReachIntoDecision181Scope
+[293/1089] Testing BalloonCoreTests.HitTestTests/testContainsUsesOutline
+[294/1089] Testing BalloonCoreTests.HydrostaticsTests/testLateralAttractionPullsTowardRegion
+[295/1089] Testing BalloonCoreTests.HydrostaticsTests/testLiquidMassCountsInInertiaButNotGravity
+[296/1089] Testing BalloonCoreTests.HydrostaticsTests/testHydrostaticNetForceEqualsLiquidWeight
+[297/1089] Testing BalloonCoreTests.GrabAnchorTests/testHittableAreaIsNotVanishinglySmall
+[298/1089] Testing BalloonCoreTests.HitTestTests/testInteractionBindings
+[299/1089] Testing BalloonCoreTests.HitTestTests/testHolesAreNotHit
+[300/1089] Testing BalloonCoreTests.HitTestTests/testMarqueeSelection
+[301/1089] Testing BalloonCoreTests.GrabAnchorTests/testAnchorSpanIsComparableAcrossShapes
+[302/1089] Testing BalloonCoreTests.GrabAnchorTests/testDragFollowsTheCursorForEveryShape
+[303/1089] Testing BalloonCoreTests.GasRegistryTests/testWorldAcceptsCustomGasFromSettings
+[304/1089] Testing BalloonSpaceTests.InputRouterTests/testLeftClickDuringMarqueeStillHidesTheRect
+[305/1089] Testing BalloonSpaceTests.InputRouterTests/testLeftClickOnSelectedBalloonKeepsSelection
+[306/1089] Testing BalloonSpaceTests.InputRouterTests/testLeftClickOnUnselectedBalloonClearsSelection
+[307/1089] Testing BalloonSpaceTests.InputRouterTests/testNewRightPressEndsPreviousLeftWorldHoldBeforeOpeningMenu
+[308/1089] Testing BalloonSpaceTests.InputRouterTests/testLeftClickPathIsUnchanged
+[309/1089] Testing BalloonSpaceTests.InputRouterTests/testReconcileHidesAnOrphanedRect
+[310/1089] Testing BalloonSpaceTests.InputRouterTests/testRightClickNeverClearsSelection
+[311/1089] Testing BalloonSpaceTests.InputRouterTests/testRightClickOnRetreatedBalloonDoesNotSendGrabBegin
+[312/1089] Testing BalloonSpaceTests.InputRouterTests/testRightClickWithoutDragOpensMenu
+[313/1089] Testing BalloonSpaceTests.InputRouterTests/testRightDragStillBecomesMarqueeAfterTheImmediateSelection
+[314/1089] Testing BalloonSpaceTests.InputRouterTests/testRightDragFromBalloonBecomesMarquee
+[315/1089] Testing BalloonSpaceTests.InputRouterTests/testRightPressOnSelectedBalloonKeepsTheWholeSelection
+[316/1089] Testing BalloonCoreTests.ImplicitSolverTests/testAreaInSameSystemStaysBounded
+[317/1089] Testing BalloonSpaceTests.InputRouterTests/testRightPressOnUnselectedBalloonSelectsItImmediately
+[318/1089] Testing BalloonSpaceTests.InputRouterTests/testStaleMenuCloseDoesNotKillTheNextMarquee
+[319/1089] Testing BalloonSpaceTests.InputRouterTests/testRightPressWithNothingSelectedStillSelects
+[320/1089] Testing BalloonSpaceTests.InputRouterTests/testTinyJitterStillOpensMenu
+[321/1089] Testing BalloonWorld2Tests.IslandParallelReleaseBenchmarkTests/testProductIslandReleaseBenchmarkWhenRequested
+[322/1089] Testing BalloonWorld2Tests.IslandParallelismTests/testMovingIslandRechecksFrozenGeometryAfterParallelJoin
+[323/1089] Testing BalloonWorld2Tests.IslandParallelismTests/testOrderedExecutorUsesFixedBoundedLanes
+[324/1089] Testing BalloonWorld2Tests.IslandParallelismTests/testPartialFailureKeepsOrderedDiagnosticsAndDistantCandidate
+[325/1089] Testing BalloonWorld2Tests.IslandParallelismTests/testRepeatedIndependentIslandsMatchWithColdWarmAndDisabledCaches
+[326/1089] Testing BalloonWorld2Tests.IslandParallelismTests/testSingleAndJointIslandKeepSerialSolve
+[327/1089] Testing BalloonWorld2Tests.KernelRowDOFCacheTests/testExactRowsAcrossKeyChangesCopiesAndEvictions
+[328/1089] Testing BalloonWorld2Tests.KernelRowDOFCacheTests/testParallelCopiesProduceExactRowsForDifferentKeys
+[329/1089] Testing BalloonWorld2Tests.IslandParallelismTests/testRejectsInvalidWorkerBounds
+[330/1089] Testing BalloonWorld2Tests.IslandParallelismTests/testProductSceneConstructorPassesParallelismToWorld
+[331/1089] Testing BalloonWorld2Tests.KnotNeckSeparationTests/testDefaultSharedNozzleKeepsKnotTrianglesOutOfThePartnerNeck
+[332/1089] Testing BalloonCoreTests.LatexPropertiesTests/testChangingTheMaxSizeMovesLambdaMax
+[333/1089] Testing BalloonCoreTests.LatexPropertiesTests/testDefaultPropertiesReproduceTheCalibratedLaw
+[334/1089] Testing BalloonCoreTests.LatexPropertiesTests/testGasMolarMassOverride
+[335/1089] Testing BalloonCoreTests.LatexPropertiesTests/testOverrideReachesTheMixture
+[336/1089] Testing BalloonCoreTests.LegacyPhysicsWorldTests/testBalloonBouncesAtBoardEdge
+[337/1089] Testing BalloonCoreTests.LegacyPhysicsWorldTests/testSingleDeepSampleDoesNotImmediatelyRetreat
+[338/1089] Testing BalloonCoreTests.LegacyPhysicsWorldTests/testSustainedCompressionRetreatsThenReturns
+[339/1089] Testing BalloonCoreTests.LegacyPhysicsWorldTests/testWindowCollisionPushesBalloonAway
+[340/1089] Testing BalloonCoreTests.LegacyPhysicsWorldTests/testWindowCrossingBetweenSamplesProducesCollisionImpulse
+[341/1089] Testing BalloonSpaceTests.LightingTests/testGlobalLightGeometryIsInMeters
+[342/1089] Testing BalloonSpaceTests.LightingTests/testEquivalentRadius
+[343/1089] Testing BalloonSpaceTests.LightingTests/testExtraLightsJoinTheList
+[344/1089] Testing BalloonSpaceTests.LightingTests/testGlowAppearsOnNearestEdge
+[345/1089] Testing BalloonSpaceTests.LightingTests/testGlobalLightUsesMeterRegionNotScreenPoints
+[346/1089] Testing BalloonSpaceTests.InputRouterTests/testBackgroundClickClearsSelection
+[347/1089] Testing BalloonCoreTests.ImplicitSolverTests/testMultiScaleSpansAreTheSourceOfStiffness
+[348/1089] Testing BalloonSpaceTests.InputRouterTests/testBackgroundClickIgnoredOnBalloonOrDuringGesture
+[349/1089] Testing BalloonSpaceTests.InputRouterTests/testBackgroundClickWithoutSelectionSendsNothing
+[350/1089] Testing BalloonCoreTests.ImplicitSolverTests/testDenseSolver
+[351/1089] Testing BalloonSpaceTests.LightingTests/testGlowCapsDepthBeforeContainedFrontWindow
+[352/1089] Testing BalloonSpaceTests.LightingTests/testGlowClampsToWindowEdge
+[353/1089] Testing BalloonSpaceTests.LightingTests/testGlowFadesWithDistanceAndDisappearsBeyondReach
+[354/1089] Testing BalloonSpaceTests.LightingTests/testGlowKeepsPerWindowBrightnessForEquidistantWindows
+[355/1089] Testing BalloonSpaceTests.LightingTests/testSpotBoundaryDistanceRoundTripsThroughTheShaderCurve
+[356/1089] Testing BalloonSpaceTests.LightingTests/testSpotFalloffLandsSoftlyOnTheRim
+[357/1089] Testing BalloonSpaceTests.LightingTests/testGlowSplitsContinuouslyAcrossEquidistantVisibleEdges
+[358/1089] Testing BalloonSpaceTests.LightingTests/testGlowSpotIsFullyContainedInTheWindow
+[359/1089] Testing BalloonSpaceTests.LightingTests/testGlowSpotGrowsWithDistance
+[360/1089] Testing BalloonSpaceTests.LightingTests/testLightingDisabledYieldsNoLights
+[361/1089] Testing BalloonSpaceTests.LightingTests/testGlowOmitsBackWindowEdgeCoveredByFrontWindow
+[362/1089] Testing BalloonSpaceTests.LightingTests/testLightSelectionPrefersNearestAndRespectsCap
+[363/1089] Testing BalloonSpaceTests.LightingTests/testRenderedGlowHasNoHardEdge
+[364/1089] Testing BalloonSpaceTests.LightingTests/testSpotMeshPeaksAtTheIncidentEdgeAndFadesToZero
+[365/1089] Testing BalloonSpaceTests.LightingTests/testWindowLightingContinuityAndOverlapOffscreen
+[366/1089] Testing BalloonCoreTests.LiquidCommandTests/testHoldDeflateRemovesWaterContinuously
+[367/1089] Testing BalloonCoreTests.LiquidCommandTests/testMixedContentDeflateRemovesBothByEquivalentVolume
+[368/1089] Testing BalloonCoreTests.LiquidCommandTests/testDryGasSinglePuffAndDeflateStillWork
+[369/1089] Testing BalloonCoreTests.LiquidCommandTests/testAutoInflateWithWaterStopsAtStandardGeometricVolume
+[370/1089] Testing BalloonCoreTests.LiquidCommandTests/testAutoInflateWithWaterSelectedDoesNotPumpAirIntoWaterBalloon
+[371/1089] Testing BalloonSpaceTests.LightingTests/testWindowLightingVisibilityFourScenarios
+[372/1089] Testing BalloonCoreTests.LiquidCommandTests/testMixedStandardInflateSharesOneCapacity
+[373/1089] Testing BalloonCoreTests.LiquidCommandTests/testNozzleRemoveDeflateTakesWaterFromOtherChambersWhenNozzleChamberIsDry
+[374/1089] Testing BalloonCoreTests.LiquidCommandTests/testFullDeflateEmptiesMultiChamberWater
+[375/1089] Testing BalloonCoreTests.LiquidCommandTests/testFullDeflateEmptiesChamberThatReceivesTransferredWater
+[376/1089] Testing BalloonCoreTests.LiquidCommandTests/testFullDeflateCancelsPendingWaterPuff
+[377/1089] Testing BalloonCoreTests.LiquidCommandTests/testSingleDeflateRemovesWaterFromPureWaterBalloon
+[378/1089] Testing BalloonCoreTests.LiquidCommandTests/testSingleWaterPuffAddsOnlyWater
+[379/1089] Testing BalloonCoreTests.LiquidCommandTests/testPureWaterStandardInflateReachesStandardGeometricVolume
+[380/1089] Testing BalloonCoreTests.LiquidCommandTests/testOverInflationGateWithWaterStopsAtStandardGeometricVolume
+[381/1089] Testing BalloonCoreTests.LiquidCommandTests/testPureWaterMaxInflateReachesMaxGeometricVolume
+[382/1089] Testing BalloonCoreTests.LiquidCommandTests/testNozzleVentDeflateOfWaterProducesThrustOpposingNozzle
+[383/1089] Testing BalloonCoreTests.LiquidCommandTests/testStandardInflateWithWaterSelectedDoesNotStackTwoFullCapacities
+[384/1089] Testing BalloonCoreTests.LiquidCommandTests/testSingleWaterPuffFollowsPuffSmoothing
+[385/1089] Testing BalloonCoreTests.LiquidOutflowTests/testLiquidFilledChamberReportsMembranePressure
+[386/1089] Testing BalloonCoreTests.LiquidOutflowTests/testGasOnlyBalloonIsUnaffectedByTheLiquidPath
+[387/1089] Testing BalloonCoreTests.LiquidOutflowTests/testGasLeavesWhenLipIsAboveTheLiquidLevel
+[388/1089] Testing BalloonCoreTests.LiquidOutflowTests/testLiquidFallsFromUpperChamberToLower
+[389/1089] Testing BalloonCoreTests.LiquidOutflowTests/testLiquidSurfaceSnapshotIsOffByDefaultAndCanBeTurnedOn
+[390/1089] Testing BalloonCoreTests.LiquidOutflowTests/testLiquidOutflowThrustOpposesNozzleAxis
+[391/1089] Testing BalloonCoreTests.LiquidCommandTests/testUniformWaterPuffCoversAllChambers
+[392/1089] Testing BalloonCoreTests.LiquidCommandTests/testWaterPuffAfterFullDeflateStillWorks
+[393/1089] Testing BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests/testSubmergedShadingFollowsBalloonThicknessNotSurfaceDepth
+[394/1089] Testing BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests/testFullChamberSurfaceIsStableUnderSmallRotation
+[395/1089] Testing BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests/testFullChamberSurfaceIsStableUnderAmplitudeChange
+[396/1089] Testing BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests/testSubmergedSkinKeepsItsOwnHue
+[397/1089] Testing BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests/testSubmergedSkinStaysDistinguishableFromDrySkin
+[398/1089] Testing BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests/testWaterLineIsNotVisibleAsALine
+[399/1089] Testing BalloonSpaceTests.LiquidSurfaceRenderTests/testEachDonutChamberUsesItsOwnSurface
+[400/1089] Testing BalloonCoreTests.LiquidOutflowTests/testOpenNozzleDrainsLiquid
+[401/1089] Testing BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests/testFieldTestCasesOffscreenReview
+[402/1089] Testing BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests/testFullChamberSurfaceDoesNotDitherAcrossPixels
+[403/1089] Testing BalloonCoreTests.LiquidOutflowTests/testSwitchingToLiquidDoesNotAutoUntie
+[404/1089] Testing BalloonWorld2Tests.LocalCurvatureSparseSolveTests/testFoldableInvalidCurvatureAndIndefiniteBaseStillReject
+[405/1089] Testing BalloonWorld2Tests.LocalCurvatureSparseSolveTests/testRotatedHighCurvatureWithLargeOpposingForcesUsesCompleteGradient
+[406/1089] Testing BalloonWorld2Tests.LocalCurvatureSparseSolveTests/testUnsortedFullSupportAndOneMissingSlotWithInterleavedEqualities
+[407/1089] Testing BalloonWorld2Tests.LocalCurvatureSparseSolveTests/testRepeatedDOFIsAnEntireSchurRowAndAccumulatesItsJacobian
+[408/1089] Testing BalloonSpaceTests.LiquidSurfaceRenderTests/testLiquidSurfaceChangesSubmergedPixelsAtProductionRenderEntry
+[409/1089] Testing BalloonWorld2Tests.LocalFillAssetAdapterTests/testMissingOrInvalidSSFAndMaxNeckDisplacementAreRejected
+[410/1089] Testing BalloonWorld2Tests.LocalFillAssetAdapterTests/testNotesGasAndLocalAreaTargetsMatchAtThreeKeyframes
+[411/1089] Testing BalloonWorld2Tests.LocalFillMaterialReferenceTests/testEmbeddedLocalReferenceChangesAreaAndRejectsInversionAtomically
+[412/1089] Testing BalloonWorld2Tests.LocalFillAssetAdapterTests/testSevenQ67AssetsPreserveMaterialOrderTopologyAndMaxStretch
+[413/1089] Testing BalloonWorld2Tests.LocalFillMaterialReferenceTests/testUniformLocalReferenceAndClearPreserveScalarReference
+[414/1089] Testing BalloonSpaceTests.MainDisplayOnlyBoundaryTests/testBoundaryFollowsSettingWhenMainDisplayOnlyIsOff
+[415/1089] Testing BalloonSpaceTests.MainDisplayOnlyBoundaryTests/testSoftThenMainDisplayOnlyEndsUpHard
+[416/1089] Testing BalloonSpaceTests.MainDisplayOnlyBoundaryTests/testMainDisplayOnlyForcesHardBoundary
+[417/1089] Testing BalloonSpaceTests.MainDisplayOnlyBoundaryTests/testDiagnosticsDoNotFlagForcedHardBoundary
+[418/1089] Testing BalloonSpaceTests.LiquidSurfaceRenderTests/testLiquidMaskLeavesDonutHoleAndBunnyThroatUnpainted
+[419/1089] Testing BalloonSpaceTests.MaterialTests/testAgateAndCloudAreDistinctKinds
+[420/1089] Testing BalloonSpaceTests.MaterialTests/testBalloonColorDecodesWithoutThePatternKey
+[421/1089] Testing BalloonSpaceTests.MaterialTests/testColorPresetDecodesWithoutThePatternKeyAndNeedsNoMigration
+[422/1089] Testing BalloonSpaceTests.MaterialTests/testAgateTintsShareTheHue
+[423/1089] Testing BalloonSpaceTests.MaterialTests/testCloudTintsSpreadTheHueButStayInFamily
+[424/1089] Testing BalloonSpaceTests.MaterialTests/testCrystalIsUnchanged
+[425/1089] Testing BalloonSpaceTests.MaterialTests/testEveryKindIsSelectable
+[426/1089] Testing BalloonSpaceTests.MaterialTests/testLegacyParametersStillReturnOpacityOnly
+[427/1089] Testing BalloonSpaceTests.MaterialTests/testInkCoefficientDefaults
+[428/1089] Testing BalloonSpaceTests.MaterialTests/testMatteDimsAndWidensTogetherButKeepsRimLight
+[429/1089] Testing BalloonSpaceTests.MaterialTests/testMetalIsTheTightestAndBrightest
+[430/1089] Testing BalloonSpaceTests.MaterialTests/testOpaqueMaterialsFlattenTheEdgeToCentreGap
+[431/1089] Testing BalloonSpaceTests.MaterialTests/testNoPatternMeansNoPattern
+[432/1089] Testing BalloonSpaceTests.MaterialTests/testPearlLeadsWithTheWideLobeAndOnlyAWhisperOfIridescence
+[433/1089] Testing BalloonSpaceTests.MaterialTests/testPatternAndMaterialAreOrthogonal
+[434/1089] Testing BalloonSpaceTests.MaterialTests/testPatternCIsFilledEvenWithoutAPattern
+[435/1089] Testing BalloonSpaceTests.MaterialTests/testPresetCarriesBothAxesToTheWorld
+[436/1089] Testing BalloonSpaceTests.MaterialTests/testUserAlphaPassesThroughUntouched
+[437/1089] Testing BalloonSpaceTests.MaterialTests/testSeedIsPerBalloonAndDeterministic
+[438/1089] Testing BalloonSpaceTests.MenuStructureTests/testMenuBarLayerMoveSharesTheSameTwoLevelStructure
+[439/1089] Testing BalloonSpaceTests.MenuStructureTests/testMenuBarMoveOnceGreysOutWhenNothingCanHold
+[440/1089] Testing BalloonSpaceTests.MenuStructureTests/testTopLevelRuntimeItems
+[441/1089] Testing BalloonSpaceTests.MenuStructureTests/testTopLevelRuntimeItemsFireTheirActions
+[442/1089] Testing BalloonCoreTests.LiquidCommandTests/testSevenShapesContentsAfterWaterCommands
+[443/1089] Testing BalloonMeshKitTests.MeshKitTests/testDumbbellPartitionFindsNeck
+[444/1089] Testing BalloonMeshKitTests.MeshKitTests/testRoundKeyframesAndAreaTables
+[445/1089] Testing BalloonMeshKitTests.MeshKitTests/testRoundPartition
+[446/1089] Testing BalloonMeshKitTests.MeshKitTests/testTriangulationCoversPolygonAndMeanValueCoordinatesReproducePoints
+[447/1089] Testing BalloonMeshKitTests.MeshKitTests/testAnnulusSectors
+[448/1089] Testing BalloonMeshKitTests.MeshKitTests/testAssetRoundTripAndHoverStability
+[449/1089] Testing BalloonSpaceTests.MultiDisplayTests/testDisplayScaleJumpMovesBalloonsOnScreen
+[450/1089] Testing BalloonSpaceTests.MultiDisplayTests/testBoundingBoxDeadZonePerArrangement
+[451/1089] Testing BalloonSpaceTests.MultiDisplayTests/testMainOnlySelectsTheOriginScreen
+[452/1089] Testing BalloonSpaceTests.MultiDisplayTests/testFallbackSurfaceIsReportedAsAnomaly
+[453/1089] Testing BalloonSpaceTests.MultiDisplayTests/testRegionsAndSurfacesMatchScreensInEveryArrangement
+[454/1089] Testing BalloonSpaceTests.MultiDisplayTests/testNoSurfacesWithBalloonsIsFatal
+[455/1089] Testing BalloonSpaceTests.MultiDisplayTests/testReportWritesToFile
+[456/1089] Testing BalloonSpaceTests.MultiDisplayTests/testSelectWithNoScreensReturnsEmptyRegardlessOfMode
+[457/1089] Testing BalloonSpaceTests.MultiDisplayTests/testBalloonsStayInsideSomeRegionForEveryArrangementAndMode
+[458/1089] Testing BalloonSpaceTests.MultiDisplayTests/testSurfaceHealthAnomalies
+[459/1089] Testing BalloonWorld2Tests.LocalCurvatureSparseSolveTests/testArithmeticPrecisionGuardKeepsRotatedHighCurvatureSolvable
+[460/1089] Testing BalloonSpaceTests.LiquidSurfaceRenderTests/testSevenFrozenShapesLiquidSurfaceOffscreenReview
+[461/1089] Testing BalloonSpaceTests.MultiDisplayTests/testSpawnIntoDeadZone
+[462/1089] Testing BalloonWorld2Tests.N4RealRoundStressDiagnosticTests/testMovingWindowsAgainstRealRoundWhenRequested
+[463/1089] Testing BalloonWorld2Tests.N4RealRoundStressDiagnosticTests/testRectangularEdgePenetrationDiagnosticCatchesCrossingWithoutInsideEndpoints
+[464/1089] Testing BalloonWorld2Tests.N4RealRoundStressDiagnosticTests/testRectangularWindowFullyInsideSkinIsDetected
+[465/1089] Testing BalloonSpaceTests.MultiDisplayTests/testTogglingMainOnlyKeepsEveryBalloonInsideSomeRegion
+[466/1089] Testing BalloonWorld2Tests.N4RealRoundStressDiagnosticTests/testRoundScheduleIncludesDeepestPositionHold
+[467/1089] Testing BalloonWorld2Tests.N4RealRoundStressDiagnosticTests/testStaggeredWindowsRemainDisjointWhenAlignedWindowsCross
+[468/1089] Testing BalloonSpaceTests.MultiDisplayTests/testRegionsGoEmptyThenComeBack
+[469/1089] Testing BalloonCoreTests.NeckRootStretchTests/testWindowPressDoesNotStretchNeckRootPastLambdaMax
+[470/1089] Testing BalloonWorld2Tests.N4RealRoundStressDiagnosticTests/testLidWindowsStayDisjointWhileDescending
+[471/1089] Testing BalloonSpaceTests.MultiDisplayTests/testWideAreaLeavesBalloonsInTheDeadZone
+[472/1089] Testing BalloonCoreTests.NozzleSqueezeTests/testBeyondKnotEdgesDoNotStretchUnderSqueeze
+[473/1089] Testing BalloonCoreTests.NozzleSqueezeTests/testKnotWidthDoesNotFollowFlaredNeckRoot
+[474/1089] Testing BalloonSpaceTests.OutlineCornerJoinTests/testChaikinPreSmoothCandidateReducesOvershootVersusBaseline
+[475/1089] Testing BalloonSpaceTests.OutlineCornerJoinTests/testFrozenSelectedContoursDoNotDarkenAtKnownSeams
+[476/1089] Testing BalloonCoreTests.NozzleSqueezeTests/testNozzleAgainstWallDoesNotOscillate
+[477/1089] Testing BalloonSpaceTests.OutlineCornerJoinTests/testMiterCapped1_5xCandidateCapsAt1_5
+[478/1089] Testing BalloonSpaceTests.OutlineCornerJoinTests/testFrozenSelectedContoursKeepGlowContinuous
+[479/1089] Testing BalloonSpaceTests.OutlineCornerJoinTests/testMiterCapped3xBaselineHitsTheCap
+[480/1089] Testing BalloonSpaceTests.OutlineCornerJoinTests/testMiterCapped3xBaselineOnRealPolygonOvershootsTheCenterline
+[481/1089] Testing BalloonSpaceTests.OutlineCornerJoinTests/testPolylineBandRoundJoinAlsoBoundsOffsetAtASharpCorner
+[482/1089] Testing BalloonSpaceTests.OutlineCornerJoinTests/testRightAngleCornersStillUsePlainMiterUnderDefaultStyle
+[483/1089] Testing BalloonSpaceTests.OutlineCornerJoinTests/testOverlappingSelectedBalloonsRetainBothColors
+[484/1089] Testing BalloonSpaceTests.OutlineCornerJoinTests/testRightAngleStaysBelowTheRoundJoinTrigger
+[485/1089] Testing BalloonSpaceTests.OutlineCornerJoinTests/testRoundJoinDefaultOnRealPolygonStaysCloseToTheCenterline
+[486/1089] Testing BalloonSpaceTests.OutlineCornerJoinTests/testRoundJoinDefaultProducesAFanWhereEveryDirectionSitsExactlyOnTheRadius
+[487/1089] Testing BalloonSpaceTests.OutlineCornerJoinTests/testSelectionMaskReleaseGPUProbe
+[488/1089] Testing BalloonSpaceTests.OutlineCornerJoinTests/testSelectionMaskPreserves4xCoverageTransition
+[489/1089] Testing BalloonSpaceTests.OverlayCanvasRealPreviewTests/testCanvasDrawsRealPreviewImageInsteadOfOutline
+[490/1089] Testing BalloonSpaceTests.OverlayEditorTests/testAddOneBalloonButtonUsesResolvedDecor
+[491/1089] Testing BalloonSpaceTests.OverlayEditorTests/testAddSlotAppendsWithGivenImageAndName
+[492/1089] Testing BalloonSpaceTests.OverlayEditorTests/testCanvasDeleteAndListDeleteAgreeOnFixedSelection
+[493/1089] Testing BalloonSpaceTests.OverlayEditorTests/testCanvasGeometryFitsOutlineInsideViewAndCentres
+[494/1089] Testing BalloonSpaceTests.OverlayEditorTests/testCanvasGeometryUsesUniformScaleOnNonSquareCanvas
+[495/1089] Testing BalloonSpaceTests.OverlayEditorTests/testCanvasPixelRoundTripForAllShapes
+[496/1089] Testing BalloonSpaceTests.OverlayEditorTests/testCanvasPixelRoundTripOnNonSquareCanvas
+[497/1089] Testing BalloonSpaceTests.OverlayEditorTests/testDeletingMiddleSlotClearsTheRightSelection
+[498/1089] Testing BalloonSpaceTests.OverlayEditorTests/testDeletingTheOnlySlotNeverReadsElementBindingAfterMutation
+[499/1089] Testing BalloonSpaceTests.OverlayEditorTests/testMoveToFrontAndBack
+[500/1089] Testing BalloonSpaceTests.OverlayEditorTests/testMoveUpAndDownRespectBoundaries
+[501/1089] Testing BalloonSpaceTests.OverlayEditorTests/testMoveUsesIdCapturedBeforeMutation
+[502/1089] Testing BalloonSpaceTests.OverlayEditorTests/testOverlaySettingsSyncRebuildsBothOnFirstLaunch
+[503/1089] Testing BalloonSpaceTests.OverlayEditorTests/testOverlaySettingsSyncRebuildsPreparedOnlyWhenShapeOverlaysOrColorsChange
+[504/1089] Testing BalloonSpaceTests.OverlayEditorTests/testOverlaySettingsSyncRebuildsTexturesAndPreparedWhenImagesChange
+[505/1089] Testing BalloonSpaceTests.OverlayEditorTests/testOverlaySettingsSyncSkipsWhenNothingRelevantChanged
+[506/1089] Testing BalloonSpaceTests.OverlayEditorTests/testPatchGeometryHalfWidthMatchesShaderConvention
+[507/1089] Testing BalloonSpaceTests.OverlayEditorTests/testPatchGeometryPreservesImageAspect
+[508/1089] Testing BalloonSpaceTests.OverlayEditorTests/testPatchGeometryRotationIsFlippedForCanvas
+[509/1089] Testing BalloonSpaceTests.OverlayEditorTests/testPreviewTintColourResolution
+[510/1089] Testing BalloonSpaceTests.OverlayEditorTests/testRemoveImageAlsoRemovesReferencingSlotsOnly
+[511/1089] Testing BalloonSpaceTests.OverlayEditorTests/testRemoveImageCleansFixedSelectionAndReportsRemovedSlots
+[512/1089] Testing BalloonSpaceTests.OverlayEditorTests/testRemoveImageRemapsDecorOfBornBalloons
+[513/1089] Testing BalloonSpaceTests.OverlayEditorTests/testRemoveSlotAlsoCleansFixedSelection
+[514/1089] Testing BalloonSpaceTests.OverlayEditorTests/testRenameTruncatesTo100Characters
+[515/1089] Testing BalloonSpaceTests.OverlayEditorTests/testSetPatternImagesBuildsTextureArrayAndSliceMap
+[516/1089] Testing BalloonSpaceTests.OutlineAndSilhouetteAliasingInvestigationTests/testCornerJoinCandidatesOnRealScenes
+[517/1089] Testing BalloonSpaceTests.OverlayEditorTests/testShapesReferencingFindsAllTypesUsingAnImage
+[518/1089] Testing BalloonCoreTests.OverlayPlacementTests/testAnchorAtCentreDoesNotMove
+[519/1089] Testing BalloonSpaceTests.OverlayEditorTests/testStandardPointAtUVRecoversVertexPositions
+[520/1089] Testing BalloonCoreTests.OverlayPlacementTests/testCurvatureZeroIsExactlyFlat
+[521/1089] Testing BalloonCoreTests.OverlayPlacementTests/testBBoxAspectAgreesWithTheUVTable
+[522/1089] Testing BalloonCoreTests.OverlayPlacementTests/testOutOfRangeInputsAreClamped
+[523/1089] Testing BalloonCoreTests.OverlayPlacementTests/testHoleInteriorIsOutside
+[524/1089] Testing BalloonSpaceTests.MenuStructureTests/testMenuBarKeepItemTogglesBackToNormal
+[525/1089] Testing BalloonSpaceTests.MenuStructureTests/testCanMoveOnceIsFalseForAnEmptySelection
+[526/1089] Testing BalloonSpaceTests.MenuStructureTests/testDisabledParentDisablesSubmenuItemsNatively
+[527/1089] Testing BalloonCoreTests.MembraneDegradationTests/testLowestQualityTierStaysBounded
+[528/1089] Testing BalloonCoreTests.OverlayPlacementTests/testStretchIsMonotonicTowardTheSilhouette
+[529/1089] Testing BalloonSpaceTests.OverlayEditorTests/testSetShapeOverlaysMakesConfiguredPatternVisibleInRender
+[530/1089] Testing BalloonCoreTests.OverlayPlacementTests/testPointsOutsideReturnNil
+[531/1089] Testing BalloonSpaceTests.PatternCanvasPreviewTests/testClickingWithinPatchGeometrySelectsIt
+[532/1089] Testing BalloonCoreTests.OverlayPlacementTests/testUVRoundTripsAtEveryVertex
+[533/1089] Testing BalloonCoreTests.OverlayPlacementTests/testUVCentroidIsTheRealCentroid
+[534/1089] Testing BalloonCoreTests.OverlayPlacementTests/testStretchMatchesHandComputedValues
+[535/1089] Testing BalloonSpaceTests.PatternCanvasPreviewTests/testCanvasClipsPatternToBalloonOutline
+[536/1089] Testing BalloonSpaceTests.PatternCanvasPreviewTests/testColumnWidthBudgetFitsMinimumWindow
+[537/1089] Testing BalloonSpaceTests.PatternCanvasPreviewTests/testDisabledSlotIsStillHitTestableNearItsAnchor
+[538/1089] Testing BalloonSpaceTests.PatternCanvasPreviewTests/testImageLibraryRowWidthIsIndependentOfContent
+[539/1089] Testing BalloonSpaceTests.PatternCanvasPreviewTests/testSlotRowWidthIsIndependentOfName
+[540/1089] Testing BalloonSpaceTests.PatternImageTests/testAspectIsWidthOverHeight
+[541/1089] Testing BalloonSpaceTests.PatternCanvasPreviewTests/testCanvasDrawsConfiguredPatternPixels
+[542/1089] Testing BalloonSpaceTests.PatternImageTests/testDecodesWithMissingKeys
+[543/1089] Testing BalloonSpaceTests.PatternImageTests/testGreyscaleCountsAsMonochrome
+[544/1089] Testing BalloonSpaceTests.PatternCanvasPreviewTests/testSlotPropertyPanelFitsInRightColumnMinimumWidth
+[545/1089] Testing BalloonSpaceTests.PatternImageTests/testHueWrapAroundDoesNotBreakTheJudgement
+[546/1089] Testing BalloonSpaceTests.PatternCanvasPreviewTests/testPatternIsNotStretchedOnNonSquareCanvas
+[547/1089] Testing BalloonSpaceTests.PatternCanvasPreviewTests/testMissingImageFileDrawsNothingAndDoesNotCrash
+[548/1089] Testing BalloonSpaceTests.PatternImageTests/testImportRefusesWhenLibraryIsFull
+[549/1089] Testing BalloonSpaceTests.PatternImageTests/testOpaqueImageIsDetected
+[550/1089] Testing BalloonSpaceTests.PatternImageTests/testImportRejectsNonImageAndDetectsDuplicates
+[551/1089] Testing BalloonSpaceTests.PatternImageTests/testOppositeHuesAreNotMonochrome
+[552/1089] Testing BalloonSpaceTests.PatternImageTests/testSingleHueCountsAsMonochrome
+[553/1089] Testing BalloonSpaceTests.PatternImageTests/testSHA256MatchesKnownVectors
+[554/1089] Testing BalloonSpaceTests.PatternImageTests/testSliceSideFollowsTheLargestImage
+[555/1089] Testing BalloonSpaceTests.PatternImageTests/testTextureBytesIsReported
+[556/1089] Testing BalloonSpaceTests.PatternRenderPreviewTests/testPreviewColorResolverPrefersCustomWithoutChangingPreset
+[557/1089] Testing BalloonCoreTests.PendingBirthTests/testLegacyQueueRemainsVisibleUntilBothAddAndRestoreAreDrained
+[558/1089] Testing BalloonMeshKitTests.PatternUVStabilityTests/testInsertedOutlinePointsCarryInterpolatedUV
+[559/1089] Testing BalloonSpaceTests.PerformanceMonitorTests/testLargeSlowDownFactorsRetainNormalWallTickBeforeWorldBudget
+[560/1089] Testing BalloonSpaceTests.PerformanceMonitorTests/testActionNameCoversNone
+[561/1089] Testing BalloonSpaceTests.PerformanceMonitorTests/testNoneStillRespectsTheAlertNotifyToggleBeingOff
+[562/1089] Testing BalloonSpaceTests.PerformanceMonitorTests/testNoneActionExecutesNothingButNotificationsStillFire
+[563/1089] Testing BalloonSpaceTests.PatternRenderPreviewTests/testCustomPreviewColorReachesRenderedPixels
+[564/1089] Testing BalloonSpaceTests.PerformanceMonitorTests/testNonNoneActionStillExecutes
+[565/1089] Testing BalloonSpaceTests.PerformanceMonitorTests/testRawOverloadEdgesSurviveAlertResetAndClearOnStop
+[566/1089] Testing BalloonSpaceTests.PerformanceMonitorTests/testRecoveringBelowThresholdResetsBeforeBufferExpires
+[567/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testBalloonDecorCodecRoundTrip
+[568/1089] Testing BalloonSpaceTests.PerformanceMonitorTests/testScheduledSlowDownAdvancesExpectedWorldTimePerActualSecond
+[569/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testEffectiveSizeScaleSurvivesSaveAndRestore
+[570/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testIPCValueCoding
+[571/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testIPCValueCoercion
+[572/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testHotkeyDisplayString
+[573/1089] Testing BalloonSpaceTests.PatternRenderPreviewTests/testRenderRespectsPreviewColorChoice
+[574/1089] Testing BalloonSpaceTests.PatternRenderPreviewTests/testRenderMakesConfiguredPatternVisible
+[575/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testLegacyArchiveWithoutLayerOwnershipRestoresAsReturnable
+[576/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testLayerOwnershipRoundTrip
+[577/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testLocalizationFallsBackToChinese
+[578/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testOldSavedBalloonFallsBackToCurrentSizeSettings
+[579/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testOldSavedBalloonHasNoNeckSoftnessOverride
+[580/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testOverlayResolverIsReproducibleGivenSameRandomSeed
+[581/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testLocalizationTablesCoverSameKeys
+[582/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testNeckSoftnessOverrideSurvivesSaveAndRestore
+[583/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testOverlaySlotIndexRemapReordersAndDrops
+[584/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testOverlayResolverReturnsNoneWithoutUsableConfig
+[585/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testOverlaySlotRemapDecorAppliesMapping
+[586/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testRestoreRespectsLimit
+[587/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testRetreatDisabledCommandCodecRoundTrip
+[588/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testRetreatDisabledSurvivesTheSaveFile
+[589/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testReleasedRecoveryRespectsResetCountOnLaunchSetting
+[590/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testRestoreFallsBackForMissingShape
+[591/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testSavedBalloonDecodesWithoutDecorKey
+[592/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testRestoreKeepsFillRatio
+[593/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testSavedBalloonDecodesWithoutRetreatDisabledKey
+[594/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testSetDecorIgnoresUnknownBalloonID
+[595/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testSetDecorCommandCodecRoundTrip
+[596/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testSetLayerStickyRoundTripsAndDefaultsToTrue
+[597/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testSetDecorReplacesDecorWithoutAffectingPhysics
+[598/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testSettingsSurviveIPCEncoding
+[599/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testShapeNeckSoftnessDefaultIsCopiedAtBirthAndSaved
+[600/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testSizeMultiplierRescalesOnlyOneBalloonAndPreservesFill
+[601/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testWorld2ArchiveKeepsRemovalInProgressWithoutStoppingAuthority
+[602/1089] Testing BalloonSpaceTests.PowerGovernorTests/testAllQuietBeatsThermalWhenBothActive
+[603/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testWorld2ConnectionArchiveRestoresExplicitBandAndSharedNozzle
+[604/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testSpawnTwentySaveRestoreDecorRoundTrip
+[605/1089] Testing BalloonSpaceTests.PowerGovernorTests/testAllQuietGivesFullWithNoReasons
+[606/1089] Testing BalloonSpaceTests.PowerGovernorTests/testAllQuietLosesToNoBalloonsButStillRecorded
+[607/1089] Testing BalloonSpaceTests.PowerGovernorTests/testAllQuietRequiresIdleOnly
+[608/1089] Testing BalloonSpaceTests.PowerGovernorTests/testAnyEnergySavingTriggerIsEnoughRegardlessOfOthers
+[609/1089] Testing BalloonMeshKitTests.PatternUVStabilityTests/testUVIsWeldedToTheSkinThroughEveryKindOfDeformation
+[610/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testWorldStateRoundTrip
+[611/1089] Testing BalloonSpaceTests.PersistenceAndIPCTests/testWorld2MixedGasArchiveRoundTripAndLegacySingleGas
+[612/1089] Testing BalloonSpaceTests.PowerGovernorTests/testDisplayAsleepRequiresFrozen
+[613/1089] Testing BalloonSpaceTests.PowerGovernorTests/testEnergySavingBatteryTriggerRequiresBothEnableAndActualCondition
+[614/1089] Testing BalloonSpaceTests.PowerGovernorTests/testEnergySavingLowPowerTrigger
+[615/1089] Testing BalloonSpaceTests.PowerGovernorTests/testEnergySavingManualTriggersConfiguredBehaviorLevel
+[616/1089] Testing BalloonSpaceTests.PowerGovernorTests/testFullscreenWindowReasonDefaultsToNotCovered
+[617/1089] Testing BalloonSpaceTests.PowerGovernorTests/testEnergySavingModeLosesToStrongerExistingReason
+[618/1089] Testing BalloonSpaceTests.PowerGovernorTests/testFullscreenWindowReasonSuppressedWhenSubToggleOff
+[619/1089] Testing BalloonSpaceTests.PowerGovernorTests/testFullscreenWindowReasonRequiresFrozenHiddenWhenCoveredAndEnabled
+[620/1089] Testing BalloonSpaceTests.PowerGovernorTests/testInteractionBeginCommandDetection
+[621/1089] Testing BalloonSpaceTests.PowerGovernorTests/testInteractionEndCommandDetection
+[622/1089] Testing BalloonSpaceTests.PowerGovernorTests/testLevelOrdering
+[623/1089] Testing BalloonSpaceTests.PowerGovernorTests/testMultipleEnergySavingTriggersAllListedWhenSameLevel
+[624/1089] Testing BalloonSpaceTests.PowerGovernorTests/testNoBalloonsRequiresFrozen
+[625/1089] Testing BalloonSpaceTests.PowerGovernorTests/testQuietMotionSubToggleOffSuppressesAllQuiet
+[626/1089] Testing BalloonSpaceTests.PowerGovernorTests/testNoBalloonsSubToggleOffSuppressesReason
+[627/1089] Testing BalloonSpaceTests.PowerGovernorTests/testSameStateAlwaysYieldsSameDecision
+[628/1089] Testing BalloonSpaceTests.PowerGovernorTests/testReasonNoLongerHoldingDropsOutWithoutBookkeeping
+[629/1089] Testing BalloonSpaceTests.PowerGovernorTests/testSavingSubTogglesDefaultToTrueAndDoNotChangeExistingBehavior
+[630/1089] Testing BalloonSpaceTests.PowerGovernorTests/testScreenLockedRequiresFrozen
+[631/1089] Testing BalloonSpaceTests.PowerGovernorTests/testScreenLockSubToggleOffSuppressesAllThreeReasons
+[632/1089] Testing BalloonSpaceTests.PowerGovernorTests/testScreenLockExplanationIsFrozenAndPausesDisplayLink
+[633/1089] Testing BalloonSpaceTests.PowerGovernorTests/testSpaceHiddenRequiresIdleOnly
+[634/1089] Testing BalloonSpaceTests.PowerGovernorTests/testSpaceHiddenSubToggleOffSuppressesSpaceHidden
+[635/1089] Testing BalloonSpaceTests.PowerGovernorTests/testSpawnCommandDetection
+[636/1089] Testing BalloonSpaceTests.PowerGovernorTests/testTwoReasonsAtSameLevelBothListed
+[637/1089] Testing BalloonSpaceTests.PowerGovernorTests/testStrongerReasonWinsButWeakerStillRecorded
+[638/1089] Testing BalloonSpaceTests.PowerGovernorTests/testSystemAsleepRequiresFrozen
+[639/1089] Testing BalloonSpaceTests.PowerGovernorTests/testThermalSustainedRequiresReducedOnly
+[640/1089] Testing BalloonSpaceTests.PowerRuntimeControllerTests/testReleasedAlsoTriggersStop
+[641/1089] Testing BalloonSpaceTests.PowerRuntimeControllerTests/testFreezeStopsAllActionsInOrder
+[642/1089] Testing BalloonSpaceTests.PowerRuntimeControllerTests/testRepeatedFreezeIsIdempotent
+[643/1089] Testing BalloonSpaceTests.PowerRuntimeControllerTests/testRepeatedResumeIsIdempotent
+[644/1089] Testing BalloonSpaceTests.PowerRuntimeControllerTests/testResumeStartsAllActionsInReverseOrder
+[645/1089] Testing BalloonSpaceTests.PowerRuntimeControllerTests/testResumeHookFiresExactlyOnceOnTransitionOutOfFrozen
+[646/1089] Testing BalloonSpaceTests.PowerRuntimeControllerTests/testStartsUnfrozenAndFullIsNoOp
+[647/1089] Testing BalloonWorld2Tests.ProductAssetBridgeTests/testGasTargetRampsChangeCommittedMoles
+[648/1089] Testing BalloonWorld2Tests.ProductAssetBridgeTests/testOverloadSettingAndAlarmEdgesAreIndependentAndAtomic
+[649/1089] Testing BalloonWorld2Tests.ProductAssetBridgeTests/testPauseResumeAndCommandBatchRejectionAreAtomic
+[650/1089] Testing BalloonWorld2Tests.ProductAssetBridgeTests/testSingleBodyGasCommandsAndSnapshotReadCommittedGas
+[651/1089] Testing BalloonWorld2Tests.ProductAssetBridgeTests/testRejectedGasBatchLeavesNoScheduledInflation
+[652/1089] Testing BalloonWorld2Tests.ProductAssetBridgeTests/testProductRoundAssetConstructsPackagedWorld
+[653/1089] Testing BalloonSpaceTests.QuietMotionDetectorTests/testFastMovingBalloonNeverQuiet
+[654/1089] Testing BalloonSpaceTests.QuietMotionDetectorTests/testGasChangeBelowThresholdDoesNotBlockQuiet
+[655/1089] Testing BalloonSpaceTests.QuietMotionDetectorTests/testGasChangeRateAboveThresholdBlocksQuiet
+[656/1089] Testing BalloonWorld2Tests.ProductAssetBridgeTests/testStaticWindowMapsAndDynamicObstacleIsRejected
+[657/1089] Testing BalloonSpaceTests.QuietMotionDetectorTests/testInteractionActiveBlocksQuietEvenIfNothingMoved
+[658/1089] Testing BalloonSpaceTests.QuietMotionDetectorTests/testQuietStillReachableOnceWindowsStop
+[659/1089] Testing BalloonSpaceTests.QuietMotionDetectorTests/testNewBalloonAppearingIsNotTreatedAsQuiet
+[660/1089] Testing BalloonSpaceTests.QuietMotionDetectorTests/testMovementInterruptsAnAlreadyAccumulatingQuietPeriod
+[661/1089] Testing BalloonSpaceTests.QuietMotionDetectorTests/testRawVelocityKeepsTheWorldOutOfTheQuietBandWhileAWindowMoves
+[662/1089] Testing BalloonWorld2Tests.Q71World2NeckSoftnessTests/testNotesLocalFillQ71TimingAndValidation
+[663/1089] Testing BalloonSpaceTests.QuietMotionDetectorTests/testResetClearsHistorySoNextObserveIsAgainInconclusive
+[664/1089] Testing BalloonSpaceTests.Q82NotesMetalSnapshotRenderTests/testRenderCommittedBoundaryFramesThroughBalloonRenderer
+[665/1089] Testing BalloonSpaceTests.QuietMotionDetectorTests/testWakeClearsTimerButKeepsComparisonHistory
+[666/1089] Testing BalloonSpaceTests.QuietMotionDetectorTests/testStationaryBalloonBecomesQuietOnlyAfterPersistenceWindow
+[667/1089] Testing BalloonSpaceTests.QuietMotionDetectorTests/testWindowsChangedBlocksQuietEvenIfNothingMoved
+[668/1089] Testing BalloonSpaceTests.QuietMotionDetectorTests/testWindowTableComparisonAloneGoesQuietWhileAWindowIsBeingDragged
+[669/1089] Testing BalloonSpaceTests.QuietWakeLatchTests/testAnyCommandReturnsToFullOnTheSameEvaluation
+[670/1089] Testing BalloonSpaceTests.QuietWakeLatchTests/testLatchReleasesAfterThePhysicsThreadConsumesIt
+[671/1089] Testing BalloonSpaceTests.QuietWakeLatchTests/testFullSequenceFromIdleThroughDragBackToIdle
+[672/1089] Testing BalloonSpaceTests.QuietWakeLatchTests/testQuietWorldSettlesIntoIdle
+[673/1089] Testing BalloonSpaceTests.QuietWakeLatchTests/testRepeatedRequestsSignalOnlyOnce
+[674/1089] Testing BalloonSpaceTests.QuietWakeLatchTests/testWakeResetsTheQuietTimerSoIdleCannotResumeImmediately
+[675/1089] Testing BalloonCoreTests.ReferenceExperimentTests/testDerivedDefaultsMatchCalibrationV13
+[676/1089] Testing BalloonCoreTests.ReferenceExperimentTests/testPressureCurveMatchesCSV
+[677/1089] Testing BalloonCoreTests.ReferenceExperimentTests/testExperimentDMatchesPython
+[678/1089] Testing BalloonCoreTests.RenderMeshTests/testNeckChainRabbitCookieFlipThreshold
+[679/1089] Testing BalloonCoreTests.ReferenceExperimentTests/testExperimentEMatchesPython
+[680/1089] Testing BalloonCoreTests.RenderMeshTests/testSmoothingReducesKinks
+[681/1089] Testing BalloonCoreTests.RenderMeshTests/testSmoothingKeepsBoundaryArea
+[682/1089] Testing BalloonCoreTests.RenderMeshTests/testSubdivisionPreservesArea
+[683/1089] Testing BalloonCoreTests.RenderMeshTests/testSubdivisionTopology
+[684/1089] Testing BalloonCoreTests.RetreatCoverageTests/testDraggedBalloonRetreatsToFront
+[685/1089] Testing BalloonCoreTests.ReferenceExperimentTests/testExperimentBSequentialInflation
+[686/1089] Testing BalloonCoreTests.ReferenceExperimentTests/testExperimentCMatchesPython
+[687/1089] Testing BalloonCoreTests.ReferenceExperimentTests/testExperimentAMatchesPython
+[688/1089] Testing BalloonSpaceTests.PatternCanvasPreviewTests/testCanvasPreviewFollowsEverySlotParameter
+[689/1089] Testing BalloonCoreTests.RetreatFlickerHysteresisTests/testCrushReleaseWaitsOutTheSameDwell
+[690/1089] Testing BalloonCoreTests.RetreatFlickerHysteresisTests/testCoverageReleaseWaitsOutTheSameDwell
+[691/1089] Testing BalloonCoreTests.RetreatCoverageTests/testUnrecoverableBalloonIsResetAndRetreats
+[692/1089] Testing BalloonCoreTests.RetreatCoverageTests/testThrownBalloonKeepsItsPathUnderFullScreenWindow
+[693/1089] Testing BalloonCoreTests.RetreatFlickerHysteresisTests/testDwellBoundsTheLayerFlipRateUnderWorstCaseGeometry
+[694/1089] Testing BalloonCoreTests.RetreatFlickerHysteresisTests/testFreeSpanWidthMeasuresTheWidestClearRun
+[695/1089] Testing BalloonCoreTests.RetreatFlickerHysteresisTests/testFreeSpanGateBlocksAGapNarrowerThanTheBalloon
+[696/1089] Testing BalloonCoreTests.RetreatFlickerHysteresisTests/testManualOnceReleaseIgnoresTheDwell
+[697/1089] Testing BalloonCoreTests.RetreatFlickerHysteresisTests/testSpawnBehindReleaseIgnoresTheDwell
+[698/1089] Testing BalloonCoreTests.RetreatFlickerHysteresisTests/testSqueezeReleaseWaitsOutTheMinimumDwell
+[699/1089] Testing BalloonCoreTests.RetreatRestoreTests/testCoverageReleaseLineNeverCollapsesToZero
+[700/1089] Testing BalloonCoreTests.RetreatFlickerHysteresisTests/testZeroDwellReproducesTheOldBehaviourExactly
+[701/1089] Testing BalloonCoreTests.RetreatRestoreTests/testCoverageReleaseLineUnchangedForDefaultSettings
+[702/1089] Testing BalloonCoreTests.RetreatRestoreTests/testDiagnosticsReportRestoredRetreatState
+[703/1089] Testing BalloonCoreTests.RetreatRestoreTests/testExplicitFlagRoundTripsThroughSnapshot
+[704/1089] Testing BalloonCoreTests.RetreatCoverageTests/testFullScreenWindowMakesEveryoneRetreat
+[705/1089] Testing BalloonCoreTests.RetreatCoverageTests/testStaysRetreatedWhileWindowRemains
+[706/1089] Testing BalloonCoreTests.RetreatRestoreTests/testRestoredRetreatLayerComesBackWhenWindowsClear
+[707/1089] Testing BalloonSpaceTests.ScaleChangeFollowersTests/testRouterPointsToMetersFollowsDisplayScale
+[708/1089] Testing BalloonCoreTests.RetreatRestoreTests/testRestoredNormalLayerIsUntouched
+[709/1089] Testing BalloonCoreTests.RetreatRestoreTests/testRestoredExplicitLayerNeverComesBack
+[710/1089] Testing BalloonCoreTests.RetreatRestoreTests/testLowCoverageThresholdStillReleases
+[711/1089] Testing BalloonSpaceTests.ScaleChangeFollowersTests/testRouterPointsToMetersGuardsAgainstZero
+[712/1089] Testing BalloonCoreTests.RotationInvariantWidthReportTests/testBrakeSweepBeforeAndAfter
+[713/1089] Testing BalloonCoreTests.RotationInvariantWidthReportTests/testRiskAndBrakeTableBeforeAndAfter
+[714/1089] Testing BalloonWorld2Tests.SchurForceBalanceTests/testBalancedLargeForcesPreserveSmallCompleteGradient
+[715/1089] Testing BalloonSpaceTests.ScaleChangeFollowersTests/testVelocityWithNoPreviousFrameIsZero
+[716/1089] Testing BalloonSpaceTests.ScaleChangeFollowersTests/testStaleFrameHistoryProducesFakeVelocityAfterScaleChange
+[717/1089] Testing BalloonSpaceTests.ScaleChangeFollowersTests/testVelocityClampsToCap
+[718/1089] Testing BalloonWorld2Tests.SchurForceBalanceTests/testHigherCurvatureRetainsAtLeastSevenSignificantDigits
+[719/1089] Testing BalloonCoreTests.RotationInvariantWidthReportTests/testWorstSqueezeUnderRigidRotationBeforeAndAfter
+[720/1089] Testing BalloonWorld2Tests.SchurForceBalanceTests/testMixedOrdinaryAndEqualityRowsMatchIndependentKKTOracle
+[721/1089] Testing BalloonWorld2Tests.SeedDeferralPolicyTests/testStableIDsBreakBodyThenWindowTies
+[722/1089] Testing BalloonWorld2Tests.SeedDeferralPolicyTests/testFrozenScreenWallConstraintCannotMasqueradeAsWindow
+[723/1089] Testing BalloonWorld2Tests.SeedDeferralPolicyTests/testNNLSWithoutWindowSupportDoesNotFallbackToLastEvent
+[724/1089] Testing BalloonWorld2Tests.SeedDeferralPolicyTests/testOnlyExactSettingAndSeedFailureAllowSuggestion
+[725/1089] Testing BalloonWorld2Tests.SeedDeferralPolicyTests/testSumsWindowRowsAndIgnoresLastBodyEvent
+[726/1089] Testing BalloonWorld2Tests.SeedDeferralPolicyTests/testZeroNormAndMissingCertificateUseLastWindowEventOnly
+[727/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testBoundedLeafCommitAcceptsOnlyCertifiedCapReplay
+[728/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testF1SplitsBeforeProductIslandFreeze
+[729/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testF3CanDeferTwoEnteringWindowsWithoutLosingTheCommittedPiece
+[730/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testBoundedStandardAcceptsSmallCorrectionAndFreezesLargeOne
+[731/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testDeferredTransitionStartsAtLaterFailedSegment
+[732/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testF3CanDeferTwoSweptWindowsWithLegalEndpoints
+[733/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testF3DeferredWindowReadmitsAfterItsPathLeavesTheFrozenBody
+[734/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testF4CertificateAttributionPrecedesLastEventAndFallbackNamesIsland
+[735/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testF3DefersOnlyTheFrozenWindowPairBeforeTheImpossiblePiece
+[736/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testF3ProductDiagnosticsOffMatchesLedgerOnState
+[737/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testF4ExperimentalBoundaryRecoveryIsSingleBodyAndBooksOneJump
+[738/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testF4OuterBudgetNamesLargestFinalCorrectionAndBreaksTiesByBody
+[739/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testF4RecoveryPoseDoesNotMoveKinematicParticle
+[740/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testF4RecoveryChoiceUsesMaterialDensityOnlyAfterCountTie
+[741/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testF4RecoveryPoseMatchesMassCentroidAndPrincipalOrientation
+[742/1089] Testing BalloonSpaceTests.OutlineAndSilhouetteAliasingInvestigationTests/testAntialiasingBeforeAfterOnDeflatedShapes
+[743/1089] Testing BalloonSpaceTests.OutlineAndSilhouetteAliasingInvestigationTests/testAntialiasingUnderEDRPixelFormat
+[744/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testF4StreakDoesNotReachTheDefaultThresholdWhenLaterSegmentsSucceed
+[745/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4AcceptanceScopesAnInvalidDistantIsland
+[746/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4FailedIslandDoesNotSuppressSuccessfulPathMerge
+[747/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4DistantDeferredDrivePairPrejoinsOneIslandAndCannotBeSplit
+[748/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4FrozenWindowIngressCannotUseAnInfiniteNextStartRelease
+[749/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4IslandLedgerPartitionsHandDampingAndTargetWork
+[750/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4InsertedWindowSeparationSourceBelongsToOverlappedBody
+[751/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4IslandLedgerPartitionsNonzeroHandWork
+[752/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4IslandLedgerPartitionsOrientationHoldWorkAndDamping
+[753/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4GasMassResidualMatchesUnchangedGasAndPlainControls
+[754/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4IslandLedgerPartitionsWindowFrictionWorkAndLoss
+[755/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4IslandLedgerPartitionsRigidRetreatHoldDissipation
+[756/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4MediumWorkPartitionsNonzeroGravityByBody
+[757/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4PairSwitchesBookBodyAndExternalOwnersOnce
+[758/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4OptInPartialPieceHoldsOnlyFailedIslandAndClosesKineticRows
+[759/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4IslandLedgerPartitionsMovingWindowWork
+[760/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4PartialPieceBooksNonzeroDeferredPairDriveOnce
+[761/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4PartialPieceBooksNonzeroWindowReleaseOnItsIsland
+[762/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4PartialPieceBooksNonzeroHandRowsOnce
+[763/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4PartialPiecePartitionsBothVariableMassRows
+[764/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4PartialPiecePartitionsNonzeroSoftnessChangeWork
+[765/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4PartialSolveRetainsDistantCandidateAndChecksFrozenBox
+[766/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4PartialSolveRechecksApproachAgainstFrozenIsland
+[767/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4PartialPiecePartitionsRealNozzleJetWork
+[768/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4RemovedDeferredWindowSeparationReleaseBelongsToOverlappedBody
+[769/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4SeedPreGroupsKeepDistantBodyFeasibleWhenFirstFails
+[770/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4StaticFrozenGeometryBlocksApproachingGrab
+[771/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4StreamedWindowResampleSourceBelongsToItsBody
+[772/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testF4TwoFrozenIslandsRecoverAtMostOneBodyPerPiece
+[773/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testFailedOnePairRetryRestoresAllCommittedState
+[774/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4WindowIntervalResplitJumpBelongsToItsIsland
+[775/1089] Testing BalloonSpaceTests.SelectionOutlineTests/testAlphaIsUsedVerbatim
+[776/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testDisallowedSettingLeavesFailedFrameAtomic
+[777/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testF1ExtraBudgetIsUsedBeforeProductIslandFreeze
+[778/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testExplicitF1BudgetDeepensOnlyWithinItsCap
+[779/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testRemovedWindowReindexesRetreatAndCompressionBlockers
+[780/1089] Testing BalloonSpaceTests.SelectionOutlineTests/testBothBandsCoverEveryActualLoop
+[781/1089] Testing BalloonSpaceTests.SettingsTests/testAppSettingsShapeOverlaysRoundTripThroughJSON
+[782/1089] Testing BalloonSpaceTests.SelectionOutlineTests/testGlowSitsOutsideTheSolidBandAndFadesOutward
+[783/1089] Testing BalloonSpaceTests.SelectionOutlineTests/testInnerBandIsWiderThanOuterButTotalStaysUnderTheOldStroke
+[784/1089] Testing BalloonSpaceTests.SettingsTests/testAppSettingsDecodesWithoutPatternFields
+[785/1089] Testing BalloonSpaceTests.SelectionOutlineTests/testInnerGoesInwardAndOuterGoesOutward
+[786/1089] Testing BalloonSpaceTests.SettingsTests/testAutomaticColourNameFollowsTheValue
+[787/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testN4WindowRemovalReleaseBelongsToItsBodyAndIsland
+[788/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testQ79StillUsesRealWindowCertificateWithGroupedSeed
+[789/1089] Testing BalloonWorld2Tests.SeedDeferralRetryTests/testRealWindowFailureSelectsAndCommitsOneDeferredPair
+[790/1089] Testing BalloonSpaceTests.SettingsTests/testColorNaming
+[791/1089] Testing BalloonSpaceTests.SettingsTests/testColorPresetDecodesWithoutTheCustomNameFlag
+[792/1089] Testing BalloonSpaceTests.SettingsTests/testColorValueParsesHex
+[793/1089] Testing BalloonSpaceTests.SettingsTests/testClampingAndRetreatCoupling
+[794/1089] Testing BalloonSpaceTests.SettingsTests/testColorValueParsesFunctions
+[795/1089] Testing BalloonSpaceTests.SettingsTests/testColorValueRoundTrip
+[796/1089] Testing BalloonSpaceTests.SettingsTests/testCustomColorsSurviveMigration
+[797/1089] Testing BalloonSpaceTests.SettingsTests/testDecodingToleratesMissingFields
+[798/1089] Testing BalloonSpaceTests.SettingsTests/testDefaultBalloonSizePercent
+[799/1089] Testing BalloonSpaceTests.SettingsTests/testIntegerInputRejectsInvalid
+[800/1089] Testing BalloonSpaceTests.SettingsTests/testIntegerInputAcceptsFullWidthDigits
+[801/1089] Testing BalloonSpaceTests.SettingsTests/testEmptyListsFallBackToDefaults
+[802/1089] Testing BalloonSpaceTests.SettingsTests/testEnergySavingBehaviorMapsToPowerLevel
+[803/1089] Testing BalloonSpaceTests.SettingsTests/testGlobalSizeScaleMultipliesPerShape
+[804/1089] Testing BalloonSpaceTests.SettingsTests/testLegacyColorsAreMigrated
+[805/1089] Testing BalloonSpaceTests.SettingsTests/testNumberInputHandlesFullWidthPunctuation
+[806/1089] Testing BalloonSpaceTests.SettingsTests/testMainDisplayOnlyIsDefault
+[807/1089] Testing BalloonSpaceTests.SettingsTests/testLiquidSurfaceVisibilityDefaultsOnAndSurvivesReload
+[808/1089] Testing BalloonSpaceTests.SettingsTests/testPerformanceActionDecodesToSlowDownWhenMissing
+[809/1089] Testing BalloonSpaceTests.SettingsTests/testOverlayTintSourceIsFlatJSONAndFallsBackToFixed
+[810/1089] Testing BalloonSpaceTests.SettingsTests/testOverlaySlotDecodesWithMissingKeys
+[811/1089] Testing BalloonSpaceTests.SettingsTests/testOverlaySelectionIsFlatJSONAndFallsBackToAll
+[812/1089] Testing BalloonSpaceTests.SettingsTests/testObstacleFilterDecodesWithoutTheDockKey
+[813/1089] Testing BalloonSpaceTests.SettingsTests/testOldSettingsAreMigrated
+[814/1089] Testing BalloonSpaceTests.SettingsTests/testPerformanceActionNoneRoundTripsThroughJSON
+[815/1089] Testing BalloonSpaceTests.SettingsTests/testPerformanceActionOldValueStillDecodes
+[816/1089] Testing BalloonSpaceTests.SettingsTests/testPhysicsMapping
+[817/1089] Testing BalloonSpaceTests.SettingsTests/testPowerSavingFieldsAreClamped
+[818/1089] Testing BalloonSpaceTests.SettingsTests/testSchema4MigratesDepthFraction
+[819/1089] Testing BalloonSpaceTests.SettingsTests/testPowerSavingFieldsDecodeWithDefaultsWhenMissing
+[820/1089] Testing BalloonSpaceTests.SettingsTests/testQ62RotationChoicesDefaultAndPersistIndependently
+[821/1089] Testing BalloonSpaceTests.SettingsTests/testSchema4KeepsUserTunedDepthFraction
+[822/1089] Testing BalloonSpaceTests.SettingsTests/testPowerSavingFieldsRoundTripThroughJSON
+[823/1089] Testing BalloonSpaceTests.SettingsTests/testQ65PreferencesPersistAndLegacyPhysicsPayloadDecodes
+[824/1089] Testing BalloonSpaceTests.SettingsTests/testSchema5KeepsAnExplicitLegacyChoice
+[825/1089] Testing BalloonSpaceTests.SettingsTests/testSchema5GivesEveryoneTheNewGestureDefault
+[826/1089] Testing BalloonSpaceTests.SettingsTests/testSchema6ExtendsTheFactoryPalette
+[827/1089] Testing BalloonSpaceTests.SettingsTests/testSchema6KeepsAUserEditedPalette
+[828/1089] Testing BalloonSpaceTests.SettingsTests/testSchema7SplitsOverInflationRecoveryToggle
+[829/1089] Testing BalloonSpaceTests.SettingsTests/testShapeOverlayConfigDecodesWithMissingKeys
+[830/1089] Testing BalloonSpaceTests.SettingsTests/testThermalReleaseHysteresisDefaultAndClamping
+[831/1089] Testing BalloonSpaceTests.SettingsTests/testShapeNeckSoftnessDefaultsSaveAndClamp
+[832/1089] Testing BalloonSpaceTests.SettingsTests/testThermalReleaseHysteresisDefaultsWhenMissing
+[833/1089] Testing BalloonSpaceTests.SettingsTests/testThermalStartLevelMapsToProcessInfoThermalState
+[834/1089] Testing BalloonSpaceTests.SettingsTests/testSettingsStorePowerPolicyReflectsSettings
+[835/1089] Testing BalloonSpaceTests.SettingsTests/testSchema7KeepsANonZeroRecoveryTime
+[836/1089] Testing BalloonSpaceTests.SettingsTests/testSettingsSurviveReload
+[837/1089] Testing BalloonSpaceTests.SettingsTests/testThermalThresholdIsClampedToUsableRange
+[838/1089] Testing BalloonSpaceTests.SettingsTests/testWindowLightingMultiplierDefaultAndClamping
+[839/1089] Testing BalloonSpaceTests.SettingsTests/testWindowLightingMultiplierDecodesWithDefaultWhenMissing
+[840/1089] Testing BalloonCoreTests.ShapeBuilderTests/testDumbbellEdgePartition
+[841/1089] Testing BalloonCoreTests.ShapeBuilderTests/testRoundWithNozzlePartition
+[842/1089] Testing BalloonSpaceTests.SettingsTests/testThermalThresholdSurvivesStoreReload
+[843/1089] Testing BalloonCoreTests.SqueezeReleaseThresholdTests/testSqueezeReleaseUsesItsOwnThresholdNotTheCrushOne
+[844/1089] Testing BalloonCoreTests.SpawnFitTests/testWatchWindowClosesAfterTheFirstFrames
+[845/1089] Testing BalloonCoreTests.SpawnFitTests/testSwitchingOffKeepsTheOldNormalLayerSpawn
+[846/1089] Testing BalloonCoreTests.SpawnFitTests/testSquashedRoundStaysInTheNormalLayer
+[847/1089] Testing BalloonSpaceTests.StartupDisplayScaleTests/testBackfillWaitsForPhysicalScreenSize
+[848/1089] Testing BalloonCoreTests.SpawnFitTests/testManuallyPlacedBalloonIsNotReturnedByTheSpawnBehindPath
+[849/1089] Testing BalloonCoreTests.SizeMultiplierTests/testLiveResizePreservesVertexVelocityGeometryAndScheduledFill
+[850/1089] Testing BalloonCoreTests.SpawnFitTests/testBehindSpawnedBalloonComesBackWhenTheWindowLeaves
+[851/1089] Testing BalloonCoreTests.SpawnFitTests/testNotesCrushedIntoItselfMovesToTheBehindLayer
+[852/1089] Testing BalloonSpaceTests.StartupDisplayScaleTests/testLegacySettingsStillTriggerBackfill
+[853/1089] Testing BalloonSpaceTests.StartupDisplayScaleTests/testStartupAndSettingsChangeAgreeOnScale
+[854/1089] Testing BalloonSpaceTests.StartupPlacementTests/testDockCrossLayerPreferredPositionIsRelocatedButOrdinaryWindowIsExcluded
+[855/1089] Testing BalloonSpaceTests.StartupPlacementTests/testExplicitLayersAndRetreatDisabledAreRespected
+[856/1089] Testing BalloonSpaceTests.StartupPlacementTests/testAssetBoundsUsesScaledAsymmetricBunnyBoundaryMean
+[857/1089] Testing BalloonSpaceTests.StartupPlacementTests/testImpossibleBoundsReturnClosestScreenCenterAndFitsFalse
+[858/1089] Testing BalloonSpaceTests.StartupPlacementTests/testFullNormalWindowFallsBackBehindWhenRetreatIsAllowed
+[859/1089] Testing BalloonSpaceTests.StartupPlacementTests/testLegalPreferredPositionIsPreserved
+[860/1089] Testing BalloonSpaceTests.StartupDisplayScaleTests/testMeasureScaleJumpOnFirstSettingsChange
+[861/1089] Testing BalloonSpaceTests.StartupPlacementTests/testNonFinitePreferredPositionIsIgnored
+[862/1089] Testing BalloonSpaceTests.StartupPlacementTests/testOccupiedAABBsAreAvoidedWithClearance
+[863/1089] Testing BalloonSpaceTests.StartupPlacementTests/testNormalFallbackBehindStillAvoidsDockAllLayerBounds
+[864/1089] Testing BalloonSpaceTests.StartupRecoveryTests/testArchivedStartupProfileWhenRequested
+[865/1089] Testing BalloonSpaceTests.StartupPlacementTests/testPlacementUsesOneRealDisplayAtNegativeOriginAndAvoidsConcaveGap
+[866/1089] Testing BalloonSpaceTests.StartupDisplayScaleTests/testLegacySettingsStartupKeepsBalloonsVisible
+[867/1089] Testing BalloonSpaceTests.StartupRecoveryTests/testArchiveUsesResolvedPlacementAndPreservesMixture
+[868/1089] Testing BalloonSpaceTests.StartupRecoveryTests/testStartupArchiveLimitAndShapePolicyKeepSurvivingConnections
+[869/1089] Testing BalloonSpaceTests.StartupRecoveryTests/testRejectedStartupCommandsDoNotPoisonArchiveOrDiscardQueuedGlobals
+[870/1089] Testing BalloonSpaceTests.StartupRecoveryTests/testInvalidEmptyArchiveNextGasCannotBecomeCleanScene
+[871/1089] Testing BalloonSpaceTests.StartupRecoveryTests/testRejectedFrameKeepsCommittedBodiesForCorrectedInput
+[872/1089] Testing BalloonSpaceTests.StartupRecoveryTests/testRejectedArchiveRetainsMixtureInsteadOfPublishingCleanSingleGas
+[873/1089] Testing BalloonCoreTests.SqueezeReleaseThresholdTests/testRetreatedBalloonReturnsOnlyAfterTheWindowStopsPressingIt
+[874/1089] Testing BalloonSpaceTests.StartupRecoveryTests/testStartupGlobalCommandsAreValidatedAndReplayedInOrder
+[875/1089] Testing BalloonSpaceTests.StartupRecoveryTests/testSystemPauseMayArriveBeforeStartupRestoration
+[876/1089] Testing BalloonSpaceTests.StartupRecoveryTests/testEmptyArchiveRestoresNextGasBeforeNewBirth
+[877/1089] Testing BalloonWorld2Tests.StaticBoundaryBoundsTests/testShortEdgeCounterexampleAndUncertainScalesFallBack
+[878/1089] Testing BalloonWorld2Tests.StaticBoundaryBoundsTests/testRandomRingPairsAndPairFiltersMatchOldLoop
+[879/1089] Testing BalloonWorld2Tests.StaticBoundaryBoundsTests/testNearToleranceEndpointAndTransverseCasesMatchOldLoop
+[880/1089] Testing BalloonWorld2Tests.StaticBoundaryBoundsTests/testOrdinarySeparatedMeshActuallyFiltersAndTouchingDoesNot
+[881/1089] Testing BalloonWorld2Tests.StaticBoundaryBoundsTests/testTopologySelfIntersectionMatchesOldLoop
+[882/1089] Testing BalloonWorld2Tests.StaticBoundaryBoundsTests/testHoleRingOffsetsMatchOldLoop
+[883/1089] Testing BalloonSpaceTests.StartupRecoveryTests/testUniformGasSettingsKeepStoredChoicesAndAllowLaterPhysicsUpdates
+[884/1089] Testing BalloonCoreTests.SubstepCapTests/testZeroCapStillRunsOneSubstep
+[885/1089] Testing BalloonCoreTests.SubstepCapTests/testLoweringTheCapChangesTheTrajectory
+[886/1089] Testing BalloonCoreTests.SubstepCapTests/testDefaultIsBitIdenticalToTheGlobalCap
+[887/1089] Testing BalloonCoreTests.SurfaceForceTests/testCursorPullKeepsTheGrabbedPatch
+[888/1089] Testing BalloonCoreTests.SurfaceForceTests/testForceDoesNotMoveBalloon
+[889/1089] Testing BalloonCoreTests.SurfaceForceTests/testCursorPullRelaxesWhenTheCursorStops
+[890/1089] Testing BalloonCoreTests.SurfaceForceTests/testPressDoesNotSpinBalloon
+[891/1089] Testing BalloonCoreTests.SurfaceForceTests/testForceRampsUp
+[892/1089] Testing BalloonCoreTests.SurfaceForceTests/testCursorPullIgnoresTheShiftModifier
+[893/1089] Testing BalloonCoreTests.SurfaceForceTests/testCursorPullFollowsTheCursorInBothDirections
+[894/1089] Testing BalloonCoreTests.SurfaceForceTests/testBoostDeepensIndentation
+[895/1089] Testing BalloonCoreTests.SurfaceForceTests/testPressWhileDragging
+[896/1089] Testing BalloonCoreTests.SurfaceForceTests/testPressIndentsAboutTwoCentimetres
+[897/1089] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testAboveThresholdButNotYetPersistedIsNotSustained
+[898/1089] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testCoolingDownReleasesTheReduction
+[899/1089] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testBelowThresholdNeverSustains
+[900/1089] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testAboveThresholdSustainedPastPersistenceBecomesTrue
+[901/1089] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testDefaultPolicyMatchesOrchestratorDecision
+[902/1089] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testDisabledByDefaultNeverSustains
+[903/1089] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testDisabledPolicyDoesNotTouchTheSensor
+[904/1089] Testing BalloonCoreTests.SurfaceForceTests/testPullBulgesOutward
+[905/1089] Testing BalloonCoreTests.SurfaceForceTests/testReleaseRestoresShape
+[906/1089] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testFallbackStartLevelCriticalRequiresCriticalNotSerious
+[907/1089] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testDroppingBelowThresholdResetsTheTimer
+[908/1089] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testExactlyAtThresholdCountsAsElevated
+[909/1089] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testDisablingMidwayClearsAccumulatedTimer
+[910/1089] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testHysteresisDoesNotLowerTheEntryThreshold
+[911/1089] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testLoweringThresholdMidwayKeepsAccumulatedTime
+[912/1089] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testRaisingThresholdMidwayReleases
+[913/1089] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testNilTemperatureSourceFallsBackToThermalState
+[914/1089] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testSensorComingBackSwitchesToTemperatureCriterion
+[915/1089] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testTemperatureTakesPriorityOverThermalState
+[916/1089] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testStaysReducedWhileInsideTheHysteresisBand
+[917/1089] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testSensorFailingMidwaySwitchesToFallbackAndReleases
+[918/1089] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testTemperatureTriggersEvenWhileThermalStateIsNominal
+[919/1089] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testTenDegreeHysteresisKeepsReductionUntilBelow75Celsius
+[920/1089] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testUnavailableTemperatureFallsBackToThermalState
+[921/1089] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testZeroHysteresisReleasesImmediatelyBelowThreshold
+[922/1089] Testing BalloonCoreTests.SurfaceForceTests/testSurfaceForceSetSwitchesDirection
+[923/1089] Testing BalloonWorld2Tests.WindowContactRenderGeometryTests/testLegacyDefaultKeepsItsSingleContactProjection
+[924/1089] Testing BalloonWorld2Tests.WindowContactRenderGeometryTests/testAcceptedBunnyAndHeartGeometryIgnoresNewWindowSinglePointProjection
+[925/1089] Testing BalloonCoreTests.WindowCrowdingUnionTests/testClippingDropsWhatIsOutsideTheRegion
+[926/1089] Testing BalloonCoreTests.WindowCrowdingUnionTests/testDisjointWindowsEqualTheOldSum
+[927/1089] Testing BalloonWorld2Tests.WindowContactRenderGeometryTests/testNormalWorldStillSolvesTheWholeWindowSideBeforeRendering
+[928/1089] Testing BalloonCoreTests.WindowCrowdingUnionTests/testIdenticalWindowsCountOnce
+[929/1089] Testing BalloonCoreTests.WindowCrowdingUnionTests/testOverlappingWindowsOverCountTheCoveredArea
+[930/1089] Testing BalloonCoreTests.WindowCrowdingUnionTests/testRandomRectsMatchRasterReference
+[931/1089] Testing BalloonCoreTests.WindowCrowdingUnionTests/testTrulyFullScreenStillCrowds
+[932/1089] Testing BalloonCoreTests.WindowCrowdingUnionTests/testTwoRectUnionMatchesClosedForm
+[933/1089] Testing BalloonCoreTests.WindowFrameInterpolationTests/testAnyWindowMovingReadsRawVelocity
+[934/1089] Testing BalloonCoreTests.WindowFrameInterpolationTests/testDockAllLayerFlagSurvivesIntermediateFramesAndMetadataChange
+[935/1089] Testing BalloonCoreTests.WindowFrameInterpolationTests/testInterpolationAlsoCoversTheTwoHertzQuietBand
+[936/1089] Testing BalloonCoreTests.WindowFrameInterpolationTests/testInterpolationSpreadsDisplacementEvenlyAt30Hz
+[937/1089] Testing BalloonCoreTests.WindowFrameInterpolationTests/testLongGapIsCappedBySegmentLimit
+[938/1089] Testing BalloonCoreTests.WindowFrameInterpolationTests/testNewlyAppearedWindowIsPresentedInFull
+[939/1089] Testing BalloonCoreTests.WindowFrameInterpolationTests/testPreviousFrameFollowsWhatWasActuallyPresented
+[940/1089] Testing BalloonCoreTests.WindowFrameInterpolationTests/testResetMakesNextSampleFullyPresented
+[941/1089] Testing BalloonCoreTests.WindowFrameInterpolationTests/testSameRateSamplingIsBitIdentical
+[942/1089] Testing BalloonCoreTests.WindowCrowdingUnionTests/testOrdinaryOverlappingDesktopDoesNotCrowdEveryBalloonAway
+[943/1089] Testing BalloonCoreTests.WindowFrameInterpolationTests/testVelocityIsTakenFromTheRawSample
+[944/1089] Testing BalloonCoreTests.WindowFrameInterpolationTests/testWindowRemovalSignalSurvivesFrameInterpolation
+[945/1089] Testing BalloonCoreTests.WindowLifecycleEventTests/testCompetitionDropsPresentIDsAndRanksClosedAboveMinimized
+[946/1089] Testing BalloonCoreTests.WindowFrameInterpolationTests/testWithoutInterpolationDisplacementArrivesInOneBurst
+[947/1089] Testing BalloonCoreTests.WindowLifecycleEventTests/testExplicitMinimizedEventIsNotUpgradedByTheLegacyRemovalList
+[948/1089] Testing BalloonCoreTests.WindowLifecycleEventTests/testOffscreenReasonsDoNotDisconnect
+[949/1089] Testing BalloonWorld2Tests.WindowLifecycleSceneTests/testClosedEventDisconnectsAndLaterListingDoesNotRestore
+[950/1089] Testing BalloonWorld2Tests.WindowLifecycleSceneTests/testCompactionDoesNotRetargetTheSurvivingConnection
+[951/1089] Testing BalloonWorld2Tests.WindowLifecycleSceneTests/testDeferredCloseLosesWhenTheWindowIsListedOnTheCommittingFrame
+[952/1089] Testing BalloonWorld2Tests.WindowLifecycleSceneTests/testMinimizedEventAfterRetainedOffscreenDisconnectsTheKeptBand
+[953/1089] Testing BalloonWorld2Tests.WindowLifecycleSceneTests/testMinimizedEventDisconnectsAndLaterListingDoesNotRestore
+[954/1089] Testing BalloonWorld2Tests.WindowLifecycleSceneTests/testRetainedOffscreenKeepsStableWindowIDAndReturnRestoresForce
+[955/1089] Testing BalloonWorld2Tests.WindowLifecycleSceneTests/testSameFramePresenceBeatsCloseAndClosedBeatsMinimized
+[956/1089] Testing BalloonWorld2Tests.WindowLifecycleSceneTests/testUnconfirmedAbsenceKeepsTheConnectionUntilTheWindowReturns
+[957/1089] Testing BalloonSpaceTests.WindowLightSamplerTests/testAverageColorsReadsTheWindowRectangle
+[958/1089] Testing BalloonCoreTests.WaterGrabTests/testDryAirGrabIsUnchangedByWeightScaling
+[959/1089] Testing BalloonSpaceTests.WindowLightSamplerTests/testBackoffLadderCapsAtMaximum
+[960/1089] Testing BalloonSpaceTests.WindowLightSamplerTests/testColorMultiplierScalesTheWindowLightIntensity
+[961/1089] Testing BalloonSpaceTests.WindowLightSamplerTests/testGapFollowsPowerLevel
+[962/1089] Testing BalloonSpaceTests.WindowLightSamplerTests/testIdleAndAboveStopSampling
+[963/1089] Testing BalloonSpaceTests.WindowLightSamplerTests/testLightsAreEmptyUntilAColourArrives
+[964/1089] Testing BalloonWorld2Tests.TrialEnergyOnlyTests/testContactFrictionGroundWallsAndHandRetainExactTrialEnergy
+[965/1089] Testing BalloonWorld2Tests.TrialEnergyOnlyTests/testProductContactTrajectoryMatchesEveryTrialFullAssemblyReference
+[966/1089] Testing BalloonWorld2Tests.TrialEnergyOnlyTests/testEveryProductMeshTrialUsesIdenticalScalarEnergy
+[967/1089] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testFullScreenDetectionMatchesEachScreenSize
+[968/1089] Testing BalloonSpaceTests.WindowLightSamplerTests/testPermissionErrorIsRecognised
+[969/1089] Testing BalloonSpaceTests.WindowLightSamplerTests/testWindowLightingMultiplierMakesLightWindowsPerceptible
+[970/1089] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testMainScreenTopIsTheMainScreenHeightInEveryLayout
+[971/1089] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testMainScreenTopFallsBackToTheScreenContainingTheOrigin
+[972/1089] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testInsetIsAppliedBeforeTheFlipAndStaysSymmetric
+[973/1089] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testVelocityHistoryResetAvoidsFakeSpeedAfterLayoutChange
+[974/1089] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testWindowLifecycleClassificationDoesNotInferCloseOrMinimizeFromOnscreenAbsence
+[975/1089] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testWindowOnMainScreenStaysInsideMainRegionHorizontal
+[976/1089] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testWindowOnMainScreenStaysInsideMainRegionVerticalMainTop
+[977/1089] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testWindowOnSecondaryScreenLandsAboveMainRegion
+[978/1089] Testing BalloonSpaceTests.WindowTrackerLayoutTests/testWindowOnMainScreenStaysInsideMainRegionVerticalMainBottom
+[979/1089] Testing BalloonSpaceTests.WindowTrackerSessionTests/testCancelledQueryCannotPublishOrPolluteReplacementHistory
+[980/1089] Testing BalloonSpaceTests.WindowTrackerSessionTests/testDegradedDockRetentionRequiresCurrentIdentityContainerAndScreen
+[981/1089] Testing BalloonSpaceTests.WindowTrackerSessionTests/testRapidStartsLeaveOneCurrentWorkerAndStopLeavesNone
+[982/1089] Testing BalloonSpaceTests.WindowTrackerSessionTests/testSamplerDistinguishesExpiredPendingFailureAndConfirmedEmpty
+[983/1089] Testing BalloonSpaceTests.WindowTrackerSessionTests/testStopCancelsThreadBeforeItsRunLoopRegistration
+[984/1089] Testing BalloonSpaceTests.WindowTrackerSessionTests/testStopBeforeRunEntryExitsWithoutLosingCancellation
+[985/1089] Testing BalloonSpaceTests.WindowLightSamplerTests/testConsecutiveFailuresBackOffExponentiallyToTheCap
+[986/1089] Testing BalloonSpaceTests.WindowLightSamplerTests/testMissingPermissionGoesStraightToMaxBackoffAndLogsOnce
+[987/1089] Testing BalloonSpaceTests.World2AuthorityDiagnosticsTests/testPublishedAndNotRequestedStatesDoNotAddBackendAnomaly
+[988/1089] Testing BalloonSpaceTests.World2AuthorityDiagnosticsTests/testStalledAuthorityIsFatalEvenWithoutFailureText
+[989/1089] Testing BalloonSpaceTests.World2AuthorityDiagnosticsTests/testUnpublishedWorld2SnapshotCannotReportHealthy
+[990/1089] Testing BalloonSpaceTests.World2AuthorityDiagnosticsTests/testWorld2FailureIsFatalAndPreservedVerbatim
+[991/1089] Testing BalloonSpaceTests.World2BackendCandidateTests/testActualRouterSurfaceSequenceUsesOneCursorPullAnchorWithoutRejection
+[992/1089] Testing BalloonSpaceTests.World2BackendCandidateTests/testCandidateBirthGrabDisplayAndTruthfulArchive
+[993/1089] Testing BalloonSpaceTests.WindowTrackerSessionTests/testSuccessfulEmptyAXResultConfirmsDockRemovalAfterExpiredPending
+[994/1089] Testing BalloonSpaceTests.World2AuthorityDiagnosticsTests/testAddingWorld2StatusLeavesSourceSnapshotUnchanged
+[995/1089] Testing BalloonSpaceTests.World2BackendCandidateTests/testCandidateConsumesFrameCommandsAndAdmitsSafeDisplay
+[996/1089] Testing BalloonSpaceTests.WindowTrackerSessionTests/testPendingTimeoutKeepsEligibleDockWhileOrdinaryWindowUpdatesAndCGHideRemovesImmediately
+[997/1089] Testing BalloonSpaceTests.World2BackendCandidateTests/testCandidateDefersEarlyGasSelectionAndRecoversFromDuplicateStartupRestore
+[998/1089] Testing BalloonSpaceTests.World2BackendCandidateTests/testCandidateRejectsUnsupportedConnectionWithoutSkippingIt
+[999/1089] Testing BalloonSpaceTests.World2BackendCandidateTests/testCandidateRestoredBehindArchiveGrabsMovesReleasesAndArchivesWithoutFallback
+[1000/1089] Testing BalloonSpaceTests.World2BackendCandidateTests/testCandidateRestoresMixedGasAfterFirstWindowTableWithoutDuplicatingStartupBalloon
+[1001/1089] Testing BalloonSpaceTests.World2BackendCandidateTests/testCandidateSnapshotReportsBalloonIDsMixedGasRetreatAndConnection
+[1002/1089] Testing BalloonSpaceTests.World2BackendCandidateTests/testCandidateStopsAtomicallyWhenSnapshotReadbackFails
+[1003/1089] Testing BalloonSpaceTests.World2BackendCandidateTests/testExperimentalSeedDeferralRequiresAuthority
+[1004/1089] Testing BalloonSpaceTests.World2BackendCandidateTests/testInteractiveLaunchAcceptsWorld2ExperimentsAndRejectsUnknownFlags
+[1005/1089] Testing BalloonSpaceTests.World2BackendCandidateTests/testExternalArchiveWorld2ReadbackWhenRequested
+[1006/1089] Testing BalloonSpaceTests.World2BackendCandidateTests/testExperimentalConnectionArgumentRestoresConnectedStartupArchiveAndCandidateCommands
+[1007/1089] Testing BalloonSpaceTests.World2BackendCandidateTests/testCandidateStopsOnlyWhenCrowdedBirthNeedsRecovery
+[1008/1089] Testing BalloonSpaceTests.World2BackendCandidateTests/testIsolatedPreviewRoundAndBunnyPublishACompleteFrame
+[1009/1089] Testing BalloonSpaceTests.World2BackendCandidateTests/testRejectedReleaseRecoversOnlyEndsWithoutBirthReplayAndKeepsFailureUntilNormalFrame
+[1010/1089] Testing BalloonSpaceTests.World2BackendCandidateTests/testRoundBunnyProductFrameCostBreakdown
+[1011/1089] Testing BalloonSpaceTests.World2ProductSmokeTests/testAppSeamCreatesAndRemovesRuntimeBody
+[1012/1089] Testing BalloonSpaceTests.World2ProductSmokeTests/testAppSeamUsesRealElapsedAndSubstepCap
+[1013/1089] Testing BalloonSpaceTests.World2ProductSmokeTests/testAppSeamUsesProductRoundAsset
+[1014/1089] Testing BalloonSpaceTests.World2ProductSmokeTests/testAppSeamHoldsTwoBodiesAcrossFrames
+[1015/1089] Testing BalloonWorld2Tests.World2SnapshotReadbackTests/testCommittedDisplayCrowdingIsAPositiveRatio
+[1016/1089] Testing BalloonWorld2Tests.World2SnapshotReadbackTests/testMixedGasSnapshotKeepsTheMinoritySpecies
+[1017/1089] Testing BalloonCoreTests.WaterGrabTests/testAllWaterBalloonsFollowCursorAtDefaultGrabLimit
+[1018/1089] Testing BalloonWorld2Tests.World2SnapshotReadbackTests/testCrowdedDisplayFeedsRetreatControllerAndReleasesWhenAreaReturns
+[1019/1089] Testing BalloonWorld2Tests.World2SnapshotReadbackTests/testManualRetreatRecordsEntryTickAndReturnsOnTheNextCommittedFrame
+[1020/1089] Testing BalloonWorld2Tests.World2SnapshotReadbackTests/testNormalBalloonRejectsSnapshotUntilStepDurationIsMeasured
+[1021/1089] Testing BalloonWorld2Tests.WorldContactRowReadbackTests/testChangingExternalWindowGeometryPreservesCrossRowsAndBodyDOFOffsets
+[1022/1089] Testing BalloonWorld2Tests.WorldConstructionSmokeTests/testConstructsOneBodyWorldFromPackagedCore
+[1023/1089] Testing BalloonWorld2Tests.World2SnapshotReadbackTests/testWindowAbsenceClearsBeadsAndReappearanceRebuildsThemInTheSnapshot
+[1024/1089] Testing BalloonWorld2Tests.WorldContactRowReadbackTests/testEmptyWorldHasNoCrossContactRows
+[1025/1089] Testing BalloonWorld2Tests.WorldContactRowReadbackTests/testLayerFilterExcludesCrossRowsForNearbyBodies
+[1026/1089] Testing BalloonWorld2Tests.WorldContactRowReadbackTests/testNearbyBodiesProduceNonzeroCrossRowsAndMatchLegacyReadback
+[1027/1089] Testing BalloonWorld2Tests.WorldContactRowReadbackTests/testSingleBodyWindowAndGroundRowsAreNotCrossBodyRows
+[1028/1089] Testing BalloonWorld2Tests.World2SnapshotReadbackTests/testRetreatBlockerIdentitySurvivesEarlierRemovalBlockerRemovalAndReturn
+[1029/1089] Testing BalloonWorld2Tests.WorldLayoutCacheTests/testCommittedStatesAndAcceptanceMatchZeroCapacityReference
+[1030/1089] Testing BalloonWorld2Tests.WorldLayoutCacheTests/testAllKeyFieldsNozzleAdmissionSignedZeroAndEviction
+[1031/1089] Testing BalloonWorld2Tests.WorldLayoutCacheTests/testExternalTopologyChangesAndTranslationKeepExactLayouts
+[1032/1089] Testing BalloonWorld2Tests.WorldLayoutCacheTests/testWorldCopiesBodyInsertionRemovalGrabAndSoftnessKeepExactLayouts
+[1033/1089] Testing BalloonWorld2Tests.WorldLayoutCacheTests/testMassFreedomReferenceScaleAndRelaxationAreExactKeys
+[1034/1089] Testing BalloonWorld2Tests.WorldLayoutCacheTests/testZeroCapacityAndParallelCopyReadsMatchUncachedLayout
+[1035/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testExternalNeckChainAssetsOptInWhenProvided
+[1036/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testExternalNotesDeflatedPhysicalProgressWhenProvided
+[1037/1089] Testing BalloonWorld2Tests.WorldLocalFillGasWorkDiagnosticTests/testOneFrameChargeAndDischargeGasWorkAgainstExactFixedPositionPotential
+[1038/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testBundledDonutUsesOneWorldGasCell
+[1039/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testExternalNotesEmbeddedReferenceDiagnosticWhenProvided
+[1040/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testLocalFillInputWorkAcceptsExactEmptyEndpoint
+[1041/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testLocalFillStagesKeepUniformLossAndCursorSourceDistinct
+[1042/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testOptInNotesLocalFillBooksMoleAndReferenceWork
+[1043/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testQ82AllocatorCycleLedgerWhenRequested
+[1044/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testQ82BoundedFeedbackWorldPrefixWhenRequested
+[1045/1089] Testing BalloonSpaceTests.WindowLightSamplerTests/testBackPressureKeepsAtMostOneCaptureInFlight
+[1046/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testQ82ChargeRestVentFrameRefinementWhenRequested
+[1047/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testOptInNotesLocalFillCommitsWithGasAndKeepsDefaultOff
+[1048/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testOptInNotesLocalFillRampedFrameLedgerRefinement
+[1049/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testQ82ExternalFullCycleWhenRequested
+[1050/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testQ82FirstSecondLedgerAgainstOrdinaryReferenceWhenRequested
+[1051/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testQ82FirstChargeFrozenMaterialFeedbackWhenRequested
+[1052/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testQ82CommittedSeedRetryStartsNewtonFromFeasibleMesh
+[1053/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testQ82InitialMaterialEventEnergyPathWhenRequested
+[1054/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testQ82NotesAtProductPhysicalScaleWhenRequested
+[1055/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testQ82NarrowOmegaPhysicalHalfSecondWhenRequested
+[1056/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testQ82ObjectiveMaterialDampingIsRotationInvariant
+[1057/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testQ82OmegaWidthTradeoffWhenRequested
+[1058/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testQ82PhysicalCycleNotesRegionOrderWhenRequested
+[1059/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testQ82QuadraticTriangleAreaRootMatchesReferenceWhenRequested
+[1060/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testQ82SeedConstraintSummaryNamesWindowGroundAndBody
+[1061/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testQ82TriangleAreaLossByMaterialBoundaryWhenRequested
+[1062/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testQ82SyntheticTriangleSeedCanCommitBySplittingTheStep
+[1063/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testQ82TriangleSmoothingTradeoffWhenRequested
+[1064/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testQ82TransportConductanceVersusTriangleWarningWhenRequested
+[1065/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testQ82TimeScaledTransportMatchesExistingReferenceStep
+[1066/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testQ82TriangleWarningIndependentUpperBoundWhenRequested
+[1067/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testQ82VentTailAllocationReplayWhenRequested
+[1068/1089] Testing BalloonWorld2Tests.WorldLocalFillIntegrationTests/testRegionalFailureRollsBackWholeWorldSegment
+[1069/1089] Testing BalloonMeshKitTests.WorldMeshTests/testMeshBuffersInteriorAndProjection
+[1070/1089] Testing BalloonWorld2Tests.WorldProductWallReadingsTests/testAdmittedDisplayWallNormalSurvivesDisabledDiagnostics
+[1071/1089] Testing BalloonMeshKitTests.WorldMeshTests/testRegisteredMeshDrivesSpawnAndHovers
+[1072/1089] Testing BalloonCoreTests.WorldTests/testBalloonBouncesAtBoardEdge
+[1073/1089] Testing BalloonCoreTests.WorldTests/testApplySettingsTransitionsAmbientPressure
+[1074/1089] Testing BalloonCoreTests.WorldTests/testAutoTieKeepsGasIn
+[1075/1089] Testing BalloonCoreTests.WorldTests/testMaxCountAndRemoval
+[1076/1089] Testing BalloonCoreTests.WorldTests/testPauseAndTimeScale
+[1077/1089] Testing BalloonCoreTests.WorldTests/testAutoTieOnInflate
+[1078/1089] Testing BalloonCoreTests.WorldTests/testSingleDeepSampleDoesNotImmediatelyRetreat
+[1079/1089] Testing BalloonCoreTests.WorldTests/testSnapshotFields
+[1080/1089] Testing BalloonCoreTests.WorldTests/testSpawnAvoidsWindowsAndStartsAtRest
+[1081/1089] Testing BalloonCoreTests.WorldTests/testSustainedCompressionRetreatsThenReturns
+[1082/1089] Testing BalloonCoreTests.WorldTests/testWindowCollisionPushesBalloonAway
+[1083/1089] Testing BalloonCoreTests.WorldTests/testWindowCrossingBetweenSamplesProducesCollisionImpulse
+[1084/1089] Testing BalloonCoreTests.WorldTests/testDeterministicTrajectories
+[1085/1089] Testing BalloonSpaceTests.World2BackendCandidateTests/testIsolatedPreviewCrowdedWindowDoesNotEjectBunny
+[1086/1089] Testing BalloonSpaceTests.World2BackendCandidateTests/testIsolatedPreviewBunnyRemainsInsideAppSizedDisplay
+[1087/1089] Testing BalloonWorld2Tests.WorldLayoutCacheTests/testFullStepMovingWindowGrabFailureAndRetryMatchUncachedBitwise
+[1088/1089] Testing BalloonSpaceTests.WindowLightSamplerTests/testCaptureRateDropsAgainstLegacySchedule
+[1089/1089] Testing BalloonWorld2Tests.TrialEnergyOnlyTests/testAll53BacktrackingScalesKeepEnergyPredicateAndAcceptedSystemExact
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
+parallel_exit=0
+parallel_end_utc=2026-09-30T14:29:36Z
+serial_start_utc=2026-09-30T14:29:36Z
+Test Suite 'Selected tests' started at 2026-09-30 22:29:36.734.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-30 22:29:36.734.
+Test Suite 'ClickFlickerTests' started at 2026-09-30 22:29:36.734.
+Test Case '-[BalloonSpaceTests.ClickFlickerTests testBalloonIsNeverAbsentFromEverySurfaceDuringAnyLayerChange]' started.
+2026-09-30 22:29:36.805 xctest[76895:1577493] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+Test Case '-[BalloonSpaceTests.ClickFlickerTests testBalloonIsNeverAbsentFromEverySurfaceDuringAnyLayerChange]' passed (0.193 seconds).
+Test Case '-[BalloonSpaceTests.ClickFlickerTests testCurrentFrameAssignmentIsUniqueWithoutMetal]' started.
+Test Case '-[BalloonSpaceTests.ClickFlickerTests testCurrentFrameAssignmentIsUniqueWithoutMetal]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ClickFlickerTests testGainingSurfaceIsCommittedBeforeTheLosingOne]' started.
+Test Case '-[BalloonSpaceTests.ClickFlickerTests testGainingSurfaceIsCommittedBeforeTheLosingOne]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ClickFlickerTests testLayerPromotionDrawsOnExactlyOneSurfaceAndCommitsTheGainingOneFirst]' started.
+2026-09-30 22:29:37.023 xctest[76895:1577493] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+Test Case '-[BalloonSpaceTests.ClickFlickerTests testLayerPromotionDrawsOnExactlyOneSurfaceAndCommitsTheGainingOneFirst]' passed (0.105 seconds).
+Test Case '-[BalloonSpaceTests.ClickFlickerTests testLayerRestoreOnReleaseIsAtomicToo]' started.
+2026-09-30 22:29:37.057 xctest[76895:1577493] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+Test Case '-[BalloonSpaceTests.ClickFlickerTests testLayerRestoreOnReleaseIsAtomicToo]' passed (0.034 seconds).
+Test Case '-[BalloonSpaceTests.ClickFlickerTests testSimultaneousOppositeLayerChangesDrawEachBalloonExactlyOnce]' started.
+2026-09-30 22:29:37.091 xctest[76895:1577493] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+Test Case '-[BalloonSpaceTests.ClickFlickerTests testSimultaneousOppositeLayerChangesDrawEachBalloonExactlyOnce]' passed (0.034 seconds).
+Test Case '-[BalloonSpaceTests.ClickFlickerTests testSteadyStateDrawsEachBalloonExactlyOnce]' started.
+2026-09-30 22:29:37.128 xctest[76895:1577493] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+Test Case '-[BalloonSpaceTests.ClickFlickerTests testSteadyStateDrawsEachBalloonExactlyOnce]' passed (0.054 seconds).
+Test Suite 'ClickFlickerTests' passed at 2026-09-30 22:29:37.157.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.422 (0.423) seconds
+Test Suite 'DisplayRebuildTests' started at 2026-09-30 22:29:37.157.
+Test Case '-[BalloonSpaceTests.DisplayRebuildTests testRebuildKeepsSurfacesAcrossDisplaySelection]' started.
+Test Case '-[BalloonSpaceTests.DisplayRebuildTests testRebuildKeepsSurfacesAcrossDisplaySelection]' passed (0.017 seconds).
+Test Case '-[BalloonSpaceTests.DisplayRebuildTests testRenderRebuildsWhenSurfacesVanish]' started.
+Test Case '-[BalloonSpaceTests.DisplayRebuildTests testRenderRebuildsWhenSurfacesVanish]' passed (0.006 seconds).
+Test Case '-[BalloonSpaceTests.DisplayRebuildTests testRepeatedRebuildIsStable]' started.
+Test Case '-[BalloonSpaceTests.DisplayRebuildTests testRepeatedRebuildIsStable]' passed (0.023 seconds).
+Test Case '-[BalloonSpaceTests.DisplayRebuildTests testSurfaceProbesReflectTheRealSurfaces]' started.
+Test Case '-[BalloonSpaceTests.DisplayRebuildTests testSurfaceProbesReflectTheRealSurfaces]' passed (0.005 seconds).
+Test Suite 'DisplayRebuildTests' passed at 2026-09-30 22:29:37.208.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.051 (0.051) seconds
+Test Suite 'FrameLoopProbeTests' started at 2026-09-30 22:29:37.208.
+Test Case '-[BalloonSpaceTests.FrameLoopProbeTests testRebuildMatchesCurrentScreenGeometryAndScale]' started.
+Test Case '-[BalloonSpaceTests.FrameLoopProbeTests testRebuildMatchesCurrentScreenGeometryAndScale]' passed (0.006 seconds).
+Test Case '-[BalloonSpaceTests.FrameLoopProbeTests testReleaseClickCapturePutsRealOverlayWindowsBackToPassThrough]' started.
+Test Case '-[BalloonSpaceTests.FrameLoopProbeTests testReleaseClickCapturePutsRealOverlayWindowsBackToPassThrough]' passed (0.004 seconds).
+Test Case '-[BalloonSpaceTests.FrameLoopProbeTests testWatchdogDetectsAndRecoversAStalledFrameLoop]' started.
+Test Case '-[BalloonSpaceTests.FrameLoopProbeTests testWatchdogDetectsAndRecoversAStalledFrameLoop]' passed (5.518 seconds).
+Test Suite 'FrameLoopProbeTests' passed at 2026-09-30 22:29:42.736.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 5.528 (5.528) seconds
+Test Suite 'RenderSurfaceTests' started at 2026-09-30 22:29:42.736.
+Test Case '-[BalloonSpaceTests.RenderSurfaceTests testLayerProducesDrawable]' started.
+Test Case '-[BalloonSpaceTests.RenderSurfaceTests testLayerProducesDrawable]' passed (0.002 seconds).
+Test Case '-[BalloonSpaceTests.RenderSurfaceTests testLayerWithoutDeviceHasNoDrawable]' started.
+Test Case '-[BalloonSpaceTests.RenderSurfaceTests testLayerWithoutDeviceHasNoDrawable]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.RenderSurfaceTests testMetalLayerFactoryBindsDevice]' started.
+Test Case '-[BalloonSpaceTests.RenderSurfaceTests testMetalLayerFactoryBindsDevice]' passed (0.002 seconds).
+Test Case '-[BalloonSpaceTests.RenderSurfaceTests testMetalLayerFactoryFallsBackToSystemDevice]' started.
+Test Case '-[BalloonSpaceTests.RenderSurfaceTests testMetalLayerFactoryFallsBackToSystemDevice]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.RenderSurfaceTests testRendererExposesDevice]' started.
+Test Case '-[BalloonSpaceTests.RenderSurfaceTests testRendererExposesDevice]' passed (0.001 seconds).
+Test Suite 'RenderSurfaceTests' passed at 2026-09-30 22:29:42.742.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.006 (0.006) seconds
+Test Suite 'SameFrameSkipTests' started at 2026-09-30 22:29:42.742.
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testConsecutiveIdenticalFramesForceCommitAfterCap]' started.
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testConsecutiveIdenticalFramesForceCommitAfterCap]' passed (0.005 seconds).
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testContentChangeResumesCommitting]' started.
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testContentChangeResumesCommitting]' passed (0.007 seconds).
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testIdenticalContentSkipsSecondRender]' started.
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testIdenticalContentSkipsSecondRender]' passed (0.003 seconds).
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testInvalidateFrameCacheForcesNextRenderToCommitEvenWithIdenticalContent]' started.
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testInvalidateFrameCacheForcesNextRenderToCommitEvenWithIdenticalContent]' passed (0.003 seconds).
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testIsOnActiveSpaceFalseWithoutAnySurfaces]' started.
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testIsOnActiveSpaceFalseWithoutAnySurfaces]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testIsOnActiveSpaceTrueAfterRebuildBecauseOverlaysJoinAllSpaces]' started.
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testIsOnActiveSpaceTrueAfterRebuildBecauseOverlaysJoinAllSpaces]' passed (0.003 seconds).
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testLightingPropertyChangeAutomaticallyInvalidatesCache]' started.
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testLightingPropertyChangeAutomaticallyInvalidatesCache]' passed (0.005 seconds).
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testTeardownInvalidatesCacheSoNextFrameAlwaysCommits]' started.
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testTeardownInvalidatesCacheSoNextFrameAlwaysCommits]' passed (0.004 seconds).
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testWindowChangeAloneBreaksTheSkip]' started.
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testWindowChangeAloneBreaksTheSkip]' passed (0.003 seconds).
+Test Suite 'SameFrameSkipTests' passed at 2026-09-30 22:29:42.776.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.033 (0.034) seconds
+Test Suite 'VerticalDualDisplayTests' started at 2026-09-30 22:29:42.776.
+Test Case '-[BalloonSpaceTests.VerticalDualDisplayTests testBalloonOnTopScreenPicksTopScreenSurface]' started.
+Test Case '-[BalloonSpaceTests.VerticalDualDisplayTests testBalloonOnTopScreenPicksTopScreenSurface]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.VerticalDualDisplayTests testFixedSurfacesRenderWhereTheyAreHit]' started.
+Test Case '-[BalloonSpaceTests.VerticalDualDisplayTests testFixedSurfacesRenderWhereTheyAreHit]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.VerticalDualDisplayTests testOldContentRectRuleMissesByExactlyTheScreenOrigin]' started.
+Test Case '-[BalloonSpaceTests.VerticalDualDisplayTests testOldContentRectRuleMissesByExactlyTheScreenOrigin]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.VerticalDualDisplayTests testPrintCurrentLayout]' started.
+Test Case '-[BalloonSpaceTests.VerticalDualDisplayTests testPrintCurrentLayout]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.VerticalDualDisplayTests testRebuildPlacesEveryOverlayWindowOnItsOwnScreen]' started.
+Test Case '-[BalloonSpaceTests.VerticalDualDisplayTests testRebuildPlacesEveryOverlayWindowOnItsOwnScreen]' passed (0.003 seconds).
+Test Case '-[BalloonSpaceTests.VerticalDualDisplayTests testScreenToWorldRoundTripOnThisMachine]' started.
+Test Case '-[BalloonSpaceTests.VerticalDualDisplayTests testScreenToWorldRoundTripOnThisMachine]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.VerticalDualDisplayTests testVisibleBandOnTopScreenIsAboutOneQuarter]' started.
+Test Case '-[BalloonSpaceTests.VerticalDualDisplayTests testVisibleBandOnTopScreenIsAboutOneQuarter]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.VerticalDualDisplayTests testWideAreaDeadZone]' started.
+Test Case '-[BalloonSpaceTests.VerticalDualDisplayTests testWideAreaDeadZone]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.VerticalDualDisplayTests testWindowInitInterpretsContentRectInScreenSpace]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/VerticalDualDisplayTests.swift:91: -[BalloonSpaceTests.VerticalDualDisplayTests testWindowInitInterpretsContentRectInScreenSpace] : Test skipped - 需要一块原点非 (0,0) 的屏幕（单屏机器上两种解释重合）
+Test Case '-[BalloonSpaceTests.VerticalDualDisplayTests testWindowInitInterpretsContentRectInScreenSpace]' skipped (0.000 seconds).
+Test Suite 'VerticalDualDisplayTests' passed at 2026-09-30 22:29:42.781.
+	 Executed 9 tests, with 1 test skipped and 0 failures (0 unexpected) in 0.005 (0.005) seconds
+Test Suite 'WindowContactRendererGeometryTests' started at 2026-09-30 22:29:42.781.
+Test Case '-[BalloonSpaceTests.WindowContactRendererGeometryTests testProductionPhysicalBoundaryUsesAcceptedSceneGeometry]' started.
+2026-09-30 22:29:42.795 xctest[76895:1577493] BalloonRenderMesh: 9个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-30 22:29:42.813 xctest[76895:1577493] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+Test Case '-[BalloonSpaceTests.WindowContactRendererGeometryTests testProductionPhysicalBoundaryUsesAcceptedSceneGeometry]' passed (0.033 seconds).
+Test Suite 'WindowContactRendererGeometryTests' passed at 2026-09-30 22:29:42.814.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.033 (0.033) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-30 22:29:42.814.
+	 Executed 38 tests, with 1 test skipped and 0 failures (0 unexpected) in 6.077 (6.080) seconds
+Test Suite 'Selected tests' passed at 2026-09-30 22:29:42.814.
+	 Executed 38 tests, with 1 test skipped and 0 failures (0 unexpected) in 6.077 (6.081) seconds
+当前屏幕布局（只读探针）：
+  id=3 主屏=是 frame=(0, 0, 3840×2160) visible=(0, 0, 3840×2130) scale=1.0 物理宽=1204.15 mm
+  pointsPerMeter=398.6221 displayScale=0.125000 兜底比例=否
+  区域(米) id=3 x=0.0000 y=0.0000 w=9.6332 h=5.4187
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
+serial_exit=0
+serial_end_utc=2026-09-30T14:29:42Z
+overall_exit=0
+run_end_utc=2026-09-30T14:29:42Z

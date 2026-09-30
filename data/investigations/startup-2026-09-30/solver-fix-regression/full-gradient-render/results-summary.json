@@ -1,0 +1,45 @@
+{
+  "head": "955608d6356656a406f73a9c2e8a39c7d924ce54",
+  "start_utc": "2026-09-30T13:39:42Z",
+  "end_utc": "2026-09-30T13:42:41Z",
+  "overall_exit": 0,
+  "stages": {
+    "build": {
+      "build_start_utc": "2026-09-30T13:39:42Z",
+      "build_end_utc": "2026-09-30T13:41:34Z",
+      "build_exit": "0"
+    },
+    "targeted": {
+      "targeted_start_utc": "2026-09-30T13:41:34Z",
+      "targeted_end_utc": "2026-09-30T13:41:44Z",
+      "targeted_exit": "0"
+    },
+    "parallel": {
+      "parallel_start_utc": "2026-09-30T13:41:44Z",
+      "parallel_end_utc": "2026-09-30T13:42:35Z",
+      "parallel_exit": "0",
+      "swiftpm_progress": {
+        "current": 1084,
+        "total": 1084,
+        "meaning": "SwiftPM runner progress only; not XCTest execution or skip totals"
+      }
+    },
+    "serial": {
+      "serial_start_utc": "2026-09-30T13:42:35Z",
+      "serial_end_utc": "2026-09-30T13:42:41Z",
+      "serial_exit": "0",
+      "xctest_reported_test_count_including_skips": 38,
+      "xctest_skipped": 1,
+      "xctest_failures": 0,
+      "skip_details": [
+        "~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/VerticalDualDisplayTests.swift:91: -[BalloonSpaceTests.VerticalDualDisplayTests testWindowInitInterpretsContentRectInScreenSpace] : Test skipped - 需要一块原点非 (0,0) 的屏幕（单屏机器上两种解释重合）"
+      ]
+    }
+  },
+  "targeted_swiftpm_progress": {
+    "current": 96,
+    "total": 96,
+    "meaning": "SwiftPM runner progress only; not XCTest execution or skip totals"
+  },
+  "interpretation_boundary": "SwiftPM progress is reported separately and is not converted to executed/skip counts. Only the final serial XCTest summary supplies an actual reported count, skip count, and failure count."
+}

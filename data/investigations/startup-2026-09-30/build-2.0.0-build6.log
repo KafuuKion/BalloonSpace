@@ -1,0 +1,9 @@
+Build jobs: 4 (BALLOON_BUILD_JOBS)
+Building for production...
+[0/5] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.11s)
+Built: ~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.0.0.app
+Version: 2.0.0 (build 6)
+Executable: ~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.0.0.app/Contents/MacOS/BalloonSpace
+Revision: 692e786
+Build jobs: 4

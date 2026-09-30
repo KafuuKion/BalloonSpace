@@ -21,3 +21,6 @@ __pycache__/
 
 # 合并 agent 与最终构建的独立构建目录（与 .build-agent-*/ 同类）
 .build-*/
+
+# Investigation compiler caches stay local; source manifests and raw measurements are tracked.
+data/investigations/**/module-cache/

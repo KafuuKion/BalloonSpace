@@ -1,0 +1,25 @@
+{
+  "startedUTC": "2026-09-30T15:32:33.861723+00:00",
+  "reason": "completed native build4 sampling; user requests closing test application after testing",
+  "command": [
+    "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.0.0.app/Contents/MacOS/balloonctl",
+    "quit"
+  ],
+  "returnCode": 2,
+  "stdout": "",
+  "stderr": "连不上BalloonSpace（~/Library/Application Support/BalloonSpace/control.sock）。应用没在运行，或套接字路径不对。\n",
+  "finishedUTC": "2026-09-30T15:32:34.238058+00:00",
+  "processCheckExit": 0,
+  "remainingProcesses": "5861\n",
+  "exactNameProcessCheck": {
+    "utc": "2026-09-30T15:33:13.070803+00:00",
+    "command": [
+      "pgrep",
+      "-x",
+      "BalloonSpace"
+    ],
+    "returnCode": 1,
+    "pids": ""
+  },
+  "ancestorPatternCheckIsNotProof": "Previous pgrep -af can match tool shell ancestors; exact-name and executable path are authoritative."
+}

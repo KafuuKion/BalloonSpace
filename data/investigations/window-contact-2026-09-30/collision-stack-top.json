@@ -1,0 +1,194 @@
+{
+  "source": "../startup-2026-09-30/build3-collision-native-sample.txt",
+  "note": "Top-of-stack sample counts. Not percentages; ground probe was concurrent and absolute timing was contaminated.",
+  "functions": [
+    {
+      "function": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:)",
+      "topOfStackSamples": 395
+    },
+    {
+      "function": "specialized static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:)",
+      "topOfStackSamples": 324
+    },
+    {
+      "function": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:)",
+      "topOfStackSamples": 281
+    },
+    {
+      "function": "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:)",
+      "topOfStackSamples": 220
+    },
+    {
+      "function": "DYLD-STUB$$swift_isUniquelyReferenced_nonNull_native",
+      "topOfStackSamples": 191
+    },
+    {
+      "function": "specialized __RawDictionaryStorage.find<A>(_:hashValue:)",
+      "topOfStackSamples": 108
+    },
+    {
+      "function": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)",
+      "topOfStackSamples": 87
+    },
+    {
+      "function": "specialized closure #1 in UnsafeMutableBufferPointer._stableSortImpl(by:)",
+      "topOfStackSamples": 81
+    },
+    {
+      "function": "TriangleShapeConstraint.compressionResistantEvaluation(positions:metric:)",
+      "topOfStackSamples": 71
+    },
+    {
+      "function": "Kernel.limitingFeasiblePrediction(positions:displacements:)",
+      "topOfStackSamples": 56
+    },
+    {
+      "function": "specialized _ContiguousArrayBuffer._consumeAndCreateNew(bufferIsUnique:minimumCapacity:growForAppend:)",
+      "topOfStackSamples": 54
+    },
+    {
+      "function": "DYLD-STUB$$swift_bridgeObjectRelease",
+      "topOfStackSamples": 45
+    },
+    {
+      "function": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:)",
+      "topOfStackSamples": 45
+    },
+    {
+      "function": "specialized static Kernel.completeSchurSolve(system:solvedColumns:residualCheck:)",
+      "topOfStackSamples": 42
+    },
+    {
+      "function": "specialized World.windowCCDLists(layout:positions:displacements:external:)",
+      "topOfStackSamples": 35
+    },
+    {
+      "function": "specialized Array._reserveCapacityAssumingUniqueBuffer(oldCount:)",
+      "topOfStackSamples": 33
+    },
+    {
+      "function": "DYLD-STUB$$swift_bridgeObjectRetain",
+      "topOfStackSamples": 28
+    },
+    {
+      "function": "__swift_instantiateConcreteTypeFromMangledNameV2",
+      "topOfStackSamples": 26
+    },
+    {
+      "function": "World.endStateViolation(_:external:bodyIndices:)",
+      "topOfStackSamples": 24
+    },
+    {
+      "function": "specialized static World.windowCandidates(positions:sources:edges:window:rectangle:band:margin:)",
+      "topOfStackSamples": 21
+    },
+    {
+      "function": "specialized Array._checkSubscript_mutating(_:)",
+      "topOfStackSamples": 19
+    },
+    {
+      "function": "TriangleShapeConstraint.frozenStrainRateComponents(start:positions:metric:)",
+      "topOfStackSamples": 18
+    },
+    {
+      "function": "specialized Array._makeUniqueAndReserveCapacityIfNotUnique()",
+      "topOfStackSamples": 18
+    },
+    {
+      "function": "specialized static BoundaryCCD.segmentsIntersectAtRest(_:_:_:_:)",
+      "topOfStackSamples": 18
+    },
+    {
+      "function": "DYLD-STUB$$static Hasher._hash(seed:_:)",
+      "topOfStackSamples": 17
+    },
+    {
+      "function": "specialized _merge<A>(low:mid:high:buffer:by:)",
+      "topOfStackSamples": 17
+    },
+    {
+      "function": "specialized Array.reserveCapacity(_:)",
+      "topOfStackSamples": 14
+    },
+    {
+      "function": "specialized _NativeDictionary._copyOrMoveAndResize(capacity:moveElements:)",
+      "topOfStackSamples": 14
+    },
+    {
+      "function": "specialized static FeasibleAreaStep.firstPositiveRoot(a:b:c:)",
+      "topOfStackSamples": 14
+    },
+    {
+      "function": "DYLD-STUB$$malloc_size",
+      "topOfStackSamples": 12
+    },
+    {
+      "function": "specialized Array.init(repeating:count:)",
+      "topOfStackSamples": 12
+    },
+    {
+      "function": "specialized static World.minimumGap(points:rings:positions:)",
+      "topOfStackSamples": 12
+    },
+    {
+      "function": "outlined enum get tag of TriangleCompressionEvaluation?",
+      "topOfStackSamples": 11
+    },
+    {
+      "function": "World.externalContact(layout:positions:body:obstacle:external:energyOnly:)",
+      "topOfStackSamples": 10
+    },
+    {
+      "function": "specialized static World.accumulate(_:into:)",
+      "topOfStackSamples": 10
+    },
+    {
+      "function": "DYLD-STUB$$swift_allocObject",
+      "topOfStackSamples": 9
+    },
+    {
+      "function": "World.relativePath(layout:start:end:from:to:)",
+      "topOfStackSamples": 9
+    },
+    {
+      "function": "specialized static BoundaryIntegratedContact.eigenpairs(_:)",
+      "topOfStackSamples": 9
+    },
+    {
+      "function": "DYLD-STUB$$memcpy",
+      "topOfStackSamples": 7
+    },
+    {
+      "function": "InflationReferenceGeometry.positions(at:)",
+      "topOfStackSamples": 7
+    },
+    {
+      "function": "initializeWithCopy for GlobalEnergyRow",
+      "topOfStackSamples": 7
+    },
+    {
+      "function": "outlined enum tag store of TriangleCompressionEvaluation?",
+      "topOfStackSamples": 7
+    },
+    {
+      "function": "specialized static BoundaryIntegratedContact.referenceWeights(restPositions:rings:particleCount:)",
+      "topOfStackSamples": 6
+    },
+    {
+      "function": "Kernel.areaGoal.getter",
+      "topOfStackSamples": 5
+    },
+    {
+      "function": "World.earliestContactFraction(layout:positions:displacements:external:)",
+      "topOfStackSamples": 5
+    },
+    {
+      "function": "World.halfPlaneContact(layout:positions:body:plane:energyOnly:)",
+      "topOfStackSamples": 5
+    },
+    {
+      "function": "specialized BoundaryIntegratedContact.TargetGraph.init(rings:particleCount:)",
+      "topOfStackSamples": 5
+    }
+  ]
+}

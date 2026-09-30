@@ -1,0 +1,555 @@
+{
+  "build": {
+    "version": "2.0.0",
+    "build": "4",
+    "revision": "de011ac",
+    "verificationPassed": true,
+    "verificationCheckCount": 16,
+    "buildLog": "data/investigations/startup-2026-09-30/build4-build.log",
+    "buildJobs": 4,
+    "buildDurationSeconds": 93.49
+  },
+  "inputs": {
+    "runtimeRecords": "data/investigations/startup-2026-09-30/build4-native-startup/records.ndjson",
+    "runtimeMetadata": "data/investigations/startup-2026-09-30/build4-native-startup/metadata.json",
+    "userFeedback": "data/investigations/startup-2026-09-30/build4-native-startup/user-feedback.json",
+    "nativeSample": "data/investigations/startup-2026-09-30/build4-native-sample.txt",
+    "verification": "data/investigations/startup-2026-09-30/build4-verification.json",
+    "shutdownCheck": "data/investigations/startup-2026-09-30/build4-native-shutdown.json"
+  },
+  "runtimeCapture": {
+    "startedUTC": "2026-09-30T14:38:02.303159+00:00",
+    "finishedUTC": "2026-09-30T14:38:14.598845+00:00",
+    "samples": 48,
+    "intervalSeconds": 0.25,
+    "elapsedFirstToLastSampleSeconds": 12.040507,
+    "readOnly": true,
+    "screenCapture": false,
+    "targetRevisionMatchesAll": true,
+    "motionFPSVerified": false,
+    "nativeCollisionVerified": false
+  },
+  "world2": {
+    "authorityCounts": {
+      "published": 48
+    },
+    "failureCount": 0,
+    "failures": [],
+    "balloonCountStable": true,
+    "balloonIDsStable": true,
+    "balloonIDs": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "targetBuildStable": true
+  },
+  "series": {
+    "physicsStepMilliseconds": {
+      "stats": {
+        "count": 48,
+        "min": 31.647125,
+        "median": 37.4433335,
+        "max": 61.049875
+      },
+      "meaning": "IPC duration measurement, not FPS or a wall-clock solve limit."
+    },
+    "cpuPercent": {
+      "count": 48,
+      "min": 106.56383378041727,
+      "median": 109.10646121279679,
+      "max": 113.80207646472475
+    },
+    "gpuPercent": {
+      "count": 48,
+      "min": 8.440023906726228,
+      "median": 17.820247199080818,
+      "max": 31.658046381837977
+    },
+    "slowDownFactor": {
+      "count": 48,
+      "min": 1,
+      "median": 1.0,
+      "max": 1
+    },
+    "frameStatisticsRenderCallbackFPS": {
+      "stats": {
+        "count": 48,
+        "min": 55.0,
+        "median": 58.0,
+        "max": 60.0
+      },
+      "meaning": "Frame callback statistic; not balloon motion FPS and not verified GPU-presented FPS."
+    },
+    "frameStatisticsPhysicsMedianMilliseconds": {
+      "count": 48,
+      "min": 37.55,
+      "median": 38.45,
+      "max": 40.1
+    }
+  },
+  "userFeedback": {
+    "build": "2.0.0 build4",
+    "revision": "de011ac",
+    "windowSqueezeGeometryAccepted": true,
+    "singlePointDeformationPresent": false,
+    "performanceAccepted": false,
+    "feedback": "build4仍然卡顿（有一定改善），不过窗口挤压已符合预期，不再有单点问题，仅存在较大延迟"
+  },
+  "shutdownCheck": {
+    "quitCommandExit": 2,
+    "quitStderr": "连不上BalloonSpace（~/Library/Application Support/BalloonSpace/control.sock）。应用没在运行，或套接字路径不对。\n",
+    "exactNameProcessCheck": {
+      "utc": "2026-09-30T15:33:13.070803+00:00",
+      "command": [
+        "pgrep",
+        "-x",
+        "BalloonSpace"
+      ],
+      "returnCode": 1,
+      "pids": ""
+    },
+    "interpretation": "Exact-name pgrep found no running app at check time; failed IPC quit is not evidence that quit caused process exit."
+  },
+  "nativeSample": {
+    "nominalDurationSeconds": 3,
+    "sampleIntervalMilliseconds": 1,
+    "profile": {
+      "pid": 97387,
+      "date_time_local": "2026-09-30 22:41:56.477 +0800",
+      "physics_thread_reported_sample_count": 2177,
+      "selection": "Only raw rows in sample's explicit top-of-stack table with count >=5 are captured.",
+      "normalization": "Strip one leading specialized static, specialized, or static prefix; raw symbols retained; normalized duplicates not merged.",
+      "call_graph_percentages": "not calculated; inclusive/inline call graph counts are not exclusive function costs.",
+      "parsed_rows": 70
+    },
+    "rawTopOfStackCounts": [
+      {
+        "raw_symbol": "__workq_kernreturn",
+        "normalized_symbol": "__workq_kernreturn",
+        "image": "libsystem_kernel.dylib",
+        "top_of_stack_sample_count": 8683
+      },
+      {
+        "raw_symbol": "mach_msg2_trap",
+        "normalized_symbol": "mach_msg2_trap",
+        "image": "libsystem_kernel.dylib",
+        "top_of_stack_sample_count": 6359
+      },
+      {
+        "raw_symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+        "normalized_symbol": "Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 125
+      },
+      {
+        "raw_symbol": "_xzm_free",
+        "normalized_symbol": "_xzm_free",
+        "image": "libsystem_malloc.dylib",
+        "top_of_stack_sample_count": 87
+      },
+      {
+        "raw_symbol": "specialized static Hasher._hash(seed:_:)",
+        "normalized_symbol": "Hasher._hash(seed:_:)",
+        "image": "libswiftCore.dylib",
+        "top_of_stack_sample_count": 82
+      },
+      {
+        "raw_symbol": "DYLD-STUB$$swift_isUniquelyReferenced_nonNull_native",
+        "normalized_symbol": "DYLD-STUB$$swift_isUniquelyReferenced_nonNull_native",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 80
+      },
+      {
+        "raw_symbol": "specialized __RawDictionaryStorage.find<A>(_:hashValue:)",
+        "normalized_symbol": "__RawDictionaryStorage.find<A>(_:hashValue:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 74
+      },
+      {
+        "raw_symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:)",
+        "normalized_symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 72
+      },
+      {
+        "raw_symbol": "swift_release",
+        "normalized_symbol": "swift_release",
+        "image": "libswiftCore.dylib",
+        "top_of_stack_sample_count": 67
+      },
+      {
+        "raw_symbol": "_xzm_xzone_malloc_tiny",
+        "normalized_symbol": "_xzm_xzone_malloc_tiny",
+        "image": "libsystem_malloc.dylib",
+        "top_of_stack_sample_count": 65
+      },
+      {
+        "raw_symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:)",
+        "normalized_symbol": "BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 63
+      },
+      {
+        "raw_symbol": "swift_isUniquelyReferenced_nonNull_native",
+        "normalized_symbol": "swift_isUniquelyReferenced_nonNull_native",
+        "image": "libswiftCore.dylib",
+        "top_of_stack_sample_count": 51
+      },
+      {
+        "raw_symbol": "World.endStateViolation(_:external:bodyIndices:)",
+        "normalized_symbol": "World.endStateViolation(_:external:bodyIndices:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 41
+      },
+      {
+        "raw_symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)",
+        "normalized_symbol": "BoundaryCCD.broadPhasePairs(positions:displacements:edges:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 40
+      },
+      {
+        "raw_symbol": "xzm_malloc_zone_size",
+        "normalized_symbol": "xzm_malloc_zone_size",
+        "image": "libsystem_malloc.dylib",
+        "top_of_stack_sample_count": 39
+      },
+      {
+        "raw_symbol": "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:)",
+        "normalized_symbol": "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 37
+      },
+      {
+        "raw_symbol": "specialized closure #1 in UnsafeMutableBufferPointer._stableSortImpl(by:)",
+        "normalized_symbol": "closure #1 in UnsafeMutableBufferPointer._stableSortImpl(by:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 36
+      },
+      {
+        "raw_symbol": "swift_retain",
+        "normalized_symbol": "swift_retain",
+        "image": "libswiftCore.dylib",
+        "top_of_stack_sample_count": 34
+      },
+      {
+        "raw_symbol": "_platform_memmove",
+        "normalized_symbol": "_platform_memmove",
+        "image": "libsystem_platform.dylib",
+        "top_of_stack_sample_count": 33
+      },
+      {
+        "raw_symbol": "swift_deallocClassInstance",
+        "normalized_symbol": "swift_deallocClassInstance",
+        "image": "libswiftCore.dylib",
+        "top_of_stack_sample_count": 24
+      },
+      {
+        "raw_symbol": "_platform_memset",
+        "normalized_symbol": "_platform_memset",
+        "image": "libsystem_platform.dylib",
+        "top_of_stack_sample_count": 21
+      },
+      {
+        "raw_symbol": "swift::RefCounts<swift::RefCountBitsT<(swift::RefCountInlinedness)1>>::doDecrementSlow<(swift::PerformDeinit)1>(swift::RefCountBitsT<(swift::RefCountInlinedness)1>, unsigned int)",
+        "normalized_symbol": "swift::RefCounts<swift::RefCountBitsT<(swift::RefCountInlinedness)1>>::doDecrementSlow<(swift::PerformDeinit)1>(swift::RefCountBitsT<(swift::RefCountInlinedness)1>, unsigned int)",
+        "image": "libswiftCore.dylib",
+        "top_of_stack_sample_count": 21
+      },
+      {
+        "raw_symbol": "swift_arrayDestroy",
+        "normalized_symbol": "swift_arrayDestroy",
+        "image": "libswiftCore.dylib",
+        "top_of_stack_sample_count": 21
+      },
+      {
+        "raw_symbol": "specialized static World.windowCandidates(positions:sources:edges:window:rectangle:band:margin:)",
+        "normalized_symbol": "World.windowCandidates(positions:sources:edges:window:rectangle:band:margin:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 20
+      },
+      {
+        "raw_symbol": "swift_allocObject",
+        "normalized_symbol": "swift_allocObject",
+        "image": "libswiftCore.dylib",
+        "top_of_stack_sample_count": 19
+      },
+      {
+        "raw_symbol": "malloc_type_malloc",
+        "normalized_symbol": "malloc_type_malloc",
+        "image": "libsystem_malloc.dylib",
+        "top_of_stack_sample_count": 18
+      },
+      {
+        "raw_symbol": "swift_bridgeObjectRelease",
+        "normalized_symbol": "swift_bridgeObjectRelease",
+        "image": "libswiftCore.dylib",
+        "top_of_stack_sample_count": 18
+      },
+      {
+        "raw_symbol": "swift_bridgeObjectRetain",
+        "normalized_symbol": "swift_bridgeObjectRetain",
+        "image": "libswiftCore.dylib",
+        "top_of_stack_sample_count": 18
+      },
+      {
+        "raw_symbol": "Kernel.limitingFeasiblePrediction(positions:displacements:)",
+        "normalized_symbol": "Kernel.limitingFeasiblePrediction(positions:displacements:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 17
+      },
+      {
+        "raw_symbol": "specialized Array._reserveCapacityAssumingUniqueBuffer(oldCount:)",
+        "normalized_symbol": "Array._reserveCapacityAssumingUniqueBuffer(oldCount:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 17
+      },
+      {
+        "raw_symbol": "specialized World.windowCCDLists(layout:positions:displacements:external:)",
+        "normalized_symbol": "World.windowCCDLists(layout:positions:displacements:external:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 17
+      },
+      {
+        "raw_symbol": "<deduplicated_symbol>",
+        "normalized_symbol": "<deduplicated_symbol>",
+        "image": "libsystem_malloc.dylib",
+        "top_of_stack_sample_count": 16
+      },
+      {
+        "raw_symbol": "World.relativePath(layout:start:end:from:to:)",
+        "normalized_symbol": "World.relativePath(layout:start:end:from:to:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 16
+      },
+      {
+        "raw_symbol": "_xzm_xzone_malloc",
+        "normalized_symbol": "_xzm_xzone_malloc",
+        "image": "libsystem_malloc.dylib",
+        "top_of_stack_sample_count": 16
+      },
+      {
+        "raw_symbol": "start_wqthread",
+        "normalized_symbol": "start_wqthread",
+        "image": "libsystem_pthread.dylib",
+        "top_of_stack_sample_count": 16
+      },
+      {
+        "raw_symbol": "specialized _NativeDictionary._copyOrMoveAndResize(capacity:moveElements:)",
+        "normalized_symbol": "_NativeDictionary._copyOrMoveAndResize(capacity:moveElements:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 15
+      },
+      {
+        "raw_symbol": "swift::swift_slowAllocTyped(unsigned long, unsigned long, unsigned long long)",
+        "normalized_symbol": "swift::swift_slowAllocTyped(unsigned long, unsigned long, unsigned long long)",
+        "image": "libswiftCore.dylib",
+        "top_of_stack_sample_count": 15
+      },
+      {
+        "raw_symbol": "specialized _ContiguousArrayBuffer._consumeAndCreateNew(bufferIsUnique:minimumCapacity:growForAppend:)",
+        "normalized_symbol": "_ContiguousArrayBuffer._consumeAndCreateNew(bufferIsUnique:minimumCapacity:growForAppend:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 14
+      },
+      {
+        "raw_symbol": "TriangleShapeConstraint.compressionResistantEvaluation(positions:metric:)",
+        "normalized_symbol": "TriangleShapeConstraint.compressionResistantEvaluation(positions:metric:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 13
+      },
+      {
+        "raw_symbol": "_CFStringCheckAndGetCharacterAtIndex",
+        "normalized_symbol": "_CFStringCheckAndGetCharacterAtIndex",
+        "image": "CoreFoundation",
+        "top_of_stack_sample_count": 13
+      },
+      {
+        "raw_symbol": "malloc_size",
+        "normalized_symbol": "malloc_size",
+        "image": "libsystem_malloc.dylib",
+        "top_of_stack_sample_count": 13
+      },
+      {
+        "raw_symbol": "_ContiguousArrayStorage.__deallocating_deinit",
+        "normalized_symbol": "_ContiguousArrayStorage.__deallocating_deinit",
+        "image": "libswiftCore.dylib",
+        "top_of_stack_sample_count": 12
+      },
+      {
+        "raw_symbol": "__swift_instantiateConcreteTypeFromMangledNameV2",
+        "normalized_symbol": "__swift_instantiateConcreteTypeFromMangledNameV2",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 11
+      },
+      {
+        "raw_symbol": "mach_absolute_time",
+        "normalized_symbol": "mach_absolute_time",
+        "image": "libsystem_kernel.dylib",
+        "top_of_stack_sample_count": 11
+      },
+      {
+        "raw_symbol": "specialized static FeasibleAreaStep.firstPositiveRoot(a:b:c:)",
+        "normalized_symbol": "FeasibleAreaStep.firstPositiveRoot(a:b:c:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 11
+      },
+      {
+        "raw_symbol": "DYLD-STUB$$swift_bridgeObjectRelease",
+        "normalized_symbol": "DYLD-STUB$$swift_bridgeObjectRelease",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 10
+      },
+      {
+        "raw_symbol": "Int._rawHashValue(seed:)",
+        "normalized_symbol": "Int._rawHashValue(seed:)",
+        "image": "libswiftCore.dylib",
+        "top_of_stack_sample_count": 10
+      },
+      {
+        "raw_symbol": "KinematicWindow.splitCounts(interval:spacing:)",
+        "normalized_symbol": "KinematicWindow.splitCounts(interval:spacing:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 10
+      },
+      {
+        "raw_symbol": "__semwait_signal",
+        "normalized_symbol": "__semwait_signal",
+        "image": "libsystem_kernel.dylib",
+        "top_of_stack_sample_count": 10
+      },
+      {
+        "raw_symbol": "_swift_release_dealloc",
+        "normalized_symbol": "_swift_release_dealloc",
+        "image": "libswiftCore.dylib",
+        "top_of_stack_sample_count": 10
+      },
+      {
+        "raw_symbol": "DYLD-STUB$$static Hasher._hash(seed:_:)",
+        "normalized_symbol": "DYLD-STUB$$static Hasher._hash(seed:_:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 9
+      },
+      {
+        "raw_symbol": "DYLD-STUB$$swift_bridgeObjectRetain",
+        "normalized_symbol": "DYLD-STUB$$swift_bridgeObjectRetain",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 9
+      },
+      {
+        "raw_symbol": "specialized Array.init(repeating:count:)",
+        "normalized_symbol": "Array.init(repeating:count:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 9
+      },
+      {
+        "raw_symbol": "swift::runtime::AccessSet::insert(swift::runtime::Access*, void*, void*, swift::ExclusivityFlags)",
+        "normalized_symbol": "swift::runtime::AccessSet::insert(swift::runtime::Access*, void*, void*, swift::ExclusivityFlags)",
+        "image": "libswiftCore.dylib",
+        "top_of_stack_sample_count": 9
+      },
+      {
+        "raw_symbol": "objc_msgSend",
+        "normalized_symbol": "objc_msgSend",
+        "image": "libobjc.A.dylib",
+        "top_of_stack_sample_count": 8
+      },
+      {
+        "raw_symbol": "specialized Array._checkSubscript_mutating(_:)",
+        "normalized_symbol": "Array._checkSubscript_mutating(_:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 8
+      },
+      {
+        "raw_symbol": "specialized Array._makeUniqueAndReserveCapacityIfNotUnique()",
+        "normalized_symbol": "Array._makeUniqueAndReserveCapacityIfNotUnique()",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 8
+      },
+      {
+        "raw_symbol": "specialized static BoundaryCCD.segmentsIntersectAtRest(_:_:_:_:)",
+        "normalized_symbol": "BoundaryCCD.segmentsIntersectAtRest(_:_:_:_:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 8
+      },
+      {
+        "raw_symbol": "specialized static Kernel.completeSchurSolve(system:solvedColumns:remainingIndices:residualCheck:)",
+        "normalized_symbol": "Kernel.completeSchurSolve(system:solvedColumns:remainingIndices:residualCheck:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 8
+      },
+      {
+        "raw_symbol": "specialized static World.ringSetsIntersect(_:_:_:_:edgePairAllowed:)",
+        "normalized_symbol": "World.ringSetsIntersect(_:_:_:_:edgePairAllowed:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 8
+      },
+      {
+        "raw_symbol": "__sysctl",
+        "normalized_symbol": "__sysctl",
+        "image": "libsystem_kernel.dylib",
+        "top_of_stack_sample_count": 7
+      },
+      {
+        "raw_symbol": "specialized static Kernel.ringSelfIntersects(_:positions:)",
+        "normalized_symbol": "Kernel.ringSelfIntersects(_:positions:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 7
+      },
+      {
+        "raw_symbol": "swift_beginAccess",
+        "normalized_symbol": "swift_beginAccess",
+        "image": "libswiftCore.dylib",
+        "top_of_stack_sample_count": 7
+      },
+      {
+        "raw_symbol": "__bzero",
+        "normalized_symbol": "__bzero",
+        "image": "libsystem_platform.dylib",
+        "top_of_stack_sample_count": 6
+      },
+      {
+        "raw_symbol": "specialized Sequence.map<A, B>(_:)",
+        "normalized_symbol": "Sequence.map<A, B>(_:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 6
+      },
+      {
+        "raw_symbol": "specialized closure #1 in Unicode._InternalNFC.Iterator.next()",
+        "normalized_symbol": "closure #1 in Unicode._InternalNFC.Iterator.next()",
+        "image": "libswiftCore.dylib",
+        "top_of_stack_sample_count": 6
+      },
+      {
+        "raw_symbol": "-[__NSCFString characterAtIndex:]",
+        "normalized_symbol": "-[__NSCFString characterAtIndex:]",
+        "image": "CoreFoundation",
+        "top_of_stack_sample_count": 5
+      },
+      {
+        "raw_symbol": "DYLD-STUB$$free",
+        "normalized_symbol": "DYLD-STUB$$free",
+        "image": "libswiftCore.dylib",
+        "top_of_stack_sample_count": 5
+      },
+      {
+        "raw_symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:)",
+        "normalized_symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 5
+      },
+      {
+        "raw_symbol": "specialized static BoundaryIntegratedContact.eigenpairs(_:)",
+        "normalized_symbol": "BoundaryIntegratedContact.eigenpairs(_:)",
+        "image": "BalloonSpace",
+        "top_of_stack_sample_count": 5
+      }
+    ]
+  },
+  "limits": [
+    "48 read-only samples show World2 state and reported step durations during this interval; they do not verify motion FPS or a controlled multi-ball collision delay.",
+    "User feedback reports noticeable improvement with residual latency, and accepts window-squeeze contact geometry with no single-point deformation; this is user-reported behavior, not a quantified benchmark.",
+    "Do not sum top-of-stack rows into CPU percentages or treat inclusive call-graph samples as exclusive function costs."
+  ]
+}

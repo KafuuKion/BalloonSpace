@@ -1,0 +1,23 @@
+{
+  "preimage": "actual current files without applying to workspace",
+  "before_version": "2.0.0",
+  "before_build": "5",
+  "after_version": "2.1.0",
+  "after_build": "1",
+  "generated_utc": "2026-09-30T15:40:44.269279+00:00",
+  "restored_test_source": "__deprecated/v2.1-pending-2026-09-30/IslandParallelProductConfigurationTests.swift",
+  "restored_test_source_sha256": "759ed5c66b794fd569e5c14691430701fa8a6db1aba000a40facf9d46de044a9",
+  "source_head": "1046f02fb1bd7de86bcfef877db4233d4678ce1e",
+  "preimage_sha256": {
+    "Sources/BalloonSpace/World2BackendCandidate.swift": "f778ff282e5b6f5b8c7cd834c68de66fa7b132d870c5cf23067e390455fe705a",
+    "Sources/BalloonSpace/World2ProductSmoke.swift": "e698f4bfeeded6a40e7e4ef45c571a532262e7dd4216231eaabf4ceea9a61bd5",
+    "Sources/BalloonSpace/AppDelegate.swift": "0e3dcb3da33a91fc11bbcc6f910fae857e1fb9fad0af9588befea8dffc0905ff",
+    "Sources/BalloonSpace/IPCCommands.swift": "f05bd72f10f56516947e47aacc26b6a7888c8e20e15e9108861cac66f23dbaef",
+    "packaging/Info.plist": "4033ca05b99ad8db90b0cb30761832998d0962a635fe9d61950c25de30a136a2"
+  },
+  "applied_to_workspace": false,
+  "exit_code": 0,
+  "stdout": "",
+  "stderr": "",
+  "diff_sha256": "01211f5014868327a3bd0d0640b85441e39a943931a70cbd4ab0a16f6a6d0254"
+}

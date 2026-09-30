@@ -1,0 +1,110 @@
+{
+  "app_path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app",
+  "revision": "cd3feda",
+  "expected_cap": 4,
+  "passed": true,
+  "cleanup_errors": [],
+  "bundle": {
+    "CFBundleShortVersionString": "2.1.0",
+    "CFBundleVersion": "1"
+  },
+  "original_energy_trigger_preferences": {
+    "energySavingModeManualEnabled": false,
+    "energySavingModeOnBatteryEnabled": false,
+    "energySavingModeLowPowerEnabled": true
+  },
+  "world_before": {
+    "present": true,
+    "sha256": "1fc37e58a901467dc38b522fa5bc98aa8201bc73d3bfaafb2bfb68b06578e57f"
+  },
+  "before_release": [
+    {
+      "gas": "air",
+      "y": 0.2370046228170395,
+      "hasDecor": false,
+      "id": 1,
+      "decorSlots": [],
+      "pinned": false,
+      "tied": true,
+      "layer": "normal",
+      "autoInflating": false,
+      "color": "紫色",
+      "x": 0.1360759437084198,
+      "selected": false,
+      "fill": 1,
+      "shape": "bunny"
+    },
+    {
+      "gas": "air",
+      "y": 0.17390011250972748,
+      "hasDecor": false,
+      "id": 2,
+      "decorSlots": [],
+      "pinned": false,
+      "tied": true,
+      "layer": "normal",
+      "autoInflating": false,
+      "color": "粉色",
+      "x": 0.4954585134983063,
+      "selected": false,
+      "fill": 0.9999999999999998,
+      "shape": "donut"
+    },
+    {
+      "gas": "air",
+      "y": 0.18759785592556,
+      "hasDecor": false,
+      "id": 3,
+      "decorSlots": [],
+      "pinned": false,
+      "tied": true,
+      "layer": "normal",
+      "autoInflating": false,
+      "color": "白色",
+      "x": 0.9175840020179749,
+      "selected": false,
+      "fill": 1,
+      "shape": "heart"
+    },
+    {
+      "gas": "air",
+      "y": 0.2370046228170395,
+      "hasDecor": false,
+      "id": 4,
+      "decorSlots": [],
+      "pinned": false,
+      "tied": true,
+      "layer": "normal",
+      "autoInflating": false,
+      "color": "粉色",
+      "x": 1.2444729804992676,
+      "selected": false,
+      "fill": 1,
+      "shape": "bunny"
+    }
+  ],
+  "released_archive_sha256": "22a3747b4af0fcf2956a5cafe4e14e64e529f4e30a10ee0ed8c4fa96c0694b4f",
+  "restored_clock": [
+    {
+      "tick": 10,
+      "simTime": 0.15,
+      "paused": false
+    },
+    {
+      "tick": 26,
+      "simTime": 0.417,
+      "paused": false
+    }
+  ],
+  "restored_ids": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "connection_count": 0,
+  "nonempty_connection_coverage": false,
+  "settings_differences": {},
+  "elapsed": 59.771740374999354,
+  "world_file_restored": false
+}

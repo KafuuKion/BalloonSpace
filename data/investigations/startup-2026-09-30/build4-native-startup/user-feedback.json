@@ -1,0 +1,8 @@
+{
+  "build": "2.0.0 build4",
+  "revision": "de011ac",
+  "windowSqueezeGeometryAccepted": true,
+  "singlePointDeformationPresent": false,
+  "performanceAccepted": false,
+  "feedback": "build4仍然卡顿（有一定改善），不过窗口挤压已符合预期，不再有单点问题，仅存在较大延迟"
+}

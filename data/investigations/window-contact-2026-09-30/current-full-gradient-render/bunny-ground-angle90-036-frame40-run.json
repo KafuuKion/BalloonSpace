@@ -1,0 +1,24 @@
+{
+  "label": "current.v2 dirty Release enableTesting: Core solved-geometry field and full-gradient Schur, not exact 955 baseline",
+  "startedUTC": "2026-09-30T13:44:25.607010+00:00",
+  "command": [
+    "/tmp/window-contact-probe-full-gradient-20260930",
+    "~/Documents/Dev/BalloonSpace",
+    "bunny",
+    "0.36",
+    "40",
+    "~/Documents/Dev/BalloonSpace/data/investigations/window-contact-2026-09-30/current-full-gradient-render/bunny-ground-angle90-036-frame40.ndjson",
+    "free",
+    "90",
+    "0.016666666666666666",
+    "wide",
+    "0",
+    "ground",
+    "0"
+  ],
+  "wallTimeLimitSeconds": 30,
+  "pid": 95981,
+  "status": "completed",
+  "returnCode": 0,
+  "finishedUTC": "2026-09-30T13:44:37.581420+00:00"
+}

@@ -1,0 +1,7 @@
+# 2.1产品并行配置Release回归
+
+本轮于2026-09-30T15:58:19Z至2026-09-30T16:01:20Z完成，overall exit0。基线HEAD为`1046f02fb1bd7de86bcfef877db4233d4678ce1e`，tracked diff SHA256为`57f3a9f68026334a2ab395457301c46c2385565a9e86db01647925439a4dc27a`。完整构建树、变更Swift文件快照和SHA256留在`runner/`；要求的四个产品Swift文件及`IslandParallelProductConfigurationTests.swift`均已包含，新增配置测试核对为3个方法。完整命令与各阶段exit、UTC时间见`runner/run-metadata.txt`。
+
+Release enable-testing构建4路于15:58:20Z至16:00:10Z完成，exit0，日志报告Build complete 109.18s。定向门使用9 workers、`BALLOON_SLOW_TESTS=1`与`VECLIB_MAXIMUM_THREADS=1`，于16:00:10Z至16:00:20Z exit0，SwiftPM runner进度119/119。该门包含`IslandParallelProductConfigurationTests`的三个方法，特别是`testCandidateAutomaticArchiveRestorationAndReconstructionMatchSerialCompleteFrames`与`testProductMakeSceneAutomaticDefaultMatchesSerialCompleteRealMeshFrames`两项等价比较；两项都被runner明确列出，定向阶段exit0，日志无skip记录。慢门全Package测试同样开启`BALLOON_SLOW_TESTS=1`、`VECLIB_MAXIMUM_THREADS=1`，使用9 workers，于16:00:20Z至16:01:14Z exit0，SwiftPM runner进度1100/1100。进度数是SwiftPM runner进度，不等同于XCTest最终实际执行总数。共享屏幕及Metal相关7个套件于16:01:14Z至16:01:20Z串行exit0；最终XCTest报告38项、1项跳过、0失败，实际37项通过。唯一跳过项为`VerticalDualDisplayTests.testWindowInitInterpretsContentRectInScreenSpace`，因为单屏机器无法区分非(0,0)屏幕原点下的两种坐标解释。
+
+源码树中的2.1产品配置patch已应用但尚未提交或打包。该回归确认当前测试源码与其他回归门通过，包括产品默认配置构造与串行场景结果等价；它不证明设定的并行上限就是实际创建的工作线程数，也不证明这些线程在真实App中确实并行执行。自动化回归不等于真实App性能、拖拽延迟或60fps验收。相同输入的1/4并行测量已完成，结果见`data/investigations/island-parallel-2026-09-30/v2.1-product-measurement/README.md`。后续仍需完成提交、打包并做实机验证。

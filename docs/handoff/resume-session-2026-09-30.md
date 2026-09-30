@@ -1,6 +1,52 @@
 # 2026-09-30重启后恢复
 
-用户已通知恢复，本机重启后不锁屏，可执行原生界面测试。暂停状态已解除。当前分支codex/v2-c2-g-integration-2026-09-27、HEAD e23b6e9，2.0.0 build3仍待打包；当前新代码尚未提交。用户确认无其他并行任务，本轮测试运行9路、高内存编译4路，分阶段执行，不与性能测量混跑。
+## 当前发布口径与用户授权
+
+用户确认明早前无需即时操作，次日早晨返回评估与体验；主执行者可在此期间自行作技术决策并记录。测试期间允许Computer Use，机器保持解锁，不申请其他App权限。发布目标不要求每个场景都达到60fps：少数场景暂时低于60fps可以接受，但持续严重卡顿、冻结或巨大交互延迟仍不符合发布要求。若性能优化需要，可提前实现2.1多核方案，也可简化或重构整体算法。每次测试完成后应及时退出测试App，避免它继续占用资源。
+
+## Build5原生快照与调度状态（历史快照）
+
+2.0.0 build5（revision`1046f02`）只读采样共48条，前3条在控制套接字可用前失败，后45条均为World2=`published`、failure=null，4只球ID稳定。单步耗时中位45.816ms、均值46.817ms、P90 57.319ms、最大70.849ms。与build4旧包`de011ac`的48条成功读数相比，中位数37.443ms、均值39.779ms；这是两段非配对短快照，不能据此归因源码变化。`frameStatistics`是回调读数，不是球体运动FPS或GPU呈现FPS；采样接口没有simTime/tick字段，无法判断其推进。启动与quit命令均返回0，精确进程名检查无匹配，测试App已确认关闭。原始数据、复算脚本与统计边界见[build5原生采样复算](../../data/investigations/startup-2026-09-30/build5-native-startup/README.md)。
+
+「BalloonSpace 2.x接手保活」自动调度已读回为ACTIVE并指向当前对话，目的是每28分钟检查授权工作是否仍需继续，中断后读取最新状态续做，避免重复运行，并在工作全部完成后停用。调度依赖本地Codex执行环境；需实机验证时还需测试机器可操作，仅在测试期间运行App，完成后关闭。调度状态不证明任务已执行。
+
+## 长期工作范围与顺序（2026-10-01）
+
+新确认的完整需求和优先级见[expanded backlog与决策](expanded-backlog-decisions-2026-10-01.md)。2.1产品接线与验证后处理Notes；EDR需修复变暗，要求高光超过paper white且非高光基色保持。旧模型探索暂缓。该范围已授权推进，不将这些任务标为待用户决定或未授权。
+
+## 当前2.1 build1包状态（2026-10-01）
+
+2.1.0 build1已从提交`cd3feda`打包，16项版本、资源与签名核验全部通过。启动后的32条只读IPC样本全数匹配revision，World2均为`published`、failure为空，配置上限4、full档、slowDownFactor=1；4只气球ID稳定且均处于普通层。physics step中位23.318ms、p95 45.936ms、最大47.382ms。retreat首尾快照tick为17和368，simTime为0.271s和6.117s，增量5.846s跨越9.287s墙钟。墙钟包含顺序IPC和采样间隔，比例仅描述该次快照。它不是运动FPS、GPU呈现FPS或交互性能验收。只读复算与原始来源见[build1原生采样](../../data/investigations/startup-2026-09-30/build-2.1.0-build1-native-startup/README.md)。
+
+released-wake释放与恢复序列exit0：配置上限4保持，World2在release阶段短暂不发布，恢复后发布且failure为空；四球ID与有序形状保持，tick由10推进至26、simTime由0.150s推进至0.417s。所有settings前后完全相等，测试临时设置已恢复。release与wake存档连接均为空，不能据此验证非空连接的恢复。测试没有恢复预测试world文件，也不是用户拖拽或FPS验收。首轮脚本只因manual开关前置条件拒绝；低电量偏好保持原值、未写设置，该次不是App回归失败。准确过程及复算见[released-wake retry](../../data/investigations/startup-2026-09-30/build-2.1.0-build1-released-wake-retry/README.md)。App quit返回0且精确进程检查无匹配，已核实测试进程关闭。
+
+## 2.0 build6回移与当前发布检查
+
+用户已明确允许将已验证的2.1独立岛并行实现提前纳入2.0修复包。2.0.0 build6由提交`692e786`构建并通过16项Bundle核验，包含该并行接线；2.0 build5旧包保留为`build/BalloonSpace-2.0.0-build5.app`。2.1.0 build1包仍独立保存。随后主线Info版本配置恢复为2.1.0 build1，提交`714bf8d`生产代码与`cd3feda`相同。build6的32条只读原生运行态样本均匹配目标revision，World2全为published且failure为空；并行度配置上限4，4只气球ID稳定，首尾tick 29→367、simTime .479→6.112s。physics step p50 24.693ms、p95 44.194ms、max 45.241ms。它没有受控动作，不能证明运动FPS、用户交互延迟或真实并行worker占用。原始数据和复算见[build6原生采样](../../data/investigations/startup-2026-09-30/build-2.0.0-build6-native-startup/README.md)。
+
+2.1.0 build1的原生采样与released-wake验收也已通过。released/wake检查证明cap4配置保持、恢复后发布且时钟推进，四球ID/shape顺序保持、设置最终逐字段一致；connections为空，非空连接恢复未覆盖。详见[build1原生采样](../../data/investigations/startup-2026-09-30/build-2.1.0-build1-native-startup/README.md)与[release/wake验收](../../data/investigations/startup-2026-09-30/build-2.1.0-build1-released-wake-retry/README.md)。这不是用户拖动或FPS验收。Kernel/World优化改变了生产代码，旧337项数学red结果的适用性仍需独立核实；当前不声明旧red已全部覆盖。
+
+## 2.1提交前回归与合成测量（历史记录）
+
+Release自动化回归以HEAD`1046f02`为基线，于2026-09-30T15:58:19Z至16:01:20Z整体exit0：4路enable-testing构建exit0；定向9路SwiftPM进度119/119；`BALLOON_SLOW_TESTS=1`、`VECLIB_MAXIMUM_THREADS=1`的slow全Package9路进度1100/1100；7个共享屏幕/Metal套件串行XCTest实际38项、1项跳过、0失败，37项通过。唯一skip是`VerticalDualDisplayTests.testWindowInitInterpretsContentRectInScreenSpace`，单屏不能验证非(0,0)屏幕原点解释。定向和全量runner均列出产品默认建场景及存档恢复相对串行完整帧的两个等价方法；两项都被执行且所在阶段exit0，无skip。SwiftPM进度不是XCTest实际执行总数。精确命令、日志和源码快照见[2.1产品回归](../../data/investigations/startup-2026-09-30/solver-fix-regression/2.1-product/README.md)。
+
+独占产品测量三条命令均exit0，`VECLIB_MAXIMUM_THREADS=1`。round独立4球的120帧nearest-rank p50为8.920ms(cap1)与4.705ms(cap4)，独立8球为16.368ms与8.196ms；4球连接同一联合岛为16.735ms与16.821ms，没有加速。全部配置轨迹等价。四球抓取链16帧使用同一探针和设置，cap1/cap4逐帧所有非计时字段、tick、世界时间、质心和轮廓逐位相同，总step墙钟758.856/712.174ms、最大80.970/78.219ms。并行配置上限不等于实际worker数，固定scene不等于完整App或60fps验收。分位数均由原CSV/NDJSON以nearest-rank复算，详见[2.1产品测量](../../data/investigations/island-parallel-2026-09-30/v2.1-product-measurement/README.md)。
+
+## 最新用户验收与阻塞
+
+用户已验收`build/BalloonSpace-2.0.0.app`：实际包版本2.0.0 build3，BuildInfo为revision`955608d`、Release、构建4路。普通拖拽、Command拖拽、右键菜单、Dock点击，以及Dock展开时的气球挤压正常。用户报告两项性能阻塞：单球运动帧率很低，多球碰撞会卡顿超过1秒。另一项接触差异是拖动窗口挤压气球时只有单点接触，拖动气球撞窗口时线接触正常。细节与截图见[data/investigations/window-contact-2026-09-30/README.md](../../data/investigations/window-contact-2026-09-30/README.md)。性能诊断由主执行者继续；当前不要把`frameStatistics`解释为GPU呈现FPS，也不要把`physicsStep`解释为FPS。
+
+新增build3原生碰撞采样共32条，PID77333、source`955608d`。其中16条失败拒帧，错误均为`outerBudgetExhausted`；发布与拒帧交替出现，球数及ID稳定。tick曾停滞8.411秒，simTime曾停滞14.693秒。该结果将物理求解预算耗尽确认为实际阻塞证据，但采样与另一项单线程ground probe时间重叠，因此不能把绝对耗时视为独占测量，也不能排除资源竞争影响。`maxSubsteps=4`限制的是每次调用推进的固定步数，不是墙钟求解时长上限；目前没有修复结论。逐条原始指标、时间线和栈采样边界见[原生碰撞采样摘要](../../data/investigations/startup-2026-09-30/build3-collision-native/README.md)。用户要求下一次实机测试前提前通知。
+
+物理求解器数值改动、World跨球接触行读取及窗口追踪相关改动已通过统一Release自动化回归：4路Release测试构建exit0；定向门exit0且包含Accelerated Schur求解器七个数学测试；慢门9路完整Package层exit0，SwiftPM进度1078/1078不作为XCTest执行总数；共享屏幕套件串行37项、1跳过、0失败。唯一跳过的测试要求非(0,0)原点的第二块屏幕。固定版本、过滤命令、日志、测试源快照边界及构建时间见[物理求解器回归记录](../../data/investigations/startup-2026-09-30/solver-fix-regression/README.md)。独立dense Cholesky探针以合成矩阵比较旧实现与Accelerate实现，结果见[dense Cholesky探针](../../data/investigations/startup-2026-09-30/dense-cholesky/README.md)。这些自动化结果没有证明build3原生拒帧、用户报告的运动卡顿或窗口接触差异已消失，也没有修复结论；当前发布卡点仍在。
+
+第二轮full-gradient Schur与窗口接触渲染几何的Release回归于UTC13:39:42至13:42:41整体exit0：4路enable-testing构建、定向9路、slow全Package9路、串行屏幕层均exit0。SwiftPM定向进度96/96、完整并行进度1084/1084仅为runner进度。串行实际报告38项、1跳过、0失败；跳过仍是单屏上无法区分坐标解释的`VerticalDualDisplayTests.testWindowInitInterpretsContentRectInScreenSpace`。SchurForceBalance的3个力平衡数学方法通过。World2场景几何测试和1个Metal初始化的Renderer几何测试共4项覆盖新`windowGeometrySolved`标记由场景发布、MeshBuffers及Renderer消费；legacy红控按预期复现旧单点投影，新标记路径保持已解bunny/heart边界。日志、source范围和准确统计见[full-gradient/渲染几何回归](../../data/investigations/startup-2026-09-30/solver-fix-regression/full-gradient-render/README.md)。这些结果不代表native压力、运动性能或2.0正式发行卡点已清除。后续由主执行者安排独占pressure/cost测量；不并发启动本机编译或性能任务。该第二轮记录时2.1 cap4仍disabled；之后2.1产品并行接线patch已应用并通过独立Release自动化回归，当前状态见本文件最新入口。该阶段记录的Notes延期说法已由2026-10-01范围更新取代，现行完整优先级见「长期工作范围与顺序」。
+
+第三轮Local-curvature稀疏接触修正Release回归随后于14:19:04Z至14:21:21Z整体exit0：4路构建exit0、定向门SwiftPM进度101/101、slow9路完整门进度1089/1089，7个共享屏幕/Metal套件串行报告38项、1跳过、0失败。跳过项仍是单屏无法验证非(0,0)原点坐标解释。精确日志、执行时间、baseline HEAD、源码快照和哈希见[第三轮回归记录](../../data/investigations/startup-2026-09-30/solver-fix-regression/local-curvature-sparse/README.md)。自动化回归不证明卡顿、`outerBudgetExhausted`或窗口接触差异已解决。第四轮精度保护回归于14:27:23Z至14:29:42Z整体exit0：4路Release构建、定向9路101/101 runner进度、slow全量9路1089/1089 runner进度、屏幕/Metal串行层XCTest报告38项、1跳过、0失败。源码边界为HEAD 740d572加tracked diff，快照哈希及日志见[第四轮精度回归](../../data/investigations/startup-2026-09-30/solver-fix-regression/local-curvature-precision/README.md)。随后精度保护版40帧压力探针exit0，逐帧墙钟总和3.114517秒，较同场景原Release和full-gradient候选低约72%，但仍平均77.9ms/帧、最慢帧0.504秒。它不等于原生App FPS或实机验收，性能及拒帧问题仍未宣告解决。原始数据和复算见[精度保护压力探针](../../data/investigations/window-contact-2026-09-30/current-local-curvature-precision/README.md)。build4随后完成4路Release构建（93.49秒）与16项包核验，并由用户实际验收窗口挤压接触几何：不再出现单点变形。用户反馈卡顿有所改善但仍有较大延迟，性能未验收。14:38:02.303Z至14:38:14.599Z的48条只读采样均为`de011ac`、World2 published且failure为空，4只球ID稳定；physicsStep中位37.443ms，不能解释为FPS。3秒sample仅提取原始top-of-stack计数，不作CPU百分比或独占成本推断。详见[build4原生运行态与栈采样](../../data/investigations/startup-2026-09-30/build4-native-startup/README.md)及[逐条分析](../../data/investigations/startup-2026-09-30/build4-native-review.json)。原生交互延迟仍是发布阻塞。第五轮allocation成本回归随后于14:57:39Z至15:01:10Z整体exit0：4路Release构建、定向9路105/105、slow完整Package9路1093/1093、屏幕/Metal串行均exit0；串行实际38项、1跳过、0失败。新增4项FeasibleAreaAllocation精确等价测试通过。工作树HEAD为de011ac并含Kernel.swift、World.swift未提交变更；build4实际包仍为de011ac旧源码，不能推定包含测试后改动。详见[第五轮回归](../../data/investigations/startup-2026-09-30/solver-fix-regression/allocation-cost/README.md)。allocation-cost两组独立压力探针随后完成并从NDJSON重算：单球40步step wall-sum 2.729800s（相对精度版3.114517s低12.35%），四球Facade 16步1.260417s降至0.763609s（39.42%），峰值176.977ms降至80.669ms；四球最大跨球接触8行、4体岛，状态轨迹一致，最大轮廓差2.08534e-10m。强压单球轮廓差6.96710e-10m。Date/DispatchTime都只计step，不含NDJSON写盘，且不是CPU时间或GUI FPS。细节与重算脚本见[allocation-cost pressure摘要](../../data/investigations/window-contact-2026-09-30/current-allocation-cost/README.md)。两组均为合成物理轨迹，不能代表Native用户延迟；build4安装包仍是旧de011ac源码，Native性能未验收。后续准备进入冻结材料Jacobian工作，不加persistent cache；之后仍需重新回归并打包验证。第六轮prepared frozen-damping首轮的夹具失败记录保留；更正轮于15:31:58Z至15:33:27Z整体exit0：4路Release build、定向9路runner进度109/109、slow full9路1097/1097、共享屏幕/Metal层XCTest实际38项、1项单屏skip、0失败。两个新增类PreparedFrozenDampingTests和FeasibleAreaAllocationTests均4项。完整工作树diff、源码快照、阶段日志及首轮失败边界见[frozen-damping更正回归](../../data/investigations/startup-2026-09-30/solver-fix-regression/frozen-damping-corrected-tests/README.md)和[首轮原始失败](../../data/investigations/startup-2026-09-30/solver-fix-regression/frozen-damping/README.md)。从原始NDJSON复算的单球40步求解墙钟总和由allocation版2.729800s降至冻结阻尼2.657957s；四球16个Facade steps由763.608834ms降至721.343125ms。状态和接触轨迹逐帧相同，轮廓最大差分别约1.05768e-9m和2.76575e-11m，但峰值仍449.952ms与74.986ms；合成场景计时不是CPU、Native FPS或原生交互延迟。相同47个Release对象和Core/World2模块集合有来源校核记录。证据及复算脚本见[冻结阻尼探针结果](../../data/investigations/window-contact-2026-09-30/current-frozen-damping/README.md)。已核实测试App当时不再运行：quit IPC请求无法连接控制套接字，随后`pgrep -x BalloonSpace`无匹配；未把进程不在场归因于quit请求成功。build4实际用户延迟仍未验收。
+
+build3的45条既有只读Dock快照均未选中Dock背景，且`sampled=false`、`pending=false`、采样年龄为空；只说明这45次响应没有完成并报告选中结果，不能单独区分请求未触发、采样未完成或结果未被选中，不能认定根因。随后沙盒外授权采样成功读取build3运行态：ping正常、World2=`published`且failure=null、4只球、power=`idle/allQuiet`、slowDownFactor=1、physicsStep约25.26ms；frameStatistics显示idle下渲染2fps，不代表运动帧率或GPU呈现帧率，因此未复现用户反馈的运动低帧率和多球碰撞超过1秒卡顿。Dock AX权限为true，AXList样本成功且状态码为0，但sampleAge约80.36秒，超过0.25秒TTL，pending=false、selectedBackgrounds为空；陈旧样本的AXList CG矩形为(29,1101,1652×59)，没有选中为背景。该结果不能区分后续刷新未触发还是几何筛选未选中。所有数据和脚本见[data/investigations/startup-2026-09-30/build3-user-feedback/README.md](../../data/investigations/startup-2026-09-30/build3-user-feedback/README.md)。最早一轮balloonctl查询在沙盒内无法访问本机控制套接字而exit2，不代表应用退出；外部授权查询独立保存在`external-round-1/`。用户已手动通过Control Center关闭系统共享，本轮没有操作UI。
+
+以下为本轮恢复与验证的历史记录；包验收结果以上述实际用户反馈为准。
 
 ## 本轮进展
 
@@ -16,7 +62,7 @@ Release测试产物以4路构建成功，实际104.57秒，启用-enable-testing
 
 完成本轮Release回归、本地提交、构建2.0.0 build3、核对实际BuildInfo与16项包检查，再进行实际抓取、Dock显示与隐藏、1Hz背景发布、点击穿透及跨层挤压。当前系统快捷键展开尝试未改变原生几何；Finder Desktop无法作为坐标点击目标，工具错误不是产品故障。不得以纯函数门替代Dock现场验证。
 
-2.0交互与构建完成后，重新应用2.1默认最多4路独立岛并行接线，保留只读Dock诊断，验证独立与连接场景完整Frame精确一致、存档恢复及资源释放重建，再构建2.1.0 build1。Notes慢移仍等待2.1完成后用户确认。旧故障注入336/337合并证据及RA21已接受未命中保留；新产品层API未被standalone调用，不因whole-file哈希变化盲目重跑337项，不称当前源码哈希与旧整文件完全一致。
+2.0交互与构建完成后，重新应用2.1默认最多4路独立岛并行接线，保留只读Dock诊断，验证独立与连接场景完整Frame精确一致、存档恢复及资源释放重建，再构建2.1.0 build1。该旧计划记录的Notes条件已由2026-10-01授权顺序取代，当前在2.1后处理Notes。旧故障注入336/337合并证据及RA21已接受未命中保留；新产品层API未被standalone调用，不因whole-file哈希变化盲目重跑337项，不称当前源码哈希与旧整文件完全一致。
 
 ## 展开Dock与交互事务的新证据
 

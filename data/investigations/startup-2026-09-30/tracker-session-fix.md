@@ -1,0 +1,35 @@
+# 追踪会话取消与Dock查询状态修复
+
+本次仅修改Sources/BalloonSpace/WindowTracker.swift，新增Tests/BalloonSpaceTests/WindowTrackerSessionTests.swift。未修改全局物理算法、Facade、App调度或发布验收门。源码已冻结，未执行编译或测试，git diff --check通过。源码差异留在tracker-session-fix.diff。
+
+## 事实与归因边界
+
+用户已验收2.0.0(3)拖拽、右键、Dock点击和展开挤压；性能仍不满足发布要求。此前源码确认了未注册追踪线程无法取消的竞态，以及0.25秒AX缓存与idle的2Hz轮询组合可产生伪消失。现有sample只有一个追踪线程，主线程主要正常等待，不能声称这两个缺陷已导致本轮低帧率。单球低帧率、多球碰撞长卡顿仍由主代理独立诊断，修复不代替性能验收。
+
+## 会话生命周期
+
+start先失效旧代次，再捕获本次代次。工作线程注册runLoop、timer之前核对代次，未注册时已被stop取消的线程直接退出。定时查询、AX完成查询及单次deadline查询都绑定原会话，重新取得锁后再次核对。旧会话退出只移除自身登记，不清理新会话资源。
+
+查询用独立refreshGate保持历史单写者，生命周期锁只保护短状态检查与最终发布。旧查询可以结束已在进行的读操作，但若跨stop则不能发布；它在gate内暂写的帧历史、窗口生命周期缓存和采样统计全部回滚，新会话查询在回滚完成后才读取。resetVelocityHistory及测试读写也共用gate。stop不等待线程结束，不取得refreshGate，不在主线程join。
+
+stop同时CFRunLoopStop、Wake，并向该旧owner runLoop排入一次stop block。即便stop发生在初始化检查与CFRunLoopRun入口之间，入口后的stop block也会结束旧循环；空循环亦直接退出。没有新增0.1秒或10Hz周期心跳，也没有独立高频AX循环。已经进入的原生CG查询若阻塞，无法用CFRunLoopStop强制中断其系统调用，退出仍需该读操作返回。不能宣称任意系统阻塞下均有固定毫秒退出保证。
+
+## AX状态与有界发布
+
+sampler明确区分fresh、pending、unavailable。成功查询但没有合格AX栏体属于confirmed-none，查询错误、权限不可用、字段无效或超出有界读取范围属于unavailable。缓存仍从请求时间起0.25秒到期，没有延长TTL。缓存还要求当前PID集合与采样集合一致。pending请求的完成接收方由最新会话刷新更新，旧会话不能绑定到新runLoop发布。
+
+当前CG仍显示需要AX确认的Dock容器，缓存过期且AX正在查询时，本轮完整窗口表暂缓发布。最长等至请求起点0.25秒，完成后只额外核对一次当前CG。deadline也只触发一次CG核对，禁止发起新AX请求。之后重试仍依配置捕获频率进行。
+
+超时或AX持续失败后普通窗口表继续更新，不保留旧完整表。只有上一条已确认Dock背景的CG ID、PID、容器矩形、匹配屏幕、主屏坐标原点及Dock边缘均保持一致，且栏体仍被当前容器包含时，才沿用该Dock条目。诊断source为lastConfirmedAXList、geometryFresh=false，并记录confirmedAgeSeconds、axUnavailable或axPending。它是明确的降级保留，不冒充fresh几何。没有任何既往确认时不会制造栏体。
+
+CG已隐藏或此前确认条目的身份、容器、屏幕不再匹配时，即使另一Dock容器仍在查询，也立即移除旧条并继续发布普通窗口。新鲜AX确认没有栏体时清掉旧条。CG的真正长条矩形始终优先，未把全屏容器或放大图标联合边界变成障碍物，没有针对本机尺寸的适配。
+
+## 专门回归用例
+
+新增8项测试，均使用生产会话、生产sampler或真实刷新发布路径，注入几何数据和可控barrier，不依赖本机Dock尺寸或AX授权：停止未注册线程；旧查询跨会话不得发布或污染历史；检查之后、Run入口之前取消仍退出；连续20次start最后只有一个有效工作线程，stop后为零；TTL到期的pending、失败、成功empty及PID切换语义；AX被阻塞至timeout时普通窗口最新位置仍发布且Dock不伪消失，随后CG隐藏立即移除且不增加AX请求；新鲜empty确认清除旧Dock；降级保留拒绝ID、PID、容器、屏幕、原点及边缘失配。
+
+测试尚未执行，主代理统一4任务编译及9任务测试。需要后续原生确认换档时没有旧会话发布、可见Dock在idle缓存到期时没有伪移除/再插入，AX失效仍允许普通窗口移动，且已验收的点击和挤压行为不回退。
+
+## 剩余限制
+
+CG保持同一全屏容器时，如果AX持续不可用，真实Dock栏体可能移动，而降级保留无法辨别其最新位置。诊断会明确显示旧确认年龄；当前CG隐藏、身份变化或新鲜AX结果可结束保留。该限制不能靠伪造几何消除，也不能把它当成已证明性能改善。raw.windows整体比较是否导致静止判据误重置仍缺逐帧差分证据，本次没有盲目调整quiet阈值或物理门。

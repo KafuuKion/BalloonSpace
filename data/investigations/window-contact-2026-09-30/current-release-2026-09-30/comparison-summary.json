@@ -1,0 +1,46 @@
+[
+  {
+    "framesRequested": 22,
+    "complete": true,
+    "fullFrames": 22,
+    "totalCPUSeconds": 1.5238323211669922,
+    "medianFrameSeconds": 0.07175654172897339,
+    "maximumFrameSeconds": 0.17932498455047607,
+    "maximumFrameNumber": 22,
+    "splitCount": 0,
+    "frozenIslands": 0,
+    "deferrals": 0,
+    "maximumBoundaryPointDifferenceToOriginal955Meters": 7.494211010256038e-15,
+    "stateDifferences": {
+      "splitCount": [],
+      "frozenIslands": [],
+      "deferrals": [],
+      "windowPairReading": [],
+      "worldTime": []
+    },
+    "lastFrameContactCount": 23,
+    "timingMetric": "Wall-clock elapsed from Date().timeIntervalSince(started), including scheduling and I/O; historical cpuSeconds/CPU-named fields are not process CPU time."
+  },
+  {
+    "framesRequested": 40,
+    "complete": true,
+    "fullFrames": 40,
+    "totalCPUSeconds": 11.239703178405762,
+    "medianFrameSeconds": 0.14426547288894653,
+    "maximumFrameSeconds": 2.2474629878997803,
+    "maximumFrameNumber": 40,
+    "splitCount": 1,
+    "frozenIslands": 0,
+    "deferrals": 0,
+    "maximumBoundaryPointDifferenceToOriginal955Meters": 2.659450724899699e-09,
+    "stateDifferences": {
+      "splitCount": [],
+      "frozenIslands": [],
+      "deferrals": [],
+      "windowPairReading": [],
+      "worldTime": []
+    },
+    "lastFrameContactCount": 35,
+    "timingMetric": "Wall-clock elapsed from Date().timeIntervalSince(started), including scheduling and I/O; historical cpuSeconds/CPU-named fields are not process CPU time."
+  }
+]

@@ -1,0 +1,11 @@
+# 扩展动态范围高光的新反馈与待查路径
+
+2026-10-01。优先级低于全部明确后续事项和1.x遗留组，当前只记录用户反馈与已读源码，不提前实施。
+
+用户已在MacBook Air内置屏与搭载XDR屏的MacBook Pro测试：开启EDR后整个气球变暗，高光也没有超过paper white。目标是非受光球身保持关闭时的颜色与亮度，受光高光可以超过paper white。不能继续把MacBook Air一概描述为没有高光头空间，显示能力须按当时的实际显示器及头空间读取。
+
+本次静态读取基线为生产Swift`cd3feda`，主线`714bf8d`只恢复版本元数据，未改变渲染。LayerManager.makeMetalLayer当前使用rgba16Float、wantsExtendedDynamicRangeContent=true、extendedSRGB，并设置猜定的HDR10元数据(maxLuminance=400、opticalOutputScale=100)。BalloonRenderer在EDR目标上仅跳过最终rgb钳位，没有把当前sRGB编码的颜色和高光统一转换为显示线性光值。以上是源码事实；元数据、传递函数和预乘alpha对本次变暗各占多少作用尚未实测，不能写成已确定根因。
+
+旧EDRHighlightTests使用离屏纹理，并明确不覆盖CAMetalLayer及实际桌面合成。其中「必须非线性extendedSRGB」断言是基于此前实现的判断，不能据此强迫新方案继续使用相同空间。另一个机制门刻意把specularGain从出厂0.45放大到5，仅证明浮点纹理允许数值>1，不证明用户默认高光会超过paper white。后续须先审查测试适用性，再新增显示线性值、基色一致性、默认强度和真实透明层合成的验收，保留旧测试记录及其范围。
+
+后续先查Apple公开EDR/Metal合成路径，再取实际显示器当前与潜在头空间。候选需成对验证：SDR旧缓冲经正确传递函数解码后的纸白基准，EDR线性浮点颜色及透明背景的source-over结果，非高光区保持一致、镜面区亮度>1且不被猜定元数据统一压暗。具体色彩空间及传递函数方案以官方资料和实际测量为准，不在本文预设已通过。

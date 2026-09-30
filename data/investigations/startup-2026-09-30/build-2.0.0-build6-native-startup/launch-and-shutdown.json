@@ -1,0 +1,119 @@
+{
+  "app": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.0.0.app",
+  "revision": "692e786",
+  "cap": 4,
+  "phase": "startup",
+  "startedUTC": "2026-09-30T16:31:28.003070+00:00",
+  "screenCapture": false,
+  "VECLIB_MAXIMUM_THREADS": null,
+  "passed": true,
+  "preflightProcesses": {
+    "argv": [
+      "pgrep",
+      "-x",
+      "BalloonSpace"
+    ],
+    "returncode": 1,
+    "stdout": "",
+    "stderr": ""
+  },
+  "launch": {
+    "argv": [
+      "open",
+      "-n",
+      "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.0.0.app"
+    ],
+    "returncode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "startup": [
+    {
+      "utc": "2026-09-30T16:31:28.081001+00:00",
+      "error": "FileNotFoundError(2, 'No such file or directory')"
+    },
+    {
+      "utc": "2026-09-30T16:31:28.286207+00:00",
+      "error": "FileNotFoundError(2, 'No such file or directory')"
+    },
+    {
+      "utc": "2026-09-30T16:31:28.489338+00:00",
+      "error": "FileNotFoundError(2, 'No such file or directory')"
+    },
+    {
+      "utc": "2026-09-30T16:31:28.690343+00:00",
+      "error": "FileNotFoundError(2, 'No such file or directory')"
+    },
+    {
+      "utc": "2026-09-30T16:31:28.892191+00:00",
+      "ping": {
+        "world2IslandParallelism": 4,
+        "displayLinkPaused": false,
+        "frameStatistics": "正在读取性能数据…",
+        "slowDownFactor": 1,
+        "build": "692e786",
+        "powerExplanation": "full：无理由要求降级",
+        "world2IsolatedPreview": false,
+        "version": "1",
+        "world2Authority": "published",
+        "pong": true,
+        "world2Failure": null,
+        "powerLevel": "full"
+      }
+    }
+  ],
+  "identity": {
+    "argv": [
+      "ps",
+      "-p",
+      "40082",
+      "-o",
+      "pid=,command="
+    ],
+    "returncode": 0,
+    "stdout": "40082 ~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.0.0.app/Contents/MacOS/BalloonSpace\n",
+    "stderr": ""
+  },
+  "measurement": {
+    "argv": [
+      "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+      "~/Documents/Dev/BalloonSpace/scripts/dev/sample_release_runtime.py",
+      "--ctl",
+      "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.0.0.app/Contents/MacOS/balloonctl",
+      "--expected-revision",
+      "692e786",
+      "--expected-parallelism",
+      "4",
+      "--samples",
+      "32",
+      "--interval-seconds",
+      "0.25",
+      "--output-dir",
+      "data/investigations/startup-2026-09-30/build-2.0.0-build6-native-startup"
+    ],
+    "returncode": 0,
+    "stdout": "只读采样记录：~/Documents/Dev/BalloonSpace/data/investigations/startup-2026-09-30/build-2.0.0-build6-native-startup/release-runtime-sample.json\n样本数：32/32；目标revision匹配：True\nGUI FPS与Dock点击：未验证；physicsStepMilliseconds不是FPS\n",
+    "stderr": ""
+  },
+  "quit": {
+    "argv": [
+      "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.0.0.app/Contents/MacOS/balloonctl",
+      "quit",
+      "--raw"
+    ],
+    "returncode": 0,
+    "stdout": "{\n  \"ok\" : true,\n  \"result\" : {\n    \"quitting\" : true\n  }\n}\n",
+    "stderr": ""
+  },
+  "postQuitExactNameProcessCheck": {
+    "argv": [
+      "pgrep",
+      "-x",
+      "BalloonSpace"
+    ],
+    "returncode": 1,
+    "stdout": "",
+    "stderr": ""
+  },
+  "finishedUTC": "2026-09-30T16:31:38.575250+00:00"
+}

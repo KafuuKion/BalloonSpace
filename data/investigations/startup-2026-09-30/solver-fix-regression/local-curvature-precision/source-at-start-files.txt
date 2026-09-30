@@ -1,0 +1,3 @@
+Sources/BalloonWorld2/Kernel.swift
+Sources/BalloonWorld2/PortableSparseCholesky.swift
+Tests/BalloonWorld2Tests/LocalCurvatureSparseSolveTests.swift

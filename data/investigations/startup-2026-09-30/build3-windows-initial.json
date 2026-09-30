@@ -1,0 +1,102 @@
+{
+  "ok" : true,
+  "result" : {
+    "boundsInsetPoints" : 0,
+    "count" : 7,
+    "dockBackgroundDiagnostics" : {
+      "pending" : false,
+      "sampleAgeSeconds" : null,
+      "sampled" : false,
+      "selectedBackgrounds" : [
+
+      ]
+    },
+    "mainDisplayOnly" : true,
+    "mainScreenTopPoints" : 1112,
+    "regions" : [
+      {
+        "displayID" : 1,
+        "height" : 1112,
+        "width" : 1710,
+        "x" : 0,
+        "y" : 0
+      }
+    ],
+    "screens" : [
+      {
+        "displayID" : 1,
+        "height" : 1112,
+        "main" : true,
+        "width" : 1710,
+        "x" : 0,
+        "y" : 0
+      }
+    ],
+    "windows" : [
+      {
+        "blocksAllBalloonLayers" : false,
+        "height" : 761,
+        "id" : 138,
+        "layer" : "normal",
+        "width" : 1245,
+        "x" : 329,
+        "y" : 300
+      },
+      {
+        "blocksAllBalloonLayers" : false,
+        "height" : 549,
+        "id" : 32,
+        "layer" : "normal",
+        "width" : 951,
+        "x" : 705,
+        "y" : 238
+      },
+      {
+        "blocksAllBalloonLayers" : false,
+        "height" : 126,
+        "id" : 411,
+        "layer" : "normal",
+        "width" : 126,
+        "x" : 1125,
+        "y" : 412
+      },
+      {
+        "blocksAllBalloonLayers" : false,
+        "height" : 436,
+        "id" : 394,
+        "layer" : "normal",
+        "width" : 920,
+        "x" : 771,
+        "y" : 159
+      },
+      {
+        "blocksAllBalloonLayers" : false,
+        "height" : 380,
+        "id" : 155,
+        "layer" : "normal",
+        "width" : 280,
+        "x" : 715,
+        "y" : 386
+      },
+      {
+        "blocksAllBalloonLayers" : false,
+        "height" : 546,
+        "id" : 59,
+        "layer" : "normal",
+        "width" : 864,
+        "x" : 66,
+        "y" : 388
+      },
+      {
+        "blocksAllBalloonLayers" : false,
+        "height" : 546,
+        "id" : 60,
+        "layer" : "normal",
+        "width" : 864,
+        "x" : 125,
+        "y" : 379
+      }
+    ],
+    "windowsOutsideRegions" : 0
+  }
+}

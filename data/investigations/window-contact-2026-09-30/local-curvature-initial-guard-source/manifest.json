@@ -1,0 +1,21 @@
+{
+  "createdUTC": "2026-09-30T14:24:20.614244+00:00",
+  "label": "local curvature fold with initial ulp<unfoldedDiag guard; review snapshot only, not final source/test result",
+  "files": [
+    {
+      "source": "Sources/BalloonWorld2/Kernel.swift",
+      "preserved": "data/investigations/window-contact-2026-09-30/local-curvature-initial-guard-source/Kernel.swift",
+      "sha256": "d87238238dbdba6db575d58cd7c6dd92238d5daaff48b9edb286ea8b745f69f9"
+    },
+    {
+      "source": "Sources/BalloonWorld2/PortableSparseCholesky.swift",
+      "preserved": "data/investigations/window-contact-2026-09-30/local-curvature-initial-guard-source/PortableSparseCholesky.swift",
+      "sha256": "163b6427b935846c76fbf803820a4490f8edbec781b26bd20e8de859d5a968ba"
+    },
+    {
+      "source": "Tests/BalloonWorld2Tests/LocalCurvatureSparseSolveTests.swift",
+      "preserved": "data/investigations/window-contact-2026-09-30/local-curvature-initial-guard-source/LocalCurvatureSparseSolveTests.swift",
+      "sha256": "6dc551dd91fbe43671738a00b610af654068605c0085d19a152dca47877e6fd2"
+    }
+  ]
+}

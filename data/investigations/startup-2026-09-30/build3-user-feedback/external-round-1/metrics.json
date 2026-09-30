@@ -1,0 +1,17 @@
+{
+  "ok" : true,
+  "result" : {
+    "balloons" : 4,
+    "cpuPercent" : 20.216060081653069,
+    "displayLinkPaused" : false,
+    "frameStatistics" : "v2.0.0 (3) · 955608d · 4只 · 渲染2 fps · 物理中位30.41 ms · 追踪polling 2 Hz 9.5 ms · 辅助功能已授权",
+    "gpuPercent" : 0.27798053535400363,
+    "physicsStepMilliseconds" : 25.264499999999998,
+    "powerExplanation" : "idle：allQuiet",
+    "powerLevel" : "idle",
+    "slowDownFactor" : 1,
+    "world2Authority" : "published",
+    "world2Failure" : null,
+    "world2IsolatedPreview" : false
+  }
+}

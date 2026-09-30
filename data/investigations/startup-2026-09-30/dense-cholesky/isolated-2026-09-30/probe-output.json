@@ -1,0 +1,93 @@
+{
+  "cases" : [
+    {
+      "baseline_ms" : [
+        0.010375000000000001,
+        0.0015410000000000001,
+        0.00095799999999999998,
+        0.00091600000000000004,
+        0.00095799999999999998
+      ],
+      "baseline_relative_residual" : 5.5511151231257827e-17,
+      "candidate_ms" : [
+        0.109833,
+        0.00083299999999999997,
+        0.00054199999999999995,
+        0.00054199999999999995,
+        0.00054100000000000003
+      ],
+      "candidate_relative_residual" : 1.1102230246251565e-16,
+      "relative_solution_difference" : 2.7755575615628914e-17,
+      "repeats" : 5,
+      "size" : 1
+    },
+    {
+      "baseline_ms" : [
+        0.0059579999999999998,
+        0.0049589999999999999,
+        0.004875,
+        0.0046249999999999998,
+        0.0045840000000000004
+      ],
+      "baseline_relative_residual" : 2.5621334763234489e-16,
+      "candidate_ms" : [
+        0.0037079999999999999,
+        0.0062090000000000001,
+        0.0013749999999999999,
+        0.001209,
+        0.00125
+      ],
+      "candidate_relative_residual" : 1.7429633091899403e-16,
+      "relative_solution_difference" : 1.8889285002081109e-16,
+      "repeats" : 5,
+      "size" : 16
+    },
+    {
+      "baseline_ms" : [
+        0.203542,
+        0.18675,
+        0.183
+      ],
+      "baseline_relative_residual" : 5.4294759972502302e-16,
+      "candidate_ms" : [
+        0.089916999999999997,
+        0.033417000000000002,
+        0.031958
+      ],
+      "candidate_relative_residual" : 5.1926619145398321e-16,
+      "relative_solution_difference" : 2.9344617697345774e-16,
+      "repeats" : 3,
+      "size" : 96
+    },
+    {
+      "baseline_ms" : [
+        5.7894579999999998
+      ],
+      "baseline_relative_residual" : 1.064625277132633e-15,
+      "candidate_ms" : [
+        0.67220800000000003
+      ],
+      "candidate_relative_residual" : 9.8220919494487991e-16,
+      "relative_solution_difference" : 3.8425007525004541e-16,
+      "repeats" : 1,
+      "size" : 331
+    },
+    {
+      "baseline_ms" : [
+        25.749791999999999
+      ],
+      "baseline_relative_residual" : 1.2993155707568369e-15,
+      "candidate_ms" : [
+        0.98716700000000002
+      ],
+      "candidate_relative_residual" : 1.2468385339583449e-15,
+      "relative_solution_difference" : 3.7703256423922093e-16,
+      "repeats" : 1,
+      "size" : 560
+    }
+  ],
+  "non_positive_definite" : {
+    "baseline_rejected" : true,
+    "candidate_rejected" : true
+  }
+}

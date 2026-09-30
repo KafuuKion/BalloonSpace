@@ -1,0 +1,636 @@
+{
+  "method": "All percentile values are recalculated from raw CSV or raw NDJSON. Nearest-rank uses sorted[ceil(p*N)-1]. No prior summary percentile is used to calculate results.",
+  "productIslandBenchmark": {
+    "csv": "data/investigations/island-parallel-2026-09-30/product-islands-2026-09-30T16-08-04Z-83534.csv",
+    "csvSHA256": "a2859d485c61b255fe7d5e976dfce8b052b9cedd43c459fe8c2764e98d4f64dc",
+    "summaryForMetadataOnly": "data/investigations/island-parallel-2026-09-30/product-islands-2026-09-30T16-08-04Z-83534-summary.json",
+    "rawRows": 960,
+    "completedFlagFromRecordedSummary": true,
+    "summaryTrajectoryEqualFlagFromRecordedSummary": true,
+    "revision": "1046f02-plus-frozen-2.1-product-app",
+    "warmupFrames": 32,
+    "measuredFramesPerConfiguration": 120,
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "measurementCommandsAllExitedZero": true,
+    "measurementRuns": [
+      {
+        "startedUTC": "2026-09-30T16:07:59.822789+00:00",
+        "finishedUTC": "2026-09-30T16:08:01.301276+00:00",
+        "returnCode": 0
+      },
+      {
+        "startedUTC": "2026-09-30T16:08:01.301728+00:00",
+        "finishedUTC": "2026-09-30T16:08:02.249016+00:00",
+        "returnCode": 0
+      },
+      {
+        "startedUTC": "2026-09-30T16:08:02.249541+00:00",
+        "finishedUTC": "2026-09-30T16:08:17.033164+00:00",
+        "returnCode": 0
+      }
+    ],
+    "configurationsRecomputedFromCSV": [
+      {
+        "scenario": "connected-4",
+        "configuredParallelismCap": 1,
+        "frames": 120,
+        "frameIndexRange": [
+          0,
+          119
+        ],
+        "wallMilliseconds": {
+          "n": 120,
+          "sum": 2041.2618360000001,
+          "p50_nearest_rank": 16.734584,
+          "p95_nearest_rank": 19.003167,
+          "p99_nearest_rank": 19.491125,
+          "max": 19.554375,
+          "mean": 17.0105153
+        },
+        "stateGates": {
+          "trajectoryEqualEveryFrame": true,
+          "committedSegmentsValues": [
+            4
+          ],
+          "splitCountValues": [
+            0
+          ],
+          "frozenIslandValues": [
+            0
+          ],
+          "recoveryValues": [
+            0
+          ],
+          "islandSolveCountValues": [
+            4
+          ],
+          "maximumSolvedIslandBodyValues": [
+            4
+          ],
+          "maximumFinalAwakeIslandValues": [
+            1
+          ],
+          "predictedWorkerCountBoundValues": [
+            1
+          ]
+        }
+      },
+      {
+        "scenario": "connected-4",
+        "configuredParallelismCap": 4,
+        "frames": 120,
+        "frameIndexRange": [
+          0,
+          119
+        ],
+        "wallMilliseconds": {
+          "n": 120,
+          "sum": 2086.035751,
+          "p50_nearest_rank": 16.820959,
+          "p95_nearest_rank": 19.559042,
+          "p99_nearest_rank": 25.416083,
+          "max": 26.969833,
+          "mean": 17.383631258333335
+        },
+        "stateGates": {
+          "trajectoryEqualEveryFrame": true,
+          "committedSegmentsValues": [
+            4
+          ],
+          "splitCountValues": [
+            0
+          ],
+          "frozenIslandValues": [
+            0
+          ],
+          "recoveryValues": [
+            0
+          ],
+          "islandSolveCountValues": [
+            4
+          ],
+          "maximumSolvedIslandBodyValues": [
+            4
+          ],
+          "maximumFinalAwakeIslandValues": [
+            1
+          ],
+          "predictedWorkerCountBoundValues": [
+            1
+          ]
+        }
+      },
+      {
+        "scenario": "independent-1",
+        "configuredParallelismCap": 1,
+        "frames": 120,
+        "frameIndexRange": [
+          0,
+          119
+        ],
+        "wallMilliseconds": {
+          "n": 120,
+          "sum": 405.749754,
+          "p50_nearest_rank": 3.37725,
+          "p95_nearest_rank": 3.456458,
+          "p99_nearest_rank": 3.496792,
+          "max": 3.509708,
+          "mean": 3.38124795
+        },
+        "stateGates": {
+          "trajectoryEqualEveryFrame": true,
+          "committedSegmentsValues": [
+            4
+          ],
+          "splitCountValues": [
+            0
+          ],
+          "frozenIslandValues": [
+            0
+          ],
+          "recoveryValues": [
+            0
+          ],
+          "islandSolveCountValues": [
+            4
+          ],
+          "maximumSolvedIslandBodyValues": [
+            1
+          ],
+          "maximumFinalAwakeIslandValues": [
+            1
+          ],
+          "predictedWorkerCountBoundValues": [
+            1
+          ]
+        }
+      },
+      {
+        "scenario": "independent-1",
+        "configuredParallelismCap": 4,
+        "frames": 120,
+        "frameIndexRange": [
+          0,
+          119
+        ],
+        "wallMilliseconds": {
+          "n": 120,
+          "sum": 416.636581,
+          "p50_nearest_rank": 3.399459,
+          "p95_nearest_rank": 3.572292,
+          "p99_nearest_rank": 3.647667,
+          "max": 10.667583,
+          "mean": 3.4719715083333336
+        },
+        "stateGates": {
+          "trajectoryEqualEveryFrame": true,
+          "committedSegmentsValues": [
+            4
+          ],
+          "splitCountValues": [
+            0
+          ],
+          "frozenIslandValues": [
+            0
+          ],
+          "recoveryValues": [
+            0
+          ],
+          "islandSolveCountValues": [
+            4
+          ],
+          "maximumSolvedIslandBodyValues": [
+            1
+          ],
+          "maximumFinalAwakeIslandValues": [
+            1
+          ],
+          "predictedWorkerCountBoundValues": [
+            1
+          ]
+        }
+      },
+      {
+        "scenario": "independent-4",
+        "configuredParallelismCap": 1,
+        "frames": 120,
+        "frameIndexRange": [
+          0,
+          119
+        ],
+        "wallMilliseconds": {
+          "n": 120,
+          "sum": 1077.166205,
+          "p50_nearest_rank": 8.919959,
+          "p95_nearest_rank": 9.236708,
+          "p99_nearest_rank": 9.4465,
+          "max": 15.393166,
+          "mean": 8.976385041666667
+        },
+        "stateGates": {
+          "trajectoryEqualEveryFrame": true,
+          "committedSegmentsValues": [
+            4
+          ],
+          "splitCountValues": [
+            0
+          ],
+          "frozenIslandValues": [
+            0
+          ],
+          "recoveryValues": [
+            0
+          ],
+          "islandSolveCountValues": [
+            16
+          ],
+          "maximumSolvedIslandBodyValues": [
+            1
+          ],
+          "maximumFinalAwakeIslandValues": [
+            4
+          ],
+          "predictedWorkerCountBoundValues": [
+            1
+          ]
+        }
+      },
+      {
+        "scenario": "independent-4",
+        "configuredParallelismCap": 4,
+        "frames": 120,
+        "frameIndexRange": [
+          0,
+          119
+        ],
+        "wallMilliseconds": {
+          "n": 120,
+          "sum": 565.525253,
+          "p50_nearest_rank": 4.704834,
+          "p95_nearest_rank": 4.841042,
+          "p99_nearest_rank": 4.903708,
+          "max": 5.051375,
+          "mean": 4.712710441666666
+        },
+        "stateGates": {
+          "trajectoryEqualEveryFrame": true,
+          "committedSegmentsValues": [
+            4
+          ],
+          "splitCountValues": [
+            0
+          ],
+          "frozenIslandValues": [
+            0
+          ],
+          "recoveryValues": [
+            0
+          ],
+          "islandSolveCountValues": [
+            16
+          ],
+          "maximumSolvedIslandBodyValues": [
+            1
+          ],
+          "maximumFinalAwakeIslandValues": [
+            4
+          ],
+          "predictedWorkerCountBoundValues": [
+            4
+          ]
+        }
+      },
+      {
+        "scenario": "independent-8",
+        "configuredParallelismCap": 1,
+        "frames": 120,
+        "frameIndexRange": [
+          0,
+          119
+        ],
+        "wallMilliseconds": {
+          "n": 120,
+          "sum": 1976.2784120000001,
+          "p50_nearest_rank": 16.367708,
+          "p95_nearest_rank": 17.259625,
+          "p99_nearest_rank": 18.01225,
+          "max": 18.28575,
+          "mean": 16.468986766666667
+        },
+        "stateGates": {
+          "trajectoryEqualEveryFrame": true,
+          "committedSegmentsValues": [
+            4
+          ],
+          "splitCountValues": [
+            0
+          ],
+          "frozenIslandValues": [
+            0
+          ],
+          "recoveryValues": [
+            0
+          ],
+          "islandSolveCountValues": [
+            32
+          ],
+          "maximumSolvedIslandBodyValues": [
+            1
+          ],
+          "maximumFinalAwakeIslandValues": [
+            8
+          ],
+          "predictedWorkerCountBoundValues": [
+            1
+          ]
+        }
+      },
+      {
+        "scenario": "independent-8",
+        "configuredParallelismCap": 4,
+        "frames": 120,
+        "frameIndexRange": [
+          0,
+          119
+        ],
+        "wallMilliseconds": {
+          "n": 120,
+          "sum": 997.540456,
+          "p50_nearest_rank": 8.196292,
+          "p95_nearest_rank": 8.622375,
+          "p99_nearest_rank": 9.493541,
+          "max": 17.676334,
+          "mean": 8.312837133333334
+        },
+        "stateGates": {
+          "trajectoryEqualEveryFrame": true,
+          "committedSegmentsValues": [
+            4
+          ],
+          "splitCountValues": [
+            0
+          ],
+          "frozenIslandValues": [
+            0
+          ],
+          "recoveryValues": [
+            0
+          ],
+          "islandSolveCountValues": [
+            32
+          ],
+          "maximumSolvedIslandBodyValues": [
+            1
+          ],
+          "maximumFinalAwakeIslandValues": [
+            8
+          ],
+          "predictedWorkerCountBoundValues": [
+            4
+          ]
+        }
+      }
+    ],
+    "cap1VersusCap4": [
+      {
+        "scenario": "connected-4",
+        "cap1": {
+          "n": 120,
+          "sum": 2041.2618360000001,
+          "p50_nearest_rank": 16.734584,
+          "p95_nearest_rank": 19.003167,
+          "p99_nearest_rank": 19.491125,
+          "max": 19.554375,
+          "mean": 17.0105153
+        },
+        "cap4": {
+          "n": 120,
+          "sum": 2086.035751,
+          "p50_nearest_rank": 16.820959,
+          "p95_nearest_rank": 19.559042,
+          "p99_nearest_rank": 25.416083,
+          "max": 26.969833,
+          "mean": 17.383631258333335
+        },
+        "cap4MinusCap1Milliseconds": {
+          "p50_nearest_rank": 0.08637499999999676,
+          "p95_nearest_rank": 0.5558750000000003,
+          "p99_nearest_rank": 5.924958,
+          "max": 7.415458000000001
+        },
+        "cap4PercentChange": {
+          "p50_nearest_rank": 0.5161466816264948,
+          "p95_nearest_rank": 2.925170315032233,
+          "p99_nearest_rank": 30.398235094177473,
+          "max": 37.92224502189407
+        }
+      },
+      {
+        "scenario": "independent-1",
+        "cap1": {
+          "n": 120,
+          "sum": 405.749754,
+          "p50_nearest_rank": 3.37725,
+          "p95_nearest_rank": 3.456458,
+          "p99_nearest_rank": 3.496792,
+          "max": 3.509708,
+          "mean": 3.38124795
+        },
+        "cap4": {
+          "n": 120,
+          "sum": 416.636581,
+          "p50_nearest_rank": 3.399459,
+          "p95_nearest_rank": 3.572292,
+          "p99_nearest_rank": 3.647667,
+          "max": 10.667583,
+          "mean": 3.4719715083333336
+        },
+        "cap4MinusCap1Milliseconds": {
+          "p50_nearest_rank": 0.0222089999999997,
+          "p95_nearest_rank": 0.11583399999999999,
+          "p99_nearest_rank": 0.1508750000000001,
+          "max": 7.157875000000001
+        },
+        "cap4PercentChange": {
+          "p50_nearest_rank": 0.657606040417491,
+          "p95_nearest_rank": 3.3512341246443533,
+          "p99_nearest_rank": 4.314668988032455,
+          "max": 203.94502904515136
+        }
+      },
+      {
+        "scenario": "independent-4",
+        "cap1": {
+          "n": 120,
+          "sum": 1077.166205,
+          "p50_nearest_rank": 8.919959,
+          "p95_nearest_rank": 9.236708,
+          "p99_nearest_rank": 9.4465,
+          "max": 15.393166,
+          "mean": 8.976385041666667
+        },
+        "cap4": {
+          "n": 120,
+          "sum": 565.525253,
+          "p50_nearest_rank": 4.704834,
+          "p95_nearest_rank": 4.841042,
+          "p99_nearest_rank": 4.903708,
+          "max": 5.051375,
+          "mean": 4.712710441666666
+        },
+        "cap4MinusCap1Milliseconds": {
+          "p50_nearest_rank": -4.2151250000000005,
+          "p95_nearest_rank": -4.395666,
+          "p99_nearest_rank": -4.542792,
+          "max": -10.341791
+        },
+        "cap4PercentChange": {
+          "p50_nearest_rank": -47.25498177738261,
+          "p95_nearest_rank": -47.58909776080395,
+          "p99_nearest_rank": -48.08968400995077,
+          "max": -67.18430113727092
+        }
+      },
+      {
+        "scenario": "independent-8",
+        "cap1": {
+          "n": 120,
+          "sum": 1976.2784120000001,
+          "p50_nearest_rank": 16.367708,
+          "p95_nearest_rank": 17.259625,
+          "p99_nearest_rank": 18.01225,
+          "max": 18.28575,
+          "mean": 16.468986766666667
+        },
+        "cap4": {
+          "n": 120,
+          "sum": 997.540456,
+          "p50_nearest_rank": 8.196292,
+          "p95_nearest_rank": 8.622375,
+          "p99_nearest_rank": 9.493541,
+          "max": 17.676334,
+          "mean": 8.312837133333334
+        },
+        "cap4MinusCap1Milliseconds": {
+          "p50_nearest_rank": -8.171416,
+          "p95_nearest_rank": -8.63725,
+          "p99_nearest_rank": -8.518709000000001,
+          "max": -0.6094159999999995
+        },
+        "cap4PercentChange": {
+          "p50_nearest_rank": -49.92400890827231,
+          "p95_nearest_rank": -50.043091897998934,
+          "p99_nearest_rank": -47.29397493372566,
+          "max": -3.332737240747574
+        }
+      }
+    ],
+    "meaning": "Nearest-rank p50/p95/p99 computed from raw per-frame wall_ms values; CSV trajectory and state columns independently checked."
+  },
+  "fourBallCapComparison": {
+    "inputs": {
+      "cap1": "data/investigations/window-contact-2026-09-30/four-ball-collision/v2-1-product/grab-chain-12-frames-0.36mps.ndjson",
+      "cap1SHA256": "3561deba815669f95bfb32dda20516c60fe17e386ddaac42565834eb3c003358",
+      "cap4": "data/investigations/window-contact-2026-09-30/four-ball-collision/v2-1-product/grab-chain-12-frames-0.36mps-cap4.ndjson",
+      "cap4SHA256": "73594c1f68747300d889248aa0c490afdec0f8f03cd3c3707e65ee329ef9b8df",
+      "sameExecutablePath": true,
+      "sameSettingsSHA256": true,
+      "VECLIB_MAXIMUM_THREADS_cap1": "1",
+      "VECLIB_MAXIMUM_THREADS_cap4": "1",
+      "executableSHA256": "c3d09df2cc07cf5e05474fcc7e5d682d5c3eaa3b0af8de3cc6d3633083121e20"
+    },
+    "cap1": {
+      "configuredParallelismCap": 1,
+      "stepWallMilliseconds": {
+        "n": 16,
+        "sum": 758.855791,
+        "p50_nearest_rank": 63.990167,
+        "p95_nearest_rank": 80.970125,
+        "p99_nearest_rank": 80.970125,
+        "max": 80.970125,
+        "mean": 47.4284869375
+      },
+      "releaseState": {
+        "allGrabbedFlagsCleared": true,
+        "kind": "releaseState",
+        "rejectedBeforeRelease": false,
+        "worldTime": 0.2000000000000002
+      },
+      "completeStatus": "completed",
+      "returnCode": 0,
+      "rejectedFrameObserved": false
+    },
+    "cap4": {
+      "configuredParallelismCap": 4,
+      "stepWallMilliseconds": {
+        "n": 16,
+        "sum": 712.174127,
+        "p50_nearest_rank": 60.192166,
+        "p95_nearest_rank": 78.21875,
+        "p99_nearest_rank": 78.21875,
+        "max": 78.21875,
+        "mean": 44.5108829375
+      },
+      "releaseState": {
+        "allGrabbedFlagsCleared": true,
+        "kind": "releaseState",
+        "rejectedBeforeRelease": false,
+        "worldTime": 0.2000000000000002
+      },
+      "completeStatus": "completed",
+      "returnCode": 0,
+      "rejectedFrameObserved": false
+    },
+    "pairedFrameState": {
+      "cap1FrameCount": 16,
+      "cap4FrameCount": 16,
+      "comparedFrameCount": 16,
+      "exactEqualityAcrossAllNonTimingRecordedFrameFields": true,
+      "differences": [],
+      "maxWorldTimeDifferenceSeconds": 0.0,
+      "maxAdvancedTimeDifferenceSeconds": 0.0,
+      "maxBodyCentroidDifference": 0.0,
+      "maxBoundaryPointDistance": 0.0,
+      "phaseCounts": {
+        "grabBegin": 1,
+        "grabEnd": 1,
+        "grabMove": 12,
+        "postRelease": 2
+      },
+      "maxCrossContactRows": 8,
+      "maxSolvedIslandBodyCount": 4,
+      "maxSplitCount": 0,
+      "maxFrozenIslands": 0,
+      "maxDeferrals": 0
+    },
+    "cap4TimingChange": {
+      "sum": {
+        "cap4MinusCap1": -46.681663999999955,
+        "cap4PercentChange": -6.151585657465186
+      },
+      "p50_nearest_rank": {
+        "cap4MinusCap1": -3.7980009999999993,
+        "cap4PercentChange": -5.935288463929156
+      },
+      "p95_nearest_rank": {
+        "cap4MinusCap1": -2.751374999999996,
+        "cap4PercentChange": -3.398012538575179
+      },
+      "p99_nearest_rank": {
+        "cap4MinusCap1": -2.751374999999996,
+        "cap4PercentChange": -3.398012538575179
+      },
+      "max": {
+        "cap4MinusCap1": -2.751374999999996,
+        "cap4PercentChange": -3.398012538575179
+      }
+    },
+    "timingMeaning": "DispatchTime monotonic wall elapsed around facade.step; excludes later NDJSON encoding/write; not CPU or GUI FPS."
+  },
+  "limits": [
+    "The product island benchmark runs a fixed synthetic real-mesh scene with a 1Hz grab; it is not native UI input or 60fps product acceptance.",
+    "CSV predicted worker count bounds and constructed island counts do not prove actual worker thread occupancy.",
+    "The connected four-ball chain forms one joint island, so cap4 is not expected to accelerate that single-island solve.",
+    "Four-ball timings are synthetic step wall times, not process CPU or GUI motion FPS."
+  ]
+}

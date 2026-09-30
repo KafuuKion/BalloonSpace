@@ -44,7 +44,7 @@ diff --git a/Sources/BalloonSpace/World2ProductSmoke.swift b/Sources/BalloonSpac
 diff --git a/Sources/BalloonSpace/AppDelegate.swift b/Sources/BalloonSpace/AppDelegate.swift
 --- a/Sources/BalloonSpace/AppDelegate.swift
 +++ b/Sources/BalloonSpace/AppDelegate.swift
-@@ -40,6 +40,8 @@
+@@ -61,6 +61,8 @@
      private var world: PhysicsWorld!
      /// The candidate can also supply an explicitly requested App snapshot after its archive is readable.
      private var world2BackendCandidate: World2BackendCandidate?
@@ -53,7 +53,7 @@ diff --git a/Sources/BalloonSpace/AppDelegate.swift b/Sources/BalloonSpace/AppDe
      /// Physics-thread writer. An unsupported command, snapshot, or archive ends this experimental authority for the run.
      private var world2AuthoritativeActive = false
      /// Explicit experiment starts from two fresh balloons and never reads or writes the user's saved world.
-@@ -718,6 +720,7 @@
+@@ -756,6 +758,7 @@
          world2AuthorityRequested = authorityRequested
          guard authorityRequested || arguments.contains(World2BackendCandidate.launchArgument) else {
              world2BackendCandidate = nil
@@ -61,7 +61,7 @@ diff --git a/Sources/BalloonSpace/AppDelegate.swift b/Sources/BalloonSpace/AppDe
              world2AuthoritativeActive = false
              world2StartupConnectionsInArchive = false
              world2FailureReason = nil
-@@ -740,6 +743,8 @@
+@@ -778,6 +781,8 @@
                                                          connectionTuning: connectionTuning,
                                                          automaticSeedDeferralEnabled: automaticSeedDeferralEnabled,
                                                          initialArchive: initialArchive)
@@ -70,8 +70,8 @@ diff --git a/Sources/BalloonSpace/AppDelegate.swift b/Sources/BalloonSpace/AppDe
          world2FailureReason = world2BackendCandidate?.fallbackReason
          if let reason = world2FailureReason { NSLog("World2 candidate stopped: %@", reason) }
          world2AuthoritativeActive = authorityRequested && canRestore && world2BackendCandidate?.fallbackReason == nil
-@@ -2566,15 +2571,16 @@
-         return (level, explanation, displayLink?.isPaused ?? false)
+@@ -2662,15 +2667,16 @@
+                 statusMetricsItem?.title ?? appMetricsItem?.title)
      }
  
 -    func world2DiagnosticState() -> (authority: String, isolatedPreview: Bool, failure: String?) {
@@ -100,7 +100,7 @@ diff --git a/Sources/BalloonSpace/IPCCommands.swift b/Sources/BalloonSpace/IPCCo
                      "world2Failure": world2.failure.map(IPCValue.string) ?? .null,
                      "powerLevel": .string(power.level),
                      "powerExplanation": .string(power.explanation),
-@@ -347,6 +348,7 @@
+@@ -351,6 +352,7 @@
                      "physicsStepMilliseconds": .number((snap?.stepDuration ?? 0) * 1000),
                      "world2Authority": .string(world2.authority),
                      "world2IsolatedPreview": .bool(world2.isolatedPreview),

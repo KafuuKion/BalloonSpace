@@ -1,0 +1,39 @@
+# 已接受物理快照的窗口接触渲染合同
+
+日期：2026-09-30。当前阶段仅核对源码并准备实现及测试，生产文件未修改，未编译、未测试、未操作UI。
+
+## 确认的路径
+
+BalloonMeshBuffers.build复制snapshot.vertices后，对contactNormals中带windowID的单点查询实时windows SDF；若该点已进入当前窗口，沿旧法向向外投影。AppDelegate物理拒绝后保留旧快照，但渲染仍收到最新窗口表，因此旧物理边界可以被当前窗口单点改写。改写后的边界进一步用于内部顶点均值坐标重建与面内法向计算。问题不只改变一个边界点，也改变依赖该点的内部渲染几何。
+
+BalloonSnapshot当前没有表示窗口接触几何已由物理求解的字段。contactNormals同时作为Renderer预平滑的固定点集，不能通过清空该数组禁用投影。layer、isGrabbed及contactNormals是否为空也不能表达几何归属。
+
+## 最小实施方案
+
+在BalloonSnapshot新增public var windowContactGeometrySolved: Bool = false。说明其表示当前快照的边界已经包含物理求解的窗口接触几何，渲染应消费该边界，不针对较新的窗口表再做legacy稀疏投影。该字段不是后端版本号，也不保证边界已匹配渲染时的最新窗口。
+
+World2FixedScene.renderSnapshotBalloons在现有snapshot构造后设置该字段为true，保留其余构造差异及contactNormals。BalloonMeshBuffers的外投影入口改为!b.windowContactGeometrySolved && !windows.isEmpty，投影内部算法不变。默认false使legacy PhysicsWorld、手工快照和预览保持原行为。此快照不是Codable，旧存档格式无需修改。
+
+物理失败时继续画最后接受的边界，可能暂时和最新窗口重叠。该现象是已有物理接受合同的可见结果；不能用渲染单点变形冒充新物理接受。实时click-through窗口仍按现有路径更新。
+
+## 针对性测试设计
+
+1. 使用真实bunny和heart资产，由World2FixedScene.renderSnapshotBalloons取得源快照，确认几何归属标记。保留所有顶点与材质字段，仅构造一条旧windowID接触法向。让同ID窗口移动到包含这个接触顶点的位置，确认测试输入确实位于SDF内部。构建buffers后对所有边界逐点严格比较snapshot.vertices，并比较有窗口与无窗口时完整buffer相等，包括内部顶点与面内法向。修改前该案例必须触发旧投影，不能选不会发生投影的fixture。
+2. 同样真实资产源快照复制后把标记设false，模拟默认legacy合同。确认指定接触点按原SDF和旧法向外投影，所有未标记边界保持原值。额外直接构造默认快照确认新增字段默认false。
+3. 正常物理推进场景使用整条高于轮廓的矩形侧边，从轮廓左侧有安全间隙的位置按既有极小窗口增量推进。验证每次接受的边界整体位于窗口外，接受物理位置确有位移，出现真实windowID接触法向，快照标记true。buffers必须使用当次已接受快照边界，禁止在此测试借渲染投影完成避障。优先复用已通过的长边接触尺度，避免新增大幅拖窗不可行性混入渲染回归。
+
+新增测试文件计划放Tests/BalloonWorld2Tests，直接连接真实Scene输出、Core缓冲和资产，不修改现有数学门。若主agent要求单独Core默认构造回归，可另放新Core测试文件。
+
+## 限制
+
+此合同只约束BalloonMeshBuffers，Renderer后续既有细分与预平滑仍有自己的几何规则。本次不改Renderer，不能将缓冲恒等证明扩大为最终Metal所有顶点恒等。单点投影缺陷为源码确认的独立问题，本记录不宣称它已解释全部性能问题。
+
+## 已实施并冻结
+
+主agent授权后已完成3处生产修改：Sources/BalloonCore/WorldSnapshot.swift新增默认false的windowContactGeometrySolved及接触数据说明；Sources/BalloonCore/BalloonMeshBuffers.swift仅将legacy外投影入口加!flag条件；Sources/BalloonWorld2/World2FixedScene.swift在renderSnapshotBalloons现有构造后赋true。World2FixedScene其余makeFrame/crossRows改动保留，未修改Renderer、AppDelegate、World或Kernel，未清实际接触法向。
+
+新增Tests/BalloonWorld2Tests/WindowContactRenderGeometryTests.swift共3项，覆盖真实bunny/heart源快照缓冲恒等、默认legacy精确投影及正常round长窗18次1/240微步的完整物理接触。真实Scene生产标记是绿门前置条件，红控制只将同快照标记改false以运行旧算法，不能用测试手设true代替接入。短门没有长时间压力夹具，正常接触仅沿用已通过的30微米初始间隙与每步2微米增量；预计秒级，尚无实测耗时。
+
+新增Tests/BalloonSpaceTests/WindowContactRendererGeometryTests.swift共1项，调用生产BalloonRenderer.prepareGeometry，同时检查physicalBoundary严格等于源快照、最新窗口与无窗口产生同样视觉准备结果，旧flag=false红控制确实改变指定物理边界点。prepareGeometry自身纯CPU；现有Renderer初始化需要Metal设备和管线，此测试初始化一次，无表面、drawable及GPU命令提交，设备不可用明确skip，建议纳入现有GUI串行门。后续预平滑与细分照常执行，测试不要求最终Metal顶点恒等物理边界。
+
+静态git diff --check通过。生产及测试已冻结，未编译、未执行测试、未改动已编译的旧Core ABI对象。通过状态和性能验收由主agent统一构建后记录。失败保留旧边界时允许临时窗口重叠，必须由后续物理接受帧追上，不再用渲染稀疏补点伪造新几何。

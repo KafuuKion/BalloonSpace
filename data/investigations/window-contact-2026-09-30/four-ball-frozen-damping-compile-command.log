@@ -1,0 +1,17 @@
+{
+  "scope": "Synthetic four real mesh bodies with normal facade gestures; not native state replay",
+  "startedUTC": "2026-09-30T15:34:08.257772+00:00",
+  "label": "frozen-damping",
+  "revision": "de011acb0ef0830adbbd4761f3c8ce735b4a0833",
+  "binary": "/tmp/four-ball-collision-probe-20260930-frozen-damping",
+  "probeSHA256": "7988f3d75fa398074c51c77f050e104ef95cce0d01076300b3fb4ba69a48b3c4",
+  "compiledProductionRevision": null,
+  "pendingDirtySourceNotInObjects": null,
+  "compiledSourceProvenance": "Object/module hashes only; source revision not inferred",
+  "existingManifest": null,
+  "existingManifestSHA256": null,
+  "sourceDirtyDiffScope": "Current working tree only; NOT executed production source when linking preserved objects",
+  "finishedUTC": "2026-09-30T15:34:13.257133+00:00",
+  "returnCode": 0,
+  "binarySHA256": "2e6ecefb6eae06df965ab9f458f7da5bb8d6063955f4274910a45189b43fd175"
+}

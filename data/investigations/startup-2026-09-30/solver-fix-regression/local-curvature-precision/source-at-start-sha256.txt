@@ -1,0 +1,3 @@
+d87238238dbdba6db575d58cd7c6dd92238d5daaff48b9edb286ea8b745f69f9  ~/Documents/Dev/BalloonSpace/data/investigations/startup-2026-09-30/solver-fix-regression/local-curvature-precision/source-at-start/Sources/BalloonWorld2/Kernel.swift
+163b6427b935846c76fbf803820a4490f8edbec781b26bd20e8de859d5a968ba  ~/Documents/Dev/BalloonSpace/data/investigations/startup-2026-09-30/solver-fix-regression/local-curvature-precision/source-at-start/Sources/BalloonWorld2/PortableSparseCholesky.swift
+6dc551dd91fbe43671738a00b610af654068605c0085d19a152dca47877e6fd2  ~/Documents/Dev/BalloonSpace/data/investigations/startup-2026-09-30/solver-fix-regression/local-curvature-precision/source-at-start/Tests/BalloonWorld2Tests/LocalCurvatureSparseSolveTests.swift

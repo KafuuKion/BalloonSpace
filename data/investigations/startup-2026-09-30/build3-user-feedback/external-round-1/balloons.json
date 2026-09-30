@@ -1,0 +1,81 @@
+{
+  "ok" : true,
+  "result" : {
+    "balloons" : [
+      {
+        "autoInflating" : false,
+        "color" : "紫色",
+        "decorSlots" : [
+
+        ],
+        "fill" : 1,
+        "gas" : "air",
+        "hasDecor" : false,
+        "id" : 1,
+        "layer" : "normal",
+        "pinned" : false,
+        "selected" : false,
+        "shape" : "bunny",
+        "tied" : true,
+        "x" : 1.3168833255767822,
+        "y" : 0.12628038227558136
+      },
+      {
+        "autoInflating" : false,
+        "color" : "粉色",
+        "decorSlots" : [
+
+        ],
+        "fill" : 0.99999999999999978,
+        "gas" : "air",
+        "hasDecor" : false,
+        "id" : 2,
+        "layer" : "normal",
+        "pinned" : false,
+        "selected" : false,
+        "shape" : "donut",
+        "tied" : true,
+        "x" : 0.41673797369003296,
+        "y" : 0.14433708786964417
+      },
+      {
+        "autoInflating" : false,
+        "color" : "白色",
+        "decorSlots" : [
+
+        ],
+        "fill" : 1,
+        "gas" : "air",
+        "hasDecor" : false,
+        "id" : 3,
+        "layer" : "normal",
+        "pinned" : false,
+        "selected" : false,
+        "shape" : "heart",
+        "tied" : true,
+        "x" : 2.3372106552124023,
+        "y" : 0.13067558407783508
+      },
+      {
+        "autoInflating" : false,
+        "color" : "粉色",
+        "decorSlots" : [
+
+        ],
+        "fill" : 1,
+        "gas" : "air",
+        "hasDecor" : false,
+        "id" : 4,
+        "layer" : "normal",
+        "pinned" : false,
+        "selected" : false,
+        "shape" : "bunny",
+        "tied" : true,
+        "x" : 2.6747198104858398,
+        "y" : 0.12629075348377228
+      }
+    ],
+    "count" : 4,
+    "paused" : false
+  }
+}

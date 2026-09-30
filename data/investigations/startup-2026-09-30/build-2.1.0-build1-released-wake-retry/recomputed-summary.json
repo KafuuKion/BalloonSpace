@@ -1,0 +1,145 @@
+{
+  "sourceFiles": [
+    "launch-and-shutdown.json",
+    "controller/summary.json",
+    "controller/requests.ndjson",
+    "controller/settings-before.json",
+    "controller/settings-after.json",
+    "controller/world-released.json",
+    "controller/world-after-wake.json"
+  ],
+  "run": {
+    "passed": true,
+    "revision": "cd3feda",
+    "bundle": {
+      "CFBundleShortVersionString": "2.1.0",
+      "CFBundleVersion": "1"
+    },
+    "expectedIslandParallelismCap": 4,
+    "cleanupErrors": [],
+    "settingsExactMatchBeforeAndAfter": true,
+    "reportedSettingsDifferences": {},
+    "temporaryTestSettingsRestored": true,
+    "allObservedFieldCounts": {
+      "world2Authority": {
+        "\"published\"": 469,
+        "\"not-published\"": 7
+      },
+      "world2IslandParallelism": {
+        "4": 476
+      },
+      "world2Failure": {
+        "null": 476
+      },
+      "powerLevel": {
+        "\"full\"": 160,
+        "\"released\"": 6,
+        "\"idle\"": 310
+      },
+      "world2IsolatedPreview": {
+        "false": 476
+      }
+    },
+    "tickAndSimTimeAfterWake": {
+      "firstSnapshot": {
+        "tick": 10,
+        "simTimeSeconds": 0.15,
+        "paused": false
+      },
+      "laterSnapshot": {
+        "tick": 26,
+        "simTimeSeconds": 0.417,
+        "paused": false
+      },
+      "tickDelta": 16,
+      "simTimeDeltaSeconds": 0.267,
+      "interpretation": "The harness checked that the restored clock advanced. The snapshots do not establish frame rate."
+    },
+    "balloons": {
+      "restoredIDs": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "releaseOrderedShapes": [
+        "bunny",
+        "donut",
+        "heart",
+        "bunny"
+      ],
+      "wakeOrderedShapes": [
+        "bunny",
+        "donut",
+        "heart",
+        "bunny"
+      ],
+      "shapeOrderPreserved": true,
+      "beforeReleaseIDsAndShapes": [
+        [
+          1,
+          "bunny"
+        ],
+        [
+          2,
+          "donut"
+        ],
+        [
+          3,
+          "heart"
+        ],
+        [
+          4,
+          "bunny"
+        ]
+      ],
+      "lastLiveListIDsAndShapes": [
+        [
+          1,
+          "bunny"
+        ],
+        [
+          2,
+          "donut"
+        ],
+        [
+          3,
+          "heart"
+        ],
+        [
+          4,
+          "bunny"
+        ]
+      ],
+      "restoredIDOrderMatchesOrdinalContract": true,
+      "wakeArchiveOrderedShapes": [
+        "bunny",
+        "donut",
+        "heart",
+        "bunny"
+      ]
+    },
+    "connections": {
+      "countAtRelease": 0,
+      "countAfterWake": 0,
+      "contentsEqual": true,
+      "nonemptyConnectionCoverage": false,
+      "meaning": "Both archived states had no connections, so this run proves empty connection state remained empty; it does not test restoration of any nonempty connection."
+    },
+    "worldArchive": {
+      "pretestArchivePresent": true,
+      "harnessRestoredWorldFile": false,
+      "meaning": "The harness did not restore the pretest archive file; it verified release archive update, resumed publication, and later periodic wake archive."
+    },
+    "lifecycle": {
+      "launchReturnCode": 0,
+      "quitReturnCode": 0,
+      "exactNamePostQuitReturnCode": 1
+    }
+  },
+  "limits": [
+    "This is an explicit App release/resume acceptance sequence, not a user drag, controlled motion, GUI FPS or GPU-presented FPS test.",
+    "The accepted parallelism value is the configured cap of four; the harness does not prove four workers ran simultaneously.",
+    "No nonempty saved connections existed, so connected-world restoration remains untested by this run."
+  ]
+}

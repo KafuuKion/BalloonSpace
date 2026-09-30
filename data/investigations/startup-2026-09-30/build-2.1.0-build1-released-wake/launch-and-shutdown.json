@@ -1,0 +1,108 @@
+{
+  "app": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app",
+  "revision": "cd3feda",
+  "cap": 4,
+  "phase": "released-wake",
+  "startedUTC": "2026-09-30T16:25:28.645602+00:00",
+  "screenCapture": false,
+  "VECLIB_MAXIMUM_THREADS": null,
+  "passed": false,
+  "preflightProcesses": {
+    "argv": [
+      "pgrep",
+      "-x",
+      "BalloonSpace"
+    ],
+    "returncode": 1,
+    "stdout": "",
+    "stderr": ""
+  },
+  "launch": {
+    "argv": [
+      "open",
+      "-n",
+      "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app"
+    ],
+    "returncode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "startup": [
+    {
+      "utc": "2026-09-30T16:25:28.716326+00:00",
+      "error": "FileNotFoundError(2, 'No such file or directory')"
+    },
+    {
+      "utc": "2026-09-30T16:25:28.921472+00:00",
+      "error": "FileNotFoundError(2, 'No such file or directory')"
+    },
+    {
+      "utc": "2026-09-30T16:25:29.126570+00:00",
+      "ping": {
+        "world2Authority": "published",
+        "world2IsolatedPreview": false,
+        "frameStatistics": "正在读取性能数据…",
+        "slowDownFactor": 1,
+        "world2IslandParallelism": 4,
+        "world2Failure": null,
+        "powerLevel": "full",
+        "displayLinkPaused": false,
+        "version": "1",
+        "pong": true,
+        "build": "cd3feda",
+        "powerExplanation": "full：无理由要求降级"
+      }
+    }
+  ],
+  "identity": {
+    "argv": [
+      "ps",
+      "-p",
+      "21906",
+      "-o",
+      "pid=,command="
+    ],
+    "returncode": 0,
+    "stdout": "21906 ~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app/Contents/MacOS/BalloonSpace\n",
+    "stderr": ""
+  },
+  "measurement": {
+    "argv": [
+      "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+      "~/Documents/Dev/BalloonSpace/data/investigations/island-parallel-2026-09-30/v2.1-reenable-current-20260930/released_wake_acceptance.py",
+      "--app-path",
+      "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app",
+      "--revision",
+      "cd3feda",
+      "--expected-cap",
+      "4",
+      "--output",
+      "data/investigations/startup-2026-09-30/build-2.1.0-build1-released-wake/controller"
+    ],
+    "returncode": 1,
+    "stdout": "",
+    "stderr": ""
+  },
+  "error": "AssertionError('acceptance child failed')",
+  "quit": {
+    "argv": [
+      "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app/Contents/MacOS/balloonctl",
+      "quit",
+      "--raw"
+    ],
+    "returncode": 0,
+    "stdout": "{\n  \"ok\" : true,\n  \"result\" : {\n    \"quitting\" : true\n  }\n}\n",
+    "stderr": ""
+  },
+  "postQuitExactNameProcessCheck": {
+    "argv": [
+      "pgrep",
+      "-x",
+      "BalloonSpace"
+    ],
+    "returncode": 1,
+    "stdout": "",
+    "stderr": ""
+  },
+  "finishedUTC": "2026-09-30T16:25:29.256289+00:00"
+}

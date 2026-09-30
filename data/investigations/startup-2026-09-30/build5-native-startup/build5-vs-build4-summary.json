@@ -1,0 +1,276 @@
+{
+  "sources": {
+    "build4Records": "data/investigations/startup-2026-09-30/build4-native-startup/records.ndjson",
+    "build4Metadata": "data/investigations/startup-2026-09-30/build4-native-startup/metadata.json",
+    "build5Records": "data/investigations/startup-2026-09-30/build5-native-startup/records.ndjson",
+    "build5Metadata": "data/investigations/startup-2026-09-30/build5-native-startup/metadata.json",
+    "build5Shutdown": "data/investigations/startup-2026-09-30/build5-native-startup/launch-and-shutdown.json",
+    "keepaliveReadback": "data/investigations/startup-2026-09-30/keepalive-28-minutes.json"
+  },
+  "comparison": {
+    "build4": {
+      "revision": "de011ac",
+      "capture": {
+        "declaredSamples": 48,
+        "successfulMetricsSamples": 48,
+        "firstSuccessfulMetricsIndex": 0,
+        "lastSuccessfulMetricsIndex": 47,
+        "startedUTC": "2026-09-30T14:38:02.303159+00:00",
+        "finishedUTC": "2026-09-30T14:38:14.598845+00:00",
+        "intervalSeconds": 0.25
+      },
+      "physicsStepMilliseconds": {
+        "count": 48,
+        "min": 31.647125,
+        "median": 37.4433335,
+        "mean": 39.7789618125,
+        "p90_nearest_rank": 50.551625,
+        "max": 61.049875
+      },
+      "world2": {
+        "authorityCounts": {
+          "published": 48
+        },
+        "failureCount": 0,
+        "failures": [],
+        "balloonCountValues": [
+          4
+        ],
+        "balloonIDsStableAcrossSuccessfulLists": true,
+        "balloonIDs": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "successfulListReadCount": 48,
+        "positionChanges": {
+          "1": {
+            "successfulReadCount": 48,
+            "startXY": [
+              0.13889944553375244,
+              0.2369483858346939
+            ],
+            "endXY": [
+              0.4591664671897888,
+              0.13670700788497925
+            ],
+            "deltaXY": [
+              0.3202670216560364,
+              -0.10024137794971466
+            ],
+            "firstToLastEuclideanCoordinateChange": 0.3355879899723553
+          },
+          "2": {
+            "successfulReadCount": 48,
+            "startXY": [
+              2.5645341873168945,
+              0.1563330739736557
+            ],
+            "endXY": [
+              2.476167917251587,
+              0.14433696866035461
+            ],
+            "deltaXY": [
+              -0.08836627006530762,
+              -0.011996105313301086
+            ],
+            "firstToLastEuclideanCoordinateChange": 0.08917681440790926
+          },
+          "3": {
+            "successfulReadCount": 48,
+            "startXY": [
+              2.9442434310913086,
+              0.15657271444797516
+            ],
+            "endXY": [
+              3.0298140048980713,
+              0.13597089052200317
+            ],
+            "deltaXY": [
+              0.0855705738067627,
+              -0.020601823925971985
+            ],
+            "firstToLastEuclideanCoordinateChange": 0.08801567048370065
+          },
+          "4": {
+            "successfulReadCount": 48,
+            "startXY": [
+              0.9701972603797913,
+              0.2369483858346939
+            ],
+            "endXY": [
+              1.3120222091674805,
+              0.13936787843704224
+            ],
+            "deltaXY": [
+              0.3418249487876892,
+              -0.09758050739765167
+            ],
+            "firstToLastEuclideanCoordinateChange": 0.35548031033756217
+          }
+        }
+      },
+      "frameStatisticsRenderCallbackFPS": {
+        "stats": {
+          "count": 48,
+          "min": 55.0,
+          "median": 58.0,
+          "mean": 58.166666666666664,
+          "p90_nearest_rank": 60.0,
+          "max": 60.0
+        },
+        "meaning": "The app's frameStatistics callback report. It is not verified balloon-motion FPS or GPU-presented FPS."
+      },
+      "simTimeAndTick": {
+        "reportedByCapturedIPCFields": false,
+        "reason": "Captured ping, metrics, list, settings.get, windows, displays, and retreat results contain no simTime or tick counter."
+      }
+    },
+    "build5": {
+      "revision": "1046f02",
+      "capture": {
+        "declaredSamples": 48,
+        "successfulMetricsSamples": 45,
+        "firstSuccessfulMetricsIndex": 3,
+        "lastSuccessfulMetricsIndex": 47,
+        "startedUTC": "2026-09-30T15:43:52.203820+00:00",
+        "finishedUTC": "2026-09-30T15:44:04.616793+00:00",
+        "intervalSeconds": 0.25
+      },
+      "physicsStepMilliseconds": {
+        "count": 45,
+        "min": 20.547290999999998,
+        "median": 45.816292000000004,
+        "mean": 46.81716857777778,
+        "p90_nearest_rank": 57.318875,
+        "max": 70.848708
+      },
+      "world2": {
+        "authorityCounts": {
+          "published": 45
+        },
+        "failureCount": 0,
+        "failures": [],
+        "balloonCountValues": [
+          4
+        ],
+        "balloonIDsStableAcrossSuccessfulLists": true,
+        "balloonIDs": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "successfulListReadCount": 45,
+        "positionChanges": {
+          "1": {
+            "successfulReadCount": 45,
+            "startXY": [
+              0.13606509566307068,
+              0.236668199300766
+            ],
+            "endXY": [
+              0.2119903266429901,
+              0.2336665689945221
+            ],
+            "deltaXY": [
+              0.07592523097991943,
+              -0.0030016303062438965
+            ],
+            "firstToLastEuclideanCoordinateChange": 0.07598454108468038
+          },
+          "2": {
+            "successfulReadCount": 45,
+            "startXY": [
+              0.16267600655555725,
+              0.9290021657943726
+            ],
+            "endXY": [
+              0.2640409469604492,
+              0.5448006987571716
+            ],
+            "deltaXY": [
+              0.10136494040489197,
+              -0.3842014670372009
+            ],
+            "firstToLastEuclideanCoordinateChange": 0.39734823318699264
+          },
+          "3": {
+            "successfulReadCount": 45,
+            "startXY": [
+              3.1442182064056396,
+              1.3408851623535156
+            ],
+            "endXY": [
+              3.1568589210510254,
+              1.2235934734344482
+            ],
+            "deltaXY": [
+              0.012640714645385742,
+              -0.11729168891906738
+            ],
+            "firstToLastEuclideanCoordinateChange": 0.11797087757677038
+          },
+          "4": {
+            "successfulReadCount": 45,
+            "startXY": [
+              0.9673628807067871,
+              0.236668199300766
+            ],
+            "endXY": [
+              0.9824314713478088,
+              0.23666830360889435
+            ],
+            "deltaXY": [
+              0.015068590641021729,
+              1.043081283569336e-07
+            ],
+            "firstToLastEuclideanCoordinateChange": 0.01506859064138275
+          }
+        }
+      },
+      "frameStatisticsRenderCallbackFPS": {
+        "stats": {
+          "count": 42,
+          "min": 8.0,
+          "median": 57.0,
+          "mean": 50.80952380952381,
+          "p90_nearest_rank": 60.0,
+          "max": 60.0
+        },
+        "meaning": "The app's frameStatistics callback report. It is not verified balloon-motion FPS or GPU-presented FPS."
+      },
+      "simTimeAndTick": {
+        "reportedByCapturedIPCFields": false,
+        "reason": "Captured ping, metrics, list, settings.get, windows, displays, and retreat results contain no simTime or tick counter."
+      }
+    },
+    "physicsStepMedianDeltaMilliseconds_build5MinusBuild4": 8.372958500000003,
+    "physicsStepMedianRatio_build5OverBuild4": 1.2236168021738771,
+    "physicsStepMeanDeltaMilliseconds_build5MinusBuild4": 7.038206765277778,
+    "interpretation": "Separate short runtime snapshots under un-controlled app state; descriptive comparison only, not a causal performance test."
+  },
+  "build5Lifecycle": {
+    "launchReturnCode": 0,
+    "quitReturnCode": 0,
+    "exactNamePostQuitProcessCheckReturnCode": 1,
+    "exactNamePostQuitPIDs": "",
+    "interpretation": "Launch and quit requests returned success; exact-name process check found no app process afterward."
+  },
+  "keepalive": {
+    "name": "BalloonSpace 2.x接手保活",
+    "status": "ACTIVE",
+    "kind": "heartbeat",
+    "targetThreadId": "01a0f05e-4291-7360-bcb7-b20f49e60443",
+    "verifiedUTC": "2026-09-30T15:49:13.955323+00:00",
+    "purpose": "Resume this thread's authorized BalloonSpace 2.0.0/2.1 work if interrupted, avoid duplicate work, and stop when all authorized work is complete."
+  },
+  "limits": [
+    "physicsStepMilliseconds is an IPC-reported per-step duration, not FPS.",
+    "frameStatistics FPS is a callback statistic and does not establish balloon motion FPS or GPU-presented FPS.",
+    "No simTime or tick counter is present in the captured IPC outputs, so progression cannot be measured from these files.",
+    "Position differences are first-to-last changes in reported x/y coordinate units during each short capture; they do not establish an intentional motion test.",
+    "Build4/build5 snapshots differ in revision and timing and were not controlled or paired; distribution differences do not prove the code caused them."
+  ]
+}

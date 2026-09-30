@@ -1,0 +1,34 @@
+{
+  "baseline_ref": "955608d:Sources/BalloonWorld2/Kernel.swift",
+  "candidate_path": "Sources/BalloonWorld2/Kernel.swift",
+  "baseline_function_sha256": "fcd30c539e9fb38c968a5d57d2892452b2d7411f3db46d5b8b08ed38c6a3d59f",
+  "candidate_function_sha256": "bb2cbd8ac83b4418f01525679bb08711311422e702acf89ade1e08d15a5da14a",
+  "generated_swift_sha256": "ef861285a5993ac9a50b5b07b8345e46ef76204f0287bcc1d7037644d1ed5749",
+  "baseline_function_bytes": 1687,
+  "candidate_function_bytes": 1891,
+  "matrix_sizes_and_repeats": [
+    [
+      1,
+      5
+    ],
+    [
+      16,
+      5
+    ],
+    [
+      96,
+      3
+    ],
+    [
+      331,
+      1
+    ],
+    [
+      560,
+      1
+    ]
+  ],
+  "matrix_definition": "synthetic symmetric, strictly diagonally dominant matrix with diagonal 2 and deterministic O(1/n) off-diagonals",
+  "extraction_method": "brace-balanced extraction from each exact function declaration; only access/static context and function name changed for top-level harness use",
+  "swift_file": "dense-cholesky-probe.swift"
+}

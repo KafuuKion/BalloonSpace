@@ -1,0 +1,89 @@
+{
+  "method": "Recomputed from raw per-frame NDJSON; no summary values copied from prior reports",
+  "timingMetric": "Date wall-clock interval around scene.step and per-frame metric extraction; file serialization/write is after timer; not CPU time or GUI FPS",
+  "scenario": {
+    "shape": "bunny",
+    "speedMetersPerSecond": 0.36,
+    "rotationDegrees": 90,
+    "dtSeconds": 0.016666666666666666,
+    "ground": true,
+    "requestedFrames": 40
+  },
+  "runs": {
+    "release": {
+      "sourceFile": "current-release-2026-09-30/bunny-ground-angle90-036-frame40.ndjson",
+      "completeRecord": true,
+      "frames": 40,
+      "wallTimeSumSeconds": 11.239703178405762,
+      "wallTimeMedianSeconds": 0.14426547288894653,
+      "wallTimeMaximumSeconds": 2.2474629878997803,
+      "maximumFrameNumber": 40,
+      "totalSplitCount": 1,
+      "totalFrozenIslands": 0,
+      "totalDeferrals": 0,
+      "maximumBoundaryPointDifferenceToReleaseReferenceMeters": 2.659450724899699e-09,
+      "stateDifferencesToReleaseReference": {
+        "splitCount": [],
+        "frozenIslands": [],
+        "deferrals": [],
+        "windowPairReading": [],
+        "worldTime": []
+      },
+      "lastFrameContactDetailsCount": 35
+    },
+    "fullGradientRender": {
+      "sourceFile": "current-full-gradient-render/bunny-ground-angle90-036-frame40.ndjson",
+      "completeRecord": true,
+      "frames": 40,
+      "wallTimeSumSeconds": 11.356067299842834,
+      "wallTimeMedianSeconds": 0.14871400594711304,
+      "wallTimeMaximumSeconds": 2.2642030715942383,
+      "maximumFrameNumber": 40,
+      "totalSplitCount": 1,
+      "totalFrozenIslands": 0,
+      "totalDeferrals": 0,
+      "maximumBoundaryPointDifferenceToReleaseReferenceMeters": 2.6470442584220748e-09,
+      "stateDifferencesToReleaseReference": {
+        "splitCount": [],
+        "frozenIslands": [],
+        "deferrals": [],
+        "windowPairReading": [],
+        "worldTime": []
+      },
+      "lastFrameContactDetailsCount": 35
+    },
+    "localCurvaturePrecision": {
+      "sourceFile": "current-local-curvature-precision/bunny-ground-angle90-036-frame40.ndjson",
+      "completeRecord": true,
+      "frames": 40,
+      "wallTimeSumSeconds": 3.1145166158676147,
+      "wallTimeMedianSeconds": 0.04713845252990723,
+      "wallTimeMaximumSeconds": 0.5040479898452759,
+      "maximumFrameNumber": 40,
+      "totalSplitCount": 1,
+      "totalFrozenIslands": 0,
+      "totalDeferrals": 0,
+      "maximumBoundaryPointDifferenceToReleaseReferenceMeters": 1.766735989015047e-09,
+      "stateDifferencesToReleaseReference": {
+        "splitCount": [],
+        "frozenIslands": [],
+        "deferrals": [],
+        "windowPairReading": [],
+        "worldTime": []
+      },
+      "lastFrameContactDetailsCount": 35,
+      "wallTimeSumChangeVsRelease": -8.125186562538147,
+      "wallTimeSumReductionPercentVsRelease": 72.29004568509096,
+      "wallTimeSumChangeVsFullGradientRender": -8.24155068397522,
+      "wallTimeSumReductionPercentVsFullGradientRender": 72.57398592635394,
+      "maximumBoundaryPointDifferenceToFullGradientCandidateMeters": 8.805106402171336e-10,
+      "stateDifferencesToFullGradientCandidate": {
+        "splitCount": [],
+        "frozenIslands": [],
+        "deferrals": [],
+        "windowPairReading": [],
+        "worldTime": []
+      }
+    }
+  }
+}

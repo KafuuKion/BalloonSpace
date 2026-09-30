@@ -1,0 +1,9 @@
+{
+  "utc": "2026-09-30T15:36:23.113744+00:00",
+  "pressureBuildRecord": "current-frozen-damping/build.json",
+  "regressionRecord": "../startup-2026-09-30/solver-fix-regression/frozen-damping-corrected-tests/run-metadata.txt",
+  "objectSetsEqual": true,
+  "moduleSetsEqual": true,
+  "objectCount": 47,
+  "sourceScope": "HEAD de011ac + frozen Kernel.swift and World.swift production diff, source snapshots recorded by pressure compile"
+}

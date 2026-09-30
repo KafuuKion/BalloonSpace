@@ -1,0 +1,308 @@
+diff --git a/Sources/BalloonCore/BalloonMeshBuffers.swift b/Sources/BalloonCore/BalloonMeshBuffers.swift
+index 6075363..377e592 100644
+--- a/Sources/BalloonCore/BalloonMeshBuffers.swift
++++ b/Sources/BalloonCore/BalloonMeshBuffers.swift
+@@ -1,8 +1,8 @@
+ import Foundation
+ 
+ /// 渲染几何层（开发指引10.2）：由`BalloonSnapshot`与其`balloonmesh`资产生成每帧顶点缓冲与固定索引缓冲。
+-/// 内部顶点由均值坐标从当前边界顶点生成；逐顶点λ做喉道插值（快照已含）与λ_max截断；有窗口接触法向的边界顶点做
+-/// 窗口矩形外投影（开发指引3.2第12条）。模块开发agent的Metal着色器只消费这里的缓冲。
++/// 内部顶点由均值坐标从当前边界顶点生成；逐顶点λ做喉道插值（快照已含）与λ_max截断；尚未由物理求解窗口接触几何的快照，按接触法向做
++/// legacy窗口矩形外投影（开发指引3.2第12条）。模块开发agent的Metal着色器只消费这里的缓冲。
+ public struct BalloonMeshBuffers: Equatable, Sendable {
+     /// 每顶点数据（边界顶点在前，内部顶点在后，与资产`interior.triangles`的编号一致）。
+     public struct Vertex: Equatable, Sendable {
+@@ -44,14 +44,14 @@ public struct BalloonMeshBuffers: Equatable, Sendable {
+         return out
+     }
+ 
+-    /// 每帧顶点缓冲。`windows`用于对接触顶点做矩形外投影；`indices`可传入缓存的索引缓冲。
++    /// 每帧顶点缓冲。`windows`用于legacy未解几何的接触顶点外投影；`indices`可传入缓存的索引缓冲。
+     public static func build(snapshot b: BalloonSnapshot, asset: BalloonMeshAsset, windows: [WindowObstacle],
+                              indices: [UInt32]? = nil) -> BalloonMeshBuffers {
+         let n = asset.vertexCount
+         precondition(b.vertices.count == n, "snapshot vertex count must match the asset")
+         var boundary = b.vertices
+         // 窗口矩形外投影：把仍在窗口内的接触顶点沿接触法向推到边界之外
+-        if !windows.isEmpty {
++        if !b.windowContactGeometrySolved && !windows.isEmpty {
+             var windowByID: [Int: WindowObstacle] = [:]
+             for w in windows { windowByID[w.id] = w }
+             for c in b.contactNormals {
+diff --git a/Sources/BalloonCore/WorldSnapshot.swift b/Sources/BalloonCore/WorldSnapshot.swift
+index 4ab2f66..f3f10b5 100644
+--- a/Sources/BalloonCore/WorldSnapshot.swift
++++ b/Sources/BalloonCore/WorldSnapshot.swift
+@@ -19,7 +19,7 @@ public struct NozzleSnapshot: Equatable, Sendable {
+     }
+ }
+ 
+-/// 本帧与窗口或边界接触的顶点及外法向，渲染阶段据此对顶点做窗口矩形外投影（开发指引3.2第12条）。
++/// 本帧与窗口或边界接触的顶点及外法向。legacy渲染据此外投影；物理已解边界保留这些接触数据而不再投影。
+ public struct ContactNormalSnapshot: Equatable, Sendable {
+     public var vertex: Int
+     public var normal: SIMD2<Float>
+@@ -86,6 +86,9 @@ public struct BalloonSnapshot: Equatable, Sendable {
+     public var regionShape: [Float]
+     public var nozzle: NozzleSnapshot
+     public var contactNormals: [ContactNormalSnapshot]
++    /// 当前快照的边界已包含物理求解的窗口接触几何，渲染不得按更新的窗口表再次稀疏外投影。
++    /// 这不保证边界已追上渲染时的实时窗口；暂时重叠须由后续物理求解处理。legacy默认仍做外投影。
++    public var windowContactGeometrySolved: Bool = false
+     public var isSelected: Bool
+     public var isGrabbed: Bool
+     public var isPinned: Bool
+diff --git a/Sources/BalloonWorld2/Kernel.swift b/Sources/BalloonWorld2/Kernel.swift
+index efdf496..db5807d 100644
+--- a/Sources/BalloonWorld2/Kernel.swift
++++ b/Sources/BalloonWorld2/Kernel.swift
+@@ -1706,7 +1706,9 @@ struct GlobalLowRankRow {
+ 
+ struct GlobalEnergySystem {
+     var energy: Double
++    /// Full force gradient and Newton right-hand side. Direction-only prediction models must update it too.
+     var gradient: [Double]
++    /// Force decomposition used during assembly; not the Newton right-hand side.
+     var baseGradient: [Double]
+     var rows: [GlobalEnergyRow]
+     var baseDiagonal: [Double]
+@@ -1768,10 +1770,11 @@ enum BoundaryIntegratedContact {
+         return weights
+     }
+ 
+-    private static func pointPoint(_ q: Int, _ v: Int, positions: [Vec2]) -> Differential? {
++    private static func pointPoint(_ q: Int, _ v: Int, positions: [Vec2], energyOnly: Bool = false) -> Differential? {
+         let delta = positions[q] - positions[v]
+         let d = delta.length
+         guard d > 0.0 else { return nil }
++        if energyOnly { return Differential(particles: [q, v], distance: d, gradient: [], hessian: []) }
+         let normal = delta / d
+         let j = [normal.x, normal.y, -normal.x, -normal.y]
+         var h = Array(repeating: Array(repeating: 0.0, count: 4), count: 4)
+@@ -1785,9 +1788,10 @@ enum BoundaryIntegratedContact {
+         return Differential(particles: [q, v], distance: d, gradient: j, hessian: h)
+     }
+ 
+-    private static func pointEdge(_ q: Int, _ edge: Edge, value: PointEdgeDistanceEvaluation, positions: [Vec2]) -> Differential? {
+-        if value.edgeParameter == 0.0 { return pointPoint(q, edge.a, positions: positions) }
+-        if value.edgeParameter == 1.0 { return pointPoint(q, edge.b, positions: positions) }
++    private static func pointEdge(_ q: Int, _ edge: Edge, value: PointEdgeDistanceEvaluation, positions: [Vec2], energyOnly: Bool = false) -> Differential? {
++        if value.edgeParameter == 0.0 { return pointPoint(q, edge.a, positions: positions, energyOnly: energyOnly) }
++        if value.edgeParameter == 1.0 { return pointPoint(q, edge.b, positions: positions, energyOnly: energyOnly) }
++        if energyOnly { return Differential(particles: [q, edge.a, edge.b], distance: value.distance, gradient: [], hessian: []) }
+         let delta = positions[edge.b] - positions[edge.a]
+         let length = delta.length
+         let tangent = delta / length
+@@ -1929,7 +1933,7 @@ enum BoundaryIntegratedContact {
+                     return result
+                 }
+                 if distance.distance >= h { continue }
+-                guard let differential = pointEdge(q, edge, value: distance, positions: positions) else {
++                guard let differential = pointEdge(q, edge, value: distance, positions: positions, energyOnly: energyOnly) else {
+                     result.energy = .infinity
+                     return result
+                 }
+@@ -1952,7 +1956,7 @@ enum BoundaryIntegratedContact {
+                     return result
+                 }
+                 if distance >= h { continue }
+-                guard let differential = pointPoint(q, v, positions: positions) else {
++                guard let differential = pointPoint(q, v, positions: positions, energyOnly: energyOnly) else {
+                     result.energy = .infinity
+                     return result
+                 }
+@@ -3595,7 +3599,7 @@ public struct Kernel: Sendable {
+ 
+         if pattern.portableFactorization != nil {
+             guard pattern.portableFactorization!.factorize(values: values) else { return nil }
+-            let solvedColumns = [pattern.portableFactorization!.solve(system.baseGradient)]
++            let solvedColumns = [pattern.portableFactorization!.solve(system.gradient)]
+                 + pattern.portableFactorization!.solve(sparseRightHandSides: system.lowRankRows.map { row in
+                     (indices: row.jacobian.map(\.dof), values: row.jacobian.map(\.value))
+                 })
+@@ -3605,7 +3609,7 @@ public struct Kernel: Sendable {
+         // All Schur columns share K0. Passing them as one column-major matrix avoids a sparse solve call per row.
+         let columnCount = 1 + system.lowRankRows.count
+         var rightHandSides = Array(repeating: 0.0, count: count * columnCount)
+-        rightHandSides.replaceSubrange(0..<count, with: system.baseGradient)
++        rightHandSides.replaceSubrange(0..<count, with: system.gradient)
+         for (column, row) in system.lowRankRows.enumerated() {
+             let offset = (column + 1) * count
+             for entry in row.jacobian { rightHandSides[offset + entry.dof] = entry.value }
+@@ -3664,7 +3668,9 @@ public struct Kernel: Sendable {
+         return completeSchurSolve(system: system, solvedColumns: solvedColumns, residualCheck: residualCheck)
+     }
+ 
+-    /// Low-rank Schur completion and residual from K0⁻¹ applied to the base gradient and to every low-rank row.
++    /// Low-rank Schur completion from K0⁻¹ applied to the full gradient and to every low-rank row.
++    /// Near force balance, using the separated base force here subtracts large solutions to recover a tiny direction.
++    /// The full-gradient form solves the same Hessian without that force-decomposition cancellation.
+     private static func completeSchurSolve(system: GlobalEnergySystem, solvedColumns: [[Double]], residualCheck: Bool) -> SparseSolveResult? {
+         let count = system.baseGradient.count
+         let z = solvedColumns[0]
+@@ -3683,6 +3689,7 @@ public struct Kernel: Sendable {
+             var smallRightHandSide = Array(repeating: 0.0, count: lowRankCount)
+             for row in 0..<lowRankCount {
+                 let lowRankRow = system.lowRankRows[row]
++                guard lowRankRow.firstDerivative.isFinite else { return nil }
+                 if lowRankRow.equalityResidual == nil {
+                     guard lowRankRow.secondDerivative > 0.0, lowRankRow.secondDerivative.isFinite else { return nil }
+                 }
+@@ -3693,7 +3700,7 @@ public struct Kernel: Sendable {
+                     smallRightHandSide[row] = residual - rowDot(lowRankRow, z)
+                 } else {
+                     smallMatrix[row][row] += 1.0 / lowRankRow.secondDerivative
+-                    smallRightHandSide[row] = lowRankRow.firstDerivative / lowRankRow.secondDerivative - rowDot(lowRankRow, z)
++                    smallRightHandSide[row] = -rowDot(lowRankRow, z)
+                 }
+             }
+             let diagonal = smallMatrix.indices.map { smallMatrix[$0][$0] }
+@@ -3763,37 +3770,33 @@ public struct Kernel: Sendable {
+     ) -> [Double]? {
+         let count = rightHandSide.count
+         guard count > 0, matrix.count == count, matrix.allSatisfy({ $0.count == count }) else { return nil }
+-        var lower = Array(repeating: Array(repeating: 0.0, count: count), count: count)
+-        for row in 0..<count {
+-            for column in 0...row {
+-                var value = matrix[row][column]
+-                if column > 0 {
+-                    for inner in 0..<column { value -= lower[row][inner] * lower[column][inner] }
+-                }
+-                if row == column {
+-                    guard value > 0.0, value.isFinite else { return nil }
+-                    lower[row][column] = sqrt(value)
+-                } else {
+-                    lower[row][column] = value / lower[column][column]
+-                }
+-            }
+-        }
+-        var forward = Array(repeating: 0.0, count: count)
+-        for row in 0..<count {
+-            var value = rightHandSide[row]
+-            if row > 0 {
+-                for column in 0..<row { value -= lower[row][column] * forward[column] }
+-            }
+-            forward[row] = value / lower[row][row]
+-        }
+-        var solution = Array(repeating: 0.0, count: count)
+-        for row in stride(from: count - 1, through: 0, by: -1) {
+-            var value = forward[row]
+-            if row + 1 < count {
+-                for column in (row + 1)..<count { value -= lower[column][row] * solution[column] }
++        guard var dimension = __CLPK_integer(exactly: count) else { return nil }
++        // Factor the same scaled Schur matrix, using the same lower triangle as the scalar Cholesky.
++        // Hundreds of contact/friction rows make its cubic Swift loop dominate a pressed balloon's step.
++        var factor = Array(repeating: 0.0, count: count * count)
++        for column in 0..<count {
++            for row in column..<count { factor[column * count + row] = matrix[row][column] }
++        }
++        var triangle: Int8 = 76 // LAPACK 'L': column-major lower triangle.
++        var leadingDimension = dimension
++        var info: __CLPK_integer = 0
++        factor.withUnsafeMutableBufferPointer { buffer in
++            _ = dpotrf_(&triangle, &dimension, buffer.baseAddress!, &leadingDimension, &info)
++        }
++        guard info == 0, (0..<count).allSatisfy({
++            let diagonal = factor[$0 * count + $0]
++            return diagonal > 0.0 && diagonal.isFinite
++        }) else { return nil }
++        var solution = rightHandSide
++        var rightHandSideCount: __CLPK_integer = 1
++        var solutionLeadingDimension = dimension
++        factor.withUnsafeMutableBufferPointer { factorBuffer in
++            solution.withUnsafeMutableBufferPointer { solutionBuffer in
++                _ = dpotrs_(&triangle, &dimension, &rightHandSideCount, factorBuffer.baseAddress!,
++                            &leadingDimension, solutionBuffer.baseAddress!, &solutionLeadingDimension, &info)
+             }
+-            solution[row] = value / lower[row][row]
+         }
++        guard info == 0 else { return nil }
+         return solution.allSatisfy(\.isFinite) ? solution : nil
+     }
+ 
+diff --git a/Sources/BalloonWorld2/World.swift b/Sources/BalloonWorld2/World.swift
+index 990703b..7e483aa 100644
+--- a/Sources/BalloonWorld2/World.swift
++++ b/Sources/BalloonWorld2/World.swift
+@@ -2798,7 +2798,8 @@ struct World {
+ 
+     static func ringSetsIntersect(_ first: [Ring], _ firstPositions: [Vec2], _ second: [Ring], _ secondPositions: [Vec2],
+                                   edgePairAllowed: ((Int, Int) -> Bool)? = nil) -> Bool {
+-        if !P3StaticBoundaryBounds.ringsMayIntersect(first, firstPositions, second, secondPositions) { return false }
++        let certificate = P3StaticBoundaryBounds.certificate(rings: [first, second], positions: [firstPositions, secondPositions])
++        if let certificate, !certificate.boxes[0].mayOverlap(certificate.boxes[1], margin: certificate.margin) { return false }
+         var firstOffset = 0
+         for ringA in first {
+             for i in ringA.indices.indices {
+@@ -2808,6 +2809,7 @@ struct World {
+                 for ringB in second {
+                     for j in ringB.indices.indices {
+                         if let edgePairAllowed, !edgePairAllowed(firstOffset + i, secondOffset + j) { continue }
++                        if let certificate, !certificate.edgeBoxes[0][firstOffset + i].mayOverlap(certificate.edgeBoxes[1][secondOffset + j], margin: certificate.margin) { continue }
+                         let c = secondPositions[ringB.indices[j]]
+                         let d = secondPositions[ringB.indices[(j + 1) % ringB.indices.count]]
+                         if Geometry.segmentsIntersect(a, b, c, d) { return true }
+@@ -6752,6 +6754,25 @@ struct World {
+         return minimum
+     }
+ 
++    /// The product Frame only publishes cross-body row counts. Keep the same global layout, pair order and contact
++    /// evaluation as contactState while avoiding its unused self/external/ground derivatives and minimum-gap scans.
++    func crossContactRowCount(positions bodyPositions: [[Vec2]], external: [ExternalFrame]? = nil) -> Int {
++        guard bodies.count > 1 else { return 0 }
++        let external = external ?? committedExternal
++        let layout = makeLayout(bodyIndices: Array(bodies.indices), external: external)
++        let positions = islandPositions(layout: layout, bodyPositions: bodyPositions, external: external)
++        let boxes = layout.bodySources.map { Self.bounds($0, positions: positions) }
++        var count = 0
++        for a in bodies.indices {
++            for b in bodies.indices where b > a && pairFilter.bodyAdmitted[a][b] {
++                if Self.boxesOverlap(boxes[a], boxes[b], margin: SelfContactBarrier.activationDistance) {
++                    count += crossContact(layout: layout, positions: positions, first: a, second: b).rows.count
++                }
++            }
++        }
++        return count
++    }
++
+     /// End-state contact rows (all bodies in one layout), minimum gaps, total momentum and angular momentum.
+     func contactState(positions bodyPositions: [[Vec2]], external: [ExternalFrame]? = nil) -> (counts: WorldContactCounts, cross: Double?, external: Double?, ground: Double?) {
+         let external = external ?? committedExternal
+@@ -7951,9 +7972,13 @@ extension World {
+             for (k, frame) in sliding.enumerated() where predicted[k] {
+                 let row = friction[frame.row]
+                 let scale = row.mu * row.frame.normalForce
+-                for entry in frame.jacobian { model.baseGradient[entry.dof] -= frame.slope * entry.value }
++                let predictedSlope = 2.0 * scale * frame.slip / row.epsilon
++                for entry in frame.jacobian {
++                    model.baseGradient[entry.dof] -= frame.slope * entry.value
++                    model.gradient[entry.dof] += (predictedSlope - frame.slope) * entry.value
++                }
+                 model.lowRankRows.append(GlobalLowRankRow(
+-                    firstDerivative: 2.0 * scale * frame.slip / row.epsilon, secondDerivative: 2.0 * scale / row.epsilon, jacobian: frame.jacobian
++                    firstDerivative: predictedSlope, secondDerivative: 2.0 * scale / row.epsilon, jacobian: frame.jacobian
+                 ))
+             }
+             guard let linear = Kernel.solveSparsePositiveDefinite(system: model, pattern: &pattern, residualCheck: false) else {
+diff --git a/Sources/BalloonWorld2/World2FixedScene.swift b/Sources/BalloonWorld2/World2FixedScene.swift
+index 5aca3f6..c0c4b30 100644
+--- a/Sources/BalloonWorld2/World2FixedScene.swift
++++ b/Sources/BalloonWorld2/World2FixedScene.swift
+@@ -564,6 +564,7 @@ public final class World2FixedScene {
+                                            neckSoftnessDefault: input.neckSoftnessDefault!,
+                                            sizeScale: scale, sizeMultiplier: multiplier)
+             snapshot.layerIsExplicit = input.layerIsExplicit
++            snapshot.windowContactGeometrySolved = true
+             return snapshot
+         }
+     }
+@@ -1638,7 +1639,7 @@ public final class World2FixedScene {
+                 pairs.append(Frame.Pair(idA: sceneBodies[a].id, idB: sceneBodies[b].id, state: state))
+             }
+         }
+-        let contactRows = world.contactState(positions: world.bodies.map { $0.kernel.state.positions }).counts.crossRows
++        let contactRows = world.crossContactRowCount(positions: world.bodies.map { $0.kernel.state.positions })
+         let windows = zip(windowIDs, world.configuration.windows).map { id, window in
+             let rect = window.rectangle(at: world.obstacleTime)
+             return Frame.Window(id: id,

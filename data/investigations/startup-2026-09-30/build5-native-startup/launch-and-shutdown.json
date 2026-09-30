@@ -1,0 +1,26 @@
+{
+  "app": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.0.0.app",
+  "revision": "1046f02",
+  "build": "5",
+  "startedUTC": "2026-09-30T15:43:52.047261+00:00",
+  "screenCapture": false,
+  "launch": [
+    "open",
+    "-n",
+    "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.0.0.app"
+  ],
+  "launchReturnCode": 0,
+  "launchStdout": "",
+  "launchStderr": "",
+  "sampleReturnCode": 0,
+  "quit": {
+    "returnCode": 0,
+    "stdout": "{\n  \"quitting\" : true\n}\n",
+    "stderr": ""
+  },
+  "postQuitExactNameProcessCheck": {
+    "returnCode": 1,
+    "pids": ""
+  },
+  "finishedUTC": "2026-09-30T15:44:04.682464+00:00"
+}

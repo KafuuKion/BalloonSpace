@@ -1,0 +1,21 @@
+{
+  "thread_samples": 12933,
+  "note": "Aggregate first entry per sampled stack; inclusive counts overlap across functions, not additive.",
+  "functions": {
+    "World2BackendCandidate.step": 5761,
+    "World.step": 5721,
+    "World.solveIsland": 5413,
+    "World.solveSegment": 5415,
+    "World.feasibleSeed": 132,
+    "World.acceptance": 113,
+    "World.endStateViolation": 52,
+    "World.pathViolation": 76,
+    "World.earliestContactFraction": 507,
+    "World.assemble": 1945,
+    "Kernel.solveSparsePositiveDefinite": 0,
+    "World2FixedScene.makeFrame": 19,
+    "World.frictionDirection": 107,
+    "BoundaryCCD.earliestContactEvent": 0,
+    "BoundaryCCD.earliestContactFraction": 0
+  }
+}

@@ -1,0 +1,166 @@
+{
+  "method": "All displayed comparisons recomputed from raw NDJSON; earlier summary JSON not used as the source of result values.",
+  "timingSemantics": {
+    "oneBall": "Per-frame Date wall interval begins immediately before scene.step and is read after step plus Frame/body/near-band metric extraction; JSON serialization, file write and synchronize happen afterward and are excluded. Wall time, not CPU time.",
+    "fourBall": "Per-frame monotonic DispatchTime interval around facade.step only; writing the returned frame record happens after the stop timestamp. Wall time, not CPU time."
+  },
+  "oneBallStrongPressure": {
+    "baselineSource": "current-local-curvature-precision/bunny-ground-angle90-036-frame40.ndjson",
+    "baselineSHA256": "9c63b576472adf55af56736a0308d3897047e64e46b65af3c808223f3860ef27",
+    "candidateSource": "current-allocation-cost/bunny-ground-angle90-036-frame40.ndjson",
+    "candidateSHA256": "3caa1fa201c454265d8ba64bcbd527a879830bc5bfebe0b15cfc1e5821c0e86a",
+    "baseline": {
+      "frameCount": 40,
+      "complete": true,
+      "stepWallTimeSumSeconds": 3.1145166158676147,
+      "stepWallTimeMedianSeconds": 0.04713845252990723,
+      "stepWallTimeMaximumSeconds": 0.5040479898452759,
+      "maximumFrame": 40,
+      "failureCount": 0,
+      "totalSplitCount": 1,
+      "totalFrozenIslands": 0,
+      "totalDeferrals": 0
+    },
+    "allocationCandidate": {
+      "frameCount": 40,
+      "complete": true,
+      "stepWallTimeSumSeconds": 2.7298003435134888,
+      "stepWallTimeMedianSeconds": 0.043972015380859375,
+      "stepWallTimeMaximumSeconds": 0.4530450105667114,
+      "maximumFrame": 40,
+      "failureCount": 0,
+      "totalSplitCount": 1,
+      "totalFrozenIslands": 0,
+      "totalDeferrals": 0
+    },
+    "candidateReductionPercent": 12.35235896299609,
+    "maxBoundaryPointDifferenceMeters": 6.967099859804127e-10,
+    "stateDifferencesByFrame": {
+      "worldTime": [],
+      "windowPairReading": [],
+      "splitCount": [],
+      "frozenIslands": [],
+      "deferrals": [],
+      "admittedWindows": []
+    }
+  },
+  "fourBallCollision": {
+    "baselineSource": "four-ball-collision/build4-valid-settings/grab-chain-12-frames-0.36mps.ndjson",
+    "baselineSHA256": "b54d4d8d2eb31382c7c6aa4550b190ab7ecc1ab43f93d74d6d68fec0625b4c0d",
+    "candidateSource": "four-ball-collision/allocation-cost/grab-chain-12-frames-0.36mps.ndjson",
+    "candidateSHA256": "5b18c6f7e9bea16feb70de07c6fc51f3890b3bd4f52b2b0f6207e11c69446771",
+    "baseline": {
+      "frameCount": 16,
+      "sumFacadeStepWallMilliseconds": 1260.417039,
+      "medianFacadeStepWallMilliseconds": 92.118333,
+      "maximumFacadeStepWallMilliseconds": 176.976833,
+      "peakFramePhase": "grabMove",
+      "peakFrameIndex": 6,
+      "byPhase": {
+        "grabBegin": {
+          "count": 1,
+          "sumWallMilliseconds": 0.15625,
+          "medianWallMilliseconds": 0.15625,
+          "maxWallMilliseconds": 0.15625
+        },
+        "grabEnd": {
+          "count": 1,
+          "sumWallMilliseconds": 0.202916,
+          "medianWallMilliseconds": 0.202916,
+          "maxWallMilliseconds": 0.202916
+        },
+        "grabMove": {
+          "count": 12,
+          "sumWallMilliseconds": 1067.995373,
+          "medianWallMilliseconds": 108.67531199999999,
+          "maxWallMilliseconds": 176.976833
+        },
+        "postRelease": {
+          "count": 2,
+          "sumWallMilliseconds": 192.0625,
+          "medianWallMilliseconds": 96.03125,
+          "maxWallMilliseconds": 106.166792
+        }
+      },
+      "firstNonzeroCrossRowFrame": {
+        "phase": "grabMove",
+        "index": 3,
+        "activeCrossContactRows": 2
+      },
+      "maximumCrossContactRows": 8,
+      "maximumSolvedIslandBodyCount": 4,
+      "rejectedFrameObserved": false,
+      "allGrabbedFlagsCleared": true,
+      "releaseStateRejectedBefore": false,
+      "maxSplitCount": 0,
+      "maxFrozenIslands": 0,
+      "maxDeferrals": 0
+    },
+    "allocationCandidate": {
+      "frameCount": 16,
+      "sumFacadeStepWallMilliseconds": 763.608834,
+      "medianFacadeStepWallMilliseconds": 64.079604,
+      "maximumFacadeStepWallMilliseconds": 80.669333,
+      "peakFramePhase": "grabMove",
+      "peakFrameIndex": 11,
+      "byPhase": {
+        "grabBegin": {
+          "count": 1,
+          "sumWallMilliseconds": 0.1255,
+          "medianWallMilliseconds": 0.1255,
+          "maxWallMilliseconds": 0.1255
+        },
+        "grabEnd": {
+          "count": 1,
+          "sumWallMilliseconds": 0.135792,
+          "medianWallMilliseconds": 0.135792,
+          "maxWallMilliseconds": 0.135792
+        },
+        "grabMove": {
+          "count": 12,
+          "sumWallMilliseconds": 619.908,
+          "medianWallMilliseconds": 65.0392705,
+          "maxWallMilliseconds": 80.669333
+        },
+        "postRelease": {
+          "count": 2,
+          "sumWallMilliseconds": 143.43954200000002,
+          "medianWallMilliseconds": 71.71977100000001,
+          "maxWallMilliseconds": 77.849
+        }
+      },
+      "firstNonzeroCrossRowFrame": {
+        "phase": "grabMove",
+        "index": 3,
+        "activeCrossContactRows": 2
+      },
+      "maximumCrossContactRows": 8,
+      "maximumSolvedIslandBodyCount": 4,
+      "rejectedFrameObserved": false,
+      "allGrabbedFlagsCleared": true,
+      "releaseStateRejectedBefore": false,
+      "maxSplitCount": 0,
+      "maxFrozenIslands": 0,
+      "maxDeferrals": 0
+    },
+    "candidateReductionPercent": 39.41617652155526,
+    "maxBoundaryPointDifferenceMeters": 2.085340553934382e-10,
+    "stateDifferencesByFrame": {
+      "worldTime": [],
+      "advancedTime": [],
+      "activeCrossContactRows": [],
+      "splitCount": [],
+      "frozenIslands": [],
+      "deferrals": [],
+      "maximumSolvedIslandBodyCount": [],
+      "islandSolveCount": [],
+      "pairs": []
+    },
+    "admittedPairInterpretation": "Pair entries describe admission; aggregate cross-contact rows prove some inter-body contact but do not identify the actual force-bearing pair."
+  },
+  "limits": [
+    "These are fixed synthetic pressure scenes using real mesh assets, not native user-trajectory replay.",
+    "Step/facade times are wall durations around simulation work, not process CPU time and not GUI frame rate.",
+    "Lower synthetic step time does not establish native interaction latency, 60fps motion, or release acceptance."
+  ]
+}

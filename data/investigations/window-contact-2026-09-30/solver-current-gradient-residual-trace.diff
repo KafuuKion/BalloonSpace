@@ -1,0 +1,87 @@
+--- World.swift@current-dirty
++++ diagnostic-current-gradient-residual-sources/World.swift
+@@ -3533,6 +3533,19 @@
+         // of order mu lambda (correction / eps) (P3-A README, gate W54). So with friction the predicted slip correction
+         // J_q d of every row must also be at most 1e-3 eps; the displacement tolerance normally stays 1e-7 m,
+         // or 1e-6 m while the optional Q65 overload reduction is active. The slip tolerance is never relaxed.
++        func observation(_ kind: String, _ fields: [String: Any]) {
++            var row = fields
++            row["kind"] = kind
++            row["worldTime"] = time
++            row["h"] = h
++            row["bodies"] = layout.bodyIndices
++            row["utc"] = ISO8601DateFormatter().string(from: Date())
++            for (key, value) in row { if let d = value as? Double, !d.isFinite { row[key] = String(describing: d) } }
++            if var data = try? JSONSerialization.data(withJSONObject: row, options: [.sortedKeys]) {
++                data.append(10)
++                try? FileHandle.standardError.write(contentsOf: data)
++            }
++        }
+         let slipTolerance = World.frictionCorrectionFraction * configuration.frictionCreepSpeed * h
+         let correctionTolerance = configuration.reduceSolverIterationsWhenOverloaded && isOverloaded
+             ? 1e-6 : Kernel.globalMaterialCorrectionTolerance
+@@ -3587,11 +3600,15 @@
+             let cpuStarted = clock()
+             let (system, counts) = carried ?? assemble(layout: layout, positions: positions, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction)
+             carried = nil
++            var observedTrialCount = 0
++            var observedCandidate = -1
++            observation("outer-start", ["outer": outerIteration, "energy": system.energy, "lowRankRows": system.lowRankRows.count, "materialRows": system.rows.count, "externalRows": counts.externalRows, "groundRows": counts.groundRows, "selfRows": counts.selfRows, "crossRows": counts.crossRows, "frictionRows": counts.frictionRows, "frictionFrames": friction.count])
+             let bindRows = bindEqualities(layout: layout, positions: positions, at: time + h)
+             let bindResidual = bindRows.reduce(0.0) { max($0, abs($1.residual)) }
+             var convergence = (correction: Double.nan, byBody: [Double](), slip: Double.nan, ratio: Double.nan, decrement: Double.nan)
+             func diagnostic(after: Double, scale: Double, residual: Double, relative: Double) -> WorldOuterDiagnostic {
+-                WorldOuterDiagnostic(
++                observation("outer-end", ["outer": outerIteration, "acceptedScale": scale, "energyDelta": after - system.energy, "trialCount": observedTrialCount, "candidate": observedCandidate, "relativeResidual": relative])
++                return WorldOuterDiagnostic(
+                     island: islandIndex, outerIteration: outerIteration, energyBefore: system.energy, energyAfter: after,
+                     acceptedStepScale: scale, linearResidualNorm: residual, relativeLinearResidual: relative,
+                     cpuSeconds: Kernel.cpuSeconds(since: cpuStarted), crossRows: counts.crossRows,
+@@ -3613,7 +3630,7 @@
+                 break
+             }
+             guard let linear = WorldConnectionMath.solveConstrained(system: system, pattern: &pattern,
+-                                                                    equalities: bindRows, residualCheck: diagnostics.linearResidual) else {
++                                                                    equalities: bindRows, residualCheck: true) else {
+                 correctionRatios.append(.nan)
+                 maximumCorrectionByBody.append([])
+                 outerDiagnostics.append(diagnostic(after: system.energy, scale: 0.0, residual: .infinity, relative: .infinity))
+@@ -3626,6 +3643,7 @@
+             )
+             correctionRatios.append(readings.ratio)
+             maximumCorrectionByBody.append(readings.byBody)
++            observation("linear", ["outer": outerIteration, "ratio": readings.ratio, "maximumCorrection": readings.correction, "maximumSlipCorrection": readings.slip, "decrement": readings.decrement, "correctionTolerance": correctionTolerance, "slipTolerance": slipTolerance, "linearResidualNorm": linear.residualNorm, "relativeLinearResidual": linear.relativeResidual])
+             if diagnostics.outerConvergence { convergence = readings }
+             // With friction the slip-state prediction (`frictionDirection`) is tried first when it is a descent direction of
+             // the exact objective; when its line search finds no decrease, the exact Newton direction follows in the same
+@@ -3640,6 +3658,7 @@
+             var converged = false
+             var accepted: (positions: [Vec2], assembly: (system: GlobalEnergySystem, counts: WorldContactCounts)?)?
+             for (candidate, direction) in candidates.enumerated() {
++                observedCandidate = candidate
+                 var displacements = Array(repeating: Vec2.zero, count: layout.particleCount)
+                 for particle in 0..<layout.particleCount {
+                     let base = layout.dofByParticle[particle]
+@@ -3680,12 +3699,14 @@
+                     converged = true
+                     break
+                 }
++                observation("candidate", ["outer": outerIteration, "candidate": candidate, "predicted": direction.predicted, "maximumCorrection": maximumCorrection, "slipCorrection": slipCorrection, "materialScale": materialScale, "feasibilityScale": feasibilityScale])
+                 var acceptedScale = feasibilityScale
+                 var acceptedPositions: [Vec2]?
+                 var acceptedEnergy = system.energy
+                 var acceptedAssembly: (system: GlobalEnergySystem, counts: WorldContactCounts)?
+                 var firstTrial = true
+                 while acceptedScale >= Double.ulpOfOne {
++                    observedTrialCount += 1
+                     let trial = zip(positions, displacements).map { $0 + $1 * acceptedScale }
+                     // The common full-step acceptance keeps its already assembled Newton system. Rejected retries
+                     // need only the same ordered scalar energy; derivative rows cannot affect the acceptance test.
+@@ -3701,6 +3722,7 @@
+                         island: islandIndex, outer: outerIteration, candidate: candidate, first: wasFirstTrial,
+                         scale: acceptedScale, energyBefore: system.energy, trialEnergy: trialEnergy, accepted: acceptsTrial
+                     ))
++                    observation("trial", ["outer": outerIteration, "candidate": candidate, "trialCount": observedTrialCount, "scale": acceptedScale, "energyDelta": trialEnergy - system.energy, "accepted": acceptsTrial])
+                     if acceptsTrial {
+                         acceptedPositions = trial
+                         acceptedEnergy = trialEnergy

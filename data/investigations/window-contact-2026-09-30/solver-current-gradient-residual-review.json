@@ -1,0 +1,30 @@
+{
+  "productionSourceCheckpointMapping": "740d572e77dae8f6a4ef56cdfdb8e51a955bfab7",
+  "solve158Last35RelativeResidualRange": [
+    6.55891620834445e-07,
+    0.00028003437262085656
+  ],
+  "solve158Last35AbsoluteResidualRange": [
+    0.0031958736593027254,
+    4.184293395377602
+  ],
+  "solve158Last": {
+    "bodies": [
+      0
+    ],
+    "correctionTolerance": 1e-07,
+    "decrement": 2.078859665755706e-05,
+    "h": 0.004166666666666667,
+    "kind": "linear",
+    "linearResidualNorm": 0.038142211302856874,
+    "maximumCorrection": 1.1324755235267976e-05,
+    "maximumSlipCorrection": 2.1832364728297807e-07,
+    "outer": 63,
+    "ratio": 523.9767534791473,
+    "relativeLinearResidual": 1.108258201935872e-05,
+    "slipTolerance": 4.166666666666667e-10,
+    "utc": "2026-09-30T13:52:11Z",
+    "worldTime": 0.6583333333333322
+  },
+  "completed40Frames": true
+}

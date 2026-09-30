@@ -1,19 +1,35 @@
-# 2026-09-30当前入口
+# 2026-10-01当前入口
 
-当前恢复入口：[2026-09-30暂停检查点](docs/handoff/pause-checkpoint-2026-09-30.md)。
+当前接手入口：[恢复记录](docs/handoff/resume-session-2026-09-30.md)；暂停前的检查点留在[暂停记录](docs/handoff/pause-checkpoint-2026-09-30.md)。
 
 - `docs/handoff/codex-session-2026-09-30.md`：修复范围、2.1范围、当前进度及验证边界。
 - `docs/handoff/release-scope-audit-2026-09-30.md`：已批准版本范围与发布流程审计。
+- `docs/handoff/expanded-backlog-decisions-2026-10-01.md`：2026-10-01扩展需求范围、优先级与已授权顺序，当前安排为2.1之后处理Notes、EDR高光修正，旧模型探索暂缓。
 - `data/investigations/startup-2026-09-30/`：运行包后端、性能和显示器原始证据。
+- `data/investigations/startup-2026-09-30/build3-collision-native/README.md`：build3原生碰撞运行样本、`outerBudgetExhausted`拒帧、时钟停滞和采样竞争边界；对应原始数据和提取脚本在同级文件及子目录。 `build4-native-startup/README.md`与`build4-native-review.json`记录build4用户反馈、48条只读运行态及3秒栈表边界；不代表运动60fps验收。
+- `data/investigations/window-contact-2026-09-30/README.md`：用户反馈的窗口与气球接触差异、截图和说明。 精度保护版40帧压力原始NDJSON及复算说明见`data/investigations/window-contact-2026-09-30/current-local-curvature-precision/README.md`，分析入口为`analyze-local-curvature-precision.py`；该固定场景结果不代表原生App验收。
+- `data/investigations/startup-2026-09-30/solver-fix-regression/README.md`：第一轮物理求解、World contact-row与窗口追踪Release回归证据；第二轮full-gradient/渲染几何回归与最终汇总在`solver-fix-regression/full-gradient-render/`。
+- `data/investigations/startup-2026-09-30/solver-fix-regression/2.1-product/README.md`：2.1产品并行配置Release回归结果；基线1046f02，4路构建、定向119/119进度、全量1100/1100进度、串行38项1跳过。
+- `data/investigations/startup-2026-09-30/build-2.0.0-build6-native-startup/README.md`：用户授权回移2.1独立岛并行配置后的2.0.0 build6原生采样和复算。
+- `data/investigations/startup-2026-09-30/build-2.1.0-build1-native-startup/README.md`：提交cd3feda的2.1.0 build1原生32条只读运行态采样、physics step及首尾tick/simTime复算；不等同运动FPS或交互验收。
+- `data/investigations/startup-2026-09-30/build-2.1.0-build1-released-wake-retry/README.md`：build1 release/resume生命周期验收；设置恢复、cap与空连接边界均有复算，未覆盖非空连接或用户拖拽/FPS。
+- `data/investigations/startup-2026-09-30/solver-fix-regression/local-curvature-sparse/README.md`：第三轮稀疏接触回归完整结果；`local-curvature-precision/README.md`：第四轮精度保护完整结果及源码快照。两轮SwiftPM进度、串行XCTest报告数与单屏skip原因均按日志区分记录。
+- `data/investigations/startup-2026-09-30/dense-cholesky/README.md`：基线与Accelerate dense SPD求解的独立合成矩阵精度/耗时探针，结论不外推为App整体性能。
+- `data/investigations/startup-2026-09-30/solver-fix-regression/allocation-cost/README.md`：第五轮物理循环局部成本Release回归，含四项bitPattern等价测试、真实XCTest串行计数和源码边界。
+- `data/investigations/window-contact-2026-09-30/current-allocation-cost/README.md`：基于de011ac的单球40帧及四球接触链allocation压力结果、原始NDJSON和重算脚本；合成墙钟结果不代表Native验收。
+- `data/investigations/startup-2026-09-30/solver-fix-regression/frozen-damping/README.md`：第六轮首次fixture未激发的原始失败；更正完整Release回归见`frozen-damping-corrected-tests/README.md`。
+- `data/investigations/window-contact-2026-09-30/current-frozen-damping/README.md`及`four-ball-collision/frozen-damping/README.md`：同源码单球强压与四球接触链step成本对照、原始NDJSON与复算脚本；不等于Native验收。
 - `docs/handoff/v2.1-release-scope-2026-09-30.md`：2.1独立岛并行范围与验证结果矩阵。
 - `data/investigations/island-parallel-2026-09-30/`：337项故障注入、4路到8路续跑、资源采样与2.1启用补丁；最新任务命令见该目录`RUN-REQUEST.md`。
 - `scripts/dev/sample_red_resources.py`：只读采样本任务进程树的CPU/RSS及整机内存计数。
 - `scripts/dev/sample_release_runtime.py`：只读IPC采样指定revision，保存权威状态、气球ID与模拟时钟；不验证GUI FPS。
 - `scripts/dev/verify_release_app.py`：版本、build、revision、签名与资产的包完整性核验。
 
+当前2.0.0 build6已由提交`692e786`打包并通过16项Bundle核验，包含用户授权提前回移的2.1独立岛并行实现；2.0.0 build5旧包仍保留。2.1.0 build1独立保留，主线Info版本已恢复为2.1.0 build1，提交`714bf8d`生产代码与`cd3feda`相同。两个包的32条只读原生采样均为World2 published且failure为空，并行上限4；这些采样不是受控动作、运动FPS或真实worker占用验收。release/wake验收中四球ID/形状顺序保留、时钟推进、settings前后相同；连接列表为空，因此没有非空连接覆盖。记录见本页各build README。Kernel/World优化改变生产源码，旧337项数学red结果仍待适用性复核；不宣称所有旧数学门已覆盖。长期工作顺序及EDR要求见`docs/handoff/expanded-backlog-decisions-2026-10-01.md`。
+
 # BalloonSpace 项目地图
 
-更新日期：2026-09-26
+更新日期：2026-10-01
 
 2.x当前接手入口：`PROJECT_STATUS.md`顶部与`docs/handoff/claude-v2-progress-2026-09-23.md`顶部记录最新合入、独立分支和待裁决项；`docs/handoff/claude-v2-next-stage-2026-09-23.md`保留阶段交接范围。内核原型在`data/investigations/rehaul-2026-09/behavior-prototype/`，其`phase3-n7-seed-certificate-2026-09-26/README.md`记录决策300、301的证书与球窗权重相加短门；`phase3-n3-half-plane-2026-09-26/README.md`记录独立N3墙面门；`phase3-product-bridge-2026-09-26/README.md`记录隔离产品桥检查点；`phase3-p3c2-exclusion-review-2026-09-26/README.md`记录Q81帽区及结口保护的独立检查点。当前产品桥分支的`Sources/BalloonWorld2/`仍是七份原型源码快照加门面，`scripts/dev/check-world2-snapshot.sh`核对逐份相同；最终2.0产品目标架构以`docs/handoff/v2-product-integration-design-2026-09-24.md`为准，不能把这条快照路径当成已完成产品替换。所有分支和提交号以项目状态页最新记录为准。
 

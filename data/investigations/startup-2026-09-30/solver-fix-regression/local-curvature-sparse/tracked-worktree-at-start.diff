@@ -1,0 +1,352 @@
+diff --git a/PROJECT_MAP.md b/PROJECT_MAP.md
+index 0161c97..41716ed 100644
+--- a/PROJECT_MAP.md
++++ b/PROJECT_MAP.md
+@@ -5,12 +5,19 @@
+ - `docs/handoff/codex-session-2026-09-30.md`：修复范围、2.1范围、当前进度及验证边界。
+ - `docs/handoff/release-scope-audit-2026-09-30.md`：已批准版本范围与发布流程审计。
+ - `data/investigations/startup-2026-09-30/`：运行包后端、性能和显示器原始证据。
++- `data/investigations/startup-2026-09-30/build3-collision-native/README.md`：build3原生碰撞运行样本、`outerBudgetExhausted`拒帧、时钟停滞和采样竞争边界；对应原始数据和提取脚本在同级文件及子目录。
++- `data/investigations/window-contact-2026-09-30/README.md`：用户反馈的窗口与气球接触差异、截图和说明。
++- `data/investigations/startup-2026-09-30/solver-fix-regression/README.md`：第一轮物理求解、World contact-row与窗口追踪Release回归证据；第二轮full-gradient/渲染几何回归与最终汇总在`solver-fix-regression/full-gradient-render/`。
++- `data/investigations/startup-2026-09-30/solver-fix-regression/local-curvature-sparse/README.md`：第三轮Local-curvature稀疏接触修正回归入口准备；待源码冻结后捕获新Kernel、PortableSparseCholesky及7项新测试再执行。
++- `data/investigations/startup-2026-09-30/dense-cholesky/README.md`：基线与Accelerate dense SPD求解的独立合成矩阵精度/耗时探针，结论不外推为App整体性能。
+ - `docs/handoff/v2.1-release-scope-2026-09-30.md`：2.1独立岛并行范围与验证结果矩阵。
+ - `data/investigations/island-parallel-2026-09-30/`：337项故障注入、4路到8路续跑、资源采样与2.1启用补丁；最新任务命令见该目录`RUN-REQUEST.md`。
+ - `scripts/dev/sample_red_resources.py`：只读采样本任务进程树的CPU/RSS及整机内存计数。
+ - `scripts/dev/sample_release_runtime.py`：只读IPC采样指定revision，保存权威状态、气球ID与模拟时钟；不验证GUI FPS。
+ - `scripts/dev/verify_release_app.py`：版本、build、revision、签名与资产的包完整性核验。
+ 
++当前2.0.0 build3已通过基本拖拽、Command拖拽、右键、Dock点击和Dock展开挤压的用户实机验收；单球运动性能、多球碰撞卡顿及拖窗口挤压时的单点接触仍是发布卡点。build3原生样本捕获到真实`outerBudgetExhausted`拒帧，但与另一单线程探测重叠，不能当作独占性能结果。2.1目前只计划有限岛并行、cap4，相关启用仍disabled；用户要求先解决2.0性能再推进2.1，Notes继续延期。本轮没有待用户裁决的问题；下次实机测试需提前通知用户。
++
+ # BalloonSpace 项目地图
+ 
+ 更新日期：2026-09-26
+diff --git a/PROJECT_STATUS.md b/PROJECT_STATUS.md
+index 74ab54a..859ce5b 100644
+--- a/PROJECT_STATUS.md
++++ b/PROJECT_STATUS.md
+@@ -1,6 +1,12 @@
+ # BalloonSpace 项目状态
+ 
+-2026-09-30重启后修复与完整Release回归已完成：后层抓取、右键微动、Command光标拉扯、拒绝帧后的结束专用事务、出生处理空隙、启动命令原子转交、半速至64倍计时和Dock可见AX唯一归属均已修复。最终定向136项压缩进度exit0，完整slow9路1058项压缩进度exit0；共享资源串行37项、1因当前单屏跳过、0失败。词典新增随后仅做静态核对并随包编译。正在本地提交并打包2.0.0 build3，实机交互/Dock/启动感受尚待验证；2.1并行启用仍待2.0包。最新入口：[恢复记录](docs/handoff/resume-session-2026-09-30.md)。下方暂停记录仅为历史检查点。
++2026-09-30用户已验收实际2.0.0 build3包（BuildInfo revision`955608d`、Release、构建4路）：普通拖拽、Command拖拽、右键菜单、Dock点击及Dock展开时的挤压正常。尚有两个性能阻塞：单球运动低帧率，多球碰撞卡顿超过1秒；另有窗口挤压气球仅单点接触、气球撞窗口可线接触的差异。45条既有Dock快照均无选中背景。后续沙盒外只读采样成功连接：World2=`published`、failure=null、4只球；idle/allQuiet时frameStatistics显示渲染2fps、physicsStep约25.26ms，这不是运动时实际FPS或GPU呈现帧率，也未复现用户报告的运动/碰撞卡顿。Dock AX权限为true且读取到状态码正常的AXList，但样本已老约80.36秒，超过0.25秒缓存TTL，pending=false、selectedBackgrounds为空；尚不能确定后续刷新未触发还是筛选未选中。随后32条运行采样记录中16条出现物理求解`outerBudgetExhausted`拒帧，World2 authority一半为stalled；simTime在14.693秒采样跨度内停在254.875秒，ID1至4稳定。采样与另一单线程bunny旋转probe重叠，失败状态为真实观测，但不能把耗时当独占基准或推断CPU竞争对拒帧毫无影响。当前发布仍被性能与拒帧阻塞，没有修复结论；下一次实机测试需提前通知用户。统计边界与逐条数据见[原生碰撞采样摘要](data/investigations/startup-2026-09-30/build3-collision-native/README.md)。首轮沙盒balloonctl exit2只说明沙盒无法访问本机套接字，不代表应用退出。用户已手动关闭系统共享。截图和详细证据见[窗口接触反馈](data/investigations/window-contact-2026-09-30/README.md)与[build3采样记录](data/investigations/startup-2026-09-30/build3-user-feedback/README.md)。完整Release回归已通过（9路并行1058/1058为SwiftPM进度，串行37项、1跳过、0失败）。最新入口：[恢复记录](docs/handoff/resume-session-2026-09-30.md)。下方暂停记录仅为历史检查点。
++
++2026-09-30物理求解器与窗口追踪改动的统一Release回归通过：4路Release测试构建exit0；含`AcceleratedSchurSolveTests`七个数学方法的定向门exit0；slow9路完整Package层exit0、SwiftPM进度1078/1078（该进度不是XCTest执行总数）；共享屏幕套件串行层XCTest37项，1项因单屏布局跳过，0失败。详细命令、UTC、源码证据和日志见[本轮回归记录](data/investigations/startup-2026-09-30/solver-fix-regression/README.md)。独立dense Cholesky合成矩阵探针数值门和耗时见[dense Cholesky探针](data/investigations/startup-2026-09-30/dense-cholesky/README.md)，它只比较函数级合成输入，不代表App整体性能。此轮自动化门通过不表示已复现或解决`outerBudgetExhausted`、运动卡顿或窗口接触差异，发布仍受这些实机问题阻塞。
++
++2026-09-30第二轮full-gradient Schur与窗口接触渲染几何回归整体exit0：4路Release测试构建、定向9路、slow全Package9路和串行屏幕层均exit0；SwiftPM定向进度96/96、全量并行进度1084/1084不作为XCTest执行总数。串行层XCTest报告38项、1项单屏坐标测试跳过、0失败。定向覆盖SchurForceBalance的3个力平衡数学门，以及World2物理场景到MeshBuffers/Renderer的几何接线；legacy单点投影红控按预期证实旧路径移动单接触顶点，新的`windowGeometrySolved`路径保留场景已解边界并通过bunny/heart与窗口几何检查。证据见[第二轮回归记录](data/investigations/startup-2026-09-30/solver-fix-regression/full-gradient-render/README.md)。这些是自动化数学和CPU几何准备结果，不代表原生窗口挤压、卡顿或正式发行问题已解决。2.1岛并行cap4继续disabled，用户要求先处理2.0性能再推进2.1；Notes继续延期，目前没有待用户决策。
++
++2026-09-30第三轮Local-curvature稀疏接触修正的Release回归脚本已准备，尚未捕获源码快照、构建或测试，待主执行者通知源码冻结。2.0单球低帧率、多球卡顿和原生拒帧仍未解决，没有性能成功声明；2.1 cap4保持disabled，先处理2.0性能再推进，Notes延期不变。
+ 
+ 2026-09-30暂停检查点：用户准备锁屏、睡眠及断网，暂停后须等待用户通知再继续。2.0.0 build2已构建但实机交互未过；build3仅更新版本配置，尚未打包。后层抓取修复已通过实际Release固定帧/Candidate组合（68项压缩进度、exit0，5条新增抓取用例均在该轮）；所有层Dock新点击优先的26项短回归exit0，但该产物仍用旧CG检测，不覆盖随后新增的AX背景采样。用户展开Dock后的原生证据确认ID40正层20矩形仍为整屏1710×1112，旧长条背景识别失效；新后台AXList采样尚未编译、未获原生几何验证，Dock仍为发布卡点。2.1源码恢复停用，启用patch与测试完整保留，先完成2.0再重启2.1。最新恢复入口：[暂停记录](docs/handoff/pause-checkpoint-2026-09-30.md)。
+ 
+diff --git a/Sources/BalloonWorld2/Kernel.swift b/Sources/BalloonWorld2/Kernel.swift
+index db5807d..b6ac47e 100644
+--- a/Sources/BalloonWorld2/Kernel.swift
++++ b/Sources/BalloonWorld2/Kernel.swift
+@@ -3571,9 +3571,22 @@ public struct Kernel: Sendable {
+         system: GlobalEnergySystem,
+         pattern: inout GlobalSparsePattern,
+         residualCheck: Bool = true
++    ) -> SparseSolveResult? {
++        solveSparsePositiveDefinite(system: system, pattern: &pattern, residualCheck: residualCheck, foldLocalCurvature: true)
++    }
++
++    private static func solveSparsePositiveDefinite(
++        system: GlobalEnergySystem,
++        pattern: inout GlobalSparsePattern,
++        residualCheck: Bool,
++        foldLocalCurvature: Bool
+     ) -> SparseSolveResult? {
+         let count = system.baseGradient.count
+         if count == 0 { return SparseSolveResult(solution: [], residualNorm: 0.0, relativeResidual: 0.0) }
++        guard system.lowRankRows.allSatisfy({ row in
++            row.firstDerivative.isFinite && (row.equalityResidual != nil
++                || (row.secondDerivative > 0.0 && row.secondDerivative.isFinite))
++        }) else { return nil }
+         var values = Array(repeating: 0.0, count: pattern.rowIndices.count)
+         for dof in 0..<count {
+             values[pattern.diagonalSlots[dof]] += system.baseDiagonal[dof]
+@@ -3597,22 +3610,80 @@ public struct Kernel: Sendable {
+             }
+         }
+ 
++        // Local contact curvature often uses slots already present in the material pattern.
++        // Fold an entire ordinary row only when every lower-triangle entry exists. This changes
++        // the representation of H, not its values or gradient, and leaves global/remote rows in Schur.
++        func existingSlot(_ first: Int, _ second: Int) -> Int? {
++            let column = min(first, second), row = Int32(max(first, second))
++            var low = pattern.columnStarts[column], high = pattern.columnStarts[column + 1]
++            while low < high {
++                let middle = (low + high) / 2
++                if pattern.rowIndices[middle] < row { low = middle + 1 } else { high = middle }
++            }
++            return low < pattern.columnStarts[column + 1] && pattern.rowIndices[low] == row ? low : nil
++        }
++        let unfoldedDiagonal = pattern.diagonalSlots.map { values[$0] }
++        var remainingIndices: [Int] = []
++        remainingIndices.reserveCapacity(system.lowRankRows.count)
++        for (index, row) in system.lowRankRows.enumerated() {
++            guard foldLocalCurvature, row.equalityResidual == nil,
++                  Set(row.jacobian.map(\.dof)).count == row.jacobian.count else {
++                remainingIndices.append(index)
++                continue
++            }
++            var slots: [Int] = []
++            var completeSupport = true
++            for first in row.jacobian.indices {
++                for second in 0...first {
++                    if let slot = existingSlot(row.jacobian[first].dof, row.jacobian[second].dof) {
++                        slots.append(slot)
++                    } else { completeSupport = false; break }
++                }
++                if !completeSupport { break }
++            }
++            guard completeSupport else { remainingIndices.append(index); continue }
++            // Even a successful factorization can be wrong if a huge rotated outer product
++            // rounds away the original K0 pivots. Preserve such rows in the original Schur
++            // representation in both diagnostic and normal solves; this is an arithmetic
++            // eligibility check, not a contact stiffness clamp.
++            guard row.jacobian.allSatisfy({ entry in
++                let increment = row.secondDerivative * entry.value * entry.value
++                if increment == 0.0 { return true }
++                let diagonal = values[pattern.diagonalSlots[entry.dof]] + increment
++                return diagonal.isFinite && diagonal.ulp < abs(unfoldedDiagonal[entry.dof])
++            }) else { remainingIndices.append(index); continue }
++            var pair = 0
++            for first in row.jacobian.indices {
++                for second in 0...first {
++                    values[slots[pair]] += row.secondDerivative * row.jacobian[first].value * row.jacobian[second].value
++                    pair += 1
++                }
++            }
++        }
++        let foldedRows = remainingIndices.count < system.lowRankRows.count
+         if pattern.portableFactorization != nil {
+-            guard pattern.portableFactorization!.factorize(values: values) else { return nil }
++            guard pattern.portableFactorization!.factorize(values: values) else {
++                // A very stiff rotated outer product can lose the small base pivots on assembly.
++                // Retry once using the original algebraically equivalent Schur representation.
++                return foldedRows ? solveSparsePositiveDefinite(system: system, pattern: &pattern,
++                    residualCheck: residualCheck, foldLocalCurvature: false) : nil
++            }
+             let solvedColumns = [pattern.portableFactorization!.solve(system.gradient)]
+-                + pattern.portableFactorization!.solve(sparseRightHandSides: system.lowRankRows.map { row in
+-                    (indices: row.jacobian.map(\.dof), values: row.jacobian.map(\.value))
++                + pattern.portableFactorization!.solve(sparseRightHandSides: remainingIndices.map { index in
++                    let row = system.lowRankRows[index]
++                    return (indices: row.jacobian.map(\.dof), values: row.jacobian.map(\.value))
+                 })
+             if !solvedColumns.allSatisfy({ $0.allSatisfy(\.isFinite) }) { return nil }
+-            return completeSchurSolve(system: system, solvedColumns: solvedColumns, residualCheck: residualCheck)
++            return completeSchurSolve(system: system, solvedColumns: solvedColumns,
++                remainingIndices: remainingIndices, residualCheck: residualCheck)
+         }
+         // All Schur columns share K0. Passing them as one column-major matrix avoids a sparse solve call per row.
+-        let columnCount = 1 + system.lowRankRows.count
++        let columnCount = 1 + remainingIndices.count
+         var rightHandSides = Array(repeating: 0.0, count: count * columnCount)
+         rightHandSides.replaceSubrange(0..<count, with: system.gradient)
+-        for (column, row) in system.lowRankRows.enumerated() {
++        for (column, index) in remainingIndices.enumerated() {
+             let offset = (column + 1) * count
+-            for entry in row.jacobian { rightHandSides[offset + entry.dof] = entry.value }
++            for entry in system.lowRankRows[index].jacobian { rightHandSides[offset + entry.dof] += entry.value }
+         }
+         var solvedValues = Array(repeating: 0.0, count: rightHandSides.count)
+         var factorizationSucceeded = false
+@@ -3664,21 +3735,28 @@ public struct Kernel: Sendable {
+         let solvedColumns = (0..<columnCount).map { column in
+             Array(solvedValues[(column * count)..<((column + 1) * count)])
+         }
+-        if !factorizationSucceeded || !solvedColumns.allSatisfy({ $0.allSatisfy(\.isFinite) }) { return nil }
+-        return completeSchurSolve(system: system, solvedColumns: solvedColumns, residualCheck: residualCheck)
++        if !factorizationSucceeded {
++            return foldedRows ? solveSparsePositiveDefinite(system: system, pattern: &pattern,
++                residualCheck: residualCheck, foldLocalCurvature: false) : nil
++        }
++        if !solvedColumns.allSatisfy({ $0.allSatisfy(\.isFinite) }) { return nil }
++        return completeSchurSolve(system: system, solvedColumns: solvedColumns,
++                remainingIndices: remainingIndices, residualCheck: residualCheck)
+     }
+ 
+-    /// Low-rank Schur completion from K0⁻¹ applied to the full gradient and to every low-rank row.
++    /// Schur completion from the sparse base (including folded local curvature) applied to the full
++    /// gradient and each remaining low-rank row. The residual below always uses the original full H.
+     /// Near force balance, using the separated base force here subtracts large solutions to recover a tiny direction.
+     /// The full-gradient form solves the same Hessian without that force-decomposition cancellation.
+-    private static func completeSchurSolve(system: GlobalEnergySystem, solvedColumns: [[Double]], residualCheck: Bool) -> SparseSolveResult? {
++    private static func completeSchurSolve(system: GlobalEnergySystem, solvedColumns: [[Double]],
++        remainingIndices: [Int], residualCheck: Bool) -> SparseSolveResult? {
+         let count = system.baseGradient.count
+         let z = solvedColumns[0]
+         let inverseJacobians = Array(solvedColumns.dropFirst())
+         var solution = z.map { -$0 }
+         var multipliers = Array(repeating: 0.0, count: system.lowRankRows.count)
+-        if !system.lowRankRows.isEmpty {
+-            let lowRankCount = system.lowRankRows.count
++        if !remainingIndices.isEmpty {
++            let lowRankCount = remainingIndices.count
+             func rowDot(_ row: GlobalLowRankRow, _ vector: [Double]) -> Double {
+                 row.jacobian.reduce(0.0) { $0 + $1.value * vector[$1.dof] }
+             }
+@@ -3688,11 +3766,7 @@ public struct Kernel: Sendable {
+             )
+             var smallRightHandSide = Array(repeating: 0.0, count: lowRankCount)
+             for row in 0..<lowRankCount {
+-                let lowRankRow = system.lowRankRows[row]
+-                guard lowRankRow.firstDerivative.isFinite else { return nil }
+-                if lowRankRow.equalityResidual == nil {
+-                    guard lowRankRow.secondDerivative > 0.0, lowRankRow.secondDerivative.isFinite else { return nil }
+-                }
++                let lowRankRow = system.lowRankRows[remainingIndices[row]]
+                 for column in 0..<lowRankCount {
+                     smallMatrix[row][column] = rowDot(lowRankRow, inverseJacobians[column])
+                 }
+@@ -3717,8 +3791,8 @@ public struct Kernel: Sendable {
+                 rightHandSide: scaledRightHandSide
+             ) else { return nil }
+             let lambda = zip(scales, scaledSolution).map(*)
+-            multipliers = lambda
+             for row in 0..<lowRankCount {
++                multipliers[remainingIndices[row]] = lambda[row]
+                 for dof in 0..<count {
+                     solution[dof] -= inverseJacobians[row][dof] * lambda[row]
+                 }
+diff --git a/Sources/BalloonWorld2/PortableSparseCholesky.swift b/Sources/BalloonWorld2/PortableSparseCholesky.swift
+index 96b7c52..b3c6def 100644
+--- a/Sources/BalloonWorld2/PortableSparseCholesky.swift
++++ b/Sources/BalloonWorld2/PortableSparseCholesky.swift
+@@ -331,8 +331,8 @@ struct PortableSparseCholesky: Sendable {
+         return solutions
+     }
+ 
+-    /// Solves `A x = b` for right-hand sides given as (original index, value) lists; a repeated index keeps its last
+-    /// value, as the kernel's dense construction does. They are expanded and solved as dense right-hand sides: in the
++    /// Solves `A x = b` for right-hand sides given as (original index, value) lists; repeated indices accumulate
++    /// their Jacobian contributions, as the kernel's dense construction does. They are expanded and solved as dense right-hand sides: in the
+     /// kernel's systems the elimination-tree reach of a row covers nearly every pivot, so a reach-restricted forward
+     /// sweep saves nothing.
+     mutating func solve(sparseRightHandSides: [(indices: [Int], values: [Double])]) -> [[Double]] {
+@@ -340,7 +340,7 @@ struct PortableSparseCholesky: Sendable {
+         return solve(rightHandSides: sparseRightHandSides.map { entry in
+             precondition(entry.indices.count == entry.values.count)
+             var vector = Array(repeating: 0.0, count: n)
+-            for (index, value) in zip(entry.indices, entry.values) { vector[index] = value }
++            for (index, value) in zip(entry.indices, entry.values) { vector[index] += value }
+             return vector
+         })
+     }
+diff --git a/data/investigations/island-parallel-2026-09-30/prepare-v2.1-enable-patch.py b/data/investigations/island-parallel-2026-09-30/prepare-v2.1-enable-patch.py
+index 647e0c4..530285c 100644
+--- a/data/investigations/island-parallel-2026-09-30/prepare-v2.1-enable-patch.py
++++ b/data/investigations/island-parallel-2026-09-30/prepare-v2.1-enable-patch.py
+@@ -214,7 +214,9 @@ with tempfile.TemporaryDirectory(prefix="balloon-v21-patch-check-") as temporary
+         target.write_text(before)
+     check = subprocess.run(["git", "apply", "--check", str(patch_path)], cwd=virtual_root,
+                            capture_output=True, text=True)
+-report = {"preimage": "restored e23b6e9 App sources with agreed future 2.0.0 build3 plist",
++report = {"preimage": "current 2.0.0 build3 source tree, without applying to the workspace",
++          "source_head": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip(),
++          "preimage_sha256": {path: hashlib.sha256(before.encode()).hexdigest() for path, (before, _) in changes.items() if before},
+           "applied_to_workspace": False, "exit_code": check.returncode,
+           "stdout": check.stdout, "stderr": check.stderr,
+           "diff_sha256": hashlib.sha256(patch_path.read_bytes()).hexdigest()}
+diff --git a/data/investigations/island-parallel-2026-09-30/v2.1-enable-preflight.json b/data/investigations/island-parallel-2026-09-30/v2.1-enable-preflight.json
+index c3927ff..1e30263 100644
+--- a/data/investigations/island-parallel-2026-09-30/v2.1-enable-preflight.json
++++ b/data/investigations/island-parallel-2026-09-30/v2.1-enable-preflight.json
+@@ -1,8 +1,16 @@
+ {
+-  "preimage": "restored e23b6e9 App sources with agreed future 2.0.0 build3 plist",
++  "preimage": "current 2.0.0 build3 source tree, without applying to the workspace",
++  "source_head": "955608d6356656a406f73a9c2e8a39c7d924ce54",
++  "preimage_sha256": {
++    "Sources/BalloonSpace/World2BackendCandidate.swift": "f778ff282e5b6f5b8c7cd834c68de66fa7b132d870c5cf23067e390455fe705a",
++    "Sources/BalloonSpace/World2ProductSmoke.swift": "e698f4bfeeded6a40e7e4ef45c571a532262e7dd4216231eaabf4ceea9a61bd5",
++    "Sources/BalloonSpace/AppDelegate.swift": "0e3dcb3da33a91fc11bbcc6f910fae857e1fb9fad0af9588befea8dffc0905ff",
++    "Sources/BalloonSpace/IPCCommands.swift": "f05bd72f10f56516947e47aacc26b6a7888c8e20e15e9108861cac66f23dbaef",
++    "packaging/Info.plist": "e5938a76fe1c079edd0d7badd770ca0dad0db4598a9f9531eff4b892ac4ee790"
++  },
+   "applied_to_workspace": false,
+   "exit_code": 0,
+   "stdout": "",
+   "stderr": "",
+-  "diff_sha256": "aa20e8d7d250f53b3fe3cd5f8abfcd61ba91ebd4ba35a2cf579394147b322f6f"
++  "diff_sha256": "2cf4a0a208b7c96dda707aae2d9b4ec9b307d6ccc6f88dbaa6791ac4cf299abe"
+ }
+diff --git a/data/investigations/island-parallel-2026-09-30/v2.1-enable.diff b/data/investigations/island-parallel-2026-09-30/v2.1-enable.diff
+index 706c8e4..6055b23 100644
+--- a/data/investigations/island-parallel-2026-09-30/v2.1-enable.diff
++++ b/data/investigations/island-parallel-2026-09-30/v2.1-enable.diff
+@@ -44,7 +44,7 @@ diff --git a/Sources/BalloonSpace/World2ProductSmoke.swift b/Sources/BalloonSpac
+ diff --git a/Sources/BalloonSpace/AppDelegate.swift b/Sources/BalloonSpace/AppDelegate.swift
+ --- a/Sources/BalloonSpace/AppDelegate.swift
+ +++ b/Sources/BalloonSpace/AppDelegate.swift
+-@@ -40,6 +40,8 @@
++@@ -61,6 +61,8 @@
+      private var world: PhysicsWorld!
+      /// The candidate can also supply an explicitly requested App snapshot after its archive is readable.
+      private var world2BackendCandidate: World2BackendCandidate?
+@@ -53,7 +53,7 @@ diff --git a/Sources/BalloonSpace/AppDelegate.swift b/Sources/BalloonSpace/AppDe
+      /// Physics-thread writer. An unsupported command, snapshot, or archive ends this experimental authority for the run.
+      private var world2AuthoritativeActive = false
+      /// Explicit experiment starts from two fresh balloons and never reads or writes the user's saved world.
+-@@ -718,6 +720,7 @@
++@@ -756,6 +758,7 @@
+          world2AuthorityRequested = authorityRequested
+          guard authorityRequested || arguments.contains(World2BackendCandidate.launchArgument) else {
+              world2BackendCandidate = nil
+@@ -61,7 +61,7 @@ diff --git a/Sources/BalloonSpace/AppDelegate.swift b/Sources/BalloonSpace/AppDe
+              world2AuthoritativeActive = false
+              world2StartupConnectionsInArchive = false
+              world2FailureReason = nil
+-@@ -740,6 +743,8 @@
++@@ -778,6 +781,8 @@
+                                                          connectionTuning: connectionTuning,
+                                                          automaticSeedDeferralEnabled: automaticSeedDeferralEnabled,
+                                                          initialArchive: initialArchive)
+@@ -70,8 +70,8 @@ diff --git a/Sources/BalloonSpace/AppDelegate.swift b/Sources/BalloonSpace/AppDe
+          world2FailureReason = world2BackendCandidate?.fallbackReason
+          if let reason = world2FailureReason { NSLog("World2 candidate stopped: %@", reason) }
+          world2AuthoritativeActive = authorityRequested && canRestore && world2BackendCandidate?.fallbackReason == nil
+-@@ -2566,15 +2571,16 @@
+-         return (level, explanation, displayLink?.isPaused ?? false)
++@@ -2662,15 +2667,16 @@
++                 statusMetricsItem?.title ?? appMetricsItem?.title)
+      }
+  
+ -    func world2DiagnosticState() -> (authority: String, isolatedPreview: Bool, failure: String?) {
+@@ -100,7 +100,7 @@ diff --git a/Sources/BalloonSpace/IPCCommands.swift b/Sources/BalloonSpace/IPCCo
+                      "world2Failure": world2.failure.map(IPCValue.string) ?? .null,
+                      "powerLevel": .string(power.level),
+                      "powerExplanation": .string(power.explanation),
+-@@ -347,6 +348,7 @@
++@@ -351,6 +352,7 @@
+                      "physicsStepMilliseconds": .number((snap?.stepDuration ?? 0) * 1000),
+                      "world2Authority": .string(world2.authority),
+                      "world2IsolatedPreview": .bool(world2.isolatedPreview),
+diff --git a/docs/handoff/resume-session-2026-09-30.md b/docs/handoff/resume-session-2026-09-30.md
+index ff58647..2caca0c 100644
+--- a/docs/handoff/resume-session-2026-09-30.md
++++ b/docs/handoff/resume-session-2026-09-30.md
+@@ -1,6 +1,18 @@
+ # 2026-09-30重启后恢复
+ 
+-用户已通知恢复，本机重启后不锁屏，可执行原生界面测试。暂停状态已解除。当前分支codex/v2-c2-g-integration-2026-09-27、HEAD e23b6e9，2.0.0 build3仍待打包；当前新代码尚未提交。用户确认无其他并行任务，本轮测试运行9路、高内存编译4路，分阶段执行，不与性能测量混跑。
++## 最新用户验收与阻塞
++
++用户已验收`build/BalloonSpace-2.0.0.app`：实际包版本2.0.0 build3，BuildInfo为revision`955608d`、Release、构建4路。普通拖拽、Command拖拽、右键菜单、Dock点击，以及Dock展开时的气球挤压正常。用户报告两项性能阻塞：单球运动帧率很低，多球碰撞会卡顿超过1秒。另一项接触差异是拖动窗口挤压气球时只有单点接触，拖动气球撞窗口时线接触正常。细节与截图见[data/investigations/window-contact-2026-09-30/README.md](../../data/investigations/window-contact-2026-09-30/README.md)。性能诊断由主执行者继续；当前不要把`frameStatistics`解释为GPU呈现FPS，也不要把`physicsStep`解释为FPS。
++
++新增build3原生碰撞采样共32条，PID77333、source`955608d`。其中16条失败拒帧，错误均为`outerBudgetExhausted`；发布与拒帧交替出现，球数及ID稳定。tick曾停滞8.411秒，simTime曾停滞14.693秒。该结果将物理求解预算耗尽确认为实际阻塞证据，但采样与另一项单线程ground probe时间重叠，因此不能把绝对耗时视为独占测量，也不能排除资源竞争影响。`maxSubsteps=4`限制的是每次调用推进的固定步数，不是墙钟求解时长上限；目前没有修复结论。逐条原始指标、时间线和栈采样边界见[原生碰撞采样摘要](../../data/investigations/startup-2026-09-30/build3-collision-native/README.md)。用户要求下一次实机测试前提前通知。
++
++物理求解器数值改动、World跨球接触行读取及窗口追踪相关改动已通过统一Release自动化回归：4路Release测试构建exit0；定向门exit0且包含Accelerated Schur求解器七个数学测试；慢门9路完整Package层exit0，SwiftPM进度1078/1078不作为XCTest执行总数；共享屏幕套件串行37项、1跳过、0失败。唯一跳过的测试要求非(0,0)原点的第二块屏幕。固定版本、过滤命令、日志、测试源快照边界及构建时间见[物理求解器回归记录](../../data/investigations/startup-2026-09-30/solver-fix-regression/README.md)。独立dense Cholesky探针以合成矩阵比较旧实现与Accelerate实现，结果见[dense Cholesky探针](../../data/investigations/startup-2026-09-30/dense-cholesky/README.md)。这些自动化结果没有证明build3原生拒帧、用户报告的运动卡顿或窗口接触差异已消失，也没有修复结论；当前发布卡点仍在。
++
++第二轮full-gradient Schur与窗口接触渲染几何的Release回归于UTC13:39:42至13:42:41整体exit0：4路enable-testing构建、定向9路、slow全Package9路、串行屏幕层均exit0。SwiftPM定向进度96/96、完整并行进度1084/1084仅为runner进度。串行实际报告38项、1跳过、0失败；跳过仍是单屏上无法区分坐标解释的`VerticalDualDisplayTests.testWindowInitInterpretsContentRectInScreenSpace`。SchurForceBalance的3个力平衡数学方法通过。World2场景几何测试和1个Metal初始化的Renderer几何测试共4项覆盖新`windowGeometrySolved`标记由场景发布、MeshBuffers及Renderer消费；legacy红控按预期复现旧单点投影，新标记路径保持已解bunny/heart边界。日志、source范围和准确统计见[full-gradient/渲染几何回归](../../data/investigations/startup-2026-09-30/solver-fix-regression/full-gradient-render/README.md)。这些结果不代表native压力、运动性能或2.0正式发行卡点已清除。后续由主执行者安排独占pressure/cost测量；不并发启动本机编译或性能任务。2.1 cap4仍disabled，用户要求先处理2.0性能再推进；Notes延期不变，当前没有待用户决策。
++
++build3的45条既有只读Dock快照均未选中Dock背景，且`sampled=false`、`pending=false`、采样年龄为空；只说明这45次响应没有完成并报告选中结果，不能单独区分请求未触发、采样未完成或结果未被选中，不能认定根因。随后沙盒外授权采样成功读取build3运行态：ping正常、World2=`published`且failure=null、4只球、power=`idle/allQuiet`、slowDownFactor=1、physicsStep约25.26ms；frameStatistics显示idle下渲染2fps，不代表运动帧率或GPU呈现帧率，因此未复现用户反馈的运动低帧率和多球碰撞超过1秒卡顿。Dock AX权限为true，AXList样本成功且状态码为0，但sampleAge约80.36秒，超过0.25秒TTL，pending=false、selectedBackgrounds为空；陈旧样本的AXList CG矩形为(29,1101,1652×59)，没有选中为背景。该结果不能区分后续刷新未触发还是几何筛选未选中。所有数据和脚本见[data/investigations/startup-2026-09-30/build3-user-feedback/README.md](../../data/investigations/startup-2026-09-30/build3-user-feedback/README.md)。最早一轮balloonctl查询在沙盒内无法访问本机控制套接字而exit2，不代表应用退出；外部授权查询独立保存在`external-round-1/`。用户已手动通过Control Center关闭系统共享，本轮没有操作UI。
++
++以下为本轮恢复与验证的历史记录；包验收结果以上述实际用户反馈为准。
+ 
+ ## 本轮进展
+ 

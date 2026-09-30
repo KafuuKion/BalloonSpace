@@ -1,0 +1,29 @@
+# build4求解成本只读审查
+
+日期：2026-09-30。审查Sources/BalloonWorld2/World.swift、Kernel.swift及原生build4-native-sample.txt，不运行新探针、编译或测试。后续主agent单独授权的Kernel分配修改另见feasible-area-allocation-fix.md。
+
+## 证据及边界
+
+原生堆栈PID97387，版本2.0.0(4)，采样开始2026-09-30T14:41:56.477Z，物理线程2177样本。主线程主要等待。solveIsland按不同调用位置出现：精确线性解528、试探完整组装434、CCD176、摩擦预测157、材料可行比例134、起始组装89。以上是inclusive分支计数，不能与各分支的子树再相加算总百分比，也不能由3秒快照推断全部压力帧的耗时比例。
+
+精确线性解分支可见SparseFactor约205样本、SparseSolve约161样本，已进入libSparse及BLAS。试探完整组装的材料调用323样本，其中Kernel.swift:3071的triangleEntries/reserveCapacity分配48样本；同样存在GlobalEnergySystem销毁82样本的单独分支。CCD的windowCCDLists子树99样本，包含windowCandidates字典hash和resize叶栈。摩擦预测157子树内可见SparseSolve61。材料可行比例134子树可见小数组及根数组分配。分支和叶栈足以支持减少分配的具体工作，不支持删除接触曲率、降低CCD、放宽停止条件或修改64次上限。
+
+压力观测current-local-curvature-precision/README.md已报告40帧全完成、分裂1次、平均约77.9ms、最慢504ms。它不是完整outer成本trace，也不是GUI帧率。较早current-gradient-residual-trace属于旧方程/旧分解时期，说明存在1861条材料行及大量满步outer，但不能把其精确outer数量和分支占比套到build4。尚无本轮完整v3 outer trace。
+
+## 可实施的计算优化
+
+1. 材料可行比例去小数组：Kernel.limitingFeasiblePrediction:4161、FeasibleAreaStep:1598。每三角形原先复制3点及3个位移，二次根再创建数组。6点标量入口和标量根选择可保留全部算式与判据。这项已获授权实施，独立旧数组oracle逐bitPattern验证准备就绪。
+2. 窗口候选查询去字典：World.windowCandidates:3126。粒子索引有明确数组边界，每轮evaluation可用dense值数组及有效位，继续lazy按原访问顺序计算同一SDF，位置变化立即换轮，禁止跨位置延用SDF。主agent独占该实现。windowCCDLists:3387的allowed body edge列表只读layout.admitted，可在一次solveIsland内预备；SDF候选和运动margin仍按每个实际direction重算，不能缓存旧候选。
+3. 材料Jacobian数组及固定计算复用：Kernel.makeGlobalEnergySystem:3054-3074的冻结材料阻尼，在同一piece中f01/f02、metric、三条Jacobian及weight固定。可准备一次固定三条Jacobian数组，在各outer/trial仍按当前positions算原residual，保持原energy/gradient累加顺序。objectiveLocalMaterialDamping分支的Jacobian依当前位置变化，不能误复用。compressionResistantEvaluation的两条shear Jacobian只依metric，determinant Jacobian和权重仍动态。最小后续方案应局限在单次island solve内的准备数据，不引入跨世界持久缓存；先用完整system逐字段差分证明可复用部分。sample中triangleEntries分配48支持优先调查，但未测量单项收益。
+4. 稀疏槽位准备及固定乘积：已有WorldPatternCache缓存symbolic factor，WorldLayoutCache缓存拓扑，不能把再次缓存symbolic作为新优化。局部fold资格仍每次binary-search支持，固定Jacobian可缓存槽位拓扑，但每轮当前C、累计diagonal的算术精度门必须重验。预先聚合固定矩阵贡献会重排加法，不能未经数值门直接采用；若准备固定row的乘积，仍按原row顺序scatter，以保留已有精度合同。
+5. 到达最后outer的试探只需能量：solveIsland:3692在第64次outer仍为首个trial构造下一轮完整system，但接受后不会进入下一轮，且cap耗尽保持失败。这时可只算等价标量energy，避免无用下一轮导数；不修改接受/停止/record，也不将失败当成功。该优化最多每次耗尽solve省一次完整组装，不能解释普通启动32-61ms的主要成本。当前无本轮耗尽频率测量，优先级低于分配路径。
+
+## 摩擦预测及拆段复用的限制
+
+frictionDirection:7932每次changed都会从system构造预测model并重新数值分解。现在可折入局部摩擦曲率，因此预测可能改变真实K0值。不能因为positions相同就复用精确方向的numeric factor。只有实际下三角values逐项相同、pattern相同且factor生命周期仍有效时，才可共用分解及共同Jacobian列；这是需要额外准备/求解接口的后续工作。样本支持摩擦预测确有线性成本，却没有测出「K0不变」的比例，暂不优先投入通用缓存。
+
+accepted full-trial assembly已由carried复用到下一outer，energyOnly已用于拒绝后的line-search retries，这两项已经实现。把所有首trial改为energyOnly会使常见满步接受额外再组装一遍能量，现有证据不支持该方向。
+
+advancePiece:6575失败后用h/2拆段，advanceSegment:5665重新应用末端softness、gas输入、质量、fill/metric、端点窗口、seed、friction；inertia系数按1/h²、阻尼按1/h、摩擦epsilon按h变化。失败trial的完整system、numeric factor、摩擦预测状态与已接受trial几何不能直接复用给child。第二half还以第一half已接受状态为起点。可复用的主要是已有immutable topology/symbolic准备，以及严格限定同一piece同一start/metric的材料固定数据；不得重放失败gas/input事件或改变原子回滚。
+
+build4采样advancePiece下看不到明显多层递归分支，压力40帧汇总仅1次split。本轮证据不支持以拆段复用作为启动成本首选，也不支持宣称所有延迟已定位。接下来应由主agent统一构建后复采同一native及压力条件，以确认分配优化收益和剩余材料/稀疏分解成本。

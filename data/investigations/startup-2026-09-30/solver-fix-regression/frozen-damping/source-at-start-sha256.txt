@@ -1,0 +1,4 @@
+86db25780f2534d1837ba58f90b4331fc06872b7381049b8dc8bb81465f2aba3  ~/Documents/Dev/BalloonSpace/data/investigations/startup-2026-09-30/solver-fix-regression/frozen-damping/source-at-start/Sources/BalloonWorld2/Kernel.swift
+8cb0fdb7dd367809f5369b522a2da053f9b8cf6e0159751befaf64ef5eef878d  ~/Documents/Dev/BalloonSpace/data/investigations/startup-2026-09-30/solver-fix-regression/frozen-damping/source-at-start/Sources/BalloonWorld2/World.swift
+d11a6208216a359fed59a24efd2afbcce837aae002eb9b24d431323b08db371c  ~/Documents/Dev/BalloonSpace/data/investigations/startup-2026-09-30/solver-fix-regression/frozen-damping/source-at-start/Tests/BalloonWorld2Tests/FeasibleAreaAllocationTests.swift
+06470fc9f4ec13bd86201b99fa84a81c9ae8176b95ce16f903eaec10c179a7ed  ~/Documents/Dev/BalloonSpace/data/investigations/startup-2026-09-30/solver-fix-regression/frozen-damping/source-at-start/Tests/BalloonWorld2Tests/PreparedFrozenDampingTests.swift

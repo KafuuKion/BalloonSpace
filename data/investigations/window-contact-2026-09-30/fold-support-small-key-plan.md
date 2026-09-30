@@ -1,0 +1,31 @@
+# 短支持槽缓存最小实施计划
+
+只读当前源码。本轮未编辑生产、编译或运行物理测试。这里给出结构上限和实施边界，不声称已经测得四球轨迹每条lowRank支持长度。
+
+## 实际结构支持范围
+
+ground普通行1个y DOF；half-plane单顶点1至2个xy DOF；未组团point-edge基本支持至多3粒子、6个DOF，point-point至多4个DOF。摩擦支持取冻结frame.particles，每粒子最多2个DOF，通常局部顶点或边，但不能将所有friction假定为4DOF。BoundaryIntegratedContact将相连PP消减项组团后，用signed.flatMap集合生成freeDofs，再按该集合构建谱行，组团可能超过8个DOF。sharedCavity的gas行压缩整球area gradient，可覆盖全部自由粒子xy；rigid rotation drag和部分anchor/connection同样可长支持。全局安全上限是当前island的自由DOF数，不能用8截断任何真实行。raw probe只记录行总数，没有Jacobian，不能声称实际最大长度恰为8。
+
+## 无Array分配key与短支持路径
+
+优先先处理count=1：槽必为pattern.diagonalSlots[dof]，无需hash、二分或缓存。count=2且恰为同一粒子的x/y，并且pattern.dragCouplingSlots存在时，可按原三pair顺序直接取两个对角及该xy槽；有序支持仍原样，重复DOF不能误入该快路径。没有dragCoupling槽的pattern保留普通查找，不能凭物理习惯声称xy槽存在。这两项覆盖ground和单顶点window的一大部分，并避免在最短行上用9字段hash替代一次小二分。
+
+剩余仅对2至8个DOF建立固定字段Hashable key：count、d0至d7均Int，未使用字段统一0；通过jacobian现有数组的下标读取直接初始化固定字段，禁止map(\.dof)、Array、排序、Set。hash(into:)先combine count，再严格按有序有效字段combine，避免总是hash8个padding。相等必须比较count及同序DOF，不能排序或只用hash值判断相同；Jacobian值和C不在key中。
+
+count>8完全走现有early-miss扫描：不要先构建大key，不遍历完整gas行以求hash，不用缓存存入长行，也不改原duplicate/缺槽发现位置和pair顺序。空行照旧路径处理，不建立cache。
+
+SupportResult枚举存complete([Int])、missingSlot、duplicateDOF。positive slots只在第一次miss时分配，最多8×9/2=36个Int，保持first循环、second=0...first的原pair次序；缓存命中读取共享值数组，不修改。negative结果避免反复二分和临时slots。不同有序支持必须不同key；某支持碰巧在不同谱row重复，可以共享拓扑结果。
+
+单次solveIsland一个值类型cache，建议最多512条，满后停止插入并走现有扫描，不做LRU或随机驱逐。512条全为8DOF positive时，仅key固定字段约36KiB、slot整数内容最多144KiB，另有Dictionary桶和Array对象开销，实际不能按180KiB声称完整内存。容量不影响数学结果，属于诊断中需比较的性能参数。cache绑定该次pattern的精确columnStarts/rowIndices生命周期，不跨pattern或solveIsland，不在共享引用中无锁修改。
+
+## 固定与动态边界及验证门
+
+仅固定拓扑查槽可复用。firstDerivative/curvature有限性、equality标记、J各值、原K0的unfoldedDiagonal、当前已折入values、强ulp eligibility、剩余原行索引、因子失败重试，都必须按现有每次求解和每行顺序重算。equality直接保留Schur，不从缓存推断ordinary；强guard失败不能写negative support缓存，因为相同支持下次动态数值可能满足guard。
+
+必须覆盖0、1、xy正序/反序2、普通2、3、6、8、9及长gas支持；missing和duplicate分别负控；key尾部padding、支持置换、只改变J/C以及普通改等式；容量边界和不同pattern不可复用；强guardC1e8/1e12/1e15、factor失败原Schur、等式乘子原索引。两个backend完整H/KKT oracle及缓存开关同算序结果，预定bitwise对照；检查冷cache与满cache不改变完整residual或结果。成本验证须同真实四球轨迹独占对照，cache hit不能代替墙钟收益。
+
+## compressionResistant两条shear Jacobian候选
+
+compressionResistantEvaluation中shear1=f1.x-f2.y、shear2=f2.x+f1.y的Jacobian由metric.inv00/01/10/11和固定单位向量形成，在一个已冻结metric及DOF映射的solveIsland内与当前positions无关，可像第6轮冻结阻尼Jacobian一样准备2条triangleEntries复用。determinant Jacobian依赖当前f1/f2，必须继续重算；shear残差、energyGradient、能量、权重仍动态，不能缓存整个evaluation或材料Hessian。
+
+metric在local fill/区域参考更新后可能变化，不能跨这种更新使用旧shear。最小范围是每次solveIsland按既定metric准备，不额外扩大Kernel全局状态。该候选只省2条row的Jacobian构造/数组分配，evaluation仍需这些梯度计算energyGradient，若不同时复用固定gradients则这部分算术不会消失；不能承诺大幅收益。应先拿第6轮成本，检查这两条数组在剩余profile中的权重，再决定支持槽快路径和shear复用的执行顺序。

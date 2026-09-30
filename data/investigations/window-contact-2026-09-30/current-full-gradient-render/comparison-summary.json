@@ -1,0 +1,24 @@
+[
+  {
+    "timingMetric": "Date wall-clock elapsed, not process CPU time; CPU-named fields retain historical schema",
+    "framesRequested": 40,
+    "complete": true,
+    "fullFrames": 40,
+    "totalCPUSeconds": 11.356067299842834,
+    "medianFrameSeconds": 0.14871400594711304,
+    "maximumFrameSeconds": 2.2642030715942383,
+    "maximumFrameNumber": 40,
+    "splitCount": 1,
+    "frozenIslands": 0,
+    "deferrals": 0,
+    "maximumBoundaryPointDifferenceToOriginal955Meters": 2.6470442584220748e-09,
+    "stateDifferences": {
+      "splitCount": [],
+      "frozenIslands": [],
+      "deferrals": [],
+      "windowPairReading": [],
+      "worldTime": []
+    },
+    "lastFrameContactCount": 35
+  }
+]

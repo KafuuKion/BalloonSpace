@@ -1,0 +1,41 @@
+# 四球碰撞与拖动短轨迹探针
+
+状态：原始unlabelled夹具已由root编译并试运行，初始化被2.x设置合同拒绝，returnCode=-5，尚无物理帧。修正后的build4-valid-settings夹具仅已准备，未编译、未运行。
+
+## 依据与场景
+
+复用FixedSceneFrameTests中的公开grabBegin、grabMove、grabEnd和endGesturesAfterRejectedFrame原子恢复接口，WorldContactRowReadbackTests的真实cross接触行读回，以及IslandParallelReleaseBenchmarkTests的真实mesh、World2FixedScene和正常产品路径。现有多球benchmark是连接球的短幅度移动，并非密集碰撞验收；本夹具不以该历史通过结论代替接触证据。
+
+形状顺序bunny、donut、heart、bunny，IDs1至4。资产均来自Resources真实mesh，原始材料、姿态和气量使用Facade正常初始化。每个真实初始轮廓bbox与下一球保持2mm水平间距，最低点在显示硬边界底部上方5mm，末端右侧固定窗口距最后一球bbox8mm。使用合成单显示器硬边界，不额外叠加Ground，避免同一地面重复施加能量。所有球初始normal层，body.retreatDisabled=false。公开tieNozzle命令使四球与用户快照一样打结。
+
+光标从第一球质心开始公开grab，随后1/60s输入，每帧向右6mm，对应0.36m/s，默认12帧。每帧最多4个1/240s子步，不扩大物理dt或改收敛预算。结束后公开grabEnd，再尝试2帧正常推进。遇到拒帧则增量记录异常，停止继续拖动，调用正常endGesturesAfterRejectedFrame的release-only恢复，再短推进检验恢复状态。不会重放或重试拒绝的移动命令。
+
+## 设置与真实性边界
+
+读取`data/investigations/startup-2026-09-30/build3-user-feedback/external-round-1/settings.json`，以SettingsStore.physicsSettings同样的字段名和单位换算映射为完整PhysicsSettings。随后按AppDelegate的2.x authority入口调用World2BackendCandidate.uniformGasSettings的同一三项设置转换：inflatePlacement=nozzle、deflatePlacement=nozzleRemove、autoInflatePlacement=nozzle。header分别保存原始位置偏好和实际生效值。保留latex、重力9.80665、softness50、球摩擦80、窗口摩擦60、挤压和面积门、退避覆盖、正常behind退避、手部旋转和休眠等设置。正常behind开启、front关闭，因此产品有效behind概率由现有PhysicsSettings计算，不自行改概率。与此前关闭退避的单球极端压缩探针不同。
+
+原生保存的defaultBalloonSizePercent为9.179824699，但没有重建四球恢复时的birthScale、历史形变、具体鼠标路径、7个真实窗口与显示尺寸。该值在header明确记录为未重建的App出生尺寸偏好，不能把合成mesh的标准出生倍率称为原生尺寸重放。此夹具只是可达正常交互的合成碰撞压力场景，若实际activeCrossContactRows始终0，则这一短轨迹未构成碰撞证据，必须如实报告。
+
+## 记录与时限
+
+`FourBallCollisionProbe.swift`输出完整生效PhysicsSettings、初始轮廓、合成窗口与显示器、rngSeed、命令输入参数，以及逐帧世界时间、tick、球ID、质心、完整轮廓、层级、grab与打结状态、实际activeCrossContactRows、island求解计数、split/freeze/deferral和拒帧原因。contactNormalVertexCount及windowContactNormalVertexCount是非零接触力法向顶点数，不是external或ground能量行数，明确区别于实际crossRows。
+
+时间使用DispatchTime单调墙钟差，wallMilliseconds不是CPU时间。step包含Facade正常求解和其快照读回；增量写盘在step计时之后。正常释放与拒帧release-only恢复各自记录状态和墙钟耗时。9秒合作停止检查不会中断正在进行的一次step，因此运行脚本另外设整个子进程10秒硬上限；超限终止时可能没有releaseState或complete标记，必须在metadata说明，不能把缺少标记称为恢复通过。
+
+编译脚本`compile-four-ball-probe.py <唯一版本标签>`只微编译data夹具并链接当前已构建Release Core/World2对象，逐个对象、模块及探针保存SHA256和source-dirty.diff，二进制路径带同一标签。应在root完成当前plain Release构建并允许使用该对象后执行，不能混旧ABI模块。
+
+运行脚本`run-four-ball-probe.py <同一版本标签> [帧数默认12] [速度默认0.36]`记录PID、UTC、具体命令、settings文件hash与硬上限，输出到`four-ball-collision/<版本标签>/`。未取得新授权前不执行这两份脚本。
+
+## 初始化失败与夹具修正
+
+原unlabelled夹具直接将已保存的inflatePlacement=cursor和deflatePlacement=cursor传给World2FixedScene，漏掉App进入2.x authority时的uniformGasSettings转换。World2ProductProbe.makeGasSettings明确要求充气和自动充气位置为nozzle，放气位置为nozzleRemove或nozzleVent，因此在创建第一个bare scene时拒绝，尚未写header或执行grab。这个失败是夹具与App入口不一致，不能解释为物理碰撞失败。原stderr、run/build metadata、二进制保留；补存的unlabelled/FourBallCollisionProbe.swift与原build.json的probeSHA256已核对一致。
+
+生产依据是Sources/BalloonSpace/World2BackendCandidate.swift的uniformGasSettings，以及AppDelegate启动入口和applySettings命令的调用。本次只修data夹具，不修改生产settings接受门、物理模型或退避条件。修正版拟使用唯一标签build4-valid-settings。
+
+防覆盖规则：编译必须显式提供版本标签；已有标签目录或二进制均拒绝；编译前保存该版本Swift源码副本并编译副本；成功后保存二进制SHA256。运行前核对成功构建和二进制hash，任何同名NDJSON、stderr或run metadata已存在均拒绝。Swift输出也检查目标文件不存在。重复结果应选择新标签或新输入名称，不能覆盖既有原始证据。上述检查本轮只做源码审查和Python语法解析，未执行编译/物理运行。
+
+## 原build4对象基线与待编译源码区别
+
+编译脚本新增显式可选第三参数existing build manifest。当前root新World与Kernel源码尚未编译，.build仍是de011ac原build4 plain Release对象，可用`python3 data/investigations/window-contact-2026-09-30/compile-four-ball-probe.py build4-valid-settings data/investigations/window-contact-2026-09-30/four-ball-collision/unlabelled/build.json`建立修正夹具的原build4基线。脚本编译前逐项检查Core/World2全部对象及模块路径集合和SHA必须与manifest完全一致，任一差异即拒绝且不编译。
+
+metadata单独记录compiledProductionRevision取成功existing manifest的revision(de011acb0ef0830adbbd4761f3c8ce735b4a0833)，pendingDirtySourceNotInObjects=true、existingManifest路径与SHA，并复制原manifest作为来源。当前git revision与source-dirty.diff仅表示记录时工作树状态，明确不代表这些待编译源码已经执行。未传existing manifest时不由当前HEAD推断对象所属revision，compiledProductionRevision留null。新增脚本本轮仅语法解析，未编译或运行。

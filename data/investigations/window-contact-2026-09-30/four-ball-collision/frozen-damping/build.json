@@ -1,0 +1,302 @@
+{
+  "scope": "Synthetic four real mesh bodies with normal facade gestures; not native state replay",
+  "startedUTC": "2026-09-30T15:34:08.257772+00:00",
+  "label": "frozen-damping",
+  "revision": "de011acb0ef0830adbbd4761f3c8ce735b4a0833",
+  "command": [
+    "swiftc",
+    "-O",
+    "-parse-as-library",
+    "-module-cache-path",
+    "/tmp/four-ball-collision-modules-20260930-frozen-damping",
+    "-I",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/Modules",
+    "~/Documents/Dev/BalloonSpace/data/investigations/window-contact-2026-09-30/four-ball-collision/frozen-damping/FourBallCollisionProbe.swift",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/Attachments.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/BalloonDecor.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/BalloonMeshBuffers.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/BalloonRenderMesh.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/ContactSolver.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/DefaultDerivation.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/GasEnvironment.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/GasNetwork.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/GasRegistry.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/Geometry.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/GeometryExtras.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/HitTest.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/InteractionBindings.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/LatexLaw.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/LegacyPhysicsWorld.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/MeshAsset.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/Obstacles.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/PhysicsConstants.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/PhysicsSettings.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/PhysicsWorld.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/RandomSource.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/ReferenceExperiments.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/Region.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/RetreatStateMachine.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/ShapeBuilders.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/SoftBalloon.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/Transition.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/UnifiedRows.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/WindowFrameInterpolation.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/WorldCommand.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonCore.build/WorldSnapshot.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonWorld2.build/BoundedIslandExecutor.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonWorld2.build/Kernel.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonWorld2.build/P3ContactMath.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonWorld2.build/P3GasMediumMath.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonWorld2.build/P3LFAssetAdapter.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonWorld2.build/P3LFTransportAllocation.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonWorld2.build/P3LFTransportNetwork.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonWorld2.build/P3LocalFill.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonWorld2.build/P3RetreatController.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonWorld2.build/PortableSparseCholesky.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonWorld2.build/World.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonWorld2.build/World2FixedScene.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonWorld2.build/World2ProductProbe.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonWorld2.build/WorldGas.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonWorld2.build/WorldLocalFill.swift.o",
+    "~/Documents/Dev/BalloonSpace/.build/arm64-apple-macosx/release/BalloonWorld2.build/WorldProductReadings.swift.o",
+    "-framework",
+    "Accelerate",
+    "-o",
+    "/tmp/four-ball-collision-probe-20260930-frozen-damping"
+  ],
+  "binary": "/tmp/four-ball-collision-probe-20260930-frozen-damping",
+  "probeSHA256": "7988f3d75fa398074c51c77f050e104ef95cce0d01076300b3fb4ba69a48b3c4",
+  "objects": [
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/Attachments.swift.o",
+      "SHA256": "0f009b066b2ebc875857f57ec0f934e4b0c639ff870398bdcc04d0a95aa9592d"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/BalloonDecor.swift.o",
+      "SHA256": "f273ca0953bde364f20bce65453fb3e435ab96a365869d69158a73b48ec83de8"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/BalloonMeshBuffers.swift.o",
+      "SHA256": "afaa831073be59f8f790fc9f50a2399e29b97ffdd0d8f505ab562a3bd831d4bc"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/BalloonRenderMesh.swift.o",
+      "SHA256": "735bdfd16d449a30d039e9fd98e8aaa952c2b2372922e8a37cd11833d8b6c2e5"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/ContactSolver.swift.o",
+      "SHA256": "b1bb4980a3d067bf7d9adf4eff7ee89735da1d4913e5cd6708a97474bdc07ec6"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/DefaultDerivation.swift.o",
+      "SHA256": "a184b2311b9e5b8afe8b5d883a5f000aff102bfd718a5d554d23149b3ac994a2"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/GasEnvironment.swift.o",
+      "SHA256": "e078844b2ab4eca000f48570adec1f35b5471b6b56f723e0c28bd2ee6a40d57a"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/GasNetwork.swift.o",
+      "SHA256": "7874cf22e1ce6d3b43df94e8162ab1affc7a931f008acbdce6dc34c674e74e83"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/GasRegistry.swift.o",
+      "SHA256": "e566a3e821533ad0c9c6490ed1fb8bb27b869a080b6b0e06a70cbdb69e52f616"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/Geometry.swift.o",
+      "SHA256": "611721744e95dd3907b5148ab2730ad50de423167d08f4dcc815564dd097d971"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/GeometryExtras.swift.o",
+      "SHA256": "83288a02beebc2476fdda70494fb05523111fada8855a988a4e1fc9c0e596cec"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/HitTest.swift.o",
+      "SHA256": "b02e342a868ce839ca6dd8c68b2d807385f18b7fe8532ca670892e69070fbdf3"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/InteractionBindings.swift.o",
+      "SHA256": "14e6c0b7f7c2b7baf449a9f59181e69d09fef8544eef399dcf8b3b90edbc5e7c"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/LatexLaw.swift.o",
+      "SHA256": "30f7312f69ebe5aa63995d8d98b05b5b83482125d45060303a0b3f198e732482"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/LegacyPhysicsWorld.swift.o",
+      "SHA256": "d65a6121ff393fe2bbc1ebe7ffd551758eb00f163c49c77bcb685b7855fd20f9"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/MeshAsset.swift.o",
+      "SHA256": "84e3674ed4c257193b8431e6bb17dc6dfc3d229e8b68095a9dc2374f52bb036a"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/Obstacles.swift.o",
+      "SHA256": "f3471e98dd16c919cd1b07e336aff68f751f44ee1acc575bdf59ca7dec616a2c"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/PhysicsConstants.swift.o",
+      "SHA256": "bdfa567967e60a57aa33d16202d8720abd20f64bca38638e96d9a75c102851c3"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/PhysicsSettings.swift.o",
+      "SHA256": "6b8d6f946bd95f97b72608ded731b4baf2eede11f9e59298ec7345ff13a4d897"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/PhysicsWorld.swift.o",
+      "SHA256": "3ccd3a6e27efd0b3870867161421efb686fc144816c900d1a0e7ee0affd8636d"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/RandomSource.swift.o",
+      "SHA256": "da18b1134c19218efe7f8c960a2295fe74fcdfb1eaa586c270b02ed0663aa9b0"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/ReferenceExperiments.swift.o",
+      "SHA256": "fd5765ccf23aa899448d0205033e17ed3ee8498b5658e87cccab54144e027700"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/Region.swift.o",
+      "SHA256": "759e795db25c39b11075e5add5ab55aae7db911fb379920c24045f2be01e5683"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/RetreatStateMachine.swift.o",
+      "SHA256": "337c1bb5fd5addf03e6ba301b4852684df4a2f3ecc8e04d1416104e9f87ccb1c"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/ShapeBuilders.swift.o",
+      "SHA256": "a630a128c165a1a6812a874a4227ae60f3b68c426ab5dac7653879b7a366ad19"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/SoftBalloon.swift.o",
+      "SHA256": "2c8a9246af920bfc9a521f122b2e0d88445cf0c4a9e320033fccb105f6b956a5"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/Transition.swift.o",
+      "SHA256": "40523c387cd87a7a61111b3ff137c3c481c82562cef6e3455aeaac41424a3c35"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/UnifiedRows.swift.o",
+      "SHA256": "577f08bb52399da56dcc9cfb69e89b3c8105b431fad09b760a074007dd0b44aa"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/WindowFrameInterpolation.swift.o",
+      "SHA256": "2013ae837dcc5bf544ae03a33dab6a73104eb9ef99da55ead1061d7a7b607575"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/WorldCommand.swift.o",
+      "SHA256": "9598eba0dc16c3f393f1a02cd27587e50142029eaad43eaaf85b5b8474f2098d"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonCore.build/WorldSnapshot.swift.o",
+      "SHA256": "8ed38ab3b98d523cfbbc534b67323fe26335fe49c16f007abc77cc88dc49c7f1"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonWorld2.build/BoundedIslandExecutor.swift.o",
+      "SHA256": "fda8ae1023cb7e5478d05be91011129e58f003ab9ce707ea4270762a8d685c9e"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonWorld2.build/Kernel.swift.o",
+      "SHA256": "78d0cbb97737c9629b5c9f4e9889fd0912380be8b94c9866d08017216486077a"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonWorld2.build/P3ContactMath.swift.o",
+      "SHA256": "239fa854946745d9f3b4dbdb04d7e0c9b0472cbff56e374ac5321809339992a9"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonWorld2.build/P3GasMediumMath.swift.o",
+      "SHA256": "ec56a6c5074e064d57978bf935870eeb6feb84ea1a96c3357727f8c0de9add69"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonWorld2.build/P3LFAssetAdapter.swift.o",
+      "SHA256": "0a240948bbaea4bf707926814352ea8482fc3c5520d0b7f4f318156576753937"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonWorld2.build/P3LFTransportAllocation.swift.o",
+      "SHA256": "f40bd731b6b2594f2b710f842c5d806384fb7708143fc9987d578f3ef9226df1"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonWorld2.build/P3LFTransportNetwork.swift.o",
+      "SHA256": "0b9d46bf103e8e1bcd66d0efae4253a000058816456253fb5536c3d02c36fdbe"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonWorld2.build/P3LocalFill.swift.o",
+      "SHA256": "2202b4d9350608b9d4a68a3549ba4b9354bd425171e6356d7c99d27968b303e5"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonWorld2.build/P3RetreatController.swift.o",
+      "SHA256": "b988840c94c7ee20ca0bcc9f757ed31a821aae8dffeb91c577090912750aae9a"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonWorld2.build/PortableSparseCholesky.swift.o",
+      "SHA256": "3069c3f2d292ce786b37f1294691478b9c8b9698709f0c7034fc84416973b3c6"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonWorld2.build/World.swift.o",
+      "SHA256": "f81e66b0496704066392c65014f7d14a46114e0331841fd090805525368687fd"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonWorld2.build/World2FixedScene.swift.o",
+      "SHA256": "42fe8525e386a2657bfe31902a3c96e5ac0548f0696351a2f6e5dd02d4c3207c"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonWorld2.build/World2ProductProbe.swift.o",
+      "SHA256": "d2d46da68aea6d66eb7a7471ded5a4861d2e56d7f96a8bfa9dd16fc69c684aa5"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonWorld2.build/WorldGas.swift.o",
+      "SHA256": "6a5f95090f1ac2c33e6d3e95bbcaab21a4bcda4ebb0c89533d1866a60018d458"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonWorld2.build/WorldLocalFill.swift.o",
+      "SHA256": "4ef92cbe4331f862df7846c2a774d17750ccfdc5b840b9c3455b344a5c8e30ff"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/BalloonWorld2.build/WorldProductReadings.swift.o",
+      "SHA256": "90f93ecce83fe58ee475494396a4111327ae2e77d819dee96307dbc66304135c"
+    }
+  ],
+  "modules": [
+    {
+      "path": ".build/arm64-apple-macosx/release/Modules/BalloonCore.abi.json",
+      "SHA256": "4277ac6b49f8511196028a5ac20f5b1b1dfa754c24615d34068089f0b1739728"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/Modules/BalloonCore.swiftdoc",
+      "SHA256": "8f0499bc1625b99f96df42ee3f73a9a82965bf14f3088c9066e9c4c0080ab885"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/Modules/BalloonCore.swiftmodule",
+      "SHA256": "395ca694001b47c7b5a1c3b252138a0b3a411e0f11fa6367092455edf20ca107"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/Modules/BalloonCore.swiftsourceinfo",
+      "SHA256": "efdeebf8cd2f2e9fb2d9112081256cef69ee8ee7d71a1ed6017cc87cc26fd148"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/Modules/BalloonWorld2.abi.json",
+      "SHA256": "4277ac6b49f8511196028a5ac20f5b1b1dfa754c24615d34068089f0b1739728"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/Modules/BalloonWorld2.swiftdoc",
+      "SHA256": "578d26118a4920057173a9d99a1d333a7547dff1ef0a8e5745304ad7d3e1d0f3"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/Modules/BalloonWorld2.swiftmodule",
+      "SHA256": "9d7380e85b41ecfe9884e53a3c6d89cdf5c3afe986b3f96da9d7443a967350d6"
+    },
+    {
+      "path": ".build/arm64-apple-macosx/release/Modules/BalloonWorld2.swiftsourceinfo",
+      "SHA256": "e59d4742df06d6a747dfa6a8482fc7ad9a1be4b989629fd1a25dfb5953aed0a0"
+    }
+  ],
+  "compiledProductionRevision": null,
+  "pendingDirtySourceNotInObjects": null,
+  "compiledSourceProvenance": "Object/module hashes only; source revision not inferred",
+  "existingManifest": null,
+  "existingManifestSHA256": null,
+  "sourceDirtyDiffScope": "Current working tree only; NOT executed production source when linking preserved objects",
+  "finishedUTC": "2026-09-30T15:34:13.257133+00:00",
+  "returnCode": 0,
+  "binarySHA256": "2e6ecefb6eae06df965ab9f458f7da5bb8d6063955f4274910a45189b43fd175"
+}

@@ -1,0 +1,26 @@
+{
+  "taskID": "WINDOW-CONTACT-FIRST-SLOW-20260930",
+  "startedUTC": "2026-09-30T13:24:29.389201+00:00",
+  "command": [
+    "/tmp/window-contact-residual-probe-20260930",
+    "~/Documents/Dev/BalloonSpace",
+    "bunny",
+    "0.36",
+    "40",
+    "~/Documents/Dev/BalloonSpace/data/investigations/window-contact-2026-09-30/bunny-ground-angle90-036-frame40-residual-trace.ndjson",
+    "free",
+    "90",
+    "0.016666666666666666",
+    "wide",
+    "0",
+    "ground",
+    "0"
+  ],
+  "wallTimeLimitSeconds": 30,
+  "sourceRevision": "955608d6356656a406f73a9c2e8a39c7d924ce54",
+  "framesRequested": 40,
+  "pid": 55974,
+  "status": "interrupted-at-wall-time-limit",
+  "returnCode": -15,
+  "finishedUTC": "2026-09-30T13:24:59.393415+00:00"
+}

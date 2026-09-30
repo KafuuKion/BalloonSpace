@@ -1,0 +1,117 @@
+[
+  {
+    "path": "docs/development-guide.md",
+    "sha256": "5f6aeab814a343d0a1635c5fbae126e38312a0d0b71dbebfa2089ca410d9e398",
+    "bytes": 538186
+  },
+  {
+    "path": "docs/requirements-open-questions.md",
+    "sha256": "e02aa06b2dc4994078c96b0a96e7277378c070c06a1e37bdab45262b5b7b7768",
+    "bytes": 77967
+  },
+  {
+    "path": "docs/handoff/notes-large-force-validation-2026-09-21.md",
+    "sha256": "c4e0c6f4a04ccaf1d74e75b0cbd84c3672d3cdb2f9324ee1a4371ff2198fc1e2",
+    "bytes": 2407
+  },
+  {
+    "path": "data/investigations/notes-drag-intersection/README.md",
+    "sha256": "a5249fdfb9098347367f579e9c24658901b18f4c75511cfca67cd175ed666932",
+    "bytes": 35802
+  },
+  {
+    "path": "data/investigations/deflated-idle-vibration/fable-release/NOTES-A4.md",
+    "sha256": "ad7cc3f2e7195fc91b9a46d526f48ff018503c9b1fe1fdaa3a318151949ac730",
+    "bytes": 32199
+  },
+  {
+    "path": "data/investigations/deflated-idle-vibration/fable-release/NOTES-A1.md",
+    "sha256": "4abe2352ff554f7f2978462ef42b256dd1fcc7140d86b45390d1e16aaaadee38",
+    "bytes": 22806
+  },
+  {
+    "path": "data/investigations/deflated-idle-vibration/fable-release/NOTES-A5.md",
+    "sha256": "e9c86b69a09b519fcc8f9f98ff97bb028e7acab3281b4945ce68decde2f4737d",
+    "bytes": 7952
+  },
+  {
+    "path": "data/investigations/deflated-idle-vibration/fable-release/README.md",
+    "sha256": "ce5ee393979bb5ffbe4c086a276e91f00863b62f5928edf6287942872a2a856c",
+    "bytes": 61499
+  },
+  {
+    "path": "data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-release-full-d-2026-09-23/README.md",
+    "sha256": "56d70d65139ea86b594a4bc87e3ca16ba5c18f37ba2b9a82b20539c2e2e22a26",
+    "bytes": 5580
+  },
+  {
+    "path": "data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-face-release-energy-2026-09-23/README.md",
+    "sha256": "16b22847a7b7b2b4def79dcffd241ce350a952e5a263dfa8d42fa600edba1dbc",
+    "bytes": 6668
+  },
+  {
+    "path": "data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-objective-material-dissipation-short-2026-09-23/README.md",
+    "sha256": "b1a43dca0f2165136de64fae7411c2c10eb4ab1b4b9e353554dff6c77adaf7f1",
+    "bytes": 3614
+  },
+  {
+    "path": "data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-boundary-integrated-contact-2026-09-23/README.md",
+    "sha256": "371732bf7c1d01c9437c2c4f2948309b824bfd881ecc8459b7b12cd1f889b499",
+    "bytes": 7103
+  },
+  {
+    "path": "data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-face-only-contact-2026-09-23/README.md",
+    "sha256": "a736ece9a952a0fe7dabeb4ddc46c67abb7101afcfb65314179c29a91b25ed95",
+    "bytes": 7018
+  },
+  {
+    "path": "data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-contact-distance-precision/README.md",
+    "sha256": "bf2e1b4592dfab75508bada57874b2740b361406825f1a6c4df18c5b67e1d15e",
+    "bytes": 2828
+  },
+  {
+    "path": "data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-contact-release-energy-diagnostic-2026-09-23/README.md",
+    "sha256": "635446ef46b873878fdd9b843d1f98885a997b3a3e25f600893d417b66ac33e2",
+    "bytes": 5219
+  },
+  {
+    "path": "data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-objective-material-dissipation-full-2026-09-23/README.md",
+    "sha256": "2731b58509e5f1bf49d7d2ec950ffea5cab36cbd4a550dca2d7c5bd992abce6e",
+    "bytes": 4702
+  },
+  {
+    "path": "data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-contact-separated-solve/README.md",
+    "sha256": "171700521c8477452c7eaced6218819e02be1817246501103feb02048fa9b9d1",
+    "bytes": 6181
+  },
+  {
+    "path": "data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-contact-geometric-curvature/README.md",
+    "sha256": "cf930ba639fc9acf99e6a6b6548fcf5c808d025e70eac544e87951714dcb79de",
+    "bytes": 7763
+  },
+  {
+    "path": "data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-contact-energy-scale/README.md",
+    "sha256": "1d95a0383547d647868625f77bf07f452c3c12767790fa54a14cea1f3bde05cf",
+    "bytes": 4639
+  },
+  {
+    "path": "data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-release-inertia-air-drag-2026-09-23/README.md",
+    "sha256": "936ce4e92fbe2e48ca014ef6dc7424f4ce637eb2effe9abff46613aef4a7a3c4",
+    "bytes": 4875
+  },
+  {
+    "path": "data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-free-drag-2026-09-23/README.md",
+    "sha256": "a87cbfadc9dc338af7c953e1e6345e860774d34143d612712c967bf28acb6673",
+    "bytes": 4355
+  },
+  {
+    "path": "data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-large-force/README.md",
+    "sha256": "c39ad4ed82e6773fbe3d4d2601b209090acdce3f8692e3e84b7de39e14f5e096",
+    "bytes": 3997
+  },
+  {
+    "path": "data/investigations/rehaul-2026-09/behavior-prototype/phase3-p3a-friction-2026-09-24/README.md",
+    "sha256": "d68ae4f0221ee652d4ac5670e617a40081f300ef7c815288ca37976a750aed65",
+    "bytes": 64536
+  }
+]

@@ -1,8 +1,16 @@
 {
-  "preimage": "restored e23b6e9 App sources with agreed future 2.0.0 build3 plist",
+  "preimage": "current 2.0.0 build3 source tree, without applying to the workspace",
+  "source_head": "955608d6356656a406f73a9c2e8a39c7d924ce54",
+  "preimage_sha256": {
+    "Sources/BalloonSpace/World2BackendCandidate.swift": "f778ff282e5b6f5b8c7cd834c68de66fa7b132d870c5cf23067e390455fe705a",
+    "Sources/BalloonSpace/World2ProductSmoke.swift": "e698f4bfeeded6a40e7e4ef45c571a532262e7dd4216231eaabf4ceea9a61bd5",
+    "Sources/BalloonSpace/AppDelegate.swift": "0e3dcb3da33a91fc11bbcc6f910fae857e1fb9fad0af9588befea8dffc0905ff",
+    "Sources/BalloonSpace/IPCCommands.swift": "f05bd72f10f56516947e47aacc26b6a7888c8e20e15e9108861cac66f23dbaef",
+    "packaging/Info.plist": "e5938a76fe1c079edd0d7badd770ca0dad0db4598a9f9531eff4b892ac4ee790"
+  },
   "applied_to_workspace": false,
   "exit_code": 0,
   "stdout": "",
   "stderr": "",
-  "diff_sha256": "aa20e8d7d250f53b3fe3cd5f8abfcd61ba91ebd4ba35a2cf579394147b322f6f"
+  "diff_sha256": "2cf4a0a208b7c96dda707aae2d9b4ec9b307d6ccc6f88dbaa6791ac4cf299abe"
 }

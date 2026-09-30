@@ -1,0 +1,6 @@
+Tests/BalloonSpaceTests/WindowContactRendererGeometryTests.swift
+Tests/BalloonSpaceTests/WindowTrackerSessionTests.swift
+Tests/BalloonWorld2Tests/AcceleratedSchurSolveTests.swift
+Tests/BalloonWorld2Tests/SchurForceBalanceTests.swift
+Tests/BalloonWorld2Tests/WindowContactRenderGeometryTests.swift
+Tests/BalloonWorld2Tests/WorldContactRowReadbackTests.swift

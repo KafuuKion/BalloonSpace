@@ -1,0 +1,17 @@
+~/Documents/Dev/BalloonSpace/data/investigations/startup-2026-09-30/dense-cholesky/isolated-2026-09-30/dense-cholesky-probe.swift:62:17: warning: 'dpotrf_' was deprecated in macOS 13.3: The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [#DeprecatedDeclaration]
+ 60 |         var info: __CLPK_integer = 0
+ 61 |         factor.withUnsafeMutableBufferPointer { buffer in
+ 62 |             _ = dpotrf_(&triangle, &dimension, buffer.baseAddress!, &leadingDimension, &info)
+    |                 `- warning: 'dpotrf_' was deprecated in macOS 13.3: The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [#DeprecatedDeclaration]
+ 63 |         }
+ 64 |         guard info == 0, (0..<count).allSatisfy({
+
+~/Documents/Dev/BalloonSpace/data/investigations/startup-2026-09-30/dense-cholesky/isolated-2026-09-30/dense-cholesky-probe.swift:73:21: warning: 'dpotrs_' was deprecated in macOS 13.3: The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [#DeprecatedDeclaration]
+ 71 |         factor.withUnsafeMutableBufferPointer { factorBuffer in
+ 72 |             solution.withUnsafeMutableBufferPointer { solutionBuffer in
+ 73 |                 _ = dpotrs_(&triangle, &dimension, &rightHandSideCount, factorBuffer.baseAddress!,
+    |                     `- warning: 'dpotrs_' was deprecated in macOS 13.3: The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [#DeprecatedDeclaration]
+ 74 |                             &leadingDimension, solutionBuffer.baseAddress!, &solutionLeadingDimension, &info)
+ 75 |             }
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>

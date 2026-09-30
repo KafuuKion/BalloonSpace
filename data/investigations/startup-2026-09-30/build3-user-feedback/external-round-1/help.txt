@@ -1,0 +1,27 @@
+{
+  "commands" : [
+    "ping",
+    "help",
+    "windows",
+    "displays",
+    "retreat",
+    "list",
+    "metrics",
+    "add",
+    "remove",
+    "inflate",
+    "deflate",
+    "gas",
+    "color",
+    "decor",
+    "autoinflate",
+    "nozzle",
+    "pause",
+    "resume",
+    "settings.get",
+    "settings.set",
+    "settings.open",
+    "settings.reset",
+    "quit"
+  ]
+}

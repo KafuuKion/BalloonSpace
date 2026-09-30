@@ -1,0 +1,22 @@
+{
+  "label": "allocation-cost",
+  "sourceBuild": "build.json",
+  "startedUTC": "2026-09-30T15:07:39.555784+00:00",
+  "command": [
+    "/tmp/four-ball-collision-probe-20260930-allocation-cost",
+    "~/Documents/Dev/BalloonSpace",
+    "~/Documents/Dev/BalloonSpace/data/investigations/startup-2026-09-30/build3-user-feedback/external-round-1/settings.json",
+    "~/Documents/Dev/BalloonSpace/data/investigations/window-contact-2026-09-30/four-ball-collision/allocation-cost/grab-chain-12-frames-0.36mps.ndjson",
+    "12",
+    "0.36",
+    "9"
+  ],
+  "scope": "Synthetic pressure chain, not a native recording replay",
+  "hardWallTimeLimitSeconds": 10,
+  "settingsSHA256": "07e5d529470f7bfecf86d816557a3979f99657751bd7ebcb85e21a71f86067fc",
+  "timingMetric": "DispatchTime monotonic wall elapsed, not CPU time",
+  "pid": 58349,
+  "status": "completed",
+  "returnCode": 0,
+  "finishedUTC": "2026-09-30T15:07:40.922868+00:00"
+}

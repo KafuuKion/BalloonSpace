@@ -1,0 +1,176 @@
+{
+  "method": "Recomputed only from source NDJSON plus recorded object provenance; no earlier summary JSON used for result values.",
+  "timingSemantics": {
+    "singleBall": "Date wall interval around scene.step plus frame/body/near-band extraction; JSON serialization and file write occur after timer and are excluded.",
+    "fourBall": "Monotonic wall interval around facade.step only; writing the frame record follows the stop timestamp."
+  },
+  "comparisons": {
+    "singleBallStrongPressure": {
+      "baselineFile": "current-allocation-cost/bunny-ground-angle90-036-frame40.ndjson",
+      "baselineSHA256": "3caa1fa201c454265d8ba64bcbd527a879830bc5bfebe0b15cfc1e5821c0e86a",
+      "candidateFile": "current-frozen-damping/bunny-ground-angle90-036-frame40.ndjson",
+      "candidateSHA256": "b524b97cab957f569fb4bcb52a805199e09ebe44fbd83e9bc363a3d686d0378e",
+      "baseline": {
+        "frames": 40,
+        "complete": true,
+        "failures": 0,
+        "stepWallSecondsSum": 2.7298003435134888,
+        "stepWallSecondsMedian": 0.043972015380859375,
+        "stepWallSecondsMax": 0.4530450105667114,
+        "maxFrame": 40,
+        "totalSplitCount": 1,
+        "totalFrozenIslands": 0,
+        "totalDeferrals": 0
+      },
+      "candidate": {
+        "frames": 40,
+        "complete": true,
+        "failures": 0,
+        "stepWallSecondsSum": 2.6579571962356567,
+        "stepWallSecondsMedian": 0.039166033267974854,
+        "stepWallSecondsMax": 0.44995200634002686,
+        "maxFrame": 40,
+        "totalSplitCount": 1,
+        "totalFrozenIslands": 0,
+        "totalDeferrals": 0
+      },
+      "reductionPercent": 2.631809591809331,
+      "sumReduction": 0.07184314727783203,
+      "maxBoundaryPointDifferenceMeters": 1.0576800151724986e-09,
+      "stateDifferences": {
+        "worldTime": [],
+        "windowPairReading": [],
+        "splitCount": [],
+        "frozenIslands": [],
+        "deferrals": [],
+        "admittedWindows": []
+      }
+    },
+    "fourBallCollision": {
+      "baselineFile": "four-ball-collision/allocation-cost/grab-chain-12-frames-0.36mps.ndjson",
+      "baselineSHA256": "5b18c6f7e9bea16feb70de07c6fc51f3890b3bd4f52b2b0f6207e11c69446771",
+      "candidateFile": "four-ball-collision/frozen-damping/grab-chain-12-frames-0.36mps.ndjson",
+      "candidateSHA256": "606e845d179cf0c60fa0d451225d5314315e306b9867a462b1103c2c090557d0",
+      "baseline": {
+        "frames": 16,
+        "facadeStepWallMsSum": 763.608834,
+        "facadeStepWallMsMedian": 64.079604,
+        "facadeStepWallMsMax": 80.669333,
+        "maxFramePhase": "grabMove",
+        "maxFrameIndex": 11,
+        "phases": {
+          "grabBegin": {
+            "frames": 1,
+            "stepWallMsSum": 0.1255,
+            "stepWallMsMedian": 0.1255,
+            "stepWallMsMax": 0.1255
+          },
+          "grabEnd": {
+            "frames": 1,
+            "stepWallMsSum": 0.135792,
+            "stepWallMsMedian": 0.135792,
+            "stepWallMsMax": 0.135792
+          },
+          "grabMove": {
+            "frames": 12,
+            "stepWallMsSum": 619.908,
+            "stepWallMsMedian": 65.0392705,
+            "stepWallMsMax": 80.669333
+          },
+          "postRelease": {
+            "frames": 2,
+            "stepWallMsSum": 143.43954200000002,
+            "stepWallMsMedian": 71.71977100000001,
+            "stepWallMsMax": 77.849
+          }
+        },
+        "firstNonzeroCrossRow": {
+          "phase": "grabMove",
+          "index": 3,
+          "rows": 2
+        },
+        "maxCrossRows": 8,
+        "maxSolvedIslandBodies": 4,
+        "allGrabbedFlagsCleared": true,
+        "rejectedBeforeRelease": false,
+        "rejectedFrameObserved": false,
+        "maxSplit": 0,
+        "maxFrozen": 0,
+        "maxDeferrals": 0
+      },
+      "candidate": {
+        "frames": 16,
+        "facadeStepWallMsSum": 721.343125,
+        "facadeStepWallMsMedian": 59.423646,
+        "facadeStepWallMsMax": 74.985709,
+        "maxFramePhase": "grabMove",
+        "maxFrameIndex": 11,
+        "phases": {
+          "grabBegin": {
+            "frames": 1,
+            "stepWallMsSum": 0.127375,
+            "stepWallMsMedian": 0.127375,
+            "stepWallMsMax": 0.127375
+          },
+          "grabEnd": {
+            "frames": 1,
+            "stepWallMsSum": 0.145791,
+            "stepWallMsMedian": 0.145791,
+            "stepWallMsMax": 0.145791
+          },
+          "grabMove": {
+            "frames": 12,
+            "stepWallMsSum": 587.016709,
+            "stepWallMsMedian": 60.1378545,
+            "stepWallMsMax": 74.985709
+          },
+          "postRelease": {
+            "frames": 2,
+            "stepWallMsSum": 134.05325,
+            "stepWallMsMedian": 67.026625,
+            "stepWallMsMax": 72.848708
+          }
+        },
+        "firstNonzeroCrossRow": {
+          "phase": "grabMove",
+          "index": 3,
+          "rows": 2
+        },
+        "maxCrossRows": 8,
+        "maxSolvedIslandBodies": 4,
+        "allGrabbedFlagsCleared": true,
+        "rejectedBeforeRelease": false,
+        "rejectedFrameObserved": false,
+        "maxSplit": 0,
+        "maxFrozen": 0,
+        "maxDeferrals": 0
+      },
+      "reductionPercent": 5.534994766705381,
+      "sumReduction": 42.265709000000015,
+      "maxBoundaryPointDifferenceMeters": 2.7657498851834758e-11,
+      "stateDifferences": {
+        "worldTime": [],
+        "advancedTime": [],
+        "activeCrossContactRows": [],
+        "splitCount": [],
+        "frozenIslands": [],
+        "deferrals": [],
+        "maximumSolvedIslandBodyCount": [],
+        "islandSolveCount": [],
+        "pairs": []
+      }
+    }
+  },
+  "fourBallObjectSourceProvenance": {
+    "objectSetsEqual": true,
+    "moduleSetsEqual": true,
+    "objectCount": 47,
+    "sourceScope": "HEAD de011ac + frozen Kernel.swift and World.swift production diff, source snapshots recorded by pressure compile",
+    "record": "four-ball-collision/frozen-damping/object-source-provenance.json"
+  },
+  "limits": [
+    "Both are synthetic pressure scenes, not native user trajectory replay.",
+    "Measured values are wall duration around step calls, not process CPU time or GUI FPS.",
+    "These results do not establish 60fps motion, removal of native user-visible latency, or release acceptance."
+  ]
+}

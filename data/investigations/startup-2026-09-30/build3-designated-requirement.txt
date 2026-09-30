@@ -1,0 +1,2 @@
+Executable=~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.0.0.app/Contents/MacOS/BalloonSpace
+designated => identifier "dev.kion.balloonspace"
