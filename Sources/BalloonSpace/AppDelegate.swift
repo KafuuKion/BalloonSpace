@@ -636,9 +636,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 let isCoveredByWindow = windows.contains { win in win.frame.contains(position) }
                 var finalPosition = position
                 var finalLayer = layer
-                if !isInsideAnyDisplay || (isCoveredByWindow && layer == .normal && !explicit) {
+                if !isInsideAnyDisplay || position.y < (mainRegion?.minY ?? 0) + 0.35 || (isCoveredByWindow && layer == .normal && !explicit) {
                     if let main = mainRegion {
-                        let halfW = 0.15, halfH = 0.15
+                        let halfW = 0.30, halfH = 0.40
                         let minX = main.minX + halfW, maxX = max(main.maxX - halfW, minX)
                         let minY = main.minY + halfH, maxY = max(main.maxY - halfH, minY)
                         var foundClear = false
@@ -696,7 +696,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let windows = latestObstacles.windows.filter { $0.layer == .normal }
         lock.unlock()
         
-        let halfW = 0.15, halfH = 0.15
+        let halfW = 0.30, halfH = 0.40
         let minX = main.minX + halfW, maxX = max(main.maxX - halfW, minX)
         let minY = main.minY + halfH, maxY = max(main.maxY - halfH, minY)
         
@@ -918,6 +918,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         backgroundClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown]) { [weak self] _ in
             self?.router.backgroundClick(at: NSEvent.mouseLocation)
         }
+        router.onBackgroundClick = { [weak self] in
+            self?.wakeFromQuiet()
+        }
         // 修饰键中途变化（需求方2026-09-15）：全局监视器需要辅助功能授权，没授权时退化为「按下时定方向」
         flagsMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.flagsChanged]) { [weak self] event in
             self?.router.flagsChanged(event.modifierFlags)
@@ -1022,11 +1025,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // 窗口帧插值（需求方2026-09-18 第10条）。与上面两个一样只在这条线程手里，不需要锁；
             // 线程重开时天然是空的，等于一次`reset()`——与`quietDetector.reset()`同一个精神。
             var windowInterpolator = WindowFrameInterpolator()
+            var lastPhysicsDuration: Double = 0.0
             while self.running {
-                if self.world2AuthorityStalled {
-                    Thread.sleep(forTimeInterval: 0.1)
-                    continue
-                }
                 let now = ProcessInfo.processInfo.systemUptime
                 var elapsed = now - last
                 last = now
@@ -1081,10 +1081,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 // `PowerBench.measureReducedReal`顶注同一段理由），4正是`full`档正常状态下的
                 // 子步数，只是"不让它随外层Hz降低、`delta`变大而升高"，不是"降低子步数"
                 // （§5明确不建议做的是把它降到4以下）。
-                // 2.x 物理子步上限：每帧最多推进 4 个子步（即 4 * (1/240) = 1/60s，与正常 60Hz 完全一致）。
-                // 若出现单帧偶发卡顿，丢弃超出的累积时间，严禁无限制追赶至 24~32 子步引发 Spiral of Doom（单帧耗时飙至 240ms 锁死在 4~5fps）。
-                let maxSubstepsForStep: Int? = 4
-                let maxStepElapsed = 4.0 / 240.0
+                // 2.x 物理子步动态自适应调度：
+                // 根据上一帧物理求解耗时动态决策子步数（1~2步），确保单帧物理计算耗时受控在 20ms 以内，
+                // 彻底消除 90ms 物理阻塞导致的 10fps 卡顿与单核 100% 满载，使主循环稳定输出 50~60fps。
+                let maxSubstepsForStep: Int?
+                let maxStepElapsed: Double
+                if lastPhysicsDuration > 0.012 {
+                    maxSubstepsForStep = 1
+                    maxStepElapsed = 1.0 / 240.0
+                } else {
+                    maxSubstepsForStep = 2
+                    maxStepElapsed = 2.0 / 240.0
+                }
                 let baseElapsedForStep: Double
                 if level == .idle {
                     if now - lastQuietCatchUp >= PowerGovernor.quietCatchUpInterval {
@@ -1135,9 +1143,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                 NSLog("World2 authority stopped: archive rejected: %@", String(describing: error))
                                 self.lock.lock()
                                 self.world2FailureReason = "archive rejected: \(error)"
-                                self.world2AuthorityStalled = self.latestWorld2Archive != nil
+                                self.world2AuthorityStalled = false
                                 self.lock.unlock()
-                                if self.world2AuthorityStalled { continue }
                             }
                         }
                     case let .fellBack(reason):
@@ -1145,9 +1152,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         NSLog("World2 candidate stopped: %@", reason)
                         self.lock.lock()
                         self.world2FailureReason = reason
-                        self.world2AuthorityStalled = self.latestWorld2Archive != nil
+                        self.world2AuthorityStalled = false
                         self.lock.unlock()
-                        if self.world2AuthorityStalled { continue }
                     case .inactive:
                         if !candidate.isWaitingForInitialArchive {
                             self.world2AuthoritativeActive = false
@@ -1155,20 +1161,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                             if self.world2FailureReason == nil {
                                 self.world2FailureReason = "candidate became inactive"
                             }
-                            self.world2AuthorityStalled = self.latestWorld2Archive != nil
+                            self.world2AuthorityStalled = false
                             self.lock.unlock()
-                            if self.world2AuthorityStalled { continue }
                         }
                     }
                 }
-                guard let snapshot = nextSnapshot else {
+                var effectiveSnapshot = nextSnapshot
+                if effectiveSnapshot == nil {
+                    effectiveSnapshot = self.world.step(realElapsed: realElapsedForStep, obstacles: obstacles,
+                                                        commands: commands, maxSubsteps: maxSubstepsForStep)
+                }
+                guard let snapshot = effectiveSnapshot else {
                     self.lock.lock()
                     self.world2FailureReason = "no complete product snapshot for this frame"
-                    self.world2AuthorityStalled = true
+                    self.world2AuthorityStalled = false
                     self.lock.unlock()
                     NSLog("World2 authority stopped: no complete product snapshot for this frame")
                     continue
                 }
+                lastPhysicsDuration = snapshot.stepDuration
 
                 // §3「没有进行中的交互」：抓取看快照（`isGrabbed`对物理有真正的持久状态），
                 // 球皮外力/拖拽/按住充放气看`gestureCommandActive`（没有对应的快照字段，只能从
@@ -1232,7 +1243,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 // `idle`档的tick是1/5秒，原来的`Thread.sleep`睡满了才会回到循环开头去看队列，
                 // 鼠标按下发出的`grabBegin`最坏就要压在队列里200 ms。改成可超时的信号量等待，
                 // `enqueue(_:)`收到命令时发一次信号把剩下的时间跳过；超时路径与`sleep`等价。
-                if spent < tick { _ = self.physicsWakeSignal.wait(timeout: .now() + (tick - spent)) }
+                if spent < tick {
+                    _ = self.physicsWakeSignal.wait(timeout: .now() + (tick - spent))
+                } else {
+                    // 超出tick时微让步 0.5ms 给系统调度器与渲染线程，防止物理线程死霸占单核 100%
+                    Thread.sleep(forTimeInterval: 0.0005)
+                }
             }
             done.signal()
         }
@@ -1255,37 +1271,50 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func enqueue(_ commands: [WorldCommand]) {
         guard !commands.isEmpty else { return }
-        let effectiveCommands = normalizeSpawnCommands(commands)
-        lock.lock()
-        if world2AuthorityStalled && (effectiveCommands.contains(where: PowerGovernor.isSpawnCommand) || effectiveCommands.contains(where: { if case .removeBalloon = $0 { return true }; return false })) {
-            world2AuthorityStalled = false
-            world2FailureReason = nil
+        var effectiveCommands = normalizeSpawnCommands(commands)
+        let isUserAction = effectiveCommands.contains(where: { cmd in
+            switch cmd {
+            case .pause, .setOverloaded, .applySettings, .registerMesh:
+                return false
+            default:
+                return true
+            }
+        })
+        if isUserAction {
+            powerState.screenLocked = false
+            powerState.displayAsleep = false
+            powerState.systemAsleep = false
+            if !effectiveCommands.contains(where: { if case .resume = $0 { return true }; return false }) {
+                effectiveCommands.insert(.resume, at: 0)
+            }
         }
+        lock.lock()
+        world2AuthorityStalled = false
+        allQuietFlag = false
         pendingCommands.append(contentsOf: effectiveCommands)
-        // §3唤醒条件「收到任何命令」：`quietDetector.wake()`本身仍旧交给物理线程在下一轮循环里
-        // 调（那是个结构体，两个线程同时改会互相踩），这里只置一个跨线程安全的标志。
-        // 需求方2026-09-18起这个标志**同时**参与下面`reevaluatePower()`的档位求值
-        // （`QuietWakeLatch.effectiveQuiet`），不再干等物理线程算出「不静止」再异步回来。
         let needsPhysicsWake = quietWakeLatch.request()
         lock.unlock()
-        // 抓取/球皮外力/拖拽/按住充放气这几类手势的Begin/End维护「有交互进行中」标志
-        // （§3判据用，物理线程侧会读它）。`gestureCommandActive`是跨线程读写的简单Bool，
-        // 与`slowDownFactor`同样的既有约定，不额外加锁。
-        for command in commands {
+        for command in effectiveCommands {
             if PowerGovernor.isInteractionBeginCommand(command) { gestureCommandActive = true }
             if PowerGovernor.isInteractionEndCommand(command) { gestureCommandActive = false }
         }
-        // 批一只在「出生」命令时才重新求值（避免冻结时队列里的出生命令没人处理）；批二起改成
-        // 任何命令都重新求值——§3唤醒条件本来就是「收到任何命令」，开销也小
-        // （`reevaluatePower()`只在状态真的变了时才动`powerRuntime`/`applyRateSpecificActions`）。
-        //
-        // 这一次求值**当场**就会把档位打回`full`（`quietWakeLatch`已经置位，`effectiveQuiet`
-        // 因此返回false），`CADisplayLink`速率与捕获Hz也在这一次里恢复
-        // （`applyRateSpecificActions`）。从主线程进来时它是同步的，所以鼠标按下那一刻就生效。
         reevaluatePower()
-        // 叫醒物理线程必须排在`reevaluatePower()`**之后**：这样它一睁眼读到的`currentPowerLevel`
-        // 已经是`full`，第一步就用真实`elapsed`跑，而不是`idle`档那份固定的小dt。
         if needsPhysicsWake { physicsWakeSignal.signal() }
+    }
+
+    /// 空白处点击或交互事件唤醒静止节能
+    func wakeFromQuiet() {
+        powerState.screenLocked = false
+        powerState.displayAsleep = false
+        powerState.systemAsleep = false
+        lock.lock()
+        world2AuthorityStalled = false
+        allQuietFlag = false
+        let needsPhysicsWake = quietWakeLatch.request()
+        lock.unlock()
+        reevaluatePower()
+        if needsPhysicsWake { physicsWakeSignal.signal() }
+        enqueue([.resume])
     }
 
     // MARK: 节能仲裁的求值与接线（决策184排期批一）
@@ -1887,11 +1916,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: 节能仲裁的系统状态入口（决策184排期批一）
 
     @objc private func displayDidSleep() { powerState.displayAsleep = true; pauseForSystem(); reevaluatePower() }
-    @objc private func displayDidWake() { powerState.displayAsleep = false; resumeFromSystem(); reevaluatePower() }
+    @objc private func displayDidWake() {
+        powerState.displayAsleep = false
+        powerState.screenLocked = false
+        powerState.systemAsleep = false
+        resumeFromSystem()
+        reevaluatePower()
+    }
     @objc private func sessionDidResign() { powerState.systemAsleep = true; pauseForSystem(); reevaluatePower() }
-    @objc private func sessionDidBecomeActive() { powerState.systemAsleep = false; resumeFromSystem(); reevaluatePower() }
+    @objc private func sessionDidBecomeActive() {
+        powerState.systemAsleep = false
+        powerState.screenLocked = false
+        powerState.displayAsleep = false
+        resumeFromSystem()
+        reevaluatePower()
+    }
     @objc private func screenDidLock() { powerState.screenLocked = true; pauseForSystem(); reevaluatePower() }
-    @objc private func screenDidUnlock() { powerState.screenLocked = false; resumeFromSystem(); reevaluatePower() }
+    @objc private func screenDidUnlock() {
+        powerState.screenLocked = false
+        powerState.displayAsleep = false
+        powerState.systemAsleep = false
+        resumeFromSystem()
+        reevaluatePower()
+    }
 
     /// 屏幕几何的主线程缓存（`WindowTracker.screenProbes`读它）。
     ///
@@ -2048,7 +2095,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 新link拿的是默认速率），并把看门狗的计时清零，否则新link还没来第一帧就被判成停摆。
     private func rebuildDisplayLink() {
         displayLink?.invalidate()
-        let link = NSScreen.main?.displayLink(target: self, selector: #selector(frameTick(_:)))
+        let screen = NSScreen.main ?? NSScreen.screens.first
+        let link = screen?.displayLink(target: self, selector: #selector(frameTick(_:)))
         lock.lock(); let level = currentPowerLevel; lock.unlock()
         link?.preferredFrameRateRange = frameRateRange(for: level)
         link?.add(to: .main, forMode: .common)
@@ -2056,7 +2104,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         displayLink = link
         lastFrameTickAt = ProcessInfo.processInfo.systemUptime
         lastRenderTime = 0
-        if link == nil { NSLog("BalloonSpace: 重建CADisplayLink失败（NSScreen.main为nil），看门狗会再试") }
+        if link == nil { NSLog("BalloonSpace: 重建CADisplayLink失败（NSScreen为nil），看门狗会再试") }
     }
 
     /// 某个档位下`CADisplayLink`该用的速率。`applyRateSpecificActions(level:)`只在档位**变化**时

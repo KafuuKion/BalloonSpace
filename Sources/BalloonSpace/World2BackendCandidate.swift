@@ -136,7 +136,7 @@ final class World2BackendCandidate {
                 } catch {
                     NSLog("2.x startup archive rejected (%@), falling back to clean 2.x scene", String(describing: error))
                     pendingInitialArchive = nil
-                    startupRestoreCommandsToSkip = commands.count
+                    startupRestoreCommandsToSkip = 0
                     do {
                         scene = try World2FixedScene(bodies: [], settings: settings, obstacles: obstacles,
                                                      assets: assets, connectionTuning: connectionTuning,
@@ -145,6 +145,22 @@ final class World2BackendCandidate {
                         return fallBack("2.x clean scene fallback failed: \(error)")
                     }
                 }
+            }
+        }
+        if scene == nil && commands.contains(where: {
+            switch $0 {
+            case .addBalloon, .restoreBalloon: return true
+            default: return false
+            }
+        }) {
+            do {
+                scene = try World2FixedScene(bodies: [], settings: settings, obstacles: obstacles,
+                                             assets: assets, connectionTuning: connectionTuning,
+                                             automaticSeedDeferralEnabled: automaticSeedDeferralEnabled)
+                fallbackReason = nil
+                startupRestoreCommandsToSkip = 0
+            } catch {
+                return fallBack("2.x clean scene recovery failed: \(error)")
             }
         }
         guard let scene else { return .inactive }

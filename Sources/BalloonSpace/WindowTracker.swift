@@ -115,6 +115,7 @@ final class WindowTracker {
         observers.removeAll()
         if let rl = runLoop {
             CFRunLoopStop(rl)
+            CFRunLoopWakeUp(rl)
             runLoop = nil
         }
         for token in workspaceTokens { NSWorkspace.shared.notificationCenter.removeObserver(token) }

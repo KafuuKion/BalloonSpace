@@ -53,6 +53,8 @@ final class InputRouter {
     var bindings = InteractionBindings()
     /// 先于普通手势处理这次点击（「连接」拾取模式用）。返回true表示已消费。
     var interceptClick: (NSPoint) -> Bool = { _ in false }
+    /// 空白处点击回调（用于唤醒静止节能）。
+    var onBackgroundClick: (() -> Void)?
     /// 拾取模式：这段时间里所有点击都要吃掉（要能点到窗口上）。
     var captureEverything = false
 
@@ -167,6 +169,7 @@ final class InputRouter {
         guard balloon(at: screenPoint) == nil else { return }
         let commands = clearSelectionIfOutside(nil)
         if !commands.isEmpty { send(commands) }
+        onBackgroundClick?()
     }
 
     // MARK: - 事件
@@ -181,6 +184,7 @@ final class InputRouter {
                               startTime: Date.timeIntervalSinceReferenceDate, moved: false, fromRightButton: true))
             } else {
                 endGesture()
+                onBackgroundClick?()
             }
             return
         }

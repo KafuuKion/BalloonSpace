@@ -289,10 +289,25 @@ final class WorldPersistence {
                 tied: balloon.tied, autoInflating: balloon.autoInflating,
                 autoInflateSpeciesID: balloon.autoInflateSpeciesID ?? legacySpeciesID,
                 birthScale: effectiveScale / multiplier, sizeMultiplier: multiplier)
+            let rawPos = Vector2(x: balloon.x, y: balloon.y)
+            let safePos: Vector2
+            let regions = obstacles.displays
+            if let main = DisplayManager.mainRegion(of: regions) ?? regions.first?.frame {
+                let halfW = 0.30, halfH = 0.40
+                let minX = main.minX + halfW, maxX = max(main.maxX - halfW, minX)
+                let minY = main.minY + halfH, maxY = max(main.maxY - halfH, minY)
+                if !regions.contains(where: { $0.frame.contains(rawPos) }) || rawPos.y < minY {
+                    safePos = Vector2(x: minX + (maxX - minX) * 0.5, y: minY + (maxY - minY) * 0.5)
+                } else {
+                    safePos = rawPos
+                }
+            } else {
+                safePos = rawPos
+            }
             bodies.append(.init(id: ordinal + 1, asset: asset, layer: layer,
                                 color: balloon.color, decor: balloon.decor ?? .none,
                                 layerIsExplicit: balloon.layerIsExplicit ?? false,
-                                restoredGas: gas, restoredCentroid: Vector2(x: balloon.x, y: balloon.y),
+                                restoredGas: gas, restoredCentroid: safePos,
                                 retreatDisabled: balloon.retreatDisabled ?? false,
                                 isRemoving: balloon.isRemoving ?? false))
         }
