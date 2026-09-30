@@ -8261,6 +8261,20 @@ extension World {
         requestSleepWake()
     }
 
+    /// Temporary grab-layer promotion keeps existing retreat causes, including queued zero-time commands.
+    /// It changes only their layer arguments; pair admission still commits through the normal piece-start path.
+    mutating func setGrabPromotedLayer(_ layer: WorldLayer, body: Int) {
+        setLayer(layer, body: body)
+        retreat.commands[body] = retreat.commands[body].map { command in
+            switch command {
+            case .reset: return .reset(layer: P3RetreatLayer(layer))
+            case .registerSpawnedBehind: return .registerSpawnedBehind(layer: P3RetreatLayer(layer))
+            case .registerManualOnce: return .registerManualOnce(layer: P3RetreatLayer(layer))
+            case .disable: return .disable
+            }
+        }
+    }
+
     /// Removal command (1.x `isRemoving`), taking effect like `setLayer`.
     mutating func setRemoving(_ removing: Bool, body: Int) {
         pairFilter.pendingRemoving[body] = removing

@@ -71,6 +71,14 @@ final class World2BackendCandidate {
     private var initialArchiveRejected = false
     private var deferredSystemCommands: [WorldCommand] = []
     private(set) var fallbackReason: String?
+    /// Available only for the current rejected step after its release-only scene, snapshot and archive all validated.
+    /// The App may publish this state while preserving the original failure until a normal frame succeeds.
+    private(set) var recoveredTerminationSnapshot: WorldSnapshot?
+    /// Includes restoration waiting for startup commands, but never a rejected archive.
+    var hasPendingBirths: Bool {
+        scene?.hasPendingBirths == true
+            || (!initialArchiveRejected && pendingInitialArchive?.balloons.isEmpty == false)
+    }
     var isWaitingForInitialArchive: Bool { pendingInitialArchive != nil && !initialArchiveRejected }
 
     /// Committed eligibility readings for the explicit offscreen startup investigation.
@@ -115,6 +123,7 @@ final class World2BackendCandidate {
 
     func step(realElapsed: Double, maxSubsteps: Int?, commands: [WorldCommand],
               obstacles: ObstacleSnapshot, discontinuity: Bool) -> Result {
+        recoveredTerminationSnapshot = nil
         if initialArchiveRejected, let fallbackReason {
             // An invalid archive cannot become a clean scene merely because another command arrives.
             return .fellBack(fallbackReason)
@@ -244,7 +253,28 @@ final class World2BackendCandidate {
             fallbackReason = nil
             return .frame(frame, snapshot)
         } catch {
-            return fallBack("2.x frame rejected: \(error)", preserveScene: true)
+            let reason = "2.x frame rejected: \(error)"
+            let ends = commands.filter { command in
+                switch command {
+                case .grabEnd, .dragEnd, .inflateHoldEnd, .surfaceForceEnd: return true
+                default: return false
+                }
+            }
+            // This catch owns a transactional step rejection, never a post-commit snapshot/archive failure.
+            if committedArchive != nil, !ends.isEmpty {
+                do {
+                    var recoveredArchive: WorldPersistence.SavedWorld?
+                    let (_, recovered) = try scene.endGesturesAfterRejectedFrame(ends) { frame, snapshot in
+                        recoveredArchive = try WorldPersistence.saved(frame: frame, snapshot: snapshot)
+                    }
+                    committedArchive = recoveredArchive
+                    recoveredTerminationSnapshot = recovered
+                } catch {
+                    // The dedicated scene transaction rolls back its releases and validation together.
+                    // Preserve both the previous archive and the original failure diagnostic.
+                }
+            }
+            return fallBack(reason, preserveScene: true)
         }
     }
 

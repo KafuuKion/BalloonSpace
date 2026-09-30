@@ -1,0 +1,15 @@
+# 后层抓取断点与临时前移合同
+
+当前实机包为2.0.0 build2，构建e23b6e9。before-drag-retreat.json确认4只气球全为behind、未固定、未暂停。当前用户人工拖动失败是现象证据；UI工具的noWindowsAvailable没有产生拖拽，不能作为物理失败证据。authority published、failure null与tick/simTime推进说明不是世界线程停止。
+
+运行构建的World2FixedScene.grabBegin校验只接受normal层，InputRouter左键直接发grabBegin，未先换层。右键pendingMenu路径只改变选择，不发grabBegin，因此菜单正常与左键失败一致。World beginHand/moveHand原有requestSleepWake，productBodyReadings的hands.anchors已经映射isGrabbed到Frame与WorldSnapshot；无需改输出映射。
+
+历史合同见development-guide决策187以及1.x PhysicsWorld.restoreGrabPromotedLayer：非normal且未固定的球抓取时临时前移front，保留退避原因；松手时仅当前仍front、未固定、仍在退避才还原。显式setLayer、pin、unpin、退避已回normal或销毁时取消归还。临时前移不是sticky显式摆放，不能强制normal。
+
+本轮源码改动范围为World2FixedScene.swift、World.swift和FixedSceneFrameTests.swift。World镜像仅当前prototype/World.swift同步，历史工作树未改。精确差分另存retreated-grab-contract-source-review.diff。World只新增setGrabPromotedLayer内部API，调用既有setLayer并仅重映射该body尚未消费的reset/registerSpawnedBehind/registerManualOnce命令层参数，保持顺序、原因和disable命令。所有准入、接触、CCD、容差和接受门未改。
+
+Facade允许合法非normal抓取，保留finite/active/removing校验。记录原层并进入step事务副本；结束或切换抓取时条件归还。显式setLayer不再因正在抓取而拒绝，执行时先取消归还；pin/unpin/remove同样取消。已有待提交显式元数据只同步临时目标层，value保持原样，不将退避错误标为显式。世界及归还记录仅在整个step成功后一起提交。
+
+新增或更新交互门覆盖normal抓取、已提交behind抓取前移及真实边界位置变化和结束归还、零时间恢复与setLayer加grab同批首次piece仍front、显式front优先、非法抓取批次原子拒绝。isGrabbed与sleepingBodyCount读取也覆盖，但这不等于已经证明原本处于物理睡眠的球成功唤醒。所有测试尚未运行，由主线程统一Release验证。
+
+git diff --check通过。此前337红控记录对应原冻结输入；本轮World字节已改变，不能称此前红控与当前源码哈希完全一致。新增API不改变旧方法；主线程仍须评估源码漂移与剩余门，至少运行交互及Sleep/退避相关门，并记录此次差异。

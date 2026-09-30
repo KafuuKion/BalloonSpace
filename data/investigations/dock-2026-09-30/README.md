@@ -4,9 +4,14 @@
 
 ## 约定与实现
 
-Dock背景栏的障碍物几何仅来自CGWindowListCopyWindowInfo实际返回的窗口矩形，按主显示器上沿换成AppKit全局点坐标，再转换为世界坐标。不使用NSScreen.visibleFrame留白估造Dock实体，不使用屏幕截图，不处理图标hover放大。Dock栏体进入普通层窗口障碍物列表，受既有Dock过滤开关控制，不应用普通窗口的内缩设置。输入保护单独保留栏体候选矩形，即使Dock障碍物过滤关闭仍生效。
+Dock背景栏优先使用CGWindowListCopyWindowInfo实际返回的长条矩形；实机build2展开时Dock的CGWindowID40仍为整屏容器，因此新增后台原生AXList容器自身Position/Size候选，不读取或合并hover图标几何。该候选只能关联同Dock bundle/PID、当前onScreen CG列表内唯一包含它的正层Dock容器真实ID。几何按主显示器上沿换成AppKit全局点坐标，再通过同一长条/屏边/隐藏窄边判据。AX为空、无权限、错误、超过0.25秒或对应CG容器已不在onScreen列表时不发布该实体。每0.1秒最多启动一个后台请求，各AX元素设置0.02秒消息超时，不阻塞主线程或CG采样线程。不使用NSScreen.visibleFrame留白估造Dock实体，不使用屏幕截图，不处理图标hover放大。Dock物理仍受既有Dock过滤开关控制，输入保护独立于该开关。
 
-光标命中behind层气球且新点击落在栏体矩形或当前Dock朝向的屏幕边缘12点带内时，覆盖表面保持点击穿透。前层和普通层气球保留既有命中优先级。已开始拖动、右键菜单或连接拾取的capturesRegardlessOfHit保持原语义，继续收到事件直到结束，避免中途断拖。该口径已由主执行者确认。12点带是输入保护区域，不是物理障碍，也不代表系统公开的Dock触发宽度。各屏幕都保护同一朝向边缘，属于保守输入范围；不是声称每块屏幕实际都有Dock。
+WindowTracker.currentDockDiagnostics为线程安全只读[String:Any]接口，含权限、AX属性状态、原生role与List自身cgFrame、采样年龄、pending，以及实际选中CGWindowID/source/pointFrame。主线程恢复后可接balloonctl windows的dockBackgroundDiagnostics字段，在已授权的真实App身份下读回。独立诊断CLI的accessibilityTrusted=false、childrenStatus=-25211不能验证App内AXList栏体；新Sampler尚未编译或原生验证，不能称Dock识别已解决。build2全屏容器原始证据位于startup-2026-09-30/build2-dock-runtime/cg-dock-expanded-windows.json。
+
+光标下任意层气球的新点击落在真实Dock栏体矩形或当前Dock朝向的屏幕边缘12点带内时，覆盖表面保持点击穿透。普通窗口仍只阻挡behind气球的新点击。已开始拖动、右键菜单或连接拾取的capturesRegardlessOfHit保持原语义，继续收到事件直到结束，避免中途断拖。12点带是输入保护区域，不是物理障碍，也不代表系统公开的Dock触发宽度。各屏幕都保护同一朝向边缘，属于保守输入范围；不是声称每块屏幕实际都有Dock。
+
+2026-09-30实机build2反馈Dock栏位置仍被抢占后，纠正先前实现仅保护behind、为normal/front保留优先级的选择。旧testFrontBalloonOverDockKeepsItsExistingHitPriority只证明该实现选择，不是用户对Dock点击抢占的认可，现由覆盖所有层、可见栏体、隐藏边缘、进行中手势及栏外正常交互的测试替代。实机build2-dock-runtime/displays.json新采样已有ID3/4处于normal层，旧behind限定存在真实可达漏点。过滤后windows.json没有Dock不能独立证明背景几何识别失败，仍需原始CG元数据核对。
+
 
 ## 审查与修改
 
@@ -34,3 +39,8 @@ World.externalPairFilter同时用于窗口准入、CCD、接触和deferred窗口
 
 
 窗口逐帧插值实际类型为BalloonCore.WindowFrameInterpolator。它通过「var out=w」复制完整WindowObstacle，只改frame与previousFrame，因此跨层标记、真实ID和采样velocity原样保留，未发现字段遗失。新增插值回归门覆盖中间帧、终帧以及同采样时间戳下标记变更，不修改现有插值行为。尚未运行此新增门。
+
+
+## 暂停前新增状态
+
+LayerManager所有层的新点击Dock优先短门已由主线程运行，旧CG实现产物26门通过。新后台AXSampler、currentDockDiagnostics及3条纯绑定测试未编译、未运行；World数学源码、红控diff和8文件镜像未因本轮Dock采样改变。纯绑定门覆盖实际容器ID加AX栏体几何、hidden/空/异PID/整屏AX/屏外AX不得造实体，以及多ID含混和非Dock名字拒绝。恢复后先编译，再在原生App权限身份下验证role/frame/可见性与隐藏后实体移除，不需要额外UI权限请求。

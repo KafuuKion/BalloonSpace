@@ -1,0 +1,6 @@
+{
+  "utc": "2026-09-30T09:27:48.205242+00:00",
+  "code": 0,
+  "stdout": "{\n  \"ok\" : true,\n  \"result\" : {\n    \"build\" : \"e23b6e9\",\n    \"displayLinkPaused\" : false,\n    \"pong\" : true,\n    \"powerExplanation\" : \"idle：allQuiet\",\n    \"powerLevel\" : \"idle\",\n    \"version\" : \"1\",\n    \"world2Authority\" : \"stalled\",\n    \"world2Failure\" : \"2.x frame rejected: fixed scene command unsupported: grab move requires an active gesture and finite point\",\n    \"world2IsolatedPreview\" : false\n  }\n}\n",
+  "stderr": ""
+}

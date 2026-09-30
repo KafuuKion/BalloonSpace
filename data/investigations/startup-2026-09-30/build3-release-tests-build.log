@@ -1,0 +1,14 @@
+[0/1] Planning build
+Building for production...
+[0/10] Write sources
+[4/10] Write swift-version--58304C5D6DBC2206.txt
+[6/10] Compiling BalloonMeshKitTests AssetRuntimeTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonMeshKitTests/AssetRuntimeTests.swift:3:18: error: module 'BalloonMeshKit' was not compiled for testing [#ModuleNotTestable]
+  1 | import XCTest
+  2 | import BalloonCore
+  3 | @testable import BalloonMeshKit
+    |                  `- error: module 'BalloonMeshKit' was not compiled for testing [#ModuleNotTestable]
+  4 | 
+  5 | /// 生成的资产在产品路径（`PhysicsWorld`）上的连续性检查：需求方2026-09-15要求确认「实际渲染中是否会出现异常或跳变」。
+
+[#ModuleNotTestable]: <https://docs.swift.org/compiler/documentation/diagnostics/module-not-testable>

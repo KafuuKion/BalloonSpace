@@ -1,0 +1,57 @@
+[0/1] Planning build
+[1/36] Testing BalloonSpaceTests.InputRouterTests/testReconcileHidesAnOrphanedRect
+[2/36] Testing BalloonSpaceTests.InputRouterTests/testBackgroundClickIgnoredOnBalloonOrDuringGesture
+[3/36] Testing BalloonSpaceTests.InputRouterTests/testLeftClickOnUnselectedBalloonClearsSelection
+[4/36] Testing BalloonSpaceTests.InputRouterTests/testLeftClickOnSelectedBalloonKeepsSelection
+[5/36] Testing BalloonSpaceTests.InputRouterTests/testLeftClickDuringMarqueeStillHidesTheRect
+[6/36] Testing BalloonSpaceTests.InputRouterTests/testBackgroundClickWithoutSelectionSendsNothing
+[7/36] Testing BalloonSpaceTests.InputRouterTests/testBackgroundClickClearsSelection
+[8/36] Testing BalloonSpaceTests.InputRouterTests/testLeftClickPathIsUnchanged
+[9/36] Testing BalloonSpaceTests.InputRouterTests/testNewRightPressEndsPreviousLeftWorldHoldBeforeOpeningMenu
+[10/36] Testing BalloonSpaceTests.InputRouterTests/testRightDragFromBalloonBecomesMarquee
+[11/36] Testing BalloonSpaceTests.InputRouterTests/testStaleMenuCloseDoesNotKillTheNextMarquee
+[12/36] Testing BalloonSpaceTests.InputRouterTests/testRightDragStillBecomesMarqueeAfterTheImmediateSelection
+[13/36] Testing BalloonSpaceTests.InputRouterTests/testRightPressOnUnselectedBalloonSelectsItImmediately
+[14/36] Testing BalloonSpaceTests.InputRouterTests/testRightPressOnSelectedBalloonKeepsTheWholeSelection
+[15/36] Testing BalloonSpaceTests.InputRouterTests/testRightClickOnRetreatedBalloonDoesNotSendGrabBegin
+[16/36] Testing BalloonSpaceTests.InputRouterTests/testRightClickNeverClearsSelection
+[17/36] Testing BalloonSpaceTests.InputRouterTests/testRightPressWithNothingSelectedStillSelects
+[18/36] Testing BalloonSpaceTests.InputRouterTests/testRightClickWithoutDragOpensMenu
+[19/36] Testing BalloonSpaceTests.InputRouterTests/testTinyJitterStillOpensMenu
+[20/36] Testing BalloonCoreTests.RetreatFlickerHysteresisTests/testSqueezeReleaseWaitsOutTheMinimumDwell
+[21/36] Testing BalloonCoreTests.RetreatFlickerHysteresisTests/testManualOnceReleaseIgnoresTheDwell
+[22/36] Testing BalloonCoreTests.RetreatFlickerHysteresisTests/testFreeSpanWidthMeasuresTheWidestClearRun
+[23/36] Testing BalloonCoreTests.RetreatFlickerHysteresisTests/testDwellBoundsTheLayerFlipRateUnderWorstCaseGeometry
+[24/36] Testing BalloonCoreTests.RetreatFlickerHysteresisTests/testFreeSpanGateBlocksAGapNarrowerThanTheBalloon
+[25/36] Testing BalloonCoreTests.RetreatFlickerHysteresisTests/testCoverageReleaseWaitsOutTheSameDwell
+[26/36] Testing BalloonCoreTests.RetreatFlickerHysteresisTests/testCrushReleaseWaitsOutTheSameDwell
+[27/36] Testing BalloonCoreTests.RetreatFlickerHysteresisTests/testSpawnBehindReleaseIgnoresTheDwell
+[28/36] Testing BalloonCoreTests.RetreatFlickerHysteresisTests/testZeroDwellReproducesTheOldBehaviourExactly
+[29/36] Testing BalloonCoreTests.SpawnFitTests/testBehindSpawnedBalloonComesBackWhenTheWindowLeaves
+[30/36] Testing BalloonCoreTests.SqueezeReleaseThresholdTests/testRetreatedBalloonReturnsOnlyAfterTheWindowStopsPressingIt
+[31/36] Testing BalloonCoreTests.SpawnFitTests/testWatchWindowClosesAfterTheFirstFrames
+[32/36] Testing BalloonCoreTests.SpawnFitTests/testManuallyPlacedBalloonIsNotReturnedByTheSpawnBehindPath
+[33/36] Testing BalloonCoreTests.SpawnFitTests/testSquashedRoundStaysInTheNormalLayer
+[34/36] Testing BalloonCoreTests.SpawnFitTests/testSwitchingOffKeepsTheOldNormalLayerSpawn
+[35/36] Testing BalloonCoreTests.SqueezeReleaseThresholdTests/testSqueezeReleaseUsesItsOwnThresholdNotTheCrushOne
+[36/36] Testing BalloonCoreTests.SpawnFitTests/testNotesCrushedIntoItselfMovesToTheBehindLayer
+Test Suite 'Selected tests' started at 2026-09-30 19:05:33.487.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-30 19:05:33.489.
+Test Suite 'SqueezeReleaseThresholdTests' started at 2026-09-30 19:05:33.489.
+Test Case '-[BalloonCoreTests.SqueezeReleaseThresholdTests testRetreatedBalloonReturnsOnlyAfterTheWindowStopsPressingIt]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SqueezeReleaseThresholdTests.swift:138: error: -[BalloonCoreTests.SqueezeReleaseThresholdTests testRetreatedBalloonReturnsOnlyAfterTheWindowStopsPressingIt] : XCTAssertGreaterThanOrEqual failed: ("-1") is less than ("0") - 前置没成立：这个几何应当走到「挤压」退避
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SqueezeReleaseThresholdTests.swift:139: error: -[BalloonCoreTests.SqueezeReleaseThresholdTests testRetreatedBalloonReturnsOnlyAfterTheWindowStopsPressingIt] : XCTAssertEqual failed: ("无") is not equal to ("挤压")
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SqueezeReleaseThresholdTests.swift:159: error: -[BalloonCoreTests.SqueezeReleaseThresholdTests testRetreatedBalloonReturnsOnlyAfterTheWindowStopsPressingIt] : XCTAssertEqual failed: ("无") is not equal to ("挤压") - 窗口还盖着包围盒四成、放回去就会被挤到0.28，这时候不该回普通层
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SqueezeReleaseThresholdTests.swift:161: error: -[BalloonCoreTests.SqueezeReleaseThresholdTests testRetreatedBalloonReturnsOnlyAfterTheWindowStopsPressingIt] : XCTAssertEqual failed: ("Optional(BalloonCore.BalloonLayer.normal)") is not equal to ("Optional(BalloonCore.BalloonLayer.behind)")
+Test Case '-[BalloonCoreTests.SqueezeReleaseThresholdTests testRetreatedBalloonReturnsOnlyAfterTheWindowStopsPressingIt]' failed (1.856 seconds).
+Test Suite 'SqueezeReleaseThresholdTests' failed at 2026-09-30 19:05:35.345.
+	 Executed 1 test, with 4 failures (0 unexpected) in 1.856 (1.857) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' failed at 2026-09-30 19:05:35.345.
+	 Executed 1 test, with 4 failures (0 unexpected) in 1.856 (1.857) seconds
+Test Suite 'Selected tests' failed at 2026-09-30 19:05:35.345.
+	 Executed 1 test, with 4 failures (0 unexpected) in 1.856 (1.858) seconds
+
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

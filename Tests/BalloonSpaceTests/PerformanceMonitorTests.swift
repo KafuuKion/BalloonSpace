@@ -1,4 +1,6 @@
 import XCTest
+import BalloonCore
+import BalloonWorld2
 @testable import BalloonSpace
 
 /// `PerformanceMonitor`（需求4.1.4.1「性能警报后行为」，第三十批第19条加「无」）。
@@ -37,16 +39,54 @@ final class PerformanceMonitorTests: XCTestCase {
         XCTAssertEqual(edges, [true, false, true, false])
     }
 
-    func testSlowDownAdvancesHalfAsMuchWorldTime() {
-        // 降到30 Hz时一轮墙钟约1/30秒。每轮只向世界与窗口插值喂1/60秒，
-        // 连续30轮累计0.5秒；只降调用频率却喂满墙钟会错误地累计1秒。
-        let tick = 1.0 / 30.0
-        let simulated = (0..<30).reduce(0.0) { total, _ in
-            total + AppDelegate.performanceAdjustedElapsed(tick, slowDownFactor: 2)
+    func testScheduledSlowDownAdvancesExpectedWorldTimePerActualSecond() throws {
+        for factor in [1, 2, 4] {
+            let calls = 60 / factor
+            let scene = try World2FixedScene(bodies: [], settings: PhysicsSettings())
+            var supplied = 0.0
+            for _ in 0..<calls {
+                let dt = AppDelegate.scheduledStepElapsed(1.0 / Double(calls),
+                    slowDownFactor: factor, idleFixedStep: false)
+                XCTAssertLessThanOrEqual(dt, 4.0 / 240.0)
+                supplied += dt
+                let frame = try scene.step(realElapsed: dt, maxSubsteps: 4)
+                XCTAssertEqual(frame.substeps, 4)
+            }
+            XCTAssertEqual(supplied, 1.0 / Double(factor), accuracy: 1e-12)
+            XCTAssertEqual(scene.snapshot().worldTime, 1.0 / Double(factor), accuracy: 1e-12)
         }
-        XCTAssertEqual(simulated, 0.5, accuracy: 1e-12)
-        XCTAssertEqual(AppDelegate.performanceAdjustedElapsed(1.0 / 60.0, slowDownFactor: 1),
-                       1.0 / 60.0, accuracy: 1e-12)
+        XCTAssertEqual(AppDelegate.scheduledStepElapsed(0.1, slowDownFactor: 2,
+            idleFixedStep: false), 4.0 / 240.0, accuracy: 1e-12)
+        for factor in [1, 2, 4] {
+            XCTAssertEqual(AppDelegate.scheduledStepElapsed(1.0 / 60.0, slowDownFactor: factor,
+                idleFixedStep: true), (1.0 / 60.0) / Double(factor), accuracy: 1e-12)
+        }
+    }
+
+    func testLargeSlowDownFactorsRetainNormalWallTickBeforeWorldBudget() throws {
+        for factor in [8, 16, 32, 64] {
+            let wallTick = Double(factor) / 60.0
+            XCTAssertGreaterThan(wallTick, 0.1)
+            let scene = try World2FixedScene(bodies: [], settings: PhysicsSettings())
+            let calls = 15
+            var supplied = 0.0
+            for _ in 0..<calls {
+                let dt = AppDelegate.scheduledStepElapsed(wallTick, slowDownFactor: factor,
+                    idleFixedStep: false)
+                XCTAssertEqual(dt, 4.0 / 240.0, accuracy: 1e-12)
+                supplied += dt
+                let frame = try scene.step(realElapsed: dt, maxSubsteps: 4)
+                XCTAssertEqual(frame.substeps, 4)
+            }
+            let wallDuration = Double(calls) * wallTick
+            XCTAssertEqual(supplied / wallDuration, 1.0 / Double(factor), accuracy: 1e-12)
+            XCTAssertEqual(scene.snapshot().worldTime / wallDuration,
+                1.0 / Double(factor), accuracy: 1e-12)
+            XCTAssertEqual(AppDelegate.scheduledStepElapsed(wallTick * 100,
+                slowDownFactor: factor, idleFixedStep: false), 4.0 / 240.0, accuracy: 1e-12)
+            XCTAssertEqual(AppDelegate.scheduledStepElapsed(1.0 / 60.0,
+                slowDownFactor: factor, idleFixedStep: true), (1.0 / 60.0) / Double(factor), accuracy: 1e-12)
+        }
     }
 
     /// 造一个恒定「GPU 200%」的`PerformanceMonitor`（超过阈值，且不依赖这台机器的真实CPU占用），

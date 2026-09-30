@@ -6,6 +6,27 @@ import QuartzCore
 // 标准做法是IOKit的电源信息API（只读查询、不需要任何权限）——见`isOnBatteryPower()`。
 import IOKit.ps
 
+/// Owned under the App lock. Backend queue readings are published by the physics thread,
+/// so the main thread never reads a mutable scene while a birth transaction is running.
+struct BirthWorkState {
+    private(set) var inFlight = false
+    private(set) var backendPending = false
+
+    mutating func begin(commands: [WorldCommand]) {
+        inFlight = backendPending || commands.contains(where: PowerGovernor.isSpawnCommand)
+    }
+
+    mutating func complete(backendPending: Bool) {
+        self.backendPending = backendPending
+        inFlight = false
+    }
+
+    func isEmptyWorld(hasBalloons: Bool, pendingCommands: [WorldCommand], hasDeferredStartup: Bool) -> Bool {
+        !hasBalloons && !hasDeferredStartup && !inFlight && !backendPending
+            && !pendingCommands.contains(where: PowerGovernor.isSpawnCommand)
+    }
+}
+
 /// 图案叠加设置变了之后要不要重建纹理数组/预解析（图案批次5，`AppDelegate.applyOverlaySettings`用）。
 ///
 /// 抽成不依赖`AppDelegate`/`NSWindow`/真实渲染器的纯函数，是为了能在无屏环境下单独验证这条判据——
@@ -535,6 +556,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         saveWorldState()
         ipc.stop()
         running = false
+        lock.lock()
+        startupTransferGeneration += 1
+        startupTransferScheduled = false
+        deferredStartupCommands = nil
+        birthWork = BirthWorkState()
+        lock.unlock()
         displayLink?.invalidate()
         frameLoopWatchdog?.invalidate()
         pendingScreenChange?.cancel()
@@ -579,6 +606,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lock.unlock()
         let startupCommands = startupBalloonCommands()
         lock.lock()
+        startupTransferGeneration += 1
+        startupTransferScheduled = false
+        birthWork.complete(backendPending: world2AuthorityRequested
+            ? world2BackendCandidate?.hasPendingBirths == true : world.hasPendingBirths)
         deferredStartupCommands = startupCommands
         lock.unlock()
         DispatchQueue.main.asyncAfter(deadline: .now() + AppDelegate.startupSpawnGraceSeconds) { [weak self] in
@@ -588,6 +619,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// 等第一份真窗口表到达后才发的启动出生命令（决策164）。nil表示已经发过。
     private var deferredStartupCommands: [WorldCommand]?
+    private var startupTransferScheduled = false
+    private var startupTransferGeneration = 0
+    private var birthWork = BirthWorkState()
     /// 兜底：等不到窗口表也不能永远不出生（没授权、没窗口、追踪线程起不来都可能）。
     private static let startupSpawnGraceSeconds = 1.5
     private var worldConfiguredAt = Date()
@@ -595,7 +629,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 把延后的启动出生命令放出去。由第一份追踪回调触发，超时后由主线程定时兜底。
     private func releaseStartupBalloonsIfReady(gotWindowSnapshot: Bool) {
         lock.lock()
-        guard let commands = deferredStartupCommands else {
+        guard let commands = deferredStartupCommands, !startupTransferScheduled else {
             lock.unlock()
             return
         }
@@ -604,9 +638,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             lock.unlock()
             return
         }
-        deferredStartupCommands = nil
+        startupTransferScheduled = true
+        let generation = startupTransferGeneration
+        // Retain deferred commands through normalization until the pending queue owns them.
         lock.unlock()
-        DispatchQueue.main.async { [weak self] in self?.enqueue(commands) }
+        DispatchQueue.main.async { [weak self] in
+            self?.enqueue(commands, startupGeneration: generation)
+        }
     }
 
     /// 启动时的气球（需求4.1.4.3）：「启动时重置气球数量」勾选时按「默认气球数量」新增，
@@ -979,14 +1017,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             var lastQuietCatchUp = ProcessInfo.processInfo.systemUptime
             var lastReportedQuiet = false
             var lastReportedEmpty: Bool? = nil
+            var gestureTerminationFollowup = false
             // 窗口帧插值（需求方2026-09-18 第10条）。与上面两个一样只在这条线程手里，不需要锁；
             // 线程重开时天然是空的，等于一次`reset()`——与`quietDetector.reset()`同一个精神。
             var windowInterpolator = WindowFrameInterpolator()
             while self.running {
                 let now = ProcessInfo.processInfo.systemUptime
-                var elapsed = now - last
+                let elapsed = now - last
                 last = now
-                elapsed = min(elapsed, 0.1)
+                // Bound scaled world time below; a normal factor-64 tick exceeds 0.1 wall seconds.
 
                 self.lock.lock()
                 let level = self.currentPowerLevel
@@ -998,6 +1037,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.pendingWindowLifecycleEvents.removeAll()
                 let commands = self.pendingCommands
                 let liquidSurfaceVisible = self.liquidSurfaceVisibleForPhysics
+                self.birthWork.begin(commands: commands)
                 self.pendingCommands.removeAll()
                 let forcedWake = self.quietWakeLatch.consume()
                 let discontinuity = self.pendingObstacleDiscontinuity
@@ -1037,29 +1077,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 // `PowerBench.measureReducedReal`顶注同一段理由），4正是`full`档正常状态下的
                 // 子步数，只是"不让它随外层Hz降低、`delta`变大而升高"，不是"降低子步数"
                 // （§5明确不建议做的是把它降到4以下）。
-                // Keep the fixed 240Hz world at real speed; discard only overload catch-up beyond one 60Hz frame.
+                // Keep the per-call budget at four fixed 240Hz steps, after applying the performance time scale.
                 let maxSubstepsForStep: Int? = 4
-                let maxStepElapsed = 4.0 / 240.0
                 let baseElapsedForStep: Double
+                let idleFixedStep: Bool
                 if level == .idle {
                     if now - lastQuietCatchUp >= PowerGovernor.quietCatchUpInterval {
                         lastQuietCatchUp = now
-                        baseElapsedForStep = min(elapsed, maxStepElapsed)
+                        idleFixedStep = false
+                        baseElapsedForStep = elapsed
                     } else {
+                        idleFixedStep = true
                         baseElapsedForStep = 1.0 / Double(max(self.settingsStore.settings.physicsHz, 1))
                     }
                 } else if level == .reduced {
+                    idleFixedStep = false
                     lastQuietCatchUp = now
-                    baseElapsedForStep = min(elapsed, maxStepElapsed)
+                    baseElapsedForStep = elapsed
                 } else {
+                    idleFixedStep = false
                     lastQuietCatchUp = now
-                    baseElapsedForStep = min(elapsed, maxStepElapsed)
+                    baseElapsedForStep = elapsed
                 }
                 // Q65：「减速」必须减慢世界时间。仅降低外层演算频率会使每轮的
                 // realElapsed同比变大，每实际秒仍求解相同数量的子步。把该轮经过的
                 // 时间按分频缩小，并将同一值交给窗口插值，场景与障碍物才以相同倍速运动。
-                let realElapsedForStep = Self.performanceAdjustedElapsed(baseElapsedForStep,
-                                                                           slowDownFactor: self.slowDownFactor)
+                let realElapsedForStep = Self.scheduledStepElapsed(baseElapsedForStep,
+                    slowDownFactor: self.slowDownFactor,
+                    idleFixedStep: idleFixedStep)
 
                 // 窗口帧插值（缺陷B(1)）：`dt`用喂给世界的那一份`realElapsedForStep`而不是墙上时钟的
                 // `elapsed`——插值推进的是**世界时间**，与`world.step`看到的时间必须同一把尺子，
@@ -1076,7 +1121,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                       commands: commands, maxSubsteps: maxSubstepsForStep)
                 var world2Archive = self.world2AuthorityRequested ? lastArchive : nil
                 if let candidate = self.world2BackendCandidate,
-                   !wasStalled || !commands.isEmpty || windowsChanged || discontinuity {
+                   !wasStalled || !commands.isEmpty || windowsChanged || discontinuity || gestureTerminationFollowup {
+                    // A recovered release may have queued the original layer for the next accepted piece.
+                    // Try once, then retain the existing stalled behavior if normal physics still rejects it.
+                    gestureTerminationFollowup = false
                     switch candidate.step(realElapsed: realElapsedForStep,
                                           maxSubsteps: maxSubstepsForStep,
                                           commands: commands, obstacles: obstacles,
@@ -1100,6 +1148,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         }
                     case let .fellBack(reason):
                         NSLog("World2 frame rejected, retaining last committed state: %@", reason)
+                        if self.world2AuthorityRequested, let released = candidate.recoveredTerminationSnapshot {
+                            do {
+                                world2Archive = try candidate.archive()
+                                nextSnapshot = released
+                                gestureTerminationFollowup = true
+                            } catch {
+                                NSLog("World2 gesture release archive unavailable: %@", String(describing: error))
+                            }
+                        }
                         self.lock.lock()
                         self.world2FailureReason = reason
                         self.world2AuthorityStalled = self.world2AuthorityRequested
@@ -1147,6 +1204,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     self.pendingCommands.append(contentsOf: connectionCommands)
                     self.pendingConnectionRestoration = nil
                 }
+                self.birthWork.complete(backendPending: self.world2AuthorityRequested
+                    ? self.world2BackendCandidate?.hasPendingBirths == true : self.world.hasPendingBirths)
                 self.latestSnapshot = snapshot
                 self.latestWorld2Archive = world2Archive
                 self.allQuietFlag = quiet
@@ -1207,10 +1266,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func enqueue(_ commands: [WorldCommand]) {
-        guard !commands.isEmpty else { return }
+        enqueue(commands, startupGeneration: nil)
+    }
+
+    private func enqueue(_ commands: [WorldCommand], startupGeneration: Int?) {
+        guard !commands.isEmpty || startupGeneration != nil else { return }
         guard Thread.isMainThread else {
-            DispatchQueue.main.async { [weak self] in self?.enqueue(commands) }
+            DispatchQueue.main.async { [weak self] in self?.enqueue(commands, startupGeneration: startupGeneration) }
             return
+        }
+        if let generation = startupGeneration {
+            lock.lock()
+            let current = generation == startupTransferGeneration && startupTransferScheduled
+            lock.unlock()
+            guard current else { return }
         }
         for command in commands {
             if case let .setNextGas(species) = command { nextSpawnGas = species }
@@ -1223,6 +1292,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return command
         }
         lock.lock()
+        if let generation = startupGeneration {
+            guard generation == startupTransferGeneration && startupTransferScheduled else {
+                lock.unlock()
+                return
+            }
+            deferredStartupCommands = nil
+            startupTransferScheduled = false
+        }
         pendingCommands.append(contentsOf: effectiveCommands)
         allQuietFlag = false
         let needsPhysicsWake = quietWakeLatch.request()
@@ -1257,11 +1334,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func computeNoBalloons() -> Bool {
         lock.lock()
         defer { lock.unlock() }
-        if deferredStartupCommands != nil { return false }
-        let hasBalloons = !(latestSnapshot?.balloons.isEmpty ?? true)
-        if hasBalloons { return false }
-        let hasPendingSpawn = pendingCommands.contains(where: PowerGovernor.isSpawnCommand)
-        return !hasPendingSpawn
+        return birthWork.isEmptyWorld(hasBalloons: !(latestSnapshot?.balloons.isEmpty ?? true),
+            pendingCommands: pendingCommands, hasDeferredStartup: deferredStartupCommands != nil)
     }
 
     /// 把当前系统状态喂给`PowerGovernor`，把结论接到`powerRuntime`这一层。由通知回调
@@ -1486,6 +1560,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         latestWorld2Archive = nil
         world2AuthorityStalled = false
         deferredStartupCommands = nil
+        startupTransferGeneration += 1
+        startupTransferScheduled = false
+        birthWork = BirthWorkState()
         pendingConnectionRestoration = nil
         world = PhysicsWorld(settings: effectivePhysicsSettings,
                              rng: RandomSource(seed: UInt64(Date().timeIntervalSince1970)))
@@ -1520,6 +1597,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         syncRouterScale()
         lock.lock()
         latestObstacles = ObstacleSnapshot(timestamp: 0, displays: displays.regions, windows: [])
+        startupTransferGeneration += 1
+        startupTransferScheduled = false
+        birthWork.complete(backendPending: world2AuthorityRequested
+            ? world2BackendCandidate?.hasPendingBirths == true : world.hasPendingBirths)
         deferredStartupCommands = startupBalloonCommands()
         lock.unlock()
         worldConfiguredAt = Date()
@@ -1791,6 +1872,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .quit:
             NSApplication.shared.terminate(nil)
         }
+    }
+
+    /// Scale wall elapsed before limiting world elapsed. The four-step budget is stricter than the
+    /// former 0.1-second overload limit; idle's fixed small dt retains its existing policy.
+    static func scheduledStepElapsed(_ elapsed: Double, slowDownFactor: Int, idleFixedStep: Bool) -> Double {
+        let scaled = performanceAdjustedElapsed(elapsed, slowDownFactor: slowDownFactor)
+        return idleFixedStep ? scaled : min(scaled, 4.0 / 240.0)
     }
 
     static func performanceAdjustedElapsed(_ elapsed: Double, slowDownFactor: Int) -> Double {
@@ -2557,13 +2645,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return latestSnapshot
     }
 
+    /// Read-only native Dock geometry and AX status, using the running app's permission identity.
+    func currentDockBackgroundDiagnostics() throws -> IPCValue {
+        let data = try JSONSerialization.data(withJSONObject: tracker.currentDockDiagnostics)
+        return try JSONDecoder().decode(IPCValue.self, from: data)
+    }
+
     /// Read-only power sample for `balloonctl ping`. Does not change the governor decision.
-    func currentPowerPingFields() -> (level: String, explanation: String, displayLinkPaused: Bool) {
+    func currentPowerPingFields() -> (level: String, explanation: String, displayLinkPaused: Bool,
+                                      slowDownFactor: Int, frameStatistics: String?) {
         lock.lock()
         let level = currentPowerLevel.description
         let explanation = currentPowerExplanation
         lock.unlock()
-        return (level, explanation, displayLink?.isPaused ?? false)
+        return (level, explanation, displayLink?.isPaused ?? false, slowDownFactor,
+                statusMetricsItem?.title ?? appMetricsItem?.title)
     }
 
     func world2DiagnosticState() -> (authority: String, isolatedPreview: Bool, failure: String?) {

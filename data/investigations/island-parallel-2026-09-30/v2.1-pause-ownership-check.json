@@ -1,0 +1,40 @@
+{
+  "base_commit": "e23b6e9",
+  "production_files": [
+    {
+      "file": "Sources/BalloonSpace/AppDelegate.swift",
+      "only_saved_v21_changes": true,
+      "before_sha256": "2391d639ca7ff313b710f13a848e763d10036aaa231a5165acd65bdad99e9aff",
+      "applied_sha256": "f03fea0f64db2b599216540a77110dbd40f53f229b8635d9a04d59963e90495c"
+    },
+    {
+      "file": "Sources/BalloonSpace/IPCCommands.swift",
+      "only_saved_v21_changes": true,
+      "before_sha256": "22087e5d1a78d700a32b4fa06a6c99393e6ba013736e06ea653692436e80d79c",
+      "applied_sha256": "1fb05564d8385fbfc199d3679533f9f9be870f43315f4480112be638b8858c94"
+    },
+    {
+      "file": "Sources/BalloonSpace/World2BackendCandidate.swift",
+      "only_saved_v21_changes": true,
+      "before_sha256": "e2d139d9d030cfe4f97f4c71114a072dc7a6a4a04d12d18aa879f0ff0e1ae187",
+      "applied_sha256": "43aa8ebf6a8fe037bdcdfe275e5145aa6d0a951785a57438bb2531a1e034a9a9"
+    },
+    {
+      "file": "Sources/BalloonSpace/World2ProductSmoke.swift",
+      "only_saved_v21_changes": true,
+      "before_sha256": "e698f4bfeeded6a40e7e4ef45c571a532262e7dd4216231eaabf4ceea9a61bd5",
+      "applied_sha256": "fb0ecd54d4538bcc416a8c35d4ff54034dd77c5a3523d551969837bb248d4377"
+    },
+    {
+      "file": "packaging/Info.plist",
+      "only_saved_v21_changes": true,
+      "before_sha256": "c9b19c5ec4e6a1e35376a7031398551f6d787af23e18ef418b0836449b5b38fa",
+      "applied_sha256": "4b05e7fc3c39c31845b9ea2d66538c93683d9fff9fda7235a670d2fa851423d3"
+    }
+  ],
+  "new_test_matches_saved_patch": true,
+  "preserved_patch": "v2.1-applied-before-pause.diff",
+  "restored_five_files_exactly_to_e23b6e9": true,
+  "archived_test": "__deprecated/v2.1-pending-2026-09-30/IslandParallelProductConfigurationTests.swift",
+  "pending_future_plist": "2.0.0 build3 -> 2.1.0 build1"
+}

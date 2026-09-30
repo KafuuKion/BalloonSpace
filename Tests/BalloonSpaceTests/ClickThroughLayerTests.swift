@@ -135,11 +135,29 @@ final class ClickThroughLayerTests: XCTestCase {
         XCTAssertTrue(out.allSatisfy { $0 })
     }
 
-    func testFrontBalloonOverDockKeepsItsExistingHitPriority() {
+    func testAllBalloonLayersYieldNewClicksToVisibleAndHiddenDock() {
         let bar = NSRect(x: 300, y: 0, width: 700, height: 80)
-        let f = flags(hit: .front, world: outsideWindow, windows: [],
-                      point: NSPoint(x: 700, y: 50), dockRegions: [bar])
-        XCTAssertEqual(f[.front], false)
+        for layer in BalloonLayer.allCases {
+            for point in [NSPoint(x: 700, y: 50), NSPoint(x: 700, y: 5)] {
+                let f = flags(hit: layer, world: outsideWindow, windows: [], point: point, dockRegions: [bar])
+                XCTAssertEqual(f[.normal], true)
+                XCTAssertEqual(f[.front], true)
+                let ongoing = flags(hit: layer, world: outsideWindow, windows: [], forced: true,
+                                    point: point, dockRegions: [bar])
+                XCTAssertEqual(ongoing[.normal], false)
+                XCTAssertEqual(ongoing[.front], false)
+            }
+            for (edge, point) in [(DockGeometry.Edge.left, NSPoint(x: 5, y: 500)),
+                                  (DockGeometry.Edge.right, NSPoint(x: 1507, y: 500))] {
+                let f = flags(hit: layer, world: outsideWindow, windows: [], point: point, dockEdge: edge)
+                XCTAssertEqual(f[.normal], true)
+                XCTAssertEqual(f[.front], true)
+            }
+            let outside = flags(hit: layer, world: outsideWindow, windows: [],
+                                point: NSPoint(x: 700, y: 81), dockRegions: [bar])
+            XCTAssertEqual(outside[.normal], false)
+            XCTAssertEqual(outside[.front], false)
+        }
     }
 
     /// 只有**普通层**窗口挡得住后方层的球。`WindowObstacle.layer`是「这个窗口阻挡哪一层」，

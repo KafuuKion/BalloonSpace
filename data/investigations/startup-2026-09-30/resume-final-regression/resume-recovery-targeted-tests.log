@@ -1,0 +1,150 @@
+[0/1] Planning build
+[1/125] Testing BalloonSpaceTests.ClickThroughLayerTests/testBehindBalloonNeverTakesVisibleDockBackgroundClickEvenWhenObstacleFilterIsOff
+[2/125] Testing BalloonSpaceTests.ClickThroughLayerTests/testDockProtectionOnSecondaryScreenWithNegativeOrigin
+[3/125] Testing BalloonSpaceTests.ClickThroughLayerTests/testEmptyWindowTableDoesNotBlockCapture
+[4/125] Testing BalloonSpaceTests.ClickThroughLayerTests/testAllBalloonLayersYieldNewClicksToVisibleAndHiddenDock
+[5/125] Testing BalloonSpaceTests.ClickThroughLayerTests/testGestureInProgressStillCapturesEvenBehindAWindow
+[6/125] Testing BalloonSpaceTests.ClickThroughLayerTests/testFrontAndNormalLayerBalloonsAreUnaffectedByWindows
+[7/125] Testing BalloonSpaceTests.ClickThroughLayerTests/testBehindLayerBalloonOutsideAnyWindowStillCaptures
+[8/125] Testing BalloonSpaceTests.ClickThroughLayerTests/testBehindLayerBalloonUnderWindowKeepsAllSurfacesTransparent
+[9/125] Testing BalloonSpaceTests.ClickThroughLayerTests/testDockProtectionRetainsAnAlreadyStartedGesture
+[10/125] Testing BalloonSpaceTests.ClickThroughLayerTests/testLeftAndRightDockTriggerEdges
+[11/125] Testing BalloonSpaceTests.DockGeometryTests/testHiddenOrUnrelatedDockWindowsAreNotObstacles
+[12/125] Testing BalloonSpaceTests.ClickThroughLayerTests/testNonNormalLayerWindowDoesNotBlockCapture
+[13/125] Testing BalloonSpaceTests.ClickThroughLayerTests/testTopmostPrefersFrontLayerAtTheSamePoint
+[14/125] Testing BalloonSpaceTests.ClickThroughLayerTests/testHiddenDockTriggerEdgeStillPassesThrough
+[15/125] Testing BalloonSpaceTests.DockGeometryTests/testFullScreenAppFilterPreservesConfirmedDockBarFromFullScreenContainer
+[16/125] Testing BalloonSpaceTests.ClickThroughLayerTests/testNoBalloonUnderCursorKeepsEverythingTransparent
+[17/125] Testing BalloonSpaceTests.ClickThroughLayerTests/testSurfaceOnAnotherScreenStaysTransparent
+[18/125] Testing BalloonSpaceTests.DockGeometryTests/testInvalidGeometryIsIgnored
+[19/125] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXBindingRejectsAmbiguousCGIDsAndNonDockContainerNames
+[20/125] Testing BalloonSpaceTests.DockGeometryTests/testNoScreenOrHiddenSliverDoesNotInventBackground
+[21/125] Testing BalloonSpaceTests.DockGeometryTests/testNativeCGDockCoordinatesConvertForNegativeAndUpperScreens
+[22/125] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXListCanBindVisiblePartOnNegativeCoordinateDisplay
+[23/125] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXCacheCannotCreateHiddenOrUnownedDockObstacle
+[24/125] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXListRejectsClippedVisibleBackgroundWithoutOneContainingCGContainer
+[25/125] Testing BalloonSpaceTests.DockGeometryTests/testSlidingBackgroundUsesOnlyVisiblePartOfNativeRect
+[26/125] Testing BalloonSpaceTests.DockGeometryTests/testTriggerBandsFollowEachScreenAndEdge
+[27/125] Testing BalloonSpaceTests.DockGeometryTests/testSideBackgroundsAndNativeCoordinates
+[28/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testEnvironmentPressureMediumAndGravityUseTheWorldTransition
+[29/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testConfirmedWindowRemovalDisconnectsOnlyThatBandAfterDeferredSubstep
+[30/125] Testing BalloonSpaceTests.DockGeometryTests/testVisibleBottomBackgroundMatchesCorrectScreen
+[31/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testExistingBalloonAccumulatesSelectedGasesAndDeflatesProportionally
+[32/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testExperimentalIslandCommitKeepsRealRoundSnapshotReadableDuringWindowIngress
+[33/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testExplicitLayerWhileGrabbedCancelsTemporaryLayerRestoration
+[34/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testExplicitConnectionCommandsReadCommittedEndpointsAndSharedNode
+[35/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testExperimentalIslandCommitOptInAdvancesARealRoundWhileDefaultRemainsOff
+[36/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testFixedSubstepRemainderCarriesOnlyFractionalTime
+[37/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testFiniteCursorInputsMatchUniformInflationFramesExactly
+[38/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testI1MetadataCommandsAreAtomicAndSelectionSurvivesBodyCompaction
+[39/125] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXBindingRejectsDistinctListBackgroundsForOneCGID
+[40/125] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXListBindsClippedVisibleBackgroundAcrossSizesAndEdges
+[41/125] Testing BalloonSpaceTests.DockGeometryTests/testNativeAXListFrameUsesRealOnscreenCGContainerIDInsteadOfFullScreenBounds
+[42/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testInflateHoldRejectionAndRemovalKeepTheGestureAtomic
+[43/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testManualOnceLayerReturnsWhenRetreatIsDisabled
+[44/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testInflateHoldUsesActualAdvancedTimeAndOneStableID
+[45/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testExperimentalIslandCommitKeepsSqueezedRealRoundSnapshotReadable
+[46/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testInvalidGrabBatchKeepsOriginalLayerAndDoesNotLeavePromotionRecord
+[47/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testInitiallyOverlappingBodiesAreExcludedAcrossLayers
+[48/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testLegacyFrameDisplacementMetadataUpdatesWithoutChangingWorldFrames
+[49/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testN2DiscontinuityAndPauseResumeReinsertAtCommittedBoundary
+[50/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testMixedGasRestoreKeepsMinorityAndFutureInflationSelection
+[51/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testN2WindowIDsSurviveRemovalCompactionAndStreaming
+[52/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testN3DisplayWallsUseCommittedFramesAndBoundaryMode
+[53/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testN3RemovingBodySurvivesUntilOutsideEveryDisplay
+[54/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testN3SoftDragTemporarilyExcludesDisplayWalls
+[55/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testN1BirthQueueRemovalCompactionAndStableIDs
+[56/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testHeldInflationUsesCurrentSelectionOnAnExistingBalloon
+[57/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testFrameTimeScalePauseAndInvalidMutationBatchAreAtomic
+[58/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testGlobalSoftnessAppliesToExistingAndNewWorld2Bodies
+[59/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testN4FrameDiagnosticsUseCommittedStepAndDefaultToZeroWithoutAWorldStep
+[60/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testN4GasAndPressureInputWorkPartitionByBody
+[61/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testN5ProductReadingsSurviveDisabledSegmentDiagnostics
+[62/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testN4VariableMassRowsPartitionUniformAndPerParticlePaths
+[63/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testPerBodyGasRejectionIsAtomicForUnknownCursorAndRemovingIDs
+[64/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testPerBodyGasCommandsUseStableIDsAndCommittedGas
+[65/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testNormalLayerGrabCommandsCommitAndRelease
+[66/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testNearSameLayerBodiesProduceCrossContactRows
+[67/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testNeckPreferencesKeepBirthDefaultAcrossSettingsRestoreAndResizeWithoutPhysicalMapping
+[68/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testQ22HalfBoxGridFindsNarrowClearCornerAfterRandomAttempts
+[69/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testQ22DisplayBirthAvoidsNormalWindowsAndIsReproducible
+[70/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testQ22FallbackUsesMinimumOverlapWhenNoWindowFreeCenterExists
+[71/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testQ73WorldReplacementPreservesScheduledGasAndPerParticleMassPath
+[72/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testQ73PhysicalSizeKeepsCentroidVelocityAndStandardGasRatio
+[73/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testRenderSnapshotReadsPhysicalStretchRegionNozzleGasAndLayer
+[74/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testRetreatedGrabPromotesFrontMovesAndRestoresBehindWithoutExplicitLayer
+[75/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testRestoreCommandPreservesLegacyGasSizeAndNextGasSelection
+[76/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testSeparatedSameLayerPairAdmitsAndLayerSwitchChangesFilter
+[77/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testSetGasAndSetNextGasUseStableIDsAndFutureBirths
+[78/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testRuntimeGravityAndGasSettingsReachTheCommittedWorld
+[79/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testWindowBandKeepsStableIdentityThroughCompactionAndTrackingGap
+[80/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testTerminationOnlyRejectsNonEndsAndRollsBackValidatorFailure
+[81/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testSpeciesValidationAndFailedBatchDoNotChangeNextBirthGas
+[82/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testSurfaceCursorPullRequiresCurrentGrabAndRejectsInvalidCommandsAtomically
+[83/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testTerminationOnlyPreservesQueuedBirthsRemainderAndGasUntilNormalStep
+[84/125] Testing BalloonSpaceTests.InputRouterTests/testBackgroundClickWithoutSelectionSendsNothing
+[85/125] Testing BalloonSpaceTests.InputRouterTests/testLeftClickDuringMarqueeStillHidesTheRect
+[86/125] Testing BalloonSpaceTests.InputRouterTests/testLeftClickOnSelectedBalloonKeepsSelection
+[87/125] Testing BalloonSpaceTests.InputRouterTests/testBackgroundClickIgnoredOnBalloonOrDuringGesture
+[88/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testZeroTimeStartupAndManualRetreatGrabKeepPromotionAtFirstPiece
+[89/125] Testing BalloonSpaceTests.InputRouterTests/testBackgroundClickClearsSelection
+[90/125] Testing BalloonSpaceTests.InputRouterTests/testLeftClickOnUnselectedBalloonClearsSelection
+[91/125] Testing BalloonSpaceTests.InputRouterTests/testLeftClickPathIsUnchanged
+[92/125] Testing BalloonSpaceTests.InputRouterTests/testRightClickNeverClearsSelection
+[93/125] Testing BalloonSpaceTests.InputRouterTests/testNewRightPressEndsPreviousLeftWorldHoldBeforeOpeningMenu
+[94/125] Testing BalloonSpaceTests.InputRouterTests/testReconcileHidesAnOrphanedRect
+[95/125] Testing BalloonSpaceTests.InputRouterTests/testRightDragFromBalloonBecomesMarquee
+[96/125] Testing BalloonSpaceTests.InputRouterTests/testRightClickWithoutDragOpensMenu
+[97/125] Testing BalloonSpaceTests.InputRouterTests/testRightClickOnRetreatedBalloonDoesNotSendGrabBegin
+[98/125] Testing BalloonSpaceTests.InputRouterTests/testRightPressOnSelectedBalloonKeepsTheWholeSelection
+[99/125] Testing BalloonSpaceTests.InputRouterTests/testRightDragStillBecomesMarqueeAfterTheImmediateSelection
+[100/125] Testing BalloonSpaceTests.InputRouterTests/testStaleMenuCloseDoesNotKillTheNextMarquee
+[101/125] Testing BalloonSpaceTests.InputRouterTests/testRightPressWithNothingSelectedStillSelects
+[102/125] Testing BalloonSpaceTests.InputRouterTests/testRightPressOnUnselectedBalloonSelectsItImmediately
+[103/125] Testing BalloonSpaceTests.World2BackendCandidateTests/testCandidateRejectsUnsupportedConnectionWithoutSkippingIt
+[104/125] Testing BalloonWorld2Tests.FixedSceneFrameTests/testPerBodyGasTargetsAndQ24AutoUntie
+[105/125] Testing BalloonSpaceTests.World2BackendCandidateTests/testCandidateBirthGrabDisplayAndTruthfulArchive
+[106/125] Testing BalloonSpaceTests.World2BackendCandidateTests/testActualRouterSurfaceSequenceUsesOneCursorPullAnchorWithoutRejection
+[107/125] Testing BalloonSpaceTests.World2BackendCandidateTests/testCandidateDefersEarlyGasSelectionAndRecoversFromDuplicateStartupRestore
+[108/125] Testing BalloonSpaceTests.World2BackendCandidateTests/testCandidateConsumesFrameCommandsAndAdmitsSafeDisplay
+[109/125] Testing BalloonSpaceTests.World2BackendCandidateTests/testCandidateRestoresMixedGasAfterFirstWindowTableWithoutDuplicatingStartupBalloon
+[110/125] Testing BalloonSpaceTests.World2BackendCandidateTests/testCandidateStopsAtomicallyWhenSnapshotReadbackFails
+[111/125] Testing BalloonSpaceTests.World2BackendCandidateTests/testCandidateSnapshotReportsBalloonIDsMixedGasRetreatAndConnection
+[112/125] Testing BalloonSpaceTests.World2BackendCandidateTests/testCandidateRestoredBehindArchiveGrabsMovesReleasesAndArchivesWithoutFallback
+[113/125] Testing BalloonSpaceTests.World2BackendCandidateTests/testExperimentalSeedDeferralRequiresAuthority
+[114/125] Testing BalloonSpaceTests.World2BackendCandidateTests/testExternalArchiveWorld2ReadbackWhenRequested
+[115/125] Testing BalloonSpaceTests.World2BackendCandidateTests/testInteractiveLaunchAcceptsWorld2ExperimentsAndRejectsUnknownFlags
+[116/125] Testing BalloonSpaceTests.World2BackendCandidateTests/testCandidateStopsOnlyWhenCrowdedBirthNeedsRecovery
+[117/125] Testing BalloonSpaceTests.World2BackendCandidateTests/testExperimentalConnectionArgumentRestoresConnectedStartupArchiveAndCandidateCommands
+[118/125] Testing BalloonSpaceTests.InputRouterTests/testTinyJitterStillOpensMenu
+[119/125] Testing BalloonCoreTests.SqueezeReleaseThresholdTests/testRetreatedBalloonReturnsOnlyAfterTheWindowStopsPressingIt
+[120/125] Testing BalloonCoreTests.SqueezeReleaseThresholdTests/testSqueezeReleaseUsesItsOwnThresholdNotTheCrushOne
+[121/125] Testing BalloonSpaceTests.World2BackendCandidateTests/testRoundBunnyProductFrameCostBreakdown
+[122/125] Testing BalloonSpaceTests.World2BackendCandidateTests/testIsolatedPreviewRoundAndBunnyPublishACompleteFrame
+[123/125] Testing BalloonSpaceTests.World2BackendCandidateTests/testRejectedReleaseRecoversOnlyEndsWithoutBirthReplayAndKeepsFailureUntilNormalFrame
+[124/125] Testing BalloonSpaceTests.World2BackendCandidateTests/testIsolatedPreviewCrowdedWindowDoesNotEjectBunny
+[125/125] Testing BalloonSpaceTests.World2BackendCandidateTests/testIsolatedPreviewBunnyRemainsInsideAppSizedDisplay
+Test Suite 'Selected tests' started at 2026-09-30 19:32:40.517.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-30 19:32:40.519.
+Test Suite 'DockGeometryTests' started at 2026-09-30 19:32:40.519.
+Test Case '-[BalloonSpaceTests.DockGeometryTests testNativeAXListBindsClippedVisibleBackgroundAcrossSizesAndEdges]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/DockGeometryTests.swift:132: error: -[BalloonSpaceTests.DockGeometryTests testNativeAXListBindsClippedVisibleBackgroundAcrossSizesAndEdges] : XCTAssertEqual failed: ("[100: (0.0, 96.0, 44.0, 520.0)]") is not equal to ("[101: (0.0, 96.0, 44.0, 520.0)]") - screen=(0.0, 0.0, 1000.0, 800.0) edge=left
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/DockGeometryTests.swift:132: error: -[BalloonSpaceTests.DockGeometryTests testNativeAXListBindsClippedVisibleBackgroundAcrossSizesAndEdges] : XCTAssertEqual failed: ("[100: (956.0, 96.0, 44.0, 520.0)]") is not equal to ("[102: (956.0, 96.0, 44.0, 520.0)]") - screen=(0.0, 0.0, 1000.0, 800.0) edge=right
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/DockGeometryTests.swift:132: error: -[BalloonSpaceTests.DockGeometryTests testNativeAXListBindsClippedVisibleBackgroundAcrossSizesAndEdges] : XCTAssertEqual failed: ("[103: (0.0, 9.82000000000005, 1512.0, 58.91999999999999)]") is not equal to ("[103: (0.0, 9.82, 1512.0, 58.919999999999995)]") - screen=(0.0, 0.0, 1512.0, 982.0) edge=bottom
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/DockGeometryTests.swift:132: error: -[BalloonSpaceTests.DockGeometryTests testNativeAXListBindsClippedVisibleBackgroundAcrossSizesAndEdges] : XCTAssertEqual failed: ("[103: (0.0, 117.84000000000003, 71.08, 638.3000000000001)]") is not equal to ("[104: (0.0, 117.83999999999999, 71.08, 638.3000000000001)]") - screen=(0.0, 0.0, 1512.0, 982.0) edge=left
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/DockGeometryTests.swift:132: error: -[BalloonSpaceTests.DockGeometryTests testNativeAXListBindsClippedVisibleBackgroundAcrossSizesAndEdges] : XCTAssertEqual failed: ("[103: (1440.92, 117.84000000000003, 71.07999999999993, 638.3000000000001)]") is not equal to ("[105: (1440.92, 117.83999999999999, 71.07999999999993, 638.3000000000001)]") - screen=(0.0, 0.0, 1512.0, 982.0) edge=right
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/DockGeometryTests.swift:132: error: -[BalloonSpaceTests.DockGeometryTests testNativeAXListBindsClippedVisibleBackgroundAcrossSizesAndEdges] : XCTAssertEqual failed: ("[106: (0.0, 11.11999999999989, 1710.0, 66.72)]") is not equal to ("[106: (0.0, 11.120000000000001, 1710.0, 66.72)]") - screen=(0.0, 0.0, 1710.0, 1112.0) edge=bottom
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/DockGeometryTests.swift:132: error: -[BalloonSpaceTests.DockGeometryTests testNativeAXListBindsClippedVisibleBackgroundAcrossSizesAndEdges] : XCTAssertEqual failed: ("[106: (0.0, 133.43999999999994, 80.35999999999999, 722.8000000000001)]") is not equal to ("[107: (0.0, 133.44, 80.35999999999999, 722.8)]") - screen=(0.0, 0.0, 1710.0, 1112.0) edge=left
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/DockGeometryTests.swift:132: error: -[BalloonSpaceTests.DockGeometryTests testNativeAXListBindsClippedVisibleBackgroundAcrossSizesAndEdges] : XCTAssertEqual failed: ("[106: (1629.64, 133.43999999999994, 80.3599999999999, 722.8000000000001)]") is not equal to ("[108: (1629.64, 133.44, 80.3599999999999, 722.8)]") - screen=(0.0, 0.0, 1710.0, 1112.0) edge=right
+Test Case '-[BalloonSpaceTests.DockGeometryTests testNativeAXListBindsClippedVisibleBackgroundAcrossSizesAndEdges]' failed (0.417 seconds).
+Test Suite 'DockGeometryTests' failed at 2026-09-30 19:32:40.936.
+	 Executed 1 test, with 8 failures (0 unexpected) in 0.417 (0.418) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' failed at 2026-09-30 19:32:40.937.
+	 Executed 1 test, with 8 failures (0 unexpected) in 0.417 (0.418) seconds
+Test Suite 'Selected tests' failed at 2026-09-30 19:32:40.937.
+	 Executed 1 test, with 8 failures (0 unexpected) in 0.417 (0.419) seconds
+
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

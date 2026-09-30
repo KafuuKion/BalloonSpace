@@ -161,6 +161,10 @@ struct ColorValueField: View {
 struct BalloonSettingsTab: View {
     @ObservedObject var model: SettingsModel
 
+    private var legacySurfaceControlsAvailable: Bool {
+        ProcessInfo.processInfo.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument)
+    }
+
     var body: some View {
         Form {
             // 子项6：这两个按钮移到面板最开头（需求方2026-09-17）
@@ -323,11 +327,14 @@ struct BalloonSettingsTab: View {
                 }
             }
             Section(L("按压与拉扯")) {
-                Picker(L("球皮手势"), selection: $model.settings.surfaceGestureStyle) {
+                Picker(L("球皮手势"), selection: legacySurfaceControlsAvailable ? $model.settings.surfaceGestureStyle : .constant(.cursorPull)) {
                     Text(L("拉扯光标处的球皮")).tag(SurfaceGestureStyle.cursorPull)
                     Text(L("沿法向按压或拉扯")).tag(SurfaceGestureStyle.normalPress)
                 }
-                Text(model.settings.surfaceGestureStyle == .cursorPull
+                .disabled(!legacySurfaceControlsAvailable)
+                Text(!legacySurfaceControlsAvailable
+                     ? L("当前按光标拉动球皮，法向按压与力度调整暂不可用。")
+                     : model.settings.surfaceGestureStyle == .cursorPull
                      ? L("抓住按下时压住的那片球皮，之后鼠标移动就是把它拉向光标；往球里推是按压、往外拉是拉扯，不用再按shift。")
                      : L("力沿受力面法向，按住shift在向内按压与向外拉扯之间切换；受力面随光标移动重新选取。"))
                     .font(.callout).foregroundStyle(.secondary)
@@ -335,20 +342,22 @@ struct BalloonSettingsTab: View {
                     Toggle(L("拖移过程中允许气球旋转"), isOn: $model.settings.allowRotationWhileMoving)
                     Toggle(L("抓取时允许气球自转"), isOn: $model.settings.allowSpinWhileGrabbed)
                 }
-                SliderWithField(title: L("按压力度"), value: $model.settings.surfaceForceNewtons, range: 0...20, suffix: "N")
-                SliderWithField(title: L("加力键倍率"), value: $model.settings.surfaceForceBoostMultiplier, range: 1...5, suffix: L("倍"))
-                SliderWithField(title: L("受力面宽度"), value: $model.settings.surfaceForcePatchWidthMM, range: 1...500, suffix: "mm")
-                SliderWithField(title: L("力度斜坡时长"), value: $model.settings.surfaceForceRampSeconds, range: 0...5, suffix: L("秒"))
-                SliderWithField(title: L("最大内陷比例"), value: $model.settings.surfaceForceMaxDepthFraction, range: 0.05...0.9)
+                SliderWithField(title: L("按压力度"), value: $model.settings.surfaceForceNewtons, range: 0...20, suffix: "N", enabled: legacySurfaceControlsAvailable)
+                SliderWithField(title: L("加力键倍率"), value: $model.settings.surfaceForceBoostMultiplier, range: 1...5, suffix: L("倍"), enabled: legacySurfaceControlsAvailable)
+                SliderWithField(title: L("受力面宽度"), value: $model.settings.surfaceForcePatchWidthMM, range: 1...500, suffix: "mm", enabled: legacySurfaceControlsAvailable)
+                SliderWithField(title: L("力度斜坡时长"), value: $model.settings.surfaceForceRampSeconds, range: 0...5, suffix: L("秒"), enabled: legacySurfaceControlsAvailable)
+                SliderWithField(title: L("最大内陷比例"), value: $model.settings.surfaceForceMaxDepthFraction, range: 0.05...0.9, enabled: legacySurfaceControlsAvailable)
                 SectionResetButton(model: model) { d, s in
-                    s.surfaceGestureStyle = d.surfaceGestureStyle
                     s.allowRotationWhileMoving = d.allowRotationWhileMoving
                     s.allowSpinWhileGrabbed = d.allowSpinWhileGrabbed
-                    s.surfaceForceNewtons = d.surfaceForceNewtons
-                    s.surfaceForceBoostMultiplier = d.surfaceForceBoostMultiplier
-                    s.surfaceForcePatchWidthMM = d.surfaceForcePatchWidthMM
-                    s.surfaceForceRampSeconds = d.surfaceForceRampSeconds
-                    s.surfaceForceMaxDepthFraction = d.surfaceForceMaxDepthFraction
+                    if legacySurfaceControlsAvailable {
+                        s.surfaceGestureStyle = d.surfaceGestureStyle
+                        s.surfaceForceNewtons = d.surfaceForceNewtons
+                        s.surfaceForceBoostMultiplier = d.surfaceForceBoostMultiplier
+                        s.surfaceForcePatchWidthMM = d.surfaceForcePatchWidthMM
+                        s.surfaceForceRampSeconds = d.surfaceForceRampSeconds
+                        s.surfaceForceMaxDepthFraction = d.surfaceForceMaxDepthFraction
+                    }
                 }
             }
             Section(L("鼠标修饰键")) {

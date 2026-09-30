@@ -1,0 +1,30 @@
+{
+  "utc": "2026-09-30T09:48:18.374048+00:00",
+  "head": "e23b6e9e192cff345c75095b85f8264e9b0ba6c7",
+  "branch": "codex/v2-c2-g-integration-2026-09-27",
+  "production_frozen": true,
+  "build3_packaged": false,
+  "new_ax_sampler_compiled": false,
+  "remaining_work": "docs/handoff/pause-checkpoint-2026-09-30.md",
+  "tracked_file_sha256": {
+    "PROJECT_MAP.md": "59077792737be0a0c24a2221d739b257c216631ea4453517415a12777814b379",
+    "PROJECT_STATUS.md": "140a0152cd9a66c2a0947628ff7f75b879448f36a928119514d3e730b314b756",
+    "Sources/BalloonSpace/LayerManager.swift": "8c06541ed5c2345fb9864d02299258b929d50b3cb3c87d805de30d2b7ba375db",
+    "Sources/BalloonSpace/WindowTracker.swift": "454a9db0d5de3aedaf04657cf756bd36cc03794f1f0e5ae2b1fe5ba82b26629f",
+    "Sources/BalloonWorld2/World.swift": "b35c3ce9bc2419e06469231cd89db2e770d18116edcab56191e59c7638a29e6e",
+    "Sources/BalloonWorld2/World2FixedScene.swift": "e55badc366efd6247e60b3d6b3aad13c8edc2b14a025dd38454d6a2cb966310b",
+    "Tests/BalloonSpaceTests/ClickThroughLayerTests.swift": "14c3bf25432894451cd3fc77ffb31014590930f0154f9f87e58bc214141572ef",
+    "Tests/BalloonSpaceTests/DockGeometryTests.swift": "d5ca2ec9e9a0d9d4e1ae18799c184da275a420e31e3f8d5d7ee8906e26d518e6",
+    "Tests/BalloonSpaceTests/World2BackendCandidateTests.swift": "447af257486188c89a434f3ee1bcb99f5165df4d55839d07ea596eac527dc673",
+    "Tests/BalloonWorld2Tests/FixedSceneFrameTests.swift": "0b688002a70bc68ee548e8da459f96cde69e014c3beef50855293c45dd4af108",
+    "data/investigations/dock-2026-09-30/README.md": "83f69ed081e277a825792b6e4afe7c340f920a12aad42174a8e4d4c7254e5281",
+    "data/investigations/island-parallel-2026-09-30/prepare-v2.1-enable-patch.py": "9f6c957df14cba8dffb43a3a175d63616d160ab81fc8961b8db5decb5cc48be3",
+    "data/investigations/island-parallel-2026-09-30/v2.1-enable-plan.md": "dec9882eb70c899131d87961538b5e08b01bd509b3bab275b6b07b3059214c77",
+    "data/investigations/island-parallel-2026-09-30/v2.1-enable-preflight.json": "aae420d5aa43960f243074476e346e8de00cb3e3d59cc75040fb693fd905812c",
+    "data/investigations/island-parallel-2026-09-30/v2.1-enable.diff": "aa20e8d7d250f53b3fe3cd5f8abfcd61ba91ebd4ba35a2cf579394147b322f6f",
+    "data/investigations/rehaul-2026-09/behavior-prototype/World.swift": "b35c3ce9bc2419e06469231cd89db2e770d18116edcab56191e59c7638a29e6e",
+    "docs/handoff/codex-session-2026-09-30.md": "b6c19c8d92532d78ea32652c6643d40fc4daf2c82e29a17a712d3e807010f036",
+    "packaging/Info.plist": "e5938a76fe1c079edd0d7badd770ca0dad0db4598a9f9531eff4b892ac4ee790"
+  },
+  "old_n4_logs_staged": false
+}

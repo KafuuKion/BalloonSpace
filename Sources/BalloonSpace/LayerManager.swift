@@ -376,7 +376,7 @@ final class LayerManager {
     ///
     /// **改后**：命中的是后方层的球、且光标点又落在某个普通层窗口里时，这条「因为有球」的理由
     /// 不成立——三张表面全部保持穿透，点击原样落到窗口上。判据只否决这一条理由：
-    /// - 前层／普通层的球不受影响（它们本来就画在窗口之上，点它们天经地义）；
+    /// - 普通窗口上方的前层／普通层气球仍可交互；Dock栏体及触发边缘独立优先于所有层的新点击；
     /// - 同一点若前层也有球，`topmost`先返回前层那只，以球为准（需求方口径「同一点前层有球以球为准」）；
     /// - 手势进行中／右键菜单开着／「连接」拾取模式一律照收（`capturesRegardlessOfHit`），
     ///   否则一个已经开始的拖动会在球跑到窗口后面的那一刻丢掉后续事件。
@@ -395,10 +395,12 @@ final class LayerManager {
                                   dockRegions: [NSRect] = [],
                                   dockEdge: DockGeometry.Edge = .bottom) -> [Bool] {
         var capture = capturesRegardlessOfHit || hitLayer != nil
-        if !capturesRegardlessOfHit, hitLayer == .behind {
+        if !capturesRegardlessOfHit {
             let screenFrames = surfaces.map(\.probeScreenFrame)
             let protectedRegions = dockRegions + DockGeometry.triggerRects(screens: screenFrames, edge: dockEdge)
             if protectedRegions.contains(where: { $0.contains(screenPoint) }) { capture = false }
+        }
+        if !capturesRegardlessOfHit, hitLayer == .behind {
             // 只有普通层窗口才挡得住后方层的球（`WindowObstacle.layer`就是"这个窗口阻挡哪一层"）。
             let covered = windows.contains { $0.layer == .normal && $0.frame.contains(worldPoint) }
             if covered { capture = false }

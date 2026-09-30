@@ -1,0 +1,2 @@
+1243132e07b661e11010402f37b1d873684722b01c3c307cf0de0b91cec86cc2  data/investigations/startup-2026-09-30/resume-regression/tracked-worktree-at-start.diff
+7380e764591789bafd0c316da5227aaad1c77753187f8aadff725ad6830be476  data/investigations/startup-2026-09-30/resume-regression/tracked-worktree-at-end.diff

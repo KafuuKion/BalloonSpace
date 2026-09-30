@@ -176,6 +176,18 @@ final class InputRouter {
 
     func mouseDown(at screenPoint: NSPoint, modifiers: NSEvent.ModifierFlags, rightButton: Bool) {
         if interceptClick(screenPoint) { return }
+        // A new press replaces the UI gesture. End its world-side hold before replacing ownership.
+        if let previous = gesture {
+            switch previous.kind {
+            case .grab where !previous.pendingMenu && !menuOpen:
+                send(previous.puffDeflate != nil ? [.inflateHoldEnd, .grabEnd] : [.grabEnd])
+                endGesture()
+            case .surfaceForce:
+                send([.surfaceForceEnd, .grabEnd])
+                endGesture()
+            default: break
+            }
+        }
         let world = toWorld(screenPoint)
         guard let id = balloon(at: screenPoint) else {
             if rightButton {
@@ -260,6 +272,8 @@ final class InputRouter {
                                      width: abs(world.x - g.startWorld.x), height: abs(world.y - g.startWorld.y)))
                 return
             }
+            // Decision 182: a pending right menu never began a world grab, including tiny mouse movement.
+            return
         }
         gesture = g
         switch g.kind {

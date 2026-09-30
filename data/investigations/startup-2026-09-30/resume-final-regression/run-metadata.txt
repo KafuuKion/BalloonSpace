@@ -1,0 +1,15 @@
+start_utc=2026-09-30T11:54:39Z
+head=e23b6e9e192cff345c75095b85f8264e9b0ba6c7
+fa25bcd7c8792713ba0f54785def4886f42132d274d2531f1e3e4c8d46545ebb  ~/Documents/Dev/BalloonSpace/data/investigations/startup-2026-09-30/resume-final-regression/tracked-worktree-at-start.diff
+flags=BALLOON_SLOW_TESTS=1 VECLIB_MAXIMUM_THREADS=1; release; skip-build; disable-sandbox
+parallel_workers=9
+parallel_exclusions=DisplayRebuildTests ClickFlickerTests SameFrameSkipTests VerticalDualDisplayTests RenderSurfaceTests FrameLoopProbeTests
+serial_filter=DisplayRebuildTests|ClickFlickerTests|SameFrameSkipTests|VerticalDualDisplayTests|RenderSurfaceTests|FrameLoopProbeTests
+parallel_start_utc=2026-09-30T11:54:40Z
+parallel_exit=0
+parallel_end_utc=2026-09-30T11:55:34Z
+serial_start_utc=2026-09-30T11:55:34Z
+serial_exit=0
+serial_end_utc=2026-09-30T11:55:40Z
+overall_exit=0
+run_end_utc=2026-09-30T11:55:40Z

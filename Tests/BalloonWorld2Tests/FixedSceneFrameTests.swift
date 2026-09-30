@@ -599,7 +599,7 @@ final class FixedSceneFrameTests: XCTestCase {
                        "Reusing a window ID must not resurrect a closed connection")
     }
 
-    func testNormalLayerGrabCommandsCommitAndRejectedRetreatedGrabIsAtomic() throws {
+    func testNormalLayerGrabCommandsCommitAndRelease() throws {
         let asset = try roundAsset()
         var settings = PhysicsSettings()
         settings.gravity = 0
@@ -615,15 +615,189 @@ final class FixedSceneFrameTests: XCTestCase {
         XCTAssertEqual(moved.worldTime, 1.0 / 240.0, accuracy: 1e-12)
         let released = try scene.step(realElapsed: 0, commands: [.grabEnd])
         XCTAssertFalse(released.bodies[0].isGrabbed)
-        _ = try scene.step(realElapsed: 0, commands: [.setLayer(ids: [7], layer: .behind)])
-        let behind = try scene.step(realElapsed: 1.0 / 240.0)
-        XCTAssertEqual(behind.bodies[0].layer, .behind)
-        XCTAssertThrowsError(try scene.step(realElapsed: 1.0 / 240.0,
-                                            commands: [.grabBegin(id: 7, worldPoint: point)]))
-        let afterRejection = scene.snapshot()
-        XCTAssertEqual(afterRejection.tick, behind.tick)
-        XCTAssertEqual(afterRejection.worldTime, behind.worldTime)
-        XCTAssertEqual(afterRejection.bodies, behind.bodies)
+    }
+
+    private func retreatedGrabScene() throws -> World2FixedScene {
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let window = WindowObstacle(id: 10, frame: BoardRect(x: -2, y: -2, width: 4, height: 4))
+        let scene = try World2FixedScene(bodies: [.init(id: 7, asset: roundAsset(), layer: .behind)],
+                                        settings: settings, obstacles: ObstacleSnapshot(windows: [window]))
+        _ = try scene.step(realElapsed: 1.0 / 240,
+                           commands: [.setLayer(ids: [7], layer: .behind, sticky: false)])
+        XCTAssertEqual(scene.snapshot().bodies[0].layer, .behind)
+        return scene
+    }
+
+    func testRetreatedGrabPromotesFrontMovesAndRestoresBehindWithoutExplicitLayer() throws {
+        let scene = try retreatedGrabScene()
+        let initial = scene.snapshot().bodies[0]
+        let point = try XCTUnwrap(initial.boundaryPositions.first)
+        let grabbed = try scene.step(realElapsed: 1.0 / 240,
+                                     commands: [.grabBegin(id: 7, worldPoint: point)])
+        XCTAssertEqual(grabbed.bodies[0].layer, .front)
+        XCTAssertFalse(grabbed.bodies[0].layerIsExplicit)
+        XCTAssertTrue(grabbed.bodies[0].isGrabbed)
+        XCTAssertTrue(try XCTUnwrap(scene.renderSnapshotBalloons().first).isGrabbed)
+        var moved = grabbed
+        for _ in 0..<8 {
+            moved = try scene.step(realElapsed: 1.0 / 240,
+                                   commands: [.grabMove(worldPoint: Vector2(x: point.x + 0.01, y: point.y))])
+        }
+        XCTAssertEqual(moved.bodies[0].layer, .front)
+        XCTAssertTrue(moved.bodies[0].isGrabbed)
+        XCTAssertEqual(moved.sleepingBodyCount, 0)
+        XCTAssertNotEqual(moved.bodies[0].boundaryPositions, grabbed.bodies[0].boundaryPositions)
+        let ended = try scene.step(realElapsed: 1.0 / 240, commands: [.grabEnd])
+        XCTAssertEqual(ended.bodies[0].layer, .behind)
+        XCTAssertFalse(ended.bodies[0].layerIsExplicit)
+        XCTAssertFalse(ended.bodies[0].isGrabbed)
+    }
+
+    func testZeroTimeStartupAndManualRetreatGrabKeepPromotionAtFirstPiece() throws {
+        let asset = try roundAsset()
+        for restored in [false, true] {
+            var settings = PhysicsSettings()
+            settings.gravity = 0
+            let gas: World2FixedScene.InitialBody.RestoredGas? = restored
+                ? .init(fillRatio: 1, components: [.init(speciesID: "air", moleFraction: 1)], tied: true,
+                        autoInflating: false, autoInflateSpeciesID: "air", birthScale: 1, sizeMultiplier: 1) : nil
+            let window = WindowObstacle(id: 10, frame: BoardRect(x: -2, y: -2, width: 4, height: 4))
+            let scene = try World2FixedScene(bodies: [.init(id: 7, asset: asset, layer: .behind, restoredGas: gas)],
+                                            settings: settings, obstacles: ObstacleSnapshot(windows: [window]))
+            let point = try XCTUnwrap(scene.snapshot().bodies[0].boundaryPositions.first)
+            let commands: [WorldCommand] = (restored ? [] : [.setLayer(ids: [7], layer: .behind, sticky: false)])
+                + [.grabBegin(id: 7, worldPoint: point)]
+            let queued = try scene.step(realElapsed: 0, commands: commands)
+            XCTAssertTrue(queued.bodies[0].isGrabbed)
+            let firstPiece = try scene.step(realElapsed: 1.0 / 240,
+                commands: [.grabMove(worldPoint: Vector2(x: point.x + 0.002, y: point.y))])
+            XCTAssertEqual(firstPiece.bodies[0].layer, .front)
+            XCTAssertFalse(firstPiece.bodies[0].layerIsExplicit)
+            XCTAssertTrue(firstPiece.bodies[0].isGrabbed)
+            _ = try scene.step(realElapsed: 0, commands: [.grabEnd])
+            let released = try scene.step(realElapsed: 1.0 / 240)
+            XCTAssertEqual(released.bodies[0].layer, .behind)
+            XCTAssertFalse(released.bodies[0].isGrabbed)
+        }
+    }
+
+    func testExplicitLayerWhileGrabbedCancelsTemporaryLayerRestoration() throws {
+        let scene = try retreatedGrabScene()
+        let point = try XCTUnwrap(scene.snapshot().bodies[0].boundaryPositions.first)
+        _ = try scene.step(realElapsed: 1.0 / 240, commands: [.grabBegin(id: 7, worldPoint: point)])
+        let explicit = try scene.step(realElapsed: 1.0 / 240,
+                                     commands: [.setLayer(ids: [7], layer: .front, sticky: true)])
+        XCTAssertTrue(explicit.bodies[0].layerIsExplicit)
+        let ended = try scene.step(realElapsed: 1.0 / 240, commands: [.grabEnd])
+        XCTAssertEqual(ended.bodies[0].layer, .front)
+        XCTAssertTrue(ended.bodies[0].layerIsExplicit)
+        XCTAssertFalse(ended.bodies[0].isGrabbed)
+    }
+
+    func testInvalidGrabBatchKeepsOriginalLayerAndDoesNotLeavePromotionRecord() throws {
+        let scene = try retreatedGrabScene()
+        let before = scene.snapshot()
+        let point = try XCTUnwrap(before.bodies[0].boundaryPositions.first)
+        XCTAssertThrowsError(try scene.step(realElapsed: 1.0 / 240,
+            commands: [.grabBegin(id: 7, worldPoint: point), .grabMove(worldPoint: Vector2(x: Double.nan, y: 0))]))
+        XCTAssertEqual(scene.snapshot().bodies, before.bodies)
+        XCTAssertEqual(scene.snapshot().tick, before.tick)
+        let ended = try scene.step(realElapsed: 0, commands: [.grabEnd])
+        XCTAssertEqual(ended.bodies[0].layer, .behind)
+        XCTAssertFalse(ended.bodies[0].isGrabbed)
+    }
+
+    func testTerminationOnlyRejectsNonEndsAndRollsBackValidatorFailure() throws {
+        let scene = try retreatedGrabScene()
+        let point = try XCTUnwrap(scene.snapshot().bodies[0].boundaryPositions.first)
+        _ = try scene.step(realElapsed: 1.0 / 240, commands: [
+            .grabBegin(id: 7, worldPoint: point),
+            .surfaceForceBegin(id: 7, worldPoint: point, mode: .press, boosted: false),
+            .inflateHoldBegin(id: 7, deflate: false, cursor: nil)
+        ])
+        let before = scene.snapshot()
+        let beforeRender = try scene.renderWorldSnapshot()
+        XCTAssertThrowsError(try scene.endGesturesAfterRejectedFrame([]))
+        XCTAssertThrowsError(try scene.endGesturesAfterRejectedFrame([.grabEnd, .setOverloaded(true)]))
+        XCTAssertEqual(scene.snapshot(), before)
+        XCTAssertThrowsError(try scene.endGesturesAfterRejectedFrame([.surfaceForceEnd, .inflateHoldEnd, .grabEnd]) { _, _ in
+            throw World2FixedScene.SceneError.invalidFrame
+        })
+        XCTAssertEqual(scene.snapshot(), before)
+        XCTAssertEqual(try scene.renderWorldSnapshot(), beforeRender)
+        // The rolled-back surface tag and physical grab must still agree, rather than just drawing an old snapshot.
+        let retained = try scene.step(realElapsed: 0, commands: [.surfaceForceSet(mode: .pull, boosted: true)])
+        XCTAssertTrue(retained.bodies[0].isGrabbed)
+        let (released, snapshot) = try scene.endGesturesAfterRejectedFrame([.surfaceForceEnd, .inflateHoldEnd, .grabEnd, .grabEnd])
+        XCTAssertFalse(released.bodies[0].isGrabbed)
+        XCTAssertFalse(snapshot.balloons[0].isGrabbed)
+        XCTAssertEqual(released.bodies[0].boundaryPositions, before.bodies[0].boundaryPositions)
+        XCTAssertEqual(released.bodies[0].boundaryVelocities, before.bodies[0].boundaryVelocities)
+        XCTAssertEqual(released.worldTime, before.worldTime)
+        XCTAssertEqual(released.bodies[0].layer, .front, "真实层级归还在下一接受piece提交")
+        let continued = try scene.step(realElapsed: 1.0 / 240)
+        XCTAssertEqual(continued.bodies[0].layer, .behind)
+        XCTAssertFalse(continued.bodies[0].isGrabbed)
+    }
+
+    func testTerminationOnlyPreservesQueuedBirthsRemainderAndGasUntilNormalStep() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        settings.overInflationRecoverySlider = 0
+        settings.skinLeakEnabled = false
+        let scene = try World2FixedScene(bodies: [.init(id: 1, asset: asset)], settings: settings)
+        let point = try XCTUnwrap(scene.snapshot().bodies[0].boundaryPositions.first)
+        _ = try scene.step(realElapsed: 0, commands: [
+            .grabBegin(id: 1, worldPoint: point), .inflateHoldBegin(id: 1, deflate: false, cursor: nil)
+        ])
+        let restores: [WorldCommand] = [3.0, 6.0, 9.0].map { x in
+            .restoreBalloon(shape: .round, color: .ice, position: Vector2(x: x, y: 0), fill: 1,
+                            species: .air, tied: true, autoInflating: false, layer: .normal)
+        }
+        let before = try scene.step(realElapsed: 0.8 / 240, commands: restores)
+        XCTAssertEqual(before.bodies.count, 3)
+        XCTAssertGreaterThan(before.timeRemainder, 0)
+        let (released, _) = try scene.endGesturesAfterRejectedFrame([.inflateHoldEnd, .grabEnd])
+        XCTAssertEqual(released.bodies.count, before.bodies.count)
+        XCTAssertEqual(released.bodies.map(\.boundaryPositions), before.bodies.map(\.boundaryPositions))
+        XCTAssertEqual(released.bodies.map(\.boundaryVelocities), before.bodies.map(\.boundaryVelocities))
+        XCTAssertEqual(released.bodies.map(\.totalMoles), before.bodies.map(\.totalMoles))
+        XCTAssertEqual(released.timeRemainder, before.timeRemainder)
+        XCTAssertEqual(released.worldTime, before.worldTime)
+        XCTAssertEqual(released.substeps, 0)
+        let continued = try scene.step(realElapsed: 0.2 / 240)
+        XCTAssertEqual(continued.bodies.count, 4, "原排队出生仅在正常step继续")
+        XCTAssertEqual(continued.bodies[0].totalMoles, before.bodies[0].totalMoles, accuracy: 1e-12)
+        XCTAssertFalse(continued.bodies[0].isGrabbed)
+    }
+
+    func testSurfaceCursorPullRequiresCurrentGrabAndRejectsInvalidCommandsAtomically() throws {
+        let scene = try World2FixedScene(bodies: [.init(id: 1, asset: roundAsset()),
+                                                 .init(id: 2, asset: roundAsset(), offset: Vector2(x: 2, y: 0))],
+                                        settings: PhysicsSettings())
+        let point = try XCTUnwrap(scene.snapshot().bodies[0].boundaryPositions.first)
+        let before = scene.snapshot()
+        let invalidBatches: [[WorldCommand]] = [
+            [.surfaceForceBegin(id: 1, worldPoint: point, mode: .press, boosted: false)],
+            [.grabBegin(id: 1, worldPoint: point), .surfaceForceBegin(id: 2, worldPoint: point, mode: .press, boosted: false)],
+            [.grabBegin(id: 1, worldPoint: point), .surfaceForceBegin(id: 1, worldPoint: Vector2(x: .infinity, y: 0), mode: .press, boosted: false)],
+            [.surfaceForceMove(worldPoint: point)], [.surfaceForceSet(mode: .pull, boosted: true)]
+        ]
+        for commands in invalidBatches {
+            XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: commands))
+            XCTAssertEqual(scene.snapshot(), before)
+        }
+        _ = try scene.step(realElapsed: 0, commands: [.grabBegin(id: 1, worldPoint: point),
+            .surfaceForceBegin(id: 1, worldPoint: point, mode: .press, boosted: false)])
+        let held = scene.snapshot()
+        XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: [.surfaceForceMove(worldPoint: Vector2(x: .nan, y: 0))]))
+        XCTAssertEqual(scene.snapshot(), held)
+        _ = try scene.step(realElapsed: 0, commands: [.surfaceForceEnd, .surfaceForceEnd])
+        XCTAssertTrue(scene.snapshot().bodies[0].isGrabbed, "surface结束不重复释放由grabEnd拥有的锚点")
+        XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: [.surfaceForceMove(worldPoint: point)]))
+        XCTAssertFalse(try scene.step(realElapsed: 0, commands: [.grabEnd]).bodies[0].isGrabbed)
     }
 
     func testMixedGasRestoreKeepsMinorityAndFutureInflationSelection() throws {
@@ -1359,12 +1533,15 @@ final class FixedSceneFrameTests: XCTestCase {
         settings.gravity = 0
         let scene = try World2FixedScene(bodies: [], settings: settings, assets: [asset])
         XCTAssertTrue(scene.snapshot().bodies.isEmpty)
+        XCTAssertFalse(scene.hasPendingBirths)
         let born = try scene.step(realElapsed: 0, commands: [.addBalloon(shape: .round, color: .ice, count: 3)])
         XCTAssertEqual(born.bodies.map(\.id), [1, 2])
+        XCTAssertTrue(scene.hasPendingBirths)
         XCTAssertEqual(born.pairs.map(\.state), [.deferred])
         XCTAssertTrue(born.bodies.allSatisfy { $0.totalMoles > 0 && $0.shape == .round })
         let queued = try scene.step(realElapsed: 0)
         XCTAssertEqual(queued.bodies.map(\.id), [1, 2, 3])
+        XCTAssertFalse(scene.hasPendingBirths)
         XCTAssertTrue(queued.pairs.allSatisfy { $0.state == .deferred })
         let removing = try scene.step(realElapsed: 0, commands: [.removeBalloon(id: 2)])
         XCTAssertEqual(removing.bodies.map(\.isRemoving), [false, true, false])

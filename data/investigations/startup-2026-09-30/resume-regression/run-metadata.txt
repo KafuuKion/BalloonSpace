@@ -1,0 +1,23 @@
+start_utc=2026-09-30T10:56:01Z
+head=e23b6e9e192cff345c75095b85f8264e9b0ba6c7
+1243132e07b661e11010402f37b1d873684722b01c3c307cf0de0b91cec86cc2  ~/Documents/Dev/BalloonSpace/data/investigations/startup-2026-09-30/resume-regression/tracked-worktree-at-start.diff
+flags=BALLOON_SLOW_TESTS=1 VECLIB_MAXIMUM_THREADS=1; release; skip-build; disable-sandbox
+parallel_workers=9
+parallel_exclusions=DisplayRebuildTests ClickFlickerTests SameFrameSkipTests VerticalDualDisplayTests RenderSurfaceTests FrameLoopProbeTests
+serial_filter=DisplayRebuildTests|ClickFlickerTests|SameFrameSkipTests|VerticalDualDisplayTests|RenderSurfaceTests|FrameLoopProbeTests
+parallel_start_utc=2026-09-30T10:56:02Z
+parallel_exit=1
+parallel_end_utc=2026-09-30T10:56:51Z
+serial_start_utc=2026-09-30T10:57:45Z
+serial_exit=0
+serial_end_utc=2026-09-30T10:57:52Z
+run_end_utc=2026-09-30T10:57:52Z
+parallel_result=SwiftPM parallel progress reached 1045/1045 identifiers; one test method failed with 3 assertions; no other failure reported
+serial_result=37 executed, 1 environment skip, 0 failures
+serial_skip_reason=VerticalDualDisplayTests requires a screen whose origin is not (0,0); current single-screen host
+parallel_wall_seconds=49
+serial_wall_seconds=7
+elapsed_start_to_last_test_end_seconds=111
+no_rebuild=true
+production_source_edits_during_run=none observed
+tracked_diff_hash_changed_because_parent_updated_PROJECT_MAP_and_PROJECT_STATUS_only

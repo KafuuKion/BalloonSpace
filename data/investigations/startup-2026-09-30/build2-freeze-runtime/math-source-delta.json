@@ -1,0 +1,55 @@
+{
+  "baseline": "e23b6e9",
+  "files": [
+    {
+      "path": "Sources/BalloonWorld2/Kernel.swift",
+      "before_sha256": "b1c66f78d51f046aaeac2afd5e3064a6f9b9056484621d1be6898bef95dc2705",
+      "current_sha256": "b1c66f78d51f046aaeac2afd5e3064a6f9b9056484621d1be6898bef95dc2705",
+      "identical": true
+    },
+    {
+      "path": "Sources/BalloonWorld2/PortableSparseCholesky.swift",
+      "before_sha256": "263b3d87749d49cfb93636311ed09afa74d470a42e74a2b1ac3b21ac1604889c",
+      "current_sha256": "263b3d87749d49cfb93636311ed09afa74d470a42e74a2b1ac3b21ac1604889c",
+      "identical": true
+    },
+    {
+      "path": "Sources/BalloonWorld2/P3ContactMath.swift",
+      "before_sha256": "afeec191d9a85b9a9aa714814f5e8060b840faf8739df2ead24fb978e469eaf0",
+      "current_sha256": "afeec191d9a85b9a9aa714814f5e8060b840faf8739df2ead24fb978e469eaf0",
+      "identical": true
+    },
+    {
+      "path": "Sources/BalloonWorld2/P3GasMediumMath.swift",
+      "before_sha256": "bd34cb6ad6c221bf9746b020db4dcd120fc0895f9768e14f1cf339a3ede863ef",
+      "current_sha256": "bd34cb6ad6c221bf9746b020db4dcd120fc0895f9768e14f1cf339a3ede863ef",
+      "identical": true
+    },
+    {
+      "path": "Sources/BalloonWorld2/WorldGas.swift",
+      "before_sha256": "e5f270330e2d3a7e90a2e229f603ef829e2d9397bf39b3215f3315221b92027f",
+      "current_sha256": "e5f270330e2d3a7e90a2e229f603ef829e2d9397bf39b3215f3315221b92027f",
+      "identical": true
+    },
+    {
+      "path": "Sources/BalloonWorld2/World.swift",
+      "before_sha256": "c6c3209080abb39cb428f925988d648d4e7f8ed328efe821da8bc58b65281c6a",
+      "current_sha256": "b35c3ce9bc2419e06469231cd89db2e770d18116edcab56191e59c7638a29e6e",
+      "identical": false,
+      "new_api_only_existing_source_byte_identical": true
+    },
+    {
+      "path": "Sources/BalloonWorld2/BoundedIslandExecutor.swift",
+      "before_sha256": "7523d7a1966b480825e80571706795f713c13f6f80172d476146e6f185f09526",
+      "current_sha256": "7523d7a1966b480825e80571706795f713c13f6f80172d476146e6f185f09526",
+      "identical": true
+    },
+    {
+      "path": "Sources/BalloonWorld2/P3RetreatController.swift",
+      "before_sha256": "b2592350d8a3349840748d4d5550e83fcf8f5a8048d114f3a766214c54dc34f8",
+      "current_sha256": "b2592350d8a3349840748d4d5550e83fcf8f5a8048d114f3a766214c54dc34f8",
+      "identical": true
+    }
+  ],
+  "old_full_red_binding_is_current": false
+}

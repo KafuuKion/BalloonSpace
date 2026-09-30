@@ -1,5 +1,17 @@
 # 2026-09-30修复与2.1推进
 
+最新状态以[17:44暂停记录](pause-checkpoint-2026-09-30.md)为准：build3尚未打包，Dock原生全屏容器问题正在补AXList采样，尚未编译或验证；2.1暂缓。
+
+## 17:10最新现场与优先事项
+
+2.0.0 build2已实际构建，BuildInfo为e23b6e9、Release、build_jobs=2，16项包验证通过，日志与JSON在data/investigations/startup-2026-09-30/build2-build.log及build2-verification.json。5次初始IPC采样authority为published、failure为空、4只气球ID稳定，tick127至391、simTime2.05至6.45秒，不等于GUI或交互验收。
+
+用户实机反馈当前画面静止、鼠标拖动无响应，右键菜单正常。只读现场3样本tick5521至5541、simTime91.75至92.083秒，powerLevel为idle/allQuiet，authority仍published且failure为空；进一步list显示4只气球均为behind、未固定、世界未暂停。World2FixedScene的grabBegin预检仅接受normal层，而InputRouter左键直接发grabBegin、右键菜单不发该命令，符合此现象。当前优先补齐已定案的临时前移、松手归还及显式层级选择优先行为，保留事务性与原物理接受门。2.1补丁曾应用到源码，现暂缓并保存为待用差异，2.1包未构建。
+
+原始现场在data/investigations/startup-2026-09-30/build2-freeze-runtime/，包含3次完整IPC及before-drag-list/displays/retreat。Computer Use菜单实际读到「v2.0.0 (2) · e23b6e9 · 4只 · 渲染54 fps · 物理中位18.01 ms」；计数为渲染请求率，不是GPU呈现FPS。通过工具执行实际drag时返回noWindowsAvailable，未产生可验的拖拽，因此不能把工具报错当作物理失败证据。用户人工拖拽反馈保留为实机行为证据。用户改为约40分钟后再通知暂停，当前继续工作，收到暂停通知后停止执行并留档。
+
+以下为本日此前阶段记录；其中「尚未构建」及「尚未运行」仅描述各阶段当时状态，以本节和文末完整门结果为准。
+
 当前基线为`4ca579b`，工作分支为`codex/v2-c2-g-integration-2026-09-27`。目标是先修复2.0.0，再推进2.1。当前实机运行包IPC显示构建`7385653`，它不是当前源码的新构建，不能将其实测性能归因于`4ca579b`。
 
 ## 范围与决定

@@ -1,0 +1,377 @@
+diff --git a/Sources/BalloonSpace/WindowTracker.swift b/Sources/BalloonSpace/WindowTracker.swift
+index c9741ce..df33af9 100644
+--- a/Sources/BalloonSpace/WindowTracker.swift
++++ b/Sources/BalloonSpace/WindowTracker.swift
+@@ -13,6 +13,114 @@ struct WindowTrackingMetrics {
+     var accessibilityTrusted: Bool
+ }
+ 
++/// Native Dock AXList frames only. Sampling cannot stall the tracker or main thread.
++private final class DockAXFrameSampler: @unchecked Sendable {
++    private let queue = DispatchQueue(label: "BalloonSpace.DockAXGeometry", qos: .utility)
++    private let lock = NSLock()
++    private var pending = false
++    private var requestedAt: Double = -.infinity
++    private var sampledAt: Double = -.infinity
++    private var frames: [pid_t: [CGRect]] = [:]
++    private var lastDiagnostic: [String: Any] = ["sampled": false]
++
++    func snapshot(pids: [pid_t], now: Double, requestSample: Bool = true,
++                  onSample: @escaping () -> Void = {}) -> [pid_t: [CGRect]] {
++        lock.lock()
++        let cached = now - sampledAt <= 0.25 ? frames : [:]
++        let request = requestSample && !pending && !pids.isEmpty && now - requestedAt >= 0.1
++        if request { pending = true; requestedAt = now }
++        lock.unlock()
++        if request {
++            queue.async { [self] in
++                var next: [pid_t: [CGRect]] = [:]
++                let trusted = AXIsProcessTrusted()
++                var samples: [[String: Any]] = []
++                if trusted {
++                    for pid in pids {
++                        let (rects, diagnostic) = Self.listFrames(pid: pid)
++                        next[pid] = rects
++                        samples.append(diagnostic)
++                    }
++                }
++                lock.lock()
++                lastDiagnostic = ["sampled": true, "accessibilityTrusted": trusted,
++                                  "requestUptime": now, "applications": samples]
++                frames = next
++                sampledAt = now // Expire from request time, including time spent in IPC.
++                pending = false
++                lock.unlock()
++                onSample()
++            }
++        }
++        return cached
++    }
++
++    func diagnostics() -> [String: Any] {
++        lock.lock(); defer { lock.unlock() }
++        var result = lastDiagnostic
++        if sampledAt.isFinite { result["sampleAgeSeconds"] = ProcessInfo.processInfo.systemUptime - sampledAt }
++        else { result["sampleAgeSeconds"] = NSNull() }
++        result["pending"] = pending
++        return result
++    }
++
++    private static func attribute(_ element: AXUIElement, _ name: String) -> (Int, CFTypeRef?) {
++        var value: CFTypeRef?
++        let status = AXUIElementCopyAttributeValue(element, name as CFString, &value)
++        return (Int(status.rawValue), status == .success ? value : nil)
++    }
++
++    private static func listFrames(pid: pid_t) -> ([CGRect], [String: Any]) {
++        let app = AXUIElementCreateApplication(pid)
++        let timeoutStatus = AXUIElementSetMessagingTimeout(app, 0.02)
++        guard timeoutStatus == .success else {
++            return ([], ["pid": Int(pid), "timeoutStatus": Int(timeoutStatus.rawValue)])
++        }
++        let (childrenStatus, rawChildren) = attribute(app, kAXChildrenAttribute)
++        var diagnostic: [String: Any] = ["pid": Int(pid), "timeoutStatus": Int(timeoutStatus.rawValue),
++                                         "childrenStatus": childrenStatus]
++        guard let children = rawChildren as? [AXUIElement] else { return ([], diagnostic) }
++        var result: [CGRect] = []
++        var childDiagnostics: [[String: Any]] = []
++        // Read the list container itself. Never descend into its magnifying Dock items.
++        for child in children.prefix(8) {
++            let childTimeoutStatus = AXUIElementSetMessagingTimeout(child, 0.02)
++            guard childTimeoutStatus == .success else {
++                childDiagnostics.append(["timeoutStatus": Int(childTimeoutStatus.rawValue)])
++                continue
++            }
++            let (roleStatus, rawRole) = attribute(child, kAXRoleAttribute)
++            let role = rawRole as? String
++            var reading: [String: Any] = ["roleStatus": roleStatus, "role": role as Any? ?? NSNull()]
++            if role == kAXListRole {
++                let (positionStatus, position) = attribute(child, kAXPositionAttribute)
++                let (sizeStatus, size) = attribute(child, kAXSizeAttribute)
++                reading["positionStatus"] = positionStatus
++                reading["sizeStatus"] = sizeStatus
++                if let position, CFGetTypeID(position) == AXValueGetTypeID(),
++                   let size, CFGetTypeID(size) == AXValueGetTypeID() {
++                    var point = CGPoint.zero
++                    var dimensions = CGSize.zero
++                    if AXValueGetValue(position as! AXValue, .cgPoint, &point),
++                       AXValueGetValue(size as! AXValue, .cgSize, &dimensions) {
++                        let rect = CGRect(origin: point, size: dimensions)
++                        if rect.origin.x.isFinite && rect.origin.y.isFinite && rect.size.width.isFinite && rect.size.height.isFinite {
++                            result.append(rect)
++                            reading["cgFrame"] = ["x": Double(point.x), "y": Double(point.y),
++                                                  "width": Double(dimensions.width), "height": Double(dimensions.height)]
++                        }
++                    }
++                }
++            }
++            childDiagnostics.append(reading)
++        }
++        diagnostic["children"] = childDiagnostics
++        diagnostic["listFrameCount"] = result.count
++        return (result, diagnostic)
++    }
++
++}
++
+ /// 窗口追踪（P6核心）：在独立线程上把`CGWindowListCopyWindowInfo`的结果换算成米制`ObstacleSnapshot`。
+ /// 两种实现：轮询（30 Hz，Spike A验证过）与事件（辅助功能事件触发查询 + 2 Hz校准，Q31）。
+ /// 过滤：普通窗口层（`kCGWindowLayer == 0`）、可见、非本进程、尺寸≥48 pt、alpha>0.01；按类别的设置项过滤属P5。
+@@ -20,7 +128,7 @@ final class WindowTracker {
+     enum Mode: String { case auto, event, polling }
+ 
+     var onUpdate: ((ObstacleSnapshot, WindowTrackingMetrics) -> Void)?
+-    /// 每次采样到的Dock背景栏点坐标，包含过滤设置关闭时的栏体；由调用方投递到主线程。
++    /// CG长条或原生AXList栏体的点坐标，包含过滤设置关闭时的栏体；由调用方投递到主线程。
+     var onDockRegionsUpdate: (([NSRect]) -> Void)?
+     /// 点 → 米换算（由`DisplayManager`提供），在追踪线程调用。
+     var pointsToMeters: ((NSRect) -> BoardRect)?
+@@ -56,6 +164,16 @@ final class WindowTracker {
+     private var previousSampleTime = ProcessInfo.processInfo.systemUptime
+     private var smoothedSampleRate: Double = 30
+     private var smoothedQueryMilliseconds: Double = 0
++    private let dockAXSampler = DockAXFrameSampler()
++    private let dockDiagnosticLock = NSLock()
++    private var lastDockBackgrounds: [[String: Any]] = []
++    var currentDockDiagnostics: [String: Any] {
++        var result = dockAXSampler.diagnostics()
++        dockDiagnosticLock.lock()
++        result["selectedBackgrounds"] = lastDockBackgrounds
++        dockDiagnosticLock.unlock()
++        return result
++    }
+     private let ownPID = ProcessInfo.processInfo.processIdentifier
+     private var observers: [pid_t: AXObserver] = [:]
+     private var refreshScheduled = false
+@@ -63,6 +181,7 @@ final class WindowTracker {
+     private var workspaceTokens: [NSObjectProtocol] = []
+     private var startTime = ProcessInfo.processInfo.systemUptime
+     private let lifecycleLock = NSRecursiveLock()
++    private var dockRefreshGeneration: UInt64 = 0
+ 
+     // MARK: 权限
+ 
+@@ -105,6 +224,7 @@ final class WindowTracker {
+     }
+ 
+     private func stopLocked() {
++        dockRefreshGeneration &+= 1
+         if let t = timer {
+             CFRunLoopTimerInvalidate(t)
+             timer = nil
+@@ -254,6 +374,44 @@ final class WindowTracker {
+         return user + system
+     }
+ 
++    struct DockWindowDescriptor {
++        let id: Int
++        let pid: pid_t
++        let name: String?
++        let cgBounds: CGRect
++        let onScreen: Bool
++    }
++
++    /// A native AXList rectangle must belong to exactly one currently onscreen Dock CG container.
++    /// Its own frame, rather than the full-screen CG container, supplies all click/physics geometry.
++    static func dockAXBackgrounds(windows: [DockWindowDescriptor], frames: [pid_t: [CGRect]],
++                                  mainScreenTop: CGFloat, screens: [NSRect], edge: DockGeometry.Edge) -> [Int: NSRect] {
++        var result: [Int: NSRect] = [:]
++        var ambiguousIDs = Set<Int>()
++        for (pid, candidates) in frames {
++            for candidate in candidates {
++                let points = pointsFrame(cgBounds: candidate, mainScreenTop: mainScreenTop, insetPoints: 0)
++                guard let rect = DockGeometry.backgroundRect(points, screens: screens, edge: edge) else { continue }
++                let owners = windows.filter {
++                    $0.pid == pid && $0.onScreen && ($0.name == nil || $0.name == "Dock")
++                        && $0.cgBounds.contains(candidate)
++                }
++                guard owners.count == 1 else { continue }
++                let id = owners[0].id
++                if let existing = result[id], existing != rect { ambiguousIDs.insert(id) }
++                result[id] = rect
++            }
++        }
++        for id in ambiguousIDs { result.removeValue(forKey: id) }
++        return result
++    }
++
++    /// A confirmed Dock bar has its own geometry; its fullscreen CG container is not a fullscreen app window.
++    static func shouldExcludeFullScreenWindow(_ cgBounds: CGRect, dockBackground: NSRect?,
++                                              screens: [ScreenProbe], includeFullScreenWindows: Bool) -> Bool {
++        !includeFullScreenWindows && dockBackground == nil && isFullScreen(cgBounds, screens: screens)
++    }
++
+     /// 窗口层级到过滤类别（Q32）。CGWindowLevel：0普通窗口，桌面部件为负，浮动窗口与系统UI为正。
+     /// Dock单独一档（决策157）。真正进入障碍物表之前还要经过DockGeometry的背景栏形状判定，
+     /// 不能把Dock进程名下的图标、Mission Control等窗口一并当作栏体。
+@@ -364,7 +522,22 @@ final class WindowTracker {
+         return ids
+     }
+ 
+-    private func refresh() {
++    /// One completion refresh validates the current CG list; it cannot start another AX request.
++    private func refreshAfterDockSample(on sampledRunLoop: CFRunLoop, generation: UInt64) {
++        lifecycleLock.lock()
++        defer { lifecycleLock.unlock() }
++        guard runLoop === sampledRunLoop, dockRefreshGeneration == generation else { return }
++        CFRunLoopPerformBlock(sampledRunLoop, CFRunLoopMode.commonModes.rawValue) { [weak self] in
++            guard let self else { return }
++            self.lifecycleLock.lock()
++            defer { self.lifecycleLock.unlock() }
++            guard self.runLoop === sampledRunLoop, self.dockRefreshGeneration == generation else { return }
++            self.refresh(requestDockAX: false)
++        }
++        CFRunLoopWakeUp(sampledRunLoop)
++    }
++
++    private func refresh(requestDockAX: Bool = true) {
+         let queryStart = ProcessInfo.processInfo.systemUptime
+         let elapsed = max(queryStart - previousSampleTime, 0.001)
+         previousSampleTime = queryStart
+@@ -379,8 +552,33 @@ final class WindowTracker {
+         var nextFrames: [Int: BoardRect] = [:]
+         var obstacles: [WindowObstacle] = []
+         var dockRegions: [NSRect] = []
++        var selectedDockBackgrounds: [[String: Any]] = []
+         let dockEdge = DockGeometry.currentEdge()
+         let screenFrames = screens.map(\.frame)
++        var dockWindows: [DockWindowDescriptor] = []
++        var dockPIDs = Set<pid_t>()
++        for info in rawWindows {
++            guard let pid = (info[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
++                  NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == "com.apple.dock",
++                  let layer = (info[kCGWindowLayer as String] as? NSNumber)?.intValue, layer > 0,
++                  let id = (info[kCGWindowNumber as String] as? NSNumber)?.intValue,
++                  let bounds = info[kCGWindowBounds as String] as? [String: Any],
++                  let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary),
++                  (info[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1 > 0.01 else { continue }
++            dockPIDs.insert(pid)
++            dockWindows.append(DockWindowDescriptor(id: id, pid: pid,
++                name: info[kCGWindowName as String] as? String, cgBounds: rect, onScreen: true))
++        }
++        lifecycleLock.lock()
++        let sampleRunLoop = runLoop
++        let sampleGeneration = dockRefreshGeneration
++        lifecycleLock.unlock()
++        let axFrames = dockAXSampler.snapshot(pids: Array(dockPIDs), now: queryStart, requestSample: requestDockAX) { [weak self] in
++            guard let self, let sampleRunLoop else { return }
++            self.refreshAfterDockSample(on: sampleRunLoop, generation: sampleGeneration)
++        }
++        let axBackgrounds = Self.dockAXBackgrounds(windows: dockWindows, frames: axFrames,
++            mainScreenTop: mainScreenTop, screens: screenFrames, edge: dockEdge)
+         for info in rawWindows {
+             let ownerName = info[kCGWindowOwnerName as String] as? String
+             guard
+@@ -393,16 +591,25 @@ final class WindowTracker {
+                 (info[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1 > 0.01
+             else { continue }
+             let dockRect: NSRect?
+-            if ownerName == "Dock" {
++            if ownerName == "Dock" || dockPIDs.contains(ownerPID) {
+                 let points = WindowTracker.pointsFrame(cgBounds: cgBounds, mainScreenTop: mainScreenTop, insetPoints: 0)
+-                dockRect = layer > 0 ? DockGeometry.backgroundRect(points, screens: screenFrames, edge: dockEdge) : nil
+-                if let dockRect { dockRegions.append(dockRect) }
++                let cgBackground = layer > 0 ? DockGeometry.backgroundRect(points, screens: screenFrames, edge: dockEdge) : nil
++                dockRect = layer > 0
++                    ? (cgBackground ?? axBackgrounds[windowID]) : nil
++                if let dockRect {
++                    dockRegions.append(dockRect)
++                    selectedDockBackgrounds.append(["cgWindowID": windowID,
++                        "source": cgBackground != nil ? "CGWindow" : "AXList",
++                        "pointFrame": ["x": Double(dockRect.minX), "y": Double(dockRect.minY),
++                                       "width": Double(dockRect.width), "height": Double(dockRect.height)]])
++                }
+                 guard dockRect != nil, filter.dock else { continue }
+             } else {
+                 dockRect = nil
+                 guard accepts(layer: layer, ownerName: ownerName), cgBounds.width >= 48, cgBounds.height >= 48 else { continue }
+             }
+-            if !filter.fullScreenWindows && WindowTracker.isFullScreen(cgBounds, screens: screens) { continue }
++            if Self.shouldExcludeFullScreenWindow(cgBounds, dockBackground: dockRect, screens: screens,
++                                                  includeFullScreenWindows: filter.fullScreenWindows) { continue }
+             // CG窗口坐标以主屏左上为原点、y向下；换成AppKit全局坐标（主屏左下、y向上）再换米
+             // Dock栏体使用实际返回的CG窗口矩形，不对它应用普通窗口的用户内缩设置。
+             // 内缩（决策139、140）：`kCGWindowBounds`给的是窗口图层边界，而很多带圆角的面板在可见
+@@ -436,6 +643,9 @@ final class WindowTracker {
+         smoothedQueryMilliseconds = smoothedQueryMilliseconds * 0.85 + queryMilliseconds * 0.15
+         let snapshot = ObstacleSnapshot(timestamp: queryStart, displays: displayRegions?() ?? [], windows: obstacles,
+                                         removedWindowIDs: removed, windowLifecycleEvents: events)
++        dockDiagnosticLock.lock()
++        lastDockBackgrounds = selectedDockBackgrounds
++        dockDiagnosticLock.unlock()
+         onDockRegionsUpdate?(dockRegions)
+         let metrics = WindowTrackingMetrics(mode: mode, effectiveMode: effectiveMode, sampleRateHz: smoothedSampleRate,
+                                             queryDurationMilliseconds: smoothedQueryMilliseconds, cpuSeconds: threadCPUSeconds(),
+diff --git a/Tests/BalloonSpaceTests/DockGeometryTests.swift b/Tests/BalloonSpaceTests/DockGeometryTests.swift
+index 9580362..94a2061 100644
+--- a/Tests/BalloonSpaceTests/DockGeometryTests.swift
++++ b/Tests/BalloonSpaceTests/DockGeometryTests.swift
+@@ -85,4 +85,68 @@ final class DockGeometryTests: XCTestCase {
+         XCTAssertEqual(DockGeometry.backgroundRect(converted, screens: [main, upper], edge: .bottom), actual)
+     }
+ 
++    func testNativeAXListFrameUsesRealOnscreenCGContainerIDInsteadOfFullScreenBounds() {
++        let nativeBar = CGRect(x: 300, y: 902, width: 700, height: 80)
++        let container = WindowTracker.DockWindowDescriptor(id: 40, pid: 1199, name: "Dock",
++            cgBounds: CGRect(x: 0, y: 0, width: 1512, height: 982), onScreen: true)
++        let result = WindowTracker.dockAXBackgrounds(windows: [container], frames: [1199: [nativeBar]],
++            mainScreenTop: 982, screens: [main], edge: .bottom)
++        XCTAssertEqual(result, [40: NSRect(x: 300, y: 0, width: 700, height: 80)])
++        XCTAssertNotEqual(result[40], main)
++    }
++
++    func testNativeAXCacheCannotCreateHiddenOrUnownedDockObstacle() {
++        let bar = CGRect(x: 300, y: 902, width: 700, height: 80)
++        let live = WindowTracker.DockWindowDescriptor(id: 40, pid: 1199, name: "Dock", cgBounds: main, onScreen: true)
++        let hidden = WindowTracker.DockWindowDescriptor(id: 40, pid: 1199, name: "Dock", cgBounds: main, onScreen: false)
++        for windows in [[], [hidden]] as [[WindowTracker.DockWindowDescriptor]] {
++            XCTAssertTrue(WindowTracker.dockAXBackgrounds(windows: windows, frames: [1199: [bar]],
++                mainScreenTop: 982, screens: [main], edge: .bottom).isEmpty)
++        }
++        XCTAssertTrue(WindowTracker.dockAXBackgrounds(windows: [live], frames: [1234: [bar]],
++            mainScreenTop: 982, screens: [main], edge: .bottom).isEmpty)
++        XCTAssertTrue(WindowTracker.dockAXBackgrounds(windows: [live], frames: [:],
++            mainScreenTop: 982, screens: [main], edge: .bottom).isEmpty)
++        XCTAssertTrue(WindowTracker.dockAXBackgrounds(windows: [live], frames: [1199: [main]],
++            mainScreenTop: 982, screens: [main], edge: .bottom).isEmpty)
++        XCTAssertTrue(WindowTracker.dockAXBackgrounds(windows: [live], frames: [1199: [CGRect(x: 300, y: 982, width: 700, height: 80)]],
++            mainScreenTop: 982, screens: [main], edge: .bottom).isEmpty)
++    }
++
++    func testNativeAXBindingRejectsAmbiguousCGIDsAndNonDockContainerNames() {
++        let bar = CGRect(x: 300, y: 902, width: 700, height: 80)
++        let a = WindowTracker.DockWindowDescriptor(id: 40, pid: 1199, name: "Dock", cgBounds: main, onScreen: true)
++        let b = WindowTracker.DockWindowDescriptor(id: 41, pid: 1199, name: "Dock", cgBounds: main, onScreen: true)
++        let other = WindowTracker.DockWindowDescriptor(id: 42, pid: 1199, name: "Mission Control", cgBounds: main, onScreen: true)
++        XCTAssertTrue(WindowTracker.dockAXBackgrounds(windows: [a, b], frames: [1199: [bar]],
++            mainScreenTop: 982, screens: [main], edge: .bottom).isEmpty)
++        XCTAssertTrue(WindowTracker.dockAXBackgrounds(windows: [other], frames: [1199: [bar]],
++            mainScreenTop: 982, screens: [main], edge: .bottom).isEmpty)
++    }
++
++    func testNativeAXBindingRejectsDistinctListBackgroundsForOneCGID() {
++        let container = WindowTracker.DockWindowDescriptor(id: 40, pid: 1199, name: "Dock", cgBounds: main, onScreen: true)
++        let a = CGRect(x: 300, y: 902, width: 700, height: 80)
++        let b = CGRect(x: 350, y: 902, width: 600, height: 80)
++        for frames in [[a, b], [b, a]] {
++            XCTAssertTrue(WindowTracker.dockAXBackgrounds(windows: [container], frames: [1199: frames],
++                mainScreenTop: 982, screens: [main], edge: .bottom).isEmpty)
++        }
++        XCTAssertEqual(WindowTracker.dockAXBackgrounds(windows: [container], frames: [1199: [a, a]],
++            mainScreenTop: 982, screens: [main], edge: .bottom), [40: NSRect(x: 300, y: 0, width: 700, height: 80)])
++    }
++
++    func testFullScreenAppFilterPreservesConfirmedDockBarFromFullScreenContainer() {
++        let screens = [ScreenProbe(displayID: 1, frame: main)]
++        let background = NSRect(x: 300, y: 0, width: 700, height: 80)
++        XCTAssertFalse(WindowTracker.shouldExcludeFullScreenWindow(main, dockBackground: background,
++            screens: screens, includeFullScreenWindows: false))
++        XCTAssertTrue(WindowTracker.shouldExcludeFullScreenWindow(main, dockBackground: nil,
++            screens: screens, includeFullScreenWindows: false))
++        XCTAssertFalse(WindowTracker.shouldExcludeFullScreenWindow(main, dockBackground: nil,
++            screens: screens, includeFullScreenWindows: true))
++        XCTAssertFalse(WindowTracker.shouldExcludeFullScreenWindow(CGRect(x: 50, y: 50, width: 700, height: 700),
++            dockBackground: nil, screens: screens, includeFullScreenWindows: false))
++    }
++
+ }

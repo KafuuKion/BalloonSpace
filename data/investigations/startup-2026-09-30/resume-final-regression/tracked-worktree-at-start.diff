@@ -1,0 +1,2248 @@
+diff --git a/PROJECT_MAP.md b/PROJECT_MAP.md
+index 8f45deb..0161c97 100644
+--- a/PROJECT_MAP.md
++++ b/PROJECT_MAP.md
+@@ -1,5 +1,7 @@
+ # 2026-09-30当前入口
+ 
++当前恢复入口：[2026-09-30暂停检查点](docs/handoff/pause-checkpoint-2026-09-30.md)。
++
+ - `docs/handoff/codex-session-2026-09-30.md`：修复范围、2.1范围、当前进度及验证边界。
+ - `docs/handoff/release-scope-audit-2026-09-30.md`：已批准版本范围与发布流程审计。
+ - `data/investigations/startup-2026-09-30/`：运行包后端、性能和显示器原始证据。
+@@ -236,3 +238,5 @@
+ - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-release-full-d-2026-09-23/README.md`：270实际惯性与空气阻力从notes normal初态出发的384帧D轨，0 stop/cross/invert，释放末残余去刚体形变6.140mm、边界速度RMS0.247m/s，未判静置或产品手感通过。短状态对照见同目录`notes-release-inertia-air-drag-2026-09-23/README.md`。
+ 
+ - `~/Documents/Dev/BalloonSpace/docs/handoff/claude-v2-next-stage-2026-09-23.md`：Fable下一阶段统一接手入口，包含当前背景、行为边界、266至272接续、实施顺序、升级Astra条件及可复制启动提示。
++
++重启后的当前恢复入口：[2026-09-30恢复记录](docs/handoff/resume-session-2026-09-30.md)，替代暂停状态，旧暂停资料保留。
+diff --git a/PROJECT_STATUS.md b/PROJECT_STATUS.md
+index c23d9c3..58a3aa0 100644
+--- a/PROJECT_STATUS.md
++++ b/PROJECT_STATUS.md
+@@ -1,10 +1,14 @@
+ # BalloonSpace 项目状态
+ 
+-2026-09-30当前检查点为29b328d，接手入口：[本轮修复与2.1推进](docs/handoff/codex-session-2026-09-30.md)。2.0.0修复版和2.1.0包均尚未构建。2.0默认单路，2.1独立岛并行启用补丁已留档，须先完成2.0检查与出包，再应用2.1补丁。Notes慢移按需求方要求延期至2.1完成后再确认；液体水与自定义形状不在本轮范围。
++2026-09-30重启后已恢复：用户可上屏测试，本轮使用4路Release编译、9路回归。新交互树实际94.45秒编译成功，定向回归125项压缩进度、exit1，唯一失败是新增Dock测试的ID/浮点精度fixture断言；历史挤压返回前置、拖拽恢复及Command序列无失败。Dock展开真实采样证明AX栏体可伸出屏边，识别改用可见栏体唯一归属并覆盖多尺寸/朝向。仍在处理启动无球误冻结和半速重复因子，完整回归及2.0.0 build3尚未完成；2.1继续等待2.0交互验证。最新入口：[恢复记录](docs/handoff/resume-session-2026-09-30.md)。下方暂停记录仅为历史检查点。
++
++2026-09-30暂停检查点：用户准备锁屏、睡眠及断网，暂停后须等待用户通知再继续。2.0.0 build2已构建但实机交互未过；build3仅更新版本配置，尚未打包。后层抓取修复已通过实际Release固定帧/Candidate组合（68项压缩进度、exit0，5条新增抓取用例均在该轮）；所有层Dock新点击优先的26项短回归exit0，但该产物仍用旧CG检测，不覆盖随后新增的AX背景采样。用户展开Dock后的原生证据确认ID40正层20矩形仍为整屏1710×1112，旧长条背景识别失效；新后台AXList采样尚未编译、未获原生几何验证，Dock仍为发布卡点。2.1源码恢复停用，启用patch与测试完整保留，先完成2.0再重启2.1。最新恢复入口：[暂停记录](docs/handoff/pause-checkpoint-2026-09-30.md)。
++
++2026-09-30最新源码检查点为e23b6e9，接手入口：[本轮修复与2.1推进](docs/handoff/codex-session-2026-09-30.md)。2.0.0 build2已实际构建并通过16项包检查，但用户实机发现气球静止、鼠标拖拽无响应，右键菜单正常，因此仍不能发布。运行态物理时钟持续前进、authority为published、4只气球均为behind；已找到World2抓取入口仅允许normal层而拒绝后层球的问题，正在补齐既有临时前移与松手归还合同。2.1启用补丁已准备，因该2.0卡点暂缓应用与出包。Notes慢移按需求方要求延期至2.1完成后再确认；液体水与自定义形状不在本轮范围。
+ 
+ 修复包含：2.x失败后不再隐式切回1.x而重置位置；真实保存世界与空世界恢复、出生净空、气体与元数据兼容；普通命令不再错误清除锁屏状态；Dock显示背景栏与隐藏触发区域的后方点击穿透，开启Dock过滤时跨层障碍挤压。休眠、缓存与能量求值优化均保留正式接受门和原子提交。Q82局部充盈与N4自动入口仍默认关闭，既有未达项保持披露。2.1只启用有界独立岛并行，不增加局部唤醒实现。
+ 
+-当前验证：严格standalone故障注入全量337项原335项命中、RA21既有no-kill、RC24变异编译失败；RC24保持原故障排序的等价修正后，单项实际命中C2。核实相同commit29b328d、13项source哈希及registry哈希一致，合并336/337，唯一RA21未达，不称337/337通过。完整slow在相同生产源码上通过：第一层并行1035项0失败、第二层串行37项0失败；构建10秒、第一层1256秒、第二层8秒，合计1274秒。原始输出为data/tests/test-fast-2026-09-30-163003.log及分层日志。包版本已更新为2.0.0 build2，正在准备构建，尚未将旧包认作修复包。此前49项启动与59项Q82分支短门、双后端Kernel59/59均保留为独立证据。
++当前验证：严格standalone故障注入全量337项原335项命中、RA21既有no-kill、RC24变异编译失败；RC24保持原故障排序的等价修正后，单项实际命中C2。核实相同commit29b328d、13项source哈希及registry哈希一致，合并336/337，唯一RA21未达，不称337/337通过。完整slow在相同生产源码上通过：第一层并行1035项0失败、第二层串行37项0失败；构建10秒、第一层1256秒、第二层8秒，合计1274秒。原始输出为data/tests/test-fast-2026-09-30-163003.log及分层日志。2.0.0 build2构建耗时85.97秒，BuildInfo为e23b6e9、Release、build_jobs=2，16项包验证通过；初次5样本运行时钟前进、无回退或重置，但这不等于拖拽、Dock或60fps验收。当前新增交互缺陷尚未修复或验证。此前49项启动与59项Q82分支短门、双后端Kernel59/59均保留为独立证据。
+ 
+ correct static-history 1200帧Release回放中4球均入睡，首球9.7333s、全睡10.6667s；全睡稳定帧p50为1/4 workers 3.28/3.96ms，稳定后island solve为0。启动前3模拟秒p50为52.16/38.84ms且长尾明显；计时包含solver和archive，不是GUI FPS。旧1800帧窗口previousFrame每帧为空，属于每帧appearance工况，不能作为静止窗口性能证据。真实产品网格的独立4球p50为13.54/8.53ms，连接4球为21.57/20.62ms，1/4 workers逐帧轨迹精确一致；这些数字不等于实际worker占用或实机60fps验收。
+ 
+diff --git a/Sources/BalloonCore/PhysicsWorld.swift b/Sources/BalloonCore/PhysicsWorld.swift
+index b9cb6ed..def3583 100644
+--- a/Sources/BalloonCore/PhysicsWorld.swift
++++ b/Sources/BalloonCore/PhysicsWorld.swift
+@@ -214,6 +214,8 @@ public final class PhysicsWorld {
+ 
+     /// 待出生队列（形状、颜色、图案叠加选择、可选的恢复状态）。
+     private var spawnQueue: [(BalloonShape, BalloonColor, BalloonDecor, RestoreState?)] = []
++    /// Read only on the world-owning thread, then publish under the App lock.
++    public var hasPendingBirths: Bool { !spawnQueue.isEmpty }
+ 
+     /// 从持久化快照恢复一只气球时要还原的状态（IF-2）。
+     struct RestoreState {
+diff --git a/Sources/BalloonSpace/AppDelegate.swift b/Sources/BalloonSpace/AppDelegate.swift
+index e0df40f..c5808e2 100644
+--- a/Sources/BalloonSpace/AppDelegate.swift
++++ b/Sources/BalloonSpace/AppDelegate.swift
+@@ -6,6 +6,27 @@ import QuartzCore
+ // 标准做法是IOKit的电源信息API（只读查询、不需要任何权限）——见`isOnBatteryPower()`。
+ import IOKit.ps
+ 
++/// Owned under the App lock. Backend queue readings are published by the physics thread,
++/// so the main thread never reads a mutable scene while a birth transaction is running.
++struct BirthWorkState {
++    private(set) var inFlight = false
++    private(set) var backendPending = false
++
++    mutating func begin(commands: [WorldCommand]) {
++        inFlight = backendPending || commands.contains(where: PowerGovernor.isSpawnCommand)
++    }
++
++    mutating func complete(backendPending: Bool) {
++        self.backendPending = backendPending
++        inFlight = false
++    }
++
++    func isEmptyWorld(hasBalloons: Bool, pendingCommands: [WorldCommand], hasDeferredStartup: Bool) -> Bool {
++        !hasBalloons && !hasDeferredStartup && !inFlight && !backendPending
++            && !pendingCommands.contains(where: PowerGovernor.isSpawnCommand)
++    }
++}
++
+ /// 图案叠加设置变了之后要不要重建纹理数组/预解析（图案批次5，`AppDelegate.applyOverlaySettings`用）。
+ ///
+ /// 抽成不依赖`AppDelegate`/`NSWindow`/真实渲染器的纯函数，是为了能在无屏环境下单独验证这条判据——
+@@ -535,6 +556,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+         saveWorldState()
+         ipc.stop()
+         running = false
++        lock.lock()
++        startupTransferGeneration += 1
++        startupTransferScheduled = false
++        deferredStartupCommands = nil
++        birthWork = BirthWorkState()
++        lock.unlock()
+         displayLink?.invalidate()
+         frameLoopWatchdog?.invalidate()
+         pendingScreenChange?.cancel()
+@@ -579,6 +606,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+         lock.unlock()
+         let startupCommands = startupBalloonCommands()
+         lock.lock()
++        startupTransferGeneration += 1
++        startupTransferScheduled = false
++        birthWork.complete(backendPending: world2AuthorityRequested
++            ? world2BackendCandidate?.hasPendingBirths == true : world.hasPendingBirths)
+         deferredStartupCommands = startupCommands
+         lock.unlock()
+         DispatchQueue.main.asyncAfter(deadline: .now() + AppDelegate.startupSpawnGraceSeconds) { [weak self] in
+@@ -588,6 +619,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+ 
+     /// 等第一份真窗口表到达后才发的启动出生命令（决策164）。nil表示已经发过。
+     private var deferredStartupCommands: [WorldCommand]?
++    private var startupTransferScheduled = false
++    private var startupTransferGeneration = 0
++    private var birthWork = BirthWorkState()
+     /// 兜底：等不到窗口表也不能永远不出生（没授权、没窗口、追踪线程起不来都可能）。
+     private static let startupSpawnGraceSeconds = 1.5
+     private var worldConfiguredAt = Date()
+@@ -595,7 +629,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+     /// 把延后的启动出生命令放出去。由第一份追踪回调触发，超时后由主线程定时兜底。
+     private func releaseStartupBalloonsIfReady(gotWindowSnapshot: Bool) {
+         lock.lock()
+-        guard let commands = deferredStartupCommands else {
++        guard let commands = deferredStartupCommands, !startupTransferScheduled else {
+             lock.unlock()
+             return
+         }
+@@ -604,9 +638,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+             lock.unlock()
+             return
+         }
+-        deferredStartupCommands = nil
++        startupTransferScheduled = true
++        let generation = startupTransferGeneration
++        // Retain deferred commands through normalization until the pending queue owns them.
+         lock.unlock()
+-        DispatchQueue.main.async { [weak self] in self?.enqueue(commands) }
++        DispatchQueue.main.async { [weak self] in
++            self?.enqueue(commands, startupGeneration: generation)
++        }
+     }
+ 
+     /// 启动时的气球（需求4.1.4.3）：「启动时重置气球数量」勾选时按「默认气球数量」新增，
+@@ -979,14 +1017,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+             var lastQuietCatchUp = ProcessInfo.processInfo.systemUptime
+             var lastReportedQuiet = false
+             var lastReportedEmpty: Bool? = nil
++            var gestureTerminationFollowup = false
+             // 窗口帧插值（需求方2026-09-18 第10条）。与上面两个一样只在这条线程手里，不需要锁；
+             // 线程重开时天然是空的，等于一次`reset()`——与`quietDetector.reset()`同一个精神。
+             var windowInterpolator = WindowFrameInterpolator()
+             while self.running {
+                 let now = ProcessInfo.processInfo.systemUptime
+-                var elapsed = now - last
++                let elapsed = now - last
+                 last = now
+-                elapsed = min(elapsed, 0.1)
++                // Bound scaled world time below; a normal factor-64 tick exceeds 0.1 wall seconds.
+ 
+                 self.lock.lock()
+                 let level = self.currentPowerLevel
+@@ -998,6 +1037,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+                 self.pendingWindowLifecycleEvents.removeAll()
+                 let commands = self.pendingCommands
+                 let liquidSurfaceVisible = self.liquidSurfaceVisibleForPhysics
++                self.birthWork.begin(commands: commands)
+                 self.pendingCommands.removeAll()
+                 let forcedWake = self.quietWakeLatch.consume()
+                 let discontinuity = self.pendingObstacleDiscontinuity
+@@ -1037,29 +1077,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+                 // `PowerBench.measureReducedReal`顶注同一段理由），4正是`full`档正常状态下的
+                 // 子步数，只是"不让它随外层Hz降低、`delta`变大而升高"，不是"降低子步数"
+                 // （§5明确不建议做的是把它降到4以下）。
+-                // Keep the fixed 240Hz world at real speed; discard only overload catch-up beyond one 60Hz frame.
++                // Keep the per-call budget at four fixed 240Hz steps, after applying the performance time scale.
+                 let maxSubstepsForStep: Int? = 4
+-                let maxStepElapsed = 4.0 / 240.0
+                 let baseElapsedForStep: Double
++                let idleFixedStep: Bool
+                 if level == .idle {
+                     if now - lastQuietCatchUp >= PowerGovernor.quietCatchUpInterval {
+                         lastQuietCatchUp = now
+-                        baseElapsedForStep = min(elapsed, maxStepElapsed)
++                        idleFixedStep = false
++                        baseElapsedForStep = elapsed
+                     } else {
++                        idleFixedStep = true
+                         baseElapsedForStep = 1.0 / Double(max(self.settingsStore.settings.physicsHz, 1))
+                     }
+                 } else if level == .reduced {
++                    idleFixedStep = false
+                     lastQuietCatchUp = now
+-                    baseElapsedForStep = min(elapsed, maxStepElapsed)
++                    baseElapsedForStep = elapsed
+                 } else {
++                    idleFixedStep = false
+                     lastQuietCatchUp = now
+-                    baseElapsedForStep = min(elapsed, maxStepElapsed)
++                    baseElapsedForStep = elapsed
+                 }
+                 // Q65：「减速」必须减慢世界时间。仅降低外层演算频率会使每轮的
+                 // realElapsed同比变大，每实际秒仍求解相同数量的子步。把该轮经过的
+                 // 时间按分频缩小，并将同一值交给窗口插值，场景与障碍物才以相同倍速运动。
+-                let realElapsedForStep = Self.performanceAdjustedElapsed(baseElapsedForStep,
+-                                                                           slowDownFactor: self.slowDownFactor)
++                let realElapsedForStep = Self.scheduledStepElapsed(baseElapsedForStep,
++                    slowDownFactor: self.slowDownFactor,
++                    idleFixedStep: idleFixedStep)
+ 
+                 // 窗口帧插值（缺陷B(1)）：`dt`用喂给世界的那一份`realElapsedForStep`而不是墙上时钟的
+                 // `elapsed`——插值推进的是**世界时间**，与`world.step`看到的时间必须同一把尺子，
+@@ -1076,7 +1121,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+                                       commands: commands, maxSubsteps: maxSubstepsForStep)
+                 var world2Archive = self.world2AuthorityRequested ? lastArchive : nil
+                 if let candidate = self.world2BackendCandidate,
+-                   !wasStalled || !commands.isEmpty || windowsChanged || discontinuity {
++                   !wasStalled || !commands.isEmpty || windowsChanged || discontinuity || gestureTerminationFollowup {
++                    // A recovered release may have queued the original layer for the next accepted piece.
++                    // Try once, then retain the existing stalled behavior if normal physics still rejects it.
++                    gestureTerminationFollowup = false
+                     switch candidate.step(realElapsed: realElapsedForStep,
+                                           maxSubsteps: maxSubstepsForStep,
+                                           commands: commands, obstacles: obstacles,
+@@ -1100,6 +1148,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+                         }
+                     case let .fellBack(reason):
+                         NSLog("World2 frame rejected, retaining last committed state: %@", reason)
++                        if self.world2AuthorityRequested, let released = candidate.recoveredTerminationSnapshot {
++                            do {
++                                world2Archive = try candidate.archive()
++                                nextSnapshot = released
++                                gestureTerminationFollowup = true
++                            } catch {
++                                NSLog("World2 gesture release archive unavailable: %@", String(describing: error))
++                            }
++                        }
+                         self.lock.lock()
+                         self.world2FailureReason = reason
+                         self.world2AuthorityStalled = self.world2AuthorityRequested
+@@ -1147,6 +1204,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+                     self.pendingCommands.append(contentsOf: connectionCommands)
+                     self.pendingConnectionRestoration = nil
+                 }
++                self.birthWork.complete(backendPending: self.world2AuthorityRequested
++                    ? self.world2BackendCandidate?.hasPendingBirths == true : self.world.hasPendingBirths)
+                 self.latestSnapshot = snapshot
+                 self.latestWorld2Archive = world2Archive
+                 self.allQuietFlag = quiet
+@@ -1207,11 +1266,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+     }
+ 
+     func enqueue(_ commands: [WorldCommand]) {
+-        guard !commands.isEmpty else { return }
++        enqueue(commands, startupGeneration: nil)
++    }
++
++    private func enqueue(_ commands: [WorldCommand], startupGeneration: Int?) {
++        guard !commands.isEmpty || startupGeneration != nil else { return }
+         guard Thread.isMainThread else {
+-            DispatchQueue.main.async { [weak self] in self?.enqueue(commands) }
++            DispatchQueue.main.async { [weak self] in self?.enqueue(commands, startupGeneration: startupGeneration) }
+             return
+         }
++        if let generation = startupGeneration {
++            lock.lock()
++            let current = generation == startupTransferGeneration && startupTransferScheduled
++            lock.unlock()
++            guard current else { return }
++        }
+         for command in commands {
+             if case let .setNextGas(species) = command { nextSpawnGas = species }
+         }
+@@ -1223,6 +1292,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+             return command
+         }
+         lock.lock()
++        if let generation = startupGeneration {
++            guard generation == startupTransferGeneration && startupTransferScheduled else {
++                lock.unlock()
++                return
++            }
++            deferredStartupCommands = nil
++            startupTransferScheduled = false
++        }
+         pendingCommands.append(contentsOf: effectiveCommands)
+         allQuietFlag = false
+         let needsPhysicsWake = quietWakeLatch.request()
+@@ -1257,11 +1334,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+     private func computeNoBalloons() -> Bool {
+         lock.lock()
+         defer { lock.unlock() }
+-        if deferredStartupCommands != nil { return false }
+-        let hasBalloons = !(latestSnapshot?.balloons.isEmpty ?? true)
+-        if hasBalloons { return false }
+-        let hasPendingSpawn = pendingCommands.contains(where: PowerGovernor.isSpawnCommand)
+-        return !hasPendingSpawn
++        return birthWork.isEmptyWorld(hasBalloons: !(latestSnapshot?.balloons.isEmpty ?? true),
++            pendingCommands: pendingCommands, hasDeferredStartup: deferredStartupCommands != nil)
+     }
+ 
+     /// 把当前系统状态喂给`PowerGovernor`，把结论接到`powerRuntime`这一层。由通知回调
+@@ -1486,6 +1560,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+         latestWorld2Archive = nil
+         world2AuthorityStalled = false
+         deferredStartupCommands = nil
++        startupTransferGeneration += 1
++        startupTransferScheduled = false
++        birthWork = BirthWorkState()
+         pendingConnectionRestoration = nil
+         world = PhysicsWorld(settings: effectivePhysicsSettings,
+                              rng: RandomSource(seed: UInt64(Date().timeIntervalSince1970)))
+@@ -1520,6 +1597,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+         syncRouterScale()
+         lock.lock()
+         latestObstacles = ObstacleSnapshot(timestamp: 0, displays: displays.regions, windows: [])
++        startupTransferGeneration += 1
++        startupTransferScheduled = false
++        birthWork.complete(backendPending: world2AuthorityRequested
++            ? world2BackendCandidate?.hasPendingBirths == true : world.hasPendingBirths)
+         deferredStartupCommands = startupBalloonCommands()
+         lock.unlock()
+         worldConfiguredAt = Date()
+@@ -1793,6 +1874,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+         }
+     }
+ 
++    /// Scale wall elapsed before limiting world elapsed. The four-step budget is stricter than the
++    /// former 0.1-second overload limit; idle's fixed small dt retains its existing policy.
++    static func scheduledStepElapsed(_ elapsed: Double, slowDownFactor: Int, idleFixedStep: Bool) -> Double {
++        let scaled = performanceAdjustedElapsed(elapsed, slowDownFactor: slowDownFactor)
++        return idleFixedStep ? scaled : min(scaled, 4.0 / 240.0)
++    }
++
+     static func performanceAdjustedElapsed(_ elapsed: Double, slowDownFactor: Int) -> Double {
+         guard elapsed.isFinite, elapsed > 0 else { return 0 }
+         return elapsed / Double(max(slowDownFactor, 1))
+@@ -2557,13 +2645,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+         return latestSnapshot
+     }
+ 
++    /// Read-only native Dock geometry and AX status, using the running app's permission identity.
++    func currentDockBackgroundDiagnostics() throws -> IPCValue {
++        let data = try JSONSerialization.data(withJSONObject: tracker.currentDockDiagnostics)
++        return try JSONDecoder().decode(IPCValue.self, from: data)
++    }
++
+     /// Read-only power sample for `balloonctl ping`. Does not change the governor decision.
+-    func currentPowerPingFields() -> (level: String, explanation: String, displayLinkPaused: Bool) {
++    func currentPowerPingFields() -> (level: String, explanation: String, displayLinkPaused: Bool,
++                                      slowDownFactor: Int, frameStatistics: String?) {
+         lock.lock()
+         let level = currentPowerLevel.description
+         let explanation = currentPowerExplanation
+         lock.unlock()
+-        return (level, explanation, displayLink?.isPaused ?? false)
++        return (level, explanation, displayLink?.isPaused ?? false, slowDownFactor,
++                statusMetricsItem?.title ?? appMetricsItem?.title)
+     }
+ 
+     func world2DiagnosticState() -> (authority: String, isolatedPreview: Bool, failure: String?) {
+diff --git a/Sources/BalloonSpace/IPCCommands.swift b/Sources/BalloonSpace/IPCCommands.swift
+index cfdfec3..e3de9d4 100644
+--- a/Sources/BalloonSpace/IPCCommands.swift
++++ b/Sources/BalloonSpace/IPCCommands.swift
+@@ -22,6 +22,8 @@ extension AppDelegate {
+                     "world2Failure": world2.failure.map(IPCValue.string) ?? .null,
+                     "powerLevel": .string(power.level),
+                     "powerExplanation": .string(power.explanation),
++                    "slowDownFactor": .number(Double(power.slowDownFactor)),
++                    "frameStatistics": power.frameStatistics.map(IPCValue.string) ?? .null,
+                     "displayLinkPaused": .bool(power.displayLinkPaused)]
+ 
+         case "windows":
+@@ -37,6 +39,7 @@ extension AppDelegate {
+                 return .object([
+                     "id": .number(Double(w.id)),
+                     "layer": .string(w.layer.rawValue),
++                    "blocksAllBalloonLayers": .bool(w.blocksAllBalloonLayers),
+                     "x": .number(Double(r.x)), "y": .number(Double(r.y)),
+                     "width": .number(Double(size.x)), "height": .number(Double(size.y)),
+                 ])
+@@ -49,6 +52,7 @@ extension AppDelegate {
+                 return self.currentScreenProbes
+             }
+             return ["windows": .array(list),
++                    "dockBackgroundDiagnostics": try currentDockBackgroundDiagnostics(),
+                     "boundsInsetPoints": .number(settingsStore.settings.windowBoundsInset),
+                     "mainScreenTopPoints": .number(Double(WindowTracker.mainScreenTopPoints(screens: probes))),
+                     "mainDisplayOnly": .bool(settingsStore.settings.mainDisplayOnly),
+@@ -350,6 +354,8 @@ extension AppDelegate {
+                     "world2Failure": world2.failure.map(IPCValue.string) ?? .null,
+                     "powerLevel": .string(power.level),
+                     "powerExplanation": .string(power.explanation),
++                    "slowDownFactor": .number(Double(power.slowDownFactor)),
++                    "frameStatistics": power.frameStatistics.map(IPCValue.string) ?? .null,
+                     "displayLinkPaused": .bool(power.displayLinkPaused)]
+ 
+         case "quit":
+diff --git a/Sources/BalloonSpace/InputRouter.swift b/Sources/BalloonSpace/InputRouter.swift
+index ad7ac28..6f22110 100644
+--- a/Sources/BalloonSpace/InputRouter.swift
++++ b/Sources/BalloonSpace/InputRouter.swift
+@@ -176,6 +176,18 @@ final class InputRouter {
+ 
+     func mouseDown(at screenPoint: NSPoint, modifiers: NSEvent.ModifierFlags, rightButton: Bool) {
+         if interceptClick(screenPoint) { return }
++        // A new press replaces the UI gesture. End its world-side hold before replacing ownership.
++        if let previous = gesture {
++            switch previous.kind {
++            case .grab where !previous.pendingMenu && !menuOpen:
++                send(previous.puffDeflate != nil ? [.inflateHoldEnd, .grabEnd] : [.grabEnd])
++                endGesture()
++            case .surfaceForce:
++                send([.surfaceForceEnd, .grabEnd])
++                endGesture()
++            default: break
++            }
++        }
+         let world = toWorld(screenPoint)
+         guard let id = balloon(at: screenPoint) else {
+             if rightButton {
+@@ -260,6 +272,8 @@ final class InputRouter {
+                                      width: abs(world.x - g.startWorld.x), height: abs(world.y - g.startWorld.y)))
+                 return
+             }
++            // Decision 182: a pending right menu never began a world grab, including tiny mouse movement.
++            return
+         }
+         gesture = g
+         switch g.kind {
+diff --git a/Sources/BalloonSpace/LayerManager.swift b/Sources/BalloonSpace/LayerManager.swift
+index d752cdd..b7d5fb7 100644
+--- a/Sources/BalloonSpace/LayerManager.swift
++++ b/Sources/BalloonSpace/LayerManager.swift
+@@ -376,7 +376,7 @@ final class LayerManager {
+     ///
+     /// **改后**：命中的是后方层的球、且光标点又落在某个普通层窗口里时，这条「因为有球」的理由
+     /// 不成立——三张表面全部保持穿透，点击原样落到窗口上。判据只否决这一条理由：
+-    /// - 前层／普通层的球不受影响（它们本来就画在窗口之上，点它们天经地义）；
++    /// - 普通窗口上方的前层／普通层气球仍可交互；Dock栏体及触发边缘独立优先于所有层的新点击；
+     /// - 同一点若前层也有球，`topmost`先返回前层那只，以球为准（需求方口径「同一点前层有球以球为准」）；
+     /// - 手势进行中／右键菜单开着／「连接」拾取模式一律照收（`capturesRegardlessOfHit`），
+     ///   否则一个已经开始的拖动会在球跑到窗口后面的那一刻丢掉后续事件。
+@@ -395,10 +395,12 @@ final class LayerManager {
+                                   dockRegions: [NSRect] = [],
+                                   dockEdge: DockGeometry.Edge = .bottom) -> [Bool] {
+         var capture = capturesRegardlessOfHit || hitLayer != nil
+-        if !capturesRegardlessOfHit, hitLayer == .behind {
++        if !capturesRegardlessOfHit {
+             let screenFrames = surfaces.map(\.probeScreenFrame)
+             let protectedRegions = dockRegions + DockGeometry.triggerRects(screens: screenFrames, edge: dockEdge)
+             if protectedRegions.contains(where: { $0.contains(screenPoint) }) { capture = false }
++        }
++        if !capturesRegardlessOfHit, hitLayer == .behind {
+             // 只有普通层窗口才挡得住后方层的球（`WindowObstacle.layer`就是"这个窗口阻挡哪一层"）。
+             let covered = windows.contains { $0.layer == .normal && $0.frame.contains(worldPoint) }
+             if covered { capture = false }
+diff --git a/Sources/BalloonSpace/SettingsTabs.swift b/Sources/BalloonSpace/SettingsTabs.swift
+index 9a229ba..30bfa91 100644
+--- a/Sources/BalloonSpace/SettingsTabs.swift
++++ b/Sources/BalloonSpace/SettingsTabs.swift
+@@ -161,6 +161,10 @@ struct ColorValueField: View {
+ struct BalloonSettingsTab: View {
+     @ObservedObject var model: SettingsModel
+ 
++    private var legacySurfaceControlsAvailable: Bool {
++        ProcessInfo.processInfo.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument)
++    }
++
+     var body: some View {
+         Form {
+             // 子项6：这两个按钮移到面板最开头（需求方2026-09-17）
+@@ -323,11 +327,14 @@ struct BalloonSettingsTab: View {
+                 }
+             }
+             Section(L("按压与拉扯")) {
+-                Picker(L("球皮手势"), selection: $model.settings.surfaceGestureStyle) {
++                Picker(L("球皮手势"), selection: legacySurfaceControlsAvailable ? $model.settings.surfaceGestureStyle : .constant(.cursorPull)) {
+                     Text(L("拉扯光标处的球皮")).tag(SurfaceGestureStyle.cursorPull)
+                     Text(L("沿法向按压或拉扯")).tag(SurfaceGestureStyle.normalPress)
+                 }
+-                Text(model.settings.surfaceGestureStyle == .cursorPull
++                .disabled(!legacySurfaceControlsAvailable)
++                Text(!legacySurfaceControlsAvailable
++                     ? L("当前按光标拉动球皮，法向按压与力度调整暂不可用。")
++                     : model.settings.surfaceGestureStyle == .cursorPull
+                      ? L("抓住按下时压住的那片球皮，之后鼠标移动就是把它拉向光标；往球里推是按压、往外拉是拉扯，不用再按shift。")
+                      : L("力沿受力面法向，按住shift在向内按压与向外拉扯之间切换；受力面随光标移动重新选取。"))
+                     .font(.callout).foregroundStyle(.secondary)
+@@ -335,20 +342,22 @@ struct BalloonSettingsTab: View {
+                     Toggle(L("拖移过程中允许气球旋转"), isOn: $model.settings.allowRotationWhileMoving)
+                     Toggle(L("抓取时允许气球自转"), isOn: $model.settings.allowSpinWhileGrabbed)
+                 }
+-                SliderWithField(title: L("按压力度"), value: $model.settings.surfaceForceNewtons, range: 0...20, suffix: "N")
+-                SliderWithField(title: L("加力键倍率"), value: $model.settings.surfaceForceBoostMultiplier, range: 1...5, suffix: L("倍"))
+-                SliderWithField(title: L("受力面宽度"), value: $model.settings.surfaceForcePatchWidthMM, range: 1...500, suffix: "mm")
+-                SliderWithField(title: L("力度斜坡时长"), value: $model.settings.surfaceForceRampSeconds, range: 0...5, suffix: L("秒"))
+-                SliderWithField(title: L("最大内陷比例"), value: $model.settings.surfaceForceMaxDepthFraction, range: 0.05...0.9)
++                SliderWithField(title: L("按压力度"), value: $model.settings.surfaceForceNewtons, range: 0...20, suffix: "N", enabled: legacySurfaceControlsAvailable)
++                SliderWithField(title: L("加力键倍率"), value: $model.settings.surfaceForceBoostMultiplier, range: 1...5, suffix: L("倍"), enabled: legacySurfaceControlsAvailable)
++                SliderWithField(title: L("受力面宽度"), value: $model.settings.surfaceForcePatchWidthMM, range: 1...500, suffix: "mm", enabled: legacySurfaceControlsAvailable)
++                SliderWithField(title: L("力度斜坡时长"), value: $model.settings.surfaceForceRampSeconds, range: 0...5, suffix: L("秒"), enabled: legacySurfaceControlsAvailable)
++                SliderWithField(title: L("最大内陷比例"), value: $model.settings.surfaceForceMaxDepthFraction, range: 0.05...0.9, enabled: legacySurfaceControlsAvailable)
+                 SectionResetButton(model: model) { d, s in
+-                    s.surfaceGestureStyle = d.surfaceGestureStyle
+                     s.allowRotationWhileMoving = d.allowRotationWhileMoving
+                     s.allowSpinWhileGrabbed = d.allowSpinWhileGrabbed
+-                    s.surfaceForceNewtons = d.surfaceForceNewtons
+-                    s.surfaceForceBoostMultiplier = d.surfaceForceBoostMultiplier
+-                    s.surfaceForcePatchWidthMM = d.surfaceForcePatchWidthMM
+-                    s.surfaceForceRampSeconds = d.surfaceForceRampSeconds
+-                    s.surfaceForceMaxDepthFraction = d.surfaceForceMaxDepthFraction
++                    if legacySurfaceControlsAvailable {
++                        s.surfaceGestureStyle = d.surfaceGestureStyle
++                        s.surfaceForceNewtons = d.surfaceForceNewtons
++                        s.surfaceForceBoostMultiplier = d.surfaceForceBoostMultiplier
++                        s.surfaceForcePatchWidthMM = d.surfaceForcePatchWidthMM
++                        s.surfaceForceRampSeconds = d.surfaceForceRampSeconds
++                        s.surfaceForceMaxDepthFraction = d.surfaceForceMaxDepthFraction
++                    }
+                 }
+             }
+             Section(L("鼠标修饰键")) {
+diff --git a/Sources/BalloonSpace/WindowTracker.swift b/Sources/BalloonSpace/WindowTracker.swift
+index c9741ce..39574b4 100644
+--- a/Sources/BalloonSpace/WindowTracker.swift
++++ b/Sources/BalloonSpace/WindowTracker.swift
+@@ -13,6 +13,114 @@ struct WindowTrackingMetrics {
+     var accessibilityTrusted: Bool
+ }
+ 
++/// Native Dock AXList frames only. Sampling cannot stall the tracker or main thread.
++private final class DockAXFrameSampler: @unchecked Sendable {
++    private let queue = DispatchQueue(label: "BalloonSpace.DockAXGeometry", qos: .utility)
++    private let lock = NSLock()
++    private var pending = false
++    private var requestedAt: Double = -.infinity
++    private var sampledAt: Double = -.infinity
++    private var frames: [pid_t: [CGRect]] = [:]
++    private var lastDiagnostic: [String: Any] = ["sampled": false]
++
++    func snapshot(pids: [pid_t], now: Double, requestSample: Bool = true,
++                  onSample: @escaping () -> Void = {}) -> [pid_t: [CGRect]] {
++        lock.lock()
++        let cached = now - sampledAt <= 0.25 ? frames : [:]
++        let request = requestSample && !pending && !pids.isEmpty && now - requestedAt >= 0.1
++        if request { pending = true; requestedAt = now }
++        lock.unlock()
++        if request {
++            queue.async { [self] in
++                var next: [pid_t: [CGRect]] = [:]
++                let trusted = AXIsProcessTrusted()
++                var samples: [[String: Any]] = []
++                if trusted {
++                    for pid in pids {
++                        let (rects, diagnostic) = Self.listFrames(pid: pid)
++                        next[pid] = rects
++                        samples.append(diagnostic)
++                    }
++                }
++                lock.lock()
++                lastDiagnostic = ["sampled": true, "accessibilityTrusted": trusted,
++                                  "requestUptime": now, "applications": samples]
++                frames = next
++                sampledAt = now // Expire from request time, including time spent in IPC.
++                pending = false
++                lock.unlock()
++                onSample()
++            }
++        }
++        return cached
++    }
++
++    func diagnostics() -> [String: Any] {
++        lock.lock(); defer { lock.unlock() }
++        var result = lastDiagnostic
++        if sampledAt.isFinite { result["sampleAgeSeconds"] = ProcessInfo.processInfo.systemUptime - sampledAt }
++        else { result["sampleAgeSeconds"] = NSNull() }
++        result["pending"] = pending
++        return result
++    }
++
++    private static func attribute(_ element: AXUIElement, _ name: String) -> (Int, CFTypeRef?) {
++        var value: CFTypeRef?
++        let status = AXUIElementCopyAttributeValue(element, name as CFString, &value)
++        return (Int(status.rawValue), status == .success ? value : nil)
++    }
++
++    private static func listFrames(pid: pid_t) -> ([CGRect], [String: Any]) {
++        let app = AXUIElementCreateApplication(pid)
++        let timeoutStatus = AXUIElementSetMessagingTimeout(app, 0.02)
++        guard timeoutStatus == .success else {
++            return ([], ["pid": Int(pid), "timeoutStatus": Int(timeoutStatus.rawValue)])
++        }
++        let (childrenStatus, rawChildren) = attribute(app, kAXChildrenAttribute)
++        var diagnostic: [String: Any] = ["pid": Int(pid), "timeoutStatus": Int(timeoutStatus.rawValue),
++                                         "childrenStatus": childrenStatus]
++        guard let children = rawChildren as? [AXUIElement] else { return ([], diagnostic) }
++        var result: [CGRect] = []
++        var childDiagnostics: [[String: Any]] = []
++        // Read the list container itself. Never descend into its magnifying Dock items.
++        for child in children.prefix(8) {
++            let childTimeoutStatus = AXUIElementSetMessagingTimeout(child, 0.02)
++            guard childTimeoutStatus == .success else {
++                childDiagnostics.append(["timeoutStatus": Int(childTimeoutStatus.rawValue)])
++                continue
++            }
++            let (roleStatus, rawRole) = attribute(child, kAXRoleAttribute)
++            let role = rawRole as? String
++            var reading: [String: Any] = ["roleStatus": roleStatus, "role": role as Any? ?? NSNull()]
++            if role == kAXListRole {
++                let (positionStatus, position) = attribute(child, kAXPositionAttribute)
++                let (sizeStatus, size) = attribute(child, kAXSizeAttribute)
++                reading["positionStatus"] = positionStatus
++                reading["sizeStatus"] = sizeStatus
++                if let position, CFGetTypeID(position) == AXValueGetTypeID(),
++                   let size, CFGetTypeID(size) == AXValueGetTypeID() {
++                    var point = CGPoint.zero
++                    var dimensions = CGSize.zero
++                    if AXValueGetValue(position as! AXValue, .cgPoint, &point),
++                       AXValueGetValue(size as! AXValue, .cgSize, &dimensions) {
++                        let rect = CGRect(origin: point, size: dimensions)
++                        if rect.origin.x.isFinite && rect.origin.y.isFinite && rect.size.width.isFinite && rect.size.height.isFinite {
++                            result.append(rect)
++                            reading["cgFrame"] = ["x": Double(point.x), "y": Double(point.y),
++                                                  "width": Double(dimensions.width), "height": Double(dimensions.height)]
++                        }
++                    }
++                }
++            }
++            childDiagnostics.append(reading)
++        }
++        diagnostic["children"] = childDiagnostics
++        diagnostic["listFrameCount"] = result.count
++        return (result, diagnostic)
++    }
++
++}
++
+ /// 窗口追踪（P6核心）：在独立线程上把`CGWindowListCopyWindowInfo`的结果换算成米制`ObstacleSnapshot`。
+ /// 两种实现：轮询（30 Hz，Spike A验证过）与事件（辅助功能事件触发查询 + 2 Hz校准，Q31）。
+ /// 过滤：普通窗口层（`kCGWindowLayer == 0`）、可见、非本进程、尺寸≥48 pt、alpha>0.01；按类别的设置项过滤属P5。
+@@ -20,7 +128,7 @@ final class WindowTracker {
+     enum Mode: String { case auto, event, polling }
+ 
+     var onUpdate: ((ObstacleSnapshot, WindowTrackingMetrics) -> Void)?
+-    /// 每次采样到的Dock背景栏点坐标，包含过滤设置关闭时的栏体；由调用方投递到主线程。
++    /// CG长条或原生AXList栏体的点坐标，包含过滤设置关闭时的栏体；由调用方投递到主线程。
+     var onDockRegionsUpdate: (([NSRect]) -> Void)?
+     /// 点 → 米换算（由`DisplayManager`提供），在追踪线程调用。
+     var pointsToMeters: ((NSRect) -> BoardRect)?
+@@ -56,6 +164,16 @@ final class WindowTracker {
+     private var previousSampleTime = ProcessInfo.processInfo.systemUptime
+     private var smoothedSampleRate: Double = 30
+     private var smoothedQueryMilliseconds: Double = 0
++    private let dockAXSampler = DockAXFrameSampler()
++    private let dockDiagnosticLock = NSLock()
++    private var lastDockBackgrounds: [[String: Any]] = []
++    var currentDockDiagnostics: [String: Any] {
++        var result = dockAXSampler.diagnostics()
++        dockDiagnosticLock.lock()
++        result["selectedBackgrounds"] = lastDockBackgrounds
++        dockDiagnosticLock.unlock()
++        return result
++    }
+     private let ownPID = ProcessInfo.processInfo.processIdentifier
+     private var observers: [pid_t: AXObserver] = [:]
+     private var refreshScheduled = false
+@@ -63,6 +181,7 @@ final class WindowTracker {
+     private var workspaceTokens: [NSObjectProtocol] = []
+     private var startTime = ProcessInfo.processInfo.systemUptime
+     private let lifecycleLock = NSRecursiveLock()
++    private var dockRefreshGeneration: UInt64 = 0
+ 
+     // MARK: 权限
+ 
+@@ -105,6 +224,7 @@ final class WindowTracker {
+     }
+ 
+     private func stopLocked() {
++        dockRefreshGeneration &+= 1
+         if let t = timer {
+             CFRunLoopTimerInvalidate(t)
+             timer = nil
+@@ -254,6 +374,48 @@ final class WindowTracker {
+         return user + system
+     }
+ 
++    struct DockWindowDescriptor {
++        let id: Int
++        let pid: pid_t
++        let name: String?
++        let cgBounds: CGRect
++        let onScreen: Bool
++    }
++
++    /// A native AXList rectangle must belong to exactly one currently onscreen Dock CG container.
++    /// Its own frame, rather than the full-screen CG container, supplies all click/physics geometry.
++    static func dockAXBackgrounds(windows: [DockWindowDescriptor], frames: [pid_t: [CGRect]],
++                                  mainScreenTop: CGFloat, screens: [NSRect], edge: DockGeometry.Edge) -> [Int: NSRect] {
++        var result: [Int: NSRect] = [:]
++        var ambiguousIDs = Set<Int>()
++        for (pid, candidates) in frames {
++            for candidate in candidates {
++                let points = pointsFrame(cgBounds: candidate, mainScreenTop: mainScreenTop, insetPoints: 0)
++                guard let rect = DockGeometry.backgroundRect(points, screens: screens, edge: edge) else { continue }
++                // AXList can extend past a screen while the Dock is expanded or animating its size.
++                // Bind the visible, screen-clipped bar to its CG container in CG coordinates.
++                let visibleCG = CGRect(x: rect.minX, y: mainScreenTop - rect.maxY,
++                                       width: rect.width, height: rect.height)
++                let owners = windows.filter {
++                    $0.pid == pid && $0.onScreen && ($0.name == nil || $0.name == "Dock")
++                        && $0.cgBounds.contains(visibleCG)
++                }
++                guard owners.count == 1 else { continue }
++                let id = owners[0].id
++                if let existing = result[id], existing != rect { ambiguousIDs.insert(id) }
++                result[id] = rect
++            }
++        }
++        for id in ambiguousIDs { result.removeValue(forKey: id) }
++        return result
++    }
++
++    /// A confirmed Dock bar has its own geometry; its fullscreen CG container is not a fullscreen app window.
++    static func shouldExcludeFullScreenWindow(_ cgBounds: CGRect, dockBackground: NSRect?,
++                                              screens: [ScreenProbe], includeFullScreenWindows: Bool) -> Bool {
++        !includeFullScreenWindows && dockBackground == nil && isFullScreen(cgBounds, screens: screens)
++    }
++
+     /// 窗口层级到过滤类别（Q32）。CGWindowLevel：0普通窗口，桌面部件为负，浮动窗口与系统UI为正。
+     /// Dock单独一档（决策157）。真正进入障碍物表之前还要经过DockGeometry的背景栏形状判定，
+     /// 不能把Dock进程名下的图标、Mission Control等窗口一并当作栏体。
+@@ -364,7 +526,22 @@ final class WindowTracker {
+         return ids
+     }
+ 
+-    private func refresh() {
++    /// One completion refresh validates the current CG list; it cannot start another AX request.
++    private func refreshAfterDockSample(on sampledRunLoop: CFRunLoop, generation: UInt64) {
++        lifecycleLock.lock()
++        defer { lifecycleLock.unlock() }
++        guard runLoop === sampledRunLoop, dockRefreshGeneration == generation else { return }
++        CFRunLoopPerformBlock(sampledRunLoop, CFRunLoopMode.commonModes.rawValue) { [weak self] in
++            guard let self else { return }
++            self.lifecycleLock.lock()
++            defer { self.lifecycleLock.unlock() }
++            guard self.runLoop === sampledRunLoop, self.dockRefreshGeneration == generation else { return }
++            self.refresh(requestDockAX: false)
++        }
++        CFRunLoopWakeUp(sampledRunLoop)
++    }
++
++    private func refresh(requestDockAX: Bool = true) {
+         let queryStart = ProcessInfo.processInfo.systemUptime
+         let elapsed = max(queryStart - previousSampleTime, 0.001)
+         previousSampleTime = queryStart
+@@ -379,8 +556,33 @@ final class WindowTracker {
+         var nextFrames: [Int: BoardRect] = [:]
+         var obstacles: [WindowObstacle] = []
+         var dockRegions: [NSRect] = []
++        var selectedDockBackgrounds: [[String: Any]] = []
+         let dockEdge = DockGeometry.currentEdge()
+         let screenFrames = screens.map(\.frame)
++        var dockWindows: [DockWindowDescriptor] = []
++        var dockPIDs = Set<pid_t>()
++        for info in rawWindows {
++            guard let pid = (info[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
++                  NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == "com.apple.dock",
++                  let layer = (info[kCGWindowLayer as String] as? NSNumber)?.intValue, layer > 0,
++                  let id = (info[kCGWindowNumber as String] as? NSNumber)?.intValue,
++                  let bounds = info[kCGWindowBounds as String] as? [String: Any],
++                  let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary),
++                  (info[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1 > 0.01 else { continue }
++            dockPIDs.insert(pid)
++            dockWindows.append(DockWindowDescriptor(id: id, pid: pid,
++                name: info[kCGWindowName as String] as? String, cgBounds: rect, onScreen: true))
++        }
++        lifecycleLock.lock()
++        let sampleRunLoop = runLoop
++        let sampleGeneration = dockRefreshGeneration
++        lifecycleLock.unlock()
++        let axFrames = dockAXSampler.snapshot(pids: Array(dockPIDs), now: queryStart, requestSample: requestDockAX) { [weak self] in
++            guard let self, let sampleRunLoop else { return }
++            self.refreshAfterDockSample(on: sampleRunLoop, generation: sampleGeneration)
++        }
++        let axBackgrounds = Self.dockAXBackgrounds(windows: dockWindows, frames: axFrames,
++            mainScreenTop: mainScreenTop, screens: screenFrames, edge: dockEdge)
+         for info in rawWindows {
+             let ownerName = info[kCGWindowOwnerName as String] as? String
+             guard
+@@ -393,16 +595,25 @@ final class WindowTracker {
+                 (info[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1 > 0.01
+             else { continue }
+             let dockRect: NSRect?
+-            if ownerName == "Dock" {
++            if ownerName == "Dock" || dockPIDs.contains(ownerPID) {
+                 let points = WindowTracker.pointsFrame(cgBounds: cgBounds, mainScreenTop: mainScreenTop, insetPoints: 0)
+-                dockRect = layer > 0 ? DockGeometry.backgroundRect(points, screens: screenFrames, edge: dockEdge) : nil
+-                if let dockRect { dockRegions.append(dockRect) }
++                let cgBackground = layer > 0 ? DockGeometry.backgroundRect(points, screens: screenFrames, edge: dockEdge) : nil
++                dockRect = layer > 0
++                    ? (cgBackground ?? axBackgrounds[windowID]) : nil
++                if let dockRect {
++                    dockRegions.append(dockRect)
++                    selectedDockBackgrounds.append(["cgWindowID": windowID,
++                        "source": cgBackground != nil ? "CGWindow" : "AXList",
++                        "pointFrame": ["x": Double(dockRect.minX), "y": Double(dockRect.minY),
++                                       "width": Double(dockRect.width), "height": Double(dockRect.height)]])
++                }
+                 guard dockRect != nil, filter.dock else { continue }
+             } else {
+                 dockRect = nil
+                 guard accepts(layer: layer, ownerName: ownerName), cgBounds.width >= 48, cgBounds.height >= 48 else { continue }
+             }
+-            if !filter.fullScreenWindows && WindowTracker.isFullScreen(cgBounds, screens: screens) { continue }
++            if Self.shouldExcludeFullScreenWindow(cgBounds, dockBackground: dockRect, screens: screens,
++                                                  includeFullScreenWindows: filter.fullScreenWindows) { continue }
+             // CG窗口坐标以主屏左上为原点、y向下；换成AppKit全局坐标（主屏左下、y向上）再换米
+             // Dock栏体使用实际返回的CG窗口矩形，不对它应用普通窗口的用户内缩设置。
+             // 内缩（决策139、140）：`kCGWindowBounds`给的是窗口图层边界，而很多带圆角的面板在可见
+@@ -436,6 +647,9 @@ final class WindowTracker {
+         smoothedQueryMilliseconds = smoothedQueryMilliseconds * 0.85 + queryMilliseconds * 0.15
+         let snapshot = ObstacleSnapshot(timestamp: queryStart, displays: displayRegions?() ?? [], windows: obstacles,
+                                         removedWindowIDs: removed, windowLifecycleEvents: events)
++        dockDiagnosticLock.lock()
++        lastDockBackgrounds = selectedDockBackgrounds
++        dockDiagnosticLock.unlock()
+         onDockRegionsUpdate?(dockRegions)
+         let metrics = WindowTrackingMetrics(mode: mode, effectiveMode: effectiveMode, sampleRateHz: smoothedSampleRate,
+                                             queryDurationMilliseconds: smoothedQueryMilliseconds, cpuSeconds: threadCPUSeconds(),
+diff --git a/Sources/BalloonSpace/World2BackendCandidate.swift b/Sources/BalloonSpace/World2BackendCandidate.swift
+index dd8c3b8..85cf185 100644
+--- a/Sources/BalloonSpace/World2BackendCandidate.swift
++++ b/Sources/BalloonSpace/World2BackendCandidate.swift
+@@ -71,6 +71,14 @@ final class World2BackendCandidate {
+     private var initialArchiveRejected = false
+     private var deferredSystemCommands: [WorldCommand] = []
+     private(set) var fallbackReason: String?
++    /// Available only for the current rejected step after its release-only scene, snapshot and archive all validated.
++    /// The App may publish this state while preserving the original failure until a normal frame succeeds.
++    private(set) var recoveredTerminationSnapshot: WorldSnapshot?
++    /// Includes restoration waiting for startup commands, but never a rejected archive.
++    var hasPendingBirths: Bool {
++        scene?.hasPendingBirths == true
++            || (!initialArchiveRejected && pendingInitialArchive?.balloons.isEmpty == false)
++    }
+     var isWaitingForInitialArchive: Bool { pendingInitialArchive != nil && !initialArchiveRejected }
+ 
+     /// Committed eligibility readings for the explicit offscreen startup investigation.
+@@ -115,6 +123,7 @@ final class World2BackendCandidate {
+ 
+     func step(realElapsed: Double, maxSubsteps: Int?, commands: [WorldCommand],
+               obstacles: ObstacleSnapshot, discontinuity: Bool) -> Result {
++        recoveredTerminationSnapshot = nil
+         if initialArchiveRejected, let fallbackReason {
+             // An invalid archive cannot become a clean scene merely because another command arrives.
+             return .fellBack(fallbackReason)
+@@ -244,7 +253,28 @@ final class World2BackendCandidate {
+             fallbackReason = nil
+             return .frame(frame, snapshot)
+         } catch {
+-            return fallBack("2.x frame rejected: \(error)", preserveScene: true)
++            let reason = "2.x frame rejected: \(error)"
++            let ends = commands.filter { command in
++                switch command {
++                case .grabEnd, .dragEnd, .inflateHoldEnd, .surfaceForceEnd: return true
++                default: return false
++                }
++            }
++            // This catch owns a transactional step rejection, never a post-commit snapshot/archive failure.
++            if committedArchive != nil, !ends.isEmpty {
++                do {
++                    var recoveredArchive: WorldPersistence.SavedWorld?
++                    let (_, recovered) = try scene.endGesturesAfterRejectedFrame(ends) { frame, snapshot in
++                        recoveredArchive = try WorldPersistence.saved(frame: frame, snapshot: snapshot)
++                    }
++                    committedArchive = recoveredArchive
++                    recoveredTerminationSnapshot = recovered
++                } catch {
++                    // The dedicated scene transaction rolls back its releases and validation together.
++                    // Preserve both the previous archive and the original failure diagnostic.
++                }
++            }
++            return fallBack(reason, preserveScene: true)
+         }
+     }
+ 
+diff --git a/Sources/BalloonWorld2/World.swift b/Sources/BalloonWorld2/World.swift
+index c5b682a..990703b 100644
+--- a/Sources/BalloonWorld2/World.swift
++++ b/Sources/BalloonWorld2/World.swift
+@@ -8261,6 +8261,20 @@ extension World {
+         requestSleepWake()
+     }
+ 
++    /// Temporary grab-layer promotion keeps existing retreat causes, including queued zero-time commands.
++    /// It changes only their layer arguments; pair admission still commits through the normal piece-start path.
++    mutating func setGrabPromotedLayer(_ layer: WorldLayer, body: Int) {
++        setLayer(layer, body: body)
++        retreat.commands[body] = retreat.commands[body].map { command in
++            switch command {
++            case .reset: return .reset(layer: P3RetreatLayer(layer))
++            case .registerSpawnedBehind: return .registerSpawnedBehind(layer: P3RetreatLayer(layer))
++            case .registerManualOnce: return .registerManualOnce(layer: P3RetreatLayer(layer))
++            case .disable: return .disable
++            }
++        }
++    }
++
+     /// Removal command (1.x `isRemoving`), taking effect like `setLayer`.
+     mutating func setRemoving(_ removing: Bool, body: Int) {
+         pairFilter.pendingRemoving[body] = removing
+diff --git a/Sources/BalloonWorld2/World2FixedScene.swift b/Sources/BalloonWorld2/World2FixedScene.swift
+index 9666322..5aca3f6 100644
+--- a/Sources/BalloonWorld2/World2FixedScene.swift
++++ b/Sources/BalloonWorld2/World2FixedScene.swift
+@@ -259,6 +259,8 @@ public final class World2FixedScene {
+         let restore: RestoreRequest?
+     }
+     private var spawnQueue: [SpawnRequest] = []
++    /// Read only on the scene-owning thread, then publish under the App lock.
++    public var hasPendingBirths: Bool { !spawnQueue.isEmpty }
+     private var removingIDs: Set<BalloonID> = []
+     private var birthScaleByID: [BalloonID: Double]
+     private var sizeMultiplierByID: [BalloonID: Double]
+@@ -280,8 +282,16 @@ public final class World2FixedScene {
+         let cursorOffset: Vec2
+     }
+     private var dragGesture: DragGesture?
+-    /// Only normal-layer grab is mapped; moving a retreated ball requires the product layer-promotion contract.
+     private var grabID: BalloonID?
++    private struct SurfaceGesture {
++        let id: BalloonID
++        var mode: SurfaceForceMode
++        var boosted: Bool
++    }
++    /// Deferred surface gestures reuse the existing cursor-pull grab anchor; mode and boost are retained tags.
++    private var surfaceGesture: SurfaceGesture?
++    /// Temporary grab promotion preserves the retreat cause and never becomes an explicit layer choice.
++    private var layerBeforeGrabPromotion: [BalloonID: WorldLayer] = [:]
+     /// IF-3 has one active hold gesture; WorldGasCell owns its current direction and rate.
+     private var inflateHoldID: BalloonID?
+     private var pendingObstacleDiscontinuity = false
+@@ -750,6 +760,54 @@ public final class World2FixedScene {
+     public func step(realElapsed: Double, maxSubsteps: Int? = nil,
+                      commands: [WorldCommand] = [], obstacles: ObstacleSnapshot? = nil,
+                      obstacleDiscontinuity: Bool = false) throws -> Frame {
++        try step(realElapsed: realElapsed, maxSubsteps: maxSubsteps, commands: commands, obstacles: obstacles,
++                 obstacleDiscontinuity: obstacleDiscontinuity, terminationOnly: false)
++    }
++
++    /// Release-only recovery after a rejected product frame. No births, geometry changes or physical time can run.
++    /// Snapshot/archive validation participates in this bounded transaction; a failed validator restores all touched state.
++    public func endGesturesAfterRejectedFrame(_ commands: [WorldCommand],
++                                              validate: (Frame, WorldSnapshot) throws -> Void = { _, _ in }) throws -> (Frame, WorldSnapshot) {
++        guard !commands.isEmpty, commands.allSatisfy({ command in
++            switch command {
++            case .grabEnd, .dragEnd, .inflateHoldEnd, .surfaceForceEnd: return true
++            default: return false
++            }
++        }) else { throw SceneError.unsupportedCommand("termination recovery accepts only gesture ends") }
++        let priorWorld = world
++        let priorDrag = dragGesture
++        let priorGrab = grabID
++        let priorSurface = surfaceGesture
++        let priorHold = inflateHoldID
++        let priorPromotions = layerBeforeGrabPromotion
++        let priorExplicitLayers = pendingExplicitLayerByID
++        let priorTick = tick
++        let priorDuration = measuredStepDuration
++        var accepted = false
++        defer {
++            if !accepted {
++                world = priorWorld
++                dragGesture = priorDrag
++                grabID = priorGrab
++                surfaceGesture = priorSurface
++                inflateHoldID = priorHold
++                layerBeforeGrabPromotion = priorPromotions
++                pendingExplicitLayerByID = priorExplicitLayers
++                tick = priorTick
++                measuredStepDuration = priorDuration
++            }
++        }
++        let frame = try step(realElapsed: 0, maxSubsteps: nil, commands: commands, obstacles: nil,
++                             obstacleDiscontinuity: false, terminationOnly: true)
++        let snapshot = try renderWorldSnapshot()
++        try validate(frame, snapshot)
++        accepted = true
++        return (frame, snapshot)
++    }
++
++    private func step(realElapsed: Double, maxSubsteps: Int?, commands: [WorldCommand],
++                      obstacles: ObstacleSnapshot?, obstacleDiscontinuity: Bool,
++                      terminationOnly: Bool) throws -> Frame {
+         guard realElapsed.isFinite, realElapsed >= 0,
+               maxSubsteps.map({ (1...32).contains($0) }) ?? true else { throw SceneError.invalidFrame }
+         let stepStarted = DispatchTime.now().uptimeNanoseconds
+@@ -760,12 +818,9 @@ public final class World2FixedScene {
+         var nextPaused = isPaused
+         var checkedDragID = dragGesture?.id
+         var checkedGrabID = grabID
++        var checkedSurfaceID = surfaceGesture?.id
+         var checkedHoldID = inflateHoldID
+         var checkedRemovingIDs = removingIDs
+-        var checkedLayers = Dictionary(uniqueKeysWithValues: sceneBodies.enumerated().map {
+-            ($0.element.id, Self.productLayer(world.layers[$0.offset]))
+-        })
+-        for (id, pending) in pendingExplicitLayerByID { checkedLayers[id] = pending.layer }
+         for command in commands {
+             switch command {
+             case .pause: nextPaused = true
+@@ -819,12 +874,10 @@ public final class World2FixedScene {
+                 _ = try World2ProductProbe.makeGasSettings(value, allowContentSpecies: true)
+                 nextSettings = value
+             case .setOverloaded: break
+-            case .setLayer(let ids, let layer, _):
+-                guard ids.allSatisfy({ indexByID[$0] != nil }),
+-                      layer == .normal || !ids.contains(where: { $0 == checkedGrabID }) else {
+-                    throw SceneError.unsupportedCommand("layer change requires known IDs and no grabbed target outside normal")
++            case .setLayer(let ids, _, _):
++                guard ids.allSatisfy({ indexByID[$0] != nil }) else {
++                    throw SceneError.unsupportedCommand("layer change requires known IDs")
+                 }
+-                for id in ids { checkedLayers[id] = layer }
+             case let .setRetreatDisabled(id, _):
+                 guard indexByID[id] != nil, !checkedRemovingIDs.contains(id) else {
+                     throw SceneError.unsupportedCommand("retreat switch requires an active ID")
+@@ -854,19 +907,38 @@ public final class World2FixedScene {
+                 checkedRemovingIDs.insert(id)
+                 if checkedDragID == id { checkedDragID = nil }
+                 if checkedGrabID == id { checkedGrabID = nil }
++                if checkedSurfaceID == id { checkedSurfaceID = nil }
+                 if checkedHoldID == id { checkedHoldID = nil }
+             case let .grabBegin(id, point):
+                 guard point.x.isFinite, point.y.isFinite, indexByID[id] != nil,
+-                      !checkedRemovingIDs.contains(id), checkedLayers[id] == .normal else {
+-                    throw SceneError.unsupportedCommand("grab requires a finite point on an active normal-layer body")
++                      !checkedRemovingIDs.contains(id) else {
++                    throw SceneError.unsupportedCommand("grab requires a finite point on an active body")
+                 }
+                 checkedGrabID = id
++                checkedSurfaceID = nil
+             case let .grabMove(point):
+                 guard point.x.isFinite, point.y.isFinite, checkedGrabID != nil else {
+                     throw SceneError.unsupportedCommand("grab move requires an active gesture and finite point")
+                 }
+             case .grabEnd:
+                 checkedGrabID = nil
++                checkedSurfaceID = nil
++            case let .surfaceForceBegin(id, point, _, _):
++                guard point.x.isFinite, point.y.isFinite, indexByID[id] != nil,
++                      !checkedRemovingIDs.contains(id), checkedGrabID == id else {
++                    throw SceneError.unsupportedCommand("surface cursor pull requires a finite point and its active grab ID")
++                }
++                checkedSurfaceID = id
++            case let .surfaceForceMove(point):
++                guard point.x.isFinite, point.y.isFinite, let id = checkedSurfaceID, checkedGrabID == id else {
++                    throw SceneError.unsupportedCommand("surface cursor move requires its active grab and a finite point")
++                }
++            case .surfaceForceSet:
++                guard let id = checkedSurfaceID, checkedGrabID == id else {
++                    throw SceneError.unsupportedCommand("surface cursor setting requires its active grab")
++                }
++            case .surfaceForceEnd:
++                checkedSurfaceID = nil
+             case let .dragBegin(id, point):
+                 guard point.x.isFinite, point.y.isFinite, indexByID[id] != nil,
+                       !checkedRemovingIDs.contains(id) else {
+@@ -983,6 +1055,8 @@ public final class World2FixedScene {
+         var nextRequiresSpawnWatch = requiresPostBirthSelfIntersectionWatch
+         var nextDrag = dragGesture
+         var nextGrabID = grabID
++        var nextSurface = surfaceGesture
++        var nextGrabPromotions = layerBeforeGrabPromotion
+         var nextHoldID = inflateHoldID
+         let nextObstacles = obstacles ?? pendingObstacles
+         let nextDisplays = nextObstacles?.displays ?? committedDisplays
+@@ -1003,18 +1077,42 @@ public final class World2FixedScene {
+         if Self.retreatInputsChanged(from: settings, to: nextSettings) {
+             candidate.setRetreatSettings(Self.retreatSettings(nextSettings))
+         }
++        func effectiveLayer(_ index: Int) -> WorldLayer {
++            candidate.pairFilter.pendingLayers[index] ?? candidate.layers[index]
++        }
++        func restoreGrabPromotion(_ id: BalloonID) {
++            guard let original = nextGrabPromotions.removeValue(forKey: id), let index = nextIndex[id],
++                  !candidate.hands.pinned[index], effectiveLayer(index) == .front else { return }
++            var retreated = candidate.retreat.states[index].isRetreated
++            // Zero-time command batches can precede the first controller piece. Read its queued causes in order.
++            for command in candidate.retreat.commands[index] {
++                switch command {
++                case .reset, .disable: retreated = false
++                case .registerSpawnedBehind(let layer), .registerManualOnce(let layer): retreated = layer != .normal
++                }
++            }
++            if retreated {
++                candidate.setGrabPromotedLayer(original, body: index)
++                if let pending = nextPendingExplicitLayer[id] {
++                    nextPendingExplicitLayer[id] = PendingExplicitLayer(layer: Self.productLayer(original), value: pending.value)
++                }
++            }
++        }
+         for command in commands {
+             switch command {
+             case let .setOverloaded(value): candidate.setOverloaded(value)
+             case let .setLayer(ids, layer, sticky):
+                 for id in ids {
+                     let index = nextIndex[id]!
++                    nextGrabPromotions.removeValue(forKey: id)
+                     candidate.commandLayer(Self.worldLayer(layer), body: index, sticky: sticky)
+                     nextPendingExplicitLayer[id] = PendingExplicitLayer(layer: layer, value: sticky && layer != .normal)
+                 }
+             case let .setRetreatDisabled(id, disabled):
+                 candidate.setRetreatDisabled(disabled, body: nextIndex[id]!)
+             case let .removeBalloon(id):
++                nextGrabPromotions.removeValue(forKey: id)
++                if nextSurface?.id == id { nextSurface = nil }
+                 if nextGrabID == id {
+                     candidate.endHand(.grab, body: nextIndex[id]!)
+                     nextGrabID = nil
+@@ -1030,8 +1128,19 @@ public final class World2FixedScene {
+                 candidate.setRemoving(true, body: nextIndex[id]!)
+                 nextRemovingIDs.insert(id)
+             case let .grabBegin(id, point):
+-                if let previous = nextGrabID { candidate.endHand(.grab, body: nextIndex[previous]!) }
++                nextSurface = nil
++                if let previous = nextGrabID {
++                    candidate.endHand(.grab, body: nextIndex[previous]!)
++                    restoreGrabPromotion(previous)
++                }
+                 let index = nextIndex[id]!
++                if effectiveLayer(index) != .normal && !candidate.hands.pinned[index] {
++                    nextGrabPromotions[id] = effectiveLayer(index)
++                    candidate.setGrabPromotedLayer(.front, body: index)
++                    if let pending = nextPendingExplicitLayer[id] {
++                        nextPendingExplicitLayer[id] = PendingExplicitLayer(layer: .front, value: pending.value)
++                    }
++                }
+                 let anchor = HandAnchor.grab(kernel: candidate.bodies[index].kernel,
+                                              point: Vec2(x: point.x, y: point.y), gravity: nextSettings.gravity)
+                 candidate.beginHand(.grab, anchor, body: index)
+@@ -1039,8 +1148,22 @@ public final class World2FixedScene {
+             case let .grabMove(point):
+                 candidate.moveHand(.grab, to: Vec2(x: point.x, y: point.y), body: nextIndex[nextGrabID!]!)
+             case .grabEnd:
+-                if let id = nextGrabID { candidate.endHand(.grab, body: nextIndex[id]!) }
++                if let id = nextGrabID {
++                    candidate.endHand(.grab, body: nextIndex[id]!)
++                    restoreGrabPromotion(id)
++                }
+                 nextGrabID = nil
++                nextSurface = nil
++            case let .surfaceForceBegin(id, point, mode, boosted):
++                nextSurface = SurfaceGesture(id: id, mode: mode, boosted: boosted)
++                candidate.moveHand(.grab, to: Vec2(x: point.x, y: point.y), body: nextIndex[id]!)
++            case let .surfaceForceMove(point):
++                candidate.moveHand(.grab, to: Vec2(x: point.x, y: point.y), body: nextIndex[nextSurface!.id]!)
++            case let .surfaceForceSet(mode, boosted):
++                nextSurface?.mode = mode
++                nextSurface?.boosted = boosted
++            case .surfaceForceEnd:
++                nextSurface = nil
+             case let .dragBegin(id, point):
+                 if let previous = nextDrag { candidate.endHand(.move, body: nextIndex[previous.id]!) }
+                 let index = nextIndex[id]!
+@@ -1186,13 +1309,16 @@ public final class World2FixedScene {
+                 candidate.disconnect(ids.compactMap { nextIndex[$0] },
+                                      kinds: WorldConnectionKinds(rawValue: kinds.rawValue))
+             case let .pin(id, point):
++                nextGrabPromotions.removeValue(forKey: id)
+                 try candidate.pin(body: nextIndex[id]!, at: Vec2(x: point.x, y: point.y),
+                                   dampingRatio: connectionTuning!.pinDampingRatio!)
+-            case let .unpin(id): candidate.unpin(body: nextIndex[id]!)
++            case let .unpin(id):
++                nextGrabPromotions.removeValue(forKey: id)
++                candidate.unpin(body: nextIndex[id]!)
+             default: break
+             }
+         }
+-        for _ in 0..<min(PhysicsWorld.maxSpawnsPerTick, nextSpawnQueue.count) {
++        for _ in 0..<(terminationOnly ? 0 : min(PhysicsWorld.maxSpawnsPerTick, nextSpawnQueue.count)) {
+             guard nextBodies.count < nextSettings.maxBalloonCount else {
+                 nextSpawnQueue.removeAll()
+                 break
+@@ -1274,9 +1400,10 @@ public final class World2FixedScene {
+         let available = snapToWhole ? rounded : floor(ratio)
+         // Resume begins with one fixed step; paused window travel has already become a new insertion.
+         let cap = isPaused && !nextPaused ? 1 : (maxSubsteps ?? 32)
+-        let substeps = available >= Double(cap) ? cap : Int(available)
++        let substeps = terminationOnly ? 0 : (available >= Double(cap) ? cap : Int(available))
+         let advanced = Double(substeps) * h
+-        let nextRemainder = nextPaused || snapToWhole ? 0 : max(0, accumulated.truncatingRemainder(dividingBy: h))
++        let nextRemainder = terminationOnly ? timeRemainder
++            : (nextPaused || snapToWhole ? 0 : max(0, accumulated.truncatingRemainder(dividingBy: h)))
+         var committedSegments = 0
+         var islandSolveCount = 0
+         var maximumSolvedIslandBodyCount = 0
+@@ -1413,6 +1540,11 @@ public final class World2FixedScene {
+         requiresPostBirthSelfIntersectionWatch = nextRequiresSpawnWatch
+         dragGesture = nextDrag
+         grabID = nextGrabID
++        surfaceGesture = nextSurface
++        layerBeforeGrabPromotion = nextGrabPromotions.filter { id, _ in
++            guard let index = nextIndex[id] else { return false }
++            return (candidate.pairFilter.pendingLayers[index] ?? candidate.layers[index]) == .front
++        }
+         inflateHoldID = nextHoldID
+         pendingObstacles = substeps > 0 ? nil : nextObstacles
+         pendingObstacleDiscontinuity = substeps > 0 && nextObstacles != nil ? false : nextDiscontinuity
+@@ -1422,7 +1554,7 @@ public final class World2FixedScene {
+         retreatEpisodes = nextRetreatEpisodes
+         retreatEpisodeUnreadable = nextRetreatUnreadable
+         tick += 1
+-        advanceRopes(frameDt: advanced)
++        if !terminationOnly { advanceRopes(frameDt: advanced) }
+         measuredStepDuration = Double(DispatchTime.now().uptimeNanoseconds - stepStarted) / 1e9
+         return makeFrame(advancedTime: advanced, realElapsed: realElapsed, substeps: substeps,
+                          committedSegments: committedSegments, boundedCommits: boundedCommits,
+diff --git a/Tests/BalloonCoreTests/SqueezeReleaseThresholdTests.swift b/Tests/BalloonCoreTests/SqueezeReleaseThresholdTests.swift
+index 07b52d6..40e7de5 100644
+--- a/Tests/BalloonCoreTests/SqueezeReleaseThresholdTests.swift
++++ b/Tests/BalloonCoreTests/SqueezeReleaseThresholdTests.swift
+@@ -73,6 +73,10 @@ final class SqueezeReleaseThresholdTests: XCTestCase {
+     func testRetreatedBalloonReturnsOnlyAfterTheWindowStopsPressingIt() throws {
+         var settings = PhysicsSettings()
+         settings.maxBalloonCount = 4
++        // Exercise the squeeze-specific release path using this fixture's supported settings.
++        // Its historical 50% trigger does not reliably reach squeezing in the current Release model.
++        settings.maxSqueezeSlider = 25
++        settings.maxAreaDeficitSlider = 100
+         let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 20260917))
+         let display = DisplayRegion(id: 1, frame: board)
+         let empty = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+diff --git a/Tests/BalloonSpaceTests/ClickThroughLayerTests.swift b/Tests/BalloonSpaceTests/ClickThroughLayerTests.swift
+index 37484dd..8743417 100644
+--- a/Tests/BalloonSpaceTests/ClickThroughLayerTests.swift
++++ b/Tests/BalloonSpaceTests/ClickThroughLayerTests.swift
+@@ -135,11 +135,29 @@ final class ClickThroughLayerTests: XCTestCase {
+         XCTAssertTrue(out.allSatisfy { $0 })
+     }
+ 
+-    func testFrontBalloonOverDockKeepsItsExistingHitPriority() {
++    func testAllBalloonLayersYieldNewClicksToVisibleAndHiddenDock() {
+         let bar = NSRect(x: 300, y: 0, width: 700, height: 80)
+-        let f = flags(hit: .front, world: outsideWindow, windows: [],
+-                      point: NSPoint(x: 700, y: 50), dockRegions: [bar])
+-        XCTAssertEqual(f[.front], false)
++        for layer in BalloonLayer.allCases {
++            for point in [NSPoint(x: 700, y: 50), NSPoint(x: 700, y: 5)] {
++                let f = flags(hit: layer, world: outsideWindow, windows: [], point: point, dockRegions: [bar])
++                XCTAssertEqual(f[.normal], true)
++                XCTAssertEqual(f[.front], true)
++                let ongoing = flags(hit: layer, world: outsideWindow, windows: [], forced: true,
++                                    point: point, dockRegions: [bar])
++                XCTAssertEqual(ongoing[.normal], false)
++                XCTAssertEqual(ongoing[.front], false)
++            }
++            for (edge, point) in [(DockGeometry.Edge.left, NSPoint(x: 5, y: 500)),
++                                  (DockGeometry.Edge.right, NSPoint(x: 1507, y: 500))] {
++                let f = flags(hit: layer, world: outsideWindow, windows: [], point: point, dockEdge: edge)
++                XCTAssertEqual(f[.normal], true)
++                XCTAssertEqual(f[.front], true)
++            }
++            let outside = flags(hit: layer, world: outsideWindow, windows: [],
++                                point: NSPoint(x: 700, y: 81), dockRegions: [bar])
++            XCTAssertEqual(outside[.normal], false)
++            XCTAssertEqual(outside[.front], false)
++        }
+     }
+ 
+     /// 只有**普通层**窗口挡得住后方层的球。`WindowObstacle.layer`是「这个窗口阻挡哪一层」，
+diff --git a/Tests/BalloonSpaceTests/DockGeometryTests.swift b/Tests/BalloonSpaceTests/DockGeometryTests.swift
+index 9580362..d0eb82a 100644
+--- a/Tests/BalloonSpaceTests/DockGeometryTests.swift
++++ b/Tests/BalloonSpaceTests/DockGeometryTests.swift
+@@ -85,4 +85,148 @@ final class DockGeometryTests: XCTestCase {
+         XCTAssertEqual(DockGeometry.backgroundRect(converted, screens: [main, upper], edge: .bottom), actual)
+     }
+ 
++    func testNativeAXListFrameUsesRealOnscreenCGContainerIDInsteadOfFullScreenBounds() {
++        let nativeBar = CGRect(x: 300, y: 902, width: 700, height: 80)
++        let container = WindowTracker.DockWindowDescriptor(id: 40, pid: 1199, name: "Dock",
++            cgBounds: CGRect(x: 0, y: 0, width: 1512, height: 982), onScreen: true)
++        let result = WindowTracker.dockAXBackgrounds(windows: [container], frames: [1199: [nativeBar]],
++            mainScreenTop: 982, screens: [main], edge: .bottom)
++        XCTAssertEqual(result, [40: NSRect(x: 300, y: 0, width: 700, height: 80)])
++        XCTAssertNotEqual(result[40], main)
++    }
++
++    func testNativeAXListBindsClippedVisibleBackgroundAcrossSizesAndEdges() {
++        let screens = [NSRect(x: 0, y: 0, width: 1000, height: 800),
++                       NSRect(x: 0, y: 0, width: 1512, height: 982),
++                       NSRect(x: 0, y: 0, width: 1710, height: 1112)]
++
++        func cgFrame(_ points: NSRect, top: CGFloat) -> CGRect {
++            CGRect(x: points.minX, y: top - points.maxY, width: points.width, height: points.height)
++        }
++
++        var descriptorID = 100
++        for screen in screens {
++            let overhang = min(screen.width, screen.height) * 0.02
++            let thickness = screen.height * 0.06
++            let sideThickness = screen.width * 0.06
++            let bars: [(DockGeometry.Edge, NSRect)] = [
++                (.bottom, NSRect(x: screen.minX - overhang, y: screen.minY + screen.height * 0.01,
++                                 width: screen.width + overhang * 2, height: thickness)),
++                (.left, NSRect(x: screen.minX - overhang, y: screen.minY + screen.height * 0.12,
++                               width: sideThickness, height: screen.height * 0.65)),
++                (.right, NSRect(x: screen.maxX - sideThickness + overhang,
++                                y: screen.minY + screen.height * 0.12,
++                                width: sideThickness, height: screen.height * 0.65)),
++            ]
++            let top = screen.maxY
++            for (edge, candidatePoints) in bars {
++                let id = descriptorID
++                let container = WindowTracker.DockWindowDescriptor(id: id, pid: 1199, name: "Dock",
++                    cgBounds: cgFrame(screen, top: top), onScreen: true)
++                let visible = try! XCTUnwrap(DockGeometry.backgroundRect(candidatePoints, screens: [screen], edge: edge))
++                let candidateCG = cgFrame(candidatePoints, top: top)
++                let visibleCG = cgFrame(visible, top: top)
++                XCTAssertFalse(container.cgBounds.contains(candidateCG), "outward AX geometry should extend beyond the CG container")
++                XCTAssertTrue(container.cgBounds.contains(visibleCG), "the clipped visible background belongs to this container")
++                let result = WindowTracker.dockAXBackgrounds(windows: [container], frames: [1199: [candidateCG]],
++                    mainScreenTop: top, screens: [screen], edge: edge)
++                XCTAssertEqual(Set(result.keys), [id], "screen=\(screen) edge=\(edge)")
++                let actual = try! XCTUnwrap(result[id])
++                XCTAssertEqual(actual.minX, visible.minX, accuracy: 1e-9, "screen=\(screen) edge=\(edge)")
++                XCTAssertEqual(actual.minY, visible.minY, accuracy: 1e-9, "screen=\(screen) edge=\(edge)")
++                XCTAssertEqual(actual.width, visible.width, accuracy: 1e-9, "screen=\(screen) edge=\(edge)")
++                XCTAssertEqual(actual.height, visible.height, accuracy: 1e-9, "screen=\(screen) edge=\(edge)")
++                descriptorID += 1
++            }
++        }
++    }
++
++    func testNativeAXListRejectsClippedVisibleBackgroundWithoutOneContainingCGContainer() {
++        let screen = NSRect(x: 0, y: 0, width: 1512, height: 982)
++        let top = screen.maxY
++        let candidatePoints = NSRect(x: -24, y: 12, width: screen.width + 48, height: 64)
++        let candidateCG = CGRect(x: candidatePoints.minX, y: top - candidatePoints.maxY,
++                                 width: candidatePoints.width, height: candidatePoints.height)
++        let undersized = WindowTracker.DockWindowDescriptor(id: 40, pid: 1199, name: "Dock",
++            cgBounds: CGRect(x: 0, y: 0, width: screen.width * 0.8, height: screen.height), onScreen: true)
++        XCTAssertTrue(WindowTracker.dockAXBackgrounds(windows: [undersized], frames: [1199: [candidateCG]],
++            mainScreenTop: top, screens: [screen], edge: .bottom).isEmpty)
++    }
++
++    func testNativeAXListCanBindVisiblePartOnNegativeCoordinateDisplay() {
++        let primary = main
++        let secondary = upper
++        let screens = [primary, secondary]
++        let top = primary.maxY
++        let overhang = min(secondary.width, secondary.height) * 0.02
++        let points = NSRect(x: secondary.minX - overhang, y: secondary.minY + 10,
++                            width: secondary.width + overhang * 2, height: secondary.height * 0.05)
++        let visible = try! XCTUnwrap(DockGeometry.backgroundRect(points, screens: screens, edge: .bottom))
++        let candidateCG = CGRect(x: points.minX, y: top - points.maxY, width: points.width, height: points.height)
++        let secondaryCG = CGRect(x: secondary.minX, y: top - secondary.maxY,
++                                 width: secondary.width, height: secondary.height)
++        let container = WindowTracker.DockWindowDescriptor(id: 77, pid: 1199, name: "Dock",
++            cgBounds: secondaryCG, onScreen: true)
++        let visibleCG = CGRect(x: visible.minX, y: top - visible.maxY, width: visible.width, height: visible.height)
++        XCTAssertLessThan(visible.minX, 0)
++        XCTAssertFalse(secondaryCG.contains(candidateCG), "AX geometry extends beyond the negative-origin display")
++        XCTAssertTrue(secondaryCG.contains(visibleCG))
++        XCTAssertEqual(WindowTracker.dockAXBackgrounds(windows: [container], frames: [1199: [candidateCG]],
++            mainScreenTop: top, screens: screens, edge: .bottom), [77: visible])
++    }
++
++    func testNativeAXCacheCannotCreateHiddenOrUnownedDockObstacle() {
++        let bar = CGRect(x: 300, y: 902, width: 700, height: 80)
++        let live = WindowTracker.DockWindowDescriptor(id: 40, pid: 1199, name: "Dock", cgBounds: main, onScreen: true)
++        let hidden = WindowTracker.DockWindowDescriptor(id: 40, pid: 1199, name: "Dock", cgBounds: main, onScreen: false)
++        for windows in [[], [hidden]] as [[WindowTracker.DockWindowDescriptor]] {
++            XCTAssertTrue(WindowTracker.dockAXBackgrounds(windows: windows, frames: [1199: [bar]],
++                mainScreenTop: 982, screens: [main], edge: .bottom).isEmpty)
++        }
++        XCTAssertTrue(WindowTracker.dockAXBackgrounds(windows: [live], frames: [1234: [bar]],
++            mainScreenTop: 982, screens: [main], edge: .bottom).isEmpty)
++        XCTAssertTrue(WindowTracker.dockAXBackgrounds(windows: [live], frames: [:],
++            mainScreenTop: 982, screens: [main], edge: .bottom).isEmpty)
++        XCTAssertTrue(WindowTracker.dockAXBackgrounds(windows: [live], frames: [1199: [main]],
++            mainScreenTop: 982, screens: [main], edge: .bottom).isEmpty)
++        XCTAssertTrue(WindowTracker.dockAXBackgrounds(windows: [live], frames: [1199: [CGRect(x: 300, y: 982, width: 700, height: 80)]],
++            mainScreenTop: 982, screens: [main], edge: .bottom).isEmpty)
++    }
++
++    func testNativeAXBindingRejectsAmbiguousCGIDsAndNonDockContainerNames() {
++        let bar = CGRect(x: 300, y: 902, width: 700, height: 80)
++        let a = WindowTracker.DockWindowDescriptor(id: 40, pid: 1199, name: "Dock", cgBounds: main, onScreen: true)
++        let b = WindowTracker.DockWindowDescriptor(id: 41, pid: 1199, name: "Dock", cgBounds: main, onScreen: true)
++        let other = WindowTracker.DockWindowDescriptor(id: 42, pid: 1199, name: "Mission Control", cgBounds: main, onScreen: true)
++        XCTAssertTrue(WindowTracker.dockAXBackgrounds(windows: [a, b], frames: [1199: [bar]],
++            mainScreenTop: 982, screens: [main], edge: .bottom).isEmpty)
++        XCTAssertTrue(WindowTracker.dockAXBackgrounds(windows: [other], frames: [1199: [bar]],
++            mainScreenTop: 982, screens: [main], edge: .bottom).isEmpty)
++    }
++
++    func testNativeAXBindingRejectsDistinctListBackgroundsForOneCGID() {
++        let container = WindowTracker.DockWindowDescriptor(id: 40, pid: 1199, name: "Dock", cgBounds: main, onScreen: true)
++        let a = CGRect(x: 300, y: 902, width: 700, height: 80)
++        let b = CGRect(x: 350, y: 902, width: 600, height: 80)
++        for frames in [[a, b], [b, a]] {
++            XCTAssertTrue(WindowTracker.dockAXBackgrounds(windows: [container], frames: [1199: frames],
++                mainScreenTop: 982, screens: [main], edge: .bottom).isEmpty)
++        }
++        XCTAssertEqual(WindowTracker.dockAXBackgrounds(windows: [container], frames: [1199: [a, a]],
++            mainScreenTop: 982, screens: [main], edge: .bottom), [40: NSRect(x: 300, y: 0, width: 700, height: 80)])
++    }
++
++    func testFullScreenAppFilterPreservesConfirmedDockBarFromFullScreenContainer() {
++        let screens = [ScreenProbe(displayID: 1, frame: main)]
++        let background = NSRect(x: 300, y: 0, width: 700, height: 80)
++        XCTAssertFalse(WindowTracker.shouldExcludeFullScreenWindow(main, dockBackground: background,
++            screens: screens, includeFullScreenWindows: false))
++        XCTAssertTrue(WindowTracker.shouldExcludeFullScreenWindow(main, dockBackground: nil,
++            screens: screens, includeFullScreenWindows: false))
++        XCTAssertFalse(WindowTracker.shouldExcludeFullScreenWindow(main, dockBackground: nil,
++            screens: screens, includeFullScreenWindows: true))
++        XCTAssertFalse(WindowTracker.shouldExcludeFullScreenWindow(CGRect(x: 50, y: 50, width: 700, height: 700),
++            dockBackground: nil, screens: screens, includeFullScreenWindows: false))
++    }
++
+ }
+diff --git a/Tests/BalloonSpaceTests/InputRouterTests.swift b/Tests/BalloonSpaceTests/InputRouterTests.swift
+index 29a8082..a44db79 100644
+--- a/Tests/BalloonSpaceTests/InputRouterTests.swift
++++ b/Tests/BalloonSpaceTests/InputRouterTests.swift
+@@ -102,12 +102,16 @@ final class InputRouterTests: XCTestCase {
+                                 marquee: { marquees.append($0) })
+         let start = NSPoint(x: 100, y: 100)
+         router.mouseDown(at: start, modifiers: [], rightButton: true)
++        let commandsAfterPress = commands.count
++        router.mouseDragged(to: NSPoint(x: 102, y: 101), modifiers: [])
++        XCTAssertEqual(commands.count, commandsAfterPress, "待弹菜单的微动不发送世界命令")
+         let far = NSPoint(x: 100 + InputRouter.menuDragThresholdPoints + 20, y: 140)
+         router.mouseDragged(to: far, modifiers: [])
+         XCTAssertFalse(commands.contains { if case .grabBegin = $0 { return true } else { return false } },
+                        "决策182：右键这条路径从没发过grabBegin")
+         XCTAssertFalse(commands.contains { if case .grabEnd = $0 { return true } else { return false } },
+                        "没有grabBegin就不需要配对的grabEnd")
++        XCTAssertFalse(commands.contains { if case .grabMove = $0 { return true } else { return false } })
+         XCTAssertFalse(marquees.isEmpty, "应该开始画框选矩形")
+         router.mouseUp(at: far, modifiers: [])
+         XCTAssertTrue(opened.isEmpty, "拖开之后不该再弹菜单")
+@@ -116,12 +120,54 @@ final class InputRouterTests: XCTestCase {
+     /// 阈值以内的抖动仍然算点击。
+     func testTinyJitterStillOpensMenu() {
+         var opened: [BalloonID?] = []
+-        let router = makeRouter(sent: { _ in }, menuOpened: { opened.append($0) }, marquee: { _ in })
++        var commands: [WorldCommand] = []
++        let router = makeRouter(sent: { commands.append(contentsOf: $0) }, menuOpened: { opened.append($0) }, marquee: { _ in })
+         let start = NSPoint(x: 100, y: 100)
+         router.mouseDown(at: start, modifiers: [], rightButton: true)
++        let commandsAfterPress = commands.count
+         router.mouseDragged(to: NSPoint(x: 102, y: 101), modifiers: [])
++        router.mouseDragged(to: NSPoint(x: 100 + InputRouter.menuDragThresholdPoints, y: 100), modifiers: [])
++        XCTAssertEqual(commands.count, commandsAfterPress, "阈值以内及恰好等于阈值的移动不发送抓取命令")
+         router.mouseUp(at: NSPoint(x: 102, y: 101), modifiers: [])
+         XCTAssertEqual(opened.count, 1)
++        XCTAssertEqual(commands.count, commandsAfterPress, "右菜单松开不发送孤儿grabEnd")
++    }
++
++    func testNewRightPressEndsPreviousLeftWorldHoldBeforeOpeningMenu() {
++        for modifiers in [NSEvent.ModifierFlags(), [.option], [.command]] {
++            var commands: [WorldCommand] = []
++            var opened: [BalloonID?] = []
++            let router = makeRouter(sent: { commands.append(contentsOf: $0) }, menuOpened: { opened.append($0) }, marquee: { _ in })
++            let point = NSPoint(x: 100, y: 100)
++            router.mouseDown(at: point, modifiers: modifiers, rightButton: false)
++            XCTAssertTrue(router.isActive)
++            router.mouseDown(at: point, modifiers: [], rightButton: true)
++            let afterReplacement = commands.count
++            router.mouseDragged(to: NSPoint(x: 102, y: 101), modifiers: [])
++            router.mouseUp(at: point, modifiers: [])
++            XCTAssertEqual(commands.count, afterReplacement)
++            XCTAssertEqual(opened, [7])
++            XCTAssertFalse(router.isActive)
++            let tags = commands.compactMap { command -> String? in
++                switch command {
++                case .grabBegin: return "grabBegin"
++                case .grabMove: return "grabMove"
++                case .grabEnd: return "grabEnd"
++                case .inflateHoldBegin: return "inflateHoldBegin"
++                case .inflateHoldEnd: return "inflateHoldEnd"
++                case .surfaceForceBegin: return "surfaceForceBegin"
++                case .surfaceForceEnd: return "surfaceForceEnd"
++                default: return nil
++                }
++            }
++            if modifiers.contains(.command) {
++                XCTAssertEqual(tags, ["grabBegin", "surfaceForceBegin", "surfaceForceEnd", "grabEnd"])
++            } else if modifiers.contains(.option) {
++                XCTAssertEqual(tags, ["grabBegin", "inflateHoldBegin", "inflateHoldEnd", "grabEnd"])
++            } else {
++                XCTAssertEqual(tags, ["grabBegin", "grabEnd"])
++            }
++        }
+     }
+ 
+     // MARK: - 点到外部解除选择（决策148）
+diff --git a/Tests/BalloonSpaceTests/PerformanceMonitorTests.swift b/Tests/BalloonSpaceTests/PerformanceMonitorTests.swift
+index 7a33c98..f1c2a6b 100644
+--- a/Tests/BalloonSpaceTests/PerformanceMonitorTests.swift
++++ b/Tests/BalloonSpaceTests/PerformanceMonitorTests.swift
+@@ -1,4 +1,6 @@
+ import XCTest
++import BalloonCore
++import BalloonWorld2
+ @testable import BalloonSpace
+ 
+ /// `PerformanceMonitor`（需求4.1.4.1「性能警报后行为」，第三十批第19条加「无」）。
+@@ -37,16 +39,54 @@ final class PerformanceMonitorTests: XCTestCase {
+         XCTAssertEqual(edges, [true, false, true, false])
+     }
+ 
+-    func testSlowDownAdvancesHalfAsMuchWorldTime() {
+-        // 降到30 Hz时一轮墙钟约1/30秒。每轮只向世界与窗口插值喂1/60秒，
+-        // 连续30轮累计0.5秒；只降调用频率却喂满墙钟会错误地累计1秒。
+-        let tick = 1.0 / 30.0
+-        let simulated = (0..<30).reduce(0.0) { total, _ in
+-            total + AppDelegate.performanceAdjustedElapsed(tick, slowDownFactor: 2)
++    func testScheduledSlowDownAdvancesExpectedWorldTimePerActualSecond() throws {
++        for factor in [1, 2, 4] {
++            let calls = 60 / factor
++            let scene = try World2FixedScene(bodies: [], settings: PhysicsSettings())
++            var supplied = 0.0
++            for _ in 0..<calls {
++                let dt = AppDelegate.scheduledStepElapsed(1.0 / Double(calls),
++                    slowDownFactor: factor, idleFixedStep: false)
++                XCTAssertLessThanOrEqual(dt, 4.0 / 240.0)
++                supplied += dt
++                let frame = try scene.step(realElapsed: dt, maxSubsteps: 4)
++                XCTAssertEqual(frame.substeps, 4)
++            }
++            XCTAssertEqual(supplied, 1.0 / Double(factor), accuracy: 1e-12)
++            XCTAssertEqual(scene.snapshot().worldTime, 1.0 / Double(factor), accuracy: 1e-12)
++        }
++        XCTAssertEqual(AppDelegate.scheduledStepElapsed(0.1, slowDownFactor: 2,
++            idleFixedStep: false), 4.0 / 240.0, accuracy: 1e-12)
++        for factor in [1, 2, 4] {
++            XCTAssertEqual(AppDelegate.scheduledStepElapsed(1.0 / 60.0, slowDownFactor: factor,
++                idleFixedStep: true), (1.0 / 60.0) / Double(factor), accuracy: 1e-12)
++        }
++    }
++
++    func testLargeSlowDownFactorsRetainNormalWallTickBeforeWorldBudget() throws {
++        for factor in [8, 16, 32, 64] {
++            let wallTick = Double(factor) / 60.0
++            XCTAssertGreaterThan(wallTick, 0.1)
++            let scene = try World2FixedScene(bodies: [], settings: PhysicsSettings())
++            let calls = 15
++            var supplied = 0.0
++            for _ in 0..<calls {
++                let dt = AppDelegate.scheduledStepElapsed(wallTick, slowDownFactor: factor,
++                    idleFixedStep: false)
++                XCTAssertEqual(dt, 4.0 / 240.0, accuracy: 1e-12)
++                supplied += dt
++                let frame = try scene.step(realElapsed: dt, maxSubsteps: 4)
++                XCTAssertEqual(frame.substeps, 4)
++            }
++            let wallDuration = Double(calls) * wallTick
++            XCTAssertEqual(supplied / wallDuration, 1.0 / Double(factor), accuracy: 1e-12)
++            XCTAssertEqual(scene.snapshot().worldTime / wallDuration,
++                1.0 / Double(factor), accuracy: 1e-12)
++            XCTAssertEqual(AppDelegate.scheduledStepElapsed(wallTick * 100,
++                slowDownFactor: factor, idleFixedStep: false), 4.0 / 240.0, accuracy: 1e-12)
++            XCTAssertEqual(AppDelegate.scheduledStepElapsed(1.0 / 60.0,
++                slowDownFactor: factor, idleFixedStep: true), (1.0 / 60.0) / Double(factor), accuracy: 1e-12)
+         }
+-        XCTAssertEqual(simulated, 0.5, accuracy: 1e-12)
+-        XCTAssertEqual(AppDelegate.performanceAdjustedElapsed(1.0 / 60.0, slowDownFactor: 1),
+-                       1.0 / 60.0, accuracy: 1e-12)
+     }
+ 
+     /// 造一个恒定「GPU 200%」的`PerformanceMonitor`（超过阈值，且不依赖这台机器的真实CPU占用），
+diff --git a/Tests/BalloonSpaceTests/World2BackendCandidateTests.swift b/Tests/BalloonSpaceTests/World2BackendCandidateTests.swift
+index 5762fe0..e338727 100644
+--- a/Tests/BalloonSpaceTests/World2BackendCandidateTests.swift
++++ b/Tests/BalloonSpaceTests/World2BackendCandidateTests.swift
+@@ -1,5 +1,6 @@
+ import Foundation
+ import XCTest
++import AppKit
+ import BalloonCore
+ @testable import BalloonWorld2
+ @testable import BalloonSpace
+@@ -213,11 +214,13 @@ final class World2BackendCandidateTests: XCTestCase {
+         let archive = try WorldPersistence.saved(from: original)
+         let candidate = World2BackendCandidate(assets: [round], settings: settings, initialArchive: archive)
+         XCTAssertTrue(candidate.isWaitingForInitialArchive)
++        XCTAssertTrue(candidate.hasPendingBirths)
+         if case .inactive = candidate.step(realElapsed: 1.0 / 240.0, maxSubsteps: 4,
+                                            commands: [.registerMesh(round)], obstacles: .empty,
+                                            discontinuity: false) {} else {
+             XCTFail("candidate must wait for startup restoration commands and the current window table")
+         }
++        XCTAssertTrue(candidate.hasPendingBirths, "early globals cannot consume the pending archive")
+         let restore = WorldPersistence.restoreCommands(from: archive, available: [.round], colors: [.ice], limit: 1)
+         XCTAssertEqual(restore.count, 1)
+         let display = DisplayRegion(id: 1, frame: BoardRect(x: -1, y: -1, width: 2, height: 2))
+@@ -227,6 +230,7 @@ final class World2BackendCandidateTests: XCTestCase {
+                                      commands: restore, obstacles: obstacles, discontinuity: false)
+         guard case let .frame(frame, snapshot) = resumed else { return XCTFail("candidate did not restore mixed gas") }
+         XCTAssertFalse(candidate.isWaitingForInitialArchive)
++        XCTAssertFalse(candidate.hasPendingBirths)
+         XCTAssertEqual(frame.bodies.map(\.id), [1])
+         XCTAssertEqual(frame.windows.map(\.id), [53])
+         XCTAssertEqual(snapshot.balloons.map(\.id), [1])
+@@ -395,6 +399,191 @@ final class World2BackendCandidateTests: XCTestCase {
+         XCTAssertNotNil(candidate.fallbackReason)
+     }
+ 
++    func testCandidateRestoredBehindArchiveGrabsMovesReleasesAndArchivesWithoutFallback() throws {
++        let round = try roundAsset()
++        var settings = PhysicsSettings()
++        settings.gravity = 0
++        let original = try World2FixedScene(bodies: [.init(id: 1, asset: round, layer: .behind)], settings: settings)
++        let archive = try WorldPersistence.saved(from: original)
++        XCTAssertEqual(archive.balloons[0].layer, BalloonLayer.behind.rawValue)
++        XCTAssertEqual(archive.balloons[0].layerIsExplicit, false)
++        let candidate = World2BackendCandidate(assets: [round], settings: settings, initialArchive: archive)
++        let restore = WorldPersistence.restoreCommands(from: archive, available: [.round], colors: [.ice], limit: 1)
++        XCTAssertEqual(restore.count, 1)
++        let rectangle = BoardRect(x: -2, y: -2, width: 4, height: 4)
++        var window = WindowObstacle(id: 10, frame: rectangle)
++        var obstacles = ObstacleSnapshot(windows: [window])
++        let h = 1.0 / 240.0
++        var time = 0.0
++        func successful(_ commands: [WorldCommand], elapsed: Double) throws -> (World2FixedScene.Frame, WorldSnapshot) {
++            let result = candidate.step(realElapsed: elapsed, maxSubsteps: 1, commands: commands,
++                                        obstacles: obstacles, discontinuity: false)
++            guard case let .frame(frame, snapshot) = result else {
++                XCTFail("behind archive interaction must publish: \(candidate.fallbackReason ?? String(reflecting: result))")
++                throw NSError(domain: "World2BehindGrabIntegration", code: 1)
++            }
++            XCTAssertNil(candidate.fallbackReason)
++            XCTAssertEqual(frame.worldTime, time + elapsed, accuracy: 1e-12)
++            time = frame.worldTime
++            XCTAssertEqual(frame.bodies.map(\.id), [1])
++            XCTAssertEqual(snapshot.balloons.map(\.id), [1])
++            if elapsed > 0 {
++                XCTAssertGreaterThan(frame.committedSegments, 0)
++                XCTAssertGreaterThan(frame.islandSolveCount, 0)
++            }
++            return (frame, snapshot)
++        }
++        let (restored, _) = try successful(restore, elapsed: 0)
++        XCTAssertFalse(candidate.isWaitingForInitialArchive)
++        XCTAssertEqual(restored.bodies[0].layer, .behind)
++        XCTAssertFalse(restored.bodies[0].layerIsExplicit)
++        let point = try XCTUnwrap(restored.bodies[0].boundaryPositions.first)
++        // Keep a real, continuously tracked covering window so the non-explicit retreat remains legitimate.
++        window.previousFrame = rectangle
++        obstacles = ObstacleSnapshot(windows: [window])
++        let (grabbed, grabbedSnapshot) = try successful([.grabBegin(id: 1, worldPoint: point)], elapsed: h)
++        XCTAssertEqual(grabbed.bodies[0].layer, .front)
++        XCTAssertFalse(grabbed.bodies[0].layerIsExplicit)
++        XCTAssertTrue(grabbed.bodies[0].isGrabbed)
++        XCTAssertTrue(grabbedSnapshot.balloons[0].isGrabbed)
++        var moved = grabbed
++        for _ in 0..<8 {
++            let (next, _) = try successful([.grabMove(worldPoint: Vector2(x: point.x + 0.01, y: point.y))], elapsed: h)
++            moved = next
++            XCTAssertEqual(moved.bodies[0].layer, .front)
++            XCTAssertTrue(moved.bodies[0].isGrabbed)
++        }
++        XCTAssertNotEqual(moved.bodies[0].boundaryPositions, grabbed.bodies[0].boundaryPositions)
++        let (ended, endedSnapshot) = try successful([.grabEnd], elapsed: h)
++        XCTAssertEqual(ended.bodies[0].layer, .behind)
++        XCTAssertFalse(ended.bodies[0].layerIsExplicit)
++        XCTAssertFalse(ended.bodies[0].isGrabbed)
++        XCTAssertFalse(endedSnapshot.balloons[0].isGrabbed)
++        let saved = try candidate.archive()
++        XCTAssertEqual(saved.balloons.count, 1)
++        XCTAssertEqual(saved.balloons[0].shape, BalloonShape.round.rawValue)
++        XCTAssertEqual(saved.balloons[0].layer, BalloonLayer.behind.rawValue)
++        XCTAssertEqual(saved.balloons[0].layerIsExplicit, false)
++        XCTAssertEqual(saved.balloons[0].gasComposition, archive.balloons[0].gasComposition)
++        XCTAssertNil(candidate.fallbackReason)
++    }
++
++    func testRejectedReleaseRecoversOnlyEndsWithoutBirthReplayAndKeepsFailureUntilNormalFrame() throws {
++        let round = try roundAsset()
++        var settings = PhysicsSettings()
++        settings.gravity = 0
++        settings.overInflationRecoverySlider = 0
++        settings.skinLeakEnabled = false
++        let original = try World2FixedScene(bodies: [.init(id: 1, asset: round, layer: .behind)], settings: settings)
++        let archive = try WorldPersistence.saved(from: original)
++        let candidate = World2BackendCandidate(assets: [round], settings: settings, initialArchive: archive)
++        let restore = WorldPersistence.restoreCommands(from: archive, available: [.round], colors: [.ice], limit: 1)
++        let rectangle = BoardRect(x: -2, y: -2, width: 4, height: 4)
++        let window = WindowObstacle(id: 10, frame: rectangle, previousFrame: rectangle)
++        let obstacles = ObstacleSnapshot(windows: [window])
++        func accepted(_ commands: [WorldCommand], elapsed: Double) throws -> (World2FixedScene.Frame, WorldSnapshot) {
++            guard case let .frame(frame, snapshot) = candidate.step(realElapsed: elapsed, maxSubsteps: 1,
++                commands: commands, obstacles: obstacles, discontinuity: false) else {
++                XCTFail("expected accepted frame: \(candidate.fallbackReason ?? "inactive")")
++                throw NSError(domain: "TerminationRecovery", code: 1)
++            }
++            return (frame, snapshot)
++        }
++        let (restored, _) = try accepted(restore, elapsed: 0)
++        let point = try XCTUnwrap(restored.bodies[0].boundaryPositions.first)
++        _ = try accepted([.grabBegin(id: 1, worldPoint: point),
++            .inflateHoldBegin(id: 1, deflate: false, cursor: nil)], elapsed: 1.0 / 240)
++        let queuedRestores: [WorldCommand] = [3.0, 6.0, 9.0].map { x in
++            .restoreBalloon(shape: .round, color: .ice, position: Vector2(x: x, y: 0), fill: 1,
++                            species: .air, tied: true, autoInflating: false, layer: .normal)
++        }
++        let (beforeFrame, before) = try accepted(queuedRestores, elapsed: 0.8 / 240)
++        XCTAssertEqual(before.balloons.count, 3)
++        XCTAssertTrue(candidate.hasPendingBirths)
++        XCTAssertTrue(before.balloons[0].isGrabbed)
++        let beforeArchive = try candidate.archive()
++        var shifted = window
++        shifted.frame = BoardRect(x: 20, y: 20, width: 4, height: 4)
++        guard case let .fellBack(reason) = candidate.step(realElapsed: 1.0 / 240, maxSubsteps: 1,
++            commands: [.addBalloon(shape: .round, color: .ice, count: 1), .setNextGas(species: .helium),
++                       .inflateHoldEnd, .grabEnd, .grabMove(worldPoint: Vector2(x: .nan, y: 0))],
++            obstacles: ObstacleSnapshot(windows: [shifted]), discontinuity: true) else {
++            return XCTFail("invalid batch must remain rejected")
++        }
++        XCTAssertEqual(candidate.fallbackReason, reason)
++        XCTAssertTrue(candidate.hasPendingBirths, "rejected new birth cannot erase the old backend queue")
++        XCTAssertTrue(reason.contains("grab move"))
++        let recovered = try XCTUnwrap(candidate.recoveredTerminationSnapshot)
++        XCTAssertEqual(recovered.simTime, before.simTime)
++        XCTAssertEqual(recovered.balloons.map(\.id), before.balloons.map(\.id))
++        XCTAssertEqual(recovered.balloons.map(\.vertices), before.balloons.map(\.vertices))
++        XCTAssertEqual(recovered.balloons.map(\.totalMoles), before.balloons.map(\.totalMoles))
++        XCTAssertFalse(recovered.balloons[0].isGrabbed)
++        XCTAssertEqual(recovered.balloons[0].layer, .front)
++        let recoveredArchive = try candidate.archive()
++        XCTAssertEqual(recoveredArchive.balloons.count, beforeArchive.balloons.count)
++        XCTAssertEqual(recoveredArchive.balloons.map(\.gasComposition), beforeArchive.balloons.map(\.gasComposition))
++        XCTAssertEqual(recoveredArchive.nextGasSpeciesID, beforeArchive.nextGasSpeciesID)
++        let (continued, continuedSnapshot) = try accepted([], elapsed: 0.2 / 240)
++        XCTAssertEqual(continued.worldTime, beforeFrame.worldTime + 1.0 / 240, accuracy: 1e-12)
++        XCTAssertEqual(continued.bodies.count, 4, "只有旧排队的第三次restore可继续，不重放拒绝的add")
++        XCTAssertFalse(candidate.hasPendingBirths)
++        XCTAssertEqual(continued.windows.map(\.frame), beforeFrame.windows.map(\.frame))
++        XCTAssertEqual(continued.bodies[0].layer, .behind)
++        XCTAssertFalse(continuedSnapshot.balloons[0].isGrabbed)
++        XCTAssertEqual(continued.bodies[0].totalMoles, beforeFrame.bodies[0].totalMoles, accuracy: 1e-12)
++        XCTAssertNil(candidate.fallbackReason)
++        XCTAssertNil(candidate.recoveredTerminationSnapshot)
++    }
++
++    func testActualRouterSurfaceSequenceUsesOneCursorPullAnchorWithoutRejection() throws {
++        let round = try roundAsset()
++        var settings = PhysicsSettings()
++        settings.gravity = 0
++        let candidate = World2BackendCandidate(assets: [round], settings: settings)
++        guard case let .frame(initialFrame, initialSnapshot) = candidate.step(realElapsed: 0, maxSubsteps: 1,
++            commands: [.addBalloon(shape: .round, color: .ice, count: 1)], obstacles: .empty, discontinuity: false) else {
++            return XCTFail("must publish initial real round")
++        }
++        var snapshot = initialSnapshot
++        var queued: [WorldCommand] = []
++        let router = InputRouter()
++        router.snapshot = { snapshot }
++        router.toWorld = { Vector2(x: Double($0.x), y: Double($0.y)) }
++        router.send = { queued.append(contentsOf: $0) }
++        func applyQueued(elapsed: Double) throws -> World2FixedScene.Frame {
++            let commands = queued
++            queued.removeAll()
++            guard case let .frame(frame, nextSnapshot) = candidate.step(realElapsed: elapsed, maxSubsteps: 1,
++                commands: commands, obstacles: .empty, discontinuity: false) else {
++                XCTFail("actual router surface commands rejected: \(candidate.fallbackReason ?? "inactive")")
++                throw NSError(domain: "SurfaceCursorPull", code: 1)
++            }
++            snapshot = nextSnapshot
++            return frame
++        }
++        let center = try XCTUnwrap(snapshot.balloons.first).centroid
++        let point = NSPoint(x: CGFloat(center.x), y: CGFloat(center.y))
++        router.mouseDown(at: point, modifiers: [.command], rightButton: false)
++        XCTAssertTrue(queued.contains { if case .surfaceForceBegin = $0 { return true }; return false })
++        XCTAssertTrue(try applyQueued(elapsed: 0).bodies[0].isGrabbed)
++        router.flagsChanged([.command, .shift, .option])
++        XCTAssertTrue(queued.contains { if case .surfaceForceSet = $0 { return true }; return false })
++        var moved = initialFrame
++        for _ in 0..<8 {
++            router.mouseDragged(to: NSPoint(x: point.x + 0.01, y: point.y), modifiers: [.command, .shift, .option])
++            moved = try applyQueued(elapsed: 1.0 / 240)
++            XCTAssertTrue(moved.bodies[0].isGrabbed)
++        }
++        XCTAssertNotEqual(moved.bodies[0].boundaryPositions, initialFrame.bodies[0].boundaryPositions)
++        router.mouseUp(at: point, modifiers: [])
++        XCTAssertEqual(queued, [.surfaceForceEnd, .grabEnd])
++        XCTAssertFalse(try applyQueued(elapsed: 1.0 / 240).bodies[0].isGrabbed)
++        XCTAssertFalse(snapshot.balloons[0].isGrabbed)
++        XCTAssertNil(candidate.fallbackReason)
++        XCTAssertNil(candidate.recoveredTerminationSnapshot)
++    }
++
+     func testCandidateBirthGrabDisplayAndTruthfulArchive() throws {
+         let round = try roundAsset()
+         var settings = PhysicsSettings()
+diff --git a/Tests/BalloonWorld2Tests/FixedSceneFrameTests.swift b/Tests/BalloonWorld2Tests/FixedSceneFrameTests.swift
+index 8b1910d..d214ffb 100644
+--- a/Tests/BalloonWorld2Tests/FixedSceneFrameTests.swift
++++ b/Tests/BalloonWorld2Tests/FixedSceneFrameTests.swift
+@@ -599,7 +599,7 @@ final class FixedSceneFrameTests: XCTestCase {
+                        "Reusing a window ID must not resurrect a closed connection")
+     }
+ 
+-    func testNormalLayerGrabCommandsCommitAndRejectedRetreatedGrabIsAtomic() throws {
++    func testNormalLayerGrabCommandsCommitAndRelease() throws {
+         let asset = try roundAsset()
+         var settings = PhysicsSettings()
+         settings.gravity = 0
+@@ -615,15 +615,189 @@ final class FixedSceneFrameTests: XCTestCase {
+         XCTAssertEqual(moved.worldTime, 1.0 / 240.0, accuracy: 1e-12)
+         let released = try scene.step(realElapsed: 0, commands: [.grabEnd])
+         XCTAssertFalse(released.bodies[0].isGrabbed)
+-        _ = try scene.step(realElapsed: 0, commands: [.setLayer(ids: [7], layer: .behind)])
+-        let behind = try scene.step(realElapsed: 1.0 / 240.0)
+-        XCTAssertEqual(behind.bodies[0].layer, .behind)
+-        XCTAssertThrowsError(try scene.step(realElapsed: 1.0 / 240.0,
+-                                            commands: [.grabBegin(id: 7, worldPoint: point)]))
+-        let afterRejection = scene.snapshot()
+-        XCTAssertEqual(afterRejection.tick, behind.tick)
+-        XCTAssertEqual(afterRejection.worldTime, behind.worldTime)
+-        XCTAssertEqual(afterRejection.bodies, behind.bodies)
++    }
++
++    private func retreatedGrabScene() throws -> World2FixedScene {
++        var settings = PhysicsSettings()
++        settings.gravity = 0
++        let window = WindowObstacle(id: 10, frame: BoardRect(x: -2, y: -2, width: 4, height: 4))
++        let scene = try World2FixedScene(bodies: [.init(id: 7, asset: roundAsset(), layer: .behind)],
++                                        settings: settings, obstacles: ObstacleSnapshot(windows: [window]))
++        _ = try scene.step(realElapsed: 1.0 / 240,
++                           commands: [.setLayer(ids: [7], layer: .behind, sticky: false)])
++        XCTAssertEqual(scene.snapshot().bodies[0].layer, .behind)
++        return scene
++    }
++
++    func testRetreatedGrabPromotesFrontMovesAndRestoresBehindWithoutExplicitLayer() throws {
++        let scene = try retreatedGrabScene()
++        let initial = scene.snapshot().bodies[0]
++        let point = try XCTUnwrap(initial.boundaryPositions.first)
++        let grabbed = try scene.step(realElapsed: 1.0 / 240,
++                                     commands: [.grabBegin(id: 7, worldPoint: point)])
++        XCTAssertEqual(grabbed.bodies[0].layer, .front)
++        XCTAssertFalse(grabbed.bodies[0].layerIsExplicit)
++        XCTAssertTrue(grabbed.bodies[0].isGrabbed)
++        XCTAssertTrue(try XCTUnwrap(scene.renderSnapshotBalloons().first).isGrabbed)
++        var moved = grabbed
++        for _ in 0..<8 {
++            moved = try scene.step(realElapsed: 1.0 / 240,
++                                   commands: [.grabMove(worldPoint: Vector2(x: point.x + 0.01, y: point.y))])
++        }
++        XCTAssertEqual(moved.bodies[0].layer, .front)
++        XCTAssertTrue(moved.bodies[0].isGrabbed)
++        XCTAssertEqual(moved.sleepingBodyCount, 0)
++        XCTAssertNotEqual(moved.bodies[0].boundaryPositions, grabbed.bodies[0].boundaryPositions)
++        let ended = try scene.step(realElapsed: 1.0 / 240, commands: [.grabEnd])
++        XCTAssertEqual(ended.bodies[0].layer, .behind)
++        XCTAssertFalse(ended.bodies[0].layerIsExplicit)
++        XCTAssertFalse(ended.bodies[0].isGrabbed)
++    }
++
++    func testZeroTimeStartupAndManualRetreatGrabKeepPromotionAtFirstPiece() throws {
++        let asset = try roundAsset()
++        for restored in [false, true] {
++            var settings = PhysicsSettings()
++            settings.gravity = 0
++            let gas: World2FixedScene.InitialBody.RestoredGas? = restored
++                ? .init(fillRatio: 1, components: [.init(speciesID: "air", moleFraction: 1)], tied: true,
++                        autoInflating: false, autoInflateSpeciesID: "air", birthScale: 1, sizeMultiplier: 1) : nil
++            let window = WindowObstacle(id: 10, frame: BoardRect(x: -2, y: -2, width: 4, height: 4))
++            let scene = try World2FixedScene(bodies: [.init(id: 7, asset: asset, layer: .behind, restoredGas: gas)],
++                                            settings: settings, obstacles: ObstacleSnapshot(windows: [window]))
++            let point = try XCTUnwrap(scene.snapshot().bodies[0].boundaryPositions.first)
++            let commands: [WorldCommand] = (restored ? [] : [.setLayer(ids: [7], layer: .behind, sticky: false)])
++                + [.grabBegin(id: 7, worldPoint: point)]
++            let queued = try scene.step(realElapsed: 0, commands: commands)
++            XCTAssertTrue(queued.bodies[0].isGrabbed)
++            let firstPiece = try scene.step(realElapsed: 1.0 / 240,
++                commands: [.grabMove(worldPoint: Vector2(x: point.x + 0.002, y: point.y))])
++            XCTAssertEqual(firstPiece.bodies[0].layer, .front)
++            XCTAssertFalse(firstPiece.bodies[0].layerIsExplicit)
++            XCTAssertTrue(firstPiece.bodies[0].isGrabbed)
++            _ = try scene.step(realElapsed: 0, commands: [.grabEnd])
++            let released = try scene.step(realElapsed: 1.0 / 240)
++            XCTAssertEqual(released.bodies[0].layer, .behind)
++            XCTAssertFalse(released.bodies[0].isGrabbed)
++        }
++    }
++
++    func testExplicitLayerWhileGrabbedCancelsTemporaryLayerRestoration() throws {
++        let scene = try retreatedGrabScene()
++        let point = try XCTUnwrap(scene.snapshot().bodies[0].boundaryPositions.first)
++        _ = try scene.step(realElapsed: 1.0 / 240, commands: [.grabBegin(id: 7, worldPoint: point)])
++        let explicit = try scene.step(realElapsed: 1.0 / 240,
++                                     commands: [.setLayer(ids: [7], layer: .front, sticky: true)])
++        XCTAssertTrue(explicit.bodies[0].layerIsExplicit)
++        let ended = try scene.step(realElapsed: 1.0 / 240, commands: [.grabEnd])
++        XCTAssertEqual(ended.bodies[0].layer, .front)
++        XCTAssertTrue(ended.bodies[0].layerIsExplicit)
++        XCTAssertFalse(ended.bodies[0].isGrabbed)
++    }
++
++    func testInvalidGrabBatchKeepsOriginalLayerAndDoesNotLeavePromotionRecord() throws {
++        let scene = try retreatedGrabScene()
++        let before = scene.snapshot()
++        let point = try XCTUnwrap(before.bodies[0].boundaryPositions.first)
++        XCTAssertThrowsError(try scene.step(realElapsed: 1.0 / 240,
++            commands: [.grabBegin(id: 7, worldPoint: point), .grabMove(worldPoint: Vector2(x: Double.nan, y: 0))]))
++        XCTAssertEqual(scene.snapshot().bodies, before.bodies)
++        XCTAssertEqual(scene.snapshot().tick, before.tick)
++        let ended = try scene.step(realElapsed: 0, commands: [.grabEnd])
++        XCTAssertEqual(ended.bodies[0].layer, .behind)
++        XCTAssertFalse(ended.bodies[0].isGrabbed)
++    }
++
++    func testTerminationOnlyRejectsNonEndsAndRollsBackValidatorFailure() throws {
++        let scene = try retreatedGrabScene()
++        let point = try XCTUnwrap(scene.snapshot().bodies[0].boundaryPositions.first)
++        _ = try scene.step(realElapsed: 1.0 / 240, commands: [
++            .grabBegin(id: 7, worldPoint: point),
++            .surfaceForceBegin(id: 7, worldPoint: point, mode: .press, boosted: false),
++            .inflateHoldBegin(id: 7, deflate: false, cursor: nil)
++        ])
++        let before = scene.snapshot()
++        let beforeRender = try scene.renderWorldSnapshot()
++        XCTAssertThrowsError(try scene.endGesturesAfterRejectedFrame([]))
++        XCTAssertThrowsError(try scene.endGesturesAfterRejectedFrame([.grabEnd, .setOverloaded(true)]))
++        XCTAssertEqual(scene.snapshot(), before)
++        XCTAssertThrowsError(try scene.endGesturesAfterRejectedFrame([.surfaceForceEnd, .inflateHoldEnd, .grabEnd]) { _, _ in
++            throw World2FixedScene.SceneError.invalidFrame
++        })
++        XCTAssertEqual(scene.snapshot(), before)
++        XCTAssertEqual(try scene.renderWorldSnapshot(), beforeRender)
++        // The rolled-back surface tag and physical grab must still agree, rather than just drawing an old snapshot.
++        let retained = try scene.step(realElapsed: 0, commands: [.surfaceForceSet(mode: .pull, boosted: true)])
++        XCTAssertTrue(retained.bodies[0].isGrabbed)
++        let (released, snapshot) = try scene.endGesturesAfterRejectedFrame([.surfaceForceEnd, .inflateHoldEnd, .grabEnd, .grabEnd])
++        XCTAssertFalse(released.bodies[0].isGrabbed)
++        XCTAssertFalse(snapshot.balloons[0].isGrabbed)
++        XCTAssertEqual(released.bodies[0].boundaryPositions, before.bodies[0].boundaryPositions)
++        XCTAssertEqual(released.bodies[0].boundaryVelocities, before.bodies[0].boundaryVelocities)
++        XCTAssertEqual(released.worldTime, before.worldTime)
++        XCTAssertEqual(released.bodies[0].layer, .front, "真实层级归还在下一接受piece提交")
++        let continued = try scene.step(realElapsed: 1.0 / 240)
++        XCTAssertEqual(continued.bodies[0].layer, .behind)
++        XCTAssertFalse(continued.bodies[0].isGrabbed)
++    }
++
++    func testTerminationOnlyPreservesQueuedBirthsRemainderAndGasUntilNormalStep() throws {
++        let asset = try roundAsset()
++        var settings = PhysicsSettings()
++        settings.gravity = 0
++        settings.overInflationRecoverySlider = 0
++        settings.skinLeakEnabled = false
++        let scene = try World2FixedScene(bodies: [.init(id: 1, asset: asset)], settings: settings)
++        let point = try XCTUnwrap(scene.snapshot().bodies[0].boundaryPositions.first)
++        _ = try scene.step(realElapsed: 0, commands: [
++            .grabBegin(id: 1, worldPoint: point), .inflateHoldBegin(id: 1, deflate: false, cursor: nil)
++        ])
++        let restores: [WorldCommand] = [3.0, 6.0, 9.0].map { x in
++            .restoreBalloon(shape: .round, color: .ice, position: Vector2(x: x, y: 0), fill: 1,
++                            species: .air, tied: true, autoInflating: false, layer: .normal)
++        }
++        let before = try scene.step(realElapsed: 0.8 / 240, commands: restores)
++        XCTAssertEqual(before.bodies.count, 3)
++        XCTAssertGreaterThan(before.timeRemainder, 0)
++        let (released, _) = try scene.endGesturesAfterRejectedFrame([.inflateHoldEnd, .grabEnd])
++        XCTAssertEqual(released.bodies.count, before.bodies.count)
++        XCTAssertEqual(released.bodies.map(\.boundaryPositions), before.bodies.map(\.boundaryPositions))
++        XCTAssertEqual(released.bodies.map(\.boundaryVelocities), before.bodies.map(\.boundaryVelocities))
++        XCTAssertEqual(released.bodies.map(\.totalMoles), before.bodies.map(\.totalMoles))
++        XCTAssertEqual(released.timeRemainder, before.timeRemainder)
++        XCTAssertEqual(released.worldTime, before.worldTime)
++        XCTAssertEqual(released.substeps, 0)
++        let continued = try scene.step(realElapsed: 0.2 / 240)
++        XCTAssertEqual(continued.bodies.count, 4, "原排队出生仅在正常step继续")
++        XCTAssertEqual(continued.bodies[0].totalMoles, before.bodies[0].totalMoles, accuracy: 1e-12)
++        XCTAssertFalse(continued.bodies[0].isGrabbed)
++    }
++
++    func testSurfaceCursorPullRequiresCurrentGrabAndRejectsInvalidCommandsAtomically() throws {
++        let scene = try World2FixedScene(bodies: [.init(id: 1, asset: roundAsset()),
++                                                 .init(id: 2, asset: roundAsset(), offset: Vector2(x: 2, y: 0))],
++                                        settings: PhysicsSettings())
++        let point = try XCTUnwrap(scene.snapshot().bodies[0].boundaryPositions.first)
++        let before = scene.snapshot()
++        let invalidBatches: [[WorldCommand]] = [
++            [.surfaceForceBegin(id: 1, worldPoint: point, mode: .press, boosted: false)],
++            [.grabBegin(id: 1, worldPoint: point), .surfaceForceBegin(id: 2, worldPoint: point, mode: .press, boosted: false)],
++            [.grabBegin(id: 1, worldPoint: point), .surfaceForceBegin(id: 1, worldPoint: Vector2(x: .infinity, y: 0), mode: .press, boosted: false)],
++            [.surfaceForceMove(worldPoint: point)], [.surfaceForceSet(mode: .pull, boosted: true)]
++        ]
++        for commands in invalidBatches {
++            XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: commands))
++            XCTAssertEqual(scene.snapshot(), before)
++        }
++        _ = try scene.step(realElapsed: 0, commands: [.grabBegin(id: 1, worldPoint: point),
++            .surfaceForceBegin(id: 1, worldPoint: point, mode: .press, boosted: false)])
++        let held = scene.snapshot()
++        XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: [.surfaceForceMove(worldPoint: Vector2(x: .nan, y: 0))]))
++        XCTAssertEqual(scene.snapshot(), held)
++        _ = try scene.step(realElapsed: 0, commands: [.surfaceForceEnd, .surfaceForceEnd])
++        XCTAssertTrue(scene.snapshot().bodies[0].isGrabbed, "surface结束不重复释放由grabEnd拥有的锚点")
++        XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: [.surfaceForceMove(worldPoint: point)]))
++        XCTAssertFalse(try scene.step(realElapsed: 0, commands: [.grabEnd]).bodies[0].isGrabbed)
+     }
+ 
+     func testMixedGasRestoreKeepsMinorityAndFutureInflationSelection() throws {
+@@ -1359,12 +1533,15 @@ final class FixedSceneFrameTests: XCTestCase {
+         settings.gravity = 0
+         let scene = try World2FixedScene(bodies: [], settings: settings, assets: [asset])
+         XCTAssertTrue(scene.snapshot().bodies.isEmpty)
++        XCTAssertFalse(scene.hasPendingBirths)
+         let born = try scene.step(realElapsed: 0, commands: [.addBalloon(shape: .round, color: .ice, count: 3)])
+         XCTAssertEqual(born.bodies.map(\.id), [1, 2])
++        XCTAssertTrue(scene.hasPendingBirths)
+         XCTAssertEqual(born.pairs.map(\.state), [.deferred])
+         XCTAssertTrue(born.bodies.allSatisfy { $0.totalMoles > 0 && $0.shape == .round })
+         let queued = try scene.step(realElapsed: 0)
+         XCTAssertEqual(queued.bodies.map(\.id), [1, 2, 3])
++        XCTAssertFalse(scene.hasPendingBirths)
+         XCTAssertTrue(queued.pairs.allSatisfy { $0.state == .deferred })
+         let removing = try scene.step(realElapsed: 0, commands: [.removeBalloon(id: 2)])
+         XCTAssertEqual(removing.bodies.map(\.isRemoving), [false, true, false])
+diff --git a/data/investigations/dock-2026-09-30/README.md b/data/investigations/dock-2026-09-30/README.md
+index 00ba36c..afd6967 100644
+--- a/data/investigations/dock-2026-09-30/README.md
++++ b/data/investigations/dock-2026-09-30/README.md
+@@ -4,9 +4,14 @@
+ 
+ ## 约定与实现
+ 
+-Dock背景栏的障碍物几何仅来自CGWindowListCopyWindowInfo实际返回的窗口矩形，按主显示器上沿换成AppKit全局点坐标，再转换为世界坐标。不使用NSScreen.visibleFrame留白估造Dock实体，不使用屏幕截图，不处理图标hover放大。Dock栏体进入普通层窗口障碍物列表，受既有Dock过滤开关控制，不应用普通窗口的内缩设置。输入保护单独保留栏体候选矩形，即使Dock障碍物过滤关闭仍生效。
++Dock背景栏优先使用CGWindowListCopyWindowInfo实际返回的长条矩形；实机build2展开时Dock的CGWindowID40仍为整屏容器，因此新增后台原生AXList容器自身Position/Size候选，不读取或合并hover图标几何。该候选只能关联同Dock bundle/PID、当前onScreen CG列表内唯一包含它的正层Dock容器真实ID。几何按主显示器上沿换成AppKit全局点坐标，再通过同一长条/屏边/隐藏窄边判据。AX为空、无权限、错误、超过0.25秒或对应CG容器已不在onScreen列表时不发布该实体。每0.1秒最多启动一个后台请求，各AX元素设置0.02秒消息超时，不阻塞主线程或CG采样线程。不使用NSScreen.visibleFrame留白估造Dock实体，不使用屏幕截图，不处理图标hover放大。Dock物理仍受既有Dock过滤开关控制，输入保护独立于该开关。
++
++WindowTracker.currentDockDiagnostics为线程安全只读[String:Any]接口，含权限、AX属性状态、原生role与List自身cgFrame、采样年龄、pending，以及实际选中CGWindowID/source/pointFrame。主线程恢复后可接balloonctl windows的dockBackgroundDiagnostics字段，在已授权的真实App身份下读回。独立诊断CLI的accessibilityTrusted=false、childrenStatus=-25211不能验证App内AXList栏体；新Sampler尚未编译或原生验证，不能称Dock识别已解决。build2全屏容器原始证据位于startup-2026-09-30/build2-dock-runtime/cg-dock-expanded-windows.json。
++
++光标下任意层气球的新点击落在真实Dock栏体矩形或当前Dock朝向的屏幕边缘12点带内时，覆盖表面保持点击穿透。普通窗口仍只阻挡behind气球的新点击。已开始拖动、右键菜单或连接拾取的capturesRegardlessOfHit保持原语义，继续收到事件直到结束，避免中途断拖。12点带是输入保护区域，不是物理障碍，也不代表系统公开的Dock触发宽度。各屏幕都保护同一朝向边缘，属于保守输入范围；不是声称每块屏幕实际都有Dock。
++
++2026-09-30实机build2反馈Dock栏位置仍被抢占后，纠正先前实现仅保护behind、为normal/front保留优先级的选择。旧testFrontBalloonOverDockKeepsItsExistingHitPriority只证明该实现选择，不是用户对Dock点击抢占的认可，现由覆盖所有层、可见栏体、隐藏边缘、进行中手势及栏外正常交互的测试替代。实机build2-dock-runtime/displays.json新采样已有ID3/4处于normal层，旧behind限定存在真实可达漏点。过滤后windows.json没有Dock不能独立证明背景几何识别失败，仍需原始CG元数据核对。
+ 
+-光标命中behind层气球且新点击落在栏体矩形或当前Dock朝向的屏幕边缘12点带内时，覆盖表面保持点击穿透。前层和普通层气球保留既有命中优先级。已开始拖动、右键菜单或连接拾取的capturesRegardlessOfHit保持原语义，继续收到事件直到结束，避免中途断拖。该口径已由主执行者确认。12点带是输入保护区域，不是物理障碍，也不代表系统公开的Dock触发宽度。各屏幕都保护同一朝向边缘，属于保守输入范围；不是声称每块屏幕实际都有Dock。
+ 
+ ## 审查与修改
+ 
+@@ -34,3 +39,8 @@ World.externalPairFilter同时用于窗口准入、CCD、接触和deferred窗口
+ 
+ 
+ 窗口逐帧插值实际类型为BalloonCore.WindowFrameInterpolator。它通过「var out=w」复制完整WindowObstacle，只改frame与previousFrame，因此跨层标记、真实ID和采样velocity原样保留，未发现字段遗失。新增插值回归门覆盖中间帧、终帧以及同采样时间戳下标记变更，不修改现有插值行为。尚未运行此新增门。
++
++
++## 暂停前新增状态
++
++LayerManager所有层的新点击Dock优先短门已由主线程运行，旧CG实现产物26门通过。新后台AXSampler、currentDockDiagnostics及3条纯绑定测试未编译、未运行；World数学源码、红控diff和8文件镜像未因本轮Dock采样改变。纯绑定门覆盖实际容器ID加AX栏体几何、hidden/空/异PID/整屏AX/屏外AX不得造实体，以及多ID含混和非Dock名字拒绝。恢复后先编译，再在原生App权限身份下验证role/frame/可见性与隐藏后实体移除，不需要额外UI权限请求。
+diff --git a/data/investigations/island-parallel-2026-09-30/prepare-v2.1-enable-patch.py b/data/investigations/island-parallel-2026-09-30/prepare-v2.1-enable-patch.py
+index 8006ab0..647e0c4 100644
+--- a/data/investigations/island-parallel-2026-09-30/prepare-v2.1-enable-patch.py
++++ b/data/investigations/island-parallel-2026-09-30/prepare-v2.1-enable-patch.py
+@@ -43,10 +43,11 @@ plist_path = "packaging/Info.plist"
+ plist_before = (root / plist_path).read_text()
+ assert '\t<key>CFBundleShortVersionString</key>\n\t<string>2.0.0</string>' in plist_before
+ old_build = '\t<key>CFBundleVersion</key>\n\t<string>1</string>'
+-future_build = '\t<key>CFBundleVersion</key>\n\t<string>2</string>'
+-assert old_build in plist_before or future_build in plist_before
+-# Root will first package 2.0.0 build2. This virtual before-image is the agreed future input, not a source write.
+-plist_before = plist_before.replace(old_build, future_build)
++previous_build = '\t<key>CFBundleVersion</key>\n\t<string>2</string>'
++future_build = '\t<key>CFBundleVersion</key>\n\t<string>3</string>'
++assert any(build in plist_before for build in (old_build, previous_build, future_build))
++# 2.1 is paused for the real 2.0 interaction repair; re-enable only after the agreed 2.0.0 build3.
++plist_before = plist_before.replace(old_build, future_build).replace(previous_build, future_build)
+ plist_after = plist_before.replace('\t<string>2.0.0</string>', '\t<string>2.1.0</string>')
+ plist_after = plist_after.replace(future_build, old_build)
+ changes[plist_path] = (plist_before, plist_after)
+@@ -202,7 +203,7 @@ for path, (before, after) in changes.items():
+                                     fromfile=f"a/{path}" if before else "/dev/null", tofile=f"b/{path}"))
+ patch_path = Path(__file__).parent / "v2.1-enable.diff"
+ patch_path.write_text("".join(parts))
+-# Check only in a disposable before-image with the agreed build2 plist. The real frozen tree is untouched.
++# Check only in a disposable before-image with the agreed build3 plist. The real source tree is untouched.
+ with tempfile.TemporaryDirectory(prefix="balloon-v21-patch-check-") as temporary:
+     virtual_root = Path(temporary)
+     for path, (before, _) in changes.items():
+@@ -213,7 +214,7 @@ with tempfile.TemporaryDirectory(prefix="balloon-v21-patch-check-") as temporary
+         target.write_text(before)
+     check = subprocess.run(["git", "apply", "--check", str(patch_path)], cwd=virtual_root,
+                            capture_output=True, text=True)
+-report = {"preimage": "29b328d frozen sources with agreed future 2.0.0 build2 plist",
++report = {"preimage": "restored e23b6e9 App sources with agreed future 2.0.0 build3 plist",
+           "applied_to_workspace": False, "exit_code": check.returncode,
+           "stdout": check.stdout, "stderr": check.stderr,
+           "diff_sha256": hashlib.sha256(patch_path.read_bytes()).hexdigest()}
+diff --git a/data/investigations/island-parallel-2026-09-30/v2.1-enable-plan.md b/data/investigations/island-parallel-2026-09-30/v2.1-enable-plan.md
+index 8f906f4..abb923a 100644
+--- a/data/investigations/island-parallel-2026-09-30/v2.1-enable-plan.md
++++ b/data/investigations/island-parallel-2026-09-30/v2.1-enable-plan.md
+@@ -1,12 +1,20 @@
+ # 2.1产品默认独立岛并行启用计划
+ 
+-状态：仅准备可审核补丁，未应用、未编译、未运行性能测试。冻结检查点为29b328d4752a0ce45612cebabebc313b83a7267f。2.0全量红控正在该检查点执行，2.0产品默认仍为1；必须先完成2.0门并产出2.0.0 build2包，再应用本补丁。生成脚本prepare-v2.1-enable-patch.py只读取冻结源码并写v2.1-enable.diff，没有写入Sources、Tests或packaging。补丁的plist前像明确为未来2.0.0 build2，输出2.1.0 build1；当前原检查点的build1不是该plist补丁的直接应用目标。git apply --check在临时复制的冻结源码与约定build2 plist前像上通过，结果及diff SHA256留v2.1-enable-preflight.json，没有应用到工作树。
++当前状态：2.1启用已暂缓并恢复。主执行者在2.0.0 build2真实交互中发现4只behind气球冻结、左键拖不动而右键正常，产品抓取路径存在未完成合同，故2.0尚未交付完成，优先修复2.0真实交互。初查由另一代理定位World2FixedScene.grabBegin只允许normal，InputRouter左键直接发grabBegin，右键不走该路径；Facade修复仍由该代理负责，本代理未触碰Facade或FixedSceneFrameTests，未改变任何数学源。产品默认已恢复1，plist已恢复2.0.0 build2，新2.1测试已移到__deprecated/v2.1-pending-2026-09-30/IslandParallelProductConfigurationTests.swift，没有删除。
++
++撤回前先逐文件确认5个生产文件均只有本次已保存2.1补丁的差异，新测试也与保存补丁一致；完整实际差异留v2.1-applied-before-pause.diff，逐文件SHA256与所有权核对留v2.1-pause-ownership-check.json。随后仅反向恢复AppDelegate、IPCCommands、World2BackendCandidate、World2ProductSmoke与packaging/Info.plist至e23b6e9，5路径git diff为空，没有回滚其他代理代码。git restore因受限.git/index.lock失败，本代理改用只包含上述5路径的git apply --reverse完成，不修改索引或申请额外权限。未构建、未测试、未提交。
++
++主执行者此前报告2.0.0 build2、revision e23b6e9构建成功85.97s、16项核验PASS，5次原生采样published/failure为空/4球ID不变，slow1035+37零失败、红控336/337仅既有RA21。上述门不能替代刚发现的真实拖拽合同，本计划不再把该包称为已完成交付。待2.0.0 build3修复并验证后才重新启用2.1。
++
++准备阶段的数学冻结检查点为29b328d4752a0ce45612cebabebc313b83a7267f。生成脚本prepare-v2.1-enable-patch.py只读取当时冻结源码并写审核diff，以约定未来2.0.0 build2为plist前像；原build2临时前像apply-check结果与diff SHA256另存v2.1-build2-preflight-before-pause.json，保留原准备证据。实际应用后的git diff --check通过，scripts/dev/check-world2-snapshot.sh报告8个数学镜像全部一致，未改任何Sources/BalloonWorld2数学源或prototype。应用基线、同一diff SHA256、8源/prototype SHA256与待验状态留v2.1-application-check.json。这是已暂缓撤回的历史应用记录，当前状态以本文件首段为准，2.1测试尚未完成。
++
++后续独立审核diff仍为v2.1-enable.diff，已更新plist前像为未来2.0.0 build3，输出2.1.0 build1；生成脚本只写审核文件，绝不重新激活生产代码或测试。最新虚拟前像apply-check及SHA256留v2.1-enable-preflight.json。原build2实际应用证据与patch保留在上述application-check与applied-before-pause文件，不能把最新build3虚拟预检与原实际应用混为一谈。重新应用前必须基于修好后的当前源码再确认所有上下文和文件归属，不能覆盖期间的交互修复。
+ 
+ ## 最小启用范围
+ 
+ World2BackendCandidate.defaultIslandParallelism改为max(1, min(4, ProcessInfo.processInfo.activeProcessorCount))。显式islandParallelism:1仍可用于串行参考与2.0行为对照；没有新增用户设置或IPC写命令。WorldConfiguration与World2FixedScene构造器的Core默认仍为1，World数学、CCD、岛合并、能量/接受门、缓存、原子提交、资产和物理阈值均不修改。
+ 
+-补丁包含6个路径：World2BackendCandidate.swift、World2ProductSmoke.swift、AppDelegate.swift、IPCCommands.swift、packaging/Info.plist及新增IslandParallelProductConfigurationTests.swift。plist由2.0.0 build2改为2.1.0 build1；Package.swift没有产品版本字段，Swift tools版本与包名均不变。
++补丁包含6个路径：World2BackendCandidate.swift、World2ProductSmoke.swift、AppDelegate.swift、IPCCommands.swift、packaging/Info.plist及新增IslandParallelProductConfigurationTests.swift。plist由2.0.0 build3改为2.1.0 build1；Package.swift没有产品版本字段，Swift tools版本与包名均不变。
+ 
+ ## 创建、恢复及重建路径审计
+ 
+@@ -36,7 +44,7 @@ IPCProtocol.version仍为1，现有ping的version是协议版本；产品营销
+ 
+ ## 最少必需验证与包顺序
+ 
+-1. 保持29b328d数学源码冻结，等待当前2.0全量红控结束并由主执行者验收，保留原始输出。完成既定2.0发布门后由主执行者将打包metadata设为2.0.0 build2，构建、留档并验证build/BalloonSpace-2.0.0.app。此时不得提前改并行默认或营销版本。若同名2.0.0 build1包仍需保留，必须按既有留档规则先保留旧包再打build2，不能混淆两份二进制。
++1. 保持29b328d数学源码冻结，等待当前2.0全量红控结束并由主执行者验收，保留原始输出。完成既定2.0发布门后由主执行者将打包metadata设为2.0.0 build3，构建、留档并验证build/BalloonSpace-2.0.0.app。此时不得提前改并行默认或营销版本。若同名2.0.0 build2包仍需保留，必须按既有留档规则先保留旧包再打build3，不能混淆两份二进制。
+ 2. 2.0包成功后，主执行者再核对git apply --check并应用v2.1-enable.diff。应用前确认工作树没有同区域更新，否则按当前上下文重新生成审核补丁。此处的apply-check通过不代表Swift编译或测试通过。
+ 3. 新增2项真正接线行为门，替换上一版复制公式的配置测试：4只真实round mesh，makeScene自动默认与显式1连续24个成功物理帧完整逐位相同，要求实际awake岛数4、最大求解岛body数1。随后将两边makeScene的真实archive交给现有Candidate，使用defaultConnectionTuning与3条.connect形成可达4球同岛，自动默认与显式1再比较12个成功帧的完整Frame和WorldSnapshot，要求实际awake岛数1、最大求解岛body数4与3条连接持续存在。FixedScene的connectionTuning默认nil且.connect要求非nil，因此不把不可连接的Smoke默认入口伪装为已覆盖连接；本测试使用正式Candidate连接入口，没有新增Smoke/Facade tuning API。另一门从同一4球真实archive恢复，连续12帧逐位比较完整Frame和WorldSnapshot，再从提交archive重建Candidate并重复12帧，保持4个独立awake岛。实际使用重力1m/s²，要求worldTime推进、4球完整、真实islandSolveCount>0，makeScene还要求非零真实速度，防止空场/全失败/未推进的假阳性。Double按bitPattern比较，仅排除stepDuration/cpuSeconds/ledgerCPUSeconds观察计时字段，不忽略物理、岛数、连接或sleep字段。门要求进程启动前VECLIB_MAXIMUM_THREADS=1，不读个人数据，不长跑，也不声称性能改善。
+ 4. 最少定向Release门为新增IslandParallelProductConfigurationTests、World2BackendCandidateTests、World2ProductSmokeTests、PersistenceAndIPCTests.testWorld2*、FixedSceneFrameTests、BalloonSleepTests、IslandParallelismTests。保持VECLIB_MAXIMUM_THREADS=1在进程启动前生效，验证空启动/恢复/失败后恢复、sleep开关及分岛提交确定性。完整帧行为门不能以getter或公式测试替代。命令模板为VECLIB_MAXIMUM_THREADS=1 swift test --disable-sandbox -c release --filter 'IslandParallelProductConfigurationTests|World2BackendCandidateTests|World2ProductSmokeTests|PersistenceAndIPCTests.testWorld2|FixedSceneFrameTests|BalloonSleepTests|IslandParallelismTests'，由主执行者在应用补丁后统一执行；本代理未执行。
+diff --git a/data/investigations/island-parallel-2026-09-30/v2.1-enable-preflight.json b/data/investigations/island-parallel-2026-09-30/v2.1-enable-preflight.json
+index af25588..c3927ff 100644
+--- a/data/investigations/island-parallel-2026-09-30/v2.1-enable-preflight.json
++++ b/data/investigations/island-parallel-2026-09-30/v2.1-enable-preflight.json
+@@ -1,8 +1,8 @@
+ {
+-  "preimage": "29b328d frozen sources with agreed future 2.0.0 build2 plist",
++  "preimage": "restored e23b6e9 App sources with agreed future 2.0.0 build3 plist",
+   "applied_to_workspace": false,
+   "exit_code": 0,
+   "stdout": "",
+   "stderr": "",
+-  "diff_sha256": "661b392dfefb632a18ff505982e3b25f9e0f9764bcf965cbdd1eb54482c38371"
++  "diff_sha256": "aa20e8d7d250f53b3fe3cd5f8abfcd61ba91ebd4ba35a2cf579394147b322f6f"
+ }
+diff --git a/data/investigations/island-parallel-2026-09-30/v2.1-enable.diff b/data/investigations/island-parallel-2026-09-30/v2.1-enable.diff
+index e8d56d2..706c8e4 100644
+--- a/data/investigations/island-parallel-2026-09-30/v2.1-enable.diff
++++ b/data/investigations/island-parallel-2026-09-30/v2.1-enable.diff
+@@ -118,7 +118,7 @@ diff --git a/packaging/Info.plist b/packaging/Info.plist
+ -	<string>2.0.0</string>
+ +	<string>2.1.0</string>
+  	<key>CFBundleVersion</key>
+--	<string>2</string>
++-	<string>3</string>
+ +	<string>1</string>
+  	<key>LSMinimumSystemVersion</key>
+  	<string>14.0</string>
+diff --git a/data/investigations/rehaul-2026-09/behavior-prototype/World.swift b/data/investigations/rehaul-2026-09/behavior-prototype/World.swift
+index c5b682a..990703b 100644
+--- a/data/investigations/rehaul-2026-09/behavior-prototype/World.swift
++++ b/data/investigations/rehaul-2026-09/behavior-prototype/World.swift
+@@ -8261,6 +8261,20 @@ extension World {
+         requestSleepWake()
+     }
+ 
++    /// Temporary grab-layer promotion keeps existing retreat causes, including queued zero-time commands.
++    /// It changes only their layer arguments; pair admission still commits through the normal piece-start path.
++    mutating func setGrabPromotedLayer(_ layer: WorldLayer, body: Int) {
++        setLayer(layer, body: body)
++        retreat.commands[body] = retreat.commands[body].map { command in
++            switch command {
++            case .reset: return .reset(layer: P3RetreatLayer(layer))
++            case .registerSpawnedBehind: return .registerSpawnedBehind(layer: P3RetreatLayer(layer))
++            case .registerManualOnce: return .registerManualOnce(layer: P3RetreatLayer(layer))
++            case .disable: return .disable
++            }
++        }
++    }
++
+     /// Removal command (1.x `isRemoving`), taking effect like `setLayer`.
+     mutating func setRemoving(_ removing: Bool, body: Int) {
+         pairFilter.pendingRemoving[body] = removing
+diff --git a/docs/handoff/codex-session-2026-09-30.md b/docs/handoff/codex-session-2026-09-30.md
+index 8a44f2e..9db8f20 100644
+--- a/docs/handoff/codex-session-2026-09-30.md
++++ b/docs/handoff/codex-session-2026-09-30.md
+@@ -1,5 +1,17 @@
+ # 2026-09-30修复与2.1推进
+ 
++最新状态以[17:44暂停记录](pause-checkpoint-2026-09-30.md)为准：build3尚未打包，Dock原生全屏容器问题正在补AXList采样，尚未编译或验证；2.1暂缓。
++
++## 17:10最新现场与优先事项
++
++2.0.0 build2已实际构建，BuildInfo为e23b6e9、Release、build_jobs=2，16项包验证通过，日志与JSON在data/investigations/startup-2026-09-30/build2-build.log及build2-verification.json。5次初始IPC采样authority为published、failure为空、4只气球ID稳定，tick127至391、simTime2.05至6.45秒，不等于GUI或交互验收。
++
++用户实机反馈当前画面静止、鼠标拖动无响应，右键菜单正常。只读现场3样本tick5521至5541、simTime91.75至92.083秒，powerLevel为idle/allQuiet，authority仍published且failure为空；进一步list显示4只气球均为behind、未固定、世界未暂停。World2FixedScene的grabBegin预检仅接受normal层，而InputRouter左键直接发grabBegin、右键菜单不发该命令，符合此现象。当前优先补齐已定案的临时前移、松手归还及显式层级选择优先行为，保留事务性与原物理接受门。2.1补丁曾应用到源码，现暂缓并保存为待用差异，2.1包未构建。
++
++原始现场在data/investigations/startup-2026-09-30/build2-freeze-runtime/，包含3次完整IPC及before-drag-list/displays/retreat。Computer Use菜单实际读到「v2.0.0 (2) · e23b6e9 · 4只 · 渲染54 fps · 物理中位18.01 ms」；计数为渲染请求率，不是GPU呈现FPS。通过工具执行实际drag时返回noWindowsAvailable，未产生可验的拖拽，因此不能把工具报错当作物理失败证据。用户人工拖拽反馈保留为实机行为证据。用户改为约40分钟后再通知暂停，当前继续工作，收到暂停通知后停止执行并留档。
++
++以下为本日此前阶段记录；其中「尚未构建」及「尚未运行」仅描述各阶段当时状态，以本节和文末完整门结果为准。
++
+ 当前基线为`4ca579b`，工作分支为`codex/v2-c2-g-integration-2026-09-27`。目标是先修复2.0.0，再推进2.1。当前实机运行包IPC显示构建`7385653`，它不是当前源码的新构建，不能将其实测性能归因于`4ca579b`。
+ 
+ ## 范围与决定
+diff --git a/packaging/Info.plist b/packaging/Info.plist
+index bd0770b..ab45c80 100644
+--- a/packaging/Info.plist
++++ b/packaging/Info.plist
+@@ -19,7 +19,7 @@
+ 	<key>CFBundleShortVersionString</key>
+ 	<string>2.0.0</string>
+ 	<key>CFBundleVersion</key>
+-	<string>2</string>
++	<string>3</string>
+ 	<key>LSMinimumSystemVersion</key>
+ 	<string>14.0</string>
+ 	<key>NSHighResolutionCapable</key>
+diff --git a/scripts/dev/sample_release_runtime.py b/scripts/dev/sample_release_runtime.py
+index 7a1300b..857b0c7 100755
+--- a/scripts/dev/sample_release_runtime.py
++++ b/scripts/dev/sample_release_runtime.py
+@@ -122,6 +122,8 @@ def sample_summary(commands: dict[str, dict[str, Any]], expected_revision: str,
+     balloon_list = response_result(commands.get("list", {}))
+     retreat = response_result(commands.get("retreat", {}))
+     tick, sim_time = retreat_clock(retreat)
++    frame_statistics = (ping or metrics or {}).get("frameStatistics")
++    callback_fps = re.search(r"渲染([0-9]+)\s*fps", frame_statistics) if isinstance(frame_statistics, str) else None
+ 
+     revision = ping.get("build") if ping else None
+     ids: list[int | str] | None = None
+@@ -136,6 +138,11 @@ def sample_summary(commands: dict[str, dict[str, Any]], expected_revision: str,
+         "target_revision_matches": revision == expected_revision if revision is not None else False,
+         "world2_authority": (ping or metrics or {}).get("world2Authority"),
+         "world2_failure": (ping or metrics or {}).get("world2Failure"),
++        "power_level": (ping or metrics or {}).get("powerLevel"),
++        "slow_down_factor": (ping or metrics or {}).get("slowDownFactor"),
++        "frame_statistics": frame_statistics,
++        "render_callback_fps_from_status": int(callback_fps.group(1)) if callback_fps else None,
++        "render_callback_fps_is_gpu_presented_fps": False,
+         "island_parallelism": {
+             "expected": expected_parallelism,
+             "ping": (ping or {}).get("world2IslandParallelism"),

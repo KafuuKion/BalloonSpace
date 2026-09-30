@@ -1,5 +1,7 @@
 # 2026-09-30当前入口
 
+当前恢复入口：[2026-09-30暂停检查点](docs/handoff/pause-checkpoint-2026-09-30.md)。
+
 - `docs/handoff/codex-session-2026-09-30.md`：修复范围、2.1范围、当前进度及验证边界。
 - `docs/handoff/release-scope-audit-2026-09-30.md`：已批准版本范围与发布流程审计。
 - `data/investigations/startup-2026-09-30/`：运行包后端、性能和显示器原始证据。
@@ -236,3 +238,5 @@
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-release-full-d-2026-09-23/README.md`：270实际惯性与空气阻力从notes normal初态出发的384帧D轨，0 stop/cross/invert，释放末残余去刚体形变6.140mm、边界速度RMS0.247m/s，未判静置或产品手感通过。短状态对照见同目录`notes-release-inertia-air-drag-2026-09-23/README.md`。
 
 - `~/Documents/Dev/BalloonSpace/docs/handoff/claude-v2-next-stage-2026-09-23.md`：Fable下一阶段统一接手入口，包含当前背景、行为边界、266至272接续、实施顺序、升级Astra条件及可复制启动提示。
+
+重启后的当前恢复入口：[2026-09-30恢复记录](docs/handoff/resume-session-2026-09-30.md)，替代暂停状态，旧暂停资料保留。

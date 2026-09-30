@@ -22,6 +22,8 @@ extension AppDelegate {
                     "world2Failure": world2.failure.map(IPCValue.string) ?? .null,
                     "powerLevel": .string(power.level),
                     "powerExplanation": .string(power.explanation),
+                    "slowDownFactor": .number(Double(power.slowDownFactor)),
+                    "frameStatistics": power.frameStatistics.map(IPCValue.string) ?? .null,
                     "displayLinkPaused": .bool(power.displayLinkPaused)]
 
         case "windows":
@@ -37,6 +39,7 @@ extension AppDelegate {
                 return .object([
                     "id": .number(Double(w.id)),
                     "layer": .string(w.layer.rawValue),
+                    "blocksAllBalloonLayers": .bool(w.blocksAllBalloonLayers),
                     "x": .number(Double(r.x)), "y": .number(Double(r.y)),
                     "width": .number(Double(size.x)), "height": .number(Double(size.y)),
                 ])
@@ -49,6 +52,7 @@ extension AppDelegate {
                 return self.currentScreenProbes
             }
             return ["windows": .array(list),
+                    "dockBackgroundDiagnostics": try currentDockBackgroundDiagnostics(),
                     "boundsInsetPoints": .number(settingsStore.settings.windowBoundsInset),
                     "mainScreenTopPoints": .number(Double(WindowTracker.mainScreenTopPoints(screens: probes))),
                     "mainDisplayOnly": .bool(settingsStore.settings.mainDisplayOnly),
@@ -350,6 +354,8 @@ extension AppDelegate {
                     "world2Failure": world2.failure.map(IPCValue.string) ?? .null,
                     "powerLevel": .string(power.level),
                     "powerExplanation": .string(power.explanation),
+                    "slowDownFactor": .number(Double(power.slowDownFactor)),
+                    "frameStatistics": power.frameStatistics.map(IPCValue.string) ?? .null,
                     "displayLinkPaused": .bool(power.displayLinkPaused)]
 
         case "quit":

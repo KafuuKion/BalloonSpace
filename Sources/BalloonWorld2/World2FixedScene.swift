@@ -259,6 +259,8 @@ public final class World2FixedScene {
         let restore: RestoreRequest?
     }
     private var spawnQueue: [SpawnRequest] = []
+    /// Read only on the scene-owning thread, then publish under the App lock.
+    public var hasPendingBirths: Bool { !spawnQueue.isEmpty }
     private var removingIDs: Set<BalloonID> = []
     private var birthScaleByID: [BalloonID: Double]
     private var sizeMultiplierByID: [BalloonID: Double]
@@ -280,8 +282,16 @@ public final class World2FixedScene {
         let cursorOffset: Vec2
     }
     private var dragGesture: DragGesture?
-    /// Only normal-layer grab is mapped; moving a retreated ball requires the product layer-promotion contract.
     private var grabID: BalloonID?
+    private struct SurfaceGesture {
+        let id: BalloonID
+        var mode: SurfaceForceMode
+        var boosted: Bool
+    }
+    /// Deferred surface gestures reuse the existing cursor-pull grab anchor; mode and boost are retained tags.
+    private var surfaceGesture: SurfaceGesture?
+    /// Temporary grab promotion preserves the retreat cause and never becomes an explicit layer choice.
+    private var layerBeforeGrabPromotion: [BalloonID: WorldLayer] = [:]
     /// IF-3 has one active hold gesture; WorldGasCell owns its current direction and rate.
     private var inflateHoldID: BalloonID?
     private var pendingObstacleDiscontinuity = false
@@ -750,6 +760,54 @@ public final class World2FixedScene {
     public func step(realElapsed: Double, maxSubsteps: Int? = nil,
                      commands: [WorldCommand] = [], obstacles: ObstacleSnapshot? = nil,
                      obstacleDiscontinuity: Bool = false) throws -> Frame {
+        try step(realElapsed: realElapsed, maxSubsteps: maxSubsteps, commands: commands, obstacles: obstacles,
+                 obstacleDiscontinuity: obstacleDiscontinuity, terminationOnly: false)
+    }
+
+    /// Release-only recovery after a rejected product frame. No births, geometry changes or physical time can run.
+    /// Snapshot/archive validation participates in this bounded transaction; a failed validator restores all touched state.
+    public func endGesturesAfterRejectedFrame(_ commands: [WorldCommand],
+                                              validate: (Frame, WorldSnapshot) throws -> Void = { _, _ in }) throws -> (Frame, WorldSnapshot) {
+        guard !commands.isEmpty, commands.allSatisfy({ command in
+            switch command {
+            case .grabEnd, .dragEnd, .inflateHoldEnd, .surfaceForceEnd: return true
+            default: return false
+            }
+        }) else { throw SceneError.unsupportedCommand("termination recovery accepts only gesture ends") }
+        let priorWorld = world
+        let priorDrag = dragGesture
+        let priorGrab = grabID
+        let priorSurface = surfaceGesture
+        let priorHold = inflateHoldID
+        let priorPromotions = layerBeforeGrabPromotion
+        let priorExplicitLayers = pendingExplicitLayerByID
+        let priorTick = tick
+        let priorDuration = measuredStepDuration
+        var accepted = false
+        defer {
+            if !accepted {
+                world = priorWorld
+                dragGesture = priorDrag
+                grabID = priorGrab
+                surfaceGesture = priorSurface
+                inflateHoldID = priorHold
+                layerBeforeGrabPromotion = priorPromotions
+                pendingExplicitLayerByID = priorExplicitLayers
+                tick = priorTick
+                measuredStepDuration = priorDuration
+            }
+        }
+        let frame = try step(realElapsed: 0, maxSubsteps: nil, commands: commands, obstacles: nil,
+                             obstacleDiscontinuity: false, terminationOnly: true)
+        let snapshot = try renderWorldSnapshot()
+        try validate(frame, snapshot)
+        accepted = true
+        return (frame, snapshot)
+    }
+
+    private func step(realElapsed: Double, maxSubsteps: Int?, commands: [WorldCommand],
+                      obstacles: ObstacleSnapshot?, obstacleDiscontinuity: Bool,
+                      terminationOnly: Bool) throws -> Frame {
         guard realElapsed.isFinite, realElapsed >= 0,
               maxSubsteps.map({ (1...32).contains($0) }) ?? true else { throw SceneError.invalidFrame }
         let stepStarted = DispatchTime.now().uptimeNanoseconds
@@ -760,12 +818,9 @@ public final class World2FixedScene {
         var nextPaused = isPaused
         var checkedDragID = dragGesture?.id
         var checkedGrabID = grabID
+        var checkedSurfaceID = surfaceGesture?.id
         var checkedHoldID = inflateHoldID
         var checkedRemovingIDs = removingIDs
-        var checkedLayers = Dictionary(uniqueKeysWithValues: sceneBodies.enumerated().map {
-            ($0.element.id, Self.productLayer(world.layers[$0.offset]))
-        })
-        for (id, pending) in pendingExplicitLayerByID { checkedLayers[id] = pending.layer }
         for command in commands {
             switch command {
             case .pause: nextPaused = true
@@ -819,12 +874,10 @@ public final class World2FixedScene {
                 _ = try World2ProductProbe.makeGasSettings(value, allowContentSpecies: true)
                 nextSettings = value
             case .setOverloaded: break
-            case .setLayer(let ids, let layer, _):
-                guard ids.allSatisfy({ indexByID[$0] != nil }),
-                      layer == .normal || !ids.contains(where: { $0 == checkedGrabID }) else {
-                    throw SceneError.unsupportedCommand("layer change requires known IDs and no grabbed target outside normal")
+            case .setLayer(let ids, _, _):
+                guard ids.allSatisfy({ indexByID[$0] != nil }) else {
+                    throw SceneError.unsupportedCommand("layer change requires known IDs")
                 }
-                for id in ids { checkedLayers[id] = layer }
             case let .setRetreatDisabled(id, _):
                 guard indexByID[id] != nil, !checkedRemovingIDs.contains(id) else {
                     throw SceneError.unsupportedCommand("retreat switch requires an active ID")
@@ -854,19 +907,38 @@ public final class World2FixedScene {
                 checkedRemovingIDs.insert(id)
                 if checkedDragID == id { checkedDragID = nil }
                 if checkedGrabID == id { checkedGrabID = nil }
+                if checkedSurfaceID == id { checkedSurfaceID = nil }
                 if checkedHoldID == id { checkedHoldID = nil }
             case let .grabBegin(id, point):
                 guard point.x.isFinite, point.y.isFinite, indexByID[id] != nil,
-                      !checkedRemovingIDs.contains(id), checkedLayers[id] == .normal else {
-                    throw SceneError.unsupportedCommand("grab requires a finite point on an active normal-layer body")
+                      !checkedRemovingIDs.contains(id) else {
+                    throw SceneError.unsupportedCommand("grab requires a finite point on an active body")
                 }
                 checkedGrabID = id
+                checkedSurfaceID = nil
             case let .grabMove(point):
                 guard point.x.isFinite, point.y.isFinite, checkedGrabID != nil else {
                     throw SceneError.unsupportedCommand("grab move requires an active gesture and finite point")
                 }
             case .grabEnd:
                 checkedGrabID = nil
+                checkedSurfaceID = nil
+            case let .surfaceForceBegin(id, point, _, _):
+                guard point.x.isFinite, point.y.isFinite, indexByID[id] != nil,
+                      !checkedRemovingIDs.contains(id), checkedGrabID == id else {
+                    throw SceneError.unsupportedCommand("surface cursor pull requires a finite point and its active grab ID")
+                }
+                checkedSurfaceID = id
+            case let .surfaceForceMove(point):
+                guard point.x.isFinite, point.y.isFinite, let id = checkedSurfaceID, checkedGrabID == id else {
+                    throw SceneError.unsupportedCommand("surface cursor move requires its active grab and a finite point")
+                }
+            case .surfaceForceSet:
+                guard let id = checkedSurfaceID, checkedGrabID == id else {
+                    throw SceneError.unsupportedCommand("surface cursor setting requires its active grab")
+                }
+            case .surfaceForceEnd:
+                checkedSurfaceID = nil
             case let .dragBegin(id, point):
                 guard point.x.isFinite, point.y.isFinite, indexByID[id] != nil,
                       !checkedRemovingIDs.contains(id) else {
@@ -983,6 +1055,8 @@ public final class World2FixedScene {
         var nextRequiresSpawnWatch = requiresPostBirthSelfIntersectionWatch
         var nextDrag = dragGesture
         var nextGrabID = grabID
+        var nextSurface = surfaceGesture
+        var nextGrabPromotions = layerBeforeGrabPromotion
         var nextHoldID = inflateHoldID
         let nextObstacles = obstacles ?? pendingObstacles
         let nextDisplays = nextObstacles?.displays ?? committedDisplays
@@ -1003,18 +1077,42 @@ public final class World2FixedScene {
         if Self.retreatInputsChanged(from: settings, to: nextSettings) {
             candidate.setRetreatSettings(Self.retreatSettings(nextSettings))
         }
+        func effectiveLayer(_ index: Int) -> WorldLayer {
+            candidate.pairFilter.pendingLayers[index] ?? candidate.layers[index]
+        }
+        func restoreGrabPromotion(_ id: BalloonID) {
+            guard let original = nextGrabPromotions.removeValue(forKey: id), let index = nextIndex[id],
+                  !candidate.hands.pinned[index], effectiveLayer(index) == .front else { return }
+            var retreated = candidate.retreat.states[index].isRetreated
+            // Zero-time command batches can precede the first controller piece. Read its queued causes in order.
+            for command in candidate.retreat.commands[index] {
+                switch command {
+                case .reset, .disable: retreated = false
+                case .registerSpawnedBehind(let layer), .registerManualOnce(let layer): retreated = layer != .normal
+                }
+            }
+            if retreated {
+                candidate.setGrabPromotedLayer(original, body: index)
+                if let pending = nextPendingExplicitLayer[id] {
+                    nextPendingExplicitLayer[id] = PendingExplicitLayer(layer: Self.productLayer(original), value: pending.value)
+                }
+            }
+        }
         for command in commands {
             switch command {
             case let .setOverloaded(value): candidate.setOverloaded(value)
             case let .setLayer(ids, layer, sticky):
                 for id in ids {
                     let index = nextIndex[id]!
+                    nextGrabPromotions.removeValue(forKey: id)
                     candidate.commandLayer(Self.worldLayer(layer), body: index, sticky: sticky)
                     nextPendingExplicitLayer[id] = PendingExplicitLayer(layer: layer, value: sticky && layer != .normal)
                 }
             case let .setRetreatDisabled(id, disabled):
                 candidate.setRetreatDisabled(disabled, body: nextIndex[id]!)
             case let .removeBalloon(id):
+                nextGrabPromotions.removeValue(forKey: id)
+                if nextSurface?.id == id { nextSurface = nil }
                 if nextGrabID == id {
                     candidate.endHand(.grab, body: nextIndex[id]!)
                     nextGrabID = nil
@@ -1030,8 +1128,19 @@ public final class World2FixedScene {
                 candidate.setRemoving(true, body: nextIndex[id]!)
                 nextRemovingIDs.insert(id)
             case let .grabBegin(id, point):
-                if let previous = nextGrabID { candidate.endHand(.grab, body: nextIndex[previous]!) }
+                nextSurface = nil
+                if let previous = nextGrabID {
+                    candidate.endHand(.grab, body: nextIndex[previous]!)
+                    restoreGrabPromotion(previous)
+                }
                 let index = nextIndex[id]!
+                if effectiveLayer(index) != .normal && !candidate.hands.pinned[index] {
+                    nextGrabPromotions[id] = effectiveLayer(index)
+                    candidate.setGrabPromotedLayer(.front, body: index)
+                    if let pending = nextPendingExplicitLayer[id] {
+                        nextPendingExplicitLayer[id] = PendingExplicitLayer(layer: .front, value: pending.value)
+                    }
+                }
                 let anchor = HandAnchor.grab(kernel: candidate.bodies[index].kernel,
                                              point: Vec2(x: point.x, y: point.y), gravity: nextSettings.gravity)
                 candidate.beginHand(.grab, anchor, body: index)
@@ -1039,8 +1148,22 @@ public final class World2FixedScene {
             case let .grabMove(point):
                 candidate.moveHand(.grab, to: Vec2(x: point.x, y: point.y), body: nextIndex[nextGrabID!]!)
             case .grabEnd:
-                if let id = nextGrabID { candidate.endHand(.grab, body: nextIndex[id]!) }
+                if let id = nextGrabID {
+                    candidate.endHand(.grab, body: nextIndex[id]!)
+                    restoreGrabPromotion(id)
+                }
                 nextGrabID = nil
+                nextSurface = nil
+            case let .surfaceForceBegin(id, point, mode, boosted):
+                nextSurface = SurfaceGesture(id: id, mode: mode, boosted: boosted)
+                candidate.moveHand(.grab, to: Vec2(x: point.x, y: point.y), body: nextIndex[id]!)
+            case let .surfaceForceMove(point):
+                candidate.moveHand(.grab, to: Vec2(x: point.x, y: point.y), body: nextIndex[nextSurface!.id]!)
+            case let .surfaceForceSet(mode, boosted):
+                nextSurface?.mode = mode
+                nextSurface?.boosted = boosted
+            case .surfaceForceEnd:
+                nextSurface = nil
             case let .dragBegin(id, point):
                 if let previous = nextDrag { candidate.endHand(.move, body: nextIndex[previous.id]!) }
                 let index = nextIndex[id]!
@@ -1186,13 +1309,16 @@ public final class World2FixedScene {
                 candidate.disconnect(ids.compactMap { nextIndex[$0] },
                                      kinds: WorldConnectionKinds(rawValue: kinds.rawValue))
             case let .pin(id, point):
+                nextGrabPromotions.removeValue(forKey: id)
                 try candidate.pin(body: nextIndex[id]!, at: Vec2(x: point.x, y: point.y),
                                   dampingRatio: connectionTuning!.pinDampingRatio!)
-            case let .unpin(id): candidate.unpin(body: nextIndex[id]!)
+            case let .unpin(id):
+                nextGrabPromotions.removeValue(forKey: id)
+                candidate.unpin(body: nextIndex[id]!)
             default: break
             }
         }
-        for _ in 0..<min(PhysicsWorld.maxSpawnsPerTick, nextSpawnQueue.count) {
+        for _ in 0..<(terminationOnly ? 0 : min(PhysicsWorld.maxSpawnsPerTick, nextSpawnQueue.count)) {
             guard nextBodies.count < nextSettings.maxBalloonCount else {
                 nextSpawnQueue.removeAll()
                 break
@@ -1274,9 +1400,10 @@ public final class World2FixedScene {
         let available = snapToWhole ? rounded : floor(ratio)
         // Resume begins with one fixed step; paused window travel has already become a new insertion.
         let cap = isPaused && !nextPaused ? 1 : (maxSubsteps ?? 32)
-        let substeps = available >= Double(cap) ? cap : Int(available)
+        let substeps = terminationOnly ? 0 : (available >= Double(cap) ? cap : Int(available))
         let advanced = Double(substeps) * h
-        let nextRemainder = nextPaused || snapToWhole ? 0 : max(0, accumulated.truncatingRemainder(dividingBy: h))
+        let nextRemainder = terminationOnly ? timeRemainder
+            : (nextPaused || snapToWhole ? 0 : max(0, accumulated.truncatingRemainder(dividingBy: h)))
         var committedSegments = 0
         var islandSolveCount = 0
         var maximumSolvedIslandBodyCount = 0
@@ -1413,6 +1540,11 @@ public final class World2FixedScene {
         requiresPostBirthSelfIntersectionWatch = nextRequiresSpawnWatch
         dragGesture = nextDrag
         grabID = nextGrabID
+        surfaceGesture = nextSurface
+        layerBeforeGrabPromotion = nextGrabPromotions.filter { id, _ in
+            guard let index = nextIndex[id] else { return false }
+            return (candidate.pairFilter.pendingLayers[index] ?? candidate.layers[index]) == .front
+        }
         inflateHoldID = nextHoldID
         pendingObstacles = substeps > 0 ? nil : nextObstacles
         pendingObstacleDiscontinuity = substeps > 0 && nextObstacles != nil ? false : nextDiscontinuity
@@ -1422,7 +1554,7 @@ public final class World2FixedScene {
         retreatEpisodes = nextRetreatEpisodes
         retreatEpisodeUnreadable = nextRetreatUnreadable
         tick += 1
-        advanceRopes(frameDt: advanced)
+        if !terminationOnly { advanceRopes(frameDt: advanced) }
         measuredStepDuration = Double(DispatchTime.now().uptimeNanoseconds - stepStarted) / 1e9
         return makeFrame(advancedTime: advanced, realElapsed: realElapsed, substeps: substeps,
                          committedSegments: committedSegments, boundedCommits: boundedCommits,

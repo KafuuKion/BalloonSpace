@@ -43,10 +43,11 @@ plist_path = "packaging/Info.plist"
 plist_before = (root / plist_path).read_text()
 assert '\t<key>CFBundleShortVersionString</key>\n\t<string>2.0.0</string>' in plist_before
 old_build = '\t<key>CFBundleVersion</key>\n\t<string>1</string>'
-future_build = '\t<key>CFBundleVersion</key>\n\t<string>2</string>'
-assert old_build in plist_before or future_build in plist_before
-# Root will first package 2.0.0 build2. This virtual before-image is the agreed future input, not a source write.
-plist_before = plist_before.replace(old_build, future_build)
+previous_build = '\t<key>CFBundleVersion</key>\n\t<string>2</string>'
+future_build = '\t<key>CFBundleVersion</key>\n\t<string>3</string>'
+assert any(build in plist_before for build in (old_build, previous_build, future_build))
+# 2.1 is paused for the real 2.0 interaction repair; re-enable only after the agreed 2.0.0 build3.
+plist_before = plist_before.replace(old_build, future_build).replace(previous_build, future_build)
 plist_after = plist_before.replace('\t<string>2.0.0</string>', '\t<string>2.1.0</string>')
 plist_after = plist_after.replace(future_build, old_build)
 changes[plist_path] = (plist_before, plist_after)
@@ -202,7 +203,7 @@ for path, (before, after) in changes.items():
                                     fromfile=f"a/{path}" if before else "/dev/null", tofile=f"b/{path}"))
 patch_path = Path(__file__).parent / "v2.1-enable.diff"
 patch_path.write_text("".join(parts))
-# Check only in a disposable before-image with the agreed build2 plist. The real frozen tree is untouched.
+# Check only in a disposable before-image with the agreed build3 plist. The real source tree is untouched.
 with tempfile.TemporaryDirectory(prefix="balloon-v21-patch-check-") as temporary:
     virtual_root = Path(temporary)
     for path, (before, _) in changes.items():
@@ -213,7 +214,7 @@ with tempfile.TemporaryDirectory(prefix="balloon-v21-patch-check-") as temporary
         target.write_text(before)
     check = subprocess.run(["git", "apply", "--check", str(patch_path)], cwd=virtual_root,
                            capture_output=True, text=True)
-report = {"preimage": "29b328d frozen sources with agreed future 2.0.0 build2 plist",
+report = {"preimage": "restored e23b6e9 App sources with agreed future 2.0.0 build3 plist",
           "applied_to_workspace": False, "exit_code": check.returncode,
           "stdout": check.stdout, "stderr": check.stderr,
           "diff_sha256": hashlib.sha256(patch_path.read_bytes()).hexdigest()}

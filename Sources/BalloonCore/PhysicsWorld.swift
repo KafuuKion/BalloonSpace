@@ -214,6 +214,8 @@ public final class PhysicsWorld {
 
     /// 待出生队列（形状、颜色、图案叠加选择、可选的恢复状态）。
     private var spawnQueue: [(BalloonShape, BalloonColor, BalloonDecor, RestoreState?)] = []
+    /// Read only on the world-owning thread, then publish under the App lock.
+    public var hasPendingBirths: Bool { !spawnQueue.isEmpty }
 
     /// 从持久化快照恢复一只气球时要还原的状态（IF-2）。
     struct RestoreState {

@@ -205,6 +205,7 @@ enum Localization {
         "抓取时允许气球自转": "Allow Balloon Spin While Grabbed",
         "拉扯光标处的球皮": "Drag the skin under the cursor",
         "沿法向按压或拉扯": "Press or pull along the surface normal",
+        "当前按光标拉动球皮，法向按压与力度调整暂不可用。": "Currently, drag the balloon skin with the cursor; normal pressing and force adjustment are unavailable.",
         "抓住按下时压住的那片球皮，之后鼠标移动就是把它拉向光标；往球里推是按压、往外拉是拉扯，不用再按shift。":
             "Grabs the patch of skin under the cursor when you press; moving the mouse drags that patch toward the cursor. Push inward to press, pull outward to stretch. No shift needed.",
         "力沿受力面法向，按住shift在向内按压与向外拉扯之间切换；受力面随光标移动重新选取。":
@@ -503,6 +504,7 @@ enum Localization {
         "抓取时允许气球自转": "つかんでいる間の風船の自転を許可",
         "拉扯光标处的球皮": "カーソル位置の表面を引っぱる",
         "沿法向按压或拉扯": "法線方向に押す・引く",
+        "当前按光标拉动球皮，法向按压与力度调整暂不可用。": "現在はカーソルで風船の表面を引っ張ります。法線方向の圧迫と力の調整は一時的に利用できません。",
         "抓住按下时压住的那片球皮，之后鼠标移动就是把它拉向光标；往球里推是按压、往外拉是拉扯，不用再按shift。":
             "押した瞬間にカーソル下の表面をつかみ、以降はマウスの動きでその点をカーソルへ引き寄せます。内側へ押せば圧迫、外側へ引けば伸長で、shiftは不要です。",
         "力沿受力面法向，按住shift在向内按压与向外拉扯之间切换；受力面随光标移动重新选取。":

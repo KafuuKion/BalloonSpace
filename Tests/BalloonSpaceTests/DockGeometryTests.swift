@@ -85,4 +85,148 @@ final class DockGeometryTests: XCTestCase {
         XCTAssertEqual(DockGeometry.backgroundRect(converted, screens: [main, upper], edge: .bottom), actual)
     }
 
+    func testNativeAXListFrameUsesRealOnscreenCGContainerIDInsteadOfFullScreenBounds() {
+        let nativeBar = CGRect(x: 300, y: 902, width: 700, height: 80)
+        let container = WindowTracker.DockWindowDescriptor(id: 40, pid: 1199, name: "Dock",
+            cgBounds: CGRect(x: 0, y: 0, width: 1512, height: 982), onScreen: true)
+        let result = WindowTracker.dockAXBackgrounds(windows: [container], frames: [1199: [nativeBar]],
+            mainScreenTop: 982, screens: [main], edge: .bottom)
+        XCTAssertEqual(result, [40: NSRect(x: 300, y: 0, width: 700, height: 80)])
+        XCTAssertNotEqual(result[40], main)
+    }
+
+    func testNativeAXListBindsClippedVisibleBackgroundAcrossSizesAndEdges() {
+        let screens = [NSRect(x: 0, y: 0, width: 1000, height: 800),
+                       NSRect(x: 0, y: 0, width: 1512, height: 982),
+                       NSRect(x: 0, y: 0, width: 1710, height: 1112)]
+
+        func cgFrame(_ points: NSRect, top: CGFloat) -> CGRect {
+            CGRect(x: points.minX, y: top - points.maxY, width: points.width, height: points.height)
+        }
+
+        var descriptorID = 100
+        for screen in screens {
+            let overhang = min(screen.width, screen.height) * 0.02
+            let thickness = screen.height * 0.06
+            let sideThickness = screen.width * 0.06
+            let bars: [(DockGeometry.Edge, NSRect)] = [
+                (.bottom, NSRect(x: screen.minX - overhang, y: screen.minY + screen.height * 0.01,
+                                 width: screen.width + overhang * 2, height: thickness)),
+                (.left, NSRect(x: screen.minX - overhang, y: screen.minY + screen.height * 0.12,
+                               width: sideThickness, height: screen.height * 0.65)),
+                (.right, NSRect(x: screen.maxX - sideThickness + overhang,
+                                y: screen.minY + screen.height * 0.12,
+                                width: sideThickness, height: screen.height * 0.65)),
+            ]
+            let top = screen.maxY
+            for (edge, candidatePoints) in bars {
+                let id = descriptorID
+                let container = WindowTracker.DockWindowDescriptor(id: id, pid: 1199, name: "Dock",
+                    cgBounds: cgFrame(screen, top: top), onScreen: true)
+                let visible = try! XCTUnwrap(DockGeometry.backgroundRect(candidatePoints, screens: [screen], edge: edge))
+                let candidateCG = cgFrame(candidatePoints, top: top)
+                let visibleCG = cgFrame(visible, top: top)
+                XCTAssertFalse(container.cgBounds.contains(candidateCG), "outward AX geometry should extend beyond the CG container")
+                XCTAssertTrue(container.cgBounds.contains(visibleCG), "the clipped visible background belongs to this container")
+                let result = WindowTracker.dockAXBackgrounds(windows: [container], frames: [1199: [candidateCG]],
+                    mainScreenTop: top, screens: [screen], edge: edge)
+                XCTAssertEqual(Set(result.keys), [id], "screen=\(screen) edge=\(edge)")
+                let actual = try! XCTUnwrap(result[id])
+                XCTAssertEqual(actual.minX, visible.minX, accuracy: 1e-9, "screen=\(screen) edge=\(edge)")
+                XCTAssertEqual(actual.minY, visible.minY, accuracy: 1e-9, "screen=\(screen) edge=\(edge)")
+                XCTAssertEqual(actual.width, visible.width, accuracy: 1e-9, "screen=\(screen) edge=\(edge)")
+                XCTAssertEqual(actual.height, visible.height, accuracy: 1e-9, "screen=\(screen) edge=\(edge)")
+                descriptorID += 1
+            }
+        }
+    }
+
+    func testNativeAXListRejectsClippedVisibleBackgroundWithoutOneContainingCGContainer() {
+        let screen = NSRect(x: 0, y: 0, width: 1512, height: 982)
+        let top = screen.maxY
+        let candidatePoints = NSRect(x: -24, y: 12, width: screen.width + 48, height: 64)
+        let candidateCG = CGRect(x: candidatePoints.minX, y: top - candidatePoints.maxY,
+                                 width: candidatePoints.width, height: candidatePoints.height)
+        let undersized = WindowTracker.DockWindowDescriptor(id: 40, pid: 1199, name: "Dock",
+            cgBounds: CGRect(x: 0, y: 0, width: screen.width * 0.8, height: screen.height), onScreen: true)
+        XCTAssertTrue(WindowTracker.dockAXBackgrounds(windows: [undersized], frames: [1199: [candidateCG]],
+            mainScreenTop: top, screens: [screen], edge: .bottom).isEmpty)
+    }
+
+    func testNativeAXListCanBindVisiblePartOnNegativeCoordinateDisplay() {
+        let primary = main
+        let secondary = upper
+        let screens = [primary, secondary]
+        let top = primary.maxY
+        let overhang = min(secondary.width, secondary.height) * 0.02
+        let points = NSRect(x: secondary.minX - overhang, y: secondary.minY + 10,
+                            width: secondary.width + overhang * 2, height: secondary.height * 0.05)
+        let visible = try! XCTUnwrap(DockGeometry.backgroundRect(points, screens: screens, edge: .bottom))
+        let candidateCG = CGRect(x: points.minX, y: top - points.maxY, width: points.width, height: points.height)
+        let secondaryCG = CGRect(x: secondary.minX, y: top - secondary.maxY,
+                                 width: secondary.width, height: secondary.height)
+        let container = WindowTracker.DockWindowDescriptor(id: 77, pid: 1199, name: "Dock",
+            cgBounds: secondaryCG, onScreen: true)
+        let visibleCG = CGRect(x: visible.minX, y: top - visible.maxY, width: visible.width, height: visible.height)
+        XCTAssertLessThan(visible.minX, 0)
+        XCTAssertFalse(secondaryCG.contains(candidateCG), "AX geometry extends beyond the negative-origin display")
+        XCTAssertTrue(secondaryCG.contains(visibleCG))
+        XCTAssertEqual(WindowTracker.dockAXBackgrounds(windows: [container], frames: [1199: [candidateCG]],
+            mainScreenTop: top, screens: screens, edge: .bottom), [77: visible])
+    }
+
+    func testNativeAXCacheCannotCreateHiddenOrUnownedDockObstacle() {
+        let bar = CGRect(x: 300, y: 902, width: 700, height: 80)
+        let live = WindowTracker.DockWindowDescriptor(id: 40, pid: 1199, name: "Dock", cgBounds: main, onScreen: true)
+        let hidden = WindowTracker.DockWindowDescriptor(id: 40, pid: 1199, name: "Dock", cgBounds: main, onScreen: false)
+        for windows in [[], [hidden]] as [[WindowTracker.DockWindowDescriptor]] {
+            XCTAssertTrue(WindowTracker.dockAXBackgrounds(windows: windows, frames: [1199: [bar]],
+                mainScreenTop: 982, screens: [main], edge: .bottom).isEmpty)
+        }
+        XCTAssertTrue(WindowTracker.dockAXBackgrounds(windows: [live], frames: [1234: [bar]],
+            mainScreenTop: 982, screens: [main], edge: .bottom).isEmpty)
+        XCTAssertTrue(WindowTracker.dockAXBackgrounds(windows: [live], frames: [:],
+            mainScreenTop: 982, screens: [main], edge: .bottom).isEmpty)
+        XCTAssertTrue(WindowTracker.dockAXBackgrounds(windows: [live], frames: [1199: [main]],
+            mainScreenTop: 982, screens: [main], edge: .bottom).isEmpty)
+        XCTAssertTrue(WindowTracker.dockAXBackgrounds(windows: [live], frames: [1199: [CGRect(x: 300, y: 982, width: 700, height: 80)]],
+            mainScreenTop: 982, screens: [main], edge: .bottom).isEmpty)
+    }
+
+    func testNativeAXBindingRejectsAmbiguousCGIDsAndNonDockContainerNames() {
+        let bar = CGRect(x: 300, y: 902, width: 700, height: 80)
+        let a = WindowTracker.DockWindowDescriptor(id: 40, pid: 1199, name: "Dock", cgBounds: main, onScreen: true)
+        let b = WindowTracker.DockWindowDescriptor(id: 41, pid: 1199, name: "Dock", cgBounds: main, onScreen: true)
+        let other = WindowTracker.DockWindowDescriptor(id: 42, pid: 1199, name: "Mission Control", cgBounds: main, onScreen: true)
+        XCTAssertTrue(WindowTracker.dockAXBackgrounds(windows: [a, b], frames: [1199: [bar]],
+            mainScreenTop: 982, screens: [main], edge: .bottom).isEmpty)
+        XCTAssertTrue(WindowTracker.dockAXBackgrounds(windows: [other], frames: [1199: [bar]],
+            mainScreenTop: 982, screens: [main], edge: .bottom).isEmpty)
+    }
+
+    func testNativeAXBindingRejectsDistinctListBackgroundsForOneCGID() {
+        let container = WindowTracker.DockWindowDescriptor(id: 40, pid: 1199, name: "Dock", cgBounds: main, onScreen: true)
+        let a = CGRect(x: 300, y: 902, width: 700, height: 80)
+        let b = CGRect(x: 350, y: 902, width: 600, height: 80)
+        for frames in [[a, b], [b, a]] {
+            XCTAssertTrue(WindowTracker.dockAXBackgrounds(windows: [container], frames: [1199: frames],
+                mainScreenTop: 982, screens: [main], edge: .bottom).isEmpty)
+        }
+        XCTAssertEqual(WindowTracker.dockAXBackgrounds(windows: [container], frames: [1199: [a, a]],
+            mainScreenTop: 982, screens: [main], edge: .bottom), [40: NSRect(x: 300, y: 0, width: 700, height: 80)])
+    }
+
+    func testFullScreenAppFilterPreservesConfirmedDockBarFromFullScreenContainer() {
+        let screens = [ScreenProbe(displayID: 1, frame: main)]
+        let background = NSRect(x: 300, y: 0, width: 700, height: 80)
+        XCTAssertFalse(WindowTracker.shouldExcludeFullScreenWindow(main, dockBackground: background,
+            screens: screens, includeFullScreenWindows: false))
+        XCTAssertTrue(WindowTracker.shouldExcludeFullScreenWindow(main, dockBackground: nil,
+            screens: screens, includeFullScreenWindows: false))
+        XCTAssertFalse(WindowTracker.shouldExcludeFullScreenWindow(main, dockBackground: nil,
+            screens: screens, includeFullScreenWindows: true))
+        XCTAssertFalse(WindowTracker.shouldExcludeFullScreenWindow(CGRect(x: 50, y: 50, width: 700, height: 700),
+            dockBackground: nil, screens: screens, includeFullScreenWindows: false))
+    }
+
 }

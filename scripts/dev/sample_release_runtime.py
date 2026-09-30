@@ -122,6 +122,8 @@ def sample_summary(commands: dict[str, dict[str, Any]], expected_revision: str,
     balloon_list = response_result(commands.get("list", {}))
     retreat = response_result(commands.get("retreat", {}))
     tick, sim_time = retreat_clock(retreat)
+    frame_statistics = (ping or metrics or {}).get("frameStatistics")
+    callback_fps = re.search(r"渲染([0-9]+)\s*fps", frame_statistics) if isinstance(frame_statistics, str) else None
 
     revision = ping.get("build") if ping else None
     ids: list[int | str] | None = None
@@ -136,6 +138,11 @@ def sample_summary(commands: dict[str, dict[str, Any]], expected_revision: str,
         "target_revision_matches": revision == expected_revision if revision is not None else False,
         "world2_authority": (ping or metrics or {}).get("world2Authority"),
         "world2_failure": (ping or metrics or {}).get("world2Failure"),
+        "power_level": (ping or metrics or {}).get("powerLevel"),
+        "slow_down_factor": (ping or metrics or {}).get("slowDownFactor"),
+        "frame_statistics": frame_statistics,
+        "render_callback_fps_from_status": int(callback_fps.group(1)) if callback_fps else None,
+        "render_callback_fps_is_gpu_presented_fps": False,
         "island_parallelism": {
             "expected": expected_parallelism,
             "ping": (ping or {}).get("world2IslandParallelism"),

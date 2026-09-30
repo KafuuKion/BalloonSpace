@@ -1,0 +1,53 @@
+ M PROJECT_MAP.md
+ M PROJECT_STATUS.md
+ M Sources/BalloonSpace/AppDelegate.swift
+ M Sources/BalloonSpace/IPCCommands.swift
+ M Sources/BalloonSpace/LayerManager.swift
+ M Sources/BalloonSpace/WindowTracker.swift
+ M Sources/BalloonWorld2/World.swift
+ M Sources/BalloonWorld2/World2FixedScene.swift
+ M Tests/BalloonSpaceTests/ClickThroughLayerTests.swift
+ M Tests/BalloonSpaceTests/DockGeometryTests.swift
+ M Tests/BalloonSpaceTests/World2BackendCandidateTests.swift
+ M Tests/BalloonWorld2Tests/FixedSceneFrameTests.swift
+ M data/investigations/dock-2026-09-30/README.md
+ M data/investigations/island-parallel-2026-09-30/prepare-v2.1-enable-patch.py
+ M data/investigations/island-parallel-2026-09-30/v2.1-enable-plan.md
+ M data/investigations/island-parallel-2026-09-30/v2.1-enable-preflight.json
+ M data/investigations/island-parallel-2026-09-30/v2.1-enable.diff
+ M data/investigations/rehaul-2026-09/behavior-prototype/World.swift
+ M docs/handoff/codex-session-2026-09-30.md
+ M packaging/Info.plist
+?? __deprecated/v2.1-pending-2026-09-30/
+?? data/investigations/dock-2026-09-30/resume-static-review-source.diff
+?? data/investigations/dock-2026-09-30/resume-static-review.md
+?? data/investigations/island-parallel-2026-09-30/v2.1-application-check.json
+?? data/investigations/island-parallel-2026-09-30/v2.1-applied-before-pause.diff
+?? data/investigations/island-parallel-2026-09-30/v2.1-build2-preflight-before-pause.json
+?? data/investigations/island-parallel-2026-09-30/v2.1-pause-ownership-check.json
+?? data/investigations/island-parallel-2026-09-30/v2.1-release-validation-plan.md
+?? data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/math/n4-aligned-20mm-4frame-xctest.log
+?? data/investigations/rehaul-2026-09/behavior-prototype/phase3-product-integration-2026-09-27/math/n4-freeze-count-compile-short.log
+?? data/investigations/startup-2026-09-30/build2-build.log
+?? data/investigations/startup-2026-09-30/build2-dock-runtime/
+?? data/investigations/startup-2026-09-30/build2-freeze-runtime-command.log
+?? data/investigations/startup-2026-09-30/build2-freeze-runtime/
+?? data/investigations/startup-2026-09-30/build2-preserved-verification-command.log
+?? data/investigations/startup-2026-09-30/build2-preserved-verification.json
+?? data/investigations/startup-2026-09-30/build2-runtime/
+?? data/investigations/startup-2026-09-30/build2-verification.json
+?? data/investigations/startup-2026-09-30/build3-dock-click-release-tests.log
+?? data/investigations/startup-2026-09-30/build3-grab-release-tests.log
+?? data/investigations/startup-2026-09-30/build3-release-dock-tests-build.log
+?? data/investigations/startup-2026-09-30/build3-release-tests-build-enable-testing.log
+?? data/investigations/startup-2026-09-30/build3-release-tests-build.log
+?? data/investigations/startup-2026-09-30/pause-checkpoint/
+?? data/investigations/startup-2026-09-30/pause-processes-2026-09-30.log
+?? data/investigations/startup-2026-09-30/preserved-build2.json
+?? data/investigations/startup-2026-09-30/resume-audit.md
+?? data/investigations/startup-2026-09-30/resume-regression/
+?? data/investigations/startup-2026-09-30/resume-release-build.log
+?? data/investigations/startup-2026-09-30/resume-runtime/
+?? docs/handoff/pause-checkpoint-2026-09-30.md
+?? scripts/dev/capture_dock_background.swift
+?? scripts/dev/capture_dock_windows.swift

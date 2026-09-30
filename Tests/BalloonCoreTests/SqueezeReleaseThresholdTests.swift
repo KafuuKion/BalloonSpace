@@ -73,6 +73,10 @@ final class SqueezeReleaseThresholdTests: XCTestCase {
     func testRetreatedBalloonReturnsOnlyAfterTheWindowStopsPressingIt() throws {
         var settings = PhysicsSettings()
         settings.maxBalloonCount = 4
+        // Exercise the squeeze-specific release path using this fixture's supported settings.
+        // Its historical 50% trigger does not reliably reach squeezing in the current Release model.
+        settings.maxSqueezeSlider = 25
+        settings.maxAreaDeficitSlider = 100
         let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 20260917))
         let display = DisplayRegion(id: 1, frame: board)
         let empty = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])

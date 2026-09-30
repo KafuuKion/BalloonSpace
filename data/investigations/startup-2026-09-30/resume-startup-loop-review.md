@@ -1,0 +1,41 @@
+# 启动循环审查与最小修复
+
+本次以当前源码为证据，未启动应用、编译或执行测试。源码修复已完成并冻结，运行时验收由主代理统一执行。此前测试通过不代表用户启动卡顿或长时间冻结已消失。
+
+## 确定的代码问题
+
+1. 物理线程锁内取走pendingCommands后，在昂贵恢复、求解和快照发布之前，主线程computeNoBalloons只能看到旧空快照及空命令队列。frameTick先调用reevaluatePower，可能误判空世界，进入同步停线程并等待该次物理处理结束，从而阻塞主线程与绘制。该时序可由源码确认，但不能仅凭它断言永久冻结，因为成功发布之后存在重新求值的边沿通知。
+2. releaseStartupBalloonsIfReady原先先清deferredStartupCommands，再异步交主线程enqueue，中间同样存在没有任何出生标记的空隙。后台Facade或legacy队列尚有出生时，旧判定也完全看不到。
+3. 满负荷路径原先把真实elapsed先封顶4/240，再除slowDownFactor，同时外层调用频率也除该因子。基准60Hz、因子2时30次调用累计约1/4秒，因子4时15次累计约1/16秒，与半速和四分之一速的合同不符。这是确定的重复减速。
+
+## 已实现的修复合同
+
+AppDelegate新增锁保护的BirthWorkState。物理线程取走命令的同一个锁区间设置inFlight，直到最终快照、档案发布的同一个锁区间，才更新后台出生缓存并清inFlight。主线程只读缓存，不读取正在变更的scene或legacy队列。Candidate的hasPendingBirths包括未拒绝且非空的初始档案，以及Facade实际保留队列；Facade和legacy仅新增只读队列getter。失败事务不会被算作成功，未接受的新出生不会无限保留标记，旧后台队列仍如实保留。没有出生工作且快照确实为空时仍可冻结。
+
+启动转交保留deferredStartupCommands到规范化完成并与pendingCommands原子交接；scheduled避免重复派发，generation排除释放世界、重新配置或退出后的旧回调。释放世界清缓存，重新配置按当前后台状态初始化；退出也取消转交标记。
+
+生产循环实际调用scheduledStepElapsed：真实elapsed先除性能因子，再封顶4/240；idle固定小dt仍按原策略除因子，不改变该策略。单轮maxSubsteps仍为4。后续复核发现上游elapsed的0.1秒墙钟限制在因子8到64的正常周期也会截断时间，现已移除该上游限制。缩放后的世界时间仍由更严格的4/240预算限制；低频配置或实际过载仍可能丢弃时间，不能宣称所有设置下均严格实时。
+
+## 保留的失败行为与限制
+
+wasStalled在没有命令、窗口变化、几何断点或已验证的结束恢复followup时跳过Candidate，保留旧快照与原诊断。一次普通拒绝后可因此长期不推进，这是确定行为，不是已经找到用户此次失败的原始求解原因。没有加入普通失败的无限重试，也没有放宽物理验收门。已验证的结束恢复仍只触发一次正常followup。
+
+快照或档案验证失败会走Candidate现有回退并拆除scene；不能通过无条件重试把它当成普通可恢复求解失败。跳过Candidate时仍重复记录旧snapshot.stepDuration，现有时长数组和绘制回调不能单独证明物理已推进。
+
+当前循环没有自动调用resetBalloons。资源释放后重建、显示器几何重映射和启动放置规范化可以改变出生或位置，应以相应日志与气球ID核对用户所说的reset。每60秒周期保存不会解释启动前几秒的重置，除非同时发生退出或资源释放。每次成功帧派生档案仍有CPU开销，其大小需测量。
+
+## 验证覆盖及待执行验收
+
+BirthWorkStateTests直接使用生产状态与判定：deferred持有、pending持有、取走但未发布、后台队列跨帧保留、拒绝新出生后清处理中标记、空世界及释放重置。Facade既有三只出生队列测试新增getter断言；Candidate初始档案等待及结束恢复测试确认后台出生未被提前消耗，拒绝新出生不抹掉旧队列。legacy新增add与restore真实队列测试。
+
+PerformanceMonitorTests改为生产scheduledStepElapsed输入，每真实秒分别60、30、15次调用，elapsed分别1/60、1/30、1/15，因子分别1、2、4。测试累计输入和真实Facade的worldTime分别1、1/2、1/4，每次实际substeps为4，另锁定过载预算与idle固定小dt合同。首次启动调度修复的135项targeted已由主代理确认通过；本次因子8到64边界新增测试尚未执行。15个真实周期分别累计墙钟2、4、8、16秒，生产helper及Facade累计推进均应为0.25秒，推进比例分别1/8、1/16、1/32、1/64，每次4子步；另验证超预算保护和idle固定dt。
+
+原生验收须记录相同时间轴的墙钟、simTime、tick、balloon IDs、power level、slowDownFactor、stalled/reason与物理耗时。启动恢复期间检查主线程没有空世界误停；因子2与4各取连续稳定区间，比较simTime增量除墙钟增量，并区分满负荷与idle。若仍冻结，先保留首个失败的原始诊断和输入，不能以增加重试替代定位。需确认启动和后续交互的用户感受，纯测试不足以证明本次症状已解决。
+
+## 文件范围
+
+生产修改：Sources/BalloonSpace/AppDelegate.swift、Sources/BalloonSpace/World2BackendCandidate.swift、Sources/BalloonWorld2/World2FixedScene.swift、Sources/BalloonCore/PhysicsWorld.swift。AppDelegate原有IPCgetter及结束恢复followup保留；World.swift数学源文件未改。本次PhysicsWorld只新增队列只读getter，未改变求解方法或物理门。
+
+测试修改：Tests/BalloonSpaceTests/PerformanceMonitorTests.swift、Tests/BalloonSpaceTests/BirthWorkStateTests.swift、Tests/BalloonSpaceTests/World2BackendCandidateTests.swift、Tests/BalloonWorld2Tests/FixedSceneFrameTests.swift、Tests/BalloonCoreTests/PendingBirthTests.swift。git diff --check通过。转交generation的原生调度与重建行为仍需运行验证，纯状态用例不代替实际App时序证据。
+
+最后补充：currentPowerPingFields新增slowDownFactor:Int与frameStatistics:String?，后者复用现有菜单统计文本。它仅是绘制回调统计，不证明GPU呈现。IPC字段写入由主代理处理。本次未更改任何求解门或新增失败重试；源码再次冻结，未自行编译测试。
