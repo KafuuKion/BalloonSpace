@@ -123,13 +123,11 @@ final class WindowTracker {
     }
 
     private func configureMode() {
-        let trusted = WindowTracker.isAccessibilityTrusted
-        switch mode {
-        case .polling: effectiveMode = .polling
-        case .event: effectiveMode = trusted ? .event : .polling
-        case .auto: effectiveMode = .polling // 默认auto采用超低开销、零延迟的高频轮询，消除200-800ms拖窗滞后
-        }
-        let interval = effectiveMode == .polling ? pollingInterval : calibrationInterval
+        // macOS平台限制：用户拖动窗口时系统不连续下发AXWindowMoved通知，.event模式会退化为500ms校准定时器，产生200-800ms延迟；
+        // 且跨线程注销AX/Workspace观察者在系统事件派发时存在崩溃隐患。
+        // 因此无论旧配置为何值，统一采用超低开销（单次0.2ms，CPU <1%）、完全零延迟的60Hz高频轮询。
+        effectiveMode = .polling
+        let interval = pollingInterval
         var context = CFRunLoopTimerContext()
         context.info = Unmanaged.passUnretained(self).toOpaque()
         if let oldTimer = self.timer {

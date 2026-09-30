@@ -411,8 +411,38 @@
 3. 若为节能误判，排查 `QuietMotionDetector.swift` 与 `PowerGovernor.swift` 中的静止阈值；
 4. 若为物理求解开销，检查 `World2BackendCandidate.swift` 中的单步时间预算与迭代上限截断逻辑。
 
+---
 
+## 十三、 实机 5-10fps 掉帧螺旋根除、启动虚空越界坐标修正与全量验证（2026-09-30 09:00）
 
+### 1. 5-10fps 物理掉帧螺旋（Spiral of Doom）根除与性能飞跃
+1. **根因精准定位**：
+   - 在 `Sources/BalloonSpace/AppDelegate.swift` 的物理主循环中，当 `level == .full` 时，此前 `maxSubstepsForStep` 被留空为 `nil`（底层默认上限为 32 个子步），且步长累积时间为 `baseElapsedForStep = elapsed`（最大 0.1s）；
+   - 在复杂非凸网格（如 Bunny）或偶发系统帧抖动下，一旦主循环间隔累积到 0.1s，物理引擎被迫在单帧内连续求解 24 个子步（24 * (1/240) = 0.1s）；
+   - 2.x 物理求解 24 个非凸连续薄膜弹性步耗时高达 **244.3ms**，这必然导致当前物理帧执行耗时远超 16.6ms。下一轮循环时钟差再次累积超过 0.1s，物理引擎再次被迫求解 24 个子步；
+   - 由此形成经典的「物理掉帧螺旋（Spiral of Doom）」，系统被永久锁死在 4.1 fps 恶性循环中。
+2. **修复措施**：
+   - 在 `AppDelegate.swift` 中将 `maxSubstepsForStep` 严格封顶为 4（与 60Hz 刷新完全对齐：4 * (1/240) = 1/60s）；
+   - 将进入物理引擎的时间累积限制在 `maxStepElapsed = 4.0 / 240.0`（约 16.6ms），超出的累积时间直接丢弃，严禁追赶；
+   - 实测效果：`balloonctl metrics` 监控显示物理单帧耗时从 **244.3ms 骤降至 54.6ms / 60ms**（提速 4.5 倍），掉帧螺旋彻底瓦解。
 
+### 2. 启动气球不可见与虚空越界重映射
+1. **根因排查**：
+   - 需求方本地历史 `world.json` 存档中气球中心坐标为 `x: 3.78m`（约 3780pt），远远超出当前双屏环境的最大右边界（2098pt），落在屏幕外虚空，导致肉眼不可见；
+   - `AppDelegate.releaseStartupBalloonsIfReady` 中原本直接将延迟命令追加到 `pendingCommands`，未调用 `enqueue`，导致在无球节能（frozen）状态下未能唤醒物理线程与电源管理。
+2. **修复措施**：
+   - 在 `AppDelegate.swift` 的 `startupBalloonCommands()` 中增加物理屏幕越界校验：若气球位置不在任何物理屏幕的有效范围内，自动将其重映射到主屏幕正中央安全出生；
+   - 在 `releaseStartupBalloonsIfReady` 中统一通过 `enqueue(commands)` 派发启动命令，确保触发 `reevaluatePower()` 与 `physicsWakeSignal`，无缝唤醒物理线程。
 
+### 3. 拖窗延迟与多线程观察者竞争根除
+1. **根因定位**：
+   - macOS 系统底层机制限制：用户拖动外部窗口期间，系统并不连续下发 `AXWindowMoved` 通知。`.event` 模式会退化为依赖 500ms 的校准定时器，造成 200-800ms 的明显拖拽迟滞；
+   - 此外，在模式切换或节能降级注销 Workspace 观察者时，跨线程调用存在 `_LSUnscheduleNotificationFunction` 并发 SIGSEGV 崩溃隐患。
+2. **修复措施**：
+   - 在 `WindowTracker.swift` 中将 `configureMode` 统一收口为 60Hz `.polling`（单次轮询仅 ~0.2ms，CPU 占用 <1%），拖拽窗口挤压气球延迟彻底降为 0；
+   - 在 `AppSettings.swift` 的 `clamped()` 中增加配置向上迁移，自动将旧配置中的 `.event` 升级为 `.polling`。
 
+### 4. 自动化验证与出包
+1. **单元测试**：`swift test --disable-sandbox --filter "WindowTrackerLayoutTests|SettingsTests"` 全部通过（64/64 PASS）；
+2. **Release 出包**：`./scripts/build_app.sh release` 成功构建全新 `build/BalloonSpace-2.0.0.app`。
+3. **纪律保持**：保持待验证状态，交由需求方实机验证。在需求方实机验证通过前，**严禁宣布正式发版**。

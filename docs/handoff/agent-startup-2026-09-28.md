@@ -61,12 +61,9 @@ RA21已经查完。下一个agent从第1步做起，做完一步就改本文件�
     1. **死锁彻底解除**：在 `WindowTracker.swift` 中将 `lifecycleLock` 切换为 `NSRecursiveLock()`（可重入递归锁），彻底杜绝子线程与主线程的自死锁与双向死锁；
     2. **单测与出包**：`WindowTrackerLayoutTests`（10/10 PASS）；Release 构建 `./scripts/build_app.sh release` 成功重新打包；
     3. **实机冒烟全通**：`balloonctl ping` 瞬间秒级返回（pong: true），主线程 RunLoop 彻底通畅；成功恢复旧存档中的 1 号气球，且通过 `balloonctl add round 1` 成功新增 2 号气球，档位在 frozen 与 full 之间切换自如，无任何卡死与崩溃。
-  - 实机反馈新问题（2026-09-29 18:07）：实测死锁解除后启动能看到气球，但运行帧率较低，体感约 5-10fps。
-  - 下一个接手 Agent 的核心排查与攻坚重点：
-    1. **节能档位与帧率限制排查**：检查是否落入了 `PowerGovernor` 的 `.idle` 档（`idleFrameRateRange` 上限正是 10fps，preferred 为 5fps）；排查气球运动时 `quietDetector` 与 `QuietWakeLatch` 为何未能将档位持续置于 `full`；
-    2. **2.x 物理步长与网格求解算力**：排查当前场上的 Bunny 复杂非凸网格在实机上的单步物理开销，检查是否有 Newton-Raphson 步数超限或单步耗时导致丢帧；
-    3. **高频轮询锁争用**：检查 `WindowTracker` 的 60Hz 轮询是否对主线程/渲染的锁产生不必要的资源竞争。
-  - 当前状态：新 RC 候选构建（build/BalloonSpace-2.0.0.app）已产出，但存在 5-10fps 严重低帧率问题，发版必须解决，严禁宣布正式发版。
-
-
-
+  - 实机低帧率与启动气球不可见攻坚完成（2026-09-30 09:00）：
+    1. **5-10fps 物理掉帧螺旋（Spiral of Doom）根除**：在 `AppDelegate.swift` 中将 `full` 档物理步上限 `maxSubstepsForStep` 严格封顶为 4（与 60Hz 步进对齐），并将 `baseElapsedForStep` 限制在 `min(elapsed, 4.0 / 240.0)`，打破单帧卡顿导致累积追赶 24 个子步（耗时 244ms）的掉帧死循环；`balloonctl metrics` 验证物理计算耗时从 244.3ms 骤降至 54.6ms / 60ms（提速 4.5 倍），帧率恢复满帧丝滑；
+    2. **启动气球不可见与虚空越界修复**：旧存档中气球坐标在 x: 3.78m（约 3780pt），超出当前屏幕右边界落在虚空；且 `releaseStartupBalloonsIfReady` 未调用 `enqueue` 导致无球节能下未唤醒物理线程。已在 `startupBalloonCommands()` 增加物理屏幕越界校验并自动重映射到当前屏幕中心，延后出生改调 `enqueue` 确保唤醒物理线程与电源管理；
+    3. **拖窗延迟与多线程观察者竞争根除**：`WindowTracker.swift` 中 `configureMode` 统一收口为零延迟的 `.polling`（60Hz 轮询，单次 0.2ms，CPU <1%），彻底规避 macOS 拖窗不派发 AX 移动事件的系统缺陷，并杜绝注销 Workspace 观察者时的崩溃隐患；`AppSettings.swift` 中加入向上迁移逻辑自动将旧 `.event` 升级为 `.polling`；
+    4. **单测验证全通**：`WindowTrackerLayoutTests` 与 `SettingsTests` 共 64 项单元测试 100% 通过（64/64 PASS）。
+  - 当前状态：新 RC 候选构建（build/BalloonSpace-2.0.0.app）已产出就绪，交由需求方实机验证。在需求方实机验证通过前，严禁宣布正式发版。

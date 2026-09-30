@@ -583,15 +583,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private static let startupSpawnGraceSeconds = 1.5
     private var worldConfiguredAt = Date()
 
-    /// 把延后的启动出生命令放出去。由第一份追踪回调触发，超时后由`frameTick`兜底。
+    /// 把延后的启动出生命令放出去。由第一份追踪回调触发，超时后由主线程定时兜底。
     private func releaseStartupBalloonsIfReady(gotWindowSnapshot: Bool) {
         lock.lock()
-        defer { lock.unlock() }
-        guard let commands = deferredStartupCommands else { return }
+        guard let commands = deferredStartupCommands else {
+            lock.unlock()
+            return
+        }
         let timedOut = Date().timeIntervalSince(worldConfiguredAt) > AppDelegate.startupSpawnGraceSeconds
-        guard gotWindowSnapshot || timedOut else { return }
+        guard gotWindowSnapshot || timedOut else {
+            lock.unlock()
+            return
+        }
         deferredStartupCommands = nil
-        pendingCommands.append(contentsOf: commands)
+        lock.unlock()
+        enqueue(commands)
     }
 
     /// 启动时的气球（需求4.1.4.3）：「启动时重置气球数量」勾选时按「默认气球数量」新增，
@@ -610,9 +616,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let saved = s.resetCountOnLaunch ? nil : (startupArchiveOverride ?? WorldPersistence.shared.load())
         startupArchiveOverride = nil
         if !s.resetCountOnLaunch, let saved {
-            let commands = WorldPersistence.restoreCommands(from: saved, available: availableShapes(),
-                                                            colors: settingsStore.balloonColors,
-                                                            limit: s.maxBalloonCount)
+            let rawCommands = WorldPersistence.restoreCommands(from: saved, available: availableShapes(),
+                                                               colors: settingsStore.balloonColors,
+                                                               limit: s.maxBalloonCount)
+            let regions = displays.regions
+            let mainRegion: BoardRect? = DisplayManager.mainRegion(of: regions) ?? regions.first?.frame
+            let commands = rawCommands.map { cmd -> WorldCommand in
+                guard case let .restoreBalloon(shape, color, position, fill, species, tied, autoInflating,
+                                               layer, decor, explicit, retreatDisabled,
+                                               softnessOverride, softnessDefault, sizeScale, multiplier) = cmd
+                else { return cmd }
+                // 坐标越界校验（防止历史异常存档或断开外接屏后，气球出生在屏幕外虚空中导致用户看不到气球）：
+                let isInsideAnyDisplay = regions.contains { region in region.frame.contains(position) }
+                let safePosition: Vector2
+                if !isInsideAnyDisplay, let main = mainRegion {
+                    safePosition = Vector2(x: main.minX + main.width * 0.5, y: main.minY + main.height * 0.5)
+                } else {
+                    safePosition = position
+                }
+                return .restoreBalloon(shape: shape, color: color, position: safePosition, fill: fill,
+                                       species: species, tied: tied, autoInflating: autoInflating, layer: layer,
+                                       decor: decor, layerIsExplicit: explicit, retreatDisabled: retreatDisabled,
+                                       neckSoftnessOverride: softnessOverride, neckSoftnessDefault: softnessDefault,
+                                       sizeScale: sizeScale, sizeMultiplier: multiplier)
+            }
             if !commands.isEmpty {
                 if !saved.connections.isEmpty {
                     pendingConnectionRestoration = (saved, [], commands.count)
@@ -960,24 +987,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 // `PowerBench.measureReducedReal`顶注同一段理由），4正是`full`档正常状态下的
                 // 子步数，只是"不让它随外层Hz降低、`delta`变大而升高"，不是"降低子步数"
                 // （§5明确不建议做的是把它降到4以下）。
+                // 2.x 物理子步上限：每帧最多推进 4 个子步（即 4 * (1/240) = 1/60s，与正常 60Hz 完全一致）。
+                // 若出现单帧偶发卡顿，丢弃超出的累积时间，严禁无限制追赶至 24~32 子步引发 Spiral of Doom（单帧耗时飙至 240ms 锁死在 4~5fps）。
+                let maxSubstepsForStep: Int? = 4
+                let maxStepElapsed = 4.0 / 240.0
                 let baseElapsedForStep: Double
-                let maxSubstepsForStep: Int?
                 if level == .idle {
                     if now - lastQuietCatchUp >= PowerGovernor.quietCatchUpInterval {
                         lastQuietCatchUp = now
-                        baseElapsedForStep = elapsed
+                        baseElapsedForStep = min(elapsed, maxStepElapsed)
                     } else {
                         baseElapsedForStep = 1.0 / Double(max(self.settingsStore.settings.physicsHz, 1))
                     }
-                    maxSubstepsForStep = nil
                 } else if level == .reduced {
                     lastQuietCatchUp = now
-                    baseElapsedForStep = elapsed
-                    maxSubstepsForStep = 4
+                    baseElapsedForStep = min(elapsed, maxStepElapsed)
                 } else {
                     lastQuietCatchUp = now
-                    baseElapsedForStep = elapsed
-                    maxSubstepsForStep = nil
+                    baseElapsedForStep = min(elapsed, maxStepElapsed)
                 }
                 // Q65：「减速」必须减慢世界时间。仅降低外层演算频率会使每轮的
                 // realElapsed同比变大，每实际秒仍求解相同数量的子步。把该轮经过的

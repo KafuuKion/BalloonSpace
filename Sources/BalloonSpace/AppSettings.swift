@@ -856,6 +856,8 @@ struct AppSettings: Codable, Equatable {
         if s.enabledShapes.isEmpty { s.enabledShapes = BalloonShape.allCases }
         s.shapeSizeScale = s.shapeSizeScale.mapValues { min(max($0.isFinite ? $0 : 1, 0.25), 4) }
         s.shapeNeckSoftnessDefault = s.shapeNeckSoftnessDefault.mapValues { min(max($0.isFinite ? $0 : 50, 0), 100) }
+        // 模式迁移：.event模式在macOS拖窗时不发AX通知且有跨线程注销隐患，历史旧存档统一升级为零延迟.polling
+        if s.trackingMode == .event { s.trackingMode = .polling }
         // 自定义气体（IF-5）：**只夹范围、不删行**。名字空了或重名了是界面上要提示的事，
         // 在这里顺手删掉会把用户正在改名的那一行吞掉（每敲一个字都会走一遍`clamped()`）；
         // 非法的行由`GasSpecies.registerCustomGases`在同步注册表时忽略。
