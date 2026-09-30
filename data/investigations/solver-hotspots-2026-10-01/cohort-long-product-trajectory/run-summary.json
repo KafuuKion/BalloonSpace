@@ -1,0 +1,75 @@
+{
+  "head": "e6ee598fd7708583121f89e7998602fbfc5bcb94",
+  "started_at_utc": "2026-09-30T21:30:17.662938+00:00",
+  "runner_sha256": "9d24c3d2d4f289fa9a977ea9ce016c49091e5b52b42e2bf6db812f21541186a9",
+  "requested_environment": {
+    "BALLOON_SLOW_TESTS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "BALLOON_FRAME_CADENCE_DIAGNOSTICS": null,
+    "BALLOON_SCHUR_TRAJECTORY": null,
+    "BALLOON_COHORT_TRAJECTORY": "1",
+    "BALLOON_SCHUR_FOURMESH_600": null,
+    "BALLOON_COHORT_NIL_BENCH": "1",
+    "BALLOON_SCHUR_FOURMESH_OUTPUT": "~/Documents/Dev/BalloonSpace/data/investigations/solver-hotspots-2026-10-01/cohort-long-product-trajectory/schur-fourmesh-data",
+    "BALLOON_TEST_REVISION": "e6ee598fd7708583121f89e7998602fbfc5bcb94"
+  },
+  "stages": [
+    {
+      "name": "build",
+      "argv": [
+        "swift",
+        "build",
+        "-c",
+        "release",
+        "--build-tests",
+        "--jobs",
+        "4",
+        "-Xswiftc",
+        "-enable-testing",
+        "--disable-sandbox"
+      ],
+      "started_at_utc": "2026-09-30T21:30:17.672751+00:00",
+      "exit_code": 0,
+      "finished_at_utc": "2026-09-30T21:30:41.554238+00:00",
+      "wall_s": 23.881299667002168
+    },
+    {
+      "name": "cohort-nil-benchmark-exclusive",
+      "argv": [
+        "swift",
+        "test",
+        "-c",
+        "release",
+        "--skip-build",
+        "--disable-sandbox",
+        "--filter",
+        "CohortNilObserverBenchmarkTests"
+      ],
+      "started_at_utc": "2026-09-30T21:30:41.586663+00:00",
+      "exit_code": 0,
+      "finished_at_utc": "2026-09-30T21:31:10.722384+00:00",
+      "wall_s": 29.13550783300161
+    },
+    {
+      "name": "schur-fourmesh-exclusive",
+      "argv": [
+        "swift",
+        "test",
+        "-c",
+        "release",
+        "--skip-build",
+        "--disable-sandbox",
+        "--filter",
+        "SchurFourMeshPerformanceTests"
+      ],
+      "started_at_utc": "2026-09-30T21:31:10.748026+00:00",
+      "exit_code": 0,
+      "finished_at_utc": "2026-09-30T21:31:30.787721+00:00",
+      "wall_s": 20.039558249998663
+    }
+  ],
+  "finished_at_utc": "2026-09-30T21:31:30.798235+00:00",
+  "source_drift": false,
+  "head_drift": false,
+  "passed": true
+}

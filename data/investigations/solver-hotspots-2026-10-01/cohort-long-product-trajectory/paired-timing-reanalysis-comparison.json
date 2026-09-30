@@ -1,0 +1,47 @@
+{
+  "existing_report_path": "~/Documents/Dev/BalloonSpace/data/investigations/solver-hotspots-2026-10-01/cohort-long-product-trajectory/paired-timing-analysis.json",
+  "existing_report_sha256": "60634ff8f3f98a68b8ed2ba443e642c1ecb229c6a779f24a4f9d31e901de663f",
+  "recomputed_report_path": "~/Documents/Dev/BalloonSpace/data/investigations/solver-hotspots-2026-10-01/cohort-long-product-trajectory/paired-timing-analysis-recomputed.json",
+  "recomputed_report_sha256": "ec5549b8dac52620fd5d34d13db6070d3be42b38301f87cca1cf78aa1317ce4c",
+  "json_structurally_equal": true,
+  "changed_fields": [],
+  "repair_count": 1,
+  "reconstructed_record": {
+    "start_line": 635,
+    "prefix": "cohort-fourmesh-nil-timing,507,BA,0.0064456",
+    "removed_lines": [
+      {
+        "line": 635,
+        "text": "Test Case '-[BalloonWorld2Tests.CohortNilObserverBenchmarkTests testFourRealMeshCollisionChainNilObserversWhenRequested]' passed (23.760 seconds)."
+      },
+      {
+        "line": 636,
+        "text": "Test Suite 'CohortNilObserverBenchmarkTests' passed at 2026-10-01 05:31:10.652."
+      },
+      {
+        "line": 637,
+        "text": "\t Executed 2 tests, with 0 failures (0 unexpected) in 28.445 (28.445) seconds"
+      },
+      {
+        "line": 638,
+        "text": "Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-10-01 05:31:10.652."
+      },
+      {
+        "line": 639,
+        "text": "\t Executed 2 tests, with 0 failures (0 unexpected) in 28.445 (28.445) seconds"
+      },
+      {
+        "line": 640,
+        "text": "Test Suite 'Selected tests' passed at 2026-10-01 05:31:10.652."
+      },
+      {
+        "line": 641,
+        "text": "\t Executed 2 tests, with 0 failures (0 unexpected) in 28.445 (28.446) seconds"
+      }
+    ],
+    "end_line": 642,
+    "continuation": "25003834721,0.0064365833313786425,4,4",
+    "reconstructed_csv": "cohort-fourmesh-nil-timing,507,BA,0.006445625003834721,0.0064365833313786425,4,4"
+  },
+  "source_log_sha256": "1c1b662dfa727f1882ae6111d9508de71ce3cb2d66f7808f21a946389e4ef5d2"
+}

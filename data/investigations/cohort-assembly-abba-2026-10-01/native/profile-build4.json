@@ -1,0 +1,7 @@
+{
+  "baseline": "data/investigations/presentation-cadence-2026-10-01/native-profile/run_native_profile.py",
+  "baseline_sha256": "3d33ec7c05e5f7169806cbec0bc0d2ba10585926307fe74077f03c28ac5b77c8",
+  "candidate_sha256": "5e3d396f0d20998fd155c486bccf6375900539739ef1dc7ce1a6468fa9f42539",
+  "review": "root-read-all-source; exact bounded owned-process lifecycle reused, version4/mode enabled/requestENV1/original guards added",
+  "prepared_only": true
+}

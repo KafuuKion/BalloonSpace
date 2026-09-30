@@ -1,0 +1,5715 @@
+{
+  "raw_log_sha256": "1c1b662dfa727f1882ae6111d9508de71ce3cb2d66f7808f21a946389e4ef5d2",
+  "repairs": [
+    {
+      "start_line": 635,
+      "prefix": "cohort-fourmesh-nil-timing,507,BA,0.0064456",
+      "removed_lines": [
+        {
+          "line": 635,
+          "text": "Test Case '-[BalloonWorld2Tests.CohortNilObserverBenchmarkTests testFourRealMeshCollisionChainNilObserversWhenRequested]' passed (23.760 seconds)."
+        },
+        {
+          "line": 636,
+          "text": "Test Suite 'CohortNilObserverBenchmarkTests' passed at 2026-10-01 05:31:10.652."
+        },
+        {
+          "line": 637,
+          "text": "\t Executed 2 tests, with 0 failures (0 unexpected) in 28.445 (28.445) seconds"
+        },
+        {
+          "line": 638,
+          "text": "Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-10-01 05:31:10.652."
+        },
+        {
+          "line": 639,
+          "text": "\t Executed 2 tests, with 0 failures (0 unexpected) in 28.445 (28.445) seconds"
+        },
+        {
+          "line": 640,
+          "text": "Test Suite 'Selected tests' passed at 2026-10-01 05:31:10.652."
+        },
+        {
+          "line": 641,
+          "text": "\t Executed 2 tests, with 0 failures (0 unexpected) in 28.445 (28.446) seconds"
+        }
+      ],
+      "end_line": 642,
+      "continuation": "25003834721,0.0064365833313786425,4,4",
+      "reconstructed_csv": "cohort-fourmesh-nil-timing,507,BA,0.006445625003834721,0.0064365833313786425,4,4"
+    }
+  ],
+  "cases": {
+    "cohort-independent4-nil": {
+      "all": {
+        "n": 120,
+        "total_reference_s": 0.535944458344602,
+        "total_candidate_s": 0.5342907916783588,
+        "total_ratio": 0.9969144812666765,
+        "median_reference_ms": 4.432291665580124,
+        "median_candidate_ms": 4.4345416681608185,
+        "median_paired_ratio": 0.9953237364674444,
+        "max_reference_ms": 5.199291663302574,
+        "max_candidate_ms": 5.221166669798549
+      },
+      "AB": {
+        "n": 60,
+        "total_reference_s": 0.26934870832337765,
+        "total_candidate_s": 0.2647359166658134,
+        "total_ratio": 0.9828742759292309,
+        "median_reference_ms": 4.4791250002163,
+        "median_candidate_ms": 4.408624998177402,
+        "median_paired_ratio": 0.9848467026589122,
+        "max_reference_ms": 4.9169583289767615,
+        "max_candidate_ms": 4.733166664664168
+      },
+      "BA": {
+        "n": 60,
+        "total_reference_s": 0.2665957500212244,
+        "total_candidate_s": 0.2695548750125454,
+        "total_ratio": 1.0110996705352033,
+        "median_reference_ms": 4.415458333824063,
+        "median_candidate_ms": 4.456541664694669,
+        "median_paired_ratio": 1.0078760901095971,
+        "max_reference_ms": 5.199291663302574,
+        "max_candidate_ms": 5.221166669798549
+      },
+      "rows": [
+        {
+          "frame": 0,
+          "order": "AB",
+          "referenceSeconds": 0.004402124999614898,
+          "candidateSeconds": 0.004477958333154675
+        },
+        {
+          "frame": 1,
+          "order": "BA",
+          "referenceSeconds": 0.00440474999777507,
+          "candidateSeconds": 0.004397999997308943
+        },
+        {
+          "frame": 2,
+          "order": "AB",
+          "referenceSeconds": 0.004401166661409661,
+          "candidateSeconds": 0.004371958333649673
+        },
+        {
+          "frame": 3,
+          "order": "BA",
+          "referenceSeconds": 0.0044019999986630864,
+          "candidateSeconds": 0.005221166669798549
+        },
+        {
+          "frame": 4,
+          "order": "AB",
+          "referenceSeconds": 0.004601083332090639,
+          "candidateSeconds": 0.004519250003795605
+        },
+        {
+          "frame": 5,
+          "order": "BA",
+          "referenceSeconds": 0.004749416664708406,
+          "candidateSeconds": 0.004376374999992549
+        },
+        {
+          "frame": 6,
+          "order": "AB",
+          "referenceSeconds": 0.004385916668979917,
+          "candidateSeconds": 0.004436166665982455
+        },
+        {
+          "frame": 7,
+          "order": "BA",
+          "referenceSeconds": 0.004415833333041519,
+          "candidateSeconds": 0.004427250001754146
+        },
+        {
+          "frame": 8,
+          "order": "AB",
+          "referenceSeconds": 0.004683791667048354,
+          "candidateSeconds": 0.004395458337967284
+        },
+        {
+          "frame": 9,
+          "order": "BA",
+          "referenceSeconds": 0.00441766667063348,
+          "candidateSeconds": 0.004734166665002704
+        },
+        {
+          "frame": 10,
+          "order": "AB",
+          "referenceSeconds": 0.004501333336520474,
+          "candidateSeconds": 0.004733166664664168
+        },
+        {
+          "frame": 11,
+          "order": "BA",
+          "referenceSeconds": 0.004395791671413463,
+          "candidateSeconds": 0.004386041669931728
+        },
+        {
+          "frame": 12,
+          "order": "AB",
+          "referenceSeconds": 0.004374916665256023,
+          "candidateSeconds": 0.004390208334370982
+        },
+        {
+          "frame": 13,
+          "order": "BA",
+          "referenceSeconds": 0.004430500004673377,
+          "candidateSeconds": 0.00444466666522203
+        },
+        {
+          "frame": 14,
+          "order": "AB",
+          "referenceSeconds": 0.00469225000415463,
+          "candidateSeconds": 0.00443158332927851
+        },
+        {
+          "frame": 15,
+          "order": "BA",
+          "referenceSeconds": 0.004405374995258171,
+          "candidateSeconds": 0.00442766666674288
+        },
+        {
+          "frame": 16,
+          "order": "AB",
+          "referenceSeconds": 0.004367416666354984,
+          "candidateSeconds": 0.004348750000644941
+        },
+        {
+          "frame": 17,
+          "order": "BA",
+          "referenceSeconds": 0.004418041666212957,
+          "candidateSeconds": 0.004386041669931728
+        },
+        {
+          "frame": 18,
+          "order": "AB",
+          "referenceSeconds": 0.004409374996612314,
+          "candidateSeconds": 0.004389291665575001
+        },
+        {
+          "frame": 19,
+          "order": "BA",
+          "referenceSeconds": 0.004785208329849411,
+          "candidateSeconds": 0.004666416672989726
+        },
+        {
+          "frame": 20,
+          "order": "AB",
+          "referenceSeconds": 0.004526916665781755,
+          "candidateSeconds": 0.004443375000846572
+        },
+        {
+          "frame": 21,
+          "order": "BA",
+          "referenceSeconds": 0.004430833330843598,
+          "candidateSeconds": 0.004404999999678694
+        },
+        {
+          "frame": 22,
+          "order": "AB",
+          "referenceSeconds": 0.004550791665678844,
+          "candidateSeconds": 0.004330125004344154
+        },
+        {
+          "frame": 23,
+          "order": "BA",
+          "referenceSeconds": 0.004382125000120141,
+          "candidateSeconds": 0.004403333332447801
+        },
+        {
+          "frame": 24,
+          "order": "AB",
+          "referenceSeconds": 0.004505708333454095,
+          "candidateSeconds": 0.004453333327546716
+        },
+        {
+          "frame": 25,
+          "order": "BA",
+          "referenceSeconds": 0.004495041670452338,
+          "candidateSeconds": 0.004452374996617436
+        },
+        {
+          "frame": 26,
+          "order": "AB",
+          "referenceSeconds": 0.004504583332163747,
+          "candidateSeconds": 0.004460208336240612
+        },
+        {
+          "frame": 27,
+          "order": "BA",
+          "referenceSeconds": 0.004401000005600508,
+          "candidateSeconds": 0.004476541660551447
+        },
+        {
+          "frame": 28,
+          "order": "AB",
+          "referenceSeconds": 0.0046091249969322234,
+          "candidateSeconds": 0.004384833337098826
+        },
+        {
+          "frame": 29,
+          "order": "BA",
+          "referenceSeconds": 0.004389749999972992,
+          "candidateSeconds": 0.0045534583332482725
+        },
+        {
+          "frame": 30,
+          "order": "AB",
+          "referenceSeconds": 0.004473541666811798,
+          "candidateSeconds": 0.0044587083320948295
+        },
+        {
+          "frame": 31,
+          "order": "BA",
+          "referenceSeconds": 0.00463504166691564,
+          "candidateSeconds": 0.0043694166670320556
+        },
+        {
+          "frame": 32,
+          "order": "AB",
+          "referenceSeconds": 0.00441037499695085,
+          "candidateSeconds": 0.004410041663504671
+        },
+        {
+          "frame": 33,
+          "order": "BA",
+          "referenceSeconds": 0.004361833336588461,
+          "candidateSeconds": 0.004457041664863937
+        },
+        {
+          "frame": 34,
+          "order": "AB",
+          "referenceSeconds": 0.004515375003393274,
+          "candidateSeconds": 0.004453333334822673
+        },
+        {
+          "frame": 35,
+          "order": "BA",
+          "referenceSeconds": 0.004418249998707324,
+          "candidateSeconds": 0.004517791669059079
+        },
+        {
+          "frame": 36,
+          "order": "AB",
+          "referenceSeconds": 0.004406125000969041,
+          "candidateSeconds": 0.004550249999738298
+        },
+        {
+          "frame": 37,
+          "order": "BA",
+          "referenceSeconds": 0.004390875001263339,
+          "candidateSeconds": 0.004409791668877006
+        },
+        {
+          "frame": 38,
+          "order": "AB",
+          "referenceSeconds": 0.004524458330706693,
+          "candidateSeconds": 0.004349291666585486
+        },
+        {
+          "frame": 39,
+          "order": "BA",
+          "referenceSeconds": 0.004426125000463799,
+          "candidateSeconds": 0.004877125000348315
+        },
+        {
+          "frame": 40,
+          "order": "AB",
+          "referenceSeconds": 0.004534041661827359,
+          "candidateSeconds": 0.004374416668724734
+        },
+        {
+          "frame": 41,
+          "order": "BA",
+          "referenceSeconds": 0.004586624992953148,
+          "candidateSeconds": 0.00442562500393251
+        },
+        {
+          "frame": 42,
+          "order": "AB",
+          "referenceSeconds": 0.004417583331814967,
+          "candidateSeconds": 0.0044543750045704655
+        },
+        {
+          "frame": 43,
+          "order": "BA",
+          "referenceSeconds": 0.0044478333365987055,
+          "candidateSeconds": 0.004556333333312068
+        },
+        {
+          "frame": 44,
+          "order": "AB",
+          "referenceSeconds": 0.0044470833308878355,
+          "candidateSeconds": 0.0043819583297590725
+        },
+        {
+          "frame": 45,
+          "order": "BA",
+          "referenceSeconds": 0.004397041666379664,
+          "candidateSeconds": 0.004516166671237443
+        },
+        {
+          "frame": 46,
+          "order": "AB",
+          "referenceSeconds": 0.004461124997760635,
+          "candidateSeconds": 0.0045100416682544164
+        },
+        {
+          "frame": 47,
+          "order": "BA",
+          "referenceSeconds": 0.00437104167212965,
+          "candidateSeconds": 0.004435124996234663
+        },
+        {
+          "frame": 48,
+          "order": "AB",
+          "referenceSeconds": 0.004564416667562909,
+          "candidateSeconds": 0.0043454583355924115
+        },
+        {
+          "frame": 49,
+          "order": "BA",
+          "referenceSeconds": 0.004352458330686204,
+          "candidateSeconds": 0.004343749998952262
+        },
+        {
+          "frame": 50,
+          "order": "AB",
+          "referenceSeconds": 0.00457066666422179,
+          "candidateSeconds": 0.004370500006189104
+        },
+        {
+          "frame": 51,
+          "order": "BA",
+          "referenceSeconds": 0.004598666666424833,
+          "candidateSeconds": 0.0043895833296119235
+        },
+        {
+          "frame": 52,
+          "order": "AB",
+          "referenceSeconds": 0.004462041666556615,
+          "candidateSeconds": 0.004476500005694106
+        },
+        {
+          "frame": 53,
+          "order": "BA",
+          "referenceSeconds": 0.00443375000031665,
+          "candidateSeconds": 0.004673875002481509
+        },
+        {
+          "frame": 54,
+          "order": "AB",
+          "referenceSeconds": 0.004410458335769363,
+          "candidateSeconds": 0.004555916668323334
+        },
+        {
+          "frame": 55,
+          "order": "BA",
+          "referenceSeconds": 0.004379916666948702,
+          "candidateSeconds": 0.00441345833678497
+        },
+        {
+          "frame": 56,
+          "order": "AB",
+          "referenceSeconds": 0.00444120833708439,
+          "candidateSeconds": 0.004381833328807261
+        },
+        {
+          "frame": 57,
+          "order": "BA",
+          "referenceSeconds": 0.004519874994002748,
+          "candidateSeconds": 0.004418041666212957
+        },
+        {
+          "frame": 58,
+          "order": "AB",
+          "referenceSeconds": 0.004131125002459157,
+          "candidateSeconds": 0.003928083329810761
+        },
+        {
+          "frame": 59,
+          "order": "BA",
+          "referenceSeconds": 0.0038238333363551646,
+          "candidateSeconds": 0.0036526249969028868
+        },
+        {
+          "frame": 60,
+          "order": "AB",
+          "referenceSeconds": 0.004666291664761957,
+          "candidateSeconds": 0.004485833334911149
+        },
+        {
+          "frame": 61,
+          "order": "BA",
+          "referenceSeconds": 0.005199291663302574,
+          "candidateSeconds": 0.004760625000926666
+        },
+        {
+          "frame": 62,
+          "order": "AB",
+          "referenceSeconds": 0.004554499995720107,
+          "candidateSeconds": 0.00448316666734172
+        },
+        {
+          "frame": 63,
+          "order": "BA",
+          "referenceSeconds": 0.004578416665026452,
+          "candidateSeconds": 0.004825125004572328
+        },
+        {
+          "frame": 64,
+          "order": "AB",
+          "referenceSeconds": 0.00456908333580941,
+          "candidateSeconds": 0.004451624998182524
+        },
+        {
+          "frame": 65,
+          "order": "BA",
+          "referenceSeconds": 0.004465333331609145,
+          "candidateSeconds": 0.004581749999488238
+        },
+        {
+          "frame": 66,
+          "order": "AB",
+          "referenceSeconds": 0.004808999998203944,
+          "candidateSeconds": 0.004471416665182915
+        },
+        {
+          "frame": 67,
+          "order": "BA",
+          "referenceSeconds": 0.004723041660326999,
+          "candidateSeconds": 0.004493708336667623
+        },
+        {
+          "frame": 68,
+          "order": "AB",
+          "referenceSeconds": 0.004635416662495118,
+          "candidateSeconds": 0.004483874996367376
+        },
+        {
+          "frame": 69,
+          "order": "BA",
+          "referenceSeconds": 0.004677958335378207,
+          "candidateSeconds": 0.0045874999996158294
+        },
+        {
+          "frame": 70,
+          "order": "AB",
+          "referenceSeconds": 0.00457112499861978,
+          "candidateSeconds": 0.00452916666836245
+        },
+        {
+          "frame": 71,
+          "order": "BA",
+          "referenceSeconds": 0.004454750000149943,
+          "candidateSeconds": 0.004728833329863846
+        },
+        {
+          "frame": 72,
+          "order": "AB",
+          "referenceSeconds": 0.0049169583289767615,
+          "candidateSeconds": 0.004502666663029231
+        },
+        {
+          "frame": 73,
+          "order": "BA",
+          "referenceSeconds": 0.004650708331610076,
+          "candidateSeconds": 0.004530166668700986
+        },
+        {
+          "frame": 74,
+          "order": "AB",
+          "referenceSeconds": 0.0045234583303681575,
+          "candidateSeconds": 0.004544583331153262
+        },
+        {
+          "frame": 75,
+          "order": "BA",
+          "referenceSeconds": 0.0045347083287197165,
+          "candidateSeconds": 0.004652666670153849
+        },
+        {
+          "frame": 76,
+          "order": "AB",
+          "referenceSeconds": 0.0047010000052978285,
+          "candidateSeconds": 0.0043933749984717
+        },
+        {
+          "frame": 77,
+          "order": "BA",
+          "referenceSeconds": 0.0044741250021616,
+          "candidateSeconds": 0.0047034999952302314
+        },
+        {
+          "frame": 78,
+          "order": "AB",
+          "referenceSeconds": 0.004547833334072493,
+          "candidateSeconds": 0.00447645833628485
+        },
+        {
+          "frame": 79,
+          "order": "BA",
+          "referenceSeconds": 0.004342958331108093,
+          "candidateSeconds": 0.004414500006532762
+        },
+        {
+          "frame": 80,
+          "order": "AB",
+          "referenceSeconds": 0.0044187083331053145,
+          "candidateSeconds": 0.004273833335901145
+        },
+        {
+          "frame": 81,
+          "order": "BA",
+          "referenceSeconds": 0.004357375000836328,
+          "candidateSeconds": 0.004432208334037568
+        },
+        {
+          "frame": 82,
+          "order": "AB",
+          "referenceSeconds": 0.004400249999889638,
+          "candidateSeconds": 0.0042965416723745875
+        },
+        {
+          "frame": 83,
+          "order": "BA",
+          "referenceSeconds": 0.004391166672576219,
+          "candidateSeconds": 0.004639541664801072
+        },
+        {
+          "frame": 84,
+          "order": "AB",
+          "referenceSeconds": 0.0045815000048605725,
+          "candidateSeconds": 0.004454541660379618
+        },
+        {
+          "frame": 85,
+          "order": "BA",
+          "referenceSeconds": 0.0044150833346066065,
+          "candidateSeconds": 0.004351458330347668
+        },
+        {
+          "frame": 86,
+          "order": "AB",
+          "referenceSeconds": 0.004388708337501157,
+          "candidateSeconds": 0.004348208334704395
+        },
+        {
+          "frame": 87,
+          "order": "BA",
+          "referenceSeconds": 0.0044531250023283064,
+          "candidateSeconds": 0.004424249993462581
+        },
+        {
+          "frame": 88,
+          "order": "AB",
+          "referenceSeconds": 0.004488458333071321,
+          "candidateSeconds": 0.004376333330583293
+        },
+        {
+          "frame": 89,
+          "order": "BA",
+          "referenceSeconds": 0.00443466666911263,
+          "candidateSeconds": 0.0043988749966956675
+        },
+        {
+          "frame": 90,
+          "order": "AB",
+          "referenceSeconds": 0.0045347500054049306,
+          "candidateSeconds": 0.0043341249984223396
+        },
+        {
+          "frame": 91,
+          "order": "BA",
+          "referenceSeconds": 0.00435375000233762,
+          "candidateSeconds": 0.004377541663416196
+        },
+        {
+          "frame": 92,
+          "order": "AB",
+          "referenceSeconds": 0.004411708330735564,
+          "candidateSeconds": 0.0043905416678171605
+        },
+        {
+          "frame": 93,
+          "order": "BA",
+          "referenceSeconds": 0.004325000001699664,
+          "candidateSeconds": 0.004624791668902617
+        },
+        {
+          "frame": 94,
+          "order": "AB",
+          "referenceSeconds": 0.004418250005983282,
+          "candidateSeconds": 0.0044032500009052455
+        },
+        {
+          "frame": 95,
+          "order": "BA",
+          "referenceSeconds": 0.004473499997402541,
+          "candidateSeconds": 0.004434333335666452
+        },
+        {
+          "frame": 96,
+          "order": "AB",
+          "referenceSeconds": 0.00441924999904586,
+          "candidateSeconds": 0.004423291662533302
+        },
+        {
+          "frame": 97,
+          "order": "BA",
+          "referenceSeconds": 0.004353124997578561,
+          "candidateSeconds": 0.004517375004070345
+        },
+        {
+          "frame": 98,
+          "order": "AB",
+          "referenceSeconds": 0.004467041668249294,
+          "candidateSeconds": 0.004347458328993525
+        },
+        {
+          "frame": 99,
+          "order": "BA",
+          "referenceSeconds": 0.0043454583355924115,
+          "candidateSeconds": 0.004569125005218666
+        },
+        {
+          "frame": 100,
+          "order": "AB",
+          "referenceSeconds": 0.0043681666647898965,
+          "candidateSeconds": 0.004434333335666452
+        },
+        {
+          "frame": 101,
+          "order": "BA",
+          "referenceSeconds": 0.004394499999762047,
+          "candidateSeconds": 0.004530708334641531
+        },
+        {
+          "frame": 102,
+          "order": "AB",
+          "referenceSeconds": 0.0043772499993792735,
+          "candidateSeconds": 0.004407208332850132
+        },
+        {
+          "frame": 103,
+          "order": "BA",
+          "referenceSeconds": 0.004392791670397855,
+          "candidateSeconds": 0.004470291663892567
+        },
+        {
+          "frame": 104,
+          "order": "AB",
+          "referenceSeconds": 0.004484708333620802,
+          "candidateSeconds": 0.004394458337628748
+        },
+        {
+          "frame": 105,
+          "order": "BA",
+          "referenceSeconds": 0.004474250003113411,
+          "candidateSeconds": 0.004417416661453899
+        },
+        {
+          "frame": 106,
+          "order": "AB",
+          "referenceSeconds": 0.004405874999065418,
+          "candidateSeconds": 0.0043726666626753286
+        },
+        {
+          "frame": 107,
+          "order": "BA",
+          "referenceSeconds": 0.004304041663999669,
+          "candidateSeconds": 0.004456041664525401
+        },
+        {
+          "frame": 108,
+          "order": "AB",
+          "referenceSeconds": 0.004498666668951046,
+          "candidateSeconds": 0.004313916666433215
+        },
+        {
+          "frame": 109,
+          "order": "BA",
+          "referenceSeconds": 0.004392500006360933,
+          "candidateSeconds": 0.004515166663622949
+        },
+        {
+          "frame": 110,
+          "order": "AB",
+          "referenceSeconds": 0.0044178333337185904,
+          "candidateSeconds": 0.0045627500003320165
+        },
+        {
+          "frame": 111,
+          "order": "BA",
+          "referenceSeconds": 0.004389499998069368,
+          "candidateSeconds": 0.004474499997741077
+        },
+        {
+          "frame": 112,
+          "order": "AB",
+          "referenceSeconds": 0.004465875004825648,
+          "candidateSeconds": 0.0043844999963766895
+        },
+        {
+          "frame": 113,
+          "order": "BA",
+          "referenceSeconds": 0.004363041669421364,
+          "candidateSeconds": 0.0046758750031585805
+        },
+        {
+          "frame": 114,
+          "order": "AB",
+          "referenceSeconds": 0.004556291663902812,
+          "candidateSeconds": 0.004404083330882713
+        },
+        {
+          "frame": 115,
+          "order": "BA",
+          "referenceSeconds": 0.004483708333282266,
+          "candidateSeconds": 0.0045200000022305176
+        },
+        {
+          "frame": 116,
+          "order": "AB",
+          "referenceSeconds": 0.004394833333208226,
+          "candidateSeconds": 0.004422375001013279
+        },
+        {
+          "frame": 117,
+          "order": "BA",
+          "referenceSeconds": 0.004345916669990402,
+          "candidateSeconds": 0.004434750000655185
+        },
+        {
+          "frame": 118,
+          "order": "AB",
+          "referenceSeconds": 0.004069791662914213,
+          "candidateSeconds": 0.004002958332421258
+        },
+        {
+          "frame": 119,
+          "order": "BA",
+          "referenceSeconds": 0.003985458337410819,
+          "candidateSeconds": 0.0037980000051902607
+        }
+      ]
+    },
+    "cohort-fourmesh-nil-timing": {
+      "all": {
+        "n": 600,
+        "total_reference_s": 6.009671374871687,
+        "total_candidate_s": 5.748659708384366,
+        "total_ratio": 0.95656806334225,
+        "median_reference_ms": 6.676875000266591,
+        "median_candidate_ms": 6.678416670183651,
+        "median_paired_ratio": 0.9898436495038644,
+        "max_reference_ms": 75.21058333077235,
+        "max_candidate_ms": 66.44029166636756
+      },
+      "AB": {
+        "n": 300,
+        "total_reference_s": 3.000208874909731,
+        "total_candidate_s": 2.8410141250351444,
+        "total_ratio": 0.9469387777611395,
+        "median_reference_ms": 6.730562497978099,
+        "median_candidate_ms": 6.59439583614585,
+        "median_paired_ratio": 0.9780187455072078,
+        "max_reference_ms": 75.21058333077235,
+        "max_candidate_ms": 66.44029166636756
+      },
+      "BA": {
+        "n": 300,
+        "total_reference_s": 3.0094624999619555,
+        "total_candidate_s": 2.907645583349222,
+        "total_ratio": 0.966167740380875,
+        "median_reference_ms": 6.62435416597873,
+        "median_candidate_ms": 6.7219166667200625,
+        "median_paired_ratio": 1.0063232942220497,
+        "max_reference_ms": 67.76616667048074,
+        "max_candidate_ms": 61.64754166820785
+      },
+      "first32": {
+        "n": 32,
+        "total_reference_s": 0.993234333313012,
+        "total_candidate_s": 0.8945539583291975,
+        "total_ratio": 0.9006474387019443,
+        "median_reference_ms": 24.03047916959622,
+        "median_candidate_ms": 21.68035416616476,
+        "median_paired_ratio": 0.894379264049157,
+        "max_reference_ms": 75.21058333077235,
+        "max_candidate_ms": 66.44029166636756
+      },
+      "late": {
+        "n": 568,
+        "total_reference_s": 5.0164370415586745,
+        "total_candidate_s": 4.854105750055169,
+        "total_ratio": 0.9676401218317559,
+        "median_reference_ms": 6.650833332969341,
+        "median_candidate_ms": 6.648124999628635,
+        "median_paired_ratio": 0.992555020921738,
+        "max_reference_ms": 59.82137499813689,
+        "max_candidate_ms": 55.10691666131606
+      },
+      "rows": [
+        {
+          "frame": 0,
+          "order": "AB",
+          "referenceSeconds": 0.010513958332012407,
+          "candidateSeconds": 0.01019724999787286,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 1,
+          "order": "BA",
+          "referenceSeconds": 0.037898250004218426,
+          "candidateSeconds": 0.03688654166762717,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 2,
+          "order": "AB",
+          "referenceSeconds": 0.0211307083372958,
+          "candidateSeconds": 0.019408416665100958,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 3,
+          "order": "BA",
+          "referenceSeconds": 0.04238462499779416,
+          "candidateSeconds": 0.03840687499905471,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 4,
+          "order": "AB",
+          "referenceSeconds": 0.02693025000189664,
+          "candidateSeconds": 0.023952291667228565,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 5,
+          "order": "BA",
+          "referenceSeconds": 0.035882291667803656,
+          "candidateSeconds": 0.03251883332995931,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 6,
+          "order": "AB",
+          "referenceSeconds": 0.07521058333077235,
+          "candidateSeconds": 0.06644029166636756,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 7,
+          "order": "BA",
+          "referenceSeconds": 0.05066462499962654,
+          "candidateSeconds": 0.04652908333810046,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 8,
+          "order": "AB",
+          "referenceSeconds": 0.06284554166632006,
+          "candidateSeconds": 0.055407791667676065,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 9,
+          "order": "BA",
+          "referenceSeconds": 0.06776616667048074,
+          "candidateSeconds": 0.06164754166820785,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 10,
+          "order": "AB",
+          "referenceSeconds": 0.03534949999448145,
+          "candidateSeconds": 0.03136583333252929,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 11,
+          "order": "BA",
+          "referenceSeconds": 0.0380795416640467,
+          "candidateSeconds": 0.03636237500177231,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 12,
+          "order": "AB",
+          "referenceSeconds": 0.06404170833411627,
+          "candidateSeconds": 0.057613375000073574,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 13,
+          "order": "BA",
+          "referenceSeconds": 0.040300916669366416,
+          "candidateSeconds": 0.036086749998503365,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 14,
+          "order": "AB",
+          "referenceSeconds": 0.028149083329481073,
+          "candidateSeconds": 0.0257442500005709,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 15,
+          "order": "BA",
+          "referenceSeconds": 0.05802958333515562,
+          "candidateSeconds": 0.053322125000704546,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 16,
+          "order": "AB",
+          "referenceSeconds": 0.05434312499710359,
+          "candidateSeconds": 0.04756949999864446,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 17,
+          "order": "BA",
+          "referenceSeconds": 0.020247624997864477,
+          "candidateSeconds": 0.017642958329815883,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 18,
+          "order": "AB",
+          "referenceSeconds": 0.02767199999652803,
+          "candidateSeconds": 0.024422291666269302,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 19,
+          "order": "BA",
+          "referenceSeconds": 0.01545708333287621,
+          "candidateSeconds": 0.013206999996327795,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 20,
+          "order": "AB",
+          "referenceSeconds": 0.014880166665534489,
+          "candidateSeconds": 0.013060708333796356,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 21,
+          "order": "BA",
+          "referenceSeconds": 0.014782583333726507,
+          "candidateSeconds": 0.01320566666254308,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 22,
+          "order": "AB",
+          "referenceSeconds": 0.015561000000161584,
+          "candidateSeconds": 0.013591708331659902,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 23,
+          "order": "BA",
+          "referenceSeconds": 0.015602749997924548,
+          "candidateSeconds": 0.013288875001308043,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 24,
+          "order": "AB",
+          "referenceSeconds": 0.014976999998907559,
+          "candidateSeconds": 0.012951291668287013,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 25,
+          "order": "BA",
+          "referenceSeconds": 0.01483508333330974,
+          "candidateSeconds": 0.013420916671748273,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 26,
+          "order": "AB",
+          "referenceSeconds": 0.015116791662876494,
+          "candidateSeconds": 0.013216833336628042,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 27,
+          "order": "BA",
+          "referenceSeconds": 0.015036166667414363,
+          "candidateSeconds": 0.01338329166173935,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 28,
+          "order": "AB",
+          "referenceSeconds": 0.014621416659792885,
+          "candidateSeconds": 0.012849625003582332,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 29,
+          "order": "BA",
+          "referenceSeconds": 0.014816291666647885,
+          "candidateSeconds": 0.013307375003932975,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 30,
+          "order": "AB",
+          "referenceSeconds": 0.014921541667717975,
+          "candidateSeconds": 0.0136338333322783,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 31,
+          "order": "BA",
+          "referenceSeconds": 0.01518637499975739,
+          "candidateSeconds": 0.013912458329286892,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 32,
+          "order": "AB",
+          "referenceSeconds": 0.015352374997746665,
+          "candidateSeconds": 0.01320175000000745,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 33,
+          "order": "BA",
+          "referenceSeconds": 0.014731416667927988,
+          "candidateSeconds": 0.013770500001555774,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 34,
+          "order": "AB",
+          "referenceSeconds": 0.01598187500349013,
+          "candidateSeconds": 0.01397779167018598,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 35,
+          "order": "BA",
+          "referenceSeconds": 0.015455958331585862,
+          "candidateSeconds": 0.01408550000633113,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 36,
+          "order": "AB",
+          "referenceSeconds": 0.015681333330576308,
+          "candidateSeconds": 0.013781583336822223,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 37,
+          "order": "BA",
+          "referenceSeconds": 0.015507791664276738,
+          "candidateSeconds": 0.014013166663062293,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 38,
+          "order": "AB",
+          "referenceSeconds": 0.016386041665100493,
+          "candidateSeconds": 0.014030083337274846,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 39,
+          "order": "BA",
+          "referenceSeconds": 0.024313124995387625,
+          "candidateSeconds": 0.021475250003277324,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 40,
+          "order": "AB",
+          "referenceSeconds": 0.05982137499813689,
+          "candidateSeconds": 0.05510691666131606,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 41,
+          "order": "BA",
+          "referenceSeconds": 0.029971541662234813,
+          "candidateSeconds": 0.029533291672123596,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 42,
+          "order": "AB",
+          "referenceSeconds": 0.0158211666639545,
+          "candidateSeconds": 0.013588208334113006,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 43,
+          "order": "BA",
+          "referenceSeconds": 0.015148250000493135,
+          "candidateSeconds": 0.013931083332863636,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 44,
+          "order": "AB",
+          "referenceSeconds": 0.015640791665646248,
+          "candidateSeconds": 0.013820083331665955,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 45,
+          "order": "BA",
+          "referenceSeconds": 0.04066070833505364,
+          "candidateSeconds": 0.035533833332010545,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 46,
+          "order": "AB",
+          "referenceSeconds": 0.0476858749971143,
+          "candidateSeconds": 0.0409488333389163,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 47,
+          "order": "BA",
+          "referenceSeconds": 0.03954058333329158,
+          "candidateSeconds": 0.04553462500189198,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 48,
+          "order": "AB",
+          "referenceSeconds": 0.024089166661724448,
+          "candidateSeconds": 0.02088983332942007,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 49,
+          "order": "BA",
+          "referenceSeconds": 0.018190375005360693,
+          "candidateSeconds": 0.015075166666065343,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 50,
+          "order": "AB",
+          "referenceSeconds": 0.017763624993676785,
+          "candidateSeconds": 0.01587741667026421,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 51,
+          "order": "BA",
+          "referenceSeconds": 0.04439716666092863,
+          "candidateSeconds": 0.03863541666214587,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 52,
+          "order": "AB",
+          "referenceSeconds": 0.03316133333282778,
+          "candidateSeconds": 0.028559749996929895,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 53,
+          "order": "BA",
+          "referenceSeconds": 0.03786424999998417,
+          "candidateSeconds": 0.03199250000034226,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 54,
+          "order": "AB",
+          "referenceSeconds": 0.05510720833262894,
+          "candidateSeconds": 0.046134291667840444,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 55,
+          "order": "BA",
+          "referenceSeconds": 0.054028333332098555,
+          "candidateSeconds": 0.043254500000330154,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 56,
+          "order": "AB",
+          "referenceSeconds": 0.03553579166327836,
+          "candidateSeconds": 0.030530458338034805,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 57,
+          "order": "BA",
+          "referenceSeconds": 0.024606583334389143,
+          "candidateSeconds": 0.02206733333878219,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 58,
+          "order": "AB",
+          "referenceSeconds": 0.014519874996040016,
+          "candidateSeconds": 0.012713291667751037,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 59,
+          "order": "BA",
+          "referenceSeconds": 0.017898916667036247,
+          "candidateSeconds": 0.01666099999420112,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 60,
+          "order": "AB",
+          "referenceSeconds": 0.033953833328268956,
+          "candidateSeconds": 0.029945750000479165,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 61,
+          "order": "BA",
+          "referenceSeconds": 0.04462387500097975,
+          "candidateSeconds": 0.03958599999896251,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 62,
+          "order": "AB",
+          "referenceSeconds": 0.01663837499654619,
+          "candidateSeconds": 0.014426499998080544,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 63,
+          "order": "BA",
+          "referenceSeconds": 0.01534183333569672,
+          "candidateSeconds": 0.013472083330270834,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 64,
+          "order": "AB",
+          "referenceSeconds": 0.014794499998970423,
+          "candidateSeconds": 0.01317933332757093,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 65,
+          "order": "BA",
+          "referenceSeconds": 0.014898624998750165,
+          "candidateSeconds": 0.013207083335146308,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 66,
+          "order": "AB",
+          "referenceSeconds": 0.014718250000441913,
+          "candidateSeconds": 0.012961333333805669,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 67,
+          "order": "BA",
+          "referenceSeconds": 0.014835250003670808,
+          "candidateSeconds": 0.012708208334515803,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 68,
+          "order": "AB",
+          "referenceSeconds": 0.014014000000315718,
+          "candidateSeconds": 0.012505999999120831,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 69,
+          "order": "BA",
+          "referenceSeconds": 0.014778500000829808,
+          "candidateSeconds": 0.012886791671917308,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 70,
+          "order": "AB",
+          "referenceSeconds": 0.014556166664988268,
+          "candidateSeconds": 0.012957791666849516,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 71,
+          "order": "BA",
+          "referenceSeconds": 0.015202041671727784,
+          "candidateSeconds": 0.013094333327899221,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 72,
+          "order": "AB",
+          "referenceSeconds": 0.014765041669306811,
+          "candidateSeconds": 0.012934749996929895,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 73,
+          "order": "BA",
+          "referenceSeconds": 0.0146274166618241,
+          "candidateSeconds": 0.013154708336514886,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 74,
+          "order": "AB",
+          "referenceSeconds": 0.014143166663416196,
+          "candidateSeconds": 0.01281566666875733,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 75,
+          "order": "BA",
+          "referenceSeconds": 0.015060041667311452,
+          "candidateSeconds": 0.012842708332755137,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 76,
+          "order": "AB",
+          "referenceSeconds": 0.015085874998476356,
+          "candidateSeconds": 0.013021958329773042,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 77,
+          "order": "BA",
+          "referenceSeconds": 0.014784249993681442,
+          "candidateSeconds": 0.012897166670882143,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 78,
+          "order": "AB",
+          "referenceSeconds": 0.014737666671862826,
+          "candidateSeconds": 0.012912666665215511,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 79,
+          "order": "BA",
+          "referenceSeconds": 0.014895000000251457,
+          "candidateSeconds": 0.012903416667541023,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 80,
+          "order": "AB",
+          "referenceSeconds": 0.01422291666676756,
+          "candidateSeconds": 0.012875833330326714,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 81,
+          "order": "BA",
+          "referenceSeconds": 0.015255874997819774,
+          "candidateSeconds": 0.013065458333585411,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 82,
+          "order": "AB",
+          "referenceSeconds": 0.01471424999908777,
+          "candidateSeconds": 0.012962791668542195,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 83,
+          "order": "BA",
+          "referenceSeconds": 0.015288916671124753,
+          "candidateSeconds": 0.013071041670627892,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 84,
+          "order": "AB",
+          "referenceSeconds": 0.015322958330216352,
+          "candidateSeconds": 0.013495125000190455,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 85,
+          "order": "BA",
+          "referenceSeconds": 0.015347208332968876,
+          "candidateSeconds": 0.013516833336325362,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 86,
+          "order": "AB",
+          "referenceSeconds": 0.015193541665212251,
+          "candidateSeconds": 0.013167958335543517,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 87,
+          "order": "BA",
+          "referenceSeconds": 0.014850249994196929,
+          "candidateSeconds": 0.0133622083303635,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 88,
+          "order": "AB",
+          "referenceSeconds": 0.015793291662703268,
+          "candidateSeconds": 0.01408104166330304,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 89,
+          "order": "BA",
+          "referenceSeconds": 0.015262499997334089,
+          "candidateSeconds": 0.013789625001663808,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 90,
+          "order": "AB",
+          "referenceSeconds": 0.016123708330269437,
+          "candidateSeconds": 0.01401429166435264,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 91,
+          "order": "BA",
+          "referenceSeconds": 0.015570499999739695,
+          "candidateSeconds": 0.013961833334178664,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 92,
+          "order": "AB",
+          "referenceSeconds": 0.024691166669072118,
+          "candidateSeconds": 0.021281291665218305,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 93,
+          "order": "BA",
+          "referenceSeconds": 0.034201124995888676,
+          "candidateSeconds": 0.0311024999973597,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 94,
+          "order": "AB",
+          "referenceSeconds": 0.04278466666437453,
+          "candidateSeconds": 0.03847700000187615,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 95,
+          "order": "BA",
+          "referenceSeconds": 0.052272583336161915,
+          "candidateSeconds": 0.04880287499690894,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 96,
+          "order": "AB",
+          "referenceSeconds": 0.02256245833268622,
+          "candidateSeconds": 0.020510583330178633,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 97,
+          "order": "BA",
+          "referenceSeconds": 0.015158291666011792,
+          "candidateSeconds": 0.012892916667624377,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 98,
+          "order": "AB",
+          "referenceSeconds": 0.014621249996707775,
+          "candidateSeconds": 0.012909583332657348,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 99,
+          "order": "BA",
+          "referenceSeconds": 0.01449466666963417,
+          "candidateSeconds": 0.012886208336567506,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 100,
+          "order": "AB",
+          "referenceSeconds": 0.015353499999037012,
+          "candidateSeconds": 0.013591041664767545,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 101,
+          "order": "BA",
+          "referenceSeconds": 0.01564420833165059,
+          "candidateSeconds": 0.013971208332804963,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 102,
+          "order": "AB",
+          "referenceSeconds": 0.015846291666093748,
+          "candidateSeconds": 0.013621874997625127,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 103,
+          "order": "BA",
+          "referenceSeconds": 0.014822583332716022,
+          "candidateSeconds": 0.013783458336547483,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 104,
+          "order": "AB",
+          "referenceSeconds": 0.015649291664885823,
+          "candidateSeconds": 0.013571249997767154,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 105,
+          "order": "BA",
+          "referenceSeconds": 0.016960833338089287,
+          "candidateSeconds": 0.012695666671788786,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 106,
+          "order": "AB",
+          "referenceSeconds": 0.009149500001512934,
+          "candidateSeconds": 0.00892408333311323,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 107,
+          "order": "BA",
+          "referenceSeconds": 0.009513875003904104,
+          "candidateSeconds": 0.009007000000565313,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 108,
+          "order": "AB",
+          "referenceSeconds": 0.008858166664140299,
+          "candidateSeconds": 0.009211374999722466,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 109,
+          "order": "BA",
+          "referenceSeconds": 0.00915579166758107,
+          "candidateSeconds": 0.00934012499783421,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 110,
+          "order": "AB",
+          "referenceSeconds": 0.009340625001641456,
+          "candidateSeconds": 0.009117208333918825,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 111,
+          "order": "BA",
+          "referenceSeconds": 0.009002625003631692,
+          "candidateSeconds": 0.010251041669107508,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 112,
+          "order": "AB",
+          "referenceSeconds": 0.009023208331200294,
+          "candidateSeconds": 0.008968124995590188,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 113,
+          "order": "BA",
+          "referenceSeconds": 0.008335749997058883,
+          "candidateSeconds": 0.008848708333971445,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 114,
+          "order": "AB",
+          "referenceSeconds": 0.008971875002316665,
+          "candidateSeconds": 0.009305041668994818,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 115,
+          "order": "BA",
+          "referenceSeconds": 0.00939204166206764,
+          "candidateSeconds": 0.009480750006332528,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 116,
+          "order": "AB",
+          "referenceSeconds": 0.009625166669138707,
+          "candidateSeconds": 0.008997124998131767,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 117,
+          "order": "BA",
+          "referenceSeconds": 0.00882758333318634,
+          "candidateSeconds": 0.009148458339041099,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 118,
+          "order": "AB",
+          "referenceSeconds": 0.008682749998115469,
+          "candidateSeconds": 0.008465750004688744,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 119,
+          "order": "BA",
+          "referenceSeconds": 0.009291541660786606,
+          "candidateSeconds": 0.009030833338329103,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 120,
+          "order": "AB",
+          "referenceSeconds": 0.008958083330071531,
+          "candidateSeconds": 0.008577208333008457,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 121,
+          "order": "BA",
+          "referenceSeconds": 0.00887795833114069,
+          "candidateSeconds": 0.008702625003934372,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 122,
+          "order": "AB",
+          "referenceSeconds": 0.008584833332861308,
+          "candidateSeconds": 0.008526749996235594,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 123,
+          "order": "BA",
+          "referenceSeconds": 0.008535749999282416,
+          "candidateSeconds": 0.008734375005587935,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 124,
+          "order": "AB",
+          "referenceSeconds": 0.008937749997130595,
+          "candidateSeconds": 0.008368000002519693,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 125,
+          "order": "BA",
+          "referenceSeconds": 0.008525958335667383,
+          "candidateSeconds": 0.008451166664599441,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 126,
+          "order": "AB",
+          "referenceSeconds": 0.008485916667268611,
+          "candidateSeconds": 0.007860249999794178,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 127,
+          "order": "BA",
+          "referenceSeconds": 0.008668833332194481,
+          "candidateSeconds": 0.00802083333110204,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 128,
+          "order": "AB",
+          "referenceSeconds": 0.00846662499679951,
+          "candidateSeconds": 0.008004000002983958,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 129,
+          "order": "BA",
+          "referenceSeconds": 0.0083809999996447,
+          "candidateSeconds": 0.007967500001541339,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 130,
+          "order": "AB",
+          "referenceSeconds": 0.008523750002495944,
+          "candidateSeconds": 0.008199916665034834,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 131,
+          "order": "BA",
+          "referenceSeconds": 0.008699625002918765,
+          "candidateSeconds": 0.008101624996925239,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 132,
+          "order": "AB",
+          "referenceSeconds": 0.008438458331511356,
+          "candidateSeconds": 0.008023833332117647,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 133,
+          "order": "BA",
+          "referenceSeconds": 0.008562041672121268,
+          "candidateSeconds": 0.008249166668974794,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 134,
+          "order": "AB",
+          "referenceSeconds": 0.008456875002593733,
+          "candidateSeconds": 0.007929749997856561,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 135,
+          "order": "BA",
+          "referenceSeconds": 0.00825204166903859,
+          "candidateSeconds": 0.008163833335856907,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 136,
+          "order": "AB",
+          "referenceSeconds": 0.008538125002814922,
+          "candidateSeconds": 0.007909541665867437,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 137,
+          "order": "BA",
+          "referenceSeconds": 0.00829745832743356,
+          "candidateSeconds": 0.008374500001082197,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 138,
+          "order": "AB",
+          "referenceSeconds": 0.008220583338697907,
+          "candidateSeconds": 0.007862124999519438,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 139,
+          "order": "BA",
+          "referenceSeconds": 0.008197374998417217,
+          "candidateSeconds": 0.007945166667923331,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 140,
+          "order": "AB",
+          "referenceSeconds": 0.008367374997760635,
+          "candidateSeconds": 0.008373458338610362,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 141,
+          "order": "BA",
+          "referenceSeconds": 0.00830149999819696,
+          "candidateSeconds": 0.007930250001663808,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 142,
+          "order": "AB",
+          "referenceSeconds": 0.008605833332694601,
+          "candidateSeconds": 0.008080125000560656,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 143,
+          "order": "BA",
+          "referenceSeconds": 0.008474500005831942,
+          "candidateSeconds": 0.008017999993171543,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 144,
+          "order": "AB",
+          "referenceSeconds": 0.006775500005460344,
+          "candidateSeconds": 0.006394958334567491,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 145,
+          "order": "BA",
+          "referenceSeconds": 0.006733416666975245,
+          "candidateSeconds": 0.006497458329249639,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 146,
+          "order": "AB",
+          "referenceSeconds": 0.006509958329843357,
+          "candidateSeconds": 0.006860624998807907,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 147,
+          "order": "BA",
+          "referenceSeconds": 0.006558499997481704,
+          "candidateSeconds": 0.006469749998359475,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 148,
+          "order": "AB",
+          "referenceSeconds": 0.006445791666919831,
+          "candidateSeconds": 0.006501750001916662,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 149,
+          "order": "BA",
+          "referenceSeconds": 0.006624833331443369,
+          "candidateSeconds": 0.006486833335657138,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 150,
+          "order": "AB",
+          "referenceSeconds": 0.006385333334037568,
+          "candidateSeconds": 0.006579833338037133,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 151,
+          "order": "BA",
+          "referenceSeconds": 0.006604708338272758,
+          "candidateSeconds": 0.006510333332698792,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 152,
+          "order": "AB",
+          "referenceSeconds": 0.006585208335309289,
+          "candidateSeconds": 0.006453833339037374,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 153,
+          "order": "BA",
+          "referenceSeconds": 0.006496916670585051,
+          "candidateSeconds": 0.0064329583328799345,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 154,
+          "order": "AB",
+          "referenceSeconds": 0.006516083332826383,
+          "candidateSeconds": 0.006731458328431472,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 155,
+          "order": "BA",
+          "referenceSeconds": 0.006538791662023868,
+          "candidateSeconds": 0.006506375000753906,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 156,
+          "order": "AB",
+          "referenceSeconds": 0.0065422500047134236,
+          "candidateSeconds": 0.006598416672204621,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 157,
+          "order": "BA",
+          "referenceSeconds": 0.007279041667061392,
+          "candidateSeconds": 0.006690875001368113,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 158,
+          "order": "AB",
+          "referenceSeconds": 0.0067100833330187015,
+          "candidateSeconds": 0.006671125003776979,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 159,
+          "order": "BA",
+          "referenceSeconds": 0.006540166665217839,
+          "candidateSeconds": 0.006571083329617977,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 160,
+          "order": "AB",
+          "referenceSeconds": 0.006578624997928273,
+          "candidateSeconds": 0.006640166662691627,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 161,
+          "order": "BA",
+          "referenceSeconds": 0.006653458331129514,
+          "candidateSeconds": 0.006610166667087469,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 162,
+          "order": "AB",
+          "referenceSeconds": 0.006604916670767125,
+          "candidateSeconds": 0.00656183333194349,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 163,
+          "order": "BA",
+          "referenceSeconds": 0.006476708331319969,
+          "candidateSeconds": 0.006589625001652166,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 164,
+          "order": "AB",
+          "referenceSeconds": 0.00638658332900377,
+          "candidateSeconds": 0.006381333339959383,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 165,
+          "order": "BA",
+          "referenceSeconds": 0.006525124998006504,
+          "candidateSeconds": 0.006615833335672505,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 166,
+          "order": "AB",
+          "referenceSeconds": 0.0065438749952591024,
+          "candidateSeconds": 0.006498708331491798,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 167,
+          "order": "BA",
+          "referenceSeconds": 0.006320458327536471,
+          "candidateSeconds": 0.006496708338090684,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 168,
+          "order": "AB",
+          "referenceSeconds": 0.006464958329161163,
+          "candidateSeconds": 0.006421708334528375,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 169,
+          "order": "BA",
+          "referenceSeconds": 0.0065789583313744515,
+          "candidateSeconds": 0.006612291668716352,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 170,
+          "order": "AB",
+          "referenceSeconds": 0.006481083335529547,
+          "candidateSeconds": 0.006484999998065177,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 171,
+          "order": "BA",
+          "referenceSeconds": 0.006338125000183936,
+          "candidateSeconds": 0.006485916666861158,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 172,
+          "order": "AB",
+          "referenceSeconds": 0.006652500000200234,
+          "candidateSeconds": 0.006458124997152481,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 173,
+          "order": "BA",
+          "referenceSeconds": 0.006384416665241588,
+          "candidateSeconds": 0.0064538750011706725,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 174,
+          "order": "AB",
+          "referenceSeconds": 0.0067381666667643,
+          "candidateSeconds": 0.006433791662857402,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 175,
+          "order": "BA",
+          "referenceSeconds": 0.006375041666615289,
+          "candidateSeconds": 0.0064765833303681575,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 176,
+          "order": "AB",
+          "referenceSeconds": 0.0069939583336235955,
+          "candidateSeconds": 0.0064103749973583035,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 177,
+          "order": "BA",
+          "referenceSeconds": 0.006532833336677868,
+          "candidateSeconds": 0.006806874996982515,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 178,
+          "order": "AB",
+          "referenceSeconds": 0.006481416668975726,
+          "candidateSeconds": 0.006371625000610948,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 179,
+          "order": "BA",
+          "referenceSeconds": 0.006500625000626314,
+          "candidateSeconds": 0.006850041667348705,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 180,
+          "order": "AB",
+          "referenceSeconds": 0.006524500000523403,
+          "candidateSeconds": 0.0068055416631978005,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 181,
+          "order": "BA",
+          "referenceSeconds": 0.006599541666219011,
+          "candidateSeconds": 0.006513874999654945,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 182,
+          "order": "AB",
+          "referenceSeconds": 0.0065057083338615485,
+          "candidateSeconds": 0.006501958334411029,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 183,
+          "order": "BA",
+          "referenceSeconds": 0.006558458328072447,
+          "candidateSeconds": 0.006564916664501652,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 184,
+          "order": "AB",
+          "referenceSeconds": 0.006495000001450535,
+          "candidateSeconds": 0.006457708332163747,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 185,
+          "order": "BA",
+          "referenceSeconds": 0.006479708332335576,
+          "candidateSeconds": 0.006412875001842622,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 186,
+          "order": "AB",
+          "referenceSeconds": 0.006424833336495794,
+          "candidateSeconds": 0.006470291664300021,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 187,
+          "order": "BA",
+          "referenceSeconds": 0.006476708331319969,
+          "candidateSeconds": 0.00653779166896129,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 188,
+          "order": "AB",
+          "referenceSeconds": 0.006640333333052695,
+          "candidateSeconds": 0.006337041668302845,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 189,
+          "order": "BA",
+          "referenceSeconds": 0.006337791666737758,
+          "candidateSeconds": 0.006512208332424052,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 190,
+          "order": "AB",
+          "referenceSeconds": 0.00645470833114814,
+          "candidateSeconds": 0.006399833335308358,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 191,
+          "order": "BA",
+          "referenceSeconds": 0.006350708339596167,
+          "candidateSeconds": 0.006494666668004356,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 192,
+          "order": "AB",
+          "referenceSeconds": 0.006638875005592126,
+          "candidateSeconds": 0.006369083333993331,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 193,
+          "order": "BA",
+          "referenceSeconds": 0.006388708337908611,
+          "candidateSeconds": 0.006508833335828967,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 194,
+          "order": "AB",
+          "referenceSeconds": 0.006590416669496335,
+          "candidateSeconds": 0.006396833327016793,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 195,
+          "order": "BA",
+          "referenceSeconds": 0.006387416666257195,
+          "candidateSeconds": 0.006460833334131166,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 196,
+          "order": "AB",
+          "referenceSeconds": 0.006738916665199213,
+          "candidateSeconds": 0.006372375006321818,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 197,
+          "order": "BA",
+          "referenceSeconds": 0.006880916669615544,
+          "candidateSeconds": 0.007095749999280088,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 198,
+          "order": "AB",
+          "referenceSeconds": 0.006683291663648561,
+          "candidateSeconds": 0.006656749996182043,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 199,
+          "order": "BA",
+          "referenceSeconds": 0.006663041669526137,
+          "candidateSeconds": 0.007046083330351394,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 200,
+          "order": "AB",
+          "referenceSeconds": 0.006980041667702608,
+          "candidateSeconds": 0.00685416666965466,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 201,
+          "order": "BA",
+          "referenceSeconds": 0.006643458327744156,
+          "candidateSeconds": 0.006934916666068602,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 202,
+          "order": "AB",
+          "referenceSeconds": 0.006567083335539792,
+          "candidateSeconds": 0.006517333327792585,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 203,
+          "order": "BA",
+          "referenceSeconds": 0.006470874999649823,
+          "candidateSeconds": 0.006864249997306615,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 204,
+          "order": "AB",
+          "referenceSeconds": 0.006645333334745374,
+          "candidateSeconds": 0.0065287916659144685,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 205,
+          "order": "BA",
+          "referenceSeconds": 0.006513708329293877,
+          "candidateSeconds": 0.006823999996413477,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 206,
+          "order": "AB",
+          "referenceSeconds": 0.006791958337998949,
+          "candidateSeconds": 0.00661545833281707,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 207,
+          "order": "BA",
+          "referenceSeconds": 0.0074813333339989185,
+          "candidateSeconds": 0.006658916659944225,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 208,
+          "order": "AB",
+          "referenceSeconds": 0.00686183333164081,
+          "candidateSeconds": 0.00672304166801041,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 209,
+          "order": "BA",
+          "referenceSeconds": 0.006614916666876525,
+          "candidateSeconds": 0.0067381250046310015,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 210,
+          "order": "AB",
+          "referenceSeconds": 0.006723916667397134,
+          "candidateSeconds": 0.006833166662545409,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 211,
+          "order": "BA",
+          "referenceSeconds": 0.006630999996559694,
+          "candidateSeconds": 0.006516875000670552,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 212,
+          "order": "AB",
+          "referenceSeconds": 0.006612375000258908,
+          "candidateSeconds": 0.006801541669119615,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 213,
+          "order": "BA",
+          "referenceSeconds": 0.006763666664483026,
+          "candidateSeconds": 0.006539625006553251,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 214,
+          "order": "AB",
+          "referenceSeconds": 0.006965541666431818,
+          "candidateSeconds": 0.00678341666207416,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 215,
+          "order": "BA",
+          "referenceSeconds": 0.006454833332099952,
+          "candidateSeconds": 0.006500458337541204,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 216,
+          "order": "AB",
+          "referenceSeconds": 0.006675833334156778,
+          "candidateSeconds": 0.006506999998237006,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 217,
+          "order": "BA",
+          "referenceSeconds": 0.006492333333881106,
+          "candidateSeconds": 0.006480333329818677,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 218,
+          "order": "AB",
+          "referenceSeconds": 0.006365583336446434,
+          "candidateSeconds": 0.006393291667336598,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 219,
+          "order": "BA",
+          "referenceSeconds": 0.006469416664913297,
+          "candidateSeconds": 0.006437583331717178,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 220,
+          "order": "AB",
+          "referenceSeconds": 0.006371666662744246,
+          "candidateSeconds": 0.00677108333184151,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 221,
+          "order": "BA",
+          "referenceSeconds": 0.006470624997746199,
+          "candidateSeconds": 0.006463375000748783,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 222,
+          "order": "AB",
+          "referenceSeconds": 0.006536583336128388,
+          "candidateSeconds": 0.006553500003064983,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 223,
+          "order": "BA",
+          "referenceSeconds": 0.0064052916641230695,
+          "candidateSeconds": 0.006420166668249294,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 224,
+          "order": "AB",
+          "referenceSeconds": 0.006527166668092832,
+          "candidateSeconds": 0.00649041666474659,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 225,
+          "order": "BA",
+          "referenceSeconds": 0.0063540416667819954,
+          "candidateSeconds": 0.00642883333057398,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 226,
+          "order": "AB",
+          "referenceSeconds": 0.0065491249988554046,
+          "candidateSeconds": 0.0064013333394541405,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 227,
+          "order": "BA",
+          "referenceSeconds": 0.006701625003188383,
+          "candidateSeconds": 0.006465708327596076,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 228,
+          "order": "AB",
+          "referenceSeconds": 0.006425166662666015,
+          "candidateSeconds": 0.006395083335519303,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 229,
+          "order": "BA",
+          "referenceSeconds": 0.006383708336215932,
+          "candidateSeconds": 0.006451541667047422,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 230,
+          "order": "AB",
+          "referenceSeconds": 0.006483041666797362,
+          "candidateSeconds": 0.006445625003834721,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 231,
+          "order": "BA",
+          "referenceSeconds": 0.006444916667533107,
+          "candidateSeconds": 0.006744666665326804,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 232,
+          "order": "AB",
+          "referenceSeconds": 0.0065414999990025535,
+          "candidateSeconds": 0.006429166664020158,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 233,
+          "order": "BA",
+          "referenceSeconds": 0.0064120416645891964,
+          "candidateSeconds": 0.006477208327851258,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 234,
+          "order": "AB",
+          "referenceSeconds": 0.006422958329494577,
+          "candidateSeconds": 0.006335874997603241,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 235,
+          "order": "BA",
+          "referenceSeconds": 0.0066755416701198556,
+          "candidateSeconds": 0.006517500005429611,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 236,
+          "order": "AB",
+          "referenceSeconds": 0.006765625003026798,
+          "candidateSeconds": 0.006440916666178964,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 237,
+          "order": "BA",
+          "referenceSeconds": 0.006454875001509208,
+          "candidateSeconds": 0.006484624995209742,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 238,
+          "order": "AB",
+          "referenceSeconds": 0.00658145833585877,
+          "candidateSeconds": 0.00635770833468996,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 239,
+          "order": "BA",
+          "referenceSeconds": 0.006425416671845596,
+          "candidateSeconds": 0.006532708328450099,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 240,
+          "order": "AB",
+          "referenceSeconds": 0.006546916665683966,
+          "candidateSeconds": 0.006430791661841795,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 241,
+          "order": "BA",
+          "referenceSeconds": 0.006434291666664649,
+          "candidateSeconds": 0.006722625003021676,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 242,
+          "order": "AB",
+          "referenceSeconds": 0.006499375005660113,
+          "candidateSeconds": 0.0064244166715070605,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 243,
+          "order": "BA",
+          "referenceSeconds": 0.006357583333738148,
+          "candidateSeconds": 0.006481750002421904,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 244,
+          "order": "AB",
+          "referenceSeconds": 0.006629458337556571,
+          "candidateSeconds": 0.006354500001179986,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 245,
+          "order": "BA",
+          "referenceSeconds": 0.006456666669691913,
+          "candidateSeconds": 0.006747208331944421,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 246,
+          "order": "AB",
+          "referenceSeconds": 0.006413000002794433,
+          "candidateSeconds": 0.006433291666326113,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 247,
+          "order": "BA",
+          "referenceSeconds": 0.006537458335515112,
+          "candidateSeconds": 0.0065420000028098,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 248,
+          "order": "AB",
+          "referenceSeconds": 0.006486833335657138,
+          "candidateSeconds": 0.006522458330437075,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 249,
+          "order": "BA",
+          "referenceSeconds": 0.006500208335637581,
+          "candidateSeconds": 0.006613833334995434,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 250,
+          "order": "AB",
+          "referenceSeconds": 0.006468874998972751,
+          "candidateSeconds": 0.006460500000684988,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 251,
+          "order": "BA",
+          "referenceSeconds": 0.006557416665600613,
+          "candidateSeconds": 0.00649854166113073,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 252,
+          "order": "AB",
+          "referenceSeconds": 0.006511208332085516,
+          "candidateSeconds": 0.006449708329455461,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 253,
+          "order": "BA",
+          "referenceSeconds": 0.006455541668401565,
+          "candidateSeconds": 0.006584291666513309,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 254,
+          "order": "AB",
+          "referenceSeconds": 0.00646170833351789,
+          "candidateSeconds": 0.0066366250030114315,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 255,
+          "order": "BA",
+          "referenceSeconds": 0.006750749998900574,
+          "candidateSeconds": 0.006591750003281049,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 256,
+          "order": "AB",
+          "referenceSeconds": 0.0066430000006221235,
+          "candidateSeconds": 0.006480750002083369,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 257,
+          "order": "BA",
+          "referenceSeconds": 0.006382500003383029,
+          "candidateSeconds": 0.006536958331707865,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 258,
+          "order": "AB",
+          "referenceSeconds": 0.0066995000015595,
+          "candidateSeconds": 0.0064307916691177525,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 259,
+          "order": "BA",
+          "referenceSeconds": 0.006819000001996756,
+          "candidateSeconds": 0.007066083337122109,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 260,
+          "order": "AB",
+          "referenceSeconds": 0.006673166666587349,
+          "candidateSeconds": 0.006606499999179505,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 261,
+          "order": "BA",
+          "referenceSeconds": 0.006440166667744052,
+          "candidateSeconds": 0.006426749998354353,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 262,
+          "order": "AB",
+          "referenceSeconds": 0.0065357083367416635,
+          "candidateSeconds": 0.006535833337693475,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 263,
+          "order": "BA",
+          "referenceSeconds": 0.006365208333590999,
+          "candidateSeconds": 0.006475041664089076,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 264,
+          "order": "AB",
+          "referenceSeconds": 0.006717291667882819,
+          "candidateSeconds": 0.0065396666614105925,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 265,
+          "order": "BA",
+          "referenceSeconds": 0.006234166670765262,
+          "candidateSeconds": 0.006481958334916271,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 266,
+          "order": "AB",
+          "referenceSeconds": 0.00705454166745767,
+          "candidateSeconds": 0.006351874995743856,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 267,
+          "order": "BA",
+          "referenceSeconds": 0.006439291668357328,
+          "candidateSeconds": 0.0065946666727541015,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 268,
+          "order": "AB",
+          "referenceSeconds": 0.006578166663530283,
+          "candidateSeconds": 0.00639108333416516,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 269,
+          "order": "BA",
+          "referenceSeconds": 0.006413750001229346,
+          "candidateSeconds": 0.006534791667945683,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 270,
+          "order": "AB",
+          "referenceSeconds": 0.006527166668092832,
+          "candidateSeconds": 0.006497833332105074,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 271,
+          "order": "BA",
+          "referenceSeconds": 0.006416833333787508,
+          "candidateSeconds": 0.006556458334671333,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 272,
+          "order": "AB",
+          "referenceSeconds": 0.006439750002755318,
+          "candidateSeconds": 0.006378333331667818,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 273,
+          "order": "BA",
+          "referenceSeconds": 0.0064300416634068824,
+          "candidateSeconds": 0.006831124999735039,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 274,
+          "order": "AB",
+          "referenceSeconds": 0.006596208331757225,
+          "candidateSeconds": 0.006397208337148186,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 275,
+          "order": "BA",
+          "referenceSeconds": 0.006474583329691086,
+          "candidateSeconds": 0.006734166665410157,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 276,
+          "order": "AB",
+          "referenceSeconds": 0.006526375000248663,
+          "candidateSeconds": 0.007332833338296041,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 277,
+          "order": "BA",
+          "referenceSeconds": 0.006789666666008998,
+          "candidateSeconds": 0.007272541668498889,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 278,
+          "order": "AB",
+          "referenceSeconds": 0.007002083330007736,
+          "candidateSeconds": 0.006587666670384351,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 279,
+          "order": "BA",
+          "referenceSeconds": 0.006699624995235354,
+          "candidateSeconds": 0.0070934166651568376,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 280,
+          "order": "AB",
+          "referenceSeconds": 0.006884291666210629,
+          "candidateSeconds": 0.006521333329146728,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 281,
+          "order": "BA",
+          "referenceSeconds": 0.006497333328297827,
+          "candidateSeconds": 0.006690875001368113,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 282,
+          "order": "AB",
+          "referenceSeconds": 0.006877874999190681,
+          "candidateSeconds": 0.006677083329122979,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 283,
+          "order": "BA",
+          "referenceSeconds": 0.006673416668490972,
+          "candidateSeconds": 0.0067972083343192935,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 284,
+          "order": "AB",
+          "referenceSeconds": 0.007055250003759284,
+          "candidateSeconds": 0.006689916663162876,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 285,
+          "order": "BA",
+          "referenceSeconds": 0.006518708338262513,
+          "candidateSeconds": 0.006815416665631346,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 286,
+          "order": "AB",
+          "referenceSeconds": 0.007257041666889563,
+          "candidateSeconds": 0.006892541663546581,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 287,
+          "order": "BA",
+          "referenceSeconds": 0.006769583327695727,
+          "candidateSeconds": 0.007340750002185814,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 288,
+          "order": "AB",
+          "referenceSeconds": 0.007069416671583895,
+          "candidateSeconds": 0.007219333332614042,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 289,
+          "order": "BA",
+          "referenceSeconds": 0.0072779999973136,
+          "candidateSeconds": 0.0068361250014277175,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 290,
+          "order": "AB",
+          "referenceSeconds": 0.00709229166386649,
+          "candidateSeconds": 0.007164666669268627,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 291,
+          "order": "BA",
+          "referenceSeconds": 0.006809375001466833,
+          "candidateSeconds": 0.00721762500324985,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 292,
+          "order": "AB",
+          "referenceSeconds": 0.006900208332808688,
+          "candidateSeconds": 0.007350500003667548,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 293,
+          "order": "BA",
+          "referenceSeconds": 0.006737583338690456,
+          "candidateSeconds": 0.007147874996007886,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 294,
+          "order": "AB",
+          "referenceSeconds": 0.007078875001752749,
+          "candidateSeconds": 0.007735541665169876,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 295,
+          "order": "BA",
+          "referenceSeconds": 0.00719958332774695,
+          "candidateSeconds": 0.007351375003054272,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 296,
+          "order": "AB",
+          "referenceSeconds": 0.009158958331681788,
+          "candidateSeconds": 0.008815791661618277,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 297,
+          "order": "BA",
+          "referenceSeconds": 0.009293749993958045,
+          "candidateSeconds": 0.008650541669339873,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 298,
+          "order": "AB",
+          "referenceSeconds": 0.01201924999622861,
+          "candidateSeconds": 0.02916900000127498,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 299,
+          "order": "BA",
+          "referenceSeconds": 0.009363958335598,
+          "candidateSeconds": 0.014450833332375623,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 300,
+          "order": "AB",
+          "referenceSeconds": 0.007890166671131738,
+          "candidateSeconds": 0.007716041662206408,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 301,
+          "order": "BA",
+          "referenceSeconds": 0.007027125000604428,
+          "candidateSeconds": 0.007023291662335396,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 302,
+          "order": "AB",
+          "referenceSeconds": 0.007241958330268972,
+          "candidateSeconds": 0.007769249998091254,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 303,
+          "order": "BA",
+          "referenceSeconds": 0.007476041668269318,
+          "candidateSeconds": 0.007094291664543562,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 304,
+          "order": "AB",
+          "referenceSeconds": 0.0077884999991510995,
+          "candidateSeconds": 0.0069590416678693146,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 305,
+          "order": "BA",
+          "referenceSeconds": 0.006844958334113471,
+          "candidateSeconds": 0.007545041669800412,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 306,
+          "order": "AB",
+          "referenceSeconds": 0.007882708334363997,
+          "candidateSeconds": 0.007012250003754161,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 307,
+          "order": "BA",
+          "referenceSeconds": 0.007119708330719732,
+          "candidateSeconds": 0.007993791667104233,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 308,
+          "order": "AB",
+          "referenceSeconds": 0.00687649999599671,
+          "candidateSeconds": 0.0067490000001271255,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 309,
+          "order": "BA",
+          "referenceSeconds": 0.006908375005878042,
+          "candidateSeconds": 0.007115375003195368,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 310,
+          "order": "AB",
+          "referenceSeconds": 0.007043124998745043,
+          "candidateSeconds": 0.006855708328657784,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 311,
+          "order": "BA",
+          "referenceSeconds": 0.006822249997640029,
+          "candidateSeconds": 0.006834416672063526,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 312,
+          "order": "AB",
+          "referenceSeconds": 0.014805041668296326,
+          "candidateSeconds": 0.006740124998032115,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 313,
+          "order": "BA",
+          "referenceSeconds": 0.006577458334504627,
+          "candidateSeconds": 0.007874708331655711,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 314,
+          "order": "AB",
+          "referenceSeconds": 0.0067194999937782995,
+          "candidateSeconds": 0.006502583339170087,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 315,
+          "order": "BA",
+          "referenceSeconds": 0.00631124999927124,
+          "candidateSeconds": 0.00669220832787687,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 316,
+          "order": "AB",
+          "referenceSeconds": 0.006709458335535601,
+          "candidateSeconds": 0.006460208329372108,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 317,
+          "order": "BA",
+          "referenceSeconds": 0.006419833334803116,
+          "candidateSeconds": 0.0068300833299872465,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 318,
+          "order": "AB",
+          "referenceSeconds": 0.00676874999771826,
+          "candidateSeconds": 0.006476624999777414,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 319,
+          "order": "BA",
+          "referenceSeconds": 0.0064330833265557885,
+          "candidateSeconds": 0.006487416663730983,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 320,
+          "order": "AB",
+          "referenceSeconds": 0.0066112083368352614,
+          "candidateSeconds": 0.00653937499737367,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 321,
+          "order": "BA",
+          "referenceSeconds": 0.006403166662494186,
+          "candidateSeconds": 0.0065107916670967825,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 322,
+          "order": "AB",
+          "referenceSeconds": 0.006508791666419711,
+          "candidateSeconds": 0.007165916671510786,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 323,
+          "order": "BA",
+          "referenceSeconds": 0.006656166668108199,
+          "candidateSeconds": 0.006579833330761176,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 324,
+          "order": "AB",
+          "referenceSeconds": 0.006454041664255783,
+          "candidateSeconds": 0.006333416669804137,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 325,
+          "order": "BA",
+          "referenceSeconds": 0.00645687500218628,
+          "candidateSeconds": 0.006495499997981824,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 326,
+          "order": "AB",
+          "referenceSeconds": 0.006466291662945878,
+          "candidateSeconds": 0.006388541667547543,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 327,
+          "order": "BA",
+          "referenceSeconds": 0.006639541665208526,
+          "candidateSeconds": 0.006404416664736345,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 328,
+          "order": "AB",
+          "referenceSeconds": 0.006464791666076053,
+          "candidateSeconds": 0.006396500000846572,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 329,
+          "order": "BA",
+          "referenceSeconds": 0.006399749996489845,
+          "candidateSeconds": 0.006451291665143799,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 330,
+          "order": "AB",
+          "referenceSeconds": 0.006513208332762588,
+          "candidateSeconds": 0.006438833333959337,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 331,
+          "order": "BA",
+          "referenceSeconds": 0.0063303749993792735,
+          "candidateSeconds": 0.006367000001773704,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 332,
+          "order": "AB",
+          "referenceSeconds": 0.006408333334547933,
+          "candidateSeconds": 0.006400833335646894,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 333,
+          "order": "BA",
+          "referenceSeconds": 0.006333166660624556,
+          "candidateSeconds": 0.006540583330206573,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 334,
+          "order": "AB",
+          "referenceSeconds": 0.006461458338890225,
+          "candidateSeconds": 0.0064051666704472154,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 335,
+          "order": "BA",
+          "referenceSeconds": 0.006381750004948117,
+          "candidateSeconds": 0.00668033333204221,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 336,
+          "order": "AB",
+          "referenceSeconds": 0.0065271249986835755,
+          "candidateSeconds": 0.006335041667625774,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 337,
+          "order": "BA",
+          "referenceSeconds": 0.006614749996515457,
+          "candidateSeconds": 0.006665041662927251,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 338,
+          "order": "AB",
+          "referenceSeconds": 0.006477124996308703,
+          "candidateSeconds": 0.006434041672036983,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 339,
+          "order": "BA",
+          "referenceSeconds": 0.006373541662469506,
+          "candidateSeconds": 0.006507541664177552,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 340,
+          "order": "AB",
+          "referenceSeconds": 0.006508500002382789,
+          "candidateSeconds": 0.006342083332128823,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 341,
+          "order": "BA",
+          "referenceSeconds": 0.006412624999938998,
+          "candidateSeconds": 0.006592749996343628,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 342,
+          "order": "AB",
+          "referenceSeconds": 0.006757041672244668,
+          "candidateSeconds": 0.0064225833339150995,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 343,
+          "order": "BA",
+          "referenceSeconds": 0.006447958330682013,
+          "candidateSeconds": 0.00652145833009854,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 344,
+          "order": "AB",
+          "referenceSeconds": 0.006587625000975095,
+          "candidateSeconds": 0.006572458332811948,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 345,
+          "order": "BA",
+          "referenceSeconds": 0.0064127916703000665,
+          "candidateSeconds": 0.006348916671413463,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 346,
+          "order": "AB",
+          "referenceSeconds": 0.006411041664250661,
+          "candidateSeconds": 0.006479583331383765,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 347,
+          "order": "BA",
+          "referenceSeconds": 0.006660291663138196,
+          "candidateSeconds": 0.00651162499707425,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 348,
+          "order": "AB",
+          "referenceSeconds": 0.006516249995911494,
+          "candidateSeconds": 0.006501416668470483,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 349,
+          "order": "BA",
+          "referenceSeconds": 0.006418291668524034,
+          "candidateSeconds": 0.006378458339895587,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 350,
+          "order": "AB",
+          "referenceSeconds": 0.006479958326963242,
+          "candidateSeconds": 0.006595749997359235,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 351,
+          "order": "BA",
+          "referenceSeconds": 0.006765708334569354,
+          "candidateSeconds": 0.006614000005356502,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 352,
+          "order": "AB",
+          "referenceSeconds": 0.006404291671060491,
+          "candidateSeconds": 0.006396916665835306,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 353,
+          "order": "BA",
+          "referenceSeconds": 0.006319083331618458,
+          "candidateSeconds": 0.006442999998398591,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 354,
+          "order": "AB",
+          "referenceSeconds": 0.006446708328439854,
+          "candidateSeconds": 0.006426916668715421,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 355,
+          "order": "BA",
+          "referenceSeconds": 0.006375249999109656,
+          "candidateSeconds": 0.006531749997520819,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 356,
+          "order": "AB",
+          "referenceSeconds": 0.0066548333343234845,
+          "candidateSeconds": 0.006425749998015817,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 357,
+          "order": "BA",
+          "referenceSeconds": 0.006375958328135312,
+          "candidateSeconds": 0.006448041669500526,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 358,
+          "order": "AB",
+          "referenceSeconds": 0.006497541668068152,
+          "candidateSeconds": 0.006380208338669036,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 359,
+          "order": "BA",
+          "referenceSeconds": 0.006477583330706693,
+          "candidateSeconds": 0.006505791672680061,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 360,
+          "order": "AB",
+          "referenceSeconds": 0.006652541669609491,
+          "candidateSeconds": 0.006350541669235099,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 361,
+          "order": "BA",
+          "referenceSeconds": 0.0063883749971864745,
+          "candidateSeconds": 0.006623208333621733,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 362,
+          "order": "AB",
+          "referenceSeconds": 0.006507041667646263,
+          "candidateSeconds": 0.006426749998354353,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 363,
+          "order": "BA",
+          "referenceSeconds": 0.006385833337844815,
+          "candidateSeconds": 0.006603083333175164,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 364,
+          "order": "AB",
+          "referenceSeconds": 0.006656458332145121,
+          "candidateSeconds": 0.0063360416679643095,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 365,
+          "order": "BA",
+          "referenceSeconds": 0.006449624997912906,
+          "candidateSeconds": 0.0064358750023529865,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 366,
+          "order": "AB",
+          "referenceSeconds": 0.006405874999472871,
+          "candidateSeconds": 0.006372583331540227,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 367,
+          "order": "BA",
+          "referenceSeconds": 0.006523625001136679,
+          "candidateSeconds": 0.006447791660320945,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 368,
+          "order": "AB",
+          "referenceSeconds": 0.0064860416678129695,
+          "candidateSeconds": 0.006656208337517455,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 369,
+          "order": "BA",
+          "referenceSeconds": 0.006396999997377861,
+          "candidateSeconds": 0.006637458332988899,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 370,
+          "order": "AB",
+          "referenceSeconds": 0.006392208328179549,
+          "candidateSeconds": 0.006500583331217058,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 371,
+          "order": "BA",
+          "referenceSeconds": 0.006595083337742835,
+          "candidateSeconds": 0.006697249998978805,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 372,
+          "order": "AB",
+          "referenceSeconds": 0.006477041664766148,
+          "candidateSeconds": 0.006429666667827405,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 373,
+          "order": "BA",
+          "referenceSeconds": 0.006434374998207204,
+          "candidateSeconds": 0.006500916664663237,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 374,
+          "order": "AB",
+          "referenceSeconds": 0.006423375001759268,
+          "candidateSeconds": 0.006535125001391862,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 375,
+          "order": "BA",
+          "referenceSeconds": 0.0066357500036247075,
+          "candidateSeconds": 0.0065051249985117465,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 376,
+          "order": "AB",
+          "referenceSeconds": 0.006862791669846047,
+          "candidateSeconds": 0.007020666671451181,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 377,
+          "order": "BA",
+          "referenceSeconds": 0.006785499994293787,
+          "candidateSeconds": 0.006953708340006415,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 378,
+          "order": "AB",
+          "referenceSeconds": 0.00830541666073259,
+          "candidateSeconds": 0.009631708337110467,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 379,
+          "order": "BA",
+          "referenceSeconds": 0.007228875001601409,
+          "candidateSeconds": 0.007782541666529141,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 380,
+          "order": "AB",
+          "referenceSeconds": 0.006809999998949934,
+          "candidateSeconds": 0.00671275000058813,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 381,
+          "order": "BA",
+          "referenceSeconds": 0.006571333338797558,
+          "candidateSeconds": 0.006896333332406357,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 382,
+          "order": "AB",
+          "referenceSeconds": 0.006601500004762784,
+          "candidateSeconds": 0.006561666668858379,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 383,
+          "order": "BA",
+          "referenceSeconds": 0.00650554166350048,
+          "candidateSeconds": 0.006971874994633254,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 384,
+          "order": "AB",
+          "referenceSeconds": 0.006746541672328021,
+          "candidateSeconds": 0.006601791668799706,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 385,
+          "order": "BA",
+          "referenceSeconds": 0.006496333335235249,
+          "candidateSeconds": 0.006697208329569548,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 386,
+          "order": "AB",
+          "referenceSeconds": 0.006683083331154194,
+          "candidateSeconds": 0.0068099166674073786,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 387,
+          "order": "BA",
+          "referenceSeconds": 0.006533833337016404,
+          "candidateSeconds": 0.006710000001476146,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 388,
+          "order": "AB",
+          "referenceSeconds": 0.0066779166663764045,
+          "candidateSeconds": 0.006595333339646459,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 389,
+          "order": "BA",
+          "referenceSeconds": 0.006536000000778586,
+          "candidateSeconds": 0.006852166661701631,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 390,
+          "order": "AB",
+          "referenceSeconds": 0.0068039583347854204,
+          "candidateSeconds": 0.00672741666494403,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 391,
+          "order": "BA",
+          "referenceSeconds": 0.006579625005542766,
+          "candidateSeconds": 0.0068761250004172325,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 392,
+          "order": "AB",
+          "referenceSeconds": 0.006742958335962612,
+          "candidateSeconds": 0.006622833330766298,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 393,
+          "order": "BA",
+          "referenceSeconds": 0.006645749999734107,
+          "candidateSeconds": 0.006623041663260665,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 394,
+          "order": "AB",
+          "referenceSeconds": 0.0065277083340333775,
+          "candidateSeconds": 0.006593458332645241,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 395,
+          "order": "BA",
+          "referenceSeconds": 0.006593666665139608,
+          "candidateSeconds": 0.006523625001136679,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 396,
+          "order": "AB",
+          "referenceSeconds": 0.006527083329274319,
+          "candidateSeconds": 0.006557250002515502,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 397,
+          "order": "BA",
+          "referenceSeconds": 0.006477499999164138,
+          "candidateSeconds": 0.0066506250004749745,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 398,
+          "order": "AB",
+          "referenceSeconds": 0.006626125003094785,
+          "candidateSeconds": 0.0065660416657919995,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 399,
+          "order": "BA",
+          "referenceSeconds": 0.006728791668138001,
+          "candidateSeconds": 0.006514333334052935,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 400,
+          "order": "AB",
+          "referenceSeconds": 0.006509791666758247,
+          "candidateSeconds": 0.006444666665629484,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 401,
+          "order": "BA",
+          "referenceSeconds": 0.006417166667233687,
+          "candidateSeconds": 0.006458916672272608,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 402,
+          "order": "AB",
+          "referenceSeconds": 0.006454333328292705,
+          "candidateSeconds": 0.006458833333454095,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 403,
+          "order": "BA",
+          "referenceSeconds": 0.006640499996137805,
+          "candidateSeconds": 0.006513208332762588,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 404,
+          "order": "AB",
+          "referenceSeconds": 0.006626624999626074,
+          "candidateSeconds": 0.006486333331849892,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 405,
+          "order": "BA",
+          "referenceSeconds": 0.006468249994213693,
+          "candidateSeconds": 0.006466000006184913,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 406,
+          "order": "AB",
+          "referenceSeconds": 0.006477916664152872,
+          "candidateSeconds": 0.006389583330019377,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 407,
+          "order": "BA",
+          "referenceSeconds": 0.006401124999683816,
+          "candidateSeconds": 0.006593166668608319,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 408,
+          "order": "AB",
+          "referenceSeconds": 0.006423874998290557,
+          "candidateSeconds": 0.006339499996101949,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 409,
+          "order": "BA",
+          "referenceSeconds": 0.006450624998251442,
+          "candidateSeconds": 0.006672333336609881,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 410,
+          "order": "AB",
+          "referenceSeconds": 0.006395374999556225,
+          "candidateSeconds": 0.006379499995091464,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 411,
+          "order": "BA",
+          "referenceSeconds": 0.006363375003274996,
+          "candidateSeconds": 0.006499875002191402,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 412,
+          "order": "AB",
+          "referenceSeconds": 0.00639170833164826,
+          "candidateSeconds": 0.006348041664750781,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 413,
+          "order": "BA",
+          "referenceSeconds": 0.006464375001087319,
+          "candidateSeconds": 0.0070341666651074775,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 414,
+          "order": "AB",
+          "referenceSeconds": 0.006605208334804047,
+          "candidateSeconds": 0.0064887916669249535,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 415,
+          "order": "BA",
+          "referenceSeconds": 0.006347333335725125,
+          "candidateSeconds": 0.006439374999899883,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 416,
+          "order": "AB",
+          "referenceSeconds": 0.0066930416724062525,
+          "candidateSeconds": 0.006449833330407273,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 417,
+          "order": "BA",
+          "referenceSeconds": 0.006348666662233882,
+          "candidateSeconds": 0.0067957499995827675,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 418,
+          "order": "AB",
+          "referenceSeconds": 0.006701291662466247,
+          "candidateSeconds": 0.0063555000015185215,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 419,
+          "order": "BA",
+          "referenceSeconds": 0.006455416667449754,
+          "candidateSeconds": 0.00659145833196817,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 420,
+          "order": "AB",
+          "referenceSeconds": 0.0066491666657384485,
+          "candidateSeconds": 0.00651237500278512,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 421,
+          "order": "BA",
+          "referenceSeconds": 0.006510624996735714,
+          "candidateSeconds": 0.006410666661395226,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 422,
+          "order": "AB",
+          "referenceSeconds": 0.0068417916700127535,
+          "candidateSeconds": 0.006396541670255829,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 423,
+          "order": "BA",
+          "referenceSeconds": 0.006380291662935633,
+          "candidateSeconds": 0.006692416667647194,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 424,
+          "order": "AB",
+          "referenceSeconds": 0.006563416667631827,
+          "candidateSeconds": 0.0064646250029909424,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 425,
+          "order": "BA",
+          "referenceSeconds": 0.006411875001504086,
+          "candidateSeconds": 0.006623624998610467,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 426,
+          "order": "AB",
+          "referenceSeconds": 0.006785124998714309,
+          "candidateSeconds": 0.006495916662970558,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 427,
+          "order": "BA",
+          "referenceSeconds": 0.006532125000376254,
+          "candidateSeconds": 0.006678541671135463,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 428,
+          "order": "AB",
+          "referenceSeconds": 0.0066834999961429276,
+          "candidateSeconds": 0.006472416665928904,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 429,
+          "order": "BA",
+          "referenceSeconds": 0.006390499998815358,
+          "candidateSeconds": 0.006645958332228474,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 430,
+          "order": "AB",
+          "referenceSeconds": 0.0065767916676122695,
+          "candidateSeconds": 0.006421666665119119,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 431,
+          "order": "BA",
+          "referenceSeconds": 0.006447833337006159,
+          "candidateSeconds": 0.006650291667028796,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 432,
+          "order": "AB",
+          "referenceSeconds": 0.006442291669372935,
+          "candidateSeconds": 0.006587958334421273,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 433,
+          "order": "BA",
+          "referenceSeconds": 0.006790125000406988,
+          "candidateSeconds": 0.006666875000519212,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 434,
+          "order": "AB",
+          "referenceSeconds": 0.00647762500011595,
+          "candidateSeconds": 0.0066906249994644895,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 435,
+          "order": "BA",
+          "referenceSeconds": 0.006701291669742204,
+          "candidateSeconds": 0.006431958332541399,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 436,
+          "order": "AB",
+          "referenceSeconds": 0.006452083332987968,
+          "candidateSeconds": 0.006447666666645091,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 437,
+          "order": "BA",
+          "referenceSeconds": 0.006684374995529652,
+          "candidateSeconds": 0.00647762500011595,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 438,
+          "order": "AB",
+          "referenceSeconds": 0.006729249995260034,
+          "candidateSeconds": 0.006631708332861308,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 439,
+          "order": "BA",
+          "referenceSeconds": 0.006353750002745073,
+          "candidateSeconds": 0.006431916663132142,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 440,
+          "order": "AB",
+          "referenceSeconds": 0.006347916663798969,
+          "candidateSeconds": 0.006546041666297242,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 441,
+          "order": "BA",
+          "referenceSeconds": 0.006325916670903098,
+          "candidateSeconds": 0.006443291662435513,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 442,
+          "order": "AB",
+          "referenceSeconds": 0.0063472916663158685,
+          "candidateSeconds": 0.00640012499934528,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 443,
+          "order": "BA",
+          "referenceSeconds": 0.006519624999782536,
+          "candidateSeconds": 0.0068873749987687916,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 444,
+          "order": "AB",
+          "referenceSeconds": 0.006475208334450144,
+          "candidateSeconds": 0.006443833335652016,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 445,
+          "order": "BA",
+          "referenceSeconds": 0.006483083336206619,
+          "candidateSeconds": 0.006506999998237006,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 446,
+          "order": "AB",
+          "referenceSeconds": 0.006533250001666602,
+          "candidateSeconds": 0.006416583331883885,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 447,
+          "order": "BA",
+          "referenceSeconds": 0.006375874996592756,
+          "candidateSeconds": 0.006531999999424443,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 448,
+          "order": "AB",
+          "referenceSeconds": 0.00640245833346853,
+          "candidateSeconds": 0.006336458332953043,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 449,
+          "order": "BA",
+          "referenceSeconds": 0.006500249997770879,
+          "candidateSeconds": 0.006823625000833999,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 450,
+          "order": "AB",
+          "referenceSeconds": 0.006471041670010891,
+          "candidateSeconds": 0.006355249999614898,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 451,
+          "order": "BA",
+          "referenceSeconds": 0.006349791663524229,
+          "candidateSeconds": 0.00646387500455603,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 452,
+          "order": "AB",
+          "referenceSeconds": 0.006364875000144821,
+          "candidateSeconds": 0.0062842083352734335,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 453,
+          "order": "BA",
+          "referenceSeconds": 0.006345499998133164,
+          "candidateSeconds": 0.006755124995834194,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 454,
+          "order": "AB",
+          "referenceSeconds": 0.006846749995020218,
+          "candidateSeconds": 0.0063544166696374305,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 455,
+          "order": "BA",
+          "referenceSeconds": 0.0064278749996447004,
+          "candidateSeconds": 0.006467041668656748,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 456,
+          "order": "AB",
+          "referenceSeconds": 0.00652454166993266,
+          "candidateSeconds": 0.00636425000266172,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 457,
+          "order": "BA",
+          "referenceSeconds": 0.006385583335941192,
+          "candidateSeconds": 0.006665416665782686,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 458,
+          "order": "AB",
+          "referenceSeconds": 0.00648416666808771,
+          "candidateSeconds": 0.0065734999952837825,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 459,
+          "order": "BA",
+          "referenceSeconds": 0.006522541661979631,
+          "candidateSeconds": 0.0065491249988554046,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 460,
+          "order": "AB",
+          "referenceSeconds": 0.006416333329980262,
+          "candidateSeconds": 0.006514666667499114,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 461,
+          "order": "BA",
+          "referenceSeconds": 0.0064758750013425015,
+          "candidateSeconds": 0.006684166663035285,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 462,
+          "order": "AB",
+          "referenceSeconds": 0.006483458339062054,
+          "candidateSeconds": 0.006633458331634756,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 463,
+          "order": "BA",
+          "referenceSeconds": 0.006471125001553446,
+          "candidateSeconds": 0.006420625002647284,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 464,
+          "order": "AB",
+          "referenceSeconds": 0.0065180000019609,
+          "candidateSeconds": 0.006426541665859986,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 465,
+          "order": "BA",
+          "referenceSeconds": 0.006786083336919546,
+          "candidateSeconds": 0.006685291664325632,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 466,
+          "order": "AB",
+          "referenceSeconds": 0.0065566666671657,
+          "candidateSeconds": 0.006949374997930136,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 467,
+          "order": "BA",
+          "referenceSeconds": 0.006845666670415085,
+          "candidateSeconds": 0.006741583332768641,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 468,
+          "order": "AB",
+          "referenceSeconds": 0.0070570416646660306,
+          "candidateSeconds": 0.007241125000291504,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 469,
+          "order": "BA",
+          "referenceSeconds": 0.0068289999981061555,
+          "candidateSeconds": 0.006784375000279397,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 470,
+          "order": "AB",
+          "referenceSeconds": 0.006837291664851364,
+          "candidateSeconds": 0.006519458329421468,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 471,
+          "order": "BA",
+          "referenceSeconds": 0.0067182916682213545,
+          "candidateSeconds": 0.006755583337508142,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 472,
+          "order": "AB",
+          "referenceSeconds": 0.006751291664841119,
+          "candidateSeconds": 0.006587333336938173,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 473,
+          "order": "BA",
+          "referenceSeconds": 0.006547708326252177,
+          "candidateSeconds": 0.006691291673632804,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 474,
+          "order": "AB",
+          "referenceSeconds": 0.006803708332881797,
+          "candidateSeconds": 0.006614750003791414,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 475,
+          "order": "BA",
+          "referenceSeconds": 0.006534791667945683,
+          "candidateSeconds": 0.00674191666621482,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 476,
+          "order": "AB",
+          "referenceSeconds": 0.006883874993945938,
+          "candidateSeconds": 0.006537666668009479,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 477,
+          "order": "BA",
+          "referenceSeconds": 0.00662387500051409,
+          "candidateSeconds": 0.00693529166164808,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 478,
+          "order": "AB",
+          "referenceSeconds": 0.006748208339558914,
+          "candidateSeconds": 0.0065300416681566276,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 479,
+          "order": "BA",
+          "referenceSeconds": 0.006603833331610076,
+          "candidateSeconds": 0.006713958333421033,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 480,
+          "order": "AB",
+          "referenceSeconds": 0.007090458333550487,
+          "candidateSeconds": 0.006529583333758637,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 481,
+          "order": "BA",
+          "referenceSeconds": 0.006623499997658655,
+          "candidateSeconds": 0.006685958331217989,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 482,
+          "order": "AB",
+          "referenceSeconds": 0.006666499997663777,
+          "candidateSeconds": 0.0063955000005080365,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 483,
+          "order": "BA",
+          "referenceSeconds": 0.006451375003962312,
+          "candidateSeconds": 0.006604250003874768,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 484,
+          "order": "AB",
+          "referenceSeconds": 0.006582833331776783,
+          "candidateSeconds": 0.006409250003343914,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 485,
+          "order": "BA",
+          "referenceSeconds": 0.006418916666007135,
+          "candidateSeconds": 0.006514749999041669,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 486,
+          "order": "AB",
+          "referenceSeconds": 0.006501249998109415,
+          "candidateSeconds": 0.006418249999114778,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 487,
+          "order": "BA",
+          "referenceSeconds": 0.006469250001828186,
+          "candidateSeconds": 0.006548083329107612,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 488,
+          "order": "AB",
+          "referenceSeconds": 0.006449500004237052,
+          "candidateSeconds": 0.0068094166708760895,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 489,
+          "order": "BA",
+          "referenceSeconds": 0.006487791666586418,
+          "candidateSeconds": 0.0064412916617584415,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 490,
+          "order": "AB",
+          "referenceSeconds": 0.006692749993817415,
+          "candidateSeconds": 0.006521083334519062,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 491,
+          "order": "BA",
+          "referenceSeconds": 0.006598250001843553,
+          "candidateSeconds": 0.006441208337491844,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 492,
+          "order": "AB",
+          "referenceSeconds": 0.006450708329793997,
+          "candidateSeconds": 0.0064260833387379535,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 493,
+          "order": "BA",
+          "referenceSeconds": 0.006599250002182089,
+          "candidateSeconds": 0.006453833331761416,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 494,
+          "order": "AB",
+          "referenceSeconds": 0.006445999999414198,
+          "candidateSeconds": 0.00638687500031665,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 495,
+          "order": "BA",
+          "referenceSeconds": 0.00658162499894388,
+          "candidateSeconds": 0.0066782916692318395,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 496,
+          "order": "AB",
+          "referenceSeconds": 0.006463291669206228,
+          "candidateSeconds": 0.0064512500030105,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 497,
+          "order": "BA",
+          "referenceSeconds": 0.00627666665968718,
+          "candidateSeconds": 0.006393666670192033,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 498,
+          "order": "AB",
+          "referenceSeconds": 0.006456541668740101,
+          "candidateSeconds": 0.006370833332766779,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 499,
+          "order": "BA",
+          "referenceSeconds": 0.006321625005512033,
+          "candidateSeconds": 0.006484708334028255,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 500,
+          "order": "AB",
+          "referenceSeconds": 0.006391208327841014,
+          "candidateSeconds": 0.006336250000458676,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 501,
+          "order": "BA",
+          "referenceSeconds": 0.006569583332748152,
+          "candidateSeconds": 0.006579000000783708,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 502,
+          "order": "AB",
+          "referenceSeconds": 0.0064949583320412785,
+          "candidateSeconds": 0.006436083334847353,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 503,
+          "order": "BA",
+          "referenceSeconds": 0.006379541664500721,
+          "candidateSeconds": 0.006494333334558178,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 504,
+          "order": "AB",
+          "referenceSeconds": 0.006830583333794493,
+          "candidateSeconds": 0.0063830833314568736,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 505,
+          "order": "BA",
+          "referenceSeconds": 0.006365833338350058,
+          "candidateSeconds": 0.006473249995906372,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 506,
+          "order": "AB",
+          "referenceSeconds": 0.006505291661596857,
+          "candidateSeconds": 0.006372333336912561,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 507,
+          "order": "BA",
+          "referenceSeconds": 0.006445625003834721,
+          "candidateSeconds": 0.0064365833313786425,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 508,
+          "order": "AB",
+          "referenceSeconds": 0.006558208333444782,
+          "candidateSeconds": 0.0064236666657961905,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 509,
+          "order": "BA",
+          "referenceSeconds": 0.006477208335127216,
+          "candidateSeconds": 0.006942083331523463,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 510,
+          "order": "AB",
+          "referenceSeconds": 0.00656995832832763,
+          "candidateSeconds": 0.006655625002167653,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 511,
+          "order": "BA",
+          "referenceSeconds": 0.006508750004286412,
+          "candidateSeconds": 0.006721208330418449,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 512,
+          "order": "AB",
+          "referenceSeconds": 0.006542833332787268,
+          "candidateSeconds": 0.006465208331064787,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 513,
+          "order": "BA",
+          "referenceSeconds": 0.006492333333881106,
+          "candidateSeconds": 0.006497083333670162,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 514,
+          "order": "AB",
+          "referenceSeconds": 0.006944791661226191,
+          "candidateSeconds": 0.006570124998688698,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 515,
+          "order": "BA",
+          "referenceSeconds": 0.006825625001511071,
+          "candidateSeconds": 0.006716124997183215,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 516,
+          "order": "AB",
+          "referenceSeconds": 0.007034958332951646,
+          "candidateSeconds": 0.0065850000028149225,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 517,
+          "order": "BA",
+          "referenceSeconds": 0.007323375000851229,
+          "candidateSeconds": 0.0068854166675009765,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 518,
+          "order": "AB",
+          "referenceSeconds": 0.007081041665514931,
+          "candidateSeconds": 0.006867083335237112,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 519,
+          "order": "BA",
+          "referenceSeconds": 0.00687116666813381,
+          "candidateSeconds": 0.007486958333174698,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 520,
+          "order": "AB",
+          "referenceSeconds": 0.00697845833201427,
+          "candidateSeconds": 0.006561083333508577,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 521,
+          "order": "BA",
+          "referenceSeconds": 0.007457416664692573,
+          "candidateSeconds": 0.007634875000803731,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 522,
+          "order": "AB",
+          "referenceSeconds": 0.0070703333331039175,
+          "candidateSeconds": 0.006568875003722496,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 523,
+          "order": "BA",
+          "referenceSeconds": 0.006739249998645391,
+          "candidateSeconds": 0.007001875004789326,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 524,
+          "order": "AB",
+          "referenceSeconds": 0.006521000002976507,
+          "candidateSeconds": 0.0063385833345819265,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 525,
+          "order": "BA",
+          "referenceSeconds": 0.006473749999713618,
+          "candidateSeconds": 0.0066280833343626,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 526,
+          "order": "AB",
+          "referenceSeconds": 0.0069592500003636815,
+          "candidateSeconds": 0.007154083330533467,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 527,
+          "order": "BA",
+          "referenceSeconds": 0.00730341666348977,
+          "candidateSeconds": 0.006950374998268671,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 528,
+          "order": "AB",
+          "referenceSeconds": 0.007168999996792991,
+          "candidateSeconds": 0.006815458335040603,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 529,
+          "order": "BA",
+          "referenceSeconds": 0.006879791668325197,
+          "candidateSeconds": 0.006760208329069428,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 530,
+          "order": "AB",
+          "referenceSeconds": 0.006805708326282911,
+          "candidateSeconds": 0.0068624583291239105,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 531,
+          "order": "BA",
+          "referenceSeconds": 0.006880124994495418,
+          "candidateSeconds": 0.006834624997281935,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 532,
+          "order": "AB",
+          "referenceSeconds": 0.006693333336443175,
+          "candidateSeconds": 0.006846041665994562,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 533,
+          "order": "BA",
+          "referenceSeconds": 0.00701229166588746,
+          "candidateSeconds": 0.0068894166688551195,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 534,
+          "order": "AB",
+          "referenceSeconds": 0.006868750002468005,
+          "candidateSeconds": 0.006910208336194046,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 535,
+          "order": "BA",
+          "referenceSeconds": 0.0069970833355910145,
+          "candidateSeconds": 0.006920250001712702,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 536,
+          "order": "AB",
+          "referenceSeconds": 0.006731875000696164,
+          "candidateSeconds": 0.0067533333276514895,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 537,
+          "order": "BA",
+          "referenceSeconds": 0.006775083333195653,
+          "candidateSeconds": 0.006993833332671784,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 538,
+          "order": "AB",
+          "referenceSeconds": 0.0068195833300706,
+          "candidateSeconds": 0.017438499999116175,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 539,
+          "order": "BA",
+          "referenceSeconds": 0.007052875000226777,
+          "candidateSeconds": 0.0074122083315160125,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 540,
+          "order": "AB",
+          "referenceSeconds": 0.007369458333414514,
+          "candidateSeconds": 0.0071322083385894075,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 541,
+          "order": "BA",
+          "referenceSeconds": 0.007209249997686129,
+          "candidateSeconds": 0.007016916664724704,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 542,
+          "order": "AB",
+          "referenceSeconds": 0.006945333334442694,
+          "candidateSeconds": 0.00717633333260892,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 543,
+          "order": "BA",
+          "referenceSeconds": 0.0068285000015748665,
+          "candidateSeconds": 0.007336249997024424,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 544,
+          "order": "AB",
+          "referenceSeconds": 0.0070277916674967855,
+          "candidateSeconds": 0.006856666659587063,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 545,
+          "order": "BA",
+          "referenceSeconds": 0.0067908749988419,
+          "candidateSeconds": 0.006981333332078066,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 546,
+          "order": "AB",
+          "referenceSeconds": 0.0071663749986328185,
+          "candidateSeconds": 0.006565750001755077,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 547,
+          "order": "BA",
+          "referenceSeconds": 0.0069114166690269485,
+          "candidateSeconds": 0.006930583338544238,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 548,
+          "order": "AB",
+          "referenceSeconds": 0.007251374998304527,
+          "candidateSeconds": 0.007079374998284038,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 549,
+          "order": "BA",
+          "referenceSeconds": 0.007149000004574191,
+          "candidateSeconds": 0.00721904166857712,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 550,
+          "order": "AB",
+          "referenceSeconds": 0.007242333333124407,
+          "candidateSeconds": 0.006834625004557893,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 551,
+          "order": "BA",
+          "referenceSeconds": 0.007084791664965451,
+          "candidateSeconds": 0.007075875000737142,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 552,
+          "order": "AB",
+          "referenceSeconds": 0.006907083334226627,
+          "candidateSeconds": 0.0071128749987110496,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 553,
+          "order": "BA",
+          "referenceSeconds": 0.01635112499934621,
+          "candidateSeconds": 0.007953208332764916,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 554,
+          "order": "AB",
+          "referenceSeconds": 0.0072979999968083575,
+          "candidateSeconds": 0.006717000003845897,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 555,
+          "order": "BA",
+          "referenceSeconds": 0.008001624999451451,
+          "candidateSeconds": 0.007437374995788559,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 556,
+          "order": "AB",
+          "referenceSeconds": 0.008947541660745628,
+          "candidateSeconds": 0.007673916668863967,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 557,
+          "order": "BA",
+          "referenceSeconds": 0.007095708337146789,
+          "candidateSeconds": 0.00721670833445387,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 558,
+          "order": "AB",
+          "referenceSeconds": 0.007340708332776558,
+          "candidateSeconds": 0.007373166663455777,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 559,
+          "order": "BA",
+          "referenceSeconds": 0.007555708332802169,
+          "candidateSeconds": 0.01937795833509881,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 560,
+          "order": "AB",
+          "referenceSeconds": 0.008999291669169907,
+          "candidateSeconds": 0.00784570833639009,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 561,
+          "order": "BA",
+          "referenceSeconds": 0.006870333330880385,
+          "candidateSeconds": 0.007646666665095836,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 562,
+          "order": "AB",
+          "referenceSeconds": 0.007474583333532792,
+          "candidateSeconds": 0.007619083335157484,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 563,
+          "order": "BA",
+          "referenceSeconds": 0.006989000001340173,
+          "candidateSeconds": 0.007031916662526783,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 564,
+          "order": "AB",
+          "referenceSeconds": 0.006869750002806541,
+          "candidateSeconds": 0.007101374998455867,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 565,
+          "order": "BA",
+          "referenceSeconds": 0.007796166668413207,
+          "candidateSeconds": 0.007303333331947215,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 566,
+          "order": "AB",
+          "referenceSeconds": 0.0071117916668299586,
+          "candidateSeconds": 0.00684620833635563,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 567,
+          "order": "BA",
+          "referenceSeconds": 0.006686250002530869,
+          "candidateSeconds": 0.007078250004269648,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 568,
+          "order": "AB",
+          "referenceSeconds": 0.006951041672436986,
+          "candidateSeconds": 0.006756666669389233,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 569,
+          "order": "BA",
+          "referenceSeconds": 0.006699958328681532,
+          "candidateSeconds": 0.006824791664257646,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 570,
+          "order": "AB",
+          "referenceSeconds": 0.007075791669194587,
+          "candidateSeconds": 0.006920874999195803,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 571,
+          "order": "BA",
+          "referenceSeconds": 0.00666004166851053,
+          "candidateSeconds": 0.006652750002103858,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 572,
+          "order": "AB",
+          "referenceSeconds": 0.006734541668265592,
+          "candidateSeconds": 0.006444041668146383,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 573,
+          "order": "BA",
+          "referenceSeconds": 0.006506458332296461,
+          "candidateSeconds": 0.006693625000480097,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 574,
+          "order": "AB",
+          "referenceSeconds": 0.006546375007019378,
+          "candidateSeconds": 0.006543249997776002,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 575,
+          "order": "BA",
+          "referenceSeconds": 0.006496000001789071,
+          "candidateSeconds": 0.006706083338940516,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 576,
+          "order": "AB",
+          "referenceSeconds": 0.006847958327853121,
+          "candidateSeconds": 0.0065080416679847986,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 577,
+          "order": "BA",
+          "referenceSeconds": 0.00639779166522203,
+          "candidateSeconds": 0.006456833332777023,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 578,
+          "order": "AB",
+          "referenceSeconds": 0.00649491666990798,
+          "candidateSeconds": 0.006422166661650408,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 579,
+          "order": "BA",
+          "referenceSeconds": 0.006540291666169651,
+          "candidateSeconds": 0.006406708336726297,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 580,
+          "order": "AB",
+          "referenceSeconds": 0.006485458332463168,
+          "candidateSeconds": 0.006496916670585051,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 581,
+          "order": "BA",
+          "referenceSeconds": 0.006360666666296311,
+          "candidateSeconds": 0.006558124994626269,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 582,
+          "order": "AB",
+          "referenceSeconds": 0.006544666670379229,
+          "candidateSeconds": 0.006771874999685679,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 583,
+          "order": "BA",
+          "referenceSeconds": 0.0064842083302210085,
+          "candidateSeconds": 0.006600375003472436,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 584,
+          "order": "AB",
+          "referenceSeconds": 0.006598374995519407,
+          "candidateSeconds": 0.006432875001337379,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 585,
+          "order": "BA",
+          "referenceSeconds": 0.006657000005361624,
+          "candidateSeconds": 0.006534749998536427,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 586,
+          "order": "AB",
+          "referenceSeconds": 0.006406541666365229,
+          "candidateSeconds": 0.006333208330033813,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 587,
+          "order": "BA",
+          "referenceSeconds": 0.006481166667072102,
+          "candidateSeconds": 0.006506458332296461,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 588,
+          "order": "AB",
+          "referenceSeconds": 0.006424541665182915,
+          "candidateSeconds": 0.006422250000468921,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 589,
+          "order": "BA",
+          "referenceSeconds": 0.00648108332825359,
+          "candidateSeconds": 0.0065249583349213935,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 590,
+          "order": "AB",
+          "referenceSeconds": 0.006704666666337289,
+          "candidateSeconds": 0.0063394583339686505,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 591,
+          "order": "BA",
+          "referenceSeconds": 0.006450083332310896,
+          "candidateSeconds": 0.006479791671154089,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 592,
+          "order": "AB",
+          "referenceSeconds": 0.006538541667396203,
+          "candidateSeconds": 0.00631762500415789,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 593,
+          "order": "BA",
+          "referenceSeconds": 0.0063827083286014386,
+          "candidateSeconds": 0.006468416664574761,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 594,
+          "order": "AB",
+          "referenceSeconds": 0.006572375001269393,
+          "candidateSeconds": 0.006407708329788875,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 595,
+          "order": "BA",
+          "referenceSeconds": 0.006296708328591194,
+          "candidateSeconds": 0.006662833329755813,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 596,
+          "order": "AB",
+          "referenceSeconds": 0.006758166666259058,
+          "candidateSeconds": 0.006723458332999144,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 597,
+          "order": "BA",
+          "referenceSeconds": 0.006700291662127711,
+          "candidateSeconds": 0.006952291667403188,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 598,
+          "order": "AB",
+          "referenceSeconds": 0.006847083335742354,
+          "candidateSeconds": 0.006667499998002313,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        },
+        {
+          "frame": 599,
+          "order": "BA",
+          "referenceSeconds": 0.006671500006632414,
+          "candidateSeconds": 0.006804874996305443,
+          "referenceSegments": 4,
+          "candidateSegments": 4
+        }
+      ]
+    },
+    "fourmesh-grab12-release-F4D12AA8-4EFC-442C-A767-394F3BD10DA0.ndjson": {
+      "all": {
+        "n": 64,
+        "total_reference_s": 1.9122545833088225,
+        "total_candidate_s": 1.9467761250125477,
+        "total_ratio": 1.018052795901261,
+        "median_reference_ms": 22.81881250019069,
+        "median_candidate_ms": 24.851312500686618,
+        "median_paired_ratio": 1.0027042661992907,
+        "max_reference_ms": 73.47683332773158,
+        "max_candidate_ms": 72.70908333157422
+      },
+      "complete": {
+        "crossRows": 2568,
+        "endedUTC": "2026-09-30T21:31:19Z",
+        "externalRows": 582,
+        "fourBodyContactFrames": 25,
+        "kind": "complete",
+        "maximumIslandBodies": 4,
+        "rejects": 0,
+        "requestedFrames": 64,
+        "successfulFrames": 64
+      },
+      "sha256": "1485fce3a11717d108f1cb657c7460cc2846570837a26cf195c4df0a25c94b3c",
+      "attemptedPieces": 0,
+      "frameSplitCount": 0
+    },
+    "fourmesh-grab32-release-327D2E72-6473-4B13-8D31-5E81D91DBC14.ndjson": {
+      "all": {
+        "n": 64,
+        "total_reference_s": 2.646923708358372,
+        "total_candidate_s": 2.6238416250271257,
+        "total_ratio": 0.9912796567357198,
+        "median_reference_ms": 36.13295833201846,
+        "median_candidate_ms": 35.70754167230916,
+        "median_paired_ratio": 0.995050889542988,
+        "max_reference_ms": 186.70470833603758,
+        "max_candidate_ms": 187.2300833274494
+      },
+      "complete": {
+        "crossRows": 8339,
+        "endedUTC": "2026-09-30T21:31:30Z",
+        "externalRows": 2281,
+        "fourBodyContactFrames": 32,
+        "kind": "complete",
+        "maximumIslandBodies": 4,
+        "rejects": 0,
+        "requestedFrames": 64,
+        "successfulFrames": 64
+      },
+      "sha256": "af099e3e269882878733c2db38d4b59aeffa117aad4740f454a8a52ec2b42745",
+      "attemptedPieces": 1,
+      "frameSplitCount": 1
+    }
+  },
+  "limits": "Same executable with AB/BA order, physics-only timing with diagnostics none and nil observers. No App display or optical FPS. Record input/root runner source hashes and passed test result separately."
+}

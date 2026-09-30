@@ -1,0 +1,205 @@
+{
+  "run_head": "e6ee598fd7708583121f89e7998602fbfc5bcb94",
+  "run_started_utc": "2026-09-30T21:50:30.207158+00:00",
+  "run_finished_utc": "2026-09-30T21:53:22.639770+00:00",
+  "run_exit_codes": {
+    "build": 0,
+    "full-slow-nine-workers": 0,
+    "shared-screen-serial": 0,
+    "cohort-independent-collision-benchmark-exclusive": 0
+  },
+  "source_hash_entry_count": 241,
+  "source_hashes_equal": true,
+  "inputs_manifest_sha256": "f8467add94d811abe8485ebaa3cb04a23a74d765cd0c2e5cd1527bb562ae9118",
+  "source_hashes_after_file_sha256": "8fc54dae40683996c4768571228fa7a4e0601a74935a8d8bfbdb3fd61e7e3243",
+  "source_hash_map_sha256": "db0561970e3d32eaecd7d983dd863b6713ac7e9853a600e973e936a4f0552b72",
+  "after_source_hash_map_sha256": "db0561970e3d32eaecd7d983dd863b6713ac7e9853a600e973e936a4f0552b72",
+  "head_drift": false,
+  "source_drift": false,
+  "stages": {
+    "build": {
+      "wall_s": 91.74290037500032,
+      "argv": [
+        "swift",
+        "build",
+        "-c",
+        "release",
+        "--build-tests",
+        "--jobs",
+        "4",
+        "-Xswiftc",
+        "-enable-testing",
+        "--disable-sandbox"
+      ]
+    },
+    "full-slow-nine-workers": {
+      "wall_s": 65.13517125000362,
+      "argv": [
+        "swift",
+        "test",
+        "-c",
+        "release",
+        "--skip-build",
+        "--disable-sandbox",
+        "--parallel",
+        "--num-workers",
+        "9",
+        "--skip",
+        "DisplayRebuildTests",
+        "--skip",
+        "ClickFlickerTests",
+        "--skip",
+        "SameFrameSkipTests",
+        "--skip",
+        "VerticalDualDisplayTests",
+        "--skip",
+        "RenderSurfaceTests",
+        "--skip",
+        "FrameLoopProbeTests",
+        "--skip",
+        "WindowContactRendererGeometryTests"
+      ]
+    },
+    "shared-screen-serial": {
+      "wall_s": 6.467412083999079,
+      "argv": [
+        "swift",
+        "test",
+        "-c",
+        "release",
+        "--skip-build",
+        "--disable-sandbox",
+        "--filter",
+        "DisplayRebuildTests|ClickFlickerTests|SameFrameSkipTests|VerticalDualDisplayTests|RenderSurfaceTests|FrameLoopProbeTests|WindowContactRendererGeometryTests"
+      ]
+    },
+    "cohort-independent-collision-benchmark-exclusive": {
+      "wall_s": 8.92567712500022,
+      "argv": [
+        "swift",
+        "test",
+        "-c",
+        "release",
+        "--skip-build",
+        "--disable-sandbox",
+        "--filter",
+        "CohortNilObserverBenchmarkTests"
+      ]
+    }
+  },
+  "full_slow_nine_worker_test_dispatch": {
+    "workers": 9,
+    "scheduled_test_count": 1131,
+    "sequence_complete": true,
+    "exit_code": 0,
+    "skipped_suites_deferred_to_screen_serial": [
+      "DisplayRebuildTests",
+      "ClickFlickerTests",
+      "SameFrameSkipTests",
+      "VerticalDualDisplayTests",
+      "RenderSurfaceTests",
+      "FrameLoopProbeTests",
+      "WindowContactRendererGeometryTests"
+    ],
+    "per_test_xctest_outcomes_present_in_raw_parallel_log": false
+  },
+  "shared_screen_serial": {
+    "started_test_case_results_passed": 37,
+    "skipped": 1,
+    "failed": 0,
+    "xctest_executed_summary_repetitions": 2,
+    "exit_code": 0,
+    "skip_evidence": [
+      "Test Case '-[BalloonSpaceTests.VerticalDualDisplayTests testWindowInitInterpretsContentRectInScreenSpace]' skipped (0.001 seconds)."
+    ]
+  },
+  "exclusive_cohort_benchmarks": {
+    "passed_test_cases": 2,
+    "failed": 0,
+    "exit_code": 0,
+    "independent_four_mesh": {
+      "rows": 120,
+      "all": {
+        "n": 120,
+        "total_reference_s": 0.5418260833030217,
+        "total_candidate_s": 0.5430315833073109,
+        "total_candidate_over_reference": 1.0022248836692031,
+        "median_reference_ms": 4.471333333640359,
+        "median_candidate_ms": 4.465020832867594,
+        "median_paired_candidate_over_reference": 1.0029065063600275,
+        "max_reference_ms": 4.9924583290703595,
+        "max_candidate_ms": 5.190583331568632
+      },
+      "AB": {
+        "n": 60,
+        "total_reference_s": 0.2739751250119298,
+        "total_candidate_s": 0.26908545832702657,
+        "total_candidate_over_reference": 0.9821528809059206,
+        "median_reference_ms": 4.526395834545838,
+        "median_candidate_ms": 4.462583332497161,
+        "median_paired_candidate_over_reference": 0.9914211352553921,
+        "max_reference_ms": 4.9924583290703595,
+        "max_candidate_ms": 5.053875000157859
+      },
+      "BA": {
+        "n": 60,
+        "total_reference_s": 0.26785095829109196,
+        "total_candidate_s": 0.27394612498028437,
+        "total_candidate_over_reference": 1.0227558143830435,
+        "median_reference_ms": 4.4424374973459635,
+        "median_candidate_ms": 4.479208335396834,
+        "median_paired_candidate_over_reference": 1.0114095836642285,
+        "max_reference_ms": 4.779000002599787,
+        "max_candidate_ms": 5.190583331568632
+      }
+    },
+    "four_mesh_32_steps": {
+      "rows": 32,
+      "all": {
+        "n": 32,
+        "total_reference_s": 1.094959166701301,
+        "total_candidate_s": 1.0486237500008428,
+        "total_candidate_over_reference": 0.9576829729276122,
+        "median_reference_ms": 26.050250002299435,
+        "median_candidate_ms": 24.263333332783077,
+        "median_paired_candidate_over_reference": 0.926507717881746,
+        "max_reference_ms": 78.44950000435347,
+        "max_candidate_ms": 71.58837499446236
+      },
+      "AB": {
+        "n": 16,
+        "total_reference_s": 0.5455770000262419,
+        "total_candidate_s": 0.5174828750023153,
+        "total_candidate_over_reference": 0.9485056646035751,
+        "median_reference_ms": 24.964041669591097,
+        "median_candidate_ms": 23.439000000507804,
+        "median_paired_candidate_over_reference": 0.9255715667210641,
+        "max_reference_ms": 78.44950000435347,
+        "max_candidate_ms": 71.58837499446236
+      },
+      "BA": {
+        "n": 16,
+        "total_reference_s": 0.5493821666750591,
+        "total_candidate_s": 0.5311408749985276,
+        "total_candidate_over_reference": 0.9667967167792677,
+        "median_reference_ms": 30.915020834072493,
+        "median_candidate_ms": 28.844583332102047,
+        "median_paired_candidate_over_reference": 0.9272919644190755,
+        "max_reference_ms": 71.4061250037048,
+        "max_candidate_ms": 65.1417083281558
+      },
+      "segment_counts_all_4": true,
+      "maximum_solved_body_count": 4
+    }
+  },
+  "csv_integrity": {
+    "final_run_embedded_xctest_breaks": 0,
+    "final_run_benchmark_log": "~/Documents/Dev/BalloonSpace/data/investigations/solver-hotspots-2026-10-01/cohort-final-regression/cohort-independent-collision-benchmark-exclusive.stdout.log",
+    "older_long_product_run_repair_record": "../cohort-long-product-trajectory/paired-timing-repair-evidence.json"
+  },
+  "interpretation_limits": [
+    "Benchmark step timings are not native App frame rates or optical FPS.",
+    "Observer callback or publication counts do not measure CPU occupancy.",
+    "The paired timings are descriptive and do not by themselves establish causal performance benefit."
+  ]
+}

@@ -1,0 +1,63 @@
+Build jobs: 4 (BALLOON_BUILD_JOBS)
+[0/1] Planning build
+Building for production...
+[0/9] Write swift-version--58304C5D6DBC2206.txt
+[2/11] Compiling balloonctl main.swift
+[2/11] Write Objects.LinkFileList
+[3/11] Linking balloonctl
+[5/11] Compiling BalloonCore Attachments.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonCore/ContactSolver.swift:908:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 906 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 907 |             }
+ 908 |             let t0 = bestT
+     |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 909 |             let side = dvec.dot(featureNormal)
+ 910 |             var n: Vector2
+[6/13] Compiling BalloonMeshKit KeyframeGenerator.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonMeshKit/NozzleSynthesis.swift:50:13: warning: variable 'afterIdx' was never mutated; consider changing to 'let' constant
+48 |         for i in 0..<n where pts[i].distance(to: b) > w * 0.5 { keep.append(i) }
+49 |         // 在环序上找插入点：baseIndex之后第一个保留顶点
+50 |         var afterIdx = keep.first { positiveModulo($0 - baseIndex, n) > 0 && positiveModulo($0 - baseIndex, n) < n / 2 } ?? keep.first!
+   |             `- warning: variable 'afterIdx' was never mutated; consider changing to 'let' constant
+51 |         _ = afterIdx
+52 |         // 颈部点（环序：沿环行进方向先到的一侧记为A）。环逆时针：在基点处行进方向 t = 切向；A侧 = 行进方向的后方
+[7/15] Compiling balloonbench main.swift
+[7/15] Write Objects.LinkFileList
+[8/15] Linking balloonbench
+[10/15] Compiling balloonc KnotReport.swift
+[10/15] Write Objects.LinkFileList
+[11/15] Linking balloonc
+[13/15] Compiling BalloonWorld2 BoundedIslandExecutor.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonWorld2/Kernel.swift:4011:17: warning: 'dpotrf_' was deprecated in macOS 13.3: The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [#DeprecatedDeclaration]
+4009 |         var info: __CLPK_integer = 0
+4010 |         factor.withUnsafeMutableBufferPointer { buffer in
+4011 |             _ = dpotrf_(&triangle, &dimension, buffer.baseAddress!, &leadingDimension, &info)
+     |                 `- warning: 'dpotrf_' was deprecated in macOS 13.3: The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [#DeprecatedDeclaration]
+4012 |         }
+4013 |         guard info == 0, (0..<count).allSatisfy({
+
+~/Documents/Dev/BalloonSpace/Sources/BalloonWorld2/Kernel.swift:4022:21: warning: 'dpotrs_' was deprecated in macOS 13.3: The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [#DeprecatedDeclaration]
+4020 |         factor.withUnsafeMutableBufferPointer { factorBuffer in
+4021 |             solution.withUnsafeMutableBufferPointer { solutionBuffer in
+4022 |                 _ = dpotrs_(&triangle, &dimension, &rightHandSideCount, factorBuffer.baseAddress!,
+     |                     `- warning: 'dpotrs_' was deprecated in macOS 13.3: The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [#DeprecatedDeclaration]
+4023 |                             &leadingDimension, solutionBuffer.baseAddress!, &solutionLeadingDimension, &info)
+4024 |             }
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+[14/16] Compiling BalloonSpace AppDelegate.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[14/16] Write Objects.LinkFileList
+[15/16] Linking BalloonSpace
+Build complete! (90.48s)
+Built: ~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app
+Version: 2.1.0 (build 4)
+Executable: ~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app/Contents/MacOS/BalloonSpace
+Revision: 8730537
+Build jobs: 4

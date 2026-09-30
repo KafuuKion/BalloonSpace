@@ -1,0 +1,15 @@
+{
+  "runner_sha256": "f305fe8124b18d90ce611bf7093751c22822e40f17c9a6f03c97266eece93477",
+  "head_for_package": "87305378c22ed039380a589662613958d7df5b3a",
+  "reviewed": true,
+  "not_yet_executed": true,
+  "input_guards": "world/settings byte length and SHA checked before mutation; exact original bytes/mode/times restored after owned App exit",
+  "cleanup": "owned PID only, bounded quit/terminate/kill; do not replace files if another App is live",
+  "measurement_limits": "sequential IPC samples, end power labels are not entire preceding interval, event cadence is not optical FPS, VECLIB request not observed library thread count",
+  "launch_order": [
+    0,
+    1,
+    1,
+    0
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "source_log_sha256": "1c1b662dfa727f1882ae6111d9508de71ce3cb2d66f7808f21a946389e4ef5d2",
+  "source_line_count": 739,
+  "reconstructed_records": [
+    {
+      "start_line": 635,
+      "prefix": "cohort-fourmesh-nil-timing,507,BA,0.0064456",
+      "removed_lines": [
+        {
+          "line": 635,
+          "text": "Test Case '-[BalloonWorld2Tests.CohortNilObserverBenchmarkTests testFourRealMeshCollisionChainNilObserversWhenRequested]' passed (23.760 seconds)."
+        },
+        {
+          "line": 636,
+          "text": "Test Suite 'CohortNilObserverBenchmarkTests' passed at 2026-10-01 05:31:10.652."
+        },
+        {
+          "line": 637,
+          "text": "\t Executed 2 tests, with 0 failures (0 unexpected) in 28.445 (28.445) seconds"
+        },
+        {
+          "line": 638,
+          "text": "Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-10-01 05:31:10.652."
+        },
+        {
+          "line": 639,
+          "text": "\t Executed 2 tests, with 0 failures (0 unexpected) in 28.445 (28.445) seconds"
+        },
+        {
+          "line": 640,
+          "text": "Test Suite 'Selected tests' passed at 2026-10-01 05:31:10.652."
+        },
+        {
+          "line": 641,
+          "text": "\t Executed 2 tests, with 0 failures (0 unexpected) in 28.445 (28.446) seconds"
+        }
+      ],
+      "end_line": 642,
+      "continuation": "25003834721,0.0064365833313786425,4,4",
+      "reconstructed_csv": "cohort-fourmesh-nil-timing,507,BA,0.006445625003834721,0.0064365833313786425,4,4"
+    }
+  ],
+  "excluded_nonmeasurement_lines": [
+    {
+      "line": 1,
+      "text": "Test Suite 'Selected tests' started at 2026-10-01 05:30:42.206."
+    },
+    {
+      "line": 2,
+      "text": "Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-10-01 05:30:42.207."
+    },
+    {
+      "line": 3,
+      "text": "Test Suite 'CohortNilObserverBenchmarkTests' started at 2026-10-01 05:30:42.207."
+    },
+    {
+      "line": 4,
+      "text": "Test Case '-[BalloonWorld2Tests.CohortNilObserverBenchmarkTests testFourIndependentRealMeshesNilObserversWhenRequested]' started."
+    },
+    {
+      "line": 5,
+      "text": "Test Case '-[BalloonWorld2Tests.CohortNilObserverBenchmarkTests testFourIndependentRealMeshesNilObserversWhenRequested]' passed (4.684 seconds)."
+    },
+    {
+      "line": 6,
+      "text": "Test Case '-[BalloonWorld2Tests.CohortNilObserverBenchmarkTests testFourRealMeshCollisionChainNilObserversWhenRequested]' started."
+    },
+    {
+      "line": 736,
+      "text": "􀟈  Test run started."
+    },
+    {
+      "line": 737,
+      "text": "􀄵  Testing Library Version: 1902"
+    },
+    {
+      "line": 738,
+      "text": "􀄵  Target Platform: arm64e-apple-macos14.0"
+    },
+    {
+      "line": 739,
+      "text": "􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds."
+    }
+  ],
+  "independent_frame_range": [
+    0,
+    119
+  ],
+  "fourmesh_frame_range": [
+    0,
+    599
+  ],
+  "parsed_independent_rows": 120,
+  "parsed_fourmesh_rows": 600
+}
