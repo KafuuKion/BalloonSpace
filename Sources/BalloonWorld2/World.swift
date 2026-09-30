@@ -6024,15 +6024,16 @@ struct World {
                     seedRetryBlock = "committedStartIllegal"
                 }
             }
-            #else
-            let q82CommittedSeedRetry = false
-            if seed.reason == .seedTriangleInfeasible { seedRetryBlock = "disabled" }
-            #endif
-            if let found = seed.z {
-                z = found
-            } else if q82CommittedSeedRetry {
-                z = x0
+            let selectedSeed = seed.z ?? (q82CommittedSeedRetry ? x0 : nil)
+            if seed.z == nil && q82CommittedSeedRetry {
                 q82TriangleSeedRetriedFromCommittedStart = true
+            }
+            #else
+            if seed.reason == .seedTriangleInfeasible { seedRetryBlock = "disabled" }
+            let selectedSeed = seed.z
+            #endif
+            if let found = selectedSeed {
+                z = found
             } else if trial.configuration.productIslandCommit, let grouped {
                 // An opt-in F2 piece can still solve the groups whose seed succeeded. Failed groups start and
                 // remain at x0. Q79's priority is unaffected on the normal product path, where this switch is off.

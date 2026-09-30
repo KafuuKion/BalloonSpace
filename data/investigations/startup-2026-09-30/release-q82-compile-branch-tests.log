@@ -1,0 +1,276 @@
+[0/1] Planning build
+Building for production...
+[0/7] Write sources
+[1/7] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Compiling BalloonWorld2 BoundedIslandExecutor.swift
+[3/6] Write Objects.LinkFileList
+[4/6] Linking BalloonSpace
+[6/7] Compiling BalloonSpaceTests AppIconRenderTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:223:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+221 |         func fire(_ title: String) {
+222 |             let it = try! XCTUnwrap(colour.items.first { $0.title == title })
+223 |             it.target?.perform(it.action, with: it)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+224 |         }
+225 |         fire("玛瑙")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:273:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+271 |         XCTAssertEqual(slider.doubleValue, 67)
+272 |         slider.doubleValue = 32
+273 |         slider.target?.perform(try XCTUnwrap(slider.action), with: slider)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+274 |         guard case let .setNeckSoftnessOverride(id, value)? = sent.last else {
+275 |             return XCTFail("应发逐球颈部柔软度命令")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:280:23: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+278 |         XCTAssertEqual(value, 32)
+279 |         let reset = try XCTUnwrap(sub.items.first { $0.title == "使用默认值" })
+280 |         reset.target?.perform(try XCTUnwrap(reset.action), with: reset)
+    |                       `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+281 |         guard case let .setNeckSoftnessOverride(resetID, resetValue)? = sent.last else {
+282 |             return XCTFail("应发恢复默认命令")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:527:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+525 |         XCTAssertEqual(firstLeafTitle, "随机气球", "「随机」要放二级菜单第一位（需求方2026-09-18第12条）")
+526 |         let randomBalloon = try XCTUnwrap(sub.items.first { $0.title == "随机气球" })
+527 |         randomBalloon.target?.perform(try XCTUnwrap(randomBalloon.action), with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+528 |         guard case let .addBalloon(shape, _, _, count)? = sent.last else { return XCTFail("点二级第一项应当新增气球") }
+529 |         XCTAssertTrue([.round, .heart].contains(shape), "随机类型只能从可用类型里出")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:538:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+536 |         let randomColour = try XCTUnwrap(roundSub.items.first)
+537 |         XCTAssertEqual(randomColour.title, "随机颜色", "形状二级第一项是随机颜色")
+538 |         randomColour.target?.perform(try XCTUnwrap(randomColour.action), with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+539 |         guard case let .addBalloon(fixed, _, _, _)? = sent.last else { return XCTFail("点形状二级第一项应当新增该类型") }
+540 |         XCTAssertEqual(fixed, .round)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:554:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+552 |         let heart = try XCTUnwrap(add.submenu?.items.first { $0.title == "心形" })
+553 |         let randomColour = try XCTUnwrap(heart.submenu?.items.first { $0.title == "随机颜色" })
+554 |         randomColour.target?.perform(try XCTUnwrap(randomColour.action), with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+555 |         XCTAssertEqual(resolvedFor, [.heart])
+556 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:702:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+700 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+701 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+702 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+703 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+704 |         XCTAssertEqual(decor, expectedDecor)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:720:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+718 |         let round = try! XCTUnwrap(add.items.first { $0.title == "圆形" }?.submenu)
+719 |         let randomColour = try! XCTUnwrap(round.items.first { $0.title == "随机颜色" })
+720 |         randomColour.target?.perform(randomColour.action, with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+721 |         XCTAssertEqual(resolvedFor, [.round])
+722 |         guard case let .addBalloon(shape, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:734:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+732 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+733 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+734 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+735 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+736 |         XCTAssertEqual(decor, .none)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:786:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+784 |         XCTAssertEqual(back.state, .off)
+785 | 
+786 |         back.target?.perform(back.action, with: back)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+787 |         guard case let .setDecor(id, _)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+788 |         XCTAssertEqual(id, 1)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:811:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+809 |         let sub = try! XCTUnwrap(menu.items.first { $0.title == "图案" }?.submenu)
+810 |         let random = try! XCTUnwrap(sub.items.first { $0.title == "随机换一组" })
+811 |         random.target?.perform(random.action, with: random)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+812 |         XCTAssertEqual(capturedSelection, config.selection, "「随机换一组」应沿用配置本身的生成策略")
+813 |         guard case let .setDecor(_, decor)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:818:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+816 |         sent.removeAll()
+817 |         let none = try! XCTUnwrap(sub.items.first { $0.title == "无图案" })
+818 |         none.target?.perform(none.action, with: none)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+819 |         guard case let .setDecor(_, decor2)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+820 |         XCTAssertEqual(decor2, .none)
+[6/8] Write Objects.LinkFileList
+[7/8] Linking BalloonSpacePackageTests
+Build complete! (67.33s)
+Test Suite 'Selected tests' started at 2026-09-30 15:27:56.517.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-30 15:27:56.522.
+Test Suite 'BalloonSleepTests' started at 2026-09-30 15:27:56.522.
+Test Case '-[BalloonWorld2Tests.BalloonSleepTests testApproachingAwakeBodyWakesSleepingGeometryBeforeContactCommit]' started.
+Test Case '-[BalloonWorld2Tests.BalloonSleepTests testApproachingAwakeBodyWakesSleepingGeometryBeforeContactCommit]' passed (0.696 seconds).
+Test Case '-[BalloonWorld2Tests.BalloonSleepTests testConnectedRealBodiesEnterTogetherAndAnInputWakesBoth]' started.
+Test Case '-[BalloonWorld2Tests.BalloonSleepTests testConnectedRealBodiesEnterTogetherAndAnInputWakesBoth]' passed (0.375 seconds).
+Test Case '-[BalloonWorld2Tests.BalloonSleepTests testDisabledSleepKeepsFullAwakeTrajectoryBitwise]' started.
+Test Case '-[BalloonWorld2Tests.BalloonSleepTests testDisabledSleepKeepsFullAwakeTrajectoryBitwise]' passed (0.207 seconds).
+Test Case '-[BalloonWorld2Tests.BalloonSleepTests testFailedSegmentDoesNotCommitWakeOrQuietTimer]' started.
+Test Case '-[BalloonWorld2Tests.BalloonSleepTests testFailedSegmentDoesNotCommitWakeOrQuietTimer]' passed (0.178 seconds).
+Test Case '-[BalloonWorld2Tests.BalloonSleepTests testPassiveTiedNozzleReadingDoesNotBlockSleepButEveryGasTransferDoes]' started.
+Test Case '-[BalloonWorld2Tests.BalloonSleepTests testPassiveTiedNozzleReadingDoesNotBlockSleepButEveryGasTransferDoes]' passed (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.BalloonSleepTests testProductBridgeConsumesSleepSettingAndGasInputWakes]' started.
+Test Case '-[BalloonWorld2Tests.BalloonSleepTests testProductBridgeConsumesSleepSettingAndGasInputWakes]' passed (0.103 seconds).
+Test Case '-[BalloonWorld2Tests.BalloonSleepTests testProductStaticWindowHistoryAccumulatesQuietTimeAndNewAppearanceWakes]' started.
+Test Case '-[BalloonWorld2Tests.BalloonSleepTests testProductStaticWindowHistoryAccumulatesQuietTimeAndNewAppearanceWakes]' passed (0.121 seconds).
+Test Case '-[BalloonWorld2Tests.BalloonSleepTests testRealMeshSleepsWithoutRemovingGeometryMassOrSolverConnections]' started.
+Test Case '-[BalloonWorld2Tests.BalloonSleepTests testRealMeshSleepsWithoutRemovingGeometryMassOrSolverConnections]' passed (0.174 seconds).
+Test Case '-[BalloonWorld2Tests.BalloonSleepTests testRejectedCoreCommandsDoNotWakeAnOtherwiseSleepingBody]' started.
+Test Case '-[BalloonWorld2Tests.BalloonSleepTests testRejectedCoreCommandsDoNotWakeAnOtherwiseSleepingBody]' passed (0.171 seconds).
+Test Case '-[BalloonWorld2Tests.BalloonSleepTests testSleepEntryKineticLossIsExactlyTheRemovedAwakeEnergyOnce]' started.
+Test Case '-[BalloonWorld2Tests.BalloonSleepTests testSleepEntryKineticLossIsExactlyTheRemovedAwakeEnergyOnce]' passed (0.342 seconds).
+Test Case '-[BalloonWorld2Tests.BalloonSleepTests testSleepingAndWakeCommitsMatchBoundedParallelWorkersBitwise]' started.
+Test Case '-[BalloonWorld2Tests.BalloonSleepTests testSleepingAndWakeCommitsMatchBoundedParallelWorkersBitwise]' passed (1.859 seconds).
+Test Case '-[BalloonWorld2Tests.BalloonSleepTests testStationaryWindowStreamPreservesSleepButMovingWindowWakes]' started.
+Test Case '-[BalloonWorld2Tests.BalloonSleepTests testStationaryWindowStreamPreservesSleepButMovingWindowWakes]' passed (0.178 seconds).
+Test Suite 'BalloonSleepTests' passed at 2026-09-30 15:28:00.927.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 4.404 (4.406) seconds
+Test Suite 'StartupRecoveryTests' started at 2026-09-30 15:28:00.927.
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testArchivedStartupProfileWhenRequested]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/StartupRecoveryTests.swift:190: -[BalloonSpaceTests.StartupRecoveryTests testArchivedStartupProfileWhenRequested] : Test skipped - explicit startup profile
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testArchivedStartupProfileWhenRequested]' skipped (0.005 seconds).
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testArchiveUsesResolvedPlacementAndPreservesMixture]' started.
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testArchiveUsesResolvedPlacementAndPreservesMixture]' passed (0.019 seconds).
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testEmptyArchiveRestoresNextGasBeforeNewBirth]' started.
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testEmptyArchiveRestoresNextGasBeforeNewBirth]' passed (0.074 seconds).
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testInvalidEmptyArchiveNextGasCannotBecomeCleanScene]' started.
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testInvalidEmptyArchiveNextGasCannotBecomeCleanScene]' passed (0.015 seconds).
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testRejectedArchiveRetainsMixtureInsteadOfPublishingCleanSingleGas]' started.
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testRejectedArchiveRetainsMixtureInsteadOfPublishingCleanSingleGas]' passed (0.019 seconds).
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testRejectedFrameKeepsCommittedBodiesForCorrectedInput]' started.
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testRejectedFrameKeepsCommittedBodiesForCorrectedInput]' passed (0.019 seconds).
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testRejectedStartupCommandsDoNotPoisonArchiveOrDiscardQueuedGlobals]' started.
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testRejectedStartupCommandsDoNotPoisonArchiveOrDiscardQueuedGlobals]' passed (0.019 seconds).
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testStartupArchiveLimitAndShapePolicyKeepSurvivingConnections]' started.
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testStartupArchiveLimitAndShapePolicyKeepSurvivingConnections]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testStartupGlobalCommandsAreValidatedAndReplayedInOrder]' started.
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testStartupGlobalCommandsAreValidatedAndReplayedInOrder]' passed (0.020 seconds).
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testSystemPauseMayArriveBeforeStartupRestoration]' started.
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testSystemPauseMayArriveBeforeStartupRestoration]' passed (0.019 seconds).
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testUniformGasSettingsKeepStoredChoicesAndAllowLaterPhysicsUpdates]' started.
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testUniformGasSettingsKeepStoredChoicesAndAllowLaterPhysicsUpdates]' passed (0.023 seconds).
+Test Suite 'StartupRecoveryTests' passed at 2026-09-30 15:28:01.161.
+	 Executed 11 tests, with 1 test skipped and 0 failures (0 unexpected) in 0.233 (0.233) seconds
+Test Suite 'TrialEnergyOnlyTests' started at 2026-09-30 15:28:01.161.
+Test Case '-[BalloonWorld2Tests.TrialEnergyOnlyTests testAll53BacktrackingScalesKeepEnergyPredicateAndAcceptedSystemExact]' started.
+Test Case '-[BalloonWorld2Tests.TrialEnergyOnlyTests testAll53BacktrackingScalesKeepEnergyPredicateAndAcceptedSystemExact]' passed (7.846 seconds).
+Test Case '-[BalloonWorld2Tests.TrialEnergyOnlyTests testContactFrictionGroundWallsAndHandRetainExactTrialEnergy]' started.
+Test Case '-[BalloonWorld2Tests.TrialEnergyOnlyTests testContactFrictionGroundWallsAndHandRetainExactTrialEnergy]' passed (0.012 seconds).
+Test Case '-[BalloonWorld2Tests.TrialEnergyOnlyTests testEveryProductMeshTrialUsesIdenticalScalarEnergy]' started.
+Test Case '-[BalloonWorld2Tests.TrialEnergyOnlyTests testEveryProductMeshTrialUsesIdenticalScalarEnergy]' passed (0.067 seconds).
+Test Case '-[BalloonWorld2Tests.TrialEnergyOnlyTests testProductContactTrajectoryMatchesEveryTrialFullAssemblyReference]' started.
+Test Case '-[BalloonWorld2Tests.TrialEnergyOnlyTests testProductContactTrajectoryMatchesEveryTrialFullAssemblyReference]' passed (1.618 seconds).
+Test Suite 'TrialEnergyOnlyTests' passed at 2026-09-30 15:28:10.704.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 9.543 (9.543) seconds
+Test Suite 'WorldLocalFillIntegrationTests' started at 2026-09-30 15:28:10.704.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testBundledDonutUsesOneWorldGasCell]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testBundledDonutUsesOneWorldGasCell]' passed (0.065 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testExternalNeckChainAssetsOptInWhenProvided]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldLocalFillIntegrationTests.swift:215: -[BalloonWorld2Tests.WorldLocalFillIntegrationTests testExternalNeckChainAssetsOptInWhenProvided] : Test skipped - Set P3LF_NECK_ASSETS to the seven-shape neck-chain asset directory
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testExternalNeckChainAssetsOptInWhenProvided]' skipped (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testExternalNotesDeflatedPhysicalProgressWhenProvided]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldLocalFillIntegrationTests.swift:317: -[BalloonWorld2Tests.WorldLocalFillIntegrationTests testExternalNotesDeflatedPhysicalProgressWhenProvided] : Test skipped - Set P3LF_NECK_ASSETS to the seven-shape neck-chain asset directory
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testExternalNotesDeflatedPhysicalProgressWhenProvided]' skipped (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testExternalNotesEmbeddedReferenceDiagnosticWhenProvided]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldLocalFillIntegrationTests.swift:489: -[BalloonWorld2Tests.WorldLocalFillIntegrationTests testExternalNotesEmbeddedReferenceDiagnosticWhenProvided] : Test skipped - Set P3LF_NECK_ASSETS to the seven-shape neck-chain asset directory
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testExternalNotesEmbeddedReferenceDiagnosticWhenProvided]' skipped (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testLocalFillInputWorkAcceptsExactEmptyEndpoint]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testLocalFillInputWorkAcceptsExactEmptyEndpoint]' passed (0.021 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testLocalFillStagesKeepUniformLossAndCursorSourceDistinct]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testLocalFillStagesKeepUniformLossAndCursorSourceDistinct]' passed (0.026 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillBooksMoleAndReferenceWork]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillBooksMoleAndReferenceWork]' passed (0.026 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillCommitsWithGasAndKeepsDefaultOff]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillCommitsWithGasAndKeepsDefaultOff]' passed (0.021 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillRampedFrameLedgerRefinement]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testOptInNotesLocalFillRampedFrameLedgerRefinement]' passed (0.132 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82AllocatorCycleLedgerWhenRequested]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldLocalFillIntegrationTests.swift:1562: -[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82AllocatorCycleLedgerWhenRequested] : Test skipped - Set P3LF_Q82_ALLOCATOR_CYCLE=1 and P3LF_NECK_ASSETS
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82AllocatorCycleLedgerWhenRequested]' skipped (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82BoundedFeedbackWorldPrefixWhenRequested]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldLocalFillIntegrationTests.swift:888: -[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82BoundedFeedbackWorldPrefixWhenRequested] : Test skipped - Set P3LF_Q82_FEEDBACK_PREFIX=1 and P3LF_NECK_ASSETS
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82BoundedFeedbackWorldPrefixWhenRequested]' skipped (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82ChargeRestVentFrameRefinementWhenRequested]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldLocalFillIntegrationTests.swift:1272: -[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82ChargeRestVentFrameRefinementWhenRequested] : Test skipped - Set P3LF_Q82_STAGE_REFINEMENT=1 for the charge/rest/vent diagnostic
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82ChargeRestVentFrameRefinementWhenRequested]' skipped (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82CommittedSeedRetryStartsNewtonFromFeasibleMesh]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82CommittedSeedRetryStartsNewtonFromFeasibleMesh]' passed (0.023 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82ExternalFullCycleWhenRequested]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldLocalFillIntegrationTests.swift:1366: -[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82ExternalFullCycleWhenRequested] : Test skipped - Set P3LF_Q82_FULL_CYCLE=1 and P3LF_NECK_ASSETS for the physical cycle
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82ExternalFullCycleWhenRequested]' skipped (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82FirstChargeFrozenMaterialFeedbackWhenRequested]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldLocalFillIntegrationTests.swift:668: -[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82FirstChargeFrozenMaterialFeedbackWhenRequested] : Test skipped - Set P3LF_Q82_CHARGE_FEEDBACK=1 and P3LF_NECK_ASSETS
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82FirstChargeFrozenMaterialFeedbackWhenRequested]' skipped (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82FirstSecondLedgerAgainstOrdinaryReferenceWhenRequested]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldLocalFillIntegrationTests.swift:1709: -[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82FirstSecondLedgerAgainstOrdinaryReferenceWhenRequested] : Test skipped - Set P3LF_Q82_FIRST_SECOND_BASELINE=1 and P3LF_NECK_ASSETS
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82FirstSecondLedgerAgainstOrdinaryReferenceWhenRequested]' skipped (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82InitialMaterialEventEnergyPathWhenRequested]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldLocalFillIntegrationTests.swift:545: -[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82InitialMaterialEventEnergyPathWhenRequested] : Test skipped - Set P3LF_Q82_INITIAL_EVENT_PATH=1 and P3LF_NECK_ASSETS
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82InitialMaterialEventEnergyPathWhenRequested]' skipped (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82NarrowOmegaPhysicalHalfSecondWhenRequested]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldLocalFillIntegrationTests.swift:2256: -[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82NarrowOmegaPhysicalHalfSecondWhenRequested] : Test skipped - Set P3LF_Q82_OMEGA_PHYSICAL=1 and P3LF_NECK_ASSETS
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82NarrowOmegaPhysicalHalfSecondWhenRequested]' skipped (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82NotesAtProductPhysicalScaleWhenRequested]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldLocalFillIntegrationTests.swift:1858: -[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82NotesAtProductPhysicalScaleWhenRequested] : Test skipped - Set P3LF_Q82_PRODUCT_SCALE=1 and P3LF_NECK_ASSETS
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82NotesAtProductPhysicalScaleWhenRequested]' skipped (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82ObjectiveMaterialDampingIsRotationInvariant]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82ObjectiveMaterialDampingIsRotationInvariant]' passed (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82OmegaWidthTradeoffWhenRequested]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldLocalFillIntegrationTests.swift:2215: -[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82OmegaWidthTradeoffWhenRequested] : Test skipped - Set P3LF_Q82_OMEGA_SWEEP=1, P3LF_NECK_ASSETS and P3LF_Q82_CYCLE_LOG
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82OmegaWidthTradeoffWhenRequested]' skipped (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82PhysicalCycleNotesRegionOrderWhenRequested]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldLocalFillIntegrationTests.swift:1793: -[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82PhysicalCycleNotesRegionOrderWhenRequested] : Test skipped - Set P3LF_Q82_GROUP_TRACE=1, P3LF_NECK_ASSETS and P3LF_Q82_CYCLE_LOG
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82PhysicalCycleNotesRegionOrderWhenRequested]' skipped (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82QuadraticTriangleAreaRootMatchesReferenceWhenRequested]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldLocalFillIntegrationTests.swift:267: -[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82QuadraticTriangleAreaRootMatchesReferenceWhenRequested] : Test skipped - Set P3LF_Q82_QUADRATIC_EQUIVALENCE=1 and P3LF_NECK_ASSETS
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82QuadraticTriangleAreaRootMatchesReferenceWhenRequested]' skipped (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82SeedConstraintSummaryNamesWindowGroundAndBody]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82SeedConstraintSummaryNamesWindowGroundAndBody]' passed (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82SyntheticTriangleSeedCanCommitBySplittingTheStep]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82SyntheticTriangleSeedCanCommitBySplittingTheStep]' passed (0.024 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82TimeScaledTransportMatchesExistingReferenceStep]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82TimeScaledTransportMatchesExistingReferenceStep]' passed (0.034 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82TransportConductanceVersusTriangleWarningWhenRequested]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldLocalFillIntegrationTests.swift:2130: -[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82TransportConductanceVersusTriangleWarningWhenRequested] : Test skipped - Set P3LF_Q82_CONDUCTANCE_SWEEP=1 and P3LF_NECK_ASSETS
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82TransportConductanceVersusTriangleWarningWhenRequested]' skipped (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82TriangleAreaLossByMaterialBoundaryWhenRequested]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldLocalFillIntegrationTests.swift:2168: -[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82TriangleAreaLossByMaterialBoundaryWhenRequested] : Test skipped - Set P3LF_Q82_AREA_DECOMPOSITION=1, P3LF_NECK_ASSETS and P3LF_Q82_CYCLE_LOG
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82TriangleAreaLossByMaterialBoundaryWhenRequested]' skipped (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82TriangleSmoothingTradeoffWhenRequested]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldLocalFillIntegrationTests.swift:2088: -[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82TriangleSmoothingTradeoffWhenRequested] : Test skipped - Set P3LF_NECK_ASSETS and P3LF_Q82_CYCLE_LOG for the smoothing tradeoff
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82TriangleSmoothingTradeoffWhenRequested]' skipped (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82TriangleWarningIndependentUpperBoundWhenRequested]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldLocalFillIntegrationTests.swift:2018: -[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82TriangleWarningIndependentUpperBoundWhenRequested] : Test skipped - Set P3LF_NECK_ASSETS and P3LF_Q82_CYCLE_LOG for the triangle-area bound
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82TriangleWarningIndependentUpperBoundWhenRequested]' skipped (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82VentTailAllocationReplayWhenRequested]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/WorldLocalFillIntegrationTests.swift:1639: -[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82VentTailAllocationReplayWhenRequested] : Test skipped - Set P3LF_Q82_VENT_TAIL_REPLAY=1, P3LF_NECK_ASSETS and P3LF_Q82_CYCLE_LOG
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testQ82VentTailAllocationReplayWhenRequested]' skipped (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testRegionalFailureRollsBackWholeWorldSegment]' started.
+Test Case '-[BalloonWorld2Tests.WorldLocalFillIntegrationTests testRegionalFailureRollsBackWholeWorldSegment]' passed (0.017 seconds).
+Test Suite 'WorldLocalFillIntegrationTests' passed at 2026-09-30 15:28:11.097.
+	 Executed 32 tests, with 20 tests skipped and 0 failures (0 unexpected) in 0.392 (0.393) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-30 15:28:11.097.
+	 Executed 59 tests, with 21 tests skipped and 0 failures (0 unexpected) in 14.572 (14.576) seconds
+Test Suite 'Selected tests' passed at 2026-09-30 15:28:11.098.
+	 Executed 59 tests, with 21 tests skipped and 0 failures (0 unexpected) in 14.572 (14.581) seconds
+trial-reference frames=32 successfulFrames=32 trials=502 lateAccepts=0 exhausted53=0
+Q82_LEDGER settlePieces=0 hDenominator=240 ramp=false deltaMoles=4.157119691261535e-05 mole=5.2545261257454015e-08 event=3.076466583274052e-07 input=3.6019191958485923e-07 referenceChange=2.741136416501866e-07 referenceWorkError=-8.607827793467262e-08 residual=-0.0003029505307725122 ratio=0.8990727237608951 ordinaryResidual=-0.0003030067650621877 ordinaryRatio=0.8993340343861672 idleResidual=-0.0003030095235747918 localIdleResidual=-0.00030300952357479216
+Q82_FRAME_LEDGER timeScaledTransport=false substeps=1 moles=0.6714835421805964 localResidual=0.00901915197931768 localRatio=0.3158361182199052 ordinaryResidual=-0.0005368393942649574 ordinaryRatio=0.08891627372943364 localInput=0.009768638975353445 localMoleWork=0.0025335511518138993 localEventWork=0.007235087823539546 regions=0.5069255377105568,0.5005077625120586,0.5010465192088049,0.5023841200501298,0.5028387815455819,0.5006343492785721,0.7941914302326893
+Q82_FRAME_LEDGER timeScaledTransport=false substeps=2 moles=0.6714835421805964 localResidual=0.0020173988398169834 localRatio=0.07775147676717607 ordinaryResidual=-0.00042689817421784305 ordinaryRatio=0.06948170866987823 localInput=0.011964680145974288 localMoleWork=0.00326455141872256 localEventWork=0.008700128727251729 regions=0.5083461868540506,0.5013760860550409,0.5019762915501689,0.5035589897972688,0.5040106582257466,0.5013786474345958,0.7412798308809907
+Q82_FRAME_LEDGER timeScaledTransport=false substeps=4 moles=0.6714835421805964 localResidual=0.0002478845035010051 localRatio=0.013519595170792334 ordinaryResidual=-0.00029432992544009984 ordinaryRatio=0.046674769380148196 localInput=0.009043658566524497 localMoleWork=0.003488821484265856 localEventWork=0.005554837082258641 regions=0.5093081146401033,0.5028721715175737,0.5032012296264805,0.5047199541510023,0.5050617567891158,0.5024820125962259,0.6787261526904427
+Q82_FRAME_LEDGER timeScaledTransport=false substeps=8 moles=0.6714835421805964 localResidual=-7.520709845447882e-05 localRatio=0.006187380882218496 ordinaryResidual=-0.0001804806772280395 ordinaryRatio=0.027944682131263228 localInput=0.0061150618378071064 localMoleWork=0.0035023534187498435 localEventWork=0.0026127084190572638 regions=0.5096319238614362,0.5046459724853198,0.5044236570024314,0.5055990149542973,0.5057579570047015,0.5036775285299491,0.6194457822701191
+Q82_FRAME_LEDGER timeScaledTransport=false substeps=16 moles=0.6714835421805972 localResidual=-8.284052377868084e-05 localRatio=0.009385840222705423 ordinaryResidual=-0.00010174158347857993 ordinaryRatio=0.015489811024490109 localInput=0.004454478752821251 localMoleWork=0.0034594989342531 localEventWork=0.0009949798185681514 regions=0.5095816395300532,0.506182786950893,0.5053826479102923,0.506151207056647,0.5061316353359153,0.5046632980937971,0.573030712833567
+Q82_SEED_RETRY_SHORT original=seedTriangleInfeasible candidate=converged retries=1 seedScale=0.4977122199342696 seedTriangle=8 seedConstraints=0 seedRetryBlock=disabled seedConstraintSummary=none
+Q82_SEED_SPLIT_SHORT stop=converged splits=1 segments=2 causes=[BalloonWorld2.WorldStopReason.seedTriangleInfeasible]
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

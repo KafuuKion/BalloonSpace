@@ -1,11 +1,13 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5488,6 +5488,6 @@
-             seedConstraints = seed.constraints
-             seedCertificate = seed.certificate
--            if let found = seed.z {
+@@ -6032,8 +6032,8 @@
+             if seed.reason == .seedTriangleInfeasible { seedRetryBlock = "disabled" }
+             let selectedSeed = seed.z
+             #endif
+-            if let found = selectedSeed {
 -                z = found
-+            if seed.z != nil {
++            if selectedSeed != nil {
 +                z = x0
              } else if trial.configuration.productIslandCommit, let grouped {
                  // An opt-in F2 piece can still solve the groups whose seed succeeded. Failed groups start and
+                 // remain at x0. Q79's priority is unaffected on the normal product path, where this switch is off.

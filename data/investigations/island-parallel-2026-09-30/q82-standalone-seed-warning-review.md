@@ -1,0 +1,9 @@
+# Q82条件编译与独立红控编译修正
+
+产品Package启用了BALLOON_PRODUCT_LOCAL_FILL，独立红控编译未启用。因此此前产品Release测试没有覆盖关闭分支中的恒false条件，独立swiftc在Swift6与warnings-as-errors下于基线对象编译阶段拒绝该分支，尚无本轮红控运行结果。
+
+仅调整feasibleSeed后的选择：开启分支仍优先seed.z；只有seed.z为nil且原q82CommittedSeedRetry完整条件成立时选x0，同时记录q82TriangleSeedRetriedFromCommittedStart。关闭分支仅选seed.z，不声明恒false布尔值。统一选择之后的分组部分提交及失败路径未改，原诊断阻断原因未改。
+
+仅同步产品World.swift与当前prototype/World.swift，两份字节一致。历史工作树未修改。red-R4.diff原故障语义是成功seed存在时忽略其位置并强制使用x0，新上下文使用selectedSeed非nil时同样强制x0；Q82重试本来就是x0，不增加额外改变。原补丁留档于red-R4-before-q82-standalone-reanchor.diff。
+
+主线程随后完成337份现存补丁的全预检及八份源码一致检查。启用分支Release短门59项、21项跳过、0失败，包含实际Q82种子重试与拆分提交，日志为`../startup-2026-09-30/release-q82-compile-branch-tests.log`；常规跳过的长实验未另行启动。关闭分支将在修正后的新检查点上独立严格编译并全量执行，之前4f2b3e5任务在base compile失败，完成红控数量为0，原始日志保留。

@@ -1,0 +1,11 @@
+missing diff, not selected: RZ1 RZ2 RZ3 RZ4
+Traceback (most recent call last):
+  File "~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/math/red_runner.py", line 402, in <module>
+    main()
+    ~~~~^^
+  File "~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/math/red_runner.py", line 344, in main
+    base, base_s = base_objects(out, src, cache)
+                   ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/math/red_runner.py", line 134, in base_objects
+    raise RuntimeError(f"base object build failed; see {out / 'base-build.log'}")
+RuntimeError: base object build failed; see /private/tmp/balloon-red-full-20260930-4f2b3e5/base-build.log
