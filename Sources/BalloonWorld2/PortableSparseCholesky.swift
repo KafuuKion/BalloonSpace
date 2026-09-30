@@ -331,8 +331,8 @@ struct PortableSparseCholesky: Sendable {
         return solutions
     }
 
-    /// Solves `A x = b` for right-hand sides given as (original index, value) lists; a repeated index keeps its last
-    /// value, as the kernel's dense construction does. They are expanded and solved as dense right-hand sides: in the
+    /// Solves `A x = b` for right-hand sides given as (original index, value) lists; repeated indices accumulate
+    /// their Jacobian contributions, as the kernel's dense construction does. They are expanded and solved as dense right-hand sides: in the
     /// kernel's systems the elimination-tree reach of a row covers nearly every pivot, so a reach-restricted forward
     /// sweep saves nothing.
     mutating func solve(sparseRightHandSides: [(indices: [Int], values: [Double])]) -> [[Double]] {
@@ -340,7 +340,7 @@ struct PortableSparseCholesky: Sendable {
         return solve(rightHandSides: sparseRightHandSides.map { entry in
             precondition(entry.indices.count == entry.values.count)
             var vector = Array(repeating: 0.0, count: n)
-            for (index, value) in zip(entry.indices, entry.values) { vector[index] = value }
+            for (index, value) in zip(entry.indices, entry.values) { vector[index] += value }
             return vector
         })
     }
