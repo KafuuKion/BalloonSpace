@@ -1,0 +1,3829 @@
+{
+  "source": "data/investigations/cohort-assembly-abba-2026-10-01/native-profile-8730537/raw.txt",
+  "scope": "inclusive across separate call sites and threads; repeated same-symbol descendants excluded; no wall-time percentage or invocation counts",
+  "totals": {
+    "assembly": 886,
+    "global_material": 703,
+    "boundary_contact": 154,
+    "linear_solve": 866,
+    "ccd_broadphase": 203,
+    "compression": 27,
+    "frozen_strain": 12
+  },
+  "call_sites": {
+    "assembly": [
+      {
+        "line": 267,
+        "samples": 229,
+        "symbol": "partial apply for closure #2 in World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 1214,
+        "samples": 37,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 1291,
+        "samples": 17,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 1336,
+        "samples": 5,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 1343,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 1663,
+        "samples": 81,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 1793,
+        "samples": 11,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 1827,
+        "samples": 11,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 1849,
+        "samples": 8,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 1862,
+        "samples": 3,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 1865,
+        "samples": 3,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 1875,
+        "samples": 2,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 1877,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 1879,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 1883,
+        "samples": 21,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 1934,
+        "samples": 12,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 1960,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 1969,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 1972,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 1975,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 2062,
+        "samples": 16,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 2103,
+        "samples": 4,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 2114,
+        "samples": 3,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 2126,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 2128,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 2132,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 2250,
+        "samples": 3,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 2258,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 3505,
+        "samples": 71,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 3619,
+        "samples": 7,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 3637,
+        "samples": 7,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 3648,
+        "samples": 5,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 3660,
+        "samples": 5,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 3677,
+        "samples": 4,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 3680,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 3682,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 3685,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 3785,
+        "samples": 21,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 3834,
+        "samples": 6,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 3851,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 3853,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 3859,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 3861,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 3871,
+        "samples": 12,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 3905,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 3912,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 3915,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 4003,
+        "samples": 2,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 4012,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 4014,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 4276,
+        "samples": 47,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 4375,
+        "samples": 8,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 4394,
+        "samples": 7,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 4423,
+        "samples": 5,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 4436,
+        "samples": 4,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 4448,
+        "samples": 3,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 4450,
+        "samples": 2,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 4454,
+        "samples": 2,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 4456,
+        "samples": 2,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 4461,
+        "samples": 2,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 4466,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 4545,
+        "samples": 16,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 4596,
+        "samples": 4,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 4616,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 4627,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 4652,
+        "samples": 11,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 4682,
+        "samples": 3,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 4684,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 4688,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 4693,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 4701,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 4832,
+        "samples": 2,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 4841,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 4991,
+        "samples": 35,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5068,
+        "samples": 4,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5086,
+        "samples": 4,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5103,
+        "samples": 3,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5113,
+        "samples": 2,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5115,
+        "samples": 2,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5126,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5137,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5142,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5184,
+        "samples": 8,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5216,
+        "samples": 3,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5228,
+        "samples": 3,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5263,
+        "samples": 4,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5275,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5318,
+        "samples": 3,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5329,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5476,
+        "samples": 21,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5524,
+        "samples": 10,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5551,
+        "samples": 2,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5558,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5565,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5567,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5574,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5579,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5637,
+        "samples": 6,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5652,
+        "samples": 3,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5660,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5675,
+        "samples": 4,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5688,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5699,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      },
+      {
+        "line": 5787,
+        "samples": 1,
+        "symbol": "World.assemble(layout:positions:substepStart:inertialTarget:h:external:friction:includeDrag:connectionTargetTime:energyOnly:preparedFrozenDamping:assemblyCohort:)"
+      }
+    ],
+    "global_material": [
+      {
+        "line": 269,
+        "samples": 36,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 286,
+        "samples": 18,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 313,
+        "samples": 15,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 331,
+        "samples": 14,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 335,
+        "samples": 12,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 350,
+        "samples": 11,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 357,
+        "samples": 11,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 360,
+        "samples": 8,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 363,
+        "samples": 8,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 368,
+        "samples": 8,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 376,
+        "samples": 5,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 379,
+        "samples": 3,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 382,
+        "samples": 3,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 391,
+        "samples": 3,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 395,
+        "samples": 3,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 399,
+        "samples": 3,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 404,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 406,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 409,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 411,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 415,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 417,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 419,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 423,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 425,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 427,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 429,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 431,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 433,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 437,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 443,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 445,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 447,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 449,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 452,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 454,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 456,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 458,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 460,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 462,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 464,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 466,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 468,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 470,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 472,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 474,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 477,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 479,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 482,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 484,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 486,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 488,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 490,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 492,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 495,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 498,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 500,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 502,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 504,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 506,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 508,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 511,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 513,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 515,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 517,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 520,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 522,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 528,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 530,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1215,
+        "samples": 9,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1223,
+        "samples": 5,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1235,
+        "samples": 4,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1249,
+        "samples": 4,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1253,
+        "samples": 3,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1262,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1264,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1266,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1269,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1271,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1273,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1276,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1279,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1281,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1292,
+        "samples": 3,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1302,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1305,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1309,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1311,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1313,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1315,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1317,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1319,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1325,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1327,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1330,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1667,
+        "samples": 15,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1678,
+        "samples": 9,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1690,
+        "samples": 8,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1705,
+        "samples": 5,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1711,
+        "samples": 5,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1725,
+        "samples": 4,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1729,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1732,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1734,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1736,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1739,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1743,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1745,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1747,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1749,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1751,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1753,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1756,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1759,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1762,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1764,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1766,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1768,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1770,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1773,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1775,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1777,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1781,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1794,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1799,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1801,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1803,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1805,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1807,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1818,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1820,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1822,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1824,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1887,
+        "samples": 3,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1896,
+        "samples": 3,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1899,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1901,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1903,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1905,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1907,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1909,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1911,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1914,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1917,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1919,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1921,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1923,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1925,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1927,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1929,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1935,
+        "samples": 4,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1940,
+        "samples": 3,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1945,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1949,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1954,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 1957,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 2066,
+        "samples": 3,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 2070,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 2078,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 2080,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 2082,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 2088,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 2090,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 2093,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 2095,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 2097,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 2099,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 2254,
+        "samples": 3,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3509,
+        "samples": 14,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3513,
+        "samples": 8,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3528,
+        "samples": 6,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3532,
+        "samples": 5,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3545,
+        "samples": 4,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3554,
+        "samples": 3,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3557,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3560,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3563,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3567,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3569,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3572,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3576,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3578,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3580,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3582,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3584,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3586,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3588,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3590,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3593,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3596,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3599,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3601,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3604,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3606,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3609,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3612,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3614,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3620,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3624,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3628,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3633,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3635,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3789,
+        "samples": 3,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3797,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3800,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3806,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3809,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3811,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3817,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3819,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3821,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3824,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3826,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3835,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3841,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3843,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3846,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3848,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3875,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3877,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3879,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3883,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3885,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3891,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3894,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3896,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3898,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3900,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 3902,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4007,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4009,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4280,
+        "samples": 5,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4290,
+        "samples": 5,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4307,
+        "samples": 4,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4312,
+        "samples": 4,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4316,
+        "samples": 4,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4320,
+        "samples": 4,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4327,
+        "samples": 3,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4330,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4333,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4341,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4343,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4346,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4348,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4350,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4353,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4356,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4358,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4360,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4363,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4365,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4367,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4369,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4395,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4397,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4399,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4404,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4406,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4418,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4549,
+        "samples": 3,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4564,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4577,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4579,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4582,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4585,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4589,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4591,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4594,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4597,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4609,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4611,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4613,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4656,
+        "samples": 3,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4666,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4669,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4671,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4673,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4676,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4678,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4680,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4836,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4838,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 4995,
+        "samples": 5,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5012,
+        "samples": 5,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5017,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5020,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5023,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5030,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5033,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5035,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5037,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5039,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5041,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5045,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5047,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5049,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5052,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5055,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5057,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5059,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5061,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5063,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5069,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5077,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5080,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5188,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5190,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5192,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5195,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5197,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5208,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5210,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5217,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5222,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5226,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5267,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5269,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5271,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5273,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5322,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5324,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5326,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5480,
+        "samples": 3,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5483,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5489,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5491,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5493,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5495,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5497,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5501,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5503,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5505,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5508,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5513,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5515,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5518,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5520,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5525,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5528,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5531,
+        "samples": 2,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5538,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5544,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5546,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5548,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5641,
+        "samples": 3,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5644,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5646,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5650,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5653,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5655,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5657,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5679,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5681,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5683,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5685,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      },
+      {
+        "line": 5791,
+        "samples": 1,
+        "symbol": "Kernel.makeGlobalEnergySystem(positions:inertialTarget:substepStart:h:dofByParticle:dofCount:areaCoupling:selfContact:selfContactKappas:shapeEnergy:includeDrag:energyOnly:preparedFrozenDamping:)"
+      }
+    ],
+    "boundary_contact": [
+      {
+        "line": 270,
+        "samples": 33,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 276,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 278,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 284,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 1216,
+        "samples": 8,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 1221,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 1306,
+        "samples": 2,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 1668,
+        "samples": 14,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 1674,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 1825,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 1867,
+        "samples": 2,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 1897,
+        "samples": 3,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 1936,
+        "samples": 4,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 2067,
+        "samples": 3,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 2130,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 2134,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 2255,
+        "samples": 3,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 2260,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 2832,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 2931,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 2933,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 2935,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 2954,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 2964,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 3079,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 3083,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 3510,
+        "samples": 14,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 3662,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 3664,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 3666,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 3672,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 3674,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 3807,
+        "samples": 2,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 3849,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 3903,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 3917,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 4010,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 4321,
+        "samples": 3,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 4325,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 4425,
+        "samples": 2,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 4427,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 4429,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 4458,
+        "samples": 2,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 4586,
+        "samples": 2,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 4614,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 4629,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 4695,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 4839,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 4843,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 5013,
+        "samples": 5,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 5106,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 5117,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 5123,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 5277,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 5327,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 5331,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 5481,
+        "samples": 3,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 5549,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 5553,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 5555,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 5642,
+        "samples": 3,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 5658,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 5686,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      },
+      {
+        "line": 5792,
+        "samples": 1,
+        "symbol": "specialized static BoundaryIntegratedContact.evaluate(positions:sources:kappas:target:dofByParticle:dofCount:energyOnly:distanceScreening:)"
+      }
+    ],
+    "linear_solve": [
+      {
+        "line": 1019,
+        "samples": 38,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 1084,
+        "samples": 12,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 1108,
+        "samples": 11,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 1109,
+        "samples": 5,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 1110,
+        "samples": 4,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 1111,
+        "samples": 2,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 1114,
+        "samples": 2,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 1115,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 1117,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 1119,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 1121,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 1125,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 1126,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 1129,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 1472,
+        "samples": 92,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 1573,
+        "samples": 51,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 1634,
+        "samples": 31,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 1635,
+        "samples": 8,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 1636,
+        "samples": 7,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 1640,
+        "samples": 7,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 1641,
+        "samples": 5,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 1644,
+        "samples": 5,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 1650,
+        "samples": 3,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 1653,
+        "samples": 3,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 1654,
+        "samples": 2,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 1656,
+        "samples": 2,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 1659,
+        "samples": 2,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 1660,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 2142,
+        "samples": 6,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 2160,
+        "samples": 3,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 2162,
+        "samples": 2,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 2163,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 2165,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 2167,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 3310,
+        "samples": 89,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 3396,
+        "samples": 51,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 3468,
+        "samples": 17,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 3469,
+        "samples": 9,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 3470,
+        "samples": 8,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 3474,
+        "samples": 7,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 3484,
+        "samples": 6,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 3488,
+        "samples": 4,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 3489,
+        "samples": 4,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 3490,
+        "samples": 3,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 3493,
+        "samples": 3,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 3496,
+        "samples": 3,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 3497,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 3499,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 3503,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4042,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4044,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4109,
+        "samples": 81,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4192,
+        "samples": 29,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4237,
+        "samples": 17,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4238,
+        "samples": 7,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4241,
+        "samples": 7,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4242,
+        "samples": 6,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4243,
+        "samples": 5,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4247,
+        "samples": 3,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4248,
+        "samples": 3,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4255,
+        "samples": 2,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4258,
+        "samples": 2,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4259,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4261,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4271,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4272,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4273,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4274,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4708,
+        "samples": 4,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4724,
+        "samples": 3,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4733,
+        "samples": 2,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4734,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4736,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4738,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4739,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4879,
+        "samples": 35,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4932,
+        "samples": 25,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4967,
+        "samples": 13,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4968,
+        "samples": 4,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4969,
+        "samples": 3,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4972,
+        "samples": 3,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4973,
+        "samples": 2,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4976,
+        "samples": 2,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4978,
+        "samples": 2,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4987,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 4988,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 5384,
+        "samples": 24,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 5431,
+        "samples": 15,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 5460,
+        "samples": 12,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 5461,
+        "samples": 3,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 5462,
+        "samples": 2,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 5465,
+        "samples": 2,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 5467,
+        "samples": 2,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 5469,
+        "samples": 2,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 5470,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 5472,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 5473,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 5474,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 5728,
+        "samples": 3,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 5741,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      },
+      {
+        "line": 5742,
+        "samples": 1,
+        "symbol": "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)"
+      }
+    ],
+    "ccd_broadphase": [
+      {
+        "line": 1135,
+        "samples": 12,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 1142,
+        "samples": 3,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 1151,
+        "samples": 2,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 1152,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 1156,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 1162,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 1163,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 1164,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 1165,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 1166,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 1167,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 1210,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2006,
+        "samples": 6,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2011,
+        "samples": 3,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2018,
+        "samples": 2,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2025,
+        "samples": 2,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2026,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2027,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2028,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2029,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2032,
+        "samples": 3,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2035,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2038,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2042,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2043,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2293,
+        "samples": 27,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2303,
+        "samples": 8,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2311,
+        "samples": 4,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2312,
+        "samples": 3,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2313,
+        "samples": 2,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2326,
+        "samples": 2,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2327,
+        "samples": 2,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2328,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2332,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2333,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2338,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2343,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2344,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2345,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2346,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2348,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2349,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2350,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2351,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2352,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2384,
+        "samples": 14,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2390,
+        "samples": 6,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2396,
+        "samples": 2,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2403,
+        "samples": 2,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2404,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2409,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2411,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2412,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2413,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2606,
+        "samples": 2,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2609,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2611,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2618,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 2620,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 3721,
+        "samples": 5,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 3727,
+        "samples": 3,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 3733,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 3735,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 3739,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 3740,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 3741,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 3742,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 3743,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 3750,
+        "samples": 3,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 3753,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 4470,
+        "samples": 4,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 4473,
+        "samples": 3,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 4485,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 4487,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 4488,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 4489,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 4490,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 4491,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 4493,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 4526,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 4529,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 5146,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 5150,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 5152,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 5153,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 5154,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 5158,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 5159,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 5177,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 5178,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 5180,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 5586,
+        "samples": 2,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 5592,
+        "samples": 2,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 5595,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 5597,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 5598,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 5599,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 5600,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 5602,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 5611,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      },
+      {
+        "line": 5613,
+        "samples": 1,
+        "symbol": "specialized static BoundaryCCD.broadPhasePairs(positions:displacements:edges:)"
+      }
+    ],
+    "compression": [
+      {
+        "line": 352,
+        "samples": 2,
+        "symbol": "TriangleShapeConstraint.compressionResistantEvaluation(positions:metric:)"
+      },
+      {
+        "line": 353,
+        "samples": 2,
+        "symbol": "TriangleShapeConstraint.compressionResistantEvaluation(positions:metric:)"
+      },
+      {
+        "line": 355,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.compressionResistantEvaluation(positions:metric:)"
+      },
+      {
+        "line": 356,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.compressionResistantEvaluation(positions:metric:)"
+      },
+      {
+        "line": 1283,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.compressionResistantEvaluation(positions:metric:)"
+      },
+      {
+        "line": 1335,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.compressionResistantEvaluation(positions:metric:)"
+      },
+      {
+        "line": 1783,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.compressionResistantEvaluation(positions:metric:)"
+      },
+      {
+        "line": 1802,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.compressionResistantEvaluation(positions:metric:)"
+      },
+      {
+        "line": 1904,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.compressionResistantEvaluation(positions:metric:)"
+      },
+      {
+        "line": 1941,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.compressionResistantEvaluation(positions:metric:)"
+      },
+      {
+        "line": 1943,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.compressionResistantEvaluation(positions:metric:)"
+      },
+      {
+        "line": 1944,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.compressionResistantEvaluation(positions:metric:)"
+      },
+      {
+        "line": 3565,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.compressionResistantEvaluation(positions:metric:)"
+      },
+      {
+        "line": 3622,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.compressionResistantEvaluation(positions:metric:)"
+      },
+      {
+        "line": 4313,
+        "samples": 2,
+        "symbol": "TriangleShapeConstraint.compressionResistantEvaluation(positions:metric:)"
+      },
+      {
+        "line": 4315,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.compressionResistantEvaluation(positions:metric:)"
+      },
+      {
+        "line": 4668,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.compressionResistantEvaluation(positions:metric:)"
+      },
+      {
+        "line": 5018,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.compressionResistantEvaluation(positions:metric:)"
+      },
+      {
+        "line": 5019,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.compressionResistantEvaluation(positions:metric:)"
+      },
+      {
+        "line": 5032,
+        "samples": 2,
+        "symbol": "TriangleShapeConstraint.compressionResistantEvaluation(positions:metric:)"
+      },
+      {
+        "line": 5494,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.compressionResistantEvaluation(positions:metric:)"
+      },
+      {
+        "line": 5523,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.compressionResistantEvaluation(positions:metric:)"
+      },
+      {
+        "line": 5527,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.compressionResistantEvaluation(positions:metric:)"
+      }
+    ],
+    "frozen_strain": [
+      {
+        "line": 369,
+        "samples": 2,
+        "symbol": "TriangleShapeConstraint.frozenStrainRateComponents(start:positions:metric:)"
+      },
+      {
+        "line": 372,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.frozenStrainRateComponents(start:positions:metric:)"
+      },
+      {
+        "line": 373,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.frozenStrainRateComponents(start:positions:metric:)"
+      },
+      {
+        "line": 374,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.frozenStrainRateComponents(start:positions:metric:)"
+      },
+      {
+        "line": 375,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.frozenStrainRateComponents(start:positions:metric:)"
+      },
+      {
+        "line": 1280,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.frozenStrainRateComponents(start:positions:metric:)"
+      },
+      {
+        "line": 1304,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.frozenStrainRateComponents(start:positions:metric:)"
+      },
+      {
+        "line": 4008,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.frozenStrainRateComponents(start:positions:metric:)"
+      },
+      {
+        "line": 4581,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.frozenStrainRateComponents(start:positions:metric:)"
+      },
+      {
+        "line": 5342,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.frozenStrainRateComponents(start:positions:metric:)"
+      },
+      {
+        "line": 5519,
+        "samples": 1,
+        "symbol": "TriangleShapeConstraint.frozenStrainRateComponents(start:positions:metric:)"
+      }
+    ]
+  }
+}

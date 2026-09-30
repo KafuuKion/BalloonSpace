@@ -1,0 +1,204 @@
+{
+  "results": [
+    {
+      "scenario": "signed-zero-drag-valid",
+      "modes": [
+        {
+          "mode": "reference",
+          "exit_code": 0,
+          "contract_valid": true,
+          "log": "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/trap-contract-executed/signed-zero-drag-valid-reference.log"
+        },
+        {
+          "mode": "buffered",
+          "exit_code": 0,
+          "contract_valid": true,
+          "log": "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/trap-contract-executed/signed-zero-drag-valid-buffered.log"
+        }
+      ],
+      "both_modes_contract_valid": true
+    },
+    {
+      "scenario": "nonzero-drag-no-slots",
+      "modes": [
+        {
+          "mode": "reference",
+          "exit_code": -5,
+          "contract_valid": true,
+          "log": "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/trap-contract-executed/nonzero-drag-no-slots-reference.log"
+        },
+        {
+          "mode": "buffered",
+          "exit_code": -5,
+          "contract_valid": true,
+          "log": "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/trap-contract-executed/nonzero-drag-no-slots-buffered.log"
+        }
+      ],
+      "both_modes_contract_valid": true
+    },
+    {
+      "scenario": "nan-drag-no-slots",
+      "modes": [
+        {
+          "mode": "reference",
+          "exit_code": -5,
+          "contract_valid": true,
+          "log": "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/trap-contract-executed/nan-drag-no-slots-reference.log"
+        },
+        {
+          "mode": "buffered",
+          "exit_code": -5,
+          "contract_valid": true,
+          "log": "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/trap-contract-executed/nan-drag-no-slots-buffered.log"
+        }
+      ],
+      "both_modes_contract_valid": true
+    },
+    {
+      "scenario": "negative-diagonal-slot",
+      "modes": [
+        {
+          "mode": "reference",
+          "exit_code": -5,
+          "contract_valid": true,
+          "log": "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/trap-contract-executed/negative-diagonal-slot-reference.log"
+        },
+        {
+          "mode": "buffered",
+          "exit_code": -5,
+          "contract_valid": true,
+          "log": "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/trap-contract-executed/negative-diagonal-slot-buffered.log"
+        }
+      ],
+      "both_modes_contract_valid": true
+    },
+    {
+      "scenario": "upper-diagonal-slot",
+      "modes": [
+        {
+          "mode": "reference",
+          "exit_code": -5,
+          "contract_valid": true,
+          "log": "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/trap-contract-executed/upper-diagonal-slot-reference.log"
+        },
+        {
+          "mode": "buffered",
+          "exit_code": -5,
+          "contract_valid": true,
+          "log": "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/trap-contract-executed/upper-diagonal-slot-buffered.log"
+        }
+      ],
+      "both_modes_contract_valid": true
+    },
+    {
+      "scenario": "invalid-drag-slot",
+      "modes": [
+        {
+          "mode": "reference",
+          "exit_code": -5,
+          "contract_valid": true,
+          "log": "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/trap-contract-executed/invalid-drag-slot-reference.log"
+        },
+        {
+          "mode": "buffered",
+          "exit_code": -5,
+          "contract_valid": true,
+          "log": "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/trap-contract-executed/invalid-drag-slot-buffered.log"
+        }
+      ],
+      "both_modes_contract_valid": true
+    },
+    {
+      "scenario": "short-diagonal-source",
+      "modes": [
+        {
+          "mode": "reference",
+          "exit_code": -5,
+          "contract_valid": true,
+          "log": "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/trap-contract-executed/short-diagonal-source-reference.log"
+        },
+        {
+          "mode": "buffered",
+          "exit_code": -5,
+          "contract_valid": true,
+          "log": "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/trap-contract-executed/short-diagonal-source-buffered.log"
+        }
+      ],
+      "both_modes_contract_valid": true
+    },
+    {
+      "scenario": "empty-values",
+      "modes": [
+        {
+          "mode": "reference",
+          "exit_code": -5,
+          "contract_valid": true,
+          "log": "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/trap-contract-executed/empty-values-reference.log"
+        },
+        {
+          "mode": "buffered",
+          "exit_code": -5,
+          "contract_valid": true,
+          "log": "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/trap-contract-executed/empty-values-buffered.log"
+        }
+      ],
+      "both_modes_contract_valid": true
+    },
+    {
+      "scenario": "short-material-slots",
+      "modes": [
+        {
+          "mode": "reference",
+          "exit_code": -5,
+          "contract_valid": true,
+          "log": "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/trap-contract-executed/short-material-slots-reference.log"
+        },
+        {
+          "mode": "buffered",
+          "exit_code": -5,
+          "contract_valid": true,
+          "log": "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/trap-contract-executed/short-material-slots-buffered.log"
+        }
+      ],
+      "both_modes_contract_valid": true
+    },
+    {
+      "scenario": "bad-material-target",
+      "modes": [
+        {
+          "mode": "reference",
+          "exit_code": -5,
+          "contract_valid": true,
+          "log": "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/trap-contract-executed/bad-material-target-reference.log"
+        },
+        {
+          "mode": "buffered",
+          "exit_code": -5,
+          "contract_valid": true,
+          "log": "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/trap-contract-executed/bad-material-target-buffered.log"
+        }
+      ],
+      "both_modes_contract_valid": true
+    },
+    {
+      "scenario": "invalid-row-pattern-index",
+      "modes": [
+        {
+          "mode": "reference",
+          "exit_code": -5,
+          "contract_valid": true,
+          "log": "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/trap-contract-executed/invalid-row-pattern-index-reference.log"
+        },
+        {
+          "mode": "buffered",
+          "exit_code": -5,
+          "contract_valid": true,
+          "log": "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/trap-contract-executed/invalid-row-pattern-index-buffered.log"
+        }
+      ],
+      "both_modes_contract_valid": true
+    }
+  ],
+  "compiled": true,
+  "tests_run": true
+}

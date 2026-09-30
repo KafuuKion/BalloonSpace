@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "swiftc",
+    "-swift-version",
+    "6",
+    "-O",
+    "-whole-module-optimization",
+    "-num-threads",
+    "4",
+    "-framework",
+    "Accelerate",
+    "-module-cache-path",
+    "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/trap-contract-executed/module-cache",
+    "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/harness/standalone-sources/Kernel.swift",
+    "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/harness/standalone-sources/PortableSparseCholesky.swift",
+    "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/harness/standalone-sources/P3ContactMath.swift",
+    "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/harness/standalone-sources/P3GasMediumMath.swift",
+    "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/harness/standalone-sources/P3RetreatController.swift",
+    "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/harness/standalone-sources/BoundedIslandExecutor.swift",
+    "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/harness/standalone-sources/WorldGas.swift",
+    "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/harness/standalone-sources/World.swift",
+    "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/harness/standalone-sources/probe/AssetAdapter.swift",
+    "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/harness/standalone-sources/probe/Metrics.swift",
+    "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/harness/standalone-sources/candidate-local-inflation/CandidateLocalInflationAdapter.swift",
+    "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/harness/standalone-sources/candidate-shared-inflation-reference/SharedInflationAdapter.swift",
+    "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/harness/standalone-sources/TrapProbe.swift",
+    "-o",
+    "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/trap-contract-executed/trap-probe"
+  ],
+  "timeout_s": 300,
+  "runner_sha256": "290e486470d7d47e2f21324e2d096d12dd941ac87074591a73464bd1d202ab82"
+}

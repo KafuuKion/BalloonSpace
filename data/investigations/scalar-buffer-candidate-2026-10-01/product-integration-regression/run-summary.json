@@ -1,0 +1,51 @@
+{
+  "head": "cf1e2e4acfeefb8593e61ad5a50b08eabada7002",
+  "started_at_utc": "2026-09-30T23:01:02.982600+00:00",
+  "runner_sha256": "9d2cd9c15e646ddddf150fc5f5793633f002c05a835861dae5916ebc8b7013cf",
+  "requested_environment": {
+    "BALLOON_SLOW_TESTS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "BALLOON_FRAME_CADENCE_DIAGNOSTICS": null,
+    "BALLOON_SCHUR_TRAJECTORY": null,
+    "BALLOON_COHORT_TRAJECTORY": null,
+    "BALLOON_SCHUR_FOURMESH_600": null,
+    "BALLOON_COHORT_NIL_BENCH": "exclusive benchmark stage only",
+    "BALLOON_EDGE_CACHE_BENCH": null,
+    "BALLOON_EDGE_CACHE_TRAJECTORY": null,
+    "BALLOON_SCHUR_FOURMESH_OUTPUT": "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/product-integration-regression/schur-fourmesh-data",
+    "BALLOON_TEST_REVISION": "cf1e2e4acfeefb8593e61ad5a50b08eabada7002"
+  },
+  "stages": [
+    {
+      "name": "build",
+      "argv": [
+        "swift",
+        "build",
+        "-c",
+        "release",
+        "--build-tests",
+        "--jobs",
+        "4",
+        "-Xswiftc",
+        "-enable-testing",
+        "--disable-sandbox"
+      ],
+      "started_at_utc": "2026-09-30T23:01:02.995295+00:00",
+      "environment_overrides": {
+        "BALLOON_COHORT_NIL_BENCH": null,
+        "BALLOON_SPARSE_BUFFER_NIL_BENCH": null,
+        "BALLOON_SPARSE_BUFFER_TRAJECTORY": null,
+        "BALLOON_WORLD2_SPARSE_BASE_BUFFER": null,
+        "VECLIB_MAXIMUM_THREADS": "1"
+      },
+      "timeout_s": 300,
+      "exit_code": 1,
+      "finished_at_utc": "2026-09-30T23:01:03.922377+00:00",
+      "wall_s": 0.9270847090010648
+    }
+  ],
+  "finished_at_utc": "2026-09-30T23:01:03.938849+00:00",
+  "source_drift": false,
+  "head_drift": false,
+  "passed": false
+}

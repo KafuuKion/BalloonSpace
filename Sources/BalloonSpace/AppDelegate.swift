@@ -64,6 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Cached at startup (before IPC) or released-world reconstruction (under lock). Legacy diagnostics use nil.
     private var world2ConfiguredIslandParallelism: Int?
     private var world2ConfiguredCohortAssemblyParallelism: Bool?
+    private var world2ConfiguredSparseBaseValuesBuffered: Bool?
     /// Physics-thread writer. An unsupported command, snapshot, or archive ends this experimental authority for the run.
     private var world2AuthoritativeActive = false
     /// Explicit experiment starts from two fresh balloons and never reads or writes the user's saved world.
@@ -762,6 +763,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             world2BackendCandidate = nil
             world2ConfiguredIslandParallelism = nil
             world2ConfiguredCohortAssemblyParallelism = nil
+            world2ConfiguredSparseBaseValuesBuffered = nil
             world2AuthoritativeActive = false
             world2StartupConnectionsInArchive = false
             world2FailureReason = nil
@@ -789,6 +791,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             ? world2BackendCandidate?.configuredIslandParallelism : nil
         world2ConfiguredCohortAssemblyParallelism = authorityRequested
             ? world2BackendCandidate?.configuredCohortAssemblyParallelism : nil
+        world2ConfiguredSparseBaseValuesBuffered = authorityRequested
+            ? world2BackendCandidate?.configuredSparseBaseValuesBuffered : nil
         world2FailureReason = world2BackendCandidate?.fallbackReason
         if let reason = world2FailureReason { NSLog("World2 candidate stopped: %@", reason) }
         world2AuthoritativeActive = authorityRequested && canRestore && world2BackendCandidate?.fallbackReason == nil
@@ -2702,17 +2706,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 statusMetricsItem?.title ?? appMetricsItem?.title)
     }
 
-    func world2DiagnosticState() -> (authority: String, isolatedPreview: Bool, failure: String?, islandParallelism: Int?, cohortAssemblyParallelism: Bool?) {
+    func world2DiagnosticState() -> (authority: String, isolatedPreview: Bool, failure: String?, islandParallelism: Int?, cohortAssemblyParallelism: Bool?, sparseBaseValuesBuffered: Bool?) {
         lock.lock()
         let published = latestWorld2Archive != nil
         let stalled = world2AuthorityStalled
         let failure = world2FailureReason
         let islandParallelism = world2ConfiguredIslandParallelism
         let cohortAssemblyParallelism = world2ConfiguredCohortAssemblyParallelism
+        let sparseBaseValuesBuffered = world2ConfiguredSparseBaseValuesBuffered
         lock.unlock()
         let requested = world2AuthorityRequested
         let state = !requested ? "not-requested" : stalled ? "stalled" : published ? "published" : "not-published"
-        return (state, world2IsolatedPreview, failure, islandParallelism, cohortAssemblyParallelism)
+        return (state, world2IsolatedPreview, failure, islandParallelism, cohortAssemblyParallelism, sparseBaseValuesBuffered)
     }
 
     var performanceCPUPercent: Double { performance.cpuPercent }

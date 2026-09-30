@@ -1,0 +1,25 @@
+{
+  "status": "prospective bounded controls; not executed",
+  "controls": [
+    {
+      "id": "buffer-material-offset",
+      "patch": "buffer-material-offset.diff",
+      "patch_sha256": "cf6bab1f43075e8d99fdf3e050b245e745a1fc4de28840801b7abf704900b552",
+      "target_test": "SparseBaseValueBufferTests.testHelperOrderedBitsIncludingDuplicateSlotsSignedZeroNaNPayloadAndExtremeValues",
+      "meaning": "Alter only the activated buffered material accumulation; the untouched Array reference must detect bitwise value drift.",
+      "dry_run_exit_code": 0,
+      "compiled": false,
+      "executed": false
+    },
+    {
+      "id": "world-buffer-flag-dropped",
+      "patch": "world-buffer-flag-dropped.diff",
+      "patch_sha256": "cd47a1b97684769c4b7ac6c0fdf126cb9bfabca986c777017eafd6f754fb007b",
+      "target_test": "SparseBufferWorldActivationTests.testActualWorldSparseSolveUsesRequestedModeWithCohortOn",
+      "meaning": "Keep World config true but forward false to both actual sparse solve call sites; observed actual mode gate must fail.",
+      "dry_run_exit_code": 0,
+      "compiled": false,
+      "executed": false
+    }
+  ]
+}

@@ -416,6 +416,10 @@ struct WorldConfiguration {
     /// Maximum simultaneous independent island solves (1...8). One keeps the serial reference path.
     /// Actual workers are also bounded by active CPUs and pending islands; a connected island remains one solve.
     var islandParallelism: Int = 1
+    // Internal same-executable arithmetic candidate; retained Array reference remains the default.
+    var sparseBaseValuesBuffered = false
+    // Test-only observation of actual base assembly mode and fold/retry mode; nil in performance arms.
+    var sparseBaseValuesObserver: (@Sendable (Bool, Bool) -> Void)? = nil
     /// Internal experiment; no product UI. Dedicated helpers supplement fewer than four pending coordinators.
     var cohortAssemblyParallelism = false
     var cohortScheduleObserver: (@Sendable ([Int], [Int]) -> Void)? = nil
@@ -1074,16 +1078,19 @@ enum WorldConnectionMath {
     /// Exact KKT Schur solve: equality rows have zero inverse stiffness in the small Schur block. The Kernel performs
     /// one K0 factorization for the gradient, ordinary low-rank rows and all equality Jacobians together.
     static func solveConstrained(system: GlobalEnergySystem, pattern: inout GlobalSparsePattern,
-                                 equalities: [Equality], residualCheck: Bool) -> SparseSolveResult? {
+                                 equalities: [Equality], residualCheck: Bool,
+                                 bufferedBaseValues: Bool = false, baseValuesObserver: ((Bool, Bool) -> Void)? = nil) -> SparseSolveResult? {
         if equalities.isEmpty {
-            return Kernel.solveSparsePositiveDefinite(system: system, pattern: &pattern, residualCheck: residualCheck)
+            return Kernel.solveSparsePositiveDefinite(system: system, pattern: &pattern, residualCheck: residualCheck,
+                bufferedBaseValues: bufferedBaseValues, baseValuesObserver: baseValuesObserver)
         }
         var constrained = system
         constrained.lowRankRows.append(contentsOf: equalities.map {
             GlobalLowRankRow(firstDerivative: 0.0, secondDerivative: 0.0, jacobian: $0.jacobian,
                              equalityResidual: $0.residual)
         })
-        return Kernel.solveSparsePositiveDefinite(system: constrained, pattern: &pattern, residualCheck: residualCheck)
+        return Kernel.solveSparsePositiveDefinite(system: constrained, pattern: &pattern, residualCheck: residualCheck,
+                bufferedBaseValues: bufferedBaseValues, baseValuesObserver: baseValuesObserver)
     }
 
     static func constraintMultipliers(gradient: [Double], equalities: [Equality]) -> [Double]? {
@@ -3659,7 +3666,9 @@ struct World {
                 break
             }
             guard let linear = WorldConnectionMath.solveConstrained(system: system, pattern: &pattern,
-                                                                    equalities: bindRows, residualCheck: diagnostics.linearResidual) else {
+                                                                    equalities: bindRows, residualCheck: diagnostics.linearResidual,
+                                                                    bufferedBaseValues: configuration.sparseBaseValuesBuffered,
+                                                                    baseValuesObserver: configuration.sparseBaseValuesObserver) else {
                 correctionRatios.append(.nan)
                 maximumCorrectionByBody.append([])
                 outerDiagnostics.append(diagnostic(after: system.energy, scale: 0.0, residual: .infinity, relative: .infinity))
@@ -8041,7 +8050,9 @@ extension World {
                     firstDerivative: predictedSlope, secondDerivative: 2.0 * scale / row.epsilon, jacobian: frame.jacobian
                 ))
             }
-            guard let linear = Kernel.solveSparsePositiveDefinite(system: model, pattern: &pattern, residualCheck: false) else {
+            guard let linear = Kernel.solveSparsePositiveDefinite(system: model, pattern: &pattern, residualCheck: false,
+                bufferedBaseValues: configuration.sparseBaseValuesBuffered,
+                baseValuesObserver: configuration.sparseBaseValuesObserver) else {
                 return (exact, 0)
             }
             solution = linear.solution

@@ -1,0 +1,15 @@
+{
+  "harness/standalone-sources/Kernel.swift": "42bc37ce178993266f93168393db91d8ed42a928bd08f02a93be456e6e29bd3c",
+  "harness/standalone-sources/PortableSparseCholesky.swift": "163b6427b935846c76fbf803820a4490f8edbec781b26bd20e8de859d5a968ba",
+  "harness/standalone-sources/P3ContactMath.swift": "afeec191d9a85b9a9aa714814f5e8060b840faf8739df2ead24fb978e469eaf0",
+  "harness/standalone-sources/P3GasMediumMath.swift": "bd34cb6ad6c221bf9746b020db4dcd120fc0895f9768e14f1cf339a3ede863ef",
+  "harness/standalone-sources/P3RetreatController.swift": "b2592350d8a3349840748d4d5550e83fcf8f5a8048d114f3a766214c54dc34f8",
+  "harness/standalone-sources/BoundedIslandExecutor.swift": "f5451de7be0ab9faa6101857a02fe8ee438c06d6e1b773bd9db7d936c09e1c42",
+  "harness/standalone-sources/WorldGas.swift": "e5f270330e2d3a7e90a2e229f603ef829e2d9397bf39b3215f3315221b92027f",
+  "harness/standalone-sources/World.swift": "7d6dfe5f2a4db97a5c37959c5abf67a3e3312e90172047b8653ed825ecb0216e",
+  "harness/standalone-sources/probe/AssetAdapter.swift": "e5ecdc0e0a2ee78d0263aafda1f8f7b0cd1393fa4e5c0937fef0e2ef0f1c1b4c",
+  "harness/standalone-sources/probe/Metrics.swift": "7e47e0cf229f2da709182c80b5136dafb287f5533d88abaaf1729538358c5ff7",
+  "harness/standalone-sources/candidate-local-inflation/CandidateLocalInflationAdapter.swift": "43b6ee9f29183c3866bcca8c6a0c85661c50f5cd120a798a431e0dd5f4b718ab",
+  "harness/standalone-sources/candidate-shared-inflation-reference/SharedInflationAdapter.swift": "cf229b7648c92623c1fc7e7aafcbe6644047690d2b71f8687c6842463f658625",
+  "harness/standalone-sources/TrapProbe.swift": "4c77eb19ad78bfe040a497366c9896a53b781a437042dfe5d1acf8c26fc07c62"
+}

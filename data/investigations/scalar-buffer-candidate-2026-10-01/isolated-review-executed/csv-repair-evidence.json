@@ -1,0 +1,24 @@
+{
+  "source_log": "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/isolated-review-executed/collision600-exclusive.stdout.log",
+  "source_log_sha256": "02c020f6761c52f0ce77fb56e3b90c50c35a4907c8607e1d251a25c6a2814d4f",
+  "repair_count": 1,
+  "description": "Remove the single complete XCTest passed message inserted inside CSV frame 566, then join the unique immediately later numeric continuation to the incomplete CSV prefix.",
+  "prefix_line_number": 571,
+  "prefix_line_verbatim": "sparse-buffer-fourmesh-nil-timing,566,AB,0.006418416662199888,0.005991833Test Case '-[BalloonWorld2Tests.SparseBufferNilObserverBenchmarkTests testFourRealMeshCollisionChainNilObserversWhenRequested]' passed (22.950 seconds).",
+  "removed_complete_xctest_text_verbatim": "Test Case '-[BalloonWorld2Tests.SparseBufferNilObserverBenchmarkTests testFourRealMeshCollisionChainNilObserversWhenRequested]' passed (22.950 seconds).",
+  "continuation_line_number": 578,
+  "continuation_line_verbatim": "335428964,4,4",
+  "reconstructed_row": "sparse-buffer-fourmesh-nil-timing,566,AB,0.006418416662199888,0.005991833335428964,4,4",
+  "reconstructed_fields": [
+    "sparse-buffer-fourmesh-nil-timing",
+    "566",
+    "AB",
+    "0.006418416662199888",
+    "0.005991833335428964",
+    "4",
+    "4"
+  ],
+  "row_566_expected_fields": 7,
+  "original_raw_log_unchanged": true,
+  "all_other_timing_rows_preserved": true
+}

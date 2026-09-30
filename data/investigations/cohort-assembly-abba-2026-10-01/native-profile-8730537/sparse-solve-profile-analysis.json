@@ -1,0 +1,1757 @@
+{
+  "schema": "sparse-solve-profile-analysis-v1",
+  "provenance": {
+    "raw_path": "~/Documents/Dev/BalloonSpace/data/investigations/cohort-assembly-abba-2026-10-01/native-profile-8730537/raw.txt",
+    "raw_sha256": "02b9fe398da224b1ab20495fa330b4cf01b409ba2346a4724724d1325094df71",
+    "raw_bytes": 1250738,
+    "events_sha256": "2ce5abfee5ef607780d980c8a7a2e626126e111b76b53bdb53e08c6025768075",
+    "kernel_path": "~/Documents/Dev/BalloonSpace/Sources/BalloonWorld2/Kernel.swift",
+    "kernel_sha256": "e03d88aa7beff2587ed532d50dcfc4ee9d187e0106a859337e436e26e656f743",
+    "profiled_package_revision": "8730537",
+    "analysis_checkout_head": "cf1e2e4acfeefb8593e61ad5a50b08eabada7002",
+    "kernel_sha_at_profiled_revision": "e03d88aa7beff2587ed532d50dcfc4ee9d187e0106a859337e436e26e656f743",
+    "profile_pid": 12280,
+    "profile_duration_seconds": 3,
+    "sample_interval_ms": 1
+  },
+  "run_integrity": {
+    "cohort_assembly_requested": "1",
+    "ping_reported_cohort_assembly_on": true,
+    "environment": {
+      "BALLOON_FRAME_CADENCE_DIAGNOSTICS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "BALLOON_WORLD2_COHORT_ASSEMBLY": "1"
+    },
+    "collection_success": true,
+    "owned_pid_exit": 0,
+    "restored_input_sha256": {
+      "world": "796e90e78701daddad9533c704ed1eab981fb18ac7db3d8c2808f23451891f51",
+      "settings": "ec65f86735e7d3109b353912f52193c84ce5383216bc9b84854ccab20f32a3c1"
+    },
+    "post_exit_records": {
+      "world": "1576e740172d4b9a712e43c11a58fb848c9a6b3f6ec896b6ef3ec1652822b0dd",
+      "settings": "ec65f86735e7d3109b353912f52193c84ce5383216bc9b84854ccab20f32a3c1"
+    },
+    "profile_collection_exit": 0
+  },
+  "top_of_stack": {
+    "apple_symbol_samples": 199,
+    "leaf_sample_line_sum": 199,
+    "source_line_groups": [
+      {
+        "line": 3742,
+        "samples": 1,
+        "code": "values[pattern.diagonalSlots[dof]] += system.baseDiagonal[dof]",
+        "raw_tree_lines": [
+          4272
+        ]
+      },
+      {
+        "line": 3750,
+        "samples": 3,
+        "code": "for row in system.rows {",
+        "raw_tree_lines": [
+          4258,
+          4738
+        ]
+      },
+      {
+        "line": 3753,
+        "samples": 16,
+        "code": "for first in row.jacobian.indices {",
+        "raw_tree_lines": [
+          1114,
+          1653,
+          3488,
+          4247,
+          4739,
+          4987,
+          5469
+        ]
+      },
+      {
+        "line": 3754,
+        "samples": 3,
+        "code": "let a = row.jacobian[first]",
+        "raw_tree_lines": [
+          3496
+        ]
+      },
+      {
+        "line": 3755,
+        "samples": 28,
+        "code": "for second in 0...first {",
+        "raw_tree_lines": [
+          1109,
+          1640,
+          3489,
+          4241,
+          4972,
+          5472,
+          5741
+        ]
+      },
+      {
+        "line": 3756,
+        "samples": 34,
+        "code": "let b = row.jacobian[second]",
+        "raw_tree_lines": [
+          1110,
+          1635,
+          3469,
+          4242,
+          4968,
+          5461
+        ]
+      },
+      {
+        "line": 3757,
+        "samples": 105,
+        "code": "values[slots[pairIndex]] += row.inverseCompliance * a.value * b.value",
+        "raw_tree_lines": [
+          1108,
+          1634,
+          2162,
+          3468,
+          4237,
+          4733,
+          4967,
+          5460
+        ]
+      },
+      {
+        "line": 3775,
+        "samples": 1,
+        "code": "let unfoldedDiagonal = pattern.diagonalSlots.map { values[$0] }",
+        "raw_tree_lines": [
+          5473
+        ]
+      },
+      {
+        "line": 3791,
+        "samples": 2,
+        "code": "if let slot = existingSlot(row.jacobian[first].dof, row.jacobian[second].dof) {",
+        "raw_tree_lines": [
+          1125,
+          4273
+        ]
+      },
+      {
+        "line": 3895,
+        "samples": 5,
+        "code": "if !solvedColumns.allSatisfy({ $0.allSatisfy(\\.isFinite) }) { return nil }",
+        "raw_tree_lines": [
+          1659,
+          3503,
+          4274,
+          5474
+        ]
+      }
+    ],
+    "compiler_generated_or_unmapped_leaf_samples": 1,
+    "definition": "Top-of-stack sample counts are samples, not function invocation counts or elapsed-wall percentages."
+  },
+  "direct_child_call_tree": {
+    "outermost_solve_frame_count": 101,
+    "outermost_direct_child_rows": [
+      {
+        "parent_raw_line": 1019,
+        "parent_samples": 38,
+        "parent_source_line": 3844,
+        "child_raw_line": 1020,
+        "child_samples": 37,
+        "child_symbol": "SparseFactor(SparseOpaqueSymbolicFactorization, SparseMatrix_Double)",
+        "child_source_line": null,
+        "category": "SparseFactor",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "SparseFactor(SparseOpaqueSymbolicFactorization, SparseMatrix_Double)"
+        ]
+      },
+      {
+        "parent_raw_line": 1019,
+        "parent_samples": 38,
+        "parent_source_line": 3844,
+        "child_raw_line": 1076,
+        "child_samples": 1,
+        "child_symbol": "SparseFactor(SparseOpaqueSymbolicFactorization, SparseMatrix_Double)",
+        "child_source_line": null,
+        "category": "SparseFactor",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "SparseFactor(SparseOpaqueSymbolicFactorization, SparseMatrix_Double)"
+        ]
+      },
+      {
+        "parent_raw_line": 1084,
+        "parent_samples": 12,
+        "parent_source_line": 3844,
+        "child_raw_line": 1085,
+        "child_samples": 12,
+        "child_symbol": "SparseSolve(SparseOpaqueFactorization_Double, DenseMatrix_Double, DenseMatrix_Double)",
+        "child_source_line": null,
+        "category": "SparseSolve",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "SparseSolve(SparseOpaqueFactorization_Double, DenseMatrix_Double, DenseMatrix_Double)"
+        ]
+      },
+      {
+        "parent_raw_line": 1111,
+        "parent_samples": 2,
+        "parent_source_line": null,
+        "child_raw_line": 1112,
+        "child_samples": 1,
+        "child_symbol": "DYLD-STUB$$swift_bridgeObjectRetain",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "DYLD-STUB$$swift_bridgeObjectRetain"
+        ]
+      },
+      {
+        "parent_raw_line": 1111,
+        "parent_samples": 2,
+        "parent_source_line": null,
+        "child_raw_line": 1113,
+        "child_samples": 1,
+        "child_symbol": "swift_retain",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_retain"
+        ]
+      },
+      {
+        "parent_raw_line": 1115,
+        "parent_samples": 1,
+        "parent_source_line": null,
+        "child_raw_line": 1116,
+        "child_samples": 1,
+        "child_symbol": "swift_bridgeObjectRelease",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_bridgeObjectRelease"
+        ]
+      },
+      {
+        "parent_raw_line": 1117,
+        "parent_samples": 1,
+        "parent_source_line": null,
+        "child_raw_line": 1118,
+        "child_samples": 1,
+        "child_symbol": "swift_release",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_release"
+        ]
+      },
+      {
+        "parent_raw_line": 1119,
+        "parent_samples": 1,
+        "parent_source_line": null,
+        "child_raw_line": 1120,
+        "child_samples": 1,
+        "child_symbol": "swift_retain",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_retain"
+        ]
+      },
+      {
+        "parent_raw_line": 1121,
+        "parent_samples": 1,
+        "parent_source_line": null,
+        "child_raw_line": 1122,
+        "child_samples": 1,
+        "child_symbol": "swift::RefCounts<swift::RefCountBitsT<(swift::RefCountInlinedness)1>>::doDecrementSlow<(swift::PerformDeinit)1>(swift::RefCountBitsT<(swift::RefCountInlinedness)1>, unsigned int)",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift::RefCounts<swift::RefCountBitsT<(swift::RefCountInlinedness)1>>::doDecrementSlow<(swift::PerformDeinit)1>(swift::RefCountBitsT<(swift::RefCountInlinedness)1>, unsigned int)"
+        ]
+      },
+      {
+        "parent_raw_line": 1126,
+        "parent_samples": 1,
+        "parent_source_line": 3844,
+        "child_raw_line": 1127,
+        "child_samples": 1,
+        "child_symbol": "_SparseDestroyOpaqueNumeric_Double",
+        "child_source_line": null,
+        "category": "other direct child",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "_SparseDestroyOpaqueNumeric_Double"
+        ]
+      },
+      {
+        "parent_raw_line": 1129,
+        "parent_samples": 1,
+        "parent_source_line": 3844,
+        "child_raw_line": 1130,
+        "child_samples": 1,
+        "child_symbol": "specialized _ArrayBuffer._consumeAndCreateNew()",
+        "child_source_line": null,
+        "category": "Swift Array COW / uniqueness",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "specialized _ArrayBuffer._consumeAndCreateNew()"
+        ]
+      },
+      {
+        "parent_raw_line": 1472,
+        "parent_samples": 92,
+        "parent_source_line": 3844,
+        "child_raw_line": 1473,
+        "child_samples": 91,
+        "child_symbol": "SparseFactor(SparseOpaqueSymbolicFactorization, SparseMatrix_Double)",
+        "child_source_line": null,
+        "category": "SparseFactor",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "SparseFactor(SparseOpaqueSymbolicFactorization, SparseMatrix_Double)"
+        ]
+      },
+      {
+        "parent_raw_line": 1472,
+        "parent_samples": 92,
+        "parent_source_line": 3844,
+        "child_raw_line": 1566,
+        "child_samples": 1,
+        "child_symbol": "SparseFactor(SparseOpaqueSymbolicFactorization, SparseMatrix_Double)",
+        "child_source_line": null,
+        "category": "SparseFactor",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "SparseFactor(SparseOpaqueSymbolicFactorization, SparseMatrix_Double)"
+        ]
+      },
+      {
+        "parent_raw_line": 1573,
+        "parent_samples": 51,
+        "parent_source_line": 3844,
+        "child_raw_line": 1574,
+        "child_samples": 51,
+        "child_symbol": "SparseSolve(SparseOpaqueFactorization_Double, DenseMatrix_Double, DenseMatrix_Double)",
+        "child_source_line": null,
+        "category": "SparseSolve",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "SparseSolve(SparseOpaqueFactorization_Double, DenseMatrix_Double, DenseMatrix_Double)"
+        ]
+      },
+      {
+        "parent_raw_line": 1636,
+        "parent_samples": 7,
+        "parent_source_line": null,
+        "child_raw_line": 1637,
+        "child_samples": 3,
+        "child_symbol": "swift_bridgeObjectRetain",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_bridgeObjectRetain"
+        ]
+      },
+      {
+        "parent_raw_line": 1636,
+        "parent_samples": 7,
+        "parent_source_line": null,
+        "child_raw_line": 1638,
+        "child_samples": 3,
+        "child_symbol": "swift_retain",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_retain"
+        ]
+      },
+      {
+        "parent_raw_line": 1636,
+        "parent_samples": 7,
+        "parent_source_line": null,
+        "child_raw_line": 1639,
+        "child_samples": 1,
+        "child_symbol": "DYLD-STUB$$swift_bridgeObjectRetain",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "DYLD-STUB$$swift_bridgeObjectRetain"
+        ]
+      },
+      {
+        "parent_raw_line": 1641,
+        "parent_samples": 5,
+        "parent_source_line": null,
+        "child_raw_line": 1642,
+        "child_samples": 4,
+        "child_symbol": "swift_retain",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_retain"
+        ]
+      },
+      {
+        "parent_raw_line": 1641,
+        "parent_samples": 5,
+        "parent_source_line": null,
+        "child_raw_line": 1643,
+        "child_samples": 1,
+        "child_symbol": "swift_bridgeObjectRetain",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_bridgeObjectRetain"
+        ]
+      },
+      {
+        "parent_raw_line": 1644,
+        "parent_samples": 5,
+        "parent_source_line": 3896,
+        "child_raw_line": 1645,
+        "child_samples": 4,
+        "child_symbol": "specialized static Kernel.completeSchurSolve(system:solvedColumns:remainingIndices:residualCheck:)",
+        "child_source_line": 3950,
+        "category": "completeSchurSolve",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "specialized static Kernel.completeSchurSolve(system:solvedColumns:remainingIndices:residualCheck:)"
+        ]
+      },
+      {
+        "parent_raw_line": 1644,
+        "parent_samples": 5,
+        "parent_source_line": 3896,
+        "child_raw_line": 1648,
+        "child_samples": 1,
+        "child_symbol": "specialized static Kernel.completeSchurSolve(system:solvedColumns:remainingIndices:residualCheck:)",
+        "child_source_line": 3909,
+        "category": "completeSchurSolve",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "specialized static Kernel.completeSchurSolve(system:solvedColumns:remainingIndices:residualCheck:)"
+        ]
+      },
+      {
+        "parent_raw_line": 1650,
+        "parent_samples": 3,
+        "parent_source_line": null,
+        "child_raw_line": 1651,
+        "child_samples": 2,
+        "child_symbol": "swift_release",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_release"
+        ]
+      },
+      {
+        "parent_raw_line": 1650,
+        "parent_samples": 3,
+        "parent_source_line": null,
+        "child_raw_line": 1652,
+        "child_samples": 1,
+        "child_symbol": "DYLD-STUB$$swift_bridgeObjectRelease",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "DYLD-STUB$$swift_bridgeObjectRelease"
+        ]
+      },
+      {
+        "parent_raw_line": 1654,
+        "parent_samples": 2,
+        "parent_source_line": null,
+        "child_raw_line": 1655,
+        "child_samples": 2,
+        "child_symbol": "DYLD-STUB$$swift_bridgeObjectRelease",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "DYLD-STUB$$swift_bridgeObjectRelease"
+        ]
+      },
+      {
+        "parent_raw_line": 1656,
+        "parent_samples": 2,
+        "parent_source_line": 3836,
+        "child_raw_line": 1657,
+        "child_samples": 2,
+        "child_symbol": "specialized Array.replaceSubrange<A>(_:with:)",
+        "child_source_line": null,
+        "category": "other direct child",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "specialized Array.replaceSubrange<A>(_:with:)"
+        ]
+      },
+      {
+        "parent_raw_line": 1660,
+        "parent_samples": 1,
+        "parent_source_line": 3792,
+        "child_raw_line": 1661,
+        "child_samples": 1,
+        "child_symbol": "specialized _ContiguousArrayBuffer._consumeAndCreateNew(bufferIsUnique:minimumCapacity:growForAppend:)",
+        "child_source_line": null,
+        "category": "Swift Array COW / uniqueness",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "specialized _ContiguousArrayBuffer._consumeAndCreateNew(bufferIsUnique:minimumCapacity:growForAppend:)"
+        ]
+      },
+      {
+        "parent_raw_line": 2142,
+        "parent_samples": 6,
+        "parent_source_line": 3844,
+        "child_raw_line": 2143,
+        "child_samples": 6,
+        "child_symbol": "SparseFactor(SparseOpaqueSymbolicFactorization, SparseMatrix_Double)",
+        "child_source_line": null,
+        "category": "SparseFactor",
+        "raw_stack_context": [
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "specialized World.frictionDirection(system:friction:positions:layout:pattern:exact:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "SparseFactor(SparseOpaqueSymbolicFactorization, SparseMatrix_Double)"
+        ]
+      },
+      {
+        "parent_raw_line": 2160,
+        "parent_samples": 3,
+        "parent_source_line": null,
+        "child_raw_line": 2161,
+        "child_samples": 3,
+        "child_symbol": "swift_release",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "specialized World.frictionDirection(system:friction:positions:layout:pattern:exact:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_release"
+        ]
+      },
+      {
+        "parent_raw_line": 2163,
+        "parent_samples": 1,
+        "parent_source_line": null,
+        "child_raw_line": 2164,
+        "child_samples": 1,
+        "child_symbol": "DYLD-STUB$$swift_bridgeObjectRetain",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "specialized World.frictionDirection(system:friction:positions:layout:pattern:exact:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "DYLD-STUB$$swift_bridgeObjectRetain"
+        ]
+      },
+      {
+        "parent_raw_line": 2165,
+        "parent_samples": 1,
+        "parent_source_line": null,
+        "child_raw_line": 2166,
+        "child_samples": 1,
+        "child_symbol": "DYLD-STUB$$swift_bridgeObjectRetain",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "specialized World.frictionDirection(system:friction:positions:layout:pattern:exact:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "DYLD-STUB$$swift_bridgeObjectRetain"
+        ]
+      },
+      {
+        "parent_raw_line": 2167,
+        "parent_samples": 1,
+        "parent_source_line": 3844,
+        "child_raw_line": 2168,
+        "child_samples": 1,
+        "child_symbol": "SparseSolve(SparseOpaqueFactorization_Double, DenseMatrix_Double, DenseMatrix_Double)",
+        "child_source_line": null,
+        "category": "SparseSolve",
+        "raw_stack_context": [
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "specialized World.frictionDirection(system:friction:positions:layout:pattern:exact:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "SparseSolve(SparseOpaqueFactorization_Double, DenseMatrix_Double, DenseMatrix_Double)"
+        ]
+      },
+      {
+        "parent_raw_line": 3310,
+        "parent_samples": 89,
+        "parent_source_line": 3844,
+        "child_raw_line": 3311,
+        "child_samples": 89,
+        "child_symbol": "SparseFactor(SparseOpaqueSymbolicFactorization, SparseMatrix_Double)",
+        "child_source_line": null,
+        "category": "SparseFactor",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "SparseFactor(SparseOpaqueSymbolicFactorization, SparseMatrix_Double)"
+        ]
+      },
+      {
+        "parent_raw_line": 3396,
+        "parent_samples": 51,
+        "parent_source_line": 3844,
+        "child_raw_line": 3397,
+        "child_samples": 51,
+        "child_symbol": "SparseSolve(SparseOpaqueFactorization_Double, DenseMatrix_Double, DenseMatrix_Double)",
+        "child_source_line": null,
+        "category": "SparseSolve",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "SparseSolve(SparseOpaqueFactorization_Double, DenseMatrix_Double, DenseMatrix_Double)"
+        ]
+      },
+      {
+        "parent_raw_line": 3470,
+        "parent_samples": 8,
+        "parent_source_line": null,
+        "child_raw_line": 3471,
+        "child_samples": 4,
+        "child_symbol": "swift_release",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_release"
+        ]
+      },
+      {
+        "parent_raw_line": 3470,
+        "parent_samples": 8,
+        "parent_source_line": null,
+        "child_raw_line": 3472,
+        "child_samples": 2,
+        "child_symbol": "DYLD-STUB$$swift_bridgeObjectRelease",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "DYLD-STUB$$swift_bridgeObjectRelease"
+        ]
+      },
+      {
+        "parent_raw_line": 3470,
+        "parent_samples": 8,
+        "parent_source_line": null,
+        "child_raw_line": 3473,
+        "child_samples": 2,
+        "child_symbol": "swift_bridgeObjectRelease",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_bridgeObjectRelease"
+        ]
+      },
+      {
+        "parent_raw_line": 3474,
+        "parent_samples": 7,
+        "parent_source_line": 3896,
+        "child_raw_line": 3475,
+        "child_samples": 4,
+        "child_symbol": "specialized static Kernel.completeSchurSolve(system:solvedColumns:remainingIndices:residualCheck:)",
+        "child_source_line": 3950,
+        "category": "completeSchurSolve",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "specialized static Kernel.completeSchurSolve(system:solvedColumns:remainingIndices:residualCheck:)"
+        ]
+      },
+      {
+        "parent_raw_line": 3474,
+        "parent_samples": 7,
+        "parent_source_line": 3896,
+        "child_raw_line": 3477,
+        "child_samples": 1,
+        "child_symbol": "specialized static Kernel.completeSchurSolve(system:solvedColumns:remainingIndices:residualCheck:)",
+        "child_source_line": 3916,
+        "category": "completeSchurSolve",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "specialized static Kernel.completeSchurSolve(system:solvedColumns:remainingIndices:residualCheck:)"
+        ]
+      },
+      {
+        "parent_raw_line": 3474,
+        "parent_samples": 7,
+        "parent_source_line": 3896,
+        "child_raw_line": 3480,
+        "child_samples": 1,
+        "child_symbol": "specialized static Kernel.completeSchurSolve(system:solvedColumns:remainingIndices:residualCheck:)",
+        "child_source_line": 3924,
+        "category": "completeSchurSolve",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "specialized static Kernel.completeSchurSolve(system:solvedColumns:remainingIndices:residualCheck:)"
+        ]
+      },
+      {
+        "parent_raw_line": 3474,
+        "parent_samples": 7,
+        "parent_source_line": 3896,
+        "child_raw_line": 3482,
+        "child_samples": 1,
+        "child_symbol": "specialized static Kernel.completeSchurSolve(system:solvedColumns:remainingIndices:residualCheck:)",
+        "child_source_line": 3929,
+        "category": "completeSchurSolve",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "specialized static Kernel.completeSchurSolve(system:solvedColumns:remainingIndices:residualCheck:)"
+        ]
+      },
+      {
+        "parent_raw_line": 3484,
+        "parent_samples": 6,
+        "parent_source_line": null,
+        "child_raw_line": 3485,
+        "child_samples": 3,
+        "child_symbol": "DYLD-STUB$$swift_bridgeObjectRetain",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "DYLD-STUB$$swift_bridgeObjectRetain"
+        ]
+      },
+      {
+        "parent_raw_line": 3484,
+        "parent_samples": 6,
+        "parent_source_line": null,
+        "child_raw_line": 3486,
+        "child_samples": 2,
+        "child_symbol": "swift_retain",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_retain"
+        ]
+      },
+      {
+        "parent_raw_line": 3484,
+        "parent_samples": 6,
+        "parent_source_line": null,
+        "child_raw_line": 3487,
+        "child_samples": 1,
+        "child_symbol": "swift_bridgeObjectRetain",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_bridgeObjectRetain"
+        ]
+      },
+      {
+        "parent_raw_line": 3490,
+        "parent_samples": 3,
+        "parent_source_line": null,
+        "child_raw_line": 3491,
+        "child_samples": 2,
+        "child_symbol": "swift_release",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_release"
+        ]
+      },
+      {
+        "parent_raw_line": 3490,
+        "parent_samples": 3,
+        "parent_source_line": null,
+        "child_raw_line": 3492,
+        "child_samples": 1,
+        "child_symbol": "DYLD-STUB$$swift_bridgeObjectRelease",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "DYLD-STUB$$swift_bridgeObjectRelease"
+        ]
+      },
+      {
+        "parent_raw_line": 3493,
+        "parent_samples": 3,
+        "parent_source_line": null,
+        "child_raw_line": 3494,
+        "child_samples": 2,
+        "child_symbol": "swift_retain",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_retain"
+        ]
+      },
+      {
+        "parent_raw_line": 3493,
+        "parent_samples": 3,
+        "parent_source_line": null,
+        "child_raw_line": 3495,
+        "child_samples": 1,
+        "child_symbol": "swift_bridgeObjectRetain",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_bridgeObjectRetain"
+        ]
+      },
+      {
+        "parent_raw_line": 3497,
+        "parent_samples": 1,
+        "parent_source_line": 3740,
+        "child_raw_line": 3498,
+        "child_samples": 1,
+        "child_symbol": "_platform_memset",
+        "child_source_line": null,
+        "category": "allocation / memory movement / destruction",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "_platform_memset"
+        ]
+      },
+      {
+        "parent_raw_line": 3499,
+        "parent_samples": 1,
+        "parent_source_line": 3844,
+        "child_raw_line": 3500,
+        "child_samples": 1,
+        "child_symbol": "specialized _ArrayBuffer._consumeAndCreateNew()",
+        "child_source_line": null,
+        "category": "Swift Array COW / uniqueness",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "specialized _ArrayBuffer._consumeAndCreateNew()"
+        ]
+      },
+      {
+        "parent_raw_line": 4042,
+        "parent_samples": 1,
+        "parent_source_line": null,
+        "child_raw_line": 4043,
+        "child_samples": 1,
+        "child_symbol": "swift_release",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "specialized World.frictionDirection(system:friction:positions:layout:pattern:exact:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_release"
+        ]
+      },
+      {
+        "parent_raw_line": 4044,
+        "parent_samples": 1,
+        "parent_source_line": 3844,
+        "child_raw_line": 4045,
+        "child_samples": 1,
+        "child_symbol": "SparseFactor(SparseOpaqueSymbolicFactorization, SparseMatrix_Double)",
+        "child_source_line": null,
+        "category": "SparseFactor",
+        "raw_stack_context": [
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "specialized World.frictionDirection(system:friction:positions:layout:pattern:exact:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "SparseFactor(SparseOpaqueSymbolicFactorization, SparseMatrix_Double)"
+        ]
+      },
+      {
+        "parent_raw_line": 4109,
+        "parent_samples": 81,
+        "parent_source_line": 3844,
+        "child_raw_line": 4110,
+        "child_samples": 81,
+        "child_symbol": "SparseFactor(SparseOpaqueSymbolicFactorization, SparseMatrix_Double)",
+        "child_source_line": null,
+        "category": "SparseFactor",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "SparseFactor(SparseOpaqueSymbolicFactorization, SparseMatrix_Double)"
+        ]
+      },
+      {
+        "parent_raw_line": 4192,
+        "parent_samples": 29,
+        "parent_source_line": 3844,
+        "child_raw_line": 4193,
+        "child_samples": 29,
+        "child_symbol": "SparseSolve(SparseOpaqueFactorization_Double, DenseMatrix_Double, DenseMatrix_Double)",
+        "child_source_line": null,
+        "category": "SparseSolve",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "SparseSolve(SparseOpaqueFactorization_Double, DenseMatrix_Double, DenseMatrix_Double)"
+        ]
+      },
+      {
+        "parent_raw_line": 4238,
+        "parent_samples": 7,
+        "parent_source_line": null,
+        "child_raw_line": 4239,
+        "child_samples": 5,
+        "child_symbol": "swift_retain",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_retain"
+        ]
+      },
+      {
+        "parent_raw_line": 4238,
+        "parent_samples": 7,
+        "parent_source_line": null,
+        "child_raw_line": 4240,
+        "child_samples": 2,
+        "child_symbol": "swift_bridgeObjectRetain",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_bridgeObjectRetain"
+        ]
+      },
+      {
+        "parent_raw_line": 4243,
+        "parent_samples": 5,
+        "parent_source_line": null,
+        "child_raw_line": 4244,
+        "child_samples": 2,
+        "child_symbol": "swift_bridgeObjectRetain",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_bridgeObjectRetain"
+        ]
+      },
+      {
+        "parent_raw_line": 4243,
+        "parent_samples": 5,
+        "parent_source_line": null,
+        "child_raw_line": 4245,
+        "child_samples": 2,
+        "child_symbol": "swift_retain",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_retain"
+        ]
+      },
+      {
+        "parent_raw_line": 4243,
+        "parent_samples": 5,
+        "parent_source_line": null,
+        "child_raw_line": 4246,
+        "child_samples": 1,
+        "child_symbol": "DYLD-STUB$$swift_bridgeObjectRetain",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "DYLD-STUB$$swift_bridgeObjectRetain"
+        ]
+      },
+      {
+        "parent_raw_line": 4248,
+        "parent_samples": 3,
+        "parent_source_line": 3896,
+        "child_raw_line": 4249,
+        "child_samples": 2,
+        "child_symbol": "specialized static Kernel.completeSchurSolve(system:solvedColumns:remainingIndices:residualCheck:)",
+        "child_source_line": 3924,
+        "category": "completeSchurSolve",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "specialized static Kernel.completeSchurSolve(system:solvedColumns:remainingIndices:residualCheck:)"
+        ]
+      },
+      {
+        "parent_raw_line": 4248,
+        "parent_samples": 3,
+        "parent_source_line": 3896,
+        "child_raw_line": 4251,
+        "child_samples": 1,
+        "child_symbol": "specialized static Kernel.completeSchurSolve(system:solvedColumns:remainingIndices:residualCheck:)",
+        "child_source_line": 3917,
+        "category": "completeSchurSolve",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "specialized static Kernel.completeSchurSolve(system:solvedColumns:remainingIndices:residualCheck:)"
+        ]
+      },
+      {
+        "parent_raw_line": 4255,
+        "parent_samples": 2,
+        "parent_source_line": null,
+        "child_raw_line": 4256,
+        "child_samples": 1,
+        "child_symbol": "DYLD-STUB$$swift_bridgeObjectRelease",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "DYLD-STUB$$swift_bridgeObjectRelease"
+        ]
+      },
+      {
+        "parent_raw_line": 4255,
+        "parent_samples": 2,
+        "parent_source_line": null,
+        "child_raw_line": 4257,
+        "child_samples": 1,
+        "child_symbol": "swift_bridgeObjectRelease",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_bridgeObjectRelease"
+        ]
+      },
+      {
+        "parent_raw_line": 4259,
+        "parent_samples": 1,
+        "parent_source_line": null,
+        "child_raw_line": 4260,
+        "child_samples": 1,
+        "child_symbol": "swift_release",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_release"
+        ]
+      },
+      {
+        "parent_raw_line": 4261,
+        "parent_samples": 1,
+        "parent_source_line": null,
+        "child_raw_line": 4262,
+        "child_samples": 1,
+        "child_symbol": "swift::RefCounts<swift::RefCountBitsT<(swift::RefCountInlinedness)1>>::doDecrementSlow<(swift::PerformDeinit)1>(swift::RefCountBitsT<(swift::RefCountInlinedness)1>, unsigned int)",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift::RefCounts<swift::RefCountBitsT<(swift::RefCountInlinedness)1>>::doDecrementSlow<(swift::PerformDeinit)1>(swift::RefCountBitsT<(swift::RefCountInlinedness)1>, unsigned int)"
+        ]
+      },
+      {
+        "parent_raw_line": 4708,
+        "parent_samples": 4,
+        "parent_source_line": 3844,
+        "child_raw_line": 4709,
+        "child_samples": 4,
+        "child_symbol": "SparseFactor(SparseOpaqueSymbolicFactorization, SparseMatrix_Double)",
+        "child_source_line": null,
+        "category": "SparseFactor",
+        "raw_stack_context": [
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "specialized World.frictionDirection(system:friction:positions:layout:pattern:exact:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "SparseFactor(SparseOpaqueSymbolicFactorization, SparseMatrix_Double)"
+        ]
+      },
+      {
+        "parent_raw_line": 4724,
+        "parent_samples": 3,
+        "parent_source_line": 3844,
+        "child_raw_line": 4725,
+        "child_samples": 3,
+        "child_symbol": "SparseSolve(SparseOpaqueFactorization_Double, DenseMatrix_Double, DenseMatrix_Double)",
+        "child_source_line": null,
+        "category": "SparseSolve",
+        "raw_stack_context": [
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "specialized World.frictionDirection(system:friction:positions:layout:pattern:exact:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "SparseSolve(SparseOpaqueFactorization_Double, DenseMatrix_Double, DenseMatrix_Double)"
+        ]
+      },
+      {
+        "parent_raw_line": 4734,
+        "parent_samples": 1,
+        "parent_source_line": null,
+        "child_raw_line": 4735,
+        "child_samples": 1,
+        "child_symbol": "swift_bridgeObjectRelease",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "specialized World.frictionDirection(system:friction:positions:layout:pattern:exact:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_bridgeObjectRelease"
+        ]
+      },
+      {
+        "parent_raw_line": 4736,
+        "parent_samples": 1,
+        "parent_source_line": null,
+        "child_raw_line": 4737,
+        "child_samples": 1,
+        "child_symbol": "swift_retain",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "specialized World.frictionDirection(system:friction:positions:layout:pattern:exact:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_retain"
+        ]
+      },
+      {
+        "parent_raw_line": 4879,
+        "parent_samples": 35,
+        "parent_source_line": 3844,
+        "child_raw_line": 4880,
+        "child_samples": 35,
+        "child_symbol": "SparseFactor(SparseOpaqueSymbolicFactorization, SparseMatrix_Double)",
+        "child_source_line": null,
+        "category": "SparseFactor",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "SparseFactor(SparseOpaqueSymbolicFactorization, SparseMatrix_Double)"
+        ]
+      },
+      {
+        "parent_raw_line": 4932,
+        "parent_samples": 25,
+        "parent_source_line": 3844,
+        "child_raw_line": 4933,
+        "child_samples": 25,
+        "child_symbol": "SparseSolve(SparseOpaqueFactorization_Double, DenseMatrix_Double, DenseMatrix_Double)",
+        "child_source_line": null,
+        "category": "SparseSolve",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "SparseSolve(SparseOpaqueFactorization_Double, DenseMatrix_Double, DenseMatrix_Double)"
+        ]
+      },
+      {
+        "parent_raw_line": 4969,
+        "parent_samples": 3,
+        "parent_source_line": null,
+        "child_raw_line": 4970,
+        "child_samples": 2,
+        "child_symbol": "swift_retain",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_retain"
+        ]
+      },
+      {
+        "parent_raw_line": 4969,
+        "parent_samples": 3,
+        "parent_source_line": null,
+        "child_raw_line": 4971,
+        "child_samples": 1,
+        "child_symbol": "swift_bridgeObjectRetain",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_bridgeObjectRetain"
+        ]
+      },
+      {
+        "parent_raw_line": 4973,
+        "parent_samples": 2,
+        "parent_source_line": null,
+        "child_raw_line": 4974,
+        "child_samples": 1,
+        "child_symbol": "swift_bridgeObjectRelease",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_bridgeObjectRelease"
+        ]
+      },
+      {
+        "parent_raw_line": 4973,
+        "parent_samples": 2,
+        "parent_source_line": null,
+        "child_raw_line": 4975,
+        "child_samples": 1,
+        "child_symbol": "swift_release",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_release"
+        ]
+      },
+      {
+        "parent_raw_line": 4976,
+        "parent_samples": 2,
+        "parent_source_line": null,
+        "child_raw_line": 4977,
+        "child_samples": 2,
+        "child_symbol": "swift_retain",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_retain"
+        ]
+      },
+      {
+        "parent_raw_line": 4978,
+        "parent_samples": 2,
+        "parent_source_line": 3896,
+        "child_raw_line": 4979,
+        "child_samples": 1,
+        "child_symbol": "specialized static Kernel.completeSchurSolve(system:solvedColumns:remainingIndices:residualCheck:)",
+        "child_source_line": 3924,
+        "category": "completeSchurSolve",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "specialized static Kernel.completeSchurSolve(system:solvedColumns:remainingIndices:residualCheck:)"
+        ]
+      },
+      {
+        "parent_raw_line": 4978,
+        "parent_samples": 2,
+        "parent_source_line": 3896,
+        "child_raw_line": 4981,
+        "child_samples": 1,
+        "child_symbol": "specialized static Kernel.completeSchurSolve(system:solvedColumns:remainingIndices:residualCheck:)",
+        "child_source_line": 3936,
+        "category": "completeSchurSolve",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "specialized static Kernel.completeSchurSolve(system:solvedColumns:remainingIndices:residualCheck:)"
+        ]
+      },
+      {
+        "parent_raw_line": 4988,
+        "parent_samples": 1,
+        "parent_source_line": 3844,
+        "child_raw_line": 4989,
+        "child_samples": 1,
+        "child_symbol": "_SparseDestroyOpaqueNumeric_Double",
+        "child_source_line": null,
+        "category": "other direct child",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "_SparseDestroyOpaqueNumeric_Double"
+        ]
+      },
+      {
+        "parent_raw_line": 5384,
+        "parent_samples": 24,
+        "parent_source_line": 3844,
+        "child_raw_line": 5385,
+        "child_samples": 24,
+        "child_symbol": "SparseFactor(SparseOpaqueSymbolicFactorization, SparseMatrix_Double)",
+        "child_source_line": null,
+        "category": "SparseFactor",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "SparseFactor(SparseOpaqueSymbolicFactorization, SparseMatrix_Double)"
+        ]
+      },
+      {
+        "parent_raw_line": 5431,
+        "parent_samples": 15,
+        "parent_source_line": 3844,
+        "child_raw_line": 5432,
+        "child_samples": 15,
+        "child_symbol": "SparseSolve(SparseOpaqueFactorization_Double, DenseMatrix_Double, DenseMatrix_Double)",
+        "child_source_line": null,
+        "category": "SparseSolve",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "SparseSolve(SparseOpaqueFactorization_Double, DenseMatrix_Double, DenseMatrix_Double)"
+        ]
+      },
+      {
+        "parent_raw_line": 5462,
+        "parent_samples": 2,
+        "parent_source_line": null,
+        "child_raw_line": 5463,
+        "child_samples": 1,
+        "child_symbol": "swift_bridgeObjectRelease",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_bridgeObjectRelease"
+        ]
+      },
+      {
+        "parent_raw_line": 5462,
+        "parent_samples": 2,
+        "parent_source_line": null,
+        "child_raw_line": 5464,
+        "child_samples": 1,
+        "child_symbol": "swift_release",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_release"
+        ]
+      },
+      {
+        "parent_raw_line": 5465,
+        "parent_samples": 2,
+        "parent_source_line": null,
+        "child_raw_line": 5466,
+        "child_samples": 2,
+        "child_symbol": "swift_release",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_release"
+        ]
+      },
+      {
+        "parent_raw_line": 5467,
+        "parent_samples": 2,
+        "parent_source_line": null,
+        "child_raw_line": 5468,
+        "child_samples": 2,
+        "child_symbol": "swift_retain",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_retain"
+        ]
+      },
+      {
+        "parent_raw_line": 5470,
+        "parent_samples": 1,
+        "parent_source_line": null,
+        "child_raw_line": 5471,
+        "child_samples": 1,
+        "child_symbol": "swift_retain",
+        "child_source_line": null,
+        "category": "Swift retain / release",
+        "raw_stack_context": [
+          "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @unowned Int?) -> (@owned World.IslandResult)",
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "swift_retain"
+        ]
+      },
+      {
+        "parent_raw_line": 5728,
+        "parent_samples": 3,
+        "parent_source_line": 3844,
+        "child_raw_line": 5729,
+        "child_samples": 3,
+        "child_symbol": "SparseFactor(SparseOpaqueSymbolicFactorization, SparseMatrix_Double)",
+        "child_source_line": null,
+        "category": "SparseFactor",
+        "raw_stack_context": [
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "specialized World.frictionDirection(system:friction:positions:layout:pattern:exact:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "SparseFactor(SparseOpaqueSymbolicFactorization, SparseMatrix_Double)"
+        ]
+      },
+      {
+        "parent_raw_line": 5742,
+        "parent_samples": 1,
+        "parent_source_line": 3844,
+        "child_raw_line": 5743,
+        "child_samples": 1,
+        "child_symbol": "SparseSolve(SparseOpaqueFactorization_Double, DenseMatrix_Double, DenseMatrix_Double)",
+        "child_source_line": null,
+        "category": "SparseSolve",
+        "raw_stack_context": [
+          "partial apply for closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "closure #5 in World.solveSegment(initialIterate:inertialTarget:h:external:externalStart:friction:forcedFailureBodies:)",
+          "World.solveIsland(layout:islandIndex:initialIterate:substepStart:inertialTarget:h:external:friction:cache:assemblyCohort:)",
+          "specialized World.frictionDirection(system:friction:positions:layout:pattern:exact:)",
+          "static Kernel.solveSparsePositiveDefinite(system:pattern:residualCheck:foldLocalCurvature:)",
+          "SparseSolve(SparseOpaqueFactorization_Double, DenseMatrix_Double, DenseMatrix_Double)"
+        ]
+      }
+    ],
+    "outermost_direct_child_category_sample_sums": {
+      "SparseFactor": 373,
+      "SparseSolve": 188,
+      "Swift retain / release": 81,
+      "other direct child": 4,
+      "Swift Array COW / uniqueness": 3,
+      "completeSchurSolve": 17,
+      "allocation / memory movement / destruction": 1
+    },
+    "nested_retry_frame_count": 0,
+    "nested_retry_direct_child_rows": [],
+    "nested_retry_direct_child_category_sample_sums": {},
+    "terminal_descendant_samples_by_allocation_retain_memory_symbol": {
+      "_platform_memset": 14,
+      "DYLD-STUB$$swift_bridgeObjectRetain": 8,
+      "swift_retain": 28,
+      "swift_bridgeObjectRelease": 7,
+      "swift_release": 18,
+      "_xzm_free_outlined": 1,
+      "xzm_segment_group_free_chunk": 1,
+      "_platform_memmove": 8,
+      "swift_bridgeObjectRetain": 11,
+      "swift_isUniquelyReferenced_nonNull_native": 2,
+      "DYLD-STUB$$swift_bridgeObjectRelease": 7,
+      "specialized _ContiguousArrayBuffer._consumeAndCreateNew(bufferIsUnique:minimumCapacity:growForAppend:)": 1,
+      "DYLD-STUB$$swift_isUniquelyReferenced_nonNull_native": 4,
+      "DYLD-STUB$$static Array._allocateBufferUninitialized(minimumCapacity:)": 1,
+      "DYLD-STUB$$malloc_size": 1,
+      "malloc_type_malloc": 1
+    },
+    "interpretation": "Counts are child-frame samples, not calls. Outer invocation children and recursive fallback children are separated and never summed together; within each profile parent row, sibling child branches are mutually exclusive."
+  },
+  "source_sha_scope": "Kernel.swift SHA must match the profiled executable source snapshot; source mapping uses only lines 3750..3898 for requested solve body."
+}

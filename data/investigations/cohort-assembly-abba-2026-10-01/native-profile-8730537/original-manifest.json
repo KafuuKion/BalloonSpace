@@ -1,0 +1,16 @@
+{
+  "world": {
+    "path": "~/Library/Application Support/BalloonSpace/world.json",
+    "sha256": "796e90e78701daddad9533c704ed1eab981fb18ac7db3d8c2808f23451891f51",
+    "mode": 420,
+    "atimeNS": 1790794921212940775,
+    "mtimeNS": 1790785898548481845
+  },
+  "settings": {
+    "path": "~/Library/Application Support/BalloonSpace/settings.json",
+    "sha256": "ec65f86735e7d3109b353912f52193c84ce5383216bc9b84854ccab20f32a3c1",
+    "mode": 420,
+    "atimeNS": 1790805834877421012,
+    "mtimeNS": 1790785603703478071
+  }
+}

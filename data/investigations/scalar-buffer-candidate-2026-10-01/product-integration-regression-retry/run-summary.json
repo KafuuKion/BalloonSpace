@@ -1,0 +1,141 @@
+{
+  "head": "cf1e2e4acfeefb8593e61ad5a50b08eabada7002",
+  "started_at_utc": "2026-09-30T23:02:36.050945+00:00",
+  "runner_sha256": "9d2cd9c15e646ddddf150fc5f5793633f002c05a835861dae5916ebc8b7013cf",
+  "requested_environment": {
+    "BALLOON_SLOW_TESTS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "BALLOON_FRAME_CADENCE_DIAGNOSTICS": null,
+    "BALLOON_SCHUR_TRAJECTORY": null,
+    "BALLOON_COHORT_TRAJECTORY": null,
+    "BALLOON_SCHUR_FOURMESH_600": null,
+    "BALLOON_COHORT_NIL_BENCH": "exclusive benchmark stage only",
+    "BALLOON_EDGE_CACHE_BENCH": null,
+    "BALLOON_EDGE_CACHE_TRAJECTORY": null,
+    "BALLOON_SCHUR_FOURMESH_OUTPUT": "~/Documents/Dev/BalloonSpace/data/investigations/scalar-buffer-candidate-2026-10-01/product-integration-regression-retry/schur-fourmesh-data",
+    "BALLOON_TEST_REVISION": "cf1e2e4acfeefb8593e61ad5a50b08eabada7002"
+  },
+  "stages": [
+    {
+      "name": "build",
+      "argv": [
+        "swift",
+        "build",
+        "-c",
+        "release",
+        "--build-tests",
+        "--jobs",
+        "4",
+        "-Xswiftc",
+        "-enable-testing",
+        "--disable-sandbox"
+      ],
+      "started_at_utc": "2026-09-30T23:02:36.063847+00:00",
+      "environment_overrides": {
+        "BALLOON_COHORT_NIL_BENCH": null,
+        "BALLOON_SPARSE_BUFFER_NIL_BENCH": null,
+        "BALLOON_SPARSE_BUFFER_TRAJECTORY": null,
+        "BALLOON_WORLD2_SPARSE_BASE_BUFFER": null,
+        "VECLIB_MAXIMUM_THREADS": "1"
+      },
+      "timeout_s": 300,
+      "exit_code": 0,
+      "finished_at_utc": "2026-09-30T23:04:27.407517+00:00",
+      "wall_s": 111.34413229200436
+    },
+    {
+      "name": "full-slow-nine-workers",
+      "argv": [
+        "swift",
+        "test",
+        "-c",
+        "release",
+        "--skip-build",
+        "--disable-sandbox",
+        "--parallel",
+        "--num-workers",
+        "9",
+        "--skip",
+        "DisplayRebuildTests",
+        "--skip",
+        "ClickFlickerTests",
+        "--skip",
+        "SameFrameSkipTests",
+        "--skip",
+        "VerticalDualDisplayTests",
+        "--skip",
+        "RenderSurfaceTests",
+        "--skip",
+        "FrameLoopProbeTests",
+        "--skip",
+        "WindowContactRendererGeometryTests"
+      ],
+      "started_at_utc": "2026-09-30T23:04:27.421549+00:00",
+      "environment_overrides": {
+        "BALLOON_COHORT_NIL_BENCH": null,
+        "BALLOON_SPARSE_BUFFER_NIL_BENCH": null,
+        "BALLOON_SPARSE_BUFFER_TRAJECTORY": null,
+        "BALLOON_WORLD2_SPARSE_BASE_BUFFER": null,
+        "VECLIB_MAXIMUM_THREADS": "1"
+      },
+      "timeout_s": 240,
+      "exit_code": 0,
+      "finished_at_utc": "2026-09-30T23:05:31.873196+00:00",
+      "wall_s": 64.44615983399854
+    },
+    {
+      "name": "shared-screen-serial",
+      "argv": [
+        "swift",
+        "test",
+        "-c",
+        "release",
+        "--skip-build",
+        "--disable-sandbox",
+        "--filter",
+        "DisplayRebuildTests|ClickFlickerTests|SameFrameSkipTests|VerticalDualDisplayTests|RenderSurfaceTests|FrameLoopProbeTests|WindowContactRendererGeometryTests"
+      ],
+      "started_at_utc": "2026-09-30T23:05:31.887262+00:00",
+      "environment_overrides": {
+        "BALLOON_COHORT_NIL_BENCH": null,
+        "BALLOON_SPARSE_BUFFER_NIL_BENCH": null,
+        "BALLOON_SPARSE_BUFFER_TRAJECTORY": null,
+        "BALLOON_WORLD2_SPARSE_BASE_BUFFER": null,
+        "VECLIB_MAXIMUM_THREADS": "1"
+      },
+      "timeout_s": 240,
+      "exit_code": 0,
+      "finished_at_utc": "2026-09-30T23:05:38.460366+00:00",
+      "wall_s": 6.572928458001115
+    },
+    {
+      "name": "buffer-independent-collision-benchmark-exclusive",
+      "argv": [
+        "swift",
+        "test",
+        "-c",
+        "release",
+        "--skip-build",
+        "--disable-sandbox",
+        "--filter",
+        "SparseBufferNilObserverBenchmarkTests"
+      ],
+      "started_at_utc": "2026-09-30T23:05:38.476705+00:00",
+      "environment_overrides": {
+        "BALLOON_COHORT_NIL_BENCH": null,
+        "BALLOON_SPARSE_BUFFER_NIL_BENCH": "1",
+        "BALLOON_SPARSE_BUFFER_TRAJECTORY": null,
+        "BALLOON_WORLD2_SPARSE_BASE_BUFFER": null,
+        "VECLIB_MAXIMUM_THREADS": "1"
+      },
+      "timeout_s": 240,
+      "exit_code": 0,
+      "finished_at_utc": "2026-09-30T23:05:47.007818+00:00",
+      "wall_s": 8.530978707996837
+    }
+  ],
+  "finished_at_utc": "2026-09-30T23:05:47.023164+00:00",
+  "source_drift": false,
+  "head_drift": false,
+  "passed": true
+}

@@ -3715,21 +3715,88 @@ public struct Kernel: Sendable {
         )
     }
 
+    /// Internal arithmetic A/B: only K0 diagonal, drag and ordinary material rows are accumulated here.
+    /// The cold reference retains Array subscript semantics; checked buffer writes keep the same ordered arithmetic.
+    static func initialSparseBaseValues(system: GlobalEnergySystem, pattern: GlobalSparsePattern,
+                                        buffered: Bool = false) -> [Double] {
+        let count = system.baseGradient.count
+        var values = Array(repeating: 0.0, count: pattern.rowIndices.count)
+        if buffered {
+            values.withUnsafeMutableBufferPointer { buffer in
+                for dof in 0..<count {
+                    let slot = pattern.diagonalSlots[dof]
+                    precondition(buffer.indices.contains(slot), "Index out of range")
+                    buffer[slot] += system.baseDiagonal[dof]
+                }
+                for index in pattern.dragCouplingSlots.indices {
+                    let slot = pattern.dragCouplingSlots[index]
+                    precondition(buffer.indices.contains(slot), "Index out of range")
+                    buffer[slot] += system.dragOffDiagonal[index]
+                }
+                // Design 2.5: a drag xy entry needs the coupling slot; without it the block would be silently dropped.
+                precondition(!pattern.dragCouplingSlots.isEmpty || system.dragOffDiagonal.allSatisfy { $0 == 0.0 },
+                             "drag coupling entries without the K0 drag coupling slots")
+                for row in system.rows {
+                    let slots = pattern.rowPairSlots[row.patternIndex]
+                    var pairIndex = 0
+                    for first in row.jacobian.indices {
+                        let a = row.jacobian[first]
+                        for second in 0...first {
+                            let b = row.jacobian[second]
+                            let slot = slots[pairIndex]
+                            precondition(buffer.indices.contains(slot), "Index out of range")
+                            buffer[slot] += row.inverseCompliance * a.value * b.value
+                            pairIndex += 1
+                        }
+                    }
+                }
+            }
+        } else {
+            for dof in 0..<count {
+                values[pattern.diagonalSlots[dof]] += system.baseDiagonal[dof]
+            }
+            for index in pattern.dragCouplingSlots.indices {
+                values[pattern.dragCouplingSlots[index]] += system.dragOffDiagonal[index]
+            }
+            // Design 2.5: a drag xy entry needs the coupling slot; without it the block would be silently dropped.
+            precondition(!pattern.dragCouplingSlots.isEmpty || system.dragOffDiagonal.allSatisfy { $0 == 0.0 },
+                         "drag coupling entries without the K0 drag coupling slots")
+            for row in system.rows {
+                let slots = pattern.rowPairSlots[row.patternIndex]
+                var pairIndex = 0
+                for first in row.jacobian.indices {
+                    let a = row.jacobian[first]
+                    for second in 0...first {
+                        let b = row.jacobian[second]
+                        values[slots[pairIndex]] += row.inverseCompliance * a.value * b.value
+                        pairIndex += 1
+                    }
+                }
+            }
+        }
+        return values
+    }
+
     /// `residualCheck: false` skips the residual of the assembled system (a diagnostic only); residualNorm and
     /// relativeResidual are then NaN and the solution is unchanged.
     static func solveSparsePositiveDefinite(
         system: GlobalEnergySystem,
         pattern: inout GlobalSparsePattern,
-        residualCheck: Bool = true
+        residualCheck: Bool = true,
+        bufferedBaseValues: Bool = false,
+        baseValuesObserver: ((Bool, Bool) -> Void)? = nil
     ) -> SparseSolveResult? {
-        solveSparsePositiveDefinite(system: system, pattern: &pattern, residualCheck: residualCheck, foldLocalCurvature: true)
+        solveSparsePositiveDefinite(system: system, pattern: &pattern, residualCheck: residualCheck, foldLocalCurvature: true,
+            bufferedBaseValues: bufferedBaseValues, baseValuesObserver: baseValuesObserver)
     }
 
     private static func solveSparsePositiveDefinite(
         system: GlobalEnergySystem,
         pattern: inout GlobalSparsePattern,
         residualCheck: Bool,
-        foldLocalCurvature: Bool
+        foldLocalCurvature: Bool,
+        bufferedBaseValues: Bool,
+        baseValuesObserver: ((Bool, Bool) -> Void)?
     ) -> SparseSolveResult? {
         let count = system.baseGradient.count
         if count == 0 { return SparseSolveResult(solution: [], residualNorm: 0.0, relativeResidual: 0.0) }
@@ -3737,29 +3804,8 @@ public struct Kernel: Sendable {
             row.firstDerivative.isFinite && (row.equalityResidual != nil
                 || (row.secondDerivative > 0.0 && row.secondDerivative.isFinite))
         }) else { return nil }
-        var values = Array(repeating: 0.0, count: pattern.rowIndices.count)
-        for dof in 0..<count {
-            values[pattern.diagonalSlots[dof]] += system.baseDiagonal[dof]
-        }
-        for index in pattern.dragCouplingSlots.indices {
-            values[pattern.dragCouplingSlots[index]] += system.dragOffDiagonal[index]
-        }
-        // Design 2.5: a drag xy entry needs the coupling slot; without it the block would be silently dropped.
-        precondition(!pattern.dragCouplingSlots.isEmpty || system.dragOffDiagonal.allSatisfy { $0 == 0.0 },
-                     "drag coupling entries without the K0 drag coupling slots")
-        for row in system.rows {
-            let slots = pattern.rowPairSlots[row.patternIndex]
-            var pairIndex = 0
-            for first in row.jacobian.indices {
-                let a = row.jacobian[first]
-                for second in 0...first {
-                    let b = row.jacobian[second]
-                    values[slots[pairIndex]] += row.inverseCompliance * a.value * b.value
-                    pairIndex += 1
-                }
-            }
-        }
-
+        var values = initialSparseBaseValues(system: system, pattern: pattern, buffered: bufferedBaseValues)
+        baseValuesObserver?(bufferedBaseValues, foldLocalCurvature)
         // Local contact curvature often uses slots already present in the material pattern.
         // Fold an entire ordinary row only when every lower-triangle entry exists. This changes
         // the representation of H, not its values or gradient, and leaves global/remote rows in Schur.
@@ -3819,7 +3865,8 @@ public struct Kernel: Sendable {
                 // A very stiff rotated outer product can lose the small base pivots on assembly.
                 // Retry once using the original algebraically equivalent Schur representation.
                 return foldedRows ? solveSparsePositiveDefinite(system: system, pattern: &pattern,
-                    residualCheck: residualCheck, foldLocalCurvature: false) : nil
+                    residualCheck: residualCheck, foldLocalCurvature: false,
+                    bufferedBaseValues: bufferedBaseValues, baseValuesObserver: baseValuesObserver) : nil
             }
             let solvedColumns = [pattern.portableFactorization!.solve(system.gradient)]
                 + pattern.portableFactorization!.solve(sparseRightHandSides: remainingIndices.map { index in
@@ -3890,7 +3937,8 @@ public struct Kernel: Sendable {
         }
         if !factorizationSucceeded {
             return foldedRows ? solveSparsePositiveDefinite(system: system, pattern: &pattern,
-                residualCheck: residualCheck, foldLocalCurvature: false) : nil
+                residualCheck: residualCheck, foldLocalCurvature: false,
+                    bufferedBaseValues: bufferedBaseValues, baseValuesObserver: baseValuesObserver) : nil
         }
         if !solvedColumns.allSatisfy({ $0.allSatisfy(\.isFinite) }) { return nil }
         return completeSchurSolve(system: system, solvedColumns: solvedColumns,
