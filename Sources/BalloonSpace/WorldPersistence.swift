@@ -266,7 +266,7 @@ final class WorldPersistence {
                                     settings: PhysicsSettings, obstacles: ObstacleSnapshot = .empty,
                                     connectionTuning: World2FixedScene.ConnectionTuning? = nil,
                                     automaticSeedDeferralEnabled: Bool = false,
-                                    islandParallelism: Int = 1) throws -> World2FixedScene {
+                                    islandParallelism: Int = 1, cohortAssemblyParallelism: Bool = false) throws -> World2FixedScene {
         guard saved.connections.isEmpty || connectionTuning != nil else {
             throw World2ArchiveError.unsupported("connection restoration needs explicit G parameters")
         }
@@ -318,7 +318,7 @@ final class WorldPersistence {
         let scene = try World2FixedScene(bodies: bodies, settings: settings, obstacles: obstacles,
                                         assets: assets, nextGas: nextGas, connectionTuning: connectionTuning,
                                         automaticSeedDeferralEnabled: automaticSeedDeferralEnabled,
-                                        islandParallelism: islandParallelism)
+                                        islandParallelism: islandParallelism, cohortAssemblyParallelism: cohortAssemblyParallelism)
         if !saved.connections.isEmpty {
             let ids = bodies.map(\.id)
             let commands = connectionCommands(from: saved, ids: ids, windows: obstacles.windows)

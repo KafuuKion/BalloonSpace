@@ -325,7 +325,7 @@ public final class World2FixedScene {
                 assets: [BalloonMeshAsset] = [], rng: RandomSource = RandomSource(seed: 0),
                 nextGas: GasSpecies = .air, connectionTuning: ConnectionTuning? = nil,
                 automaticSeedDeferralEnabled: Bool = false, ground: Ground? = nil,
-                islandParallelism: Int = 1) throws {
+                islandParallelism: Int = 1, cohortAssemblyParallelism: Bool = false) throws {
         let ids = bodies.map(\.id)
         guard ids.allSatisfy({ $0 > 0 && $0 < Int.max }), Set(ids).count == ids.count,
               bodies.allSatisfy({ $0.offset.x.isFinite && $0.offset.y.isFinite
@@ -367,6 +367,7 @@ public final class World2FixedScene {
         }
         var configuration = WorldConfiguration()
         configuration.islandParallelism = islandParallelism
+        configuration.cohortAssemblyParallelism = cohortAssemblyParallelism && (2...4).contains(islandParallelism)
         configuration.balloonSleepEnabled = settings.effectiveBalloonSleepOptions.enabled
         configuration.balloonSleepAfterSeconds = settings.effectiveBalloonSleepOptions.stillSeconds
         configuration.diagnostics = .none

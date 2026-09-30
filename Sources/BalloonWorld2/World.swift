@@ -416,6 +416,10 @@ struct WorldConfiguration {
     /// Maximum simultaneous independent island solves (1...8). One keeps the serial reference path.
     /// Actual workers are also bounded by active CPUs and pending islands; a connected island remains one solve.
     var islandParallelism: Int = 1
+    /// Internal experiment; no product UI. Dedicated helpers supplement fewer than four pending coordinators.
+    var cohortAssemblyParallelism = false
+    var cohortScheduleObserver: (@Sendable ([Int], [Int]) -> Void)? = nil
+    var cohortAssemblyObserver: (@Sendable (Int, Int) -> Void)? = nil
     /// Q65 product bridge enables this explicitly; off preserves the historical math/reference path.
     var balloonSleepEnabled = false
     var balloonSleepAfterSeconds = 3.0
@@ -1978,6 +1982,14 @@ struct World {
     /// Each lane exclusively owns its mutable sparse factorization cache. World value copies share these derived
     /// caches, but World advancement remains confined to the owning physics thread and the synchronous join.
     private let islandWorkerCaches: [WorldPatternCache]
+    /// Shared by World value copies; a lease is acquired before any enabled outer execution/cache access.
+    private let cohortAssemblyTeam = BoundedAssemblyTeam()
+    func releaseCohortAssemblyResources() { cohortAssemblyTeam.stopHelpers() }
+    var cohortAssemblyHelperCount: Int { cohortAssemblyTeam.helperCount }
+    mutating func configureCohortAssemblyParallelism(_ enabled: Bool) {
+        if !enabled { cohortAssemblyTeam.stopHelpers() }
+        configuration.cohortAssemblyParallelism = enabled
+    }
 
     /// `layers` (default all `.normal`) is the committed layer of every body; the initial state is checked strictly only for
     /// the pairs whose filter holds (a restored state may overlap a body of another layer).
@@ -3298,16 +3310,35 @@ struct World {
         layout: IslandLayout, positions: [Vec2], substepStart: [[Vec2]], inertialTarget: [[Vec2]], h: Double,
         external: [ExternalFrame]? = nil, friction: [FrictionRow] = [], includeDrag: Bool = true,
         connectionTargetTime: Double? = nil, energyOnly: Bool = false,
-        preparedFrozenDamping: [PreparedFrozenDampingJacobians?]? = nil
+        preparedFrozenDamping: [PreparedFrozenDampingJacobians?]? = nil, assemblyCohort: BoundedAssemblyTeam.Cohort? = nil
     ) -> (system: GlobalEnergySystem, counts: WorldContactCounts) {
         assert(preparedFrozenDamping == nil || preparedFrozenDamping!.count == layout.bodyIndices.count)
         let external = external ?? committedExternal
         var counts = WorldContactCounts()
         let areaRows = configuration.areaCoupling == .sharedCavity ? 1 : 0
+        let parts: [GlobalEnergySystem]?
+        if let assemblyCohort, assemblyCohort.budget > 1 {
+            // Freeze only body/material values. Helper closures do not retain World, the team, or a cache lease.
+            let kernels = layout.bodyIndices.map { bodies[$0].kernel }
+            let areaCoupling = configuration.areaCoupling, selfContact = configuration.selfContact
+            let shapeEnergy = configuration.shapeEnergy
+            let makePart: (Int) -> GlobalEnergySystem = { k in
+                let offset = layout.particleOffsets[k]
+                let bodyPositions = Array(positions[offset..<(offset + layout.particleCounts[k])])
+                return kernels[k].makeGlobalEnergySystem(
+                    positions: bodyPositions, inertialTarget: inertialTarget[k], substepStart: substepStart[k], h: h,
+                    dofByParticle: layout.bodyDOFMaps[k], dofCount: layout.dofCount,
+                    areaCoupling: areaCoupling, selfContact: selfContact, selfContactKappas: nil,
+                    shapeEnergy: shapeEnergy, includeDrag: includeDrag, energyOnly: energyOnly,
+                    preparedFrozenDamping: preparedFrozenDamping?[k])
+            }
+            configuration.cohortAssemblyObserver?(layout.bodyIndices.count, assemblyCohort.budget)
+            parts = assemblyCohort.map(count: layout.bodyIndices.count, work: makePart)
+        } else { parts = nil }
         var system: GlobalEnergySystem?
         for k in layout.bodyIndices.indices {
             let body = bodies[layout.bodyIndices[k]]
-            let part = body.kernel.makeGlobalEnergySystem(
+            let part = parts?[k] ?? body.kernel.makeGlobalEnergySystem(
                 positions: bodySlice(positions, layout: layout, body: k),
                 inertialTarget: inertialTarget[k],
                 substepStart: substepStart[k],
@@ -3535,7 +3566,7 @@ struct World {
     func solveIsland(
         layout: IslandLayout, islandIndex: Int, initialIterate: [[Vec2]],
         substepStart: [[Vec2]], inertialTarget: [[Vec2]], h: Double, external: [ExternalFrame]? = nil,
-        friction frictionFrames: [WorldFrictionFrame] = [], cache: WorldPatternCache? = nil
+        friction frictionFrames: [WorldFrictionFrame] = [], cache: WorldPatternCache? = nil, assemblyCohort: BoundedAssemblyTeam.Cohort? = nil
     ) -> IslandResult {
         let external = external ?? committedExternal
         let friction = islandFrictionRows(frictionFrames, layout: layout, h: h)
@@ -3582,7 +3613,7 @@ struct World {
         let contactCCD = configuration.selfContact != .disabled || layout.bodyIndices.count > 1
             || !external.isEmpty || configuration.ground != nil || wallPlanes.contains(where: { !$0.isEmpty })
         func energy(_ trial: [Vec2]) -> Double {
-            assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction, preparedFrozenDamping: preparedFrozenDamping).system.energy
+            assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction, preparedFrozenDamping: preparedFrozenDamping, assemblyCohort: assemblyCohort).system.energy
         }
         func record(_ accepted: [Vec2]) {
             iterates.append(layout.bodyIndices.indices.map { bodySlice(accepted, layout: layout, body: $0) })
@@ -3600,7 +3631,7 @@ struct World {
         // convergence, a stall or a failed factorization, so a solve that uses all C outers has not converged.
         for outerIteration in 0..<configuration.outerIterationCap {
             let cpuStarted = clock()
-            let (system, counts) = carried ?? assemble(layout: layout, positions: positions, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction, preparedFrozenDamping: preparedFrozenDamping)
+            let (system, counts) = carried ?? assemble(layout: layout, positions: positions, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction, preparedFrozenDamping: preparedFrozenDamping, assemblyCohort: assemblyCohort)
             carried = nil
             let bindRows = bindEqualities(layout: layout, positions: positions, at: time + h)
             let bindResidual = bindRows.reduce(0.0) { max($0, abs($1.residual)) }
@@ -3704,8 +3735,8 @@ struct World {
                     let trial = zip(positions, displacements).map { $0 + $1 * acceptedScale }
                     // The common full-step acceptance keeps its already assembled Newton system. Rejected retries
                     // need only the same ordered scalar energy; derivative rows cannot affect the acceptance test.
-                    let trialAssembly = (firstTrial || !configuration.energyOnlyLineSearchTrials) ? assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction, preparedFrozenDamping: preparedFrozenDamping) : nil
-                    let trialEnergy = trialAssembly?.system.energy ?? assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction, energyOnly: true, preparedFrozenDamping: preparedFrozenDamping).system.energy
+                    let trialAssembly = (firstTrial || !configuration.energyOnlyLineSearchTrials) ? assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction, preparedFrozenDamping: preparedFrozenDamping, assemblyCohort: assemblyCohort) : nil
+                    let trialEnergy = trialAssembly?.system.energy ?? assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction, energyOnly: true, preparedFrozenDamping: preparedFrozenDamping, assemblyCohort: assemblyCohort).system.energy
                     let wasFirstTrial = firstTrial
                     firstTrial = false
                     let trialBindResidual = bindRows.isEmpty ? 0.0 : bindEqualities(layout: layout, positions: trial, at: time + h)
@@ -3719,7 +3750,7 @@ struct World {
                     if acceptsTrial {
                         acceptedPositions = trial
                         acceptedEnergy = trialEnergy
-                        acceptedAssembly = trialAssembly ?? assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction, preparedFrozenDamping: preparedFrozenDamping)
+                        acceptedAssembly = trialAssembly ?? assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction, preparedFrozenDamping: preparedFrozenDamping, assemblyCohort: assemblyCohort)
                         break
                     }
                     acceptedScale *= 0.5
@@ -3928,6 +3959,11 @@ struct World {
         externalStart: [ExternalFrame]? = nil, friction: [WorldFrictionFrame] = [],
         forcedFailureBodies: Set<Int> = []
     ) -> WorldSegmentSolution {
+        // Enabled World copies share derived caches/team, so acquire even for a zero-helper fast-path session.
+        // Historical cap8 bypasses this experiment, including helper creation; its existing ownership contract stays.
+        let teamSession = configuration.cohortAssemblyParallelism && configuration.islandParallelism <= 4
+            ? cohortAssemblyTeam.acquire(budgets: [1]) : nil
+        defer { withExtendedLifetime(teamSession) {} }
         let external = external ?? committedExternal
         let externalStart = externalStart ?? committedExternal
         let substepStart = bodies.map(\.kernel.state.positions)
@@ -3943,6 +3979,15 @@ struct World {
         var solves: [WorldIslandSolveRecord] = []
         while true {
             let pending = groups.enumerated().filter { solved[$0.element] == nil }
+            let cohorts: [BoundedAssemblyTeam.Cohort]?
+            if let teamSession, !pending.isEmpty {
+                let cap = min(4, configuration.islandParallelism, max(1, ProcessInfo.processInfo.activeProcessorCount))
+                let bodyCounts = pending.map { $0.element.count }
+                let budgets = BoundedAssemblyTeam.budgets(bodyCounts: bodyCounts, cap: cap)
+                teamSession.prepare(budgets: budgets)
+                configuration.cohortScheduleObserver?(bodyCounts, budgets)
+                cohorts = pending.indices.map { teamSession.cohort($0) }
+            } else { cohorts = nil }
             // Workers read a frozen World and solve whole islands. Only the ordered loop below may change segment
             // bookkeeping. CCD path merges, frozen-island rechecks, acceptance and atomic commit stay on the caller.
             let solveTask: (Int, Int?) -> IslandResult = { task, lane in
@@ -3966,7 +4011,7 @@ struct World {
                     substepStart: group.map { substepStart[$0] },
                     inertialTarget: group.map { inertialTarget[$0] },
                     h: h, external: external, friction: friction,
-                    cache: lane.map { self.islandWorkerCaches[$0] }
+                    cache: lane.map { self.islandWorkerCaches[$0] }, assemblyCohort: cohorts?[task]
                 )
             }
             let parallel = min(pending.count, configuration.islandParallelism, ProcessInfo.processInfo.activeProcessorCount) > 1

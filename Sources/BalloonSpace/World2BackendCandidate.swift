@@ -20,6 +20,8 @@ final class World2BackendCandidate {
     static let isolatedPreviewLaunchArgument = "--world2-isolated-preview"
 
     static let defaultIslandParallelism = max(1, min(4, ProcessInfo.processInfo.activeProcessorCount))
+    /// Startup-only differential reference for native measurements; no product setting or per-step environment read.
+    static let defaultCohortAssemblyParallelism = ProcessInfo.processInfo.environment["BALLOON_WORLD2_COHORT_ASSEMBLY"] != "0"
 
     static let defaultConnectionTuning = World2FixedScene.ConnectionTuning(
         stiffness: 1, dampingRatio: 0.9,
@@ -67,8 +69,10 @@ final class World2BackendCandidate {
     private let connectionTuning: World2FixedScene.ConnectionTuning?
     private let automaticSeedDeferralEnabled: Bool
     private let islandParallelism: Int
+    private let cohortAssemblyParallelism: Bool
     /// Configured upper bound, independent of the number of awake islands or occupied worker lanes.
     var configuredIslandParallelism: Int { islandParallelism }
+    var configuredCohortAssemblyParallelism: Bool { cohortAssemblyParallelism }
     private var pendingInitialArchive: WorldPersistence.SavedWorld?
     private var initialArchiveRejected = false
     private var deferredSystemCommands: [WorldCommand] = []
@@ -92,12 +96,14 @@ final class World2BackendCandidate {
          connectionTuning: World2FixedScene.ConnectionTuning? = nil,
          automaticSeedDeferralEnabled: Bool = false,
          initialArchive: WorldPersistence.SavedWorld? = nil,
-         islandParallelism: Int = World2BackendCandidate.defaultIslandParallelism) {
+         islandParallelism: Int = World2BackendCandidate.defaultIslandParallelism,
+         cohortAssemblyParallelism: Bool = World2BackendCandidate.defaultCohortAssemblyParallelism) {
         self.assets = assets
         self.settings = settings
         self.connectionTuning = connectionTuning
         self.automaticSeedDeferralEnabled = automaticSeedDeferralEnabled
         self.islandParallelism = islandParallelism
+        self.cohortAssemblyParallelism = cohortAssemblyParallelism && (2...4).contains(islandParallelism)
         pendingInitialArchive = initialArchive
         var catalog: [BalloonShape: BalloonMeshAsset] = [:]
         for asset in assets {
@@ -110,7 +116,8 @@ final class World2BackendCandidate {
             scene = try World2FixedScene(bodies: [], settings: settings, assets: assets,
                                          connectionTuning: connectionTuning,
                                          automaticSeedDeferralEnabled: automaticSeedDeferralEnabled,
-                                                 islandParallelism: islandParallelism)
+                                                 islandParallelism: islandParallelism,
+                                                        cohortAssemblyParallelism: self.cohortAssemblyParallelism)
         } catch {
             fallbackReason = "2.x scene construction: \(error)"
         }
@@ -158,7 +165,8 @@ final class World2BackendCandidate {
                     let validator = try World2FixedScene(bodies: [], settings: settings, assets: assets,
                                                         connectionTuning: connectionTuning,
                                                         automaticSeedDeferralEnabled: automaticSeedDeferralEnabled,
-                                                        islandParallelism: islandParallelism)
+                                                        islandParallelism: islandParallelism,
+                                                        cohortAssemblyParallelism: self.cohortAssemblyParallelism)
                     _ = try validator.step(realElapsed: 0, maxSubsteps: maxSubsteps,
                                            commands: deferredSystemCommands + globals, obstacles: .empty)
                     deferredSystemCommands.append(contentsOf: globals)
@@ -193,7 +201,8 @@ final class World2BackendCandidate {
                                                                  settings: settings, obstacles: obstacles,
                                                                  connectionTuning: connectionTuning,
                                                                  automaticSeedDeferralEnabled: automaticSeedDeferralEnabled,
-                                                                 islandParallelism: islandParallelism)
+                                                                 islandParallelism: islandParallelism,
+                                                        cohortAssemblyParallelism: self.cohortAssemblyParallelism)
                 pendingInitialArchive = nil
                 startupRestoreCommandsToSkip = archive.balloons.count
             } catch {
@@ -211,7 +220,8 @@ final class World2BackendCandidate {
                 scene = try World2FixedScene(bodies: [], settings: settings, obstacles: obstacles,
                                              assets: assets, connectionTuning: connectionTuning,
                                              automaticSeedDeferralEnabled: automaticSeedDeferralEnabled,
-                                                 islandParallelism: islandParallelism)
+                                                 islandParallelism: islandParallelism,
+                                                        cohortAssemblyParallelism: self.cohortAssemblyParallelism)
                 fallbackReason = nil
                 startupRestoreCommandsToSkip = 0
             } catch {
