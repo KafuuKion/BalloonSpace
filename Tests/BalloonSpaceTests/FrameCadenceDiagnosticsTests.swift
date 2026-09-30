@@ -163,4 +163,93 @@ final class FrameCadenceDiagnosticsTests: XCTestCase {
         XCTAssertFalse(s.presented.truncated)
         XCTAssertEqual(try XCTUnwrap(s.presented.intervalMeanSeconds), 0.0001, accuracy: 1e-12)
     }
+
+    /// A diagnostic summary fixture representing two superseded solves and one final solve.
+    /// This is not a real Scene.Frame and does not claim a production path-merge was executed.
+    private func workFixture(tick: Int = 1, substeps: Int = 1, segments: Int = 1,
+                             solves: Int = 3, solvedBodies: Int = 4, finalAwake: Int = 1) -> PhysicsFrameWorkSnapshot {
+        PhysicsFrameWorkSnapshot(tick: tick, substeps: substeps, committedSegments: segments,
+            islandSolveCount: solves, maximumSolvedIslandBodyCount: solvedBodies,
+            maximumFinalAwakeIslandCount: finalAwake, sleepingBodyCount: 0,
+            splitCount: 0, extraF1Segments: 0, seedDeferralRetries: 0,
+            frozenIslandCount: 0, activeCrossContactRows: 7)
+    }
+
+    func testSolveWorkIncludingSupersededRecordsIsNotFinalIslandOrWorkerCount() throws {
+        let m = PhysicsPublicationMeter(at: 10)
+        let work = workFixture()
+        m.recordAccepted(tick: work.tick, worldTime: 0.01, advancedTime: 0.01, work: work, at: 10.1)
+        let first = m.snapshot(now: 11)
+        XCTAssertEqual(first.latestWork?.islandSolveCount, 3)
+        XCTAssertEqual(first.latestWork?.maximumFinalAwakeIslandCount, 1)
+        XCTAssertEqual(first.latestWork?.maximumSolvedIslandBodyCount, 4)
+        XCTAssertEqual(first.latestWork?.activeCrossContactRows, 7)
+        XCTAssertEqual(first.workTotals.islandSolves, 3)
+        XCTAssertEqual(first.workTotals.committedSegments, 1)
+        XCTAssertEqual(first.workTotals.framesWithExactlyOneMaximumFinalAwakeIsland, 1)
+        XCTAssertEqual(first.workTotals.framesWithMultipleMaximumFinalAwakeIslands, 0)
+        // A following multi-island frame preserves independent maxima and cumulative solve work.
+        let multi = workFixture(tick: 2, substeps: 2, segments: 2, solves: 5, solvedBodies: 2, finalAwake: 2)
+        m.recordAccepted(tick: multi.tick, worldTime: 0.02, advancedTime: 0.01, work: multi, at: 10.2)
+        let second = m.snapshot(now: 11)
+        XCTAssertEqual(second.workTotals.observedFrames, 2)
+        XCTAssertEqual(second.workTotals.islandSolves, 8)
+        XCTAssertEqual(second.workTotals.committedSegments, 3)
+        XCTAssertEqual(second.workTotals.maximumSolvedIslandBodyCount, 4)
+        XCTAssertEqual(second.workTotals.maximumFinalAwakeIslandCount, 2)
+        XCTAssertEqual(second.workTotals.framesWithExactlyOneMaximumFinalAwakeIsland, 1)
+        XCTAssertEqual(second.workTotals.framesWithMultipleMaximumFinalAwakeIslands, 1)
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(second)) as? [String: Any])
+        XCTAssertNil(object["workerCount"]) // Solve record counts are never exported as worker measurements.
+    }
+
+    func testZeroSubstepSuccessRejectionTerminationAndLegacyNoWorkStaySeparate() throws {
+        let m = PhysicsPublicationMeter(at: 10)
+        let zero = workFixture(substeps: 0, segments: 0, solves: 0, solvedBodies: 0, finalAwake: 0)
+        m.recordAccepted(tick: 1, worldTime: 30, advancedTime: 0, work: zero, at: 10.1)
+        m.recordRejected()
+        m.recordRecoveredTermination()
+        let afterEnds = m.snapshot(now: 11)
+        XCTAssertEqual(afterEnds.successfulPublicationTotal, 1)
+        XCTAssertEqual(afterEnds.advancingPublicationTotal, 0)
+        XCTAssertEqual(afterEnds.rejectedAttemptTotal, 1)
+        XCTAssertEqual(afterEnds.recoveredTerminationTotal, 1)
+        XCTAssertEqual(afterEnds.latestWork?.substeps, 0)
+        XCTAssertEqual(afterEnds.workTotals.observedFrames, 1)
+        XCTAssertEqual(afterEnds.workTotals.committedSegments, 0)
+        XCTAssertEqual(afterEnds.workTotals.islandSolves, 0)
+        XCTAssertEqual(afterEnds.workTotals.framesWithExactlyOneMaximumFinalAwakeIsland, 0)
+        XCTAssertEqual(afterEnds.workTotals.framesWithMultipleMaximumFinalAwakeIslands, 0)
+        // Existing call sites without work retain cadence semantics, never inherit an older work payload.
+        m.recordAccepted(tick: 2, worldTime: 30.125, advancedTime: 0.125, at: 10.2)
+        let legacy = m.snapshot(now: 11)
+        XCTAssertEqual(legacy.successfulPublicationTotal, 2)
+        XCTAssertEqual(legacy.advancingPublicationTotal, 1)
+        XCTAssertNil(legacy.latestWork)
+        XCTAssertEqual(legacy.workTotals.observedFrames, 1)
+        XCTAssertEqual(legacy.workTotals.islandSolves, 0)
+    }
+
+    func testWorkGenerationResetClearsLatestTotalsAndPreviousMaxima() throws {
+        let m = PhysicsPublicationMeter(at: 10)
+        m.recordAccepted(tick: 9, worldTime: 30, advancedTime: 0.1, work: workFixture(tick: 9), at: 10.1)
+        m.reset(at: 12)
+        let empty = m.snapshot(now: 13)
+        XCTAssertEqual(empty.generation, 1)
+        XCTAssertNil(empty.latestWork)
+        XCTAssertEqual(empty.workTotals.observedFrames, 0)
+        XCTAssertEqual(empty.workTotals.committedSegments, 0)
+        XCTAssertEqual(empty.workTotals.islandSolves, 0)
+        XCTAssertEqual(empty.workTotals.framesWithExactlyOneMaximumFinalAwakeIsland, 0)
+        XCTAssertEqual(empty.workTotals.framesWithMultipleMaximumFinalAwakeIslands, 0)
+        XCTAssertEqual(empty.workTotals.maximumSolvedIslandBodyCount, 0)
+        XCTAssertEqual(empty.workTotals.maximumFinalAwakeIslandCount, 0)
+        let restored = workFixture(tick: 1, solves: 1, solvedBodies: 1)
+        m.recordAccepted(tick: 1, worldTime: 30.1, advancedTime: 0.1, work: restored, at: 12.5)
+        let next = m.snapshot(now: 13)
+        XCTAssertEqual(next.latestWork?.tick, 1)
+        XCTAssertEqual(next.workTotals.observedFrames, 1)
+        XCTAssertEqual(next.workTotals.islandSolves, 1)
+        XCTAssertEqual(next.workTotals.maximumSolvedIslandBodyCount, 1)
+    }
 }

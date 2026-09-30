@@ -1,0 +1,242 @@
+{
+  "log": "data/investigations/solver-hotspots-2026-10-01/extended-trajectory/trajectory.log",
+  "log_sha256": "5a9b4518a412d1982b3a6a0fbfa0355920e6b46b6a5d0b0c1297212b213d40f8",
+  "analyzer_sha256": "77236d666bedab7fb91e4a345454a6db329ba0584b5a64058fc89e03145b3764",
+  "rows": 1200,
+  "cases": {
+    "bunny-1": {
+      "all": {
+        "baseline": {
+          "n": 600,
+          "total_s": 2.9029524583093007,
+          "median_ms": 4.764666664414108,
+          "mean_ms": 4.838254097182168,
+          "p95_ms_linear_interpolation": 5.6010041687841285,
+          "max_ms": 11.483666668937076
+        },
+        "optimized": {
+          "n": 600,
+          "total_s": 2.775539916663547,
+          "median_ms": 4.548104167042766,
+          "mean_ms": 4.6258998611059114,
+          "p95_ms_linear_interpolation": 5.36842916299065,
+          "max_ms": 10.564249998424202
+        },
+        "optimized_over_baseline_total": 0.9561093254279611,
+        "median_paired_ratio": 0.9545749985429148
+      },
+      "before_grab": {
+        "baseline": {
+          "n": 24,
+          "total_s": 0.10945425001409603,
+          "median_ms": 4.515416669164551,
+          "mean_ms": 4.560593750587334,
+          "p95_ms_linear_interpolation": 5.106914582211174,
+          "max_ms": 5.877874995348975
+        },
+        "optimized": {
+          "n": 24,
+          "total_s": 0.10424799999600509,
+          "median_ms": 4.305104164814111,
+          "mean_ms": 4.343666666500212,
+          "p95_ms_linear_interpolation": 4.44933541912178,
+          "max_ms": 5.639416667690966
+        },
+        "optimized_over_baseline_total": 0.9524344644687579,
+        "median_paired_ratio": 0.955965660815641
+      },
+      "with_grab": {
+        "baseline": {
+          "n": 576,
+          "total_s": 2.7934982082952047,
+          "median_ms": 4.76664583402453,
+          "mean_ms": 4.849823278290287,
+          "p95_ms_linear_interpolation": 5.604687501545413,
+          "max_ms": 11.483666668937076
+        },
+        "optimized": {
+          "n": 576,
+          "total_s": 2.671291916667542,
+          "median_ms": 4.549916662654141,
+          "mean_ms": 4.637659577547816,
+          "p95_ms_linear_interpolation": 5.369812495700899,
+          "max_ms": 10.564249998424202
+        },
+        "optimized_over_baseline_total": 0.9562533130449932,
+        "median_paired_ratio": 0.9545619842831723
+      },
+      "AB": {
+        "baseline": {
+          "n": 300,
+          "total_s": 1.4541035833317437,
+          "median_ms": 4.76837499809335,
+          "mean_ms": 4.847011944439146,
+          "p95_ms_linear_interpolation": 5.601654169004178,
+          "max_ms": 11.483666668937076
+        },
+        "optimized": {
+          "n": 300,
+          "total_s": 1.386459041685157,
+          "median_ms": 4.543000002740882,
+          "mean_ms": 4.621530138950523,
+          "p95_ms_linear_interpolation": 5.346668753918493,
+          "max_ms": 10.116958335856907
+        },
+        "optimized_over_baseline_total": 0.9534802455464728,
+        "median_paired_ratio": 0.9530198960516012
+      },
+      "BA": {
+        "baseline": {
+          "n": 300,
+          "total_s": 1.448848874977557,
+          "median_ms": 4.761416665132856,
+          "mean_ms": 4.82949624992519,
+          "p95_ms_linear_interpolation": 5.570525000439375,
+          "max_ms": 10.602333335555159
+        },
+        "optimized": {
+          "n": 300,
+          "total_s": 1.38908087497839,
+          "median_ms": 4.552520829747664,
+          "mean_ms": 4.630269583261301,
+          "p95_ms_linear_interpolation": 5.397666668068269,
+          "max_ms": 10.564249998424202
+        },
+        "optimized_over_baseline_total": 0.9587479404985612,
+        "median_paired_ratio": 0.9572769583981856
+      }
+    },
+    "round-2": {
+      "all": {
+        "baseline": {
+          "n": 600,
+          "total_s": 11.747120374995575,
+          "median_ms": 18.910874998255167,
+          "mean_ms": 19.57853395832596,
+          "p95_ms_linear_interpolation": 23.9057187547587,
+          "max_ms": 65.41762499546167
+        },
+        "optimized": {
+          "n": 600,
+          "total_s": 11.538170916566742,
+          "median_ms": 18.607624999276595,
+          "mean_ms": 19.23028486094457,
+          "p95_ms_linear_interpolation": 23.033572914573583,
+          "max_ms": 64.19887499941979
+        },
+        "optimized_over_baseline_total": 0.982212708156665,
+        "median_paired_ratio": 0.9833484882093715
+      },
+      "before_grab": {
+        "baseline": {
+          "n": 24,
+          "total_s": 0.3559369166760007,
+          "median_ms": 14.763145831238944,
+          "mean_ms": 14.83070486150003,
+          "p95_ms_linear_interpolation": 16.114235413624552,
+          "max_ms": 21.01270833372837
+        },
+        "optimized": {
+          "n": 24,
+          "total_s": 0.34966133332636673,
+          "median_ms": 14.47941666629049,
+          "mean_ms": 14.569222221931946,
+          "p95_ms_linear_interpolation": 16.11865416525688,
+          "max_ms": 20.70862500113435
+        },
+        "optimized_over_baseline_total": 0.9823688326340523,
+        "median_paired_ratio": 0.9827572130094921
+      },
+      "with_grab": {
+        "baseline": {
+          "n": 576,
+          "total_s": 11.391183458319574,
+          "median_ms": 18.918708330602385,
+          "mean_ms": 19.776360170693707,
+          "p95_ms_linear_interpolation": 24.08813541478594,
+          "max_ms": 65.41762499546167
+        },
+        "optimized": {
+          "n": 576,
+          "total_s": 11.188509583240375,
+          "median_ms": 18.61829166955431,
+          "mean_ms": 19.42449580423676,
+          "p95_ms_linear_interpolation": 23.3136666684004,
+          "max_ms": 64.19887499941979
+        },
+        "optimized_over_baseline_total": 0.9822078297816215,
+        "median_paired_ratio": 0.9834599019765268
+      },
+      "AB": {
+        "baseline": {
+          "n": 300,
+          "total_s": 5.886715791726601,
+          "median_ms": 18.904041669884464,
+          "mean_ms": 19.622385972422002,
+          "p95_ms_linear_interpolation": 24.08676041304716,
+          "max_ms": 65.41762499546167
+        },
+        "optimized": {
+          "n": 300,
+          "total_s": 5.777514249988599,
+          "median_ms": 18.600562500068918,
+          "mean_ms": 19.25838083329533,
+          "p95_ms_linear_interpolation": 23.035322914074644,
+          "max_ms": 64.19887499941979
+        },
+        "optimized_over_baseline_total": 0.9814494965271674,
+        "median_paired_ratio": 0.9829799317733318
+      },
+      "BA": {
+        "baseline": {
+          "n": 300,
+          "total_s": 5.8604045832689735,
+          "median_ms": 18.91716667159926,
+          "mean_ms": 19.534681944229913,
+          "p95_ms_linear_interpolation": 23.29283124672657,
+          "max_ms": 51.44191666477127
+        },
+        "optimized": {
+          "n": 300,
+          "total_s": 5.760656666578143,
+          "median_ms": 18.613541669765254,
+          "mean_ms": 19.20218888859381,
+          "p95_ms_linear_interpolation": 22.965370834936042,
+          "max_ms": 51.363874998060055
+        },
+        "optimized_over_baseline_total": 0.9829793463448575,
+        "median_paired_ratio": 0.9839697964666047
+      }
+    }
+  },
+  "reconstructed_stderr_interleavings": [
+    {
+      "start_line": 436,
+      "removed_xctest_lines": [
+        "Test Case '-[BalloonWorld2Tests.KernelHotspotOptimizationTests testSingleBunnyGroundTrajectoryMatchesFrozenBaseline]' passed (8.310 seconds).",
+        "Test Case '-[BalloonWorld2Tests.KernelHotspotOptimizationTests testTwoRoundContactTrajectoryMatchesFrozenBaseline]' started."
+      ],
+      "end_line": 438,
+      "reconstructed_csv": "hotspot-timing,bunny,1,429,BA,0.004760166666528676,0.004527000004600268,8,8"
+    },
+    {
+      "start_line": 1086,
+      "removed_xctest_lines": [
+        "Test Case '-[BalloonWorld2Tests.KernelHotspotOptimizationTests testTwoRoundContactTrajectoryMatchesFrozenBaseline]' passed (29.845 seconds).",
+        "Test Suite 'KernelHotspotOptimizationTests' passed at 2026-10-01 04:18:12.031.",
+        "\t Executed 2 tests, with 0 failures (0 unexpected) in 38.155 (38.156) seconds",
+        "Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-10-01 04:18:12.031.",
+        "\t Executed 2 tests, with 0 failures (0 unexpected) in 38.155 (38.156) seconds",
+        "Test Suite 'Selected tests' passed at 2026-10-01 04:18:12.031.",
+        "\t Executed 2 tests, with 0 failures (0 unexpected) in 38.155 (38.156) seconds"
+      ],
+      "end_line": 1093,
+      "reconstructed_csv": "hotspot-timing,round,2,475,BA,0.019826833333354443,0.018421791661239695,8,8"
+    }
+  ],
+  "trace_coverage_lines": [
+    "hotspot-reference shape=bunny bodies=1 retryTrials=1 frames=600 successfulFrames=600 trials=4932 lateAccepts=1 exhausted53=0",
+    "hotspot-reference shape=round bodies=2 retryTrials=3 frames=600 successfulFrames=600 trials=5905 lateAccepts=3 exhausted53=0"
+  ],
+  "limitations": "Descriptive same-executable alternating AB/BA with symmetric trace-observer work inside World.step. No App presentation, optical FPS, power matching, or statistical causal guarantee. Confirm runner exit and source hashes separately."
+}

@@ -1127,7 +1127,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     : self.world.step(realElapsed: realElapsedForStep, obstacles: obstacles,
                                       commands: commands, maxSubsteps: maxSubstepsForStep)
                 var world2Archive = self.world2AuthorityRequested ? lastArchive : nil
-                var acceptedWorld2Cadence: (tick: Int, time: Double, advance: Double)?
+                var acceptedWorld2Cadence: (tick: Int, time: Double, advance: Double, work: PhysicsFrameWorkSnapshot?)?
                 var recoveredTerminationPublished = false
                 if let candidate = self.world2BackendCandidate,
                    !wasStalled || !commands.isEmpty || windowsChanged || discontinuity || gestureTerminationFollowup {
@@ -1143,7 +1143,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                             do {
                                 world2Archive = try candidate.archive()
                                 nextSnapshot = productSnapshot
-                                acceptedWorld2Cadence = (frame.tick, frame.worldTime, frame.advancedTime)
+                                let work = self.physicsPublicationMetrics != nil ? PhysicsFrameWorkSnapshot(
+                                    tick: frame.tick, substeps: frame.substeps, committedSegments: frame.committedSegments,
+                                    islandSolveCount: frame.islandSolveCount,
+                                    maximumSolvedIslandBodyCount: frame.maximumSolvedIslandBodyCount,
+                                    maximumFinalAwakeIslandCount: frame.maximumFinalAwakeIslandCount,
+                                    sleepingBodyCount: frame.sleepingBodyCount, splitCount: frame.splitCount,
+                                    extraF1Segments: frame.extraF1Segments, seedDeferralRetries: frame.seedDeferralRetries,
+                                    frozenIslandCount: frame.frozenIslandCount, activeCrossContactRows: frame.activeCrossContactRows) : nil
+                                acceptedWorld2Cadence = (frame.tick, frame.worldTime, frame.advancedTime,
+                                    work)
                                 self.world2AuthoritativeActive = true
                                 self.lock.lock()
                                 self.world2AuthorityStalled = false
@@ -1221,7 +1230,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.latestSnapshot = snapshot
                 if let published = acceptedWorld2Cadence {
                     self.physicsPublicationMetrics?.recordAccepted(tick: published.tick,
-                        worldTime: published.time, advancedTime: published.advance)
+                        worldTime: published.time, advancedTime: published.advance,
+                        work: published.work)
                 }
                 if recoveredTerminationPublished { self.physicsPublicationMetrics?.recordRecoveredTermination() }
                 self.latestWorld2Archive = world2Archive

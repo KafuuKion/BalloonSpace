@@ -1,0 +1,455 @@
+diff --git a/Sources/BalloonSpace/AppDelegate.swift b/Sources/BalloonSpace/AppDelegate.swift
+index 8f0c55c..0cf0151 100644
+--- a/Sources/BalloonSpace/AppDelegate.swift
++++ b/Sources/BalloonSpace/AppDelegate.swift
+@@ -1127,7 +1127,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+                     : self.world.step(realElapsed: realElapsedForStep, obstacles: obstacles,
+                                       commands: commands, maxSubsteps: maxSubstepsForStep)
+                 var world2Archive = self.world2AuthorityRequested ? lastArchive : nil
+-                var acceptedWorld2Cadence: (tick: Int, time: Double, advance: Double)?
++                var acceptedWorld2Cadence: (tick: Int, time: Double, advance: Double, work: PhysicsFrameWorkSnapshot?)?
+                 var recoveredTerminationPublished = false
+                 if let candidate = self.world2BackendCandidate,
+                    !wasStalled || !commands.isEmpty || windowsChanged || discontinuity || gestureTerminationFollowup {
+@@ -1143,7 +1143,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+                             do {
+                                 world2Archive = try candidate.archive()
+                                 nextSnapshot = productSnapshot
+-                                acceptedWorld2Cadence = (frame.tick, frame.worldTime, frame.advancedTime)
++                                let work = self.physicsPublicationMetrics != nil ? PhysicsFrameWorkSnapshot(
++                                    tick: frame.tick, substeps: frame.substeps, committedSegments: frame.committedSegments,
++                                    islandSolveCount: frame.islandSolveCount,
++                                    maximumSolvedIslandBodyCount: frame.maximumSolvedIslandBodyCount,
++                                    maximumFinalAwakeIslandCount: frame.maximumFinalAwakeIslandCount,
++                                    sleepingBodyCount: frame.sleepingBodyCount, splitCount: frame.splitCount,
++                                    extraF1Segments: frame.extraF1Segments, seedDeferralRetries: frame.seedDeferralRetries,
++                                    frozenIslandCount: frame.frozenIslandCount, activeCrossContactRows: frame.activeCrossContactRows) : nil
++                                acceptedWorld2Cadence = (frame.tick, frame.worldTime, frame.advancedTime,
++                                    work)
+                                 self.world2AuthoritativeActive = true
+                                 self.lock.lock()
+                                 self.world2AuthorityStalled = false
+@@ -1221,7 +1230,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+                 self.latestSnapshot = snapshot
+                 if let published = acceptedWorld2Cadence {
+                     self.physicsPublicationMetrics?.recordAccepted(tick: published.tick,
+-                        worldTime: published.time, advancedTime: published.advance)
++                        worldTime: published.time, advancedTime: published.advance,
++                        work: published.work)
+                 }
+                 if recoveredTerminationPublished { self.physicsPublicationMetrics?.recordRecoveredTermination() }
+                 self.latestWorld2Archive = world2Archive
+diff --git a/Sources/BalloonSpace/FrameCadenceDiagnostics.swift b/Sources/BalloonSpace/FrameCadenceDiagnostics.swift
+index c8d85e2..7748f57 100644
+--- a/Sources/BalloonSpace/FrameCadenceDiagnostics.swift
++++ b/Sources/BalloonSpace/FrameCadenceDiagnostics.swift
+@@ -165,6 +165,32 @@ final class PresentationCadenceMeter: @unchecked Sendable {
+     }
+ }
+ 
++// Existing public Frame fields only. No new Core work/solver measurement.
++struct PhysicsFrameWorkSnapshot: Codable, Sendable {
++    let tick: Int
++    let substeps: Int
++    let committedSegments: Int
++    let islandSolveCount: Int
++    let maximumSolvedIslandBodyCount: Int
++    let maximumFinalAwakeIslandCount: Int
++    let sleepingBodyCount: Int
++    let splitCount: Int
++    let extraF1Segments: Int
++    let seedDeferralRetries: Int
++    let frozenIslandCount: Int
++    let activeCrossContactRows: Int
++}
++
++struct PhysicsWorkTotalsSnapshot: Codable, Sendable {
++    let observedFrames: UInt64
++    let committedSegments: UInt64
++    let islandSolves: UInt64
++    let framesWithExactlyOneMaximumFinalAwakeIsland: UInt64
++    let framesWithMultipleMaximumFinalAwakeIslands: UInt64
++    let maximumSolvedIslandBodyCount: Int
++    let maximumFinalAwakeIslandCount: Int
++}
++
+ struct PhysicsCadenceSnapshot: Codable, Sendable {
+     let generation: UInt64
+     let acceptedPublications: CadenceWindowSnapshot
+@@ -175,6 +201,8 @@ struct PhysicsCadenceSnapshot: Codable, Sendable {
+     let rejectedAttemptTotal: UInt64
+     let lastTick: Int?
+     let lastWorldTime: Double?
++    let latestWork: PhysicsFrameWorkSnapshot?
++    let workTotals: PhysicsWorkTotalsSnapshot
+ }
+ 
+ final class PhysicsPublicationMeter: @unchecked Sendable {
+@@ -189,6 +217,14 @@ final class PhysicsPublicationMeter: @unchecked Sendable {
+     private var failures: UInt64 = 0
+     private var lastTick: Int?
+     private var lastWorldTime: Double?
++    private var latestWork: PhysicsFrameWorkSnapshot?
++    private var workFrames: UInt64 = 0
++    private var workSegments: UInt64 = 0
++    private var workSolves: UInt64 = 0
++    private var oneAwakeIslandFrames: UInt64 = 0
++    private var multiAwakeIslandFrames: UInt64 = 0
++    private var maxSolvedBodies = 0
++    private var maxAwakeIslands = 0
+     init(at now: Double = CACurrentMediaTime()) { began = now }
+     // Existing App stop/reconfigure serialization must surround this reset.
+     func reset(at now: Double = CACurrentMediaTime()) {
+@@ -197,10 +233,15 @@ final class PhysicsPublicationMeter: @unchecked Sendable {
+         accepted = CadenceRing(); advancing = CadenceRing()
+         successes = 0; advances = 0; recoveries = 0; failures = 0
+         lastTick = nil; lastWorldTime = nil
++        latestWork = nil
++        workFrames = 0; workSegments = 0; workSolves = 0
++        oneAwakeIslandFrames = 0; multiAwakeIslandFrames = 0
++        maxSolvedBodies = 0; maxAwakeIslands = 0
+     }
+     func recordRejected() { lock.lock(); failures += 1; lock.unlock() }
+     func recordRecoveredTermination() { lock.lock(); recoveries += 1; lock.unlock() }
+     func recordAccepted(tick: Int, worldTime: Double, advancedTime: Double,
++                        work: PhysicsFrameWorkSnapshot? = nil,
+                         at now: Double = CACurrentMediaTime()) {
+         lock.lock(); defer { lock.unlock() }
+         successes += 1; accepted.append(time: now)
+@@ -208,17 +249,33 @@ final class PhysicsPublicationMeter: @unchecked Sendable {
+             advances += 1; advancing.append(time: now, value: advancedTime)
+         }
+         lastTick = tick; lastWorldTime = worldTime
++        latestWork = work
++        if let work {
++            workFrames += 1
++            workSegments += UInt64(work.committedSegments)
++            workSolves += UInt64(work.islandSolveCount)
++            if work.maximumFinalAwakeIslandCount == 1 { oneAwakeIslandFrames += 1 }
++            if work.maximumFinalAwakeIslandCount > 1 { multiAwakeIslandFrames += 1 }
++            maxSolvedBodies = max(maxSolvedBodies, work.maximumSolvedIslandBodyCount)
++            maxAwakeIslands = max(maxAwakeIslands, work.maximumFinalAwakeIslandCount)
++        }
+     }
+     func snapshot(now: Double = CACurrentMediaTime(), width: Double = 1) -> PhysicsCadenceSnapshot {
+         lock.lock()
+         let a = accepted.capture(), b = advancing.capture(), start = began
+         let totals = (generation, successes, advances, recoveries, failures, lastTick, lastWorldTime)
++        let work = latestWork
++        let workTotals = PhysicsWorkTotalsSnapshot(observedFrames: workFrames,
++            committedSegments: workSegments, islandSolves: workSolves,
++            framesWithExactlyOneMaximumFinalAwakeIsland: oneAwakeIslandFrames,
++            framesWithMultipleMaximumFinalAwakeIslands: multiAwakeIslandFrames,
++            maximumSolvedIslandBodyCount: maxSolvedBodies, maximumFinalAwakeIslandCount: maxAwakeIslands)
+         lock.unlock()
+         return PhysicsCadenceSnapshot(generation: totals.0,
+             acceptedPublications: a.snapshot(now: now, began: start, width: width),
+             advancingPublications: b.snapshot(now: now, began: start, width: width),
+             successfulPublicationTotal: totals.1, advancingPublicationTotal: totals.2,
+             recoveredTerminationTotal: totals.3, rejectedAttemptTotal: totals.4,
+-            lastTick: totals.5, lastWorldTime: totals.6)
++            lastTick: totals.5, lastWorldTime: totals.6, latestWork: work, workTotals: workTotals)
+     }
+ }
+diff --git a/Sources/BalloonWorld2/Kernel.swift b/Sources/BalloonWorld2/Kernel.swift
+index 162bf9b..212ffe0 100644
+--- a/Sources/BalloonWorld2/Kernel.swift
++++ b/Sources/BalloonWorld2/Kernel.swift
+@@ -340,6 +340,21 @@ public struct TriangleShapeConstraint: Sendable {
+         return 0.5 * shearModulusMu2D * referenceArea * (evaluation.c1 * evaluation.c1 + evaluation.c2 * evaluation.c2)
+     }
+ 
++    /// Energy operation order exactly matches compressionResistantEvaluation; derivatives are unused on retries.
++    func compressionResistantScalarEnergy(positions: [Vec2], metric: TriangleShapeMetric) -> Double? {
++        let edge1 = positions[i1] - positions[i0]
++        let edge2 = positions[i2] - positions[i0]
++        let f1 = edge1 * metric.inv00 + edge2 * metric.inv10
++        let f2 = edge1 * metric.inv01 + edge2 * metric.inv11
++        let determinantF = Vec2.cross(f1, f2)
++        guard determinantF > 0.0 && determinantF.isFinite else { return nil }
++        let shear1 = f1.x - f2.y
++        let shear2 = f2.x + f1.y
++        let materialCoefficient = shearModulusMu2D * metric.referenceArea
++        let compressionDensity = determinantF - 1.0 - log(determinantF)
++        return materialCoefficient * (0.5 * (shear1 * shear1 + shear2 * shear2) + compressionDensity)
++    }
++
+     public func compressionResistantEvaluation(positions: [Vec2]) -> TriangleCompressionEvaluation? {
+         compressionResistantEvaluation(
+             positions: positions,
+@@ -1520,6 +1535,32 @@ public enum SelfContactBarrier {
+         return shearModulusMu2D * normalAreaShare / (activationDistance * activationDistance)
+     }
+ 
++    /// Internal scalar reference-preserving screen. Active edges still use the original full evaluation.
++    static func pointEdgeDistanceScalar(vertex: Vec2, edge0: Vec2, edge1: Vec2) -> (distance: Double, edgeParameter: Double)? {
++        let edge = edge1 - edge0
++        let lengthSquared = edge.lengthSquared
++        guard lengthSquared > 0.0 else { return nil }
++        let relative = vertex - edge0
++        let unclampedParameter = Vec2.dot(relative, edge) / lengthSquared
++        let parameter = min(max(unclampedParameter, 0.0), 1.0)
++        let distance: Double
++        if unclampedParameter <= 0.0 {
++            let delta = vertex - edge0
++            distance = delta.length
++            guard distance > 0.0 else { return nil }
++        } else if unclampedParameter >= 1.0 {
++            let delta = vertex - edge1
++            distance = delta.length
++            guard distance > 0.0 else { return nil }
++        } else {
++            let length = sqrt(lengthSquared)
++            let signedTwiceArea = Vec2.cross(edge, relative)
++            distance = abs(signedTwiceArea) / length
++            guard distance > 0.0 else { return nil }
++        }
++        return (distance, parameter)
++    }
++
+     public static func pointEdgeDistance(vertex: Vec2, edge0: Vec2, edge1: Vec2) -> PointEdgeDistanceEvaluation? {
+         let edge = edge1 - edge0
+         let lengthSquared = edge.lengthSquared
+@@ -1767,7 +1808,7 @@ struct BoundaryIntegratedContribution {
+ }
+ 
+ enum BoundaryIntegratedContact {
+-    struct Edge {
++    struct Edge: Sendable {
+         let a: Int
+         let b: Int
+     }
+@@ -1893,7 +1934,7 @@ enum BoundaryIntegratedContact {
+     /// Directed ring edges of one target boundary graph in a shared particle index space, with the incoming and
+     /// outgoing target edge of every target vertex. Shared-vertex PP corrections are formed only from this pair,
+     /// so the graphs of different bodies or external geometry never pair with each other.
+-    struct TargetGraph {
++    struct TargetGraph: Sendable {
+         let edges: [Edge]
+         let incoming: [Int]
+         let outgoing: [Int]
+@@ -1927,7 +1968,7 @@ enum BoundaryIntegratedContact {
+     static func evaluate(
+         positions: [Vec2], restPositions: [Vec2], rings: [Ring],
+         shearModulusMu2D: Double, dofByParticle: [Int], dofCount: Int,
+-        sourceVertices: [Int]? = nil, energyOnly: Bool = false
++        sourceVertices: [Int]? = nil, energyOnly: Bool = false, distanceScreening: Bool = false
+     ) -> BoundaryIntegratedContribution {
+         let weights = referenceWeights(restPositions: restPositions, rings: rings, particleCount: positions.count)
+         let target = TargetGraph(rings: rings, particleCount: positions.count)
+@@ -1936,7 +1977,7 @@ enum BoundaryIntegratedContact {
+         let kappas = sources.map { q in shearModulusMu2D * weights[q] / (2.0 * h) }
+         return evaluate(
+             positions: positions, sources: sources, kappas: kappas, target: target,
+-            dofByParticle: dofByParticle, dofCount: dofCount, energyOnly: energyOnly
++            dofByParticle: dofByParticle, dofCount: dofCount, energyOnly: energyOnly, distanceScreening: distanceScreening
+         )
+     }
+ 
+@@ -1946,7 +1987,7 @@ enum BoundaryIntegratedContact {
+     /// the remaining modes goes to baseGradient. Groups are visited in ascending root order so sums are deterministic.
+     static func evaluate(
+         positions: [Vec2], sources: [Int], kappas: [Double], target: TargetGraph,
+-        dofByParticle: [Int], dofCount: Int, energyOnly: Bool = false
++        dofByParticle: [Int], dofCount: Int, energyOnly: Bool = false, distanceScreening: Bool = false
+     ) -> BoundaryIntegratedContribution {
+         precondition(sources.count == kappas.count)
+         var result = BoundaryIntegratedContribution(
+@@ -1961,6 +2002,13 @@ enum BoundaryIntegratedContact {
+             for edgeID in target.edges.indices {
+                 let edge = target.edges[edgeID]
+                 if edge.a == q || edge.b == q { continue }
++                if distanceScreening {
++                    guard let scalar = SelfContactBarrier.pointEdgeDistanceScalar(vertex: positions[q], edge0: positions[edge.a], edge1: positions[edge.b]) else {
++                        result.energy = .infinity
++                        return result
++                    }
++                    if scalar.distance >= h { continue }
++                }
+                 guard let distance = SelfContactBarrier.pointEdgeDistance(vertex: positions[q], edge0: positions[edge.a], edge1: positions[edge.b]) else {
+                     result.energy = .infinity
+                     return result
+@@ -2165,6 +2213,13 @@ public struct Kernel: Sendable {
+     let formDragReferencePerimeter: Double
+     let formDragOuterRing: [Int]
+     let formDragOuterSign: Double
++    /// Internal same-executable differential reference. No public product setting.
++    var usePreparedBoundaryReference = true
++    private let preparedBoundaryWeights: [Double]
++    private let preparedBoundaryTarget: BoundaryIntegratedContact.TargetGraph
++    var useScalarTrialMaterial = true
++    /// Internal same-executable differential reference; only Kernel self contact enables this screen.
++    var useScalarSelfContactScreen = true
+     private let selfContactPairs: [SelfContactPair]
+     private let incidentMaterialTriangles: [[Int]]
+     private let distanceAffectedTriangles: [[Int]]
+@@ -2276,6 +2331,8 @@ public struct Kernel: Sendable {
+             Geometry.signedArea(positions: reference.restPositions, indices: ring.indices) >= 0.0 ? 1.0 : -1.0
+         }
+         self.normalTriangleAreaSum = reference.triangleAreaConstraints.reduce(0.0) { $0 + $1.normalArea }
++        self.preparedBoundaryWeights = BoundaryIntegratedContact.referenceWeights(restPositions: reference.restPositions, rings: reference.rings, particleCount: state.positions.count)
++        self.preparedBoundaryTarget = BoundaryIntegratedContact.TargetGraph(rings: reference.rings, particleCount: state.positions.count)
+         self.selfContactPairs = Self.makeSelfContactPairs(rings: reference.rings)
+         let materialTopology = Self.makeMaterialTopology(reference: reference, particleCount: state.positions.count)
+         self.materialTriangles = materialTopology.triangles
+@@ -3096,6 +3153,15 @@ public struct Kernel: Sendable {
+                 addRow(patternIndex: nextPatternIndex, residual: evaluation.c2, inverseCompliance: inverseCompliance, jacobian: triangleEntries(t0, t1, t2, evaluation.gradientsC2))
+                 nextPatternIndex += 1
+             case .compressionResistant:
++                if energyOnly && useScalarTrialMaterial {
++                    guard let scalarEnergy = constraint.compressionResistantScalarEnergy(positions: positions, metric: metric) else {
++                        energy = .infinity
++                        nextPatternIndex += 3
++                        continue
++                    }
++                    energy += softnessMaterialScale == 1.0 ? scalarEnergy : softnessMaterialScale * scalarEnergy
++                    nextPatternIndex += 3
++                } else {
+                 guard let evaluation = constraint.compressionResistantEvaluation(positions: positions, metric: metric) else {
+                     energy = .infinity
+                     nextPatternIndex += 3
+@@ -3122,6 +3188,7 @@ public struct Kernel: Sendable {
+                     rows.append(GlobalEnergyRow(patternIndex: nextPatternIndex, residual: 0.0, inverseCompliance: evaluation.determinantHessianWeight * softnessMaterialScale, jacobian: triangleEntries(t0, t1, t2, evaluation.gradientsDeterminant)))
+                     nextPatternIndex += 1
+                 }
++                }
+             }
+             if parameters.materialRelaxationTime > 0.0 {
+                 #if BALLOON_PRODUCT_LOCAL_FILL
+@@ -3247,14 +3314,23 @@ public struct Kernel: Sendable {
+         }
+ 
+         if selfContact == .boundaryIntegratedBarrier {
+-            let contact = BoundaryIntegratedContact.evaluate(
++            let contact: BoundaryIntegratedContribution
++            if usePreparedBoundaryReference && positions.count == preparedBoundaryWeights.count {
++                let mu = reference.triangleConstraints[0].shearModulusMu2D * softnessMaterialScale
++                let h = SelfContactBarrier.activationDistance
++                let sources = preparedBoundaryTarget.vertices
++                let kappas = sources.map { q in mu * preparedBoundaryWeights[q] / (2.0 * h) }
++                contact = BoundaryIntegratedContact.evaluate(positions: positions, sources: sources, kappas: kappas, target: preparedBoundaryTarget, dofByParticle: dofByParticle, dofCount: dofCount, energyOnly: energyOnly, distanceScreening: useScalarSelfContactScreen)
++            } else {
++                contact = BoundaryIntegratedContact.evaluate(
+                 positions: positions,
+                 restPositions: reference.restPositions,
+                 rings: reference.rings,
+                 shearModulusMu2D: reference.triangleConstraints[0].shearModulusMu2D * softnessMaterialScale,
+                 dofByParticle: dofByParticle,
+-                dofCount: dofCount, energyOnly: energyOnly
++                dofCount: dofCount, energyOnly: energyOnly, distanceScreening: useScalarSelfContactScreen
+             )
++            }
+             energy += contact.energy
+             if !energyOnly {
+                 for dof in 0..<dofCount {
+diff --git a/Tests/BalloonSpaceTests/FrameCadenceDiagnosticsTests.swift b/Tests/BalloonSpaceTests/FrameCadenceDiagnosticsTests.swift
+index 3c7ca88..4e877e6 100644
+--- a/Tests/BalloonSpaceTests/FrameCadenceDiagnosticsTests.swift
++++ b/Tests/BalloonSpaceTests/FrameCadenceDiagnosticsTests.swift
+@@ -163,4 +163,93 @@ final class FrameCadenceDiagnosticsTests: XCTestCase {
+         XCTAssertFalse(s.presented.truncated)
+         XCTAssertEqual(try XCTUnwrap(s.presented.intervalMeanSeconds), 0.0001, accuracy: 1e-12)
+     }
++
++    /// A diagnostic summary fixture representing two superseded solves and one final solve.
++    /// This is not a real Scene.Frame and does not claim a production path-merge was executed.
++    private func workFixture(tick: Int = 1, substeps: Int = 1, segments: Int = 1,
++                             solves: Int = 3, solvedBodies: Int = 4, finalAwake: Int = 1) -> PhysicsFrameWorkSnapshot {
++        PhysicsFrameWorkSnapshot(tick: tick, substeps: substeps, committedSegments: segments,
++            islandSolveCount: solves, maximumSolvedIslandBodyCount: solvedBodies,
++            maximumFinalAwakeIslandCount: finalAwake, sleepingBodyCount: 0,
++            splitCount: 0, extraF1Segments: 0, seedDeferralRetries: 0,
++            frozenIslandCount: 0, activeCrossContactRows: 7)
++    }
++
++    func testSolveWorkIncludingSupersededRecordsIsNotFinalIslandOrWorkerCount() throws {
++        let m = PhysicsPublicationMeter(at: 10)
++        let work = workFixture()
++        m.recordAccepted(tick: work.tick, worldTime: 0.01, advancedTime: 0.01, work: work, at: 10.1)
++        let first = m.snapshot(now: 11)
++        XCTAssertEqual(first.latestWork?.islandSolveCount, 3)
++        XCTAssertEqual(first.latestWork?.maximumFinalAwakeIslandCount, 1)
++        XCTAssertEqual(first.latestWork?.maximumSolvedIslandBodyCount, 4)
++        XCTAssertEqual(first.latestWork?.activeCrossContactRows, 7)
++        XCTAssertEqual(first.workTotals.islandSolves, 3)
++        XCTAssertEqual(first.workTotals.committedSegments, 1)
++        XCTAssertEqual(first.workTotals.framesWithExactlyOneMaximumFinalAwakeIsland, 1)
++        XCTAssertEqual(first.workTotals.framesWithMultipleMaximumFinalAwakeIslands, 0)
++        // A following multi-island frame preserves independent maxima and cumulative solve work.
++        let multi = workFixture(tick: 2, substeps: 2, segments: 2, solves: 5, solvedBodies: 2, finalAwake: 2)
++        m.recordAccepted(tick: multi.tick, worldTime: 0.02, advancedTime: 0.01, work: multi, at: 10.2)
++        let second = m.snapshot(now: 11)
++        XCTAssertEqual(second.workTotals.observedFrames, 2)
++        XCTAssertEqual(second.workTotals.islandSolves, 8)
++        XCTAssertEqual(second.workTotals.committedSegments, 3)
++        XCTAssertEqual(second.workTotals.maximumSolvedIslandBodyCount, 4)
++        XCTAssertEqual(second.workTotals.maximumFinalAwakeIslandCount, 2)
++        XCTAssertEqual(second.workTotals.framesWithExactlyOneMaximumFinalAwakeIsland, 1)
++        XCTAssertEqual(second.workTotals.framesWithMultipleMaximumFinalAwakeIslands, 1)
++        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(second)) as? [String: Any])
++        XCTAssertNil(object["workerCount"]) // Solve record counts are never exported as worker measurements.
++    }
++
++    func testZeroSubstepSuccessRejectionTerminationAndLegacyNoWorkStaySeparate() throws {
++        let m = PhysicsPublicationMeter(at: 10)
++        let zero = workFixture(substeps: 0, segments: 0, solves: 0, solvedBodies: 0, finalAwake: 0)
++        m.recordAccepted(tick: 1, worldTime: 30, advancedTime: 0, work: zero, at: 10.1)
++        m.recordRejected()
++        m.recordRecoveredTermination()
++        let afterEnds = m.snapshot(now: 11)
++        XCTAssertEqual(afterEnds.successfulPublicationTotal, 1)
++        XCTAssertEqual(afterEnds.advancingPublicationTotal, 0)
++        XCTAssertEqual(afterEnds.rejectedAttemptTotal, 1)
++        XCTAssertEqual(afterEnds.recoveredTerminationTotal, 1)
++        XCTAssertEqual(afterEnds.latestWork?.substeps, 0)
++        XCTAssertEqual(afterEnds.workTotals.observedFrames, 1)
++        XCTAssertEqual(afterEnds.workTotals.committedSegments, 0)
++        XCTAssertEqual(afterEnds.workTotals.islandSolves, 0)
++        XCTAssertEqual(afterEnds.workTotals.framesWithExactlyOneMaximumFinalAwakeIsland, 0)
++        XCTAssertEqual(afterEnds.workTotals.framesWithMultipleMaximumFinalAwakeIslands, 0)
++        // Existing call sites without work retain cadence semantics, never inherit an older work payload.
++        m.recordAccepted(tick: 2, worldTime: 30.125, advancedTime: 0.125, at: 10.2)
++        let legacy = m.snapshot(now: 11)
++        XCTAssertEqual(legacy.successfulPublicationTotal, 2)
++        XCTAssertEqual(legacy.advancingPublicationTotal, 1)
++        XCTAssertNil(legacy.latestWork)
++        XCTAssertEqual(legacy.workTotals.observedFrames, 1)
++        XCTAssertEqual(legacy.workTotals.islandSolves, 0)
++    }
++
++    func testWorkGenerationResetClearsLatestTotalsAndPreviousMaxima() throws {
++        let m = PhysicsPublicationMeter(at: 10)
++        m.recordAccepted(tick: 9, worldTime: 30, advancedTime: 0.1, work: workFixture(tick: 9), at: 10.1)
++        m.reset(at: 12)
++        let empty = m.snapshot(now: 13)
++        XCTAssertEqual(empty.generation, 1)
++        XCTAssertNil(empty.latestWork)
++        XCTAssertEqual(empty.workTotals.observedFrames, 0)
++        XCTAssertEqual(empty.workTotals.committedSegments, 0)
++        XCTAssertEqual(empty.workTotals.islandSolves, 0)
++        XCTAssertEqual(empty.workTotals.framesWithExactlyOneMaximumFinalAwakeIsland, 0)
++        XCTAssertEqual(empty.workTotals.framesWithMultipleMaximumFinalAwakeIslands, 0)
++        XCTAssertEqual(empty.workTotals.maximumSolvedIslandBodyCount, 0)
++        XCTAssertEqual(empty.workTotals.maximumFinalAwakeIslandCount, 0)
++        let restored = workFixture(tick: 1, solves: 1, solvedBodies: 1)
++        m.recordAccepted(tick: 1, worldTime: 30.1, advancedTime: 0.1, work: restored, at: 12.5)
++        let next = m.snapshot(now: 13)
++        XCTAssertEqual(next.latestWork?.tick, 1)
++        XCTAssertEqual(next.workTotals.observedFrames, 1)
++        XCTAssertEqual(next.workTotals.islandSolves, 1)
++        XCTAssertEqual(next.workTotals.maximumSolvedIslandBodyCount, 1)
++    }
+ }
+diff --git a/packaging/Info.plist b/packaging/Info.plist
+index c386fbd..2d18f48 100644
+--- a/packaging/Info.plist
++++ b/packaging/Info.plist
+@@ -19,7 +19,7 @@
+ 	<key>CFBundleShortVersionString</key>
+ 	<string>2.1.0</string>
+ 	<key>CFBundleVersion</key>
+-	<string>2</string>
++	<string>3</string>
+ 	<key>LSMinimumSystemVersion</key>
+ 	<string>14.0</string>
+ 	<key>NSHighResolutionCapable</key>

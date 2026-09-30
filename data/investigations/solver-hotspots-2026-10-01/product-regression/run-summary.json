@@ -1,0 +1,66 @@
+{
+  "started_at_utc": "2026-09-30T20:21:14.603240+00:00",
+  "head": "522c725ecbce73e7ff08008527180de0373bbce0",
+  "runner_sha256": "0fe9f86ef60855c5e0a2025d21a021ad92c0f8978b07ddf5e0c46483d9f3f421",
+  "source_freeze": "~/Documents/Dev/BalloonSpace/data/investigations/solver-hotspots-2026-10-01/initial-regression/inputs.json",
+  "requested_environment": {
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "BALLOON_SLOW_TESTS": "1",
+    "BALLOON_HOTSPOT_TRAJECTORY": null
+  },
+  "stages": [
+    {
+      "name": "full-slow-nine-workers",
+      "argv": [
+        "swift",
+        "test",
+        "-c",
+        "release",
+        "--skip-build",
+        "--disable-sandbox",
+        "--parallel",
+        "--num-workers",
+        "9",
+        "--skip",
+        "DisplayRebuildTests",
+        "--skip",
+        "ClickFlickerTests",
+        "--skip",
+        "SameFrameSkipTests",
+        "--skip",
+        "VerticalDualDisplayTests",
+        "--skip",
+        "RenderSurfaceTests",
+        "--skip",
+        "FrameLoopProbeTests",
+        "--skip",
+        "WindowContactRendererGeometryTests"
+      ],
+      "started_at_utc": "2026-09-30T20:21:14.611905+00:00",
+      "finished_at_utc": "2026-09-30T20:22:04.623780+00:00",
+      "wall_s": 50.012047125004756,
+      "exit_code": 0
+    },
+    {
+      "name": "shared-screen-serial",
+      "argv": [
+        "swift",
+        "test",
+        "-c",
+        "release",
+        "--skip-build",
+        "--disable-sandbox",
+        "--filter",
+        "DisplayRebuildTests|ClickFlickerTests|SameFrameSkipTests|VerticalDualDisplayTests|RenderSurfaceTests|FrameLoopProbeTests|WindowContactRendererGeometryTests"
+      ],
+      "started_at_utc": "2026-09-30T20:22:04.666444+00:00",
+      "finished_at_utc": "2026-09-30T20:22:11.161144+00:00",
+      "wall_s": 6.494734708001488,
+      "exit_code": 0
+    }
+  ],
+  "finished_at_utc": "2026-09-30T20:22:11.161671+00:00",
+  "source_drift": false,
+  "head_drift": false,
+  "passed": true
+}

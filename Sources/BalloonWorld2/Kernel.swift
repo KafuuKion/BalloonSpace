@@ -340,6 +340,21 @@ public struct TriangleShapeConstraint: Sendable {
         return 0.5 * shearModulusMu2D * referenceArea * (evaluation.c1 * evaluation.c1 + evaluation.c2 * evaluation.c2)
     }
 
+    /// Energy operation order exactly matches compressionResistantEvaluation; derivatives are unused on retries.
+    func compressionResistantScalarEnergy(positions: [Vec2], metric: TriangleShapeMetric) -> Double? {
+        let edge1 = positions[i1] - positions[i0]
+        let edge2 = positions[i2] - positions[i0]
+        let f1 = edge1 * metric.inv00 + edge2 * metric.inv10
+        let f2 = edge1 * metric.inv01 + edge2 * metric.inv11
+        let determinantF = Vec2.cross(f1, f2)
+        guard determinantF > 0.0 && determinantF.isFinite else { return nil }
+        let shear1 = f1.x - f2.y
+        let shear2 = f2.x + f1.y
+        let materialCoefficient = shearModulusMu2D * metric.referenceArea
+        let compressionDensity = determinantF - 1.0 - log(determinantF)
+        return materialCoefficient * (0.5 * (shear1 * shear1 + shear2 * shear2) + compressionDensity)
+    }
+
     public func compressionResistantEvaluation(positions: [Vec2]) -> TriangleCompressionEvaluation? {
         compressionResistantEvaluation(
             positions: positions,
@@ -1520,6 +1535,32 @@ public enum SelfContactBarrier {
         return shearModulusMu2D * normalAreaShare / (activationDistance * activationDistance)
     }
 
+    /// Internal scalar reference-preserving screen. Active edges still use the original full evaluation.
+    static func pointEdgeDistanceScalar(vertex: Vec2, edge0: Vec2, edge1: Vec2) -> (distance: Double, edgeParameter: Double)? {
+        let edge = edge1 - edge0
+        let lengthSquared = edge.lengthSquared
+        guard lengthSquared > 0.0 else { return nil }
+        let relative = vertex - edge0
+        let unclampedParameter = Vec2.dot(relative, edge) / lengthSquared
+        let parameter = min(max(unclampedParameter, 0.0), 1.0)
+        let distance: Double
+        if unclampedParameter <= 0.0 {
+            let delta = vertex - edge0
+            distance = delta.length
+            guard distance > 0.0 else { return nil }
+        } else if unclampedParameter >= 1.0 {
+            let delta = vertex - edge1
+            distance = delta.length
+            guard distance > 0.0 else { return nil }
+        } else {
+            let length = sqrt(lengthSquared)
+            let signedTwiceArea = Vec2.cross(edge, relative)
+            distance = abs(signedTwiceArea) / length
+            guard distance > 0.0 else { return nil }
+        }
+        return (distance, parameter)
+    }
+
     public static func pointEdgeDistance(vertex: Vec2, edge0: Vec2, edge1: Vec2) -> PointEdgeDistanceEvaluation? {
         let edge = edge1 - edge0
         let lengthSquared = edge.lengthSquared
@@ -1767,7 +1808,7 @@ struct BoundaryIntegratedContribution {
 }
 
 enum BoundaryIntegratedContact {
-    struct Edge {
+    struct Edge: Sendable {
         let a: Int
         let b: Int
     }
@@ -1893,7 +1934,7 @@ enum BoundaryIntegratedContact {
     /// Directed ring edges of one target boundary graph in a shared particle index space, with the incoming and
     /// outgoing target edge of every target vertex. Shared-vertex PP corrections are formed only from this pair,
     /// so the graphs of different bodies or external geometry never pair with each other.
-    struct TargetGraph {
+    struct TargetGraph: Sendable {
         let edges: [Edge]
         let incoming: [Int]
         let outgoing: [Int]
@@ -1927,7 +1968,7 @@ enum BoundaryIntegratedContact {
     static func evaluate(
         positions: [Vec2], restPositions: [Vec2], rings: [Ring],
         shearModulusMu2D: Double, dofByParticle: [Int], dofCount: Int,
-        sourceVertices: [Int]? = nil, energyOnly: Bool = false
+        sourceVertices: [Int]? = nil, energyOnly: Bool = false, distanceScreening: Bool = false
     ) -> BoundaryIntegratedContribution {
         let weights = referenceWeights(restPositions: restPositions, rings: rings, particleCount: positions.count)
         let target = TargetGraph(rings: rings, particleCount: positions.count)
@@ -1936,7 +1977,7 @@ enum BoundaryIntegratedContact {
         let kappas = sources.map { q in shearModulusMu2D * weights[q] / (2.0 * h) }
         return evaluate(
             positions: positions, sources: sources, kappas: kappas, target: target,
-            dofByParticle: dofByParticle, dofCount: dofCount, energyOnly: energyOnly
+            dofByParticle: dofByParticle, dofCount: dofCount, energyOnly: energyOnly, distanceScreening: distanceScreening
         )
     }
 
@@ -1946,7 +1987,7 @@ enum BoundaryIntegratedContact {
     /// the remaining modes goes to baseGradient. Groups are visited in ascending root order so sums are deterministic.
     static func evaluate(
         positions: [Vec2], sources: [Int], kappas: [Double], target: TargetGraph,
-        dofByParticle: [Int], dofCount: Int, energyOnly: Bool = false
+        dofByParticle: [Int], dofCount: Int, energyOnly: Bool = false, distanceScreening: Bool = false
     ) -> BoundaryIntegratedContribution {
         precondition(sources.count == kappas.count)
         var result = BoundaryIntegratedContribution(
@@ -1961,6 +2002,13 @@ enum BoundaryIntegratedContact {
             for edgeID in target.edges.indices {
                 let edge = target.edges[edgeID]
                 if edge.a == q || edge.b == q { continue }
+                if distanceScreening {
+                    guard let scalar = SelfContactBarrier.pointEdgeDistanceScalar(vertex: positions[q], edge0: positions[edge.a], edge1: positions[edge.b]) else {
+                        result.energy = .infinity
+                        return result
+                    }
+                    if scalar.distance >= h { continue }
+                }
                 guard let distance = SelfContactBarrier.pointEdgeDistance(vertex: positions[q], edge0: positions[edge.a], edge1: positions[edge.b]) else {
                     result.energy = .infinity
                     return result
@@ -2165,6 +2213,13 @@ public struct Kernel: Sendable {
     let formDragReferencePerimeter: Double
     let formDragOuterRing: [Int]
     let formDragOuterSign: Double
+    /// Internal same-executable differential reference. No public product setting.
+    var usePreparedBoundaryReference = true
+    private let preparedBoundaryWeights: [Double]
+    private let preparedBoundaryTarget: BoundaryIntegratedContact.TargetGraph
+    var useScalarTrialMaterial = true
+    /// Internal same-executable differential reference; only Kernel self contact enables this screen.
+    var useScalarSelfContactScreen = true
     private let selfContactPairs: [SelfContactPair]
     private let incidentMaterialTriangles: [[Int]]
     private let distanceAffectedTriangles: [[Int]]
@@ -2276,6 +2331,8 @@ public struct Kernel: Sendable {
             Geometry.signedArea(positions: reference.restPositions, indices: ring.indices) >= 0.0 ? 1.0 : -1.0
         }
         self.normalTriangleAreaSum = reference.triangleAreaConstraints.reduce(0.0) { $0 + $1.normalArea }
+        self.preparedBoundaryWeights = BoundaryIntegratedContact.referenceWeights(restPositions: reference.restPositions, rings: reference.rings, particleCount: state.positions.count)
+        self.preparedBoundaryTarget = BoundaryIntegratedContact.TargetGraph(rings: reference.rings, particleCount: state.positions.count)
         self.selfContactPairs = Self.makeSelfContactPairs(rings: reference.rings)
         let materialTopology = Self.makeMaterialTopology(reference: reference, particleCount: state.positions.count)
         self.materialTriangles = materialTopology.triangles
@@ -3096,6 +3153,15 @@ public struct Kernel: Sendable {
                 addRow(patternIndex: nextPatternIndex, residual: evaluation.c2, inverseCompliance: inverseCompliance, jacobian: triangleEntries(t0, t1, t2, evaluation.gradientsC2))
                 nextPatternIndex += 1
             case .compressionResistant:
+                if energyOnly && useScalarTrialMaterial {
+                    guard let scalarEnergy = constraint.compressionResistantScalarEnergy(positions: positions, metric: metric) else {
+                        energy = .infinity
+                        nextPatternIndex += 3
+                        continue
+                    }
+                    energy += softnessMaterialScale == 1.0 ? scalarEnergy : softnessMaterialScale * scalarEnergy
+                    nextPatternIndex += 3
+                } else {
                 guard let evaluation = constraint.compressionResistantEvaluation(positions: positions, metric: metric) else {
                     energy = .infinity
                     nextPatternIndex += 3
@@ -3121,6 +3187,7 @@ public struct Kernel: Sendable {
                     nextPatternIndex += 1
                     rows.append(GlobalEnergyRow(patternIndex: nextPatternIndex, residual: 0.0, inverseCompliance: evaluation.determinantHessianWeight * softnessMaterialScale, jacobian: triangleEntries(t0, t1, t2, evaluation.gradientsDeterminant)))
                     nextPatternIndex += 1
+                }
                 }
             }
             if parameters.materialRelaxationTime > 0.0 {
@@ -3247,14 +3314,23 @@ public struct Kernel: Sendable {
         }
 
         if selfContact == .boundaryIntegratedBarrier {
-            let contact = BoundaryIntegratedContact.evaluate(
+            let contact: BoundaryIntegratedContribution
+            if usePreparedBoundaryReference && positions.count == preparedBoundaryWeights.count {
+                let mu = reference.triangleConstraints[0].shearModulusMu2D * softnessMaterialScale
+                let h = SelfContactBarrier.activationDistance
+                let sources = preparedBoundaryTarget.vertices
+                let kappas = sources.map { q in mu * preparedBoundaryWeights[q] / (2.0 * h) }
+                contact = BoundaryIntegratedContact.evaluate(positions: positions, sources: sources, kappas: kappas, target: preparedBoundaryTarget, dofByParticle: dofByParticle, dofCount: dofCount, energyOnly: energyOnly, distanceScreening: useScalarSelfContactScreen)
+            } else {
+                contact = BoundaryIntegratedContact.evaluate(
                 positions: positions,
                 restPositions: reference.restPositions,
                 rings: reference.rings,
                 shearModulusMu2D: reference.triangleConstraints[0].shearModulusMu2D * softnessMaterialScale,
                 dofByParticle: dofByParticle,
-                dofCount: dofCount, energyOnly: energyOnly
+                dofCount: dofCount, energyOnly: energyOnly, distanceScreening: useScalarSelfContactScreen
             )
+            }
             energy += contact.energy
             if !energyOnly {
                 for dof in 0..<dofCount {

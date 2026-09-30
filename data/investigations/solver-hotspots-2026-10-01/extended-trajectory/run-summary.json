@@ -1,0 +1,28 @@
+{
+  "started_at_utc": "2026-09-30T20:17:32.235681+00:00",
+  "head": "522c725ecbce73e7ff08008527180de0373bbce0",
+  "argv": [
+    "swift",
+    "test",
+    "-c",
+    "release",
+    "--skip-build",
+    "--disable-sandbox",
+    "--filter",
+    "KernelHotspotOptimizationTests.*Trajectory"
+  ],
+  "runner_sha256": "1305b6845aa7398a81f5630940d9bde9fcf32860b8353936b9a8c717db1e2348",
+  "requested_environment": {
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "BALLOON_HOTSPOT_TRAJECTORY": "1",
+    "BALLOON_SLOW_TESTS": "1"
+  },
+  "frames_per_case": 600,
+  "exclusive_performance": true,
+  "finished_at_utc": "2026-09-30T20:18:12.094912+00:00",
+  "wall_s": 39.858723165998526,
+  "exit_code": 0,
+  "source_drift": false,
+  "head_drift": false,
+  "passed": true
+}

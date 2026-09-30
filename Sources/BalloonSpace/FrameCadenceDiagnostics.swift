@@ -165,6 +165,32 @@ final class PresentationCadenceMeter: @unchecked Sendable {
     }
 }
 
+// Existing public Frame fields only. No new Core work/solver measurement.
+struct PhysicsFrameWorkSnapshot: Codable, Sendable {
+    let tick: Int
+    let substeps: Int
+    let committedSegments: Int
+    let islandSolveCount: Int
+    let maximumSolvedIslandBodyCount: Int
+    let maximumFinalAwakeIslandCount: Int
+    let sleepingBodyCount: Int
+    let splitCount: Int
+    let extraF1Segments: Int
+    let seedDeferralRetries: Int
+    let frozenIslandCount: Int
+    let activeCrossContactRows: Int
+}
+
+struct PhysicsWorkTotalsSnapshot: Codable, Sendable {
+    let observedFrames: UInt64
+    let committedSegments: UInt64
+    let islandSolves: UInt64
+    let framesWithExactlyOneMaximumFinalAwakeIsland: UInt64
+    let framesWithMultipleMaximumFinalAwakeIslands: UInt64
+    let maximumSolvedIslandBodyCount: Int
+    let maximumFinalAwakeIslandCount: Int
+}
+
 struct PhysicsCadenceSnapshot: Codable, Sendable {
     let generation: UInt64
     let acceptedPublications: CadenceWindowSnapshot
@@ -175,6 +201,8 @@ struct PhysicsCadenceSnapshot: Codable, Sendable {
     let rejectedAttemptTotal: UInt64
     let lastTick: Int?
     let lastWorldTime: Double?
+    let latestWork: PhysicsFrameWorkSnapshot?
+    let workTotals: PhysicsWorkTotalsSnapshot
 }
 
 final class PhysicsPublicationMeter: @unchecked Sendable {
@@ -189,6 +217,14 @@ final class PhysicsPublicationMeter: @unchecked Sendable {
     private var failures: UInt64 = 0
     private var lastTick: Int?
     private var lastWorldTime: Double?
+    private var latestWork: PhysicsFrameWorkSnapshot?
+    private var workFrames: UInt64 = 0
+    private var workSegments: UInt64 = 0
+    private var workSolves: UInt64 = 0
+    private var oneAwakeIslandFrames: UInt64 = 0
+    private var multiAwakeIslandFrames: UInt64 = 0
+    private var maxSolvedBodies = 0
+    private var maxAwakeIslands = 0
     init(at now: Double = CACurrentMediaTime()) { began = now }
     // Existing App stop/reconfigure serialization must surround this reset.
     func reset(at now: Double = CACurrentMediaTime()) {
@@ -197,10 +233,15 @@ final class PhysicsPublicationMeter: @unchecked Sendable {
         accepted = CadenceRing(); advancing = CadenceRing()
         successes = 0; advances = 0; recoveries = 0; failures = 0
         lastTick = nil; lastWorldTime = nil
+        latestWork = nil
+        workFrames = 0; workSegments = 0; workSolves = 0
+        oneAwakeIslandFrames = 0; multiAwakeIslandFrames = 0
+        maxSolvedBodies = 0; maxAwakeIslands = 0
     }
     func recordRejected() { lock.lock(); failures += 1; lock.unlock() }
     func recordRecoveredTermination() { lock.lock(); recoveries += 1; lock.unlock() }
     func recordAccepted(tick: Int, worldTime: Double, advancedTime: Double,
+                        work: PhysicsFrameWorkSnapshot? = nil,
                         at now: Double = CACurrentMediaTime()) {
         lock.lock(); defer { lock.unlock() }
         successes += 1; accepted.append(time: now)
@@ -208,17 +249,33 @@ final class PhysicsPublicationMeter: @unchecked Sendable {
             advances += 1; advancing.append(time: now, value: advancedTime)
         }
         lastTick = tick; lastWorldTime = worldTime
+        latestWork = work
+        if let work {
+            workFrames += 1
+            workSegments += UInt64(work.committedSegments)
+            workSolves += UInt64(work.islandSolveCount)
+            if work.maximumFinalAwakeIslandCount == 1 { oneAwakeIslandFrames += 1 }
+            if work.maximumFinalAwakeIslandCount > 1 { multiAwakeIslandFrames += 1 }
+            maxSolvedBodies = max(maxSolvedBodies, work.maximumSolvedIslandBodyCount)
+            maxAwakeIslands = max(maxAwakeIslands, work.maximumFinalAwakeIslandCount)
+        }
     }
     func snapshot(now: Double = CACurrentMediaTime(), width: Double = 1) -> PhysicsCadenceSnapshot {
         lock.lock()
         let a = accepted.capture(), b = advancing.capture(), start = began
         let totals = (generation, successes, advances, recoveries, failures, lastTick, lastWorldTime)
+        let work = latestWork
+        let workTotals = PhysicsWorkTotalsSnapshot(observedFrames: workFrames,
+            committedSegments: workSegments, islandSolves: workSolves,
+            framesWithExactlyOneMaximumFinalAwakeIsland: oneAwakeIslandFrames,
+            framesWithMultipleMaximumFinalAwakeIslands: multiAwakeIslandFrames,
+            maximumSolvedIslandBodyCount: maxSolvedBodies, maximumFinalAwakeIslandCount: maxAwakeIslands)
         lock.unlock()
         return PhysicsCadenceSnapshot(generation: totals.0,
             acceptedPublications: a.snapshot(now: now, began: start, width: width),
             advancingPublications: b.snapshot(now: now, began: start, width: width),
             successfulPublicationTotal: totals.1, advancingPublicationTotal: totals.2,
             recoveredTerminationTotal: totals.3, rejectedAttemptTotal: totals.4,
-            lastTick: totals.5, lastWorldTime: totals.6)
+            lastTick: totals.5, lastWorldTime: totals.6, latestWork: work, workTotals: workTotals)
     }
 }

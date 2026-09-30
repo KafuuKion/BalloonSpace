@@ -1,0 +1,75 @@
+{
+  "head": "522c725ecbce73e7ff08008527180de0373bbce0",
+  "started_at_utc": "2026-09-30T20:14:20.966466+00:00",
+  "runner_sha256": "8ffae21e01e2bcad48fa3c23b485fd0e63709442a1dd76da1f17f72bec652282",
+  "requested_environment": {
+    "BALLOON_SLOW_TESTS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "BALLOON_FRAME_CADENCE_DIAGNOSTICS": null,
+    "BALLOON_HOTSPOT_TRAJECTORY": null
+  },
+  "stages": [
+    {
+      "name": "build",
+      "argv": [
+        "swift",
+        "build",
+        "-c",
+        "release",
+        "--build-tests",
+        "--jobs",
+        "4",
+        "-Xswiftc",
+        "-enable-testing",
+        "--disable-sandbox"
+      ],
+      "started_at_utc": "2026-09-30T20:14:20.975175+00:00",
+      "exit_code": 0,
+      "finished_at_utc": "2026-09-30T20:16:08.934782+00:00",
+      "wall_s": 107.9599326250027
+    },
+    {
+      "name": "numeric-nine-workers",
+      "argv": [
+        "swift",
+        "test",
+        "-c",
+        "release",
+        "--skip-build",
+        "--disable-sandbox",
+        "--parallel",
+        "--num-workers",
+        "9",
+        "--filter",
+        "FrameCadenceDiagnosticsTests|ScalarSelfContactScreenOracleTests|KernelHotspotOptimizationTests|TrialEnergyOnlyTests",
+        "--skip",
+        "Trajectory"
+      ],
+      "started_at_utc": "2026-09-30T20:16:08.957727+00:00",
+      "exit_code": 0,
+      "finished_at_utc": "2026-09-30T20:16:27.404038+00:00",
+      "wall_s": 18.446360415997333
+    },
+    {
+      "name": "trajectory-exclusive",
+      "argv": [
+        "swift",
+        "test",
+        "-c",
+        "release",
+        "--skip-build",
+        "--disable-sandbox",
+        "--filter",
+        "KernelHotspotOptimizationTests.*Trajectory"
+      ],
+      "started_at_utc": "2026-09-30T20:16:27.415247+00:00",
+      "exit_code": 0,
+      "finished_at_utc": "2026-09-30T20:16:29.679126+00:00",
+      "wall_s": 2.263887374996557
+    }
+  ],
+  "finished_at_utc": "2026-09-30T20:16:29.690562+00:00",
+  "source_drift": false,
+  "head_drift": false,
+  "passed": true
+}
