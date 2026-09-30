@@ -1512,11 +1512,12 @@ final class BalloonRenderer {
     func render(layer: CAMetalLayer, balloons: [BalloonSnapshot], windows: [WindowObstacle],
                 origin: Vector2, sizeMeters: Vector2,
                 connections: [ConnectionLine] = [], connectionHalfWidth: Double = 0.002,
-                glows: [(a: Vector2, b: Vector2, halfWidth: Double, color: SIMD4<Float>)] = []) -> Bool {
+                glows: [(a: Vector2, b: Vector2, halfWidth: Double, color: SIMD4<Float>)] = [],
+                presentationMetrics: PresentationCadenceMeter? = nil) -> Bool {
         guard sizeMeters.x > 0, sizeMeters.y > 0, let drawable = layer.nextDrawable() else { return false }
         return draw(texture: drawable.texture, present: drawable, balloons: balloons, windows: windows,
                     origin: origin, sizeMeters: sizeMeters, connections: connections,
-                    connectionHalfWidth: connectionHalfWidth, glows: glows)
+                    connectionHalfWidth: connectionHalfWidth, glows: glows, presentationMetrics: presentationMetrics)
     }
 
     /// 离屏渲染（验证与预览用）：画到给定纹理，不present。
@@ -1537,7 +1538,8 @@ final class BalloonRenderer {
                       origin: Vector2, sizeMeters: Vector2, connections: [ConnectionLine] = [],
                       connectionHalfWidth: Double = 0.002,
                       glows: [(a: Vector2, b: Vector2, halfWidth: Double, color: SIMD4<Float>)] = [],
-                      glowOutwardFraction: Double = BalloonRenderer.spotOutwardFraction) -> Bool {
+                      glowOutwardFraction: Double = BalloonRenderer.spotOutwardFraction,
+                      presentationMetrics: PresentationCadenceMeter? = nil) -> Bool {
         guard sizeMeters.x > 0, sizeMeters.y > 0 else { return false }
         ensureInkTexture()
         let pass = MTLRenderPassDescriptor()
@@ -1909,7 +1911,15 @@ final class BalloonRenderer {
             let gpu = buffer.gpuEndTime - buffer.gpuStartTime
             if gpu > 0 { self?.lastGPUSeconds = gpu }
         }
-        if let present { commands.present(present) }
+        if let present {
+            if let meter = presentationMetrics {
+                meter.recordSubmission()
+                present.addPresentedHandler { drawable in
+                    meter.recordPresented(time: drawable.presentedTime)
+                }
+            }
+            commands.present(present)
+        }
         commands.commit()
         if present == nil { commands.waitUntilCompleted() }
         return drew

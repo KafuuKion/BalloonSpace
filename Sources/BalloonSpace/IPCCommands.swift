@@ -346,7 +346,10 @@ extension AppDelegate {
             let snap = currentSnapshot()
             let world2 = world2DiagnosticState()
             let power = onMain { self.currentPowerPingFields() }
-            return ["balloons": .number(Double(snap?.balloons.count ?? 0)),
+            let cadence = onMain { self.currentFrameCadenceDiagnostics() }
+            let cadenceValue = try JSONDecoder().decode(IPCValue.self, from: JSONEncoder().encode(cadence))
+            return ["frameCadence": cadenceValue,
+                    "balloons": .number(Double(snap?.balloons.count ?? 0)),
                     "cpuPercent": .number(performanceCPUPercent),
                     "gpuPercent": .number(performanceGPUPercent),
                     "physicsStepMilliseconds": .number((snap?.stepDuration ?? 0) * 1000),

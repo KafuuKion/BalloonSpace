@@ -100,6 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
     private var statusMetricsItem: NSMenuItem?
     private var appMetricsItem: NSMenuItem?
+    private let physicsPublicationMetrics: PhysicsPublicationMeter? = FrameCadenceDiagnostics.enabled ? PhysicsPublicationMeter() : nil
     private var frameCount = 0
     private var fpsSampleStart = ProcessInfo.processInfo.systemUptime
     private var physicsStepDurations: [Double] = []
@@ -777,6 +778,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if authorityRequested {
             candidateSettings = World2BackendCandidate.uniformGasSettings(candidateSettings)
         }
+        physicsPublicationMetrics?.reset()
         world2BackendCandidate = World2BackendCandidate(assets: assets, settings: candidateSettings,
                                                         connectionTuning: connectionTuning,
                                                         automaticSeedDeferralEnabled: automaticSeedDeferralEnabled,
@@ -1125,6 +1127,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     : self.world.step(realElapsed: realElapsedForStep, obstacles: obstacles,
                                       commands: commands, maxSubsteps: maxSubstepsForStep)
                 var world2Archive = self.world2AuthorityRequested ? lastArchive : nil
+                var acceptedWorld2Cadence: (tick: Int, time: Double, advance: Double)?
+                var recoveredTerminationPublished = false
                 if let candidate = self.world2BackendCandidate,
                    !wasStalled || !commands.isEmpty || windowsChanged || discontinuity || gestureTerminationFollowup {
                     // A recovered release may have queued the original layer for the next accepted piece.
@@ -1134,11 +1138,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                           maxSubsteps: maxSubstepsForStep,
                                           commands: commands, obstacles: obstacles,
                                           discontinuity: discontinuity) {
-                    case let .frame(_, productSnapshot):
+                    case let .frame(frame, productSnapshot):
                         if self.world2AuthorityRequested {
                             do {
                                 world2Archive = try candidate.archive()
                                 nextSnapshot = productSnapshot
+                                acceptedWorld2Cadence = (frame.tick, frame.worldTime, frame.advancedTime)
                                 self.world2AuthoritativeActive = true
                                 self.lock.lock()
                                 self.world2AuthorityStalled = false
@@ -1152,11 +1157,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                             }
                         }
                     case let .fellBack(reason):
+                        if self.world2AuthorityRequested { self.physicsPublicationMetrics?.recordRejected() }
                         NSLog("World2 frame rejected, retaining last committed state: %@", reason)
                         if self.world2AuthorityRequested, let released = candidate.recoveredTerminationSnapshot {
                             do {
                                 world2Archive = try candidate.archive()
                                 nextSnapshot = released
+                                recoveredTerminationPublished = true
                                 gestureTerminationFollowup = true
                             } catch {
                                 NSLog("World2 gesture release archive unavailable: %@", String(describing: error))
@@ -1212,6 +1219,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.birthWork.complete(backendPending: self.world2AuthorityRequested
                     ? self.world2BackendCandidate?.hasPendingBirths == true : self.world.hasPendingBirths)
                 self.latestSnapshot = snapshot
+                if let published = acceptedWorld2Cadence {
+                    self.physicsPublicationMetrics?.recordAccepted(tick: published.tick,
+                        worldTime: published.time, advancedTime: published.advance)
+                }
+                if recoveredTerminationPublished { self.physicsPublicationMetrics?.recordRecoveredTermination() }
                 self.latestWorld2Archive = world2Archive
                 self.allQuietFlag = quiet
                 self.physicsStepDurations.append(snapshot.stepDuration)
@@ -2656,6 +2668,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return try JSONDecoder().decode(IPCValue.self, from: data)
     }
 
+    // Invoke on main like currentPowerPingFields; the physics meter uses its own lock.
+    func currentFrameCadenceDiagnostics() -> FrameCadenceDiagnosticsSnapshot {
+        let now = CACurrentMediaTime()
+        return FrameCadenceDiagnosticsSnapshot(enabled: FrameCadenceDiagnostics.enabled, sampledHostTime: now,
+            environmentVariable: FrameCadenceDiagnostics.environmentVariable,
+            surfaces: FrameCadenceDiagnostics.enabled ? layers.presentationCadenceDiagnostics(now: now) : [],
+            physics: physicsPublicationMetrics?.snapshot(now: now))
+    }
+
     /// Read-only power sample for `balloonctl ping`. Does not change the governor decision.
     func currentPowerPingFields() -> (level: String, explanation: String, displayLinkPaused: Bool,
                                       slowDownFactor: Int, frameStatistics: String?) {
@@ -3030,7 +3051,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let fps = Int((Double(frameCount) / elapsed).rounded())
         let sorted = durations.sorted()
         let median = sorted.isEmpty ? 0 : sorted[sorted.count / 2] * 1000
-        let text = String(format: "%@ · %@ · %d只 · 渲染%d fps · 物理中位%.2f ms · 追踪%@ %.0f Hz %.1f ms · %@%@",
+        let text = String(format: "%@ · %@ · %d只 · 渲染回调%d fps · 物理中位%.2f ms · 追踪%@ %.0f Hz %.1f ms · %@%@",
                           appVersion, buildRevision,
                           count, fps, median, metrics.effectiveMode.rawValue, metrics.sampleRateHz, metrics.queryDurationMilliseconds,
                           metrics.accessibilityTrusted ? "辅助功能已授权" : "未授权（轮询）", l3.isEmpty ? "" : " · L3")

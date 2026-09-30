@@ -42,6 +42,7 @@ final class LayerManager {
         var screenFrame: NSRect
         var displayID: Int
         var layer: BalloonLayer
+        var presentationMetrics: PresentationCadenceMeter?
         /// 上一帧画过东西（空了要再清一次，之后就不必每帧提交）。
         var hadContent = false
 
@@ -50,6 +51,12 @@ final class LayerManager {
     }
 
     private var surfaces: [Surface] = []
+    private var diagnosticGeneration: UInt64 = 0
+
+    // Main-thread reader, independent buckets; never sum surface rates.
+    func presentationCadenceDiagnostics(now: Double = CACurrentMediaTime()) -> [SurfaceCadenceSnapshot] {
+        return surfaces.compactMap { $0.presentationMetrics?.snapshot(now: now) }
+    }
 
     // MARK: - 换表面那一帧的交接（需求方2026-09-18「点击气球时闪烁一次」）
 
@@ -248,7 +255,8 @@ final class LayerManager {
     /// 「中止」与「重启渲染」（需求4.1.4.1）：销毁全部覆盖表面与Metal资源。
     /// 断屏时也走这条（§4「显示器断开时释放该屏的表面」，`AppDelegate.screensChanged()`）。
     func teardown() {
-        surfaces.forEach { $0.window.orderOut(nil) }
+        diagnosticGeneration += 1
+        surfaces.forEach { $0.presentationMetrics?.invalidate(); $0.window.orderOut(nil) }
         surfaces.removeAll()
         // 新表面重建后第一帧必须整个走完（哪怕内容与断屏前逐位相同），否则新层还没画过
         // 任何东西就被「相同帧跳过」拦住，屏幕上会一直是空的。
@@ -257,7 +265,8 @@ final class LayerManager {
     }
 
     func rebuild(displays: DisplayManager) {
-        surfaces.forEach { $0.window.orderOut(nil) }
+        diagnosticGeneration += 1
+        surfaces.forEach { $0.presentationMetrics?.invalidate(); $0.window.orderOut(nil) }
         surfaces.removeAll()
         for screen in displays.selectedScreens {
             let id = Int(displays.displayID(of: screen))
@@ -362,7 +371,10 @@ final class LayerManager {
         if !LayerManager.suppressesOrderFrontForTesting { window.orderFrontRegardless() }
         metal.drawableSize = CGSize(width: view.bounds.width * screen.backingScaleFactor,
                                     height: view.bounds.height * screen.backingScaleFactor)
-        return Surface(window: window, metalLayer: metal, marquee: marquee, screenFrame: screen.frame, displayID: displayID, layer: layer)
+        return Surface(window: window, metalLayer: metal, marquee: marquee, screenFrame: screen.frame,
+                       displayID: displayID, layer: layer,
+                       presentationMetrics: FrameCadenceDiagnostics.enabled ? PresentationCadenceMeter(displayID: displayID,
+                           layer: layer.rawValue, generation: diagnosticGeneration) : nil)
     }
 
     /// 点击穿透的纯值判据（需求方2026-09-18 第6条的修复主体）。
@@ -622,7 +634,8 @@ final class LayerManager {
             let drew = renderer.render(layer: s.metalLayer, balloons: list, windows: windows,
                                        origin: Vector2(x: world.minX, y: world.minY),
                                        sizeMeters: Vector2(x: world.width, y: world.height),
-                                       connections: lines, connectionHalfWidth: halfWidth, glows: glows)
+                                       connections: lines, connectionHalfWidth: halfWidth, glows: glows,
+                                       presentationMetrics: s.presentationMetrics)
             // 有东西要画却一直画不出来时出声：`nextDrawable()`返回nil这类问题本身没有任何可见反馈，
             // 屏幕上只是一片空（决策98）。只报一次，避免刷屏。
             if !list.isEmpty && !drew {

@@ -1,0 +1,115 @@
+{
+  "head": "79e9e8b114bc41ee7734ed687b1ba2c11f1dd393",
+  "started_at_utc": "2026-09-30T18:44:59.568627+00:00",
+  "requested_environment": {
+    "BALLOON_SLOW_TESTS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "BALLOON_FRAME_CADENCE_DIAGNOSTICS": null
+  },
+  "compiler_workers": 4,
+  "test_workers": 9,
+  "shared_screen_suites_serial": [
+    "DisplayRebuildTests",
+    "ClickFlickerTests",
+    "SameFrameSkipTests",
+    "VerticalDualDisplayTests",
+    "RenderSurfaceTests",
+    "FrameLoopProbeTests",
+    "WindowContactRendererGeometryTests"
+  ],
+  "stages": [
+    {
+      "name": "build",
+      "argv": [
+        "swift",
+        "build",
+        "-c",
+        "release",
+        "--build-tests",
+        "--jobs",
+        "4",
+        "-Xswiftc",
+        "-enable-testing"
+      ],
+      "started_at_utc": "2026-09-30T18:44:59.568959+00:00",
+      "exit_code": 0,
+      "finished_at_utc": "2026-09-30T18:46:53.011568+00:00",
+      "wall_s": 113.44228816599934
+    },
+    {
+      "name": "counter-and-product",
+      "argv": [
+        "swift",
+        "test",
+        "-c",
+        "release",
+        "--skip-build",
+        "--disable-sandbox",
+        "--parallel",
+        "--num-workers",
+        "9",
+        "--filter",
+        "FrameCadenceDiagnosticsTests|IslandParallelProductConfigurationTests|WindowContactRenderGeometryTests|ClickThroughLayerTests|DockGeometryTests|InputRouterTests|DisplayRebuildTests",
+        "--skip",
+        "DisplayRebuildTests"
+      ],
+      "started_at_utc": "2026-09-30T18:46:53.012031+00:00",
+      "exit_code": 0,
+      "finished_at_utc": "2026-09-30T18:46:55.310549+00:00",
+      "wall_s": 2.298526333001064
+    },
+    {
+      "name": "full-slow",
+      "argv": [
+        "swift",
+        "test",
+        "-c",
+        "release",
+        "--skip-build",
+        "--disable-sandbox",
+        "--parallel",
+        "--num-workers",
+        "9",
+        "--skip",
+        "DisplayRebuildTests",
+        "--skip",
+        "ClickFlickerTests",
+        "--skip",
+        "SameFrameSkipTests",
+        "--skip",
+        "VerticalDualDisplayTests",
+        "--skip",
+        "RenderSurfaceTests",
+        "--skip",
+        "FrameLoopProbeTests",
+        "--skip",
+        "WindowContactRendererGeometryTests"
+      ],
+      "started_at_utc": "2026-09-30T18:46:55.310972+00:00",
+      "exit_code": 0,
+      "finished_at_utc": "2026-09-30T18:47:52.138088+00:00",
+      "wall_s": 56.826958834000834
+    },
+    {
+      "name": "shared-screen-serial",
+      "argv": [
+        "swift",
+        "test",
+        "-c",
+        "release",
+        "--skip-build",
+        "--disable-sandbox",
+        "--filter",
+        "DisplayRebuildTests|ClickFlickerTests|SameFrameSkipTests|VerticalDualDisplayTests|RenderSurfaceTests|FrameLoopProbeTests|WindowContactRendererGeometryTests"
+      ],
+      "started_at_utc": "2026-09-30T18:47:52.138490+00:00",
+      "exit_code": 0,
+      "finished_at_utc": "2026-09-30T18:47:58.624843+00:00",
+      "wall_s": 6.486353624997719
+    }
+  ],
+  "finished_at_utc": "2026-09-30T18:47:58.660030+00:00",
+  "source_drift": false,
+  "head_drift": false,
+  "passed": true
+}
