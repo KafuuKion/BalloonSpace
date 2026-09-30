@@ -175,6 +175,29 @@ struct TriangleFrozenStrainRateComponents {
     }
 }
 
+/// Read-only Jacobian arrays prepared for one Kernel in one island solve. Never retains residuals or weights.
+struct PreparedFrozenDampingJacobians {
+    struct Triangle {
+        let j0: [GlobalEnergyJacobianEntry]
+        let j1: [GlobalEnergyJacobianEntry]
+        let j2: [GlobalEnergyJacobianEntry]
+
+        func component(_ index: Int) -> [GlobalEnergyJacobianEntry] {
+            switch index {
+            case 0: return j0
+            case 1: return j1
+            default: return j2
+            }
+        }
+    }
+
+    let triangles: [Triangle]
+    fileprivate let referenceIdentity: AnyObject
+    fileprivate let start: [Vec2]
+    fileprivate let dofMap: [Int]
+    fileprivate let metrics: [TriangleShapeMetric]
+}
+
 struct TriangleShapeMetric: Sendable {
     let inv00: Double
     let inv01: Double
@@ -1602,10 +1625,18 @@ enum FeasibleAreaStep {
         minimumOrientedArea: Double
     ) -> Double {
         precondition(positions.count == 3 && displacements.count == 3)
-        let edge1 = positions[1] - positions[0]
-        let edge2 = positions[2] - positions[0]
-        let deltaEdge1 = displacements[1] - displacements[0]
-        let deltaEdge2 = displacements[2] - displacements[0]
+        return scale(p0: positions[0], p1: positions[1], p2: positions[2],
+                     d0: displacements[0], d1: displacements[1], d2: displacements[2],
+                     orientationSign: orientationSign, minimumOrientedArea: minimumOrientedArea)
+    }
+
+    /// The same ordered area polynomial without allocating three-point arrays.
+    static func scale(p0: Vec2, p1: Vec2, p2: Vec2, d0: Vec2, d1: Vec2, d2: Vec2,
+                      orientationSign: Double, minimumOrientedArea: Double) -> Double {
+        let edge1 = p1 - p0
+        let edge2 = p2 - p0
+        let deltaEdge1 = d1 - d0
+        let deltaEdge2 = d2 - d0
         let a = orientationSign * 0.5 * Vec2.cross(edge1, edge2) - minimumOrientedArea
         let b = orientationSign * 0.5 * (Vec2.cross(deltaEdge1, edge2) + Vec2.cross(edge1, deltaEdge2))
         let c = orientationSign * 0.5 * Vec2.cross(deltaEdge1, deltaEdge2)
@@ -1629,14 +1660,16 @@ enum FeasibleAreaStep {
         if discriminant < 0.0 { return nil }
         let squareRoot = sqrt(discriminant)
         let q = -0.5 * (b + (b >= 0.0 ? squareRoot : -squareRoot))
-        var roots: [Double] = []
         if q != 0.0 {
-            roots.append(q / c)
-            roots.append(a / q)
-        } else {
-            roots.append(-b / (2.0 * c))
+            let first = q / c
+            let second = a / q
+            if first > 0.0 {
+                return second > 0.0 && second < first ? second : first
+            }
+            return second > 0.0 ? second : nil
         }
-        return roots.filter { $0 > 0.0 }.min()
+        let root = -b / (2.0 * c)
+        return root > 0.0 ? root : nil
     }
 }
 
@@ -2881,6 +2914,48 @@ public struct Kernel: Sendable {
         }
     }
 
+    /// Uses the exact existing append order: triangle i0, i1, i2, each x then y, including zero values.
+    private static func triangleJacobianEntries(_ i0: Int, _ i1: Int, _ i2: Int,
+                                               _ g: TriangleShapeGradients, dofByParticle: [Int]) -> [GlobalEnergyJacobianEntry] {
+        var result: [GlobalEnergyJacobianEntry] = []
+        result.reserveCapacity(6)
+        let b0 = dofByParticle[i0]
+        if b0 >= 0 {
+            result.append(GlobalEnergyJacobianEntry(dof: b0, value: g.i0.x))
+            result.append(GlobalEnergyJacobianEntry(dof: b0 + 1, value: g.i0.y))
+        }
+        let b1 = dofByParticle[i1]
+        if b1 >= 0 {
+            result.append(GlobalEnergyJacobianEntry(dof: b1, value: g.i1.x))
+            result.append(GlobalEnergyJacobianEntry(dof: b1 + 1, value: g.i1.y))
+        }
+        let b2 = dofByParticle[i2]
+        if b2 >= 0 {
+            result.append(GlobalEnergyJacobianEntry(dof: b2, value: g.i2.x))
+            result.append(GlobalEnergyJacobianEntry(dof: b2 + 1, value: g.i2.y))
+        }
+        return result
+    }
+
+    /// Prepare once after piece inputs and the island DOF map are fixed. A new solve (including a split or merge)
+    /// prepares a new value; the arrays are only shared read-only with this solve's full assemblies.
+    func prepareFrozenDampingJacobians(substepStart: [Vec2], dofByParticle: [Int]) -> PreparedFrozenDampingJacobians? {
+        guard parameters.materialRelaxationTime > 0.0 else { return nil }
+        #if BALLOON_PRODUCT_LOCAL_FILL
+        guard !(objectiveLocalMaterialDamping && localInflationTriangleMetrics != nil) else { return nil }
+        #endif
+        let triangles = reference.triangleConstraints.enumerated().map { index, constraint in
+            let gradients = constraint.frozenStrainRateComponents(start: substepStart, positions: substepStart,
+                                                                 metric: activeShapeMetrics[index])
+            return PreparedFrozenDampingJacobians.Triangle(
+                j0: Self.triangleJacobianEntries(constraint.i0, constraint.i1, constraint.i2, gradients.g0, dofByParticle: dofByParticle),
+                j1: Self.triangleJacobianEntries(constraint.i0, constraint.i1, constraint.i2, gradients.g1, dofByParticle: dofByParticle),
+                j2: Self.triangleJacobianEntries(constraint.i0, constraint.i1, constraint.i2, gradients.g2, dofByParticle: dofByParticle))
+        }
+        return PreparedFrozenDampingJacobians(triangles: triangles, referenceIdentity: immutableReferenceIdentity,
+                                              start: substepStart, dofMap: dofByParticle, metrics: activeShapeMetrics)
+    }
+
     func makeGlobalEnergySystem(
         positions: [Vec2],
         inertialTarget: [Vec2],
@@ -2892,8 +2967,20 @@ public struct Kernel: Sendable {
         selfContact: GlobalMaterialSelfContact,
         selfContactKappas: [Double]?,
         shapeEnergy: GlobalMaterialShapeEnergy,
-        includeDrag: Bool = true, energyOnly: Bool = false
+        includeDrag: Bool = true, energyOnly: Bool = false,
+        preparedFrozenDamping: PreparedFrozenDampingJacobians? = nil
     ) -> GlobalEnergySystem {
+        if let preparedFrozenDamping {
+            assert(preparedFrozenDamping.referenceIdentity === immutableReferenceIdentity)
+            assert(preparedFrozenDamping.start == substepStart && preparedFrozenDamping.dofMap == dofByParticle)
+            assert(preparedFrozenDamping.triangles.count == reference.triangleConstraints.count)
+            assert(preparedFrozenDamping.metrics.count == activeShapeMetrics.count)
+            assert(zip(preparedFrozenDamping.metrics, activeShapeMetrics).allSatisfy { first, second in
+                first.inv00.bitPattern == second.inv00.bitPattern && first.inv01.bitPattern == second.inv01.bitPattern
+                    && first.inv10.bitPattern == second.inv10.bitPattern && first.inv11.bitPattern == second.inv11.bitPattern
+                    && first.referenceArea.bitPattern == second.referenceArea.bitPattern
+            })
+        }
         var energy = 0.0
         var gradient = Array(repeating: 0.0, count: dofCount)
         var baseGradient = Array(repeating: 0.0, count: dofCount)
@@ -2908,27 +2995,10 @@ public struct Kernel: Sendable {
                 + reference.triangleAreaConstraints.count + 2
         ) }
 
-        /// entries(indices: [i0, i1, i2], gradients: [g.i0, g.i1, g.i2]) without the argument arrays.
+        /// Same legacy construction for dynamic material rows; prepared frozen rows skip this allocation.
         func triangleEntries(_ i0: Int, _ i1: Int, _ i2: Int, _ g: TriangleShapeGradients) -> [GlobalEnergyJacobianEntry] {
             if energyOnly { return [] }
-            var result: [GlobalEnergyJacobianEntry] = []
-            result.reserveCapacity(6)
-            let b0 = dofByParticle[i0]
-            if b0 >= 0 {
-                result.append(GlobalEnergyJacobianEntry(dof: b0, value: g.i0.x))
-                result.append(GlobalEnergyJacobianEntry(dof: b0 + 1, value: g.i0.y))
-            }
-            let b1 = dofByParticle[i1]
-            if b1 >= 0 {
-                result.append(GlobalEnergyJacobianEntry(dof: b1, value: g.i1.x))
-                result.append(GlobalEnergyJacobianEntry(dof: b1 + 1, value: g.i1.y))
-            }
-            let b2 = dofByParticle[i2]
-            if b2 >= 0 {
-                result.append(GlobalEnergyJacobianEntry(dof: b2, value: g.i2.x))
-                result.append(GlobalEnergyJacobianEntry(dof: b2 + 1, value: g.i2.y))
-            }
-            return result
+            return Self.triangleJacobianEntries(i0, i1, i2, g, dofByParticle: dofByParticle)
         }
 
         for particle in positions.indices {
@@ -3055,10 +3125,12 @@ public struct Kernel: Sendable {
             }
             if parameters.materialRelaxationTime > 0.0 {
                 #if BALLOON_PRODUCT_LOCAL_FILL
-                let strainRate = objectiveLocalMaterialDamping && localInflationTriangleMetrics != nil
+                let usesObjectiveDamping = objectiveLocalMaterialDamping && localInflationTriangleMetrics != nil
+                let strainRate = usesObjectiveDamping
                     ? constraint.objectiveStrainRateComponents(start: substepStart, positions: positions, metric: metric)
                     : constraint.frozenStrainRateComponents(start: substepStart, positions: positions, metric: metric)
                 #else
+                let usesObjectiveDamping = false
                 let strainRate = constraint.frozenStrainRateComponents(start: substepStart, positions: positions, metric: metric)
                 #endif
                 let weight = constraint.shearModulusMu2D * softnessMaterialScale * parameters.materialRelaxationTime * metric.referenceArea / h
@@ -3068,7 +3140,9 @@ public struct Kernel: Sendable {
                         patternIndex: nextPatternIndex,
                         residual: residual,
                         inverseCompliance: weight,
-                        jacobian: triangleEntries(t0, t1, t2, rowGradients)
+                        jacobian: !energyOnly && !usesObjectiveDamping
+                            ? (preparedFrozenDamping?.triangles[index].component(component) ?? triangleEntries(t0, t1, t2, rowGradients))
+                            : triangleEntries(t0, t1, t2, rowGradients)
                     )
                     nextPatternIndex += 1
                 }
@@ -3626,8 +3700,7 @@ public struct Kernel: Sendable {
         var remainingIndices: [Int] = []
         remainingIndices.reserveCapacity(system.lowRankRows.count)
         for (index, row) in system.lowRankRows.enumerated() {
-            guard foldLocalCurvature, row.equalityResidual == nil,
-                  Set(row.jacobian.map(\.dof)).count == row.jacobian.count else {
+            guard foldLocalCurvature, row.equalityResidual == nil else {
                 remainingIndices.append(index)
                 continue
             }
@@ -3635,6 +3708,10 @@ public struct Kernel: Sendable {
             var completeSupport = true
             for first in row.jacobian.indices {
                 for second in 0...first {
+                    if first != second && row.jacobian[first].dof == row.jacobian[second].dof {
+                        completeSupport = false
+                        break
+                    }
                     if let slot = existingSlot(row.jacobian[first].dof, row.jacobian[second].dof) {
                         slots.append(slot)
                     } else { completeSupport = false; break }
@@ -4158,9 +4235,10 @@ public struct Kernel: Sendable {
         var scale = 1.0
         var triangleIndex = -1
         for (index, triangle) in materialTriangles.enumerated() {
+            let i0 = triangle.indices[0], i1 = triangle.indices[1], i2 = triangle.indices[2]
             let local = FeasibleAreaStep.scale(
-                positions: triangle.indices.map { positions[$0] },
-                displacements: triangle.indices.map { displacements[$0] },
+                p0: positions[i0], p1: positions[i1], p2: positions[i2],
+                d0: displacements[i0], d1: displacements[i1], d2: displacements[i2],
                 orientationSign: triangle.orientationSign,
                 minimumOrientedArea: triangle.minimumOrientedArea
             )

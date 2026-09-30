@@ -3117,13 +3117,18 @@ struct World {
     /// the true shape; the SDF is 1-Lipschitz, so no point of an excluded edge comes within h of a polygon node.
     static func windowCandidates(
         positions: [Vec2], sources: [Int], edges: [BoundaryIntegratedContact.Edge], window: KinematicWindow,
-        rectangle: WindowRectangle, band: Double = windowBand, margin: (Int) -> Double = { _ in 0.0 }
+        rectangle: WindowRectangle, band: Double = windowBand, particleRange: Range<Int>? = nil,
+        margin: (Int) -> Double = { _ in 0.0 }
     ) -> (sources: [Int], edges: [Int]) {
-        var distance: [Int: Double] = [:]
+        // Particle indices are dense within this evaluation. Keep the SDF lazy and local
+        // while avoiding a dictionary allocation and hashing for every candidate endpoint.
+        let range = particleRange ?? positions.indices
+        var distance = Array<Double?>(repeating: nil, count: range.count)
         func sd(_ i: Int) -> Double {
-            if let value = distance[i] { return value }
+            let local = i - range.lowerBound
+            if let value = distance[local] { return value }
             let value = window.signedDistance(positions[i], rectangle)
-            distance[i] = value
+            distance[local] = value
             return value
         }
         let selected = sources.indices.filter { sd(sources[$0]) - margin(sources[$0]) < band }
@@ -3146,7 +3151,8 @@ struct World {
         }
         let candidates = Self.windowCandidates(
             positions: positions, sources: layout.bodySources[body], edges: layout.bodyTargets[body].edges,
-            window: window.shape, rectangle: window.rectangle
+            window: window.shape, rectangle: window.rectangle,
+            particleRange: layout.particleOffsets[body]..<(layout.particleOffsets[body] + layout.particleCounts[body])
         )
         if candidates.sources.isEmpty && candidates.edges.isEmpty { return nil }
         let sources = candidates.sources.map { layout.bodySources[body][$0] }
@@ -3291,8 +3297,10 @@ struct World {
     func assemble(
         layout: IslandLayout, positions: [Vec2], substepStart: [[Vec2]], inertialTarget: [[Vec2]], h: Double,
         external: [ExternalFrame]? = nil, friction: [FrictionRow] = [], includeDrag: Bool = true,
-        connectionTargetTime: Double? = nil, energyOnly: Bool = false
+        connectionTargetTime: Double? = nil, energyOnly: Bool = false,
+        preparedFrozenDamping: [PreparedFrozenDampingJacobians?]? = nil
     ) -> (system: GlobalEnergySystem, counts: WorldContactCounts) {
+        assert(preparedFrozenDamping == nil || preparedFrozenDamping!.count == layout.bodyIndices.count)
         let external = external ?? committedExternal
         var counts = WorldContactCounts()
         let areaRows = configuration.areaCoupling == .sharedCavity ? 1 : 0
@@ -3310,7 +3318,8 @@ struct World {
                 selfContact: configuration.selfContact,
                 selfContactKappas: nil,
                 shapeEnergy: configuration.shapeEnergy,
-                includeDrag: includeDrag, energyOnly: energyOnly
+                includeDrag: includeDrag, energyOnly: energyOnly,
+                preparedFrozenDamping: preparedFrozenDamping?[k]
             )
             counts.selfRows += part.lowRankRows.count - areaRows - part.rigidRotationRows
             guard var merged = system else {
@@ -3391,7 +3400,9 @@ struct World {
             let shift = entry.edges.reduce(0.0) { max($0, displacements[$1.i0].length) }
             let candidates = Self.windowCandidates(
                 positions: positions, sources: [], edges: allowed.map { BoundaryIntegratedContact.Edge(a: layout.bodyEdges[$0].i0, b: layout.bodyEdges[$0].i1) },
-                window: window.shape, rectangle: window.rectangle, margin: { displacements[$0].length + shift }
+                window: window.shape, rectangle: window.rectangle,
+                particleRange: 0..<(layout.particleOffsets.last! + layout.particleCounts.last!),
+                margin: { displacements[$0].length + shift }
             )
             let edges = candidates.edges.map { layout.bodyEdges[allowed[$0]] } + entry.edges
             return (edges, Array(repeating: 0, count: candidates.edges.count) + Array(repeating: -1 - entry.external, count: entry.edges.count))
@@ -3528,6 +3539,10 @@ struct World {
     ) -> IslandResult {
         let external = external ?? committedExternal
         let friction = islandFrictionRows(frictionFrames, layout: layout, h: h)
+        let preparedFrozenDamping = layout.bodyIndices.indices.map { k in
+            bodies[layout.bodyIndices[k]].kernel.prepareFrozenDampingJacobians(
+                substepStart: substepStart[k], dofByParticle: layout.bodyDOFMaps[k])
+        }
         // A friction frame resolves the slip on the scale eps = v_eps h (4.2e-7 m at h = 1/240 s), of the order of the
         // displacement tolerance; the Newton stop must resolve the slip well below eps or the sticking force keeps a bias
         // of order mu lambda (correction / eps) (P3-A README, gate W54). So with friction the predicted slip correction
@@ -3567,7 +3582,7 @@ struct World {
         let contactCCD = configuration.selfContact != .disabled || layout.bodyIndices.count > 1
             || !external.isEmpty || configuration.ground != nil || wallPlanes.contains(where: { !$0.isEmpty })
         func energy(_ trial: [Vec2]) -> Double {
-            assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction).system.energy
+            assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction, preparedFrozenDamping: preparedFrozenDamping).system.energy
         }
         func record(_ accepted: [Vec2]) {
             iterates.append(layout.bodyIndices.indices.map { bodySlice(accepted, layout: layout, body: $0) })
@@ -3585,7 +3600,7 @@ struct World {
         // convergence, a stall or a failed factorization, so a solve that uses all C outers has not converged.
         for outerIteration in 0..<configuration.outerIterationCap {
             let cpuStarted = clock()
-            let (system, counts) = carried ?? assemble(layout: layout, positions: positions, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction)
+            let (system, counts) = carried ?? assemble(layout: layout, positions: positions, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction, preparedFrozenDamping: preparedFrozenDamping)
             carried = nil
             let bindRows = bindEqualities(layout: layout, positions: positions, at: time + h)
             let bindResidual = bindRows.reduce(0.0) { max($0, abs($1.residual)) }
@@ -3689,8 +3704,8 @@ struct World {
                     let trial = zip(positions, displacements).map { $0 + $1 * acceptedScale }
                     // The common full-step acceptance keeps its already assembled Newton system. Rejected retries
                     // need only the same ordered scalar energy; derivative rows cannot affect the acceptance test.
-                    let trialAssembly = (firstTrial || !configuration.energyOnlyLineSearchTrials) ? assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction) : nil
-                    let trialEnergy = trialAssembly?.system.energy ?? assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction, energyOnly: true).system.energy
+                    let trialAssembly = (firstTrial || !configuration.energyOnlyLineSearchTrials) ? assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction, preparedFrozenDamping: preparedFrozenDamping) : nil
+                    let trialEnergy = trialAssembly?.system.energy ?? assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction, energyOnly: true, preparedFrozenDamping: preparedFrozenDamping).system.energy
                     let wasFirstTrial = firstTrial
                     firstTrial = false
                     let trialBindResidual = bindRows.isEmpty ? 0.0 : bindEqualities(layout: layout, positions: trial, at: time + h)
@@ -3704,7 +3719,7 @@ struct World {
                     if acceptsTrial {
                         acceptedPositions = trial
                         acceptedEnergy = trialEnergy
-                        acceptedAssembly = trialAssembly ?? assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction)
+                        acceptedAssembly = trialAssembly ?? assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction, preparedFrozenDamping: preparedFrozenDamping)
                         break
                     }
                     acceptedScale *= 0.5
