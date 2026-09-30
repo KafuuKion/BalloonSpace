@@ -1,8 +1,8 @@
 import Foundation
 
 /// 渲染几何层（开发指引10.2）：由`BalloonSnapshot`与其`balloonmesh`资产生成每帧顶点缓冲与固定索引缓冲。
-/// 内部顶点由均值坐标从当前边界顶点生成；逐顶点λ做喉道插值（快照已含）与λ_max截断；有窗口接触法向的边界顶点做
-/// 窗口矩形外投影（开发指引3.2第12条）。模块开发agent的Metal着色器只消费这里的缓冲。
+/// 内部顶点由均值坐标从当前边界顶点生成；逐顶点λ做喉道插值（快照已含）与λ_max截断；尚未由物理求解窗口接触几何的快照，按接触法向做
+/// legacy窗口矩形外投影（开发指引3.2第12条）。模块开发agent的Metal着色器只消费这里的缓冲。
 public struct BalloonMeshBuffers: Equatable, Sendable {
     /// 每顶点数据（边界顶点在前，内部顶点在后，与资产`interior.triangles`的编号一致）。
     public struct Vertex: Equatable, Sendable {
@@ -44,14 +44,14 @@ public struct BalloonMeshBuffers: Equatable, Sendable {
         return out
     }
 
-    /// 每帧顶点缓冲。`windows`用于对接触顶点做矩形外投影；`indices`可传入缓存的索引缓冲。
+    /// 每帧顶点缓冲。`windows`用于legacy未解几何的接触顶点外投影；`indices`可传入缓存的索引缓冲。
     public static func build(snapshot b: BalloonSnapshot, asset: BalloonMeshAsset, windows: [WindowObstacle],
                              indices: [UInt32]? = nil) -> BalloonMeshBuffers {
         let n = asset.vertexCount
         precondition(b.vertices.count == n, "snapshot vertex count must match the asset")
         var boundary = b.vertices
         // 窗口矩形外投影：把仍在窗口内的接触顶点沿接触法向推到边界之外
-        if !windows.isEmpty {
+        if !b.windowContactGeometrySolved && !windows.isEmpty {
             var windowByID: [Int: WindowObstacle] = [:]
             for w in windows { windowByID[w.id] = w }
             for c in b.contactNormals {

@@ -14,7 +14,23 @@ struct WindowTrackingMetrics {
 }
 
 /// Native Dock AXList frames only. Sampling cannot stall the tracker or main thread.
-private final class DockAXFrameSampler: @unchecked Sendable {
+final class DockAXFrameSampler: @unchecked Sendable {
+    enum Availability: Equatable { case fresh, pending, unavailable }
+    struct Snapshot {
+        let frames: [pid_t: [CGRect]]
+        let availability: Availability
+        let sampledAt: Double
+        let pendingDeadline: Double?
+    }
+    private let readFrames: (pid_t) -> ([CGRect], [String: Any], Bool)
+    private let trusted: () -> Bool
+    init(readFrames: @escaping (pid_t) -> ([CGRect], [String: Any], Bool) = DockAXFrameSampler.listFrames,
+         trusted: @escaping () -> Bool = AXIsProcessTrusted) {
+        self.readFrames = readFrames
+        self.trusted = trusted
+    }
+    private var complete = false
+    private var completion: (() -> Void)?
     private let queue = DispatchQueue(label: "BalloonSpace.DockAXGeometry", qos: .utility)
     private let lock = NSLock()
     private var pending = false
@@ -24,20 +40,28 @@ private final class DockAXFrameSampler: @unchecked Sendable {
     private var lastDiagnostic: [String: Any] = ["sampled": false]
 
     func snapshot(pids: [pid_t], now: Double, requestSample: Bool = true,
-                  onSample: @escaping () -> Void = {}) -> [pid_t: [CGRect]] {
+                  onSample: @escaping () -> Void = {}) -> Snapshot {
         lock.lock()
-        let cached = now - sampledAt <= 0.25 ? frames : [:]
+        let fresh = complete && Set(pids) == Set(frames.keys) && now - sampledAt <= 0.25
+        let cached = fresh ? frames : [:]
         let request = requestSample && !pending && !pids.isEmpty && now - requestedAt >= 0.1
         if request { pending = true; requestedAt = now }
+        if pending { completion = onSample }
+        let availability: Availability = fresh ? .fresh
+            : pending && now - requestedAt < 0.25 ? .pending : .unavailable
+        let cachedSampleTime = sampledAt
+        let deadline = availability == .pending ? requestedAt + 0.25 : nil
         lock.unlock()
         if request {
             queue.async { [self] in
                 var next: [pid_t: [CGRect]] = [:]
-                let trusted = AXIsProcessTrusted()
+                let trusted = self.trusted()
                 var samples: [[String: Any]] = []
+                var nextComplete = trusted
                 if trusted {
                     for pid in pids {
-                        let (rects, diagnostic) = Self.listFrames(pid: pid)
+                        let (rects, diagnostic, succeeded) = readFrames(pid)
+                        nextComplete = nextComplete && succeeded
                         next[pid] = rects
                         samples.append(diagnostic)
                     }
@@ -46,13 +70,18 @@ private final class DockAXFrameSampler: @unchecked Sendable {
                 lastDiagnostic = ["sampled": true, "accessibilityTrusted": trusted,
                                   "requestUptime": now, "applications": samples]
                 frames = next
+                complete = nextComplete
+                lastDiagnostic["complete"] = nextComplete
                 sampledAt = now // Expire from request time, including time spent in IPC.
                 pending = false
+                let callback = completion
+                completion = nil
                 lock.unlock()
-                onSample()
+                callback?()
             }
         }
-        return cached
+        return Snapshot(frames: cached, availability: availability, sampledAt: cachedSampleTime,
+                        pendingDeadline: deadline)
     }
 
     func diagnostics() -> [String: Any] {
@@ -61,6 +90,9 @@ private final class DockAXFrameSampler: @unchecked Sendable {
         if sampledAt.isFinite { result["sampleAgeSeconds"] = ProcessInfo.processInfo.systemUptime - sampledAt }
         else { result["sampleAgeSeconds"] = NSNull() }
         result["pending"] = pending
+        let now = ProcessInfo.processInfo.systemUptime
+        result["availability"] = complete && now - sampledAt <= 0.25 ? "fresh"
+            : pending && now - requestedAt < 0.25 ? "pending" : "unavailable"
         return result
     }
 
@@ -70,16 +102,17 @@ private final class DockAXFrameSampler: @unchecked Sendable {
         return (Int(status.rawValue), status == .success ? value : nil)
     }
 
-    private static func listFrames(pid: pid_t) -> ([CGRect], [String: Any]) {
+    static func listFrames(pid: pid_t) -> ([CGRect], [String: Any], Bool) {
         let app = AXUIElementCreateApplication(pid)
         let timeoutStatus = AXUIElementSetMessagingTimeout(app, 0.02)
         guard timeoutStatus == .success else {
-            return ([], ["pid": Int(pid), "timeoutStatus": Int(timeoutStatus.rawValue)])
+            return ([], ["pid": Int(pid), "timeoutStatus": Int(timeoutStatus.rawValue)], false)
         }
         let (childrenStatus, rawChildren) = attribute(app, kAXChildrenAttribute)
         var diagnostic: [String: Any] = ["pid": Int(pid), "timeoutStatus": Int(timeoutStatus.rawValue),
                                          "childrenStatus": childrenStatus]
-        guard let children = rawChildren as? [AXUIElement] else { return ([], diagnostic) }
+        guard let children = rawChildren as? [AXUIElement] else { return ([], diagnostic, false) }
+        var succeeded = children.count <= 8
         var result: [CGRect] = []
         var childDiagnostics: [[String: Any]] = []
         // Read the list container itself. Never descend into its magnifying Dock items.
@@ -87,16 +120,19 @@ private final class DockAXFrameSampler: @unchecked Sendable {
             let childTimeoutStatus = AXUIElementSetMessagingTimeout(child, 0.02)
             guard childTimeoutStatus == .success else {
                 childDiagnostics.append(["timeoutStatus": Int(childTimeoutStatus.rawValue)])
+                succeeded = false
                 continue
             }
             let (roleStatus, rawRole) = attribute(child, kAXRoleAttribute)
             let role = rawRole as? String
+            if roleStatus != 0 || role == nil { succeeded = false }
             var reading: [String: Any] = ["roleStatus": roleStatus, "role": role as Any? ?? NSNull()]
             if role == kAXListRole {
                 let (positionStatus, position) = attribute(child, kAXPositionAttribute)
                 let (sizeStatus, size) = attribute(child, kAXSizeAttribute)
                 reading["positionStatus"] = positionStatus
                 reading["sizeStatus"] = sizeStatus
+                var validFrame = false
                 if let position, CFGetTypeID(position) == AXValueGetTypeID(),
                    let size, CFGetTypeID(size) == AXValueGetTypeID() {
                     var point = CGPoint.zero
@@ -104,19 +140,22 @@ private final class DockAXFrameSampler: @unchecked Sendable {
                     if AXValueGetValue(position as! AXValue, .cgPoint, &point),
                        AXValueGetValue(size as! AXValue, .cgSize, &dimensions) {
                         let rect = CGRect(origin: point, size: dimensions)
-                        if rect.origin.x.isFinite && rect.origin.y.isFinite && rect.size.width.isFinite && rect.size.height.isFinite {
+                        if rect.origin.x.isFinite && rect.origin.y.isFinite && rect.size.width.isFinite && rect.size.height.isFinite
+                            && rect.size.width > 0 && rect.size.height > 0 {
                             result.append(rect)
+                            validFrame = true
                             reading["cgFrame"] = ["x": Double(point.x), "y": Double(point.y),
                                                   "width": Double(dimensions.width), "height": Double(dimensions.height)]
                         }
                     }
                 }
+                succeeded = succeeded && validFrame
             }
             childDiagnostics.append(reading)
         }
         diagnostic["children"] = childDiagnostics
         diagnostic["listFrameCount"] = result.count
-        return (result, diagnostic)
+        return (result, diagnostic, succeeded)
     }
 
 }
@@ -164,9 +203,13 @@ final class WindowTracker {
     private var previousSampleTime = ProcessInfo.processInfo.systemUptime
     private var smoothedSampleRate: Double = 30
     private var smoothedQueryMilliseconds: Double = 0
-    private let dockAXSampler = DockAXFrameSampler()
+    private let dockAXSampler: DockAXFrameSampler
+    init(dockAXSampler: DockAXFrameSampler = DockAXFrameSampler()) {
+        self.dockAXSampler = dockAXSampler
+    }
     private let dockDiagnosticLock = NSLock()
     private var lastDockBackgrounds: [[String: Any]] = []
+    private var confirmedDock: [Int: ConfirmedDockBackground] = [:]
     var currentDockDiagnostics: [String: Any] {
         var result = dockAXSampler.diagnostics()
         dockDiagnosticLock.lock()
@@ -182,6 +225,24 @@ final class WindowTracker {
     private var startTime = ProcessInfo.processInfo.systemUptime
     private let lifecycleLock = NSRecursiveLock()
     private var dockRefreshGeneration: UInt64 = 0
+    private let refreshGate = NSRecursiveLock()
+    private var dockPendingTimer: CFRunLoopTimer?
+    private var liveSessions: Set<UInt64> = []
+    // Controlled barriers and geometry avoid native UI queries in lifecycle regression tests.
+    var beforeSessionRegisterForTesting: ((UInt64) -> Void)?
+    var beforeRunLoopForTesting: ((UInt64) -> Void)?
+    var onSessionExitForTesting: ((UInt64) -> Void)?
+    var snapshotProviderForTesting: ((UInt64) -> ObstacleSnapshot)?
+    var rawWindowsProviderForTesting: (() -> [[String: Any]]?)?
+    var fullWindowIDsProviderForTesting: (() -> Set<Int>?)?
+    var dockIdentityForTesting: ((pid_t) -> Bool)?
+    var dockEdgeForTesting: DockGeometry.Edge?
+    func requestRefreshForTesting() { scheduleRefresh() }
+    var liveSessionCountForTesting: Int {
+        lifecycleLock.lock(); defer { lifecycleLock.unlock() }
+        return liveSessions.count
+    }
+
 
     // MARK: 权限
 
@@ -198,16 +259,37 @@ final class WindowTracker {
     func start(mode: Mode) {
         lifecycleLock.lock()
         stopLocked()
+        let generation = dockRefreshGeneration
         self.mode = mode
         startTime = ProcessInfo.processInfo.systemUptime
         let t = Thread { [weak self] in
             guard let self else { return }
+            defer { self.onSessionExitForTesting?(generation) }
+            self.beforeSessionRegisterForTesting?(generation)
             let rl = CFRunLoopGetCurrent()
             self.lifecycleLock.lock()
+            guard self.dockRefreshGeneration == generation else {
+                self.lifecycleLock.unlock()
+                return
+            }
+            self.liveSessions.insert(generation)
             self.machThread = mach_thread_self()
             self.runLoop = rl
-            self.configureMode()
+            self.configureMode(generation: generation)
             self.lifecycleLock.unlock()
+            defer {
+                self.lifecycleLock.lock()
+                self.liveSessions.remove(generation)
+                if self.dockRefreshGeneration == generation { self.stopLocked() }
+                self.lifecycleLock.unlock()
+            }
+            self.refresh(generation: generation)
+            self.lifecycleLock.lock()
+            let current = self.dockRefreshGeneration == generation && self.runLoop === rl
+            self.lifecycleLock.unlock()
+            guard current else { return }
+            self.beforeRunLoopForTesting?(generation)
+            // stopLocked queues an owner-loop stop as well as waking it, covering this entry gap.
             CFRunLoopRun()
         }
         t.name = "BalloonSpace.WindowTracker"
@@ -225,6 +307,11 @@ final class WindowTracker {
 
     private func stopLocked() {
         dockRefreshGeneration &+= 1
+        refreshScheduled = false
+        if let pending = dockPendingTimer {
+            CFRunLoopTimerInvalidate(pending)
+            dockPendingTimer = nil
+        }
         if let t = timer {
             CFRunLoopTimerInvalidate(t)
             timer = nil
@@ -236,6 +323,11 @@ final class WindowTracker {
         }
         observers.removeAll()
         if let rl = runLoop {
+            // CFRunLoopStop before Run can be lost; this block also executes if Run starts later.
+            // Resolve the current loop inside its callback so no captured loop/block retain cycle remains.
+            CFRunLoopPerformBlock(rl, CFRunLoopMode.commonModes.rawValue) {
+                CFRunLoopStop(CFRunLoopGetCurrent())
+            }
             CFRunLoopStop(rl)
             CFRunLoopWakeUp(rl)
             runLoop = nil
@@ -245,28 +337,17 @@ final class WindowTracker {
         thread = nil
     }
 
-    private func configureMode() {
-        // macOS平台限制：用户拖动窗口时系统不连续下发AXWindowMoved通知，.event模式会退化为500ms校准定时器，产生200-800ms延迟；
-        // 且跨线程注销AX/Workspace观察者在系统事件派发时存在崩溃隐患。
-        // 因此无论旧配置为何值，统一采用超低开销（单次0.2ms，CPU <1%）、完全零延迟的60Hz高频轮询。
+    private func configureMode(generation: UInt64) {
+        // macOS does not stream AX move events reliably; the existing polling policy remains.
         effectiveMode = .polling
         let interval = pollingInterval
-        var context = CFRunLoopTimerContext()
-        context.info = Unmanaged.passUnretained(self).toOpaque()
-        if let oldTimer = self.timer {
-            CFRunLoopTimerInvalidate(oldTimer)
-            self.timer = nil
-        }
-        let timer = CFRunLoopTimerCreate(nil, CFAbsoluteTimeGetCurrent() + interval, interval, 0, 0, { _, info in
-            guard let info else { return }
-            Unmanaged<WindowTracker>.fromOpaque(info).takeUnretainedValue().refresh()
-        }, &context)
+        let timer = CFRunLoopTimerCreateWithHandler(nil, CFAbsoluteTimeGetCurrent() + interval,
+            interval, 0, 0) { [weak self] _ in
+                self?.refresh(generation: generation)
+            }
         self.timer = timer
-        if let rl = runLoop {
-            CFRunLoopAddTimer(rl, timer, .commonModes)
-        }
+        if let rl = runLoop { CFRunLoopAddTimer(rl, timer, .commonModes) }
         if effectiveMode == .event { installObservers() }
-        refresh()
     }
 
     // MARK: 事件模式（辅助功能）
@@ -349,15 +430,23 @@ final class WindowTracker {
 
     /// 事件到达后合并到本轮运行循环末尾刷新一次（拖窗时事件可达每秒几十次）。
     private func scheduleRefresh() {
-        if refreshScheduled { return }
+        lifecycleLock.lock()
+        defer { lifecycleLock.unlock() }
+        guard !refreshScheduled, let rl = runLoop else { return }
         refreshScheduled = true
-        if let rl = runLoop {
-            CFRunLoopPerformBlock(rl, CFRunLoopMode.commonModes.rawValue) { [weak self] in
-                self?.refreshScheduled = false
-                self?.refresh()
+        let generation = dockRefreshGeneration
+        CFRunLoopPerformBlock(rl, CFRunLoopMode.commonModes.rawValue) { [weak self] in
+            guard let self else { return }
+            self.lifecycleLock.lock()
+            guard self.dockRefreshGeneration == generation, self.runLoop === rl else {
+                self.lifecycleLock.unlock()
+                return
             }
-            CFRunLoopWakeUp(rl)
+            self.refreshScheduled = false
+            self.lifecycleLock.unlock()
+            self.refresh(generation: generation)
         }
+        CFRunLoopWakeUp(rl)
     }
 
     // MARK: 采样
@@ -473,19 +562,24 @@ final class WindowTracker {
     /// 换算比例（`DisplayManager.pointsPerMeter`）变了之后调用：清空米制帧历史，让下一次`refresh()`
     /// 对每个窗口都是`previousFrame == nil`、速度重新从零起算。不清空的话，同一个窗口的屏幕位置没动，
     /// 但新旧比例换算出的米坐标不同，差分会把这个换算跳变误判成窗口在移动，速度假到能把气球弹飞
-    /// （决策184归2）。调用来自主线程（`AppDelegate.settingsChanged`），`refresh()`本身跑在追踪线程
-    /// 自己的运行循环上——`captureHz`/`filter`/`boundsInsetPoints`已经是同样的跨线程直接赋值方式，
-    /// 这里跟随既有约定，不额外加锁。
+    /// （决策184归2）。调用来自主线程；与查询历史更新共用refreshGate，避免跨线程清空竞态。
     func resetVelocityHistory() {
+        refreshGate.lock(); defer { refreshGate.unlock() }
         previousFrames = [:]
     }
 
     /// 仅供测试：注入历史帧，验证「比例变了、历史没清空」会算出假速度，以及`resetVelocityHistory()`
     /// 确实把它清空。产品代码从不调这个方法。
-    func setPreviousFramesForTesting(_ frames: [Int: BoardRect]) { previousFrames = frames }
+    func setPreviousFramesForTesting(_ frames: [Int: BoardRect]) {
+        refreshGate.lock(); defer { refreshGate.unlock() }
+        previousFrames = frames
+    }
 
     /// 仅供测试：读回历史帧。
-    func previousFramesForTesting() -> [Int: BoardRect] { previousFrames }
+    func previousFramesForTesting() -> [Int: BoardRect] {
+        refreshGate.lock(); defer { refreshGate.unlock() }
+        return previousFrames
+    }
 
     /// 把已经追踪过、此刻不在屏幕障碍物里的窗口分成生命周期事件。
     ///
@@ -518,12 +612,75 @@ final class WindowTracker {
         guard !absent.isEmpty else { return nil }
         let shouldQuery = !newlyAbsent.isEmpty || now - lastFullListQueryTime >= calibrationInterval
         guard shouldQuery else { return lastFullListIDs }
+        if let provider = fullWindowIDsProviderForTesting { return provider() }
         guard let rawAll = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID)
                 as? [[String: Any]], !rawAll.isEmpty else { return nil }
         lastFullListQueryTime = now
         let ids = Set(rawAll.compactMap { ($0[kCGWindowNumber as String] as? NSNumber)?.intValue })
         lastFullListIDs = ids
         return ids
+    }
+
+    struct ConfirmedDockBackground {
+        let pid: pid_t
+        let cgContainer: CGRect
+        let pointFrame: NSRect
+        let screen: NSRect
+        let mainScreenTop: CGFloat
+        let edge: DockGeometry.Edge
+        let confirmedAt: Double
+    }
+
+    /// Explicit degraded retention. A current hidden/replaced/resized container invalidates the old reading.
+    static func retainedDockBackgrounds(_ confirmed: [Int: ConfirmedDockBackground],
+        windows: [DockWindowDescriptor], mainScreenTop: CGFloat, screens: [NSRect],
+        edge: DockGeometry.Edge) -> [Int: NSRect] {
+        var result: [Int: NSRect] = [:]
+        for window in windows {
+            guard window.onScreen, let previous = confirmed[window.id], window.pid == previous.pid,
+                  window.cgBounds == previous.cgContainer, mainScreenTop == previous.mainScreenTop,
+                  edge == previous.edge, screens.contains(previous.screen),
+                  DockGeometry.backgroundRect(previous.pointFrame, screens: [previous.screen], edge: edge)
+                    == previous.pointFrame else { continue }
+            let cgFrame = CGRect(x: previous.pointFrame.minX,
+                y: mainScreenTop - previous.pointFrame.maxY,
+                width: previous.pointFrame.width, height: previous.pointFrame.height)
+            guard window.cgBounds.contains(cgFrame) else { continue }
+            result[window.id] = previous.pointFrame
+        }
+        return result
+    }
+
+    enum DockPublicationDecision: Equatable { case publish, deferPending }
+    static func dockPublicationDecision(needsAX: Bool,
+        availability: DockAXFrameSampler.Availability, confirmedCGInvalidated: Bool = false) -> DockPublicationDecision {
+        guard needsAX && !confirmedCGInvalidated else { return .publish } // Current CG absence confirms hidden immediately.
+        return availability == .pending ? .deferPending : .publish
+    }
+
+    private func scheduleDockDeadline(on sampledRunLoop: CFRunLoop?, generation: UInt64,
+                                      deadline: Double) {
+        lifecycleLock.lock()
+        defer { lifecycleLock.unlock() }
+        guard let sampledRunLoop, runLoop === sampledRunLoop, dockRefreshGeneration == generation,
+              dockPendingTimer == nil else { return }
+        let delay = max(deadline - ProcessInfo.processInfo.systemUptime, 0.001)
+        let timer = CFRunLoopTimerCreateWithHandler(nil, CFAbsoluteTimeGetCurrent() + delay,
+            0, 0, 0) { [weak self] _ in
+                guard let self else { return }
+                self.lifecycleLock.lock()
+                guard self.dockRefreshGeneration == generation else {
+                    self.lifecycleLock.unlock()
+                    return
+                }
+                self.dockPendingTimer = nil
+                self.lifecycleLock.unlock()
+                // Timeout validates CG once; it cannot launch another AX request.
+                self.refresh(generation: generation, requestDockAX: false)
+            }
+        dockPendingTimer = timer
+        CFRunLoopAddTimer(sampledRunLoop, timer, .commonModes)
+        CFRunLoopWakeUp(sampledRunLoop)
     }
 
     /// One completion refresh validates the current CG list; it cannot start another AX request.
@@ -534,20 +691,54 @@ final class WindowTracker {
         CFRunLoopPerformBlock(sampledRunLoop, CFRunLoopMode.commonModes.rawValue) { [weak self] in
             guard let self else { return }
             self.lifecycleLock.lock()
-            defer { self.lifecycleLock.unlock() }
-            guard self.runLoop === sampledRunLoop, self.dockRefreshGeneration == generation else { return }
-            self.refresh(requestDockAX: false)
+            let current = self.runLoop === sampledRunLoop && self.dockRefreshGeneration == generation
+            self.lifecycleLock.unlock()
+            guard current else { return }
+            self.refresh(generation: generation, requestDockAX: false)
         }
         CFRunLoopWakeUp(sampledRunLoop)
     }
 
-    private func refresh(requestDockAX: Bool = true) {
+    private func refresh(generation: UInt64, requestDockAX: Bool = true) {
+        refreshGate.lock()
+        defer { refreshGate.unlock() }
+        lifecycleLock.lock()
+        let current = dockRefreshGeneration == generation && runLoop != nil
+        lifecycleLock.unlock()
+        guard current else { return }
+        let oldFrames = previousFrames, oldKnown = knownWindowIDs
+        let oldFullIDs = lastFullListIDs, oldFullTime = lastFullListQueryTime
+        let oldSampleTime = previousSampleTime, oldRate = smoothedSampleRate
+        let oldQueryTime = smoothedQueryMilliseconds
+        var published = false
+        defer {
+            if !published {
+                previousFrames = oldFrames; knownWindowIDs = oldKnown
+                lastFullListIDs = oldFullIDs; lastFullListQueryTime = oldFullTime
+                previousSampleTime = oldSampleTime; smoothedSampleRate = oldRate
+                smoothedQueryMilliseconds = oldQueryTime
+            }
+        }
+        if let provider = snapshotProviderForTesting {
+            let snapshot = provider(generation)
+            previousFrames = Dictionary(uniqueKeysWithValues: snapshot.windows.map { ($0.id, $0.frame) })
+            lifecycleLock.lock()
+            defer { lifecycleLock.unlock() }
+            guard dockRefreshGeneration == generation else { return }
+            published = true
+            onUpdate?(snapshot, WindowTrackingMetrics(mode: mode, effectiveMode: effectiveMode,
+                sampleRateHz: 0, queryDurationMilliseconds: 0, cpuSeconds: 0, accessibilityTrusted: false))
+            return
+        }
         let queryStart = ProcessInfo.processInfo.systemUptime
         let elapsed = max(queryStart - previousSampleTime, 0.001)
         previousSampleTime = queryStart
         if elapsed >= 0.005 { smoothedSampleRate = smoothedSampleRate * 0.85 + (1.0 / elapsed) * 0.15 }
 
-        guard let rawWindows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return }
+        let raw: [[String: Any]]?
+        if let provider = rawWindowsProviderForTesting { raw = provider() }
+        else { raw = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] }
+        guard let rawWindows = raw else { return }
         // 屏幕几何只从主线程缓存好的那一份读，见`screenProbes`
         let screens = screenProbes?() ?? []
         let mainScreenTop = WindowTracker.mainScreenTopPoints(screens: screens)
@@ -557,13 +748,13 @@ final class WindowTracker {
         var obstacles: [WindowObstacle] = []
         var dockRegions: [NSRect] = []
         var selectedDockBackgrounds: [[String: Any]] = []
-        let dockEdge = DockGeometry.currentEdge()
+        let dockEdge = dockEdgeForTesting ?? DockGeometry.currentEdge()
         let screenFrames = screens.map(\.frame)
         var dockWindows: [DockWindowDescriptor] = []
         var dockPIDs = Set<pid_t>()
         for info in rawWindows {
             guard let pid = (info[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
-                  NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == "com.apple.dock",
+                  (dockIdentityForTesting?(pid) ?? (NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == "com.apple.dock")),
                   let layer = (info[kCGWindowLayer as String] as? NSNumber)?.intValue, layer > 0,
                   let id = (info[kCGWindowNumber as String] as? NSNumber)?.intValue,
                   let bounds = info[kCGWindowBounds as String] as? [String: Any],
@@ -574,14 +765,31 @@ final class WindowTracker {
                 name: info[kCGWindowName as String] as? String, cgBounds: rect, onScreen: true))
         }
         lifecycleLock.lock()
-        let sampleRunLoop = runLoop
-        let sampleGeneration = dockRefreshGeneration
-        lifecycleLock.unlock()
-        let axFrames = dockAXSampler.snapshot(pids: Array(dockPIDs), now: queryStart, requestSample: requestDockAX) { [weak self] in
-            guard let self, let sampleRunLoop else { return }
-            self.refreshAfterDockSample(on: sampleRunLoop, generation: sampleGeneration)
+        guard dockRefreshGeneration == generation, let sampleRunLoop = runLoop else {
+            lifecycleLock.unlock()
+            return
         }
-        let axBackgrounds = Self.dockAXBackgrounds(windows: dockWindows, frames: axFrames,
+        lifecycleLock.unlock()
+        let axSample = dockAXSampler.snapshot(pids: Array(dockPIDs), now: queryStart, requestSample: requestDockAX) { [weak self] in
+            guard let self else { return }
+            self.refreshAfterDockSample(on: sampleRunLoop, generation: generation)
+        }
+        let needsAX = dockWindows.contains { descriptor in
+            let points = Self.pointsFrame(cgBounds: descriptor.cgBounds, mainScreenTop: mainScreenTop, insetPoints: 0)
+            return DockGeometry.backgroundRect(points, screens: screenFrames, edge: dockEdge) == nil
+        }
+        let eligibleConfirmed = Self.retainedDockBackgrounds(confirmedDock, windows: dockWindows,
+            mainScreenTop: mainScreenTop, screens: screenFrames, edge: dockEdge)
+        let confirmedCGInvalidated = confirmedDock.keys.contains { eligibleConfirmed[$0] == nil }
+        if Self.dockPublicationDecision(needsAX: needsAX, availability: axSample.availability,
+                                       confirmedCGInvalidated: confirmedCGInvalidated) == .deferPending {
+            scheduleDockDeadline(on: sampleRunLoop, generation: generation,
+                                 deadline: axSample.pendingDeadline ?? queryStart + 0.25)
+            return
+        }
+        let retainedDock = axSample.availability != .fresh ? eligibleConfirmed : [:]
+        var nextConfirmedDock: [Int: ConfirmedDockBackground] = [:]
+        let axBackgrounds = Self.dockAXBackgrounds(windows: dockWindows, frames: axSample.frames,
             mainScreenTop: mainScreenTop, screens: screenFrames, edge: dockEdge)
         for info in rawWindows {
             let ownerName = info[kCGWindowOwnerName as String] as? String
@@ -599,11 +807,26 @@ final class WindowTracker {
                 let points = WindowTracker.pointsFrame(cgBounds: cgBounds, mainScreenTop: mainScreenTop, insetPoints: 0)
                 let cgBackground = layer > 0 ? DockGeometry.backgroundRect(points, screens: screenFrames, edge: dockEdge) : nil
                 dockRect = layer > 0
-                    ? (cgBackground ?? axBackgrounds[windowID]) : nil
+                    ? (cgBackground ?? axBackgrounds[windowID] ?? retainedDock[windowID]) : nil
                 if let dockRect {
                     dockRegions.append(dockRect)
+                    let retained = cgBackground == nil && axBackgrounds[windowID] == nil
+                    let source = cgBackground != nil ? "CGWindow" : retained ? "lastConfirmedAXList" : "AXList"
+                    if retained {
+                        nextConfirmedDock[windowID] = confirmedDock[windowID]
+                    } else if let screen = screenFrames.first(where: {
+                        DockGeometry.backgroundRect(dockRect, screens: [$0], edge: dockEdge) == dockRect
+                    }) {
+                        nextConfirmedDock[windowID] = ConfirmedDockBackground(pid: ownerPID,
+                            cgContainer: cgBounds, pointFrame: dockRect, screen: screen,
+                            mainScreenTop: mainScreenTop, edge: dockEdge,
+                            confirmedAt: cgBackground != nil ? queryStart : axSample.sampledAt)
+                    }
                     selectedDockBackgrounds.append(["cgWindowID": windowID,
-                        "source": cgBackground != nil ? "CGWindow" : "AXList",
+                        "source": source, "geometryFresh": !retained,
+                        "confirmedAgeSeconds": queryStart - (nextConfirmedDock[windowID]?.confirmedAt ?? queryStart),
+                        "axUnavailable": axSample.availability == .unavailable,
+                        "axPending": axSample.availability == .pending,
                         "pointFrame": ["x": Double(dockRect.minX), "y": Double(dockRect.minY),
                                        "width": Double(dockRect.width), "height": Double(dockRect.height)]])
                 }
@@ -647,6 +870,15 @@ final class WindowTracker {
         smoothedQueryMilliseconds = smoothedQueryMilliseconds * 0.85 + queryMilliseconds * 0.15
         let snapshot = ObstacleSnapshot(timestamp: queryStart, displays: displayRegions?() ?? [], windows: obstacles,
                                         removedWindowIDs: removed, windowLifecycleEvents: events)
+        lifecycleLock.lock()
+        defer { lifecycleLock.unlock() }
+        guard dockRefreshGeneration == generation else { return }
+        published = true
+        confirmedDock = nextConfirmedDock
+        if let pending = dockPendingTimer {
+            CFRunLoopTimerInvalidate(pending)
+            dockPendingTimer = nil
+        }
         dockDiagnosticLock.lock()
         lastDockBackgrounds = selectedDockBackgrounds
         dockDiagnosticLock.unlock()

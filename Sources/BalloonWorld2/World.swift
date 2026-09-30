@@ -2798,7 +2798,8 @@ struct World {
 
     static func ringSetsIntersect(_ first: [Ring], _ firstPositions: [Vec2], _ second: [Ring], _ secondPositions: [Vec2],
                                   edgePairAllowed: ((Int, Int) -> Bool)? = nil) -> Bool {
-        if !P3StaticBoundaryBounds.ringsMayIntersect(first, firstPositions, second, secondPositions) { return false }
+        let certificate = P3StaticBoundaryBounds.certificate(rings: [first, second], positions: [firstPositions, secondPositions])
+        if let certificate, !certificate.boxes[0].mayOverlap(certificate.boxes[1], margin: certificate.margin) { return false }
         var firstOffset = 0
         for ringA in first {
             for i in ringA.indices.indices {
@@ -2808,6 +2809,7 @@ struct World {
                 for ringB in second {
                     for j in ringB.indices.indices {
                         if let edgePairAllowed, !edgePairAllowed(firstOffset + i, secondOffset + j) { continue }
+                        if let certificate, !certificate.edgeBoxes[0][firstOffset + i].mayOverlap(certificate.edgeBoxes[1][secondOffset + j], margin: certificate.margin) { continue }
                         let c = secondPositions[ringB.indices[j]]
                         let d = secondPositions[ringB.indices[(j + 1) % ringB.indices.count]]
                         if Geometry.segmentsIntersect(a, b, c, d) { return true }
@@ -6752,6 +6754,25 @@ struct World {
         return minimum
     }
 
+    /// The product Frame only publishes cross-body row counts. Keep the same global layout, pair order and contact
+    /// evaluation as contactState while avoiding its unused self/external/ground derivatives and minimum-gap scans.
+    func crossContactRowCount(positions bodyPositions: [[Vec2]], external: [ExternalFrame]? = nil) -> Int {
+        guard bodies.count > 1 else { return 0 }
+        let external = external ?? committedExternal
+        let layout = makeLayout(bodyIndices: Array(bodies.indices), external: external)
+        let positions = islandPositions(layout: layout, bodyPositions: bodyPositions, external: external)
+        let boxes = layout.bodySources.map { Self.bounds($0, positions: positions) }
+        var count = 0
+        for a in bodies.indices {
+            for b in bodies.indices where b > a && pairFilter.bodyAdmitted[a][b] {
+                if Self.boxesOverlap(boxes[a], boxes[b], margin: SelfContactBarrier.activationDistance) {
+                    count += crossContact(layout: layout, positions: positions, first: a, second: b).rows.count
+                }
+            }
+        }
+        return count
+    }
+
     /// End-state contact rows (all bodies in one layout), minimum gaps, total momentum and angular momentum.
     func contactState(positions bodyPositions: [[Vec2]], external: [ExternalFrame]? = nil) -> (counts: WorldContactCounts, cross: Double?, external: Double?, ground: Double?) {
         let external = external ?? committedExternal
@@ -7951,9 +7972,13 @@ extension World {
             for (k, frame) in sliding.enumerated() where predicted[k] {
                 let row = friction[frame.row]
                 let scale = row.mu * row.frame.normalForce
-                for entry in frame.jacobian { model.baseGradient[entry.dof] -= frame.slope * entry.value }
+                let predictedSlope = 2.0 * scale * frame.slip / row.epsilon
+                for entry in frame.jacobian {
+                    model.baseGradient[entry.dof] -= frame.slope * entry.value
+                    model.gradient[entry.dof] += (predictedSlope - frame.slope) * entry.value
+                }
                 model.lowRankRows.append(GlobalLowRankRow(
-                    firstDerivative: 2.0 * scale * frame.slip / row.epsilon, secondDerivative: 2.0 * scale / row.epsilon, jacobian: frame.jacobian
+                    firstDerivative: predictedSlope, secondDerivative: 2.0 * scale / row.epsilon, jacobian: frame.jacobian
                 ))
             }
             guard let linear = Kernel.solveSparsePositiveDefinite(system: model, pattern: &pattern, residualCheck: false) else {

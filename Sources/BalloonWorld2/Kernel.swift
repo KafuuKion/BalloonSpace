@@ -1706,7 +1706,9 @@ struct GlobalLowRankRow {
 
 struct GlobalEnergySystem {
     var energy: Double
+    /// Full force gradient and Newton right-hand side. Direction-only prediction models must update it too.
     var gradient: [Double]
+    /// Force decomposition used during assembly; not the Newton right-hand side.
     var baseGradient: [Double]
     var rows: [GlobalEnergyRow]
     var baseDiagonal: [Double]
@@ -1768,10 +1770,11 @@ enum BoundaryIntegratedContact {
         return weights
     }
 
-    private static func pointPoint(_ q: Int, _ v: Int, positions: [Vec2]) -> Differential? {
+    private static func pointPoint(_ q: Int, _ v: Int, positions: [Vec2], energyOnly: Bool = false) -> Differential? {
         let delta = positions[q] - positions[v]
         let d = delta.length
         guard d > 0.0 else { return nil }
+        if energyOnly { return Differential(particles: [q, v], distance: d, gradient: [], hessian: []) }
         let normal = delta / d
         let j = [normal.x, normal.y, -normal.x, -normal.y]
         var h = Array(repeating: Array(repeating: 0.0, count: 4), count: 4)
@@ -1785,9 +1788,10 @@ enum BoundaryIntegratedContact {
         return Differential(particles: [q, v], distance: d, gradient: j, hessian: h)
     }
 
-    private static func pointEdge(_ q: Int, _ edge: Edge, value: PointEdgeDistanceEvaluation, positions: [Vec2]) -> Differential? {
-        if value.edgeParameter == 0.0 { return pointPoint(q, edge.a, positions: positions) }
-        if value.edgeParameter == 1.0 { return pointPoint(q, edge.b, positions: positions) }
+    private static func pointEdge(_ q: Int, _ edge: Edge, value: PointEdgeDistanceEvaluation, positions: [Vec2], energyOnly: Bool = false) -> Differential? {
+        if value.edgeParameter == 0.0 { return pointPoint(q, edge.a, positions: positions, energyOnly: energyOnly) }
+        if value.edgeParameter == 1.0 { return pointPoint(q, edge.b, positions: positions, energyOnly: energyOnly) }
+        if energyOnly { return Differential(particles: [q, edge.a, edge.b], distance: value.distance, gradient: [], hessian: []) }
         let delta = positions[edge.b] - positions[edge.a]
         let length = delta.length
         let tangent = delta / length
@@ -1929,7 +1933,7 @@ enum BoundaryIntegratedContact {
                     return result
                 }
                 if distance.distance >= h { continue }
-                guard let differential = pointEdge(q, edge, value: distance, positions: positions) else {
+                guard let differential = pointEdge(q, edge, value: distance, positions: positions, energyOnly: energyOnly) else {
                     result.energy = .infinity
                     return result
                 }
@@ -1952,7 +1956,7 @@ enum BoundaryIntegratedContact {
                     return result
                 }
                 if distance >= h { continue }
-                guard let differential = pointPoint(q, v, positions: positions) else {
+                guard let differential = pointPoint(q, v, positions: positions, energyOnly: energyOnly) else {
                     result.energy = .infinity
                     return result
                 }
@@ -3595,7 +3599,7 @@ public struct Kernel: Sendable {
 
         if pattern.portableFactorization != nil {
             guard pattern.portableFactorization!.factorize(values: values) else { return nil }
-            let solvedColumns = [pattern.portableFactorization!.solve(system.baseGradient)]
+            let solvedColumns = [pattern.portableFactorization!.solve(system.gradient)]
                 + pattern.portableFactorization!.solve(sparseRightHandSides: system.lowRankRows.map { row in
                     (indices: row.jacobian.map(\.dof), values: row.jacobian.map(\.value))
                 })
@@ -3605,7 +3609,7 @@ public struct Kernel: Sendable {
         // All Schur columns share K0. Passing them as one column-major matrix avoids a sparse solve call per row.
         let columnCount = 1 + system.lowRankRows.count
         var rightHandSides = Array(repeating: 0.0, count: count * columnCount)
-        rightHandSides.replaceSubrange(0..<count, with: system.baseGradient)
+        rightHandSides.replaceSubrange(0..<count, with: system.gradient)
         for (column, row) in system.lowRankRows.enumerated() {
             let offset = (column + 1) * count
             for entry in row.jacobian { rightHandSides[offset + entry.dof] = entry.value }
@@ -3664,7 +3668,9 @@ public struct Kernel: Sendable {
         return completeSchurSolve(system: system, solvedColumns: solvedColumns, residualCheck: residualCheck)
     }
 
-    /// Low-rank Schur completion and residual from K0⁻¹ applied to the base gradient and to every low-rank row.
+    /// Low-rank Schur completion from K0⁻¹ applied to the full gradient and to every low-rank row.
+    /// Near force balance, using the separated base force here subtracts large solutions to recover a tiny direction.
+    /// The full-gradient form solves the same Hessian without that force-decomposition cancellation.
     private static func completeSchurSolve(system: GlobalEnergySystem, solvedColumns: [[Double]], residualCheck: Bool) -> SparseSolveResult? {
         let count = system.baseGradient.count
         let z = solvedColumns[0]
@@ -3683,6 +3689,7 @@ public struct Kernel: Sendable {
             var smallRightHandSide = Array(repeating: 0.0, count: lowRankCount)
             for row in 0..<lowRankCount {
                 let lowRankRow = system.lowRankRows[row]
+                guard lowRankRow.firstDerivative.isFinite else { return nil }
                 if lowRankRow.equalityResidual == nil {
                     guard lowRankRow.secondDerivative > 0.0, lowRankRow.secondDerivative.isFinite else { return nil }
                 }
@@ -3693,7 +3700,7 @@ public struct Kernel: Sendable {
                     smallRightHandSide[row] = residual - rowDot(lowRankRow, z)
                 } else {
                     smallMatrix[row][row] += 1.0 / lowRankRow.secondDerivative
-                    smallRightHandSide[row] = lowRankRow.firstDerivative / lowRankRow.secondDerivative - rowDot(lowRankRow, z)
+                    smallRightHandSide[row] = -rowDot(lowRankRow, z)
                 }
             }
             let diagonal = smallMatrix.indices.map { smallMatrix[$0][$0] }
@@ -3763,37 +3770,33 @@ public struct Kernel: Sendable {
     ) -> [Double]? {
         let count = rightHandSide.count
         guard count > 0, matrix.count == count, matrix.allSatisfy({ $0.count == count }) else { return nil }
-        var lower = Array(repeating: Array(repeating: 0.0, count: count), count: count)
-        for row in 0..<count {
-            for column in 0...row {
-                var value = matrix[row][column]
-                if column > 0 {
-                    for inner in 0..<column { value -= lower[row][inner] * lower[column][inner] }
-                }
-                if row == column {
-                    guard value > 0.0, value.isFinite else { return nil }
-                    lower[row][column] = sqrt(value)
-                } else {
-                    lower[row][column] = value / lower[column][column]
-                }
+        guard var dimension = __CLPK_integer(exactly: count) else { return nil }
+        // Factor the same scaled Schur matrix, using the same lower triangle as the scalar Cholesky.
+        // Hundreds of contact/friction rows make its cubic Swift loop dominate a pressed balloon's step.
+        var factor = Array(repeating: 0.0, count: count * count)
+        for column in 0..<count {
+            for row in column..<count { factor[column * count + row] = matrix[row][column] }
+        }
+        var triangle: Int8 = 76 // LAPACK 'L': column-major lower triangle.
+        var leadingDimension = dimension
+        var info: __CLPK_integer = 0
+        factor.withUnsafeMutableBufferPointer { buffer in
+            _ = dpotrf_(&triangle, &dimension, buffer.baseAddress!, &leadingDimension, &info)
+        }
+        guard info == 0, (0..<count).allSatisfy({
+            let diagonal = factor[$0 * count + $0]
+            return diagonal > 0.0 && diagonal.isFinite
+        }) else { return nil }
+        var solution = rightHandSide
+        var rightHandSideCount: __CLPK_integer = 1
+        var solutionLeadingDimension = dimension
+        factor.withUnsafeMutableBufferPointer { factorBuffer in
+            solution.withUnsafeMutableBufferPointer { solutionBuffer in
+                _ = dpotrs_(&triangle, &dimension, &rightHandSideCount, factorBuffer.baseAddress!,
+                            &leadingDimension, solutionBuffer.baseAddress!, &solutionLeadingDimension, &info)
             }
         }
-        var forward = Array(repeating: 0.0, count: count)
-        for row in 0..<count {
-            var value = rightHandSide[row]
-            if row > 0 {
-                for column in 0..<row { value -= lower[row][column] * forward[column] }
-            }
-            forward[row] = value / lower[row][row]
-        }
-        var solution = Array(repeating: 0.0, count: count)
-        for row in stride(from: count - 1, through: 0, by: -1) {
-            var value = forward[row]
-            if row + 1 < count {
-                for column in (row + 1)..<count { value -= lower[column][row] * solution[column] }
-            }
-            solution[row] = value / lower[row][row]
-        }
+        guard info == 0 else { return nil }
         return solution.allSatisfy(\.isFinite) ? solution : nil
     }
 

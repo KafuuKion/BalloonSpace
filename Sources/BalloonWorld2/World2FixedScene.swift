@@ -564,6 +564,7 @@ public final class World2FixedScene {
                                            neckSoftnessDefault: input.neckSoftnessDefault!,
                                            sizeScale: scale, sizeMultiplier: multiplier)
             snapshot.layerIsExplicit = input.layerIsExplicit
+            snapshot.windowContactGeometrySolved = true
             return snapshot
         }
     }
@@ -1638,7 +1639,7 @@ public final class World2FixedScene {
                 pairs.append(Frame.Pair(idA: sceneBodies[a].id, idB: sceneBodies[b].id, state: state))
             }
         }
-        let contactRows = world.contactState(positions: world.bodies.map { $0.kernel.state.positions }).counts.crossRows
+        let contactRows = world.crossContactRowCount(positions: world.bodies.map { $0.kernel.state.positions })
         let windows = zip(windowIDs, world.configuration.windows).map { id, window in
             let rect = window.rectangle(at: world.obstacleTime)
             return Frame.Window(id: id,

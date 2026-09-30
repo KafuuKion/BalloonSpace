@@ -19,7 +19,7 @@ public struct NozzleSnapshot: Equatable, Sendable {
     }
 }
 
-/// 本帧与窗口或边界接触的顶点及外法向，渲染阶段据此对顶点做窗口矩形外投影（开发指引3.2第12条）。
+/// 本帧与窗口或边界接触的顶点及外法向。legacy渲染据此外投影；物理已解边界保留这些接触数据而不再投影。
 public struct ContactNormalSnapshot: Equatable, Sendable {
     public var vertex: Int
     public var normal: SIMD2<Float>
@@ -86,6 +86,9 @@ public struct BalloonSnapshot: Equatable, Sendable {
     public var regionShape: [Float]
     public var nozzle: NozzleSnapshot
     public var contactNormals: [ContactNormalSnapshot]
+    /// 当前快照的边界已包含物理求解的窗口接触几何，渲染不得按更新的窗口表再次稀疏外投影。
+    /// 这不保证边界已追上渲染时的实时窗口；暂时重叠须由后续物理求解处理。legacy默认仍做外投影。
+    public var windowContactGeometrySolved: Bool = false
     public var isSelected: Bool
     public var isGrabbed: Bool
     public var isPinned: Bool
