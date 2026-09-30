@@ -1,0 +1,2 @@
+FAIL BM19 orientation ledger: disc270 frame 1 wind: dissipation 0.014897917933729899 vs 0.01492748704689764
+RESULT passed=0 failed=1 total=1

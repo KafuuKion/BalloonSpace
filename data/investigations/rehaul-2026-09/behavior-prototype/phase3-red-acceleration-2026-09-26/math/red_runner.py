@@ -258,10 +258,10 @@ def main() -> None:
     parser.add_argument("--only", nargs="*", help="Control IDs; omit for all active controls")
     parser.add_argument("--include-retired", action="store_true", help="Include retired controls for the historical all-control comparison")
     parser.add_argument("--jobs", type=int, default=8, help="Test run workers (1..9)")
-    parser.add_argument("--build-jobs", type=int, default=4, help="Concurrent variant/full fallback builds (1..4)")
+    parser.add_argument("--build-jobs", type=int, default=4, help="Concurrent variant/full fallback builds (1..8)")
     args = parser.parse_args()
-    if not 1 <= args.jobs <= 9 or not 1 <= args.build_jobs <= 4:
-        raise SystemExit("--jobs must be 1..9 and --build-jobs must be 1..4")
+    if not 1 <= args.jobs <= 9 or not 1 <= args.build_jobs <= 8:
+        raise SystemExit("--jobs must be 1..9 and --build-jobs must be 1..8")
     BUILD_SLOTS = threading.BoundedSemaphore(args.build_jobs)
     PROTOTYPE = args.prototype.resolve()
     ROOT = PROTOTYPE.parents[3]

@@ -1,0 +1,2 @@
+FAIL GS7 fixed standard and limit moles: half ambient masses: inertia 0.03801874126484369 vs 0.029823461941867926 (Kernel 0.27479302499991576), weight ratio -0.29335360145981804 vs 0.17562092500025125 (standard air -0.29335360145981804)
+RESULT passed=0 failed=1 total=1

@@ -1,0 +1,2 @@
+FAIL GSD5s frozen cone affects only same-layer target in one piece: only the same-layer target may receive the jet: Vec2(x: 0.0, y: 0.0), Vec2(x: 0.0, y: 0.0)
+RESULT passed=0 failed=1 total=1

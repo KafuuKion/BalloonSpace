@@ -6,6 +6,8 @@
 
 2.0.0优先处理启动低帧率、位置重置、2.x失败后调用1.x、锁屏标记被普通命令清除，以及自动隐藏Dock点击与展开挤压。Notes交错后自行移动排到2.1之后，需用户确认再处理。2.1包含已有规划中的独立分岛并行。液体水内容物和自定义形状目前没有证据表明已批准纳入2.1，不据此扩大版本范围。局部充气实验默认关闭、盖板持续冻结阈值24及已接受的披露保持。
 
+用户复核提醒：修改产品源码前先核对历史测试数字、原始日志、适用配置和workaround是否实际有效；本提醒不授权放宽或删除任何门。
+
 发布检查由主执行者连续运行并增量留档，预计长耗时不转交手动执行。屏幕交互验收仍单列，数学门和回放不能代替实机行为验收。旧2.0.0build1已完整复制为`build/BalloonSpace-2.0.0-build1.app`，二进制SHA与原包一致，证据在`data/investigations/startup-2026-09-30/preserved-build1.json`。
 
 2026-09-30冻结前补修：出生位置遵守Dock跨层障碍；启动前合法全局设置/气体/电源命令校验后按序暂存，单次非法命令不再永久损坏恢复状态；空存档通过完整Persistence恢复保留nextGas，真实损坏存档仍拒绝。沙盒外Release全产品及World2共815项、39skip、1failure，唯一是旧测试要求早期setNextGas被拒绝的合同断言；其余814项没有失败，之前21项图形/目录权限失败全部消失。仅更新该旧测试，随后49项启动、Candidate、Dock出生与休眠定向门1skip、0failure。记录：`release-final-outside-sandbox.log`、`release-final-startup-tests.log`。八份产品/原型数学源码逐字节一致，337份现存活动故障补丁全部可应用，RZ1至RZ4仍无diff且不选入，详见`active-red-static-history-preflight.tsv`。2.0.0保留单路产品默认，2.1将启用最多4路独立分岛求解。
@@ -33,3 +35,9 @@ correct static-history 1200帧Release profile中4球均入睡，首球9.7333s、
 证据：[1200帧profile](../../data/investigations/startup-2026-09-30/profile-static-history-1200-summary.json)、[sleep phase](../../data/investigations/startup-2026-09-30/profile-static-history-1200-sleep-phase.json)、[20项定向测试](../../data/investigations/startup-2026-09-30/release-static-history-tests.log)、[全产品Release日志](../../data/investigations/startup-2026-09-30/release-product-and-sleep-cache-fixed.log)、[island汇总](../../data/investigations/island-parallel-2026-09-30/product-islands-2026-09-30T06-42-55Z-67711-summary.json)、[island逐帧CSV](../../data/investigations/island-parallel-2026-09-30/product-islands-2026-09-30T06-42-55Z-67711.csv)。
 
 Notes爬移按用户决定延期到2.1之后再确认。
+
+## 2.0出包前全量门完成
+
+冻结生产源码检查点29b328d的活动故障注入已覆盖337项，原全量335项命中，RA21/HD2保持已知失配，RC24因新增Sleep引用与旧变异声明顺序冲突而编译失败。RC24仅改等价变异补丁，生产源码不变；单项55.405秒实际命中C2，核验source13项和registry哈希相同，合并336/337。原335/337全量、RC24原补丁/错误、修正单项和合并结果均分别留档于data/investigations/island-parallel-2026-09-30/，不称单次337/337通过。8路续跑前199项停点及4路原阶段日志保留；1064.938秒只代表8路续跑阶段。
+
+完整慢测试使用VECLIB_MAXIMUM_THREADS=1、test_fast.sh --slow --workers 8 --build-workers 2，实际在沙盒外运行。构建10秒；第一层1035项0失败，1256秒；第二层37项0失败，8秒；总1274秒，exit0。第一层SwiftPM压缩输出不包含skip的总数，不把1035改写为含skip计数。原始日志data/tests/test-fast-2026-09-30-163003.log及同时间戳build/layer1/layer2日志。8个数学镜像源检查通过。packaging/Info.plist已更新2.0.0 build2，下一步在新本地提交后执行正式Release构建与16项包验证，再进行运行态只读采样；随后应用已准备的2.1补丁。

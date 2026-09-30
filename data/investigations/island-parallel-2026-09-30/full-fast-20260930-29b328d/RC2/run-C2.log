@@ -1,0 +1,2 @@
+FAIL C2 body pair deferral, separation and admission: 1e-05: the pair must separate and be admitted within 2 s
+RESULT passed=0 failed=1 total=1

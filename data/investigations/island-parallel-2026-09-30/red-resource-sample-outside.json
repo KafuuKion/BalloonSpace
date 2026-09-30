@@ -1,0 +1,923 @@
+{
+  "schema_version": 1,
+  "purpose": "Read-only short RAM/CPU sample scoped to one red_runner job tree; system totals are aggregate only.",
+  "samples_requested": 5,
+  "interval_seconds": 1.0,
+  "sampling_started_at_utc": "2026-09-30T07:44:20.992939+00:00",
+  "sampling_ended_at_utc": "2026-09-30T07:44:25.656741+00:00",
+  "job_path": "/private/tmp/balloon-red-full-20260930-29b328d",
+  "sampled_at_utc": "2026-09-30T07:44:25.805367+00:00",
+  "target_process_tree_access": "available",
+  "snapshots": [
+    {
+      "sample_index": 1,
+      "sampled_at_utc": "2026-09-30T07:44:20.992939+00:00",
+      "target_process_tree": {
+        "target_job_path": "/private/tmp/balloon-red-full-20260930-29b328d",
+        "root_query": {
+          "available": true,
+          "returncode": 0,
+          "stdout": "42488\n42489",
+          "stderr": ""
+        },
+        "root_pids": [
+          42488,
+          42489
+        ],
+        "child_queries": [
+          {
+            "parent_pid": 42489,
+            "available": true,
+            "returncode": 0,
+            "stdout": "62288\n62289\n62840\n62841\n62848\n62849",
+            "stderr": ""
+          },
+          {
+            "parent_pid": 62849,
+            "available": true,
+            "returncode": 1,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "parent_pid": 62848,
+            "available": true,
+            "returncode": 1,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "parent_pid": 62841,
+            "available": true,
+            "returncode": 1,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "parent_pid": 62840,
+            "available": true,
+            "returncode": 1,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "parent_pid": 62289,
+            "available": true,
+            "returncode": 1,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "parent_pid": 62288,
+            "available": true,
+            "returncode": 1,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "parent_pid": 42488,
+            "available": true,
+            "returncode": 0,
+            "stdout": "42489",
+            "stderr": ""
+          }
+        ],
+        "pid_set": [
+          42488,
+          42489,
+          62288,
+          62289,
+          62840,
+          62841,
+          62848,
+          62849
+        ],
+        "ps_query": {
+          "available": true,
+          "returncode": 0,
+          "stdout": "42488 19865    960   0.0 /bin/bash\n42489 42488  16080   1.4 /Library/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python\n62288 42489 472240  98.2 /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend\n62289 42489 470512  97.5 /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend\n62840 42489     32   0.0 /private/tmp/balloon-red-full-20260930-29b328d/R80/world-tests\n62841 42489     32   0.0 /private/tmp/balloon-red-full-20260930-29b328d/R79/world-tests\n62848 42489 149424  64.0 /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend\n62849 42489 151760  63.2 /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend",
+          "stderr": ""
+        },
+        "processes": [
+          {
+            "pid": 42488,
+            "ppid": 19865,
+            "rss_kb": 960,
+            "cpu_percent": 0.0,
+            "command": "/bin/bash"
+          },
+          {
+            "pid": 42489,
+            "ppid": 42488,
+            "rss_kb": 16080,
+            "cpu_percent": 1.4,
+            "command": "/Library/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python"
+          },
+          {
+            "pid": 62288,
+            "ppid": 42489,
+            "rss_kb": 472240,
+            "cpu_percent": 98.2,
+            "command": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend"
+          },
+          {
+            "pid": 62289,
+            "ppid": 42489,
+            "rss_kb": 470512,
+            "cpu_percent": 97.5,
+            "command": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend"
+          },
+          {
+            "pid": 62840,
+            "ppid": 42489,
+            "rss_kb": 32,
+            "cpu_percent": 0.0,
+            "command": "/private/tmp/balloon-red-full-20260930-29b328d/R80/world-tests"
+          },
+          {
+            "pid": 62841,
+            "ppid": 42489,
+            "rss_kb": 32,
+            "cpu_percent": 0.0,
+            "command": "/private/tmp/balloon-red-full-20260930-29b328d/R79/world-tests"
+          },
+          {
+            "pid": 62848,
+            "ppid": 42489,
+            "rss_kb": 149424,
+            "cpu_percent": 64.0,
+            "command": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend"
+          },
+          {
+            "pid": 62849,
+            "ppid": 42489,
+            "rss_kb": 151760,
+            "cpu_percent": 63.2,
+            "command": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend"
+          }
+        ]
+      },
+      "system_memory": {
+        "total_ram_bytes": 17179869184,
+        "total_ram_query": {
+          "available": true,
+          "returncode": 0,
+          "stdout": "17179869184",
+          "stderr": ""
+        },
+        "vm_stat_summary": {
+          "page_size_bytes": 16384,
+          "pages_free": 3572,
+          "pages_active": 97524,
+          "pages_inactive": 87284,
+          "pages_speculative": 8978,
+          "pages_throttled": 0,
+          "pages_wired_down": 616712,
+          "pages_purgeable": 2,
+          "translation_faults": 3653510410,
+          "pages_copy_on_write": 159263696,
+          "pages_zero_filled": 1209879907,
+          "pages_reactivated": 1083813840,
+          "pages_purged": 118149835,
+          "file_backed_pages": 75312,
+          "anonymous_pages": 118474,
+          "pages_stored_in_compressor": 2306308,
+          "pages_occupied_by_compressor": 192974,
+          "decompressions": 1270788173,
+          "compressions": 1333414270,
+          "pageins": 177299081,
+          "pageouts": 1449433,
+          "swapins": 34036963,
+          "swapouts": 36164413,
+          "pages_tagged": 474038,
+          "pages_tagged_resident": 427960,
+          "pages_tagged_compressed": 46078,
+          "pages_tag_storage": 32768,
+          "pages_tag_storage_holding_tags": 14750,
+          "pages_tag_storage_free": 192,
+          "pages_tag_storage_non_tag_pageable": 17780,
+          "pages_tag_storage_non_tag_wired": 46,
+          "bytes_of_compressed_tags": 8202176,
+          "tagged_compressions": 42322888,
+          "tagged_decompressions": 41694521
+        },
+        "vm_stat": {
+          "available": true,
+          "returncode": 0,
+          "stdout": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                     3572.\nPages active:                                  97524.\nPages inactive:                                87284.\nPages speculative:                              8978.\nPages throttled:                                   0.\nPages wired down:                             616712.\nPages purgeable:                                   2.\n\"Translation faults\":                     3653510410.\nPages copy-on-write:                       159263696.\nPages zero filled:                        1209879907.\nPages reactivated:                        1083813840.\nPages purged:                              118149835.\nFile-backed pages:                             75312.\nAnonymous pages:                              118474.\nPages stored in compressor:                  2306308.\nPages occupied by compressor:                 192974.\nDecompressions:                           1270788173.\nCompressions:                             1333414270.\nPageins:                                   177299081.\nPageouts:                                    1449433.\nSwapins:                                    34036963.\nSwapouts:                                   36164413.\nPages tagged:                                 474038.\nPages tagged resident:                        427960.\nPages tagged compressed:                       46078.\nPages tag-storage:                             32768.\nPages tag-storage holding tags:                14750.\nPages tag-storage free:                          192.\nPages tag-storage non-tag pageable:            17780.\nPages tag-storage non-tag wired:                  46.\nBytes of compressed tags:                    8202176.\nTagged compressions:                        42322888.\nTagged decompressions:                      41694521.",
+          "stderr": ""
+        },
+        "swap_usage": {
+          "available": true,
+          "returncode": 0,
+          "stdout": "vm.swapusage: total = 12288.00M  used = 11820.12M  free = 467.88M  (encrypted)",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "sample_index": 2,
+      "sampled_at_utc": "2026-09-30T07:44:22.198996+00:00",
+      "target_process_tree": {
+        "target_job_path": "/private/tmp/balloon-red-full-20260930-29b328d",
+        "root_query": {
+          "available": true,
+          "returncode": 0,
+          "stdout": "42488\n42489",
+          "stderr": ""
+        },
+        "root_pids": [
+          42488,
+          42489
+        ],
+        "child_queries": [
+          {
+            "parent_pid": 42489,
+            "available": true,
+            "returncode": 0,
+            "stdout": "62288\n62289\n62848\n62849",
+            "stderr": ""
+          },
+          {
+            "parent_pid": 62849,
+            "available": true,
+            "returncode": 1,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "parent_pid": 62848,
+            "available": true,
+            "returncode": 1,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "parent_pid": 62289,
+            "available": true,
+            "returncode": 1,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "parent_pid": 62288,
+            "available": true,
+            "returncode": 1,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "parent_pid": 42488,
+            "available": true,
+            "returncode": 0,
+            "stdout": "42489",
+            "stderr": ""
+          }
+        ],
+        "pid_set": [
+          42488,
+          42489,
+          62288,
+          62289,
+          62848,
+          62849
+        ],
+        "ps_query": {
+          "available": true,
+          "returncode": 0,
+          "stdout": "42488 19865    960   0.0 /bin/bash\n42489 42488  16032   0.3 /Library/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python\n62288 42489 436496  97.7 /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend\n62289 42489 350272  98.1 /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend\n62848 42489 209248  98.4 /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend\n62849 42489 173600  98.0 /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend",
+          "stderr": ""
+        },
+        "processes": [
+          {
+            "pid": 42488,
+            "ppid": 19865,
+            "rss_kb": 960,
+            "cpu_percent": 0.0,
+            "command": "/bin/bash"
+          },
+          {
+            "pid": 42489,
+            "ppid": 42488,
+            "rss_kb": 16032,
+            "cpu_percent": 0.3,
+            "command": "/Library/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python"
+          },
+          {
+            "pid": 62288,
+            "ppid": 42489,
+            "rss_kb": 436496,
+            "cpu_percent": 97.7,
+            "command": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend"
+          },
+          {
+            "pid": 62289,
+            "ppid": 42489,
+            "rss_kb": 350272,
+            "cpu_percent": 98.1,
+            "command": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend"
+          },
+          {
+            "pid": 62848,
+            "ppid": 42489,
+            "rss_kb": 209248,
+            "cpu_percent": 98.4,
+            "command": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend"
+          },
+          {
+            "pid": 62849,
+            "ppid": 42489,
+            "rss_kb": 173600,
+            "cpu_percent": 98.0,
+            "command": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend"
+          }
+        ]
+      },
+      "system_memory": {
+        "total_ram_bytes": 17179869184,
+        "total_ram_query": {
+          "available": true,
+          "returncode": 0,
+          "stdout": "17179869184",
+          "stderr": ""
+        },
+        "vm_stat_summary": {
+          "page_size_bytes": 16384,
+          "pages_free": 3940,
+          "pages_active": 98571,
+          "pages_inactive": 88946,
+          "pages_speculative": 8691,
+          "pages_throttled": 0,
+          "pages_wired_down": 616727,
+          "pages_purgeable": 12,
+          "translation_faults": 3653566789,
+          "pages_copy_on_write": 159265630,
+          "pages_zero_filled": 1209891677,
+          "pages_reactivated": 1083840399,
+          "pages_purged": 118149961,
+          "file_backed_pages": 72646,
+          "anonymous_pages": 123562,
+          "pages_stored_in_compressor": 2305998,
+          "pages_occupied_by_compressor": 189893,
+          "decompressions": 1270809666,
+          "compressions": 1333436412,
+          "pageins": 177301433,
+          "pageouts": 1449449,
+          "swapins": 34037091,
+          "swapouts": 36164413,
+          "pages_tagged": 474247,
+          "pages_tagged_resident": 428326,
+          "pages_tagged_compressed": 45921,
+          "pages_tag_storage": 32768,
+          "pages_tag_storage_holding_tags": 14748,
+          "pages_tag_storage_free": 220,
+          "pages_tag_storage_non_tag_pageable": 17754,
+          "pages_tag_storage_non_tag_wired": 46,
+          "bytes_of_compressed_tags": 8168384,
+          "tagged_compressions": 42323012,
+          "tagged_decompressions": 41694801
+        },
+        "vm_stat": {
+          "available": true,
+          "returncode": 0,
+          "stdout": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                     3940.\nPages active:                                  98571.\nPages inactive:                                88946.\nPages speculative:                              8691.\nPages throttled:                                   0.\nPages wired down:                             616727.\nPages purgeable:                                  12.\n\"Translation faults\":                     3653566789.\nPages copy-on-write:                       159265630.\nPages zero filled:                        1209891677.\nPages reactivated:                        1083840399.\nPages purged:                              118149961.\nFile-backed pages:                             72646.\nAnonymous pages:                              123562.\nPages stored in compressor:                  2305998.\nPages occupied by compressor:                 189893.\nDecompressions:                           1270809666.\nCompressions:                             1333436412.\nPageins:                                   177301433.\nPageouts:                                    1449449.\nSwapins:                                    34037091.\nSwapouts:                                   36164413.\nPages tagged:                                 474247.\nPages tagged resident:                        428326.\nPages tagged compressed:                       45921.\nPages tag-storage:                             32768.\nPages tag-storage holding tags:                14748.\nPages tag-storage free:                          220.\nPages tag-storage non-tag pageable:            17754.\nPages tag-storage non-tag wired:                  46.\nBytes of compressed tags:                    8168384.\nTagged compressions:                        42323012.\nTagged decompressions:                      41694801.",
+          "stderr": ""
+        },
+        "swap_usage": {
+          "available": true,
+          "returncode": 0,
+          "stdout": "vm.swapusage: total = 12288.00M  used = 11820.12M  free = 467.88M  (encrypted)",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "sample_index": 3,
+      "sampled_at_utc": "2026-09-30T07:44:23.352305+00:00",
+      "target_process_tree": {
+        "target_job_path": "/private/tmp/balloon-red-full-20260930-29b328d",
+        "root_query": {
+          "available": true,
+          "returncode": 0,
+          "stdout": "42488\n42489",
+          "stderr": ""
+        },
+        "root_pids": [
+          42488,
+          42489
+        ],
+        "child_queries": [
+          {
+            "parent_pid": 42489,
+            "available": true,
+            "returncode": 0,
+            "stdout": "62288\n62289\n62848\n62849",
+            "stderr": ""
+          },
+          {
+            "parent_pid": 62849,
+            "available": true,
+            "returncode": 1,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "parent_pid": 62848,
+            "available": true,
+            "returncode": 1,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "parent_pid": 62289,
+            "available": true,
+            "returncode": 1,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "parent_pid": 62288,
+            "available": true,
+            "returncode": 1,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "parent_pid": 42488,
+            "available": true,
+            "returncode": 0,
+            "stdout": "42489",
+            "stderr": ""
+          }
+        ],
+        "pid_set": [
+          42488,
+          42489,
+          62288,
+          62289,
+          62848,
+          62849
+        ],
+        "ps_query": {
+          "available": true,
+          "returncode": 0,
+          "stdout": "42488 19865    960   0.0 /bin/bash\n42489 42488  15888   0.0 /Library/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python\n62288 42489 333472 100.0 /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend\n62289 42489 328096  98.9 /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend\n62848 42489 263856 100.0 /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend\n62849 42489 247472  99.4 /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend",
+          "stderr": ""
+        },
+        "processes": [
+          {
+            "pid": 42488,
+            "ppid": 19865,
+            "rss_kb": 960,
+            "cpu_percent": 0.0,
+            "command": "/bin/bash"
+          },
+          {
+            "pid": 42489,
+            "ppid": 42488,
+            "rss_kb": 15888,
+            "cpu_percent": 0.0,
+            "command": "/Library/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python"
+          },
+          {
+            "pid": 62288,
+            "ppid": 42489,
+            "rss_kb": 333472,
+            "cpu_percent": 100.0,
+            "command": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend"
+          },
+          {
+            "pid": 62289,
+            "ppid": 42489,
+            "rss_kb": 328096,
+            "cpu_percent": 98.9,
+            "command": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend"
+          },
+          {
+            "pid": 62848,
+            "ppid": 42489,
+            "rss_kb": 263856,
+            "cpu_percent": 100.0,
+            "command": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend"
+          },
+          {
+            "pid": 62849,
+            "ppid": 42489,
+            "rss_kb": 247472,
+            "cpu_percent": 99.4,
+            "command": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend"
+          }
+        ]
+      },
+      "system_memory": {
+        "total_ram_bytes": 17179869184,
+        "total_ram_query": {
+          "available": true,
+          "returncode": 0,
+          "stdout": "17179869184",
+          "stderr": ""
+        },
+        "vm_stat_summary": {
+          "page_size_bytes": 16384,
+          "pages_free": 3979,
+          "pages_active": 99902,
+          "pages_inactive": 91363,
+          "pages_speculative": 7130,
+          "pages_throttled": 0,
+          "pages_wired_down": 616709,
+          "pages_purgeable": 0,
+          "translation_faults": 3653617748,
+          "pages_copy_on_write": 159268162,
+          "pages_zero_filled": 1209906489,
+          "pages_reactivated": 1083858000,
+          "pages_purged": 118150079,
+          "file_backed_pages": 67703,
+          "anonymous_pages": 130692,
+          "pages_stored_in_compressor": 2305468,
+          "pages_occupied_by_compressor": 187877,
+          "decompressions": 1270824883,
+          "compressions": 1333451777,
+          "pageins": 177302826,
+          "pageouts": 1449487,
+          "swapins": 34037103,
+          "swapouts": 36164413,
+          "pages_tagged": 473940,
+          "pages_tagged_resident": 427956,
+          "pages_tagged_compressed": 45984,
+          "pages_tag_storage": 32768,
+          "pages_tag_storage_holding_tags": 14747,
+          "pages_tag_storage_free": 190,
+          "pages_tag_storage_non_tag_pageable": 17785,
+          "pages_tag_storage_non_tag_wired": 46,
+          "bytes_of_compressed_tags": 8185984,
+          "tagged_compressions": 42323210,
+          "tagged_decompressions": 41694936
+        },
+        "vm_stat": {
+          "available": true,
+          "returncode": 0,
+          "stdout": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                     3979.\nPages active:                                  99902.\nPages inactive:                                91363.\nPages speculative:                              7130.\nPages throttled:                                   0.\nPages wired down:                             616709.\nPages purgeable:                                   0.\n\"Translation faults\":                     3653617748.\nPages copy-on-write:                       159268162.\nPages zero filled:                        1209906489.\nPages reactivated:                        1083858000.\nPages purged:                              118150079.\nFile-backed pages:                             67703.\nAnonymous pages:                              130692.\nPages stored in compressor:                  2305468.\nPages occupied by compressor:                 187877.\nDecompressions:                           1270824883.\nCompressions:                             1333451777.\nPageins:                                   177302826.\nPageouts:                                    1449487.\nSwapins:                                    34037103.\nSwapouts:                                   36164413.\nPages tagged:                                 473940.\nPages tagged resident:                        427956.\nPages tagged compressed:                       45984.\nPages tag-storage:                             32768.\nPages tag-storage holding tags:                14747.\nPages tag-storage free:                          190.\nPages tag-storage non-tag pageable:            17785.\nPages tag-storage non-tag wired:                  46.\nBytes of compressed tags:                    8185984.\nTagged compressions:                        42323210.\nTagged decompressions:                      41694936.",
+          "stderr": ""
+        },
+        "swap_usage": {
+          "available": true,
+          "returncode": 0,
+          "stdout": "vm.swapusage: total = 12288.00M  used = 11820.12M  free = 467.88M  (encrypted)",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "sample_index": 4,
+      "sampled_at_utc": "2026-09-30T07:44:24.501141+00:00",
+      "target_process_tree": {
+        "target_job_path": "/private/tmp/balloon-red-full-20260930-29b328d",
+        "root_query": {
+          "available": true,
+          "returncode": 0,
+          "stdout": "42488\n42489",
+          "stderr": ""
+        },
+        "root_pids": [
+          42488,
+          42489
+        ],
+        "child_queries": [
+          {
+            "parent_pid": 42489,
+            "available": true,
+            "returncode": 0,
+            "stdout": "62288\n62289\n62848\n62849",
+            "stderr": ""
+          },
+          {
+            "parent_pid": 62849,
+            "available": true,
+            "returncode": 1,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "parent_pid": 62848,
+            "available": true,
+            "returncode": 1,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "parent_pid": 62289,
+            "available": true,
+            "returncode": 1,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "parent_pid": 62288,
+            "available": true,
+            "returncode": 1,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "parent_pid": 42488,
+            "available": true,
+            "returncode": 0,
+            "stdout": "42489",
+            "stderr": ""
+          }
+        ],
+        "pid_set": [
+          42488,
+          42489,
+          62288,
+          62289,
+          62848,
+          62849
+        ],
+        "ps_query": {
+          "available": true,
+          "returncode": 0,
+          "stdout": "42488 19865    960   0.0 /bin/bash\n42489 42488  10032   0.0 /Library/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python\n62288 42489 293152 100.0 /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend\n62289 42489 285264  99.3 /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend\n62848 42489 274304 100.0 /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend\n62849 42489 304496 100.0 /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend",
+          "stderr": ""
+        },
+        "processes": [
+          {
+            "pid": 42488,
+            "ppid": 19865,
+            "rss_kb": 960,
+            "cpu_percent": 0.0,
+            "command": "/bin/bash"
+          },
+          {
+            "pid": 42489,
+            "ppid": 42488,
+            "rss_kb": 10032,
+            "cpu_percent": 0.0,
+            "command": "/Library/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python"
+          },
+          {
+            "pid": 62288,
+            "ppid": 42489,
+            "rss_kb": 293152,
+            "cpu_percent": 100.0,
+            "command": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend"
+          },
+          {
+            "pid": 62289,
+            "ppid": 42489,
+            "rss_kb": 285264,
+            "cpu_percent": 99.3,
+            "command": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend"
+          },
+          {
+            "pid": 62848,
+            "ppid": 42489,
+            "rss_kb": 274304,
+            "cpu_percent": 100.0,
+            "command": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend"
+          },
+          {
+            "pid": 62849,
+            "ppid": 42489,
+            "rss_kb": 304496,
+            "cpu_percent": 100.0,
+            "command": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend"
+          }
+        ]
+      },
+      "system_memory": {
+        "total_ram_bytes": 17179869184,
+        "total_ram_query": {
+          "available": true,
+          "returncode": 0,
+          "stdout": "17179869184",
+          "stderr": ""
+        },
+        "vm_stat_summary": {
+          "page_size_bytes": 16384,
+          "pages_free": 3636,
+          "pages_active": 98745,
+          "pages_inactive": 90521,
+          "pages_speculative": 7507,
+          "pages_throttled": 0,
+          "pages_wired_down": 616760,
+          "pages_purgeable": 2,
+          "translation_faults": 3653661421,
+          "pages_copy_on_write": 159269638,
+          "pages_zero_filled": 1209914530,
+          "pages_reactivated": 1083883344,
+          "pages_purged": 118150212,
+          "file_backed_pages": 68403,
+          "anonymous_pages": 128370,
+          "pages_stored_in_compressor": 2308198,
+          "pages_occupied_by_compressor": 189845,
+          "decompressions": 1270844730,
+          "compressions": 1333476424,
+          "pageins": 177303316,
+          "pageouts": 1449487,
+          "swapins": 34037151,
+          "swapouts": 36164413,
+          "pages_tagged": 474207,
+          "pages_tagged_resident": 428232,
+          "pages_tagged_compressed": 45975,
+          "pages_tag_storage": 32768,
+          "pages_tag_storage_holding_tags": 14747,
+          "pages_tag_storage_free": 193,
+          "pages_tag_storage_non_tag_pageable": 17782,
+          "pages_tag_storage_non_tag_wired": 46,
+          "bytes_of_compressed_tags": 8172928,
+          "tagged_compressions": 42323704,
+          "tagged_decompressions": 41695438
+        },
+        "vm_stat": {
+          "available": true,
+          "returncode": 0,
+          "stdout": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                     3636.\nPages active:                                  98745.\nPages inactive:                                90521.\nPages speculative:                              7507.\nPages throttled:                                   0.\nPages wired down:                             616760.\nPages purgeable:                                   2.\n\"Translation faults\":                     3653661421.\nPages copy-on-write:                       159269638.\nPages zero filled:                        1209914530.\nPages reactivated:                        1083883344.\nPages purged:                              118150212.\nFile-backed pages:                             68403.\nAnonymous pages:                              128370.\nPages stored in compressor:                  2308198.\nPages occupied by compressor:                 189845.\nDecompressions:                           1270844730.\nCompressions:                             1333476424.\nPageins:                                   177303316.\nPageouts:                                    1449487.\nSwapins:                                    34037151.\nSwapouts:                                   36164413.\nPages tagged:                                 474207.\nPages tagged resident:                        428232.\nPages tagged compressed:                       45975.\nPages tag-storage:                             32768.\nPages tag-storage holding tags:                14747.\nPages tag-storage free:                          193.\nPages tag-storage non-tag pageable:            17782.\nPages tag-storage non-tag wired:                  46.\nBytes of compressed tags:                    8172928.\nTagged compressions:                        42323704.\nTagged decompressions:                      41695438.",
+          "stderr": ""
+        },
+        "swap_usage": {
+          "available": true,
+          "returncode": 0,
+          "stdout": "vm.swapusage: total = 12288.00M  used = 11820.12M  free = 467.88M  (encrypted)",
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "sample_index": 5,
+      "sampled_at_utc": "2026-09-30T07:44:25.656741+00:00",
+      "target_process_tree": {
+        "target_job_path": "/private/tmp/balloon-red-full-20260930-29b328d",
+        "root_query": {
+          "available": true,
+          "returncode": 0,
+          "stdout": "42488\n42489",
+          "stderr": ""
+        },
+        "root_pids": [
+          42488,
+          42489
+        ],
+        "child_queries": [
+          {
+            "parent_pid": 42489,
+            "available": true,
+            "returncode": 0,
+            "stdout": "62288\n62289\n62848\n62849",
+            "stderr": ""
+          },
+          {
+            "parent_pid": 62849,
+            "available": true,
+            "returncode": 1,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "parent_pid": 62848,
+            "available": true,
+            "returncode": 1,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "parent_pid": 62289,
+            "available": true,
+            "returncode": 1,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "parent_pid": 62288,
+            "available": true,
+            "returncode": 1,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "parent_pid": 42488,
+            "available": true,
+            "returncode": 0,
+            "stdout": "42489",
+            "stderr": ""
+          }
+        ],
+        "pid_set": [
+          42488,
+          42489,
+          62288,
+          62289,
+          62848,
+          62849
+        ],
+        "ps_query": {
+          "available": true,
+          "returncode": 0,
+          "stdout": "42488 19865    960   0.0 /bin/bash\n42489 42488   7040   0.0 /Library/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python\n62288 42489 269712  98.3 /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend\n62289 42489 263248  98.4 /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend\n62848 42489 239728  98.7 /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend\n62849 42489 321536  97.8 /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend",
+          "stderr": ""
+        },
+        "processes": [
+          {
+            "pid": 42488,
+            "ppid": 19865,
+            "rss_kb": 960,
+            "cpu_percent": 0.0,
+            "command": "/bin/bash"
+          },
+          {
+            "pid": 42489,
+            "ppid": 42488,
+            "rss_kb": 7040,
+            "cpu_percent": 0.0,
+            "command": "/Library/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python"
+          },
+          {
+            "pid": 62288,
+            "ppid": 42489,
+            "rss_kb": 269712,
+            "cpu_percent": 98.3,
+            "command": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend"
+          },
+          {
+            "pid": 62289,
+            "ppid": 42489,
+            "rss_kb": 263248,
+            "cpu_percent": 98.4,
+            "command": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend"
+          },
+          {
+            "pid": 62848,
+            "ppid": 42489,
+            "rss_kb": 239728,
+            "cpu_percent": 98.7,
+            "command": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend"
+          },
+          {
+            "pid": 62849,
+            "ppid": 42489,
+            "rss_kb": 321536,
+            "cpu_percent": 97.8,
+            "command": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend"
+          }
+        ]
+      },
+      "system_memory": {
+        "total_ram_bytes": 17179869184,
+        "total_ram_query": {
+          "available": true,
+          "returncode": 0,
+          "stdout": "17179869184",
+          "stderr": ""
+        },
+        "vm_stat_summary": {
+          "page_size_bytes": 16384,
+          "pages_free": 3763,
+          "pages_active": 95915,
+          "pages_inactive": 86541,
+          "pages_speculative": 8189,
+          "pages_throttled": 0,
+          "pages_wired_down": 616888,
+          "pages_purgeable": 18,
+          "translation_faults": 3653704779,
+          "pages_copy_on_write": 159273064,
+          "pages_zero_filled": 1209924846,
+          "pages_reactivated": 1083893250,
+          "pages_purged": 118150376,
+          "file_backed_pages": 70488,
+          "anonymous_pages": 120157,
+          "pages_stored_in_compressor": 2320068,
+          "pages_occupied_by_compressor": 195495,
+          "decompressions": 1270858044,
+          "compressions": 1333503193,
+          "pageins": 177305257,
+          "pageouts": 1449508,
+          "swapins": 34037155,
+          "swapouts": 36164413,
+          "pages_tagged": 474172,
+          "pages_tagged_resident": 428722,
+          "pages_tagged_compressed": 45450,
+          "pages_tag_storage": 32768,
+          "pages_tag_storage_holding_tags": 14745,
+          "pages_tag_storage_free": 197,
+          "pages_tag_storage_non_tag_pageable": 17780,
+          "pages_tag_storage_non_tag_wired": 46,
+          "bytes_of_compressed_tags": 8055936,
+          "tagged_compressions": 42324473,
+          "tagged_decompressions": 41696732
+        },
+        "vm_stat": {
+          "available": true,
+          "returncode": 0,
+          "stdout": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                     3763.\nPages active:                                  95915.\nPages inactive:                                86541.\nPages speculative:                              8189.\nPages throttled:                                   0.\nPages wired down:                             616888.\nPages purgeable:                                  18.\n\"Translation faults\":                     3653704779.\nPages copy-on-write:                       159273064.\nPages zero filled:                        1209924846.\nPages reactivated:                        1083893250.\nPages purged:                              118150376.\nFile-backed pages:                             70488.\nAnonymous pages:                              120157.\nPages stored in compressor:                  2320068.\nPages occupied by compressor:                 195495.\nDecompressions:                           1270858044.\nCompressions:                             1333503193.\nPageins:                                   177305257.\nPageouts:                                    1449508.\nSwapins:                                    34037155.\nSwapouts:                                   36164413.\nPages tagged:                                 474172.\nPages tagged resident:                        428722.\nPages tagged compressed:                       45450.\nPages tag-storage:                             32768.\nPages tag-storage holding tags:                14745.\nPages tag-storage free:                          197.\nPages tag-storage non-tag pageable:            17780.\nPages tag-storage non-tag wired:                  46.\nBytes of compressed tags:                    8055936.\nTagged compressions:                        42324473.\nTagged decompressions:                      41696732.",
+          "stderr": ""
+        },
+        "swap_usage": {
+          "available": true,
+          "returncode": 0,
+          "stdout": "vm.swapusage: total = 12288.00M  used = 11820.12M  free = 467.88M  (encrypted)",
+          "stderr": ""
+        }
+      }
+    }
+  ]
+}

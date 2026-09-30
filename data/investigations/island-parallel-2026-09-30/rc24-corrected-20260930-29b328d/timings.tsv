@@ -1,0 +1,2 @@
+name	mode	patch_target	named_gates	observed	fallback	compile_s	run_s	total_s	status
+RC24	fast	World.swift	C2	C2		54.472	0.817	55.307	ok

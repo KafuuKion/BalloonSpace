@@ -1,0 +1,2 @@
+FAIL W52 F1 friction frames, derivatives and ledger in the World: mixed: lambda n must equal minus the net direction gradient at the source: 0.6694214876033058
+RESULT passed=0 failed=1 total=1

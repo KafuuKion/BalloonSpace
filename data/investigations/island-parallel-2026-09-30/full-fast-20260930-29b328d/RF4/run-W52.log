@@ -1,0 +1,2 @@
+FAIL W52 F1 friction frames, derivatives and ledger in the World: cross: friction rows must match gradient differences: 0.12470962083640968
+RESULT passed=0 failed=1 total=1

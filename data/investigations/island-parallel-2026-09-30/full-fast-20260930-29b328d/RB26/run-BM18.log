@@ -1,0 +1,2 @@
+FAIL BM18 orientation Huber rows and coefficients: round move delta 0.44747193834587995: one row with k cos^2(delta/2)
+RESULT passed=0 failed=1 total=1

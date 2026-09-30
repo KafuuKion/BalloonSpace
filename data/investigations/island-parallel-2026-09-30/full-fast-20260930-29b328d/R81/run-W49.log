@@ -1,0 +1,2 @@
+FAIL W49 diagnostics off leave the state bitwise unchanged: none: stateHash must equal diagnostics on in every frame
+RESULT passed=0 failed=1 total=1

@@ -1,0 +1,1 @@
+{"name": "RC24", "mode": "fast", "patch_target": "World.swift", "named_gates": "C2", "observed": "C2", "fallback": "", "compile_s": 54.472, "run_s": 0.817, "total_s": 55.307, "status": "ok"}

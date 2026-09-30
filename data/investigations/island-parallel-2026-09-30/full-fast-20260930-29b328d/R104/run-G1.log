@@ -1,0 +1,2 @@
+FAIL G1 hand terms in the World: closed form, derivatives, kinks, rows and coefficients: coefficients: k 32.44800000000002 c 2.2464000000000017 F 0.4708800000000003
+RESULT passed=0 failed=1 total=1

@@ -7,6 +7,11 @@ CONFIGURATION="${1:-debug}"
 # 而离屏出图、跑基准这些只需要一个能跑的包。打到 BalloonSpaceDev.app 就不会碰他那一份，
 # 也不必为了出一张图去结束他的实例。
 VARIANT="${2:-}"
+BUILD_JOBS="${BALLOON_BUILD_JOBS:-2}"
+if [[ ! "$BUILD_JOBS" =~ ^[1-9][0-9]*$ ]]; then
+  echo "BALLOON_BUILD_JOBS必须是正整数，当前值：$BUILD_JOBS" >&2
+  exit 1
+fi
 # 正式包的文件名带版本号（需求方2026-09-20定案）：每出一个新版本就是`build/BalloonSpace-<版本>.app`
 # 一个新目录，旧版本原地留着供对比，不再被覆盖。版本号取`packaging/Info.plist`的
 # CFBundleShortVersionString，所以改版本只需要改那一处，脚本跟着走。
@@ -35,8 +40,9 @@ fi
 # `${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"}` 而不是 `"${SCRATCH_ARGS[@]}"`：系统自带的 /bin/bash 是 3.2，
 # 在 `set -u` 下展开空数组会报 unbound variable（bash 4.4 起才修），需求方直接跑 `scripts/build_app.sh release`
 # 走的就是 /bin/bash（2026-09-18 收尾时实测踩到）。
-swift build --disable-sandbox -c "$CONFIGURATION" ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"}
-BIN_DIR="$(swift build --disable-sandbox -c "$CONFIGURATION" ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"} --show-bin-path)"
+echo "Build jobs: $BUILD_JOBS (BALLOON_BUILD_JOBS)"
+swift build --jobs "$BUILD_JOBS" --disable-sandbox -c "$CONFIGURATION" ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"}
+BIN_DIR="$(swift build --jobs "$BUILD_JOBS" --disable-sandbox -c "$CONFIGURATION" ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"} --show-bin-path)"
 EXECUTABLE="$BIN_DIR/BalloonSpace"
 
 if [[ ! -x "$EXECUTABLE" ]]; then
@@ -92,8 +98,8 @@ if [[ -f "$ROOT/Resources/MenuBar/MenuBarIcon@2x.png" ]]; then
 fi
 
 GIT_REVISION="$(git rev-parse --short HEAD 2>/dev/null || printf 'uncommitted')"
-printf 'revision=%s\nbuilt_at=%s\nconfiguration=%s\n' \
-  "$GIT_REVISION" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$CONFIGURATION" \
+printf 'revision=%s\nbuilt_at=%s\nconfiguration=%s\nbuild_jobs=%s\n' \
+  "$GIT_REVISION" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$CONFIGURATION" "$BUILD_JOBS" \
   > "$RESOURCES/BuildInfo.txt"
 
 # 复制进bundle并改过Info.plist后必须重新做ad hoc签名，否则taskgated会以「Code Signature Invalid」杀掉进程
@@ -110,3 +116,4 @@ echo "Built: $APP"
 echo "Version: $VERSION (build $(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$ROOT/packaging/Info.plist" 2>/dev/null || echo '?'))"
 echo "Executable: $MACOS/BalloonSpace"
 echo "Revision: $GIT_REVISION"
+echo "Build jobs: $BUILD_JOBS"

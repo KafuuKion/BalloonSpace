@@ -1,0 +1,29 @@
+/private/tmp/balloon-red-full-20260930-29b328d/RC24/World.swift:5902:73: error: use of local variable 'transitions' before its declaration
+ 5900 |             }
+ 5901 |             let environmentChanged = environment.map { $0.value(at: inputTime) != $0.value(at: t1) } ?? false
+ 5902 |             let globalInput = geometryChanged || environmentChanged || !transitions.transitions.isEmpty
+      |                                                                         `- error: use of local variable 'transitions' before its declaration
+ 5903 |                 || !trial.pieceDrives.isEmpty || !trial.pieceHolds.isEmpty || !airByBody.isEmpty
+ 5904 |                 || trial.connections.bindNodes.contains(where: { !$0.joined })
+      :
+ 6044 |             }
+ 6045 |         }
+ 6046 |         let transitions = trial.advancePairStates(x0: x0, frames: frames0)
+      |             `- note: 'transitions' declared here
+ 6047 |         let admissions = transitions.externalAdmissions
+ 6048 |         // Friction frames frozen at x0 (design A.2) enter only the Newton objective; the seed above and the acceptance below
+
+/private/tmp/balloon-red-full-20260930-29b328d/RC24/World.swift:5921:70: error: use of local variable 'transitions' before its declaration
+ 5919 |                 if trial.localFills[b] != nil { sleepBlocked[b] = true }
+ 5920 |                 #endif
+ 5921 |                 let reasons = [geometryChanged, environmentChanged, !transitions.transitions.isEmpty,
+      |                                                                      `- error: use of local variable 'transitions' before its declaration
+ 5922 |                     !trial.pieceDrives.isEmpty, !trial.pieceHolds.isEmpty, !airByBody.isEmpty,
+ 5923 |                     trial.connections.bindNodes.contains(where: { !$0.joined }),
+      :
+ 6044 |             }
+ 6045 |         }
+ 6046 |         let transitions = trial.advancePairStates(x0: x0, frames: frames0)
+      |             `- note: 'transitions' declared here
+ 6047 |         let admissions = transitions.externalAdmissions
+ 6048 |         // Friction frames frozen at x0 (design A.2) enter only the Newton objective; the seed above and the acceptance below

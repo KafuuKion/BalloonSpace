@@ -1,0 +1,2 @@
+FAIL NB1 squeeze splits instead of committing unconverged: squeeze frame 75 must advance: outerBudgetExhausted ["outerBudgetExhausted@0"]
+RESULT passed=0 failed=1 total=1

@@ -1,11 +1,18 @@
 # BalloonSpace 项目状态
-2026-09-30最新状态与入口：[本轮修复与2.1推进](docs/handoff/codex-session-2026-09-30.md)。轨迹Release组合238项、1skip、0失败；静态边界框组合141项、1skip、0失败，已覆盖Q71与maxFrame metadata兼容。[轨迹日志](data/investigations/startup-2026-09-30/release-trajectory-combined-tests.log)、[静态框日志](data/investigations/startup-2026-09-30/release-static-bounds-tests.log)。Q65已实现并通过11项sleep短门；211项旧组合唯一失败为潜在nozzleFlow误判，修正后由11项短门覆盖，DockLayerObstacle3及插值门在该组合通过。Kernel两个后端各59/59，337份活动red补丁静态预检通过，尚未实际red重跑。
 
-correct static-history 1200帧Release profile中4球均入睡，首球9.7333s、全睡10.6667s；全睡稳定帧p50为1/4 workers 3.28/3.96ms，稳定后island solve为0，过渡帧仍可能有3次solve。启动前3模拟秒p50为52.16/38.84ms且长尾明显。wall计时包含solver和archive，不是GUI FPS，不能声称60fps。旧1800帧gas-fixed、static-bounds及layout-energy profile都是每帧新窗口appearance工况，不能判断静止窗口性能或并行收益；原始数据保留。产品island benchmark的4独立球p50为13.54/8.53ms，4球连接岛为21.57/20.62ms，1/4 workers逐帧trajectory bit-exact；CSV记录实际solve counts与awake分组，不推断worker占用。
+2026-09-30当前检查点为29b328d，接手入口：[本轮修复与2.1推进](docs/handoff/codex-session-2026-09-30.md)。2.0.0修复版和2.1.0包均尚未构建。2.0默认单路，2.1独立岛并行启用补丁已留档，须先完成2.0检查与出包，再应用2.1补丁。Notes慢移按需求方要求延期至2.1完成后再确认；液体水与自定义形状不在本轮范围。
 
-全产品缓存修正Release本轮601项、72项跳过、21项失败；21项失败均为图标/Metal renderer nil或PatternCanvas写入用户Application Support被sandbox拒绝，不是物理逻辑断言。BalloonSleep12/12通过，StartupPlacement旧门通过；Dock新门是否包含在本次编译产物尚待核实。static-history定向门旧日志为20项、1skip、1failure，唯一失败是成功唤醒段后的quietSeconds断言误期待为0，已将测试断言改为h=0.0041667s，待主执行者重跑。Q65用户命令仍保守全局唤醒，2.1局部唤醒尚未实现。全量slow、实际red、StartupRecovery修正后的新构建与实机startup FPS、版本化新包及验收尚未完成；没有正式发布。Notes爬移按用户要求延期到2.1之后再确认。
+修复包含：2.x失败后不再隐式切回1.x而重置位置；真实保存世界与空世界恢复、出生净空、气体与元数据兼容；普通命令不再错误清除锁屏状态；Dock显示背景栏与隐藏触发区域的后方点击穿透，开启Dock过滤时跨层障碍挤压。休眠、缓存与能量求值优化均保留正式接受门和原子提交。Q82局部充盈与N4自动入口仍默认关闭，既有未达项保持披露。2.1只启用有界独立岛并行，不增加局部唤醒实现。
 
-证据：[1200帧profile](data/investigations/startup-2026-09-30/profile-static-history-1200-summary.json)、[睡眠阶段](data/investigations/startup-2026-09-30/profile-static-history-1200-sleep-phase.json)、[static-history测试](data/investigations/startup-2026-09-30/release-static-history-tests.log)、[全产品Release日志](data/investigations/startup-2026-09-30/release-product-and-sleep-cache-fixed.log)、[island汇总](data/investigations/island-parallel-2026-09-30/product-islands-2026-09-30T06-42-55Z-67711-summary.json)、[island逐帧CSV](data/investigations/island-parallel-2026-09-30/product-islands-2026-09-30T06-42-55Z-67711.csv)。
+当前验证：严格standalone故障注入全量337项原335项命中、RA21既有no-kill、RC24变异编译失败；RC24保持原故障排序的等价修正后，单项实际命中C2。核实相同commit29b328d、13项source哈希及registry哈希一致，合并336/337，唯一RA21未达，不称337/337通过。完整slow在相同生产源码上通过：第一层并行1035项0失败、第二层串行37项0失败；构建10秒、第一层1256秒、第二层8秒，合计1274秒。原始输出为data/tests/test-fast-2026-09-30-163003.log及分层日志。包版本已更新为2.0.0 build2，正在准备构建，尚未将旧包认作修复包。此前49项启动与59项Q82分支短门、双后端Kernel59/59均保留为独立证据。
+
+correct static-history 1200帧Release回放中4球均入睡，首球9.7333s、全睡10.6667s；全睡稳定帧p50为1/4 workers 3.28/3.96ms，稳定后island solve为0。启动前3模拟秒p50为52.16/38.84ms且长尾明显；计时包含solver和archive，不是GUI FPS。旧1800帧窗口previousFrame每帧为空，属于每帧appearance工况，不能作为静止窗口性能证据。真实产品网格的独立4球p50为13.54/8.53ms，连接4球为21.57/20.62ms，1/4 workers逐帧轨迹精确一致；这些数字不等于实际worker占用或实机60fps验收。
+
+全局多核规范已落在[开发指引2.8](docs/development-guide.md#28-测试多核与编译内存调度需求方2026-09-30定案)：10核机器独立测试优先8路，必要时9路；构建与测试分别限流，高内存编译错峰；真实屏幕资源套件保留串行层，性能测量独占时段。当前故障注入运行上限8路；变异构建先用4路，按需求方最新提醒，在199项停点保存结果后用相同输入续跑提高至8路，共享子进程上限9。只读短样本实际CPU合计682%至782%，RSS约1.5至1.9GiB，采样窗口swapouts无增量；不推断整轮峰值或持续占满。测试构建默认2路，测试阶段复用同一产物。
+
+证据：[启动49项](data/investigations/startup-2026-09-30/release-final-startup-tests.log)、[Q82分支59项](data/investigations/startup-2026-09-30/release-q82-compile-branch-tests.log)、[当前全量运行请求](data/investigations/island-parallel-2026-09-30/RUN-REQUEST.md)、[1200帧profile](data/investigations/startup-2026-09-30/profile-static-history-1200-summary.json)、[睡眠阶段](data/investigations/startup-2026-09-30/profile-static-history-1200-sleep-phase.json)、[island汇总](data/investigations/island-parallel-2026-09-30/product-islands-2026-09-30T06-42-55Z-67711-summary.json)、[2.1启用计划](data/investigations/island-parallel-2026-09-30/v2.1-enable-plan.md)。原2.0.0 build1另存于build/BalloonSpace-2.0.0-build1.app，包完整性16项验证通过，尚不是本轮修复包。
+
+以下保留此前各阶段的历史检查点，其中的正在运行或后续步骤不代表当前状态。
 
 整体完成目标为BalloonSpace2.0.0发包，产物路径`build/BalloonSpace-2.0.0.app`。当前高难物理及产品循环是发版前置工作；完成它们不等于发版完成。2026-09-28 12:28起的接手入口是[agent启动提示词](docs/handoff/agent-startup-2026-09-28.md)。更早的[Cursor启动提示词](docs/handoff/cursor-startup-2026-09-28.md)任务清单已过时。最终发版需同时核对其余必需任务、2.x正常App权威循环、完整回归、明确披露并获批的未达项，以及版本化构建结果。2026-09-28 14:58的交接以[agent启动提示词](docs/handoff/agent-startup-2026-09-28.md)为准。Q82约束归属循环和红控续跑都已结束。下面第21行和第23行里的「仍在跑」「尚无终点」是开跑时的快照，不是当前状态。下一步只做启动提示词第1步：重锚35份不能应用的补丁，并只重跑这35项加RA21。RA21已查完，HD2在变异后仍然通过，不要放宽该断言。
 

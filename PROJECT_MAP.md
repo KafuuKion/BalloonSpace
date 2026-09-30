@@ -3,6 +3,11 @@
 - `docs/handoff/codex-session-2026-09-30.md`：修复范围、2.1范围、当前进度及验证边界。
 - `docs/handoff/release-scope-audit-2026-09-30.md`：已批准版本范围与发布流程审计。
 - `data/investigations/startup-2026-09-30/`：运行包后端、性能和显示器原始证据。
+- `docs/handoff/v2.1-release-scope-2026-09-30.md`：2.1独立岛并行范围与验证结果矩阵。
+- `data/investigations/island-parallel-2026-09-30/`：337项故障注入、4路到8路续跑、资源采样与2.1启用补丁；最新任务命令见该目录`RUN-REQUEST.md`。
+- `scripts/dev/sample_red_resources.py`：只读采样本任务进程树的CPU/RSS及整机内存计数。
+- `scripts/dev/sample_release_runtime.py`：只读IPC采样指定revision，保存权威状态、气球ID与模拟时钟；不验证GUI FPS。
+- `scripts/dev/verify_release_app.py`：版本、build、revision、签名与资产的包完整性核验。
 
 # BalloonSpace 项目地图
 

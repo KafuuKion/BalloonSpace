@@ -1,0 +1,20 @@
+{
+  "source_checkpoint": "29b328d4752a0ce45612cebabebc313b83a7267f",
+  "command": "VECLIB_MAXIMUM_THREADS=1 scripts/dev/test_fast.sh --slow --workers 8 --build-workers 2",
+  "log": "data/tests/test-fast-2026-09-30-163003.log",
+  "configuration": "debug",
+  "build_workers": 2,
+  "test_workers": 8,
+  "build_wall_seconds": 10,
+  "parallel_layer_scheduled_non_skipped_tests": 1035,
+  "parallel_layer_failures": 0,
+  "parallel_layer_wall_seconds": 1256,
+  "serial_layer_executed_tests": 37,
+  "serial_layer_failures": 0,
+  "serial_layer_wall_seconds": 8,
+  "total_wall_seconds": 1274,
+  "exit_code": 0,
+  "timing_scope": "脚本实际墙钟；第一层SwiftPM压缩计数不包含跳过项，未推断skip总数。",
+  "math_mirror_check": "all 8 sources match",
+  "current_packaging": "2.0.0 build2; package not yet rebuilt"
+}

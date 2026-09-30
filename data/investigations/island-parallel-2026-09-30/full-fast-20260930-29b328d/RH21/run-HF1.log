@@ -1,0 +1,2 @@
+FAIL HF1 free reference form posed by the 1.x rest-frame fit: HF1 angle 0.3: the free form must be the rigidly posed rest outline (0.14184969919744303 m) with q = 0 (0.4653326662928543)
+RESULT passed=0 failed=1 total=1

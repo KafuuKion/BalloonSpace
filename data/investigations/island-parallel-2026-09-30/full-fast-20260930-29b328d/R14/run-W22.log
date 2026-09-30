@@ -1,0 +1,2 @@
+FAIL W22 seed triangle check and successful split: the unsplit seed must be rejected by the triangle check: converged
+RESULT passed=0 failed=1 total=1

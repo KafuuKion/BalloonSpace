@@ -1,0 +1,2 @@
+FAIL GS15 gravity factor W(n)/M(n) of a mole-path body: centroid acceleration must be g W(n0)/M(n0) on every piece: worst relative 0.31490702812594523 over 360 pieces
+RESULT passed=0 failed=1 total=1

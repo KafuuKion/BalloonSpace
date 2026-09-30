@@ -1,0 +1,2 @@
+FAIL W37 polyline certificate for a slide past a convex corner: (e) the leg from the last polyline point to x must be checked: nil
+RESULT passed=0 failed=1 total=1

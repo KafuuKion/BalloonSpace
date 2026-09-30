@@ -1,0 +1,2 @@
+FAIL E4 terminal rise speed in water: rise speed 22.870522642541612 vs terminal 2.913728531377868 (M_w -14.933727501187665, C 0.020811809047351148 vs 17.25006455774783)
+RESULT passed=0 failed=1 total=1

@@ -1,0 +1,10 @@
+{
+  "commit": "29b328d4752a0ce45612cebabebc313b83a7267f",
+  "selected_count": 337,
+  "ok_count": 335,
+  "base_build_s": 106.884,
+  "runner_wall_s": 1064.938,
+  "started_at_utc": "2026-09-30T08:08:24.871444+00:00",
+  "finished_at_utc": "2026-09-30T08:26:09.811119+00:00",
+  "resumed": true
+}

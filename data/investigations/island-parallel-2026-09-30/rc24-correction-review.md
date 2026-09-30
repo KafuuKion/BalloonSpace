@@ -1,0 +1,11 @@
+# RC24延迟pair state推进的变异编译修正
+
+冻结全量运行的输入为29b328d。本次不替换活动red-RC24.diff，不修改产品或prototype源码、登记表、击杀门C2、HEAD，不编译。原错误证据继续保留于full-fast-20260930-29b328d/RC24/build.log。
+
+原RC24故障注入把advancePairStates调用及其返回摘要放到feasibleSeed之后。新增Sleep资格读取在该调用之前两次访问transitions.transitions，导致Swift报局部变量声明前使用。当前生产源码提前推进pair state是正确合同，本修正只修改变异，不把延迟推进引入生产代码。
+
+待替换补丁先声明空WorldPairTransitionRecord，初始transition与externalAdmissions数组为空，全部能量摘要为0；不会调用advancePairStates或改变实际pair状态。seed后才执行原advancePairStates，并赋给该摘要，然后取得admissions。晚调用的参数、次数和位置保持原故障语义，后续求解、账本与诊断读取真实的晚推进结果。seed前Sleep资格观察空transition列表，符合「这时尚未发生pair transitions」的故障排序，而不是伪造已提前推进；standalone的登记门C2未启用Sleep，因此这两个新读取不改变其击杀输入。
+
+原补丁对早退seed失败根本不会推进pair states，新补丁仍然如此：前置记录只是空值。seed成功后推进一次，保持原调用顺序。没有修改窄相、阈值或击杀门。
+
+rc24-correction.diff已对当前冻结World.swift临时复制树完成patch dry-run，通过。未apply到任何活动源码，未运行编译或C2。只有在本轮全量结束后，由主线程替换活动补丁、记录变更哈希，再单项重编重跑C2；编译错误证据不能当作红控命中。

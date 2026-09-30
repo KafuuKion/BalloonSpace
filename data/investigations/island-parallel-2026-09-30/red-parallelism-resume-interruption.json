@@ -1,0 +1,16 @@
+{
+  "reason": "用户要求充分使用8-9核；只停止本任务runner树并用相同输入resume，变异构建由4提高到8，测试8，共享子进程上限9",
+  "stopped_at_utc": "2026-09-30T08:07:36.827007+00:00",
+  "known_runner_pid": 42489,
+  "verified_command": "42489 42488 /Library/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python data/investigations/rehaul-2026-09/behavior-prototype/phase3-red-acceleration-2026-09-26/math/red_runner.py --mode fast --output /private/tmp/balloon-red-full-20260930-29b328d --evidence data/investigations/island-parallel-2026-09-30/full-fast-20260930-29b328d --jobs 8 --build-jobs 4",
+  "descendant_pids": [
+    3685,
+    3745,
+    5454,
+    5455,
+    5473,
+    5474
+  ],
+  "signals": "SIGSTOP runner; SIGTERM known descendants and runner; SIGCONT runner for termination",
+  "completed_records_at_stop": 199
+}
