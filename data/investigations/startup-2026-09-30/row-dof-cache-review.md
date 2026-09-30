@@ -1,0 +1,30 @@
+# 启动求解重复派生结构审查
+
+日期：2026-09-30。原始证据为startup-sample.txt及startup-profile.csv。没有运行benchmark、构建或求解测试。
+
+## 样本口径
+
+只解析sample的Call graph，不解析后面的Total number in stack或Sort by top of stack汇总。每类函数只统计该调用路径第一次出现的根计数，不再把其祖先和子孙计数相加。主线程2160次采样中，makeLayout为249，内部makeGlobalRowDOFs为117；assemble为347；SparseSolve为155；completeSchurSolve为21。makeGlobalRowDOFs是makeLayout的子集，二者不能相加。采样数量是该栈的占比证据，不是可保证节省的毫秒数。
+
+## 已完成的修改
+
+Kernel.makeGlobalRowDOFs增加每Kernel私有的8项精确键缓存。Kernel的reference及normalTriangleAreaSum不可变，其身份由缓存所属Kernel隐含；Kernel值复制共享该引用时仍是同一份不可变reference。动态键包含dofByParticle、areaCoupling、shapeEnergy、materialRelaxationTime是否大于0和grab.vertex。缓存使用NSLock保护共享读取和插入，命中时不修改缓存顺序。原方法保持在makeGlobalRowDOFsUncached，完整的整数行数组及顺序直接复用，不重新排序，不跳过空行，不改变浮点计算、子步、接受边界或求解结果。
+
+增加KernelRowDOFCacheTests，对照不同自由度偏移/固定点、面积模式、形状模式、材料松弛、抓取顶点、Kernel复制共享、缓存淘汰和并行不同键。测试尚未运行。产品与prototype的Kernel.swift同步，check-world2-snapshot.sh确认8个源文件一致，git diff --check通过。默认phase3-integration-bfd-2026-09-24/math的red-R14.diff、red-R89.diff均patch --dry-run通过；它们针对World.swift，本轮没有修改该文件。
+
+## 完整布局缓存的设计与实施
+
+可以缓存完整IslandLayout。该对象仅存索引、图拓扑、参考边界权重和admission，不存当前positions或窗口坐标。makeLayout读取的输入必须逐一成为精确键：有序bodyIndices；每个body的不可变Kernel reference身份、state.positions.count、inverseMasses大于0的布尔自由度图、grab.vertex、materialRelaxationTime激活、needsDragCoupling、boundaryVertices和相应boundaryWeights；configuration.areaCoupling和shapeEnergy；每个body的nozzleExclusions.edges及knotEdges；外部frame按原顺序的nodes.count、corners和window是否存在；当前body与external的pairAdmitted子矩阵。
+
+reference身份不能仅存ObjectIdentifier数值。缓存键还必须强持有身份对象，避免原Kernel释放后地址复用造成错误命中。可复用Kernel私有缓存引用作为该对象的身份，或新增只作身份的不可变token。缓存作为World持有的有限容量纯派生结构引用，World的事务副本可共享；必须加锁或分lane，不能共享未保护的mutable数组。命中返回完整的原IslandLayout，不根据behind层跳过外部节点，不改变过滤或admission。窗口平移且nodes.count/corners不变时命中；窗口重采样、插入/删除、固定点、抓取、配置、气嘴排除或admission变化均精确失效。
+
+完整布局缓存实施前须增加capacity=0的原路径对照，以逐位比较所有布局字段以及完整Frame、失败结果与重试行为；再做动态窗口重采样、admission、抓取/固定点、气嘴排除、增删体、Kernel身份替换和并行读取的差分门。它可能减少makeLayout中除rowDOF之外约132次采样对应的工作，仍不能从采样推导实际帧率提升。后续获得主执行者授权，已按该设计实施，状态见下段。
+
+
+## 完整布局缓存实施状态
+
+World.makeLayout增加WorldLayoutCache，默认容量16，容量0直接调用保留原计算顺序的makeLayoutUncached。动态输入按上面的完整设计建键。参考身份使用Kernel.immutableReferenceIdentity，并在键中强持有对象；边界权重用UInt64 bitPattern比较，保留包括正负0在内的逐位差异。Kernel质量数值改变但自由/固定状态不变、位置/速度/窗口坐标改变但拓扑不变时允许命中，因为布局不读取这些数值。缓存只存布局，不存物理状态，Kernel与World的事务值副本共享缓存由NSLock保护。命中不重排已有条目，也不修改返回布局顺序。
+
+WorldLayoutCacheTests加入每个布局字段的缓存/原路径差分，真实World增删体、抓取和softness命令，Kernel参考/尺寸替换及自由度变化，窗口节点重采样/corners/window形态和平移不变量，气嘴排除/admission/drag精确键、权重正负0、容量淘汰/0容量以及并行副本读取。完整World.step测试按照VECLIB_MAXIMUM_THREADS=1运行协议，使用相同Kernel clone逐帧移动窗口并切换抓取，以outer cap=1、splitDepth=1覆盖拒绝和重试；反射指纹比较完整WorldStepResult及全部失败/分裂/重试记录的数值位和有序字段，只排除cpuSeconds、ledgerCPUSeconds测时字段，同时比较全部ParticleState、time/obstacleTime和pairFilter。没有运行上述测试或Swift构建，不能宣称已经通过或提升帧率。
+
+337个存在diff的active红控均通过冻结源码上的patch --dry-run预检。新增layout初始化行使R89的旧上下文失配，已保留原「错误共享pattern cache」故障语义重新锚定，原diff留在red-R89-before-layout-cache.diff。默认registry另有RZ1-RZ4这4个active条目缺失diff，已有预检也记录此缺失，单列为未验证，不混入337个存在diff的结论。证据为layout-cache-red-patch-preflight.tsv、layout-cache-red-patch-preflight-after-reanchor.tsv及同名json，脚本为scripts/dev/preflight-world2-red-patches.py。该预检仅检查patch能否应用，不代表红控的数学门已经执行。后续energy-only代理也在改World/Kernel的另一函数区域，最终源同步和联合验证由主执行者统一安排。

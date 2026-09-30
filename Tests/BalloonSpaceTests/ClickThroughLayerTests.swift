@@ -40,11 +40,13 @@ final class ClickThroughLayerTests: XCTestCase {
     private let cursor = NSPoint(x: 700, y: 500)
 
     private func flags(hit: BalloonLayer?, world: Vector2, windows: [WindowObstacle],
-                       forced: Bool = false, point: NSPoint? = nil) -> [BalloonLayer: Bool] {
+                       forced: Bool = false, point: NSPoint? = nil,
+                       dockRegions: [NSRect] = [], dockEdge: DockGeometry.Edge = .bottom) -> [BalloonLayer: Bool] {
         let s = surfaces()
         let out = LayerManager.clickThroughFlags(surfaces: s, screenPoint: point ?? cursor,
                                                  worldPoint: world, hitLayer: hit, windows: windows,
-                                                 capturesRegardlessOfHit: forced)
+                                                 capturesRegardlessOfHit: forced,
+                                                 dockRegions: dockRegions, dockEdge: dockEdge)
         return Dictionary(uniqueKeysWithValues: zip(s.map { $0.layer }, out))
     }
 
@@ -71,6 +73,73 @@ final class ClickThroughLayerTests: XCTestCase {
     func testEmptyWindowTableDoesNotBlockCapture() {
         let f = flags(hit: .behind, world: insideWindow, windows: [])
         XCTAssertEqual(f[.normal], false)
+    }
+
+    func testBehindBalloonNeverTakesVisibleDockBackgroundClickEvenWhenObstacleFilterIsOff() {
+        let bar = NSRect(x: 300, y: 0, width: 700, height: 80)
+        let f = flags(hit: .behind, world: outsideWindow, windows: [],
+                      point: NSPoint(x: 700, y: 50), dockRegions: [bar])
+        XCTAssertEqual(f[.normal], true)
+        XCTAssertEqual(f[.front], true)
+    }
+
+    func testHiddenDockTriggerEdgeStillPassesThrough() {
+        let f = flags(hit: .behind, world: outsideWindow, windows: [],
+                      point: NSPoint(x: 700, y: 5))
+        XCTAssertEqual(f[.normal], true)
+        XCTAssertEqual(f[.front], true)
+        let outside = flags(hit: .behind, world: outsideWindow, windows: [],
+                            point: NSPoint(x: 700, y: 13))
+        XCTAssertEqual(outside[.normal], false)
+    }
+
+    func testLeftAndRightDockTriggerEdges() {
+        let left = flags(hit: .behind, world: outsideWindow, windows: [],
+                         point: NSPoint(x: 5, y: 500), dockEdge: .left)
+        let right = flags(hit: .behind, world: outsideWindow, windows: [],
+                          point: NSPoint(x: 1507, y: 500), dockEdge: .right)
+        XCTAssertEqual(left[.normal], true)
+        XCTAssertEqual(right[.front], true)
+    }
+
+    func testDockProtectionRetainsAnAlreadyStartedGesture() {
+        let bar = NSRect(x: 300, y: 0, width: 700, height: 80)
+        for point in [NSPoint(x: 700, y: 50), NSPoint(x: 700, y: 5)] {
+            let f = flags(hit: .behind, world: outsideWindow, windows: [], forced: true,
+                          point: point, dockRegions: [bar])
+            XCTAssertEqual(f[.normal], false)
+            XCTAssertEqual(f[.front], false)
+        }
+    }
+
+    func testDockProtectionOnSecondaryScreenWithNegativeOrigin() {
+        let secondary = NSRect(x: -1600, y: -900, width: 1600, height: 900)
+        let probes = surfaces() + BalloonLayer.allCases.map {
+            SurfaceProbe(displayID: 2, layer: $0, screenFrame: secondary, ignoresMouseEvents: true)
+        }
+        let points: [(DockGeometry.Edge, NSPoint)] = [
+            (.bottom, NSPoint(x: -800, y: -895)),
+            (.left, NSPoint(x: -1595, y: -400)),
+            (.right, NSPoint(x: -5, y: -400))
+        ]
+        for (edge, point) in points {
+            let out = LayerManager.clickThroughFlags(surfaces: probes, screenPoint: point,
+                                                     worldPoint: outsideWindow, hitLayer: .behind, windows: [],
+                                                     capturesRegardlessOfHit: false, dockEdge: edge)
+            XCTAssertTrue(out.allSatisfy { $0 })
+        }
+        let bar = NSRect(x: -1200, y: -900, width: 800, height: 80)
+        let out = LayerManager.clickThroughFlags(surfaces: probes, screenPoint: NSPoint(x: -800, y: -850),
+                                                 worldPoint: outsideWindow, hitLayer: .behind, windows: [],
+                                                 capturesRegardlessOfHit: false, dockRegions: [bar])
+        XCTAssertTrue(out.allSatisfy { $0 })
+    }
+
+    func testFrontBalloonOverDockKeepsItsExistingHitPriority() {
+        let bar = NSRect(x: 300, y: 0, width: 700, height: 80)
+        let f = flags(hit: .front, world: outsideWindow, windows: [],
+                      point: NSPoint(x: 700, y: 50), dockRegions: [bar])
+        XCTAssertEqual(f[.front], false)
     }
 
     /// 只有**普通层**窗口挡得住后方层的球。`WindowObstacle.layer`是「这个窗口阻挡哪一层」，

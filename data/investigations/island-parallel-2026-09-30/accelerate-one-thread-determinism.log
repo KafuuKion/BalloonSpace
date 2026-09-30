@@ -1,0 +1,12 @@
+Test Suite 'Selected tests' started at 2026-09-30 12:17:36.562.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-30 12:17:36.568.
+Test Suite 'IslandParallelReleaseBenchmarkTests' started at 2026-09-30 12:17:36.568.
+Test Case '-[BalloonWorld2Tests.IslandParallelReleaseBenchmarkTests testProductIslandReleaseBenchmarkWhenRequested]' started.
+Test Case '-[BalloonWorld2Tests.IslandParallelReleaseBenchmarkTests testProductIslandReleaseBenchmarkWhenRequested]' passed (26.975 seconds).
+Test Suite 'IslandParallelReleaseBenchmarkTests' passed at 2026-09-30 12:18:03.544.
+	 Executed 1 test, with 0 failures (0 unexpected) in 26.975 (26.976) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-30 12:18:03.544.
+	 Executed 1 test, with 0 failures (0 unexpected) in 26.975 (26.977) seconds
+Test Suite 'Selected tests' passed at 2026-09-30 12:18:03.544.
+	 Executed 1 test, with 0 failures (0 unexpected) in 26.975 (26.982) seconds
+Island release CSV: ~/Documents/Dev/BalloonSpace/data/investigations/island-parallel-2026-09-30/product-islands-2026-09-30T04-17-36Z-78102.csv; summary: ~/Documents/Dev/BalloonSpace/data/investigations/island-parallel-2026-09-30/product-islands-2026-09-30T04-17-36Z-78102-summary.json

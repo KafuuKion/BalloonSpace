@@ -1,0 +1,239 @@
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+Building for debugging...
+[0/13] Write sources
+[2/13] Write swift-version--58304C5D6DBC2206.txt
+[4/10] Compiling BalloonSpace World2BackendCandidate.swift
+[5/10] Emitting module BalloonSpace
+[6/10] Compiling BalloonSpace WorldPersistence.swift
+[7/13] Compiling BalloonSpace main.swift
+[8/13] Compiling BalloonSpace IPCCommands.swift
+[9/13] Compiling BalloonSpace AppDelegate.swift
+[9/14] Write Objects.LinkFileList
+[10/14] Linking BalloonSpace
+[11/14] Applying BalloonSpace
+[13/27] Compiling BalloonSpaceTests ConnectionRestorationTests.swift
+[14/27] Compiling BalloonSpaceTests CustomGasTests.swift
+[15/27] Compiling BalloonSpaceTests DeflatedRenderSmoothingTests.swift
+[16/27] Emitting module BalloonSpaceTests
+[17/29] Compiling BalloonSpaceTests FullscreenPauseEvaluatorTests.swift
+[18/29] Compiling BalloonSpaceTests PersistenceAndIPCTests.swift
+[19/29] Compiling BalloonSpaceTests DisplayRebuildTests.swift
+[20/29] Compiling BalloonSpaceTests DisplayReconfigurationTests.swift
+[21/29] Compiling BalloonSpaceTests DockGeometryTests.swift
+[22/29] Compiling BalloonSpaceTests EDRHighlightTests.swift
+[23/29] Compiling BalloonSpaceTests EDRMSAACoverageTests.swift
+[24/29] Compiling BalloonSpaceTests FrameLoopProbeTests.swift
+[25/29] Compiling BalloonSpaceTests FullscreenCornerAreaTests.swift
+[26/29] Compiling BalloonSpaceTests StartupRecoveryTests.swift
+[27/29] Compiling BalloonSpaceTests World2BackendCandidateTests.swift
+[27/29] Write Objects.LinkFileList
+[28/29] Linking BalloonSpacePackageTests
+Build complete! (5.73s)
+Test Suite 'Selected tests' started at 2026-09-30 11:55:25.089.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-30 11:55:25.092.
+Test Suite 'ClickThroughLayerTests' started at 2026-09-30 11:55:25.092.
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testBehindBalloonNeverTakesVisibleDockBackgroundClickEvenWhenObstacleFilterIsOff]' started.
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testBehindBalloonNeverTakesVisibleDockBackgroundClickEvenWhenObstacleFilterIsOff]' passed (0.002 seconds).
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testBehindLayerBalloonOutsideAnyWindowStillCaptures]' started.
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testBehindLayerBalloonOutsideAnyWindowStillCaptures]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testBehindLayerBalloonUnderWindowKeepsAllSurfacesTransparent]' started.
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testBehindLayerBalloonUnderWindowKeepsAllSurfacesTransparent]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testDockProtectionOnSecondaryScreenWithNegativeOrigin]' started.
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testDockProtectionOnSecondaryScreenWithNegativeOrigin]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testDockProtectionRetainsAnAlreadyStartedGesture]' started.
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testDockProtectionRetainsAnAlreadyStartedGesture]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testEmptyWindowTableDoesNotBlockCapture]' started.
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testEmptyWindowTableDoesNotBlockCapture]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testFrontAndNormalLayerBalloonsAreUnaffectedByWindows]' started.
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testFrontAndNormalLayerBalloonsAreUnaffectedByWindows]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testFrontBalloonOverDockKeepsItsExistingHitPriority]' started.
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testFrontBalloonOverDockKeepsItsExistingHitPriority]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testGestureInProgressStillCapturesEvenBehindAWindow]' started.
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testGestureInProgressStillCapturesEvenBehindAWindow]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testHiddenDockTriggerEdgeStillPassesThrough]' started.
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testHiddenDockTriggerEdgeStillPassesThrough]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testLeftAndRightDockTriggerEdges]' started.
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testLeftAndRightDockTriggerEdges]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testNoBalloonUnderCursorKeepsEverythingTransparent]' started.
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testNoBalloonUnderCursorKeepsEverythingTransparent]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testNonNormalLayerWindowDoesNotBlockCapture]' started.
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testNonNormalLayerWindowDoesNotBlockCapture]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testSurfaceOnAnotherScreenStaysTransparent]' started.
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testSurfaceOnAnotherScreenStaysTransparent]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testTopmostPrefersFrontLayerAtTheSamePoint]' started.
+Test Case '-[BalloonSpaceTests.ClickThroughLayerTests testTopmostPrefersFrontLayerAtTheSamePoint]' passed (0.000 seconds).
+Test Suite 'ClickThroughLayerTests' passed at 2026-09-30 11:55:25.097.
+	 Executed 15 tests, with 0 failures (0 unexpected) in 0.004 (0.005) seconds
+Test Suite 'DockGeometryTests' started at 2026-09-30 11:55:25.097.
+Test Case '-[BalloonSpaceTests.DockGeometryTests testHiddenOrUnrelatedDockWindowsAreNotObstacles]' started.
+Test Case '-[BalloonSpaceTests.DockGeometryTests testHiddenOrUnrelatedDockWindowsAreNotObstacles]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.DockGeometryTests testInvalidGeometryIsIgnored]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/DockGeometryTests.swift:71: error: -[BalloonSpaceTests.DockGeometryTests testInvalidGeometryIsIgnored] : XCTAssertNil failed: "(0.0, 0.0, 100.0, 72.0)"
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/DockGeometryTests.swift:72: error: -[BalloonSpaceTests.DockGeometryTests testInvalidGeometryIsIgnored] : XCTAssertEqual failed: ("[(-700.0, 0.0, 800.0, 12.0)]") is not equal to ("[]")
+Test Case '-[BalloonSpaceTests.DockGeometryTests testInvalidGeometryIsIgnored]' failed (0.201 seconds).
+Test Case '-[BalloonSpaceTests.DockGeometryTests testNativeCGDockCoordinatesConvertForNegativeAndUpperScreens]' started.
+Test Case '-[BalloonSpaceTests.DockGeometryTests testNativeCGDockCoordinatesConvertForNegativeAndUpperScreens]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.DockGeometryTests testNoScreenOrHiddenSliverDoesNotInventBackground]' started.
+Test Case '-[BalloonSpaceTests.DockGeometryTests testNoScreenOrHiddenSliverDoesNotInventBackground]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.DockGeometryTests testSideBackgroundsAndNativeCoordinates]' started.
+Test Case '-[BalloonSpaceTests.DockGeometryTests testSideBackgroundsAndNativeCoordinates]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.DockGeometryTests testSlidingBackgroundUsesOnlyVisiblePartOfNativeRect]' started.
+Test Case '-[BalloonSpaceTests.DockGeometryTests testSlidingBackgroundUsesOnlyVisiblePartOfNativeRect]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.DockGeometryTests testTriggerBandsFollowEachScreenAndEdge]' started.
+Test Case '-[BalloonSpaceTests.DockGeometryTests testTriggerBandsFollowEachScreenAndEdge]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.DockGeometryTests testVisibleBottomBackgroundMatchesCorrectScreen]' started.
+Test Case '-[BalloonSpaceTests.DockGeometryTests testVisibleBottomBackgroundMatchesCorrectScreen]' passed (0.000 seconds).
+Test Suite 'DockGeometryTests' failed at 2026-09-30 11:55:25.299.
+	 Executed 8 tests, with 2 failures (0 unexpected) in 0.202 (0.202) seconds
+Test Suite 'IslandParallelismTests' started at 2026-09-30 11:55:25.299.
+Test Case '-[BalloonWorld2Tests.IslandParallelismTests testMovingIslandRechecksFrozenGeometryAfterParallelJoin]' started.
+Test Case '-[BalloonWorld2Tests.IslandParallelismTests testMovingIslandRechecksFrozenGeometryAfterParallelJoin]' passed (0.078 seconds).
+Test Case '-[BalloonWorld2Tests.IslandParallelismTests testOrderedExecutorUsesFixedBoundedLanes]' started.
+Test Case '-[BalloonWorld2Tests.IslandParallelismTests testOrderedExecutorUsesFixedBoundedLanes]' passed (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.IslandParallelismTests testPartialFailureKeepsOrderedDiagnosticsAndDistantCandidate]' started.
+Test Case '-[BalloonWorld2Tests.IslandParallelismTests testPartialFailureKeepsOrderedDiagnosticsAndDistantCandidate]' passed (0.007 seconds).
+Test Case '-[BalloonWorld2Tests.IslandParallelismTests testProductSceneConstructorPassesParallelismToWorld]' started.
+Test Case '-[BalloonWorld2Tests.IslandParallelismTests testProductSceneConstructorPassesParallelismToWorld]' passed (0.618 seconds).
+Test Case '-[BalloonWorld2Tests.IslandParallelismTests testRejectsInvalidWorkerBounds]' started.
+Test Case '-[BalloonWorld2Tests.IslandParallelismTests testRejectsInvalidWorkerBounds]' passed (0.000 seconds).
+Test Case '-[BalloonWorld2Tests.IslandParallelismTests testRepeatedIndependentIslandsMatchWithColdWarmAndDisabledCaches]' started.
+Test Case '-[BalloonWorld2Tests.IslandParallelismTests testRepeatedIndependentIslandsMatchWithColdWarmAndDisabledCaches]' passed (0.132 seconds).
+Test Case '-[BalloonWorld2Tests.IslandParallelismTests testSingleAndJointIslandKeepSerialSolve]' started.
+Test Case '-[BalloonWorld2Tests.IslandParallelismTests testSingleAndJointIslandKeepSerialSolve]' passed (0.017 seconds).
+Test Suite 'IslandParallelismTests' passed at 2026-09-30 11:55:26.151.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.851 (0.852) seconds
+Test Suite 'StartupPlacementTests' started at 2026-09-30 11:55:26.151.
+Test Case '-[BalloonSpaceTests.StartupPlacementTests testAssetBoundsUsesScaledAsymmetricBunnyBoundaryMean]' started.
+Test Case '-[BalloonSpaceTests.StartupPlacementTests testAssetBoundsUsesScaledAsymmetricBunnyBoundaryMean]' passed (0.005 seconds).
+Test Case '-[BalloonSpaceTests.StartupPlacementTests testExplicitLayersAndRetreatDisabledAreRespected]' started.
+Test Case '-[BalloonSpaceTests.StartupPlacementTests testExplicitLayersAndRetreatDisabledAreRespected]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.StartupPlacementTests testFullNormalWindowFallsBackBehindWhenRetreatIsAllowed]' started.
+Test Case '-[BalloonSpaceTests.StartupPlacementTests testFullNormalWindowFallsBackBehindWhenRetreatIsAllowed]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.StartupPlacementTests testImpossibleBoundsReturnClosestScreenCenterAndFitsFalse]' started.
+Test Case '-[BalloonSpaceTests.StartupPlacementTests testImpossibleBoundsReturnClosestScreenCenterAndFitsFalse]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.StartupPlacementTests testLegalPreferredPositionIsPreserved]' started.
+Test Case '-[BalloonSpaceTests.StartupPlacementTests testLegalPreferredPositionIsPreserved]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.StartupPlacementTests testNonFinitePreferredPositionIsIgnored]' started.
+Test Case '-[BalloonSpaceTests.StartupPlacementTests testNonFinitePreferredPositionIsIgnored]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.StartupPlacementTests testOccupiedAABBsAreAvoidedWithClearance]' started.
+Test Case '-[BalloonSpaceTests.StartupPlacementTests testOccupiedAABBsAreAvoidedWithClearance]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.StartupPlacementTests testPlacementUsesOneRealDisplayAtNegativeOriginAndAvoidsConcaveGap]' started.
+Test Case '-[BalloonSpaceTests.StartupPlacementTests testPlacementUsesOneRealDisplayAtNegativeOriginAndAvoidsConcaveGap]' passed (0.000 seconds).
+Test Suite 'StartupPlacementTests' passed at 2026-09-30 11:55:26.157.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.005 (0.006) seconds
+Test Suite 'StartupRecoveryTests' started at 2026-09-30 11:55:26.157.
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testArchivedStartupProfileWhenRequested]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/StartupRecoveryTests.swift:57: -[BalloonSpaceTests.StartupRecoveryTests testArchivedStartupProfileWhenRequested] : Test skipped - explicit startup profile
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testArchivedStartupProfileWhenRequested]' skipped (0.002 seconds).
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testArchiveUsesResolvedPlacementAndPreservesMixture]' started.
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testArchiveUsesResolvedPlacementAndPreservesMixture]' passed (0.060 seconds).
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testRejectedFrameKeepsCommittedBodiesForCorrectedInput]' started.
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testRejectedFrameKeepsCommittedBodiesForCorrectedInput]' passed (0.061 seconds).
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testSystemPauseMayArriveBeforeStartupRestoration]' started.
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testSystemPauseMayArriveBeforeStartupRestoration]' passed (0.054 seconds).
+Test Suite 'StartupRecoveryTests' passed at 2026-09-30 11:55:26.334.
+	 Executed 4 tests, with 1 test skipped and 0 failures (0 unexpected) in 0.177 (0.177) seconds
+Test Suite 'WindowTrackerLayoutTests' started at 2026-09-30 11:55:26.334.
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testFullScreenDetectionMatchesEachScreenSize]' started.
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testFullScreenDetectionMatchesEachScreenSize]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testInsetIsAppliedBeforeTheFlipAndStaysSymmetric]' started.
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testInsetIsAppliedBeforeTheFlipAndStaysSymmetric]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testMainScreenTopFallsBackToTheScreenContainingTheOrigin]' started.
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testMainScreenTopFallsBackToTheScreenContainingTheOrigin]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testMainScreenTopIsTheMainScreenHeightInEveryLayout]' started.
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testMainScreenTopIsTheMainScreenHeightInEveryLayout]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testVelocityHistoryResetAvoidsFakeSpeedAfterLayoutChange]' started.
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testVelocityHistoryResetAvoidsFakeSpeedAfterLayoutChange]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testWindowLifecycleClassificationDoesNotInferCloseOrMinimizeFromOnscreenAbsence]' started.
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testWindowLifecycleClassificationDoesNotInferCloseOrMinimizeFromOnscreenAbsence]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testWindowOnMainScreenStaysInsideMainRegionHorizontal]' started.
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testWindowOnMainScreenStaysInsideMainRegionHorizontal]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testWindowOnMainScreenStaysInsideMainRegionVerticalMainBottom]' started.
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testWindowOnMainScreenStaysInsideMainRegionVerticalMainBottom]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testWindowOnMainScreenStaysInsideMainRegionVerticalMainTop]' started.
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testWindowOnMainScreenStaysInsideMainRegionVerticalMainTop]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testWindowOnSecondaryScreenLandsAboveMainRegion]' started.
+Test Case '-[BalloonSpaceTests.WindowTrackerLayoutTests testWindowOnSecondaryScreenLandsAboveMainRegion]' passed (0.000 seconds).
+Test Suite 'WindowTrackerLayoutTests' passed at 2026-09-30 11:55:26.335.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'World2AuthorityDiagnosticsTests' started at 2026-09-30 11:55:26.335.
+Test Case '-[BalloonSpaceTests.World2AuthorityDiagnosticsTests testAddingWorld2StatusLeavesSourceSnapshotUnchanged]' started.
+Test Case '-[BalloonSpaceTests.World2AuthorityDiagnosticsTests testAddingWorld2StatusLeavesSourceSnapshotUnchanged]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.World2AuthorityDiagnosticsTests testPublishedAndNotRequestedStatesDoNotAddBackendAnomaly]' started.
+Test Case '-[BalloonSpaceTests.World2AuthorityDiagnosticsTests testPublishedAndNotRequestedStatesDoNotAddBackendAnomaly]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.World2AuthorityDiagnosticsTests testStalledAuthorityIsFatalEvenWithoutFailureText]' started.
+Test Case '-[BalloonSpaceTests.World2AuthorityDiagnosticsTests testStalledAuthorityIsFatalEvenWithoutFailureText]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.World2AuthorityDiagnosticsTests testUnpublishedWorld2SnapshotCannotReportHealthy]' started.
+Test Case '-[BalloonSpaceTests.World2AuthorityDiagnosticsTests testUnpublishedWorld2SnapshotCannotReportHealthy]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.World2AuthorityDiagnosticsTests testWorld2FailureIsFatalAndPreservedVerbatim]' started.
+Test Case '-[BalloonSpaceTests.World2AuthorityDiagnosticsTests testWorld2FailureIsFatalAndPreservedVerbatim]' passed (0.000 seconds).
+Test Suite 'World2AuthorityDiagnosticsTests' passed at 2026-09-30 11:55:26.336.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'World2BackendCandidateTests' started at 2026-09-30 11:55:26.336.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateBirthGrabDisplayAndTruthfulArchive]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateBirthGrabDisplayAndTruthfulArchive]' passed (0.340 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateConsumesFrameCommandsAndAdmitsSafeDisplay]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateConsumesFrameCommandsAndAdmitsSafeDisplay]' passed (0.278 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRejectsIncompleteOrEarlyEditedStartupArchive]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRejectsIncompleteOrEarlyEditedStartupArchive]' passed (0.052 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRejectsUnsupportedConnectionWithoutSkippingIt]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRejectsUnsupportedConnectionWithoutSkippingIt]' passed (0.008 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRestoresMixedGasAfterFirstWindowTableWithoutDuplicatingStartupBalloon]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateRestoresMixedGasAfterFirstWindowTableWithoutDuplicatingStartupBalloon]' passed (0.547 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateSnapshotReportsBalloonIDsMixedGasRetreatAndConnection]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateSnapshotReportsBalloonIDsMixedGasRetreatAndConnection]' passed (0.520 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateStopsAtomicallyWhenSnapshotReadbackFails]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateStopsAtomicallyWhenSnapshotReadbackFails]' passed (0.062 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateStopsOnlyWhenCrowdedBirthNeedsRecovery]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testCandidateStopsOnlyWhenCrowdedBirthNeedsRecovery]' passed (0.057 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testExperimentalConnectionArgumentRestoresConnectedStartupArchiveAndCandidateCommands]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testExperimentalConnectionArgumentRestoresConnectedStartupArchiveAndCandidateCommands]' passed (0.435 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testExperimentalSeedDeferralRequiresAuthority]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testExperimentalSeedDeferralRequiresAuthority]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testExternalArchiveWorld2ReadbackWhenRequested]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testExternalArchiveWorld2ReadbackWhenRequested]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testInteractiveLaunchAcceptsWorld2ExperimentsAndRejectsUnknownFlags]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testInteractiveLaunchAcceptsWorld2ExperimentsAndRejectsUnknownFlags]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testIsolatedPreviewBunnyRemainsInsideAppSizedDisplay]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testIsolatedPreviewBunnyRemainsInsideAppSizedDisplay]' passed (99.145 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testIsolatedPreviewCrowdedWindowDoesNotEjectBunny]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testIsolatedPreviewCrowdedWindowDoesNotEjectBunny]' passed (101.500 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testIsolatedPreviewRoundAndBunnyPublishACompleteFrame]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testIsolatedPreviewRoundAndBunnyPublishACompleteFrame]' passed (0.687 seconds).
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testRoundBunnyProductFrameCostBreakdown]' started.
+Test Case '-[BalloonSpaceTests.World2BackendCandidateTests testRoundBunnyProductFrameCostBreakdown]' passed (0.677 seconds).
+Test Suite 'World2BackendCandidateTests' passed at 2026-09-30 11:58:50.646.
+	 Executed 16 tests, with 0 failures (0 unexpected) in 204.308 (204.310) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' failed at 2026-09-30 11:58:50.647.
+	 Executed 73 tests, with 1 test skipped and 2 failures (0 unexpected) in 205.550 (205.555) seconds
+Test Suite 'Selected tests' failed at 2026-09-30 11:58:50.649.
+	 Executed 73 tests, with 1 test skipped and 2 failures (0 unexpected) in 205.550 (205.559) seconds
+WORLD2_APP_SIZED_FRAME frame=0 simTime=0.016666666666666666 centroidY=[0.2538100481033325, 0.8028767704963684]
+WORLD2_APP_SIZED_FRAME frame=30 simTime=0.516666666666666 centroidY=[0.20897287130355835, 0.7062344551086426]
+WORLD2_APP_SIZED_FRAME frame=60 simTime=1.0166666666666644 centroidY=[0.20659983158111572, 0.42979252338409424]
+WORLD2_APP_SIZED_FRAME frame=90 simTime=1.5166666666666628 centroidY=[0.20660562813282013, 0.2748009264469147]
+WORLD2_APP_SIZED_FRAME frame=120 simTime=2.0166666666666617 centroidY=[0.20660404860973358, 0.2542368471622467]
+WORLD2_APP_SIZED_FRAME frame=150 simTime=2.5166666666666866 centroidY=[0.2065948247909546, 0.23696212470531464]
+WORLD2_APP_SIZED_FRAME frame=180 simTime=3.0166666666667115 centroidY=[0.2065412849187851, 0.2369624376296997]
+WORLD2_APP_SIZED_FRAME frame=210 simTime=3.5166666666667363 centroidY=[0.2062331587076187, 0.23695634305477142]
+WORLD2_CROWDED_FRAME frame=0 simTime=0.016666666666666666 centroidY=[1.6327513456344604, 0.6782857775688171] bunnyMinY=0.44093525409698486 walls=["1.0,0.0:admitted", "-1.0,0.0:admitted", "0.0,1.0:admitted", "0.0,-1.0:admitted"]
+WORLD2_CROWDED_FRAME frame=30 simTime=0.516666666666666 centroidY=[1.4786216020584106, 0.5894469618797302] bunnyMinY=0.3521639108657837 walls=["1.0,0.0:admitted", "-1.0,0.0:admitted", "0.0,1.0:admitted", "0.0,-1.0:admitted"]
+WORLD2_CROWDED_FRAME frame=60 simTime=1.0166666666666644 centroidY=[1.0377386808395386, 0.3209218978881836] bunnyMinY=0.08456382900476456 walls=["1.0,0.0:admitted", "-1.0,0.0:admitted", "0.0,1.0:admitted", "0.0,-1.0:admitted"]
+WORLD2_CROWDED_FRAME frame=90 simTime=1.5166666666666628 centroidY=[0.31010761857032776, 0.25728991627693176] bunnyMinY=0.025413747876882553 walls=["1.0,0.0:admitted", "-1.0,0.0:admitted", "0.0,1.0:admitted", "0.0,-1.0:admitted"]
+WORLD2_CROWDED_FRAME frame=120 simTime=2.016666666666662 centroidY=[0.4054736793041229, 0.2322859913110733] bunnyMinY=9.116438377532177e-06 walls=["1.0,0.0:admitted", "-1.0,0.0:admitted", "0.0,1.0:admitted", "0.0,-1.0:admitted"]
+WORLD2_CROWDED_FRAME frame=150 simTime=2.516666666666687 centroidY=[0.44245776534080505, 0.2309441715478897] bunnyMinY=9.08577840164071e-06 walls=["1.0,0.0:admitted", "-1.0,0.0:admitted", "0.0,1.0:admitted", "0.0,-1.0:admitted"]
+WORLD2_CROWDED_FRAME frame=180 simTime=3.016666666666712 centroidY=[0.19791503250598907, 0.2309119999408722] bunnyMinY=9.06966033653589e-06 walls=["1.0,0.0:admitted", "-1.0,0.0:admitted", "0.0,1.0:admitted", "0.0,-1.0:admitted"]
+WORLD2_CROWDED_FRAME frame=210 simTime=3.5166666666667368 centroidY=[0.21920809149742126, 0.2309141606092453] bunnyMinY=9.072260581888258e-06 walls=["1.0,0.0:admitted", "-1.0,0.0:admitted", "0.0,1.0:admitted", "0.0,-1.0:admitted"]
+WORLD2_ISOLATED_FIRST_FRAME_S=0.2646873749908991
+WORLD2_ISOLATED_CONTINUATION_S=[0.13149345833517145, 0.09950358333298936, 0.09651612500601914, 0.07469520832819398]
+WORLD2_FRAME_COST index=0 solve=0.12182479166949634 snapshot=0.002139416668796912 archive=0.00703191666980274
+WORLD2_FRAME_COST index=1 solve=0.08995349999167956 snapshot=0.0022193333425093442 archive=0.007044583326205611
+WORLD2_FRAME_COST index=2 solve=0.08891237499483395 snapshot=0.0022199166705831885 archive=0.007209000003058463
+WORLD2_FRAME_COST index=3 solve=0.07191475000581704 snapshot=0.002141083328751847 archive=0.007225708337500691
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.002 seconds.

@@ -1,0 +1,14 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2855,4 +2855,5 @@
+                     let trialAssembly = assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction)
+                     let trialEnergy = trialAssembly.system.energy
++                    if acceptedAssembly == nil { acceptedAssembly = trialAssembly }
+                     let trialBindResidual = bindRows.isEmpty ? 0.0 : bindEqualities(layout: layout, positions: trial, at: time + h)
+                         .reduce(0.0) { max($0, abs($1.residual)) }
+@@ -2861,5 +2862,4 @@
+                         acceptedPositions = trial
+                         acceptedEnergy = trialEnergy
+-                        acceptedAssembly = trialAssembly
+                         break
+                     }

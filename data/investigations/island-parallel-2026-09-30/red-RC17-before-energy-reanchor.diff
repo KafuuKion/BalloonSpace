@@ -1,0 +1,10 @@
+--- a/World.swift
++++ b/World.swift
+@@ -1899,7 +1899,6 @@
+         for first in layout.bodyIndices.indices {
+             for second in layout.bodyIndices.indices where second > first {
+                 if !Self.boxesOverlap(boxes[first], boxes[second], margin: h0) { continue }
+-                if !pairFilter.bodyAdmitted[layout.bodyIndices[first]][layout.bodyIndices[second]] { continue }
+                 counts.crossRows += Self.addContact(crossContact(layout: layout, positions: positions, first: first, second: second), to: &total)
+             }
+         }

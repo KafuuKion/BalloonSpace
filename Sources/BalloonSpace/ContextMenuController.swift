@@ -241,6 +241,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     /// Q71：目标始终是右键点中的这一只，不能把多选集合的代表值写给其他球。
     /// 2.x局部充盈尚未接到产品内核，当前只保存逐球覆盖值。
     private func neckSoftnessMenu(for b: BalloonSnapshot?) -> NSMenuItem {
+        let timingAvailable = ProcessInfo.processInfo.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument)
         let sub = NSMenu()
         sub.autoenablesItems = false
         let row = NSMenuItem(title: L("颈部柔软度"), action: nil, keyEquivalent: "")
@@ -252,14 +253,14 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         slider.maxValue = 100
         slider.doubleValue = b?.neckSoftnessOverride ?? b?.neckSoftnessDefault ?? 50
         slider.isContinuous = false
-        slider.isEnabled = b != nil
+        slider.isEnabled = timingAvailable && b != nil
         slider.tag = b?.id ?? 0
         slider.target = self
         slider.action = #selector(neckSoftnessSliderChanged(_:))
         let field = NSTextField(frame: NSRect(x: 215, y: 5, width: 43, height: 22))
         field.alignment = .right
         field.stringValue = String(Int(slider.doubleValue.rounded()))
-        field.isEnabled = b != nil
+        field.isEnabled = timingAvailable && b != nil
         field.tag = b?.id ?? 0
         field.target = self
         field.action = #selector(neckSoftnessFieldChanged(_:))
@@ -268,11 +269,13 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         container.addSubview(field)
         row.view = container
         sub.addItem(row)
-        add(sub, L("使用默认值"), enabled: b?.neckSoftnessOverride != nil) { [weak self] in
+        add(sub, L("使用默认值"), enabled: timingAvailable && b != nil) { [weak self] in
             guard let id = b?.id else { return }
             self?.send([.setNeckSoftnessOverride(id: id, value: nil)])
         }
-        add(sub, L("物理效果将在2.0.0接入"), enabled: false) {}
+        if !timingAvailable {
+            add(sub, L("颈部充气时序暂不可调节，已有设置会保留"), enabled: false) {}
+        }
         return MenuStructure.submenuParent(L("颈部柔软度"), submenu: sub, enabled: b != nil)
     }
 

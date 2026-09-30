@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -993,6 +993,7 @@
+@@ -1721,6 +1721,7 @@
  /// copies share it and see the same pure function); not thread-safe. With capacity 0 every lookup builds a pattern that
  /// the caller releases.
  final class WorldPatternCache {
@@ -8,12 +8,12 @@
      /// Compared field by field in declaration order, so a differing DOF count or row count rejects an entry at once.
      struct Key: Equatable {
          let backend: SparseBackend
-@@ -1141,7 +1142,7 @@
-               configuration.frictionCreepSpeed > 0.0, configuration.frictionCreepSpeed.isFinite else {
-             throw WorldInputError.invalidFriction
+@@ -1975,7 +1976,7 @@
          }
+         guard configuration.layoutCacheCapacity >= 0 else { throw WorldInputError.invalidSegmentControl }
+         self.layoutCache = WorldLayoutCache(capacity: configuration.layoutCacheCapacity)
 -        self.patternCache = WorldPatternCache(capacity: configuration.patternCacheCapacity)
 +        self.patternCache = configuration.patternCacheCapacity == 16 ? WorldPatternCache.shared : WorldPatternCache(capacity: configuration.patternCacheCapacity)
-         self.bodies = bodies
-         self.pairAdmitted = Array(repeating: Array(repeating: true, count: configuration.obstacles.count + configuration.windows.count), count: bodies.count)
-         self.obstacleOffsets = configuration.obstacles.map { $0.offset(at: 0.0) }
+         self.islandWorkerCaches = configuration.islandParallelism > 1
+             ? (0..<configuration.islandParallelism).map { _ in
+                 WorldPatternCache(capacity: configuration.patternCacheCapacity)

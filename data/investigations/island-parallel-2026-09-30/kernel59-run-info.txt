@@ -1,0 +1,19 @@
+started_utc=2026-09-30T06:15:47Z
+commit=4ca579b211c50354042bbeaf14b154e9f1160454
+current_kernel_sha256=b1c66f78d51f046aaeac2afd5e3064a6f9b9056484621d1be6898bef95dc2705
+frozen_kernel_tests_sha256=2a108951adfba6bfbd2bb956ba3fcd8291bb005a22c6030468969d25992012da
+source_kernel=~/Documents/Dev/BalloonSpace/Sources/BalloonWorld2/Kernel.swift
+test_source=~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/KernelTests.swift
+portable_cholesky_source=~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/PortableSparseCholesky.swift
+initial_compile_attempt=failed-before-tests because default clang module cache path under ~/.cache/clang/ModuleCache was not permitted by sandbox
+successful_compile_started_utc=2026-09-30T06:16:12Z
+successful_compile_command=swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate -module-cache-path /private/tmp/balloonspace-kernel59-20260930/module-cache ~/Documents/Dev/BalloonSpace/Sources/BalloonWorld2/Kernel.swift ~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/PortableSparseCholesky.swift ~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/KernelTests.swift -o /private/tmp/balloonspace-kernel59-20260930/kernel59-tests
+compile_exit=0
+accelerate_command=BALLOON_SPARSE_BACKEND=accelerate VECLIB_MAXIMUM_THREADS=1 /private/tmp/balloonspace-kernel59-20260930/kernel59-tests
+accelerate_started_utc=2026-09-30T06:16:55Z
+accelerate_ended_utc=2026-09-30T06:16:57Z
+accelerate_exit=0
+portable_command=BALLOON_SPARSE_BACKEND=portable VECLIB_MAXIMUM_THREADS=1 /private/tmp/balloonspace-kernel59-20260930/kernel59-tests
+portable_started_utc=2026-09-30T06:16:57Z
+portable_ended_utc=2026-09-30T06:16:57Z
+portable_exit=0

@@ -20,6 +20,30 @@ final class WindowFrameInterpolationTests: XCTestCase {
         XCTAssertEqual(presented.windowLifecycleEvents, raw.windowLifecycleEvents)
     }
 
+    func testDockAllLayerFlagSurvivesIntermediateFramesAndMetadataChange() {
+        var interpolator = WindowFrameInterpolator()
+        let start = BoardRect(x: 0, y: 0, width: 0.04, height: 0.2)
+        let end = BoardRect(x: 0, y: 0, width: 0.06, height: 0.2)
+        let velocity = Vector2(x: 0.1, y: 0)
+        let first = ObstacleSnapshot(timestamp: 0, windows: [WindowObstacle(id: 20, frame: start, velocity: velocity, blocksAllBalloonLayers: true)])
+        XCTAssertTrue(interpolator.step(raw: first, dt: 1.0 / 60).windows[0].blocksAllBalloonLayers)
+        var next = ObstacleSnapshot(timestamp: 1.0 / 30, windows: [WindowObstacle(id: 20, frame: end, previousFrame: start, velocity: velocity, blocksAllBalloonLayers: true)])
+        let middle = interpolator.step(raw: next, dt: 1.0 / 60)
+        XCTAssertEqual(middle.windows.map(\.id), [20])
+        XCTAssertTrue(middle.windows[0].blocksAllBalloonLayers)
+        XCTAssertEqual(middle.windows[0].velocity, velocity)
+        XCTAssertEqual(middle.windows[0].previousFrame, start)
+        XCTAssertGreaterThan(middle.windows[0].frame.width, start.width)
+        XCTAssertLessThan(middle.windows[0].frame.width, end.width)
+        XCTAssertTrue(interpolator.step(raw: next, dt: 1.0 / 60).windows[0].blocksAllBalloonLayers)
+        next.windows[0].blocksAllBalloonLayers = false
+        let changed = interpolator.step(raw: next, dt: 1.0 / 60)
+        XCTAssertFalse(changed.windows[0].blocksAllBalloonLayers)
+        XCTAssertEqual(changed.windows[0].id, 20)
+        XCTAssertEqual(changed.windows[0].velocity, velocity)
+        XCTAssertEqual(changed.windows[0].frame, end)
+    }
+
     private let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
     private let physicsDt = 1.0 / 60.0
 

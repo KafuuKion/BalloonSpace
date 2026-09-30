@@ -85,10 +85,50 @@ final class PersistenceAndIPCTests: XCTestCase {
         connected.connections = [.init(kind: "rubberBandBalloon", indexA: 0, indexB: 0)]
         XCTAssertThrowsError(try WorldPersistence.restoredWorld2Scene(from: connected,
                                                                        assets: [asset], settings: settings))
-        var unmappedNeck = decoded
-        unmappedNeck.balloons[0].neckSoftnessOverride = 25
-        XCTAssertThrowsError(try WorldPersistence.restoredWorld2Scene(from: unmappedNeck,
-                                                                       assets: [asset], settings: settings))
+        var oldNeck = decoded
+        oldNeck.balloons[0].neckSoftnessOverride = 25
+        oldNeck.balloons[0].neckSoftnessDefault = 23
+        var second = oldNeck.balloons[0]
+        second.x += 1
+        second.neckSoftnessOverride = nil
+        second.neckSoftnessDefault = 41
+        oldNeck.balloons.append(second)
+        oldNeck.connections = [.init(kind: "rubberBandBalloon", indexA: 0, indexB: 1)]
+        let tuning = World2FixedScene.ConnectionTuning(stiffness: 1, dampingRatio: 0.9,
+                                                      activationLength: 0.001, bindDuration: 1,
+                                                      pinDampingRatio: 0.9)
+        settings.shapeNeckSoftnessDefault["round"] = 88
+        let neckRestored = try WorldPersistence.restoredWorld2Scene(from: oldNeck, assets: [asset],
+                                                                   settings: settings, connectionTuning: tuning)
+        let neckImages = try neckRestored.renderSnapshotBalloons()
+        XCTAssertEqual(neckImages.map(\.neckSoftnessDefault), [23, 41])
+        XCTAssertEqual(neckImages[0].neckSoftnessOverride, 25)
+        XCTAssertNil(neckImages[1].neckSoftnessOverride)
+        for body in neckRestored.snapshot().bodies {
+            XCTAssertEqual(body.totalMoles, after.totalMoles, accuracy: 1e-10)
+            XCTAssertEqual(body.gasComposition.map(\.speciesID), after.gasComposition.map(\.speciesID))
+            for (actual, expected) in zip(body.gasComposition, after.gasComposition) {
+                XCTAssertEqual(actual.moles, expected.moles, accuracy: 1e-10)
+            }
+        }
+        let neckSaved = try WorldPersistence.saved(from: neckRestored)
+        XCTAssertEqual(neckSaved.connections.map(\.kind), ["rubberBandBalloon"])
+        XCTAssertEqual(neckSaved.balloons.map(\.neckSoftnessDefault), [23, 41])
+        XCTAssertEqual(neckSaved.balloons[0].neckSoftnessOverride, 25)
+        let neckDecoded = try JSONDecoder().decode(WorldPersistence.SavedWorld.self, from: JSONEncoder().encode(neckSaved))
+        let neckAgain = try WorldPersistence.restoredWorld2Scene(from: neckDecoded, assets: [asset],
+                                                                settings: settings, connectionTuning: tuning)
+        XCTAssertEqual(try neckAgain.renderSnapshotBalloons().map(\.neckSoftnessDefault), [23, 41])
+        XCTAssertEqual(try neckAgain.renderSnapshotBalloons()[0].neckSoftnessOverride, 25)
+        XCTAssertEqual(try neckAgain.renderSnapshotConnections().connections.count, 1)
+        for invalid in [Double.nan, -Double.infinity, -1, 101] {
+            var invalidNeck = oldNeck
+            invalidNeck.balloons[0].neckSoftnessOverride = invalid
+            XCTAssertThrowsError(try WorldPersistence.restoredWorld2Scene(from: invalidNeck, assets: [asset], settings: settings, connectionTuning: tuning))
+            invalidNeck.balloons[0].neckSoftnessOverride = 25
+            invalidNeck.balloons[0].neckSoftnessDefault = invalid
+            XCTAssertThrowsError(try WorldPersistence.restoredWorld2Scene(from: invalidNeck, assets: [asset], settings: settings, connectionTuning: tuning))
+        }
     }
 
     func testWorld2ArchiveKeepsRemovalInProgressWithoutStoppingAuthority() throws {

@@ -4,6 +4,107 @@ import BalloonCore
 @testable import BalloonWorld2
 
 final class FixedSceneFrameTests: XCTestCase {
+    func testLegacyFrameDisplacementMetadataUpdatesWithoutChangingWorldFrames() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let baseline = try World2FixedScene(bodies: [.init(id: 1, asset: asset)], settings: settings)
+        let changed = try World2FixedScene(bodies: [.init(id: 1, asset: asset)], settings: settings)
+        for value in [0.001, 0.025, 0.15, 1.0] {
+            var metadata = settings
+            metadata.maxFrameDisplacement = value
+            let expected = try baseline.step(realElapsed: 1.0 / 240.0, commands: [.applySettings(settings)])
+            let actual = try changed.step(realElapsed: 1.0 / 240.0, commands: [.applySettings(metadata)])
+            XCTAssertEqual(actual, expected)
+            XCTAssertEqual(changed.settings.maxFrameDisplacement, value)
+            let persisted = try JSONDecoder().decode(PhysicsSettings.self, from: JSONEncoder().encode(changed.settings))
+            XCTAssertEqual(persisted.maxFrameDisplacement, value)
+        }
+        let before = changed.snapshot()
+        let retained = changed.settings
+        for invalid in [Double.nan, Double.infinity, -Double.infinity, -0.001, 0, 0.0005, 1.01] {
+            var metadata = settings
+            metadata.maxFrameDisplacement = invalid
+            XCTAssertThrowsError(try changed.step(realElapsed: 0, commands: [.openNozzle(id: 1), .applySettings(metadata)]))
+            XCTAssertEqual(changed.snapshot(), before)
+            XCTAssertEqual(changed.settings, retained)
+        }
+    }
+
+    func testNeckPreferencesKeepBirthDefaultAcrossSettingsRestoreAndResizeWithoutPhysicalMapping() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        settings.shapeNeckSoftnessDefault = ["round": 23]
+        let scene = try World2FixedScene(bodies: [.init(id: 1, asset: asset)], settings: settings)
+        let before = scene.snapshot().bodies[0]
+        let beforeRender = try scene.renderSnapshotBalloons()[0]
+        var changed = settings
+        changed.shapeNeckSoftnessDefault["round"] = 88
+        _ = try scene.step(realElapsed: 0, commands: [.applySettings(changed), .setNeckSoftnessOverride(id: 1, value: 28)])
+        let modified = try scene.renderSnapshotBalloons()[0]
+        XCTAssertEqual(modified.neckSoftnessDefault, 23)
+        XCTAssertEqual(modified.neckSoftnessOverride, 28)
+        XCTAssertEqual(modified.vertices, beforeRender.vertices)
+        XCTAssertEqual(modified.fillRatio, beforeRender.fillRatio)
+        XCTAssertEqual(scene.snapshot().bodies[0], before)
+        _ = try scene.step(realElapsed: 0, commands: [.setNeckSoftnessOverride(id: 1, value: nil),
+                                                     .addBalloon(shape: .round, color: .ice, count: 1)])
+        let born = try scene.renderSnapshotBalloons()
+        XCTAssertEqual(born.map(\.neckSoftnessDefault), [23, 88])
+        XCTAssertNil(born[0].neckSoftnessOverride)
+        _ = try scene.step(realElapsed: 0, commands: [
+            .restoreBalloon(shape: .round, color: .ice, position: Vector2(x: 2, y: 0),
+                            fill: 1, species: .air, tied: true, autoInflating: false, layer: .normal,
+                            neckSoftnessOverride: 17, neckSoftnessDefault: 41),
+            .setSizeMultiplier(id: 1, value: 1.5)
+        ])
+        let restored = try scene.renderSnapshotBalloons()
+        XCTAssertEqual(restored.map(\.neckSoftnessDefault), [23, 88, 41])
+        XCTAssertEqual(restored[2].neckSoftnessOverride, 17)
+        XCTAssertEqual(restored[0].sizeMultiplier, 1.5)
+        XCTAssertNil(restored[0].neckSoftnessOverride)
+        _ = try scene.step(realElapsed: 0, commands: [.setSizeMultiplier(id: 3, value: 1.25)])
+        let resizedRestore = try scene.renderSnapshotBalloons()[2]
+        XCTAssertEqual(resizedRestore.neckSoftnessDefault, 41)
+        XCTAssertEqual(resizedRestore.neckSoftnessOverride, 17)
+        let snapshot = scene.snapshot()
+        XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: [
+            .setNeckSoftnessOverride(id: 1, value: 10), .setNeckSoftnessOverride(id: 2, value: .nan)
+        ]))
+        XCTAssertEqual(scene.snapshot(), snapshot)
+        XCTAssertNil(try scene.renderSnapshotBalloons()[0].neckSoftnessOverride)
+    }
+
+    func testFiniteCursorInputsMatchUniformInflationFramesExactly() throws {
+        let asset = try roundAsset()
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        settings.allowOverInflation = true
+        settings.overInflationRecoverySlider = 0
+        settings.singleInflateVolume = 0.00001
+        settings.singleDeflateVolume = 0.00001
+        settings.autoInflateRate = 0.00001
+        let nozzle = try World2FixedScene(bodies: [.init(id: 1, asset: asset)], settings: settings)
+        let cursor = try World2FixedScene(bodies: [.init(id: 1, asset: asset)], settings: settings)
+        let point = Vector2(x: 0.3, y: -0.2)
+        let modes: [InflateMode] = [.once, .deflateOnce, .toStandard, .toMax, .toEmpty]
+        for mode in modes {
+            XCTAssertEqual(try nozzle.step(realElapsed: 1.0 / 240.0, commands: [.inflate(id: 1, mode: mode, cursor: nil)]),
+                           try cursor.step(realElapsed: 1.0 / 240.0, commands: [.inflate(id: 1, mode: mode, cursor: point)]))
+        }
+        for deflate in [false, true] {
+            XCTAssertEqual(try nozzle.step(realElapsed: 1.0 / 240.0, commands: [.inflateHoldBegin(id: 1, deflate: deflate, cursor: nil)]),
+                           try cursor.step(realElapsed: 1.0 / 240.0, commands: [.inflateHoldBegin(id: 1, deflate: deflate, cursor: point)]))
+            XCTAssertEqual(try nozzle.step(realElapsed: 1.0 / 240.0, commands: [.inflateHoldEnd]),
+                           try cursor.step(realElapsed: 1.0 / 240.0, commands: [.inflateHoldEnd]))
+        }
+        let before = cursor.snapshot()
+        XCTAssertThrowsError(try cursor.step(realElapsed: 0, commands: [.openNozzle(id: 1), .inflate(id: 1, mode: .once, cursor: Vector2(x: .nan, y: 0))]))
+        XCTAssertThrowsError(try cursor.step(realElapsed: 0, commands: [.inflateHoldBegin(id: 1, deflate: false, cursor: Vector2(x: 0, y: .infinity))]))
+        XCTAssertEqual(cursor.snapshot(), before)
+    }
+
     func testN4FrameDiagnosticsUseCommittedStepAndDefaultToZeroWithoutAWorldStep() throws {
         var settings = PhysicsSettings()
         settings.gravity = 0
@@ -650,7 +751,7 @@ final class FixedSceneFrameTests: XCTestCase {
             .inflate(id: 10, mode: .once, cursor: nil), .inflate(id: 999, mode: .once, cursor: nil)
         ]))
         XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: [
-            .openNozzle(id: 10), .inflate(id: 10, mode: .once, cursor: Vector2(x: 0, y: 0))
+            .openNozzle(id: 10), .inflate(id: 10, mode: .once, cursor: Vector2(x: .nan, y: 0))
         ]))
         XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: [.autoInflate(id: 999, on: true)]))
         XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: [.tieNozzle(id: 999)]))
@@ -723,7 +824,7 @@ final class FixedSceneFrameTests: XCTestCase {
             .inflateHoldBegin(id: 999, deflate: false, cursor: nil)
         ]))
         XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: [
-            .inflateHoldBegin(id: 10, deflate: true, cursor: Vector2(x: 0, y: 0))
+            .inflateHoldBegin(id: 10, deflate: true, cursor: Vector2(x: 0, y: .infinity))
         ]))
         XCTAssertThrowsError(try scene.step(realElapsed: 0, commands: [
             .removeBalloon(id: 20), .inflateHoldBegin(id: 20, deflate: false, cursor: nil)
@@ -945,8 +1046,8 @@ final class FixedSceneFrameTests: XCTestCase {
         XCTAssertEqual(placement.center.x, 0.835, accuracy: 1e-12)
         XCTAssertEqual(placement.center.y, 0.835, accuracy: 1e-12)
         var expectedRNG = RandomSource(seed: 42)
-        for _ in 0..<(64 * 2 + 1) { _ = expectedRNG.next() }
-        XCTAssertEqual(rng.state, expectedRNG.state, "64 random points and one grid phase were consumed")
+        for _ in 0..<(64 * 3 + 1) { _ = expectedRNG.next() }
+        XCTAssertEqual(rng.state, expectedRNG.state, "64 display selections, 64 random points and one grid phase were consumed")
     }
 
     func testN3RemovingBodySurvivesUntilOutsideEveryDisplay() throws {

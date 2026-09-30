@@ -1,0 +1,7 @@
+{
+  "preserved_at_utc": "2026-09-30T07:00:22.675651+00:00",
+  "source": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.0.0.app",
+  "destination": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.0.0-build1.app",
+  "binary_sha256": "cf658eed797995953928e9870f4aa9da79988fe874571c2095086fb4e8421d53",
+  "build_info": "revision=7385653\nbuilt_at=2026-09-30T03:04:38Z\nconfiguration=release\n"
+}

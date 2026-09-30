@@ -1,0 +1,20 @@
+{
+  "active_count": 341,
+  "failed": [
+    "RZ1",
+    "RZ2",
+    "RZ3",
+    "RZ4"
+  ],
+  "frozen_directory": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-red-layout-preflight-2247nhgm",
+  "source_sha256": {
+    "WorldTests.swift": "70e329d838e58f074b1791bd93cbe38ff885667634a90d0bc4f35066e6c8635a",
+    "P3RetreatController.swift": "b2592350d8a3349840748d4d5550e83fcf8f5a8048d114f3a766214c54dc34f8",
+    "P3GasMediumMath.swift": "bd34cb6ad6c221bf9746b020db4dcd120fc0895f9768e14f1cf339a3ede863ef",
+    "P3ContactMath.swift": "e442808608b01507cbd8c0a9324bb9ea962dddbd44aa6ac8cb418c9f62936709",
+    "World.swift": "dc5d555224be34731b2f2946988a23863167f6bf5e26460adbbad626e01064e7",
+    "Kernel.swift": "b4bd94806b55277c71bf46ad3eed3f89d3af8a5f97bcc2f261a904c07d004632",
+    "WorldGas.swift": "e5f270330e2d3a7e90a2e229f603ef829e2d9397bf39b3215f3315221b92027f"
+  },
+  "source_changed_during_check": []
+}

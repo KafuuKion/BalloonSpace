@@ -217,11 +217,17 @@ struct BalloonSettingsTab: View {
                     Text(L("鼠标位置")).tag(GasPlacement.cursor)
                     Text(L("均匀")).tag(GasPlacement.uniform)
                 }
+                .disabled(!ProcessInfo.processInfo.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument))
                 Picker(L("放气位置"), selection: $model.settings.deflatePlacement) {
                     Text(L("气嘴（凭空移除气体）")).tag(DeflatePlacement.nozzleRemove)
                     Text(L("气嘴（向外放气）")).tag(DeflatePlacement.nozzleVent)
                     Text(L("鼠标位置")).tag(DeflatePlacement.cursor)
                     Text(L("均匀")).tag(DeflatePlacement.uniform)
+                }
+                .disabled(!ProcessInfo.processInfo.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument))
+                if !ProcessInfo.processInfo.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument) {
+                    Text(L("当前均匀充放气；局部充放气暂不可用"))
+                        .font(.callout).foregroundStyle(.secondary)
                 }
                 Toggle(L("充气时自动打结"), isOn: $model.settings.autoTieOnInflate)
                 Toggle(L("显示水位"), isOn: $model.settings.liquidSurfaceVisible)
@@ -233,8 +239,10 @@ struct BalloonSettingsTab: View {
                     s.singleInflateVolumeML = d.singleInflateVolumeML
                     s.singleDeflateVolumeML = d.singleDeflateVolumeML
                     s.liquidSurfaceVisible = d.liquidSurfaceVisible
-                    s.inflatePlacement = d.inflatePlacement
-                    s.deflatePlacement = d.deflatePlacement
+                    if ProcessInfo.processInfo.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument) {
+                        s.inflatePlacement = d.inflatePlacement
+                        s.deflatePlacement = d.deflatePlacement
+                    }
                     s.autoTieOnInflate = d.autoTieOnInflate
                 }
             }
@@ -249,6 +257,11 @@ struct BalloonSettingsTab: View {
                     Text(L("均匀")).tag(GasPlacement.uniform)
                     Text(L("气嘴")).tag(GasPlacement.nozzle)
                 }
+                .disabled(!ProcessInfo.processInfo.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument))
+                if !ProcessInfo.processInfo.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument) {
+                    Text(L("当前均匀充放气；局部充放气暂不可用"))
+                        .font(.callout).foregroundStyle(.secondary)
+                }
                 SliderWithField(title: L("自动充气速率"), value: $model.settings.autoInflateRateML,
                                 range: 0.000001...5000, suffix: "mL/s")
                 SectionResetButton(model: model) { d, s in
@@ -256,7 +269,9 @@ struct BalloonSettingsTab: View {
                     s.skinLeakRateML = d.skinLeakRateML
                     s.nozzleLeakEnabled = d.nozzleLeakEnabled
                     s.nozzleLeakRateML = d.nozzleLeakRateML
-                    s.autoInflatePlacement = d.autoInflatePlacement
+                    if ProcessInfo.processInfo.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument) {
+                        s.autoInflatePlacement = d.autoInflatePlacement
+                    }
                     s.autoInflateRateML = d.autoInflateRateML
                 }
             }
@@ -272,10 +287,16 @@ struct BalloonSettingsTab: View {
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 SliderWithField(title: L("单帧位移上限"), value: $model.settings.maxFrameDisplacementMM,
-                                range: 1...1000, suffix: "mm")
-                Text(L("只在退避换层之后的那零点几秒内生效：那一下气球还带着压强，松开时会一帧跳出去很远。调大即放宽，调到最大等于关掉。"))
-                    .font(.callout).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                                range: 1...1000, suffix: "mm", enabled: ProcessInfo.processInfo.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument))
+                if ProcessInfo.processInfo.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument) {
+                    Text(L("只在退避换层之后的那零点几秒内生效：那一下气球还带着压强，松开时会一帧跳出去很远。调大即放宽，调到最大等于关掉。"))
+                        .font(.callout).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text(L("当前物理模型不使用单帧位移上限，已有设置会保留"))
+                        .font(.callout).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Toggle(L("允许向窗口后方退避"), isOn: $model.settings.retreatBehindEnabled)
                 SliderWithField(title: L("窗口后方退避概率"), value: $model.settings.retreatBehindProbability, range: 0...100,
                                 suffix: "%", enabled: model.settings.retreatBehindEnabled)
@@ -291,7 +312,9 @@ struct BalloonSettingsTab: View {
                     s.maxAreaDeficit = d.maxAreaDeficit
                     s.maxBalloonSqueeze = d.maxBalloonSqueeze
                     s.retreatCoverage = d.retreatCoverage
-                    s.maxFrameDisplacementMM = d.maxFrameDisplacementMM
+                    if ProcessInfo.processInfo.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument) {
+                        s.maxFrameDisplacementMM = d.maxFrameDisplacementMM
+                    }
                     s.retreatBehindEnabled = d.retreatBehindEnabled
                     s.retreatBehindProbability = d.retreatBehindProbability
                     s.retreatFrontEnabled = d.retreatFrontEnabled
@@ -348,6 +371,10 @@ struct BalloonSettingsTab: View {
                                 range: 0.25...4, suffix: L("倍"))
                 Text(L("乘在每个类型的尺寸倍率之上；「默认气球大小」只决定基准，不再逐球生效。"))
                     .font(.callout).foregroundStyle(.secondary)
+                if !ProcessInfo.processInfo.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument) {
+                    Text(L("颈部充气时序暂不可调节，已有设置会保留"))
+                        .font(.callout).foregroundStyle(.secondary)
+                }
                 ForEach(BalloonShape.allCases, id: \.self) { shape in
                     Toggle(isOn: Binding(
                         get: { model.settings.enabledShapes.contains(shape) },
@@ -376,13 +403,16 @@ struct BalloonSettingsTab: View {
                         set: { model.settings.shapeSizeScale[shape.rawValue] = $0 }), range: 0.25...4, suffix: L("倍"))
                     SliderWithField(title: L("　默认颈部柔软度"), value: Binding(
                         get: { model.settings.shapeNeckSoftnessDefault[shape.rawValue] ?? 50 },
-                        set: { model.settings.shapeNeckSoftnessDefault[shape.rawValue] = $0 }), range: 0...100)
+                        set: { model.settings.shapeNeckSoftnessDefault[shape.rawValue] = $0 }), range: 0...100, enabled: ProcessInfo.processInfo.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument))
                 }
                 SectionResetButton(model: model) { d, s in
                     s.globalSizeScale = d.globalSizeScale
                     s.enabledShapes = d.enabledShapes
                     s.shapeSizeScale = d.shapeSizeScale
-                    s.shapeNeckSoftnessDefault = d.shapeNeckSoftnessDefault
+                    // The unavailable timing control keeps its stored defaults when resetting visible controls.
+                    if ProcessInfo.processInfo.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument) {
+                        s.shapeNeckSoftnessDefault = d.shapeNeckSoftnessDefault
+                    }
                 }
             }
         }

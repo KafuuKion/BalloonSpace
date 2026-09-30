@@ -1,0 +1,9 @@
+{
+  "ok" : true,
+  "result" : {
+    "balloons" : 4,
+    "cpuPercent" : 44.910646308857508,
+    "gpuPercent" : 5.0813720408863317,
+    "physicsStepMilliseconds" : 2.4704999999999999
+  }
+}

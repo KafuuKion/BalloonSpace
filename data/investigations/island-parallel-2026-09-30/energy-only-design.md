@@ -1,0 +1,33 @@
+# 拒绝回溯候选的纯能量评价
+
+输入证据：startup-2026-09-30/profile-row-cache-600-summary.json及两份600帧CSV；启动初段sample与startup-sample-sustained.txt。后者lineSearch调用点出现422个样本，其直接完整assemble主分支372个样本。全部assemble调用点的inclusive样本合计由初段353变为后段581。这些是调用栈采样，不是回溯计数，不能据此说实际跑了53次。
+
+源码允许每个方向acceptedScale从1减半到Double.ulpOfOne，因此最多53个trial。摩擦预测方向失败后还有精确方向，单outer最多106个trial。用于处理浮点energy分辨率限制的摩擦收敛分支位于所有这些trial之后，原实现每个trial均完整装配梯度、K0行和接触低秩行。没有改变这项收敛判断或提前收敛，只省不参与接受判断的导数工作。
+
+World.solveIsland第一trial仍完整assemble，常见直接接受沿用该assembly。第一次拒绝后，后续trial调用内部energyOnly模式，接受谓词仍是原有限能量、严格下降或绑定残差下降谓词，acceptedScale减半规则及CCD/materialScale也原样保留。后续trial一旦接受，补做一次完整assemble用于carried，避免用不完整导数求下次Newton。convergedEnergy诊断原入口保持不变。原步数、摩擦位移判据、q、F1-F4和能量接受门未改。
+
+Kernel.makeGlobalEnergySystem共享全部原scalar energy表达式与遍历顺序，energyOnly只跳梯度累加、Jacobian数组、GlobalEnergyRow及低秩行构造。BoundaryIntegratedContact仍执行相同PE/PP有效边、分组、消去和signed barrier能量求和，省freeDOF矩阵与谱分解。World逐body能量合并及cross/window/ground/wall能量累加顺序原样，hand/connection/separation/retreat/friction较小项初版沿用原评价，避免扩大公式改写范围。Kernel的导数零数组及一些标量评价携带的导数仍存在，后续是否继续省需由profile判断。energyOnly返回的导数和counts不得作为求解器或诊断结果使用，唯一读取字段是system.energy。
+
+新增TrialEnergyOnlyTests：7种实际产品mesh的不同trial，full与energyOnly的Double.bitPattern精确相等；另覆盖实际接触、窗口、地面、墙、摩擦及抓取组合，要求full energy有限且相关contact/friction行非零，再比较能量bitPattern。没有以容差替代逐位相等。编译、测试、原337红控和10秒真实存档性能验收均由主执行者统一执行。
+
+本轮Kernel及World已经同步到data原型，check-world2-snapshot.sh的8源逐位一致。纯patch预检333/337可应用，失配R2、R38、R78、RC17均指向World.swift，未擅自更改它们的故障和登记门。每份原文见active-red-patch-preflight-energy-only.tsv，RZ1-RZ4仍是原无diff记录。源码完成不代表数值验收或性能收益已证实。
+
+持续期不能只验前120帧：4worker的600帧输入，前120帧墙钟p50为24.588208ms，最后120帧为80.655542ms；1worker分别31.248583ms和66.987917ms，均采用nearest-rank。本优化的后续收益须以同一10秒轨迹、完整600帧、线程与诊断配置一致的对照判定，不能把理论53次代价推为预期几倍加速。
+
+
+主执行者授权后，4份World补丁已按原故障语义重锚。R2只将普通crossContact方向的target改为源球环与目标球环合图，保留energyOnly参数，W6仍核验扣除单球自接触的独立能量与梯度oracle。R38只移除外部窗口装配的admitted条件，W35仍要求延迟期无externalRows且状态与无窗口逐位相等。RC17只移除球对admitted过滤，C2/C9仍核验延迟期接触排除及状态转换账本。R78保留第一trial完整装配到acceptedAssembly，并移除接受点的carried覆盖，下一outer仍错误复用第一试探点，W1/W47/W50原登记与判据不变；没有取消后续energy-only路径。登记TSV未修改。重锚前4份diff分别留档red-R2-before-energy-reanchor.diff、red-R38-before-energy-reanchor.diff、red-R78-before-energy-reanchor.diff、red-RC17-before-energy-reanchor.diff。
+
+重锚后active-red-patch-preflight-energy-only-reanchored.tsv记录337份存在diff的活动补丁全部dry-run可应用，失败0份；RZ1-RZ4沿用原4份无diff记录。baseline core的8个Swift源经swiftc -frontend -parse -swift-version 6通过，未生成二进制、未执行红控、未运行build/test。再次snapshot核验8源完全一致，git diff --check通过。语法解析与补丁可应用不替代类型检查、数值门或红控实际变红。主执行者开始统一Release构建，本代理冻结World/Kernel/Tests，后续失败先报告再解冻。
+
+
+## 内部全量试探参考路径及轨迹对照（未验收）
+
+只读复核确认此前7mesh静态试探能量测试不足以独立证明整个回溯轨迹与原实现一致。主执行者授权新增WorldConfiguration内部energyOnlyLineSearchTrials，默认true；false仅令每个trial调用完整assemble，使用同一solveIsland循环、同一scale/CCD/摩擦候选、同一接受谓词与carried更新，不公开产品配置或UI。内部lineSearchTrialObserver默认nil，只记录既有接受判断，观察结果不参与求解。首次候选仍完整；优化后晚接受点仍在positions/record/carried更新前完整装配。assemble不访问WorldPatternCache、不调用makeLayout/makeGlobalRowDOFs，未发现被省略导数计算会更新持久数值缓存。
+
+TrialEnergyOnlyTests新增53级真实round刚性位移梯子，从1逐半到Double.ulpOfOne，每级核验full/scalar能量bitPattern、无绑定行时原接受谓词，以及scalar评价后重新full装配与旧full所有字段相同。此梯子仅证明这些候选的数值相等，不声称实际Newton运行已经历53次全部拒绝。
+
+连续轨迹A/B用独立构造的两只实际产品round mesh，初始低点距地面1cm，相邻球表面间距0.1mm；真实重力落下，接触摩擦0.6，第24帧开始2mm正弦横向抓取。默认32帧，每帧4子步；BALLOON_TRIAL_TRAJECTORY=1扩为600帧10秒。这是专门的真实mesh准确性场景，未冒称既有4球存档输入。进程启动前需VECLIB_MAXIMUM_THREADS=1，否则明确skip。比较每帧WorldStepResult全部字段与每球ParticleState，Double按bitPattern，包括NaN载荷与signed zero；仅排除cpuSeconds/ledgerCPUSeconds观察时钟。逐trial序列亦比较，包括能量、步长、是否首次及接受结果。必须有真实line-search与groundRows，再输出实际lateAccepts/exhausted53次数。未命中分支仍属覆盖缺口，不能由梯子测试代替实际全拒绝/晚接受轨迹证据。
+
+新增内部观察行使R78上下文失配，已保存red-R78-before-trial-reference-reanchor.diff并仅重锚，仍保存第一trial错误carried、移除接受点覆盖，登记W1/W47/W50不变。active-red-patch-preflight-trial-reference-reanchored.tsv：337份存在diff的活动补丁全部可应用、0失败，RZ1-RZ4原4份无diff。git diff --check通过；未构建、未运行测试，完整轨迹尚未验收。其他代理随后负责静态交叉窄相前的保守扩框，最终全部镜像由主执行者统一同步。
+
+连续轨迹追加非空通过门：每帧A/B均要求failure=nil及成功stopReason，优化组time严格推进且bitPattern等于按实际提交segments.h顺序累加，最终successfulFrames必须等于请求帧数。因此两组全部失败相等不会构成通过。未放宽物理门，若fixture失败须由实际结果定位并只修合理初态。

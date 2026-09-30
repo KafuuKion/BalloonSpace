@@ -1,0 +1,11 @@
+{
+  "utc": "2026-09-30T05:40:52.950976+00:00",
+  "total_cpu_percent": 406.6,
+  "selected_project_and_display_processes": [
+    {
+      "pid": 180,
+      "cpu_percent": 47.1,
+      "process": "/System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer"
+    }
+  ]
+}

@@ -101,6 +101,8 @@ struct KinematicWindow {
     /// Layer the window blocks (1.x `WindowObstacle.layer`, `.normal` for an ordinary window): its pair with a body exists
     /// only while the body is in this layer (phase 3 design C.2).
     var layer: WorldLayer = .normal
+    /// Real Dock background blocks every live balloon layer; ordinary windows retain their layer filter.
+    var blocksAllBalloonLayers = false
 
     /// Maximum Hausdorff deviation of the circumscribed polygon from the true rounded rectangle (m).
     static let geometryTolerance = 0.25 * SelfContactBarrier.activationDistance
@@ -323,6 +325,19 @@ struct WorldBoundedCommitPolicy: Sendable {
     }
 }
 
+struct WorldBalloonSleepDiagnostic: Sendable, Equatable {
+    let body: Int
+    let blockedReasonMask: UInt64
+    let componentBlockedReasonMask: UInt64
+    let componentBodies: [Int]
+    let quietSeconds: Double
+    let maximumParticleSpeed: Double
+    let maximumDisplacementSpeed: Double
+    let converged: Bool
+    let pendingWakeApplied: Bool
+    let sleeping: Bool
+}
+
 struct WorldConfiguration {
     /// Boundary drag pass-down (docs/handoff/v2-boundary-drag-design-2026-09-24.md section 11 batch 3 and addendum A.1):
     /// set on every body's Kernel at construction; nil keeps the Kernels' own parameters. The default is the BFD with the
@@ -396,9 +411,21 @@ struct WorldConfiguration {
     /// Island K0 patterns and symbolic analyses kept by the World (`WorldPatternCache`); 0 rebuilds them for every island
     /// solve (the pre-cache path, kept for the bitwise comparison).
     var patternCacheCapacity: Int = 16
+    /// Pure derived topology; zero preserves the uncached layout reference path.
+    var layoutCacheCapacity: Int = 16
+    /// Maximum simultaneous independent island solves (1...8). One keeps the serial reference path.
+    /// Actual workers are also bounded by active CPUs and pending islands; a connected island remains one solve.
+    var islandParallelism: Int = 1
+    /// Q65 product bridge enables this explicitly; off preserves the historical math/reference path.
+    var balloonSleepEnabled = false
+    var balloonSleepAfterSeconds = 3.0
     /// The Newton system of an outer iteration after an accepted line-search step is the full assembly of the accepted
     /// trial (the same pure function of the same positions); false assembles it again (kept for the bitwise comparison).
     var reuseAcceptedAssembly: Bool = true
+    /// Internal differential reference: false evaluates every backtracking trial with full derivative assembly.
+    var energyOnlyLineSearchTrials: Bool = true
+    /// Test-only observation; nil in product configurations and never consulted by an acceptance predicate.
+    var lineSearchTrialObserver: (@Sendable (WorldLineSearchTrial) -> Void)? = nil
     /// Phase 3 A smooth-Coulomb friction coefficients (design A.2): body-body contacts use `balloonFriction`, body-window,
     /// body-polyline and body-ground contacts use `windowFriction` (the 1.x ground shares the window slider). 0 builds no
     /// friction frame, so the World is bitwise the phase 2 / P3-0 World (gate F5). `FrictionCoefficient.mu(slider:)` maps
@@ -1179,6 +1206,18 @@ enum WorldConnectionMath {
     }
 }
 
+/// Internal differential-test trace of the unmodified line-search decision.
+struct WorldLineSearchTrial: Sendable {
+    let island: Int
+    let outer: Int
+    let candidate: Int
+    let first: Bool
+    let scale: Double
+    let energyBefore: Double
+    let trialEnergy: Double
+    let accepted: Bool
+}
+
 struct WorldOuterDiagnostic {
     var island: Int
     var outerIteration: Int
@@ -1239,6 +1278,11 @@ struct WorldFailedPiece {
 }
 
 struct WorldSegmentDiagnostic {
+    /// Policy-held geometry, distinct from failed/frozen islands and from executed Newton solves.
+    var sleepingIslands: [[Int]] = []
+    var sleepEnteredBodies: [Int] = []
+    var sleepWokenBodies: [Int] = []
+    var sleepKineticLoss = 0.0
     var time: Double
     var h: Double
     var stopReason: WorldStopReason
@@ -1775,11 +1819,78 @@ final class WorldPatternCache {
     }
 }
 
+/// Exact topology-derived layout cache. Transaction copies share it; no numerical state is stored.
+/// Keys strongly retain reference tokens to prevent address reuse, and a lock protects worker access.
+final class WorldLayoutCache {
+    struct BodyKey: Equatable {
+        let referenceIdentity: AnyObject
+        let particleCount: Int
+        let freeParticles: [Bool]
+        let grabVertex: Int?
+        let materialRelaxationActive: Bool
+        let needsDragCoupling: Bool
+        let boundaryVertices: [Int]
+        let boundaryWeightBits: [UInt64]
+        let excludedEdges: Set<Int>?
+        let knotEdges: Set<Int>?
+        let admitted: [Bool]
+        static func == (a: Self, b: Self) -> Bool {
+            a.referenceIdentity === b.referenceIdentity && a.particleCount == b.particleCount
+                && a.freeParticles == b.freeParticles && a.grabVertex == b.grabVertex
+                && a.materialRelaxationActive == b.materialRelaxationActive
+                && a.needsDragCoupling == b.needsDragCoupling && a.boundaryVertices == b.boundaryVertices
+                && a.boundaryWeightBits == b.boundaryWeightBits && a.excludedEdges == b.excludedEdges
+                && a.knotEdges == b.knotEdges && a.admitted == b.admitted
+        }
+    }
+    struct ExternalKey: Equatable {
+        let nodeCount: Int
+        let corners: [Int]
+        let isWindow: Bool
+    }
+    struct Key: Equatable {
+        let bodyIndices: [Int]
+        let bodies: [BodyKey]
+        let external: [ExternalKey]
+        let areaCoupling: GlobalMaterialAreaCoupling
+        let shapeEnergy: GlobalMaterialShapeEnergy
+    }
+    let capacity: Int
+    private let lock = NSLock()
+    private var entries: [(key: Key, layout: IslandLayout)] = []
+    private var hitCount = 0
+    private var missCount = 0
+    init(capacity: Int) { precondition(capacity >= 0); self.capacity = capacity }
+    var readings: (hits: Int, misses: Int, count: Int) {
+        lock.lock(); defer { lock.unlock() }
+        return (hitCount, missCount, entries.count)
+    }
+    func layout(for key: Key, build: () -> IslandLayout) -> IslandLayout {
+        lock.lock(); defer { lock.unlock() }
+        if capacity > 0, let index = entries.firstIndex(where: { $0.key == key }) {
+            hitCount += 1
+            return entries[index].layout
+        }
+        missCount += 1
+        let layout = build()
+        if capacity > 0 {
+            if entries.count == capacity { entries.removeFirst() }
+            entries.append((key, layout))
+        }
+        return layout
+    }
+}
+
 struct World {
     private(set) var bodies: [WorldBody]
     private(set) var configuration: WorldConfiguration
     /// Host performance-alarm state. It affects the Newton stop only when the Q65 option is enabled.
     private(set) var isOverloaded: Bool = false
+    private(set) var sleepingBodies: [Bool] = []
+    private(set) var balloonSleepDiagnostics: [WorldBalloonSleepDiagnostic] = []
+    private(set) var sleepQuietSeconds: [Double] = []
+    private var pendingSleepWake = false
+    private var sleepGravity: Vec2?
     let quadratures: [KinematicQuadrature]
     private(set) var time: Double = 0.0
     /// Committed external-geometry clock and translations W(obstacleTime); written only together with the body state.
@@ -1862,6 +1973,11 @@ struct World {
     private(set) var pieceHolds: [WorldRetreatHoldTerm] = []
     /// Derived solver data only (see `WorldPatternCache`), never part of the committed state.
     let patternCache: WorldPatternCache
+    private let layoutCache: WorldLayoutCache
+    var layoutCacheReadings: (hits: Int, misses: Int, count: Int) { layoutCache.readings }
+    /// Each lane exclusively owns its mutable sparse factorization cache. World value copies share these derived
+    /// caches, but World advancement remains confined to the owning physics thread and the synchronous join.
+    private let islandWorkerCaches: [WorldPatternCache]
 
     /// `layers` (default all `.normal`) is the committed layer of every body; the initial state is checked strictly only for
     /// the pairs whose filter holds (a restored state may overlap a body of another layer).
@@ -1890,6 +2006,7 @@ struct World {
                   abs(plane.normal.lengthSquared - 1.0) <= 1e-12 else { throw WorldInputError.invalidWallPlane(index: index) }
         }
         guard configuration.maxSplitDepth >= 0, configuration.seedRoundBudget > 0, configuration.patternCacheCapacity >= 0,
+              (1...8).contains(configuration.islandParallelism),
               configuration.outerIterationBudget > 0, configuration.outerIterationCap >= configuration.outerIterationBudget,
               configuration.productRecoveryThreshold > 0,
               configuration.productBoundedCommit?.isValid ?? true else {
@@ -1900,8 +2017,20 @@ struct World {
               configuration.frictionCreepSpeed > 0.0, configuration.frictionCreepSpeed.isFinite else {
             throw WorldInputError.invalidFriction
         }
+        guard configuration.layoutCacheCapacity >= 0 else { throw WorldInputError.invalidSegmentControl }
+        guard configuration.balloonSleepAfterSeconds.isFinite,
+              (0.5...60.0).contains(configuration.balloonSleepAfterSeconds) else {
+            throw WorldInputError.invalidSegmentControl
+        }
+        self.layoutCache = WorldLayoutCache(capacity: configuration.layoutCacheCapacity)
         self.patternCache = WorldPatternCache(capacity: configuration.patternCacheCapacity)
+        self.islandWorkerCaches = configuration.islandParallelism > 1
+            ? (0..<configuration.islandParallelism).map { _ in
+                WorldPatternCache(capacity: configuration.patternCacheCapacity)
+            } : []
         self.bodies = bodies
+        self.sleepingBodies = Array(repeating: false, count: bodies.count)
+        self.sleepQuietSeconds = Array(repeating: 0.0, count: bodies.count)
         #if BALLOON_PRODUCT_LOCAL_FILL
         self.localFills = Array(repeating: nil, count: bodies.count)
         #endif
@@ -2056,6 +2185,11 @@ struct World {
             nextPlanes.append(selected)
             nextAdmissions.append(admitted)
         }
+        if configuration.balloonSleepEnabled,
+           wallPlanes.map({ $0.map { [$0.normal.x, $0.normal.y, $0.offset] } })
+            != nextPlanes.map({ $0.map { [$0.normal.x, $0.normal.y, $0.offset] } }) {
+            requestSleepWake()
+        }
         wallPlanes = nextPlanes
         pairFilter.wallAdmitted = nextAdmissions
         pairFilter.transitions.append(contentsOf: pendingWallTransitions[transitionStart...])
@@ -2070,6 +2204,10 @@ struct World {
         let body = try Self.makeBody(kernel, index: index, configuration: configuration, weightRatio: weightRatio)
         discardPendingRetreatFrame()
         bodies.append(body)
+        sleepingBodies.append(false)
+        balloonSleepDiagnostics = []
+        sleepQuietSeconds.append(0.0)
+        requestSleepWake()
         #if BALLOON_PRODUCT_LOCAL_FILL
         localFills.append(nil)
         #endif
@@ -2127,6 +2265,9 @@ struct World {
         disconnect([body], kinds: .all)
         connections.removeBody(at: body)
         bodies.remove(at: body)
+        sleepingBodies.remove(at: body)
+        balloonSleepDiagnostics = []
+        sleepQuietSeconds.remove(at: body)
         #if BALLOON_PRODUCT_LOCAL_FILL
         localFills.remove(at: body)
         #endif
@@ -2196,6 +2337,7 @@ struct World {
         retreat.events = []
         retreat.lastReadings = []
         recomputePendingInsertedWindowSeparation()
+        requestSleepWake()
     }
 
     /// Q73 physical resize at a committed boundary. The facade builds a new reference Kernel with the same topology and
@@ -2295,6 +2437,7 @@ struct World {
         pairFilter.transitions = []
         retreat.lastReadings = []
         recomputePendingInsertedWindowSeparation()
+        requestSleepWake()
     }
 
     private mutating func recomputePendingInsertedWindowSeparation() {
@@ -2318,6 +2461,7 @@ struct World {
         precondition(amount.isFinite, "fill must be finite")
         precondition(gas.cell(body) == nil, "a gas body takes gas commands, not fill levels")
         if inputs.holdMode { bodies[body].kernel.setFill(amount) } else { inputs.commandFill(amount, body: body) }
+        requestSleepWake()
     }
 
     /// A setting command starts its slope at the committed input time. Capture the last committed shape before changing
@@ -2331,6 +2475,7 @@ struct World {
         let ratio = target < P3SoftnessResponse.freezeThreshold
             ? softness[body].responseRatio : P3SoftnessResponse.responseTensionRatio(target)
         inputs.commandSoftness(target, body: body, at: inputTime, duration: gas.settings.effectiveTransitionDuration, responseRatio: ratio)
+        requestSleepWake()
     }
 
     private mutating func captureSoftnessSnapshot(body: Int) {
@@ -2416,6 +2561,7 @@ struct World {
     /// grab is laid out over the next frame (at once in hold mode).
     mutating func setGrab(_ value: GrabConstraint?, body: Int) {
         bodies[body].kernel.setGrab(inputs.commandGrab(value, current: bodies[body].kernel.grab, body: body, at: inputTime))
+        requestSleepWake()
     }
 
     // MARK: External geometry frames
@@ -2652,6 +2798,7 @@ struct World {
 
     static func ringSetsIntersect(_ first: [Ring], _ firstPositions: [Vec2], _ second: [Ring], _ secondPositions: [Vec2],
                                   edgePairAllowed: ((Int, Int) -> Bool)? = nil) -> Bool {
+        if !P3StaticBoundaryBounds.ringsMayIntersect(first, firstPositions, second, secondPositions) { return false }
         var firstOffset = 0
         for ringA in first {
             for i in ringA.indices.indices {
@@ -2677,6 +2824,34 @@ struct World {
 
     /// Island index space for `bodyIndices` and the external node counts of `external` (default: committed frames).
     func makeLayout(bodyIndices: [Int], external: [ExternalFrame]? = nil) -> IslandLayout {
+        let frames = external ?? committedExternal
+        if layoutCache.capacity == 0 { return makeLayoutUncached(bodyIndices: bodyIndices, external: frames) }
+        let key = makeLayoutCacheKey(bodyIndices: bodyIndices, external: frames)
+        return layoutCache.layout(for: key) { makeLayoutUncached(bodyIndices: bodyIndices, external: frames) }
+    }
+
+    /// Every input used by makeLayoutUncached, excluding geometry values that the layout never reads.
+    func makeLayoutCacheKey(bodyIndices: [Int], external frames: [ExternalFrame]) -> WorldLayoutCache.Key {
+        return WorldLayoutCache.Key(bodyIndices: bodyIndices, bodies: bodyIndices.map { body in
+            let kernel = bodies[body].kernel
+            return WorldLayoutCache.BodyKey(referenceIdentity: kernel.immutableReferenceIdentity,
+                particleCount: kernel.state.positions.count,
+                freeParticles: kernel.state.positions.indices.map { kernel.state.inverseMasses[$0] > 0.0 },
+                grabVertex: kernel.grab?.vertex,
+                materialRelaxationActive: kernel.parameters.materialRelaxationTime > 0.0,
+                needsDragCoupling: kernel.needsDragCoupling,
+                boundaryVertices: bodies[body].boundaryVertices,
+                boundaryWeightBits: bodies[body].boundaryVertices.map { bodies[body].boundaryWeights[$0].bitPattern },
+                excludedEdges: nozzleExclusions[body]?.edges, knotEdges: nozzleExclusions[body]?.knotEdges,
+                admitted: frames.indices.map { pairAdmitted[body][$0] })
+        }, external: frames.map {
+            WorldLayoutCache.ExternalKey(nodeCount: $0.nodes.count, corners: $0.corners, isWindow: $0.window != nil)
+        }, areaCoupling: configuration.areaCoupling, shapeEnergy: configuration.shapeEnergy)
+
+    }
+
+    /// Original topology construction, retained verbatim for exact differential validation.
+    func makeLayoutUncached(bodyIndices: [Int], external: [ExternalFrame]? = nil) -> IslandLayout {
         let external = external ?? committedExternal
         var particleOffsets: [Int] = []
         var particleCounts: [Int] = []
@@ -2828,7 +3003,7 @@ struct World {
     /// edges grown by h; other sources have no active target edge, so the restriction does not change any value.
     static func sourceContact(
         positions: [Vec2], sources: [Int], weights: [Double], mu: Double,
-        target: BoundaryIntegratedContact.TargetGraph, dofByParticle: [Int], dofCount: Int
+        target: BoundaryIntegratedContact.TargetGraph, dofByParticle: [Int], dofCount: Int, energyOnly: Bool = false
     ) -> BoundaryIntegratedContribution? {
         let h = SelfContactBarrier.activationDistance
         let box = bounds(target.edges.flatMap { [$0.a, $0.b] }, positions: positions)
@@ -2843,7 +3018,7 @@ struct World {
         if selected.isEmpty { return nil }
         return BoundaryIntegratedContact.evaluate(
             positions: positions, sources: selected, kappas: kappas, target: target,
-            dofByParticle: dofByParticle, dofCount: dofCount
+            dofByParticle: dofByParticle, dofCount: dofCount, energyOnly: energyOnly
         )
     }
 
@@ -2858,18 +3033,18 @@ struct World {
     }
 
     /// E_AB = mu_AB*(I(A->B)+I(B->A))/(2h) for island bodies `first` and `second`.
-    func crossContact(layout: IslandLayout, positions: [Vec2], first: Int, second: Int) -> BoundaryIntegratedContribution {
+    func crossContact(layout: IslandLayout, positions: [Vec2], first: Int, second: Int, energyOnly: Bool = false) -> BoundaryIntegratedContribution {
         let mu = Self.pairShearModulus(bodies[layout.bodyIndices[first]].effectiveShearModulusMu2D, bodies[layout.bodyIndices[second]].effectiveShearModulusMu2D)
         var total = BoundaryIntegratedContribution(
-            energy: 0.0, gradient: Array(repeating: 0.0, count: layout.dofCount),
-            baseGradient: Array(repeating: 0.0, count: layout.dofCount), rows: []
+            energy: 0.0, gradient: Array(repeating: 0.0, count: energyOnly ? 0 : layout.dofCount),
+            baseGradient: Array(repeating: 0.0, count: energyOnly ? 0 : layout.dofCount), rows: []
         )
         func addDirection(_ source: Int, _ target: Int) {
             let sourceBody = layout.bodyIndices[source], targetBody = layout.bodyIndices[target]
             if !sharedNozzlePair(sourceBody, targetBody) {
                 Self.accumulate(Self.sourceContact(
                     positions: positions, sources: layout.bodySources[source], weights: layout.bodySourceWeights[source], mu: mu,
-                    target: layout.bodyTargets[target], dofByParticle: layout.dofByParticle, dofCount: layout.dofCount
+                    target: layout.bodyTargets[target], dofByParticle: layout.dofByParticle, dofCount: layout.dofCount, energyOnly: energyOnly
                 ), into: &total)
                 return
             }
@@ -2901,7 +3076,7 @@ struct World {
             }
             Self.accumulate(Self.sourceContact(
                 positions: positions, sources: regular, weights: regularWeights, mu: mu,
-                target: layout.bodyTargets[target], dofByParticle: layout.dofByParticle, dofCount: layout.dofCount
+                target: layout.bodyTargets[target], dofByParticle: layout.dofByParticle, dofCount: layout.dofCount, energyOnly: energyOnly
             ), into: &total)
             Self.accumulate(Self.sourceContact(
                 positions: positions, sources: nozzle, weights: nozzleWeights, mu: mu,
@@ -2912,7 +3087,7 @@ struct World {
                             !excludedEdges.contains($0) || targetMask.knotEdges.contains($0)
                         }, particleCount: layout.particleCount)
                     : reduced,
-                dofByParticle: layout.dofByParticle, dofCount: layout.dofCount
+                dofByParticle: layout.dofByParticle, dofCount: layout.dofCount, energyOnly: energyOnly
             ), into: &total)
             if configuration.sharedNozzleContainment == .knotProtectedCap {
                 let withoutTargetKnot = BoundaryIntegratedContact.TargetGraph(
@@ -2922,7 +3097,7 @@ struct World {
                 )
                 Self.accumulate(Self.sourceContact(
                     positions: positions, sources: knot, weights: knotWeights, mu: mu,
-                    target: withoutTargetKnot, dofByParticle: layout.dofByParticle, dofCount: layout.dofCount
+                    target: withoutTargetKnot, dofByParticle: layout.dofByParticle, dofCount: layout.dofCount, energyOnly: energyOnly
                 ), into: &total)
             }
         }
@@ -2994,31 +3169,31 @@ struct World {
     /// arc-length weights (frozen for the segment). For a window only the SDF candidates enter; W33 checks the result
     /// equals the full evaluation.
     func externalParts(
-        layout: IslandLayout, positions: [Vec2], body: Int, obstacle: Int, frame: ExternalFrame, dofByParticle: [Int], dofCount: Int
+        layout: IslandLayout, positions: [Vec2], body: Int, obstacle: Int, frame: ExternalFrame, dofByParticle: [Int], dofCount: Int, energyOnly: Bool = false
     ) -> [BoundaryIntegratedContribution?] {
         guard let sides = externalSides(layout: layout, positions: positions, body: body, obstacle: obstacle, frame: frame) else { return [] }
         let mu = bodies[layout.bodyIndices[body]].effectiveShearModulusMu2D
         return [
             sides.externalTarget.edges.isEmpty ? nil : Self.sourceContact(
                 positions: positions, sources: sides.sources, weights: sides.weights, mu: mu,
-                target: sides.externalTarget, dofByParticle: dofByParticle, dofCount: dofCount
+                target: sides.externalTarget, dofByParticle: dofByParticle, dofCount: dofCount, energyOnly: energyOnly
             ),
             sides.target.edges.isEmpty ? nil : Self.sourceContact(
                 positions: positions, sources: layout.obstacleSources[obstacle], weights: frame.weights, mu: mu,
-                target: sides.target, dofByParticle: dofByParticle, dofCount: dofCount
+                target: sides.target, dofByParticle: dofByParticle, dofCount: dofCount, energyOnly: energyOnly
             ),
         ]
     }
 
     /// E_AW = mu_A*(I(A->W)+I(W->A))/(2h) of island body `body` and external geometry `obstacle` of `external` (default:
     /// committed frames).
-    func externalContact(layout: IslandLayout, positions: [Vec2], body: Int, obstacle: Int, external: [ExternalFrame]? = nil) -> BoundaryIntegratedContribution {
+    func externalContact(layout: IslandLayout, positions: [Vec2], body: Int, obstacle: Int, external: [ExternalFrame]? = nil, energyOnly: Bool = false) -> BoundaryIntegratedContribution {
         var total = BoundaryIntegratedContribution(
-            energy: 0.0, gradient: Array(repeating: 0.0, count: layout.dofCount),
-            baseGradient: Array(repeating: 0.0, count: layout.dofCount), rows: []
+            energy: 0.0, gradient: Array(repeating: 0.0, count: energyOnly ? 0 : layout.dofCount),
+            baseGradient: Array(repeating: 0.0, count: energyOnly ? 0 : layout.dofCount), rows: []
         )
         let frame = (external ?? committedExternal)[obstacle]
-        for part in externalParts(layout: layout, positions: positions, body: body, obstacle: obstacle, frame: frame, dofByParticle: layout.dofByParticle, dofCount: layout.dofCount) {
+        for part in externalParts(layout: layout, positions: positions, body: body, obstacle: obstacle, frame: frame, dofByParticle: layout.dofByParticle, dofCount: layout.dofCount, energyOnly: energyOnly) {
             Self.accumulate(part, into: &total)
         }
         return total
@@ -3026,7 +3201,7 @@ struct World {
 
     /// E_ground = mu_A/h*Sum_i w_i b(g_i) over boundary points with exact signed height g_i < h; no PP term. Each active
     /// free point gives one rank-one y row (Schur side, not K0), so the gradient is carried by the row, not baseGradient.
-    func groundContact(layout: IslandLayout, positions: [Vec2], body: Int, ground: Ground) -> (energy: Double, gradient: [Int: Double], rows: [GlobalLowRankRow]) {
+    func groundContact(layout: IslandLayout, positions: [Vec2], body: Int, ground: Ground, energyOnly: Bool = false) -> (energy: Double, gradient: [Int: Double], rows: [GlobalLowRankRow]) {
         let h = SelfContactBarrier.activationDistance
         let mu = bodies[layout.bodyIndices[body]].effectiveShearModulusMu2D
         var energy = 0.0
@@ -3038,6 +3213,7 @@ struct World {
             guard gap > 0.0 else { return (.infinity, gradient, rows) }
             let barrier = SelfContactBarrier.evaluate(distance: gap, stiffnessKappa: mu * layout.bodySourceWeights[body][local] / h)
             energy += barrier.energy
+            if energyOnly { continue }
             let base = layout.dofByParticle[q]
             if base < 0 { continue }
             gradient[base + 1, default: 0.0] += barrier.firstDerivative
@@ -3052,7 +3228,7 @@ struct World {
 
     /// The ground barrier extended to an inward unit normal. Wall scheduling, per-display ownership and filtering are
     /// separate N3 steps; this pure row is the mathematical base for side walls and ceilings.
-    func halfPlaneContact(layout: IslandLayout, positions: [Vec2], body: Int, plane: WorldHalfPlane) -> (energy: Double, gradient: [Int: Double], rows: [GlobalLowRankRow]) {
+    func halfPlaneContact(layout: IslandLayout, positions: [Vec2], body: Int, plane: WorldHalfPlane, energyOnly: Bool = false) -> (energy: Double, gradient: [Int: Double], rows: [GlobalLowRankRow]) {
         let h = SelfContactBarrier.activationDistance
         let mu = bodies[layout.bodyIndices[body]].effectiveShearModulusMu2D
         var energy = 0.0
@@ -3064,6 +3240,7 @@ struct World {
             guard gap > 0.0 else { return (.infinity, gradient, rows) }
             let barrier = SelfContactBarrier.evaluate(distance: gap, stiffnessKappa: mu * layout.bodySourceWeights[body][local] / h)
             energy += barrier.energy
+            if energyOnly { continue }
             let base = layout.dofByParticle[q]
             if base < 0 { continue }
             var jacobian: [GlobalEnergyJacobianEntry] = []
@@ -3086,8 +3263,9 @@ struct World {
             && first.upper.y + margin >= second.lower.y && second.upper.y + margin >= first.lower.y
     }
 
-    private static func addContact(_ contribution: BoundaryIntegratedContribution, to system: inout GlobalEnergySystem) -> Int {
+    private static func addContact(_ contribution: BoundaryIntegratedContribution, to system: inout GlobalEnergySystem, energyOnly: Bool = false) -> Int {
         system.energy += contribution.energy
+        if energyOnly { return 0 }
         for dof in system.gradient.indices {
             system.gradient[dof] += contribution.gradient[dof]
             system.baseGradient[dof] += contribution.baseGradient[dof]
@@ -3106,10 +3284,12 @@ struct World {
     /// cross-body, external and ground rows, all in one K0 + Schur system.
     /// `includeDrag: false` leaves out the decision 270, BFD and D_w terms (they store no energy): the conservative
     /// assemblies of the ledger (design 5.4), where the segment start equals the evaluated state.
+    /// energyOnly preserves every scalar energy operation and loop order, but skips unused derivative rows.
+    /// Counts and derivative fields of that internal trial evaluation are not solver or diagnostic results.
     func assemble(
         layout: IslandLayout, positions: [Vec2], substepStart: [[Vec2]], inertialTarget: [[Vec2]], h: Double,
         external: [ExternalFrame]? = nil, friction: [FrictionRow] = [], includeDrag: Bool = true,
-        connectionTargetTime: Double? = nil
+        connectionTargetTime: Double? = nil, energyOnly: Bool = false
     ) -> (system: GlobalEnergySystem, counts: WorldContactCounts) {
         let external = external ?? committedExternal
         var counts = WorldContactCounts()
@@ -3128,7 +3308,7 @@ struct World {
                 selfContact: configuration.selfContact,
                 selfContactKappas: nil,
                 shapeEnergy: configuration.shapeEnergy,
-                includeDrag: includeDrag
+                includeDrag: includeDrag, energyOnly: energyOnly
             )
             counts.selfRows += part.lowRankRows.count - areaRows - part.rigidRotationRows
             guard var merged = system else {
@@ -3136,6 +3316,7 @@ struct World {
                 continue
             }
             merged.energy += part.energy
+            if energyOnly { system = merged; continue }
             for dof in 0..<layout.dofCount {
                 merged.gradient[dof] += part.gradient[dof]
                 merged.baseGradient[dof] += part.baseGradient[dof]
@@ -3156,18 +3337,18 @@ struct World {
             for second in layout.bodyIndices.indices where second > first {
                 if !Self.boxesOverlap(boxes[first], boxes[second], margin: h0) { continue }
                 if !pairFilter.bodyAdmitted[layout.bodyIndices[first]][layout.bodyIndices[second]] { continue }
-                counts.crossRows += Self.addContact(crossContact(layout: layout, positions: positions, first: first, second: second), to: &total)
+                counts.crossRows += Self.addContact(crossContact(layout: layout, positions: positions, first: first, second: second, energyOnly: energyOnly), to: &total, energyOnly: energyOnly)
             }
         }
         for obstacle in external.indices {
             let box = Self.bounds(layout.obstacleSources[obstacle], positions: positions)
             for body in layout.bodyIndices.indices where layout.admitted[body][obstacle] && Self.boxesOverlap(boxes[body], box, margin: h0) {
-                counts.externalRows += Self.addContact(externalContact(layout: layout, positions: positions, body: body, obstacle: obstacle, external: external), to: &total)
+                counts.externalRows += Self.addContact(externalContact(layout: layout, positions: positions, body: body, obstacle: obstacle, external: external, energyOnly: energyOnly), to: &total, energyOnly: energyOnly)
             }
         }
         if let ground = configuration.ground {
             for body in layout.bodyIndices.indices where boxes[body].lower.y - ground.y < h0 && pairFilter.groundAdmitted[layout.bodyIndices[body]] {
-                let contact = groundContact(layout: layout, positions: positions, body: body, ground: ground)
+                let contact = groundContact(layout: layout, positions: positions, body: body, ground: ground, energyOnly: energyOnly)
                 total.energy += contact.energy
                 for (dof, value) in contact.gradient { total.gradient[dof] += value }
                 total.lowRankRows.append(contentsOf: contact.rows)
@@ -3176,7 +3357,7 @@ struct World {
         }
         for body in layout.bodyIndices.indices {
             for (wall, plane) in wallPlanes[layout.bodyIndices[body]].enumerated() where pairFilter.wallAdmitted[layout.bodyIndices[body]][wall] {
-                let contact = halfPlaneContact(layout: layout, positions: positions, body: body, plane: plane)
+                let contact = halfPlaneContact(layout: layout, positions: positions, body: body, plane: plane, energyOnly: energyOnly)
                 total.energy += contact.energy
                 for (dof, value) in contact.gradient { total.gradient[dof] += value }
                 total.lowRankRows.append(contentsOf: contact.rows)
@@ -3322,6 +3503,7 @@ struct World {
     // MARK: Island solve
 
     struct IslandResult {
+        var slept = false
         var positions: [[Vec2]]
         var stopReason: WorldStopReason
         var outer: [WorldOuterDiagnostic]
@@ -3340,7 +3522,7 @@ struct World {
     func solveIsland(
         layout: IslandLayout, islandIndex: Int, initialIterate: [[Vec2]],
         substepStart: [[Vec2]], inertialTarget: [[Vec2]], h: Double, external: [ExternalFrame]? = nil,
-        friction frictionFrames: [WorldFrictionFrame] = []
+        friction frictionFrames: [WorldFrictionFrame] = [], cache: WorldPatternCache? = nil
     ) -> IslandResult {
         let external = external ?? committedExternal
         let friction = islandFrictionRows(frictionFrames, layout: layout, h: h)
@@ -3374,7 +3556,7 @@ struct World {
             )
         }
         var outerDiagnostics: [WorldOuterDiagnostic] = []
-        guard let lookup = patternCache.pattern(
+        guard let lookup = (cache ?? patternCache).pattern(
             rowDOFs: layout.rowDOFs, dofCount: layout.dofCount, includeDragCoupling: layout.includeDragCoupling
         ) else { return finish(.factorizationFailed, outerDiagnostics) }
         var pattern = lookup.pattern
@@ -3500,17 +3682,27 @@ struct World {
                 var acceptedPositions: [Vec2]?
                 var acceptedEnergy = system.energy
                 var acceptedAssembly: (system: GlobalEnergySystem, counts: WorldContactCounts)?
+                var firstTrial = true
                 while acceptedScale >= Double.ulpOfOne {
                     let trial = zip(positions, displacements).map { $0 + $1 * acceptedScale }
-                    let trialAssembly = assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction)
-                    let trialEnergy = trialAssembly.system.energy
+                    // The common full-step acceptance keeps its already assembled Newton system. Rejected retries
+                    // need only the same ordered scalar energy; derivative rows cannot affect the acceptance test.
+                    let trialAssembly = (firstTrial || !configuration.energyOnlyLineSearchTrials) ? assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction) : nil
+                    let trialEnergy = trialAssembly?.system.energy ?? assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction, energyOnly: true).system.energy
+                    let wasFirstTrial = firstTrial
+                    firstTrial = false
                     let trialBindResidual = bindRows.isEmpty ? 0.0 : bindEqualities(layout: layout, positions: trial, at: time + h)
                         .reduce(0.0) { max($0, abs($1.residual)) }
-                    if trialEnergy.isFinite && (trialEnergy < system.energy
-                        || (bindResidual > 1e-12 && trialBindResidual < bindResidual * (1.0 - 0.25 * acceptedScale))) {
+                    let acceptsTrial = trialEnergy.isFinite && (trialEnergy < system.energy
+                        || (bindResidual > 1e-12 && trialBindResidual < bindResidual * (1.0 - 0.25 * acceptedScale)))
+                    configuration.lineSearchTrialObserver?(WorldLineSearchTrial(
+                        island: islandIndex, outer: outerIteration, candidate: candidate, first: wasFirstTrial,
+                        scale: acceptedScale, energyBefore: system.energy, trialEnergy: trialEnergy, accepted: acceptsTrial
+                    ))
+                    if acceptsTrial {
                         acceptedPositions = trial
                         acceptedEnergy = trialEnergy
-                        acceptedAssembly = trialAssembly
+                        acceptedAssembly = trialAssembly ?? assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction)
                         break
                     }
                     acceptedScale *= 0.5
@@ -3733,25 +3925,43 @@ struct World {
         // Every island solve in solve order; a solve whose group a merge replaces is marked superseded (design 4.1).
         var solves: [WorldIslandSolveRecord] = []
         while true {
-            for (index, group) in groups.enumerated() where solved[group] == nil {
-                let layout = makeLayout(bodyIndices: group, external: external)
-                let result: IslandResult
-                if !forcedFailureBodies.isDisjoint(with: group) {
-                    // Deterministic N4 gate injection: only tests pass this set. It exercises the same partial-result
-                    // and frozen-box path as a genuine failed island without depending on a particular Newton cap.
-                    result = IslandResult(positions: group.map { substepStart[$0] }, stopReason: .stalled,
-                                          outer: [], pathLower: [], pathUpper: [])
-                } else {
-                    result = solveIsland(
-                        layout: layout, islandIndex: index,
-                        initialIterate: group.map { initialIterate[$0] },
-                        substepStart: group.map { substepStart[$0] },
-                        inertialTarget: group.map { inertialTarget[$0] },
-                        h: h, external: external, friction: friction
-                    )
+            let pending = groups.enumerated().filter { solved[$0.element] == nil }
+            // Workers read a frozen World and solve whole islands. Only the ordered loop below may change segment
+            // bookkeeping. CCD path merges, frozen-island rechecks, acceptance and atomic commit stay on the caller.
+            let solveTask: (Int, Int?) -> IslandResult = { task, lane in
+                let (index, group) = pending[task]
+                if self.configuration.balloonSleepEnabled && group.contains(where: { self.sleepingBodies[$0] }) {
+                    let allSleeping = group.allSatisfy { self.sleepingBodies[$0] }
+                    let boxes = group.map { Self.bounds(Array(substepStart[$0].indices), positions: substepStart[$0]) }
+                    // A mixed group must be restarted awake from its committed state by advanceSegment.
+                    return IslandResult(slept: allSleeping, positions: group.map { substepStart[$0] },
+                                        stopReason: allSleeping ? .converged : .stalled, outer: [],
+                                        pathLower: boxes.map(\.lower), pathUpper: boxes.map(\.upper))
                 }
+                if !forcedFailureBodies.isDisjoint(with: group) {
+                    return IslandResult(positions: group.map { substepStart[$0] }, stopReason: .stalled,
+                                        outer: [], pathLower: [], pathUpper: [])
+                }
+                let layout = self.makeLayout(bodyIndices: group, external: external)
+                return self.solveIsland(
+                    layout: layout, islandIndex: index,
+                    initialIterate: group.map { initialIterate[$0] },
+                    substepStart: group.map { substepStart[$0] },
+                    inertialTarget: group.map { inertialTarget[$0] },
+                    h: h, external: external, friction: friction,
+                    cache: lane.map { self.islandWorkerCaches[$0] }
+                )
+            }
+            let parallel = min(pending.count, configuration.islandParallelism, ProcessInfo.processInfo.activeProcessorCount) > 1
+            let results = parallel ? BoundedIslandExecutor.map(count: pending.count, maximumWorkers: configuration.islandParallelism, solve: solveTask) : nil
+            for (task, item) in pending.enumerated() {
+                let group = item.element
+                // Preserve serial early-failure/cache behavior when no actual parallel execution is possible.
+                let result = results?[task] ?? solveTask(task, nil)
                 solved[group] = result
-                solves.append(WorldIslandSolveRecord(bodies: group, outerIterations: result.outer.count, stopReason: result.stopReason, superseded: false))
+                if !result.slept {
+                    solves.append(WorldIslandSolveRecord(bodies: group, outerIterations: result.outer.count, stopReason: result.stopReason, superseded: false))
+                }
                 if !result.stopReason.isSuccess && !configuration.productIslandSeed {
                     var failed = WorldSegmentSolution(
                         positions: substepStart, stopReason: result.stopReason, islands: groups,
@@ -4656,6 +4866,11 @@ struct World {
             var constraints: [WorldSeedConstraint] = []
             var groupOutcomes: [SeedOutcome] = []
             for group in groups {
+                if configuration.balloonSleepEnabled && group.allSatisfy({ sleepingBodies[$0] }) {
+                    groupOutcomes.append(SeedOutcome(z: group.map { x0[$0] }, reason: .converged,
+                                                     rounds: 0, constraints: [], failingEvent: nil))
+                    continue
+                }
                 let outcome = feasibleSeed(x0: group.map { x0[$0] }, y: group.map { y[$0] },
                                            from: w0, to: w1, bindingTargetTime: bindingTargetTime,
                                            bodyIndices: group)
@@ -5139,6 +5354,7 @@ struct World {
             pairEvents.append(WorldPairEvent(time: time, body: b, external: k, admitted: false, block: check.block, energy: check.energy))
             if configuration.windowSeparation { pairFilter.insertedSeparation += windowSeparationEnergy(body: b, external: k, positions: positions, frames: frames) }
         }
+        requestSleepWake()
         return k
     }
 
@@ -5154,8 +5370,9 @@ struct World {
         let replacement = KinematicWindow(radius: old.radius, keyframes: [
             WindowKeyframe(time: obstacleTime, rectangle: current),
             WindowKeyframe(time: endTime, rectangle: rectangle)
-        ], layer: old.layer)
+        ], layer: old.layer, blocksAllBalloonLayers: old.blocksAllBalloonLayers)
         guard Self.windowIsValid(replacement) else { throw WorldInputError.invalidWindow(window: index) }
+        if current != rectangle { requestSleepWake() }
         let external = quadratures.count + index
         let positions = bodies.map(\.kernel.state.positions)
         let oldFrames = committedExternal
@@ -5233,6 +5450,7 @@ struct World {
         pairEvents = []
         pairFilter.transitions = []
         retreat.lastReadings = []
+        requestSleepWake()
     }
 
     /// Restore current window-table indices for an active retreat after product identity reconciliation.
@@ -5244,7 +5462,130 @@ struct World {
     }
 
     /// The product scene supplies the committed display and window free-area test before the controller frame.
-    mutating func setRetreatCrowded(_ crowded: Bool) { retreat.crowded = crowded }
+    mutating func setRetreatCrowded(_ crowded: Bool) {
+        if crowded != retreat.crowded { requestSleepWake() }
+        retreat.crowded = crowded
+    }
+
+    // MARK: Q65 sleeping components
+
+    /// A conservative policy threshold, never used by an awake solver's convergence/acceptance tests.
+    static let sleepVelocityThreshold = 1e-4
+
+    mutating func setBalloonSleep(enabled: Bool, after seconds: Double) {
+        precondition(seconds.isFinite && (0.5...60.0).contains(seconds))
+        guard enabled != configuration.balloonSleepEnabled || seconds != configuration.balloonSleepAfterSeconds else { return }
+        configuration.balloonSleepEnabled = enabled
+        configuration.balloonSleepAfterSeconds = seconds
+        if enabled { requestSleepWake() } else {
+            sleepingBodies = Array(repeating: false, count: bodies.count)
+            sleepQuietSeconds = Array(repeating: 0.0, count: bodies.count)
+            balloonSleepDiagnostics = []
+            pendingSleepWake = false
+        }
+    }
+
+    mutating func requestSleepWake() {
+        if configuration.balloonSleepEnabled { pendingSleepWake = true }
+    }
+
+    private mutating func wakeSleeping(_ selected: [Int]) {
+        for body in selected {
+            sleepingBodies[body] = false
+            sleepQuietSeconds[body] = 0.0
+        }
+    }
+
+    /// Wake before seed formation, including the full connection/contact component of an affected body.
+    private mutating func prepareSleep(blocked: [Bool], gravity: Vec2, x0: [[Vec2]], y: [[Vec2]]) {
+        guard configuration.balloonSleepEnabled else { return }
+        if pendingSleepWake || sleepGravity != gravity { wakeSleeping(Array(bodies.indices)) }
+        pendingSleepWake = false
+        sleepGravity = gravity
+        let boxes = bodies.indices.map { b -> (lower: Vec2, upper: Vec2) in
+            let points = sleepingBodies[b] ? x0[b] : x0[b] + y[b]
+            return Self.bounds(Array(points.indices), positions: points)
+        }
+        for group in interactionGroups(boxes: boxes, margin: SelfContactBarrier.activationDistance) {
+            if group.contains(where: { blocked[$0] })
+                || (group.contains(where: { sleepingBodies[$0] }) && group.contains(where: { !sleepingBodies[$0] })) {
+                wakeSleeping(group)
+            }
+        }
+    }
+
+    /// Called only on the accepted trial. A component enters together and records its removed kinetic energy once.
+    private mutating func commitSleep(h: Double, x0: [[Vec2]], blocked: [Bool], converged: Bool,
+                                     reasonMasks: [UInt64], pendingWakeApplied: Bool) -> (entered: [Int], loss: Double) {
+        guard configuration.balloonSleepEnabled else { return ([], 0.0) }
+        let boxes = bodies.map { Self.bounds(Array($0.kernel.state.positions.indices), positions: $0.kernel.state.positions) }
+        var entered: [Int] = []
+        var loss = 0.0
+        let groups = interactionGroups(boxes: boxes, margin: SelfContactBarrier.activationDistance)
+        let maximumSpeeds = bodies.map { $0.kernel.state.velocities.map(\.length).max() ?? 0.0 }
+        let maximumDisplacements = bodies.indices.map { b in
+            bodies[b].kernel.state.positions.indices.map { p in
+                (bodies[b].kernel.state.positions[p] - x0[b][p]).length / h
+            }.max() ?? 0.0
+        }
+        for group in groups {
+            if group.allSatisfy({ sleepingBodies[$0] }) { continue }
+            let quiet = converged && group.allSatisfy { b in
+                !blocked[b] && bodies[b].kernel.state.positions.indices.allSatisfy { p in
+                    bodies[b].kernel.state.velocities[p].length <= Self.sleepVelocityThreshold
+                        && (bodies[b].kernel.state.positions[p] - x0[b][p]).length / h <= Self.sleepVelocityThreshold
+                }
+            }
+            guard quiet else { wakeSleeping(group); continue }
+            let duration = group.map { sleepQuietSeconds[$0] }.min()! + h
+            for b in group { sleepQuietSeconds[b] = duration }
+            guard duration >= configuration.balloonSleepAfterSeconds else { continue }
+            for b in group {
+                var state = bodies[b].kernel.state
+                for p in state.velocities.indices where state.inverseMasses[p] > 0.0 {
+                    loss += 0.5 / state.inverseMasses[p] * Vec2.dot(state.velocities[p], state.velocities[p])
+                }
+                state.velocities = Array(repeating: .zero, count: state.velocities.count)
+                state.previousPositions = state.positions
+                bodies[b].kernel.state = state
+                sleepingBodies[b] = true
+                entered.append(b)
+            }
+        }
+        balloonSleepDiagnostics = groups.flatMap { group in
+            let componentMask = group.reduce(UInt64(0)) { $0 | reasonMasks[$1] }
+            return group.map { b in
+                WorldBalloonSleepDiagnostic(body: b, blockedReasonMask: reasonMasks[b],
+                    componentBlockedReasonMask: componentMask, componentBodies: group,
+                    quietSeconds: sleepQuietSeconds[b], maximumParticleSpeed: maximumSpeeds[b],
+                    maximumDisplacementSpeed: maximumDisplacements[b], converged: converged,
+                    pendingWakeApplied: pendingWakeApplied, sleeping: sleepingBodies[b])
+            }
+        }.sorted { $0.body < $1.body }
+        return (entered.sorted(), loss)
+    }
+
+    /// Tied nozzles still report potential jet geometry. Only actual gas transfer/venting blocks sleep;
+    /// the jet force itself requires vented > 0, independently of those passive readings.
+    static func sleepGasInputActive(_ input: WorldGasPieceInput?) -> Bool {
+        guard var input else { return false }
+        input.nozzleFlow = nil
+        return input != WorldGasPieceInput()
+    }
+
+    private mutating func restartAwakeSleepSegment(_ wake: [Int], h: Double, gravity: Vec2,
+                                                   splitDepth: Int, allowPartialCommit: Bool) -> SegmentOutcome {
+        var restarted = self
+        restarted.wakeSleeping(wake)
+        let outcome = restarted.advanceSegment(h: h, gravity: gravity, splitDepth: splitDepth,
+                                               allowPartialCommit: allowPartialCommit)
+        if case .committed(var diagnostic) = outcome {
+            diagnostic.sleepWokenBodies = Array(Set(diagnostic.sleepWokenBodies + wake)).sorted()
+            self = restarted
+            return .committed(diagnostic)
+        }
+        return outcome
+    }
 
     // MARK: Segment advance
 
@@ -5550,6 +5891,57 @@ struct World {
         if let drive = configuration.separationDrive { trial.pieceDrives = trial.separationDriveTerms(drive, x0: x0, y: y, h: h, gravity: gravity) }
         // P3-H follow-up: the rigid-mode holds of retreats whose switch takes effect at this piece, and the frozen terms.
         if let hold = configuration.retreat?.hold { trial.pieceHolds = trial.retreatHoldTerms(hold, x0: x0, h: h) }
+        var sleepBlocked = Array(repeating: false, count: bodies.count)
+        var sleepBlockedReasonMasks = configuration.balloonSleepEnabled
+            ? Array(repeating: UInt64(0), count: bodies.count) : []
+        let sleepPendingWakeApplied = configuration.balloonSleepEnabled
+            && (trial.pendingSleepWake || trial.sleepGravity != gravity)
+        if configuration.balloonSleepEnabled {
+            let geometryChanged = frames0.count != frames1.count || zip(frames0, frames1).contains {
+                $0.nodes != $1.nodes || $0.window?.rectangle != $1.window?.rectangle
+            }
+            let environmentChanged = environment.map { $0.value(at: inputTime) != $0.value(at: t1) } ?? false
+            let globalInput = geometryChanged || environmentChanged || !transitions.transitions.isEmpty
+                || !trial.pieceDrives.isEmpty || !trial.pieceHolds.isEmpty || !airByBody.isEmpty
+                || trial.connections.bindNodes.contains(where: { !$0.joined })
+            for b in bodies.indices {
+                sleepBlocked[b] = globalInput || trial.bodies[b].kernel.grab != nil
+                    || trial.hands.anchors.contains(where: { $0[b] != nil })
+                    || trial.bodies[b].kernel.fill != bodies[b].kernel.fill
+                    || trial.softness[b].value != softness[b].value
+                    || trial.softness[b].responseRatio != softness[b].responseRatio
+                    || trial.softness[b].frozenMix != softness[b].frozenMix
+                    || Self.sleepGasInputActive(gasPiece[b])
+                    || (trial.gas.cell(b).map { $0.autoInflating || $0.hold != nil || !$0.tied } ?? false)
+                    || (trial.gas.channels.indices.contains(b) && trial.gas.channels[b].remaining(after: inputTime) != 0.0)
+                    || trial.nozzlePinches[b].contains(where: { t1 < $0.startedAt + $0.duration })
+                    || trial.nozzlePreforms[b].contains(where: { t1 < $0.startedAt + $0.duration })
+                #if BALLOON_PRODUCT_LOCAL_FILL
+                // Regional transport remains an active material history, even without a new gas command.
+                if trial.localFills[b] != nil { sleepBlocked[b] = true }
+                #endif
+                let reasons = [geometryChanged, environmentChanged, !transitions.transitions.isEmpty,
+                    !trial.pieceDrives.isEmpty, !trial.pieceHolds.isEmpty, !airByBody.isEmpty,
+                    trial.connections.bindNodes.contains(where: { !$0.joined }),
+                    trial.bodies[b].kernel.grab != nil,
+                    trial.hands.anchors.contains(where: { $0[b] != nil }),
+                    trial.bodies[b].kernel.fill != bodies[b].kernel.fill,
+                    trial.softness[b].value != softness[b].value,
+                    trial.softness[b].responseRatio != softness[b].responseRatio,
+                    trial.softness[b].frozenMix != softness[b].frozenMix,
+                    Self.sleepGasInputActive(gasPiece[b]),
+                    trial.gas.cell(b).map { $0.autoInflating || $0.hold != nil || !$0.tied } ?? false,
+                    trial.gas.channels.indices.contains(b) && trial.gas.channels[b].remaining(after: inputTime) != 0.0,
+                    trial.nozzlePinches[b].contains(where: { t1 < $0.startedAt + $0.duration }),
+                    trial.nozzlePreforms[b].contains(where: { t1 < $0.startedAt + $0.duration })]
+                for bit in reasons.indices where reasons[bit] { sleepBlockedReasonMasks[b] |= UInt64(1) << bit }
+                #if BALLOON_PRODUCT_LOCAL_FILL
+                if trial.localFills[b] != nil { sleepBlockedReasonMasks[b] |= UInt64(1) << 18 }
+                #endif
+            }
+            trial.prepareSleep(blocked: sleepBlocked, gravity: gravity, x0: x0, y: y)
+            for b in bodies.indices where trial.sleepingBodies[b] { y[b] = x0[b] }
+        }
         var seedRounds = 0
         var q82TriangleSeedRetriedFromCommittedStart = false
         var seedConstraints: [WorldSeedConstraint] = []
@@ -5591,8 +5983,18 @@ struct World {
             if trial.endStateViolation(x0, external: frames1) != nil { return failure(.infeasibleStart, iterate: x0, event: nil) }
             z = x0
         case .feasibleSeed:
-            let grouped = trial.configuration.productIslandSeed
+            let grouped = (trial.configuration.productIslandSeed
+                || (trial.configuration.balloonSleepEnabled && trial.sleepingBodies.contains(true)))
                 ? trial.feasibleIslandSeeds(x0: x0, y: y, from: frames0, to: frames1, bindingTargetTime: t1) : nil
+            if configuration.balloonSleepEnabled, let grouped {
+                let wake = grouped.groups.filter {
+                    $0.contains(where: { trial.sleepingBodies[$0] }) && $0.contains(where: { !trial.sleepingBodies[$0] })
+                }.flatMap { $0 }.filter { trial.sleepingBodies[$0] }
+                if !wake.isEmpty {
+                    return restartAwakeSleepSegment(wake, h: h, gravity: gravity, splitDepth: splitDepth,
+                                                   allowPartialCommit: allowPartialCommit)
+                }
+            }
             groupedSeed = grouped
             let seed = grouped?.seed ?? trial.feasibleSeed(x0: x0, y: y, from: frames0, to: frames1,
                                                            bindingTargetTime: t1)
@@ -5648,6 +6050,17 @@ struct World {
         var solution = trial.solveSegment(initialIterate: z, inertialTarget: y, h: h, external: frames1,
                                           externalStart: frames0, friction: friction,
                                           forcedFailureBodies: failedSeedBodies)
+        if configuration.balloonSleepEnabled {
+            let wake = solution.islands.filter {
+                $0.contains(where: { trial.sleepingBodies[$0] }) && $0.contains(where: { !trial.sleepingBodies[$0] })
+            }.flatMap { $0 }.filter { trial.sleepingBodies[$0] }
+            if !wake.isEmpty {
+                // Newton-path merges discovered a previously isolated sleeper. Discard all speculative work and
+                // restart from the committed state, with original masses and the true inertial/gravity prediction.
+                return restartAwakeSleepSegment(wake, h: h, gravity: gravity, splitDepth: splitDepth,
+                                               allowPartialCommit: allowPartialCommit)
+            }
+        }
         let outerSpent = solution.islandSolves.reduce(0) { $0 + $1.outerIterations }
         let partialCandidate = trial.configuration.productIslandCommit && allowPartialCommit
             && !solution.failedIslands.isEmpty
@@ -5965,9 +6378,20 @@ struct World {
                 previousAfter = prefixAfter
             }
         }
+        let sleepingIslands = configuration.balloonSleepEnabled
+            ? solution.islands.filter { $0.allSatisfy { trial.sleepingBodies[$0] } } : []
+        let sleepWoken = configuration.balloonSleepEnabled
+            ? bodies.indices.filter { sleepingBodies[$0] && !trial.sleepingBodies[$0] } : []
+        let sleepCommit = trial.commitSleep(h: h, x0: x0, blocked: sleepBlocked,
+                                           converged: solution.stopReason == .converged && !partialCandidate,
+                                           reasonMasks: sleepBlockedReasonMasks, pendingWakeApplied: sleepPendingWakeApplied)
         self = trial
         var diagnostic = segmentDiagnostic(solution: solution, reason: solution.stopReason,
                                            positions: bodies.map(\.kernel.state.positions), h: h, cpuStarted: cpuStarted)
+        diagnostic.sleepingIslands = sleepingIslands
+        diagnostic.sleepWokenBodies = sleepWoken
+        diagnostic.sleepEnteredBodies = sleepCommit.entered
+        diagnostic.sleepKineticLoss = sleepCommit.loss
         diagnostic.frozenIslands = solution.failedIslands
         diagnostic.islandKinetic = islandKinetic
         diagnostic.islandEnergy = islandEnergy
@@ -6737,23 +7161,27 @@ extension World {
         precondition(anchor.particles.allSatisfy { bodies[body].kernel.state.positions.indices.contains($0) }, "hand anchor particle out of range")
         hands.begin(kind, anchor, body: body, at: inputTime)
         refreshOrientation(body: body, renewed: kind)
+        requestSleepWake()
     }
 
     /// Target command of an existing anchor: laid out over the next frame (at once in hold mode).
     mutating func moveHand(_ kind: HandKind, to target: Vec2, body: Int) {
         hands.move(kind, to: target, body: body, at: inputTime)
+        requestSleepWake()
     }
 
     /// Release (grabEnd, dragEnd): both terms leave at once; positions and velocities stay continuous.
     mutating func endHand(_ kind: HandKind, body: Int) {
         hands.end(kind, body: body)
         refreshOrientation(body: body, renewed: nil)
+        requestSleepWake()
     }
 
     /// P3-G interface only: a pinned body keeps its grab selection without E_grab.
     mutating func setPinned(_ pinned: Bool, body: Int) {
         hands.setPinned(pinned, body: body)
         refreshOrientation(body: body, renewed: nil)
+        requestSleepWake()
     }
 
     /// Hand terms of a piece on the trial (called by `advanceSegment` after the other end-point inputs).
@@ -7189,6 +7617,7 @@ extension World {
     mutating func setHandRotation(_ settings: HandRotationSettings) {
         hands.setRotation(settings)
         for b in bodies.indices { refreshOrientation(body: b, renewed: nil) }
+        requestSleepWake()
     }
 
     /// Boundary drag change while running (integration of the boundary drag with P3-A, P3-C1 and P3-D1): the parameters of
@@ -7201,11 +7630,13 @@ extension World {
         var kernels = bodies.map(\.kernel)
         for b in bodies.indices where body == nil || body == b { try configuration.apply(to: &kernels[b]) }
         for b in bodies.indices { bodies[b].kernel = kernels[b] }
+        requestSleepWake()
     }
 
     /// Test-only rotating target of the hold (BM19).
     mutating func setOrientationTargetRate(_ rate: Double, body: Int) {
         hands.setOrientationTargetRate(rate, body: body)
+        requestSleepWake()
     }
 
     mutating func refreshOrientation(body: Int, renewed: HandKind?) {
@@ -7721,6 +8152,7 @@ extension World {
               !windowDeferrals.contains(where: { $0.body == body && $0.external == external && $0.until > time })
         else { return false }
         windowDeferrals.append(WorldWindowDeferral(body: body, external: external, until: until))
+        requestSleepWake()
         return true
     }
 
@@ -7773,7 +8205,9 @@ extension World {
     }
 
     func externalPairFilter(body b: Int, external k: Int, _ filter: WorldPairFilter) -> Bool {
-        k < configuration.obstacles.count ? !filter.removing[b] : filter.layers[b] == configuration.windows[k - configuration.obstacles.count].layer
+        if k < configuration.obstacles.count { return !filter.removing[b] }
+        let window = configuration.windows[k - configuration.obstacles.count]
+        return window.blocksAllBalloonLayers || filter.layers[b] == window.layer
     }
 
     func groundPairFilter(body b: Int, _ filter: WorldPairFilter) -> Bool { !filter.removing[b] }
@@ -7823,11 +8257,13 @@ extension World {
     /// with that piece (a failed piece leaves it waiting), so a snapshot never shows a layer with the other layer's pairs.
     mutating func setLayer(_ layer: WorldLayer, body: Int) {
         pairFilter.pendingLayers[body] = layer
+        requestSleepWake()
     }
 
     /// Removal command (1.x `isRemoving`), taking effect like `setLayer`.
     mutating func setRemoving(_ removing: Bool, body: Int) {
         pairFilter.pendingRemoving[body] = removing
+        requestSleepWake()
     }
 
     // MARK: Strict legality of a body pair
@@ -8170,6 +8606,7 @@ extension World {
         precondition(environment == nil || (settings.ambientPressure == gas.settings.ambientPressure && settings.ambientDensity == gas.settings.ambientDensity),
                      "change an enabled environment through setEnvironment")
         gas.settings = settings
+        requestSleepWake()
     }
 
     /// Registers `body` as a gas body with the committed moles n = N(fill; V_L) of its committed fill (softness 50, the
@@ -8242,6 +8679,7 @@ extension World {
             gas.cells[body] = cell
         }
         populateSoftnessGasSnapshot(body: body)
+        requestSleepWake()
     }
 
     // MARK: Gas commands (1.x GasNetwork and PhysicsWorld.inflate, design D.2 table; every command arrives at inputTime)
@@ -8284,6 +8722,7 @@ extension World {
             if n <= 0 { return }
         }
         gas.channels[body].add(amount: n, from: inputTime, duration: max(settings.singlePuffSmoothingDuration, 0.0), species: gas.nextSpecies)
+        requestSleepWake()
     }
 
     /// `deflateOnce` (1.x `removePuff`, single chamber): p V / RT, at most the moles not yet scheduled for removal.
@@ -8294,6 +8733,7 @@ extension World {
         let n = min(settings.ambientPressure * settings.singleDeflateVolume / settings.rt, max(cell.moles - pendingRemoval(body: body), 0.0))
         if n <= 0 { return }
         gas.channels[body].add(amount: -n, from: inputTime, duration: max(settings.singlePuffSmoothingDuration, 0.0))
+        requestSleepWake()
     }
 
     /// `toStandard`, `toMax`, `toEmpty` (1.x `rampTotal`): linear to the gas goal (1 - V_L/V_goal) n_goal of the fixed
@@ -8322,6 +8762,7 @@ extension World {
         if abs(delta) < 1e-12 { return }
         gas.channels[body].add(amount: delta, from: inputTime, duration: settings.effectiveTransitionDuration,
                                species: delta > 0 ? gas.nextSpecies : nil)
+        requestSleepWake()
     }
 
     /// `autoInflate` (1.x): p * autoInflateRate / RT until the standard gas goal; it switches itself off there.
@@ -8330,6 +8771,7 @@ extension World {
         cell.autoInflating = on
         if on { cell.autoInflateSpecies = gas.nextSpecies }
         gas.cells[body] = cell
+        requestSleepWake()
     }
 
     /// `inflateHoldBegin/Set/End` (1.x IF-3): +1 inflates, -1 deflates one single volume per 0.5 s while held, nil ends.
@@ -8338,6 +8780,7 @@ extension World {
         _ = gasCommandCell(body)
         if direction == 1 { autoTie(body: body) }
         gas.cells[body]!.hold = direction
+        requestSleepWake()
     }
 
     /// `tieNozzle` / `openNozzle`: discrete, at once; they do not touch the untie arm (1.x).
@@ -8347,6 +8790,7 @@ extension World {
         cell.tied = tied
         gas.cells[body] = cell
         gas.events.append(WorldGasEvent(time: inputTime, body: body, kind: tied ? .tie : .open, moles: cell.moles))
+        requestSleepWake()
     }
 
     // MARK: Gas pieces
@@ -8561,6 +9005,7 @@ extension World {
     /// The local-fill opt-in installs its start reference at the registration boundary before any ledger step.
     mutating func setLocalFillInitialKernel(_ kernel: Kernel, body: Int) {
         bodies[body].kernel = kernel
+        requestSleepWake()
     }
     #endif
 
@@ -8722,6 +9167,7 @@ extension World {
         precondition(environment == nil, "the environment channels are on already")
         precondition(gravity.x.isFinite && gravity.y.isFinite, "gravity must be finite")
         environment = WorldEnvironment(WorldEnvironmentValue(density: gas.settings.ambientDensity, pressure: gas.settings.ambientPressure, gravity: gravity), at: inputTime)
+        requestSleepWake()
     }
 
     /// `applySettings` pressure, medium and gravity (design E.2, Q20, Q21): every named channel ramps from its value at the
@@ -8737,12 +9183,14 @@ extension World {
         if let pressure { channels.pressure.ramp(to: pressure, from: inputTime, duration: duration) }
         if let gravity { channels.gravity.ramp(to: gravity, from: inputTime, duration: duration) }
         environment = channels
+        requestSleepWake()
     }
 
     /// Environment medium by species (1.x `GasEnvironment.make`): rho_env of the species at `pressure` (water for the
     /// liquid medium, which stays in 2.x; Q77 removes only the liquid content).
     mutating func setEnvironment(medium: WorldGasSpecies, pressure: Double, gravity: Vec2? = nil) throws {
         try setEnvironment(density: medium.environmentDensity(pressure: pressure), pressure: pressure, gravity: gravity)
+        requestSleepWake()
     }
 
     /// `setGas` (1.x `GasNetwork.replaceGas`, design E.2): the equal-mole replacement of the full gas mixture (the fill
@@ -8758,6 +9206,7 @@ extension World {
         cell.onMolePath = true
         gas.cells[body] = cell
         gas.channels[body] = GasRateChannel()
+        requestSleepWake()
     }
 
     /// Archive restoration at registration time. Fractions are independent of asset volume; the restored fill ratio
@@ -8778,12 +9227,14 @@ extension World {
         cell.mixture = mixture
         cell.onMolePath = true
         gas.cells[body] = cell
+        requestSleepWake()
     }
 
     /// Test hook (gate EM2): places a committed rigid-mode hold state on `body` without a retreat event.
     mutating func injectRetreatHold(_ hold: WorldRetreatHoldState?, body: Int) {
         if retreat.holds.count < bodies.count { retreat.holds = Array(repeating: nil, count: bodies.count) }
         retreat.holds[body] = hold
+        requestSleepWake()
     }
 
     /// `setNextGas`: the species of later registrations and later manual or held inflation, including existing bodies.
@@ -8793,6 +9244,7 @@ extension World {
         guard !species.isLiquid else { throw WorldGasCommandError.liquidContentUnsupported }
         guard species.molarMass > 0.0 && species.molarMass.isFinite else { throw WorldGasCommandError.invalidMolarMass }
         gas.nextSpecies = species
+        requestSleepWake()
     }
 
     /// Step of the one-sided pressure stencil of `mediumChangeWork`, relative to max(p0, p1, 1 Pa).
@@ -8862,7 +9314,9 @@ extension WorldSegmentDiagnostic {
         let base = dragDissipation + materialDissipation + frictionDissipation + handDissipation + (gas?.massAccretionLoss ?? 0.0)
             + (retreatHolds > 0 ? retreatHoldDissipation : 0.0) // P3-H follow-up: the rigid-mode hold (x + 0 is x otherwise)
         let held = frozenIslands.isEmpty ? base : base + heldKineticLoss
-        return connectionDissipation == 0.0 ? held : held + connectionDissipation
+        let connected = connectionDissipation == 0.0 ? held : held + connectionDissipation
+        // Q65's explicit policy dissipation, once at entry; zero keeps the historical summation bitwise unchanged.
+        return sleepKineticLoss == 0.0 ? connected : connected + sleepKineticLoss
     }
 }
 
@@ -9338,6 +9792,7 @@ extension World {
     mutating func setRetreatSettings(_ settings: P3RetreatSettings) {
         discardPendingRetreatFrame()
         configuration.retreat?.settings = settings
+        requestSleepWake()
     }
 
     /// Explicit layer command: `sticky` (1.x `setLayer(sticky: true)`, pin, unpin) resets every retreat cause; otherwise
@@ -9346,18 +9801,21 @@ extension World {
     mutating func commandLayer(_ layer: WorldLayer, body: Int, sticky: Bool) {
         setLayer(layer, body: body)
         retreat.commands[body].append(sticky ? .reset(layer: P3RetreatLayer(layer)) : .registerManualOnce(layer: P3RetreatLayer(layer)))
+        requestSleepWake()
     }
 
     /// The ball was placed behind at spawn or restored there (`isSpawnedBehind`): it returns when the normal windows leave it.
     mutating func registerSpawnedBehind(body: Int) {
         let layer = pairFilter.pendingLayers[body] ?? pairFilter.layers[body]
         retreat.commands[body].append(.registerSpawnedBehind(layer: P3RetreatLayer(layer)))
+        requestSleepWake()
     }
 
     /// 1.x IF-9 `setRetreatDisabled`: a retreated ball returns to the normal layer at once (through the deferred state).
     mutating func setRetreatDisabled(_ disabled: Bool, body: Int) {
         retreat.pendingDisabled[body] = disabled
         if disabled { retreat.commands[body].append(.disable) }
+        requestSleepWake()
     }
 
     // MARK: Retreat readings (design H.2, from the committed state)
@@ -9628,6 +10086,7 @@ extension World {
                                                 stiffness: stiffness, dampingRatio: dampingRatio,
                                                 activationLength: activationLength, isActive: true))
         connections.pendingSwitchEnergy += connectionPotential() - before
+        requestSleepWake()
         return id
     }
 
@@ -9675,6 +10134,7 @@ extension World {
                                                 isActive: true, stableWindowID: stableWindowID,
                                                 lastVisibleEndpoint: hit))
         connections.pendingSwitchEnergy += connectionPotential() - before
+        requestSleepWake()
         return id
     }
 
@@ -9686,6 +10146,7 @@ extension World {
             if case .window(let windowIndex, _) = connections.bands[bandIndex].endpoint, windowIndex == window {
                 let band = connections.bands[bandIndex]
                 guard band.isActive != present else { continue }
+                requestSleepWake()
                 guard case .window(_, let offset) = band.endpoint else { continue }
                 let current = windowBandPoint(index: window, localOffset: offset, at: time)
                 let anchor = nozzlePosition(band.source, positions: positions)
@@ -9717,6 +10178,7 @@ extension World {
             connections.bands[bandIndex].endpoint = .window(index: index, localOffset: offset)
         }
         setConnectionWindowPresent(true, window: index)
+        requestSleepWake()
     }
 
     /// A CG window ID confirmed absent from the full window list has ended its product connection.
@@ -9729,6 +10191,7 @@ extension World {
         }
         connections.pendingSwitchEnergy += connectionPotential() - before
         connections.bandPieces = connections.bandPieces.filter { id, _ in connections.bands.contains { $0.id == id } }
+        requestSleepWake()
     }
 
     /// The pin uses the same single Gaussian arc-length anchor as a grab, but its spring is unbounded and harder.
@@ -9751,6 +10214,7 @@ extension World {
             layer = retreat.random.nextUnitDouble() < settings.behindChance ? .back : .front
         } else { layer = .normal }
         commandLayer(layer, body: body, sticky: true)
+        requestSleepWake()
     }
 
     mutating func unpin(body: Int) {
@@ -9760,6 +10224,7 @@ extension World {
         connections.pendingSwitchEnergy += connectionPotential() - before
         setPinned(false, body: body)
         commandLayer(.normal, body: body, sticky: true)
+        requestSleepWake()
     }
 
     /// A selected body removes only its own shared-node membership and every selected rubber band endpoint.
@@ -9789,6 +10254,7 @@ extension World {
         connections.pendingSwitchEnergy += connectionPotential() - before
         connections.bandPieces = connections.bandPieces.filter { id, _ in connections.bands.contains { $0.id == id } }
         reconcileDynamicSharedNozzles()
+        requestSleepWake()
     }
 
     private mutating func reconcileDynamicSharedNozzles() {
@@ -9840,6 +10306,7 @@ extension World {
         connections.bindNodes.append(WorldBindNode(members: members, initialRests: rests, startedAt: time,
                                                    duration: duration, equalities: preserved))
         connections.pendingSwitchEnergy += connectionPotential() - before
+        requestSleepWake()
     }
 
     /// Bind with the asset's ordered nozzle paths, so the C2 material and CCD exception follows this dynamic G node.
@@ -9930,6 +10397,7 @@ extension World {
             }
         }
         self = trial
+        requestSleepWake()
     }
 
     func completeBindTree(_ node: inout WorldBindNode, at time: Double, positions: [[Vec2]]) {

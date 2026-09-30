@@ -20,6 +20,8 @@ final class WindowTracker {
     enum Mode: String { case auto, event, polling }
 
     var onUpdate: ((ObstacleSnapshot, WindowTrackingMetrics) -> Void)?
+    /// 每次采样到的Dock背景栏点坐标，包含过滤设置关闭时的栏体；由调用方投递到主线程。
+    var onDockRegionsUpdate: (([NSRect]) -> Void)?
     /// 点 → 米换算（由`DisplayManager`提供），在追踪线程调用。
     var pointsToMeters: ((NSRect) -> BoardRect)?
     var displayRegions: (() -> [DisplayRegion])?
@@ -253,8 +255,8 @@ final class WindowTracker {
     }
 
     /// 窗口层级到过滤类别（Q32）。CGWindowLevel：0普通窗口，桌面部件为负，浮动窗口与系统UI为正。
-    /// Dock单独一档（决策157）：它按层级属于「系统UI」，但需求方要它能独立开关。
-    /// 判据用`kCGWindowOwnerName`而不是层级——Dock与菜单栏在同一层级上分不开。
+    /// Dock单独一档（决策157）。真正进入障碍物表之前还要经过DockGeometry的背景栏形状判定，
+    /// 不能把Dock进程名下的图标、Mission Control等窗口一并当作栏体。
     private func accepts(layer: Int, ownerName: String?) -> Bool {
         if ownerName == "Dock" { return filter.dock }
         if layer == 0 { return filter.normalWindows }
@@ -376,20 +378,33 @@ final class WindowTracker {
         let cornerRadius = convert(NSRect(x: 0, y: 0, width: cornerRadiusPoints, height: cornerRadiusPoints)).width
         var nextFrames: [Int: BoardRect] = [:]
         var obstacles: [WindowObstacle] = []
+        var dockRegions: [NSRect] = []
+        let dockEdge = DockGeometry.currentEdge()
+        let screenFrames = screens.map(\.frame)
         for info in rawWindows {
+            let ownerName = info[kCGWindowOwnerName as String] as? String
             guard
                 let layer = (info[kCGWindowLayer as String] as? NSNumber)?.intValue,
-                accepts(layer: layer, ownerName: info[kCGWindowOwnerName as String] as? String),
                 let ownerPID = (info[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
                 ownerPID != ownPID,
                 let windowID = (info[kCGWindowNumber as String] as? NSNumber)?.intValue,
                 let boundsDictionary = info[kCGWindowBounds as String] as? [String: Any],
                 let cgBounds = CGRect(dictionaryRepresentation: boundsDictionary as CFDictionary),
-                cgBounds.width >= 48, cgBounds.height >= 48,
                 (info[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1 > 0.01
             else { continue }
+            let dockRect: NSRect?
+            if ownerName == "Dock" {
+                let points = WindowTracker.pointsFrame(cgBounds: cgBounds, mainScreenTop: mainScreenTop, insetPoints: 0)
+                dockRect = layer > 0 ? DockGeometry.backgroundRect(points, screens: screenFrames, edge: dockEdge) : nil
+                if let dockRect { dockRegions.append(dockRect) }
+                guard dockRect != nil, filter.dock else { continue }
+            } else {
+                dockRect = nil
+                guard accepts(layer: layer, ownerName: ownerName), cgBounds.width >= 48, cgBounds.height >= 48 else { continue }
+            }
             if !filter.fullScreenWindows && WindowTracker.isFullScreen(cgBounds, screens: screens) { continue }
             // CG窗口坐标以主屏左上为原点、y向下；换成AppKit全局坐标（主屏左下、y向上）再换米
+            // Dock栏体使用实际返回的CG窗口矩形，不对它应用普通窗口的用户内缩设置。
             // 内缩（决策139、140）：`kCGWindowBounds`给的是窗口图层边界，而很多带圆角的面板在可见
             // 区域之外还有一圈**透明的阴影留白**，这圈留白也算在bounds里，于是物理上的窗口比看到的
             // 大一圈——气球还没碰到窗口就开始变形（需求方2026-09-16截图）。
@@ -397,14 +412,14 @@ final class WindowTracker {
             // 只在首次出现或尺寸变化时测一次）；拿不到屏幕录制权限时退回可调的统一内缩值。
             // 抓图量真实可见边界这条路**不能走**：ScreenCaptureKit的任何捕获都会点亮录屏指示器，
             // 而「无录屏指示器」是本项目从Spike A起的验收项（决策140）。这里只用可调的统一内缩。
-            let pointsRect = WindowTracker.pointsFrame(cgBounds: cgBounds, mainScreenTop: mainScreenTop,
-                                                       insetPoints: boundsInsetPoints)
+            let pointsRect = dockRect ?? WindowTracker.pointsFrame(cgBounds: cgBounds, mainScreenTop: mainScreenTop,
+                                                                    insetPoints: boundsInsetPoints)
             let frame = convert(pointsRect)
             let previous = previousFrames[windowID]
             let velocity = WindowTracker.velocity(from: previous, to: frame, elapsed: elapsed)
             nextFrames[windowID] = frame
             obstacles.append(WindowObstacle(id: windowID, frame: frame, previousFrame: previous, velocity: velocity,
-                                            layer: .normal, cornerRadius: cornerRadius))
+                                            layer: .normal, cornerRadius: cornerRadius, blocksAllBalloonLayers: dockRect != nil))
         }
         let visibleIDs = Set(nextFrames.keys)
         let absentFromScreen = knownWindowIDs.subtracting(visibleIDs)
@@ -421,6 +436,7 @@ final class WindowTracker {
         smoothedQueryMilliseconds = smoothedQueryMilliseconds * 0.85 + queryMilliseconds * 0.15
         let snapshot = ObstacleSnapshot(timestamp: queryStart, displays: displayRegions?() ?? [], windows: obstacles,
                                         removedWindowIDs: removed, windowLifecycleEvents: events)
+        onDockRegionsUpdate?(dockRegions)
         let metrics = WindowTrackingMetrics(mode: mode, effectiveMode: effectiveMode, sampleRateHz: smoothedSampleRate,
                                             queryDurationMilliseconds: smoothedQueryMilliseconds, cpuSeconds: threadCPUSeconds(),
                                             accessibilityTrusted: WindowTracker.isAccessibilityTrusted)

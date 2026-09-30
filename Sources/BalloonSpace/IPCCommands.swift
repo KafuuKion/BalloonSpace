@@ -79,7 +79,13 @@ extension AppDelegate {
             // `balloonctl displays`，把返回的`log`那个文件发过来即可。
             // `NSScreen`与`NSWindow`只能在主线程读，IPC在自己的队列上，所以整段同步回主线程。
             let write = args["write"]?.boolValue ?? true
-            let snapshot = onMain { self.captureDisplayState(reason: "balloonctl displays") }
+            let snapshot = onMain {
+                let captured = self.captureDisplayState(reason: "balloonctl displays")
+                let world2 = self.world2DiagnosticState()
+                return DisplayDiagnostics.addingWorld2Status(to: captured,
+                                                              authority: world2.authority,
+                                                              failure: world2.failure)
+            }
             let anomalies = DisplayDiagnostics.analyze(snapshot)
             var result: [String: IPCValue] = [
                 "report": .string(DisplayDiagnostics.report(snapshot, anomalies: anomalies)),
@@ -141,6 +147,8 @@ extension AppDelegate {
                 "expectedDisplayScale": snapshot.expectedDisplayScale.map { IPCValue.number($0) } ?? .null,
                 "usedFallbackScale": .bool(snapshot.usedFallbackScale),
                 "renderingSuspended": .bool(snapshot.renderingSuspended),
+                "world2Authority": snapshot.world2Authority.map(IPCValue.string) ?? .null,
+                "world2Failure": snapshot.world2Failure.map(IPCValue.string) ?? .null,
                 "trackedWindowCount": .number(Double(snapshot.trackedWindowCount)),
                 "registeredShapes": .array(snapshot.registeredShapes.sorted().map { .string($0) })
             ]
@@ -331,10 +339,18 @@ extension AppDelegate {
 
         case "metrics":
             let snap = currentSnapshot()
+            let world2 = world2DiagnosticState()
+            let power = onMain { self.currentPowerPingFields() }
             return ["balloons": .number(Double(snap?.balloons.count ?? 0)),
                     "cpuPercent": .number(performanceCPUPercent),
                     "gpuPercent": .number(performanceGPUPercent),
-                    "physicsStepMilliseconds": .number((snap?.stepDuration ?? 0) * 1000)]
+                    "physicsStepMilliseconds": .number((snap?.stepDuration ?? 0) * 1000),
+                    "world2Authority": .string(world2.authority),
+                    "world2IsolatedPreview": .bool(world2.isolatedPreview),
+                    "world2Failure": world2.failure.map(IPCValue.string) ?? .null,
+                    "powerLevel": .string(power.level),
+                    "powerExplanation": .string(power.explanation),
+                    "displayLinkPaused": .bool(power.displayLinkPaused)]
 
         case "quit":
             DispatchQueue.main.async { NSApplication.shared.terminate(nil) }

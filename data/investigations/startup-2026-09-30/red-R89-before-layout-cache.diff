@@ -1,0 +1,19 @@
+--- a/World.swift
++++ b/World.swift
+@@ -1719,6 +1719,7 @@
+ /// copies share it and see the same pure function); not thread-safe. With capacity 0 every lookup builds a pattern that
+ /// the caller releases.
+ final class WorldPatternCache {
++    nonisolated(unsafe) static let shared = WorldPatternCache(capacity: 16)
+     /// Compared field by field in declaration order, so a differing DOF count or row count rejects an entry at once.
+     struct Key: Equatable {
+         let backend: SparseBackend
+@@ -1907,7 +1908,7 @@
+               configuration.frictionCreepSpeed > 0.0, configuration.frictionCreepSpeed.isFinite else {
+             throw WorldInputError.invalidFriction
+         }
+-        self.patternCache = WorldPatternCache(capacity: configuration.patternCacheCapacity)
++        self.patternCache = configuration.patternCacheCapacity == 16 ? WorldPatternCache.shared : WorldPatternCache(capacity: configuration.patternCacheCapacity)
+         self.islandWorkerCaches = configuration.islandParallelism > 1
+             ? (0..<configuration.islandParallelism).map { _ in
+                 WorldPatternCache(capacity: configuration.patternCacheCapacity)

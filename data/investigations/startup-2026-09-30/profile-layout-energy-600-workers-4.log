@@ -1,0 +1,11 @@
+Test Suite 'Selected tests' started at 2026-09-30 13:07:51.828.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-30 13:07:51.830.
+Test Suite 'StartupRecoveryTests' started at 2026-09-30 13:07:51.830.
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testArchivedStartupProfileWhenRequested]' started.
+Test Case '-[BalloonSpaceTests.StartupRecoveryTests testArchivedStartupProfileWhenRequested]' passed (22.332 seconds).
+Test Suite 'StartupRecoveryTests' passed at 2026-09-30 13:08:14.162.
+	 Executed 1 test, with 0 failures (0 unexpected) in 22.332 (22.333) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-30 13:08:14.162.
+	 Executed 1 test, with 0 failures (0 unexpected) in 22.332 (22.333) seconds
+Test Suite 'Selected tests' passed at 2026-09-30 13:08:14.163.
+	 Executed 1 test, with 0 failures (0 unexpected) in 22.332 (22.335) seconds

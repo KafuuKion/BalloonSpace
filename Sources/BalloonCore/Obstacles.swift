@@ -1,6 +1,6 @@
 import Foundation
 
-/// 气球所在层级。Q19已确认：只有同一层级的气球互碰，不同层级不互碰；只有`.normal`层与窗口发生接触。
+/// 气球所在层级。Q19已确认：只有同一层级的气球互碰，不同层级不互碰；普通窗口只阻挡同层气球，真实Dock背景可显式阻挡所有层。
 public enum BalloonLayer: String, Codable, Sendable, CaseIterable {
     /// 窗口后方（桌面层）。
     case behind
@@ -20,6 +20,8 @@ public struct WindowObstacle: Equatable, Sendable {
     public var velocity: Vector2
     /// 该窗口阻挡的气球层级（普通应用窗口阻挡`.normal`层）。
     public var layer: BalloonLayer
+    /// 真实Dock背景阻挡所有气球层级，普通窗口保持同层规则。
+    public var blocksAllBalloonLayers: Bool
     /// 圆角半径（与`frame`同单位；约10 pt折算到世界尺度）。
     public var cornerRadius: Double
 
@@ -29,7 +31,8 @@ public struct WindowObstacle: Equatable, Sendable {
         previousFrame: BoardRect? = nil,
         velocity: Vector2 = .zero,
         layer: BalloonLayer = .normal,
-        cornerRadius: Double = 0
+        cornerRadius: Double = 0,
+        blocksAllBalloonLayers: Bool = false
     ) {
         self.id = id
         self.frame = frame
@@ -37,6 +40,7 @@ public struct WindowObstacle: Equatable, Sendable {
         self.velocity = velocity
         self.layer = layer
         self.cornerRadius = cornerRadius
+        self.blocksAllBalloonLayers = blocksAllBalloonLayers
     }
 
     /// 圆角矩形符号距离场。

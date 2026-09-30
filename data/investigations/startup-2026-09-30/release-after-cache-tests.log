@@ -1,0 +1,94 @@
+2026-09-30 12:25:22.688 xcodebuild[99348:7775071]  DVTFilePathFSEvents: Failed to start fs event stream.
+2026-09-30 12:25:22.914 xcodebuild[99348:7775065] [MT] DVTDeveloperPaths: Failed to get length of DARWIN_USER_CACHE_DIR from confstr(3), error = Error Domain=NSPOSIXErrorDomain Code=5 "Input/output error". Using NSCachesDirectory instead.
+2026-09-30 12:25:23.519 xcodebuild[99398:7775236]  DVTFilePathFSEvents: Failed to start fs event stream.
+2026-09-30 12:25:23.652 xcodebuild[99398:7775233] [MT] DVTDeveloperPaths: Failed to get length of DARWIN_USER_CACHE_DIR from confstr(3), error = Error Domain=NSPOSIXErrorDomain Code=5 "Input/output error". Using NSCachesDirectory instead.
+warning: ~/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: ~/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'balloonspace': failed storing manifest for 'balloonspace' in cache: attempt to write a readonly database
+[0/1] Planning build
+Building for production...
+[0/10] Write sources
+[3/10] Write swift-version--58304C5D6DBC2206.txt
+[5/8] Compiling BalloonWorld2 BoundedIslandExecutor.swift
+[6/10] Compiling BalloonSpace AppDelegate.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/WorldPersistence.swift:232:40: error: value of type 'WorldPersistence.SavedConnection' has no member 'balloonA'
+230 |         var connections: [SavedConnection] = []
+231 |         for link in connections {
+232 |             guard let a = indices[link.balloonA] else { throw World2ArchiveError.unsupported("connection source is missing") }
+    |                                        `- error: value of type 'WorldPersistence.SavedConnection' has no member 'balloonA'
+233 |             switch link.kind {
+234 |             case .rubberBandBalloon:
+
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/WorldPersistence.swift:234:19: error: reference to member 'rubberBandBalloon' cannot be resolved without a contextual type
+232 |             guard let a = indices[link.balloonA] else { throw World2ArchiveError.unsupported("connection source is missing") }
+233 |             switch link.kind {
+234 |             case .rubberBandBalloon:
+    |                   `- error: reference to member 'rubberBandBalloon' cannot be resolved without a contextual type
+235 |                 guard let id = link.balloonB, let b = indices[id] else {
+236 |                     throw World2ArchiveError.unsupported("connection target is missing")
+
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/WorldPersistence.swift:239:19: error: reference to member 'rubberBandWindow' cannot be resolved without a contextual type
+237 |                 }
+238 |                 connections.append(SavedConnection(kind: link.kind.rawValue, indexA: a, indexB: b))
+239 |             case .rubberBandWindow:
+    |                   `- error: reference to member 'rubberBandWindow' cannot be resolved without a contextual type
+240 |                 guard let id = link.windowID, let window = frame.windows.first(where: { $0.id == id }) else {
+241 |                     throw World2ArchiveError.unsupported("connection window is missing")
+
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/WorldPersistence.swift:235:37: error: value of type 'WorldPersistence.SavedConnection' has no member 'balloonB'
+233 |             switch link.kind {
+234 |             case .rubberBandBalloon:
+235 |                 guard let id = link.balloonB, let b = indices[id] else {
+    |                                     `- error: value of type 'WorldPersistence.SavedConnection' has no member 'balloonB'
+236 |                     throw World2ArchiveError.unsupported("connection target is missing")
+237 |                 }
+
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/WorldPersistence.swift:238:68: error: value of type 'String' has no member 'rawValue'
+236 |                     throw World2ArchiveError.unsupported("connection target is missing")
+237 |                 }
+238 |                 connections.append(SavedConnection(kind: link.kind.rawValue, indexA: a, indexB: b))
+    |                                                                    `- error: value of type 'String' has no member 'rawValue'
+239 |             case .rubberBandWindow:
+240 |                 guard let id = link.windowID, let window = frame.windows.first(where: { $0.id == id }) else {
+
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/WorldPersistence.swift:243:68: error: value of type 'String' has no member 'rawValue'
+241 |                     throw World2ArchiveError.unsupported("connection window is missing")
+242 |                 }
+243 |                 connections.append(SavedConnection(kind: link.kind.rawValue, indexA: a, indexB: nil,
+    |                                                                    `- error: value of type 'String' has no member 'rawValue'
+244 |                                                    windowID: id,
+245 |                                                    windowLocalX: Double(link.endpointB.x) - window.frame.x,
+
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/WorldPersistence.swift:245:78: error: value of type 'WorldPersistence.SavedConnection' has no member 'endpointB'
+243 |                 connections.append(SavedConnection(kind: link.kind.rawValue, indexA: a, indexB: nil,
+244 |                                                    windowID: id,
+245 |                                                    windowLocalX: Double(link.endpointB.x) - window.frame.x,
+    |                                                                              `- error: value of type 'WorldPersistence.SavedConnection' has no member 'endpointB'
+246 |                                                    windowLocalY: Double(link.endpointB.y) - window.frame.y))
+247 |             }
+
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/WorldPersistence.swift:246:78: error: value of type 'WorldPersistence.SavedConnection' has no member 'endpointB'
+244 |                                                    windowID: id,
+245 |                                                    windowLocalX: Double(link.endpointB.x) - window.frame.x,
+246 |                                                    windowLocalY: Double(link.endpointB.y) - window.frame.y))
+    |                                                                              `- error: value of type 'WorldPersistence.SavedConnection' has no member 'endpointB'
+247 |             }
+248 |         }
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:627:13: warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 625 |                  y: s * point.x + c * point.y + 0.1)
+ 626 |         }
+ 627 |         var world = try World(bodies: [posed], configuration: WorldConfiguration(boundaryDrag: .decision270))
+     |             `- warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 628 |         guard let recovered = world.recoveryPose(body: 0) else { return XCTFail("missing rigidly posed reference") }
+ 629 |         XCTAssertEqual(recovered.count, posed.state.positions.count)
+
+error: fatalError

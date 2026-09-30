@@ -1,0 +1,33 @@
+# 2026-09-30修复与2.1推进
+
+当前基线为`4ca579b`，工作分支为`codex/v2-c2-g-integration-2026-09-27`。目标是先修复2.0.0，再推进2.1。当前实机运行包IPC显示构建`7385653`，它不是当前源码的新构建，不能将其实测性能归因于`4ca579b`。
+
+## 范围与决定
+
+2.0.0优先处理启动低帧率、位置重置、2.x失败后调用1.x、锁屏标记被普通命令清除，以及自动隐藏Dock点击与展开挤压。Notes交错后自行移动排到2.1之后，需用户确认再处理。2.1包含已有规划中的独立分岛并行。液体水内容物和自定义形状目前没有证据表明已批准纳入2.1，不据此扩大版本范围。局部充气实验默认关闭、盖板持续冻结阈值24及已接受的披露保持。
+
+发布检查由主执行者连续运行并增量留档，预计长耗时不转交手动执行。屏幕交互验收仍单列，数学门和回放不能代替实机行为验收。旧2.0.0build1已完整复制为`build/BalloonSpace-2.0.0-build1.app`，二进制SHA与原包一致，证据在`data/investigations/startup-2026-09-30/preserved-build1.json`。
+
+2026-09-30冻结前补修：出生位置遵守Dock跨层障碍；启动前合法全局设置/气体/电源命令校验后按序暂存，单次非法命令不再永久损坏恢复状态；空存档通过完整Persistence恢复保留nextGas，真实损坏存档仍拒绝。沙盒外Release全产品及World2共815项、39skip、1failure，唯一是旧测试要求早期setNextGas被拒绝的合同断言；其余814项没有失败，之前21项图形/目录权限失败全部消失。仅更新该旧测试，随后49项启动、Candidate、Dock出生与休眠定向门1skip、0failure。记录：`release-final-outside-sandbox.log`、`release-final-startup-tests.log`。八份产品/原型数学源码逐字节一致，337份现存活动故障补丁全部可应用，RZ1至RZ4仍无diff且不选入，详见`active-red-static-history-preflight.tsv`。2.0.0保留单路产品默认，2.1将启用最多4路独立分岛求解。
+
+## 当前进展与证据
+
+修正前实机IPC报告`world2Authority=not-published`及`world2Failure=2.x frame rejected: fixed scene step failed: outerBudgetExhausted`，但`displays`仍显示「没有发现异常」。这是构建`7385653`的历史基线，不能代表当前源码或当前产品包诊断状态。[ping快照](../../data/investigations/startup-2026-09-30/baseline-ping.json)、[display输出](../../data/investigations/startup-2026-09-30/baseline-displays.txt)、[metrics快照](../../data/investigations/startup-2026-09-30/baseline-metrics.json)。
+
+最新Release验证：轨迹版组合238项、1项跳过、0失败；静态边界框组合141项、1项跳过、0失败，包含6项静态框差分及maxFrame metadata兼容覆盖。两轮已覆盖Q71存档/metadata兼容测试。[轨迹组合日志](../../data/investigations/startup-2026-09-30/release-trajectory-combined-tests.log)、[静态边界组合日志](../../data/investigations/startup-2026-09-30/release-static-bounds-tests.log)、[静态框误差界与范围](../../data/investigations/startup-2026-09-30/static-boundary-bounds-review.md)。Q65逐球休眠及用户偏好映射已实现，11项Release sleep短门通过。之前211项sleep/Dock组合中的唯一失败为产品sleep eligibility把潜在nozzleFlow误判成活跃流动，现已修复并由11项短门覆盖；DockLayerObstacle3与新增插值门在211项组合中通过。[211项历史日志](../../data/investigations/startup-2026-09-30/release-sleep-dock-combined-tests.log)、[11项sleep日志](../../data/investigations/startup-2026-09-30/release-sleep-gas-eligibility-tests.log)、[Q65实现合同](Q65.md)。Kernel数学独立门Accelerate与portable分别59/59通过。[运行记录](../../data/investigations/island-parallel-2026-09-30/kernel59-run-info.txt)。337份活动红控补丁的重锚后静态预检通过：[预检表](../../data/investigations/island-parallel-2026-09-30/red-preflight-after-sleep-dock-reanchor-final.tsv)。trial参考A/B记录600成功帧、5906个trial、4次lateAccept、0次exhausted53；提交结果、diagnostics和particles逐位一致。实际全拒绝53未在该轨迹出现，仅由独立梯子测试覆盖。[trial日志](../../data/investigations/island-parallel-2026-09-30/trial-reference-600.log)。211项旧组合的整体失败状态保留为历史，不覆盖后来修复及定向通过证据。
+
+旧启动profile工况现已查明：eligibility 600帧中全粒子速度约7.33e-5m/s、blocked mask全0、converged=true、quiet计时恒为0.016667s，但有3个awake岛、最大求解岛2体。fixture每帧将WindowObstacle.previousFrame置nil，FixedScene.updateWindows按合同每帧remove+insert并清空计时；这不是生产休眠阈值或速度判据问题。此前1800帧gas-fixed及static-bounds/layout-energy启动profile都处于每帧appearance工况，不能用于否决静止窗口实机性能或判定并行收益，原始数据仍保留；静态物理count/noreset只说明该工况。StartupRecovery已修为首帧appearance nil、后续静态previousFrame=frame，待新构建和profile；生产nil仍保留新appearance语义，Sol补产品窗口历史回归。实际startup FPS、新包实机验收尚未完成，不能声称性能已好或达标。全量slow、实际red、新正式包和实机验收仍未完成。既有profile数据保留供追溯：[static-bounds摘要](../../data/investigations/startup-2026-09-30/profile-static-bounds-600-summary.json)、[profile后系统负载](../../data/investigations/startup-2026-09-30/process-load-after-static-profile.json)、[Accelerate 600帧汇总](../../data/investigations/startup-2026-09-30/profile-layout-energy-600-summary.json)、[portable 600帧汇总](../../data/investigations/startup-2026-09-30/profile-portable-layout-energy-600-summary.json)、[历史120帧汇总](../../data/investigations/startup-2026-09-30/profile-single-thread-existing-binary-summary.json)。
+
+分岛原型中的初始`World.swift`和`Kernel.swift`漂移已与当前产品实现同步；R14和R89按原语义重锚后，337份现存活动补丁的dry-run预检均可应用。这只是源码同步及补丁应用预检，不代表编译或红控通过。[漂移差异记录](../../data/investigations/island-parallel-2026-09-30/pre-sync-prototype-vs-current-product-World.swift.diff)、[Kernel差异记录](../../data/investigations/island-parallel-2026-09-30/pre-sync-prototype-vs-current-product-Kernel.swift.diff)、[R14重锚前记录](../../data/investigations/island-parallel-2026-09-30/red-R14-before-reanchor.diff)、[R89重锚前记录](../../data/investigations/island-parallel-2026-09-30/red-R89-before-reanchor.diff)、[重锚后337项预检](../../data/investigations/island-parallel-2026-09-30/active-red-patch-preflight.tsv)。
+
+原两条GPT-6 Sol执行线已停止并转由GPT-6.1 Sol继续，未据此宣告相关任务完成。当前工作还包括启动恢复、2.x失败诊断与回退处理、锁屏节能、Dock交互及分岛性能优化。测试和构建由主执行者统一调度。
+
+轨迹Release组合238项、1skip、0失败；静态边界框组合141项、1skip、0失败，覆盖Q71与maxFrame metadata兼容。Q65实现及11项sleep短门通过；211项旧组合里的nozzleFlow资格误判已修正，DockLayerObstacle3与插值门在该组合通过。Kernel双后端各59/59，337份活动red补丁静态预检通过，实际red尚未运行。
+
+correct static-history 1200帧Release profile中4球均入睡，首球9.7333s、全睡10.6667s；全睡稳定帧p50为1/4 workers 3.28/3.96ms，稳定后0次island solve，过渡帧仍可能有3次solve。启动前3模拟秒p50为52.16/38.84ms且长尾明显。wall计时包含solver与archive，不是GUI FPS，不能声称60fps。此前1800帧gas-fixed、static-bounds、layout-energy启动profile均为每帧窗口appearance工况，不适用于静止窗口性能判断或并行收益结论；原始记录保留。产品island benchmark逐帧trajectory bit-exact；4独立球p50 13.54/8.53ms，4球连接岛21.57/20.62ms。实际solve counts见CSV，不据预测worker上界推断worker占用。
+
+全产品缓存修正Release本轮601项、72项跳过、21项失败；失败均为图标/Metal renderer nil或PatternCanvas写入用户Application Support被sandbox拒绝，不是物理断言。BalloonSleep12/12通过，StartupPlacement旧门通过；Dock新门是否包含在本轮编译产物尚待核实。static-history定向门旧日志20项、1skip、1failure，唯一失败的quietSeconds=0断言已改为h=0.0041667s，待主执行者重跑。Q65用户命令仍全局唤醒，2.1局部唤醒尚未实现。全量slow、实际red、修正后新构建/profile、实际startup FPS、新正式包及实机验收未完成；未正式发布。
+
+证据：[1200帧profile](../../data/investigations/startup-2026-09-30/profile-static-history-1200-summary.json)、[sleep phase](../../data/investigations/startup-2026-09-30/profile-static-history-1200-sleep-phase.json)、[20项定向测试](../../data/investigations/startup-2026-09-30/release-static-history-tests.log)、[全产品Release日志](../../data/investigations/startup-2026-09-30/release-product-and-sleep-cache-fixed.log)、[island汇总](../../data/investigations/island-parallel-2026-09-30/product-islands-2026-09-30T06-42-55Z-67711-summary.json)、[island逐帧CSV](../../data/investigations/island-parallel-2026-09-30/product-islands-2026-09-30T06-42-55Z-67711.csv)。
+
+Notes爬移按用户决定延期到2.1之后再确认。

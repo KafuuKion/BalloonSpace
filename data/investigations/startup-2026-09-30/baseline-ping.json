@@ -1,0 +1,14 @@
+{
+  "ok" : true,
+  "result" : {
+    "build" : "7385653",
+    "displayLinkPaused" : false,
+    "pong" : true,
+    "powerExplanation" : "full：无理由要求降级",
+    "powerLevel" : "full",
+    "version" : "1",
+    "world2Authority" : "not-published",
+    "world2Failure" : "2.x frame rejected: fixed scene step failed: outerBudgetExhausted",
+    "world2IsolatedPreview" : false
+  }
+}

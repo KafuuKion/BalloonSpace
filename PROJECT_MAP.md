@@ -1,3 +1,9 @@
+# 2026-09-30当前入口
+
+- `docs/handoff/codex-session-2026-09-30.md`：修复范围、2.1范围、当前进度及验证边界。
+- `docs/handoff/release-scope-audit-2026-09-30.md`：已批准版本范围与发布流程审计。
+- `data/investigations/startup-2026-09-30/`：运行包后端、性能和显示器原始证据。
+
 # BalloonSpace 项目地图
 
 更新日期：2026-09-26

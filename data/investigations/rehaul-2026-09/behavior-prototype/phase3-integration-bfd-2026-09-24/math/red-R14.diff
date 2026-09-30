@@ -1,11 +1,11 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2650,7 +2650,7 @@
-             guard let event = earliestSpaceTimeEvent(layout: layout, positions: path.positions, displacements: path.displacements, external: w0) else {
-                 for k in layout.bodyIndices.indices {
+@@ -4425,7 +4425,7 @@
                      let displacement = zip(z[k], x0[k]).map { $0 - $1 }
--                    if bodies[layout.bodyIndices[k]].kernel.feasiblePredictionScale(positions: x0[k], displacements: displacement) < 1.0 {
-+                    if bodies[layout.bodyIndices[k]].kernel.feasiblePredictionScale(positions: x0[k], displacements: displacement) < 0.0 {
-                         return SeedOutcome(z: nil, reason: .seedTriangleInfeasible, rounds: round, constraints: constraints, failingEvent: nil)
-                     }
-                 }
+                     let limit = bodies[layout.bodyIndices[k]].kernel.limitingFeasiblePrediction(
+                         positions: x0[k], displacements: displacement)
+-                    if limit.scale < 1.0 {
++                    if limit.scale < 0.0 {
+                         return SeedOutcome(z: nil, reason: .seedTriangleInfeasible, rounds: round,
+                                             constraints: constraints, failingEvent: nil,
+                                             triangleScale: limit.scale, limitingBody: layout.bodyIndices[k],

@@ -1,0 +1,30 @@
+[
+  {
+    "task": "profile-row-cache-600-workers-1",
+    "workers": 1,
+    "frames": 600,
+    "last_world_time": "9.999999999999753",
+    "exit_code": 0,
+    "p50_ms": 58.71397916780552,
+    "p95_ms": 106.2848750007106,
+    "p99_ms": 132.99529167125002,
+    "max_ms": 210.09300000150688,
+    "started_utc": "2026-09-30T04:32:17.287086+00:00",
+    "ended_utc": "2026-09-30T04:32:53.695727+00:00",
+    "runtime_binary_sha256": "ad78df2cfc7de3d025e36608cd0287706976334c4f1ec9406bc11efa156fcbfb"
+  },
+  {
+    "task": "profile-row-cache-600-workers-4",
+    "workers": 4,
+    "frames": 600,
+    "last_world_time": "9.999999999999753",
+    "exit_code": 0,
+    "p50_ms": 49.21822917094687,
+    "p95_ms": 104.39533334283624,
+    "p99_ms": 175.3408333315747,
+    "max_ms": 233.34645833529066,
+    "started_utc": "2026-09-30T04:32:53.717216+00:00",
+    "ended_utc": "2026-09-30T04:33:25.879031+00:00",
+    "runtime_binary_sha256": "ad78df2cfc7de3d025e36608cd0287706976334c4f1ec9406bc11efa156fcbfb"
+  }
+]

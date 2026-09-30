@@ -1,0 +1,9 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2274,5 +2274,5 @@
+                 Self.accumulate(Self.sourceContact(
+                     positions: positions, sources: layout.bodySources[source], weights: layout.bodySourceWeights[source], mu: mu,
+-                    target: layout.bodyTargets[target], dofByParticle: layout.dofByParticle, dofCount: layout.dofCount
++                    target: BoundaryIntegratedContact.TargetGraph(rings: layout.bodyRings[source] + layout.bodyRings[target], particleCount: layout.particleCount), dofByParticle: layout.dofByParticle, dofCount: layout.dofCount
+                 ), into: &total)
+                 return

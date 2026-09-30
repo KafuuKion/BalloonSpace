@@ -114,6 +114,8 @@ enum Localization {
         "窗口前方退避概率": "Retreat In Front Probability",
         "全局气球柔软程度": "Global Softness", "按压力度": "Press Force",
         "颈部柔软度": "Neck Softness", "使用默认值": "Use Default",
+        "颈部充气时序暂不可调节，已有设置会保留": "Neck inflation timing is unavailable; existing settings are preserved.",
+        "当前均匀充放气；局部充放气暂不可用": "Inflation and deflation are uniform; local gas flow is unavailable.",
         "尺寸倍率": "Size Multiplier", "恢复原尺寸": "Reset Size",
         "　默认颈部柔软度": "　Default Neck Softness",
         "物理效果将在2.0.0接入": "Physical effect will be available in 2.0.0",
@@ -224,6 +226,7 @@ enum Localization {
         "窗口盖住气球的这个比例时它就退避。另有一条无条件规则：窗口层可用面积装不下这些气球时全部退避。":
             "A balloon retreats once a window covers this share of it. There is also an unconditional rule: when the window layer has no room left for the balloons, they all retreat.",
         "单帧位移上限": "Per-Frame Displacement Cap",
+        "当前物理模型不使用单帧位移上限，已有设置会保留": "The current physics model does not use the per-frame displacement cap. Existing settings are preserved.",
         "只在退避换层之后的那零点几秒内生效：那一下气球还带着压强，松开时会一帧跳出去很远。调大即放宽，调到最大等于关掉。":
             "Applies only during the fraction of a second after a balloon changes layer to retreat: it is still under pressure at that moment, and the release can throw it a long way in a single frame. Raise it to loosen the cap; the maximum turns it off.",
         "仅在主显示器上运行": "Main Display Only",
@@ -409,6 +412,8 @@ enum Localization {
         "窗口前方退避概率": "前へ退避する確率",
         "全局气球柔软程度": "全体の柔らかさ", "按压力度": "押す力",
         "颈部柔软度": "首の柔らかさ", "使用默认值": "初期値を使用",
+        "颈部充气时序暂不可调节，已有设置会保留": "首の充填タイミングは現在調整できません。既存の設定は保持されます。",
+        "当前均匀充放气；局部充放气暂不可用": "現在の充填と排気は均一です。局所的な充填と排気は利用できません。",
         "尺寸倍率": "サイズ倍率", "恢复原尺寸": "元のサイズに戻す",
         "　默认颈部柔软度": "　首の柔らかさの初期値",
         "物理效果将在2.0.0接入": "物理効果は2.0.0で対応予定",
@@ -519,6 +524,7 @@ enum Localization {
         "窗口盖住气球的这个比例时它就退避。另有一条无条件规则：窗口层可用面积装不下这些气球时全部退避。":
             "ウインドウが風船をこの割合だけ覆うと退避します。もう一つ無条件の規則として、ウインドウ層に空きがなくなるとすべて退避します。",
         "单帧位移上限": "1フレームあたりの移動量上限",
+        "当前物理模型不使用单帧位移上限，已有设置会保留": "現在の物理モデルでは1フレームあたりの移動量上限を使用しません。既存の設定は保持されます。",
         "只在退避换层之后的那零点几秒内生效：那一下气球还带着压强，松开时会一帧跳出去很远。调大即放宽，调到最大等于关掉。":
             "退避で層を移った直後の数百ミリ秒だけ効きます。その瞬間の風船はまだ圧がかかっていて、解放されると1フレームで大きく飛びます。値を上げると緩くなり、最大にすると無効になります。",
         "仅在主显示器上运行": "メインディスプレイのみ",

@@ -173,6 +173,8 @@ final class LayerManager {
     private var reportedDrawFailure = false
     /// 本帧的窗口障碍物（渲染阶段的窗口矩形外投影要用，指引3.2第12条）。
     var windows: [WindowObstacle] = []
+    /// 追踪器识别到的可见Dock背景栏，点坐标；只在主线程赋值。
+    var dockClickRegions: [NSRect] = []
     /// 交互分发（P4）。
     weak var router: InputRouter?
     /// 渲染层自己发现「画不出来」时请上层抓一份显示器状态快照并落盘（决策137的后续）。
@@ -378,8 +380,9 @@ final class LayerManager {
     /// - 同一点若前层也有球，`topmost`先返回前层那只，以球为准（需求方口径「同一点前层有球以球为准」）；
     /// - 手势进行中／右键菜单开着／「连接」拾取模式一律照收（`capturesRegardlessOfHit`），
     ///   否则一个已经开始的拖动会在球跑到窗口后面的那一刻丢掉后续事件。
-    /// - 窗口表为空（还没拿到第一份采样、或全被设置过滤掉了）时不否决任何东西，
-    ///   等于回到改前行为：宁可偶尔多收一次事件，也不要在「其实没有窗口挡着」时点不到球。
+    /// - Dock背景栏与自动隐藏的边缘触发带独立保护，即使Dock障碍物开关关闭也不抢点击。
+    /// - 上述Dock保护约束用于新按下的点击；已开始手势保留事件到结束，避免中途断拖。
+    /// - 其他窗口表为空且不落入Dock保护区域时仍按既有命中行为收事件。
     ///
     /// 纯值、可离屏单测（`ClickThroughLayerTests`）：输入是表面探针数组、光标的屏幕点与世界点、
     /// 命中层级、普通层窗口表（世界坐标，米），输出是每张表面新的`ignoresMouseEvents`。
@@ -388,9 +391,14 @@ final class LayerManager {
                                   worldPoint: Vector2,
                                   hitLayer: BalloonLayer?,
                                   windows: [WindowObstacle],
-                                  capturesRegardlessOfHit: Bool) -> [Bool] {
+                                  capturesRegardlessOfHit: Bool,
+                                  dockRegions: [NSRect] = [],
+                                  dockEdge: DockGeometry.Edge = .bottom) -> [Bool] {
         var capture = capturesRegardlessOfHit || hitLayer != nil
         if !capturesRegardlessOfHit, hitLayer == .behind {
+            let screenFrames = surfaces.map(\.probeScreenFrame)
+            let protectedRegions = dockRegions + DockGeometry.triggerRects(screens: screenFrames, edge: dockEdge)
+            if protectedRegions.contains(where: { $0.contains(screenPoint) }) { capture = false }
             // 只有普通层窗口才挡得住后方层的球（`WindowObstacle.layer`就是"这个窗口阻挡哪一层"）。
             let covered = windows.contains { $0.layer == .normal && $0.frame.contains(worldPoint) }
             if covered { capture = false }
@@ -411,7 +419,9 @@ final class LayerManager {
                                                    worldPoint: router.toWorld(screenPoint),
                                                    hitLayer: router.balloonLayer(at: screenPoint),
                                                    windows: windows,
-                                                   capturesRegardlessOfHit: router.capturesRegardlessOfHit)
+                                                   capturesRegardlessOfHit: router.capturesRegardlessOfHit,
+                                                   dockRegions: dockClickRegions,
+                                                   dockEdge: DockGeometry.currentEdge())
         for (s, ignores) in zip(surfaces, flags) {
             if s.window.ignoresMouseEvents != ignores { s.window.ignoresMouseEvents = ignores }
         }

@@ -1,0 +1,418 @@
+--- pre-sync-prototype/World.swift
++++ current-product/World.swift
+@@ -367,6 +367,12 @@
+     /// the external geometry already at W1 (the first-batch path) and is kept only for the W1 Kernel comparison and the
+     /// naive-baseline gate.
+     var newtonStart: WorldNewtonStart = .feasibleSeed
++    /// Q82 diagnostic only: when the inertial seed has no contact constraint but its straight-line path would invert
++    /// a material triangle, retry Newton from the already committed feasible state without changing the objective.
++    var q82TriangleSeedRetryFromCommittedStart: Bool = false
++    /// Q82 isolated trial: use the committed start pose to bias one inflation-stage graph allocation toward lower
++    /// material reference energy, with each regional fill within 0.025 of the original graph solution. Default off.
++    var q82BoundedMaterialFeedback: Bool = false
+     /// Prototype input: a failed segment is halved at most this many times (same physical time, local h).
+     var maxSplitDepth: Int = 3
+     /// Experimental N4 preparation: grouped seed with post-seed box merge. Product only; default data gates unchanged.
+@@ -390,6 +396,9 @@
+     /// Island K0 patterns and symbolic analyses kept by the World (`WorldPatternCache`); 0 rebuilds them for every island
+     /// solve (the pre-cache path, kept for the bitwise comparison).
+     var patternCacheCapacity: Int = 16
++    /// Maximum simultaneous independent island solves (1...8). One keeps the serial reference path.
++    /// Actual workers are also bounded by active CPUs and pending islands; a connected island remains one solve.
++    var islandParallelism: Int = 1
+     /// The Newton system of an outer iteration after an accepted line-search step is the full assembly of the accepted
+     /// trial (the same pure function of the same positions); false assembles it again (kept for the bitwise comparison).
+     var reuseAcceptedAssembly: Bool = true
+@@ -1283,6 +1292,7 @@
+     /// Space-time CCD rounds and relative normal constraints of the seed search.
+     var seedRounds: Int = 0
+     var seedConstraints: Int = 0
++    var q82TriangleSeedRetriedFromCommittedStart: Bool = false
+     /// External-geometry work (dE/dW . dW at the committed end state), drag and material dissipation of this piece (J).
+     var externalWork: Double = 0.0
+     /// External-geometry work as the line integral of dE/dW . dW along the accepted space-time path of this piece (J).
+@@ -1317,6 +1327,12 @@
+     var gasInputWork: Double = 0.0
+     /// Q82 exact material-reference work from regional redistribution at fixed end moles and accepted positions.
+     var localFillEventWork: Double = 0.0
++    #if BALLOON_PRODUCT_LOCAL_FILL
++    /// Regional allocation diagnostics only; these are not additional World ledger dissipation rows.
++    var localAllocationDissipation: Double = 0.0
++    var localAllocationRelease: Double = 0.0
++    var localTransportDissipation: Double = 0.0
++    #endif
+     /// P3-F end-point potential change at fixed accepted positions and moles, new softness minus previous softness.
+     var softnessChangeWork: Double = 0.0
+     /// Work of the piece-start frozen uniform nozzle force and of the jet air field (P3-D3); zero without a jet.
+@@ -1557,6 +1573,8 @@
+     var fills: [Double]
+     var grabs: [GrabConstraint?]
+     var reason: WorldStopReason = .completed
++    /// Q82 failure stage, populated only for a rejected local-fill candidate.
++    var localFillDetail: String?
+     var splitDepth: Int = 0
+     var obstacleTime: Double = 0.0
+     var obstacleOffsetsStart: [Vec2] = []
+@@ -1565,6 +1583,12 @@
+     var windowRectanglesEnd: [WindowRectangle] = []
+     var seedRounds: Int = 0
+     var seedConstraints: [WorldSeedConstraint] = []
++    /// Q82 seed diagnosis. Scale is the largest straight-line fraction of x0 to z that keeps material triangles feasible.
++    var seedTriangleScale: Double = 1
++    var seedLimitingBody: Int = -1
++    var seedLimitingTriangle: Int = -1
++    /// Why the committed-start retry did not replace this seed. Empty when the failure is not a triangle seed.
++    var seedRetryBlock: String = ""
+     var failingEvent: WorldSeedConstraint?
+     var seedCertificate: WorldSeedInfeasibilityCertificate?
+     /// Failures after Newton only: the solved end state x and the solver polyline (seed z, then the accepted Newton
+@@ -1841,6 +1865,9 @@
+     private(set) var pieceHolds: [WorldRetreatHoldTerm] = []
+     /// Derived solver data only (see `WorldPatternCache`), never part of the committed state.
+     let patternCache: WorldPatternCache
++    /// Each lane exclusively owns its mutable sparse factorization cache. World value copies share these derived
++    /// caches, but World advancement remains confined to the owning physics thread and the synchronous join.
++    private let islandWorkerCaches: [WorldPatternCache]
+ 
+     /// `layers` (default all `.normal`) is the committed layer of every body; the initial state is checked strictly only for
+     /// the pairs whose filter holds (a restored state may overlap a body of another layer).
+@@ -1869,6 +1896,7 @@
+                   abs(plane.normal.lengthSquared - 1.0) <= 1e-12 else { throw WorldInputError.invalidWallPlane(index: index) }
+         }
+         guard configuration.maxSplitDepth >= 0, configuration.seedRoundBudget > 0, configuration.patternCacheCapacity >= 0,
++              (1...8).contains(configuration.islandParallelism),
+               configuration.outerIterationBudget > 0, configuration.outerIterationCap >= configuration.outerIterationBudget,
+               configuration.productRecoveryThreshold > 0,
+               configuration.productBoundedCommit?.isValid ?? true else {
+@@ -1880,6 +1908,10 @@
+             throw WorldInputError.invalidFriction
+         }
+         self.patternCache = WorldPatternCache(capacity: configuration.patternCacheCapacity)
++        self.islandWorkerCaches = configuration.islandParallelism > 1
++            ? (0..<configuration.islandParallelism).map { _ in
++                WorldPatternCache(capacity: configuration.patternCacheCapacity)
++            } : []
+         self.bodies = bodies
+         #if BALLOON_PRODUCT_LOCAL_FILL
+         self.localFills = Array(repeating: nil, count: bodies.count)
+@@ -3319,7 +3351,7 @@
+     func solveIsland(
+         layout: IslandLayout, islandIndex: Int, initialIterate: [[Vec2]],
+         substepStart: [[Vec2]], inertialTarget: [[Vec2]], h: Double, external: [ExternalFrame]? = nil,
+-        friction frictionFrames: [WorldFrictionFrame] = []
++        friction frictionFrames: [WorldFrictionFrame] = [], cache: WorldPatternCache? = nil
+     ) -> IslandResult {
+         let external = external ?? committedExternal
+         let friction = islandFrictionRows(frictionFrames, layout: layout, h: h)
+@@ -3353,7 +3385,7 @@
+             )
+         }
+         var outerDiagnostics: [WorldOuterDiagnostic] = []
+-        guard let lookup = patternCache.pattern(
++        guard let lookup = (cache ?? patternCache).pattern(
+             rowDOFs: layout.rowDOFs, dofCount: layout.dofCount, includeDragCoupling: layout.includeDragCoupling
+         ) else { return finish(.factorizationFailed, outerDiagnostics) }
+         var pattern = lookup.pattern
+@@ -3712,23 +3744,31 @@
+         // Every island solve in solve order; a solve whose group a merge replaces is marked superseded (design 4.1).
+         var solves: [WorldIslandSolveRecord] = []
+         while true {
+-            for (index, group) in groups.enumerated() where solved[group] == nil {
+-                let layout = makeLayout(bodyIndices: group, external: external)
+-                let result: IslandResult
++            let pending = groups.enumerated().filter { solved[$0.element] == nil }
++            // Workers read a frozen World and solve whole islands. Only the ordered loop below may change segment
++            // bookkeeping. CCD path merges, frozen-island rechecks, acceptance and atomic commit stay on the caller.
++            let solveTask: (Int, Int?) -> IslandResult = { task, lane in
++                let (index, group) = pending[task]
+                 if !forcedFailureBodies.isDisjoint(with: group) {
+-                    // Deterministic N4 gate injection: only tests pass this set. It exercises the same partial-result
+-                    // and frozen-box path as a genuine failed island without depending on a particular Newton cap.
+-                    result = IslandResult(positions: group.map { substepStart[$0] }, stopReason: .stalled,
+-                                          outer: [], pathLower: [], pathUpper: [])
+-                } else {
+-                    result = solveIsland(
+-                        layout: layout, islandIndex: index,
+-                        initialIterate: group.map { initialIterate[$0] },
+-                        substepStart: group.map { substepStart[$0] },
+-                        inertialTarget: group.map { inertialTarget[$0] },
+-                        h: h, external: external, friction: friction
+-                    )
+-                }
++                    return IslandResult(positions: group.map { substepStart[$0] }, stopReason: .stalled,
++                                        outer: [], pathLower: [], pathUpper: [])
++                }
++                let layout = self.makeLayout(bodyIndices: group, external: external)
++                return self.solveIsland(
++                    layout: layout, islandIndex: index,
++                    initialIterate: group.map { initialIterate[$0] },
++                    substepStart: group.map { substepStart[$0] },
++                    inertialTarget: group.map { inertialTarget[$0] },
++                    h: h, external: external, friction: friction,
++                    cache: lane.map { self.islandWorkerCaches[$0] }
++                )
++            }
++            let parallel = min(pending.count, configuration.islandParallelism, ProcessInfo.processInfo.activeProcessorCount) > 1
++            let results = parallel ? BoundedIslandExecutor.map(count: pending.count, maximumWorkers: configuration.islandParallelism, solve: solveTask) : nil
++            for (task, item) in pending.enumerated() {
++                let group = item.element
++                // Preserve serial early-failure/cache behavior when no actual parallel execution is possible.
++                let result = results?[task] ?? solveTask(task, nil)
+                 solved[group] = result
+                 solves.append(WorldIslandSolveRecord(bodies: group, outerIterations: result.outer.count, stopReason: result.stopReason, superseded: false))
+                 if !result.stopReason.isSuccess && !configuration.productIslandSeed {
+@@ -4314,6 +4354,10 @@
+         var constraints: [WorldSeedConstraint]
+         var failingEvent: WorldSeedConstraint?
+         var certificate: WorldSeedInfeasibilityCertificate? = nil
++        /// Straight-line feasibility of x0 to the rejected seed. 1 means no material triangle limited the step.
++        var triangleScale: Double = 1
++        var limitingBody: Int = -1
++        var limitingTriangle: Int = -1
+     }
+ 
+     /// Feasible Newton start z for the segment (x0, W0) -> (., W1): starts at y; while the space-time CCD of
+@@ -4379,8 +4423,13 @@
+             guard let event = earliestSpaceTimeEvent(layout: layout, positions: path.positions, displacements: path.displacements, external: w0) else {
+                 for k in layout.bodyIndices.indices {
+                     let displacement = zip(z[k], x0[k]).map { $0 - $1 }
+-                    if bodies[layout.bodyIndices[k]].kernel.feasiblePredictionScale(positions: x0[k], displacements: displacement) < 1.0 {
+-                        return SeedOutcome(z: nil, reason: .seedTriangleInfeasible, rounds: round, constraints: constraints, failingEvent: nil)
++                    let limit = bodies[layout.bodyIndices[k]].kernel.limitingFeasiblePrediction(
++                        positions: x0[k], displacements: displacement)
++                    if limit.scale < 1.0 {
++                        return SeedOutcome(z: nil, reason: .seedTriangleInfeasible, rounds: round,
++                                            constraints: constraints, failingEvent: nil,
++                                            triangleScale: limit.scale, limitingBody: layout.bodyIndices[k],
++                                            limitingTriangle: limit.triangle)
+                     }
+                 }
+                 return SeedOutcome(z: z, reason: .converged, rounds: round, constraints: constraints, failingEvent: nil)
+@@ -5300,10 +5349,14 @@
+         let gasPiece = trial.prepareGasPiece(from: inputTime, to: t1, committedCells: gasAtStart)
+         let gasMass = trial.applyGasMassUpdate()
+         #if BALLOON_PRODUCT_LOCAL_FILL
+-        func localFillFailure() -> SegmentOutcome {
++        var localAllocationDissipation = 0.0
++        var localAllocationRelease = 0.0
++        var localTransportDissipation = 0.0
++        func localFillFailure(_ detail: String) -> SegmentOutcome {
+             let start = bodies.map(\.kernel.state.positions)
+             var record = frozen(inertialTarget: start, initialIterate: start, h: h)
+             record.reason = .localFillFailed
++            record.localFillDetail = detail
+             record.splitDepth = splitDepth
+             return .failed(record)
+         }
+@@ -5315,19 +5368,88 @@
+             trial.bodies[b].kernel.setFill(endFill)
+             #if BALLOON_PRODUCT_LOCAL_FILL
+             if var regional = trial.localFills[b] {
+-                guard let cell = trial.gas.cell(b) else { return localFillFailure() }
++                guard let cell = trial.gas.cell(b) else { return localFillFailure("missing gas cell body=\(b)") }
+                 let stages: [WorldLocalFillStage]
+                 do {
+                     stages = try regional.stages(input: gasPiece[b], cell: cell,
+                                                  settings: trial.gas.settings,
+                                                  positions: trial.bodies[b].kernel.state.positions)
+-                } catch { return localFillFailure() }
++                } catch { return localFillFailure("stages body=\(b) error=\(error)") }
+                 var next = regional.state
+                 for stage in stages {
+                     let stageTarget = trial.pieceMap(b).state(moles: stage.targetMoles).targetArea
+                     let segment = P3LFSegment(targetArea: stageTarget, h: h, mode: stage.mode)
+-                    guard case let .success((candidate, _)) = regional.map.allocate(next, segment) else {
+-                        return localFillFailure()
++                    let allocationStarted = clock()
++                    let allocationResult = regional.map.allocate(
++                        next, segment, diagnostics: configuration.diagnostics.ledger)
++                    guard case let .success((baseline, baselineAllocation)) = allocationResult else {
++                        if case let .failure(error) = allocationResult {
++                            return localFillFailure("allocation body=\(b) targetMoles=\(stage.targetMoles) error=\(error)")
++                        }
++                        return localFillFailure("allocation body=\(b) targetMoles=\(stage.targetMoles) unknown result")
++                    }
++                    var candidate = baseline
++                    var allocation = baselineAllocation
++                    if trial.configuration.q82BoundedMaterialFeedback,
++                       regional.map.variant.q82ConservativeTransport,
++                       case let .inflate(source) = stage.mode {
++                        let baselineCPU = Kernel.cpuSeconds(since: allocationStarted)
++                        let gradientStarted = clock()
++                        let laws = regional.map.laws
++                        let f = baseline.fill
++                        let area = f.indices.map { laws[$0].area.area(at: f[$0]) }
++                        let slack = f.indices.map { k in
++                            min(area[k] - laws[k].area.area(at: 0), laws[k].area.area(at: 1) - area[k])
++                        }
++                        guard let anchor = f.indices.max(by: { slack[$0] < slack[$1] }), slack[anchor] > 0 else {
++                            return localFillFailure("bounded material feedback has no area anchor body=\(b)")
++                        }
++                        let x0 = trial.bodies[b].kernel.state.positions
++                        var pressure = [Double](repeating: 0, count: f.count)
++                        do {
++                            for k in f.indices where k != anchor {
++                                let epsilon = min(1e-8, 0.1 * min(slack[k], slack[anchor]))
++                                guard epsilon > 0 else { throw WorldLocalFillError.invalidLedgerReference }
++                                func energy(_ amount: Double) throws -> Double {
++                                    var changed = f
++                                    changed[k] = laws[k].area.fill(forArea: area[k] + amount)
++                                    changed[anchor] = laws[anchor].area.fill(forArea: area[anchor] - amount)
++                                    return try trial.localFillReferenceDependentPotential(body: b,
++                                        moles: stage.targetMoles, regions: changed, positions: x0)
++                                }
++                                pressure[k] = try (energy(epsilon) - energy(-epsilon)) / (2 * epsilon)
++                            }
++                        } catch { return localFillFailure("bounded material pressure body=\(b) error=\(error)") }
++                        let gradientCPU = Kernel.cpuSeconds(since: gradientStarted)
++                        let graphStarted = clock()
++                        let radius = 0.025
++                        let bounds = f.map { max(0, $0 - radius)...min(1, $0 + radius) }
++                        let solver = P3LFTransportAllocation(map: regional.map,
++                            referenceSlitScale: regional.map.variant.q82ReferenceSlitScale)
++                        var warm = solver.solveOneInflationStep(from: next.fill, targetArea: stageTarget,
++                            source: source, h: h, shellFrontStep: regional.map.parameters.bodyFrontStep)
++                        guard warm != nil else { return localFillFailure("bounded material warm start body=\(b)") }
++                        for factor in [0.005, 0.01, 0.015, 0.02, 0.025] {
++                            guard let previous = warm,
++                                  let solved = solver.solveOneInflationStep(from: next.fill, targetArea: stageTarget,
++                                      source: source, h: h, shellFrontStep: regional.map.parameters.bodyFrontStep,
++                                      diagnosticMaterialAreaPressure: pressure.map { factor * $0 },
++                                      diagnosticFillBounds: bounds, diagnosticWarmStart: previous) else {
++                                return localFillFailure("bounded material graph solve body=\(b) factor=\(factor)")
++                            }
++                            warm = solved
++                        }
++                        guard let bounded = warm else { return localFillFailure("bounded material missing result body=\(b)") }
++                        if ProcessInfo.processInfo.environment["P3LF_Q82_TIMING"] == "1" {
++                            print("Q82_FEEDBACK_TIMING baselineCPU=\(baselineCPU) gradientCPU=\(gradientCPU) graphCPU=\(Kernel.cpuSeconds(since: graphStarted))")
++                        }
++                        candidate.fill = bounded.fill
++                        allocation.transportDissipation = bounded.transport.dissipation
++                    }
++                    if configuration.diagnostics.ledger {
++                        localAllocationDissipation += allocation.dissipation
++                        localAllocationRelease += allocation.release
++                        localTransportDissipation += allocation.transportDissipation
+                     }
+                     next = candidate
+                 }
+@@ -5335,13 +5457,13 @@
+                 let triangles = regional.map.materialTriangleFill(next.fill, target: target)
+                 guard triangles.bracketOK, triangles.residualRelative <= 1e-6,
+                       triangles.fills.count == trial.bodies[b].kernel.reference.triangleConstraints.count else {
+-                    return localFillFailure()
++                    return localFillFailure("triangle map body=\(b) targetMoles=\(cell.moles + (gasPiece[b]?.total ?? 0.0)) bracketOK=\(triangles.bracketOK) residual=\(triangles.residualRelative) fillCount=\(triangles.fills.count) referenceCount=\(trial.bodies[b].kernel.reference.triangleConstraints.count)")
+                 }
+                 do {
+                     try trial.bodies[b].kernel.setLocalInflationTriangleFills(
+                         triangles.fills,
+                         mode: configuration.inflationReferenceMode)
+-                } catch { return localFillFailure() }
++                } catch { return localFillFailure("triangle reference body=\(b) error=\(error)") }
+                 regional.state = next
+                 trial.localFills[b] = regional
+             }
+@@ -5448,7 +5570,12 @@
+         // P3-H follow-up: the rigid-mode holds of retreats whose switch takes effect at this piece, and the frozen terms.
+         if let hold = configuration.retreat?.hold { trial.pieceHolds = trial.retreatHoldTerms(hold, x0: x0, h: h) }
+         var seedRounds = 0
++        var q82TriangleSeedRetriedFromCommittedStart = false
+         var seedConstraints: [WorldSeedConstraint] = []
++        var seedTriangleScale = 1.0
++        var seedLimitingBody = -1
++        var seedLimitingTriangle = -1
++        var seedRetryBlock = ""
+         var seedCertificate: WorldSeedInfeasibilityCertificate?
+         func failure(_ reason: WorldStopReason, iterate: [[Vec2]], event: WorldSeedConstraint?) -> SegmentOutcome {
+             var record = frozen(inertialTarget: y, initialIterate: iterate, h: h)
+@@ -5460,6 +5587,10 @@
+             record.windowRectanglesEnd = configuration.windows.map { $0.rectangle(at: t1) }
+             record.seedRounds = seedRounds
+             record.seedConstraints = seedConstraints
++            record.seedTriangleScale = seedTriangleScale
++            record.seedLimitingBody = seedLimitingBody
++            record.seedLimitingTriangle = seedLimitingTriangle
++            record.seedRetryBlock = seedRetryBlock
+             record.failingEvent = event
+             record.seedCertificate = seedCertificate
+             record.inputFills = trial.bodies.map(\.kernel.fill)
+@@ -5487,8 +5618,38 @@
+             seedRounds = seed.rounds
+             seedConstraints = seed.constraints
+             seedCertificate = seed.certificate
++            seedTriangleScale = seed.triangleScale
++            seedLimitingBody = seed.limitingBody
++            seedLimitingTriangle = seed.limitingTriangle
++            #if BALLOON_PRODUCT_LOCAL_FILL
++            let q82CommittedSeedRetry = trial.configuration.q82TriangleSeedRetryFromCommittedStart
++                && trial.localFills.contains(where: { $0 != nil })
++                && grouped == nil
++                && seed.reason == .seedTriangleInfeasible
++                && seed.constraints.isEmpty
++                && trial.endStateViolation(x0, external: frames1) == nil
++            if seed.reason == .seedTriangleInfeasible && !q82CommittedSeedRetry {
++                if !trial.configuration.q82TriangleSeedRetryFromCommittedStart {
++                    seedRetryBlock = "disabled"
++                } else if !trial.localFills.contains(where: { $0 != nil }) {
++                    seedRetryBlock = "noLocalFill"
++                } else if grouped != nil {
++                    seedRetryBlock = "groupedSeed"
++                } else if !seed.constraints.isEmpty {
++                    seedRetryBlock = "constraints"
++                } else {
++                    seedRetryBlock = "committedStartIllegal"
++                }
++            }
++            #else
++            let q82CommittedSeedRetry = false
++            if seed.reason == .seedTriangleInfeasible { seedRetryBlock = "disabled" }
++            #endif
+             if let found = seed.z {
+                 z = found
++            } else if q82CommittedSeedRetry {
++                z = x0
++                q82TriangleSeedRetriedFromCommittedStart = true
+             } else if trial.configuration.productIslandCommit, let grouped {
+                 // An opt-in F2 piece can still solve the groups whose seed succeeded. Failed groups start and
+                 // remain at x0. Q79's priority is unaffected on the normal product path, where this switch is off.
+@@ -5662,7 +5823,7 @@
+         var regionalWork = WorldLocalFillWork()
+         if diagnostics.ledger {
+             do { regionalWork = try trial.localFillInputWork(from: self, x1: x, h: h, inputs: gasPiece) }
+-            catch { return localFillFailure() }
++            catch { return localFillFailure("material work error=\(error)") }
+         }
+         let gasWork = diagnostics.ledger
+             ? (regionalWork.gas == 0.0 ? ordinaryGasWork : ordinaryGasWork + regionalWork.gas) : .nan
+@@ -5679,7 +5840,7 @@
+                                                        bodyIndices: group)
+                 if part.gas != 0.0 { islandEnergy[row].gasMoleWork += part.gas }
+                 islandEnergy[row].localFillEventWork = part.event
+-            } catch { return localFillFailure() }
++            } catch { return localFillFailure("island material work bodies=\(group) error=\(error)") }
+             #endif
+             islandEnergy[row].jetWork = islandEnergy[row].jetAirWork + jetTerms.reduce(0.0) {
+                 $0 + (group.contains($1.body) ? $1.work(start: x0[$1.body], end: x[$1.body]) : 0.0)
+@@ -5843,6 +6004,7 @@
+         diagnostic.nominalBudgetFilledSolves = solution.islandSolves.filter { $0.outerIterations >= configuration.outerIterationBudget }.count
+         diagnostic.seedRounds = seedRounds
+         diagnostic.seedConstraints = seedConstraints.count
++        diagnostic.q82TriangleSeedRetriedFromCommittedStart = q82TriangleSeedRetriedFromCommittedStart
+         diagnostic.externalWork = ledger.external
+         diagnostic.pathExternalWork = ledger.path
+         diagnostic.ledgerCPUSeconds = ledgerCPU
+@@ -5874,7 +6036,12 @@
+         diagnostic.grabTargets = inputStartGrabs.map { $0?.target }
+         diagnostic.gasInputWork = inputWork.gas
+         #if BALLOON_PRODUCT_LOCAL_FILL
+-        if diagnostics.ledger { diagnostic.localFillEventWork = regionalWork.event }
++        if diagnostics.ledger {
++            diagnostic.localFillEventWork = regionalWork.event
++            diagnostic.localAllocationDissipation = localAllocationDissipation
++            diagnostic.localAllocationRelease = localAllocationRelease
++            diagnostic.localTransportDissipation = localTransportDissipation
++        }
+         #endif
+         diagnostic.softnessChangeWork = softnessWork
+         diagnostic.handWork = inputWork.hand

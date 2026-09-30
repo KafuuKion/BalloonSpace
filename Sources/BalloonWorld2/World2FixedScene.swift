@@ -4,6 +4,20 @@ import BalloonCore
 /// An offscreen 2.x product scene for frame timing, layers, N1 body mutation, N2 windows and N3 display walls.
 /// Drag state and rendering still require the product facade.
 public final class World2FixedScene {
+    /// Eligibility of the last successful physical segment. Speeds are captured before any sleep-entry zeroing.
+    public struct BalloonSleepDiagnostic: Sendable, Equatable {
+        public let bodyID: BalloonID
+        public let blockedReasonMask: UInt64
+        public let componentBlockedReasonMask: UInt64
+        public let componentIDs: [BalloonID]
+        public let quietSeconds: Double
+        public let maximumParticleSpeed: Double
+        public let maximumDisplacementSpeed: Double
+        public let converged: Bool
+        public let pendingWakeApplied: Bool
+        public let sleeping: Bool
+    }
+
     /// Explicit G parameters until the product defaults have been chosen from the requested comparison.
     public struct ConnectionTuning {
         public let stiffness: Double
@@ -89,12 +103,17 @@ public final class World2FixedScene {
         public let restoredCentroid: Vector2?
         public let retreatDisabled: Bool
         public let isRemoving: Bool
+        /// Stored Q71 preferences only. Local neck inflation timing is not mapped by the default model.
+        public var neckSoftnessOverride: Double?
+        /// Nil only until scene construction copies the shape default for a newly created body.
+        public var neckSoftnessDefault: Double?
 
         public init(id: BalloonID, asset: BalloonMeshAsset, offset: Vector2 = .zero,
                     layer: BalloonLayer = .normal, color: BalloonColor = .ice,
                     decor: BalloonDecor = .none, layerIsExplicit: Bool = false,
                     restoredGas: RestoredGas? = nil, restoredCentroid: Vector2? = nil,
-                    retreatDisabled: Bool = false, isRemoving: Bool = false) {
+                    retreatDisabled: Bool = false, isRemoving: Bool = false,
+                    neckSoftnessOverride: Double? = nil, neckSoftnessDefault: Double? = nil) {
             self.id = id
             self.asset = asset
             self.offset = offset
@@ -106,6 +125,8 @@ public final class World2FixedScene {
             self.restoredCentroid = restoredCentroid
             self.retreatDisabled = retreatDisabled
             self.isRemoving = isRemoving
+            self.neckSoftnessOverride = neckSoftnessOverride
+            self.neckSoftnessDefault = neckSoftnessDefault
         }
     }
 
@@ -168,6 +189,7 @@ public final class World2FixedScene {
             public let frame: BoardRect
             public let layer: BalloonLayer
             public let cornerRadius: Double
+            public let blocksAllBalloonLayers: Bool
             public let keyframeCount: Int
         }
 
@@ -184,6 +206,13 @@ public final class World2FixedScene {
         public let extraF1Segments: Int
         public let seedDeferralRetries: Int
         public let frozenIslandCount: Int
+        /// Q65 policy state at the committed frame boundary; identities are in scene order.
+        public let sleepingBalloonIDs: [BalloonID]
+        public var sleepingBodyCount: Int { sleepingBalloonIDs.count }
+        /// Actual solve records and final awake groups across accepted pieces, independent of configured worker count.
+        public let islandSolveCount: Int
+        public let maximumSolvedIslandBodyCount: Int
+        public let maximumFinalAwakeIslandCount: Int
         public let recoveryCount: Int
         /// Highest consecutive frozen-segment count among bodies at the last committed segment of this frame.
         public let finalConsecutiveFreezeCount: Int
@@ -220,6 +249,8 @@ public final class World2FixedScene {
         let retreatDisabled: Bool
         let sizeScale: Double
         let sizeMultiplier: Double
+        let neckSoftnessOverride: Double?
+        let neckSoftnessDefault: Double
     }
     private struct SpawnRequest {
         let shape: BalloonShape
@@ -257,7 +288,8 @@ public final class World2FixedScene {
     /// A birth with no clear span needs the 1.x post-birth self-intersection watch before it can drive the App.
     /// The offscreen scene still records that birth for Q22 evidence; the App candidate stops at this boundary.
     public private(set) var requiresPostBirthSelfIntersectionWatch = false
-    private var settings: PhysicsSettings
+    /// Retained settings include Codable-compatible legacy preferences that have no 2.x physical mapping.
+    private(set) var settings: PhysicsSettings
     /// Visual bead chains are advanced once per committed frame and never feed forces back to World.
     private var ropeChains: [Int: RopeChain] = [:]
     private var activeRopeIDs: Set<Int> = []
@@ -282,12 +314,15 @@ public final class World2FixedScene {
     public init(bodies: [InitialBody], settings: PhysicsSettings, obstacles: ObstacleSnapshot = .empty,
                 assets: [BalloonMeshAsset] = [], rng: RandomSource = RandomSource(seed: 0),
                 nextGas: GasSpecies = .air, connectionTuning: ConnectionTuning? = nil,
-                automaticSeedDeferralEnabled: Bool = false, ground: Ground? = nil) throws {
+                automaticSeedDeferralEnabled: Bool = false, ground: Ground? = nil,
+                islandParallelism: Int = 1) throws {
         let ids = bodies.map(\.id)
         guard ids.allSatisfy({ $0 > 0 && $0 < Int.max }), Set(ids).count == ids.count,
               bodies.allSatisfy({ $0.offset.x.isFinite && $0.offset.y.isFinite
                   && ($0.restoredCentroid.map { $0.x.isFinite && $0.y.isFinite } ?? true)
-                  && ($0.restoredCentroid == nil || $0.restoredGas != nil) }),
+                  && ($0.restoredCentroid == nil || $0.restoredGas != nil)
+                  && Self.validNeckSoftness($0.neckSoftnessOverride)
+                  && Self.validNeckSoftness($0.neckSoftnessDefault) }),
               settings.gravity.isFinite, settings.balloonFrictionSlider.isFinite,
               settings.windowFrictionSlider.isFinite, settings.timeScale.isFinite,
               Self.validObstacles(obstacles), connectionTuning?.isValid ?? true else {
@@ -321,6 +356,9 @@ public final class World2FixedScene {
             registrations.append(try WorldGasRegistration.make(file: file))
         }
         var configuration = WorldConfiguration()
+        configuration.islandParallelism = islandParallelism
+        configuration.balloonSleepEnabled = settings.effectiveBalloonSleepOptions.enabled
+        configuration.balloonSleepAfterSeconds = settings.effectiveBalloonSleepOptions.stillSeconds
         configuration.diagnostics = .none
         configuration.productIslandSeed = automaticSeedDeferralEnabled
         configuration.productIslandCommit = automaticSeedDeferralEnabled
@@ -378,7 +416,11 @@ public final class World2FixedScene {
             for index in bodies.indices { world.setSoftness(settings.softness, body: index) }
         }
         self.world = world
-        self.sceneBodies = bodies
+        self.sceneBodies = bodies.map { input in
+            var body = input
+            body.neckSoftnessDefault = input.neckSoftnessDefault ?? settings.neckSoftnessDefault(for: input.asset.shape)
+            return body
+        }
         self.removingIDs = Set(bodies.filter(\.isRemoving).map(\.id))
         self.indexByID = Dictionary(uniqueKeysWithValues: ids.enumerated().map { ($0.element, $0.offset) })
         self.nextID = (ids.max() ?? 0) + 1
@@ -508,7 +550,8 @@ public final class World2FixedScene {
                                            fillRatio: cell.moles / cell.standardMoles, dominantSpecies: species,
                                            centroid: SIMD2(Float(centroid.x), Float(centroid.y)), decor: input.decor,
                                            retreatDisabled: world.retreat.disabled[index],
-                                           neckSoftnessDefault: settings.neckSoftnessDefault(for: asset.shape),
+                                           neckSoftnessOverride: input.neckSoftnessOverride,
+                                           neckSoftnessDefault: input.neckSoftnessDefault!,
                                            sizeScale: scale, sizeMultiplier: multiplier)
             snapshot.layerIsExplicit = input.layerIsExplicit
             return snapshot
@@ -751,18 +794,25 @@ public final class World2FixedScene {
                 baseline.deflatePlacement = value.deflatePlacement
                 baseline.handRotationOptions = value.handRotationOptions
                 baseline.reduceSolverIterationsWhenOverloaded = value.reduceSolverIterationsWhenOverloaded
+                baseline.balloonSleepOptions = value.balloonSleepOptions
                 baseline.globalSizeScale = value.globalSizeScale
                 baseline.shapeSizeScale = value.shapeSizeScale
+                baseline.shapeNeckSoftnessDefault = value.shapeNeckSoftnessDefault
                 baseline.boundaryMode = value.boundaryMode
                 baseline.maxSqueezeSlider = value.maxSqueezeSlider
                 baseline.maxBalloonSqueezeSlider = value.maxBalloonSqueezeSlider
                 baseline.maxAreaDeficitSlider = value.maxAreaDeficitSlider
+                // Legacy displacement clamp is retained as metadata; the 2.x solver never applies it.
+                baseline.maxFrameDisplacement = value.maxFrameDisplacement
                 baseline.retreatCoverageThreshold = value.retreatCoverageThreshold
                 baseline.retreatCoverageHysteresis = value.retreatCoverageHysteresis
                 baseline.retreatFrontEnabled = value.retreatFrontEnabled
                 baseline.retreatBehindEnabled = value.retreatBehindEnabled
                 baseline.retreatBehindProbability = value.retreatBehindProbability
                 guard value.timeScale.isFinite, value.gravity.isFinite, value.maxBalloonCount > 0,
+                      value.effectiveBalloonSleepOptions.stillSeconds.isFinite,
+                      (0.5...60.0).contains(value.effectiveBalloonSleepOptions.stillSeconds),
+                      value.maxFrameDisplacement.isFinite, (0.001...1.0).contains(value.maxFrameDisplacement),
                       baseline == value else {
                     throw SceneError.unsupportedCommand("settings change includes an unmapped physical parameter")
                 }
@@ -790,11 +840,15 @@ public final class World2FixedScene {
                 guard assetsByShape[shape] != nil, position.x.isFinite, position.y.isFinite,
                       fill.isFinite, fill > 0, effectiveMultiplier.isFinite,
                       (0.25...4).contains(effectiveMultiplier), effectiveScale.isFinite, effectiveScale > 0,
-                      neckOverride == nil,
-                      neckDefault == nil || neckDefault == nextSettings.neckSoftnessDefault(for: shape.rawValue) else {
-                    throw SceneError.unsupportedCommand("restore requires a supported mesh, finite state and mapped Q71 defaults")
+                      Self.validNeckSoftness(neckOverride), Self.validNeckSoftness(neckDefault) else {
+                    throw SceneError.unsupportedCommand("restore requires a supported mesh, finite state and valid stored neck preferences")
                 }
                 _ = try Self.contentSpecies(species, settings: nextSettings)
+            case let .setNeckSoftnessOverride(id, value):
+                guard indexByID[id] != nil, !checkedRemovingIDs.contains(id),
+                      value.map({ $0.isFinite }) ?? true else {
+                    throw SceneError.unsupportedCommand("neck preference requires an active ID and finite value")
+                }
             case let .removeBalloon(id):
                 guard indexByID[id] != nil else { throw SceneError.unsupportedCommand("unknown removal ID") }
                 checkedRemovingIDs.insert(id)
@@ -832,8 +886,9 @@ public final class World2FixedScene {
             case let .setColor(id, _), let .setDecor(id, _):
                 guard indexByID[id] != nil else { throw SceneError.unsupportedCommand("unknown metadata ID") }
             case let .inflate(id, _, cursor):
-                guard indexByID[id] != nil, !removingIDs.contains(id), cursor == nil else {
-                    throw SceneError.unsupportedCommand("inflation requires an active ID and nozzle placement")
+                guard indexByID[id] != nil, !checkedRemovingIDs.contains(id),
+                      cursor.map({ $0.x.isFinite && $0.y.isFinite }) ?? true else {
+                    throw SceneError.unsupportedCommand("uniform inflation requires an active ID and an optional finite cursor")
                 }
             case let .setGas(id, species):
                 guard indexByID[id] != nil, !checkedRemovingIDs.contains(id) else {
@@ -843,8 +898,9 @@ public final class World2FixedScene {
             case let .setNextGas(species):
                 _ = try Self.contentSpecies(species, settings: nextSettings)
             case let .inflateHoldBegin(id, _, cursor):
-                guard indexByID[id] != nil, !checkedRemovingIDs.contains(id), cursor == nil else {
-                    throw SceneError.unsupportedCommand("inflation hold requires an active ID and nozzle placement")
+                guard indexByID[id] != nil, !checkedRemovingIDs.contains(id),
+                      cursor.map({ $0.x.isFinite && $0.y.isFinite }) ?? true else {
+                    throw SceneError.unsupportedCommand("uniform inflation hold requires an active ID and an optional finite cursor")
                 }
                 checkedHoldID = id
             case .inflateHoldSet:
@@ -940,6 +996,10 @@ public final class World2FixedScene {
         if nextSettings.effectiveReduceSolverIterationsWhenOverloaded != settings.effectiveReduceSolverIterationsWhenOverloaded {
             candidate.setReduceSolverIterationsWhenOverloaded(nextSettings.effectiveReduceSolverIterationsWhenOverloaded)
         }
+        if nextSettings.effectiveBalloonSleepOptions != settings.effectiveBalloonSleepOptions {
+            let options = nextSettings.effectiveBalloonSleepOptions
+            candidate.setBalloonSleep(enabled: options.enabled, after: options.stillSeconds)
+        }
         if Self.retreatInputsChanged(from: settings, to: nextSettings) {
             candidate.setRetreatSettings(Self.retreatSettings(nextSettings))
         }
@@ -1003,7 +1063,7 @@ public final class World2FixedScene {
                                                                                  decor: decor, restore: nil), count: accepted))
                 }
             case let .restoreBalloon(shape, color, position, fill, species, tied, autoInflating,
-                                     layer, decor, explicit, retreatDisabled, _, _, sizeScale, multiplier):
+                                     layer, decor, explicit, retreatDisabled, neckOverride, neckDefault, sizeScale, multiplier):
                 guard nextBodies.count + nextSpawnQueue.count < nextSettings.maxBalloonCount else { break }
                 let effectiveMultiplier = multiplier ?? 1
                 let effectiveScale = sizeScale ?? nextSettings.sizeScale(for: shape.rawValue) * effectiveMultiplier
@@ -1012,7 +1072,9 @@ public final class World2FixedScene {
                                             tied: tied, autoInflating: autoInflating, layer: layer,
                                             layerIsExplicit: explicit && layer != .normal,
                                             retreatDisabled: retreatDisabled, sizeScale: effectiveScale,
-                                            sizeMultiplier: effectiveMultiplier)))
+                                            sizeMultiplier: effectiveMultiplier,
+                                            neckSoftnessOverride: neckOverride,
+                                            neckSoftnessDefault: neckDefault ?? nextSettings.neckSoftnessDefault(for: shape.rawValue))))
             case let .setSizeMultiplier(id, rawValue):
                 guard !nextRemovingIDs.contains(id), let index = nextIndex[id],
                       let base = nextBirthScales[id], let oldMultiplier = nextMultipliers[id] else {
@@ -1037,8 +1099,12 @@ public final class World2FixedScene {
                 let registration = try WorldGasRegistration.make(file: file)
                 try candidate.replaceBodySize(at: index, kernel: kernel, registration: registration)
                 nextMultipliers[id] = multiplier
+            case let .setNeckSoftnessOverride(id, value):
+                // Preserve the preference without inventing a physical mapping or resetting the gas/shape.
+                nextBodies[nextIndex[id]!].neckSoftnessOverride = value.map { min(max($0, 0), 100) }
             case let .setColor(id, color): nextBodies[nextIndex[id]!].color = color
             case let .setDecor(id, decor): nextBodies[nextIndex[id]!].decor = decor
+            // A finite cursor is accepted for command compatibility; the default gas model remains uniform.
             case let .inflate(id, mode, _):
                 guard !nextRemovingIDs.contains(id), let index = nextIndex[id] else {
                     throw SceneError.unsupportedCommand("cannot inflate a removing or missing body")
@@ -1187,7 +1253,10 @@ public final class World2FixedScene {
             let body = InitialBody(id: candidateNextID, asset: asset, layer: birth.restore?.layer ?? .normal,
                                    color: birth.color, decor: birth.decor,
                                    layerIsExplicit: birth.restore?.layerIsExplicit ?? false,
-                                   retreatDisabled: birth.restore?.retreatDisabled ?? false)
+                                   retreatDisabled: birth.restore?.retreatDisabled ?? false,
+                                   neckSoftnessOverride: birth.restore?.neckSoftnessOverride,
+                                   neckSoftnessDefault: birth.restore?.neckSoftnessDefault
+                                       ?? nextSettings.neckSoftnessDefault(for: birth.shape.rawValue))
             nextBodies.append(body)
             nextIndex[candidateNextID] = index
             nextBirthScales[candidateNextID] = baseSize
@@ -1209,6 +1278,9 @@ public final class World2FixedScene {
         let advanced = Double(substeps) * h
         let nextRemainder = nextPaused || snapToWhole ? 0 : max(0, accumulated.truncatingRemainder(dividingBy: h))
         var committedSegments = 0
+        var islandSolveCount = 0
+        var maximumSolvedIslandBodyCount = 0
+        var maximumFinalAwakeIslandCount = 0
         var boundedCommits: [Frame.BoundedCommit] = []
         var splitCount = 0
         var extraF1Segments = 0
@@ -1257,6 +1329,11 @@ public final class World2FixedScene {
             seedDeferralRetries = outcome.result.seedDeferralRetries
             frozenIslandCount = outcome.result.segments.reduce(0) { $0 + $1.frozenIslands.count }
             recoveryCount = outcome.result.segments.reduce(0) { $0 + $1.recoveryCount }
+            islandSolveCount = outcome.result.segments.reduce(0) { $0 + $1.islandSolves.count }
+            maximumSolvedIslandBodyCount = outcome.result.segments.flatMap(\.islandSolves).map { $0.bodies.count }.max() ?? 0
+            maximumFinalAwakeIslandCount = outcome.result.segments.map { segment in
+                segment.islands.filter { !segment.sleepingIslands.contains($0) }.count
+            }.max() ?? 0
             finalConsecutiveFreezeCount = outcome.result.segments.last?.consecutiveFreezeCounts.max() ?? 0
             let firstWindow = candidate.configuration.obstacles.count
             if candidate.bodies.indices.contains(0) {
@@ -1352,6 +1429,8 @@ public final class World2FixedScene {
                          splitCount: splitCount, extraF1Segments: extraF1Segments,
                          seedDeferralRetries: seedDeferralRetries, frozenIslandCount: frozenIslandCount,
                          recoveryCount: recoveryCount, finalConsecutiveFreezeCount: finalConsecutiveFreezeCount,
+                         islandSolveCount: islandSolveCount, maximumSolvedIslandBodyCount: maximumSolvedIslandBodyCount,
+                         maximumFinalAwakeIslandCount: maximumFinalAwakeIslandCount,
                          admittedWindowCount: admittedWindowCount, windowPairReading: windowPairReading,
                          windowAdmittedToDeferredTransitions: windowAdmittedToDeferredTransitions)
     }
@@ -1384,6 +1463,8 @@ public final class World2FixedScene {
                            splitCount: Int = 0, extraF1Segments: Int = 0,
                            seedDeferralRetries: Int = 0, frozenIslandCount: Int = 0,
                            recoveryCount: Int = 0, finalConsecutiveFreezeCount: Int = 0,
+                           islandSolveCount: Int = 0, maximumSolvedIslandBodyCount: Int = 0,
+                           maximumFinalAwakeIslandCount: Int = 0,
                            admittedWindowCount: Int = 0, windowPairReading: String = "",
                            windowAdmittedToDeferredTransitions: Int = 0) -> Frame {
         let productReadings = world.productBodyReadings(windowIDs: windowIDs)
@@ -1432,6 +1513,7 @@ public final class World2FixedScene {
                                 frame: BoardRect(x: rect.left, y: rect.bottom,
                                                  width: rect.right - rect.left, height: rect.top - rect.bottom),
                                 layer: Self.productLayer(window.layer), cornerRadius: window.radius,
+                                blocksAllBalloonLayers: window.blocksAllBalloonLayers,
                                 keyframeCount: window.keyframes.count)
         }
         return Frame(tick: tick, worldTime: world.time, advancedTime: advancedTime,
@@ -1441,6 +1523,9 @@ public final class World2FixedScene {
                      substeps: substeps, committedSegments: committedSegments,
                      splitCount: splitCount, extraF1Segments: extraF1Segments,
                      seedDeferralRetries: seedDeferralRetries, frozenIslandCount: frozenIslandCount,
+                     sleepingBalloonIDs: sleepingBalloonIDs(),
+                     islandSolveCount: islandSolveCount, maximumSolvedIslandBodyCount: maximumSolvedIslandBodyCount,
+                     maximumFinalAwakeIslandCount: maximumFinalAwakeIslandCount,
                      recoveryCount: recoveryCount, finalConsecutiveFreezeCount: finalConsecutiveFreezeCount,
                      admittedWindowCount: admittedWindowCount, windowPairReading: windowPairReading,
                      windowAdmittedToDeferredTransitions: windowAdmittedToDeferredTransitions,
@@ -1725,6 +1810,30 @@ public final class World2FixedScene {
         }
     }
 
+    /// Internal Q65 inspection uses the same committed identities as the public Frame.
+    func sleepingBalloonIDs() -> [BalloonID] {
+        sceneBodies.indices.filter { world.sleepingBodies[$0] }.map { sceneBodies[$0].id }
+    }
+
+    /// Internal short-gate readings of committed sleep eligibility, without changing solver diagnostics.
+    func balloonSleepReadings() -> [(id: BalloonID, quietSeconds: Double, maximumSpeed: Double)] {
+        sceneBodies.indices.map { index in
+            (sceneBodies[index].id, world.sleepQuietSeconds[index],
+             world.bodies[index].kernel.state.velocities.map(\.length).max() ?? 0.0)
+        }
+    }
+
+    public func balloonSleepDiagnostics() -> [BalloonSleepDiagnostic] {
+        world.balloonSleepDiagnostics.compactMap { reading in
+            guard sceneBodies.indices.contains(reading.body), reading.componentBodies.allSatisfy({ sceneBodies.indices.contains($0) }) else { return nil }
+            return BalloonSleepDiagnostic(bodyID: sceneBodies[reading.body].id,
+                blockedReasonMask: reading.blockedReasonMask, componentBlockedReasonMask: reading.componentBlockedReasonMask,
+                componentIDs: reading.componentBodies.map { sceneBodies[$0].id }, quietSeconds: reading.quietSeconds,
+                maximumParticleSpeed: reading.maximumParticleSpeed, maximumDisplacementSpeed: reading.maximumDisplacementSpeed,
+                converged: reading.converged, pendingWakeApplied: reading.pendingWakeApplied, sleeping: reading.sleeping)
+        }
+    }
+
     /// Read-only short-gate inspection of the controller's actual current indices, separate from product snapshot IDs.
     func retreatControllerBlockerIndices(for id: BalloonID) -> [Int]? {
         guard let index = indexByID[id], world.retreat.states.indices.contains(index) else { return nil }
@@ -1816,7 +1925,7 @@ public final class World2FixedScene {
     private static func window(_ obstacle: WindowObstacle, at time: Double) -> KinematicWindow {
         KinematicWindow(radius: obstacle.cornerRadius,
                         keyframes: [WindowKeyframe(time: time, rectangle: rectangle(obstacle.frame))],
-                        layer: worldLayer(obstacle.layer))
+                        layer: worldLayer(obstacle.layer), blocksAllBalloonLayers: obstacle.blocksAllBalloonLayers)
     }
 
     private static func updateWindows(in world: inout World, ids: inout [Int], from snapshot: ObstacleSnapshot,
@@ -1830,6 +1939,7 @@ public final class World2FixedScene {
                 restart = discontinuity || replacement.previousFrame == nil
                     || existing.radius != replacement.cornerRadius
                     || existing.layer != worldLayer(replacement.layer)
+                    || existing.blocksAllBalloonLayers != replacement.blocksAllBalloonLayers
             } else {
                 restart = true
             }
@@ -1847,6 +1957,10 @@ public final class World2FixedScene {
                 ids.append(obstacle.id)
             }
         }
+    }
+
+    private static func validNeckSoftness(_ value: Double?) -> Bool {
+        value.map { $0.isFinite && (0...100).contains($0) } ?? true
     }
 
     private static func worldLayer(_ layer: BalloonLayer) -> WorldLayer {

@@ -17,6 +17,7 @@
 #   scripts/dev/test_fast.sh                  # 日常：第二层里的慢探针套件不跑（算跳过）
 #   scripts/dev/test_fast.sh --slow           # 出包前：慢探针套件也跑，数目对齐串行全量基线
 #   scripts/dev/test_fast.sh --workers 6      # 覆盖并行 worker 数（默认 核数-2）
+#   scripts/dev/test_fast.sh --build-workers 2 # 单独限制高内存构建，不限制测试并发
 #   scripts/dev/test_fast.sh --scratch-path .build-x
 #   scripts/dev/test_fast.sh --filter Foo     # 两层按各自范围运行该过滤条件
 #   scripts/dev/test_fast.sh --skip Bar       # 两层均排除该过滤条件
@@ -31,6 +32,7 @@ cd "$ROOT"
 
 SCRATCH_PATH=".build"
 WORKERS=""
+BUILD_WORKERS=2
 SLOW=0
 EXTRA_FILTERS=()
 EXTRA_SKIPS=()
@@ -41,6 +43,8 @@ while [[ $# -gt 0 ]]; do
       SCRATCH_PATH="$2"; shift 2;;
     --workers)
       WORKERS="$2"; shift 2;;
+    --build-workers)
+      BUILD_WORKERS="$2"; shift 2;;
     --slow)
       SLOW=1; shift;;
     --filter)
@@ -50,7 +54,7 @@ while [[ $# -gt 0 ]]; do
     -h|--help)
       sed -n '2,26p' "$0"; exit 0;;
     *)
-      echo "未知参数：$1（可用：--scratch-path --workers --slow --filter --skip）" >&2
+      echo "未知参数：$1（可用：--scratch-path --workers --build-workers --slow --filter --skip）" >&2
       exit 1;;
   esac
 done
@@ -59,6 +63,11 @@ if [[ -z "$WORKERS" ]]; then
   NCPU="$(sysctl -n hw.ncpu)"
   WORKERS=$(( NCPU - 2 ))
   [[ "$WORKERS" -lt 1 ]] && WORKERS=1
+fi
+
+if ! [[ "$BUILD_WORKERS" =~ ^[1-9][0-9]*$ ]] || ! [[ "$WORKERS" =~ ^[1-9][0-9]*$ ]]; then
+  echo "workers与build-workers必须是正整数" >&2
+  exit 1
 fi
 
 # 第二层套件清单：全部是 BalloonCoreTests / BalloonMeshKitTests / BalloonSpaceTests
@@ -84,7 +93,7 @@ LAYER2_SUITES=(
   FrameLoopProbeTests
 )
 
-DATE_TAG="$(date +%Y-%m-%d)"
+DATE_TAG="$(date +%Y-%m-%d-%H%M%S)"
 LOG_DIR="$ROOT/data/tests"
 mkdir -p "$LOG_DIR"
 LOG_FILE="$LOG_DIR/test-fast-$DATE_TAG.log"
@@ -97,8 +106,21 @@ else
 fi
 
 echo "== test_fast.sh $(date '+%F %T') ==" | tee -a "$LOG_FILE"
-echo "scratch-path=$SCRATCH_PATH workers=$WORKERS slow=$SLOW" | tee -a "$LOG_FILE"
+echo "scratch-path=$SCRATCH_PATH workers=$WORKERS build-workers=$BUILD_WORKERS slow=$SLOW" | tee -a "$LOG_FILE"
 echo "第二层套件（${#LAYER2_SUITES[@]} 个）：${LAYER2_SUITES[*]}" | tee -a "$LOG_FILE"
+
+# 先构建一次；运行阶段只复用当前scratch，避免测试层间隐式重编和RAM峰值重叠。
+BUILD_LOG="$LOG_DIR/test-fast-build-$DATE_TAG.log"
+: > "$BUILD_LOG"
+BUILD_START=$(date +%s)
+swift build --disable-sandbox --scratch-path "$SCRATCH_PATH" --build-tests --jobs "$BUILD_WORKERS" \
+  > >(tee -a "$BUILD_LOG" "$LOG_FILE") 2>&1
+BUILD_STATUS=$?
+BUILD_WALL=$(( $(date +%s) - BUILD_START ))
+if [[ "$BUILD_STATUS" != "0" ]]; then
+  echo "测试构建失败，exit=$BUILD_STATUS；未运行旧测试产物" | tee -a "$LOG_FILE"
+  exit "$BUILD_STATUS"
+fi
 
 L1_SKIP_ARGS=()
 for s in "${LAYER2_SUITES[@]}"; do
@@ -159,6 +181,7 @@ L1_LOG="$LOG_DIR/test-fast-layer1-$DATE_TAG.log"
 : > "$L1_LOG"
 L1_START=$(date +%s)
 swift test --disable-sandbox --scratch-path "$SCRATCH_PATH" \
+  --skip-build \
   --parallel --num-workers "$WORKERS" \
   "${L1_SKIP_ARGS[@]}" \
   ${EXTRA_SKIP_ARGS[@]+"${EXTRA_SKIP_ARGS[@]}"} \
@@ -174,6 +197,7 @@ L2_LOG="$LOG_DIR/test-fast-layer2-$DATE_TAG.log"
 : > "$L2_LOG"
 L2_START=$(date +%s)
 swift test --disable-sandbox --scratch-path "$SCRATCH_PATH" \
+  --skip-build \
   "${L2_FILTER_ARGS[@]}" \
   ${EXTRA_SKIP_ARGS[@]+"${EXTRA_SKIP_ARGS[@]}"} \
   > >(tee -a "$L2_LOG" "$LOG_FILE") 2>&1
@@ -181,10 +205,11 @@ L2_STATUS=$?
 L2_END=$(date +%s)
 L2_WALL=$(( L2_END - L2_START ))
 
-TOTAL_WALL=$(( L1_WALL + L2_WALL ))
+TOTAL_WALL=$(( BUILD_WALL + L1_WALL + L2_WALL ))
 
 echo "" | tee -a "$LOG_FILE"
 echo "================ 汇总 ================" | tee -a "$LOG_FILE"
+echo "构建：墙钟 ${BUILD_WALL}s，build-worker=${BUILD_WORKERS}，exit=${BUILD_STATUS}" | tee -a "$LOG_FILE"
 echo "第一层：墙钟 ${L1_WALL}s，worker=${WORKERS}，exit=${L1_STATUS}" | tee -a "$LOG_FILE"
 echo "  $(summarize "$L1_LOG")" | tee -a "$LOG_FILE"
 echo "第二层：墙钟 ${L2_WALL}s，串行，exit=$L2_STATUS" | tee -a "$LOG_FILE"

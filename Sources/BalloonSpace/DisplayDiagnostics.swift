@@ -144,6 +144,10 @@ struct DisplayStateSnapshot {
 
     /// 当前节能档位（`>= frozen`时`CADisplayLink`本来就是暂停的，不算异常）。
     var powerLevel: PowerLevel = .full
+    /// App报告的2.x后端实际发布状态；nil表示该快照没有采集此信息。
+    var world2Authority: String?
+    /// App报告的最近一次2.x失败原因，保留原文供诊断。
+    var world2Failure: String?
     /// 距上一次`frameTick`回调过去了多少秒。`nil`＝没有测量（离屏构造的快照）。
     var secondsSinceLastFrameTick: Double?
     /// `CADisplayLink`对象是否还在，以及它的`isPaused`。
@@ -217,6 +221,17 @@ enum DisplayDiagnostics {
         var out: [DisplayAnomaly] = []
         func fatal(_ code: String, _ detail: String) { out.append(DisplayAnomaly(severity: .fatal, code: code, detail: detail)) }
         func warn(_ code: String, _ detail: String) { out.append(DisplayAnomaly(severity: .warning, code: code, detail: detail)) }
+
+        if let authority = s.world2Authority {
+            if authority == "stalled" {
+                fatal("world2AuthorityStalled", "2.x权威后端已停摆")
+            } else if authority == "not-published" {
+                warn("world2SnapshotNotPublished", "2.x尚未发布合法快照")
+            }
+        }
+        if let failure = s.world2Failure, !failure.isEmpty {
+            fatal("world2Failure", "2.x后端失败：\(failure)")
+        }
 
         // 1. 表面本身
         if !s.balloons.isEmpty && s.surfaces.isEmpty && !s.renderingSuspended {
@@ -409,6 +424,9 @@ enum DisplayDiagnostics {
                           s.expectedDisplayScale.map { String(format: "（按设置应为%.6f）", $0) } ?? ""))
         out.append(String(format: "pointsPerMeter：%.4f%@", s.pointsPerMeter, s.usedFallbackScale ? "（无EDID兜底）" : ""))
         out.append("渲染中止：\(s.renderingSuspended ? "是" : "否")　世界暂停：\(s.isPaused ? "是" : "否")　追踪到的窗口：\(s.trackedWindowCount)")
+        if let authority = s.world2Authority {
+            out.append("2.x权威状态：\(authority)　2.x失败：\(s.world2Failure ?? "无")")
+        }
         out.append("节能档位：\(s.powerLevel.description)"
                    + "　CADisplayLink：\(s.hasDisplayLink ? (s.displayLinkPaused ? "在但已暂停" : "在") : "**没有**")"
                    + "　距上一帧：" + (s.secondsSinceLastFrameTick.map { String(format: "%.2f 秒", $0) } ?? "（未测量）")
@@ -465,6 +483,16 @@ enum DisplayDiagnostics {
         }
         out.append("")
         return out.joined(separator: "\n")
+    }
+
+    /// 把App现有的后端诊断状态附到显示快照。不会从命令行参数推断后端状态。
+    static func addingWorld2Status(to snapshot: DisplayStateSnapshot,
+                                   authority: String,
+                                   failure: String?) -> DisplayStateSnapshot {
+        var result = snapshot
+        result.world2Authority = authority
+        result.world2Failure = failure
+        return result
     }
 
     // MARK: 落盘

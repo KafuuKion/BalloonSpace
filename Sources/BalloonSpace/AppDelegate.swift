@@ -48,6 +48,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     /// Once a 2.x frame has reached the App, never publish a divergent 1.x shadow frame after a 2.x failure.
     private var world2AuthorityStalled = false
+    private var world2AuthorityRequested = true
+    /// Main-thread selection used when an unplaced add command becomes a positioned restore command.
+    private var nextSpawnGas: GasSpecies = .air
     /// Diagnostic-only reason for an explicit 2.x authority that never published or later stalled.
     private var world2FailureReason: String?
     private var physicsThread: Thread?
@@ -429,6 +432,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         tracker.displayRegions = { [displays] in displays.regions }
         tracker.screenProbes = { [weak self] in self?.cachedScreenProbes ?? [] }
         refreshScreenProbeCache()
+        tracker.onDockRegionsUpdate = { [weak self] regions in
+            DispatchQueue.main.async { [weak self] in self?.layers.dockClickRegions = regions }
+        }
         tracker.onUpdate = { [weak self] obstacles, metrics in
             guard let self else { return }
             self.lock.lock()
@@ -555,8 +561,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         world = PhysicsWorld(settings: effectivePhysicsSettings,
                              rng: RandomSource(seed: UInt64(Date().timeIntervalSince1970)))
         let assets = loadMeshAssets()
+        let available = assets.compactMap { BalloonShape(rawValue: $0.shape) }.filter { settingsStore.enabledShapes.contains($0) }
         let saved = world2IsolatedPreview || settingsStore.settings.resetCountOnLaunch
-            ? nil : WorldPersistence.shared.load()
+            ? nil : WorldPersistence.shared.load().map { WorldPersistence.startupArchive(from: $0, available: available.isEmpty ? assets.compactMap { BalloonShape(rawValue: $0.shape) } : available, colors: settingsStore.balloonColors, limit: settingsStore.settings.maxBalloonCount) }
         configureWorld2Backend(assets: assets, startupArchive: saved)
         startupArchiveOverride = saved
         lock.lock()
@@ -599,7 +606,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         deferredStartupCommands = nil
         lock.unlock()
-        enqueue(commands)
+        DispatchQueue.main.async { [weak self] in self?.enqueue(commands) }
     }
 
     /// 启动时的气球（需求4.1.4.3）：「启动时重置气球数量」勾选时按「默认气球数量」新增，
@@ -621,58 +628,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let rawCommands = WorldPersistence.restoreCommands(from: saved, available: availableShapes(),
                                                                colors: settingsStore.balloonColors,
                                                                limit: s.maxBalloonCount)
-            let regions = displays.regions
-            let mainRegion: BoardRect? = DisplayManager.mainRegion(of: regions) ?? regions.first?.frame
-            lock.lock()
-            let windows = latestObstacles.windows.filter { $0.layer == .normal }
-            lock.unlock()
-            let commands = rawCommands.enumerated().map { idx, cmd -> WorldCommand in
-                guard case let .restoreBalloon(shape, color, position, fill, species, tied, autoInflating,
-                                               layer, decor, explicit, retreatDisabled,
-                                               softnessOverride, softnessDefault, sizeScale, multiplier) = cmd
-                else { return cmd }
-                // 坐标越界校验与窗口挤压阻挡检测：
-                let isInsideAnyDisplay = regions.contains { region in region.frame.contains(position) }
-                let isCoveredByWindow = windows.contains { win in win.frame.contains(position) }
-                var finalPosition = position
-                var finalLayer = layer
-                if !isInsideAnyDisplay || position.y < (mainRegion?.minY ?? 0) + 0.35 || (isCoveredByWindow && layer == .normal && !explicit) {
-                    if let main = mainRegion {
-                        let halfW = 0.30, halfH = 0.40
-                        let minX = main.minX + halfW, maxX = max(main.maxX - halfW, minX)
-                        let minY = main.minY + halfH, maxY = max(main.maxY - halfH, minY)
-                        var foundClear = false
-                        for attempt in 0..<32 {
-                            let cx = minX + (maxX - minX) * (Double((idx * 7 + attempt * 13) % 31) / 30.0)
-                            let cy = minY + (maxY - minY) * (Double((idx * 11 + attempt * 17) % 29) / 28.0)
-                            let candidateRect = BoardRect(x: cx - halfW, y: cy - halfH, width: 2 * halfW, height: 2 * halfH)
-                            if !windows.contains(where: { $0.frame.intersects(candidateRect) }) {
-                                finalPosition = Vector2(x: cx, y: cy)
-                                foundClear = true
-                                break
-                            }
-                        }
-                        if !foundClear {
-                            // 若整个屏幕无可容纳位置，触发退避：出生在后方层（behind），不与窗口挤压，平稳运行
-                            finalPosition = Vector2(x: minX + (maxX - minX) * 0.5, y: minY + (maxY - minY) * 0.5)
-                            if !retreatDisabled && (finalLayer == .normal || !explicit) {
-                                finalLayer = .behind
-                            }
-                        }
-                    }
-                }
-                return .restoreBalloon(shape: shape, color: color, position: finalPosition, fill: fill,
-                                       species: species, tied: tied, autoInflating: autoInflating, layer: finalLayer,
-                                       decor: decor, layerIsExplicit: explicit, retreatDisabled: retreatDisabled,
-                                       neckSoftnessOverride: softnessOverride, neckSoftnessDefault: softnessDefault,
-                                       sizeScale: sizeScale, sizeMultiplier: multiplier)
+            let commands = rawCommands
+            if !commands.isEmpty && !saved.connections.isEmpty {
+                pendingConnectionRestoration = (saved, [], commands.count)
             }
-            if !commands.isEmpty {
-                if !saved.connections.isEmpty {
-                    pendingConnectionRestoration = (saved, [], commands.count)
-                }
-                return commands
-            }
+            return commands
         }
         let count = min(s.defaultBalloonCount, s.maxBalloonCount)
         guard count > 0 else { return [] }
@@ -687,66 +647,63 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// 寻找可容纳气球的出生位置与层级（需求：初始启动与新增时刷新在可容纳位置，无可容纳位置触发退避至behind层正常运行）
-    private func findSpawnPlacement(index: Int = 0) -> (position: Vector2, layer: BalloonLayer) {
-        let regions = displays.regions
-        guard let main = DisplayManager.mainRegion(of: regions) ?? regions.first?.frame else {
-            return (Vector2.zero, .normal)
-        }
-        lock.lock()
-        let windows = latestObstacles.windows.filter { $0.layer == .normal }
-        lock.unlock()
-        
-        let halfW = 0.30, halfH = 0.40
-        let minX = main.minX + halfW, maxX = max(main.maxX - halfW, minX)
-        let minY = main.minY + halfH, maxY = max(main.maxY - halfH, minY)
-        
-        // 尝试寻找避开所有普通层窗口的空闲位置
-        for attempt in 0..<32 {
-            let cx = minX + (maxX - minX) * (Double((index * 7 + attempt * 13) % 31) / 30.0)
-            let cy = minY + (maxY - minY) * (Double((index * 11 + attempt * 17) % 29) / 28.0)
-            let candidateRect = BoardRect(x: cx - halfW, y: cy - halfH, width: 2 * halfW, height: 2 * halfH)
-            if !windows.contains(where: { $0.frame.intersects(candidateRect) }) {
-                return (Vector2(x: cx, y: cy), .normal)
-            }
-        }
-        // 若整个屏幕无可容纳位置，触发退避：出生在后方层（behind），正常浮动，不与窗口挤压
-        let center = Vector2(x: minX + (maxX - minX) * 0.5, y: minY + (maxY - minY) * 0.5)
-        return (center, .behind)
-    }
-
     private func makeSpawnCommand(shape: BalloonShape, color: BalloonColor, index: Int = 0) -> WorldCommand {
-        let (pos, layer) = findSpawnPlacement(index: index)
         let decor = resolveOverlayDecor(shape: shape)
-        return .restoreBalloon(shape: shape, color: color, position: pos, fill: 1.0,
-                               species: .air, tied: true, autoInflating: false,
-                               layer: layer, decor: decor, layerIsExplicit: false,
-                               retreatDisabled: false, neckSoftnessOverride: nil,
-                               neckSoftnessDefault: effectivePhysicsSettings.neckSoftnessDefault(for: shape.rawValue),
-                               sizeScale: effectivePhysicsSettings.sizeScale(for: shape.rawValue),
-                               sizeMultiplier: 1.0)
+        return .addBalloon(shape: shape, color: color, decor: decor, count: 1)
     }
 
     /// 将所有未定位的.addBalloon转换为带窗口避让或退避层（behind）的.restoreBalloon
     private func normalizeSpawnCommands(_ commands: [WorldCommand]) -> [WorldCommand] {
+        lock.lock()
+        let obstacles = latestObstacles
+        let existing = latestSnapshot?.balloons ?? []
+        lock.unlock()
+        var occupied = existing.map { balloon -> BoardRect in
+            let points = balloon.vertices
+            let xs = points.map { Double($0.x) }, ys = points.map { Double($0.y) }
+            return BoardRect(x: xs.min() ?? 0, y: ys.min() ?? 0,
+                             width: (xs.max() ?? 0) - (xs.min() ?? 0),
+                             height: (ys.max() ?? 0) - (ys.min() ?? 0))
+        }
         var result: [WorldCommand] = []
-        var spawnIdx = 0
-        for cmd in commands {
-            switch cmd {
-            case let .addBalloon(shape, color, decor, count):
-                for _ in 0..<max(count, 1) {
-                    let (pos, layer) = findSpawnPlacement(index: spawnIdx)
-                    spawnIdx += 1
-                    let resolvedDecor = (decor == .none) ? resolveOverlayDecor(shape: shape) : decor
-                    result.append(.restoreBalloon(shape: shape, color: color, position: pos, fill: 1.0,
-                                                  species: .air, tied: true, autoInflating: false,
-                                                  layer: layer, decor: resolvedDecor, layerIsExplicit: false,
-                                                  retreatDisabled: false, neckSoftnessOverride: nil,
-                                                  neckSoftnessDefault: effectivePhysicsSettings.neckSoftnessDefault(for: shape.rawValue),
-                                                  sizeScale: effectivePhysicsSettings.sizeScale(for: shape.rawValue),
-                                                  sizeMultiplier: 1.0))
+        func place(_ command: WorldCommand) -> WorldCommand {
+            guard case let .restoreBalloon(shape, color, position, fill, species, tied, autoInflating,
+                                          layer, decor, explicit, retreatDisabled, softnessOverride,
+                                          softnessDefault, sizeScale, multiplier) = command,
+                  let asset = loadedAssets.first(where: { $0.shape == shape.rawValue }) else { return command }
+            let scale = sizeScale ?? effectivePhysicsSettings.sizeScale(for: shape.rawValue)
+            // Invalid archives go through the backend's explicit rejection rather than a placement precondition.
+            guard scale.isFinite, scale > 0 else { return command }
+            let bounds = StartupPlacement.assetBounds(asset: asset, sizeScale: scale)
+            let placement = StartupPlacement.choose(bounds: bounds, preferred: position, layer: layer,
+                layerIsExplicit: explicit, retreatDisabled: retreatDisabled, displays: obstacles.displays,
+                windows: obstacles.windows, occupied: occupied, index: occupied.count)
+            occupied.append(BoardRect(x: placement.position.x + bounds.x, y: placement.position.y + bounds.y,
+                                      width: bounds.width, height: bounds.height))
+            return .restoreBalloon(shape: shape, color: color, position: placement.position, fill: fill,
+                                  species: species, tied: tied, autoInflating: autoInflating,
+                                  layer: placement.layer, decor: decor, layerIsExplicit: explicit,
+                                  retreatDisabled: retreatDisabled, neckSoftnessOverride: softnessOverride,
+                                  neckSoftnessDefault: softnessDefault, sizeScale: sizeScale,
+                                  sizeMultiplier: multiplier)
+        }
+        for command in commands {
+            if case let .addBalloon(shape, color, decor, count) = command {
+                for _ in 0..<max(count, 0) {
+                    let colorDecor = decor == .none ? resolveOverlayDecor(shape: shape) : decor
+                    let scale = effectivePhysicsSettings.sizeScale(for: shape.rawValue)
+                    // A non-finite preferred position requests the placement search, never a physics input.
+                    result.append(place(.restoreBalloon(shape: shape, color: color,
+                        position: Vector2(x: .nan, y: .nan), fill: 1, species: nextSpawnGas.isLiquid ? .air : nextSpawnGas, tied: true,
+                        autoInflating: false, layer: .normal, decor: colorDecor, layerIsExplicit: false,
+                        retreatDisabled: false, neckSoftnessOverride: nil,
+                        neckSoftnessDefault: effectivePhysicsSettings.neckSoftnessDefault(for: shape.rawValue),
+                        sizeScale: scale, sizeMultiplier: 1)))
                 }
-            default:
-                result.append(cmd)
+            } else if case .restoreBalloon = command {
+                result.append(place(command))
+            } else {
+                result.append(command)
             }
         }
         return result
@@ -754,9 +711,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func configureWorld2Backend(assets: [BalloonMeshAsset],
                                         startupArchive: WorldPersistence.SavedWorld?) {
+        nextSpawnGas = GasSpecies(rawValue: startupArchive?.nextGasSpeciesID ?? "air") ?? .air
         let arguments = CommandLine.arguments
         let legacyRequested = arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument)
         let authorityRequested = !legacyRequested
+        world2AuthorityRequested = authorityRequested
         guard authorityRequested || arguments.contains(World2BackendCandidate.launchArgument) else {
             world2BackendCandidate = nil
             world2AuthoritativeActive = false
@@ -769,15 +728,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let automaticSeedDeferralEnabled = World2BackendCandidate.experimentalSeedDeferralEnabled(arguments: arguments)
         let canRestore = (startupArchive?.connections.isEmpty ?? true) || connectionTuning != nil
         let initialArchive = authorityRequested && canRestore && !settingsStore.settings.resetCountOnLaunch
-            && !(startupArchive?.balloons.isEmpty ?? true) ? startupArchive : nil
+            ? startupArchive : nil
         world2StartupConnectionsInArchive = connectionTuning != nil
             && initialArchive?.connections.isEmpty == false
         var candidateSettings = World2BackendCandidate.isolatedPreviewSettings(effectivePhysicsSettings,
                                                                                arguments: arguments)
         if authorityRequested {
-            candidateSettings.inflatePlacement = .nozzle
-            candidateSettings.deflatePlacement = .nozzleRemove
-            candidateSettings.autoInflatePlacement = .nozzle
+            candidateSettings = World2BackendCandidate.uniformGasSettings(candidateSettings)
         }
         world2BackendCandidate = World2BackendCandidate(assets: assets, settings: candidateSettings,
                                                         connectionTuning: connectionTuning,
@@ -1025,7 +982,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // 窗口帧插值（需求方2026-09-18 第10条）。与上面两个一样只在这条线程手里，不需要锁；
             // 线程重开时天然是空的，等于一次`reset()`——与`quietDetector.reset()`同一个精神。
             var windowInterpolator = WindowFrameInterpolator()
-            var lastPhysicsDuration: Double = 0.0
             while self.running {
                 let now = ProcessInfo.processInfo.systemUptime
                 var elapsed = now - last
@@ -1081,18 +1037,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 // `PowerBench.measureReducedReal`顶注同一段理由），4正是`full`档正常状态下的
                 // 子步数，只是"不让它随外层Hz降低、`delta`变大而升高"，不是"降低子步数"
                 // （§5明确不建议做的是把它降到4以下）。
-                // 2.x 物理子步动态自适应调度：
-                // 根据上一帧物理求解耗时动态决策子步数（1~2步），确保单帧物理计算耗时受控在 20ms 以内，
-                // 彻底消除 90ms 物理阻塞导致的 10fps 卡顿与单核 100% 满载，使主循环稳定输出 50~60fps。
-                let maxSubstepsForStep: Int?
-                let maxStepElapsed: Double
-                if lastPhysicsDuration > 0.012 {
-                    maxSubstepsForStep = 1
-                    maxStepElapsed = 1.0 / 240.0
-                } else {
-                    maxSubstepsForStep = 2
-                    maxStepElapsed = 2.0 / 240.0
-                }
+                // Keep the fixed 240Hz world at real speed; discard only overload catch-up beyond one 60Hz frame.
+                let maxSubstepsForStep: Int? = 4
+                let maxStepElapsed = 4.0 / 240.0
                 let baseElapsedForStep: Double
                 if level == .idle {
                     if now - lastQuietCatchUp >= PowerGovernor.quietCatchUpInterval {
@@ -1120,66 +1067,55 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 let obstacles = windowInterpolator.step(raw: raw, dt: realElapsedForStep)
                 PhysicsWorld.liquidSurfacesEnabled = liquidSurfaceVisible
                 self.lock.lock()
-                let world2AlreadyPublished = self.latestWorld2Archive != nil
+                let lastSnapshot = self.latestSnapshot
+                let lastArchive = self.latestWorld2Archive
+                let wasStalled = self.world2AuthorityStalled
                 self.lock.unlock()
-                let shadowSnapshot: WorldSnapshot? = self.world2AuthoritativeActive && world2AlreadyPublished
-                    ? nil
+                var nextSnapshot = self.world2AuthorityRequested ? lastSnapshot
                     : self.world.step(realElapsed: realElapsedForStep, obstacles: obstacles,
                                       commands: commands, maxSubsteps: maxSubstepsForStep)
-                var nextSnapshot = shadowSnapshot
-                var world2Archive: WorldPersistence.SavedWorld?
-                if let candidate = self.world2BackendCandidate {
+                var world2Archive = self.world2AuthorityRequested ? lastArchive : nil
+                if let candidate = self.world2BackendCandidate,
+                   !wasStalled || !commands.isEmpty || windowsChanged || discontinuity {
                     switch candidate.step(realElapsed: realElapsedForStep,
                                           maxSubsteps: maxSubstepsForStep,
                                           commands: commands, obstacles: obstacles,
                                           discontinuity: discontinuity) {
                     case let .frame(_, productSnapshot):
-                        if self.world2AuthoritativeActive {
+                        if self.world2AuthorityRequested {
                             do {
                                 world2Archive = try candidate.archive()
                                 nextSnapshot = productSnapshot
+                                self.world2AuthoritativeActive = true
+                                self.lock.lock()
+                                self.world2AuthorityStalled = false
+                                self.world2FailureReason = nil
+                                self.lock.unlock()
                             } catch {
-                                self.world2AuthoritativeActive = false
-                                NSLog("World2 authority stopped: archive rejected: %@", String(describing: error))
                                 self.lock.lock()
                                 self.world2FailureReason = "archive rejected: \(error)"
-                                self.world2AuthorityStalled = false
+                                self.world2AuthorityStalled = true
                                 self.lock.unlock()
                             }
                         }
                     case let .fellBack(reason):
-                        self.world2AuthoritativeActive = false
-                        NSLog("World2 candidate stopped: %@", reason)
+                        NSLog("World2 frame rejected, retaining last committed state: %@", reason)
                         self.lock.lock()
                         self.world2FailureReason = reason
-                        self.world2AuthorityStalled = false
+                        self.world2AuthorityStalled = self.world2AuthorityRequested
                         self.lock.unlock()
                     case .inactive:
                         if !candidate.isWaitingForInitialArchive {
-                            self.world2AuthoritativeActive = false
                             self.lock.lock()
-                            if self.world2FailureReason == nil {
-                                self.world2FailureReason = "candidate became inactive"
-                            }
-                            self.world2AuthorityStalled = false
+                            self.world2FailureReason = candidate.fallbackReason ?? "candidate became inactive"
+                            self.world2AuthorityStalled = self.world2AuthorityRequested
                             self.lock.unlock()
                         }
                     }
                 }
-                var effectiveSnapshot = nextSnapshot
-                if effectiveSnapshot == nil {
-                    effectiveSnapshot = self.world.step(realElapsed: realElapsedForStep, obstacles: obstacles,
-                                                        commands: commands, maxSubsteps: maxSubstepsForStep)
-                }
-                guard let snapshot = effectiveSnapshot else {
-                    self.lock.lock()
-                    self.world2FailureReason = "no complete product snapshot for this frame"
-                    self.world2AuthorityStalled = false
-                    self.lock.unlock()
-                    NSLog("World2 authority stopped: no complete product snapshot for this frame")
-                    continue
-                }
-                lastPhysicsDuration = snapshot.stepDuration
+                let snapshot = nextSnapshot ?? WorldSnapshot(tick: 0, simTime: 0, balloons: [],
+                    connections: [], sharedNozzleNodes: [], isPaused: false,
+                    effectiveTimeScale: 0, stepDuration: 0)
 
                 // §3「没有进行中的交互」：抓取看快照（`isGrabbed`对物理有真正的持久状态），
                 // 球皮外力/拖拽/按住充放气看`gestureCommandActive`（没有对应的快照字段，只能从
@@ -1196,8 +1132,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
                 self.lock.lock()
                 if world2Archive != nil && self.world2StartupConnectionsInArchive {
-                    // The first complete 2.x archive owns these connections. If restoration failed, retain the
-                    // pending 1.x replay so the fallback world can still reconnect its restored balloons.
+                    // The first complete 2.x archive owns these connections. Until it exists, retain the
+                    // restoration record instead of consuming links from a rejected startup.
                     if self.pendingConnectionRestoration?.replacing.isEmpty == true {
                         self.pendingConnectionRestoration = nil
                     }
@@ -1264,6 +1200,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func stopPhysicsThreadForPowerSaving() {
         guard running else { return }
         running = false
+        physicsWakeSignal.signal()
         physicsThreadDone?.wait()
         physicsThreadDone = nil
         physicsThread = nil
@@ -1271,27 +1208,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func enqueue(_ commands: [WorldCommand]) {
         guard !commands.isEmpty else { return }
-        var effectiveCommands = normalizeSpawnCommands(commands)
-        let isUserAction = effectiveCommands.contains(where: { cmd in
-            switch cmd {
-            case .pause, .setOverloaded, .applySettings, .registerMesh:
-                return false
-            default:
-                return true
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in self?.enqueue(commands) }
+            return
+        }
+        for command in commands {
+            if case let .setNextGas(species) = command { nextSpawnGas = species }
+        }
+        if !GasSpecies.isRegistered(nextSpawnGas.rawValue) { nextSpawnGas = .air }
+        let effectiveCommands = normalizeSpawnCommands(commands).map { command -> WorldCommand in
+            if world2AuthorityRequested, case let .applySettings(settings) = command {
+                return .applySettings(World2BackendCandidate.uniformGasSettings(settings))
             }
-        })
-        if isUserAction {
-            powerState.screenLocked = false
-            powerState.displayAsleep = false
-            powerState.systemAsleep = false
-            if !effectiveCommands.contains(where: { if case .resume = $0 { return true }; return false }) {
-                effectiveCommands.insert(.resume, at: 0)
-            }
+            return command
         }
         lock.lock()
-        world2AuthorityStalled = false
-        allQuietFlag = false
         pendingCommands.append(contentsOf: effectiveCommands)
+        allQuietFlag = false
         let needsPhysicsWake = quietWakeLatch.request()
         lock.unlock()
         for command in effectiveCommands {
@@ -1302,19 +1235,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if needsPhysicsWake { physicsWakeSignal.signal() }
     }
 
-    /// 空白处点击或交互事件唤醒静止节能
+    /// A desktop click cancels quiet-motion saving; system lock and sleep state are owned by system notifications.
     func wakeFromQuiet() {
-        powerState.screenLocked = false
-        powerState.displayAsleep = false
-        powerState.systemAsleep = false
         lock.lock()
-        world2AuthorityStalled = false
         allQuietFlag = false
         let needsPhysicsWake = quietWakeLatch.request()
         lock.unlock()
         reevaluatePower()
         if needsPhysicsWake { physicsWakeSignal.signal() }
-        enqueue([.resume])
     }
 
     // MARK: 节能仲裁的求值与接线（决策184排期批一）
@@ -1553,7 +1481,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         saveWorldState()
         layers.teardown()
         lock.lock()
-        let world2ArchiveForRestart = world2IsolatedPreview ? nil : latestWorld2Archive
+        let world2ArchiveForRestart = world2IsolatedPreview ? nil : (latestWorld2Archive ?? (world2AuthorityRequested ? WorldPersistence.shared.load() : nil))
         latestSnapshot = nil
         latestWorld2Archive = nil
         world2AuthorityStalled = false
@@ -1918,25 +1846,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func displayDidSleep() { powerState.displayAsleep = true; pauseForSystem(); reevaluatePower() }
     @objc private func displayDidWake() {
         powerState.displayAsleep = false
-        powerState.screenLocked = false
-        powerState.systemAsleep = false
-        resumeFromSystem()
-        reevaluatePower()
+        resumeIfSystemActive()
     }
     @objc private func sessionDidResign() { powerState.systemAsleep = true; pauseForSystem(); reevaluatePower() }
     @objc private func sessionDidBecomeActive() {
         powerState.systemAsleep = false
-        powerState.screenLocked = false
-        powerState.displayAsleep = false
-        resumeFromSystem()
-        reevaluatePower()
+        resumeIfSystemActive()
     }
     @objc private func screenDidLock() { powerState.screenLocked = true; pauseForSystem(); reevaluatePower() }
     @objc private func screenDidUnlock() {
         powerState.screenLocked = false
-        powerState.displayAsleep = false
-        powerState.systemAsleep = false
-        resumeFromSystem()
+        resumeIfSystemActive()
+    }
+    private func resumeIfSystemActive() {
+        if !powerState.screenLocked && !powerState.displayAsleep && !powerState.systemAsleep {
+            resumeFromSystem()
+        }
         reevaluatePower()
     }
 
@@ -2647,8 +2572,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let stalled = world2AuthorityStalled
         let failure = world2FailureReason
         lock.unlock()
-        let legacy = CommandLine.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument)
-        let requested = !legacy
+        let requested = world2AuthorityRequested
         let state = !requested ? "not-requested" : stalled ? "stalled" : published ? "published" : "not-published"
         return (state, world2IsolatedPreview, failure)
     }
@@ -2665,6 +2589,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let windows = latestObstacles.windows
         lock.unlock()
         guard let snapshot else { return }
+        // A failed or pending 2.x restoration must never overwrite the input archive with a blank or legacy state.
+        guard !world2AuthorityRequested || world2Archive != nil else { return }
         if let world2Archive {
             WorldPersistence.shared.save(world2Archive)
         } else {

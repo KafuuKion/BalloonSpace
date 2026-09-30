@@ -1,0 +1,68 @@
+[
+  {
+    "source": "profile-sleep-gas-fixed-1800-workers-1.csv",
+    "sha256": "4434d13ec7dfd085a2711d6a9b23f2146e89cbdb4b8a97500d533bb0b929fb91",
+    "frames": 1800,
+    "threshold_m_s": 0.0001,
+    "longest_boundary_runs": [
+      {
+        "frames": 1150,
+        "first_frame": 459,
+        "last_frame": 1608
+      },
+      {
+        "frames": 176,
+        "first_frame": 1624,
+        "last_frame": 1799
+      },
+      {
+        "frames": 5,
+        "first_frame": 450,
+        "last_frame": 454
+      },
+      {
+        "frames": 2,
+        "first_frame": 441,
+        "last_frame": 442
+      },
+      {
+        "frames": 1,
+        "first_frame": 421,
+        "last_frame": 421
+      }
+    ]
+  },
+  {
+    "source": "profile-sleep-gas-fixed-1800-workers-4.csv",
+    "sha256": "e046dcc04c561ea1f19a873ebe3149cefa749a0699715c5fdf783b5e5423903d",
+    "frames": 1800,
+    "threshold_m_s": 0.0001,
+    "longest_boundary_runs": [
+      {
+        "frames": 1150,
+        "first_frame": 459,
+        "last_frame": 1608
+      },
+      {
+        "frames": 176,
+        "first_frame": 1624,
+        "last_frame": 1799
+      },
+      {
+        "frames": 5,
+        "first_frame": 450,
+        "last_frame": 454
+      },
+      {
+        "frames": 2,
+        "first_frame": 441,
+        "last_frame": 442
+      },
+      {
+        "frames": 1,
+        "first_frame": 421,
+        "last_frame": 421
+      }
+    ]
+  }
+]

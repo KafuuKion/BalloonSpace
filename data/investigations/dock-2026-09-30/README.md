@@ -1,0 +1,36 @@
+# 自动隐藏Dock修复审查
+
+日期：2026-09-30。在现有工作树改动上接手，未提交、未推送。Notes交错后自行移动按最新范围延期到2.1完成后经确认再处理。
+
+## 约定与实现
+
+Dock背景栏的障碍物几何仅来自CGWindowListCopyWindowInfo实际返回的窗口矩形，按主显示器上沿换成AppKit全局点坐标，再转换为世界坐标。不使用NSScreen.visibleFrame留白估造Dock实体，不使用屏幕截图，不处理图标hover放大。Dock栏体进入普通层窗口障碍物列表，受既有Dock过滤开关控制，不应用普通窗口的内缩设置。输入保护单独保留栏体候选矩形，即使Dock障碍物过滤关闭仍生效。
+
+光标命中behind层气球且新点击落在栏体矩形或当前Dock朝向的屏幕边缘12点带内时，覆盖表面保持点击穿透。前层和普通层气球保留既有命中优先级。已开始拖动、右键菜单或连接拾取的capturesRegardlessOfHit保持原语义，继续收到事件直到结束，避免中途断拖。该口径已由主执行者确认。12点带是输入保护区域，不是物理障碍，也不代表系统公开的Dock触发宽度。各屏幕都保护同一朝向边缘，属于保守输入范围；不是声称每块屏幕实际都有Dock。
+
+## 审查与修改
+
+旧几何判据使用距屏边的绝对距离32点，滑入/滑出时仅露出一部分的真实栏体可能先被拒绝，之后突然出现。改成有符号距离：屏内留白仍最多32点，屏外部分通过与对应屏幕求交取得实际可见部分。完全隐藏或屏内仅剩不超过12点窄边时不创建障碍物。补齐矩形原点、边界及尺寸的有限值/正值检查；异常屏幕和异常输入保护宽度不生成区域。左、下、右方向共用相同口径，支持负坐标及上下排列屏幕。
+
+Dock进程窗口仍需要形状识别，因为公开CG窗口字段没有提供背景栏类型。本轮保留旧实现的长条、厚度、屏边容差及正层级筛选，不能把它称为已经实测正确的背景栏识别器。32点容差、12点窄边阈值、厚度上限260点、长度至少80点及长厚比1.7均为应用侧识别规则，不是macOS规范。使用的是候选窗口的实际返回矩形，不会由识别规则扩大或创建不存在的实体。展开状态下的识别率及非背景Dock窗口误识别风险尚须原生实测核对。
+
+## 原始证据与验证状态
+
+[dock-window-probe.swift](dock-window-probe.swift)为已有原生探针；[dock-window-probe-locked.log](dock-window-probe-locked.log)记录screenCount=0、onScreenWindowCount=0。锁屏时API为空不能证明没有Dock，也不能验证Dock背景矩形、隐藏状态或点击行为。本轮未绕过锁屏，未启动交互实例，未截屏。
+
+新增/保留纯函数测试覆盖：多屏归属、左下右方向、负坐标及CG/AppKit转换、隐藏窄边、滑入/滑出可见裁剪、无屏幕、不合法坐标、显示栏体点击保护、隐藏边缘点击保护、过滤关闭时输入保护、前层优先级、已有手势连续性和副屏点击保护。本执行者按分工没有运行swift test或构建。主执行者定向测试首次发现负尺寸CGRect通过了width/height访问器的标准化，负尺寸测试失败2项；已改成读取rect.size.width/height原始值进行判定，测试保持不变，须主执行者重跑确认。日志见../startup-2026-09-30/targeted-tests.log。
+
+## 待验收
+
+主执行者运行DockGeometryTests、ClickThroughLayerTests及既有WindowTrackerLayoutTests并统一构建。解锁且用户方便时，使用原生窗口元数据核对自动隐藏Dock在左、下、右方向和各屏幕展开/隐藏时的背景栏矩形，特别检查只剩窄边的隐藏状态以及长度较短的Dock；确认非背景Dock窗口不会成为障碍。用户实机确认behind气球下的新点击能够唤起/操作Dock，Dock过滤开启时展开栏体能挤压气球，关闭时保留输入保护且不参与物理；拖动已开始再经过Dock可完整结束。以上实机项当前均未验证。
+
+## Dock展开后的跨层物理合同
+
+真实CGDock背景矩形现在携带WindowObstacle.blocksAllBalloonLayers=true，经World2FixedScene映射为KinematicWindow同名标记。默认值false，普通窗口继续只匹配原气球层级。真实CGWindowID保留，不复制成多个伪窗口。窗口连续动画streamWindow保留标记；标记变化时Facade在同稳定ID下按原窗口移除/插入流程重建，准入重新判定。
+
+World.externalPairFilter同时用于窗口准入、CCD、接触和deferred窗口separation。跨层标记只放开层级匹配，不直接设置admitted，不跳过严格几何判据，不开启实验性岛提交或seed deferral。已有behind和front气球因此可被展开Dock推挤，点击穿透仍沿用新按下点击口径，正在进行的手势完整结束。WindowTracker在filter.dock关闭时仍在进入障碍物表之前跳过真实背景，点击保护矩形回调独立于该物理开关。
+
+新增DockLayerObstacleTests：默认false与stream保留标记；真实round资源的behind/front球在Dock矩形逐步展开时成功提交、保留窗口准入、轮廓不穿越、发生位移且接触法线使用真实稳定ID；同几何normal窗口仍排除并与空障碍物帧逐位相同；标记更新及障碍物移除保留稳定ID且不复制。尚未运行，主线程统一编译与测试。实际解锁后的系统Dock动画仍待原生现场验收。
+
+
+窗口逐帧插值实际类型为BalloonCore.WindowFrameInterpolator。它通过「var out=w」复制完整WindowObstacle，只改frame与previousFrame，因此跨层标记、真实ID和采样velocity原样保留，未发现字段遗失。新增插值回归门覆盖中间帧、终帧以及同采样时间戳下标记变更，不修改现有插值行为。尚未运行此新增门。

@@ -1,0 +1,39 @@
+BalloonSpace 显示器状态快照
+时间：2026-09-30 11:35:24.692
+原因：balloonctl displays
+版本：v2.0.0 (1)　构建：7385653
+
+== 结论 ==
+没有发现异常。
+
+== 设置 ==
+仅在主显示器上运行：开
+多显示器行为：hard　世界边界模式：hard（仅主屏：强制硬边界）
+选定显示器（设置）：（空，表示全部）
+默认气球大小：9.1798%
+displayScale：0.087500（按设置应为0.087500）
+pointsPerMeter：515.0099
+渲染中止：否　世界暂停：否　追踪到的窗口：12
+节能档位：full　CADisplayLink：在　距上一帧：0.01 秒　看门狗重建次数：0
+已注册形状：bunny、donut、heart、notes、rabbit-cookie、round、treble
+
+== NSScreen（2块） ==
+displayID=1（主）　frame=(0.0, 0.0, 1710.0×1112.0)　visibleFrame=(0.0, 0.0, 1710.0×1073.0)　backingScale=2.00　物理宽=290.5 mm
+displayID=3　frame=(-462.0, 1112.0, 2560.0×1440.0)　visibleFrame=(-462.0, 1112.0, 2560.0×1410.0)　backingScale=2.00　物理宽=710.6 mm
+
+== 参与的显示器与允许区域（1个） ==
+参与的displayID：1
+region id=1　frame（米）=(0.0000, 0.0000, 3.3203×2.1592)　面积=7.1692 m²
+
+== 覆盖表面（3张） ==
+显示器1／behind　screenFrame=(0.0, 0.0, 1710.0×1112.0)　window=(0.0, 0.0, 1710.0×1112.0)　visible=true　level=-2147483622　穿透=true　device=Apple M5　drawableSize=3420×2224　contentsScale=2.00　上帧有内容=true
+显示器1／normal　screenFrame=(0.0, 0.0, 1710.0×1112.0)　window=(0.0, 0.0, 1710.0×1112.0)　visible=true　level=3　穿透=true　device=Apple M5　drawableSize=3420×2224　contentsScale=2.00　上帧有内容=false
+显示器1／front　screenFrame=(0.0, 0.0, 1710.0×1112.0)　window=(0.0, 0.0, 1710.0×1112.0)　visible=true　level=24　穿透=true　device=Apple M5　drawableSize=3420×2224　contentsScale=2.00　上帧有内容=false
+
+== 气球（4只） ==
+编号	形状	层级	质心（米）	质心（点）	所在region	画到哪张表面
+1	bunny	behind	(0.1907, 0.1750)	(98.2, 90.1)	id=1	显示器1／behind
+2	donut	behind	(1.0808, 0.1411)	(556.6, 72.7)	id=1	显示器1／behind
+3	heart	behind	(2.3957, 0.1337)	(1233.8, 68.9)	id=1	显示器1／behind
+4	bunny	behind	(2.0780, 0.1757)	(1070.2, 90.5)	id=1	显示器1／behind
+

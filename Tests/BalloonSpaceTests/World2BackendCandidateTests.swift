@@ -300,7 +300,7 @@ final class World2BackendCandidateTests: XCTestCase {
         XCTAssertTrue(disconnectedSnapshot.connections.isEmpty)
     }
 
-    func testCandidateRejectsIncompleteOrEarlyEditedStartupArchive() throws {
+    func testCandidateDefersEarlyGasSelectionAndRecoversFromDuplicateStartupRestore() throws {
         let round = try roundAsset()
         let settings = PhysicsSettings()
         let original = try World2FixedScene(bodies: [.init(id: 1, asset: round)], settings: settings)
@@ -308,22 +308,40 @@ final class World2BackendCandidateTests: XCTestCase {
         let restore = WorldPersistence.restoreCommands(from: archive, available: [.round], colors: [.ice], limit: 1)
 
         let earlyEdit = World2BackendCandidate(assets: [round], settings: settings, initialArchive: archive)
-        if case let .fellBack(reason) = earlyEdit.step(realElapsed: 0, maxSubsteps: 0,
-                                                      commands: [.setNextGas(species: .helium)],
-                                                      obstacles: .empty, discontinuity: false) {
-            XCTAssertTrue(reason.contains("before startup archive restoration"))
-        } else {
-            XCTFail("early product edits must not disappear when the archive is loaded")
+        guard case .inactive = earlyEdit.step(realElapsed: 0, maxSubsteps: 4,
+                                              commands: [.setNextGas(species: .helium)],
+                                              obstacles: .empty, discontinuity: false) else {
+            return XCTFail("early global gas selection must wait with the archive")
         }
+        guard case let .frame(_, earlySnapshot) = earlyEdit.step(realElapsed: 0, maxSubsteps: 4,
+                                                                 commands: restore, obstacles: .empty,
+                                                                 discontinuity: false) else {
+            return XCTFail("complete restoration must replay the deferred gas selection")
+        }
+        let restoredArchive = try earlyEdit.archive()
+        XCTAssertEqual(earlySnapshot.balloons.count, archive.balloons.count)
+        XCTAssertEqual(restoredArchive.nextGasSpeciesID, "helium")
+        XCTAssertEqual(restoredArchive.balloons.map(\.species), archive.balloons.map(\.species))
+        XCTAssertEqual(restoredArchive.balloons.map(\.gasComposition), archive.balloons.map(\.gasComposition))
 
         let duplicate = World2BackendCandidate(assets: [round], settings: settings, initialArchive: archive)
-        if case let .fellBack(reason) = duplicate.step(realElapsed: 0, maxSubsteps: 0,
+        if case let .fellBack(reason) = duplicate.step(realElapsed: 0, maxSubsteps: 4,
                                                       commands: restore + restore,
                                                       obstacles: .empty, discontinuity: false) {
             XCTAssertTrue(reason.contains("differ from the 2.x archive"))
         } else {
             XCTFail("the startup restore command list must match the archived balloon count")
         }
+        XCTAssertTrue(duplicate.isWaitingForInitialArchive)
+        guard case let .frame(_, correctedSnapshot) = duplicate.step(realElapsed: 0, maxSubsteps: 4,
+                                                                     commands: restore, obstacles: .empty,
+                                                                     discontinuity: false) else {
+            return XCTFail("a corrected restore must recover after the rejected duplicate batch")
+        }
+        XCTAssertEqual(correctedSnapshot.balloons.count, archive.balloons.count)
+        XCTAssertEqual(try duplicate.archive().balloons.map(\.species), archive.balloons.map(\.species))
+        XCTAssertEqual(try duplicate.archive().balloons.map(\.gasComposition), archive.balloons.map(\.gasComposition))
+        XCTAssertNil(duplicate.fallbackReason)
     }
 
     func testCandidateConsumesFrameCommandsAndAdmitsSafeDisplay() throws {

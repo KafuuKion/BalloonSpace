@@ -1,0 +1,21 @@
+{
+  "active_count": 341,
+  "failed": [
+    "R89",
+    "RZ1",
+    "RZ2",
+    "RZ3",
+    "RZ4"
+  ],
+  "frozen_directory": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-red-layout-preflight-2o6g3w0n",
+  "source_sha256": {
+    "WorldTests.swift": "70e329d838e58f074b1791bd93cbe38ff885667634a90d0bc4f35066e6c8635a",
+    "P3ContactMath.swift": "afeec191d9a85b9a9aa714814f5e8060b840faf8739df2ead24fb978e469eaf0",
+    "P3GasMediumMath.swift": "bd34cb6ad6c221bf9746b020db4dcd120fc0895f9768e14f1cf339a3ede863ef",
+    "Kernel.swift": "785da51e92c92f569f9b27e2e7b0d3c004379016cdf3c8c94e13dbb95d67ac67",
+    "WorldGas.swift": "e5f270330e2d3a7e90a2e229f603ef829e2d9397bf39b3215f3315221b92027f",
+    "World.swift": "3503e825162a6c1f933d5c73253f270aa5321ac42a9b8f0b47e20cc61e414662",
+    "P3RetreatController.swift": "b2592350d8a3349840748d4d5550e83fcf8f5a8048d114f3a766214c54dc34f8"
+  },
+  "source_changed_during_check": []
+}

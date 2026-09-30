@@ -1,0 +1,342 @@
+control	status	registered_gates	patch_output
+R1	applies	W3 W6 W23 W36 W47 W49 W50 W51	
+R2	applies	W6	
+R3	applies	W13 W14 W15 W16 W17 W18 W22 W23 W28 W30 W35 W37 W42 W47 W49 W50 W51	
+R4	applies	W13 W14 W15 W17 W18 W22 W30 W35 W42 W47 W49 W50	
+R5	applies	W6	
+R6	applies	W13 W16 W22 W23 W42	
+R7	applies	W18	
+R8	applies	W19 W36	
+R9	applies	W20 W28 W50	
+R10	applies	W21 W23 W37 W38 W51	
+R11	applies	W21 W37	
+R12	applies	W21	
+R13	applies	W21	
+R14	applies	W22	
+R15	applies	W22 W23 W42	
+R16	applies	W18 W23 W25 W30 W36 W47 W50 W51	
+R17	applies	W23 W47 W50 W51	
+R18	applies	W23	
+R19	applies	W16	
+R20	applies	W24 W34 W47 W49 W50	
+R21	applies	W25 W50	
+R22	applies	W26 W43 W45 W50	
+R23	applies	W26 W50	
+R24	applies	W11	
+R25	applies	W11	
+R26	applies	W28	
+R27	applies	W28	
+R28	applies	W28 W29 W30 W31 W32 W33	
+R29	applies	W32	
+R30	applies	W32	
+R31	applies	W33	
+R32	applies	W27 W29	
+R33	applies	W34	
+R34	applies	W35 W51	
+R35	applies	W36	
+R36	applies	W35 W51	
+R37	applies	W35 W51	
+R38	applies	W35	
+R39	applies	W35 W51	
+R40	applies	W35	
+R41	applies	W23 W37 W38 W51	
+R42	applies	W23 W37 W51	
+R43	applies	W23 W51	
+R44	applies	W37	
+R45	applies	W38	
+R46	applies	W23 W37 W51	
+R47	applies	W35	
+R48	applies	W35	
+R49	applies	W37	
+R50	applies	W32	
+R51	applies	W32	
+R52	applies	W37	
+R53	applies	W38	
+R54	applies	W44	
+R55	applies	W39 W41 W42 W43 W45 W47 W50	
+R56	applies	W39 W41 W42 W43 W45 W49 W50	
+R57	applies	W42	
+R58	applies	W39 W41 W42 W43 W45 W47 W50	
+R59	applies	W43 W45 W50	
+R60	applies	W43 W45 W50	
+R61	applies	W43	
+R62	applies	W43 W50	
+R63	applies	W45 W50	
+R64	applies	W45 W50	
+R65	applies	W45	
+R66	applies	W39 W50	
+R67	applies	W39 W50	
+R68	applies	W39 W50	
+R69	applies	W42	
+R70	applies	W42	
+R71	applies	W39 W45	
+R72	applies	W44	
+R73	applies	W43 W50	
+R74	applies	W45	
+R75	applies	W46	
+R76	applies	W46 W47 W50	
+R77	applies	W1 W14 W15 W22 W23 W24 W26 W30 W33 W34 W35 W36 W37 W41 W42 W43 W45 W47 W49 W50 W51	
+R78	applies	W1 W47 W50	
+R79	applies	W48	
+R80	applies	W25 W48	
+R81	applies	W49 W51	
+R82	applies	W49 W51	
+R83	applies	W8 W14 W15 W23 W26 W34 W35 W43 W45 W47 W49 W50	
+R84	applies	W50	
+R85	applies	W8 W14 W15 W23 W34 W43 W45 W46 W47 W49 W50	
+R86	applies	W51	
+R87	applies	W51	
+R88	applies	W51	
+R89	applies	W47	
+R90	applies	W48	
+R91	applies	W48	
+R92	applies	G5	
+R93	applies	G1	
+R94	applies	G7	
+R95	applies	G6	
+R96	applies	G8	
+R97	applies	G8	
+R98	applies	G2	
+R99	applies	G9	
+R100	applies	G8	
+R101	applies	G5	
+R102	applies	G8	
+R103	applies	G1	
+R104	applies	G1	
+R105	applies	G2	
+R106	applies	G8	
+R107	applies	G6	
+R108	applies	G1	
+R109	applies	G8	
+R110	applies	G3	
+RF1	applies	W53 W55	
+RF2	applies	W52	
+RF3	applies	W55 W53	
+RF4	applies	W52	
+RF6	applies	W54	
+RA7	applies	W57	
+RA8	applies	W54 W52	
+RA9	applies	W57	
+RA10	applies	W52	
+RA11	applies	W54	
+RA12	applies	W53	
+RA13	applies	NB3	
+RA14	applies	W55	
+RA15	applies	W59	
+RA16	applies	W52	
+RA17	applies	W52	
+RA18	applies	W57	
+RA19	applies	W54	
+RA20	applies	W60	
+RA21	applies	HD2	
+RC1	applies	C2	
+RC2	applies	C2 C7	
+RC3	applies	C7 C12	
+RC4	applies	C3 C9	
+RC5	applies	C9	
+RC6	applies	C2 C9	
+RC7	applies	C1 C8	
+RC8	applies	C1 C8	
+RC9	applies	C1	
+RC10	applies	C7	
+RC11	applies	C7	
+RC12	applies	C2	
+RC13	applies	C1	
+RC14	applies	C3 C11	
+RC15	applies	C2 C10	
+RC16	applies	C10	
+RC17	applies	C2 C9	
+RC18	applies	C2 C8	
+RC19	applies	C7	
+RC20	applies	C11	
+RC21	applies	C11	
+RC22	applies	C11	
+RC23	applies	C2	
+RC24	applies	C2	
+RC25	applies	C11	
+RD1	applies	GS1a	
+RD2	applies	GS5	
+RD3	applies	GS5	
+RD4	applies	GS12	
+RD5	applies	GS12	
+RD6	applies	GS12	
+RD7	applies	GS12	
+RD8	applies	GS12	
+RD9	applies	GS8	
+RD10	applies	GS8	
+RD11	applies	GS8	
+RD12	applies	GS10	
+RD13	applies	GS10	
+RD14	applies	GS10	
+RD15	applies	GS10	
+RD16	applies	GS11	
+RD17	applies	GS11	
+RD18	applies	GS6	
+RD19	applies	GS6	
+RD20	applies	GS6	
+RD21	applies	GS9	
+RD22	applies	GS7	
+RD23	applies	GS10	
+RD24	applies	GS7	
+RD25	applies	GS11	
+RD30	applies	GS7 GS14	
+RD31	applies	GS15	
+RD32	applies	GS16	
+RD33	applies	GS16	
+RD34	applies	GS11	
+RD35	applies	GS10	
+RD36	applies	GS11	
+RD38	applies	GS7	
+RD39	applies	GS17	
+RD40	applies	GS7	
+RX1	applies	W62	
+RX2	applies	W62	
+RX3	applies	W63	
+RX4	applies	W64	
+RX5	applies	W64	
+RX6	applies	W65	
+RX7	applies	W62	
+RX8	applies	W67	
+RX9	applies	W67	
+RX10	applies	W67	
+RX11	applies	W67	
+RX12	applies	W67	
+RX13	applies	W67	
+RX14	applies	W67	
+RX15	applies	W62	
+RX16	applies	W67	
+RX17	applies	W67	
+RB1	applies	BM6	
+RB2	applies	BM4	
+RB3	applies	BM4	
+RB4	applies	BM1	
+RB5	applies	BM1	
+RB6	applies	BM7	
+RB7	applies	BM3	
+RB8	applies	BM3	
+RB9	applies	BM1	
+RB10	applies	BM8	
+RB11	applies	BM1	
+RB12	applies	BM11	
+RB13	applies	BM11	
+RB14	applies	BM13	
+RB15	applies	BM14	
+RB16	applies	BM15	
+RB17	applies	BM14	
+RB18	applies	BM14	
+RB19	applies	BM17	
+RB20	applies	BM17	
+RB21	applies	BM19	
+RB22	applies	BM19	
+RB23	applies	BM20	
+RB24	applies	BM18	
+RB25	applies	BM19	
+RB26	applies	BM18	
+RB27	applies	BM21	
+RB28	applies	BM18	
+RB29	applies	BM18	
+RB30	applies	BM18	
+RB31	applies	BM23	
+RB32	applies	BM23	
+RB33	applies	BM22	
+RB34	applies	BM22	
+RB35	applies	BM22	
+RB36	applies	BM19	
+RB37	applies	BM19	
+RB38	applies	BM23	
+RB39	applies	BM23	
+RB40	applies	BM22	
+RB41	applies	BM12	
+RB42	applies	BM2	
+RB43	applies	BM19	
+RB44	applies	BM18	
+RB45	applies	BM19	
+RB46	applies	BM19	
+RB47	applies	BM23	
+RB48	applies	BM14	
+RB49	applies	BM22	
+RY1	applies	W68	
+RY2	applies	W68	
+RY3	applies	W69	
+RY4	applies	W69	
+RY5	applies	W70	
+RY6	applies	W71	
+RY7	applies	W71	
+RY8	applies	W72	
+RY9	applies	W72	
+RY10	applies	W69	
+RY11	applies	W73	
+RY12	applies	W73	
+RN1	applies	NB1 NB3	
+RN2	applies	NB4	
+RN3	applies	W1 W14 W15 W50	
+RN4	applies	NB1	
+RN5	applies	NB4	
+RN6	applies	W23 W72	
+RN7	applies	NB6	
+RN8	applies	NB4	
+RN9	applies	NB4	
+RN10	applies	NB6	
+RH1	applies	HD1 HD6	
+RH2	applies	HD6	
+RH3	applies	H2	
+RH4	applies	HD4	
+RH6	applies	HD1	
+RH7	applies	HD5 C16	
+RH8	applies	HD6	
+RH9	applies	C13 C14	
+RH10	applies	C15	
+RH11	applies	C13 C14 C15	
+RH12	applies	C16	
+RH13	applies	H2	
+RH14	applies	H2 HD1	
+RH15	applies	HD5 C16	
+RH16	applies	C15	
+RH17	applies	C15	
+RH18	applies	H2	
+RH19	applies	HD6	
+RH20	applies	HF1	
+RH21	applies	HF1	
+RH22	applies	HD1	
+RH23	applies	HD7	
+RH24	applies	HD7	
+RH25	applies	HD7	
+RH26	applies	HD7	
+RH27	applies	HD7	
+RH28	applies	HD7	
+RH29	applies	HD7	
+RH30	applies	HD8	
+RH31	applies	HD8	
+RH32	applies	HD7	
+RH33	applies	HD7	
+RH34	applies	HD7	
+RH35	applies	HD8	
+RE1	applies	E2	
+RE3	applies	E4	
+RE5	applies	E5	
+RE7	applies	E3	
+RE8	applies	E3	
+RE9	applies	EM1	
+RE10	applies	EM2	
+RE11	applies	EM3	
+RE12	applies	EM3	
+RE13	applies	EM3	
+RE14	applies	E4	
+RE15	applies	E5	
+RE16	applies	E4	
+RS1	applies	S1	
+RS2	applies	S3b	
+RS3	applies	S4	
+RS4	applies	S3a	
+RD41	applies	GSD4s	
+RD42	applies	GSD4s	
+RD43	applies	GSD5s	
+RD44	applies	GSD4s	
+RD45	applies	GSD5s	
+RD46	applies	GSD4s	
+RD47	applies	GSD5ms	
+RD48	applies	GSD5ls	
+RZ1	missing-existing	N3c	
+RZ2	missing-existing	N3b	
+RZ3	missing-existing	N3d	
+RZ4	missing-existing	N3f	

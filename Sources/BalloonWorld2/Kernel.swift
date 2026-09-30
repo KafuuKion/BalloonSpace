@@ -898,6 +898,89 @@ public enum Geometry {
     }
 }
 
+/// Conservative static bounds for the existing tolerant BoundaryCCD narrow phase. No tolerance or predicate is changed.
+/// The certificate is deliberately restricted to ordinary finite scales and well-resolved edges; nil means old loops.
+/// Let u = Double.ulpOfOne and L bound every edge length and every endpoint separation. In the guarded range, normal
+/// arithmetic gives an absolute error below 32*u*L^2 for the four orientation expressions, including subtraction of
+/// coordinates. This is below the OLD pair orientation tolerance 512*u*pairL^2, using that pair's own length bound.
+/// Thus oppositeSigns beyond the old tolerance has the true geometric signs: disjoint raw boxes cannot properly cross.
+/// For pointLiesOnSegment, use the computed edge E and relative vector R. Its rounded dot/cross differ from E dot R and
+/// E cross R by at most 8*u*L^2. Accepted projections lie in [-CT*length, rounded(|E|^2)+CT*length]. Resolve R into its
+/// parallel and perpendicular components: the endpoint extension and transverse displacement together are bounded by
+/// 3*(CT + OT/minEdge), including norm, product and coordinate subtraction error. minEdge >= L*2^-20 keeps the denominator
+/// well resolved; L in [2^-100,2^100] keeps squared lengths/tolerances away from underflow/overflow. The outward-rounded
+/// factor 8 below strictly dominates that bound. NaN, extreme translation, unresolved edges or overflow never filter.
+/// In particular OT/minEdge is essential: a short edge can accept a point far outside a CT-expanded ordinary box.
+enum P3StaticBoundaryBounds {
+    struct Box {
+        var lower: Vec2
+        var upper: Vec2
+
+        func mayOverlap(_ other: Box, margin: Double) -> Bool {
+            (upper.x + margin).nextUp >= other.lower.x && (other.upper.x + margin).nextUp >= lower.x
+                && (upper.y + margin).nextUp >= other.lower.y && (other.upper.y + margin).nextUp >= lower.y
+        }
+    }
+
+    struct Certificate {
+        var boxes: [Box]
+        var edgeBoxes: [[Box]]
+        var margin: Double
+    }
+
+    static func certificate(rings: [[Ring]], positions: [[Vec2]]) -> Certificate? {
+        guard rings.count == positions.count && !rings.isEmpty else { return nil }
+        let minimumScale = 0x1p-100, maximumScale = 0x1p100
+        var combinedLower = Vec2(x: .infinity, y: .infinity)
+        var combinedUpper = Vec2(x: -.infinity, y: -.infinity)
+        var minLength = Double.infinity
+        var maxLength = 0.0
+        var boxes: [Box] = []
+        var edgeBoxes: [[Box]] = []
+        for group in rings.indices {
+            var lower = Vec2(x: .infinity, y: .infinity)
+            var upper = Vec2(x: -.infinity, y: -.infinity)
+            var edges: [Box] = []
+            for ring in rings[group] {
+                guard !ring.indices.isEmpty else { return nil }
+                for i in ring.indices.indices {
+                    let a = positions[group][ring.indices[i]]
+                    let b = positions[group][ring.indices[(i + 1) % ring.indices.count]]
+                    guard a.isFinite && b.isFinite && abs(a.x) <= maximumScale && abs(a.y) <= maximumScale && abs(b.x) <= maximumScale && abs(b.y) <= maximumScale else { return nil }
+                    let length = (b - a).length
+                    minLength = min(minLength, length)
+                    maxLength = max(maxLength, length)
+                    let box = Box(lower: Vec2(x: min(a.x, b.x), y: min(a.y, b.y)), upper: Vec2(x: max(a.x, b.x), y: max(a.y, b.y)))
+                    edges.append(box)
+                    lower = Vec2(x: min(lower.x, box.lower.x), y: min(lower.y, box.lower.y))
+                    upper = Vec2(x: max(upper.x, box.upper.x), y: max(upper.y, box.upper.y))
+                }
+            }
+            guard !edges.isEmpty else { return nil }
+            boxes.append(Box(lower: lower, upper: upper))
+            edgeBoxes.append(edges)
+            combinedLower = Vec2(x: min(combinedLower.x, lower.x), y: min(combinedLower.y, lower.y))
+            combinedUpper = Vec2(x: max(combinedUpper.x, upper.x), y: max(combinedUpper.y, upper.y))
+        }
+        // Same expressions as pairLengthScale; monotonic subtraction/squares/sqrt of the enclosing diagonal bound all
+        // pair endpoint separations. Direct edge lengths also remain in the maximum to match its exact expression.
+        let scale = max(maxLength, (combinedUpper - combinedLower).length)
+        guard scale.isFinite && scale >= minimumScale && scale <= maximumScale && minLength >= scale * 0x1p-20 else { return nil }
+        let coordinateTolerance = BoundaryCCD.scaledCoordinateTolerance(scale)
+        let orientationTolerance = 512.0 * Double.ulpOfOne * scale * scale
+        let transverse = (orientationTolerance / minLength).nextUp
+        let margin = (8.0 * (coordinateTolerance.nextUp + transverse).nextUp).nextUp
+        guard margin.isFinite && margin > 0 else { return nil }
+        return Certificate(boxes: boxes, edgeBoxes: edgeBoxes, margin: margin)
+    }
+
+    static func ringsMayIntersect(_ first: [Ring], _ firstPositions: [Vec2], _ second: [Ring], _ secondPositions: [Vec2]) -> Bool {
+        guard let certificate = certificate(rings: [first, second], positions: [firstPositions, secondPositions]) else { return true }
+        return certificate.boxes[0].mayOverlap(certificate.boxes[1], margin: certificate.margin)
+    }
+}
+
+
 /// A boundary edge identified by its ring and its start offset inside `Ring.indices`.
 public struct BoundaryEdgeID: Equatable, Sendable {
     public var ring: Int
@@ -1807,7 +1890,7 @@ enum BoundaryIntegratedContact {
     static func evaluate(
         positions: [Vec2], restPositions: [Vec2], rings: [Ring],
         shearModulusMu2D: Double, dofByParticle: [Int], dofCount: Int,
-        sourceVertices: [Int]? = nil
+        sourceVertices: [Int]? = nil, energyOnly: Bool = false
     ) -> BoundaryIntegratedContribution {
         let weights = referenceWeights(restPositions: restPositions, rings: rings, particleCount: positions.count)
         let target = TargetGraph(rings: rings, particleCount: positions.count)
@@ -1816,7 +1899,7 @@ enum BoundaryIntegratedContact {
         let kappas = sources.map { q in shearModulusMu2D * weights[q] / (2.0 * h) }
         return evaluate(
             positions: positions, sources: sources, kappas: kappas, target: target,
-            dofByParticle: dofByParticle, dofCount: dofCount
+            dofByParticle: dofByParticle, dofCount: dofCount, energyOnly: energyOnly
         )
     }
 
@@ -1826,12 +1909,12 @@ enum BoundaryIntegratedContact {
     /// the remaining modes goes to baseGradient. Groups are visited in ascending root order so sums are deterministic.
     static func evaluate(
         positions: [Vec2], sources: [Int], kappas: [Double], target: TargetGraph,
-        dofByParticle: [Int], dofCount: Int
+        dofByParticle: [Int], dofCount: Int, energyOnly: Bool = false
     ) -> BoundaryIntegratedContribution {
         precondition(sources.count == kappas.count)
         var result = BoundaryIntegratedContribution(
-            energy: 0.0, gradient: Array(repeating: 0.0, count: dofCount),
-            baseGradient: Array(repeating: 0.0, count: dofCount), rows: []
+            energy: 0.0, gradient: Array(repeating: 0.0, count: energyOnly ? 0 : dofCount),
+            baseGradient: Array(repeating: 0.0, count: energyOnly ? 0 : dofCount), rows: []
         )
         let h = SelfContactBarrier.activationDistance
         for (sourceIndex, q) in sources.enumerated() {
@@ -1895,7 +1978,7 @@ enum BoundaryIntegratedContact {
                 }
                 let positive = group.filter { !cancelledEdges.contains($0) }.map { active[$0].differential }
                 let signed = positive.map { ($0, 1.0) } + remainingCorrections.map { ($0.differential, -1.0) }
-                let freeDofs = Array(Set(signed.flatMap { differential, _ in
+                let freeDofs = energyOnly ? [] : Array(Set(signed.flatMap { differential, _ in
                     differential.particles.flatMap { particle -> [Int] in
                         let base = dofByParticle[particle]
                         return base >= 0 ? [base, base + 1] : []
@@ -1907,6 +1990,7 @@ enum BoundaryIntegratedContact {
                 for (differential, sign) in signed {
                     let barrier = SelfContactBarrier.evaluate(distance: differential.distance, stiffnessKappa: kappa)
                     result.energy += sign * barrier.energy
+                    if energyOnly { continue }
                     let localDofs = differential.particles.flatMap { particle -> [Int] in
                         let base = dofByParticle[particle]
                         return base >= 0 ? [base, base + 1] : [-1, -1]
@@ -1989,6 +2073,35 @@ struct GlobalSparsePattern {
     var portableFactorization: PortableSparseCholesky?
 }
 
+/// Pure row topology derived from one Kernel's immutable reference. Value copies may share this cache;
+/// the exact dynamic key covers every remaining input to makeGlobalRowDOFs. A lock serializes cache access
+/// when different island workers read copies of the same Kernel. It never stores numerical state or factors.
+private final class KernelRowDOFCache: @unchecked Sendable {
+    struct Key: Equatable {
+        let dofByParticle: [Int]
+        let areaCoupling: GlobalMaterialAreaCoupling
+        let shapeEnergy: GlobalMaterialShapeEnergy
+        let materialRelaxationActive: Bool
+        let grabVertex: Int?
+    }
+
+    private let lock = NSLock()
+    private var entries: [(key: Key, rows: [[Int]])] = []
+
+    func rows(for key: Key, build: () -> [[Int]]) -> [[Int]] {
+        lock.lock()
+        defer { lock.unlock() }
+        if let index = entries.firstIndex(where: { $0.key == key }) {
+            // No recency mutation on a hit: steady-state reads do not copy the entries array.
+            return entries[index].rows
+        }
+        let rows = build()
+        if entries.count == 8 { entries.removeFirst() }
+        entries.append((key, rows))
+        return rows
+    }
+}
+
 public struct Kernel: Sendable {
     static let globalMaterialCorrectionTolerance = 1e-7 // m
 
@@ -1999,6 +2112,9 @@ public struct Kernel: Sendable {
     public private(set) var grab: GrabConstraint?
     public private(set) var failure: KernelFailure?
 
+    private let globalRowDOFCache = KernelRowDOFCache()
+    /// Strongly retained by layout keys so reference identity cannot be reused after Kernel deallocation.
+    var immutableReferenceIdentity: AnyObject { globalRowDOFCache }
     private let ringOrientationSigns: [Double]
     private let normalTriangleAreaSum: Double
     let materialTriangles: [MaterialTriangle]
@@ -2772,7 +2888,7 @@ public struct Kernel: Sendable {
         selfContact: GlobalMaterialSelfContact,
         selfContactKappas: [Double]?,
         shapeEnergy: GlobalMaterialShapeEnergy,
-        includeDrag: Bool = true
+        includeDrag: Bool = true, energyOnly: Bool = false
     ) -> GlobalEnergySystem {
         var energy = 0.0
         var gradient = Array(repeating: 0.0, count: dofCount)
@@ -2782,14 +2898,15 @@ public struct Kernel: Sendable {
         var dragOffDiagonal = Array(repeating: 0.0, count: dofCount / 2)
         var lowRankRows: [GlobalLowRankRow] = []
         var nextPatternIndex = 0
-        rows.reserveCapacity(
+        if !energyOnly { rows.reserveCapacity(
             reference.distanceConstraints.count
                 + ((shapeEnergy == .scaleInvariantShear ? 2 : 3) + (parameters.materialRelaxationTime > 0.0 ? 3 : 0)) * reference.triangleConstraints.count
                 + reference.triangleAreaConstraints.count + 2
-        )
+        ) }
 
         /// entries(indices: [i0, i1, i2], gradients: [g.i0, g.i1, g.i2]) without the argument arrays.
         func triangleEntries(_ i0: Int, _ i1: Int, _ i2: Int, _ g: TriangleShapeGradients) -> [GlobalEnergyJacobianEntry] {
+            if energyOnly { return [] }
             var result: [GlobalEnergyJacobianEntry] = []
             result.reserveCapacity(6)
             let b0 = dofByParticle[i0]
@@ -2817,37 +2934,42 @@ public struct Kernel: Sendable {
             let coefficient = mass / (h * h)
             let displacement = positions[particle] - inertialTarget[particle]
             energy += 0.5 * coefficient * displacement.lengthSquared
-            gradient[base] += coefficient * displacement.x
-            gradient[base + 1] += coefficient * displacement.y
-            baseGradient[base] += coefficient * displacement.x
-            baseGradient[base + 1] += coefficient * displacement.y
-            baseDiagonal[base] = coefficient
-            baseDiagonal[base + 1] = coefficient
+            if !energyOnly {
+                gradient[base] += coefficient * displacement.x
+                gradient[base + 1] += coefficient * displacement.y
+                baseGradient[base] += coefficient * displacement.x
+                baseGradient[base + 1] += coefficient * displacement.y
+                baseDiagonal[base] = coefficient
+                baseDiagonal[base + 1] = coefficient
+            }
             if !includeDrag { continue }
             let drag = QuadraticAirDrag.evaluate(
                 displacement: positions[particle] - substepStart[particle] - (localAirDisplacement?[particle] ?? .zero),
                 coefficient: airDragCoefficients[particle], h: h
             )
             energy += drag.energy
-            gradient[base] += drag.gradient.x
-            gradient[base + 1] += drag.gradient.y
-            baseGradient[base] += drag.gradient.x
-            baseGradient[base + 1] += drag.gradient.y
-            baseDiagonal[base] += drag.hxx
-            baseDiagonal[base + 1] += drag.hyy
-            // Accumulated (design 2.5): with the loop order below the value is the same as the former assignment.
-            dragOffDiagonal[base / 2] += drag.hxy
+            if !energyOnly {
+                gradient[base] += drag.gradient.x
+                gradient[base + 1] += drag.gradient.y
+                baseGradient[base] += drag.gradient.x
+                baseGradient[base + 1] += drag.gradient.y
+                baseDiagonal[base] += drag.hxx
+                baseDiagonal[base + 1] += drag.hyy
+                // Accumulated (design 2.5): with the loop order below the value is the same as the former assignment.
+                dragOffDiagonal[base / 2] += drag.hxy
+            }
         }
         var rigidRotationRows = 0
         if includeDrag {
             rigidRotationRows = addBoundaryDrag(
                 positions: positions, substepStart: substepStart, h: h, dofByParticle: dofByParticle,
                 energy: &energy, gradient: &gradient, baseGradient: &baseGradient, baseDiagonal: &baseDiagonal,
-                dragOffDiagonal: &dragOffDiagonal, lowRankRows: &lowRankRows
+                dragOffDiagonal: &dragOffDiagonal, lowRankRows: &lowRankRows, energyOnly: energyOnly
             )
         }
 
         func entries(indices: [Int], gradients: [Vec2]) -> [GlobalEnergyJacobianEntry] {
+            if energyOnly { return [] }
             var result: [GlobalEnergyJacobianEntry] = []
             result.reserveCapacity(indices.count * 2)
             for local in indices.indices {
@@ -2861,6 +2983,7 @@ public struct Kernel: Sendable {
 
         func addRow(patternIndex: Int, residual: Double, inverseCompliance: Double, jacobian: [GlobalEnergyJacobianEntry]) {
             energy += 0.5 * inverseCompliance * residual * residual
+            if energyOnly { return }
             let scale = inverseCompliance * residual
             for entry in jacobian {
                 gradient[entry.dof] += scale * entry.value
@@ -2905,24 +3028,26 @@ public struct Kernel: Sendable {
                     continue
                 }
                 energy += softnessMaterialScale == 1.0 ? evaluation.energy : softnessMaterialScale * evaluation.energy
-                let gradients = evaluation.energyGradient
-                func addVertexGradient(_ vertex: Int, _ g: Vec2) {
-                    let base = dofByParticle[vertex]
-                    if base < 0 { return }
-                    gradient[base] += g.x
-                    baseGradient[base] += g.x
-                    gradient[base + 1] += g.y
-                    baseGradient[base + 1] += g.y
+                if energyOnly { nextPatternIndex += 3 } else {
+                    let gradients = evaluation.energyGradient
+                    func addVertexGradient(_ vertex: Int, _ g: Vec2) {
+                        let base = dofByParticle[vertex]
+                        if base < 0 { return }
+                        gradient[base] += g.x
+                        baseGradient[base] += g.x
+                        gradient[base + 1] += g.y
+                        baseGradient[base + 1] += g.y
+                    }
+                    addVertexGradient(t0, gradients.i0 * softnessMaterialScale)
+                    addVertexGradient(t1, gradients.i1 * softnessMaterialScale)
+                    addVertexGradient(t2, gradients.i2 * softnessMaterialScale)
+                    rows.append(GlobalEnergyRow(patternIndex: nextPatternIndex, residual: 0.0, inverseCompliance: evaluation.shearHessianWeight * softnessMaterialScale, jacobian: triangleEntries(t0, t1, t2, evaluation.gradientsShear1)))
+                    nextPatternIndex += 1
+                    rows.append(GlobalEnergyRow(patternIndex: nextPatternIndex, residual: 0.0, inverseCompliance: evaluation.shearHessianWeight * softnessMaterialScale, jacobian: triangleEntries(t0, t1, t2, evaluation.gradientsShear2)))
+                    nextPatternIndex += 1
+                    rows.append(GlobalEnergyRow(patternIndex: nextPatternIndex, residual: 0.0, inverseCompliance: evaluation.determinantHessianWeight * softnessMaterialScale, jacobian: triangleEntries(t0, t1, t2, evaluation.gradientsDeterminant)))
+                    nextPatternIndex += 1
                 }
-                addVertexGradient(t0, gradients.i0 * softnessMaterialScale)
-                addVertexGradient(t1, gradients.i1 * softnessMaterialScale)
-                addVertexGradient(t2, gradients.i2 * softnessMaterialScale)
-                rows.append(GlobalEnergyRow(patternIndex: nextPatternIndex, residual: 0.0, inverseCompliance: evaluation.shearHessianWeight * softnessMaterialScale, jacobian: triangleEntries(t0, t1, t2, evaluation.gradientsShear1)))
-                nextPatternIndex += 1
-                rows.append(GlobalEnergyRow(patternIndex: nextPatternIndex, residual: 0.0, inverseCompliance: evaluation.shearHessianWeight * softnessMaterialScale, jacobian: triangleEntries(t0, t1, t2, evaluation.gradientsShear2)))
-                nextPatternIndex += 1
-                rows.append(GlobalEnergyRow(patternIndex: nextPatternIndex, residual: 0.0, inverseCompliance: evaluation.determinantHessianWeight * softnessMaterialScale, jacobian: triangleEntries(t0, t1, t2, evaluation.gradientsDeterminant)))
-                nextPatternIndex += 1
             }
             if parameters.materialRelaxationTime > 0.0 {
                 #if BALLOON_PRODUCT_LOCAL_FILL
@@ -2971,22 +3096,24 @@ public struct Kernel: Sendable {
             let residual = actualArea - areaGoal
             let inverseCompliance = 1.0 / (parameters.areaCompliance * softnessAreaComplianceScale)
             energy += 0.5 * inverseCompliance * residual * residual
-            var dofGradient = Array(repeating: 0.0, count: dofCount)
-            for particle in positions.indices {
-                let base = dofByParticle[particle]
-                if base < 0 { continue }
-                dofGradient[base] = particleGradients[particle].x
-                dofGradient[base + 1] = particleGradients[particle].y
-                gradient[base] += inverseCompliance * residual * particleGradients[particle].x
-                gradient[base + 1] += inverseCompliance * residual * particleGradients[particle].y
-            }
-            lowRankRows.append(GlobalLowRankRow(
-                firstDerivative: inverseCompliance * residual,
-                secondDerivative: inverseCompliance,
-                jacobian: dofGradient.enumerated().compactMap { entry in
-                    entry.element == 0.0 ? nil : GlobalEnergyJacobianEntry(dof: entry.offset, value: entry.element)
+            if !energyOnly {
+                var dofGradient = Array(repeating: 0.0, count: dofCount)
+                for particle in positions.indices {
+                    let base = dofByParticle[particle]
+                    if base < 0 { continue }
+                    dofGradient[base] = particleGradients[particle].x
+                    dofGradient[base + 1] = particleGradients[particle].y
+                    gradient[base] += inverseCompliance * residual * particleGradients[particle].x
+                    gradient[base + 1] += inverseCompliance * residual * particleGradients[particle].y
                 }
-            ))
+                lowRankRows.append(GlobalLowRankRow(
+                    firstDerivative: inverseCompliance * residual,
+                    secondDerivative: inverseCompliance,
+                    jacobian: dofGradient.enumerated().compactMap { entry in
+                        entry.element == 0.0 ? nil : GlobalEnergyJacobianEntry(dof: entry.offset, value: entry.element)
+                    }
+                ))
+            }
         }
 
         if let grab {
@@ -3013,6 +3140,7 @@ public struct Kernel: Sendable {
                 if distance.distance >= SelfContactBarrier.activationDistance { continue }
                 let barrier = SelfContactBarrier.evaluate(distance: distance.distance, stiffnessKappa: selfContactKappas[pair.vertex] * softnessMaterialScale)
                 energy += barrier.energy
+                if energyOnly { continue }
                 let indices = [pair.vertex, pair.edge0, pair.edge1]
                 let gradients = [distance.vertexGradient, distance.edge0Gradient, distance.edge1Gradient]
                 let jacobian = entries(indices: indices, gradients: gradients)
@@ -3047,19 +3175,21 @@ public struct Kernel: Sendable {
                 rings: reference.rings,
                 shearModulusMu2D: reference.triangleConstraints[0].shearModulusMu2D * softnessMaterialScale,
                 dofByParticle: dofByParticle,
-                dofCount: dofCount
+                dofCount: dofCount, energyOnly: energyOnly
             )
             energy += contact.energy
-            for dof in 0..<dofCount {
-                gradient[dof] += contact.gradient[dof]
-                baseGradient[dof] += contact.baseGradient[dof]
-            }
-            for row in contact.rows {
-                lowRankRows.append(GlobalLowRankRow(
-                    firstDerivative: row.firstDerivative,
-                    secondDerivative: row.secondDerivative,
-                    jacobian: zip(row.dofs, row.values).map { GlobalEnergyJacobianEntry(dof: $0.0, value: $0.1) }
-                ))
+            if !energyOnly {
+                for dof in 0..<dofCount {
+                    gradient[dof] += contact.gradient[dof]
+                    baseGradient[dof] += contact.baseGradient[dof]
+                }
+                for row in contact.rows {
+                    lowRankRows.append(GlobalLowRankRow(
+                        firstDerivative: row.firstDerivative,
+                        secondDerivative: row.secondDerivative,
+                        jacobian: zip(row.dofs, row.values).map { GlobalEnergyJacobianEntry(dof: $0.0, value: $0.1) }
+                    ))
+                }
             }
         }
 
@@ -3100,7 +3230,7 @@ public struct Kernel: Sendable {
     private func addBoundaryDrag(
         positions: [Vec2], substepStart: [Vec2], h: Double, dofByParticle: [Int],
         energy: inout Double, gradient: inout [Double], baseGradient: inout [Double], baseDiagonal: inout [Double],
-        dragOffDiagonal: inout [Double], lowRankRows: inout [GlobalLowRankRow]
+        dragOffDiagonal: inout [Double], lowRankRows: inout [GlobalLowRankRow], energyOnly: Bool = false
     ) -> Int {
         guard formDragBeta > 0.0 else { return 0 }
         let p = parameters
@@ -3113,6 +3243,7 @@ public struct Kernel: Sendable {
                 viscousNormal: p.viscousNormalSpeed, viscousTangential: p.viscousTangentialSpeed, h: h
             )
             energy += term.energy
+            if energyOnly { return }
             gradient[base] += term.gradient.x
             gradient[base + 1] += term.gradient.y
             baseGradient[base] += term.gradient.x
@@ -3125,6 +3256,7 @@ public struct Kernel: Sendable {
             positions: positions, substepStart: substepStart, inverseMasses: state.inverseMasses, rate: rigidRotationDragRate, h: h
         ) else { return 0 }
         energy += rotation.energy
+        if energyOnly { return 0 }
         let slope = rotation.slope
         let withRow = rigidRotationDragUsesRow(h: h)
         var jacobian: [GlobalEnergyJacobianEntry] = []
@@ -3222,6 +3354,21 @@ public struct Kernel: Sendable {
 
     /// DOF lists of the K0 rows in the same order as `makeGlobalEnergySystem` assigns `patternIndex`.
     func makeGlobalRowDOFs(
+        dofByParticle: [Int],
+        areaCoupling: GlobalMaterialAreaCoupling,
+        shapeEnergy: GlobalMaterialShapeEnergy
+    ) -> [[Int]] {
+        let key = KernelRowDOFCache.Key(dofByParticle: dofByParticle,
+            areaCoupling: areaCoupling, shapeEnergy: shapeEnergy,
+            materialRelaxationActive: parameters.materialRelaxationTime > 0.0, grabVertex: grab?.vertex)
+        return globalRowDOFCache.rows(for: key) {
+            makeGlobalRowDOFsUncached(dofByParticle: dofByParticle,
+                                    areaCoupling: areaCoupling, shapeEnergy: shapeEnergy)
+        }
+    }
+
+    /// Uncached reference path for exact differential tests; preserves the original row order.
+    func makeGlobalRowDOFsUncached(
         dofByParticle: [Int],
         areaCoupling: GlobalMaterialAreaCoupling,
         shapeEnergy: GlobalMaterialShapeEnergy
@@ -4306,12 +4453,14 @@ public struct Kernel: Sendable {
     }
 
     private static func ringSelfIntersects(_ ring: Ring, positions: [Vec2]) -> Bool {
+        let bounds = P3StaticBoundaryBounds.certificate(rings: [[ring]], positions: [positions])
         let count = ring.indices.count
         for i in 0..<count {
             let iNext = (i + 1) % count
             for j in (i + 1)..<count {
                 let jNext = (j + 1) % count
                 if i == j || iNext == j || jNext == i { continue }
+                if let bounds, !bounds.edgeBoxes[0][i].mayOverlap(bounds.edgeBoxes[0][j], margin: bounds.margin) { continue }
                 if Geometry.segmentsIntersect(positions[ring.indices[i]], positions[ring.indices[iNext]], positions[ring.indices[j]], positions[ring.indices[jNext]]) { return true }
             }
         }
@@ -4319,6 +4468,7 @@ public struct Kernel: Sendable {
     }
 
     private static func ringsIntersect(_ first: Ring, _ second: Ring, positions: [Vec2]) -> Bool {
+        if !P3StaticBoundaryBounds.ringsMayIntersect([first], positions, [second], positions) { return false }
         for i in first.indices.indices {
             let a = positions[first.indices[i]]
             let b = positions[first.indices[(i + 1) % first.indices.count]]
