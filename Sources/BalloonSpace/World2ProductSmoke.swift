@@ -12,14 +12,16 @@ enum World2ProductSmoke {
 
     /// Builds a persistent offscreen scene from the App's product assets.
     static func makeScene(assets: [BalloonMeshAsset], settings: PhysicsSettings,
-                          placements: [Placement], obstacles: ObstacleSnapshot = .empty) throws -> World2FixedScene {
+                          placements: [Placement], obstacles: ObstacleSnapshot = .empty,
+                          islandParallelism: Int = World2BackendCandidate.defaultIslandParallelism) throws -> World2FixedScene {
         let bodies = try placements.map { placement -> World2FixedScene.InitialBody in
             guard let asset = assets.first(where: { $0.shape == placement.shape.rawValue }) else {
                 throw World2ProductProbe.ProbeError.invalidAsset("product asset not found for \(placement.shape.rawValue)")
             }
             return .init(id: placement.id, asset: asset, offset: placement.offset, layer: placement.layer)
         }
-        return try World2FixedScene(bodies: bodies, settings: settings, obstacles: obstacles, assets: assets)
+        return try World2FixedScene(bodies: bodies, settings: settings, obstacles: obstacles, assets: assets,
+                                    islandParallelism: islandParallelism)
     }
 
     static func run(assets: [BalloonMeshAsset], settings: PhysicsSettings) throws -> World2ProductProbe.Sample {

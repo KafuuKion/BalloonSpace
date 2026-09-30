@@ -19,7 +19,7 @@ final class World2BackendCandidate {
     static let experimentalSeedDeferralLaunchArgument = "--world2-experimental-seed-deferral"
     static let isolatedPreviewLaunchArgument = "--world2-isolated-preview"
 
-    static let defaultIslandParallelism = 1
+    static let defaultIslandParallelism = max(1, min(4, ProcessInfo.processInfo.activeProcessorCount))
 
     static let defaultConnectionTuning = World2FixedScene.ConnectionTuning(
         stiffness: 1, dampingRatio: 0.9,
@@ -67,6 +67,8 @@ final class World2BackendCandidate {
     private let connectionTuning: World2FixedScene.ConnectionTuning?
     private let automaticSeedDeferralEnabled: Bool
     private let islandParallelism: Int
+    /// Configured upper bound, independent of the number of awake islands or occupied worker lanes.
+    var configuredIslandParallelism: Int { islandParallelism }
     private var pendingInitialArchive: WorldPersistence.SavedWorld?
     private var initialArchiveRejected = false
     private var deferredSystemCommands: [WorldCommand] = []

@@ -61,6 +61,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var world: PhysicsWorld!
     /// The candidate can also supply an explicitly requested App snapshot after its archive is readable.
     private var world2BackendCandidate: World2BackendCandidate?
+    /// Cached at startup (before IPC) or released-world reconstruction (under lock). Legacy diagnostics use nil.
+    private var world2ConfiguredIslandParallelism: Int?
     /// Physics-thread writer. An unsupported command, snapshot, or archive ends this experimental authority for the run.
     private var world2AuthoritativeActive = false
     /// Explicit experiment starts from two fresh balloons and never reads or writes the user's saved world.
@@ -756,6 +758,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         world2AuthorityRequested = authorityRequested
         guard authorityRequested || arguments.contains(World2BackendCandidate.launchArgument) else {
             world2BackendCandidate = nil
+            world2ConfiguredIslandParallelism = nil
             world2AuthoritativeActive = false
             world2StartupConnectionsInArchive = false
             world2FailureReason = nil
@@ -778,6 +781,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                                         connectionTuning: connectionTuning,
                                                         automaticSeedDeferralEnabled: automaticSeedDeferralEnabled,
                                                         initialArchive: initialArchive)
+        world2ConfiguredIslandParallelism = authorityRequested
+            ? world2BackendCandidate?.configuredIslandParallelism : nil
         world2FailureReason = world2BackendCandidate?.fallbackReason
         if let reason = world2FailureReason { NSLog("World2 candidate stopped: %@", reason) }
         world2AuthoritativeActive = authorityRequested && canRestore && world2BackendCandidate?.fallbackReason == nil
@@ -2662,15 +2667,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 statusMetricsItem?.title ?? appMetricsItem?.title)
     }
 
-    func world2DiagnosticState() -> (authority: String, isolatedPreview: Bool, failure: String?) {
+    func world2DiagnosticState() -> (authority: String, isolatedPreview: Bool, failure: String?, islandParallelism: Int?) {
         lock.lock()
         let published = latestWorld2Archive != nil
         let stalled = world2AuthorityStalled
         let failure = world2FailureReason
+        let islandParallelism = world2ConfiguredIslandParallelism
         lock.unlock()
         let requested = world2AuthorityRequested
         let state = !requested ? "not-requested" : stalled ? "stalled" : published ? "published" : "not-published"
-        return (state, world2IsolatedPreview, failure)
+        return (state, world2IsolatedPreview, failure, islandParallelism)
     }
 
     var performanceCPUPercent: Double { performance.cpuPercent }
