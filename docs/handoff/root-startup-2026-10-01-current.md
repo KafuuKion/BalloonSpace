@@ -1,4 +1,4 @@
-2026-10-01当前检查点：图案组件真实GUI检查已完成。原横排「生成时」选项裁切「指定」，仅将SettingsTabs.swift的selectionPicker改为原生菜单，四项完整显示；指定图层、随机若干数量范围、随机一个保存重开均通过。宽度/旋转保存恢复、图层切换及预览颜色也已观察。受控子进程均exit0，未操作用户App或存档；完整产品菜单与World2材质体验仍未验收。来源修正和边界见data/investigations/stretch-opacity-pattern-ux-2026-10-01/native-component-review-2026-10-01/。准备2.1.0build20，正式发布仍等待外部性能候选。新增deflated中心透明度过高修复已排入本地渲染队列：复用既有放气态高光适配的拉伸状态逻辑，当前仅审查留档，不改物理或Notes；具体透明度幅度需画面对照，不能声称已修复。
+2026-10-01当前检查点：图案组件真实GUI检查已完成。原横排「生成时」选项裁切「指定」，仅将SettingsTabs.swift的selectionPicker改为原生菜单，四项完整显示；指定图层、随机若干数量范围、随机一个保存重开均通过。宽度/旋转保存恢复、图层切换及预览颜色也已观察。受控子进程均exit0，未操作用户App或存档；完整产品菜单与World2材质体验仍未验收。来源修正和边界见data/investigations/stretch-opacity-pattern-ux-2026-10-01/native-component-review-2026-10-01/。2.1.0build20已由59f7b8f构建完成，16项包装检查通过，旧build19完整保留，未启动主App；正式发布仍等待外部性能候选。新增deflated中心透明度过高修复已排入本地渲染队列：复用既有放气态高光适配的拉伸状态逻辑，当前仅审查留档，不改物理或Notes；具体透明度幅度需画面对照，不能声称已修复。
 
 2026-10-01用户实屏反馈：系统材质路线能看到模糊，深/浅色模式分别带dark/light tint；切CALayer后模糊消失、完全透明，模糊量选项没有可见效果。当前原型不满足透明气球与可调模糊量的目标，暂不接入产品；不把当前CALayer配置的结果推广成所有公开配置均无效。动态背景、轮廓/孔洞和成本尚未确认。半径选项只接CALayer，系统材质/无模糊模式现已禁用该选项，radius-control-v4源码独立编译通过，未重新启动；已运行App包仍是v3，用户自行启动的实例不操作。用户原文见data/investigations/live-balloon-background-blur-2026-10-01/root-review-2026-10-01/user-visual-observation.json。
 
@@ -10,7 +10,7 @@
 
 日期：2026-10-01。本页与task-queue-2026-10-01.md是当前状态；较早过程已保留在__deprecated/handoff-checkpoints-2026-10-01/root-startup-before-build18.md，不从旧进行中段落恢复已暂停任务。接续先读取CLAUDE.md、PROJECT_STATUS.md顶部和实际git状态。
 
-本轮功能基线为5621d86，最新App revision为568d85b，独立组件的最新源码提交以实际git和增量包清单为准，已构建包2.1.0build19，16项包装检查通过；旧build17/18保留。build18源码已完成4路Release编译及功能回归，466通过、1单屏跳过、0失败，164个必需方法全部通过，302份输入无漂移；build18包装成功；最后仅补齐重连英日文并递增build19，中英日生产查询实际运行通过，精确差异及功能证明桥接见packaging-build19/functional-evidence-bridge.json。build19包装已完成，未启动App；窗口端重连主观体验仍待回；用户已反馈EDR不再变暗，但高光未达到目标，进一步工作暂停。包装结果见data/nonperformance-product-regression-2026-10-01/packaging-build19/execution.json为准，存在脚本不代表执行成功。正式2.0与2.1均未发布。
+本轮功能基线为5621d86，最新App revision为59f7b8f，已构建2.1.0build20，16项包装检查通过；旧build17/18/19保留。独立组件及图案选择控件进度以顶部和实际git为准。build18源码已完成4路Release编译及功能回归，466通过、1单屏跳过、0失败，164个必需方法全部通过，302份输入无漂移；build18包装成功；最后仅补齐重连英日文并递增build19，中英日生产查询实际运行通过，精确差异及功能证明桥接见packaging-build19/functional-evidence-bridge.json。build19包装已完成，未启动App；窗口端重连主观体验仍待回；用户已反馈EDR不再变暗，但高光未达到目标，进一步工作暂停。包装结果见data/nonperformance-product-regression-2026-10-01/packaging-build19/execution.json为准，存在脚本不代表执行成功。正式2.0与2.1均未发布。
 
 窗口端右键「重新连接到最上层窗口」已接入原子后端及真实场景身份队列，保留同ID/源/材料，只清该绳缓存并记录势能差。未知ID、无效新目标、旧窗口同帧关闭和场景改变不会删掉原绳。16项新增后端/界面方法及重连队列方法均通过。InputRouter中段拖动接口只有准备，未注入生产，没有实体珠链牵引、两端运动、张力或窗口绕角承诺。外部性能源码接回须按data/rope-nonperformance-followup-2026-10-01/backend-only-independent.diff合并，不能整文件覆盖World.swift。
 
