@@ -80,11 +80,14 @@ struct CustomShapeImportPreviewView: View {
     private func finishGesture(_ value: DragGesture.Value, layout: CustomShapeImportPreviewLayout) {
         dragStart = nil; dragEnd = nil
         guard session.mode != .automatic else { return }
-        guard let start = layout.normalizedPoint(value.startLocation), let end = layout.normalizedPoint(value.location) else { message = L("请在SVG坐标范围内选择，留白区域不能保存为选点。"); return }
+        guard let start = layout.normalizedPoint(value.startLocation) else { message = L("请在SVG坐标范围内选择，留白区域不能保存为选点。"); return }
         switch session.mode {
         case .automatic: break
-        case .nozzle: perform { try session.setNozzle(base: start, end: end) }
+        case .nozzle:
+            guard let end = layout.normalizedPosition(value.location) else { message = L("气嘴位置或方向无效"); return }
+            perform { try session.setNozzle(base: start, end: end) }
         case .region:
+            guard let end = layout.normalizedPoint(value.location) else { message = L("请在SVG坐标范围内选择，留白区域不能保存为选点。"); return }
             guard hypot(value.translation.width, value.translation.height) < 5 else { message = L("请逐点点击选择颈部区域。"); return }
             perform { try session.appendRegionPoint(end) }
         }

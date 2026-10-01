@@ -1,6 +1,8 @@
+最新覆盖：主线增量终点仍02e4f20。Notes补件已完成并核验26份原件大小/SHA全部匹配，均标记未提交工作树来源；包data/source-handoff-2026-10-01/exports/BalloonSpace-notes-missing-files-2026-10-01-cutoff-02e4f209f3375ad5.tar.xz共28成员、46046520字节，SHA256为85057c4d24ec77b227c29c178781f5e2e1973fb0f1c7e8e25c1326e0df392c2b，可直接交给外部覆盖其仓库相对路径。只补证据，未恢复本地性能或Notes算法，外部仍先性能后Notes。Root持有SVG方向端点超出frame的未提交小修正及2项新测试，统一40/40通过；原生主体/孔/布局及真实气嘴、颈区、留白、零长度、区域拖拽拒绝、缩放选择和颈长保存均已观察通过，4份草稿存于隔离目录，2个child均exit0；见data/svg-import-preview-2026-10-01/gesture-review-2026-10-01/native-review.json。实际Canvas入口回调成立，不改手势，不运行另外两份隔离候选；未聚焦输入不作为Canvas失败。所有测试窗口的子进程已正常退出，用户主App保留。系统模糊两路线独立源编译通过，尚未上屏，不与真实GUI或性能测量混跑。
+
 # BalloonSpace主执行者接续入口
 
-2026-10-01最新用户决定：EDR启用后不再变暗，但高光似乎未超过paper white，进一步EDR工作暂停。用户已将Notes交接发给外部agent排队，外部先性能、后Notes；本地不重复这两组算法。SVG模型/存储、共享解析器和独立预览/手选组件已完成4路Release构建及9路独立测试，38/38通过，9份旧SVG逐点Double位模式一致；29条新增三语言生产查询全部通过，输入未变，源码所有权均已归还Root。真实界面目检尚未完成；现准备从用户外部基线859bb58开始的提交增量git包，合并边界见local-nonphysics-delta-2026-10-01.md。真实生成/认证/产品导入未完成。新候选和实际验证不得从下面历史状态推断为已经完成。
+2026-10-01最新用户决定：EDR启用后不再变暗，但高光似乎未超过paper white，进一步EDR工作暂停。用户已将Notes交接发给外部agent排队，外部先性能、后Notes；本地不重复这两组算法。SVG模型/存储、共享解析器和独立预览/手选组件已完成4路Release构建及9路独立测试，38/38通过，9份旧SVG逐点Double位模式一致；29条新增三语言生产查询全部通过，输入未变，源码所有权均已归还Root。真实界面目检尚未完成；现已完成859bb58至02e4f20的7提交增量git包，687228字节，扫描/对象覆盖/导入/压缩包核验全通过，交付清单固定到02e4f209f3375ad50918e42b2364acb6ec4ec112，合并边界见local-nonphysics-delta-2026-10-01.md。真实生成/认证/产品导入未完成。新候选和实际验证不得从下面历史状态推断为已经完成。
 
 日期：2026-10-01。本页与task-queue-2026-10-01.md是当前状态；较早过程已保留在__deprecated/handoff-checkpoints-2026-10-01/root-startup-before-build18.md，不从旧进行中段落恢复已暂停任务。接续先读取CLAUDE.md、PROJECT_STATUS.md顶部和实际git状态。
 

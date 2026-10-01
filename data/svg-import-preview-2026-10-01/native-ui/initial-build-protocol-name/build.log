@@ -1,0 +1,47 @@
+~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/native-ui/main.swift:42:24: error: value of type 'NSAccessibility' has no member 'accessibilityFrame'
+40 | func tree(_ object: Any, depth: Int = 0) -> [[String: Any]] {
+41 |     guard depth < 20, let element = object as? NSAccessibility else { return [] }
+42 |     let rect = element.accessibilityFrame()
+   |                        `- error: value of type 'NSAccessibility' has no member 'accessibilityFrame'
+43 |     var rows: [[String: Any]] = [["depth": depth, "role": element.accessibilityRole()?.rawValue ?? "", "label": element.accessibilityLabel() ?? "", "title": element.accessibilityTitle() ?? "", "frame": [rect.minX, rect.minY, rect.width, rect.height], "enabled": element.isAccessibilityEnabled()]]
+44 |     for child in element.accessibilityChildren() ?? [] { rows += tree(child, depth: depth + 1) }
+
+~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/native-ui/main.swift:43:67: error: value of type 'NSAccessibility' has no member 'accessibilityRole'
+41 |     guard depth < 20, let element = object as? NSAccessibility else { return [] }
+42 |     let rect = element.accessibilityFrame()
+43 |     var rows: [[String: Any]] = [["depth": depth, "role": element.accessibilityRole()?.rawValue ?? "", "label": element.accessibilityLabel() ?? "", "title": element.accessibilityTitle() ?? "", "frame": [rect.minX, rect.minY, rect.width, rect.height], "enabled": element.isAccessibilityEnabled()]]
+   |                                                                   `- error: value of type 'NSAccessibility' has no member 'accessibilityRole'
+44 |     for child in element.accessibilityChildren() ?? [] { rows += tree(child, depth: depth + 1) }
+45 |     return rows
+
+~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/native-ui/main.swift:43:121: error: value of type 'NSAccessibility' has no member 'accessibilityLabel'
+41 |     guard depth < 20, let element = object as? NSAccessibility else { return [] }
+42 |     let rect = element.accessibilityFrame()
+43 |     var rows: [[String: Any]] = [["depth": depth, "role": element.accessibilityRole()?.rawValue ?? "", "label": element.accessibilityLabel() ?? "", "title": element.accessibilityTitle() ?? "", "frame": [rect.minX, rect.minY, rect.width, rect.height], "enabled": element.isAccessibilityEnabled()]]
+   |                                                                                                                         `- error: value of type 'NSAccessibility' has no member 'accessibilityLabel'
+44 |     for child in element.accessibilityChildren() ?? [] { rows += tree(child, depth: depth + 1) }
+45 |     return rows
+
+~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/native-ui/main.swift:43:166: error: value of type 'NSAccessibility' has no member 'accessibilityTitle'
+41 |     guard depth < 20, let element = object as? NSAccessibility else { return [] }
+42 |     let rect = element.accessibilityFrame()
+43 |     var rows: [[String: Any]] = [["depth": depth, "role": element.accessibilityRole()?.rawValue ?? "", "label": element.accessibilityLabel() ?? "", "title": element.accessibilityTitle() ?? "", "frame": [rect.minX, rect.minY, rect.width, rect.height], "enabled": element.isAccessibilityEnabled()]]
+   |                                                                                                                                                                      `- error: value of type 'NSAccessibility' has no member 'accessibilityTitle'
+44 |     for child in element.accessibilityChildren() ?? [] { rows += tree(child, depth: depth + 1) }
+45 |     return rows
+
+~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/native-ui/main.swift:43:271: error: value of type 'NSAccessibility' has no member 'isAccessibilityEnabled'
+41 |     guard depth < 20, let element = object as? NSAccessibility else { return [] }
+42 |     let rect = element.accessibilityFrame()
+43 |     var rows: [[String: Any]] = [["depth": depth, "role": element.accessibilityRole()?.rawValue ?? "", "label": element.accessibilityLabel() ?? "", "title": element.accessibilityTitle() ?? "", "frame": [rect.minX, rect.minY, rect.width, rect.height], "enabled": element.isAccessibilityEnabled()]]
+   |                                                                                                                                                                                                                                                                               `- error: value of type 'NSAccessibility' has no member 'isAccessibilityEnabled'
+44 |     for child in element.accessibilityChildren() ?? [] { rows += tree(child, depth: depth + 1) }
+45 |     return rows
+
+~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/native-ui/main.swift:44:26: error: value of type 'NSAccessibility' has no member 'accessibilityChildren'
+42 |     let rect = element.accessibilityFrame()
+43 |     var rows: [[String: Any]] = [["depth": depth, "role": element.accessibilityRole()?.rawValue ?? "", "label": element.accessibilityLabel() ?? "", "title": element.accessibilityTitle() ?? "", "frame": [rect.minX, rect.minY, rect.width, rect.height], "enabled": element.isAccessibilityEnabled()]]
+44 |     for child in element.accessibilityChildren() ?? [] { rows += tree(child, depth: depth + 1) }
+   |                          `- error: value of type 'NSAccessibility' has no member 'accessibilityChildren'
+45 |     return rows
+46 | }

@@ -1,3 +1,5 @@
+2026-10-01最新入口：data/svg-import-preview-2026-10-01/native-ui/记录独立真实组件界面检查、输入观测、全部测试子进程exit0；integration-release-v4-outward-direction/记录方向端点修正40/40；gesture-review-2026-10-01/native-review.json记录两轮真实输入、4份草稿及拥有child的exit0，基线Canvas手势与缩放/误选检查已通过，不应用其他两份诊断候选。data/investigations/live-balloon-background-blur-2026-10-01/system-prototype/为两条公开系统API的独立原型，接口编译通过，尚未上屏。Notes附件补件26原件全部核验通过，压缩包data/source-handoff-2026-10-01/exports/BalloonSpace-notes-missing-files-2026-10-01-cutoff-02e4f209f3375ad5.tar.xz共28成员、46046520字节；附件清单、来源与完整回读证据在data/source-handoff-2026-10-01/notes-missing-files/preparation/，全部代理已归还文件所有权。
+
 # 2026-10-01当前入口
 
 最新接续入口为[主执行者接续](docs/handoff/root-startup-2026-10-01-current.md)及[当前队列](docs/handoff/task-queue-2026-10-01.md)。当前App为2.1.0build19，发布仍等待外部性能候选；EDR/菜单栏挂起，外部性能后做Notes。本地SVG数据与存储基础已通过13项独立测试，下一步共享解析器；屏幕捕获模糊方案已排除，另两条系统路线低优先级排原型。下方早期构建和分工只保留历史导航。

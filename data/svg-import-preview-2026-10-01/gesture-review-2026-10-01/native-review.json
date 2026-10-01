@@ -1,0 +1,838 @@
+{
+  "real_input_runs": [
+    {
+      "name": "run-real-input-v1",
+      "child_exited": true,
+      "exit_code": 0,
+      "completed_gestures": 4,
+      "saved_drafts": 2,
+      "frames": [
+        {
+          "component": [
+            16,
+            155,
+            688,
+            327
+          ],
+          "control": [
+            0,
+            0,
+            720,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            688,
+            336
+          ],
+          "control": [
+            0,
+            0,
+            720,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            688,
+            363
+          ],
+          "control": [
+            0,
+            0,
+            720,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            688,
+            300
+          ],
+          "control": [
+            0,
+            0,
+            720,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            688,
+            327
+          ],
+          "control": [
+            0,
+            0,
+            720,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            688,
+            300
+          ],
+          "control": [
+            0,
+            0,
+            720,
+            48
+          ]
+        }
+      ]
+    },
+    {
+      "name": "run-real-input-v2",
+      "child_exited": true,
+      "exit_code": 0,
+      "completed_gestures": 5,
+      "saved_drafts": 2,
+      "frames": [
+        {
+          "component": [
+            16,
+            155,
+            688,
+            327
+          ],
+          "control": [
+            0,
+            0,
+            720,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            688,
+            336
+          ],
+          "control": [
+            0,
+            0,
+            720,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            688,
+            300
+          ],
+          "control": [
+            0,
+            0,
+            720,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            689,
+            301
+          ],
+          "control": [
+            0,
+            0,
+            721,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            699,
+            305
+          ],
+          "control": [
+            0,
+            0,
+            731,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            721,
+            313
+          ],
+          "control": [
+            0,
+            0,
+            753,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            752,
+            325
+          ],
+          "control": [
+            0,
+            0,
+            784,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            793,
+            341
+          ],
+          "control": [
+            0,
+            0,
+            825,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            843,
+            360
+          ],
+          "control": [
+            0,
+            0,
+            875,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            900,
+            382
+          ],
+          "control": [
+            0,
+            0,
+            932,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            963,
+            406
+          ],
+          "control": [
+            0,
+            0,
+            995,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1032,
+            432
+          ],
+          "control": [
+            0,
+            0,
+            1064,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1103,
+            461
+          ],
+          "control": [
+            0,
+            0,
+            1135,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1178,
+            489
+          ],
+          "control": [
+            0,
+            0,
+            1210,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1251,
+            517
+          ],
+          "control": [
+            0,
+            0,
+            1283,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1323,
+            545
+          ],
+          "control": [
+            0,
+            0,
+            1355,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1392,
+            572
+          ],
+          "control": [
+            0,
+            0,
+            1424,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1457,
+            596
+          ],
+          "control": [
+            0,
+            0,
+            1489,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1516,
+            619
+          ],
+          "control": [
+            0,
+            0,
+            1548,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1567,
+            639
+          ],
+          "control": [
+            0,
+            0,
+            1599,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1609,
+            655
+          ],
+          "control": [
+            0,
+            0,
+            1641,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1643,
+            668
+          ],
+          "control": [
+            0,
+            0,
+            1675,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1665,
+            677
+          ],
+          "control": [
+            0,
+            0,
+            1697,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1677,
+            681
+          ],
+          "control": [
+            0,
+            0,
+            1709,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1678,
+            681
+          ],
+          "control": [
+            0,
+            0,
+            1710,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1678,
+            717
+          ],
+          "control": [
+            0,
+            0,
+            1710,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1678,
+            744
+          ],
+          "control": [
+            0,
+            0,
+            1710,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1672,
+            742
+          ],
+          "control": [
+            0,
+            0,
+            1704,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1654,
+            735
+          ],
+          "control": [
+            0,
+            0,
+            1686,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1626,
+            724
+          ],
+          "control": [
+            0,
+            0,
+            1658,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1553,
+            696
+          ],
+          "control": [
+            0,
+            0,
+            1585,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1531,
+            688
+          ],
+          "control": [
+            0,
+            0,
+            1563,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1477,
+            667
+          ],
+          "control": [
+            0,
+            0,
+            1509,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1425,
+            647
+          ],
+          "control": [
+            0,
+            0,
+            1457,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1357,
+            621
+          ],
+          "control": [
+            0,
+            0,
+            1389,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1278,
+            591
+          ],
+          "control": [
+            0,
+            0,
+            1310,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1213,
+            565
+          ],
+          "control": [
+            0,
+            0,
+            1245,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1139,
+            536
+          ],
+          "control": [
+            0,
+            0,
+            1171,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            1065,
+            509
+          ],
+          "control": [
+            0,
+            0,
+            1097,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            995,
+            482
+          ],
+          "control": [
+            0,
+            0,
+            1027,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            930,
+            456
+          ],
+          "control": [
+            0,
+            0,
+            962,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            827,
+            418
+          ],
+          "control": [
+            0,
+            0,
+            859,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            794,
+            404
+          ],
+          "control": [
+            0,
+            0,
+            826,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            754,
+            389
+          ],
+          "control": [
+            0,
+            0,
+            786,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            734,
+            381
+          ],
+          "control": [
+            0,
+            0,
+            766,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            705,
+            369
+          ],
+          "control": [
+            0,
+            0,
+            737,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            693,
+            365
+          ],
+          "control": [
+            0,
+            0,
+            725,
+            48
+          ]
+        },
+        {
+          "component": [
+            16,
+            155,
+            688,
+            363
+          ],
+          "control": [
+            0,
+            0,
+            720,
+            48
+          ]
+        }
+      ]
+    }
+  ],
+  "saved_outward_directions": [
+    {
+      "base": {
+        "x": 0.5614089098896112,
+        "y": 0.9166666666666666
+      },
+      "directionX": 0,
+      "directionY": 0.11284722222222221
+    },
+    {
+      "base": {
+        "x": 0.5528722452861227,
+        "y": 0.9514200298953662
+      },
+      "directionX": 0,
+      "directionY": 0.07100149476831097
+    },
+    {
+      "base": {
+        "x": 0.5528722452861227,
+        "y": 0.9514200298953662
+      },
+      "directionX": 0,
+      "directionY": 0.07100149476831097
+    }
+  ],
+  "saved_region": [
+    {
+      "x": 0.3195329995080812,
+      "y": 0.8392857142857142
+    },
+    {
+      "x": 0.7506486117943317,
+      "y": 0.8392857142857142
+    },
+    {
+      "x": 0.5701816113024128,
+      "y": 0.9285714285714285
+    }
+  ],
+  "reused_functional_tests": {
+    "methods": 40,
+    "input_files_rechecked": 328,
+    "drift": [],
+    "execution": "data/svg-import-preview-2026-10-01/integration-release-v4-outward-direction"
+  },
+  "observed_ui_checks": [
+    "body and hole visible",
+    "outward nozzle drag valid and saved",
+    "three point region closed and saved",
+    "zero-length nozzle rejected",
+    "nozzle padding rejected",
+    "region drag rejected with point count zero",
+    "region padding rejected with point count zero",
+    "window zoom retained layout and outward selection",
+    "neck-length adjustment saved at 1.09"
+  ],
+  "diagnostic_limit": "v1 final attempts received AppKit events while app_active/window_key were false and produced no gesture; these attempts are not a Canvas failure. Original v4 absence of an options callback does not establish a root cause.",
+  "production_gesture_changed": false,
+  "scope": "independent component only; no app import entry, generation, certification, physics or performance evidence"
+}

@@ -1,0 +1,106 @@
+[
+  {
+    "depth" : 0,
+    "enabled" : false,
+    "frame" : [
+      100,
+      -877,
+      720,
+      1918
+    ],
+    "label" : "",
+    "role" : "AXGroup",
+    "title" : ""
+  },
+  {
+    "depth" : 1,
+    "enabled" : true,
+    "frame" : [
+      172.5,
+      973,
+      244.5,
+      24
+    ],
+    "label" : "",
+    "role" : "AXRadioGroup",
+    "title" : ""
+  },
+  {
+    "depth" : 2,
+    "enabled" : true,
+    "frame" : [
+      172.5,
+      973,
+      81.5,
+      24
+    ],
+    "label" : "自动建议",
+    "role" : "AXRadioButton",
+    "title" : ""
+  },
+  {
+    "depth" : 2,
+    "enabled" : true,
+    "frame" : [
+      255,
+      973,
+      80.5,
+      24
+    ],
+    "label" : "手选气嘴",
+    "role" : "AXRadioButton",
+    "title" : ""
+  },
+  {
+    "depth" : 2,
+    "enabled" : true,
+    "frame" : [
+      336.5,
+      973,
+      80.5,
+      24
+    ],
+    "label" : "保留原颈部",
+    "role" : "AXRadioButton",
+    "title" : ""
+  },
+  {
+    "depth" : 1,
+    "enabled" : true,
+    "frame" : [
+      116,
+      -724,
+      259,
+      13
+    ],
+    "label" : "",
+    "role" : "AXStaticText",
+    "title" : ""
+  },
+  {
+    "depth" : 1,
+    "enabled" : true,
+    "frame" : [
+      172.5,
+      -788,
+      568.5,
+      16
+    ],
+    "label" : "",
+    "role" : "AXSlider",
+    "title" : ""
+  },
+  {
+    "depth" : 2,
+    "enabled" : false,
+    "frame" : [
+      416.5,
+      -788,
+      20,
+      16
+    ],
+    "label" : "",
+    "role" : "AXValueIndicator",
+    "title" : ""
+  }
+]

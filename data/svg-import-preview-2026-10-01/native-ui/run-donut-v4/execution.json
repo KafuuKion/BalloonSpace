@@ -1,0 +1,15 @@
+{
+  "pid": 43849,
+  "command": [
+    "~/Documents/Dev/BalloonSpace/.build-svg-preview-native-ui/SVGPreviewUITest.app/Contents/MacOS/SVGPreviewUITest",
+    "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/native-ui/run-donut-v4",
+    "~/Documents/Dev/BalloonSpace/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/donut-ice-front.svg"
+  ],
+  "started_unix": 1790838259.55007,
+  "source_commit": "02e4f209f3375ad50918e42b2364acb6ec4ec112",
+  "launchservices_registration": false,
+  "main_app_entrypoint_linked": false,
+  "exit_code": 0,
+  "finished_unix": 1790838378.9713311,
+  "child_exited": true
+}

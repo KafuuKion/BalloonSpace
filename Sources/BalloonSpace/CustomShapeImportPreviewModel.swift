@@ -16,9 +16,14 @@ struct CustomShapeImportPreviewLayout {
         drawingRect = CGRect(x: available.midX - size.width / 2, y: available.midY - size.height / 2, width: size.width, height: size.height)
     }
     func screenPoint(_ point: CustomShapePoint) -> CGPoint { CGPoint(x: drawingRect.minX + point.x * drawingRect.width, y: drawingRect.minY + point.y * drawingRect.height) }
-    func normalizedPoint(_ point: CGPoint) -> CustomShapePoint? {
+    /// A direction endpoint may lie outside the frame; it is never saved as a base or region point.
+    func normalizedPosition(_ point: CGPoint) -> CustomShapePoint? {
         let result = CustomShapePoint(x: (point.x - drawingRect.minX) / drawingRect.width, y: (point.y - drawingRect.minY) / drawingRect.height)
-        return result.isValid ? result : nil
+        return result.x.isFinite && result.y.isFinite ? result : nil
+    }
+    func normalizedPoint(_ point: CGPoint) -> CustomShapePoint? {
+        guard let result = normalizedPosition(point), result.isValid else { return nil }
+        return result
     }
     func svgPoint(_ point: CGPoint) -> CGPoint { screenPoint(.init(x: (point.x - frame.minX) / frame.width, y: (point.y - frame.minY) / frame.height)) }
 }

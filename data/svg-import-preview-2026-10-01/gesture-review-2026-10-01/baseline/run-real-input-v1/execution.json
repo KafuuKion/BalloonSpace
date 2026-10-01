@@ -1,0 +1,14 @@
+{
+  "pid": 84627,
+  "command": [
+    "~/Documents/Dev/BalloonSpace/.build-svg-preview-gesture-diagnostic/baseline/GestureProbe.app/Contents/MacOS/GestureProbe",
+    "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/gesture-review-2026-10-01/baseline/run-real-input-v1",
+    "~/Documents/Dev/BalloonSpace/Tests/BalloonMeshKitTests/Fixtures/SVGOutline/donut-ice-front.svg"
+  ],
+  "start_unix": 1790839441.691067,
+  "launchservices_registration": false,
+  "source_commit": "02e4f209f3375ad50918e42b2364acb6ec4ec112",
+  "exit_code": 0,
+  "finished_unix": 1790839660.395597,
+  "child_exited": true
+}

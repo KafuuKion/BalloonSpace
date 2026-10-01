@@ -1,0 +1,6 @@
+{"kind":"started","physics_world_started":false,"pid":30569,"source":"\/Users\/local_user\/Documents\/Dev\/BalloonSpace\/Tests\/BalloonMeshKitTests\/Fixtures\/SVGOutline\/donut-ice-front.svg","user_storage_accessed":false}
+{"kind":"options","state":{"options":{"neckLengthMultiplier":1,"neckSelection":{"automaticStandard":{}},"previewFrame":{"basis":"resolvedDrawingBounds","height":772.37074110243054,"minX":80.568304417553577,"minY":81.629258897569443,"width":764.25798760704799}},"valid":true}}
+{"ax_nodes":8,"bounds":[720,660],"kind":"capture","name":"initial-zh"}
+{"kind":"options","state":{"valid":false}}
+{"ax_nodes":8,"bounds":[720,660],"kind":"capture","name":"final"}
+{"kind":"automatic_exit"}

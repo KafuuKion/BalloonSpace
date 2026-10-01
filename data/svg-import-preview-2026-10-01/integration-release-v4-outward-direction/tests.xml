@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<testsuites>
+<testsuite name="TestResults" errors="0" tests="40" failures="0" time="8.805882832999998">
+<testcase classname="BalloonSpaceTests.CustomShapeImportPreviewTests" name="testManualDirectionAndRegionRemainExactAcrossRefitAndModeChanges" time="0.209862625">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeImportPreviewTests" name="testUnfinishedSelectionCannotSaveAndInvalidDragDoesNotOverwriteChoice" time="0.2097645">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeImportPreviewTests" name="testSharedReaderRetainsTransformedBodyHoleAndOriginalBytes" time="0.209792667">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeImportPreviewTests" name="testPreviewPaddingRemainsInvalidForNozzleBasesAndRegionPoints" time="0.209807584">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeImportPreviewTests" name="testOutwardNozzleEndpointMayExtendBeyondFrameWithoutMovingBase" time="0.209855917">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStoreTests" name="testChangedSourceAndAssetCannotUseOldCertification" time="0.209757292">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStoreTests" name="testDraftAndPassedReceiptRecoveryRemainDistinct" time="0.209743583">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeImportPreviewTests" name="testDraftSaveAndRestoreRetainSourceOptionsAndUncertifiedState" time="0.209913125">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeImportPreviewTests" name="testLetterboxInverseUsesOriginalFrameAndRejectsPadding" time="0.209899834">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStoreTests" name="testSHA256KnownVectors" time="0.334738917">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStoreTests" name="testMissingDuplicateAndFailedRequiredGatesCannotRegister" time="0.334903875">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStoreTests" name="testMissingSourceAndAssetAreReportedByIDWithoutSubstitution" time="0.334882833">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStoreTests" name="testManifestDamageIsVisibleAndIsNotAnEmptyLibrary" time="0.437184208">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStoreTests" name="testPendingFailedExpiredAndOldPolicyCannotRegister" time="0.437128292">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStoreTests" name="testRejectedBindingAndStaleEditPreservePreviousRecord" time="0.437091083">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStoreTests" name="testFallbackPreservesRequestedRegionAndLength" time="0.437198875">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStoreTests" name="testLegacyPseudoHashAndBuiltInAssetAreRejected" time="0.437204125">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStoreTests" name="testInvalidChoicesAndLengthAreRejectedWithoutClamping" time="0.437200084">
+</testcase>
+<testcase classname="BalloonMeshKitTests.MeshKitTests" name="testAnnulusSectors" time="0.165627333">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStoreTests" name="testStorageFailureLeavesOldPointerAndFilesUsable" time="0.165653958">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStoreTests" name="testStableIDSurvivesRenameRevisionAndRestart" time="0.165646125">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testAdjacentCommandsAndHoleLoopsAreAccepted" time="0.103001125">
+</testcase>
+<testcase classname="BalloonMeshKitTests.MeshKitTests" name="testTriangulationCoversPolygonAndMeanValueCoordinatesReproducePoints" time="0.103015542">
+</testcase>
+<testcase classname="BalloonMeshKitTests.MeshKitTests" name="testRoundKeyframesAndAreaTables" time="0.103028458">
+</testcase>
+<testcase classname="BalloonMeshKitTests.MeshKitTests" name="testRoundPartition" time="0.103038708">
+</testcase>
+<testcase classname="BalloonMeshKitTests.MeshKitTests" name="testDumbbellPartitionFindsNeck" time="0.103050708">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testDataAndURLUseIdenticalReaderResults" time="0.103015417">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testMalformedXMLAndNoBodyAreRejected" time="0.076227542">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testNonzeroViewBoxIsPreservedWithoutRescalingGeometry" time="0.091564541">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testNestedTransformsKeepCompositionOrder" time="0.091618208">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testMalformedAndUnsupportedTransformsAreRejected" time="0.091619417">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testNineOriginalInputsMatchFrozenDoubleBitPatterns" time="0.091605292">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testLargeFiniteBezierLengthIsClampedBeforeIntConversion" time="0.091631208">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testNoViewBoxUsesTransformedFilledDrawingBoundsIncludingDecal" time="0.053290083">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testRotateAroundExplicitCentre" time="0.056312958">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testRelativeAndHorizontalVerticalCommandsMatchAbsoluteCoordinates" time="0.056337041">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testUnsupportedCommandsAndUnexpectedCharactersNeverReturnPartialOutline" time="0.056324417">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testExtremeAndNonFiniteValuesAreRejectedWithoutIntegerConversionTrap" time="0.472838333">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testInputPointAndNestingLimitsRejectWholeDocument" time="0.472788167">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testInvalidViewBoxesAreRejectedExplicitly" time="0.472718833">
+</testcase>
+</testsuite>
+</testsuites>

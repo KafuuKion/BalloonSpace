@@ -28,6 +28,32 @@ final class CustomShapeImportPreviewTests: XCTestCase {
         XCTAssertTrue(doc.holes[0].contains(CGPoint(x: 10, y: 70)))
         if case .nozzle(_, let dx, let dy) = doc.suggestedNozzle { XCTAssertEqual(dx, 0); XCTAssertGreaterThan(dy, 0) } else { XCTFail("Expected a real reader suggestion") }
     }
+    func testOutwardNozzleEndpointMayExtendBeyondFrameWithoutMovingBase() throws {
+        let doc = try document()
+        let layout = try CustomShapeImportPreviewLayout(frame: doc.frame, viewport: CGRect(x: 0, y: 0, width: 400, height: 400), padding: 20)
+        let start = CGPoint(x: layout.drawingRect.midX, y: layout.drawingRect.maxY)
+        let end = CGPoint(x: start.x, y: start.y + 15)
+        let base = try XCTUnwrap(layout.normalizedPoint(start))
+        XCTAssertNil(layout.normalizedPoint(end))
+        let directionEnd = try XCTUnwrap(layout.normalizedPosition(end))
+        var session = try CustomShapeImportPreviewSession(document: doc)
+        try session.setNozzle(base: base, end: directionEnd)
+        if case .nozzle(let savedBase, let dx, let dy) = try session.options().neckSelection {
+            XCTAssertEqual(savedBase, CustomShapePoint(x: 0.5, y: 1))
+            XCTAssertEqual(dx, 0)
+            XCTAssertEqual(dy, 15 / 360, accuracy: 1e-12)
+        } else { XCTFail("Expected the explicit outward direction") }
+        XCTAssertNil(layout.normalizedPosition(CGPoint(x: CGFloat.infinity, y: 200)))
+    }
+    func testPreviewPaddingRemainsInvalidForNozzleBasesAndRegionPoints() throws {
+        let doc = try document()
+        let layout = try CustomShapeImportPreviewLayout(frame: doc.frame, viewport: CGRect(x: 0, y: 0, width: 400, height: 400), padding: 20)
+        let outside = try XCTUnwrap(layout.normalizedPosition(CGPoint(x: 100, y: 200)))
+        XCTAssertNil(layout.normalizedPoint(CGPoint(x: 100, y: 200)))
+        var session = try CustomShapeImportPreviewSession(document: doc)
+        XCTAssertThrowsError(try session.setNozzle(base: outside, end: .init(x: 0.2, y: 0.5)))
+        XCTAssertThrowsError(try session.appendRegionPoint(outside))
+    }
     func testManualDirectionAndRegionRemainExactAcrossRefitAndModeChanges() throws {
         let doc = try document()
         var session = try CustomShapeImportPreviewSession(document: doc)
