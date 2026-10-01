@@ -18,3 +18,5 @@
 packaging-build18目录的构建执行器使用最终通过的输入哈希核对源码，保留原build17，标准Release打包并核对16项结构合同；实际打包结果另记，不以准备脚本冒充成功。
 
 build18已从28b1d2b标准Release打包并通过16项结构检查，未启动App。随后只增加重连菜单两条英日文并将build号递增19；生产本地化查询在中英日实际编译运行通过，所有其他300份功能输入逐字节不变。独立桥接及候选输入见packaging-build19/functional-evidence-bridge.json和accepted-source-hashes.json，后续包装结果不等同于新的全量测试或EDR实机亮度证明。
+
+build19已从568d85b打包，16项包装检查通过，旧build17/18完整保留。App未启动，真实用户重连及EDR体验邀请待回复；新包不是正式发布。

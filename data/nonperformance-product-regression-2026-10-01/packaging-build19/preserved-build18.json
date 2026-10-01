@@ -1,0 +1,21 @@
+{
+  "original_path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app",
+  "preserved_path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0-build18.app",
+  "files": {
+    "Contents/Info.plist": "6958896febf392c1cf939835948131ecb9da820aceeacc8a0a8109d0ef228db1",
+    "Contents/MacOS/BalloonSpace": "f13594ba548f17f9c7d42574c97ed93cb5622fc86b82c3ad7e574789b1afd42e",
+    "Contents/MacOS/balloonctl": "ef9a2fb3e4910c4fa2e12ae266bfb60f92bbcd57e15e4faa7bb0392b4e942635",
+    "Contents/Resources/AppIcon.icns": "72f106bdc0e08f543503eb0f0732bd695e5898b95198e0559da488553da6bfb0",
+    "Contents/Resources/BuildInfo.txt": "f2c833aea6fa504bb029179a7add501e0829aac837180177eb9c1dd89434e737",
+    "Contents/Resources/MenuBarIcon.png": "5943fd1a9a96dd37976c11c18992ce9a6d9bc1ebcdc4217b452f67cc96ea55a5",
+    "Contents/Resources/MenuBarIcon@2x.png": "873c04c68149dcb76a29c2afbaa308bb99739b1b7c36af7b78bd1bd369f90880",
+    "Contents/Resources/meshes/bunny.balloonmesh": "6b610b25b82824a54ebf080e9164605fd53aadec29c246c37c73276fef2fe174",
+    "Contents/Resources/meshes/donut.balloonmesh": "a018c2b793182ed4f4d4e075c449ed285e71f4e299a2724f16732d45e0530c01",
+    "Contents/Resources/meshes/heart.balloonmesh": "991b1d1f78a120c6bf0ae6a438397764ab939d1ccac3fd2619f986e4a09e7248",
+    "Contents/Resources/meshes/notes.balloonmesh": "923486ef74ee19a034bd1da9e8f804acd0bf2ea3cb0dafea09914af3eb591bdd",
+    "Contents/Resources/meshes/rabbit-cookie.balloonmesh": "69a16089190dbd9d1ff247557518f877fbd4a6310b3beb8f2793c4b393bca71f",
+    "Contents/Resources/meshes/round.balloonmesh": "49aa6439efe95dc0a93e987a0a2c64f4a542c66d7d4720ae08aaab359ed68ebb",
+    "Contents/Resources/meshes/treble.balloonmesh": "7fed84648337c3bcfba1d922172eec6490905d71b70cd936d68f0c3f238f338b",
+    "Contents/_CodeSignature/CodeResources": "0932d7e60c4d35414a1c43eea59f3cc36e1d00ea371393bfad81db88ea316cbf"
+  }
+}
