@@ -1,0 +1,470 @@
+{
+  "schema": 1,
+  "freezeDate": "2026-10-01",
+  "baselineHEAD": "262577eaf0e7a3e762e20d182bc61cf3488749ba",
+  "scope": "Exact-byte frozen historical v3 source, raw build inputs, paired generated mesh and sidecar. No generator/build/certifier was executed.",
+  "payloadBudgetBytes": 5242880,
+  "payloadBytes": 517461,
+  "files": [
+    {
+      "source": "data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/ssf_generator_rn3.py",
+      "frozenPath": "payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/ssf_generator_rn3.py",
+      "bytes": 74494,
+      "sha256": "7e043bcfbc704b02d55d7181d1ab4ed75ae84911e13f0fa97101cc5f6062dc50",
+      "role": "v3 standard-to-deflated-max generator",
+      "gitTrackedAtFreeze": true,
+      "copyBytesSHA256": "7e043bcfbc704b02d55d7181d1ab4ed75ae84911e13f0fa97101cc5f6062dc50"
+    },
+    {
+      "source": "data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/build_v3.py",
+      "frozenPath": "payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/build_v3.py",
+      "bytes": 6862,
+      "sha256": "9b8369f7316bc64adb15ca3f65c82b9747e01b37284f8924b9aa4fddc2439dda",
+      "role": "historical build entrypoint and parameter tuning flow",
+      "gitTrackedAtFreeze": true,
+      "copyBytesSHA256": "9b8369f7316bc64adb15ca3f65c82b9747e01b37284f8924b9aa4fddc2439dda"
+    },
+    {
+      "source": "data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/outlines_v3.py",
+      "frozenPath": "payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/outlines_v3.py",
+      "bytes": 20518,
+      "sha256": "08195dc0087387c586e7918ca9e5b45186108fc73d66581bc70b14956a6e870f",
+      "role": "round-v3 normal outline constructor",
+      "gitTrackedAtFreeze": true,
+      "copyBytesSHA256": "08195dc0087387c586e7918ca9e5b45186108fc73d66581bc70b14956a6e870f"
+    },
+    {
+      "source": "data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/build_balloonc_rn3.py",
+      "frozenPath": "payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/build_balloonc_rn3.py",
+      "bytes": 9518,
+      "sha256": "a57241e20c7d5051b52d5bcec876d9e00b536d2d0095e9c8b9d99d4be3a6caf9",
+      "role": "patched balloonc builder description/source",
+      "gitTrackedAtFreeze": true,
+      "copyBytesSHA256": "a57241e20c7d5051b52d5bcec876d9e00b536d2d0095e9c8b9d99d4be3a6caf9"
+    },
+    {
+      "source": "data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/ssf_certifier_rn3.py",
+      "frozenPath": "payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/ssf_certifier_rn3.py",
+      "bytes": 115632,
+      "sha256": "940aefb8ba0090cc6a80a9aaf03a2a9903c6be03b0748571a7adcc9020e5e473",
+      "role": "historical build import dependency; source only, not executed",
+      "gitTrackedAtFreeze": true,
+      "copyBytesSHA256": "940aefb8ba0090cc6a80a9aaf03a2a9903c6be03b0748571a7adcc9020e5e473"
+    },
+    {
+      "source": "data/investigations/rehaul-2026-09/behavior-prototype/round-neck-2026-09-25/scripts/outlines.py",
+      "frozenPath": "payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-2026-09-25/scripts/outlines.py",
+      "bytes": 6884,
+      "sha256": "5e8f79b281ba5ce9ba0caf12696230d10ecd8d1f93d462a8b51d69140a95b7bd",
+      "role": "round body-profile dependency for outlines_v3",
+      "gitTrackedAtFreeze": true,
+      "copyBytesSHA256": "5e8f79b281ba5ce9ba0caf12696230d10ecd8d1f93d462a8b51d69140a95b7bd"
+    },
+    {
+      "source": "data/investigations/rehaul-2026-09/behavior-prototype/candidate-tri-state-reference-ssf-2026-09-23/scripts/hole_bem.py",
+      "frozenPath": "payload/data/investigations/rehaul-2026-09/behavior-prototype/candidate-tri-state-reference-ssf-2026-09-23/scripts/hole_bem.py",
+      "bytes": 13121,
+      "sha256": "135eea420bd439486fbd5099ca3bae863388a084c2f184c3b64ec58d125607bb",
+      "role": "v3 Neumann hole-flow dependency",
+      "gitTrackedAtFreeze": true,
+      "copyBytesSHA256": "135eea420bd439486fbd5099ca3bae863388a084c2f184c3b64ec58d125607bb"
+    },
+    {
+      "source": "data/investigations/rehaul-2026-09/behavior-prototype/candidate-tri-state-reference-ssf-2026-09-23/scripts/areatable_replica.py",
+      "frozenPath": "payload/data/investigations/rehaul-2026-09/behavior-prototype/candidate-tri-state-reference-ssf-2026-09-23/scripts/areatable_replica.py",
+      "bytes": 2655,
+      "sha256": "d4c9de84c3216124f929a3ada66903e2095f42b9639f14ebb0b88c26b6765515",
+      "role": "v3 area-table dependency",
+      "gitTrackedAtFreeze": true,
+      "copyBytesSHA256": "d4c9de84c3216124f929a3ada66903e2095f42b9639f14ebb0b88c26b6765515"
+    },
+    {
+      "source": "data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/inputs/round-v3/round-ice-front.svg",
+      "frozenPath": "payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/inputs/round-v3/round-ice-front.svg",
+      "bytes": 83460,
+      "sha256": "2a48f1ca06f2221393ebf971b89568904662d46b7cf4a8e6a448fa4472b1734f",
+      "role": "raw round-v3 input outline",
+      "gitTrackedAtFreeze": true,
+      "copyBytesSHA256": "2a48f1ca06f2221393ebf971b89568904662d46b7cf4a8e6a448fa4472b1734f"
+    },
+    {
+      "source": "data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/inputs/round-v3/overrides/round.json",
+      "frozenPath": "payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/inputs/round-v3/overrides/round.json",
+      "bytes": 5656,
+      "sha256": "ebc292f18f20fa52a0cda3dcb12c0dd32bd4c1c3ca6951cfa8f5165ddac5cffa",
+      "role": "raw balloonc override and vertex-spacing recipe",
+      "gitTrackedAtFreeze": true,
+      "copyBytesSHA256": "ebc292f18f20fa52a0cda3dcb12c0dd32bd4c1c3ca6951cfa8f5165ddac5cffa"
+    },
+    {
+      "source": "data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/assets/round-v3/round.balloonmesh",
+      "frozenPath": "payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/assets/round-v3/round.balloonmesh",
+      "bytes": 141446,
+      "sha256": "336cf9f75f31e39bd405a6d590fc61d50b1ba56ee1db0fe0185df7539f77a219",
+      "role": "historical generated round-v3 mesh; includes standard keyframe",
+      "gitTrackedAtFreeze": true,
+      "copyBytesSHA256": "336cf9f75f31e39bd405a6d590fc61d50b1ba56ee1db0fe0185df7539f77a219"
+    },
+    {
+      "source": "data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/assets/round-v3/round.ssf.json",
+      "frozenPath": "payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/assets/round-v3/round.ssf.json",
+      "bytes": 9494,
+      "sha256": "0a6897e1642301d555d7e8b5f61b6e458a63a01d37373cdd8a30a3f96aa0ebcd",
+      "role": "paired historical generator sidecar and parameter recipe",
+      "gitTrackedAtFreeze": true,
+      "copyBytesSHA256": "0a6897e1642301d555d7e8b5f61b6e458a63a01d37373cdd8a30a3f96aa0ebcd"
+    },
+    {
+      "source": "data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/README.md",
+      "frozenPath": "payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/README.md",
+      "bytes": 27721,
+      "sha256": "503df742934e48d6bfb0e1e0ff6b4c1322d10991e051747328e48f0e4e7ad5f0",
+      "role": "historical run instructions and result description",
+      "gitTrackedAtFreeze": true,
+      "copyBytesSHA256": "503df742934e48d6bfb0e1e0ff6b4c1322d10991e051747328e48f0e4e7ad5f0"
+    }
+  ],
+  "normalAsset": {
+    "requestedName": "round.normal.balloonmesh (or standalone normal.json)",
+    "state": "not found in searched tracked/ignored repository paths",
+    "reason": "build_v3.compile_normal writes normal to a TemporaryDirectory; build() copies it to tmp/normal.json inside a second TemporaryDirectory, both removed on exit. No standalone round-v3 normal file is present in the persistent round-v3 directory or prior static-reference freeze."
+  },
+  "relationshipEvidence": {
+    "buildCommandFromHistoricalREADME": "python3 build_v3.py --name round-v3",
+    "entrypointDefaults": "build_v3.main defaults name=round-v3, no design overrides, no generator overrides, tuning enabled, certification enabled; the normal asset is generated in a temporary directory.",
+    "sidecarDeclaredGenerator": "round-neck-v3-2026-09-25/scripts/ssf_generator_rn3.py",
+    "sidecarDeclaredNormalSource": "inputs/round-v3/ (patched balloonc round, overrides/round.json)",
+    "sidecarGeneratorParameters": {
+      "rho_H": 0.72,
+      "beta_J": 1.3,
+      "Lb_factor": 1.5,
+      "rk4_steps": 240,
+      "chi_factor": 1.5,
+      "sigma_n": 0.98,
+      "sigma_neck": 0.4792272870475122,
+      "sink": true,
+      "hole_flow": "neumann",
+      "tube": true,
+      "bem_sub": 1,
+      "frame": "cylneck",
+      "hole_slip": "none",
+      "Lk_factor": 1.0,
+      "flank_rule": true,
+      "knot_ramp": "below_root",
+      "lambda_fraction": 0.995,
+      "neck_max": true,
+      "rest_edges": "deflated",
+      "theta_J": 25.0,
+      "beta_B": 4.0,
+      "Lb_min_factor": 0.5,
+      "Lb_max_factor": 6.0,
+      "sigma_ax": 0.98,
+      "sigma_lat": 0.8695652173913044,
+      "theta_c": 3.0,
+      "beta_c": 1.3,
+      "beta_u": 0.89,
+      "beta_Jc": 1.02,
+      "beta_Bc": 6.5,
+      "c_b": 7.25,
+      "r_a": 0.15,
+      "p_l": 2.0,
+      "c_H": 4.0,
+      "eta_R": 0.5,
+      "band_rule": "arc",
+      "m_f": 1.5,
+      "interior_rule": "rows",
+      "knot_block": "taper",
+      "deflated_lateral": "closing_blend",
+      "ramp_law": "angle",
+      "ramp_alpha": 1.5,
+      "ramp_beta": 1.5,
+      "ramp_k0": 0.1,
+      "ramp_turn": 11.0,
+      "ramp_p": 6.0,
+      "blend_top": "knot",
+      "ramp_eta_pk": 0.4,
+      "ramp_phi0": 35.0
+    },
+    "sidecarCandidate": {
+      "name": "round-v3",
+      "design": {
+        "L_cyl": 15.539449204820269
+      },
+      "outline": {
+        "Lb": 53.613750000000024,
+        "neckLawHeightMax": 0.0,
+        "filletArc": 9.508098168234236,
+        "straight": 58.63572488606117,
+        "joinAngleDeg": 39.96577045732086,
+        "x_B": 48.0675,
+        "w_end": 48.0675,
+        "bodyJoinY": 36.06969693144044,
+        "rule": "fillet",
+        "taperLength": 2.379273815971468,
+        "cylinderBottom": 2.379273815971468,
+        "cylinderTop": 17.918723020791738,
+        "bandEnd": 71.53247302079177,
+        "bodyTop": 425.3962197523638,
+        "design": {
+          "a_c": 7.25,
+          "sigma_ax": 0.98,
+          "sigma_lat": 0.8695652173913044,
+          "r_root": 6.5,
+          "s_close": 0.7,
+          "L_cyl": 15.539449204820269,
+          "beta_J": 1.02,
+          "beta_B": 6.5,
+          "c_b": 7.25,
+          "r_a": 0.15,
+          "p_l": 2.0,
+          "c_H": 4.0,
+          "eta_R": 0.5,
+          "beta_u": 0.89,
+          "h_min": 0.9,
+          "turn_per_vertex": 9.5,
+          "h_neck": 2.0,
+          "taper": "arc",
+          "flare": "fillet"
+        },
+        "vertexCount": 166,
+        "spacingProfile_mm": [
+          [
+            0.0,
+            3.9000000000000004
+          ],
+          [
+            10.14,
+            3.9000000000000004
+          ],
+          [
+            12.490783086353597,
+            1.5
+          ],
+          [
+            17.28621564967755,
+            1.5
+          ],
+          [
+            17.618735104716723,
+            1.5
+          ],
+          [
+            17.951254559755895,
+            1.5
+          ],
+          [
+            18.28377401479507,
+            1.5
+          ],
+          [
+            18.616293469834243,
+            2.0
+          ],
+          [
+            18.948812924873415,
+            2.0
+          ],
+          [
+            19.28133237991259,
+            1.789502081797825
+          ],
+          [
+            19.613851834951763,
+            1.6284520474342719
+          ],
+          [
+            19.946371289990935,
+            1.5091037262406677
+          ],
+          [
+            20.278890745030107,
+            1.4200923983649545
+          ],
+          [
+            20.61141020006928,
+            1.3581355825758723
+          ],
+          [
+            20.94392965510846,
+            1.3218566010794595
+          ],
+          [
+            21.276449110147627,
+            1.3166163283708558
+          ],
+          [
+            21.6089685651868,
+            1.3166163283708558
+          ],
+          [
+            21.941488020225975,
+            1.3166163283708558
+          ],
+          [
+            22.274007475265147,
+            1.3166163283708558
+          ],
+          [
+            22.606526930304323,
+            1.3431542796483076
+          ],
+          [
+            22.93904638534349,
+            1.466360980497916
+          ],
+          [
+            23.271565840382664,
+            1.7797842339079035
+          ],
+          [
+            23.60408529542184,
+            2.0
+          ],
+          [
+            23.93660475046101,
+            1.3073004222896045
+          ],
+          [
+            24.269124205500187,
+            0.9972922257510115
+          ],
+          [
+            24.60164366053936,
+            0.9013735702074499
+          ],
+          [
+            24.93416311557853,
+            0.9000000000000001
+          ],
+          [
+            25.266682570617704,
+            0.9000000000000001
+          ],
+          [
+            25.599202025656876,
+            0.9000000000000001
+          ],
+          [
+            25.931721480696048,
+            0.9000000000000001
+          ],
+          [
+            26.264240935735224,
+            0.9000000000000001
+          ],
+          [
+            26.596760390774396,
+            0.9000000000000001
+          ],
+          [
+            26.929279845813568,
+            0.9000000000000001
+          ],
+          [
+            27.261799300852743,
+            0.9000000000000001
+          ],
+          [
+            27.594318755891916,
+            0.9000000000000001
+          ],
+          [
+            27.926838210931088,
+            0.9000000000000001
+          ],
+          [
+            28.25935766597026,
+            0.9000000000000001
+          ],
+          [
+            28.591877121009432,
+            0.9000000000000001
+          ],
+          [
+            28.92439657604861,
+            0.9000000000000001
+          ],
+          [
+            29.25691603108778,
+            0.9000000000000001
+          ],
+          [
+            29.589435486126952,
+            0.9000000000000001
+          ],
+          [
+            29.921954941166128,
+            0.9000000000000001
+          ],
+          [
+            30.254474396205296,
+            0.9000000000000001
+          ],
+          [
+            31.254474396205296,
+            0.9000000000000001
+          ],
+          [
+            33.254474396205296,
+            2.0
+          ],
+          [
+            33.254474396205296,
+            2.0
+          ],
+          [
+            33.70493867046929,
+            1.2
+          ],
+          [
+            40.656444514812925,
+            1.2
+          ],
+          [
+            59.05527673947268,
+            3.5
+          ],
+          [
+            103.3487617247647,
+            3.5
+          ],
+          [
+            128.3487617247647,
+            14.0
+          ]
+        ]
+      },
+      "shoulderLength_mm": 169.9936419495977,
+      "targetShoulderLength_mm": 170.0,
+      "tuning": [
+        {
+          "L_cyl": 14.3,
+          "shoulder_mm": 162.98328965523334
+        },
+        {
+          "L_cyl": 15.539449204820269,
+          "shoulder_mm": 169.9936419495977
+        }
+      ]
+    },
+    "generatedMeshFields": {
+      "shape": "round",
+      "vertexCount": 166,
+      "keyframeNames": [
+        "deflated",
+        "max",
+        "standard"
+      ],
+      "standardKeyframeVertexCount": 166
+    },
+    "associationLimit": "Historical build source writes generated mesh and sidecar from the same build invocation, and sidecar names the generator/source/recipe. No asset SHA field in the original sidecar cryptographically binds these two outputs. The standalone input normal bytes are absent, so byte-for-byte standard-keyframe equality to that temporary input cannot now be independently checked. The generator source deep-copies the normal asset and then replaces deflated/max, areaTables, selected weights and rest lengths; standard is not reassigned."
+  },
+  "historicalManifestEvidence": {
+    "path": "data/svg-import-preview-2026-10-01/static-reference-port-v1/frozen/freeze-manifest.json",
+    "roundV3MeshSHA256": "336cf9f75f31e39bd405a6d590fc61d50b1ba56ee1db0fe0185df7539f77a219",
+    "roundV3SidecarSHA256": "0a6897e1642301d555d7e8b5f61b6e458a63a01d37373cdd8a30a3f96aa0ebcd",
+    "interpretation": "The older freeze manifest identifies these same paths and hashes as v3 source keyframes and paired historical sidecar; it does not contain a standalone normal mesh.",
+    "sha256": "08edff3912b223a60bbed4144c1f8e306bf7c95a7ecc60236211475180ea9145",
+    "bytes": 10346
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "observed": {
+    "oracle": {
+      "type": "GenerationFailure",
+      "code": "neck_not_monotone",
+      "detail": {
+        "start": 163
+      }
+    },
+    "port": {
+      "type": "GenerationFailure",
+      "code": "neck_not_monotone",
+      "detail": {
+        "start": 163
+      }
+    }
+  },
+  "passed": true,
+  "inputSHA256": "9724035c09c8faaff559e52ba2f753c994bf2f28ab37727a0e61511f2de2f75e"
+}

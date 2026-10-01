@@ -1,0 +1,17 @@
+--- candidate/api.py
++++ scripts/ssf_standard/api.py
+@@ -46,7 +46,13 @@
+ 
+ 
+ def _finite(x):
+-    return type(x) in (int, float) and math.isfinite(x)
++    if type(x) not in (int, float):
++        return False
++    try:
++        return math.isfinite(x)
++    except OverflowError:
++        # JSON integers can exceed Double range without being invalid JSON.
++        return False
+ 
+ 
+ def _ids(xs, bound, label, minimum=1):

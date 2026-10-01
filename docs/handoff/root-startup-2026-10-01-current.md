@@ -1,6 +1,8 @@
 # BalloonSpace当前接续入口
 
-更新：2026-10-01。最新详细交接为svg-neck-cut-geometry-2026-10-01.md，历史原文保留；发布范围与长期优先级仍以expanded-backlog-decisions-2026-10-01.md为准。
+更新：2026-10-01。最新详细交接为svg-standard-ssf-port-2026-10-01.md，历史原文保留；发布范围与长期优先级仍以expanded-backlog-decisions-2026-10-01.md为准。
+
+本轮接续：切口组件已提交262577eaf0e7a3e762e20d182bc61cf3488749ba，48项检查已通过。历史standard语义网格到三态生成规则已接scripts/ssf_standard，实际旧函数/新API输出逐bytes一致，9725数值leaf全等；集成35进程案例全过，33拒绝最多9路/BLAS1线程、原neck_not_monotone错误透传，原件/候选/生产输入无漂移。原normal缺失，现存post-generated网格仅为明确无孔回归输入，不是旧golden重现或认证。Root修正实际红例的巨大整数有限数边界，原算法不改；完整证据在standard-ssf-port-root-v1/results.md。所有代理与测试进程已结束，不重复Swift或App测试。下一项仍是任意主体标准颈和完整standard语义网格，三态/局部物理认证与动态接线未完成。
 
 ## 当前源码、产物与验证
 

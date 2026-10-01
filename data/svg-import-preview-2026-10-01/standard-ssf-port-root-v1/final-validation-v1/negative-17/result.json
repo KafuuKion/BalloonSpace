@@ -1,0 +1,22 @@
+{
+  "fixture_sha256": "336cf9f75f31e39bd405a6d590fc61d50b1ba56ee1db0fe0185df7539f77a219",
+  "selected_cases": [
+    "duplicate MVC boundary ID"
+  ],
+  "attempted_calls": 1,
+  "generation_attempts": 0,
+  "unexpected_successes": [],
+  "results": [
+    {
+      "case": "duplicate MVC boundary ID",
+      "input_sha256": "3e5825772e2a34d7c4a00585bbd882e7d8edc74c3678dccdc3bed33818508415",
+      "expected_input_sha256": "3e5825772e2a34d7c4a00585bbd882e7d8edc74c3678dccdc3bed33818508415",
+      "expected_code": "input_contract",
+      "actual_code": "input_contract",
+      "exception_type": "InputRejected",
+      "matched": true,
+      "generator_guard_hit": false
+    }
+  ],
+  "passed": true
+}

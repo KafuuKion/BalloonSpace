@@ -1,0 +1,938 @@
+{
+  "baselineHEAD": "262577eaf0e7a3e762e20d182bc61cf3488749ba",
+  "paths": [
+    "PROJECT_MAP.md",
+    "PROJECT_STATUS.md",
+    "data/svg-import-preview-2026-10-01/standard-ssf-negative-tests-preparation-v1/README.md",
+    "data/svg-import-preview-2026-10-01/standard-ssf-negative-tests-preparation-v1/negative_cases.py",
+    "data/svg-import-preview-2026-10-01/standard-ssf-negative-tests-preparation-v2/README.md",
+    "data/svg-import-preview-2026-10-01/standard-ssf-negative-tests-preparation-v2/negative_cases.py",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/README.md",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/audit/areatable_replica.py.patch",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/audit/candidate-sha256.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/audit/hole_bem.py.patch",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/audit/persisted-input-inspection.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/audit/prepare_port.py",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/audit/recipe-check.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/audit/root-execution-plan.md",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/audit/source-sha256.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/audit/ssf_generator_rn3.py.patch",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/audit/static-checks.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/audit/static_audit.py",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/package/standard_ssf_port/__init__.py",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/package/standard_ssf_port/api.py",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/package/standard_ssf_port/areatable_replica.py",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/package/standard_ssf_port/hole_bem.py",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/package/standard_ssf_port/recipe.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/package/standard_ssf_port/recipe.py",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/package/standard_ssf_port/ssf_generator_rn3.py",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/cache-relocation.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/decisions.md",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-root-readback.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/error-parity.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/error-parity/flipped-axis.balloonmesh",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/error-parity/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/inputs-after.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/inputs-before.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-00.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-00/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-01.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-01/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-02.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-02/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-03.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-03/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-04.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-04/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-05.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-05/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-06.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-06/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-07.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-07/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-08.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-08/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-09.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-09/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-10.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-10/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-11.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-11/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-12.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-12/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-13.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-13/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-14.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-14/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-15.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-15/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-16.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-16/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-17.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-17/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-18.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-18/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-19.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-19/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-20.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-20/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-21.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-21/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-22.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-22/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-23.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-23/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-24.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-24/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-25.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-25/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-26.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-26/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-27.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-27/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-28.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-28/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-29.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-29/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-30.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-30/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-31.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-31/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-32.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-32/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/positive.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/positive/generated.balloonmesh",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/positive/generated.ssf.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/positive/result.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/summary.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/freeze-root-readback.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/huge-integer-red-v1.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/positive-comparison-v1/inputs-after.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/positive-comparison-v1/inputs-before.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/positive-comparison-v1/oracle.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/positive-comparison-v1/oracle/execution.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/positive-comparison-v1/oracle/generated.balloonmesh",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/positive-comparison-v1/oracle/generated.ssf.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/positive-comparison-v1/port.log",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/positive-comparison-v1/port/execution.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/positive-comparison-v1/port/generated.balloonmesh",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/positive-comparison-v1/port/generated.ssf.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/positive-comparison-v1/summary.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/positive-root-readback.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/production-baseline.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/production-integration-manifest.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/results.md",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/root-api-overflow-fix.patch",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/run_final_validation.py",
+    "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/run_positive_comparison.py",
+    "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/README.md",
+    "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/SHA256SUMS",
+    "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/manifest.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/candidate-tri-state-reference-ssf-2026-09-23/scripts/areatable_replica.py",
+    "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/candidate-tri-state-reference-ssf-2026-09-23/scripts/hole_bem.py",
+    "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-2026-09-25/scripts/outlines.py",
+    "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/README.md",
+    "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/assets/round-v3/round.balloonmesh",
+    "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/assets/round-v3/round.ssf.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/inputs/round-v3/overrides/round.json",
+    "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/inputs/round-v3/round-ice-front.svg",
+    "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/build_balloonc_rn3.py",
+    "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/build_v3.py",
+    "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/outlines_v3.py",
+    "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/ssf_certifier_rn3.py",
+    "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/ssf_generator_rn3.py",
+    "docs/handoff/expanded-backlog-decisions-2026-10-01.md",
+    "docs/handoff/local-nonphysics-delta-2026-10-01.md",
+    "docs/handoff/nonphysics-remaining-2026-10-01.md",
+    "docs/handoff/root-startup-2026-10-01-current.md",
+    "docs/handoff/svg-standard-ssf-port-2026-10-01.md",
+    "docs/handoff/task-queue-2026-10-01.md",
+    "scripts/ssf_standard/README.md",
+    "scripts/ssf_standard/__init__.py",
+    "scripts/ssf_standard/api.py",
+    "scripts/ssf_standard/areatable_replica.py",
+    "scripts/ssf_standard/hole_bem.py",
+    "scripts/ssf_standard/recipe.json",
+    "scripts/ssf_standard/recipe.py",
+    "scripts/ssf_standard/ssf_generator_rn3.py"
+  ],
+  "files": [
+    {
+      "path": "PROJECT_MAP.md",
+      "bytes": 70321,
+      "sha256": "1e0502b08bad16a8bbc8b7cff9d979b975134db097145764354a2e6b2d809890"
+    },
+    {
+      "path": "PROJECT_STATUS.md",
+      "bytes": 466128,
+      "sha256": "5e87e81b8a991c5322b028310fdd301423d9d108c956cceb0cb99818326bc833"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-negative-tests-preparation-v1/README.md",
+      "bytes": 2660,
+      "sha256": "7db25db8f9e2f9b17b6aefb743a5ce1c8510ae670722e0b386ed64b3491cbbb5"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-negative-tests-preparation-v1/negative_cases.py",
+      "bytes": 8464,
+      "sha256": "b8006c40f93fd536611566b6695ca6da105604c763eddbe87459cecf7d8a5c38"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-negative-tests-preparation-v2/README.md",
+      "bytes": 2802,
+      "sha256": "9890a9194ce2567ef1634f77d49a1edfa720b70855c20949f85d6507cd3b782c"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-negative-tests-preparation-v2/negative_cases.py",
+      "bytes": 9450,
+      "sha256": "cb05b0a0e37d68de9dc11037d777c37dfebca8f7cb9b655b412d8107731a8567"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/README.md",
+      "bytes": 8700,
+      "sha256": "1dd1edf6cd38921c41c55056248dc74d60c5cd8c1efb81b034d92189bcf95d0b"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/audit/areatable_replica.py.patch",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/audit/candidate-sha256.json",
+      "bytes": 2792,
+      "sha256": "50b1eca42f63ea060d9e5e0ff237c35929339572477bef34575daea7508e80ce"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/audit/hole_bem.py.patch",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/audit/persisted-input-inspection.json",
+      "bytes": 1418,
+      "sha256": "eb91ac8090e54ef017d20042e64607487c57a06806a3544d8d68de60a09de169"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/audit/prepare_port.py",
+      "bytes": 4713,
+      "sha256": "3f780cc17f98acd53ac934b96b8eecdd5d10be3c6fdf3cd319e4a43c740c2996"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/audit/recipe-check.json",
+      "bytes": 1745,
+      "sha256": "70072153a0f68c979b21d2ebc07ae0acb0d996c1744540d95b429a1f1d85d0a6"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/audit/root-execution-plan.md",
+      "bytes": 3580,
+      "sha256": "9a9a24b6fe4c59fb5b0ef27c94658e8edd9e6c91f424544271eb6c081a83d060"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/audit/source-sha256.json",
+      "bytes": 1636,
+      "sha256": "f35fcfe320b10aeb861a64b224461a7fc20ee254423961253b2d0175139b416c"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/audit/ssf_generator_rn3.py.patch",
+      "bytes": 8582,
+      "sha256": "ce773176ee07a634d6ce58a0f69d0b7061d3705c721ca74c5ea731e1496bcc26"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/audit/static-checks.json",
+      "bytes": 2009,
+      "sha256": "df7ad28cc4ad8accd63f78fd4129f746d30b142ec9d12771c5abe1e9471d4ec0"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/audit/static_audit.py",
+      "bytes": 3638,
+      "sha256": "f4d28a55e1cfff350a5fdb7614203645869b1a0d388c693073835b8317c4120d"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/package/standard_ssf_port/__init__.py",
+      "bytes": 313,
+      "sha256": "141beb8778ef72bd76dc5084d31045d0e3b798482a4eb62405c3aff100e86b03"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/package/standard_ssf_port/api.py",
+      "bytes": 9458,
+      "sha256": "d1881d34dc22a5a8eb55602e53500c4f2650af0a5e95bffa47992a6086ed4127"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/package/standard_ssf_port/areatable_replica.py",
+      "bytes": 2655,
+      "sha256": "d4c9de84c3216124f929a3ada66903e2095f42b9639f14ebb0b88c26b6765515"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/package/standard_ssf_port/hole_bem.py",
+      "bytes": 13121,
+      "sha256": "135eea420bd439486fbd5099ca3bae863388a084c2f184c3b64ec58d125607bb"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/package/standard_ssf_port/recipe.json",
+      "bytes": 1204,
+      "sha256": "0c2909804d2541c52c1387c71f9aec6270a91594f6d945887eaf29261eb4c6d2"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/package/standard_ssf_port/recipe.py",
+      "bytes": 1185,
+      "sha256": "e7cf9dfd7e2bf0c02bdcebbc59bc18738d8624cc3a4c89b700a2ad19e79fe66d"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/package/standard_ssf_port/ssf_generator_rn3.py",
+      "bytes": 69281,
+      "sha256": "c17094fbb0f3fce10ce1d1bd614cbc250e6be20ccbe2371be79cd7dce9b1e3b4"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/cache-relocation.json",
+      "bytes": 815,
+      "sha256": "079aa32d1dbc33fc8cfaba90c9bb85549c5124630a01b4ca36bd07b1b3f0656b"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/decisions.md",
+      "bytes": 3222,
+      "sha256": "49f3c7f0cdad975f8e3af550f00792913ccd543f6d66ccf8e502f89edd9a0bd8"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-root-readback.json",
+      "bytes": 790,
+      "sha256": "d6cfd9ca20d5625f408a045e2bb9e8d1344e3e755e3a139759cd32127a92209a"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/error-parity.log",
+      "bytes": 55,
+      "sha256": "26dcfe295a61ed1ffb261be70e54e942a66814e995a7d7889a06aba61cd47e0a"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/error-parity/flipped-axis.balloonmesh",
+      "bytes": 141449,
+      "sha256": "9724035c09c8faaff559e52ba2f753c994bf2f28ab37727a0e61511f2de2f75e"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/error-parity/result.json",
+      "bytes": 404,
+      "sha256": "e05ff6cc08d56556614e2a9aabbaeec60a398f5fe7544ff62585ef0fc42ad7aa"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/inputs-after.json",
+      "bytes": 54727,
+      "sha256": "1ed47e604182ae911fc4d43b194e897e9cb28fa637c63eb344292241138db03e"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/inputs-before.json",
+      "bytes": 54727,
+      "sha256": "1ed47e604182ae911fc4d43b194e897e9cb28fa637c63eb344292241138db03e"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-00.log",
+      "bytes": 67,
+      "sha256": "9ce6f6791630ce66554b076a8a1beadf3e573600cb8260001ba9888386b765b1"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-00/result.json",
+      "bytes": 673,
+      "sha256": "4255b23c4a55f334ca038b8f7bdf06911de13b97bd8ee0d2d3316f899c1e8014"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-01.log",
+      "bytes": 64,
+      "sha256": "bea50eae48dc2609b3e1171fe81c67fbfbfb694794ae0269791eb19a028437de"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-01/result.json",
+      "bytes": 681,
+      "sha256": "3e9dfa383eb20ea1b1b6f6367b5fb7b7ee34bb2bc970e4919a5d3f97f8ccc462"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-02.log",
+      "bytes": 66,
+      "sha256": "44b6b7e71cd23de6e8b257e56e340bec444740064c79906cfc07a5406b832ebd"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-02/result.json",
+      "bytes": 685,
+      "sha256": "33406ddb6321925773152606e4ffb5cd4719aaa7f53f518e3d5f0bbd8ecf51bd"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-03.log",
+      "bytes": 66,
+      "sha256": "6099fd6a4c9dc286e30d2146825921fe16008e1b2b195186ccd8eb0bdd00d31e"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-03/result.json",
+      "bytes": 685,
+      "sha256": "a2ea2328c848b937e209f668f8c7f01b44303c994fb76746c6e134891fccde3e"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-04.log",
+      "bytes": 66,
+      "sha256": "551e5004b08d3684c8629dc402da572c6a60212f07a04a0a8d1f7e9e9783d432"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-04/result.json",
+      "bytes": 685,
+      "sha256": "0abf9e1a66dd827dbdd0e425fd2ca15d01d22e886bfbb13a76055e705d0d7f0f"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-05.log",
+      "bytes": 76,
+      "sha256": "98c6ce854b2ee38eed4adae6d7738ca58cc7fd3b9b3384247316a8bde91c7e42"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-05/result.json",
+      "bytes": 705,
+      "sha256": "ec22c00f0553f714fdc9abc8ca5cebcc58c48b274f646bd22640a6b1e6d99155"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-06.log",
+      "bytes": 68,
+      "sha256": "f6b85d76bd2bdf1bcbf09a6c14da2a8cfc88ff3971b115044e3e8586402a80a5"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-06/result.json",
+      "bytes": 681,
+      "sha256": "05b9ebf5d9844d191929eaf006a9a9144484eaeab5c3de8376836355ce9ff78b"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-07.log",
+      "bytes": 61,
+      "sha256": "13252b7d0c0dd7e3589daf49206f878727bc042047b928ac19a04423099a20e5"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-07/result.json",
+      "bytes": 667,
+      "sha256": "04a59872593bca3f919e8c979157b2238c171c2434d010f51034e2ced38c44fc"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-08.log",
+      "bytes": 67,
+      "sha256": "61593ea1e1111dc58575a50568166d4af5c13e052efacdacd3541ccbf5fd5dc4"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-08/result.json",
+      "bytes": 679,
+      "sha256": "60cb50d872aa72e3f92c822ee531d4535841c3ca4121932179348d0c402aa552"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-09.log",
+      "bytes": 72,
+      "sha256": "def57b9daa0c8ac9036869850b685c35642e64a2d5226d2a917163ec056522ca"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-09/result.json",
+      "bytes": 689,
+      "sha256": "f0147f8d97e36582e02caafa6b45046d8f2d79c1033502050e6c017e9d326603"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-10.log",
+      "bytes": 69,
+      "sha256": "fac50626d13d9be4590f1b04d18bd43d043d152174b060af5c31a81398515dec"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-10/result.json",
+      "bytes": 683,
+      "sha256": "cde8a0a2a8bcf9345effce05650e28175b4843f4cae69f5a3cea091a0f2485ab"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-11.log",
+      "bytes": 70,
+      "sha256": "34dbbd0dade4ebcb3171dfb817492d72d4f113172ece20b58aea04450ffc82e5"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-11/result.json",
+      "bytes": 685,
+      "sha256": "47dea36840dca661078c1d2e544a37820a64f8542bbf8638815b9b9cc6dd4f17"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-12.log",
+      "bytes": 67,
+      "sha256": "1e7cc4cd9b95423988e0afe438fc36ba95d18084bd91a84c196dc100a81b100e"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-12/result.json",
+      "bytes": 679,
+      "sha256": "010e7fe34667fa2e7a763720e6768b1ada6774beb1efa5ec8c8efbeac02f1333"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-13.log",
+      "bytes": 66,
+      "sha256": "32fd73b677eb0e20a6c9c14caf96c44bfd9d5f46a084b00bf9abe24b12b7b989"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-13/result.json",
+      "bytes": 677,
+      "sha256": "2cf8d1d19c0a666a9b3cb606075dbb0b19d2b689a804329d046d0fe4a626ece0"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-14.log",
+      "bytes": 74,
+      "sha256": "d1d2df97b56eb6e34245a1e920c65331916e5eca058d71a0eb7336328c2d251b"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-14/result.json",
+      "bytes": 693,
+      "sha256": "99d2b5f93ab8d8834627b2d2b6d5a8e04b9febd0fd094d060926fbe948967f52"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-15.log",
+      "bytes": 78,
+      "sha256": "af84308e624fdd2c636f6010ad44ffb87585240c5e41e9d210d85d5865fbea2b"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-15/result.json",
+      "bytes": 701,
+      "sha256": "315ead76b06a8e7ac857d9bf2af12ffffdb260bdedf25be8d184b5a64f6f5b7a"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-16.log",
+      "bytes": 71,
+      "sha256": "3aa7d6184c72f6ac0ff9edc54a67a01e39b079c5bdcf98927136317bdc16a92c"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-16/result.json",
+      "bytes": 687,
+      "sha256": "62ebb3a6000f853a3614e22223f484bc43f0c0cfe98b45dcaba97ce2c40c8622"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-17.log",
+      "bytes": 74,
+      "sha256": "b8078d700d1d2dce46a5e2a9d37a493a102742acd2a67490eca8571315e278b3"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-17/result.json",
+      "bytes": 693,
+      "sha256": "92908d102b33f3479069240cab72ca131324590769c4d8b7284320516f7f0745"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-18.log",
+      "bytes": 69,
+      "sha256": "cdf6402fb92561fcc6e9cdfc58221399f832f6d89bcf2b9cd2be3fc14c4b147b"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-18/result.json",
+      "bytes": 683,
+      "sha256": "764c27baf3386ea5312e1dafd41d7abd5bb0fd069cce9bdd0fadcbdac5f5ff55"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-19.log",
+      "bytes": 70,
+      "sha256": "ffa0b810e144ce474678e4cf3b60513d08621b89cd4843c6426e8073bf00734f"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-19/result.json",
+      "bytes": 685,
+      "sha256": "260051b0d60934a00ccee1d8f97e87aca8c6ebf13ab5e4e5d48c3ae4cd5928cf"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-20.log",
+      "bytes": 69,
+      "sha256": "90c7f203a40c1e2840d61613a80b6a5fc5f70ddbfafedb121620a7238e62cce9"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-20/result.json",
+      "bytes": 683,
+      "sha256": "9db007c6ca6e831f189ff9e21f5570f97ec6d7ab0052d0d3dec4acc73d05b463"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-21.log",
+      "bytes": 75,
+      "sha256": "e8f51a82ae4cb4205643806e3e73e54c292754d9ded0322b4b34d78fba7be840"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-21/result.json",
+      "bytes": 695,
+      "sha256": "fc9f05460d7b5d82153c62c8c245f4c88c8d77b5b9343826ff424af7ef964f30"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-22.log",
+      "bytes": 70,
+      "sha256": "4c96929b2fdfe1ed9017ff36ff860b14240fec3c764b1ac8094e6baf78652767"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-22/result.json",
+      "bytes": 685,
+      "sha256": "d7d015743d7a33a078babe7aebee6f9473465463692094506d8661e6d0621f93"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-23.log",
+      "bytes": 75,
+      "sha256": "61463649fd6d70e42753686529fbcf2e007bdd8529a596af2759906e93e2bdf0"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-23/result.json",
+      "bytes": 721,
+      "sha256": "dbd01914f0a1e6805f6167821b73147ddb3e2ee2dd6fa1c4d178eb0a927c4433"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-24.log",
+      "bytes": 65,
+      "sha256": "dc1610a498d29fb75342d73806d82170944c6ed9ea918536e57d742a259acc11"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-24/result.json",
+      "bytes": 675,
+      "sha256": "edd3f8ce782efc4390c5ee38904fd8150f0852d8c7f633757ecef3c6a6e349f4"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-25.log",
+      "bytes": 70,
+      "sha256": "52661164f3333c4a0f6b6caef654137ce3da4c77ba3c4923cc1657ba786e3eed"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-25/result.json",
+      "bytes": 685,
+      "sha256": "06f51f96cd27dae2cadac69d0f58e90e96ad687baf61d7386b437e8e74106060"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-26.log",
+      "bytes": 70,
+      "sha256": "edf9920ab64c21b6d49cac7b5aebe972f403c4a42119942c28997b4bb6104071"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-26/result.json",
+      "bytes": 685,
+      "sha256": "e4092242ca42f9d5361190351ee313c03a8c4eb5c29c5b75a4fef568e36f32bd"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-27.log",
+      "bytes": 63,
+      "sha256": "e0cafab5452a5bf4b5c8647971a8be298de9b4cab73750d0a29a487c779eb9ae"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-27/result.json",
+      "bytes": 671,
+      "sha256": "6e35c662d67dffe5bb4b71c47498b1a0df1966c282adc478e0be6ed93e4b1fb7"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-28.log",
+      "bytes": 71,
+      "sha256": "3102e643f1d63fbd05138aa56302c26ce7ad7f155a89093df9b5a5e3bf05b6a1"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-28/result.json",
+      "bytes": 687,
+      "sha256": "86de7adaf45bd8da3c524aa584740bf39e6559f689aeaad031909a7ee56c6fba"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-29.log",
+      "bytes": 69,
+      "sha256": "48dd1c80cd5da317a0c07cee93fdec395980188f69813f907baf720c09794118"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-29/result.json",
+      "bytes": 683,
+      "sha256": "0ab7455aeff734a771d20c642802670546f0150eebebf6e78dd9cb82ec68b442"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-30.log",
+      "bytes": 67,
+      "sha256": "f7eed47dbf7eeea792c04f2e13ab0e5933d881bda8cfd67b20b00a6c2d4fd877"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-30/result.json",
+      "bytes": 679,
+      "sha256": "71e4c55806410aee317cdb95b5364cc785c18ffcb8e2cdeef026ea6dd8704551"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-31.log",
+      "bytes": 68,
+      "sha256": "5fcd7fc1f981eeaee6d0fc64e3f263d2751e336cd536cb0d86dcc3818ad11bee"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-31/result.json",
+      "bytes": 681,
+      "sha256": "ca1bd3711b1cf8ebb3aeb31c5012aaf2b349ae788adbb487a5a41f1edf4609ea"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-32.log",
+      "bytes": 71,
+      "sha256": "10f366f066f7c23e3fbee3868ef9d58d83cd93717098407c6b65dec173f58086"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/negative-32/result.json",
+      "bytes": 687,
+      "sha256": "865eb217ead295a6e2640810a80762e180cabfc3597aa3e070a30aae41a00ab0"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/positive.log",
+      "bytes": 51,
+      "sha256": "db4850f3fc1906296a76da7ef07ba826bf6a30ae1e9ad263a075cf881c6d7312"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/positive/generated.balloonmesh",
+      "bytes": 141463,
+      "sha256": "f0d0fed94ee300ed72f865e890330bb216171f03c8164a362652c05dbdca455d"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/positive/generated.ssf.json",
+      "bytes": 5476,
+      "sha256": "b922772ad4dfe15b234be2d2e38de466d07eb3995db5cc96d0a68950db3ee2d3"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/positive/result.json",
+      "bytes": 688,
+      "sha256": "3e5180301f5f6c6633626027d12c66d14fa6229f99b8efb2815ea8223293ba56"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/final-validation-v1/summary.json",
+      "bytes": 22116,
+      "sha256": "9d5b90da710a1d44ee652b4ac7bfb7cff4d7d334ca349f2bb5f1918bbab211f8"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/freeze-root-readback.json",
+      "bytes": 3584,
+      "sha256": "dd2eabaf8d41aaa9d38468cab0f1c2384e523c4dffb8339758e3b3605b8746a4"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/huge-integer-red-v1.json",
+      "bytes": 654,
+      "sha256": "89ebfa936ef26415be3b322a705428ec04bd1b43b7b51dc663c09d0b9afc581e"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/positive-comparison-v1/inputs-after.json",
+      "bytes": 53870,
+      "sha256": "23fd9c436706c8c8dc5c7de5b1c54d0e68256b9b8e6e99b4d4be4698817f828d"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/positive-comparison-v1/inputs-before.json",
+      "bytes": 53870,
+      "sha256": "23fd9c436706c8c8dc5c7de5b1c54d0e68256b9b8e6e99b4d4be4698817f828d"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/positive-comparison-v1/oracle.log",
+      "bytes": 244,
+      "sha256": "646e5f783524b44cdc49d16b5c121e8428257ec24689d2a001452d51978be90b"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/positive-comparison-v1/oracle/execution.json",
+      "bytes": 1111,
+      "sha256": "dad19a59117f8f46ad6e0c15100dd8a6053f5748261561cd1d34533e0c89bbee"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/positive-comparison-v1/oracle/generated.balloonmesh",
+      "bytes": 141463,
+      "sha256": "f0d0fed94ee300ed72f865e890330bb216171f03c8164a362652c05dbdca455d"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/positive-comparison-v1/oracle/generated.ssf.json",
+      "bytes": 5476,
+      "sha256": "b922772ad4dfe15b234be2d2e38de466d07eb3995db5cc96d0a68950db3ee2d3"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/positive-comparison-v1/port.log",
+      "bytes": 218,
+      "sha256": "73f1ed89eb305d508ddff7bee63630423f9121af9446f61c6be77afc427cd43f"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/positive-comparison-v1/port/execution.json",
+      "bytes": 1085,
+      "sha256": "ae974c9776add9459d66a64420463adae34ae7bc5f55a7e8a49d8f27ceb1d465"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/positive-comparison-v1/port/generated.balloonmesh",
+      "bytes": 141463,
+      "sha256": "f0d0fed94ee300ed72f865e890330bb216171f03c8164a362652c05dbdca455d"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/positive-comparison-v1/port/generated.ssf.json",
+      "bytes": 5476,
+      "sha256": "b922772ad4dfe15b234be2d2e38de466d07eb3995db5cc96d0a68950db3ee2d3"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/positive-comparison-v1/summary.json",
+      "bytes": 1816,
+      "sha256": "3eefce2239f32be623cae209c755d3804f3ba055c1cd2d0544234233850d0b03"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/positive-root-readback.json",
+      "bytes": 576,
+      "sha256": "efa8ba13795179d068e7915458661b18930b99215f40e59d3e570b83fc7c856c"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/production-baseline.json",
+      "bytes": 41999,
+      "sha256": "459ee150ecf231ffeff94cd65f4fe8aafa769c2fcf1dfb782a33c2f6cde23416"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/production-integration-manifest.json",
+      "bytes": 3029,
+      "sha256": "0ed2c9920a2f53ff5a929184bde46b638a602aabb381a06fe9f0c3c5de854021"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/results.md",
+      "bytes": 4780,
+      "sha256": "69cea88eeb53e762fdf5195cb5ac3823a2e722516636722b01476296577d30c9"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/root-api-overflow-fix.patch",
+      "bytes": 422,
+      "sha256": "91d3cb8ed3fd574a54cc7543ccfdce70949ddee1f47de54940a907780e161442"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/run_final_validation.py",
+      "bytes": 6800,
+      "sha256": "44831fe8bc0680f167768b3535d71ecf872f6d9a0e4f254521fd197290320739"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/run_positive_comparison.py",
+      "bytes": 7759,
+      "sha256": "3b84670ca971e0e2f1639bae73a7b8f8e4760ed8aaac7b3f6295e7e08b8a8322"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/README.md",
+      "bytes": 2209,
+      "sha256": "bb146e59bebaa6ac61673a7a67a2731ef0233e4c51c9a68f22010d251c8bae22"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/SHA256SUMS",
+      "bytes": 2348,
+      "sha256": "f086be96c95f57f83583ca3f4624a3876690469b3cd7118a6b7afa4b94aad07f"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/manifest.json",
+      "bytes": 17223,
+      "sha256": "dcb73f8afe48f0240cbdc117604d66989a1c69107941408b9becd501b625ae18"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/candidate-tri-state-reference-ssf-2026-09-23/scripts/areatable_replica.py",
+      "bytes": 2655,
+      "sha256": "d4c9de84c3216124f929a3ada66903e2095f42b9639f14ebb0b88c26b6765515"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/candidate-tri-state-reference-ssf-2026-09-23/scripts/hole_bem.py",
+      "bytes": 13121,
+      "sha256": "135eea420bd439486fbd5099ca3bae863388a084c2f184c3b64ec58d125607bb"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-2026-09-25/scripts/outlines.py",
+      "bytes": 6884,
+      "sha256": "5e8f79b281ba5ce9ba0caf12696230d10ecd8d1f93d462a8b51d69140a95b7bd"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/README.md",
+      "bytes": 27721,
+      "sha256": "503df742934e48d6bfb0e1e0ff6b4c1322d10991e051747328e48f0e4e7ad5f0"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/assets/round-v3/round.balloonmesh",
+      "bytes": 141446,
+      "sha256": "336cf9f75f31e39bd405a6d590fc61d50b1ba56ee1db0fe0185df7539f77a219"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/assets/round-v3/round.ssf.json",
+      "bytes": 9494,
+      "sha256": "0a6897e1642301d555d7e8b5f61b6e458a63a01d37373cdd8a30a3f96aa0ebcd"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/inputs/round-v3/overrides/round.json",
+      "bytes": 5656,
+      "sha256": "ebc292f18f20fa52a0cda3dcb12c0dd32bd4c1c3ca6951cfa8f5165ddac5cffa"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/inputs/round-v3/round-ice-front.svg",
+      "bytes": 83460,
+      "sha256": "2a48f1ca06f2221393ebf971b89568904662d46b7cf4a8e6a448fa4472b1734f"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/build_balloonc_rn3.py",
+      "bytes": 9518,
+      "sha256": "a57241e20c7d5051b52d5bcec876d9e00b536d2d0095e9c8b9d99d4be3a6caf9"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/build_v3.py",
+      "bytes": 6862,
+      "sha256": "9b8369f7316bc64adb15ca3f65c82b9747e01b37284f8924b9aa4fddc2439dda"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/outlines_v3.py",
+      "bytes": 20518,
+      "sha256": "08195dc0087387c586e7918ca9e5b45186108fc73d66581bc70b14956a6e870f"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/ssf_certifier_rn3.py",
+      "bytes": 115632,
+      "sha256": "940aefb8ba0090cc6a80a9aaf03a2a9903c6be03b0748571a7adcc9020e5e473"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/ssf_generator_rn3.py",
+      "bytes": 74494,
+      "sha256": "7e043bcfbc704b02d55d7181d1ab4ed75ae84911e13f0fa97101cc5f6062dc50"
+    },
+    {
+      "path": "docs/handoff/expanded-backlog-decisions-2026-10-01.md",
+      "bytes": 19838,
+      "sha256": "e1e0d63aee0a47443fb0509b5ac7cd0737743d50c902b6222f7c48d3d8cb2cb0"
+    },
+    {
+      "path": "docs/handoff/local-nonphysics-delta-2026-10-01.md",
+      "bytes": 10603,
+      "sha256": "26a4637a9e94799e1a56c08de09f406e296e714c4edc12ac4e7c894819951b39"
+    },
+    {
+      "path": "docs/handoff/nonphysics-remaining-2026-10-01.md",
+      "bytes": 8352,
+      "sha256": "7df74a2a29dc88af3e6168d9d47220b6c5a3870e934e79e2d98599106e2f734f"
+    },
+    {
+      "path": "docs/handoff/root-startup-2026-10-01-current.md",
+      "bytes": 8831,
+      "sha256": "1e07bc4fc61d6abf0215079b539634cb400520419d85fc5cd57e437979ab4378"
+    },
+    {
+      "path": "docs/handoff/svg-standard-ssf-port-2026-10-01.md",
+      "bytes": 3598,
+      "sha256": "00dd3ba2c9a49eb783646c5351489f6960c0c661aa0f95688459056fb13aed43"
+    },
+    {
+      "path": "docs/handoff/task-queue-2026-10-01.md",
+      "bytes": 15983,
+      "sha256": "c0edd3ee4b3dea4c933639508e9fdc7e107a9c708d80535ebd9fbb8ba85cf545"
+    },
+    {
+      "path": "scripts/ssf_standard/README.md",
+      "bytes": 2206,
+      "sha256": "396014cd3420179ac71c78fa19b0fefd9c66ff69918f75d7143238b52ba74c7c"
+    },
+    {
+      "path": "scripts/ssf_standard/__init__.py",
+      "bytes": 313,
+      "sha256": "141beb8778ef72bd76dc5084d31045d0e3b798482a4eb62405c3aff100e86b03"
+    },
+    {
+      "path": "scripts/ssf_standard/api.py",
+      "bytes": 9623,
+      "sha256": "86e35324f964ca0dc35eb776440dbf9133977daa1e6563523f3597363ac3dbfd"
+    },
+    {
+      "path": "scripts/ssf_standard/areatable_replica.py",
+      "bytes": 2655,
+      "sha256": "d4c9de84c3216124f929a3ada66903e2095f42b9639f14ebb0b88c26b6765515"
+    },
+    {
+      "path": "scripts/ssf_standard/hole_bem.py",
+      "bytes": 13121,
+      "sha256": "135eea420bd439486fbd5099ca3bae863388a084c2f184c3b64ec58d125607bb"
+    },
+    {
+      "path": "scripts/ssf_standard/recipe.json",
+      "bytes": 1204,
+      "sha256": "0c2909804d2541c52c1387c71f9aec6270a91594f6d945887eaf29261eb4c6d2"
+    },
+    {
+      "path": "scripts/ssf_standard/recipe.py",
+      "bytes": 1185,
+      "sha256": "e7cf9dfd7e2bf0c02bdcebbc59bc18738d8624cc3a4c89b700a2ad19e79fe66d"
+    },
+    {
+      "path": "scripts/ssf_standard/ssf_generator_rn3.py",
+      "bytes": 69281,
+      "sha256": "c17094fbb0f3fce10ce1d1bd614cbc250e6be20ccbe2371be79cd7dce9b1e3b4"
+    }
+  ],
+  "oldModifiedPathsExcluded": [
+    "data/menu-bar-icon-missing-2026-10-01/README.md",
+    "data/source-handoff-2026-10-01/incremental-preparation/README.md",
+    "docs/handoff/sparse-buffer-checkpoint-2026-10-01.md"
+  ],
+  "credentialPatternMatches": 0,
+  "scope": "static generation port and evidence only; no existing Swift/asset inputs changed"
+}

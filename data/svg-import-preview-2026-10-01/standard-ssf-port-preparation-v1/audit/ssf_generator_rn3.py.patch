@@ -1,0 +1,170 @@
+--- data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/ssf_generator_rn3.py
++++ data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/package/standard_ssf_port/ssf_generator_rn3.py
+@@ -134,13 +134,12 @@
+ No shape names, no per-shape constants.
+ """
+ import copy
+-import json
+ import math
+ 
+ import numpy as np
+ 
+-from areatable_replica import build as build_area_tables
+-from hole_bem import HoleSystem
++from .areatable_replica import build as build_area_tables
++from .hole_bem import HoleSystem
+ 
+ LSTD = 4.354285714285713          # LatexLaw.calibrated lambda_std (asset chambers[].lambdaStd)
+ LMAX = 5.805714285714285          # LatexLaw.calibrated lambda_max (asset lambdaMax)
+@@ -215,10 +214,9 @@
+ class NormalInput:
+     """The balloonc normal compile: boundary, loops, interior triangles, mean-value weights, nozzle roles."""
+ 
+-    def __init__(self, path):
+-        self.path = path
+-        with open(path) as f:
+-            self.raw = json.load(f)
++    def __init__(self, raw, source_id):
++        self.source_id = source_id
++        self.raw = raw
+         d = self.raw
+         self.nb = d['vertexCount']
+         self.P = np.array([[p['x'], p['y']] for p in d['keyframes']['standard']], dtype=float)
+@@ -1139,14 +1137,10 @@
+ 
+ 
+ # ---------------------------------------------------------------- generation
+-def generate(normal_path, params=None, cache=None):
+-    """Returns (asset_dict, sidecar_dict, context). Raises GenerationFailure.
+-    cache: optional dict reused across calls by the constant sweep; the max endpoint only depends on
+-    (normal_path, rho_H, rk4_steps, chi_factor, sink), so it is computed once per such key."""
+-    p = dict(DEFAULTS)
+-    if params:
+-        p.update(params)
+-    nm = NormalInput(normal_path)
++def generate(raw, source_id, params):
++    """Internal historical calculation; caller supplies parsed standard mesh and frozen recipe."""
++    p = dict(params)
++    nm = NormalInput(raw, source_id)
+     # RHO_A stays a module constant so that the red controls that patch gen.RHO_A keep working
+     rhoA = RHO_A if p['lambda_fraction'] == LAMBDA_FRACTION else (p['lambda_fraction'] * LMAX / LSTD) ** 2
+     s0 = math.log(rhoA)
+@@ -1166,16 +1160,9 @@
+     flow = SourceFlow(nm, kappa, p['chi_factor'], sink=p['sink'], hole_flow=p['hole_flow'], bem_sub=p['bem_sub'],
+                       hole_slip=p['hole_slip'])
+     An = nm.net_area(nm.P)
+-    key = (normal_path, p['rho_H'], p['rk4_steps'], p['chi_factor'], p['sink'], p['hole_flow'], p['tube'], p['bem_sub'], p['hole_slip'],
+-           rhoA)
+-    if cache is not None and key in cache:
+-        M, kfin, s_m = cache[key]
+-    else:
+-        M0, _, _ = flow.integrate(s0, p['rk4_steps'])
+-        s_m = s0 + math.log(rhoA * An / nm.net_area(M0))
+-        M, kfin, _ = flow.integrate(s_m, p['rk4_steps'])
+-        if cache is not None:
+-            cache[key] = (M, kfin, s_m)
++    M0, _, _ = flow.integrate(s0, p['rk4_steps'])
++    s_m = s0 + math.log(rhoA * An / nm.net_area(M0))
++    M, kfin, _ = flow.integrate(s_m, p['rk4_steps'])
+ 
+     M_ssf = M
+     neck_info = None
+@@ -1225,7 +1212,7 @@
+     Hn = nm.hole_areas(nm.P)
+     Hm = nm.hole_areas(M)
+     sidecar = dict(
+-        generator='round-neck-v3-2026-09-25/scripts/ssf_generator_rn3.py', normalSource=normal_path, params=p,
++        generator='round-neck-v3-2026-09-25/scripts/ssf_generator_rn3.py', normalSource=source_id, params=p,
+         rho_A=rhoA, lambdaFraction=p['lambda_fraction'], lambdaRef=math.sqrt(rhoA) * LSTD, S_B=math.sqrt(rhoA),
+         sigma_b=SIGMA_B, sigma_neck=p['sigma_neck'], kappa=kappa, s_m0=s0, s_m=s_m,
+         holeShare=hole_share, rhoTube=tubes, rhoHEff=rho_eff,
+@@ -1248,89 +1235,3 @@
+     ctx = dict(nm=nm, flow=flow, dm=dm, D=D, M=M, M_ssf=M_ssf, delta=delta, s_m=s_m, params=p)
+     return asset, sidecar, ctx
+ 
+-
+-def passive_report(ctx, grid_n=41, fd_h=5e-4):
+-    """Advect interior points and a bounding-box stencil grid through the same flow (reports only, not written).
+-    Returns max |advected interior - MVC interior| at max and at deflated (F on interior), and sym(D Phi) on the grid."""
+-    nm, flow, dm = ctx['nm'], ctx['flow'], ctx['dm']
+-    Xi = nm.Xn[nm.nb:]
+-    lo = nm.P.min(0)
+-    hi = nm.P.max(0)
+-    mg = 0.05 * (hi - lo)
+-    gx = np.linspace(lo[0] - mg[0], hi[0] + mg[0], grid_n)
+-    gy = np.linspace(lo[1] - mg[1], hi[1] + mg[1], grid_n)
+-    G = np.array([[x, y] for y in gy for x in gx])
+-    offs = np.array([[fd_h, 0], [-fd_h, 0], [0, fd_h], [0, -fd_h]])
+-    St = np.vstack([G + o for o in offs])
+-    Q = np.vstack([Xi, St])
+-    Pb, _, Qf = flow.integrate(ctx['s_m'], ctx['params']['rk4_steps'], Q)
+-    boundary_same = float(np.max(np.abs(Pb - ctx['M'])))
+-    Xi_adv = Qf[:len(Xi)]
+-    Xi_mvc = nm.Wm @ ctx['M']
+-    if len(Xi):
+-        dev_max = float(np.max(np.linalg.norm(Xi_adv - Xi_mvc, axis=1)))
+-        dev_defl = float(np.max(np.linalg.norm(dm.apply(Xi) - nm.Wm @ ctx['D'], axis=1)))
+-    else:
+-        dev_max = dev_defl = 0.0  # no Steiner points: interior is empty, nothing to compare
+-    ng = len(G)
+-    Sf = Qf[len(Xi):]
+-    xp, xm, yp, ym = Sf[:ng], Sf[ng:2 * ng], Sf[2 * ng:3 * ng], Sf[3 * ng:]
+-    J = np.stack([(xp - xm) / (2 * fd_h), (yp - ym) / (2 * fd_h)], -1)  # columns d/dx, d/dy
+-    # the Neumann realisation moves hole interiors by v_sim and the material by the BEM field: the plane map has a
+-    # tangential slip across every hole edge, so a stencil that straddles a hole edge is not a derivative; drop those
+-    straddle = np.zeros(ng, bool)
+-    if nm.holes and ctx['params'].get('hole_flow') == 'neumann' and ctx['params'].get('sink', True):
+-        hs0 = HoleSystem([nm.P[st:st + cn] for st, cn in nm.holes], flow.kappa, flow.c)
+-        ins = np.stack([hs0.inside_hole(G + o) for o in offs], 1)
+-        straddle = ~np.all(ins == ins[:, :1], axis=1)
+-    keep = ~straddle
+-    J = J[keep]
+-    G = G[keep]
+-    Ssym = 0.5 * (J + np.swapaxes(J, 1, 2))
+-    lam = np.linalg.eigvalsh(Ssym)[:, 0]
+-    det = np.linalg.det(J)
+-    i = int(np.argmin(lam))
+-    sym = dict(grid=f'{grid_n}x{grid_n} over normal bbox +5%', fd_h_m=fd_h, straddlingStencilsDropped=int(straddle.sum()),
+-               lambdaMin=float(lam.min()),
+-               lambdaMinAt_mm=(G[i] * 1e3).tolist(), negativeCount=int((lam <= 0).sum()), detMin=float(det.min()),
+-               detNonPositiveCount=int((det <= 0).sum()), positiveDefinite=bool((lam > 0).all()))
+-    if nm.holes:
+-        # second-round review E2: in the material div v = 1, so a smooth flow has det D Phi = e^s > 0; non-positive
+-        # values can only be discretisation error. Split the grid by the distance to the nearest normal hole edge, in
+-        # units of the longest hole edge h_e (the BEM panel length).
+-        segs = [(nm.P[st:st + cn], np.roll(nm.P[st:st + cn], -1, 0)) for st, cn in nm.holes]
+-        h_e = max(float(np.max(np.linalg.norm(b - a, axis=1))) for a, b in segs)
+-        dist = np.full(len(G), np.inf)
+-        for a, b in segs:
+-            ab = b - a
+-            tt = np.clip(np.einsum('nek,ek->ne', G[:, None, :] - a[None], ab) / np.einsum('ek,ek->e', ab, ab), 0, 1)
+-            dist = np.minimum(dist, np.min(np.linalg.norm(G[:, None, :] - (a[None] + tt[..., None] * ab[None]), axis=2), axis=1))
+-        bad = (lam <= 0) | (det <= 0)
+-        sym['holeEdgeLength_mm'] = h_e * 1e3
+-        sym['nonPositiveDistanceToHole_mm'] = [float(dist[bad].min() * 1e3), float(dist[bad].max() * 1e3)] if bad.any() else None
+-        sym['awayFromHoles'] = {}
+-        for m in (1, 2):
+-            keep_d = dist >= m * h_e
+-            sym['awayFromHoles'][f'>={m}h_e'] = dict(points=int(keep_d.sum()), lambdaMin=float(lam[keep_d].min()), detMin=float(det[keep_d].min()),
+-                                                     negativeCount=int((lam[keep_d] <= 0).sum()))
+-    return dict(advectedVsMVC_max_mm=dev_max * 1e3, mappedVsMVC_deflated_mm=dev_defl * 1e3,
+-                passiveBoundaryVsMain_m=boundary_same, symDPhi=sym, grid=G, lam=lam)
+-
+-
+-def write_asset(asset, path):
+-    with open(path, 'w') as f:
+-        json.dump(asset, f, separators=(',', ':'))
+-
+-
+-def write_sidecar(sidecar, path):
+-    with open(path, 'w') as f:
+-        json.dump(sidecar, f, indent=1, default=float)
+-
+-
+-if __name__ == '__main__':
+-    import sys
+-    # usage: python3 ssf_generator.py <normal.balloonmesh> <out.balloonmesh> [<out.ssf.json>]
+-    a, sc, _ = generate(sys.argv[1])
+-    write_asset(a, sys.argv[2])
+-    if len(sys.argv) > 3:
+-        write_sidecar(sc, sys.argv[3])

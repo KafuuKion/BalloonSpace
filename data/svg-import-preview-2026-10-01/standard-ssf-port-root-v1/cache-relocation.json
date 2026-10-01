@@ -1,0 +1,17 @@
+{
+  "moves": [
+    {
+      "source": "data/svg-import-preview-2026-10-01/standard-ssf-port-root-v1/__pycache__",
+      "destination": ".build/svg-standard-port-python-cache/standard-ssf-port-root-v1/__pycache__"
+    },
+    {
+      "source": "data/svg-import-preview-2026-10-01/standard-ssf-negative-tests-preparation-v2/__pycache__",
+      "destination": ".build/svg-standard-port-python-cache/standard-ssf-negative-tests-preparation-v2/__pycache__"
+    },
+    {
+      "source": "data/svg-import-preview-2026-10-01/standard-ssf-port-preparation-v1/package/standard_ssf_port/__pycache__",
+      "destination": ".build/svg-standard-port-python-cache/standard-ssf-port-preparation-v1/package/standard_ssf_port/__pycache__"
+    }
+  ],
+  "reason": "Python caches kept under .build; source and raw evidence unmodified"
+}

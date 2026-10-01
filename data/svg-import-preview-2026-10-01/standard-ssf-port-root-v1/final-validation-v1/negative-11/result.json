@@ -1,0 +1,22 @@
+{
+  "fixture_sha256": "336cf9f75f31e39bd405a6d590fc61d50b1ba56ee1db0fe0185df7539f77a219",
+  "selected_cases": [
+    "non-finite coordinate"
+  ],
+  "attempted_calls": 1,
+  "generation_attempts": 0,
+  "unexpected_successes": [],
+  "results": [
+    {
+      "case": "non-finite coordinate",
+      "input_sha256": "29cd81b15d4eff8fa3d6f308c6f9ece088ca2aacc4229609f5cd6c6938908d4a",
+      "expected_input_sha256": "29cd81b15d4eff8fa3d6f308c6f9ece088ca2aacc4229609f5cd6c6938908d4a",
+      "expected_code": "input_contract",
+      "actual_code": "input_contract",
+      "exception_type": "InputRejected",
+      "matched": true,
+      "generator_guard_hit": false
+    }
+  ],
+  "passed": true
+}
