@@ -1,0 +1,33 @@
+[0/1] Planning build
+[1/28] Testing BalloonSpaceTests.MaterialTests/testCloudTintsSpreadTheHueButStayInFamily
+[2/28] Testing BalloonSpaceTests.MaterialTests/testColorPresetDecodesWithoutThePatternKeyAndNeedsNoMigration
+[3/28] Testing BalloonSpaceTests.ConnectionBandTests/testVertexCount
+[4/28] Testing BalloonSpaceTests.MaterialTests/testAgateTintsShareTheHue
+[5/28] Testing BalloonSpaceTests.ConnectionBandTests/testGradientParameterFollowsArcLength
+[6/28] Testing BalloonSpaceTests.ConnectionBandTests/testBandIsCentredWithMitreCorner
+[7/28] Testing BalloonSpaceTests.MaterialTests/testAgateAndCloudAreDistinctKinds
+[8/28] Testing BalloonSpaceTests.ConnectionBandTests/testAlphaScaleIsApplied
+[9/28] Testing BalloonSpaceTests.MaterialTests/testBalloonColorDecodesWithoutThePatternKey
+[10/28] Testing BalloonSpaceTests.MaterialTests/testEveryKindIsSelectable
+[11/28] Testing BalloonSpaceTests.MaterialTests/testCrystalIsUnchanged
+[12/28] Testing BalloonSpaceTests.MaterialTests/testOpaqueMaterialsFlattenTheEdgeToCentreGap
+[13/28] Testing BalloonSpaceTests.MaterialTests/testPatternAndMaterialAreOrthogonal
+[14/28] Testing BalloonSpaceTests.MaterialTests/testNoPatternMeansNoPattern
+[15/28] Testing BalloonSpaceTests.MaterialTests/testLegacyParametersStillReturnOpacityOnly
+[16/28] Testing BalloonSpaceTests.MaterialTests/testMatteDimsAndWidensTogetherButKeepsRimLight
+[17/28] Testing BalloonSpaceTests.MaterialTests/testMetalIsTheTightestAndBrightest
+[18/28] Testing BalloonSpaceTests.MaterialTests/testInkCoefficientDefaults
+[19/28] Testing BalloonSpaceTests.MaterialTests/testPatternCIsFilledEvenWithoutAPattern
+[20/28] Testing BalloonSpaceTests.MaterialTests/testPearlLeadsWithTheWideLobeAndOnlyAWhisperOfIridescence
+[21/28] Testing BalloonSpaceTests.SelectionOutlineTests/testGlowSitsOutsideTheSolidBandAndFadesOutward
+[22/28] Testing BalloonSpaceTests.MaterialTests/testSeedIsPerBalloonAndDeterministic
+[23/28] Testing BalloonSpaceTests.MaterialTests/testPresetCarriesBothAxesToTheWorld
+[24/28] Testing BalloonSpaceTests.SelectionOutlineTests/testAlphaIsUsedVerbatim
+[25/28] Testing BalloonSpaceTests.MaterialTests/testUserAlphaPassesThroughUntouched
+[26/28] Testing BalloonSpaceTests.SelectionOutlineTests/testInnerBandIsWiderThanOuterButTotalStaysUnderTheOldStroke
+[27/28] Testing BalloonSpaceTests.SelectionOutlineTests/testBothBandsCoverEveryActualLoop
+[28/28] Testing BalloonSpaceTests.SelectionOutlineTests/testInnerGoesInwardAndOuterGoesOutward
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

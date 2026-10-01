@@ -1,0 +1,11 @@
+{
+  "report_source": "native-xctest-log",
+  "executed": 1,
+  "methods": [
+    "DeflatedRenderSmoothingInvestigationTests/testFrozenSnapshotsAfterSmoothing"
+  ],
+  "failed_methods": [],
+  "errors": [],
+  "skipped": [],
+  "assertion_failures": 0
+}

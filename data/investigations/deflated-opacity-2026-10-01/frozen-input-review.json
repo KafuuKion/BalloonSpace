@@ -1,0 +1,32 @@
+{
+  "date": "2026-10-01",
+  "source_directory": "data/investigations/deflated-render-smoothing/baseline",
+  "measurements": "lambdaPerVertex与regionShape均按原快照数组逐项统计；fillRatio照录JSON。mean为算术均值，counts统计顶点lambda低于对应值的数量。",
+  "shapes": [
+    {"shape":"bunny","snapshot":"bunny-runtime-snapshot.json","lambdaPerVertex":{"count":96,"min":1.0,"mean":1.123705552270015,"max":1.1946841478347778,"lt_1_35_count":96,"lt_3_count":96},"fillRatio":1.378526922244725e-16,"regionShape":{"count":4,"min":-1.0,"mean":-0.9999999403953552,"max":-0.9999997615814209}},
+    {"shape":"donut","snapshot":"donut-runtime-snapshot.json","lambdaPerVertex":{"count":144,"min":0.9999309778213501,"mean":1.05903682195478,"max":1.2190086841583252,"lt_1_35_count":144,"lt_3_count":144},"fillRatio":2.4577062768536563e-12,"regionShape":{"count":7,"min":-1.0,"mean":-0.9999952231134687,"max":-0.999966561794281}},
+    {"shape":"heart","snapshot":"heart-runtime-snapshot.json","lambdaPerVertex":{"count":96,"min":0.9983034133911133,"mean":0.9983387589454651,"max":0.9994344711303711,"lt_1_35_count":96,"lt_3_count":96},"fillRatio":1.7763568394021968e-16,"regionShape":{"count":2,"min":-1.0,"mean":-0.9999999105930328,"max":-0.9999998211860657}},
+    {"shape":"notes","snapshot":"notes-runtime-snapshot.json","lambdaPerVertex":{"count":96,"min":1.0006409883499146,"mean":1.0018830175201099,"max":1.0019230842590332,"lt_1_35_count":96,"lt_3_count":96},"fillRatio":1.110223024639856e-17,"regionShape":{"count":2,"min":-1.0,"mean":-0.9999999105930328,"max":-0.9999998211860657}},
+    {"shape":"rabbit-cookie","snapshot":"rabbit-cookie-runtime-snapshot.json","lambdaPerVertex":{"count":96,"min":1.0,"mean":1.0380480823417504,"max":1.050035834312439,"lt_1_35_count":96,"lt_3_count":96},"fillRatio":4.3483735131307585e-17,"regionShape":{"count":3,"min":-1.0,"mean":-0.9999999205271403,"max":-0.9999998211860657}},
+    {"shape":"round","snapshot":"round-runtime-snapshot.json","lambdaPerVertex":{"count":96,"min":1.0078964233398438,"mean":1.0231958602865536,"max":1.0236893892288208,"lt_1_35_count":96,"lt_3_count":96},"fillRatio":1.7763568394021936e-16,"regionShape":{"count":2,"min":-1.0,"mean":-0.9999999105930328,"max":-0.9999998211860657}},
+    {"shape":"treble","snapshot":"treble-runtime-snapshot.json","lambdaPerVertex":{"count":144,"min":1.6578450202941895,"mean":2.946124851703644,"max":2.9735350608825684,"lt_1_35_count":0,"lt_3_count":144},"fillRatio":3.256654205569548e-16,"regionShape":{"count":2,"min":-1.0,"mean":-0.9999999105930328,"max":-0.9999998211860657}}
+  ],
+  "method_evidence": {
+    "test_file": "Tests/BalloonSpaceTests/DeflatedRenderSmoothingInvestigationTests.swift",
+    "test_name": "testFrozenSnapshotsAfterSmoothing",
+    "snapshot_loader_lines": "35-58",
+    "read_only_render_test_lines": "262-330",
+    "physics_step_in_test": false,
+    "environment": {
+      "required": "BALLOON_A7_BASELINE=1",
+      "output_directory": "BALLOON_A7_OUTPUT=/private/tmp/deflated-opacity-old or /private/tmp/deflated-opacity-new"
+    },
+    "test_filter": "BalloonSpaceTests.DeflatedRenderSmoothingInvestigationTests/testFrozenSnapshotsAfterSmoothing",
+    "notes": [
+      "该测试直接decode七个保存的runtime-snapshot.json，调用BalloonRenderer.render；不会在此测试里构建或推进PhysicsWorld。",
+      "输出before/after分别代表DeflatedRenderSmoothing.additionalIterations设0和6，不是旧/新shader版本对照。",
+      "如要严格old/new对照，应在各自源码版本下分别运行同一冻结输入和同一测试流程，使用不同输出目录，再对同名新生成PNG比较；不要将现存旧PNG当作本次old基线。",
+      "此套件创建Metal renderer与900x900纹理，须与会改共享静态渲染参数的Metal测试隔离串行运行。"
+    ]
+  }
+}

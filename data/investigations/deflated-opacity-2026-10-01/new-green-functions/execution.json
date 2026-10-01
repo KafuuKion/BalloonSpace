@@ -1,0 +1,38 @@
+{
+  "started_at": "2026-10-01T09:41:09.706370+00:00",
+  "head": "0938f27bf1792b1639997232e9c3441877151691",
+  "status": "selected-regressions-passed",
+  "source_sha256": "faf6c69ee7192515badbc6b3e68796145e1328fc5778953339b4c4bbf4f43182",
+  "runner_sha256": "7e6d1b13602e7135ecc2e96d80c533b738a56290aa67efb068045362ac13dc54",
+  "build_workers": 0,
+  "test_workers": 9,
+  "app_started": false,
+  "physics_or_performance_tests": false,
+  "filter": "(^|\\.)(MaterialTests/testCrystalIsUnchanged|MaterialTests/testLegacyParametersStillReturnOpacityOnly|MaterialTests/testOpaqueMaterialsFlattenTheEdgeToCentreGap|MaterialTests/testMatteDimsAndWidensTogetherButKeepsRimLight|MaterialTests/testPearlLeadsWithTheWideLobeAndOnlyAWhisperOfIridescence|MaterialTests/testMetalIsTheTightestAndBrightest|MaterialTests/testUserAlphaPassesThroughUntouched|MaterialTests/testNoPatternMeansNoPattern|MaterialTests/testAgateAndCloudAreDistinctKinds|MaterialTests/testSeedIsPerBalloonAndDeterministic|MaterialTests/testAgateTintsShareTheHue|MaterialTests/testCloudTintsSpreadTheHueButStayInFamily|MaterialTests/testPatternAndMaterialAreOrthogonal|MaterialTests/testBalloonColorDecodesWithoutThePatternKey|MaterialTests/testColorPresetDecodesWithoutThePatternKeyAndNeedsNoMigration|MaterialTests/testPresetCarriesBothAxesToTheWorld|MaterialTests/testEveryKindIsSelectable|MaterialTests/testPatternCIsFilledEvenWithoutAPattern|MaterialTests/testInkCoefficientDefaults|SelectionOutlineTests/testBothBandsCoverEveryActualLoop|SelectionOutlineTests/testInnerGoesInwardAndOuterGoesOutward|SelectionOutlineTests/testInnerBandIsWiderThanOuterButTotalStaysUnderTheOldStroke|SelectionOutlineTests/testGlowSitsOutsideTheSolidBandAndFadesOutward|SelectionOutlineTests/testAlphaIsUsedVerbatim|ConnectionBandTests/testVertexCount|ConnectionBandTests/testBandIsCentredWithMitreCorner|ConnectionBandTests/testGradientParameterFollowsArcLength|ConnectionBandTests/testAlphaScaleIsApplied)$",
+  "stages": [
+    {
+      "name": "tests",
+      "command": [
+        "swift",
+        "test",
+        "--disable-sandbox",
+        "-c",
+        "release",
+        "--skip-build",
+        "-Xswiftc",
+        "-enable-testing",
+        "--filter",
+        "(^|\\.)(MaterialTests/testCrystalIsUnchanged|MaterialTests/testLegacyParametersStillReturnOpacityOnly|MaterialTests/testOpaqueMaterialsFlattenTheEdgeToCentreGap|MaterialTests/testMatteDimsAndWidensTogetherButKeepsRimLight|MaterialTests/testPearlLeadsWithTheWideLobeAndOnlyAWhisperOfIridescence|MaterialTests/testMetalIsTheTightestAndBrightest|MaterialTests/testUserAlphaPassesThroughUntouched|MaterialTests/testNoPatternMeansNoPattern|MaterialTests/testAgateAndCloudAreDistinctKinds|MaterialTests/testSeedIsPerBalloonAndDeterministic|MaterialTests/testAgateTintsShareTheHue|MaterialTests/testCloudTintsSpreadTheHueButStayInFamily|MaterialTests/testPatternAndMaterialAreOrthogonal|MaterialTests/testBalloonColorDecodesWithoutThePatternKey|MaterialTests/testColorPresetDecodesWithoutThePatternKeyAndNeedsNoMigration|MaterialTests/testPresetCarriesBothAxesToTheWorld|MaterialTests/testEveryKindIsSelectable|MaterialTests/testPatternCIsFilledEvenWithoutAPattern|MaterialTests/testInkCoefficientDefaults|SelectionOutlineTests/testBothBandsCoverEveryActualLoop|SelectionOutlineTests/testInnerGoesInwardAndOuterGoesOutward|SelectionOutlineTests/testInnerBandIsWiderThanOuterButTotalStaysUnderTheOldStroke|SelectionOutlineTests/testGlowSitsOutsideTheSolidBandAndFadesOutward|SelectionOutlineTests/testAlphaIsUsedVerbatim|ConnectionBandTests/testVertexCount|ConnectionBandTests/testBandIsCentredWithMitreCorner|ConnectionBandTests/testGradientParameterFollowsArcLength|ConnectionBandTests/testAlphaScaleIsApplied)$",
+        "--xunit-output",
+        "~/Documents/Dev/BalloonSpace/data/investigations/deflated-opacity-2026-10-01/new-green-functions/tests.xml",
+        "--parallel",
+        "--num-workers",
+        "9"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 3.1222243749944028
+    }
+  ],
+  "finished_at": "2026-10-01T09:41:12.938215+00:00",
+  "inputs_unchanged": true
+}

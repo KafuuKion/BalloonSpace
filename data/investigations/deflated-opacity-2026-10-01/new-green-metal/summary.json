@@ -1,0 +1,26 @@
+{
+  "report_source": "native-xctest-log",
+  "executed": 14,
+  "methods": [
+    "DeflatedOpacityTests/testLowStretchCenterStillHonorsUserAlpha",
+    "DeflatedOpacityTests/testLowStretchCrystalCenterUsesExistingEdgeOpacityForEveryShape",
+    "DeflatedOpacityTests/testLowStretchMaterialsWithNoPositiveEdgeGapKeepExistingAlpha",
+    "DeflatedOpacityTests/testStandardMaterialsAndPatternsKeepExistingAlphaContract",
+    "DeflatedOpacityTests/testStretchTransitionIsContinuousAndRestoresStandardCenter",
+    "EDRHighlightTests/testEDRTargetActuallyExceedsOneWhileSDRClamps",
+    "LightingTests/testRenderedGlowHasNoHardEdge",
+    "LiquidSurfaceFieldTestRenderTests/testSubmergedSkinKeepsItsOwnHue",
+    "LiquidSurfaceFieldTestRenderTests/testSubmergedSkinStaysDistinguishableFromDrySkin",
+    "LiquidSurfaceRenderTests/testLiquidMaskLeavesDonutHoleAndBunnyThroatUnpainted",
+    "LiquidSurfaceRenderTests/testLiquidSurfaceChangesSubmergedPixelsAtProductionRenderEntry",
+    "OutlineCornerJoinTests/testFrozenSelectedContoursDoNotDarkenAtKnownSeams",
+    "OutlineCornerJoinTests/testFrozenSelectedContoursKeepGlowContinuous",
+    "OutlineCornerJoinTests/testSelectionMaskPreserves4xCoverageTransition"
+  ],
+  "failed_methods": [],
+  "errors": [],
+  "skipped": [],
+  "assertion_failures": 0,
+  "exit_code": 0,
+  "expected_failure_count": 0
+}

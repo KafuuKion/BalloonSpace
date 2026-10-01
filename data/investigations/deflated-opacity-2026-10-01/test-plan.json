@@ -1,0 +1,75 @@
+{
+  "old_red": {
+    "expected_methods": [
+      "DeflatedOpacityTests/testLowStretchCrystalCenterUsesExistingEdgeOpacityForEveryShape",
+      "DeflatedOpacityTests/testLowStretchCenterStillHonorsUserAlpha",
+      "DeflatedOpacityTests/testStretchTransitionIsContinuousAndRestoresStandardCenter",
+      "DeflatedOpacityTests/testStandardMaterialsAndPatternsKeepExistingAlphaContract",
+      "DeflatedOpacityTests/testLowStretchMaterialsWithNoPositiveEdgeGapKeepExistingAlpha"
+    ],
+    "expected_failed_methods": [
+      "DeflatedOpacityTests/testLowStretchCrystalCenterUsesExistingEdgeOpacityForEveryShape",
+      "DeflatedOpacityTests/testLowStretchCenterStillHonorsUserAlpha",
+      "DeflatedOpacityTests/testStretchTransitionIsContinuousAndRestoresStandardCenter"
+    ],
+    "build_workers": 4,
+    "test_workers": 1
+  },
+  "new_green_metal": {
+    "expected_methods": [
+      "DeflatedOpacityTests/testLowStretchCrystalCenterUsesExistingEdgeOpacityForEveryShape",
+      "DeflatedOpacityTests/testLowStretchCenterStillHonorsUserAlpha",
+      "DeflatedOpacityTests/testStretchTransitionIsContinuousAndRestoresStandardCenter",
+      "DeflatedOpacityTests/testStandardMaterialsAndPatternsKeepExistingAlphaContract",
+      "DeflatedOpacityTests/testLowStretchMaterialsWithNoPositiveEdgeGapKeepExistingAlpha",
+      "LightingTests/testRenderedGlowHasNoHardEdge",
+      "OutlineCornerJoinTests/testFrozenSelectedContoursKeepGlowContinuous",
+      "OutlineCornerJoinTests/testFrozenSelectedContoursDoNotDarkenAtKnownSeams",
+      "OutlineCornerJoinTests/testSelectionMaskPreserves4xCoverageTransition",
+      "EDRHighlightTests/testEDRTargetActuallyExceedsOneWhileSDRClamps",
+      "LiquidSurfaceRenderTests/testLiquidSurfaceChangesSubmergedPixelsAtProductionRenderEntry",
+      "LiquidSurfaceRenderTests/testLiquidMaskLeavesDonutHoleAndBunnyThroatUnpainted",
+      "LiquidSurfaceFieldTestRenderTests/testSubmergedSkinKeepsItsOwnHue",
+      "LiquidSurfaceFieldTestRenderTests/testSubmergedSkinStaysDistinguishableFromDrySkin"
+    ],
+    "build_workers": 4,
+    "test_workers": 1
+  },
+  "new_green_functions": {
+    "expected_methods": [
+      "MaterialTests/testCrystalIsUnchanged",
+      "MaterialTests/testLegacyParametersStillReturnOpacityOnly",
+      "MaterialTests/testOpaqueMaterialsFlattenTheEdgeToCentreGap",
+      "MaterialTests/testMatteDimsAndWidensTogetherButKeepsRimLight",
+      "MaterialTests/testPearlLeadsWithTheWideLobeAndOnlyAWhisperOfIridescence",
+      "MaterialTests/testMetalIsTheTightestAndBrightest",
+      "MaterialTests/testUserAlphaPassesThroughUntouched",
+      "MaterialTests/testNoPatternMeansNoPattern",
+      "MaterialTests/testAgateAndCloudAreDistinctKinds",
+      "MaterialTests/testSeedIsPerBalloonAndDeterministic",
+      "MaterialTests/testAgateTintsShareTheHue",
+      "MaterialTests/testCloudTintsSpreadTheHueButStayInFamily",
+      "MaterialTests/testPatternAndMaterialAreOrthogonal",
+      "MaterialTests/testBalloonColorDecodesWithoutThePatternKey",
+      "MaterialTests/testColorPresetDecodesWithoutThePatternKeyAndNeedsNoMigration",
+      "MaterialTests/testPresetCarriesBothAxesToTheWorld",
+      "MaterialTests/testEveryKindIsSelectable",
+      "MaterialTests/testPatternCIsFilledEvenWithoutAPattern",
+      "MaterialTests/testInkCoefficientDefaults",
+      "SelectionOutlineTests/testBothBandsCoverEveryActualLoop",
+      "SelectionOutlineTests/testInnerGoesInwardAndOuterGoesOutward",
+      "SelectionOutlineTests/testInnerBandIsWiderThanOuterButTotalStaysUnderTheOldStroke",
+      "SelectionOutlineTests/testGlowSitsOutsideTheSolidBandAndFadesOutward",
+      "SelectionOutlineTests/testAlphaIsUsedVerbatim",
+      "ConnectionBandTests/testVertexCount",
+      "ConnectionBandTests/testBandIsCentredWithMitreCorner",
+      "ConnectionBandTests/testGradientParameterFollowsArcLength",
+      "ConnectionBandTests/testAlphaScaleIsApplied"
+    ],
+    "build_workers": 0,
+    "test_workers": 9
+  },
+  "full_product_or_performance_acceptance": false,
+  "existing_test_app_data_writes_review": "Selected legacy methods use in-memory render targets or read frozen snapshots. No legacy PNG export or production pattern-library writer selected.",
+  "legacy_EDR_mechanism_scope": "Offscreen existing shader regression only, not resuming display-side investigation or changing EDR implementation."
+}

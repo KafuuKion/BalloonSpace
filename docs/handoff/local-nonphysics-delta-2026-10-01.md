@@ -1,3 +1,5 @@
+2026-10-01当前检查点：deflated中心透明度渲染修正已实施，复用既有放气态高光stretch曲线，低拉伸中心向现有边缘遮盖力恢复，保留用户alpha及lambda>=3原中心效果。原shader3个新增方法按预期失败；新shader串行Metal14/14、9路独立功能28/28、冻结七形状出图1/1通过，共43项，0失败/跳过，39帧标准态或不受影响材质的透明PNG与原实现逐字节一致。所有7张冻结放气图已目检，孔洞保留。仅改BalloonRenderer.swift，不改物理或Notes；真实App观感尚待用户体验。packaging递增2.1.0build21，尚未构建；当前可用App仍build20。详情见data/investigations/deflated-opacity-2026-10-01/implementation/results.md。原测试记录器缺串行XML的错误已从完整日志恢复，不重跑成功执行；未启动主App/性能测试，EDR实屏和菜单栏继续暂停。
+
 2026-10-01当前检查点：图案组件真实GUI检查已完成。原横排「生成时」选项裁切「指定」，仅将SettingsTabs.swift的selectionPicker改为原生菜单，四项完整显示；指定图层、随机若干数量范围、随机一个保存重开均通过。宽度/旋转保存恢复、图层切换及预览颜色也已观察。受控子进程均exit0，未操作用户App或存档；完整产品菜单与World2材质体验仍未验收。来源修正和边界见data/investigations/stretch-opacity-pattern-ux-2026-10-01/native-component-review-2026-10-01/。2.1.0build20已由59f7b8f构建完成，16项包装检查通过，旧build19完整保留，未启动主App；正式发布仍等待外部性能候选。新增deflated中心透明度过高修复已排入本地渲染队列：复用既有放气态高光适配的拉伸状态逻辑，当前仅审查留档，不改物理或Notes；具体透明度幅度需画面对照，不能声称已修复。
 
 # 外部性能工作期间的本地功能增量

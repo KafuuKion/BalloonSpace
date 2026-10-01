@@ -1,0 +1,25 @@
+{
+  "report_source": "native-xctest-log",
+  "executed": 5,
+  "methods": [
+    "DeflatedOpacityTests/testLowStretchCenterStillHonorsUserAlpha",
+    "DeflatedOpacityTests/testLowStretchCrystalCenterUsesExistingEdgeOpacityForEveryShape",
+    "DeflatedOpacityTests/testLowStretchMaterialsWithNoPositiveEdgeGapKeepExistingAlpha",
+    "DeflatedOpacityTests/testStandardMaterialsAndPatternsKeepExistingAlphaContract",
+    "DeflatedOpacityTests/testStretchTransitionIsContinuousAndRestoresStandardCenter"
+  ],
+  "failed_methods": [
+    "DeflatedOpacityTests/testLowStretchCenterStillHonorsUserAlpha",
+    "DeflatedOpacityTests/testLowStretchCrystalCenterUsesExistingEdgeOpacityForEveryShape",
+    "DeflatedOpacityTests/testStretchTransitionIsContinuousAndRestoresStandardCenter"
+  ],
+  "errors": [],
+  "skipped": [],
+  "assertion_failures": 29,
+  "status": "expected-old-shader-failure-observed",
+  "exit_code": 1,
+  "original_recorder_status": "failed",
+  "recorder_limitation": "No XML was emitted; verified complete native XCTest case and suite results without rerunning tests.",
+  "source_sha256": "47a69c1e4de0a6783d8116d20338d082a9ab80b6ffe6c99740543e73ea8aba44",
+  "log_sha256": "333837d2104d216fe240a8d5b78e486a5de9b791ea1ec30777279904c6c093eb"
+}

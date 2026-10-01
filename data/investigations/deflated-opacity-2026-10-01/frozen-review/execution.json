@@ -1,0 +1,29 @@
+{
+  "started_at": "2026-10-01T09:42:25.929476+00:00",
+  "command": [
+    "swift",
+    "test",
+    "--disable-sandbox",
+    "-c",
+    "release",
+    "--skip-build",
+    "-Xswiftc",
+    "-enable-testing",
+    "--filter",
+    "(^|\\.)DeflatedRenderSmoothingInvestigationTests/testFrozenSnapshotsAfterSmoothing$",
+    "--xunit-output",
+    "~/Documents/Dev/BalloonSpace/data/investigations/deflated-opacity-2026-10-01/frozen-review/tests.xml"
+  ],
+  "app_started": false,
+  "source_sha256": "faf6c69ee7192515badbc6b3e68796145e1328fc5778953339b4c4bbf4f43182",
+  "physics_stepped": false,
+  "performance_measured": false,
+  "test_workers": 1,
+  "status": "frozen-snapshot-render-completed",
+  "image_naming": "before/after refer to pre-smoothing 0/6 iterations within the candidate shader, not old/new shader.",
+  "exit_code": 0,
+  "elapsed_seconds": 2.549539250001544,
+  "inputs_unchanged": true,
+  "visual_review_completed": false,
+  "finished_at": "2026-10-01T09:42:28.502099+00:00"
+}

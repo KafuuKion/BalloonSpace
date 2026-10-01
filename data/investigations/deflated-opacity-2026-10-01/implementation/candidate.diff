@@ -1,0 +1,33 @@
+diff --git a/Sources/BalloonSpace/BalloonRenderer.swift b/Sources/BalloonSpace/BalloonRenderer.swift
+index a0d6954..531c1ed 100644
+--- a/Sources/BalloonSpace/BalloonRenderer.swift
++++ b/Sources/BalloonSpace/BalloonRenderer.swift
+@@ -463,6 +463,8 @@ final class BalloonRenderer {
+         // 球皮厚度t = t0 / λ²：越薄越透。λ_std≈4.35处约为0.6，极限处更透。
+         float lambda = max(v.lambda, 1.0);
+         float thickness = 1.0 / (lambda * lambda);
++        // 与放气态减弱高光共用拉伸曲线：厚而未拉伸的球皮中心恢复遮盖力。
++        float stretch = smoothstep(1.35, 3.0, lambda);
+         // 基础不透明度随球皮厚度走（需求4.2.3.1：未充气几乎看不透、越拉伸越透）。曲线沿用首发口径。
+         // 上限由0.92抬到1.00：完全放气的球皮厚而不透，真实气球未充气时几乎看不透（需求方2026-09-16）。
+         // 两端渐变（决策150）：连接线把沿弧长的归一化参数写进uv.x，其余路径colorB与color相同、mix恒等
+@@ -475,7 +477,10 @@ final class BalloonRenderer {
+         // 体积感由**不透明度**做，而不是把边缘的RGB调暗：
+         // 调暗会让颜色发灰发脏（需求方2026-09-16「整体显得气球脏脏的」），而且与需求4.2.3.1的说法正好一致——
+         // 靠近轮廓的球皮质量更集中，那里应当更不透明，中间更透。
+-        float alpha = baseAlpha * mix(u.material.y, u.material.z, centerness);
++        // 仅补足中心比边缘更透的材质；中心本就更不透明的材质及共用的窗口辉光保持原样。
++        // λ>=3时仍使用原中心倍率，低拉伸时向已有边缘倍率平滑恢复。
++        float centerOpacity = u.material.z + max(u.material.y - u.material.z, 0.0) * (1.0 - stretch);
++        float alpha = baseAlpha * mix(u.material.y, centerOpacity, centerness);
+         // 用户指定的透明度只作用于气球中间部分，轮廓边缘保持不透明（需求4.1.4.2）
+         alpha *= mix(1.0, u.material.w, centerness);
+         alpha = clamp(alpha, 0.0, 1.0);
+@@ -528,7 +533,6 @@ final class BalloonRenderer {
+         // 只是不再决定高光的位置。
+         out.lightDir = normalize(float3(u.extra.y, u.extra.z, 0.63));
+         // 高光强度随材质与**拉伸程度**走：未拉伸的乳胶厚而哑，反光本来就弱（需求方2026-09-16）。
+-        float stretch = smoothstep(1.35, 3.0, max(v.lambda, 1.0));
+         out.specular = u.extra.x * stretch;
+         out.specExpN = u.surfaceA.x;
+         out.specGainN = u.surfaceA.y;

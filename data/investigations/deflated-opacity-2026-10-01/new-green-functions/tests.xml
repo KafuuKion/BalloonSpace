@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<testsuites>
+<testsuite name="TestResults" errors="0" tests="28" failures="0" time="3.132355377">
+<testcase classname="BalloonSpaceTests.MaterialTests" name="testCloudTintsSpreadTheHueButStayInFamily" time="0.14221625">
+</testcase>
+<testcase classname="BalloonSpaceTests.MaterialTests" name="testColorPresetDecodesWithoutThePatternKeyAndNeedsNoMigration" time="0.144827417">
+</testcase>
+<testcase classname="BalloonSpaceTests.ConnectionBandTests" name="testVertexCount" time="0.145710042">
+</testcase>
+<testcase classname="BalloonSpaceTests.MaterialTests" name="testAgateTintsShareTheHue" time="0.145715208">
+</testcase>
+<testcase classname="BalloonSpaceTests.ConnectionBandTests" name="testGradientParameterFollowsArcLength" time="0.145761458">
+</testcase>
+<testcase classname="BalloonSpaceTests.ConnectionBandTests" name="testBandIsCentredWithMitreCorner" time="0.145771042">
+</testcase>
+<testcase classname="BalloonSpaceTests.MaterialTests" name="testAgateAndCloudAreDistinctKinds" time="0.145718667">
+</testcase>
+<testcase classname="BalloonSpaceTests.ConnectionBandTests" name="testAlphaScaleIsApplied" time="0.145783666">
+</testcase>
+<testcase classname="BalloonSpaceTests.MaterialTests" name="testBalloonColorDecodesWithoutThePatternKey" time="0.14567075">
+</testcase>
+<testcase classname="BalloonSpaceTests.MaterialTests" name="testEveryKindIsSelectable" time="0.096979375">
+</testcase>
+<testcase classname="BalloonSpaceTests.MaterialTests" name="testCrystalIsUnchanged" time="0.099902542">
+</testcase>
+<testcase classname="BalloonSpaceTests.MaterialTests" name="testOpaqueMaterialsFlattenTheEdgeToCentreGap" time="0.107199166">
+</testcase>
+<testcase classname="BalloonSpaceTests.MaterialTests" name="testPatternAndMaterialAreOrthogonal" time="0.107186375">
+</testcase>
+<testcase classname="BalloonSpaceTests.MaterialTests" name="testNoPatternMeansNoPattern" time="0.107211">
+</testcase>
+<testcase classname="BalloonSpaceTests.MaterialTests" name="testLegacyParametersStillReturnOpacityOnly" time="0.107234959">
+</testcase>
+<testcase classname="BalloonSpaceTests.MaterialTests" name="testMatteDimsAndWidensTogetherButKeepsRimLight" time="0.107206">
+</testcase>
+<testcase classname="BalloonSpaceTests.MaterialTests" name="testMetalIsTheTightestAndBrightest" time="0.107226667">
+</testcase>
+<testcase classname="BalloonSpaceTests.MaterialTests" name="testInkCoefficientDefaults" time="0.107261584">
+</testcase>
+<testcase classname="BalloonSpaceTests.MaterialTests" name="testPatternCIsFilledEvenWithoutAPattern" time="0.079278792">
+</testcase>
+<testcase classname="BalloonSpaceTests.MaterialTests" name="testPearlLeadsWithTheWideLobeAndOnlyAWhisperOfIridescence" time="0.081133">
+</testcase>
+<testcase classname="BalloonSpaceTests.SelectionOutlineTests" name="testGlowSitsOutsideTheSolidBandAndFadesOutward" time="0.094725542">
+</testcase>
+<testcase classname="BalloonSpaceTests.MaterialTests" name="testSeedIsPerBalloonAndDeterministic" time="0.09475475">
+</testcase>
+<testcase classname="BalloonSpaceTests.MaterialTests" name="testPresetCarriesBothAxesToTheWorld" time="0.094760125">
+</testcase>
+<testcase classname="BalloonSpaceTests.SelectionOutlineTests" name="testAlphaIsUsedVerbatim" time="0.09475425">
+</testcase>
+<testcase classname="BalloonSpaceTests.MaterialTests" name="testUserAlphaPassesThroughUntouched" time="0.094765916">
+</testcase>
+<testcase classname="BalloonSpaceTests.SelectionOutlineTests" name="testInnerBandIsWiderThanOuterButTotalStaysUnderTheOldStroke" time="0.09473975">
+</testcase>
+<testcase classname="BalloonSpaceTests.SelectionOutlineTests" name="testBothBandsCoverEveryActualLoop" time="0.09476625">
+</testcase>
+<testcase classname="BalloonSpaceTests.SelectionOutlineTests" name="testInnerGoesInwardAndOuterGoesOutward" time="0.054094834">
+</testcase>
+</testsuite>
+</testsuites>

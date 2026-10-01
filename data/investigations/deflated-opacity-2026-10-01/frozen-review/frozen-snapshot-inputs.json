@@ -1,0 +1,9 @@
+{
+  "data/investigations/deflated-render-smoothing/baseline/bunny-runtime-snapshot.json": "d45a9564e31359093d87f0f9077fa52d9734491343da58dbc773a186819357d1",
+  "data/investigations/deflated-render-smoothing/baseline/donut-runtime-snapshot.json": "33734c4cd0e0462a9f46197b246428f45f97ca1116902b914d13684a49ae7331",
+  "data/investigations/deflated-render-smoothing/baseline/heart-runtime-snapshot.json": "e5d4b1e6de970edba87bf004f3022eb84243fa4454655754afba52efcfbfbcc0",
+  "data/investigations/deflated-render-smoothing/baseline/notes-runtime-snapshot.json": "b177932ebcdf8324ec19b1f29788b8b3145dc368afe80083f386551464bd6986",
+  "data/investigations/deflated-render-smoothing/baseline/rabbit-cookie-runtime-snapshot.json": "957e774faaad62557aeab8e67ac477687e50d2b2401e8b4504d34c4c0a3f5156",
+  "data/investigations/deflated-render-smoothing/baseline/round-runtime-snapshot.json": "52802dee52b0513b7d0bf7ce3917de324a233b138ea0d8287dcdc47dc5aff22c",
+  "data/investigations/deflated-render-smoothing/baseline/treble-runtime-snapshot.json": "93a62f3a04522003b580591d39301eeabe38eeb0b00742f52312c2fc326e4c87"
+}

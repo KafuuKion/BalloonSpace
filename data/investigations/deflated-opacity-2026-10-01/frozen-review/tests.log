@@ -1,0 +1,39 @@
+[0/1] Planning build
+Test Suite 'Selected tests' started at 2026-10-01 17:42:27.837.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-10-01 17:42:27.838.
+Test Suite 'DeflatedRenderSmoothingInvestigationTests' started at 2026-10-01 17:42:27.838.
+Test Case '-[BalloonSpaceTests.DeflatedRenderSmoothingInvestigationTests testFrozenSnapshotsAfterSmoothing]' started.
+2026-10-01 17:42:27.965 xctest[40135:9744457] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数144，细分级2）
+2026-10-01 17:42:27.967 xctest[40135:9744457] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-10-01 17:42:27.967 xctest[40135:9744457] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-10-01 17:42:27.968 xctest[40135:9744457] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-10-01 17:42:27.968 xctest[40135:9744457] BalloonRenderMesh: 9个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-10-01 17:42:27.968 xctest[40135:9744457] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-10-01 17:42:27.969 xctest[40135:9744457] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数144，细分级2）
+2026-10-01 17:42:27.970 xctest[40135:9744457] BalloonRenderMesh: 9个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-10-01 17:42:28.046 xctest[40135:9744457] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-10-01 17:42:28.101 xctest[40135:9744457] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-10-01 17:42:28.155 xctest[40135:9744457] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-10-01 17:42:28.207 xctest[40135:9744457] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数144，细分级2）
+2026-10-01 17:42:28.260 xctest[40135:9744457] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-10-01 17:42:28.337 xctest[40135:9744457] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数144，细分级2）
+Test Case '-[BalloonSpaceTests.DeflatedRenderSmoothingInvestigationTests testFrozenSnapshotsAfterSmoothing]' passed (0.588 seconds).
+Test Suite 'DeflatedRenderSmoothingInvestigationTests' passed at 2026-10-01 17:42:28.427.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.588 (0.589) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-10-01 17:42:28.427.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.588 (0.589) seconds
+Test Suite 'Selected tests' passed at 2026-10-01 17:42:28.427.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.588 (0.590) seconds
+shape	physical_alternation	before_alternation	after_alternation	final_outline_alternation	before_mean_turn_deg	after_mean_turn_deg	physical_area_m2	after_area_m2	after_area_error	before_flipped_triangles	after_flipped_triangles	before_edge_mean_px	after_edge_mean_px	before_edge_cv	after_edge_cv
+bunny	0.354167	0.104167	0.145833	0.072917	12.209656	11.209728	0.004520273	0.004520269	0.000001	0	0	1.693291	1.670488	0.320118	0.320925
+rabbit-cookie	0.208333	0.166667	0.145833	0.085938	13.878595	12.658563	0.004183002	0.004182991	0.000003	0	0	1.677048	1.696395	0.362161	0.361541
+heart	0.145833	0.104167	0.104167	0.046875	10.518179	10.013260	0.003964990	0.003965080	0.000023	0	0	1.656007	1.684615	0.315739	0.333255
+round	0.437500	0.291667	0.083333	0.028646	8.797488	8.213410	0.003984332	0.003984511	0.000045	0	0	1.662535	1.632466	0.336165	0.340405
+donut	0.069444	0.041667	0.041667	0.019097	7.562862	7.440665	0.004377306	0.004377365	0.000014	0	0	1.684754	1.674849	0.343792	0.359884
+notes	0.208333	0.125000	0.083333	0.054688	15.688786	13.824927	0.003904939	0.003904954	0.000004	4	4	1.683798	1.671662	0.309982	0.326734
+treble	0.680556	0.569444	0.166667	0.093750	40.234926	14.800119	0.004098892	0.004099071	0.000044	36	11	1.671353	1.669590	0.360523	0.351989
+
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

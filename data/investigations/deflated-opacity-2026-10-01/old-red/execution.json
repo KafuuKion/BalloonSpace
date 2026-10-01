@@ -1,0 +1,53 @@
+{
+  "started_at": "2026-10-01T09:29:51.526498+00:00",
+  "head": "0938f27bf1792b1639997232e9c3441877151691",
+  "status": "failed",
+  "source_sha256": "47a69c1e4de0a6783d8116d20338d082a9ab80b6ffe6c99740543e73ea8aba44",
+  "runner_sha256": "5224659d2bf0a8fb7efea900a9e35e55cb53256625e738ea372df8c827fb79d5",
+  "build_workers": 4,
+  "test_workers": 1,
+  "app_started": false,
+  "physics_or_performance_tests": false,
+  "filter": "(^|\\.)DeflatedOpacityTests/",
+  "stages": [
+    {
+      "name": "build",
+      "command": [
+        "swift",
+        "build",
+        "--disable-sandbox",
+        "-c",
+        "release",
+        "--build-tests",
+        "--jobs",
+        "4",
+        "-Xswiftc",
+        "-enable-testing"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 126.68522758300242
+    },
+    {
+      "name": "tests",
+      "command": [
+        "swift",
+        "test",
+        "--disable-sandbox",
+        "-c",
+        "release",
+        "--skip-build",
+        "-Xswiftc",
+        "-enable-testing",
+        "--filter",
+        "(^|\\.)DeflatedOpacityTests/",
+        "--xunit-output",
+        "~/Documents/Dev/BalloonSpace/data/investigations/deflated-opacity-2026-10-01/old-red/tests.xml"
+      ],
+      "exit_code": 1,
+      "elapsed_seconds": 3.650766624996322
+    }
+  ],
+  "failure": "[Errno 2] No such file or directory: '~/Documents/Dev/BalloonSpace/data/investigations/deflated-opacity-2026-10-01/old-red/tests.xml'",
+  "finished_at": "2026-10-01T09:32:01.986690+00:00",
+  "inputs_unchanged": true
+}
