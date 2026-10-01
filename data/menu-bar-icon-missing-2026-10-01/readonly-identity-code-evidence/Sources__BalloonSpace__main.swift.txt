@@ -1,0 +1,13 @@
+Sources/BalloonSpace/main.swift:1-12
+1: import AppKit
+2: import Darwin
+3: 
+4: // Keep each sparse solve deterministic and avoid nested library parallelism.
+5: // Independent contact islands have their own bounded worker lanes in 2.1.
+6: setenv("VECLIB_MAXIMUM_THREADS", "1", 1)
+7: 
+8: let application = NSApplication.shared
+9: let delegate = AppDelegate()
+10: application.delegate = delegate
+11: application.setActivationPolicy(.regular)
+12: application.run()

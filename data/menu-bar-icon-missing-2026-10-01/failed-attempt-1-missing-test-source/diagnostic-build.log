@@ -1,0 +1,1 @@
+error: 'diagnostic-source': Source files for target BalloonCoreTests should be located under 'Tests/BalloonCoreTests', or a custom sources path can be set with the 'path' property in Package.swift

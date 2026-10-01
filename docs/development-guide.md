@@ -45,7 +45,7 @@
 ### 2.3 源代码管理
 
 - 本地Git仓库，默认分支`main`。按阶段或按可验证的完整改动提交，提交说明用中文一句话说明「做了什么、验证了什么」。
-- 不push到任何远端，除非需求方明确要求。
+- 不push到任何远端，除非需求方明确要求。2026-10-01需求方已授权在达到可验证的里程碑后自主private push；首次建库与推送仍由需求方执行。后续先核对项目remote及private可见性，记录推送commit和里程碑，不向public repo推送或改可见性。
 - 生成产物（`build/`、`.build/`、`__pycache__/`）不入库，`.gitignore`已配置。
 - 在不允许删除文件的沙箱里运行git（Cowork类环境）：提交能成功，但会留下`.git/index.lock`、`.git/HEAD.lock`与`.git/objects/*/tmp_obj_*`无法清理。处理办法：把它们`mv`到`.git/__stale/`，提交后用`git status`确认工作区干净，并在状态文件里提醒需求方在本机删除`.git/__stale/`。
 
@@ -62,9 +62,12 @@
 
 - 正式包的文件名带版本号：`build/BalloonSpace-<CFBundleShortVersionString>.app`。每出一个新版本就是一个新目录，**旧版本原地留着供需求方对比，不再被覆盖**。
 - 版本号只在`packaging/Info.plist`改一处（`CFBundleShortVersionString`与`CFBundleVersion`），`scripts/build_app.sh`与`scripts/run_app.sh`都从那里读，不要在别处硬写包名。
+- 2026-10-01内部构建号修正：同一`CFBundleIdentifier`的`CFBundleVersion`跨1.x/2.x及营销版本持续递增，不再从1重计。当前1.2.2为16，下一2.1.0候选为17。公开版本号仍独立维护；此决定依据本机NSWorkspace实际把同标识默认应用选成旧1.2.2，避免后续新包继续排在旧构建后，不能由此宣称菜单栏图标根因已确定。
 - dev变体仍是`build/BalloonSpaceDev.app`，不带版本号：它是离屏出图与跑基准用的一次性包，留历史没有意义。
 - 「先请正在运行的实例退出」那道检查只针对**本次要覆盖的那一个**包。版本化之后需求方同时开着几个版本对比是正常的，出新包不该打断别的版本。
 - 出包后在`PROJECT_STATUS.md`记下版本、build号与`Contents/Resources/BuildInfo.txt`里的`revision`，口径与历次release一致。
+
+- build目录内容约定（需求方2026-10-01）：只保留可交付构建产物，例如版本化App包。测试日志、测量结果、用户存档备份、脚本及源码打包暂存放对应data调查目录；编译中间缓存使用独立`.build-*`目录。包含私有状态或编译缓存的`local-runtime/`、`local-builds/`应排除Git及源码交付。清理只移动到正确目录或`__deprecated/`，不删除历史结果；移动冻结证据时留路径映射，不改原日志和执行SHA。
 
 ### 2.6 版本线命名（需求方2026-09-21定案）
 

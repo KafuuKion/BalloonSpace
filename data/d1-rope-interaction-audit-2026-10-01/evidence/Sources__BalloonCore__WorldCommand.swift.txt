@@ -1,0 +1,17 @@
+Original path: Sources/BalloonCore/WorldCommand.swift
+
+Lines 132-145
+132:     case grabMove(worldPoint: Vector2)
+133:     case grabEnd
+134:     case dragBegin(id: BalloonID, worldPoint: Vector2)
+135:     case dragMove(worldPoint: Vector2)
+136:     case dragEnd
+137:     case pin(id: BalloonID, worldPoint: Vector2)
+138:     case unpin(id: BalloonID)
+139:     case connect(idA: BalloonID, idB: BalloonID)
+140:     case connectToWindow(id: BalloonID, windowID: Int, localPoint: Vector2)
+141:     /// Exact fixed edge and normalized position; the legacy click command retains its offset behavior.
+142:     case connectToWindowEdge(id: BalloonID, windowID: Int, anchor: WindowEdgeAnchor)
+143:     case bindForever(ids: [BalloonID])
+144:     /// 解除连接（IF-4）：一次给一批气球，`kinds`筛选要解除的连接种类。
+145:     case disconnect(ids: [BalloonID], kinds: ConnectionKinds)

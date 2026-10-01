@@ -1,0 +1,34 @@
+Sources/BalloonSpace/IPCServer.swift:10-42
+10:     struct Request: Decodable {
+11:         var command: String
+12:         var args: [String: IPCValue]?
+13:     }
+14: 
+15:     /// 处理一条命令，返回结果字典。抛错时转成`{"ok":false}`。
+16:     var handle: ((String, [String: IPCValue]) throws -> [String: IPCValue])?
+17: 
+18:     private var listenFD: Int32 = -1
+19:     private var source: DispatchSourceRead?
+20:     private let queue = DispatchQueue(label: "dev.kion.balloonspace.ipc")
+21:     private(set) var socketURL: URL
+22: 
+23:     init(directory: URL? = nil) {
+24:         let base = directory ?? FileManager.default
+25:             .urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+26:             .appendingPathComponent("BalloonSpace", isDirectory: true)
+27:         try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+28:         socketURL = base.appendingPathComponent("control.sock")
+29:     }
+30: 
+31:     /// 默认套接字路径，`balloonctl`也用这个。
+32:     static var defaultSocketPath: String {
+33:         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+34:             .appendingPathComponent("BalloonSpace", isDirectory: true)
+35:         return base.appendingPathComponent("control.sock").path
+36:     }
+37: 
+38:     func start() {
+39:         // 旧套接字文件（上次非正常退出留下的）先删掉，否则bind会返回EADDRINUSE
+40:         try? FileManager.default.removeItem(at: socketURL)
+41:         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+42:         guard fd >= 0 else { NSLog("BalloonSpace: IPC套接字创建失败"); return }

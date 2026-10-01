@@ -464,6 +464,9 @@ public final class PhysicsWorld {
             bindForever(ids)
         case let .disconnect(ids, kinds):
             disconnect(ids: ids, kinds: kinds)
+        case let .disconnectConnection(id):
+            rubberBands.removeAll { $0.id == id }
+            pruneChains()
         case let .setLayer(ids, layer, sticky):
             // 用户的显式摆放（IF-6，决策165）：不进退避状态机，所以它会一直留在那一层。
             // 顺手把残留的退避状态清掉，否则下一帧退避的返回判据可能把它拽回普通层。
@@ -3131,14 +3134,14 @@ public final class PhysicsWorld {
                 let pb = SoftAnchor.knotMidpoint(balloon: bb.body).position(in: bb.body)
                 conns.append(ConnectionSnapshot(kind: .rubberBandBalloon, balloonA: band.balloonA, balloonB: idB, windowID: nil,
                                                 endpointA: SIMD2(Float(pa.x), Float(pa.y)), endpointB: SIMD2(Float(pb.x), Float(pb.y)),
-                                                isActive: true, points: ropePoints(band)))
+                                                isActive: true, points: ropePoints(band), id: band.id))
             case let .window(wid, offset):
                 let w = lastObstacles.windows.first { $0.id == wid }
                 let pb = w.flatMap { windowBandPoint(band, frame: $0.frame, offset: offset) } ?? pa
                 conns.append(ConnectionSnapshot(kind: .rubberBandWindow, balloonA: band.balloonA, balloonB: nil, windowID: wid,
                                                 endpointA: SIMD2(Float(pa.x), Float(pa.y)), endpointB: SIMD2(Float(pb.x), Float(pb.y)),
                                                 isActive: w != nil, points: w != nil ? ropePoints(band) : [],
-                                                windowEdgeAnchor: band.windowEdgeAnchor))
+                                                windowEdgeAnchor: band.windowEdgeAnchor, id: band.id))
             }
         }
         let byID: [BalloonID: SoftBalloon] = Dictionary(uniqueKeysWithValues: balloons.map { ($0.id, $0.body) })

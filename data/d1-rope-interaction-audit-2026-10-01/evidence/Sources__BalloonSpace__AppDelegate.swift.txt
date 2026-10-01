@@ -1,0 +1,44 @@
+Original path: Sources/BalloonSpace/AppDelegate.swift
+
+Lines 757-781
+757: 
+758:     private func configureWorld2Backend(assets: [BalloonMeshAsset],
+759:                                         startupArchive: WorldPersistence.SavedWorld?) {
+760:         nextSpawnGas = GasSpecies(rawValue: startupArchive?.nextGasSpeciesID ?? "air") ?? .air
+761:         let arguments = CommandLine.arguments
+762:         let legacyRequested = arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument)
+763:         let authorityRequested = !legacyRequested
+764:         world2AuthorityRequested = authorityRequested
+765:         guard authorityRequested || arguments.contains(World2BackendCandidate.launchArgument) else {
+766:             world2BackendCandidate = nil
+767:             world2ConfiguredIslandParallelism = nil
+768:             world2ConfiguredCohortAssemblyParallelism = nil
+769:             world2ConfiguredSparseBaseValuesBuffered = nil
+770:             world2AuthoritativeActive = false
+771:             world2StartupConnectionsInArchive = false
+772:             world2FailureReason = nil
+773:             return
+774:         }
+775:         let explicitTuning = World2BackendCandidate.experimentalConnectionTuning(arguments: arguments)
+776:         let connectionTuning = explicitTuning ?? (legacyRequested ? nil : World2BackendCandidate.defaultConnectionTuning)
+777:         let automaticSeedDeferralEnabled = World2BackendCandidate.experimentalSeedDeferralEnabled(arguments: arguments)
+778:         let canRestore = (startupArchive?.connections.isEmpty ?? true) || connectionTuning != nil
+779:         let initialArchive = authorityRequested && canRestore && !settingsStore.settings.resetCountOnLaunch
+780:             ? startupArchive : nil
+781:         world2StartupConnectionsInArchive = connectionTuning != nil
+
+Lines 878-891
+878:         router.openContextMenu = { [weak self] id, selection, point, done in
+879:             guard let self else { done(); return }
+880:             self.contextMenu.show(for: id, selection: selection, at: point, onClose: done)
+881:         }
+882:         contextMenu.send = { [weak self] commands in self?.enqueue(commands) }
+883:         contextMenu.snapshot = router.snapshot
+884:         // 「仅移动一次」的置灰判据要最新的窗口表（需求方2026-09-18定案）。
+885:         // 与`snapshot`同一把锁；这里单独一个闭包而不是把两者合成一个，是因为菜单在同一次构建里
+886:         // 只读一次窗口表，`ContextMenuController`自己会把结果算好再传给`MenuStructure`。
+887:         contextMenu.windows = { [weak self] in
+888:             guard let self else { return [] }
+889:             self.lock.lock(); defer { self.lock.unlock() }
+890:             return self.latestObstacles.windows
+891:         }

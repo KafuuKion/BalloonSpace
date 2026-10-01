@@ -1,0 +1,69 @@
+{
+  "recorded_at_utc": "2026-10-01T01:57:35.936088+00:00",
+  "reason": "Keep build limited to deliverable build products; process evidence belongs in data",
+  "method": "same-filesystem directory rename; every contained file retains device/inode/mode/size/mtime and symlink target",
+  "moves": [
+    {
+      "old": "build/harness-adaptation-patch-preflight",
+      "new": "data/investigations/release-contract-g0-g3-math-red-2026-10-01/local-builds/harness-adaptation-patch-preflight",
+      "files": 337,
+      "bytes": 182432233,
+      "all_file_identity_and_metadata_unchanged": true
+    },
+    {
+      "old": "build/native-energy-functional-2026-10-01",
+      "new": "data/d1-d2-product-regression-2026-10-01/native-energy/local-runtime",
+      "files": 14,
+      "bytes": 104782,
+      "all_file_identity_and_metadata_unchanged": true
+    },
+    {
+      "old": "build/red-current-2026-10-01-adapted-base",
+      "new": "data/investigations/release-contract-g0-g3-math-red-2026-10-01/local-builds/red-current-2026-10-01-adapted-base",
+      "files": 93,
+      "bytes": 77066896,
+      "all_file_identity_and_metadata_unchanged": true
+    },
+    {
+      "old": "build/red-current-2026-10-01-full-adapted",
+      "new": "data/investigations/release-contract-g0-g3-math-red-2026-10-01/local-builds/red-current-2026-10-01-full-adapted",
+      "files": 2980,
+      "bytes": 3178979906,
+      "all_file_identity_and_metadata_unchanged": true
+    },
+    {
+      "old": "build/red-current-2026-10-01-pilot",
+      "new": "data/investigations/release-contract-g0-g3-math-red-2026-10-01/local-builds/red-current-2026-10-01-pilot",
+      "files": 77,
+      "bytes": 63074866,
+      "all_file_identity_and_metadata_unchanged": true
+    },
+    {
+      "old": "build/red-current-2026-10-01-pilot-compat",
+      "new": "data/investigations/release-contract-g0-g3-math-red-2026-10-01/local-builds/red-current-2026-10-01-pilot-compat",
+      "files": 335,
+      "bytes": 347282963,
+      "all_file_identity_and_metadata_unchanged": true
+    }
+  ],
+  "no_app_bundles_changed": true,
+  "remaining_visible_build_entries": [
+    "BalloonSpace-1.2.1.app",
+    "BalloonSpace-1.2.2.app",
+    "BalloonSpace-2.0.0-build1.app",
+    "BalloonSpace-2.0.0-build2.app",
+    "BalloonSpace-2.0.0-build3.app",
+    "BalloonSpace-2.0.0-build4.app",
+    "BalloonSpace-2.0.0-build5.app",
+    "BalloonSpace-2.0.0.app",
+    "BalloonSpace-2.1.0-build1.app",
+    "BalloonSpace-2.1.0-build2.app",
+    "BalloonSpace-2.1.0-build3.app",
+    "BalloonSpace-2.1.0-build4.app",
+    "BalloonSpace-2.1.0-build5.app",
+    "BalloonSpace-2.1.0.app",
+    "BalloonSpaceDev.app"
+  ],
+  "original_execution_script_paths_retained_as_historical_evidence": true,
+  "local_evidence_ignored_by_git_and_source_export": true
+}

@@ -1,0 +1,193 @@
+{
+  "captured_at_utc": "2026-10-01T01:40:27.066619+00:00",
+  "head": "859bb58f965f0530d722a805c1bdc365942a095f",
+  "basis": "current working-tree source, including root-owned uncommitted D1/D2 changes; not a packaged-binary audit",
+  "ranges": {
+    "docs/handoff/release-priorities-2026-09-19.md": [
+      [
+        15,
+        31
+      ]
+    ],
+    "Sources/BalloonCore/Attachments.swift": [
+      [
+        185,
+        289
+      ]
+    ],
+    "Sources/BalloonCore/PhysicsWorld.swift": [
+      [
+        587,
+        655
+      ],
+      [
+        2012,
+        2047
+      ]
+    ],
+    "Sources/BalloonCore/WorldSnapshot.swift": [
+      [
+        242,
+        275
+      ]
+    ],
+    "Sources/BalloonCore/WorldCommand.swift": [
+      [
+        132,
+        145
+      ]
+    ],
+    "Sources/BalloonWorld2/WorldProductReadings.swift": [
+      [
+        12,
+        56
+      ]
+    ],
+    "Sources/BalloonWorld2/World2FixedScene.swift": [
+      [
+        575,
+        621
+      ],
+      [
+        996,
+        1019
+      ],
+      [
+        1288,
+        1331
+      ],
+      [
+        1589,
+        1610
+      ]
+    ],
+    "Sources/BalloonWorld2/World.swift": [
+      [
+        881,
+        917
+      ],
+      [
+        1181,
+        1222
+      ],
+      [
+        3910,
+        3923
+      ],
+      [
+        10209,
+        10227
+      ],
+      [
+        10278,
+        10302
+      ],
+      [
+        10393,
+        10421
+      ],
+      [
+        10603,
+        10643
+      ],
+      [
+        10666,
+        10676
+      ],
+      [
+        10760,
+        10786
+      ]
+    ],
+    "Sources/BalloonSpace/InputRouter.swift": [
+      [
+        20,
+        30
+      ],
+      [
+        103,
+        138
+      ],
+      [
+        178,
+        205
+      ],
+      [
+        259,
+        308
+      ]
+    ],
+    "Sources/BalloonSpace/LayerManager.swift": [
+      [
+        191,
+        196
+      ],
+      [
+        404,
+        441
+      ],
+      [
+        582,
+        602
+      ]
+    ],
+    "Sources/BalloonSpace/ContextMenuController.swift": [
+      [
+        65,
+        119
+      ]
+    ],
+    "Sources/BalloonSpace/BalloonRenderer.swift": [
+      [
+        1813,
+        1843
+      ]
+    ],
+    "Sources/BalloonSpace/AppDelegate.swift": [
+      [
+        757,
+        781
+      ],
+      [
+        878,
+        891
+      ]
+    ],
+    "Sources/BalloonSpace/World2BackendCandidate.swift": [
+      [
+        25,
+        31
+      ]
+    ],
+    "Tests/BalloonCoreTests/AttachmentTests.swift": [
+      [
+        119,
+        172
+      ],
+      [
+        174,
+        205
+      ]
+    ],
+    "Tests/BalloonSpaceTests/ConnectionBandTests.swift": [
+      [
+        7,
+        60
+      ]
+    ],
+    "Tests/BalloonSpaceTests/World2BackendCandidateTests.swift": [
+      [
+        647,
+        655
+      ]
+    ],
+    "docs/handoff/v2-world-phase3-design-2026-09-23.md": [
+      [
+        503,
+        523
+      ]
+    ]
+  },
+  "historical_commit": "9311e6a",
+  "executed": "read-only source/document capture only; no Swift tests, app launch or performance measurement"
+}

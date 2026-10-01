@@ -1,0 +1,20 @@
+{
+  "status": "functional-candidate-packaged-and-structurally-verified",
+  "started_at": "2026-10-01T01:40:28.509117+00:00",
+  "head": "859bb58f965f0530d722a805c1bdc365942a095f",
+  "runner_sha256": "96a70d624390898d594d81ce2ce546e12ec0679791c40b7050032b53c43d3764",
+  "build_jobs": 4,
+  "tests_completed_before_build": true,
+  "performance_tasks": false,
+  "app_started": false,
+  "build_exit_code": 0,
+  "build_wall_seconds": 240.64283520799654,
+  "build_log_sha256": "503c51fa7dc9d3705c5c178216b31d6ae03b530d67ef6a4a09b86266068295e5",
+  "verification_exit_code": 0,
+  "checks_passed": 16,
+  "app_executable_sha256": "384f8c9ec5eb880ba80c88e26e5f0b1352ae6c91f8d33e62cfc1b6e8d8f20347",
+  "formal_release": false,
+  "native_functional_acceptance": false,
+  "finished_at": "2026-10-01T01:44:29.670393+00:00",
+  "inputs_unchanged": true
+}

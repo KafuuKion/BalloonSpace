@@ -1,0 +1,61 @@
+# 单条连接右键断开候选静态审查
+
+审查日期：2026-10-01。范围为候选清单中的16个Source/Test路径、单条绳交互测试及未应用的AppDelegate接线patch。没有编译、运行测试或启动App。以下结论是静态代码审查，不是功能通过证明。
+
+## 结论
+
+在已检查的代码中，没有发现可直接确认的单条绳删除错误。候选把连接ID作为真实band ID传递，删除命令只删除精确ID；World2路径保留其他连接、共享气嘴和固定状态，并按连接势能差记录删除能量。命中使用实际绘制折线，验证显示器裁剪、遮挡与Dock保护。菜单和排队命令保留创建时的实际World2FixedScene引用，物理执行前按当前真实场景引用过滤，因此存档恢复后即使ID数值复用，旧命令也不会删新场景中的连接。
+
+关键限制是完整AppDelegate接线尚未应用。候选patch把快照与scene引用在同一把App锁下读取、入队、排空并在物理线程按实际scene过滤；这段代码还没有由本轮测试编译或执行。现有测试分别验证纯命中/菜单/队列/真实场景恢复环节，不能证明最终AppDelegate线程接线、AppKit弹菜单及原生点击穿透已在运行中的应用成立。
+
+## 重点核对
+
+快照和scope原子读取：`ConnectionInteractionState`承载二者，`LayerManager.scopedConnection(at:)`和`ContextMenuController.buildConnection(for:scope:)`在生产闭包存在时使用同一个读取结果。未应用patch为InputRouter和ContextMenuController注入同一闭包，该闭包在`AppDelegate.lock`内读取`latestSnapshot`与`latestConnectionScope`。菜单启用和点击时再次核对scope对象身份、连接ID、类型、端点、窗口ID与active状态。独立读`controller.snapshot`及`controller.connectionScope`的测试仍是兼容回退路径；专门的原子读取测试将这两个回退闭包设为nil并验证不被调用。
+
+真实场景ID复用：`World2BackendCandidate.connectionScope`返回实际`World2FixedScene`引用。真实存档恢复测试确认恢复后的连接仍沿用存档中的连接ID，并且旧scene创建的菜单对恢复scene禁用。排队竞态测试进一步在点击后排空队列，再用真实保存档创建新scene，确认ID相同但对象不同，按新scene过滤后旧命令为空，执行后两条绳都保留。随后当前scene的新菜单只删除一条真实连接。测试覆盖的是实际World2 scene和保存恢复，不是AppDelegate发布线程本身。
+
+物理执行过滤：未应用patch在App锁内排空scoped队列，并从物理线程实际持有的candidate或legacy world取得执行scope；在调用`candidate.step`前，仅保留scope对象完全相同的命令。队列只接受`.disconnectConnection`，不会让普通批量断开混入专用路径。恢复、scene清空、backend替换和release路径在patch中清空或撤销发布scope。纯队列测试覆盖混合owner、排空后再过滤及release清队列；真实存档恢复测试覆盖ID复用。仍需在AppDelegate patch应用后进行编译和对应功能回归，才能验证锁边界、生产调用点及scope发布点没有接线遗漏。
+
+窗口遮挡和Dock：`LayerManager.visibleConnectionHit`先拒绝Dock已选取栏体与当前边缘触发区，再检查可见气球优先级、绳源层级/显示器表面及每段最近命中点是否仍在可见表面。behind层只在普通层窗口覆盖命中点时被遮挡；这与behind窗口应在普通窗口后方的层级规则一致。测试覆盖气球遮绳、behind被普通窗口挡住、来源显示器裁剪、Dock栏体及触发边缘。它们验证纯几何/路由判据返回不命中；测试名中的「保留原生点击」没有实际驱动macOS原生窗口事件，故不能据此证明点击已透传到桌面窗口或Dock。
+
+右键手势：InputRouter在按下时捕获绳快照及scope，不发balloon grab或selection命令；超过5点时转为既有marquee并清除绳/scope，松开时才打开连接菜单。球命中优先于绳命中，气球右键仍使用原菜单，绳右拖仍走框选。测试直接检查这些状态和命令回调。尚无运行中的AppKit UI验收。
+
+## 测试清单：共20项
+
+`ConnectionHitTests`（6项）
+
+1. `testBentRopeHitsTheDrawnPolylineAndNotItsUndrawnChord`
+2. `testRepeatedPointsAndEndpointsHaveFiniteDistance`
+3. `testInactiveAndNonfinitePathsCannotHit`
+4. `testOccludedNearestGeometryCannotBeCapturedThroughToleranceOutsideAWindow`
+5. `testExactDisconnectCommandCodableRoundTrip`
+6. `testLegacyExactDisconnectPreservesOtherRopesSharedNozzleAndPin`
+
+`SingleConnectionDisconnectTests`（2项）
+
+7. `testRealSceneCommandRemovesOneDuplicateAndPreservesIDsAcrossBodyCompaction`
+8. `testExactDeletionRecordsReleasedEnergyAndDoesNotMutateACopiedWorld`
+
+`SingleConnectionInteractionTests`（9项）
+
+9. `testVisiblePolylineHitUsesDrawOrderAndScreenPointTolerance`
+10. `testOldIDLessInactiveAndFullyTransparentConnectionsAreNotInteractive`
+11. `testBalloonPriorityAndBehindWindowOcclusionLeaveNativeClicksAvailable`
+12. `testRopeIsClippedToSourceDisplayAndCannotCaptureDockOrTriggerEdge`
+13. `testRightRopeGestureCapturesPressObjectAndScopeWithoutWorldGrabOrSelection`
+14. `testBalloonRightClickWinsAndRopeRightDragStillUsesMarquee`
+15. `testConnectionMenuDeletesCapturedIDAndRejectsMissingOrRebuiltScope`
+16. `testActualBackendArchiveRestoreScopeAndMenuCommandDeleteExactlyOneCurrentRope`
+17. `testScopedMenuCommandCannotDeleteReusedIDAfterClickAndBeforeExecution`
+
+`ScopedConnectionCommandQueueTests`（3项）
+
+18. `testOnlySingleDisconnectCommandsEnterQueueAndDrainConsumesBatch`
+19. `testExecutionFiltersEachRetainedOwnerEvenAfterBatchWasDrained`
+20. `testReleaseClearsPendingScopedCommands`
+
+清单按测试文件中的类和方法定义核对；没有将SwiftPM进度数字作为实际执行数。本次没有运行任何测试，因此以上20项均为候选测试项，不记为通过。
+
+## 后续验证边界
+
+先应用并审阅`implementation/appdelegate-scoped-unapplied.patch`与AppDelegate其他并行改动的合并结果，再编译并运行这4个测试类及已有InputRouter、ContextMenu、ClickThroughLayer、World2BackendCandidate相关门。需要核对实际XCTest方法结果，而非SwiftPM分发进度。最终仍需运行应用验证真实右键按下/松开、单项菜单、旧菜单失效、Dock和被遮挡窗口的点击行为；纯函数测试不能替代原生事件验收。

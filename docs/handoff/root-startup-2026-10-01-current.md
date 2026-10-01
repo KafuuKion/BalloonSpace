@@ -1,12 +1,18 @@
 # BalloonSpace主执行者重启入口
 
+最新功能检查点：单条绳断开与独立设置入口Release回归已结束，394通过、1单屏跳过、0失败，145个必需方法全部通过。生产接线已应用；原始失败仅为新增临时缓存生命周期错误假设及旧菜单期望未包含设置入口，已更正并保留证据。当前NSWorkspace公开API按同标识默认定位到1.2.2build16，下一2.1.0候选内部构建号改17并全局持续递增，尚未打包，菜单栏图标显示仍待核验。App已停止，无屏幕共享。本地性能工作仍暂停。
+
+2026-10-01最新优先事项：需求方仅通过build6连接体验，菜单栏图标缺失，未访问设置、未测试节能。系统菜单栏列表只见开启的BalloonSpace-1.2.2，无2.x条目。Root新增只读statusbar IPC、气球右键设置入口及application reopen打开设置，并已应用单条绳scoped队列/原子快照身份接线。全部增量正在Release统一验证，不能声称已通过。独立debug图标诊断因物理线程栈不足提前退出，不是正常build6崩溃证据；两次诊断原设置与存档已恢复，App已停止。只使用Release继续，目录data/menu-bar-icon-missing-2026-10-01/和data/rope-and-settings-entry-regression-2026-10-01/。此前文内未集成、实施中、未编译的绳候选段落是历史状态。
+
+最新功能终点：HEAD里程碑`859bb58`，2.1.0build6已打包，16项包核验、315通过/1单屏跳过功能回归、12项指定App节能原生检查通过。原设置/世界逐字节恢复，全部App已退出，未开屏幕共享。最新工作树由GPT-6.1 Sol负责单条绳命中/右键断开，增量未编译；接续前先核对其文件所有权，AppDelegate只交patch由Root集成。此前「正在构建」措辞是历史状态。性能仍交外部agent，尚无候选回传，不得恢复本地benchmark。
+
 最新接续决定：外部性能agent已开始算法优化，本执行者暂停性能探索、benchmark与原生性能采样，优先完成连接菜单/窗口边缘比例锚点及指定应用独立节能来源。隔离SparseRefactor修订候选实际29项非benchmark检查全通过，尚未测量性能或应用生产；benchmark准备包已封存并拒绝执行。下方21项及剩余8项未执行的段落是历史准备状态，已由本段和`nonperformance-priority-2026-10-01.md`取代。原生性能阻塞仍存在，正式版本未发布，Notes交错后慢移仍在2.1完成后处理。当前设置/节能代码所有权已归还Root，后续修改前仍需查最新文件分工。
 
 日期：2026-10-01。本文是当前主执行者的新对话启动入口，优先于更早的会话快照；项目总约定仍见`CLAUDE.md`、`PROJECT_MAP.md`和`docs/development-guide.md`。开发使用显式路径提交；2026-10-01新增授权允许达到可验证里程碑后自主private push，首次建库/推送仍由需求方执行，须先取得并核对private remote。当前HEAD为`372efc0111ea73e6f90eb63f1a8595b0048c2fa7`，版本2.1.0build5。2.1.0build5原生ABBA测量已结束，四个owned App进程均exit0，主执行者记录App已关闭。新对话不得启动同一App或重跑长测，除非明确需要且和用户现有授权相符。
 
 ## 最短启动段，可直接复制
 
-继续`~/Documents/Dev/BalloonSpace`本地工作，先停止旧主执行者，避免并行主线操作。性能算法已交外部agent，本地暂停算法探索、benchmark及原生性能采样，等待其候选后做本机验证。按`nonperformance-priority-2026-10-01.md`先推进功能：连接数量菜单、固定窗口边及比例锚点、指定App独立节能来源已完成，Release功能回归315通过、1单屏跳过、0失败，123个必需方法全部通过；读取`connection-and-application-energy-2026-10-01.md`和`data/d1-d2-product-regression-2026-10-01/runs/initial/final-verification.json`。初始记录脚本失败不等于测试失败，原始证据已保留。当前在准备功能App包，完整绳交互仍待实现。源码原基线`372efc0`、原包2.1.0build5；继续前先查实际HEAD、工作树及最新构建记录。SparseRefactor修订候选29项非benchmark检查已全部通过，未测量或应用生产，其冻结资料禁止改写。持续性能仍阻塞正式2.0/2.1发布。液体水条件尚不满足，Notes交错慢移仍留在2.1完成后。简单任务使用Luna，高难任务显式使用GPT-6.1 Sol；独占编译最多4路，独立测试9路，屏幕/Metal串行，App测试后退出，不增加其他App权限，已有28分钟keepalive不复制。
+继续`~/Documents/Dev/BalloonSpace`本地工作，先停止旧主执行者，避免并行主线操作。性能算法已交外部agent，本地暂停算法探索、benchmark及原生性能采样，等待其候选后做本机验证。按`nonperformance-priority-2026-10-01.md`先推进功能：连接数量菜单、固定窗口边及比例锚点、指定App独立节能来源已完成，Release功能回归315通过、1单屏跳过、0失败，123个必需方法全部通过；读取`connection-and-application-energy-2026-10-01.md`和`data/d1-d2-product-regression-2026-10-01/runs/initial/final-verification.json`。初始记录脚本失败不等于测试失败，原始证据已保留。功能App包build6已通过16项核验，随后12项原生节能检查通过；完整绳交互仍待实现，右键单条断开增量由子agent实施中。源码原基线`372efc0`、原包2.1.0build5；继续前先查实际HEAD、工作树及最新构建记录。SparseRefactor修订候选29项非benchmark检查已全部通过，未测量或应用生产，其冻结资料禁止改写。持续性能仍阻塞正式2.0/2.1发布。液体水条件尚不满足，Notes交错慢移仍留在2.1完成后。简单任务使用Luna，高难任务显式使用GPT-6.1 Sol；独占编译最多4路，独立测试9路，屏幕/Metal串行，App测试后退出，不增加其他App权限，已有28分钟keepalive不复制。
 
 UTC23:43:26启动隔离短门执行器`root_run_short_gates_build_fix.py`，先4路Release编译，再9路18项测试，所有输出写`short-gates-retry/`。执行器SHA为`0d61b827c02210fb08ea8239cdd7e87c08b318dd3d2949ec720c46097f4a30d1`。首次`short-gates-executed/`仅因构建子命令参数错误在编译前exit64，源码没有变化，日志保留；新执行器改为本机支持的`swift build --build-tests`，不能把首次记录当数值失败或通过。
 

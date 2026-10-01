@@ -1,0 +1,13 @@
+{
+  "read_only": true,
+  "probe_source_sha256": "0f189169ddf068b63764181d217c8fabb343a5c69a3a1465e7f3e20fe38eba2e",
+  "probe_binary_sha256": "dc1f418f0b098cabb16aac0c35511acdef533223e8a2abaed754d469ba0d9d1e",
+  "api": "NSWorkspace.urlForApplication(withBundleIdentifier:)",
+  "result": {
+    "bundleIdentifier": "dev.kion.balloonspace",
+    "resolvedBuild": "16",
+    "resolvedPath": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-1.2.2.app",
+    "resolvedVersion": "1.2.2",
+    "runningOwnedApplications": []
+  }
+}

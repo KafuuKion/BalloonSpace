@@ -1,0 +1,1114 @@
+bundle id:                  BalloonSpace (0x8234)
+container:                  / (0x4)
+mount state:                mounted
+isOnRootVolume:             true 
+isSystemManaged:            true 
+isOnPrebootVolume:          false
+path:                       ~/Documents/Dev/BalloonSpace/build/BalloonSpaceDev.app (0xad5c)
+directory:                  ~
+name:                       BalloonSpace
+localizedShortNames:        "LSDefaultLocalizedValue" = "BalloonSpace", "zh_CN" = ?
+identifier:                 dev.kion.balloonspace
+version:                    16.0 ({length = 32, bytes = 0x10000000 00000000 00000000 00000000 ... 00000000 00000000 })
+platform:                   native
+executable:                 Contents/MacOS/BalloonSpace
+slices:                     arm64 (0000000000000080)
+Mach-O UUIDs:               12A6A037-17CB-3A2D-B559-45EBF1EC6827
+execSDK ver:                26.5 ({length = 32, bytes = 0x1a000000 00000000 05000000 00000000 ... 00000000 00000000 })
+infoDictionary:             11 values (187416 (0x2dc18))
+                            {
+                                CFBundleDevelopmentRegion = "zh_CN";
+                                CFBundleExecutable = BalloonSpace;
+                                CFBundleIconFile = AppIcon;
+                                CFBundleIdentifier = "dev.kion.balloonspace";
+                                CFBundleInfoDictionaryVersion = "6.0";
+                                CFBundleName = BalloonSpace;
+                                CFBundleNumericVersion = 369131520;
+                                CFBundlePackageType = APPL;
+                                CFBundleShortVersionString = "1.2.2";
+                                CFBundleVersion = 16;
+                                NSHighResolutionCapable = 1;
+                            }
+Intents:                    0 values (187420 (0x2dc1c))
+                            {
+                            }
+class:                      kLSBundleClassApplication (0x2)
+sequenceNum:                33332
+versionString:              16
+displayVersion:             1.2.2
+mod date:                   2026-09-18 10:00 (POSIX 1789696825, 𝛥 1週間6日38分35秒)
+exec mod date:              2026-09-27 21:06 (POSIX 1790514400, 𝛥 3日13時間32分20秒)
+reg date:                   2026-09-27 21:07 (POSIX 1790514421, 𝛥 3日13時間31分59秒)
+rec mod date:               2026-09-27 21:07 (POSIX 1790514421, 𝛥 3日13時間31分59秒)
+uid:                        504
+type code:                  'APPL' (4150504c)
+creator code:               (00000000)
+icon flags:                 relative-icon-path (0000000000000001)
+item flags:                 package  application  container  native-app  extension-hidden (000000000010008e)
+App Nap:                    capable (0000000000000001)
+eGPU:                       capable  can-change (0000000000000005)
+safeAperture system fullscreen: capable  can-change (0000000000000005)
+safeAperture app fullscreen: capable  can-change (0000000000000005)
+safeAperture windowed:      capable  can-change (0000000000000005)
+Game Mode:                  capable  can-change (0000000000000005)
+Identified Game:            capable  can-change (0000000000000005)
+iconDict:                   1 values (187412 (0x2dc14))
+                            {
+                                CFBundlePrimaryIcon =     {
+                                    CFBundleIconFile = AppIcon;
+                                };
+                            }
+icons:                      Contents/Resources/AppIcon.icns
+inode:                      20220299
+exec inode:                 26795978
+min version:                14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+min version platform:       native
+mach min ver:               14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+activityTypes:              pv-c08fd8fdd1bde4, NOTIFICATION#:dev.kion.balloonspace
+trustedCodeSignatures:      657c5e32a7fdce9019dfe1e613784c69e7591f4b
+
+bundle id:                  BalloonSpace (0x85e4)
+container:                  / (0x4)
+mount state:                mounted
+isOnRootVolume:             true 
+isSystemManaged:            true 
+isOnPrebootVolume:          false
+path:                       ~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.0.0-build1.app (0xb124)
+directory:                  ~
+name:                       BalloonSpace
+localizedShortNames:        "LSDefaultLocalizedValue" = "BalloonSpace", "zh_CN" = ?
+identifier:                 dev.kion.balloonspace
+version:                    1.0 ({length = 32, bytes = 0x01000000 00000000 00000000 00000000 ... 00000000 00000000 })
+platform:                   native
+executable:                 Contents/MacOS/BalloonSpace
+slices:                     arm64 (0000000000000080)
+Mach-O UUIDs:               492B6329-C5E7-3EBA-8AF4-E15BDF5C7FF9
+execSDK ver:                26.5 ({length = 32, bytes = 0x1a000000 00000000 05000000 00000000 ... 00000000 00000000 })
+infoDictionary:             11 values (191124 (0x2ea94))
+                            {
+                                CFBundleDevelopmentRegion = "zh_CN";
+                                CFBundleExecutable = BalloonSpace;
+                                CFBundleIconFile = AppIcon;
+                                CFBundleIdentifier = "dev.kion.balloonspace";
+                                CFBundleInfoDictionaryVersion = "6.0";
+                                CFBundleName = BalloonSpace;
+                                CFBundleNumericVersion = 16809984;
+                                CFBundlePackageType = APPL;
+                                CFBundleShortVersionString = "2.0.0";
+                                CFBundleVersion = 1;
+                                NSHighResolutionCapable = 1;
+                            }
+Intents:                    0 values (191128 (0x2ea98))
+                            {
+                            }
+class:                      kLSBundleClassApplication (0x2)
+sequenceNum:                34276
+versionString:              1
+displayVersion:             2.0.0
+mod date:                   2026-09-29 17:05 (POSIX 1790672709, 𝛥 1日17時間33分53秒)
+exec mod date:              2026-09-30 11:04 (POSIX 1790737478, 𝛥 23時間34分24秒)
+reg date:                   2026-09-30 15:00 (POSIX 1790751624, 𝛥 19時間38分38秒)
+rec mod date:               2026-09-30 15:00 (POSIX 1790751624, 𝛥 19時間38分38秒)
+uid:                        504
+type code:                  'APPL' (4150504c)
+creator code:               (00000000)
+bundle flags:               launch-disabled (0000000000000080)
+icon flags:                 relative-icon-path (0000000000000001)
+item flags:                 package  application  container  native-app  extension-hidden (000000000010008e)
+App Nap:                    capable (0000000000000001)
+eGPU:                       capable  can-change (0000000000000005)
+safeAperture system fullscreen: capable  can-change (0000000000000005)
+safeAperture app fullscreen: capable  can-change (0000000000000005)
+safeAperture windowed:      capable  can-change (0000000000000005)
+Game Mode:                  capable  can-change (0000000000000005)
+Identified Game:            capable  can-change (0000000000000005)
+iconDict:                   1 values (191120 (0x2ea90))
+                            {
+                                CFBundlePrimaryIcon =     {
+                                    CFBundleIconFile = AppIcon;
+                                };
+                            }
+icons:                      Contents/Resources/AppIcon.icns
+inode:                      28156551
+exec inode:                 28156557
+min version:                14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+min version platform:       native
+mach min ver:               14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+activityTypes:              pv-c08fd8fdd1bde4, NOTIFICATION#:dev.kion.balloonspace
+trustedCodeSignatures:      09ca83c2bf0729a2c78b4afe77443927075490d1
+
+bundle id:                  BalloonSpace (0x8608)
+container:                  / (0x4)
+mount state:                mounted
+isOnRootVolume:             true 
+isSystemManaged:            true 
+isOnPrebootVolume:          false
+path:                       ~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.0.0-build2.app (0xb148)
+directory:                  ~
+name:                       BalloonSpace
+localizedShortNames:        "LSDefaultLocalizedValue" = "BalloonSpace", "zh_CN" = ?
+identifier:                 dev.kion.balloonspace
+version:                    2.0 ({length = 32, bytes = 0x02000000 00000000 00000000 00000000 ... 00000000 00000000 })
+platform:                   native
+executable:                 Contents/MacOS/BalloonSpace
+slices:                     arm64 (0000000000000080)
+Mach-O UUIDs:               E53D7EBB-B179-3E9A-B693-B70426413230
+execSDK ver:                26.5 ({length = 32, bytes = 0x1a000000 00000000 05000000 00000000 ... 00000000 00000000 })
+infoDictionary:             11 values (191256 (0x2eb18))
+                            {
+                                CFBundleDevelopmentRegion = "zh_CN";
+                                CFBundleExecutable = BalloonSpace;
+                                CFBundleIconFile = AppIcon;
+                                CFBundleIdentifier = "dev.kion.balloonspace";
+                                CFBundleInfoDictionaryVersion = "6.0";
+                                CFBundleName = BalloonSpace;
+                                CFBundleNumericVersion = 33587200;
+                                CFBundlePackageType = APPL;
+                                CFBundleShortVersionString = "2.0.0";
+                                CFBundleVersion = 2;
+                                NSHighResolutionCapable = 1;
+                            }
+Intents:                    0 values (191260 (0x2eb1c))
+                            {
+                            }
+class:                      kLSBundleClassApplication (0x2)
+sequenceNum:                34312
+versionString:              2
+displayVersion:             2.0.0
+mod date:                   2026-09-29 17:05 (POSIX 1790672709, 𝛥 1日17時間33分53秒)
+exec mod date:              2026-09-30 16:57 (POSIX 1790758639, 𝛥 17時間41分43秒)
+reg date:                   2026-09-30 17:20 (POSIX 1790760011, 𝛥 17時間18分51秒)
+rec mod date:               2026-09-30 17:20 (POSIX 1790760011, 𝛥 17時間18分51秒)
+uid:                        504
+type code:                  'APPL' (4150504c)
+creator code:               (00000000)
+bundle flags:               launch-disabled (0000000000000080)
+icon flags:                 relative-icon-path (0000000000000001)
+item flags:                 package  application  container  native-app  extension-hidden (000000000010008e)
+App Nap:                    capable (0000000000000001)
+eGPU:                       capable  can-change (0000000000000005)
+safeAperture system fullscreen: capable  can-change (0000000000000005)
+safeAperture app fullscreen: capable  can-change (0000000000000005)
+safeAperture windowed:      capable  can-change (0000000000000005)
+Game Mode:                  capable  can-change (0000000000000005)
+Identified Game:            capable  can-change (0000000000000005)
+iconDict:                   1 values (191252 (0x2eb14))
+                            {
+                                CFBundlePrimaryIcon =     {
+                                    CFBundleIconFile = AppIcon;
+                                };
+                            }
+icons:                      Contents/Resources/AppIcon.icns
+inode:                      28214655
+exec inode:                 28214661
+min version:                14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+min version platform:       native
+mach min ver:               14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+activityTypes:              pv-c08fd8fdd1bde4, NOTIFICATION#:dev.kion.balloonspace
+trustedCodeSignatures:      35cf41c4ee8012e61a0605d7c039c800826b5b8f
+
+bundle id:                  BalloonSpace (0x8630)
+container:                  / (0x4)
+mount state:                mounted
+isOnRootVolume:             true 
+isSystemManaged:            true 
+isOnPrebootVolume:          false
+path:                       ~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.0.0-build3.app (0xb174)
+directory:                  ~
+name:                       BalloonSpace
+localizedShortNames:        "LSDefaultLocalizedValue" = "BalloonSpace", "zh_CN" = ?
+identifier:                 dev.kion.balloonspace
+version:                    3.0 ({length = 32, bytes = 0x03000000 00000000 00000000 00000000 ... 00000000 00000000 })
+platform:                   native
+executable:                 Contents/MacOS/BalloonSpace
+slices:                     arm64 (0000000000000080)
+Mach-O UUIDs:               E973F6E4-BC66-3CE2-8E5F-ACD7CC2EC2F0
+execSDK ver:                26.5 ({length = 32, bytes = 0x1a000000 00000000 05000000 00000000 ... 00000000 00000000 })
+infoDictionary:             11 values (191448 (0x2ebd8))
+                            {
+                                CFBundleDevelopmentRegion = "zh_CN";
+                                CFBundleExecutable = BalloonSpace;
+                                CFBundleIconFile = AppIcon;
+                                CFBundleIdentifier = "dev.kion.balloonspace";
+                                CFBundleInfoDictionaryVersion = "6.0";
+                                CFBundleName = BalloonSpace;
+                                CFBundleNumericVersion = 50364416;
+                                CFBundlePackageType = APPL;
+                                CFBundleShortVersionString = "2.0.0";
+                                CFBundleVersion = 3;
+                                NSHighResolutionCapable = 1;
+                            }
+Intents:                    0 values (191452 (0x2ebdc))
+                            {
+                            }
+class:                      kLSBundleClassApplication (0x2)
+sequenceNum:                34352
+versionString:              3
+displayVersion:             2.0.0
+mod date:                   2026-09-29 17:05 (POSIX 1790672709, 𝛥 1日17時間33分53秒)
+exec mod date:              2026-09-30 20:01 (POSIX 1790769690, 𝛥 14時間37分32秒)
+reg date:                   2026-09-30 21:44 (POSIX 1790775852, 𝛥 12時間54分50秒)
+rec mod date:               2026-09-30 21:44 (POSIX 1790775852, 𝛥 12時間54分50秒)
+uid:                        504
+type code:                  'APPL' (4150504c)
+creator code:               (00000000)
+bundle flags:               launch-disabled (0000000000000080)
+icon flags:                 relative-icon-path (0000000000000001)
+item flags:                 package  application  container  native-app  extension-hidden (000000000010008e)
+App Nap:                    capable (0000000000000001)
+eGPU:                       capable  can-change (0000000000000005)
+safeAperture system fullscreen: capable  can-change (0000000000000005)
+safeAperture app fullscreen: capable  can-change (0000000000000005)
+safeAperture windowed:      capable  can-change (0000000000000005)
+Game Mode:                  capable  can-change (0000000000000005)
+Identified Game:            capable  can-change (0000000000000005)
+iconDict:                   1 values (191444 (0x2ebd4))
+                            {
+                                CFBundlePrimaryIcon =     {
+                                    CFBundleIconFile = AppIcon;
+                                };
+                            }
+icons:                      Contents/Resources/AppIcon.icns
+inode:                      28292456
+exec inode:                 28292462
+min version:                14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+min version platform:       native
+mach min ver:               14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+activityTypes:              pv-c08fd8fdd1bde4, NOTIFICATION#:dev.kion.balloonspace
+trustedCodeSignatures:      167a212c8a7a8fa102c2cb6d5b27fe07cd46d063
+
+bundle id:                  BalloonSpace (0x866c)
+container:                  / (0x4)
+mount state:                mounted
+isOnRootVolume:             true 
+isSystemManaged:            true 
+isOnPrebootVolume:          false
+path:                       ~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.0.0-build4.app (0xb1b4)
+directory:                  ~
+name:                       BalloonSpace
+localizedShortNames:        "LSDefaultLocalizedValue" = "BalloonSpace", "zh_CN" = ?
+identifier:                 dev.kion.balloonspace
+version:                    4.0 ({length = 32, bytes = 0x04000000 00000000 00000000 00000000 ... 00000000 00000000 })
+platform:                   native
+executable:                 Contents/MacOS/BalloonSpace
+slices:                     arm64 (0000000000000080)
+Mach-O UUIDs:               E889D173-C856-3781-A591-27353B6D83C3
+execSDK ver:                26.5 ({length = 32, bytes = 0x1a000000 00000000 05000000 00000000 ... 00000000 00000000 })
+infoDictionary:             11 values (191784 (0x2ed28))
+                            {
+                                CFBundleDevelopmentRegion = "zh_CN";
+                                CFBundleExecutable = BalloonSpace;
+                                CFBundleIconFile = AppIcon;
+                                CFBundleIdentifier = "dev.kion.balloonspace";
+                                CFBundleInfoDictionaryVersion = "6.0";
+                                CFBundleName = BalloonSpace;
+                                CFBundleNumericVersion = 67141632;
+                                CFBundlePackageType = APPL;
+                                CFBundleShortVersionString = "2.0.0";
+                                CFBundleVersion = 4;
+                                NSHighResolutionCapable = 1;
+                            }
+Intents:                    0 values (191788 (0x2ed2c))
+                            {
+                            }
+class:                      kLSBundleClassApplication (0x2)
+sequenceNum:                34412
+versionString:              4
+displayVersion:             2.0.0
+mod date:                   2026-09-29 17:05 (POSIX 1790672709, 𝛥 1日17時間33分56秒)
+exec mod date:              2026-09-30 22:36 (POSIX 1790778982, 𝛥 12時間2分43秒)
+reg date:                   2026-09-30 23:40 (POSIX 1790782856, 𝛥 10時間58分9秒)
+rec mod date:               2026-09-30 23:40 (POSIX 1790782856, 𝛥 10時間58分9秒)
+uid:                        504
+type code:                  'APPL' (4150504c)
+creator code:               (00000000)
+bundle flags:               launch-disabled (0000000000000080)
+icon flags:                 relative-icon-path (0000000000000001)
+item flags:                 package  application  container  native-app  extension-hidden (000000000010008e)
+App Nap:                    capable (0000000000000001)
+eGPU:                       capable  can-change (0000000000000005)
+safeAperture system fullscreen: capable  can-change (0000000000000005)
+safeAperture app fullscreen: capable  can-change (0000000000000005)
+safeAperture windowed:      capable  can-change (0000000000000005)
+Game Mode:                  capable  can-change (0000000000000005)
+Identified Game:            capable  can-change (0000000000000005)
+iconDict:                   1 values (191780 (0x2ed24))
+                            {
+                                CFBundlePrimaryIcon =     {
+                                    CFBundleIconFile = AppIcon;
+                                };
+                            }
+icons:                      Contents/Resources/AppIcon.icns
+inode:                      28334094
+exec inode:                 28334100
+min version:                14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+min version platform:       native
+mach min ver:               14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+activityTypes:              pv-c08fd8fdd1bde4, NOTIFICATION#:dev.kion.balloonspace
+trustedCodeSignatures:      37f710296e20d703da6e7667daba445a096e1fd5
+
+bundle id:                  BalloonSpace (0x8694)
+container:                  / (0x4)
+mount state:                mounted
+isOnRootVolume:             true 
+isSystemManaged:            true 
+isOnPrebootVolume:          false
+path:                       ~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.0.0-build5.app (0xb1dc)
+directory:                  ~
+name:                       BalloonSpace
+localizedShortNames:        "LSDefaultLocalizedValue" = "BalloonSpace", "zh_CN" = ?
+identifier:                 dev.kion.balloonspace
+version:                    5.0 ({length = 32, bytes = 0x05000000 00000000 00000000 00000000 ... 00000000 00000000 })
+platform:                   native
+executable:                 Contents/MacOS/BalloonSpace
+slices:                     arm64 (0000000000000080)
+Mach-O UUIDs:               E70B7C98-EFAD-3126-9836-0F57251682AF
+execSDK ver:                26.5 ({length = 32, bytes = 0x1a000000 00000000 05000000 00000000 ... 00000000 00000000 })
+infoDictionary:             11 values (191904 (0x2eda0))
+                            {
+                                CFBundleDevelopmentRegion = "zh_CN";
+                                CFBundleExecutable = BalloonSpace;
+                                CFBundleIconFile = AppIcon;
+                                CFBundleIdentifier = "dev.kion.balloonspace";
+                                CFBundleInfoDictionaryVersion = "6.0";
+                                CFBundleName = BalloonSpace;
+                                CFBundleNumericVersion = 83918848;
+                                CFBundlePackageType = APPL;
+                                CFBundleShortVersionString = "2.0.0";
+                                CFBundleVersion = 5;
+                                NSHighResolutionCapable = 1;
+                            }
+Intents:                    0 values (191908 (0x2eda4))
+                            {
+                            }
+class:                      kLSBundleClassApplication (0x2)
+sequenceNum:                34452
+versionString:              5
+displayVersion:             2.0.0
+mod date:                   2026-09-29 17:05 (POSIX 1790672709, 𝛥 1日17時間33分56秒)
+exec mod date:              2026-09-30 23:42 (POSIX 1790782957, 𝛥 10時間56分28秒)
+reg date:                   2026-10-01 00:30 (POSIX 1790785811, 𝛥 10時間8分54秒)
+rec mod date:               2026-10-01 00:30 (POSIX 1790785811, 𝛥 10時間8分54秒)
+uid:                        504
+type code:                  'APPL' (4150504c)
+creator code:               (00000000)
+bundle flags:               launch-disabled (0000000000000080)
+icon flags:                 relative-icon-path (0000000000000001)
+item flags:                 package  application  container  native-app  extension-hidden (000000000010008e)
+App Nap:                    capable (0000000000000001)
+eGPU:                       capable  can-change (0000000000000005)
+safeAperture system fullscreen: capable  can-change (0000000000000005)
+safeAperture app fullscreen: capable  can-change (0000000000000005)
+safeAperture windowed:      capable  can-change (0000000000000005)
+Game Mode:                  capable  can-change (0000000000000005)
+Identified Game:            capable  can-change (0000000000000005)
+iconDict:                   1 values (191900 (0x2ed9c))
+                            {
+                                CFBundlePrimaryIcon =     {
+                                    CFBundleIconFile = AppIcon;
+                                };
+                            }
+icons:                      Contents/Resources/AppIcon.icns
+inode:                      28350110
+exec inode:                 28350116
+min version:                14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+min version platform:       native
+mach min ver:               14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+activityTypes:              pv-c08fd8fdd1bde4, NOTIFICATION#:dev.kion.balloonspace
+trustedCodeSignatures:      29e5aad781c008da27a3bb5aff206cff79179936
+
+bundle id:                  BalloonSpace (0x8698)
+container:                  / (0x4)
+mount state:                mounted
+isOnRootVolume:             true 
+isSystemManaged:            true 
+isOnPrebootVolume:          false
+path:                       ~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.0.0.app (0xb1e0)
+directory:                  ~
+name:                       BalloonSpace
+localizedShortNames:        "LSDefaultLocalizedValue" = "BalloonSpace", "zh_CN" = ?
+identifier:                 dev.kion.balloonspace
+version:                    6.0 ({length = 32, bytes = 0x06000000 00000000 00000000 00000000 ... 00000000 00000000 })
+platform:                   native
+executable:                 Contents/MacOS/BalloonSpace
+slices:                     arm64 (0000000000000080)
+Mach-O UUIDs:               4F05F0F4-7D54-39DB-8B3E-66F6426231C7
+execSDK ver:                26.5 ({length = 32, bytes = 0x1a000000 00000000 05000000 00000000 ... 00000000 00000000 })
+infoDictionary:             11 values (191916 (0x2edac))
+                            {
+                                CFBundleDevelopmentRegion = "zh_CN";
+                                CFBundleExecutable = BalloonSpace;
+                                CFBundleIconFile = AppIcon;
+                                CFBundleIdentifier = "dev.kion.balloonspace";
+                                CFBundleInfoDictionaryVersion = "6.0";
+                                CFBundleName = BalloonSpace;
+                                CFBundleNumericVersion = 100696064;
+                                CFBundlePackageType = APPL;
+                                CFBundleShortVersionString = "2.0.0";
+                                CFBundleVersion = 6;
+                                NSHighResolutionCapable = 1;
+                            }
+Intents:                    0 values (191920 (0x2edb0))
+                            {
+                            }
+class:                      kLSBundleClassApplication (0x2)
+sequenceNum:                34456
+versionString:              6
+displayVersion:             2.0.0
+mod date:                   2026-09-29 17:05 (POSIX 1790672709, 𝛥 1日17時間33分56秒)
+exec mod date:              2026-10-01 00:30 (POSIX 1790785828, 𝛥 10時間8分37秒)
+reg date:                   2026-10-01 00:31 (POSIX 1790785888, 𝛥 10時間7分37秒)
+rec mod date:               2026-10-01 00:31 (POSIX 1790785888, 𝛥 10時間7分37秒)
+uid:                        504
+type code:                  'APPL' (4150504c)
+creator code:               (00000000)
+icon flags:                 relative-icon-path (0000000000000001)
+item flags:                 package  application  container  native-app  extension-hidden (000000000010008e)
+App Nap:                    capable (0000000000000001)
+eGPU:                       capable  can-change (0000000000000005)
+safeAperture system fullscreen: capable  can-change (0000000000000005)
+safeAperture app fullscreen: capable  can-change (0000000000000005)
+safeAperture windowed:      capable  can-change (0000000000000005)
+Game Mode:                  capable  can-change (0000000000000005)
+Identified Game:            capable  can-change (0000000000000005)
+iconDict:                   1 values (191912 (0x2eda8))
+                            {
+                                CFBundlePrimaryIcon =     {
+                                    CFBundleIconFile = AppIcon;
+                                };
+                            }
+icons:                      Contents/Resources/AppIcon.icns
+inode:                      27834802
+exec inode:                 28350881
+min version:                14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+min version platform:       native
+mach min ver:               14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+activityTypes:              pv-c08fd8fdd1bde4, NOTIFICATION#:dev.kion.balloonspace
+trustedCodeSignatures:      56c14f84e64cda6e01a1f4b21deb731568c0d6f9
+
+bundle id:                  BalloonSpace (0x86a4)
+container:                  / (0x4)
+mount state:                mounted
+isOnRootVolume:             true 
+isSystemManaged:            true 
+isOnPrebootVolume:          false
+path:                       ~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0-build1.app (0xb1ec)
+directory:                  ~
+name:                       BalloonSpace
+localizedShortNames:        "LSDefaultLocalizedValue" = "BalloonSpace", "zh_CN" = ?
+identifier:                 dev.kion.balloonspace
+version:                    1.0 ({length = 32, bytes = 0x01000000 00000000 00000000 00000000 ... 00000000 00000000 })
+platform:                   native
+executable:                 Contents/MacOS/BalloonSpace
+slices:                     arm64 (0000000000000080)
+Mach-O UUIDs:               4F05F0F4-7D54-39DB-8B3E-66F6426231C7
+execSDK ver:                26.5 ({length = 32, bytes = 0x1a000000 00000000 05000000 00000000 ... 00000000 00000000 })
+infoDictionary:             11 values (191952 (0x2edd0))
+                            {
+                                CFBundleDevelopmentRegion = "zh_CN";
+                                CFBundleExecutable = BalloonSpace;
+                                CFBundleIconFile = AppIcon;
+                                CFBundleIdentifier = "dev.kion.balloonspace";
+                                CFBundleInfoDictionaryVersion = "6.0";
+                                CFBundleName = BalloonSpace;
+                                CFBundleNumericVersion = 16809984;
+                                CFBundlePackageType = APPL;
+                                CFBundleShortVersionString = "2.1.0";
+                                CFBundleVersion = 1;
+                                NSHighResolutionCapable = 1;
+                            }
+Intents:                    0 values (191956 (0x2edd4))
+                            {
+                            }
+class:                      kLSBundleClassApplication (0x2)
+sequenceNum:                34468
+versionString:              1
+displayVersion:             2.1.0
+mod date:                   2026-10-01 00:22 (POSIX 1790785342, 𝛥 10時間16分43秒)
+exec mod date:              2026-10-01 00:22 (POSIX 1790785342, 𝛥 10時間16分43秒)
+reg date:                   2026-10-01 02:55 (POSIX 1790794554, 𝛥 7時間43分11秒)
+rec mod date:               2026-10-01 02:55 (POSIX 1790794554, 𝛥 7時間43分11秒)
+uid:                        504
+type code:                  'APPL' (4150504c)
+creator code:               (00000000)
+bundle flags:               launch-disabled (0000000000000080)
+icon flags:                 relative-icon-path (0000000000000001)
+item flags:                 package  application  container  native-app  extension-hidden (000000000010008e)
+App Nap:                    capable (0000000000000001)
+eGPU:                       capable  can-change (0000000000000005)
+safeAperture system fullscreen: capable  can-change (0000000000000005)
+safeAperture app fullscreen: capable  can-change (0000000000000005)
+safeAperture windowed:      capable  can-change (0000000000000005)
+Game Mode:                  capable  can-change (0000000000000005)
+Identified Game:            capable  can-change (0000000000000005)
+iconDict:                   1 values (191948 (0x2edcc))
+                            {
+                                CFBundlePrimaryIcon =     {
+                                    CFBundleIconFile = AppIcon;
+                                };
+                            }
+icons:                      Contents/Resources/AppIcon.icns
+inode:                      28345791
+exec inode:                 28345813
+min version:                14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+min version platform:       native
+mach min ver:               14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+activityTypes:              pv-c08fd8fdd1bde4, NOTIFICATION#:dev.kion.balloonspace
+trustedCodeSignatures:      6d45423037e557d43ea7aebd7bd014c5131e6f43
+
+bundle id:                  BalloonSpace (0x86b4)
+container:                  / (0x4)
+mount state:                mounted
+isOnRootVolume:             true 
+isSystemManaged:            true 
+isOnPrebootVolume:          false
+path:                       ~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0-build2.app (0xb1fc)
+directory:                  ~
+name:                       BalloonSpace
+localizedShortNames:        "LSDefaultLocalizedValue" = "BalloonSpace", "zh_CN" = ?
+identifier:                 dev.kion.balloonspace
+version:                    2.0 ({length = 32, bytes = 0x02000000 00000000 00000000 00000000 ... 00000000 00000000 })
+platform:                   native
+executable:                 Contents/MacOS/BalloonSpace
+slices:                     arm64 (0000000000000080)
+Mach-O UUIDs:               99D84DA1-C166-3AC3-8DD2-C95892BD4F54
+execSDK ver:                26.5 ({length = 32, bytes = 0x1a000000 00000000 05000000 00000000 ... 00000000 00000000 })
+infoDictionary:             11 values (192000 (0x2ee00))
+                            {
+                                CFBundleDevelopmentRegion = "zh_CN";
+                                CFBundleExecutable = BalloonSpace;
+                                CFBundleIconFile = AppIcon;
+                                CFBundleIdentifier = "dev.kion.balloonspace";
+                                CFBundleInfoDictionaryVersion = "6.0";
+                                CFBundleName = BalloonSpace;
+                                CFBundleNumericVersion = 33587200;
+                                CFBundlePackageType = APPL;
+                                CFBundleShortVersionString = "2.1.0";
+                                CFBundleVersion = 2;
+                                NSHighResolutionCapable = 1;
+                            }
+Intents:                    0 values (192004 (0x2ee04))
+                            {
+                            }
+class:                      kLSBundleClassApplication (0x2)
+sequenceNum:                34484
+versionString:              2
+displayVersion:             2.1.0
+mod date:                   2026-10-01 02:55 (POSIX 1790794554, 𝛥 7時間43分11秒)
+exec mod date:              2026-10-01 02:55 (POSIX 1790794554, 𝛥 7時間43分11秒)
+reg date:                   2026-10-01 04:26 (POSIX 1790800016, 𝛥 6時間12分9秒)
+rec mod date:               2026-10-01 04:26 (POSIX 1790800016, 𝛥 6時間12分9秒)
+uid:                        504
+type code:                  'APPL' (4150504c)
+creator code:               (00000000)
+bundle flags:               launch-disabled (0000000000000080)
+icon flags:                 relative-icon-path (0000000000000001)
+item flags:                 package  application  container  native-app  extension-hidden (000000000010008e)
+App Nap:                    capable (0000000000000001)
+eGPU:                       capable  can-change (0000000000000005)
+safeAperture system fullscreen: capable  can-change (0000000000000005)
+safeAperture app fullscreen: capable  can-change (0000000000000005)
+safeAperture windowed:      capable  can-change (0000000000000005)
+Game Mode:                  capable  can-change (0000000000000005)
+Identified Game:            capable  can-change (0000000000000005)
+iconDict:                   1 values (191996 (0x2edfc))
+                            {
+                                CFBundlePrimaryIcon =     {
+                                    CFBundleIconFile = AppIcon;
+                                };
+                            }
+icons:                      Contents/Resources/AppIcon.icns
+inode:                      28492465
+exec inode:                 28492487
+min version:                14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+min version platform:       native
+mach min ver:               14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+activityTypes:              pv-c08fd8fdd1bde4, NOTIFICATION#:dev.kion.balloonspace
+trustedCodeSignatures:      f7a3d50419aa90aef98bfdbc3e10a310e7f8ac96
+
+bundle id:                  BalloonSpace (0x86c4)
+container:                  / (0x4)
+mount state:                mounted
+isOnRootVolume:             true 
+isSystemManaged:            true 
+isOnPrebootVolume:          false
+path:                       ~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0-build3.app (0xb20c)
+directory:                  ~
+name:                       BalloonSpace
+localizedShortNames:        "LSDefaultLocalizedValue" = "BalloonSpace", "zh_CN" = ?
+identifier:                 dev.kion.balloonspace
+version:                    3.0 ({length = 32, bytes = 0x03000000 00000000 00000000 00000000 ... 00000000 00000000 })
+platform:                   native
+executable:                 Contents/MacOS/BalloonSpace
+slices:                     arm64 (0000000000000080)
+Mach-O UUIDs:               4BCCEE24-AD9C-3107-A6F8-772D49DBEB41
+execSDK ver:                26.5 ({length = 32, bytes = 0x1a000000 00000000 05000000 00000000 ... 00000000 00000000 })
+infoDictionary:             11 values (192048 (0x2ee30))
+                            {
+                                CFBundleDevelopmentRegion = "zh_CN";
+                                CFBundleExecutable = BalloonSpace;
+                                CFBundleIconFile = AppIcon;
+                                CFBundleIdentifier = "dev.kion.balloonspace";
+                                CFBundleInfoDictionaryVersion = "6.0";
+                                CFBundleName = BalloonSpace;
+                                CFBundleNumericVersion = 50364416;
+                                CFBundlePackageType = APPL;
+                                CFBundleShortVersionString = "2.1.0";
+                                CFBundleVersion = 3;
+                                NSHighResolutionCapable = 1;
+                            }
+Intents:                    0 values (192052 (0x2ee34))
+                            {
+                            }
+class:                      kLSBundleClassApplication (0x2)
+sequenceNum:                34500
+versionString:              3
+displayVersion:             2.1.0
+mod date:                   2026-10-01 04:26 (POSIX 1790800016, 𝛥 6時間12分9秒)
+exec mod date:              2026-10-01 04:26 (POSIX 1790800016, 𝛥 6時間12分9秒)
+reg date:                   2026-10-01 06:02 (POSIX 1790805746, 𝛥 4時間36分39秒)
+rec mod date:               2026-10-01 06:02 (POSIX 1790805746, 𝛥 4時間36分39秒)
+uid:                        504
+type code:                  'APPL' (4150504c)
+creator code:               (00000000)
+bundle flags:               launch-disabled (0000000000000080)
+icon flags:                 relative-icon-path (0000000000000001)
+item flags:                 package  application  container  native-app  extension-hidden (000000000010008e)
+App Nap:                    capable (0000000000000001)
+eGPU:                       capable  can-change (0000000000000005)
+safeAperture system fullscreen: capable  can-change (0000000000000005)
+safeAperture app fullscreen: capable  can-change (0000000000000005)
+safeAperture windowed:      capable  can-change (0000000000000005)
+Game Mode:                  capable  can-change (0000000000000005)
+Identified Game:            capable  can-change (0000000000000005)
+iconDict:                   1 values (192044 (0x2ee2c))
+                            {
+                                CFBundlePrimaryIcon =     {
+                                    CFBundleIconFile = AppIcon;
+                                };
+                            }
+icons:                      Contents/Resources/AppIcon.icns
+inode:                      28503409
+exec inode:                 28503431
+min version:                14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+min version platform:       native
+mach min ver:               14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+activityTypes:              pv-c08fd8fdd1bde4, NOTIFICATION#:dev.kion.balloonspace
+trustedCodeSignatures:      1f5115ac1aebf77ee642a885455cb55c4fb05a9b
+
+bundle id:                  BalloonSpace (0x86e8)
+container:                  / (0x4)
+mount state:                mounted
+isOnRootVolume:             true 
+isSystemManaged:            true 
+isOnPrebootVolume:          false
+path:                       ~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0-build4.app (0xb230)
+directory:                  ~
+name:                       BalloonSpace
+localizedShortNames:        "LSDefaultLocalizedValue" = "BalloonSpace", "zh_CN" = ?
+identifier:                 dev.kion.balloonspace
+version:                    4.0 ({length = 32, bytes = 0x04000000 00000000 00000000 00000000 ... 00000000 00000000 })
+platform:                   native
+executable:                 Contents/MacOS/BalloonSpace
+slices:                     arm64 (0000000000000080)
+Mach-O UUIDs:               BDAECC54-77C2-33F7-9703-5F05A485A552
+execSDK ver:                26.5 ({length = 32, bytes = 0x1a000000 00000000 05000000 00000000 ... 00000000 00000000 })
+infoDictionary:             11 values (192156 (0x2ee9c))
+                            {
+                                CFBundleDevelopmentRegion = "zh_CN";
+                                CFBundleExecutable = BalloonSpace;
+                                CFBundleIconFile = AppIcon;
+                                CFBundleIdentifier = "dev.kion.balloonspace";
+                                CFBundleInfoDictionaryVersion = "6.0";
+                                CFBundleName = BalloonSpace;
+                                CFBundleNumericVersion = 67141632;
+                                CFBundlePackageType = APPL;
+                                CFBundleShortVersionString = "2.1.0";
+                                CFBundleVersion = 4;
+                                NSHighResolutionCapable = 1;
+                            }
+Intents:                    0 values (192160 (0x2eea0))
+                            {
+                            }
+class:                      kLSBundleClassApplication (0x2)
+sequenceNum:                34536
+versionString:              4
+displayVersion:             2.1.0
+mod date:                   2026-10-01 06:02 (POSIX 1790805746, 𝛥 4時間36分39秒)
+exec mod date:              2026-10-01 06:02 (POSIX 1790805746, 𝛥 4時間36分39秒)
+reg date:                   2026-10-01 07:13 (POSIX 1790810010, 𝛥 3時間25分35秒)
+rec mod date:               2026-10-01 07:13 (POSIX 1790810010, 𝛥 3時間25分35秒)
+uid:                        504
+type code:                  'APPL' (4150504c)
+creator code:               (00000000)
+bundle flags:               launch-disabled (0000000000000080)
+icon flags:                 relative-icon-path (0000000000000001)
+item flags:                 package  application  container  native-app  extension-hidden (000000000010008e)
+App Nap:                    capable (0000000000000001)
+eGPU:                       capable  can-change (0000000000000005)
+safeAperture system fullscreen: capable  can-change (0000000000000005)
+safeAperture app fullscreen: capable  can-change (0000000000000005)
+safeAperture windowed:      capable  can-change (0000000000000005)
+Game Mode:                  capable  can-change (0000000000000005)
+Identified Game:            capable  can-change (0000000000000005)
+iconDict:                   1 values (192152 (0x2ee98))
+                            {
+                                CFBundlePrimaryIcon =     {
+                                    CFBundleIconFile = AppIcon;
+                                };
+                            }
+icons:                      Contents/Resources/AppIcon.icns
+inode:                      28516542
+exec inode:                 28516564
+min version:                14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+min version platform:       native
+mach min ver:               14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+activityTypes:              pv-c08fd8fdd1bde4, NOTIFICATION#:dev.kion.balloonspace
+trustedCodeSignatures:      d375534252862c22501410f4c48688d04240cc74
+
+bundle id:                  BalloonSpace (0x87c4)
+container:                  / (0x4)
+mount state:                mounted
+isOnRootVolume:             true 
+isSystemManaged:            true 
+isOnPrebootVolume:          false
+path:                       ~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0-build5.app (0xb334)
+directory:                  ~
+name:                       BalloonSpace
+localizedShortNames:        "LSDefaultLocalizedValue" = "BalloonSpace", "zh_CN" = ?
+identifier:                 dev.kion.balloonspace
+version:                    5.0 ({length = 32, bytes = 0x05000000 00000000 00000000 00000000 ... 00000000 00000000 })
+platform:                   native
+executable:                 Contents/MacOS/BalloonSpace
+slices:                     arm64 (0000000000000080)
+Mach-O UUIDs:               5207038B-A632-3684-95EE-290E412BEAB1
+execSDK ver:                26.5 ({length = 32, bytes = 0x1a000000 00000000 05000000 00000000 ... 00000000 00000000 })
+infoDictionary:             11 values (193172 (0x2f294))
+                            {
+                                CFBundleDevelopmentRegion = "zh_CN";
+                                CFBundleExecutable = BalloonSpace;
+                                CFBundleIconFile = AppIcon;
+                                CFBundleIdentifier = "dev.kion.balloonspace";
+                                CFBundleInfoDictionaryVersion = "6.0";
+                                CFBundleName = BalloonSpace;
+                                CFBundleNumericVersion = 83918848;
+                                CFBundlePackageType = APPL;
+                                CFBundleShortVersionString = "2.1.0";
+                                CFBundleVersion = 5;
+                                NSHighResolutionCapable = 1;
+                            }
+Intents:                    0 values (193176 (0x2f298))
+                            {
+                            }
+class:                      kLSBundleClassApplication (0x2)
+sequenceNum:                34756
+versionString:              5
+displayVersion:             2.1.0
+mod date:                   2026-10-01 07:13 (POSIX 1790810009, 𝛥 3時間25分37秒)
+exec mod date:              2026-10-01 07:13 (POSIX 1790810010, 𝛥 3時間25分36秒)
+reg date:                   2026-10-01 09:40 (POSIX 1790818839, 𝛥 58分27秒)
+rec mod date:               2026-10-01 09:40 (POSIX 1790818839, 𝛥 58分27秒)
+uid:                        504
+type code:                  'APPL' (4150504c)
+creator code:               (00000000)
+bundle flags:               launch-disabled (0000000000000080)
+icon flags:                 relative-icon-path (0000000000000001)
+item flags:                 package  application  container  native-app  extension-hidden (000000000010008e)
+App Nap:                    capable (0000000000000001)
+eGPU:                       capable  can-change (0000000000000005)
+safeAperture system fullscreen: capable  can-change (0000000000000005)
+safeAperture app fullscreen: capable  can-change (0000000000000005)
+safeAperture windowed:      capable  can-change (0000000000000005)
+Game Mode:                  capable  can-change (0000000000000005)
+Identified Game:            capable  can-change (0000000000000005)
+iconDict:                   1 values (193168 (0x2f290))
+                            {
+                                CFBundlePrimaryIcon =     {
+                                    CFBundleIconFile = AppIcon;
+                                };
+                            }
+icons:                      Contents/Resources/AppIcon.icns
+inode:                      28541290
+exec inode:                 28541312
+min version:                14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+min version platform:       native
+mach min ver:               14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+activityTypes:              pv-c08fd8fdd1bde4, NOTIFICATION#:dev.kion.balloonspace
+trustedCodeSignatures:      b196b55f305c0b76aa375856e62caa8a5567b05f
+
+bundle id:                  BalloonSpace (0x87e0)
+container:                  / (0x4)
+mount state:                mounted
+isOnRootVolume:             true 
+isSystemManaged:            true 
+isOnPrebootVolume:          false
+path:                       ~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app (0xb350)
+directory:                  ~
+name:                       BalloonSpace
+localizedShortNames:        "LSDefaultLocalizedValue" = "BalloonSpace", "zh_CN" = ?
+identifier:                 dev.kion.balloonspace
+version:                    6.0 ({length = 32, bytes = 0x06000000 00000000 00000000 00000000 ... 00000000 00000000 })
+platform:                   native
+executable:                 Contents/MacOS/BalloonSpace
+slices:                     arm64 (0000000000000080)
+Mach-O UUIDs:               543D7BC7-4B83-3418-B45C-C880ECB09FE7
+execSDK ver:                26.5 ({length = 32, bytes = 0x1a000000 00000000 05000000 00000000 ... 00000000 00000000 })
+infoDictionary:             11 values (193256 (0x2f2e8))
+                            {
+                                CFBundleDevelopmentRegion = "zh_CN";
+                                CFBundleExecutable = BalloonSpace;
+                                CFBundleIconFile = AppIcon;
+                                CFBundleIdentifier = "dev.kion.balloonspace";
+                                CFBundleInfoDictionaryVersion = "6.0";
+                                CFBundleName = BalloonSpace;
+                                CFBundleNumericVersion = 100696064;
+                                CFBundlePackageType = APPL;
+                                CFBundleShortVersionString = "2.1.0";
+                                CFBundleVersion = 6;
+                                NSHighResolutionCapable = 1;
+                            }
+Intents:                    0 values (193260 (0x2f2ec))
+                            {
+                            }
+class:                      kLSBundleClassApplication (0x2)
+sequenceNum:                34784
+versionString:              6
+displayVersion:             2.1.0
+mod date:                   2026-10-01 09:44 (POSIX 1790819068, 𝛥 54分38秒)
+exec mod date:              2026-10-01 09:44 (POSIX 1790819069, 𝛥 54分37秒)
+reg date:                   2026-10-01 09:49 (POSIX 1790819398, 𝛥 49分8秒)
+rec mod date:               2026-10-01 09:49 (POSIX 1790819398, 𝛥 49分8秒)
+uid:                        504
+type code:                  'APPL' (4150504c)
+creator code:               (00000000)
+icon flags:                 relative-icon-path (0000000000000001)
+item flags:                 package  application  container  native-app  extension-hidden (000000000010008e)
+App Nap:                    capable (0000000000000001)
+eGPU:                       capable  can-change (0000000000000005)
+safeAperture system fullscreen: capable  can-change (0000000000000005)
+safeAperture app fullscreen: capable  can-change (0000000000000005)
+safeAperture windowed:      capable  can-change (0000000000000005)
+Game Mode:                  capable  can-change (0000000000000005)
+Identified Game:            capable  can-change (0000000000000005)
+iconDict:                   1 values (193252 (0x2f2e4))
+                            {
+                                CFBundlePrimaryIcon =     {
+                                    CFBundleIconFile = AppIcon;
+                                };
+                            }
+icons:                      Contents/Resources/AppIcon.icns
+inode:                      28804617
+exec inode:                 28804640
+min version:                14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+min version platform:       native
+mach min ver:               14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+activityTypes:              pv-c08fd8fdd1bde4, NOTIFICATION#:dev.kion.balloonspace
+trustedCodeSignatures:      e9d3fb6799b9c9a33793babadb1280533f12ffbe
+
+bundle id:                  BalloonSpace (0x87e8)
+container:                  / (0x4)
+mount state:                mounted
+isOnRootVolume:             true 
+isSystemManaged:            true 
+isOnPrebootVolume:          false
+path:                       ~/Documents/Dev/BalloonSpace/.build-menu-status-diagnostic/BalloonSpaceMenuDiagnostic.app (0xb358)
+directory:                  ~
+name:                       BalloonSpace
+localizedShortNames:        "LSDefaultLocalizedValue" = "BalloonSpace", "zh_CN" = ?
+identifier:                 dev.kion.balloonspace
+version:                    6.0 ({length = 32, bytes = 0x06000000 00000000 00000000 00000000 ... 00000000 00000000 })
+platform:                   native
+executable:                 Contents/MacOS/BalloonSpace
+slices:                     arm64 (0000000000000080)
+Mach-O UUIDs:               8B3FDA30-FFDE-38C6-9093-CBE2861511B5
+execSDK ver:                26.5 ({length = 32, bytes = 0x1a000000 00000000 05000000 00000000 ... 00000000 00000000 })
+infoDictionary:             11 values (193280 (0x2f300))
+                            {
+                                CFBundleDevelopmentRegion = "zh_CN";
+                                CFBundleExecutable = BalloonSpace;
+                                CFBundleIconFile = AppIcon;
+                                CFBundleIdentifier = "dev.kion.balloonspace";
+                                CFBundleInfoDictionaryVersion = "6.0";
+                                CFBundleName = BalloonSpace;
+                                CFBundleNumericVersion = 100696064;
+                                CFBundlePackageType = APPL;
+                                CFBundleShortVersionString = "2.1.0";
+                                CFBundleVersion = 6;
+                                NSHighResolutionCapable = 1;
+                            }
+Intents:                    0 values (193284 (0x2f304))
+                            {
+                            }
+class:                      kLSBundleClassApplication (0x2)
+sequenceNum:                34792
+versionString:              6
+displayVersion:             2.1.0
+mod date:                   2026-10-01 09:44 (POSIX 1790819068, 𝛥 54分38秒)
+exec mod date:              2026-10-01 10:26 (POSIX 1790821565, 𝛥 13分1秒)
+reg date:                   2026-10-01 10:26 (POSIX 1790821598, 𝛥 12分28秒)
+rec mod date:               2026-10-01 10:26 (POSIX 1790821598, 𝛥 12分28秒)
+uid:                        504
+type code:                  'APPL' (4150504c)
+creator code:               (00000000)
+icon flags:                 relative-icon-path (0000000000000001)
+item flags:                 package  application  container  native-app  extension-hidden (000000000010008e)
+App Nap:                    capable (0000000000000001)
+eGPU:                       capable  can-change (0000000000000005)
+safeAperture system fullscreen: capable  can-change (0000000000000005)
+safeAperture app fullscreen: capable  can-change (0000000000000005)
+safeAperture windowed:      capable  can-change (0000000000000005)
+Game Mode:                  capable  can-change (0000000000000005)
+Identified Game:            capable  can-change (0000000000000005)
+iconDict:                   1 values (193276 (0x2f2fc))
+                            {
+                                CFBundlePrimaryIcon =     {
+                                    CFBundleIconFile = AppIcon;
+                                };
+                            }
+icons:                      Contents/Resources/AppIcon.icns
+inode:                      28882502
+exec inode:                 28882524
+min version:                14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+min version platform:       native
+mach min ver:               14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+activityTypes:              pv-c08fd8fdd1bde4, NOTIFICATION#:dev.kion.balloonspace
+trustedCodeSignatures:      c040edcb69b477b35d22ff563c47de4874cc5fe3
+
+bundle id:                  BalloonSpace (0x7af8)
+container:                  / (0x4)
+mount state:                mounted
+isOnRootVolume:             true 
+isSystemManaged:            true 
+isOnPrebootVolume:          false
+path:                       ~/Documents/Dev/BalloonSpace/build/BalloonSpace-1.2.1.app (0xa5dc)
+directory:                  ~
+name:                       BalloonSpace
+localizedShortNames:        "LSDefaultLocalizedValue" = "BalloonSpace", "zh_CN" = ?
+identifier:                 dev.kion.balloonspace
+version:                    15.0 ({length = 32, bytes = 0x0f000000 00000000 00000000 00000000 ... 00000000 00000000 })
+platform:                   native
+executable:                 Contents/MacOS/BalloonSpace
+slices:                     arm64 (0000000000000080)
+Mach-O UUIDs:               B0367042-BDF7-33FF-ADD9-D6FD9B7C874F
+execSDK ver:                26.5 ({length = 32, bytes = 0x1a000000 00000000 05000000 00000000 ... 00000000 00000000 })
+infoDictionary:             11 values (177796 (0x2b684))
+                            {
+                                CFBundleDevelopmentRegion = "zh_CN";
+                                CFBundleExecutable = BalloonSpace;
+                                CFBundleIconFile = AppIcon;
+                                CFBundleIdentifier = "dev.kion.balloonspace";
+                                CFBundleInfoDictionaryVersion = "6.0";
+                                CFBundleName = BalloonSpace;
+                                CFBundleNumericVersion = 352354304;
+                                CFBundlePackageType = APPL;
+                                CFBundleShortVersionString = "1.2.1";
+                                CFBundleVersion = 15;
+                                NSHighResolutionCapable = 1;
+                            }
+Intents:                    0 values (177800 (0x2b688))
+                            {
+                            }
+class:                      kLSBundleClassApplication (0x2)
+sequenceNum:                31480
+versionString:              15
+displayVersion:             1.2.1
+mod date:                   2026-09-15 19:59 (POSIX 1789473598, 𝛥 2週間1日14時間39分8秒)
+exec mod date:              2026-09-19 20:33 (POSIX 1789821227, 𝛥 1週間4日14時間5分19秒)
+reg date:                   2026-09-20 10:18 (POSIX 1789870698, 𝛥 1週間4日20分48秒)
+rec mod date:               2026-09-20 10:18 (POSIX 1789870698, 𝛥 1週間4日20分48秒)
+uid:                        504
+type code:                  'APPL' (4150504c)
+creator code:               (00000000)
+bundle flags:               launch-disabled (0000000000000080)
+icon flags:                 relative-icon-path (0000000000000001)
+item flags:                 package  application  container  native-app  extension-hidden (000000000010008e)
+App Nap:                    capable (0000000000000001)
+eGPU:                       capable  can-change (0000000000000005)
+safeAperture system fullscreen: capable  can-change (0000000000000005)
+safeAperture app fullscreen: capable  can-change (0000000000000005)
+safeAperture windowed:      capable  can-change (0000000000000005)
+Game Mode:                  capable  can-change (0000000000000005)
+Identified Game:            capable  can-change (0000000000000005)
+iconDict:                   1 values (177792 (0x2b680))
+                            {
+                                CFBundlePrimaryIcon =     {
+                                    CFBundleIconFile = AppIcon;
+                                };
+                            }
+icons:                      Contents/Resources/AppIcon.icns
+inode:                      18314948
+exec inode:                 21668918
+min version:                14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+min version platform:       native
+mach min ver:               14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+activityTypes:              pv-c08fd8fdd1bde4, NOTIFICATION#:dev.kion.balloonspace
+trustedCodeSignatures:      a5951b69d1d2703d445bb03b7805bf52dbdc9f40
+
+bundle id:                  BalloonSpace (0x7b64)
+container:                  / (0x4)
+mount state:                mounted
+isOnRootVolume:             true 
+isSystemManaged:            true 
+isOnPrebootVolume:          false
+path:                       ~/Documents/Dev/BalloonSpace/build/BalloonSpace-1.2.2.app (0xa648)
+directory:                  ~
+name:                       BalloonSpace
+localizedShortNames:        "LSDefaultLocalizedValue" = "BalloonSpace", "zh_CN" = ?
+identifier:                 dev.kion.balloonspace
+version:                    16.0 ({length = 32, bytes = 0x10000000 00000000 00000000 00000000 ... 00000000 00000000 })
+platform:                   native
+executable:                 Contents/MacOS/BalloonSpace
+slices:                     arm64 (0000000000000080)
+Mach-O UUIDs:               095CE905-E96D-3D53-8276-0EB79CACF693
+execSDK ver:                26.5 ({length = 32, bytes = 0x1a000000 00000000 05000000 00000000 ... 00000000 00000000 })
+infoDictionary:             11 values (178212 (0x2b824))
+                            {
+                                CFBundleDevelopmentRegion = "zh_CN";
+                                CFBundleExecutable = BalloonSpace;
+                                CFBundleIconFile = AppIcon;
+                                CFBundleIdentifier = "dev.kion.balloonspace";
+                                CFBundleInfoDictionaryVersion = "6.0";
+                                CFBundleName = BalloonSpace;
+                                CFBundleNumericVersion = 369131520;
+                                CFBundlePackageType = APPL;
+                                CFBundleShortVersionString = "1.2.2";
+                                CFBundleVersion = 16;
+                                NSHighResolutionCapable = 1;
+                            }
+Intents:                    0 values (178216 (0x2b828))
+                            {
+                            }
+class:                      kLSBundleClassApplication (0x2)
+sequenceNum:                31595
+versionString:              16
+displayVersion:             1.2.2
+mod date:                   2026-09-20 10:18 (POSIX 1789870697, 𝛥 1週間4日20分50秒)
+exec mod date:              2026-09-20 10:18 (POSIX 1789870697, 𝛥 1週間4日20分50秒)
+reg date:                   2026-09-20 15:55 (POSIX 1789890900, 𝛥 1週間3日18時間44分7秒)
+rec mod date:               2026-09-20 15:55 (POSIX 1789890900, 𝛥 1週間3日18時間44分7秒)
+uid:                        504
+type code:                  'APPL' (4150504c)
+creator code:               (00000000)
+icon flags:                 relative-icon-path (0000000000000001)
+item flags:                 package  application  container  native-app  extension-hidden (000000000010008e)
+App Nap:                    capable (0000000000000001)
+eGPU:                       capable  can-change (0000000000000005)
+safeAperture system fullscreen: capable  can-change (0000000000000005)
+safeAperture app fullscreen: capable  can-change (0000000000000005)
+safeAperture windowed:      capable  can-change (0000000000000005)
+Game Mode:                  capable  can-change (0000000000000005)
+Identified Game:            capable  can-change (0000000000000005)
+iconDict:                   1 values (178208 (0x2b820))
+                            {
+                                CFBundlePrimaryIcon =     {
+                                    CFBundleIconFile = AppIcon;
+                                };
+                            }
+icons:                      Contents/Resources/AppIcon.icns
+inode:                      21986395
+exec inode:                 21986417
+min version:                14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+min version platform:       native
+mach min ver:               14.0 ({length = 32, bytes = 0x0e000000 00000000 00000000 00000000 ... 00000000 00000000 })
+activityTypes:              pv-c08fd8fdd1bde4, NOTIFICATION#:dev.kion.balloonspace
+trustedCodeSignatures:      9fcf0ea2ab70060ff1c819fb3452f1e0f4d3d2e1

@@ -10390,6 +10390,16 @@ extension World {
         requestSleepWake()
     }
 
+    /// Exact ordinary-band removal, with the same discrete energy event as bulk disconnect.
+    mutating func disconnectConnection(id: Int) {
+        guard connections.bands.contains(where: { $0.id == id }) else { return }
+        let before = connectionPotential()
+        connections.bands.removeAll { $0.id == id }
+        connections.pendingSwitchEnergy += connectionPotential() - before
+        connections.bandPieces.removeValue(forKey: id)
+        requestSleepWake()
+    }
+
     /// A selected body removes only its own shared-node membership and every selected rubber band endpoint.
     /// Pinning survives even .all, matching 1.x ConnectionKinds.
     mutating func disconnect(_ selected: [Int], kinds: WorldConnectionKinds) {

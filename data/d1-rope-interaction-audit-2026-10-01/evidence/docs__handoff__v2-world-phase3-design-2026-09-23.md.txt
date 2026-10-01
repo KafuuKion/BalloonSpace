@@ -1,0 +1,24 @@
+Original path: docs/handoff/v2-world-phase3-design-2026-09-23.md
+
+Lines 503-523
+503: ## G. 连接：贴住、橡皮筋、永远在一起
+504: 
+505: ### G.1 1.x语义与需求出处
+506: 
+507: - 需求4.1.3：贴住在当前位置固定气球并按设置移到前或后层；连接到窗口时气嘴与点击位置连线与窗口边缘交点用橡皮筋相连，连接到另一只球时两气嘴相连；永远在一起见C节；解除连接只解除选中球。需求4.2.2.9：贴住在触发点施加外力，运动中的球第一瞬间顺惯性，柔软减速。
+508: - 已确认口径：Q10（窗口关闭或最小化即解除，切Space保留不施力，退避时照常施力）、Q11、Q23（单点柔性附着不锁转动，氦球绕锚点上摆）、Q28（自然长度为建连时两端距离，50mm拉伸0.05N即k=1N/m）、Q36（贴住后按退避概率抽签前后层，未启用则留普通层，解除回普通层）。BEHAVIOR第4行。
+509: - 1.x实现：`RubberBand.project`（`Attachments.swift`184至224行）单向XPBD距离约束，只在拉长时起作用；端点为`SoftAnchor.knotMidpoint`；窗口端点`connectToWindow`（`PhysicsWorld.swift`约1903行）取结中点到点击点连线与窗口矩形的交点，存为相对窗口原点的偏移；`RopeChain`珠链只作视觉、单向不反作用（决策150，`rubberBandSlack=0.15`）。贴住`PointAttachment`（kind `.pin`）为硬约束，经刚体响应分摊，`maxFollowSpeed=10m/s`。绑定`SharedNozzleNode`（约287行起）按过渡时长折算接近速度，到齐后结顶点投影到质量加权平均点。
+510: 
+511: ### G.2 2.x模型
+512: 
+513: 橡皮筋：
+514: 
+515: - 端点`a=½(x_knotA+x_knotB)`（球A），另一端为球B的结中点或窗口端点`b(t)=窗口原点(t)+偏移`（窗口规定运动经InputSchedule目标通道，resize时随原点移动，与1.x偏移语义一致）。`ℓ=‖a-b‖`。
+516: - `E_band=k_b·max(0,ℓ-L)²/2`，C1凸；梯度`k_b(ℓ-L)n`；ℓ>L时Hessian`k_b[(1-L/ℓ)(I-nnᵀ)+nnᵀ]`，半正定（离线核对Hessian相对误差1.7e-10，最小特征值-7e-16）；ℓ≤L时为0，松弛时不推。
+517: - 相对阻尼：`D_band=c_b·(σ0·(ℓ(x)-ℓ0))²/(2h)`，σ0为段起点的绷紧因子`clamp((ℓ0-L)/δ,0,1)`，只对长度变化率耗散，伽利略不变；`c_b=2ζ_b·sqrt(k_b·m_red)`，ζ_b为声明值。它的精确Hessian为`(c_bσ0²/h)[∇ℓ∇ℓᵀ+(ℓ-ℓ0)(I-nnᵀ)/ℓ]`，绳子在段内回缩（ℓ<ℓ0）时垂直分量为负；按0.2规则，垂直分量的二阶近似取`max(0,(ℓ-ℓ0))`，梯度保留精确值。E_band的垂直分量`k_b(1-L/ℓ)`在ℓ>L时本身非负，不需截断。
+518: - k_b取设置项`settings.rubberBandStiffness`（默认1.0N/m，Q28），L为建连时距离，与1.x `connect`与`connectToWindow`相同。两条低秩行（沿n与垂直方向）进Schur，K0结构不因建连而变。
+519: - 球球橡皮筋使两球成为恒存island边（0.5节）；窗口端点不合并island，`bandWork=+(∂E_band/∂b)(x1,b1)·(b1-b0)`入账（端点规则，与第二阶段`externalWork`同号：窗口把绳拉长时外界做正功），若D_band含b，同样补上阻尼力乘Δb。
+520: - 窗口暂时不在`ObstacleSnapshot.windows`里时，World无法区分关闭、最小化与切Space（`WindowObstacle`没有生命周期字段），所以World照搬1.x：连接保留，该段`k_b=0`、`c_b=0`，快照`ConnectionSnapshot.isActive=false`（1.x `bandAnchors`返回nil时不施力，`WorldSnapshot`第238行注释）。窗口重新出现时从该段起恢复k_b；若窗口回来时位置变了，端点跳变带来的储能变化`E_band(x0;b_new)-E_band(x0;b_old)`作为输入事件记入`bandWork`。关闭或最小化后的解除（Q10）由App层发`disconnect(kinds:.rubberBandWindow)`，World不因窗口消失删除连接。若将来要在World内区分，须给`ObstacleSnapshot`加窗口生命周期字段，属于契约变更，另行登记。
+521: - 视觉珠链保留1.x `RopeChain`（只读球端点，不进求解）。
+522: 
+523: 贴住：

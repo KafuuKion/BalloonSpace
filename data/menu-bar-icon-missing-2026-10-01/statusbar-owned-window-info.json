@@ -1,0 +1,51 @@
+{
+  "ownedPID": 49574,
+  "screens": [
+    {
+      "auxiliaryTopLeftArea": {
+        "height": 38,
+        "width": 751,
+        "x": 0,
+        "y": 1074
+      },
+      "auxiliaryTopRightArea": {
+        "height": 38,
+        "width": 750,
+        "x": 960,
+        "y": 1074
+      },
+      "frame": {
+        "height": 1112,
+        "width": 1710,
+        "x": 0,
+        "y": 0
+      }
+    }
+  ],
+  "windows": [
+    {
+      "kCGWindowAlpha": 1,
+      "kCGWindowBounds": {
+        "Height": 1112,
+        "Width": 1710,
+        "X": 0,
+        "Y": 0
+      },
+      "kCGWindowIsOnscreen": true,
+      "kCGWindowLayer": 24,
+      "kCGWindowNumber": 8384
+    },
+    {
+      "kCGWindowAlpha": 1,
+      "kCGWindowBounds": {
+        "Height": 1112,
+        "Width": 1710,
+        "X": 0,
+        "Y": 0
+      },
+      "kCGWindowIsOnscreen": true,
+      "kCGWindowLayer": 3,
+      "kCGWindowNumber": 8383
+    }
+  ]
+}

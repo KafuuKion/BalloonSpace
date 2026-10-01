@@ -1,0 +1,15 @@
+{
+  "checked_at_utc": "2026-10-01T02:39:16.268179+00:00",
+  "command": [
+    "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Versions/A/Support/lsregister",
+    "-dump"
+  ],
+  "read_only": true,
+  "registration_or_reset": false,
+  "returncode": 0,
+  "stdout_char_count": 28009140,
+  "owned_record_count": 16,
+  "other_application_records_saved": false,
+  "stderr_char_count": 0,
+  "stderr_owned_lines": []
+}

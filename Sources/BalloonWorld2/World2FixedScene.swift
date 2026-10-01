@@ -603,14 +603,14 @@ public final class World2FixedScene {
                 bands.append(ConnectionSnapshot(kind: .rubberBandBalloon, balloonA: sourceID,
                                                 balloonB: sceneBodies[target].id, windowID: nil,
                                                 endpointA: point(band.source), endpointB: point(band.target),
-                                                isActive: band.isActive, points: points))
+                                                isActive: band.isActive, points: points, id: band.id))
             } else if let stableID = band.stableWindowID
                 ?? band.windowIndex.flatMap({ windowIDs.indices.contains($0) ? windowIDs[$0] : nil }) {
                 bands.append(ConnectionSnapshot(kind: .rubberBandWindow, balloonA: sourceID,
                                                 balloonB: nil, windowID: stableID,
                                                 endpointA: point(band.source), endpointB: point(band.target),
                                                 isActive: band.isActive, points: points,
-                                                windowEdgeAnchor: band.windowEdgeAnchor))
+                                                windowEdgeAnchor: band.windowEdgeAnchor, id: band.id))
             } else {
                 throw SceneError.unsupportedCommand("connection readback lost its stable window ID")
             }
@@ -1017,6 +1017,8 @@ public final class World2FixedScene {
                 guard ids.allSatisfy({ indexByID[$0] != nil }) else {
                     throw SceneError.unsupportedCommand("disconnect contains an unknown ID")
                 }
+            case .disconnectConnection:
+                break // Stale menus or repeated deletion are no-ops, not a failed physical frame.
             case let .pin(id, point):
                 guard connectionTuning?.pinDampingRatio != nil, indexByID[id] != nil,
                       !checkedRemovingIDs.contains(id), point.x.isFinite, point.y.isFinite else {
@@ -1328,6 +1330,8 @@ public final class World2FixedScene {
             case let .disconnect(ids, kinds):
                 candidate.disconnect(ids.compactMap { nextIndex[$0] },
                                      kinds: WorldConnectionKinds(rawValue: kinds.rawValue))
+            case let .disconnectConnection(id):
+                candidate.disconnectConnection(id: id)
             case let .pin(id, point):
                 nextGrabPromotions.removeValue(forKey: id)
                 try candidate.pin(body: nextIndex[id]!, at: Vec2(x: point.x, y: point.y),

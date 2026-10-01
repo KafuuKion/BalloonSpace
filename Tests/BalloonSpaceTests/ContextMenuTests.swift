@@ -59,6 +59,29 @@ final class ContextMenuTests: XCTestCase {
         return c
     }
 
+    func testSettingsEntryWorksWithoutBalloonAndDoesNotEmitWorldCommands() throws {
+        let c = ContextMenuController()
+        var opens = 0
+        var sent: [WorldCommand] = []
+        c.openSettings = { opens += 1 }
+        c.send = { sent += $0 }
+        let menu = c.build(for: nil)
+        menu.update()
+        let item = try XCTUnwrap(menu.items.first { $0.title == L("设置…") })
+        XCTAssertTrue(item.isEnabled)
+        let target = try XCTUnwrap(item.target as? NSObject)
+        let action = try XCTUnwrap(item.action)
+        target.perform(action, with: item)
+        XCTAssertEqual(opens, 1)
+        XCTAssertTrue(sent.isEmpty)
+    }
+
+    func testSettingsEntryStaysDisabledWhenNoSettingsPresenterIsWired() throws {
+        let menu = ContextMenuController().build(for: nil)
+        menu.update()
+        XCTAssertFalse(try XCTUnwrap(menu.items.first { $0.title == L("设置…") }).isEnabled)
+    }
+
     /// 需求4.1.3的全部条目，顺序一致。
     func testMenuItemsMatchRequirement() {
         let menu = controller(snapshot()).build(for: 1)
@@ -69,7 +92,7 @@ final class ContextMenuTests: XCTestCase {
             "禁用退避", "移动到所有窗口后面", "移动到所有窗口前面", "—",
             "充气", "极限充气", "标准充气", "放气", "完全放气", "—",
             "解开气嘴", "更换气体", "更换充气气体", "启用自动充气", "更换颜色", "图案", "颈部柔软度", "尺寸倍率", "—",
-            "新增气球", "移除气球", "—", "暂停"
+            "新增气球", "移除气球", "—", "暂停", "设置…"
         ])
     }
 

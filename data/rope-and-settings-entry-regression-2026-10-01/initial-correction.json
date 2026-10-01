@@ -1,0 +1,15 @@
+{
+  "scope": "only new test fixture lifecycle and runner filter corrected; production code unchanged",
+  "failed_test": "SingleConnectionDisconnectTests/testExactDeletionRecordsReleasedEnergyAndDoesNotMutateACopiedWorld",
+  "cause": "World.advanceSegment intentionally clears bandPieces at commit; assertion assumed persistence",
+  "test_fix": "verify clear after commit, call real prepareConnectionPiece, then test exact deletion and value-copy isolation",
+  "old_test_sha256": "9cb3272c937bb2f639a683a3f63ddc73d33b76c66ebe56e1e570359f35c06ee3",
+  "new_test_sha256": "2772417e6e8d7e4507151d9d194072b7ffe8dda614965fe06548e1376a1e24a9",
+  "filter_correction": "anchor suite names, so WorldTests does not select LegacyPhysicsWorldTests; explicitly skip existing unguarded cost-breakdown method",
+  "initial_observed_methods": 303,
+  "initial_failed_methods": 1,
+  "initial_missed_serial": true,
+  "inadvertently_selected_timing_method": "World2BackendCandidateTests/testRoundBunnyProductFrameCostBreakdown",
+  "timing_used_as_performance_evidence": false,
+  "performance_pause_remains": true
+}

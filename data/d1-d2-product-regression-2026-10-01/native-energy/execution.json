@@ -1,0 +1,146 @@
+{
+  "status": "native-energy-functional-checks-passed",
+  "started_at": "2026-10-01T01:49:05.381880+00:00",
+  "runner_sha256": "5ed7c0616b31afa5018de22c31cad95552a51b17e05be65d063356f1fe4b142e",
+  "app_revision": "859bb58",
+  "app_version": "2.1.0build6",
+  "app_sha256": "384f8c9ec5eb880ba80c88e26e5f0b1352ae6c91f8d33e62cfc1b6e8d8f20347",
+  "performance_measurement": false,
+  "screen_capture": false,
+  "new_permissions_requested": false,
+  "original_file_hashes": {
+    "settings.json": "ec65f86735e7d3109b353912f52193c84ce5383216bc9b84854ccab20f32a3c1",
+    "world.json": "796e90e78701daddad9533c704ed1eab981fb18ac7db3d8c2808f23451891f51"
+  },
+  "checks": [
+    {
+      "name": "already-running-target-freezes-at-App-startup",
+      "passed": true,
+      "state": {
+        "powerLevel": "frozen",
+        "powerExplanation": "frozen：energySavingApplications",
+        "displayLinkPaused": true,
+        "build": "859bb58"
+      }
+    },
+    {
+      "name": "independent-behavior-reduced",
+      "passed": true,
+      "state": {
+        "powerLevel": "reduced",
+        "powerExplanation": "reduced：energySavingApplications",
+        "displayLinkPaused": false,
+        "build": "859bb58"
+      }
+    },
+    {
+      "name": "independent-behavior-freeze",
+      "passed": true,
+      "state": {
+        "powerLevel": "frozen",
+        "powerExplanation": "frozen：energySavingApplications",
+        "displayLinkPaused": true,
+        "build": "859bb58"
+      }
+    },
+    {
+      "name": "independent-behavior-freezeHidden",
+      "passed": true,
+      "state": {
+        "powerLevel": "frozenHidden",
+        "powerExplanation": "frozenHidden：energySavingApplications",
+        "displayLinkPaused": true,
+        "build": "859bb58"
+      }
+    },
+    {
+      "name": "independent-behavior-release",
+      "passed": true,
+      "state": {
+        "powerLevel": "released",
+        "powerExplanation": "released：energySavingApplications",
+        "displayLinkPaused": true,
+        "build": "859bb58"
+      }
+    },
+    {
+      "name": "last-target-exit-automatically-restores-full",
+      "passed": true,
+      "state": {
+        "powerLevel": "full",
+        "powerExplanation": "full：无理由要求降级",
+        "displayLinkPaused": false,
+        "build": "859bb58"
+      }
+    },
+    {
+      "name": "later-target-launch-freezes",
+      "passed": true,
+      "state": {
+        "powerLevel": "frozen",
+        "powerExplanation": "frozen：energySavingApplications",
+        "displayLinkPaused": true,
+        "build": "859bb58"
+      }
+    },
+    {
+      "name": "retained-source-remains-after-target-exit",
+      "passed": true,
+      "state": {
+        "powerLevel": "frozen",
+        "powerExplanation": "frozen：energySavingApplications",
+        "displayLinkPaused": true,
+        "build": "859bb58"
+      }
+    },
+    {
+      "name": "retained-source-restores-across-real-App-restart",
+      "passed": true,
+      "state": {
+        "powerLevel": "frozen",
+        "powerExplanation": "frozen：energySavingApplications",
+        "displayLinkPaused": true,
+        "build": "859bb58"
+      }
+    },
+    {
+      "name": "cleared-retention-with-no-target-restores-full",
+      "passed": true,
+      "state": {
+        "powerLevel": "full",
+        "powerExplanation": "full：无理由要求降级",
+        "displayLinkPaused": false,
+        "build": "859bb58"
+      }
+    },
+    {
+      "name": "removing-application-source-preserves-manual-release",
+      "passed": true,
+      "state": {
+        "powerLevel": "released",
+        "powerExplanation": "released：energySavingManual",
+        "displayLinkPaused": true,
+        "build": "859bb58"
+      }
+    },
+    {
+      "name": "clearing-last-independent-source-restores-full",
+      "passed": true,
+      "state": {
+        "powerLevel": "full",
+        "powerExplanation": "full：无理由要求降级",
+        "displayLinkPaused": false,
+        "build": "859bb58"
+      }
+    }
+  ],
+  "owned_app_pids": [
+    61941,
+    61972
+  ],
+  "original_files_restored_byte_for_byte": true,
+  "finished_at": "2026-10-01T01:49:10.314830+00:00",
+  "cleanup_errors": [],
+  "owned_helpers_live": [],
+  "no_BalloonSpace_process": true
+}

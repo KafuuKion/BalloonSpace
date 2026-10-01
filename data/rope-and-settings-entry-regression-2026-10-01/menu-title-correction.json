@@ -1,0 +1,15 @@
+{
+  "production_changes": false,
+  "only_changed_input": "Tests/BalloonSpaceTests/ContextMenuTests.swift",
+  "cause": "existing exact menu order expectation did not include the deliberately added independent settings entry",
+  "test_fix": "append 设置… to expected menu order; retain all previous order assertions and disabled-state checks",
+  "parallel_methods_already_passed": 297,
+  "serial_raw_counts": {
+    "tests": 98,
+    "failures": 1,
+    "skipped": 1
+  },
+  "parallel_rerun_needed": false,
+  "old_test_sha256": "f3a8ee30fe06a0531f948091cc320bd0bb3d7254905f243a4d007da6f80f8e77",
+  "new_test_sha256": "c9a5866212d68b7734dbecccb686e022b12df95b9b11abaafb3efc49b4055f0a"
+}

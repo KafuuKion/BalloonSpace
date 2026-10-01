@@ -143,6 +143,8 @@ public enum WorldCommand: Equatable, Codable, Sendable {
     case bindForever(ids: [BalloonID])
     /// 解除连接（IF-4）：一次给一批气球，`kinds`筛选要解除的连接种类。
     case disconnect(ids: [BalloonID], kinds: ConnectionKinds)
+    /// Remove exactly one ordinary rope by its current world's band ID; missing IDs are a no-op.
+    case disconnectConnection(id: Int)
     /// 手动把气球放到指定层级（IF-6，需求方2026-09-17「在气球右键菜单中添加：移动到所有窗口后面／前面」）。
     ///
     /// 与退避的区别：退避是世界自己按拥挤、遮盖、压扁三条判据做的，会在条件解除后自己回来；

@@ -1,0 +1,162 @@
+[
+  {
+    "path": "~/Documents/Dev/BalloonSpace/build/BalloonSpaceDev.app",
+    "name": "BalloonSpace",
+    "identifier": "dev.kion.balloonspace",
+    "version": "16.0 ({length = 32, bytes = 0x10000000 00000000 00000000 00000000 ... 00000000 00000000 })",
+    "displayVersion": "1.2.2",
+    "bundle flags": null,
+    "reg date": "2026-09-27 21:07 (POSIX 1790514421, 𝛥 3日13時間31分59秒)",
+    "path_exists_at_review": true
+  },
+  {
+    "path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.0.0-build1.app",
+    "name": "BalloonSpace",
+    "identifier": "dev.kion.balloonspace",
+    "version": "1.0 ({length = 32, bytes = 0x01000000 00000000 00000000 00000000 ... 00000000 00000000 })",
+    "displayVersion": "2.0.0",
+    "bundle flags": "launch-disabled (0000000000000080)",
+    "reg date": "2026-09-30 15:00 (POSIX 1790751624, 𝛥 19時間38分38秒)",
+    "path_exists_at_review": true
+  },
+  {
+    "path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.0.0-build2.app",
+    "name": "BalloonSpace",
+    "identifier": "dev.kion.balloonspace",
+    "version": "2.0 ({length = 32, bytes = 0x02000000 00000000 00000000 00000000 ... 00000000 00000000 })",
+    "displayVersion": "2.0.0",
+    "bundle flags": "launch-disabled (0000000000000080)",
+    "reg date": "2026-09-30 17:20 (POSIX 1790760011, 𝛥 17時間18分51秒)",
+    "path_exists_at_review": true
+  },
+  {
+    "path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.0.0-build3.app",
+    "name": "BalloonSpace",
+    "identifier": "dev.kion.balloonspace",
+    "version": "3.0 ({length = 32, bytes = 0x03000000 00000000 00000000 00000000 ... 00000000 00000000 })",
+    "displayVersion": "2.0.0",
+    "bundle flags": "launch-disabled (0000000000000080)",
+    "reg date": "2026-09-30 21:44 (POSIX 1790775852, 𝛥 12時間54分50秒)",
+    "path_exists_at_review": true
+  },
+  {
+    "path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.0.0-build4.app",
+    "name": "BalloonSpace",
+    "identifier": "dev.kion.balloonspace",
+    "version": "4.0 ({length = 32, bytes = 0x04000000 00000000 00000000 00000000 ... 00000000 00000000 })",
+    "displayVersion": "2.0.0",
+    "bundle flags": "launch-disabled (0000000000000080)",
+    "reg date": "2026-09-30 23:40 (POSIX 1790782856, 𝛥 10時間58分9秒)",
+    "path_exists_at_review": true
+  },
+  {
+    "path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.0.0-build5.app",
+    "name": "BalloonSpace",
+    "identifier": "dev.kion.balloonspace",
+    "version": "5.0 ({length = 32, bytes = 0x05000000 00000000 00000000 00000000 ... 00000000 00000000 })",
+    "displayVersion": "2.0.0",
+    "bundle flags": "launch-disabled (0000000000000080)",
+    "reg date": "2026-10-01 00:30 (POSIX 1790785811, 𝛥 10時間8分54秒)",
+    "path_exists_at_review": true
+  },
+  {
+    "path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.0.0.app",
+    "name": "BalloonSpace",
+    "identifier": "dev.kion.balloonspace",
+    "version": "6.0 ({length = 32, bytes = 0x06000000 00000000 00000000 00000000 ... 00000000 00000000 })",
+    "displayVersion": "2.0.0",
+    "bundle flags": null,
+    "reg date": "2026-10-01 00:31 (POSIX 1790785888, 𝛥 10時間7分37秒)",
+    "path_exists_at_review": true
+  },
+  {
+    "path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0-build1.app",
+    "name": "BalloonSpace",
+    "identifier": "dev.kion.balloonspace",
+    "version": "1.0 ({length = 32, bytes = 0x01000000 00000000 00000000 00000000 ... 00000000 00000000 })",
+    "displayVersion": "2.1.0",
+    "bundle flags": "launch-disabled (0000000000000080)",
+    "reg date": "2026-10-01 02:55 (POSIX 1790794554, 𝛥 7時間43分11秒)",
+    "path_exists_at_review": true
+  },
+  {
+    "path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0-build2.app",
+    "name": "BalloonSpace",
+    "identifier": "dev.kion.balloonspace",
+    "version": "2.0 ({length = 32, bytes = 0x02000000 00000000 00000000 00000000 ... 00000000 00000000 })",
+    "displayVersion": "2.1.0",
+    "bundle flags": "launch-disabled (0000000000000080)",
+    "reg date": "2026-10-01 04:26 (POSIX 1790800016, 𝛥 6時間12分9秒)",
+    "path_exists_at_review": true
+  },
+  {
+    "path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0-build3.app",
+    "name": "BalloonSpace",
+    "identifier": "dev.kion.balloonspace",
+    "version": "3.0 ({length = 32, bytes = 0x03000000 00000000 00000000 00000000 ... 00000000 00000000 })",
+    "displayVersion": "2.1.0",
+    "bundle flags": "launch-disabled (0000000000000080)",
+    "reg date": "2026-10-01 06:02 (POSIX 1790805746, 𝛥 4時間36分39秒)",
+    "path_exists_at_review": true
+  },
+  {
+    "path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0-build4.app",
+    "name": "BalloonSpace",
+    "identifier": "dev.kion.balloonspace",
+    "version": "4.0 ({length = 32, bytes = 0x04000000 00000000 00000000 00000000 ... 00000000 00000000 })",
+    "displayVersion": "2.1.0",
+    "bundle flags": "launch-disabled (0000000000000080)",
+    "reg date": "2026-10-01 07:13 (POSIX 1790810010, 𝛥 3時間25分35秒)",
+    "path_exists_at_review": true
+  },
+  {
+    "path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0-build5.app",
+    "name": "BalloonSpace",
+    "identifier": "dev.kion.balloonspace",
+    "version": "5.0 ({length = 32, bytes = 0x05000000 00000000 00000000 00000000 ... 00000000 00000000 })",
+    "displayVersion": "2.1.0",
+    "bundle flags": "launch-disabled (0000000000000080)",
+    "reg date": "2026-10-01 09:40 (POSIX 1790818839, 𝛥 58分27秒)",
+    "path_exists_at_review": true
+  },
+  {
+    "path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app",
+    "name": "BalloonSpace",
+    "identifier": "dev.kion.balloonspace",
+    "version": "6.0 ({length = 32, bytes = 0x06000000 00000000 00000000 00000000 ... 00000000 00000000 })",
+    "displayVersion": "2.1.0",
+    "bundle flags": null,
+    "reg date": "2026-10-01 09:49 (POSIX 1790819398, 𝛥 49分8秒)",
+    "path_exists_at_review": true
+  },
+  {
+    "path": "~/Documents/Dev/BalloonSpace/.build-menu-status-diagnostic/BalloonSpaceMenuDiagnostic.app",
+    "name": "BalloonSpace",
+    "identifier": "dev.kion.balloonspace",
+    "version": "6.0 ({length = 32, bytes = 0x06000000 00000000 00000000 00000000 ... 00000000 00000000 })",
+    "displayVersion": "2.1.0",
+    "bundle flags": null,
+    "reg date": "2026-10-01 10:26 (POSIX 1790821598, 𝛥 12分28秒)",
+    "path_exists_at_review": true
+  },
+  {
+    "path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-1.2.1.app",
+    "name": "BalloonSpace",
+    "identifier": "dev.kion.balloonspace",
+    "version": "15.0 ({length = 32, bytes = 0x0f000000 00000000 00000000 00000000 ... 00000000 00000000 })",
+    "displayVersion": "1.2.1",
+    "bundle flags": "launch-disabled (0000000000000080)",
+    "reg date": "2026-09-20 10:18 (POSIX 1789870698, 𝛥 1週間4日20分48秒)",
+    "path_exists_at_review": true
+  },
+  {
+    "path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-1.2.2.app",
+    "name": "BalloonSpace",
+    "identifier": "dev.kion.balloonspace",
+    "version": "16.0 ({length = 32, bytes = 0x10000000 00000000 00000000 00000000 ... 00000000 00000000 })",
+    "displayVersion": "1.2.2",
+    "bundle flags": null,
+    "reg date": "2026-09-20 15:55 (POSIX 1789890900, 𝛥 1週間3日18時間44分7秒)",
+    "path_exists_at_review": true
+  }
+]

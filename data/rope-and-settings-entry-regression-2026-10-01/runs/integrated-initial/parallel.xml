@@ -1,0 +1,613 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<testsuites>
+<testsuite name="TestResults" errors="0" tests="303" failures="1" time="71.22748021600002">
+<testcase classname="BalloonSpaceTests.ApplicationEnergySettingsTests" name="testMalformedNewKeysFallBackWithoutLosingExistingSettings" time="0.18414125">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySettingsTests" name="testNewApplicationAndConnectionStringsHaveEnglishAndJapaneseTranslations" time="0.184126584">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySettingsTests" name="testAllApplicationBehaviorsRoundTripIndependentlyOfSharedBehavior" time="0.190903542">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySettingsTests" name="testClampingNormalizesTargetsAndClearsInvalidRetention" time="0.190844708">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergyPowerGovernorTests" name="testApplicationReasonUsesAllFourIndependentBehaviors" time="0.191219375">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergyPowerGovernorTests" name="testDefaultApplicationStatePreservesOriginalGovernorResult" time="0.191228958">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergyPowerGovernorTests" name="testAllSharedAndApplicationBehaviorPairsArbitrateByMaximum" time="0.191277583">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergyPowerGovernorTests" name="testClearingApplicationSourceKeepsEveryOtherActiveReason" time="0.191293584">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySettingsTests" name="testApplicationPickerRejectsNonAppsMissingIdentityAndSelf" time="0.191108334">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceControllerTests" name="testStartupRegistersBeforeSnapshotAndPublishesAlreadyRunningTargetOnMainActor" time="0.16668575">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceControllerTests" name="testAuthoritativeSnapshotHandlesSamePIDReuseWithoutLaunchDatesAndStaleEvents" time="0.18400625">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceControllerTests" name="testBehaviorOnlyConfigurationDoesNotResnapshotOrChangeActivity" time="0.184086958">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceControllerTests" name="testRetainedActivationIsActuallySavedAndDecodedAcrossOfflineTargetExit" time="0.186133583">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceControllerTests" name="testTargetConfigurationUsesFreshSnapshotAndClearingListClearsPersistentSource" time="0.097118209">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceControllerTests" name="testSynchronousPersistenceConfigurationReentryDoesNotResurrectClearedLatch" time="0.097277791">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceMonitorTests" name="testAutoDeactivateOnlyClearsApplicationSourceAndRetentionCanBeReleased" time="0.09454075">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceControllerTests" name="testManualReleaseWhileRunningClearsOnlyLatchAndLastExitRetainsAgain" time="0.34748525">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceControllerTests" name="testRealWorkspaceAdapterReceivesPublicNotificationOnMainActorAndStops" time="0.347476333">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceControllerTests" name="testCompleteLifecycleSnapshotsKeepMultipleInstancesAndDeduplicateEvents" time="0.347560333">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceControllerTests" name="testCombinedImportedConfigurationValidatesRetentionAgainstFinalTargets" time="0.347569417">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceControllerTests" name="testConfigurationChangesAutomaticPolicyWithoutDroppingRunningSource" time="0.347530209">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceControllerTests" name="testStopIgnoresQueuedCallbackAndRepeatedStartDoesNotMultiplySubscriptions" time="0.21458925">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceMonitorTests" name="testDefaultAutoDeactivateClearsAfterLastTargetPIDOnly" time="0.123428208">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceMonitorTests" name="testChangingAutomaticPolicyWhileTargetRunsLatchesThenClearsOnlyRetention" time="0.12987125">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceMonitorTests" name="testConfigurationSnapshotDropsMissingPreviouslyTrackedPID" time="0.12982475">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceMonitorTests" name="testMultiplePIDsRequireLastMatchingTermination" time="0.135662375">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceMonitorTests" name="testPIDReuseAndStaleTerminationDoNotEraseReplacement" time="0.140309167">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceMonitorTests" name="testRetainingPolicyLatchesActivationBeforeAnyExit" time="0.140317958">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceMonitorTests" name="testLegacySettingsDecodeAndD2SettingsRoundTrip" time="0.140320208">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceMonitorTests" name="testNonTargetPIDReplacementRemovesOldTarget" time="0.140342625">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceMonitorTests" name="testSameBundlePIDReuseRejectsStaleTerminationWhenLaunchDatesAreKnown" time="0.113017625">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceMonitorTests" name="testStaleLaunchAndDateLessDuplicatePreserveKnownGeneration" time="0.117597292">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceMonitorTests" name="testStartupSnapshotAndDuplicateLaunchCountEachPIDOnce" time="0.117227">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceMonitorTests" name="testStartupClearsInvalidRetentionForEmptyTargetsOrAutomaticPolicy" time="0.1172525">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceMonitorTests" name="testTargetListChangesReseedSnapshotAndEmptyListDisablesSource" time="0.139236">
+</testcase>
+<testcase classname="BalloonCoreTests.AttachmentTests" name="testDisconnectOnlyRemovesRequestedKinds" time="0.253293083">
+</testcase>
+<testcase classname="BalloonCoreTests.AttachmentTests" name="testKnotTipConstraintIsAvailableButOffByDefault" time="0.246518417">
+</testcase>
+<testcase classname="BalloonCoreTests.AttachmentTests" name="testGrabFollowsCursor" time="0.307544166">
+</testcase>
+<testcase classname="BalloonCoreTests.AttachmentTests" name="testKnotTiedThenAutoUntiesWhenEmpty" time="0.3075145">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceMonitorTests" name="testUnknownAndDuplicateLifecycleEventsAreIdempotent" time="0.436039459">
+</testcase>
+<testcase classname="BalloonSpaceTests.ApplicationEnergySourceMonitorTests" name="testTargetNormalizationFiltersSelfAndDuplicatesButPreservesCase" time="0.436056167">
+</testcase>
+<testcase classname="BalloonCoreTests.AttachmentTests" name="testDisconnectCoversEverySelectedBalloonAndBothBandEnds" time="0.436266375">
+</testcase>
+<testcase classname="BalloonCoreTests.AttachmentTests" name="testConfirmedWindowRemovalDropsOnlyItsConnection" time="0.436034292">
+</testcase>
+<testcase classname="BalloonCoreTests.AttachmentTests" name="testPinHoldsHeliumBalloonWithoutLockingRotation" time="0.338487875">
+</testcase>
+<testcase classname="BalloonSpaceTests.ClickThroughLayerTests" name="testBehindLayerBalloonUnderWindowKeepsAllSurfacesTransparent" time="0.177708709">
+</testcase>
+<testcase classname="BalloonSpaceTests.ClickThroughLayerTests" name="testAllBalloonLayersYieldNewClicksToVisibleAndHiddenDock" time="0.184586917">
+</testcase>
+<testcase classname="BalloonSpaceTests.ClickThroughLayerTests" name="testBehindBalloonNeverTakesVisibleDockBackgroundClickEvenWhenObstacleFilterIsOff" time="0.185136333">
+</testcase>
+<testcase classname="BalloonSpaceTests.ClickThroughLayerTests" name="testBehindLayerBalloonOutsideAnyWindowStillCaptures" time="0.185343084">
+</testcase>
+<testcase classname="BalloonSpaceTests.ClickThroughLayerTests" name="testDockProtectionOnSecondaryScreenWithNegativeOrigin" time="0.175471291">
+</testcase>
+<testcase classname="BalloonCoreTests.AttachmentTests" name="testRubberBandIsUnilateralAndConservesMomentum" time="0.31334975">
+</testcase>
+<testcase classname="BalloonCoreTests.AttachmentTests" name="testSharedNozzleNodeMergesKnotsAndConservesMass" time="0.313707167">
+</testcase>
+<testcase classname="BalloonSpaceTests.ClickThroughLayerTests" name="testDockProtectionRetainsAnAlreadyStartedGesture" time="0.196935208">
+</testcase>
+<testcase classname="BalloonSpaceTests.ClickThroughLayerTests" name="testEmptyWindowTableDoesNotBlockCapture" time="0.207572916">
+</testcase>
+<testcase classname="BalloonSpaceTests.ClickThroughLayerTests" name="testFrontAndNormalLayerBalloonsAreUnaffectedByWindows" time="0.207039667">
+</testcase>
+<testcase classname="BalloonSpaceTests.ClickThroughLayerTests" name="testGestureInProgressStillCapturesEvenBehindAWindow" time="0.206638042">
+</testcase>
+<testcase classname="BalloonSpaceTests.ClickThroughLayerTests" name="testHiddenDockTriggerEdgeStillPassesThrough" time="0.18598925">
+</testcase>
+<testcase classname="BalloonSpaceTests.ClickThroughLayerTests" name="testNoBalloonUnderCursorKeepsEverythingTransparent" time="0.180050375">
+</testcase>
+<testcase classname="BalloonSpaceTests.ClickThroughLayerTests" name="testLeftAndRightDockTriggerEdges" time="0.189696041">
+</testcase>
+<testcase classname="BalloonCoreTests.AttachmentTests" name="testRopeDoesNotMoveTheBalloons" time="0.684957792">
+</testcase>
+<testcase classname="BalloonSpaceTests.ClickThroughLayerTests" name="testNonNormalLayerWindowDoesNotBlockCapture" time="0.150661792">
+</testcase>
+<testcase classname="BalloonSpaceTests.ConnectionBandTests" name="testGradientParameterFollowsArcLength" time="0.130385541">
+</testcase>
+<testcase classname="BalloonSpaceTests.ClickThroughLayerTests" name="testSurfaceOnAnotherScreenStaysTransparent" time="0.138202">
+</testcase>
+<testcase classname="BalloonSpaceTests.ConnectionBandTests" name="testAlphaScaleIsApplied" time="0.13818925">
+</testcase>
+<testcase classname="BalloonSpaceTests.ClickThroughLayerTests" name="testTopmostPrefersFrontLayerAtTheSamePoint" time="0.138461333">
+</testcase>
+<testcase classname="BalloonSpaceTests.ConnectionBandTests" name="testVertexCount" time="0.12221975">
+</testcase>
+<testcase classname="BalloonSpaceTests.ConnectionBandTests" name="testBandIsCentredWithMitreCorner" time="0.156400125">
+</testcase>
+<testcase classname="BalloonCoreTests.ConnectionHitTests" name="testBentRopeHitsTheDrawnPolylineAndNotItsUndrawnChord" time="0.129830959">
+</testcase>
+<testcase classname="BalloonSpaceTests.ConnectionRestorationTests" name="testLegacySavedConnectionWithoutNewFieldsStillRestores" time="0.132313041">
+</testcase>
+<testcase classname="BalloonCoreTests.ConnectionHitTests" name="testExactDisconnectCommandCodableRoundTrip" time="0.137376292">
+</testcase>
+<testcase classname="BalloonCoreTests.ConnectionHitTests" name="testRepeatedPointsAndEndpointsHaveFiniteDistance" time="0.132445125">
+</testcase>
+<testcase classname="BalloonCoreTests.ConnectionHitTests" name="testInactiveAndNonfinitePathsCannotHit" time="0.146363917">
+</testcase>
+<testcase classname="BalloonCoreTests.ConnectionHitTests" name="testLegacyExactDisconnectPreservesOtherRopesSharedNozzleAndPin" time="0.149388209">
+</testcase>
+<testcase classname="BalloonCoreTests.ConnectionHitTests" name="testOccludedNearestGeometryCannotBeCapturedThroughToleranceOutsideAWindow" time="0.149529708">
+</testcase>
+<testcase classname="BalloonSpaceTests.ConnectionRestorationTests" name="testMissingWindowSkipsOnlyWindowConnection" time="0.143212916">
+</testcase>
+<testcase classname="BalloonCoreTests.AttachmentTests" name="testRopeSagsAndDeepensWithSlack" time="0.884850584">
+</testcase>
+<testcase classname="BalloonSpaceTests.ConnectionRestorationTests" name="testRestoreAfterIDsChangePreservesAllSupportedConnectionKinds" time="0.154114">
+</testcase>
+<testcase classname="BalloonSpaceTests.InputRouterTests" name="testBackgroundClickWithoutSelectionSendsNothing" time="0.131969792">
+</testcase>
+<testcase classname="BalloonSpaceTests.InputRouterTests" name="testBackgroundClickClearsSelection" time="0.133417708">
+</testcase>
+<testcase classname="BalloonSpaceTests.InputRouterTests" name="testBackgroundClickIgnoredOnBalloonOrDuringGesture" time="0.133420458">
+</testcase>
+<testcase classname="BalloonSpaceTests.InputRouterTests" name="testLeftClickOnUnselectedBalloonClearsSelection" time="0.123758416">
+</testcase>
+<testcase classname="BalloonSpaceTests.InputRouterTests" name="testLeftClickDuringMarqueeStillHidesTheRect" time="0.131734916">
+</testcase>
+<testcase classname="BalloonSpaceTests.InputRouterTests" name="testLeftClickOnSelectedBalloonKeepsSelection" time="0.131500542">
+</testcase>
+<testcase classname="BalloonSpaceTests.InputRouterTests" name="testLeftClickPathIsUnchanged" time="0.128482584">
+</testcase>
+<testcase classname="BalloonSpaceTests.InputRouterTests" name="testMarqueeMenuUsesNewSelectionBeforeWorldSnapshotUpdates" time="0.135658917">
+</testcase>
+<testcase classname="BalloonSpaceTests.InputRouterTests" name="testMenuPreservesPressedMultiselectionWhileSnapshotChangesBeforeRelease" time="0.179932916">
+</testcase>
+<testcase classname="BalloonSpaceTests.InputRouterTests" name="testMenuUsesPressedSelectionWhileSnapshotStillHasOldSelection" time="0.178721542">
+</testcase>
+<testcase classname="BalloonSpaceTests.InputRouterTests" name="testRightClickNeverClearsSelection" time="0.174420958">
+</testcase>
+<testcase classname="BalloonSpaceTests.InputRouterTests" name="testReconcileHidesAnOrphanedRect" time="0.191322417">
+</testcase>
+<testcase classname="BalloonSpaceTests.InputRouterTests" name="testNewRightPressEndsPreviousLeftWorldHoldBeforeOpeningMenu" time="0.191367209">
+</testcase>
+<testcase classname="BalloonSpaceTests.InputRouterTests" name="testRightClickWithoutDragOpensMenu" time="0.17926525">
+</testcase>
+<testcase classname="BalloonSpaceTests.InputRouterTests" name="testRightClickOnRetreatedBalloonDoesNotSendGrabBegin" time="0.186245417">
+</testcase>
+<testcase classname="BalloonSpaceTests.InputRouterTests" name="testRightDragFromBalloonBecomesMarquee" time="0.174109042">
+</testcase>
+<testcase classname="BalloonSpaceTests.InputRouterTests" name="testRightDragStillBecomesMarqueeAfterTheImmediateSelection" time="0.16621">
+</testcase>
+<testcase classname="BalloonSpaceTests.InputRouterTests" name="testRightPressOnSelectedBalloonKeepsTheWholeSelection" time="0.14091975">
+</testcase>
+<testcase classname="BalloonSpaceTests.InputRouterTests" name="testRightPressWithNothingSelectedStillSelects" time="0.140737042">
+</testcase>
+<testcase classname="BalloonSpaceTests.InputRouterTests" name="testRightPressOnUnselectedBalloonSelectsItImmediately" time="0.146305709">
+</testcase>
+<testcase classname="BalloonCoreTests.LegacyPhysicsWorldTests" name="testSingleDeepSampleDoesNotImmediatelyRetreat" time="0.131608208">
+</testcase>
+<testcase classname="BalloonSpaceTests.InputRouterTests" name="testStaleMenuCloseDoesNotKillTheNextMarquee" time="0.13903625">
+</testcase>
+<testcase classname="BalloonSpaceTests.InputRouterTests" name="testTinyJitterStillOpensMenu" time="0.139035083">
+</testcase>
+<testcase classname="BalloonCoreTests.LegacyPhysicsWorldTests" name="testSustainedCompressionRetreatsThenReturns" time="0.1456395">
+</testcase>
+<testcase classname="BalloonCoreTests.LegacyPhysicsWorldTests" name="testBalloonBouncesAtBoardEdge" time="0.15717675">
+</testcase>
+<testcase classname="BalloonCoreTests.LegacyPhysicsWorldTests" name="testWindowCollisionPushesBalloonAway" time="0.151919667">
+</testcase>
+<testcase classname="BalloonCoreTests.LegacyPhysicsWorldTests" name="testWindowCrossingBetweenSamplesProducesCollisionImpulse" time="0.132617917">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testBalloonDecorCodecRoundTrip" time="0.145260375">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testIPCValueCoercion" time="0.153266166">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testIPCValueCoding" time="0.153269375">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testLegacyArchiveWithoutLayerOwnershipRestoresAsReturnable" time="0.13286325">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testLocalizationFallsBackToChinese" time="0.127907584">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testLayerOwnershipRoundTrip" time="0.166769708">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testLocalizationTablesCoverSameKeys" time="0.112651334">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testEffectiveSizeScaleSurvivesSaveAndRestore" time="0.242272917">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testHotkeyDisplayString" time="0.257711458">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testOverlayResolverIsReproducibleGivenSameRandomSeed" time="0.12790225">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testOldSavedBalloonHasNoNeckSoftnessOverride" time="0.133240792">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testOldSavedBalloonFallsBackToCurrentSizeSettings" time="0.13348075">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testOverlaySlotIndexRemapReordersAndDrops" time="0.114182709">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testOverlayResolverReturnsNoneWithoutUsableConfig" time="0.123893333">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testOverlaySlotRemapDecorAppliesMapping" time="0.127675208">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testRestoreFallsBackForMissingShape" time="0.113849209">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testNeckSoftnessOverrideSurvivesSaveAndRestore" time="0.241811792">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testRetreatDisabledCommandCodecRoundTrip" time="0.137183709">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testRestoreRespectsLimit" time="0.137243208">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testRetreatDisabledSurvivesTheSaveFile" time="0.130405042">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testSavedBalloonDecodesWithoutDecorKey" time="0.124896167">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testSavedBalloonDecodesWithoutRetreatDisabledKey" time="0.12699975">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testSetDecorCommandCodecRoundTrip" time="0.138083708">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testSetDecorIgnoresUnknownBalloonID" time="0.138864375">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testReleasedRecoveryRespectsResetCountOnLaunchSetting" time="0.30049725">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testRestoreKeepsFillRatio" time="0.305627334">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testSettingsSurviveIPCEncoding" time="0.166684541">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testSetLayerStickyRoundTripsAndDefaultsToTrue" time="0.175351041">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testSetDecorReplacesDecorWithoutAffectingPhysics" time="0.175571291">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testShapeNeckSoftnessDefaultIsCopiedAtBirthAndSaved" time="0.187117709">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testSizeMultiplierRescalesOnlyOneBalloonAndPreservesFill" time="0.185092542">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testAllQuietBeatsThermalWhenBothActive" time="0.1953825">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testAllQuietGivesFullWithNoReasons" time="0.195445084">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testAllQuietLosesToNoBalloonsButStillRecorded" time="0.185222375">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testWorld2ArchiveKeepsRemovalInProgressWithoutStoppingAuthority" time="0.3028305">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testAllQuietRequiresIdleOnly" time="0.175318208">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testDisplayAsleepRequiresFrozen" time="0.129666958">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testAnyEnergySavingTriggerIsEnoughRegardlessOfOthers" time="0.131458459">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testEnergySavingBatteryTriggerRequiresBothEnableAndActualCondition" time="0.12664575">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testEnergySavingLowPowerTrigger" time="0.122681666">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testWorld2ConnectionArchiveRestoresExplicitBandAndSharedNozzle" time="0.426991458">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testEnergySavingManualTriggersConfiguredBehaviorLevel" time="0.115872583">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testSpawnTwentySaveRestoreDecorRoundTrip" time="0.487331">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testWorldStateRoundTrip" time="0.43107125">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testFullscreenWindowReasonDefaultsToNotCovered" time="0.125327958">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testEnergySavingModeLosesToStrongerExistingReason" time="0.127127458">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testFullscreenWindowReasonRequiresFrozenHiddenWhenCoveredAndEnabled" time="0.14138525">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testFullscreenWindowReasonSuppressedWhenSubToggleOff" time="0.155079334">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testInteractionBeginCommandDetection" time="0.146943083">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testInteractionEndCommandDetection" time="0.146871458">
+</testcase>
+<testcase classname="BalloonSpaceTests.PersistenceAndIPCTests" name="testWorld2MixedGasArchiveRoundTripAndLegacySingleGas" time="0.5301905">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testLevelOrdering" time="0.121821209">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testMultipleEnergySavingTriggersAllListedWhenSameLevel" time="0.123810917">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testNoBalloonsSubToggleOffSuppressesReason" time="0.117216291">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testNoBalloonsRequiresFrozen" time="0.123235375">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testQuietMotionSubToggleOffSuppressesAllQuiet" time="0.120040333">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testReasonNoLongerHoldingDropsOutWithoutBookkeeping" time="0.126962792">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testSameStateAlwaysYieldsSameDecision" time="0.126402291">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testSavingSubTogglesDefaultToTrueAndDoNotChangeExistingBehavior" time="0.126601625">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testScreenLockExplanationIsFrozenAndPausesDisplayLink" time="0.119133334">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testScreenLockedRequiresFrozen" time="0.127458292">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testScreenLockSubToggleOffSuppressesAllThreeReasons" time="0.107207208">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testSpaceHiddenSubToggleOffSuppressesSpaceHidden" time="0.115996">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testSpaceHiddenRequiresIdleOnly" time="0.128241166">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testSpawnCommandDetection" time="0.122395">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testStrongerReasonWinsButWeakerStillRecorded" time="0.125333">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testThermalSustainedRequiresReducedOnly" time="0.115754625">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testTwoReasonsAtSameLevelBothListed" time="0.115899208">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerRuntimeControllerTests" name="testFreezeStopsAllActionsInOrder" time="0.116255958">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerGovernorTests" name="testSystemAsleepRequiresFrozen" time="0.125086083">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerRuntimeControllerTests" name="testReleasedAlsoTriggersStop" time="0.117435708">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerRuntimeControllerTests" name="testRepeatedFreezeIsIdempotent" time="0.117287875">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerRuntimeControllerTests" name="testRepeatedResumeIsIdempotent" time="0.118808292">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerRuntimeControllerTests" name="testResumeHookFiresExactlyOnceOnTransitionOutOfFrozen" time="0.113671708">
+</testcase>
+<testcase classname="BalloonSpaceTests.ScopedConnectionCommandQueueTests" name="testExecutionFiltersEachRetainedOwnerEvenAfterBatchWasDrained" time="0.112271083">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerRuntimeControllerTests" name="testResumeStartsAllActionsInReverseOrder" time="0.118580833">
+</testcase>
+<testcase classname="BalloonSpaceTests.PowerRuntimeControllerTests" name="testStartsUnfrozenAndFullIsNoOp" time="0.118223042">
+</testcase>
+<testcase classname="BalloonSpaceTests.ScopedConnectionCommandQueueTests" name="testReleaseClearsPendingScopedCommands" time="0.120538667">
+</testcase>
+<testcase classname="BalloonSpaceTests.ScopedConnectionCommandQueueTests" name="testOnlySingleDisconnectCommandsEnterQueueAndDrainConsumesBatch" time="0.125502333">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testAppSettingsDecodesWithoutPatternFields" time="0.114047542">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testAppSettingsShapeOverlaysRoundTripThroughJSON" time="0.114550958">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testAutomaticColourNameFollowsTheValue" time="0.115421542">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testClampingAndRetreatCoupling" time="0.11258275">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testColorValueParsesFunctions" time="0.113673125">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testColorPresetDecodesWithoutTheCustomNameFlag" time="0.116741666">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testColorNaming" time="0.1216725">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testColorValueRoundTrip" time="0.119814333">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testColorValueParsesHex" time="0.128267875">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testCustomColorsSurviveMigration" time="0.128201334">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testDecodingToleratesMissingFields" time="0.118630542">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testDefaultBalloonSizePercent" time="0.121363875">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testEmptyListsFallBackToDefaults" time="0.117417458">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testEnergySavingBehaviorMapsToPowerLevel" time="0.124459">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testGlobalSizeScaleMultipliesPerShape" time="0.131125167">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testIntegerInputAcceptsFullWidthDigits" time="0.130754375">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testIntegerInputRejectsInvalid" time="0.115541167">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testLegacyColorsAreMigrated" time="0.140360375">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testLiquidSurfaceVisibilityDefaultsOnAndSurvivesReload" time="0.150085333">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testNumberInputHandlesFullWidthPunctuation" time="0.123392708">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testObstacleFilterDecodesWithoutTheDockKey" time="0.129635375">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testMainDisplayOnlyIsDefault" time="0.180573125">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testOverlaySlotDecodesWithMissingKeys" time="0.126198292">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testOverlayTintSourceIsFlatJSONAndFallsBackToFixed" time="0.122761417">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testOverlaySelectionIsFlatJSONAndFallsBackToAll" time="0.133174834">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testOldSettingsAreMigrated" time="0.145738292">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testPerformanceActionDecodesToSlowDownWhenMissing" time="0.13738575">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testPerformanceActionNoneRoundTripsThroughJSON" time="0.127512042">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testPerformanceActionOldValueStillDecodes" time="0.121438875">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testPhysicsMapping" time="0.124102041">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testPowerSavingFieldsAreClamped" time="0.113777458">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testPowerSavingFieldsDecodeWithDefaultsWhenMissing" time="0.116350667">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testPowerSavingFieldsRoundTripThroughJSON" time="0.13133425">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testSchema4KeepsUserTunedDepthFraction" time="0.112413458">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testQ62RotationChoicesDefaultAndPersistIndependently" time="0.151619875">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testSchema5GivesEveryoneTheNewGestureDefault" time="0.112937875">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testSchema4MigratesDepthFraction" time="0.115974709">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testQ65PreferencesPersistAndLegacyPhysicsPayloadDecodes" time="0.162515208">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testSchema5KeepsAnExplicitLegacyChoice" time="0.114067917">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testSchema6ExtendsTheFactoryPalette" time="0.116665792">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testSchema7KeepsANonZeroRecoveryTime" time="0.122836292">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testSchema6KeepsAUserEditedPalette" time="0.1472505">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testSchema7SplitsOverInflationRecoveryToggle" time="0.131410375">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testSettingsStorePowerPolicyReflectsSettings" time="0.139070084">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testThermalReleaseHysteresisDefaultAndClamping" time="0.137298375">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testShapeOverlayConfigDecodesWithMissingKeys" time="0.150662291">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testShapeNeckSoftnessDefaultsSaveAndClamp" time="0.157249625">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testSettingsSurviveReload" time="0.175324791">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testThermalReleaseHysteresisDefaultsWhenMissing" time="0.138912583">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testThermalStartLevelMapsToProcessInfoThermalState" time="0.143924584">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testThermalThresholdIsClampedToUsableRange" time="0.141151041">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testWindowLightingMultiplierDecodesWithDefaultWhenMissing" time="0.136593834">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testThermalThresholdSurvivesStoreReload" time="0.168729375">
+</testcase>
+<testcase classname="BalloonCoreTests.WindowEdgeAnchorTests" name="testCommandAndAnchorCodableRoundTrip" time="0.151044125">
+</testcase>
+<testcase classname="BalloonSpaceTests.SettingsTests" name="testWindowLightingMultiplierDefaultAndClamping" time="0.173567667">
+</testcase>
+<testcase classname="BalloonCoreTests.WindowEdgeAnchorTests" name="testEveryEdgeKeepsItsRatioUnderTranslationAndIndependentResize" time="0.151616959">
+</testcase>
+<testcase classname="BalloonCoreTests.WindowEdgeAnchorTests" name="testInvalidGeometryAndRatiosCannotProduceAnEndpoint" time="0.154162167">
+</testcase>
+<testcase classname="BalloonCoreTests.WindowEdgeAnchorTests" name="testNearestBoundaryForOutsideAndInsidePoints" time="0.152867459">
+</testcase>
+<testcase classname="BalloonCoreTests.WindowEdgeAnchorTests" name="testTieOrderAndCornerChoiceAreStable" time="0.143477125">
+</testcase>
+<testcase classname="BalloonWorld2Tests.WindowEdgeConnectionTests" name="testBodyIndexCompactionAndValueCopyPreserveAnchor" time="0.144665833">
+</testcase>
+<testcase classname="BalloonWorld2Tests.SingleConnectionDisconnectTests" name="testRealSceneCommandRemovesOneDuplicateAndPreservesIDsAcrossBodyCompaction" time="0.303958417">
+</testcase>
+<testcase classname="BalloonSpaceTests.WindowEdgePersistenceTests" name="testLegacyWorldSupportsExactAnchorAndSavesItWithoutFloatRatioReconstruction" time="0.157254458">
+</testcase>
+<testcase classname="BalloonWorld2Tests.WindowEdgeConnectionTests" name="testInvalidAnchorBatchIsRejectedWithoutCreatingAnyConnection" time="0.222994208">
+</testcase>
+<testcase classname="BalloonWorld2Tests.WindowEdgeConnectionTests" name="testPublicCommandKeepsExactRequestedEdgeWithKnotInsideWindowAndChangesNoBodyState" time="0.222822">
+</testcase>
+<testcase classname="BalloonWorld2Tests.WindowEdgeConnectionTests" name="testResizeEndpointFeedsPhysicalGeometryAndWindowWork" time="0.186353">
+</testcase>
+<testcase classname="BalloonSpaceTests.WindowEdgePersistenceTests" name="testOldJSONWindowOffsetsStayOffsetsWithoutInventingAHistoricalRatio" time="0.16680475">
+</testcase>
+<testcase classname="BalloonWorld2Tests.WindowEdgeConnectionTests" name="testResizeAndTemporaryAbsenceKeepEdgeRatioStableIDAndLastEndpoint" time="0.256012791">
+</testcase>
+<testcase classname="BalloonSpaceTests.WindowEdgePersistenceTests" name="testPartialOrInvalidNewFieldsDoNotFallBackToOldOffsets" time="0.16696">
+</testcase>
+<testcase classname="BalloonCoreTests.WindowLifecycleEventTests" name="testCompetitionDropsPresentIDsAndRanksClosedAboveMinimized" time="0.227232709">
+</testcase>
+<testcase classname="BalloonSpaceTests.WindowEdgePersistenceTests" name="testRealWorld2ArchiveRoundTripKeepsExactAnchorAtDifferentWindowSize" time="0.352004">
+</testcase>
+<testcase classname="BalloonSpaceTests.WindowEdgePersistenceTests" name="testTemporarilyAbsentNewWindowConnectionCanBeArchivedAndRestoredLater" time="0.286533209">
+</testcase>
+<testcase classname="BalloonCoreTests.WindowLifecycleEventTests" name="testExplicitMinimizedEventIsNotUpgradedByTheLegacyRemovalList" time="0.296875375">
+</testcase>
+<testcase classname="BalloonCoreTests.WindowLifecycleEventTests" name="testOffscreenReasonsDoNotDisconnect" time="0.285591667">
+</testcase>
+<testcase classname="BalloonWorld2Tests.WindowLifecycleSceneTests" name="testDeferredCloseLosesWhenTheWindowIsListedOnTheCommittingFrame" time="0.31380125">
+</testcase>
+<testcase classname="BalloonWorld2Tests.WindowLifecycleSceneTests" name="testClosedEventDisconnectsAndLaterListingDoesNotRestore" time="0.338771917">
+</testcase>
+<testcase classname="BalloonWorld2Tests.WindowLifecycleSceneTests" name="testCompactionDoesNotRetargetTheSurvivingConnection" time="0.33227175">
+</testcase>
+<testcase classname="BalloonWorld2Tests.WindowLifecycleSceneTests" name="testMinimizedEventAfterRetainedOffscreenDisconnectsTheKeptBand" time="0.298071334">
+</testcase>
+<testcase classname="BalloonWorld2Tests.WindowLifecycleSceneTests" name="testMinimizedEventDisconnectsAndLaterListingDoesNotRestore" time="0.289631292">
+</testcase>
+<testcase classname="BalloonWorld2Tests.WindowLifecycleSceneTests" name="testRetainedOffscreenKeepsStableWindowIDAndReturnRestoresForce" time="0.294726208">
+</testcase>
+<testcase classname="BalloonWorld2Tests.WindowLifecycleSceneTests" name="testSameFramePresenceBeatsCloseAndClosedBeatsMinimized" time="0.30198975">
+</testcase>
+<testcase classname="BalloonWorld2Tests.WindowLifecycleSceneTests" name="testUnconfirmedAbsenceKeepsTheConnectionUntilTheWindowReturns" time="0.335194542">
+</testcase>
+<testcase classname="BalloonSpaceTests.World2BackendCandidateTests" name="testCandidateBirthGrabDisplayAndTruthfulArchive" time="0.408107167">
+</testcase>
+<testcase classname="BalloonSpaceTests.World2BackendCandidateTests" name="testActualRouterSurfaceSequenceUsesOneCursorPullAnchorWithoutRejection" time="0.408788875">
+</testcase>
+<testcase classname="BalloonSpaceTests.World2BackendCandidateTests" name="testCandidateConsumesFrameCommandsAndAdmitsSafeDisplay" time="0.404420125">
+</testcase>
+<testcase classname="BalloonSpaceTests.World2BackendCandidateTests" name="testCandidateRejectsUnsupportedConnectionWithoutSkippingIt" time="0.295915958">
+</testcase>
+<testcase classname="BalloonWorld2Tests.SingleConnectionDisconnectTests" name="testExactDeletionRecordsReleasedEnergyAndDoesNotMutateACopiedWorld" time="1.293951583">
+<failure message="failure"></failure>
+</testcase>
+<testcase classname="BalloonSpaceTests.World2BackendCandidateTests" name="testCandidateDefersEarlyGasSelectionAndRecoversFromDuplicateStartupRestore" time="0.398068125">
+</testcase>
+<testcase classname="BalloonSpaceTests.World2BackendCandidateTests" name="testCandidateRestoredBehindArchiveGrabsMovesReleasesAndArchivesWithoutFallback" time="0.436644917">
+</testcase>
+<testcase classname="BalloonSpaceTests.World2BackendCandidateTests" name="testCandidateRestoresMixedGasAfterFirstWindowTableWithoutDuplicatingStartupBalloon" time="0.421633375">
+</testcase>
+<testcase classname="BalloonSpaceTests.World2BackendCandidateTests" name="testCandidateSnapshotReportsBalloonIDsMixedGasRetreatAndConnection" time="0.388749958">
+</testcase>
+<testcase classname="BalloonSpaceTests.World2BackendCandidateTests" name="testExperimentalSeedDeferralRequiresAuthority" time="0.224321084">
+</testcase>
+<testcase classname="BalloonSpaceTests.World2BackendCandidateTests" name="testCandidateStopsAtomicallyWhenSnapshotReadbackFails" time="0.302750208">
+</testcase>
+<testcase classname="BalloonSpaceTests.World2BackendCandidateTests" name="testExternalArchiveWorld2ReadbackWhenRequested" time="0.212324709">
+</testcase>
+<testcase classname="BalloonSpaceTests.World2BackendCandidateTests" name="testInteractiveLaunchAcceptsWorld2ExperimentsAndRejectsUnknownFlags" time="0.197636">
+</testcase>
+<testcase classname="BalloonSpaceTests.World2BackendCandidateTests" name="testCandidateStopsOnlyWhenCrowdedBirthNeedsRecovery" time="0.411164375">
+</testcase>
+<testcase classname="BalloonSpaceTests.World2BackendCandidateTests" name="testExperimentalConnectionArgumentRestoresConnectedStartupArchiveAndCandidateCommands" time="0.411145625">
+</testcase>
+<testcase classname="BalloonSpaceTests.World2BackendCandidateTests" name="testIsolatedPreviewRoundAndBunnyPublishACompleteFrame" time="0.305592666">
+</testcase>
+<testcase classname="BalloonSpaceTests.World2BackendCandidateTests" name="testRoundBunnyProductFrameCostBreakdown" time="0.303863375">
+</testcase>
+<testcase classname="BalloonWorld2Tests.World2SnapshotReadbackTests" name="testCommittedDisplayCrowdingIsAPositiveRatio" time="0.27561">
+</testcase>
+<testcase classname="BalloonSpaceTests.World2BackendCandidateTests" name="testRejectedReleaseRecoversOnlyEndsWithoutBirthReplayAndKeepsFailureUntilNormalFrame" time="0.438777084">
+</testcase>
+<testcase classname="BalloonWorld2Tests.World2SnapshotReadbackTests" name="testMixedGasSnapshotKeepsTheMinoritySpecies" time="0.403596292">
+</testcase>
+<testcase classname="BalloonWorld2Tests.World2SnapshotReadbackTests" name="testCrowdedDisplayFeedsRetreatControllerAndReleasesWhenAreaReturns" time="0.499242041">
+</testcase>
+<testcase classname="BalloonWorld2Tests.World2SnapshotReadbackTests" name="testManualRetreatRecordsEntryTickAndReturnsOnTheNextCommittedFrame" time="0.492964833">
+</testcase>
+<testcase classname="BalloonWorld2Tests.World2SnapshotReadbackTests" name="testNormalBalloonRejectsSnapshotUntilStepDurationIsMeasured" time="0.477797167">
+</testcase>
+<testcase classname="BalloonWorld2Tests.World2SnapshotReadbackTests" name="testWindowAbsenceClearsBeadsAndReappearanceRebuildsThemInTheSnapshot" time="0.451458708">
+</testcase>
+<testcase classname="BalloonCoreTests.WorldTests" name="testApplySettingsTransitionsAmbientPressure" time="0.397871125">
+</testcase>
+<testcase classname="BalloonCoreTests.WorldTests" name="testBalloonBouncesAtBoardEdge" time="0.366834333">
+</testcase>
+<testcase classname="BalloonCoreTests.WorldTests" name="testMaxCountAndRemoval" time="0.247850583">
+</testcase>
+<testcase classname="BalloonWorld2Tests.World2SnapshotReadbackTests" name="testRetreatBlockerIdentitySurvivesEarlierRemovalBlockerRemovalAndReturn" time="0.74142425">
+</testcase>
+<testcase classname="BalloonCoreTests.WorldTests" name="testPauseAndTimeScale" time="0.228045875">
+</testcase>
+<testcase classname="BalloonCoreTests.WorldTests" name="testSingleDeepSampleDoesNotImmediatelyRetreat" time="0.220603667">
+</testcase>
+<testcase classname="BalloonCoreTests.WorldTests" name="testSnapshotFields" time="0.2141485">
+</testcase>
+<testcase classname="BalloonCoreTests.WorldTests" name="testSpawnAvoidsWindowsAndStartsAtRest" time="0.216663584">
+</testcase>
+<testcase classname="BalloonCoreTests.WorldTests" name="testAutoTieKeepsGasIn" time="0.755245292">
+</testcase>
+<testcase classname="BalloonCoreTests.WorldTests" name="testSustainedCompressionRetreatsThenReturns" time="0.263585708">
+</testcase>
+<testcase classname="BalloonCoreTests.WorldTests" name="testWindowCrossingBetweenSamplesProducesCollisionImpulse" time="0.155555791">
+</testcase>
+<testcase classname="BalloonCoreTests.WorldTests" name="testAutoTieOnInflate" time="0.884690292">
+</testcase>
+<testcase classname="BalloonCoreTests.WorldTests" name="testWindowCollisionPushesBalloonAway" time="0.267500416">
+</testcase>
+<testcase classname="BalloonCoreTests.WorldTests" name="testDeterministicTrajectories" time="1.12431075">
+</testcase>
+<testcase classname="BalloonSpaceTests.World2BackendCandidateTests" name="testIsolatedPreviewBunnyRemainsInsideAppSizedDisplay" time="3.959828042">
+</testcase>
+<testcase classname="BalloonSpaceTests.World2BackendCandidateTests" name="testIsolatedPreviewCrowdedWindowDoesNotEjectBunny" time="4.488181875">
+</testcase>
+</testsuite>
+</testsuites>

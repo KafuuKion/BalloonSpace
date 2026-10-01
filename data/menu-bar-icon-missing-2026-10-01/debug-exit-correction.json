@@ -1,0 +1,14 @@
+{
+  "raw_crash_evidence_sha256": "d23f1ee3f20e426b749c345d9fb3dd06f99b49896e5fec6fb414229a0e17834b",
+  "debug_processes": [
+    49574,
+    64232
+  ],
+  "diagnostic_only": true,
+  "release_build6_crash_established": false,
+  "exit_reason": "World.advanceSegment debug physics thread stack overflow",
+  "original_settings_world_restored_in_both_runs": true,
+  "all_apps_stopped": true,
+  "menu_view_complete": false,
+  "meaning": "state samples show an item and image exist; negative windowFrame and isVisible cannot establish actual visibility"
+}

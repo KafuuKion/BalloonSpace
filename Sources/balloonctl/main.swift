@@ -35,6 +35,7 @@ func usage() -> String {
     命令：
       ping                                 检查应用是否在运行
       help                                 列出应用支持的命令
+      statusbar                            当前菜单栏图标的图像、可见性与窗口位置
       list                                 列出当前所有气球
       metrics                              当前性能指标
       displays   [--write false]           显示器、允许区域、覆盖表面与气球归属的完整快照，

@@ -1,0 +1,84 @@
+Sources/BalloonSpace/AppDelegate.swift:2470-2495
+2470:     }
+2471: 
+2472:     // MARK: 设置的应用
+2473: 
+2474:     /// 追踪模式：设置里的选择直接对应`WindowTracker.Mode`。
+2475:     private func trackerMode() -> WindowTracker.Mode {
+2476:         WindowTracker.Mode(rawValue: settingsStore.settings.trackingMode.rawValue) ?? .auto
+2477:     }
+2478: 
+2479:     /// Dock与菜单栏图标（需求4.1.4.1）。Dock图标关掉时用`.accessory`，这样应用不占用Dock也不抢焦点。
+2480:     private func applyAppearanceSettings() {
+2481:         let s = settingsStore.settings
+2482:         Localization.current = s.language
+2483:         // 设置窗口开着时保持`.regular`，否则它会从Dock与应用切换器里消失（需求4.1.2）
+2484:         let settingsOpen = settingsWindow?.window?.isVisible ?? false
+2485:         NSApp.setActivationPolicy(s.showDockIcon || settingsOpen ? .regular : .accessory)
+2486:         statusItem?.isVisible = s.showMenuBarIcon
+2487:     }
+2488: 
+2489:     /// 哪些显示器参与渲染与演算（需求方2026-09-16追加）：默认只有主显示器，
+2490:     /// 关掉「仅在主显示器上运行」之后「多显示器行为」的五种模式才真正起作用。
+2491:     private func applyDisplaySelection() {
+2492:         let s = settingsStore.settings
+2493:         displays.mainOnly = s.mainDisplayOnly
+2494:         displays.mode = AppDelegate.effectiveBoundaryMode(s)
+2495:         displays.selectedDisplayIDs = s.selectedDisplayIDs
+Sources/BalloonSpace/AppDelegate.swift:2855-2910
+2855:     }
+2856: 
+2857:     private func menuItem(_ title: String, _ action: Selector, _ key: String) -> NSMenuItem {
+2858:         let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+2859:         item.target = self
+2860:         return item
+2861:     }
+2862: 
+2863:     /// 菜单栏图标（需求方2026-09-17需求5）。宽度用`squareLength`（＝菜单栏厚度）而不是固定26 pt：
+2864:     /// 那是能放下一个图标的最小方形，再窄图标就会被裁。图标另按16 pt画，左右不再多留空白。
+2865:     private func configureStatusItem() {
+2866:         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+2867:         statusItem.isVisible = true
+2868:         statusItem.button?.image = AppDelegate.statusBarIcon()
+2869:         statusItem.button?.imagePosition = .imageOnly
+2870:         statusItem.button?.toolTip = "BalloonSpace"
+2871:         let menu = NSMenu()
+2872:         menu.delegate = self
+2873:         statusItem.menu = menu
+2874:         rebuildStatusMenu()
+2875:     }
+2876: 
+2877:     /// 菜单栏图标。16 pt见方是能放进`squareLength`（约22 pt）而不被裁的最大尺寸（决策158）。
+2878:     ///
+2879:     /// **不要再试图在这里做垂直微调**（决策166）：2026-09-17试过把符号画进同尺寸画布再下移1 pt，
+2880:     /// 结果是画布下沿把图标切掉一条，需求方看到的是「气球被压扁」。
+2881:     /// 画布外的部分会被裁掉，要下移就得同时把画布加高，而画布一加高`squareLength`又会把它缩回去，
+2882:     /// 等于什么也没动。需求方2026-09-17的结论是**回退，等做应用图标时用rabbit-cookie的轮廓整个换掉**。
+2883:     ///
+2884:     /// 需求方2026-09-18：菜单栏图标换成 rabbit-cookie 标准态的**剪影**。资产由图标那条轨产出
+2885:     /// （`Resources/MenuBar/MenuBarIcon.png` 与 `@2x`），`scripts/build_app.sh` 已经把它们按
+2886:     /// `MenuBarIcon`、`MenuBarIcon@2x` 的标准倍率命名拷进 bundle 的 `Resources/`——
+2887:     /// 这一行就是那条轨留下的、要落到本文件的接线（本轨持有 `AppDelegate`，顺手落掉）。
+2888:     ///
+2889:     /// **`isTemplate = true` 不能省**：模板图只用 alpha，由系统按浅色/深色菜单栏自己上色；
+2890:     /// 不置位的话深色菜单栏上会是一块黑影。资产不在 bundle 里时（`swift run` 直接跑、
+2891:     /// 没走打包脚本）退回原来的 SF Symbol，行为与改前逐位相同。
+2892:     static func statusBarIcon() -> NSImage? {
+2893:         // **必须走`NSImage(named:)`**，不是`NSImage(contentsOf:)`：前者认`@2x`的倍率命名规则，
+2894:         // 直接按URL读只会拿到18 px那一张，Retina上就糊了。资产是18 pt（18／36 px）。
+2895:         if let image = NSImage(named: "MenuBarIcon") {
+2896:             image.isTemplate = true
+2897:             image.size = NSSize(width: 18, height: 18)
+2898:             return image
+2899:         }
+2900:         guard let symbol = NSImage(systemSymbolName: "balloon.fill", accessibilityDescription: "BalloonSpace") else {
+2901:             return nil
+2902:         }
+2903:         symbol.isTemplate = true
+2904:         symbol.size = NSSize(width: 16, height: 16)
+2905:         return symbol
+2906:     }
+2907: 
+2908:     /// 是否显示调试信息（需求方2026-09-17需求5：「默认移除debug信息，仅在提供启动参数时、
+2909:     /// 或option+左键点击菜单时才显示」）。option的状态要在菜单**即将弹出**时读，所以放在`menuWillOpen`里。
+2910:     private var showsDebugInfo: Bool {

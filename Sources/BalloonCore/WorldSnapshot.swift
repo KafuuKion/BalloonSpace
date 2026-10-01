@@ -240,6 +240,8 @@ public struct RetreatDiagnostic: Equatable, Sendable {
 
 /// 连接快照。
 public struct ConnectionSnapshot: Equatable, Sendable {
+    /// The actual band's runtime ID. Old/synthetic snapshots may omit it: draw them, but do not target them by index.
+    public var id: Int?
     public enum Kind: String, Codable, Sendable {
         case rubberBandBalloon
         case rubberBandWindow
@@ -259,7 +261,8 @@ public struct ConnectionSnapshot: Equatable, Sendable {
     /// 逐字段构造（IF-2）：单元测试要能造可控的连接快照。
     public init(kind: Kind, balloonA: BalloonID, balloonB: BalloonID?, windowID: Int?,
                 endpointA: SIMD2<Float>, endpointB: SIMD2<Float>, isActive: Bool,
-                points: [SIMD2<Float>] = [], windowEdgeAnchor: WindowEdgeAnchor? = nil) {
+                points: [SIMD2<Float>] = [], windowEdgeAnchor: WindowEdgeAnchor? = nil, id: Int? = nil) {
+        self.id = id
         self.points = points
         self.kind = kind
         self.balloonA = balloonA

@@ -1,0 +1,182 @@
+[
+  {
+    "app": "build/BalloonSpace-1.2.1.app",
+    "info": {
+      "CFBundleIdentifier": "dev.kion.balloonspace",
+      "CFBundleName": "BalloonSpace",
+      "CFBundleDisplayName": null,
+      "CFBundleVersion": "15",
+      "CFBundleShortVersionString": "1.2.1",
+      "LSUIElement": null,
+      "LSMinimumSystemVersion": "14.0"
+    }
+  },
+  {
+    "app": "build/BalloonSpace-1.2.2.app",
+    "info": {
+      "CFBundleIdentifier": "dev.kion.balloonspace",
+      "CFBundleName": "BalloonSpace",
+      "CFBundleDisplayName": null,
+      "CFBundleVersion": "16",
+      "CFBundleShortVersionString": "1.2.2",
+      "LSUIElement": null,
+      "LSMinimumSystemVersion": "14.0"
+    }
+  },
+  {
+    "app": "build/BalloonSpace-2.0.0-build1.app",
+    "info": {
+      "CFBundleIdentifier": "dev.kion.balloonspace",
+      "CFBundleName": "BalloonSpace",
+      "CFBundleDisplayName": null,
+      "CFBundleVersion": "1",
+      "CFBundleShortVersionString": "2.0.0",
+      "LSUIElement": null,
+      "LSMinimumSystemVersion": "14.0"
+    }
+  },
+  {
+    "app": "build/BalloonSpace-2.0.0-build2.app",
+    "info": {
+      "CFBundleIdentifier": "dev.kion.balloonspace",
+      "CFBundleName": "BalloonSpace",
+      "CFBundleDisplayName": null,
+      "CFBundleVersion": "2",
+      "CFBundleShortVersionString": "2.0.0",
+      "LSUIElement": null,
+      "LSMinimumSystemVersion": "14.0"
+    }
+  },
+  {
+    "app": "build/BalloonSpace-2.0.0-build3.app",
+    "info": {
+      "CFBundleIdentifier": "dev.kion.balloonspace",
+      "CFBundleName": "BalloonSpace",
+      "CFBundleDisplayName": null,
+      "CFBundleVersion": "3",
+      "CFBundleShortVersionString": "2.0.0",
+      "LSUIElement": null,
+      "LSMinimumSystemVersion": "14.0"
+    }
+  },
+  {
+    "app": "build/BalloonSpace-2.0.0-build4.app",
+    "info": {
+      "CFBundleIdentifier": "dev.kion.balloonspace",
+      "CFBundleName": "BalloonSpace",
+      "CFBundleDisplayName": null,
+      "CFBundleVersion": "4",
+      "CFBundleShortVersionString": "2.0.0",
+      "LSUIElement": null,
+      "LSMinimumSystemVersion": "14.0"
+    }
+  },
+  {
+    "app": "build/BalloonSpace-2.0.0-build5.app",
+    "info": {
+      "CFBundleIdentifier": "dev.kion.balloonspace",
+      "CFBundleName": "BalloonSpace",
+      "CFBundleDisplayName": null,
+      "CFBundleVersion": "5",
+      "CFBundleShortVersionString": "2.0.0",
+      "LSUIElement": null,
+      "LSMinimumSystemVersion": "14.0"
+    }
+  },
+  {
+    "app": "build/BalloonSpace-2.0.0.app",
+    "info": {
+      "CFBundleIdentifier": "dev.kion.balloonspace",
+      "CFBundleName": "BalloonSpace",
+      "CFBundleDisplayName": null,
+      "CFBundleVersion": "6",
+      "CFBundleShortVersionString": "2.0.0",
+      "LSUIElement": null,
+      "LSMinimumSystemVersion": "14.0"
+    }
+  },
+  {
+    "app": "build/BalloonSpace-2.1.0-build1.app",
+    "info": {
+      "CFBundleIdentifier": "dev.kion.balloonspace",
+      "CFBundleName": "BalloonSpace",
+      "CFBundleDisplayName": null,
+      "CFBundleVersion": "1",
+      "CFBundleShortVersionString": "2.1.0",
+      "LSUIElement": null,
+      "LSMinimumSystemVersion": "14.0"
+    }
+  },
+  {
+    "app": "build/BalloonSpace-2.1.0-build2.app",
+    "info": {
+      "CFBundleIdentifier": "dev.kion.balloonspace",
+      "CFBundleName": "BalloonSpace",
+      "CFBundleDisplayName": null,
+      "CFBundleVersion": "2",
+      "CFBundleShortVersionString": "2.1.0",
+      "LSUIElement": null,
+      "LSMinimumSystemVersion": "14.0"
+    }
+  },
+  {
+    "app": "build/BalloonSpace-2.1.0-build3.app",
+    "info": {
+      "CFBundleIdentifier": "dev.kion.balloonspace",
+      "CFBundleName": "BalloonSpace",
+      "CFBundleDisplayName": null,
+      "CFBundleVersion": "3",
+      "CFBundleShortVersionString": "2.1.0",
+      "LSUIElement": null,
+      "LSMinimumSystemVersion": "14.0"
+    }
+  },
+  {
+    "app": "build/BalloonSpace-2.1.0-build4.app",
+    "info": {
+      "CFBundleIdentifier": "dev.kion.balloonspace",
+      "CFBundleName": "BalloonSpace",
+      "CFBundleDisplayName": null,
+      "CFBundleVersion": "4",
+      "CFBundleShortVersionString": "2.1.0",
+      "LSUIElement": null,
+      "LSMinimumSystemVersion": "14.0"
+    }
+  },
+  {
+    "app": "build/BalloonSpace-2.1.0-build5.app",
+    "info": {
+      "CFBundleIdentifier": "dev.kion.balloonspace",
+      "CFBundleName": "BalloonSpace",
+      "CFBundleDisplayName": null,
+      "CFBundleVersion": "5",
+      "CFBundleShortVersionString": "2.1.0",
+      "LSUIElement": null,
+      "LSMinimumSystemVersion": "14.0"
+    }
+  },
+  {
+    "app": "build/BalloonSpace-2.1.0.app",
+    "info": {
+      "CFBundleIdentifier": "dev.kion.balloonspace",
+      "CFBundleName": "BalloonSpace",
+      "CFBundleDisplayName": null,
+      "CFBundleVersion": "6",
+      "CFBundleShortVersionString": "2.1.0",
+      "LSUIElement": null,
+      "LSMinimumSystemVersion": "14.0"
+    }
+  },
+  {
+    "app": "build/BalloonSpaceDev.app",
+    "info": {
+      "CFBundleIdentifier": "dev.kion.balloonspace",
+      "CFBundleName": "BalloonSpace",
+      "CFBundleDisplayName": null,
+      "CFBundleVersion": "16",
+      "CFBundleShortVersionString": "1.2.2",
+      "LSUIElement": null,
+      "LSMinimumSystemVersion": "14.0"
+    }
+  }
+]

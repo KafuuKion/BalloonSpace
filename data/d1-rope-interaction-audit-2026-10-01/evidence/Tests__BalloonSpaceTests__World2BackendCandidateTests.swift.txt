@@ -1,0 +1,12 @@
+Original path: Tests/BalloonSpaceTests/World2BackendCandidateTests.swift
+
+Lines 647-655
+647:                                     commands: [.connect(idA: 1, idB: 2)],
+648:                                     obstacles: .empty, discontinuity: false)
+649:         guard case let .frame(_, linkSnapshot) = linked else { return XCTFail("candidate did not accept the rubber band") }
+650:         XCTAssertEqual(linkSnapshot.connections.count, 1)
+651:         XCTAssertEqual(linkSnapshot.connections[0].kind, .rubberBandBalloon)
+652:         XCTAssertEqual(linkSnapshot.connections[0].balloonA, 1)
+653:         XCTAssertEqual(linkSnapshot.connections[0].balloonB, 2)
+654:         XCTAssertTrue(linkSnapshot.connections[0].isActive)
+655:         XCTAssertEqual(linkSnapshot.connections[0].points.count, 8)

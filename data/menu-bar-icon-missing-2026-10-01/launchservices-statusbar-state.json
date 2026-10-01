@@ -1,0 +1,46 @@
+{
+  "activationPolicy": 1,
+  "windowNumber": 4294967296,
+  "imageName": "MenuBarIcon",
+  "menuBarRightArea": {
+    "x": 960,
+    "width": 750,
+    "height": 38,
+    "y": 1074
+  },
+  "imageHeight": 18,
+  "expectedVisible": true,
+  "imageExists": true,
+  "itemVisible": true,
+  "itemExists": true,
+  "imageWidth": 18,
+  "windowVisible": true,
+  "windowExists": true,
+  "buttonExists": true,
+  "imageValid": true,
+  "imageTemplate": true,
+  "buttonFrame": {
+    "height": 22,
+    "width": 22,
+    "x": 0,
+    "y": 0
+  },
+  "windowFrame": {
+    "width": 34,
+    "height": 22,
+    "x": 0,
+    "y": -3
+  },
+  "screenFrame": {
+    "height": 1112,
+    "width": 1710,
+    "x": 0,
+    "y": 0
+  },
+  "menuBarLeftArea": {
+    "x": 0,
+    "width": 751,
+    "height": 38,
+    "y": 1074
+  }
+}

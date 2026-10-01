@@ -83,9 +83,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let lock = NSRecursiveLock()
     var latestObstacles = ObstacleSnapshot.empty
     private var pendingCommands: [WorldCommand] = []
+    private var scopedConnectionCommands = ScopedConnectionCommandQueue()
     /// 主线程写、物理线程读，与pendingCommands共用lock；Core静态开关只由物理线程更新。
     private var liquidSurfaceVisibleForPhysics = true
     private var latestSnapshot: WorldSnapshot?
+    /// UI identity published with its accepted snapshot; read and written under lock.
+    private var latestConnectionScope: AnyObject?
     /// Protected by `lock` with `latestSnapshot`; preserving Q80 mixed gas requires the 2.x archive.
     private var latestWorld2Archive: WorldPersistence.SavedWorld?
     /// Used once when the physics world is rebuilt after release, so a pending asynchronous disk write is not reread.
@@ -757,6 +760,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func configureWorld2Backend(assets: [BalloonMeshAsset],
                                         startupArchive: WorldPersistence.SavedWorld?) {
+        lock.lock()
+        latestConnectionScope = nil
+        lock.unlock()
         nextSpawnGas = GasSpecies(rawValue: startupArchive?.nextGasSpeciesID ?? "air") ?? .air
         let arguments = CommandLine.arguments
         let legacyRequested = arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument)
@@ -880,7 +886,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self.contextMenu.show(for: id, selection: selection, at: point, onClose: done)
         }
         contextMenu.send = { [weak self] commands in self?.enqueue(commands) }
+        contextMenu.openSettings = { [weak self] in
+            DispatchQueue.main.async { [weak self] in self?.openSettings() }
+        }
         contextMenu.snapshot = router.snapshot
+        let readConnectionState: () -> ConnectionInteractionState = { [weak self] in
+            guard let self else { return .init(snapshot: nil, scope: nil) }
+            self.lock.lock(); defer { self.lock.unlock() }
+            return .init(snapshot: self.latestSnapshot, scope: self.latestConnectionScope)
+        }
+        router.connectionState = readConnectionState
+        contextMenu.connectionState = readConnectionState
+        contextMenu.connectionScope = { readConnectionState().scope }
+        router.connectionScope = contextMenu.connectionScope
+        router.openConnectionMenu = { [weak self] connection, scope, point, done in
+            guard let self else { done(); return }
+            self.contextMenu.showConnection(connection, scope: scope, at: point, onClose: done)
+        }
+        contextMenu.sendScopedConnectionCommand = { [weak self] command, scope in
+            guard let self else { return }
+            self.lock.lock()
+            let queued = self.scopedConnectionCommands.enqueue(command, scope: scope)
+            self.lock.unlock()
+            if queued { self.wakeFromQuiet() }
+        }
         // 「仅移动一次」的置灰判据要最新的窗口表（需求方2026-09-18定案）。
         // 与`snapshot`同一把锁；这里单独一个闭包而不是把两者合成一个，是因为菜单在同一次构建里
         // 只读一次窗口表，`ContextMenuController`自己会把结果算好再传给`MenuStructure`。
@@ -1023,7 +1052,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 let pendingEvents = self.pendingWindowLifecycleEvents
                     .map { WindowLifecycleEvent(windowID: $0.key, reason: $0.value) }
                 self.pendingWindowLifecycleEvents.removeAll()
-                let commands = self.pendingCommands
+                let scopedBatch = self.scopedConnectionCommands.drain()
+                // This is the physics thread's actual owner, never a UI read of candidate.scene.
+                let executionScope: AnyObject? = self.world2AuthorityRequested
+                    ? self.world2BackendCandidate?.connectionScope : self.world
+                let commands = self.pendingCommands + ScopedConnectionCommandQueue.commands(
+                    in: scopedBatch, matching: executionScope)
                 let liquidSurfaceVisible = self.liquidSurfaceVisibleForPhysics
                 self.birthWork.begin(commands: commands)
                 self.pendingCommands.removeAll()
@@ -1102,11 +1136,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.lock.lock()
                 let lastSnapshot = self.latestSnapshot
                 let lastArchive = self.latestWorld2Archive
+                let lastConnectionScope = self.latestConnectionScope
                 let wasStalled = self.world2AuthorityStalled
                 self.lock.unlock()
                 var nextSnapshot = self.world2AuthorityRequested ? lastSnapshot
                     : self.world.step(realElapsed: realElapsedForStep, obstacles: obstacles,
                                       commands: commands, maxSubsteps: maxSubstepsForStep)
+                var nextConnectionScope: AnyObject? = self.world2AuthorityRequested ? lastConnectionScope : self.world
                 var world2Archive = self.world2AuthorityRequested ? lastArchive : nil
                 var acceptedWorld2Cadence: (tick: Int, time: Double, advance: Double, work: PhysicsFrameWorkSnapshot?)?
                 var recoveredTerminationPublished = false
@@ -1172,6 +1208,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         }
                     }
                 }
+                if self.world2AuthorityRequested {
+                    // Archive success is part of acceptance, including a recovered gesture-termination frame.
+                    let actualScope = self.world2BackendCandidate?.connectionScope
+                    if acceptedWorld2Cadence != nil || recoveredTerminationPublished {
+                        nextConnectionScope = actualScope
+                    } else if let previous = lastConnectionScope, let actualScope, previous === actualScope {
+                        nextConnectionScope = previous
+                    } else {
+                        // Retain the old pixels while preventing their IDs from targeting a replacement scene.
+                        nextConnectionScope = nil
+                    }
+                }
                 let snapshot = nextSnapshot ?? WorldSnapshot(tick: 0, simTime: 0, balloons: [],
                     connections: [], sharedNozzleNodes: [], isPaused: false,
                     effectiveTimeScale: 0, stepDuration: 0)
@@ -1209,6 +1257,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.birthWork.complete(backendPending: self.world2AuthorityRequested
                     ? self.world2BackendCandidate?.hasPendingBirths == true : self.world.hasPendingBirths)
                 self.latestSnapshot = snapshot
+                self.latestConnectionScope = nextConnectionScope
                 if let published = acceptedWorld2Cadence {
                     self.physicsPublicationMetrics?.recordAccepted(tick: published.tick,
                         worldTime: published.time, advancedTime: published.advance,
@@ -1588,6 +1637,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lock.lock()
         let world2ArchiveForRestart = world2IsolatedPreview ? nil : (latestWorld2Archive ?? (world2AuthorityRequested ? WorldPersistence.shared.load() : nil))
         latestSnapshot = nil
+        latestConnectionScope = nil
+        scopedConnectionCommands.clear()
         latestWorld2Archive = nil
         world2AuthorityStalled = false
         deferredStartupCommands = nil
@@ -1841,6 +1892,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func openPatternSettings() {
         openSettings()
         settingsWindow?.model.selectedTab = .patterns
+    }
+
+    /// Reopening the utility explicitly opens settings, including when overlays are its visible windows.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        openSettings()
+        return false
     }
 
     /// 打开设置窗口（需求4.1.4）。
@@ -2682,6 +2739,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func currentSnapshot() -> WorldSnapshot? {
         lock.lock(); defer { lock.unlock() }
         return latestSnapshot
+    }
+
+    /// Inspect our own status item without screenshots, accessibility or performance sampling.
+    func currentStatusBarDiagnostics() -> [String: IPCValue] {
+        precondition(Thread.isMainThread)
+        func rect(_ frame: NSRect?) -> IPCValue {
+            guard let frame else { return .null }
+            return .object(["x": .number(frame.minX), "y": .number(frame.minY),
+                            "width": .number(frame.width), "height": .number(frame.height)])
+        }
+        let button = statusItem?.button
+        let image = button?.image
+        let window = button?.window
+        let screen = window?.screen ?? NSScreen.main
+        return ["expectedVisible": .bool(settingsStore.settings.showMenuBarIcon),
+                "itemExists": .bool(statusItem != nil), "itemVisible": .bool(statusItem?.isVisible ?? false),
+                "buttonExists": .bool(button != nil), "buttonFrame": rect(button?.frame),
+                "imageExists": .bool(image != nil), "imageValid": .bool(image?.isValid ?? false),
+                "imageTemplate": .bool(image?.isTemplate ?? false),
+                "imageName": image?.name().map { .string($0) } ?? .null,
+                "imageWidth": image.map { .number($0.size.width) } ?? .null,
+                "imageHeight": image.map { .number($0.size.height) } ?? .null,
+                "windowExists": .bool(window != nil), "windowVisible": .bool(window?.isVisible ?? false),
+                "windowNumber": window.map { .number(Double($0.windowNumber)) } ?? .null,
+                "windowFrame": rect(window?.frame), "screenFrame": rect(screen?.frame),
+                "menuBarLeftArea": rect(screen?.auxiliaryTopLeftArea),
+                "menuBarRightArea": rect(screen?.auxiliaryTopRightArea),
+                "activationPolicy": .number(Double(NSApp.activationPolicy().rawValue))]
     }
 
     /// Read-only native Dock geometry and AX status, using the running app's permission identity.

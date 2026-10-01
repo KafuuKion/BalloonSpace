@@ -78,6 +78,9 @@ final class World2BackendCandidate {
     var configuredSparseBaseValuesBuffered: Bool { sparseBaseValuesBuffered }
     private var pendingInitialArchive: WorldPersistence.SavedWorld?
     private var initialArchiveRejected = false
+    /// The actual reference-type scene owns band IDs. Read only on the physics thread, or while it is stopped.
+    /// The UI consumes the snapshot's published scope under App.lock instead of reading this property directly.
+    var connectionScope: AnyObject? { scene }
     private var deferredSystemCommands: [WorldCommand] = []
     private(set) var fallbackReason: String?
     /// Available only for the current rejected step after its release-only scene, snapshot and archive all validated.

@@ -1,0 +1,18 @@
+--- a/Sources/BalloonSpace/AppDelegate.swift
++++ b/Sources/BalloonSpace/AppDelegate.swift
+@@ -880,6 +880,15 @@
+             self.contextMenu.show(for: id, selection: selection, at: point, onClose: done)
+         }
+         contextMenu.send = { [weak self] commands in self?.enqueue(commands) }
++        contextMenu.connectionScope = { [weak self] in
++            guard let self else { return nil }
++            return self.world2AuthoritativeActive ? self.world2BackendCandidate?.connectionScope : self.world
++        }
++        router.connectionScope = contextMenu.connectionScope
++        router.openConnectionMenu = { [weak self] connection, scope, point, done in
++            guard let self else { done(); return }
++            self.contextMenu.showConnection(connection, scope: scope, at: point, onClose: done)
++        }
+         contextMenu.snapshot = router.snapshot
+         // 「仅移动一次」的置灰判据要最新的窗口表（需求方2026-09-18定案）。
+         // 与`snapshot`同一把锁；这里单独一个闭包而不是把两者合成一个，是因为菜单在同一次构建里

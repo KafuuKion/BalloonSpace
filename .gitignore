@@ -24,3 +24,39 @@ __pycache__/
 
 # Investigation compiler caches stay local; source manifests and raw measurements are tracked.
 data/investigations/**/module-cache/
+
+# Local standalone probe compiler products; preserve scripts and result summaries.
+data/investigations/**/core-module-cache/
+data/investigations/**/world-module-cache/
+data/investigations/notes-creep-2026-10-01/**/core/libBalloonCore.dylib
+data/investigations/notes-creep-2026-10-01/**/core/*.swiftmodule
+data/investigations/notes-creep-2026-10-01/**/core/*.swiftdoc
+data/investigations/notes-creep-2026-10-01/**/core/*.swiftsourceinfo
+data/investigations/notes-creep-2026-10-01/**/notes-creep-probe
+data/investigations/scalar-buffer-candidate-2026-10-01/trap-contract-executed/trap-probe
+
+# Large Notes probe trajectories remain local with hashes, summaries and scripts.
+data/investigations/notes-creep-2026-10-01/runs/current-build4-executable/measurements/*.ndjson
+data/investigations/notes-creep-2026-10-01/next-baseline-v1/runs/notes-baseline-20261001/*-2s.ndjson
+data/investigations/notes-creep-2026-10-01/next-baseline-v1/runs/notes-baseline-20261001/*-10s.ndjson
+data/investigations/notes-creep-2026-10-01/next-baseline-v1/runs/notes-baseline-20261001/*-30s.ndjson
+
+# Source handoff archives are export products, not repository inputs.
+exports/
+
+# Local credentials and signing material.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+credentials.json
+secrets.json
+secrets.toml
+
+# Private runtime backups, logs and local compiler evidence stay out of Git.
+data/**/local-runtime/
+data/**/local-builds/

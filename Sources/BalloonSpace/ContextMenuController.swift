@@ -6,6 +6,8 @@ import BalloonCore
 final class ContextMenuController: NSObject, NSMenuDelegate {
     /// 发命令给世界。
     var send: ([WorldCommand]) -> Void = { _ in }
+    /// A utility must retain a settings entry when its system menu bar item is unavailable.
+    var openSettings: (() -> Void)?
     /// 最新快照。
     var snapshot: () -> WorldSnapshot? = { nil }
     /// 当前设置（颜色预设、最大气球数、可用形状）。
@@ -30,6 +32,11 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     /// 「仅移动一次」的置灰判据要用它（见`MenuStructure.canMoveOnce`）。与`snapshot`一样经闭包注入：
     /// 本类不持有`WindowTracker`，也不该自己去采窗口——菜单只消费别人采好的那一份。
     var windows: () -> [WindowObstacle] = { [] }
+    /// Runtime owner of connection IDs; never persisted or fed into physics determinism.
+    var connectionScope: () -> AnyObject? = { nil }
+    /// Production supplies a single locked read; standalone callers may retain the older separate readers.
+    var connectionState: (() -> ConnectionInteractionState)?
+    var sendScopedConnectionCommand: ((WorldCommand, AnyObject) -> Void)?
 
     /// 菜单关闭回调（右键抓取在菜单关闭时才放开，需求4.1.1）。
     private var onClose: (() -> Void)?
@@ -51,6 +58,36 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     }
 
     // MARK: - 构建
+
+    func showConnection(_ connection: ConnectionSnapshot, scope: AnyObject?, at screenPoint: NSPoint,
+                        onClose: @escaping () -> Void) {
+        self.onClose = onClose
+        let menu = buildConnection(for: connection, scope: scope)
+        menu.delegate = self
+        menu.popUp(positioning: nil, at: screenPoint, in: nil)
+    }
+
+    func buildConnection(for connection: ConnectionSnapshot, scope: AnyObject?) -> NSMenu {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        func stillExists(_ controller: ContextMenuController) -> Bool {
+            let state = controller.connectionState?() ?? ConnectionInteractionState(
+                snapshot: controller.snapshot(), scope: controller.connectionScope())
+            guard let scope, let currentScope = state.scope, scope === currentScope,
+                  let id = connection.id else { return false }
+            return state.snapshot?.connections.contains {
+                $0.id == id && $0.kind == connection.kind && $0.balloonA == connection.balloonA
+                    && $0.balloonB == connection.balloonB && $0.windowID == connection.windowID && $0.isActive
+            } ?? false
+        }
+        add(menu, L("断开连接"), enabled: stillExists(self)) { [weak self] in
+            guard let self, stillExists(self), let id = connection.id, let scope else { return }
+            let command = WorldCommand.disconnectConnection(id: id)
+            if let scopedSend = self.sendScopedConnectionCommand { scopedSend(command, scope) }
+            else { self.send([command]) }
+        }
+        return menu
+    }
 
     func build(for id: BalloonID?, selection: [BalloonID]? = nil) -> NSMenu {
         let menu = NSMenu()
@@ -208,6 +245,9 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         let paused = snap?.isPaused ?? false
         add(menu, paused ? L("解除暂停") : L("暂停"), enabled: true) { [weak self] in
             self?.send([paused ? .resume : .pause])
+        }
+        add(menu, L("设置…"), enabled: openSettings != nil) { [weak self] in
+            self?.openSettings?()
         }
         return menu
     }

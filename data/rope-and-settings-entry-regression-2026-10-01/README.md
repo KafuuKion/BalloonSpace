@@ -1,0 +1,11 @@
+# 单条绳断开与独立设置入口验证
+
+2026-10-01。生产源码已集成单条绳真实ID命中、右键断开、原子快照和场景引用读取、场景替换后旧排队命令过滤，以及气球右键设置入口和应用reopen打开设置。新增只读statusbar IPC提供对象及图片状态，不能把AppKit按钮窗口坐标或isVisible称为实际可见性。
+
+Release验证终点：297项并行通过，98项串行中97项通过、1项因单屏跳过，共395项实际执行、394通过、0失败。145个必需方法均通过。新绳测试20项及设置入口测试2项均通过。并行9个worker，构建4路，菜单与屏幕串行，不以SwiftPM分发进度计数。
+
+最初新增测试误认为World步结束后保留bandPieces，失败证据未覆盖。生产实现原本在提交步末清空该临时缓存，因此测试改为确认清空，再调用真实prepareConnectionPiece后验证删除清理及World值复制隔离。后续串行发现旧精确菜单列表没有新增「设置…」，仅更新该旧期望并重跑串行；297项并行与串行终点的生产源码完全一致，唯一测试输入变化为菜单期望文件，不重复已经通过的并行检查。原执行记录、Source/Test快照、原始XML和失败日志保留。
+
+初始筛选还误选LegacyPhysicsWorldTests及未设开关的旧帧耗时打印测试，修订筛选后均明确排除。初始耗时打印不作为性能证据，后续未再执行；算法探索、benchmark和原生性能采样继续暂停。
+
+当前终点记录为runs/serial-menu-title-correction/execution.json，并行原始证据为runs/integrated-lifecycle-correction/parallel.xml。该串行运行296份输入前后相同。后续仅把packaging/Info.plist内部构建号6改17，其他295份输入一致，见metadata-after-test.json。准备打包候选，不是正式2.x发布证明，也不代替原生右键及设置UI验收。菜单栏图标本身仍须验证。

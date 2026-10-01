@@ -29,6 +29,9 @@ extension AppDelegate {
                     "frameStatistics": power.frameStatistics.map(IPCValue.string) ?? .null,
                     "displayLinkPaused": .bool(power.displayLinkPaused)]
 
+        case "statusbar":
+            return onMain { self.currentStatusBarDiagnostics() }
+
         case "windows":
             // 诊断（决策140）：把物理当前看到的窗口矩形按**屏幕点**打出来，供需求方与肉眼所见对照。
             // 「窗口判定比看到的大一圈」到底是系统给的边界本身偏大、还是别处，用这条直接对齐，
@@ -462,7 +465,7 @@ extension AppDelegate {
 enum IPCProtocol {
     static let version = "1"
     static let commandNames = [
-        "ping", "help", "windows", "displays", "retreat", "list", "metrics",
+        "ping", "help", "statusbar", "windows", "displays", "retreat", "list", "metrics",
         "add", "remove", "inflate", "deflate", "gas", "color", "decor", "autoinflate", "nozzle",
         "pause", "resume", "settings.get", "settings.set", "settings.open", "settings.reset", "quit"
     ]

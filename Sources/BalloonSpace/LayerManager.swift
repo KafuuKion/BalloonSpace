@@ -183,7 +183,77 @@ final class LayerManager {
     /// 追踪器识别到的可见Dock背景栏，点坐标；只在主线程赋值。
     var dockClickRegions: [NSRect] = []
     /// 交互分发（P4）。
-    weak var router: InputRouter?
+    weak var router: InputRouter? {
+        didSet {
+            router?.visibleConnectionAt = { [weak self] in self?.connection(at: $0) }
+            router?.visibleScopedConnectionAt = { [weak self] in self?.scopedConnection(at: $0) }
+            router?.isLayerVisibleAt = { [weak self] point, layer in
+                guard let self, let router = self.router else { return false }
+                return Self.layerIsVisible(layer, at: router.toWorld(point), windows: self.windows)
+            }
+            router?.allowsNewPress = { [weak self] point in
+                guard let self else { return false }
+                return Self.newPressAllowed(surfaces: self.surfaces, screenPoint: point,
+                                            dockRegions: self.dockClickRegions, dockEdge: DockGeometry.currentEdge())
+            }
+        }
+    }
+    static let connectionHitRadiusPoints = 4.0
+
+    static func layerIsVisible(_ layer: BalloonLayer, at point: Vector2, windows: [WindowObstacle]) -> Bool {
+        layer != .behind || !windows.contains { $0.layer == .normal && $0.frame.contains(point) }
+    }
+
+    static func newPressAllowed(surfaces: [SurfaceProbeLike], screenPoint: NSPoint,
+                                dockRegions: [NSRect], dockEdge: DockGeometry.Edge) -> Bool {
+        let protected = dockRegions + DockGeometry.triggerRects(screens: surfaces.map(\.probeScreenFrame), edge: dockEdge)
+        return !protected.contains { $0.contains(screenPoint) }
+    }
+
+    /// Ropes render once, on A's layer and A's chosen display. Hit only that clipped surface, in draw order.
+    static func visibleConnectionHit(snapshot: WorldSnapshot, surfaces: [SurfaceProbeLike], screenPoint: NSPoint,
+                                     worldPoint: Vector2, pointsToMeters: Double, windows: [WindowObstacle],
+                                     dockRegions: [NSRect] = [], dockEdge: DockGeometry.Edge = .bottom) -> ConnectionSnapshot? {
+        guard pointsToMeters.isFinite, pointsToMeters > 0,
+              newPressAllowed(surfaces: surfaces, screenPoint: screenPoint,
+                              dockRegions: dockRegions, dockEdge: dockEdge) else { return nil }
+        let visibleBalloons = snapshot.balloons.filter { layerIsVisible($0.layer, at: worldPoint, windows: windows) }
+        if BalloonHitTest.topmost(in: visibleBalloons, point: SIMD2(Float(worldPoint.x), Float(worldPoint.y))) != nil { return nil }
+        for layer in BalloonHitTest.layerOrder {
+            for connection in snapshot.connections.reversed() where connection.isActive && connection.id != nil {
+                guard let source = snapshot.balloons.first(where: { $0.id == connection.balloonA }), source.layer == layer,
+                      source.color.alpha > 0 || (connection.balloonB.flatMap { id in snapshot.balloons.first { $0.id == id } }?.color.alpha ?? 0) > 0 else { continue }
+                let center = NSPoint(x: Double(source.centroid.x) / pointsToMeters, y: Double(source.centroid.y) / pointsToMeters)
+                guard let index = DisplayDiagnostics.surfaceIndex(centerPoints: center, layer: layer, surfaces: surfaces).index,
+                      surfaces[index].probeScreenFrame.contains(screenPoint), layerIsVisible(layer, at: worldPoint, windows: windows) else { continue }
+                if ConnectionHitTest.contains(connection, point: worldPoint, tolerance: connectionHitRadiusPoints * pointsToMeters,
+                    isPointVisible: { point in
+                        let screen = NSPoint(x: point.x / pointsToMeters, y: point.y / pointsToMeters)
+                        return surfaces[index].probeScreenFrame.contains(screen) && layerIsVisible(layer, at: point, windows: windows)
+                    }) { return connection }
+            }
+        }
+        return nil
+    }
+
+    private func connection(at screenPoint: NSPoint) -> ConnectionSnapshot? {
+        scopedConnection(at: screenPoint)?.0
+    }
+
+    private func scopedConnection(at screenPoint: NSPoint) -> (ConnectionSnapshot, AnyObject?)? {
+        guard let router else { return nil }
+        let state: ConnectionInteractionState
+        if let read = router.connectionState {
+            state = read()
+            guard state.scope != nil else { return nil }
+        } else { state = .init(snapshot: router.snapshot(), scope: router.connectionScope()) }
+        guard let snapshot = state.snapshot,
+              let connection = Self.visibleConnectionHit(snapshot: snapshot, surfaces: surfaces, screenPoint: screenPoint,
+                                          worldPoint: router.toWorld(screenPoint), pointsToMeters: router.pointsToMeters,
+                                          windows: windows, dockRegions: dockClickRegions, dockEdge: DockGeometry.currentEdge()) else { return nil }
+        return (connection, state.scope)
+    }
+
     /// 渲染层自己发现「画不出来」时请上层抓一份显示器状态快照并落盘（决策137的后续）。
     /// 渲染层看不到设置与世界快照，所以只报原因，由`AppDelegate`组装。
     var onDiagnosticNeeded: ((String) -> Void)?
@@ -428,10 +498,13 @@ final class LayerManager {
     /// 分层判据见`clickThroughFlags`。
     func updateClickThrough(at screenPoint: NSPoint) {
         guard let router else { return }
+        let ropeLayer = connection(at: screenPoint).flatMap { connection in
+            router.snapshot()?.balloons.first { $0.id == connection.balloonA }?.layer
+        }
         let flags = LayerManager.clickThroughFlags(surfaces: surfaces,
                                                    screenPoint: screenPoint,
                                                    worldPoint: router.toWorld(screenPoint),
-                                                   hitLayer: router.balloonLayer(at: screenPoint),
+                                                   hitLayer: router.balloonLayer(at: screenPoint) ?? ropeLayer,
                                                    windows: windows,
                                                    capturesRegardlessOfHit: router.capturesRegardlessOfHit,
                                                    dockRegions: dockClickRegions,

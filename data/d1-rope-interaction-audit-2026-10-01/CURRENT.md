@@ -1,0 +1,39 @@
+# 单条绳断开候选当前状态
+
+日期：2026-10-01。基于已打包build6源码`859bb58`继续实施。候选源码和20项新功能测试已准备，AppDelegate只输出未应用最小patch，尚未构建、运行Swift测试或启动App。没有进行性能探索、基准或采样，不宣称功能通过或已进入可用App包。
+
+## 实现范围
+
+`ConnectionSnapshot.id`是可选真实内部band.id：World2从0开始，legacy从1开始。所有当前生产快照构造都传出真实ID，不使用快照数组下标或端点对推测；旧/人工快照缺少ID时保持原绘制语义，但不能命中单条操作。ID在当前World/Scene内保持，删除其他绳、球索引压缩及临时窗口缺席不重排已有ID。现有保存格式不变，恢复后读取新场景真实连接的ID。
+
+新增`WorldCommand.disconnectConnection(id:)`，当前World2门面和legacy后端均接收，未知或已删除ID为无操作。只删除该普通绳，不删除同源球的其他球球/窗口绳，不拆共享气嘴、不解除贴住；旧`disconnect(ids:kinds:)`不变。World2按既有连接势能差计开关能量，删bandPieces并请求唤醒，视觉链按下一快照处理清理，没有修改弹簧、阻尼或Kernel算法。
+
+命中使用Renderer正在消费的`[endpointA]+points+[endpointB]`折线。容差为4屏幕点，按当前显示比例换成世界米；不在未绘制直弦上命中。完全退化、inactive、非有限或旧无ID路径不交互。整条绳的显示归属沿当前Renderer规则：跟随端点A层与A的显示表面，跨到其他显示器但未被绘制的部分不捕获。不同层先前层，层内按后画绳优先；可见气球优先于绳。后层窗口遮挡与最近几何点的可见性一起判断，不能利用命中容差抢隐藏绳点击。Dock栏体和触发边缘拒绝新命中，路由器还检查已排队的新按下，已开始手势仍能完成释放。
+
+绳右键按下只捕获连接和当前场景引用，不发气球grab或selection命令。松开时弹单项「断开连接」菜单，动作检查当时捕获的引用身份和当前真实连接。构建另一菜单不改变旧动作对象。场景已恢复/重建、绳已删除或变为inactive时旧动作无效。右拖超过既有5点阈值转框选，保留已有气球右键数量菜单及旧批量解除。左键没有绳拖动功能：原生覆盖窗口的`ignoresMouseEvents`不能按按钮单独启用，进入绳的窄命中带后左键沿现有空白点击行为处理，未向原生窗口转发点击；该体验边界需界面验收，不以本轮测试声称左键系统点击穿透完整成立。
+
+## 接线状态和场景身份
+
+生产源码AppDelegate未被本候选修改。当前接线是[implementation/appdelegate-scoped-unapplied.patch](implementation/appdelegate-scoped-unapplied.patch)，基于[完整基线源码](implementation/appdelegate-scoped-baseline.swift)生成，校验摘要在[接线清单](implementation/appdelegate-scoped-integration-manifest.json)。Root正在独立修改图标诊断，集成时须保留其新改动。历史9行[旧patch](implementation/appdelegate-minimal-unapplied.patch)只作历史证据，存在主线程读scene和点击后执行竞态，禁止应用。新patch应用并验证后才有完整App产品入口。
+
+World2BackendCandidate通过只读`connectionScope`返回真正引用类型World2FixedScene，不桥接值类型，不把ObjectIdentifier、随机UUID或代次写进确定性快照、物理输入和存档。以下刷新点自动得到新的引用身份：初始化空scene；启动档案恢复创建scene；失败后scene清空再通过出生恢复创建scene；AppDelegate替换candidate。保留原scene的拒绝步不变更引用。legacy以实际PhysicsWorld引用作scope，世界被替换时失效。菜单保留原引用直到关闭，因此旧对象不会释放后复用内存地址造成误识别。
+
+## 从按下到执行的跨线程身份
+
+新增`ConnectionInteractionState`让绳命中和菜单校验读取同一锁内取得的快照与发布身份，避免两次读取中间发生发布而把旧连接配上新身份。`ContextMenuController.sendScopedConnectionCommand`是可选专用发送闭包，真实App必须使用；旧`send`只保留独立调用和旧测试兼容。专用发送先在App.lock内入队，再调用现有`wakeFromQuiet()`，不追加会被guard拒绝的空命令。
+
+`ScopedConnectionCommandQueue`只接受普通`disconnectConnection`，保留预期场景实际引用。App.lock保护入队、排空和清空；物理线程在既有pendingCommands提取点读取实际scene引用过滤，然后才调用candidate.step。场景引用不匹配或当前scene缺失的命令被丢弃，ID相同也不例外。release显式清空此队列，不依赖现有pendingCommands清理。场景引用一直被条目保留，不能在待执行期因释放与地址复用误识别。
+
+发布规则：普通frame须archive成功；恢复终止快照也须archive成功；两者在发布latestSnapshot的同一锁内发布实际scene身份。拒绝步保留同一scene及旧快照时维持原身份；scene被清空或换了但旧快照仍显示时身份设nil，直到新的接受快照发布。configureWorld2Backend及release先失效身份。UI只读已发布状态，不能直接读candidate.scene。当前候选仅在初始化、启动恢复或scene=nil后的清空恢复创建scene；后两者进入该step前都没有可接受的旧scene身份，所以不存在同一步先过滤旧scene再把该旧命令发给启动恢复scene的生产路径。这个判断依赖当前创建路径，后续若增加运行中的原子scene替换，须在最终执行点重新过滤。
+
+新增真实存档恢复测试确认旧与新scene实际复用相同连接ID；点击后排空队列再恢复，物理执行过滤保留新scene两条绳；按下与松开之间身份改变，旧菜单不入队；保留旧快照但scope=nil同样不入队；新scene接受后新菜单只删除一条。队列另覆盖混合身份批次、缺scene、release清空及拒绝批量disconnect。全部测试尚未执行。
+
+## 验证准备与证据
+
+新套件：`ConnectionHitTests`6项、`SingleConnectionDisconnectTests`2项、`SingleConnectionInteractionTests`9项、`ScopedConnectionCommandQueueTests`3项，共20项。覆盖实际弯折几何、退化/非有限路径、重复绳删除、真实World2命令和ID=0、球索引压缩、共享气嘴/贴住保留、删除储能事件、World值复制隔离、源显示器裁剪、层级与气球优先级、Dock栏体和边缘、新按下保护、手势对象/scope捕获、菜单对象稳定，以及真实存档恢复后实际绳折线命中到菜单再到World2删除及保存结果。测试中仅两项需要少量真实物理步以证明索引压缩和非零储能释放，不做耗时测量或参数扫描。
+
+已完成只读复核和`git diff --check`，它们不能证明Swift编译、功能通过或界面验收。统一构建/运行由主线集成阶段进行；相关已有回归入口是WorldTests确定性、AttachmentTests、WindowEdgeConnectionTests、WindowEdgePersistenceTests、ConnectionRestorationTests、ContextMenuTests、InputRouterTests、ClickThroughLayerTests、World2SnapshotReadbackTests和World2BackendCandidateTests。新菜单操作使用NSMenu，需按共享屏幕资源套件现有串行方式运行。
+
+原始源码及Tests副本、相对build6的完整变更、未应用AppDelegate补丁和清单在[implementation/](implementation/)。首次审查18份代码/需求片段和历史决策150代码仍在[evidence/](evidence/)，没有用新源码覆盖旧审查证据。生产改动16个路径见[implementation/manifest.json](implementation/manifest.json)，其中包括必要的中英日菜单字串。未修改Settings、Power、Renderer、Kernel、packaging或主线共享状态文档。
+
+仍未实施：指定窗口端原子重连、中段拖动并带动两端、窗口推弯/绕角、同层物理珠链接触、绕行长度张力及完整异层绳交互。它们按原D1范围保留，单条断开候选不代表D1全部完成。

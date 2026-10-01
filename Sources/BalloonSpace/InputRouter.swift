@@ -17,7 +17,7 @@ import BalloonCore
 /// - 修饰键按`InteractionBindings`（决策76）：按command按压球皮，shift+command拉扯，再加option加力。
 final class InputRouter {
     struct Gesture {
-        enum Kind { case grab, surfaceForce, marquee }
+        enum Kind { case grab, surfaceForce, marquee, connectionMenu }
         var kind: Kind
         var balloonID: BalloonID?
         var startWorld: Vector2
@@ -36,6 +36,8 @@ final class InputRouter {
         var startScreen: NSPoint = .zero
         /// 这个手势是右键发起的（框选结束后要弹菜单）。
         var fromRightButton: Bool = false
+        var connection: ConnectionSnapshot?
+        var connectionScope: AnyObject?
     }
 
     /// 右键按下后移动超过这么多点就判定为框选、不弹菜单（决策126）。
@@ -49,6 +51,14 @@ final class InputRouter {
     var toWorld: (NSPoint) -> Vector2 = { _ in .zero }
     /// 打开右键菜单（返回菜单关闭的回调时机由调用方负责）。
     var openContextMenu: (BalloonID?, [BalloonID], NSPoint, @escaping () -> Void) -> Void = { _, _, _, done in done() }
+    var openConnectionMenu: (ConnectionSnapshot, AnyObject?, NSPoint, @escaping () -> Void) -> Void = { _, _, _, done in done() }
+    var connectionScope: () -> AnyObject? = { nil }
+    var connectionState: (() -> ConnectionInteractionState)?
+    var visibleScopedConnectionAt: ((NSPoint) -> (ConnectionSnapshot, AnyObject?)?)?
+    /// LayerManager supplies surface clipping, window occlusion and Dock protection for actual visible ropes.
+    var visibleConnectionAt: (NSPoint) -> ConnectionSnapshot? = { _ in nil }
+    var isLayerVisibleAt: (NSPoint, BalloonLayer) -> Bool = { _, _ in true }
+    var allowsNewPress: (NSPoint) -> Bool = { _ in true }
     /// 框选矩形变化（UI绘制用；nil表示结束）。
     var onMarquee: (BoardRect?) -> Void = { _ in }
     /// 当前修饰键绑定（P5设置项）。
@@ -104,16 +114,15 @@ final class InputRouter {
     func balloon(at screenPoint: NSPoint) -> BalloonID? {
         guard let snap = snapshot() else { return nil }
         let w = toWorld(screenPoint)
-        return BalloonHitTest.topmost(in: snap.balloons, point: SIMD2(Float(w.x), Float(w.y)))
+        let visible = snap.balloons.filter { isLayerVisibleAt(screenPoint, $0.layer) }
+        return BalloonHitTest.topmost(in: visible, point: SIMD2(Float(w.x), Float(w.y)))
     }
 
     /// 光标下最上面那只球的层级（点击穿透的分层判据用，需求方2026-09-18 第6条）。
     /// 与`balloon(at:)`走同一个`BalloonHitTest.topmost`，不另起一套命中口径。
     func balloonLayer(at screenPoint: NSPoint) -> BalloonLayer? {
         guard let snap = snapshot() else { return nil }
-        let w = toWorld(screenPoint)
-        let p = SIMD2(Float(w.x), Float(w.y))
-        guard let id = BalloonHitTest.topmost(in: snap.balloons, point: p) else { return nil }
+        guard let id = balloon(at: screenPoint) else { return nil }
         return snap.balloons.first { $0.id == id }?.layer
     }
 
@@ -130,7 +139,8 @@ final class InputRouter {
     /// 拿它去开普通层/前层表面就会抢走本该给窗口的点击（需求方2026-09-18 第6条）。
     /// 覆盖窗口那一侧走`LayerManager.clickThroughFlags`。
     func shouldCapture(at screenPoint: NSPoint) -> Bool {
-        capturesRegardlessOfHit || balloon(at: screenPoint) != nil
+        capturesRegardlessOfHit || (allowsNewPress(screenPoint)
+            && (balloon(at: screenPoint) != nil || visibleConnectionAt(screenPoint) != nil))
     }
 
     /// 点到选中范围之外就解除选择（需求方2026-09-16「左键点到被选气球之外即解除选择」，决策148）。
@@ -176,6 +186,7 @@ final class InputRouter {
     // MARK: - 事件
 
     func mouseDown(at screenPoint: NSPoint, modifiers: NSEvent.ModifierFlags, rightButton: Bool) {
+        guard capturesRegardlessOfHit || allowsNewPress(screenPoint) else { return }
         if interceptClick(screenPoint) { return }
         // A new press replaces the UI gesture. End its world-side hold before replacing ownership.
         if let previous = gesture {
@@ -191,6 +202,16 @@ final class InputRouter {
         }
         let world = toWorld(screenPoint)
         guard let id = balloon(at: screenPoint) else {
+            let hit: (ConnectionSnapshot, AnyObject?)?
+            if let scopedHit = visibleScopedConnectionAt { hit = scopedHit(screenPoint) }
+            else { hit = visibleConnectionAt(screenPoint).map { ($0, connectionScope()) } }
+            if rightButton, let (connection, scope) = hit, connection.id != nil {
+                begin(Gesture(kind: .connectionMenu, balloonID: nil, startWorld: world,
+                              startTime: Date.timeIntervalSinceReferenceDate, moved: false,
+                              startScreen: screenPoint, fromRightButton: true,
+                              connection: connection, connectionScope: scope))
+                return
+            }
             if rightButton {
                 // 不在气球上的右键拖动：框选（需求4.1.1「在气球上右键拖动」是框选，空白处右键拖动同样给框选更实用；决策84）
                 begin(Gesture(kind: .marquee, balloonID: nil, startWorld: world,
@@ -260,6 +281,13 @@ final class InputRouter {
         guard var g = gesture else { return }
         let world = toWorld(screenPoint)
         if world.distance(to: g.startWorld) > 0 { g.moved = true }
+        if g.kind == .connectionMenu {
+            let dx = screenPoint.x - g.startScreen.x, dy = screenPoint.y - g.startScreen.y
+            if (dx * dx + dy * dy).squareRoot() <= InputRouter.menuDragThresholdPoints { return }
+            g.kind = .marquee
+            g.connection = nil
+            g.connectionScope = nil
+        }
         // 右键按在气球上、又拖开了：转成框选（决策126）；决策182起这条路径本就没抓取可放
         if g.pendingMenu {
             let dx = screenPoint.x - g.startScreen.x, dy = screenPoint.y - g.startScreen.y
@@ -279,6 +307,8 @@ final class InputRouter {
         }
         gesture = g
         switch g.kind {
+        case .connectionMenu:
+            break
         case .grab:
             if !menuOpen {
                 send(g.puffDeflate != nil
@@ -307,6 +337,17 @@ final class InputRouter {
         guard let g = gesture else { return }
         let world = toWorld(screenPoint)
         switch g.kind {
+        case .connectionMenu:
+            guard !menuOpen, let connection = g.connection else { return }
+            menuOpen = true
+            let generation = gestureGeneration
+            openConnectionMenu(connection, g.connectionScope, screenPoint) { [weak self] in
+                guard let self else { return }
+                self.menuOpen = false
+                guard self.gestureGeneration == generation else { return }
+                self.endGesture()
+            }
+            return
         case .grab:
             if menuOpen { return }  // 右键：等菜单关闭
             if g.pendingMenu, let id = g.balloonID {
