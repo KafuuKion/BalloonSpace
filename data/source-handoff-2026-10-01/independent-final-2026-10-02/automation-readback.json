@@ -1,0 +1,20 @@
+{
+  "schema": "balloonspace-independent-final-receipt-v1",
+  "readbackUTC": "2026-10-01T17:10:35.697063+00:00",
+  "automationID": "balloonspace-2-x",
+  "status": "PAUSED",
+  "kind": "heartbeat",
+  "intervalMinutes": 28,
+  "targetThreadID": "01a0f05e-4291-7360-bcb7-b20f49e60443",
+  "savedPromptSHA256": "def5be73b9281e46b0181e83647c944acf4b2c5bc85c55d28ed4b01e23bf5452",
+  "savedName": "BalloonSpace 2.x接手保活",
+  "savedFileSHA256": "a521671504b9ab99109c84d9e1c35b0c7683def100a644c6deddfb504899aaa3",
+  "updateToolConfirmedPaused": true,
+  "readbackConfirmedPaused": true,
+  "appStartedThisTurn": false,
+  "matchingProcessesAtReadback": [],
+  "sourceImplementationCommit": "42f59341455f6d05f3c8c1217e89a0efbe67e8eb",
+  "formalReleaseComplete": false,
+  "waitingExternalPerformanceAndNotes": true,
+  "waterStarted": false
+}

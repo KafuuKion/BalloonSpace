@@ -1,0 +1,5 @@
+{
+  "matchingProcesses": [],
+  "readback": "actual ps inspection; sandbox first attempt denied, this read-only inspection run outside sandbox",
+  "passed": true
+}
