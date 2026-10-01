@@ -1,0 +1,8 @@
+{
+  "date": "2026-10-01",
+  "user_text": "理解了。不考虑「屏幕捕获后自行模糊」的方案，可以低优先级排队尝试其他两个。目前可以先完成不依赖物理/算法优化的部分，等待外部agent返回后合并。",
+  "excluded": "ScreenCaptureKit或其他屏幕捕获后由应用自行模糊的实现",
+  "low_priority_prototypes": ["NSVisualEffectView.behindWindow与逐球遮罩", "CALayer.backgroundFilters与CIGaussianBlur"],
+  "current_priority": "完成不依赖物理或算法优化的部分，等待外部候选后合并",
+  "prototype_executed": false
+}

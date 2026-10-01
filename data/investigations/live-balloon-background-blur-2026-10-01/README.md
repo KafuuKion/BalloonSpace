@@ -2,6 +2,10 @@
 
 日期：2026-10-01。目标是评估未来是否能给每只气球提供可开关、可调模糊量的实时桌面背景模糊。本次只查公开Apple API与当前渲染架构，不改实现、不请求屏幕录制权限、不启动App、不编译。来源URL和支持的结论另存于同目录`sources.md`。
 
+官方资料再次复核：六份Apple原始Markdown文档、URL、下载时间和SHA-256保存在[复核记录](official-recheck-2026-10-01/fetch.json)，处理脚本为[recheck_official_docs.py](recheck_official_docs.py)。资料证明背窗模糊与alpha遮罩能力，不证明本产品的实际开销、可调强度或跨窗口滤镜行为；本轮未进行原生原型或性能测量。
+
+最新用户决定：排除「屏幕捕获后自行模糊」方案，不再将其作为后备实现；下文该路线只保留调研历史。NSVisualEffectView背窗效果加轮廓遮罩、CALayer.backgroundFilters加Gaussian blur两条路线列为低优先级原型，先完成与物理/性能算法独立的功能。决定原文见[user-decision-2026-10-01.json](user-decision-2026-10-01.json)，原型尚未开始。
+
 ## 结论
 
 公开API不止两条路线。AppKit的`NSVisualEffectView`可使用`.behindWindow`，官方定义为模糊当前窗口后面的内容，包含桌面上的其它窗口和App；该系统背板效果通过`maskImage`的alpha通道裁形，可作为气球轮廓范围的候选。它无需应用自行读取屏幕像素，因此不使用ScreenCaptureKit时无需申请屏幕录制授权。官方没有承诺BalloonSpace这种透明覆盖窗口上的每帧更新时间或跨所有窗口场景的具体延迟，实际桌面动态、多窗口和多显示器表现仍未验证。材质颜色由系统材质及系统设置决定，公开文档不保证保留背景的原始色彩。

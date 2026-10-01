@@ -1,5 +1,10 @@
 # 2026-10-01当前入口
 
+最新接续入口为[主执行者接续](docs/handoff/root-startup-2026-10-01-current.md)及[当前队列](docs/handoff/task-queue-2026-10-01.md)。当前App为2.1.0build19，发布仍等待外部性能候选；EDR/菜单栏挂起，外部性能后做Notes。本地SVG数据与存储基础已通过13项独立测试，下一步共享解析器；屏幕捕获模糊方案已排除，另两条系统路线低优先级排原型。下方早期构建和分工只保留历史导航。
+
+- [自定义SVG模型与存储](docs/svg-import-foundation-2026-10-01/README.md)：稳定ID、手选坐标及颈长、原SVG/资产修订保存、认证绑定和恢复；[实际验证](data/svg-import-foundation-2026-10-01/README.md)记录4路构建、9路测试及13/13结果，不代表完整产品导入。
+- [背景模糊研究](data/investigations/live-balloon-background-blur-2026-10-01/README.md)：Apple原始资料、用户排除捕获方案的决定及两条未开始的低优先级原型。
+
 当前接手入口：[恢复记录](docs/handoff/resume-session-2026-09-30.md)；暂停前的检查点留在[暂停记录](docs/handoff/pause-checkpoint-2026-09-30.md)。
 
 - `docs/handoff/codex-session-2026-09-30.md`：修复范围、2.1范围、当前进度及验证边界。
