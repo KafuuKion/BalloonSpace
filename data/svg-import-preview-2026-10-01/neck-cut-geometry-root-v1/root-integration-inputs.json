@@ -1,0 +1,18 @@
+{
+  "baselineHEAD": "084f36bf6c528f1c9f71ec9dce808d293faf30bc",
+  "candidateRevision": "v2",
+  "files": [
+    {
+      "source": "data/svg-import-preview-2026-10-01/neck-cut-geometry-preparation-v1/revision-v2/CustomShapeNeckCutGeometry.swift",
+      "destination": "Sources/BalloonSpace/CustomShapeNeckCutGeometry.swift",
+      "sha256": "4d1e5d28f1b1b9d9b02103535216bc2e6f40a6e5b36ae99d8b197d5446665a75",
+      "bytes": 13199
+    },
+    {
+      "source": "data/svg-import-preview-2026-10-01/neck-cut-geometry-preparation-v1/revision-v2/CustomShapeNeckCutGeometryTests.swift",
+      "destination": "Tests/BalloonSpaceTests/CustomShapeNeckCutGeometryTests.swift",
+      "sha256": "d2d35a4ad647eda46c6c0ae1e1d33e0e5c5dbbca9e8b481ee402e5f335e512bd",
+      "bytes": 16972
+    }
+  ]
+}

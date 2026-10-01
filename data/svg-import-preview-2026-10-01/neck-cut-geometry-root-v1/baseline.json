@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "baselineHEAD": "084f36bf6c528f1c9f71ec9dce808d293faf30bc",
+  "recordedUTC": "2026-10-01T13:33:10.277166+00:00",
+  "dependencies": {
+    "Sources/BalloonSpace/CustomShapeGeometryInput.swift": "aac6dd1d9a54c53b45e065e95057114626bedf504e56133eeb69c7cbb99ce307",
+    "Sources/BalloonSpace/CustomShapeModel.swift": "d89dfd02a1569bf004f39ac400e599038818f8d3decfdf809c167a76d44cf4f5",
+    "Sources/BalloonSpace/CustomShapeImportPreviewModel.swift": "8da868ae1856b8385a52a126bfce0ed91a5588620cebcd125a0873f853057f06",
+    "Sources/BalloonMeshKit/SVGOutline.swift": "8b002506e7a29203cf538914b432aec1987ffcf3089772e0a764f74c035c35bc",
+    "Sources/BalloonCore/Geometry.swift": "6f71e3b632e36ad49460de42faa13e454056aa26c07f1f7b7fe080a98e4ec0fa",
+    "Sources/BalloonCore/GeometryExtras.swift": "3789919c731e07868d77a3320dfb00bfb01032b8676b5dbefe2599cbfbda32d5",
+    "Package.swift": "5e54ecfe7f4a9123c074781689debcd4d6b8d79f47e4f68d9d06218e398a7198"
+  },
+  "status": "candidate preparation, not yet built or executed",
+  "ownership": {
+    "sol61_svg_neck_cut_geometry_v1": "data/svg-import-preview-2026-10-01/neck-cut-geometry-preparation-v1/",
+    "luna_standard_neck_attachment_audit_v1": "data/svg-import-preview-2026-10-01/neck-attachment-reference-audit-v1/",
+    "root": "this directory, unified integration/validation and status"
+  }
+}

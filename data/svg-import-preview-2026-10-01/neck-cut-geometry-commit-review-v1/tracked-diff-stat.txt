@@ -1,0 +1,9 @@
+ PROJECT_MAP.md                                     |  2 ++
+ PROJECT_STATUS.md                                  |  2 ++
+ .../expanded-backlog-decisions-2026-10-01.md       |  2 ++
+ docs/handoff/local-nonphysics-delta-2026-10-01.md  |  2 ++
+ docs/handoff/nonphysics-remaining-2026-10-01.md    |  2 ++
+ docs/handoff/root-startup-2026-10-01-current.md    | 40 +++++++++++++---------
+ .../svg-static-round-reference-port-2026-10-01.md  |  2 +-
+ docs/handoff/task-queue-2026-10-01.md              |  2 ++
+ 8 files changed, 36 insertions(+), 18 deletions(-)

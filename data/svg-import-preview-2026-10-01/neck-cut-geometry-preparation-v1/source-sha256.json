@@ -1,0 +1,64 @@
+{
+  "recordedAt": "2026-10-01T13:35:37.346296+00:00",
+  "baselineHEAD": "084f36bf6c528f1c9f71ec9dce808d293faf30bc",
+  "observedHEAD": "084f36bf6c528f1c9f71ec9dce808d293faf30bc",
+  "files": [
+    {
+      "path": "docs/handoff/root-startup-2026-10-01-current.md",
+      "sha256": "0ff42073e64c326faee06089b3966e9d052edca08c3196b3fe46c5d3fe6a7337",
+      "bytes": 7189
+    },
+    {
+      "path": "docs/handoff/svg-static-round-reference-port-2026-10-01.md",
+      "sha256": "7c9dc74c7e16f318a21e7057f238aba2f522454e9529ff9fe270064b74ace2e2",
+      "bytes": 4054
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeGeometryInput.swift",
+      "sha256": "aac6dd1d9a54c53b45e065e95057114626bedf504e56133eeb69c7cbb99ce307",
+      "bytes": 9993
+    },
+    {
+      "path": "Tests/BalloonSpaceTests/CustomShapeGeometryInputTests.swift",
+      "sha256": "286a3897cecd99199b3dccdc1faaf366c66ff13630767a01cfe5622364708fc0",
+      "bytes": 14447
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeModel.swift",
+      "sha256": "d89dfd02a1569bf004f39ac400e599038818f8d3decfdf809c167a76d44cf4f5",
+      "bytes": 9948
+    },
+    {
+      "path": "Sources/BalloonCore/Geometry.swift",
+      "sha256": "6f71e3b632e36ad49460de42faa13e454056aa26c07f1f7b7fe080a98e4ec0fa",
+      "bytes": 2423
+    },
+    {
+      "path": "Sources/BalloonMeshKit/SVGOutline.swift",
+      "sha256": "8b002506e7a29203cf538914b432aec1987ffcf3089772e0a764f74c035c35bc",
+      "bytes": 21316
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/generation-boundary-review/implementation-plan.md",
+      "sha256": "c2cc9cb58d60ef24c28d16bcc83cedf6ee5b92b43e5a93c711b5fabbf16f1a4f",
+      "bytes": 12335
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/neck-cut-geometry-preparation-v1/CustomShapeNeckCutGeometry.swift",
+      "sha256": "5bb8e6eae2adc34caffb82ab44f9e183da54c474d982cdecef91ffcf0aec2e81",
+      "bytes": 13134
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/neck-cut-geometry-preparation-v1/CustomShapeNeckCutGeometryTests.swift",
+      "sha256": "47601102c996e1c9d47f64534a4ab58dec23581ad1f9e2c227a6a9d7fced477c",
+      "bytes": 15888
+    }
+  ],
+  "verification": {
+    "syntaxParse": "passed",
+    "typecheck": "notRunByAgent",
+    "XCTest": "notRunByAgent",
+    "numerical": "notRunByAgent",
+    "app": "notStarted"
+  }
+}

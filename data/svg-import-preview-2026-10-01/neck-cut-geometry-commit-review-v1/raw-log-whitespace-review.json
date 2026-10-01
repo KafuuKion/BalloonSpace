@@ -1,0 +1,21 @@
+{
+  "initialFullCheckExitCode": 2,
+  "affectedPath": "data/svg-import-preview-2026-10-01/integration-release-v12-neck-cut/build.log",
+  "rawLines": [
+    15,
+    94
+  ],
+  "reason": "compiler quoted existing source blank lines contain spaces",
+  "rawLogUnmodified": true,
+  "nonLogCheckCommand": [
+    "git",
+    "diff",
+    "--cached",
+    "--check",
+    "--",
+    ".",
+    ":(exclude,glob)**/*.log"
+  ],
+  "nonLogCheckExitCode": 0,
+  "sourceOrTestChangesRequired": false
+}

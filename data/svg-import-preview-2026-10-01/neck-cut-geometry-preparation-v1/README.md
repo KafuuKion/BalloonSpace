@@ -1,0 +1,35 @@
+# 任意SVG单一横向切口几何候选
+
+日期：2026-10-01。指定基线084f36bf6c528f1c9f71ec9dce808d293faf30bc；实际读取HEAD、输入原文件SHA及候选Swift文件SHA见source-sha256.json。本目录独立候选，未改生产源码、既有测试、Resources、Package、项目状态或Git。未执行target构建、XCTest、数值程序或App。两个Swift候选仅执行swiftc -frontend -parse，exit0；这不证明类型检查或测试通过。Root负责统一构建和真实测试。
+
+## API与范围
+
+CustomShapeNeckCutGeometry.prepare(input:cutDepthMeters:boundaryToleranceMeters:)要求caller显式传米制深度及边界容差，没有默认产品参数。成功阶段仅为cutPrepared，即切口已准备；未生成标准颈，未识别原SVG颈，未完成SSF/孔映射/物理认证，未更新Bundle pending状态，未注册或开放使用。neckLengthMultiplier只保留在原input及转换配方中，不改变任何点、切口或宽度。
+
+策略revision为single-transverse-cap-strict-crossing-v1-2026-10-01。函数首先用同一sourceSVG、sourceSHA256、id及requestedOptions重新执行CustomShapeGeometryInput.prepare，再完整比较input的所有字段。原SHA或frame错误沿用坐标准备的原错误；outer、holes、selection或转换配方不一致返回inputDrift。这个核对证明input内部与其自带来源一致，并不是签名，也不能证明caller没有整体替换另一个合法source/request。
+
+automaticStandard只验证Reader原建议，既不搜索第二位置，也不改位。Reader在矩形角点建议竖直向下时，本策略因对其中一条相邻边切向而拒绝。manual保留requestedSelection及requestedOptions，actual frame另行报告。preserveSVGNeck抛出needsRecognition(selection:原selection)，没有fallback或生成声明。
+
+## 明示的本轮Root实施策略
+
+Root已认可以下保守上界，它们属于本轮几何实现策略，不是用户确认的尺寸规则、固定颈宽、物理门或认证阈值。全部loops总点数不得超过4096，超限返回resourceLimit，且在两两边检查前执行，不简化、不丢点。depth及tolerance均须有限正值；depth须大于32倍arithmeticGuardMeters且小于主体沿所选axis的总跨度。tolerance须同时<=depth/16与主体最短bounds跨度/1024。没有自动夹值。arithmeticGuardMeters=最大bounds跨度×Double.ulpOfOne×128，仅用于浮点不可分辨的退化/接触判定，单独记录，不用于替代caller的边界选择容差。无法有限计算的几何拒绝。
+
+对base只允许边界距离<=caller容差的正交边投影。BoundaryProjection完整记录requestedPoint、appliedPoint、distanceMeters及所有相邻原边索引。等距但不同投影点返回ambiguousProjection，不任选附近边。投影改变actual anchor，但原请求不变；Root仍需另行确定产品层是否允许这样的容差内投影。
+
+## 算法及输出
+
+1. 先拒绝零长边、相邻边共线反折、非相邻边相交/接触/重叠、非有限或零面积环；holes须严格在outer内、不接触outer、互不相交/接触/嵌套。这里自行检查接触和重叠，没有使用PolygonMath.segmentsIntersect的旧物理相交语义。
+2. base投影后，axis对每条相邻边的向外单位法线均须严格向外，内侧探针必须在材料内，外侧探针须在outer外。探针距为depth/8。选择向内、切向、孔边/内部或viewBox留白都拒绝，不归一化fallback。
+3. 截线经过anchor-axis×depth，法线为axis。线与任何原外环顶点数值重合、沿边相切均返回ambiguousCut，不扰动depth。只接受恰好两个严格穿越原边的交点。凹形造成四个或更多交点时拒绝。
+4. 沿原环建立两个完整弧，正侧弧为removedCap，负侧弧为remainingOuter。正侧原顶点必须全部正侧，负侧原顶点全部负侧，两环均简单且非退化；cap边界须包含actual anchor；截线两点中点及cutCenter均须在原outer内部，cutCenter须严格位于left/right之间。简单外环加恰好两次穿越及两侧弧约束保证只有一个连通cap与一个完整保留主体，没有丢掉另一块outer。
+5. 每个hole点必须严格在保留侧与remainingOuter内，hole不得接触新环。hole切过/碰到截线或整环落在cap内均返回holeAffected；不删除任何hole。
+
+Frame以米制x向右/y向上输出anchor、outwardAxis、rightAxis=(axis.y,-axis.x)、cutCenter及left/right真实原边Intersection，包含originalEdgeIndex与fractionAlongOriginalEdge。left/right相对于所选外向axis定义，因此当axis向下时，其局部right指向世界左侧。没有把研究row-frame朝主体的v轴当外向轴。
+
+remainingOuter及removedCap均隐式闭合、保持原环绕向，首末点是切口交点，最后到第一条边是新cut边。retainedOriginalVertexIndices与removedOriginalVertexIndices分别对应其内部原顶点，未重采样。holes逐点原值原顺序原绕向保留。实际cut宽由left/right距离决定，不套用round行48的特定waist宽度，未来标准颈过渡仍须重建和验证。
+
+## 待Root执行的20项有意义测试
+
+测试全部从真实SVG bytes执行CustomShapeGeometryInput.prepare，包含非方形矩形独立交点/原边索引/fraction/原顶点索引/面积守恒、组变换旋转非方形、非方形frame下斜向corner三角cap、Reader自动唯一三角corner、自动矩形角点拒绝、容差内投影报告及容差外拒绝、内部和留白、向内与切向、凹形四交点、截线过顶点、两个原孔逐点保留及面积守恒、孔穿线/碰线/全在cap、base在孔边、正面积自交outer、非有限/零/过大depth及容差、input各字段漂移、source与frame错误独立捕获、倍率0.6/1.5不拉伸、4097点真实来源资源拒绝、preserve原selection明确未识别。期待值来自矩形/三角解析尺寸及原索引，不用实现生成expected。
+
+此候选尚未包含空间索引，不做性能benchmark；4096点上界保守限制两两检查工作量。曲线沿用Reader离散后的真实多边形，不声称精确连续Bezier几何。窄结构、顶点切线、凹角、复杂但可能合法的选择可能被拒绝；后续若扩展支持范围，需要另一个策略revision、明确诊断和独立测试，不能静默换位或降门。

@@ -1,0 +1,284 @@
+{
+  "baselineHEAD": "084f36bf6c528f1c9f71ec9dce808d293faf30bc",
+  "files": [
+    {
+      "path": "PROJECT_MAP.md",
+      "bytes": 69692,
+      "sha256": "6d8e5c4f716a074dc63a3d803db0c1224e39dcfb8ea663cd5f38e47269e525fa"
+    },
+    {
+      "path": "PROJECT_STATUS.md",
+      "bytes": 465499,
+      "sha256": "f6d6c70c23ac4cbbedb1de85252e37083602ee4e64bdc664feacdd3ab634c3d8"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeNeckCutGeometry.swift",
+      "bytes": 13199,
+      "sha256": "4d1e5d28f1b1b9d9b02103535216bc2e6f40a6e5b36ae99d8b197d5446665a75"
+    },
+    {
+      "path": "Tests/BalloonSpaceTests/CustomShapeNeckCutGeometryTests.swift",
+      "bytes": 16972,
+      "sha256": "d2d35a4ad647eda46c6c0ae1e1d33e0e5c5dbbca9e8b481ee402e5f335e512bd"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/integration-release-v12-neck-cut/build.log",
+      "bytes": 10401,
+      "sha256": "926fa72a866b0c9720b70988579b4f66b1cd8ccd68e3a92a00b9051c82fd4bd0"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/integration-release-v12-neck-cut/execution.json",
+      "bytes": 5871,
+      "sha256": "742432a5372474505ab595cad0649b11a7b80bc1ba5011792b384160ac639165"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/integration-release-v12-neck-cut/inputs-after.json",
+      "bytes": 41999,
+      "sha256": "459ee150ecf231ffeff94cd65f4fe8aafa769c2fcf1dfb782a33c2f6cde23416"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/integration-release-v12-neck-cut/inputs-before.json",
+      "bytes": 41999,
+      "sha256": "459ee150ecf231ffeff94cd65f4fe8aafa769c2fcf1dfb782a33c2f6cde23416"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/integration-release-v12-neck-cut/summary.json",
+      "bytes": 8963,
+      "sha256": "1c8fd4a617cdb74e09ce28678defa94d2f0df7c7e2645918e108f0063ac1090c"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/integration-release-v12-neck-cut/tests-swift-testing.xml",
+      "bytes": 180,
+      "sha256": "c2ff116391a55a0bab0cae492d0dc9c9ddff39df164a407094009d762d881e6b"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/integration-release-v12-neck-cut/tests.log",
+      "bytes": 6378,
+      "sha256": "39f5e13351c4030ed08ef28fb56bdc5792e8105203f985b369735ac6472f4469"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/integration-release-v12-neck-cut/tests.xml",
+      "bytes": 7993,
+      "sha256": "a1f77d405e4cef7d564c95751dc401acb89bc1d13e78b02f3e0ccc544af1bf3e"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/neck-attachment-reference-audit-v1/README.md",
+      "bytes": 7118,
+      "sha256": "ad83a0a5192f9a281724e91d1cbf710f5542822c3704b3e7f4c3f34164a0ad05"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/neck-attachment-reference-audit-v1/audit_reference.py",
+      "bytes": 2937,
+      "sha256": "55eef35a19c84aed7248efa85d18c07b9bfe5c4e76c7e33b665f438f8709934c"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/neck-attachment-reference-audit-v1/measurements.json",
+      "bytes": 114256,
+      "sha256": "101b75762aa3b7504672dd2e8ccc833df343997df23f3650e76ac23f42305a8a"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/neck-cut-geometry-commit-review-v1/manifest.json",
+      "bytes": 11667,
+      "sha256": "919ec354ccd675dcdab866e6e6e4627c8bc2068f6254ae3393ba355b077aadac"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/neck-cut-geometry-commit-review-v1/raw-log-whitespace-review.json",
+      "bytes": 475,
+      "sha256": "f644b33caecb0af83befdb58120c9f9fd3ba9e97b85fa77aab8100c8d23911b6"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/neck-cut-geometry-commit-review-v1/tracked-diff-stat.txt",
+      "bytes": 552,
+      "sha256": "cb15cbf11f3c86dea8af62be52e6cf17c20621f52114ec3da6f3bf1db024005e"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/neck-cut-geometry-preparation-v1/CustomShapeNeckCutGeometry.swift",
+      "bytes": 13134,
+      "sha256": "5bb8e6eae2adc34caffb82ab44f9e183da54c474d982cdecef91ffcf0aec2e81"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/neck-cut-geometry-preparation-v1/CustomShapeNeckCutGeometryTests.swift",
+      "bytes": 15888,
+      "sha256": "47601102c996e1c9d47f64534a4ab58dec23581ad1f9e2c227a6a9d7fced477c"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/neck-cut-geometry-preparation-v1/README.md",
+      "bytes": 6360,
+      "sha256": "20b487696b6eb1b17cd3fe39591bf29ba795c7abd2beac347a5ff026c068f1b4"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/neck-cut-geometry-preparation-v1/revision-v2/CustomShapeNeckCutGeometry.swift",
+      "bytes": 13199,
+      "sha256": "4d1e5d28f1b1b9d9b02103535216bc2e6f40a6e5b36ae99d8b197d5446665a75"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/neck-cut-geometry-preparation-v1/revision-v2/CustomShapeNeckCutGeometryTests.swift",
+      "bytes": 16972,
+      "sha256": "d2d35a4ad647eda46c6c0ae1e1d33e0e5c5dbbca9e8b481ee402e5f335e512bd"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/neck-cut-geometry-preparation-v1/revision-v2/README.md",
+      "bytes": 6824,
+      "sha256": "baaa4fa53b0ad3ec0a8cc99eb9e1138dd0ce4e0a65a92e25cce52f0573ca10b8"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/neck-cut-geometry-preparation-v1/revision-v2/source-sha256.json",
+      "bytes": 2896,
+      "sha256": "f341ab538767824e3e9a55165582bc78e64eba1b81fe4c6ee1dec29a125180ed"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/neck-cut-geometry-preparation-v1/source-sha256.json",
+      "bytes": 2348,
+      "sha256": "8fae318c738f4726a2efd2aab577346c907cdf5fad04a82e8005cb2abcd3d784"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/neck-cut-geometry-root-v1/baseline.json",
+      "bytes": 1353,
+      "sha256": "52762b898f0d00a0da2e713562c3d1045d9e6e4ad71afbc26ddfefa4fba8de7e"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/neck-cut-geometry-root-v1/decisions.md",
+      "bytes": 3339,
+      "sha256": "a7381a8ac08e442e851fda807b64319fbca194d5b1702b6bd0018f06f5e74667"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/neck-cut-geometry-root-v1/results.md",
+      "bytes": 1832,
+      "sha256": "33b91d2fbd2979e5c85134d74c3f2629cabcd234077677be86b2c9ce73c3632c"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/neck-cut-geometry-root-v1/root-integration-inputs.json",
+      "bytes": 780,
+      "sha256": "cd07c8e17d5439becf7dcea8dee716ad7a4f76a8f061ebddf606c165e1dedf6c"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/neck-cut-geometry-root-v1/root-reference-readback.json",
+      "bytes": 2184,
+      "sha256": "0b8d05711a06fa1b95f190dd498f9818125d0b01813c1bd6bb0c0acf8015e84f"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/neck-cut-geometry-root-v1/root-validation-readback.json",
+      "bytes": 711,
+      "sha256": "590c0051824d5294073145ccb1d3675101cfd946f81564bc5222db72e7857a60"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/next-stage-contract-audit-v1/README.md",
+      "bytes": 6780,
+      "sha256": "19a1670c30255cd3b43b2295b8ade06302ef2861952b4a1da0e30c173598d9ed"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/next-stage-contract-audit-v1/historical-generator-followup.md",
+      "bytes": 6084,
+      "sha256": "081313807a11d7e5175f45305f0c9e04e59336079fafc2dc64089a71bbef8659"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/next-stage-contract-audit-v1/historical-generator-sha256.txt",
+      "bytes": 1784,
+      "sha256": "94f36c21dce8ff7a0825cbf932d0494da6ab353a22df37015f6f1c3d0051ceed"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/next-stage-contract-audit-v1/source-sha256.txt",
+      "bytes": 1974,
+      "sha256": "b14026c23584119e3e2e0d3b50fe93efb0019a8e132c8e59cf8cfdce46c44c52"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/run_neck_cut_validation.py",
+      "bytes": 4881,
+      "sha256": "b73c20af6bb83dc89173e0fbd4f046fc1810bcbb563b3437abf801614d6bf92b"
+    },
+    {
+      "path": "docs/handoff/expanded-backlog-decisions-2026-10-01.md",
+      "bytes": 19209,
+      "sha256": "6f5a2184182489c1488f66cd7aed1ba0a6e9fa12600a303eb0961ca19db56f7e"
+    },
+    {
+      "path": "docs/handoff/local-nonphysics-delta-2026-10-01.md",
+      "bytes": 9974,
+      "sha256": "b334884d6f20402c6d07afeab9d0bc05d09406f11676b3d363ea36f284f740f1"
+    },
+    {
+      "path": "docs/handoff/nonphysics-remaining-2026-10-01.md",
+      "bytes": 7723,
+      "sha256": "35b9029301646d7dfdbd5d692a42c4a547bdcaee0e338421d9e491940c6ea984"
+    },
+    {
+      "path": "docs/handoff/root-startup-2026-10-01-current.md",
+      "bytes": 8023,
+      "sha256": "f6e54db5dbc2e1c178a50c36e0d3abedfa55ca7931e9ae5a1886322bcab2e657"
+    },
+    {
+      "path": "docs/handoff/svg-neck-cut-geometry-2026-10-01.md",
+      "bytes": 6299,
+      "sha256": "d14fd0e9e4b31bbb95a271e9c99bfb43a901ef5db625d654cc299df7669e01d4"
+    },
+    {
+      "path": "docs/handoff/svg-static-round-reference-port-2026-10-01.md",
+      "bytes": 4246,
+      "sha256": "2e2549c5723f44fca49a50549de452ccdf9b26035ad26a671fc18cb2042c1811"
+    },
+    {
+      "path": "docs/handoff/task-queue-2026-10-01.md",
+      "bytes": 15354,
+      "sha256": "5a34e426d68556c32ea68430b82443fb9d051ffbec2bd339ee585300ff060e10"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/neck-cut-geometry-commit-review-v1/secret-pattern-readback.json",
+      "bytes": 179,
+      "sha256": "61b8706fc66b2f2ecae3c4c4fe78c104b64f4cfcdc2644c01c01fe84e8219ad6"
+    }
+  ],
+  "paths": [
+    "PROJECT_MAP.md",
+    "PROJECT_STATUS.md",
+    "Sources/BalloonSpace/CustomShapeNeckCutGeometry.swift",
+    "Tests/BalloonSpaceTests/CustomShapeNeckCutGeometryTests.swift",
+    "data/svg-import-preview-2026-10-01/integration-release-v12-neck-cut/build.log",
+    "data/svg-import-preview-2026-10-01/integration-release-v12-neck-cut/execution.json",
+    "data/svg-import-preview-2026-10-01/integration-release-v12-neck-cut/inputs-after.json",
+    "data/svg-import-preview-2026-10-01/integration-release-v12-neck-cut/inputs-before.json",
+    "data/svg-import-preview-2026-10-01/integration-release-v12-neck-cut/summary.json",
+    "data/svg-import-preview-2026-10-01/integration-release-v12-neck-cut/tests-swift-testing.xml",
+    "data/svg-import-preview-2026-10-01/integration-release-v12-neck-cut/tests.log",
+    "data/svg-import-preview-2026-10-01/integration-release-v12-neck-cut/tests.xml",
+    "data/svg-import-preview-2026-10-01/neck-attachment-reference-audit-v1/README.md",
+    "data/svg-import-preview-2026-10-01/neck-attachment-reference-audit-v1/audit_reference.py",
+    "data/svg-import-preview-2026-10-01/neck-attachment-reference-audit-v1/measurements.json",
+    "data/svg-import-preview-2026-10-01/neck-cut-geometry-commit-review-v1/manifest.json",
+    "data/svg-import-preview-2026-10-01/neck-cut-geometry-commit-review-v1/raw-log-whitespace-review.json",
+    "data/svg-import-preview-2026-10-01/neck-cut-geometry-commit-review-v1/secret-pattern-readback.json",
+    "data/svg-import-preview-2026-10-01/neck-cut-geometry-commit-review-v1/tracked-diff-stat.txt",
+    "data/svg-import-preview-2026-10-01/neck-cut-geometry-preparation-v1/CustomShapeNeckCutGeometry.swift",
+    "data/svg-import-preview-2026-10-01/neck-cut-geometry-preparation-v1/CustomShapeNeckCutGeometryTests.swift",
+    "data/svg-import-preview-2026-10-01/neck-cut-geometry-preparation-v1/README.md",
+    "data/svg-import-preview-2026-10-01/neck-cut-geometry-preparation-v1/revision-v2/CustomShapeNeckCutGeometry.swift",
+    "data/svg-import-preview-2026-10-01/neck-cut-geometry-preparation-v1/revision-v2/CustomShapeNeckCutGeometryTests.swift",
+    "data/svg-import-preview-2026-10-01/neck-cut-geometry-preparation-v1/revision-v2/README.md",
+    "data/svg-import-preview-2026-10-01/neck-cut-geometry-preparation-v1/revision-v2/source-sha256.json",
+    "data/svg-import-preview-2026-10-01/neck-cut-geometry-preparation-v1/source-sha256.json",
+    "data/svg-import-preview-2026-10-01/neck-cut-geometry-root-v1/baseline.json",
+    "data/svg-import-preview-2026-10-01/neck-cut-geometry-root-v1/decisions.md",
+    "data/svg-import-preview-2026-10-01/neck-cut-geometry-root-v1/results.md",
+    "data/svg-import-preview-2026-10-01/neck-cut-geometry-root-v1/root-integration-inputs.json",
+    "data/svg-import-preview-2026-10-01/neck-cut-geometry-root-v1/root-reference-readback.json",
+    "data/svg-import-preview-2026-10-01/neck-cut-geometry-root-v1/root-validation-readback.json",
+    "data/svg-import-preview-2026-10-01/next-stage-contract-audit-v1/README.md",
+    "data/svg-import-preview-2026-10-01/next-stage-contract-audit-v1/historical-generator-followup.md",
+    "data/svg-import-preview-2026-10-01/next-stage-contract-audit-v1/historical-generator-sha256.txt",
+    "data/svg-import-preview-2026-10-01/next-stage-contract-audit-v1/source-sha256.txt",
+    "data/svg-import-preview-2026-10-01/run_neck_cut_validation.py",
+    "docs/handoff/expanded-backlog-decisions-2026-10-01.md",
+    "docs/handoff/local-nonphysics-delta-2026-10-01.md",
+    "docs/handoff/nonphysics-remaining-2026-10-01.md",
+    "docs/handoff/root-startup-2026-10-01-current.md",
+    "docs/handoff/svg-neck-cut-geometry-2026-10-01.md",
+    "docs/handoff/svg-static-round-reference-port-2026-10-01.md",
+    "docs/handoff/task-queue-2026-10-01.md"
+  ],
+  "rawLogPreservationException": "raw-log-whitespace-review.json",
+  "excludedOldModifiedPaths": [
+    "data/menu-bar-icon-missing-2026-10-01/README.md",
+    "data/source-handoff-2026-10-01/incremental-preparation/README.md",
+    "docs/handoff/sparse-buffer-checkpoint-2026-10-01.md"
+  ],
+  "initialManifestPreserved": true
+}

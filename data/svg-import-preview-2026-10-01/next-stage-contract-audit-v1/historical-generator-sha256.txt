@@ -1,0 +1,11 @@
+# SHA-256 of files read for this followup, relative to repository root
+7e043bcfbc704b02d55d7181d1ab4ed75ae84911e13f0fa97101cc5f6062dc50  data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/ssf_generator_rn3.py
+9b8369f7316bc64adb15ca3f65c82b9747e01b37284f8924b9aa4fddc2439dda  data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/build_v3.py
+08195dc0087387c586e7918ca9e5b45186108fc73d66581bc70b14956a6e870f  data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/outlines_v3.py
+503df742934e48d6bfb0e1e0ff6b4c1322d10991e051747328e48f0e4e7ad5f0  data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/README.md
+643efa4e56f97ae5b9134602009ba4ef298f027488f795851ee8acd9d30f938d  data/investigations/rehaul-2026-09/behavior-prototype/candidate-tri-state-reference-ssf-2026-09-23/scripts/ssf_generator.py
+135eea420bd439486fbd5099ca3bae863388a084c2f184c3b64ec58d125607bb  data/investigations/rehaul-2026-09/behavior-prototype/candidate-tri-state-reference-ssf-2026-09-23/scripts/hole_bem.py
+d4c9de84c3216124f929a3ada66903e2095f42b9639f14ebb0b88c26b6765515  data/investigations/rehaul-2026-09/behavior-prototype/candidate-tri-state-reference-ssf-2026-09-23/scripts/areatable_replica.py
+005e5553cbd8721bfc776c82da7cf56fb8d37fc25ade3b20d31ca3f5f1345549  docs/handoff/v2-tri-state-reference-ssf-design-2026-09-23.md
+336cf9f75f31e39bd405a6d590fc61d50b1ba56ee1db0fe0185df7539f77a219  data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/assets/round-v3/round.balloonmesh
+0a6897e1642301d555d7e8b5f61b6e458a63a01d37373cdd8a30a3f96aa0ebcd  data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/assets/round-v3/round.ssf.json
