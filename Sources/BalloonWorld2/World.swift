@@ -10301,6 +10301,32 @@ extension World {
         return id
     }
 
+    /// Atomic endpoint replacement is a discrete connection event, using the existing creation energy contract.
+    @discardableResult
+    mutating func reconnectConnectionToWindowEdge(id: Int, window: Int, anchor: WorldWindowEdgeAnchor,
+                                                  stableWindowID: Int) -> Bool {
+        guard let index = connections.bands.firstIndex(where: { $0.id == id }),
+              connections.bands[index].isActive, case let .window(oldWindow, _) = connections.bands[index].endpoint,
+              configuration.windows.indices.contains(oldWindow),
+              validNozzleAnchor(connections.bands[index].source), configuration.windows.indices.contains(window),
+              let hit = anchor.point(in: configuration.windows[window].rectangle(at: time)) else { return false }
+        let previous = connections.bands[index]
+        let knot = nozzlePosition(previous.source, positions: bodies.map(\.kernel.state.positions))
+        let restLength = (knot - hit).length
+        guard knot.isFinite, hit.isFinite, restLength.isFinite else { return false }
+        let rectangle = configuration.windows[window].rectangle(at: time)
+        let before = connectionPotential()
+        connections.bands[index] = WorldRubberBand(id: previous.id, source: previous.source,
+            endpoint: .window(index: window, localOffset: hit - Vec2(x: rectangle.left, y: rectangle.bottom)),
+            restLength: restLength, stiffness: previous.stiffness, dampingRatio: previous.dampingRatio,
+            activationLength: previous.activationLength, isActive: true, stableWindowID: stableWindowID,
+            lastVisibleEndpoint: hit, windowEdgeAnchor: anchor)
+        connections.pendingSwitchEnergy += connectionPotential() - before
+        connections.bandPieces.removeValue(forKey: id)
+        requestSleepWake()
+        return true
+    }
+
     /// I2a will call this when a window leaves or re-enters the tracking snapshot. The band remains in the table.
     mutating func setConnectionWindowPresent(_ present: Bool, window: Int) {
         guard configuration.windows.indices.contains(window) else { return }

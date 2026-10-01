@@ -1,0 +1,101 @@
+{
+  "procName": "xctest",
+  "captureTime": "2026-10-01 12:33:59.3969 +0800",
+  "exception": {
+    "codes": "0x0000000000000001, 0x00000001116302cc",
+    "rawCodes": [
+      1,
+      4586668748
+    ],
+    "type": "EXC_BREAKPOINT",
+    "signal": "SIGTRAP"
+  },
+  "termination": {
+    "flags": 0,
+    "code": 5,
+    "namespace": "SIGNAL",
+    "indicator": "Trace/BPT trap: 5",
+    "byProc": "exc handler",
+    "byPid": 30311
+  },
+  "asi": null,
+  "faultingThread": 0,
+  "frames": [
+    {
+      "imageOffset": 6521548,
+      "sourceFile": "/<compiler-generated>",
+      "symbol": "Swift runtime failure: Index out of range",
+      "imageIndex": 25,
+      "symbolLocation": 4,
+      "inline": true
+    },
+    {
+      "imageOffset": 6521548,
+      "sourceFile": "/<compiler-generated>",
+      "symbol": "specialized Array._checkSubscript(_:wasNativeTypeChecked:)",
+      "imageIndex": 25,
+      "symbolLocation": 4,
+      "inline": true
+    },
+    {
+      "imageOffset": 6521548,
+      "sourceFile": "/<compiler-generated>",
+      "symbol": "specialized Array.subscript.getter",
+      "imageIndex": 25,
+      "symbolLocation": 4,
+      "inline": true
+    },
+    {
+      "imageOffset": 6521548,
+      "sourceLine": 10654,
+      "sourceFile": "World.swift",
+      "symbol": "World.bandGeometry(_:layout:external:)",
+      "imageIndex": 25,
+      "symbolLocation": 632
+    },
+    {
+      "imageOffset": 6521080,
+      "sourceFile": "/<compiler-generated>",
+      "symbol": "specialized _allocateUninitializedArray<A>(_:)",
+      "imageIndex": 25,
+      "symbolLocation": 36,
+      "inline": true
+    },
+    {
+      "imageOffset": 6521080,
+      "sourceLine": 10643,
+      "sourceFile": "World.swift",
+      "symbol": "World.bandGeometry(_:layout:external:)",
+      "imageIndex": 25,
+      "symbolLocation": 164
+    },
+    {
+      "imageOffset": 6658168,
+      "sourceLine": 10667,
+      "sourceFile": "World.swift",
+      "symbol": "specialized World.prepareConnectionPiece(x0:external:h:)",
+      "imageIndex": 25,
+      "symbolLocation": 1032
+    },
+    {
+      "imageOffset": 7236768,
+      "sourceLine": 113,
+      "sourceFile": "ConnectionReconnectTests.swift",
+      "symbol": "specialized ConnectionReconnectTests.testWorldReplacementRecordsEnergyClearsOnlyTargetCacheAndPreservesCopiedWorld()",
+      "imageIndex": 25,
+      "symbolLocation": 2164
+    },
+    {
+      "imageOffset": 7225156,
+      "symbol": "@objc ConnectionReconnectTests.testSceneReconnectRetainsIDAndUnrelatedRopesBodiesSharedNodeAndPin()",
+      "symbolLocation": 32,
+      "imageIndex": 25
+    },
+    {
+      "imageOffset": 386612,
+      "symbol": "__invoking___",
+      "symbolLocation": 148,
+      "imageIndex": 28
+    }
+  ]
+}

@@ -17,7 +17,10 @@ struct ScopedConnectionCommandQueue {
 
     @discardableResult
     mutating func enqueue(_ command: WorldCommand, scope: AnyObject) -> Bool {
-        guard case .disconnectConnection = command else { return false }
+        switch command {
+        case .disconnectConnection, .reconnectConnectionToWindowEdge: break
+        default: return false
+        }
         entries.append(Entry(command: command, scope: scope))
         return true
     }

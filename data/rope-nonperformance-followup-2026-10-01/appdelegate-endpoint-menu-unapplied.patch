@@ -1,0 +1,13 @@
+--- a/Sources/BalloonSpace/AppDelegate.swift
++++ b/Sources/BalloonSpace/AppDelegate.swift
+@@ -901,7 +901,9 @@
+         router.connectionScope = contextMenu.connectionScope
+         router.openConnectionMenu = { [weak self] connection, scope, point, done in
+             guard let self else { done(); return }
+-            self.contextMenu.showConnection(connection, scope: scope, at: point, onClose: done)
++            self.contextMenu.showConnection(connection, scope: scope, at: point,
++                                            worldPoint: self.router.toWorld(point),
++                                            endpointTolerance: 6 * self.router.pointsToMeters, onClose: done)
+         }
+         contextMenu.sendScopedConnectionCommand = { [weak self] command, scope in
+             guard let self else { return }

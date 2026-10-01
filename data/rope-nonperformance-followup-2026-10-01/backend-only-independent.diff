@@ -1,0 +1,116 @@
+--- a/Sources/BalloonCore/WorldCommand.swift
++++ b/Sources/BalloonCore/WorldCommand.swift
+@@ -145,6 +145,8 @@
+     case disconnect(ids: [BalloonID], kinds: ConnectionKinds)
+     /// Remove exactly one ordinary rope by its current world's band ID; missing IDs are a no-op.
+     case disconnectConnection(id: Int)
++    /// Atomically replace one active window rope's endpoint, retaining its ID. Invalid/stale targets are no-ops.
++    case reconnectConnectionToWindowEdge(connectionID: Int, windowID: Int, anchor: WindowEdgeAnchor)
+     /// 手动把气球放到指定层级（IF-6，需求方2026-09-17「在气球右键菜单中添加：移动到所有窗口后面／前面」）。
+     ///
+     /// 与退避的区别：退避是世界自己按拥挤、遮盖、压扁三条判据做的，会在条件解除后自己回来；
+--- a/Sources/BalloonCore/PhysicsWorld.swift
++++ b/Sources/BalloonCore/PhysicsWorld.swift
+@@ -460,6 +460,8 @@
+             connectToWindow(id, windowID: windowID, localPoint: localPoint)
+         case let .connectToWindowEdge(id, windowID, anchor):
+             connectToWindowEdge(id, windowID: windowID, anchor: anchor)
++        case let .reconnectConnectionToWindowEdge(connectionID, windowID, anchor):
++            reconnectConnectionToWindowEdge(connectionID, windowID: windowID, anchor: anchor)
+         case let .bindForever(ids):
+             bindForever(ids)
+         case let .disconnect(ids, kinds):
+@@ -2046,6 +2048,25 @@
+                                       windowEdgeAnchor: anchor))
+         chains[nextBandID] = RopeChain(count: PhysicsWorld.ropeBeadCount, from: knot, to: hit)
+         nextBandID += 1
++    }
++
++    /// Replaces only a currently present window rope. The visual chain starts fresh at the new endpoint.
++    private func reconnectConnectionToWindowEdge(_ connectionID: Int, windowID: Int, anchor: WindowEdgeAnchor) {
++        guard let index = rubberBands.firstIndex(where: { $0.id == connectionID }),
++              case let .window(oldWindowID, _) = rubberBands[index].endpoint,
++              lastObstacles.windows.contains(where: { $0.id == oldWindowID }),
++              let source = instance(rubberBands[index].balloonA),
++              let target = lastObstacles.windows.first(where: { $0.id == windowID }),
++              !target.blocksAllBalloonLayers, let hit = anchor.point(in: target.frame) else { return }
++        let knot = SoftAnchor.knotMidpoint(balloon: source.body).position(in: source.body)
++        let restLength = knot.distance(to: hit)
++        guard knot.x.isFinite, knot.y.isFinite, restLength.isFinite else { return }
++        var replacement = rubberBands[index]
++        replacement.endpoint = .window(id: windowID, localOffset: .init(x: hit.x - target.frame.x, y: hit.y - target.frame.y))
++        replacement.windowEdgeAnchor = anchor
++        replacement.restLength = restLength
++        rubberBands[index] = replacement
++        chains[connectionID] = RopeChain(count: PhysicsWorld.ropeBeadCount, from: knot, to: hit)
+     }
+ 
+     /// 线段与矩形边界的进入点（起点在矩形外时）。
+--- a/Sources/BalloonWorld2/World.swift
++++ b/Sources/BalloonWorld2/World.swift
+@@ -10301,6 +10301,32 @@
+         return id
+     }
+ 
++    /// Atomic endpoint replacement is a discrete connection event, using the existing creation energy contract.
++    @discardableResult
++    mutating func reconnectConnectionToWindowEdge(id: Int, window: Int, anchor: WorldWindowEdgeAnchor,
++                                                  stableWindowID: Int) -> Bool {
++        guard let index = connections.bands.firstIndex(where: { $0.id == id }),
++              connections.bands[index].isActive, case let .window(oldWindow, _) = connections.bands[index].endpoint,
++              configuration.windows.indices.contains(oldWindow),
++              validNozzleAnchor(connections.bands[index].source), configuration.windows.indices.contains(window),
++              let hit = anchor.point(in: configuration.windows[window].rectangle(at: time)) else { return false }
++        let previous = connections.bands[index]
++        let knot = nozzlePosition(previous.source, positions: bodies.map(\.kernel.state.positions))
++        let restLength = (knot - hit).length
++        guard knot.isFinite, hit.isFinite, restLength.isFinite else { return false }
++        let rectangle = configuration.windows[window].rectangle(at: time)
++        let before = connectionPotential()
++        connections.bands[index] = WorldRubberBand(id: previous.id, source: previous.source,
++            endpoint: .window(index: window, localOffset: hit - Vec2(x: rectangle.left, y: rectangle.bottom)),
++            restLength: restLength, stiffness: previous.stiffness, dampingRatio: previous.dampingRatio,
++            activationLength: previous.activationLength, isActive: true, stableWindowID: stableWindowID,
++            lastVisibleEndpoint: hit, windowEdgeAnchor: anchor)
++        connections.pendingSwitchEnergy += connectionPotential() - before
++        connections.bandPieces.removeValue(forKey: id)
++        requestSleepWake()
++        return true
++    }
++
+     /// I2a will call this when a window leaves or re-enters the tracking snapshot. The band remains in the table.
+     mutating func setConnectionWindowPresent(_ present: Bool, window: Int) {
+         guard configuration.windows.indices.contains(window) else { return }
+--- a/Sources/BalloonWorld2/World2FixedScene.swift
++++ b/Sources/BalloonWorld2/World2FixedScene.swift
+@@ -1019,6 +1019,8 @@
+                 }
+             case .disconnectConnection:
+                 break // Stale menus or repeated deletion are no-ops, not a failed physical frame.
++            case .reconnectConnectionToWindowEdge:
++                break // Validate against the current candidate below; a stale replacement never deletes the old rope.
+             case let .pin(id, point):
+                 guard connectionTuning?.pinDampingRatio != nil, indexByID[id] != nil,
+                       !checkedRemovingIDs.contains(id), point.x.isFinite, point.y.isFinite else {
+@@ -1332,6 +1334,21 @@
+                                      kinds: WorldConnectionKinds(rawValue: kinds.rawValue))
+             case let .disconnectConnection(id):
+                 candidate.disconnectConnection(id: id)
++            case let .reconnectConnectionToWindowEdge(connectionID, windowID, anchor):
++                guard anchor.isValid, let window = nextWindowIDs.firstIndex(of: windowID),
++                      let target = (nextObstacles?.windows ?? committedWindows).first(where: { $0.id == windowID }),
++                      !target.blocksAllBalloonLayers, anchor.point(in: target.frame) != nil,
++                      let band = candidate.connections.bands.first(where: { $0.id == connectionID }),
++                      band.isActive, case let .window(oldWindow, _) = band.endpoint,
++                      nextWindowIDs.indices.contains(oldWindow),
++                      (nextObstacles?.windows ?? committedWindows).contains(where: {
++                          $0.id == (band.stableWindowID ?? nextWindowIDs[oldWindow])
++                      }),
++                      nextBodies.indices.contains(band.source.body),
++                      !nextRemovingIDs.contains(nextBodies[band.source.body].id) else { break }
++                candidate.reconnectConnectionToWindowEdge(id: connectionID, window: window,
++                    anchor: WorldWindowEdgeAnchor(edge: .init(rawValue: anchor.edge.rawValue)!, t: anchor.t),
++                    stableWindowID: windowID)
+             case let .pin(id, point):
+                 nextGrabPromotions.removeValue(forKey: id)
+                 try candidate.pin(body: nextIndex[id]!, at: Vec2(x: point.x, y: point.y),

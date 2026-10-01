@@ -37,6 +37,8 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     /// Production supplies a single locked read; standalone callers may retain the older separate readers.
     var connectionState: (() -> ConnectionInteractionState)?
     var sendScopedConnectionCommand: ((WorldCommand, AnyObject) -> Void)?
+    /// Install only when the backend supports validated atomic replacement, never disconnect followed by connect.
+    var reconnectConnection: ((ConnectionReconnectRequest) -> Void)?
 
     /// 菜单关闭回调（右键抓取在菜单关闭时才放开，需求4.1.1）。
     private var onClose: (() -> Void)?
@@ -60,14 +62,16 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     // MARK: - 构建
 
     func showConnection(_ connection: ConnectionSnapshot, scope: AnyObject?, at screenPoint: NSPoint,
+                        worldPoint: Vector2? = nil, endpointTolerance: Double? = nil,
                         onClose: @escaping () -> Void) {
         self.onClose = onClose
-        let menu = buildConnection(for: connection, scope: scope)
+        let menu = buildConnection(for: connection, scope: scope, worldPoint: worldPoint, endpointTolerance: endpointTolerance)
         menu.delegate = self
         menu.popUp(positioning: nil, at: screenPoint, in: nil)
     }
 
-    func buildConnection(for connection: ConnectionSnapshot, scope: AnyObject?) -> NSMenu {
+    func buildConnection(for connection: ConnectionSnapshot, scope: AnyObject?, worldPoint: Vector2? = nil,
+                         endpointTolerance: Double? = nil) -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
         func stillExists(_ controller: ContextMenuController) -> Bool {
@@ -85,6 +89,26 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
             let command = WorldCommand.disconnectConnection(id: id)
             if let scopedSend = self.sendScopedConnectionCommand { scopedSend(command, scope) }
             else { self.send([command]) }
+        }
+        if let worldPoint, let endpointTolerance,
+           ConnectionInteractionRequest.isWindowEndpoint(connection, point: worldPoint, tolerance: endpointTolerance) {
+            func target(_ controller: ContextMenuController) -> (Int, WindowEdgeAnchor)? {
+                let state = controller.connectionState?() ?? .init(snapshot: controller.snapshot(), scope: controller.connectionScope())
+                guard let snapshot = state.snapshot,
+                      let balloon = snapshot.balloons.first(where: { $0.id == connection.balloonA }) else { return nil }
+                let nozzle = Vector2(x: Double(balloon.nozzle.base.x), y: Double(balloon.nozzle.base.y))
+                return controller.windows().lazy.compactMap { window -> (Int, WindowEdgeAnchor)? in
+                    guard !window.blocksAllBalloonLayers, snapshot.connectionWindowIDs?.contains(window.id) != false,
+                          let anchor = WindowEdgeAnchor.nearest(to: nozzle, in: window.frame) else { return nil }
+                    return (window.id, anchor)
+                }.first
+            }
+            add(menu, L("重新连接到最上层窗口"), enabled: stillExists(self) && reconnectConnection != nil && target(self) != nil) { [weak self] in
+                guard let self, stillExists(self), let scope, let reconnect = self.reconnectConnection,
+                      let (windowID, anchor) = target(self) else { return }
+                reconnect(.init(connection: connection, scope: scope, windowID: windowID, anchor: anchor))
+            }
+            if target(self) == nil { menu.items.last?.toolTip = L("没有可连接的窗口") }
         }
         return menu
     }

@@ -588,7 +588,7 @@ struct PhysicsSettingsTab: View {
                     .font(.callout).foregroundStyle(.secondary)
                 Toggle(L("EDR高光"), isOn: $model.settings.edrHighlightsEnabled)
                     .disabled(!model.settings.lightingEnabled)
-                Text(L("需要HDR显示器。非HDR屏（含MacBook Air内置屏）没有头空间，看不到高于纸白的高光，画面与关闭时一致。"))
+                Text(L("可用高光亮度取决于显示器和当前亮度条件。支持扩展亮度时，受光部分可超过普通白色；其余部分保持原有颜色和亮度。"))
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 SectionResetButton(model: model) { d, s in

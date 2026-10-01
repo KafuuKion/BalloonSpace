@@ -1,0 +1,58 @@
+{
+  "status": "failed",
+  "started_at": "2026-10-01T04:38:55.584303+00:00",
+  "head": "5621d86ab84daa4de6357b1df440e40b59c2c19a",
+  "input_count": 302,
+  "prior_passed_parallel_methods": 305,
+  "changed_inputs_since_prior": [
+    "Tests/BalloonWorld2Tests/ConnectionReconnectTests.swift"
+  ],
+  "required_feature_methods": 164,
+  "performance_tasks": false,
+  "runner_sha256": "f04b0d524b4b57970ecf91a5d112ad5d042a25593ce32a86d3aef95e3a23f0ee",
+  "stages": {
+    "build": {
+      "command": [
+        "swift",
+        "build",
+        "--disable-sandbox",
+        "-c",
+        "release",
+        "--build-tests",
+        "--jobs",
+        "4",
+        "-Xswiftc",
+        "-enable-testing"
+      ],
+      "started_at": "2026-10-01T04:38:55.609028+00:00",
+      "exit_code": 0,
+      "finished_at": "2026-10-01T04:39:19.799724+00:00",
+      "wall_seconds": 24.190376208003727,
+      "log_sha256": "835237ec18694592b1fdc815fa6d5442c8f7d99eff5da5b53e186471e2cb946f"
+    },
+    "corrected-target": {
+      "command": [
+        "swift",
+        "test",
+        "--disable-sandbox",
+        "-c",
+        "release",
+        "--skip-build",
+        "-Xswiftc",
+        "-enable-testing",
+        "--filter",
+        "ConnectionReconnectTests/testWorldReplacementRecordsEnergyClearsOnlyTargetCacheAndPreservesCopiedWorld",
+        "--xunit-output",
+        "~/Documents/Dev/BalloonSpace/data/nonperformance-product-regression-2026-10-01/runs/remaining-after-external-frame-correction/corrected-target.xml"
+      ],
+      "started_at": "2026-10-01T04:39:19.876197+00:00",
+      "exit_code": 0,
+      "finished_at": "2026-10-01T04:39:20.979082+00:00",
+      "wall_seconds": 1.1028944999998203,
+      "log_sha256": "9a262c77025a82e756a268b571ef96548e4f5c01d54b6abac644d44184354f88"
+    }
+  },
+  "failure": "AssertionError('Missing selected-test summary')",
+  "finished_at": "2026-10-01T04:39:21.005228+00:00",
+  "inputs_unchanged": true
+}

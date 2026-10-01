@@ -460,6 +460,8 @@ public final class PhysicsWorld {
             connectToWindow(id, windowID: windowID, localPoint: localPoint)
         case let .connectToWindowEdge(id, windowID, anchor):
             connectToWindowEdge(id, windowID: windowID, anchor: anchor)
+        case let .reconnectConnectionToWindowEdge(connectionID, windowID, anchor):
+            reconnectConnectionToWindowEdge(connectionID, windowID: windowID, anchor: anchor)
         case let .bindForever(ids):
             bindForever(ids)
         case let .disconnect(ids, kinds):
@@ -2046,6 +2048,25 @@ public final class PhysicsWorld {
                                       windowEdgeAnchor: anchor))
         chains[nextBandID] = RopeChain(count: PhysicsWorld.ropeBeadCount, from: knot, to: hit)
         nextBandID += 1
+    }
+
+    /// Replaces only a currently present window rope. The visual chain starts fresh at the new endpoint.
+    private func reconnectConnectionToWindowEdge(_ connectionID: Int, windowID: Int, anchor: WindowEdgeAnchor) {
+        guard let index = rubberBands.firstIndex(where: { $0.id == connectionID }),
+              case let .window(oldWindowID, _) = rubberBands[index].endpoint,
+              lastObstacles.windows.contains(where: { $0.id == oldWindowID }),
+              let source = instance(rubberBands[index].balloonA),
+              let target = lastObstacles.windows.first(where: { $0.id == windowID }),
+              !target.blocksAllBalloonLayers, let hit = anchor.point(in: target.frame) else { return }
+        let knot = SoftAnchor.knotMidpoint(balloon: source.body).position(in: source.body)
+        let restLength = knot.distance(to: hit)
+        guard knot.x.isFinite, knot.y.isFinite, restLength.isFinite else { return }
+        var replacement = rubberBands[index]
+        replacement.endpoint = .window(id: windowID, localOffset: .init(x: hit.x - target.frame.x, y: hit.y - target.frame.y))
+        replacement.windowEdgeAnchor = anchor
+        replacement.restLength = restLength
+        rubberBands[index] = replacement
+        chains[connectionID] = RopeChain(count: PhysicsWorld.ropeBeadCount, from: knot, to: hit)
     }
 
     /// 线段与矩形边界的进入点（起点在矩形外时）。

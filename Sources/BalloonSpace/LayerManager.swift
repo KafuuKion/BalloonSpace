@@ -163,10 +163,9 @@ final class LayerManager {
     var windowLighting = false { didSet { invalidateFrameCache() } }
     /// EDR高光开关（需求方2026-09-16排队，决策184渲染侧待办）：默认关。由`AppDelegate`按
     /// `AppSettings.edrHighlightsEnabled`注入（与`windowLighting`同一模式），`rebuild(displays:)`
-    /// 建表面时读这个值决定`CAMetalLayer.pixelFormat`。**显示侧已实机跑过一轮**（需求方2026-09-18）：
-    /// 在MacBook Air内置屏上开EDR后「所有气球颜色变浅」，真因是色彩空间用了线性的
-    /// `extendedLinearSRGB`而着色器输出的是sRGB编码值，见`makeMetalLayer`里的注释；已改用
-    /// `extendedSRGB`。非HDR屏本身没有头空间，高于纸白的高光看不到，这一点由设置文案说明。
+    /// 建表面时读这个值决定`CAMetalLayer.pixelFormat`。保持现有sRGB编码着色链，使用
+    /// extendedSRGB并省略只适用于线性母版输入的HDR10元数据。实际可用亮度范围取决于
+    /// 当前显示器与环境，不按机型推断。最终桌面合成效果仍需实机验收。
     var edrHighlightsEnabled = false { didSet { invalidateFrameCache() } }
     private let windowSampler = WindowLightSampler()
     /// 当前节能档位，转发给窗口取色（决策184 §1.1）。`idle`及以上时`WindowLightSampler`停止抓屏。
@@ -299,20 +298,15 @@ final class LayerManager {
         metal.drawableSize = CGSize(width: bounds.width * scale, height: bounds.height * scale)
         if pixelFormat == .rgba16Float {
             metal.wantsExtendedDynamicRangeContent = true
-            // 色彩空间必须与着色器**实际输出的编码**对上（需求方2026-09-18 实机：内置屏开EDR后
-            // 「所有气球颜色变浅」）。原来用的是`extendedLinearSRGB`——那是**线性**空间，
-            // 合成器会把缓冲里的值当线性光强，再按sRGB传递函数编码去显示。而本工程的着色器
-            // 从颜色预设到最终输出全程走的是**sRGB编码值**（`BalloonColor`的分量就是拾色器里的
-            // 0到1，没有任何解码），把它当线性解读等于又做了一次「线性到sRGB」的提亮：
-            // 0.5会被显示成0.735，整体发白。改用`extendedSRGB`：同样是扩展范围（允许小于0、大于1，
-            // 高光头空间照留），但传递函数是sRGB，与着色器输出的编码一致，0到1这一段的显示结果
-            // 与`bgra8Unorm`路径相同。
+            // Preserve the shader's encoded sRGB convention. Tagging these values
+            // as linear light without decoding would alter the existing base colors.
+            // Equality against the untagged SDR display path needs native acceptance.
             if let space = CGColorSpace(name: CGColorSpace.extendedSRGB) {
                 metal.colorspace = space
             }
-            // HDR10静态元数据：峰值亮度是猜的保守值（消费级HDR显示器常见的一档），
-            // 不是从这块屏实测出来的——真实设备上的观感要等解锁后再核实与调整。
-            metal.edrMetadata = CAEDRMetadata.hdr10(minLuminance: 0, maxLuminance: 400, opticalOutputScale: 100)
+            // Non-nil metadata requires a linear transfer function and matching
+            // reference-mastered pixels. This encoded-color path provides neither.
+            metal.edrMetadata = nil
         }
         return metal
     }

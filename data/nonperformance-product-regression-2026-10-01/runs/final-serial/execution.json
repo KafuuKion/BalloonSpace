@@ -1,0 +1,47 @@
+{
+  "status": "failed",
+  "started_at": "2026-10-01T04:45:06.144672+00:00",
+  "head": "5621d86ab84daa4de6357b1df440e40b59c2c19a",
+  "input_count": 302,
+  "parallel_passed": 306,
+  "required_feature_methods": 164,
+  "performance_tasks": false,
+  "runner_sha256": "4befac8b3441d7f1b1543e5648fa1091a67cd6fb1450fbddf0457bcca14405c4",
+  "parser_sha256": "5c9ec6302d7e26d59d8f4c8e70b6d2467e320907cbd86b5b56f9df7620799002",
+  "reused_corrected_target": {
+    "tests": 1,
+    "failures_or_errors": [],
+    "skipped": [],
+    "passed": 1,
+    "identifiers": [
+      [
+        "BalloonWorld2Tests.ConnectionReconnectTests",
+        "testWorldReplacementRecordsEnergyClearsOnlyTargetCacheAndPreservesCopiedWorld"
+      ]
+    ]
+  },
+  "serial": {
+    "command": [
+      "swift",
+      "test",
+      "--disable-sandbox",
+      "-c",
+      "release",
+      "--skip-build",
+      "-Xswiftc",
+      "-enable-testing",
+      "--filter",
+      "(^|\\.)(ContextMenuTests|MenuStructureTests|DisplayRebuildTests|ClickFlickerTests|SameFrameSkipTests|VerticalDualDisplayTests|RenderSurfaceTests|FrameLoopProbeTests|WindowContactRendererGeometryTests|SingleConnectionInteractionTests|ConnectionFollowupInteractionTests|EDRLayerContractTests|EDRHighlightTests|EDRMSAACoverageTests|OverlayEditorTests|PatternCanvasPreviewTests|PatternRenderPreviewTests|OverlayCanvasRealPreviewTests)/",
+      "--xunit-output",
+      "~/Documents/Dev/BalloonSpace/data/nonperformance-product-regression-2026-10-01/runs/final-serial/serial.xml"
+    ],
+    "started_at": "2026-10-01T04:45:06.145812+00:00",
+    "exit_code": 1,
+    "finished_at": "2026-10-01T04:45:29.452582+00:00",
+    "wall_seconds": 23.306549125001766,
+    "log_sha256": "cf21f27873e804144f45546b99cda16c3cb17a36b6ae14619de7c29850d773b6"
+  },
+  "failure": "AssertionError('Serial stage failed')",
+  "finished_at": "2026-10-01T04:45:29.533455+00:00",
+  "inputs_unchanged": true
+}

@@ -1,0 +1,17 @@
+[0/1] Planning build
+Test Suite 'Selected tests' started at 2026-10-01 12:48:12.809.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-10-01 12:48:12.812.
+Test Suite 'EDRLayerContractTests' started at 2026-10-01 12:48:12.812.
+Test Case '-[BalloonSpaceTests.EDRLayerContractTests testEDRConfigurationPreservesSDRLayerFactoryContract]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/EDRLayerContractTests.swift:28: error: -[BalloonSpaceTests.EDRLayerContractTests testEDRConfigurationPreservesSDRLayerFactoryContract] : failed - SDR factory must retain the native CAMetalLayer color-space default
+Test Case '-[BalloonSpaceTests.EDRLayerContractTests testEDRConfigurationPreservesSDRLayerFactoryContract]' failed (0.663 seconds).
+Test Suite 'EDRLayerContractTests' failed at 2026-10-01 12:48:13.475.
+	 Executed 1 test, with 1 failure (0 unexpected) in 0.663 (0.663) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' failed at 2026-10-01 12:48:13.475.
+	 Executed 1 test, with 1 failure (0 unexpected) in 0.663 (0.663) seconds
+Test Suite 'Selected tests' failed at 2026-10-01 12:48:13.475.
+	 Executed 1 test, with 1 failure (0 unexpected) in 0.663 (0.665) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

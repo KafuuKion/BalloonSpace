@@ -1,0 +1,16 @@
+[0/1] Planning build
+Test Suite 'Selected tests' started at 2026-10-01 12:52:04.830.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-10-01 12:52:04.832.
+Test Suite 'EDRLayerContractTests' started at 2026-10-01 12:52:04.832.
+Test Case '-[BalloonSpaceTests.EDRLayerContractTests testEDRConfigurationPreservesSDRLayerFactoryContract]' started.
+Test Case '-[BalloonSpaceTests.EDRLayerContractTests testEDRConfigurationPreservesSDRLayerFactoryContract]' passed (0.033 seconds).
+Test Suite 'EDRLayerContractTests' passed at 2026-10-01 12:52:04.865.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.033 (0.033) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-10-01 12:52:04.865.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.033 (0.033) seconds
+Test Suite 'Selected tests' passed at 2026-10-01 12:52:04.865.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.033 (0.035) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

@@ -1,0 +1,9 @@
+{
+  "applicationEnergySavingTargetBundleIdentifiers": [],
+  "applicationEnergySavingBehavior": "freezeHidden",
+  "applicationEnergySourceAutoDeactivate": true,
+  "applicationEnergySourceRetained": false,
+  "powerLevel": "full",
+  "powerExplanation": "full：无理由要求降级",
+  "build": "5621d86"
+}

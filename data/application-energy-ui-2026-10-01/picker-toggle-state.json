@@ -1,0 +1,8 @@
+{
+  "applicationEnergySavingTargetBundleIdentifiers": [
+    "dev.kion.balloonspace.ui-fixture.target-not-running"
+  ],
+  "applicationEnergySavingBehavior": "freezeHidden",
+  "applicationEnergySourceAutoDeactivate": true,
+  "applicationEnergySourceRetained": false
+}

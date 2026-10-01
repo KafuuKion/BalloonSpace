@@ -1,0 +1,5 @@
+# 首次构建失败及范围修正
+
+Release构建失败，尚未执行任何测试。唯一编译错误是新增ConnectionReconnectTests夹具直接给World.connections私有setter赋值；应通过现有合法接口构造真实伸长，不改变生产封装。
+
+本轮另经历史需求核对发现画布拖动候选依据被9月18日决策218替代的旧设计，已撤回并留在__deprecated/candidates/pattern-canvas-drag-2026-10-01/。Source/Test修改发生在构建进程结束后；原输入哈希、构建日志和原wrapper保留。本轮不计作功能通过，也不以图案数值编辑的当前行为报缺口。

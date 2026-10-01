@@ -1,0 +1,5 @@
+# 第二轮测试夹具崩溃修正前证据
+
+保留第二轮实际ConnectionReconnectTests与World.swift源文件，来源为修正前当前工作树。Root统一Release构建已通过，定向方法在prepareConnectionPiece触发bandGeometry外部窗口索引越界，原crash-summary见`data/nonperformance-product-regression-2026-10-01/runs/integrated-fixture-correction/crash-summary.json`。本目录文件是修正前证据，不是待应用生产候选。
+
+已核对旧SingleConnectionDisconnectTests：它只有气球对气球绳，configuration.windows为空，external空数组符合实际契约。本次重连夹具有两个窗口，必须传完整externalFrames；两处prepareConnectionPiece均改为world.committedExternal，即现行已提交窗口分段与obstacleTime对应的合法目标数组。没有改bandGeometry索引或生产求解器来容忍缺失窗口目标。仅重跑失败目标及未执行serial套件由Root安排，不重跑已通过306项。

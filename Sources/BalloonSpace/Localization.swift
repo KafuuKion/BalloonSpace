@@ -257,8 +257,8 @@ enum Localization {
         "把气球的颜色透射到窗口边缘，画在点击穿透的前方叠层上。":
             "Transmits balloon colors onto window edges, drawn on the click-through front overlay.",
         "EDR高光": "EDR Highlights",
-        "需要HDR显示器。非HDR屏（含MacBook Air内置屏）没有头空间，看不到高于纸白的高光，画面与关闭时一致。":
-            "Requires an HDR display. A non-HDR screen (including the MacBook Air built-in display) has no headroom, so highlights brighter than paper white are not visible and the picture matches the switch being off.",
+        "可用高光亮度取决于显示器和当前亮度条件。支持扩展亮度时，受光部分可超过普通白色；其余部分保持原有颜色和亮度。":
+            "Available highlight brightness depends on the display and current brightness conditions. When extended brightness is available, lit areas can exceed ordinary white; other areas retain their original color and brightness.",
         "红色": "Red", "橙色": "Orange", "黄色": "Yellow", "绿色": "Green", "青色": "Cyan",
         "蓝色": "Blue", "紫色": "Purple", "品红色": "Magenta", "灰色": "Gray",
         "深": "Dark ", "浅": "Light ",
@@ -572,8 +572,8 @@ enum Localization {
         "把气球的颜色透射到窗口边缘，画在点击穿透的前方叠层上。":
             "風船の色をウインドウの縁に透過させ、クリックが素通りする前面レイヤーに描画します。",
         "EDR高光": "EDRハイライト",
-        "需要HDR显示器。非HDR屏（含MacBook Air内置屏）没有头空间，看不到高于纸白的高光，画面与关闭时一致。":
-            "HDR対応ディスプレイが必要です。非HDRの画面（MacBook Airの内蔵ディスプレイを含む）にはヘッドルームがないため、ペーパーホワイトより明るいハイライトは見えず、オフのときと同じ表示になります。",
+        "可用高光亮度取决于显示器和当前亮度条件。支持扩展亮度时，受光部分可超过普通白色；其余部分保持原有颜色和亮度。":
+            "ハイライトの明るさはディスプレイと現在の輝度条件によって異なります。拡張輝度を利用できる場合、光が当たる部分は通常の白より明るくなり、それ以外の部分は元の色と明るさを保ちます。",
         "红色": "赤", "橙色": "オレンジ", "黄色": "黄", "绿色": "緑", "青色": "シアン",
         "蓝色": "青", "紫色": "紫", "品红色": "マゼンタ", "灰色": "グレー",
         "深": "濃い", "浅": "薄い",

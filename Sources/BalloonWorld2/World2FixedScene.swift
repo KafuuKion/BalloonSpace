@@ -1019,6 +1019,8 @@ public final class World2FixedScene {
                 }
             case .disconnectConnection:
                 break // Stale menus or repeated deletion are no-ops, not a failed physical frame.
+            case .reconnectConnectionToWindowEdge:
+                break // Validate against the current candidate below; a stale replacement never deletes the old rope.
             case let .pin(id, point):
                 guard connectionTuning?.pinDampingRatio != nil, indexByID[id] != nil,
                       !checkedRemovingIDs.contains(id), point.x.isFinite, point.y.isFinite else {
@@ -1332,6 +1334,21 @@ public final class World2FixedScene {
                                      kinds: WorldConnectionKinds(rawValue: kinds.rawValue))
             case let .disconnectConnection(id):
                 candidate.disconnectConnection(id: id)
+            case let .reconnectConnectionToWindowEdge(connectionID, windowID, anchor):
+                guard anchor.isValid, let window = nextWindowIDs.firstIndex(of: windowID),
+                      let target = (nextObstacles?.windows ?? committedWindows).first(where: { $0.id == windowID }),
+                      !target.blocksAllBalloonLayers, anchor.point(in: target.frame) != nil,
+                      let band = candidate.connections.bands.first(where: { $0.id == connectionID }),
+                      band.isActive, case let .window(oldWindow, _) = band.endpoint,
+                      nextWindowIDs.indices.contains(oldWindow),
+                      (nextObstacles?.windows ?? committedWindows).contains(where: {
+                          $0.id == (band.stableWindowID ?? nextWindowIDs[oldWindow])
+                      }),
+                      nextBodies.indices.contains(band.source.body),
+                      !nextRemovingIDs.contains(nextBodies[band.source.body].id) else { break }
+                candidate.reconnectConnectionToWindowEdge(id: connectionID, window: window,
+                    anchor: WorldWindowEdgeAnchor(edge: .init(rawValue: anchor.edge.rawValue)!, t: anchor.t),
+                    stableWindowID: windowID)
             case let .pin(id, point):
                 nextGrabPromotions.removeValue(forKey: id)
                 try candidate.pin(body: nextIndex[id]!, at: Vec2(x: point.x, y: point.y),

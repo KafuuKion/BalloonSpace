@@ -17,7 +17,7 @@ import BalloonCore
 /// - 修饰键按`InteractionBindings`（决策76）：按command按压球皮，shift+command拉扯，再加option加力。
 final class InputRouter {
     struct Gesture {
-        enum Kind { case grab, surfaceForce, marquee, connectionMenu }
+        enum Kind { case grab, surfaceForce, marquee, connectionMenu, connectionDrag }
         var kind: Kind
         var balloonID: BalloonID?
         var startWorld: Vector2
@@ -55,6 +55,10 @@ final class InputRouter {
     var connectionScope: () -> AnyObject? = { nil }
     var connectionState: (() -> ConnectionInteractionState)?
     var visibleScopedConnectionAt: ((NSPoint) -> (ConnectionSnapshot, AnyObject?)?)?
+    /// Install as a set only after the backend can apply a force to the captured rope material position.
+    var beginConnectionDrag: ((ConnectionDragRequest) -> Bool)?
+    var moveConnectionDrag: ((Vector2, AnyObject) -> Void)?
+    var endConnectionDrag: ((AnyObject, Bool) -> Void)?
     /// LayerManager supplies surface clipping, window occlusion and Dock protection for actual visible ropes.
     var visibleConnectionAt: (NSPoint) -> ConnectionSnapshot? = { _ in nil }
     var isLayerVisibleAt: (NSPoint, BalloonLayer) -> Bool = { _, _ in true }
@@ -191,6 +195,9 @@ final class InputRouter {
         // A new press replaces the UI gesture. End its world-side hold before replacing ownership.
         if let previous = gesture {
             switch previous.kind {
+            case .connectionDrag:
+                if let scope = previous.connectionScope { endConnectionDrag?(scope, true) }
+                endGesture()
             case .grab where !previous.pendingMenu && !menuOpen:
                 send(previous.puffDeflate != nil ? [.inflateHoldEnd, .grabEnd] : [.grabEnd])
                 endGesture()
@@ -210,6 +217,15 @@ final class InputRouter {
                               startTime: Date.timeIntervalSinceReferenceDate, moved: false,
                               startScreen: screenPoint, fromRightButton: true,
                               connection: connection, connectionScope: scope))
+                return
+            }
+            if !rightButton, let (connection, optionalScope) = hit, let scope = optionalScope,
+               let beginConnectionDrag, moveConnectionDrag != nil, endConnectionDrag != nil,
+               let request = ConnectionInteractionRequest.drag(connection, scope: scope, point: world),
+               beginConnectionDrag(request) {
+                begin(Gesture(kind: .connectionDrag, balloonID: nil, startWorld: world,
+                              startTime: Date.timeIntervalSinceReferenceDate, moved: false,
+                              startScreen: screenPoint, connection: connection, connectionScope: scope))
                 return
             }
             if rightButton {
@@ -307,6 +323,14 @@ final class InputRouter {
         }
         gesture = g
         switch g.kind {
+        case .connectionDrag:
+            guard let scope = g.connectionScope else { endGesture(); return }
+            guard connectionDragIsCurrent(g) else {
+                endConnectionDrag?(scope, true)
+                endGesture()
+                return
+            }
+            moveConnectionDrag?(world, scope)
         case .connectionMenu:
             break
         case .grab:
@@ -337,6 +361,12 @@ final class InputRouter {
         guard let g = gesture else { return }
         let world = toWorld(screenPoint)
         switch g.kind {
+        case .connectionDrag:
+            if let scope = g.connectionScope {
+                let current = connectionDragIsCurrent(g)
+                if current { moveConnectionDrag?(world, scope) }
+                endConnectionDrag?(scope, !current)
+            }
         case .connectionMenu:
             guard !menuOpen, let connection = g.connection else { return }
             menuOpen = true
@@ -426,6 +456,16 @@ final class InputRouter {
 
     /// 正在进行的手势（供UI判断是否要继续吃事件）。
     var isActive: Bool { gesture != nil || menuOpen }
+
+    private func connectionDragIsCurrent(_ gesture: Gesture) -> Bool {
+        let state = connectionState?() ?? .init(snapshot: snapshot(), scope: connectionScope())
+        guard let capturedScope = gesture.connectionScope, let currentScope = state.scope,
+              capturedScope === currentScope, let connection = gesture.connection, let id = connection.id else { return false }
+        return state.snapshot?.connections.contains {
+            $0.id == id && $0.isActive && $0.kind == connection.kind && $0.balloonA == connection.balloonA
+                && $0.balloonB == connection.balloonB && $0.windowID == connection.windowID
+        } ?? false
+    }
 }
 
 /// 与AppKit解耦的修饰键集合（`InteractionBindings`在`BalloonCore`里，不引AppKit）。

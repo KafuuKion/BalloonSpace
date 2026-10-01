@@ -1,0 +1,16 @@
+[0/1] Planning build
+Test Suite 'Selected tests' started at 2026-10-01 12:39:20.860.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-10-01 12:39:20.862.
+Test Suite 'ConnectionReconnectTests' started at 2026-10-01 12:39:20.862.
+Test Case '-[BalloonWorld2Tests.ConnectionReconnectTests testWorldReplacementRecordsEnergyClearsOnlyTargetCacheAndPreservesCopiedWorld]' started.
+Test Case '-[BalloonWorld2Tests.ConnectionReconnectTests testWorldReplacementRecordsEnergyClearsOnlyTargetCacheAndPreservesCopiedWorld]' passed (0.022 seconds).
+Test Suite 'ConnectionReconnectTests' passed at 2026-10-01 12:39:20.884.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.022 (0.022) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-10-01 12:39:20.885.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.022 (0.022) seconds
+Test Suite 'Selected tests' passed at 2026-10-01 12:39:20.885.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.022 (0.024) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

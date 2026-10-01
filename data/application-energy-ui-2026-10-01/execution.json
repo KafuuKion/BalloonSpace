@@ -1,0 +1,33 @@
+{
+  "started_at": "2026-10-01T04:12:27.332872+00:00",
+  "expected_revision": "5621d86",
+  "app_version": "2.1.0build17",
+  "app_sha256": "38e3e444f5e069e37584fa710f372ccdd60094c6f47dac66d85fcebd4f35c5de",
+  "performance_sampling": false,
+  "screen_capture": false,
+  "new_permissions": false,
+  "checks": [
+    {
+      "name": "retained-source-starts-frozen",
+      "passed": true
+    }
+  ],
+  "owned_pid": 79818,
+  "initial_state": {
+    "powerLevel": "frozen",
+    "powerExplanation": "frozen：energySavingApplications",
+    "build": "5621d86",
+    "applicationEnergySourceRetained": true
+  },
+  "ready_for_ui": true,
+  "end_state": {
+    "powerLevel": "full",
+    "powerExplanation": "full：无理由要求降级",
+    "build": "5621d86",
+    "applicationEnergySourceRetained": false
+  },
+  "status": "fixture-ended",
+  "no_live_app": true,
+  "original_files_restored": true,
+  "finished_at": "2026-10-01T04:16:25.481829+00:00"
+}

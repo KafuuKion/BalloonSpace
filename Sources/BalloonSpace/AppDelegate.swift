@@ -901,7 +901,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         router.connectionScope = contextMenu.connectionScope
         router.openConnectionMenu = { [weak self] connection, scope, point, done in
             guard let self else { done(); return }
-            self.contextMenu.showConnection(connection, scope: scope, at: point, onClose: done)
+            self.contextMenu.showConnection(connection, scope: scope, at: point,
+                                            worldPoint: self.router.toWorld(point),
+                                            endpointTolerance: 6 * self.router.pointsToMeters,
+                                            onClose: done)
         }
         contextMenu.sendScopedConnectionCommand = { [weak self] command, scope in
             guard let self else { return }
@@ -909,6 +912,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let queued = self.scopedConnectionCommands.enqueue(command, scope: scope)
             self.lock.unlock()
             if queued { self.wakeFromQuiet() }
+        }
+        contextMenu.reconnectConnection = { [weak self] request in
+            guard let self, let id = request.connection.id else { return }
+            self.contextMenu.sendScopedConnectionCommand?(
+                .reconnectConnectionToWindowEdge(connectionID: id, windowID: request.windowID,
+                                                 anchor: request.anchor), request.scope)
         }
         // 「仅移动一次」的置灰判据要最新的窗口表（需求方2026-09-18定案）。
         // 与`snapshot`同一把锁；这里单独一个闭包而不是把两者合成一个，是因为菜单在同一次构建里

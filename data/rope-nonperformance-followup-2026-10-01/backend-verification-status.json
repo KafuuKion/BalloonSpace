@@ -1,0 +1,17 @@
+{
+  "syntax_parse": "passed exit 0",
+  "typecheck": "passed in unified 4-job Release build",
+  "tests": "all 16 new backend/UI methods passed; integrated suite 466 passed, 1 single-screen skip, 0 failures",
+  "app": "build18 packaging pending; new native mouse acceptance pending",
+  "commit": "not created",
+  "new_backend_test_methods": 8,
+  "new_ui_test_methods": 8,
+  "source_scope": [
+    "Sources/BalloonCore/WorldCommand.swift",
+    "Sources/BalloonCore/PhysicsWorld.swift",
+    "Sources/BalloonWorld2/World.swift",
+    "Sources/BalloonWorld2/World2FixedScene.swift"
+  ],
+  "root_integration": "AppDelegate scoped callback and queue applied",
+  "functional_evidence": "../nonperformance-product-regression-2026-10-01/runs/edr-native-default-correction-v2/execution.json"
+}

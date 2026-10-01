@@ -1,0 +1,9 @@
+{
+  "Sources/BalloonSpace/LayerManager.swift": "2ed11fca77e1929b4eee5bb0d68d0c722c82dcc5f5ad611ddaa5197163a8433c",
+  "Sources/BalloonSpace/SettingsTabs.swift": "09d3c7a453afab1baa824c04e3ffbf9e40d1c6f7871924603437c0b2d3527274",
+  "Sources/BalloonSpace/Localization.swift": "4e81ebc3dcb67109addf8a43dc5cbcaf4bb01be994599d06d3627fdd9c9665fd",
+  "Sources/BalloonSpace/BalloonRenderer.swift": "47a69c1e4de0a6783d8116d20338d082a9ab80b6ffe6c99740543e73ea8aba44",
+  "Sources/BalloonWorld2/Kernel.swift": "42bc37ce178993266f93168393db91d8ed42a928bd08f02a93be456e6e29bd3c",
+  "renderer_matches_HEAD": true,
+  "kernel_matches_HEAD": true
+}

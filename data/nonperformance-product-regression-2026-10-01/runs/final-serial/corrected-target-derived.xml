@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites><testsuite name="Selected serial tests" tests="1" failures="0" skipped="0"><testcase classname="BalloonWorld2Tests.ConnectionReconnectTests" name="testWorldReplacementRecordsEnergyClearsOnlyTargetCacheAndPreservesCopiedWorld" time="0.022" /></testsuite></testsuites>

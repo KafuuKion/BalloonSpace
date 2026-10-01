@@ -1,0 +1,5 @@
+# 已撤回，不得应用。
+# 复核结论：PROJECT_STATUS.md:880记录需求方要求移除遮挡图案的十字手柄，未明确取消画布拖动。
+# docs/development-guide.md:881的决策218随后明确采用「画布不再支持拖拽」，理由是与真管线节流冲突。
+# 决策218替代较早的docs/pattern-overlay-design.md §6.2-6.3，因此不增加SettingsTabs.onMove接线。
+# 代码和测试候选由主任务移至__deprecated/candidates/pattern-canvas-drag-2026-10-01/留档。
