@@ -1,0 +1,89 @@
+{
+  "reviewed_completed_runs": [
+    {
+      "run_id": "20261001T163538-18062",
+      "gui": true,
+      "binary": "~/Documents/Dev/BalloonSpace/.build-pattern-ui-fixture-v7/PatternComponentFixture.app/Contents/MacOS/PatternComponentFixture",
+      "binary_sha256": "2970333fbbc8a27ae98468a27de9106b5595e1f43c9620597e3b447d22c42f90",
+      "input_manifest_sha256": "b96228bde75033d63781d1114dc1c960abe60f6e6e5e493af04f1972418178e3",
+      "private_root": "~/Documents/Dev/BalloonSpace/data/investigations/stretch-opacity-pattern-ux-2026-10-01/native-component-fixture-v7/runtime",
+      "started_at": "2026-10-01T16:35:38.753965+08:00",
+      "max_seconds": 280,
+      "pid": 18063,
+      "command": [
+        "~/Documents/Dev/BalloonSpace/.build-pattern-ui-fixture-v7/PatternComponentFixture.app/Contents/MacOS/PatternComponentFixture"
+      ],
+      "exit_code": 0,
+      "finished_at": "2026-10-01T16:39:39.108442+08:00",
+      "pid_exited": true
+    },
+    {
+      "run_id": "20261001T164050-25204",
+      "gui": true,
+      "binary": "~/Documents/Dev/BalloonSpace/.build-pattern-ui-fixture-v7/PatternComponentFixture.app/Contents/MacOS/PatternComponentFixture",
+      "binary_sha256": "2970333fbbc8a27ae98468a27de9106b5595e1f43c9620597e3b447d22c42f90",
+      "input_manifest_sha256": "b96228bde75033d63781d1114dc1c960abe60f6e6e5e493af04f1972418178e3",
+      "private_root": "~/Documents/Dev/BalloonSpace/data/investigations/stretch-opacity-pattern-ux-2026-10-01/native-component-fixture-v7/runtime",
+      "started_at": "2026-10-01T16:40:50.002470+08:00",
+      "max_seconds": 280,
+      "pid": 25205,
+      "command": [
+        "~/Documents/Dev/BalloonSpace/.build-pattern-ui-fixture-v7/PatternComponentFixture.app/Contents/MacOS/PatternComponentFixture"
+      ],
+      "exit_code": 0,
+      "finished_at": "2026-10-01T16:42:12.874142+08:00",
+      "pid_exited": true
+    },
+    {
+      "run_id": "20261001T164911-42270",
+      "gui": true,
+      "binary": "~/Documents/Dev/BalloonSpace/.build-pattern-ui-fixture-v8/PatternComponentFixture.app/Contents/MacOS/PatternComponentFixture",
+      "binary_sha256": "c17a38a6a44bad4e1bcad43504e42d8a005e96cf8a3840e080b900f4d96671ee",
+      "input_manifest_sha256": "a7fc908a2f88abaebb6043e1fb6811d5173ad773fc37b9fab8006264861af81a",
+      "private_root": "~/Documents/Dev/BalloonSpace/data/investigations/stretch-opacity-pattern-ux-2026-10-01/native-component-fixture-v8/runtime",
+      "started_at": "2026-10-01T16:49:11.812429+08:00",
+      "max_seconds": 280,
+      "pid": 42271,
+      "command": [
+        "~/Documents/Dev/BalloonSpace/.build-pattern-ui-fixture-v8/PatternComponentFixture.app/Contents/MacOS/PatternComponentFixture"
+      ],
+      "exit_code": 0,
+      "finished_at": "2026-10-01T16:52:34.116826+08:00",
+      "pid_exited": true
+    }
+  ],
+  "v7_edited_layer_persisted": true,
+  "v8_selection_sequence": [
+    {
+      "mode": "fixed",
+      "ids": []
+    },
+    {
+      "mode": "fixed",
+      "ids": [
+        "B89E3654-12DB-43A7-9B7C-7EA96D517A5E"
+      ]
+    },
+    {
+      "upper": 2,
+      "lower": 1,
+      "mode": "randomSubset"
+    },
+    {
+      "mode": "randomOne"
+    }
+  ],
+  "v8_random_one_persisted_after_reopen": true,
+  "production_change": "selectionPicker style segmented to menu only",
+  "before_source_sha256": "09d3c7a453afab1baa824c04e3ffbf9e40d1c6f7871924603437c0b2d3527274",
+  "after_source_sha256": "416968b55e8c3ec3be79be60b447b9c8567174be366895cacf551da645bb7379",
+  "visual_observations": "cua-observations.json",
+  "v7_provenance_limit": "Original aggregate declaration SHA was not recorded at compilation. Later reconstruction cannot retroactively prove those aggregate bytes; original manifest and correction are retained.",
+  "excluded_runs": [
+    9586,
+    29294
+  ],
+  "full_product_acceptance": false,
+  "physics_or_performance_test": false,
+  "apps_started_by_this_review": false
+}

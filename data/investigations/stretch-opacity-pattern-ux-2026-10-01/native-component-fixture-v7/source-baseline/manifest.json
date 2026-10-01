@@ -1,0 +1,5 @@
+{
+  "source": "Sources/BalloonSpace/SettingsTabs.swift",
+  "sha256": "09d3c7a453afab1baa824c04e3ffbf9e40d1c6f7871924603437c0b2d3527274",
+  "purpose": "Preserve exact v7 input before selectionPicker style change; future current-source checks may legitimately differ."
+}

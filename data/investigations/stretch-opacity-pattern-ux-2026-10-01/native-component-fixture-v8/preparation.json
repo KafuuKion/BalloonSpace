@@ -1,0 +1,13 @@
+{
+  "state": "prepared_not_built",
+  "gui_started": false,
+  "production_source_changed_by_this_agent": false,
+  "approval_gate": "Await Root confirmation of selectionPicker segmented-to-menu single line change",
+  "v7_manifest_sha256": "b96228bde75033d63781d1114dc1c960abe60f6e6e5e493af04f1972418178e3",
+  "v7_settings_tabs_sha256": "09d3c7a453afab1baa824c04e3ffbf9e40d1c6f7871924603437c0b2d3527274",
+  "new_files": {
+    "main.swift": "bcd532fde9d6c2d9ba668ae4ecda04e8b241b3811961ba240f294c7d80ace177",
+    "run_fixture.py": "19edb12c00f5f33eee82869e3c729894b69adfdd4563e90672b71689e7602383",
+    "build_fixture.py": "2eda778a62eaeb7050b3728dcfe642bd900ce3a4c3fad7537970d07737934b18"
+  }
+}

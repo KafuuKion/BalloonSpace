@@ -1,0 +1,17 @@
+{
+  "run_id": "20261001T162546-1982",
+  "gui": false,
+  "binary": "~/Documents/Dev/BalloonSpace/.build-pattern-ui-fixture-v7/PatternComponentFixture.app/Contents/MacOS/PatternComponentFixture",
+  "binary_sha256": "2970333fbbc8a27ae98468a27de9106b5595e1f43c9620597e3b447d22c42f90",
+  "private_root": "~/Documents/Dev/BalloonSpace/data/investigations/stretch-opacity-pattern-ux-2026-10-01/native-component-fixture-v7/runtime",
+  "started_at": "2026-10-01T16:25:46.514737+08:00",
+  "max_seconds": 280,
+  "pid": 2000,
+  "command": [
+    "~/Documents/Dev/BalloonSpace/.build-pattern-ui-fixture-v7/PatternComponentFixture.app/Contents/MacOS/PatternComponentFixture",
+    "--storage-check"
+  ],
+  "exit_code": 0,
+  "finished_at": "2026-10-01T16:25:47.077788+08:00",
+  "pid_exited": true
+}

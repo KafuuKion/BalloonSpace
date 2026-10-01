@@ -1,0 +1,39 @@
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/BalloonRenderer.swift:1516:38: error: cannot find type 'PresentationCadenceMeter' in scope
+1514 |                 connections: [ConnectionLine] = [], connectionHalfWidth: Double = 0.002,
+1515 |                 glows: [(a: Vector2, b: Vector2, halfWidth: Double, color: SIMD4<Float>)] = [],
+1516 |                 presentationMetrics: PresentationCadenceMeter? = nil) -> Bool {
+     |                                      `- error: cannot find type 'PresentationCadenceMeter' in scope
+1517 |         guard sizeMeters.x > 0, sizeMeters.y > 0, let drawable = layer.nextDrawable() else { return false }
+1518 |         return draw(texture: drawable.texture, present: drawable, balloons: balloons, windows: windows,
+
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/BalloonRenderer.swift:1542:44: error: cannot find type 'PresentationCadenceMeter' in scope
+1540 |                       glows: [(a: Vector2, b: Vector2, halfWidth: Double, color: SIMD4<Float>)] = [],
+1541 |                       glowOutwardFraction: Double = BalloonRenderer.spotOutwardFraction,
+1542 |                       presentationMetrics: PresentationCadenceMeter? = nil) -> Bool {
+     |                                            `- error: cannot find type 'PresentationCadenceMeter' in scope
+1543 |         guard sizeMeters.x > 0, sizeMeters.y > 0 else { return false }
+1544 |         ensureInkTexture()
+
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/BalloonRenderer.swift:934:30: error: cannot find 'DeflatedRenderSmoothing' in scope
+ 932 |         mesh.smoothBoundary(&vertices, passes: smoothingPasses, weight: smoothingWeight,
+ 933 |                             skipping: nozzle)
+ 934 |         let activeStrength = DeflatedRenderSmoothing.apply(to: &vertices, from: 0, asset: asset, mesh: mesh,
+     |                              `- error: cannot find 'DeflatedRenderSmoothing' in scope
+ 935 |                                                            physicalBoundary: physicalBoundary, fixed: fixed)
+ 936 |         mesh.appendInserted(to: &vertices)
+
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/BalloonRenderer.swift:938:15: error: cannot find 'DeflatedRenderSmoothing' in scope
+ 936 |         mesh.appendInserted(to: &vertices)
+ 937 |         let outline = activeStrength > 0
+ 938 |             ? DeflatedRenderSmoothing.orderedOutline(vertices: vertices, from: 0, mesh: mesh,
+     |               `- error: cannot find 'DeflatedRenderSmoothing' in scope
+ 939 |                                                      physicalBoundary: physicalBoundary, strengths: strengths)
+ 940 |             : (vertices: snapshot.vertices, loopSizes: snapshot.loopSizes)
+
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/BalloonRenderer.swift:1530:41: error: 'nil' requires a contextual type
+1528 |                 glows: [(a: Vector2, b: Vector2, halfWidth: Double, color: SIMD4<Float>)] = [],
+1529 |                 glowOutwardFraction: Double = BalloonRenderer.spotOutwardFraction) -> Bool {
+1530 |         draw(texture: texture, present: nil, balloons: balloons, windows: windows,
+     |                                         `- error: 'nil' requires a contextual type
+1531 |              origin: origin, sizeMeters: sizeMeters,
+1532 |              connections: connections, connectionHalfWidth: connectionHalfWidth, glows: glows,

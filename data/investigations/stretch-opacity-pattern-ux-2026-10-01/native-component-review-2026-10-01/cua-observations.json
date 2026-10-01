@@ -1,0 +1,49 @@
+{
+  "date": "2026-10-01",
+  "reviewer": "Root",
+  "method": "Executed native Cua AX actions and visual inspection during this conversation; observations recorded after runs. Raw lifecycle and saved values are independently derived from fixture logs.",
+  "v7": [
+    {
+      "pid": 18063,
+      "observed": [
+        "Initial round layer1 width0.12 rotation0",
+        "AX setValue width0.20 rotation27.50 plus Tab updated fields and sliders",
+        "CmdR saved and reopened the pattern page",
+        "The rightmost fixed-mode segment was clipped"
+      ],
+      "limit": "Initial click/type had no observed AX update, so no keyboard failure conclusion. Timer exit prevented later layer selection."
+    },
+    {
+      "pid": 25205,
+      "observed": [
+        "New process loaded layer1 width0.20 rotation27.50",
+        "Layer2 selection showed width0.18 rotation24.00 and U0.65 V0.45; returning to layer1 restored edited values",
+        "Preview color switched to pink and visible balloon color changed",
+        "Normal and zoomed window both clipped the fixed-mode segment",
+        "CmdQ exited normally"
+      ]
+    }
+  ],
+  "v8": [
+    {
+      "pid": 42271,
+      "observed": [
+        "Initial menu showed all-overlay mode",
+        "All four popup choices were fully visible",
+        "Fixed mode exposed layer checkboxes; selecting layer1 updated the saved fixed ID",
+        "Random-subset mode showed lower1 upper2 controls",
+        "Random-one mode was selected, CmdR reopened from disk, and popup still selected random-one",
+        "CmdQ exited normally"
+      ]
+    }
+  ],
+  "not_accepted": [
+    "Full product App navigation or balloon context-menu discoverability",
+    "World2 material/stretch-opacity behavior",
+    "User subjective hand-feel",
+    "Performance or FPS",
+    "v7 PID9586 aborted before any Cua acceptance",
+    "v7 PID29294 has timeout/exit events but no owned runner manifest; excluded from controlled acceptance"
+  ],
+  "isolation": "Fixture settings and synthetic images stayed in per-version private runtime; no product AppDelegate, IPC or WorldPersistence entry."
+}

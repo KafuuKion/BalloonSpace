@@ -1,0 +1,15 @@
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/AppSettings.swift:76:21: error: cannot find type 'PowerLevel' in scope
+ 74 | 
+ 75 |     /// 到`PowerGovernor.PowerLevel`的映射——`PowerGovernor.swift`因此不需要认识`AppSettings`。
+ 76 |     var powerLevel: PowerLevel {
+    |                     `- error: cannot find type 'PowerLevel' in scope
+ 77 |         switch self {
+ 78 |         case .reduced: return .reduced
+
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/AppSettings.swift:286:16: error: cannot find 'ColorNaming' in scope
+284 |             if hue < 0 { hue += 1 }
+285 |         }
+286 |         name = ColorNaming.name(hue: hue, brightness: maxC)
+    |                `- error: cannot find 'ColorNaming' in scope
+287 |     }
+288 | 

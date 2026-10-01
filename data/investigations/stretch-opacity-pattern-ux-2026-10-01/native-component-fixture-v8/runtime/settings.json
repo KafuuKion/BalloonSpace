@@ -1,0 +1,612 @@
+{
+  "allowOverInflation" : true,
+  "allowRotationWhileMoving" : true,
+  "allowSpinWhileGrabbed" : true,
+  "ambientMedium" : "air",
+  "ambientPressure" : 101325,
+  "applicationEnergySavingBehavior" : "reduced",
+  "applicationEnergySavingTargetBundleIdentifiers" : [
+
+  ],
+  "applicationEnergySourceAutoDeactivate" : true,
+  "applicationEnergySourceRetained" : false,
+  "autoInflatePlacement" : "nozzle",
+  "autoInflateRateML" : 514.08,
+  "autoTieOnInflate" : true,
+  "balloonFriction" : 80,
+  "balloonSleepAfterSeconds" : 3,
+  "balloonSleepEnabled" : true,
+  "captureHz" : 60,
+  "colors" : [
+    {
+      "alpha" : 1,
+      "blue" : 0.9254901960784314,
+      "green" : 0.8235294117647058,
+      "id" : "9D0C3514-5498-4816-8B92-DDD735643750",
+      "material" : "crystal",
+      "name" : "青色",
+      "nameIsCustom" : true,
+      "pattern" : "none",
+      "red" : 0.3607843137254902
+    },
+    {
+      "alpha" : 1,
+      "blue" : 0.7450980392156863,
+      "green" : 0.5725490196078431,
+      "id" : "F6096967-5D15-4145-8CD1-95A6B07AE350",
+      "material" : "crystal",
+      "name" : "粉色",
+      "nameIsCustom" : true,
+      "pattern" : "none",
+      "red" : 1
+    },
+    {
+      "alpha" : 1,
+      "blue" : 0.4,
+      "green" : 0.8196078431372549,
+      "id" : "468E660F-8EBD-4F83-BBA8-5F30805C3B0D",
+      "material" : "crystal",
+      "name" : "暖黄",
+      "nameIsCustom" : true,
+      "pattern" : "none",
+      "red" : 1
+    },
+    {
+      "alpha" : 1,
+      "blue" : 0.9764705882352941,
+      "green" : 0.6196078431372549,
+      "id" : "D7FB8F61-AB88-4411-92F0-6D296F5FC802",
+      "material" : "crystal",
+      "name" : "蓝色",
+      "nameIsCustom" : true,
+      "pattern" : "none",
+      "red" : 0.44313725490196076
+    },
+    {
+      "alpha" : 1,
+      "blue" : 0.9764705882352941,
+      "green" : 0.44313725490196076,
+      "id" : "F2E30876-BDB0-4E60-8E8B-002735AE6298",
+      "material" : "crystal",
+      "name" : "紫色",
+      "nameIsCustom" : true,
+      "pattern" : "none",
+      "red" : 0.7529411764705882
+    },
+    {
+      "alpha" : 1,
+      "blue" : 0.44313725490196076,
+      "green" : 0.44313725490196076,
+      "id" : "236C3C13-29AA-4EAB-9EFD-C29C62D75684",
+      "material" : "crystal",
+      "name" : "红色",
+      "nameIsCustom" : true,
+      "pattern" : "none",
+      "red" : 0.9764705882352941
+    },
+    {
+      "alpha" : 1,
+      "blue" : 0.9372549019607843,
+      "green" : 0.9764705882352941,
+      "id" : "6B39817A-6DE2-4653-8996-BC343DC14C29",
+      "material" : "crystal",
+      "name" : "青绿",
+      "nameIsCustom" : true,
+      "pattern" : "none",
+      "red" : 0.44313725490196076
+    }
+  ],
+  "customGases" : [
+
+  ],
+  "defaultBalloonCount" : 3,
+  "defaultBalloonSizePercent" : 0,
+  "deflatePlacement" : "nozzleRemove",
+  "edrHighlightsEnabled" : false,
+  "enabledShapes" : [
+    "round",
+    "heart",
+    "bunny",
+    "donut",
+    "treble",
+    "notes",
+    "rabbit-cookie"
+  ],
+  "energySavingBehavior" : "reduced",
+  "energySavingModeLowPowerEnabled" : false,
+  "energySavingModeManualEnabled" : false,
+  "energySavingModeOnBatteryEnabled" : false,
+  "energySavingReducedCaptureHz" : 10,
+  "energySavingReducedDisableLighting" : false,
+  "energySavingReducedFixedSweep" : false,
+  "energySavingReducedLowerSubdivision" : false,
+  "energySavingReducedPhysicsHz" : 20,
+  "energySavingReducedRenderFPS" : 15,
+  "gasMolarMassGramsPerMole" : {
+
+  },
+  "globalHotkeys" : false,
+  "globalSizeScale" : 1,
+  "gravity" : 9.80665,
+  "hotkeys" : {
+
+  },
+  "idlePowerSavingEnabled" : true,
+  "inflatePlacement" : "nozzle",
+  "interactionBindings" : {
+    "boost" : {
+      "command" : false,
+      "control" : false,
+      "option" : true,
+      "shift" : false
+    },
+    "contextMenu" : {
+      "command" : false,
+      "control" : true,
+      "option" : false,
+      "shift" : false
+    },
+    "deflateOnce" : {
+      "command" : false,
+      "control" : false,
+      "option" : true,
+      "shift" : true
+    },
+    "inflateOnce" : {
+      "command" : false,
+      "control" : false,
+      "option" : true,
+      "shift" : false
+    },
+    "press" : {
+      "command" : true,
+      "control" : false,
+      "option" : false,
+      "shift" : false
+    },
+    "pull" : {
+      "command" : true,
+      "control" : false,
+      "option" : false,
+      "shift" : true
+    }
+  },
+  "language" : "zh",
+  "latex" : {
+    "c1" : 180000,
+    "c2" : 18000,
+    "flatBodyLength" : 0.075,
+    "flatBodyWidth" : 0.07,
+    "flatNeckWidth" : 0.024,
+    "flatTotalLength" : 0.135,
+    "hardenExponent" : 4,
+    "latexDensity" : 930,
+    "latexMass" : 0.0028,
+    "maxBodyWidth" : 0.4064,
+    "standardBodyWidth" : 0.30479999999999996
+  },
+  "launchAtLogin" : false,
+  "lightingEnabled" : true,
+  "lightingGain" : 0.5,
+  "liquidSurfaceVisible" : true,
+  "mainDisplayOnly" : true,
+  "majorChangeTransitionSeconds" : 0.5,
+  "maxAreaDeficit" : 45,
+  "maxBalloonCount" : 20,
+  "maxBalloonSqueeze" : 80,
+  "maxFrameDisplacementMM" : 40,
+  "maxLightsPerBalloon" : 4,
+  "maxOverlayLayers" : 4,
+  "maxRenderFPS" : 60,
+  "maxSqueeze" : 50,
+  "multiDisplayMode" : "hard",
+  "nozzleLeakEnabled" : false,
+  "nozzleLeakRateML" : 4.28,
+  "overInflationRecoveryEnabled" : true,
+  "overInflationRecoveryLocation" : "skin",
+  "overInflationRecoverySeconds" : 60,
+  "overlayInkCoverage" : 0.75,
+  "overlayStretchFade" : 0.35,
+  "patternCurvature" : 1,
+  "patternImages" : [
+    {
+      "hasAlpha" : true,
+      "id" : "EB644283-8264-4CEE-A49B-70DD4C8EBEF9",
+      "isMonochrome" : true,
+      "name" : "隔离检查图案",
+      "pixelHeight" : 96,
+      "pixelWidth" : 96,
+      "sha256" : "03c79fdd802a0ca9547c217b52ee1a92d5566eb3bdf0a07ddf7f6f244f86c50a"
+    }
+  ],
+  "performanceAction" : "slowDown",
+  "performanceActionNotify" : true,
+  "performanceAlertBufferSeconds" : 5,
+  "performanceAlertNotify" : true,
+  "physicsHz" : 60,
+  "powerSavingFullscreenEnabled" : true,
+  "powerSavingNoBalloonsEnabled" : true,
+  "powerSavingQuietMotionEnabled" : true,
+  "powerSavingScreenLockEnabled" : true,
+  "powerSavingSpaceHiddenEnabled" : true,
+  "powerSavingThermalEnabled" : false,
+  "powerSavingThermalPersistenceSeconds" : 30,
+  "powerSavingThermalStartLevel" : "serious",
+  "powerSavingThermalThresholdCelsius" : 85,
+  "quietMotionPersistenceSeconds" : 2,
+  "randomColorOnLaunch" : true,
+  "randomShapeOnLaunch" : true,
+  "reduceSolverIterationsWhenOverloaded" : false,
+  "resetCountOnLaunch" : true,
+  "retreatBehindEnabled" : true,
+  "retreatBehindProbability" : 90,
+  "retreatCoverage" : 90,
+  "retreatFrontEnabled" : true,
+  "retreatFrontProbability" : 10,
+  "schemaVersion" : 9,
+  "selectedDisplayIDs" : [
+
+  ],
+  "shapeNeckSoftnessDefault" : {
+
+  },
+  "shapeOverlays" : {
+    "bunny" : {
+      "enabled" : true,
+      "selection" : {
+        "mode" : "all"
+      },
+      "slots" : [
+        {
+          "anchorU" : 0.5,
+          "anchorV" : 0.5,
+          "boundaryDistance" : 1,
+          "enabled" : true,
+          "halfWidth" : 0.12,
+          "id" : "B327162A-D0D8-46E3-A9E9-ED1A63F549D3",
+          "imageID" : "EB644283-8264-4CEE-A49B-70DD4C8EBEF9",
+          "name" : "图层1",
+          "opacity" : 1,
+          "rotationDegrees" : 0,
+          "tint" : {
+            "blue" : 1,
+            "green" : 1,
+            "kind" : "fixed",
+            "red" : 1
+          },
+          "tintMode" : "original"
+        },
+        {
+          "anchorU" : 0.65,
+          "anchorV" : 0.45,
+          "boundaryDistance" : 1,
+          "enabled" : true,
+          "halfWidth" : 0.18,
+          "id" : "F8C39A35-5453-4A1D-86D5-794141EDDCD5",
+          "imageID" : "EB644283-8264-4CEE-A49B-70DD4C8EBEF9",
+          "name" : "图层2",
+          "opacity" : 1,
+          "rotationDegrees" : 24,
+          "tint" : {
+            "blue" : 1,
+            "green" : 1,
+            "kind" : "fixed",
+            "red" : 1
+          },
+          "tintMode" : "original"
+        }
+      ]
+    },
+    "donut" : {
+      "enabled" : true,
+      "selection" : {
+        "mode" : "all"
+      },
+      "slots" : [
+        {
+          "anchorU" : 0.5,
+          "anchorV" : 0.5,
+          "boundaryDistance" : 1,
+          "enabled" : true,
+          "halfWidth" : 0.12,
+          "id" : "9FD5F80F-8B25-458C-B5C6-57AAEF64F601",
+          "imageID" : "EB644283-8264-4CEE-A49B-70DD4C8EBEF9",
+          "name" : "图层1",
+          "opacity" : 1,
+          "rotationDegrees" : 0,
+          "tint" : {
+            "blue" : 1,
+            "green" : 1,
+            "kind" : "fixed",
+            "red" : 1
+          },
+          "tintMode" : "original"
+        },
+        {
+          "anchorU" : 0.65,
+          "anchorV" : 0.45,
+          "boundaryDistance" : 1,
+          "enabled" : true,
+          "halfWidth" : 0.18,
+          "id" : "34894B2D-F910-46BC-A722-899686CC681D",
+          "imageID" : "EB644283-8264-4CEE-A49B-70DD4C8EBEF9",
+          "name" : "图层2",
+          "opacity" : 1,
+          "rotationDegrees" : 24,
+          "tint" : {
+            "blue" : 1,
+            "green" : 1,
+            "kind" : "fixed",
+            "red" : 1
+          },
+          "tintMode" : "original"
+        }
+      ]
+    },
+    "heart" : {
+      "enabled" : true,
+      "selection" : {
+        "mode" : "all"
+      },
+      "slots" : [
+        {
+          "anchorU" : 0.5,
+          "anchorV" : 0.5,
+          "boundaryDistance" : 1,
+          "enabled" : true,
+          "halfWidth" : 0.12,
+          "id" : "39A8F2B1-B577-4BE8-8CEE-AD0FCB67F93D",
+          "imageID" : "EB644283-8264-4CEE-A49B-70DD4C8EBEF9",
+          "name" : "图层1",
+          "opacity" : 1,
+          "rotationDegrees" : 0,
+          "tint" : {
+            "blue" : 1,
+            "green" : 1,
+            "kind" : "fixed",
+            "red" : 1
+          },
+          "tintMode" : "original"
+        },
+        {
+          "anchorU" : 0.65,
+          "anchorV" : 0.45,
+          "boundaryDistance" : 1,
+          "enabled" : true,
+          "halfWidth" : 0.18,
+          "id" : "A85ECFEC-E929-4773-B436-63918FC624EE",
+          "imageID" : "EB644283-8264-4CEE-A49B-70DD4C8EBEF9",
+          "name" : "图层2",
+          "opacity" : 1,
+          "rotationDegrees" : 24,
+          "tint" : {
+            "blue" : 1,
+            "green" : 1,
+            "kind" : "fixed",
+            "red" : 1
+          },
+          "tintMode" : "original"
+        }
+      ]
+    },
+    "notes" : {
+      "enabled" : true,
+      "selection" : {
+        "mode" : "all"
+      },
+      "slots" : [
+        {
+          "anchorU" : 0.5,
+          "anchorV" : 0.5,
+          "boundaryDistance" : 1,
+          "enabled" : true,
+          "halfWidth" : 0.12,
+          "id" : "880ED39C-321D-4419-88CD-3E41D0DEC1C8",
+          "imageID" : "EB644283-8264-4CEE-A49B-70DD4C8EBEF9",
+          "name" : "图层1",
+          "opacity" : 1,
+          "rotationDegrees" : 0,
+          "tint" : {
+            "blue" : 1,
+            "green" : 1,
+            "kind" : "fixed",
+            "red" : 1
+          },
+          "tintMode" : "original"
+        },
+        {
+          "anchorU" : 0.65,
+          "anchorV" : 0.45,
+          "boundaryDistance" : 1,
+          "enabled" : true,
+          "halfWidth" : 0.18,
+          "id" : "F3FB7A92-E617-4F6A-82FE-B0005F59694D",
+          "imageID" : "EB644283-8264-4CEE-A49B-70DD4C8EBEF9",
+          "name" : "图层2",
+          "opacity" : 1,
+          "rotationDegrees" : 24,
+          "tint" : {
+            "blue" : 1,
+            "green" : 1,
+            "kind" : "fixed",
+            "red" : 1
+          },
+          "tintMode" : "original"
+        }
+      ]
+    },
+    "rabbit-cookie" : {
+      "enabled" : true,
+      "selection" : {
+        "mode" : "all"
+      },
+      "slots" : [
+        {
+          "anchorU" : 0.5,
+          "anchorV" : 0.5,
+          "boundaryDistance" : 1,
+          "enabled" : true,
+          "halfWidth" : 0.12,
+          "id" : "DADA3DC4-3A37-4E9E-B827-A0AC7707BF29",
+          "imageID" : "EB644283-8264-4CEE-A49B-70DD4C8EBEF9",
+          "name" : "图层1",
+          "opacity" : 1,
+          "rotationDegrees" : 0,
+          "tint" : {
+            "blue" : 1,
+            "green" : 1,
+            "kind" : "fixed",
+            "red" : 1
+          },
+          "tintMode" : "original"
+        },
+        {
+          "anchorU" : 0.65,
+          "anchorV" : 0.45,
+          "boundaryDistance" : 1,
+          "enabled" : true,
+          "halfWidth" : 0.18,
+          "id" : "58AEC9F4-5768-4241-8691-B7C94B9E4346",
+          "imageID" : "EB644283-8264-4CEE-A49B-70DD4C8EBEF9",
+          "name" : "图层2",
+          "opacity" : 1,
+          "rotationDegrees" : 24,
+          "tint" : {
+            "blue" : 1,
+            "green" : 1,
+            "kind" : "fixed",
+            "red" : 1
+          },
+          "tintMode" : "original"
+        }
+      ]
+    },
+    "round" : {
+      "enabled" : true,
+      "selection" : {
+        "mode" : "randomOne"
+      },
+      "slots" : [
+        {
+          "anchorU" : 0.5,
+          "anchorV" : 0.5,
+          "boundaryDistance" : 1,
+          "enabled" : true,
+          "halfWidth" : 0.12,
+          "id" : "B89E3654-12DB-43A7-9B7C-7EA96D517A5E",
+          "imageID" : "EB644283-8264-4CEE-A49B-70DD4C8EBEF9",
+          "name" : "图层1",
+          "opacity" : 1,
+          "rotationDegrees" : 0,
+          "tint" : {
+            "blue" : 1,
+            "green" : 1,
+            "kind" : "fixed",
+            "red" : 1
+          },
+          "tintMode" : "original"
+        },
+        {
+          "anchorU" : 0.65,
+          "anchorV" : 0.45,
+          "boundaryDistance" : 1,
+          "enabled" : true,
+          "halfWidth" : 0.18,
+          "id" : "0CECB917-E1A1-4D14-B51E-5B22FECAB00C",
+          "imageID" : "EB644283-8264-4CEE-A49B-70DD4C8EBEF9",
+          "name" : "图层2",
+          "opacity" : 1,
+          "rotationDegrees" : 24,
+          "tint" : {
+            "blue" : 1,
+            "green" : 1,
+            "kind" : "fixed",
+            "red" : 1
+          },
+          "tintMode" : "original"
+        }
+      ]
+    },
+    "treble" : {
+      "enabled" : true,
+      "selection" : {
+        "mode" : "all"
+      },
+      "slots" : [
+        {
+          "anchorU" : 0.5,
+          "anchorV" : 0.5,
+          "boundaryDistance" : 1,
+          "enabled" : true,
+          "halfWidth" : 0.12,
+          "id" : "1E3D8090-0461-46DB-964A-7107ADC2B9DF",
+          "imageID" : "EB644283-8264-4CEE-A49B-70DD4C8EBEF9",
+          "name" : "图层1",
+          "opacity" : 1,
+          "rotationDegrees" : 0,
+          "tint" : {
+            "blue" : 1,
+            "green" : 1,
+            "kind" : "fixed",
+            "red" : 1
+          },
+          "tintMode" : "original"
+        },
+        {
+          "anchorU" : 0.65,
+          "anchorV" : 0.45,
+          "boundaryDistance" : 1,
+          "enabled" : true,
+          "halfWidth" : 0.18,
+          "id" : "6C2317A5-F5F6-438A-98CF-30C8BB8B6CB6",
+          "imageID" : "EB644283-8264-4CEE-A49B-70DD4C8EBEF9",
+          "name" : "图层2",
+          "opacity" : 1,
+          "rotationDegrees" : 24,
+          "tint" : {
+            "blue" : 1,
+            "green" : 1,
+            "kind" : "fixed",
+            "red" : 1
+          },
+          "tintMode" : "original"
+        }
+      ]
+    }
+  },
+  "shapeSizeScale" : {
+
+  },
+  "showDockIcon" : false,
+  "showMenuBarIcon" : true,
+  "singleDeflateVolumeML" : 771.12,
+  "singleInflateVolumeML" : 771.12,
+  "singlePuffSmoothingSeconds" : 0.1,
+  "sizeUnit" : "percentOfScreenWidth",
+  "skinLeakEnabled" : false,
+  "skinLeakRateML" : 4.28,
+  "softness" : 50,
+  "specularGain" : 0.45,
+  "surfaceForceBoostMultiplier" : 1.5,
+  "surfaceForceMaxDepthFraction" : 0.2,
+  "surfaceForceNewtons" : 5,
+  "surfaceForcePatchWidthMM" : 60,
+  "surfaceForceRampSeconds" : 0.15,
+  "surfaceGestureStyle" : "cursorPull",
+  "thermalReleaseHysteresisCelsius" : 2,
+  "timeScalePercent" : 100,
+  "trackingMode" : "polling",
+  "windowBoundsInset" : 0,
+  "windowFriction" : 60,
+  "windowLighting" : false,
+  "windowLightingMultiplier" : 5,
+  "windowObstacleFilter" : {
+    "desktopWidgets" : false,
+    "dock" : true,
+    "floatingWindows" : true,
+    "fullScreenWindows" : false,
+    "normalWindows" : true,
+    "systemUI" : false
+  },
+  "windowsAsLightSources" : false
+}

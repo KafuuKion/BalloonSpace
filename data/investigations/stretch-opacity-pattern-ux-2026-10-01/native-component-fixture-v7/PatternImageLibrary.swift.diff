@@ -1,0 +1,13 @@
+--- Sources/BalloonSpace/PatternImageLibrary.swift
++++ diagnostic/PatternImageLibrary.swift
+@@ -99,9 +99,7 @@
+     }
+ 
+     static var directory: URL {
+-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+-            ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
+-        return base.appendingPathComponent("BalloonSpace/patterns", isDirectory: true)
++        return URL(fileURLWithPath: "~/Documents/Dev/BalloonSpace/data/investigations/stretch-opacity-pattern-ux-2026-10-01/native-component-fixture-v7/runtime/patterns", isDirectory: true)
+     }
+ 
+     static func fileURL(for id: UUID) -> URL {

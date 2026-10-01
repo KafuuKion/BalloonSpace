@@ -1163,7 +1163,7 @@ struct PatternSettingsTab: View {
             Text(L("随机若干")).tag(SelectionMode.randomSubset)
             Text(L("指定")).tag(SelectionMode.fixed)
         }
-        .pickerStyle(.segmented)
+        .pickerStyle(.menu)
         if case let .randomSubset(lower, upper) = config.wrappedValue.selection {
             HStack {
                 Text(L("数量范围")).font(.caption)
