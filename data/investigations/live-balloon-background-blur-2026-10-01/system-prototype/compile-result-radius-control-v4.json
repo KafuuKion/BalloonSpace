@@ -1,0 +1,28 @@
+{
+  "compile_label": "radius-control-v4",
+  "source_path": "~/Documents/Dev/BalloonSpace/data/investigations/live-balloon-background-blur-2026-10-01/system-prototype/LiveBackgroundBlurPrototype.swift",
+  "source_sha256": "c96ad46f89ab3e976a2902b888fff2e241d9fe2bbf6e28eb5c9125b92056b30e",
+  "command": [
+    "xcrun",
+    "swiftc",
+    "-parse-as-library",
+    "-module-cache-path",
+    "~/Documents/Dev/BalloonSpace/.build-system-blur-prototype/module-cache",
+    "~/Documents/Dev/BalloonSpace/data/investigations/live-balloon-background-blur-2026-10-01/system-prototype/LiveBackgroundBlurPrototype.swift",
+    "-framework",
+    "AppKit",
+    "-framework",
+    "QuartzCore",
+    "-framework",
+    "CoreImage",
+    "-o",
+    "~/Documents/Dev/BalloonSpace/.build-system-blur-prototype/radius-control-v4/LiveBackgroundBlurPrototype"
+  ],
+  "compile_exit_code": 0,
+  "compile_log": "~/Documents/Dev/BalloonSpace/data/investigations/live-balloon-background-blur-2026-10-01/system-prototype/compile-radius-control-v4.log",
+  "artifact_path": "~/Documents/Dev/BalloonSpace/.build-system-blur-prototype/radius-control-v4/LiveBackgroundBlurPrototype",
+  "module_cache_path": "~/Documents/Dev/BalloonSpace/.build-system-blur-prototype/module-cache",
+  "bundle_identifier": "dev.kion.balloonspace.blur-prototype",
+  "launched": false,
+  "gui_or_performance_validation": false
+}

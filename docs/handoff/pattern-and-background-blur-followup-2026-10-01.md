@@ -1,5 +1,7 @@
 # 图案编辑与实时背景模糊复核
 
+2026-10-01用户实屏反馈：系统材质路线能看到模糊，深/浅色模式分别带dark/light tint；切CALayer后模糊消失、完全透明，模糊量选项没有可见效果。当前原型不满足透明气球与可调模糊量的目标，暂不接入产品；不把当前CALayer配置的结果推广成所有公开配置均无效。动态背景、轮廓/孔洞和成本尚未确认。半径选项只接CALayer，系统材质/无模糊模式现已禁用该选项，radius-control-v4源码独立编译通过，未重新启动；已运行App包仍是v3，用户自行启动的实例不操作。用户原文见data/investigations/live-balloon-background-blur-2026-10-01/root-review-2026-10-01/user-visual-observation.json。
+
 2026-10-01最新决定：用户排除屏幕捕获后自行模糊，仅将NSVisualEffectView背窗遮罩与CALayer.backgroundFilters两条路线低优先级排原型；先完成不依赖物理/算法优化的部分。原型未启动，本文下面的「当前不实现」是调研阶段取舍，不是用户取消这两条原型。不得依据旧后备方案申请屏幕录制或加入捕获实现。
 
 日期：2026-10-01。基线：`5621d86ab84daa4de6357b1df440e40b59c2c19a`（2.1.0 build17）。本页记录只读复核结论及官方API证据；画布拖动候选按更新决策撤回，不属于建议实施的修复。资料见[data调查目录](../../data/investigations/pattern-and-background-blur-followup-2026-10-01/evidence.md)。

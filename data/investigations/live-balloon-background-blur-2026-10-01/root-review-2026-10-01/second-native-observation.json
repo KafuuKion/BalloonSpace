@@ -1,0 +1,85 @@
+{
+  "run_directory": "data/investigations/live-balloon-background-blur-2026-10-01/system-prototype/native-runs/run-20261001T075358Z-40944",
+  "runner_process_exit_code_observed": 0,
+  "prototype_normal_termination_observed": true,
+  "layout": {
+    "background_content_view_frame": {
+      "height": 520,
+      "width": 760,
+      "x": 0,
+      "y": 0
+    },
+    "background_window_frame": {
+      "height": 552,
+      "width": 760,
+      "x": 180,
+      "y": 180
+    },
+    "background_window_is_visible": true,
+    "event": "startup_layout",
+    "overlay_content_view_frame": {
+      "height": 520,
+      "width": 760,
+      "x": 0,
+      "y": 0
+    },
+    "overlay_layout": {
+      "effect_view_frame": {
+        "height": 520,
+        "width": 760,
+        "x": 0,
+        "y": 0
+      },
+      "filter_host_frame": {
+        "height": 520,
+        "width": 760,
+        "x": 0,
+        "y": 0
+      },
+      "filter_host_layer_frame": {
+        "height": 520,
+        "width": 760,
+        "x": 0,
+        "y": 0
+      },
+      "filter_host_layer_has_superlayer": false,
+      "help_label_frame": {
+        "height": 20,
+        "width": 465,
+        "x": 16,
+        "y": 452
+      },
+      "radius_picker_frame": {
+        "height": 28,
+        "width": 145,
+        "x": 254,
+        "y": 478
+      },
+      "route_picker_frame": {
+        "height": 28,
+        "width": 230,
+        "x": 16,
+        "y": 478
+      },
+      "view_frame": {
+        "height": 520,
+        "width": 760,
+        "x": 0,
+        "y": 0
+      }
+    },
+    "overlay_window_frame": {
+      "height": 552,
+      "width": 760,
+      "x": 180,
+      "y": 180
+    },
+    "overlay_window_is_visible": true,
+    "timestamp": "2026-10-01T07:53:59Z"
+  },
+  "root_ui_observations": [
+    "Cua overlay screenshot still omits known background and control pixels despite valid control frames",
+    "Cua minimized-overlay attempt was made after prototype auto-exit and was not executed; stale AX text is not evidence of a live window"
+  ],
+  "decision": "Valid startup geometry, inconclusive composite appearance. Filter target has no superlayer at startup; move filters to an explicit child CALayer before treating this as a supported configuration."
+}

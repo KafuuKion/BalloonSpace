@@ -1,13 +1,15 @@
-2026-10-01最新入口：data/svg-import-preview-2026-10-01/native-ui/记录独立真实组件界面检查、输入观测、全部测试子进程exit0；integration-release-v4-outward-direction/记录方向端点修正40/40；gesture-review-2026-10-01/native-review.json记录两轮真实输入、4份草稿及拥有child的exit0，基线Canvas手势与缩放/误选检查已通过，不应用其他两份诊断候选。data/investigations/live-balloon-background-blur-2026-10-01/system-prototype/为两条公开系统API的独立原型，接口编译通过，尚未上屏。Notes附件补件26原件全部核验通过，压缩包data/source-handoff-2026-10-01/exports/BalloonSpace-notes-missing-files-2026-10-01-cutoff-02e4f209f3375ad5.tar.xz共28成员、46046520字节；附件清单、来源与完整回读证据在data/source-handoff-2026-10-01/notes-missing-files/preparation/，全部代理已归还文件所有权。
+2026-10-01用户实屏反馈：系统材质路线能看到模糊，深/浅色模式分别带dark/light tint；切CALayer后模糊消失、完全透明，模糊量选项没有可见效果。当前原型不满足透明气球与可调模糊量的目标，暂不接入产品；不把当前CALayer配置的结果推广成所有公开配置均无效。动态背景、轮廓/孔洞和成本尚未确认。半径选项只接CALayer，系统材质/无模糊模式现已禁用该选项，radius-control-v4源码独立编译通过，未重新启动；已运行App包仍是v3，用户自行启动的实例不操作。用户原文见data/investigations/live-balloon-background-blur-2026-10-01/root-review-2026-10-01/user-visual-observation.json。
+
+2026-10-01最新入口：data/svg-import-preview-2026-10-01/native-ui/记录独立真实组件界面检查、输入观测、全部测试子进程exit0；integration-release-v4-outward-direction/记录方向端点修正40/40；gesture-review-2026-10-01/native-review.json记录两轮真实输入、4份草稿及拥有child的exit0，基线Canvas手势与缩放/误选检查已通过，不应用其他两份诊断候选。data/investigations/live-balloon-background-blur-2026-10-01/system-prototype/为两条公开系统API的独立原型，三轮原生运行正常退出，最新子图层结构成立，跨窗口效果待人工目检；详见root-review-2026-10-01/native-review.json。SVG修正和真实交互证据已提交f77558c，该提交不在已交付02e4f20增量包内。Notes附件补件26原件全部核验通过，压缩包data/source-handoff-2026-10-01/exports/BalloonSpace-notes-missing-files-2026-10-01-cutoff-02e4f209f3375ad5.tar.xz共28成员、46046520字节；附件清单、来源与完整回读证据在data/source-handoff-2026-10-01/notes-missing-files/preparation/，全部代理已归还文件所有权。
 
 # 2026-10-01当前入口
 
-最新接续入口为[主执行者接续](docs/handoff/root-startup-2026-10-01-current.md)及[当前队列](docs/handoff/task-queue-2026-10-01.md)。当前App为2.1.0build19，发布仍等待外部性能候选；EDR/菜单栏挂起，外部性能后做Notes。本地SVG数据与存储基础已通过13项独立测试，下一步共享解析器；屏幕捕获模糊方案已排除，另两条系统路线低优先级排原型。下方早期构建和分工只保留历史导航。
+最新接续入口为[主执行者接续](docs/handoff/root-startup-2026-10-01-current.md)及[当前队列](docs/handoff/task-queue-2026-10-01.md)。当前App为2.1.0build19，发布仍等待外部性能候选；EDR/菜单栏挂起，外部性能后做Notes。本地SVG数据与存储、共享解析器及预览/手选组件已通过40项统一回归和独立真实交互；屏幕捕获模糊方案已排除，另两条系统路线的独立原型已运行，视觉效果待人工目检。下方早期构建和分工只保留历史导航。
 
-SVG共享解析器及预览/手选组件现已统一验证：38项独立检查全部通过，29条三语言文案实际查询通过。见[共享解析器](docs/svg-parser-sharing-2026-10-01/README.md)、[预览组件](docs/svg-import-preview-2026-10-01/README.md)及[原始验证](data/svg-import-preview-2026-10-01/README.md)。外部基线859bb58之后的合并边界见[本地功能增量](docs/handoff/local-nonphysics-delta-2026-10-01.md)。
+SVG共享解析器及预览/手选组件现已统一验证：40项独立检查全部通过，29条三语言文案实际查询通过。见[共享解析器](docs/svg-parser-sharing-2026-10-01/README.md)、[预览组件](docs/svg-import-preview-2026-10-01/README.md)及[原始验证](data/svg-import-preview-2026-10-01/README.md)。外部基线859bb58之后的合并边界见[本地功能增量](docs/handoff/local-nonphysics-delta-2026-10-01.md)。
 
 - [自定义SVG模型与存储](docs/svg-import-foundation-2026-10-01/README.md)：稳定ID、手选坐标及颈长、原SVG/资产修订保存、认证绑定和恢复；[实际验证](data/svg-import-foundation-2026-10-01/README.md)记录4路构建、9路测试及13/13结果，不代表完整产品导入。
-- [背景模糊研究](data/investigations/live-balloon-background-blur-2026-10-01/README.md)：Apple原始资料、用户排除捕获方案的决定及两条未开始的低优先级原型。
+- [背景模糊研究](data/investigations/live-balloon-background-blur-2026-10-01/README.md)：Apple原始资料、用户排除捕获方案的决定及两条已运行但跨窗口视觉结果尚未确认的低优先级原型。
 
 当前接手入口：[恢复记录](docs/handoff/resume-session-2026-09-30.md)；暂停前的检查点留在[暂停记录](docs/handoff/pause-checkpoint-2026-09-30.md)。
 

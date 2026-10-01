@@ -1,0 +1,25 @@
+{
+  "started_utc": "2026-10-01T08:07:21.869205+00:00",
+  "app_bundle": "~/Documents/Dev/BalloonSpace/.build-system-blur-prototype/LiveBackgroundBlurPrototype.app",
+  "binary": "~/Documents/Dev/BalloonSpace/.build-system-blur-prototype/LiveBackgroundBlurPrototype.app/Contents/MacOS/LiveBackgroundBlurPrototype",
+  "bundle_identifier": "dev.kion.balloonspace.blur-prototype",
+  "evidence_dir": "~/Documents/Dev/BalloonSpace/data/investigations/live-balloon-background-blur-2026-10-01/system-prototype/native-runs/run-20261001T080721Z-62501",
+  "timeout_seconds": 60,
+  "app_auto_exit_seconds": 45,
+  "screenshots": false,
+  "interaction_injected": false,
+  "performance_sampling": false,
+  "open_exit_code": 0,
+  "open_stderr": "",
+  "ready": true,
+  "owned_pid": 62521,
+  "stop_action": "natural_exit",
+  "finished_utc": "2026-10-01T08:07:43.218350+00:00",
+  "event_counts": {
+    "started": 1,
+    "route_changed": 1,
+    "radius_changed": 0,
+    "termination": 1
+  },
+  "events_file_present": true
+}

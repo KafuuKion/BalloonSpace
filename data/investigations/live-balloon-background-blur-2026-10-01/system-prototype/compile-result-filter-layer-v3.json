@@ -1,0 +1,13 @@
+{
+  "source_path": "~/Documents/Dev/BalloonSpace/data/investigations/live-balloon-background-blur-2026-10-01/system-prototype/LiveBackgroundBlurPrototype.swift",
+  "source_sha256": "5b917a3f561a8b480aeb893f8270cc22825d2eedec89dee0a104d73578a495fe",
+  "compile_command": "xcrun swiftc -parse-as-library -module-cache-path .build-system-blur-prototype/module-cache LiveBackgroundBlurPrototype.swift -framework AppKit -framework QuartzCore -framework CoreImage",
+  "compile_exit_code": 0,
+  "compile_label": "filter-layer-v3",
+  "artifact_app_bundle": "~/Documents/Dev/BalloonSpace/.build-system-blur-prototype/LiveBackgroundBlurPrototype.app",
+  "artifact_binary": "~/Documents/Dev/BalloonSpace/.build-system-blur-prototype/LiveBackgroundBlurPrototype.app/Contents/MacOS/LiveBackgroundBlurPrototype",
+  "bundle_identifier": "dev.kion.balloonspace.blur-prototype",
+  "compile_log": "~/Documents/Dev/BalloonSpace/data/investigations/live-balloon-background-blur-2026-10-01/system-prototype/compile-filter-layer-v3.log",
+  "launched": false,
+  "gui_or_performance_validation": false
+}

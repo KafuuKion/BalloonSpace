@@ -1,0 +1,47 @@
+data/investigations/live-balloon-background-blur-2026-10-01/system-prototype/LiveBackgroundBlurPrototype.swift:6:1: error: 'main' attribute cannot be used in a module that contains top-level code
+  1 | import AppKit
+    | |- note: top-level code defined in this source file
+    | `- note: pass '-parse-as-library' to compiler invocation if this is intentional
+  2 | import QuartzCore
+  3 | import CoreImage
+  4 | 
+  5 | /// Isolated experiment only. This file intentionally has no BalloonSpace imports.
+  6 | @main
+    | `- error: 'main' attribute cannot be used in a module that contains top-level code
+  7 | enum LiveBackgroundBlurPrototype {
+  8 |     static func main() {
+
+data/investigations/live-balloon-background-blur-2026-10-01/system-prototype/LiveBackgroundBlurPrototype.swift:37:37: error: cannot assign value of type 'PrototypeDelegate' to type '(any NSWindowDelegate)?'
+ 35 |         let frame = NSRect(x: 180, y: 180, width: 760, height: 520)
+ 36 |         backgroundWindow = makeWindow(frame: frame, title: "Blur prototype background", level: .normal)
+ 37 |         backgroundWindow.delegate = self
+    |                                     |- error: cannot assign value of type 'PrototypeDelegate' to type '(any NSWindowDelegate)?'
+    |                                     `- note: add missing conformance to 'NSWindowDelegate' to class 'PrototypeDelegate'
+ 38 |         backgroundView = MovingColorView(frame: NSRect(origin: .zero, size: frame.size))
+ 39 |         backgroundWindow.contentView = backgroundView
+
+data/investigations/live-balloon-background-blur-2026-10-01/system-prototype/LiveBackgroundBlurPrototype.swift:67:10: warning: non-'@objc' method 'windowWillClose' does not satisfy optional requirement of '@objc' protocol 'NSWindowDelegate'
+ 65 |     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+ 66 | 
+ 67 |     func windowWillClose(_ notification: Notification) {
+    |          |- warning: non-'@objc' method 'windowWillClose' does not satisfy optional requirement of '@objc' protocol 'NSWindowDelegate'
+    |          `- note: add '@nonobjc' to silence this warning
+ 68 |         guard !isClosingOwnedWindows else { return }
+ 69 |         closeOwnedWindows()
+
+AppKit.NSWindowDelegate.windowWillClose:3:28: note: requirement 'windowWillClose' declared here
+1 | protocol NSWindowDelegate {
+2 | @available(macOS 10.10, *)
+3 |   @MainActor optional func windowWillClose(_ notification: Notification)}
+  |                            `- note: requirement 'windowWillClose' declared here
+4 | 
+
+data/investigations/live-balloon-background-blur-2026-10-01/system-prototype/LiveBackgroundBlurPrototype.swift:43:34: error: cannot assign value of type 'PrototypeDelegate' to type '(any NSWindowDelegate)?'
+ 41 | 
+ 42 |         overlayWindow = makeWindow(frame: frame, title: "Blur prototype overlay", level: .floating)
+ 43 |         overlayWindow.delegate = self
+    |                                  |- error: cannot assign value of type 'PrototypeDelegate' to type '(any NSWindowDelegate)?'
+    |                                  `- note: add missing conformance to 'NSWindowDelegate' to class 'PrototypeDelegate'
+ 44 |         overlayWindow.isOpaque = false
+ 45 |         overlayWindow.backgroundColor = .clear
+exit_status=1

@@ -1,10 +1,12 @@
 # macOS实时气球背景模糊技术调研
 
+2026-10-01用户实屏反馈：系统材质路线能看到模糊，深/浅色模式分别带dark/light tint；切CALayer后模糊消失、完全透明，模糊量选项没有可见效果。当前原型不满足透明气球与可调模糊量的目标，暂不接入产品；不把当前CALayer配置的结果推广成所有公开配置均无效。动态背景、轮廓/孔洞和成本尚未确认。半径选项只接CALayer，系统材质/无模糊模式现已禁用该选项，radius-control-v4源码独立编译通过，未重新启动；已运行App包仍是v3，用户自行启动的实例不操作。用户原文见data/investigations/live-balloon-background-blur-2026-10-01/root-review-2026-10-01/user-visual-observation.json。
+
 日期：2026-10-01。目标是评估未来是否能给每只气球提供可开关、可调模糊量的实时桌面背景模糊。本次只查公开Apple API与当前渲染架构，不改实现、不请求屏幕录制权限、不启动App、不编译。来源URL和支持的结论另存于同目录`sources.md`。
 
 官方资料再次复核：六份Apple原始Markdown文档、URL、下载时间和SHA-256保存在[复核记录](official-recheck-2026-10-01/fetch.json)，处理脚本为[recheck_official_docs.py](recheck_official_docs.py)。资料证明背窗模糊与alpha遮罩能力，不证明本产品的实际开销、可调强度或跨窗口滤镜行为；本轮未进行原生原型或性能测量。
 
-最新用户决定：排除「屏幕捕获后自行模糊」方案，不再将其作为后备实现；下文该路线只保留调研历史。NSVisualEffectView背窗效果加轮廓遮罩、CALayer.backgroundFilters加Gaussian blur两条路线列为低优先级原型，先完成与物理/性能算法独立的功能。决定原文见[user-decision-2026-10-01.json](user-decision-2026-10-01.json)，原型尚未开始。
+最新用户决定：排除「屏幕捕获后自行模糊」方案，不再将其作为后备实现；下文该路线只保留调研历史。NSVisualEffectView背窗效果加轮廓遮罩、CALayer.backgroundFilters加Gaussian blur两条路线列为低优先级原型，先完成与物理/性能算法独立的功能。决定原文见[user-decision-2026-10-01.json](user-decision-2026-10-01.json)，原型现已编译并完成三次有界原生运行：正常退出、路线切换及显式滤镜子图层结构成立；工具截图连无模糊对照也缺少已知背景，不能判定跨窗口效果。视觉和成本目标仍待确认，未接入产品。最新记录见[root-review-2026-10-01/README.md](root-review-2026-10-01/README.md)，上面的不启动/不编译描述仅记录最初调研阶段。
 
 ## 结论
 

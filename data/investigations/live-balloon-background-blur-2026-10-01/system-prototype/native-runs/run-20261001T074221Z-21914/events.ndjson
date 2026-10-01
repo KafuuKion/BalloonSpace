@@ -1,0 +1,5 @@
+{"event":"started","radius":"Small: 6 px","route":"NSVisualEffectView","timestamp":"2026-10-01T07:42:22Z"}
+{"event":"route_changed","route":"No blur","timestamp":"2026-10-01T07:44:57Z"}
+{"event":"route_changed","route":"CALayer backgroundFilters","timestamp":"2026-10-01T07:45:55Z"}
+{"event":"radius_changed","radius":"Medium: 18 px","route":"CALayer backgroundFilters","timestamp":"2026-10-01T07:46:03Z"}
+{"event":"termination","reason":"quit_menu","timestamp":"2026-10-01T07:46:22Z"}
