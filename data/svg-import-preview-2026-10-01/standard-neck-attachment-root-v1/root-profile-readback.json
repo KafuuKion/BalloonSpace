@@ -1,0 +1,13 @@
+{
+  "referenceSHA256": "719c32043bfbc8c777c28e6caf27145a50c3c11e05dc4f760e5e48ed895c9eb3",
+  "productionProfileSHA256": "0be7570294a0ca1bcbb5458aecbe9884be70963392ce06e5ebeef5fdbe527a15",
+  "referenceOrigin": [
+    0.2,
+    -0.4829345723395724
+  ],
+  "exactFloatBitsVerified": 44,
+  "semanticLipKnotRootIDsVerified": true,
+  "observedAgentInputsCurrentMatch": 16,
+  "actualGeometryRebuildPerformed": false,
+  "passed": true
+}

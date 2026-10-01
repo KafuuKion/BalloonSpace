@@ -1,0 +1,65 @@
+{
+  "baselineHEAD": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+  "buildWorkers": 4,
+  "testWorkers": 9,
+  "stages": [
+    {
+      "name": "build",
+      "command": [
+        "swift",
+        "build",
+        "--disable-sandbox",
+        "-c",
+        "release",
+        "--build-tests",
+        "--jobs",
+        "4",
+        "-Xswiftc",
+        "-enable-testing"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 61.99175933300285
+    },
+    {
+      "name": "tests",
+      "command": [
+        "swift",
+        "test",
+        "--disable-sandbox",
+        "-c",
+        "release",
+        "--skip-build",
+        "-Xswiftc",
+        "-enable-testing",
+        "--parallel",
+        "--num-workers",
+        "9",
+        "--filter",
+        "(^|\\.)(CustomShapeStandardNeckBoundaryTests|CustomShapeNeckCutGeometryTests|CustomShapeGeometryInputTests|SVGOutlineReaderTests)/",
+        "--xunit-output",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/integration-release-v13-standard-neck-boundary/tests.xml"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 3.196446083005867
+    }
+  ],
+  "actualTestCount": 62,
+  "newSuiteCount": 14,
+  "failureCount": 0,
+  "errorCount": 0,
+  "skipCount": 0,
+  "duplicateCount": 0,
+  "missingCount": 0,
+  "inputCount": 344,
+  "oldInputCount": 341,
+  "newPaths": [
+    "Sources/BalloonSpace/CustomShapeStandardNeckBoundary.swift",
+    "Sources/BalloonSpace/FrozenRoundStandardNeckProfile.swift",
+    "Tests/BalloonSpaceTests/CustomShapeStandardNeckBoundaryTests.swift"
+  ],
+  "currentInputSHA256Matches": true,
+  "productionCopiesMatchReviewedCandidates": true,
+  "xmlSHA256": "7381f603a30a3596607833cac3be46314639a0919829d86d6ea4f85e5343d89e",
+  "noAppStarted": true,
+  "passed": true
+}

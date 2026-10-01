@@ -1,0 +1,25 @@
+{
+  "baselineHEAD": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+  "newFiles": [
+    {
+      "path": "Sources/BalloonSpace/CustomShapeStandardNeckBoundary.swift",
+      "candidatePath": "data/svg-import-preview-2026-10-01/standard-neck-attachment-root-v1/root-reviewed-candidate/CustomShapeStandardNeckBoundary.swift",
+      "bytes": 16485,
+      "sha256": "81caaa93f38c79426979d8b2b8c6a68de367294be1d8e208d4f466c08610d49e"
+    },
+    {
+      "path": "Tests/BalloonSpaceTests/CustomShapeStandardNeckBoundaryTests.swift",
+      "candidatePath": "data/svg-import-preview-2026-10-01/standard-neck-attachment-root-v1/root-reviewed-candidate/CustomShapeStandardNeckBoundaryTests.swift",
+      "bytes": 15221,
+      "sha256": "5fcf64a74b328c3e27aa99e5e6ad81a1cccbcf204c1c42837a42603c94588cc6"
+    },
+    {
+      "path": "Sources/BalloonSpace/FrozenRoundStandardNeckProfile.swift",
+      "candidatePath": "data/svg-import-preview-2026-10-01/standard-neck-attachment-root-v1/root-reviewed-candidate/FrozenRoundStandardNeckProfile.swift",
+      "bytes": 3772,
+      "sha256": "0be7570294a0ca1bcbb5458aecbe9884be70963392ce06e5ebeef5fdbe527a15"
+    }
+  ],
+  "oldSourceChanges": false,
+  "status": "Root actual 4-worker Release build and 9-worker 62-case test validation passed; no old inputs changed"
+}

@@ -1,0 +1,14 @@
+{
+  "baselineHEAD": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+  "originalCandidateSHA256": {
+    "CustomShapeStandardNeckBoundary.swift": "81caaa93f38c79426979d8b2b8c6a68de367294be1d8e208d4f466c08610d49e",
+    "CustomShapeStandardNeckBoundaryTests.swift": "6a7b1b64b836390fea76977785779bb796c2dcb81861472014565abb7b20d5e4",
+    "FrozenRoundStandardNeckProfile.swift": "0be7570294a0ca1bcbb5458aecbe9884be70963392ce06e5ebeef5fdbe527a15"
+  },
+  "rootReview": "Only rotate-test floating-point fractions use explicit 1e-12 numerical accuracy. Provenance case/vertex/edge IDs stay exact. SVG rotate(90) uses floating-point sin/cos, so bit equality is not a supported invariant. Production candidates unchanged; candidate v2 and all original tests preserved. No test has yet executed.",
+  "newCandidateSHA256": {
+    "CustomShapeStandardNeckBoundary.swift": "81caaa93f38c79426979d8b2b8c6a68de367294be1d8e208d4f466c08610d49e",
+    "CustomShapeStandardNeckBoundaryTests.swift": "5fcf64a74b328c3e27aa99e5e6ad81a1cccbcf204c1c42837a42603c94588cc6",
+    "FrozenRoundStandardNeckProfile.swift": "0be7570294a0ca1bcbb5458aecbe9884be70963392ce06e5ebeef5fdbe527a15"
+  }
+}

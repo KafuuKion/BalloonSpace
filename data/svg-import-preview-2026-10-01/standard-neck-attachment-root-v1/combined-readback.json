@@ -1,0 +1,15 @@
+{
+  "auditHEAD": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+  "manifestSHA256": "f978133f4b9112c22d5baa48aeb00a4a2f70558292f8d5523d728c07b0b0b5cc",
+  "counts": {
+    "historicalSwift": 43,
+    "currentCorrespondingSwift": 42,
+    "currentOnlySwift": 3,
+    "frozenArtifacts": 13,
+    "currentSSFModules": 7
+  },
+  "frozenReferenceMatchesSavedMeasurement": true,
+  "compilationPerformed": false,
+  "normalRecovered": false,
+  "passed": true
+}

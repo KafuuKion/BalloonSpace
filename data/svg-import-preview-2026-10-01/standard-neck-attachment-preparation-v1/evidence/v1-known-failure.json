@@ -1,0 +1,18 @@
+{
+  "kind": "Root static-discovered v1 implementation error; not an executed Swift red test",
+  "preservedCandidate": "candidate/",
+  "correctedCandidate": "revision-v2/candidate/",
+  "sourceSHA256": "719c32043bfbc8c777c28e6caf27145a50c3c11e05dc4f760e5e48ed895c9eb3",
+  "tubeLengthsMeters": {
+    "left": 0.014276298897546114,
+    "right": 0.01427963388169573
+  },
+  "meanTubeLengthMeters": 0.014277966389620922,
+  "v1RelativeClosingTranslationChangeMetersByMultiplier": {
+    "0.6": -1.3339936598466552e-06,
+    "1.5": 1.6674920748083188e-06
+  },
+  "v2Formula": "commonShift=(1-m)*Lmean; closing p.y+commonShift; tube p.y+commonShift+(m-1)*(p.y-bottomSide.y)",
+  "v2ExpectedCrossSideRelativeTranslationChangeMeters": 0,
+  "verificationPending": "Root Swift build/XCTest and independent reference readback"
+}

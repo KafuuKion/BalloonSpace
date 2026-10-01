@@ -1,0 +1,927 @@
+{
+  "schema": 1,
+  "auditDate": "2026-10-01",
+  "auditHEAD": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+  "scope": "Read-only source and historical-input audit. No compiler, generator, certifier, App, benchmark, network, install, or asset rewrite was run.",
+  "historicalCompile": {
+    "branch": "claude/v2-round-neck3-2026-09-25",
+    "commit": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+    "commitDateSubject": "2026-09-25 20:47:56 +0800 round颈部v3.2（RN32-2026-09-25，Q74补充1至4）：腰作为颈管当前状态到球身当前状态的平滑过渡（cmax_σ构造，默认与调低档恒等不变），很软档停住时为末端接未充气球身的长条形气球，c-i与c-ii两个变体；分区曲率半径门、最宽处以上外凸门、停住与停住后收腰/鼓包门、看不出前沿门，16条故障红控与v3.1、v3实现红控全红；网格边缘留白6mm（渲染日志182降到6）；SSF认证重跑；只含证据，待需求方目检。",
+    "entrypoint": "data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/build_v3.py",
+    "entrypointRole": "round-specific outline and overrides, invokes patched balloonc to compile temporary normal mesh, then invokes historical SSF generator"
+  },
+  "historicalSwiftTargets": {
+    "copiedSourceDirectories": [
+      "Sources/BalloonCore",
+      "Sources/BalloonMeshKit",
+      "Sources/balloonc"
+    ],
+    "package": "build_balloonc_rn3.py writes temporary minimal SwiftPM package with BalloonCore, BalloonMeshKit and balloonc executable",
+    "files": [
+      {
+        "path": "Sources/BalloonCore/Attachments.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "ae92caa52b2a6656a9ea75e13f05fec99ff16376",
+        "historicalBytes": 19543,
+        "historicalSha256": "f1e5c96e1411b13c97093b09a413fb979c440bd79b5889aa8685340dfa2b2b26",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "d5cc44f184233b2e4abb01e107ad6408cda9f4de",
+        "headBytes": 19600,
+        "headSha256": "19b76fc96c69eb7ad41a85ffb25a46b3d36162971e8ba156d38aa9ca94a334e2",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": false
+      },
+      {
+        "path": "Sources/BalloonCore/BalloonDecor.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "4d41b48d75058c20da68781a59bd1230d54379a4",
+        "historicalBytes": 3463,
+        "historicalSha256": "51cf46dd324555082142be46f109bdd246cd75aeb536a78276c5c17c72e8a42f",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "4d41b48d75058c20da68781a59bd1230d54379a4",
+        "headBytes": 3463,
+        "headSha256": "51cf46dd324555082142be46f109bdd246cd75aeb536a78276c5c17c72e8a42f",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/BalloonCore/BalloonMeshBuffers.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "60753631ae74e5d795bad47897f4edc7a94fd9da",
+        "historicalBytes": 7280,
+        "historicalSha256": "c0fa3970c823639f29e76f3c794e7881a44b0fb2f75f731ccfa7534e878d4b26",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "377e59245b143a4145858505e5513fc871b4c68c",
+        "headBytes": 7359,
+        "headSha256": "12717f6d65ed9ce42960d93abf9b33f9f0606828410a7d6333ab4150db8518a1",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": false
+      },
+      {
+        "path": "Sources/BalloonCore/BalloonRenderMesh.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "03dab34a49dbd5dcf4c1692e0478f18bac0c5327",
+        "historicalBytes": 17287,
+        "historicalSha256": "cd47558042fb0836774be78e171b0ace663d83485eef7fd3ba7ae080b0a28bac",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "28cc4890dba5d9988cb83b27dea8a67a6dd73389",
+        "headBytes": 17765,
+        "headSha256": "dab6ed121164e63ac23327fc1b3d22aceff4e8936530eb7cdc51838b16f0d508",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": false
+      },
+      {
+        "path": "Sources/BalloonCore/ContactSolver.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "f082486c76f907e434c5ee5c1e32c7f6336e60ba",
+        "historicalBytes": 98641,
+        "historicalSha256": "ee526f19080fdc50a2e69d316658212672cc6e16aea84011b5852a24f8597df1",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "f082486c76f907e434c5ee5c1e32c7f6336e60ba",
+        "headBytes": 98641,
+        "headSha256": "ee526f19080fdc50a2e69d316658212672cc6e16aea84011b5852a24f8597df1",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/BalloonCore/DefaultDerivation.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "664508a808c7392caf5a54fd9c11e64824e2d239",
+        "historicalBytes": 5000,
+        "historicalSha256": "5851bc88434791a9ed418b9b7e909476c9c42b817ef93d8ac780749025bedee2",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "664508a808c7392caf5a54fd9c11e64824e2d239",
+        "headBytes": 5000,
+        "headSha256": "5851bc88434791a9ed418b9b7e909476c9c42b817ef93d8ac780749025bedee2",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/BalloonCore/GasEnvironment.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "4c4360fc24b047ff9a8cc56ddb427b569a6addf0",
+        "historicalBytes": 8168,
+        "historicalSha256": "a1b44d46cc2532d33cf226e70bd363b8b0525cf661e15a96ca79be7f5a886467",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "4c4360fc24b047ff9a8cc56ddb427b569a6addf0",
+        "headBytes": 8168,
+        "headSha256": "a1b44d46cc2532d33cf226e70bd363b8b0525cf661e15a96ca79be7f5a886467",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/BalloonCore/GasNetwork.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "a40f1c460dd6fa392d316bdccf5169d4ed242dcd",
+        "historicalBytes": 68244,
+        "historicalSha256": "a4f984ca385de162fa24a611189ad87762842e6d20e7d2453bf96afd1d891fee",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "80ce38408cab674ce2305a662ae9d31d6e3ad638",
+        "headBytes": 69955,
+        "headSha256": "6548f96c957bd76585ef6006408c4942da1b7fbc994e13b489dd4f60360acd81",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": false
+      },
+      {
+        "path": "Sources/BalloonCore/GasRegistry.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "90cc8d78d01c0351d992cc2520926309abde6024",
+        "historicalBytes": 10821,
+        "historicalSha256": "c8fa62af6054c1203f199bbf65dc02c27e3f798ee2bc3b5ecb289461a16cb0bd",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "90cc8d78d01c0351d992cc2520926309abde6024",
+        "headBytes": 10821,
+        "headSha256": "c8fa62af6054c1203f199bbf65dc02c27e3f798ee2bc3b5ecb289461a16cb0bd",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/BalloonCore/Geometry.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "3d0b2f0caee68a06d681dc6dcfff0ad3ac38c8d0",
+        "historicalBytes": 2270,
+        "historicalSha256": "3c3643863a45418d2803d902682bb3747f3a2297c728cc62ca975eba788e122e",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "99b9667318bf31817c99a4373d720a1838b9cf46",
+        "headBytes": 2423,
+        "headSha256": "6f71e3b632e36ad49460de42faa13e454056aa26c07f1f7b7fe080a98e4ec0fa",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": false
+      },
+      {
+        "path": "Sources/BalloonCore/GeometryExtras.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "d4ee26825929dd2792890dd7d9affb53cd336ebb",
+        "historicalBytes": 5177,
+        "historicalSha256": "3789919c731e07868d77a3320dfb00bfb01032b8676b5dbefe2599cbfbda32d5",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "d4ee26825929dd2792890dd7d9affb53cd336ebb",
+        "headBytes": 5177,
+        "headSha256": "3789919c731e07868d77a3320dfb00bfb01032b8676b5dbefe2599cbfbda32d5",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/BalloonCore/HitTest.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "4483fd8581a5396a5272e3a1784714620e12eb9b",
+        "historicalBytes": 3090,
+        "historicalSha256": "49d64e793620f2d4bbc99d60f043026ac5509c64045642d99c9e15841b527da1",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "4483fd8581a5396a5272e3a1784714620e12eb9b",
+        "headBytes": 3090,
+        "headSha256": "49d64e793620f2d4bbc99d60f043026ac5509c64045642d99c9e15841b527da1",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/BalloonCore/InteractionBindings.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "dc1bddf2f063cfdb66d60676c8d16cfb9b10feb6",
+        "historicalBytes": 4995,
+        "historicalSha256": "3d83cfd8251205f0bb9f802432d58f86e9466c44e85f336b4ebda2c6dc1daf30",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "dc1bddf2f063cfdb66d60676c8d16cfb9b10feb6",
+        "headBytes": 4995,
+        "headSha256": "3d83cfd8251205f0bb9f802432d58f86e9466c44e85f336b4ebda2c6dc1daf30",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/BalloonCore/LatexLaw.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "16285f4eb12b7a74a2363f1801ee0744bb229237",
+        "historicalBytes": 5555,
+        "historicalSha256": "88466d3c07f5a786a98d8ff6c12fb6d3763e07f1080570409ecd9be7b3c1c1ca",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "16285f4eb12b7a74a2363f1801ee0744bb229237",
+        "headBytes": 5555,
+        "headSha256": "88466d3c07f5a786a98d8ff6c12fb6d3763e07f1080570409ecd9be7b3c1c1ca",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/BalloonCore/LegacyPhysicsWorld.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "1967f8fa9de063030072ef27ce327c414507f228",
+        "historicalBytes": 9813,
+        "historicalSha256": "f95c518881d4f0a613a5c2109689487fce0a0c3e8d8e57c337c3a96c500db924",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "1967f8fa9de063030072ef27ce327c414507f228",
+        "headBytes": 9813,
+        "headSha256": "f95c518881d4f0a613a5c2109689487fce0a0c3e8d8e57c337c3a96c500db924",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/BalloonCore/MeshAsset.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "45d0a24428c35bc5731048f1beb45701dbc918de",
+        "historicalBytes": 30360,
+        "historicalSha256": "fd9dec2330a05ab5efff7121701c3bdfecfe6e5faac86ce154b27c6d599f878e",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "45d0a24428c35bc5731048f1beb45701dbc918de",
+        "headBytes": 30360,
+        "headSha256": "fd9dec2330a05ab5efff7121701c3bdfecfe6e5faac86ce154b27c6d599f878e",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/BalloonCore/Obstacles.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "3a5cfca0144bfcfbe47e7ebcbddf3b0272928872",
+        "historicalBytes": 3259,
+        "historicalSha256": "ca1422b5f520b1cfaeedc1c9e7e77c61c59b4d5723cf17afeef43edcd63dba7b",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "fde03055043f4ef45b3b769bb5b9ccdaffa27294",
+        "headBytes": 8018,
+        "headSha256": "b91ae266c03324af1372f72eac347e7b8057ef57f20625097ebd0db4af6cab9b",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": false
+      },
+      {
+        "path": "Sources/BalloonCore/PhysicsConstants.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "d113fbbad8163d7c41add500f823b785af85a72f",
+        "historicalBytes": 1953,
+        "historicalSha256": "960af8ed8cd93d9e0127635b8607f9c7cbe60e3f12ff9e3bc7ef32ab4c88e166",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "d113fbbad8163d7c41add500f823b785af85a72f",
+        "headBytes": 1953,
+        "headSha256": "960af8ed8cd93d9e0127635b8607f9c7cbe60e3f12ff9e3bc7ef32ab4c88e166",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/BalloonCore/PhysicsSettings.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "7ffdfc2f14c5cd7a7b6c97258447a9548ad0ff76",
+        "historicalBytes": 22682,
+        "historicalSha256": "69728c446b1ed24aa2f943659abd6148224ca3a2c46a489e7648a54173bd2a12",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "dc60f41a535f1fc7b7598ef8942acc99715d8d99",
+        "headBytes": 24684,
+        "headSha256": "90262b95f22c6a2a23655f4760e234cb85abd8811b108cffd9a02b5b74e9faf6",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": false
+      },
+      {
+        "path": "Sources/BalloonCore/PhysicsWorld.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "da69e995c02db7ef52b55a2d75e5c4e29370a4ea",
+        "historicalBytes": 203072,
+        "historicalSha256": "93fdde9ffbc676d1a93863b2e53973a9ca62e733688294193c35e6b3ca356a34",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "087295a5c15b7deb1388a2e732ed216bc1ab5ec9",
+        "headBytes": 212565,
+        "headSha256": "9908ff72bfa3a65aed3d98c2959cb1e1505d0e5f75a7f7dca0e31f33c5d32dfb",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": false
+      },
+      {
+        "path": "Sources/BalloonCore/RandomSource.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "3432487623a6f99459f28569b3907d46ab2288e3",
+        "historicalBytes": 1241,
+        "historicalSha256": "544bf66adfa3557726858be881d1abdf05beb8d7b38742bff4cfd3cd14b58591",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "3432487623a6f99459f28569b3907d46ab2288e3",
+        "headBytes": 1241,
+        "headSha256": "544bf66adfa3557726858be881d1abdf05beb8d7b38742bff4cfd3cd14b58591",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/BalloonCore/ReferenceExperiments.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "171e93ee1c0bc1effb304a90e1994db4db72a8ad",
+        "historicalBytes": 18708,
+        "historicalSha256": "e6b2b375929d6e99d41b76c81c7dc65463c6710f9e4abdf3765f4c700b25f4e7",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "171e93ee1c0bc1effb304a90e1994db4db72a8ad",
+        "headBytes": 18708,
+        "headSha256": "e6b2b375929d6e99d41b76c81c7dc65463c6710f9e4abdf3765f4c700b25f4e7",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/BalloonCore/Region.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "b54168c623dc389072f8d6b4dc6fc86a16ee8ff6",
+        "historicalBytes": 25289,
+        "historicalSha256": "894faafcdf96c684f90f8ca1b671dad3639f7efc53982b247778154bccdbe301",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "b54168c623dc389072f8d6b4dc6fc86a16ee8ff6",
+        "headBytes": 25289,
+        "headSha256": "894faafcdf96c684f90f8ca1b671dad3639f7efc53982b247778154bccdbe301",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/BalloonCore/RetreatStateMachine.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "826f5b3a746b5645f8f081a56c4e61adfda2c5f3",
+        "historicalBytes": 32096,
+        "historicalSha256": "aaf3aae4c063363e393f40cae32a55c2e8de052e30868344bd8f4d9bdbdceffc",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "826f5b3a746b5645f8f081a56c4e61adfda2c5f3",
+        "headBytes": 32096,
+        "headSha256": "aaf3aae4c063363e393f40cae32a55c2e8de052e30868344bd8f4d9bdbdceffc",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/BalloonCore/ShapeBuilders.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "87f42590a406527b511ba92dc8203ef8a42eca25",
+        "historicalBytes": 6142,
+        "historicalSha256": "2e2d46c6ab9088d2db369d3789e1a364f9c88341d4006b4e9f4955f9febd48c3",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "87f42590a406527b511ba92dc8203ef8a42eca25",
+        "headBytes": 6142,
+        "headSha256": "2e2d46c6ab9088d2db369d3789e1a364f9c88341d4006b4e9f4955f9febd48c3",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/BalloonCore/SoftBalloon.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "62710794b6ad0e0fd1f5f2e656e7cb19bdb78ad3",
+        "historicalBytes": 184962,
+        "historicalSha256": "ca292e948db8e3deb7e95ff924bd1fd3ad7524316c7f1afaec38b75f7a309776",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "62710794b6ad0e0fd1f5f2e656e7cb19bdb78ad3",
+        "headBytes": 184962,
+        "headSha256": "ca292e948db8e3deb7e95ff924bd1fd3ad7524316c7f1afaec38b75f7a309776",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/BalloonCore/Transition.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "ad97fe6bfc77ab95a612bfc3539db4124ab779de",
+        "historicalBytes": 3498,
+        "historicalSha256": "cc4510f019c6563c96c90e4a33cd20b93580c00821ead1b1da1b805acbe6d9bb",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "ad97fe6bfc77ab95a612bfc3539db4124ab779de",
+        "headBytes": 3498,
+        "headSha256": "cc4510f019c6563c96c90e4a33cd20b93580c00821ead1b1da1b805acbe6d9bb",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/BalloonCore/UnifiedRows.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "36210beb5ec03f1db2aa8694012a2dc0e75b3660",
+        "historicalBytes": 4069,
+        "historicalSha256": "9eefa5798dc0c2f0e46407f3ae437a3dceb1afaedbb5318c861cb3770e46ed4d",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "36210beb5ec03f1db2aa8694012a2dc0e75b3660",
+        "headBytes": 4069,
+        "headSha256": "9eefa5798dc0c2f0e46407f3ae437a3dceb1afaedbb5318c861cb3770e46ed4d",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/BalloonCore/WindowFrameInterpolation.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "7e573db008f360257e12d60c8ceee79e7705080b",
+        "historicalBytes": 9090,
+        "historicalSha256": "6e4b4dd49edde22845d1940b53ebecfaceb0305cc0e6f85df071708a470080a7",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "59d4d2442098b94e83ac8735aa47fee6058753d7",
+        "headBytes": 9244,
+        "headSha256": "b507434da1e4d6300a34ee768a316078d68150c455905f656b4a372bacfc229d",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": false
+      },
+      {
+        "path": "Sources/BalloonCore/WorldCommand.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "32fc6b4429e8acee56f6c2280a64306bae5578da",
+        "historicalBytes": 14464,
+        "historicalSha256": "0e4ea6d593311f501b068cd40508cf946312783e74e227e477928f798c4008f0",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "a444b76b4f65f368d0fcfc7555368135f19a3109",
+        "headBytes": 15660,
+        "headSha256": "69121d0852e4cb6969f444c7311cec9b0af6913fc7fba3e91789eac510801670",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": false
+      },
+      {
+        "path": "Sources/BalloonCore/WorldSnapshot.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "97d5c88867961fb5595e1d90386889b6d3b34d93",
+        "historicalBytes": 15179,
+        "historicalSha256": "447a33cf8f41b2fe987a2deafdd85876e40269cbee00e5c1d3c2236a5032566d",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "5ac5edda011af023cd0f411a176ac4c8996c7aeb",
+        "headBytes": 17059,
+        "headSha256": "eb0478b256a282e8d4da223420c4a8f50ba8ea6ed6f6127650e8cd3aea19e1d3",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": false
+      },
+      {
+        "path": "Sources/BalloonMeshKit/KeyframeGenerator.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "70281c99cdd5eed9be7cfa398aa93f19e5e53407",
+        "historicalBytes": 26951,
+        "historicalSha256": "9b8aae43543dc39f8090ddf918ebb5af9454fbca4e2f6f28d04d33afcf8f0eed",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "70281c99cdd5eed9be7cfa398aa93f19e5e53407",
+        "headBytes": 26951,
+        "headSha256": "9b8aae43543dc39f8090ddf918ebb5af9454fbca4e2f6f28d04d33afcf8f0eed",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/BalloonMeshKit/MeshPipeline.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "91b590cade00b1de1f3cacaa2f80e6317dd0e23d",
+        "historicalBytes": 2064,
+        "historicalSha256": "5bc7e3fc96e7c2c10309c727bc6d99c86a2a1f1a89d4375a93e94decef13a135",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "91b590cade00b1de1f3cacaa2f80e6317dd0e23d",
+        "headBytes": 2064,
+        "headSha256": "5bc7e3fc96e7c2c10309c727bc6d99c86a2a1f1a89d4375a93e94decef13a135",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/BalloonMeshKit/MeshTypes.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "bc9628893ead7e87379a89f2cdb0ab40757a5976",
+        "historicalBytes": 3124,
+        "historicalSha256": "a94ac1f6b12a5cd6648915212aa381e2a1a699723b146afe6b073336675776f9",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "bc9628893ead7e87379a89f2cdb0ab40757a5976",
+        "headBytes": 3124,
+        "headSha256": "a94ac1f6b12a5cd6648915212aa381e2a1a699723b146afe6b073336675776f9",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/BalloonMeshKit/NozzleSynthesis.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "527bcab7a649f80a6a6d620a8b4848698945d72d",
+        "historicalBytes": 5973,
+        "historicalSha256": "ae2f8293da2780b2bb9df3915f90275648abc1a98e26f1aee15a52211d7616ff",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "527bcab7a649f80a6a6d620a8b4848698945d72d",
+        "headBytes": 5973,
+        "headSha256": "ae2f8293da2780b2bb9df3915f90275648abc1a98e26f1aee15a52211d7616ff",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/BalloonMeshKit/Partitioner.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "fe1ed6e4076e6102a2834139444a69384a4802ba",
+        "historicalBytes": 29317,
+        "historicalSha256": "39e25243e732f8197462f6325337e144966893b8df6f63812994de18fc46be12",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "fe1ed6e4076e6102a2834139444a69384a4802ba",
+        "headBytes": 29317,
+        "headSha256": "39e25243e732f8197462f6325337e144966893b8df6f63812994de18fc46be12",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/BalloonMeshKit/Resampler.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "105ab8596e5396846e2f5e6c599cd6a02c084b44",
+        "historicalBytes": 5327,
+        "historicalSha256": "98358efabf46c6d573e3871d070fd4051238bde3ace43f02209eb0042bad1c1f",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "105ab8596e5396846e2f5e6c599cd6a02c084b44",
+        "headBytes": 5327,
+        "headSha256": "98358efabf46c6d573e3871d070fd4051238bde3ace43f02209eb0042bad1c1f",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/BalloonMeshKit/Triangulator.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "d3f6966f17eaa427a8e307d8dd0772427ac3663d",
+        "historicalBytes": 11851,
+        "historicalSha256": "06ff53debbfec6dd688f01c50a896ab503f98159efe0ee93892990edfe591103",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "d3f6966f17eaa427a8e307d8dd0772427ac3663d",
+        "headBytes": 11851,
+        "headSha256": "06ff53debbfec6dd688f01c50a896ab503f98159efe0ee93892990edfe591103",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/balloonc/KnotReport.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "f7e7adc088939dd949a1f1b8dd39716362886c28",
+        "historicalBytes": 22805,
+        "historicalSha256": "3dba1c84c947666936d2d0d5258bc63a920997cc122185aaa5abf5c3e1448c30",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "f7e7adc088939dd949a1f1b8dd39716362886c28",
+        "headBytes": 22805,
+        "headSha256": "3dba1c84c947666936d2d0d5258bc63a920997cc122185aaa5abf5c3e1448c30",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/balloonc/Preview.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "e207404a359d1c247f08bbdb90f9f3c2a5d2c142",
+        "historicalBytes": 6973,
+        "historicalSha256": "6a29b4adcf76d13bfb2e6604b84357935e2613bf383251baef74081949a8699d",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "e207404a359d1c247f08bbdb90f9f3c2a5d2c142",
+        "headBytes": 6973,
+        "headSha256": "6a29b4adcf76d13bfb2e6604b84357935e2613bf383251baef74081949a8699d",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/balloonc/RuntimePreview.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "4676415b20478cedec48bb59ad2468cc32193b52",
+        "historicalBytes": 6773,
+        "historicalSha256": "b6792ecf8a6e176550eb9bc52003d47319b96dc92c3e626690894fced36930ce",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "4676415b20478cedec48bb59ad2468cc32193b52",
+        "headBytes": 6773,
+        "headSha256": "b6792ecf8a6e176550eb9bc52003d47319b96dc92c3e626690894fced36930ce",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": true
+      },
+      {
+        "path": "Sources/balloonc/SVGOutline.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "93fb7758fa009062c12664d2e17215e8745564be",
+        "historicalBytes": 12293,
+        "historicalSha256": "fd8cf5e14a718cbdc4ed13c1f01486463aef52ae6ade03a8b116c123c9d6d452",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": null,
+        "headBytes": null,
+        "headSha256": null,
+        "trackedAtHEAD": false,
+        "historicalAndHEADBytesEqual": false
+      },
+      {
+        "path": "Sources/balloonc/main.swift",
+        "role": "SwiftPM target source copied by historical builder; target compiles source directory",
+        "historicalRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
+        "historicalGitBlobSha1": "62a33c4911645eae9b91467c84808fbeb3d30a84",
+        "historicalBytes": 18677,
+        "historicalSha256": "74f4254f17687063c6e0e5a4005e389ec489e578320136a8d7f72c6e675e9d9e",
+        "headRevision": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
+        "headGitBlobSha1": "3e6e04bfc6a7d658ff74a60a6c0a7bf5c89c7087",
+        "headBytes": 18674,
+        "headSha256": "9a10edfecc279be8a5513da491a707cade518530954f7e38da361af4c7e7d28d",
+        "trackedAtHEAD": true,
+        "historicalAndHEADBytesEqual": false
+      }
+    ],
+    "historicalSourceCount": 43,
+    "currentHEADSourceCount": 45,
+    "currentHeadOnlyFiles": [
+      {
+        "path": "Sources/BalloonCore/ConnectionHitTest.swift",
+        "bytes": 1514,
+        "sha256": "08049a8c07f73cabbc5bd3bf2d7765c86c95015c9491559e0979716af2849496",
+        "headGitBlobSha1": "953b8bfdd59bcc16d99d0e8fa52424d7ba892d43",
+        "trackedAtHEAD": true,
+        "role": "Current HEAD SwiftPM source absent from historical RN3 builder source tree"
+      },
+      {
+        "path": "Sources/BalloonCore/WindowEdgeAnchor.swift",
+        "bytes": 2330,
+        "sha256": "016cb573a0885b070e91d5d12aeb2dc3bab4b1517e56168154ee748ef8be62fc",
+        "headGitBlobSha1": "5911ac6c6ceb000007c1b73ba2d9fbfaa1da0ccf",
+        "trackedAtHEAD": true,
+        "role": "Current HEAD SwiftPM source absent from historical RN3 builder source tree"
+      },
+      {
+        "path": "Sources/BalloonMeshKit/SVGOutline.swift",
+        "bytes": 21316,
+        "sha256": "8b002506e7a29203cf538914b432aec1987ffcf3089772e0a764f74c035c35bc",
+        "headGitBlobSha1": "8c18d76cdfcfa318361a5842cfec106f50053992",
+        "trackedAtHEAD": true,
+        "role": "Current HEAD SwiftPM source absent from historical RN3 builder source tree"
+      }
+    ],
+    "historicalOnlyFiles": [
+      {
+        "path": "Sources/balloonc/SVGOutline.swift",
+        "note": "Historical RN3 balloonc parser source; absent at audit HEAD after parser refactor into Sources/BalloonMeshKit/SVGOutline.swift"
+      }
+    ]
+  },
+  "temporaryBuilderPatches": [
+    {
+      "path": "Sources/balloonc/main.swift",
+      "purpose": "Decode neckSpacing, legacyThroatAreaTolerance, steinerSpacing, extraSteinerPoints overrides; route values into Partitioner, AreaTableBuilder and Triangulator",
+      "builderLines": "59-74"
+    },
+    {
+      "path": "Sources/BalloonMeshKit/Partitioner.swift",
+      "purpose": "Add optional neckSpacing and pass profile to outer-loop Resampler",
+      "builderLines": "86-92"
+    },
+    {
+      "path": "Sources/BalloonMeshKit/Resampler.swift",
+      "purpose": "Add piecewise spacing profile around nozzle anchor; replace curvature/anchor density weighting when supplied",
+      "builderLines": "93-118"
+    },
+    {
+      "path": "Sources/BalloonMeshKit/Triangulator.swift",
+      "purpose": "Add absolute Steiner spacing and explicit interior seed points",
+      "builderLines": "75-85"
+    }
+  ],
+  "frozenHistoricalArtifacts": [
+    {
+      "sourcePath": "data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/ssf_generator_rn3.py",
+      "frozenPath": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/ssf_generator_rn3.py",
+      "role": "v3 standard-to-deflated-max generator",
+      "bytes": 74494,
+      "sha256": "7e043bcfbc704b02d55d7181d1ab4ed75ae84911e13f0fa97101cc5f6062dc50",
+      "trackedAtFreeze": true,
+      "trackedAtHEAD": true,
+      "copyMatchesRecordedSHA256": true
+    },
+    {
+      "sourcePath": "data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/build_v3.py",
+      "frozenPath": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/build_v3.py",
+      "role": "historical build entrypoint and parameter tuning flow",
+      "bytes": 6862,
+      "sha256": "9b8369f7316bc64adb15ca3f65c82b9747e01b37284f8924b9aa4fddc2439dda",
+      "trackedAtFreeze": true,
+      "trackedAtHEAD": true,
+      "copyMatchesRecordedSHA256": true
+    },
+    {
+      "sourcePath": "data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/outlines_v3.py",
+      "frozenPath": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/outlines_v3.py",
+      "role": "round-v3 normal outline constructor",
+      "bytes": 20518,
+      "sha256": "08195dc0087387c586e7918ca9e5b45186108fc73d66581bc70b14956a6e870f",
+      "trackedAtFreeze": true,
+      "trackedAtHEAD": true,
+      "copyMatchesRecordedSHA256": true
+    },
+    {
+      "sourcePath": "data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/build_balloonc_rn3.py",
+      "frozenPath": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/build_balloonc_rn3.py",
+      "role": "patched balloonc builder description/source",
+      "bytes": 9518,
+      "sha256": "a57241e20c7d5051b52d5bcec876d9e00b536d2d0095e9c8b9d99d4be3a6caf9",
+      "trackedAtFreeze": true,
+      "trackedAtHEAD": true,
+      "copyMatchesRecordedSHA256": true
+    },
+    {
+      "sourcePath": "data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/ssf_certifier_rn3.py",
+      "frozenPath": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/ssf_certifier_rn3.py",
+      "role": "historical build import dependency; source only, not executed",
+      "bytes": 115632,
+      "sha256": "940aefb8ba0090cc6a80a9aaf03a2a9903c6be03b0748571a7adcc9020e5e473",
+      "trackedAtFreeze": true,
+      "trackedAtHEAD": true,
+      "copyMatchesRecordedSHA256": true
+    },
+    {
+      "sourcePath": "data/investigations/rehaul-2026-09/behavior-prototype/round-neck-2026-09-25/scripts/outlines.py",
+      "frozenPath": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-2026-09-25/scripts/outlines.py",
+      "role": "round body-profile dependency for outlines_v3",
+      "bytes": 6884,
+      "sha256": "5e8f79b281ba5ce9ba0caf12696230d10ecd8d1f93d462a8b51d69140a95b7bd",
+      "trackedAtFreeze": true,
+      "trackedAtHEAD": true,
+      "copyMatchesRecordedSHA256": true
+    },
+    {
+      "sourcePath": "data/investigations/rehaul-2026-09/behavior-prototype/candidate-tri-state-reference-ssf-2026-09-23/scripts/hole_bem.py",
+      "frozenPath": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/candidate-tri-state-reference-ssf-2026-09-23/scripts/hole_bem.py",
+      "role": "v3 Neumann hole-flow dependency",
+      "bytes": 13121,
+      "sha256": "135eea420bd439486fbd5099ca3bae863388a084c2f184c3b64ec58d125607bb",
+      "trackedAtFreeze": true,
+      "trackedAtHEAD": true,
+      "copyMatchesRecordedSHA256": true
+    },
+    {
+      "sourcePath": "data/investigations/rehaul-2026-09/behavior-prototype/candidate-tri-state-reference-ssf-2026-09-23/scripts/areatable_replica.py",
+      "frozenPath": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/candidate-tri-state-reference-ssf-2026-09-23/scripts/areatable_replica.py",
+      "role": "v3 area-table dependency",
+      "bytes": 2655,
+      "sha256": "d4c9de84c3216124f929a3ada66903e2095f42b9639f14ebb0b88c26b6765515",
+      "trackedAtFreeze": true,
+      "trackedAtHEAD": true,
+      "copyMatchesRecordedSHA256": true
+    },
+    {
+      "sourcePath": "data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/inputs/round-v3/round-ice-front.svg",
+      "frozenPath": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/inputs/round-v3/round-ice-front.svg",
+      "role": "raw round-v3 input outline",
+      "bytes": 83460,
+      "sha256": "2a48f1ca06f2221393ebf971b89568904662d46b7cf4a8e6a448fa4472b1734f",
+      "trackedAtFreeze": true,
+      "trackedAtHEAD": true,
+      "copyMatchesRecordedSHA256": true
+    },
+    {
+      "sourcePath": "data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/inputs/round-v3/overrides/round.json",
+      "frozenPath": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/inputs/round-v3/overrides/round.json",
+      "role": "raw balloonc override and vertex-spacing recipe",
+      "bytes": 5656,
+      "sha256": "ebc292f18f20fa52a0cda3dcb12c0dd32bd4c1c3ca6951cfa8f5165ddac5cffa",
+      "trackedAtFreeze": true,
+      "trackedAtHEAD": true,
+      "copyMatchesRecordedSHA256": true
+    },
+    {
+      "sourcePath": "data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/assets/round-v3/round.balloonmesh",
+      "frozenPath": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/assets/round-v3/round.balloonmesh",
+      "role": "historical generated round-v3 mesh; includes standard keyframe",
+      "bytes": 141446,
+      "sha256": "336cf9f75f31e39bd405a6d590fc61d50b1ba56ee1db0fe0185df7539f77a219",
+      "trackedAtFreeze": true,
+      "trackedAtHEAD": true,
+      "copyMatchesRecordedSHA256": true
+    },
+    {
+      "sourcePath": "data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/assets/round-v3/round.ssf.json",
+      "frozenPath": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/assets/round-v3/round.ssf.json",
+      "role": "paired historical generator sidecar and parameter recipe",
+      "bytes": 9494,
+      "sha256": "0a6897e1642301d555d7e8b5f61b6e458a63a01d37373cdd8a30a3f96aa0ebcd",
+      "trackedAtFreeze": true,
+      "trackedAtHEAD": true,
+      "copyMatchesRecordedSHA256": true
+    },
+    {
+      "sourcePath": "data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/README.md",
+      "frozenPath": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/README.md",
+      "role": "historical run instructions and result description",
+      "bytes": 27721,
+      "sha256": "503df742934e48d6bfb0e1e0ff6b4c1322d10991e051747328e48f0e4e7ad5f0",
+      "trackedAtFreeze": true,
+      "trackedAtHEAD": true,
+      "copyMatchesRecordedSHA256": true
+    }
+  ],
+  "standardSSFCurrentSource": [
+    {
+      "path": "scripts/ssf_standard/__init__.py",
+      "bytes": 313,
+      "sha256": "141beb8778ef72bd76dc5084d31045d0e3b798482a4eb62405c3aff100e86b03",
+      "headGitBlobSha1": "1d49a594657899ebd11b3aea368f7eb589bc2036",
+      "trackedAtHEAD": true,
+      "role": "Current pure-bytes wrapper/dependency; does not build standard mesh"
+    },
+    {
+      "path": "scripts/ssf_standard/api.py",
+      "bytes": 9623,
+      "sha256": "86e35324f964ca0dc35eb776440dbf9133977daa1e6563523f3597363ac3dbfd",
+      "headGitBlobSha1": "0893ec3a68da9a7f638e3984cd1fa3d84a8fb7b8",
+      "trackedAtHEAD": true,
+      "role": "Current pure-bytes wrapper/dependency; does not build standard mesh"
+    },
+    {
+      "path": "scripts/ssf_standard/recipe.py",
+      "bytes": 1185,
+      "sha256": "e7cf9dfd7e2bf0c02bdcebbc59bc18738d8624cc3a4c89b700a2ad19e79fe66d",
+      "headGitBlobSha1": "282f62ee616cda8bf9f4821cc3f9d66737bc23d0",
+      "trackedAtHEAD": true,
+      "role": "Current pure-bytes wrapper/dependency; does not build standard mesh"
+    },
+    {
+      "path": "scripts/ssf_standard/ssf_generator_rn3.py",
+      "bytes": 69281,
+      "sha256": "c17094fbb0f3fce10ce1d1bd614cbc250e6be20ccbe2371be79cd7dce9b1e3b4",
+      "headGitBlobSha1": "daf63195c3e5287171274210dde5482c84957e18",
+      "trackedAtHEAD": true,
+      "role": "Current pure-bytes wrapper/dependency; does not build standard mesh"
+    },
+    {
+      "path": "scripts/ssf_standard/hole_bem.py",
+      "bytes": 13121,
+      "sha256": "135eea420bd439486fbd5099ca3bae863388a084c2f184c3b64ec58d125607bb",
+      "headGitBlobSha1": "f2f077557ab08fd090ad5725fcdc8c25f1cd5762",
+      "trackedAtHEAD": true,
+      "role": "Current pure-bytes wrapper/dependency; does not build standard mesh"
+    },
+    {
+      "path": "scripts/ssf_standard/areatable_replica.py",
+      "bytes": 2655,
+      "sha256": "d4c9de84c3216124f929a3ada66903e2095f42b9639f14ebb0b88c26b6765515",
+      "headGitBlobSha1": "f099b9c4fb874bd9a5459b8db4e496c16bcb759c",
+      "trackedAtHEAD": true,
+      "role": "Current pure-bytes wrapper/dependency; does not build standard mesh"
+    },
+    {
+      "path": "scripts/ssf_standard/recipe.json",
+      "bytes": 1204,
+      "sha256": "0c2909804d2541c52c1387c71f9aec6270a91594f6d945887eaf29261eb4c6d2",
+      "headGitBlobSha1": "d898197e61ed4021a0b1ce1453eddfea4039836f",
+      "trackedAtHEAD": true,
+      "role": "Current pure-bytes wrapper/dependency; does not build standard mesh"
+    }
+  ],
+  "normalInput": {
+    "requestedName": "round.normal.balloonmesh (or standalone normal.json)",
+    "state": "not found in searched tracked/ignored repository paths",
+    "reason": "build_v3.compile_normal writes normal to a TemporaryDirectory; build() copies it to tmp/normal.json inside a second TemporaryDirectory, both removed on exit. No standalone round-v3 normal file is present in the persistent round-v3 directory or prior static-reference freeze."
+  },
+  "runtimeDependencies": {
+    "swift": "SwiftPM tools 5.10 syntax; platform macOS 14 per historical package",
+    "python": "Historical generator uses Python standard library and NumPy; hole path imports frozen hole_bem.py; area table path imports frozen areatable_replica.py",
+    "externalVersionLock": "No exact Swift compiler, Python, or NumPy version lock is present in this evidence set. No binary hash or temporary compiled balloonc artifact is frozen."
+  },
+  "semanticContractFindings": [
+    {
+      "finding": "The live compiler canonicalizes arbitrary outer input winding to CCW and holes to CW before flattening loops; raw SVG start vertex is not the output index origin.",
+      "evidence": [
+        "Sources/BalloonMeshKit/NozzleSynthesis.swift:35-36",
+        "Sources/BalloonMeshKit/Partitioner.swift:87-97"
+      ]
+    },
+    {
+      "finding": "Output loop metadata is contiguous in positions: outer starts at 0, holes follow by accumulated position counts. The compiler places nozzle anchor between outer IDs n-1 and 0, with lips [n-1,0], knot [n-2,1], corner/root endpoints [n-3,2], and nozzle throat vertexIDs in that ordered walk.",
+      "evidence": [
+        "Sources/BalloonMeshKit/Partitioner.swift:89-107"
+      ]
+    },
+    {
+      "finding": "The standard-SSF API structurally requires outer.start==0 and ordered loops covering all boundary IDs; one isNozzle throat; lip/knot pairs and nozzle vertices are distinct in-range IDs with pair membership; root is inferred from first and last vertexIDs of nozzle throat. It does not test outer winding or geometrically verify that metadata IDs lie on the intended lip, knot, or root landmarks.",
+      "evidence": [
+        "scripts/ssf_standard/api.py:85-98",
+        "scripts/ssf_standard/api.py:112-140"
+      ]
+    },
+    {
+      "finding": "Historical CylNeckMap treats the first and last vertexIDs of the nozzle throat as the root pair and walks the outer loop from them in opposite index directions; it derives frame coordinates from nozzle.axis and lip midpoint, and rejects selected geometric ordering/landmark failures. The compiler canonical CCW order and region ID order are therefore material for a new input.",
+      "evidence": [
+        "historical ssf_generator_rn3.py:231-240",
+        "historical ssf_generator_rn3.py:705-805"
+      ]
+    },
+    {
+      "finding": "Reference asset standard nozzle.lips pair is 3.9135mm apart, while knot pair is 11.6872mm and inferred nozzle-throat endpoint/root pair is 9.2121mm apart. Round design comments specify synthetic root width 13mm and an 11.7mm authored lip. Evidence supports the explanation that RN3 spacing resampling changes which mesh IDs are named lips: spacing profile sets h_knot=5.85/1.5=3.9mm around the lip-midpoint anchor; compiler metadata labels nearest resampled IDs n-1 and 0 as lips. It does not preserve original synthetic landmarks as exact vertices. This is an explanation from source plus stored coordinates, not a fresh compilation.",
+      "evidence": [
+        "historical outlines_v3.py:290-315",
+        "historical outlines_v3.py:339-351",
+        "historical outlines_v3.py:384-390",
+        "historical build_balloonc_rn3.py:93-112",
+        "Sources/BalloonMeshKit/Resampler.swift:42-48,79-107",
+        "Sources/BalloonMeshKit/Partitioner.swift:101-107",
+        "frozen round.balloonmesh nozzle metadata and keyframes.standard indices [163,164,165,0,1,2]"
+      ]
+    }
+  ],
+  "limitations": [
+    "The frozen normal balloonmesh/normal.json is absent. The generator input was temporary and deleted by historical build. The final round asset plus sidecar establish the historical output pair and declared source/recipe but do not reconstruct or byte-bind the original normal input.",
+    "Frozen payload includes historical Python scripts, round SVG/override, final mesh/sidecar, and referenced area/BEM modules, but not the Swift source tree or compiled balloonc binary. Swift sources were identified from the historical branch commit and hashed in historicalSwiftTargets.",
+    "Wrapper structural acceptance is not semantic mesh certification. Existing checks do not establish arbitrary neck insertion, correct landmark labeling, topology quality, or certification."
+  ]
+}
