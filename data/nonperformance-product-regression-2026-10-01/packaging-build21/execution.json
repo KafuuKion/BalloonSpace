@@ -1,0 +1,21 @@
+{
+  "status": "functional-candidate-packaged-and-structurally-verified",
+  "started_at": "2026-10-01T09:51:25.748236+00:00",
+  "head": "bd697cd6e82955691eb3ef37a1081abbb524dfe2",
+  "runner_sha256": "911b200b04d040b91a3b99d2f207643667ec80e1a9ad5a5ba16dbad8a2ac5c35",
+  "build_jobs": 4,
+  "performance_tasks": false,
+  "app_started": false,
+  "deflated_render_evidence": "data/investigations/deflated-opacity-2026-10-01",
+  "full_regression_rerun": false,
+  "build_exit_code": 0,
+  "build_wall_seconds": 101.8095558329951,
+  "build_log_sha256": "90868a298e858a2e4edf64321568acb3bc3153af723fa1afec68ac9152d2453a",
+  "verification_exit_code": 0,
+  "checks_passed": 16,
+  "app_executable_sha256": "d066e7fa480f06bbc2ac0014a3f4d7e0c54341ffd0092aa46c82327e8240304c",
+  "formal_release": false,
+  "native_full_product_acceptance": false,
+  "finished_at": "2026-10-01T09:53:07.987646+00:00",
+  "inputs_unchanged": true
+}
