@@ -1,4 +1,4 @@
-2026-10-01当前检查点：SVG产品草稿界面已接入设置气球页。原生文件选择、预览、有效气嘴/颈区保存、列表校验及恢复已实现；统一4路Release编译、9路50项检查通过，55条中英日生产查询全部通过，输入无漂移。隔离真实界面已确认保存重开、孔洞、三语言、未完成选区禁用保存和损坏来源保留；实测发现的提示结束关窗时序与附属文件面板导致孤立编辑问题已修正并复测。5个拥有的子进程均exit0，桌面工具末次观察重新启动的夹具也已正常退出并核对无残留。主App设置入口及多窗口Dock观感待体验，不生成/认证/新增自定义气球。当前打包目标2.1.0build22，尚未执行；build21继续保留。完整SVG导入及2.0/2.1正式发布仍未完成，外部性能/Notes、EDR实屏与菜单栏仍按既有分工或暂停执行。详细记录见docs/handoff/svg-product-draft-ui-2026-10-01.md及data/svg-import-preview-2026-10-01/product-ui-native-preparation/native-review-final.json。
+2026-10-01当前检查点：SVG产品草稿界面已接入设置气球页。原生文件选择、预览、有效气嘴/颈区保存、列表校验及恢复已实现；统一4路Release编译、9路50项检查通过，55条中英日生产查询全部通过，输入无漂移。隔离真实界面已确认保存重开、孔洞、三语言、未完成选区禁用保存和损坏来源保留；实测发现的提示结束关窗时序与附属文件面板导致孤立编辑问题已修正并复测。5个拥有的子进程均exit0，桌面工具末次观察重新启动的夹具也已正常退出并核对无残留。主App设置入口及多窗口Dock观感待体验，不生成/认证/新增自定义气球。2.1.0build22已由7ed2f5e构建，4路Release成功且16项包装检查通过，build21完整保留；主App未启动。完整SVG导入及2.0/2.1正式发布仍未完成，外部性能/Notes、EDR实屏与菜单栏仍按既有分工或暂停执行。详细记录见docs/handoff/svg-product-draft-ui-2026-10-01.md及data/svg-import-preview-2026-10-01/product-ui-native-preparation/native-review-final.json。
 
 2026-10-01当前检查点：deflated中心透明度渲染修正已实施，复用既有放气态高光stretch曲线，低拉伸中心向现有边缘遮盖力恢复，保留用户alpha及lambda>=3原中心效果。原shader3个新增方法按预期失败；新shader串行Metal14/14、9路独立功能28/28、冻结七形状出图1/1通过，共43项，0失败/跳过，39帧标准态或不受影响材质的透明PNG与原实现逐字节一致。所有7张冻结放气图已目检，孔洞保留。仅改BalloonRenderer.swift，不改物理或Notes；真实App观感尚待用户体验。2.1.0build21已由bd697cd构建，4路Release成功，16项包装检查通过，旧build20完整保留；App未启动。详情见data/investigations/deflated-opacity-2026-10-01/implementation/results.md。原测试记录器缺串行XML的错误已从完整日志恢复，不重跑成功执行；未启动主App/性能测试，EDR实屏和菜单栏继续暂停。
 
@@ -14,7 +14,7 @@
 
 日期：2026-10-01。本页与task-queue-2026-10-01.md是当前状态；较早过程已保留在__deprecated/handoff-checkpoints-2026-10-01/root-startup-before-build18.md，不从旧进行中段落恢复已暂停任务。接续先读取CLAUDE.md、PROJECT_STATUS.md顶部和实际git状态。
 
-本轮功能基线为5621d86，最新App revision为bd697cd，已构建2.1.0build21，16项包装检查通过；旧build17/18/19/20保留。独立组件及图案选择控件进度以顶部和实际git为准。build18源码已完成4路Release编译及功能回归，466通过、1单屏跳过、0失败，164个必需方法全部通过，302份输入无漂移；build18包装成功；最后仅补齐重连英日文并递增build19，中英日生产查询实际运行通过，精确差异及功能证明桥接见packaging-build19/functional-evidence-bridge.json。build19包装已完成，未启动App；窗口端重连主观体验仍待回；用户已反馈EDR不再变暗，但高光未达到目标，进一步工作暂停。包装结果见data/nonperformance-product-regression-2026-10-01/packaging-build19/execution.json为准，存在脚本不代表执行成功。正式2.0与2.1均未发布。
+本轮功能基线为5621d86，最新App revision为7ed2f5e，已构建2.1.0build22，16项包装检查通过；旧build17/18/19/20/21保留。独立组件及图案选择控件进度以顶部和实际git为准。build18源码已完成4路Release编译及功能回归，466通过、1单屏跳过、0失败，164个必需方法全部通过，302份输入无漂移；build18包装成功；最后仅补齐重连英日文并递增build19，中英日生产查询实际运行通过，精确差异及功能证明桥接见packaging-build19/functional-evidence-bridge.json。build19包装已完成，未启动App；窗口端重连主观体验仍待回；用户已反馈EDR不再变暗，但高光未达到目标，进一步工作暂停。包装结果见data/nonperformance-product-regression-2026-10-01/packaging-build19/execution.json为准，存在脚本不代表执行成功。正式2.0与2.1均未发布。
 
 窗口端右键「重新连接到最上层窗口」已接入原子后端及真实场景身份队列，保留同ID/源/材料，只清该绳缓存并记录势能差。未知ID、无效新目标、旧窗口同帧关闭和场景改变不会删掉原绳。16项新增后端/界面方法及重连队列方法均通过。InputRouter中段拖动接口只有准备，未注入生产，没有实体珠链牵引、两端运动、张力或窗口绕角承诺。外部性能源码接回须按data/rope-nonperformance-followup-2026-10-01/backend-only-independent.diff合并，不能整文件覆盖World.swift。
 

@@ -1,0 +1,5 @@
+{
+  "matching_project_processes": [],
+  "test_helpers_left_running": false,
+  "purpose": "read only project process completion check; unrelated processes not retained"
+}

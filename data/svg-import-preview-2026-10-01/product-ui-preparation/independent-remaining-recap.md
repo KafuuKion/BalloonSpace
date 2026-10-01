@@ -1,3 +1,5 @@
+最新覆盖：SVG库/向导的隔离真实界面检查已完成并修正两项关闭问题，最终50项检查通过；2.1.0build22已包装并过16项检查，主App入口及真实产品体验仍待用户。前文「完整原生GUI尚未执行」是准备阶段状态，不用于恢复旧任务。
+
 # 独立剩余工作复核
 
 日期：2026-10-01。对照`PROJECT_STATUS.md`、`docs/handoff/task-queue-2026-10-01.md`、`docs/handoff/expanded-backlog-decisions-2026-10-01.md`与`docs/handoff/nonphysics-remaining-2026-10-01.md`复核，并纳入本轮最新执行结果。

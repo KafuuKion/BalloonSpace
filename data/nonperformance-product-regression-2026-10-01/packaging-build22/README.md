@@ -1,0 +1,9 @@
+# 2.1.0build22候选包
+
+来源提交7ed2f5ea48576882919da803c0829e79c6d17e42。4路Release构建成功，耗时114.95秒，16项包装检查通过，来源输入与HEAD在构建期间均未变化。执行文件SHA-256为b898527ae70a8b2d70276f09c7d8065d37c6517d2e0acca65f1a97ea1e99d790。build21已逐文件核对并保留为build/BalloonSpace-2.1.0-build21.app。
+
+本包包含设置气球配置页中的自定义形状草稿入口、独立草稿列表和向导，以及之前build21的放气状态透明度修正。SVG功能只保存和恢复草稿，不生成/认证/新增自定义气球。50项SVG检查、55条三语言查询和隔离原生界面证据见functional-evidence-bridge.json；主App尚未启动，完整产品体验仍未验收，正式发布仍等待外部性能候选。
+
+第一次预检在移动App或编译之前发现Sources/.DS_Store口径差异。原始错误保留在preflight-first.json，修正只排除Finder目录元数据，不减少实际源码、测试或资源校验。实际运行的脚本SHA记录于execution.json；本目录脚本最终版本稍后随证据提交，不影响已打包生产来源7ed2f5e。
+
+实际结果见execution.json、verification.json、source-hashes-before/after.json和preserved-build21.json；不可重复运行已完成的包装步骤。性能与Notes未改动或重跑。

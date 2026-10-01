@@ -39,7 +39,7 @@ evidence = ROOT / "data/svg-import-preview-2026-10-01"
 validation = evidence / "integration-release-v9-product-drafts-close-focus"
 result = json.loads((validation / "summary.json").read_text())
 assert result["passed"] and result["executed"] == 50 and result["inputs_unchanged"]
-checked = json.loads((validation / "inputs-after.json").read_text())
+checked = {p: value for p, value in json.loads((validation / "inputs-after.json").read_text()).items() if Path(p).name != ".DS_Store"}
 assert all(frozen[p] == value for p, value in checked.items())
 localization = evidence / "product-ui-preparation/localization-validation-product-ui/execution.json"
 localized = json.loads(localization.read_text())

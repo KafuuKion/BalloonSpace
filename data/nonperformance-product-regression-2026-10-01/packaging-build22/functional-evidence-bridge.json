@@ -1,0 +1,117 @@
+{
+  "svg_checks": 50,
+  "svg_validation": "data/svg-import-preview-2026-10-01/integration-release-v9-product-drafts-close-focus",
+  "localization": "data/svg-import-preview-2026-10-01/product-ui-preparation/localization-validation-product-ui/execution.json",
+  "native_review": {
+    "accepted_component_scope": true,
+    "owned_processes_exited": true,
+    "validation": "integration-release-v9-product-drafts-close-focus",
+    "inputs_unchanged_since_50_passed_checks": true,
+    "owned_subprocesses": [
+      {
+        "bundle_id": "dev.kion.balloonspace.svg-draft-ui-fixture",
+        "app_path": "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/product-ui-native-preparation/build-v3/CustomShapeDraftFixture.app",
+        "pid": 26431,
+        "started_at": "2026-10-01T10:29:23.224219+00:00",
+        "finished_at": "2026-10-01T10:32:56.490553+00:00",
+        "exit_code": 0,
+        "timed_out": false,
+        "runner_timeout_seconds": 305,
+        "automatic_app_timeout_seconds": 300,
+        "event_log": "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/product-ui-native-preparation/runs/20261001T102923.223334Z-6f99abf1/native-events.jsonl",
+        "run_directory": "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/product-ui-native-preparation/runs/20261001T102923.223334Z-6f99abf1"
+      },
+      {
+        "bundle_id": "dev.kion.balloonspace.svg-draft-ui-fixture",
+        "app_path": "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/product-ui-native-preparation/build-v4/CustomShapeDraftFixture.app",
+        "pid": 38586,
+        "started_at": "2026-10-01T10:35:33.124492+00:00",
+        "finished_at": "2026-10-01T10:38:05.286019+00:00",
+        "exit_code": 0,
+        "timed_out": false,
+        "runner_timeout_seconds": 305,
+        "automatic_app_timeout_seconds": 300,
+        "event_log": "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/product-ui-native-preparation/runs/20261001T103533.123916Z-a7e7acb8/native-events.jsonl",
+        "run_directory": "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/product-ui-native-preparation/runs/20261001T103533.123916Z-a7e7acb8"
+      },
+      {
+        "bundle_id": "dev.kion.balloonspace.svg-draft-ui-fixture",
+        "app_path": "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/product-ui-native-preparation/build-v5/CustomShapeDraftFixture.app",
+        "pid": 45499,
+        "started_at": "2026-10-01T10:38:49.757686+00:00",
+        "finished_at": "2026-10-01T10:43:50.793702+00:00",
+        "exit_code": 0,
+        "timed_out": false,
+        "runner_timeout_seconds": 305,
+        "automatic_app_timeout_seconds": 300,
+        "event_log": "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/product-ui-native-preparation/runs/20261001T103849.756924Z-743ab703/native-events.jsonl",
+        "run_directory": "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/product-ui-native-preparation/runs/20261001T103849.756924Z-743ab703"
+      },
+      {
+        "bundle_id": "dev.kion.balloonspace.svg-draft-ui-fixture",
+        "app_path": "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/product-ui-native-preparation/build-v6/CustomShapeDraftFixture.app",
+        "pid": 63148,
+        "started_at": "2026-10-01T10:47:40.778594+00:00",
+        "finished_at": "2026-10-01T10:50:07.866522+00:00",
+        "exit_code": 0,
+        "timed_out": false,
+        "runner_timeout_seconds": 305,
+        "automatic_app_timeout_seconds": 300,
+        "event_log": "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/product-ui-native-preparation/runs/20261001T104740.778190Z-1a9fb94a/native-events.jsonl",
+        "run_directory": "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/product-ui-native-preparation/runs/20261001T104740.778190Z-1a9fb94a"
+      },
+      {
+        "bundle_id": "dev.kion.balloonspace.svg-draft-ui-fixture",
+        "app_path": "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/product-ui-native-preparation/build-v7/CustomShapeDraftFixture.app",
+        "pid": 72089,
+        "started_at": "2026-10-01T10:52:15.080925+00:00",
+        "finished_at": "2026-10-01T10:53:08.504422+00:00",
+        "exit_code": 0,
+        "timed_out": false,
+        "runner_timeout_seconds": 305,
+        "automatic_app_timeout_seconds": 300,
+        "event_log": "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/product-ui-native-preparation/runs/20261001T105215.080318Z-7d82c074/native-events.jsonl",
+        "run_directory": "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/product-ui-native-preparation/runs/20261001T105215.080318Z-7d82c074"
+      }
+    ],
+    "cua_relaunch": {
+      "pid": 73625,
+      "event_log": "data/svg-import-preview-2026-10-01/product-ui-native-preparation/runs/standalone-D36FE94A-4AE0-4974-9145-79FCD9E28CB9/native-events.jsonl",
+      "termination_observed": true,
+      "exit_code": "unavailable; launched by desktop tool, not runner child",
+      "cause": "final getAXState after closing last window relaunched fixture; stop file caused normal termination; subsequent process query showed none"
+    },
+    "observed_pass": [
+      "native SVG file selection",
+      "automatic draft save and refresh",
+      "saved source and options restored after reopening",
+      "unreadable source remains visible with edit disabled",
+      "Chinese, English and Japanese refresh preserves unsaved name and mode",
+      "unfinished neck selection disables save",
+      "compound single-path SVG has visible open hole",
+      "cancel dirty-editor close preserves input",
+      "discard dirty-editor close completes in one action after sheet teardown",
+      "two dirty editors each prompt before library close; cancelling later prompt retains editable documents",
+      "attached file panel rejects library close and raises responsible editor",
+      "cancel file panel leaves editor controls enabled",
+      "empty editor and library then close normally"
+    ],
+    "resolved_failures": [
+      "NSAlert callback closing before sheet teardown",
+      "library closing while another editor has NSOpenPanel attached"
+    ],
+    "not_verified": [
+      "main App settings button experience",
+      "main App Dock activation policy with all real product windows",
+      "all multi-editor combinations",
+      "full custom asset generation, certification, physics registration or persistence",
+      "physics/performance",
+      "cross-window backdrop blur"
+    ],
+    "screen_capture_scope": "only own fixture observation; no Finder or other user app selected",
+    "user_settings_world_main_app_touched": false
+  },
+  "deflated_renderer_unchanged_since_passed_43_checks": true,
+  "full_regression_rerun": false,
+  "full_product_acceptance": false
+}
