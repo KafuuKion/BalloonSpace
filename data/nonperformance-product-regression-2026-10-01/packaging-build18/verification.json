@@ -1,0 +1,214 @@
+{
+  "schema_version": 1,
+  "checked_at_utc": "2026-10-01T05:00:59.061765+00:00",
+  "app_path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app",
+  "expected": {
+    "version": "2.1.0",
+    "build": "18",
+    "revision": "28b1d2b"
+  },
+  "checks": [
+    {
+      "name": "app_bundle_exists",
+      "passed": true,
+      "expected": true,
+      "actual": true,
+      "path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app"
+    },
+    {
+      "name": "plist_version",
+      "passed": true,
+      "expected": "2.1.0",
+      "actual": "2.1.0",
+      "path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app/Contents/Info.plist",
+      "error": null
+    },
+    {
+      "name": "plist_build",
+      "passed": true,
+      "expected": "18",
+      "actual": "18",
+      "path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app/Contents/Info.plist",
+      "error": null
+    },
+    {
+      "name": "buildinfo_revision",
+      "passed": true,
+      "expected": "28b1d2b",
+      "actual": "28b1d2b",
+      "path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app/Contents/Resources/BuildInfo.txt",
+      "error": null
+    },
+    {
+      "name": "buildinfo_configuration",
+      "passed": true,
+      "expected": "release",
+      "actual": "release",
+      "path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app/Contents/Resources/BuildInfo.txt",
+      "error": null
+    },
+    {
+      "name": "executable_BalloonSpace",
+      "passed": true,
+      "expected": {
+        "exists": true,
+        "executable": true,
+        "sha256": "recorded"
+      },
+      "actual": {
+        "exists": true,
+        "executable": true,
+        "sha256": "f13594ba548f17f9c7d42574c97ed93cb5622fc86b82c3ad7e574789b1afd42e"
+      },
+      "path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app/Contents/MacOS/BalloonSpace"
+    },
+    {
+      "name": "executable_balloonctl",
+      "passed": true,
+      "expected": {
+        "exists": true,
+        "executable": true,
+        "sha256": "recorded"
+      },
+      "actual": {
+        "exists": true,
+        "executable": true,
+        "sha256": "ef9a2fb3e4910c4fa2e12ae266bfb60f92bbcd57e15e4faa7bb0392b4e942635"
+      },
+      "path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app/Contents/MacOS/balloonctl"
+    },
+    {
+      "name": "mesh_bunny.balloonmesh",
+      "passed": true,
+      "expected": {
+        "source_sha256": "6b610b25b82824a54ebf080e9164605fd53aadec29c246c37c73276fef2fe174",
+        "bundle_matches_source": true
+      },
+      "actual": {
+        "bundle_sha256": "6b610b25b82824a54ebf080e9164605fd53aadec29c246c37c73276fef2fe174",
+        "source_sha256": "6b610b25b82824a54ebf080e9164605fd53aadec29c246c37c73276fef2fe174",
+        "bundle_matches_source": true
+      },
+      "bundle_path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app/Contents/Resources/meshes/bunny.balloonmesh",
+      "source_path": "~/Documents/Dev/BalloonSpace/Resources/meshes/bunny.balloonmesh"
+    },
+    {
+      "name": "mesh_donut.balloonmesh",
+      "passed": true,
+      "expected": {
+        "source_sha256": "a018c2b793182ed4f4d4e075c449ed285e71f4e299a2724f16732d45e0530c01",
+        "bundle_matches_source": true
+      },
+      "actual": {
+        "bundle_sha256": "a018c2b793182ed4f4d4e075c449ed285e71f4e299a2724f16732d45e0530c01",
+        "source_sha256": "a018c2b793182ed4f4d4e075c449ed285e71f4e299a2724f16732d45e0530c01",
+        "bundle_matches_source": true
+      },
+      "bundle_path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app/Contents/Resources/meshes/donut.balloonmesh",
+      "source_path": "~/Documents/Dev/BalloonSpace/Resources/meshes/donut.balloonmesh"
+    },
+    {
+      "name": "mesh_heart.balloonmesh",
+      "passed": true,
+      "expected": {
+        "source_sha256": "991b1d1f78a120c6bf0ae6a438397764ab939d1ccac3fd2619f986e4a09e7248",
+        "bundle_matches_source": true
+      },
+      "actual": {
+        "bundle_sha256": "991b1d1f78a120c6bf0ae6a438397764ab939d1ccac3fd2619f986e4a09e7248",
+        "source_sha256": "991b1d1f78a120c6bf0ae6a438397764ab939d1ccac3fd2619f986e4a09e7248",
+        "bundle_matches_source": true
+      },
+      "bundle_path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app/Contents/Resources/meshes/heart.balloonmesh",
+      "source_path": "~/Documents/Dev/BalloonSpace/Resources/meshes/heart.balloonmesh"
+    },
+    {
+      "name": "mesh_notes.balloonmesh",
+      "passed": true,
+      "expected": {
+        "source_sha256": "923486ef74ee19a034bd1da9e8f804acd0bf2ea3cb0dafea09914af3eb591bdd",
+        "bundle_matches_source": true
+      },
+      "actual": {
+        "bundle_sha256": "923486ef74ee19a034bd1da9e8f804acd0bf2ea3cb0dafea09914af3eb591bdd",
+        "source_sha256": "923486ef74ee19a034bd1da9e8f804acd0bf2ea3cb0dafea09914af3eb591bdd",
+        "bundle_matches_source": true
+      },
+      "bundle_path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app/Contents/Resources/meshes/notes.balloonmesh",
+      "source_path": "~/Documents/Dev/BalloonSpace/Resources/meshes/notes.balloonmesh"
+    },
+    {
+      "name": "mesh_rabbit-cookie.balloonmesh",
+      "passed": true,
+      "expected": {
+        "source_sha256": "69a16089190dbd9d1ff247557518f877fbd4a6310b3beb8f2793c4b393bca71f",
+        "bundle_matches_source": true
+      },
+      "actual": {
+        "bundle_sha256": "69a16089190dbd9d1ff247557518f877fbd4a6310b3beb8f2793c4b393bca71f",
+        "source_sha256": "69a16089190dbd9d1ff247557518f877fbd4a6310b3beb8f2793c4b393bca71f",
+        "bundle_matches_source": true
+      },
+      "bundle_path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app/Contents/Resources/meshes/rabbit-cookie.balloonmesh",
+      "source_path": "~/Documents/Dev/BalloonSpace/Resources/meshes/rabbit-cookie.balloonmesh"
+    },
+    {
+      "name": "mesh_round.balloonmesh",
+      "passed": true,
+      "expected": {
+        "source_sha256": "49aa6439efe95dc0a93e987a0a2c64f4a542c66d7d4720ae08aaab359ed68ebb",
+        "bundle_matches_source": true
+      },
+      "actual": {
+        "bundle_sha256": "49aa6439efe95dc0a93e987a0a2c64f4a542c66d7d4720ae08aaab359ed68ebb",
+        "source_sha256": "49aa6439efe95dc0a93e987a0a2c64f4a542c66d7d4720ae08aaab359ed68ebb",
+        "bundle_matches_source": true
+      },
+      "bundle_path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app/Contents/Resources/meshes/round.balloonmesh",
+      "source_path": "~/Documents/Dev/BalloonSpace/Resources/meshes/round.balloonmesh"
+    },
+    {
+      "name": "mesh_treble.balloonmesh",
+      "passed": true,
+      "expected": {
+        "source_sha256": "7fed84648337c3bcfba1d922172eec6490905d71b70cd936d68f0c3f238f338b",
+        "bundle_matches_source": true
+      },
+      "actual": {
+        "bundle_sha256": "7fed84648337c3bcfba1d922172eec6490905d71b70cd936d68f0c3f238f338b",
+        "source_sha256": "7fed84648337c3bcfba1d922172eec6490905d71b70cd936d68f0c3f238f338b",
+        "bundle_matches_source": true
+      },
+      "bundle_path": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app/Contents/Resources/meshes/treble.balloonmesh",
+      "source_path": "~/Documents/Dev/BalloonSpace/Resources/meshes/treble.balloonmesh"
+    },
+    {
+      "name": "codesign_verify",
+      "passed": true,
+      "expected": "codesign --verify --deep --strict succeeds",
+      "actual": {
+        "available": true,
+        "returncode": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "signature_display": {
+        "available": true,
+        "returncode": 0,
+        "stdout": "",
+        "stderr": "Executable=~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app/Contents/MacOS/BalloonSpace\nIdentifier=dev.kion.balloonspace\nFormat=app bundle with Mach-O thin (arm64)\nCodeDirectory v=20400 size=22638 flags=0x2(adhoc) hashes=701+3 location=embedded\nVersionPlatform=1\nVersionMin=917504\nVersionSDK=1705216\nHash type=sha256 size=32\nCandidateCDHash sha256=31e994f726be37d8d9d887c24b588cfb43085e3d\nCandidateCDHashFull sha256=31e994f726be37d8d9d887c24b588cfb43085e3de49b9e309a860de208c7b0df\nHash choices=sha256\nCMSDigest=31e994f726be37d8d9d887c24b588cfb43085e3de49b9e309a860de208c7b0df\nCMSDigestType=2\nExecutable Segment base=0\nExecutable Segment limit=4833280\nExecutable Segment flags=0x1\nPage size=16384\nCDHash=31e994f726be37d8d9d887c24b588cfb43085e3d\nSignature=adhoc\nInfo.plist entries=11\nTeamIdentifier=not set\nSealed Resources version=2 rules=13 files=12\nInternal requirements count=1 size=64"
+      }
+    },
+    {
+      "name": "codesign_display",
+      "passed": true,
+      "expected": "codesign -dv --verbose=4 returns signature details",
+      "actual": {
+        "returncode": 0,
+        "stdout": "",
+        "stderr": "Executable=~/Documents/Dev/BalloonSpace/build/BalloonSpace-2.1.0.app/Contents/MacOS/BalloonSpace\nIdentifier=dev.kion.balloonspace\nFormat=app bundle with Mach-O thin (arm64)\nCodeDirectory v=20400 size=22638 flags=0x2(adhoc) hashes=701+3 location=embedded\nVersionPlatform=1\nVersionMin=917504\nVersionSDK=1705216\nHash type=sha256 size=32\nCandidateCDHash sha256=31e994f726be37d8d9d887c24b588cfb43085e3d\nCandidateCDHashFull sha256=31e994f726be37d8d9d887c24b588cfb43085e3de49b9e309a860de208c7b0df\nHash choices=sha256\nCMSDigest=31e994f726be37d8d9d887c24b588cfb43085e3de49b9e309a860de208c7b0df\nCMSDigestType=2\nExecutable Segment base=0\nExecutable Segment limit=4833280\nExecutable Segment flags=0x1\nPage size=16384\nCDHash=31e994f726be37d8d9d887c24b588cfb43085e3d\nSignature=adhoc\nInfo.plist entries=11\nTeamIdentifier=not set\nSealed Resources version=2 rules=13 files=12\nInternal requirements count=1 size=64"
+      }
+    }
+  ],
+  "passed": true
+}

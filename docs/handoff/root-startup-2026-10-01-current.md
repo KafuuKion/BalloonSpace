@@ -2,7 +2,7 @@
 
 日期：2026-10-01。本页与task-queue-2026-10-01.md是当前状态；较早过程已保留在__deprecated/handoff-checkpoints-2026-10-01/root-startup-before-build18.md，不从旧进行中段落恢复已暂停任务。接续先读取CLAUDE.md、PROJECT_STATUS.md顶部和实际git状态。
 
-本轮功能基线为5621d86，已构建包2.1.0build17。build18源码已完成4路Release编译及功能回归，466通过、1单屏跳过、0失败，164个必需方法全部通过，302份输入无漂移；提交和包装结果以data/nonperformance-product-regression-2026-10-01/packaging-build18/execution.json为准，存在脚本不代表执行成功。正式2.0与2.1均未发布。
+本轮功能基线为5621d86，已构建包2.1.0build18。build18源码已完成4路Release编译及功能回归，466通过、1单屏跳过、0失败，164个必需方法全部通过，302份输入无漂移；build18包装成功；最后仅补齐重连英日文并递增build19，中英日生产查询实际运行通过，精确差异及功能证明桥接见packaging-build19/functional-evidence-bridge.json。当前包装结果以data/nonperformance-product-regression-2026-10-01/packaging-build19/execution.json为准，存在脚本不代表执行成功。正式2.0与2.1均未发布。
 
 窗口端右键「重新连接到最上层窗口」已接入原子后端及真实场景身份队列，保留同ID/源/材料，只清该绳缓存并记录势能差。未知ID、无效新目标、旧窗口同帧关闭和场景改变不会删掉原绳。16项新增后端/界面方法及重连队列方法均通过。InputRouter中段拖动接口只有准备，未注入生产，没有实体珠链牵引、两端运动、张力或窗口绕角承诺。外部性能源码接回须按data/rope-nonperformance-followup-2026-10-01/backend-only-independent.diff合并，不能整文件覆盖World.swift。
 

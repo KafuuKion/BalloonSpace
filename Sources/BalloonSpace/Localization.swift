@@ -32,6 +32,7 @@ enum Localization {
 
     static let english: [String: String] = [
         "连接到最上层窗口": "Connect to the Frontmost Window",
+        "重新连接到最上层窗口": "Reconnect to the Frontmost Window",
         "连接已选2只气球": "Connect the 2 Selected Balloons",
         "气球之间仅支持两两连接": "Balloon Connections Support Pairs Only",
         "没有可连接的窗口": "No Connectable Window",
@@ -347,6 +348,7 @@ enum Localization {
 
     static let japanese: [String: String] = [
         "连接到最上层窗口": "最前面のウインドウに接続",
+        "重新连接到最上层窗口": "最前面のウインドウに再接続",
         "连接已选2只气球": "選択した2個の風船を接続",
         "气球之间仅支持两两连接": "風船同士の接続は2個ずつのみ対応",
         "没有可连接的窗口": "接続できるウインドウがありません",
