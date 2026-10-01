@@ -1,5 +1,7 @@
 # BalloonSpace主执行者接续入口
 
+2026-10-01最新用户决定：EDR启用后不再变暗，但高光似乎未超过paper white，进一步EDR工作暂停。用户已将Notes交接发给外部agent排队，外部先性能、后Notes；本地不重复这两组算法。现由新的GPT-6.1 Sol推进SVG导入的数据与保存基础，独占新增CustomShape文件，不改已有Kernel/World/资产/休眠或App集成。新候选和实际验证不得从下面历史状态推断为已经完成。
+
 日期：2026-10-01。本页与task-queue-2026-10-01.md是当前状态；较早过程已保留在__deprecated/handoff-checkpoints-2026-10-01/root-startup-before-build18.md，不从旧进行中段落恢复已暂停任务。接续先读取CLAUDE.md、PROJECT_STATUS.md顶部和实际git状态。
 
 本轮功能基线为5621d86，最新源码及App revision为568d85b，已构建包2.1.0build19，16项包装检查通过；旧build17/18保留。build18源码已完成4路Release编译及功能回归，466通过、1单屏跳过、0失败，164个必需方法全部通过，302份输入无漂移；build18包装成功；最后仅补齐重连英日文并递增build19，中英日生产查询实际运行通过，精确差异及功能证明桥接见packaging-build19/functional-evidence-bridge.json。build19包装已完成，未启动App；用户实际重连/EDR邀请待回。包装结果见data/nonperformance-product-regression-2026-10-01/packaging-build19/execution.json为准，存在脚本不代表执行成功。正式2.0与2.1均未发布。

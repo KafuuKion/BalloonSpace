@@ -1,0 +1,14 @@
+{
+  "record_date": "2026-10-01",
+  "source": "direct user report in this conversation",
+  "raw_observation": "EDR已测试，开启后气球不再变暗，但高光似乎没有超出paper white。目前这一项暂缓，我们处理后续工作。",
+  "tested_version": "not explicitly supplied; current invitation targeted 2.1.0build19",
+  "base_color_observation": "no darkening after enabling EDR",
+  "highlight_observation": "user impression: highlights seem not to exceed paper white; not a photometric measurement",
+  "decision": "pause all further EDR work; continue other backlog",
+  "not_claimed": [
+    "full EDR acceptance",
+    "XDR MacBook Pro retest",
+    "measured luminance above or below paper white"
+  ]
+}
