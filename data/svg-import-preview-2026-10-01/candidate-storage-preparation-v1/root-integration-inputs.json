@@ -1,0 +1,20 @@
+{
+  "time_utc": "2026-10-01T12:36:22.713395+00:00",
+  "files": [
+    {
+      "candidate": "data/svg-import-preview-2026-10-01/candidate-storage-preparation-v1/CustomShapeCandidateStore.swift",
+      "candidate_sha256": "3cf45b1d876a9010534db3abcb8f79c19a3a62da5ef1d054d835d75b13e212b1",
+      "integrated_path": "Sources/BalloonSpace/CustomShapeCandidateStore.swift",
+      "integrated_sha256": "3cf45b1d876a9010534db3abcb8f79c19a3a62da5ef1d054d835d75b13e212b1",
+      "root_test_edit": null
+    },
+    {
+      "candidate": "data/svg-import-preview-2026-10-01/candidate-storage-preparation-v1/CustomShapeCandidateStoreTests.swift",
+      "candidate_sha256": "547458ea69aca87ff3b951a6da41dac2755162bd3c1f9d9129f09a274949b68a",
+      "integrated_path": "Tests/BalloonSpaceTests/CustomShapeCandidateStoreTests.swift",
+      "integrated_sha256": "c60413141ea3b7ffd3180b929652ea441fec04304f8ebe1c76fb268fa8fe918c",
+      "root_test_edit": "Qualify self.fixture after local fixture tuple shadows the helper method."
+    }
+  ],
+  "compile_or_tests_executed_at_record_time": false
+}

@@ -1,0 +1,36 @@
+{
+  "reviewed_utc": "2026-10-01T12:22:15.106210+00:00",
+  "head": "9da6f288d4250f48c64f47198c5a37af50b52c72",
+  "native_checks_count": 13,
+  "entry_verified": true,
+  "owned_process_exited": true,
+  "user_inputs_unchanged": true,
+  "all_checks_passed": true,
+  "actual_button_action_invoked": true,
+  "callback_fallback_invoked": false,
+  "production_startup_called": false,
+  "physics_or_performance_tests": false,
+  "new_os_permissions_requested": false,
+  "screen_capture_started": false,
+  "test_boundaries": [
+    "In-process NSAccessibility button action in an independent app identity; not a human mouse test.",
+    "Production AppDelegate.openSettings and its real closure/controller lifecycle used unchanged.",
+    "Draft editor/file picker/unsaved-close dialogs were not opened in this flow.",
+    "No change or claim about the paused menu-bar issue, FPS or complete product acceptance."
+  ],
+  "evidence": {
+    "main.swift": "ba0f41bd5ae10cb979028ff7d5d82f125a271f344093366853f49b22f9502ab6",
+    "accessibility.m": "9123ec4a25bdcc39daf9fc02ebb9d3b4b7a94eae51caa26c45143c403703a008",
+    "accessibility.h": "4e1867d7ab4ec13f9ab30694235a5514253b43e5cf7958c001ed1133f6b21b66",
+    "build_fixture.py": "388cd3330260431549bf930521433e9febe6d06866205d914124f5ad579b08a5",
+    "run_fixture.py": "3895d16b79d33d38cde4e4c16bef8a9d9a441d342cec255873a047897d8c874f",
+    "build-v1/execution.json": "3222f1c88ea06e1e884666c8273b6712419466f91de5916a16581f1df83edb0a",
+    "build-v1/compile.log": "a146b96c2fb0f528b0b91ccd368a865a0b52b885083fd51888d012059bad9c96",
+    "build-v2/execution.json": "021ac8fbeea40f6b0ca3453aae91df877b12ef630cc176703ca5e045c87ea5bf",
+    "build-v2/compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "runs/20261001T122029.730582Z-8dbb76ce/launch.json": "cf7af58b5d430786c2c21e25ad727d4e3c05b5c300523d41dfdbb29371035d4f",
+    "runs/20261001T122029.730582Z-8dbb76ce/execution.json": "d9b073c7b84226434af5a660c4766154b83363be08f13670f8d5b7f6d77d20d7",
+    "runs/20261001T122029.730582Z-8dbb76ce/checks.jsonl": "23aadf8b87fe12c42f6d4a9e4bbf2b889af0861f6197019a2b4ec168877fb53d",
+    "runs/20261001T122029.730582Z-8dbb76ce/app.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

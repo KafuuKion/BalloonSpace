@@ -1,3 +1,5 @@
+当前SVG候选文件包与存储及86项验证、实际设置按钮与两个窗口原生关闭策略见[最新接续](docs/handoff/svg-candidate-bundle-and-storage-2026-10-01.md)。真实生成与正式发布仍未完成，最新App仍build22。
+
 SVG坐标输入新增组件及62项检查已完成，最新App仍build22；生成与背景模糊复核、原生工具超时及后续依赖见[最新接续](docs/handoff/svg-generation-and-blur-review-2026-10-01.md)。
 
 SVG产品草稿库及向导最新实现与边界见[产品草稿界面](docs/handoff/svg-product-draft-ui-2026-10-01.md)，最终50项独立检查与原生关闭/保存证据见data/svg-import-preview-2026-10-01/。最新已包装产物为build22，16项包装检查通过，build21保留；完整SVG生成及正式发布未完成。

@@ -1,39 +1,37 @@
-2026-10-01最新检查点：SVG坐标输入组件已接入源码，仅新增一个组件及12项测试，现有生产/测试/资源未改。4路Release编译和9路62项检查通过，0失败/跳过/遗漏，输入无漂移。正确还原非方形预览的方向、来源与frame漂移拒绝、主体/孔净面积和尺寸配方均已覆盖；仅坐标准备，不生成、认证或注册。最新App仍build22，来源7ed2f5e，未重包；原生生产设置入口可打开，但Cua超时，SVG按钮/多窗口关闭未验收，拥有夹具exit0且用户设置/存档/草稿目录不变。模糊公开配置复核没有发现满足去tint与可调半径目标的新配置，不集成或盲目穷举。外部性能/Notes及EDR/菜单栏暂停约定保持。接续见docs/handoff/svg-generation-and-blur-review-2026-10-01.md及data/svg-import-preview-2026-10-01/geometry-input-preparation-v1/root-results.md。
+# BalloonSpace当前接续入口
 
-2026-10-01当前检查点：SVG产品草稿界面已接入设置气球页。原生文件选择、预览、有效气嘴/颈区保存、列表校验及恢复已实现；统一4路Release编译、9路50项检查通过，55条中英日生产查询全部通过，输入无漂移。隔离真实界面已确认保存重开、孔洞、三语言、未完成选区禁用保存和损坏来源保留；实测发现的提示结束关窗时序与附属文件面板导致孤立编辑问题已修正并复测。5个拥有的子进程均exit0，桌面工具末次观察重新启动的夹具也已正常退出并核对无残留。主App设置入口及多窗口Dock观感待体验，不生成/认证/新增自定义气球。2.1.0build22已由7ed2f5e构建，4路Release成功且16项包装检查通过，build21完整保留；主App未启动。完整SVG导入及2.0/2.1正式发布仍未完成，外部性能/Notes、EDR实屏与菜单栏仍按既有分工或暂停执行。详细记录见docs/handoff/svg-product-draft-ui-2026-10-01.md及data/svg-import-preview-2026-10-01/product-ui-native-preparation/native-review-final.json。
+更新：2026-10-01。此页取代此前堆叠快照，历史原文完整移至__deprecated/docs/handoff/root-startup-2026-10-01-before-candidate-bundle.md，没有丢弃证据。最新详细交接为svg-candidate-bundle-and-storage-2026-10-01.md；发布范围与长期优先级仍以expanded-backlog-decisions-2026-10-01.md为准。
 
-2026-10-01当前检查点：deflated中心透明度渲染修正已实施，复用既有放气态高光stretch曲线，低拉伸中心向现有边缘遮盖力恢复，保留用户alpha及lambda>=3原中心效果。原shader3个新增方法按预期失败；新shader串行Metal14/14、9路独立功能28/28、冻结七形状出图1/1通过，共43项，0失败/跳过，39帧标准态或不受影响材质的透明PNG与原实现逐字节一致。所有7张冻结放气图已目检，孔洞保留。仅改BalloonRenderer.swift，不改物理或Notes；真实App观感尚待用户体验。2.1.0build21已由bd697cd构建，4路Release成功，16项包装检查通过，旧build20完整保留；App未启动。详情见data/investigations/deflated-opacity-2026-10-01/implementation/results.md。原测试记录器缺串行XML的错误已从完整日志恢复，不重跑成功执行；未启动主App/性能测试，EDR实屏和菜单栏继续暂停。
+## 当前源码、产物与验证
 
-2026-10-01当前检查点：图案组件真实GUI检查已完成。原横排「生成时」选项裁切「指定」，仅将SettingsTabs.swift的selectionPicker改为原生菜单，四项完整显示；指定图层、随机若干数量范围、随机一个保存重开均通过。宽度/旋转保存恢复、图层切换及预览颜色也已观察。受控子进程均exit0，未操作用户App或存档；完整产品菜单与World2材质体验仍未验收。来源修正和边界见data/investigations/stretch-opacity-pattern-ux-2026-10-01/native-component-review-2026-10-01/。2.1.0build20已由59f7b8f构建完成，16项包装检查通过，旧build19完整保留，未启动主App；正式发布仍等待外部性能候选。新增deflated中心透明度过高修复已排入本地渲染队列：复用既有放气态高光适配的拉伸状态逻辑，当前仅审查留档，不改物理或Notes；具体透明度幅度需画面对照，不能声称已修复。
+分支codex/v2-c2-g-integration-2026-09-27。坐标输入检查点已提交9da6f288d4250f48c64f47198c5a37af50b52c72。该提交之后新增CustomShapeCandidateBundle.swift、CustomShapeCandidateStore.swift及两个测试文件，未改既有Sources/Tests/Resources/Package.swift，Root负责显式路径提交，具体新提交以git为准。
 
-2026-10-01用户实屏反馈：系统材质路线能看到模糊，深/浅色模式分别带dark/light tint；切CALayer后模糊消失、完全透明，模糊量选项没有可见效果。当前原型不满足透明气球与可调模糊量的目标，暂不接入产品；不把当前CALayer配置的结果推广成所有公开配置均无效。动态背景、轮廓/孔洞和成本尚未确认。半径选项只接CALayer，系统材质/无模糊模式现已禁用该选项，radius-control-v4源码独立编译通过，未重新启动；已运行App包仍是v3，用户自行启动的实例不操作。用户原文见data/investigations/live-balloon-background-blur-2026-10-01/root-review-2026-10-01/user-visual-observation.json。
+最新可体验App仍build/BalloonSpace-2.1.0.app，2.1.0build22，来源7ed2f5ea48576882919da803c0829e79c6d17e42。build17至21保留。build22已包含图案菜单控件裁切修正、deflated中心透明度修正和SVG草稿入口，16项包装检查通过；新增坐标及候选组件不在此包，未重复包装或启动完整App。正式2.0/2.1仍未发布。
 
-最新覆盖：已交付增量包终点仍02e4f20，SVG独立修正和真实交互证据已提交f77558c，不在旧固定包内。Notes补件已完成并核验26份原件大小/SHA全部匹配，均标记未提交工作树来源；包data/source-handoff-2026-10-01/exports/BalloonSpace-notes-missing-files-2026-10-01-cutoff-02e4f209f3375ad5.tar.xz共28成员、46046520字节，SHA256为85057c4d24ec77b227c29c178781f5e2e1973fb0f1c7e8e25c1326e0df392c2b，可直接交给外部覆盖其仓库相对路径。只补证据，未恢复本地性能或Notes算法，外部仍先性能后Notes。SVG方向端点超出frame的修正及2项新测试已提交f77558c，统一40/40通过；原生主体/孔/布局及真实气嘴、颈区、留白、零长度、区域拖拽拒绝、缩放选择和颈长保存均已观察通过，4份草稿存于隔离目录，2个child均exit0；见data/svg-import-preview-2026-10-01/gesture-review-2026-10-01/native-review.json。实际Canvas入口回调成立，不改手势，不运行另外两份隔离候选；未聚焦输入不作为Canvas失败。所有测试窗口的子进程已正常退出，用户主App保留。两条公开系统背景模糊原型已完成三次有界原生运行，编译、路线切换、退出及filter-layer-v3显式子图层层级已确认。工具截图在无模糊对照中也不显示后方彩色窗口，不能判定桌面合成；跨窗口动态效果、孔洞、保色与可调半径仍待人工目检，没有性能测量，未集成产品。全部拥有的模糊原型进程已正常退出。复核见data/investigations/live-balloon-background-blur-2026-10-01/root-review-2026-10-01/native-review.json。
+最新统一执行为data/svg-import-preview-2026-10-01/integration-release-v11-candidate-bundle-storage/：4路Release构建56.027057秒，9路独立测试3.768848秒，真实XCTest86项，0失败/错误/跳过/遗漏/多项，输入无漂移。Root与v10及当前文件SHA逐项比对成功。24项新增均为synthetic byte-integrity/storage fixtures，不证明真实生成或三态/局部物理。原schema1草稿仍通过。
 
-# BalloonSpace主执行者接续入口
+候选文件包绑定来源、真实请求与坐标配方、颈部生成声明、固定依赖和全部文件bytes SHA；assetSHA仍是mesh，另有bundleSHA。候选修订完整回读再原子更新current，旧修订和失败目录保留，sourceDraftRevision及expectedRevision分别核对。只接显式root，不写AppSupport、不迁移、不接菜单/物理注册、不接受passed。SSF/map/材料区域语义仍unvalidated。原候选语法检查与Root真实执行分开，存储测试一处self.fixture限定在首次目标编译前修正。
 
-2026-10-01最新用户决定：EDR启用后不再变暗，但高光似乎未超过paper white，进一步EDR工作暂停。用户已将Notes交接发给外部agent排队，外部先性能、后Notes；本地不重复这两组算法。SVG模型/存储、共享解析器和独立预览/手选组件已完成4路Release构建及9路独立测试，38/38通过，9份旧SVG逐点Double位模式一致；29条新增三语言生产查询全部通过，输入未变，源码所有权均已归还Root。独立预览真实界面检查已完成，完整产品导入仍未接线；现已完成859bb58至02e4f20的7提交增量git包，687228字节，扫描/对象覆盖/导入/压缩包核验全通过，交付清单固定到02e4f209f3375ad50918e42b2364acb6ec4ec112，合并边界见local-nonphysics-delta-2026-10-01.md。真实生成/认证/产品导入未完成。新候选和实际验证不得从下面历史状态推断为已经完成。
+独立原生检查已验证实际AppDelegate设置入口、自身NSAccessibility生产草稿按钮动作、两个窗口先后关闭及Dock策略、复用窗口编号。13条记录含最终汇总全部通过，拥有子进程约7秒exit0，用户设置/世界/草稿目录不变。见data/svg-import-preview-2026-10-01/app-entry-native-flow-v2/。此前Cua超时及缓存编译失败保留，不盲目重试；这不是人工完整App或编辑器未保存提示验收。没有新权限或屏幕共享。
 
-日期：2026-10-01。本页与task-queue-2026-10-01.md是当前状态；较早过程已保留在__deprecated/handoff-checkpoints-2026-10-01/root-startup-before-build18.md，不从旧进行中段落恢复已暂停任务。接续先读取CLAUDE.md、PROJECT_STATUS.md顶部和实际git状态。
+## 下一项独立工作
 
-本轮功能基线为5621d86，最新App revision为7ed2f5e，已构建2.1.0build22，16项包装检查通过；旧build17/18/19/20/21保留。独立组件及图案选择控件进度以顶部和实际git为准。build18源码已完成4路Release编译及功能回归，466通过、1单屏跳过、0失败，164个必需方法全部通过，302份输入无漂移；build18包装成功；最后仅补齐重连英日文并递增build19，中英日生产查询实际运行通过，精确差异及功能证明桥接见packaging-build19/functional-evidence-bridge.json。build19包装已完成，未启动App；窗口端重连主观体验仍待回；用户已反馈EDR不再变暗，但高光未达到目标，进一步工作暂停。包装结果见data/nonperformance-product-regression-2026-10-01/packaging-build19/execution.json为准，存在脚本不代表执行成功。正式2.0与2.1均未发布。
+参考依赖清单及Root回读为data/svg-import-preview-2026-10-01/static-reference-dependencies-v1/。22份真实文件SHA/大小/Git跟踪与AST导入匹配，round生成最小本地闭包7个Python文件，静态认证追加两个模块；多数位于被Git忽略的旧工作树，不能从当前HEAD复现。缺少round-final/round.pycert.json为历史可选项，不当作生成缺件。没有导入或执行历史main。
 
-窗口端右键「重新连接到最上层窗口」已接入原子后端及真实场景身份队列，保留同ID/源/材料，只清该绳缓存并记录势能差。未知ID、无效新目标、旧窗口同帧关闭和场景改变不会删掉原绳。16项新增后端/界面方法及重连队列方法均通过。InputRouter中段拖动接口只有准备，未注入生产，没有实体珠链牵引、两端运动、张力或窗口绕角承诺。外部性能源码接回须按data/rope-nonperformance-followup-2026-10-01/backend-only-independent.diff合并，不能整文件覆盖World.swift。
+下一任务把最小代码及必要冻结参考迁入新受控目录，保留原文件，改造纯输入/输出函数，避免历史固定路径覆盖。随后做真实静态等价核验、任意SVG气嘴切口/侧链/孔保护、原颈识别、只改变颈管的倍率及全部适用静态门。不把旧MeshPipeline包装成SSF，不伪造shape、Δ、passed或放宽门。真实局部充盈认证和动态目录/世界存档仍与外部Notes最终方案协调，完整SVG不加入2.1发布卡点。
 
-EDR候选只移除编码extendedSRGB色彩链中不符合输入合同的HDR10元数据，保留rgba16Float、基色、shader、alpha、增益及默认关闭状态。Apple的非空edrMetadata要求线性输入；新层合同与既有像素/MSAA门通过，不能据此声称屏幕高光已超过paper white。MacBook Air与XDR机型均需真实观感验收，不能按机型排除亮度能力。资料见data/edr-compatibility-fix-2026-10-01/。
+## 外部分工与用户验收
 
-指定App节能已完成12项原生生命周期检查和真实设置界面按钮、行为菜单、自动停用、拒绝自身、添加/移除检查。App在测试结束后退出，settings.json/world.json逐字节恢复。真实用户体验仍待用户回报。单条绳断开已有集成回归，窗口端重连尚待用户实际鼠标操作。图案批次1至6实现已有回归，剩余真实布局、菜单发现性与保存重开体验待目检。原用户只要求移除十字手柄，取消画布拖动是后续决策218的实现取舍；本轮恢复拖动候选已撤回，不把它作为当前未实现要求。
+外部已有完整Git，Linux上先性能后Notes，用户已发Notes交接排队。本地性能算法、benchmark和原生FPS暂停；候选返回后核对basecommit、Linux证据与真实改动，保留World/World2FixedScene原子重连、连接ID、缓存清理及势能记账，再做Mac性能、交互及最终数学/红控适用性复核。旧337项数学门不覆盖后续Kernel变化。持续低帧率仍阻塞发布，不能用少数偶发掉帧授权替代。
 
-菜单栏缺失按用户要求挂起，不继续调查、不使用Sol额度。Luna自行排查指南见menu-bar-user-troubleshooting-guide-2026-10-01.md；原标识/签名/路径对照仍未知系统根因，1.2.1亦不可见，不能把首次签名不一致的结果认定为纯identifier因果。
+Notes26份缺件已核验并压缩交付，原件765724296字节，归档46046520字节，SHA85057c4d24ec77b227c29c178781f5e2e1973fb0f1c7e8e25c1326e0df392c2b；固定包及核验见data/source-handoff-2026-10-01/notes-missing-files/preparation/。只补证据，不重跑Notes。外部集成仍先2.1、后交错慢移，再局部充盈和颈部映射。
 
-性能算法已交外部高智能、无限额度、仅有Linux的agent，外部已有包含2.1第一版的完整git。本地性能算法探索、benchmark和原生帧率采样继续暂停。候选返回后核对其basecommit、源码差异及实际Linux证据，合并后再做Mac编译、持续运动性能、交互和最终数学复核。先前持续约30次/秒的呈现数据不能当成用户允许的少数偶发掉帧；正式发布仍阻塞。旧337项数学故障注入不覆盖后来Kernel改动，最终适用性复核仍待完成。
+独立体验剩余：真实App的deflated透明度及round/treble/Notes材质观感，完整图案菜单与生成显示，指定App节能及单条绳断开、窗口端原子重连。已有逻辑和组件/原生检查不冒充用户验收。中段拖拽、绳张力/珠链/质量反作用、窗口绕角、局部唤醒、窗口让位/冻结重建及过载长期能量属物理或性能依赖，不自行恢复。更多见nonphysics-remaining-2026-10-01.md和task-queue-2026-10-01.md。
 
-Notes外部交接已完成，见notes-linux-external-agent-handoff-2026-10-01.md。原先无需单独压缩的决定后来被用户Notes缺件请求覆盖：26份原始证据已核验并压缩交付，见顶部固定包路径；旧未审计归档仍保留在__deprecated，不恢复它。外部可现在准备Linux真实World入口、慢移最小复现和局部充盈候选，产品集成仍先等2.1完成，再先慢移、后局部充盈和颈部映射。约8.567模拟秒后sleep的旧合成轨迹未复现真实交错，静态尾部不能证明长期平衡。不得用全局死区/锁点/阻尼掩盖力学问题，详细合同及2359段失败等边界见交接。
+EDR启用不再变暗，但超paper white未确认，用户要求暂停；菜单栏1.x/2.x同样不可见，原因未知，按要求暂停，Luna指南已交付。背景模糊的系统材质有深浅色tint，CALayer当前配置无模糊或半径效果，公开配置复核未发现满足目标的新配置。维持不接产品，不盲目穷举，不恢复屏幕捕获方案或私有API。旧模型探索只在接近发布时核实。水需本会话全部完成且用户未返回，条件未满足。
 
-实时背景模糊调研已完成。用户最新排除屏幕捕获后自行模糊，系统NSVisualEffectView背窗遮罩与CALayer.backgroundFilters独立原型已运行三轮并正常退出，显式子图层结构成立，跨窗口视觉效果仍待人工目检。系统背窗有跨窗口效果及mask但无公开数值半径；滤镜路线的跨窗口来源、可调强度与成本仍待验证。不请求屏幕录制或其他App权限。先完成不依赖物理/算法优化的部分，等待外部候选后合并，报告见pattern-and-background-blur-followup-2026-10-01.md。
+## 执行约定
 
-剩余队列按task-queue-2026-10-01.md：发布收尾、完整绳力学、Notes、SVG自定义形状、局部唤醒、窗口自动让位与冻结后重建、拉伸透明度/材质体验、可选迭代削减长期验证、绳珠碰撞与质量反作用、EDR屏幕验收。旧模型探索等接近发布再核实；液体水原条件尚未满足，用户已返回，不启动水实现。
+简单子任务用GPT-6Luna，复杂任务显式GPT-6.1Sol，不用GPT-6Sol。当前相关子代理产物已归还Root。10核机器：独立测试8至9路，高RAM编译4路且错峰，先编译再skip-build；窗口及Metal串行，性能测量独占。先检查旧测试假设，不为历史workaround修改当前合同。退出自己启动的测试进程，保留用户App及原文件，不新增其他App权限，不开启屏幕共享。
 
-测试全局规则：本机10核，独立运行优先8至9路；高RAM编译最多4路并错峰，先构建后skip-build；真实窗口及Metal串行，性能测量独占。旧测试需检查其历史假设仍适用，不能为过时夹具修改生产合同。测试后退出拥有的App并恢复用户原文件，不操作用户启动的进程。不新增屏幕共享或其他权限。简单子任务Luna，复杂任务显式GPT-6.1 Sol，不用GPT-6 Sol。
-
-存储、共享解析器、预览、文案和增量审计子任务已全部交回Root。新增组件不接菜单或物理世界，不冒充真实生成/认证。统一38项回归与29条三语言查询已经实际运行，无App启动或性能采样。Git显式路径提交，不加未核对的全部工作树。项目含大量旧未跟踪数据，用户私有runtime不进Git。达到可验证里程碑后可自主private push，但先确认远程PRIVATE且用户首次推送已经完成，不做首次push或改可见性。已有28分钟保活自动化，不另建重复项；全面任务仍未完成。
+build仅放App产物，过程证据在data，缓存在.build系列；删除通过移动__deprecated。所有决策及最新状态写MD。Git只提交核对的明确路径，既有大量未跟踪数据和旧modified文件不得整批加入，编译对象/App/私有runtime不进提交。已交付增量包截止02e4f20，后续提交不可假定外部已收到。私有远程上次读回仍为空，用户首次push尚未完成，本地不做首次push；后续已验证里程碑可按既有授权private push，先核对PRIVATE与首次推送状态。既有28分钟保活继续，不建立重复自动化，不启用goal mode。

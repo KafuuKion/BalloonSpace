@@ -1,0 +1,11 @@
+# SVG设置入口与两个窗口的原生检查
+
+日期：2026-10-01；来源主线9da6f288d4250f48c64f47198c5a37af50b52c72。复用integration-release-v10-geometry-input已验证的Release对象，所有生产源码及对象前后SHA一致，没有重新编译生产目标。只编译独立测试入口和进程内辅助功能按钮查找代码。首轮构建因默认缓存目录不在沙盒可写范围失败，尚未启动App；改用项目缓存后build-v2成功，失败日志完整保留。
+
+独立应用标识启动实际AppDelegate对象，仅调用生产openSettings，不调用产品applicationDidFinishLaunching，不启动世界、物理、渲染、追踪或IPC。Mach-O的LC_MAIN指向_fixture_entry，原产品_main没有被选中。窗口观察通过Mirror读取实际控制器，不修改控制器私有状态。
+
+在独立进程自身的NSAccessibility树找到生产「自定义形状草稿…」按钮并调用accessibilityPerformPress，动作返回true且真实草稿库可见，没有启用代码中的后备闭包调用。这是原生按钮动作检查，不是人工鼠标体验，不需要额外辅助功能权限。13条完整记录全部通过，包含最终汇总项；具体确认设置及草稿库同时可见、先关设置保留草稿库的regular身份、重新打开复用相同控制器及窗口编号、先关草稿库保留设置的regular身份、最后关闭按用户showDockIcon偏好恢复accessory身份。
+
+拥有的子进程PID31043约7秒正常exit0，未触发20秒watchdog或25秒外层超时。原用户settings.json、world.json及草稿目录存在性和内容SHA前后一致，草稿目录未创建。没有操作用户运行的App，没有请求新系统权限或屏幕共享。实际输入、编译、入口预检、所有检查及退出记录见build-v1/、build-v2/与runs/；Root独立回读结论见root-review.json。编译App、对象和缓存不进入Git交付。
+
+本轮补齐上次Cua绑定超时后未完成的实际设置按钮及设置/草稿库两个窗口关闭策略。未打开草稿编辑器、文件面板或未保存提示，不将其当作这些流程或完整主App验收。没有修改生产源码，不重包build22，不涉及菜单栏、EDR、Notes或性能。

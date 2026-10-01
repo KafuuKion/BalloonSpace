@@ -1,0 +1,454 @@
+{
+  "schema": 1,
+  "collectedOn": "2026-10-01",
+  "claimedHEAD": "9da6f288d4250f48c64f47198c5a37af50b52c72",
+  "observedHEAD": "9da6f288d4250f48c64f47198c5a37af50b52c72",
+  "collectionMethod": "read-only byte hashing, git ls-files --error-unmatch, and Python AST parsing; generator/certifier modules were not imported or executed",
+  "scope": "round-final research source, runner-local Python dependencies, minimal source and comparator assets, and relevant historical certification output",
+  "sourceAvailability": "All .claude/worktrees paths are git-ignored by .gitignore and are not reproducible from the observed HEAD; hashes bind only the current local files. Missing entries have no hash.",
+  "files": [
+    {
+      "path": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/build_round_final.py",
+      "exists": true,
+      "bytes": 2275,
+      "sha256": "da449cc3ee870dd7cdba5f5a8d1ddaf1f2f34739404198499dff07f495241c21",
+      "gitTracked": false,
+      "role": "generation entrypoint",
+      "evidence": "direct imports: neckchain@14, closing_v32@15, ncasset@16, ncmesh@17; reads CL.V3_ASSET@22; default output path@42, writes only a.out mesh@45",
+      "localImportEdges": [
+        {
+          "module": "neckchain",
+          "line": 14
+        },
+        {
+          "module": "closing_v32",
+          "line": 15
+        },
+        {
+          "module": "ncasset",
+          "line": 16
+        },
+        {
+          "module": "ncmesh",
+          "line": 17
+        }
+      ],
+      "fromImportEdges": []
+    },
+    {
+      "path": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/neckchain.py",
+      "exists": true,
+      "bytes": 66817,
+      "sha256": "e6e769bb49fdb22a67b36bbc8d3be6a4e7fc2921122804e8ec5e27e52cd67bb4",
+      "gitTracked": false,
+      "role": "round-final neck definition and shape model",
+      "evidence": "imports closing_v32@39; function-local import closing_nc@220; defines ROUND_FINAL and ROUND_FINAL_ASSET@35-36; chooses final mesh input in round_spec@209-211",
+      "localImportEdges": [
+        {
+          "module": "closing_v32",
+          "line": 39
+        },
+        {
+          "module": "closing_nc",
+          "line": 220
+        }
+      ],
+      "fromImportEdges": []
+    },
+    {
+      "path": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/closing_nc.py",
+      "exists": true,
+      "bytes": 3431,
+      "sha256": "1aea0b3de9c6fb61ae083afd551198ab905a64cc77269dfce66224d50db00e17",
+      "gitTracked": false,
+      "role": "round-final dome closing implementation",
+      "evidence": "imports closing_v32@14",
+      "localImportEdges": [
+        {
+          "module": "closing_v32",
+          "line": 14
+        }
+      ],
+      "fromImportEdges": []
+    },
+    {
+      "path": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v32-2026-09-25/scripts/closing_v32.py",
+      "exists": true,
+      "bytes": 9725,
+      "sha256": "1be08ded04706d43029905aa494c5168259459d75bdbc694d6a0219c219e9ec7",
+      "gitTracked": false,
+      "role": "v3.2 constants and mesh loader",
+      "evidence": "V3_ASSET path constant@31; load(path=V3_ASSET)@46 reads argument path@47",
+      "localImportEdges": [],
+      "fromImportEdges": []
+    },
+    {
+      "path": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/ncasset.py",
+      "exists": true,
+      "bytes": 3091,
+      "sha256": "985d2142b98d3f686023cefbfe901d8c1b77effa8ce3d5b02f70b46dd4b02e1b",
+      "gitTracked": false,
+      "role": "max-state and area-table transformation",
+      "evidence": "imports neckchain@21, closing_v32@22, closing_nc@23, areatable_replica@26; adds local triangle-reference script path@25",
+      "localImportEdges": [
+        {
+          "module": "neckchain",
+          "line": 21
+        },
+        {
+          "module": "closing_v32",
+          "line": 22
+        },
+        {
+          "module": "closing_nc",
+          "line": 23
+        }
+      ],
+      "fromImportEdges": [
+        {
+          "module": "areatable_replica",
+          "line": 26
+        }
+      ]
+    },
+    {
+      "path": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/ncmesh.py",
+      "exists": true,
+      "bytes": 11823,
+      "sha256": "dd0917594fd042cea0b6b6cfe6fdd29f85310ec8e4dc6932f224a6187f340a38",
+      "gitTracked": false,
+      "role": "final round mesh/interior ladder",
+      "evidence": "imports numpy@19, scipy.spatial@20, shapely.geometry@21; no local Python imports or file reads in module AST",
+      "localImportEdges": [],
+      "fromImportEdges": []
+    },
+    {
+      "path": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/candidate-tri-state-reference-ssf-2026-09-23/scripts/areatable_replica.py",
+      "exists": true,
+      "bytes": 2655,
+      "sha256": "d4c9de84c3216124f929a3ada66903e2095f42b9639f14ebb0b88c26b6765515",
+      "gitTracked": false,
+      "role": "local area-table implementation",
+      "evidence": "imported by ncasset@26, ssf_generator_rn3@142, ssf_certifier_rn3@152",
+      "localImportEdges": [],
+      "fromImportEdges": []
+    },
+    {
+      "path": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/build_shape.py",
+      "exists": true,
+      "bytes": 23430,
+      "sha256": "578400cb7a5b4cf54c382b5f3fc857c74e512a6a7f4a6e1a7462a8a250bb1acd",
+      "gitTracked": false,
+      "role": "seven-shape generation entrypoint, not generic SVG",
+      "evidence": "imports neckchain@35, ncasset@36, build_heart@37, ssf_generator_rn3@40; output directory BASE/assets/<shape>@401; writes mesh@404, sidecar@405, v3law@406",
+      "localImportEdges": [
+        {
+          "module": "neckchain",
+          "line": 35
+        },
+        {
+          "module": "ncasset",
+          "line": 36
+        },
+        {
+          "module": "build_heart",
+          "line": 37
+        },
+        {
+          "module": "ssf_generator_rn3",
+          "line": 40
+        }
+      ],
+      "fromImportEdges": []
+    },
+    {
+      "path": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/build_heart.py",
+      "exists": true,
+      "bytes": 13466,
+      "sha256": "1fd72ec9f8d72ca30f2f1fefbf8da7b50b887cf35a9d0fcd3e3b31c57a48dc9f",
+      "gitTracked": false,
+      "role": "shape mesh preparation shared by build_shape",
+      "evidence": "imports neckchain@37, closing_v32@38, ncasset@39, ncmesh@40, ssf_generator_rn3@43, ssf_certifier_rn3@44; input reads HEART_SSF@66, ROUND_V3@84, ROUND_SC@220",
+      "localImportEdges": [
+        {
+          "module": "neckchain",
+          "line": 37
+        },
+        {
+          "module": "closing_v32",
+          "line": 38
+        },
+        {
+          "module": "ncasset",
+          "line": 39
+        },
+        {
+          "module": "ncmesh",
+          "line": 40
+        },
+        {
+          "module": "ssf_generator_rn3",
+          "line": 43
+        },
+        {
+          "module": "ssf_certifier_rn3",
+          "line": 44
+        }
+      ],
+      "fromImportEdges": []
+    },
+    {
+      "path": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/ssf_generator_rn3.py",
+      "exists": true,
+      "bytes": 74494,
+      "sha256": "7e043bcfbc704b02d55d7181d1ab4ed75ae84911e13f0fa97101cc5f6062dc50",
+      "gitTracked": false,
+      "role": "SSF generation engine",
+      "evidence": "imports areatable_replica@142 and hole_bem@143; module CLI has additional write paths@1321,1326",
+      "localImportEdges": [],
+      "fromImportEdges": [
+        {
+          "module": "areatable_replica",
+          "line": 142
+        },
+        {
+          "module": "hole_bem",
+          "line": 143
+        }
+      ]
+    },
+    {
+      "path": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/candidate-tri-state-reference-ssf-2026-09-23/scripts/hole_bem.py",
+      "exists": true,
+      "bytes": 13121,
+      "sha256": "135eea420bd439486fbd5099ca3bae863388a084c2f184c3b64ec58d125607bb",
+      "gitTracked": false,
+      "role": "hole boundary support for generator",
+      "evidence": "imported by ssf_generator_rn3@143",
+      "localImportEdges": [],
+      "fromImportEdges": []
+    },
+    {
+      "path": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/nc_cert.py",
+      "exists": true,
+      "bytes": 27827,
+      "sha256": "5d9ef0241f19824a0d535691910966a66932a7a216157753fafddbb5854fc6f7",
+      "gitTracked": false,
+      "role": "static v3.2 C1-C12 certifier entrypoint",
+      "evidence": "imports ssf_certifier_rn3@70; Q67 reference asset loader@181; round-final bbox calibration constant@71; writes caller-selected a.out@444",
+      "localImportEdges": [
+        {
+          "module": "ssf_certifier_rn3",
+          "line": 70
+        }
+      ],
+      "fromImportEdges": []
+    },
+    {
+      "path": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/ssf_certifier_rn3.py",
+      "exists": true,
+      "bytes": 115632,
+      "sha256": "940aefb8ba0090cc6a80a9aaf03a2a9903c6be03b0748571a7adcc9020e5e473",
+      "gitTracked": false,
+      "role": "base independent SSF certifier",
+      "evidence": "imports areatable_replica@152",
+      "localImportEdges": [],
+      "fromImportEdges": [
+        {
+          "module": "areatable_replica",
+          "line": 152
+        }
+      ]
+    },
+    {
+      "path": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/assets/round-final/round.balloonmesh",
+      "exists": true,
+      "bytes": 170939,
+      "sha256": "719c32043bfbc8c777c28e6caf27145a50c3c11e05dc4f760e5e48ed895c9eb3",
+      "gitTracked": false,
+      "role": "frozen round-final mesh/SSF source reference",
+      "evidence": "neckchain.ROUND_FINAL_ASSET path constant at neckchain.py:36; build_round_final.py default output line 42"
+    },
+    {
+      "path": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/assets/round-final/round.ssf.json",
+      "exists": true,
+      "bytes": 9730,
+      "sha256": "7abfa2975eef268fd317e91580cb5c6f454977f1d0c63e2d4cddcb83d5f72255",
+      "gitTracked": false,
+      "role": "frozen round-final SSF sidecar reference",
+      "evidence": "same-base frozen SSF sidecar; nc_cert reads caller-supplied sidecar path at nc_cert.py:441 (not a hardcoded generation input)"
+    },
+    {
+      "path": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/assets/round-v3/round.balloonmesh",
+      "exists": true,
+      "bytes": 141446,
+      "sha256": "336cf9f75f31e39bd405a6d590fc61d50b1ba56ee1db0fe0185df7539f77a219",
+      "gitTracked": false,
+      "role": "v3 source keyframes used to construct final round",
+      "evidence": "closing_v32.V3_ASSET@31; build_round_final reads CL.V3_ASSET@22"
+    },
+    {
+      "path": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/assets/round-v3/round.ssf.json",
+      "exists": true,
+      "bytes": 9494,
+      "sha256": "0a6897e1642301d555d7e8b5f61b6e458a63a01d37373cdd8a30a3f96aa0ebcd",
+      "gitTracked": false,
+      "role": "historical paired v3 sidecar reference for the wider shape-generation route",
+      "evidence": "build_heart.py reads ROUND_SC at line 220; the round-only build_round_final.py does not open this sidecar"
+    },
+    {
+      "path": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v32-2026-09-25/assets/round-v32/round.balloonmesh",
+      "exists": true,
+      "bytes": 169919,
+      "sha256": "541e29256b0fd409eac2df44dbe7ae33b4f7a4edca0815c4850205142f0ae0b9",
+      "gitTracked": false,
+      "role": "intermediate v3.2 comparison asset, not read by build_round_final",
+      "evidence": "neckchain.py declares MESH_ASSET at line 41 and round_spec uses it as an alternate fallback at lines 209-211; build_round_final does not call round_spec"
+    },
+    {
+      "path": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/ssf-q67-2026-09-25/assets/round.balloonmesh",
+      "exists": true,
+      "bytes": 597611,
+      "sha256": "fab085ae7afb5e2d508b25b03a06d3e9133e280c215e1c30987dcfc01356c68c",
+      "gitTracked": false,
+      "role": "Q67 standard round SSF input/comparison",
+      "evidence": "nc_cert.SSF_ASSETS@83 and nc_cert reference loader@181"
+    },
+    {
+      "path": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/ssf-q67-2026-09-25/assets/round.ssf.json",
+      "exists": true,
+      "bytes": 2626,
+      "sha256": "d33d69e3afc0abe85c7cf53000a36a77d7783f87b9c77c46b33c1994049e8f5d",
+      "gitTracked": false,
+      "role": "Q67 standard round sidecar/comparison",
+      "evidence": "paired Q67 round sidecar accepted by nc_cert.py as caller-supplied --sidecar and opened at line 441; not an implicit file lookup"
+    },
+    {
+      "path": "Resources/meshes/round.balloonmesh",
+      "exists": true,
+      "bytes": 595120,
+      "sha256": "49aa6439efe95dc0a93e987a0a2c64f4a542c66d7d4720ae08aaab359ed68ebb",
+      "gitTracked": true,
+      "role": "current production built-in standard round comparison",
+      "evidence": "versioned production resource; distinct from the research round-final chain"
+    },
+    {
+      "path": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/results/round-final-cert.json",
+      "exists": true,
+      "bytes": 1889,
+      "sha256": "745d460bc3786b3b5b9ebaccae804e7710ba0d589719753101e2bd1df594689d",
+      "gitTracked": false,
+      "role": "historical static certification output",
+      "evidence": "README links as prior result; historical output only, not executed or adopted in this collection"
+    }
+  ],
+  "missingOrOptional": [
+    {
+      "path": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/assets/round-final/round.pycert.json",
+      "exists": false,
+      "bytes": null,
+      "sha256": null,
+      "gitTracked": false,
+      "role": "historical optional certification output, absent",
+      "reason": "Optional historical .pycert output is absent at the round-final asset path. It is not imported, read, or required by the round-final generation dependency closure; this absence does not mean the generation chain is missing."
+    }
+  ],
+  "warnings": [
+    "build_shape.py main has a hard-coded output directory BASE/assets/<shape> and writes .balloonmesh, .ssf.json, and -v3law.balloonmesh; do not execute it as a static dependency probe.",
+    "build_round_final.py defaults to overwriting ../assets/round-final/round.balloonmesh.",
+    "nc_cert.py can write JSON to its caller-selected --out path.",
+    "round-final-cert.json is prior output, not evidence that this collection ran certification.",
+    "round-final and other study assets are ignored worktree files, not current-HEAD tracked files."
+  ],
+  "externalSourceImports": [
+    {
+      "package": "numpy",
+      "evidence": [
+        "build_round_final.py:26",
+        "neckchain.py:28",
+        "closing_nc.py:12",
+        "closing_v32.py:26",
+        "ncasset.py:17",
+        "ncmesh.py:19",
+        "nc_cert.py:64",
+        "ssf_generator_rn3.py:140",
+        "ssf_certifier_rn3.py:150",
+        "hole_bem.py:39"
+      ]
+    },
+    {
+      "package": "scipy",
+      "evidence": [
+        "ncmesh.py:20",
+        "build_shape.py:31",
+        "build_heart.py:33"
+      ]
+    },
+    {
+      "package": "shapely",
+      "evidence": [
+        "ncmesh.py:21"
+      ]
+    },
+    {
+      "package": "matplotlib",
+      "evidence": [
+        "build_shape.py:30"
+      ]
+    }
+  ],
+  "externalRuntimeAvailability": "Not checked: package installation and versions on this machine are unverified; source imports do not establish that a runner is executable.",
+  "roundGenerationStaticPathAudit": {
+    "sysPathResolution": [
+      {
+        "file": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/build_round_final.py",
+        "line": 13,
+        "expression": "sys.path.insert(0, HERE)",
+        "effect": "makes same-directory neckchain/ncasset/ncmesh and build_round_final imports visible"
+      },
+      {
+        "file": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/neckchain.py",
+        "line": 37,
+        "expression": "sys.path.insert(0, os.path.join(RV32, 'scripts'))",
+        "effect": "adds round-neck-v32 scripts for closing_v32"
+      },
+      {
+        "file": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/ncasset.py",
+        "line": 25,
+        "expression": "sys.path.insert(0, os.path.join(NC.PROTO, 'candidate-tri-state-reference-ssf-2026-09-23', 'scripts'))",
+        "effect": "adds areatable_replica for the area table import"
+      },
+      {
+        "file": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/nc_cert.py",
+        "lines": [
+          68,
+          69
+        ],
+        "expression": "adds round-neck-v3/scripts and candidate-tri-state-reference-ssf/scripts",
+        "effect": "static certifier path setup"
+      }
+    ],
+    "roundGeneratorFileReads": [
+      {
+        "file": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/build_round_final.py",
+        "line": 22,
+        "expression": "open(CL.V3_ASSET)",
+        "resolvedPath": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/assets/round-v3/round.balloonmesh"
+      }
+    ],
+    "roundGeneratorFileWrites": [
+      {
+        "file": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/build_round_final.py",
+        "line": 42,
+        "expression": "default --out ../assets/round-final/round.balloonmesh"
+      },
+      {
+        "file": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/build_round_final.py",
+        "line": 45,
+        "expression": "open(a.out, 'w')"
+      }
+    ],
+    "pathlibPathUsage": "No pathlib.Path or Path.read_* dependency found in the round-generation import closure. The listed file read is a regular open() call.",
+    "closureConclusion": "Round generation local Python import closure is build_round_final.py, neckchain.py, closing_v32.py, ncasset.py, closing_nc.py, areatable_replica.py, and ncmesh.py. The dynamic path additions above resolve all local module imports in that closure. No additional local imported Python module or local file-read dependency was found by AST inspection."
+  }
+}

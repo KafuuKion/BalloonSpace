@@ -1,0 +1,69 @@
+{
+  "started_utc": "2026-10-01T12:20:29.732552+00:00",
+  "app_path": "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/app-entry-native-flow-v2/build-v2/SVGSettingsFlowFixture.app",
+  "binary_sha256": "89a0057a078a5a6f595fe260ce3187acf7ffb8d782e337d1f6a0c496dea80ac6",
+  "entryoff": 14236,
+  "fixture_entry_address": 4294981532,
+  "unselected_production_main_address": 4294974472,
+  "entry_verified": true,
+  "user_inputs_before": {
+    "draft_root_exists": false,
+    "files": {
+      "settings.json": "0185dd56920a7b395e67cfc06ffce3f46651cdf7f01db57c6b53c1e2cdb646d3",
+      "world.json": "779de998bf31f0fc7daab9372d5ac9c66dfb319b8cd0a6050110a215d9d59cf6"
+    }
+  },
+  "physics_startup": false,
+  "performance_measurement": false,
+  "permissions_requested": false,
+  "run_directory": "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/app-entry-native-flow-v2/runs/20261001T122029.730582Z-8dbb76ce",
+  "owned_pid": 31043,
+  "exit_code": 0,
+  "runner_timeout": false,
+  "native_checks": {
+    "expected": [
+      "actual-draft-library-visible",
+      "actual-settings-controller",
+      "both-ordinary-windows-closed",
+      "both-windows-regular",
+      "flow-complete",
+      "last-window-restores-user-dock-preference",
+      "library-closed-settings-still-visible",
+      "library-keeps-regular-policy",
+      "library-reuses-controller-and-window",
+      "settings-closed-library-still-visible",
+      "settings-keeps-regular-policy",
+      "settings-own-accessibility-button",
+      "settings-reuses-controller-and-window"
+    ],
+    "actual": [
+      "actual-settings-controller",
+      "settings-own-accessibility-button",
+      "actual-draft-library-visible",
+      "both-windows-regular",
+      "settings-closed-library-still-visible",
+      "library-keeps-regular-policy",
+      "settings-reuses-controller-and-window",
+      "library-reuses-controller-and-window",
+      "library-closed-settings-still-visible",
+      "settings-keeps-regular-policy",
+      "both-ordinary-windows-closed",
+      "last-window-restores-user-dock-preference",
+      "flow-complete"
+    ],
+    "missing": [],
+    "unexpected": [],
+    "failed": [],
+    "passed": true
+  },
+  "user_inputs_after": {
+    "draft_root_exists": false,
+    "files": {
+      "settings.json": "0185dd56920a7b395e67cfc06ffce3f46651cdf7f01db57c6b53c1e2cdb646d3",
+      "world.json": "779de998bf31f0fc7daab9372d5ac9c66dfb319b8cd0a6050110a215d9d59cf6"
+    }
+  },
+  "user_inputs_unchanged": true,
+  "owned_process_exited": true,
+  "finished_utc": "2026-10-01T12:20:36.357595+00:00"
+}
