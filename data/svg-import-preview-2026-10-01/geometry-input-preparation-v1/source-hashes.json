@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "preparedAt": "2026-10-01T11:47:49.323494+00:00",
+  "head": "69e44db68b7b2a70f2aac1dab8559eeb57bddc54",
+  "branch": "codex/v2-c2-g-integration-2026-09-27",
+  "decision": {
+    "authority": "Root task instructions received 2026-10-01; implementation decision, not separately attributed to the user",
+    "sizePolicyRevision": "custom-svg-net-area-12in-body-bounds-center-v1-root-2026-10-01",
+    "targetNetMaterialArea": "pi * 0.1524 * 0.1524 square meters",
+    "sourceArea": "same SVGOutlineReader body outer minus holes, before neck changes; strictly positive, no clamp",
+    "origin": "same parsed body outer bounds center in resolved SVG x-right/y-down user units",
+    "runtimeBalloonMultiplier": "not applied"
+  },
+  "dependencies": [
+    {
+      "path": "Sources/BalloonSpace/CustomShapeModel.swift",
+      "bytes": 9948,
+      "sha256": "d89dfd02a1569bf004f39ac400e599038818f8d3decfdf809c167a76d44cf4f5"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeImportPreviewModel.swift",
+      "bytes": 7909,
+      "sha256": "8da868ae1856b8385a52a126bfce0ed91a5588620cebcd125a0873f853057f06"
+    },
+    {
+      "path": "Sources/BalloonSpace/PatternImageLibrary.swift",
+      "bytes": 17212,
+      "sha256": "d61b5eaeab55a2cdefc94be78d5447c1821cd11a6785eaf4fb21a7681a6b1693"
+    },
+    {
+      "path": "Sources/BalloonMeshKit/SVGOutline.swift",
+      "bytes": 21316,
+      "sha256": "8b002506e7a29203cf538914b432aec1987ffcf3089772e0a764f74c035c35bc"
+    },
+    {
+      "path": "Sources/BalloonCore/Geometry.swift",
+      "bytes": 2423,
+      "sha256": "6f71e3b632e36ad49460de42faa13e454056aa26c07f1f7b7fe080a98e4ec0fa"
+    },
+    {
+      "path": "Sources/BalloonCore/GeometryExtras.swift",
+      "bytes": 5177,
+      "sha256": "3789919c731e07868d77a3320dfb00bfb01032b8676b5dbefe2599cbfbda32d5"
+    },
+    {
+      "path": "Package.swift",
+      "bytes": 1908,
+      "sha256": "5e54ecfe7f4a9123c074781689debcd4d6b8d79f47e4f68d9d06218e398a7198"
+    }
+  ],
+  "deliverables": [
+    {
+      "path": "data/svg-import-preview-2026-10-01/geometry-input-preparation-v1/CustomShapeGeometryInput.swift",
+      "bytes": 9993,
+      "sha256": "aac6dd1d9a54c53b45e065e95057114626bedf504e56133eeb69c7cbb99ce307"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/geometry-input-preparation-v1/CustomShapeGeometryInputTests.swift",
+      "bytes": 14447,
+      "sha256": "286a3897cecd99199b3dccdc1faaf366c66ff13630767a01cfe5622364708fc0"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/geometry-input-preparation-v1/README.md",
+      "bytes": 6417,
+      "sha256": "34e28237ab47d9fa70770e09b0625b31deb207438d20a1e6f9afee3d13665b65"
+    }
+  ],
+  "syntaxCheck": {
+    "command": [
+      "xcrun",
+      "swiftc",
+      "-frontend",
+      "-parse",
+      "data/svg-import-preview-2026-10-01/geometry-input-preparation-v1/CustomShapeGeometryInput.swift",
+      "data/svg-import-preview-2026-10-01/geometry-input-preparation-v1/CustomShapeGeometryInputTests.swift"
+    ],
+    "startedAt": "2026-10-01T11:47:49.036796+00:00",
+    "finishedAt": "2026-10-01T11:47:49.323494+00:00",
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": "",
+    "meaning": "syntax parse only; no typecheck, compile, link or test execution"
+  },
+  "tests": {
+    "methodCount": 12,
+    "methods": [
+      "testNonSquareFrameDirectionUsesActualSVGAngle",
+      "testNonzeroViewBoxUsesBodyBoundsCenterRatherThanViewportCenter",
+      "testResolvedDrawingBoundsFrameIncludesDecorationButBodyOriginDoesNot",
+      "testGroupScaleRotateIsAppliedOnceBeforeMeterConversion",
+      "testPreviewRefitsAndJSONRestorationDoNotChangePreparedInput",
+      "testSourceSHARejectsChangedBytesEvenWithIdenticalParsedGeometry",
+      "testSavedFrameOrBasisDriftIsRejectedForManualAndAutomaticRequests",
+      "testHoleIsPreservedAndScaleUsesNetMaterialBeforeAnyNeckInsertion",
+      "testAutomaticWithoutSavedFrameUsesReaderSuggestionOnly",
+      "testNeckMultiplierIsRecordedWithoutChangingAnyPreparedGeometry",
+      "testPreservedRegionIsConvertedAndRetainsItsRequestedSelection",
+      "testNonFiniteDecodedOptionsAndFiniteIntermediateOverflowAreRejected"
+    ],
+    "execution": "not_run; Root owns four-way build and nine-way independent checks"
+  },
+  "scope": {
+    "productionSourcesModified": false,
+    "productionTestsModified": false,
+    "packageModified": false,
+    "meshGenerated": false,
+    "certificationRun": false,
+    "registrationEnabled": false,
+    "appStarted": false,
+    "physicsRun": false,
+    "performanceRun": false,
+    "gitCommit": false
+  }
+}

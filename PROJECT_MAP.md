@@ -1,3 +1,5 @@
+SVG坐标输入新增组件及62项检查已完成，最新App仍build22；生成与背景模糊复核、原生工具超时及后续依赖见[最新接续](docs/handoff/svg-generation-and-blur-review-2026-10-01.md)。
+
 SVG产品草稿库及向导最新实现与边界见[产品草稿界面](docs/handoff/svg-product-draft-ui-2026-10-01.md)，最终50项独立检查与原生关闭/保存证据见data/svg-import-preview-2026-10-01/。最新已包装产物为build22，16项包装检查通过，build21保留；完整SVG生成及正式发布未完成。
 
 2026-10-01当前检查点：deflated中心透明度渲染修正已实施，复用既有放气态高光stretch曲线，低拉伸中心向现有边缘遮盖力恢复，保留用户alpha及lambda>=3原中心效果。原shader3个新增方法按预期失败；新shader串行Metal14/14、9路独立功能28/28、冻结七形状出图1/1通过，共43项，0失败/跳过，39帧标准态或不受影响材质的透明PNG与原实现逐字节一致。所有7张冻结放气图已目检，孔洞保留。仅改BalloonRenderer.swift，不改物理或Notes；真实App观感尚待用户体验。2.1.0build21已由bd697cd构建，4路Release成功，16项包装检查通过，旧build20完整保留；App未启动。详情见data/investigations/deflated-opacity-2026-10-01/implementation/results.md。原测试记录器缺串行XML的错误已从完整日志恢复，不重跑成功执行；未启动主App/性能测试，EDR实屏和菜单栏继续暂停。

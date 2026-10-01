@@ -1,0 +1,58 @@
+{
+  "previous_validation": "integration-release-v9-product-drafts-close-focus",
+  "existing_source_test_resource_inputs_unchanged": true,
+  "new_inputs": [
+    "Sources/BalloonSpace/CustomShapeGeometryInput.swift",
+    "Tests/BalloonSpaceTests/CustomShapeGeometryInputTests.swift"
+  ],
+  "additional_geometry_methods": 12,
+  "total_methods": 62,
+  "source_sha256": {
+    "Sources/BalloonSpace/CustomShapeGeometryInput.swift": "aac6dd1d9a54c53b45e065e95057114626bedf504e56133eeb69c7cbb99ce307",
+    "Tests/BalloonSpaceTests/CustomShapeGeometryInputTests.swift": "286a3897cecd99199b3dccdc1faaf366c66ff13630767a01cfe5622364708fc0"
+  },
+  "stages": [
+    {
+      "name": "build",
+      "command": [
+        "swift",
+        "build",
+        "--disable-sandbox",
+        "-c",
+        "release",
+        "--build-tests",
+        "--jobs",
+        "4",
+        "-Xswiftc",
+        "-enable-testing"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 145.3838787919958
+    },
+    {
+      "name": "tests",
+      "command": [
+        "swift",
+        "test",
+        "--disable-sandbox",
+        "-c",
+        "release",
+        "--skip-build",
+        "-Xswiftc",
+        "-enable-testing",
+        "--parallel",
+        "--num-workers",
+        "9",
+        "--filter",
+        "(^|\\.)((CustomShapeStoreTests|CustomShapeImportPreviewTests|SVGOutlineReaderTests|CustomShapeDraftStoreTests|CustomShapeDraftUIModelTests|CustomShapeGeometryInputTests)/|MeshKitTests/(testRoundPartition|testDumbbellPartitionFindsNeck|testAnnulusSectors|testRoundKeyframesAndAreaTables|testTriangulationCoversPolygonAndMeanValueCoordinatesReproducePoints)$)",
+        "--xunit-output",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/integration-release-v10-geometry-input/tests.xml"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 3.278047166997567
+    }
+  ],
+  "app_packaged_or_started": false,
+  "latest_existing_app": "2.1.0build22, production source7ed2f5e",
+  "world2_physics_or_performance_run": false
+}

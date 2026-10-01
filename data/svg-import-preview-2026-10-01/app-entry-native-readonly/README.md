@@ -1,0 +1,13 @@
+# 设置入口及多窗口关闭的只读原生检查
+
+夹具复用当前Release编译的实际AppDelegate、SettingsWindowController、设置页及SVG草稿控制器对象，只替换进程入口。夹具自己的NSApplicationDelegate调用生产openSettings，不调用生产applicationDidFinishLaunching；不配置世界、不启动物理、窗口追踪、IPC或渲染。所有生产Swift源码先与已通过的最终50项测试输入核对，复用对象逐份留SHA。
+
+第一次链接尝试移除main.swift.o，因Swift整体优化把其他类型与静态字段分配到该对象而出现未定义符号。失败留在build-v1，未启动进程。修正为保留全部已有对象，由链接器选择独立_fixture_entry入口；生产_main仅链接而不执行。启动前必须核对Mach-O实际入口地址匹配_fixture_entry。没有为夹具修改生产源码或重跑成功的功能检查。
+
+计划检查：从真实设置气球页打开草稿库；关闭设置后草稿仍为普通窗口且应用保留regular身份；最后关闭草稿后按现有showDockIcon偏好恢复身份。只浏览，不导入或保存草稿、不改变任何设置。进程使用独立bundle identifier，窗口位置记录属于夹具身份，不是产品身份。180秒自动退出，拥有的进程用stop文件提前退出；工具在进程退出后不得再调用getAXState，以免自动重启。
+
+启动前须确认原settings.json/world.json已存在，避免初始化创建用户目录；记录两文件及自定义草稿目录文件SHA。检查后验证这些用户文件未变化，不写回或覆盖。此检查不代表完整主App启动、真实气球材质、指定App节能、单条绳或物理性能验收。不存在运行记录时不能说已经通过。
+
+实际运行记录：build-v2编译成功，Mach-O入口匹配_fixture_entry，未选择产品_main。原生事件确认生产openSettings打开普通设置窗口并切到regular。Cua绑定读取返回「Computer Use server error -10005: timeoutReached」，工具耗时333.0969秒，未执行任何按钮点击；多窗口和SVG入口操作未验证，不记为通过。夹具180秒自动退出，拥有的PID39876 exit0，未触发runner超时；settings/world SHA未改变，用户custom-shapes目录前后均不存在。进程只读核对无拥有的夹具残留。结果见native-review.json及runs/20261001T112815.682985Z-18943a57/；没有截图、性能测试或新权限。
+
+第一次运行预检要求nm保留未选择的_main符号，但链接器已移除它；错误发生在启动前，见preflight-first.json。预检修正只放宽这个不必要的符号存在假设，仍要求真实LC_MAIN入口精确匹配_fixture_entry，不放宽产品或测试行为。运行的main.m与对象SHA由build-v2/execution.json记录。

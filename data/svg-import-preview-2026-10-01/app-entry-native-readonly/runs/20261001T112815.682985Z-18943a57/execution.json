@@ -1,0 +1,33 @@
+{
+  "started_utc": "2026-10-01T11:28:15.684913+00:00",
+  "app_path": "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/app-entry-native-readonly/build-v2/SVGSettingsEntryFixture.app",
+  "binary_sha256": "6bac2ed1551965e9117d1a40ab54544528e9b54a7c8c9b9e2020ed802ee0100f",
+  "entryoff": 9852,
+  "fixture_entry_address": 4294977148,
+  "unselected_production_main_address": null,
+  "entry_verified": true,
+  "user_inputs_before": {
+    "draft_root_exists": false,
+    "files": {
+      "settings.json": "0185dd56920a7b395e67cfc06ffce3f46651cdf7f01db57c6b53c1e2cdb646d3",
+      "world.json": "779de998bf31f0fc7daab9372d5ac9c66dfb319b8cd0a6050110a215d9d59cf6"
+    }
+  },
+  "physics_startup": false,
+  "performance_measurement": false,
+  "permissions_requested": false,
+  "run_directory": "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/app-entry-native-readonly/runs/20261001T112815.682985Z-18943a57",
+  "owned_pid": 39876,
+  "exit_code": 0,
+  "runner_timeout": false,
+  "user_inputs_after": {
+    "draft_root_exists": false,
+    "files": {
+      "settings.json": "0185dd56920a7b395e67cfc06ffce3f46651cdf7f01db57c6b53c1e2cdb646d3",
+      "world.json": "779de998bf31f0fc7daab9372d5ac9c66dfb319b8cd0a6050110a215d9d59cf6"
+    }
+  },
+  "user_inputs_unchanged": true,
+  "owned_process_exited": true,
+  "finished_utc": "2026-10-01T11:31:17.643553+00:00"
+}

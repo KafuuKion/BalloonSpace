@@ -1,3 +1,5 @@
+2026-10-01最新检查点：SVG坐标输入组件已接入源码，仅新增一个组件及12项测试，现有生产/测试/资源未改。4路Release编译和9路62项检查通过，0失败/跳过/遗漏，输入无漂移。正确还原非方形预览的方向、来源与frame漂移拒绝、主体/孔净面积和尺寸配方均已覆盖；仅坐标准备，不生成、认证或注册。最新App仍build22，来源7ed2f5e，未重包；原生生产设置入口可打开，但Cua超时，SVG按钮/多窗口关闭未验收，拥有夹具exit0且用户设置/存档/草稿目录不变。模糊公开配置复核没有发现满足去tint与可调半径目标的新配置，不集成或盲目穷举。外部性能/Notes及EDR/菜单栏暂停约定保持。接续见docs/handoff/svg-generation-and-blur-review-2026-10-01.md及data/svg-import-preview-2026-10-01/geometry-input-preparation-v1/root-results.md。
+
 2026-10-01SVG草稿界面最新覆盖：设置入口、独立库/向导、保存恢复已接线，最终50项及55条三语言查询通过，隔离真实界面关闭/孔洞/保存检查完成。完整生成/认证/新增自定义气球未完成；正式发布仍等外部性能，EDR及菜单栏继续暂停。build22已成功包装并通过16项检查，build21保留，主App尚未启动。详情见svg-product-draft-ui-2026-10-01.md。
 
 2026-10-01当前检查点：deflated中心透明度渲染修正已实施，复用既有放气态高光stretch曲线，低拉伸中心向现有边缘遮盖力恢复，保留用户alpha及lambda>=3原中心效果。原shader3个新增方法按预期失败；新shader串行Metal14/14、9路独立功能28/28、冻结七形状出图1/1通过，共43项，0失败/跳过，39帧标准态或不受影响材质的透明PNG与原实现逐字节一致。所有7张冻结放气图已目检，孔洞保留。仅改BalloonRenderer.swift，不改物理或Notes；真实App观感尚待用户体验。2.1.0build21已由bd697cd构建，4路Release成功，16项包装检查通过，旧build20完整保留；App未启动。详情见data/investigations/deflated-opacity-2026-10-01/implementation/results.md。原测试记录器缺串行XML的错误已从完整日志恢复，不重跑成功执行；未启动主App/性能测试，EDR实屏和菜单栏继续暂停。

@@ -1,0 +1,7 @@
+{
+  "stage": "Mach-O entry verification before launch",
+  "failure": "Expected the unselected production _main to remain in nm -g, but the linker removed its unused symbol.",
+  "app_launched": false,
+  "user_files_changed": false,
+  "correction": "Require LC_MAIN to match _fixture_entry; allow the unused production _main symbol to be absent."
+}
