@@ -1,10 +1,10 @@
 # BalloonSpace主执行者接续入口
 
-2026-10-01最新用户决定：EDR启用后不再变暗，但高光似乎未超过paper white，进一步EDR工作暂停。用户已将Notes交接发给外部agent排队，外部先性能、后Notes；本地不重复这两组算法。SVG模型与保存基础已完成4路Release构建及9路独立测试，13/13通过，306份输入不变。GPT-6.1 Sol接第二阶段共享解析器，独占MeshKit/SVGOutline、旧CLI解析器移动及两行调用、对应测试/夹具，不改CustomShape、Kernel/World/资产/休眠或App集成；Root统一构建，不在代理写Source时编译。真实生成/认证/产品导入未完成。新候选和实际验证不得从下面历史状态推断为已经完成。
+2026-10-01最新用户决定：EDR启用后不再变暗，但高光似乎未超过paper white，进一步EDR工作暂停。用户已将Notes交接发给外部agent排队，外部先性能、后Notes；本地不重复这两组算法。SVG模型/存储、共享解析器和独立预览/手选组件已完成4路Release构建及9路独立测试，38/38通过，9份旧SVG逐点Double位模式一致；29条新增三语言生产查询全部通过，输入未变，源码所有权均已归还Root。真实界面目检尚未完成；现准备从用户外部基线859bb58开始的提交增量git包，合并边界见local-nonphysics-delta-2026-10-01.md。真实生成/认证/产品导入未完成。新候选和实际验证不得从下面历史状态推断为已经完成。
 
 日期：2026-10-01。本页与task-queue-2026-10-01.md是当前状态；较早过程已保留在__deprecated/handoff-checkpoints-2026-10-01/root-startup-before-build18.md，不从旧进行中段落恢复已暂停任务。接续先读取CLAUDE.md、PROJECT_STATUS.md顶部和实际git状态。
 
-本轮功能基线为5621d86，最新源码及App revision为568d85b，已构建包2.1.0build19，16项包装检查通过；旧build17/18保留。build18源码已完成4路Release编译及功能回归，466通过、1单屏跳过、0失败，164个必需方法全部通过，302份输入无漂移；build18包装成功；最后仅补齐重连英日文并递增build19，中英日生产查询实际运行通过，精确差异及功能证明桥接见packaging-build19/functional-evidence-bridge.json。build19包装已完成，未启动App；用户实际重连/EDR邀请待回。包装结果见data/nonperformance-product-regression-2026-10-01/packaging-build19/execution.json为准，存在脚本不代表执行成功。正式2.0与2.1均未发布。
+本轮功能基线为5621d86，最新App revision为568d85b，独立组件的最新源码提交以实际git和增量包清单为准，已构建包2.1.0build19，16项包装检查通过；旧build17/18保留。build18源码已完成4路Release编译及功能回归，466通过、1单屏跳过、0失败，164个必需方法全部通过，302份输入无漂移；build18包装成功；最后仅补齐重连英日文并递增build19，中英日生产查询实际运行通过，精确差异及功能证明桥接见packaging-build19/functional-evidence-bridge.json。build19包装已完成，未启动App；窗口端重连主观体验仍待回；用户已反馈EDR不再变暗，但高光未达到目标，进一步工作暂停。包装结果见data/nonperformance-product-regression-2026-10-01/packaging-build19/execution.json为准，存在脚本不代表执行成功。正式2.0与2.1均未发布。
 
 窗口端右键「重新连接到最上层窗口」已接入原子后端及真实场景身份队列，保留同ID/源/材料，只清该绳缓存并记录势能差。未知ID、无效新目标、旧窗口同帧关闭和场景改变不会删掉原绳。16项新增后端/界面方法及重连队列方法均通过。InputRouter中段拖动接口只有准备，未注入生产，没有实体珠链牵引、两端运动、张力或窗口绕角承诺。外部性能源码接回须按data/rope-nonperformance-followup-2026-10-01/backend-only-independent.diff合并，不能整文件覆盖World.swift。
 
@@ -24,4 +24,4 @@ Notes外部交接已完成，见notes-linux-external-agent-handoff-2026-10-01.md
 
 测试全局规则：本机10核，独立运行优先8至9路；高RAM编译最多4路并错峰，先构建后skip-build；真实窗口及Metal串行，性能测量独占。旧测试需检查其历史假设仍适用，不能为过时夹具修改生产合同。测试后退出拥有的App并恢复用户原文件，不操作用户启动的进程。不新增屏幕共享或其他权限。简单子任务Luna，复杂任务显式GPT-6.1 Sol，不用GPT-6 Sol。
 
-首阶段文件所有权归还Root，第二阶段共享解析器由上述子任务独占；另一个GPT-6.1 Sol独占新增CustomShapeImportPreview组件、对应测试与自己的data/docs，双方协调接口。预览组件不接菜单或物理世界，不冒充真实生成/认证。两方源码未交回前不并行重编。Git显式路径提交，不加未核对的全部工作树。项目含大量旧未跟踪数据，用户私有runtime不进Git。达到可验证里程碑后可自主private push，但先确认远程PRIVATE且用户首次推送已经完成，不做首次push或改可见性。已有28分钟保活自动化，不另建重复项；全面任务仍未完成。
+存储、共享解析器、预览、文案和增量审计子任务已全部交回Root。新增组件不接菜单或物理世界，不冒充真实生成/认证。统一38项回归与29条三语言查询已经实际运行，无App启动或性能采样。Git显式路径提交，不加未核对的全部工作树。项目含大量旧未跟踪数据，用户私有runtime不进Git。达到可验证里程碑后可自主private push，但先确认远程PRIVATE且用户首次推送已经完成，不做首次push或改可见性。已有28分钟保活自动化，不另建重复项；全面任务仍未完成。

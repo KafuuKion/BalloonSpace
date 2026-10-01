@@ -1,0 +1,7 @@
+{
+  "failure": "ambiguous use of nan in CGPoint initializer",
+  "cause": "Swift offers both CGFloat.nan and Double.nan for the overload; negative-input fixture omitted the explicit type",
+  "correction": "Use CGFloat.nan without changing the negative-input assertion",
+  "production_code_changed_for_failure": false,
+  "tests_executed": false
+}

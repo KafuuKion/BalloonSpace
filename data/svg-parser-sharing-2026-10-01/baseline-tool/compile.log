@@ -1,0 +1,2 @@
+<unknown>:0: error: error opening '~/.cache/clang/ModuleCache/Swift-1IEYM950OGIQC.swiftmodule' for output: ~/.cache/clang/ModuleCache: Operation not permitted
+<unknown>:0: error: unable to load standard library for target 'arm64-apple-macosx26.0'

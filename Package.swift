@@ -38,7 +38,8 @@ let package = Package(
         .testTarget(name: "BalloonWorld2Tests", dependencies: ["BalloonWorld2", "BalloonCore"]),
         .testTarget(
             name: "BalloonMeshKitTests",
-            dependencies: ["BalloonMeshKit", "BalloonCore"]
+            dependencies: ["BalloonMeshKit", "BalloonCore"],
+            resources: [.copy("Fixtures")]
         ),
         .testTarget(
             name: "BalloonSpaceTests",

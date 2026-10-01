@@ -2,6 +2,8 @@
 
 最新接续入口为[主执行者接续](docs/handoff/root-startup-2026-10-01-current.md)及[当前队列](docs/handoff/task-queue-2026-10-01.md)。当前App为2.1.0build19，发布仍等待外部性能候选；EDR/菜单栏挂起，外部性能后做Notes。本地SVG数据与存储基础已通过13项独立测试，下一步共享解析器；屏幕捕获模糊方案已排除，另两条系统路线低优先级排原型。下方早期构建和分工只保留历史导航。
 
+SVG共享解析器及预览/手选组件现已统一验证：38项独立检查全部通过，29条三语言文案实际查询通过。见[共享解析器](docs/svg-parser-sharing-2026-10-01/README.md)、[预览组件](docs/svg-import-preview-2026-10-01/README.md)及[原始验证](data/svg-import-preview-2026-10-01/README.md)。外部基线859bb58之后的合并边界见[本地功能增量](docs/handoff/local-nonphysics-delta-2026-10-01.md)。
+
 - [自定义SVG模型与存储](docs/svg-import-foundation-2026-10-01/README.md)：稳定ID、手选坐标及颈长、原SVG/资产修订保存、认证绑定和恢复；[实际验证](data/svg-import-foundation-2026-10-01/README.md)记录4路构建、9路测试及13/13结果，不代表完整产品导入。
 - [背景模糊研究](data/investigations/live-balloon-background-blur-2026-10-01/README.md)：Apple原始资料、用户排除捕获方案的决定及两条未开始的低优先级原型。
 
@@ -116,7 +118,7 @@
 - `~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/`：应用层测试（设置校验与映射、色值、持久化与恢复、IPC编解码、多语言、光照选取与窗口辉光、右键菜单逐项对照需求4.1.3、覆盖层能否真的取到drawable、输入路由的右键延后与「点到外部解除选择」、选中描边两层的几何`SelectionOutlineTests`、连接线折线带与渐变参数`ConnectionBandTests`）。
 - `~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/`：App（2026-09-15接入软体世界）：`AppDelegate`（物理线程、快照交接、菜单、`--measure-tracking`测量模式）、`DisplayManager`（米与点换算、显示器区域）、`WindowTracker`（追踪线程、轮询与辅助功能事件模式、CPU计量）、`LayerManager`（每显示器三层透明表面、`CAMetalLayer`、Metal绘制与点击穿透）、`BalloonRenderer`（Metal渲染管线，渲染阶段轮廓细分与平滑，决策81）、`InputRouter`（鼠标事件到`WorldCommand`，需求4.1.1）、`ContextMenuController`（右键菜单，需求4.1.3）、`RenderPreview`（离屏预览、GPU基准与光照对照，`--rope-preview`出橡皮筋垂坠与渐变图）、`AppSettings`（设置模型与输入校验）、`SettingsStore`（持久化、广播、到物理参数的映射、登录项）、`SettingsView`与`SettingsTabs`（需求4.1.4五个页签，含决策152的球皮手势二选一）、`ColorValue`（色值解析与颜色命名、快捷键录入控件）、`SettingsWindowController`、`HotkeyManager`（全局快捷键与冲突检测）、`PerformanceMonitor`（CPU与GPU采样、四种警报后行为）、`IPCServer`与`IPCCommands`（本机套接字协议）、`WorldPersistence`（世界状态存取）、`WindowLighting`（窗口作为光源与窗口边缘辉光）、`SettingsPreview`（设置界面离屏预览）、`Localization`（中英日）、`main.swift`。Spike A的`OverlayCoordinator`在`__deprecated/Sources/BalloonBoard/`。
 - `~/Documents/Dev/BalloonSpace/Sources/BalloonMeshKit/`：P2资产管线核心库（2026-09-15）：`MeshTypes`（`BalloonMeshAsset`v1.1等）、`Resampler`、`Partitioner`、`KeyframeGenerator`（含`AreaTableBuilder`）、`Triangulator`、`MeshPipeline`与`MeshInstantiation`；测试在`Tests/BalloonMeshKitTests/`（`MeshKitTests`、`WorldMeshTests`）。SVG解析与写文件属模块开发agent的`balloonc`。
-- `~/Documents/Dev/BalloonSpace/Sources/balloonc/`：资产管线命令行（2026-09-15）：`main.swift`（参数、覆盖JSON`OverridesFile`、分阶段流水线、报告、`--trace`）、`SVGOutline`（`XMLParser`解析SVG path与变换、主体/孔/结口装饰识别）、`Preview`（CoreGraphics预览PNG）。用法见指引11节。
+- `~/Documents/Dev/BalloonSpace/Sources/balloonc/`：资产管线命令行（2026-09-15）：`main.swift`（参数、覆盖JSON`OverridesFile`、分阶段流水线、报告、`--trace`）、共享`BalloonMeshKit.SVGOutlineReader`（`XMLParser`解析SVG path与变换、主体/孔/结口装饰识别，旧CLI文件已归档至__deprecated/svg-parser-sharing-2026-10-01）、`Preview`（CoreGraphics预览PNG）。用法见指引11节。
 - `~/Documents/Dev/BalloonSpace/Resources/meshes/`：生成的`*.balloonmesh`资产（七个形状：round、heart、bunny、donut、treble、notes、rabbit-cookie）。
 - `~/Documents/Dev/BalloonSpace/data/assets/`：`preview/<shape>-{regions,deflated,standard,max}.png`预览与`balloonc-report.md`运行报告，供需求方审核。
 - `~/Documents/Dev/BalloonSpace/Sources/balloonbench/`：密排试验与每帧耗时基准可执行目标（P1.9），`swift build -c release`后运行，写`data/perf/`。

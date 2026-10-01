@@ -148,8 +148,8 @@ var failures = 0
 for shape in options.shapes {
     let svgPath = "\(options.assets)/\(shape)-\(options.color)-front.svg"
     do {
-        let parser = try SVGOutlineParser.parse(fileURL: URL(fileURLWithPath: svgPath))
-        let ex = try parser.extract()
+        let document = try SVGOutlineReader.read(fileURL: URL(fileURLWithPath: svgPath))
+        let ex = document.outline
         var overrides = PartitionOverrides.none
         var partOpts = Partitioner.Options()
         var metersPerPixel = (standardCircleArea / max(ex.bodyAreaPx, 1e-9)).squareRoot()

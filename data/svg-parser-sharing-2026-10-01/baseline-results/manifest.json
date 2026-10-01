@@ -1,0 +1,30 @@
+{
+  "created_at_utc": "2026-10-01T05:50:02.251454+00:00",
+  "head": "685f78b6f99f7c9dd2868316cb0b33ef1138fe03",
+  "parser_sha256": "fd8cf5e14a718cbdc4ed13c1f01486463aef52ae6ade03a8b116c123c9d6d452",
+  "compile_initial_exit_code": 1,
+  "compile_local_cache_exit_code": 0,
+  "baseline_read_exit_code": 0,
+  "sources": {
+    "balloon-assets/round-ice-front.svg": "0e6c9f705d13c58457801aaee351d2f3d7fee37b851929eec25085a720714b2f",
+    "balloon-assets/heart-ice-front.svg": "b5783548b70233c13a70076ab615c1f1d58569d93998a5c3f305b9da7ae37664",
+    "balloon-assets/bunny-ice-front.svg": "2853668f6a51d0787c3bd296c32fb181b2679b299cdf6b4ac77972e8d8213a14",
+    "balloon-assets/donut-ice-front.svg": "1bf2092f14d7e6f16d50a1d4575d60ae1250c32d24b750f93e24148c0a794bc1",
+    "balloon-assets/treble-ice-front.svg": "aa32fcf692f1797658a829d974cc30df0b9a2327a392e6b04ec0cbe278c885c3",
+    "balloon-assets/notes-ice-front.svg": "9ecfca3050ff56b487efb4d51abdf20d6fd72333f303274de29dc6707d142ab3",
+    "balloon-assets/rabbit-cookie-ice-front.svg": "d9c784579416e8c86a88a59de7f9f4b8d2523715d9d5d488f71e98e20fa65fff",
+    "data/investigations/rehaul-2026-09/behavior-prototype/candidate-tri-state-reference-ssf-2026-09-23/inputs/svg/syn-twohole-ice-front.svg": "6139583757e6f77a0b8459b025c8f8a07b66c62d4218744eb06f4a518bfc0c55",
+    "data/investigations/rehaul-2026-09/behavior-prototype/candidate-tri-state-reference-ssf-2026-09-23/inputs/svg/syn-uarm-ice-front.svg": "802898a06ff36e884a6f1019bdf996aac524a06aef2c92d7c08a20b74c35fc29"
+  },
+  "snapshots": {
+    "notes-ice-front.svg.json": "88b9ee39d4b282518b1a66e4454b88602f47546d9dbec5c10bc7e6583d306492",
+    "bunny-ice-front.svg.json": "416095c7450d9d17b8fefeb018067049b85bb076f652b0fef0aceb55c9920ee6",
+    "rabbit-cookie-ice-front.svg.json": "11dde89e66f7e86c60cb9f3278a3a20625fe34c49c6a1d18cc543017e9506414",
+    "treble-ice-front.svg.json": "641ab604738e308154115cfe0e272e34ca5a6da2583529ff91ba88d5313a6bf2",
+    "syn-twohole-ice-front.svg.json": "6ab2e5cbf2d6bcc933a21cc35697ec3433434f8164c3bb58586ca6592e0f7a11",
+    "syn-uarm-ice-front.svg.json": "dce175768f217b48c0820309f4cf4c5524c27d351e2f376bd03c550658757ba0",
+    "heart-ice-front.svg.json": "2c7f7da541808a664ce2d6eccaa0c5ea2da290978fbb8157a6f3eeaceb4de5e7",
+    "round-ice-front.svg.json": "977e05e8e089082815f3ae9082b0ed5803ea55598dd0bd1197ccf33c38e92c1f",
+    "donut-ice-front.svg.json": "98e33215cbe264cb5906cee1da8a2148e4bdf463c2efcb6b7eb16f6760247e46"
+  }
+}

@@ -343,7 +343,40 @@ enum Localization {
         "降低轮廓细分级别": "Lower Outline Subdivision Level",
         "膜约束扫掠固定在下限": "Pin Membrane Constraint Sweeps to the Floor",
         "释放所有资源等同于重新启动一次应用：若「气球配置」页签的「启动时重置气球数量」未勾选，退出节能模式后会按退出前的记录恢复；已勾选则按启动默认重新出生。":
-            "Releasing all resources is equivalent to restarting the app: if \u{201c}Reset Balloon Count at Launch\u{201d} on the Balloons tab is off, exiting power saving mode restores balloons from the record saved before exit; if it's on, balloons spawn from the launch defaults instead."
+            "Releasing all resources is equivalent to restarting the app: if \u{201c}Reset Balloon Count at Launch\u{201d} on the Balloons tab is off, exiting power saving mode restores balloons from the record saved before exit; if it's on, balloons spawn from the launch defaults instead.",
+        "选择气嘴与颈部": "Choose Nozzle and Neck",
+        "选择方式": "Selection Mode",
+        "自动建议": "Automatic Suggestion",
+        "手选气嘴": "Choose Nozzle Manually",
+        "保留原颈部": "Keep Original Neck",
+        "采用建议位置并手动调整": "Use Suggested Position and Adjust",
+        "完成区域": "Finish Region",
+        "撤销上一点": "Undo Last Point",
+        "重新选择": "Start Over",
+        "区域已闭合": "Region Closed",
+        "已选%d个点": "%d Points Selected",
+        "颈部长度": "Neck Length",
+        "默认使用标准气嘴，颈长1.0倍，可连续调整到0.6至1.5倍。保留原颈部时需检查选区是否可用；未完成检查前仅保存草稿。":
+            "The standard nozzle is used by default. Set neck length from 0.6 to 1.5 times the 1.0 default. If you keep the original neck, its selection must be checked; only a draft can be saved until checks are complete.",
+        "圆点和箭头是建议的气嘴位置与朝向。可以采用建议后调整，也可以自己选择。最终可用性仍需检查。":
+            "The dot and arrow show the suggested nozzle position and direction. Use the suggestion and adjust it, or make your own selection. The final result still needs validation.",
+        "从球身轮廓上的气嘴基点向外拖拽，松开时确定位置与朝向。再次拖拽可以修改。":
+            "Drag outward from the nozzle base on the balloon outline. Release to set its position and direction. Drag again to change it.",
+        "依次点击原有颈部周围的点，再点击「完成区域」闭合多边形。选区应覆盖需要保留的颈部。":
+            "Select points around the existing neck, then choose \u{201c}Finish Region\u{201d} to close the polygon. The selection should cover the neck you want to keep.",
+        "SVG原坐标范围(viewBox)": "Original SVG Coordinate Range (viewBox)",
+        "SVG原坐标范围(绘图边界)": "Original SVG Coordinate Range (drawing bounds)",
+        "选择未完成，请检查气嘴方向或颈部区域。": "Selection is incomplete. Check the nozzle direction or neck region.",
+        "请在SVG坐标范围内选择，留白区域不能保存为选点。": "Select within the SVG coordinates. Points in the blank margin cannot be saved.",
+        "请逐点点击选择颈部区域。": "Click each point around the neck region.",
+        "请拖拽选择气嘴位置和方向": "Drag to choose the nozzle position and direction.",
+        "请完成颈部区域选择": "Finish selecting the neck region.",
+        "颈长倍率必须在0.6至1.5之间": "Neck length must be between 0.6 and 1.5 times.",
+        "气嘴位置或方向无效": "The nozzle position or direction is invalid.",
+        "颈部区域至少需要3个有效点": "The neck region needs at least 3 valid points.",
+        "颈部区域面积不能为0": "The neck region must have nonzero area.",
+        "无法建议气嘴位置，请在轮廓上手选": "No nozzle position could be suggested. Choose one manually on the outline.",
+        "请先重新选择颈部区域": "Select the neck region again first."
     ]
 
     static let japanese: [String: String] = [
@@ -656,7 +689,40 @@ enum Localization {
         "降低轮廓细分级别": "輪郭の分割レベルを下げる",
         "膜约束扫掠固定在下限": "膜制約のスイープ回数を下限に固定",
         "释放所有资源等同于重新启动一次应用：若「气球配置」页签的「启动时重置气球数量」未勾选，退出节能模式后会按退出前的记录恢复；已勾选则按启动默认重新出生。":
-            "すべてのリソースを解放するのはアプリを再起動するのと同じです。「風船」タブの「起動時に個数をリセット」がオフなら、省電力モード終了後は終了前の記録から復元されます。オンならば起動時の既定値で生成し直されます。"
+            "すべてのリソースを解放するのはアプリを再起動するのと同じです。「風船」タブの「起動時に個数をリセット」がオフなら、省電力モード終了後は終了前の記録から復元されます。オンならば起動時の既定値で生成し直されます。",
+        "选择气嘴与颈部": "ノズルと首部分を選択",
+        "选择方式": "選択方法",
+        "自动建议": "自動提案",
+        "手选气嘴": "ノズルを手動で選択",
+        "保留原颈部": "元の首部分を保持",
+        "采用建议位置并手动调整": "提案位置を使って手動調整",
+        "完成区域": "範囲を確定",
+        "撤销上一点": "最後の点を取り消す",
+        "重新选择": "選び直す",
+        "区域已闭合": "範囲を閉じました",
+        "已选%d个点": "%d点を選択",
+        "颈部长度": "首部分の長さ",
+        "默认使用标准气嘴，颈长1.0倍，可连续调整到0.6至1.5倍。保留原颈部时需检查选区是否可用；未完成检查前仅保存草稿。":
+            "既定では標準ノズルを使用し、首部分の長さは1.0倍です。0.6〜1.5倍の範囲で連続調整できます。元の首部分を残す場合は選択範囲の検証が必要です。検証が完了するまでは下書きのみ保存できます。",
+        "圆点和箭头是建议的气嘴位置与朝向。可以采用建议后调整，也可以自己选择。最终可用性仍需检查。":
+            "点と矢印はノズル位置と向きの提案です。提案を使って調整するか、自分で選択できます。最終的な使用可否は別途検証が必要です。",
+        "从球身轮廓上的气嘴基点向外拖拽，松开时确定位置与朝向。再次拖拽可以修改。":
+            "風船の輪郭上にあるノズルの基点から外側へドラッグします。指を離すと位置と向きが確定します。もう一度ドラッグすると変更できます。",
+        "依次点击原有颈部周围的点，再点击「完成区域」闭合多边形。选区应覆盖需要保留的颈部。":
+            "元の首部分の周囲を順にクリックし、「範囲を確定」をクリックして多角形を閉じます。選択範囲は残す首部分を覆うようにしてください。",
+        "SVG原坐标范围(viewBox)": "SVGの元の座標範囲（viewBox）",
+        "SVG原坐标范围(绘图边界)": "SVGの元の座標範囲（描画境界）",
+        "选择未完成，请检查气嘴方向或颈部区域。": "選択が完了していません。ノズルの向きまたは首部分の範囲を確認してください。",
+        "请在SVG坐标范围内选择，留白区域不能保存为选点。": "SVGの座標範囲内を選択してください。余白の点は保存できません。",
+        "请逐点点击选择颈部区域。": "首部分の範囲を一点ずつクリックしてください。",
+        "请拖拽选择气嘴位置和方向": "ドラッグしてノズルの位置と向きを選択してください。",
+        "请完成颈部区域选择": "首部分の範囲を選択してください。",
+        "颈长倍率必须在0.6至1.5之间": "首部分の長さは0.6〜1.5倍の範囲で指定してください。",
+        "气嘴位置或方向无效": "ノズルの位置または向きが無効です。",
+        "颈部区域至少需要3个有效点": "首部分の範囲には有効な点が3つ以上必要です。",
+        "颈部区域面积不能为0": "首部分の範囲の面積は0にできません。",
+        "无法建议气嘴位置，请在轮廓上手选": "ノズル位置を提案できません。輪郭上で手動選択してください。",
+        "请先重新选择颈部区域": "首部分の範囲を選び直してください。"
     ]
 }
 

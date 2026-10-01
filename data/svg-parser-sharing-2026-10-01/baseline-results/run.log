@@ -1,0 +1,9 @@
+round-ice-front.svg: outer=225, holes=[], decal=true
+heart-ice-front.svg: outer=253, holes=[], decal=true
+bunny-ice-front.svg: outer=319, holes=[], decal=true
+donut-ice-front.svg: outer=266, holes=[81], decal=true
+treble-ice-front.svg: outer=841, holes=[109], decal=true
+notes-ice-front.svg: outer=652, holes=[], decal=true
+rabbit-cookie-ice-front.svg: outer=769, holes=[], decal=true
+syn-twohole-ice-front.svg: outer=240, holes=[240, 240], decal=true
+syn-uarm-ice-front.svg: outer=392, holes=[], decal=true
