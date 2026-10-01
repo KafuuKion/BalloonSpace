@@ -12,8 +12,6 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     var colors: () -> [BalloonColor] = { BalloonColor.presets }
     var shapes: () -> [BalloonShape] = { [] }
     var maxBalloonCount: () -> Int = { 20 }
-    /// 进入「连接」拾取模式：等用户点下一个目标（气球或窗口）。
-    var beginConnectPicking: (BalloonID) -> Void = { _ in }
     /// 打开取色器为气球换色。
     var pickCustomColor: (BalloonID) -> Void = { _ in }
     /// 出生解析（图案批次5，接到`performAdd`）：按这一类气球的图案配置解析出叠加位与颜色选择，
@@ -35,14 +33,12 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
 
     /// 菜单关闭回调（右键抓取在菜单关闭时才放开，需求4.1.1）。
     private var onClose: (() -> Void)?
-    private var targetID: BalloonID?
     /// 「新增气球」二级菜单里暂存的数量与颜色勾选（点形状那一行才真正新增，需求4.1.3）。
     private var addCount = 1
 
-    func show(for id: BalloonID?, at screenPoint: NSPoint, onClose: @escaping () -> Void) {
+    func show(for id: BalloonID?, selection: [BalloonID], at screenPoint: NSPoint, onClose: @escaping () -> Void) {
         self.onClose = onClose
-        self.targetID = id
-        let menu = build(for: id)
+        let menu = build(for: id, selection: selection)
         menu.delegate = self
         // 用一个不可见的窗口作为菜单宿主：覆盖窗口不接受key，直接popUp即可
         menu.popUp(positioning: nil, at: screenPoint, in: nil)
@@ -56,48 +52,56 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
 
     // MARK: - 构建
 
-    private func snapshotBalloon(_ id: BalloonID?) -> BalloonSnapshot? {
-        guard let id, let snap = snapshot() else { return nil }
-        return snap.balloons.first { $0.id == id }
-    }
-
-    private var selectedIDs: [BalloonID] {
-        guard let snap = snapshot() else { return [] }
-        let selected = snap.balloons.filter { $0.isSelected }.map { $0.id }
-        if selected.count > 1 { return selected }
-        return targetID.map { [$0] } ?? []
-    }
-
-    func build(for id: BalloonID?) -> NSMenu {
-        // `selectedIDs`读的是`targetID`，而`show(for:)`之外也有人直接调`build(for:)`；
-        // 不在这里同步一次的话那条路径上`selectedIDs`永远是空的（决策165落地时被测试撞出来）。
-        targetID = id
+    func build(for id: BalloonID?, selection: [BalloonID]? = nil) -> NSMenu {
         let menu = NSMenu()
-        let b = snapshotBalloon(id)
+        menu.autoenablesItems = false
         let snap = snapshot()
+        let b = snap?.balloons.first { $0.id == id }
         let hasBalloon = b != nil
+        // The router supplies the selection from this gesture before the asynchronous world command completes.
+        // Direct callers retain the same right-click rule: an unselected target replaces the previous selection.
+        let snapshotSelection = snap?.balloons.filter { $0.isSelected }.map { $0.id } ?? []
+        let requested = selection ?? (id.map { snapshotSelection.contains($0) ? snapshotSelection : [$0] } ?? [])
+        let validIDs = Set(snap?.balloons.map { $0.id } ?? [])
+        var seen: Set<BalloonID> = []
+        let selectedIDs = requested.filter { validIDs.contains($0) && seen.insert($0).inserted }
+        let trackedWindows = windows()
+        let committedWindowIDs = snap?.connectionWindowIDs.map { Set($0) }
 
         add(menu, L("贴住"), enabled: hasBalloon) { [weak self] in
             guard let id = b?.id, let self else { return }
             self.send([.pin(id: id, worldPoint: Vector2(x: Double(b!.centroid.x), y: Double(b!.centroid.y)))])
         }
-        // 一只气球连多只（需求方2026-09-16「现在似乎只能连一只」，决策150）：
-        // 物理侧从来没有数量限制，卡住的是拾取流程——每次只能点一个目标、点完就退出模式。
-        // 多选时直接把右键点中的那一只连向其余选中的球（与下一行「你们永远在一起吧」同一口径），
-        // 不引入「模式一直开着、所有点击都被吃掉」的状态（那是既有注释记过的事故形态）。
-        let connectTargets = selectedIDs.filter { $0 != b?.id }
-        let multiConnect = selectedIDs.count > 1 && b.map { selectedIDs.contains($0.id) } ?? false
-        add(menu, L("连接"), enabled: hasBalloon) { [weak self] in
-            guard let self, let id = b?.id else { return }
-            if multiConnect, !connectTargets.isEmpty {
-                self.send(connectTargets.map { .connect(idA: id, idB: $0) })
-            } else {
-                self.beginConnectPicking(id)
+        // WindowTracker preserves the filtered system front-to-back order. The Dock is not a connection target.
+        switch selectedIDs.count {
+        case 1:
+            let source = snap?.balloons.first { $0.id == selectedIDs[0] }
+            let nozzle = source.map { Vector2(x: Double($0.nozzle.base.x), y: Double($0.nozzle.base.y)) }
+            let connection = trackedWindows.lazy.compactMap { window -> (Int, WindowEdgeAnchor)? in
+                guard !window.blocksAllBalloonLayers, let nozzle,
+                      committedWindowIDs?.contains(window.id) != false,
+                      let anchor = WindowEdgeAnchor.nearest(to: nozzle, in: window.frame) else { return nil }
+                return (window.id, anchor)
+            }.first
+            add(menu, L("连接到最上层窗口"), enabled: connection != nil) { [weak self] in
+                guard let self, let connection, let current = self.snapshot(),
+                      current.balloons.contains(where: { $0.id == selectedIDs[0] }),
+                      current.connectionWindowIDs?.contains(connection.0) != false,
+                      self.windows().contains(where: { $0.id == connection.0 && !$0.blocksAllBalloonLayers }) else { return }
+                self.send([.connectToWindowEdge(id: selectedIDs[0], windowID: connection.0, anchor: connection.1)])
             }
+            if connection == nil { menu.items.last?.toolTip = L("没有可连接的窗口") }
+        case 2:
+            add(menu, L("连接已选2只气球"), enabled: true) { [weak self] in
+                self?.send([.connect(idA: selectedIDs[0], idB: selectedIDs[1])])
+            }
+        case 3...:
+            add(menu, L("气球之间仅支持两两连接"), enabled: false) {}
+        default:
+            add(menu, L("连接到最上层窗口"), enabled: false) {}
         }
         add(menu, L("你们永远在一起吧"), enabled: selectedIDs.count > 1) { [weak self] in
-            guard let self else { return }
-            self.send([.bindForever(ids: self.selectedIDs)])
+            self?.send([.bindForever(ids: selectedIDs)])
         }
         // 多选时覆盖选区内**所有**气球的**所有**连接（需求方2026-09-16「解除全部连接」）；
         // 未多选时退回右键点中的那一只。目标在建菜单时定下，保证「能点」与「点了解除谁」一致
@@ -135,7 +139,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         // 父项本身不受这条置灰影响（`enabled`只看有没有目标气球），决策213 那条 AppKit 连坐
         // 因此不再需要绕：父项`isEnabled`与二级「仅移动一次」的`isEnabled`各自独立设置即可。
         let moveTargets = selectedIDs.compactMap { id in snap?.balloons.first { $0.id == id } }
-        let canMoveOnce = MenuStructure.canMoveOnce(balloons: moveTargets, windows: windows())
+        let canMoveOnce = MenuStructure.canMoveOnce(balloons: moveTargets, windows: trackedWindows)
         for layer in [BalloonLayer.behind, .front] {
             let ids = selectedIDs
             let allThere = !ids.isEmpty && ids.allSatisfy { id in

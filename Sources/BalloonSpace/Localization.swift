@@ -31,6 +31,14 @@ enum Localization {
     }
 
     static let english: [String: String] = [
+        "连接到最上层窗口": "Connect to the Frontmost Window",
+        "连接已选2只气球": "Connect the 2 Selected Balloons",
+        "气球之间仅支持两两连接": "Balloon Connections Support Pairs Only",
+        "没有可连接的窗口": "No Connectable Window",
+        "关闭后，应用退出时继续保持此节能状态，重新启动BalloonSpace也会保留。可手动解除；目标应用仍在运行时会继续生效。": "When off, power saving stays active after the app quits and across BalloonSpace restarts. You can release the retained state manually; running target apps still keep this source active.",
+        "所有降低速率的节能条件共用以下速率设置。": "All power-saving conditions that reduce rates share these rate settings.",
+        "指定应用": "Selected Apps",
+
         "跟随系统": "Follow System", "中文": "中文", "日本語": "日本語",
         "自动": "Automatic", "辅助功能事件": "Accessibility Events", "轮询": "Polling",
         "硬边界": "Hard Edges", "软边界": "Soft Edges", "连接": "Connected",
@@ -312,6 +320,14 @@ enum Localization {
         "立即启用": "Enable Now",
         "使用电池时启用节能模式": "Enable on Battery Power",
         "系统低电量模式时自动启用": "Enable in Low Power Mode",
+        "指定应用运行时，按此处单独选择的行为节能。移除所有应用后停用此来源，不影响其他节能条件。": "Choose an independent power-saving action while a selected app runs. Removing all apps disables this source without affecting other power-saving conditions.",
+        "找不到此应用，可保留或移除": "App not found; keep or remove this entry",
+        "添加应用…": "Add Apps…", "指定应用运行时": "While a Chosen App Runs",
+        "最后一个目标应用退出后自动停用": "Deactivate after the last target app quits",
+        "解除保留的应用节能": "Release retained app-triggered energy saving",
+        "无法添加此应用": "Cannot Add App", "好": "OK", "选择应用": "Choose Apps",
+        "无法识别所选应用：": "Cannot identify the selected app: ",
+        "不能选择BalloonSpace自身。": "BalloonSpace cannot select itself.",
         "启用时": "When Enabled",
         "降低速率": "Reduce Rate",
         "冻结当前状态": "Freeze Current State",
@@ -330,6 +346,14 @@ enum Localization {
     ]
 
     static let japanese: [String: String] = [
+        "连接到最上层窗口": "最前面のウインドウに接続",
+        "连接已选2只气球": "選択した2個の風船を接続",
+        "气球之间仅支持两两连接": "風船同士の接続は2個ずつのみ対応",
+        "没有可连接的窗口": "接続できるウインドウがありません",
+        "关闭后，应用退出时继续保持此节能状态，重新启动BalloonSpace也会保留。可手动解除；目标应用仍在运行时会继续生效。": "オフにすると、対象アプリの終了後やBalloonSpaceの再起動後も省電力状態を保持します。保持状態は手動で解除できますが、対象アプリの実行中は引き続き有効です。",
+        "所有降低速率的节能条件共用以下速率设置。": "速度を下げるすべての省電力条件は、以下の速度設定を共用します。",
+        "指定应用": "指定アプリ",
+
         "跟随系统": "システムに従う", "中文": "中国語", "日本語": "日本語",
         "自动": "自動", "辅助功能事件": "アクセシビリティイベント", "轮询": "ポーリング",
         "硬边界": "ハード境界", "软边界": "ソフト境界", "连接": "連結",
@@ -608,6 +632,14 @@ enum Localization {
         "立即启用": "今すぐ有効化",
         "使用电池时启用节能模式": "バッテリー使用時に省電力モードを有効化",
         "系统低电量模式时自动启用": "低電力モード時に自動的に有効化",
+        "指定应用运行时，按此处单独选择的行为节能。移除所有应用后停用此来源，不影响其他节能条件。": "指定アプリの実行中は、ここで個別に選んだ省電力動作を使用します。すべてのアプリを削除すると、この条件のみが無効になります。ほかの省電力条件には影響しません。",
+        "找不到此应用，可保留或移除": "アプリが見つかりません。この項目は保持または削除できます",
+        "添加应用…": "アプリを追加…", "指定应用运行时": "指定アプリの実行中",
+        "最后一个目标应用退出后自动停用": "最後の対象アプリ終了後に自動解除",
+        "解除保留的应用节能": "保持中のアプリ省電力を解除",
+        "无法添加此应用": "アプリを追加できません", "好": "OK", "选择应用": "アプリを選択",
+        "无法识别所选应用：": "選択したアプリを識別できません：",
+        "不能选择BalloonSpace自身。": "BalloonSpace自身は選択できません。",
         "启用时": "有効化時の動作",
         "降低速率": "速度を下げる",
         "冻结当前状态": "現在の状態で固定",

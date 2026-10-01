@@ -1,0 +1,61 @@
+{
+  "captured_at": "2026-10-01T09:08:19.152840+08:00",
+  "swift_build": "not_run",
+  "swift_tests": "not_run",
+  "app_launch": "not_run",
+  "files": [
+    {
+      "path": "Sources/BalloonCore/WindowEdgeAnchor.swift",
+      "sha256": "016cb573a0885b070e91d5d12aeb2dc3bab4b1517e56168154ee748ef8be62fc"
+    },
+    {
+      "path": "Sources/BalloonCore/WorldCommand.swift",
+      "sha256": "67ab1489465d26f838aac78f54b02c8308030de20d8b65d04211903ade8ebbec"
+    },
+    {
+      "path": "Sources/BalloonCore/WorldSnapshot.swift",
+      "sha256": "99ef2fefa11ad1b47b125d35582918503ddcd0220bceb4be8419e75903da0771"
+    },
+    {
+      "path": "Sources/BalloonCore/Attachments.swift",
+      "sha256": "19b76fc96c69eb7ad41a85ffb25a46b3d36162971e8ba156d38aa9ca94a334e2"
+    },
+    {
+      "path": "Sources/BalloonCore/PhysicsWorld.swift",
+      "sha256": "18059725bed4ceb0fbf8d976c8ee1e71500f5ca1fe01aacd04a026434d2fc809"
+    },
+    {
+      "path": "Sources/BalloonWorld2/World.swift",
+      "sha256": "0b79ac9bf96fd91bbd1f0f1c901fb9343db13e061861da4b412aa1174c46eccc"
+    },
+    {
+      "path": "Sources/BalloonWorld2/World2FixedScene.swift",
+      "sha256": "b79bf081694fb27f58ff85af2fb77f7367515e587c2e43fb248aba1e8e7f578d"
+    },
+    {
+      "path": "Sources/BalloonWorld2/WorldProductReadings.swift",
+      "sha256": "e42a3c2f4f035d64a7b230563d437b3219e320094c07ac6cf42e0a253bb30f42"
+    },
+    {
+      "path": "Sources/BalloonSpace/WorldPersistence.swift",
+      "sha256": "c2a15eadbbabeda621fe77e494eb73dfecce039622f605051d48adbbf1fe1a8d"
+    },
+    {
+      "path": "Tests/BalloonCoreTests/WindowEdgeAnchorTests.swift",
+      "sha256": "5953b665af8d501c15d3f88169299221a06ed10a3ccd1cfd4589128ee9a46f78"
+    },
+    {
+      "path": "Tests/BalloonWorld2Tests/WindowEdgeConnectionTests.swift",
+      "sha256": "deb28510faf3e53f61b31a945e2b808c21425ac705e1fdc47f4b50fd7a8a4069"
+    },
+    {
+      "path": "Tests/BalloonSpaceTests/WindowEdgePersistenceTests.swift",
+      "sha256": "7c7af12d169c28d2bfe9b34b2b0f3274c81dc76e35757dac2331c7fd28b74a4a"
+    }
+  ],
+  "git_diff_check": {
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  }
+}

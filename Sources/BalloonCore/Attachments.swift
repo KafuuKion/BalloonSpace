@@ -193,6 +193,7 @@ public struct RubberBand: Equatable, Sendable {
     public var endpoint: Endpoint
     public var restLength: Double
     public var stiffness: Double
+    public var windowEdgeAnchor: WindowEdgeAnchor? = nil
 
     /// 投影一根橡皮筋。`pB`为另一端世界坐标（气球端由调用方给出锚），`anchorB`/`balloonB`为nil时另一端视为无限质量（窗口）。
     public func project(balloonA a: SoftBalloon, anchorA: SoftAnchor, balloonB b: SoftBalloon?, anchorB: SoftAnchor?,

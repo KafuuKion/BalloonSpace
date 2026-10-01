@@ -458,6 +458,8 @@ public final class PhysicsWorld {
             connectBalloons(idA, idB)
         case let .connectToWindow(id, windowID, localPoint):
             connectToWindow(id, windowID: windowID, localPoint: localPoint)
+        case let .connectToWindowEdge(id, windowID, anchor):
+            connectToWindowEdge(id, windowID: windowID, anchor: anchor)
         case let .bindForever(ids):
             bindForever(ids)
         case let .disconnect(ids, kinds):
@@ -619,8 +621,14 @@ public final class PhysicsWorld {
             return (pa, SoftAnchor.knotMidpoint(balloon: bb.body).position(in: bb.body))
         case let .window(wid, offset):
             guard let w = lastObstacles.windows.first(where: { $0.id == wid }) else { return nil }
-            return (pa, Vector2(x: w.frame.x + offset.x, y: w.frame.y + offset.y))
+            guard let pb = windowBandPoint(band, frame: w.frame, offset: offset) else { return nil }
+            return (pa, pb)
         }
+    }
+
+    private func windowBandPoint(_ band: RubberBand, frame: BoardRect, offset: Vector2) -> Vector2? {
+        if let anchor = band.windowEdgeAnchor { return anchor.point(in: frame) }
+        return Vector2(x: frame.x + offset.x, y: frame.y + offset.y)
     }
 
     /// 某根橡皮筋的珠子链中间点，供快照带给渲染层。
@@ -2025,6 +2033,18 @@ public final class PhysicsWorld {
         nextBandID += 1
     }
 
+    private func connectToWindowEdge(_ id: BalloonID, windowID: Int, anchor: WindowEdgeAnchor) {
+        guard let a = instance(id), let w = lastObstacles.windows.first(where: { $0.id == windowID }),
+              let hit = anchor.point(in: w.frame) else { return }
+        let knot = SoftAnchor.knotMidpoint(balloon: a.body).position(in: a.body)
+        let offset = Vector2(x: hit.x - w.frame.x, y: hit.y - w.frame.y)
+        rubberBands.append(RubberBand(id: nextBandID, balloonA: id, endpoint: .window(id: windowID, localOffset: offset),
+                                      restLength: knot.distance(to: hit), stiffness: settings.rubberBandStiffness,
+                                      windowEdgeAnchor: anchor))
+        chains[nextBandID] = RopeChain(count: PhysicsWorld.ropeBeadCount, from: knot, to: hit)
+        nextBandID += 1
+    }
+
     /// 线段与矩形边界的进入点（起点在矩形外时）。
     private func segmentRectEntry(from a: Vector2, to b: Vector2, rect: BoardRect) -> Vector2? {
         if rect.contains(a) { return a }
@@ -2594,7 +2614,7 @@ public final class PhysicsWorld {
                              anchorB: SoftAnchor.knotMidpoint(balloon: bb.body), fixedPoint: nil, dt: dt)
             case let .window(wid, offset):
                 guard let w = lastObstacles.windows.first(where: { $0.id == wid }) else { continue }
-                let p = Vector2(x: w.frame.x + offset.x, y: w.frame.y + offset.y)
+                guard let p = windowBandPoint(band, frame: w.frame, offset: offset) else { continue }
                 band.project(balloonA: a.body, anchorA: anchorA, balloonB: nil, anchorB: nil, fixedPoint: p, dt: dt)
             }
         }
@@ -3114,10 +3134,11 @@ public final class PhysicsWorld {
                                                 isActive: true, points: ropePoints(band)))
             case let .window(wid, offset):
                 let w = lastObstacles.windows.first { $0.id == wid }
-                let pb = w.map { Vector2(x: $0.frame.x + offset.x, y: $0.frame.y + offset.y) } ?? pa
+                let pb = w.flatMap { windowBandPoint(band, frame: $0.frame, offset: offset) } ?? pa
                 conns.append(ConnectionSnapshot(kind: .rubberBandWindow, balloonA: band.balloonA, balloonB: nil, windowID: wid,
                                                 endpointA: SIMD2(Float(pa.x), Float(pa.y)), endpointB: SIMD2(Float(pb.x), Float(pb.y)),
-                                                isActive: w != nil, points: w != nil ? ropePoints(band) : []))
+                                                isActive: w != nil, points: w != nil ? ropePoints(band) : [],
+                                                windowEdgeAnchor: band.windowEdgeAnchor))
             }
         }
         let byID: [BalloonID: SoftBalloon] = Dictionary(uniqueKeysWithValues: balloons.map { ($0.id, $0.body) })

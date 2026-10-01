@@ -1,0 +1,47 @@
+{
+  "ApplicationEnergySourceMonitorTests": [
+    "testLegacySettingsDecodeAndD2SettingsRoundTrip",
+    "testStartupSnapshotAndDuplicateLaunchCountEachPIDOnce",
+    "testMultiplePIDsRequireLastMatchingTermination",
+    "testDefaultAutoDeactivateClearsAfterLastTargetPIDOnly",
+    "testAutoDeactivateOnlyClearsApplicationSourceAndRetentionCanBeReleased",
+    "testTargetListChangesReseedSnapshotAndEmptyListDisablesSource",
+    "testPIDReuseAndStaleTerminationDoNotEraseReplacement",
+    "testSameBundlePIDReuseRejectsStaleTerminationWhenLaunchDatesAreKnown",
+    "testUnknownAndDuplicateLifecycleEventsAreIdempotent",
+    "testConfigurationSnapshotDropsMissingPreviouslyTrackedPID",
+    "testTargetNormalizationFiltersSelfAndDuplicatesButPreservesCase",
+    "testStaleLaunchAndDateLessDuplicatePreserveKnownGeneration",
+    "testNonTargetPIDReplacementRemovesOldTarget",
+    "testRetainingPolicyLatchesActivationBeforeAnyExit",
+    "testStartupClearsInvalidRetentionForEmptyTargetsOrAutomaticPolicy",
+    "testChangingAutomaticPolicyWhileTargetRunsLatchesThenClearsOnlyRetention"
+  ],
+  "ApplicationEnergySettingsTests": [
+    "testMalformedNewKeysFallBackWithoutLosingExistingSettings",
+    "testClampingNormalizesTargetsAndClearsInvalidRetention",
+    "testAllApplicationBehaviorsRoundTripIndependentlyOfSharedBehavior",
+    "testApplicationPickerRejectsNonAppsMissingIdentityAndSelf",
+    "testNewApplicationAndConnectionStringsHaveEnglishAndJapaneseTranslations"
+  ],
+  "ApplicationEnergyPowerGovernorTests": [
+    "testApplicationReasonUsesAllFourIndependentBehaviors",
+    "testAllSharedAndApplicationBehaviorPairsArbitrateByMaximum",
+    "testClearingApplicationSourceKeepsEveryOtherActiveReason",
+    "testDefaultApplicationStatePreservesOriginalGovernorResult"
+  ],
+  "ApplicationEnergySourceControllerTests": [
+    "testRealWorkspaceAdapterReceivesPublicNotificationOnMainActorAndStops",
+    "testStartupRegistersBeforeSnapshotAndPublishesAlreadyRunningTargetOnMainActor",
+    "testCompleteLifecycleSnapshotsKeepMultipleInstancesAndDeduplicateEvents",
+    "testAuthoritativeSnapshotHandlesSamePIDReuseWithoutLaunchDatesAndStaleEvents",
+    "testTargetConfigurationUsesFreshSnapshotAndClearingListClearsPersistentSource",
+    "testConfigurationChangesAutomaticPolicyWithoutDroppingRunningSource",
+    "testRetainedActivationIsActuallySavedAndDecodedAcrossOfflineTargetExit",
+    "testManualReleaseWhileRunningClearsOnlyLatchAndLastExitRetainsAgain",
+    "testSynchronousPersistenceConfigurationReentryDoesNotResurrectClearedLatch",
+    "testStopIgnoresQueuedCallbackAndRepeatedStartDoesNotMultiplySubscriptions",
+    "testBehaviorOnlyConfigurationDoesNotResnapshotOrChangeActivity",
+    "testCombinedImportedConfigurationValidatesRetentionAgainstFinalTargets"
+  ]
+}

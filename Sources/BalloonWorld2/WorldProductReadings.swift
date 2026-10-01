@@ -20,6 +20,7 @@ struct WorldProductBandReading: Equatable {
     let target: Vec2
     let restLength: Double
     let isActive: Bool
+    var windowEdgeAnchor: WindowEdgeAnchor? = nil
 }
 
 struct WorldProductNozzleNodeReading: Equatable {
@@ -40,13 +41,16 @@ extension World {
                                                restLength: band.restLength, isActive: band.isActive)
             case .window(let index, let offset):
                 let present = configuration.windows.indices.contains(index)
-                let target = present ? windowBandPoint(index: index, localOffset: offset, at: obstacleTime)
+                let target = present ? windowBandPoint(index: index, localOffset: offset, at: obstacleTime, anchor: band.windowEdgeAnchor)
                     : (band.lastVisibleEndpoint ?? source)
                 return WorldProductBandReading(id: band.id, sourceBody: band.source.body, targetBody: nil,
                                                windowIndex: present ? index : nil,
                                                stableWindowID: band.stableWindowID,
                                                source: source, target: target, restLength: band.restLength,
-                                               isActive: present && band.isActive)
+                                               isActive: present && band.isActive,
+                                               windowEdgeAnchor: band.windowEdgeAnchor.map {
+                                                   WindowEdgeAnchor(edge: WindowEdge(rawValue: $0.edge.rawValue)!, t: $0.t)
+                                               })
             }
         }
         let groups = Dictionary(grouping: sharedNozzleGroup.indices.compactMap { body -> (Int, Int)? in

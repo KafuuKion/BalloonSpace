@@ -1,0 +1,41 @@
+{
+  "observed_baseline_sha256": "a837c5848cde1954c7e6489d08f57b3b0607c14fcff399dda168bc0af4abb9bd",
+  "root_owns_production_file": true,
+  "blocks": [
+    {
+      "name": "main-actor controller property",
+      "anchor": "    private var powerState = PowerGovernor.State()\n",
+      "replacement": "    private var powerState = PowerGovernor.State()\n    @MainActor private lazy var applicationEnergySource = ApplicationEnergySourceController(\n        ownBundleIdentifier: Bundle.main.bundleIdentifier ?? \"\")\n"
+    },
+    {
+      "name": "startup after runtime setup",
+      "anchor": "        frameLoopWatchdog = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in\n            self?.checkFrameLoopWatchdog()\n        }\n    }\n",
+      "replacement": "        frameLoopWatchdog = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in\n            self?.checkFrameLoopWatchdog()\n        }\n        // Start after runtime resources exist, so the startup decision can stop them.\n        startApplicationEnergySourceMonitoring()\n    }\n"
+    },
+    {
+      "name": "stop observers before shutdown",
+      "anchor": "    func applicationWillTerminate(_ notification: Notification) {\n",
+      "replacement": "    func applicationWillTerminate(_ notification: Notification) {\n        applicationEnergySource.stop()\n"
+    },
+    {
+      "name": "controller setup/configuration helpers",
+      "anchor": "    private func reevaluatePower() {\n",
+      "replacement": "    @MainActor private func startApplicationEnergySourceMonitoring() {\n        applicationEnergySource.onChange = { [weak self] _, retained in\n            guard let self else { return }\n            if self.settingsStore.settings.applicationEnergySourceRetained != retained {\n                self.settingsStore.update { $0.applicationEnergySourceRetained = retained }\n            }\n            self.reevaluatePower()\n        }\n        applicationEnergySource.start(settings: settingsStore.settings)\n    }\n\n    private func applyApplicationEnergySourceSettings() {\n        guard Thread.isMainThread else {\n            DispatchQueue.main.async { [weak self] in self?.applyApplicationEnergySourceSettings() }\n            return\n        }\n        MainActor.assumeIsolated {\n            applicationEnergySource.configure(settings: settingsStore.settings)\n        }\n    }\n\n    private func reevaluatePower() {\n"
+    },
+    {
+      "name": "independent governor reason",
+      "anchor": "        powerState.energySavingBehaviorLevel = s.energySavingBehavior.powerLevel\n",
+      "replacement": "        powerState.energySavingBehaviorLevel = s.energySavingBehavior.powerLevel\n        powerState.energySavingApplications = MainActor.assumeIsolated { applicationEnergySource.isActive }\n        powerState.applicationEnergySavingBehaviorLevel = s.applicationEnergySavingBehavior.powerLevel\n"
+    },
+    {
+      "name": "manual latch-release UI closure",
+      "anchor": "            controller.model.restartRendering = { [weak self] in self?.restartRendering() }\n",
+      "replacement": "            controller.model.restartRendering = { [weak self] in self?.restartRendering() }\n            controller.model.releaseApplicationEnergySource = { [weak self] in\n                self?.applicationEnergySource.releaseRetainedSourceManually()\n            }\n"
+    },
+    {
+      "name": "configure before reading final settings after reentry",
+      "anchor": "    @objc private func settingsChanged(_ note: Notification) {\n        let previous = note.userInfo?[\"previous\"] as? AppSettings\n",
+      "replacement": "    @objc private func settingsChanged(_ note: Notification) {\n        let previous = note.userInfo?[\"previous\"] as? AppSettings\n        applyApplicationEnergySourceSettings()\n"
+    }
+  ]
+}

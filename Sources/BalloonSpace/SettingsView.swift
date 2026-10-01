@@ -2,6 +2,7 @@ import SwiftUI
 import AppKit
 import Combine
 import BalloonCore
+import UniformTypeIdentifiers
 
 /// 设置窗口的六个页签（图案批次5新增「图案配置」）。
 enum SettingsTabID: Hashable {
@@ -37,6 +38,7 @@ final class SettingsModel: ObservableObject {
     /// 每次画界面现问最新快照比按帧往界面里推一份省事，也不会有推漏的时刻。
     var gasSpeciesInUse: () -> Set<String> = { [] }
     var restartRendering: () -> Void = {}
+    var releaseApplicationEnergySource: @MainActor () -> Void = {}
     /// 当前选中的页签（图案批次5：「气球配置」页签的「图案…」按钮要跳转到「图案配置」页签）。
     @Published var selectedTab: SettingsTabID = .general
     /// 跳转目标形状：非nil时`PatternSettingsTab`据此选中对应的形状行，用完立刻清空，
@@ -450,6 +452,109 @@ struct IdlePowerSavingSection: View {
     }
 }
 
+/// Target-app selector and independently configured energy behavior.
+@MainActor
+struct ApplicationEnergySourceSettings: View {
+    @ObservedObject var model: SettingsModel
+    @State private var selectionError: String?
+
+    var body: some View {
+        Group {
+            Divider()
+            Text(L("指定应用")).font(.headline)
+            Text(L("指定应用运行时，按此处单独选择的行为节能。移除所有应用后停用此来源，不影响其他节能条件。"))
+                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            ForEach(model.settings.applicationEnergySavingTargetBundleIdentifiers, id: \.self) { identifier in
+                HStack(spacing: 8) {
+                    if let icon = appIcon(identifier) {
+                        Image(nsImage: icon).resizable().frame(width: 24, height: 24)
+                    } else {
+                        Image(systemName: "app").frame(width: 24, height: 24)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        if let name = appName(identifier) {
+                            Text(name)
+                        } else {
+                            Text(L("找不到此应用，可保留或移除"))
+                            Text(identifier).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                    Button(L("移除")) {
+                        model.settings.applicationEnergySavingTargetBundleIdentifiers.removeAll { $0 == identifier }
+                    }
+                }
+            }
+            HStack {
+                Button(L("添加应用…"), action: chooseApplications)
+                Picker(L("指定应用运行时"), selection: $model.settings.applicationEnergySavingBehavior) {
+                    Text(L("降低速率")).tag(EnergySavingBehavior.reduced)
+                    Text(L("冻结当前状态")).tag(EnergySavingBehavior.freeze)
+                    Text(L("冻结并隐藏")).tag(EnergySavingBehavior.freezeHidden)
+                    Text(L("释放所有资源")).tag(EnergySavingBehavior.release)
+                }
+            }
+            Toggle(L("最后一个目标应用退出后自动停用"), isOn: $model.settings.applicationEnergySourceAutoDeactivate)
+            if !model.settings.applicationEnergySourceAutoDeactivate {
+                Text(L("关闭后，应用退出时继续保持此节能状态，重新启动BalloonSpace也会保留。可手动解除；目标应用仍在运行时会继续生效。"))
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            if model.settings.applicationEnergySourceRetained {
+                Button(L("解除保留的应用节能"), action: model.releaseApplicationEnergySource)
+            }
+        }
+        .alert(L("无法添加此应用"), isPresented: Binding(get: { selectionError != nil }, set: { if !$0 { selectionError = nil } })) {
+            Button(L("好"), role: .cancel) { selectionError = nil }
+        } message: {
+            Text(selectionError ?? "")
+        }
+    }
+
+    private func chooseApplications() {
+        let panel = NSOpenPanel()
+        panel.title = L("选择应用")
+        panel.allowedContentTypes = [.applicationBundle]
+        panel.canChooseDirectories = false
+        panel.canChooseFiles = true
+        panel.allowsMultipleSelection = true
+        panel.treatsFilePackagesAsDirectories = false
+        guard panel.runModal() == .OK else { return }
+        var ids = model.settings.applicationEnergySavingTargetBundleIdentifiers
+        var invalid: [String] = []
+        for url in panel.urls {
+            switch ApplicationEnergyTargets.identifier(forApplicationAt: url, ownBundleIdentifier: Bundle.main.bundleIdentifier ?? "") {
+            case .success(let identifier):
+                ids.append(identifier)
+            case .failure(.ownApplication):
+                invalid.append(L("不能选择BalloonSpace自身。"))
+            case .failure(.notAnApplication), .failure(.missingIdentifier):
+                invalid.append(L("无法识别所选应用：") + url.lastPathComponent)
+            }
+        }
+        model.settings.applicationEnergySavingTargetBundleIdentifiers = ApplicationEnergyTargets.normalized(ids, ownBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+        if !invalid.isEmpty { selectionError = invalid.joined(separator: "\n") }
+    }
+
+    private func appBundleURL(_ identifier: String) -> URL? {
+        NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == identifier })?.bundleURL
+            ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: identifier)
+    }
+
+    private func appName(_ identifier: String) -> String? {
+        if let name = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == identifier })?.localizedName { return name }
+        guard let url = appBundleURL(identifier) else { return nil }
+        return Bundle(url: url)?.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
+            ?? Bundle(url: url)?.object(forInfoDictionaryKey: "CFBundleName") as? String
+            ?? url.deletingPathExtension().lastPathComponent
+    }
+
+    private func appIcon(_ identifier: String) -> NSImage? {
+        if let icon = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == identifier })?.icon { return icon }
+        guard let url = appBundleURL(identifier) else { return nil }
+        return NSWorkspace.shared.icon(forFile: url.path)
+    }
+}
+
 /// 「当前温度」一行（需求方2026-09-18变更）：让用户当场看见这台机器读不读得到温度，
 /// 读得到就知道自己填的阈值离现在有多远，读不到就知道设的阈值不会生效、走的是档位回退。
 ///
@@ -499,7 +604,10 @@ struct EnergySavingModeSection: View {
                 Text(L("冻结并隐藏")).tag(EnergySavingBehavior.freezeHidden)
                 Text(L("释放所有资源")).tag(EnergySavingBehavior.release)
             }
-            if model.settings.energySavingBehavior == .reduced {
+            ApplicationEnergySourceSettings(model: model)
+            if model.settings.energySavingBehavior == .reduced || model.settings.applicationEnergySavingBehavior == .reduced {
+                Text(L("所有降低速率的节能条件共用以下速率设置。"))
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 ValidatedIntField(title: L("渲染帧率"), value: $model.settings.energySavingReducedRenderFPS, range: 1...1000, suffix: "FPS")
                 ValidatedIntField(title: L("演算频率"), value: $model.settings.energySavingReducedPhysicsHz, range: 1...1000, suffix: "Hz")
                 ValidatedIntField(title: L("捕获频率"), value: $model.settings.energySavingReducedCaptureHz, range: 1...1000, suffix: "Hz")
@@ -510,7 +618,7 @@ struct EnergySavingModeSection: View {
                 Toggle(L("降低轮廓细分级别"), isOn: $model.settings.energySavingReducedLowerSubdivision)
                 Toggle(L("膜约束扫掠固定在下限"), isOn: $model.settings.energySavingReducedFixedSweep)
             }
-            if model.settings.energySavingBehavior == .release {
+            if model.settings.energySavingBehavior == .release || model.settings.applicationEnergySavingBehavior == .release {
                 Text(L("释放所有资源等同于重新启动一次应用：若「气球配置」页签的「启动时重置气球数量」未勾选，退出节能模式后会按退出前的记录恢复；已勾选则按启动默认重新出生。"))
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -520,6 +628,10 @@ struct EnergySavingModeSection: View {
                 s.energySavingModeOnBatteryEnabled = d.energySavingModeOnBatteryEnabled
                 s.energySavingModeLowPowerEnabled = d.energySavingModeLowPowerEnabled
                 s.energySavingBehavior = d.energySavingBehavior
+                s.applicationEnergySavingTargetBundleIdentifiers = d.applicationEnergySavingTargetBundleIdentifiers
+                s.applicationEnergySavingBehavior = d.applicationEnergySavingBehavior
+                s.applicationEnergySourceAutoDeactivate = d.applicationEnergySourceAutoDeactivate
+                s.applicationEnergySourceRetained = d.applicationEnergySourceRetained
                 s.energySavingReducedRenderFPS = d.energySavingReducedRenderFPS
                 s.energySavingReducedPhysicsHz = d.energySavingReducedPhysicsHz
                 s.energySavingReducedCaptureHz = d.energySavingReducedCaptureHz

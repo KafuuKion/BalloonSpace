@@ -1,0 +1,1171 @@
+--- a/Sources/BalloonSpace/AppSettings.swift
++++ b/Sources/BalloonSpace/AppSettings.swift
+@@ -463,6 +463,12 @@
+     var energySavingModeLowPowerEnabled = false
+     /// 启用时的行为（§5单选）。
+     var energySavingBehavior: EnergySavingBehavior = .reduced
++    /// D2：由目标应用单独触发的节能来源，不复用手动/电池/低电量共用行为。
++    var applicationEnergySavingTargetBundleIdentifiers: [String] = []
++    var applicationEnergySavingBehavior: EnergySavingBehavior = .reduced
++    /// 默认最后目标退出时停用。关闭后，检测到目标运行即持久保留到手动解除。
++    var applicationEnergySourceAutoDeactivate = true
++    var applicationEnergySourceRetained = false
+     /// 「降低速率」展开的三个数字框，默认15/20/10（§5建议值）。
+     var energySavingReducedRenderFPS = 15
+     var energySavingReducedPhysicsHz = 20
+@@ -695,6 +701,10 @@
+         d.energySavingModeOnBatteryEnabled = get(.energySavingModeOnBatteryEnabled, d.energySavingModeOnBatteryEnabled)
+         d.energySavingModeLowPowerEnabled = get(.energySavingModeLowPowerEnabled, d.energySavingModeLowPowerEnabled)
+         d.energySavingBehavior = get(.energySavingBehavior, d.energySavingBehavior)
++        d.applicationEnergySavingTargetBundleIdentifiers = get(.applicationEnergySavingTargetBundleIdentifiers, d.applicationEnergySavingTargetBundleIdentifiers)
++        d.applicationEnergySavingBehavior = get(.applicationEnergySavingBehavior, d.applicationEnergySavingBehavior)
++        d.applicationEnergySourceAutoDeactivate = get(.applicationEnergySourceAutoDeactivate, d.applicationEnergySourceAutoDeactivate)
++        d.applicationEnergySourceRetained = get(.applicationEnergySourceRetained, d.applicationEnergySourceRetained)
+         d.energySavingReducedRenderFPS = get(.energySavingReducedRenderFPS, d.energySavingReducedRenderFPS)
+         d.energySavingReducedPhysicsHz = get(.energySavingReducedPhysicsHz, d.energySavingReducedPhysicsHz)
+         d.energySavingReducedCaptureHz = get(.energySavingReducedCaptureHz, d.energySavingReducedCaptureHz)
+@@ -794,6 +804,11 @@
+         s.powerSavingThermalThresholdCelsius = min(max(s.powerSavingThermalThresholdCelsius, 40), 110)
+         s.thermalReleaseHysteresisCelsius = min(max(s.thermalReleaseHysteresisCelsius, 0), 10)
+         s.quietMotionPersistenceSeconds = min(max(s.quietMotionPersistenceSeconds, 0.1), 3600)
++        s.applicationEnergySavingTargetBundleIdentifiers = ApplicationEnergyTargets.normalized(
++            s.applicationEnergySavingTargetBundleIdentifiers, ownBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
++        if s.applicationEnergySavingTargetBundleIdentifiers.isEmpty || s.applicationEnergySourceAutoDeactivate {
++            s.applicationEnergySourceRetained = false
++        }
+         s.energySavingReducedRenderFPS = min(max(s.energySavingReducedRenderFPS, 1), 1000)
+         s.energySavingReducedPhysicsHz = min(max(s.energySavingReducedPhysicsHz, 1), 1000)
+         s.energySavingReducedCaptureHz = min(max(s.energySavingReducedCaptureHz, 1), 1000)
+--- a/Sources/BalloonSpace/PowerGovernor.swift
++++ b/Sources/BalloonSpace/PowerGovernor.swift
+@@ -139,6 +139,9 @@
+         /// 节能模式启用时的「四选一」行为（§5：降低速率/冻结当前状态/冻结并隐藏/释放所有资源）。
+         /// 三个触发条件里任一成立，仲裁要求的档位就是这个值。
+         var energySavingBehaviorLevel: PowerLevel = .reduced
++        /// D2独立来源：目标应用进程或明确保留状态成立时触发。
++        var energySavingApplications = false
++        var applicationEnergySavingBehaviorLevel: PowerLevel = .reduced
+ 
+         /// 用户在菜单栏一级点了「释放所有资源」（需求方2026-09-18菜单变更第4项）。
+         /// 与上面三个触发条件并列，但要求的档位固定是`released`——它就是「释放所有资源」本身，
+@@ -153,7 +156,8 @@
+              fullscreenSavingEnabled: Bool = true, fullscreenCovered: Bool = false,
+              energySavingManual: Bool = false, energySavingBattery: Bool = false,
+              energySavingLowPower: Bool = false, energySavingBehaviorLevel: PowerLevel = .reduced,
+-             manualRelease: Bool = false) {
++             manualRelease: Bool = false, energySavingApplications: Bool = false,
++             applicationEnergySavingBehaviorLevel: PowerLevel = .reduced) {
+             self.screenLocked = screenLocked
+             self.displayAsleep = displayAsleep
+             self.systemAsleep = systemAsleep
+@@ -171,6 +175,8 @@
+             self.energySavingBattery = energySavingBattery
+             self.energySavingLowPower = energySavingLowPower
+             self.energySavingBehaviorLevel = energySavingBehaviorLevel
++            self.energySavingApplications = energySavingApplications
++            self.applicationEnergySavingBehaviorLevel = applicationEnergySavingBehaviorLevel
+             self.manualRelease = manualRelease
+         }
+     }
+@@ -190,6 +196,7 @@
+         case energySavingManual
+         case energySavingBattery
+         case energySavingLowPower
++        case energySavingApplications
+         /// 菜单栏一级「释放所有资源」（需求方2026-09-18菜单变更第4项）。
+         case manualRelease
+ 
+@@ -229,6 +236,8 @@
+                 return state.energySavingBattery ? state.energySavingBehaviorLevel : nil
+             case .energySavingLowPower:
+                 return state.energySavingLowPower ? state.energySavingBehaviorLevel : nil
++            case .energySavingApplications:
++                return state.energySavingApplications ? state.applicationEnergySavingBehaviorLevel : nil
+             case .manualRelease:
+                 // 用户直接要的就是「释放所有资源」，不看「启用时」那个四选一。
+                 return state.manualRelease ? .released : nil
+--- /dev/null
++++ b/Sources/BalloonSpace/ApplicationEnergySourceMonitor.swift
+@@ -0,0 +1,262 @@
++import AppKit
++import Foundation
++
++/// Canonical storage order is the user's order; matching remains case-sensitive.
++enum ApplicationEnergyTargets {
++    static func normalized(_ identifiers: [String], ownBundleIdentifier: String) -> [String] {
++        var seen = Set<String>()
++        return identifiers.compactMap {
++            let identifier = $0.trimmingCharacters(in: .whitespacesAndNewlines)
++            guard !identifier.isEmpty, identifier != ownBundleIdentifier,
++                  seen.insert(identifier).inserted else { return nil }
++            return identifier
++        }
++    }
++
++    enum SelectionError: Error, Equatable {
++        case notAnApplication, missingIdentifier, ownApplication
++    }
++
++    static func identifier(forApplicationAt url: URL, ownBundleIdentifier: String) -> Result<String, SelectionError> {
++        guard url.isFileURL, url.pathExtension.lowercased() == "app" else { return .failure(.notAnApplication) }
++        guard let bundle = Bundle(url: url),
++              bundle.object(forInfoDictionaryKey: "CFBundlePackageType") as? String == "APPL",
++              let raw = bundle.bundleIdentifier else { return .failure(.missingIdentifier) }
++        let identifier = raw.trimmingCharacters(in: .whitespacesAndNewlines)
++        guard !identifier.isEmpty else { return .failure(.missingIdentifier) }
++        guard identifier != ownBundleIdentifier else { return .failure(.ownApplication) }
++        return .success(identifier)
++    }
++}
++
++struct ApplicationEnergyProcess: Equatable, Hashable, Sendable {
++    let bundleIdentifier: String
++    let processIdentifier: pid_t
++    let launchDate: Date?
++}
++
++/// Pure state machine. The workspace adapter reconciles complete snapshots so an
++/// unavailable launchDate never makes PID reuse an unverified process identity.
++struct ApplicationEnergySourceMonitor: Equatable {
++    private(set) var targetBundleIdentifiers: Set<String>
++    private(set) var runningBundleByPID: [pid_t: String] = [:]
++    private(set) var runningLaunchDateByPID: [pid_t: Date] = [:]
++    private(set) var retainedAfterExit: Bool
++    let ownBundleIdentifier: String
++    private(set) var autoDeactivateAfterLastTargetExit: Bool
++
++    init(targetBundleIdentifiers: [String] = [], ownBundleIdentifier: String,
++         autoDeactivateAfterLastTargetExit: Bool = true, retainedAfterExit: Bool = false) {
++        self.ownBundleIdentifier = ownBundleIdentifier
++        self.targetBundleIdentifiers = Set(ApplicationEnergyTargets.normalized(targetBundleIdentifiers, ownBundleIdentifier: ownBundleIdentifier))
++        self.autoDeactivateAfterLastTargetExit = autoDeactivateAfterLastTargetExit
++        self.retainedAfterExit = retainedAfterExit && !autoDeactivateAfterLastTargetExit && !self.targetBundleIdentifiers.isEmpty
++    }
++
++    var hasRunningTarget: Bool { !runningBundleByPID.isEmpty }
++    var isActive: Bool { hasRunningTarget || retainedAfterExit }
++    var runningTargetProcessCount: Int { runningBundleByPID.count }
++
++    mutating func seed(alreadyRunning processes: [ApplicationEnergyProcess]) {
++        let wasRunning = hasRunningTarget
++        runningBundleByPID.removeAll(keepingCapacity: true)
++        runningLaunchDateByPID.removeAll(keepingCapacity: true)
++        for process in processes { insert(process) }
++        applyLastTargetExitIfNeeded(wasRunning: wasRunning)
++    }
++
++    mutating func receiveLaunch(_ process: ApplicationEnergyProcess) {
++        guard process.processIdentifier > 0, !process.bundleIdentifier.isEmpty else { return }
++        if let current = runningLaunchDateByPID[process.processIdentifier] {
++            if let event = process.launchDate, event < current { return }
++            if process.launchDate == nil, runningBundleByPID[process.processIdentifier] == process.bundleIdentifier { return }
++        }
++        let wasRunning = hasRunningTarget
++        insert(process)
++        applyLastTargetExitIfNeeded(wasRunning: wasRunning)
++    }
++
++    mutating func receiveTerminate(_ process: ApplicationEnergyProcess) {
++        guard process.processIdentifier > 0,
++              runningBundleByPID[process.processIdentifier] == process.bundleIdentifier else { return }
++        // A date-less event cannot disprove the identity of a known generation.
++        // Live observers use a fresh snapshot for this case, rather than this helper.
++        if let current = runningLaunchDateByPID[process.processIdentifier], current != process.launchDate { return }
++        let wasRunning = hasRunningTarget
++        runningBundleByPID.removeValue(forKey: process.processIdentifier)
++        runningLaunchDateByPID.removeValue(forKey: process.processIdentifier)
++        applyLastTargetExitIfNeeded(wasRunning: wasRunning)
++    }
++
++    mutating func setTargets(_ identifiers: [String], alreadyRunning processes: [ApplicationEnergyProcess]) {
++        targetBundleIdentifiers = Set(ApplicationEnergyTargets.normalized(identifiers, ownBundleIdentifier: ownBundleIdentifier))
++        seed(alreadyRunning: processes)
++    }
++
++    mutating func setAutoDeactivateAfterLastTargetExit(_ enabled: Bool) {
++        let wasEnabled = autoDeactivateAfterLastTargetExit
++        autoDeactivateAfterLastTargetExit = enabled
++        if enabled { retainedAfterExit = false }
++        else if wasEnabled && hasRunningTarget { retainedAfterExit = true }
++    }
++
++    mutating func setRetainedAfterExit(_ retained: Bool) {
++        retainedAfterExit = retained && !autoDeactivateAfterLastTargetExit && !targetBundleIdentifiers.isEmpty
++    }
++
++    mutating func releaseRetainedSourceManually() { retainedAfterExit = false }
++
++    private mutating func insert(_ process: ApplicationEnergyProcess) {
++        guard process.processIdentifier > 0, !process.bundleIdentifier.isEmpty else { return }
++        if let current = runningLaunchDateByPID[process.processIdentifier], let event = process.launchDate, event < current { return }
++        runningBundleByPID.removeValue(forKey: process.processIdentifier)
++        runningLaunchDateByPID.removeValue(forKey: process.processIdentifier)
++        guard targetBundleIdentifiers.contains(process.bundleIdentifier) else { return }
++        runningBundleByPID[process.processIdentifier] = process.bundleIdentifier
++        if let date = process.launchDate { runningLaunchDateByPID[process.processIdentifier] = date }
++    }
++
++    private mutating func applyLastTargetExitIfNeeded(wasRunning: Bool) {
++        if targetBundleIdentifiers.isEmpty || autoDeactivateAfterLastTargetExit { retainedAfterExit = false }
++        // Save activation immediately: the target may exit while BalloonSpace
++        // itself is offline. Manual release still leaves running targets active.
++        else if hasRunningTarget || wasRunning { retainedAfterExit = true }
++    }
++}
++
++/// Injection boundary for lifecycle tests; the product implementation uses only
++/// public NSWorkspace notifications and KVO, with no timer, AX or process control.
++@MainActor
++protocol ApplicationEnergyProcessSource: AnyObject {
++    func start(onChange: @escaping @MainActor () -> Void)
++    func snapshot() -> [ApplicationEnergyProcess]
++    func stop()
++}
++
++/// Nonisolated lifetime owner makes cancellation safe even during owner teardown.
++private final class WorkspaceApplicationObservations {
++    let center: NotificationCenter
++    var tokens: [NSObjectProtocol] = []
++    var observation: NSKeyValueObservation?
++    init(center: NotificationCenter) { self.center = center }
++    deinit {
++        observation?.invalidate()
++        for token in tokens { center.removeObserver(token) }
++    }
++}
++
++@MainActor
++final class WorkspaceApplicationEnergyProcessSource: ApplicationEnergyProcessSource {
++    private let workspace: NSWorkspace
++    private var observations: WorkspaceApplicationObservations?
++    private var onChange: (@MainActor () -> Void)?
++    private var generation = 0
++
++    init(workspace: NSWorkspace = .shared) { self.workspace = workspace }
++
++    func start(onChange: @escaping @MainActor () -> Void) {
++        stop()
++        self.onChange = onChange
++        let generation = self.generation
++        let lifetime = WorkspaceApplicationObservations(center: workspace.notificationCenter)
++        for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
++            lifetime.tokens.append(workspace.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
++                // Reconcile after the run loop updates its runningApplications cache.
++                DispatchQueue.main.async { [weak self] in
++                    guard let self, self.generation == generation else { return }
++                    self.onChange?()
++                }
++            })
++        }
++        // Apple documents runningApplications as observable. Reconcile its complete
++        // list, including apps with no windows, before/after lifecycle events.
++        lifetime.observation = workspace.observe(\.runningApplications, options: []) { [weak self] _, _ in
++            DispatchQueue.main.async { [weak self] in
++                guard let self, self.generation == generation else { return }
++                self.onChange?()
++            }
++        }
++        observations = lifetime
++    }
++
++    func snapshot() -> [ApplicationEnergyProcess] {
++        workspace.runningApplications.compactMap { app in
++            guard !app.isTerminated, let identifier = app.bundleIdentifier else { return nil }
++            return ApplicationEnergyProcess(bundleIdentifier: identifier, processIdentifier: app.processIdentifier, launchDate: app.launchDate)
++        }
++    }
++
++    func stop() {
++        generation += 1
++        onChange = nil
++        observations = nil
++    }
++}
++
++/// All mutable live state, including start/stop/configuration and callbacks,
++/// belongs to the main actor. Persistence is performed by the AppDelegate callback.
++@MainActor
++final class ApplicationEnergySourceController {
++    private let source: any ApplicationEnergyProcessSource
++    private(set) var monitor: ApplicationEnergySourceMonitor
++    private var started = false
++    var onChange: (@MainActor (_ active: Bool, _ retained: Bool) -> Void)?
++    var isActive: Bool { monitor.isActive }
++    var retainedAfterExit: Bool { monitor.retainedAfterExit }
++
++    init(ownBundleIdentifier: String, source: (any ApplicationEnergyProcessSource)? = nil) {
++        self.source = source ?? WorkspaceApplicationEnergyProcessSource()
++        monitor = ApplicationEnergySourceMonitor(ownBundleIdentifier: ownBundleIdentifier)
++    }
++
++    func start(settings: AppSettings) {
++        guard !started else { configure(settings: settings); return }
++        started = true
++        monitor = ApplicationEnergySourceMonitor(targetBundleIdentifiers: settings.applicationEnergySavingTargetBundleIdentifiers,
++            ownBundleIdentifier: monitor.ownBundleIdentifier, autoDeactivateAfterLastTargetExit: settings.applicationEnergySourceAutoDeactivate,
++            retainedAfterExit: settings.applicationEnergySourceRetained)
++        source.start { [weak self] in self?.reconcile() }
++        monitor.seed(alreadyRunning: source.snapshot())
++        onChange?(isActive, retainedAfterExit)
++    }
++
++    func configure(settings: AppSettings) {
++        guard started else { return }
++        let before = monitor
++        let switchedToRetaining = monitor.autoDeactivateAfterLastTargetExit && !settings.applicationEnergySourceAutoDeactivate
++        monitor.setAutoDeactivateAfterLastTargetExit(settings.applicationEnergySourceAutoDeactivate)
++        monitor.setRetainedAfterExit(settings.applicationEnergySourceRetained)
++        let targets = Set(ApplicationEnergyTargets.normalized(settings.applicationEnergySavingTargetBundleIdentifiers, ownBundleIdentifier: monitor.ownBundleIdentifier))
++        if targets != monitor.targetBundleIdentifiers {
++            monitor.setTargets(Array(targets), alreadyRunning: source.snapshot())
++            // Imported configuration may supply both a new nonempty target list
++            // and a saved latch. Validate the latch against the final targets.
++            if settings.applicationEnergySourceRetained { monitor.setRetainedAfterExit(true) }
++        }
++        if switchedToRetaining && monitor.hasRunningTarget { monitor.setRetainedAfterExit(true) }
++        publishChange(from: before)
++    }
++
++    func releaseRetainedSourceManually() {
++        let before = monitor
++        monitor.releaseRetainedSourceManually()
++        publishChange(from: before)
++    }
++
++    func stop() {
++        started = false
++        source.stop()
++    }
++
++    private func reconcile() {
++        guard started else { return }
++        let before = monitor
++        monitor.seed(alreadyRunning: source.snapshot())
++        publishChange(from: before)
++    }
++
++    private func publishChange(from before: ApplicationEnergySourceMonitor) {
++        guard before.isActive != isActive || before.retainedAfterExit != retainedAfterExit else { return }
++        onChange?(isActive, retainedAfterExit)
++    }
++}
+--- a/Sources/BalloonSpace/Localization.swift
++++ b/Sources/BalloonSpace/Localization.swift
+@@ -31,6 +31,14 @@
+     }
+ 
+     static let english: [String: String] = [
++        "连接到最上层窗口": "Connect to the Frontmost Window",
++        "连接已选2只气球": "Connect the 2 Selected Balloons",
++        "气球之间仅支持两两连接": "Balloon Connections Support Pairs Only",
++        "没有可连接的窗口": "No Connectable Window",
++        "关闭后，应用退出时继续保持此节能状态，重新启动BalloonSpace也会保留。可手动解除；目标应用仍在运行时会继续生效。": "When off, power saving stays active after the app quits and across BalloonSpace restarts. You can release the retained state manually; running target apps still keep this source active.",
++        "所有降低速率的节能条件共用以下速率设置。": "All power-saving conditions that reduce rates share these rate settings.",
++        "指定应用": "Selected Apps",
++
+         "跟随系统": "Follow System", "中文": "中文", "日本語": "日本語",
+         "自动": "Automatic", "辅助功能事件": "Accessibility Events", "轮询": "Polling",
+         "硬边界": "Hard Edges", "软边界": "Soft Edges", "连接": "Connected",
+@@ -312,6 +320,14 @@
+         "立即启用": "Enable Now",
+         "使用电池时启用节能模式": "Enable on Battery Power",
+         "系统低电量模式时自动启用": "Enable in Low Power Mode",
++        "指定应用运行时，按此处单独选择的行为节能。移除所有应用后停用此来源，不影响其他节能条件。": "Choose an independent power-saving action while a selected app runs. Removing all apps disables this source without affecting other power-saving conditions.",
++        "找不到此应用，可保留或移除": "App not found; keep or remove this entry",
++        "添加应用…": "Add Apps…", "指定应用运行时": "While a Chosen App Runs",
++        "最后一个目标应用退出后自动停用": "Deactivate after the last target app quits",
++        "解除保留的应用节能": "Release retained app-triggered energy saving",
++        "无法添加此应用": "Cannot Add App", "好": "OK", "选择应用": "Choose Apps",
++        "无法识别所选应用：": "Cannot identify the selected app: ",
++        "不能选择BalloonSpace自身。": "BalloonSpace cannot select itself.",
+         "启用时": "When Enabled",
+         "降低速率": "Reduce Rate",
+         "冻结当前状态": "Freeze Current State",
+@@ -330,6 +346,14 @@
+     ]
+ 
+     static let japanese: [String: String] = [
++        "连接到最上层窗口": "最前面のウインドウに接続",
++        "连接已选2只气球": "選択した2個の風船を接続",
++        "气球之间仅支持两两连接": "風船同士の接続は2個ずつのみ対応",
++        "没有可连接的窗口": "接続できるウインドウがありません",
++        "关闭后，应用退出时继续保持此节能状态，重新启动BalloonSpace也会保留。可手动解除；目标应用仍在运行时会继续生效。": "オフにすると、対象アプリの終了後やBalloonSpaceの再起動後も省電力状態を保持します。保持状態は手動で解除できますが、対象アプリの実行中は引き続き有効です。",
++        "所有降低速率的节能条件共用以下速率设置。": "速度を下げるすべての省電力条件は、以下の速度設定を共用します。",
++        "指定应用": "指定アプリ",
++
+         "跟随系统": "システムに従う", "中文": "中国語", "日本語": "日本語",
+         "自动": "自動", "辅助功能事件": "アクセシビリティイベント", "轮询": "ポーリング",
+         "硬边界": "ハード境界", "软边界": "ソフト境界", "连接": "連結",
+@@ -608,6 +632,14 @@
+         "立即启用": "今すぐ有効化",
+         "使用电池时启用节能模式": "バッテリー使用時に省電力モードを有効化",
+         "系统低电量模式时自动启用": "低電力モード時に自動的に有効化",
++        "指定应用运行时，按此处单独选择的行为节能。移除所有应用后停用此来源，不影响其他节能条件。": "指定アプリの実行中は、ここで個別に選んだ省電力動作を使用します。すべてのアプリを削除すると、この条件のみが無効になります。ほかの省電力条件には影響しません。",
++        "找不到此应用，可保留或移除": "アプリが見つかりません。この項目は保持または削除できます",
++        "添加应用…": "アプリを追加…", "指定应用运行时": "指定アプリの実行中",
++        "最后一个目标应用退出后自动停用": "最後の対象アプリ終了後に自動解除",
++        "解除保留的应用节能": "保持中のアプリ省電力を解除",
++        "无法添加此应用": "アプリを追加できません", "好": "OK", "选择应用": "アプリを選択",
++        "无法识别所选应用：": "選択したアプリを識別できません：",
++        "不能选择BalloonSpace自身。": "BalloonSpace自身は選択できません。",
+         "启用时": "有効化時の動作",
+         "降低速率": "速度を下げる",
+         "冻结当前状态": "現在の状態で固定",
+--- a/Sources/BalloonSpace/SettingsView.swift
++++ b/Sources/BalloonSpace/SettingsView.swift
+@@ -2,6 +2,7 @@
+ import AppKit
+ import Combine
+ import BalloonCore
++import UniformTypeIdentifiers
+ 
+ /// 设置窗口的六个页签（图案批次5新增「图案配置」）。
+ enum SettingsTabID: Hashable {
+@@ -37,6 +38,7 @@
+     /// 每次画界面现问最新快照比按帧往界面里推一份省事，也不会有推漏的时刻。
+     var gasSpeciesInUse: () -> Set<String> = { [] }
+     var restartRendering: () -> Void = {}
++    var releaseApplicationEnergySource: @MainActor () -> Void = {}
+     /// 当前选中的页签（图案批次5：「气球配置」页签的「图案…」按钮要跳转到「图案配置」页签）。
+     @Published var selectedTab: SettingsTabID = .general
+     /// 跳转目标形状：非nil时`PatternSettingsTab`据此选中对应的形状行，用完立刻清空，
+@@ -450,6 +452,109 @@
+     }
+ }
+ 
++/// Target-app selector and independently configured energy behavior.
++@MainActor
++struct ApplicationEnergySourceSettings: View {
++    @ObservedObject var model: SettingsModel
++    @State private var selectionError: String?
++
++    var body: some View {
++        Group {
++            Divider()
++            Text(L("指定应用")).font(.headline)
++            Text(L("指定应用运行时，按此处单独选择的行为节能。移除所有应用后停用此来源，不影响其他节能条件。"))
++                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
++            ForEach(model.settings.applicationEnergySavingTargetBundleIdentifiers, id: \.self) { identifier in
++                HStack(spacing: 8) {
++                    if let icon = appIcon(identifier) {
++                        Image(nsImage: icon).resizable().frame(width: 24, height: 24)
++                    } else {
++                        Image(systemName: "app").frame(width: 24, height: 24)
++                    }
++                    VStack(alignment: .leading, spacing: 2) {
++                        if let name = appName(identifier) {
++                            Text(name)
++                        } else {
++                            Text(L("找不到此应用，可保留或移除"))
++                            Text(identifier).font(.caption).foregroundStyle(.secondary)
++                        }
++                    }
++                    Spacer()
++                    Button(L("移除")) {
++                        model.settings.applicationEnergySavingTargetBundleIdentifiers.removeAll { $0 == identifier }
++                    }
++                }
++            }
++            HStack {
++                Button(L("添加应用…"), action: chooseApplications)
++                Picker(L("指定应用运行时"), selection: $model.settings.applicationEnergySavingBehavior) {
++                    Text(L("降低速率")).tag(EnergySavingBehavior.reduced)
++                    Text(L("冻结当前状态")).tag(EnergySavingBehavior.freeze)
++                    Text(L("冻结并隐藏")).tag(EnergySavingBehavior.freezeHidden)
++                    Text(L("释放所有资源")).tag(EnergySavingBehavior.release)
++                }
++            }
++            Toggle(L("最后一个目标应用退出后自动停用"), isOn: $model.settings.applicationEnergySourceAutoDeactivate)
++            if !model.settings.applicationEnergySourceAutoDeactivate {
++                Text(L("关闭后，应用退出时继续保持此节能状态，重新启动BalloonSpace也会保留。可手动解除；目标应用仍在运行时会继续生效。"))
++                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
++            }
++            if model.settings.applicationEnergySourceRetained {
++                Button(L("解除保留的应用节能"), action: model.releaseApplicationEnergySource)
++            }
++        }
++        .alert(L("无法添加此应用"), isPresented: Binding(get: { selectionError != nil }, set: { if !$0 { selectionError = nil } })) {
++            Button(L("好"), role: .cancel) { selectionError = nil }
++        } message: {
++            Text(selectionError ?? "")
++        }
++    }
++
++    private func chooseApplications() {
++        let panel = NSOpenPanel()
++        panel.title = L("选择应用")
++        panel.allowedContentTypes = [.applicationBundle]
++        panel.canChooseDirectories = false
++        panel.canChooseFiles = true
++        panel.allowsMultipleSelection = true
++        panel.treatsFilePackagesAsDirectories = false
++        guard panel.runModal() == .OK else { return }
++        var ids = model.settings.applicationEnergySavingTargetBundleIdentifiers
++        var invalid: [String] = []
++        for url in panel.urls {
++            switch ApplicationEnergyTargets.identifier(forApplicationAt: url, ownBundleIdentifier: Bundle.main.bundleIdentifier ?? "") {
++            case .success(let identifier):
++                ids.append(identifier)
++            case .failure(.ownApplication):
++                invalid.append(L("不能选择BalloonSpace自身。"))
++            case .failure(.notAnApplication), .failure(.missingIdentifier):
++                invalid.append(L("无法识别所选应用：") + url.lastPathComponent)
++            }
++        }
++        model.settings.applicationEnergySavingTargetBundleIdentifiers = ApplicationEnergyTargets.normalized(ids, ownBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
++        if !invalid.isEmpty { selectionError = invalid.joined(separator: "\n") }
++    }
++
++    private func appBundleURL(_ identifier: String) -> URL? {
++        NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == identifier })?.bundleURL
++            ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: identifier)
++    }
++
++    private func appName(_ identifier: String) -> String? {
++        if let name = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == identifier })?.localizedName { return name }
++        guard let url = appBundleURL(identifier) else { return nil }
++        return Bundle(url: url)?.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
++            ?? Bundle(url: url)?.object(forInfoDictionaryKey: "CFBundleName") as? String
++            ?? url.deletingPathExtension().lastPathComponent
++    }
++
++    private func appIcon(_ identifier: String) -> NSImage? {
++        if let icon = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == identifier })?.icon { return icon }
++        guard let url = appBundleURL(identifier) else { return nil }
++        return NSWorkspace.shared.icon(forFile: url.path)
++    }
++}
++
+ /// 「当前温度」一行（需求方2026-09-18变更）：让用户当场看见这台机器读不读得到温度，
+ /// 读得到就知道自己填的阈值离现在有多远，读不到就知道设的阈值不会生效、走的是档位回退。
+ ///
+@@ -499,7 +604,10 @@
+                 Text(L("冻结并隐藏")).tag(EnergySavingBehavior.freezeHidden)
+                 Text(L("释放所有资源")).tag(EnergySavingBehavior.release)
+             }
+-            if model.settings.energySavingBehavior == .reduced {
++            ApplicationEnergySourceSettings(model: model)
++            if model.settings.energySavingBehavior == .reduced || model.settings.applicationEnergySavingBehavior == .reduced {
++                Text(L("所有降低速率的节能条件共用以下速率设置。"))
++                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                 ValidatedIntField(title: L("渲染帧率"), value: $model.settings.energySavingReducedRenderFPS, range: 1...1000, suffix: "FPS")
+                 ValidatedIntField(title: L("演算频率"), value: $model.settings.energySavingReducedPhysicsHz, range: 1...1000, suffix: "Hz")
+                 ValidatedIntField(title: L("捕获频率"), value: $model.settings.energySavingReducedCaptureHz, range: 1...1000, suffix: "Hz")
+@@ -510,7 +618,7 @@
+                 Toggle(L("降低轮廓细分级别"), isOn: $model.settings.energySavingReducedLowerSubdivision)
+                 Toggle(L("膜约束扫掠固定在下限"), isOn: $model.settings.energySavingReducedFixedSweep)
+             }
+-            if model.settings.energySavingBehavior == .release {
++            if model.settings.energySavingBehavior == .release || model.settings.applicationEnergySavingBehavior == .release {
+                 Text(L("释放所有资源等同于重新启动一次应用：若「气球配置」页签的「启动时重置气球数量」未勾选，退出节能模式后会按退出前的记录恢复；已勾选则按启动默认重新出生。"))
+                     .font(.callout).foregroundStyle(.secondary)
+                     .fixedSize(horizontal: false, vertical: true)
+@@ -520,6 +628,10 @@
+                 s.energySavingModeOnBatteryEnabled = d.energySavingModeOnBatteryEnabled
+                 s.energySavingModeLowPowerEnabled = d.energySavingModeLowPowerEnabled
+                 s.energySavingBehavior = d.energySavingBehavior
++                s.applicationEnergySavingTargetBundleIdentifiers = d.applicationEnergySavingTargetBundleIdentifiers
++                s.applicationEnergySavingBehavior = d.applicationEnergySavingBehavior
++                s.applicationEnergySourceAutoDeactivate = d.applicationEnergySourceAutoDeactivate
++                s.applicationEnergySourceRetained = d.applicationEnergySourceRetained
+                 s.energySavingReducedRenderFPS = d.energySavingReducedRenderFPS
+                 s.energySavingReducedPhysicsHz = d.energySavingReducedPhysicsHz
+                 s.energySavingReducedCaptureHz = d.energySavingReducedCaptureHz
+--- /dev/null
++++ b/Tests/BalloonSpaceTests/ApplicationEnergyPowerGovernorTests.swift
+@@ -0,0 +1,46 @@
++import XCTest
++@testable import BalloonSpace
++
++final class ApplicationEnergyPowerGovernorTests: XCTestCase {
++    func testApplicationReasonUsesAllFourIndependentBehaviors() {
++        for level in [PowerLevel.reduced, .frozen, .frozenHidden, .released] {
++            let decision = PowerGovernor.evaluate(.init(energySavingBehaviorLevel: .released,
++                energySavingApplications: true, applicationEnergySavingBehaviorLevel: level))
++            XCTAssertEqual(decision.level, level)
++            XCTAssertEqual(decision.reasons, [.energySavingApplications])
++            XCTAssertEqual(decision.allActive, [.init(reason: .energySavingApplications, level: level)])
++        }
++    }
++
++    func testAllSharedAndApplicationBehaviorPairsArbitrateByMaximum() {
++        let levels: [PowerLevel] = [.reduced, .frozen, .frozenHidden, .released]
++        for shared in levels {
++            for application in levels {
++                let decision = PowerGovernor.evaluate(.init(energySavingBattery: true, energySavingBehaviorLevel: shared,
++                    energySavingApplications: true, applicationEnergySavingBehaviorLevel: application))
++                XCTAssertEqual(decision.level, max(shared, application))
++                XCTAssertEqual(decision.allActive.count, 2)
++                XCTAssertEqual(Set(decision.reasons), Set(shared == application ? [.energySavingBattery, .energySavingApplications] : shared > application ? [.energySavingBattery] : [.energySavingApplications]))
++            }
++        }
++    }
++
++    func testClearingApplicationSourceKeepsEveryOtherActiveReason() {
++        var state = PowerGovernor.State(screenLocked: true, thermalSustained: true,
++            energySavingManual: true, energySavingBattery: true, energySavingLowPower: true,
++            energySavingBehaviorLevel: .frozen, manualRelease: true,
++            energySavingApplications: true, applicationEnergySavingBehaviorLevel: .released)
++        let before = PowerGovernor.evaluate(state)
++        state.energySavingApplications = false
++        let after = PowerGovernor.evaluate(state)
++        XCTAssertEqual(after.level, .released)
++        XCTAssertEqual(after.reasons, [.manualRelease])
++        XCTAssertEqual(after.allActive, before.allActive.filter { $0.reason != .energySavingApplications })
++    }
++
++    func testDefaultApplicationStatePreservesOriginalGovernorResult() {
++        let state = PowerGovernor.State(energySavingLowPower: true, energySavingBehaviorLevel: .frozenHidden)
++        XCTAssertFalse(state.energySavingApplications)
++        XCTAssertEqual(PowerGovernor.evaluate(state).reasons, [.energySavingLowPower])
++    }
++}
+--- /dev/null
++++ b/Tests/BalloonSpaceTests/ApplicationEnergySettingsTests.swift
+@@ -0,0 +1,68 @@
++import XCTest
++@testable import BalloonSpace
++
++final class ApplicationEnergySettingsTests: XCTestCase {
++    func testMalformedNewKeysFallBackWithoutLosingExistingSettings() throws {
++        let data = Data(#"{"energySavingModeOnBatteryEnabled":true,"applicationEnergySavingTargetBundleIdentifiers":42,"applicationEnergySavingBehavior":"unknown","applicationEnergySourceAutoDeactivate":"false","applicationEnergySourceRetained":null}"#.utf8)
++        let settings = try JSONDecoder().decode(AppSettings.self, from: data)
++        XCTAssertTrue(settings.energySavingModeOnBatteryEnabled)
++        XCTAssertEqual(settings.applicationEnergySavingTargetBundleIdentifiers, [])
++        XCTAssertEqual(settings.applicationEnergySavingBehavior, .reduced)
++        XCTAssertTrue(settings.applicationEnergySourceAutoDeactivate)
++        XCTAssertFalse(settings.applicationEnergySourceRetained)
++    }
++
++    func testClampingNormalizesTargetsAndClearsInvalidRetention() throws {
++        var settings = AppSettings()
++        settings.applicationEnergySavingTargetBundleIdentifiers = [" com.example.App ", "", "com.example.App"]
++        if let own = Bundle.main.bundleIdentifier { settings.applicationEnergySavingTargetBundleIdentifiers.append(own) }
++        settings.applicationEnergySourceAutoDeactivate = false
++        settings.applicationEnergySourceRetained = true
++        let decoded = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings))
++        XCTAssertEqual(decoded.applicationEnergySavingTargetBundleIdentifiers, ["com.example.App"])
++        XCTAssertTrue(decoded.applicationEnergySourceRetained)
++        settings.applicationEnergySavingTargetBundleIdentifiers = []
++        XCTAssertFalse(settings.clamped().applicationEnergySourceRetained)
++        settings.applicationEnergySavingTargetBundleIdentifiers = ["com.example.App"]
++        settings.applicationEnergySourceAutoDeactivate = true
++        XCTAssertFalse(settings.clamped().applicationEnergySourceRetained)
++    }
++
++    func testAllApplicationBehaviorsRoundTripIndependentlyOfSharedBehavior() throws {
++        for behavior in [EnergySavingBehavior.reduced, .freeze, .freezeHidden, .release] {
++            var settings = AppSettings()
++            settings.energySavingBehavior = .freeze
++            settings.applicationEnergySavingBehavior = behavior
++            let decoded = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings))
++            XCTAssertEqual(decoded.applicationEnergySavingBehavior, behavior)
++            XCTAssertEqual(decoded.energySavingBehavior, .freeze)
++        }
++    }
++
++    func testApplicationPickerRejectsNonAppsMissingIdentityAndSelf() throws {
++        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("BalloonSpace-D2-picker-\(UUID().uuidString)")
++        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
++        print("D2 picker fixture retained at \(directory.path)")
++        func app(_ name: String, _ identifier: String?) throws -> URL {
++            let url = directory.appendingPathComponent(name + ".app")
++            let contents = url.appendingPathComponent("Contents")
++            try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
++            var info: [String: Any] = ["CFBundlePackageType": "APPL", "CFBundleName": name]
++            if let identifier { info["CFBundleIdentifier"] = identifier }
++            try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0).write(to: contents.appendingPathComponent("Info.plist"))
++            return url
++        }
++        XCTAssertEqual(ApplicationEnergyTargets.identifier(forApplicationAt: directory.appendingPathComponent("text.txt"), ownBundleIdentifier: "own"), .failure(.notAnApplication))
++        XCTAssertEqual(ApplicationEnergyTargets.identifier(forApplicationAt: try app("Missing", nil), ownBundleIdentifier: "own"), .failure(.missingIdentifier))
++        XCTAssertEqual(ApplicationEnergyTargets.identifier(forApplicationAt: try app("Self", "own"), ownBundleIdentifier: "own"), .failure(.ownApplication))
++        XCTAssertEqual(ApplicationEnergyTargets.identifier(forApplicationAt: try app("Editor", "com.example.Editor"), ownBundleIdentifier: "own"), .success("com.example.Editor"))
++    }
++
++    func testNewApplicationAndConnectionStringsHaveEnglishAndJapaneseTranslations() {
++        let keys = ["指定应用", "添加应用…", "指定应用运行时", "最后一个目标应用退出后自动停用", "解除保留的应用节能", "找不到此应用，可保留或移除", "无法识别所选应用：", "不能选择BalloonSpace自身。", "所有降低速率的节能条件共用以下速率设置。", "关闭后，应用退出时继续保持此节能状态，重新启动BalloonSpace也会保留。可手动解除；目标应用仍在运行时会继续生效。", "指定应用运行时，按此处单独选择的行为节能。移除所有应用后停用此来源，不影响其他节能条件。", "连接到最上层窗口", "连接已选2只气球", "气球之间仅支持两两连接", "没有可连接的窗口"]
++        for key in keys {
++            XCTAssertNotNil(Localization.english[key], key)
++            XCTAssertNotNil(Localization.japanese[key], key)
++        }
++    }
++}
+--- /dev/null
++++ b/Tests/BalloonSpaceTests/ApplicationEnergySourceControllerTests.swift
+@@ -0,0 +1,281 @@
++import XCTest
++import AppKit
++@testable import BalloonSpace
++
++@MainActor
++private final class TestApplicationProcessSource: ApplicationEnergyProcessSource {
++    var processes: [ApplicationEnergyProcess] = []
++    var handler: (@MainActor () -> Void)?
++    var startCount = 0
++    var stopCount = 0
++    var snapshotCount = 0
++    var snapshotObservedSubscription = false
++    func start(onChange: @escaping @MainActor () -> Void) { startCount += 1; handler = onChange }
++    func snapshot() -> [ApplicationEnergyProcess] {
++        snapshotCount += 1
++        snapshotObservedSubscription = handler != nil
++        return processes
++    }
++    func stop() { stopCount += 1; handler = nil }
++    func emit(_ processes: [ApplicationEnergyProcess]) { self.processes = processes; handler?() }
++}
++
++final class ApplicationEnergySourceControllerTests: XCTestCase {
++    private static let own = "com.example.BalloonSpace"
++    private static let target = "com.example.Editor"
++    private static let other = "com.example.Browser"
++    private static func process(_ bundle: String = target, _ pid: Int32 = 11, _ date: Date? = nil) -> ApplicationEnergyProcess {
++        .init(bundleIdentifier: bundle, processIdentifier: pid, launchDate: date)
++    }
++    private static func settings(autoDeactivate: Bool = true) -> AppSettings {
++        var settings = AppSettings()
++        settings.applicationEnergySavingTargetBundleIdentifiers = [target]
++        settings.applicationEnergySourceAutoDeactivate = autoDeactivate
++        return settings
++    }
++
++    func testRealWorkspaceAdapterReceivesPublicNotificationOnMainActorAndStops() async {
++        let changed = expectation(description: "workspace notification delivered on main actor")
++        let source = await MainActor.run { WorkspaceApplicationEnergyProcessSource() }
++        await MainActor.run {
++            source.start {
++                XCTAssertTrue(Thread.isMainThread)
++                changed.fulfill()
++            }
++            NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.didLaunchApplicationNotification, object: nil)
++        }
++        await fulfillment(of: [changed], timeout: 2)
++        let stopped = expectation(description: "stopped observer cannot deliver")
++        stopped.isInverted = true
++        await MainActor.run {
++            source.start { stopped.fulfill() }
++            // A callback queued before stop must fail the adapter's generation check.
++            NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.didTerminateApplicationNotification, object: nil)
++            source.stop()
++            NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.didLaunchApplicationNotification, object: nil)
++        }
++        await fulfillment(of: [stopped], timeout: 0.15)
++    }
++
++    func testStartupRegistersBeforeSnapshotAndPublishesAlreadyRunningTargetOnMainActor() async {
++        await MainActor.run {
++            let source = TestApplicationProcessSource()
++            source.processes = [Self.process()]
++            let controller = ApplicationEnergySourceController(ownBundleIdentifier: Self.own, source: source)
++            var states: [Bool] = []
++            controller.onChange = { active, _ in XCTAssertTrue(Thread.isMainThread); states.append(active) }
++            controller.start(settings: Self.settings())
++            XCTAssertTrue(source.snapshotObservedSubscription)
++            XCTAssertEqual(source.startCount, 1)
++            XCTAssertEqual(states, [true])
++            XCTAssertTrue(controller.isActive)
++            controller.stop()
++        }
++    }
++
++    func testCompleteLifecycleSnapshotsKeepMultipleInstancesAndDeduplicateEvents() async {
++        await MainActor.run {
++            let source = TestApplicationProcessSource()
++            let controller = ApplicationEnergySourceController(ownBundleIdentifier: Self.own, source: source)
++            var states: [Bool] = []
++            controller.onChange = { active, _ in states.append(active) }
++            controller.start(settings: Self.settings())
++            source.emit([Self.process(), Self.process(Self.target, 12)])
++            source.emit([Self.process(), Self.process(Self.target, 12)])
++            source.emit([Self.process(Self.target, 12)])
++            XCTAssertTrue(controller.isActive)
++            source.emit([])
++            source.emit([])
++            XCTAssertEqual(states, [false, true, false])
++            XCTAssertFalse(controller.retainedAfterExit)
++            controller.stop()
++        }
++    }
++
++    func testAuthoritativeSnapshotHandlesSamePIDReuseWithoutLaunchDatesAndStaleEvents() async {
++        await MainActor.run {
++            let source = TestApplicationProcessSource()
++            let controller = ApplicationEnergySourceController(ownBundleIdentifier: Self.own, source: source)
++            controller.start(settings: Self.settings())
++            source.emit([Self.process()])
++            source.emit([Self.process()]) // A delayed exit notification reads the still-running replacement.
++            XCTAssertTrue(controller.isActive)
++            source.emit([Self.process(Self.other)]) // Same PID, different non-target process.
++            XCTAssertFalse(controller.isActive)
++            source.emit([Self.process()])
++            source.emit([])
++            XCTAssertFalse(controller.isActive)
++            controller.stop()
++        }
++    }
++
++    func testTargetConfigurationUsesFreshSnapshotAndClearingListClearsPersistentSource() async {
++        await MainActor.run {
++            let source = TestApplicationProcessSource()
++            source.processes = [Self.process()]
++            let controller = ApplicationEnergySourceController(ownBundleIdentifier: Self.own, source: source)
++            var settings = Self.settings(autoDeactivate: false)
++            controller.start(settings: settings)
++            XCTAssertTrue(controller.retainedAfterExit)
++            source.processes = [Self.process(Self.other, 12)]
++            settings.applicationEnergySavingTargetBundleIdentifiers = [Self.other]
++            controller.configure(settings: settings)
++            XCTAssertEqual(controller.monitor.runningBundleByPID, [12: Self.other])
++            settings.applicationEnergySavingTargetBundleIdentifiers = []
++            controller.configure(settings: settings)
++            XCTAssertFalse(controller.isActive)
++            XCTAssertFalse(controller.retainedAfterExit)
++            controller.stop()
++        }
++    }
++
++    func testConfigurationChangesAutomaticPolicyWithoutDroppingRunningSource() async {
++        await MainActor.run {
++            let source = TestApplicationProcessSource()
++            source.processes = [Self.process()]
++            let controller = ApplicationEnergySourceController(ownBundleIdentifier: Self.own, source: source)
++            var settings = Self.settings()
++            controller.start(settings: settings)
++            settings.applicationEnergySourceAutoDeactivate = false
++            controller.configure(settings: settings)
++            XCTAssertTrue(controller.retainedAfterExit)
++            settings.applicationEnergySourceAutoDeactivate = true
++            settings.applicationEnergySourceRetained = true // A stale persisted key cannot override automatic policy.
++            controller.configure(settings: settings)
++            XCTAssertFalse(controller.retainedAfterExit)
++            XCTAssertTrue(controller.isActive)
++            source.emit([])
++            XCTAssertFalse(controller.isActive)
++            controller.stop()
++        }
++    }
++
++    func testRetainedActivationIsActuallySavedAndDecodedAcrossOfflineTargetExit() async throws {
++        try await MainActor.run {
++            let directory = FileManager.default.temporaryDirectory.appendingPathComponent("BalloonSpace-D2-restart-\(UUID().uuidString)")
++            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
++            print("D2 restart fixture retained at \(directory.path)")
++            let file = directory.appendingPathComponent("settings.json")
++            var settings = Self.settings(autoDeactivate: false)
++            let source = TestApplicationProcessSource()
++            source.processes = [Self.process()]
++            let first = ApplicationEnergySourceController(ownBundleIdentifier: Self.own, source: source)
++            var saveError: Error?
++            first.onChange = { _, retained in
++                settings.applicationEnergySourceRetained = retained
++                do { try JSONEncoder().encode(settings).write(to: file, options: .atomic) }
++                catch { saveError = error }
++            }
++            first.start(settings: settings)
++            XCTAssertNil(saveError)
++            XCTAssertTrue(settings.applicationEnergySourceRetained) // Saved before last exit, not just after it.
++            first.stop()
++            let saved = try JSONDecoder().decode(AppSettings.self, from: Data(contentsOf: file))
++            let restartSource = TestApplicationProcessSource() // Target exited while BalloonSpace was stopped.
++            let restarted = ApplicationEnergySourceController(ownBundleIdentifier: Self.own, source: restartSource)
++            restarted.start(settings: saved)
++            XCTAssertTrue(restarted.isActive)
++            XCTAssertTrue(restarted.retainedAfterExit)
++            restarted.releaseRetainedSourceManually()
++            XCTAssertFalse(restarted.isActive)
++            restarted.stop()
++        }
++    }
++
++    func testManualReleaseWhileRunningClearsOnlyLatchAndLastExitRetainsAgain() async {
++        await MainActor.run {
++            let source = TestApplicationProcessSource()
++            source.processes = [Self.process()]
++            let controller = ApplicationEnergySourceController(ownBundleIdentifier: Self.own, source: source)
++            controller.start(settings: Self.settings(autoDeactivate: false))
++            controller.releaseRetainedSourceManually()
++            XCTAssertFalse(controller.retainedAfterExit)
++            XCTAssertTrue(controller.isActive)
++            source.emit([])
++            XCTAssertTrue(controller.retainedAfterExit)
++            XCTAssertTrue(controller.isActive)
++            controller.stop()
++        }
++    }
++
++    func testSynchronousPersistenceConfigurationReentryDoesNotResurrectClearedLatch() async {
++        await MainActor.run {
++            let source = TestApplicationProcessSource()
++            source.processes = [Self.process()]
++            let controller = ApplicationEnergySourceController(ownBundleIdentifier: Self.own, source: source)
++            var settings = Self.settings(autoDeactivate: false)
++            var count = 0
++            controller.onChange = { _, retained in
++                count += 1
++                guard settings.applicationEnergySourceRetained != retained else { return }
++                settings.applicationEnergySourceRetained = retained
++                controller.configure(settings: settings) // Same synchronous path as SettingsStore.didChange.
++            }
++            controller.start(settings: settings)
++            XCTAssertTrue(settings.applicationEnergySourceRetained)
++            controller.releaseRetainedSourceManually()
++            XCTAssertFalse(settings.applicationEnergySourceRetained)
++            XCTAssertFalse(controller.retainedAfterExit)
++            settings.applicationEnergySourceAutoDeactivate = true
++            controller.configure(settings: settings)
++            source.emit([])
++            XCTAssertFalse(controller.isActive)
++            XCTAssertEqual(count, 3)
++            controller.stop()
++            controller.onChange = nil
++        }
++    }
++
++    func testStopIgnoresQueuedCallbackAndRepeatedStartDoesNotMultiplySubscriptions() async {
++        await MainActor.run {
++            let source = TestApplicationProcessSource()
++            let controller = ApplicationEnergySourceController(ownBundleIdentifier: Self.own, source: source)
++            controller.start(settings: Self.settings())
++            controller.start(settings: Self.settings())
++            XCTAssertEqual(source.startCount, 1)
++            let queued = source.handler
++            controller.stop()
++            source.processes = [Self.process()]
++            queued?()
++            XCTAssertFalse(controller.isActive)
++            XCTAssertEqual(source.stopCount, 1)
++            controller.start(settings: Self.settings())
++            XCTAssertEqual(source.startCount, 2)
++            XCTAssertTrue(controller.isActive)
++            controller.stop()
++        }
++    }
++
++    func testBehaviorOnlyConfigurationDoesNotResnapshotOrChangeActivity() async {
++        await MainActor.run {
++            let source = TestApplicationProcessSource()
++            source.processes = [Self.process()]
++            let controller = ApplicationEnergySourceController(ownBundleIdentifier: Self.own, source: source)
++            var settings = Self.settings()
++            controller.start(settings: settings)
++            let snapshots = source.snapshotCount
++            settings.applicationEnergySavingBehavior = .release
++            controller.configure(settings: settings)
++            XCTAssertEqual(source.snapshotCount, snapshots)
++            XCTAssertTrue(controller.isActive)
++            controller.stop()
++        }
++    }
++
++    func testCombinedImportedConfigurationValidatesRetentionAgainstFinalTargets() async {
++        await MainActor.run {
++            let source = TestApplicationProcessSource()
++            let controller = ApplicationEnergySourceController(ownBundleIdentifier: Self.own, source: source)
++            controller.start(settings: AppSettings())
++            var imported = Self.settings(autoDeactivate: false)
++            imported.applicationEnergySourceRetained = true
++            controller.configure(settings: imported)
++            XCTAssertTrue(controller.isActive)
++            imported.applicationEnergySavingTargetBundleIdentifiers = []
++            controller.configure(settings: imported)
++            XCTAssertFalse(controller.isActive)
++            XCTAssertFalse(controller.retainedAfterExit)
++            controller.stop()
++        }
++    }
++}
+--- /dev/null
++++ b/Tests/BalloonSpaceTests/ApplicationEnergySourceMonitorTests.swift
+@@ -0,0 +1,191 @@
++import XCTest
++@testable import BalloonSpace
++
++final class ApplicationEnergySourceMonitorTests: XCTestCase {
++    private let own = "com.example.BalloonSpace"
++    private let targetA = "com.example.Editor"
++    private let targetB = "com.example.Browser"
++    private func process(_ bundle: String, _ pid: Int32, _ launchDate: Date? = nil) -> ApplicationEnergyProcess {
++        ApplicationEnergyProcess(bundleIdentifier: bundle, processIdentifier: pid, launchDate: launchDate)
++    }
++
++    func testLegacySettingsDecodeAndD2SettingsRoundTrip() throws {
++        let legacy = try JSONDecoder().decode(AppSettings.self, from: Data("{\"schemaVersion\":9}".utf8))
++        XCTAssertEqual(legacy.applicationEnergySavingTargetBundleIdentifiers, [])
++        XCTAssertEqual(legacy.applicationEnergySavingBehavior, .reduced)
++        XCTAssertTrue(legacy.applicationEnergySourceAutoDeactivate)
++        XCTAssertFalse(legacy.applicationEnergySourceRetained)
++        var changed = legacy
++        changed.applicationEnergySavingTargetBundleIdentifiers = [targetA, targetB]
++        changed.applicationEnergySavingBehavior = .freezeHidden
++        changed.applicationEnergySourceAutoDeactivate = false
++        changed.applicationEnergySourceRetained = true
++        let roundTrip = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(changed))
++        XCTAssertEqual(roundTrip.applicationEnergySavingTargetBundleIdentifiers, [targetA, targetB])
++        XCTAssertEqual(roundTrip.applicationEnergySavingBehavior, .freezeHidden)
++        XCTAssertFalse(roundTrip.applicationEnergySourceAutoDeactivate)
++        XCTAssertTrue(roundTrip.applicationEnergySourceRetained)
++    }
++
++    func testStartupSnapshotAndDuplicateLaunchCountEachPIDOnce() {
++        var monitor = ApplicationEnergySourceMonitor(targetBundleIdentifiers: [targetA], ownBundleIdentifier: own)
++        monitor.seed(alreadyRunning: [process(targetA, 11), process(targetA, 11), process(own, 1), process(targetB, 12)])
++        XCTAssertTrue(monitor.isActive)
++        XCTAssertEqual(monitor.runningTargetProcessCount, 1)
++        monitor.receiveLaunch(process(targetA, 11))
++        XCTAssertEqual(monitor.runningTargetProcessCount, 1)
++    }
++
++    func testMultiplePIDsRequireLastMatchingTermination() {
++        var monitor = ApplicationEnergySourceMonitor(targetBundleIdentifiers: [targetA], ownBundleIdentifier: own)
++        monitor.receiveLaunch(process(targetA, 11)); monitor.receiveLaunch(process(targetA, 12))
++        monitor.receiveTerminate(process(targetA, 11))
++        XCTAssertTrue(monitor.isActive)
++        monitor.receiveTerminate(process(targetA, 12))
++        XCTAssertFalse(monitor.isActive)
++    }
++
++    func testDefaultAutoDeactivateClearsAfterLastTargetPIDOnly() {
++        var monitor = ApplicationEnergySourceMonitor(targetBundleIdentifiers: [targetA, targetB], ownBundleIdentifier: own)
++        monitor.seed(alreadyRunning: [process(targetA, 11), process(targetB, 12)])
++        monitor.receiveTerminate(process(targetA, 11))
++        XCTAssertTrue(monitor.isActive)
++        monitor.receiveTerminate(process(targetB, 12))
++        XCTAssertFalse(monitor.isActive)
++        XCTAssertFalse(monitor.retainedAfterExit)
++        let batteryStillApplies = PowerGovernor.evaluate(PowerGovernor.State(
++            energySavingBattery: true, energySavingBehaviorLevel: .frozen,
++            energySavingApplications: monitor.isActive, applicationEnergySavingBehaviorLevel: .released))
++        XCTAssertEqual(batteryStillApplies.level, .frozen)
++        XCTAssertEqual(batteryStillApplies.reasons, [.energySavingBattery])
++    }
++
++    func testAutoDeactivateOnlyClearsApplicationSourceAndRetentionCanBeReleased() {
++        var monitor = ApplicationEnergySourceMonitor(targetBundleIdentifiers: [targetA], ownBundleIdentifier: own,
++                                                     autoDeactivateAfterLastTargetExit: false)
++        monitor.seed(alreadyRunning: [process(targetA, 11)])
++        monitor.receiveTerminate(process(targetA, 11))
++        XCTAssertTrue(monitor.retainedAfterExit)
++        XCTAssertTrue(monitor.isActive)
++        monitor.releaseRetainedSourceManually()
++        XCTAssertFalse(monitor.isActive)
++        let otherReasons = PowerGovernor.evaluate(PowerGovernor.State(energySavingManual: true,
++            energySavingBehaviorLevel: .frozen, energySavingApplications: monitor.isActive,
++            applicationEnergySavingBehaviorLevel: .released))
++        XCTAssertEqual(otherReasons.level, .frozen)
++        XCTAssertEqual(otherReasons.reasons, [.energySavingManual])
++    }
++
++    func testTargetListChangesReseedSnapshotAndEmptyListDisablesSource() {
++        var monitor = ApplicationEnergySourceMonitor(targetBundleIdentifiers: [targetA], ownBundleIdentifier: own,
++                                                     autoDeactivateAfterLastTargetExit: false)
++        monitor.seed(alreadyRunning: [process(targetA, 11), process(targetB, 12)])
++        monitor.setTargets([targetB], alreadyRunning: [process(targetA, 11), process(targetB, 12)])
++        XCTAssertTrue(monitor.isActive)
++        XCTAssertEqual(monitor.runningTargetProcessCount, 1)
++        monitor.setTargets([], alreadyRunning: [])
++        XCTAssertFalse(monitor.retainedAfterExit)
++        XCTAssertFalse(monitor.isActive)
++    }
++
++    func testPIDReuseAndStaleTerminationDoNotEraseReplacement() {
++        var monitor = ApplicationEnergySourceMonitor(targetBundleIdentifiers: [targetA, targetB], ownBundleIdentifier: own)
++        monitor.receiveLaunch(process(targetA, 11))
++        monitor.receiveLaunch(process(targetB, 11))
++        XCTAssertEqual(monitor.runningTargetProcessCount, 1)
++        monitor.receiveTerminate(process(targetA, 11))
++        XCTAssertTrue(monitor.isActive)
++        monitor.receiveTerminate(process(targetB, 11))
++        XCTAssertFalse(monitor.isActive)
++    }
++
++    func testSameBundlePIDReuseRejectsStaleTerminationWhenLaunchDatesAreKnown() {
++        var monitor = ApplicationEnergySourceMonitor(targetBundleIdentifiers: [targetA], ownBundleIdentifier: own)
++        let oldLaunch = Date(timeIntervalSince1970: 100)
++        let newLaunch = Date(timeIntervalSince1970: 200)
++        monitor.receiveLaunch(process(targetA, 11, oldLaunch))
++        monitor.receiveLaunch(process(targetA, 11, newLaunch))
++        monitor.receiveTerminate(process(targetA, 11, oldLaunch))
++        XCTAssertTrue(monitor.isActive)
++        XCTAssertEqual(monitor.runningTargetProcessCount, 1)
++        monitor.receiveTerminate(process(targetA, 11, newLaunch))
++        XCTAssertFalse(monitor.isActive)
++    }
++
++    func testUnknownAndDuplicateLifecycleEventsAreIdempotent() {
++        var monitor = ApplicationEnergySourceMonitor(targetBundleIdentifiers: [targetA], ownBundleIdentifier: own)
++        monitor.receiveTerminate(process(targetA, 98))
++        monitor.receiveLaunch(process(targetA, 11)); monitor.receiveLaunch(process(targetA, 11))
++        monitor.receiveTerminate(process(targetA, 11)); monitor.receiveTerminate(process(targetA, 11))
++        XCTAssertFalse(monitor.isActive)
++        XCTAssertEqual(monitor.runningTargetProcessCount, 0)
++    }
++
++    func testConfigurationSnapshotDropsMissingPreviouslyTrackedPID() {
++        var monitor = ApplicationEnergySourceMonitor(targetBundleIdentifiers: [targetA], ownBundleIdentifier: own)
++        monitor.seed(alreadyRunning: [process(targetA, 11)])
++        monitor.setTargets([targetA, targetB], alreadyRunning: [process(targetB, 12)])
++        XCTAssertEqual(monitor.runningBundleByPID, [12: targetB])
++        monitor.receiveTerminate(process(targetB, 12))
++        XCTAssertFalse(monitor.isActive)
++    }
++
++    func testTargetNormalizationFiltersSelfAndDuplicatesButPreservesCase() {
++        XCTAssertEqual(ApplicationEnergyTargets.normalized([" ", "  \(targetA) ", targetA, own, "COM.example.Editor", targetB], ownBundleIdentifier: own), [targetA, "COM.example.Editor", targetB])
++        var monitor = ApplicationEnergySourceMonitor(targetBundleIdentifiers: [own, targetA], ownBundleIdentifier: own)
++        monitor.seed(alreadyRunning: [process(own, 1), process(targetA, -1), process(targetA, 0)])
++        XCTAssertFalse(monitor.isActive)
++        XCTAssertEqual(monitor.targetBundleIdentifiers, [targetA])
++    }
++
++    func testStaleLaunchAndDateLessDuplicatePreserveKnownGeneration() {
++        var monitor = ApplicationEnergySourceMonitor(targetBundleIdentifiers: [targetA, targetB], ownBundleIdentifier: own)
++        let old = Date(timeIntervalSince1970: 100), current = Date(timeIntervalSince1970: 200)
++        monitor.receiveLaunch(process(targetA, 11, current))
++        monitor.receiveLaunch(process(targetB, 11, old))
++        monitor.receiveLaunch(process(targetA, 11))
++        XCTAssertEqual(monitor.runningLaunchDateByPID[11], current)
++        monitor.receiveTerminate(process(targetA, 11))
++        XCTAssertTrue(monitor.isActive)
++        monitor.seed(alreadyRunning: [])
++        XCTAssertFalse(monitor.isActive)
++    }
++
++    func testNonTargetPIDReplacementRemovesOldTarget() {
++        var monitor = ApplicationEnergySourceMonitor(targetBundleIdentifiers: [targetA], ownBundleIdentifier: own)
++        monitor.receiveLaunch(process(targetA, 11, Date(timeIntervalSince1970: 100)))
++        monitor.receiveLaunch(process(targetB, 11, Date(timeIntervalSince1970: 200)))
++        XCTAssertFalse(monitor.isActive)
++    }
++
++    func testRetainingPolicyLatchesActivationBeforeAnyExit() {
++        var monitor = ApplicationEnergySourceMonitor(targetBundleIdentifiers: [targetA], ownBundleIdentifier: own, autoDeactivateAfterLastTargetExit: false)
++        monitor.seed(alreadyRunning: [process(targetA, 11)])
++        XCTAssertTrue(monitor.retainedAfterExit)
++        monitor.releaseRetainedSourceManually()
++        XCTAssertFalse(monitor.retainedAfterExit)
++        XCTAssertTrue(monitor.isActive)
++        monitor.receiveTerminate(process(targetA, 11))
++        XCTAssertTrue(monitor.retainedAfterExit)
++    }
++
++    func testStartupClearsInvalidRetentionForEmptyTargetsOrAutomaticPolicy() {
++        var empty = ApplicationEnergySourceMonitor(ownBundleIdentifier: own, autoDeactivateAfterLastTargetExit: false, retainedAfterExit: true)
++        empty.seed(alreadyRunning: [])
++        XCTAssertFalse(empty.isActive)
++        let automatic = ApplicationEnergySourceMonitor(targetBundleIdentifiers: [targetA], ownBundleIdentifier: own, retainedAfterExit: true)
++        XCTAssertFalse(automatic.isActive)
++    }
++
++    func testChangingAutomaticPolicyWhileTargetRunsLatchesThenClearsOnlyRetention() {
++        var monitor = ApplicationEnergySourceMonitor(targetBundleIdentifiers: [targetA], ownBundleIdentifier: own)
++        monitor.seed(alreadyRunning: [process(targetA, 11)])
++        monitor.setAutoDeactivateAfterLastTargetExit(false)
++        XCTAssertTrue(monitor.retainedAfterExit)
++        monitor.setAutoDeactivateAfterLastTargetExit(true)
++        XCTAssertFalse(monitor.retainedAfterExit)
++        XCTAssertTrue(monitor.isActive)
++        monitor.receiveTerminate(process(targetA, 11))
++        XCTAssertFalse(monitor.isActive)
++    }
++}

@@ -1,0 +1,27 @@
+# Root菜单接线只读审查
+
+2026-10-01。审查对象为Root的InputRouter、ContextMenuController、AppDelegate菜单diff及ContextMenuTests/InputRouterTests。没有修改生产或测试，没有编译、运行Swift、启动App或执行benchmark。以下结论来自实际源码和Apple官方菜单文档，不构成已运行的产品验收。
+
+## 需要处理的两处行为缺口
+
+1. 菜单最新跟踪窗口与World2已提交窗口不同步。`AppDelegate.contextMenu.windows`读取`latestObstacles.windows`，`tracker.onUpdate`独立发布该值；而`World2FixedScene`仅在`substeps>0`时执行`updateWindows`并提交windowIDs，新edge命令又在该提交前校验旧windowIDs。新窗口刚进入跟踪表但物理尚未提交，或暂停后新开窗口时，菜单可能启用一个世界尚不认识的ID。执行后不是建立连接，而是被FixedScene拒绝并进入Backend fallback。源码可构造的短复现是新建空Backend、用step0出生且提供新窗口，然后立即step0发菜单edge命令。建议菜单只使用当前世界可用窗口，或Backend明确延后新窗口连接直到该窗口提交。Root已收到此发现；本审查没有修改窗口生命周期。
+
+2. 真实弹出时禁用状态尚无保证。`ContextMenuController.build`根菜单以默认`NSMenu()`创建，未设`autoenablesItems=false`。各普通项由`MenuStructure.actionItem`统一设置`ActionBox.fire`，ActionBox未实现验证协议。Apple说明NSMenu默认自动启用菜单项，手工`isEnabled`需要关闭自动启用；因此3只以上、无窗口等置灰分支可能在真实验证时被重新启用。当前测试只在build后检查isEnabled，没有菜单update或真实弹出验证。建议Root关闭根菜单autoenablesItems并测试update后置灰仍保持。已有colorAndPatternMenu和layer子菜单采用相同关闭方式。官方依据：[NSMenu.autoenablesItems](https://developer.apple.com/documentation/appkit/nsmenu/autoenablesitems)、[NSMenuItem.isEnabled](https://developer.apple.com/documentation/appkit/nsmenuitem/isenabled)、[Apple菜单启用规则](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/MenuList/Articles/EnablingMenuItems.html)。这是既有通用菜单配置缺口，但会影响此次新D1规则。
+
+## 审查中已由Root修正的测试问题
+
+`testMenuConnectionPassesThroughAppBackendAndArchivesItsRatio`最初以step0初始化Backend。Backend构造空Scene，不会在step0提交新窗口，导致下一条edge命令因windowIDs缺失而拒绝。Root收到说明后，已将首次步骤改为`1.0/240.0`，再用step0建立连接。这一修正保留了「连接命令不改变已有气球」的有效断言。该跨层用例不只是检查命令结构，它贯通真实Backend、World2快照、候选存档和改尺寸恢复；未发现修正后测试逻辑的实质错误，但仍需实际编译与运行。
+
+## 目前未发现错误的部分
+
+InputRouter在按下右键时把该次语义选区存在Gesture，点击已选球保持完整集合，点击未选球改成仅该项；抬起直接传捕获数组，不再等异步selectionChanged快照。由气球上右拖转换成框选会设置fromRightButton；框选抬起把当场计算的selected数组交给菜单。代际保护仍保留，新旧菜单关闭回调不会无条件清掉新手势。新增测试分别覆盖快照仍旧、快照在抬起前改变和框选新选区。
+
+ContextMenuController显式选区优先，过滤不存在的ID并去重。1只从一次捕获的窗口表取首个非Dock且矩形有效的窗口，用结口snapshot.nozzle.base计算最近边比例；2只只发一条两球连接；3只以上普通连接closure为空且保留独立完整集合bindForever。选区、目标windowID及anchor都是建菜单时的局部值，后续build不会改变已建action的对象。`MenuStructure.actionItem`以representedObject保留ActionBox，未发现action悬空引用问题。
+
+WorldTracker遍历原始CG窗口表并按原顺序追加合格窗口；本次选择器继续使用该过滤后排序，并排除blocksAllBalloonLayers标识的Dock。不按ID或几何距离选窗。合成front/back测试只验证消费排序的合同，不能证明系统所有未跟踪前层窗口的遮挡情况。「最上层」当前限定为已有跟踪与筛选规则中的最前可连接窗口，不能扩大为所有系统可见窗口。这是验收边界，不是在本项新增全系统遮挡识别。
+
+AppDelegate已删除连接拾取状态、回调和交互活跃判断中的旧connectSource，真实连接通过enqueue进入标准命令队列。Backend对正常body命令逐条映射，新edge命令不会被它单独剔除；PhysicsWorld与FixedScene有新case处理，其余相关WorldCommand switch有default。Root仍需以全产品构建证实编译完整性。
+
+## 建议Root冻结前核对
+
+处理或明确记录上述两个行为缺口，然后运行菜单验证后的禁用状态测试和「已跟踪但尚未提交的窗口」边界测试。继续原定15项anchor/存档测试及旧生命周期、输入路由、菜单和持久化套件。本文件没有宣称绳中段拖拽、窗口推弯、原生窗口排序或整体D1已验收。

@@ -30,6 +30,8 @@ final class InputRouter {
         var puffDeflate: Bool?
         /// 在气球上按下右键但还没决定是弹菜单还是框选（决策126）。
         var pendingMenu: Bool = false
+        /// Selection determined by this press, independent of asynchronous world snapshot updates.
+        var contextMenuSelectionIDs: [BalloonID] = []
         /// 按下时的屏幕坐标，用来判定「移动超过阈值」。
         var startScreen: NSPoint = .zero
         /// 这个手势是右键发起的（框选结束后要弹菜单）。
@@ -46,7 +48,7 @@ final class InputRouter {
     /// 屏幕点与世界坐标互换。
     var toWorld: (NSPoint) -> Vector2 = { _ in .zero }
     /// 打开右键菜单（返回菜单关闭的回调时机由调用方负责）。
-    var openContextMenu: (BalloonID?, NSPoint, @escaping () -> Void) -> Void = { _, _, done in done() }
+    var openContextMenu: (BalloonID?, [BalloonID], NSPoint, @escaping () -> Void) -> Void = { _, _, _, done in done() }
     /// 框选矩形变化（UI绘制用；nil表示结束）。
     var onMarquee: (BoardRect?) -> Void = { _ in }
     /// 当前修饰键绑定（P5设置项）。
@@ -152,11 +154,10 @@ final class InputRouter {
     ///
     /// 不用`clearSelectionIfOutside`那条：它只会把选择清空，清空之后菜单就没有作用对象了
     /// （`ContextMenuController.selectedIDs`在选中不足两只时退回右键点中的那一只，但描边不会出现）。
-    private func selectForContextMenu(_ id: BalloonID) -> [WorldCommand] {
-        guard let snap = snapshot() else { return [] }
-        let selected = snap.balloons.filter { $0.isSelected }.map { $0.id }
-        if selected.contains(id) { return [] }
-        return [.selectionChanged(ids: [id])]
+    private func contextMenuSelection(for id: BalloonID) -> (ids: [BalloonID], commands: [WorldCommand]) {
+        let selected = snapshot()?.balloons.filter { $0.isSelected }.map { $0.id } ?? []
+        if selected.contains(id) { return (selected, []) }
+        return ([id], [.selectionChanged(ids: [id])])
     }
 
     /// 点在气球之外的桌面上（由`AppDelegate`的全局监视器转来）。
@@ -214,6 +215,7 @@ final class InputRouter {
             return
         }
         if rightButton {
+            let contextSelection = contextMenuSelection(for: id)
             // 右键按在气球上：**先不弹菜单**（决策126）。按下即弹会把右键拖拽整个吞掉，
             // 用户没法框选多只气球、也就没法测连接与捆绑（需求方2026-09-16）。
             // 松开时若没怎么移动就弹菜单，移动超过阈值则转成框选。
@@ -227,7 +229,7 @@ final class InputRouter {
             // 屏幕位移是否过阈值，不依赖世界侧有没有抓取。
             begin(Gesture(kind: .grab, balloonID: id, startWorld: world,
                           startTime: Date.timeIntervalSinceReferenceDate, moved: false,
-                          pendingMenu: true, startScreen: screenPoint))
+                          pendingMenu: true, contextMenuSelectionIDs: contextSelection.ids, startScreen: screenPoint))
             // 按下这一刻就把菜单要作用的球标成选中（需求方2026-09-18定案）。
             // 在此之前右键只记`pendingMenu`、选中集合原封不动（决策182起连`grabBegin`也不发），
             // 于是右键一只没选中的球时描边不出现，看不出菜单待会儿作用在谁身上。
@@ -236,7 +238,7 @@ final class InputRouter {
             // 这也是`clearSelectionIfOutside`「右键绝不清空」那条注释的正确读法：不清空**别人的**
             // 选择去换成空集，而是换成这一只——菜单作用范围与屏幕上的描边始终一致。
             // 拖过阈值转框选（决策126）照旧：`mouseDragged`那条路径会用框住的集合再发一次。
-            let commands = selectForContextMenu(id)
+            let commands = contextSelection.commands
             if !commands.isEmpty { send(commands) }
             return
         }
@@ -311,7 +313,7 @@ final class InputRouter {
                 // 没怎么移动，按右键的本意弹菜单；决策182起没有抓取要保持，球在菜单开着期间照常受物理影响
                 menuOpen = true
                 let generation = gestureGeneration
-                openContextMenu(id, screenPoint) { [weak self] in
+                openContextMenu(id, g.contextMenuSelectionIDs, screenPoint) { [weak self] in
                     guard let self else { return }
                     self.menuOpen = false
                     // 只清「开菜单时的那一个」手势：菜单还开着时又按下鼠标会开出新手势，
@@ -340,7 +342,7 @@ final class InputRouter {
             if g.fromRightButton, !selected.isEmpty {
                 menuOpen = true
                 let generation = gestureGeneration
-                openContextMenu(selected[0], screenPoint) { [weak self] in
+                openContextMenu(selected[0], selected, screenPoint) { [weak self] in
                     guard let self else { return }
                     self.menuOpen = false
                     guard self.gestureGeneration == generation else { return }

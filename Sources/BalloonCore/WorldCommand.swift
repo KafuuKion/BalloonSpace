@@ -138,6 +138,8 @@ public enum WorldCommand: Equatable, Codable, Sendable {
     case unpin(id: BalloonID)
     case connect(idA: BalloonID, idB: BalloonID)
     case connectToWindow(id: BalloonID, windowID: Int, localPoint: Vector2)
+    /// Exact fixed edge and normalized position; the legacy click command retains its offset behavior.
+    case connectToWindowEdge(id: BalloonID, windowID: Int, anchor: WindowEdgeAnchor)
     case bindForever(ids: [BalloonID])
     /// 解除连接（IF-4）：一次给一批气球，`kinds`筛选要解除的连接种类。
     case disconnect(ids: [BalloonID], kinds: ConnectionKinds)

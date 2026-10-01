@@ -1,0 +1,7 @@
+{
+  "Sources/BalloonSpace/AppSettings.swift": "59bb237df25660e3d26a9969301d3d817f31af865271e31a68b45595d95d9265",
+  "Sources/BalloonSpace/PowerGovernor.swift": "fca5c4c3344e107472db935a07c3601af7aeb4b3afd52dd993e72431d276124b",
+  "Sources/BalloonSpace/Localization.swift": "60e8815b2e6c5b5335d59b7475fea7943ec2278fa789733e9a0efeaf9f804282",
+  "Sources/BalloonSpace/SettingsView.swift": "46f0f5fd8b2832048e9a26f242dc97af90032193fd3975b4c9dfc5895a9708cf",
+  "Tests/BalloonSpaceTests/PowerGovernorTests.swift": "c8bc054d141560a29ba0b2c801a410043088d66986ad692159dbbd568b00d31a"
+}

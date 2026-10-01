@@ -18,7 +18,7 @@ final class InputRouterTests: XCTestCase {
         let router = InputRouter()
         router.send = sent
         router.onMarquee = marquee
-        router.openContextMenu = { id, _, done in
+        router.openContextMenu = { id, _, _, done in
             menuOpened(id)
             done()
         }
@@ -258,6 +258,42 @@ final class InputRouterTests: XCTestCase {
 /// 于是右键一只没选中的球时描边不出现，看不出菜单待会儿作用在谁身上。
 /// 定案：按下那一刻就把选择摆好——未选中的换成仅该项，已在集合里的保持集合（macOS 惯例）。
 extension InputRouterTests {
+    func testMenuUsesPressedSelectionWhileSnapshotStillHasOldSelection() {
+        let router = makeRouter(sent: { _ in }, menuOpened: { _ in }, marquee: { _ in }, selected: [7])
+        var selection: [BalloonID] = []
+        router.openContextMenu = { _, ids, _, done in selection = ids; done() }
+        let point = NSPoint(x: 2500, y: 500)
+        router.mouseDown(at: point, modifiers: [], rightButton: true)
+        router.mouseUp(at: point, modifiers: [])
+        XCTAssertEqual(selection, [8], "Pending selection commands must not leave the menu using the old snapshot selection")
+    }
+
+    func testMenuPreservesPressedMultiselectionWhileSnapshotChangesBeforeRelease() {
+        let router = makeRouter(sent: { _ in }, menuOpened: { _ in }, marquee: { _ in }, selected: [7, 8])
+        let original = router.snapshot()
+        var selection: [BalloonID] = []
+        router.openContextMenu = { _, ids, _, done in selection = ids; done() }
+        let point = NSPoint(x: 100, y: 100)
+        router.mouseDown(at: point, modifiers: [], rightButton: true)
+        router.snapshot = { original.map { snap in
+            var value = snap
+            value.balloons = value.balloons.map { b in var next = b; next.isSelected = false; return next }
+            return value
+        } }
+        router.mouseUp(at: point, modifiers: [])
+        XCTAssertEqual(selection, [7, 8])
+    }
+
+    func testMarqueeMenuUsesNewSelectionBeforeWorldSnapshotUpdates() {
+        let router = makeRouter(sent: { _ in }, menuOpened: { _ in }, marquee: { _ in })
+        var selection: [BalloonID] = []
+        router.openContextMenu = { _, ids, _, done in selection = ids; done() }
+        router.mouseDown(at: NSPoint(x: -100, y: -100), modifiers: [], rightButton: true)
+        router.mouseDragged(to: NSPoint(x: 3100, y: 1100), modifiers: [])
+        router.mouseUp(at: NSPoint(x: 3100, y: 1100), modifiers: [])
+        XCTAssertEqual(selection, [7, 8])
+    }
+
     /// 只挑出`selectionChanged`，按顺序。
     private func selections(_ commands: [WorldCommand]) -> [[BalloonID]] {
         commands.compactMap { if case let .selectionChanged(ids) = $0 { return ids } else { return nil } }
@@ -340,7 +376,7 @@ extension InputRouterTests {
     private func makeDeferredMenuRouter(marquee: @escaping (BoardRect?) -> Void,
                                         hold: @escaping (@escaping () -> Void) -> Void) -> InputRouter {
         let router = makeRouter(sent: { _ in }, menuOpened: { _ in }, marquee: marquee)
-        router.openContextMenu = { _, _, done in hold(done) }
+        router.openContextMenu = { _, _, _, done in hold(done) }
         return router
     }
 

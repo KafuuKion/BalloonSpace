@@ -1,6 +1,7 @@
 import XCTest
 import AppKit
 import BalloonCore
+import BalloonWorld2
 @testable import BalloonSpace
 
 /// 右键菜单逐项核对需求4.1.3（名称、顺序、启用状态与二级菜单）。
@@ -63,7 +64,7 @@ final class ContextMenuTests: XCTestCase {
         let menu = controller(snapshot()).build(for: 1)
         let titles = menu.items.map { $0.isSeparatorItem ? "—" : $0.title }
         XCTAssertEqual(titles, [
-            "贴住", "连接", "你们永远在一起吧", "解除全部连接", "—",
+            "贴住", "连接到最上层窗口", "你们永远在一起吧", "解除全部连接", "—",
             // 逐球「禁用退避」与手动摆放层级自成一组（IF-6 决策165；IF-9 需求方2026-09-18）
             "禁用退避", "移动到所有窗口后面", "移动到所有窗口前面", "—",
             "充气", "极限充气", "标准充气", "放气", "完全放气", "—",
@@ -144,32 +145,162 @@ final class ContextMenuTests: XCTestCase {
         }
     }
 
-    /// 决策150：多选时「连接」直接把右键点中的那一只连向其余选中的球，不进拾取模式；
-    /// 未多选时仍走原来的「点下一个目标」拾取流程。
-    func testConnectFansOutToTheWholeSelection() throws {
+    /// September 19 replaced the old star connection/picking menu with explicit 1/2/3+ rules.
+    func testTwoSelectedBalloonsSendExactlyOneConnection() throws {
         var sent: [WorldCommand] = []
-        var picked: [BalloonID] = []
-        let multi = controller(snapshot(selected: 3))
+        let multi = controller(snapshot(selected: 2))
         multi.send = { sent.append(contentsOf: $0) }
-        multi.beginConnectPicking = { picked.append($0) }
-        let item = try XCTUnwrap(multi.build(for: 1).items.first { $0.title == "连接" })
+        let item = try XCTUnwrap(multi.build(for: 1).items.first { $0.title == "连接已选2只气球" })
+        XCTAssertTrue(item.isEnabled)
         _ = item.target?.perform(item.action, with: item)
-        XCTAssertTrue(picked.isEmpty, "多选时不该进拾取模式")
-        let pairs: [(BalloonID, BalloonID)] = sent.compactMap {
-            if case let .connect(a, b) = $0 { return (a, b) } else { return nil }
-        }
-        XCTAssertEqual(pairs.count, 2)
-        XCTAssertTrue(pairs.allSatisfy { $0.0 == 1 }, "都从右键点中的那一只发出")
-        XCTAssertEqual(Set(pairs.map { $0.1 }), [2, 3])
+        XCTAssertEqual(sent.count, 1)
+        guard case let .connect(a, b) = try XCTUnwrap(sent.first) else { return XCTFail("Expected one balloon connection") }
+        XCTAssertEqual([a, b], [1, 2])
+    }
 
-        sent.removeAll()
-        let single = controller(snapshot(selected: 1))
-        single.send = { sent.append(contentsOf: $0) }
-        single.beginConnectPicking = { picked.append($0) }
-        let one = try XCTUnwrap(single.build(for: 1).items.first { $0.title == "连接" })
-        _ = one.target?.perform(one.action, with: one)
-        XCTAssertEqual(picked, [1], "未多选时进拾取模式")
-        XCTAssertTrue(sent.isEmpty)
+    func testThreeSelectedDisableOrdinaryConnectionButKeepForeverBinding() throws {
+        var sent: [WorldCommand] = []
+        let c = controller(snapshot(selected: 3))
+        c.send = { sent.append(contentsOf: $0) }
+        let menu = c.build(for: 1)
+        XCTAssertFalse(menu.autoenablesItems)
+        menu.update()
+        XCTAssertEqual(menu.items.first { $0.title == "气球之间仅支持两两连接" }?.isEnabled, false)
+        let forever = try XCTUnwrap(menu.items.first { $0.title == "你们永远在一起吧" })
+        XCTAssertTrue(forever.isEnabled)
+        _ = forever.target?.perform(forever.action, with: forever)
+        guard case let .bindForever(ids) = try XCTUnwrap(sent.first) else { return XCTFail("Expected independent forever binding") }
+        XCTAssertEqual(ids, [1, 2, 3])
+        XCTAssertEqual(sent.count, 1)
+    }
+
+    func testSingleBalloonConnectsDirectlyToFrontmostTrackedWindowEdge() throws {
+        var sent: [WorldCommand] = []
+        let front = WindowObstacle(id: 90, frame: BoardRect(x: 2, y: -2, width: 1, height: 4))
+        let back = WindowObstacle(id: 1, frame: BoardRect(x: -1, y: -1, width: 2, height: 2))
+        let c = controller(snapshot(), windows: [front, back])
+        c.send = { sent.append(contentsOf: $0) }
+        let item = try XCTUnwrap(c.build(for: 1).items.first { $0.title == "连接到最上层窗口" })
+        XCTAssertTrue(item.isEnabled)
+        _ = item.target?.perform(item.action, with: item)
+        guard case let .connectToWindowEdge(id, windowID, anchor) = try XCTUnwrap(sent.first) else { return XCTFail("Expected direct edge connection") }
+        XCTAssertEqual(id, 1)
+        XCTAssertEqual(windowID, 90, "Use front-to-back tracking order, not smallest ID or nearest window")
+        XCTAssertEqual(anchor.edge, .left)
+        XCTAssertEqual(anchor.t, 0.5, accuracy: 1e-12)
+        XCTAssertEqual(sent.count, 1)
+    }
+
+    func testDockAndInvalidGeometryAreNotWindowConnectionTargets() throws {
+        var sent: [WorldCommand] = []
+        let dock = WindowObstacle(id: 3, frame: Self.coveringWindow.frame, blocksAllBalloonLayers: true)
+        let invalid = WindowObstacle(id: 4, frame: BoardRect(x: 0, y: 0, width: 0, height: 2))
+        let c = controller(snapshot(), windows: [dock, invalid, Self.coveringWindow])
+        c.send = { sent.append(contentsOf: $0) }
+        let item = try XCTUnwrap(c.build(for: 1).items.first { $0.title == "连接到最上层窗口" })
+        _ = item.target?.perform(item.action, with: item)
+        guard case let .connectToWindowEdge(_, windowID, _) = try XCTUnwrap(sent.first) else { return XCTFail("Expected tracked application window") }
+        XCTAssertEqual(windowID, Self.coveringWindow.id)
+        let none = controller(snapshot(), windows: [dock, invalid]).build(for: 1)
+        let disabled = try XCTUnwrap(none.items.first { $0.title == "连接到最上层窗口" })
+        XCTAssertFalse(disabled.isEnabled)
+        XCTAssertEqual(disabled.toolTip, "没有可连接的窗口")
+    }
+
+    func testExplicitGestureSelectionOverridesStaleWorldSelectionAndIsFrozenForActions() throws {
+        var sent: [WorldCommand] = []
+        let c = controller(snapshot(selected: 3))
+        c.send = { sent.append(contentsOf: $0) }
+        let menu = c.build(for: 2, selection: [2, 3, 2, 999])
+        let connect = try XCTUnwrap(menu.items.first { $0.title == "连接已选2只气球" })
+        // Building another menu must not change an already created action's selection.
+        _ = c.build(for: 1, selection: [1])
+        _ = connect.target?.perform(connect.action, with: connect)
+        guard case let .connect(a, b) = try XCTUnwrap(sent.first) else { return XCTFail("Expected gesture selection") }
+        XCTAssertEqual([a, b], [2, 3])
+        let direct = c.build(for: 1, selection: [1])
+        XCTAssertTrue(direct.items.contains { $0.title == "连接到最上层窗口" })
+    }
+
+    func testSingleWithoutConnectableWindowIsDisabledAndExplained() throws {
+        let menu = controller(snapshot(), windows: []).build(for: 1)
+        XCTAssertFalse(menu.autoenablesItems)
+        menu.update()
+        let item = try XCTUnwrap(menu.items.first { $0.title == "连接到最上层窗口" })
+        XCTAssertFalse(item.isEnabled)
+        XCTAssertEqual(item.toolTip, "没有可连接的窗口")
+    }
+
+    func testMenuDoesNotOfferTrackedWindowBeforeWorldHasCommittedIt() throws {
+        var current = snapshot()
+        current.connectionWindowIDs = []
+        let c = controller(current)
+        c.snapshot = { current }
+        let before = try XCTUnwrap(c.build(for: 1).items.first { $0.title == "连接到最上层窗口" })
+        XCTAssertFalse(before.isEnabled)
+        current.connectionWindowIDs = [Self.coveringWindow.id]
+        let after = try XCTUnwrap(c.build(for: 1).items.first { $0.title == "连接到最上层窗口" })
+        XCTAssertTrue(after.isEnabled)
+    }
+
+    func testWindowClosedWhileMenuIsOpenDoesNotSendStaleConnection() throws {
+        var current = snapshot()
+        current.connectionWindowIDs = [Self.coveringWindow.id]
+        var tracked = [Self.coveringWindow]
+        let c = controller(current)
+        c.snapshot = { current }
+        c.windows = { tracked }
+        var commands: [WorldCommand] = []
+        c.send = { commands.append(contentsOf: $0) }
+        let item = try XCTUnwrap(c.build(for: 1).items.first { $0.title == "连接到最上层窗口" })
+        current.connectionWindowIDs = []
+        tracked = []
+        _ = item.target?.perform(item.action, with: item)
+        XCTAssertTrue(commands.isEmpty)
+    }
+
+    func testMenuConnectionPassesThroughAppBackendAndArchivesItsRatio() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let asset = try BalloonMeshAsset.load(Data(contentsOf: root.appendingPathComponent("Resources/meshes/round.balloonmesh")))
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        let candidate = World2BackendCandidate(assets: [asset], settings: settings,
+                                               connectionTuning: World2BackendCandidate.defaultConnectionTuning)
+        let window = WindowObstacle(id: 73, frame: BoardRect(x: 2, y: -1, width: 0.5, height: 2))
+        let obstacles = ObstacleSnapshot(windows: [window])
+        guard case let .frame(_, notYetCommitted) = candidate.step(realElapsed: 0, maxSubsteps: 4,
+            commands: [.addBalloon(shape: .round, color: .ice, count: 1)], obstacles: obstacles, discontinuity: false),
+              let createdID = notYetCommitted.balloons.first?.id else { return XCTFail("Backend did not publish the initial balloon") }
+        XCTAssertEqual(notYetCommitted.connectionWindowIDs, [])
+        let disabled = controller(notYetCommitted, windows: [window]).build(for: createdID, selection: [createdID])
+        XCTAssertEqual(disabled.items.first { $0.title == "连接到最上层窗口" }?.isEnabled, false)
+        guard case let .frame(_, initial) = candidate.step(realElapsed: 1.0 / 240.0, maxSubsteps: 4,
+            commands: [], obstacles: obstacles, discontinuity: false),
+              let id = initial.balloons.first?.id else { return XCTFail("Backend did not publish the initial balloon") }
+        let c = controller(initial, windows: [window])
+        var commands: [WorldCommand] = []
+        c.send = { commands.append(contentsOf: $0) }
+        let menu = c.build(for: id, selection: [id])
+        let item = try XCTUnwrap(menu.items.first { $0.title == "连接到最上层窗口" })
+        _ = item.target?.perform(item.action, with: item)
+        guard case let .connectToWindowEdge(_, _, anchor) = try XCTUnwrap(commands.first) else { return XCTFail("Menu did not emit an edge connection") }
+        guard case let .frame(_, connected) = candidate.step(realElapsed: 0, maxSubsteps: 4,
+            commands: commands, obstacles: obstacles, discontinuity: false) else { return XCTFail(candidate.fallbackReason ?? "Backend did not accept the menu command") }
+        XCTAssertEqual(connected.connections.count, 1)
+        XCTAssertEqual(connected.connections.first?.windowEdgeAnchor, anchor)
+        XCTAssertEqual(connected.balloons, initial.balloons, "Creating a connection must not teleport or reset the balloon")
+        let saved = try candidate.archive()
+        XCTAssertEqual(saved.connections.first?.windowEdge, anchor.edge)
+        XCTAssertEqual(saved.connections.first?.windowEdgeT, anchor.t)
+        let resized = WindowObstacle(id: 73, frame: BoardRect(x: 3, y: 1, width: 1, height: 0.8))
+        let restored = try WorldPersistence.restoredWorld2Scene(from: saved, assets: [asset], settings: settings,
+            obstacles: ObstacleSnapshot(windows: [resized]), connectionTuning: World2BackendCandidate.defaultConnectionTuning)
+        let link = try XCTUnwrap(restored.renderSnapshotConnections().connections.first)
+        let expected = try XCTUnwrap(anchor.point(in: resized.frame))
+        XCTAssertEqual(link.windowID, resized.id)
+        XCTAssertEqual(link.windowEdgeAnchor, anchor)
+        XCTAssertEqual(Double(link.endpointB.x), expected.x, accuracy: 1e-6)
+        XCTAssertEqual(Double(link.endpointB.y), expected.y, accuracy: 1e-6)
     }
 
     /// 二级菜单：2.0.0暂不展示液体水，颜色为配置里的全部加自定颜色，新增气球为数量加颜色加形状。

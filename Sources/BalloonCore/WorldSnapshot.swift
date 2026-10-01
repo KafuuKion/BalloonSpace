@@ -248,6 +248,7 @@ public struct ConnectionSnapshot: Equatable, Sendable {
     public var balloonA: BalloonID
     public var balloonB: BalloonID?
     public var windowID: Int?
+    public var windowEdgeAnchor: WindowEdgeAnchor?
     public var endpointA: SIMD2<Float>
     public var endpointB: SIMD2<Float>
     /// 珠子链的中间点（决策150），不含两端；空表示按直线画。
@@ -258,12 +259,13 @@ public struct ConnectionSnapshot: Equatable, Sendable {
     /// 逐字段构造（IF-2）：单元测试要能造可控的连接快照。
     public init(kind: Kind, balloonA: BalloonID, balloonB: BalloonID?, windowID: Int?,
                 endpointA: SIMD2<Float>, endpointB: SIMD2<Float>, isActive: Bool,
-                points: [SIMD2<Float>] = []) {
+                points: [SIMD2<Float>] = [], windowEdgeAnchor: WindowEdgeAnchor? = nil) {
         self.points = points
         self.kind = kind
         self.balloonA = balloonA
         self.balloonB = balloonB
         self.windowID = windowID
+        self.windowEdgeAnchor = windowEdgeAnchor
         self.endpointA = endpointA
         self.endpointB = endpointB
         self.isActive = isActive
@@ -287,6 +289,8 @@ public struct WorldSnapshot: Equatable, Sendable {
     public var simTime: Double
     public var balloons: [BalloonSnapshot]
     public var connections: [ConnectionSnapshot]
+    /// nil is a legacy snapshot; 2.x publishes the window IDs committed to its command table, including an empty table.
+    public var connectionWindowIDs: [Int]? = nil
     public var sharedNozzleNodes: [SharedNozzleNodeSnapshot]
     public var isPaused: Bool
     /// 有效时间倍率（子步数触顶时低于设置值）。

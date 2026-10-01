@@ -860,6 +860,24 @@ struct WorldNozzleAnchor: Equatable {
     }
 }
 
+struct WorldWindowEdgeAnchor: Equatable {
+    enum Edge: String { case left, right, bottom, top }
+    let edge: Edge
+    let t: Double
+    var isValid: Bool { t.isFinite && (0...1).contains(t) }
+    func point(in r: WindowRectangle) -> Vec2? {
+        guard isValid, r.left.isFinite, r.right.isFinite, r.bottom.isFinite, r.top.isFinite,
+              r.right > r.left, r.top > r.bottom,
+              (r.right - r.left).isFinite, (r.top - r.bottom).isFinite else { return nil }
+        switch edge {
+        case .left: return Vec2(x: r.left, y: r.bottom + t * (r.top - r.bottom))
+        case .right: return Vec2(x: r.right, y: r.bottom + t * (r.top - r.bottom))
+        case .bottom: return Vec2(x: r.left + t * (r.right - r.left), y: r.bottom)
+        case .top: return Vec2(x: r.left + t * (r.right - r.left), y: r.top)
+        }
+    }
+}
+
 enum WorldBandEndpoint: Equatable {
     case body(WorldNozzleAnchor)
     /// Index into WorldConfiguration.windows, or -1 while absent; offset is from the rectangle's left-bottom origin.
@@ -880,6 +898,7 @@ struct WorldRubberBand: Equatable {
     var stableWindowID: Int? = nil
     /// Last committed endpoint while the window was present; retained throughout a temporary absence.
     var lastVisibleEndpoint: Vec2? = nil
+    var windowEdgeAnchor: WorldWindowEdgeAnchor? = nil
 }
 
 struct WorldPin {
@@ -1040,7 +1059,8 @@ struct WorldConnections {
                                    stiffness: band.stiffness, dampingRatio: band.dampingRatio,
                                    activationLength: band.activationLength, isActive: band.isActive,
                                    stableWindowID: band.stableWindowID,
-                                   lastVisibleEndpoint: band.lastVisibleEndpoint)
+                                   lastVisibleEndpoint: band.lastVisibleEndpoint,
+                                   windowEdgeAnchor: band.windowEdgeAnchor)
         }
         bindNodes = bindNodes.compactMap { node in
             var next = node
@@ -6397,7 +6417,7 @@ struct World {
         trial.obstacleTime = t1
         for index in trial.connections.bands.indices where trial.connections.bands[index].isActive {
             if case .window(let window, let offset) = trial.connections.bands[index].endpoint {
-                trial.connections.bands[index].lastVisibleEndpoint = trial.windowBandPoint(index: window, localOffset: offset, at: t1)
+                trial.connections.bands[index].lastVisibleEndpoint = trial.windowBandPoint(index: window, localOffset: offset, at: t1, anchor: trial.connections.bands[index].windowEdgeAnchor)
             }
         }
         trial.obstacleOffsets = w1
@@ -10123,7 +10143,7 @@ extension World {
             let b: Vec2
             switch band.endpoint {
             case .body(let anchor): b = nozzlePosition(anchor, positions: positions)
-            case .window(let index, let offset): b = windowBandPoint(index: index, localOffset: offset, at: time)
+            case .window(let index, let offset): b = windowBandPoint(index: index, localOffset: offset, at: time, anchor: band.windowEdgeAnchor)
             }
             let extensionLength = max(0.0, (a - b).length - band.restLength)
             energy += 0.5 * band.stiffness * extensionLength * extensionLength
@@ -10176,8 +10196,13 @@ extension World {
         (positions[anchor.body][anchor.knot.0] + positions[anchor.body][anchor.knot.1]) * 0.5
     }
 
-    func windowBandPoint(index: Int, localOffset: Vec2, at time: Double) -> Vec2 {
+    func windowBandPoint(index: Int, localOffset: Vec2, at time: Double, anchor: WorldWindowEdgeAnchor? = nil) -> Vec2 {
         let rectangle = configuration.windows[index].rectangle(at: time)
+        return windowBandPoint(rectangle: rectangle, localOffset: localOffset, anchor: anchor)
+    }
+
+    func windowBandPoint(rectangle: WindowRectangle, localOffset: Vec2, anchor: WorldWindowEdgeAnchor?) -> Vec2 {
+        if let anchor, let point = anchor.point(in: rectangle) { return point }
         return Vec2(x: rectangle.left + localOffset.x, y: rectangle.bottom + localOffset.y)
     }
 
@@ -10249,6 +10274,33 @@ extension World {
         return id
     }
 
+    /// Uses the requested edge directly, even when the knot is inside the window.
+    @discardableResult
+    mutating func connectToWindowEdge(_ a: WorldNozzleAnchor, window: Int, anchor: WorldWindowEdgeAnchor,
+                                      stiffness: Double, dampingRatio: Double, activationLength: Double,
+                                      stableWindowID: Int? = nil) throws -> Int {
+        guard validNozzleAnchor(a), configuration.windows.indices.contains(window),
+              stiffness > 0, stiffness.isFinite, dampingRatio >= 0, dampingRatio.isFinite,
+              activationLength > 0, activationLength.isFinite,
+              let hit = anchor.point(in: configuration.windows[window].rectangle(at: time)) else {
+            throw WorldInputError.invalidConnection
+        }
+        let rectangle = configuration.windows[window].rectangle(at: time)
+        let knot = nozzlePosition(a, positions: bodies.map(\.kernel.state.positions))
+        let before = connectionPotential()
+        let id = connections.nextBandID
+        connections.nextBandID += 1
+        connections.bands.append(WorldRubberBand(id: id, source: a,
+                                                endpoint: .window(index: window, localOffset: hit - Vec2(x: rectangle.left, y: rectangle.bottom)),
+                                                restLength: (knot - hit).length, stiffness: stiffness,
+                                                dampingRatio: dampingRatio, activationLength: activationLength,
+                                                isActive: true, stableWindowID: stableWindowID,
+                                                lastVisibleEndpoint: hit, windowEdgeAnchor: anchor))
+        connections.pendingSwitchEnergy += connectionPotential() - before
+        requestSleepWake()
+        return id
+    }
+
     /// I2a will call this when a window leaves or re-enters the tracking snapshot. The band remains in the table.
     mutating func setConnectionWindowPresent(_ present: Bool, window: Int) {
         guard configuration.windows.indices.contains(window) else { return }
@@ -10259,7 +10311,7 @@ extension World {
                 guard band.isActive != present else { continue }
                 requestSleepWake()
                 guard case .window(_, let offset) = band.endpoint else { continue }
-                let current = windowBandPoint(index: window, localOffset: offset, at: time)
+                let current = windowBandPoint(index: window, localOffset: offset, at: time, anchor: band.windowEdgeAnchor)
                 let anchor = nozzlePosition(band.source, positions: positions)
                 func energy(at endpoint: Vec2) -> Double {
                     let stretch = max(0.0, (anchor - endpoint).length - band.restLength)
@@ -10565,7 +10617,7 @@ extension World {
             guard band.isActive, configuration.windows.indices.contains(index) else { return nil }
             let frame = external[configuration.obstacles.count + index]
             guard let rectangle = frame.window?.rectangle else { return nil }
-            return (terms, Vec2(x: rectangle.left + localOffset.x, y: rectangle.bottom + localOffset.y))
+            return (terms, windowBandPoint(rectangle: rectangle, localOffset: localOffset, anchor: band.windowEdgeAnchor))
         }
     }
 
@@ -10717,10 +10769,16 @@ extension World {
             let bodyChange = WorldConnectionMath.point(geometry.terms, positions: positions)
                 - WorldConnectionMath.point(geometry.terms, positions: startPositions)
             bodyDamping += rate * change * Vec2.dot(n, bodyChange)
-            if case .window(let index, _) = band.endpoint {
+            if case .window(let index, let offset) = band.endpoint {
                 let old = w0[configuration.obstacles.count + index].window!.rectangle
                 let new = w1[configuration.obstacles.count + index].window!.rectangle
-                let delta = Vec2(x: new.left - old.left, y: new.bottom - old.bottom)
+                let delta: Vec2
+                if let anchor = band.windowEdgeAnchor {
+                    delta = windowBandPoint(rectangle: new, localOffset: offset, anchor: anchor)
+                        - windowBandPoint(rectangle: old, localOffset: offset, anchor: anchor)
+                } else {
+                    delta = Vec2(x: new.left - old.left, y: new.bottom - old.bottom)
+                }
                 let spring = band.stiffness * max(0.0, length - band.restLength)
                 work -= (spring + rate * change) * Vec2.dot(n, delta)
             }

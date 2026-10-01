@@ -463,6 +463,12 @@ struct AppSettings: Codable, Equatable {
     var energySavingModeLowPowerEnabled = false
     /// 启用时的行为（§5单选）。
     var energySavingBehavior: EnergySavingBehavior = .reduced
+    /// D2：由目标应用单独触发的节能来源，不复用手动/电池/低电量共用行为。
+    var applicationEnergySavingTargetBundleIdentifiers: [String] = []
+    var applicationEnergySavingBehavior: EnergySavingBehavior = .reduced
+    /// 默认最后目标退出时停用。关闭后，检测到目标运行即持久保留到手动解除。
+    var applicationEnergySourceAutoDeactivate = true
+    var applicationEnergySourceRetained = false
     /// 「降低速率」展开的三个数字框，默认15/20/10（§5建议值）。
     var energySavingReducedRenderFPS = 15
     var energySavingReducedPhysicsHz = 20
@@ -695,6 +701,10 @@ struct AppSettings: Codable, Equatable {
         d.energySavingModeOnBatteryEnabled = get(.energySavingModeOnBatteryEnabled, d.energySavingModeOnBatteryEnabled)
         d.energySavingModeLowPowerEnabled = get(.energySavingModeLowPowerEnabled, d.energySavingModeLowPowerEnabled)
         d.energySavingBehavior = get(.energySavingBehavior, d.energySavingBehavior)
+        d.applicationEnergySavingTargetBundleIdentifiers = get(.applicationEnergySavingTargetBundleIdentifiers, d.applicationEnergySavingTargetBundleIdentifiers)
+        d.applicationEnergySavingBehavior = get(.applicationEnergySavingBehavior, d.applicationEnergySavingBehavior)
+        d.applicationEnergySourceAutoDeactivate = get(.applicationEnergySourceAutoDeactivate, d.applicationEnergySourceAutoDeactivate)
+        d.applicationEnergySourceRetained = get(.applicationEnergySourceRetained, d.applicationEnergySourceRetained)
         d.energySavingReducedRenderFPS = get(.energySavingReducedRenderFPS, d.energySavingReducedRenderFPS)
         d.energySavingReducedPhysicsHz = get(.energySavingReducedPhysicsHz, d.energySavingReducedPhysicsHz)
         d.energySavingReducedCaptureHz = get(.energySavingReducedCaptureHz, d.energySavingReducedCaptureHz)
@@ -794,6 +804,11 @@ struct AppSettings: Codable, Equatable {
         s.powerSavingThermalThresholdCelsius = min(max(s.powerSavingThermalThresholdCelsius, 40), 110)
         s.thermalReleaseHysteresisCelsius = min(max(s.thermalReleaseHysteresisCelsius, 0), 10)
         s.quietMotionPersistenceSeconds = min(max(s.quietMotionPersistenceSeconds, 0.1), 3600)
+        s.applicationEnergySavingTargetBundleIdentifiers = ApplicationEnergyTargets.normalized(
+            s.applicationEnergySavingTargetBundleIdentifiers, ownBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+        if s.applicationEnergySavingTargetBundleIdentifiers.isEmpty || s.applicationEnergySourceAutoDeactivate {
+            s.applicationEnergySourceRetained = false
+        }
         s.energySavingReducedRenderFPS = min(max(s.energySavingReducedRenderFPS, 1), 1000)
         s.energySavingReducedPhysicsHz = min(max(s.energySavingReducedPhysicsHz, 1), 1000)
         s.energySavingReducedCaptureHz = min(max(s.energySavingReducedCaptureHz, 1), 1000)

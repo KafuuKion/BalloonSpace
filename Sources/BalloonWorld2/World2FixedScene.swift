@@ -609,7 +609,8 @@ public final class World2FixedScene {
                 bands.append(ConnectionSnapshot(kind: .rubberBandWindow, balloonA: sourceID,
                                                 balloonB: nil, windowID: stableID,
                                                 endpointA: point(band.source), endpointB: point(band.target),
-                                                isActive: band.isActive, points: points))
+                                                isActive: band.isActive, points: points,
+                                                windowEdgeAnchor: band.windowEdgeAnchor))
             } else {
                 throw SceneError.unsupportedCommand("connection readback lost its stable window ID")
             }
@@ -746,6 +747,7 @@ public final class World2FixedScene {
                                      // Design I: 2.x has no frame displacement clamp. The count is the defined constant 0.
                                      frameDisplacementClampCount: 0, gasSpeciesInUse: species)
         snapshot.retreatDiagnostics = diagnostics
+        snapshot.connectionWindowIDs = windowIDs
         return snapshot
     }
 
@@ -1000,6 +1002,11 @@ public final class World2FixedScene {
                 guard connectionTuning != nil, indexByID[id] != nil, !checkedRemovingIDs.contains(id),
                       windowIDs.contains(windowID), point.x.isFinite, point.y.isFinite else {
                     throw SceneError.unsupportedCommand("window connection needs explicit G parameters and a tracked window")
+                }
+            case let .connectToWindowEdge(id, windowID, anchor):
+                guard connectionTuning != nil, indexByID[id] != nil, !checkedRemovingIDs.contains(id),
+                      windowIDs.contains(windowID), anchor.isValid else {
+                    throw SceneError.unsupportedCommand("window edge connection needs explicit G parameters, a tracked window and a valid anchor")
                 }
             case let .bindForever(ids):
                 guard connectionTuning != nil, ids.count >= 2, Set(ids).count == ids.count,
@@ -1293,6 +1300,15 @@ public final class World2FixedScene {
                                               stiffness: tuning.stiffness, dampingRatio: tuning.dampingRatio,
                                               activationLength: tuning.activationLength,
                                               stableWindowID: windowID)
+            case let .connectToWindowEdge(id, windowID, anchor):
+                let tuning = connectionTuning!
+                let index = nextIndex[id]!
+                try candidate.connectToWindowEdge(Self.nozzleAnchor(body: index, asset: nextBodies[index].asset),
+                                                  window: nextWindowIDs.firstIndex(of: windowID)!,
+                                                  anchor: WorldWindowEdgeAnchor(edge: .init(rawValue: anchor.edge.rawValue)!, t: anchor.t),
+                                                  stiffness: tuning.stiffness, dampingRatio: tuning.dampingRatio,
+                                                  activationLength: tuning.activationLength,
+                                                  stableWindowID: windowID)
             case let .bindForever(ids):
                 let members = try ids.map { id -> WorldSharedNozzleMember in
                     let index = nextIndex[id]!

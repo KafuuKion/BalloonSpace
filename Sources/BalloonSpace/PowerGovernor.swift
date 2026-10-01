@@ -139,6 +139,9 @@ enum PowerGovernor {
         /// 节能模式启用时的「四选一」行为（§5：降低速率/冻结当前状态/冻结并隐藏/释放所有资源）。
         /// 三个触发条件里任一成立，仲裁要求的档位就是这个值。
         var energySavingBehaviorLevel: PowerLevel = .reduced
+        /// D2独立来源：目标应用进程或明确保留状态成立时触发。
+        var energySavingApplications = false
+        var applicationEnergySavingBehaviorLevel: PowerLevel = .reduced
 
         /// 用户在菜单栏一级点了「释放所有资源」（需求方2026-09-18菜单变更第4项）。
         /// 与上面三个触发条件并列，但要求的档位固定是`released`——它就是「释放所有资源」本身，
@@ -153,7 +156,8 @@ enum PowerGovernor {
              fullscreenSavingEnabled: Bool = true, fullscreenCovered: Bool = false,
              energySavingManual: Bool = false, energySavingBattery: Bool = false,
              energySavingLowPower: Bool = false, energySavingBehaviorLevel: PowerLevel = .reduced,
-             manualRelease: Bool = false) {
+             manualRelease: Bool = false, energySavingApplications: Bool = false,
+             applicationEnergySavingBehaviorLevel: PowerLevel = .reduced) {
             self.screenLocked = screenLocked
             self.displayAsleep = displayAsleep
             self.systemAsleep = systemAsleep
@@ -171,6 +175,8 @@ enum PowerGovernor {
             self.energySavingBattery = energySavingBattery
             self.energySavingLowPower = energySavingLowPower
             self.energySavingBehaviorLevel = energySavingBehaviorLevel
+            self.energySavingApplications = energySavingApplications
+            self.applicationEnergySavingBehaviorLevel = applicationEnergySavingBehaviorLevel
             self.manualRelease = manualRelease
         }
     }
@@ -190,6 +196,7 @@ enum PowerGovernor {
         case energySavingManual
         case energySavingBattery
         case energySavingLowPower
+        case energySavingApplications
         /// 菜单栏一级「释放所有资源」（需求方2026-09-18菜单变更第4项）。
         case manualRelease
 
@@ -229,6 +236,8 @@ enum PowerGovernor {
                 return state.energySavingBattery ? state.energySavingBehaviorLevel : nil
             case .energySavingLowPower:
                 return state.energySavingLowPower ? state.energySavingBehaviorLevel : nil
+            case .energySavingApplications:
+                return state.energySavingApplications ? state.applicationEnergySavingBehaviorLevel : nil
             case .manualRelease:
                 // 用户直接要的就是「释放所有资源」，不看「启用时」那个四选一。
                 return state.manualRelease ? .released : nil

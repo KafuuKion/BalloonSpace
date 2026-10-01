@@ -160,6 +160,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 喂给`PowerGovernor`的当前系统状态。只有通知回调与`computeNoBalloons()`会写它，
     /// `reevaluatePower()`读它求值——单一写入路径，不需要额外加锁（都在主线程，见`reevaluatePower()`顶部的判断）。
     private var powerState = PowerGovernor.State()
+    @MainActor private lazy var applicationEnergySource = ApplicationEnergySourceController(
+        ownBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
     /// 「停/起」编排；`Action`闭包在`makePowerRuntimeController()`里接到真正的物理线程/`CADisplayLink`/`WindowTracker`。
     private lazy var powerRuntime = makePowerRuntimeController()
     /// 物理线程「join」的等价物：`Thread`没有公开的join API，改用信号量——停线程前置`running = false`，
@@ -203,8 +205,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// A query already in flight may publish old rectangles after the event.
     private var resetObstaclesAfterTrackingTime: Double?
     /// 「有交互进行中」信号之一（§3「没有进行中的交互」：抓取/球皮外力/拖拽/按住持续充放气）。
-    /// `enqueue(_:)`按看到的命令Begin/End维护；框选看`router.activeMarquee`、「连接」拾取模式看
-    /// `connectSource`，物理线程直接读这三处——都是简单值类型，与`settingsStore.settings.physicsHz`
+    /// `enqueue(_:)`按看到的命令Begin/End维护；框选看`router.activeMarquee`，
+    /// 物理线程直接读这两处，与`settingsStore.settings.physicsHz`
     /// 同样的既有跨线程只读约定，最坏情况晚一个tick才看到变化，不影响正确性。
     private var gestureCommandActive = false
     /// governor最新求出的档位；物理线程按它决定喂给`world.step`的`realElapsed`该怎么算
@@ -555,9 +557,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         frameLoopWatchdog = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             self?.checkFrameLoopWatchdog()
         }
+        // Apply the startup application reason after every stoppable runtime resource exists.
+        startApplicationEnergySourceMonitoring()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        applicationEnergySource.stop()
         saveWorldState()
         ipc.stop()
         running = false
@@ -585,8 +590,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var backgroundClickMonitor: Any?
     private var flagsMonitor: Any?
     private var localFlagsMonitor: Any?
-    /// 「连接」拾取模式：等用户点下一个目标（另一只气球或一个窗口）。
-    private var connectSource: BalloonID?
 
     private func configureWorld() {
         worldConfiguredAt = Date()
@@ -872,11 +875,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let self else { return }
             DispatchQueue.main.async { self.layers.showMarquee(rect, displays: self.displays) }
         }
-        router.openContextMenu = { [weak self] id, point, done in
+        router.openContextMenu = { [weak self] id, selection, point, done in
             guard let self else { done(); return }
-            // 连接拾取模式下右键直接取消
-            if self.connectSource != nil { self.connectSource = nil; done(); return }
-            self.contextMenu.show(for: id, at: point, onClose: done)
+            self.contextMenu.show(for: id, selection: selection, at: point, onClose: done)
         }
         contextMenu.send = { [weak self] commands in self?.enqueue(commands) }
         contextMenu.snapshot = router.snapshot
@@ -907,11 +908,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         AddOneBalloonButton.shapes = { [weak self] in self?.registeredShapes ?? [] }
         AddOneBalloonButton.resolveDecor = { [weak self] shape in self?.resolveOverlayDecor(shape: shape) ?? .none }
         contextMenu.maxBalloonCount = { [weak self] in self?.world.settings.maxBalloonCount ?? 20 }
-        contextMenu.beginConnectPicking = { [weak self] id in
-            self?.connectSource = id
-            self?.router.captureEverything = true
-        }
-        router.interceptClick = { [weak self] point in self?.completeConnect(at: point) ?? false }
         contextMenu.pickCustomColor = { [weak self] id in self?.pickColor(for: id) }
         // 全局鼠标移动：决定覆盖窗口这一刻是否吃事件。
         // 只靠它不行：`addGlobalMonitorForEvents`**只收其他应用的事件**，一旦覆盖窗口变成可交互、
@@ -941,29 +937,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    /// 「连接」：菜单里点了连接之后，下一次点击选目标（另一只气球或一个窗口）。
-    private func completeConnect(at screenPoint: NSPoint) -> Bool {
-        guard let source = connectSource else { return false }
-        connectSource = nil
-        router.captureEverything = false
-        let world = displays.toWorld(screenPoint)
-        lock.lock()
-        let snap = latestSnapshot
-        let obstacles = latestObstacles
-        lock.unlock()
-        if let snap, let target = BalloonHitTest.topmost(in: snap.balloons, point: SIMD2(Float(world.x), Float(world.y))),
-           target != source {
-            enqueue([.connect(idA: source, idB: target)])
-            return true
-        }
-        // 点在窗口上：与窗口连接（局部点是点击点相对窗口原点的偏移，米）
-        if let w = obstacles.windows.first(where: { $0.frame.contains(world) }) {
-            enqueue([.connectToWindow(id: source, windowID: w.id,
-                                      localPoint: Vector2(x: world.x - w.frame.minX, y: world.y - w.frame.minY))])
-            return true
-        }
-        return true
-    }
 
     /// 取色器换色。
     private func pickColor(for id: BalloonID) {
@@ -1205,9 +1178,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
                 // §3「没有进行中的交互」：抓取看快照（`isGrabbed`对物理有真正的持久状态），
                 // 球皮外力/拖拽/按住充放气看`gestureCommandActive`（没有对应的快照字段，只能从
-                // 命令流的Begin/End推断），框选看`activeMarquee`，「连接」拾取模式看`connectSource`。
+                // 命令流的Begin/End推断），框选看`activeMarquee`。
                 let interactionActive = self.gestureCommandActive || self.router.activeMarquee != nil
-                    || self.connectSource != nil || snapshot.balloons.contains { $0.isGrabbed }
+                    || snapshot.balloons.contains { $0.isGrabbed }
                 // 批三：静止判据的持续时间阈值开放成设置项（§6「静止时降频开关与阈值」）。
                 // 只在这条线程里写`quietDetector`（既有的单一写者约定，见该属性的注释），
                 // 直接读`settingsStore.settings`是既有跨线程只读约定（与`physicsHz`同样的用法）。
@@ -1359,6 +1332,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: 节能仲裁的求值与接线（决策184排期批一）
 
+    @MainActor private func startApplicationEnergySourceMonitoring() {
+        applicationEnergySource.onChange = { [weak self] _, retained in
+            guard let self else { return }
+            if self.settingsStore.settings.applicationEnergySourceRetained != retained {
+                self.settingsStore.update { $0.applicationEnergySourceRetained = retained }
+            }
+            self.reevaluatePower()
+        }
+        applicationEnergySource.start(settings: settingsStore.settings)
+    }
+
+    private func applyApplicationEnergySourceSettings() {
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in self?.applyApplicationEnergySourceSettings() }
+            return
+        }
+        MainActor.assumeIsolated {
+            applicationEnergySource.configure(settings: settingsStore.settings)
+        }
+    }
+
     /// 「无气球」的口径（§7）：世界里一只气球都没有，且没有排队等出生的命令。
     ///
     /// 两者都要看：只看气球数的话，「刚发出出生命令、物理线程还没来得及消费」的一瞬间会被
@@ -1417,6 +1411,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         powerState.energySavingBattery = s.energySavingModeOnBatteryEnabled && isOnBatteryPowerCached
         powerState.energySavingLowPower = s.energySavingModeLowPowerEnabled && ProcessInfo.processInfo.isLowPowerModeEnabled
         powerState.energySavingBehaviorLevel = s.energySavingBehavior.powerLevel
+        powerState.energySavingApplications = MainActor.assumeIsolated { applicationEnergySource.isActive }
+        powerState.applicationEnergySavingBehaviorLevel = s.applicationEnergySavingBehavior.powerLevel
         // 菜单栏一级「释放所有资源」（需求方2026-09-18菜单变更第4项）：与上面三个触发条件并列的
         // 第四条理由，只是它要求的档位固定是`released`，不看「启用时」那个四选一。
         powerState.manualRelease = manualReleaseRequested
@@ -1856,6 +1852,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             controller.model.availableShapes = registeredShapes
             controller.model.meshAssets = meshAssetsByShape
             controller.model.restartRendering = { [weak self] in self?.restartRendering() }
+            controller.model.releaseApplicationEnergySource = { [weak self] in
+                self?.applicationEnergySource.releaseRetainedSourceManually()
+            }
             // 还在用的内容物（IF-5）：设置页据此禁止删除仍被使用的自定义气体
             controller.model.gasSpeciesInUse = { [weak self] in
                 guard let self else { return [] }
@@ -2574,7 +2573,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func settingsChanged(_ note: Notification) {
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in self?.settingsChanged(note) }
+            return
+        }
         let previous = note.userInfo?["previous"] as? AppSettings
+        applyApplicationEnergySourceSettings()
         let s = settingsStore.settings
         applyAppearanceSettings()
         applyLightingSettings()

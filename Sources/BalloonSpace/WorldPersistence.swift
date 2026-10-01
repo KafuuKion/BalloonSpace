@@ -75,6 +75,9 @@ final class WorldPersistence {
         /// 锚点相对窗口左下角的偏移。用可选字段兼容既有存档。
         var windowLocalX: Double? = nil
         var windowLocalY: Double? = nil
+        /// New connections retain a fixed edge and ratio; missing fields keep the old absolute offset semantics.
+        var windowEdge: WindowEdge? = nil
+        var windowEdgeT: Double? = nil
     }
 
     struct SavedWorld: Codable {
@@ -165,8 +168,13 @@ final class WorldPersistence {
                 guard let other = c.balloonB, let b = index[other] else { return nil }
                 return SavedConnection(kind: c.kind.rawValue, indexA: a, indexB: b)
             case .rubberBandWindow:
-                guard let windowID = c.windowID,
-                      let window = windows.first(where: { $0.id == windowID }) else { return nil }
+                guard let windowID = c.windowID else { return nil }
+                if let anchor = c.windowEdgeAnchor {
+                    guard anchor.isValid else { return nil }
+                    return SavedConnection(kind: c.kind.rawValue, indexA: a, indexB: nil,
+                                           windowID: windowID, windowEdge: anchor.edge, windowEdgeT: anchor.t)
+                }
+                guard let window = windows.first(where: { $0.id == windowID }) else { return nil }
                 return SavedConnection(kind: c.kind.rawValue, indexA: a, indexB: nil,
                                        windowID: windowID,
                                        windowLocalX: Double(c.endpointB.x) - window.frame.x,
@@ -238,7 +246,16 @@ final class WorldPersistence {
                 }
                 connections.append(SavedConnection(kind: link.kind.rawValue, indexA: a, indexB: b))
             case .rubberBandWindow:
-                guard let id = link.windowID, let window = frame.windows.first(where: { $0.id == id }) else {
+                guard let id = link.windowID else {
+                    throw World2ArchiveError.unsupported("connection window identity is missing")
+                }
+                if let anchor = link.windowEdgeAnchor {
+                    guard anchor.isValid else { throw World2ArchiveError.unsupported("invalid window edge anchor") }
+                    connections.append(SavedConnection(kind: link.kind.rawValue, indexA: a, indexB: nil,
+                                                       windowID: id, windowEdge: anchor.edge, windowEdgeT: anchor.t))
+                    continue
+                }
+                guard let window = frame.windows.first(where: { $0.id == id }) else {
                     throw World2ArchiveError.unsupported("connection window is missing")
                 }
                 connections.append(SavedConnection(kind: link.kind.rawValue, indexA: a, indexB: nil,
@@ -430,8 +447,14 @@ final class WorldPersistence {
                 return .connect(idA: ids[c.indexA], idB: ids[bi])
             case ConnectionSnapshot.Kind.rubberBandWindow.rawValue:
                 guard let windowID = c.windowID,
-                      windows.contains(where: { $0.id == windowID }),
-                      let x = c.windowLocalX, let y = c.windowLocalY else { return nil }
+                      let window = windows.first(where: { $0.id == windowID }) else { return nil }
+                if c.windowEdge != nil || c.windowEdgeT != nil {
+                    guard let edge = c.windowEdge, let t = c.windowEdgeT else { return nil }
+                    let anchor = WindowEdgeAnchor(edge: edge, t: t)
+                    guard anchor.point(in: window.frame) != nil else { return nil }
+                    return .connectToWindowEdge(id: ids[c.indexA], windowID: windowID, anchor: anchor)
+                }
+                guard let x = c.windowLocalX, let y = c.windowLocalY, x.isFinite, y.isFinite else { return nil }
                 return .connectToWindow(id: ids[c.indexA], windowID: windowID,
                                         localPoint: Vector2(x: x, y: y))
             case "sharedNozzle":
