@@ -1,0 +1,30 @@
+{
+  "case": "closing_v3",
+  "startedUTC": "2026-10-01T13:12:33.353699+00:00",
+  "details": {
+    "target": [
+      "closingShapeOK"
+    ],
+    "detected": [
+      "closingShapeOK"
+    ],
+    "failed": [
+      "C8",
+      "C11",
+      "C12"
+    ],
+    "C12failed": [
+      "closingShapeOK"
+    ],
+    "originalV3Failed": [
+      "C8",
+      "C11",
+      "C12"
+    ],
+    "candidateSHA256": "b954aa83bb7782391d3fdf0efe28556e6de3b6be470fed00c07cab765f5eaa78",
+    "allTargetsRed": true
+  },
+  "passed": true,
+  "finishedUTC": "2026-10-01T13:12:34.194757+00:00",
+  "elapsedSeconds": 0.8410805829917081
+}

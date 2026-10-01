@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "recordedAt": "2026-10-01T13:06:06.722686+00:00",
+  "head": "f25ba659c0a4e0cf6376684e04e6355ddb62880b",
+  "originalPath": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/red_cert_nc.py",
+  "originalSHA256": "780d462125f30ddfa1c0aa9aba6349f656af4a4fb8690b4db82111a96f0adb01",
+  "originalBytes": 8220,
+  "extraction": "Only selected original function definitions; no module imports, globals, main or file I/O executed. Runner injects controlled port modules and numpy.",
+  "functions": [
+    "c_closing_v3",
+    "c_delta_v3",
+    "c_funnel",
+    "c_gathered",
+    "c_kink",
+    "c_knot_scale",
+    "c_no_headroom",
+    "c_thin_tube",
+    "c_top_ear",
+    "c_tube_dip",
+    "dome_full",
+    "rows",
+    "set_max"
+  ],
+  "controls": [
+    {
+      "name": "no_headroom",
+      "function": "c_no_headroom",
+      "target": [
+        "C8"
+      ]
+    },
+    {
+      "name": "delta_v3",
+      "function": "c_delta_v3",
+      "target": [
+        "C11"
+      ]
+    },
+    {
+      "name": "closing_v3",
+      "function": "c_closing_v3",
+      "target": [
+        "closingShapeOK"
+      ]
+    },
+    {
+      "name": "funnel",
+      "function": "c_funnel",
+      "target": [
+        "closingShapeOK"
+      ]
+    },
+    {
+      "name": "kink",
+      "function": "c_kink",
+      "target": [
+        "kinkOK"
+      ]
+    },
+    {
+      "name": "knot_scale",
+      "function": "c_knot_scale",
+      "target": [
+        "knotOK"
+      ]
+    },
+    {
+      "name": "thin_tube",
+      "function": "c_thin_tube",
+      "target": [
+        "classOK",
+        "neckUniformOK"
+      ]
+    },
+    {
+      "name": "gathered",
+      "function": "c_gathered",
+      "target": [
+        "onlyStretchOK"
+      ]
+    },
+    {
+      "name": "top_ear",
+      "function": "c_top_ear",
+      "target": [
+        "renderFlipOK"
+      ]
+    },
+    {
+      "name": "tube_dip",
+      "function": "c_tube_dip",
+      "target": [
+        "waistOK"
+      ]
+    }
+  ],
+  "excluded": "body_sliver is explicitly excluded for round by original main; all HOLE_CONTROLS excluded because round has no hole.",
+  "status": "prepared only; not executed",
+  "extractedSHA256": "042888a3a26a9f77458d8da0a36119ef29ce5aa5af51396ba413784a03add767"
+}

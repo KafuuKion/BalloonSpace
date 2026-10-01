@@ -1,0 +1,163 @@
+{
+  "schema": 1,
+  "date": "2026-10-01",
+  "baselineHEAD": "f25ba659c0a4e0cf6376684e04e6355ddb62880b",
+  "inputManifest": "data/svg-import-preview-2026-10-01/static-reference-dependencies-v1/manifest.json",
+  "inputManifestClaimedHEAD": "9da6f288d4250f48c64f47198c5a37af50b52c72",
+  "inputManifestObservedHEAD": "9da6f288d4250f48c64f47198c5a37af50b52c72",
+  "note": "Current working-tree bytes bound by source manifest; ignored worktree source is not reproducible from HEAD. Historical cert output is retained as history only, not a claim of this run passing.",
+  "files": [
+    {
+      "source": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/build_round_final.py",
+      "frozenPath": "source/build_round_final.py",
+      "bytes": 2275,
+      "sha256": "da449cc3ee870dd7cdba5f5a8d1ddaf1f2f34739404198499dff07f495241c21",
+      "role": "generation entrypoint",
+      "sourceHashBeforeCopy": "da449cc3ee870dd7cdba5f5a8d1ddaf1f2f34739404198499dff07f495241c21",
+      "frozenHashAfterCopy": "da449cc3ee870dd7cdba5f5a8d1ddaf1f2f34739404198499dff07f495241c21"
+    },
+    {
+      "source": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/neckchain.py",
+      "frozenPath": "source/neckchain.py",
+      "bytes": 66817,
+      "sha256": "e6e769bb49fdb22a67b36bbc8d3be6a4e7fc2921122804e8ec5e27e52cd67bb4",
+      "role": "round-final neck definition and shape model",
+      "sourceHashBeforeCopy": "e6e769bb49fdb22a67b36bbc8d3be6a4e7fc2921122804e8ec5e27e52cd67bb4",
+      "frozenHashAfterCopy": "e6e769bb49fdb22a67b36bbc8d3be6a4e7fc2921122804e8ec5e27e52cd67bb4"
+    },
+    {
+      "source": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/closing_nc.py",
+      "frozenPath": "source/closing_nc.py",
+      "bytes": 3431,
+      "sha256": "1aea0b3de9c6fb61ae083afd551198ab905a64cc77269dfce66224d50db00e17",
+      "role": "round-final dome closing implementation",
+      "sourceHashBeforeCopy": "1aea0b3de9c6fb61ae083afd551198ab905a64cc77269dfce66224d50db00e17",
+      "frozenHashAfterCopy": "1aea0b3de9c6fb61ae083afd551198ab905a64cc77269dfce66224d50db00e17"
+    },
+    {
+      "source": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v32-2026-09-25/scripts/closing_v32.py",
+      "frozenPath": "source/closing_v32.py",
+      "bytes": 9725,
+      "sha256": "1be08ded04706d43029905aa494c5168259459d75bdbc694d6a0219c219e9ec7",
+      "role": "v3.2 constants and mesh loader",
+      "sourceHashBeforeCopy": "1be08ded04706d43029905aa494c5168259459d75bdbc694d6a0219c219e9ec7",
+      "frozenHashAfterCopy": "1be08ded04706d43029905aa494c5168259459d75bdbc694d6a0219c219e9ec7"
+    },
+    {
+      "source": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/ncasset.py",
+      "frozenPath": "source/ncasset.py",
+      "bytes": 3091,
+      "sha256": "985d2142b98d3f686023cefbfe901d8c1b77effa8ce3d5b02f70b46dd4b02e1b",
+      "role": "max-state and area-table transformation",
+      "sourceHashBeforeCopy": "985d2142b98d3f686023cefbfe901d8c1b77effa8ce3d5b02f70b46dd4b02e1b",
+      "frozenHashAfterCopy": "985d2142b98d3f686023cefbfe901d8c1b77effa8ce3d5b02f70b46dd4b02e1b"
+    },
+    {
+      "source": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/ncmesh.py",
+      "frozenPath": "source/ncmesh.py",
+      "bytes": 11823,
+      "sha256": "dd0917594fd042cea0b6b6cfe6fdd29f85310ec8e4dc6932f224a6187f340a38",
+      "role": "final round mesh/interior ladder",
+      "sourceHashBeforeCopy": "dd0917594fd042cea0b6b6cfe6fdd29f85310ec8e4dc6932f224a6187f340a38",
+      "frozenHashAfterCopy": "dd0917594fd042cea0b6b6cfe6fdd29f85310ec8e4dc6932f224a6187f340a38"
+    },
+    {
+      "source": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/candidate-tri-state-reference-ssf-2026-09-23/scripts/areatable_replica.py",
+      "frozenPath": "source/areatable_replica.py",
+      "bytes": 2655,
+      "sha256": "d4c9de84c3216124f929a3ada66903e2095f42b9639f14ebb0b88c26b6765515",
+      "role": "local area-table implementation",
+      "sourceHashBeforeCopy": "d4c9de84c3216124f929a3ada66903e2095f42b9639f14ebb0b88c26b6765515",
+      "frozenHashAfterCopy": "d4c9de84c3216124f929a3ada66903e2095f42b9639f14ebb0b88c26b6765515"
+    },
+    {
+      "source": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/nc_cert.py",
+      "frozenPath": "source/nc_cert.py",
+      "bytes": 27827,
+      "sha256": "5d9ef0241f19824a0d535691910966a66932a7a216157753fafddbb5854fc6f7",
+      "role": "static v3.2 C1-C12 certifier entrypoint",
+      "sourceHashBeforeCopy": "5d9ef0241f19824a0d535691910966a66932a7a216157753fafddbb5854fc6f7",
+      "frozenHashAfterCopy": "5d9ef0241f19824a0d535691910966a66932a7a216157753fafddbb5854fc6f7"
+    },
+    {
+      "source": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/ssf_certifier_rn3.py",
+      "frozenPath": "source/ssf_certifier_rn3.py",
+      "bytes": 115632,
+      "sha256": "940aefb8ba0090cc6a80a9aaf03a2a9903c6be03b0748571a7adcc9020e5e473",
+      "role": "base independent SSF certifier",
+      "sourceHashBeforeCopy": "940aefb8ba0090cc6a80a9aaf03a2a9903c6be03b0748571a7adcc9020e5e473",
+      "frozenHashAfterCopy": "940aefb8ba0090cc6a80a9aaf03a2a9903c6be03b0748571a7adcc9020e5e473"
+    },
+    {
+      "source": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/assets/round-final/round.balloonmesh",
+      "frozenPath": "references/round-final/round.balloonmesh",
+      "bytes": 170939,
+      "sha256": "719c32043bfbc8c777c28e6caf27145a50c3c11e05dc4f760e5e48ed895c9eb3",
+      "role": "frozen round-final mesh/SSF source reference",
+      "sourceHashBeforeCopy": "719c32043bfbc8c777c28e6caf27145a50c3c11e05dc4f760e5e48ed895c9eb3",
+      "frozenHashAfterCopy": "719c32043bfbc8c777c28e6caf27145a50c3c11e05dc4f760e5e48ed895c9eb3"
+    },
+    {
+      "source": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/assets/round-final/round.ssf.json",
+      "frozenPath": "references/round-final/round.ssf.json",
+      "bytes": 9730,
+      "sha256": "7abfa2975eef268fd317e91580cb5c6f454977f1d0c63e2d4cddcb83d5f72255",
+      "role": "frozen round-final SSF sidecar reference",
+      "sourceHashBeforeCopy": "7abfa2975eef268fd317e91580cb5c6f454977f1d0c63e2d4cddcb83d5f72255",
+      "frozenHashAfterCopy": "7abfa2975eef268fd317e91580cb5c6f454977f1d0c63e2d4cddcb83d5f72255"
+    },
+    {
+      "source": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/assets/round-v3/round.balloonmesh",
+      "frozenPath": "references/round-v3/round.balloonmesh",
+      "bytes": 141446,
+      "sha256": "336cf9f75f31e39bd405a6d590fc61d50b1ba56ee1db0fe0185df7539f77a219",
+      "role": "v3 source keyframes used to construct final round",
+      "sourceHashBeforeCopy": "336cf9f75f31e39bd405a6d590fc61d50b1ba56ee1db0fe0185df7539f77a219",
+      "frozenHashAfterCopy": "336cf9f75f31e39bd405a6d590fc61d50b1ba56ee1db0fe0185df7539f77a219"
+    },
+    {
+      "source": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/assets/round-v3/round.ssf.json",
+      "frozenPath": "references/round-v3/round.ssf.json",
+      "bytes": 9494,
+      "sha256": "0a6897e1642301d555d7e8b5f61b6e458a63a01d37373cdd8a30a3f96aa0ebcd",
+      "role": "historical paired v3 sidecar reference for the wider shape-generation route",
+      "sourceHashBeforeCopy": "0a6897e1642301d555d7e8b5f61b6e458a63a01d37373cdd8a30a3f96aa0ebcd",
+      "frozenHashAfterCopy": "0a6897e1642301d555d7e8b5f61b6e458a63a01d37373cdd8a30a3f96aa0ebcd"
+    },
+    {
+      "source": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/ssf-q67-2026-09-25/assets/round.balloonmesh",
+      "frozenPath": "references/Q67/round.balloonmesh",
+      "bytes": 597611,
+      "sha256": "fab085ae7afb5e2d508b25b03a06d3e9133e280c215e1c30987dcfc01356c68c",
+      "role": "Q67 standard round SSF input/comparison",
+      "sourceHashBeforeCopy": "fab085ae7afb5e2d508b25b03a06d3e9133e280c215e1c30987dcfc01356c68c",
+      "frozenHashAfterCopy": "fab085ae7afb5e2d508b25b03a06d3e9133e280c215e1c30987dcfc01356c68c"
+    },
+    {
+      "source": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/ssf-q67-2026-09-25/assets/round.ssf.json",
+      "frozenPath": "references/Q67/round.ssf.json",
+      "bytes": 2626,
+      "sha256": "d33d69e3afc0abe85c7cf53000a36a77d7783f87b9c77c46b33c1994049e8f5d",
+      "role": "Q67 standard round sidecar/comparison",
+      "sourceHashBeforeCopy": "d33d69e3afc0abe85c7cf53000a36a77d7783f87b9c77c46b33c1994049e8f5d",
+      "frozenHashAfterCopy": "d33d69e3afc0abe85c7cf53000a36a77d7783f87b9c77c46b33c1994049e8f5d"
+    },
+    {
+      "source": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/results/round-final-cert.json",
+      "frozenPath": "references/history/round-final-cert.json",
+      "bytes": 1889,
+      "sha256": "745d460bc3786b3b5b9ebaccae804e7710ba0d589719753101e2bd1df594689d",
+      "role": "historical static certification output",
+      "sourceHashBeforeCopy": "745d460bc3786b3b5b9ebaccae804e7710ba0d589719753101e2bd1df594689d",
+      "frozenHashAfterCopy": "745d460bc3786b3b5b9ebaccae804e7710ba0d589719753101e2bd1df594689d"
+    },
+    {
+      "source": "Resources/meshes/round.balloonmesh",
+      "frozenPath": null,
+      "bytes": 595120,
+      "sha256": "49aa6439efe95dc0a93e987a0a2c64f4a542c66d7d4720ae08aaab359ed68ebb",
+      "role": "current production built-in standard round comparison",
+      "copied": false
+    }
+  ]
+}

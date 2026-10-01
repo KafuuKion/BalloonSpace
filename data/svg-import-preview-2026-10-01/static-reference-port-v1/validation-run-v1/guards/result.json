@@ -1,0 +1,66 @@
+{
+  "case": "guards",
+  "startedUTC": "2026-10-01T13:12:34.577831+00:00",
+  "details": {
+    "checks": [
+      {
+        "name": "generationSHA:source_mesh",
+        "refused": true,
+        "errorType": "ValueError",
+        "message": "frozen input SHA mismatch: source_mesh"
+      },
+      {
+        "name": "generationSHA:source_sidecar",
+        "refused": true,
+        "errorType": "ValueError",
+        "message": "frozen input SHA mismatch: source_sidecar"
+      },
+      {
+        "name": "generationSHA:round_final_reference_mesh",
+        "refused": true,
+        "errorType": "ValueError",
+        "message": "frozen input SHA mismatch: round_final_reference_mesh"
+      },
+      {
+        "name": "generationSHA:round_final_sidecar",
+        "refused": true,
+        "errorType": "ValueError",
+        "message": "frozen input SHA mismatch: round_final_sidecar"
+      },
+      {
+        "name": "generationSHA:q67_reference_mesh",
+        "refused": true,
+        "errorType": "ValueError",
+        "message": "frozen input SHA mismatch: q67_reference_mesh"
+      },
+      {
+        "name": "generationSHA:q67_reference_sidecar",
+        "refused": true,
+        "errorType": "ValueError",
+        "message": "frozen input SHA mismatch: q67_reference_sidecar"
+      },
+      {
+        "name": "candidate:shape",
+        "refused": true,
+        "errorType": "ValueError",
+        "message": "original round identity required"
+      },
+      {
+        "name": "candidate:maxNeckDisplacement",
+        "refused": true,
+        "errorType": "ValueError",
+        "message": "real maxNeckDisplacement is required; missing Delta cannot be replaced with zero"
+      },
+      {
+        "name": "candidate:zeroDelta",
+        "refused": true,
+        "errorType": "ValueError",
+        "message": "zero Delta field is not the frozen round reference"
+      }
+    ],
+    "allRefused": true
+  },
+  "passed": true,
+  "finishedUTC": "2026-10-01T13:12:34.615985+00:00",
+  "elapsedSeconds": 0.038162833006936125
+}

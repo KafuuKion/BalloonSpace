@@ -1,0 +1,35 @@
+{
+  "date": "2026-10-01",
+  "scope": "repository, git worktrees, and named legacy round worktree only",
+  "projectVenvFound": false,
+  "interpreters": [
+    {
+      "path": "~/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "version": "3.12.14",
+      "packages": {
+        "numpy": {"version": "2.3.5", "importable": true},
+        "scipy": {"version": null, "importable": false},
+        "shapely": {"version": null, "importable": false},
+        "matplotlib": {"version": null, "importable": false}
+      },
+      "roundMinimumClosureAvailable": false
+    },
+    {
+      "path": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+      "version": "3.14.6",
+      "packages": {
+        "numpy": {"version": "2.5.1", "importable": true},
+        "scipy": {"version": "1.18.1", "importable": true},
+        "shapely": {"version": "2.1.2", "importable": true},
+        "matplotlib": {"version": "3.11.1", "importable": true}
+      },
+      "roundMinimumClosureAvailable": true,
+      "generalSevenShapeOptionalAvailable": true
+    }
+  ],
+  "historicalCommands": {
+    "source": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/README.md:124",
+    "commands": ["python3 scripts/build_round_final.py", "python3 scripts/nc_cert.py ASSET SIDECAR"]
+  },
+  "actionsNotTaken": ["network access", "package installation", "generator execution", "certifier execution", "numerical work", "benchmark", "App run"]
+}

@@ -1,0 +1,104 @@
+{
+ "summary": {
+  "failed": [],
+  "passedAllWithC2": true,
+  "v3Failed": [
+   "C8",
+   "C11",
+   "C12"
+  ],
+  "C12failed": [],
+  "C8": {
+   "netRatio_M": 1.7250195600000011,
+   "target": 1.7250195600000005,
+   "dev": 4.440892098500626e-16,
+   "designMapDev": 4.603902083163874e-07
+  },
+  "C11": {
+   "bodyDeltaMaxRelA1": 1.5277684800483688e-14,
+   "similarityResidualMaxRelA1": 2.1727102381939393e-13,
+   "similarityScale": 1.3134000000000003,
+   "similarityScaleTarget": 1.3134000000000001
+  },
+  "closing": [
+   {
+    "startSlopeDeg": 76.02395054967013,
+    "slopeRises": 0,
+    "heightOverTubeHalfWidth": 0.854829673537111
+   },
+   {
+    "startSlopeDeg": 76.39592998666794,
+    "slopeRises": 0,
+    "heightOverTubeHalfWidth": 0.8610585463416718
+   }
+  ],
+  "kink": {
+   "maxTurnDegM": 7.9582577693918815,
+   "knotTurnChangeMaxDeg": 1.2664057302824716e-11,
+   "waistTurnDegM": [
+    -94.45889937259331,
+    -94.83087880958766
+   ]
+  },
+  "classes": {
+   "body": -0.0,
+   "band": -0.0216,
+   "neck": -0.1413,
+   "ramp": -0.3117,
+   "closing": -0.6921,
+   "tie": -0.7639
+  },
+  "gathered": {
+   "DM": 0.6032432179009637,
+   "NM": 0.5753954454063794
+  },
+  "renderFlip": [
+   {
+    "triangle": 0,
+    "vertices": [
+     164,
+     165,
+     163
+    ],
+    "residual": 3
+   },
+   {
+    "triangle": 6,
+    "vertices": [
+     162,
+     166,
+     161
+    ],
+    "residual": 1
+   }
+  ]
+ },
+ "v3Rules": {
+  "failed": [
+   "C8",
+   "C11",
+   "C12"
+  ],
+  "passedAll": false
+ },
+ "C12v3OK": {
+  "classOK": false,
+  "deflatedUniformNeckOK": true,
+  "closingShapeOK": false,
+  "waistOK": false,
+  "flareOK": true,
+  "visibilityOK": true,
+  "neckUniformOK": false,
+  "noBumpOK": true,
+  "neckTaperOK": true,
+  "lambdaMaxOK": true,
+  "onlyStretchOK": false,
+  "renderFlipOK": false,
+  "kinkOK": false,
+  "c1OK": true,
+  "knotOK": false,
+  "turnOK": false,
+  "chainJumpOK": true,
+  "body269OK": true
+ }
+}

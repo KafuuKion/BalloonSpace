@@ -1,3 +1,5 @@
+2026-10-01最新检查点：真实round静态参考已受控移植，9原模块及冻结参考将随Git保留，脱离旧忽略worktree。实际生成mesh与冻结定稿逐字节相等；原v3 C8/C11/C12失败完整保留，v3.2静态含C2全过。10项原故障样例、9项输入拒绝及输出覆盖保护通过，最多9路独立进程/每进程1计算线程，原件与生产文件无漂移。仅冻结round参考，sidecar为显式参考复制，任意SVG生成/局部物理/动态注册仍未完成；最新App仍build22，未重包或启动。外部性能/Notes、EDR/菜单栏暂停约定保持。接续见docs/handoff/svg-static-round-reference-port-2026-10-01.md。
+
 2026-10-01最新检查点：SVG候选文件包与独立修订存储已接入，仅新增两个生产文件及24项测试。4路Release编译、9路86项全部通过，输入无漂移，既有源码/测试/资源未改；仅完整性与pending候选保存，不生成、认证或注册，旧schema1未迁移。生产设置按钮及设置/草稿库两个窗口关闭策略的独立原生检查通过，拥有进程exit0且用户文件未变；完整App体验仍待验收。定稿静态依赖22份SHA已核对，多数研究文件不在Git，下一项为受控移植。最新App仍build22、来源7ed2f5e，未重包；外部性能/Notes及EDR/菜单栏暂停约定保持。接续见docs/handoff/svg-candidate-bundle-and-storage-2026-10-01.md。
 
 2026-10-01最新检查点：SVG坐标输入组件已接入源码，仅新增一个组件及12项测试，现有生产/测试/资源未改。4路Release编译和9路62项检查通过，0失败/跳过/遗漏，输入无漂移。正确还原非方形预览的方向、来源与frame漂移拒绝、主体/孔净面积和尺寸配方均已覆盖；仅坐标准备，不生成、认证或注册。最新App仍build22，来源7ed2f5e，未重包；原生生产设置入口可打开，但Cua超时，SVG按钮/多窗口关闭未验收，拥有夹具exit0且用户设置/存档/草稿目录不变。模糊公开配置复核没有发现满足去tint与可调半径目标的新配置，不集成或盲目穷举。外部性能/Notes及EDR/菜单栏暂停约定保持。接续见docs/handoff/svg-generation-and-blur-review-2026-10-01.md及data/svg-import-preview-2026-10-01/geometry-input-preparation-v1/root-results.md。

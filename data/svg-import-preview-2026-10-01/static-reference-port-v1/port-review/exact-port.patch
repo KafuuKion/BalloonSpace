@@ -1,0 +1,342 @@
+--- .claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/build_round_final.py
++++ scripts/ssf_reference/build_round_final.py
+@@ -2,24 +2,23 @@
+ of ncasset.apply_v32_max (80 deg closing neckchain.ROUND_FINAL, x 0.99, maxNeckDisplacement = the neck term against the
+ 0.99-scaled source-flow max, area tables rebuilt) and the ladder mesh of ncmesh (v3.2 ladder, 6 mm margin, top pole fix).
+ 
+-  python3 build_round_final.py [--out ../assets/round-final/round.balloonmesh]
++  Use ssf_reference.api.generate_round with explicit bytes, or python -m scripts.ssf_reference.
+ """
+ import argparse
+ import json
+ import os
+ import sys
+ 
+-HERE = os.path.dirname(os.path.abspath(__file__))
+-sys.path.insert(0, HERE)
+-import neckchain as NC  # noqa: E402
+-import closing_v32 as CL  # noqa: E402
+-import ncasset as NA  # noqa: E402
+-import ncmesh as MESH  # noqa: E402
++from . import neckchain as NC  # noqa: E402
++from . import closing_v32 as CL  # noqa: E402
++from . import ncasset as NA  # noqa: E402
++from . import ncmesh as MESH  # noqa: E402
+ 
+ 
+-def build(closing=None, top_fix=True):
++def build(source_asset, closing=None, top_fix=True):
+     closing = closing or NC.ROUND_FINAL
+-    asset = json.load(open(CL.V3_ASSET))
++    import copy
++    asset = copy.deepcopy(source_asset)
+     info = NA.apply_v32_max(asset, CL.NROW, closing)
+     D, N = NA.kf(asset, 'deflated'), NA.kf(asset, 'standard')
+     pts, wts, rowpts, tris = MESH.ladder(D, N, CL.NROW, top_fix=top_fix)
+@@ -37,14 +36,5 @@
+     return asset
+ 
+ 
+-def main():
+-    ap = argparse.ArgumentParser()
+-    ap.add_argument('--out', default=os.path.join(os.path.dirname(HERE), 'assets', 'round-final', 'round.balloonmesh'))
+-    a = ap.parse_args()
+-    os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
+-    json.dump(build(), open(a.out, 'w'), separators=(',', ':'))
+-    print('wrote', a.out)
+ 
+ 
+-if __name__ == '__main__':
+-    main()
+--- .claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/neckchain.py
++++ scripts/ssf_reference/neckchain.py
+@@ -27,18 +27,10 @@
+ 
+ import numpy as np
+ 
+-HERE = os.path.dirname(os.path.abspath(__file__))
+-BASE = os.path.dirname(HERE)
+-PROTO = os.path.dirname(BASE)
+-RV32 = os.path.join(PROTO, 'round-neck-v32-2026-09-25')
+ # task 2: the round's final max closing (80 deg, README section 2): closing_nc.dome with these parameters
+ ROUND_FINAL = dict(theta0=80.0, q=1.2, k_e=17, W_rule='top', sm_pow=6.0)
+-ROUND_FINAL_ASSET = os.path.join(BASE, 'assets', 'round-final', 'round.balloonmesh')
+-sys.path.insert(0, os.path.join(RV32, 'scripts'))
+-sys.path.insert(0, HERE)
+-import closing_v32 as CL  # noqa: E402
+-
+-MESH_ASSET = os.path.join(RV32, 'assets', 'round-v32', 'round.balloonmesh')
++from . import closing_v32 as CL  # noqa: E402
++
+ 
+ LMAX = CL.LMAX
+ NV, NROW = CL.NV, CL.NROW
+@@ -202,13 +194,13 @@
+         self.round_end = kw.get('round_end', False)          # narrow head may serve as the long tube's round end (Q78)
+ 
+ 
+-def round_spec(closing='main', maxframe=None, k_e=None, mesh='ladder', mesh_asset=None):
++def round_spec(closing='main', maxframe=None, k_e=None, mesh='ladder', mesh_asset=None, *, source_asset):
+     """the round v3.2 spec (model_v32.Model.__init__): v3 key frames, the max closing rebuilt by closing_v32.dome"""
+-    asset, K, Wm, T = CL.load()
++    asset, K, Wm, T = CL.load(source_asset)
+     if mesh == 'ladder':
+-        if mesh_asset is None and closing == ROUND_FINAL:
+-            mesh_asset = ROUND_FINAL_ASSET      # the final asset's ladder (top pole fix, ncmesh)
+-        _, _, Wm, T = CL.load(mesh_asset or MESH_ASSET)
++        if mesh_asset is None:
++            raise ValueError('explicit ladder mesh_asset required')
++        _, _, Wm, T = CL.load(mesh_asset)
+     info = {}
+     if maxframe is not None:
+         M = maxframe
+@@ -217,7 +209,7 @@
+         M = K['max']
+         k_e = 17
+     elif isinstance(closing, dict):
+-        import closing_nc
++        from . import closing_nc
+         M, info = closing_nc.dome(K, **closing)
+         k_e = closing['k_e']
+     else:
+@@ -233,7 +225,7 @@
+         ell_c = ELL_C if ell_c is None else ell_c
+         lead_x = LEAD_X if lead_x is None else lead_x
+         if spec is None:
+-            spec = round_spec(closing, maxframe, k_e, mesh)
++            raise ValueError('explicit ShapeSpec required; historical path defaults removed')
+         self.spec = spec
+         self.NV, self.NROW = spec.nv, spec.nrow
+         self.NOZ = (self.NV - 3, self.NV - 2, self.NV - 1, 0, 1, 2)
+--- .claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/closing_nc.py
++++ scripts/ssf_reference/closing_nc.py
+@@ -11,7 +11,7 @@
+ 
+ import numpy as np
+ 
+-import closing_v32 as CL
++from . import closing_v32 as CL
+ 
+ 
+ def rows_nc(X, nv, nrow):
+--- .claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v32-2026-09-25/scripts/closing_v32.py
++++ scripts/ssf_reference/closing_v32.py
+@@ -25,10 +25,6 @@
+ 
+ import numpy as np
+ 
+-HERE = os.path.dirname(os.path.abspath(__file__))
+-BASE = os.path.dirname(HERE)
+-PROTO = os.path.dirname(BASE)
+-V3_ASSET = os.path.join(PROTO, 'round-neck-v3-2026-09-25', 'assets', 'round-v3', 'round.balloonmesh')
+ LMAX = 5.805714285714285
+ NV = 166
+ NROW = 83
+@@ -43,8 +39,10 @@
+ }
+ 
+ 
+-def load(path=V3_ASSET):
+-    a = json.load(open(path))
++def load(source_asset):
++    if not isinstance(source_asset, dict):
++        raise TypeError("explicit decoded mesh dict required")
++    a = source_asset
+     K = {k: np.array([[p['x'], p['y']] for p in a['keyframes'][k]]) for k in ('deflated', 'standard', 'max')}
+     Wm = np.zeros((len(a['interior']['meanValueWeights']), NV))
+     for i, m in enumerate(a['interior']['meanValueWeights']):
+@@ -171,27 +169,5 @@
+                 phiStartDeg=float(ph[1]) if len(ph) > 1 else None)
+ 
+ 
+-def main():
+-    ap = argparse.ArgumentParser()
+-    ap.add_argument('--scan', action='store_true')
+-    a = ap.parse_args()
+-    asset, K, Wm, T = load()
+-    print('v3 max:', json.dumps(readings(K, K['max'], Wm, T, 17)))
+-    if a.scan:
+-        for th in (55, 60, 62, 65, 68, 71, 74, 78):
+-            for q in (1.0, 1.2, 1.35, 1.6):
+-                for k_e in (17, 19, 21):
+-                    for la in (1.0, 1.6, 2.2):
+-                        X, inf = dome(K, th, q, k_e, la, 1.0)
+-                        r = readings(K, X, Wm, T, k_e)
+-                        ok = r['closeTriMin'] >= 0.6 and r['edgeMin'] >= 1 and r['edgeMax'] <= LMAX and 1 <= inf['a_tube'] <= LMAX
+-                        print('%s th %2d q %.2f ke %d la %.1f | close %.3f tube %.3f edge %.3f..%.3f turnC %.1f a_t %.2f H %.2f %s' % (
+-                            'OK ' if ok else '-- ', th, q, k_e, la, r['closeTriMin'], r['tubeTriMin'], r['edgeMin'], r['edgeMax'],
+-                            r['turnMaxClosing'], inf['a_tube'], inf['dome_height_cm'], ''))
+-    for name, v in VARIANTS.items():
+-        X, inf = dome(K, **v)
+-        print(name, json.dumps(inf), json.dumps(readings(K, X, Wm, T, v['k_e'])))
+ 
+ 
+-if __name__ == '__main__':
+-    main()
+--- .claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/ncasset.py
++++ scripts/ssf_reference/ncasset.py
+@@ -16,14 +16,11 @@
+ 
+ import numpy as np
+ 
+-HERE = os.path.dirname(os.path.abspath(__file__))
+-sys.path.insert(0, HERE)
+-import neckchain as NC  # noqa: E402
+-import closing_v32 as CL  # noqa: E402
+-import closing_nc as CN  # noqa: E402
++from . import neckchain as NC  # noqa: E402
++from . import closing_v32 as CL  # noqa: E402
++from . import closing_nc as CN  # noqa: E402
+ 
+-sys.path.insert(0, os.path.join(NC.PROTO, 'candidate-tri-state-reference-ssf-2026-09-23', 'scripts'))
+-from areatable_replica import build as build_area_tables  # noqa: E402
++from .areatable_replica import build as build_area_tables  # noqa: E402
+ 
+ MAX_SCALE = CL.MAX_SCALE
+ 
+--- .claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/nc_cert.py
++++ scripts/ssf_reference/nc_cert.py
+@@ -63,11 +63,7 @@
+ 
+ import numpy as np
+ 
+-HERE = os.path.dirname(os.path.abspath(__file__))
+-PROTO = os.path.dirname(os.path.dirname(HERE))
+-sys.path.insert(0, os.path.join(PROTO, 'round-neck-v3-2026-09-25', 'scripts'))
+-sys.path.insert(0, os.path.join(PROTO, 'candidate-tri-state-reference-ssf-2026-09-23', 'scripts'))
+-import ssf_certifier_rn3 as CERT  # noqa: E402
++from . import ssf_certifier_rn3 as CERT  # noqa: E402
+ ROUND_BBOX_AREA = 0.13263122460256524    # standard bbox area (m^2) of assets/round-final/round.balloonmesh
+ 
+ MAX_SCALE = 0.99
+@@ -80,11 +76,12 @@
+ CLOSING_DM_MIN = 0.6
+ REF_TOL = 0.01
+ REF_TOL_HOLE_MAX = 0.05
+-SSF_ASSETS = os.path.join(PROTO, 'ssf-q67-2026-09-25', 'assets')
+ 
+ 
+ def _load(src):
+-    return json.load(open(src)) if isinstance(src, str) else src
++    if not isinstance(src, dict):
++        raise TypeError('explicit decoded mesh dict required')
++    return src
+ 
+ 
+ def classes_of(A, jn, XN, T):
+@@ -175,10 +172,10 @@
+     return cs
+ 
+ 
+-def ref_stretch(name):
++def ref_stretch(reference_asset):
+     """the SSF-Q67 reference of the same shape: sqrt area and larger principal stretch D -> M maxima, N -> M smaller principal
+     minimum over its triangles"""
+-    R = CERT.Asset(_load(os.path.join(SSF_ASSETS, name + '.balloonmesh')))
++    R = CERT.Asset(_load(reference_asset))
+     XD, XN, XM = R.mat(R.D), R.mat(R.N), R.mat(R.M)
+     T = R.T
+     sq = np.sqrt(CERT.tri_area(XM, T) / CERT.tri_area(XD, T))
+@@ -187,11 +184,16 @@
+     return dict(sqrtAreaDMmax=float(sq.max()), principalDMmax=float(sDM[:, 0].max()), principalNMmin=float(sNM[:, 1].min()))
+ 
+ 
+-def certify(src, sidecar, v3law=None):
++def certify(src, sidecar, v3law=None, *, q67_reference, round_bbox_reference):
+     d = _load(src)
+-    if v3law is None and isinstance(src, str) and os.path.exists(src.replace('.balloonmesh', '-v3law.balloonmesh')):
+-        v3law = src.replace('.balloonmesh', '-v3law.balloonmesh')
++    if d.get('shape') != 'round' or any(L['kind'] == 'hole' for L in d['loops']):
++        raise ValueError('controlled port supports original hole-free round only')
++    refN = np.array([[p['x'], p['y']] for p in _load(round_bbox_reference)['keyframes']['standard']])
++    round_bbox_area = float(np.ptp(refN[:, 0]) * np.ptp(refN[:, 1]))
++    if abs(round_bbox_area - ROUND_BBOX_AREA) > 1e-14:
++        raise ValueError('round-final bbox calibration mismatch')
+     out = CERT.certify(copy.deepcopy(d), 'generator', sidecar, None)
++    original_report = copy.deepcopy(out)
+     ck = out['checks']
+     out['v3Rules'] = dict(failed=list(out['failed']), passedAll=out['passedAll'])
+     has_holes = any(L['kind'] == 'hole' for L in d['loops'])
+@@ -349,7 +351,7 @@
+                                 and st['trianglesBelowNM_v32'] == 0 and (not gath.any() or st['gatheredDMmin'] >= CLOSING_DM_MIN))
+     if has_holes:
+         # ruling 21 (header): the triangles and the hole edges against the SSF-Q67 reference's own stretch
+-        ref = ref_stretch(A.d['shape'])
++        ref = ref_stretch(q67_reference)
+         lm = c12['lambdaMax']
+         LM = A.d['lambdaMax']
+         sq = np.sqrt(CERT.tri_area(XM, T) / CERT.tri_area(XD, T))
+@@ -394,16 +396,16 @@
+     # threshold; the product-rule count stays reported (nonKnotFlippedTrianglesV32, the product render log).
+     S_ = np.array([[p['x'], p['y']] for p in A.d['keyframes']['standard']])
+     bb = float(np.ptp(S_[:, 0]) * np.ptp(S_[:, 1]))
+-    if bb > ROUND_BBOX_AREA:
++    if bb > round_bbox_area:
+         rel0 = CERT.RENDER_EPS_REL
+         try:
+-            CERT.RENDER_EPS_REL = rel0 * ROUND_BBOX_AREA / bb
++            CERT.RENDER_EPS_REL = rel0 * round_bbox_area / bb
+             _, where = CERT.render_flips(A)
+         finally:
+             CERT.RENDER_EPS_REL = rel0
+         other_r = [dict(triangle=int(k), vertices=[int(v) for v in t], residual=int(nb)) for k, t, nb in where
+                    if not (set(int(v) for v in t) & allow)]
+-        rf.update(bboxAreaOverRound=bb / ROUND_BBOX_AREA, nonKnotFlippedTrianglesAtRoundEps=len(other_r), flippedAtRoundEps=other_r,
++        rf.update(bboxAreaOverRound=bb / round_bbox_area, nonKnotFlippedTrianglesAtRoundEps=len(other_r), flippedAtRoundEps=other_r,
+                   ruleNC7='flags read at the round final absolute threshold (1e-5 x its bbox area) when the shape bbox is larger')
+         other = other_r
+     c12['renderFlipOK'] = bool(len(other) == 0)
+@@ -415,6 +417,7 @@
+     out['passedAll'] = bool(all(ck[k]['passed'] for k in keys))
+     out['passedAllWithC2'] = bool(out['passedAll'] and ck['C2']['allPositive'])
+     out['failed'] = [k for k in keys if not ck[k]['passed']]
++    out['originalV3Report'] = original_report
+     return out
+ 
+ 
+@@ -432,17 +435,5 @@
+                 renderFlip=ck['C12']['renderFlip']['flipped'])
+ 
+ 
+-def main():
+-    ap = argparse.ArgumentParser()
+-    ap.add_argument('asset')
+-    ap.add_argument('sidecar')
+-    ap.add_argument('--out')
+-    a = ap.parse_args()
+-    c = certify(a.asset, json.load(open(a.sidecar)))
+-    print(json.dumps(summary(c), default=float, indent=1))
+-    if a.out:
+-        json.dump(c, open(a.out, 'w'), default=lambda o: o.tolist() if hasattr(o, 'tolist') else str(o), indent=1)
+-
+-
+-if __name__ == '__main__':
+-    main()
++
++
+--- .claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/ssf_certifier_rn3.py
++++ scripts/ssf_reference/ssf_certifier_rn3.py
+@@ -149,7 +149,7 @@
+ 
+ import numpy as np
+ 
+-from areatable_replica import build as build_area_tables
++from .areatable_replica import build as build_area_tables
+ 
+ NFILL = 65
+ SIGMA_N = 0.98          # design 3.1: deflated knot block similarity ratio
+@@ -667,11 +667,9 @@
+ 
+ class Asset:
+     def __init__(self, source):
+-        if isinstance(source, str):
+-            with open(source) as f:
+-                d = json.load(f)
+-        else:
+-            d = source
++        if not isinstance(source, dict):
++            raise TypeError('explicit decoded mesh dict required')
++        d = source
+         self.d = d
+         self.nb = d['vertexCount']
+         kf = d['keyframes']

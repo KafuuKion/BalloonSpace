@@ -1,0 +1,31 @@
+{
+  "case": "delta_v3",
+  "startedUTC": "2026-10-01T13:12:33.354383+00:00",
+  "details": {
+    "target": [
+      "C11"
+    ],
+    "detected": [
+      "C11"
+    ],
+    "failed": [
+      "C6",
+      "C8",
+      "C11",
+      "C12"
+    ],
+    "C12failed": [
+      "body269OK"
+    ],
+    "originalV3Failed": [
+      "C6",
+      "C8",
+      "C12"
+    ],
+    "candidateSHA256": "1ad3825472343c00ca8f903163016cf34b45b3180117d4b0d625cc683a2a2b34",
+    "allTargetsRed": true
+  },
+  "passed": true,
+  "finishedUTC": "2026-10-01T13:12:34.304817+00:00",
+  "elapsedSeconds": 0.950454042002093
+}

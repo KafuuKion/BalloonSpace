@@ -1,24 +1,26 @@
 # BalloonSpace当前接续入口
 
-更新：2026-10-01。此页取代此前堆叠快照，历史原文完整移至__deprecated/docs/handoff/root-startup-2026-10-01-before-candidate-bundle.md，没有丢弃证据。最新详细交接为svg-candidate-bundle-and-storage-2026-10-01.md；发布范围与长期优先级仍以expanded-backlog-decisions-2026-10-01.md为准。
+更新：2026-10-01。此页取代此前堆叠快照，历史原文完整移至__deprecated/docs/handoff/root-startup-2026-10-01-before-candidate-bundle.md，没有丢弃证据。最新详细交接为svg-static-round-reference-port-2026-10-01.md；发布范围与长期优先级仍以expanded-backlog-decisions-2026-10-01.md为准。
 
 ## 当前源码、产物与验证
 
-分支codex/v2-c2-g-integration-2026-09-27。坐标输入检查点已提交9da6f288d4250f48c64f47198c5a37af50b52c72。该提交之后新增CustomShapeCandidateBundle.swift、CustomShapeCandidateStore.swift及两个测试文件，未改既有Sources/Tests/Resources/Package.swift，Root负责显式路径提交，具体新提交以git为准。
+分支codex/v2-c2-g-integration-2026-09-27。坐标输入检查点已提交9da6f288d4250f48c64f47198c5a37af50b52c72。候选文件包及修订存储已提交f25ba659c0a4e0cf6376684e04e6355ddb62880b。之后新增受控round参考移植scripts/ssf_reference/及冻结原件/实际证据，未改Sources/Tests/Resources/Package.swift；Root负责显式路径提交，具体新提交以git为准。
 
 最新可体验App仍build/BalloonSpace-2.1.0.app，2.1.0build22，来源7ed2f5ea48576882919da803c0829e79c6d17e42。build17至21保留。build22已包含图案菜单控件裁切修正、deflated中心透明度修正和SVG草稿入口，16项包装检查通过；新增坐标及候选组件不在此包，未重复包装或启动完整App。正式2.0/2.1仍未发布。
 
-最新统一执行为data/svg-import-preview-2026-10-01/integration-release-v11-candidate-bundle-storage/：4路Release构建56.027057秒，9路独立测试3.768848秒，真实XCTest86项，0失败/错误/跳过/遗漏/多项，输入无漂移。Root与v10及当前文件SHA逐项比对成功。24项新增均为synthetic byte-integrity/storage fixtures，不证明真实生成或三态/局部物理。原schema1草稿仍通过。
+最新Swift统一执行为data/svg-import-preview-2026-10-01/integration-release-v11-candidate-bundle-storage/：4路Release构建56.027057秒，9路独立测试3.768848秒，真实XCTest86项，0失败/错误/跳过/遗漏/多项，输入无漂移。Root与v10及当前文件SHA逐项比对成功。24项新增均为synthetic byte-integrity/storage fixtures，不证明真实生成或三态/局部物理。原schema1草稿仍通过。
 
 候选文件包绑定来源、真实请求与坐标配方、颈部生成声明、固定依赖和全部文件bytes SHA；assetSHA仍是mesh，另有bundleSHA。候选修订完整回读再原子更新current，旧修订和失败目录保留，sourceDraftRevision及expectedRevision分别核对。只接显式root，不写AppSupport、不迁移、不接菜单/物理注册、不接受passed。SSF/map/材料区域语义仍unvalidated。原候选语法检查与Root真实执行分开，存储测试一处self.fixture限定在首次目标编译前修正。
 
 独立原生检查已验证实际AppDelegate设置入口、自身NSAccessibility生产草稿按钮动作、两个窗口先后关闭及Dock策略、复用窗口编号。13条记录含最终汇总全部通过，拥有子进程约7秒exit0，用户设置/世界/草稿目录不变。见data/svg-import-preview-2026-10-01/app-entry-native-flow-v2/。此前Cua超时及缓存编译失败保留，不盲目重试；这不是人工完整App或编辑器未保存提示验收。没有新权限或屏幕共享。
 
-## 下一项独立工作
+## 当前静态移植与下一项
 
-参考依赖清单及Root回读为data/svg-import-preview-2026-10-01/static-reference-dependencies-v1/。22份真实文件SHA/大小/Git跟踪与AST导入匹配，round生成最小本地闭包7个Python文件，静态认证追加两个模块；多数位于被Git忽略的旧工作树，不能从当前HEAD复现。缺少round-final/round.pycert.json为历史可选项，不当作生成缺件。没有导入或执行历史main。
+scripts/ssf_reference/已受控移植round生成7模块+静态认证2模块，移除旧main、固定路径和sys.path，bytesAPI严格绑定6份冻结参考，CLI只写caller全新目录。9份原源码、7份参考/历史文件及生产原路径比较留在data/svg-import-preview-2026-10-01/static-reference-port-v1/frozen/，复制前后17项摘要回读通过，原件保留。旧round.pycert.json为历史可选输出，不是缺失依赖。
 
-下一任务把最小代码及必要冻结参考迁入新受控目录，保留原文件，改造纯输入/输出函数，避免历史固定路径覆盖。随后做真实静态等价核验、任意SVG气嘴切口/侧链/孔保护、原颈识别、只改变颈管的倍率及全部适用静态门。不把旧MeshPipeline包装成SSF，不伪造shape、Δ、passed或放宽门。真实局部充盈认证和动态目录/世界存档仍与外部Notes最终方案协调，完整SVG不加入2.1发布卡点。
+Root用已有系统Python3.14.6、numpy2.5.1、scipy1.18.1、shapely2.1.2实际运行，无安装。生成mesh与round-final bytes完全一致，差异0；sidecar为显式冻结参考复制。原v3 C8/C11/C12失败完整保留，v3.2适用门+C2全过。10个原故障样例目标变红、9项输入拒绝及输出覆盖保护通过，12个独立进程案例完成，总墙钟约2.880064秒；最多9路、各BLAS1线程。生产文件、原件与测试输入无漂移，子进程全部结束，App未启动。详细results.md、root-readback.json、validation-run-v1/已留档。
+
+这只是166点无孔round静态参考，没有重新生成sidecar、任意SVG或长度倍率，也未接候选组件、注册或局部物理。下一项从CustomShapeGeometryInput准备任意轮廓的颈框架、切口和孔保护，再开发真实通用SSF生成。不得假改shape/Δ或降低门；原v3失败与批准v3.2替代保持并列。17cm是缩放前全颈结口到肩部量度，不是纯管长。真实局部认证和动态目录/存档仍与外部Notes方案协调，完整SVG不加入2.1发布卡点。
 
 ## 外部分工与用户验收
 

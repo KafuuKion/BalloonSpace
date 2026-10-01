@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "modules": [
+    {
+      "source": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/build_round_final.py",
+      "frozenPath": "source/build_round_final.py",
+      "bytes": 2275,
+      "sha256": "da449cc3ee870dd7cdba5f5a8d1ddaf1f2f34739404198499dff07f495241c21",
+      "role": "generation entrypoint"
+    },
+    {
+      "source": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/neckchain.py",
+      "frozenPath": "source/neckchain.py",
+      "bytes": 66817,
+      "sha256": "e6e769bb49fdb22a67b36bbc8d3be6a4e7fc2921122804e8ec5e27e52cd67bb4",
+      "role": "round-final neck definition and shape model"
+    },
+    {
+      "source": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/closing_nc.py",
+      "frozenPath": "source/closing_nc.py",
+      "bytes": 3431,
+      "sha256": "1aea0b3de9c6fb61ae083afd551198ab905a64cc77269dfce66224d50db00e17",
+      "role": "round-final dome closing implementation"
+    },
+    {
+      "source": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v32-2026-09-25/scripts/closing_v32.py",
+      "frozenPath": "source/closing_v32.py",
+      "bytes": 9725,
+      "sha256": "1be08ded04706d43029905aa494c5168259459d75bdbc694d6a0219c219e9ec7",
+      "role": "v3.2 constants and mesh loader"
+    },
+    {
+      "source": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/ncasset.py",
+      "frozenPath": "source/ncasset.py",
+      "bytes": 3091,
+      "sha256": "985d2142b98d3f686023cefbfe901d8c1b77effa8ce3d5b02f70b46dd4b02e1b",
+      "role": "max-state and area-table transformation"
+    },
+    {
+      "source": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/ncmesh.py",
+      "frozenPath": "source/ncmesh.py",
+      "bytes": 11823,
+      "sha256": "dd0917594fd042cea0b6b6cfe6fdd29f85310ec8e4dc6932f224a6187f340a38",
+      "role": "final round mesh/interior ladder"
+    },
+    {
+      "source": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/candidate-tri-state-reference-ssf-2026-09-23/scripts/areatable_replica.py",
+      "frozenPath": "source/areatable_replica.py",
+      "bytes": 2655,
+      "sha256": "d4c9de84c3216124f929a3ada66903e2095f42b9639f14ebb0b88c26b6765515",
+      "role": "local area-table implementation"
+    },
+    {
+      "source": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/neck-chain-7shapes-2026-09-26/scripts/nc_cert.py",
+      "frozenPath": "source/nc_cert.py",
+      "bytes": 27827,
+      "sha256": "5d9ef0241f19824a0d535691910966a66932a7a216157753fafddbb5854fc6f7",
+      "role": "static v3.2 C1-C12 certifier entrypoint"
+    },
+    {
+      "source": ".claude/worktrees/v2-neck-chain-2026-09-26/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/scripts/ssf_certifier_rn3.py",
+      "frozenPath": "source/ssf_certifier_rn3.py",
+      "bytes": 115632,
+      "sha256": "940aefb8ba0090cc6a80a9aaf03a2a9903c6be03b0748571a7adcc9020e5e473",
+      "role": "base independent SSF certifier"
+    }
+  ]
+}

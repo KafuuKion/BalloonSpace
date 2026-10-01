@@ -1,3 +1,5 @@
+2026-10-01最新检查点：真实round静态参考已受控移植，9原模块及冻结参考将随Git保留，脱离旧忽略worktree。实际生成mesh与冻结定稿逐字节相等；原v3 C8/C11/C12失败完整保留，v3.2静态含C2全过。10项原故障样例、9项输入拒绝及输出覆盖保护通过，最多9路独立进程/每进程1计算线程，原件与生产文件无漂移。仅冻结round参考，sidecar为显式参考复制，任意SVG生成/局部物理/动态注册仍未完成；最新App仍build22，未重包或启动。外部性能/Notes、EDR/菜单栏暂停约定保持。接续见docs/handoff/svg-static-round-reference-port-2026-10-01.md。
+
 当前SVG候选文件包与存储及86项验证、实际设置按钮与两个窗口原生关闭策略见[最新接续](docs/handoff/svg-candidate-bundle-and-storage-2026-10-01.md)。真实生成与正式发布仍未完成，最新App仍build22。
 
 SVG坐标输入新增组件及62项检查已完成，最新App仍build22；生成与背景模糊复核、原生工具超时及后续依赖见[最新接续](docs/handoff/svg-generation-and-blur-review-2026-10-01.md)。

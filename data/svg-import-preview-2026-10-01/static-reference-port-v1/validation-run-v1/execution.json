@@ -1,0 +1,630 @@
+{
+  "startedUTC": "2026-10-01T13:12:32.402784+00:00",
+  "head": "f25ba659c0a4e0cf6376684e04e6355ddb62880b",
+  "python": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+  "parallelWorkers": 9,
+  "BLASThreadsPerProcess": 1,
+  "appStarted": false,
+  "physicalOrPerformanceTests": false,
+  "cases": [
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/run_validation.py",
+        "--case",
+        "positive",
+        "--out",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/positive"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.841188249993138,
+      "log": "data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/positive/process.log",
+      "case": "positive",
+      "result": {
+        "case": "positive",
+        "startedUTC": "2026-10-01T13:12:32.474823+00:00",
+        "details": {
+          "checks": {
+            "exactMeshJSONEqual": true,
+            "exactMeshBytesEqual": true,
+            "sidecarCopyExact": true,
+            "originalFailuresPreserved": true,
+            "originalC1ThroughC12Present": true,
+            "v32PassedIncludingC2": true,
+            "roundScopeOnly": true
+          },
+          "differenceCount": 0,
+          "meshSHA256": "719c32043bfbc8c777c28e6caf27145a50c3c11e05dc4f760e5e48ed895c9eb3",
+          "referenceSHA256": "719c32043bfbc8c777c28e6caf27145a50c3c11e05dc4f760e5e48ed895c9eb3",
+          "generation": {
+            "command": [
+              "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+              "-m",
+              "scripts.ssf_reference",
+              "--source-mesh",
+              "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/frozen/references/round-v3/round.balloonmesh",
+              "--source-sidecar",
+              "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/frozen/references/round-v3/round.ssf.json",
+              "--round-final-reference-mesh",
+              "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/frozen/references/round-final/round.balloonmesh",
+              "--round-final-sidecar",
+              "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/frozen/references/round-final/round.ssf.json",
+              "--q67-reference-mesh",
+              "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/frozen/references/Q67/round.balloonmesh",
+              "--q67-reference-sidecar",
+              "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/frozen/references/Q67/round.ssf.json",
+              "--output-directory",
+              "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/positive/artifacts"
+            ],
+            "exitCode": 0,
+            "elapsedSeconds": 0.7318197920103557,
+            "log": "data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/positive/cli.log"
+          }
+        },
+        "passed": true,
+        "finishedUTC": "2026-10-01T13:12:33.215451+00:00",
+        "elapsedSeconds": 0.7406382079934701
+      }
+    },
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/run_validation.py",
+        "--case",
+        "closing_v3",
+        "--out",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/closing_v3"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 1.0474052089994075,
+      "log": "data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/closing_v3/process.log",
+      "case": "closing_v3",
+      "result": {
+        "case": "closing_v3",
+        "startedUTC": "2026-10-01T13:12:33.353699+00:00",
+        "details": {
+          "target": [
+            "closingShapeOK"
+          ],
+          "detected": [
+            "closingShapeOK"
+          ],
+          "failed": [
+            "C8",
+            "C11",
+            "C12"
+          ],
+          "C12failed": [
+            "closingShapeOK"
+          ],
+          "originalV3Failed": [
+            "C8",
+            "C11",
+            "C12"
+          ],
+          "candidateSHA256": "b954aa83bb7782391d3fdf0efe28556e6de3b6be470fed00c07cab765f5eaa78",
+          "allTargetsRed": true
+        },
+        "passed": true,
+        "finishedUTC": "2026-10-01T13:12:34.194757+00:00",
+        "elapsedSeconds": 0.8410805829917081
+      }
+    },
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/run_validation.py",
+        "--case",
+        "gathered",
+        "--out",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/gathered"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 1.2042157079995377,
+      "log": "data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/gathered/process.log",
+      "case": "gathered",
+      "result": {
+        "case": "gathered",
+        "startedUTC": "2026-10-01T13:12:33.353958+00:00",
+        "details": {
+          "target": [
+            "onlyStretchOK"
+          ],
+          "detected": [
+            "onlyStretchOK"
+          ],
+          "failed": [
+            "C11",
+            "C12"
+          ],
+          "C12failed": [
+            "noBumpOK",
+            "lambdaMaxOK",
+            "onlyStretchOK"
+          ],
+          "originalV3Failed": [
+            "C8",
+            "C11",
+            "C12"
+          ],
+          "candidateSHA256": "18ab61b71a7f901c64b54f6c5a641e5e0b1d102a318655bdd3ced2993272b345",
+          "allTargetsRed": true
+        },
+        "passed": true,
+        "finishedUTC": "2026-10-01T13:12:34.244648+00:00",
+        "elapsedSeconds": 0.8907064579980215
+      }
+    },
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/run_validation.py",
+        "--case",
+        "thin_tube",
+        "--out",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/thin_tube"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 1.2178149160026805,
+      "log": "data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/thin_tube/process.log",
+      "case": "thin_tube",
+      "result": {
+        "case": "thin_tube",
+        "startedUTC": "2026-10-01T13:12:33.355364+00:00",
+        "details": {
+          "target": [
+            "classOK",
+            "neckUniformOK"
+          ],
+          "detected": [
+            "classOK",
+            "neckUniformOK"
+          ],
+          "failed": [
+            "C11",
+            "C12"
+          ],
+          "C12failed": [
+            "classOK",
+            "neckUniformOK",
+            "noBumpOK",
+            "lambdaMaxOK",
+            "kinkOK",
+            "turnOK"
+          ],
+          "originalV3Failed": [
+            "C8",
+            "C11",
+            "C12"
+          ],
+          "candidateSHA256": "a518d07392c99c2f87a8a22b7a39ee3a9ba11217ce07a3a1addcaad06b4ad818",
+          "allTargetsRed": true
+        },
+        "passed": true,
+        "finishedUTC": "2026-10-01T13:12:34.225687+00:00",
+        "elapsedSeconds": 0.8703379170037806
+      }
+    },
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/run_validation.py",
+        "--case",
+        "funnel",
+        "--out",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/funnel"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 1.224277291999897,
+      "log": "data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/funnel/process.log",
+      "case": "funnel",
+      "result": {
+        "case": "funnel",
+        "startedUTC": "2026-10-01T13:12:33.353545+00:00",
+        "details": {
+          "target": [
+            "closingShapeOK"
+          ],
+          "detected": [
+            "closingShapeOK"
+          ],
+          "failed": [
+            "C11",
+            "C12"
+          ],
+          "C12failed": [
+            "classOK",
+            "closingShapeOK",
+            "visibilityOK",
+            "lambdaMaxOK",
+            "onlyStretchOK",
+            "c1OK",
+            "knotOK"
+          ],
+          "originalV3Failed": [
+            "C8",
+            "C11",
+            "C12"
+          ],
+          "candidateSHA256": "389dac1064489c7db3c46c564cc6859dcf11246966271ebe0dac887868e8debb",
+          "allTargetsRed": true
+        },
+        "passed": true,
+        "finishedUTC": "2026-10-01T13:12:34.237862+00:00",
+        "elapsedSeconds": 0.8843253749946598
+      }
+    },
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/run_validation.py",
+        "--case",
+        "knot_scale",
+        "--out",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/knot_scale"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 1.2064294580050046,
+      "log": "data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/knot_scale/process.log",
+      "case": "knot_scale",
+      "result": {
+        "case": "knot_scale",
+        "startedUTC": "2026-10-01T13:12:33.354271+00:00",
+        "details": {
+          "target": [
+            "knotOK"
+          ],
+          "detected": [
+            "knotOK"
+          ],
+          "failed": [
+            "C6",
+            "C11",
+            "C12"
+          ],
+          "C12failed": [
+            "knotOK"
+          ],
+          "originalV3Failed": [
+            "C6",
+            "C8",
+            "C11",
+            "C12"
+          ],
+          "candidateSHA256": "ee3674d87c31d08994007fdf798ce11408dead43f6644324699312335d41fcba",
+          "allTargetsRed": true
+        },
+        "passed": true,
+        "finishedUTC": "2026-10-01T13:12:34.236814+00:00",
+        "elapsedSeconds": 0.8825587089959299
+      }
+    },
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/run_validation.py",
+        "--case",
+        "delta_v3",
+        "--out",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/delta_v3"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 1.2696605830133194,
+      "log": "data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/delta_v3/process.log",
+      "case": "delta_v3",
+      "result": {
+        "case": "delta_v3",
+        "startedUTC": "2026-10-01T13:12:33.354383+00:00",
+        "details": {
+          "target": [
+            "C11"
+          ],
+          "detected": [
+            "C11"
+          ],
+          "failed": [
+            "C6",
+            "C8",
+            "C11",
+            "C12"
+          ],
+          "C12failed": [
+            "body269OK"
+          ],
+          "originalV3Failed": [
+            "C6",
+            "C8",
+            "C12"
+          ],
+          "candidateSHA256": "1ad3825472343c00ca8f903163016cf34b45b3180117d4b0d625cc683a2a2b34",
+          "allTargetsRed": true
+        },
+        "passed": true,
+        "finishedUTC": "2026-10-01T13:12:34.304817+00:00",
+        "elapsedSeconds": 0.950454042002093
+      }
+    },
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/run_validation.py",
+        "--case",
+        "no_headroom",
+        "--out",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/no_headroom"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 1.2757840830017813,
+      "log": "data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/no_headroom/process.log",
+      "case": "no_headroom",
+      "result": {
+        "case": "no_headroom",
+        "startedUTC": "2026-10-01T13:12:33.354868+00:00",
+        "details": {
+          "target": [
+            "C8"
+          ],
+          "detected": [
+            "C8"
+          ],
+          "failed": [
+            "C8",
+            "C11",
+            "C12"
+          ],
+          "C12failed": [
+            "knotOK"
+          ],
+          "originalV3Failed": [
+            "C11",
+            "C12"
+          ],
+          "candidateSHA256": "23d3e54c5112d52b479d701fc9f4634d0674aa93ad8c037531cd423479ba5256",
+          "allTargetsRed": true
+        },
+        "passed": true,
+        "finishedUTC": "2026-10-01T13:12:34.305342+00:00",
+        "elapsedSeconds": 0.9504926660010824
+      }
+    },
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/run_validation.py",
+        "--case",
+        "kink",
+        "--out",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/kink"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 1.3218392919952748,
+      "log": "data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/kink/process.log",
+      "case": "kink",
+      "result": {
+        "case": "kink",
+        "startedUTC": "2026-10-01T13:12:33.354056+00:00",
+        "details": {
+          "target": [
+            "kinkOK"
+          ],
+          "detected": [
+            "kinkOK"
+          ],
+          "failed": [
+            "C11",
+            "C12"
+          ],
+          "C12failed": [
+            "closingShapeOK",
+            "kinkOK",
+            "turnOK"
+          ],
+          "originalV3Failed": [
+            "C8",
+            "C11",
+            "C12"
+          ],
+          "candidateSHA256": "eba6a2979db2895682ee4e93ab59fb4d182db38157a6638ac1cef9a69a0efe56",
+          "allTargetsRed": true
+        },
+        "passed": true,
+        "finishedUTC": "2026-10-01T13:12:34.467765+00:00",
+        "elapsedSeconds": 1.1137192919995869
+      }
+    },
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/run_validation.py",
+        "--case",
+        "top_ear",
+        "--out",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/top_ear"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 1.3334300409915159,
+      "log": "data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/top_ear/process.log",
+      "case": "top_ear",
+      "result": {
+        "case": "top_ear",
+        "startedUTC": "2026-10-01T13:12:33.355217+00:00",
+        "details": {
+          "target": [
+            "renderFlipOK"
+          ],
+          "detected": [
+            "renderFlipOK"
+          ],
+          "failed": [
+            "C12"
+          ],
+          "C12failed": [
+            "renderFlipOK"
+          ],
+          "originalV3Failed": [
+            "C8",
+            "C11",
+            "C12"
+          ],
+          "candidateSHA256": "f657133ebfb13fbd421aa4905e9e67366a2aebf48c704f3e1cfd98d190f951f8",
+          "allTargetsRed": true
+        },
+        "passed": true,
+        "finishedUTC": "2026-10-01T13:12:34.534483+00:00",
+        "elapsedSeconds": 1.1792766669968842
+      }
+    },
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/run_validation.py",
+        "--case",
+        "guards",
+        "--out",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/guards"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.1304535420058528,
+      "log": "data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/guards/process.log",
+      "case": "guards",
+      "result": {
+        "case": "guards",
+        "startedUTC": "2026-10-01T13:12:34.577831+00:00",
+        "details": {
+          "checks": [
+            {
+              "name": "generationSHA:source_mesh",
+              "refused": true,
+              "errorType": "ValueError",
+              "message": "frozen input SHA mismatch: source_mesh"
+            },
+            {
+              "name": "generationSHA:source_sidecar",
+              "refused": true,
+              "errorType": "ValueError",
+              "message": "frozen input SHA mismatch: source_sidecar"
+            },
+            {
+              "name": "generationSHA:round_final_reference_mesh",
+              "refused": true,
+              "errorType": "ValueError",
+              "message": "frozen input SHA mismatch: round_final_reference_mesh"
+            },
+            {
+              "name": "generationSHA:round_final_sidecar",
+              "refused": true,
+              "errorType": "ValueError",
+              "message": "frozen input SHA mismatch: round_final_sidecar"
+            },
+            {
+              "name": "generationSHA:q67_reference_mesh",
+              "refused": true,
+              "errorType": "ValueError",
+              "message": "frozen input SHA mismatch: q67_reference_mesh"
+            },
+            {
+              "name": "generationSHA:q67_reference_sidecar",
+              "refused": true,
+              "errorType": "ValueError",
+              "message": "frozen input SHA mismatch: q67_reference_sidecar"
+            },
+            {
+              "name": "candidate:shape",
+              "refused": true,
+              "errorType": "ValueError",
+              "message": "original round identity required"
+            },
+            {
+              "name": "candidate:maxNeckDisplacement",
+              "refused": true,
+              "errorType": "ValueError",
+              "message": "real maxNeckDisplacement is required; missing Delta cannot be replaced with zero"
+            },
+            {
+              "name": "candidate:zeroDelta",
+              "refused": true,
+              "errorType": "ValueError",
+              "message": "zero Delta field is not the frozen round reference"
+            }
+          ],
+          "allRefused": true
+        },
+        "passed": true,
+        "finishedUTC": "2026-10-01T13:12:34.615985+00:00",
+        "elapsedSeconds": 0.038162833006936125
+      }
+    },
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/run_validation.py",
+        "--case",
+        "tube_dip",
+        "--out",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/tube_dip"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.7861203329957789,
+      "log": "data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/tube_dip/process.log",
+      "case": "tube_dip",
+      "result": {
+        "case": "tube_dip",
+        "startedUTC": "2026-10-01T13:12:34.577902+00:00",
+        "details": {
+          "target": [
+            "waistOK"
+          ],
+          "detected": [
+            "waistOK"
+          ],
+          "failed": [
+            "C11",
+            "C12"
+          ],
+          "C12failed": [
+            "waistOK"
+          ],
+          "originalV3Failed": [
+            "C8",
+            "C11",
+            "C12"
+          ],
+          "candidateSHA256": "eef6b0dba43a4e6c984870ae99d2f7f54a41479d6c9a545deb372226c6f6be06",
+          "allTargetsRed": true
+        },
+        "passed": true,
+        "finishedUTC": "2026-10-01T13:12:35.116012+00:00",
+        "elapsedSeconds": 0.5381199160037795
+      }
+    }
+  ],
+  "outputOverwriteRefusal": {
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+      "-m",
+      "scripts.ssf_reference",
+      "--source-mesh",
+      "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/frozen/references/round-v3/round.balloonmesh",
+      "--source-sidecar",
+      "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/frozen/references/round-v3/round.ssf.json",
+      "--round-final-reference-mesh",
+      "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/frozen/references/round-final/round.balloonmesh",
+      "--round-final-sidecar",
+      "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/frozen/references/round-final/round.ssf.json",
+      "--q67-reference-mesh",
+      "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/frozen/references/Q67/round.balloonmesh",
+      "--q67-reference-sidecar",
+      "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/frozen/references/Q67/round.ssf.json",
+      "--output-directory",
+      "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/positive/artifacts"
+    ],
+    "exitCode": 1,
+    "elapsedSeconds": 0.07568054199509788,
+    "log": "data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/overwrite-refusal.log",
+    "refused": true,
+    "outputUnchanged": true
+  },
+  "finishedUTC": "2026-10-01T13:12:35.282848+00:00",
+  "inputsUnchanged": true,
+  "changedInputs": []
+}
