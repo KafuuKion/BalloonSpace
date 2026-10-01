@@ -38,6 +38,7 @@ final class SettingsModel: ObservableObject {
     /// 每次画界面现问最新快照比按帧往界面里推一份省事，也不会有推漏的时刻。
     var gasSpeciesInUse: () -> Set<String> = { [] }
     var restartRendering: () -> Void = {}
+    var openCustomShapeDrafts: @MainActor () -> Void = {}
     var releaseApplicationEnergySource: @MainActor () -> Void = {}
     /// 当前选中的页签（图案批次5：「气球配置」页签的「图案…」按钮要跳转到「图案配置」页签）。
     @Published var selectedTab: SettingsTabID = .general

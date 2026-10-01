@@ -1,0 +1,31 @@
+{
+  "run_directory": "data/svg-import-preview-2026-10-01/product-ui-native-preparation/runs/20261001T102923.223334Z-6f99abf1",
+  "owned_pid": 26431,
+  "source_validation": "integration-release-v6-product-drafts-main-actor",
+  "observed_pass": [
+    "unreadable source remains visible and edit disabled",
+    "real single SVG file picker",
+    "automatic draft save",
+    "cancel unsaved close keeps name",
+    "English and Japanese language refresh retains name and selection",
+    "second close and reopen restore saved original name"
+  ],
+  "observed_failure": {
+    "action": "Close dirty editor, then choose discard in NSAlert",
+    "result": "sheet dismissed but editor stayed visible; another Close finally closed it",
+    "confirmed_by": [
+      "AX tree",
+      "native window screenshot",
+      "second Close led to library list"
+    ]
+  },
+  "hole_fixture_limit": "two independent paths did not create a hole; use a single compound path for the documented outline reader contract",
+  "not_tested": [
+    "main App settings entry",
+    "main App activation policy",
+    "physics",
+    "performance",
+    "multiple dirty editors closing together"
+  ],
+  "no_user_settings_world_or_main_app_touched": true
+}

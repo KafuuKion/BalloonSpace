@@ -15,9 +15,13 @@ PROJECT = Path(__file__).resolve().parents[2]
 OUTPUT = Path(__file__).resolve().parent / (sys.argv[1] if len(sys.argv) > 1 else "integration-release-v1")
 OUTPUT.mkdir(parents=True, exist_ok=False)
 ENV = os.environ.copy()
+for key in list(ENV):
+    if key.startswith(("BALLOON_", "WORLD2_", "G_PRODUCT_")):
+        ENV.pop(key)
 ENV["SWIFTPM_MODULECACHE_OVERRIDE"] = str(PROJECT / ".build/module-cache")
 ENV["CLANG_MODULE_CACHE_PATH"] = str(PROJECT / ".build/module-cache")
 SUITES = {"CustomShapeStoreTests": PROJECT / "Tests/BalloonSpaceTests/CustomShapeStoreTests.swift", "CustomShapeImportPreviewTests": PROJECT / "Tests/BalloonSpaceTests/CustomShapeImportPreviewTests.swift", "SVGOutlineReaderTests": PROJECT / "Tests/BalloonMeshKitTests/SVGOutlineReaderTests.swift"}
+SUITES.update({name: PROJECT / f"Tests/BalloonSpaceTests/{name}.swift" for name in ["CustomShapeDraftStoreTests", "CustomShapeDraftUIModelTests"]})
 GEOMETRY = ["testRoundPartition", "testDumbbellPartitionFindsNeck", "testAnnulusSectors", "testRoundKeyframesAndAreaTables", "testTriangulationCoversPolygonAndMeanValueCoordinatesReproducePoints"]
 EXPECTED = {suite + "/" + method for suite, path in SUITES.items() for method in re.findall(r"func (test\w+)\(", path.read_text())} | {"MeshKitTests/" + method for method in GEOMETRY}
 FILTER = r"(^|\.)((" + "|".join(SUITES) + r")/|MeshKitTests/(" + "|".join(GEOMETRY) + r")$)"

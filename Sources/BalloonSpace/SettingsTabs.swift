@@ -375,6 +375,9 @@ struct BalloonSettingsTab: View {
                 SectionResetButton(model: model) { d, s in s.interactionBindings = d.interactionBindings }
             }
             Section(L("气球类型配置")) {
+                Button(L("自定义形状草稿") + "…") { model.openCustomShapeDrafts() }
+                Text(L("这里保存SVG轮廓和选择，尚不能添加为气球。"))
+                    .font(.callout).foregroundStyle(.secondary)
                 // 子项2：全局尺寸modifier，放在类型配置最上方（需求方2026-09-17）
                 SliderWithField(title: L("全局尺寸倍率"), value: $model.settings.globalSizeScale,
                                 range: 0.25...4, suffix: L("倍"))

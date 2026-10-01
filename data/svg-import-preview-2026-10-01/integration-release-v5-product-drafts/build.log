@@ -1,0 +1,156 @@
+[0/1] Planning build
+Building for production...
+[0/13] Write sources
+[2/13] Write swift-version--58304C5D6DBC2206.txt
+[4/15] Compiling balloonctl main.swift
+[4/15] Write Objects.LinkFileList
+[5/15] Linking balloonctl
+[7/15] Compiling BalloonCore Attachments.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonCore/ContactSolver.swift:908:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 906 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 907 |             }
+ 908 |             let t0 = bestT
+     |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 909 |             let side = dvec.dot(featureNormal)
+ 910 |             var n: Vector2
+[8/18] Compiling BalloonMeshKit KeyframeGenerator.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonMeshKit/NozzleSynthesis.swift:50:13: warning: variable 'afterIdx' was never mutated; consider changing to 'let' constant
+48 |         for i in 0..<n where pts[i].distance(to: b) > w * 0.5 { keep.append(i) }
+49 |         // 在环序上找插入点：baseIndex之后第一个保留顶点
+50 |         var afterIdx = keep.first { positiveModulo($0 - baseIndex, n) > 0 && positiveModulo($0 - baseIndex, n) < n / 2 } ?? keep.first!
+   |             `- warning: variable 'afterIdx' was never mutated; consider changing to 'let' constant
+51 |         _ = afterIdx
+52 |         // 颈部点（环序：沿环行进方向先到的一侧记为A）。环逆时针：在基点处行进方向 t = 切向；A侧 = 行进方向的后方
+[9/20] Compiling balloonbench main.swift
+[10/21] Compiling balloonc KnotReport.swift
+[10/21] Write Objects.LinkFileList
+[13/21] Compiling BalloonCoreTests AttachmentTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[13/21] Linking balloonbench
+[14/21] Linking balloonc
+[16/21] Compiling BalloonMeshKitTests AssetRuntimeTests.swift
+[17/21] Compiling BalloonWorld2 BoundedIslandExecutor.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonWorld2/Kernel.swift:4059:17: warning: 'dpotrf_' was deprecated in macOS 13.3: The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [#DeprecatedDeclaration]
+4057 |         var info: __CLPK_integer = 0
+4058 |         factor.withUnsafeMutableBufferPointer { buffer in
+4059 |             _ = dpotrf_(&triangle, &dimension, buffer.baseAddress!, &leadingDimension, &info)
+     |                 `- warning: 'dpotrf_' was deprecated in macOS 13.3: The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [#DeprecatedDeclaration]
+4060 |         }
+4061 |         guard info == 0, (0..<count).allSatisfy({
+
+~/Documents/Dev/BalloonSpace/Sources/BalloonWorld2/Kernel.swift:4070:21: warning: 'dpotrs_' was deprecated in macOS 13.3: The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [#DeprecatedDeclaration]
+4068 |         factor.withUnsafeMutableBufferPointer { factorBuffer in
+4069 |             solution.withUnsafeMutableBufferPointer { solutionBuffer in
+4070 |                 _ = dpotrs_(&triangle, &dimension, &rightHandSideCount, factorBuffer.baseAddress!,
+     |                     `- warning: 'dpotrs_' was deprecated in macOS 13.3: The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [#DeprecatedDeclaration]
+4071 |                             &leadingDimension, solutionBuffer.baseAddress!, &solutionLeadingDimension, &info)
+4072 |             }
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+[18/23] Compiling BalloonSpace AppDelegate.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/AppDelegate.swift:2515:51: error: main actor-isolated property 'hasVisibleWindows' can not be referenced from a nonisolated context
+2510 |     }
+2511 | 
+2512 |     private func applyDockActivationPolicy() {
+     |                  `- note: add '@MainActor' to make instance method 'applyDockActivationPolicy()' part of global actor 'MainActor'
+2513 |         // 所有设置/草稿窗口关闭后才按偏好恢复，不让仍在编辑的普通窗口失去Dock身份。
+2514 |         let settingsOpen = settingsWindow?.window?.isVisible ?? false
+2515 |         let draftsOpen = customShapeDraftsWindow?.hasVisibleWindows ?? false
+     |                                                   `- error: main actor-isolated property 'hasVisibleWindows' can not be referenced from a nonisolated context
+2516 |         NSApp.setActivationPolicy(settingsStore.settings.showDockIcon || settingsOpen || draftsOpen ? .regular : .accessory)
+2517 |     }
+
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/CustomShapeDraftLibrary.swift:111:9: note: property declared here
+109 |     private var editors: [UUID: CustomShapeDraftWizardController] = [:]
+110 |     private var closeApproved = false
+111 |     var hasVisibleWindows: Bool { window?.isVisible == true || editors.values.contains { $0.window?.isVisible == true } }
+    |         `- note: property declared here
+112 |     init(store: CustomShapeStore) {
+113 |         model = CustomShapeDraftLibraryModel(store: store)
+
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/AppDelegate.swift:2687:38: error: call to main actor-isolated instance method 'refreshLocalizedInterface()' in a synchronous nonisolated context [#ActorIsolatedCall]
+2660 |     }
+2661 | 
+2662 |     @objc private func settingsChanged(_ note: Notification) {
+     |                        `- note: add '@MainActor' to make instance method 'settingsChanged' part of global actor 'MainActor'
+2663 |         guard Thread.isMainThread else {
+2664 |             DispatchQueue.main.async { [weak self] in self?.settingsChanged(note) }
+     :
+2685 |             configureStatusItem()
+2686 |             applyAppearanceSettings()
+2687 |             customShapeDraftsWindow?.refreshLocalizedInterface()
+     |                                      `- error: call to main actor-isolated instance method 'refreshLocalizedInterface()' in a synchronous nonisolated context [#ActorIsolatedCall]
+2688 |             if settingsWindow != nil {
+2689 |                 settingsWindow?.close()
+
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/CustomShapeDraftLibrary.swift:129:10: note: calls to instance method 'refreshLocalizedInterface()' from outside of its actor context are implicitly asynchronous
+127 |         Task { await model.refresh() }
+128 |     }
+129 |     func refreshLocalizedInterface() {
+    |          `- note: calls to instance method 'refreshLocalizedInterface()' from outside of its actor context are implicitly asynchronous
+130 |         window?.title = L("自定义形状草稿"); model.refreshLocalizedInterface()
+131 |         for editor in editors.values { editor.refreshLocalizedInterface() }
+
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+
+[#ActorIsolatedCall]: <https://docs.swift.org/compiler/documentation/diagnostics/actor-isolated-call>
+~/Documents/Dev/BalloonSpace/Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift:627:13: warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 625 |                  y: s * point.x + c * point.y + 0.1)
+ 626 |         }
+ 627 |         var world = try World(bodies: [posed], configuration: WorldConfiguration(boundaryDrag: .decision270))
+     |             `- warning: variable 'world' was never mutated; consider changing to 'let' constant
+ 628 |         guard let recovered = world.recoveryPose(body: 0) else { return XCTFail("missing rigidly posed reference") }
+ 629 |         XCTAssertEqual(recovered.count, posed.state.positions.count)
+

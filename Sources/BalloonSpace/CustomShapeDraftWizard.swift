@@ -1,0 +1,260 @@
+import AppKit
+import SwiftUI
+import UniformTypeIdentifiers
+import BalloonMeshKit
+
+/// A value transfer between the isolated reader task and the main actor. No AppKit objects cross.
+struct CustomShapeDraftDocumentTransfer: Sendable {
+    struct Point: Sendable { let x: Double; let y: Double }
+    let source: Data
+    let filename: String
+    let frame: CustomShapePreviewFrame
+    let outer: [Point]
+    let holes: [[Point]]
+    let suggestion: CustomShapeNeckSelection?
+    init(_ document: CustomShapeImportPreviewDocument) {
+        source = document.sourceSVG; filename = document.originalFilename; frame = document.frame
+        outer = document.outer.map { Point(x: $0.x, y: $0.y) }
+        holes = document.holes.map { $0.map { Point(x: $0.x, y: $0.y) } }
+        suggestion = document.suggestedNozzle
+    }
+    @MainActor func document() -> CustomShapeImportPreviewDocument {
+        .init(sourceSVG: source, originalFilename: filename, frame: frame, outer: outer.map { CGPoint(x: $0.x, y: $0.y) }, holes: holes.map { $0.map { CGPoint(x: $0.x, y: $0.y) } }, suggestedNozzle: suggestion)
+    }
+}
+
+@MainActor
+final class CustomShapeDraftWizardModel: ObservableObject {
+    let storageRoot: URL
+    private(set) var id: CustomShapeID
+    private(set) var expectedRevision: UUID?
+    private(set) var restoringExistingDraft = false
+    @Published private(set) var document: CustomShapeImportPreviewDocument?
+    @Published private(set) var editorIdentity = UUID()
+    /// Restored parameters used only when establishing the editor's identity, never on every redraw.
+    private(set) var editorInitialOptions: CustomShapeImportOptions?
+    @Published var displayName = ""
+    @Published var options: CustomShapeImportOptions?
+    @Published private(set) var isReading = false
+    @Published private(set) var isSaving = false
+    @Published var errorMessage: String?
+    @Published var localizationRevision = 0
+    @Published var libraryCloseInProgress = false
+    @Published private(set) var saveNotice: String?
+    private(set) var hasPreviousResult = false
+    private var baselineName: String?
+    private var baselineOptions: CustomShapeImportOptions?
+    private var readToken = UUID()
+    private var lastError: Error?
+    weak var ownerWindow: NSWindow?
+    var onSaved: (CustomShapeRecord) -> Void = { _ in }
+    var onCancel: () -> Void = {}
+
+    init(store: CustomShapeStore) { storageRoot = store.root; id = CustomShapeID() }
+    var isBusy: Bool { isReading || isSaving || libraryCloseInProgress }
+    var isDirty: Bool { document != nil && (baselineName == nil || displayName != baselineName || options != baselineOptions) }
+    var canSave: Bool { !isBusy && document != nil && options != nil && !displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && isDirty }
+    var isNewImport: Bool { expectedRevision == nil && !restoringExistingDraft }
+    func refreshLocalizedInterface() {
+        localizationRevision += 1
+        if let lastError { errorMessage = Self.message(for: lastError) }
+        if saveNotice != nil { saveNotice = L("草稿已保存，尚不能添加为气球。") }
+    }
+    func prepareRestore(id: CustomShapeID) { self.id = id; restoringExistingDraft = true }
+    func cancelPendingRead() { readToken = UUID(); isReading = false }
+
+    /// Cancelling a picker is represented by nil and has no storage side effect.
+    func readFile(_ url: URL?) async {
+        guard let url, !isSaving, isNewImport else { return }
+        let token = UUID(); readToken = token; isReading = true; errorMessage = nil; lastError = nil
+        do {
+            let transfer = try await Task.detached(priority: .userInitiated) {
+                CustomShapeDraftDocumentTransfer(try CustomShapeImportPreviewDocument.read(fileURL: url))
+            }.value
+            guard token == readToken else { return }
+            let parsed = transfer.document()
+            document = parsed; displayName = url.deletingPathExtension().lastPathComponent
+            options = try CustomShapeImportOptions(previewFrame: parsed.frame)
+            editorInitialOptions = options; editorIdentity = UUID()
+            baselineName = nil; baselineOptions = nil; saveNotice = nil; hasPreviousResult = false
+        } catch { if token == readToken { lastError = error; errorMessage = Self.message(for: error) } }
+        if token == readToken { isReading = false }
+    }
+    func restore(id: CustomShapeID, expectedRevision: UUID?) async {
+        guard !isSaving else { return }
+        let token = UUID(); readToken = token; isReading = true; errorMessage = nil; lastError = nil
+        let root = storageRoot
+        do {
+            let result = try await Task.detached(priority: .userInitiated) {
+                let files = try CustomShapeStore(root: root).loadDraft(id: id, expectedRevision: expectedRevision)
+                let doc = try CustomShapeImportPreviewDocument.read(data: files.sourceSVG, originalFilename: files.record.originalFilename)
+                // Validate saved coordinates before replacing the user's current document.
+                let session = try CustomShapeImportPreviewSession(document: doc, restoredOptions: files.record.options)
+                return (files.record, CustomShapeDraftDocumentTransfer(doc), try session.options())
+            }.value
+            guard token == readToken else { return }
+            self.id = result.0.id; self.expectedRevision = result.0.revision
+            document = result.1.document(); displayName = result.0.displayName; options = result.2
+            editorInitialOptions = result.2; editorIdentity = UUID()
+            baselineName = displayName; baselineOptions = options; saveNotice = nil
+            hasPreviousResult = result.0.assetSHA256 != nil || result.0.certification != nil || result.0.generation != nil
+        } catch { if token == readToken { lastError = error; errorMessage = Self.message(for: error) } }
+        if token == readToken { isReading = false }
+    }
+    @discardableResult func save() async -> CustomShapeRecord? {
+        guard canSave, let document, let options else { return nil }
+        isSaving = true; errorMessage = nil; lastError = nil
+        let root = storageRoot, id = self.id, revision = expectedRevision
+        let name = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let source = document.sourceSVG, filename = document.originalFilename
+        defer { isSaving = false }
+        do {
+            let record = try await Task.detached(priority: .userInitiated) {
+                try CustomShapeStore(root: root).save(id: id, expectedRevision: revision, displayName: name, originalFilename: filename, sourceSVG: source, options: options)
+            }.value
+            expectedRevision = record.revision; displayName = record.displayName
+            baselineName = displayName; baselineOptions = options; hasPreviousResult = false
+            saveNotice = L("草稿已保存，尚不能添加为气球。"); onSaved(record)
+            return record
+        } catch { lastError = error; errorMessage = Self.message(for: error); return nil }
+    }
+    func chooseFile() {
+        guard isNewImport, !isBusy, let ownerWindow else { return }
+        if isDirty {
+            let alert = NSAlert(); alert.messageText = L("舍弃未保存的修改？")
+            alert.informativeText = L("重新选择文件会舍弃当前未保存的选择。")
+            alert.addButton(withTitle: L("舍弃修改")); alert.addButton(withTitle: L("继续编辑"))
+            alert.beginSheetModal(for: ownerWindow) { [weak self] response in
+                if response == .alertFirstButtonReturn {
+                    DispatchQueue.main.async { self?.openFilePanel() }
+                }
+            }
+        } else { openFilePanel() }
+    }
+    private func openFilePanel() {
+        guard let ownerWindow else { return }
+        let panel = NSOpenPanel(); panel.allowedContentTypes = [.svg]
+        panel.allowsMultipleSelection = false; panel.canChooseDirectories = false; panel.canChooseFiles = true
+        panel.prompt = L("选择SVG文件")
+        panel.beginSheetModal(for: ownerWindow) { [weak self] response in
+            guard response == .OK, let self else { return }
+            Task { await self.readFile(panel.url) }
+        }
+    }
+    static func message(for error: Error) -> String {
+        if let svgError = error as? SVGOutlineError {
+            switch svgError {
+            case .inputTooLarge: return L("SVG文件超过当前读取上限。")
+            case .geometryTooLarge: return L("SVG轮廓点数过多，请简化轮廓后重试。")
+            case .nestingTooDeep: return L("SVG层级过深，请简化文件后重试。")
+            case .malformedXML: return L("SVG文件格式无效，请检查文件是否完整。")
+            case .malformedPath: return L("SVG轮廓绘制指令无效。")
+            case .unsupportedPathCommand(let command): return String(format: L("此SVG绘制指令暂不支持：%@。"), command)
+            case .malformedTransform: return L("SVG变换参数无效。")
+            case .unsupportedTransform(let name): return String(format: L("此SVG变换暂不支持：%@。"), name)
+            case .invalidViewBox: return L("SVG预览范围无效，宽度和高度必须大于0。")
+            case .nonFiniteGeometry: return L("SVG坐标超出可读取范围。")
+            case .invalidGeometry: return L("SVG轮廓无效，请检查主体和孔洞是否完整。")
+            }
+        }
+        switch error {
+        case CustomShapeError.conflict: return L("草稿已在另一处更新。请关闭此编辑并重新打开最新版本。")
+        case CustomShapeError.invalidInput(let text): return L(text)
+        case CustomShapeError.integrity: return L("草稿资料或来源已改变，无法继续读取或保存。")
+        case CustomShapeError.unavailable: return L("草稿资料或原SVG无法读取，请刷新列表查看原因。")
+        default: return L(error.localizedDescription)
+        }
+    }
+}
+
+@MainActor
+struct CustomShapeDraftWizardView: View {
+    @ObservedObject var model: CustomShapeDraftWizardModel
+    var body: some View {
+        let _ = model.localizationRevision
+        VStack(alignment: .leading, spacing: 12) {
+            Text(L("自定义形状草稿")).font(.title2)
+            Text(model.hasPreviousResult ? L("本次只保存SVG和选择，不沿用已有生成结果或检查记录。") : L("保存SVG轮廓和气嘴、颈部选择。草稿尚未生成或认证，不能添加为气球。")).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if model.isNewImport { Button(L("选择SVG文件…")) { model.chooseFile() }.disabled(model.isBusy) }
+            if model.isBusy { ProgressView(model.isSaving ? L("正在保存草稿…") : L("正在读取SVG…")) }
+            ScrollView {
+                if let document = model.document {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(document.originalFilename).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                        TextField(L("形状名称"), text: $model.displayName)
+                        editor(for: document).id(model.editorIdentity)
+                    }.disabled(model.isBusy)
+                } else if !model.isReading { Text(model.isNewImport ? L("选择一个SVG文件开始。取消文件选择不会创建草稿。") : L("草稿无法恢复，请关闭并从列表重新打开。")).foregroundStyle(.secondary) }
+            }
+            if model.options == nil, model.document != nil { Text(L("请完成气嘴方向或颈部区域，或选择自动气嘴，再保存草稿。")).font(.caption).foregroundStyle(.secondary) }
+            if let error = model.errorMessage { Text(error).foregroundStyle(.red).textSelection(.enabled).fixedSize(horizontal: false, vertical: true) }
+            if let notice = model.saveNotice { Text(notice).font(.caption).foregroundStyle(.secondary) }
+            HStack {
+                Text(model.hasPreviousResult ? L("当前尚不支持使用") : L("未认证")).font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Button(L("关闭")) { model.onCancel() }.disabled(model.isSaving)
+                Button(L("保存草稿")) { Task { await model.save() } }.disabled(!model.canSave)
+            }
+        }.padding().frame(minWidth: 650, minHeight: 640).disabled(model.libraryCloseInProgress)
+    }
+    private func editor(for document: CustomShapeImportPreviewDocument) -> AnyView {
+        do { return AnyView(try CustomShapeImportPreviewView(document: document, restoredOptions: model.editorInitialOptions) { model.options = $0 }) }
+        catch { return AnyView(Text(CustomShapeDraftWizardModel.message(for: error)).foregroundStyle(.red)) }
+    }
+}
+
+@MainActor
+final class CustomShapeDraftWizardController: NSWindowController, NSWindowDelegate {
+    let model: CustomShapeDraftWizardModel
+    var onClosed: () -> Void = {}
+    private var discardConfirmed = false
+    private var isConfirming = false
+    init(model: CustomShapeDraftWizardModel) {
+        self.model = model
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 720, height: 760), styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+        window.title = L("自定义形状草稿"); window.isReleasedWhenClosed = false
+        window.collectionBehavior.insert(.moveToActiveSpace)
+        super.init(window: window)
+        window.delegate = self; model.ownerWindow = window
+        model.onCancel = { [weak self] in self?.window?.performClose(nil) }
+        window.contentViewController = NSHostingController(rootView: CustomShapeDraftWizardView(model: model))
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+    func refreshLocalizedInterface() { window?.title = L("自定义形状草稿"); model.refreshLocalizedInterface() }
+    func setLibraryCloseInProgress(_ active: Bool) { model.libraryCloseInProgress = active }
+    func show() {
+        if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
+        NSApp.activate(ignoringOtherApps: true)
+        if window?.isVisible != true { window?.center() }
+        showWindow(nil); window?.makeKeyAndOrderFront(nil)
+    }
+    /// Used by the owning library to gather all approvals before closing any editor.
+    func confirmClose(_ completion: @escaping (Bool) -> Void) {
+        guard !model.isSaving, !isConfirming, let window else { completion(false); return }
+        // A file picker must finish first. performClose cannot close its parent yet;
+        // approving here would let the library disappear and leave a frozen editor.
+        guard window.attachedSheet == nil else { completion(false); return }
+        guard model.isDirty else { completion(true); return }
+        isConfirming = true
+        let alert = NSAlert(); alert.messageText = L("舍弃未保存的修改？")
+        alert.informativeText = L("已保存的草稿会保留，当前未保存的修改会被舍弃。")
+        alert.addButton(withTitle: L("继续编辑")); alert.addButton(withTitle: L("舍弃修改"))
+        alert.beginSheetModal(for: window) { [weak self] response in
+            // AppKit still has the sheet attached during its completion callback.
+            // Wait for sheet teardown before performClose or another editor's alert.
+            DispatchQueue.main.async {
+                self?.isConfirming = false; completion(response == .alertSecondButtonReturn)
+            }
+        }
+    }
+    func closeApproved() { discardConfirmed = true; model.cancelPendingRead(); window?.performClose(nil) }
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        if discardConfirmed { return true }
+        if model.libraryCloseInProgress { return false }
+        guard !model.isSaving else { return false }
+        if !model.isDirty { model.cancelPendingRead(); return true }
+        confirmClose { [weak self] approved in if approved { self?.closeApproved() } }
+        return false
+    }
+    func windowWillClose(_ notification: Notification) { model.cancelPendingRead(); onClosed() }
+}

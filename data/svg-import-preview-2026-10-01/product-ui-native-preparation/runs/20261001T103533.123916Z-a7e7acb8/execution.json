@@ -1,0 +1,13 @@
+{
+  "bundle_id": "dev.kion.balloonspace.svg-draft-ui-fixture",
+  "app_path": "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/product-ui-native-preparation/build-v4/CustomShapeDraftFixture.app",
+  "pid": 38586,
+  "started_at": "2026-10-01T10:35:33.124492+00:00",
+  "finished_at": "2026-10-01T10:38:05.286019+00:00",
+  "exit_code": 0,
+  "timed_out": false,
+  "runner_timeout_seconds": 305,
+  "automatic_app_timeout_seconds": 300,
+  "event_log": "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/product-ui-native-preparation/runs/20261001T103533.123916Z-a7e7acb8/native-events.jsonl",
+  "run_directory": "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/product-ui-native-preparation/runs/20261001T103533.123916Z-a7e7acb8"
+}

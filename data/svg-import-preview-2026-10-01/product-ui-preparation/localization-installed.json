@@ -1,0 +1,340 @@
+{
+  "status": "installed_in_source_not_yet_built_or_queried",
+  "note": "Exact L() keys. Production DraftWizard/Library implementation added; translations remain proposals, to be installed by Root. Includes older candidate-only keys for traceability.",
+  "entries": [
+    {
+      "key": "自定义形状草稿…",
+      "zh": "自定义形状草稿…",
+      "en": "Custom shape drafts…",
+      "ja": "カスタム形状の下書き…"
+    },
+    {
+      "key": "自定义形状草稿",
+      "zh": "自定义形状草稿",
+      "en": "Custom shape drafts",
+      "ja": "カスタム形状の下書き"
+    },
+    {
+      "key": "导入SVG…",
+      "zh": "导入SVG…",
+      "en": "Import SVG…",
+      "ja": "SVGをインポート…"
+    },
+    {
+      "key": "编辑草稿",
+      "zh": "编辑草稿",
+      "en": "Edit draft",
+      "ja": "下書きを編集"
+    },
+    {
+      "key": "刷新",
+      "zh": "刷新",
+      "en": "Refresh",
+      "ja": "更新"
+    },
+    {
+      "key": "这里保存SVG轮廓和选择，尚不能添加为气球。",
+      "zh": "这里保存SVG轮廓和选择，尚不能添加为气球。",
+      "en": "Save SVG outlines and your selections here. These drafts cannot yet be added as balloons.",
+      "ja": "SVGの輪郭と選択内容を保存します。下書きを気球として追加することはまだできません。"
+    },
+    {
+      "key": "保存SVG轮廓和气嘴、颈部选择。草稿尚未生成或认证，不能添加为气球。",
+      "zh": "保存SVG轮廓和气嘴、颈部选择。草稿尚未生成或认证，不能添加为气球。",
+      "en": "Save the SVG outline and your nozzle and neck selections. Drafts have not been generated or certified and cannot be added as balloons.",
+      "ja": "SVGの輪郭と空気口・首の選択内容を保存します。下書きはまだ形状生成も検証もされておらず、気球として追加できません。"
+    },
+    {
+      "key": "选择SVG文件…",
+      "zh": "选择SVG文件…",
+      "en": "Choose SVG file…",
+      "ja": "SVGファイルを選択…"
+    },
+    {
+      "key": "选择SVG文件",
+      "zh": "选择SVG文件",
+      "en": "Choose SVG file",
+      "ja": "SVGファイルを選択"
+    },
+    {
+      "key": "形状名称",
+      "zh": "形状名称",
+      "en": "Shape name",
+      "ja": "形状名"
+    },
+    {
+      "key": "选择一个SVG文件开始。取消文件选择不会创建草稿。",
+      "zh": "选择一个SVG文件开始。取消文件选择不会创建草稿。",
+      "en": "Choose an SVG file to begin. Cancelling file selection does not create a draft.",
+      "ja": "SVGファイルを選択して開始します。ファイル選択をキャンセルすると下書きは作成されません。"
+    },
+    {
+      "key": "未认证",
+      "zh": "未认证",
+      "en": "Not certified",
+      "ja": "未検証"
+    },
+    {
+      "key": "关闭",
+      "zh": "关闭",
+      "en": "Close",
+      "ja": "閉じる"
+    },
+    {
+      "key": "保存草稿",
+      "zh": "保存草稿",
+      "en": "Save draft",
+      "ja": "下書きを保存"
+    },
+    {
+      "key": "舍弃未保存的修改？",
+      "zh": "舍弃未保存的修改？",
+      "en": "Discard unsaved changes?",
+      "ja": "未保存の変更を破棄しますか？"
+    },
+    {
+      "key": "重新选择文件会舍弃当前未保存的选择。",
+      "zh": "重新选择文件会舍弃当前未保存的选择。",
+      "en": "Choosing another file will discard your current unsaved selections.",
+      "ja": "別のファイルを選択すると、現在の未保存の選択内容は破棄されます。"
+    },
+    {
+      "key": "舍弃修改",
+      "zh": "舍弃修改",
+      "en": "Discard changes",
+      "ja": "変更を破棄"
+    },
+    {
+      "key": "继续编辑",
+      "zh": "继续编辑",
+      "en": "Keep editing",
+      "ja": "編集を続ける"
+    },
+    {
+      "key": "已保存的草稿会保留，当前未保存的修改会被舍弃。",
+      "zh": "已保存的草稿会保留，当前未保存的修改会被舍弃。",
+      "en": "Saved drafts will be kept. Your current unsaved changes will be discarded.",
+      "ja": "保存済みの下書きは保持されます。現在の未保存の変更は破棄されます。"
+    },
+    {
+      "key": "草稿已在另一处更新。请关闭此编辑并重新打开最新版本。",
+      "zh": "草稿已在另一处更新。请关闭此编辑并重新打开最新版本。",
+      "en": "This draft was updated elsewhere. Close this editor and reopen the latest version.",
+      "ja": "この下書きは別の場所で更新されています。この編集画面を閉じて最新の版を開き直してください。"
+    },
+    {
+      "key": "草稿来源与资料必须同时提供",
+      "zh": "草稿来源与资料必须同时提供",
+      "en": "The draft source and record must be provided together.",
+      "ja": "下書きの元データと記録を同時に指定する必要があります。"
+    },
+    {
+      "key": "草稿来源已改变，无法恢复选择",
+      "zh": "草稿来源已改变，无法恢复选择",
+      "en": "The draft source has changed. Your selections cannot be restored.",
+      "ja": "下書きの元データが変更されているため、選択内容を復元できません。"
+    },
+    {
+      "key": "无法读取的草稿",
+      "zh": "无法读取的草稿",
+      "en": "Unreadable draft",
+      "ja": "読み込めない下書き"
+    },
+    {
+      "key": "检查未完成，当前尚不支持使用",
+      "zh": "检查未完成，当前尚不支持使用",
+      "en": "Checks are incomplete. Use is not supported yet.",
+      "ja": "確認は未完了です。現在はまだ使用できません。"
+    },
+    {
+      "key": "既有检查未通过，当前尚不支持使用",
+      "zh": "既有检查未通过，当前尚不支持使用",
+      "en": "Previous checks failed. Use is not supported yet.",
+      "ja": "過去の確認に失敗しています。現在はまだ使用できません。"
+    },
+    {
+      "key": "已有检查记录，当前尚不支持使用",
+      "zh": "已有检查记录，当前尚不支持使用",
+      "en": "Previous check results are available. Use is not supported yet.",
+      "ja": "過去の確認結果があります。現在はまだ使用できません。"
+    },
+    {
+      "key": "草稿来源可读，已有生成结果不可用",
+      "zh": "草稿来源可读，已有生成结果不可用",
+      "en": "The draft source can be read, but the previous generated result is unavailable.",
+      "ja": "下書きの元データは読み込めますが、過去の生成結果は使用できません。"
+    },
+    {
+      "key": "本次只保存SVG和选择，不沿用已有生成结果或检查记录。",
+      "zh": "本次只保存SVG和选择，不沿用已有生成结果或检查记录。",
+      "en": "This saves only the SVG and your selections. Previous generated results and check records will not be carried forward.",
+      "ja": "今回保存するのはSVGと選択内容のみです。過去の生成結果と確認記録は引き継ぎません。"
+    },
+    {
+      "key": "还没有自定义形状草稿。",
+      "zh": "还没有自定义形状草稿。",
+      "en": "No custom shape drafts yet.",
+      "ja": "カスタム形状の下書きはまだありません。"
+    },
+    {
+      "key": "当前尚不支持使用",
+      "zh": "当前尚不支持使用",
+      "en": "Use is not supported yet.",
+      "ja": "現在はまだ使用できません。"
+    },
+    {
+      "key": "草稿已保存，尚不能添加为气球。",
+      "zh": "草稿已保存，尚不能添加为气球。",
+      "en": "Draft saved. It cannot yet be added as a balloon.",
+      "ja": "下書きを保存しました。気球として追加することはまだできません。"
+    },
+    {
+      "key": "正在保存草稿…",
+      "zh": "正在保存草稿…",
+      "en": "Saving draft…",
+      "ja": "下書きを保存中…"
+    },
+    {
+      "key": "正在读取SVG…",
+      "zh": "正在读取SVG…",
+      "en": "Reading SVG…",
+      "ja": "SVGを読み込み中…"
+    },
+    {
+      "key": "请完成气嘴方向或颈部区域，或选择自动气嘴，再保存草稿。",
+      "zh": "请完成气嘴方向或颈部区域，或选择自动气嘴，再保存草稿。",
+      "en": "Complete the nozzle direction or neck region, or choose the automatic nozzle, before saving the draft.",
+      "ja": "空気口の方向または首の領域を完成させるか、自動の空気口を選択してから下書きを保存してください。"
+    },
+    {
+      "key": "草稿资料或来源已改变，无法继续读取或保存。",
+      "zh": "草稿资料或来源已改变，无法继续读取或保存。",
+      "en": "The draft record or source has changed. Reading or saving cannot continue.",
+      "ja": "下書きの記録または元データが変更されているため、読み込みや保存を続けられません。"
+    },
+    {
+      "key": "草稿资料或原SVG无法读取，请刷新列表查看原因。",
+      "zh": "草稿资料或原SVG无法读取，请刷新列表查看原因。",
+      "en": "The draft record or original SVG cannot be read. Refresh the list to see the reason.",
+      "ja": "下書きの記録または元のSVGを読み込めません。一覧を更新して原因を確認してください。"
+    },
+    {
+      "key": "草稿资料无法读取。",
+      "zh": "草稿资料无法读取。",
+      "en": "The draft record cannot be read.",
+      "ja": "下書きの記録を読み込めません。"
+    },
+    {
+      "key": "此草稿的资料版本暂不支持。",
+      "zh": "此草稿的资料版本暂不支持。",
+      "en": "This draft record version is not supported yet.",
+      "ja": "この下書きの記録バージョンにはまだ対応していません。"
+    },
+    {
+      "key": "草稿资料与保存记录不一致。",
+      "zh": "草稿资料与保存记录不一致。",
+      "en": "The draft data does not match the saved record.",
+      "ja": "下書きのデータが保存記録と一致しません。"
+    },
+    {
+      "key": "保存的气嘴或颈部选择无效。",
+      "zh": "保存的气嘴或颈部选择无效。",
+      "en": "The saved nozzle or neck selection is invalid.",
+      "ja": "保存された空気口または首の選択内容が無効です。"
+    },
+    {
+      "key": "原SVG缺失或无法读取。",
+      "zh": "原SVG缺失或无法读取。",
+      "en": "The original SVG is missing or unreadable.",
+      "ja": "元のSVGが見つからないか、読み込めません。"
+    },
+    {
+      "key": "原SVG已改变或损坏。",
+      "zh": "原SVG已改变或损坏。",
+      "en": "The original SVG has changed or is damaged.",
+      "ja": "元のSVGが変更されているか、破損しています。"
+    },
+    {
+      "key": "已有生成结果或检查记录不可用。",
+      "zh": "已有生成结果或检查记录不可用。",
+      "en": "The previous generated result or check record is unavailable.",
+      "ja": "過去の生成結果または確認記録は使用できません。"
+    },
+    {
+      "key": "草稿无法恢复，请关闭并从列表重新打开。",
+      "zh": "草稿无法恢复，请关闭并从列表重新打开。",
+      "en": "The draft could not be restored. Close this window and reopen it from the list.",
+      "ja": "下書きを復元できませんでした。このウィンドウを閉じて一覧から開き直してください。"
+    },
+    {
+      "key": "SVG文件超过当前读取上限。",
+      "zh": "SVG文件超过当前读取上限。",
+      "en": "The SVG file exceeds the current reading limit.",
+      "ja": "SVGファイルが読み込み上限を超えています。"
+    },
+    {
+      "key": "SVG轮廓点数过多，请简化轮廓后重试。",
+      "zh": "SVG轮廓点数过多，请简化轮廓后重试。",
+      "en": "The SVG outline has too many points. Simplify it and try again.",
+      "ja": "SVGの輪郭点が多すぎます。輪郭を簡略化して再試行してください。"
+    },
+    {
+      "key": "SVG层级过深，请简化文件后重试。",
+      "zh": "SVG层级过深，请简化文件后重试。",
+      "en": "The SVG has too many nested elements. Simplify the file and try again.",
+      "ja": "SVGの階層が深すぎます。ファイルを簡略化して再試行してください。"
+    },
+    {
+      "key": "SVG文件格式无效，请检查文件是否完整。",
+      "zh": "SVG文件格式无效，请检查文件是否完整。",
+      "en": "The SVG file is invalid. Check that the file is complete.",
+      "ja": "SVGファイルの形式が無効です。ファイルが完全か確認してください。"
+    },
+    {
+      "key": "SVG轮廓绘制指令无效。",
+      "zh": "SVG轮廓绘制指令无效。",
+      "en": "The SVG outline contains invalid drawing commands.",
+      "ja": "SVGの輪郭描画コマンドが無効です。"
+    },
+    {
+      "key": "此SVG绘制指令暂不支持：%@。",
+      "zh": "此SVG绘制指令暂不支持：%@。",
+      "en": "This SVG drawing command is not supported: %@.",
+      "ja": "このSVG描画コマンドには未対応です：%@。"
+    },
+    {
+      "key": "SVG变换参数无效。",
+      "zh": "SVG变换参数无效。",
+      "en": "The SVG transform parameters are invalid.",
+      "ja": "SVGの変換パラメータが無効です。"
+    },
+    {
+      "key": "此SVG变换暂不支持：%@。",
+      "zh": "此SVG变换暂不支持：%@。",
+      "en": "This SVG transform is not supported: %@.",
+      "ja": "このSVG変換には未対応です：%@。"
+    },
+    {
+      "key": "SVG预览范围无效，宽度和高度必须大于0。",
+      "zh": "SVG预览范围无效，宽度和高度必须大于0。",
+      "en": "The SVG preview bounds are invalid. Width and height must be greater than 0.",
+      "ja": "SVGのプレビュー範囲が無効です。幅と高さは0より大きい値にしてください。"
+    },
+    {
+      "key": "SVG坐标超出可读取范围。",
+      "zh": "SVG坐标超出可读取范围。",
+      "en": "The SVG coordinates exceed the supported range.",
+      "ja": "SVGの座標が読み込み可能な範囲を超えています。"
+    },
+    {
+      "key": "SVG轮廓无效，请检查主体和孔洞是否完整。",
+      "zh": "SVG轮廓无效，请检查主体和孔洞是否完整。",
+      "en": "The SVG outline is invalid. Check that the body and holes are complete.",
+      "ja": "SVGの輪郭が無効です。本体と穴の輪郭が完全か確認してください。"
+    }
+  ],
+  "installed_new_entries": {
+    "en": 55,
+    "ja": 55
+  }
+}

@@ -167,6 +167,21 @@ struct CustomShapeInspection: Sendable {
     var isEligibleForRegistration: Bool { record != nil && issues.isEmpty }
 }
 
+/// Read-only inventory entry for draft editing. Readability covers the source record,
+/// import options and source SVG bytes; certification and generated-asset status are separate.
+struct CustomShapeDraftInspection: Sendable {
+    let id: CustomShapeID
+    let record: CustomShapeRecord?
+    let issues: [CustomShapeIssue]
+    let isReadable: Bool
+}
+
+/// Source-only snapshot for an editor. It carries no asset or registration eligibility.
+struct CustomShapeDraftFiles: Sendable {
+    let record: CustomShapeRecord
+    let sourceSVG: Data
+}
+
 /// Verified file snapshot for a future importer/catalog caller. No runtime registration.
 struct CustomShapeVerifiedFiles: Sendable {
     let record: CustomShapeRecord

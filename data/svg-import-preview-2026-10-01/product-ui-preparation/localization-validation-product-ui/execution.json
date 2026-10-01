@@ -1,0 +1,29 @@
+{
+  "source_sha256": "6ba0db0bfafc0020bcbb70c5da35dddd4214b737bbca9eeb9f2cbdf3f9459a78",
+  "settings_sha256": "d65c2188eb55e27fb51004570605fae0192ee2ab9b9aae3c664710ba7c508435",
+  "keys_per_language": 55,
+  "app_started": false,
+  "stages": [
+    {
+      "name": "compile",
+      "command": [
+        "swiftc",
+        "-module-cache-path",
+        "~/Documents/Dev/BalloonSpace/.build-svg-product-draft-localization/module-cache",
+        "~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/Localization.swift",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/product-ui-preparation/localization-validation-product-ui/main.swift",
+        "-o",
+        "~/Documents/Dev/BalloonSpace/.build-svg-product-draft-localization/lookup"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "lookup",
+      "command": [
+        "~/Documents/Dev/BalloonSpace/.build-svg-product-draft-localization/lookup"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "passed": true
+}

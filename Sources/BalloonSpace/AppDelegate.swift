@@ -139,6 +139,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }()
     private let hotkeys = HotkeyManager()
     private var settingsWindow: SettingsWindowController?
+    private var customShapeDraftsWindow: CustomShapeDraftLibraryController?
     private var loadedAssets: [BalloonMeshAsset] = []
     let performance = PerformanceMonitor()
     lazy var ipc: IPCServer = {
@@ -1918,6 +1919,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             controller.model.availableShapes = registeredShapes
             controller.model.meshAssets = meshAssetsByShape
             controller.model.restartRendering = { [weak self] in self?.restartRendering() }
+            controller.model.openCustomShapeDrafts = { [weak self] in self?.openCustomShapeDrafts() }
             controller.model.releaseApplicationEnergySource = { [weak self] in
                 self?.applicationEnergySource.releaseRetainedSourceManually()
             }
@@ -1928,9 +1930,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 return Set((self.latestSnapshot?.gasSpeciesInUse ?? []).map { $0.rawValue })
             }
             controller.restoreActivationPolicy = { [weak self] in
-                guard let self else { return }
-                // 设置窗口关闭后按「显示Dock栏图标」切回去（需求4.1.2与4.1.4.1）
-                NSApp.setActivationPolicy(self.settingsStore.settings.showDockIcon ? .regular : .accessory)
+                // windowWillClose时窗口尚可见，下一主线程tick再检查所有普通窗口。
+                self?.applyDockActivationPolicy()
             }
             settingsWindow = controller
         }
@@ -1941,6 +1942,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         settingsWindow?.model.availableShapes = registeredShapes
         settingsWindow?.model.meshAssets = meshAssetsByShape
         settingsWindow?.show()
+    }
+
+    @MainActor
+    private func openCustomShapeDrafts() {
+        if customShapeDraftsWindow == nil {
+            let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+                ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
+            let store = CustomShapeStore(root: base.appendingPathComponent("BalloonSpace/custom-shapes", isDirectory: true))
+            let controller = CustomShapeDraftLibraryController(store: store)
+            controller.onClosed = { [weak self] in
+                self?.applyDockActivationPolicy()
+            }
+            customShapeDraftsWindow = controller
+        }
+        customShapeDraftsWindow?.show()
     }
 
     /// 已注册资产按形状建的索引（图案批次5）：`OverlayCanvasView`画标准态轮廓要用，
@@ -2489,10 +2505,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func applyAppearanceSettings() {
         let s = settingsStore.settings
         Localization.current = s.language
-        // 设置窗口开着时保持`.regular`，否则它会从Dock与应用切换器里消失（需求4.1.2）
-        let settingsOpen = settingsWindow?.window?.isVisible ?? false
-        NSApp.setActivationPolicy(s.showDockIcon || settingsOpen ? .regular : .accessory)
+        applyDockActivationPolicy()
         statusItem?.isVisible = s.showMenuBarIcon
+    }
+
+    private func applyDockActivationPolicy() {
+        // 所有设置/草稿窗口关闭后才按偏好恢复，不让仍在编辑的普通窗口失去Dock身份。
+        // 窗口可见性在MainActor读取，并等windowWillClose完成后再判断。
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            let settingsOpen = self.settingsWindow?.window?.isVisible ?? false
+            let draftsOpen = self.customShapeDraftsWindow?.hasVisibleWindows ?? false
+            NSApp.setActivationPolicy(self.settingsStore.settings.showDockIcon || settingsOpen || draftsOpen ? .regular : .accessory)
+        }
     }
 
     /// 哪些显示器参与渲染与演算（需求方2026-09-16追加）：默认只有主显示器，
@@ -2663,6 +2688,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             configureMainMenu()
             configureStatusItem()
             applyAppearanceSettings()
+            DispatchQueue.main.async { [weak self] in
+                self?.customShapeDraftsWindow?.refreshLocalizedInterface()
+            }
             if settingsWindow != nil {
                 settingsWindow?.close()
                 settingsWindow = nil

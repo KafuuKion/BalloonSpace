@@ -1,0 +1,181 @@
+import AppKit
+import SwiftUI
+
+@MainActor
+final class CustomShapeDraftLibraryModel: ObservableObject {
+    let storageRoot: URL
+    @Published private(set) var items: [CustomShapeDraftInspection] = []
+    @Published private(set) var isRefreshing = false
+    @Published var isClosing = false
+    @Published var errorMessage: String?
+    @Published var localizationRevision = 0
+    private var refreshToken = UUID()
+    private var lastError: Error?
+    init(store: CustomShapeStore) { storageRoot = store.root }
+    func refresh() async {
+        let token = UUID(); refreshToken = token; isRefreshing = true
+        let root = storageRoot
+        do {
+            let result = try await Task.detached(priority: .userInitiated) { try CustomShapeStore(root: root).inspectDrafts() }.value
+            guard token == refreshToken else { return }
+            items = result.sorted { ($0.record?.savedAt ?? .distantPast) > ($1.record?.savedAt ?? .distantPast) }; errorMessage = nil; lastError = nil
+        } catch { if token == refreshToken { lastError = error; errorMessage = CustomShapeDraftWizardModel.message(for: error) } }
+        if token == refreshToken { isRefreshing = false }
+    }
+    func refreshLocalizedInterface() {
+        localizationRevision += 1
+        if let lastError { errorMessage = CustomShapeDraftWizardModel.message(for: lastError) }
+    }
+    func cancelRefresh() { refreshToken = UUID(); isRefreshing = false }
+    static func status(_ item: CustomShapeDraftInspection) -> String {
+        guard item.isReadable else { return L("无法读取的草稿") }
+        guard let record = item.record else { return L("无法读取的草稿") }
+        switch record.certification?.state {
+        case .pending: return L("检查未完成，当前尚不支持使用")
+        case .failed: return L("既有检查未通过，当前尚不支持使用")
+        case .passed: return L("已有检查记录，当前尚不支持使用")
+        case nil: return L("未认证")
+        }
+    }
+    static func issueText(_ issue: CustomShapeIssue) -> String {
+        // Source/record diagnostics never reveal internal IDs or library implementation paths.
+        switch issue.code {
+        case .missingRecord, .unreadableRecord: return L("草稿资料无法读取。")
+        case .unsupportedSchema: return L("此草稿的资料版本暂不支持。")
+        case .identityMismatch: return L("草稿资料与保存记录不一致。")
+        case .invalidOptions: return L("保存的气嘴或颈部选择无效。")
+        case .missingSource: return L("原SVG缺失或无法读取。")
+        case .changedSource: return L("原SVG已改变或损坏。")
+        default: return L("已有生成结果或检查记录不可用。")
+        }
+    }
+    static func displayedIssues(_ item: CustomShapeDraftInspection) -> [CustomShapeIssue] {
+        let hasPreviousResult = item.record.map { $0.generation != nil || $0.assetSHA256 != nil || $0.certification != nil } ?? false
+        return item.issues.filter { issue in
+            if issue.code == .uncertified || issue.code == .certificationFailed { return false }
+            if issue.code == .missingAsset && !hasPreviousResult { return false }
+            return true
+        }
+    }
+}
+
+@MainActor
+private struct CustomShapeDraftLibraryView: View {
+    @ObservedObject var model: CustomShapeDraftLibraryModel
+    let onImport: () -> Void
+    let onEdit: (CustomShapeDraftInspection) -> Void
+    var body: some View {
+        let _ = model.localizationRevision
+        VStack(alignment: .leading, spacing: 12) {
+            Text(L("自定义形状草稿")).font(.title2)
+            Text(L("这里保存SVG轮廓和选择，尚不能添加为气球。")).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Button(L("导入SVG…"), action: onImport)
+                Button(L("刷新")) { Task { await model.refresh() } }.disabled(model.isRefreshing)
+                if model.isRefreshing { ProgressView().controlSize(.small) }
+            }
+            if let error = model.errorMessage { Text(error).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    if model.items.isEmpty, !model.isRefreshing { Text(L("还没有自定义形状草稿。")).foregroundStyle(.secondary) }
+                    ForEach(model.items, id: \.id) { item in
+                        VStack(alignment: .leading, spacing: 5) {
+                            HStack {
+                                Text(item.record?.displayName ?? L("无法读取的草稿")).font(.headline)
+                                Spacer()
+                                Button(L("编辑草稿")) { onEdit(item) }.disabled(!item.isReadable)
+                            }
+                            Text(CustomShapeDraftLibraryModel.status(item)).font(.caption).foregroundStyle(.secondary)
+                            if let record = item.record {
+                                Text(record.originalFilename).font(.caption).foregroundStyle(.secondary)
+                                Text(record.savedAt.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
+                            }
+                            ForEach(Array(CustomShapeDraftLibraryModel.displayedIssues(item).enumerated()), id: \.offset) { _, issue in
+                                Text(CustomShapeDraftLibraryModel.issueText(issue)).font(.caption).foregroundStyle(item.isReadable ? Color.secondary : .red)
+                            }
+                        }.padding(10).frame(maxWidth: .infinity, alignment: .leading).background(Color.primary.opacity(0.04)).clipShape(RoundedRectangle(cornerRadius: 6))
+                    }
+                }.frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }.padding().frame(minWidth: 560, minHeight: 420).disabled(model.isClosing)
+    }
+}
+
+/// An independent draft library. No menus, asset registration, settings or world persistence.
+@MainActor
+final class CustomShapeDraftLibraryController: NSWindowController, NSWindowDelegate {
+    let model: CustomShapeDraftLibraryModel
+    var onClosed: () -> Void = {}
+    private var editors: [UUID: CustomShapeDraftWizardController] = [:]
+    private var closeApproved = false
+    var hasVisibleWindows: Bool { window?.isVisible == true || editors.values.contains { $0.window?.isVisible == true } }
+    init(store: CustomShapeStore) {
+        model = CustomShapeDraftLibraryModel(store: store)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 560), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+        window.title = L("自定义形状草稿"); window.isReleasedWhenClosed = false
+        window.collectionBehavior.insert(.moveToActiveSpace)
+        super.init(window: window); window.delegate = self
+        window.contentViewController = NSHostingController(rootView: CustomShapeDraftLibraryView(model: model, onImport: { [weak self] in self?.openNewDraft() }, onEdit: { [weak self] item in self?.openDraft(item) }))
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+    func show() {
+        closeApproved = false
+        if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
+        NSApp.activate(ignoringOtherApps: true)
+        if window?.isVisible != true { window?.center() }
+        showWindow(nil); window?.makeKeyAndOrderFront(nil)
+        Task { await model.refresh() }
+    }
+    func refreshLocalizedInterface() {
+        window?.title = L("自定义形状草稿"); model.refreshLocalizedInterface()
+        for editor in editors.values { editor.refreshLocalizedInterface() }
+    }
+    private func attach(_ editor: CustomShapeDraftWizardController) {
+        let key = UUID(); editors[key] = editor
+        editor.model.onSaved = { [weak self] _ in guard let self else { return }; Task { await self.model.refresh() } }
+        editor.onClosed = { [weak self] in self?.editors.removeValue(forKey: key); self?.onClosed() }
+        editor.show()
+    }
+    private func openNewDraft() {
+        guard !model.isClosing else { return }
+        let editor = CustomShapeDraftWizardController(model: CustomShapeDraftWizardModel(store: CustomShapeStore(root: model.storageRoot)))
+        attach(editor); editor.model.chooseFile()
+    }
+    private func openDraft(_ item: CustomShapeDraftInspection) {
+        guard !model.isClosing, item.isReadable, let record = item.record else { return }
+        if let existing = editors.values.first(where: { $0.model.id == item.id && !$0.model.isNewImport }) { existing.show(); return }
+        let editor = CustomShapeDraftWizardController(model: CustomShapeDraftWizardModel(store: CustomShapeStore(root: model.storageRoot)))
+        // Reserve the requested ID before async restore so repeated clicks reopen this same editor.
+        editor.model.prepareRestore(id: item.id)
+        attach(editor)
+        Task { await editor.model.restore(id: item.id, expectedRevision: record.revision) }
+    }
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        if closeApproved { return true }
+        guard !model.isClosing else { return false }
+        let active = Array(editors.values)
+        guard !active.isEmpty else { model.cancelRefresh(); return true }
+        model.isClosing = true
+        for editor in active { editor.setLibraryCloseInProgress(true) }
+        confirmEditors(active, index: 0)
+        return false
+    }
+    private func confirmEditors(_ active: [CustomShapeDraftWizardController], index: Int) {
+        if index == active.count {
+            for editor in active { editor.closeApproved() }
+            model.isClosing = false; closeApproved = true; model.cancelRefresh(); window?.performClose(nil)
+            return
+        }
+        active[index].confirmClose { [weak self] approved in
+            guard let self else { return }
+            if approved { confirmEditors(active, index: index + 1) }
+            else {
+                for editor in active { editor.setLibraryCloseInProgress(false) }
+                model.isClosing = false
+                // Show the editor or file picker that still needs the user's attention.
+                active[index].show()
+            }
+        }
+    }
+    func windowWillClose(_ notification: Notification) { model.cancelRefresh(); onClosed() }
+}

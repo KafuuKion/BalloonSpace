@@ -87,33 +87,123 @@ final class CustomShapeStore {
         return CustomShapeVerifiedFiles(record: record, sourceSVG: source, generatedAsset: asset)
     }
 
-    private func inspectUnlocked(id: CustomShapeID, policy: CustomShapeCertificationPolicy, now: Date) -> CustomShapeInspection {
-        var issues: [CustomShapeIssue] = []
-        func add(_ code: CustomShapeIssueCode, _ detail: String) { issues.append(CustomShapeIssue(code: code, detail: detail)) }
+    /// Draft inventory deliberately has no certification policy and cannot establish registration eligibility.
+    /// Missing roots are an empty library; directory enumeration errors still propagate.
+    func inspectDrafts() throws -> [CustomShapeDraftInspection] {
+        Self.writerLock.lock(); defer { Self.writerLock.unlock() }
+        guard files.fileExists(atPath: root.path) else { return [] }
+        let ids = try files.contentsOfDirectory(at: root, includingPropertiesForKeys: nil).compactMap { url -> CustomShapeID? in
+            guard let uuid = UUID(uuidString: url.lastPathComponent), url.lastPathComponent == uuid.uuidString.lowercased() else { return nil }
+            return CustomShapeID(uuid: uuid)
+        }.sorted { $0.rawValue < $1.rawValue }
+        return ids.map { inspectDraftUnlocked(id: $0) }
+    }
+
+    /// Load source bytes for editing, independent of certification and generated-asset availability.
+    /// The shared lock covers revision selection, all integrity checks and the returned byte snapshot.
+    func loadDraft(id: CustomShapeID, expectedRevision: UUID? = nil) throws -> CustomShapeDraftFiles {
+        Self.writerLock.lock(); defer { Self.writerLock.unlock() }
+        let state = inspectSourceUnlocked(id: id)
+        guard let record = state.record else { throw CustomShapeError.unavailable(state.recordIssues + state.sourceIssues) }
+        if let expectedRevision, expectedRevision != record.revision { throw CustomShapeError.conflict }
+        guard draftIsReadable(state) else {
+            throw CustomShapeError.unavailable(state.recordIssues + state.generationIssues + state.sourceIssues)
+        }
+        guard let source = state.sourceSVG, !source.isEmpty,
+              CustomShapeDigest.sha256(source) == record.sourceSHA256 else {
+            throw CustomShapeError.integrity("校验后原SVG来源发生变化，未提供草稿")
+        }
+        return CustomShapeDraftFiles(record: record, sourceSVG: source)
+    }
+
+    private struct SourceState {
+        let record: CustomShapeRecord?
+        let revisionDirectory: URL?
+        let sourceSVG: Data?
+        let recordIssues: [CustomShapeIssue]
+        let generationIssues: [CustomShapeIssue]
+        let sourceIssues: [CustomShapeIssue]
+    }
+
+    /// Shared source-of-truth checks used by both policy-gated inspection and draft reading.
+    /// Asset and certification problems are intentionally kept outside draft readability.
+    private func inspectSourceUnlocked(id: CustomShapeID) -> SourceState {
+        func issue(_ code: CustomShapeIssueCode, _ detail: String) -> CustomShapeIssue {
+            CustomShapeIssue(code: code, detail: detail)
+        }
         let pointer = pointerURL(id)
-        guard files.fileExists(atPath: pointer.path) else { return CustomShapeInspection(id: id, record: nil, issues: [CustomShapeIssue(code: .missingRecord, detail: "缺少自定义形状记录：\(id.rawValue)")]) }
-        let record: CustomShapeRecord
+        guard files.fileExists(atPath: pointer.path) else {
+            return SourceState(record: nil, revisionDirectory: nil, sourceSVG: nil,
+                               recordIssues: [issue(.missingRecord, "缺少自定义形状记录：\(id.rawValue)")],
+                               generationIssues: [], sourceIssues: [])
+        }
         let current: Current
+        let record: CustomShapeRecord
         let destination: URL
         do {
             current = try JSONDecoder().decode(Current.self, from: Data(contentsOf: pointer))
             destination = revisionDirectory(id, current.revision)
             let manifest = try Data(contentsOf: destination.appendingPathComponent("manifest.json"))
-            guard CustomShapeDigest.sha256(manifest) == current.manifestSHA256 else { throw CustomShapeError.integrity("资料SHA-256不匹配") }
+            guard CustomShapeDigest.sha256(manifest) == current.manifestSHA256 else {
+                throw CustomShapeError.integrity("资料SHA-256不匹配")
+            }
             record = try JSONDecoder().decode(CustomShapeRecord.self, from: manifest)
-        } catch { return CustomShapeInspection(id: id, record: nil, issues: [CustomShapeIssue(code: .unreadableRecord, detail: "无法读取自定义形状资料：\(error)")]) }
-        if record.schema != 1 { add(.unsupportedSchema, "不支持的自定义形状资料版本") }
-        if record.id != id || record.revision != current.revision { add(.identityMismatch, "资料ID或修订与目录记录不匹配") }
+        } catch {
+            return SourceState(record: nil, revisionDirectory: nil, sourceSVG: nil,
+                               recordIssues: [issue(.unreadableRecord, "无法读取自定义形状资料：\(error)")],
+                               generationIssues: [], sourceIssues: [])
+        }
+        var recordIssues: [CustomShapeIssue] = []
+        if record.schema != 1 { recordIssues.append(issue(.unsupportedSchema, "不支持的自定义形状资料版本")) }
+        if record.id != id || record.revision != current.revision {
+            recordIssues.append(issue(.identityMismatch, "资料ID或修订与目录记录不匹配"))
+        }
+        var optionsValid = true
+        do { try record.options.validate() }
+        catch {
+            optionsValid = false
+            recordIssues.append(issue(.invalidOptions, "导入参数无效：\(error)"))
+        }
+        var generationIssues: [CustomShapeIssue] = []
+        if optionsValid {
+            do {
+                try record.generation?.validate(options: record.options)
+                if (record.assetSHA256 == nil) != (record.generation == nil) {
+                    throw CustomShapeError.invalidInput("资产与生成信息不成对")
+                }
+            } catch {
+                generationIssues.append(issue(.invalidAsset, "生成资料无效：\(error)"))
+            }
+        }
+
+        let sourceURL = destination.appendingPathComponent("source.svg")
+        var sourceSVG: Data?
+        var sourceIssues: [CustomShapeIssue] = []
         do {
-            try record.options.validate()
-            try record.generation?.validate(options: record.options)
-            if (record.assetSHA256 == nil) != (record.generation == nil) { throw CustomShapeError.invalidInput("资产与生成信息不成对") }
-        } catch { add(.invalidOptions, "导入参数无效：\(error)") }
-        let source = destination.appendingPathComponent("source.svg")
-        do {
-            let bytes = try Data(contentsOf: source)
-            if bytes.isEmpty || CustomShapeDigest.sha256(bytes) != record.sourceSHA256 { add(.changedSource, "原SVG内容已改变或损坏") }
-        } catch { add(.missingSource, "无法读取库内原SVG：\(source.path)") }
+            let bytes = try Data(contentsOf: sourceURL)
+            sourceSVG = bytes
+            if bytes.isEmpty || CustomShapeDigest.sha256(bytes) != record.sourceSHA256 {
+                sourceIssues.append(issue(.changedSource, "原SVG内容已改变或损坏"))
+            }
+        } catch { sourceIssues.append(issue(.missingSource, "无法读取库内原SVG：\(sourceURL.path)")) }
+        return SourceState(record: record, revisionDirectory: destination, sourceSVG: sourceSVG,
+                           recordIssues: recordIssues, generationIssues: generationIssues,
+                           sourceIssues: sourceIssues)
+    }
+
+    private func draftIsReadable(_ state: SourceState) -> Bool {
+        guard state.record != nil else { return false }
+        let blocking: Set<CustomShapeIssueCode> = [.unreadableRecord, .unsupportedSchema, .identityMismatch,
+                                                   .invalidOptions, .missingSource, .changedSource, .missingRecord]
+        return !((state.recordIssues + state.sourceIssues).contains { blocking.contains($0.code) })
+    }
+
+    private func inspectAssetUnlocked(id: CustomShapeID, record: CustomShapeRecord,
+                                      destination: URL) -> [CustomShapeIssue] {
+        var issues: [CustomShapeIssue] = []
+        func add(_ code: CustomShapeIssueCode, _ detail: String) {
+            issues.append(CustomShapeIssue(code: code, detail: detail))
+        }
         if let hash = record.assetSHA256 {
             let assetURL = destination.appendingPathComponent("generated.balloonmesh")
             do {
@@ -121,10 +211,45 @@ final class CustomShapeStore {
                 if CustomShapeDigest.sha256(bytes) != hash { add(.changedAsset, "生成资产内容已改变或损坏") }
                 do {
                     let asset = try BalloonMeshAsset.load(bytes)
-                    if asset.shape != id.rawValue || asset.sourceSHA256 != record.sourceSHA256 || asset.sourceSVG != "source.svg" { add(.assetProvenanceMismatch, "生成资产未绑定自定义ID和真实来源") }
+                    if asset.shape != id.rawValue || asset.sourceSHA256 != record.sourceSHA256 || asset.sourceSVG != "source.svg" {
+                        add(.assetProvenanceMismatch, "生成资产未绑定自定义ID和真实来源")
+                    }
                 } catch { add(.invalidAsset, "生成资产格式无法读取：\(error)") }
             } catch { add(.missingAsset, "无法读取生成资产：\(assetURL.path)") }
         } else { add(.missingAsset, "自定义形状尚未生成资产") }
+        return issues
+    }
+
+    private func inspectDraftUnlocked(id: CustomShapeID) -> CustomShapeDraftInspection {
+        let state = inspectSourceUnlocked(id: id)
+        var issues = state.recordIssues + state.generationIssues + state.sourceIssues
+        if let record = state.record {
+            if let destination = state.revisionDirectory {
+                issues.append(contentsOf: inspectAssetUnlocked(id: id, record: record, destination: destination))
+            }
+            switch record.certification?.state {
+            case .pending: issues.append(CustomShapeIssue(code: .uncertified, detail: "认证尚未完成；草稿来源仍可编辑"))
+            case .failed: issues.append(CustomShapeIssue(code: .certificationFailed, detail: "已有认证未通过；草稿来源仍可编辑"))
+            case .passed: break
+            case nil: issues.append(CustomShapeIssue(code: .uncertified, detail: "草稿尚未认证"))
+            }
+        }
+        return CustomShapeDraftInspection(id: id, record: state.record, issues: issues,
+                                          isReadable: draftIsReadable(state))
+    }
+
+    private func inspectUnlocked(id: CustomShapeID, policy: CustomShapeCertificationPolicy, now: Date) -> CustomShapeInspection {
+        let state = inspectSourceUnlocked(id: id)
+        guard let record = state.record, let destination = state.revisionDirectory else {
+            return CustomShapeInspection(id: id, record: nil, issues: state.recordIssues)
+        }
+        var issues = state.recordIssues
+        issues.append(contentsOf: state.generationIssues.map {
+            CustomShapeIssue(code: .invalidOptions, detail: $0.detail.replacingOccurrences(of: "生成资料无效：", with: "导入参数无效："))
+        })
+        issues.append(contentsOf: state.sourceIssues)
+        issues.append(contentsOf: inspectAssetUnlocked(id: id, record: record, destination: destination))
+        func add(_ code: CustomShapeIssueCode, _ detail: String) { issues.append(CustomShapeIssue(code: code, detail: detail)) }
         guard let report = record.certification else {
             add(.uncertified, "自定义形状尚未认证，不能注册")
             return CustomShapeInspection(id: id, record: record, issues: issues)

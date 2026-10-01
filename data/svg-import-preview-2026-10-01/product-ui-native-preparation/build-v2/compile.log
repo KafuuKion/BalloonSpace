@@ -1,0 +1,24 @@
+~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/product-ui-native-preparation/main.swift:110:16: error: call to main actor-isolated initializer 'init()' in a synchronous nonisolated context [#ActorIsolatedCall]
+ 48 | 
+ 49 | @MainActor
+ 50 | final class FixtureDelegate: NSObject, NSApplicationDelegate {
+    |                                                              `- note: calls to initializer 'init()' from outside of its actor context are implicitly asynchronous
+ 51 |     private var library: CustomShapeDraftLibraryController!
+ 52 | 
+    :
+108 | 
+109 | let application = NSApplication.shared
+110 | let delegate = FixtureDelegate()
+    |                `- error: call to main actor-isolated initializer 'init()' in a synchronous nonisolated context [#ActorIsolatedCall]
+111 | application.delegate = delegate
+112 | application.setActivationPolicy(.regular)
+
+~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/product-ui-native-preparation/main.swift:29:5: warning: result of 'try?' is unused [#no-usage]
+ 27 |     }
+ 28 |     guard let handle = try? FileHandle(forWritingTo: eventURL) else { return }
+ 29 |     try? handle.seekToEnd()
+    |     `- warning: result of 'try?' is unused [#no-usage]
+ 30 |     try? handle.write(contentsOf: bytes)
+ 31 |     try? handle.close()
+
+[#ActorIsolatedCall]: <https://docs.swift.org/compiler/documentation/diagnostics/actor-isolated-call>
