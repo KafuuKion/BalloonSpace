@@ -1,0 +1,107 @@
+{
+  "scope": "source and independent candidate snapshots before real execution",
+  "artifacts": [
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-seed-integration-root-v1/root-reviewed-v2/main.swift",
+      "bytes": 18090,
+      "sha256": "dd9b3150cc607343a0ba711c9e07ca278a9cb3d7ea4892357bd14e6c1116a609",
+      "role": "sourceReadOnly"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeStandardNeckBoundary.swift",
+      "bytes": 16485,
+      "sha256": "81caaa93f38c79426979d8b2b8c6a68de367294be1d8e208d4f466c08610d49e",
+      "role": "sourceReadOnly"
+    },
+    {
+      "path": "Sources/BalloonSpace/FrozenRoundStandardNeckProfile.swift",
+      "bytes": 3772,
+      "sha256": "0be7570294a0ca1bcbb5458aecbe9884be70963392ce06e5ebeef5fdbe527a15",
+      "role": "sourceReadOnly"
+    },
+    {
+      "path": "scripts/ssf_standard/ssf_generator_rn3.py",
+      "bytes": 69281,
+      "sha256": "c17094fbb0f3fce10ce1d1bd614cbc250e6be20ccbe2371be79cd7dce9b1e3b4",
+      "role": "sourceReadOnly"
+    },
+    {
+      "path": "scripts/ssf_standard/recipe.py",
+      "bytes": 1185,
+      "sha256": "e7cf9dfd7e2bf0c02bdcebbc59bc18738d8624cc3a4c89b700a2ad19e79fe66d",
+      "role": "sourceReadOnly"
+    },
+    {
+      "path": "scripts/ssf_standard/seed_api.py",
+      "bytes": 14053,
+      "sha256": "b65d4242296cc84dc6390fcbe8588eaadfa472af431544968d13c379ec283a22",
+      "role": "sourceReadOnly"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/static-reference-port-v1/frozen/references/round-v3/round.balloonmesh",
+      "bytes": 141446,
+      "sha256": "336cf9f75f31e39bd405a6d590fc61d50b1ba56ee1db0fe0185df7539f77a219",
+      "role": "sourceReadOnly"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-seed-integration-root-v1/execution-v4/seeds/rectangleSingleRegion.seed.json",
+      "bytes": 363329,
+      "sha256": "9a899eba05515541832a31a0b09f670102ba23e6938e3cd21e0381b6e6df3ec8",
+      "role": "sourceReadOnly"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/attachment-compatibility-preparation-v1/README.md",
+      "bytes": 5437,
+      "sha256": "4bb4ce97200a1c27d2f5089bc1635a348713824ef618936366ba557e15a9544a",
+      "role": "candidateOrDiagnostic"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/attachment-compatibility-preparation-v1/main.swift",
+      "bytes": 18195,
+      "sha256": "5d5e731cf8f85b053d11de4829df4ba6c33d3fac92c078bf0e1268aa1dd11ad1",
+      "role": "candidateOrDiagnostic"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/attachment-compatibility-preparation-v1/narrow-rectangle-with-hole.svg",
+      "bytes": 167,
+      "sha256": "2c387b96cde7c420243bbd21656bda72f092d41e43ac66b1d509967be7ce6cbd",
+      "role": "candidateOrDiagnostic"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/attachment-compatibility-preparation-v1/narrow-rectangle.svg",
+      "bytes": 119,
+      "sha256": "c1f27c919f79acf98f37511db3ff8b760983714fab0ffb9e84814f286bae35d7",
+      "role": "candidateOrDiagnostic"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/attachment-compatibility-preparation-v1/scripts/diagnose.py",
+      "bytes": 4216,
+      "sha256": "20b5bd183819aeb22f7a87c4a180e26e8a9ef93bff07b15720357808914581d8",
+      "role": "candidateOrDiagnostic"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/attachment-compatibility-preparation-v1/synthetic-focused-diagnostic.json",
+      "bytes": 2919,
+      "sha256": "cf7edaeeeb2311c2902f0826aa510224762acfdd802aaf74d5909a75e94de212",
+      "role": "candidateOrDiagnostic"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/attachment-compatibility-preparation-v1/synthetic-outline-diagnostic.json",
+      "bytes": 69740,
+      "sha256": "125f01ac7fd98c18a51ccd63f3d42e75013414cf0f94f02329b3068c6b793ef1",
+      "role": "candidateOrDiagnostic"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/attachment-compatibility-preparation-v1/synthetic-piecewise-shoulder-diagnostic.json",
+      "bytes": 24572,
+      "sha256": "0b3199b70e265a31d425184f9aae410896d605878b541b8a685cc9df623165ac",
+      "role": "candidateOrDiagnostic"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/attachment-compatibility-preparation-v1/synthetic-positive-resolution-check.json",
+      "bytes": 9914,
+      "sha256": "c7e000562d860f2d7eeef71da7368a0912dddb4bbcb33de774527e12d2006862",
+      "role": "candidateOrDiagnostic"
+    }
+  ]
+}

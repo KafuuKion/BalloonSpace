@@ -25,7 +25,7 @@ OVERLAY_DIRS = (
 )
 SAFE_CODE = {".swift", ".swiftfrag", ".py", ".sh", ".h", ".c", ".m", ".mm", ".cpp", ".metal", ".js", ".ts", ".html", ".css", ".md", ".diff", ".patch"}
 NON_SOURCE_DATA = {".png", ".jpeg", ".jpg", ".webp", ".gif", ".mp4", ".mov", ".gz", ".zip", ".xz", ".tar", ".npz", ".docx", ".bytes", ".bin"}
-BUILD_SUFFIXES = {".o", ".a", ".dylib", ".so", ".pcm", ".swiftmodule", ".swiftdoc", ".swiftsourceinfo", ".metallib", ".air"}
+BUILD_SUFFIXES = {".pyc", ".pyo", ".o", ".a", ".dylib", ".so", ".pcm", ".swiftmodule", ".swiftdoc", ".swiftsourceinfo", ".metallib", ".air"}
 SECRET_SUFFIXES = {".pem", ".key", ".p12", ".pfx", ".jks", ".keystore", ".mobileprovision"}
 SECRET_PATTERNS = (
     ("private_key", re.compile(rb"-----BEGIN (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----")),

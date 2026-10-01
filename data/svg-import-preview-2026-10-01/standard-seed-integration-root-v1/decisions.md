@@ -1,0 +1,13 @@
+# 真实种子集成夹具构建复核
+
+首轮排除BalloonSpace.build/main.swift.o后链接失败，缺少WorldPersistence等类型元数据。Swift整体优化产物的文件名不能用于判断某对象只含App入口。原始失败日志、对象SHA及命令保留。
+
+修正轮只链接既有BalloonCore和BalloonMeshKit对象，并直接编译8份当前纯模型/几何/材料导出生产源码。不链接BalloonSpace App对象、World2或测试对象，Root夹具副本只移除@testable import，逻辑不改。二进制和运行临时输出留.build，原始数据随后逐字节归档data。运行仅真实静态构造和JSON序列化，没有NSApplication、AppDelegate、物理时间步或用户设置/存档访问。
+
+第二轮独立编译缺少CustomShapeDigest调用的PatternImageLibrary.sha256Hex。第三轮加入当前完整PatternImageLibrary.swift生产文件，仅调用其纯SHA方法，不提取或替换计算函数，不调用图像库文件、纹理或导入方法。该文件导入AppKit，但不启动NSApplication或用户App。全部9份生产源码摘要与实际链接对象留档。
+
+第3轮失败来自独立编译遗漏CustomShapeStore类型依赖，未运行静态初始化或SSF。第4轮加入真实Store源码，仅满足类型解析；夹具不实例化Store或访问用户目录。所有原始失败日志保留，不修改生产源码。
+
+真实种子第1轮Python接收结构检查后，三例均由历史计算内核以neck_order拒绝。真实轴向与冻结参考一致，不是方向错误：20mm工程腰部过渡对宽矩形不足，uJ=21.3395mm且ramp_top=-23.1858mm。不改变冻结内核/参数/门。独立夹具v2明确把工程过渡高度改200mm，保留原20mm失败，重新从真实Builder和材料初始化构造输入。此值用于集成正例，不作为产品默认，所有原点坐标保持真实来源。
+
+最后真实正例使用明确窄长SVG和80mm工程过渡，原宽形失败保持不改。第6轮3个真实输入、第7轮新增2个真实自动分区输入均完成Swift读取→边界→区域/网格→真实静态材料→种子→原SSF内核。最终5路独立Python、每进程BLAS1线程，5份资产与直接原内核逐字节一致，历史sidecar数值相等，来源/材料绑定完整，5份Swift schema读回均通过。自动分区参数逐项保存于第7轮fixture-manifest。此成功仅GeneratedUncertified，不证明输出三态几何、局部物理、任意SVG或正式发布。

@@ -1,0 +1,17 @@
+F
+======================================================================
+FAIL: test_mvc_and_triangle_indices_are_checked (__main__.StandardSeedAPITests.test_mvc_and_triangle_indices_are_checked)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/standard-seed-api-tests-preparation-v1/tests/test_seed_api.py", line 279, in test_mvc_and_triangle_indices_are_checked
+    self.assert_rejected(seed=changed, code="input_contract", message="triangle cardinality")
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/standard-seed-api-tests-preparation-v1/tests/test_seed_api.py", line 162, in assert_rejected
+    self.assertIn(message, str(caught.exception))
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'triangle cardinality' not found in 'input_contract: triangle'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.024s
+
+FAILED (failures=1)

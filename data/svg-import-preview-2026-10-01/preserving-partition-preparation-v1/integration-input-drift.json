@@ -1,0 +1,13 @@
+{
+  "reference": "integration-release-v15b-standard-seed/inputs-after.json",
+  "referenceFileCount": 348,
+  "oldChanged": [
+    "Sources/BalloonSpace/CustomShapeStandardMeshBuilder.swift"
+  ],
+  "newPaths": [
+    "Sources/BalloonMeshKit/PreservingPartitioner.swift",
+    "Sources/BalloonSpace/CustomShapeAutomaticRegionPreparation.swift",
+    "Tests/BalloonSpaceTests/CustomShapeAutomaticRegionPreparationTests.swift"
+  ],
+  "allOtherInputHashesEqual": true
+}

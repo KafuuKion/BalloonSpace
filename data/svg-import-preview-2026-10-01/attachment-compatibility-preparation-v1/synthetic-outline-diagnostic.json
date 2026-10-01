@@ -1,0 +1,2514 @@
+{
+  "scope": "synthetic outline geometry only; no real SVG export or SSF asset evidence",
+  "rows": [
+    {
+      "W": 0.05,
+      "H": 0.02,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.05,
+      "H": 0.04,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.05,
+      "H": 0.06,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.05,
+      "H": 0.08,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.05,
+      "H": 0.1,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.05,
+      "H": 0.12,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.05,
+      "H": 0.15,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.05,
+      "H": 0.18,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.05,
+      "H": 0.2,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.05,
+      "H": 0.25,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.05,
+      "H": 0.3,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.05,
+      "H": 0.4,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.05,
+      "H": 0.5,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.05,
+      "H": 0.7,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.05,
+      "H": 1.0,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.052,
+      "H": 0.02,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.052,
+      "H": 0.04,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.052,
+      "H": 0.06,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.052,
+      "H": 0.08,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.052,
+      "H": 0.1,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.052,
+      "H": 0.12,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.052,
+      "H": 0.15,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.052,
+      "H": 0.18,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.052,
+      "H": 0.2,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.052,
+      "H": 0.25,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.052,
+      "H": 0.3,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.052,
+      "H": 0.4,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.052,
+      "H": 0.5,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.052,
+      "H": 0.7,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.052,
+      "H": 1.0,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.055,
+      "H": 0.02,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.055,
+      "H": 0.04,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.055,
+      "H": 0.06,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.055,
+      "H": 0.08,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.055,
+      "H": 0.1,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.055,
+      "H": 0.12,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.055,
+      "H": 0.15,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.055,
+      "H": 0.18,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.055,
+      "H": 0.2,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.055,
+      "H": 0.25,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.055,
+      "H": 0.3,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.055,
+      "H": 0.4,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.055,
+      "H": 0.5,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.055,
+      "H": 0.7,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.055,
+      "H": 1.0,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "level_not_found: {'target_mm': 48.06750000000004}",
+      "bands": []
+    },
+    {
+      "W": 0.06,
+      "H": 0.02,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': 12.479337619869156, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.06,
+      "H": 0.04,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': -1.3610848252004482, 'ramp_top_mm': -23.185779585791952}",
+      "bands": []
+    },
+    {
+      "W": 0.06,
+      "H": 0.06,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': -15.201507270270024, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.06,
+      "H": 0.08,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": true,
+      "uB": -0.08265567971533969,
+      "uJ": -0.029041929715339636,
+      "rampTop": -0.023185779585791946,
+      "bands": [
+        {
+          "thetaB_deg": 40.1392504528729,
+          "XJ": 0.03693966044118679,
+          "XB": 0.06380458979926924,
+          "L": 0.06835601160357158,
+          "Sigma": 0.10404929115856545,
+          "lower": 0.0906856420607383,
+          "upper": 0.3869737718015824,
+          "J": 0.04510355885507801
+        },
+        {
+          "thetaB_deg": 40.16496903866559,
+          "XJ": 0.036734797552368886,
+          "XB": 0.06373447827343734,
+          "L": 0.0683595048859809,
+          "Sigma": 0.10451058378402954,
+          "lower": 0.09069027648206801,
+          "upper": 0.3869935478042805,
+          "J": 0.04664243914787143
+        }
+      ]
+    },
+    {
+      "W": 0.06,
+      "H": 0.1,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 65.50562115066192, 'wJ_mm': 10.732597005114355, 'wB_mm': 48.09202192935459, 'thB_deg': 34.00601073169609}",
+      "bands": [
+        {
+          "thetaB_deg": 34.00601073169609,
+          "XJ": 0.05391203460576499,
+          "XB": 0.06380208242627709,
+          "L": 0.06550562115066193,
+          "Sigma": 0.04461289094677261,
+          "lower": 0.08690412405987817,
+          "upper": 0.370837278188312,
+          "J": -0.14894785092259996
+        }
+      ]
+    },
+    {
+      "W": 0.06,
+      "H": 0.12,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 62.90838400530138, 'wJ_mm': 15.2463595092027, 'wB_mm': 48.090761751727435, 'thB_deg': 29.346947991887372}",
+      "bands": [
+        {
+          "thetaB_deg": 29.346947991887372,
+          "XJ": 0.07658558884493513,
+          "XB": 0.06380041059062506,
+          "L": 0.06290838400530138,
+          "Sigma": -0.06625246845219197,
+          "lower": 0.08345845611369984,
+          "upper": 0.3561339239283799,
+          "J": -0.5490443484547011
+        }
+      ]
+    },
+    {
+      "W": 0.06,
+      "H": 0.15,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 60.0574715708357, 'wJ_mm': 21.044270318892785, 'wB_mm': 48.089501421108615, 'thB_deg': 24.21958347831819}",
+      "bands": [
+        {
+          "thetaB_deg": 24.21958347831819,
+          "XJ": 0.10570968323366507,
+          "XB": 0.0637987385520041,
+          "L": 0.0600574715708357,
+          "Sigma": -0.26105181363513263,
+          "lower": 0.07967624561730871,
+          "upper": 0.3399944752981796,
+          "J": -1.3088905055560127
+        }
+      ]
+    },
+    {
+      "W": 0.06,
+      "H": 0.18,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 58.22177001112719, 'wJ_mm': 25.404368233905842, 'wB_mm': 48.088661115686975, 'thB_deg': 20.54963695783263}",
+      "bands": [
+        {
+          "thetaB_deg": 20.54963695783263,
+          "XJ": 0.12761134874544147,
+          "XB": 0.06379762374681139,
+          "L": 0.05822177001112719,
+          "Sigma": -0.46621848504865565,
+          "lower": 0.07724088154809541,
+          "upper": 0.32960228974203265,
+          "J": -2.153496330861761
+        }
+      ]
+    },
+    {
+      "W": 0.06,
+      "H": 0.2,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 57.37246168244204, 'wJ_mm': 27.68082888444729, 'wB_mm': 48.08824093747032, 'thB_deg': 18.643984208513615}",
+      "bands": [
+        {
+          "thetaB_deg": 18.643984208513615,
+          "XJ": 0.13904647719684698,
+          "XB": 0.06379706631037729,
+          "L": 0.05737246168244203,
+          "Sigma": -0.6046389831540567,
+          "lower": 0.07611413249870644,
+          "upper": 0.32479422619848003,
+          "J": -2.7374652531481773
+        }
+      ]
+    },
+    {
+      "W": 0.06,
+      "H": 0.25,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 56.016235736132536, 'wJ_mm': 31.87455387564707, 'wB_mm': 48.08748457382636, 'thB_deg': 15.105486756414818}",
+      "bands": [
+        {
+          "thetaB_deg": 15.105486756414818,
+          "XJ": 0.16011241741102678,
+          "XB": 0.06379606286794298,
+          "L": 0.056016235736132534,
+          "Sigma": -0.9518807085443153,
+          "lower": 0.07431487274326917,
+          "upper": 0.31711642497007814,
+          "J": -4.226478669003653
+        }
+      ]
+    },
+    {
+      "W": 0.06,
+      "H": 0.3,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 55.26325493195139, 'wJ_mm': 34.69928494387846, 'wB_mm': 48.08698030078461, 'thB_deg': 12.677202201979524}",
+      "bands": [
+        {
+          "thetaB_deg": 12.677202201979524,
+          "XJ": 0.17430162054889747,
+          "XB": 0.0637953938657076,
+          "L": 0.05526325493195139,
+          "Sigma": -1.29874956390416,
+          "lower": 0.07331591820972219,
+          "upper": 0.31285368618452647,
+          "J": -5.72797139137659
+        }
+      ]
+    },
+    {
+      "W": 0.06,
+      "H": 0.4,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 54.517147490655205, 'wJ_mm': 38.21145195767271, 'wB_mm': 48.08634992504029, 'thB_deg': 9.576270886305139}",
+      "bands": [
+        {
+          "thetaB_deg": 9.576270886305139,
+          "XJ": 0.1919439553443503,
+          "XB": 0.06379455756722012,
+          "L": 0.054517147490655206,
+          "Sigma": -1.9897930211445718,
+          "lower": 0.07232608233760258,
+          "upper": 0.30862985855101766,
+          "J": -8.726560093647404
+        }
+      ]
+    },
+    {
+      "W": 0.06,
+      "H": 0.5,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 54.17859025976338, 'wJ_mm': 40.28861784052762, 'wB_mm': 48.08597168122321, 'thB_deg': 7.6868471442272215}",
+      "bands": [
+        {
+          "thetaB_deg": 7.6868471442272215,
+          "XJ": 0.20237798532842824,
+          "XB": 0.06379405576375613,
+          "L": 0.05417859025976338,
+          "Sigma": -2.678176769562195,
+          "lower": 0.07187692974461943,
+          "upper": 0.30671323460623995,
+          "J": -11.710513418814477
+        }
+      ]
+    },
+    {
+      "W": 0.06,
+      "H": 0.7,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 53.892496463442335, 'wJ_mm': 42.61394176693105, 'wB_mm': 48.0855393857031, 'thB_deg': 5.506881061624063}",
+      "bands": [
+        {
+          "thetaB_deg": 5.506881061624063,
+          "XJ": 0.21405856402994256,
+          "XB": 0.06379348225169945,
+          "L": 0.05389249646344234,
+          "Sigma": -4.050072002015367,
+          "lower": 0.07149737864150019,
+          "upper": 0.3050936141390095,
+          "J": -17.643988876271134
+        }
+      ]
+    },
+    {
+      "W": 0.06,
+      "H": 1.0,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 53.74643873449189, 'wJ_mm': 44.31205829584398, 'wB_mm': 48.08521515225196, 'thB_deg': 3.860936428904154}",
+      "bands": [
+        {
+          "thetaB_deg": 3.860936428904154,
+          "XJ": 0.22258855141582412,
+          "XB": 0.06379305210198762,
+          "L": 0.05374643873449189,
+          "Sigma": -6.1018378967197515,
+          "lower": 0.07130360872109259,
+          "upper": 0.30426675913464624,
+          "J": -26.498360339316974
+        }
+      ]
+    },
+    {
+      "W": 0.07,
+      "H": 0.02,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': 14.285085760023755, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.07,
+      "H": 0.04,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': 2.2504137214001614, 'ramp_top_mm': -23.185779585791952}",
+      "bands": []
+    },
+    {
+      "W": 0.07,
+      "H": 0.06,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': -9.784258317223426, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.07,
+      "H": 0.08,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': -21.818930355847026, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.07,
+      "H": 0.1,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 67.58576848065628, 'wJ_mm': 8.051341757487833, 'wB_mm': 48.09746184920028, 'thB_deg': 41.88098264367784}",
+      "bands": [
+        {
+          "thetaB_deg": 41.88098264367784,
+          "XJ": 0.04044353992288,
+          "XB": 0.06380929938660572,
+          "L": 0.06758576848065628,
+          "Sigma": 0.08709888532680662,
+          "lower": 0.08966378618433735,
+          "upper": 0.38261330840580426,
+          "J": -0.00875543622014065
+        }
+      ]
+    },
+    {
+      "W": 0.07,
+      "H": 0.12,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 65.1909106887168, 'wJ_mm': 11.340319294308964, 'wB_mm': 48.095295293429004, 'thB_deg': 36.769051417929674}",
+      "bands": [
+        {
+          "thetaB_deg": 36.769051417929674,
+          "XJ": 0.05696474822858544,
+          "XB": 0.0638064250892825,
+          "L": 0.0651909106887168,
+          "Sigma": 0.028707288046584675,
+          "lower": 0.0864866081803643,
+          "upper": 0.3690556544272504,
+          "J": -0.2044785899277046
+        }
+      ]
+    },
+    {
+      "W": 0.07,
+      "H": 0.15,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 62.17105643162032, 'wJ_mm': 16.691651500944474, 'wB_mm': 48.09312847462743, 'thB_deg': 30.87263107575325}",
+      "bands": [
+        {
+          "thetaB_deg": 30.87263107575325,
+          "XJ": 0.08384558675942753,
+          "XB": 0.06380355044300573,
+          "L": 0.062171056431620325,
+          "Sigma": -0.09899104575954765,
+          "lower": 0.08248026819928297,
+          "upper": 0.3519598004599802,
+          "J": -0.6734140898807611
+        }
+      ]
+    },
+    {
+      "W": 0.07,
+      "H": 0.18,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 60.014532461195735, 'wJ_mm': 21.143725435895497, 'wB_mm': 48.09168378260809, 'thB_deg': 26.48337550392953}",
+      "bands": [
+        {
+          "thetaB_deg": 26.48337550392953,
+          "XJ": 0.10620926667158002,
+          "XB": 0.06380163381826007,
+          "L": 0.06001453246119574,
+          "Sigma": -0.24237922515237983,
+          "lower": 0.07961927973185302,
+          "upper": 0.3397513904717631,
+          "J": -1.2378268256400653
+        }
+      ]
+    },
+    {
+      "W": 0.07,
+      "H": 0.2,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 58.95739333405871, 'wJ_mm': 23.573822168895607, 'wB_mm': 48.09096139274762, 'thB_deg': 24.15177500661146}",
+      "bands": [
+        {
+          "thetaB_deg": 24.15177500661146,
+          "XJ": 0.11841614065580099,
+          "XB": 0.06380067544771185,
+          "L": 0.05895739333405871,
+          "Sigma": -0.34110716870381896,
+          "lower": 0.07821680848985123,
+          "upper": 0.3337667651878931,
+          "J": -1.6408689033320554
+        }
+      ]
+    },
+    {
+      "W": 0.07,
+      "H": 0.25,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 57.17721772775194, 'wJ_mm': 28.221884346907434, 'wB_mm': 48.089661017322236, 'thB_deg': 19.734853432066803}",
+      "bands": [
+        {
+          "thetaB_deg": 19.734853432066803,
+          "XJ": 0.14176430968435114,
+          "XB": 0.06379895028298084,
+          "L": 0.05717721772775194,
+          "Sigma": -0.5925578577727388,
+          "lower": 0.07585510885215091,
+          "upper": 0.3236889204938983,
+          "J": -2.697020887493368
+        }
+      ]
+    },
+    {
+      "W": 0.07,
+      "H": 0.3,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 56.13305136258575, 'wJ_mm': 31.461877200821853, 'wB_mm': 48.08879404774165, 'thB_deg': 16.644341540734374}",
+      "bands": [
+        {
+          "thetaB_deg": 16.644341540734374,
+          "XJ": 0.15803945788747742,
+          "XB": 0.06379780010333726,
+          "L": 0.056133051362585756,
+          "Sigma": -0.8464728233938158,
+          "lower": 0.07446984814103044,
+          "upper": 0.31777773598740505,
+          "J": -3.7850917193294307
+        }
+      ]
+    },
+    {
+      "W": 0.07,
+      "H": 0.4,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 55.046659021144244, 'wJ_mm': 35.61059376679188, 'wB_mm': 48.087710276551384, 'thB_deg': 12.638039664599706}",
+      "bands": [
+        {
+          "thetaB_deg": 12.638039664599706,
+          "XJ": 0.17887931155639875,
+          "XB": 0.06379636230022485,
+          "L": 0.055046659021144244,
+          "Sigma": -1.3566905110051009,
+          "lower": 0.07302856763471804,
+          "upper": 0.31162750381086873,
+          "J": -5.992143559199688
+        }
+      ]
+    },
+    {
+      "W": 0.07,
+      "H": 0.5,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 54.530930516340014, 'wJ_mm': 38.128500781939216, 'wB_mm': 48.08705998225385, 'thB_deg': 10.169684018419465}",
+      "bands": [
+        {
+          "thetaB_deg": 10.169684018419465,
+          "XJ": 0.19152727458622607,
+          "XB": 0.06379549957645678,
+          "L": 0.05453093051634001,
+          "Sigma": -1.8682185606793653,
+          "lower": 0.07234436781834443,
+          "upper": 0.30870788635443924,
+          "J": -8.210078020992771
+        }
+      ]
+    },
+    {
+      "W": 0.07,
+      "H": 0.7,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 54.07902700058806, 'wJ_mm': 41.008168936040335, 'wB_mm': 48.08631675976378, 'thB_deg': 7.301683292129657}",
+      "bands": [
+        {
+          "thetaB_deg": 7.301683292129657,
+          "XJ": 0.20599243796681688,
+          "XB": 0.06379451356795329,
+          "L": 0.054079027000588066,
+          "Sigma": -2.8924893083356022,
+          "lower": 0.07174484248744685,
+          "upper": 0.3061495918624331,
+          "J": -12.645793904461595
+        }
+      ]
+    },
+    {
+      "W": 0.07,
+      "H": 1.0,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 53.839724805307696, 'wJ_mm': 43.158335362170206, 'wB_mm': 48.085759322590114, 'thB_deg': 5.125393550956579}",
+      "bands": [
+        {
+          "thetaB_deg": 5.125393550956579,
+          "XJ": 0.21679316464260923,
+          "XB": 0.06379377403463622,
+          "L": 0.053839724805307694,
+          "Sigma": -4.430181202630548,
+          "lower": 0.07142736824170821,
+          "upper": 0.3047948657610172,
+          "J": -19.289783790477465
+        }
+      ]
+    },
+    {
+      "W": 0.08,
+      "H": 0.02,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': 15.50351248147775, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.08,
+      "H": 0.04,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': 4.6872683503834045, 'ramp_top_mm': -23.185779585791952}",
+      "bands": []
+    },
+    {
+      "W": 0.08,
+      "H": 0.06,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': -6.128975780710928, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.08,
+      "H": 0.08,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': -16.945219911805275, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.08,
+      "H": 0.1,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 68.95785680114058, 'wJ_mm': 7.285077499350732, 'wB_mm': 48.10257213931513, 'thB_deg': 47.28646849352374}",
+      "bands": [
+        {
+          "thetaB_deg": 47.28646849352374,
+          "XJ": 0.03659443749388145,
+          "XB": 0.06381607903815807,
+          "L": 0.06895785680114058,
+          "Sigma": 0.09115958923400777,
+          "lower": 0.09148409002284652,
+          "upper": 0.3903809089454906,
+          "J": -0.0010856615671200175
+        }
+      ]
+    },
+    {
+      "W": 0.08,
+      "H": 0.12,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 66.79006416565134, 'wJ_mm': 9.097064541976353, 'wB_mm': 48.09955412701482, 'thB_deg': 42.07261868143506}",
+      "bands": [
+        {
+          "thetaB_deg": 42.07261868143506,
+          "XJ": 0.0456964198100608,
+          "XB": 0.06381207514183967,
+          "L": 0.06679006416565135,
+          "Sigma": 0.0672527277142673,
+          "lower": 0.08860815179309747,
+          "upper": 0.3781087053315054,
+          "J": -0.07376643608385001
+        }
+      ]
+    },
+    {
+      "W": 0.08,
+      "H": 0.15,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 63.811612680298296, 'wJ_mm': 13.723054574517976, 'wB_mm': 48.09653574831325, 'thB_deg': 35.83701026995753}",
+      "bands": [
+        {
+          "thetaB_deg": 35.83701026995753,
+          "XJ": 0.06893371592780975,
+          "XB": 0.06380807075942892,
+          "L": 0.0638116126802983,
+          "Sigma": -0.022022432701849066,
+          "lower": 0.08465673948919575,
+          "upper": 0.361247238748296,
+          "J": -0.3856935522977292
+        }
+      ]
+    },
+    {
+      "W": 0.08,
+      "H": 0.18,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 61.48371671555756, 'wJ_mm': 18.083147897131752, 'wB_mm': 48.09452329225634, 'thB_deg': 31.042136133725467}",
+      "bands": [
+        {
+          "thetaB_deg": 31.042136133725467,
+          "XJ": 0.09083535837102326,
+          "XB": 0.06380540090106009,
+          "L": 0.061483716715557565,
+          "Sigma": -0.13281743965478487,
+          "lower": 0.08156839750930639,
+          "upper": 0.3480686658517121,
+          "J": -0.8044488603990574
+        }
+      ]
+    },
+    {
+      "W": 0.08,
+      "H": 0.2,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 60.28843522252013, 'wJ_mm': 20.568154636381816, 'wB_mm': 48.093517003143695, 'thB_deg': 28.4438181730708}",
+      "bands": [
+        {
+          "thetaB_deg": 28.4438181730708,
+          "XJ": 0.10331805657148377,
+          "XB": 0.06380406589083731,
+          "L": 0.06028843522252013,
+          "Sigma": -0.210939126160941,
+          "lower": 0.07998265739521004,
+          "upper": 0.3413019956368402,
+          "J": -1.113280729676228
+        }
+      ]
+    },
+    {
+      "W": 0.08,
+      "H": 0.25,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 58.19622444470708, 'wJ_mm': 25.46952125306313, 'wB_mm': 48.09170558010956, 'thB_deg': 23.43022914129474}",
+      "bands": [
+        {
+          "thetaB_deg": 23.43022914129474,
+          "XJ": 0.12793862571501408,
+          "XB": 0.0638016627362787,
+          "L": 0.058196224444707075,
+          "Sigma": -0.41249622974367833,
+          "lower": 0.07720699109664474,
+          "upper": 0.3294576724076023,
+          "J": -1.941335572595144
+        }
+      ]
+    },
+    {
+      "W": 0.08,
+      "H": 0.3,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 56.91725781022416, 'wJ_mm': 28.986302992438297, 'wB_mm': 48.090497891439405, 'thB_deg': 19.857004135704635}",
+      "bands": [
+        {
+          "thetaB_deg": 19.857004135704635,
+          "XJ": 0.14560414122293527,
+          "XB": 0.06380006053597628,
+          "L": 0.05691725781022416,
+          "Sigma": -0.6179959023389343,
+          "lower": 0.07551022869489739,
+          "upper": 0.32221724788686606,
+          "J": -2.811051478410502
+        }
+      ]
+    },
+    {
+      "W": 0.08,
+      "H": 0.4,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 55.538450590345306, 'wJ_mm': 33.595356225481204, 'wB_mm': 48.08898819811587, 'thB_deg': 15.155920623710784}",
+      "bands": [
+        {
+          "thetaB_deg": 15.155920623710784,
+          "XJ": 0.16875636032528427,
+          "XB": 0.06379805767616706,
+          "L": 0.055538450590345304,
+          "Sigma": -1.0338821533920155,
+          "lower": 0.07368101111652478,
+          "upper": 0.31441161063643447,
+          "J": -4.600840801781574
+        }
+      ]
+    },
+    {
+      "W": 0.08,
+      "H": 0.5,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 54.86418023901965, 'wJ_mm': 36.44156512657359, 'wB_mm': 48.088082338126114, 'thB_deg': 12.226858114194652}",
+      "bands": [
+        {
+          "thetaB_deg": 12.226858114194652,
+          "XJ": 0.1830534510199045,
+          "XB": 0.06379685590191399,
+          "L": 0.05486418023901965,
+          "Sigma": -1.4527386461510945,
+          "lower": 0.07278647911709941,
+          "upper": 0.31059446368848653,
+          "J": -6.414944931381181
+        }
+      ]
+    },
+    {
+      "W": 0.08,
+      "H": 0.7,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 54.25842104247655, 'wJ_mm': 39.747877147428376, 'wB_mm': 48.0870470291594, 'thB_deg': 8.798858437755927}",
+      "bands": [
+        {
+          "thetaB_deg": 8.798858437755927,
+          "XJ": 0.19966173399194184,
+          "XB": 0.06379548239201814,
+          "L": 0.05425842104247655,
+          "Sigma": -2.295049567418621,
+          "lower": 0.0719828385830189,
+          "upper": 0.30716516880145817,
+          "J": -10.064669415440866
+        }
+      ]
+    },
+    {
+      "W": 0.08,
+      "H": 1.0,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 53.93074337739792, 'wJ_mm': 42.24754470406822, 'wB_mm': 48.08627051914793, 'thB_deg': 6.184051611173921}",
+      "bands": [
+        {
+          "thetaB_deg": 6.184051611173921,
+          "XJ": 0.21221807648316346,
+          "XB": 0.0637944522220696,
+          "L": 0.053930743377397915,
+          "Sigma": -3.56320285611739,
+          "lower": 0.07154811954734791,
+          "upper": 0.3053101357324429,
+          "J": -15.54893748343917
+        }
+      ]
+    },
+    {
+      "W": 0.1,
+      "H": 0.02,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': 17.120609149921396, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.1,
+      "H": 0.04,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': 7.921462916719989, 'ramp_top_mm': -23.185779585791952}",
+      "bands": []
+    },
+    {
+      "W": 0.1,
+      "H": 0.06,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': -1.2776833164814052, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.1,
+      "H": 0.08,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': -10.476829549682813, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.1,
+      "H": 0.1,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': -19.67597578288421, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.1,
+      "H": 0.12,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 68.91410913147541, 'wJ_mm': 7.328756924880193, 'wB_mm': 48.10709548042167, 'thB_deg': 49.01229388971645}",
+      "bands": [
+        {
+          "thetaB_deg": 49.01229388971645,
+          "XJ": 0.036813848201241665,
+          "XB": 0.06382208000402609,
+          "L": 0.06891410913147542,
+          "Sigma": 0.08768988977242692,
+          "lower": 0.0914260514477574,
+          "upper": 0.39013324673787025,
+          "J": -0.012507772608898212
+        }
+      ]
+    },
+    {
+      "W": 0.1,
+      "H": 0.15,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 66.21334538114307, 'wJ_mm': 10.011763632876354, 'wB_mm': 48.1025691972614, 'thB_deg': 42.63730591419718}",
+      "bands": [
+        {
+          "thetaB_deg": 42.63730591419718,
+          "XJ": 0.05029114082855833,
+          "XB": 0.06381607513503347,
+          "L": 0.06621334538114307,
+          "Sigma": 0.04961499267112666,
+          "lower": 0.08784303820564981,
+          "upper": 0.3748438126311488,
+          "J": -0.133198405513176
+        }
+      ]
+    },
+    {
+      "W": 0.1,
+      "H": 0.18,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 63.813807453153956, 'wJ_mm': 13.811520666712578, 'wB_mm': 48.09955136985743, 'thB_deg': 37.499831829785144}",
+      "bands": [
+        {
+          "thetaB_deg": 37.499831829785144,
+          "XJ": 0.06937809924170475,
+          "XB": 0.06381207148401086,
+          "L": 0.06381380745315396,
+          "Sigma": -0.022936169443232096,
+          "lower": 0.08465965122118427,
+          "upper": 0.3612596636910374,
+          "J": -0.3889942726453901
+        }
+      ]
+    },
+    {
+      "W": 0.1,
+      "H": 0.2,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 62.473716200007786, 'wJ_mm': 16.226389307494117, 'wB_mm': 48.09804236455518, 'thB_deg': 34.629116167219976}",
+      "bands": [
+        {
+          "thetaB_deg": 34.629116167219976,
+          "XJ": 0.08150847939742586,
+          "XB": 0.06381006953697654,
+          "L": 0.06247371620000779,
+          "Sigma": -0.07849748882637225,
+          "lower": 0.08288179682534368,
+          "upper": 0.35367320341310643,
+          "J": -0.5959542353476174
+        }
+      ]
+    },
+    {
+      "W": 0.1,
+      "H": 0.25,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 59.96487619230084, 'wJ_mm': 21.311709318667504, 'wB_mm': 48.095326001107736, 'thB_deg': 28.920798599025435}",
+      "bands": [
+        {
+          "thetaB_deg": 28.920798599025435,
+          "XJ": 0.10705308414622289,
+          "XB": 0.06380646582813627,
+          "L": 0.05996487619230084,
+          "Sigma": -0.22723965932241477,
+          "lower": 0.07955340241511913,
+          "upper": 0.3394702787857963,
+          "J": -1.1803506798843062
+        }
+      ]
+    },
+    {
+      "W": 0.1,
+      "H": 0.3,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 58.32490366400999, 'wJ_mm': 25.162965011450137, 'wB_mm': 48.09351498220286, 'thB_deg': 24.72279262434079}",
+      "bands": [
+        {
+          "thetaB_deg": 24.72279262434079,
+          "XJ": 0.12639873087888284,
+          "XB": 0.06380406320972248,
+          "L": 0.05832490366400999,
+          "Sigma": -0.3822246277854563,
+          "lower": 0.0773777055275866,
+          "upper": 0.33018614502731747,
+          "J": -1.8179865127229355
+        }
+      ]
+    },
+    {
+      "W": 0.1,
+      "H": 0.4,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 56.45536654680612, 'wJ_mm': 30.41616492811289, 'wB_mm': 48.09125108487816, 'thB_deg': 19.051507233119438}",
+      "bands": [
+        {
+          "thetaB_deg": 19.051507233119438,
+          "XJ": 0.15278663080311994,
+          "XB": 0.06380105977260504,
+          "L": 0.05645536654680612,
+          "Sigma": -0.7000304297476551,
+          "lower": 0.07489745295209613,
+          "upper": 0.3196024112371845,
+          "J": -3.1667845561058785
+        }
+      ]
+    },
+    {
+      "W": 0.1,
+      "H": 0.5,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 55.49821629576609, 'wJ_mm': 33.75456494294456, 'wB_mm': 48.089892680508584, 'thB_deg': 15.443975519014117}",
+      "bands": [
+        {
+          "thetaB_deg": 15.443975519014117,
+          "XJ": 0.16955609834594546,
+          "XB": 0.06379925762280807,
+          "L": 0.055498216295766095,
+          "Sigma": -1.0225809036948723,
+          "lower": 0.0736276336190497,
+          "upper": 0.3141838381792088,
+          "J": -4.556974696696209
+        }
+      ]
+    },
+    {
+      "W": 0.1,
+      "H": 0.7,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 54.608463342234, 'wJ_mm': 37.713892198962384, 'wB_mm': 48.08834015777866, 'thB_deg': 11.163374507057219}",
+      "bands": [
+        {
+          "thetaB_deg": 11.163374507057219,
+          "XJ": 0.18944461069205,
+          "XB": 0.06379719794265303,
+          "L": 0.054608463342234,
+          "Sigma": -1.6751851687970265,
+          "lower": 0.07244722803403045,
+          "upper": 0.30914681146681466,
+          "J": -7.3833353294740105
+        }
+      ]
+    },
+    {
+      "W": 0.1,
+      "H": 1.0,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 54.11071881124492, 'wJ_mm': 40.77066819749141, 'wB_mm': 48.08717572331362, 'thB_deg': 7.865115114444136}",
+      "bands": [
+        {
+          "thetaB_deg": 7.865115114444136,
+          "XJ": 0.20479942307681004,
+          "XB": 0.06379565312626274,
+          "L": 0.05411071881124492,
+          "Sigma": -2.6633936897694737,
+          "lower": 0.0717868869562516,
+          "upper": 0.3063290040197168,
+          "J": -11.661788556234479
+        }
+      ]
+    },
+    {
+      "W": 0.12,
+      "H": 0.02,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': 18.181526028686243, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.12,
+      "H": 0.04,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': 10.043297366006557, 'ramp_top_mm': -23.185779585791952}",
+      "bands": []
+    },
+    {
+      "W": 0.12,
+      "H": 0.06,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': 1.9050687033268856, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.12,
+      "H": 0.08,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': -6.233159959352787, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.12,
+      "H": 0.1,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': -14.371388622032459, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.12,
+      "H": 0.12,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': -22.509617284712146, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.12,
+      "H": 0.15,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 67.87511018964986, 'wJ_mm': 8.076761263253166, 'wB_mm': 48.10798887736141, 'thB_deg': 47.4457074678802}",
+      "bands": [
+        {
+          "thetaB_deg": 47.4457074678802,
+          "XJ": 0.040571227310548526,
+          "XB": 0.06382326524396614,
+          "L": 0.06787511018964985,
+          "Sigma": 0.07763947438078604,
+          "lower": 0.09004764618493549,
+          "upper": 0.3842513158003566,
+          "J": -0.04217544879834177
+        }
+      ]
+    },
+    {
+      "W": 0.12,
+      "H": 0.18,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 65.57455588624174, 'wJ_mm': 11.027468040509858, 'wB_mm': 48.10406795271908, 'thB_deg': 42.23103667658416}",
+      "bands": [
+        {
+          "thetaB_deg": 42.23103667658416,
+          "XJ": 0.05539323225596138,
+          "XB": 0.06381806348394066,
+          "L": 0.06557455588624174,
+          "Sigma": 0.031171359964654505,
+          "lower": 0.08699557747574739,
+          "upper": 0.37122752820450916,
+          "J": -0.19640373774996564
+        }
+      ]
+    },
+    {
+      "W": 0.12,
+      "H": 0.2,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 64.2020409100927, 'wJ_mm': 13.211786205262271, 'wB_mm': 48.1021073713859, 'thB_deg': 39.247980380548846}",
+      "bands": [
+        {
+          "thetaB_deg": 39.247980380548846,
+          "XJ": 0.06636551011490055,
+          "XB": 0.06381546244603864,
+          "L": 0.06420204091009271,
+          "Sigma": -0.010079741990192579,
+          "lower": 0.08517470760738968,
+          "upper": 0.36345751230225315,
+          "J": -0.3422936954442032
+        }
+      ]
+    },
+    {
+      "W": 0.12,
+      "H": 0.25,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 61.46363135951764, 'wJ_mm': 18.21476000575001, 'wB_mm': 48.09857812502656, 'thB_deg': 33.16879936528376}",
+      "bands": [
+        {
+          "thetaB_deg": 33.16879936528376,
+          "XJ": 0.0914964729690077,
+          "XB": 0.06381078031253525,
+          "L": 0.06146363135951764,
+          "Sigma": -0.12782814508441342,
+          "lower": 0.08154175093696009,
+          "upper": 0.347954959598196,
+          "J": -0.78588406736095
+        }
+      ]
+    },
+    {
+      "W": 0.12,
+      "H": 0.3,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 59.566639834190575, 'wJ_mm': 22.22356092850844, 'wB_mm': 48.09622515128047, 'thB_deg': 28.57639619377125}",
+      "bands": [
+        {
+          "thetaB_deg": 28.57639619377125,
+          "XJ": 0.11163350168371555,
+          "XB": 0.06380765870069877,
+          "L": 0.059566639834190575,
+          "Sigma": -0.2541824088429653,
+          "lower": 0.07902507551335951,
+          "upper": 0.3372158022306076,
+          "J": -1.290547838773581
+        }
+      ]
+    },
+    {
+      "W": 0.12,
+      "H": 0.4,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 57.3038685490506, 'wJ_mm': 27.890615516425285, 'wB_mm': 48.09328377338839, 'thB_deg': 22.221239724728495}",
+      "bands": [
+        {
+          "thetaB_deg": 22.221239724728495,
+          "XJ": 0.1401002784490169,
+          "XB": 0.06380375647269527,
+          "L": 0.0573038685490506,
+          "Sigma": -0.516563422428949,
+          "lower": 0.0760231322750738,
+          "upper": 0.32440591004419483,
+          "J": -2.3857795617973525
+        }
+      ]
+    },
+    {
+      "W": 0.12,
+      "H": 0.5,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 56.10110821579932, 'wJ_mm': 31.583918152277928, 'wB_mm': 48.09151886093519, 'thB_deg': 18.09873317591273}",
+      "bands": [
+        {
+          "thetaB_deg": 18.09873317591273,
+          "XJ": 0.15865249460124625,
+          "XB": 0.06380141502217403,
+          "L": 0.05610110821579932,
+          "Sigma": -0.7846422957287166,
+          "lower": 0.07442747023296044,
+          "upper": 0.31759690097808874,
+          "J": -3.5328032941035614
+        }
+      ]
+    },
+    {
+      "W": 0.12,
+      "H": 0.7,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 54.948332092945975, 'wJ_mm': 36.0565113055543, 'wB_mm': 48.08950173940548, 'thB_deg': 13.14046679114325}",
+      "bands": [
+        {
+          "thetaB_deg": 13.14046679114325,
+          "XJ": 0.1811192467528495,
+          "XB": 0.06379873897427794,
+          "L": 0.05494833209294597,
+          "Sigma": -1.3306897153876314,
+          "lower": 0.07289812057664168,
+          "upper": 0.31107086012464524,
+          "J": -5.8931506545541525
+        }
+      ]
+    },
+    {
+      "W": 0.12,
+      "H": 1.0,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 54.289380792012516, 'wJ_mm': 39.550831064025715, 'wB_mm': 48.08798884314696, 'thB_deg': 9.281173793106113}",
+      "bands": [
+        {
+          "thetaB_deg": 9.281173793106113,
+          "XJ": 0.19867193112668263,
+          "XB": 0.06379673186524164,
+          "L": 0.054289380792012516,
+          "Sigma": -2.160461140579333,
+          "lower": 0.07202391185073662,
+          "upper": 0.3073404366494632,
+          "J": -9.487158007027267
+        }
+      ]
+    },
+    {
+      "W": 0.15,
+      "H": 0.02,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': 19.25904913591845, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.15,
+      "H": 0.04,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': 12.198344223424161, 'ramp_top_mm': -23.185779585791952}",
+      "bands": []
+    },
+    {
+      "W": 0.15,
+      "H": 0.06,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': 5.1376393109298855, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.15,
+      "H": 0.08,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': -1.9230656015643972, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.15,
+      "H": 0.1,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': -8.98377051405868, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.15,
+      "H": 0.12,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': -16.044475426552957, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.15,
+      "H": 0.15,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 69.60843510092431, 'wJ_mm': 7.266958568159537, 'wB_mm': 48.11538779675127, 'thB_deg': 52.69505300532667}",
+      "bands": [
+        {
+          "thetaB_deg": 52.69505300532667,
+          "XJ": 0.036503422388689886,
+          "XB": 0.06383308114369003,
+          "L": 0.0696084351009243,
+          "Sigma": 0.08345242487951542,
+          "lower": 0.09234719056722626,
+          "upper": 0.3940639315884678,
+          "J": -0.02948051757951553
+        }
+      ]
+    },
+    {
+      "W": 0.15,
+      "H": 0.18,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 67.50529965324813, 'wJ_mm': 8.554543061501064, 'wB_mm': 48.11023396840533, 'thB_deg': 47.56389320507191}",
+      "bands": [
+        {
+          "thetaB_deg": 47.56389320507191,
+          "XJ": 0.042971223213578415,
+          "XB": 0.06382624373141775,
+          "L": 0.06750529965324813,
+          "Sigma": 0.06948575940123597,
+          "lower": 0.0895570308733092,
+          "upper": 0.3821577621425849,
+          "J": -0.06859610837268199
+        }
+      ]
+    },
+    {
+      "W": 0.15,
+      "H": 0.2,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 66.19065822115819, 'wJ_mm': 10.204014339684164, 'wB_mm': 48.107656897797966, 'thB_deg': 44.54956454863522}",
+      "bands": [
+        {
+          "thetaB_deg": 44.54956454863522,
+          "XJ": 0.05125685553427834,
+          "XB": 0.06382282481774532,
+          "L": 0.06619065822115819,
+          "Sigma": 0.044335839818231755,
+          "lower": 0.08781293990673654,
+          "upper": 0.37471537717002606,
+          "J": -0.1515396679903628
+        }
+      ]
+    },
+    {
+      "W": 0.15,
+      "H": 0.25,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 63.332347337203764, 'wJ_mm': 14.762970363202317, 'wB_mm': 48.10301790786933, 'thB_deg': 38.22213004726361}",
+      "bands": [
+        {
+          "thetaB_deg": 38.22213004726361,
+          "XJ": 0.07415742608481236,
+          "XB": 0.06381667042443999,
+          "L": 0.06333234733720376,
+          "Sigma": -0.0418736309095706,
+          "lower": 0.08402091413402367,
+          "upper": 0.35853404479270573,
+          "J": -0.4586102848396211
+        }
+      ]
+    },
+    {
+      "W": 0.15,
+      "H": 0.3,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 61.18822443020911, 'wJ_mm': 18.80000381101416, 'wB_mm': 48.099925060162214, 'thB_deg': 33.27712863770324}",
+      "bands": [
+        {
+          "thetaB_deg": 33.27712863770324,
+          "XJ": 0.09443627255965435,
+          "XB": 0.06381256724648188,
+          "L": 0.06118822443020911,
+          "Sigma": -0.1409627837517274,
+          "lower": 0.08117637774407743,
+          "upper": 0.34639583910952715,
+          "J": -0.837567350269655
+        }
+      ]
+    },
+    {
+      "W": 0.15,
+      "H": 0.4,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 58.47231269713117, 'wJ_mm': 24.826203879954626, 'wB_mm': 48.096058789285024, 'thB_deg': 26.208459226180366}",
+      "bands": [
+        {
+          "thetaB_deg": 26.208459226180366,
+          "XJ": 0.12470711068980736,
+          "XB": 0.06380743799378481,
+          "L": 0.05847231269713117,
+          "Sigma": -0.35157178283999885,
+          "lower": 0.07757326817819403,
+          "upper": 0.3310206499699895,
+          "J": -1.6932313444481797
+        }
+      ]
+    },
+    {
+      "W": 0.15,
+      "H": 0.5,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 56.94885521387591, 'wJ_mm': 28.922312486591675, 'wB_mm': 48.09373891408739, 'thB_deg': 21.49465398409177}",
+      "bands": [
+        {
+          "thetaB_deg": 21.49465398409177,
+          "XJ": 0.14528270379600128,
+          "XB": 0.06380436029268928,
+          "L": 0.05694885521387591,
+          "Sigma": -0.5697648335037288,
+          "lower": 0.07555214791707539,
+          "upper": 0.322396125591744,
+          "J": -2.614270712617135
+        }
+      ]
+    },
+    {
+      "W": 0.15,
+      "H": 0.7,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 55.44172552926783, 'wJ_mm': 33.98225364625011, 'wB_mm': 48.09108752466641, 'thB_deg': 15.710947231183852}",
+      "bands": [
+        {
+          "thetaB_deg": 15.710947231183852,
+          "XJ": 0.1706998253717623,
+          "XB": 0.06380084278272412,
+          "L": 0.05544172552926783,
+          "Sigma": -1.0163071306942186,
+          "lower": 0.073552689202162,
+          "upper": 0.3138640353634656,
+          "J": -4.535199179338111
+        }
+      ]
+    },
+    {
+      "W": 0.15,
+      "H": 1.0,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 54.55474836728696, 'wJ_mm': 38.003118342566395, 'wB_mm': 48.08909891016019, 'thB_deg': 11.13951560447376}",
+      "bands": [
+        {
+          "thetaB_deg": 11.13951560447376,
+          "XJ": 0.19089745289375018,
+          "XB": 0.06379820455414587,
+          "L": 0.054554748367286965,
+          "Sigma": -1.6981447140612942,
+          "lower": 0.07237596616726738,
+          "upper": 0.3088427228289633,
+          "J": -7.487397828023577
+        }
+      ]
+    },
+    {
+      "W": 0.2,
+      "H": 0.02,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': 20.388107622729184, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.2,
+      "H": 0.04,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': 14.456461748446218, 'ramp_top_mm': -23.185779585791952}",
+      "bands": []
+    },
+    {
+      "W": 0.2,
+      "H": 0.06,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': 8.524815874163254, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.2,
+      "H": 0.08,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': 2.593169999880289, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.2,
+      "H": 0.1,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': -3.338475874402676, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.2,
+      "H": 0.12,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': -9.270121748685627, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.2,
+      "H": 0.15,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': -18.167590560110103, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.2,
+      "H": 0.18,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 69.63156256460813, 'wJ_mm': 7.266958568159537, 'wB_mm': 48.118459686284595, 'thB_deg': 52.9984443767466}",
+      "bands": [
+        {
+          "thetaB_deg": 52.9984443767466,
+          "XJ": 0.036503422388689886,
+          "XB": 0.06383715651713757,
+          "L": 0.06963156256460813,
+          "Sigma": 0.08306599354705632,
+          "lower": 0.09237787300238014,
+          "upper": 0.3941948596757564,
+          "J": -0.030852734824369073
+        }
+      ]
+    },
+    {
+      "W": 0.2,
+      "H": 0.2,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 68.44095953257047, 'wJ_mm': 7.764423829825413, 'wB_mm': 48.11506019369465, 'thB_deg': 50.06013630226019}",
+      "bands": [
+        {
+          "thetaB_deg": 50.06013630226019,
+          "XJ": 0.03900229236296699,
+          "XB": 0.06383264652363492,
+          "L": 0.06844095953257047,
+          "Sigma": 0.07917408064977474,
+          "lower": 0.0907983396465435,
+          "upper": 0.38745467493973035,
+          "J": -0.0391842600808793
+        }
+      ]
+    },
+    {
+      "W": 0.2,
+      "H": 0.25,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 65.70537978192263, 'wJ_mm': 10.973487741987428, 'wB_mm': 48.10894076031867, 'thB_deg': 43.695557786840865}",
+      "bands": [
+        {
+          "thetaB_deg": 43.695557786840865,
+          "XJ": 0.05512207815219842,
+          "XB": 0.0638245280753561,
+          "L": 0.06570537978192263,
+          "Sigma": 0.031234991028950866,
+          "lower": 0.08716913717735071,
+          "upper": 0.37196814216319085,
+          "J": -0.19639867123545893
+        }
+      ]
+    },
+    {
+      "W": 0.2,
+      "H": 0.3,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 63.40001576063843, 'wJ_mm': 14.691122160525843, 'wB_mm': 48.104860890395024, 'thB_deg': 38.52842920087331}",
+      "bands": [
+        {
+          "thetaB_deg": 38.52842920087331,
+          "XJ": 0.0737965178361182,
+          "XB": 0.06381911544792407,
+          "L": 0.06340001576063843,
+          "Sigma": -0.04010879994627912,
+          "lower": 0.08411068757578033,
+          "upper": 0.3589171260233697,
+          "J": -0.4520253900301188
+        }
+      ]
+    },
+    {
+      "W": 0.2,
+      "H": 0.4,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 60.180354997336956, 'wJ_mm': 20.921817302139274, 'wB_mm': 48.09976077433296, 'thB_deg': 30.84577142017945}",
+      "bands": [
+        {
+          "thetaB_deg": 30.84577142017945,
+          "XJ": 0.10509457663144664,
+          "XB": 0.0638123492939484,
+          "L": 0.060180354997336954,
+          "Sigma": -0.2040676150290981,
+          "lower": 0.0798392709631337,
+          "upper": 0.34069013705388407,
+          "J": -1.08838774525464
+        }
+      ]
+    },
+    {
+      "W": 0.2,
+      "H": 0.5,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 58.243095263560306, 'wJ_mm': 25.416445084753455, 'wB_mm': 48.09670055606759, 'thB_deg': 25.53711928037257}",
+      "bands": [
+        {
+          "thetaB_deg": 25.53711928037257,
+          "XJ": 0.1276720132426284,
+          "XB": 0.063808289404383,
+          "L": 0.05824309526356031,
+          "Sigma": -0.3779908686139525,
+          "lower": 0.07726917304965669,
+          "upper": 0.3297230152374949,
+          "J": -1.8033397222961376
+        }
+      ]
+    },
+    {
+      "W": 0.2,
+      "H": 0.7,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 56.228749764115314, 'wJ_mm': 31.17008947641749, 'wB_mm': 48.09320302725958, 'thB_deg': 18.843342320520613}",
+      "bands": [
+        {
+          "thetaB_deg": 18.843342320520613,
+          "XJ": 0.15657374834037252,
+          "XB": 0.06380364934949771,
+          "L": 0.056228749764115314,
+          "Sigma": -0.7376947015582833,
+          "lower": 0.074596808020393,
+          "upper": 0.31831949918462094,
+          "J": -3.3328513881841597
+        }
+      ]
+    },
+    {
+      "W": 0.2,
+      "H": 1.0,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 54.984175607777395, 'wJ_mm': 35.89989819846074, 'wB_mm': 48.09057978509505, 'thB_deg': 13.435811979262745}",
+      "bands": [
+        {
+          "thetaB_deg": 13.435811979262745,
+          "XJ": 0.18033254701509532,
+          "XB": 0.06380016918155945,
+          "L": 0.054984175607777394,
+          "Sigma": -1.292991977271037,
+          "lower": 0.07294567297298468,
+          "upper": 0.31127377571032017,
+          "J": -5.7313327071186375
+        }
+      ]
+    },
+    {
+      "W": 0.27,
+      "H": 0.02,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': 21.336174283241277, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.27,
+      "H": 0.04,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': 16.35259551685069, 'ramp_top_mm': -23.185779585791952}",
+      "bands": []
+    },
+    {
+      "W": 0.27,
+      "H": 0.06,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': 11.369016750460114, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.27,
+      "H": 0.08,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': 6.3854379840695215, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.27,
+      "H": 0.1,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': 1.4018592176789288, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.27,
+      "H": 0.12,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': -3.581719548711643, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.27,
+      "H": 0.15,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': -11.057087698297517, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.27,
+      "H": 0.18,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "neck_order: {'uJ_mm': -18.532455847883398, 'ramp_top_mm': -23.185779585791945}",
+      "bands": []
+    },
+    {
+      "W": 0.27,
+      "H": 0.2,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 70.4942448898227, 'wJ_mm': 7.266958568159537, 'wB_mm': 48.123956293025735, 'thB_deg': 55.29904709028532}",
+      "bands": [
+        {
+          "thetaB_deg": 55.29904709028532,
+          "XJ": 0.036503422388689886,
+          "XB": 0.06384444868208082,
+          "L": 0.0704942448898227,
+          "Sigma": 0.08022225510597356,
+          "lower": 0.0935223648871648,
+          "upper": 0.3990786354465095,
+          "J": -0.04352753015621101
+        }
+      ]
+    },
+    {
+      "W": 0.27,
+      "H": 0.25,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 67.96156204527351, 'wJ_mm': 8.219665232007705, 'wB_mm': 48.11605789901578, 'thB_deg': 49.12249282033708}",
+      "bands": [
+        {
+          "thetaB_deg": 49.12249282033708,
+          "XJ": 0.04128906323647816,
+          "XB": 0.06383397014602761,
+          "L": 0.06796156204527351,
+          "Sigma": 0.07305759123473878,
+          "lower": 0.09016233898006287,
+          "upper": 0.3847407328957242,
+          "J": -0.058065180945420035
+        }
+      ]
+    },
+    {
+      "W": 0.27,
+      "H": 0.3,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 65.70385722114416, 'wJ_mm': 11.042368325376634, 'wB_mm': 48.110791983335915, 'thB_deg': 43.91462247135027}",
+      "bands": [
+        {
+          "thetaB_deg": 43.91462247135027,
+          "XJ": 0.05546807944094285,
+          "XB": 0.06382698403122565,
+          "L": 0.06570385722114416,
+          "Sigma": 0.029869168769758914,
+          "lower": 0.08716711724671794,
+          "upper": 0.37195952271519467,
+          "J": -0.20119198186730178
+        }
+      ]
+    },
+    {
+      "W": 0.27,
+      "H": 0.4,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 62.17615934402953, 'wJ_mm': 16.941971253772834, 'wB_mm': 48.104209229070996, 'thB_deg': 35.83424800312163}",
+      "bands": [
+        {
+          "thetaB_deg": 35.83424800312163,
+          "XJ": 0.0851029941856598,
+          "XB": 0.06381825091056753,
+          "L": 0.06217615934402953,
+          "Sigma": -0.09145682493944422,
+          "lower": 0.0824870380630792,
+          "upper": 0.3519886888227714,
+          "J": -0.645427820245987
+        }
+      ]
+    },
+    {
+      "W": 0.27,
+      "H": 0.5,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 59.832438619361525, 'wJ_mm': 21.698402027873836, 'wB_mm': 48.10025938467669, 'thB_deg': 30.01571203829271}",
+      "bands": [
+        {
+          "thetaB_deg": 30.01571203829271,
+          "XJ": 0.10899552088456259,
+          "XB": 0.06381301078367109,
+          "L": 0.05983243861936152,
+          "Sigma": -0.22918446804416218,
+          "lower": 0.0793777019016863,
+          "upper": 0.3387205295548757,
+          "J": -1.189784860210125
+        }
+      ]
+    },
+    {
+      "W": 0.27,
+      "H": 0.7,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 57.244609241213226, 'wJ_mm': 28.087211448891843, 'wB_mm': 48.09574510060992, 'thB_deg': 22.424120798065633}",
+      "bands": [
+        {
+          "thetaB_deg": 22.424120798065633,
+          "XJ": 0.1410878201138571,
+          "XB": 0.06380702183347584,
+          "L": 0.057244609241213225,
+          "Sigma": -0.518630896732865,
+          "lower": 0.07594451492667623,
+          "upper": 0.3240704340951127,
+          "J": -2.396264822523127
+        }
+      ]
+    },
+    {
+      "W": 0.27,
+      "H": 1.0,
+      "segments": 60,
+      "slope": 0,
+      "power": null,
+      "accepted": false,
+      "error": "band_infeasible: {'L_mm': 55.56434171771768, 'wJ_mm': 33.5170824626265, 'wB_mm': 48.09235926422184, 'thB_deg': 16.112340236960573}",
+      "bands": [
+        {
+          "thetaB_deg": 16.112340236960573,
+          "XJ": 0.16836317517077456,
+          "XB": 0.06380252995720098,
+          "L": 0.05556434171771768,
+          "Sigma": -0.9696731436745433,
+          "lower": 0.07371536001217213,
+          "upper": 0.31455818424394083,
+          "J": -4.332238284511389
+        }
+      ]
+    }
+  ]
+}

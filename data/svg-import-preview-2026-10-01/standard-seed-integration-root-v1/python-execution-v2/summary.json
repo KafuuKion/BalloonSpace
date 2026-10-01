@@ -1,0 +1,47 @@
+{
+  "workers": 3,
+  "blasThreadsPerProcess": 1,
+  "inputsUnchanged": true,
+  "results": [
+    {
+      "kind": "rectangleSingleRegion",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/standard-seed-integration-root-v1/generate_fixture.py",
+        "--worker",
+        "rectangleSingleRegion",
+        "~/Documents/Dev/BalloonSpace/.build/standard-seed-integration-fixture-v5/generated"
+      ],
+      "exitCode": 1,
+      "elapsedSeconds": 0.18277741699421313,
+      "passed": false
+    },
+    {
+      "kind": "rectangleWithHole",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/standard-seed-integration-root-v1/generate_fixture.py",
+        "--worker",
+        "rectangleWithHole",
+        "~/Documents/Dev/BalloonSpace/.build/standard-seed-integration-fixture-v5/generated"
+      ],
+      "exitCode": 1,
+      "elapsedSeconds": 0.1814777499967022,
+      "passed": false
+    },
+    {
+      "kind": "rectangleTwoRegions",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/standard-seed-integration-root-v1/generate_fixture.py",
+        "--worker",
+        "rectangleTwoRegions",
+        "~/Documents/Dev/BalloonSpace/.build/standard-seed-integration-fixture-v5/generated"
+      ],
+      "exitCode": 1,
+      "elapsedSeconds": 0.18151162499270868,
+      "passed": false
+    }
+  ],
+  "passed": false
+}

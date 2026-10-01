@@ -1,0 +1,13 @@
+# SVG标准种子与静态材料标定
+
+日期：2026-10-02。新增CustomShapeStandardMeshSeedExporter，以真实Builder输出、来源SHA和完整绑定指纹为输入，唯一调用makeBalloon静态初始化，保存实际GasNetwork/SoftBalloon材料标定、完整rest及5条真实气嘴保留边。没有调用关键帧物理生成、时间积分或App启动。可变初始化配置由caller显式记录并前后核对，caller须串行安排相关配置更新。
+
+4路Release编译65.496108秒，9路86个实际XCTest方法4.386572秒全部通过，0失败、错误、跳过、遗漏或重复。旧346项Swift输入在该轮保持，新348项SHA前后相同；Root独立解析真实XML并核对Exporter及测试当前SHA。原第15轮编译器无法在合理时间推断长数组拼接，仅拆成显式Int数组追加，数值/顺序未变，原日志完整保留。
+
+纯Pythongenerate_standard_seed入口接收standardmeshseed/1.0，不要求占位D/M、Delta或旧面积值。实际材料与来源保留至sidecar，完整材料常量精确核对。区域名称顺序来自真实plan，仅传递名称供历史函数计算真实65点面积表。原数值模块和旧API函数保持原样，仅增加新入口及导出。20项独立进程检查全部通过，最多9路且每进程BLAS1线程。首轮1项测试只因期望错误消息细节无效而失败，API原有拒绝正确；原件和原结果保留，仅修正副本断言。正例来自冻结round的工程包装，不能冒充真实SVG管线。
+
+真实Swift隔离夹具已导出单区域、孔和双区域三份种子，实际makeBalloon材料初始化不运行积分。直接编译第1至3轮只因独立夹具遗漏源码/链接依赖而失败，均未运行生成，第4/5轮编译与导出成功。原20mm工程过渡高度的三份种子通过API结构检查但由历史内核neck_order拒绝；更长200mm过渡仍出现band_infeasible或neck_order。轴向已核对与冻结参考一致，原算法及门不修改。后续须补兼容固定三态规则的静态腰部几何，当前真实SVG完整生成尚未通过，不能称为独立事项全部完成。
+
+证据位于data/svg-import-preview-2026-10-01/integration-release-v15-standard-seed、integration-release-v15b-standard-seed、standard-seed-root-review-v1、standard-seed-api-root-v1和standard-seed-integration-root-v1。所有失败、原参数与合成诊断分别保留；诊断中的坐标变换不是生成资产或产品默认。自动保点分区及静态几何兼容仍在本地处理，不误记为外部性能阻断。
+
+主App仍2.1.0build22、来源7ed2f5e，不包含这些尚未重包的新组件。最高标准种子状态为standardMeshPrepared，Python生成成功也只允许generatedUncertified；完整物理认证、动态注册及正式发布尚未完成。EDR/菜单栏按用户安排暂停，公开背景模糊原型未达目标，不集成产品。保活继续，独立事项实际完成并固定交付后才关闭。

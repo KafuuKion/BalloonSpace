@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<testsuites>
+<testsuite name="TestResults" errors="0" tests="86" failures="0" time="12.955631918000005">
+<testcase classname="BalloonSpaceTests.CustomShapeGeometryInputTests" name="testNonzeroViewBoxUsesBodyBoundsCenterRatherThanViewportCenter" time="0.131298209">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeGeometryInputTests" name="testHoleIsPreservedAndScaleUsesNetMaterialBeforeAnyNeckInsertion" time="0.131380709">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeGeometryInputTests" name="testNeckMultiplierIsRecordedWithoutChangingAnyPreparedGeometry" time="0.131395292">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeGeometryInputTests" name="testPreviewRefitsAndJSONRestorationDoNotChangePreparedInput" time="0.131277292">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeGeometryInputTests" name="testNonSquareFrameDirectionUsesActualSVGAngle" time="0.131327791">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeGeometryInputTests" name="testPreservedRegionIsConvertedAndRetainsItsRequestedSelection" time="0.131291083">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeGeometryInputTests" name="testAutomaticWithoutSavedFrameUsesReaderSuggestionOnly" time="0.131421667">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeGeometryInputTests" name="testGroupScaleRotateIsAppliedOnceBeforeMeterConversion" time="0.131422292">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeGeometryInputTests" name="testNonFiniteDecodedOptionsAndFiniteIntermediateOverflowAreRejected" time="0.131352167">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeNeckCutGeometryTests" name="testCutThroughVertexIsRejectedWithoutPerturbingDepth" time="0.110928333">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeNeckCutGeometryTests" name="testConcaveFourCrossingsAreRejected" time="0.112933541">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeGeometryInputTests" name="testSavedFrameOrBasisDriftIsRejectedForManualAndAutomaticRequests" time="0.112982875">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeGeometryInputTests" name="testSourceSHARejectsChangedBytesEvenWithIdenticalParsedGeometry" time="0.112984542">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeNeckCutGeometryTests" name="testBaseOnHoleBoundaryIsRejected" time="0.112953">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeGeometryInputTests" name="testResolvedDrawingBoundsFrameIncludesDecorationButBodyOriginDoesNot" time="0.112992042">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeNeckCutGeometryTests" name="testAutomaticUniqueTriangleCornerValidatesSameReaderSuggestion" time="0.112979041">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeNeckCutGeometryTests" name="testAutomaticRectangleCornerIsRejectedWithoutMovingSuggestion" time="0.112983292">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeNeckCutGeometryTests" name="testBoundaryProjectionReportsRequestAppliedAndDistance" time="0.112954375">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeNeckCutGeometryTests" name="testDepthAndToleranceAreExplicitFinitePositiveAndBounded" time="0.097350542">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeNeckCutGeometryTests" name="testHoleCrossingOrTouchingCutAndHoleEntirelyInCapAreRejected" time="0.108686291">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeNeckCutGeometryTests" name="testRectangleHasActualIntersectionsOriginalIndicesAndAreaConservation" time="0.108664084">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeNeckCutGeometryTests" name="testManualDiagonalCornerUsesActualNonSquareDirectionAndTriangularCap" time="0.108699209">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeNeckCutGeometryTests" name="testInwardAndTangentDirectionsAreRejected" time="0.108683542">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeNeckCutGeometryTests" name="testPreserveSelectionNeedsRecognitionAndRetainsRequest" time="0.108687584">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeNeckCutGeometryTests" name="testGeometrySelectionHoleAndRecipeTamperAreRejectedAfterReparse" time="0.108719875">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeNeckCutGeometryTests" name="testMultiplierIsRecordedWithoutStretchingCutOrChangingRequests" time="0.108689542">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeNeckCutGeometryTests" name="testInteriorAndViewBoxWhitespaceAreRejected" time="0.108727833">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeNeckCutGeometryTests" name="testReferenceFrameIsProperRigidRotationForDownwardAndDiagonalAxes" time="0.084714625">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardMeshBuilderTests" name="testExtremeSpacingAndFloatingStepStagnationRejectBeforeTriangulation" time="0.109934667">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardMeshBuilderTests" name="testBothSourceWindingsNormalizeWithoutMovingAnyPointOrChangingEdges" time="0.183198375">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeNeckCutGeometryTests" name="testResourceLimitRejectsRealPreparedSourceBeforeQuadraticGeometryChecks" time="0.183228875">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeNeckCutGeometryTests" name="testSelfIntersectingNonzeroAreaOuterIsRejected" time="0.183226708">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeNeckCutGeometryTests" name="testRotatedNonSquareSourceUsesResolvedGeometry" time="0.183214792">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeNeckCutGeometryTests" name="testUnaffectedHolesRetainEveryOriginalPointAndWinding" time="0.183234666">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeNeckCutGeometryTests" name="testSourceAndFrameTamperKeepOriginalFailure" time="0.183247">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardMeshBuilderTests" name="testEmptyMeshReversedTriangleAndBadMVCReject" time="0.183237458">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardMeshBuilderTests" name="testHoleWindingCoordinatesAndConstraintEdgesSurvive" time="0.122371583">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardMeshBuilderTests" name="testMissingConstraintAndDuplicateTriangleReject" time="0.150542708">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardMeshSeedExporterTests" name="testChamberMaterialMismatchRejects" time="0.178481375">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardMeshBuilderTests" name="testNozzleInChamberAndAdjacencyTamperingReject" time="0.19342925">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardMeshBuilderTests" name="testRolesUseActualMarksAndNozzleRootEndpoints" time="0.193412167">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardMeshBuilderTests" name="testResourceAndRegionIDBoundsReject" time="0.19345675">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardMeshBuilderTests" name="testNegativeNaNInfiniteAndZeroOptionsReject" time="0.193473625">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardMeshBuilderTests" name="testTubeMultiplierPreservesMappedFrozenIdentities" time="0.193422125">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardMeshBuilderTests" name="testMissingRegionsAndMissingMaterialFieldsReject" time="0.193488208">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardMeshBuilderTests" name="testRealBoundaryProducesOnlyPreparedStageAndPreservesAllFortyFourPoints" time="0.19345">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardMeshSeedExporterTests" name="testExplicitTubeMultipliersArePreservedAndCalibrated" time="0.300795417">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardMeshSeedExporterTests" name="testMultipleRegionsMatchActualCalibrationAndOrder" time="0.230958166">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardMeshSeedExporterTests" name="testInitializationContextDriftRejectsWithoutChangingGlobalSettings" time="0.235102417">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardMeshSeedExporterTests" name="testLawMismatchRejectsBeforeStaticInitialization" time="0.235108167">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardMeshSeedExporterTests" name="testNozzleFiveRetainedEdgesAndCompleteRestHaveActualOwnership" time="0.235105625">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardMeshSeedExporterTests" name="testSourceAndPreparedDriftReject" time="0.235063042">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardMeshSeedExporterTests" name="testExportPreservesInputAndBoundDefaults" time="0.261799125">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardMeshSeedExporterTests" name="testHoleCalibrationAndWholeRestMatchWithoutTransition" time="0.276012333">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardMeshSeedExporterTests" name="testSeedHasDistinctSchemaAndNoFabricatedDerivedFields" time="0.2759835">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardNeckBoundaryTests" name="testAllClosingAndMouthVerticesAcrossBothSidesHaveOneCommonRigidTranslation" time="0.099172958">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardNeckBoundaryTests" name="testAsymmetricCutRetainsSelectedAxisAndActualMidpointOffset" time="0.099180708">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardNeckBoundaryTests" name="testActualCutEndpointsAndBodyVertexOrderAndOriginalEdgesSurvive" time="0.099181542">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardNeckBoundaryTests" name="testBodyEdgeTurningBackTowardAxisIsRejectedWithoutClamp" time="0.106978167">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardNeckBoundaryTests" name="testBoundaryWindingAndOrderedSemanticPathFollowBothSourceWindings" time="0.086479125">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardNeckBoundaryTests" name="testExcessTransitionHeightIsRejectedWhenCubicCannotStayMonotone" time="0.084912083">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardNeckBoundaryTests" name="testCutReconstructionTamperIsRejected" time="0.084999625">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardMeshSeedExporterTests" name="testSourceBindingAndOutputResourceLimitsReject" time="0.215826458">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardNeckBoundaryTests" name="testRigidQuarterTurnUsesProperFrameAndSameReferenceAndBodyIndices" time="0.086631875">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardMeshSeedExporterTests" name="testStaticCalibrationMatchesActualInitializationBitForBit" time="0.201647">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardNeckBoundaryTests" name="testRecipeAndResourceRejectionsKeepSpecificFailures" time="0.099534583">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardNeckBoundaryTests" name="testFrozenSemanticCoordinatesUseActualFinalStandardNotDesignWidths" time="0.099553083">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardNeckBoundaryTests" name="testLengthMultiplierOnlyChangesTubeAxialLengthAndBottomRigidTranslation" time="0.099541417">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardNeckBoundaryTests" name="testReferenceLeftRightAxialOffsetsRemainDistinct" time="0.092456875">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardNeckBoundaryTests" name="testUnaffectedHolePointsWindingAndIndicesAreExact" time="0.078010209">
+</testcase>
+<testcase classname="BalloonSpaceTests.CustomShapeStandardNeckBoundaryTests" name="testTooNarrowCutDoesNotResizeReferenceOrBody" time="0.08163375">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testAdjacentCommandsAndHoleLoopsAreAccepted" time="0.080361625">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testNestedTransformsKeepCompositionOrder" time="0.079716416">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testExtremeAndNonFiniteValuesAreRejectedWithoutIntegerConversionTrap" time="0.091550292">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testMalformedAndUnsupportedTransformsAreRejected" time="0.091608416">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testMalformedXMLAndNoBodyAreRejected" time="0.094954958">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testDataAndURLUseIdenticalReaderResults" time="0.1103305">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testNineOriginalInputsMatchFrozenDoubleBitPatterns" time="0.093187708">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testNonzeroViewBoxIsPreservedWithoutRescalingGeometry" time="0.074637792">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testNoViewBoxUsesTransformedFilledDrawingBoundsIncludingDecal" time="0.073212417">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testRelativeAndHorizontalVerticalCommandsMatchAbsoluteCoordinates" time="0.072965833">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testRotateAroundExplicitCentre" time="0.067063875">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testUnsupportedCommandsAndUnexpectedCharactersNeverReturnPartialOutline" time="0.06489925">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testInvalidViewBoxesAreRejectedExplicitly" time="0.504310417">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testLargeFiniteBezierLengthIsClampedBeforeIntConversion" time="0.504309958">
+</testcase>
+<testcase classname="BalloonMeshKitTests.SVGOutlineReaderTests" name="testInputPointAndNestingLimitsRejectWholeDocument" time="0.504324209">
+</testcase>
+</testsuite>
+</testsuites>

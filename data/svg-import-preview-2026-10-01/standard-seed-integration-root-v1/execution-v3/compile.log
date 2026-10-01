@@ -1,0 +1,7 @@
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/CustomShapeImportPreviewModel.swift:123:27: error: cannot find type 'CustomShapeStore' in scope
+121 |         return try CustomShapeImportOptions(neckSelection: selection, neckLengthMultiplier: neckLengthMultiplier, previewFrame: document.frame)
+122 |     }
+123 |     func saveDraft(store: CustomShapeStore, id: CustomShapeID, expectedRevision: UUID?, displayName: String, now: Date = Date()) throws -> CustomShapeRecord {
+    |                           `- error: cannot find type 'CustomShapeStore' in scope
+124 |         try store.save(id: id, expectedRevision: expectedRevision, displayName: displayName, originalFilename: document.originalFilename, sourceSVG: document.sourceSVG, options: options(), now: now)
+125 |     }

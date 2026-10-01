@@ -1,0 +1,251 @@
+{
+  "methodCount": 20,
+  "workers": 9,
+  "blasThreadsPerProcess": 1,
+  "inputsUnchanged": true,
+  "appStarted": false,
+  "physicsIntegration": false,
+  "results": [
+    {
+      "method": "test_calibrated_region_names_and_geometry_must_match_plan",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/standard-seed-api-tests-preparation-v1/tests/test_seed_api.py",
+        "StandardSeedAPITests.test_calibrated_region_names_and_geometry_must_match_plan"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.2980718749895459,
+      "oneMethodExecuted": true,
+      "passed": true
+    },
+    {
+      "method": "test_complete_rest_array_required",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/standard-seed-api-tests-preparation-v1/tests/test_seed_api.py",
+        "StandardSeedAPITests.test_complete_rest_array_required"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.34569920900685247,
+      "oneMethodExecuted": true,
+      "passed": true
+    },
+    {
+      "method": "test_duplicate_json_key_rejected",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/standard-seed-api-tests-preparation-v1/tests/test_seed_api.py",
+        "StandardSeedAPITests.test_duplicate_json_key_rejected"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.29253070800041314,
+      "oneMethodExecuted": true,
+      "passed": true
+    },
+    {
+      "method": "test_each_noncanonical_static_law_value_is_rejected",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/standard-seed-api-tests-preparation-v1/tests/test_seed_api.py",
+        "StandardSeedAPITests.test_each_noncanonical_static_law_value_is_rejected"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.34880604199133813,
+      "oneMethodExecuted": true,
+      "passed": true
+    },
+    {
+      "method": "test_five_retained_nozzle_edges_required",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/standard-seed-api-tests-preparation-v1/tests/test_seed_api.py",
+        "StandardSeedAPITests.test_five_retained_nozzle_edges_required"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.2936835830041673,
+      "oneMethodExecuted": true,
+      "passed": true
+    },
+    {
+      "method": "test_frozen_round_api_equivalence_fixture",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/standard-seed-api-tests-preparation-v1/tests/test_seed_api.py",
+        "StandardSeedAPITests.test_frozen_round_api_equivalence_fixture"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.4976590419973945,
+      "oneMethodExecuted": true,
+      "passed": true
+    },
+    {
+      "method": "test_input_byte_limit_rejected",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/standard-seed-api-tests-preparation-v1/tests/test_seed_api.py",
+        "StandardSeedAPITests.test_input_byte_limit_rejected"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.29020641700481065,
+      "oneMethodExecuted": true,
+      "passed": true
+    },
+    {
+      "method": "test_invalid_limits_rejected",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/standard-seed-api-tests-preparation-v1/tests/test_seed_api.py",
+        "StandardSeedAPITests.test_invalid_limits_rejected"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.29014170900336467,
+      "oneMethodExecuted": true,
+      "passed": true
+    },
+    {
+      "method": "test_material_constants_and_owner_vector_are_checked",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/standard-seed-api-tests-preparation-v1/tests/test_seed_api.py",
+        "StandardSeedAPITests.test_material_constants_and_owner_vector_are_checked"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.2901761249959236,
+      "oneMethodExecuted": true,
+      "passed": true
+    },
+    {
+      "method": "test_mvc_and_triangle_indices_are_checked",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/standard-seed-api-tests-preparation-v1/tests/test_seed_api.py",
+        "StandardSeedAPITests.test_mvc_and_triangle_indices_are_checked"
+      ],
+      "exitCode": 1,
+      "elapsedSeconds": 0.18354399999952875,
+      "oneMethodExecuted": false,
+      "passed": false
+    },
+    {
+      "method": "test_old_or_placeholder_derived_fields_rejected",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/standard-seed-api-tests-preparation-v1/tests/test_seed_api.py",
+        "StandardSeedAPITests.test_old_or_placeholder_derived_fields_rejected"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.17793145900941454,
+      "oneMethodExecuted": true,
+      "passed": true
+    },
+    {
+      "method": "test_oversized_json_integer_is_rejected_before_numeric_generation",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/standard-seed-api-tests-preparation-v1/tests/test_seed_api.py",
+        "StandardSeedAPITests.test_oversized_json_integer_is_rejected_before_numeric_generation"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.18727687500359025,
+      "oneMethodExecuted": true,
+      "passed": true
+    },
+    {
+      "method": "test_recipe_mismatch_rejected",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/standard-seed-api-tests-preparation-v1/tests/test_seed_api.py",
+        "StandardSeedAPITests.test_recipe_mismatch_rejected"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.13241929200012237,
+      "oneMethodExecuted": true,
+      "passed": true
+    },
+    {
+      "method": "test_region_order_must_match_plan",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/standard-seed-api-tests-preparation-v1/tests/test_seed_api.py",
+        "StandardSeedAPITests.test_region_order_must_match_plan"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.18483516699052416,
+      "oneMethodExecuted": true,
+      "passed": true
+    },
+    {
+      "method": "test_repeated_region_vertex_without_reverse_bridge_is_rejected",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/standard-seed-api-tests-preparation-v1/tests/test_seed_api.py",
+        "StandardSeedAPITests.test_repeated_region_vertex_without_reverse_bridge_is_rejected"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.18008016599924304,
+      "oneMethodExecuted": true,
+      "passed": true
+    },
+    {
+      "method": "test_retained_nozzle_edge_must_bind_actual_rest_value",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/standard-seed-api-tests-preparation-v1/tests/test_seed_api.py",
+        "StandardSeedAPITests.test_retained_nozzle_edge_must_bind_actual_rest_value"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.18378199999278877,
+      "oneMethodExecuted": true,
+      "passed": true
+    },
+    {
+      "method": "test_source_label_mismatch_rejected",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/standard-seed-api-tests-preparation-v1/tests/test_seed_api.py",
+        "StandardSeedAPITests.test_source_label_mismatch_rejected"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.182942291998188,
+      "oneMethodExecuted": true,
+      "passed": true
+    },
+    {
+      "method": "test_standard_vertex_count_and_loop_partition_are_checked",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/standard-seed-api-tests-preparation-v1/tests/test_seed_api.py",
+        "StandardSeedAPITests.test_standard_vertex_count_and_loop_partition_are_checked"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.18468970799585804,
+      "oneMethodExecuted": true,
+      "passed": true
+    },
+    {
+      "method": "test_valid_multiple_hole_bridge_endpoint_reuse_is_accepted",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/standard-seed-api-tests-preparation-v1/tests/test_seed_api.py",
+        "StandardSeedAPITests.test_valid_multiple_hole_bridge_endpoint_reuse_is_accepted"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.12941441700968426,
+      "oneMethodExecuted": true,
+      "passed": true
+    },
+    {
+      "method": "test_wrong_seed_sha_rejected",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/standard-seed-api-tests-preparation-v1/tests/test_seed_api.py",
+        "StandardSeedAPITests.test_wrong_seed_sha_rejected"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.12732958399283234,
+      "oneMethodExecuted": true,
+      "passed": true
+    }
+  ],
+  "passed": false
+}

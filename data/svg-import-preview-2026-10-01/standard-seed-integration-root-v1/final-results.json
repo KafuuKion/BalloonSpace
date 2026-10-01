@@ -1,0 +1,51 @@
+{
+  "schema": "svg-independent-static-chain-results-v1",
+  "swiftSuite": {
+    "actualMethods": 94,
+    "buildWorkers": 4,
+    "testWorkers": 9,
+    "buildSeconds": 28.150131500005955,
+    "testSeconds": 3.5558185830013826,
+    "inputFiles": 351,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "passed": true
+  },
+  "seedAPI": {
+    "methods": 20,
+    "workers": 9,
+    "blasThreadsPerProcess": 1,
+    "passed": true
+  },
+  "realStaticChain": {
+    "cases": 5,
+    "workers": 5,
+    "blasThreadsPerProcess": 1,
+    "automaticRegionCases": 2,
+    "manualEngineeringRegionCases": 3,
+    "kernelMeshBytesEqual": true,
+    "kernelSidecarValuesEqual": true,
+    "swiftSchemaReadbacks": 5,
+    "status": "generatedUncertified",
+    "passed": true
+  },
+  "supportLimits": [
+    "20/200mm transition broad rectangles reject under unchanged historical neck_order/arc-band gates",
+    "multiple-hole ring partition unsupported and explicitly rejected",
+    "synthetic piecewise-shoulder diagnostic is not implemented production code or support evidence"
+  ],
+  "app": {
+    "version": "2.1.0",
+    "build": 22,
+    "sourceCommit": "7ed2f5ea48576882919da803c0829e79c6d17e42",
+    "rebuiltThisTurn": false,
+    "startedThisTurn": false
+  },
+  "physicalCertificationPassed": false,
+  "dynamicRegistrationImplemented": false,
+  "formalRelease": false,
+  "historicalKernelChanged": false,
+  "legacyPartitionerChanged": false,
+  "legacyResamplerChanged": false
+}

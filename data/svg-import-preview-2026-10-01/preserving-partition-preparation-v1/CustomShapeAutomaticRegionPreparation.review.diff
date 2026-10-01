@@ -1,0 +1,10 @@
+--- before/candidates/CustomShapeAutomaticRegionPreparation.swift
++++ reviewed/candidates/CustomShapeAutomaticRegionPreparation.swift
+@@ -4,6 +4,7 @@
+ 
+ /// Only prepares a standard mesh. No product default, three-state mesh, SSF or certification is supplied.
+ enum CustomShapeAutomaticRegionPreparation {
++    static let revision = "actual-standard-boundary-preserving-auto-regions-v1-2026-10-02"
+     struct RegionMaterial: Equatable {
+         let lambdaStd: Double
+         let thicknessScale: Double

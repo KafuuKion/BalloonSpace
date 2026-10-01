@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/standard-seed-integration-root-v1/generate_fixture.py", line 13, in <module>
+    t=time.monotonic();result=generate_standard_seed(b,expected_input_sha256=hashlib.sha256(b).hexdigest(),source_id=seed['source']['sourceID'],recipe_id=RECIPE_ID,params=CANONICAL_PARAMS,limits=limits);elapsed=time.monotonic()-t
+                              ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/Documents/Dev/BalloonSpace/scripts/ssf_standard/seed_api.py", line 202, in generate_standard_seed
+    asset, sidecar, _ = _gen.generate(raw, source_id, dict(params))
+                        ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/Documents/Dev/BalloonSpace/scripts/ssf_standard/ssf_generator_rn3.py", line 1153, in generate
+    dm = CylNeckMap(nm, p)
+  File "~/Documents/Dev/BalloonSpace/scripts/ssf_standard/ssf_generator_rn3.py", line 792, in __init__
+    raise GenerationFailure('neck_order', dict(uJ_mm=self.uJ * 1e3, ramp_top_mm=self.ramp_lo * 1e3))
+scripts.ssf_standard.ssf_generator_rn3.GenerationFailure: neck_order: {'uJ_mm': 21.372039075581558, 'ramp_top_mm': -23.185779585791945}

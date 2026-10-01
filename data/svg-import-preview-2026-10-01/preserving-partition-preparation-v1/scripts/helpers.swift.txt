@@ -1,0 +1,104 @@
+    /// Physical-distance smoothing of diagnostic widths only. No boundary point is moved or replaced.
+    private static func detectThroats(positions: [Vector2], widths: [Double], hitEdge: [Int],
+                                      excluded: Set<Int>, options: Options) throws -> [[ClosedRange<Int>]] {
+        let n = widths.count
+        var station = [Double](repeating: 0, count: n), weights = [Double](repeating: 0, count: n)
+        var perimeter = 0.0
+        for i in 0..<n {
+            station[i] = perimeter
+            let length = positions[i].distance(to: positions[(i + 1) % n])
+            guard length.isFinite, length > options.geometryToleranceMeters else { throw MeshKitError.partitionFailed("short preserving boundary edge") }
+            perimeter += length
+            weights[i] += length / 2; weights[(i + 1) % n] += length / 2
+        }
+        guard perimeter.isFinite, options.throatWindowMeters < perimeter / 2,
+              options.widthSmoothingRadiusMeters < perimeter / 2 else { throw MeshKitError.partitionFailed("width window exceeds preserving circumference") }
+        var smooth = widths
+        if options.widthSmoothingRadiusMeters > 0 {
+            for i in 0..<n where !excluded.contains(i) {
+                var sum = 0.0, mass = 0.0
+                for j in 0..<n where !excluded.contains(j) {
+                    let delta = abs(station[j] - station[i])
+                    if min(delta, perimeter - delta) <= options.widthSmoothingRadiusMeters {
+                        sum += widths[j] * weights[j]; mass += weights[j]
+                    }
+                }
+                guard mass > 0, sum.isFinite else { throw MeshKitError.partitionFailed("invalid preserving width smoothing") }
+                smooth[i] = sum / mass
+            }
+        }
+        var low = [Bool](repeating: false, count: n)
+        for i in 0..<n where !excluded.contains(i) {
+            var left = 0.0, right = 0.0
+            for j in 0..<n where j != i && !excluded.contains(j) {
+                let forward = station[j] >= station[i] ? station[j] - station[i] : perimeter + station[j] - station[i]
+                if forward <= options.throatWindowMeters { right = max(right, smooth[j]) }
+                if perimeter - forward <= options.throatWindowMeters { left = max(left, smooth[j]) }
+            }
+            low[i] = smooth[i] < options.throatRatio * min(left, right)
+        }
+        var runs: [[Int]] = [], visited = Set<Int>()
+        for start in 0..<n where low[start] && !visited.contains(start) {
+            var first = start
+            while low[(first - 1 + n) % n] && (first - 1 + n) % n != start { first = (first - 1 + n) % n }
+            var run: [Int] = [], v = first
+            while low[v] && !visited.contains(v) {
+                visited.insert(v); run.append(v); v = (v + 1) % n
+            }
+            runs.append(run)
+        }
+        var used = Set<Int>(), pairs: [[ClosedRange<Int>]] = []
+        for ri in runs.indices where !used.contains(ri) {
+            let run = runs[ri], edge = hitEdge[run[run.count / 2]]
+            guard edge >= 0, edge < n,
+                  let other = runs.indices.first(where: { $0 != ri && !used.contains($0) && (runs[$0].contains(edge) || runs[$0].contains((edge + 1) % n)) }) else { continue }
+            var a = run, b = runs[other]
+            func expand(_ side: inout [Int]) throws {
+                while side.count - 1 < options.minThroatEdges {
+                    let before = (side.first! - 1 + n) % n, after = (side.last! + 1) % n
+                    guard !excluded.contains(before) || !excluded.contains(after), side.count < n else { throw MeshKitError.partitionFailed("throat side cannot meet explicit edge minimum") }
+                    if !excluded.contains(before) { side.insert(before, at: 0) }
+                    if side.count - 1 < options.minThroatEdges && !excluded.contains(after) { side.append(after) }
+                }
+            }
+            try expand(&a); try expand(&b)
+            guard a.first! <= a.last!, b.first! <= b.last! else { throw MeshKitError.partitionFailed("preserving throat wraps semantic lip origin") }
+            let ar = a.first!...a.last!, br = b.first!...b.last!
+            pairs.append(ar.lowerBound < br.lowerBound ? [ar, br] : [br, ar])
+            used.insert(ri); used.insert(other)
+        }
+        // A detected unpaired narrowing is not silently certified as a complete single chamber.
+        if runs.indices.contains(where: { !used.contains($0) }) { throw MeshKitError.partitionFailed("unpaired preserving narrowing") }
+        return pairs
+    }
+    private static func pointInside(_ p: Vector2, indices: [Int], positions: [Vector2]) -> Bool {
+        var result = false
+        for i in indices.indices {
+            let a = positions[indices[i]], b = positions[indices[(i + 1) % indices.count]]
+            if (a.y > p.y) != (b.y > p.y), p.x < a.x + (p.y - a.y) * (b.x - a.x) / (b.y - a.y) { result.toggle() }
+        }
+        return result
+    }
+    private static func chordVisible(_ a: Int, _ b: Int, positions: [Vector2], loops: [LoopInfo], paths: [[Int]], epsilon: Double) -> Bool {
+        let p = positions[a], q = positions[b], midpoint = (p + q) / 2
+        guard p.distance(to: q) > epsilon, Triangulator.insideMaterial(midpoint, positions, loops: loops) else { return false }
+        let all = loops.map { Array($0.start..<($0.start + $0.count)) } + paths
+        for ids in all {
+            for i in ids.indices {
+                let c = ids[i], d = ids[(i + 1) % ids.count]
+                if Set([a, b]) == Set([c, d]) { continue }
+                let shared = Set([a, b]).intersection([c, d])
+                if !shared.isEmpty {
+                    let other = shared.contains(c) ? d : c
+                    if PolygonMath.closestPoint(on: p, q, to: positions[other]).distance(to: positions[other]) <= epsilon { return false }
+                    continue
+                }
+                let r = positions[c], s = positions[d]
+                let pq = q - p, rs = s - r
+                let x = pq.cross(r - p), y = pq.cross(s - p), z = rs.cross(p - r), w = rs.cross(q - r)
+                if ((x > 0 && y < 0) || (x < 0 && y > 0)) && ((z > 0 && w < 0) || (z < 0 && w > 0)) { return false }
+                if PolygonMath.closestPoint(on: p, q, to: r).distance(to: r) <= epsilon || PolygonMath.closestPoint(on: p, q, to: s).distance(to: s) <= epsilon || PolygonMath.closestPoint(on: r, s, to: p).distance(to: p) <= epsilon || PolygonMath.closestPoint(on: r, s, to: q).distance(to: q) <= epsilon { return false }
+            }
+        }
+        return true
+    }

@@ -1,0 +1,123 @@
+{
+  "initialBaselineHEAD": "5cd6526f3c6ebf2a5c3d6c4e4a028e88f60c6192",
+  "builderIntegratedCommit": "67840e1",
+  "scope": "data/svg-import-preview-2026-10-01/standard-seed-calibration-preparation-v1",
+  "schema": "standardmeshseed/1.0",
+  "highestStage": "standardMeshPrepared",
+  "swiftCompiled": false,
+  "testsExecuted": false,
+  "sources": [
+    {
+      "path": "Sources/BalloonSpace/CustomShapeStandardMeshBuilder.swift",
+      "bytes": 27248,
+      "sha256": "f6ff8779674e740e7060cbce0d13b86f202274c9c61d9b3b38056ac8bc87ce0d"
+    },
+    {
+      "path": "Tests/BalloonSpaceTests/CustomShapeStandardMeshBuilderTests.swift",
+      "bytes": 13080,
+      "sha256": "ed49f1a97ab49e149988196fc9142aff57740e7ff2590ce317a9db43742ae362"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeStandardNeckBoundary.swift",
+      "bytes": 16485,
+      "sha256": "81caaa93f38c79426979d8b2b8c6a68de367294be1d8e208d4f466c08610d49e"
+    },
+    {
+      "path": "Sources/BalloonSpace/FrozenRoundStandardNeckProfile.swift",
+      "bytes": 3772,
+      "sha256": "0be7570294a0ca1bcbb5458aecbe9884be70963392ce06e5ebeef5fdbe527a15"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeGeometryInput.swift",
+      "bytes": 9993,
+      "sha256": "aac6dd1d9a54c53b45e065e95057114626bedf504e56133eeb69c7cbb99ce307"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeModel.swift",
+      "bytes": 9948,
+      "sha256": "d89dfd02a1569bf004f39ac400e599038818f8d3decfdf809c167a76d44cf4f5"
+    },
+    {
+      "path": "Sources/BalloonSpace/PatternImageLibrary.swift",
+      "bytes": 17212,
+      "sha256": "d61b5eaeab55a2cdefc94be78d5447c1821cd11a6785eaf4fb21a7681a6b1693"
+    },
+    {
+      "path": "Sources/BalloonMeshKit/KeyframeGenerator.swift",
+      "bytes": 26951,
+      "sha256": "9b8aae43543dc39f8090ddf918ebb5af9454fbca4e2f6f28d04d33afcf8f0eed"
+    },
+    {
+      "path": "Sources/BalloonMeshKit/Triangulator.swift",
+      "bytes": 11851,
+      "sha256": "06ff53debbfec6dd688f01c50a896ab503f98159efe0ee93892990edfe591103"
+    },
+    {
+      "path": "Sources/BalloonMeshKit/MeshPipeline.swift",
+      "bytes": 2064,
+      "sha256": "5bc7e3fc96e7c2c10309c727bc6d99c86a2a1f1a89d4375a93e94decef13a135"
+    },
+    {
+      "path": "Sources/BalloonCore/MeshAsset.swift",
+      "bytes": 30360,
+      "sha256": "fd9dec2330a05ab5efff7121701c3bdfecfe6e5faac86ce154b27c6d599f878e"
+    },
+    {
+      "path": "Sources/BalloonCore/SoftBalloon.swift",
+      "bytes": 184962,
+      "sha256": "ca292e948db8e3deb7e95ff924bd1fd3ad7524316c7f1afaec38b75f7a309776"
+    },
+    {
+      "path": "Sources/BalloonCore/GasNetwork.swift",
+      "bytes": 69955,
+      "sha256": "6548f96c957bd76585ef6006408c4942da1b7fbc994e13b489dd4f60360acd81"
+    },
+    {
+      "path": "Sources/BalloonCore/Region.swift",
+      "bytes": 25289,
+      "sha256": "894faafcdf96c684f90f8ca1b671dad3639f7efc53982b247778154bccdbe301"
+    },
+    {
+      "path": "Sources/BalloonCore/LatexLaw.swift",
+      "bytes": 5555,
+      "sha256": "88466d3c07f5a786a98d8ff6c12fb6d3763e07f1080570409ecd9be7b3c1c1ca"
+    },
+    {
+      "path": "Sources/BalloonCore/PhysicsConstants.swift",
+      "bytes": 1953,
+      "sha256": "960af8ed8cd93d9e0127635b8607f9c7cbe60e3f12ff9e3bc7ef32ab4c88e166"
+    },
+    {
+      "path": "Sources/BalloonCore/ShapeBuilders.swift",
+      "bytes": 6142,
+      "sha256": "2e2d46c6ab9088d2db369d3789e1a364f9c88341d4006b4e9f4955f9febd48c3"
+    },
+    {
+      "path": "scripts/ssf_standard/api.py",
+      "bytes": 9623,
+      "sha256": "86e35324f964ca0dc35eb776440dbf9133977daa1e6563523f3597363ac3dbfd"
+    },
+    {
+      "path": "scripts/ssf_standard/ssf_generator_rn3.py",
+      "bytes": 69281,
+      "sha256": "c17094fbb0f3fce10ce1d1bd614cbc250e6be20ccbe2371be79cd7dce9b1e3b4"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/seed-dependency-audit-v1/source-lines.json",
+      "bytes": 3976,
+      "sha256": "5422a153f5721c9b687d6a27d14ca333408dd28f0b1f63a278430671b8ff0443"
+    }
+  ],
+  "candidates": [
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-seed-calibration-preparation-v1/candidate/CustomShapeStandardMeshSeedExporter.swift",
+      "bytes": 22730,
+      "sha256": "9a0a3fdff728bbb501592741769f5f25022fae639474f366cdcbe29f8ec036a8"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-seed-calibration-preparation-v1/candidate/CustomShapeStandardMeshSeedExporterTests.swift",
+      "bytes": 16967,
+      "sha256": "891c266a95be045b237f61b78893733c6038db73d6f3df6b690ded8bee5eac72"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+--- candidate
++++ production
+@@ -324,11 +324,12 @@
+               [context.ringSectorMaxLambdaFraction, context.knotWidthRatio, context.knotTipRatio].allSatisfy(\.isFinite),
+               context.ringSectorMaxLambdaFraction > 0, context.knotWidthRatio >= 0, context.knotTipRatio >= 0 else { throw ExportError.invalidParameters }
+         guard p.boundary.cut.input.sourceSVG.count <= l.sourceBytes else { throw ExportError.resourceLimit }
+-        let counts = [p.plan.positions.count, p.plan.loops.count, p.interior.interiorPoints.count, p.interior.boundaryDistance.count, p.interior.uv.count,
+-                      p.mapping.oldToNew.count, p.mapping.newToOld.count, p.mapping.edges.count]
+-            + p.plan.chambers.flatMap { [$0.vertexIDs.count, $0.adjacentThroats.count, $0.adjacentChambers.count] }
+-            + p.plan.throats.flatMap { [$0.vertexIDs.count, $0.sideRanges.count, $0.neighbors.count] }
+-            + p.interior.triangles.map(\.count) + p.interior.meanValueWeights.flatMap { [$0.indices.count, $0.weights.count] }
++        var counts: [Int] = [p.plan.positions.count, p.plan.loops.count, p.interior.interiorPoints.count, p.interior.boundaryDistance.count, p.interior.uv.count,
++                             p.mapping.oldToNew.count, p.mapping.newToOld.count, p.mapping.edges.count]
++        counts += p.plan.chambers.flatMap { [$0.vertexIDs.count, $0.adjacentThroats.count, $0.adjacentChambers.count] }
++        counts += p.plan.throats.flatMap { [$0.vertexIDs.count, $0.sideRanges.count, $0.neighbors.count] }
++        counts += p.interior.triangles.map(\.count)
++        counts += p.interior.meanValueWeights.flatMap { [$0.indices.count, $0.weights.count] }
+         var total = 0
+         for count in counts { guard count <= l.planEntries - total else { throw ExportError.resourceLimit }; total += count }
+         let regionCount = p.plan.chambers.count + p.plan.throats.count

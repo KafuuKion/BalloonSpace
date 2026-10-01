@@ -1,0 +1,11 @@
+{
+  "status": "static-source-audit-passed",
+  "sourceCount": 20,
+  "candidateCount": 2,
+  "preparedTestCount": 12,
+  "swiftCompiled": false,
+  "testsExecuted": false,
+  "generatorExecuted": false,
+  "certifierExecuted": false,
+  "appExecuted": false
+}

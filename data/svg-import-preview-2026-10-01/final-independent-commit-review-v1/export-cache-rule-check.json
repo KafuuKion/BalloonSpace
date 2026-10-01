@@ -1,0 +1,9 @@
+{
+  "checks": {
+    "pyc": true,
+    "pyo": true,
+    "pythonSourceAllowed": true,
+    "swiftSourceAllowed": true
+  },
+  "passed": true
+}

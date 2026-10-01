@@ -1,0 +1,19 @@
+{
+  "kind": "rectangleTwoRegions",
+  "status": "generatedUncertified",
+  "generationElapsedSeconds": 0.06351991700648796,
+  "meshBytes": 66652,
+  "meshSHA256": "83a9e042c86b01cf86382be0521f7c685c1e75767687acfc66b33a6608498d38",
+  "sidecarSHA256": "6c850028b988e45febaf894093e566320768236801c490a695e65692c7f7688d",
+  "boundaryVertices": 70,
+  "holeCount": 0,
+  "regionCount": 3,
+  "kernelMeshBytesEqual": true,
+  "kernelSidecarValuesEqual": true,
+  "sourceMaterialBindingEqual": true,
+  "standardCoordinatesUnchanged": true,
+  "areaSamplesPerRegion": 65,
+  "appStarted": false,
+  "physicsIntegrationSteps": 0,
+  "passed": true
+}

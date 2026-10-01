@@ -1,0 +1,136 @@
+{
+  "date": "2026-10-02",
+  "scope": "新增待执行的Python seed API测试准备；只静态review生产API与Swift exporter，不运行SSF生成。",
+  "positive_fixture": {
+    "asset": "data/svg-import-preview-2026-10-01/static-reference-port-v1/frozen/references/round-v3/round.balloonmesh",
+    "source_svg": "data/svg-import-preview-2026-10-01/standard-ssf-reference-freeze-v1/payload/data/investigations/rehaul-2026-09/behavior-prototype/round-neck-v3-2026-09-25/inputs/round-v3/round-ice-front.svg",
+    "fields_retained": [
+      "standard coordinates",
+      "loops",
+      "nozzle",
+      "chambers",
+      "throats",
+      "interior MVC/triangles",
+      "compiled rest edge lengths"
+    ],
+    "fields_stripped": [
+      "deflated/max frames",
+      "old area tables",
+      "maxNeckDisplacement"
+    ],
+    "material_wrapper": "Engineering-only API equivalence fixture, not a fresh Swift makeBalloon calibration record."
+  },
+  "test_file": "data/svg-import-preview-2026-10-01/standard-seed-api-tests-preparation-v1/tests/test_seed_api.py",
+  "test_count": 19,
+  "evidence": [
+    {
+      "file": "scripts/ssf_standard/seed_api.py",
+      "lines": [
+        17,
+        29
+      ],
+      "supports": "区域顶点重复仅限真实反向抵消桥的结构规则，多孔共享端点。"
+    },
+    {
+      "file": "scripts/ssf_standard/seed_api.py",
+      "lines": [
+        43,
+        86
+      ],
+      "supports": "来源/material/calibrated region/完整edge owner与5条保留气嘴边校验。"
+    },
+    {
+      "file": "scripts/ssf_standard/seed_api.py",
+      "lines": [
+        91,
+        153
+      ],
+      "supports": "标准边界、loop、MVC、triangles、nozzle、区域与rest数组输入校验。"
+    },
+    {
+      "file": "scripts/ssf_standard/seed_api.py",
+      "lines": [
+        159,
+        207
+      ],
+      "supports": "SHA/source/recipe/limits/JSON重复键、13字段白名单、占位字段禁入、旧kernel调用与未认证返回。"
+    },
+    {
+      "file": "data/svg-import-preview-2026-10-01/standard-seed-calibration-preparation-v1/candidate/CustomShapeStandardMeshSeedExporter.swift",
+      "lines": [
+        25,
+        28
+      ],
+      "supports": "Swift exporter要求caller绑定可变MeshInstantiation上下文。"
+    },
+    {
+      "file": "data/svg-import-preview-2026-10-01/standard-seed-calibration-preparation-v1/candidate/CustomShapeStandardMeshSeedExporter.swift",
+      "lines": [
+        112,
+        132
+      ],
+      "supports": "真实StandardMeshSeed的字段schema。"
+    },
+    {
+      "file": "data/svg-import-preview-2026-10-01/standard-seed-calibration-preparation-v1/candidate/CustomShapeStandardMeshSeedExporter.swift",
+      "lines": [
+        189,
+        196
+      ],
+      "supports": "真实source hash验证及完整calibrated law逐位匹配。"
+    },
+    {
+      "file": "data/svg-import-preview-2026-10-01/standard-seed-calibration-preparation-v1/candidate/CustomShapeStandardMeshSeedExporter.swift",
+      "lines": [
+        246,
+        248
+      ],
+      "supports": "Swift路径仅一次KeyframeGenerator.makeBalloon静态初始化，无后续时间步。"
+    },
+    {
+      "file": "data/svg-import-preview-2026-10-01/standard-seed-calibration-preparation-v1/candidate/CustomShapeStandardMeshSeedExporter.swift",
+      "lines": [
+        297,
+        309
+      ],
+      "supports": "实际material snapshot、5条rest边和完整rest数组写入seed。"
+    },
+    {
+      "file": "Sources/BalloonCore/LatexLaw.swift",
+      "lines": [
+        28,
+        34
+      ],
+      "supports": "校准乳胶律五参数来源，c1/c2/exponent固定，t0/lambdaMax由生产校准派生。"
+    },
+    {
+      "file": "Sources/BalloonCore/LatexLaw.swift",
+      "lines": [
+        76,
+        106
+      ],
+      "supports": "静态校准t0和lambdaMax的生产计算来源。"
+    }
+  ],
+  "api_review_findings": [
+    {
+      "severity": "fixed_before_test_execution",
+      "file": "scripts/ssf_standard/seed_api.py",
+      "lines": [
+        16,
+        23
+      ],
+      "finding": "Root已将material law改为五参数精确校验；测试对c1/c2/t0/hardenExponent施加nextafter变体，要求material_constants_mismatch。未实际运行红绿测试。"
+    },
+    {
+      "severity": "fixed_before_test_execution",
+      "file": "scripts/ssf_standard/seed_api.py",
+      "lines": [
+        180,
+        184
+      ],
+      "finding": "Root已添加SEED_FIELDS顶层白名单；脚本附加placeholderDelta并要求input_contract。"
+    }
+  ],
+  "validation_performed": "仅ast.parse语法解析通过；没有导入或执行测试、没有运行数值生成。"
+}
