@@ -1,0 +1,106 @@
+{
+  "baselineHEAD": "5cd6526f3c6ebf2a5c3d6c4e4a028e88f60c6192",
+  "scope": "data/svg-import-preview-2026-10-01/standard-mesh-builder-preparation-v1",
+  "highestStage": "standardMeshPrepared",
+  "swiftCompiled": false,
+  "testsExecuted": false,
+  "sources": [
+    {
+      "path": "docs/handoff/svg-standard-neck-boundary-2026-10-01.md",
+      "bytes": 5206,
+      "sha256": "7af50c339d32979f69369a1a6ca3a1f69324193c73eccfbf3d76ece437f552e0"
+    },
+    {
+      "path": "docs/handoff/svg-standard-ssf-port-2026-10-01.md",
+      "bytes": 3598,
+      "sha256": "00dd3ba2c9a49eb783646c5351489f6960c0c661aa0f95688459056fb13aed43"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-mesh-compiler-contract-audit-v1/README.md",
+      "bytes": 11264,
+      "sha256": "13fb6ad7b2f0d243091b84e448d6afd79bfe98d16e719cada9924d919b00868b"
+    },
+    {
+      "path": "Sources/BalloonMeshKit/Partitioner.swift",
+      "bytes": 29317,
+      "sha256": "39e25243e732f8197462f6325337e144966893b8df6f63812994de18fc46be12"
+    },
+    {
+      "path": "Sources/BalloonMeshKit/Triangulator.swift",
+      "bytes": 11851,
+      "sha256": "06ff53debbfec6dd688f01c50a896ab503f98159efe0ee93892990edfe591103"
+    },
+    {
+      "path": "Sources/BalloonMeshKit/KeyframeGenerator.swift",
+      "bytes": 26951,
+      "sha256": "9b8aae43543dc39f8090ddf918ebb5af9454fbca4e2f6f28d04d33afcf8f0eed"
+    },
+    {
+      "path": "Sources/BalloonMeshKit/MeshPipeline.swift",
+      "bytes": 2064,
+      "sha256": "5bc7e3fc96e7c2c10309c727bc6d99c86a2a1f1a89d4375a93e94decef13a135"
+    },
+    {
+      "path": "Sources/BalloonMeshKit/MeshTypes.swift",
+      "bytes": 3124,
+      "sha256": "a94ac1f6b12a5cd6648915212aa381e2a1a699723b146afe6b073336675776f9"
+    },
+    {
+      "path": "Sources/BalloonCore/MeshAsset.swift",
+      "bytes": 30360,
+      "sha256": "fd9dec2330a05ab5efff7121701c3bdfecfe6e5faac86ce154b27c6d599f878e"
+    },
+    {
+      "path": "Sources/BalloonSpace/CustomShapeStandardNeckBoundary.swift",
+      "bytes": 16485,
+      "sha256": "81caaa93f38c79426979d8b2b8c6a68de367294be1d8e208d4f466c08610d49e"
+    },
+    {
+      "path": "Sources/BalloonSpace/FrozenRoundStandardNeckProfile.swift",
+      "bytes": 3772,
+      "sha256": "0be7570294a0ca1bcbb5458aecbe9884be70963392ce06e5ebeef5fdbe527a15"
+    },
+    {
+      "path": "Sources/BalloonCore/SoftBalloon.swift",
+      "bytes": 184962,
+      "sha256": "ca292e948db8e3deb7e95ff924bd1fd3ad7524316c7f1afaec38b75f7a309776"
+    },
+    {
+      "path": "Sources/BalloonCore/GasNetwork.swift",
+      "bytes": 69955,
+      "sha256": "6548f96c957bd76585ef6006408c4942da1b7fbc994e13b489dd4f60360acd81"
+    },
+    {
+      "path": "Sources/BalloonCore/Region.swift",
+      "bytes": 25289,
+      "sha256": "894faafcdf96c684f90f8ca1b671dad3639f7efc53982b247778154bccdbe301"
+    },
+    {
+      "path": "scripts/ssf_standard/api.py",
+      "bytes": 9623,
+      "sha256": "86e35324f964ca0dc35eb776440dbf9133977daa1e6563523f3597363ac3dbfd"
+    },
+    {
+      "path": "scripts/ssf_standard/ssf_generator_rn3.py",
+      "bytes": 69281,
+      "sha256": "c17094fbb0f3fce10ce1d1bd614cbc250e6be20ccbe2371be79cd7dce9b1e3b4"
+    },
+    {
+      "path": "scripts/ssf_standard/recipe.py",
+      "bytes": 1185,
+      "sha256": "e7cf9dfd7e2bf0c02bdcebbc59bc18738d8624cc3a4c89b700a2ad19e79fe66d"
+    }
+  ],
+  "candidates": [
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-mesh-builder-preparation-v1/candidate/CustomShapeStandardMeshBuilder.swift",
+      "bytes": 27248,
+      "sha256": "f6ff8779674e740e7060cbce0d13b86f202274c9c61d9b3b38056ac8bc87ce0d"
+    },
+    {
+      "path": "data/svg-import-preview-2026-10-01/standard-mesh-builder-preparation-v1/candidate/CustomShapeStandardMeshBuilderTests.swift",
+      "bytes": 13080,
+      "sha256": "ed49f1a97ab49e149988196fc9142aff57740e7ff2590ce317a9db43742ae362"
+    }
+  ]
+}

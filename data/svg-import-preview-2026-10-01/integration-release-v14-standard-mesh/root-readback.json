@@ -1,0 +1,26 @@
+{
+  "status": "independent-root-readback-passed",
+  "cases": 74,
+  "inputCount": 346,
+  "oldInputCount": 344,
+  "newPaths": [
+    "Sources/BalloonSpace/CustomShapeStandardMeshBuilder.swift",
+    "Tests/BalloonSpaceTests/CustomShapeStandardMeshBuilderTests.swift"
+  ],
+  "inputsCurrentAndUnchanged": true,
+  "candidateProductionByteEqual": true,
+  "buildSeconds": 100.67337133300316,
+  "testSeconds": 5.956167791999178,
+  "sourceSHA256": {
+    "Sources/BalloonSpace/CustomShapeStandardMeshBuilder.swift": "f6ff8779674e740e7060cbce0d13b86f202274c9c61d9b3b38056ac8bc87ce0d",
+    "Tests/BalloonSpaceTests/CustomShapeStandardMeshBuilderTests.swift": "ed49f1a97ab49e149988196fc9142aff57740e7ff2590ce317a9db43742ae362"
+  },
+  "rawLogWhitespaceException": {
+    "file": "build.log",
+    "lines": [
+      15,
+      94
+    ],
+    "reason": "Compiler diagnostic quotes existing blank source lines. Raw output preserved byte-for-byte."
+  }
+}

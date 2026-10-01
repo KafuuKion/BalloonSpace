@@ -1,0 +1,27 @@
+{
+  "date": "2026-10-01",
+  "decision": "SSF种子生成存在本地未实现步骤；不依赖外部性能或Notes候选。",
+  "evidence": [
+    {"file": "docs/handoff/nonphysics-remaining-2026-10-01.md", "lines": [1, 1], "supports": "用户要求的完成边界：标准边界、标准网格、完整SSF及认证/接线状态。"},
+    {"file": "docs/handoff/svg-standard-ssf-port-2026-10-01.md", "lines": [1, 1], "supports": "builder/API当前合同、依赖阶段、缺失标准网格序列化/完整SSF和认证边界。"},
+    {"file": "Sources/BalloonMeshKit/KeyframeGenerator.swift", "lines": [37, 49], "supports": "makeBalloon只组装regions、SoftBalloon、GasNetwork。"},
+    {"file": "Sources/BalloonMeshKit/KeyframeGenerator.swift", "lines": [60, 64], "supports": "积分路径从generateMax开始，不在makeBalloon内。"},
+    {"file": "Sources/BalloonCore/SoftBalloon.swift", "lines": [217, 228], "supports": "SoftBalloon初始化只持有传入几何并初始化局部状态。"},
+    {"file": "Sources/BalloonCore/SoftBalloon.swift", "lines": [255, 309], "supports": "局部静息边长、质量和区域面积计算；restEdgeLengths按所属区域lambdaStd计算。"},
+    {"file": "Sources/BalloonCore/GasNetwork.swift", "lines": [269, 286], "supports": "GasNetwork初始化刷新几何，并在多腔时按标准压力本地回推lambdaStd。"},
+    {"file": "Sources/BalloonCore/GasNetwork.swift", "lines": [288, 333], "supports": "局部喉道/气嘴厚度与lambdaStd推导；气嘴按相邻腔压力和气嘴膜长计算。"},
+    {"file": "Sources/BalloonCore/GasNetwork.swift", "lines": [337, 370], "supports": "初始化标准气量及推断links，没有时间积分。"},
+    {"file": "Sources/BalloonCore/MeshAsset.swift", "lines": [260, 310], "supports": "Plan区域实例化：区域面积、气嘴材料、tip增厚和NozzleDescriptor来源。"},
+    {"file": "Sources/BalloonCore/MeshAsset.swift", "lines": [351, 355], "supports": "气嘴厚度、tip增厚、最大伸长率的生产默认常量。"},
+    {"file": "Sources/BalloonCore/MeshAsset.swift", "lines": [362, 382], "supports": "区域/结口相关存在可变静态默认配置；seed应显式固化实际值，避免依赖隐式全局配置。"},
+    {"file": "Sources/BalloonCore/SoftBalloon.swift", "lines": [407, 419], "supports": "局部resetLambdaStd更新静息长度与质量。"},
+    {"file": "Sources/BalloonCore/SoftBalloon.swift", "lines": [422, 465], "supports": "Nozzle transition会进一步改局部rest长度；若用于提取，需明确是否调用及参数，不可静默省略。"},
+    {"file": "Sources/BalloonSpace/CustomShapeStandardNeckBoundary.swift", "lines": [32, 59], "supports": "实际嘴部角色、顺序语义、孔与来源信息均已保留，阶段止于standardBoundaryPrepared。"},
+    {"file": "data/svg-import-preview-2026-10-01/standard-mesh-builder-preparation-v1/candidate/CustomShapeStandardMeshBuilder.swift", "lines": [31, 76], "supports": "Material和Prepared字段已定义，但标准SSF输入因缺派生字段而显式拒绝。"},
+    {"file": "data/svg-import-preview-2026-10-01/standard-mesh-builder-preparation-v1/candidate/CustomShapeStandardMeshBuilder.swift", "lines": [79, 193], "supports": "本地builder通过显式regions/material/triangulation建plan、内部网格与映射。"},
+    {"file": "scripts/ssf_standard/api.py", "lines": [85, 140], "supports": "SSF API需要标准点、loops、interior MVC/triangles、nozzle与region映射、面积表、rest边、lambda材料。"},
+    {"file": "scripts/ssf_standard/api.py", "lines": [145, 160], "supports": "API边界要求完整bytes、输入SHA、source/recipe、canonical params和显式资源限制。"},
+    {"file": "scripts/ssf_standard/api.py", "lines": [162, 164], "supports": "成功返回generatedUncertified而非认证。"}
+  ],
+  "scope": "只读文档/源码；未编译、未运行App、未积分、未性能测量、未执行Git操作。"
+}

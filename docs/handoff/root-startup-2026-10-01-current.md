@@ -1,3 +1,5 @@
+2026-10-01最新检查点：标准内部网格独立构造已接入，仅新增1组件及12项测试。4路Release100.673371秒、9路74项5.956168秒全过，旧344项输入保持，新346项SHA和真实XML独立读回通过。44点/孔/角色/边来源保留，区域覆盖、跨孔三角和MVC校验完成；资源恢复扫描为工程proxy，无旧算法内部硬计数。最高standardMeshPrepared，不是完整SSF/认证。后续自动保点分区、静态材料标定、种子到SSF仍属本地未完成，正继续实施；保活未关闭。App仍build22，不重包/启动。接续见docs/handoff/svg-standard-mesh-preparation-2026-10-01.md。
+
 # BalloonSpace当前接续入口
 
 更新：2026-10-01。最新详细交接为svg-standard-neck-boundary-2026-10-01.md；此前三态移植交接为svg-standard-ssf-port-2026-10-01.md，准备过程见svg-standard-boundary-next-stage-2026-10-01.md。历史原文保留；发布范围与长期优先级仍以expanded-backlog-decisions-2026-10-01.md为准。

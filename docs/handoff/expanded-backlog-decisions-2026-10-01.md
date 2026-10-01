@@ -1,3 +1,5 @@
+2026-10-01最新检查点：标准内部网格独立构造已接入，仅新增1组件及12项测试。4路Release100.673371秒、9路74项5.956168秒全过，旧344项输入保持，新346项SHA和真实XML独立读回通过。44点/孔/角色/边来源保留，区域覆盖、跨孔三角和MVC校验完成；资源恢复扫描为工程proxy，无旧算法内部硬计数。最高standardMeshPrepared，不是完整SSF/认证。后续自动保点分区、静态材料标定、种子到SSF仍属本地未完成，正继续实施；保活未关闭。App仍build22，不重包/启动。接续见docs/handoff/svg-standard-mesh-preparation-2026-10-01.md。
+
 2026-10-01最新检查点：标准颈接合边界已接入，仅新增2组件及14项测试。4路Release61.991759秒、9路62项3.196446秒全部通过，旧341项输入原样保留，新344项SHA与真实XML独立核对通过。44个定稿标准参考点Double位模式一致；真实非对称切口/孔/来源索引保留，颈长倍率仅改管段，整个嘴部/收口共同刚体。v1左右独立平移错误及无效旋转位相等假设保留，未改历史资产或算法。仅standardBoundaryPrepared，无完整网格/SSF/认证/产品接线；App仍build22，不重包/启动。接续见docs/handoff/svg-standard-neck-boundary-2026-10-01.md。
 
 2026-10-01最新检查点：历史standard语义网格到三态参考资产生成规则已受控接入scripts/ssf_standard。旧函数/新API同输入mesh和实时sidecar逐字节一致，9725数值字段全等；集成35进程案例全过，33拒绝最多9路、每进程BLAS1线程，原算法错误透传，输入无漂移。原normal缺失，此无孔回归不等于旧golden/任意SVG或物理认证；候选巨整数红例保留，仅修新API边界，不改算法/门。最新App仍build22，不重包/启动；外部性能/Notes及EDR/菜单栏暂停保持。接续见docs/handoff/svg-standard-ssf-port-2026-10-01.md。
