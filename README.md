@@ -40,5 +40,6 @@ build/BalloonSpace-1.2.2.app/Contents/MacOS/BalloonSpace --measure-tracking even
 - `Sources/BalloonSpace/`：AppKit应用。
 - `Sources/balloonbench/`：密排试验与耗时基准。
 - `docs/`：需求、口径清单、算法设计、技术架构、开发指引。
+- [`PROJECT_LAYOUT.md`](PROJECT_LAYOUT.md)：项目目录职责、外部存储根、归档索引与恢复入口。
 - `data/`：物理数据、试验结果、对照报告、性能记录、人工实测记录、资产预览与报告（`data/assets/`）。
 - `docs/handoff/`：开发代理与美术代理的启动提示词。
