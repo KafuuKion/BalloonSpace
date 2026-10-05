@@ -1,2 +1,0 @@
-FAIL N3f wall release survives body removal: deleted body's wall potential must leave the pending ledger
-RESULT passed=0 failed=1 total=1
