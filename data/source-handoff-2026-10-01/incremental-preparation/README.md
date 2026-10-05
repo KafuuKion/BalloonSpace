@@ -1,3 +1,9 @@
+2026-10-01交付结果：基线859bb58f965f0530d722a805c1bdc365942a095f，终点02e4f209f3375ad50918e42b2364acb6ec4ec112，共7个提交。压缩包exports/BalloonSpace-incremental-859bb58-02e4f20.tar.xz为687228字节，SHA256=90c058ebffb0a6bcdd6f688c10201b435e890761965d64652ed68c0db50a24f7。479次逐提交blob记录、404个唯一blob及425个导入pack blob均扫描0匹配。全部540个必需增量对象实际存在于导入pack，终点commit/tree一致，归档恰为bundle、README、manifest三个常规文件且逐成员SHA一致。Git以新路径复用11个基线对象，thin pack修复借用38个基线对象，最初过严的计数假设已纠正并留档，不重建成功bundle。构建/校验脚本build_incremental_bundle.py和原始记录在delivery-02e4f20/；压缩包及交付指南只包含固定终点以前的提交，不包含交付后的工作树说明更新。
+
+## 与后续固定交付的区别
+
+本节上方记录的是早期859bb58至02e4f20的7提交包和当时的blob审计；它不是最终交付包。后续最终增量包为02e4f20至74262c5的18提交包，固定包路径、大小、SHA和读回结论见`PROJECT_STATUS.md`与`docs/handoff/root-startup-2026-10-01-current.md`文首。另一个23,276成员的完整source-handoff包有独立外置复制与冷恢复回执：`~/Documents/Dev/BalloonSpace-data/indexes/exports/source-handoff-2026-10-01-copy-verification.json`；该回执验证的是完整source-handoff包及其manifest/sidecar副本，不代表重新验证上述增量包。本次复用了既有回执，没有重复解包或冷恢复。
+
 # 增量Git提交对象审计
 
 审计基线为`859bb58f965f0530d722a805c1bdc365942a095f`，当前tip为`ade5bbb4c3d5766bec47c97764861a0ae7328228`。基线是tip祖先，区间共6个提交。脚本逐提交检查各变更路径在该提交中的blob，因此中间提交加入、后来撤回的内容仍会检查；未只比较当前工作树或区间端点。
