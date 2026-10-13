@@ -85,6 +85,22 @@ enum BoundedDyadic {
         let limits: Limits
         private(set) var counters = Counters()
         private(set) var precision: Int? = nil
+#if WORLD_SMALL_QP_192_FALLBACK_EXPERIMENT
+        private var permitsSmallStreamed192 = false
+        var permits192Fallback: Bool { permitsSmallStreamed192 }
+#endif
+        var endpointWordLimit: Int {
+#if WORLD_SMALL_QP_192_FALLBACK_EXPERIMENT
+            if permitsSmallStreamed192 && precision == 192 { return 6 }
+#endif
+            return 5
+        }
+        var productWordLimit: Int {
+#if WORLD_SMALL_QP_192_FALLBACK_EXPERIMENT
+            if permitsSmallStreamed192 && precision == 192 { return 12 }
+#endif
+            return limits.productWords
+        }
         private var attemptOpen = false
         private var tiersStarted = 0
         private var intervalExhausted = false
@@ -94,6 +110,9 @@ enum BoundedDyadic {
 #if BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE && BALLOON_DONUT_RUNTIME_CANDIDATE
         private init(streamedGenerator: ()) throws {
             self.limits = try BoundedDyadic.streamedGeneratorLimits()
+#if WORLD_SMALL_QP_192_FALLBACK_EXPERIMENT
+            self.permitsSmallStreamed192 = true
+#endif
         }
         static func forStreamedGenerator() throws -> Context {
             try Context(streamedGenerator: ())
@@ -107,7 +126,12 @@ enum BoundedDyadic {
         }
         func beginTier(_ p: Int) throws {
             guard attemptOpen && precision == nil else { throw Refusal.noTier }
-            guard (tiersStarted == 0 && p == 128) || (tiersStarted == 1 && p == 160) else { throw Refusal.precision }
+#if WORLD_SMALL_QP_192_FALLBACK_EXPERIMENT
+            let extendedTier = permitsSmallStreamed192 && tiersStarted == 2 && p == 192
+#else
+            let extendedTier = false
+#endif
+            guard (tiersStarted == 0 && p == 128) || (tiersStarted == 1 && p == 160) || extendedTier else { throw Refusal.precision }
             precision = p; tiersStarted += 1
             counters.tierIntervalOperations = 0; tierExhausted = false
         }
@@ -154,7 +178,7 @@ enum BoundedDyadic {
     }
     struct Endpoint: Equatable {
         let sign: Int
-        fileprivate let magnitude: [UInt32] // little-endian, normalized, at most 5 words
+        fileprivate let magnitude: [UInt32] // little-endian, normalized; 5 words normally, 6 only in explicit private192 tier
         let exponent: Int
         fileprivate init(_ sign: Int, _ magnitude: [UInt32], _ exponent: Int) {
             self.sign = sign; self.magnitude = magnitude; self.exponent = exponent
@@ -255,7 +279,7 @@ enum BoundedDyadic {
     }
     private static func multiplyWords(_ a: [UInt32], _ b: [UInt32], _ c: Context) throws -> [UInt32] {
         if a.isEmpty || b.isEmpty { return [] }
-        var result = try allocate(checkedAdd(a.count, b.count, .scratch), cap: c.limits.productWords, c)
+        var result = try allocate(checkedAdd(a.count, b.count, .scratch), cap: c.productWordLimit, c)
         for i in a.indices {
             var carry: UInt64 = 0
             for j in b.indices {
@@ -306,7 +330,7 @@ enum BoundedDyadic {
         let normalized = try shiftedRight(a, zeros, c).0
         guard try bitLength(normalized, c) <= p else { throw Refusal.precision }
         guard e >= -4096 && e <= 4096 else { throw Refusal.exponent }
-        guard normalized.count <= 5 else { throw Refusal.precision }
+        guard normalized.count <= c.endpointWordLimit else { throw Refusal.precision }
         return Endpoint(sign, normalized, e)
     }
     private static func away(_ sign: Int, _ direction: Direction) -> Bool { (sign > 0 && direction == .up) || (sign < 0 && direction == .down) }
@@ -326,7 +350,7 @@ enum BoundedDyadic {
         guard try bitLength(a.magnitude, c) <= c.requirePrecision() else { throw Refusal.precision }
     }
     static func endpoint(sign: Int, words: [UInt32], exponent: Int, _ c: Context) throws -> Endpoint {
-        try c.scratch(words.count, cap: 5)
+        try c.scratch(words.count, cap: c.endpointWordLimit)
         return try c.withCells(2) { try canonical(sign, words, exponent, p: c.requirePrecision(), c) }
     }
     static func words(_ a: Endpoint) -> [UInt32] { a.magnitude }

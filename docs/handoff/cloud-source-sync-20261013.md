@@ -2,6 +2,11 @@
 
 ## 当前已落地批次
 
+- 窗口恢复提交`97a8a332a88bd997896bb223b0cd6bad8f9f0460`：真实sampler源码Swift5 Release叶编译及15项synthetic断言通过，WindowTracker实际源码语法解析通过，无真实AX/UI调用；完整App typecheck和交互验收没有执行。
+- cloud Core/App实验批次：同步已审查的`WORLD_SMALL_QP_192_FALLBACK_EXPERIMENT`两Core叶和Donut certified/raw与mixed fallback App叶，三份原XCTest源进入工程。均显式默认关闭，streamed75M/600k/300k/10k/4 attempts及world+UV证书不放松；未新增Treble全正乘子直接接受分支。两个gas profile及Core/App capability guard明确禁止混入这些实验flag，七份历史profile原样。
+- 实验来源：[World120/192 packet](<redacted-private-drive-link>)，47884B/SHA256`5516fed215f539514d36803bcc810d3a52343bb00232adccca58719965501e4f`；[Donut128 r2 packet](<redacted-private-drive-link>)，4481260B/SHA256`2fa10512ee006f31b79edcdce198151b48dd2712d749126d666ff9e55724ef96`。本轮fresh readback匹配，精确前像匹配当前Root；当前Root实验组合并未重跑physical/native/GPU，也没有沿用cloud子集source identity冒称root整体身份。
+- 后续产物收据必须绑定实际嵌入的`toolchainPinsJSON.profileId`、Core/App source/profile配对及capability状态，不能仅凭`profileIdentifier`文本。历史daily标签可能产品化而实际capability仍关闭。本轮只提交源码，未生成或验收App产物。
+
 - 从旧9e9428f旁支补回唯一丢失的窗口身份确认功能，窄改`WindowTracker.refresh`，新增MinimizedWindowSampler及纯synthetic测试；AppDelegate和现有ObstacleSnapshot事件消费不改。仅在完整CG/AX身份唯一、权限已有且known/offscreen匹配时确认最小化；未知/歧义/权限不足走原retained/unconfirmed/closed路径。AX读取异步运行，不请求授权、不操作UI。完整App lifecycle测试仍待native；本轮只运行synthetic helper并解析tracker。
 - Core terminal endpoint-scan优化已随`6ad6a92`进入四个条件分支及真实gas产品消费路径，无需重新覆盖SoftBalloon。最终r22-r2证据为31真实pose、356差分、57caller、41负例、baseline/candidate public18与1921状态对照；历史工具计时的14.9%差异只适用于其harness，未称产品FPS或shipping收益。World2 SparseRefactor与当前gas产品无运行收益关系。
 

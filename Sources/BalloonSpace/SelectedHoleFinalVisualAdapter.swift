@@ -48,7 +48,24 @@ struct SelectedHoleFinalVisualAdapter {
   var doubleUVFaceTests=0,floatUVFaceTests=0,insertionNeighborFaceTests=0
   var containingTriangleUnions=0,insertionChildEdgeExpansionRounds=0
   var selectedFaces=0,growthRounds=0,enclosedFaces=0,witnessPairTests=0,totalWork=0
+#if BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE && BALLOON_SELECTED_HOLE_PHYSICAL_SMOOTHING_RAW_FALLBACK
+  var certifiedRawFallback=false
+#if BALLOON_SELECTED_HOLE_MIXED_PHYSICAL_SMOOTHING_RAW_FALLBACK
+  var mixedPhysicalRawFallback=false
+#endif
+#endif
  }
+#if BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE && BALLOON_SELECTED_HOLE_PHYSICAL_SMOOTHING_RAW_FALLBACK
+ // This marker is emitted only before any interior repair, when every invalid
+ // smoothed face is physical-only. It cannot mask other repair/certificate errors.
+#if BALLOON_SELECTED_HOLE_MIXED_PHYSICAL_SMOOTHING_RAW_FALLBACK
+ private enum PhysicalSmoothingCandidateFailure:Error {case noInteriorTargets(Stats),immutablePhysicalFaceInMixedSet(Stats)}
+ static let certifiedMixedRawPolicyIdentity="selected-hole-final-visual/5-mixed-physical-smoothing-raw-r1|current-zero-replay|mixed-invalid-candidate-with-immutable-physical-face|unchanged-current-raw|world+UV-certified|NOT_VISUALLY_ACCEPTED"
+#else
+ private enum PhysicalSmoothingCandidateFailure:Error {case noInteriorTargets(Stats)}
+#endif
+ static let certifiedRawPolicyIdentity="selected-hole-final-visual/4-physical-smoothing-raw-r1|current-zero-replay|physical-only-invalid-candidate|unchanged-current-raw|world+UV-certified|NOT_VISUALLY_ACCEPTED"
+#endif
  private let policy:Policy
  init(policy:Policy=Policy()) {self.policy=policy}
  private func charge(_ stats:inout Stats,_ amount:Int=1)throws {
@@ -419,7 +436,18 @@ struct SelectedHoleFinalVisualAdapter {
   let bad=try triangles.indices.filter{try !Self.positive(mesh.f,triangles[$0])}
   if bad.isEmpty {return (triangles,[],stats)}
   let targets=Set(bad.flatMap{triangles[$0]}.filter{$0>=physicalCount})
+#if BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE && BALLOON_SELECTED_HOLE_PHYSICAL_SMOOTHING_RAW_FALLBACK
+  guard !targets.isEmpty else {throw PhysicalSmoothingCandidateFailure.noInteriorTargets(stats)}
+#else
   guard !targets.isEmpty else {throw Failure.insertGeometry}
+#endif
+#if BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE && BALLOON_SELECTED_HOLE_PHYSICAL_SMOOTHING_RAW_FALLBACK && BALLOON_SELECTED_HOLE_MIXED_PHYSICAL_SMOOTHING_RAW_FALLBACK
+  // The old all-physical case already exited above. A mixed invalid set can
+  // also contain an immutable physical face that interior repair cannot fix.
+  if bad.contains(where:{triangles[$0].allSatisfy{$0<physicalCount}}) {
+   throw PhysicalSmoothingCandidateFailure.immutablePhysicalFaceInMixedSet(stats)
+  }
+#endif
   try charge(&stats,triangles.count)
   var selected=Set(triangles.indices.filter{!targets.isDisjoint(with:triangles[$0])})
   var edgeFaces=[Edge:[Int]](),adjacency=Array(repeating:Set<Int>(),count:triangles.count)
@@ -559,12 +587,46 @@ struct SelectedHoleFinalVisualAdapter {
         Self.same(source,try replay(lineage,Array(repeating:.zero,count:lineage.originalRenderCount))) else {throw Failure.binding}
   let boundary=try SelectedHoleVisualBoundaryPrototype.boundary(vertices:vertices,asset:asset,nozzle:Set(asset.nozzle.vertices),contacts:contacts)
   let positions=try replay(lineage,boundary.initialCoordinateDisplacements)
+#if BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE && BALLOON_SELECTED_HOLE_PHYSICAL_SMOOTHING_RAW_FALLBACK
+  let loops=asset.loops.map{Array($0.start..<($0.start+$0.count))}
+  var final=vertices,finalTriangles=triangles,finalLoops=loops,linear=[[Int]](),changed=[Int](),repairWork=Stats()
+#if BALLOON_SELECTED_HOLE_MIXED_PHYSICAL_SMOOTHING_RAW_FALLBACK
+  do {
+   var mesh=Mesh(w:positions,f:positions,uv:uv)
+   let (remapped,changedCandidate,work)=try visualStar(&mesh,triangles,asset.vertexCount)
+   var smoothed=vertices
+   for i in smoothed.indices {smoothed[i].position=SIMD2(Float(mesh.f[i].x),Float(mesh.f[i].y))}
+   (final,finalTriangles,finalLoops,linear)=try subdivide(smoothed,remapped,loops)
+   changed=changedCandidate;repairWork=work
+  } catch PhysicalSmoothingCandidateFailure.noInteriorTargets(let work) {
+   // Keep the bound, zero-replayed current input exactly. No subdivision, mesh
+   // repair or prior-frame reuse. Both certificates below remain mandatory.
+   repairWork=work;repairWork.certifiedRawFallback=true
+  } catch PhysicalSmoothingCandidateFailure.immutablePhysicalFaceInMixedSet(let work) {
+   repairWork=work;repairWork.certifiedRawFallback=true;repairWork.mixedPhysicalRawFallback=true
+  }
+#else
+  do {
+   var mesh=Mesh(w:positions,f:positions,uv:uv)
+   let (remapped,changedCandidate,work)=try visualStar(&mesh,triangles,asset.vertexCount)
+   var smoothed=vertices
+   for i in smoothed.indices {smoothed[i].position=SIMD2(Float(mesh.f[i].x),Float(mesh.f[i].y))}
+   (final,finalTriangles,finalLoops,linear)=try subdivide(smoothed,remapped,loops)
+   changed=changedCandidate;repairWork=work
+  } catch PhysicalSmoothingCandidateFailure.noInteriorTargets(let work) {
+   // Keep the bound, zero-replayed current input exactly. No subdivision, mesh
+   // repair or prior-frame reuse. Both certificates below remain mandatory.
+   repairWork=work;repairWork.certifiedRawFallback=true
+  }
+#endif
+#else
   var mesh=Mesh(w:positions,f:positions,uv:uv)
   let (remapped,changed,repairWork)=try visualStar(&mesh,triangles,asset.vertexCount)
   let loops=asset.loops.map{Array($0.start..<($0.start+$0.count))}
   var smoothed=vertices
   for i in smoothed.indices {smoothed[i].position=SIMD2(Float(mesh.f[i].x),Float(mesh.f[i].y))}
   var (final,finalTriangles,finalLoops,linear)=try subdivide(smoothed,remapped,loops)
+#endif
   let worldCertificate=try SelectedHoleFinalVisualCertificate.check(points:final.map(\.position),triangles:finalTriangles,loops:finalLoops)
   let uvCertificate=try SelectedHoleFinalVisualCertificate.check(points:final.map(\.uv),triangles:finalTriangles,loops:finalLoops)
   let finalIndices=finalTriangles.flatMap{$0.map{UInt32($0)}}
@@ -572,7 +634,13 @@ struct SelectedHoleFinalVisualAdapter {
   for i in final.indices {final[i].inPlaneNormal=normals[i]}
   // This digest includes the unchanged input and every semantic submitted field,
   // final dynamic index, explicit loop ID and the separately named visual policy.
-#if BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE
+#if BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE && BALLOON_SELECTED_HOLE_PHYSICAL_SMOOTHING_RAW_FALLBACK && BALLOON_SELECTED_HOLE_MIXED_PHYSICAL_SMOOTHING_RAW_FALLBACK
+  let domain=repairWork.mixedPhysicalRawFallback ? Self.certifiedMixedRawPolicyIdentity:(repairWork.certifiedRawFallback ? Self.certifiedRawPolicyIdentity:"selected-hole-final-visual/3-resource-envelope-r3|approved2+6|versioned-geometric-replay|witness128-64-16-64-16-8|exact-Float-insert4-6|dynamic-level2|NOT_VISUALLY_ACCEPTED")
+  var data=Data(domain.utf8)
+#elseif BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE && BALLOON_SELECTED_HOLE_PHYSICAL_SMOOTHING_RAW_FALLBACK
+  let domain=repairWork.certifiedRawFallback ? Self.certifiedRawPolicyIdentity:"selected-hole-final-visual/3-resource-envelope-r3|approved2+6|versioned-geometric-replay|witness128-64-16-64-16-8|exact-Float-insert4-6|dynamic-level2|NOT_VISUALLY_ACCEPTED"
+  var data=Data(domain.utf8)
+#elseif BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE
   var data=Data("selected-hole-final-visual/3-resource-envelope-r3|approved2+6|versioned-geometric-replay|witness128-64-16-64-16-8|exact-Float-insert4-6|dynamic-level2|NOT_VISUALLY_ACCEPTED".utf8)
 #else
   var data=Data("selected-hole-final-visual/2|approved2+6|versioned-geometric-replay|witness128-64-16-64-16-8|exact-Float-insert4-6|dynamic-level2|NOT_VISUALLY_ACCEPTED".utf8)

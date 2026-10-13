@@ -2,7 +2,8 @@
 // Generator-only dimension extension. Existing RefinedNegativeDual is untouched.
 // Full active Gram/LDL in supplied row order, exact ascending-coordinate support.
 // Stream point coefficients rather than retaining a k*dimension interval matrix.
-// No tolerance, jitter, precision change, row deletion, or minimum-policy change.
+// No tolerance, jitter, row deletion, or minimum-policy change.
+// Explicit default-off small-row192 fallback retains cumulative guards.
 enum DonutRuntimeStreamedNegativeDual {
     typealias Bounds = RefinedNegativeDual.Bounds
     typealias Certificate = RefinedNegativeDual.Certificate
@@ -101,19 +102,22 @@ enum DonutRuntimeStreamedNegativeDual {
         // One freshly allocated unaliased mutable array, avoiding nested-row COW.
         // Immutable endpoint magnitudes are shared, never mutated by the owner.
         var cells: [BoundedDyadic.Interval]
+        let copyWork: Int
         let accounting: Accounting
         init(count: Int, zero: BoundedDyadic.Interval, accounting: Accounting) throws {
             // Conservatively charge full two-endpoint (10-word) read + write,
             // including potential materialization, per stored interval cell.
-            try accounting.array(count * 20)
+            let copyWork = accounting.context.endpointWordLimit * 4
+            try accounting.array(count * copyWork)
+            self.copyWork = copyWork
             self.cells = [BoundedDyadic.Interval](repeating: zero, count: count)
             self.accounting = accounting
         }
         func get(_ index: Int) throws -> BoundedDyadic.Interval {
-            try accounting.array(20); return cells[index]
+            try accounting.array(copyWork); return cells[index]
         }
         mutating func put(_ index: Int, _ value: BoundedDyadic.Interval) throws {
-            try accounting.array(20); accounting.observe(value); cells[index] = value
+            try accounting.array(copyWork); accounting.observe(value); cells[index] = value
         }
     }
     private enum NumericalFailure: Error {
@@ -165,7 +169,22 @@ enum DonutRuntimeStreamedNegativeDual {
         } catch let e as BoundedDyadic.Refusal { return report(nil, .kernel, e) }
         catch { return report(nil, .kernel, .contextUnknown) }
         var last: Refusal = .pivotUnresolved
-        for precision in [128, 160] {
+#if WORLD_SMALL_QP_192_FALLBACK_EXPERIMENT
+        let tierCount = k <= 16 && c.permits192Fallback ? 3 : 2
+#else
+        let tierCount = 2
+#endif
+        for tierIndex in 0..<tierCount {
+            let precision = tierIndex == 0 ? 128 : (tierIndex == 1 ? 160 : 192)
+#if WORLD_SMALL_QP_192_FALLBACK_EXPERIMENT
+            if precision == 192 {
+                // Refuse before any third-report allocation on failed charge.
+                do { try a.array(128) }
+                catch let e as BoundedDyadic.Refusal { return report(nil, .kernel, e) }
+                catch { return report(nil, .kernel, .contextUnknown) }
+                tiers.reserveCapacity(3)
+            }
+#endif
             var certificate: Certificate? = nil
             var refusal: Refusal? = nil
             var kernel: BoundedDyadic.Refusal? = nil
@@ -187,7 +206,7 @@ enum DonutRuntimeStreamedNegativeDual {
             last = refusal ?? .kernel
             if let kernel {
                 if kernel == .intervalBudget && c.counters.intervalOperations < c.limits.intervalOperations
-                    && c.counters.tierIntervalOperations >= c.limits.tierIntervalOperations && precision == 128 {
+                    && c.counters.tierIntervalOperations >= c.limits.tierIntervalOperations && tierIndex + 1 < tierCount {
                     continue
                 }
                 return report(nil, .kernel, kernel)
