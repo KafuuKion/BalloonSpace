@@ -251,6 +251,7 @@ public final class PhysicsWorld {
     private struct SelectedColdRestorePlan {
         let bodies: [SelectedDryColdRestoreBody]
         let inventories: [SelectedDryColdInventoryArchive]
+        let placementPolicy: SelectedDryColdPlacementPolicy
     }
     #endif
     /// Read only on the world-owning thread, then publish under the App lock.
@@ -5009,6 +5010,7 @@ extension PhysicsWorld {
         emptyPolicy: SelectedDryEmptyExperimentPolicy,
         onsetPolicy: SelectedDryPresetInflationExperimentPolicy,
         expectedConnectionCount: Int,
+        placementPolicy: SelectedDryColdPlacementPolicy = .exact,
         connections: ([BalloonID]) throws -> [WorldCommand]
     ) throws -> SelectedDryColdRestoration {
         try selectedColdRequire(bodies.count <= settings.maxBalloonCount && bodies.count <= 200
@@ -5043,7 +5045,7 @@ extension PhysicsWorld {
         let world = PhysicsWorld(settings: settings, rng: rng, birthMaterialPolicies: policies,
             selectedDryReferenceBirths: true, selectedEmptyExperimentPolicy: emptyPolicy,
             selectedPresetInflationExperimentPolicy: onsetPolicy)
-        world.selectedColdRestorePlan = SelectedColdRestorePlan(bodies: bodies, inventories: inventories)
+        world.selectedColdRestorePlan = SelectedColdRestorePlan(bodies: bodies, inventories: inventories, placementPolicy: placementPolicy)
         let batch = Ordinary1xBirthBatch(revision: 1, purpose: .archive, requestedCount: bodies.count, replaceAll: false)
         let registrations = assets.keys.sorted { $0.rawValue < $1.rawValue }.map { WorldCommand.registerMesh(assets[$0]!) }
         let birth = try world.step(realElapsed: 0, obstacles: obstacles, commands: registrations + [
@@ -5097,6 +5099,7 @@ extension PhysicsWorld {
             "selected restoration requires an untouched fresh World")
         let progress = Ordinary1xBirthProgress(batch: batch, phase: .spawning, appliedPublication: ordinaryPublication)
         ordinaryActiveProgress = progress; ordinaryPublishedProgress = progress
+        var occupied: [BoardRect] = []
         for (ordinal, request) in plan.bodies.enumerated() {
             let archive = plan.inventories[ordinal]
             guard let asset = meshes[request.shape], case let .authenticatedLocalNeck(recipe)? = birthMaterialPolicies[request.shape] else {
@@ -5120,10 +5123,36 @@ extension PhysicsWorld {
             // Placement is construction, before this body enters the World. The
             // existing external-owner API validates its physical root; the full
             // World hard context is checked below, after every peer is present.
-            try body.translateExternalCommitted(by: request.position - body.centroid,
+            var position = request.position
+            var layer = request.layer
+            if plan.placementPolicy == .startup {
+                // Cold inventory recreates reference geometry, not the saved live
+                // deformation. Place its actual bounds, preserving a legal saved
+                // centroid and otherwise using the existing startup fallback.
+                let center = body.centroid
+                let points = body.positions.map { $0 - center }
+                guard let first = points.first else {
+                    throw SelectedDryColdFailure.refused("selected restoration empty geometry")
+                }
+                var minX = first.x, maxX = first.x, minY = first.y, maxY = first.y
+                for point in points.dropFirst() {
+                    minX = min(minX, point.x); maxX = max(maxX, point.x)
+                    minY = min(minY, point.y); maxY = max(maxY, point.y)
+                }
+                let bounds = BoardRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+                let chosen = BalloonStartupPlacement.choose(bounds: bounds, preferred: position,
+                    layer: layer, layerIsExplicit: request.layerIsExplicit,
+                    retreatDisabled: request.retreatDisabled, displays: lastObstacles.displays,
+                    windows: lastObstacles.windows, occupied: occupied, index: ordinal)
+                try selectedColdRequire(chosen.fits, "selected restoration has no legal startup placement")
+                position = chosen.position; layer = chosen.layer
+                occupied.append(BoardRect(x: position.x + bounds.x, y: position.y + bounds.y,
+                    width: bounds.width, height: bounds.height))
+            }
+            try body.translateExternalCommitted(by: position - body.centroid,
                 shiftPrevious: true, hardContactValidator: nil)
             let item = BalloonInstance(id: nextID, shape: request.shape, color: request.color, body: body, gas: gas, bornAt: 0)
-            item.decor = request.decor; item.layer = request.layer
+            item.decor = request.decor; item.layer = layer
             item.layerIsExplicit = request.layerIsExplicit; item.retreatDisabled = request.retreatDisabled
             item.sizeScale = archive.descriptor.sizeScale; item.sizeMultiplier = archive.sizeMultiplier.value
             item.neckSoftnessDefault = archive.neckDefault.value; item.neckSoftnessOverride = archive.neckOverride?.value
@@ -5400,6 +5429,7 @@ public final class PhysicsWorld {
     private struct SelectedColdRestorePlan {
         let bodies: [SelectedDryColdRestoreBody]
         let inventories: [SelectedDryColdInventoryArchive]
+        let placementPolicy: SelectedDryColdPlacementPolicy
     }
     #endif
     /// Read only on the world-owning thread, then publish under the App lock.
@@ -10125,6 +10155,7 @@ extension PhysicsWorld {
         emptyPolicy: SelectedDryEmptyExperimentPolicy,
         onsetPolicy: SelectedDryPresetInflationExperimentPolicy,
         expectedConnectionCount: Int,
+        placementPolicy: SelectedDryColdPlacementPolicy = .exact,
         connections: ([BalloonID]) throws -> [WorldCommand]
     ) throws -> SelectedDryColdRestoration {
         try selectedColdRequire(bodies.count <= settings.maxBalloonCount && bodies.count <= 200
@@ -10155,7 +10186,7 @@ extension PhysicsWorld {
         let world = PhysicsWorld(settings: settings, rng: rng, birthMaterialPolicies: policies,
             selectedDryReferenceBirths: true, selectedEmptyExperimentPolicy: emptyPolicy,
             selectedPresetInflationExperimentPolicy: onsetPolicy)
-        world.selectedColdRestorePlan = SelectedColdRestorePlan(bodies: bodies, inventories: inventories)
+        world.selectedColdRestorePlan = SelectedColdRestorePlan(bodies: bodies, inventories: inventories, placementPolicy: placementPolicy)
         let batch = Ordinary1xBirthBatch(revision: 1, purpose: .archive, requestedCount: bodies.count, replaceAll: false)
         let registrations = assets.keys.sorted { $0.rawValue < $1.rawValue }.map { WorldCommand.registerMesh(assets[$0]!) }
         let birth = try world.step(realElapsed: 0, obstacles: obstacles, commands: registrations + [
@@ -10209,6 +10240,7 @@ extension PhysicsWorld {
             "selected restoration requires an untouched fresh World")
         let progress = Ordinary1xBirthProgress(batch: batch, phase: .spawning, appliedPublication: ordinaryPublication)
         ordinaryActiveProgress = progress; ordinaryPublishedProgress = progress
+        var occupied: [BoardRect] = []
         for (ordinal, request) in plan.bodies.enumerated() {
             let archive = plan.inventories[ordinal]
             guard let asset = meshes[request.shape], case let .authenticatedLocalNeck(recipe)? = birthMaterialPolicies[request.shape] else {
@@ -10232,10 +10264,36 @@ extension PhysicsWorld {
             // Placement is construction, before this body enters the World. The
             // existing external-owner API validates its physical root; the full
             // World hard context is checked below, after every peer is present.
-            try body.translateExternalCommitted(by: request.position - body.centroid,
+            var position = request.position
+            var layer = request.layer
+            if plan.placementPolicy == .startup {
+                // Cold inventory recreates reference geometry, not the saved live
+                // deformation. Place its actual bounds, preserving a legal saved
+                // centroid and otherwise using the existing startup fallback.
+                let center = body.centroid
+                let points = body.positions.map { $0 - center }
+                guard let first = points.first else {
+                    throw SelectedDryColdFailure.refused("selected restoration empty geometry")
+                }
+                var minX = first.x, maxX = first.x, minY = first.y, maxY = first.y
+                for point in points.dropFirst() {
+                    minX = min(minX, point.x); maxX = max(maxX, point.x)
+                    minY = min(minY, point.y); maxY = max(maxY, point.y)
+                }
+                let bounds = BoardRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+                let chosen = BalloonStartupPlacement.choose(bounds: bounds, preferred: position,
+                    layer: layer, layerIsExplicit: request.layerIsExplicit,
+                    retreatDisabled: request.retreatDisabled, displays: lastObstacles.displays,
+                    windows: lastObstacles.windows, occupied: occupied, index: ordinal)
+                try selectedColdRequire(chosen.fits, "selected restoration has no legal startup placement")
+                position = chosen.position; layer = chosen.layer
+                occupied.append(BoardRect(x: position.x + bounds.x, y: position.y + bounds.y,
+                    width: bounds.width, height: bounds.height))
+            }
+            try body.translateExternalCommitted(by: position - body.centroid,
                 shiftPrevious: true, hardContactValidator: nil)
             let item = BalloonInstance(id: nextID, shape: request.shape, color: request.color, body: body, gas: gas, bornAt: 0)
-            item.decor = request.decor; item.layer = request.layer
+            item.decor = request.decor; item.layer = layer
             item.layerIsExplicit = request.layerIsExplicit; item.retreatDisabled = request.retreatDisabled
             item.sizeScale = archive.descriptor.sizeScale; item.sizeMultiplier = archive.sizeMultiplier.value
             item.neckSoftnessDefault = archive.neckDefault.value; item.neckSoftnessOverride = archive.neckOverride?.value
@@ -10685,6 +10743,7 @@ public final class PhysicsWorld {
     private struct SelectedColdRestorePlan {
         let bodies: [SelectedDryColdRestoreBody]
         let inventories: [SelectedDryColdInventoryArchive]
+        let placementPolicy: SelectedDryColdPlacementPolicy
     }
     #endif
     /// Read only on the world-owning thread, then publish under the App lock.
@@ -15417,6 +15476,7 @@ extension PhysicsWorld {
         emptyPolicy: SelectedDryEmptyExperimentPolicy,
         onsetPolicy: SelectedDryPresetInflationExperimentPolicy,
         expectedConnectionCount: Int,
+        placementPolicy: SelectedDryColdPlacementPolicy = .exact,
         connections: ([BalloonID]) throws -> [WorldCommand]
     ) throws -> SelectedDryColdRestoration {
         try selectedColdRequire(bodies.count <= settings.maxBalloonCount && bodies.count <= 200
@@ -15451,7 +15511,7 @@ extension PhysicsWorld {
         let world = PhysicsWorld(settings: settings, rng: rng, birthMaterialPolicies: policies,
             selectedDryReferenceBirths: true, selectedEmptyExperimentPolicy: emptyPolicy,
             selectedPresetInflationExperimentPolicy: onsetPolicy)
-        world.selectedColdRestorePlan = SelectedColdRestorePlan(bodies: bodies, inventories: inventories)
+        world.selectedColdRestorePlan = SelectedColdRestorePlan(bodies: bodies, inventories: inventories, placementPolicy: placementPolicy)
         let batch = Ordinary1xBirthBatch(revision: 1, purpose: .archive, requestedCount: bodies.count, replaceAll: false)
         let registrations = assets.keys.sorted { $0.rawValue < $1.rawValue }.map { WorldCommand.registerMesh(assets[$0]!) }
         let birth = try world.step(realElapsed: 0, obstacles: obstacles, commands: registrations + [
@@ -15505,6 +15565,7 @@ extension PhysicsWorld {
             "selected restoration requires an untouched fresh World")
         let progress = Ordinary1xBirthProgress(batch: batch, phase: .spawning, appliedPublication: ordinaryPublication)
         ordinaryActiveProgress = progress; ordinaryPublishedProgress = progress
+        var occupied: [BoardRect] = []
         for (ordinal, request) in plan.bodies.enumerated() {
             let archive = plan.inventories[ordinal]
             guard let asset = meshes[request.shape], case let .authenticatedLocalNeck(recipe)? = birthMaterialPolicies[request.shape] else {
@@ -15528,10 +15589,36 @@ extension PhysicsWorld {
             // Placement is construction, before this body enters the World. The
             // existing external-owner API validates its physical root; the full
             // World hard context is checked below, after every peer is present.
-            try body.translateExternalCommitted(by: request.position - body.centroid,
+            var position = request.position
+            var layer = request.layer
+            if plan.placementPolicy == .startup {
+                // Cold inventory recreates reference geometry, not the saved live
+                // deformation. Place its actual bounds, preserving a legal saved
+                // centroid and otherwise using the existing startup fallback.
+                let center = body.centroid
+                let points = body.positions.map { $0 - center }
+                guard let first = points.first else {
+                    throw SelectedDryColdFailure.refused("selected restoration empty geometry")
+                }
+                var minX = first.x, maxX = first.x, minY = first.y, maxY = first.y
+                for point in points.dropFirst() {
+                    minX = min(minX, point.x); maxX = max(maxX, point.x)
+                    minY = min(minY, point.y); maxY = max(maxY, point.y)
+                }
+                let bounds = BoardRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+                let chosen = BalloonStartupPlacement.choose(bounds: bounds, preferred: position,
+                    layer: layer, layerIsExplicit: request.layerIsExplicit,
+                    retreatDisabled: request.retreatDisabled, displays: lastObstacles.displays,
+                    windows: lastObstacles.windows, occupied: occupied, index: ordinal)
+                try selectedColdRequire(chosen.fits, "selected restoration has no legal startup placement")
+                position = chosen.position; layer = chosen.layer
+                occupied.append(BoardRect(x: position.x + bounds.x, y: position.y + bounds.y,
+                    width: bounds.width, height: bounds.height))
+            }
+            try body.translateExternalCommitted(by: position - body.centroid,
                 shiftPrevious: true, hardContactValidator: nil)
             let item = BalloonInstance(id: nextID, shape: request.shape, color: request.color, body: body, gas: gas, bornAt: 0)
-            item.decor = request.decor; item.layer = request.layer
+            item.decor = request.decor; item.layer = layer
             item.layerIsExplicit = request.layerIsExplicit; item.retreatDisabled = request.retreatDisabled
             item.sizeScale = archive.descriptor.sizeScale; item.sizeMultiplier = archive.sizeMultiplier.value
             item.neckSoftnessDefault = archive.neckDefault.value; item.neckSoftnessOverride = archive.neckOverride?.value
@@ -15808,6 +15895,7 @@ public final class PhysicsWorld {
     private struct SelectedColdRestorePlan {
         let bodies: [SelectedDryColdRestoreBody]
         let inventories: [SelectedDryColdInventoryArchive]
+        let placementPolicy: SelectedDryColdPlacementPolicy
     }
     #endif
     /// Read only on the world-owning thread, then publish under the App lock.
@@ -20533,6 +20621,7 @@ extension PhysicsWorld {
         emptyPolicy: SelectedDryEmptyExperimentPolicy,
         onsetPolicy: SelectedDryPresetInflationExperimentPolicy,
         expectedConnectionCount: Int,
+        placementPolicy: SelectedDryColdPlacementPolicy = .exact,
         connections: ([BalloonID]) throws -> [WorldCommand]
     ) throws -> SelectedDryColdRestoration {
         try selectedColdRequire(bodies.count <= settings.maxBalloonCount && bodies.count <= 200
@@ -20563,7 +20652,7 @@ extension PhysicsWorld {
         let world = PhysicsWorld(settings: settings, rng: rng, birthMaterialPolicies: policies,
             selectedDryReferenceBirths: true, selectedEmptyExperimentPolicy: emptyPolicy,
             selectedPresetInflationExperimentPolicy: onsetPolicy)
-        world.selectedColdRestorePlan = SelectedColdRestorePlan(bodies: bodies, inventories: inventories)
+        world.selectedColdRestorePlan = SelectedColdRestorePlan(bodies: bodies, inventories: inventories, placementPolicy: placementPolicy)
         let batch = Ordinary1xBirthBatch(revision: 1, purpose: .archive, requestedCount: bodies.count, replaceAll: false)
         let registrations = assets.keys.sorted { $0.rawValue < $1.rawValue }.map { WorldCommand.registerMesh(assets[$0]!) }
         let birth = try world.step(realElapsed: 0, obstacles: obstacles, commands: registrations + [
@@ -20617,6 +20706,7 @@ extension PhysicsWorld {
             "selected restoration requires an untouched fresh World")
         let progress = Ordinary1xBirthProgress(batch: batch, phase: .spawning, appliedPublication: ordinaryPublication)
         ordinaryActiveProgress = progress; ordinaryPublishedProgress = progress
+        var occupied: [BoardRect] = []
         for (ordinal, request) in plan.bodies.enumerated() {
             let archive = plan.inventories[ordinal]
             guard let asset = meshes[request.shape], case let .authenticatedLocalNeck(recipe)? = birthMaterialPolicies[request.shape] else {
@@ -20640,10 +20730,36 @@ extension PhysicsWorld {
             // Placement is construction, before this body enters the World. The
             // existing external-owner API validates its physical root; the full
             // World hard context is checked below, after every peer is present.
-            try body.translateExternalCommitted(by: request.position - body.centroid,
+            var position = request.position
+            var layer = request.layer
+            if plan.placementPolicy == .startup {
+                // Cold inventory recreates reference geometry, not the saved live
+                // deformation. Place its actual bounds, preserving a legal saved
+                // centroid and otherwise using the existing startup fallback.
+                let center = body.centroid
+                let points = body.positions.map { $0 - center }
+                guard let first = points.first else {
+                    throw SelectedDryColdFailure.refused("selected restoration empty geometry")
+                }
+                var minX = first.x, maxX = first.x, minY = first.y, maxY = first.y
+                for point in points.dropFirst() {
+                    minX = min(minX, point.x); maxX = max(maxX, point.x)
+                    minY = min(minY, point.y); maxY = max(maxY, point.y)
+                }
+                let bounds = BoardRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+                let chosen = BalloonStartupPlacement.choose(bounds: bounds, preferred: position,
+                    layer: layer, layerIsExplicit: request.layerIsExplicit,
+                    retreatDisabled: request.retreatDisabled, displays: lastObstacles.displays,
+                    windows: lastObstacles.windows, occupied: occupied, index: ordinal)
+                try selectedColdRequire(chosen.fits, "selected restoration has no legal startup placement")
+                position = chosen.position; layer = chosen.layer
+                occupied.append(BoardRect(x: position.x + bounds.x, y: position.y + bounds.y,
+                    width: bounds.width, height: bounds.height))
+            }
+            try body.translateExternalCommitted(by: position - body.centroid,
                 shiftPrevious: true, hardContactValidator: nil)
             let item = BalloonInstance(id: nextID, shape: request.shape, color: request.color, body: body, gas: gas, bornAt: 0)
-            item.decor = request.decor; item.layer = request.layer
+            item.decor = request.decor; item.layer = layer
             item.layerIsExplicit = request.layerIsExplicit; item.retreatDisabled = request.retreatDisabled
             item.sizeScale = archive.descriptor.sizeScale; item.sizeMultiplier = archive.sizeMultiplier.value
             item.neckSoftnessDefault = archive.neckDefault.value; item.neckSoftnessOverride = archive.neckOverride?.value

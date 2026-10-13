@@ -1,5 +1,11 @@
 import Foundation
 #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+/// Exact placement remains the Core default. App cold startup opts into the
+/// same geometry-aware placement policy as ordinary startup/restoration.
+public enum SelectedDryColdPlacementPolicy: Sendable {
+    case exact
+    case startup
+}
 /// Metadata accompanying an already strictly decoded selected inventory. This is
 /// a cold reconstruction request, not a saved owner or a live mutation command.
 public struct SelectedDryColdRestoreBody {

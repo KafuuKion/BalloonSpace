@@ -60,7 +60,7 @@ enum SelectedDryAppReplacement {
         let physics = NC7AppliedSettings(settings: settings).physics
         let result = try PhysicsWorld.makeSelectedDryColdRestoration(settings: physics, rng: rng,
             assets: assets, policies: selection.policies, bodies: rows, nextGas: next, obstacles: obstacles,
-            emptyPolicy: emptyPolicy, onsetPolicy: onsetPolicy, expectedConnectionCount: promise.expectedCount,
+            emptyPolicy: emptyPolicy, onsetPolicy: onsetPolicy, expectedConnectionCount: promise.expectedCount, placementPolicy: .startup,
             connections: { ids in
                 var commands = try promise.bind(orderedBirthIDs: ids, windows: obstacles.windows)
                 #if BALLOONSPACE_SELECTED_DRY_LIFECYCLE_FIXTURE

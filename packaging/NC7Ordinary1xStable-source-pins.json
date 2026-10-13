@@ -7,11 +7,11 @@
   ],
   "generated_core_identity": {
     "bytes": 247,
-    "sha256": "9a8b17b4308ad19ed5749c9109a2033f71507d9dea7f8c174ccd2be023c2e75b"
+    "sha256": "1e23c358eb1bb34de58426cc50a24567f8ddb6186fe622f4974c870379ae7a84"
   },
   "generated_identity": {
-    "bytes": 104451,
-    "sha256": "4d9d945cc455a843a16215c1749039829be1d7d7e5f9de3e225f11b9f7c43061"
+    "bytes": 104601,
+    "sha256": "a583293489410750c2deb185ba06dfa8015d1a872215247ca9c18833d53656df"
   },
   "mechanical_acceptance": false,
   "profiles": {
@@ -1110,7 +1110,7 @@
     }
   },
   "schema": "selected-dry-native-source-and-profile/1",
-  "source_identity_sha256": "6e9e08f9314defda17086d77b59220b10b0d9044e18f9037e516bee194f95c5d",
+  "source_identity_sha256": "d6c42dcf3978fa441008141f17b376ec87a38c8ea5bfc06c10aab8e5a8ff0cf5",
   "source_pins": {
     "Package.swift": {
       "bytes": 4113,
@@ -1171,6 +1171,10 @@
     "Sources/BalloonCore/BalloonRenderMesh.swift": {
       "bytes": 17806,
       "sha256": "13cb82b91795ae7e54f09f6ad2a2b5e19eecf94562b78c6ac90728bd1873391f"
+    },
+    "Sources/BalloonCore/BalloonStartupPlacement.swift": {
+      "bytes": 8138,
+      "sha256": "abfcc0011ce86cbcbc9df745bec308f205dd1542f65a21b03b8e3a4b96c217de"
     },
     "Sources/BalloonCore/BodyGasReference.swift": {
       "bytes": 65874,
@@ -1345,8 +1349,8 @@
       "sha256": "90262b95f22c6a2a23655f4760e234cb85abd8811b108cffd9a02b5b74e9faf6"
     },
     "Sources/BalloonCore/PhysicsWorld.swift": {
-      "bytes": 1312812,
-      "sha256": "c26a147b9155ba39186fe00cb53170a1bd1b56b71722ba798254e69d925b6152"
+      "bytes": 1320540,
+      "sha256": "9027174f81235b3ec534ceece900308e5949072bedeb3bfaee4f17b83e4ce185"
     },
     "Sources/BalloonCore/PositionedBalloonBirth.swift": {
       "bytes": 632,
@@ -1401,8 +1405,8 @@
       "sha256": "52ed2d5fdb067f85394c463a15c79cf058ecda3a371dbb33bdf877f448ab5b0e"
     },
     "Sources/BalloonCore/SelectedDryColdRestoration.swift": {
-      "bytes": 1497,
-      "sha256": "6e59f46156a539c0bdda1fe551774bf57addab1c317cbe3a53d426398a6c4a63"
+      "bytes": 1737,
+      "sha256": "037e1bcc5854e20d1235dddf589c2beff90c4bbf2c8d5376b1041ae6e177d337"
     },
     "Sources/BalloonCore/SelectedHoleBirthPreparation.swift": {
       "bytes": 4883,
@@ -1805,8 +1809,8 @@
       "sha256": "776b57fedbeaacfac9c3176e68e4cf12ea4d339fa85586bb3e54c491a71347dc"
     },
     "Sources/BalloonSpace/SelectedDryAppReplacement.swift": {
-      "bytes": 6373,
-      "sha256": "c7a9d5b99d87a0e055ad93c251547ff38a432b3ad61c713ba51e342a48117372"
+      "bytes": 6400,
+      "sha256": "661959db87d2b20a219a16c71313b95968fb466cdfe3b02d4a3da76408f962bd"
     },
     "Sources/BalloonSpace/SelectedHoleFinalRenderGeometry.swift": {
       "bytes": 2911,
@@ -1857,8 +1861,8 @@
       "sha256": "6b33e03578706a2e249b23f64210967acd3408811cad434dea7ebc348a40a301"
     },
     "Sources/BalloonSpace/StartupPlacement.swift": {
-      "bytes": 8122,
-      "sha256": "25ba3f1c5841221552f432624b7eeb6b353a01257a85b6a592f5aa4fec77b058"
+      "bytes": 150,
+      "sha256": "381a13d0ab20a589de5a8ea437836e77a55c1fe062d6938e74e4f7dd83d3bc5c"
     },
     "Sources/BalloonSpace/TemperatureSource.swift": {
       "bytes": 11782,
