@@ -74,7 +74,7 @@ final class CustomShapeStandardMeshSeedExporterTests: XCTestCase {
     }
     private func sameBits(_ actual: Double, _ expected: Double, file: StaticString = #filePath, line: UInt = #line) { XCTAssertEqual(actual.bitPattern, expected.bitPattern, file: file, line: line) }
     private func compare(_ p: Builder.Prepared, _ seed: Exporter.StandardMeshSeed, file: StaticString = #filePath, line: UInt = #line) throws {
-        let (balloon, _) = KeyframeGenerator.makeBalloon(plan: p.plan, law: .calibrated)
+        let (balloon, _) = try KeyframeGenerator.makeBalloon(plan: p.plan, law: .calibrated)
         XCTAssertEqual(seed.material.calibratedRegions.count, balloon.regions.count, file: file, line: line)
         for (snapshot, r) in zip(seed.material.calibratedRegions, balloon.regions) {
             XCTAssertEqual(snapshot.name, r.name); XCTAssertEqual(snapshot.kind, r.kind); XCTAssertEqual(snapshot.volumeModel, r.volumeModel)

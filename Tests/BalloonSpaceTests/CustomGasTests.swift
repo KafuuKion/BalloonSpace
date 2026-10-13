@@ -133,7 +133,7 @@ final class CustomGasTests: XCTestCase {
         XCTAssertEqual(back.balloons[0].species, xenon)
 
         let commands = WorldPersistence.restoreCommands(from: back, available: [.round], colors: [.ice], limit: 10)
-        guard case let .restoreBalloon(_, _, _, _, species, _, _, _, _, _, _, _, _, _, _) = commands[0] else {
+        guard case let .restoreBalloon(_, _, _, _, species, _, _, _, _, _, _, _, _, _, _, _, _, _) = commands[0] else {
             return XCTFail("应当是restoreBalloon")
         }
         XCTAssertEqual(species, xenon)
@@ -141,7 +141,7 @@ final class CustomGasTests: XCTestCase {
         // 用户把这种气体删了之后再读同一份存档：退到空气，气球不丢
         GasSpecies.registerCustomGases([])
         let after = WorldPersistence.restoreCommands(from: back, available: [.round], colors: [.ice], limit: 10)
-        guard case let .restoreBalloon(_, _, _, _, fallback, _, _, _, _, _, _, _, _, _, _) = after[0] else {
+        guard case let .restoreBalloon(_, _, _, _, fallback, _, _, _, _, _, _, _, _, _, _, _, _, _) = after[0] else {
             return XCTFail("应当是restoreBalloon")
         }
         XCTAssertEqual(fallback, .air, "未注册的气体名容缺退到空气")
@@ -166,11 +166,11 @@ final class CustomGasTests: XCTestCase {
         let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 9))
         let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
         let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
-        var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+        var snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
                               commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
-        snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+        snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
                           commands: [.setGas(id: snap.balloons[0].id, species: species)])
-        for _ in 0..<30 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        for _ in 0..<30 { snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
         // `list`应答里的"gas"字段就是这个
         XCTAssertEqual(snap.balloons[0].dominantSpecies.rawValue, "氙气")
         XCTAssertEqual(Set(snap.gasSpeciesInUse.map { $0.rawValue }), ["氙气"])
@@ -224,7 +224,7 @@ final class CustomGasTests: XCTestCase {
         XCTAssertEqual(b.layer, "normal")
         XCTAssertNil(b.decor)
         let commands = WorldPersistence.restoreCommands(from: saved, available: [.round], colors: [.ice], limit: 10)
-        guard case let .restoreBalloon(shape, _, position, fill, species, tied, auto, layer, _, _, _, _, _, _, _) = commands[0] else {
+        guard case let .restoreBalloon(shape, _, position, fill, species, tied, auto, layer, _, _, _, _, _, _, _, _, _, _) = commands[0] else {
             return XCTFail("应当是restoreBalloon")
         }
         XCTAssertEqual(shape, .round)

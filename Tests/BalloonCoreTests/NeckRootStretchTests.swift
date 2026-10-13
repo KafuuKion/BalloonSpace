@@ -74,23 +74,23 @@ final class NeckRootStretchTests: XCTestCase {
         let empty = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
         let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 20260917))
         let dt = 1.0 / 60.0
-        _ = world.step(realElapsed: dt, obstacles: empty,
+        _ = try world.step(realElapsed: dt, obstacles: empty,
                        commands: [.registerMesh(asset), .addBalloon(shape: shapeID, color: .ice, count: 1)])
         var guardCount = 0
         while world.balloonCount < 1 && guardCount < 300 {
-            _ = world.step(realElapsed: dt, obstacles: empty, commands: [])
+            _ = try world.step(realElapsed: dt, obstacles: empty, commands: [])
             guardCount += 1
         }
         guard let id = world.allIDs.first, let body = world.debugBody(of: id) else {
             XCTFail("气球没出生"); return
         }
         // 落到地面、居中、静置
-        for _ in 0..<240 { _ = world.step(realElapsed: dt, obstacles: empty, commands: []) }
+        for _ in 0..<240 { _ = try world.step(realElapsed: dt, obstacles: empty, commands: []) }
         let box = body.boundingBox
         let f = display.frame
-        world.translate(id: id, by: Vector2(x: f.minX + f.width / 2 - (box.minX + box.width / 2), y: 0))
+        try world.translate(id: id, by: Vector2(x: f.minX + f.width / 2 - (box.minX + box.width / 2), y: 0))
         world.setVelocity(of: id, .zero)
-        for _ in 0..<180 { _ = world.step(realElapsed: dt, obstacles: empty, commands: []) }
+        for _ in 0..<180 { _ = try world.step(realElapsed: dt, obstacles: empty, commands: []) }
 
         let neckEdges = neckEdgeIDs(asset: asset, body: body)
         XCTAssertFalse(neckEdges.isEmpty, "颈根边集合不该是空的")
@@ -99,7 +99,7 @@ final class NeckRootStretchTests: XCTestCase {
         // 自由态基准（面积比的分母，与探针同口径取 60 帧平均）
         var baseArea = 0.0
         for _ in 0..<60 {
-            _ = world.step(realElapsed: dt, obstacles: empty, commands: [])
+            _ = try world.step(realElapsed: dt, obstacles: empty, commands: [])
             baseArea += mainChamberArea(body)
         }
         baseArea /= 60
@@ -121,7 +121,7 @@ final class NeckRootStretchTests: XCTestCase {
                                         layer: .normal, cornerRadius: 0.0012)
             previous = rect
             let obstacles = ObstacleSnapshot(timestamp: Double(k) / 60.0, displays: [display], windows: [window])
-            _ = world.step(realElapsed: dt, obstacles: obstacles, commands: [])
+            _ = try world.step(realElapsed: dt, obstacles: obstacles, commands: [])
             let ratio = mainChamberArea(body) / baseArea
             heldRatio = ratio
             // 冲击瞬态（前 120 帧）不计峰值：这条用例守的是准静态平衡，不是撞上去那一下

@@ -17,14 +17,14 @@ final class HitTestTests: XCTestCase {
     func obstacles() -> ObstacleSnapshot { ObstacleSnapshot(timestamp: 0, displays: [display], windows: []) }
 
     /// 圆气球：质心命中、远处不命中、外接盒角落（在盒内但在轮廓外）不命中。
-    func testContainsUsesOutline() {
+    func testContainsUsesOutline() throws {
         let world = makeWorld()
-        var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(),
+        var snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(),
                               commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
         let id = snap.balloons.last!.id
-        world.translate(id: id, by: Vector2(x: 1.2, y: 0.8) - world.body(of: id)!.centroid)
+        try world.translate(id: id, by: Vector2(x: 1.2, y: 0.8) - world.body(of: id)!.centroid)
         world.setVelocity(of: id, .zero)
-        for _ in 0..<120 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: []) }
+        for _ in 0..<120 { snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: []) }
         let b = snap.balloons[0]
         XCTAssertTrue(BalloonHitTest.contains(b, point: b.centroid), "质心应命中")
         XCTAssertNil(BalloonHitTest.topmost(in: snap.balloons, point: SIMD2(0.1, 0.1)), "远处不应命中")
@@ -46,12 +46,12 @@ final class HitTestTests: XCTestCase {
         guard FileManager.default.fileExists(atPath: url.path) else { throw XCTSkip("缺少donut资产") }
         let asset = try BalloonMeshAsset.load(try Data(contentsOf: url))
         let world = makeWorld()
-        var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(),
+        var snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(),
                               commands: [.registerMesh(asset), .addBalloon(shape: .donut, color: .ice, count: 1)])
         let id = snap.balloons.last!.id
-        world.translate(id: id, by: Vector2(x: 1.2, y: 0.8) - world.body(of: id)!.centroid)
+        try world.translate(id: id, by: Vector2(x: 1.2, y: 0.8) - world.body(of: id)!.centroid)
         world.setVelocity(of: id, .zero)
-        for _ in 0..<180 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: []) }
+        for _ in 0..<180 { snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: []) }
         let b = snap.balloons[0]
         XCTAssertGreaterThan(b.loops.count, 1, "甜甜圈应有孔环")
         // 孔环的中心
@@ -71,17 +71,17 @@ final class HitTestTests: XCTestCase {
     }
 
     /// 矩形选框选中相交的气球。
-    func testMarqueeSelection() {
+    func testMarqueeSelection() throws {
         let world = makeWorld { $0.maxBalloonCount = 10 }
-        var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(),
+        var snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(),
                               commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
         let a = snap.balloons.last!.id
-        world.translate(id: a, by: Vector2(x: 0.5, y: 0.8) - world.body(of: a)!.centroid)
-        snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(),
+        try world.translate(id: a, by: Vector2(x: 0.5, y: 0.8) - world.body(of: a)!.centroid)
+        snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(),
                           commands: [.addBalloon(shape: .round, color: .rose, count: 1)])
         let b = snap.balloons.last!.id
-        world.translate(id: b, by: Vector2(x: 1.9, y: 0.8) - world.body(of: b)!.centroid)
-        for _ in 0..<60 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: []) }
+        try world.translate(id: b, by: Vector2(x: 1.9, y: 0.8) - world.body(of: b)!.centroid)
+        for _ in 0..<60 { snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: []) }
         let left = BoardRect(x: 0.2, y: 0.5, width: 0.7, height: 0.7)
         let ids = BalloonHitTest.selection(in: snap.balloons, rect: left)
         XCTAssertTrue(ids.contains(a), "左侧气球应被选中")

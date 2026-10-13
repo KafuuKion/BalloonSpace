@@ -14,10 +14,10 @@ public enum MeshPipeline {
                              triangulation: Triangulator.Options = Triangulator.Options(),
                              law: LatexLaw = .calibrated, sourceSVG: String? = nil, sourceSHA256: String? = nil) throws -> Result {
         let plan = try Partitioner.partition(input, overrides: overrides, options: partition)
-        let kf = KeyframeGenerator.generate(plan: plan, law: law, options: kfOptions)
+        let kf = try KeyframeGenerator.generate(plan: plan, law: law, options: kfOptions)
         let tables = try AreaTableBuilder.build(plan: plan, keyframes: kf)
         let interior = try Triangulator.build(positions: plan.positions, loops: plan.loops, options: triangulation)
-        let (balloon, _) = KeyframeGenerator.makeBalloon(plan: plan, law: law)
+        let (balloon, _) = try KeyframeGenerator.makeBalloon(plan: plan, law: law)
         let asset = BalloonMeshAsset(shape: shape, sourceSVG: sourceSVG, sourceSHA256: sourceSHA256, plan: plan, keyframes: kf,
                                      unstretchedEdgeLength: balloon.restEdgeLengths, lambdaMax: law.lambdaMax,
                                      areaTables: tables, interior: interior)

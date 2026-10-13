@@ -151,7 +151,10 @@ final class LayerManager {
         DisplayDiagnostics.surfaceIndex(centerPoints: centerPoints, layer: layer, surfaces: surfaces).index
     }
     /// Metal渲染管线（无可用设备时为nil，退回占位绘制）。
-    private(set) var renderer = BalloonRenderer()
+    private(set) var renderer: BalloonRenderer?
+    init(presentationEnabled: Bool = true, rendererFactory: () -> BalloonRenderer? = { BalloonRenderer() }) {
+        renderer = presentationEnabled ? rendererFactory() : nil
+    }
     /// 窗口作为光源与窗口边缘光照的开关（需求4.2.3.3，由设置注入）。
     /// 全局光源（未开启窗口取色时的默认照明，需求方2026-09-16）：屏幕左上角。
     /// 这几个都带`didSet`调`invalidateFrameCache()`（回归修复，决策184排期批二）：它们改变画面，
@@ -269,6 +272,16 @@ final class LayerManager {
     /// 注册新资产可能让此前因为「形状未注册」而画不出来的气球从此刻起可以画了（`render(_:displays:)`
     /// 按`renderer.registeredShapes`过滤）——即使`snapshot.balloons`本身没变，可画性变了，
     /// 要作废缓存（回归修复，决策184排期批二）。
+    #if BALLOON_SELECTED_HOLE_FINAL_CONSUMER_EXPERIMENT
+    /// Caller uses this returned authenticated asset for the matching WorldCommand.registerMesh.
+    func registerSelectedHole(prepared: PreparedApprovedHoleGeometry) throws -> BalloonMeshAsset {
+        guard let renderer else {throw SelectedHoleFinalRenderGeometry.Failure.allocation}
+        let asset=try renderer.registerSelectedHole(prepared:prepared)
+        invalidateFrameCache()
+        return asset
+    }
+    #endif
+
     func register(asset: BalloonMeshAsset) {
         renderer?.register(asset: asset)
         invalidateFrameCache()

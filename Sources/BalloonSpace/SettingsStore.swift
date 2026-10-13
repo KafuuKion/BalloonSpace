@@ -23,15 +23,27 @@ final class SettingsStore {
 
     private let fileURL: URL
     private let queue = DispatchQueue(label: "dev.kion.balloonspace.settings")
+    #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+    private var stablePrecommitted = false
+    var ordinaryUpdateAdmission: ((AppSettings) throws -> Void)?
+    #endif
 
     init(directory: URL? = nil) {
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        guard directory == nil else { NC7StableCheckpoint.failClosed("A daily store cannot redirect its root") }
+        fileURL = NC7StableCheckpoint.rootURL.appendingPathComponent("settings.json")
+        do { settings = try NC7StableCheckpoint.readSettings() }
+        catch { NC7StableCheckpoint.failClosed(error) }
+        #else
         let base = directory ?? FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-            .appendingPathComponent("BalloonSpace", isDirectory: true)
+            .appendingPathComponent(NC7OrdinaryAppCandidate.applicationSupportName, isDirectory: true)
         try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         fileURL = base.appendingPathComponent("settings.json")
         settings = SettingsStore.load(from: fileURL)
+        if NC7OrdinaryAppCandidate.selected { settings.launchAtLogin = false }
         syncGasRegistry()
+        #endif
     }
 
     /// 自定义气体同步进核心注册表（IF-5）。
@@ -40,7 +52,12 @@ final class SettingsStore {
     /// 世界还没起来（或这次启动根本没有气球）时它们也得列得出用户自己加的气体。
     /// 核心那边`PhysicsWorld.updateSettings`另有一次同步，两次给的是同一份数据，幂等。
     private func syncGasRegistry() {
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        do { try NC7StableCheckpoint.registry(); try NC7StableValidation.settings(settings) }
+        catch { NC7StableCheckpoint.failClosed(error) }
+        #else
         GasSpecies.registerCustomGases(settings.customGases.map { $0.definition })
+        #endif
     }
 
     private static func load(from url: URL) -> AppSettings {
@@ -118,6 +135,11 @@ final class SettingsStore {
     }
 
     private func save() {
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        if stablePrecommitted { stablePrecommitted = false; return }
+        do { try NC7StableCheckpoint.saveSettings(settings) }
+        catch { NC7StableCheckpoint.failClosed(error) }
+        #else
         let snapshot = settings
         let url = fileURL
         queue.async {
@@ -132,17 +154,42 @@ final class SettingsStore {
                 try? data.write(to: url, options: .atomic)
             }
         }
+        #endif
     }
 
     /// 改设置的唯一入口：闭包里改完自动夹范围、写盘并广播。
     func update(_ body: (inout AppSettings) -> Void) {
-        var s = settings
-        body(&s)
+        do { try updateAdmitted(body) }
+        catch { NSLog("NC7 settings rejected: %@", String(describing: error)) }
+    }
+    /// Result-bearing route for callers that must acknowledge the durable update.
+    func updateAdmitted(_ body: (inout AppSettings) -> Void) throws {
+        var s = settings; body(&s)
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        guard s != settings else { return }
+        try NC7StableValidation.settings(s)
+        try ordinaryUpdateAdmission?(s)
+        try NC7StableCheckpoint.saveSettings(s)
+        stablePrecommitted = true; settings = s
+        #else
+        if NC7OrdinaryAppCandidate.selected { s.launchAtLogin = false }
         settings = s.clamped()
+        #endif
     }
 
     /// 恢复全部默认值。
-    func resetToDefaults() { settings = AppSettings() }
+    func resetToDefaults() {
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        let replacement = NC7StableValidation.defaults()
+        guard replacement != settings else { return }
+        do { try ordinaryUpdateAdmission?(replacement); try NC7StableCheckpoint.saveSettings(replacement) }
+        catch { NSLog("NC7 reset rejected, old settings retained: %@", String(describing: error)); return }
+        stablePrecommitted = true
+        settings = replacement
+        #else
+        settings = AppSettings()
+        #endif
+    }
 
     // MARK: - 换算到物理层
 
@@ -268,6 +315,7 @@ final class SettingsStore {
     /// 开机启动（需求4.1.4.1）。用`SMAppService`，失败时把设置改回去并返回错误说明。
     @discardableResult
     func applyLaunchAtLogin(_ on: Bool) -> String? {
+        if NC7OrdinaryAppCandidate.selected { return nil }
         let service = SMAppService.mainApp
         do {
             if on {

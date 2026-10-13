@@ -86,8 +86,8 @@ final class EarCaptureTests: XCTestCase {
         var commands: [WorldCommand] = assets.map { .registerMesh($0) }
         commands.append(.addBalloon(shape: .bunny, color: .ice, count: 1))
         commands.append(.addBalloon(shape: shape, color: .ice, count: 1))
-        var snap = world.step(realElapsed: dt, obstacles: obstacles, commands: commands)
-        while snap.balloons.count < 2 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+        var snap = try world.step(realElapsed: dt, obstacles: obstacles, commands: commands)
+        while snap.balloons.count < 2 { snap = try world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
         let bunnyID = snap.balloons[0].id, otherID = snap.balloons[1].id
         guard let bun = world.body(of: bunnyID), let oth = world.body(of: otherID) else {
             XCTFail("取不到气球本体"); return (0, 0)
@@ -97,21 +97,21 @@ final class EarCaptureTests: XCTestCase {
         var prep: [WorldCommand] = [.tieNozzle(id: bunnyID), .tieNozzle(id: otherID)]
         if deflated { prep.append(.inflate(id: otherID, mode: .toEmpty, cursor: nil)) }
         for _ in 0..<settle {
-            _ = world.step(realElapsed: dt, obstacles: obstacles, commands: prep)
+            _ = try world.step(realElapsed: dt, obstacles: obstacles, commands: prep)
             prep = []
             world.setVelocity(of: bunnyID, .zero)
             world.setVelocity(of: otherID, .zero)
-            world.translate(id: bunnyID, by: bunnyHome - bun.centroid)
-            world.translate(id: otherID, by: otherHome - oth.centroid)
+            try world.translate(id: bunnyID, by: bunnyHome - bun.centroid)
+            try world.translate(id: otherID, by: otherHome - oth.centroid)
         }
         // 正对右耳尖：从耳尖外侧沿「耳尖指向 bunny 质心」的反方向退开一个球身，再以 speed 撞进去
         let tip = bun.positions[earTipRight]
         let dir = (bun.centroid - tip).normalized(or: Vector2(x: 0, y: -1))
         let box = oth.boundingBox
         let reach = (box.width * box.width + box.height * box.height).squareRoot() * 0.5 + 0.02
-        world.translate(id: otherID, by: (tip - dir * reach) - oth.centroid)
+        try world.translate(id: otherID, by: (tip - dir * reach) - oth.centroid)
         world.setVelocity(of: otherID, dir * speed)
-        for _ in 0..<frames { _ = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+        for _ in 0..<frames { _ = try world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
         let ringB = contour(bun), ringO = contour(oth)
         return (verticesInside(oth, bun, ringO, ringB) + verticesInside(bun, oth, ringB, ringO),
                 crossPairs(oth, bun, ringO, ringB))

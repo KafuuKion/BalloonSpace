@@ -24,6 +24,16 @@ final class DisplayManager {
     }
     private(set) var displays: [DisplayInfo] = []
 
+    #if BALLOONSPACE_SELECTED_DRY_LIFECYCLE_FIXTURE
+    /// Explicit physical regions only; never samples NSScreen or a display device.
+    func installLifecycleFixtureRegions(_ regions: [DisplayRegion]) {
+        precondition(!regions.isEmpty && regions.allSatisfy { $0.frame.width > 0 && $0.frame.height > 0 })
+        pointsPerMeter = 1
+        displays = regions.map { DisplayInfo(id: $0.id,
+            frame: NSRect(x: $0.frame.minX, y: $0.frame.minY, width: $0.frame.width, height: $0.frame.height), region: $0) }
+    }
+    #endif
+
     func refresh() {
         let screens = NSScreen.screens
         guard let main = screens.first(where: { $0.frame.origin == .zero }) ?? screens.first else { return }

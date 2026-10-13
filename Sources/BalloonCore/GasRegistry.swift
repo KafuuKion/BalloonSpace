@@ -92,9 +92,19 @@ public struct GasSpecies: RawRepresentable, Hashable, Codable, Sendable {
     // MARK: 注册表
 
     /// 当前注册表：内置五种在前，自定义若干在后（注册顺序）。
-    public private(set) static var registry: [GasDefinition] = GasSpecies.builtInDefinitions
+    #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+    #if BALLOON_ORDINARY_LIQUID_DIAGNOSTIC
+    // Explicit diagnostic admission only. No custom species or gas slots change.
+    private static let runtimeBuiltIns = builtInDefinitions.filter { !$0.isLiquid || ($0.id == "liquidWater" && $0.isBuiltIn) }
+    #else
+    private static let runtimeBuiltIns = builtInDefinitions.filter { !$0.isLiquid }
+    #endif
+    #else
+    private static let runtimeBuiltIns = builtInDefinitions
+    #endif
+    public private(set) static var registry: [GasDefinition] = GasSpecies.runtimeBuiltIns
     private static var definitionsByID: [String: GasDefinition] =
-        Dictionary(uniqueKeysWithValues: GasSpecies.builtInDefinitions.map { ($0.id, $0) })
+        Dictionary(uniqueKeysWithValues: GasSpecies.runtimeBuiltIns.map { ($0.id, $0) })
     private static var currentCustom: [GasDefinition] = []
 
     /// `GasMixture.moles`的槽位表（只含气体，液体不占槽）。
@@ -124,6 +134,9 @@ public struct GasSpecies: RawRepresentable, Hashable, Codable, Sendable {
     public static var molarMassOverride: [String: Double] {
         get { overrideStorage }
         set {
+            #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+            precondition(newValue.isEmpty, "Stable daily registry rejects molar mass overrides")
+            #endif
             overrideStorage = newValue
             refreshMolarMassCache()
         }
@@ -133,6 +146,10 @@ public struct GasSpecies: RawRepresentable, Hashable, Codable, Sendable {
     /// 返回真正被接受的那些；被丢掉的是：名字为空、与内置或前面的自定义重名、摩尔质量非正或非有限。
     @discardableResult
     public static func registerCustomGases(_ custom: [GasDefinition]) -> [GasDefinition] {
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        precondition(custom.isEmpty, "Stable daily registry rejects custom gases")
+        return []
+        #else
         var accepted: [GasDefinition] = []
         var seen = Set(builtInDefinitions.map { $0.id })
         for var d in custom {
@@ -156,6 +173,7 @@ public struct GasSpecies: RawRepresentable, Hashable, Codable, Sendable {
         }
         refreshMolarMassCache()
         return accepted
+        #endif
     }
 
     private static func refreshMolarMassCache() {

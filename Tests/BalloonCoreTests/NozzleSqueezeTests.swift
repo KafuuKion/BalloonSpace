@@ -54,35 +54,35 @@ final class NozzleSqueezeTests: XCTestCase {
         let world = PhysicsWorld(settings: squeezeSettings(), rng: RandomSource(seed: 20260918))
         let empty = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
         let dt = 1.0 / 60.0
-        _ = world.step(realElapsed: dt, obstacles: empty,
+        _ = try world.step(realElapsed: dt, obstacles: empty,
                        commands: [.registerMesh(asset), .addBalloon(shape: shapeID, color: .ice, count: 1)])
         var guardCount = 0
         while world.balloonCount < 1 && guardCount < 300 {
-            _ = world.step(realElapsed: dt, obstacles: empty, commands: [])
+            _ = try world.step(realElapsed: dt, obstacles: empty, commands: [])
             guardCount += 1
         }
         guard let id = world.allIDs.first, let body = world.debugBody(of: id) else {
             throw XCTSkip("气球没出生")
         }
-        for _ in 0..<240 { _ = world.step(realElapsed: dt, obstacles: empty, commands: []) }
+        for _ in 0..<240 { _ = try world.step(realElapsed: dt, obstacles: empty, commands: []) }
         let box = body.boundingBox
         let f = display.frame
-        world.translate(id: id, by: Vector2(x: f.minX + f.width / 2 - (box.minX + box.width / 2), y: 0))
+        try world.translate(id: id, by: Vector2(x: f.minX + f.width / 2 - (box.minX + box.width / 2), y: 0))
         world.setVelocity(of: id, .zero)
-        for _ in 0..<180 { _ = world.step(realElapsed: dt, obstacles: empty, commands: []) }
+        for _ in 0..<180 { _ = try world.step(realElapsed: dt, obstacles: empty, commands: []) }
         return (world, id, body)
     }
 
     /// 窗口从上压到指定面积比并冻结，返回实际保持的面积比。
     @discardableResult
     private func pressFromTop(world: PhysicsWorld, body: SoftBalloon, to target: Double,
-                              sample: (SoftBalloon) -> Void) -> Double {
+                              sample: (SoftBalloon) -> Void) throws -> Double {
         let f = display.frame
         let dt = 1.0 / 60.0
         var baseArea = 0.0
         let empty = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
         for _ in 0..<60 {
-            _ = world.step(realElapsed: dt, obstacles: empty, commands: [])
+            _ = try world.step(realElapsed: dt, obstacles: empty, commands: [])
             baseArea += mainChamberArea(body)
         }
         baseArea /= 60
@@ -96,7 +96,7 @@ final class NozzleSqueezeTests: XCTestCase {
             let window = WindowObstacle(id: 900, frame: rect, previousFrame: previous, velocity: v,
                                         layer: .normal, cornerRadius: 0.0012)
             previous = rect
-            _ = world.step(realElapsed: dt,
+            _ = try world.step(realElapsed: dt,
                            obstacles: ObstacleSnapshot(timestamp: Double(k) / 60.0, displays: [display], windows: [window]),
                            commands: [])
             ratio = mainChamberArea(body) / Swift.max(baseArea, 1e-18)
@@ -123,7 +123,7 @@ final class NozzleSqueezeTests: XCTestCase {
         let free = body.positions[kA].distance(to: body.positions[kB])
         XCTAssertGreaterThan(free, 1e-4, "自由态结口宽读不到")
         var peak = 0.0
-        let ratio = pressFromTop(world: world, body: body, to: 0.90) { b in
+        let ratio = try pressFromTop(world: world, body: body, to: 0.90) { b in
             peak = Swift.max(peak, b.positions[kA].distance(to: b.positions[kB]))
         }
         XCTAssertEqual(ratio, 0.90, accuracy: 0.02, "窗口没把主腔压到目标面积比，这一次量的不是那一档")
@@ -148,7 +148,7 @@ final class NozzleSqueezeTests: XCTestCase {
             Swift.max(kf.standard[a].distance(to: kf.standard[b]), kf.max[a].distance(to: kf.max[b]))
         }
         var worst = 0.0, worstPair = 0
-        _ = pressFromTop(world: world, body: body, to: 0.90) { b in
+        _ = try pressFromTop(world: world, body: body, to: 0.90) { b in
             for (i, p) in pairs.enumerated() {
                 let r = b.positions[p.0].distance(to: b.positions[p.1]) / Swift.max(cap(p.0, p.1), 1e-12)
                 if r > worst { worst = r; worstPair = i }
@@ -171,36 +171,39 @@ final class NozzleSqueezeTests: XCTestCase {
         let world = PhysicsWorld(settings: squeezeSettings(), rng: RandomSource(seed: 20260918))
         let empty = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
         let dt = 1.0 / 60.0
-        _ = world.step(realElapsed: dt, obstacles: empty,
+        _ = try world.step(realElapsed: dt, obstacles: empty,
                        commands: [.registerMesh(asset), .addBalloon(shape: shapeID, color: .ice, count: 1)])
         var guardCount = 0
         while world.balloonCount < 1 && guardCount < 300 {
-            _ = world.step(realElapsed: dt, obstacles: empty, commands: [])
+            _ = try world.step(realElapsed: dt, obstacles: empty, commands: [])
             guardCount += 1
         }
         guard let id = world.allIDs.first, let body = world.debugBody(of: id) else { throw XCTSkip("气球没出生") }
-        for _ in 0..<240 { _ = world.step(realElapsed: dt, obstacles: empty, commands: []) }
+        for _ in 0..<240 { _ = try world.step(realElapsed: dt, obstacles: empty, commands: []) }
         // 绕质心刚体转 -90°：气嘴由朝下改为朝左（形状匹配用最佳拟合旋转，刚体转动不改任何目标）
         var c = Vector2.zero
         for p in body.positions { c += p }
         c *= 1.0 / Double(body.vertexCount)
         let cs = Foundation.cos(-Double.pi / 2), sn = Foundation.sin(-Double.pi / 2)
+        // This named orientation setup starts a new fixture history before measurement.
+        try body.beginExplicitRebuild(reason: "nozzle_wall_orientation_setup")
         body.setPositions(body.positions.map { p in
             let d = p - c
             return Vector2(x: c.x + cs * d.x - sn * d.y, y: c.y + sn * d.x + cs * d.y)
         }, resetVelocity: true)
-        for _ in 0..<60 { _ = world.step(realElapsed: dt, obstacles: empty, commands: []) }
+        try body.sealColdProvenance(reason: "nozzle_wall_orientation_setup")
+        for _ in 0..<60 { _ = try world.step(realElapsed: dt, obstacles: empty, commands: []) }
         // 贴到左下角
         let box = body.boundingBox
         let f = display.frame
-        world.translate(id: id, by: Vector2(x: f.minX + 0.002 - box.minX, y: f.minY + 0.002 - box.minY))
+        try world.translate(id: id, by: Vector2(x: f.minX + 0.002 - box.minX, y: f.minY + 0.002 - box.minY))
         world.setVelocity(of: id, .zero)
-        for _ in 0..<300 { _ = world.step(realElapsed: dt, obstacles: empty, commands: []) }
+        for _ in 0..<300 { _ = try world.step(realElapsed: dt, obstacles: empty, commands: []) }
 
         let lA = asset.nozzle.lips[0], lB = asset.nozzle.lips[1]
         var samples: [Vector2] = []
         for _ in 0..<600 {
-            _ = world.step(realElapsed: dt, obstacles: empty, commands: [])
+            _ = try world.step(realElapsed: dt, obstacles: empty, commands: [])
             var cc = Vector2.zero
             for p in body.positions { cc += p }
             cc *= 1.0 / Double(body.vertexCount)

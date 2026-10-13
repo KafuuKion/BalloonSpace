@@ -14,6 +14,7 @@ struct ScopedConnectionCommandQueue {
         let scope: AnyObject
     }
     private var entries: [Entry] = []
+    var hasPending: Bool { !entries.isEmpty }
 
     @discardableResult
     mutating func enqueue(_ command: WorldCommand, scope: AnyObject) -> Bool {

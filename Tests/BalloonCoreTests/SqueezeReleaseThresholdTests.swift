@@ -80,14 +80,14 @@ final class SqueezeReleaseThresholdTests: XCTestCase {
         let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 20260917))
         let display = DisplayRegion(id: 1, frame: board)
         let empty = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
-        _ = world.step(realElapsed: 0, obstacles: empty,
+        _ = try world.step(realElapsed: 0, obstacles: empty,
                        commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
-        while world.balloonCount < 1 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+        while world.balloonCount < 1 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
         let id = world.allIDs[0]
         let body = try XCTUnwrap(world.debugBody(of: id))
-        world.translate(id: id, by: Vector2(x: board.width / 2, y: 0.20) - body.centroid)
+        try world.translate(id: id, by: Vector2(x: board.width / 2, y: 0.20) - body.centroid)
         world.setVelocity(of: id, .zero)
-        for _ in 0..<180 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+        for _ in 0..<180 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
 
         // 第一段：把窗口压下来直到「挤压」退避成立，再等球落定。
         // **必须等落定**：退避那一刻球还带着压强，之后几十帧里会飞出去（决策181 的位移上限只消掉单帧瞬移，
@@ -123,7 +123,7 @@ final class SqueezeReleaseThresholdTests: XCTestCase {
                                      velocity: Vector2(x: 0, y: previous.map { (rect.minY - $0.minY) * 60 } ?? 0),
                                      layer: .normal, cornerRadius: 0.0012)
             previous = rect
-            _ = world.step(realElapsed: 1.0 / 60.0,
+            _ = try world.step(realElapsed: 1.0 / 60.0,
                            obstacles: ObstacleSnapshot(timestamp: Double(k) / 60.0, displays: [display], windows: [win]),
                            commands: [])
             if retreatFrame < 0, world.debugRetreatReason(of: id) == "挤压" {
@@ -156,7 +156,7 @@ final class SqueezeReleaseThresholdTests: XCTestCase {
         // 也就是「窗口还在挤它」，不许返回。
         let pressing = ObstacleSnapshot(timestamp: 99, displays: [display],
                                         windows: [try shrunkWindow(cover: 0.40)])
-        for _ in 0..<120 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: pressing, commands: []) }
+        for _ in 0..<120 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: pressing, commands: []) }
         XCTAssertEqual(world.debugRetreatReason(of: id), "挤压",
                        "窗口还盖着包围盒四成、放回去就会被挤到0.28，这时候不该回普通层")
         XCTAssertEqual(world.layer(of: id), .behind)
@@ -166,7 +166,7 @@ final class SqueezeReleaseThresholdTests: XCTestCase {
                                         windows: [try shrunkWindow(cover: 0.20)])
         var returnDelay = -1
         for j in 0..<60 {
-            _ = world.step(realElapsed: 1.0 / 60.0, obstacles: released, commands: [])
+            _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: released, commands: [])
             if returnDelay < 0, world.debugRetreatReason(of: id) == "无" { returnDelay = j }
         }
         XCTAssertGreaterThanOrEqual(returnDelay, 0, "窗口已经退到球身之外，60帧内必须回普通层")
@@ -174,7 +174,7 @@ final class SqueezeReleaseThresholdTests: XCTestCase {
         XCTAssertEqual(world.layer(of: id), .normal)
 
         // 不振荡：回去之后120帧里不许再退避、也不许再换层。
-        for _ in 0..<120 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: released, commands: []) }
+        for _ in 0..<120 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: released, commands: []) }
         XCTAssertEqual(world.debugRetreatReason(of: id), "无", "回去之后又被赶走，就是换层闪烁")
         XCTAssertEqual(world.layer(of: id), .normal)
     }

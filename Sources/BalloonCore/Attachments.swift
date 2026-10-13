@@ -66,7 +66,7 @@ public struct SoftAnchor: Equatable, Sendable {
     /// 沿方向`dir`以乘子`lambda`位移（Δp_i = w_i/m_i·λ·dir）。
     public func apply(lambda: Double, direction dir: Vector2, to balloon: SoftBalloon) {
         for i in 0..<weights.count where weights[i] != 0 {
-            balloon.displace(vertex: i, by: dir * (lambda * weights[i] / balloon.masses[i]))
+            balloon.displace(vertex: i, by: dir * (lambda * weights[i] / balloon.masses[i])); guard balloon.provenanceFailureReason == nil else { return }
         }
     }
 }
@@ -101,6 +101,7 @@ public struct PointAttachment: Equatable, Sendable {
     /// 把气球拖向屏幕边缘这类退无可退的地方时，继续精确跟随只会把它压塌；这里让被拖的点逐渐跟不上，
     /// 但**不解除拖拽**，光标位置也不动，用户之后往正常范围移动时立刻恢复精确跟随。
     public func project(balloon: SoftBalloon, dt: Double, brake: Double = 1.0) {
+        guard balloon.provenanceFailureReason == nil else { return }
         let p = anchor.position(in: balloon)
         var e = (target - p) * Swift.min(Swift.max(brake, 0), 1)
         let len = e.length
@@ -129,8 +130,8 @@ public struct PointAttachment: Equatable, Sendable {
                 if local > 0, wMax > 0 {
                     d += e * (local * Swift.min(anchor.weights[i] / wMax, 1.0))
                 }
-                balloon.displace(vertex: i, by: d)
-                if teleport { balloon.shiftPrevious(vertex: i, by: d) }
+                balloon.displace(vertex: i, by: d); guard balloon.provenanceFailureReason == nil else { return }
+                if teleport { balloon.shiftPrevious(vertex: i, by: d); guard balloon.provenanceFailureReason == nil else { return } }
             }
             return
         }
@@ -171,11 +172,11 @@ public struct PointAttachment: Equatable, Sendable {
         for i in 0..<n {
             let spin = (balloon.positions[i] - com).perpendicular * omega
             let d = delta + spin
-            balloon.displace(vertex: i, by: d)
+            balloon.displace(vertex: i, by: d); guard balloon.provenanceFailureReason == nil else { return }
             if asTeleport {
-                balloon.shiftPrevious(vertex: i, by: d)
+                balloon.shiftPrevious(vertex: i, by: d); guard balloon.provenanceFailureReason == nil else { return }
             } else if spinAsTeleport {
-                balloon.shiftPrevious(vertex: i, by: spin)
+                balloon.shiftPrevious(vertex: i, by: spin); guard balloon.provenanceFailureReason == nil else { return }
             }
         }
     }
@@ -198,6 +199,7 @@ public struct RubberBand: Equatable, Sendable {
     /// 投影一根橡皮筋。`pB`为另一端世界坐标（气球端由调用方给出锚），`anchorB`/`balloonB`为nil时另一端视为无限质量（窗口）。
     public func project(balloonA a: SoftBalloon, anchorA: SoftAnchor, balloonB b: SoftBalloon?, anchorB: SoftAnchor?,
                         fixedPoint: Vector2?, dt: Double) {
+        guard a.provenanceFailureReason == nil, b?.provenanceFailureReason == nil else { return }
         let pA = anchorA.position(in: a)
         let pB: Vector2
         if let b, let anchorB {
@@ -219,6 +221,7 @@ public struct RubberBand: Equatable, Sendable {
         if denom <= 0 { return }
         let lambda = -c / denom
         anchorA.apply(lambda: lambda, direction: n, to: a)
+        guard a.provenanceFailureReason == nil else { return }
         if let b, let anchorB { anchorB.apply(lambda: -lambda, direction: n, to: b) }
     }
 }
@@ -326,6 +329,7 @@ public final class SharedNozzleNode {
     /// 投影：所有成员结顶点移向质量加权平均点。未到齐时整只气球每子步最多平移`maxApproachSpeed·dt`（当作搬运，不注入速度；
     /// 只搬结顶点会被本体膜边拉回而原地振荡），到齐后结顶点重合并统一为质量加权平均速度（共享粒子语义）。
     public func project(balloons: [BalloonID: SoftBalloon], dt: Double) {
+        guard balloons.values.allSatisfy({ $0.provenanceFailureReason == nil }) else { return }
         // 汇合点按**整球质量**加权（决策143）：靠拢阶段搬动的是整只气球，所以决定谁走多远的应当是
         // 整球质量，而不是结顶点那两个粒子的质量。原来只按结点质量加权，重球被轻球拽着跑
         // （需求方2026-09-16：放空的bunny把标准状态的donut吸过去；实测两球各走1280与1253 mm，
@@ -369,14 +373,14 @@ public final class SharedNozzleNode {
             let d = c - knotMid
             let len = d.length
             if isMerged || len <= maxStep {
-                for v in [nz.knotA, nz.knotB] { b.teleport(vertex: v, to: c, velocity: vMean, dt: dt) }
+                for v in [nz.knotA, nz.knotB] { b.teleport(vertex: v, to: c, velocity: vMean, dt: dt); guard b.provenanceFailureReason == nil else { return } }
             } else {
                 allClose = false
                 // 步长按「自己要走的距离 / 最远的那个要走的距离」缩放，使所有成员同时到达
                 let share = farthest > 1e-9 ? len / farthest : 1.0
                 let step = d * (Swift.min(maxStep * share, len) / len)
-                for v in 0..<b.vertexCount { b.shiftPrevious(vertex: v, by: step) }
-                b.translate(by: step)
+                for v in 0..<b.vertexCount { b.shiftPrevious(vertex: v, by: step); guard b.provenanceFailureReason == nil else { return } }
+                b.translate(by: step); guard b.provenanceFailureReason == nil else { return }
             }
         }
         if allClose { isMerged = true }

@@ -47,11 +47,12 @@ public struct BalloonMeshBuffers: Equatable, Sendable {
     /// 每帧顶点缓冲。`windows`用于legacy未解几何的接触顶点外投影；`indices`可传入缓存的索引缓冲。
     public static func build(snapshot b: BalloonSnapshot, asset: BalloonMeshAsset, windows: [WindowObstacle],
                              indices: [UInt32]? = nil) -> BalloonMeshBuffers {
+        precondition(b.selectedHoleRenderPayload == nil, "selected payload requires paired conversion")
         let n = asset.vertexCount
         precondition(b.vertices.count == n, "snapshot vertex count must match the asset")
         var boundary = b.vertices
         // 窗口矩形外投影：把仍在窗口内的接触顶点沿接触法向推到边界之外
-        if !b.windowContactGeometrySolved && !windows.isEmpty {
+        if !asset.usesNC7OrdinaryExactBoundary && !b.windowContactGeometrySolved && !windows.isEmpty {
             var windowByID: [Int: WindowObstacle] = [:]
             for w in windows { windowByID[w.id] = w }
             for c in b.contactNormals {

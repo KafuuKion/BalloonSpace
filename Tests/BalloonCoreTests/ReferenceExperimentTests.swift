@@ -62,7 +62,7 @@ final class ReferenceExperimentTests: XCTestCase {
     func testExperimentAMatchesPython() throws {
         let a = Self.fixture["A_single_chamber_inflation"] as! [String: Any]
         let records = a["records"] as! [[String: Any]]
-        let result = ReferenceExperiments.experimentA()
+        let result = try ReferenceExperiments.experimentA()
         XCTAssertEqual(result.records.count, records.count)
         for (s, p) in zip(result.records, records) {
             XCTAssertLessThanOrEqual(relError(s.area, p["area_m2"] as! Double), 0.005, "puff \(s.puff) area")
@@ -77,7 +77,7 @@ final class ReferenceExperimentTests: XCTestCase {
 
     func testExperimentBSequentialInflation() throws {
         let b = Self.fixture["B_two_chamber_flow"] as! [String: Any]
-        let result = ReferenceExperiments.experimentB(duration: 60)
+        let result = try ReferenceExperiments.experimentB(duration: 60)
         XCTAssertTrue(result.sequentialInflationObserved)
         let ps = [result.finalPressureLeft, result.finalPressureNeck, result.finalPressureRight]
         XCTAssertLessThanOrEqual((ps.max()! - ps.min()!) / ps.max()!, 0.01, "末态三区域平衡压差两两相差≤1%")
@@ -97,7 +97,7 @@ final class ReferenceExperimentTests: XCTestCase {
 
     func testExperimentCMatchesPython() throws {
         let c = Self.fixture["C_squeeze"] as! [String: Any]
-        let result = ReferenceExperiments.experimentC()
+        let result = try ReferenceExperiments.experimentC()
         XCTAssertGreaterThanOrEqual(result.minAreaRatio, 0.93)
         XCTAssertLessThanOrEqual(relError(result.minAreaRatio, c["min_area_ratio"] as! Double), 0.05)
         XCTAssertLessThanOrEqual(result.maxWallPenetrationMm, 12.0)
@@ -110,7 +110,7 @@ final class ReferenceExperimentTests: XCTestCase {
 
     func testExperimentDMatchesPython() throws {
         let d = Self.fixture["D_ambient_pressure_drop"] as! [[String: Any]]
-        let result = ReferenceExperiments.experimentD()
+        let result = try ReferenceExperiments.experimentD()
         XCTAssertEqual(result.count, d.count)
         for (s, p) in zip(result, d) {
             XCTAssertLessThanOrEqual(relError(s.finalLambdaMean, p["final_lam_mean"] as! Double), 0.005, "target \(s.targetPressure)")
@@ -124,7 +124,7 @@ final class ReferenceExperimentTests: XCTestCase {
 
     func testExperimentEMatchesPython() throws {
         let e = Self.fixture["E_gas_step_vs_ramp"] as! [[String: Any]]
-        let result = ReferenceExperiments.experimentE()
+        let result = try ReferenceExperiments.experimentE()
         XCTAssertEqual(result.count, e.count)
         for (s, p) in zip(result, e) {
             XCTAssertEqual(s.caseName, p["case"] as! String)

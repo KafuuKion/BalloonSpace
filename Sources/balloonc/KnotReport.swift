@@ -234,7 +234,7 @@ enum KnotReport {
         }
     }
 
-    static func run(shapes: [String], meshDir: String) {
+    static func run(shapes: [String], meshDir: String) throws {
         let fm = FileManager.default
         var settings = PhysicsSettings()
         settings.skinLeakEnabled = false
@@ -290,9 +290,9 @@ enum KnotReport {
 
             // B 运行时标准态
             let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 7))
-            var snap = world.step(realElapsed: dt, obstacles: obstacles,
+            var snap = try world.step(realElapsed: dt, obstacles: obstacles,
                                   commands: [.registerMesh(asset), .addBalloon(shape: bshape, color: .ice, count: 1)])
-            for _ in 0..<240 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+            for _ in 0..<240 { snap = try world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
             guard let b = snap.balloons.first else { print("没出生 \(shape)"); continue }
             let runtime = b.vertices.map { Vector2(x: Double($0.x), y: Double($0.y)) }
             let gB = measure(runtime, asset: asset)

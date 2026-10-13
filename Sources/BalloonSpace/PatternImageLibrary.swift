@@ -101,11 +101,20 @@ enum PatternImageLibrary {
     static var directory: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
-        return base.appendingPathComponent("BalloonSpace/patterns", isDirectory: true)
+        return base.appendingPathComponent(NC7OrdinaryAppCandidate.applicationSupportName + "/patterns", isDirectory: true)
     }
 
     static func fileURL(for id: UUID) -> URL {
         directory.appendingPathComponent("\(id.uuidString).png")
+    }
+
+    static func data(for id: UUID) -> Data? {
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        do { return try NC7StableCheckpoint.readPattern(id)?.png }
+        catch { NC7StableCheckpoint.failClosed(error) }
+        #else
+        return try? Data(contentsOf: fileURL(for: id))
+        #endif
     }
 
     // MARK: - 导入
@@ -129,13 +138,23 @@ enum PatternImageLibrary {
         }
         guard let stats = analyse(image) else { return .failed("图像内容读不出来") }
 
-        let entry = PatternImage(name: name ?? source.deletingPathExtension().lastPathComponent,
+        var entry = PatternImage(name: name ?? source.deletingPathExtension().lastPathComponent,
                                  pixelWidth: image.width, pixelHeight: image.height,
                                  sha256: digest,
                                  isMonochrome: stats.isMonochrome, hasAlpha: stats.hasAlpha)
         // 一律重新编码成PNG再落盘：源文件可能是HEIC或带奇怪元数据的TIFF，
         // 统一成PNG之后加载路径只有一条，也顺手去掉了EXIF之类与我们无关的东西。
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        let encoded = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(encoded as CFMutableData,
+            UTType.png.identifier as CFString, 1, nil) else { return .failed("PNG编码失败") }
+        CGImageDestinationAddImage(destination, image, nil)
+        guard CGImageDestinationFinalize(destination) else { return .failed("PNG编码失败") }
+        do { entry.sha256 = try NC7StableCheckpoint.savePattern(id: entry.id, png: encoded as Data) }
+        catch { return .failed("稳定图案保存失败：\(error)") }
+        #else
         guard writePNG(image, to: fileURL(for: entry.id)) else { return .failed("写入库目录失败") }
+        #endif
         return .imported(entry)
     }
 
@@ -296,7 +315,7 @@ enum PatternImageLibrary {
     /// 保持高宽比而不是拉满：片是正方的，拉满会把图案压扁，而贴片的半高本来就按
     /// `PatternImage.aspect`算（方案§3.5），两处都拉一次就会错两次。
     static func rasterise(_ entry: PatternImage, side: Int) -> [UInt8]? {
-        guard let data = try? Data(contentsOf: fileURL(for: entry.id)),
+        guard let data = data(for: entry.id),
               let src = CGImageSourceCreateWithData(data as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return nil }
         var pixels = [UInt8](repeating: 0, count: side * side * 4)

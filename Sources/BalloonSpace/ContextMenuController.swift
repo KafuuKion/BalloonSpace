@@ -309,7 +309,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     /// Q71：目标始终是右键点中的这一只，不能把多选集合的代表值写给其他球。
     /// 2.x局部充盈尚未接到产品内核，当前只保存逐球覆盖值。
     private func neckSoftnessMenu(for b: BalloonSnapshot?) -> NSMenuItem {
-        let timingAvailable = ProcessInfo.processInfo.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument)
+        let timingAvailable = NC7OrdinaryAppCandidate.selected || ProcessInfo.processInfo.arguments.contains(World2BackendCandidate.legacyWorld1LaunchArgument)
         let sub = NSMenu()
         sub.autoenablesItems = false
         let row = NSMenuItem(title: L("颈部柔软度"), action: nil, keyEquivalent: "")
@@ -319,16 +319,16 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         let slider = NSSlider(frame: NSRect(x: 96, y: 5, width: 112, height: 22))
         slider.minValue = 0
         slider.maxValue = 100
-        slider.doubleValue = b?.neckSoftnessOverride ?? b?.neckSoftnessDefault ?? 50
+        slider.doubleValue = b?.ordinaryMaterialArchive != nil ? 50 : (b?.neckSoftnessOverride ?? b?.neckSoftnessDefault ?? 50)
         slider.isContinuous = false
-        slider.isEnabled = timingAvailable && b != nil
+        slider.isEnabled = timingAvailable && OrdinaryMaterialControlPolicy.permitsNeckEditing(b)
         slider.tag = b?.id ?? 0
         slider.target = self
         slider.action = #selector(neckSoftnessSliderChanged(_:))
         let field = NSTextField(frame: NSRect(x: 215, y: 5, width: 43, height: 22))
         field.alignment = .right
         field.stringValue = String(Int(slider.doubleValue.rounded()))
-        field.isEnabled = timingAvailable && b != nil
+        field.isEnabled = timingAvailable && OrdinaryMaterialControlPolicy.permitsNeckEditing(b)
         field.tag = b?.id ?? 0
         field.target = self
         field.action = #selector(neckSoftnessFieldChanged(_:))
@@ -337,9 +337,13 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         container.addSubview(field)
         row.view = container
         sub.addItem(row)
-        add(sub, L("使用默认值"), enabled: timingAvailable && b != nil) { [weak self] in
-            guard let id = b?.id else { return }
-            self?.send([.setNeckSoftnessOverride(id: id, value: nil)])
+        add(sub, L("使用默认值"), enabled: timingAvailable && OrdinaryMaterialControlPolicy.permitsNeckOverride(b, value: nil)) { [weak self] in
+            guard let self, let id = b?.id,
+                  OrdinaryMaterialControlPolicy.permitsNeckOverride(self.snapshot()?.balloons.first { $0.id == id }, value: nil) else { return }
+            self.send([.setNeckSoftnessOverride(id: id, value: nil)])
+        }
+        if b?.ordinaryMaterialArchive != nil {
+            add(sub, L("材料候选支持的颈部柔软度：50"), enabled: false) {}
         }
         if !timingAvailable {
             add(sub, L("颈部充气时序暂不可调节，已有设置会保留"), enabled: false) {}
@@ -350,6 +354,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     @objc private func neckSoftnessSliderChanged(_ sender: NSSlider) {
         guard sender.tag > 0 else { return }
         let value = sender.doubleValue.rounded()
+        guard OrdinaryMaterialControlPolicy.permitsNeckOverride(snapshot()?.balloons.first { $0.id == sender.tag }, value: value) else { return }
         if let field = sender.superview?.subviews.compactMap({ $0 as? NSTextField }).first(where: { $0.isEditable }) {
             field.stringValue = String(Int(value))
         }
@@ -364,6 +369,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
             }
             return
         }
+        guard OrdinaryMaterialControlPolicy.permitsNeckOverride(snapshot()?.balloons.first { $0.id == sender.tag }, value: Double(value)) else { return }
         sender.integerValue = value
         if let slider = sender.superview?.subviews.compactMap({ $0 as? NSSlider }).first { slider.integerValue = value }
         send([.setNeckSoftnessOverride(id: sender.tag, value: Double(value))])

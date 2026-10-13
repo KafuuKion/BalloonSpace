@@ -109,11 +109,11 @@ final class StartupDisplayScaleTests: XCTestCase {
 
     @discardableResult
     func step(_ world: PhysicsWorld, regions: [DisplayRegion], frames: Int,
-              commands: [WorldCommand] = []) -> WorldSnapshot {
+              commands: [WorldCommand] = []) throws -> WorldSnapshot {
         let obstacles = ObstacleSnapshot(timestamp: 1, displays: regions, windows: [])
-        var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+        var snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
         for _ in 1..<max(frames, 1) {
-            snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+            snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
         }
         return snap
     }
@@ -197,14 +197,14 @@ final class StartupDisplayScaleTests: XCTestCase {
     /// 在双屏加仅主屏下走完整启动序列，再跑真正的世界，最后用`DisplayDiagnostics`判。
     /// 修好之前：气球1.5点宽，`balloonTooSmallToSee`报致命。
     /// 修好之后：气球回到约137点，一条致命项都没有。
-    func testLegacySettingsStartupKeepsBalloonsVisible() {
+    func testLegacySettingsStartupKeepsBalloonsVisible() throws {
         let launch = launch(settingsDirectory: settingsDirectory(StartupDisplayScaleTests.legacySettingsJSON),
                             applyScaleAtStartup: true)
         XCTAssertEqual(launch.regions.count, 1, "「仅在主显示器上运行」下只有主屏参与")
         XCTAssertEqual(launch.surfaces.count, 3, "一块显示器三张表面")
 
         let world = makeWorld(maxCount: 8)
-        let snap = step(world, regions: launch.regions, frames: 120,
+        let snap = try step(world, regions: launch.regions, frames: 120,
                         commands: [.addBalloon(shape: .round, color: .ice, count: 3)])
         XCTAssertEqual(snap.balloons.count, 3)
 
@@ -245,7 +245,7 @@ final class StartupDisplayScaleTests: XCTestCase {
         XCTAssertEqual(applied.pointsPerMeter, 450.0, accuracy: 1e-4)
 
         let world = makeWorld(maxCount: 8)
-        let snap = step(world, regions: reverted.regions, frames: 60,
+        let snap = try step(world, regions: reverted.regions, frames: 60,
                         commands: [.addBalloon(shape: .round, color: .ice, count: 4)])
         var maxShift = 0.0
         for b in snap.balloons {

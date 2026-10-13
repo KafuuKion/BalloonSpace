@@ -13,7 +13,7 @@ final class LiquidOutflowTests: XCTestCase {
 
     // MARK: - 单腔：压差读数与排水
 
-    func makeRound() -> (SoftBalloon, GasNetwork) {
+    func makeRound(reason: String = #function) throws -> (SoftBalloon, GasNetwork) {
         let g = ShapeBuilders.roundWithNozzle(bodyVertexCount: 60, radius: 0.1524)
         let body = Region(name: "body", kind: .chamber, vertexIDs: g.bodyIDs,
                           standardArea: PolygonMath.signedArea(of: g.points, indices: g.bodyIDs),
@@ -24,16 +24,18 @@ final class LiquidOutflowTests: XCTestCase {
         let nz = NozzleDescriptor(regionIndex: 1, chamberIndex: 0, knotA: g.knotA, knotB: g.knotB,
                                   lipA: g.lipA, lipB: g.lipB)
         let balloon = SoftBalloon(positions: g.points, regions: [body, nozzle], law: Self.law, nozzle: nz)
+        try balloon.beginExplicitRebuild(reason: "test_initial_fixture:\(reason)")
         let gas = GasNetwork(balloon: balloon, law: Self.law)
         var opts = SolverOptions()
         opts.gravityEnabled = false
         opts.buoyancyEnabled = false
         balloon.rescaleToGas(env: .standardAir, options: opts)
+        try balloon.sealColdProvenance(reason: "test_initial_fixture:\(reason)")
         return (balloon, gas)
     }
 
     func run(_ balloon: SoftBalloon, _ gas: GasNetwork, seconds: Double, nozzleOpen: Bool,
-             env: GasEnvironment = .standardAir, gravity: Bool = false) {
+             env: GasEnvironment = .standardAir, gravity: Bool = false) throws {
         var opts = SolverOptions()
         opts.gravityEnabled = gravity
         opts.buoyancyEnabled = false
@@ -41,20 +43,19 @@ final class LiquidOutflowTests: XCTestCase {
         for _ in 0..<Int(seconds * Self.fps) {
             for _ in 0..<Self.substeps {
                 gas.update(dt: Self.dt, env: env, settings: settings, tensionScale: 1.0, nozzleOpen: nozzleOpen)
-                balloon.substep(dt: Self.dt, env: env, options: opts)
-                balloon.projectKnot(dt: Self.dt)
+                try balloon.substep(dt: Self.dt, env: env, options: opts)
             }
         }
     }
 
     /// 装满水的腔对外报的压差是膜张力压差，不是0：这是气量n→0的连续极限。
-    func testLiquidFilledChamberReportsMembranePressure() {
-        let (balloon, gas) = makeRound()
+    func testLiquidFilledChamberReportsMembranePressure() throws {
+        let (balloon, gas) = try makeRound()
         let env = GasEnvironment.standardAir
-        run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+        try run(balloon, gas, seconds: 0.5, nozzleOpen: false)
         let gasPressureBefore = gas.chamberPressures[0]
         gas.replaceGas(with: .liquidWater, env: env, tensionScale: 1.0)
-        run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+        try run(balloon, gas, seconds: 0.5, nozzleOpen: false)
         let p = gas.chamberPressures[0]
         XCTAssertEqual(gas.totalMoles, 0, accuracy: 1e-15)
         XCTAssertGreaterThan(gas.totalLiquidVolume, 0)
@@ -66,17 +67,17 @@ final class LiquidOutflowTests: XCTestCase {
     }
 
     /// 解开气嘴之后水确实往外流，且液量单调不增。
-    func testOpenNozzleDrainsLiquid() {
-        let (balloon, gas) = makeRound()
+    func testOpenNozzleDrainsLiquid() throws {
+        let (balloon, gas) = try makeRound()
         let env = GasEnvironment.standardAir
-        run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+        try run(balloon, gas, seconds: 0.5, nozzleOpen: false)
         gas.replaceGas(with: .liquidWater, env: env, tensionScale: 1.0)
-        run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+        try run(balloon, gas, seconds: 0.5, nozzleOpen: false)
         let v0 = gas.totalLiquidVolume
         XCTAssertGreaterThan(v0, 0)
         var previous = v0
         for _ in 0..<10 {
-            run(balloon, gas, seconds: 1.0, nozzleOpen: true)
+            try run(balloon, gas, seconds: 1.0, nozzleOpen: true)
             XCTAssertLessThanOrEqual(gas.totalLiquidVolume, previous + 1e-15)
             previous = gas.totalLiquidVolume
         }
@@ -88,12 +89,12 @@ final class LiquidOutflowTests: XCTestCase {
     }
 
     /// 排水带反推力，方向与气嘴轴相反（与气体喷射同一条路径）。
-    func testLiquidOutflowThrustOpposesNozzleAxis() {
-        let (balloon, gas) = makeRound()
+    func testLiquidOutflowThrustOpposesNozzleAxis() throws {
+        let (balloon, gas) = try makeRound()
         let env = GasEnvironment.standardAir
-        run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+        try run(balloon, gas, seconds: 0.5, nozzleOpen: false)
         gas.replaceGas(with: .liquidWater, env: env, tensionScale: 1.0)
-        run(balloon, gas, seconds: 1.0, nozzleOpen: true)
+        try run(balloon, gas, seconds: 1.0, nozzleOpen: true)
         for i in 0..<balloon.vertexCount { balloon.externalForces[i] = .zero }
         gas.update(dt: Self.dt, env: env, settings: PhysicsSettings(), tensionScale: 1.0, nozzleOpen: true)
         var net = Vector2.zero
@@ -104,19 +105,22 @@ final class LiquidOutflowTests: XCTestCase {
     }
 
     /// 液体不在液面以下的唇口出不来：唇口高于液面时排出的是气（混合内容物）。
-    func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
-        let (balloon, gas) = makeRound()
+    func testGasLeavesWhenLipIsAboveTheLiquidLevel() throws {
+        let (balloon, gas) = try makeRound()
         let env = GasEnvironment.standardAir
-        run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+        try run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+        // This named orientation setup starts a new fixture history before measurement.
+        try balloon.beginExplicitRebuild(reason: "liquid_lip_orientation_setup")
         // 一半体积换水，气球倒过来让气嘴朝上
         var mix = gas.mixtures[0]
         mix.liquidVolume += 0.5 * max(balloon.regions[0].volume() - mix.liquidVolume, 0)
         mix.addProportionally(-0.5 * mix.totalMoles)
         gas.setMixture(mix, chamber: 0)
         balloon.rotate(by: Double.pi)
+        try balloon.sealColdProvenance(reason: "liquid_lip_orientation_setup")
         let liquid0 = gas.totalLiquidVolume
         let moles0 = gas.totalMoles
-        run(balloon, gas, seconds: 1.0, nozzleOpen: true, gravity: true)
+        try run(balloon, gas, seconds: 1.0, nozzleOpen: true, gravity: true)
         XCTAssertEqual(gas.totalLiquidVolume, liquid0, accuracy: liquid0 * 1e-9, "唇口在液面以上时不应当出水")
         XCTAssertLessThan(gas.totalMoles, moles0 * 0.999, "出来的应当是气")
     }
@@ -124,7 +128,7 @@ final class LiquidOutflowTests: XCTestCase {
     // MARK: - 多腔：液体按重力再分布
 
     /// 竖着放的哑铃：上腔的水应当流到下腔。改动前液体不在腔间流动，水永远留在上腔。
-    func testLiquidFallsFromUpperChamberToLower() {
+    func testLiquidFallsFromUpperChamberToLower() throws {
         let env = GasEnvironment.standardAir
         let d = ShapeBuilders.dumbbell(verticesPerLobe: 30, radius: 0.09, neckHalfWidth: 0.025, gap: 0.05)
         // 竖起来：左腔在上、右腔在下
@@ -139,6 +143,7 @@ final class LiquidOutflowTests: XCTestCase {
         upper.clusterIDs = ShapeBuilders.mergedCluster(d.leftIDs, d.neckIDs)
         lower.clusterIDs = ShapeBuilders.mergedCluster(d.rightIDs, d.neckIDs)
         let balloon = SoftBalloon(positions: points, regions: [upper, neck, lower], law: Self.law)
+        try balloon.beginExplicitRebuild(reason: "testLiquidFallsFromUpperChamberToLower_initial_fixture")
         let gas = GasNetwork(balloon: balloon, law: Self.law,
                              links: [GasNetwork.Link(chamberA: 0, chamberB: 2, throat: 1,
                                                      baseConductance: 1e-9)])
@@ -155,7 +160,8 @@ final class LiquidOutflowTests: XCTestCase {
         let injected = 0.3 * balloon.regions[top].volume()
         m.liquidVolume += injected
         gas.setMixture(m, chamber: top)
-        run(balloon, gas, seconds: 3.0, nozzleOpen: false, gravity: true)
+        try balloon.sealColdProvenance(reason: "testLiquidFallsFromUpperChamberToLower_initial_fixture")
+        try run(balloon, gas, seconds: 3.0, nozzleOpen: false, gravity: true)
         XCTAssertEqual(gas.totalLiquidVolume, injected, accuracy: injected * 1e-9, "总水量守恒")
         XCTAssertLessThan(gas.mixtures[top].liquidVolume, injected * 0.9, "上腔的水应当往下走")
         XCTAssertGreaterThan(gas.mixtures[bottom].liquidVolume, injected * 0.1)
@@ -163,21 +169,21 @@ final class LiquidOutflowTests: XCTestCase {
 
     // MARK: - 世界层：换水不应当自动解结
 
-    func testSwitchingToLiquidDoesNotAutoUntie() {
+    func testSwitchingToLiquidDoesNotAutoUntie() throws {
         var s = PhysicsSettings()
         s.skinLeakEnabled = false
         s.nozzleLeakEnabled = false
         let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
         let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
         let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 3))
-        let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+        let snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
                               commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
         let id = snap.balloons.last!.id
-        for _ in 0..<60 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        for _ in 0..<60 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
         XCTAssertTrue(world.body(of: id)!.isTied)
-        var out = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+        var out = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
                              commands: [.setGas(id: id, species: .liquidWater)])
-        for _ in 0..<60 { out = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        for _ in 0..<60 { out = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
         XCTAssertTrue(world.body(of: id)!.isTied, "装满水的球不是空球，不应当被Q24的自动解结判为空")
         XCTAssertEqual(out.balloons.first { $0.id == id }?.dominantSpecies, .liquidWater)
         XCTAssertGreaterThan(world.gasNetwork(of: id)!.totalLiquidVolume, 0)
@@ -185,7 +191,7 @@ final class LiquidOutflowTests: XCTestCase {
 
     // MARK: - 水位快照（IF提案）
 
-    func testLiquidSurfaceSnapshotIsOffByDefaultAndCanBeTurnedOn() {
+    func testLiquidSurfaceSnapshotIsOffByDefaultAndCanBeTurnedOn() throws {
         let saved = PhysicsWorld.liquidSurfacesEnabled
         defer { PhysicsWorld.liquidSurfacesEnabled = saved }
         var s = PhysicsSettings()
@@ -194,17 +200,17 @@ final class LiquidOutflowTests: XCTestCase {
         let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
         let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
         let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 5))
-        var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+        var snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
                               commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
         let id = snap.balloons.last!.id
-        for _ in 0..<60 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        for _ in 0..<60 { snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
         XCTAssertNil(snap.balloons.first { $0.id == id }?.liquidSurfaces, "默认关：字段为nil")
-        snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+        snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
                           commands: [.setGas(id: id, species: .liquidWater)])
-        for _ in 0..<30 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        for _ in 0..<30 { snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
         XCTAssertNil(snap.balloons.first { $0.id == id }?.liquidSurfaces, "有水但特性关着，仍然是nil")
         PhysicsWorld.liquidSurfacesEnabled = true
-        for _ in 0..<60 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        for _ in 0..<60 { snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
         let surfaces = try? XCTUnwrap(snap.balloons.first { $0.id == id }?.liquidSurfaces)
         XCTAssertEqual(surfaces?.count, 1)
         guard let s0 = surfaces?.first else { return XCTFail("没有液面") }
@@ -216,13 +222,13 @@ final class LiquidOutflowTests: XCTestCase {
     }
 
     /// 只有气体的球走的还是原路径：关掉腔间液体流动与打开它，气体球的排气曲线逐位相同。
-    func testGasOnlyBalloonIsUnaffectedByTheLiquidPath() {
-        func drain() -> [Double] {
-            let (balloon, gas) = makeRound()
-            run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+    func testGasOnlyBalloonIsUnaffectedByTheLiquidPath() throws {
+        func drain() throws -> [Double] {
+            let (balloon, gas) = try makeRound()
+            try run(balloon, gas, seconds: 0.5, nozzleOpen: false)
             var out: [Double] = []
             for _ in 0..<10 {
-                run(balloon, gas, seconds: 0.1, nozzleOpen: true)
+                try run(balloon, gas, seconds: 0.1, nozzleOpen: true)
                 out.append(gas.totalMoles)
             }
             return out
@@ -230,9 +236,9 @@ final class LiquidOutflowTests: XCTestCase {
         let saved = GasNetwork.liquidFlowBetweenChambers
         defer { GasNetwork.liquidFlowBetweenChambers = saved }
         GasNetwork.liquidFlowBetweenChambers = true
-        let a = drain()
+        let a = try drain()
         GasNetwork.liquidFlowBetweenChambers = false
-        let b = drain()
+        let b = try drain()
         XCTAssertEqual(a.count, b.count)
         for i in 0..<a.count { XCTAssertEqual(a[i], b[i], accuracy: 0, "第\(i)个采样应当逐位相同") }
     }

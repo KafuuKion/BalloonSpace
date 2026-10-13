@@ -45,7 +45,7 @@ public struct BalloonRenderMesh: Sendable {
 
     /// 由资产构建（每个资产一次）。`level`超出0到2时截断。
     public static func build(asset: BalloonMeshAsset, level: Int = 1) -> BalloonRenderMesh {
-        let lv = Swift.max(0, Swift.min(2, level))
+        let lv = asset.usesNC7OrdinaryExactBoundary ? 0 : Swift.max(0, Swift.min(2, level))
         let n = asset.vertexCount
         let interior = asset.interior.interiorPoints.count
         let base = BalloonMeshBuffers.indexBuffer(for: asset)

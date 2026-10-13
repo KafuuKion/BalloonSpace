@@ -893,7 +893,10 @@ public final class World2FixedScene {
                     throw SceneError.unsupportedCommand("birth requires a registered mesh and nonnegative count")
                 }
             case let .restoreBalloon(shape, _, position, fill, species, _, _, _, _, _, _,
-                                     neckOverride, neckDefault, sizeScale, multiplier):
+                                     neckOverride, neckDefault, sizeScale, multiplier, _, materialArchive, fluidArchive):
+                guard materialArchive == nil && fluidArchive == nil else {
+                    throw SceneError.unsupportedCommand("ordinary material archive is not a World2 recipe")
+                }
                 let effectiveMultiplier = multiplier ?? 1
                 let effectiveScale = sizeScale ?? nextSettings.sizeScale(for: shape.rawValue) * effectiveMultiplier
                 guard assetsByShape[shape] != nil, position.x.isFinite, position.y.isFinite,
@@ -1201,7 +1204,10 @@ public final class World2FixedScene {
                                                                                  decor: decor, restore: nil), count: accepted))
                 }
             case let .restoreBalloon(shape, color, position, fill, species, tied, autoInflating,
-                                     layer, decor, explicit, retreatDisabled, neckOverride, neckDefault, sizeScale, multiplier):
+                                     layer, decor, explicit, retreatDisabled, neckOverride, neckDefault, sizeScale, multiplier, _, materialArchive, fluidArchive):
+                guard materialArchive == nil && fluidArchive == nil else {
+                    throw SceneError.unsupportedCommand("ordinary material archive is not a World2 recipe")
+                }
                 guard nextBodies.count + nextSpawnQueue.count < nextSettings.maxBalloonCount else { break }
                 let effectiveMultiplier = multiplier ?? 1
                 let effectiveScale = sizeScale ?? nextSettings.sizeScale(for: shape.rawValue) * effectiveMultiplier

@@ -37,9 +37,9 @@ final class PatternUVStabilityTests: XCTestCase {
                                          displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 3, height: 3))],
                                          windows: [])
         let dt = 1.0 / 60.0
-        var snapshot = world.step(realElapsed: dt, obstacles: obstacles,
+        var snapshot = try world.step(realElapsed: dt, obstacles: obstacles,
                                   commands: [.registerMesh(asset), .addBalloon(shape: shape, color: .ice, count: 1)])
-        for _ in 0..<120 { snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+        for _ in 0..<120 { snapshot = try world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
         let id = try XCTUnwrap(snapshot.balloons.first?.id)
 
         var reference: [SIMD2<Float>]?
@@ -50,7 +50,7 @@ final class PatternUVStabilityTests: XCTestCase {
         func run(_ label: String, frames: Int, command: @escaping (Int, BalloonSnapshot) -> [WorldCommand]) throws {
             for k in 0..<frames {
                 let before = try XCTUnwrap(snapshot.balloons.first { $0.id == id })
-                snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: command(k, before))
+                snapshot = try world.step(realElapsed: dt, obstacles: obstacles, commands: command(k, before))
                 let b = try XCTUnwrap(snapshot.balloons.first { $0.id == id })
                 let buffers = BalloonMeshBuffers.build(snapshot: b, asset: asset, windows: [], indices: [])
                 let uv = buffers.vertices.map { $0.uv }
@@ -117,9 +117,9 @@ final class PatternUVStabilityTests: XCTestCase {
         let obstacles = ObstacleSnapshot(timestamp: 0,
                                          displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 3, height: 3))],
                                          windows: [])
-        var snapshot = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+        var snapshot = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
                                   commands: [.registerMesh(asset), .addBalloon(shape: shape, color: .ice, count: 1)])
-        for _ in 0..<60 { snapshot = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        for _ in 0..<60 { snapshot = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
         let b = try XCTUnwrap(snapshot.balloons.first)
         var verts = BalloonMeshBuffers.build(snapshot: b, asset: asset, windows: [], indices: []).vertices
         let originalCount = verts.count

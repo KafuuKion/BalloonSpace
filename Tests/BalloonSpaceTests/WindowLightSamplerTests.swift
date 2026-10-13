@@ -366,9 +366,9 @@ final class WindowLightSamplerTests: XCTestCase {
         let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 5))
         let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 1, height: 1))
         let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
-        var snapshot = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+        var snapshot = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
                                   commands: [.registerMesh(asset), .addBalloon(shape: .round, color: color, count: 1)])
-        for _ in 0..<300 { snapshot = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        for _ in 0..<300 { snapshot = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
         guard let balloon = snapshot.balloons.first else { throw XCTSkip("没吹出气球") }
         return balloon
     }

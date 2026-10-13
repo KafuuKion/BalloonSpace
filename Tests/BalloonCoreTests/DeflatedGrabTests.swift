@@ -63,7 +63,7 @@ final class DeflatedGrabTests: XCTestCase {
         let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 20260918))
         let obstacles = ObstacleSnapshot(timestamp: 0, displays: [DeflatedGrabTests.display], windows: [])
         for a in try assets() {
-            _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.registerMesh(a)])
+            _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.registerMesh(a)])
         }
         return (world, obstacles)
     }
@@ -71,23 +71,23 @@ final class DeflatedGrabTests: XCTestCase {
     /// 出生一只球、摆位、按档充放气、静置。`deflate` 为 true 时完全放气。
     @discardableResult
     private func spawn(_ world: PhysicsWorld, _ obstacles: ObstacleSnapshot, shape: BalloonShape,
-                       at position: Vector2, deflate: Bool, settle: Int = 420) -> BalloonID {
-        var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                       at position: Vector2, deflate: Bool, settle: Int = 420) throws -> BalloonID {
+        var snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
                               commands: [.addBalloon(shape: shape, color: .ice, count: 1)])
         while snap.balloons.isEmpty {
-            snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+            snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
         }
         let id = snap.balloons.last!.id
         let body = world.body(of: id)!
-        world.translate(id: id, by: position - body.centroid)
+        try world.translate(id: id, by: position - body.centroid)
         world.setVelocity(of: id, .zero)
         var cmds: [WorldCommand] = [.tieNozzle(id: id)]
         if deflate { cmds.append(.inflate(id: id, mode: .toEmpty, cursor: nil)) }
         for _ in 0..<settle {
-            _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: cmds)
+            _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: cmds)
             cmds = []
             world.setVelocity(of: id, .zero)
-            world.translate(id: id, by: position - body.centroid)
+            try world.translate(id: id, by: position - body.centroid)
         }
         return id
     }
@@ -100,12 +100,12 @@ final class DeflatedGrabTests: XCTestCase {
     func testDeflatedBalloonOnFloorFollowsTheCursor() throws {
         for shape in [BalloonShape.bunny, .donut, .notes] {
             let (world, obstacles) = try makeWorld(gravity: PhysicsConstants.standardGravity)
-            let id = spawn(world, obstacles, shape: shape, at: Vector2(x: 0.7, y: 0.14), deflate: true)
-            for _ in 0..<120 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+            let id = try spawn(world, obstacles, shape: shape, at: Vector2(x: 0.7, y: 0.14), deflate: true)
+            for _ in 0..<120 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
             var point = world.body(of: id)!.centroid
             var cmds: [WorldCommand] = [.grabBegin(id: id, worldPoint: point)]
             for _ in 0..<30 {
-                _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: cmds)
+                _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: cmds)
                 cmds = []
             }
             let start = world.body(of: id)!.centroid
@@ -113,13 +113,13 @@ final class DeflatedGrabTests: XCTestCase {
             let frames = 60
             for _ in 0..<frames {
                 point = point + Vector2(x: travel / Double(frames), y: 0)
-                _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
                                commands: [.grabMove(worldPoint: point)])
             }
             let moved = (world.body(of: id)!.centroid - start).x
             XCTAssertGreaterThan(moved / travel, 0.5,
                                  "\(shape.rawValue) 放气态贴地时拖不动：跟随率 \(moved / travel)")
-            _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.grabEnd])
+            _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.grabEnd])
         }
     }
 
@@ -130,8 +130,8 @@ final class DeflatedGrabTests: XCTestCase {
     /// 改后 0.0013 mm 与 0.0003 mm。门限取 1.0 mm。
     func testGrabForceDoesNotChatterUnderSustainedSelfContact() throws {
         let (world, obstacles) = try makeWorld(gravity: PhysicsConstants.standardGravity)
-        let id = spawn(world, obstacles, shape: .heart, at: Vector2(x: 1.15, y: 0.20), deflate: false)
-        for _ in 0..<180 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        let id = try spawn(world, obstacles, shape: .heart, at: Vector2(x: 1.15, y: 0.20), deflate: false)
+        for _ in 0..<180 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
         let body = world.body(of: id)!
         let c0 = body.centroid
         var top = 0
@@ -148,7 +148,7 @@ final class DeflatedGrabTests: XCTestCase {
         var cmds: [WorldCommand] = [.grabBegin(id: id, worldPoint: p0)]
         for f in 0..<60 {
             let t = Double(f + 1) / 60.0
-            _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+            _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
                            commands: cmds + [.grabMove(worldPoint: p0 + (goal - p0) * t)])
             cmds = []
         }
@@ -163,7 +163,7 @@ final class DeflatedGrabTests: XCTestCase {
         var hf = 0.0
         var samples = 0
         for f in 0..<180 {
-            _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+            _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
                            commands: [.grabMove(worldPoint: goal)])
             let b = world.body(of: id)!
             var sum = 0.0
@@ -175,7 +175,7 @@ final class DeflatedGrabTests: XCTestCase {
             }
             if f >= 30 { hf += sum / Double(watch.count); samples += 1 }
         }
-        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.grabEnd])
+        _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.grabEnd])
         let mean = samples > 0 ? hf / Double(samples) * 1000 : 0
         XCTAssertLessThan(mean, 1.0, "抓点邻域逐帧位移二阶差 \(mean) mm，膜在高频抽动")
     }
@@ -190,18 +190,18 @@ final class DeflatedGrabTests: XCTestCase {
         let (world, obstacles) = try makeWorld(gravity: 0)
         let posB = Vector2(x: 1.15, y: 0.62)
         let posA = Vector2(x: 1.15, y: 1.05)
-        let idB = spawn(world, obstacles, shape: .bunny, at: posB, deflate: true)
-        let idA = spawn(world, obstacles, shape: .rabbitCookie, at: posA, deflate: true)
+        let idB = try spawn(world, obstacles, shape: .bunny, at: posB, deflate: true)
+        let idA = try spawn(world, obstacles, shape: .rabbitCookie, at: posA, deflate: true)
         for _ in 0..<60 {
-            _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+            _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
             world.setVelocity(of: idA, .zero); world.setVelocity(of: idB, .zero)
-            world.translate(id: idA, by: posA - world.body(of: idA)!.centroid)
-            world.translate(id: idB, by: posB - world.body(of: idB)!.centroid)
+            try world.translate(id: idA, by: posA - world.body(of: idA)!.centroid)
+            try world.translate(id: idB, by: posB - world.body(of: idB)!.centroid)
         }
         world.setVelocity(of: idA, Vector2(x: 0, y: -0.6))
         ContactSolver.diagnosticCounters = true
         ContactSolver.diagnosticWrapHits = 0
-        for _ in 0..<300 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        for _ in 0..<300 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
         let hits = ContactSolver.diagnosticWrapHits
         ContactSolver.diagnosticCounters = false
         XCTAssertEqual(hits, 0, "两只放气球被当成缠绕对 \(hits) 次")
@@ -216,8 +216,8 @@ final class DeflatedGrabTests: XCTestCase {
     func testStandardStatePolygonHasNoVertexLevelZigzag() throws {
         for shape in [BalloonShape.bunny, .rabbitCookie, .heart, .round, .donut, .notes, .treble] {
             let (world, obstacles) = try makeWorld(gravity: 0)
-            let id = spawn(world, obstacles, shape: shape, at: Vector2(x: 1.15, y: 0.75), deflate: false, settle: 240)
-            for _ in 0..<120 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+            let id = try spawn(world, obstacles, shape: shape, at: Vector2(x: 1.15, y: 0.75), deflate: false, settle: 240)
+            for _ in 0..<120 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
             let b = world.body(of: id)!
             var skip: Set<Int> = []
             if let nz = b.nozzle, nz.regionIndex >= 0, nz.regionIndex < b.regions.count {

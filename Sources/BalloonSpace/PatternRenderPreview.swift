@@ -65,16 +65,28 @@ final class PatternRenderPreview {
             return
         }
         let work = DispatchWorkItem { [weak self] in
-            let image = self?.renderSync(request)
-            DispatchQueue.main.async { completion(image) }
+            do {
+                let image = try self?.renderSync(request)
+                DispatchQueue.main.async { completion(image) }
+            } catch {
+                let message = String(describing: error)
+                NSLog("Pattern preview physics failed: %@", message)
+                DispatchQueue.main.async {
+                    completion(nil)
+                    let alert = NSAlert()
+                    alert.messageText = "Preview simulation stopped"
+                    alert.informativeText = message
+                    alert.runModal()
+                }
+            }
         }
         pendingWorkItem = work
         queue.asyncAfter(deadline: .now() + Self.throttleInterval, execute: work)
     }
 
     /// 直接同步渲染（供单元测试用，绕开节流；正常渲染路径走上面的`requestRender`）。
-    func renderForTesting(_ request: Request) -> CGImage? {
-        renderSync(request)
+    func renderForTesting(_ request: Request) throws -> CGImage? {
+        try renderSync(request)
     }
 
     /// 复刻`RenderPreview.settle(asset:shape:mode:frames:)`里「标准态、无重力静置240步」那一段
@@ -89,7 +101,7 @@ final class PatternRenderPreview {
     /// `render()`本身返回`true`（渲染流程没有报错，只是相机根本没对着球）。
     /// 静置就是让局部几何收敛到标准态，所以只需要一次刚性平移（顶点包围盒中心对齐到
     /// 参考包围盒中心），不需要旋转或缩放；气嘴基点与质心跟着同一个位移走。
-    private func settled(shape: BalloonShape, asset: BalloonMeshAsset) -> BalloonSnapshot? {
+    private func settled(shape: BalloonShape, asset: BalloonMeshAsset) throws -> BalloonSnapshot? {
         if let cached = settledByShape[shape.rawValue] { return cached }
         var settings = PhysicsSettings()
         settings.skinLeakEnabled = false
@@ -101,10 +113,10 @@ final class PatternRenderPreview {
                                          displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 4, height: 4))],
                                          windows: [])
         let dt = 1.0 / 60.0
-        var snapshot = world.step(realElapsed: dt, obstacles: obstacles,
+        var snapshot = try world.step(realElapsed: dt, obstacles: obstacles,
                                   commands: [.registerMesh(asset),
                                              .addBalloon(shape: shape, color: ColorPreset.defaults[0].balloonColor, count: 1)])
-        for _ in 0..<240 { snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+        for _ in 0..<240 { snapshot = try world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
         guard var snap = snapshot.balloons.first else { return nil }
 
         if let box = asset.standardBoundingBox, !snap.vertices.isEmpty {
@@ -125,12 +137,12 @@ final class PatternRenderPreview {
         return snap
     }
 
-    private func renderSync(_ request: Request) -> CGImage? {
+    private func renderSync(_ request: Request) throws -> CGImage? {
         guard let renderer else { return nil }
         if registeredShapes.insert(request.shape.rawValue).inserted {
             renderer.register(asset: request.asset)
         }
-        guard var snap = settled(shape: request.shape, asset: request.asset) else { return nil }
+        guard var snap = try settled(shape: request.shape, asset: request.asset) else { return nil }
         guard let geo = OverlayCanvasGeometry(asset: request.asset, viewSize: request.viewSize) else { return nil }
 
         renderer.setPatternImages(request.images)

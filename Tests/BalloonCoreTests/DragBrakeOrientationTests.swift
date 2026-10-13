@@ -21,7 +21,8 @@ final class DragBrakeOrientationTests: XCTestCase {
     }
 
     /// 绕质心刚体旋转。顶点位置与子步起点一起转，不注入速度。
-    private func rotate(_ body: SoftBalloon, by radians: Double) {
+    private func rotateFreshFixture(_ body: SoftBalloon, by radians: Double) throws {
+        try body.beginExplicitRebuild(reason: "drag_brake_static_orientation_setup")
         var c = Vector2.zero
         for i in 0..<body.vertexCount { c = c + body.positions[i] }
         c = c * (1.0 / Double(body.vertexCount))
@@ -30,6 +31,7 @@ final class DragBrakeOrientationTests: XCTestCase {
             let d = body.positions[i] - c
             body.setVertex(i, position: c + Vector2(x: d.x * cs - d.y * sn, y: d.x * sn + d.y * cs))
         }
+        try body.sealColdProvenance(reason: "drag_brake_static_orientation_setup")
     }
 
     /// 真正的判据：刚体旋转不该改变形变濒危度，更不该把拖拽刹车踩到底。
@@ -39,10 +41,10 @@ final class DragBrakeOrientationTests: XCTestCase {
         var rows: [(String, Double, Double, Double, Double)] = []
         for name in ["round", "heart", "treble", "notes", "donut", "bunny", "rabbit-cookie"] {
             guard let asset = try? loadAsset(name) else { continue }
-            let (body, _) = MeshInstantiation.makeBalloon(asset: asset)
+            let (body, _) = try MeshInstantiation.makeBalloon(asset: asset)
             let risk0 = body.deformationRisk(limit: limit)
             let brake0 = body.deformationBrake(limit: limit)
-            rotate(body, by: .pi / 2)
+            try rotateFreshFixture(body, by: .pi / 2)
             let risk90 = body.deformationRisk(limit: limit)
             let brake90 = body.deformationBrake(limit: limit)
             rows.append((name, risk0, risk90, brake0, brake90))
@@ -68,8 +70,8 @@ final class DragBrakeOrientationTests: XCTestCase {
             guard let asset = try? loadAsset(name) else { continue }
             var line = "\(name)："
             for deg in stride(from: 0, through: 180, by: 15) {
-                let (body, _) = MeshInstantiation.makeBalloon(asset: asset)
-                rotate(body, by: Double(deg) * .pi / 180)
+                let (body, _) = try MeshInstantiation.makeBalloon(asset: asset)
+                try rotateFreshFixture(body, by: Double(deg) * .pi / 180)
                 line += String(format: " %d度=%.2f", deg, body.deformationBrake(limit: limit))
             }
             print(line)

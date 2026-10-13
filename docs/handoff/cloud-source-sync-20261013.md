@@ -1,0 +1,13 @@
+# 2026-10-13云端源码同步
+
+按需求方要求在当前主checkout分批提交实际源码。基点为`f04659ef0478252c3b70817821f16287c2f2aecb`，分支`codex/v2-c2-g-integration-2026-09-27`；不新建长期分叉，不重写历史。原有`.gitignore`、`PROJECT_MAP.md`、`PROJECT_STATUS.md`未提交修改保持原样。编译产物、视频、缓存、压缩包及大原始日志不进入Git。
+
+第一批实际安装完整World91+Notes联合源，source identity为`cf9d713d280f4b1137e7f70006eb860ddff782786c4d91c9eb4f26316c475e90`，434个非生成pin、3个生成叶，437叶逐项精确匹配。父源为World91 `ab906a248634beba6b5c9030f00117a3e3987fcb03754f9087620594abeb26dd`与Notes生产后继`8b4d644434593492135ad0a14ec4a4fd2c79e7d39b9754a0758ff8b16445c953`。定稿既有资源字节不变，新添的是已认证NC7 catalog及五family JSON；工程范围外的root脚本、图标、packaging配置保留。具体before/after映射保存在`exports/quota-window-20261013/cloud-local-divergence/git-sync/BATCH1-INSTALL.json`。
+
+默认普通构建继续既有backend选择。selected、projection、signed predictor及Notes固定gain仍受原profile/编译条件控制。联合源具备可重算的Core/App/packaging身份和七份历史控制/fixture声明，尚不等于已接受shipping profile或生产激活。后续ordinary/cold/gas profile、打包防错及默认关闭SparseRefactor按依赖单独提交，不能把测试子集结果改称完整产品通过。
+
+恢复入口：[当前handoff](<redacted-private-drive-link>)、[当前inventory](<redacted-private-drive-link>)。本轮基于r35及其后明确用户更正。原World91 reviewed packet为[1wGdoRCxvcs2_NT6Tb1BtGbmwRcgtpxNM](<redacted-private-drive-link>)，6421700B，SHA256`3457c55b10ed4ba71fc34f8131a1682e3d0575ba1bdd0741802733535dfb6053`。
+
+已知接受边界：Donut最新物理/App128通过，129仍在growthBudget修复调度；Treble120第二QP虽全正乘子，精确原始解异常巨大，不能仅新增完成分支就接受。两条cloud修复保持实验身份，本批未擅自合入。Notes原生主任务已经结束：旧资产对照1920帧物理/GPU/轨迹/视频通过，候选Core因actual critical pressure停止，候选没有native验收。证据[1NXTh8UZBxT72gL9tVA3qel6VDsiH2b7w](<redacted-private-drive-link>)，53223831B，SHA256`76bbbe80f28bc7a006b2a3c61f2bc9083b3ff7edb34e420421fa70b40988c348`。C1 flow仅获静态视觉批准，动态测试待验；本轮不替换定稿资产。
+
+gas-product-profile任务只写其isolated project，hole-product-ownership只写其Swift adapter产物；当前checkout安装及Git index由本同步任务负责。适用纯source/patch检查通过后才提交；正常离屏编译按真实resource与native任务所有权调度，不宣称未经执行的native通过。后续同一task持续同步实际已冻结源，不再以重复孤立压缩包代替项目集成。

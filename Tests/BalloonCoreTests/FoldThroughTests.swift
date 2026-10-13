@@ -69,7 +69,7 @@ final class FoldThroughTests: XCTestCase {
     /// 一次「贴墙掰折」：返回(首次交错帧或 -1, 峰值对数, 末帧对数)。
     /// `wall` 为 nil 时气球摆在屏幕正中（自由空间对照）。
     private func fold(asset: BalloonMeshAsset, wallLeft: Bool,
-                      speed: Double, amplitude: Double) -> (first: Int, peak: Int, last: Int) {
+                      speed: Double, amplitude: Double) throws -> (first: Int, peak: Int, last: Int) {
         var settings = PhysicsSettings()
         settings.skinLeakEnabled = false
         settings.nozzleLeakEnabled = false
@@ -78,16 +78,16 @@ final class FoldThroughTests: XCTestCase {
         let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 7))
         let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
         let dt = 1.0 / 60.0
-        var snap = world.step(realElapsed: dt, obstacles: obstacles,
+        var snap = try world.step(realElapsed: dt, obstacles: obstacles,
                               commands: [.registerMesh(asset), .addBalloon(shape: .notes, color: .ice, count: 1)])
-        while snap.balloons.isEmpty { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+        while snap.balloons.isEmpty { snap = try world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
         let id = snap.balloons.last!.id
         guard let body = world.body(of: id) else { return (-1, 0, 0) }
         var center = display.frame.center
         if wallLeft { center.x = display.frame.minX + body.boundingBox.width / 2 }
-        world.translate(id: id, by: center - body.centroid)
+        try world.translate(id: id, by: center - body.centroid)
         world.setVelocity(of: id, .zero)
-        for _ in 0..<120 { _ = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+        for _ in 0..<120 { _ = try world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
         guard let b0 = world.body(of: id) else { return (-1, 0, 0) }
 
         // notes 的两个音符头顶点区间（`Resources/meshes/notes.balloonmesh` 标准几何实测，
@@ -109,21 +109,21 @@ final class FoldThroughTests: XCTestCase {
         }
         let grabPoint = b0.positions[grabV]
         let dir = (nearC - grabPoint).normalized(or: Vector2(x: 1, y: 0))
-        _ = world.step(realElapsed: dt, obstacles: obstacles, commands: [.grabBegin(id: id, worldPoint: grabPoint)])
+        _ = try world.step(realElapsed: dt, obstacles: obstacles, commands: [.grabBegin(id: id, worldPoint: grabPoint)])
 
         let pushFrames = Swift.max(Int((amplitude / speed) * 60.0), 1)
         var target = grabPoint
         var first = -1, peak = 0, last = 0
         for frame in 0..<(pushFrames + 60) {
             if frame < pushFrames { target = target + dir * (speed * dt) }
-            _ = world.step(realElapsed: dt, obstacles: obstacles, commands: [.grabMove(worldPoint: target)])
+            _ = try world.step(realElapsed: dt, obstacles: obstacles, commands: [.grabMove(worldPoint: target)])
             guard let b = world.body(of: id) else { break }
             let n = crossings(b)
             if n > 0 && first < 0 { first = frame }
             peak = Swift.max(peak, n)
             last = n
         }
-        _ = world.step(realElapsed: dt, obstacles: obstacles, commands: [.grabEnd])
+        _ = try world.step(realElapsed: dt, obstacles: obstacles, commands: [.grabEnd])
         return (first, peak, last)
     }
 
@@ -133,7 +133,7 @@ final class FoldThroughTests: XCTestCase {
         let points: [(Double, Double)] = [(0.30, 0.15), (1.00, 0.20), (1.50, 0.30)]
         var rows: [(Double, Double, Int, Int, Int)] = []
         for (speed, amp) in points {
-            let r = fold(asset: asset, wallLeft: true, speed: speed, amplitude: amp)
+            let r = try fold(asset: asset, wallLeft: true, speed: speed, amplitude: amp)
             rows.append((speed, amp, r.first, r.peak, r.last))
         }
         print("| 光标 m/s | 幅度 mm | 首交错帧 | 峰对数 | 末帧对数 |")
@@ -152,7 +152,7 @@ final class FoldThroughTests: XCTestCase {
     /// 自由空间对照：决策145 早就判过正常拖拽下干净，这一条钉住它不许因为本次改动变脏。
     func testFreeSpaceFoldStaysClean() throws {
         let asset = try loadAsset("notes")
-        let r = fold(asset: asset, wallLeft: false, speed: 1.0, amplitude: 0.20)
+        let r = try fold(asset: asset, wallLeft: false, speed: 1.0, amplitude: 0.20)
         print(String(format: "自由空间 1.00 m/s × 200 mm：首交错%@ 峰%d对 末%d对",
                      r.first < 0 ? "从不" : "第\(r.first)帧", r.peak, r.last))
         XCTAssertEqual(r.peak, 0, "自由空间掰折出现了\(r.peak)对真交错")

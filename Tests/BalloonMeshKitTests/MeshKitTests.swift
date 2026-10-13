@@ -47,8 +47,8 @@ final class MeshKitTests: XCTestCase {
         return OutlineInput(outer: pts, holes: [hole], nozzle: NozzleHint(base: tip, direction: Vector2(x: 0, y: -1)))
     }
 
-    func edgeCoverage(_ plan: RegionPlan) -> Int {
-        let (balloon, _) = KeyframeGenerator.makeBalloon(plan: plan)
+    func edgeCoverage(_ plan: RegionPlan) throws -> Int {
+        let (balloon, _) = try KeyframeGenerator.makeBalloon(plan: plan)
         return balloon.regions.reduce(0) { $0 + $1.edgeIDs.count }
     }
 
@@ -63,7 +63,7 @@ final class MeshKitTests: XCTestCase {
         XCTAssertEqual(plan.nozzle.vertices, [93, 94, 95, 0, 1, 2])
         XCTAssertEqual(plan.nozzle.lips, [95, 0])
         XCTAssertEqual(plan.nozzle.knot, [94, 1])
-        XCTAssertEqual(edgeCoverage(plan), 96, "chamber edges + nozzle edges cover the ring")
+        XCTAssertEqual(try edgeCoverage(plan), 96, "chamber edges + nozzle edges cover the ring")
         let a = PolygonMath.signedArea(of: plan.positions, indices: plan.chambers[0].vertexIDs)
         XCTAssertEqual(a, Double.pi * 0.1524 * 0.1524, accuracy: 0.004)
         // 唇顶点位于尖端附近、结在唇上方
@@ -80,7 +80,7 @@ final class MeshKitTests: XCTestCase {
         let neck = try XCTUnwrap(plan.throats.first { !$0.isNozzle })
         XCTAssertEqual(neck.neighbors.count, 2)
         for side in neck.sideRanges { XCTAssertGreaterThanOrEqual(side.count - 1, 3, "each throat side needs at least 3 membrane edges") }
-        XCTAssertEqual(edgeCoverage(plan), 128)
+        XCTAssertEqual(try edgeCoverage(plan), 128)
         for ch in plan.chambers {
             XCTAssertTrue(ch.adjacentThroats.contains(neck.name))
             XCTAssertGreaterThan(PolygonMath.signedArea(of: plan.positions, indices: ch.vertexIDs), 0.015)
@@ -103,8 +103,8 @@ final class MeshKitTests: XCTestCase {
             XCTAssertEqual(ch.adjacentChambers.count, 2)
             XCTAssertGreaterThan(PolygonMath.signedArea(of: plan.positions, indices: ch.vertexIDs), 0)
         }
-        XCTAssertEqual(edgeCoverage(plan), 96 + 48, "outer and hole membranes are all owned by regions")
-        let (balloon, gas) = KeyframeGenerator.makeBalloon(plan: plan)
+        XCTAssertEqual(try edgeCoverage(plan), 96 + 48, "outer and hole membranes are all owned by regions")
+        let (balloon, gas) = try KeyframeGenerator.makeBalloon(plan: plan)
         XCTAssertEqual(balloon.loopRanges.count, 2)
         XCTAssertGreaterThanOrEqual(gas.links.count, 6, "ring sectors are directly linked")
     }
@@ -116,7 +116,7 @@ final class MeshKitTests: XCTestCase {
         var opts = KeyframeGenerator.Options()
         opts.maxSettleSeconds = 1.0
         opts.deflatedRelaxSeconds = 0.8
-        let kf = KeyframeGenerator.generate(plan: plan, options: opts)
+        let kf = try KeyframeGenerator.generate(plan: plan, options: opts)
         let body = plan.chambers[0].vertexIDs
         let aStd = PolygonMath.signedArea(of: kf.standard, indices: body)
         let aMax = PolygonMath.signedArea(of: kf.max, indices: body)
@@ -128,7 +128,7 @@ final class MeshKitTests: XCTestCase {
         // 未充气：面积远小于标准，周长接近ℓ0
         XCTAssertLessThan(aDefl, 0.12 * aStd)
         XCTAssertGreaterThan(aDefl, 0)
-        let (balloon, _) = KeyframeGenerator.makeBalloon(plan: plan)
+        let (balloon, _) = try KeyframeGenerator.makeBalloon(plan: plan)
         var perimeterDefl = 0.0
         for e in balloon.regions[0].edgeIDs { perimeterDefl += kf.deflated[e].distance(to: kf.deflated[balloon.nextVertex[e]]) }
         XCTAssertEqual(perimeterDefl, balloon.regions[0].perimeter0, accuracy: balloon.regions[0].perimeter0 * 0.08)
@@ -197,7 +197,7 @@ final class MeshKitTests: XCTestCase {
         XCTAssertEqual(decoded.schema, "balloonmesh/1.1")
         XCTAssertEqual(decoded.unstretchedEdgeLength.count, 96)
         // 加载为软体，标准气量、无碰撞、无重力环境悬停60 s
-        let (balloon, gas) = MeshInstantiation.makeBalloon(asset: decoded)
+        let (balloon, gas) = try MeshInstantiation.makeBalloon(asset: decoded)
         XCTAssertNotNil(balloon.keyframeSet)
         XCTAssertNotNil(balloon.nozzle)
         let env = GasEnvironment.standardAir
@@ -205,14 +205,15 @@ final class MeshKitTests: XCTestCase {
         opts.gravityEnabled = false
         opts.buoyancyEnabled = false
         opts.velocityRetentionPerSecond = 0.4
+        try balloon.beginExplicitRebuild(reason: "testAssetRoundTripAndHoverStability_initial_fixture")
         balloon.rescaleToGas(env: env, options: opts)
+        try balloon.sealColdProvenance(reason: "testAssetRoundTripAndHoverStability_initial_fixture")
         let c0 = balloon.centroid
         let dt = 1.0 / 240.0
         var maxV = 0.0
         for _ in 0..<(60 * 240) {
             gas.update(dt: dt, env: env, settings: PhysicsSettings(), tensionScale: 1.0, nozzleOpen: false)
-            balloon.substep(dt: dt, env: env, options: opts)
-            balloon.projectKnot(dt: dt)
+            try balloon.substep(dt: dt, env: env, options: opts)
             maxV = max(maxV, balloon.maxSpeed())
         }
         let body = balloon.regions[0]

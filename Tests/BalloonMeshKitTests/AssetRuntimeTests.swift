@@ -35,12 +35,12 @@ final class AssetRuntimeTests: XCTestCase {
                                              displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))],
                                              windows: [])
             let dt = 1.0 / 60.0
-            var snapshot = world.step(realElapsed: dt, obstacles: obstacles,
+            var snapshot = try world.step(realElapsed: dt, obstacles: obstacles,
                                       commands: [.registerMesh(asset), .addBalloon(shape: shapeID, color: .ice, count: 1)])
-            for _ in 0..<120 { snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+            for _ in 0..<120 { snapshot = try world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
             guard let id = snapshot.balloons.first?.id else { XCTFail("\(shape) 未出生"); continue }
-            _ = world.step(realElapsed: dt, obstacles: obstacles, commands: [.inflate(id: id, mode: .toMax, cursor: nil)])
-            for _ in 0..<900 { _ = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+            _ = try world.step(realElapsed: dt, obstacles: obstacles, commands: [.inflate(id: id, mode: .toMax, cursor: nil)])
+            for _ in 0..<900 { _ = try world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
             guard let body = world.debugBody(of: id) else { XCTFail("\(shape) 取不到本体"); continue }
             // 被拉伸的附肢：锚λ大于2的喉道（气嘴的锚λ只有1.15，走的是另一条分支）
             let stretched = body.regions.filter { $0.isThroat && ($0.branchLambda ?? 0) > 2.0 }
@@ -66,10 +66,10 @@ final class AssetRuntimeTests: XCTestCase {
                                              displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))],
                                              windows: [])
             let dt = 1.0 / 60.0
-            var snapshot = world.step(realElapsed: dt, obstacles: obstacles,
+            var snapshot = try world.step(realElapsed: dt, obstacles: obstacles,
                                       commands: [.registerMesh(asset), .addBalloon(shape: shapeID, color: .ice, count: 1)])
             // 出生队列与初始稳定
-            for _ in 0..<120 { snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+            for _ in 0..<120 { snapshot = try world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
             guard let id = snapshot.balloons.first?.id else {
                 XCTFail("\(shape) 未出生"); continue
             }
@@ -90,7 +90,7 @@ final class AssetRuntimeTests: XCTestCase {
                 var worstShapeRegion = -1, worstLambda = 0.0
                 let chamberCount = asset.chambers.count
                 for _ in 0..<frames {
-                    snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: commands)
+                    snapshot = try world.step(realElapsed: dt, obstacles: obstacles, commands: commands)
                     commands = []
                     guard let b = snapshot.balloons.first(where: { $0.id == id }) else { XCTFail("\(shape) 气球消失"); break }
                     for (i, p) in b.vertices.enumerated() {

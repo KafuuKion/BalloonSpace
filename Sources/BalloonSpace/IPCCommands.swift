@@ -233,15 +233,18 @@ extension AppDelegate {
             // 不经`onMain`直接从这条队列调用会与主线程（菜单、快捷键都会摸同一份`overlayRNG`）出现
             // 数据竞争。本函数其余分支处理设置变更时也是同一个理由用`DispatchQueue.main.async`，
             // 这里需要结果所以用`onMain`同步等一次，不会死锁（主线程从不反过来等IPC队列）。
-            let commands: [WorldCommand] = onMain {
-                (0..<max(count, 0)).map { _ in
+            let outcome: (Int, StartupCommandTransfer.SubmissionResult) = onMain {
+                let commands: [WorldCommand] = (0..<max(count, 0)).map { _ in
                     let s = shape ?? shapes[Int.random(in: 0..<shapes.count)]
                     let c = color ?? (colors.isEmpty ? .ice : colors[Int.random(in: 0..<colors.count)])
                     return .addBalloon(shape: s, color: c, decor: resolveOverlayDecor(shape: s), count: 1)
                 }
+                return (commands.count, enqueueWithResult(commands))
             }
-            enqueue(commands)
-            return ["added": .number(Double(commands.count))]
+            guard outcome.1 == .accepted || outcome.1 == .ignored else {
+                throw IPCError("世界尚不可接纳新增气球，请在启动完成后重试")
+            }
+            return ["added": .number(Double(outcome.0))]
 
         case "remove":
             let ids = try resolveIDs(args, allowAll: true)
@@ -330,13 +333,19 @@ extension AppDelegate {
             guard let key = args["key"]?.stringValue, let value = args["value"] else {
                 throw IPCError("需要参数key与value")
             }
-            var data = try JSONEncoder().encode(settingsStore.settings)
-            var object = try JSONDecoder().decode([String: IPCValue].self, from: data)
-            guard object[key] != nil else { throw IPCError("没有这个设置项：\(key)") }
-            object[key] = value
-            data = try JSONEncoder().encode(object)
-            let updated = try JSONDecoder().decode(AppSettings.self, from: data)
-            DispatchQueue.main.async { self.settingsStore.update { $0 = updated } }
+            let outcome: Result<Void, Error> = onMain {
+                Result {
+                    var data = try JSONEncoder().encode(self.settingsStore.settings)
+                    var object = try JSONDecoder().decode([String: IPCValue].self, from: data)
+                    guard object[key] != nil else { throw IPCError("没有这个设置项：" + key) }
+                    object[key] = value
+                    data = try JSONEncoder().encode(object)
+                    let updated = try JSONDecoder().decode(AppSettings.self, from: data)
+                    try self.settingsStore.updateAdmitted { $0 = updated }
+                }
+            }
+            do { try outcome.get() }
+            catch { throw IPCError("设置更新被拒绝：" + String(describing: error)) }
             return ["set": .string(key)]
 
         case "settings.open":

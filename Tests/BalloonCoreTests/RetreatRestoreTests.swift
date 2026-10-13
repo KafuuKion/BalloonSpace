@@ -30,8 +30,8 @@ final class RetreatRestoreTests: XCTestCase {
     }
 
     private func restore(_ world: PhysicsWorld, layer: BalloonLayer, explicit: Bool,
-                         at position: Vector2, windows: [WindowObstacle]) -> BalloonID? {
-        _ = world.step(realElapsed: dt, obstacles: obstacles(windows),
+                         at position: Vector2, windows: [WindowObstacle]) throws -> BalloonID? {
+        _ = try world.step(realElapsed: dt, obstacles: obstacles(windows),
                        commands: [.restoreBalloon(shape: .round, color: .ice, position: position,
                                                   fill: 1.0, species: .air, tied: true,
                                                   autoInflating: false, layer: layer,
@@ -46,7 +46,7 @@ final class RetreatRestoreTests: XCTestCase {
     func testRestoredRetreatLayerComesBackWhenWindowsClear() throws {
         let world = makeWorld()
         let cover = window(801, display.frame)
-        let id = try XCTUnwrap(restore(world, layer: .behind, explicit: false,
+        let id = try XCTUnwrap(try restore(world, layer: .behind, explicit: false,
                                        at: Vector2(x: 1.15, y: 0.75), windows: [cover]))
         let state = try XCTUnwrap(world.retreatState(of: id))
         XCTAssertTrue(state.isRetreated, "恢复出来的后层气球必须带退避状态，否则返回判据一条都不进")
@@ -54,13 +54,13 @@ final class RetreatRestoreTests: XCTestCase {
         XCTAssertEqual(world.layer(of: id), .behind)
 
         // 窗口还在：不该回去
-        for _ in 0..<120 { _ = world.step(realElapsed: dt, obstacles: obstacles([cover]), commands: []) }
+        for _ in 0..<120 { _ = try world.step(realElapsed: dt, obstacles: obstacles([cover]), commands: []) }
         XCTAssertEqual(world.layer(of: id), .behind, "窗口还盖着就该继续留在后层")
 
         // 窗口让开：应当很快回去
         var returned = -1
         for f in 1...300 {
-            _ = world.step(realElapsed: dt, obstacles: obstacles([]), commands: [])
+            _ = try world.step(realElapsed: dt, obstacles: obstacles([]), commands: [])
             if world.layer(of: id) == .normal { returned = f; break }
         }
         XCTAssertGreaterThan(returned, 0, "窗口让开后应当回到普通层（改动前：从未）")
@@ -71,17 +71,17 @@ final class RetreatRestoreTests: XCTestCase {
     /// 用户显式摆的层级照旧不归还——这是设计，不是缺陷（决策165／IF-6）。
     func testRestoredExplicitLayerNeverComesBack() throws {
         let world = makeWorld()
-        let id = try XCTUnwrap(restore(world, layer: .behind, explicit: true,
+        let id = try XCTUnwrap(try restore(world, layer: .behind, explicit: true,
                                        at: Vector2(x: 1.15, y: 0.75), windows: []))
         XCTAssertEqual(world.retreatState(of: id)?.isRetreated, false, "显式层级不该带退避状态")
-        for _ in 0..<600 { _ = world.step(realElapsed: dt, obstacles: obstacles([]), commands: []) }
+        for _ in 0..<600 { _ = try world.step(realElapsed: dt, obstacles: obstacles([]), commands: []) }
         XCTAssertEqual(world.layer(of: id), .behind, "用户显式摆的层级不归还")
     }
 
     /// 恢复到普通层的球不受影响（既有行为，逐位不变）。
     func testRestoredNormalLayerIsUntouched() throws {
         let world = makeWorld()
-        let id = try XCTUnwrap(restore(world, layer: .normal, explicit: false,
+        let id = try XCTUnwrap(try restore(world, layer: .normal, explicit: false,
                                        at: Vector2(x: 1.15, y: 0.75), windows: []))
         XCTAssertEqual(world.layer(of: id), .normal)
         XCTAssertEqual(world.retreatState(of: id)?.isRetreated, false)
@@ -91,17 +91,17 @@ final class RetreatRestoreTests: XCTestCase {
     /// 否则`WorldPersistence`存不下来。
     func testExplicitFlagRoundTripsThroughSnapshot() throws {
         let world = makeWorld()
-        var snap = world.step(realElapsed: 0, obstacles: obstacles([]),
+        var snap = try world.step(realElapsed: 0, obstacles: obstacles([]),
                               commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
-        while snap.balloons.isEmpty { snap = world.step(realElapsed: dt, obstacles: obstacles([]), commands: []) }
+        while snap.balloons.isEmpty { snap = try world.step(realElapsed: dt, obstacles: obstacles([]), commands: []) }
         let id = snap.balloons[0].id
         XCTAssertFalse(snap.balloons[0].layerIsExplicit, "新出生的球不是显式层级")
 
-        snap = world.step(realElapsed: dt, obstacles: obstacles([]), commands: [.setLayer(ids: [id], layer: .behind)])
+        snap = try world.step(realElapsed: dt, obstacles: obstacles([]), commands: [.setLayer(ids: [id], layer: .behind)])
         XCTAssertEqual(snap.balloons[0].layer, .behind)
         XCTAssertTrue(snap.balloons[0].layerIsExplicit, "右键菜单摆的层级要标成显式")
 
-        snap = world.step(realElapsed: dt, obstacles: obstacles([]), commands: [.setLayer(ids: [id], layer: .normal)])
+        snap = try world.step(realElapsed: dt, obstacles: obstacles([]), commands: [.setLayer(ids: [id], layer: .normal)])
         XCTAssertFalse(snap.balloons[0].layerIsExplicit, "摆回普通层等于放弃显式摆放")
     }
 
@@ -109,9 +109,9 @@ final class RetreatRestoreTests: XCTestCase {
     func testDiagnosticsReportRestoredRetreatState() throws {
         let world = makeWorld()
         let cover = window(802, display.frame)
-        let id = try XCTUnwrap(restore(world, layer: .behind, explicit: false,
+        let id = try XCTUnwrap(try restore(world, layer: .behind, explicit: false,
                                        at: Vector2(x: 1.15, y: 0.75), windows: [cover]))
-        let snap = world.step(realElapsed: dt, obstacles: obstacles([cover]), commands: [])
+        let snap = try world.step(realElapsed: dt, obstacles: obstacles([cover]), commands: [])
         let d = try XCTUnwrap(snap.retreatDiagnostics.first { $0.id == id })
         XCTAssertEqual(d.layer, .behind)
         XCTAssertFalse(d.layerIsExplicit)
@@ -122,8 +122,8 @@ final class RetreatRestoreTests: XCTestCase {
         XCTAssertFalse(d.verdict.isEmpty)
 
         // 显式摆的球，诊断要说清「这是设计」
-        _ = world.step(realElapsed: dt, obstacles: obstacles([cover]), commands: [.setLayer(ids: [id], layer: .behind)])
-        let after = world.step(realElapsed: dt, obstacles: obstacles([cover]), commands: [])
+        _ = try world.step(realElapsed: dt, obstacles: obstacles([cover]), commands: [.setLayer(ids: [id], layer: .behind)])
+        let after = try world.step(realElapsed: dt, obstacles: obstacles([cover]), commands: [])
         let e = try XCTUnwrap(after.retreatDiagnostics.first { $0.id == id })
         XCTAssertTrue(e.layerIsExplicit)
         XCTAssertFalse(e.isRetreated)

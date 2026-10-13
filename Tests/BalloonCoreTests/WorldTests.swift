@@ -17,30 +17,30 @@ final class WorldTests: XCTestCase {
     }
 
     /// 出生一只气球并把它移到指定质心。
-    func spawn(_ world: PhysicsWorld, at center: Vector2, velocity: Vector2 = .zero) -> BalloonID {
-        let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+    func spawn(_ world: PhysicsWorld, at center: Vector2, velocity: Vector2 = .zero) throws -> BalloonID {
+        let snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
         let id = snap.balloons.last!.id
         let body = world.body(of: id)!
-        world.translate(id: id, by: center - body.centroid)
+        try world.translate(id: id, by: center - body.centroid)
         world.setVelocity(of: id, velocity)
         return id
     }
 
-    func step(_ world: PhysicsWorld, _ obs: ObstacleSnapshot, frames: Int, commands: [WorldCommand] = []) -> WorldSnapshot {
-        var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obs, commands: commands)
-        for _ in 1..<max(frames, 1) { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obs, commands: []) }
+    func step(_ world: PhysicsWorld, _ obs: ObstacleSnapshot, frames: Int, commands: [WorldCommand] = []) throws -> WorldSnapshot {
+        var snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obs, commands: commands)
+        for _ in 1..<max(frames, 1) { snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obs, commands: []) }
         return snap
     }
 
     // 1. 边界反弹
-    func testBalloonBouncesAtBoardEdge() {
+    func testBalloonBouncesAtBoardEdge() throws {
         let world = makeWorld { $0.gravity = 0 }
-        let id = spawn(world, at: Vector2(x: 0.25, y: 0.8), velocity: Vector2(x: -1.0, y: 0))
+        let id = try spawn(world, at: Vector2(x: 0.25, y: 0.8), velocity: Vector2(x: -1.0, y: 0))
         let body = world.body(of: id)!
         var minX = Double.infinity
         var bounced = false
         for _ in 0..<90 {
-            _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [])
+            _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [])
             minX = min(minX, body.positions.map { $0.x }.min()!)
             if body.centerVelocity.x > 0.05 { bounced = true }
         }
@@ -49,16 +49,16 @@ final class WorldTests: XCTestCase {
     }
 
     // 2. 窗口碰撞推开
-    func testWindowCollisionPushesBalloonAway() {
+    func testWindowCollisionPushesBalloonAway() throws {
         let world = makeWorld { $0.gravity = 0 }
-        let id = spawn(world, at: Vector2(x: 0.6, y: 0.8), velocity: Vector2(x: 1.0, y: 0))
+        let id = try spawn(world, at: Vector2(x: 0.6, y: 0.8), velocity: Vector2(x: 1.0, y: 0))
         let body = world.body(of: id)!
         let window = WindowObstacle(id: 10, frame: BoardRect(x: 0.85, y: 0.5, width: 0.4, height: 0.6), cornerRadius: 0.01)
         var pushedBack = false
         var maxX = -Double.infinity
         var snap = WorldSnapshot(tick: 0, simTime: 0, balloons: [], connections: [], sharedNozzleNodes: [], isPaused: false, effectiveTimeScale: 1, stepDuration: 0)
         for _ in 0..<90 {
-            snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles([window]), commands: [])
+            snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles([window]), commands: [])
             maxX = max(maxX, body.positions.map { $0.x }.max()!)
             if body.centerVelocity.x < -0.05 { pushedBack = true }
         }
@@ -68,24 +68,24 @@ final class WorldTests: XCTestCase {
     }
 
     // 3. 单次深度采样不立即退避
-    func testSingleDeepSampleDoesNotImmediatelyRetreat() {
+    func testSingleDeepSampleDoesNotImmediatelyRetreat() throws {
         let world = makeWorld { $0.maxSqueezeSlider = 0 }
-        let id = spawn(world, at: Vector2(x: 1.2, y: 0.8))
+        let id = try spawn(world, at: Vector2(x: 1.2, y: 0.8))
         let covering = WindowObstacle(id: 42, frame: BoardRect(x: 1.1, y: 0.7, width: 0.2, height: 0.2), velocity: Vector2(x: 3, y: 0))
-        let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles([covering]), commands: [])
+        let snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles([covering]), commands: [])
         XCTAssertEqual(snap.balloons[0].layer, .normal)
         XCTAssertFalse(world.retreatState(of: id)!.isRetreated)
     }
 
     // 4. 采样间穿越产生碰撞冲量
-    func testWindowCrossingBetweenSamplesProducesCollisionImpulse() {
+    func testWindowCrossingBetweenSamplesProducesCollisionImpulse() throws {
         let world = makeWorld { $0.gravity = 0 }
-        let id = spawn(world, at: Vector2(x: 1.2, y: 0.8))
+        let id = try spawn(world, at: Vector2(x: 1.2, y: 0.8))
         let body = world.body(of: id)!
         let crossing = WindowObstacle(id: 20, frame: BoardRect(x: 1.5, y: 0.6, width: 0.06, height: 0.4),
                                       previousFrame: BoardRect(x: 0.6, y: 0.6, width: 0.06, height: 0.4),
                                       velocity: Vector2(x: 54, y: 0))
-        let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles([crossing]), commands: [])
+        let snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles([crossing]), commands: [])
         XCTAssertGreaterThan(body.centerVelocity.x, 0.1)
         XCTAssertEqual(snap.balloons[0].layer, .normal)
         // 顶点被搬到窗口前沿之外
@@ -93,7 +93,7 @@ final class WorldTests: XCTestCase {
     }
 
     // 5. 持续挤压退避后返回
-    func testSustainedCompressionRetreatsThenReturns() {
+    func testSustainedCompressionRetreatsThenReturns() throws {
         let world = makeWorld { s in
             s.gravity = 0
             s.maxSqueezeSlider = 20
@@ -101,10 +101,10 @@ final class WorldTests: XCTestCase {
             s.retreatBehindProbability = 100
             s.retreatFrontEnabled = false
         }
-        let id = spawn(world, at: Vector2(x: 1.15, y: 0.8))
+        let id = try spawn(world, at: Vector2(x: 1.15, y: 0.8))
         let left = WindowObstacle(id: 41, frame: BoardRect(x: 0.9, y: 0.5, width: 0.15, height: 0.6))
         let right = WindowObstacle(id: 42, frame: BoardRect(x: 1.25, y: 0.5, width: 0.15, height: 0.6))
-        var snap = step(world, obstacles([left, right]), frames: 20)
+        var snap = try step(world, obstacles([left, right]), frames: 20)
         XCTAssertEqual(snap.balloons[0].layer, .behind)
         XCTAssertEqual(world.retreatState(of: id)!.blockerIDs, [41, 42])
         let movedLeft = WindowObstacle(id: 41, frame: BoardRect(x: 0.1, y: 1.2, width: 0.15, height: 0.3))
@@ -115,33 +115,33 @@ final class WorldTests: XCTestCase {
         // 漏了这一条）。实测 A/B：把 `minRetreatDwellSeconds` 摁回 0 本用例立刻转绿，其余判据一个不动。
         // 改判据之后钉住的是决策216 定的新契约——闸没到期时留在后层、到期后回普通层，两头都验。
         let dwellFrames = Int((RetreatStateMachine.minRetreatDwellSeconds * 60).rounded(.up))
-        snap = step(world, obstacles([movedLeft, movedRight]), frames: 2)
+        snap = try step(world, obstacles([movedLeft, movedRight]), frames: 2)
         XCTAssertEqual(snap.balloons[0].layer, .behind, "最短停留还没走满，窗口挪走也不该马上换层")
-        snap = step(world, obstacles([movedLeft, movedRight]), frames: dwellFrames)
+        snap = try step(world, obstacles([movedLeft, movedRight]), frames: dwellFrames)
         XCTAssertEqual(snap.balloons[0].layer, .normal, "最短停留走满之后应当回到普通层")
     }
 
     // 确定性：同一命令与障碍物序列产生逐位相同的快照
-    func testDeterministicTrajectories() {
-        func run() -> WorldSnapshot {
+    func testDeterministicTrajectories() throws {
+        func run() throws -> WorldSnapshot {
             let world = makeWorld(seed: 99)
             let window = WindowObstacle(id: 5, frame: BoardRect(x: 1.0, y: 0.2, width: 0.5, height: 0.5), cornerRadius: 0.01)
             // 每tick最多出生2只，4只需要2个tick
-            var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles([window]), commands: [.addBalloon(shape: .round, color: .ice, count: 4)])
-            snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles([window]), commands: [])
+            var snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles([window]), commands: [.addBalloon(shape: .round, color: .ice, count: 4)])
+            snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles([window]), commands: [])
             let ids = snap.balloons.map { $0.id }
             XCTAssertEqual(ids.count, 4)
-            snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles([window]), commands: [.setGas(id: ids[0], species: .helium), .inflate(id: ids[1], mode: .once, cursor: nil), .connect(idA: ids[2], idB: ids[3])])
+            snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles([window]), commands: [.setGas(id: ids[0], species: .helium), .inflate(id: ids[1], mode: .once, cursor: nil), .connect(idA: ids[2], idB: ids[3])])
             var prev = window.frame
             for f in 0..<120 {
                 let frame = BoardRect(x: 1.0 + 0.002 * Double(f + 1), y: 0.2, width: 0.5, height: 0.5)
                 let w = WindowObstacle(id: 5, frame: frame, previousFrame: prev, velocity: Vector2(x: 0.12, y: 0), cornerRadius: 0.01)
                 prev = frame
-                snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles([w]), commands: [])
+                snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles([w]), commands: [])
             }
             return snap
         }
-        var a = run(), b = run()
+        var a = try run(), b = try run()
         // stepDuration是墙上时钟耗时，不参与确定性比较
         a.stepDuration = 0
         b.stepDuration = 0
@@ -151,12 +151,12 @@ final class WorldTests: XCTestCase {
     }
 
     // Q22：出生位置避开窗口，包围盒不与窗口相交；零初速度；标准气量
-    func testSpawnAvoidsWindowsAndStartsAtRest() {
+    func testSpawnAvoidsWindowsAndStartsAtRest() throws {
         let world = makeWorld(seed: 3)
         let big = WindowObstacle(id: 7, frame: BoardRect(x: 0, y: 0, width: 1.4, height: 1.6))
-        var snap = world.step(realElapsed: 0, obstacles: obstacles([big]), commands: [.addBalloon(shape: .round, color: .rose, count: 6)])
+        var snap = try world.step(realElapsed: 0, obstacles: obstacles([big]), commands: [.addBalloon(shape: .round, color: .rose, count: 6)])
         XCTAssertEqual(snap.balloons.count, 2, "at most two balloons spawn per tick")
-        for _ in 0..<2 { snap = world.step(realElapsed: 0, obstacles: obstacles([big]), commands: []) }
+        for _ in 0..<2 { snap = try world.step(realElapsed: 0, obstacles: obstacles([big]), commands: []) }
         XCTAssertEqual(snap.balloons.count, 6)
         for b in snap.balloons {
             let minX = b.vertices.map { Double($0.x) }.min()!
@@ -169,52 +169,52 @@ final class WorldTests: XCTestCase {
     }
 
     // 最大数量限制与移除
-    func testMaxCountAndRemoval() {
+    func testMaxCountAndRemoval() throws {
         let world = makeWorld { $0.maxBalloonCount = 3 }
-        var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [.addBalloon(shape: .round, color: .ice, count: 5)])
-        for _ in 0..<3 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: []) }
+        var snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [.addBalloon(shape: .round, color: .ice, count: 5)])
+        for _ in 0..<3 { snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: []) }
         XCTAssertEqual(snap.balloons.count, 3, "queue is dropped at the maximum count")
         let id = snap.balloons[0].id
         // 移除：解除边界后掉出显示器才销毁；这里直接把它搬到显示器外
-        snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [.removeBalloon(id: id)])
-        world.translate(id: id, by: Vector2(x: 0, y: -5))
-        snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [])
+        snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [.removeBalloon(id: id)])
+        try world.translate(id: id, by: Vector2(x: 0, y: -5))
+        snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [])
         XCTAssertEqual(snap.balloons.count, 2)
         XCTAssertFalse(snap.balloons.contains { $0.id == id })
     }
 
     // 暂停与时间速度
-    func testPauseAndTimeScale() {
+    func testPauseAndTimeScale() throws {
         let world = makeWorld { $0.gravity = 0 }
-        let id = spawn(world, at: Vector2(x: 1.2, y: 0.8), velocity: Vector2(x: 0.5, y: 0))
+        let id = try spawn(world, at: Vector2(x: 1.2, y: 0.8), velocity: Vector2(x: 0.5, y: 0))
         let body = world.body(of: id)!
         let x0 = body.centroid.x
-        var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [.pause])
+        var snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [.pause])
         XCTAssertTrue(snap.isPaused)
         XCTAssertEqual(body.centroid.x, x0, accuracy: 1e-12)
-        snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [.resume])
+        snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [.resume])
         XCTAssertFalse(snap.isPaused)
         XCTAssertGreaterThan(body.centroid.x, x0)
         XCTAssertGreaterThan(snap.simTime, 0)
     }
 
     // 设置整包经命令传入：环境气压过渡后气球膨胀，过渡期间不爆散
-    func testApplySettingsTransitionsAmbientPressure() {
+    func testApplySettingsTransitionsAmbientPressure() throws {
         let world = makeWorld { $0.gravity = 0 }
-        let id = spawn(world, at: Vector2(x: 1.2, y: 0.8))
+        let id = try spawn(world, at: Vector2(x: 1.2, y: 0.8))
         let body = world.body(of: id)!
         let a0 = body.regions[0].area
         var low = world.settings
         low.ambientPressure = 20_000
         low.majorChangeTransitionDuration = 1.0
-        var snap = step(world, obstacles(), frames: 1, commands: [.applySettings(low)])
+        var snap = try step(world, obstacles(), frames: 1, commands: [.applySettings(low)])
         XCTAssertEqual(world.settings.ambientPressure, 20_000)
         XCTAssertGreaterThan(world.currentEnvironment.pressure, 90_000, "transition has just begun")
         var maxBodyV = 0.0
         var maxNozzleV = 0.0
         let bodyIDs = Set(body.regions[0].vertexIDs)
         for _ in 0..<90 {
-            snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [])
+            snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [])
             for i in 0..<body.vertexCount {
                 let v = body.velocities[i].length
                 if bodyIDs.contains(i) { maxBodyV = max(maxBodyV, v) } else { maxNozzleV = max(maxNozzleV, v) }
@@ -229,15 +229,15 @@ final class WorldTests: XCTestCase {
     }
 
     // 快照字段合理：逐顶点λ截断、s_key范围、接触法向存在
-    func testSnapshotFields() {
+    func testSnapshotFields() throws {
         let world = makeWorld()
-        _ = spawn(world, at: Vector2(x: 0.16, y: 0.8), velocity: Vector2(x: -0.5, y: 0))
+        _ = try spawn(world, at: Vector2(x: 0.16, y: 0.8), velocity: Vector2(x: -0.5, y: 0))
         // 贴边界期间报告过接触法向即可：膜有了局部刚度之后（决策79）气球撞墙不再摊平，弹开得更早，
         // 固定在第10帧读数会正好落在已经离开墙面的时刻。
         var sawContact = 0
-        var snap = step(world, obstacles(), frames: 1)
+        var snap = try step(world, obstacles(), frames: 1)
         for _ in 0..<12 {
-            snap = step(world, obstacles(), frames: 1)
+            snap = try step(world, obstacles(), frames: 1)
             sawContact = max(sawContact, snap.balloons[0].contactNormals.count)
         }
         let b = snap.balloons[0]
@@ -252,23 +252,23 @@ final class WorldTests: XCTestCase {
         XCTAssertLessThan(b.pressureDeltaPa, 6000)
     }
     /// 充气时自动打结（需求方2026-09-15，默认开）：放空到自动解结后再充气会先打结；关掉设置则保持解结。
-    func testAutoTieOnInflate() {
+    func testAutoTieOnInflate() throws {
         for autoTie in [true, false] {
             let world = makeWorld { $0.autoTieOnInflate = autoTie }
-            let id = spawn(world, at: Vector2(x: 1.2, y: 0.8))
-            _ = step(world, obstacles(), frames: 240, commands: [.inflate(id: id, mode: .toEmpty, cursor: nil)])
+            let id = try spawn(world, at: Vector2(x: 1.2, y: 0.8))
+            _ = try step(world, obstacles(), frames: 240, commands: [.inflate(id: id, mode: .toEmpty, cursor: nil)])
             XCTAssertFalse(world.body(of: id)!.isTied, "放空后应按Q24自动解结（autoTie \(autoTie)）")
-            _ = step(world, obstacles(), frames: 2, commands: [.inflate(id: id, mode: .toStandard, cursor: nil)])
+            _ = try step(world, obstacles(), frames: 2, commands: [.inflate(id: id, mode: .toStandard, cursor: nil)])
             XCTAssertEqual(world.body(of: id)!.isTied, autoTie, "充气时自动打结设置未生效（autoTie \(autoTie)）")
         }
     }
 
     /// 放空后开着气嘴充气会边充边喷气（设计行为）；自动打结开启时气量应能充回标准附近。
-    func testAutoTieKeepsGasIn() {
+    func testAutoTieKeepsGasIn() throws {
         let world = makeWorld { $0.autoTieOnInflate = true }
-        let id = spawn(world, at: Vector2(x: 1.2, y: 0.8))
-        _ = step(world, obstacles(), frames: 240, commands: [.inflate(id: id, mode: .toEmpty, cursor: nil)])
-        let snap = step(world, obstacles(), frames: 240, commands: [.inflate(id: id, mode: .toStandard, cursor: nil)])
+        let id = try spawn(world, at: Vector2(x: 1.2, y: 0.8))
+        _ = try step(world, obstacles(), frames: 240, commands: [.inflate(id: id, mode: .toEmpty, cursor: nil)])
+        let snap = try step(world, obstacles(), frames: 240, commands: [.inflate(id: id, mode: .toStandard, cursor: nil)])
         let b = snap.balloons.first { $0.id == id }!
         XCTAssertGreaterThan(b.totalMoles, 0.5 * world.body(of: id)!.regions[0].standardVolume * PhysicsConstants.standardAtmosphere / (PhysicsConstants.gasConstant * PhysicsConstants.environmentTemperature), "自动打结后应能充回标准气量量级")
     }

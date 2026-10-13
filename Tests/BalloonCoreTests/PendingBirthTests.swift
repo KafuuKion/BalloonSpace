@@ -12,14 +12,14 @@ final class PendingBirthTests: XCTestCase {
             .restoreBalloon(shape: .round, color: .ice, position: Vector2(x: Double(index) * 3, y: 0),
                 fill: 1, species: .air, tied: true, autoInflating: false, layer: .normal)
         }
-        _ = world.step(realElapsed: 0, obstacles: .empty, commands: [.registerMesh(asset)] + restores)
+        _ = try world.step(realElapsed: 0, obstacles: .empty, commands: [.registerMesh(asset)] + restores)
         XCTAssertTrue(world.hasPendingBirths)
-        _ = world.step(realElapsed: 0, obstacles: .empty, commands: [])
+        _ = try world.step(realElapsed: 0, obstacles: .empty, commands: [])
         XCTAssertFalse(world.hasPendingBirths)
-        _ = world.step(realElapsed: 0, obstacles: .empty,
+        _ = try world.step(realElapsed: 0, obstacles: .empty,
             commands: [.addBalloon(shape: .round, color: .ice, count: 3)])
         XCTAssertTrue(world.hasPendingBirths)
-        _ = world.step(realElapsed: 0, obstacles: .empty, commands: [])
+        _ = try world.step(realElapsed: 0, obstacles: .empty, commands: [])
         XCTAssertFalse(world.hasPendingBirths)
     }
 }

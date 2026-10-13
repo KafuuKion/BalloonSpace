@@ -152,9 +152,9 @@ for count in options.counts {
     } else {
         spawn.append(.addBalloon(shape: .round, color: .ice, count: count))
     }
-    _ = world.step(realElapsed: 0, obstacles: obstacles, commands: spawn)
+    _ = try world.step(realElapsed: 0, obstacles: obstacles, commands: spawn)
     // 出生有每tick上限，先空转到全部出生
-    while world.balloonCount < count { _ = world.step(realElapsed: 1.0 / options.fps, obstacles: obstacles, commands: []) }
+    while world.balloonCount < count { _ = try world.step(realElapsed: 1.0 / options.fps, obstacles: obstacles, commands: []) }
     let frames = Int(options.seconds * options.fps)
     var ms: [Double] = []
     ms.reserveCapacity(frames)
@@ -166,7 +166,7 @@ for count in options.counts {
     let lambdaMax = BalloonCalibration.lambdaMax
     for f in 0..<frames {
         let t0 = DispatchTime.now().uptimeNanoseconds
-        let snap = world.step(realElapsed: 1.0 / options.fps, obstacles: obstacles, commands: [])
+        let snap = try world.step(realElapsed: 1.0 / options.fps, obstacles: obstacles, commands: [])
         let dt = Double(DispatchTime.now().uptimeNanoseconds - t0) / 1e6
         ms.append(dt)
         // 稳定性指标每10帧采样一次（避免采样本身影响耗时统计）

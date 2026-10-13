@@ -243,7 +243,7 @@ enum CustomShapeStandardMeshSeedExporter {
               plannedNozzle.lambdaStd == p.material.nozzleLambdaStd,
               plannedNozzle.thicknessScale == p.material.nozzleThicknessScale else { throw ExportError.materialMismatch }
         // This one call is the historical static material calibration. No time step follows it.
-        let (balloon, _) = KeyframeGenerator.makeBalloon(plan: p.plan, law: law)
+        let (balloon, _) = try KeyframeGenerator.makeBalloon(plan: p.plan, law: law)
         try requireContext(context)
         guard balloon.positions == p.plan.positions, balloon.previousPositions == p.plan.positions,
               balloon.velocities.allSatisfy({ $0 == .zero }), balloon.restEdgeLengths.count == p.plan.positions.count,

@@ -45,7 +45,7 @@ final class FrameDisplacementCapTests: XCTestCase {
     /// 这个helper是给决策181 做A/B的，只有把另一道闸摘干净，`clampCount`才只反映决策181 那一道。
     /// 两道闸互斥这件事本身由`testContactTransportDoesNotReachIntoDecision181Scope`单独钉。
     private func runBandRetreat(cap: Double, frames: Int = 240, count: Int = 6,
-                                contactCap: Double = .infinity) -> BandRun {
+                                contactCap: Double = .infinity) throws -> BandRun {
         var settings = PhysicsSettings()
         settings.maxBalloonCount = count + 4
         settings.maxFrameDisplacement = cap
@@ -54,10 +54,10 @@ final class FrameDisplacementCapTests: XCTestCase {
         let empty = ObstacleSnapshot(timestamp: 0, displays: [DisplayRegion(id: 1, frame: board)], windows: [])
         let covered = ObstacleSnapshot(timestamp: 1, displays: [DisplayRegion(id: 1, frame: board)],
                                        windows: bandWindows(band: 0.95))
-        _ = world.step(realElapsed: 0, obstacles: empty, commands: [.addBalloon(shape: .round, color: .ice, count: count)])
-        while world.balloonCount < count { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+        _ = try world.step(realElapsed: 0, obstacles: empty, commands: [.addBalloon(shape: .round, color: .ice, count: count)])
+        while world.balloonCount < count { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
         // 先在没有窗口的屏幕上落定，再把横带压上来：需求方的实机情形是「窗口后来铺满」
-        for _ in 0..<120 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+        for _ in 0..<120 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
 
         var out = BandRun()
         var previous: [BalloonID: Vector2] = [:]
@@ -65,7 +65,7 @@ final class FrameDisplacementCapTests: XCTestCase {
         var lastDeficit: [BalloonID: Double] = [:]
         for id in world.allIDs { previous[id] = world.debugBody(of: id)?.centroid }
         for f in 0..<frames {
-            let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: covered, commands: [])
+            let snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: covered, commands: [])
             for b in snap.balloons {
                 guard let body = world.debugBody(of: b.id) else { continue }
                 let c = body.centroid
@@ -98,8 +98,8 @@ final class FrameDisplacementCapTests: XCTestCase {
 
     /// 关掉这道闸时，退避那一帧确实会跳出去——先证明这个场景真的复现了缺陷，
     /// 否则下面那条「夹住了」的判据可能只是因为场景根本没触发。
-    func testRetreatOnsetTeleportsWhenCapIsOff() {
-        let run = runBandRetreat(cap: .infinity)
+    func testRetreatOnsetTeleportsWhenCapIsOff() throws {
+        let run = try runBandRetreat(cap: .infinity)
         XCTAssertGreaterThanOrEqual(run.firstOnsetFrame, 0, "场景没复现出退避")
         XCTAssertEqual(run.clampCount, 0, "上限为无穷时不该夹任何一帧")
         // PROJECT_STATUS 第八节记的是96到123 mm；这里只要求它明显越过40 mm 那道线
@@ -111,9 +111,9 @@ final class FrameDisplacementCapTests: XCTestCase {
     }
 
     /// 本条就是决策181 要求补的守门判据：量的是**退避成立那一帧**，不是「返回普通层之后」。
-    func testRetreatOnsetFrameDisplacementIsCapped() {
+    func testRetreatOnsetFrameDisplacementIsCapped() throws {
         let cap = PhysicsSettings().maxFrameDisplacement
-        let run = runBandRetreat(cap: cap)
+        let run = try runBandRetreat(cap: cap)
         XCTAssertGreaterThanOrEqual(run.firstOnsetFrame, 0, "场景没复现出退避")
         // 夹到上限之后还会有浮点尾数与「同一帧里上限之外的搬运」，留1%余量
         XCTAssertLessThanOrEqual(run.peakAfterOnset, cap * 1.01,
@@ -129,7 +129,7 @@ final class FrameDisplacementCapTests: XCTestCase {
     /// 决策169 实测382 mm：退避中的球回到普通层时可能正埋在窗口里，而普通层与窗口碰撞，
     /// 接触求解会在**一帧**里把整份穿透推平。产品路径上走的是`returnToNormal`，
     /// 它会点起0.35秒的限速窗口，因此这道位移闸在那里是生效的。
-    func testBuriedBalloonReturningToNormalDoesNotTeleport() {
+    func testBuriedBalloonReturningToNormalDoesNotTeleport() throws {
         let cap = PhysicsSettings().maxFrameDisplacement
         var settings = PhysicsSettings()
         settings.maxBalloonCount = 10
@@ -142,11 +142,11 @@ final class FrameDisplacementCapTests: XCTestCase {
         // 而它这时仍然埋在（缩小后的）窗口里，正是决策169 那个几何
         let shrunk = ObstacleSnapshot(timestamp: 2, displays: [display], windows: bandWindows(band: 0.30))
 
-        _ = world.step(realElapsed: 0, obstacles: empty, commands: [.addBalloon(shape: .round, color: .ice, count: 6)])
-        while world.balloonCount < 6 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
-        for _ in 0..<120 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
-        var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: covered, commands: [])
-        for _ in 0..<280 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: covered, commands: []) }
+        _ = try world.step(realElapsed: 0, obstacles: empty, commands: [.addBalloon(shape: .round, color: .ice, count: 6)])
+        while world.balloonCount < 6 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+        for _ in 0..<120 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+        var snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: covered, commands: [])
+        for _ in 0..<280 { snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: covered, commands: []) }
         let retreated = snap.balloons.filter { $0.layer != .normal }.count
         XCTAssertGreaterThan(retreated, 0, "先要有球退避，否则测不到返回那一下")
 
@@ -158,7 +158,7 @@ final class FrameDisplacementCapTests: XCTestCase {
         var back: [BalloonID: Int] = [:]
         var peak = 0.0
         for f in 0..<180 {
-            snap = world.step(realElapsed: 1.0 / 60.0, obstacles: shrunk, commands: [])
+            snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: shrunk, commands: [])
             for b in snap.balloons where watched.contains(b.id) {
                 guard let c = world.debugBody(of: b.id)?.centroid else { continue }
                 let d = previous[b.id].map { $0.distance(to: c) } ?? 0
@@ -176,9 +176,9 @@ final class FrameDisplacementCapTests: XCTestCase {
     // MARK: - 可调与记录
 
     /// 上限要能从设置里改（决策181 第二条硬要求）：调大之后同一场景就不再被夹到那么紧。
-    func testCapIsAdjustableThroughSettings() {
-        let loose = runBandRetreat(cap: 0.200, frames: 240)
-        let tight = runBandRetreat(cap: 0.020, frames: 240)
+    func testCapIsAdjustableThroughSettings() throws {
+        let loose = try runBandRetreat(cap: 0.200, frames: 240)
+        let tight = try runBandRetreat(cap: 0.020, frames: 240)
         XCTAssertLessThanOrEqual(tight.peakAfterOnset, 0.020 * 1.01,
                                  "调紧到20 mm 之后仍然量到\(tight.peakAfterOnset * 1000) mm")
         XCTAssertGreaterThan(loose.peakAfterOnset, 0.020,
@@ -187,7 +187,7 @@ final class FrameDisplacementCapTests: XCTestCase {
     }
 
     /// 触发要记一笔（决策181 第三条硬要求）：记录不能无界增长，且快照要带得出计数。
-    func testClampLogIsBoundedAndSurfacedInSnapshot() {
+    func testClampLogIsBoundedAndSurfacedInSnapshot() throws {
         // 这个场景一共只夹得出几十次，撑不满出厂的256条，所以把上限临时调小来验证截断
         let savedLimit = PhysicsWorld.maxFrameDisplacementClampLog
         PhysicsWorld.maxFrameDisplacementClampLog = 8
@@ -199,11 +199,11 @@ final class FrameDisplacementCapTests: XCTestCase {
         let display = DisplayRegion(id: 1, frame: board)
         let empty = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
         let covered = ObstacleSnapshot(timestamp: 1, displays: [display], windows: bandWindows(band: 0.95))
-        _ = world.step(realElapsed: 0, obstacles: empty, commands: [.addBalloon(shape: .round, color: .ice, count: 6)])
-        while world.balloonCount < 6 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
-        for _ in 0..<120 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
-        var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: covered, commands: [])
-        for _ in 0..<260 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: covered, commands: []) }
+        _ = try world.step(realElapsed: 0, obstacles: empty, commands: [.addBalloon(shape: .round, color: .ice, count: 6)])
+        while world.balloonCount < 6 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+        for _ in 0..<120 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+        var snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: covered, commands: [])
+        for _ in 0..<260 { snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: covered, commands: []) }
         XCTAssertGreaterThan(world.frameDisplacementClampCount, PhysicsWorld.maxFrameDisplacementClampLog,
                              "场景没能把记录撑过上限，这条测不到截断")
         XCTAssertEqual(world.frameDisplacementClampLog.count, PhysicsWorld.maxFrameDisplacementClampLog,
@@ -221,8 +221,8 @@ final class FrameDisplacementCapTests: XCTestCase {
     }
 
     /// 关掉这道闸（上限取无穷）时世界要逐位回到改动之前：这是它不该影响正常运动的保证。
-    func testInfiniteCapNeverClamps() {
-        let run = runBandRetreat(cap: .infinity, frames: 120)
+    func testInfiniteCapNeverClamps() throws {
+        let run = try runBandRetreat(cap: .infinity, frames: 120)
         XCTAssertEqual(run.clampCount, 0)
     }
 
@@ -251,7 +251,7 @@ final class FrameDisplacementCapTests: XCTestCase {
     /// 于是决策181 那道闸的两个入口都不成立，量到的位移只可能来自窗口接触搬运。
     private func runWindowBurst(contactCap: Double, frameCap: Double = 0.040,
                                 speed: Double = 0.4078, captureHz: Double = 2,
-                                samples: Int = 10) -> BurstRun {
+                                samples: Int = 10) throws -> BurstRun {
         var settings = PhysicsSettings()
         settings.maxBalloonCount = 4
         settings.gravity = 0
@@ -262,14 +262,14 @@ final class FrameDisplacementCapTests: XCTestCase {
         let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 20260918))
         let display = DisplayRegion(id: 1, frame: board)
         let empty = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
-        _ = world.step(realElapsed: 0, obstacles: empty, commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
-        while world.balloonCount < 1 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+        _ = try world.step(realElapsed: 0, obstacles: empty, commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+        while world.balloonCount < 1 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
         let id = world.allIDs[0]
         // 摆到屏幕中央偏右、静置松弛，再让窗口从左边一格一格撞过来
-        world.translate(id: id, by: Vector2(x: board.width * 0.62, y: board.height * 0.50)
+        try world.translate(id: id, by: Vector2(x: board.width * 0.62, y: board.height * 0.50)
                                   - world.debugBody(of: id)!.centroid)
         world.setVelocity(of: id, .zero)
-        for _ in 0..<180 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+        for _ in 0..<180 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
 
         var out = BurstRun()
         var previousCentroid = world.debugBody(of: id)!.centroid
@@ -289,7 +289,7 @@ final class FrameDisplacementCapTests: XCTestCase {
             previousFrame = frame
             let obstacles = ObstacleSnapshot(timestamp: Double(s) * interval, displays: [display], windows: [win])
             for k in 0..<framesPerSample {
-                let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+                let snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
                 guard let body = world.debugBody(of: id) else { break }
                 let d = previousCentroid.distance(to: body.centroid)
                 previousCentroid = body.centroid
@@ -315,8 +315,8 @@ final class FrameDisplacementCapTests: XCTestCase {
 
     /// 先证明缺陷真的在：关掉这道闸（上限取无穷）时，一次采样搬运会把球在**接触那一帧**
     /// 推出40 mm 以外。
-    func testWindowBurstTransportTeleportsWhenCapIsOff() {
-        let run = runWindowBurst(contactCap: .infinity)
+    func testWindowBurstTransportTeleportsWhenCapIsOff() throws {
+        let run = try runWindowBurst(contactCap: .infinity)
         XCTAssertGreaterThan(run.peakWithContact, 0.040,
                              "场景没复现出一口气搬运（接触帧峰值只有\(run.peakWithContact * 1000) mm）")
         XCTAssertEqual(run.clampCount, 0, "两道闸都够不着这条路径时不该有任何记录")
@@ -324,9 +324,9 @@ final class FrameDisplacementCapTests: XCTestCase {
     }
 
     /// 改后：同一场景，出厂的40 mm 上限把**接触那一帧**的搬运夹住，且来路记成`.contactTransport`。
-    func testWindowBurstTransportIsCapped() {
-        let off = runWindowBurst(contactCap: .infinity)
-        let run = runWindowBurst(contactCap: 0.040)
+    func testWindowBurstTransportIsCapped() throws {
+        let off = try runWindowBurst(contactCap: .infinity)
+        let run = try runWindowBurst(contactCap: 0.040)
         XCTAssertLessThanOrEqual(run.peakWithContact, 0.040 * 1.01,
                                  "接触帧仍然量到\(run.peakWithContact * 1000) mm 的单帧搬运")
         XCTAssertGreaterThan(run.clampCount, 0, "这道闸一次都没响，说明没接上")
@@ -340,9 +340,9 @@ final class FrameDisplacementCapTests: XCTestCase {
     /// 可调（与决策181 那道同一条硬要求：旁边已经有可调的同类判据时，新判据也必须可调）。
     /// 上限必须明显高于「窗口自己这一帧走过的距离」（这里6.8 mm，见`clampContactTransport`顶注），
     /// 否则实际生效的是那个下限、调设置看不出区别。
-    func testContactTransportCapIsAdjustable() {
-        let tight = runWindowBurst(contactCap: 0.020)
-        let loose = runWindowBurst(contactCap: 0.200)
+    func testContactTransportCapIsAdjustable() throws {
+        let tight = try runWindowBurst(contactCap: 0.020)
+        let loose = try runWindowBurst(contactCap: 0.200)
         XCTAssertLessThanOrEqual(tight.peakWithContact, 0.020 * 1.01)
         XCTAssertGreaterThan(loose.peakWithContact, 0.020, "放宽之后反而没有更大的位移，说明设置没接上")
         XCTAssertGreaterThan(tight.clampCount, loose.clampCount)
@@ -354,7 +354,7 @@ final class FrameDisplacementCapTests: XCTestCase {
     /// （窗口54 m/s、一帧从x=0.6 跨到1.5，顶点要被搬到窗口前沿之外），只是把接触搬运上限调到
     /// **10 mm**——远小于那一帧窗口自己走的900 mm。上限若写死，最左顶点会停在1.21；
     /// 取大者之后契约照旧成立。
-    func testCapNeverFallsBelowTheWindowsOwnTravel() {
+    func testCapNeverFallsBelowTheWindowsOwnTravel() throws {
         var settings = PhysicsSettings()
         settings.maxBalloonCount = 4
         settings.gravity = 0
@@ -362,16 +362,16 @@ final class FrameDisplacementCapTests: XCTestCase {
         let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 20260918))
         let display = DisplayRegion(id: 1, frame: board)
         let empty = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
-        _ = world.step(realElapsed: 0, obstacles: empty, commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
-        while world.balloonCount < 1 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+        _ = try world.step(realElapsed: 0, obstacles: empty, commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+        while world.balloonCount < 1 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
         let id = world.allIDs[0]
-        world.translate(id: id, by: Vector2(x: 1.2, y: 0.8) - world.debugBody(of: id)!.centroid)
+        try world.translate(id: id, by: Vector2(x: 1.2, y: 0.8) - world.debugBody(of: id)!.centroid)
         world.setVelocity(of: id, .zero)
-        for _ in 0..<120 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+        for _ in 0..<120 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
         let crossing = WindowObstacle(id: 20, frame: BoardRect(x: 1.5, y: 0.6, width: 0.06, height: 0.4),
                                       previousFrame: BoardRect(x: 0.6, y: 0.6, width: 0.06, height: 0.4),
                                       velocity: Vector2(x: 54, y: 0), layer: .normal)
-        _ = world.step(realElapsed: 1.0 / 60.0,
+        _ = try world.step(realElapsed: 1.0 / 60.0,
                        obstacles: ObstacleSnapshot(timestamp: 1, displays: [display], windows: [crossing]),
                        commands: [])
         let body = world.debugBody(of: id)!
@@ -384,9 +384,9 @@ final class FrameDisplacementCapTests: XCTestCase {
     /// **两道闸互不重叠**：决策181 那道被用户调成无穷大（＝明确关掉）时，
     /// 退避成立那一帧仍然不该被新增的这道悄悄夹住——否则等于偷偷改了决策181 的作用域。
     /// 判据用可观测量：退避那一下的峰值位移必须**照旧**越过40 mm。
-    func testContactTransportDoesNotReachIntoDecision181Scope() {
-        let off = runBandRetreat(cap: .infinity, contactCap: .infinity)
-        let on = runBandRetreat(cap: .infinity, contactCap: 0.040)
+    func testContactTransportDoesNotReachIntoDecision181Scope() throws {
+        let off = try runBandRetreat(cap: .infinity, contactCap: .infinity)
+        let on = try runBandRetreat(cap: .infinity, contactCap: 0.040)
         XCTAssertGreaterThan(off.peakAfterOnset, 0.040, "场景没复现出退避那一下的瞬移")
         // 决策181 那道关着，退避那一下就必须**照旧**越过40 mm：新增的闸没有替它把这一下夹住。
         // 不要求逐位相同——观测窗口取15帧，其中靠后的几帧可能已经滑出决策181 的0.35 s作用域，
@@ -401,16 +401,16 @@ final class FrameDisplacementCapTests: XCTestCase {
 
     /// 屏幕边墙不算：落地弹跳那种`windowID == nil`的接触是合法刚体运动，
     /// 决策147 明确说过不该被夹（实测落地弹跳12.4 mm/帧，本来也够不着闸，这条钉的是**口径**）。
-    func testScreenWallContactsAreNotClamped() {
+    func testScreenWallContactsAreNotClamped() throws {
         var settings = PhysicsSettings()
         settings.maxBalloonCount = 4
         settings.maxContactTransportPerFrame = 0.0005   // 夹到几乎必响，若边墙算数这里一定会响
         let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 20260918))
         let display = DisplayRegion(id: 1, frame: board)
         let empty = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
-        _ = world.step(realElapsed: 0, obstacles: empty, commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
-        while world.balloonCount < 1 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
-        for _ in 0..<600 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+        _ = try world.step(realElapsed: 0, obstacles: empty, commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+        while world.balloonCount < 1 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+        for _ in 0..<600 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
         XCTAssertEqual(world.frameDisplacementClampCount, 0,
                        "没有窗口的屏幕上不该有任何一帧被接触搬运闸夹住")
     }

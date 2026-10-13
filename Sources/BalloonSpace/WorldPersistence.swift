@@ -61,6 +61,13 @@ final class WorldPersistence {
         var autoInflateSpeciesID: String? = nil
         /// 2.x removal in progress; old archives restore as an active balloon.
         var isRemoving: Bool? = nil
+        var ordinaryGasArchive: Ordinary1xGasArchive? = nil
+        var ordinaryMaterialArchive: OrdinaryMaterialArchive? = nil
+        var ordinaryFluidArchive: Ordinary1xFluidArchive? = nil
+        /// Version 3 only: canonical tagged UTF-8 JSON retained as opaque bytes.
+        /// Codable's base64 field preserves bytes until the strict Core decoder;
+        /// nil is omitted, leaving every legacy record's encoding unchanged.
+        var selectedDryColdPayloadJSON: Data? = nil
     }
 
     struct SavedConnection: Codable {
@@ -102,16 +109,26 @@ final class WorldPersistence {
     private let queue = DispatchQueue(label: "dev.kion.balloonspace.worldstate")
 
     init(directory: URL? = nil) {
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        guard directory == nil else { NC7StableCheckpoint.failClosed("A daily store cannot redirect its root") }
+        fileURL = NC7StableCheckpoint.rootURL.appendingPathComponent("world.json")
+        #else
         let base = directory ?? FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-            .appendingPathComponent("BalloonSpace", isDirectory: true)
+            .appendingPathComponent(NC7OrdinaryAppCandidate.applicationSupportName, isDirectory: true)
         try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         fileURL = base.appendingPathComponent("world.json")
+        #endif
     }
 
     func load() -> SavedWorld? {
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        do { return try NC7StableCheckpoint.readWorld() }
+        catch { NC7StableCheckpoint.failClosed(error) }
+        #else
         guard let data = try? Data(contentsOf: fileURL) else { return nil }
         return try? JSONDecoder().decode(SavedWorld.self, from: data)
+        #endif
     }
 
     /// 从世界快照提取要保存的内容。
@@ -130,12 +147,26 @@ final class WorldPersistence {
         try write(WorldPersistence.saved(from: scene))
     }
 
+    #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+    /// Explicit App boundary; never executes failClosed or selects SettingsStore.
+    func saveOrdinary(_ archive: SavedWorld, settings: AppSettings,
+                      epoch: UUID?, publication: UInt64) -> OrdinaryPersistenceOutcome<Void> {
+        NC7StableCheckpoint.saveWorldOutcome(archive, settings: settings,
+            epoch: epoch, publication: publication)
+    }
+    #endif
+
     private func write(_ world: SavedWorld) {
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        do { try NC7StableCheckpoint.saveWorld(world, settings: SettingsStore.shared.settings) }
+        catch { NC7StableCheckpoint.failClosed(error) }
+        #else
         let url = fileURL
         queue.async {
             guard let data = try? JSONEncoder().encode(world) else { return }
             try? data.write(to: url, options: .atomic)
         }
+        #endif
     }
 
     /// 快照到存档结构的纯换算（原来是`save(_:)`的前半段）。
@@ -160,6 +191,12 @@ final class WorldPersistence {
                                          neckSoftnessDefault: b.neckSoftnessDefault,
                                          sizeScale: b.sizeScale,
                                          sizeMultiplier: b.sizeMultiplier))
+            #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+            balloons[balloons.count - 1].ordinaryGasArchive = b.ordinaryGasArchive
+            balloons[balloons.count - 1].ordinaryMaterialArchive = b.ordinaryMaterialArchive
+            balloons[balloons.count - 1].ordinaryFluidArchive = b.ordinaryFluidArchive
+            balloons[balloons.count - 1].autoInflateSpeciesID = b.ordinaryFluidArchive?.autoInflateSpeciesID ?? b.ordinaryGasArchive?.autoInflateSpeciesID
+            #endif
         }
         var connections: [SavedConnection] = snapshot.connections.compactMap { c in
             guard let a = index[c.balloonA] else { return nil }
@@ -187,10 +224,15 @@ final class WorldPersistence {
             connections.append(SavedConnection(kind: "sharedNozzle", indexA: members[0],
                                                indexB: members[1], memberIndices: members))
         }
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        return SavedWorld(version: snapshot.ordinaryFluidStartupState == .notSelected ? 1 : 2, savedAt: Date(), balloons: balloons, connections: connections,
+            nextGasSpeciesID: snapshot.ordinaryNextGasSpeciesID)
+        #else
         return SavedWorld(savedAt: Date(), balloons: balloons, connections: connections)
+        #endif
     }
 
-    /// A separate 2.x source path; the 1.x `WorldSnapshot` has no per-species gas composition.
+    /// A separate 2.x source path. Daily 1.x records use their own region/species inventory.
     /// This does not write the file while the 1.x App world remains authoritative.
     static func saved(from scene: World2FixedScene) throws -> SavedWorld {
         let frame = scene.snapshot()
@@ -285,6 +327,11 @@ final class WorldPersistence {
                                     automaticSeedDeferralEnabled: Bool = false,
                                     islandParallelism: Int = 1, cohortAssemblyParallelism: Bool = false,
                                     sparseBaseValuesBuffered: Bool = false) throws -> World2FixedScene {
+        guard saved.version != 3,
+              saved.balloons.allSatisfy({ $0.selectedDryColdPayloadJSON == nil
+                  && $0.ordinaryMaterialArchive == nil && $0.ordinaryFluidArchive == nil }) else {
+            throw World2ArchiveError.unsupported("ordinary material archive is not a World2 recipe")
+        }
         guard saved.connections.isEmpty || connectionTuning != nil else {
             throw World2ArchiveError.unsupported("connection restoration needs explicit G parameters")
         }
@@ -370,14 +417,50 @@ final class WorldPersistence {
         return out
     }
 
+    enum LegacyRestoreRouteError: Error { case selectedArchiveRequiresReplacement }
+    /// Pure route admission, available in all reader profiles and testable
+    /// without the compatibility wrapper's fail-closed process boundary.
+    static func requireLegacyRestoreRoute(_ saved: SavedWorld) throws {
+        guard saved.version != 3, saved.balloons.allSatisfy({ $0.selectedDryColdPayloadJSON == nil }) else {
+            throw LegacyRestoreRouteError.selectedArchiveRequiresReplacement
+        }
+    }
+
     /// 恢复命令。形状在本次启动没有资产、或颜色已从配置里删掉时，退回可用的第一项而不是丢弃这只气球。
     static func restoreCommands(from saved: SavedWorld, available: [BalloonShape],
                                 colors: [BalloonColor], limit: Int) -> [WorldCommand] {
+        // This guard is intentionally outside every profile conditional. An
+        // unsupported reader must stop before conversion/destructive replacement.
+        do { try requireLegacyRestoreRoute(saved) }
+        catch {
+            #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+            NC7StableCheckpoint.failClosed(error)
+            #else
+            fputs("BalloonSpace restore blocked: selected archive requires an admitted replacement World\n", stderr)
+            exit(EXIT_FAILURE)
+            #endif
+        }
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        do {
+            try NC7StableValidation.world(saved)
+            try NC7StableCheckpoint.registry()
+            try NC7StableValidation.demand(saved.balloons.count <= limit
+                && saved.balloons.allSatisfy { b in available.contains { $0.rawValue == b.shape } },
+                "Restore catalog/count mismatch; no fallback or truncation")
+        } catch { NC7StableCheckpoint.failClosed(error) }
+        #endif
         guard !available.isEmpty else { return [] }
         var out: [WorldCommand] = []
         for b in saved.balloons.prefix(max(limit, 0)) {
+            #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+            guard let shape = BalloonShape(rawValue: b.shape) else {
+                NC7StableCheckpoint.failClosed("Admitted shape disappeared during restore")
+            }
+            let color = b.color
+            #else
             let shape = BalloonShape(rawValue: b.shape).flatMap { available.contains($0) ? $0 : nil } ?? available[0]
             let color = colors.first { $0.key == b.color.key } ?? b.color
+            #endif
             let layer = BalloonLayer(rawValue: b.layer) ?? .normal
             // 气体名容缺（IF-5）：存档里可能是用户后来删掉的自定义气体，退回空气而不是丢掉这只气球。
             // `GasSpecies`的解码是不校验注册表的，正是为了在这里还能把原来的名字打进日志。
@@ -400,10 +483,34 @@ final class WorldPersistence {
                                        neckSoftnessOverride: b.neckSoftnessOverride,
                                        neckSoftnessDefault: b.neckSoftnessDefault,
                                        sizeScale: b.sizeScale,
-                                       sizeMultiplier: b.sizeMultiplier))
+                                       sizeMultiplier: b.sizeMultiplier,
+                                       ordinaryGasArchive: b.ordinaryGasArchive,
+                                       ordinaryMaterialArchive: b.ordinaryMaterialArchive, ordinaryFluidArchive: b.ordinaryFluidArchive))
         }
         return out
     }
+
+    #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+    static func savedForOrdinaryCapture(from snapshot: WorldSnapshot, windows: [WindowObstacle] = [],
+                                       allowPending: Bool = false) throws -> SavedWorld {
+        if SelectedDryAppBridge.hasSelectedState(snapshot) {
+            return try SelectedDryAppBridge.capture(snapshot, windows: windows)
+        }
+        let selected = snapshot.ordinaryFluidStartupState != .notSelected
+        guard snapshot.ordinaryFluidCaptureFailure == nil else {
+            throw NC7StorageFailure(operation: "fluid-capture", reason: "Exact fluid capture failed; no gas fallback")
+        }
+        if selected {
+            guard (allowPending || snapshot.ordinaryFluidStartupState == .completed),
+                  snapshot.balloons.allSatisfy({ $0.ordinaryFluidArchive != nil && $0.ordinaryGasArchive == nil }) else {
+                throw NC7StorageFailure(operation: "fluid-capture", reason: "Incomplete fluid startup or body coverage")
+            }
+        }
+        var archive = saved(from: snapshot, windows: windows)
+        archive.version = selected ? 2 : 1
+        return archive
+    }
+    #endif
 
     /// Apply the same startup shape/color/count policy to both the archive and the command stream.
     /// Prefix truncation keeps surviving indices stable; shared nodes retain their surviving members.
@@ -412,7 +519,7 @@ final class WorldPersistence {
         var result = saved
         result.balloons = Array(saved.balloons.prefix(commands.count))
         for (index, command) in commands.enumerated() {
-            if case let .restoreBalloon(shape, color, _, _, species, _, _, layer, _, _, _, _, _, _, _) = command {
+            if case let .restoreBalloon(shape, color, _, _, species, _, _, layer, _, _, _, _, _, _, _, _, _, _) = command {
                 result.balloons[index].shape = shape.rawValue
                 result.balloons[index].color = color
                 result.balloons[index].species = species
@@ -437,6 +544,40 @@ final class WorldPersistence {
     }
 
     /// 连接的恢复要等气球都出生、拿到ID之后才能发（`AppDelegate`在恢复后的第一帧快照里做）。
+    #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+    /// Freeze the missing-window drop rule before birth admission, in archive order.
+    struct StartupConnectionPromise {
+        private let archive: SavedWorld
+        let expectedCount: Int
+        private let windowIDs: Set<Int>
+        init(archive: SavedWorld, windows: [WindowObstacle]) throws {
+            var selected = archive
+            let present = Set(windows.map(\.id))
+            selected.connections = archive.connections.filter { link in
+                link.kind != ConnectionSnapshot.Kind.rubberBandWindow.rawValue
+                    || link.windowID.map { present.contains($0) } == true
+            }
+            self.archive = selected
+            expectedCount = selected.connections.count
+            windowIDs = Set(selected.connections.compactMap(\.windowID))
+            // Synthetic IDs validate templates only; never submitted to Core.
+            let ordinals = Array(0..<archive.balloons.count)
+            try NC7StableValidation.demand(WorldPersistence.connectionCommands(from: selected,
+                ids: ordinals, windows: windows).count == expectedCount, "Invalid startup connection template")
+        }
+        func bind(orderedBirthIDs: [BalloonID], windows: [WindowObstacle]) throws -> [WorldCommand] {
+            try NC7StableValidation.demand(orderedBirthIDs.count == archive.balloons.count
+                && Set(orderedBirthIDs).count == orderedBirthIDs.count, "Birth receipt cardinality/identity")
+            try NC7StableValidation.demand(windowIDs.isSubset(of: Set(windows.map(\.id))),
+                "Promised startup window disappeared after begin")
+            let commands = WorldPersistence.connectionCommands(from: archive,
+                ids: orderedBirthIDs, windows: windows)
+            try NC7StableValidation.demand(commands.count == expectedCount, "Startup connection promise changed")
+            return commands
+        }
+    }
+    #endif
+
     static func connectionCommands(from saved: SavedWorld, ids: [BalloonID],
                                    windows: [WindowObstacle] = []) -> [WorldCommand] {
         saved.connections.compactMap { c in

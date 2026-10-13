@@ -281,7 +281,7 @@ enum PowerGovernor {
     /// 「会出生」的命令（§7「无气球」恢复的判据：加回气球或收到任何会出生的命令时立刻恢复）。
     static func isSpawnCommand(_ command: WorldCommand) -> Bool {
         switch command {
-        case .addBalloon, .restoreBalloon: return true
+        case .addBalloon, .positionedBirth, .restoreBalloon, .ordinaryBeginBirthBatch: return true
         default: return false
         }
     }
@@ -760,7 +760,7 @@ enum PowerBench {
     private static let mainThreadHz: [PowerLevel: Double] = [.full: 60, .reduced: 60,
                                                              .idle: PowerGovernor.idleDisplayHz, .frozen: 0]
 
-    static func run(seconds: Double, outputDirectory: String) {
+    static func run(seconds: Double, outputDirectory: String) throws {
         let fm = FileManager.default
         try? fm.createDirectory(atPath: outputDirectory, withIntermediateDirectories: true)
 
@@ -775,15 +775,15 @@ enum PowerBench {
         )
         defer { ProcessInfo.processInfo.endActivity(activity) }
 
-        let full = measure(level: .full, seconds: seconds)
-        let reduced = measure(level: .reduced, seconds: seconds)
-        let idle = measure(level: .idle, seconds: seconds)
+        let full = try measure(level: .full, seconds: seconds)
+        let reduced = try measure(level: .reduced, seconds: seconds)
+        let idle = try measure(level: .idle, seconds: seconds)
         let frozen = measureFrozen(seconds: seconds)
         // 批三新增：`reduced`档真运行时动作的实测（§1「节能模式、四种行为」，`AppDelegate`侧的
         // 实现见`startPhysicsThread()`里`level == .reduced`分支——真实`elapsed`+`maxSubsteps`
         // 封顶在4，理由见`measureReducedReal`顶注）。与上面`reduced`（仍按§1.1目标频率模拟）
         // 并列一行，`level`相同、`label`不同，方便同表对比"模拟"与"真运行时动作"的差距。
-        let reducedReal = measureReducedReal(seconds: seconds)
+        let reducedReal = try measureReducedReal(seconds: seconds)
         let rows = [full, reduced, reducedReal, idle, frozen]
 
         let dateFormatter = DateFormatter()
@@ -852,16 +852,17 @@ enum PowerBench {
 
     /// `full`/`reduced`/`idle`：真起一条后台线程按目标Hz跑`world.step`，量它的CPU秒；
     /// 同时用调用bench的这条线程（诊断模式下就是应用的真主线程）按`mainThreadHz`睡循环，代理「主线程唤醒」。
-    private static func measure(level: PowerLevel, seconds: Double) -> Row {
+    private static func measure(level: PowerLevel, seconds: Double) throws -> Row {
         let hz = physicsHz[level] ?? 60
         let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
         let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
         let world = PhysicsWorld(settings: PhysicsSettings(), rng: RandomSource(seed: 20260917))
-        _ = world.step(realElapsed: 0, obstacles: obstacles, commands: [.addBalloon(shape: .round, color: .ice, count: 3)])
-        while world.balloonCount < 3 { _ = world.step(realElapsed: 1.0 / hz, obstacles: obstacles, commands: []) }
+        _ = try world.step(realElapsed: 0, obstacles: obstacles, commands: [.addBalloon(shape: .round, color: .ice, count: 3)])
+        while world.balloonCount < 3 { _ = try world.step(realElapsed: 1.0 / hz, obstacles: obstacles, commands: []) }
 
         var steps = 0
         var measuredCPU: Double = 0
+        var physicsFailure: Error?
         let physicsDone = DispatchSemaphore(value: 0)
         let thread = Thread {
             // CPU秒必须在线程退出**之前**、自己给自己量（`thread_info`要拿活线程的port）。
@@ -894,7 +895,8 @@ enum PowerBench {
                     lastQuietCatchUp = now
                     realElapsedForStep = elapsed
                 }
-                _ = world.step(realElapsed: realElapsedForStep, obstacles: obstacles, commands: [])
+                do { _ = try world.step(realElapsed: realElapsedForStep, obstacles: obstacles, commands: []) }
+                catch { physicsFailure = error; break }
                 steps += 1
                 let spent = ProcessInfo.processInfo.systemUptime - now
                 if spent < tick { Thread.sleep(forTimeInterval: tick - spent) }
@@ -919,6 +921,7 @@ enum PowerBench {
             if spent < mainTick { Thread.sleep(forTimeInterval: mainTick - spent) }
         }
         physicsDone.wait()
+        if let failure = physicsFailure { throw failure }
         let cpu = measuredCPU
         return Row(level: level, real: level == .full || level == .idle,
                   mainThreadWakesPerSecond: Double(mainWakes) / seconds,
@@ -944,19 +947,20 @@ enum PowerBench {
     ///
     /// 目标Hz直接读`AppSettings()`的默认值（§5建议的15/20/10），不在这里另写一份数字：
     /// 默认值将来改动时这份bench会自动跟着变，不需要两处同步。
-    private static func measureReducedReal(seconds: Double) -> Row {
+    private static func measureReducedReal(seconds: Double) throws -> Row {
         let hz = Double(AppSettings().energySavingReducedPhysicsHz)
         let mainHz = max(Double(AppSettings().energySavingReducedRenderFPS), 1)
         let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
         let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
         let world = PhysicsWorld(settings: PhysicsSettings(), rng: RandomSource(seed: 20260917))
-        _ = world.step(realElapsed: 0, obstacles: obstacles, commands: [.addBalloon(shape: .round, color: .ice, count: 3)])
+        _ = try world.step(realElapsed: 0, obstacles: obstacles, commands: [.addBalloon(shape: .round, color: .ice, count: 3)])
         while world.balloonCount < 3 {
-            _ = world.step(realElapsed: 1.0 / hz, obstacles: obstacles, commands: [], maxSubsteps: 4)
+            _ = try world.step(realElapsed: 1.0 / hz, obstacles: obstacles, commands: [], maxSubsteps: 4)
         }
 
         var steps = 0
         var measuredCPU: Double = 0
+        var physicsFailure: Error?
         let physicsDone = DispatchSemaphore(value: 0)
         let thread = Thread {
             let machThread = mach_thread_self()
@@ -967,7 +971,8 @@ enum PowerBench {
                 let now = ProcessInfo.processInfo.systemUptime
                 let elapsed = min(now - last, 0.1)
                 last = now
-                _ = world.step(realElapsed: elapsed, obstacles: obstacles, commands: [], maxSubsteps: 4)
+                do { _ = try world.step(realElapsed: elapsed, obstacles: obstacles, commands: [], maxSubsteps: 4) }
+                catch { physicsFailure = error; break }
                 steps += 1
                 let spent = ProcessInfo.processInfo.systemUptime - now
                 if spent < tick { Thread.sleep(forTimeInterval: tick - spent) }
@@ -989,6 +994,7 @@ enum PowerBench {
             if spent < mainTick { Thread.sleep(forTimeInterval: mainTick - spent) }
         }
         physicsDone.wait()
+        if let failure = physicsFailure { throw failure }
         let cpu = measuredCPU
         return Row(level: .reduced, real: true, mainThreadWakesPerSecond: Double(mainWakes) / seconds,
                   stepsPerSecond: Double(steps) / seconds, cpuSeconds: cpu, cpuPercent: cpu / seconds * 100,

@@ -1,0 +1,102 @@
+{
+  "format": "balloon-accepted-geometry-set/2.0",
+  "set_revision": "seven-A-W2-L30-notes-level-accepted-20261004",
+  "allowed_use": "geometry inspection and isolated geometry replay only",
+  "physical_assignment": "none from this set; explicit separate physics adapters required",
+  "selection": {
+    "shoulder": "natural A family with approved notes level-shoulder refinement",
+    "tube": "W2",
+    "neck": "L30 actual normal tube placement"
+  },
+  "assets": [
+    {
+      "family": "round",
+      "path": "assets/round.nc7geometry.json",
+      "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81",
+      "bytes": 217133,
+      "resource_geometry_revision": "selected-natural-A-L30-W2-20261004",
+      "acceptance": "visual geometry accepted",
+      "source_package": "selected-A-W2-seven-r1",
+      "geometry_freeze_sha256": "546075054b6a072dae4d0ce43569e6c5118ba423ea1469730c175305ae9eb7e8",
+      "independent_review_sha256": "c43346bdb6950d394285848239e25c024ee77926e86f67962a0914a2358ce2be"
+    },
+    {
+      "family": "heart",
+      "path": "assets/heart.nc7geometry.json",
+      "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e",
+      "bytes": 705268,
+      "resource_geometry_revision": "selected-natural-A-L30-W2-20261004",
+      "acceptance": "visual geometry accepted",
+      "source_package": "selected-A-W2-seven-r1",
+      "geometry_freeze_sha256": "546075054b6a072dae4d0ce43569e6c5118ba423ea1469730c175305ae9eb7e8",
+      "independent_review_sha256": "c43346bdb6950d394285848239e25c024ee77926e86f67962a0914a2358ce2be"
+    },
+    {
+      "family": "bunny",
+      "path": "assets/bunny.nc7geometry.json",
+      "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec",
+      "bytes": 1802064,
+      "resource_geometry_revision": "selected-natural-A-L30-W2-20261004",
+      "acceptance": "visual geometry accepted",
+      "source_package": "selected-A-W2-seven-r1",
+      "geometry_freeze_sha256": "546075054b6a072dae4d0ce43569e6c5118ba423ea1469730c175305ae9eb7e8",
+      "independent_review_sha256": "c43346bdb6950d394285848239e25c024ee77926e86f67962a0914a2358ce2be"
+    },
+    {
+      "family": "rabbit-cookie",
+      "path": "assets/rabbit-cookie.nc7geometry.json",
+      "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447",
+      "bytes": 2027243,
+      "resource_geometry_revision": "selected-natural-A-L30-W2-20261004",
+      "acceptance": "visual geometry accepted",
+      "source_package": "selected-A-W2-seven-r1",
+      "geometry_freeze_sha256": "546075054b6a072dae4d0ce43569e6c5118ba423ea1469730c175305ae9eb7e8",
+      "independent_review_sha256": "c43346bdb6950d394285848239e25c024ee77926e86f67962a0914a2358ce2be"
+    },
+    {
+      "family": "donut",
+      "path": "assets/donut.nc7geometry.json",
+      "sha256": "25ec6b0b44b3b040513e145d490063d680159bd67d60141b06e49b0129f68dfb",
+      "bytes": 2903827,
+      "resource_geometry_revision": "selected-natural-A-L30-W2-20261004",
+      "acceptance": "visual geometry accepted",
+      "source_package": "selected-A-W2-seven-r1",
+      "geometry_freeze_sha256": "546075054b6a072dae4d0ce43569e6c5118ba423ea1469730c175305ae9eb7e8",
+      "independent_review_sha256": "c43346bdb6950d394285848239e25c024ee77926e86f67962a0914a2358ce2be"
+    },
+    {
+      "family": "notes",
+      "path": "assets/notes.nc7geometry.json",
+      "sha256": "80b96e5769140498ad4ce3c563b0dec02d40dce90dcfc8f8c991f086fb97d497",
+      "bytes": 3907776,
+      "resource_geometry_revision": "selected-natural-A-L30-W2-notes-level-candidate-20261004",
+      "acceptance": "visual geometry accepted",
+      "source_package": "notes-level-shoulders",
+      "geometry_freeze_sha256": "c72c38e531107970e0fd1835ee52b9836128b0f865e9a0bf2408feaae97181cb",
+      "independent_review_sha256": "54aff36953f5ccffdde1ecc02418c7fe5a272d899339928adc8828c58497d9e5"
+    },
+    {
+      "family": "treble",
+      "path": "assets/treble.nc7geometry.json",
+      "sha256": "773a42ea842cb35a1278b271c8f30a98e4f86bbd0b04422849f1d27efb8edb64",
+      "bytes": 3921039,
+      "resource_geometry_revision": "selected-natural-A-L30-W2-20261004",
+      "acceptance": "visual geometry accepted",
+      "source_package": "selected-A-W2-seven-r1",
+      "geometry_freeze_sha256": "546075054b6a072dae4d0ce43569e6c5118ba423ea1469730c175305ae9eb7e8",
+      "independent_review_sha256": "c43346bdb6950d394285848239e25c024ee77926e86f67962a0914a2358ce2be"
+    }
+  ],
+  "notes_acceptance": {
+    "timestamp_UTC": "2026-10-04T16:57:52Z",
+    "message_id": "Sentinel_f72b4c4eaf6c8191bce1dd84c0a744e2",
+    "quote": "notes已通过审核",
+    "approved_library_figure": "libfile_e6c9574029288191843f133cea481d3b",
+    "approved_figure_sha256": "6c67b5da81243ac06e15da428bb9105a3d1750aa4800f8f0fba96229424decbb"
+  },
+  "earlier_acceptance": {
+    "message_id": "Sentinel_7f41108096a88191bf58293305a44e82",
+    "scope": "other six selected A + W2 + L30 shapes accepted"
+  },
+  "immutable_resource_rule": "historical candidate/pending strings describe frozen generation time; this accepted set records later user selection without rewriting source bytes"
+}

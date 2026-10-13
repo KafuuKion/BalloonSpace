@@ -40,24 +40,24 @@ final class LiquidCommandTests: XCTestCase {
         let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 20260919))
         let obstacles = ObstacleSnapshot(timestamp: 0, displays: [Self.display], windows: [])
         for asset in try assets() {
-            _ = world.step(realElapsed: Self.frame, obstacles: obstacles, commands: [.registerMesh(asset)])
+            _ = try world.step(realElapsed: Self.frame, obstacles: obstacles, commands: [.registerMesh(asset)])
         }
-        var snapshot = world.step(realElapsed: Self.frame, obstacles: obstacles,
+        var snapshot = try world.step(realElapsed: Self.frame, obstacles: obstacles,
                                   commands: [.addBalloon(shape: shape, color: .ice, count: 1)])
         while snapshot.balloons.isEmpty {
-            snapshot = world.step(realElapsed: Self.frame, obstacles: obstacles, commands: [])
+            snapshot = try world.step(realElapsed: Self.frame, obstacles: obstacles, commands: [])
         }
         let id = try XCTUnwrap(snapshot.balloons.last?.id)
-        _ = world.step(realElapsed: Self.frame, obstacles: obstacles, commands: [.tieNozzle(id: id)])
-        for _ in 0..<60 { _ = world.step(realElapsed: Self.frame, obstacles: obstacles, commands: []) }
+        _ = try world.step(realElapsed: Self.frame, obstacles: obstacles, commands: [.tieNozzle(id: id)])
+        for _ in 0..<60 { _ = try world.step(realElapsed: Self.frame, obstacles: obstacles, commands: []) }
         return (world, id, obstacles)
     }
 
     private func run(_ world: PhysicsWorld, _ obstacles: ObstacleSnapshot, seconds: Double,
-                     commands: [WorldCommand] = []) {
+                     commands: [WorldCommand] = []) throws {
         var pending = commands
         for _ in 0..<max(Int((seconds * 60).rounded()), 1) {
-            _ = world.step(realElapsed: Self.frame, obstacles: obstacles, commands: pending)
+            _ = try world.step(realElapsed: Self.frame, obstacles: obstacles, commands: pending)
             pending = []
         }
     }
@@ -80,7 +80,7 @@ final class LiquidCommandTests: XCTestCase {
         let e = env(world)
         let molesBefore = gas.totalMoles
         let liquidBefore = gas.totalLiquidVolume
-        run(world, obstacles, seconds: 1.0, commands: [.setNextGas(species: .liquidWater),
+        try run(world, obstacles, seconds: 1.0, commands: [.setNextGas(species: .liquidWater),
                                                        .inflate(id: id, mode: .once, cursor: nil)])
         let puff = world.settings.singleInflateVolume
         XCTAssertEqual(gas.totalLiquidVolume - liquidBefore, puff, accuracy: puff * 0.05,
@@ -96,12 +96,12 @@ final class LiquidCommandTests: XCTestCase {
         let gas = try XCTUnwrap(world.gasNetwork(of: id))
         let liquidBefore = gas.totalLiquidVolume
         let puff = world.settings.singleInflateVolume
-        run(world, obstacles, seconds: 0.1, commands: [.setNextGas(species: .liquidWater),
+        try run(world, obstacles, seconds: 0.1, commands: [.setNextGas(species: .liquidWater),
                                                        .inflate(id: id, mode: .once, cursor: nil)])
         let partial = gas.totalLiquidVolume - liquidBefore
         XCTAssertGreaterThan(partial, 0, "0.1 s时应当已经进了一部分水")
         XCTAssertLessThan(partial, puff * 0.6, "0.4 s平滑下0.1 s不该把整口水都加完")
-        run(world, obstacles, seconds: 0.6)
+        try run(world, obstacles, seconds: 0.6)
         XCTAssertEqual(gas.totalLiquidVolume - liquidBefore, puff, accuracy: puff * 0.05, "平滑结束后应当加满一次量")
     }
 
@@ -113,7 +113,7 @@ final class LiquidCommandTests: XCTestCase {
         let chambers = gas.chamberIndices
         XCTAssertGreaterThan(chambers.count, 1, "donut应当是多腔")
         let before = chambers.map { gas.mixtures[$0].liquidVolume }
-        run(world, obstacles, seconds: 1.0, commands: [.setNextGas(species: .liquidWater),
+        try run(world, obstacles, seconds: 1.0, commands: [.setNextGas(species: .liquidWater),
                                                        .inflate(id: id, mode: .once, cursor: nil)])
         for (k, ci) in chambers.enumerated() {
             XCTAssertGreaterThan(gas.mixtures[ci].liquidVolume - before[k], 0, "均匀充水后第\(ci)腔也应当有水")
@@ -127,12 +127,12 @@ final class LiquidCommandTests: XCTestCase {
     func testSingleDeflateRemovesWaterFromPureWaterBalloon() throws {
         let (world, id, obstacles) = try makeWorld(shape: .round)
         let gas = try XCTUnwrap(world.gasNetwork(of: id))
-        run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
+        try run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
         XCTAssertEqual(gas.totalMoles, 0, accuracy: 1e-15, "换水后应当是纯水")
         let before = gas.totalLiquidVolume
         XCTAssertGreaterThan(before, 0)
         let puff = world.settings.singleDeflateVolume
-        run(world, obstacles, seconds: 1.0, commands: [.inflate(id: id, mode: .deflateOnce, cursor: nil)])
+        try run(world, obstacles, seconds: 1.0, commands: [.inflate(id: id, mode: .deflateOnce, cursor: nil)])
         XCTAssertEqual(before - gas.totalLiquidVolume, puff, accuracy: puff * 0.05,
                        "单次放气应当按同一体积口径减水")
         XCTAssertGreaterThanOrEqual(gas.totalLiquidVolume, 0, "不能出现负库存")
@@ -142,11 +142,11 @@ final class LiquidCommandTests: XCTestCase {
     func testHoldDeflateRemovesWaterContinuously() throws {
         let (world, id, obstacles) = try makeWorld(shape: .round)
         let gas = try XCTUnwrap(world.gasNetwork(of: id))
-        run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
+        try run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
         let before = gas.totalLiquidVolume
-        run(world, obstacles, seconds: 1.0, commands: [.inflateHoldBegin(id: id, deflate: true, cursor: nil)])
+        try run(world, obstacles, seconds: 1.0, commands: [.inflateHoldBegin(id: id, deflate: true, cursor: nil)])
         let mid = gas.totalLiquidVolume
-        run(world, obstacles, seconds: 1.0, commands: [.inflateHoldEnd])
+        try run(world, obstacles, seconds: 1.0, commands: [.inflateHoldEnd])
         XCTAssertLessThan(mid, before, "长按放气1 s后水应当变少")
         XCTAssertGreaterThanOrEqual(gas.totalLiquidVolume, 0, "不能出现负库存")
     }
@@ -159,7 +159,7 @@ final class LiquidCommandTests: XCTestCase {
         let e = env(world)
         // 准备阶段直接设置mixture造一半气一半水：这个状态没有对应的单条产品命令。
         // 随后被测的单次放气仍是真实`WorldCommand`。
-        run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
+        try run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
         let halfLiquid = gas.totalLiquidVolume * 0.5
         for ci in gas.chamberIndices {
             var mix = gas.mixtures[ci]
@@ -172,7 +172,7 @@ final class LiquidCommandTests: XCTestCase {
         XCTAssertGreaterThan(gasBefore, 0)
         XCTAssertEqual(liquidBefore, halfLiquid, accuracy: halfLiquid * 1e-6)
         let puff = world.settings.singleDeflateVolume
-        run(world, obstacles, seconds: 1.0, commands: [.inflate(id: id, mode: .deflateOnce, cursor: nil)])
+        try run(world, obstacles, seconds: 1.0, commands: [.inflate(id: id, mode: .deflateOnce, cursor: nil)])
         XCTAssertLessThan(gas.totalMoles, gasBefore, "混合内容物放气应当扣气体")
         XCTAssertLessThan(gas.totalLiquidVolume, liquidBefore, "混合内容物放气也应当扣液体")
         let removedGasVolume = (gasBefore - gas.totalMoles) * e.rt / e.pressure
@@ -189,13 +189,13 @@ final class LiquidCommandTests: XCTestCase {
         let (world, id, obstacles) = try makeWorld(shape: .round) { $0.deflatePlacement = .nozzleVent }
         let gas = try XCTUnwrap(world.gasNetwork(of: id))
         let body = try XCTUnwrap(world.body(of: id))
-        run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
+        try run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
         let before = gas.totalLiquidVolume
         let nz = try XCTUnwrap(body.nozzle)
         let axis = ((body.positions[nz.lipA] + body.positions[nz.lipB]) * 0.5
                     - (body.positions[nz.knotA] + body.positions[nz.knotB]) * 0.5).normalized(or: Vector2(x: 0, y: -1))
         let velocityBefore = body.centerVelocity
-        run(world, obstacles, seconds: 0.5, commands: [.inflate(id: id, mode: .deflateOnce, cursor: nil)])
+        try run(world, obstacles, seconds: 0.5, commands: [.inflate(id: id, mode: .deflateOnce, cursor: nil)])
         XCTAssertLessThan(gas.totalLiquidVolume, before, "向外放水应当真的减水")
         let dv = body.centerVelocity - velocityBefore
         XCTAssertLessThan(dv.dot(axis), 0, "反作用力方向应当与气嘴轴相反")
@@ -209,9 +209,9 @@ final class LiquidCommandTests: XCTestCase {
         let (world, id, obstacles) = try makeWorld(shape: .round)
         let gas = try XCTUnwrap(world.gasNetwork(of: id))
         let e = env(world)
-        run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
+        try run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
         let standardEquivalent = gas.standardMoles * e.rt / e.pressure
-        run(world, obstacles, seconds: 2.0, commands: [.setNextGas(species: .liquidWater),
+        try run(world, obstacles, seconds: 2.0, commands: [.setNextGas(species: .liquidWater),
                                                        .inflate(id: id, mode: .toStandard, cursor: nil)])
         XCTAssertEqual(gas.totalMoles, 0, accuracy: 1e-12, "选水时标准充气不该把纯水球灌回空气")
         XCTAssertEqual(equivalentVolume(gas, env: e), standardEquivalent, accuracy: standardEquivalent * 0.1,
@@ -223,8 +223,8 @@ final class LiquidCommandTests: XCTestCase {
     func testAutoInflateWithWaterSelectedDoesNotPumpAirIntoWaterBalloon() throws {
         let (world, id, obstacles) = try makeWorld(shape: .round)
         let gas = try XCTUnwrap(world.gasNetwork(of: id))
-        run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
-        run(world, obstacles, seconds: 3.0, commands: [.setNextGas(species: .liquidWater),
+        try run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
+        try run(world, obstacles, seconds: 3.0, commands: [.setNextGas(species: .liquidWater),
                                                        .autoInflate(id: id, on: true)])
         XCTAssertEqual(gas.totalMoles, 0, accuracy: 1e-12, "选水时自动充气不该往水球里加空气")
     }
@@ -234,10 +234,10 @@ final class LiquidCommandTests: XCTestCase {
     func testFullDeflateEmptiesMultiChamberWater() throws {
         let (world, id, obstacles) = try makeWorld(shape: .donut, gravity: true)
         let gas = try XCTUnwrap(world.gasNetwork(of: id))
-        run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
+        try run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
         XCTAssertGreaterThan(gas.totalLiquidVolume, 0)
         let standardVolume = gas.standardVolume
-        run(world, obstacles, seconds: 4.0, commands: [.inflate(id: id, mode: .toEmpty, cursor: nil)])
+        try run(world, obstacles, seconds: 4.0, commands: [.inflate(id: id, mode: .toEmpty, cursor: nil)])
         XCTAssertLessThan(gas.totalLiquidVolume, standardVolume * 1e-3, "完全放气后不该剩水")
         XCTAssertLessThan(gas.totalMoles, gas.standardMoles * 1e-3, "完全放气后也不该剩气")
     }
@@ -252,11 +252,11 @@ final class LiquidCommandTests: XCTestCase {
         let before = gas.totalMoles
         XCTAssertEqual(gas.totalLiquidVolume, 0, accuracy: 1e-18)
         let puff = world.settings.singleInflateVolume
-        run(world, obstacles, seconds: 1.0, commands: [.inflate(id: id, mode: .once, cursor: nil)])
+        try run(world, obstacles, seconds: 1.0, commands: [.inflate(id: id, mode: .once, cursor: nil)])
         XCTAssertEqual((gas.totalMoles - before) * e.rt / e.pressure, puff, accuracy: puff * 0.05)
         XCTAssertEqual(gas.totalLiquidVolume, 0, accuracy: 1e-18, "干气路径不该凭空出现液体")
         let afterPuff = gas.totalMoles
-        run(world, obstacles, seconds: 1.0, commands: [.inflate(id: id, mode: .deflateOnce, cursor: nil)])
+        try run(world, obstacles, seconds: 1.0, commands: [.inflate(id: id, mode: .deflateOnce, cursor: nil)])
         XCTAssertEqual((afterPuff - gas.totalMoles) * e.rt / e.pressure,
                        world.settings.singleDeflateVolume,
                        accuracy: world.settings.singleDeflateVolume * 0.05)
@@ -276,18 +276,18 @@ extension LiquidCommandTests {
             let deflate = world.settings.singleDeflateVolume
             let inflate = world.settings.singleInflateVolume
 
-            run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
+            try run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
             let afterReplace = gas.totalLiquidVolume
             XCTAssertEqual(gas.totalMoles, 0, accuracy: 1e-15, "\(shape.rawValue)：等体积换水后应当是纯水")
             XCTAssertGreaterThan(afterReplace, 0, "\(shape.rawValue)：换水后应当有水")
 
-            run(world, obstacles, seconds: 1.0, commands: [.inflate(id: id, mode: .deflateOnce, cursor: nil)])
+            try run(world, obstacles, seconds: 1.0, commands: [.inflate(id: id, mode: .deflateOnce, cursor: nil)])
             let afterDeflate = gas.totalLiquidVolume
             XCTAssertEqual(afterReplace - afterDeflate, deflate, accuracy: deflate * 0.05,
                            "\(shape.rawValue)：单次放气应当按体积口径减水")
             XCTAssertEqual(gas.totalMoles, 0, accuracy: 1e-15, "\(shape.rawValue)：放水不该引入气体")
 
-            run(world, obstacles, seconds: 1.0, commands: [.setNextGas(species: .liquidWater),
+            try run(world, obstacles, seconds: 1.0, commands: [.setNextGas(species: .liquidWater),
                                                            .inflate(id: id, mode: .once, cursor: nil)])
             let afterInflate = gas.totalLiquidVolume
             XCTAssertEqual(afterInflate - afterDeflate, inflate, accuracy: inflate * 0.05,
@@ -334,10 +334,10 @@ extension LiquidCommandTests {
 
     /// 把球调成欠量纯水：先等体积换水，再用真实单次放气扣掉若干口，留出补水空间。
     private func underfilledPureWater(_ world: PhysicsWorld, _ id: BalloonID, _ obstacles: ObstacleSnapshot,
-                                      puffs: Int) {
-        run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
+                                      puffs: Int) throws {
+        try run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
         for _ in 0..<puffs {
-            run(world, obstacles, seconds: 0.5, commands: [.inflate(id: id, mode: .deflateOnce, cursor: nil)])
+            try run(world, obstacles, seconds: 0.5, commands: [.inflate(id: id, mode: .deflateOnce, cursor: nil)])
         }
     }
 
@@ -347,7 +347,7 @@ extension LiquidCommandTests {
     func testFullDeflateCancelsPendingWaterPuff() throws {
         let (world, id, obstacles) = try makeWorld(shape: .round) { $0.singlePuffSmoothingDuration = 2.0 }
         let gas = try XCTUnwrap(world.gasNetwork(of: id))
-        run(world, obstacles, seconds: 3.0, commands: [.setNextGas(species: .liquidWater),
+        try run(world, obstacles, seconds: 3.0, commands: [.setNextGas(species: .liquidWater),
                                                        .inflate(id: id, mode: .once, cursor: nil),
                                                        .inflate(id: id, mode: .toEmpty, cursor: nil)])
         let standardVolume = try targetGeometricVolume(world, id, standard: true)
@@ -359,10 +359,10 @@ extension LiquidCommandTests {
     func testWaterPuffAfterFullDeflateStillWorks() throws {
         let (world, id, obstacles) = try makeWorld(shape: .round)
         let gas = try XCTUnwrap(world.gasNetwork(of: id))
-        run(world, obstacles, seconds: 2.0, commands: [.setGas(id: id, species: .liquidWater),
+        try run(world, obstacles, seconds: 2.0, commands: [.setGas(id: id, species: .liquidWater),
                                                        .inflate(id: id, mode: .toEmpty, cursor: nil)])
         let puff = world.settings.singleInflateVolume
-        run(world, obstacles, seconds: 1.0, commands: [.setNextGas(species: .liquidWater),
+        try run(world, obstacles, seconds: 1.0, commands: [.setNextGas(species: .liquidWater),
                                                        .inflate(id: id, mode: .once, cursor: nil)])
         XCTAssertEqual(gas.totalLiquidVolume, puff, accuracy: puff * 0.05, "清空之后的新充水命令应当照常生效")
     }
@@ -373,7 +373,7 @@ extension LiquidCommandTests {
     func testFullDeflateEmptiesChamberThatReceivesTransferredWater() throws {
         let (world, id, obstacles) = try makeWorld(shape: .donut, gravity: true)
         let gas = try XCTUnwrap(world.gasNetwork(of: id))
-        run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
+        try run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
         // 只留一半的腔有水，另一半清空：排空期间重力会把水搬进后者
         let chambers = gas.chamberIndices
         XCTAssertGreaterThan(chambers.count, 1)
@@ -387,7 +387,7 @@ extension LiquidCommandTests {
         XCTAssertGreaterThan(moved, 0, "应当确实腾空了一部分腔")
         XCTAssertGreaterThan(gas.totalLiquidVolume, 0, "另一部分腔仍应有水")
         let standardVolume = try targetGeometricVolume(world, id, standard: true)
-        run(world, obstacles, seconds: 4.0, commands: [.inflate(id: id, mode: .toEmpty, cursor: nil)])
+        try run(world, obstacles, seconds: 4.0, commands: [.inflate(id: id, mode: .toEmpty, cursor: nil)])
         XCTAssertLessThan(gas.totalLiquidVolume, standardVolume * 1e-3, "排空期间收到转移水的腔也必须归零")
     }
 
@@ -397,10 +397,10 @@ extension LiquidCommandTests {
     func testPureWaterStandardInflateReachesStandardGeometricVolume() throws {
         let (world, id, obstacles) = try makeWorld(shape: .round)
         let gas = try XCTUnwrap(world.gasNetwork(of: id))
-        underfilledPureWater(world, id, obstacles, puffs: 3)
+        try underfilledPureWater(world, id, obstacles, puffs: 3)
         let goal = try targetGeometricVolume(world, id, standard: true)
         XCTAssertLessThan(gas.totalLiquidVolume, goal * 0.95, "应当先处于欠量状态才能测到补水")
-        run(world, obstacles, seconds: 2.5, commands: [.setNextGas(species: .liquidWater),
+        try run(world, obstacles, seconds: 2.5, commands: [.setNextGas(species: .liquidWater),
                                                        .inflate(id: id, mode: .toStandard, cursor: nil)])
         XCTAssertEqual(gas.totalLiquidVolume, goal, accuracy: goal * 0.01,
                        "纯水标准充气应当补到标准几何容量")
@@ -412,9 +412,9 @@ extension LiquidCommandTests {
     func testPureWaterMaxInflateReachesMaxGeometricVolume() throws {
         let (world, id, obstacles) = try makeWorld(shape: .round)
         let gas = try XCTUnwrap(world.gasNetwork(of: id))
-        run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
+        try run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
         let goal = try targetGeometricVolume(world, id, standard: false)
-        run(world, obstacles, seconds: 2.5, commands: [.setNextGas(species: .liquidWater),
+        try run(world, obstacles, seconds: 2.5, commands: [.setNextGas(species: .liquidWater),
                                                        .inflate(id: id, mode: .toMax, cursor: nil)])
         XCTAssertEqual(gas.totalLiquidVolume, goal, accuracy: goal * 0.01,
                        "纯水完全充气应当补到极限几何容量")
@@ -427,7 +427,7 @@ extension LiquidCommandTests {
         let (world, id, obstacles) = try makeWorld(shape: .round)
         let gas = try XCTUnwrap(world.gasNetwork(of: id))
         // 准备阶段直接设置mixture造欠量混合：一部分水、一部分气
-        run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
+        try run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
         let e = env(world)
         for ci in gas.chamberIndices {
             var mix = gas.mixtures[ci]
@@ -437,7 +437,7 @@ extension LiquidCommandTests {
             gas.setMixture(mix, chamber: ci)
         }
         _ = e
-        run(world, obstacles, seconds: 2.5, commands: [.setNextGas(species: .air),
+        try run(world, obstacles, seconds: 2.5, commands: [.setNextGas(species: .air),
                                                        .inflate(id: id, mode: .toStandard, cursor: nil)])
         let goalVolume = try targetGeometricVolume(world, id, standard: true)
         let occupancy = gas.totalMoles / gas.standardMoles + gas.totalLiquidVolume / goalVolume
@@ -450,9 +450,9 @@ extension LiquidCommandTests {
     func testAutoInflateWithWaterStopsAtStandardGeometricVolume() throws {
         let (world, id, obstacles) = try makeWorld(shape: .round)
         let gas = try XCTUnwrap(world.gasNetwork(of: id))
-        underfilledPureWater(world, id, obstacles, puffs: 3)
+        try underfilledPureWater(world, id, obstacles, puffs: 3)
         let goal = try targetGeometricVolume(world, id, standard: true)
-        run(world, obstacles, seconds: 8.0, commands: [.setNextGas(species: .liquidWater),
+        try run(world, obstacles, seconds: 8.0, commands: [.setNextGas(species: .liquidWater),
                                                        .autoInflate(id: id, on: true)])
         XCTAssertEqual(gas.totalLiquidVolume, goal, accuracy: goal * 0.01, "自动充水应当停在标准几何容量")
         XCTAssertEqual(gas.totalMoles, 0, accuracy: 1e-12, "不该混入空气")
@@ -462,10 +462,10 @@ extension LiquidCommandTests {
     func testOverInflationGateWithWaterStopsAtStandardGeometricVolume() throws {
         let (world, id, obstacles) = try makeWorld(shape: .round) { $0.allowOverInflation = false }
         let gas = try XCTUnwrap(world.gasNetwork(of: id))
-        underfilledPureWater(world, id, obstacles, puffs: 3)
+        try underfilledPureWater(world, id, obstacles, puffs: 3)
         let goal = try targetGeometricVolume(world, id, standard: true)
         for _ in 0..<8 {
-            run(world, obstacles, seconds: 0.4, commands: [.setNextGas(species: .liquidWater),
+            try run(world, obstacles, seconds: 0.4, commands: [.setNextGas(species: .liquidWater),
                                                            .inflate(id: id, mode: .once, cursor: nil)])
         }
         XCTAssertLessThanOrEqual(gas.totalLiquidVolume, goal * 1.01, "禁止过充时不该越过标准几何容量")
@@ -478,7 +478,7 @@ extension LiquidCommandTests {
     func testNozzleRemoveDeflateTakesWaterFromOtherChambersWhenNozzleChamberIsDry() throws {
         let (world, id, obstacles) = try makeWorld(shape: .donut)
         let gas = try XCTUnwrap(world.gasNetwork(of: id))
-        run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
+        try run(world, obstacles, seconds: 1.0, commands: [.setGas(id: id, species: .liquidWater)])
         // 准备阶段直接设置mixture：把气嘴腔腾空，水留在其余腔，全球无气
         var mix = gas.mixtures[gas.nozzleChamber]
         mix.liquidVolume = 0
@@ -487,7 +487,7 @@ extension LiquidCommandTests {
         XCTAssertGreaterThan(before, 0, "其余腔仍应有水")
         XCTAssertEqual(gas.totalMoles, 0, accuracy: 1e-15, "应当是纯水")
         let puff = world.settings.singleDeflateVolume
-        run(world, obstacles, seconds: 1.0, commands: [.inflate(id: id, mode: .deflateOnce, cursor: nil)])
+        try run(world, obstacles, seconds: 1.0, commands: [.inflate(id: id, mode: .deflateOnce, cursor: nil)])
         XCTAssertEqual(before - gas.totalLiquidVolume, puff, accuracy: puff * 0.05,
                        "主腔无水时应当按既有语义从其余腔扣水")
     }

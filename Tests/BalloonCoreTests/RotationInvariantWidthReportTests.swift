@@ -18,7 +18,8 @@ final class RotationInvariantWidthReportTests: XCTestCase {
     }
 
     /// 绕质心刚体旋转。位置与子步起点一起转，不注入速度，形变量按定义为零。
-    private func rotate(_ body: SoftBalloon, by radians: Double) {
+    private func rotateFreshFixture(_ body: SoftBalloon, by radians: Double) throws {
+        try body.beginExplicitRebuild(reason: "width_report_static_orientation_setup")
         var c = Vector2.zero
         for i in 0..<body.vertexCount { c = c + body.positions[i] }
         c = c * (1.0 / Double(body.vertexCount))
@@ -27,6 +28,7 @@ final class RotationInvariantWidthReportTests: XCTestCase {
             let d = body.positions[i] - c
             body.setVertex(i, position: c + Vector2(x: d.x * cs - d.y * sn, y: d.x * sn + d.y * cs))
         }
+        try body.sealColdProvenance(reason: "width_report_static_orientation_setup")
     }
 
     private func withFlag(_ on: Bool, _ work: () throws -> Void) rethrows {
@@ -46,10 +48,10 @@ final class RotationInvariantWidthReportTests: XCTestCase {
                 print("|---|---|---|---|---|")
                 for name in RotationInvariantWidthReportTests.shapes {
                     guard let asset = try? loadAsset(name) else { continue }
-                    let (body, _) = MeshInstantiation.makeBalloon(asset: asset)
+                    let (body, _) = try MeshInstantiation.makeBalloon(asset: asset)
                     let r0 = body.deformationRisk(limit: limit)
                     let b0 = body.deformationBrake(limit: limit)
-                    rotate(body, by: .pi / 2)
+                    try rotateFreshFixture(body, by: .pi / 2)
                     let r90 = body.deformationRisk(limit: limit)
                     let b90 = body.deformationBrake(limit: limit)
                     print(String(format: "| %@ | %.3f | %.3f | %.3f | %.3f |", name, r0, r90, b0, b90))
@@ -68,8 +70,8 @@ final class RotationInvariantWidthReportTests: XCTestCase {
                     guard let asset = try? loadAsset(name) else { continue }
                     var line = "\(name)："
                     for deg in stride(from: 0, through: 180, by: 15) {
-                        let (body, _) = MeshInstantiation.makeBalloon(asset: asset)
-                        rotate(body, by: Double(deg) * .pi / 180)
+                        let (body, _) = try MeshInstantiation.makeBalloon(asset: asset)
+                        try rotateFreshFixture(body, by: Double(deg) * .pi / 180)
                         line += String(format: " %d度=%.2f", deg, body.deformationBrake(limit: limit))
                     }
                     print(line)
@@ -93,8 +95,8 @@ final class RotationInvariantWidthReportTests: XCTestCase {
                     guard let asset = try? loadAsset(name) else { continue }
                     var worst5 = 0.0, worst5Deg = 0, worst15 = 0.0, worst15Deg = 0
                     for deg in stride(from: 0, to: 360, by: 5) {
-                        let (body, _) = MeshInstantiation.makeBalloon(asset: asset)
-                        rotate(body, by: Double(deg) * .pi / 180)
+                        let (body, _) = try MeshInstantiation.makeBalloon(asset: asset)
+                        try rotateFreshFixture(body, by: Double(deg) * .pi / 180)
                         let q = body.worstSqueezeFraction()
                         if q > worst5 { worst5 = q; worst5Deg = deg }
                         if deg % 15 == 0 && q > worst15 { worst15 = q; worst15Deg = deg }

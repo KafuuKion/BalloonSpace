@@ -12,7 +12,7 @@ final class AppIconRenderTests: XCTestCase {
         let outDir = NSTemporaryDirectory() + "AppIconRenderTests-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: outDir) }
 
-        RenderPreview.renderIcon(shapeName: "rabbit-cookie", colorPresetName: "蓝色",
+        try RenderPreview.renderIcon(shapeName: "rabbit-cookie", colorPresetName: "蓝色",
                                  material: "crystal", sizePixels: 256, outputDirectory: outDir,
                                  extraSettleFrames: 30)
 
@@ -54,7 +54,7 @@ final class AppIconRenderTests: XCTestCase {
     func testAlphaMaskIsOpaqueGrayscale() throws {
         let outDir = NSTemporaryDirectory() + "AppIconRenderTests-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: outDir) }
-        RenderPreview.renderIcon(shapeName: "rabbit-cookie", colorPresetName: "蓝色",
+        try RenderPreview.renderIcon(shapeName: "rabbit-cookie", colorPresetName: "蓝色",
                                  material: "crystal", sizePixels: 128, outputDirectory: outDir,
                                  extraSettleFrames: 30)
         let maskURL = URL(fileURLWithPath: "\(outDir)/balloon-alpha-mask.png")

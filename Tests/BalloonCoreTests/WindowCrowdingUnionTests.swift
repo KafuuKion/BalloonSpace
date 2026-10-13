@@ -166,7 +166,7 @@ final class WindowCrowdingUnionTests: XCTestCase {
     /// 拥挤判据不该成立，气球不该被赶到退避层。
     /// 改前：`covered`求和被夹到整屏、`free == 0`、`windowLayerCrowding()`返回`.infinity`，
     /// 于是**每一只**气球每一帧都满足拥挤判据，永远待在后层（需求方看到的「窗口对气球不起作用」）。
-    func testOrdinaryOverlappingDesktopDoesNotCrowdEveryBalloonAway() {
+    func testOrdinaryOverlappingDesktopDoesNotCrowdEveryBalloonAway() throws {
         var settings = PhysicsSettings()
         settings.maxBalloonCount = 12
         settings.skinLeakEnabled = false
@@ -177,9 +177,9 @@ final class WindowCrowdingUnionTests: XCTestCase {
                        window(3, rect(x: 200, y: 200, w: 1000, h: 700))]
         let obstacles = ObstacleSnapshot(timestamp: 1, displays: [DisplayRegion(id: 1, frame: board)],
                                          windows: windows)
-        var snap = world.step(realElapsed: dt, obstacles: obstacles,
+        var snap = try world.step(realElapsed: dt, obstacles: obstacles,
                               commands: [.addBalloon(shape: .round, color: .ice, count: 3)])
-        for _ in 0..<300 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+        for _ in 0..<300 { snap = try world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
 
         let crowding = world.windowLayerCrowding()
         let sum = clippedSum(windows.map { $0.frame }, board)
@@ -198,7 +198,7 @@ final class WindowCrowdingUnionTests: XCTestCase {
 
     /// 反向守门：窗口**真的**把屏幕铺满时，拥挤判据还得成立。
     /// 换成并集口径之后最怕的是「再也压不出拥挤」，这一条钉住那一头。
-    func testTrulyFullScreenStillCrowds() {
+    func testTrulyFullScreenStillCrowds() throws {
         var settings = PhysicsSettings()
         settings.maxBalloonCount = 12
         let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 7))
@@ -212,7 +212,7 @@ final class WindowCrowdingUnionTests: XCTestCase {
                                            width: board.width / 2, height: board.height / 2))]
         let obstacles = ObstacleSnapshot(timestamp: 1, displays: [DisplayRegion(id: 1, frame: board)],
                                          windows: windows)
-        _ = world.step(realElapsed: dt, obstacles: obstacles,
+        _ = try world.step(realElapsed: dt, obstacles: obstacles,
                        commands: [.addBalloon(shape: .round, color: .ice, count: 3)])
         XCTAssertEqual(PhysicsWorld.rectUnionArea(windows.map { $0.frame }, clippedTo: board),
                        board.width * board.height, accuracy: 1e-9)

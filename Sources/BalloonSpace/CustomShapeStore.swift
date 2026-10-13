@@ -20,6 +20,14 @@ final class CustomShapeStore {
     @discardableResult
     func save(id: CustomShapeID, expectedRevision: UUID?, displayName: String, originalFilename: String, sourceSVG: Data, options: CustomShapeImportOptions, generatedAsset: Data? = nil, generation: CustomShapeGeneration? = nil, certification: CustomShapeCertification? = nil, now: Date = Date()) throws -> CustomShapeRecord {
         Self.writerLock.lock(); defer { Self.writerLock.unlock() }
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        guard generatedAsset == nil && generation == nil && certification == nil else {
+            throw CustomShapeError.invalidInput("稳定专用存档只接收来源草稿，生成资产需要独立catalog契约")
+        }
+        return try NC7StableCheckpoint.saveDraft(id: id, expectedRevision: expectedRevision,
+            displayName: displayName, originalFilename: originalFilename, sourceSVG: sourceSVG,
+            options: options, now: now)
+        #else
         try options.validate()
         guard !sourceSVG.isEmpty, !displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, now.timeIntervalSinceReferenceDate.isFinite else { throw CustomShapeError.invalidInput("原SVG和形状名称不能为空，保存时间必须有效") }
         guard (generatedAsset == nil) == (generation == nil), generatedAsset != nil || certification == nil else { throw CustomShapeError.invalidInput("生成资产与生成信息必须同时提供，草稿不能携带认证") }
@@ -58,25 +66,42 @@ final class CustomShapeStore {
         }
         try current.write(to: pointer, options: .atomic)
         return record
+        #endif
     }
 
     /// Restarts need no in-memory registry. Missing and corrupt entries remain visible.
     /// Directory enumeration errors propagate instead of being presented as an empty library.
     func inspectAll(policy: CustomShapeCertificationPolicy, now: Date = Date()) throws -> [CustomShapeInspection] {
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        return try inspectDrafts().map { CustomShapeInspection(id: $0.id, record: $0.record,
+            issues: [CustomShapeIssue(code: .uncertified, detail: "稳定草稿尚未取得注册资格")]) }
+        #else
         guard files.fileExists(atPath: root.path) else { return [] }
         return try files.contentsOfDirectory(at: root, includingPropertiesForKeys: nil).compactMap { url -> CustomShapeID? in
             guard let uuid = UUID(uuidString: url.lastPathComponent), url.lastPathComponent == uuid.uuidString.lowercased() else { return nil }
             return CustomShapeID(uuid: uuid)
         }.sorted { $0.rawValue < $1.rawValue }.map { inspect(id: $0, policy: policy, now: now) }
+        #endif
     }
 
     func inspect(id: CustomShapeID, policy: CustomShapeCertificationPolicy, now: Date = Date()) -> CustomShapeInspection {
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        do { let p = try NC7StableCheckpoint.readDraft(id)
+            return CustomShapeInspection(id: id, record: p?.record,
+                issues: [CustomShapeIssue(code: .uncertified, detail: "稳定草稿尚未取得注册资格")])
+        } catch { return CustomShapeInspection(id: id, record: nil,
+            issues: [CustomShapeIssue(code: .unreadableRecord, detail: String(describing: error))]) }
+        #else
         Self.writerLock.lock(); defer { Self.writerLock.unlock() }
         return inspectUnlocked(id: id, policy: policy, now: now)
+        #endif
     }
 
     /// Future catalog callers must obtain verified bytes, not build paths from a display name.
     func loadEligible(id: CustomShapeID, policy: CustomShapeCertificationPolicy, now: Date = Date()) throws -> CustomShapeVerifiedFiles {
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        throw CustomShapeError.invalidInput("稳定来源草稿不能作为注册资产")
+        #else
         Self.writerLock.lock(); defer { Self.writerLock.unlock() }
         let inspection = inspectUnlocked(id: id, policy: policy, now: now)
         guard inspection.isEligibleForRegistration, let record = inspection.record else { throw CustomShapeError.unavailable(inspection.issues) }
@@ -85,11 +110,15 @@ final class CustomShapeStore {
         let asset = try Data(contentsOf: destination.appendingPathComponent("generated.balloonmesh"))
         guard CustomShapeDigest.sha256(source) == record.sourceSHA256, CustomShapeDigest.sha256(asset) == record.assetSHA256 else { throw CustomShapeError.integrity("校验后文件发生变化，未提供资产") }
         return CustomShapeVerifiedFiles(record: record, sourceSVG: source, generatedAsset: asset)
+        #endif
     }
 
     /// Draft inventory deliberately has no certification policy and cannot establish registration eligibility.
     /// Missing roots are an empty library; directory enumeration errors still propagate.
     func inspectDrafts() throws -> [CustomShapeDraftInspection] {
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        return try NC7StableCheckpoint.inspectDrafts()
+        #else
         Self.writerLock.lock(); defer { Self.writerLock.unlock() }
         guard files.fileExists(atPath: root.path) else { return [] }
         let ids = try files.contentsOfDirectory(at: root, includingPropertiesForKeys: nil).compactMap { url -> CustomShapeID? in
@@ -97,11 +126,19 @@ final class CustomShapeStore {
             return CustomShapeID(uuid: uuid)
         }.sorted { $0.rawValue < $1.rawValue }
         return ids.map { inspectDraftUnlocked(id: $0) }
+        #endif
     }
 
     /// Load source bytes for editing, independent of certification and generated-asset availability.
     /// The shared lock covers revision selection, all integrity checks and the returned byte snapshot.
     func loadDraft(id: CustomShapeID, expectedRevision: UUID? = nil) throws -> CustomShapeDraftFiles {
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        guard let p = try NC7StableCheckpoint.readDraft(id) else {
+            throw CustomShapeError.integrity("稳定草稿不存在")
+        }
+        if let expectedRevision, expectedRevision != p.record.revision { throw CustomShapeError.conflict }
+        return CustomShapeDraftFiles(record: p.record, sourceSVG: p.sourceSVG)
+        #else
         Self.writerLock.lock(); defer { Self.writerLock.unlock() }
         let state = inspectSourceUnlocked(id: id)
         guard let record = state.record else { throw CustomShapeError.unavailable(state.recordIssues + state.sourceIssues) }
@@ -114,6 +151,7 @@ final class CustomShapeStore {
             throw CustomShapeError.integrity("校验后原SVG来源发生变化，未提供草稿")
         }
         return CustomShapeDraftFiles(record: record, sourceSVG: source)
+        #endif
     }
 
     private struct SourceState {

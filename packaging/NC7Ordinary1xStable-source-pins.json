@@ -1,0 +1,2562 @@
+{
+  "activation_authority": false,
+  "excluded_generated_outputs": [
+    "Sources/BalloonSpace/NC7StableBuildIdentity.swift",
+    "packaging/NC7Ordinary1xStable-source-pins.json",
+    "Sources/BalloonCore/SelectedHoleRenderBuildIdentity.swift"
+  ],
+  "generated_core_identity": {
+    "bytes": 247,
+    "sha256": "3c5dbc294d998a520175c8e5ca5e5fd8733f2eb7b99dfc81e97b726562d48835"
+  },
+  "generated_identity": {
+    "bytes": 91537,
+    "sha256": "efaca0a6ec0d6497d8fe4177c33fbce3e66c3ac88781432943a75fe6280789a2"
+  },
+  "mechanical_acceptance": false,
+  "profiles": {
+    "material-routing-off": {
+      "commonCompilerOptions": [
+        "-O",
+        "-whole-module-optimization",
+        "-assert-config",
+        "Debug",
+        "-enable-testing",
+        "-swift-version",
+        "5",
+        "-g"
+      ],
+      "compiler": {
+        "binary": {
+          "bytes": 171036592,
+          "sha256": "2ed38571e92c0283091838c1649e27650ad9c99950288e883c7b2dc6c4ce89fb"
+        },
+        "jobs": 1,
+        "path": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc",
+        "version": "Apple Swift version 6.3.3 (swiftlang-6.3.3.1.3 clang-2100.1.1.101)\nTarget: arm64-apple-macosx26.0"
+      },
+      "fixtureOnly": false,
+      "fluidAccepted": false,
+      "materialCompiled": true,
+      "moduleCompilation": {
+        "AppMain": "typecheck-only/excluded-from-test-library",
+        "World2LinkFramework": "Accelerate",
+        "assertions": "Debug",
+        "dependencyGraph": {
+          "BalloonCore": [],
+          "BalloonMeshKit": [
+            "BalloonCore"
+          ],
+          "BalloonSpace": [
+            "BalloonCore",
+            "BalloonMeshKit",
+            "BalloonWorld2"
+          ],
+          "BalloonWorld2": [
+            "BalloonCore"
+          ]
+        },
+        "mode": "parse-as-library",
+        "optimization": "whole-module-O",
+        "testability": true
+      },
+      "moduleDefines": {
+        "BalloonCore": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG",
+          "BALLOON_NC7_ORDINARY_FAMILY_EXTENSION",
+          "BALLOON_NC7_ORDINARY_APP_CANDIDATE",
+          "BALLOON_NC7_LEGACY_GEOMETRY_BACKPORT",
+          "BALLOONSPACE_LEGACY_RELEASE",
+          "BALLOONSPACE_NC7_ORDINARY1X_DAILY",
+          "BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT"
+        ],
+        "BalloonMeshKit": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG"
+        ],
+        "BalloonSpace": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG",
+          "BALLOON_NC7_ORDINARY_FAMILY_EXTENSION",
+          "BALLOON_NC7_ORDINARY_APP_CANDIDATE",
+          "BALLOON_NC7_LEGACY_GEOMETRY_BACKPORT",
+          "BALLOONSPACE_LEGACY_RELEASE",
+          "BALLOONSPACE_NC7_ORDINARY1X_DAILY",
+          "BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT"
+        ],
+        "BalloonWorld2": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG",
+          "BALLOON_PRODUCT_LOCAL_FILL"
+        ]
+      },
+      "profileId": "material-routing-off",
+      "schema": "selected-dry-native-compiled-profile/1",
+      "scratchExclusionReason": "Non-semantic paths; module source/defines/SDK/compiler/dependency graph are explicit. Full actual commands remain external evidence.",
+      "scratchPathOptionsExcluded": [
+        "module-cache-path",
+        "scratch module import path",
+        "output object/module paths"
+      ],
+      "sdk": {
+        "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk",
+        "settings": {
+          "bytes": 7774,
+          "sha256": "f8d005f09381389167f9e0aeaa169bc9e7dff162ef22ca2fd8e98df7ff1acafe"
+        },
+        "version": "26.5"
+      },
+      "selectedRouting": false,
+      "swiftLanguageVersion": "5",
+      "target": "arm64-apple-macosx14.0",
+      "xcodeVersion": "Xcode 26.6\nBuild version 17F113"
+    },
+    "ordinary-default-off": {
+      "commonCompilerOptions": [
+        "-O",
+        "-whole-module-optimization",
+        "-assert-config",
+        "Debug",
+        "-enable-testing",
+        "-swift-version",
+        "5",
+        "-g"
+      ],
+      "compiler": {
+        "binary": {
+          "bytes": 171036592,
+          "sha256": "2ed38571e92c0283091838c1649e27650ad9c99950288e883c7b2dc6c4ce89fb"
+        },
+        "jobs": 1,
+        "path": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc",
+        "version": "Apple Swift version 6.3.3 (swiftlang-6.3.3.1.3 clang-2100.1.1.101)\nTarget: arm64-apple-macosx26.0"
+      },
+      "fixtureOnly": false,
+      "fluidAccepted": false,
+      "materialCompiled": false,
+      "moduleCompilation": {
+        "AppMain": "typecheck-only/excluded-from-test-library",
+        "World2LinkFramework": "Accelerate",
+        "assertions": "Debug",
+        "dependencyGraph": {
+          "BalloonCore": [],
+          "BalloonMeshKit": [
+            "BalloonCore"
+          ],
+          "BalloonSpace": [
+            "BalloonCore",
+            "BalloonMeshKit",
+            "BalloonWorld2"
+          ],
+          "BalloonWorld2": [
+            "BalloonCore"
+          ]
+        },
+        "mode": "parse-as-library",
+        "optimization": "whole-module-O",
+        "testability": true
+      },
+      "moduleDefines": {
+        "BalloonCore": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG",
+          "BALLOON_NC7_ORDINARY_FAMILY_EXTENSION",
+          "BALLOON_NC7_ORDINARY_APP_CANDIDATE",
+          "BALLOON_NC7_LEGACY_GEOMETRY_BACKPORT",
+          "BALLOONSPACE_LEGACY_RELEASE",
+          "BALLOONSPACE_NC7_ORDINARY1X_DAILY"
+        ],
+        "BalloonMeshKit": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG"
+        ],
+        "BalloonSpace": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG",
+          "BALLOON_NC7_ORDINARY_FAMILY_EXTENSION",
+          "BALLOON_NC7_ORDINARY_APP_CANDIDATE",
+          "BALLOON_NC7_LEGACY_GEOMETRY_BACKPORT",
+          "BALLOONSPACE_LEGACY_RELEASE",
+          "BALLOONSPACE_NC7_ORDINARY1X_DAILY"
+        ],
+        "BalloonWorld2": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG",
+          "BALLOON_PRODUCT_LOCAL_FILL"
+        ]
+      },
+      "profileId": "ordinary-default-off",
+      "schema": "selected-dry-native-compiled-profile/1",
+      "scratchExclusionReason": "Non-semantic paths; module source/defines/SDK/compiler/dependency graph are explicit. Full actual commands remain external evidence.",
+      "scratchPathOptionsExcluded": [
+        "module-cache-path",
+        "scratch module import path",
+        "output object/module paths"
+      ],
+      "sdk": {
+        "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk",
+        "settings": {
+          "bytes": 7774,
+          "sha256": "f8d005f09381389167f9e0aeaa169bc9e7dff162ef22ca2fd8e98df7ff1acafe"
+        },
+        "version": "26.5"
+      },
+      "selectedRouting": false,
+      "swiftLanguageVersion": "5",
+      "target": "arm64-apple-macosx14.0",
+      "xcodeVersion": "Xcode 26.6\nBuild version 17F113"
+    },
+    "selected-hole-final-consumer": {
+      "AppLaunchAllowed": false,
+      "commonCompilerOptions": [
+        "-O",
+        "-whole-module-optimization",
+        "-assert-config",
+        "Debug",
+        "-enable-testing",
+        "-swift-version",
+        "5",
+        "-g"
+      ],
+      "compiler": {
+        "binary": {
+          "bytes": 171036592,
+          "sha256": "2ed38571e92c0283091838c1649e27650ad9c99950288e883c7b2dc6c4ce89fb"
+        },
+        "jobs": 1,
+        "path": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc",
+        "version": "Apple Swift version 6.3.3 (swiftlang-6.3.3.1.3 clang-2100.1.1.101)\nTarget: arm64-apple-macosx26.0"
+      },
+      "fixtureOnly": false,
+      "fluidAccepted": false,
+      "materialCompiled": true,
+      "moduleCompilation": {
+        "AppMain": "typecheck-only/excluded-from-test-library",
+        "World2LinkFramework": "Accelerate",
+        "assertions": "Debug",
+        "dependencyGraph": {
+          "BalloonCore": [],
+          "BalloonMeshKit": [
+            "BalloonCore"
+          ],
+          "BalloonSpace": [
+            "BalloonCore",
+            "BalloonMeshKit",
+            "BalloonWorld2"
+          ],
+          "BalloonWorld2": [
+            "BalloonCore"
+          ]
+        },
+        "mode": "parse-as-library",
+        "optimization": "whole-module-O",
+        "testability": true
+      },
+      "moduleDefines": {
+        "BalloonCore": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG",
+          "BALLOON_NC7_ORDINARY_FAMILY_EXTENSION",
+          "BALLOON_NC7_ORDINARY_APP_CANDIDATE",
+          "BALLOON_NC7_LEGACY_GEOMETRY_BACKPORT",
+          "BALLOONSPACE_LEGACY_RELEASE",
+          "BALLOONSPACE_NC7_ORDINARY1X_DAILY",
+          "BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT",
+          "BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT",
+          "BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT",
+          "BALLOON_SELECTED_HOLE_UNPUBLISHED_DYNAMICS_PROBE",
+          "BALLOON_SELECTED_HOLE_MAPPED_MESH_V3_DIAGNOSTIC",
+          "BALLOON_SELECTED_HOLE_RENDER_TRANSPORT_TESTS",
+          "BALLOON_SELECTED_HOLE_FINAL_CONSUMER_EXPERIMENT",
+          "BALLOON_SELECTED_HOLE_FINAL_CONSUMER_TESTS"
+        ],
+        "BalloonMeshKit": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG"
+        ],
+        "BalloonSpace": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG",
+          "BALLOON_NC7_ORDINARY_FAMILY_EXTENSION",
+          "BALLOON_NC7_ORDINARY_APP_CANDIDATE",
+          "BALLOON_NC7_LEGACY_GEOMETRY_BACKPORT",
+          "BALLOONSPACE_LEGACY_RELEASE",
+          "BALLOONSPACE_NC7_ORDINARY1X_DAILY",
+          "BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT",
+          "BALLOONSPACE_SELECTED_DRY_APP_COLD_RESTORE",
+          "BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT",
+          "BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT",
+          "BALLOON_SELECTED_HOLE_UNPUBLISHED_DYNAMICS_PROBE",
+          "BALLOON_SELECTED_HOLE_MAPPED_MESH_V3_DIAGNOSTIC",
+          "BALLOON_SELECTED_HOLE_RENDER_TRANSPORT_TESTS",
+          "BALLOON_SELECTED_HOLE_FINAL_CONSUMER_EXPERIMENT",
+          "BALLOON_SELECTED_HOLE_FINAL_CONSUMER_TESTS"
+        ],
+        "BalloonWorld2": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG",
+          "BALLOON_PRODUCT_LOCAL_FILL"
+        ]
+      },
+      "profileId": "selected-hole-final-consumer",
+      "schema": "selected-dry-native-compiled-profile/1",
+      "scope": "bounded actual App offscreen consumer tests; no live birth activation, launch or stores",
+      "scratchExclusionReason": "Non-semantic paths; module source/defines/SDK/compiler/dependency graph are explicit. Full actual commands remain external evidence.",
+      "scratchPathOptionsExcluded": [
+        "module-cache-path",
+        "scratch module import path",
+        "output object/module paths"
+      ],
+      "sdk": {
+        "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk",
+        "settings": {
+          "bytes": 7774,
+          "sha256": "f8d005f09381389167f9e0aeaa169bc9e7dff162ef22ca2fd8e98df7ff1acafe"
+        },
+        "version": "26.5"
+      },
+      "selectedRouting": true,
+      "swiftLanguageVersion": "5",
+      "target": "arm64-apple-macosx14.0",
+      "xcodeVersion": "Xcode 26.6\nBuild version 17F113"
+    },
+    "selected-hole-world-cycle-fixture": {
+      "AppLaunchAllowed": false,
+      "commonCompilerOptions": [
+        "-O",
+        "-whole-module-optimization",
+        "-assert-config",
+        "Debug",
+        "-enable-testing",
+        "-swift-version",
+        "5",
+        "-g"
+      ],
+      "compiler": {
+        "binary": {
+          "bytes": 171036592,
+          "sha256": "2ed38571e92c0283091838c1649e27650ad9c99950288e883c7b2dc6c4ce89fb"
+        },
+        "jobs": 1,
+        "path": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc",
+        "version": "Apple Swift version 6.3.3 (swiftlang-6.3.3.1.3 clang-2100.1.1.101)\nTarget: arm64-apple-macosx26.0"
+      },
+      "fixtureOnly": true,
+      "fluidAccepted": false,
+      "materialCompiled": true,
+      "moduleCompilation": {
+        "AppMain": "typecheck-only/excluded-from-test-library",
+        "World2LinkFramework": "Accelerate",
+        "assertions": "Debug",
+        "dependencyGraph": {
+          "BalloonCore": [],
+          "BalloonMeshKit": [
+            "BalloonCore"
+          ],
+          "BalloonSpace": [
+            "BalloonCore",
+            "BalloonMeshKit",
+            "BalloonWorld2"
+          ],
+          "BalloonWorld2": [
+            "BalloonCore"
+          ]
+        },
+        "mode": "parse-as-library",
+        "optimization": "whole-module-O",
+        "testability": true
+      },
+      "moduleDefines": {
+        "BalloonCore": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG",
+          "BALLOON_NC7_ORDINARY_FAMILY_EXTENSION",
+          "BALLOON_NC7_ORDINARY_APP_CANDIDATE",
+          "BALLOON_NC7_LEGACY_GEOMETRY_BACKPORT",
+          "BALLOONSPACE_LEGACY_RELEASE",
+          "BALLOONSPACE_NC7_ORDINARY1X_DAILY",
+          "BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT",
+          "BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT",
+          "BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT",
+          "BALLOON_SELECTED_HOLE_UNPUBLISHED_DYNAMICS_PROBE",
+          "BALLOON_SELECTED_HOLE_MAPPED_MESH_V3_DIAGNOSTIC",
+          "BALLOON_SELECTED_HOLE_RENDER_TRANSPORT_TESTS",
+          "BALLOON_SELECTED_HOLE_FINAL_CONSUMER_EXPERIMENT",
+          "BALLOON_SELECTED_HOLE_FINAL_CONSUMER_TESTS",
+          "BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE",
+          "BALLOON_DONUT_RUNTIME_CANDIDATE",
+          "BALLOON_SELECTED_HOLE_SIGNED_PREDICTOR",
+          "SELECTED_OWNER_REFINER_75M_EXPERIMENT",
+          "BALLOON_SELECTED_HOLE_GENERATED_SLOT_PROJECTION_EXPERIMENT"
+        ],
+        "BalloonMeshKit": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG"
+        ],
+        "BalloonSpace": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG",
+          "BALLOON_NC7_ORDINARY_FAMILY_EXTENSION",
+          "BALLOON_NC7_ORDINARY_APP_CANDIDATE",
+          "BALLOON_NC7_LEGACY_GEOMETRY_BACKPORT",
+          "BALLOONSPACE_LEGACY_RELEASE",
+          "BALLOONSPACE_NC7_ORDINARY1X_DAILY",
+          "BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT",
+          "BALLOONSPACE_SELECTED_DRY_APP_COLD_RESTORE",
+          "BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT",
+          "BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT",
+          "BALLOON_SELECTED_HOLE_UNPUBLISHED_DYNAMICS_PROBE",
+          "BALLOON_SELECTED_HOLE_MAPPED_MESH_V3_DIAGNOSTIC",
+          "BALLOON_SELECTED_HOLE_RENDER_TRANSPORT_TESTS",
+          "BALLOON_SELECTED_HOLE_FINAL_CONSUMER_EXPERIMENT",
+          "BALLOON_SELECTED_HOLE_FINAL_CONSUMER_TESTS",
+          "BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE",
+          "BALLOON_DONUT_RUNTIME_CANDIDATE",
+          "BALLOON_SELECTED_HOLE_GENERATED_SLOT_PROJECTION_EXPERIMENT"
+        ],
+        "BalloonWorld2": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG",
+          "BALLOON_PRODUCT_LOCAL_FILL"
+        ]
+      },
+      "profileDeclarationStatus": "SOURCE_SUCCESSOR_DECLARED_NOT_BUILT",
+      "profileId": "selected-hole-world-cycle-fixture",
+      "schema": "selected-dry-native-compiled-profile/1",
+      "scope": "Combined World91 signed predictor/projection + authenticated Notes gain; bounded fixture only; no production routing, launch or stores",
+      "scratchExclusionReason": "Non-semantic paths; module source/defines/SDK/compiler/dependency graph are explicit. Full actual commands remain external evidence.",
+      "scratchPathOptionsExcluded": [
+        "module-cache-path",
+        "scratch module import path",
+        "output object/module paths"
+      ],
+      "sdk": {
+        "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk",
+        "settings": {
+          "bytes": 7774,
+          "sha256": "f8d005f09381389167f9e0aeaa169bc9e7dff162ef22ca2fd8e98df7ff1acafe"
+        },
+        "version": "26.5"
+      },
+      "selectedRouting": true,
+      "swiftLanguageVersion": "5",
+      "target": "arm64-apple-macosx14.0",
+      "xcodeVersion": "Xcode 26.6\nBuild version 17F113"
+    },
+    "selected-hole-world-cycle-projection-off": {
+      "AppLaunchAllowed": false,
+      "commonCompilerOptions": [
+        "-O",
+        "-whole-module-optimization",
+        "-assert-config",
+        "Debug",
+        "-enable-testing",
+        "-swift-version",
+        "5",
+        "-g"
+      ],
+      "compiler": {
+        "binary": {
+          "bytes": 171036592,
+          "sha256": "2ed38571e92c0283091838c1649e27650ad9c99950288e883c7b2dc6c4ce89fb"
+        },
+        "jobs": 1,
+        "path": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc",
+        "version": "Apple Swift version 6.3.3 (swiftlang-6.3.3.1.3 clang-2100.1.1.101)\nTarget: arm64-apple-macosx26.0"
+      },
+      "fixtureOnly": true,
+      "fluidAccepted": false,
+      "materialCompiled": true,
+      "moduleCompilation": {
+        "AppMain": "typecheck-only/excluded-from-test-library",
+        "World2LinkFramework": "Accelerate",
+        "assertions": "Debug",
+        "dependencyGraph": {
+          "BalloonCore": [],
+          "BalloonMeshKit": [
+            "BalloonCore"
+          ],
+          "BalloonSpace": [
+            "BalloonCore",
+            "BalloonMeshKit",
+            "BalloonWorld2"
+          ],
+          "BalloonWorld2": [
+            "BalloonCore"
+          ]
+        },
+        "mode": "parse-as-library",
+        "optimization": "whole-module-O",
+        "testability": true
+      },
+      "moduleDefines": {
+        "BalloonCore": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG",
+          "BALLOON_NC7_ORDINARY_FAMILY_EXTENSION",
+          "BALLOON_NC7_ORDINARY_APP_CANDIDATE",
+          "BALLOON_NC7_LEGACY_GEOMETRY_BACKPORT",
+          "BALLOONSPACE_LEGACY_RELEASE",
+          "BALLOONSPACE_NC7_ORDINARY1X_DAILY",
+          "BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT",
+          "BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT",
+          "BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT",
+          "BALLOON_SELECTED_HOLE_UNPUBLISHED_DYNAMICS_PROBE",
+          "BALLOON_SELECTED_HOLE_MAPPED_MESH_V3_DIAGNOSTIC",
+          "BALLOON_SELECTED_HOLE_RENDER_TRANSPORT_TESTS",
+          "BALLOON_SELECTED_HOLE_FINAL_CONSUMER_EXPERIMENT",
+          "BALLOON_SELECTED_HOLE_FINAL_CONSUMER_TESTS",
+          "BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE",
+          "BALLOON_DONUT_RUNTIME_CANDIDATE",
+          "BALLOON_SELECTED_HOLE_SIGNED_PREDICTOR",
+          "SELECTED_OWNER_REFINER_75M_EXPERIMENT"
+        ],
+        "BalloonMeshKit": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG"
+        ],
+        "BalloonSpace": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG",
+          "BALLOON_NC7_ORDINARY_FAMILY_EXTENSION",
+          "BALLOON_NC7_ORDINARY_APP_CANDIDATE",
+          "BALLOON_NC7_LEGACY_GEOMETRY_BACKPORT",
+          "BALLOONSPACE_LEGACY_RELEASE",
+          "BALLOONSPACE_NC7_ORDINARY1X_DAILY",
+          "BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT",
+          "BALLOONSPACE_SELECTED_DRY_APP_COLD_RESTORE",
+          "BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT",
+          "BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT",
+          "BALLOON_SELECTED_HOLE_UNPUBLISHED_DYNAMICS_PROBE",
+          "BALLOON_SELECTED_HOLE_MAPPED_MESH_V3_DIAGNOSTIC",
+          "BALLOON_SELECTED_HOLE_RENDER_TRANSPORT_TESTS",
+          "BALLOON_SELECTED_HOLE_FINAL_CONSUMER_EXPERIMENT",
+          "BALLOON_SELECTED_HOLE_FINAL_CONSUMER_TESTS",
+          "BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE",
+          "BALLOON_DONUT_RUNTIME_CANDIDATE"
+        ],
+        "BalloonWorld2": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG",
+          "BALLOON_PRODUCT_LOCAL_FILL"
+        ]
+      },
+      "profileDeclarationStatus": "SOURCE_SUCCESSOR_DECLARED_NOT_BUILT",
+      "profileId": "selected-hole-world-cycle-projection-off",
+      "schema": "selected-dry-native-compiled-profile/1",
+      "scope": "Combined World91 projection-off selected-World control; preserves schema3 and refuses schema4; not ordinary-default-off",
+      "scratchExclusionReason": "Non-semantic paths; module source/defines/SDK/compiler/dependency graph are explicit. Full actual commands remain external evidence.",
+      "scratchPathOptionsExcluded": [
+        "module-cache-path",
+        "scratch module import path",
+        "output object/module paths"
+      ],
+      "sdk": {
+        "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk",
+        "settings": {
+          "bytes": 7774,
+          "sha256": "f8d005f09381389167f9e0aeaa169bc9e7dff162ef22ca2fd8e98df7ff1acafe"
+        },
+        "version": "26.5"
+      },
+      "selectedRouting": true,
+      "swiftLanguageVersion": "5",
+      "target": "arm64-apple-macosx14.0",
+      "xcodeVersion": "Xcode 26.6\nBuild version 17F113"
+    },
+    "selected-isolated": {
+      "commonCompilerOptions": [
+        "-O",
+        "-whole-module-optimization",
+        "-assert-config",
+        "Debug",
+        "-enable-testing",
+        "-swift-version",
+        "5",
+        "-g"
+      ],
+      "compiler": {
+        "binary": {
+          "bytes": 171036592,
+          "sha256": "2ed38571e92c0283091838c1649e27650ad9c99950288e883c7b2dc6c4ce89fb"
+        },
+        "jobs": 1,
+        "path": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc",
+        "version": "Apple Swift version 6.3.3 (swiftlang-6.3.3.1.3 clang-2100.1.1.101)\nTarget: arm64-apple-macosx26.0"
+      },
+      "fixtureOnly": false,
+      "fluidAccepted": false,
+      "materialCompiled": true,
+      "moduleCompilation": {
+        "AppMain": "typecheck-only/excluded-from-test-library",
+        "World2LinkFramework": "Accelerate",
+        "assertions": "Debug",
+        "dependencyGraph": {
+          "BalloonCore": [],
+          "BalloonMeshKit": [
+            "BalloonCore"
+          ],
+          "BalloonSpace": [
+            "BalloonCore",
+            "BalloonMeshKit",
+            "BalloonWorld2"
+          ],
+          "BalloonWorld2": [
+            "BalloonCore"
+          ]
+        },
+        "mode": "parse-as-library",
+        "optimization": "whole-module-O",
+        "testability": true
+      },
+      "moduleDefines": {
+        "BalloonCore": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG",
+          "BALLOON_NC7_ORDINARY_FAMILY_EXTENSION",
+          "BALLOON_NC7_ORDINARY_APP_CANDIDATE",
+          "BALLOON_NC7_LEGACY_GEOMETRY_BACKPORT",
+          "BALLOONSPACE_LEGACY_RELEASE",
+          "BALLOONSPACE_NC7_ORDINARY1X_DAILY",
+          "BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT"
+        ],
+        "BalloonMeshKit": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG"
+        ],
+        "BalloonSpace": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG",
+          "BALLOON_NC7_ORDINARY_FAMILY_EXTENSION",
+          "BALLOON_NC7_ORDINARY_APP_CANDIDATE",
+          "BALLOON_NC7_LEGACY_GEOMETRY_BACKPORT",
+          "BALLOONSPACE_LEGACY_RELEASE",
+          "BALLOONSPACE_NC7_ORDINARY1X_DAILY",
+          "BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT",
+          "BALLOONSPACE_SELECTED_DRY_APP_COLD_RESTORE"
+        ],
+        "BalloonWorld2": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG",
+          "BALLOON_PRODUCT_LOCAL_FILL"
+        ]
+      },
+      "profileId": "selected-isolated",
+      "schema": "selected-dry-native-compiled-profile/1",
+      "scratchExclusionReason": "Non-semantic paths; module source/defines/SDK/compiler/dependency graph are explicit. Full actual commands remain external evidence.",
+      "scratchPathOptionsExcluded": [
+        "module-cache-path",
+        "scratch module import path",
+        "output object/module paths"
+      ],
+      "sdk": {
+        "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk",
+        "settings": {
+          "bytes": 7774,
+          "sha256": "f8d005f09381389167f9e0aeaa169bc9e7dff162ef22ca2fd8e98df7ff1acafe"
+        },
+        "version": "26.5"
+      },
+      "selectedRouting": true,
+      "swiftLanguageVersion": "5",
+      "target": "arm64-apple-macosx14.0",
+      "xcodeVersion": "Xcode 26.6\nBuild version 17F113"
+    },
+    "selected-lifecycle-fixture": {
+      "commonCompilerOptions": [
+        "-O",
+        "-whole-module-optimization",
+        "-assert-config",
+        "Debug",
+        "-enable-testing",
+        "-swift-version",
+        "5",
+        "-g"
+      ],
+      "compiler": {
+        "binary": {
+          "bytes": 171036592,
+          "sha256": "2ed38571e92c0283091838c1649e27650ad9c99950288e883c7b2dc6c4ce89fb"
+        },
+        "jobs": 1,
+        "path": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc",
+        "version": "Apple Swift version 6.3.3 (swiftlang-6.3.3.1.3 clang-2100.1.1.101)\nTarget: arm64-apple-macosx26.0"
+      },
+      "fixtureOnly": true,
+      "fluidAccepted": false,
+      "materialCompiled": true,
+      "moduleCompilation": {
+        "AppMain": "typecheck-only/excluded-from-test-library",
+        "World2LinkFramework": "Accelerate",
+        "assertions": "Debug",
+        "dependencyGraph": {
+          "BalloonCore": [],
+          "BalloonMeshKit": [
+            "BalloonCore"
+          ],
+          "BalloonSpace": [
+            "BalloonCore",
+            "BalloonMeshKit",
+            "BalloonWorld2"
+          ],
+          "BalloonWorld2": [
+            "BalloonCore"
+          ]
+        },
+        "mode": "parse-as-library",
+        "optimization": "whole-module-O",
+        "testability": true
+      },
+      "moduleDefines": {
+        "BalloonCore": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG",
+          "BALLOON_NC7_ORDINARY_FAMILY_EXTENSION",
+          "BALLOON_NC7_ORDINARY_APP_CANDIDATE",
+          "BALLOON_NC7_LEGACY_GEOMETRY_BACKPORT",
+          "BALLOONSPACE_LEGACY_RELEASE",
+          "BALLOONSPACE_NC7_ORDINARY1X_DAILY",
+          "BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT"
+        ],
+        "BalloonMeshKit": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG"
+        ],
+        "BalloonSpace": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG",
+          "BALLOON_NC7_ORDINARY_FAMILY_EXTENSION",
+          "BALLOON_NC7_ORDINARY_APP_CANDIDATE",
+          "BALLOON_NC7_LEGACY_GEOMETRY_BACKPORT",
+          "BALLOONSPACE_LEGACY_RELEASE",
+          "BALLOONSPACE_NC7_ORDINARY1X_DAILY",
+          "BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT",
+          "BALLOONSPACE_SELECTED_DRY_APP_COLD_RESTORE",
+          "BALLOONSPACE_SELECTED_DRY_LIFECYCLE_FIXTURE"
+        ],
+        "BalloonWorld2": [
+          "SWIFT_PACKAGE",
+          "Xcode",
+          "SWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+          "DEBUG",
+          "BALLOON_PRODUCT_LOCAL_FILL"
+        ]
+      },
+      "profileId": "selected-lifecycle-fixture",
+      "schema": "selected-dry-native-compiled-profile/1",
+      "scratchExclusionReason": "Non-semantic paths; module source/defines/SDK/compiler/dependency graph are explicit. Full actual commands remain external evidence.",
+      "scratchPathOptionsExcluded": [
+        "module-cache-path",
+        "scratch module import path",
+        "output object/module paths"
+      ],
+      "sdk": {
+        "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk",
+        "settings": {
+          "bytes": 7774,
+          "sha256": "f8d005f09381389167f9e0aeaa169bc9e7dff162ef22ca2fd8e98df7ff1acafe"
+        },
+        "version": "26.5"
+      },
+      "selectedRouting": true,
+      "swiftLanguageVersion": "5",
+      "target": "arm64-apple-macosx14.0",
+      "xcodeVersion": "Xcode 26.6\nBuild version 17F113"
+    }
+  },
+  "schema": "selected-dry-native-source-and-profile/1",
+  "source_identity_sha256": "cf9d713d280f4b1137e7f70006eb860ddff782786c4d91c9eb4f26316c475e90",
+  "source_pins": {
+    "Package.swift": {
+      "bytes": 3021,
+      "sha256": "395a52e4ad044dca7e74276deda918d888fdd76f414dc14d66af8df83b40418d"
+    },
+    "Resources/NC7/accepted-index.json": {
+      "bytes": 5160,
+      "sha256": "c96fc1fce732ae7d8cde02256232c4157eaec45c67fea52081525acdb70eb4fa"
+    },
+    "Resources/NC7/assets/bunny.nc7geometry.json": {
+      "bytes": 1802064,
+      "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec"
+    },
+    "Resources/NC7/assets/heart.nc7geometry.json": {
+      "bytes": 705268,
+      "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e"
+    },
+    "Resources/NC7/assets/notes.nc7geometry.json": {
+      "bytes": 3907776,
+      "sha256": "80b96e5769140498ad4ce3c563b0dec02d40dce90dcfc8f8c991f086fb97d497"
+    },
+    "Resources/NC7/assets/rabbit-cookie.nc7geometry.json": {
+      "bytes": 2027243,
+      "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447"
+    },
+    "Resources/NC7/assets/round.nc7geometry.json": {
+      "bytes": 217133,
+      "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81"
+    },
+    "Resources/meshes/donut.balloonmesh": {
+      "bytes": 1324198,
+      "sha256": "a018c2b793182ed4f4d4e075c449ed285e71f4e299a2724f16732d45e0530c01"
+    },
+    "Resources/meshes/treble.balloonmesh": {
+      "bytes": 936829,
+      "sha256": "7fed84648337c3bcfba1d922172eec6490905d71b70cd936d68f0c3f238f338b"
+    },
+    "Sources/BalloonCore/AcceptedGeometryDisplay.swift": {
+      "bytes": 13317,
+      "sha256": "cd1fbd742013bb3b796f264e1224745d8add4a0bc515ad987206f1fa0ea0cd35"
+    },
+    "Sources/BalloonCore/ApprovedHoleGeometryPreparation.swift": {
+      "bytes": 23738,
+      "sha256": "5c55c6d5c7eb711e63d14950f0a93049352d1e3305a1f7fe5c4a370aa8c39259"
+    },
+    "Sources/BalloonCore/Attachments.swift": {
+      "bytes": 20466,
+      "sha256": "232c8e6a77b39c75861beba6620b3eee5d10e1d84c42e1d5005c0ab85e6b24e6"
+    },
+    "Sources/BalloonCore/BalloonDecor.swift": {
+      "bytes": 3463,
+      "sha256": "51cf46dd324555082142be46f109bdd246cd75aeb536a78276c5c17c72e8a42f"
+    },
+    "Sources/BalloonCore/BalloonMeshBuffers.swift": {
+      "bytes": 7502,
+      "sha256": "de07a66837cdc09e10bff0df5dab7e3fabf85e364c23d84ac3d9d30f20cbb1d0"
+    },
+    "Sources/BalloonCore/BalloonRenderMesh.swift": {
+      "bytes": 17806,
+      "sha256": "13cb82b91795ae7e54f09f6ad2a2b5e19eecf94562b78c6ac90728bd1873391f"
+    },
+    "Sources/BalloonCore/BodyGasReference.swift": {
+      "bytes": 65874,
+      "sha256": "bbe8a6dcadbd47f1c13256df3a33d4a8e51bcbb6632ded295c9870b2ccc1bd5b"
+    },
+    "Sources/BalloonCore/BodyReferenceScalarBridge.swift": {
+      "bytes": 5623,
+      "sha256": "345f2c2f9a6f40d38d1d619bc47727364bda8046998e25c69343ad53d24bf262"
+    },
+    "Sources/BalloonCore/BoundedDyadic.swift": {
+      "bytes": 30525,
+      "sha256": "fc52dfad113a6ad37de6b2d0ab7d87fafe52d1456baa9f79c4c1c10567ac9d21"
+    },
+    "Sources/BalloonCore/BoundedRational.swift": {
+      "bytes": 22358,
+      "sha256": "e7ac823bdf81bb6b295e6d7e9bed386e999eb7bb48f553b9ea47e1337747a664"
+    },
+    "Sources/BalloonCore/ConnectionHitTest.swift": {
+      "bytes": 1514,
+      "sha256": "08049a8c07f73cabbc5bd3bf2d7765c86c95015c9491559e0979716af2849496"
+    },
+    "Sources/BalloonCore/ContactLifecycleFailure.swift": {
+      "bytes": 349,
+      "sha256": "6f39cfd778148231ec64a2f6008071dbf8f6ac702364f6f49e439f45eb895480"
+    },
+    "Sources/BalloonCore/ContactProvenancePair.swift": {
+      "bytes": 12779,
+      "sha256": "1f5d530b276e5c84d979bd5fe96e3b10af443ab6c2a15ae0ec917f144759c7f7"
+    },
+    "Sources/BalloonCore/ContactSolver.swift": {
+      "bytes": 100074,
+      "sha256": "5db722a532effdc822ffbda1f7b1fef1a98bf3ab16379776d754f2536d4af8b9"
+    },
+    "Sources/BalloonCore/DefaultDerivation.swift": {
+      "bytes": 5000,
+      "sha256": "5851bc88434791a9ed418b9b7e909476c9c42b817ef93d8ac780749025bedee2"
+    },
+    "Sources/BalloonCore/DonutRuntimeCandidateGenerator.swift": {
+      "bytes": 26587,
+      "sha256": "67369a0091c47c38a8d6d6621dcdf167c325b5792b74ded75e2eab45cf3241f9"
+    },
+    "Sources/BalloonCore/DonutRuntimeSparseQP.swift": {
+      "bytes": 17450,
+      "sha256": "7541c6f202e29d84bba2fb7c31b82cafdfb6e953532f5ae05665e4dd46f12d24"
+    },
+    "Sources/BalloonCore/DonutRuntimeSparseQPChecks.swift": {
+      "bytes": 13885,
+      "sha256": "56f470344f4690f288bd57fcaf2b78285dabc4ef4215c0971a4e487bfac9b556"
+    },
+    "Sources/BalloonCore/DonutRuntimeStreamedNegativeDual.swift": {
+      "bytes": 17269,
+      "sha256": "b94096a683699b44fac630ac40775a97be75935a5d168d40d8860a6e4924a844"
+    },
+    "Sources/BalloonCore/DryBodyReferenceBinding.swift": {
+      "bytes": 7136,
+      "sha256": "eb2b556f73ff5357c822d5665546661558299511542d34f11368a6adab6d86d0"
+    },
+    "Sources/BalloonCore/GasEnvironment.swift": {
+      "bytes": 8346,
+      "sha256": "99dbf32462f9bf6e3336684114c5b5e5ba5ad452b8cdad4e88e97c4420163a86"
+    },
+    "Sources/BalloonCore/GasNetwork.swift": {
+      "bytes": 93801,
+      "sha256": "287666f99e8c41e2f7a9cf2c0d8efaec83f5a49f3dcf49a91478757861d1b711"
+    },
+    "Sources/BalloonCore/GasRegistry.swift": {
+      "bytes": 11638,
+      "sha256": "1bea66ba3636820902ae48a892cc79eed30b84e7c9b7877d68528e3b15b5a7eb"
+    },
+    "Sources/BalloonCore/Geometry.swift": {
+      "bytes": 2423,
+      "sha256": "6f71e3b632e36ad49460de42faa13e454056aa26c07f1f7b7fe080a98e4ec0fa"
+    },
+    "Sources/BalloonCore/GeometryExtras.swift": {
+      "bytes": 5177,
+      "sha256": "3789919c731e07868d77a3320dfb00bfb01032b8676b5dbefe2599cbfbda32d5"
+    },
+    "Sources/BalloonCore/HitTest.swift": {
+      "bytes": 3090,
+      "sha256": "49d64e793620f2d4bbc99d60f043026ac5509c64045642d99c9e15841b527da1"
+    },
+    "Sources/BalloonCore/HoleGeometryKernel.swift": {
+      "bytes": 6661,
+      "sha256": "464b20477dae0182123e9f7c4b37676bf33bec898f4c553aa02de49b8db0d01c"
+    },
+    "Sources/BalloonCore/HoleMaterialRecipe.swift": {
+      "bytes": 3036,
+      "sha256": "343ba8e627b501f277ea5265f5a6f7aa5e6e781ea4c9a615b547ffdff95a0092"
+    },
+    "Sources/BalloonCore/HoleV2BoundedDyadic.swift": {
+      "bytes": 3578,
+      "sha256": "3760f1c7518645df7fe64bf45a812a6d4691191445500037ef1936a35ad46a41"
+    },
+    "Sources/BalloonCore/InteractionBindings.swift": {
+      "bytes": 4995,
+      "sha256": "3d83cfd8251205f0bb9f802432d58f86e9466c44e85f336b4ebda2c6dc1daf30"
+    },
+    "Sources/BalloonCore/LatexLaw.swift": {
+      "bytes": 5555,
+      "sha256": "88466d3c07f5a786a98d8ff6c12fb6d3763e07f1080570409ecd9be7b3c1c1ca"
+    },
+    "Sources/BalloonCore/LegacyPhysicsWorld.swift": {
+      "bytes": 9813,
+      "sha256": "f95c518881d4f0a613a5c2109689487fce0a0c3e8d8e57c337c3a96c500db924"
+    },
+    "Sources/BalloonCore/LocalNeckMaterialRecipe.swift": {
+      "bytes": 10893,
+      "sha256": "145ffbc0ed1b7d2d054eedd65c2269c47e47db36756c80e08b9555d8280622c4"
+    },
+    "Sources/BalloonCore/LocalNeckThermodynamicReference.swift": {
+      "bytes": 849,
+      "sha256": "2bdbcff1652b31c4a174fee3b1c46d2bc43d0db6419775582fc2e111baeb3301"
+    },
+    "Sources/BalloonCore/MeshAsset.swift": {
+      "bytes": 38450,
+      "sha256": "0493b2fda073408dd81267567aaab41abf32fb39ca996b9db594ccc74cf77823"
+    },
+    "Sources/BalloonCore/NC7LegacyGeometryAdapter.swift": {
+      "bytes": 10636,
+      "sha256": "5fb126de0572a4da7fc36597fab0622c100f7a52d5b0f57294b86cb4ff607a22"
+    },
+    "Sources/BalloonCore/NC7OrdinaryGeometry.swift": {
+      "bytes": 3263,
+      "sha256": "f237c6fe845811b835bc04ba44519a41ee59819a54f2671bb32610f7de703ddd"
+    },
+    "Sources/BalloonCore/Obstacles.swift": {
+      "bytes": 8018,
+      "sha256": "b91ae266c03324af1372f72eac347e7b8057ef57f20625097ebd0db4af6cab9b"
+    },
+    "Sources/BalloonCore/Ordinary1xBirthBatch.swift": {
+      "bytes": 2968,
+      "sha256": "0a083077d672746b76d24cc11fa0b5af0321f3cf20b56ff7e0df471730ae9567"
+    },
+    "Sources/BalloonCore/Ordinary1xFluidArchive.swift": {
+      "bytes": 13706,
+      "sha256": "ea9f30045f54e24cb8ded3bbe4ece9b5f8044f5746f80d6de1aeafe55ac58be7"
+    },
+    "Sources/BalloonCore/Ordinary1xGasArchive.swift": {
+      "bytes": 3178,
+      "sha256": "c0ef1e5639a1123bb1f598ad75978e52d6bcbb4999da5557eef3e2f6f105c956"
+    },
+    "Sources/BalloonCore/OrdinaryBirthMaterialPolicy.swift": {
+      "bytes": 282,
+      "sha256": "2f0657be1a5387bcf63722f63cb2c4e7a6841fbbeb1051f3460cda8ef1ccdc2c"
+    },
+    "Sources/BalloonCore/OrdinaryFluidStartup.swift": {
+      "bytes": 1343,
+      "sha256": "66de9c6f3b65c65fd44d33c194e2d860587dbe97f74652a98399339e75b46948"
+    },
+    "Sources/BalloonCore/OrdinaryMaterialArchive.swift": {
+      "bytes": 3515,
+      "sha256": "7e1adca2ec598d42971c81c3fb79f6171bb73e88de7bca9a356c9c455fbdd70c"
+    },
+    "Sources/BalloonCore/OrdinaryMaterialCommandAdmission.swift": {
+      "bytes": 14148,
+      "sha256": "7400629a6214e18e299d2fd37da58e43a44697bce46901380a856a5c4ed5f8b8"
+    },
+    "Sources/BalloonCore/OrientedBoundaryDomain.swift": {
+      "bytes": 16028,
+      "sha256": "01b9a3aeac7314b7a9e72ee69ecc70d26ce093b0232f0f482333eda87af30723"
+    },
+    "Sources/BalloonCore/PhysicsConstants.swift": {
+      "bytes": 1953,
+      "sha256": "960af8ed8cd93d9e0127635b8607f9c7cbe60e3f12ff9e3bc7ef32ab4c88e166"
+    },
+    "Sources/BalloonCore/PhysicsSettings.swift": {
+      "bytes": 24684,
+      "sha256": "90262b95f22c6a2a23655f4760e234cb85abd8811b108cffd9a02b5b74e9faf6"
+    },
+    "Sources/BalloonCore/PhysicsWorld.swift": {
+      "bytes": 1312812,
+      "sha256": "c26a147b9155ba39186fe00cb53170a1bd1b56b71722ba798254e69d925b6152"
+    },
+    "Sources/BalloonCore/PositionedBalloonBirth.swift": {
+      "bytes": 632,
+      "sha256": "e7d90d470712b56b51c9c227e6abe817dfb5ccb6b3003131e634a69a9a34e849"
+    },
+    "Sources/BalloonCore/RandomSource.swift": {
+      "bytes": 1241,
+      "sha256": "544bf66adfa3557726858be881d1abdf05beb8d7b38742bff4cfd3cd14b58591"
+    },
+    "Sources/BalloonCore/ReferenceExperiments.swift": {
+      "bytes": 19586,
+      "sha256": "252685c1b0f87e7232739c98c0ea96cbc5d8fac0f41d707b7e5cdcb9ecd069a7"
+    },
+    "Sources/BalloonCore/RefinedNegativeDual.swift": {
+      "bytes": 59860,
+      "sha256": "91de24589b718269ee994bfe34698b91e064f0c409f4856ac4ef84386c1fe852"
+    },
+    "Sources/BalloonCore/Region.swift": {
+      "bytes": 68834,
+      "sha256": "fb68d7da5b895db0082994d2d5922c7a9d5fa190a592a09dcb02a79f57865ce4"
+    },
+    "Sources/BalloonCore/RegionBoundaryDomain.swift": {
+      "bytes": 3339,
+      "sha256": "6e6967dc742931b4fdc7da5df008616a714dbe0cd593904f3cc0e3e74efc9afe"
+    },
+    "Sources/BalloonCore/RegionSelectedDryReference.swift": {
+      "bytes": 14989,
+      "sha256": "c5690c96881d4d16e9b15cff696dc0d1b755915100af52441578a7f91421d769"
+    },
+    "Sources/BalloonCore/RegionSelectedHoleAdapter.swift": {
+      "bytes": 2631,
+      "sha256": "8e9d47c5cefd4b0bf8cdb54ff1dad92476d49fe4b2b25ed063a9f218ca887049"
+    },
+    "Sources/BalloonCore/RetreatStateMachine.swift": {
+      "bytes": 32096,
+      "sha256": "aaf3aae4c063363e393f40cae32a55c2e8de052e30868344bd8f4d9bdbdceffc"
+    },
+    "Sources/BalloonCore/RuntimeCandidateRequest.swift": {
+      "bytes": 303,
+      "sha256": "6346461167046fd69444b68ca81f143df47452ee9efd44280f753ebd728879f4"
+    },
+    "Sources/BalloonCore/SelectedDryColdInventoryArchive.swift": {
+      "bytes": 12050,
+      "sha256": "003c72ab232031e964788ca553af57a256c13b1e30c056b30207ec6b8b683119"
+    },
+    "Sources/BalloonCore/SelectedDryColdJSON.swift": {
+      "bytes": 7722,
+      "sha256": "161c4a992ede4eeeefd96a7537547ef727925d1ef3f434dc325bb9a5ea4550ec"
+    },
+    "Sources/BalloonCore/SelectedDryColdPayload.swift": {
+      "bytes": 4743,
+      "sha256": "52ed2d5fdb067f85394c463a15c79cf058ecda3a371dbb33bdf877f448ab5b0e"
+    },
+    "Sources/BalloonCore/SelectedDryColdRestoration.swift": {
+      "bytes": 1497,
+      "sha256": "6e59f46156a539c0bdda1fe551774bf57addab1c317cbe3a53d426398a6c4a63"
+    },
+    "Sources/BalloonCore/SelectedHoleBirthPreparation.swift": {
+      "bytes": 4883,
+      "sha256": "5a7fc8f4b12e0f11b8b717e1942cce13eb61923ba856095b53bfbbdfc7fbbe6f"
+    },
+    "Sources/BalloonCore/SelectedHoleContactDomain.swift": {
+      "bytes": 3675,
+      "sha256": "94340204d4cb8746d783906bbe76e50caef69b64b98c66266b779411bed3da62"
+    },
+    "Sources/BalloonCore/SelectedHoleGeneratedSlotProjection.swift": {
+      "bytes": 11492,
+      "sha256": "d89bbd53b426e31c07b0c9a47cdbbdde4c70cd3176cc5cec0a0730026027ee74"
+    },
+    "Sources/BalloonCore/SelectedHoleGeometricLineage.swift": {
+      "bytes": 8703,
+      "sha256": "e3354ea46baf7db5cd05a29c36948fe91ba32205f2234e7517397a0b8ee9ffd1"
+    },
+    "Sources/BalloonCore/SelectedHoleGeometryAdmission.swift": {
+      "bytes": 2788,
+      "sha256": "f0a1381aaac34070193611e980b2fdfffa789a2cda65548daec2e12db1c87f61"
+    },
+    "Sources/BalloonCore/SelectedHoleInstalledBirth.swift": {
+      "bytes": 2730,
+      "sha256": "84d8551b994ab7bddfe10bccd9572355cdd263e3af1af04f6e4039e02b9f0323"
+    },
+    "Sources/BalloonCore/SelectedHoleMappedMeshAdmissionV2.swift": {
+      "bytes": 16555,
+      "sha256": "abc49acb841567a5e530c7764337e3cc94afe362088a8e4413f32d16e95d414a"
+    },
+    "Sources/BalloonCore/SelectedHoleMappedMeshV5.swift": {
+      "bytes": 117262,
+      "sha256": "b27a746130a418637ed9adc87ac95b91f136943460cbb376697398d9dc7f0f3b"
+    },
+    "Sources/BalloonCore/SelectedHoleMaterialIdentity.swift": {
+      "bytes": 5331,
+      "sha256": "e54c58376d2eab79c294489a11eece8bf7a30a0b8caa93ab3a75b6deeca74f7f"
+    },
+    "Sources/BalloonCore/SelectedHoleRenderLineage.swift": {
+      "bytes": 5505,
+      "sha256": "6fbbdd926280e5ec509c010fd131571774b145dc33827ebf3cecd33605bf17c1"
+    },
+    "Sources/BalloonCore/SelectedHoleRenderPayload.swift": {
+      "bytes": 9123,
+      "sha256": "38602344baee3d945a2331cf2a6a2f31a35c0a80b34e8ed0ed5b2ff54ea6d4df"
+    },
+    "Sources/BalloonCore/SelectedHoleUnpublishedDynamicsProbe.swift": {
+      "bytes": 53636,
+      "sha256": "b604923cf7717fda08f0aa17408d50eeef3434e6dbf4af70a4b5b8275f059bda"
+    },
+    "Sources/BalloonCore/SelectedHoleWorldFixtureRuntimePolicy.swift": {
+      "bytes": 562,
+      "sha256": "a6e096b99d046c50785f0ce31c9c61f423124d4a61233b9fafaeb9f82547d717"
+    },
+    "Sources/BalloonCore/SelectedPassiveVibrationFilter.swift": {
+      "bytes": 29177,
+      "sha256": "9bef423f7e44a5bf1b314d6ba42a6f6cd335d22b9a1ab1ed71567655a8501756"
+    },
+    "Sources/BalloonCore/SelectedSignedPredictorPreparation.swift": {
+      "bytes": 11853,
+      "sha256": "2da8559ad84263930655eda551e6ed4637fb3d0bab5ab03355dca0f3d8deb077"
+    },
+    "Sources/BalloonCore/ShapeBuilders.swift": {
+      "bytes": 6142,
+      "sha256": "2e2d46c6ab9088d2db369d3789e1a364f9c88341d4006b4e9f4955f9febd48c3"
+    },
+    "Sources/BalloonCore/ShortTerminalGeometryReference.swift": {
+      "bytes": 7376,
+      "sha256": "e783df31803c16b41c247e67d793afd51ca97c7cb1efec8222aeda9f81f5735f"
+    },
+    "Sources/BalloonCore/ShortTerminalPressureReference.swift": {
+      "bytes": 3798,
+      "sha256": "5890762eb5ef817c1931711cf9c210162223b575a31a79f9255abf7fdcf7528d"
+    },
+    "Sources/BalloonCore/SoftBalloon.swift": {
+      "bytes": 2452449,
+      "sha256": "9f62a24777b38b388a79ea57a140e1a2c8aeee701da7ac290e72665f4b29b87d"
+    },
+    "Sources/BalloonCore/SparseContactCoverage.swift": {
+      "bytes": 38250,
+      "sha256": "d789ff644891e37792f4ff5ffbf0ffc3ee1042327f222c8ba1a514b3e15350d1"
+    },
+    "Sources/BalloonCore/Transition.swift": {
+      "bytes": 3498,
+      "sha256": "cc4510f019c6563c96c90e4a33cd20b93580c00821ead1b1da1b805acbe6d9bb"
+    },
+    "Sources/BalloonCore/UnifiedRows.swift": {
+      "bytes": 4069,
+      "sha256": "9eefa5798dc0c2f0e46407f3ae437a3dceb1afaedbb5318c861cb3770e46ed4d"
+    },
+    "Sources/BalloonCore/WindowEdgeAnchor.swift": {
+      "bytes": 2330,
+      "sha256": "016cb573a0885b070e91d5d12aeb2dc3bab4b1517e56168154ee748ef8be62fc"
+    },
+    "Sources/BalloonCore/WindowFrameInterpolation.swift": {
+      "bytes": 9244,
+      "sha256": "b507434da1e4d6300a34ee768a316078d68150c455905f656b4a372bacfc229d"
+    },
+    "Sources/BalloonCore/WorldCommand.swift": {
+      "bytes": 16442,
+      "sha256": "7901afd7efe572617d1b0ebbb4dc2c359bf5ececaeb89e6133bca68abda5c556"
+    },
+    "Sources/BalloonCore/WorldSnapshot.swift": {
+      "bytes": 18892,
+      "sha256": "1988959d58b4e7549efa3ebf28d9a643f737ce2419b86294c445614bdd0900cd"
+    },
+    "Sources/BalloonCore/WorldStepFailure.swift": {
+      "bytes": 3376,
+      "sha256": "5be32ee22bb13531896464e9ebfae41bb2789a22bae1065612c0f971d068f690"
+    },
+    "Sources/BalloonMeshKit/KeyframeGenerator.swift": {
+      "bytes": 28043,
+      "sha256": "055e3327d7927450e2941d91b3a4a1bb5043780a6ef0973082e6adaf781abeb1"
+    },
+    "Sources/BalloonMeshKit/MeshPipeline.swift": {
+      "bytes": 2072,
+      "sha256": "ee0cd8d43f283c4181af9814abef9b11a6c3a799c20b34d38f289bcdd183d360"
+    },
+    "Sources/BalloonMeshKit/MeshTypes.swift": {
+      "bytes": 3124,
+      "sha256": "a94ac1f6b12a5cd6648915212aa381e2a1a699723b146afe6b073336675776f9"
+    },
+    "Sources/BalloonMeshKit/NozzleSynthesis.swift": {
+      "bytes": 5973,
+      "sha256": "ae2f8293da2780b2bb9df3915f90275648abc1a98e26f1aee15a52211d7616ff"
+    },
+    "Sources/BalloonMeshKit/Partitioner.swift": {
+      "bytes": 29317,
+      "sha256": "39e25243e732f8197462f6325337e144966893b8df6f63812994de18fc46be12"
+    },
+    "Sources/BalloonMeshKit/PreservingPartitioner.swift": {
+      "bytes": 40216,
+      "sha256": "28e1c17ca774666fe6909736376b5fbd54137ca64c5da46097a8a6aa96a39aa6"
+    },
+    "Sources/BalloonMeshKit/Resampler.swift": {
+      "bytes": 5327,
+      "sha256": "98358efabf46c6d573e3871d070fd4051238bde3ace43f02209eb0042bad1c1f"
+    },
+    "Sources/BalloonMeshKit/SVGOutline.swift": {
+      "bytes": 21316,
+      "sha256": "8b002506e7a29203cf538914b432aec1987ffcf3089772e0a764f74c035c35bc"
+    },
+    "Sources/BalloonMeshKit/Triangulator.swift": {
+      "bytes": 11851,
+      "sha256": "06ff53debbfec6dd688f01c50a896ab503f98159efe0ee93892990edfe591103"
+    },
+    "Sources/BalloonSpace/AppDelegate.swift": {
+      "bytes": 277838,
+      "sha256": "c4ee3ab9722a932718e25c852dab7314abe2a65b8166db133a56ef7130407c2c"
+    },
+    "Sources/BalloonSpace/AppSettings.swift": {
+      "bytes": 58363,
+      "sha256": "d65c2188eb55e27fb51004570605fae0192ee2ab9b9aae3c664710ba7c508435"
+    },
+    "Sources/BalloonSpace/ApplicationEnergySourceMonitor.swift": {
+      "bytes": 12894,
+      "sha256": "6fe843d0989eddb248b68d72f2d2120077487ae1a075e56445963c6f337268dc"
+    },
+    "Sources/BalloonSpace/BalloonRenderer.swift": {
+      "bytes": 285789,
+      "sha256": "e11546c709466f968b266e5ebeb5fddff9dfaa916c88170b770f45985d8dc4a3"
+    },
+    "Sources/BalloonSpace/ColorValue.swift": {
+      "bytes": 12201,
+      "sha256": "d6822425ecade113d8a6c8154de2ac2233b501cf422df001276be0f3a56e3259"
+    },
+    "Sources/BalloonSpace/ConnectionInteractionRequest.swift": {
+      "bytes": 2435,
+      "sha256": "9ef3cbd9b1cac7c18ec4fbc6b6d29881521c10217b63a2ad1cd9e616ecb80f55"
+    },
+    "Sources/BalloonSpace/ContextMenuController.swift": {
+      "bytes": 34574,
+      "sha256": "9e5563d87627449c9489b1db5e3a9f6da7eae0b2ca9726ac4f078956b2a0ec20"
+    },
+    "Sources/BalloonSpace/CustomShapeAutomaticRegionPreparation.swift": {
+      "bytes": 6726,
+      "sha256": "7efe7ee754df83369163051c43e50b8f78408d81e381ebaac66c308e9d045f72"
+    },
+    "Sources/BalloonSpace/CustomShapeCandidateBundle.swift": {
+      "bytes": 12445,
+      "sha256": "93702bf34ca03fb1d15024b3202b7e49e502db1771a49fd49e69d76d9c8c6388"
+    },
+    "Sources/BalloonSpace/CustomShapeCandidateStore.swift": {
+      "bytes": 12312,
+      "sha256": "3cf45b1d876a9010534db3abcb8f79c19a3a62da5ef1d054d835d75b13e212b1"
+    },
+    "Sources/BalloonSpace/CustomShapeDraftLibrary.swift": {
+      "bytes": 10533,
+      "sha256": "62348cff43eec3a558bb6d035ca92e2e1654bc076a0b451fb7e7df903a30f60e"
+    },
+    "Sources/BalloonSpace/CustomShapeDraftWizard.swift": {
+      "bytes": 16272,
+      "sha256": "307cef8ee2c6a6b37b639eb249e535aa98501a8d944189f826f80739392d3b7e"
+    },
+    "Sources/BalloonSpace/CustomShapeGeometryInput.swift": {
+      "bytes": 9993,
+      "sha256": "aac6dd1d9a54c53b45e065e95057114626bedf504e56133eeb69c7cbb99ce307"
+    },
+    "Sources/BalloonSpace/CustomShapeImportPreviewModel.swift": {
+      "bytes": 7909,
+      "sha256": "8da868ae1856b8385a52a126bfce0ed91a5588620cebcd125a0873f853057f06"
+    },
+    "Sources/BalloonSpace/CustomShapeImportPreviewView.swift": {
+      "bytes": 9669,
+      "sha256": "624974404890d37421f1feda88ec5e8fcdc615b3bba85fa78402c47c4758495c"
+    },
+    "Sources/BalloonSpace/CustomShapeModel.swift": {
+      "bytes": 9948,
+      "sha256": "d89dfd02a1569bf004f39ac400e599038818f8d3decfdf809c167a76d44cf4f5"
+    },
+    "Sources/BalloonSpace/CustomShapeNeckCutGeometry.swift": {
+      "bytes": 13199,
+      "sha256": "4d1e5d28f1b1b9d9b02103535216bc2e6f40a6e5b36ae99d8b197d5446665a75"
+    },
+    "Sources/BalloonSpace/CustomShapeStandardMeshBuilder.swift": {
+      "bytes": 29039,
+      "sha256": "8596537b88be09eeb69b000f8eee9af76892645fa85ab7329450a605d265bbfc"
+    },
+    "Sources/BalloonSpace/CustomShapeStandardMeshSeedExporter.swift": {
+      "bytes": 22776,
+      "sha256": "cc781ed7fe5c301bb9c92660acd9790118222d45e3253d991092b08a7045f5a2"
+    },
+    "Sources/BalloonSpace/CustomShapeStandardNeckBoundary.swift": {
+      "bytes": 16485,
+      "sha256": "81caaa93f38c79426979d8b2b8c6a68de367294be1d8e208d4f466c08610d49e"
+    },
+    "Sources/BalloonSpace/CustomShapeStore.swift": {
+      "bytes": 21222,
+      "sha256": "d96cd3028dda0d0ab8f9b68bec0a302f7458a91f3f829dcbd882aa8bbe271e99"
+    },
+    "Sources/BalloonSpace/DeflatedRenderSmoothing.swift": {
+      "bytes": 9723,
+      "sha256": "ec95bc3a72d737d37f6072b55bf69af6bcddb0969c9774081eea8c8070a13c29"
+    },
+    "Sources/BalloonSpace/DisplayDiagnostics.swift": {
+      "bytes": 41932,
+      "sha256": "75603bbf664c0b76a8087f2a3c4e676894435d9ee3ee9d6d8d8a2a90eee16007"
+    },
+    "Sources/BalloonSpace/DisplayManager.swift": {
+      "bytes": 15126,
+      "sha256": "5c5e71144f4d3fe664ae63290cb2cf8fb1276cb42c81489d3fef5b27fab82a4a"
+    },
+    "Sources/BalloonSpace/DockGeometry.swift": {
+      "bytes": 3518,
+      "sha256": "106c131afbd099cbaba1137158e5d346046a75e1da713abc638682529949ad59"
+    },
+    "Sources/BalloonSpace/FrameCadenceDiagnostics.swift": {
+      "bytes": 12679,
+      "sha256": "562fde51f9757f8734cf748e4f3f515a1e92c73caf6156e50523955c51f58664"
+    },
+    "Sources/BalloonSpace/FrozenRoundStandardNeckProfile.swift": {
+      "bytes": 3772,
+      "sha256": "0be7570294a0ca1bcbb5458aecbe9884be70963392ce06e5ebeef5fdbe527a15"
+    },
+    "Sources/BalloonSpace/HotkeyManager.swift": {
+      "bytes": 7276,
+      "sha256": "c76aea942a0fefe6610e9383caedcb8cb02576ceeb14e0e5387f66282a9aca0a"
+    },
+    "Sources/BalloonSpace/IPCCommands.swift": {
+      "bytes": 29263,
+      "sha256": "f69fc3083abe143ec9147d0dadfeeb1148e85daca64a23d4f043dbbccf05adae"
+    },
+    "Sources/BalloonSpace/IPCServer.swift": {
+      "bytes": 6448,
+      "sha256": "f75bfba1d34e1321b98eb278147568d0c691f613130e4f577ab011b49d4982c9"
+    },
+    "Sources/BalloonSpace/InputRouter.swift": {
+      "bytes": 28317,
+      "sha256": "fc6e9dfd0e52aa1c64900331e949cc9adb8e8da429a1358840848b6c339f2cda"
+    },
+    "Sources/BalloonSpace/LayerManager.swift": {
+      "bytes": 50451,
+      "sha256": "182c64c5b7836ef8d23153b05055fe2283cd02e303d682ae14f84b74efa8e495"
+    },
+    "Sources/BalloonSpace/Localization.swift": {
+      "bytes": 82728,
+      "sha256": "6ba0db0bfafc0020bcbb70c5da35dddd4214b737bbca9eeb9f2cbdf3f9459a78"
+    },
+    "Sources/BalloonSpace/MenuStructure.swift": {
+      "bytes": 11383,
+      "sha256": "27b45a827e007edc910b986f1bf7575233cda7059c3ddb8f26b4dbc5ee75420e"
+    },
+    "Sources/BalloonSpace/NC7AppliedSettings.swift": {
+      "bytes": 4964,
+      "sha256": "3030379fc04d16f113e49ce10536ce368e3c85552d97f9cc094f8736f779eec4"
+    },
+    "Sources/BalloonSpace/NC7BirthCommandNormalizer.swift": {
+      "bytes": 6637,
+      "sha256": "3dd2a29f72e6d9f9f468b54eb9c95a74d9fec13e997be77276c684494618d106"
+    },
+    "Sources/BalloonSpace/NC7Ordinary1xDailyEntry.swift": {
+      "bytes": 3900,
+      "sha256": "c957b6be43c970fd8e2b08dc6825107cd25f235449bb5f36be55ee1de07ce3d3"
+    },
+    "Sources/BalloonSpace/NC7OrdinaryAppCandidate.swift": {
+      "bytes": 16026,
+      "sha256": "1cc5d972bc4db0ff3e4287d0dc56d38545e93e9b17b9064bbd0c3087719ad608"
+    },
+    "Sources/BalloonSpace/NC7OrdinarySubmission.swift": {
+      "bytes": 1674,
+      "sha256": "475ac9362b87a77f8084471ad3d8eb705ab2c1e84e2ac370a53fd2563fa18e6a"
+    },
+    "Sources/BalloonSpace/NC7RestoreAdmission.swift": {
+      "bytes": 10174,
+      "sha256": "bafe933e78bd2755dc2286ae1509edcb449201625e4a228d95b610d0661766bd"
+    },
+    "Sources/BalloonSpace/NC7StableCheckpoint.swift": {
+      "bytes": 33819,
+      "sha256": "e2825e9d10f75372c36fe3082b990bb1e0e2c99b0dd403766c3e9d62d9e84c42"
+    },
+    "Sources/BalloonSpace/NC7StableLease.swift": {
+      "bytes": 20616,
+      "sha256": "6a33e8dbd906b69a2e5b5a89784078fdeda554c75e2da15179718f4b5d63dc47"
+    },
+    "Sources/BalloonSpace/NC7StableValidation.swift": {
+      "bytes": 16699,
+      "sha256": "2f036345c22a872d6835b82646dcb9cb91277b0412dd38ef3d5fcccb8caf783c"
+    },
+    "Sources/BalloonSpace/NC7StrictJSON.swift": {
+      "bytes": 15480,
+      "sha256": "a3c0afa52352f2c352d081eb02bea875a4d3fffc9d48079be3d6792240c4b4d1"
+    },
+    "Sources/BalloonSpace/OrdinaryFluidAppBridge.swift": {
+      "bytes": 7423,
+      "sha256": "944440aa2c97d371a77afe6ac629b67cc5b73c62adfda53055d1f11963f94218"
+    },
+    "Sources/BalloonSpace/OrdinaryMaterialControlPolicy.swift": {
+      "bytes": 602,
+      "sha256": "f47f4f94d80ad4ea932602510e2c73ec509bfa1a2a24fed073f16c1dc6ac567c"
+    },
+    "Sources/BalloonSpace/OrdinaryPersistencePolicy.swift": {
+      "bytes": 4842,
+      "sha256": "7f9422e324e59db134222dbd90f94d8f25aef7673bbb45d046d051c9c597eeca"
+    },
+    "Sources/BalloonSpace/OrdinaryReleaseCoordinator.swift": {
+      "bytes": 3638,
+      "sha256": "426a42c2dea3d45aa8975636b8877a2b5821bd153de78b1f856e14c2f25cc529"
+    },
+    "Sources/BalloonSpace/OverlayCanvasView.swift": {
+      "bytes": 36505,
+      "sha256": "bf835c9ae763359f3316315f6e60553143701819803e92580f5ea52de28b6d0a"
+    },
+    "Sources/BalloonSpace/OverlayConfig.swift": {
+      "bytes": 13062,
+      "sha256": "904a3a1c10fa6808ad88bb70fc037556f8ef6ea47630e289ae7a1f9a6883d8f5"
+    },
+    "Sources/BalloonSpace/OverlayResolver.swift": {
+      "bytes": 5170,
+      "sha256": "f503bf0480c77d44956039ee21dff68246a0f6d9fd28b320130b31311ebecd62"
+    },
+    "Sources/BalloonSpace/PatternImageLibrary.swift": {
+      "bytes": 18162,
+      "sha256": "38e8a8cd32b5e36951505769d30588628823ce6ab6938d4639a6a7e45ce1bce1"
+    },
+    "Sources/BalloonSpace/PatternRenderPreview.swift": {
+      "bytes": 12657,
+      "sha256": "2df24ec8751a20da937f0aa9d94ee1b17205ed44fe54a14c766d6804d94e9e63"
+    },
+    "Sources/BalloonSpace/PerformanceMonitor.swift": {
+      "bytes": 8043,
+      "sha256": "5c454bd594a7d6a3c320a37ca268f2566d063506d443c8877b76d398a5a2ed07"
+    },
+    "Sources/BalloonSpace/PowerGovernor.swift": {
+      "bytes": 68620,
+      "sha256": "52558f5449f482aa3db8e29077c41c0e4d537f4e27fb1af1787d03337b3c62cd"
+    },
+    "Sources/BalloonSpace/RenderPreview.swift": {
+      "bytes": 97790,
+      "sha256": "8a236bf06b9807790b39054801bf3c0de21009d5dba101f783640175268c7399"
+    },
+    "Sources/BalloonSpace/ScopedConnectionCommandQueue.swift": {
+      "bytes": 1400,
+      "sha256": "305e01bdae11d854598920eed88564481f5e6effcf43003a1199943df905c4bd"
+    },
+    "Sources/BalloonSpace/SelectedDryAppBridge.swift": {
+      "bytes": 8153,
+      "sha256": "b7d31d2cd1793a3a9f9388f597861a33d8734d2a814fb516728dfae81751b724"
+    },
+    "Sources/BalloonSpace/SelectedDryAppInstallGate.swift": {
+      "bytes": 2884,
+      "sha256": "776b57fedbeaacfac9c3176e68e4cf12ea4d339fa85586bb3e54c491a71347dc"
+    },
+    "Sources/BalloonSpace/SelectedDryAppReplacement.swift": {
+      "bytes": 5967,
+      "sha256": "2385767d11c6e3bcfe25a78058e50aadac75acba8d1c0417f468f727fd9c87d5"
+    },
+    "Sources/BalloonSpace/SelectedHoleFinalRenderGeometry.swift": {
+      "bytes": 2911,
+      "sha256": "9287506d4e6bfe16f241df47e1b8ce43a3a438caa74a12fb68bd17669a85a948"
+    },
+    "Sources/BalloonSpace/SelectedHoleFinalVisualAdapter.swift": {
+      "bytes": 39318,
+      "sha256": "3fe892ac3e453ea26102d4c754558ad37547795b867feda79e63e2e779367041"
+    },
+    "Sources/BalloonSpace/SelectedHoleFinalVisualCertificate.swift": {
+      "bytes": 9813,
+      "sha256": "30c461389cb9910f05a283ccee28707422e7ef75e15be84977c1897d686163a4"
+    },
+    "Sources/BalloonSpace/SelectedHoleRegisteredAtlas.swift": {
+      "bytes": 2339,
+      "sha256": "b3513c229c9d70486dd78b99b7d3faa14e9a8851b30578a16aa0d585ec6ab5df"
+    },
+    "Sources/BalloonSpace/SelectedHoleRenderUpload.swift": {
+      "bytes": 2793,
+      "sha256": "09b79a7dcab5a1fcc65200aa74a694440807c29e6e38490b85f21d371db24b30"
+    },
+    "Sources/BalloonSpace/SelectedHoleVisualBoundaryPrototype.swift": {
+      "bytes": 4819,
+      "sha256": "5ae3ec1eaedec29f44346a2f529e1b70368fee6148d5a6ecc803688e79515afe"
+    },
+    "Sources/BalloonSpace/SettingsPreview.swift": {
+      "bytes": 7100,
+      "sha256": "d4efa8393e44a0da86e7adcdd35d00d02191e6f894b2c6fc2daeb7c6c699021e"
+    },
+    "Sources/BalloonSpace/SettingsStore.swift": {
+      "bytes": 17983,
+      "sha256": "54d82eb40dd30a484497cad3717daec1266015ff2b427643fe92a6ff83a3ad07"
+    },
+    "Sources/BalloonSpace/SettingsTabs.swift": {
+      "bytes": 97974,
+      "sha256": "e4131b3a74fc8b3d3d3fcd9e4a2599c23d164094fb028c53278520dd8929fe99"
+    },
+    "Sources/BalloonSpace/SettingsView.swift": {
+      "bytes": 38749,
+      "sha256": "1ff73e95d816615b46deeeb5de235de501e72c225b02e04dc57a7ce987269f3b"
+    },
+    "Sources/BalloonSpace/SettingsWindowController.swift": {
+      "bytes": 2427,
+      "sha256": "d6b6022e2d4f7c4d6b1e4d623e0974e29842a417914d6626a8aa0a6c31320e6c"
+    },
+    "Sources/BalloonSpace/StartupCommandTransfer.swift": {
+      "bytes": 7874,
+      "sha256": "6b33e03578706a2e249b23f64210967acd3408811cad434dea7ebc348a40a301"
+    },
+    "Sources/BalloonSpace/StartupPlacement.swift": {
+      "bytes": 8122,
+      "sha256": "25ba3f1c5841221552f432624b7eeb6b353a01257a85b6a592f5aa4fec77b058"
+    },
+    "Sources/BalloonSpace/TemperatureSource.swift": {
+      "bytes": 11782,
+      "sha256": "9d3e76c96808bb6141ed91f26f0db8afdd54b9445512fd654856de3127e84106"
+    },
+    "Sources/BalloonSpace/WindowLighting.swift": {
+      "bytes": 32658,
+      "sha256": "793b635563b1530232ce228815cbaf3b7bd135682e2e59671ee44f7948f1b77b"
+    },
+    "Sources/BalloonSpace/WindowTracker.swift": {
+      "bytes": 48824,
+      "sha256": "21378bd23eb77b3f65a687778be45109e379f89c115d6a3326f28fb59a67b661"
+    },
+    "Sources/BalloonSpace/World2BackendCandidate.swift": {
+      "bytes": 18290,
+      "sha256": "54f30b42d1341ca83c74bc21774c57904e50dea49a0b25aa020300cfaf0ee6c3"
+    },
+    "Sources/BalloonSpace/World2ProductSmoke.swift": {
+      "bytes": 2744,
+      "sha256": "fb0ecd54d4538bcc416a8c35d4ff54034dd77c5a3523d551969837bb248d4377"
+    },
+    "Sources/BalloonSpace/WorldPersistence.swift": {
+      "bytes": 37748,
+      "sha256": "8d710e71c4d42237ab1dfdbd86d8195bd63db251c83093272205329c31727f1e"
+    },
+    "Sources/BalloonSpace/main.swift": {
+      "bytes": 4136,
+      "sha256": "8525346e8ef84fa3f48bc1df338aa8648a70562ba786db747d136b6f02a40feb"
+    },
+    "Sources/BalloonWorld2/BoundedIslandExecutor.swift": {
+      "bytes": 11796,
+      "sha256": "f5451de7be0ab9faa6101857a02fe8ee438c06d6e1b773bd9db7d936c09e1c42"
+    },
+    "Sources/BalloonWorld2/Kernel.swift": {
+      "bytes": 238410,
+      "sha256": "42bc37ce178993266f93168393db91d8ed42a928bd08f02a93be456e6e29bd3c"
+    },
+    "Sources/BalloonWorld2/P3ContactMath.swift": {
+      "bytes": 27483,
+      "sha256": "afeec191d9a85b9a9aa714814f5e8060b840faf8739df2ead24fb978e469eaf0"
+    },
+    "Sources/BalloonWorld2/P3GasMediumMath.swift": {
+      "bytes": 36446,
+      "sha256": "bd34cb6ad6c221bf9746b020db4dcd120fc0895f9768e14f1cf339a3ede863ef"
+    },
+    "Sources/BalloonWorld2/P3LFAssetAdapter.swift": {
+      "bytes": 7726,
+      "sha256": "58b0759e61393da3e7748a82debd46f238324743a8a5961b6be441aa4c8faa26"
+    },
+    "Sources/BalloonWorld2/P3LFTransportAllocation.swift": {
+      "bytes": 17111,
+      "sha256": "88159fedbfdedf52c66bc0fdb8a0a9787067589f3b2a65e09ec92e601a030c14"
+    },
+    "Sources/BalloonWorld2/P3LFTransportNetwork.swift": {
+      "bytes": 7956,
+      "sha256": "4e8e2645c81c6c2659db99b8f7f8f3e280aeced7845e8d0aadabdcd1d38b1d6d"
+    },
+    "Sources/BalloonWorld2/P3LocalFill.swift": {
+      "bytes": 107108,
+      "sha256": "32ed45b453c7c18687a279a6ed8094665e5b954d7dcb5c6362aff8dc162390b7"
+    },
+    "Sources/BalloonWorld2/P3RetreatController.swift": {
+      "bytes": 20711,
+      "sha256": "b2592350d8a3349840748d4d5550e83fcf8f5a8048d114f3a766214c54dc34f8"
+    },
+    "Sources/BalloonWorld2/PortableSparseCholesky.swift": {
+      "bytes": 39813,
+      "sha256": "163b6427b935846c76fbf803820a4490f8edbec781b26bd20e8de859d5a968ba"
+    },
+    "Sources/BalloonWorld2/World.swift": {
+      "bytes": 642706,
+      "sha256": "4742e06500bd86f7044e22328adfcbd7c74082153ab92e2f2e804117e0c9751a"
+    },
+    "Sources/BalloonWorld2/World2FixedScene.swift": {
+      "bytes": 136971,
+      "sha256": "6fb6494c766f601b76e9046cbd78d04faa3fcf737b4d3ee2dbb5ac90ef90d39c"
+    },
+    "Sources/BalloonWorld2/World2ProductProbe.swift": {
+      "bytes": 24875,
+      "sha256": "f6efb1c959eb1f81fd73c8b3ab397a3173b4675d1e25aa3ca05be92c6b8fa63d"
+    },
+    "Sources/BalloonWorld2/WorldGas.swift": {
+      "bytes": 50175,
+      "sha256": "e5f270330e2d3a7e90a2e229f603ef829e2d9397bf39b3215f3315221b92027f"
+    },
+    "Sources/BalloonWorld2/WorldLocalFill.swift": {
+      "bytes": 21160,
+      "sha256": "2f64131cff13bb2c5aa345d982baf69e5bda5387bad68c0c0cc8cd5e967ceeb0"
+    },
+    "Sources/BalloonWorld2/WorldProductReadings.swift": {
+      "bytes": 9875,
+      "sha256": "e42a3c2f4f035d64a7b230563d437b3219e320094c07ac6cf42e0a253bb30f42"
+    },
+    "Sources/balloonbench/main.swift": {
+      "bytes": 11275,
+      "sha256": "54fb6d2b9bac8118a225c171d6d4d3236ed0f6a295cce31dfceac8f1d20accfe"
+    },
+    "Sources/balloonc/KnotReport.swift": {
+      "bytes": 22820,
+      "sha256": "2a979500a7f90d29c993d52b9dc3450107f1b5b380cb9920f0641ebb6f83e96f"
+    },
+    "Sources/balloonc/Preview.swift": {
+      "bytes": 6973,
+      "sha256": "6a29b4adcf76d13bfb2e6604b84357935e2613bf383251baef74081949a8699d"
+    },
+    "Sources/balloonc/RuntimePreview.swift": {
+      "bytes": 6807,
+      "sha256": "61868c5edcac53efe6e06d56bf9dd220f1ff812c08d970b26a9a9794e2b834c0"
+    },
+    "Sources/balloonc/main.swift": {
+      "bytes": 18690,
+      "sha256": "294af3a2973377e74560a2f72221ce5470071126cfd80fc30caa840a33c7a5e4"
+    },
+    "Sources/balloonctl/main.swift": {
+      "bytes": 9850,
+      "sha256": "dbfd8a008c2c284e7b71f75d52437b895b1bb02d38c83b1735070cba5a374d3f"
+    },
+    "Tests/BalloonCoreTests/AttachmentTests.swift": {
+      "bytes": 21411,
+      "sha256": "0c0497ad34cc598774e6ca5686f073c36450672d95af3d5c09a83032c5768365"
+    },
+    "Tests/BalloonCoreTests/CollapseResistanceTests.swift": {
+      "bytes": 11693,
+      "sha256": "d0c273750f097e63de2e0476c06eae428f1001e20a3267b0b76cdee4759ff1f8"
+    },
+    "Tests/BalloonCoreTests/ConnectionHitTests.swift": {
+      "bytes": 4614,
+      "sha256": "07d15eaeea14b44058f1e85d4f8835f80dd933754f4da565ae43ee66ad24b311"
+    },
+    "Tests/BalloonCoreTests/ConnectionReconnectCommandTests.swift": {
+      "bytes": 3386,
+      "sha256": "78e5995ae047b9334f1c4b625de04b015cb74298a6113e57327a9e40b9db12ac"
+    },
+    "Tests/BalloonCoreTests/ContactProvenanceCoreTests.swift": {
+      "bytes": 10322,
+      "sha256": "15a9ad0eed13fcd8dca6ff37333ae4dde881d50ee0fb2ebe64cc666818d9b468"
+    },
+    "Tests/BalloonCoreTests/ContactProvenanceOracleTests.swift": {
+      "bytes": 86430,
+      "sha256": "dfe3d49005c087ce1ac8a0ff184cb165a49ab6275d2aa330b412b3c1ac00e53f"
+    },
+    "Tests/BalloonCoreTests/ContactProvenancePairTests.swift": {
+      "bytes": 11314,
+      "sha256": "642a22396b10ae6dda30168b4ef6d3d06039170824185fcd1a9a3a73ddfc0edb"
+    },
+    "Tests/BalloonCoreTests/ContactTests.swift": {
+      "bytes": 1244624,
+      "sha256": "7323ffd17233b1abc068b28a02d1ece70127027394a4afc4f2a2de0f901ae984"
+    },
+    "Tests/BalloonCoreTests/CoveredScreenTests.swift": {
+      "bytes": 23115,
+      "sha256": "b85fab9fb03c4e47c83425cbee4344b39f4320645e34b74a9577c89425ef3da6"
+    },
+    "Tests/BalloonCoreTests/DeflatedGrabTests.swift": {
+      "bytes": 13821,
+      "sha256": "56570d497b60bafe655831dd29eafa22cd0a16d60fd3a2265116351c36d6b480"
+    },
+    "Tests/BalloonCoreTests/DeflatedIdleStabilityTests.swift": {
+      "bytes": 11944,
+      "sha256": "493cf5f4940e1b23abe73a64a1cee3270410659c1832dcf08c57d2d003c4c6ba"
+    },
+    "Tests/BalloonCoreTests/DeflatedSilhouetteAliasingTests.swift": {
+      "bytes": 7455,
+      "sha256": "b56b282816876ce233141d4cc0b3defccfcc266895b5ba2086d7d2f190ff8f28"
+    },
+    "Tests/BalloonCoreTests/DragBrakeOrientationTests.swift": {
+      "bytes": 4715,
+      "sha256": "ef96d482303a0b2110619cd60596777bfa9ed408dd70608c7a15e8b2a374a17d"
+    },
+    "Tests/BalloonCoreTests/EarCaptureTests.swift": {
+      "bytes": 10175,
+      "sha256": "4dc3f15ca380b66e6437b90033ea0cc710b12522b26be8aa8c2a55f555088d8a"
+    },
+    "Tests/BalloonCoreTests/Fixtures/README.md": {
+      "bytes": 480,
+      "sha256": "aa283cde64543ef6721b31961241e2328f03d137d38df5b65aaf0ab7b5488d65"
+    },
+    "Tests/BalloonCoreTests/Fixtures/pressure-curve.csv": {
+      "bytes": 24054,
+      "sha256": "adcef6848fc2c7c11eb64bb9938a344bdadb7f2a0ca686a08d48f0516b4a4357"
+    },
+    "Tests/BalloonCoreTests/Fixtures/xpbd-experiment-results.json": {
+      "bytes": 23567,
+      "sha256": "7712905cd25ad2d3bd48930fe377f3c95bffd26031135d9dd6c9ab3db37d4471"
+    },
+    "Tests/BalloonCoreTests/FluidInventoryGuardTests.swift": {
+      "bytes": 7621,
+      "sha256": "89acf877bda99caf31e55ad274bf080931e5a8629c0a90c096081672e4fda9ec"
+    },
+    "Tests/BalloonCoreTests/FluidStartupAdversarialTests.swift": {
+      "bytes": 18250,
+      "sha256": "e7ecec942b954fec3590061c5a9edad4260124f0884051e33bd11c6c7c3ddd20"
+    },
+    "Tests/BalloonCoreTests/FluidStartupTests.swift": {
+      "bytes": 17935,
+      "sha256": "2112188395c6be986f68aaf96cdfe7ddf6c508cc98b089709f45d7dedd6d1994"
+    },
+    "Tests/BalloonCoreTests/FoldThroughTests.swift": {
+      "bytes": 8585,
+      "sha256": "7bf8e7ec2bbfc116ae4b02e0725079ab68a10ea9bc98b88a7b5bc6edfe5d605d"
+    },
+    "Tests/BalloonCoreTests/FrameDisplacementCapTests.swift": {
+      "bytes": 28575,
+      "sha256": "bfcb6937882382069b4c022683f0a06b9a2ccbc88613fa6d4108c21a490e1ca8"
+    },
+    "Tests/BalloonCoreTests/FrozenLocalNeckRecipeOracle.swift": {
+      "bytes": 4247,
+      "sha256": "8fdb83e4343f39e86ea23f2a2af9b0a61e3e89af6d981229b749d4414dd47be6"
+    },
+    "Tests/BalloonCoreTests/GasNetworkTests.swift": {
+      "bytes": 16600,
+      "sha256": "e6890611b5d748de52327dff6ff5ffc6539ae62b8d888c51eb442663840c2567"
+    },
+    "Tests/BalloonCoreTests/GasRegistryTests.swift": {
+      "bytes": 11021,
+      "sha256": "7e89d6cb70ea8ba5c87031ed326222c9670053c05fd6a9b53f2cad86c0094313"
+    },
+    "Tests/BalloonCoreTests/GrabAnchorTests.swift": {
+      "bytes": 10600,
+      "sha256": "8019a763e53abb21e19c70b5ec61ef07a064aef9d74771a3c6633365ca4ae527"
+    },
+    "Tests/BalloonCoreTests/HitTestTests.swift": {
+      "bytes": 5974,
+      "sha256": "c0b0052da4ef503eb84265ab6d440bf4972754fed956b5c46472a8d07d46534e"
+    },
+    "Tests/BalloonCoreTests/HydrostaticsTests.swift": {
+      "bytes": 3435,
+      "sha256": "493331fed3ee2b9aa59a80c9f327b85f4e6e0cef600de8d47c72036e4cd6793c"
+    },
+    "Tests/BalloonCoreTests/ImplicitSolverTests.swift": {
+      "bytes": 5631,
+      "sha256": "e9cd3e5fc18e71bd7ffee8cc12659627164d4cbfc5a76313416f591d1e43f325"
+    },
+    "Tests/BalloonCoreTests/LatexPropertiesTests.swift": {
+      "bytes": 2583,
+      "sha256": "3e76dc64eb5400d4498746d902f8466f08e91cc0145e7dc65c7947f22328ce10"
+    },
+    "Tests/BalloonCoreTests/LegacyPhysicsWorldTests.swift": {
+      "bytes": 4010,
+      "sha256": "15e3452d4a15a2e4d856516e7e9338750f9a2d8d243969c6b1939d82d863b8cb"
+    },
+    "Tests/BalloonCoreTests/LiquidCommandTests.swift": {
+      "bytes": 32857,
+      "sha256": "868579a96516fca41265e8c2b195126fd7102fa9634c4292bd5e449a40067666"
+    },
+    "Tests/BalloonCoreTests/LiquidOutflowTests.swift": {
+      "bytes": 14486,
+      "sha256": "a7e8f66aafee2a3668f362a1caca0fbb11461c774e532ef2a81b78a50e71f2a1"
+    },
+    "Tests/BalloonCoreTests/NeckRootStretchTests.swift": {
+      "bytes": 7986,
+      "sha256": "8f1f2af0b14e99646fdcce5f8fd97317081409a55be6219890013e2e5ef1619a"
+    },
+    "Tests/BalloonCoreTests/NozzleSqueezeTests.swift": {
+      "bytes": 12504,
+      "sha256": "487bf1cb42b92e4d972d4f8239b2420615862b2460d29ceb9ca291c05b58a507"
+    },
+    "Tests/BalloonCoreTests/OrdinaryLocalMaterialBirthTests.swift": {
+      "bytes": 75764,
+      "sha256": "2021d5f3923d6dcffadc98ff64879b718052353aac22b65a7fc17ad90e82b39f"
+    },
+    "Tests/BalloonCoreTests/OrdinaryMaterialCommandAdmissionTests.swift": {
+      "bytes": 24196,
+      "sha256": "b515605d85f22728f0391693f343079a3422e43d3a247554ecf3826447ba63a1"
+    },
+    "Tests/BalloonCoreTests/OrdinaryMaterialDefaultRegressionTests.swift": {
+      "bytes": 3873,
+      "sha256": "fd36f13b589a6a66b8409123e5e98d1acbf879e3516b8eba70524877278bef62"
+    },
+    "Tests/BalloonCoreTests/OverlayPlacementTests.swift": {
+      "bytes": 9090,
+      "sha256": "a99a81422aa5d2198e4231dbe7b4a15f2ea7d6dda9963f1d0876080d1168836e"
+    },
+    "Tests/BalloonCoreTests/PendingBirthTests.swift": {
+      "bytes": 1442,
+      "sha256": "85e99951c7fce3f8f89175c0e63351761308b1957ef7989abe02a44359e36665"
+    },
+    "Tests/BalloonCoreTests/ReferenceExperimentTests.swift": {
+      "bytes": 7636,
+      "sha256": "db2484c1aee5f0ae40d6f907aaebdfef3555923b93fbdc6c6a947f3a36540dbf"
+    },
+    "Tests/BalloonCoreTests/RenderMeshTests.swift": {
+      "bytes": 11497,
+      "sha256": "f7e8a360c9a58a4f32cc8db1f71fd2e4350fecf3b100d3d001d46b9f86093179"
+    },
+    "Tests/BalloonCoreTests/RetreatFlickerHysteresisTests.swift": {
+      "bytes": 12049,
+      "sha256": "1b346494af94d45a19f0061b2f67c9b51a5dc8356b81bf8fbae6fad0a1705327"
+    },
+    "Tests/BalloonCoreTests/RetreatRestoreTests.swift": {
+      "bytes": 9962,
+      "sha256": "18cf815f2c5dda5dd763c3039242f79cbf27a1f018af13b1bd686fb03274fb36"
+    },
+    "Tests/BalloonCoreTests/RetreatTests.swift": {
+      "bytes": 10150,
+      "sha256": "6ea2d0142a74ab109d138575bd6fd03b01db8c900d43f8d1e11fcac0ad3431f2"
+    },
+    "Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift": {
+      "bytes": 6272,
+      "sha256": "0ef9b16c56e70535739e091b8644f3dfb84242148fddf02613fd14869c9c4dd5"
+    },
+    "Tests/BalloonCoreTests/SelectedDryColdInventoryTests.swift": {
+      "bytes": 12465,
+      "sha256": "2a3624cdedc079d4cd85fe051785e368d91a9ff7dd7f534798f729dacbff5aca"
+    },
+    "Tests/BalloonCoreTests/SelectedDryColdPublicationTests.swift": {
+      "bytes": 11916,
+      "sha256": "15015235733fe543c0dc618b43543434e9179fd425b02d2eb703808e66f51550"
+    },
+    "Tests/BalloonCoreTests/SelectedDryColdRestorationTests.swift": {
+      "bytes": 7849,
+      "sha256": "5c49636a5fe67002f6ee1b40d867e619597c893eddcbf1911211d9b48946d617"
+    },
+    "Tests/BalloonCoreTests/SelectedHoleRenderPayloadTests.swift": {
+      "bytes": 4643,
+      "sha256": "2ee50f17d9b2a6d49991c496f954e824bafe3f340c481928e05884453f4fa8b4"
+    },
+    "Tests/BalloonCoreTests/ShapeBuilderTests.swift": {
+      "bytes": 2842,
+      "sha256": "da57ec725c6dcd2c1dca85be14caebe2e64cf1e5257c8c00a513d42f79725e75"
+    },
+    "Tests/BalloonCoreTests/SharedEndpointEligibilityTests.swift": {
+      "bytes": 5567,
+      "sha256": "3af39253f73cdbcda1743fafdd3b1fbdfd7ad9804ddc60ffbf4a4d11f64af0ae"
+    },
+    "Tests/BalloonCoreTests/SizeMultiplierTests.swift": {
+      "bytes": 2914,
+      "sha256": "e5f201b050cf2dec437d285583e43dc589d4348f334fcf3b1924f5767c1232ee"
+    },
+    "Tests/BalloonCoreTests/SparseContactCoverageTests.swift": {
+      "bytes": 13743,
+      "sha256": "ac08154f202ac28c2370ffa7dee69b8990e3a3693e4820ed8f277c2102d712e0"
+    },
+    "Tests/BalloonCoreTests/SpawnFitTests.swift": {
+      "bytes": 12829,
+      "sha256": "8a8ea350446598ccbd8a36a94caf1192a9315e59aefc048b69975ae776f8370c"
+    },
+    "Tests/BalloonCoreTests/SqueezeReleaseThresholdTests.swift": {
+      "bytes": 11756,
+      "sha256": "c307e6ccc003ef3db6c3d43164994e8295ff837fd1970f24093672dbce7c9a8f"
+    },
+    "Tests/BalloonCoreTests/SubstepCapTests.swift": {
+      "bytes": 2744,
+      "sha256": "89097d6e32605c7ba0813caf83bc7cad449f7aa64a50e02958aa0ade0c9e7949"
+    },
+    "Tests/BalloonCoreTests/SurfaceForceTests.swift": {
+      "bytes": 18514,
+      "sha256": "24160d05ab6e645b3e9106859905206d9d23ae42b89de8805cc163347a0e31bb"
+    },
+    "Tests/BalloonCoreTests/WaterGrabTests.swift": {
+      "bytes": 4598,
+      "sha256": "4a65d91097228cf9617d94960ceda673ba9a88e5b33a84d9e10e485e2060d50b"
+    },
+    "Tests/BalloonCoreTests/WindowCrowdingUnionTests.swift": {
+      "bytes": 13140,
+      "sha256": "6c53628abd840b0394218013180e87a73c72bd5782ab236a992673bbf6e71b4f"
+    },
+    "Tests/BalloonCoreTests/WindowEdgeAnchorTests.swift": {
+      "bytes": 3493,
+      "sha256": "5953b665af8d501c15d3f88169299221a06ed10a3ccd1cfd4589128ee9a46f78"
+    },
+    "Tests/BalloonCoreTests/WindowFrameInterpolationTests.swift": {
+      "bytes": 12689,
+      "sha256": "2b8c243734c2fa69c3f984ef87211d0eedfc81b9ded371707ded0bdd16b3f6eb"
+    },
+    "Tests/BalloonCoreTests/WindowLifecycleEventTests.swift": {
+      "bytes": 2111,
+      "sha256": "37af8682da8e3830780309feccbeb27ea7f3707747a2c1448d9405f3da0b9f41"
+    },
+    "Tests/BalloonCoreTests/WorldProvenanceFailureTests.swift": {
+      "bytes": 20181,
+      "sha256": "5b216967cedbb3a9c6825987ba552236f4db38d1b3a2561c38913459b0ad20fc"
+    },
+    "Tests/BalloonCoreTests/WorldTests.swift": {
+      "bytes": 16710,
+      "sha256": "df5da3358e9b1d932341c0bcdbd28e2821180f3248653ad61e9a480c1cf284ea"
+    },
+    "Tests/BalloonMeshKitTests/AssetRuntimeTests.swift": {
+      "bytes": 9335,
+      "sha256": "c6c7d6888645243d1a33d45604ca8c71303946b0ceff701ac29c4a990314218c"
+    },
+    "Tests/BalloonMeshKitTests/Fixtures/SVGOutline/bunny-ice-front.svg": {
+      "bytes": 1718,
+      "sha256": "2853668f6a51d0787c3bd296c32fb181b2679b299cdf6b4ac77972e8d8213a14"
+    },
+    "Tests/BalloonMeshKitTests/Fixtures/SVGOutline/bunny-ice-front.svg.json": {
+      "bytes": 13978,
+      "sha256": "416095c7450d9d17b8fefeb018067049b85bb076f652b0fef0aceb55c9920ee6"
+    },
+    "Tests/BalloonMeshKitTests/Fixtures/SVGOutline/donut-ice-front.svg": {
+      "bytes": 2107,
+      "sha256": "1bf2092f14d7e6f16d50a1d4575d60ae1250c32d24b750f93e24148c0a794bc1"
+    },
+    "Tests/BalloonMeshKitTests/Fixtures/SVGOutline/donut-ice-front.svg.json": {
+      "bytes": 15183,
+      "sha256": "98e33215cbe264cb5906cee1da8a2148e4bdf463c2efcb6b7eb16f6760247e46"
+    },
+    "Tests/BalloonMeshKitTests/Fixtures/SVGOutline/heart-ice-front.svg": {
+      "bytes": 1490,
+      "sha256": "b5783548b70233c13a70076ab615c1f1d58569d93998a5c3f305b9da7ae37664"
+    },
+    "Tests/BalloonMeshKitTests/Fixtures/SVGOutline/heart-ice-front.svg.json": {
+      "bytes": 11141,
+      "sha256": "2c7f7da541808a664ce2d6eccaa0c5ea2da290978fbb8157a6f3eeaceb4de5e7"
+    },
+    "Tests/BalloonMeshKitTests/Fixtures/SVGOutline/notes-ice-front.svg": {
+      "bytes": 3316,
+      "sha256": "9ecfca3050ff56b487efb4d51abdf20d6fd72333f303274de29dc6707d142ab3"
+    },
+    "Tests/BalloonMeshKitTests/Fixtures/SVGOutline/notes-ice-front.svg.json": {
+      "bytes": 28297,
+      "sha256": "88b9ee39d4b282518b1a66e4454b88602f47546d9dbec5c10bc7e6583d306492"
+    },
+    "Tests/BalloonMeshKitTests/Fixtures/SVGOutline/rabbit-cookie-ice-front.svg": {
+      "bytes": 3683,
+      "sha256": "d9c784579416e8c86a88a59de7f9f4b8d2523715d9d5d488f71e98e20fa65fff"
+    },
+    "Tests/BalloonMeshKitTests/Fixtures/SVGOutline/rabbit-cookie-ice-front.svg.json": {
+      "bytes": 33328,
+      "sha256": "11dde89e66f7e86c60cb9f3278a3a20625fe34c49c6a1d18cc543017e9506414"
+    },
+    "Tests/BalloonMeshKitTests/Fixtures/SVGOutline/round-ice-front.svg": {
+      "bytes": 1427,
+      "sha256": "0e6c9f705d13c58457801aaee351d2f3d7fee37b851929eec25085a720714b2f"
+    },
+    "Tests/BalloonMeshKitTests/Fixtures/SVGOutline/round-ice-front.svg.json": {
+      "bytes": 9918,
+      "sha256": "977e05e8e089082815f3ae9082b0ed5803ea55598dd0bd1197ccf33c38e92c1f"
+    },
+    "Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-twohole-ice-front.svg": {
+      "bytes": 12462,
+      "sha256": "6139583757e6f77a0b8459b025c8f8a07b66c62d4218744eb06f4a518bfc0c55"
+    },
+    "Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-twohole-ice-front.svg.json": {
+      "bytes": 31206,
+      "sha256": "6ab2e5cbf2d6bcc933a21cc35697ec3433434f8164c3bb58586ca6592e0f7a11"
+    },
+    "Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-uarm-ice-front.svg": {
+      "bytes": 6882,
+      "sha256": "802898a06ff36e884a6f1019bdf996aac524a06aef2c92d7c08a20b74c35fc29"
+    },
+    "Tests/BalloonMeshKitTests/Fixtures/SVGOutline/syn-uarm-ice-front.svg.json": {
+      "bytes": 17118,
+      "sha256": "dce175768f217b48c0820309f4cf4c5524c27d351e2f376bd03c550658757ba0"
+    },
+    "Tests/BalloonMeshKitTests/Fixtures/SVGOutline/treble-ice-front.svg": {
+      "bytes": 4509,
+      "sha256": "aa32fcf692f1797658a829d974cc30df0b9a2327a392e6b04ec0cbe278c885c3"
+    },
+    "Tests/BalloonMeshKitTests/Fixtures/SVGOutline/treble-ice-front.svg.json": {
+      "bytes": 41113,
+      "sha256": "641ab604738e308154115cfe0e272e34ca5a6da2583529ff91ba88d5313a6bf2"
+    },
+    "Tests/BalloonMeshKitTests/MeshKitTests.swift": {
+      "bytes": 12411,
+      "sha256": "12f194b3c1ccc9f10c272d53cc302742e02e811a02d700f7797742004bf2b8aa"
+    },
+    "Tests/BalloonMeshKitTests/PatternUVStabilityTests.swift": {
+      "bytes": 8498,
+      "sha256": "8cda3c80aa0038e85d72b26c50c21baf4ff8fa3fe4756700e7f2423fddbffc49"
+    },
+    "Tests/BalloonMeshKitTests/SVGOutlineReaderTests.swift": {
+      "bytes": 9451,
+      "sha256": "149ff3fe2662963b8a4b37eb96beba953986f170d48d85e067701df8f99122df"
+    },
+    "Tests/BalloonMeshKitTests/WorldMeshTests.swift": {
+      "bytes": 5386,
+      "sha256": "56ebc6b48eba09e4e790df49726d1156650b5742c3c30a398f433c14aff1eb0f"
+    },
+    "Tests/BalloonSpaceTests/AppIconRenderTests.swift": {
+      "bytes": 3912,
+      "sha256": "50a7277996d873e907e45f822da771edf93cb23aceede75c6f75c03781625312"
+    },
+    "Tests/BalloonSpaceTests/ApplicationEnergyPowerGovernorTests.swift": {
+      "bytes": 2619,
+      "sha256": "8afe6955aa646e31c83c194ab34b0c8c954223df4d2634b0cae94d5cde8b1db8"
+    },
+    "Tests/BalloonSpaceTests/ApplicationEnergySettingsTests.swift": {
+      "bytes": 5314,
+      "sha256": "38070e27c82167a678448e297b0b2d82253f8a5d512b3f9a2277014bd1b49442"
+    },
+    "Tests/BalloonSpaceTests/ApplicationEnergySourceControllerTests.swift": {
+      "bytes": 13983,
+      "sha256": "ef34b9a390f1c338d9e856c5ec23476819889025d3aa8cd547b18cc2cf67aa77"
+    },
+    "Tests/BalloonSpaceTests/ApplicationEnergySourceMonitorTests.swift": {
+      "bytes": 10983,
+      "sha256": "f9b93e71535bf3f5f96fa5a989588c1075efdabf04fea2418cdbc9981c947cc7"
+    },
+    "Tests/BalloonSpaceTests/B17FrameCostBreakdownTests.swift": {
+      "bytes": 22126,
+      "sha256": "f259d883a8aa59df8db7df9a9dce476e9dc62772300b9a8c1b9d2af980538cb3"
+    },
+    "Tests/BalloonSpaceTests/BirthWorkStateTests.swift": {
+      "bytes": 2335,
+      "sha256": "5befcba6fefed76a1b783d6b55aa1b0e1f81b27c63b22640f2f49a3c72082562"
+    },
+    "Tests/BalloonSpaceTests/ClickFlickerTests.swift": {
+      "bytes": 15464,
+      "sha256": "6c4874d49019aa47bc3d4c5707d10b043e6c9822cd0515f08d28401a6d8a54f7"
+    },
+    "Tests/BalloonSpaceTests/ClickThroughLayerTests.swift": {
+      "bytes": 14159,
+      "sha256": "14c3bf25432894451cd3fc77ffb31014590930f0154f9f87e58bc214141572ef"
+    },
+    "Tests/BalloonSpaceTests/CohortProductPipelineTests.swift": {
+      "bytes": 3854,
+      "sha256": "0ce69f3431e775ecd0475dd0f8c1eb741cf41910ec3ea87c239efcfcbe4b3793"
+    },
+    "Tests/BalloonSpaceTests/ConnectionBandTests.swift": {
+      "bytes": 2692,
+      "sha256": "3c0a47806bc67af7a39456711d3f64444039260498c8ebc6e0056db43a5377a3"
+    },
+    "Tests/BalloonSpaceTests/ConnectionFollowupInteractionTests.swift": {
+      "bytes": 10443,
+      "sha256": "198027cdf578a7aff58b331cde1fa92ec652130fcdbea2de748288d62d13f3b8"
+    },
+    "Tests/BalloonSpaceTests/ConnectionReconnectPersistenceTests.swift": {
+      "bytes": 2461,
+      "sha256": "c10fb83b3e246f30af92d2e643d097e634ab6e20bb0b0743747c98197e015e69"
+    },
+    "Tests/BalloonSpaceTests/ConnectionRestorationTests.swift": {
+      "bytes": 6862,
+      "sha256": "400d518fa67ae7e8362ebb8aa6af45da50bf63687ef64386185cebe67aa52d0e"
+    },
+    "Tests/BalloonSpaceTests/ContextMenuTests.swift": {
+      "bytes": 59770,
+      "sha256": "c9a5866212d68b7734dbecccb686e022b12df95b9b11abaafb3efc49b4055f0a"
+    },
+    "Tests/BalloonSpaceTests/CustomGasTests.swift": {
+      "bytes": 12380,
+      "sha256": "ea76fa968f3ae9188857fcc5c43423c6136e380cad09b7d1f94982e545fb4fc8"
+    },
+    "Tests/BalloonSpaceTests/CustomShapeAutomaticRegionPreparationTests.swift": {
+      "bytes": 12318,
+      "sha256": "5e6ca8710af26610acf0da7587d0c3c5434d0bed0d1f1a3bf41bb3acd07133ac"
+    },
+    "Tests/BalloonSpaceTests/CustomShapeCandidateBundleTests.swift": {
+      "bytes": 22442,
+      "sha256": "071ecaef44a4dd184755870b04ad7cb3f8b956fb9bff083416b9cfa67dbd4b4e"
+    },
+    "Tests/BalloonSpaceTests/CustomShapeCandidateStoreTests.swift": {
+      "bytes": 20573,
+      "sha256": "c60413141ea3b7ffd3180b929652ea441fec04304f8ebe1c76fb268fa8fe918c"
+    },
+    "Tests/BalloonSpaceTests/CustomShapeDraftStoreTests.swift": {
+      "bytes": 6690,
+      "sha256": "6a9f4df6f5e0244f77d115a487bd912d539e1c54ae74a9757e30d957cc58294a"
+    },
+    "Tests/BalloonSpaceTests/CustomShapeDraftUIModelTests.swift": {
+      "bytes": 7603,
+      "sha256": "caaa83a27b525e41c406d89b1b5593b3bb65f3bee3a4491795414933f0573a07"
+    },
+    "Tests/BalloonSpaceTests/CustomShapeGeometryInputTests.swift": {
+      "bytes": 14447,
+      "sha256": "286a3897cecd99199b3dccdc1faaf366c66ff13630767a01cfe5622364708fc0"
+    },
+    "Tests/BalloonSpaceTests/CustomShapeImportPreviewTests.swift": {
+      "bytes": 9451,
+      "sha256": "4f7f9c5e8c38dd5cc85f2569c0fedbf28bd461a1c8582f2f692baaf9bbb5e931"
+    },
+    "Tests/BalloonSpaceTests/CustomShapeNeckCutGeometryTests.swift": {
+      "bytes": 16972,
+      "sha256": "d2d35a4ad647eda46c6c0ae1e1d33e0e5c5dbbca9e8b481ee402e5f335e512bd"
+    },
+    "Tests/BalloonSpaceTests/CustomShapeStandardMeshBuilderTests.swift": {
+      "bytes": 13080,
+      "sha256": "ed49f1a97ab49e149988196fc9142aff57740e7ff2590ce317a9db43742ae362"
+    },
+    "Tests/BalloonSpaceTests/CustomShapeStandardMeshSeedExporterTests.swift": {
+      "bytes": 16971,
+      "sha256": "e36009edcdc264cb3f8307d796730d140c1161efa1d7e7f0412ef7c7e2099aa1"
+    },
+    "Tests/BalloonSpaceTests/CustomShapeStandardNeckBoundaryTests.swift": {
+      "bytes": 15221,
+      "sha256": "5fcf64a74b328c3e27aa99e5e6ad81a1cccbcf204c1c42837a42603c94588cc6"
+    },
+    "Tests/BalloonSpaceTests/CustomShapeStoreTests.swift": {
+      "bytes": 18827,
+      "sha256": "fc4f74f53ef36bb287ead380dbd36629e06a720f86c8da38f1a434e1837ecdd3"
+    },
+    "Tests/BalloonSpaceTests/DeflatedOpacityTests.swift": {
+      "bytes": 17412,
+      "sha256": "2bc4794365fb7c16f3b017a8927a563e26e7d4049759fd0134edf29f01e72602"
+    },
+    "Tests/BalloonSpaceTests/DeflatedRenderSmoothingInvestigationTests.swift": {
+      "bytes": 26170,
+      "sha256": "6d549bbb118c5f4d43a167eaccb3d72476c610f252fc52d712a61b8dd8598bd0"
+    },
+    "Tests/BalloonSpaceTests/DeflatedRenderSmoothingTests.swift": {
+      "bytes": 8384,
+      "sha256": "9db71a0252f86958006f318ecccb26eee32eca53c45980b3706c18288880ebdc"
+    },
+    "Tests/BalloonSpaceTests/DisplayRebuildTests.swift": {
+      "bytes": 8609,
+      "sha256": "667cf4ca20acd271195732dea8e12a6619d632257eccd334f7ab480dae4f158d"
+    },
+    "Tests/BalloonSpaceTests/DisplayReconfigurationTests.swift": {
+      "bytes": 24243,
+      "sha256": "f70bfedb26d5664e2469e5dd7cfd1451b3c7b5db88afc26061d93a493a2da88a"
+    },
+    "Tests/BalloonSpaceTests/DockGeometryTests.swift": {
+      "bytes": 15177,
+      "sha256": "b5b6a69e34e78105375e267784d04b54ba331a52797dbdaa959591de3ad6d5ba"
+    },
+    "Tests/BalloonSpaceTests/EDRHighlightTests.swift": {
+      "bytes": 18853,
+      "sha256": "80ca08a8ea32f1b59ed4fac2589e294eff10dac252ede43937eb3dac2df42396"
+    },
+    "Tests/BalloonSpaceTests/EDRLayerContractTests.swift": {
+      "bytes": 2078,
+      "sha256": "f93cf379f1c3e5a61b44335e79ec300b0b99334d59ccfb51acf743cb2a3efa75"
+    },
+    "Tests/BalloonSpaceTests/EDRMSAACoverageTests.swift": {
+      "bytes": 18219,
+      "sha256": "5a2bee04c5f2662e6e5de98143c7943d6b60f346f9b94e4b1f072299041f6e3e"
+    },
+    "Tests/BalloonSpaceTests/FrameCadenceDiagnosticsTests.swift": {
+      "bytes": 14286,
+      "sha256": "407665c1638ae7b1d08c5f4de1314fd7205116f125d7f58fdf03741aec15fac9"
+    },
+    "Tests/BalloonSpaceTests/FrameLoopProbeTests.swift": {
+      "bytes": 7876,
+      "sha256": "be44c3c3deb77d588e3a880b3247edf76aec7af6cd392259725a8e81b6f47837"
+    },
+    "Tests/BalloonSpaceTests/FullscreenCornerAreaTests.swift": {
+      "bytes": 13684,
+      "sha256": "0bf6f3563111ea54b25c7061ebf085f0dfe766dfac74a8473b364a505f4627e6"
+    },
+    "Tests/BalloonSpaceTests/FullscreenPauseEvaluatorTests.swift": {
+      "bytes": 4996,
+      "sha256": "131ca4d3e7d3d009cbc8df42eb5c443c060b4a86fbcac62949af43682dadc67f"
+    },
+    "Tests/BalloonSpaceTests/InputRouterTests.swift": {
+      "bytes": 26648,
+      "sha256": "ee3aead7d6319ad4d3d0ccbbcf486b10010d0fb43acf585d1f3d3434848220c6"
+    },
+    "Tests/BalloonSpaceTests/IslandParallelProductConfigurationTests.swift": {
+      "bytes": 9525,
+      "sha256": "329de3feffe819b6b4ec55477eec50eae3c25768d1a45a81014c5be66b8c12b7"
+    },
+    "Tests/BalloonSpaceTests/LightingTests.swift": {
+      "bytes": 44423,
+      "sha256": "147ec4c69ff91039fd61e69b334f0e001356a100460e119942a6b2edb16701ff"
+    },
+    "Tests/BalloonSpaceTests/LiquidSurfaceFieldTestRenderTests.swift": {
+      "bytes": 21326,
+      "sha256": "f94b3c3fb03470a7d4281c607efbd6ec2e839ba410d2425f1cde821ce7cdb826"
+    },
+    "Tests/BalloonSpaceTests/LiquidSurfaceRenderTests.swift": {
+      "bytes": 10439,
+      "sha256": "07e97f32a117284268eb2336a74028da5039be9eaf2f068b4bc5b0a77882cb2c"
+    },
+    "Tests/BalloonSpaceTests/MainDisplayOnlyBoundaryTests.swift": {
+      "bytes": 2929,
+      "sha256": "bf4019bd472fa304d4bef805d4ea5e19b812c16d6b08c27645b5118c5b2d2356"
+    },
+    "Tests/BalloonSpaceTests/MaterialTests.swift": {
+      "bytes": 13440,
+      "sha256": "77d1a5f480b6d83e7a5f77823b98eb02c30470e255190c4cfcddf3dba71158dc"
+    },
+    "Tests/BalloonSpaceTests/MultiDisplayTests.swift": {
+      "bytes": 36085,
+      "sha256": "65ae1dd2fedae22a28236c897ef6beeafad0e943e016334744d347d2678a3d0f"
+    },
+    "Tests/BalloonSpaceTests/OrdinaryComposedSeamTests.swift": {
+      "bytes": 25534,
+      "sha256": "e1ae6237c2226bc0e109dc6b4cde6ffb6f4d61c4b911731a2333fe33c3e76cfd"
+    },
+    "Tests/BalloonSpaceTests/OrdinaryDailyBoundedBirthTests.swift": {
+      "bytes": 12720,
+      "sha256": "aa2b255dea15ea68f0a2086ab4f65c3c0b671757f48eaea6810b5903d2ef878c"
+    },
+    "Tests/BalloonSpaceTests/OrdinaryMaterialArchivePersistenceTests.swift": {
+      "bytes": 9706,
+      "sha256": "ef8058c1bd536577fbe2888ce9a8808ca59c25e5deeda389039f8e6b6a04f55d"
+    },
+    "Tests/BalloonSpaceTests/OrdinaryRoundHeartOffscreenProofTests.swift": {
+      "bytes": 69496,
+      "sha256": "7de1c5c54961c14e754a5580f3dc93f4caaa04d6bdc6d456604ca3f374ff86c4"
+    },
+    "Tests/BalloonSpaceTests/OutlineAndSilhouetteAliasingInvestigationTests.swift": {
+      "bytes": 19336,
+      "sha256": "f52bf8f375e7df7d9e0294a6c7668fcc9c91b9fd3ece25b2d6a4e34977239417"
+    },
+    "Tests/BalloonSpaceTests/OutlineCornerJoinTests.swift": {
+      "bytes": 25901,
+      "sha256": "514e3e1f89a639f5ff0e4fded1e43756963bff0ee2ebf75dd9b219e6c17319e5"
+    },
+    "Tests/BalloonSpaceTests/OverlayEditorTests.swift": {
+      "bytes": 37369,
+      "sha256": "5e8c8310d47d908bccdb9e1bd23067d03747629255a683104a3dc9f45a7f17f7"
+    },
+    "Tests/BalloonSpaceTests/PatternCanvasPreviewTests.swift": {
+      "bytes": 36851,
+      "sha256": "d090add7aa475ab0fdd4e40eebc68628c8750557ce9f6e8425200e6a69fd2550"
+    },
+    "Tests/BalloonSpaceTests/PatternImageTests.swift": {
+      "bytes": 10959,
+      "sha256": "e5fa1cd62e92f9b84f031b1ba8751cd4645053e865085c48652d3aa69025920c"
+    },
+    "Tests/BalloonSpaceTests/PerformanceMonitorTests.swift": {
+      "bytes": 10261,
+      "sha256": "5f2b1005a795316299b118574ee403ca135d0751c51355118660b82008ddb8a5"
+    },
+    "Tests/BalloonSpaceTests/PersistenceAndIPCTests.swift": {
+      "bytes": 61803,
+      "sha256": "dffde47a1eb7806853d0d7ac6f689b1801b4736d2818af047dda115e99f2ca1c"
+    },
+    "Tests/BalloonSpaceTests/PowerGovernorTests.swift": {
+      "bytes": 15256,
+      "sha256": "c8bc054d141560a29ba0b2c801a410043088d66986ad692159dbbd568b00d31a"
+    },
+    "Tests/BalloonSpaceTests/PowerRuntimeControllerTests.swift": {
+      "bytes": 5098,
+      "sha256": "3ab34012b058054b628cc5886add78c704f7de62540feba78e08ad580af8ed91"
+    },
+    "Tests/BalloonSpaceTests/Q82NotesMetalSnapshotRenderTests.swift": {
+      "bytes": 9220,
+      "sha256": "1882058c601cec1789f17403f3fde6558c01928d0078760460bdec4057e1680a"
+    },
+    "Tests/BalloonSpaceTests/QuietMotionDetectorTests.swift": {
+      "bytes": 13062,
+      "sha256": "e0703aca81d31d49dc048a91c018caa25969f9977ab5e08f0e5cf5eb8bcce36e"
+    },
+    "Tests/BalloonSpaceTests/QuietWakeLatchTests.swift": {
+      "bytes": 9087,
+      "sha256": "189e333fc6835f1350ee5e5002f82bad626459a51e1bc76b6a8230b105842648"
+    },
+    "Tests/BalloonSpaceTests/RenderSurfaceTests.swift": {
+      "bytes": 2962,
+      "sha256": "6afa52571474fd3dcce403cf083889c695634c4b05bdb53b6d2e202db6cae898"
+    },
+    "Tests/BalloonSpaceTests/SameFrameSkipTests.swift": {
+      "bytes": 11053,
+      "sha256": "63b0580180e739a147bdff9ec74bd95d3758185e2dbbe12a9189a00658216c37"
+    },
+    "Tests/BalloonSpaceTests/ScaleChangeFollowersTests.swift": {
+      "bytes": 5016,
+      "sha256": "07845df076e3c9296f1331707cd046b56692fd2e58e1ad5fe9e7f353aff913ee"
+    },
+    "Tests/BalloonSpaceTests/ScopedConnectionCommandQueueTests.swift": {
+      "bytes": 2695,
+      "sha256": "c2febe33172089acd6bf189da25e33d97370ff315e36d3f6267de8e1f52ecceb"
+    },
+    "Tests/BalloonSpaceTests/SelectedDryAppCaptureTests.swift": {
+      "bytes": 6693,
+      "sha256": "eb5919ec680993ebf282354d3ee232ac3894620890e9551bf1d272218b812c60"
+    },
+    "Tests/BalloonSpaceTests/SelectedDryAppInstallGateTests.swift": {
+      "bytes": 8906,
+      "sha256": "ed4b2df8c40d53234c514f8a37c9e38b65d2b962c3ffdeaaf629dfad88fb1eb8"
+    },
+    "Tests/BalloonSpaceTests/SelectedDryAppLifecycleTests.swift": {
+      "bytes": 26223,
+      "sha256": "3f5b13bb49c2a6960447671e577253d5d4346bb2e335a8d3be8c04c17765e4cc"
+    },
+    "Tests/BalloonSpaceTests/SelectedDryAppReplacementTests.swift": {
+      "bytes": 6518,
+      "sha256": "032fc931e43239e681cec055fb84a075356041afae64d7d5d075d712feee3dc0"
+    },
+    "Tests/BalloonSpaceTests/SelectedDryLegacyRouteTests.swift": {
+      "bytes": 1802,
+      "sha256": "d325efee5b0fe7274943becc380b63f4dd26a1dfeaf3498c1af360816f2b5448"
+    },
+    "Tests/BalloonSpaceTests/SelectedHoleRenderUploadTests.swift": {
+      "bytes": 3858,
+      "sha256": "de4bbc1dbdf84931bd6dfc4db6e08f491fb11cc9fc13430b8a41c91b283f0f9e"
+    },
+    "Tests/BalloonSpaceTests/SelectionOutlineTests.swift": {
+      "bytes": 6672,
+      "sha256": "93b8bf25789e897605e405af94eb6c94c7ee4a56a223e6109b9a655c58c92576"
+    },
+    "Tests/BalloonSpaceTests/SettingsTests.swift": {
+      "bytes": 46597,
+      "sha256": "e26ab61d4123a5befc2fa521f2a51f46b301a4491407b6565f8b480fc556882b"
+    },
+    "Tests/BalloonSpaceTests/SingleConnectionInteractionTests.swift": {
+      "bytes": 17965,
+      "sha256": "8b6812aed3bfd1abbbb89e58db03fbf844ccd98929e4304a6de4419d35a0ef7e"
+    },
+    "Tests/BalloonSpaceTests/SparseBufferProductPipelineTests.swift": {
+      "bytes": 4127,
+      "sha256": "349320dcdd8226d4ba2ea82ed90d3c974b24781b1f113db3af32467ffded36dd"
+    },
+    "Tests/BalloonSpaceTests/StartupDisplayScaleTests.swift": {
+      "bytes": 15964,
+      "sha256": "97d4b6a371770dac6a74887ff57a1ddd7b10d4f77c6736d2dd070db233141d63"
+    },
+    "Tests/BalloonSpaceTests/StartupPlacementTests.swift": {
+      "bytes": 11833,
+      "sha256": "07624e7fa943498acb077bd168e44b4037455d6d424b2cabe075afddaa124ac0"
+    },
+    "Tests/BalloonSpaceTests/StartupRecoveryTests.swift": {
+      "bytes": 22283,
+      "sha256": "e0b200422fe69d74214003896375ec01583c04757f26fc0a90b5f834f407863d"
+    },
+    "Tests/BalloonSpaceTests/ThermalPressureMonitorTests.swift": {
+      "bytes": 22027,
+      "sha256": "ec2e10b7dccc01e654e2372583580b8f49bc235f0732e92afcae78ad86f6aee7"
+    },
+    "Tests/BalloonSpaceTests/VerticalDualDisplayTests.swift": {
+      "bytes": 18673,
+      "sha256": "b95481d6ffcf41ff0625fcae6fa7735ba0952cfe8d1a62fcc8cffd5f8263f6b7"
+    },
+    "Tests/BalloonSpaceTests/WindowContactRendererGeometryTests.swift": {
+      "bytes": 2918,
+      "sha256": "bdf28bc17f532c6fc586525efc22f80bcf7308ae5f99b568c5598303314c1485"
+    },
+    "Tests/BalloonSpaceTests/WindowEdgePersistenceTests.swift": {
+      "bytes": 7308,
+      "sha256": "54592f8237e26fdea920baad136082ab454549e9713550d061618ff028735ef5"
+    },
+    "Tests/BalloonSpaceTests/WindowLightSamplerTests.swift": {
+      "bytes": 27649,
+      "sha256": "71f49e58e335b6a39494d699f2b6f7e0e8a5fd1712709a935eb14e70481d539f"
+    },
+    "Tests/BalloonSpaceTests/WindowTrackerLayoutTests.swift": {
+      "bytes": 11449,
+      "sha256": "2f7f187bc1a3180356fa71e094286aa52695a5449b7124701a3025e486c5c368"
+    },
+    "Tests/BalloonSpaceTests/WindowTrackerSessionTests.swift": {
+      "bytes": 16986,
+      "sha256": "0247b5c22bab9a268baf006ca8431c5ebee1f56262675ee7cbfa9508b83b2f8f"
+    },
+    "Tests/BalloonSpaceTests/World2AuthorityDiagnosticsTests.swift": {
+      "bytes": 3116,
+      "sha256": "28c5bd243deb6f3312684c12c7ed3c864f247642dd4909aa707f19ba90ecbada"
+    },
+    "Tests/BalloonSpaceTests/World2BackendCandidateTests.swift": {
+      "bytes": 47667,
+      "sha256": "f4c32e7e5c86db3305a9d2fa1fed9d384fdb0a4c86bbaaec324648592b8501fd"
+    },
+    "Tests/BalloonSpaceTests/World2ProductSmokeTests.swift": {
+      "bytes": 3320,
+      "sha256": "92548fbf00c9715f313704d19e2db15fa63c3623fea65c67daa28a1691dc8f67"
+    },
+    "Tests/BalloonWorld2Tests/AcceleratedSchurSolveTests.swift": {
+      "bytes": 12594,
+      "sha256": "6703e979fd102b602ca500c1eab83d41bcf5951600e2b33f287c034d88ac1259"
+    },
+    "Tests/BalloonWorld2Tests/BalloonSleepTests.swift": {
+      "bytes": 18236,
+      "sha256": "aec23af73dbe0b3e164f37f1eb710dc79cad1f3660aac1460239d4f839a84b18"
+    },
+    "Tests/BalloonWorld2Tests/BufferedAcceleratedSchurSolveTests.swift": {
+      "bytes": 13804,
+      "sha256": "4bb5ad3da42080e7cca963d6fc6823a4f03fc6a1e489e66f31cb3be662de8f56"
+    },
+    "Tests/BalloonWorld2Tests/BufferedLocalCurvatureSparseSolveTests.swift": {
+      "bytes": 11865,
+      "sha256": "5ae20417da89109281c2331eb39f3fc42218839863fe1ef5a1d9f342d101dc99"
+    },
+    "Tests/BalloonWorld2Tests/CohortAssemblyTests.swift": {
+      "bytes": 19275,
+      "sha256": "51d99f9d6b8bad8b36d0adb128a37517ef49675ead8fe35730aba8b362998162"
+    },
+    "Tests/BalloonWorld2Tests/CohortLaneOccupancyTests.swift": {
+      "bytes": 3964,
+      "sha256": "29eed40913e1c61f20441d767efb9f1f7b4a94938969bacb61c5fdba29aaeb6a"
+    },
+    "Tests/BalloonWorld2Tests/CohortNilObserverBenchmarkTests.swift": {
+      "bytes": 12182,
+      "sha256": "1fdbfd1a1a5c1e46da52021e558576a424a021b82ac3116acbc70e6516c33f61"
+    },
+    "Tests/BalloonWorld2Tests/ConnectionReconnectTests.swift": {
+      "bytes": 11613,
+      "sha256": "703e49f7a31acf8efacb63ba15bbd7ea1fdee15c6d1f86aa4dae14310632f823"
+    },
+    "Tests/BalloonWorld2Tests/DockLayerObstacleTests.swift": {
+      "bytes": 5916,
+      "sha256": "aabbeb80d1a69e8f38812b3e42be36b803af7a1ad8b4c84205d8706979d2a923"
+    },
+    "Tests/BalloonWorld2Tests/FeasibleAreaAllocationTests.swift": {
+      "bytes": 7370,
+      "sha256": "d11a6208216a359fed59a24efd2afbcce837aae002eb9b24d431323b08db371c"
+    },
+    "Tests/BalloonWorld2Tests/FixedSceneFrameTests.swift": {
+      "bytes": 109910,
+      "sha256": "a5ca7f74f43b2cbc6a5641579e219178303d80c7d7141a96f03b4059899cfc2f"
+    },
+    "Tests/BalloonWorld2Tests/GProductParameterComparisonTests.swift": {
+      "bytes": 12285,
+      "sha256": "5dd6e248a3d7db0cdaabb84d7996f96d1617fa4520864d9066e4a7b4679f4385"
+    },
+    "Tests/BalloonWorld2Tests/IslandParallelReleaseBenchmarkTests.swift": {
+      "bytes": 9958,
+      "sha256": "ea44c284fceb13868e7a28776d6b0adb893af2dafb0c5912390455cdc08c2e2a"
+    },
+    "Tests/BalloonWorld2Tests/IslandParallelismTests.swift": {
+      "bytes": 9506,
+      "sha256": "3cab6f62a457ee9209cbcd7805ff8be6b10b2ba9ffd51f903e1cf13dc4e8e8a3"
+    },
+    "Tests/BalloonWorld2Tests/KernelHotspotOptimizationTests.swift": {
+      "bytes": 16135,
+      "sha256": "7a80367e479c28fcf635ebcaa6ffe1f0d2e9d77cc331d531966ba2f69eede350"
+    },
+    "Tests/BalloonWorld2Tests/KernelRowDOFCacheTests.swift": {
+      "bytes": 3677,
+      "sha256": "360a49f156b8379b54c0b4418193f61ea83019417aabd37136bac232f1c8077c"
+    },
+    "Tests/BalloonWorld2Tests/KnotNeckSeparationTests.swift": {
+      "bytes": 4508,
+      "sha256": "90218750d00a0fc508eebe08e61fc5174da41f2d824df566aec910e6ea8edd6f"
+    },
+    "Tests/BalloonWorld2Tests/LocalCurvatureSparseSolveTests.swift": {
+      "bytes": 10747,
+      "sha256": "6dc551dd91fbe43671738a00b610af654068605c0085d19a152dca47877e6fd2"
+    },
+    "Tests/BalloonWorld2Tests/LocalFillAssetAdapterTests.swift": {
+      "bytes": 6882,
+      "sha256": "3ca3751a19a58707071d28ed1b646219331d8192a93024caf74d0691c300f1e8"
+    },
+    "Tests/BalloonWorld2Tests/LocalFillMaterialReferenceTests.swift": {
+      "bytes": 3437,
+      "sha256": "5422d1db6413bb16f9f2a8e95fc489596c5ba2dda34cc8b8b7a9d3e717a26d8f"
+    },
+    "Tests/BalloonWorld2Tests/N4RealRoundStressDiagnosticTests.swift": {
+      "bytes": 19501,
+      "sha256": "5ab5a3a5602d77832115cb0b6d0b7782ca8c350610cedda6b2b770e29de1d827"
+    },
+    "Tests/BalloonWorld2Tests/PreparedFrozenDampingTests.swift": {
+      "bytes": 12794,
+      "sha256": "de8a5eb026fd805e235bfb6d3e49085109cd4ff2ab823537902f910b3099b4e8"
+    },
+    "Tests/BalloonWorld2Tests/ProductAssetBridgeTests.swift": {
+      "bytes": 8621,
+      "sha256": "2a43f7c9b766ee883e74934f2dcfa7682f4deac4736018d1951b4619d754ab73"
+    },
+    "Tests/BalloonWorld2Tests/Q71World2NeckSoftnessTests.swift": {
+      "bytes": 4634,
+      "sha256": "2eb97f9eaa83b1fa9f179d16395027a9084e27c546ee51431763838f4a69df7e"
+    },
+    "Tests/BalloonWorld2Tests/ScalarSelfContactScreenOracleTests.swift": {
+      "bytes": 6561,
+      "sha256": "ab5fb3fec46f62b3a9b0e719b6cdf562c75defdba62b3764042973ddd42cd0db"
+    },
+    "Tests/BalloonWorld2Tests/SchurForceBalanceTests.swift": {
+      "bytes": 4846,
+      "sha256": "33e6b5372b549068e97e29c7173614d473c9603f59fed2e42302637458288cf7"
+    },
+    "Tests/BalloonWorld2Tests/SeedDeferralPolicyTests.swift": {
+      "bytes": 7044,
+      "sha256": "91330a4fbc9876dd8bed5c1ef017419fe04f4c5c7aaa01fe474e8c854024e314"
+    },
+    "Tests/BalloonWorld2Tests/SeedDeferralRetryTests.swift": {
+      "bytes": 104258,
+      "sha256": "3f770712e75fa7ea205a87a1806ae5a9f090c3e0d8fbe3a875a479cda4bed2dd"
+    },
+    "Tests/BalloonWorld2Tests/SingleConnectionDisconnectTests.swift": {
+      "bytes": 6129,
+      "sha256": "2772417e6e8d7e4507151d9d194072b7ffe8dda614965fe06548e1376a1e24a9"
+    },
+    "Tests/BalloonWorld2Tests/SparseBaseValueBufferTests.swift": {
+      "bytes": 6253,
+      "sha256": "049b74026d987abfacfce54cfb4657fed0ce91130989c7b3ecbdc1d31c9c6465"
+    },
+    "Tests/BalloonWorld2Tests/SparseBufferNilObserverBenchmarkTests.swift": {
+      "bytes": 12439,
+      "sha256": "dca27536a44a05c75b195e4cbf751b541af69282e85a31dc420b20f6ed3f292e"
+    },
+    "Tests/BalloonWorld2Tests/SparseBufferWorldActivationTests.swift": {
+      "bytes": 5305,
+      "sha256": "b1bccab3ed55c52ae5923b617255cf445fab046cc84d43c4e55e121c31bcd7eb"
+    },
+    "Tests/BalloonWorld2Tests/StaticBoundaryBoundsTests.swift": {
+      "bytes": 6861,
+      "sha256": "8755853a838e42a08fad827975b79808f923eb9f171c562bfaf2ef5963d0dd14"
+    },
+    "Tests/BalloonWorld2Tests/TrialEnergyOnlyTests.swift": {
+      "bytes": 12032,
+      "sha256": "f5e3586021f925ce928747245ea4ea7cd5fd1a0f9922e3b5804dc947b6c025ba"
+    },
+    "Tests/BalloonWorld2Tests/WindowContactRenderGeometryTests.swift": {
+      "bytes": 7673,
+      "sha256": "adc81a8b5939743acf1e85f028bf93c080449147cbc7b0887ac6eb179b2eeb8b"
+    },
+    "Tests/BalloonWorld2Tests/WindowEdgeConnectionTests.swift": {
+      "bytes": 7732,
+      "sha256": "deb28510faf3e53f61b31a945e2b808c21425ac705e1fdc47f4b50fd7a8a4069"
+    },
+    "Tests/BalloonWorld2Tests/WindowLifecycleSceneTests.swift": {
+      "bytes": 7642,
+      "sha256": "037859e8c4f46c1a53b78e6957298c06991579e4c15e3de6adfe94aa38fc0f43"
+    },
+    "Tests/BalloonWorld2Tests/World2SnapshotReadbackTests.swift": {
+      "bytes": 15806,
+      "sha256": "d7e2086ccdf34e6cab7b9c1d9be04e460d99d2497b6e5faa7d29a5d24e616014"
+    },
+    "Tests/BalloonWorld2Tests/WorldConstructionSmokeTests.swift": {
+      "bytes": 1686,
+      "sha256": "8482ccfac13ba07a9c02d9fd262031e7c39a2e830864804bd972c9f48e3b7d37"
+    },
+    "Tests/BalloonWorld2Tests/WorldContactRowReadbackTests.swift": {
+      "bytes": 6901,
+      "sha256": "de4a07c561112c1420178aad0cabbd88e5db0168d47f24d0e348ad54af06e2aa"
+    },
+    "Tests/BalloonWorld2Tests/WorldLayoutCacheTests.swift": {
+      "bytes": 16892,
+      "sha256": "080a69a5f9d26b865b0a783753da6c9a564359256d790c1b946ac37464266598"
+    },
+    "Tests/BalloonWorld2Tests/WorldLocalFillGasWorkDiagnosticTests.swift": {
+      "bytes": 6492,
+      "sha256": "b611bba76d3612273af1e0a6e1af5f361a8bbf472caf13e46a14c5ff7b9eef33"
+    },
+    "Tests/BalloonWorld2Tests/WorldLocalFillIntegrationTests.swift": {
+      "bytes": 160675,
+      "sha256": "502d898fb899ccbb20f5761a22e6649eaac6ba15edd417f6df3f1309f13c20d9"
+    },
+    "Tests/BalloonWorld2Tests/WorldProductWallReadingsTests.swift": {
+      "bytes": 3407,
+      "sha256": "1b5e817f9d3cab6b448b3bebf733f830c42a8b93ad141597b51467f6a287d81b"
+    }
+  }
+}

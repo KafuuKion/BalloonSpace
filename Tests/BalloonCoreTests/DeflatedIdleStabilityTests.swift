@@ -49,17 +49,17 @@ final class DeflatedIdleStabilityTests: XCTestCase {
         let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 7))
         let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
         for asset in try assets() {
-            _ = world.step(realElapsed: dt, obstacles: obstacles, commands: [.registerMesh(asset)])
+            _ = try world.step(realElapsed: dt, obstacles: obstacles, commands: [.registerMesh(asset)])
         }
         return (world, obstacles)
     }
 
-    private func spawn(_ world: PhysicsWorld, _ obstacles: ObstacleSnapshot, shape: BalloonShape) -> BalloonID {
-        let snap = world.step(realElapsed: dt, obstacles: obstacles,
+    private func spawn(_ world: PhysicsWorld, _ obstacles: ObstacleSnapshot, shape: BalloonShape) throws -> BalloonID {
+        let snap = try world.step(realElapsed: dt, obstacles: obstacles,
                               commands: [.addBalloon(shape: shape, color: .ice, count: 1)])
         let id = snap.balloons.last!.id
         let body = world.body(of: id)!
-        world.translate(id: id, by: Vector2(x: 1.15, y: 0.75) - body.centroid)
+        try world.translate(id: id, by: Vector2(x: 1.15, y: 0.75) - body.centroid)
         world.setVelocity(of: id, .zero)
         return id
     }
@@ -117,12 +117,12 @@ final class DeflatedIdleStabilityTests: XCTestCase {
 
     private func measure(_ shape: BalloonShape) throws -> (velocity: Double, secondDifference: Double) {
         let (world, obstacles) = try makeWorld()
-        let id = spawn(world, obstacles, shape: shape)
+        let id = try spawn(world, obstacles, shape: shape)
         for frame in 1...240 {
-            _ = world.step(realElapsed: dt, obstacles: obstacles, commands: frame == 1 ? [.tieNozzle(id: id)] : [])
+            _ = try world.step(realElapsed: dt, obstacles: obstacles, commands: frame == 1 ? [.tieNozzle(id: id)] : [])
         }
         for frame in 1...480 {
-            _ = world.step(realElapsed: dt, obstacles: obstacles,
+            _ = try world.step(realElapsed: dt, obstacles: obstacles,
                            commands: frame == 1 ? [.inflate(id: id, mode: .toEmpty, cursor: nil)] : [])
         }
         let body = try XCTUnwrap(world.body(of: id), "(shape.rawValue) 放气后气球必须仍存在")
@@ -132,7 +132,7 @@ final class DeflatedIdleStabilityTests: XCTestCase {
         var maxVelocity = 0.0
         var maxSecondDifference = 0.0
         for _ in 1...600 {
-            _ = world.step(realElapsed: dt, obstacles: obstacles, commands: [])
+            _ = try world.step(realElapsed: dt, obstacles: obstacles, commands: [])
             maxVelocity = max(maxVelocity, deformationVelocityRMS(body))
             if reference == nil { reference = body.positions }
             let displacement = alignedDisplacement(body.positions, reference: reference!, masses: body.masses)
@@ -191,26 +191,26 @@ final class DeflatedIdleStabilityTests: XCTestCase {
     func testDeflatedReinflateRecovery() throws {
         for shape in [BalloonShape.treble, .notes] {
             let (world, obstacles) = try makeWorld()
-            let id = spawn(world, obstacles, shape: shape)
+            let id = try spawn(world, obstacles, shape: shape)
             for frame in 1...240 {
-                _ = world.step(realElapsed: dt, obstacles: obstacles, commands: frame == 1 ? [.tieNozzle(id: id)] : [])
+                _ = try world.step(realElapsed: dt, obstacles: obstacles, commands: frame == 1 ? [.tieNozzle(id: id)] : [])
             }
             for frame in 1...480 {
-                _ = world.step(realElapsed: dt, obstacles: obstacles,
+                _ = try world.step(realElapsed: dt, obstacles: obstacles,
                                commands: frame == 1 ? [.inflate(id: id, mode: .toEmpty, cursor: nil)] : [])
             }
             for _ in 1...300 {
-                _ = world.step(realElapsed: dt, obstacles: obstacles, commands: [])
+                _ = try world.step(realElapsed: dt, obstacles: obstacles, commands: [])
             }
             for frame in 1...480 {
-                _ = world.step(realElapsed: dt, obstacles: obstacles,
+                _ = try world.step(realElapsed: dt, obstacles: obstacles,
                                commands: frame == 1 ? [.inflate(id: id, mode: .toStandard, cursor: nil)] : [])
             }
             let body = try XCTUnwrap(world.body(of: id), "\(shape.rawValue) 再充气后气球必须仍存在")
             var crossingFrames = 0
             var maxVelocity = 0.0
             for _ in 1...600 {
-                _ = world.step(realElapsed: dt, obstacles: obstacles, commands: [])
+                _ = try world.step(realElapsed: dt, obstacles: obstacles, commands: [])
                 if body.hasTrueSelfIntersection() { crossingFrames += 1 }
                 maxVelocity = max(maxVelocity, deformationVelocityRMS(body))
             }

@@ -19,7 +19,7 @@ enum RuntimePreview {
     }
 
     /// 让气球在无重力、无漏气的世界里稳定到三个状态，返回对齐后的轮廓对照。
-    static func samples(asset: BalloonMeshAsset) -> [Sample] {
+    static func samples(asset: BalloonMeshAsset) throws -> [Sample] {
         guard let shape = BalloonShape(rawValue: asset.shape) else { return [] }
         var settings = PhysicsSettings()
         settings.skinLeakEnabled = false
@@ -31,15 +31,15 @@ enum RuntimePreview {
                                          displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 4, height: 4))],
                                          windows: [])
         let dt = 1.0 / 60.0
-        var snapshot = world.step(realElapsed: dt, obstacles: obstacles,
+        var snapshot = try world.step(realElapsed: dt, obstacles: obstacles,
                                   commands: [.registerMesh(asset), .addBalloon(shape: shape, color: .ice, count: 1)])
-        for _ in 0..<240 { snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+        for _ in 0..<240 { snapshot = try world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
         guard let id = snapshot.balloons.first?.id else { return [] }
 
-        func settle(_ mode: InflateMode?, frames: Int) {
+        func settle(_ mode: InflateMode?, frames: Int) throws {
             var commands: [WorldCommand] = mode.map { [.tieNozzle(id: id), .inflate(id: id, mode: $0, cursor: nil)] } ?? []
             for _ in 0..<frames {
-                _ = world.step(realElapsed: dt, obstacles: obstacles, commands: commands)
+                _ = try world.step(realElapsed: dt, obstacles: obstacles, commands: commands)
                 commands = []
             }
         }
@@ -50,9 +50,9 @@ enum RuntimePreview {
 
         var out: [Sample] = []
         if let s = capture("standard", asset.keyframes.standard) { out.append(s) }
-        settle(.toMax, frames: 480)
+        try settle(.toMax, frames: 480)
         if let s = capture("max", asset.keyframes.max) { out.append(s) }
-        settle(.toEmpty, frames: 480)
+        try settle(.toEmpty, frames: 480)
         if let s = capture("deflated", asset.keyframes.deflated) { out.append(s) }
         return out
     }

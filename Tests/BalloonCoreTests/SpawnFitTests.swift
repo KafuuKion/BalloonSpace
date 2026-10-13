@@ -62,10 +62,10 @@ final class SpawnFitTests: XCTestCase {
         var commands: [WorldCommand] = []
         if let asset { commands.append(.registerMesh(asset)) }
         commands.append(.addBalloon(shape: shape, color: .ice, count: 1))
-        var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+        var snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
         var guardCount = 0
         while snap.balloons.isEmpty && guardCount < 8 {
-            snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+            snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
             guardCount += 1
         }
         let id = try XCTUnwrap(snap.balloons.first?.id)
@@ -75,11 +75,11 @@ final class SpawnFitTests: XCTestCase {
     /// 走到它换层为止，返回换层发生在第几帧（从出生那一帧算 0）；`limit` 帧内没换返回 -1。
     @discardableResult
     private func stepUntilBehind(_ world: PhysicsWorld, _ obstacles: ObstacleSnapshot,
-                                 from snap: WorldSnapshot, limit: Int) -> (frame: Int, snap: WorldSnapshot) {
+                                 from snap: WorldSnapshot, limit: Int) throws -> (frame: Int, snap: WorldSnapshot) {
         var s = snap
         if s.balloons.first?.layer == .behind { return (0, s) }
         for f in 1...limit {
-            s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+            s = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
             if s.balloons.first?.layer == .behind { return (f, s) }
         }
         return (-1, s)
@@ -120,12 +120,12 @@ final class SpawnFitTests: XCTestCase {
         let asset = try loadAsset("notes")
         let obstacles = snapshot([band(0.82)])
         let (world, snap, id) = try spawn(.notes, asset: asset, obstacles: obstacles)
-        let moved = stepUntilBehind(world, obstacles, from: snap, limit: PhysicsWorld.spawnSelfIntersectionCheckFrames)
+        let moved = try stepUntilBehind(world, obstacles, from: snap, limit: PhysicsWorld.spawnSelfIntersectionCheckFrames)
         XCTAssertGreaterThanOrEqual(moved.frame, 0,
                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
         var s = moved.snap
-        for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        for _ in 0..<120 { s = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
         let body = try XCTUnwrap(world.body(of: id))
         XCTAssertEqual(noteCrossings(body), 0, "换到后方层 2 秒之后仍然有真交错")
     }
@@ -137,7 +137,7 @@ final class SpawnFitTests: XCTestCase {
         let obstacles = snapshot([centredWindow(coverage: 0.8)])
         let (world, snap, id) = try spawn(.round, asset: nil, obstacles: obstacles)
         var s = snap
-        for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        for _ in 0..<120 { s = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
         XCTAssertEqual(s.balloons.first?.layer, .normal, "被压扁但不自交的 round 不该躲到后方层")
         let body = try XCTUnwrap(world.body(of: id))
         XCTAssertGreaterThan(body.standardAreaDeficit(), 0.02,
@@ -153,7 +153,7 @@ final class SpawnFitTests: XCTestCase {
 
         let tightObstacles = snapshot([band(0.82)])
         let (world, tight, _) = try spawn(.notes, asset: asset, obstacles: tightObstacles)
-        let moved = stepUntilBehind(world, tightObstacles, from: tight,
+        let moved = try stepUntilBehind(world, tightObstacles, from: tight,
                                     limit: PhysicsWorld.spawnSelfIntersectionCheckFrames)
         XCTAssertGreaterThanOrEqual(moved.frame, 0, "该换到后方层")
 
@@ -162,7 +162,7 @@ final class SpawnFitTests: XCTestCase {
         var back = -1
         var snap = moved.snap
         for f in 0..<30 {
-            snap = world.step(realElapsed: 1.0 / 60.0, obstacles: clear, commands: [])
+            snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: clear, commands: [])
             if snap.balloons.first?.layer == .normal { back = f; break }
         }
         XCTAssertGreaterThanOrEqual(back, 0, "窗口撤走30帧后仍没回到普通层")
@@ -174,14 +174,14 @@ final class SpawnFitTests: XCTestCase {
         let asset = try loadAsset("notes")
         let obstacles = snapshot([band(0.82)])
         let (world, tight, id) = try spawn(.notes, asset: asset, obstacles: obstacles)
-        let moved = stepUntilBehind(world, obstacles, from: tight,
+        let moved = try stepUntilBehind(world, obstacles, from: tight,
                                     limit: PhysicsWorld.spawnSelfIntersectionCheckFrames)
         XCTAssertGreaterThanOrEqual(moved.frame, 0)
 
-        var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+        var snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
                               commands: [.setLayer(ids: [id], layer: .behind)])
         let clear = snapshot([], timestamp: 10)
-        for _ in 0..<120 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: clear, commands: []) }
+        for _ in 0..<120 { snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: clear, commands: []) }
         XCTAssertEqual(snap.balloons.first?.layer, .behind, "用户手动摆的后方层被自动归还了")
     }
 
@@ -193,7 +193,7 @@ final class SpawnFitTests: XCTestCase {
         let obstacles = snapshot([band(0.82)])
         let (world, snap, _) = try spawn(.notes, asset: asset, obstacles: obstacles)
         var s = snap
-        for _ in 0..<30 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        for _ in 0..<30 { s = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
         XCTAssertEqual(s.balloons.first?.layer, .normal)
     }
 
@@ -208,7 +208,7 @@ final class SpawnFitTests: XCTestCase {
         let tight = snapshot([band(0.82)], timestamp: 1)
         var s = snap
         for _ in 0..<PhysicsWorld.spawnSelfIntersectionCheckFrames {
-            s = world.step(realElapsed: 1.0 / 60.0, obstacles: tight, commands: [])
+            s = try world.step(realElapsed: 1.0 / 60.0, obstacles: tight, commands: [])
         }
         // 这里不断言层级（退避可能自己把它挪走），只断言「出生那条路已经关了」
         XCTAssertEqual(world.spawnFitWatchFrames(of: try XCTUnwrap(s.balloons.first?.id)), 0)

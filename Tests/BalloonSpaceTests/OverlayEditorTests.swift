@@ -282,22 +282,22 @@ final class OverlayEditorTests: XCTestCase {
         renderer.setShapeOverlays(["round": ShapeOverlayConfig(enabled: true, slots: [slot], selection: .all)],
                                   images: [image], colorPresets: [])
 
-        func settle(decor: BalloonDecor) -> BalloonSnapshot? {
+        func settle(decor: BalloonDecor) throws -> BalloonSnapshot? {
             var settings = PhysicsSettings()
             settings.gravity = 0
             let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 7))
             let obstacles = ObstacleSnapshot(timestamp: 0,
                 displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 4, height: 4))], windows: [])
             let dt = 1.0 / 60.0
-            var snap = world.step(realElapsed: dt, obstacles: obstacles,
+            var snap = try world.step(realElapsed: dt, obstacles: obstacles,
                                   commands: [.registerMesh(asset),
                                              .addBalloon(shape: .round, color: .ice, decor: decor, count: 1)])
-            for _ in 0..<240 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+            for _ in 0..<240 { snap = try world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
             return snap.balloons.first
         }
 
-        guard let withPattern = settle(decor: BalloonDecor(slots: [0], tints: [0], seed: 1)),
-              let without = settle(decor: .none) else { return XCTFail("结不出气球") }
+        guard let withPattern = try settle(decor: BalloonDecor(slots: [0], tints: [0], seed: 1)),
+              let without = try settle(decor: .none) else { return XCTFail("结不出气球") }
 
         func averageColor(_ balloon: BalloonSnapshot) -> (r: Float, g: Float, b: Float)? {
             let side = 96

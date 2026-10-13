@@ -81,7 +81,7 @@ final class OutlineAndSilhouetteAliasingInvestigationTests: XCTestCase {
     /// 用`restoreBalloon`把heart钉在原点（标准态），bunny放在heart气嘴正上方、接近放空，
     /// 松手让重力与球间接触把bunny压向heart的气嘴区，制造真实的接触折痕（不追求跟实机截图
     /// 逐像素一致，只求「同一类接触折痕」，供需求方看图判断修复效果，量化对照见geometry数字表）。
-    private func bunnyPressingHeartNozzleScene() -> [BalloonSnapshot] {
+    private func bunnyPressingHeartNozzleScene() throws -> [BalloonSnapshot] {
         var settings = PhysicsSettings()
         settings.skinLeakEnabled = false
         settings.nozzleLeakEnabled = false
@@ -96,17 +96,17 @@ final class OutlineAndSilhouetteAliasingInvestigationTests: XCTestCase {
         commands.append(.restoreBalloon(shape: .heart, color: ColorPreset.defaults[0].balloonColor,
                                         position: Vector2(x: 0, y: 0), fill: 1.0, species: .air,
                                         tied: true, autoInflating: false, layer: .normal))
-        var snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: commands)
-        for _ in 0..<60 { snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+        var snapshot = try world.step(realElapsed: dt, obstacles: obstacles, commands: commands)
+        for _ in 0..<60 { snapshot = try world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
         guard let heart = snapshot.balloons.first else { return [] }
         let nozzle = Vector2(x: Double(heart.nozzle.base.x), y: Double(heart.nozzle.base.y))
         // bunny放在气嘴正上方一点，近乎放空（fill很低），让它落下来压在气嘴区
         let dropFrom = nozzle + Vector2(x: 0, y: 0.05)
-        snapshot = world.step(realElapsed: dt, obstacles: obstacles,
+        snapshot = try world.step(realElapsed: dt, obstacles: obstacles,
                               commands: [.restoreBalloon(shape: .bunny, color: ColorPreset.defaults[3].balloonColor,
                                                          position: dropFrom, fill: 0.04, species: .air,
                                                          tied: true, autoInflating: false, layer: .normal)])
-        for _ in 0..<420 { snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+        for _ in 0..<420 { snapshot = try world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
         return snapshot.balloons
     }
 
@@ -175,12 +175,12 @@ final class OutlineAndSilhouetteAliasingInvestigationTests: XCTestCase {
             }
         }
 
-        renderScene("bunny-presses-heart-nozzle", bunnyPressingHeartNozzleScene())
-        if let rabbit = RenderPreview.settle(asset: RenderPreview.loadAssets().first { $0.shape == "rabbit-cookie" }!,
+        renderScene("bunny-presses-heart-nozzle", try bunnyPressingHeartNozzleScene())
+        if let rabbit = try RenderPreview.settle(asset: RenderPreview.loadAssets().first { $0.shape == "rabbit-cookie" }!,
                                              shape: .rabbitCookie, mode: .toEmpty, frames: 480) {
             renderScene("rabbit-cookie-deflated-alone", [rabbit])
         }
-        if let heart = RenderPreview.settle(asset: RenderPreview.loadAssets().first { $0.shape == "heart" }!,
+        if let heart = try RenderPreview.settle(asset: RenderPreview.loadAssets().first { $0.shape == "heart" }!,
                                             shape: .heart, mode: nil, frames: 0) {
             renderScene("heart-standard", [heart])
         }
@@ -251,7 +251,7 @@ final class OutlineAndSilhouetteAliasingInvestigationTests: XCTestCase {
         for shape in Self.shapes {
             guard let asset = RenderPreview.loadAssets().first(where: { $0.shape == shape }),
                   let balloonShape = BalloonShape(rawValue: shape),
-                  let snapshot = RenderPreview.settle(asset: asset, shape: balloonShape, mode: .toEmpty, frames: 480) else { continue }
+                  let snapshot = try RenderPreview.settle(asset: asset, shape: balloonShape, mode: .toEmpty, frames: 480) else { continue }
             let (origin, size) = frame(for: [snapshot])
             for (label, samples) in [("1x（关，旧行为）", 1), ("4x（默认，1.1.0新增）", 4)] {
                 BalloonRenderer.antialiasSampleCount = samples
@@ -276,7 +276,7 @@ final class OutlineAndSilhouetteAliasingInvestigationTests: XCTestCase {
     func testAntialiasingUnderEDRPixelFormat() throws {
         let (renderer, device) = try makeRenderer()
         guard let asset = RenderPreview.loadAssets().first(where: { $0.shape == "heart" }),
-              let snapshot = RenderPreview.settle(asset: asset, shape: .heart, mode: .toEmpty, frames: 480) else {
+              let snapshot = try RenderPreview.settle(asset: asset, shape: .heart, mode: .toEmpty, frames: 480) else {
             throw XCTSkip("缺少heart资产")
         }
         let (origin, size) = frame(for: [snapshot])

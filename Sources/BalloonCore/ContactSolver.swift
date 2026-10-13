@@ -221,7 +221,9 @@ public struct ContactSolver {
     /// CCD 与解缠都从 `selfCCDMinRing`／`untangleMinRing`（默认 8）起步（决策122、204 的门槛，
     /// 拦住相邻两段贴合会把按压凹坑封死）。所以在环距 4 到 7 上，接触间距从 3 mm 降到 0.5412 mm
     /// 之后剩下的是一条无符号近距屏障，单子步抗穿透闭合速度按 `r / dt_substep` 估从 0.72 m/s
-    /// 降到 0.13 m/s。这一段是否需要补时间维判据，由 `selfCCDMinRing` 决定，见那里的注释。
+    /// 降到 0.13 m/s。以上是原有覆盖缺口；普通 heart 实测出现环距 4 的真自交后，
+    /// guardsSelfCrossing 只给既有真自交判据计入的主体边对补上时间／交叉保护，
+    /// 保留这里的接触间距与原有长环距保护，不把排除的局部折叠或气嘴边对纳入。
     ///
     /// 产品默认 `PhysicsWorld.selfCapsuleRadius` 16 mm、`diagnosticsCapsuleRadius` 3 mm
     /// 与环距过渡区间 `[12, 26]` 都没有改，球间接触的标定值也没有动。
@@ -777,6 +779,7 @@ public struct ContactSolver {
     public private(set) var balloonContactNormals: [[Vector2]] = []
 
     public mutating func project(_ candidates: [ContactCandidate], balloons: [SoftBalloon], friction: Double, dt: Double) {
+        guard balloons.allSatisfy({ $0.provenanceFailureReason == nil }) else { return }
         if balloonContactNormals.count != balloons.count {
             balloonContactNormals = Array(repeating: [], count: balloons.count)
         } else {
@@ -927,7 +930,9 @@ public struct ContactSolver {
             if ContactSolver.diagnosticCounters, !isSelf { ContactSolver.diagnosticPairCandidates += 1 }
             if ContactSolver.diagnosticCounters, isSelf {
                 ContactSolver.diagnosticSelfCandidates += 1
-                if a.ringDistance(c.vertex, e0) < untangleMinRing { ContactSolver.diagnosticRingBlocked += 1 }
+                if !a.guardsSelfCrossing(vertex: c.vertex, edge: e0, minimumRing: untangleMinRing) {
+                    ContactSolver.diagnosticRingBlocked += 1
+                }
             }
             // 1.4 候选乙（2026-09-18）：自穿透**预测**对外力合力的衰减。
             //
@@ -980,9 +985,12 @@ public struct ContactSolver {
             // 单边推既不守恒线动量也不守恒角动量，决策190 已经为此付过一次代价。
             // 作用范围与解缠一致（环距 >= `selfCCDMinRing`）：环上相邻的两段贴合是正常折叠，
             // 拦住它等于把按压凹坑封死（决策122 记过，5 N 按压内陷会从 19.89 mm 掉下去）。
-            if isSelf, ContactSolver.selfCCDEnabled, a.ringDistance(c.vertex, e0) >= ContactSolver.selfCCDMinRing {
+            if isSelf, ContactSolver.selfCCDEnabled {
                 var best: (normal: Vector2, separation: Double, t: Double, edge: Int)?
-                for e in c.edges where a.ringDistance(c.vertex, e) >= ContactSolver.selfCCDMinRing {
+                // Each edge has its own eligibility; the nearest feature cannot
+                // veto another, eligible crossing edge in this candidate group.
+                for e in c.edges where a.guardsSelfCrossing(vertex: c.vertex, edge: e,
+                                                            minimumRing: ContactSolver.selfCCDMinRing) {
                     // 两条判据合起来才盖得全「本子步内新出现的穿越」：
                     // `sweptSelfContact`盖的是「顶点换了边的一侧」（正面扎进去）；
                     // `freshCrossTarget`盖的是「顶点没换侧、但轮廓边横着滑进来把边跨住了」
@@ -1028,10 +1036,12 @@ public struct ContactSolver {
                     }
                 }
             }
-            if isSelf, selfCollisionUntangle, a.ringDistance(c.vertex, e0) >= untangleMinRing {
-                for e in c.edges where a.ringDistance(c.vertex, e) >= untangleMinRing {
+            if isSelf, selfCollisionUntangle {
+                for e in c.edges where a.guardsSelfCrossing(vertex: c.vertex, edge: e,
+                                                            minimumRing: untangleMinRing) {
                     if let hit = ContactSolver.untangleTarget(balloon: a, vertex: c.vertex,
-                                                             edge0: e, edge1: a.nextVertex[e]) {
+                                                             edge0: e, edge1: a.nextVertex[e],
+                                                             minimumRing: untangleMinRing) {
                         crossHit = hit
                         break
                     }
@@ -1114,7 +1124,10 @@ public struct ContactSolver {
             }
             var pen = dist - rSpacing
             if isSelf, pen < 0, let hook = ContactSolver.diagnosticSelfBarrierHook {
-                hook(a.ringDistance(c.vertex, e0), rSpacing, dist, goalGap, c.vertex, e0, e1)
+                SoftBalloon.withProvenanceObservation {
+                    hook(a.ringDistance(c.vertex, e0), rSpacing, dist, goalGap, c.vertex, e0, e1)
+                }
+                guard balloons.allSatisfy({ $0.provenanceFailureReason == nil }) else { return }
             }
             if pen >= 0 { continue }
             if -pen > maxCorrectionEffective { pen = -maxCorrectionEffective }
@@ -1227,7 +1240,7 @@ public struct ContactSolver {
             let minRing = ContactSolver.selfCCDMinRing
             for c in candidates where c.vertexBalloon == c.edgeBalloon {
                 let a = balloons[c.vertexBalloon]
-                for e in c.edges where a.ringDistance(c.vertex, e) >= minRing {
+                for e in c.edges where a.guardsSelfCrossing(vertex: c.vertex, edge: e, minimumRing: minRing) {
                     a.selfCCDWatch.append((Int32(c.vertex), Int32(e)))
                 }
             }
@@ -1280,9 +1293,9 @@ public struct ContactSolver {
                 let len = d.length
                 if len <= 0 { continue }
                 let scale = len > maxCorrectionEffective ? maxCorrectionEffective / len : 1.0
-                b.displace(vertex: v, by: d * scale)
+                b.displace(vertex: v, by: d * scale); guard b.provenanceFailureReason == nil else { return }
                 let s = accumShift[base + v]
-                if s.lengthSquared > 0 { b.shiftPrevious(vertex: v, by: s * scale) }
+                if s.lengthSquared > 0 { b.shiftPrevious(vertex: v, by: s * scale); guard b.provenanceFailureReason == nil else { return } }
             }
         }
         // 滚动球间穿透记录（决策172）：没接触到的顶点自然归零，接触解除后不留陈值
@@ -1298,15 +1311,15 @@ public struct ContactSolver {
     /// 起点时垂足落在边的展布之外太远（拐角外侧）时符号没有几何意义，返回 nil 退回旧行为。
     static func signedSelfSide(balloon b: SoftBalloon, vertex v: Int, edge0 e0: Int, edge1 e1: Int) -> Double? {
         if v == e0 || v == e1 { return nil }
-        let a0 = b.previousPositions[e0], a1 = b.previousPositions[e1]
+        let a0 = b.selfCCDStartPositions[e0], a1 = b.selfCCDStartPositions[e1]
         let ab = a1 - a0
         let len2 = ab.lengthSquared
         if len2 < 1e-24 { return nil }
-        let t = (b.previousPositions[v] - a0).dot(ab) / len2
+        let t = (b.selfCCDStartPositions[v] - a0).dot(ab) / len2
         if t < -0.5 || t > 1.5 { return nil }
         let len = len2.squareRoot()
         let nrm = Vector2(x: ab.y / len, y: -ab.x / len)
-        let s = (b.previousPositions[v] - a0).dot(nrm)
+        let s = (b.selfCCDStartPositions[v] - a0).dot(nrm)
         if Swift.abs(s) < 1e-9 { return nil }
         // 边在一个子步里转过90度以上就没法把两端的「同一侧」对上号
         let cb = b.positions[e1] - b.positions[e0]
@@ -1321,7 +1334,7 @@ public struct ContactSolver {
     ///
     /// 与`untangleTarget`的差别是时间维：那条看的是「现在已经交叉了没有」（事后解缠），
     /// 这条看的是「子步起点在这一侧、子步终点在另一侧」（事前拦截）。
-    /// 边自己也在动，所以起点侧拿边的`previousPositions`判、终点侧拿边的当前位置判——
+    /// 边自己也在动，所以起点侧拿边的`selfCCDStartPositions`判、终点侧拿边的当前位置判——
     /// 「另一瓣被甩过来撞上静止的顶点」与「顶点被推向静止的另一瓣」两种情形都能判出来。
     ///
     /// 返回(边的当前外法向, 需要沿该法向补的位移, 边上的落点参数t)。
@@ -1330,7 +1343,7 @@ public struct ContactSolver {
     static func sweptSelfContact(balloon b: SoftBalloon, vertex v: Int, edge0 e0: Int, edge1 e1: Int,
                                  skin: Double) -> (normal: Vector2, separation: Double, t: Double)? {
         if v == e0 || v == e1 { return nil }
-        let a0 = b.previousPositions[e0], a1 = b.previousPositions[e1]
+        let a0 = b.selfCCDStartPositions[e0], a1 = b.selfCCDStartPositions[e1]
         let c0 = b.positions[e0], c1 = b.positions[e1]
         let abPrev = a1 - a0, abNow = c1 - c0
         let lPrev = abPrev.length, lNow = abNow.length
@@ -1339,7 +1352,7 @@ public struct ContactSolver {
         let nNow = Vector2(x: abNow.y / lNow, y: -abNow.x / lNow)
         // 边在一个子步里转过90度以上就没法把两端的「同一侧」对上号，交给事后解缠
         if nPrev.dot(nNow) <= 0 { return nil }
-        let p0 = b.previousPositions[v], p1 = b.positions[v]
+        let p0 = b.selfCCDStartPositions[v], p1 = b.positions[v]
         let sStart = (p0 - a0).dot(nPrev)
         let sEnd = (p1 - c0).dot(nNow)
         if sStart == 0 { return nil }
@@ -1387,22 +1400,24 @@ public struct ContactSolver {
         let sv = (pv - pa).dot(nrm)
         for w in [b.nextVertex[v], b.prevVertex[v]] {
             if w == e0 || w == e1 { continue }
+            if !b.guardsSelfCrossing(vertex: v, neighbor: w, edge: e0,
+                                     minimumRing: ContactSolver.selfCCDMinRing) { continue }
             let pw = b.positions[w]
             if !PolygonMath.segmentsIntersect(pv, pw, pa, pb) { continue }
             // 子步起点上就已经相交＝旧账，交给解缠慢慢解，这里不插手
-            if PolygonMath.segmentsIntersect(b.previousPositions[v], b.previousPositions[w],
-                                             b.previousPositions[e0], b.previousPositions[e1]) { continue }
+            if PolygonMath.segmentsIntersect(b.selfCCDStartPositions[v], b.selfCCDStartPositions[w],
+                                             b.selfCCDStartPositions[e0], b.selfCCDStartPositions[e1]) { continue }
             let sw = (pw - pa).dot(nrm)
             if sv * sw >= 0 { continue }
             if Swift.abs(sv) > Swift.abs(sw) { continue }
             let t = Swift.min(Swift.max((pv - pa).dot(ab) / (len * len), 0.0), 1.0)
             // 与`sweptSelfContact`同一条：只夹回子步起点时的间距，不推到胶囊面。
-            let abPrev = b.previousPositions[e1] - b.previousPositions[e0]
+            let abPrev = b.selfCCDStartPositions[e1] - b.selfCCDStartPositions[e0]
             let lPrev = abPrev.length
             var sPrev = Swift.abs(sv)
             if lPrev > 1e-12 {
                 let nPrev = Vector2(x: abPrev.y / lPrev, y: -abPrev.x / lPrev)
-                sPrev = Swift.abs((b.previousPositions[v] - b.previousPositions[e0]).dot(nPrev))
+                sPrev = Swift.abs((b.selfCCDStartPositions[v] - b.selfCCDStartPositions[e0]).dot(nPrev))
             }
             let back = Swift.min(Swift.max(sPrev, ContactSolver.selfCCDMinSkin), skin)
             let goal = (sw > 0 ? 1.0 : -1.0) * back
@@ -1414,7 +1429,8 @@ public struct ContactSolver {
     /// 解缠判据（决策122）：顶点`v`的相邻轮廓边若与边(e0,e1)真的相交，给出把`v`推回正确一侧的方向与深度。
     /// 相交时v与其相邻端点必然分居(e0,e1)所在直线两侧，正确的一侧就是相邻端点那一侧；
     /// 只在v是「越过去较浅」的那个时才报，深的那个由它自己的候选处理，位移最小。nil表示没交叉。
-    static func untangleTarget(balloon b: SoftBalloon, vertex v: Int, edge0 e0: Int, edge1 e1: Int)
+    static func untangleTarget(balloon b: SoftBalloon, vertex v: Int, edge0 e0: Int, edge1 e1: Int,
+                               minimumRing: Int)
         -> (normal: Vector2, depth: Double)? {
         if v == e0 || v == e1 { return nil }
         let pa = b.positions[e0], pb = b.positions[e1]
@@ -1426,6 +1442,8 @@ public struct ContactSolver {
         let sv = (pv - pa).dot(nrm)
         for w in [b.nextVertex[v], b.prevVertex[v]] {
             if w == e0 || w == e1 { continue }
+            if !b.guardsSelfCrossing(vertex: v, neighbor: w, edge: e0,
+                                     minimumRing: minimumRing) { continue }
             let pw = b.positions[w]
             if !PolygonMath.segmentsIntersect(pv, pw, pa, pb) { continue }
             let sw = (pw - pa).dot(nrm)

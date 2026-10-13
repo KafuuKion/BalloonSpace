@@ -40,11 +40,13 @@ public enum KeyframeGenerator {
     }
 
     /// 由划分建立软体与气体网络（标准气量，气嘴打结）。
-    public static func makeBalloon(plan: RegionPlan, law: LatexLaw = .calibrated, positions: [Vector2]? = nil) -> (SoftBalloon, GasNetwork) {
+    public static func makeBalloon(plan: RegionPlan, law: LatexLaw = .calibrated, positions: [Vector2]? = nil) throws -> (SoftBalloon, GasNetwork) {
         let (regions, nozzle) = makeRegions(plan: plan, positions: positions)
         let loops = plan.loops.map { $0.count }
         let balloon = SoftBalloon(positions: positions ?? plan.positions, regions: regions, law: law, nozzle: nozzle, loops: loops)
+        try balloon.beginExplicitRebuild(reason: "keyframe_compound_creation")
         let gas = GasNetwork(balloon: balloon, law: law)
+        try balloon.sealColdProvenance(reason: "keyframe_compound_creation")
         return (balloon, gas)
     }
 
@@ -58,9 +60,11 @@ public enum KeyframeGenerator {
     }
 
     /// 极限形态：从标准形态按过渡时长把各腔气量升到n_max，气嘴打开（未打结部分同样被充起），稳定后取顶点位置。
-    public static func generateMax(plan: RegionPlan, law: LatexLaw = .calibrated, options: Options = Options()) -> [Vector2] {
-        let (balloon, gas) = makeBalloon(plan: plan, law: law)
+    public static func generateMax(plan: RegionPlan, law: LatexLaw = .calibrated, options: Options = Options()) throws -> [Vector2] {
+        let (balloon, gas) = try makeBalloon(plan: plan, law: law)
+        try balloon.beginExplicitRebuild(reason: "keyframe_max_setup")
         balloon.isTied = false
+        try balloon.sealColdProvenance(reason: "keyframe_max_setup")
         let env = GasEnvironment.standardAir
         let opts = quietOptions()
         let dt = 1.0 / (options.fps * Double(options.substepsPerFrame))
@@ -76,8 +80,8 @@ public enum KeyframeGenerator {
             for _ in 0..<options.substepsPerFrame {
                 // 极限形态是几何推导：气嘴打开但不喷气（nozzleOpen false），只让气嘴区随所连腔压差拉伸
                 gas.update(dt: dt, env: env, settings: settings, tensionScale: 1.0, nozzleOpen: false)
-                balloon.substep(dt: dt, env: env, options: opts)
-                if !band.isEmpty { smoothBending(balloon, amount: options.maxNeckSmoothing, only: band) }
+                try balloon.substep(dt: dt, env: env, options: opts)
+                if !band.isEmpty { try smoothBending(balloon, amount: options.maxNeckSmoothing, only: band) }
             }
             traceHandler?("max", f, balloon, gas)
         }
@@ -88,7 +92,7 @@ public enum KeyframeGenerator {
     /// 形状匹配关闭、只有膜边L0与弯曲平滑（气嘴顶点冻结）的准静态迭代松弛，让相邻区域在共享角点处重新接上、周长收到ℓ0。
     /// 设计5.9第6步的「向骨架脚点收缩」对真实轮廓不稳健：内向弦在颈根与尖角处落点跳变，收缩后的多边形自交、松弛无法解开（本机复现）；
     /// 团块腔按1/λ整体缩小与平铺气球的剪影一致（12英寸球平铺7 cm），细长部位的进一步压扁留给美术覆盖。
-    public static func generateDeflated(plan: RegionPlan, law: LatexLaw = .calibrated, options: Options = Options()) -> [Vector2] {
+    public static func generateDeflated(plan: RegionPlan, law: LatexLaw = .calibrated, options: Options = Options()) throws -> [Vector2] {
         // 椭圆化（需求方「round放气态应接近椭圆」）：`ref`是椭圆化之后的标准形态，只在本函数内部当参考几何用；
         // 资产的标准帧与极限帧仍走未椭圆化的`plan.positions`。`options.deflatedEllipseAxisRatio`为nil时
         // `ref`就是`plan.positions`本身，下面每一处算术逐位不变。
@@ -103,7 +107,7 @@ public enum KeyframeGenerator {
             return c * (1.0 / Double(max(ids.count, 1)))
         }
         // 各区域的λ_std取运行时推导值（压力一致的腔、按厚度反推的气嘴，见Region.derivesLambdaStdFromThickness）；区域顺序 = 腔后接喉道
-        let (balloon, _) = makeBalloon(plan: plan, law: law, positions: ref)
+        let (balloon, _) = try makeBalloon(plan: plan, law: law, positions: ref)
         func lambdaOf(_ index: Int) -> Double { balloon.regions[index].lambdaStd }
         // 先腔后喉道（共享角点取喉道的位置），气嘴最后
         for (ci, ch) in plan.chambers.enumerated() {
@@ -159,7 +163,9 @@ public enum KeyframeGenerator {
         // 曾试过isTied = false，bunny头部环面出现锯齿并被拉成柄（原因未查明），round不受影响。
         // 颈根带（决策61）：带内主体顶点按λ(d)几何构造（见上），并与气嘴一起冻结；带内不改L0也不松弛（改L0后松弛让边折成锯齿、
         // 形状匹配又把顶点拉回窄漏斗，bunny与round未充气预览复现）。
+        try balloon.beginExplicitRebuild(reason: "keyframe_deflated_setup")
         balloon.setPositions(start, resetVelocity: true)
+        try balloon.sealColdProvenance(reason: "keyframe_deflated_setup")
         let env = GasEnvironment.standardAir
         var opts = quietOptions()
         // 形状匹配保留（目标 = 各区域参考形状按1/λ_std缩放的刚体拟合）：只靠膜边L0与弯曲平滑时非凸形状会塌成V形
@@ -172,11 +178,13 @@ public enum KeyframeGenerator {
         let pinnedPositions = pinned.map { ($0, start[$0]) }
         for _ in 0..<frames {
             for _ in 0..<options.substepsPerFrame {
-                balloon.substep(dt: dt, env: env, options: opts)
+                try balloon.substep(dt: dt, env: env, options: opts)
                 var p = balloon.positions
                 for (i, q) in pinnedPositions { p[i] = q }
-                balloon.setPositions(p, resetVelocity: false)
-                smoothBending(balloon, amount: options.bendingSmoothing, excluding: pinned)
+                guard zip(p, balloon.positions).allSatisfy({ $0.x.bitPattern == $1.x.bitPattern && $0.y.bitPattern == $1.y.bitPattern }) else {
+                    throw ContactLifecycleFailure(reason: "unsupported_keyframe_committed_pin_restore")
+                }
+                try smoothBending(balloon, amount: options.bendingSmoothing, excluding: pinned)
                 // 准静态：只保留位置投影，不让修正变成速度（零气体时顶点只有微克级乳胶质量，动力学松弛会振荡）
                 balloon.setUniformVelocity(.zero)
             }
@@ -332,23 +340,27 @@ public enum KeyframeGenerator {
     }
 
     /// 只对给定顶点集做弯曲平滑。
-    static func smoothBending(_ balloon: SoftBalloon, amount: Double, only set: Set<Int>) {
+    static func smoothBending(_ balloon: SoftBalloon, amount: Double, only set: Set<Int>) throws {
         var target = balloon.positions
         for i in set where i < balloon.vertexCount {
             let mid = (balloon.positions[balloon.prevVertex[i]] + balloon.positions[balloon.nextVertex[i]]) * 0.5
             target[i] = balloon.positions[i] + (mid - balloon.positions[i]) * amount
         }
-        balloon.setPositions(target, resetVelocity: false)
+        guard zip(target, balloon.positions).allSatisfy({ $0.x.bitPattern == $1.x.bitPattern && $0.y.bitPattern == $1.y.bitPattern }) else {
+            throw ContactLifecycleFailure(reason: "unsupported_keyframe_committed_bending")
+        }
     }
 
     /// 弯曲平滑：每个顶点向两邻点中点靠一小步（沿各自的环），保持整体质心。
-    static func smoothBending(_ balloon: SoftBalloon, amount: Double, excluding frozen: Set<Int> = []) {
+    static func smoothBending(_ balloon: SoftBalloon, amount: Double, excluding frozen: Set<Int> = []) throws {
         var target = balloon.positions
         for i in 0..<balloon.vertexCount where !frozen.contains(i) {
             let mid = (balloon.positions[balloon.prevVertex[i]] + balloon.positions[balloon.nextVertex[i]]) * 0.5
             target[i] = balloon.positions[i] + (mid - balloon.positions[i]) * amount
         }
-        balloon.setPositions(target, resetVelocity: false)
+        guard zip(target, balloon.positions).allSatisfy({ $0.x.bitPattern == $1.x.bitPattern && $0.y.bitPattern == $1.y.bitPattern }) else {
+            throw ContactLifecycleFailure(reason: "unsupported_keyframe_committed_bending")
+        }
     }
 
     /// 把一帧刚体对齐到标准形态（去掉准静态求解中产生的整体平移与转动，Procrustes无缩放）：
@@ -384,10 +396,10 @@ public enum KeyframeGenerator {
         return frame.map { $0 + shift }
     }
 
-    public static func generate(plan: RegionPlan, law: LatexLaw = .calibrated, options: Options = Options()) -> Keyframes {
+    public static func generate(plan: RegionPlan, law: LatexLaw = .calibrated, options: Options = Options()) throws -> Keyframes {
         let standard = plan.positions
-        let deflated = alignCentroid(generateDeflated(plan: plan, law: law, options: options), standard: standard)
-        let maxFrame = alignToStandard(generateMax(plan: plan, law: law, options: options), standard: standard)
+        let deflated = alignCentroid(try generateDeflated(plan: plan, law: law, options: options), standard: standard)
+        let maxFrame = alignToStandard(try generateMax(plan: plan, law: law, options: options), standard: standard)
         return Keyframes(deflated: deflated, standard: standard, max: maxFrame)
     }
 }

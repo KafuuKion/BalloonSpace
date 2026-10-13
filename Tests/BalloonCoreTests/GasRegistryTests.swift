@@ -157,23 +157,23 @@ final class GasRegistryTests: XCTestCase {
         let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 3))
         let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
         let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
-        var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+        var snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
                               commands: [.applySettings(s), .addBalloon(shape: .round, color: .ice, count: 1)])
         let xenon = try XCTUnwrap(GasSpecies(rawValue: "xenon"))
         let id = snap.balloons[0].id
-        snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+        snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
                           commands: [.setGas(id: id, species: xenon)])
-        for _ in 0..<30 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        for _ in 0..<30 { snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
         XCTAssertEqual(snap.balloons[0].dominantSpecies.rawValue, "xenon")
         XCTAssertEqual(snap.gasSpeciesInUse.map { $0.rawValue }, ["xenon"], "还被用着的内容物要报给设置页")
 
         // 从设置里删掉之后：待充气体退回空气，注册表也不再有它
         var s2 = s
         s2.customGases = []
-        snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+        snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
                           commands: [.setNextGas(species: xenon), .applySettings(s2),
                                      .addBalloon(shape: .round, color: .ice, count: 1)])
-        for _ in 0..<30 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        for _ in 0..<30 { snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
         XCTAssertNil(GasSpecies(rawValue: "xenon"))
         XCTAssertEqual(snap.balloons.count, 2)
         XCTAssertEqual(snap.balloons[1].dominantSpecies, .air, "待充气体指向被删掉的气体时退回空气")

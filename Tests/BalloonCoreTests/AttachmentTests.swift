@@ -11,22 +11,22 @@ final class AttachmentTests: XCTestCase {
         return (world, obstacles)
     }
 
-    func run(_ world: PhysicsWorld, _ obstacles: ObstacleSnapshot, seconds: Double, commands: [WorldCommand] = []) -> WorldSnapshot {
-        var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+    func run(_ world: PhysicsWorld, _ obstacles: ObstacleSnapshot, seconds: Double, commands: [WorldCommand] = []) throws -> WorldSnapshot {
+        var snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
         let frames = Int(seconds * 60) - 1
-        for _ in 0..<max(frames, 0) { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        for _ in 0..<max(frames, 0) { snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
         return snap
     }
 
     func testGrabFollowsCursor() throws {
         let (world, obstacles) = makeWorld()
-        var snap = run(world, obstacles, seconds: 0.1, commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+        var snap = try run(world, obstacles, seconds: 0.1, commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
         let id = snap.balloons[0].id
         let body = try XCTUnwrap(world.body(of: id))
         let c = body.centroid
         let grabPoint = c + Vector2(x: 0.08, y: 0.05)
         let target = grabPoint + Vector2(x: 0.4, y: 0.3)
-        snap = run(world, obstacles, seconds: 1.0, commands: [.grabBegin(id: id, worldPoint: grabPoint), .grabMove(worldPoint: target)])
+        snap = try run(world, obstacles, seconds: 1.0, commands: [.grabBegin(id: id, worldPoint: grabPoint), .grabMove(worldPoint: target)])
         XCTAssertTrue(snap.balloons[0].isGrabbed)
         let anchor = SoftAnchor.make(balloon: body, worldPoint: target)
         _ = anchor
@@ -34,29 +34,29 @@ final class AttachmentTests: XCTestCase {
         let nearest = body.positions.map { $0.distance(to: target) }.min()!
         XCTAssertLessThan(nearest, 0.05)
         XCTAssertGreaterThan(body.centroid.x, c.x + 0.25)
-        snap = run(world, obstacles, seconds: 0.1, commands: [.grabEnd])
+        snap = try run(world, obstacles, seconds: 0.1, commands: [.grabEnd])
         XCTAssertFalse(snap.balloons[0].isGrabbed)
     }
 
     func testPinHoldsHeliumBalloonWithoutLockingRotation() throws {
         let (world, obstacles) = makeWorld()
-        var snap = run(world, obstacles, seconds: 0.1, commands: [.addBalloon(shape: .round, color: .rose, count: 1)])
+        var snap = try run(world, obstacles, seconds: 0.1, commands: [.addBalloon(shape: .round, color: .rose, count: 1)])
         let id = snap.balloons[0].id
         let body = try XCTUnwrap(world.body(of: id))
         // 换成氦气：上浮
-        snap = run(world, obstacles, seconds: 0.1, commands: [.setGas(id: id, species: .helium)])
+        snap = try run(world, obstacles, seconds: 0.1, commands: [.setGas(id: id, species: .helium)])
         let pinPoint = body.centroid + Vector2(x: 0.0, y: -0.14)  // 底部附近
-        snap = run(world, obstacles, seconds: 3.0, commands: [.pin(id: id, worldPoint: pinPoint)])
+        snap = try run(world, obstacles, seconds: 3.0, commands: [.pin(id: id, worldPoint: pinPoint)])
         XCTAssertTrue(snap.balloons[0].isPinned)
         let nearest = body.positions.map { $0.distance(to: pinPoint) }.min()!
         XCTAssertLessThan(nearest, 0.02, "pinned point stays put")
         XCTAssertGreaterThan(body.centroid.y, pinPoint.y + 0.1, "helium balloon rises above the pin point")
         XCTAssertLessThan(body.maxSpeed(), 0.5)
-        snap = run(world, obstacles, seconds: 0.1, commands: [.unpin(id: id)])
+        snap = try run(world, obstacles, seconds: 0.1, commands: [.unpin(id: id)])
         XCTAssertFalse(snap.balloons[0].isPinned)
     }
 
-    func testRubberBandIsUnilateralAndConservesMomentum() {
+    func testRubberBandIsUnilateralAndConservesMomentum() throws {
         let n = 64
         func make(_ c: Vector2) -> SoftBalloon {
             let g = ShapeBuilders.roundWithNozzle(bodyVertexCount: 60, radius: 0.1524, center: c)
@@ -70,6 +70,9 @@ final class AttachmentTests: XCTestCase {
         _ = n
         let a = make(.zero)
         let b = make(Vector2(x: 0.5, y: 0))
+        // Provisional attachment projection only; neither body enters physics.
+        try a.beginExplicitRebuild(reason: "numerical_helper_rubber_band_body_a")
+        try b.beginExplicitRebuild(reason: "numerical_helper_rubber_band_body_b")
         let anchorA = SoftAnchor.knotMidpoint(balloon: a)
         let anchorB = SoftAnchor.knotMidpoint(balloon: b)
         let d0 = anchorA.position(in: a).distance(to: anchorB.position(in: b))
@@ -91,15 +94,19 @@ final class AttachmentTests: XCTestCase {
         for i in 0..<a.vertexCount { comA1 += a.positions[i] * a.masses[i]; comB1 += b.positions[i] * b.masses[i] }
         XCTAssertEqual((comA1 + comB1 - comA - comB).length, 0, accuracy: 1e-12)
         _ = m0
+        XCTAssertEqual(a.provenanceCommittedGeneration, 0)
+        XCTAssertEqual(b.provenanceCommittedGeneration, 0)
+        XCTAssertEqual(a.terminalConstraintCalls, 0)
+        XCTAssertEqual(b.terminalConstraintCalls, 0)
     }
 
     func testSharedNozzleNodeMergesKnotsAndConservesMass() throws {
         let (world, obstacles) = makeWorld()
-        var snap = run(world, obstacles, seconds: 0.1, commands: [.addBalloon(shape: .round, color: .ice, count: 2)])
+        var snap = try run(world, obstacles, seconds: 0.1, commands: [.addBalloon(shape: .round, color: .ice, count: 2)])
         let ids = snap.balloons.map { $0.id }
         let a = try XCTUnwrap(world.body(of: ids[0])), b = try XCTUnwrap(world.body(of: ids[1]))
         let massBefore = a.totalMass + b.totalMass
-        snap = run(world, obstacles, seconds: 1.5, commands: [.bindForever(ids: ids)])
+        snap = try run(world, obstacles, seconds: 1.5, commands: [.bindForever(ids: ids)])
         XCTAssertEqual(snap.sharedNozzleNodes.count, 1)
         XCTAssertEqual(snap.sharedNozzleNodes[0].members.sorted(), ids.sorted())
         let ka = a.positions[a.nozzle!.knotA], kb = b.positions[b.nozzle!.knotB]
@@ -110,7 +117,7 @@ final class AttachmentTests: XCTestCase {
         let node = SharedNozzleNode(members: ids)
         let expected = a.masses[a.nozzle!.knotA] + a.masses[a.nozzle!.knotB] + b.masses[b.nozzle!.knotA] + b.masses[b.nozzle!.knotB]
         XCTAssertEqual(node.mass(balloons: [ids[0]: a, ids[1]: b]), expected, accuracy: 1e-12)
-        snap = run(world, obstacles, seconds: 0.1, commands: [.disconnect(ids: [ids[0]], kinds: .all)])
+        snap = try run(world, obstacles, seconds: 0.1, commands: [.disconnect(ids: [ids[0]], kinds: .all)])
         XCTAssertEqual(snap.sharedNozzleNodes.count, 0)
     }
 
@@ -120,18 +127,18 @@ final class AttachmentTests: XCTestCase {
         /// 连一根橡皮筋跑若干秒，返回「中间珠子相对两端连线的最大下垂量」（米）。
         func sag(slack: Double) throws -> Double {
             let (world, obstacles) = makeWorld { $0.rubberBandSlack = slack }
-            var snap = run(world, obstacles, seconds: 0.5, commands: [.addBalloon(shape: .round, color: .ice, count: 2)])
+            var snap = try run(world, obstacles, seconds: 0.5, commands: [.addBalloon(shape: .round, color: .ice, count: 2)])
             let ids = snap.balloons.map { $0.id }.sorted()
             XCTAssertEqual(ids.count, 2)
             // 把两只球拉开摆平，免得它们叠在一起
             let a = try XCTUnwrap(world.debugBody(of: ids[0])), b = try XCTUnwrap(world.debugBody(of: ids[1]))
-            world.translate(id: ids[0], by: Vector2(x: 0.7, y: 1.1) - a.centroid)
-            world.translate(id: ids[1], by: Vector2(x: 1.7, y: 1.1) - b.centroid)
+            try world.translate(id: ids[0], by: Vector2(x: 0.7, y: 1.1) - a.centroid)
+            try world.translate(id: ids[1], by: Vector2(x: 1.7, y: 1.1) - b.centroid)
             world.setVelocity(of: ids[0], .zero)
             world.setVelocity(of: ids[1], .zero)
             // 两端都贴住：自然长度是建连那一刻的两端距离，球要是自己飘走，绳子会因为「两端靠近」而松，
             // 那就不是松弛量在起作用了（第一版对照组正是栽在这里：不给富余也垂了146 mm）
-            snap = run(world, obstacles, seconds: 2.0, commands: [
+            snap = try run(world, obstacles, seconds: 2.0, commands: [
                 .pin(id: ids[0], worldPoint: Vector2(x: 0.7, y: 1.1)),
                 .pin(id: ids[1], worldPoint: Vector2(x: 1.7, y: 1.1)),
                 .connect(idA: ids[0], idB: ids[1]),
@@ -159,15 +166,15 @@ final class AttachmentTests: XCTestCase {
     /// 决策150的核心承诺：珠子链是单向的，气球轨迹不受它影响。
     /// 同一个种子跑两遍，一遍连橡皮筋一遍不连，气球顶点应当逐位相同。
     func testRopeDoesNotMoveTheBalloons() throws {
-        func vertices(connected: Bool) -> [SIMD2<Float>] {
+        func vertices(connected: Bool) throws -> [SIMD2<Float>] {
             let (world, obstacles) = makeWorld()
-            var snap = run(world, obstacles, seconds: 0.5, commands: [.addBalloon(shape: .round, color: .ice, count: 2)])
+            var snap = try run(world, obstacles, seconds: 0.5, commands: [.addBalloon(shape: .round, color: .ice, count: 2)])
             let ids = snap.balloons.map { $0.id }.sorted()
             let commands: [WorldCommand] = connected ? [.connect(idA: ids[0], idB: ids[1])] : []
-            snap = run(world, obstacles, seconds: 2.0, commands: commands)
+            snap = try run(world, obstacles, seconds: 2.0, commands: commands)
             return snap.balloons.sorted { $0.id < $1.id }.flatMap { $0.vertices }
         }
-        XCTAssertEqual(vertices(connected: false), vertices(connected: true),
+        XCTAssertEqual(try vertices(connected: false), try vertices(connected: true),
                        "珠子链不进子步、不推气球，轨迹必须逐位相同")
     }
 
@@ -179,10 +186,10 @@ final class AttachmentTests: XCTestCase {
         let obstacles = ObstacleSnapshot(timestamp: 0,
                                          displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))],
                                          windows: [window])
-        var snap = run(world, obstacles, seconds: 0.5, commands: [.addBalloon(shape: .round, color: .ice, count: 2)])
+        var snap = try run(world, obstacles, seconds: 0.5, commands: [.addBalloon(shape: .round, color: .ice, count: 2)])
         let ids = snap.balloons.map { $0.id }
         XCTAssertEqual(ids.count, 2)
-        snap = run(world, obstacles, seconds: 0.1, commands: [
+        snap = try run(world, obstacles, seconds: 0.1, commands: [
             .connect(idA: ids[0], idB: ids[1]),
             .connectToWindow(id: ids[0], windowID: 5, localPoint: Vector2(x: 0.15, y: 0.15)),
             .bindForever(ids: ids),
@@ -191,16 +198,16 @@ final class AttachmentTests: XCTestCase {
         XCTAssertEqual(snap.connections.filter { $0.kind == .rubberBandWindow }.count, 1)
         XCTAssertEqual(snap.sharedNozzleNodes.count, 1)
 
-        snap = run(world, obstacles, seconds: 0.1, commands: [.disconnect(ids: [ids[0]], kinds: .rubberBandBalloon)])
+        snap = try run(world, obstacles, seconds: 0.1, commands: [.disconnect(ids: [ids[0]], kinds: .rubberBandBalloon)])
         XCTAssertEqual(snap.connections.filter { $0.kind == .rubberBandBalloon }.count, 0)
         XCTAssertEqual(snap.connections.filter { $0.kind == .rubberBandWindow }.count, 1, "窗口橡皮筋不该被误伤")
         XCTAssertEqual(snap.sharedNozzleNodes.count, 1, "「永远在一起」不该被误伤")
 
-        snap = run(world, obstacles, seconds: 0.1, commands: [.disconnect(ids: [ids[0]], kinds: .rubberBandWindow)])
+        snap = try run(world, obstacles, seconds: 0.1, commands: [.disconnect(ids: [ids[0]], kinds: .rubberBandWindow)])
         XCTAssertEqual(snap.connections.count, 0)
         XCTAssertEqual(snap.sharedNozzleNodes.count, 1)
 
-        snap = run(world, obstacles, seconds: 0.1, commands: [.disconnect(ids: [ids[0]], kinds: .sharedNozzle)])
+        snap = try run(world, obstacles, seconds: 0.1, commands: [.disconnect(ids: [ids[0]], kinds: .sharedNozzle)])
         XCTAssertEqual(snap.sharedNozzleNodes.count, 0)
     }
 
@@ -208,15 +215,15 @@ final class AttachmentTests: XCTestCase {
         let (world, base) = makeWorld()
         let window = WindowObstacle(id: 5, frame: BoardRect(x: 2, y: 0.05, width: 0.3, height: 0.3))
         let linked = ObstacleSnapshot(displays: base.displays, windows: [window])
-        let born = run(world, linked, seconds: 0.1, commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+        let born = try run(world, linked, seconds: 0.1, commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
         let id = try XCTUnwrap(born.balloons.first?.id)
-        let connected = run(world, linked, seconds: 0.1, commands: [
+        let connected = try run(world, linked, seconds: 0.1, commands: [
             .connectToWindow(id: id, windowID: 5, localPoint: Vector2(x: 0.15, y: 0.15))])
         XCTAssertEqual(connected.connections.filter { $0.kind == .rubberBandWindow }.count, 1)
-        let hidden = world.step(realElapsed: 1.0 / 60.0,
+        let hidden = try world.step(realElapsed: 1.0 / 60.0,
                                 obstacles: ObstacleSnapshot(displays: base.displays), commands: [])
         XCTAssertEqual(hidden.connections.filter { $0.kind == .rubberBandWindow }.count, 1)
-        let removed = world.step(realElapsed: 1.0 / 60.0,
+        let removed = try world.step(realElapsed: 1.0 / 60.0,
                                  obstacles: ObstacleSnapshot(displays: base.displays, removedWindowIDs: [5]), commands: [])
         XCTAssertFalse(removed.connections.contains { $0.kind == .rubberBandWindow })
     }
@@ -225,10 +232,10 @@ final class AttachmentTests: XCTestCase {
     /// 而且橡皮筋的**两端**都算（只看`balloonA`会漏掉作为对端的那一只）。
     func testDisconnectCoversEverySelectedBalloonAndBothBandEnds() throws {
         let (world, obstacles) = makeWorld()
-        var snap = run(world, obstacles, seconds: 1.0, commands: [.addBalloon(shape: .round, color: .ice, count: 4)])
+        var snap = try run(world, obstacles, seconds: 1.0, commands: [.addBalloon(shape: .round, color: .ice, count: 4)])
         let ids = snap.balloons.map { $0.id }.sorted()
         XCTAssertEqual(ids.count, 4)
-        snap = run(world, obstacles, seconds: 0.1, commands: [
+        snap = try run(world, obstacles, seconds: 0.1, commands: [
             .connect(idA: ids[0], idB: ids[1]),
             .connect(idA: ids[2], idB: ids[3]),
             .bindForever(ids: [ids[0], ids[2]]),
@@ -237,17 +244,17 @@ final class AttachmentTests: XCTestCase {
         XCTAssertEqual(snap.sharedNozzleNodes.count, 1)
 
         // 只点名两根橡皮筋的**对端**：两根都该断，共享气嘴不受影响
-        snap = run(world, obstacles, seconds: 0.1, commands: [.disconnect(ids: [ids[1], ids[3]], kinds: .all)])
+        snap = try run(world, obstacles, seconds: 0.1, commands: [.disconnect(ids: [ids[1], ids[3]], kinds: .all)])
         XCTAssertEqual(snap.connections.count, 0)
         XCTAssertEqual(snap.sharedNozzleNodes.count, 1)
 
-        snap = run(world, obstacles, seconds: 0.1, commands: [.disconnect(ids: [ids[0], ids[2]], kinds: .all)])
+        snap = try run(world, obstacles, seconds: 0.1, commands: [.disconnect(ids: [ids[0], ids[2]], kinds: .all)])
         XCTAssertEqual(snap.sharedNozzleNodes.count, 0)
     }
 
     func testKnotTiedThenAutoUntiesWhenEmpty() throws {
         let (world, obstacles) = makeWorld()
-        var snap = run(world, obstacles, seconds: 0.2, commands: [.addBalloon(shape: .round, color: .cream, count: 1)])
+        var snap = try run(world, obstacles, seconds: 0.2, commands: [.addBalloon(shape: .round, color: .cream, count: 1)])
         let id = snap.balloons[0].id
         let body = try XCTUnwrap(world.body(of: id))
         XCTAssertTrue(snap.balloons[0].nozzle.isTied)
@@ -265,7 +272,7 @@ final class AttachmentTests: XCTestCase {
         XCTAssertEqual(want / root, nz.knotWidthRatio, accuracy: 1e-9)
         XCTAssertGreaterThan(nz.knotWidthRatio, 0.4, "round实测结口约为颈根宽的0.68倍")
         XCTAssertLessThan(nz.knotWidthRatio, 1.2)
-        snap = run(world, obstacles, seconds: 1.5, commands: [.inflate(id: id, mode: .toEmpty, cursor: nil)])
+        snap = try run(world, obstacles, seconds: 1.5, commands: [.inflate(id: id, mode: .toEmpty, cursor: nil)])
         // 放空后结口宽度必须跟着气嘴一起缩小，否则会把气嘴撑翻
         if let empty = world.body(of: id), let nz2 = empty.nozzle {
             XCTAssertLessThan(nz2.knotWidth(empty.positions), want,
@@ -273,7 +280,7 @@ final class AttachmentTests: XCTestCase {
         }
         XCTAssertFalse(snap.balloons[0].nozzle.isTied, "Q24: auto untie below 1% standard moles")
         XCTAssertLessThan(snap.balloons[0].totalMoles, 0.01 * (world.gasNetwork(of: id)?.standardMoles ?? 1))
-        snap = run(world, obstacles, seconds: 0.1, commands: [.tieNozzle(id: id)])
+        snap = try run(world, obstacles, seconds: 0.1, commands: [.tieNozzle(id: id)])
         XCTAssertTrue(snap.balloons[0].nozzle.isTied)
     }
 }
@@ -295,7 +302,7 @@ extension AttachmentTests {
                        "默认必须关闭，否则notes在外力下会自转（决策170）")
 
         let (world, obstacles) = makeWorld()
-        let snap = run(world, obstacles, seconds: 0.6,
+        let snap = try run(world, obstacles, seconds: 0.6,
                        commands: [.addBalloon(shape: .round, color: .cream, count: 1)])
         let body = try XCTUnwrap(world.body(of: snap.balloons[0].id))
         let nz = try XCTUnwrap(body.nozzle)
@@ -309,7 +316,7 @@ extension AttachmentTests {
         MeshInstantiation.knotTipRatio = 0.30
         defer { MeshInstantiation.knotTipRatio = saved }
         let (w2, o2) = makeWorld()
-        let s2 = run(w2, o2, seconds: 0.6, commands: [.addBalloon(shape: .round, color: .cream, count: 1)])
+        let s2 = try run(w2, o2, seconds: 0.6, commands: [.addBalloon(shape: .round, color: .cream, count: 1)])
         let b2 = try XCTUnwrap(w2.body(of: s2.balloons[0].id))
         let nz2 = try XCTUnwrap(b2.nozzle)
         let knot = b2.positions[nz2.knotA].distance(to: b2.positions[nz2.knotB])

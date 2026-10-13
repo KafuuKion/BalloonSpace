@@ -16,12 +16,12 @@ final class ConnectionRestorationTests: XCTestCase {
 
     private func connectedSnapshot(in world: PhysicsWorld) throws -> (WorldSnapshot, ObstacleSnapshot) {
         let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [window])
-        var snapshot = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+        var snapshot = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
                                   commands: [.addBalloon(shape: .round, color: .ice, count: 3)])
-        snapshot = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+        snapshot = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
         let ids = snapshot.balloons.map(\.id)
         XCTAssertEqual(ids.count, 3)
-        snapshot = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [
+        snapshot = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [
             .connect(idA: ids[0], idB: ids[1]),
             .bindForever(ids: ids),
             .connectToWindow(id: ids[2], windowID: window.id, localPoint: Vector2(x: 0.25, y: 0.20))
@@ -45,14 +45,14 @@ final class ConnectionRestorationTests: XCTestCase {
         let oldIDs = Set(before.balloons.map(\.id))
         let restore = WorldPersistence.restoreCommands(from: saved, available: [.round], colors: [.ice], limit: 20)
         XCTAssertEqual(restore.count, 3)
-        var rebuilding = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+        var rebuilding = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
                                     commands: before.balloons.map { .removeBalloon(id: $0.id) } + restore)
         XCTAssertNil(WorldPersistence.connectionCommandsIfReady(from: saved, replacing: oldIDs,
                                                                  restoredCount: restore.count,
                                                                  snapshot: rebuilding,
                                                                  windows: obstacles.windows),
                      "首帧最多出生2只，不能用不完整ID表提前连接")
-        rebuilding = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+        rebuilding = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
         let connectionCommands = try XCTUnwrap(
             WorldPersistence.connectionCommandsIfReady(from: saved, replacing: oldIDs,
                                                         restoredCount: restore.count,
@@ -69,7 +69,7 @@ final class ConnectionRestorationTests: XCTestCase {
             }
         })
 
-        let after = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: connectionCommands)
+        let after = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: connectionCommands)
         XCTAssertEqual(after.connections.filter { $0.kind == .rubberBandBalloon }.count, 1)
         XCTAssertEqual(after.connections.filter { $0.kind == .rubberBandWindow }.count, 1)
         XCTAssertEqual(after.sharedNozzleNodes.count, 1)

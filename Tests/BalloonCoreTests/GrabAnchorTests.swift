@@ -22,7 +22,7 @@ final class GrabAnchorTests: XCTestCase {
         var rows: [(String, Double, Double, Double, Int, Int)] = []
         for shape in ["round", "heart", "treble", "notes", "donut", "bunny", "rabbit-cookie"] {
             guard let asset = try? loadAsset(shape) else { continue }
-            let (body, _) = MeshInstantiation.makeBalloon(asset: asset)
+            let (body, _) = try MeshInstantiation.makeBalloon(asset: asset)
             var areaSum = 0.0
             for r in body.regions { areaSum += Swift.max(r.area, 0) }
             let radius = Swift.max((areaSum / Double.pi).squareRoot(), 1e-3)
@@ -57,7 +57,7 @@ final class GrabAnchorTests: XCTestCase {
 extension GrabAnchorTests {
     /// 抓住最右侧顶点，把光标沿+x匀速推`span`米，返回(质心位移, 光标位移, 跟随比)。
     private func followRatio(asset: BalloonMeshAsset, shapeName: String,
-                             span: Double = 0.12, frames: Int = 120) -> (Double, Double, Double)? {
+                             span: Double = 0.12, frames: Int = 120) throws -> (Double, Double, Double)? {
         var settings = PhysicsSettings()
         settings.skinLeakEnabled = false
         settings.nozzleLeakEnabled = false
@@ -68,9 +68,9 @@ extension GrabAnchorTests {
                                          displays: [DisplayRegion(id: 1, frame: BoardRect(x: -2, y: -2, width: 4, height: 4))],
                                          windows: [])
         let dt = 1.0 / 60.0
-        var snap = world.step(realElapsed: dt, obstacles: obstacles,
+        var snap = try world.step(realElapsed: dt, obstacles: obstacles,
                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: BalloonColor(key: "t", red: 1, green: 0.8, blue: 0.2, alpha: 0.8, material: "crystal", pattern: "none"), count: 1)])
-        for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+        for _ in 0..<180 { snap = try world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
         guard let b0 = snap.balloons.first else { return nil }
         let id = b0.id
         var grabPoint = Vector2(x: Double(b0.vertices[0].x), y: Double(b0.vertices[0].y))
@@ -78,11 +78,11 @@ extension GrabAnchorTests {
             grabPoint = Vector2(x: Double(v.x), y: Double(v.y))
         }
         let start = Vector2(x: Double(b0.centroid.x), y: Double(b0.centroid.y))
-        snap = world.step(realElapsed: dt, obstacles: obstacles,
+        snap = try world.step(realElapsed: dt, obstacles: obstacles,
                           commands: [.grabBegin(id: id, worldPoint: grabPoint)])
         for k in 1...frames {
             let t = Double(k) / Double(frames)
-            snap = world.step(realElapsed: dt, obstacles: obstacles,
+            snap = try world.step(realElapsed: dt, obstacles: obstacles,
                               commands: [.grabMove(worldPoint: grabPoint + Vector2(x: span * t, y: 0))])
         }
         guard let b = snap.balloons.first(where: { $0.id == id }) else { return nil }
@@ -94,14 +94,14 @@ extension GrabAnchorTests {
         var rows: [(String, Double, Double)] = []
         for shape in ["round", "heart", "treble", "notes", "donut", "bunny", "rabbit-cookie"] {
             guard let asset = try? loadAsset(shape),
-                  let r = followRatio(asset: asset, shapeName: shape) else { continue }
+                  let r = try followRatio(asset: asset, shapeName: shape) else { continue }
             rows.append((shape, r.0, r.2))
         }
         // 对照组：决策177 之前的6扇区 treble（由测试脚本从 1af2f3f 取出）
         if let p = ProcessInfo.processInfo.environment["BALLOON_OLD_TREBLE"],
            let data = try? Data(contentsOf: URL(fileURLWithPath: p)),
            let old = try? BalloonMeshAsset.load(data),
-           let r = followRatio(asset: old, shapeName: "treble") {
+           let r = try followRatio(asset: old, shapeName: "treble") {
             rows.append(("treble(旧6扇区)", r.0, r.2))
         }
         print("| 形状 | 质心位移 m | 跟随比（光标走0.12 m） |")
@@ -120,7 +120,7 @@ extension GrabAnchorTests {
 /// 而 treble 是一条细长的谱号笔画加一个大孔：**包围盒里绝大部分是空的**。
 /// 这一组量「稳定后包围盒里有多少比例的点是可点击的」，并与 round 比。
 extension GrabAnchorTests {
-    private func hittableFraction(asset: BalloonMeshAsset, shapeName: String, steps: Int = 120) -> (Double, Double)? {
+    private func hittableFraction(asset: BalloonMeshAsset, shapeName: String, steps: Int = 120) throws -> (Double, Double)? {
         var settings = PhysicsSettings()
         settings.skinLeakEnabled = false
         settings.nozzleLeakEnabled = false
@@ -131,13 +131,13 @@ extension GrabAnchorTests {
                                          displays: [DisplayRegion(id: 1, frame: BoardRect(x: -2, y: -2, width: 4, height: 4))],
                                          windows: [])
         let dt = 1.0 / 60.0
-        var snap = world.step(realElapsed: dt, obstacles: obstacles,
+        var snap = try world.step(realElapsed: dt, obstacles: obstacles,
                               commands: [.registerMesh(asset),
                                          .addBalloon(shape: shape,
                                                      color: BalloonColor(key: "t", red: 1, green: 0.8, blue: 0.2,
                                                                          alpha: 0.8, material: "crystal", pattern: "none"),
                                                      count: 1)])
-        for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+        for _ in 0..<180 { snap = try world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
         guard let b = snap.balloons.first else { return nil }
         var lo = b.vertices[0], hi = b.vertices[0]
         for v in b.vertices {
@@ -161,13 +161,13 @@ extension GrabAnchorTests {
         var rows: [(String, Double, Double)] = []
         for shape in ["round", "heart", "treble", "notes", "donut", "bunny", "rabbit-cookie"] {
             guard let asset = try? loadAsset(shape),
-                  let r = hittableFraction(asset: asset, shapeName: shape) else { continue }
+                  let r = try hittableFraction(asset: asset, shapeName: shape) else { continue }
             rows.append((shape, r.0, r.1))
         }
         if let p = ProcessInfo.processInfo.environment["BALLOON_OLD_TREBLE"],
            let data = try? Data(contentsOf: URL(fileURLWithPath: p)),
            let old = try? BalloonMeshAsset.load(data),
-           let r = hittableFraction(asset: old, shapeName: "treble") {
+           let r = try hittableFraction(asset: old, shapeName: "treble") {
             rows.append(("treble(旧6扇区)", r.0, r.1))
         }
         print("| 形状 | 包围盒里可点击比例 | 包围盒面积 m² |")

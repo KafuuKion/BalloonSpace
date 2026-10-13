@@ -142,6 +142,15 @@ final class World2BackendCandidate {
     func step(realElapsed: Double, maxSubsteps: Int?, commands: [WorldCommand],
               obstacles: ObstacleSnapshot, discontinuity: Bool) -> Result {
         recoveredTerminationSnapshot = nil
+        if pendingInitialArchive?.balloons.contains(where: { $0.ordinaryMaterialArchive != nil || $0.ordinaryFluidArchive != nil }) == true {
+            return fallBack("ordinary material archive is not a World2 recipe", preserveScene: true)
+        }
+        for command in commands {
+            if case let .restoreBalloon(_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, material, fluid) = command,
+               material != nil || fluid != nil {
+                return fallBack("ordinary material archive is not a World2 recipe", preserveScene: true)
+            }
+        }
         if initialArchiveRejected, let fallbackReason {
             // An invalid archive cannot become a clean scene merely because another command arrives.
             return .fellBack(fallbackReason)
@@ -149,7 +158,7 @@ final class World2BackendCandidate {
         var startupRestoreCommandsToSkip = 0
         if var archive = pendingInitialArchive {
             let restoreCommands = commands.compactMap { command -> (BalloonShape, BalloonColor)? in
-                if case let .restoreBalloon(shape, color, _, _, _, _, _, _, _, _, _, _, _, _, _) = command {
+                if case let .restoreBalloon(shape, color, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _) = command {
                     return (shape, color)
                 }
                 return nil
@@ -194,7 +203,7 @@ final class World2BackendCandidate {
             }
             // Placement is resolved against the first real window table. The archive still owns gas and connections.
             let placements = commands.compactMap { command -> (Vector2, BalloonLayer, Bool)? in
-                if case let .restoreBalloon(_, _, position, _, _, _, _, layer, _, explicit, _, _, _, _, _) = command {
+                if case let .restoreBalloon(_, _, position, _, _, _, _, layer, _, explicit, _, _, _, _, _, _, _, _) = command {
                     return (position, layer, explicit)
                 }
                 return nil

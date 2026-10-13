@@ -113,11 +113,11 @@ final class MultiDisplayTests: XCTestCase {
 
     @discardableResult
     func step(_ world: PhysicsWorld, regions: [DisplayRegion], frames: Int,
-              commands: [WorldCommand] = []) -> WorldSnapshot {
+              commands: [WorldCommand] = []) throws -> WorldSnapshot {
         let obstacles = ObstacleSnapshot(timestamp: 1, displays: regions, windows: [])
-        var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+        var snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
         for _ in 1..<max(frames, 1) {
-            snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+            snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
         }
         return snap
     }
@@ -296,7 +296,7 @@ final class MultiDisplayTests: XCTestCase {
     // MARK: - 3. 每种布局 × 每种边界模式跑世界
 
     /// 主矩阵：布局 × 五种`boundaryMode`，各出生4只跑150帧，逐条检查两个致命判据。
-    func testBalloonsStayInsideSomeRegionForEveryArrangementAndMode() {
+    func testBalloonsStayInsideSomeRegionForEveryArrangementAndMode() throws {
         var failures: [String] = []
         print("\n== 布局 × 边界模式（4只、150帧） ==")
         print("布局\t模式\t结论")
@@ -304,7 +304,7 @@ final class MultiDisplayTests: XCTestCase {
             for mode in BoundaryMode.allCases {
                 let setup = setUpDisplays(a, mainOnly: false, mode: mode)
                 let world = makeWorld(mode: mode, maxCount: 8)
-                let snap = step(world, regions: setup.regions, frames: MultiDisplayTests.frames(150),
+                let snap = try step(world, regions: setup.regions, frames: MultiDisplayTests.frames(150),
                                 commands: [.addBalloon(shape: .round, color: .ice,
                                                        count: MultiDisplayTests.balloons(4))])
                 let v = judge(snap, setup: setup)
@@ -319,22 +319,22 @@ final class MultiDisplayTests: XCTestCase {
 
     /// 开 → 关 → 开。切换只换区域，不该让任何已经存在的气球落到区域外。
     /// 关掉的那一步是需求方报缺陷的那一步。
-    func testTogglingMainOnlyKeepsEveryBalloonInsideSomeRegion() {
+    func testTogglingMainOnlyKeepsEveryBalloonInsideSomeRegion() throws {
         var failures: [String] = []
         for a in MultiDisplayTests.worldArrangements where a.screens.count > 1 {
             for mode in BoundaryMode.allCases {
                 let onlyMain = setUpDisplays(a, mainOnly: true, mode: mode)
                 let all = setUpDisplays(a, mainOnly: false, mode: mode)
                 let world = makeWorld(mode: mode, maxCount: 8)
-                _ = step(world, regions: onlyMain.regions, frames: MultiDisplayTests.frames(90),
+                _ = try step(world, regions: onlyMain.regions, frames: MultiDisplayTests.frames(90),
                          commands: [.addBalloon(shape: .round, color: .ice,
                                                 count: MultiDisplayTests.balloons(3))])
                 // 关掉开关：区域变多
-                let afterOff = step(world, regions: all.regions, frames: MultiDisplayTests.frames(90))
+                let afterOff = try step(world, regions: all.regions, frames: MultiDisplayTests.frames(90))
                 let vOff = judge(afterOff, setup: all)
                 if !vOff.isAcceptable(mode: mode) { failures.append("\(a.name)／\(mode.rawValue)／关掉开关：\(vOff.summary)") }
                 // 再打开：区域回到只有主屏，副屏上的气球会立刻落到区域外，硬边界要把它们推回来
-                let afterOn = step(world, regions: onlyMain.regions, frames: MultiDisplayTests.frames(300))
+                let afterOn = try step(world, regions: onlyMain.regions, frames: MultiDisplayTests.frames(300))
                 let vOn = judge(afterOn, setup: onlyMain)
                 if !vOn.isAcceptable(mode: mode) { failures.append("\(a.name)／\(mode.rawValue)／再打开开关：\(vOn.summary)") }
             }
@@ -347,19 +347,19 @@ final class MultiDisplayTests: XCTestCase {
     /// 显示器热插拔、睡眠唤醒都可能让`NSScreen.screens`短暂为空，`regions`随之为空。
     /// 空区域期间世界的`allowedBounds`是nil：出生退回原点、`removeAll`的兜底会认为「离开了所有显示器」。
     /// 恢复之后气球必须还在、且都回到某个区域里。
-    func testRegionsGoEmptyThenComeBack() {
+    func testRegionsGoEmptyThenComeBack() throws {
         for a in MultiDisplayTests.worldArrangements {
             for mode in BoundaryMode.allCases {
                 let all = setUpDisplays(a, mainOnly: false, mode: mode)
                 let world = makeWorld(mode: mode, maxCount: 8)
                 let count = MultiDisplayTests.balloons(3)
-                let before = step(world, regions: all.regions, frames: MultiDisplayTests.frames(90),
+                let before = try step(world, regions: all.regions, frames: MultiDisplayTests.frames(90),
                                   commands: [.addBalloon(shape: .round, color: .ice, count: count)])
                 XCTAssertEqual(before.balloons.count, count, "\(a.name)／\(mode.rawValue)")
-                let empty = step(world, regions: [], frames: MultiDisplayTests.frames(60))
+                let empty = try step(world, regions: [], frames: MultiDisplayTests.frames(60))
                 XCTAssertEqual(empty.balloons.count, count,
                                "\(a.name)／\(mode.rawValue)：区域为空期间不该丢气球（只有`isRemoving`的才该销毁）")
-                let after = step(world, regions: all.regions, frames: MultiDisplayTests.frames(300))
+                let after = try step(world, regions: all.regions, frames: MultiDisplayTests.frames(300))
                 XCTAssertEqual(after.balloons.count, count, "\(a.name)／\(mode.rawValue)：区域恢复后气球数")
                 let v = judge(after, setup: all)
                 XCTAssertTrue(v.isAcceptable(mode: mode), "\(a.name)／\(mode.rawValue)：区域恢复后 \(v.summary)")
@@ -371,7 +371,7 @@ final class MultiDisplayTests: XCTestCase {
 
     /// 高度不一致的两屏：在外接矩形上随机的出生点有相当比例落进死区。
     /// 这一条量出「出生当帧就在所有区域之外」的比例，以及硬边界要多少帧才把它拉回来。
-    func testSpawnIntoDeadZone() {
+    func testSpawnIntoDeadZone() throws {
         let a = MultiDisplayTests.arrangements.first { $0.name == "两屏分辨率不同（副屏在右、更高）" }!
         let setup = setUpDisplays(a, mainOnly: false, mode: .hard)
         var outsideAtBirth = 0
@@ -379,11 +379,11 @@ final class MultiDisplayTests: XCTestCase {
         var stillOutsideAfter600 = 0
         for seed in UInt64(1)...UInt64(MultiDisplayTests.runsFullMatrix ? 8 : 4) {
             let world = makeWorld(mode: .hard, maxCount: 16, seed: seed)
-            let born = step(world, regions: setup.regions, frames: 1,
+            let born = try step(world, regions: setup.regions, frames: 1,
                             commands: [.addBalloon(shape: .round, color: .ice, count: 8)])
             totalBorn += born.balloons.count
             outsideAtBirth += judge(born, setup: setup).outsideAllRegions.count
-            let later = step(world, regions: setup.regions, frames: MultiDisplayTests.frames(300))
+            let later = try step(world, regions: setup.regions, frames: MultiDisplayTests.frames(300))
             stillOutsideAfter600 += judge(later, setup: setup).outsideAllRegions.count
         }
         print(String(format: "\n== 死区出生（分辨率不同的两屏，8个种子×8只） ==\n出生当帧在区域外：%d／%d（%.1f%%）\n300帧后仍在区域外：%d",
@@ -399,7 +399,7 @@ final class MultiDisplayTests: XCTestCase {
     /// 于是**第一次**动任何显示相关设置（包括拨「仅在主显示器上运行」这个开关本身）时，
     /// `displayScale`会跳到1/8×0.7，`pointsPerMeter`变到七成，米到点的换算整体缩放一次。
     /// 这一条量出跳变的幅度，并检查已有气球会不会被换算到屏幕之外。
-    func testDisplayScaleJumpMovesBalloonsOnScreen() {
+    func testDisplayScaleJumpMovesBalloonsOnScreen() throws {
         let a = MultiDisplayTests.arrangements[1]
         let launch = setUpDisplays(a, mainOnly: true, mode: .hard, displayScale: 1.0 / 8.0)
         let shrunk = 1.0 / 8.0 * SettingsStore.defaultSizeShrink
@@ -410,7 +410,7 @@ final class MultiDisplayTests: XCTestCase {
 
         // 启动比例下靠右边界出生的气球，换算比例一跳，屏幕位置整体左移
         let world = makeWorld(mode: .hard, maxCount: 8)
-        let snap = step(world, regions: launch.regions, frames: 60,
+        let snap = try step(world, regions: launch.regions, frames: 60,
                         commands: [.addBalloon(shape: .round, color: .ice, count: 4)])
         var maxShift = 0.0
         for b in snap.balloons {
@@ -534,7 +534,7 @@ final class MultiDisplayTests: XCTestCase {
     /// 而且没有任何力会把它拉回来（`accumulateLateralAttraction`只按minX/maxX拉横向，纵向不管）。
     /// 修改前的归属判定会把它退回「同层级的第一张表面」，画到另一块屏幕的坐标系里，屏幕上整只消失；
     /// 现在退回到**最近**的那张，至少被屏幕边缘裁掉一部分而不是整只不见。
-    func testWideAreaLeavesBalloonsInTheDeadZone() {
+    func testWideAreaLeavesBalloonsInTheDeadZone() throws {
         var total = 0
         var outside = 0
         print("\n== 广域模式的死区留驻（已复现） ==")
@@ -543,7 +543,7 @@ final class MultiDisplayTests: XCTestCase {
             let a = MultiDisplayTests.arrangements.first { $0.name == name }!
             let setup = setUpDisplays(a, mainOnly: false, mode: .wideArea)
             let world = makeWorld(mode: .wideArea, maxCount: 12)
-            let snap = step(world, regions: setup.regions, frames: 300,
+            let snap = try step(world, regions: setup.regions, frames: 300,
                             commands: [.addBalloon(shape: .round, color: .ice, count: 6)])
             // 这一条是「已复现」的证据，不缩规模：6只、300帧固定
             let v = judge(snap, setup: setup)

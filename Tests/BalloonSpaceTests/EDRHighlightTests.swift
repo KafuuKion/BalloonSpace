@@ -23,7 +23,7 @@ final class EDRHighlightTests: XCTestCase {
         return try BalloonMeshAsset.load(data)
     }
 
-    private func settledBalloon(asset: BalloonMeshAsset, material: String) -> BalloonSnapshot? {
+    private func settledBalloon(asset: BalloonMeshAsset, material: String) throws -> BalloonSnapshot? {
         var settings = PhysicsSettings()
         settings.skinLeakEnabled = false
         settings.nozzleLeakEnabled = false
@@ -36,10 +36,10 @@ final class EDRHighlightTests: XCTestCase {
         let color = BalloonColor(key: preset.name, red: preset.red, green: preset.green, blue: preset.blue,
                                  alpha: preset.alpha, material: material, pattern: "none")
         let dt = 1.0 / 60.0
-        var snapshot = world.step(realElapsed: dt, obstacles: obstacles,
+        var snapshot = try world.step(realElapsed: dt, obstacles: obstacles,
                                   commands: [.registerMesh(asset),
                                              .addBalloon(shape: .round, color: color, count: 1)])
-        for _ in 0..<240 { snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+        for _ in 0..<240 { snapshot = try world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
         return snapshot.balloons.first
     }
 
@@ -100,7 +100,7 @@ final class EDRHighlightTests: XCTestCase {
         var lines = ["| 材质 | rgba16Float峰值 | bgra8Unorm峰值 |", "|---|---|---|"]
         var anyExceedsOne = false
         for material in ["crystal", "pearl", "metal", "matte"] {
-            guard let balloon = settledBalloon(asset: asset, material: material) else {
+            guard let balloon = try settledBalloon(asset: asset, material: material) else {
                 XCTFail("结不出\(material)的标准状态"); continue
             }
             guard let edrPeak = renderPeakChannel(pixelFormat: .rgba16Float, renderer: renderer,
@@ -130,7 +130,7 @@ final class EDRHighlightTests: XCTestCase {
         let asset = try loadRoundAsset()
         renderer.register(asset: asset)
         renderer.specularGain = 5.0 // 只为证明管线不钳位，不是产品默认值——回报里会注明
-        guard let balloon = settledBalloon(asset: asset, material: "metal") else {
+        guard let balloon = try settledBalloon(asset: asset, material: "metal") else {
             XCTFail("结不出标准状态"); return
         }
         let side = 240
@@ -194,7 +194,7 @@ final class EDRHighlightTests: XCTestCase {
         let side = 240
         var rows = ["| 材质 | 比较像素数 | 0到1内最大偏差(1/255) | >1.0像素数 | EDR峰值 |", "|---|---|---|---|---|"]
         for material in ["crystal", "pearl", "metal", "matte"] {
-            guard let balloon = settledBalloon(asset: asset, material: material) else {
+            guard let balloon = try settledBalloon(asset: asset, material: material) else {
                 XCTFail("结不出\(material)的标准状态"); continue
             }
             guard let edr = renderRGBA(pixelFormat: .rgba16Float, renderer: renderer, balloon: balloon, side: side),
@@ -265,7 +265,7 @@ final class EDRHighlightTests: XCTestCase {
         guard let renderer = BalloonRenderer() else { throw XCTSkip("没有可用的Metal设备") }
         let asset = try loadRoundAsset()
         renderer.register(asset: asset)
-        guard let balloon = settledBalloon(asset: asset, material: "crystal") else {
+        guard let balloon = try settledBalloon(asset: asset, material: "crystal") else {
             XCTFail("结不出标准状态"); return
         }
         let side = 64

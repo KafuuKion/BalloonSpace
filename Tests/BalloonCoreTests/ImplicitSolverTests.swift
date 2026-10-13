@@ -4,7 +4,7 @@ import XCTest
 /// 隐式求解器的探索路径（决策97）：默认关闭，这里守住「打开时能跑、比迭代更硬、且不发散」。
 /// 数字口径见指引4.1决策97；这里只做不会随机器波动的定性断言。
 final class ImplicitSolverTests: XCTestCase {
-    private func makeWorld(_ solver: SolverOptions.MembraneSolver, maxStride: Int) -> (PhysicsWorld, BalloonID, ObstacleSnapshot) {
+    private func makeWorld(_ solver: SolverOptions.MembraneSolver, maxStride: Int) throws -> (PhysicsWorld, BalloonID, ObstacleSnapshot) {
         PhysicsWorld.membraneSolver = solver
         PhysicsWorld.implicitMaxStride = maxStride
         var s = PhysicsSettings()
@@ -17,12 +17,12 @@ final class ImplicitSolverTests: XCTestCase {
         let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 3))
         let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
         let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
-        var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+        var snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
                               commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
         let id = snap.balloons.last!.id
-        world.translate(id: id, by: Vector2(x: 1.2, y: 0.8) - world.body(of: id)!.centroid)
+        try world.translate(id: id, by: Vector2(x: 1.2, y: 0.8) - world.body(of: id)!.centroid)
         world.setVelocity(of: id, .zero)
-        for _ in 0..<120 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        for _ in 0..<120 { snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
         return (world, id, obstacles)
     }
 
@@ -34,17 +34,17 @@ final class ImplicitSolverTests: XCTestCase {
     /// 稳态按压的结果按配置缓存：几条测试用的是同一批配置，跑一次就够（整套按压要几十秒）。
     private static var indentCache: [String: Double] = [:]
 
-    private func indent(_ solver: SolverOptions.MembraneSolver, maxStride: Int) -> Double {
+    private func indent(_ solver: SolverOptions.MembraneSolver, maxStride: Int) throws -> Double {
         let key = "\(solver.rawValue)/\(maxStride)"
         if let cached = ImplicitSolverTests.indentCache[key] { return cached }
-        let value = measureIndent(solver, maxStride: maxStride)
+        let value = try measureIndent(solver, maxStride: maxStride)
         ImplicitSolverTests.indentCache[key] = value
         return value
     }
 
     /// 按住不动按压到稳态，返回受力点相对质心的内陷深度（米）。
-    private func measureIndent(_ solver: SolverOptions.MembraneSolver, maxStride: Int) -> Double {
-        let (world, id, obstacles) = makeWorld(solver, maxStride: maxStride)
+    private func measureIndent(_ solver: SolverOptions.MembraneSolver, maxStride: Int) throws -> Double {
+        let (world, id, obstacles) = try makeWorld(solver, maxStride: maxStride)
         defer { restoreDefaults() }
         let body = world.body(of: id)!
         let c0 = body.centroid
@@ -58,7 +58,7 @@ final class ImplicitSolverTests: XCTestCase {
         let r0 = body.positions[probe].distance(to: body.centroid)
         var commands: [WorldCommand] = [.surfaceForceBegin(id: id, worldPoint: point, mode: .press, boosted: false)]
         for _ in 0..<420 {
-            _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+            _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
             commands = []
         }
         let b = world.body(of: id)!
@@ -67,10 +67,10 @@ final class ImplicitSolverTests: XCTestCase {
 
     /// 多尺度跨度是隐式解刚度的来源（决策97推翻决策80的诊断）：只有跨度1时比迭代软得多，
     /// 补上全部跨度之后比迭代更硬。
-    func testMultiScaleSpansAreTheSourceOfStiffness() {
-        let iterative = indent(.iterative, maxStride: 0)
-        let singleScale = indent(.implicit, maxStride: 1)
-        let multiScale = indent(.implicit, maxStride: 0)
+    func testMultiScaleSpansAreTheSourceOfStiffness() throws {
+        let iterative = try indent(.iterative, maxStride: 0)
+        let singleScale = try indent(.implicit, maxStride: 1)
+        let multiScale = try indent(.implicit, maxStride: 0)
         XCTAssertGreaterThan(singleScale, iterative * 1.3,
                              "只有跨度1的隐式解应当明显更软（\(singleScale * 1000) mm对\(iterative * 1000) mm）")
         XCTAssertLessThan(multiScale, iterative * 0.8,
@@ -79,9 +79,9 @@ final class ImplicitSolverTests: XCTestCase {
     }
 
     /// 腔面积并入同一KKT系统：能跑、结果有界，且与分开解在同一量级（收益中性，决策97）。
-    func testAreaInSameSystemStaysBounded() {
-        let separate = indent(.implicit, maxStride: 0)
-        let together = indent(.implicitArea, maxStride: 0)
+    func testAreaInSameSystemStaysBounded() throws {
+        let separate = try indent(.implicit, maxStride: 0)
+        let together = try indent(.implicitArea, maxStride: 0)
         XCTAssertTrue(together.isFinite && together > 0)
         XCTAssertEqual(together, separate, accuracy: separate * 0.6,
                        "并入同一系统与分开解应在同一量级（\(together * 1000) mm对\(separate * 1000) mm）")

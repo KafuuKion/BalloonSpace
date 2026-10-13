@@ -783,7 +783,7 @@ struct PatternImageLibraryRow: View {
 
     @ViewBuilder
     private var thumbnail: some View {
-        if let ns = NSImage(contentsOf: PatternImageLibrary.fileURL(for: image.id)) {
+        if let bytes = PatternImageLibrary.data(for: image.id), let ns = NSImage(data: bytes) {
             Image(nsImage: ns).resizable().aspectRatio(contentMode: .fit)
         } else {
             // 文件被删后加载退回「缺图像」而不是崩（方案§8「导入与落盘」同一口径）
@@ -1057,7 +1057,9 @@ struct PatternSettingsTab: View {
         model.settings.patternImages = images
         model.settings.shapeOverlays = overlays
         // 顺手把落盘的PNG也删掉，不然图像库目录只增不减（方案§2.1「图像原文件拷进App Support」）
+        #if !BALLOONSPACE_NC7_ORDINARY1X_DAILY
         try? FileManager.default.removeItem(at: PatternImageLibrary.fileURL(for: image.id))
+        #endif
         OverlayPatternPreview.invalidateCache()
         if selectedImageID == image.id { selectedImageID = nil }
         if let id = selectedSlotID, removedSlotIDs.contains(id) { selectedSlotID = nil }

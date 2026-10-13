@@ -48,9 +48,11 @@ final class HydrostaticsTests: XCTestCase {
         XCTAssertEqual(balloon.totalMass, mLatexGas + region.liquidMass + opts.addedMassCoefficient * env.density * region.volume(), accuracy: 1e-9)
     }
 
-    func testLateralAttractionPullsTowardRegion() {
+    func testLateralAttractionPullsTowardRegion() throws {
         let (balloon, _) = makeRound(liquidLiters: 0)
+        try balloon.beginExplicitRebuild(reason: "testLateralAttractionPullsTowardRegion_initial_fixture")
         balloon.translate(by: Vector2(x: 1.0, y: 0))
+        try balloon.sealColdProvenance(reason: "testLateralAttractionPullsTowardRegion_initial_fixture")
         balloon.updateMasses(env: .standardAir, options: SolverOptions())
         balloon.accumulateLateralAttraction(minX: 0, maxX: 0.5)
         var net = Vector2.zero

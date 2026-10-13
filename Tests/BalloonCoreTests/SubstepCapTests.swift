@@ -12,37 +12,37 @@ final class SubstepCapTests: XCTestCase {
     private let board = BoardRect(x: 0, y: 0, width: 2.317, height: 1.506)
 
     /// 跑 `frames` 帧，每帧 `dt` 秒，返回末帧快照。`cap` 直接透给 `step`。
-    private func run(dt: Double, frames: Int, cap: Int?) -> WorldSnapshot {
+    private func run(dt: Double, frames: Int, cap: Int?) throws -> WorldSnapshot {
         var settings = PhysicsSettings()
         settings.maxBalloonCount = 4
         let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 5))
         let obstacles = ObstacleSnapshot(timestamp: 0, displays: [DisplayRegion(id: 1, frame: board)], windows: [])
-        var snap = world.step(realElapsed: dt, obstacles: obstacles,
+        var snap = try world.step(realElapsed: dt, obstacles: obstacles,
                               commands: [.addBalloon(shape: .round, color: .ice, count: 1)], maxSubsteps: cap)
         for _ in 0..<frames {
-            snap = world.step(realElapsed: dt, obstacles: obstacles, commands: [], maxSubsteps: cap)
+            snap = try world.step(realElapsed: dt, obstacles: obstacles, commands: [], maxSubsteps: cap)
         }
         return snap
     }
 
     /// 默认 nil ＝ 用全局 `PhysicsWorld.maxSubsteps`，与显式传那个值逐位相同。
     /// dt 取 0.5 s：ceil(0.5×240) = 120 个子步，一定会顶到 32 的封顶，这条路径才被走到。
-    func testDefaultIsBitIdenticalToTheGlobalCap() {
-        let a = run(dt: 0.5, frames: 20, cap: nil)
-        let b = run(dt: 0.5, frames: 20, cap: PhysicsWorld.maxSubsteps)
+    func testDefaultIsBitIdenticalToTheGlobalCap() throws {
+        let a = try run(dt: 0.5, frames: 20, cap: nil)
+        let b = try run(dt: 0.5, frames: 20, cap: PhysicsWorld.maxSubsteps)
         XCTAssertEqual(a.balloons, b.balloons, "默认 nil 与显式传全局上限必须逐位相同")
     }
 
     /// 参数真的传下去了：把上限压到 2，轨迹必须变（否则这个参数是摆设）。
-    func testLoweringTheCapChangesTheTrajectory() {
-        let a = run(dt: 0.5, frames: 20, cap: nil)
-        let c = run(dt: 0.5, frames: 20, cap: 2)
+    func testLoweringTheCapChangesTheTrajectory() throws {
+        let a = try run(dt: 0.5, frames: 20, cap: nil)
+        let c = try run(dt: 0.5, frames: 20, cap: 2)
         XCTAssertNotEqual(a.balloons, c.balloons, "把子步上限压到 2 之后轨迹没变，说明参数没接上")
     }
 
     /// 上限不该把子步数压到 0（`max(1, ...)`）：传 0 或负数也要能跑完一帧。
-    func testZeroCapStillRunsOneSubstep() {
-        let a = run(dt: 1.0 / 60.0, frames: 5, cap: 0)
+    func testZeroCapStillRunsOneSubstep() throws {
+        let a = try run(dt: 1.0 / 60.0, frames: 5, cap: 0)
         XCTAssertEqual(a.balloons.count, 1)
         XCTAssertTrue(a.balloons.allSatisfy { $0.vertices.allSatisfy { $0.x.isFinite && $0.y.isFinite } })
     }

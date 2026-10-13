@@ -473,8 +473,8 @@ final class PatternRenderPreviewTests: XCTestCase {
             shape: .round, asset: asset, color: .ice, config: ShapeOverlayConfig(),
             images: [image], colorPresets: [], viewSize: CGSize(width: 300, height: 300))
 
-        let withImg = try XCTUnwrap(PatternRenderPreview.shared.renderForTesting(withPattern))
-        let withoutImg = try XCTUnwrap(PatternRenderPreview.shared.renderForTesting(without))
+        let withImg = try XCTUnwrap(try PatternRenderPreview.shared.renderForTesting(withPattern))
+        let withoutImg = try XCTUnwrap(try PatternRenderPreview.shared.renderForTesting(without))
         XCTAssertGreaterThan(averageAlpha(withImg), 10, "配了图案的球至少要渲染出气球本体（有覆盖）")
         // 两张图都应当画出气球本体（alpha覆盖面积相近），图案本身是颜色差异不是alpha差异——
         // 这里只钉「真的渲染出东西了」，颜色层面的差异已由`OverlayEditorTests`那条同类判据钉过。
@@ -506,8 +506,8 @@ final class PatternRenderPreviewTests: XCTestCase {
                                                     images: [], colorPresets: [], viewSize: CGSize(width: 300, height: 300))
         let orangeReq = PatternRenderPreview.Request(shape: .heart, asset: asset, color: orange, config: config,
                                                      images: [], colorPresets: [], viewSize: CGSize(width: 300, height: 300))
-        let blueImg = try XCTUnwrap(PatternRenderPreview.shared.renderForTesting(blueReq))
-        let orangeImg = try XCTUnwrap(PatternRenderPreview.shared.renderForTesting(orangeReq))
+        let blueImg = try XCTUnwrap(try PatternRenderPreview.shared.renderForTesting(blueReq))
+        let orangeImg = try XCTUnwrap(try PatternRenderPreview.shared.renderForTesting(orangeReq))
         let bc = averageColor(blueImg), oc = averageColor(orangeImg)
         XCTAssertGreaterThan(bc.n, 100, "蓝色请求应当渲染出气球本体")
         XCTAssertGreaterThan(oc.n, 100, "橙色请求应当渲染出气球本体")
@@ -523,7 +523,7 @@ final class PatternRenderPreviewTests: XCTestCase {
         let request = PatternRenderPreview.Request(shape: .heart, asset: asset, color: resolved,
                                                    config: ShapeOverlayConfig(), images: [],
                                                    colorPresets: [preset], viewSize: CGSize(width: 300, height: 300))
-        let image = try XCTUnwrap(PatternRenderPreview.shared.renderForTesting(request))
+        let image = try XCTUnwrap(try PatternRenderPreview.shared.renderForTesting(request))
         guard let data = image.dataProvider?.data as Data? else { return XCTFail("渲染结果没有像素数据") }
         var red = 0.0, blue = 0.0, count = 0
         data.withUnsafeBytes { (buf: UnsafeRawBufferPointer) in

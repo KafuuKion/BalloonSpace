@@ -40,19 +40,19 @@ final class CollapseResistanceTests: XCTestCase {
     }
 
     /// 出生一只气球并移到指定位置。
-    func spawn(_ world: PhysicsWorld, shape: BalloonShape = .round, at center: Vector2) -> BalloonID {
-        let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(),
+    func spawn(_ world: PhysicsWorld, shape: BalloonShape = .round, at center: Vector2) throws -> BalloonID {
+        let snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(),
                               commands: [.addBalloon(shape: shape, color: .ice, count: 1)])
         let id = snap.balloons.last!.id
-        world.translate(id: id, by: center - world.body(of: id)!.centroid)
+        try world.translate(id: id, by: center - world.body(of: id)!.centroid)
         world.setVelocity(of: id, .zero)
         return id
     }
 
     /// 窗口横扫气球：窗口以0.6 m/s推过去，气球被挤压但不得塌缩。
-    func testWindowSweepDoesNotCollapse() {
+    func testWindowSweepDoesNotCollapse() throws {
         let world = makeWorld()
-        _ = spawn(world, at: Vector2(x: 1.2, y: 0.8))
+        _ = try spawn(world, at: Vector2(x: 1.2, y: 0.8))
         var x = 0.4
         for f in 0..<240 {
             x += 0.6 / 60.0
@@ -60,20 +60,20 @@ final class CollapseResistanceTests: XCTestCase {
             let window = WindowObstacle(id: 1, frame: BoardRect(x: x, y: 0.5, width: 0.5, height: 0.6),
                                         previousFrame: previous, velocity: Vector2(x: 0.6, y: 0),
                                         layer: .normal, cornerRadius: 0.02)
-            let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles([window]), commands: [])
+            let snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles([window]), commands: [])
             assertHealthy(world, snap, minAreaRatio: 0.6, "窗口横扫第\(f)帧")
         }
     }
 
     /// 两只气球对撞：各以1.5 m/s相向运动。
-    func testHeadOnCollisionDoesNotCollapse() {
+    func testHeadOnCollisionDoesNotCollapse() throws {
         let world = makeWorld()
-        let a = spawn(world, at: Vector2(x: 0.8, y: 0.8))
-        let b = spawn(world, at: Vector2(x: 1.6, y: 0.8))
+        let a = try spawn(world, at: Vector2(x: 0.8, y: 0.8))
+        let b = try spawn(world, at: Vector2(x: 1.6, y: 0.8))
         world.setVelocity(of: a, Vector2(x: 1.5, y: 0))
         world.setVelocity(of: b, Vector2(x: -1.5, y: 0))
         for f in 0..<180 {
-            let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [])
+            let snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [])
             assertHealthy(world, snap, minAreaRatio: 0.6, "对撞第\(f)帧")
         }
     }
@@ -84,23 +84,23 @@ final class CollapseResistanceTests: XCTestCase {
         let shapes: [BalloonShape] = [.round, .heart, .bunny, .notes, .round, .heart, .bunny, .notes]
         for (k, shape) in shapes.enumerated() {
             let asset = try? loadAsset(shape.rawValue)
-            if let asset { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [.registerMesh(asset)]) }
-            _ = spawn(world, shape: shape, at: Vector2(x: 0.7 + Double(k % 4) * 0.35, y: 0.6 + Double(k / 4) * 0.35))
+            if let asset { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [.registerMesh(asset)]) }
+            _ = try spawn(world, shape: shape, at: Vector2(x: 0.7 + Double(k % 4) * 0.35, y: 0.6 + Double(k / 4) * 0.35))
         }
         for f in 0..<300 {
-            let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [])
+            let snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [])
             assertHealthy(world, snap, minAreaRatio: 0.5, "密排第\(f)帧")
         }
     }
 
     /// 挤压后回弹（需求方2026-09-15）：拖着A把角落里的B挤扁，松手后两只气球内的气体把彼此推开。
     /// 判据：挤压期间两只都明显形变；松手后相对分离速度与两心距都明显增大，并且形状恢复。
-    func testSqueezeThenReleasePushesApart() {
+    func testSqueezeThenReleasePushesApart() throws {
         let world = makeWorld { $0.gravity = 0 }
-        let b = spawn(world, at: Vector2(x: 0.22, y: 0.22))
-        for _ in 0..<60 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: []) }
-        let a = spawn(world, at: Vector2(x: 0.62, y: 0.42))
-        for _ in 0..<60 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: []) }
+        let b = try spawn(world, at: Vector2(x: 0.22, y: 0.22))
+        for _ in 0..<60 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: []) }
+        let a = try spawn(world, at: Vector2(x: 0.62, y: 0.42))
+        for _ in 0..<60 { _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: []) }
         let squeezeDir = Vector2(x: -1, y: -1).normalized(or: Vector2(x: -1, y: 0))
         func width(_ id: BalloonID) -> Double { world.body(of: id)!.projectedWidth(along: squeezeDir) }
         func centre(_ id: BalloonID) -> Vector2 { world.body(of: id)!.centroid }
@@ -109,17 +109,17 @@ final class CollapseResistanceTests: XCTestCase {
         var commands: [WorldCommand] = [.dragBegin(id: a, worldPoint: grabPoint)]
         for f in 0..<150 {
             let t = min(Double(f + 1) / 60.0, 1.0)
-            let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(),
+            let snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(),
                                   commands: commands + [.dragMove(worldPoint: grabPoint + (target - grabPoint) * t)])
             commands = []
             assertHealthy(world, snap, minAreaRatio: 0.6, "挤压第\(f)帧")
         }
         let squeezedGap = centre(a).distance(to: centre(b))
         // 松手：气体把两只推开
-        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [.dragEnd])
+        _ = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [.dragEnd])
         var peakSeparation = 0.0
         for f in 0..<120 {
-            let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [])
+            let snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [])
             assertHealthy(world, snap, minAreaRatio: 0.6, "回弹第\(f)帧")
             let va = world.body(of: a)!.centerVelocity, vb = world.body(of: b)!.centerVelocity
             peakSeparation = max(peakSeparation, (va - vb).length)
@@ -188,14 +188,14 @@ final class MembraneDegradationTests: XCTestCase {
         let shapes = assets.compactMap { BalloonShape(rawValue: $0.shape) }
         var commands: [WorldCommand] = assets.map { .registerMesh($0) }
         for k in 0..<count { commands.append(.addBalloon(shape: shapes[k % shapes.count], color: .ice, count: 1)) }
-        var snap = world.step(realElapsed: 0, obstacles: obstacles, commands: commands)
+        var snap = try world.step(realElapsed: 0, obstacles: obstacles, commands: commands)
         while snap.balloons.count < count {
-            snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+            snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
         }
         var worstLambda = 0.0
         // 300帧（5 s）足够：一轮时发散是指数的，本机实测这时已到1e19量级
         for f in 0..<300 {
-            snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+            snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
             guard f % 20 == 0 || f == 299 else { continue }
             for b in snap.balloons {
                 guard let body = world.debugBody(of: b.id) else { continue }

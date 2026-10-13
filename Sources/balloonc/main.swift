@@ -91,7 +91,7 @@ func parseArgs() -> Options {
 
 let options = parseArgs()
 if options.knotReport {
-    KnotReport.run(shapes: options.shapes, meshDir: options.out)
+    try KnotReport.run(shapes: options.shapes, meshDir: options.out)
     exit(0)
 }
 if options.runtimePreview {
@@ -107,7 +107,7 @@ if options.runtimePreview {
             continue
         }
         let loops = asset.loops.isEmpty ? [asset.vertexCount] : asset.loops.map { $0.count }
-        for sample in RuntimePreview.samples(asset: asset) {
+        for sample in try RuntimePreview.samples(asset: asset) {
             let out = URL(fileURLWithPath: "\(options.runtimePreviewOut)/\(shape)-\(sample.label).png")
             try RuntimePreview.render(sample, shape: shape, loops: loops, to: out)
             print(String(format: "| %@ | %@ | %.2f | %.2f | %.1f | %.1f | %+.1f%% |", shape, sample.label,
@@ -218,7 +218,7 @@ for shape in options.shapes {
         }
         var kfOptions = KeyframeGenerator.Options()
         kfOptions.deflatedEllipseAxisRatio = ov?.deflatedEllipseAxisRatio
-        let kf = KeyframeGenerator.generate(plan: plan, options: kfOptions)
+        let kf = try KeyframeGenerator.generate(plan: plan, options: kfOptions)
         let allPts = kf.deflated + kf.standard + kf.max
         let b = Preview.bounds(allPts)
         try Preview.regions(plan: plan, to: URL(fileURLWithPath: "\(options.preview)/\(shape)-regions.png"))
@@ -252,7 +252,7 @@ for shape in options.shapes {
             throw MeshKitError.areaTableNotMonotonic(region: region, index: index)
         }
         let interior = try Triangulator.build(positions: plan.positions, loops: plan.loops)
-        let (balloon, _) = KeyframeGenerator.makeBalloon(plan: plan)
+        let (balloon, _) = try KeyframeGenerator.makeBalloon(plan: plan)
         let asset = BalloonMeshAsset(shape: shape, sourceSVG: "\(shape)-\(options.color)-front.svg", sourceSHA256: sha, plan: plan, keyframes: kf,
                                      unstretchedEdgeLength: balloon.restEdgeLengths, lambdaMax: LatexLaw.calibrated.lambdaMax,
                                      areaTables: tables, interior: interior)

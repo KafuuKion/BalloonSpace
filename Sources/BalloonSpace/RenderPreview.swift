@@ -10,7 +10,7 @@ import BalloonCore
 enum RenderPreview {
     /// GPU耗时基准（P3验收：60 Hz下20只GPU ≤ 3 ms）。离屏渲染N只气球若干帧，取命令缓冲的GPU时间戳。
     /// 用法：`BalloonSpace --render-bench 20,60,200 [输出目录]`
-    static func bench(counts: [Int], seconds: Double, outputDirectory: String) {
+    static func bench(counts: [Int], seconds: Double, outputDirectory: String) throws {
         guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
             print("没有可用的Metal设备"); return
         }
@@ -37,12 +37,12 @@ enum RenderPreview {
                 let palette = ColorPreset.defaults.map { $0.balloonColor }
                 commands.append(.addBalloon(shape: shape, color: palette[k % palette.count], count: 1))
             }
-            var snapshot = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
-            for _ in 0..<Int(count / 2 + 120) { snapshot = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+            var snapshot = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+            for _ in 0..<Int(count / 2 + 120) { snapshot = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
             var samples: [Double] = []
             let frames = Int(seconds * 60)
             for _ in 0..<frames {
-                snapshot = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+                snapshot = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
                 renderer.render(texture: texture, balloons: snapshot.balloons, windows: [],
                                 origin: Vector2(x: board.minX, y: board.minY),
                                 sizeMeters: Vector2(x: board.width, y: board.height))
@@ -78,7 +78,7 @@ enum RenderPreview {
         try text.write(to: url, atomically: true, encoding: .utf8)
     }
 
-    static func run(outputDirectory: String) {
+    static func run(outputDirectory: String) throws {
         guard let renderer = BalloonRenderer() else {
             print("没有可用的Metal设备")
             return
@@ -106,7 +106,7 @@ enum RenderPreview {
             for (label, mode, frames) in [("standard", InflateMode?.none, 0),
                                           ("max", .some(.toMax), 480),
                                           ("deflated", .some(.toEmpty), 480)] {
-                guard let snapshot = settle(asset: asset, shape: shape, mode: mode, frames: frames) else { continue }
+                guard let snapshot = try settle(asset: asset, shape: shape, mode: mode, frames: frames) else { continue }
                 // 相机：把气球包围盒放进画面，留一成边
                 var minX = Double.infinity, minY = Double.infinity, maxX = -Double.infinity, maxY = -Double.infinity
                 for v in snapshot.vertices {
@@ -204,7 +204,7 @@ enum RenderPreview {
 
     /// 让气球在无重力世界里稳定到指定状态，取快照。
     /// 从未充气起充N次后的形态（需求方2026-09-16：rabbit-cookie充一次后右耳有锯齿与切角）。
-    static func puffPreview(outputDirectory: String, shapeName: String, puffs: Int) {
+    static func puffPreview(outputDirectory: String, shapeName: String, puffs: Int) throws {
         guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
             print("没有可用的Metal设备"); return
         }
@@ -227,19 +227,19 @@ enum RenderPreview {
                                          displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 4, height: 4))],
                                          windows: [])
         let dt = 1.0 / 60.0
-        var snapshot = world.step(realElapsed: dt, obstacles: obstacles,
+        var snapshot = try world.step(realElapsed: dt, obstacles: obstacles,
                                   commands: [.registerMesh(asset),
                                              .addBalloon(shape: shape, color: ColorPreset.defaults[0].balloonColor, count: 1)])
-        for _ in 0..<240 { snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+        for _ in 0..<240 { snapshot = try world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
         guard let id = snapshot.balloons.first?.id else { return }
         var commands: [WorldCommand] = [.tieNozzle(id: id), .inflate(id: id, mode: .toEmpty, cursor: nil)]
-        for _ in 0..<420 { snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: commands); commands = [] }
+        for _ in 0..<420 { snapshot = try world.step(realElapsed: dt, obstacles: obstacles, commands: commands); commands = [] }
         for k in 0...puffs {
             if k > 0 {
-                snapshot = world.step(realElapsed: dt, obstacles: obstacles,
+                snapshot = try world.step(realElapsed: dt, obstacles: obstacles,
                                       commands: [.inflate(id: id, mode: .once, cursor: nil)])
             }
-            for _ in 0..<180 { snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+            for _ in 0..<180 { snapshot = try world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
             guard let b = snapshot.balloons.first else { continue }
             var minX = Double.infinity, minY = Double.infinity, maxX = -Double.infinity, maxY = -Double.infinity
             for v in b.vertices {
@@ -259,7 +259,7 @@ enum RenderPreview {
 
     /// 1.1.0描边与轮廓渲染轨的调查之前是`private`；调查测试`OutlineAndSilhouetteAliasingInvestigationTests`
     /// 需要复用同一套「稳定到关键形态」的口径，改成`internal`即可，行为不变。
-    static func settle(asset: BalloonMeshAsset, shape: BalloonShape, mode: InflateMode?, frames: Int) -> BalloonSnapshot? {
+    static func settle(asset: BalloonMeshAsset, shape: BalloonShape, mode: InflateMode?, frames: Int) throws -> BalloonSnapshot? {
         var settings = PhysicsSettings()
         settings.skinLeakEnabled = false
         settings.nozzleLeakEnabled = false
@@ -270,16 +270,16 @@ enum RenderPreview {
                                          displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 4, height: 4))],
                                          windows: [])
         let dt = 1.0 / 60.0
-        var snapshot = world.step(realElapsed: dt, obstacles: obstacles,
+        var snapshot = try world.step(realElapsed: dt, obstacles: obstacles,
                                   commands: [.registerMesh(asset),
                                              .addBalloon(shape: shape,
                                                          color: ColorPreset.defaults[0].balloonColor, count: 1)])
-        for _ in 0..<240 { snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+        for _ in 0..<240 { snapshot = try world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
         guard let id = snapshot.balloons.first?.id else { return nil }
         if let mode {
             var commands: [WorldCommand] = [.tieNozzle(id: id), .inflate(id: id, mode: mode, cursor: nil)]
             for _ in 0..<frames {
-                snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: commands)
+                snapshot = try world.step(realElapsed: dt, obstacles: obstacles, commands: commands)
                 commands = []
             }
         }
@@ -337,7 +337,7 @@ extension RenderPreview {
     /// 材质与花纹的离屏对照（决策162）：一张图铺满「四种材质 × 三种花纹」十二格，
     /// 另附一张同一材质同一花纹但**不同气球编号**的四连图，用来看逐球随机的种子是不是真的各不相同。
     /// 用法：`BalloonSpace --material-preview data/assets/material-preview [形状]`
-    static func materials(outputDirectory: String, shapeName: String) {
+    static func materials(outputDirectory: String, shapeName: String) throws {
         guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
             print("没有可用的Metal设备"); return
         }
@@ -346,7 +346,7 @@ extension RenderPreview {
         for asset in assets { renderer.register(asset: asset) }
         guard let asset = assets.first(where: { $0.shape == shapeName }),
               let shape = BalloonShape(rawValue: shapeName) else { print("没找到形状\(shapeName)"); return }
-        guard var base = settle(asset: asset, shape: shape, mode: nil, frames: 0) else { return }
+        guard var base = try settle(asset: asset, shape: shape, mode: nil, frames: 0) else { return }
         let width = 640, height = 640
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
         descriptor.usage = [.renderTarget, .shaderRead]
@@ -394,7 +394,7 @@ extension RenderPreview {
     /// - 逐帧颜色变化的最大值（跳变）
     /// - 整段过程里颜色的总漂移（错位／滑移）
     /// 用法：`BalloonSpace --pattern-stability [形状] [花纹]`
-    static func patternStability(shapeName: String, patternName: String) {
+    static func patternStability(shapeName: String, patternName: String) throws {
         guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
             print("没有可用的Metal设备"); return
         }
@@ -420,9 +420,9 @@ extension RenderPreview {
         let color = BalloonColor(key: preset.name, red: preset.red, green: preset.green, blue: preset.blue,
                                  alpha: preset.alpha, material: "crystal", pattern: patternName)
         let dt = 1.0 / 60.0
-        var snap = world.step(realElapsed: dt, obstacles: obstacles,
+        var snap = try world.step(realElapsed: dt, obstacles: obstacles,
                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
-        for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+        for _ in 0..<180 { snap = try world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
         guard let id = snap.balloons.first?.id else { return }
 
         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
@@ -500,14 +500,14 @@ extension RenderPreview {
         // 判据因此不是「跳变有多大」，而是「带花纹比不带花纹多跳了多少」——
         // 放空时球皮会皱缩自叠，跟踪点的屏幕位置会被另一层球皮盖住，
         // 采到的像素本来就会跳；那是**采样的**跳变，不是花纹的跳变。对照组把这一份扣掉。
-        func measure(_ patterned: Bool) -> [(String, Double, Double, Int)] {
+        func measure(_ patterned: Bool) throws -> [(String, Double, Double, Int)] {
         var rows: [(String, Double, Double, Int)] = []
         let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 11))
         var color = color
         if !patterned { color.pattern = "none" }
-        var snap = world.step(realElapsed: dt, obstacles: obstacles,
+        var snap = try world.step(realElapsed: dt, obstacles: obstacles,
                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
-        for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+        for _ in 0..<180 { snap = try world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
         guard let id = snap.balloons.first?.id else { return rows }
         let stages = makeStages(id)
         var first: [Int: SIMD3<Double>] = [:]
@@ -517,7 +517,7 @@ extension RenderPreview {
             for k in 0..<stage.frames {
                 let base = snap.balloons.first(where: { $0.id == id }) ?? snap.balloons[0]
                 let commands = stage.perFrame(k, base)
-                snap = world.step(realElapsed: dt, obstacles: obstacles, commands: commands)
+                snap = try world.step(realElapsed: dt, obstacles: obstacles, commands: commands)
                 guard let b = snap.balloons.first(where: { $0.id == id }) else { continue }
                 origin = Vector2(x: Double(b.centroid.x) - span / 2, y: Double(b.centroid.y) - span / 2)
                 renderer.render(texture: texture, balloons: [b], windows: [],
@@ -538,8 +538,8 @@ extension RenderPreview {
         return rows
         }
 
-        let withPattern = measure(true)
-        let control = measure(false)
+        let withPattern = try measure(true)
+        let control = try measure(false)
         print("| 阶段 | 带花纹跳变 | 无花纹跳变（对照） | 花纹多出的跳变 | 带花纹漂移 | 无花纹漂移 |")
         print("|---|---|---|---|---|---|")
         var worstExcess = 0.0
@@ -569,7 +569,7 @@ extension RenderPreview {
     /// 那是**采样的**跳变，不是图案的跳变，对照组把这一份扣掉（与决策162 花纹稳定性同一口径）。
     ///
     /// 用法：`BalloonSpace --overlay-stability <形状>`
-    static func overlayStability(shapeName: String) {
+    static func overlayStability(shapeName: String) throws {
         guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
             print("没有可用的Metal设备"); return
         }
@@ -691,13 +691,13 @@ extension RenderPreview {
         }
 
         /// 返回逐阶段的(标签, 最差Jaccard, 最大逐帧颜色跳变, 采样数)
-        func measure(_ withOverlay: Bool) -> [(String, Double, Double, Int)] {
+        func measure(_ withOverlay: Bool) throws -> [(String, Double, Double, Int)] {
             var rows: [(String, Double, Double, Int)] = []
             renderer.overlayForTesting = withOverlay ? [overlay] : []
             let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 11))
-            var snap = world.step(realElapsed: dt, obstacles: obstacles,
+            var snap = try world.step(realElapsed: dt, obstacles: obstacles,
                                   commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
-            for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+            for _ in 0..<180 { snap = try world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
             guard let first = snap.balloons.first else { return rows }
             let id = first.id
             let loop0 = first.loopSizes.first ?? first.vertices.count
@@ -710,7 +710,7 @@ extension RenderPreview {
                 var worstJaccard = 1.0, jump = 0.0, samples = 0
                 for k in 0..<stage.frames {
                     let base = snap.balloons.first(where: { $0.id == id }) ?? snap.balloons[0]
-                    snap = world.step(realElapsed: dt, obstacles: obstacles, commands: stage.perFrame(k, base))
+                    snap = try world.step(realElapsed: dt, obstacles: obstacles, commands: stage.perFrame(k, base))
                     guard let b = snap.balloons.first(where: { $0.id == id }) else { continue }
                     origin = Vector2(x: Double(b.centroid.x) - span / 2, y: Double(b.centroid.y) - span / 2)
                     renderer.render(texture: texture, balloons: [b], windows: [],
@@ -743,8 +743,8 @@ extension RenderPreview {
             return rows
         }
 
-        let withInk = measure(true)
-        let control = measure(false)
+        let withInk = try measure(true)
+        let control = try measure(false)
         renderer.overlayForTesting = []
         print("")
         print("| 阶段 | 带墨顶点集合最差Jaccard | 带图案逐帧跳变 | 无图案跳变（对照） | 图案多出的跳变 |")
@@ -768,7 +768,7 @@ extension RenderPreview {
     /// 造一张合成测试图（同心方格环，便于看出弧面压缩与高宽比），印到round上，
     /// 分别出「平铺」与「弧面映射」两张，另出一张同时带玛瑙花纹与哑光材质的，验证三轴自由组合。
     /// 用法：`BalloonSpace --overlay-preview <输出目录>`
-    static func overlayPreview(outputDirectory: String) {
+    static func overlayPreview(outputDirectory: String) throws {
         guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
             print("没有可用的Metal设备"); return
         }
@@ -813,7 +813,7 @@ extension RenderPreview {
         td.usage = [.renderTarget, .shaderRead]
         td.storageMode = .shared
         guard let target = device.makeTexture(descriptor: td) else { return }
-        guard var snap = settle(asset: asset, shape: shape, mode: nil, frames: 0) else { return }
+        guard var snap = try settle(asset: asset, shape: shape, mode: nil, frames: 0) else { return }
         var minX = Double.infinity, minY = Double.infinity, maxX = -Double.infinity, maxY = -Double.infinity
         for v in snap.vertices {
             minX = Swift.min(minX, Double(v.x)); maxX = Swift.max(maxX, Double(v.x))
@@ -845,7 +845,7 @@ extension RenderPreview {
         print("写入 \(outputDirectory)（flat=平铺对照、curved=弧面映射、matte-agate=三轴组合）")
     }
 
-    static func lighting(outputDirectory: String) {
+    static func lighting(outputDirectory: String) throws {
         guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
             print("没有可用的Metal设备")
             return
@@ -874,8 +874,8 @@ extension RenderPreview {
         var commands: [WorldCommand] = assets.map { .registerMesh($0) }
         let shape = BalloonShape(rawValue: assets[0].shape) ?? .round
         for c in palette { commands.append(.addBalloon(shape: shape, color: c, count: 1)) }
-        var snapshot = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
-        for _ in 0..<600 { snapshot = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        var snapshot = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+        for _ in 0..<600 { snapshot = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
         guard snapshot.balloons.count >= 2 else { print("气球没出生齐"); return }
 
         let width = 900, height = 900
@@ -905,7 +905,7 @@ extension RenderPreview {
 
         // 窗口光斑的对照图放在开销扫描**之前**：扫描那一段要跑十几分钟，
         // 图是几秒钟的事，排在前面就不用为了看一眼图等完整条命令。
-        windowLightReview(outputDirectory: outputDirectory)
+        try windowLightReview(outputDirectory: outputDirectory)
 
         // 开销：按气球数与每只最大光源数扫描，每档画120帧取中位数
         print("")
@@ -920,8 +920,8 @@ extension RenderPreview {
             for k in 0..<count { denseCommands.append(.addBalloon(shape: shape, color: palette[k % palette.count], count: 1)) }
             let wide = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
             let wideObstacles = ObstacleSnapshot(timestamp: 0, displays: [wide], windows: [])
-            var dsnap = dense.step(realElapsed: 1.0 / 60.0, obstacles: wideObstacles, commands: denseCommands)
-            for _ in 0..<600 { dsnap = dense.step(realElapsed: 1.0 / 60.0, obstacles: wideObstacles, commands: []) }
+            var dsnap = try dense.step(realElapsed: 1.0 / 60.0, obstacles: wideObstacles, commands: denseCommands)
+            for _ in 0..<600 { dsnap = try dense.step(realElapsed: 1.0 / 60.0, obstacles: wideObstacles, commands: []) }
             for maxLights in [0, 2, 4, 8] {
                 renderer.lightingGain = maxLights == 0 ? 0 : 0.55
                 renderer.maxLightsPerBalloon = maxLights
@@ -951,7 +951,7 @@ extension RenderPreview {
     /// 图里把窗口画成一块浅灰矩形（桌面是白的），这样「光有没有漏到窗口外」一眼就能看见；
     /// 同时把窗口内相邻像素的最大alpha跳变打出来——硬边在数字上就是一个大跳变，
     /// 肉眼判断「没有硬边」需要有个能复核的数。
-    static func windowLightReview(outputDirectory: String) {
+    static func windowLightReview(outputDirectory: String) throws {
         guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else { return }
         let fm = FileManager.default
         try? fm.createDirectory(atPath: outputDirectory, withIntermediateDirectories: true)
@@ -972,8 +972,8 @@ extension RenderPreview {
         let rose = BalloonColor(key: "rose", red: 0.93, green: 0.45, blue: 0.60)
         var commands: [WorldCommand] = assets.map { .registerMesh($0) }
         commands.append(.addBalloon(shape: shape, color: rose, count: 1))
-        var snapshot = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
-        for _ in 0..<600 { snapshot = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        var snapshot = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+        for _ in 0..<600 { snapshot = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
         guard let balloon = snapshot.balloons.first else { return }
 
         let c = Vector2(x: Double(balloon.centroid.x), y: Double(balloon.centroid.y))
@@ -1176,7 +1176,7 @@ extension RenderPreview {
     /// 正好避开了「内部顶点由均值坐标插出、凹形处可能翻折」这条渲染侧的失效路径。
     /// 橡皮筋预览（决策150）：两只贴住的气球连一根，出图看垂坠与两端渐变。
     /// 走的是带`connections`的离屏重载——那个重载原来根本不接连接线，所以离屏出图里画不出任何绳子。
-    static func ropePreview(outputDirectory: String, slack: Double) {
+    static func ropePreview(outputDirectory: String, slack: Double) throws {
         guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
             print("没有可用的Metal设备")
             return
@@ -1209,11 +1209,11 @@ extension RenderPreview {
             .restoreBalloon(shape: .round, color: color, position: p, fill: 1.0,
                             species: .air, tied: true, autoInflating: false, layer: .normal)
         }
-        var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+        var snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
                               commands: assets.map { .registerMesh($0) }
                                   + [restore(cA, at: Vector2(x: 0.7, y: 1.15)),
                                      restore(cB, at: Vector2(x: 1.7, y: 1.15))])
-        while snap.balloons.count < 2 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        while snap.balloons.count < 2 { snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
         let ids = snap.balloons.map { $0.id }.sorted()
         var commands: [WorldCommand] = [
             .pin(id: ids[0], worldPoint: Vector2(x: 0.7, y: 1.15)),
@@ -1221,7 +1221,7 @@ extension RenderPreview {
             .connect(idA: ids[0], idB: ids[1]),
         ]
         for _ in 0..<180 {
-            snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+            snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
             commands = []
         }
         guard let c = snap.connections.first else { print("没有连接"); return }
@@ -1250,7 +1250,7 @@ extension RenderPreview {
               to: URL(fileURLWithPath: String(format: "%@/rope-slack-%.2f.png", outputDirectory, slack)))
     }
 
-    static func gravityRender(outputDirectory: String) {
+    static func gravityRender(outputDirectory: String) throws {
         guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
             print("没有可用的Metal设备")
             return
@@ -1278,14 +1278,14 @@ extension RenderPreview {
             let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 11))
             let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 1.2, height: 1.0))
             let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
-            var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+            var snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
                                   commands: [.registerMesh(asset),
                                              .addBalloon(shape: shape,
                                                          color: ColorPreset.defaults[0].balloonColor, count: 1)])
             while snap.balloons.isEmpty {
-                snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+                snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
             }
-            for _ in 0..<300 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+            for _ in 0..<300 { snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
             guard let b = snap.balloons.first, let body = world.debugBody(of: b.id) else { continue }
             var area = 0.0, std = 0.0
             for r in body.regions where !r.isThroat { area += r.area; std += r.standardArea }
@@ -1340,7 +1340,7 @@ extension RenderPreview {
                             sizePixels: Int, outputDirectory: String,
                             extraSettleFrames: Int = 120,
                             balloonFraction: Double = 0.74,
-                            verticalBiasFraction: Double = 0.03) {
+                            verticalBiasFraction: Double = 0.03) throws {
         guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
             print("没有可用的Metal设备"); return
         }
@@ -1365,11 +1365,11 @@ extension RenderPreview {
                                          displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 4, height: 4))],
                                          windows: [])
         let dt = 1.0 / 60.0
-        var snapshot = world.step(realElapsed: dt, obstacles: obstacles,
+        var snapshot = try world.step(realElapsed: dt, obstacles: obstacles,
                                   commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
         // 240帧与其余`settle(mode:...)`调用点同一套口径，之后再加`extraSettleFrames`帧稳定（regular形态，不充放气）
         for _ in 0..<(240 + extraSettleFrames) {
-            snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: [])
+            snapshot = try world.step(realElapsed: dt, obstacles: obstacles, commands: [])
         }
         guard var balloon = snapshot.balloons.first else { print("气球没出生"); return }
         balloon.color = color

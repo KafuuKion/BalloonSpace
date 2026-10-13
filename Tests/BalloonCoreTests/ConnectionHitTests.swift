@@ -49,23 +49,23 @@ final class ConnectionHitTests: XCTestCase {
         let world = PhysicsWorld(settings: settings, rng: .init(seed: 7))
         let window = WindowObstacle(id: 31, frame: .init(x: 2, y: 0, width: 0.3, height: 0.3))
         let obstacles = ObstacleSnapshot(displays: [.init(id: 1, frame: .init(x: 0, y: 0, width: 3, height: 2))], windows: [window])
-        let born = world.step(realElapsed: 1.0 / 60, obstacles: obstacles, commands: [.addBalloon(shape: .round, color: .ice, count: 2)])
+        let born = try world.step(realElapsed: 1.0 / 60, obstacles: obstacles, commands: [.addBalloon(shape: .round, color: .ice, count: 2)])
         let ids = born.balloons.map(\.id)
         XCTAssertEqual(ids.count, 2)
-        let connected = world.step(realElapsed: 0, obstacles: obstacles, commands: [
+        let connected = try world.step(realElapsed: 0, obstacles: obstacles, commands: [
             .pause, .connect(idA: ids[0], idB: ids[1]), .connect(idA: ids[0], idB: ids[1]),
             .connectToWindowEdge(id: ids[0], windowID: 31, anchor: .init(edge: .left, t: 0.5)),
             .connectToWindowEdge(id: ids[0], windowID: 31, anchor: .init(edge: .left, t: 0.5)),
             .bindForever(ids: ids), .pin(id: ids[0], worldPoint: .init(x: 1, y: 1))])
         let target = try XCTUnwrap(connected.connections.first?.id)
         let remaining = connected.connections.filter { $0.id != target }
-        let deleted = world.step(realElapsed: 0, obstacles: obstacles, commands: [.disconnectConnection(id: target)])
+        let deleted = try world.step(realElapsed: 0, obstacles: obstacles, commands: [.disconnectConnection(id: target)])
         XCTAssertEqual(deleted.connections, remaining)
         XCTAssertEqual(deleted.balloons, connected.balloons)
         XCTAssertEqual(deleted.sharedNozzleNodes, connected.sharedNozzleNodes)
-        let repeated = world.step(realElapsed: 0, obstacles: obstacles, commands: [.disconnectConnection(id: target)])
+        let repeated = try world.step(realElapsed: 0, obstacles: obstacles, commands: [.disconnectConnection(id: target)])
         XCTAssertEqual(repeated.connections, remaining)
-        let bulk = world.step(realElapsed: 0, obstacles: obstacles, commands: [.disconnect(ids: [ids[0]], kinds: .rubberBandWindow)])
+        let bulk = try world.step(realElapsed: 0, obstacles: obstacles, commands: [.disconnect(ids: [ids[0]], kinds: .rubberBandWindow)])
         XCTAssertEqual(bulk.connections.count, 1)
         XCTAssertEqual(bulk.connections[0].kind, .rubberBandBalloon)
         XCTAssertEqual(bulk.sharedNozzleNodes, connected.sharedNozzleNodes)

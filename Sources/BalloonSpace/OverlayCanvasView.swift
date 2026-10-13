@@ -135,7 +135,7 @@ enum OverlayPatternPreview {
 
     static func image(for id: UUID) -> CGImage? {
         if let hit = decoded[id] { return hit }
-        guard let data = try? Data(contentsOf: PatternImageLibrary.fileURL(for: id)),
+        guard let data = PatternImageLibrary.data(for: id),
               let src = CGImageSourceCreateWithData(data as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return nil }
         decoded[id] = image

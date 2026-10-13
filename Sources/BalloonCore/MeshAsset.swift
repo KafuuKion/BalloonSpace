@@ -211,6 +211,8 @@ public struct BalloonMeshAsset: Equatable, Codable, Sendable {
     public var shape: String
     public var sourceSVG: String?
     public var sourceSHA256: String?
+    /// Opt-in ordinary NC7 geometry recipe. Absent in every legacy asset.
+    public var nc7OrdinaryGeometryIdentity: String?
     public var vertexCount: Int
     public var loops: [LoopInfo]
     public var keyframes: Keyframes
@@ -383,7 +385,25 @@ public enum MeshInstantiation {
 
     /// - Parameter sizeScale: 尺寸倍率（Q41，按形状由设置给出）：三帧坐标乘s，面积表乘s²，其余口径不变。
     public static func makeBalloon(asset: BalloonMeshAsset, law: LatexLaw = .calibrated, conductanceScale: Double = 1.0,
-                                   initialSpecies: GasSpecies = .air, sizeScale: Double = 1.0) -> (SoftBalloon, GasNetwork) {
+                                   initialSpecies: GasSpecies = .air, sizeScale: Double = 1.0,
+                                   materialPolicy: OrdinaryBirthMaterialPolicy = .ordinary,
+                                   localNeckSoftness: Double = 50) throws -> (SoftBalloon, GasNetwork) {
+        try makeBalloon(asset: asset, law: law, conductanceScale: conductanceScale,
+                        initialSpecies: initialSpecies, sizeScale: sizeScale,
+                        materialPolicy: materialPolicy, localNeckSoftness: localNeckSoftness, constructionObserver: nil)
+    }
+
+    // Internal test seam observes the real unpublished construction. Nil in ordinary callers.
+    static func makeBalloon(asset: BalloonMeshAsset, law: LatexLaw, conductanceScale: Double,
+                            initialSpecies: GasSpecies, sizeScale: Double,
+                            materialPolicy: OrdinaryBirthMaterialPolicy,
+                            localNeckSoftness: Double = 50,
+                            constructionObserver: ((String, SoftBalloon, GasNetwork) throws -> Void)?) throws -> (SoftBalloon, GasNetwork) {
+        #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+        if case let .authenticatedLocalNeck(recipe) = materialPolicy {
+            try recipe.validateConstruction(.init(registeredAsset: asset, sizeScale: sizeScale, law: law))
+        }
+        #endif
         let s = sizeScale.isFinite && sizeScale > 0 ? sizeScale : 1.0
         let standard = s == 1.0 ? asset.keyframes.standard : asset.keyframes.standard.map { $0 * s }
         let deflated = s == 1.0 ? asset.keyframes.deflated : asset.keyframes.deflated.map { $0 * s }
@@ -391,16 +411,129 @@ public enum MeshInstantiation {
         let (regions, nozzle) = makeRegions(chambers: asset.chambers, throats: asset.throats, nozzle: asset.nozzle,
                                             positions: standard)
         let loops = asset.loops.map { $0.count }
+        #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+        let balloon: SoftBalloon
+        if case .authenticatedLocalNeck = materialPolicy {
+            balloon = SoftBalloon(positions: standard, regions: regions, law: law, nozzle: nozzle,
+                                  loops: loops, initialProvenance: .unsealedMaterialBirth)
+        } else {
+            balloon = SoftBalloon(positions: standard, regions: regions, law: law, nozzle: nozzle, loops: loops)
+        }
+        #else
         let balloon = SoftBalloon(positions: standard, regions: regions, law: law, nozzle: nozzle, loops: loops)
+        #endif
+        try balloon.beginExplicitRebuild(reason: "mesh_asset_compound_creation")
         var tables: [[Double]] = []
         for r in balloon.regions {
             let values = asset.areaTables.first { $0.regionName == r.name }?.values ?? []
             tables.append(s == 1.0 ? values : values.map { $0 * s * s })
         }
+        #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+        try balloon.setKeyframeSet(KeyframeSet(deflated: deflated, standard: standard, max: maxFrame, areaTables: tables))
+        #else
         balloon.keyframeSet = KeyframeSet(deflated: deflated, standard: standard, max: maxFrame, areaTables: tables)
+        #endif
         let gas = GasNetwork(balloon: balloon, law: law, conductanceScale: conductanceScale, initialSpecies: initialSpecies, initialFill: 1.0)
+        #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+        if case let .authenticatedLocalNeck(recipe) = materialPolicy {
+            #if DEBUG
+            try constructionObserver?("before_preparation", balloon, gas)
+            #endif
+            let prepared = try recipe.prepareForInstallation(balloon, sizeScale: s, softness: localNeckSoftness)
+            #if DEBUG
+            try constructionObserver?("before_installation", balloon, gas)
+            #endif
+            try balloon.installLocalNeckMaterial(prepared)
+            #if DEBUG
+            try constructionObserver?("installed_before_seal", balloon, gas)
+            #endif
+        }
+        #endif
+        try balloon.sealColdProvenance(reason: "mesh_asset_compound_creation")
         return (balloon, gas)
     }
+    #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+    static func makeSelectedDryBalloon(asset: BalloonMeshAsset, recipe: LocalNeckMaterialRecipe,
+        law: LatexLaw = .calibrated, conductanceScale: Double = 1,
+        initialSpecies: GasSpecies = .air, sizeScale: Double = 1,
+        localNeckSoftness: Double = 50, env: GasEnvironment, options: SolverOptions,
+        emptyExperimentPolicy: SelectedDryEmptyExperimentPolicy = .current,
+        presetInflationExperimentPolicy: SelectedDryPresetInflationExperimentPolicy = .current,
+        restoringColdInventory: SelectedDryColdInventoryArchive? = nil
+    ) throws -> (SoftBalloon, GasNetwork) {
+        if let archive=restoringColdInventory {
+            try archive.validate()
+            try selectedColdRequire(archive.descriptor.sizeScale.bitPattern==sizeScale.bitPattern
+                && archive.effectiveSoftness.bitPattern==localNeckSoftness.bitPattern,"cold construction controls")
+        }
+        try recipe.validateConstruction(.init(registeredAsset:asset,sizeScale:sizeScale,law:law))
+        let materialPolicy = OrdinaryBirthMaterialPolicy.authenticatedLocalNeck(recipe)
+        let s = sizeScale
+        let standard = s == 1.0 ? asset.keyframes.standard : asset.keyframes.standard.map { $0 * s }
+        let deflated = s == 1.0 ? asset.keyframes.deflated : asset.keyframes.deflated.map { $0 * s }
+        let maxFrame = s == 1.0 ? asset.keyframes.max : asset.keyframes.max.map { $0 * s }
+        let (regions, nozzle) = makeRegions(chambers: asset.chambers, throats: asset.throats, nozzle: asset.nozzle,
+                                            positions: standard)
+        let loops = asset.loops.map { $0.count }
+        #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+        let balloon: SoftBalloon
+        if case .authenticatedLocalNeck = materialPolicy {
+            balloon = SoftBalloon(positions: standard, regions: regions, law: law, nozzle: nozzle,
+                                  loops: loops, initialProvenance: .unsealedMaterialBirth)
+        } else {
+            balloon = SoftBalloon(positions: standard, regions: regions, law: law, nozzle: nozzle, loops: loops)
+        }
+        #else
+        let balloon = SoftBalloon(positions: standard, regions: regions, law: law, nozzle: nozzle, loops: loops)
+        #endif
+        try balloon.beginExplicitRebuild(reason: "mesh_asset_compound_creation")
+        var tables: [[Double]] = []
+        for r in balloon.regions {
+            let values = asset.areaTables.first { $0.regionName == r.name }?.values ?? []
+            tables.append(s == 1.0 ? values : values.map { $0 * s * s })
+        }
+        #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+        try balloon.setKeyframeSet(KeyframeSet(deflated: deflated, standard: standard, max: maxFrame, areaTables: tables))
+        #else
+        balloon.keyframeSet = KeyframeSet(deflated: deflated, standard: standard, max: maxFrame, areaTables: tables)
+        #endif
+        let gas = try GasNetwork.makeAfterReferenceInstallation(balloon:balloon,law:law,
+            conductanceScale:conductanceScale,initialSpecies:initialSpecies,initialFill:1,
+            prepareAfterInventory: { body, gas in
+                if let archive=restoringColdInventory {
+                    try gas.installSelectedColdInventory(archive)
+                    try body.prepareSelectedColdInventorySeed(env:env,options:options)
+                } else {
+                    try body.prepareSelectedGasReferenceBirth(env:env,options:options)
+                }
+            }, installReference: { body in
+                let prepared = try recipe.prepareForInstallation(body,sizeScale:s,softness:localNeckSoftness)
+                try body.installLocalNeckMaterial(prepared)
+                try body.installSelectedDryGasReference()
+                try body.installSelectedEmptyExperimentPolicy(emptyExperimentPolicy)
+                try body.installSelectedPresetInflationExperimentPolicy(presetInflationExperimentPolicy)
+                var normal=[Double](repeating:0,count:body.regions.count)
+                var maximum=normal
+                for ci in body.regions.indices where !body.regions[ci].isThroat {
+                    guard let binding=body.regions[ci].selectedDryBinding else {
+                        throw SelectedDryReferenceFailure.wrongReference
+                    }
+                    normal[ci] = try BodyReferenceScalarBridge.inventorySeed(reference:binding.evaluator,endpoint:.normal).moles
+                    maximum[ci] = try BodyReferenceScalarBridge.inventorySeed(reference:binding.evaluator,endpoint:.maximum).moles
+                }
+                return GasNetwork.ConstructionStocks(standard:normal,maximum:maximum)
+            })
+        try balloon.sealColdProvenance(reason:"selected_dry_mesh_birth")
+        if let archive=restoringColdInventory {
+            var quiet=options;quiet.gravityEnabled=false;quiet.buoyancyEnabled=false
+            for _ in 0..<4 { try balloon.substep(dt:PhysicsWorld.substepDuration,env:env,options:quiet) }
+            balloon.setUniformVelocity(.zero)
+            balloon.isTied=archive.tied
+        }
+        return (balloon,gas)
+    }
+    #endif
+
 }
 
 // MARK: - 材料坐标查询与弧面换算（图案叠加的批次3）

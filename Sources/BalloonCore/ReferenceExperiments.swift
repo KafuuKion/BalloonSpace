@@ -44,7 +44,7 @@ public enum ReferenceExperiments {
         public var maxAreaOvershoot: Double
     }
 
-    public static func experimentA(puffs: Int = 28, settleFrames: Int = 90) -> ResultA {
+    public static func experimentA(puffs: Int = 28, settleFrames: Int = 90) throws -> ResultA {
         let env = GasEnvironment.standardAir
         let n = 64
         let rStd = 0.1524
@@ -55,7 +55,9 @@ public enum ReferenceExperiments {
         let opts = options(beta: 0.02, gravity: false, buoyancy: false, drag: true)
         let puffMoles = DerivedDefaults.moles(ambientVolume: derived.singleInflateVolume, pressure: env.pressure)
         region.moles = puffMoles
+        try balloon.beginExplicitRebuild(reason: "reference_experiment_setup")
         balloon.rescaleToGas(env: env, options: opts)
+        try balloon.sealColdProvenance(reason: "reference_experiment_setup")
         let r0 = rStd / lambdaStd
         var records: [PuffRecord] = []
         var maxKE = 0.0
@@ -64,7 +66,7 @@ public enum ReferenceExperiments {
             region.moles = puffMoles * Double(puff)
             var prevArea = region.area
             for _ in 0..<settleFrames {
-                for _ in 0..<substeps { balloon.substep(dt: dt, env: env, options: opts) }
+                for _ in 0..<substeps { try balloon.substep(dt: dt, env: env, options: opts) }
                 maxKE = max(maxKE, balloon.kineticEnergy())
                 if region.area < prevArea - 1e-12 { maxOvershoot = max(maxOvershoot, prevArea - region.area) }
                 prevArea = region.area
@@ -109,7 +111,7 @@ public enum ReferenceExperiments {
         public var conductance: Double
     }
 
-    public static func experimentB(duration: Double = 60) -> ResultB {
+    public static func experimentB(duration: Double = 60) throws -> ResultB {
         let env = GasEnvironment.standardAir
         let rt = env.rt
         let d = ShapeBuilders.dumbbell(verticesPerLobe: 30, radius: 0.09, neckHalfWidth: 0.025, gap: 0.05)
@@ -125,7 +127,9 @@ public enum ReferenceExperiments {
         let opts = options(beta: 0.05, gravity: false, buoyancy: false, drag: true)
         left.moles = 0.005 * env.pressure * left.standardVolume / rt
         right.moles = 0.005 * env.pressure * right.standardVolume / rt
+        try balloon.beginExplicitRebuild(reason: "reference_experiment_setup")
         balloon.rescaleToGas(env: env, options: opts)
+        try balloon.sealColdProvenance(reason: "reference_experiment_setup")
 
         let inflow = DerivedDefaults.moles(ambientVolume: derived.autoInflateRate, pressure: env.pressure) * 0.5
         let nQuarter = 0.25 * env.pressure * left.standardVolume / rt
@@ -149,7 +153,7 @@ public enum ReferenceExperiments {
         for _ in 0..<Int(fps * 2) {
             for _ in 0..<substeps {
                 flowStep(dt)
-                balloon.substep(dt: dt, env: env, options: opts)
+                try balloon.substep(dt: dt, env: env, options: opts)
             }
         }
         let frames = Int(duration * fps)
@@ -165,7 +169,7 @@ public enum ReferenceExperiments {
             for _ in 0..<substeps {
                 if left.moles + right.moles < nTotalTarget { left.moles += inflow * dt }
                 flowStep(dt)
-                balloon.substep(dt: dt, env: env, options: opts)
+                try balloon.substep(dt: dt, env: env, options: opts)
             }
             pL = left.equilibriumPressure(env: env, law: law, tensionScale: 1.0)
             pN = neck.equilibriumPressure(env: env, law: law, tensionScale: 1.0)
@@ -212,7 +216,7 @@ public enum ReferenceExperiments {
         public var edgeLambdaRangeFinal: [Double]
     }
 
-    public static func experimentC(duration: Double = 6) -> ResultC {
+    public static func experimentC(duration: Double = 6) throws -> ResultC {
         let env = GasEnvironment.standardAir
         let n = 64
         let rStd = 0.1524
@@ -222,7 +226,9 @@ public enum ReferenceExperiments {
         region.moles = env.pressure * region.standardVolume / env.rt
         let balloon = SoftBalloon(positions: pts, regions: [region], law: law)
         let opts = options(beta: 0.05, gravity: true, buoyancy: true, drag: true)
+        try balloon.beginExplicitRebuild(reason: "reference_experiment_setup")
         balloon.rescaleToGas(env: env, options: opts)
+        try balloon.sealColdProvenance(reason: "reference_experiment_setup")
         let floor = HalfPlaneWall(normal: Vector2(x: 0, y: 1), offset: 0, friction: 0.6)
         let fixed = HalfPlaneWall(normal: Vector2(x: -1, y: 0), offset: -0.20, friction: 0.6)
         let wallSpeed = 0.085
@@ -242,7 +248,7 @@ public enum ReferenceExperiments {
             let wallX = -0.45 + wallSpeed * t
             let moving = HalfPlaneWall(normal: Vector2(x: 1, y: 0), offset: wallX, velocity: Vector2(x: wallSpeed, y: 0), friction: 0.6)
             for _ in 0..<substeps {
-                balloon.substep(dt: dt, env: env, options: opts, walls: [floor, fixed, moving])
+                try balloon.substep(dt: dt, env: env, options: opts, walls: [floor, fixed, moving])
             }
             if aRef == nil && t > 1.0 { aRef = region.area }
             let xs = balloon.positions.map { $0.x }
@@ -281,7 +287,7 @@ public enum ReferenceExperiments {
 
     // MARK: - D 环境气压下降 / E 气量一步到位对比过渡
 
-    static func standardRound(env: GasEnvironment, beta: Double = 0.05) -> (SoftBalloon, Region, SolverOptions) {
+    static func standardRound(env: GasEnvironment, beta: Double = 0.05) throws -> (SoftBalloon, Region, SolverOptions) {
         let n = 64
         let rStd = 0.1524
         let pts = ShapeBuilders.circle(vertexCount: n, radius: rStd)
@@ -290,9 +296,11 @@ public enum ReferenceExperiments {
         region.moles = env.pressure * region.standardVolume / env.rt
         let balloon = SoftBalloon(positions: pts, regions: [region], law: law)
         let opts = options(beta: beta, gravity: false, buoyancy: false, drag: true)
+        try balloon.beginExplicitRebuild(reason: "reference_experiment_setup")
         balloon.rescaleToGas(env: env, options: opts)
+        try balloon.sealColdProvenance(reason: "reference_experiment_setup")
         for _ in 0..<Int(fps) {
-            for _ in 0..<substeps { balloon.substep(dt: dt, env: env, options: opts) }
+            for _ in 0..<substeps { try balloon.substep(dt: dt, env: env, options: opts) }
         }
         return (balloon, region, opts)
     }
@@ -307,13 +315,13 @@ public enum ReferenceExperiments {
         public var stable: Bool
     }
 
-    public static func experimentD() -> [ResultD] {
+    public static func experimentD() throws -> [ResultD] {
         let pAtm = PhysicsConstants.standardAtmosphere
         let rhoAtm = PhysicsConstants.airDensityStandard
         var out: [ResultD] = []
         for (target, ramp) in [(50e3, 1.0), (10e3, 1.0), (1e3, 1.0), (0.0, 1.0), (10e3, 0.0)] {
             var env = GasEnvironment.standardAir
-            let (balloon, region, opts) = standardRound(env: env)
+            let (balloon, region, opts) = try standardRound(env: env)
             let framesRamp = max(1, Int(ramp * fps))
             var maxLamE = 0.0
             var maxV = 0.0
@@ -321,7 +329,7 @@ public enum ReferenceExperiments {
                 let frac = ramp > 0 ? min(1.0, Double(f + 1) / Double(framesRamp)) : 1.0
                 env.pressure = pAtm + (target - pAtm) * frac
                 env.density = rhoAtm * env.pressure / pAtm
-                for _ in 0..<substeps { balloon.substep(dt: dt, env: env, options: opts) }
+                for _ in 0..<substeps { try balloon.substep(dt: dt, env: env, options: opts) }
                 maxLamE = max(maxLamE, balloon.edgeLambdas().max() ?? 0)
                 maxV = max(maxV, balloon.maxSpeed())
             }
@@ -348,7 +356,7 @@ public enum ReferenceExperiments {
         public var lambdaMeanAfter2s: Double
     }
 
-    public static func experimentE() -> [ResultE] {
+    public static func experimentE() throws -> [ResultE] {
         let env = GasEnvironment.standardAir
         let puff = DerivedDefaults.moles(ambientVolume: derived.singleInflateVolume, pressure: env.pressure)
         let rStd = 0.1524
@@ -362,11 +370,13 @@ public enum ReferenceExperiments {
         var out: [ResultE] = []
         for (name, nFrom, nTo) in cases {
             for ramp in [0.0, 0.2, 0.5] {
-                let (balloon, region, opts) = standardRound(env: env)
+                let (balloon, region, opts) = try standardRound(env: env)
                 region.moles = nFrom
+                try balloon.beginExplicitRebuild(reason: "reference_experiment_setup")
                 balloon.rescaleToGas(env: env, options: opts)
+                try balloon.sealColdProvenance(reason: "reference_experiment_setup")
                 for _ in 0..<Int(fps) {
-                    for _ in 0..<substeps { balloon.substep(dt: dt, env: env, options: opts) }
+                    for _ in 0..<substeps { try balloon.substep(dt: dt, env: env, options: opts) }
                 }
                 let framesRamp = max(1, Int(ramp * fps))
                 var maxV = 0.0
@@ -375,7 +385,7 @@ public enum ReferenceExperiments {
                 for f in 0..<(framesRamp + 2 * Int(fps)) {
                     let frac = ramp > 0 ? min(1.0, Double(f + 1) / Double(framesRamp)) : 1.0
                     region.moles = nFrom + (nTo - nFrom) * frac
-                    for _ in 0..<substeps { balloon.substep(dt: dt, env: env, options: opts) }
+                    for _ in 0..<substeps { try balloon.substep(dt: dt, env: env, options: opts) }
                     maxV = max(maxV, balloon.maxSpeed())
                     maxLamE = max(maxLamE, balloon.edgeLambdas().max() ?? 0)
                     maxKE = max(maxKE, balloon.kineticEnergy())

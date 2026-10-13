@@ -8,7 +8,7 @@ final class SizeMultiplierTests: XCTestCase {
         let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 84))
         let obstacles = ObstacleSnapshot(timestamp: 0,
             displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 3, height: 2))], windows: [])
-        let born = world.step(realElapsed: 0, obstacles: obstacles,
+        let born = try world.step(realElapsed: 0, obstacles: obstacles,
                               commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
         let id = try XCTUnwrap(born.balloons.first?.id)
         let oldBody = try XCTUnwrap(world.body(of: id))
@@ -25,7 +25,7 @@ final class SizeMultiplierTests: XCTestCase {
         let oldVelocities = oldBody.velocities
         let oldMixture = oldGas.mixtures[ci]
         let oldPending = oldGas.pendingMoles / oldGas.standardMoles
-        let resized = world.step(realElapsed: 0, obstacles: obstacles,
+        let resized = try world.step(realElapsed: 0, obstacles: obstacles,
                                  commands: [.setSizeMultiplier(id: id, value: 2)])
         let body = try XCTUnwrap(world.body(of: id))
         let gas = try XCTUnwrap(world.gasNetwork(of: id))

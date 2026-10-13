@@ -118,6 +118,19 @@ public struct BalloonSnapshot: Equatable, Sendable {
     public var sizeScale: Double = 1
     /// Q73：右键滑块值，乘在出生时的全局与形状倍率之上。
     public var sizeMultiplier: Double = 1
+    public var ordinaryFluidArchive: Ordinary1xFluidArchive? = nil
+    public var ordinaryGasArchive: Ordinary1xGasArchive? = nil
+    public var ordinaryMaterialArchive: OrdinaryMaterialArchive? = nil
+    /// Diagnostic-only selected body+terminal semantic identity. Any nonnil value
+    /// forbids legacy capture/restore serialization; it is never restore authority.
+    /// Nil preserves the existing legacy snapshot and persistence behavior.
+    public var nonpersistablePhysicalReferenceIdentity: String? = nil
+    public internal(set) var selectedHoleRenderPayload: SelectedHoleRenderPayload? = nil
+    #if BALLOON_SELECTED_HOLE_FINAL_CONSUMER_EXPERIMENT
+    /// Copied from the authorized committed publication, never supplied by the renderer.
+    public internal(set) var selectedHoleRenderExpectedBinding: SelectedHoleRenderPayload.Binding? = nil
+    public internal(set) var selectedHoleRenderExpectedPhysicalReference: String? = nil
+    #endif
     /// 各腔的液面（水位可视化，**IF提案**）。`nil`＝没算（特性关着，`PhysicsWorld.liquidSurfacesEnabled`默认false）
     /// 或这只球里没有液体；空数组不会出现。默认`nil`让既有构造点与旧存档、旧快照逐字段不变。
     public var liquidSurfaces: [LiquidSurfaceSnapshot]?
@@ -288,6 +301,19 @@ public struct SharedNozzleNodeSnapshot: Equatable, Sendable {
 
 /// 世界快照：物理线程每tick产出一份，渲染与UI只读。
 public struct WorldSnapshot: Equatable, Sendable {
+    #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+    /// Filled only by opt-in successful World.step publication, never by the
+    /// generic snapshot builder used in failure diagnostics.
+    public internal(set) var selectedDryColdPublication: SelectedDryColdPublication? = nil
+    public internal(set) var selectedDryColdCaptureFailure: String? = nil
+    #endif
+    public var ordinaryFluidStartupState: OrdinaryFluidStartupState = .notSelected
+    public var ordinaryFluidCaptureFailure: OrdinaryFluidCaptureFailure? = nil
+    public var ordinaryWorldEpoch: UUID? = nil
+    public var ordinaryAppliedCommandRevision: UInt64 = 0
+    public var ordinaryPublication: UInt64 = 0
+    public var ordinaryBirthProgress: Ordinary1xBirthProgress? = nil
+    public var ordinaryConnectionReceipt: Ordinary1xConnectionReceipt? = nil
     public var tick: Int
     public var simTime: Double
     public var balloons: [BalloonSnapshot]
@@ -309,6 +335,7 @@ public struct WorldSnapshot: Equatable, Sendable {
     /// 设置页据此禁止删除仍在使用的自定义气体：主内容物不够用，混气时的少数派也算在内。
     /// 默认值让既有的构造点不必改。
     public var gasSpeciesInUse: [GasSpecies] = []
+    public var ordinaryNextGasSpeciesID: String? = nil
     /// 逐只气球的退避诊断（`balloonctl retreat`，需求方2026-09-18）。默认空让既有构造点不必改。
     public var retreatDiagnostics: [RetreatDiagnostic] = []
     /// 逐字段构造（IF-2）：世界自己构造快照不需要它，界面与菜单的单元测试要能造可控输入。

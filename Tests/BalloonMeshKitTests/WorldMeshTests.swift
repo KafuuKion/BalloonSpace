@@ -20,7 +20,7 @@ final class WorldMeshTests: XCTestCase {
 
     func testRegisteredMeshDrivesSpawnAndHovers() throws {
         let (world, obs) = makeWorld()
-        var snap = world.step(realElapsed: 0, obstacles: obs, commands: [.registerMesh(Self.roundAsset), .addBalloon(shape: .round, color: .ice, count: 1)])
+        var snap = try world.step(realElapsed: 0, obstacles: obs, commands: [.registerMesh(Self.roundAsset), .addBalloon(shape: .round, color: .ice, count: 1)])
         XCTAssertEqual(world.registeredMeshShapes, [.round])
         let id = snap.balloons[0].id
         let body = try XCTUnwrap(world.body(of: id))
@@ -28,7 +28,7 @@ final class WorldMeshTests: XCTestCase {
         XCTAssertNotNil(body.keyframeSet)
         XCTAssertEqual(snap.balloons[0].vertices.count, 96)
         let c0 = body.centroid
-        for _ in 0..<180 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obs, commands: []) }
+        for _ in 0..<180 { snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obs, commands: []) }
         XCTAssertLessThan(body.centroid.distance(to: c0), 0.01)
         XCTAssertGreaterThan(body.regions[0].lambdaMean, 4.0)
         XCTAssertLessThan(body.regions[0].lambdaMean, 4.6)
@@ -36,16 +36,16 @@ final class WorldMeshTests: XCTestCase {
         XCTAssertEqual(snap.balloons[0].lambdaPerVertex.count, 96)
         XCTAssertTrue(snap.balloons[0].nozzle.isTied)
         // 未登记的形状退回程序化圆形
-        snap = world.step(realElapsed: 0, obstacles: obs, commands: [.addBalloon(shape: .heart, color: .rose, count: 1)])
+        snap = try world.step(realElapsed: 0, obstacles: obs, commands: [.addBalloon(shape: .heart, color: .rose, count: 1)])
         XCTAssertEqual(world.body(of: snap.balloons[1].id)?.vertexCount, 64)
     }
 
     func testMeshBuffersInteriorAndProjection() throws {
         let (world, obs) = makeWorld()
-        var snap = world.step(realElapsed: 0, obstacles: obs, commands: [.registerMesh(Self.roundAsset), .addBalloon(shape: .round, color: .ice, count: 1)])
+        var snap = try world.step(realElapsed: 0, obstacles: obs, commands: [.registerMesh(Self.roundAsset), .addBalloon(shape: .round, color: .ice, count: 1)])
         let id = snap.balloons[0].id
-        world.translate(id: id, by: Vector2(x: 1.0, y: 0.8) - world.body(of: id)!.centroid)
-        for _ in 0..<10 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obs, commands: []) }
+        try world.translate(id: id, by: Vector2(x: 1.0, y: 0.8) - world.body(of: id)!.centroid)
+        for _ in 0..<10 { snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obs, commands: []) }
         let asset = Self.roundAsset
         let indices = BalloonMeshBuffers.indexBuffer(for: asset)
         XCTAssertEqual(indices.count, asset.interior.triangles.count * 3)
@@ -73,7 +73,7 @@ final class WorldMeshTests: XCTestCase {
         let window = WindowObstacle(id: 5, frame: BoardRect(x: 1.10, y: 0.5, width: 0.5, height: 0.6), cornerRadius: 0.01)
         let obs2 = ObstacleSnapshot(timestamp: 1, displays: obs.displays, windows: [window])
         // 第一帧接触最深（之后气球被推开漂走），取第一帧的快照
-        snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obs2, commands: [])
+        snap = try world.step(realElapsed: 1.0 / 60.0, obstacles: obs2, commands: [])
         XCTAssertGreaterThan(snap.balloons[0].contactNormals.count, 0)
         let projected = BalloonMeshBuffers.build(snapshot: snap.balloons[0], asset: asset, windows: [window])
         for c in snap.balloons[0].contactNormals where c.windowID == 5 {
