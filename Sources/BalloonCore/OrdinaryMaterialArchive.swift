@@ -19,7 +19,7 @@ public struct OrdinaryMaterialArchive: Codable, Equatable, Sendable {
         "heart": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e",
         "bunny": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec",
         "rabbit-cookie": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447",
-        "notes": "80b96e5769140498ad4ce3c563b0dec02d40dce90dcfc8f8c991f086fb97d497"
+        "notes": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d"
     ]
     /// Strict persisted-value admission; never clamp archive data.
     public func admitsSoftness(_ value: Double) -> Bool {

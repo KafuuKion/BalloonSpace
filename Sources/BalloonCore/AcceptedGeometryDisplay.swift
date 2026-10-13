@@ -50,10 +50,10 @@ public struct AcceptedGeometryDisplayAsset: Sendable {
         "bunny": Identity(hash: "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec", bytes: 1802064, boundary: 235, interior: 982, triangles: 2197),
         "rabbit-cookie": Identity(hash: "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447", bytes: 2027243, boundary: 226, interior: 1085, triangles: 2394),
         "donut": Identity(hash: "25ec6b0b44b3b040513e145d490063d680159bd67d60141b06e49b0129f68dfb", bytes: 2903827, boundary: 243, interior: 1175, triangles: 2593),
-        "notes": Identity(hash: "80b96e5769140498ad4ce3c563b0dec02d40dce90dcfc8f8c991f086fb97d497", bytes: 3907776, boundary: 267, interior: 1145, triangles: 2555),
+        "notes": Identity(hash: "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d", bytes: 3929720, boundary: 267, interior: 1145, triangles: 2555),
         "treble": Identity(hash: "773a42ea842cb35a1278b271c8f30a98e4f86bbd0b04422849f1d27efb8edb64", bytes: 3921039, boundary: 285, interior: 1110, triangles: 2505),
     ]
-    public static let indexSHA256 = "c96fc1fce732ae7d8cde02256232c4157eaec45c67fea52081525acdb70eb4fa"
+    public static let indexSHA256 = "087316d54b9a5de0efe0df0d290abbfc64ab5dc40bd37c0730bf646dd4d0888f"
     public let family: String
     public let sourceSHA256: String
     public let revision: String
@@ -75,10 +75,11 @@ public struct AcceptedGeometryDisplayAsset: Sendable {
             throw Failure.rejected("resource-hash-or-length")
         }
         let envelope = try JSONDecoder().decode(Envelope.self, from: resourceData)
-        let revision = family == "notes" ? "selected-natural-A-L30-W2-notes-level-candidate-20261004"
+        let revision = family == "notes" ? "notes-C1-flow-transition-20261013-design-only"
             : "selected-natural-A-L30-W2-20261004"
+        let expectedPhysicsContract = family == "notes" ? "unassigned; all earlier lifecycle certificates and 0.2 hash admission remain bound to original approved resource" : "unassigned"
         guard envelope.format == "balloon-selection-geometry/1.0", envelope.family == family,
-              envelope.geometry_revision == revision, envelope.consumer_contract.physics_contract == "unassigned"
+              envelope.geometry_revision == revision, envelope.consumer_contract.physics_contract == expectedPhysicsContract
         else { throw Failure.rejected("envelope-identity") }
         let asset = Self(family: family, sourceSHA256: identity.hash, revision: revision,
                          sourceBytes: resourceData, payload: envelope.geometry_payload)

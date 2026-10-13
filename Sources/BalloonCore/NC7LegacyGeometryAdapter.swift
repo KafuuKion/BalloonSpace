@@ -72,8 +72,8 @@ public enum NC7LegacyGeometryAdapter {
                     boundaryCount: 226, interiorCount: 1085, triangleCount: 2394)
             case .notesCurrent1xSingleBodyV1:
                 return FamilyDescriptor(family: "notes",
-                    sourceSHA256: "80b96e5769140498ad4ce3c563b0dec02d40dce90dcfc8f8c991f086fb97d497",
-                    revision: "selected-natural-A-L30-W2-notes-level-candidate-20261004",
+                    sourceSHA256: "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
+                    revision: "notes-C1-flow-transition-20261013-design-only",
                     boundaryCount: 267, interiorCount: 1145, triangleCount: 2555)
             #endif
             }

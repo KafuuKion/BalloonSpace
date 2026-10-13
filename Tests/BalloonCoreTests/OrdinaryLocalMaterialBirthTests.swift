@@ -390,7 +390,7 @@ extension OrdinaryLocalMaterialBirthTests {
     }
     func testNotesAdmittedMaterialBirth() throws {
         try verifyRemainingFamilyBirth(shape: .notes, policy: .notesCurrent1xSingleBodyV1,
-            sourceSHA256: "80b96e5769140498ad4ce3c563b0dec02d40dce90dcfc8f8c991f086fb97d497",
+            sourceSHA256: "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
             vertexCount: 267, rightJoin: 61, leftJoin: 65, localEdgeCount: 122)
     }
 }

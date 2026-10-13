@@ -6,7 +6,7 @@ import CryptoKit
 /// Exact-resource geometry only. No owner, material law, inventory or runtime admission.
 /// All values are immutable copies. The only construction entry point verifies raw bytes.
 public struct PreparedApprovedHoleGeometry: Sendable {
-    public static let acceptedIndexSHA256 = "c96fc1fce732ae7d8cde02256232c4157eaec45c67fea52081525acdb70eb4fa"
+    public static let acceptedIndexSHA256 = "087316d54b9a5de0efe0df0d290abbfc64ab5dc40bd37c0730bf646dd4d0888f"
     public enum Family: String, CaseIterable, Sendable {
         case donut, treble
         public var descriptor: Descriptor {

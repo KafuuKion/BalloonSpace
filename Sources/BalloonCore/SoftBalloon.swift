@@ -3438,7 +3438,7 @@ public final class SoftBalloon {
               let material = ordinaryMaterialArchive,
               let installedRecipe = localNeckMaterialIdentity,
               material.family == "notes",
-              material.resourceSHA256 == "80b96e5769140498ad4ce3c563b0dec02d40dce90dcfc8f8c991f086fb97d497",
+              material.resourceSHA256 == "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
               material.recipeIdentity == installedRecipe else { return options }
         var effective = options
         effective.membraneRelax = 0.2
@@ -13759,7 +13759,7 @@ public final class SoftBalloon {
               let material = ordinaryMaterialArchive,
               let installedRecipe = localNeckMaterialIdentity,
               material.family == "notes",
-              material.resourceSHA256 == "80b96e5769140498ad4ce3c563b0dec02d40dce90dcfc8f8c991f086fb97d497",
+              material.resourceSHA256 == "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
               material.recipeIdentity == installedRecipe else { return options }
         var effective = options
         effective.membraneRelax = 0.2
@@ -23916,7 +23916,7 @@ public final class SoftBalloon {
               let material = ordinaryMaterialArchive,
               let installedRecipe = localNeckMaterialIdentity,
               material.family == "notes",
-              material.resourceSHA256 == "80b96e5769140498ad4ce3c563b0dec02d40dce90dcfc8f8c991f086fb97d497",
+              material.resourceSHA256 == "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
               material.recipeIdentity == installedRecipe else { return options }
         var effective = options
         effective.membraneRelax = 0.2
@@ -33816,7 +33816,7 @@ public final class SoftBalloon {
               let material = ordinaryMaterialArchive,
               let installedRecipe = localNeckMaterialIdentity,
               material.family == "notes",
-              material.resourceSHA256 == "80b96e5769140498ad4ce3c563b0dec02d40dce90dcfc8f8c991f086fb97d497",
+              material.resourceSHA256 == "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
               material.recipeIdentity == installedRecipe else { return options }
         var effective = options
         effective.membraneRelax = 0.2

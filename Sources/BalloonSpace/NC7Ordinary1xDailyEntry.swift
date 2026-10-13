@@ -41,10 +41,10 @@ enum NC7Ordinary1xDailyEntry {
     /// The six approved NC7 bytes and unchanged legacy hole bytes are a fixed set.
     /// Verify all files before loading or publishing any selected family.
     static let pinnedResources: [(path: String, bytes: Int, sha256: String)] = [
-        ("NC7/accepted-index.json", 5160, "c96fc1fce732ae7d8cde02256232c4157eaec45c67fea52081525acdb70eb4fa"),
+        ("NC7/accepted-index.json", 5174, "087316d54b9a5de0efe0df0d290abbfc64ab5dc40bd37c0730bf646dd4d0888f"),
         ("NC7/assets/bunny.nc7geometry.json", 1802064, "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec"),
         ("NC7/assets/heart.nc7geometry.json", 705268, "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e"),
-        ("NC7/assets/notes.nc7geometry.json", 3907776, "80b96e5769140498ad4ce3c563b0dec02d40dce90dcfc8f8c991f086fb97d497"),
+        ("NC7/assets/notes.nc7geometry.json", 3929720, "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d"),
         ("NC7/assets/rabbit-cookie.nc7geometry.json", 2027243, "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447"),
         ("NC7/assets/round.nc7geometry.json", 217133, "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81"),
         ("meshes/donut.balloonmesh", 1324198, "a018c2b793182ed4f4d4e075c449ed285e71f4e299a2724f16732d45e0530c01"),

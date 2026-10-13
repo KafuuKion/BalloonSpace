@@ -440,13 +440,27 @@ public final class BodyGasReference: Sendable {
     private static func validateInverse(_ target: Interval, _ lo: Double, _ hi: Double, _ tolerance: Double, _ budget: Int) throws {
         guard target.valid, target.lo >= 0, lo.isFinite, hi.isFinite, lo <= hi, tolerance.isFinite, tolerance > 0, (1...256).contains(budget) else { throw BodyReferenceError.refused("invalid inverse request") }
     }
+    /// Certified upper bound for a binary64 bracket width. Keep outward rounding
+    /// unless zero subtraction or the same-sign Sterbenz condition proves the
+    /// subtraction exact (IEEE-754 gradual underflow; no fast-math).
+    /// This admits exact tolerance equality without enlarging the tolerance.
+    static func certifiedRootWidthWithinTolerance(lower lo: Double, upper hi: Double, tolerance: Double) -> Bool {
+        guard lo.isFinite, hi.isFinite, lo <= hi, tolerance.isFinite, tolerance > 0 else { return false }
+        let width = hi - lo
+        guard width.isFinite else { return false }
+        if width.nextUp <= tolerance { return true }
+        let subtractionIsExact = lo == 0 || hi == 0
+            || (lo > 0 && lo >= hi * 0.5)
+            || (hi < 0 && -hi >= (-lo) * 0.5)
+        return subtractionIsExact && width <= tolerance
+    }
     private static func invert(_ fn: (Double) throws -> Interval, _ target: Interval, _ lower: Double, _ upper: Double, _ tolerance: Double, _ budget: Int) throws -> Root {
         try validateInverse(target,lower,upper,tolerance,budget)
         var lo=lower, hi=upper
         let fl=try fn(lo).checked(), fh=try fn(hi).checked()
         guard fl.hi <= target.lo, fh.lo >= target.hi else { throw BodyReferenceError.refused("target not certified bracketed") }
         for count in 0..<budget {
-            if (hi-lo).nextUp <= tolerance { return Root(lower:lo,upper:hi,iterations:count) }
+            if certifiedRootWidthWithinTolerance(lower: lo, upper: hi, tolerance: tolerance) { return Root(lower:lo,upper:hi,iterations:count) }
             let m=lo*0.5+hi*0.5
             guard lo < m, m < hi else { throw BodyReferenceError.refused("binary64 root resolution exhausted") }
             let fm=try fn(m).checked()
@@ -895,13 +909,27 @@ public final class BodyGasReference: Sendable {
     private static func validateInverse(_ target: Interval, _ lo: Double, _ hi: Double, _ tolerance: Double, _ budget: Int) throws {
         guard target.valid, target.lo >= 0, lo.isFinite, hi.isFinite, lo <= hi, tolerance.isFinite, tolerance > 0, (1...256).contains(budget) else { throw BodyReferenceError.refused("invalid inverse request") }
     }
+    /// Certified upper bound for a binary64 bracket width. Keep outward rounding
+    /// unless zero subtraction or the same-sign Sterbenz condition proves the
+    /// subtraction exact (IEEE-754 gradual underflow; no fast-math).
+    /// This admits exact tolerance equality without enlarging the tolerance.
+    static func certifiedRootWidthWithinTolerance(lower lo: Double, upper hi: Double, tolerance: Double) -> Bool {
+        guard lo.isFinite, hi.isFinite, lo <= hi, tolerance.isFinite, tolerance > 0 else { return false }
+        let width = hi - lo
+        guard width.isFinite else { return false }
+        if width.nextUp <= tolerance { return true }
+        let subtractionIsExact = lo == 0 || hi == 0
+            || (lo > 0 && lo >= hi * 0.5)
+            || (hi < 0 && -hi >= (-lo) * 0.5)
+        return subtractionIsExact && width <= tolerance
+    }
     private static func invert(_ fn: (Double) throws -> Interval, _ target: Interval, _ lower: Double, _ upper: Double, _ tolerance: Double, _ budget: Int) throws -> Root {
         try validateInverse(target,lower,upper,tolerance,budget)
         var lo=lower, hi=upper
         let fl=try fn(lo).checked(), fh=try fn(hi).checked()
         guard fl.hi <= target.lo, fh.lo >= target.hi else { throw BodyReferenceError.refused("target not certified bracketed") }
         for count in 0..<budget {
-            if (hi-lo).nextUp <= tolerance { return Root(lower:lo,upper:hi,iterations:count) }
+            if certifiedRootWidthWithinTolerance(lower: lo, upper: hi, tolerance: tolerance) { return Root(lower:lo,upper:hi,iterations:count) }
             let m=lo*0.5+hi*0.5
             guard lo < m, m < hi else { throw BodyReferenceError.refused("binary64 root resolution exhausted") }
             let fm=try fn(m).checked()
