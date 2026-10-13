@@ -2,6 +2,9 @@
 
 ## 当前已落地批次
 
+- 从旧9e9428f旁支补回唯一丢失的窗口身份确认功能，窄改`WindowTracker.refresh`，新增MinimizedWindowSampler及纯synthetic测试；AppDelegate和现有ObstacleSnapshot事件消费不改。仅在完整CG/AX身份唯一、权限已有且known/offscreen匹配时确认最小化；未知/歧义/权限不足走原retained/unconfirmed/closed路径。AX读取异步运行，不请求授权、不操作UI。完整App lifecycle测试仍待native；本轮只运行synthetic helper并解析tracker。
+- Core terminal endpoint-scan优化已随`6ad6a92`进入四个条件分支及真实gas产品消费路径，无需重新覆盖SoftBalloon。最终r22-r2证据为31真实pose、356差分、57caller、41负例、baseline/candidate public18与1921状态对照；历史工具计时的14.9%差异只适用于其harness，未称产品FPS或shipping收益。World2 SparseRefactor与当前gas产品无运行收益关系。
+
 - 第二批提交`cf4cfddcf190bd9b9a15be7f7cef101e0af4cec5`，第三批打包提交`407f722d39d2402389eb299d4eb565a025e9485a`，均直接位于当前checkout。
 - SparseRefactor v2独立实验批次：两个World2叶精确采用已审查postimage，五份原测试精确复制，保留13组successor World delta。`sparseNumericRefactorEnabled=false`，observer=nil，普通DAILY不构造World2；无新App开关或性能收益声明。原21门是历史执行范围，本次移植未获得新的native21门通过。
 - 实验修改后重算Core/App/manifest source identity；九份profile与activation/mechanical=false保持。`scripts/dev/refresh_nc7_source_identity.py`仅按现有manifest及显式新增Source/Test叶更新身份，支持`--check`核对，不扫描exports/缓存/用户数据、不授予激活。本工具使后续小批同步能在同一checkout维护一致身份。

@@ -7,11 +7,11 @@
   ],
   "generated_core_identity": {
     "bytes": 247,
-    "sha256": "d2a87dd2401feb30a78165b1ab6dd1f3336951094ae1c0179697fc8ae8623581"
+    "sha256": "1de6bc4e161db77978a09de2d6974a11ed68cdc1ba2296917bed6091d816abb7"
   },
   "generated_identity": {
-    "bytes": 103260,
-    "sha256": "a686ef23170695bb1cf7301e6c1f6f1f2f11f7b3989b97bf6005472c1a5c8831"
+    "bytes": 103571,
+    "sha256": "f9539d33f74e7fc34a2af34cb86fe1744e9559dfb31770670ed6bfd25baceb98"
   },
   "mechanical_acceptance": false,
   "profiles": {
@@ -1104,7 +1104,7 @@
     }
   },
   "schema": "selected-dry-native-source-and-profile/1",
-  "source_identity_sha256": "10f8e4f5dbf127691516fd6e78aa7ec79e11d8af1fd301ef4088bd4c62ac6d46",
+  "source_identity_sha256": "8a73cd9e9fb5d1d37b05a9d667d3b1f44ef8767b523ce31f2aca0438e4619d35",
   "source_pins": {
     "Package.swift": {
       "bytes": 4113,
@@ -1678,6 +1678,10 @@
       "bytes": 11383,
       "sha256": "27b45a827e007edc910b986f1bf7575233cda7059c3ddb8f26b4dbc5ee75420e"
     },
+    "Sources/BalloonSpace/MinimizedWindowSampler.swift": {
+      "bytes": 6305,
+      "sha256": "ae7a8779047053b203c4085ac35889bc376b2f21bcae26d58617b4e0bee68227"
+    },
     "Sources/BalloonSpace/NC7AppliedSettings.swift": {
       "bytes": 4964,
       "sha256": "3030379fc04d16f113e49ce10536ce368e3c85552d97f9cc094f8736f779eec4"
@@ -1859,8 +1863,8 @@
       "sha256": "793b635563b1530232ce228815cbaf3b7bd135682e2e59671ee44f7948f1b77b"
     },
     "Sources/BalloonSpace/WindowTracker.swift": {
-      "bytes": 48824,
-      "sha256": "21378bd23eb77b3f65a687778be45109e379f89c115d6a3326f28fb59a67b661"
+      "bytes": 51027,
+      "sha256": "a9cd34199b4404596865a953176db83a2072bd1df3e3ecba6c328d47951e3791"
     },
     "Sources/BalloonSpace/World2BackendCandidate.swift": {
       "bytes": 18290,
@@ -2509,6 +2513,10 @@
     "Tests/BalloonSpaceTests/MaterialTests.swift": {
       "bytes": 13440,
       "sha256": "77d1a5f480b6d83e7a5f77823b98eb02c30470e255190c4cfcddf3dba71158dc"
+    },
+    "Tests/BalloonSpaceTests/MinimizedWindowIdentityTests.swift": {
+      "bytes": 3243,
+      "sha256": "c374fee133ea747cf11c5955f394e261a89c64ad5701bff739b5fb78089cc142"
     },
     "Tests/BalloonSpaceTests/MultiDisplayTests.swift": {
       "bytes": 36085,

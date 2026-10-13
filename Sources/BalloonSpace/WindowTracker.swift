@@ -199,13 +199,17 @@ final class WindowTracker {
     /// Keep IDs through temporary onscreen absence so a later full-list check can prove removal.
     private var knownWindowIDs: Set<Int> = []
     private var lastFullListIDs: Set<Int>?
+    private var lastFullWindows: [TrackedWindowIdentity] = []
     private var lastFullListQueryTime: TimeInterval = 0
     private var previousSampleTime = ProcessInfo.processInfo.systemUptime
     private var smoothedSampleRate: Double = 30
     private var smoothedQueryMilliseconds: Double = 0
     private let dockAXSampler: DockAXFrameSampler
-    init(dockAXSampler: DockAXFrameSampler = DockAXFrameSampler()) {
+    private let minimizedSampler: MinimizedWindowSampler
+    init(dockAXSampler: DockAXFrameSampler = DockAXFrameSampler(),
+         minimizedSampler: MinimizedWindowSampler = MinimizedWindowSampler()) {
         self.dockAXSampler = dockAXSampler
+        self.minimizedSampler = minimizedSampler
     }
     private let dockDiagnosticLock = NSLock()
     private var lastDockBackgrounds: [[String: Any]] = []
@@ -235,6 +239,7 @@ final class WindowTracker {
     var snapshotProviderForTesting: ((UInt64) -> ObstacleSnapshot)?
     var rawWindowsProviderForTesting: (() -> [[String: Any]]?)?
     var fullWindowIDsProviderForTesting: (() -> Set<Int>?)?
+    var fullWindowsProviderForTesting: (() -> [[String: Any]]?)?
     var dockIdentityForTesting: ((pid_t) -> Bool)?
     var dockEdgeForTesting: DockGeometry.Edge?
     func requestRefreshForTesting() { scheduleRefresh() }
@@ -307,6 +312,7 @@ final class WindowTracker {
 
     private func stopLocked() {
         dockRefreshGeneration &+= 1
+        minimizedSampler.invalidate()
         refreshScheduled = false
         if let pending = dockPendingTimer {
             CFRunLoopTimerInvalidate(pending)
@@ -612,12 +618,31 @@ final class WindowTracker {
         guard !absent.isEmpty else { return nil }
         let shouldQuery = !newlyAbsent.isEmpty || now - lastFullListQueryTime >= calibrationInterval
         guard shouldQuery else { return lastFullListIDs }
-        if let provider = fullWindowIDsProviderForTesting { return provider() }
-        guard let rawAll = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID)
-                as? [[String: Any]], !rawAll.isEmpty else { return nil }
         lastFullListQueryTime = now
+        if let provider = fullWindowIDsProviderForTesting {
+            lastFullWindows = [] // IDs alone provide no public AX identity evidence.
+            lastFullListIDs = provider()
+            return lastFullListIDs
+        }
+        let rawAll = fullWindowsProviderForTesting?()
+            ?? (fullWindowsProviderForTesting == nil
+                ? CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]
+                : nil)
+        guard let rawAll, !rawAll.isEmpty else {
+            lastFullListIDs = nil
+            lastFullWindows = []
+            return nil
+        }
         let ids = Set(rawAll.compactMap { ($0[kCGWindowNumber as String] as? NSNumber)?.intValue })
         lastFullListIDs = ids
+        lastFullWindows = rawAll.compactMap { info in
+            guard let id = (info[kCGWindowNumber as String] as? NSNumber)?.intValue,
+                  let pid = (info[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
+                  let bounds = info[kCGWindowBounds as String] as? [String: Any],
+                  let frame = CGRect(dictionaryRepresentation: bounds as CFDictionary) else { return nil }
+            return TrackedWindowIdentity(id: id, pid: pid, title: info[kCGWindowName as String] as? String,
+                                         frame: frame)
+        }
         return ids
     }
 
@@ -708,6 +733,7 @@ final class WindowTracker {
         guard current else { return }
         let oldFrames = previousFrames, oldKnown = knownWindowIDs
         let oldFullIDs = lastFullListIDs, oldFullTime = lastFullListQueryTime
+        let oldFullWindows = lastFullWindows
         let oldSampleTime = previousSampleTime, oldRate = smoothedSampleRate
         let oldQueryTime = smoothedQueryMilliseconds
         var published = false
@@ -715,6 +741,7 @@ final class WindowTracker {
             if !published {
                 previousFrames = oldFrames; knownWindowIDs = oldKnown
                 lastFullListIDs = oldFullIDs; lastFullListQueryTime = oldFullTime
+                lastFullWindows = oldFullWindows
                 previousSampleTime = oldSampleTime; smoothedSampleRate = oldRate
                 smoothedQueryMilliseconds = oldQueryTime
             }
@@ -859,9 +886,22 @@ final class WindowTracker {
         let absentFromScreen = knownWindowIDs.subtracting(visibleIDs)
         let newlyAbsent = Set(previousFrames.keys).subtracting(visibleIDs)
         let fullList = fullWindowList(absent: absentFromScreen, newlyAbsent: newlyAbsent, now: queryStart)
+        let minimizedPIDs = Set(lastFullWindows.filter {
+            absentFromScreen.contains($0.id) && fullList?.contains($0.id) == true
+        }.map(\.pid))
+        let minimizedStates = minimizedSampler.snapshot(pids: minimizedPIDs, now: queryStart) { [weak self] in
+            guard let self else { return }
+            self.lifecycleLock.lock()
+            let current = self.dockRefreshGeneration == generation
+            self.lifecycleLock.unlock()
+            if current { self.scheduleRefresh() }
+        }
+        let minimized = fullList == nil ? Set<Int>() : MinimizedWindowIdentity.confirmed(
+            known: knownWindowIDs, visible: visibleIDs, fullWindows: lastFullWindows, states: minimizedStates)
         let events = ObstacleSnapshot.resolvedWindowLifecycleEvents(
             presentWindowIDs: visibleIDs,
-            events: Self.classifyWindowLifecycles(known: knownWindowIDs, visible: visibleIDs, fullList: fullList))
+            events: Self.classifyWindowLifecycles(known: knownWindowIDs, visible: visibleIDs, fullList: fullList,
+                                                confirmedMinimized: minimized))
         let removed = ObstacleSnapshot.disconnectingWindowIDs(presentWindowIDs: visibleIDs, events: events)
         knownWindowIDs.formUnion(visibleIDs)
         knownWindowIDs.subtract(removed)
