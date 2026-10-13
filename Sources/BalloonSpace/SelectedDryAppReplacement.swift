@@ -25,6 +25,12 @@ enum SelectedDryAppReplacement {
         // Joining is required before constructing another World because legacy
         // gas-registry caches are process-global, even in this fixed gas profile.
         try NC7StableValidation.demand(producerJoined, "Selected replacement requires a joined producer")
+        if NC7OrdinaryGasProductFactory.compiled {
+            _ = try NC7OrdinaryGasProductFactory.startup(archive, settings: settings, selection: selection)
+            try NC7StableValidation.demand(emptyPolicy == NC7OrdinaryGasProductFactory.emptyPolicy
+                && onsetPolicy == NC7OrdinaryGasProductFactory.onsetPolicy,
+                "Ordinary gas restore/fresh policy mismatch")
+        }
         try NC7StableValidation.settings(settings)
         try NC7StableValidation.world(archive)
         try NC7StableValidation.demand(archive.version == SelectedDryAppBridge.version

@@ -7,11 +7,11 @@
   ],
   "generated_core_identity": {
     "bytes": 247,
-    "sha256": "3c5dbc294d998a520175c8e5ca5e5fd8733f2eb7b99dfc81e97b726562d48835"
+    "sha256": "1dad65e57828042174c85ad085d0aa78a07816fd07f25b72a29d5a9a338a94c8"
   },
   "generated_identity": {
-    "bytes": 91537,
-    "sha256": "efaca0a6ec0d6497d8fe4177c33fbce3e66c3ac88781432943a75fe6280789a2"
+    "bytes": 102420,
+    "sha256": "6bf66d1f98e33c74d406d8e1cfec9e02955ec3316de3151c3c1f319f61c13b24"
   },
   "mechanical_acceptance": false,
   "profiles": {
@@ -118,6 +118,290 @@
       "selectedRouting": false,
       "swiftLanguageVersion": "5",
       "target": "arm64-apple-macosx14.0",
+      "xcodeVersion": "Xcode 26.6\nBuild version 17F113"
+    },
+    "nc7-ordinary1x-gas-product": {
+      "AppLaunchAllowed": false,
+      "bundleIdentifier": "com.balloonspace.nc7-ordinary1x-daily",
+      "commonCompilerOptions": [
+        "-O",
+        "-whole-module-optimization",
+        "-assert-config",
+        "Release",
+        "-swift-version",
+        "5"
+      ],
+      "compiler": {
+        "binary": {
+          "bytes": 171036592,
+          "sha256": "2ed38571e92c0283091838c1649e27650ad9c99950288e883c7b2dc6c4ce89fb"
+        },
+        "jobs": 1,
+        "path": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend",
+        "version": "Apple Swift version 6.3.3 (swiftlang-6.3.3.1.3 clang-2100.1.1.101)\nTarget: arm64-apple-macosx26.0"
+      },
+      "configuration": "release",
+      "executableName": "BalloonSpaceNC7Ordinary1x",
+      "families": [
+        "round",
+        "heart",
+        "bunny",
+        "rabbit-cookie",
+        "notes"
+      ],
+      "fixtureOnly": false,
+      "fluidAccepted": false,
+      "forbiddenCoreAppDefines": [
+        "DEBUG",
+        "BALLOON_ORDINARY_LIQUID_DIAGNOSTIC",
+        "BALLOONSPACE_SELECTED_DRY_LIFECYCLE_FIXTURE",
+        "BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE",
+        "BALLOON_DONUT_RUNTIME_CANDIDATE",
+        "BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT",
+        "BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT",
+        "BALLOON_SELECTED_HOLE_UNPUBLISHED_DYNAMICS_PROBE",
+        "BALLOON_SELECTED_HOLE_MAPPED_MESH_V3_DIAGNOSTIC",
+        "BALLOON_SELECTED_HOLE_RENDER_TRANSPORT_TESTS",
+        "BALLOON_SELECTED_HOLE_FINAL_CONSUMER_EXPERIMENT",
+        "BALLOON_SELECTED_HOLE_FINAL_CONSUMER_TESTS",
+        "BALLOON_SELECTED_HOLE_GENERATED_SLOT_PROJECTION_EXPERIMENT",
+        "BALLOON_SELECTED_HOLE_SIGNED_PREDICTOR",
+        "SELECTED_OWNER_REFINER_75M_EXPERIMENT",
+        "SELECTED_OWNER_REFINER_150M_EXPERIMENT",
+        "BALLOON_HOLE_V5_LEAF_EXPERIMENT",
+        "BALLOON_DONUT_RUNTIME_ROW_PARITY",
+        "BALLOON_HOLE_COUPLED_INPUT_CAPTURE",
+        "BALLOON_NC7_STABLE_ADAPTER_FIXTURE",
+        "HOLE_ADMISSION_LEAF",
+        "HOLE_CONTACT_LEAF",
+        "HOLE_V2_LEAF",
+        "HOLE_V5_LEAF",
+        "BALLOON_PRODUCT_LOCAL_FILL"
+      ],
+      "generatedSlotProjection": false,
+      "implicitSwiftPMDefines": [
+        "SWIFT_PACKAGE"
+      ],
+      "liveHoleOwners": false,
+      "mechanicalAcceptance": false,
+      "moduleCompilation": {
+        "AppMain": "Sources/BalloonSpace/main.swift compiled and linked",
+        "World2LinkFramework": "Accelerate",
+        "World2RuntimeAuthority": false,
+        "assertions": "Release",
+        "dependencyGraph": {
+          "BalloonCore": [],
+          "BalloonMeshKit": [
+            "BalloonCore"
+          ],
+          "BalloonSpace": [
+            "BalloonCore",
+            "BalloonMeshKit",
+            "BalloonWorld2"
+          ],
+          "BalloonWorld2": [
+            "BalloonCore"
+          ]
+        },
+        "mode": "SwiftPM Release executable",
+        "optimization": "whole-module-O",
+        "testability": false
+      },
+      "moduleDefines": {
+        "BalloonCore": [
+          "BALLOON_NC7_ORDINARY_FAMILY_EXTENSION",
+          "BALLOON_NC7_ORDINARY_APP_CANDIDATE",
+          "BALLOON_NC7_LEGACY_GEOMETRY_BACKPORT",
+          "BALLOONSPACE_LEGACY_RELEASE",
+          "BALLOONSPACE_NC7_ORDINARY1X_DAILY",
+          "BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT",
+          "BALLOON_GAS_PRODUCT_PROFILE"
+        ],
+        "BalloonMeshKit": [],
+        "BalloonSpace": [
+          "BALLOON_NC7_ORDINARY_FAMILY_EXTENSION",
+          "BALLOON_NC7_ORDINARY_APP_CANDIDATE",
+          "BALLOON_NC7_LEGACY_GEOMETRY_BACKPORT",
+          "BALLOONSPACE_LEGACY_RELEASE",
+          "BALLOONSPACE_NC7_ORDINARY1X_DAILY",
+          "BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT",
+          "BALLOON_GAS_PRODUCT_PROFILE",
+          "BALLOONSPACE_SELECTED_DRY_APP_COLD_RESTORE",
+          "BALLOONSPACE_ORDINARY_GAS_PRODUCT_ROUTING"
+        ],
+        "BalloonWorld2": [
+          "BALLOON_PRODUCT_LOCAL_FILL"
+        ]
+      },
+      "pendingFamilies": [
+        "donut",
+        "treble"
+      ],
+      "productionActivationAllowed": false,
+      "profileDeclarationStatus": "SOURCE_IMPLEMENTED_FULL_MODULE_BUILD_PENDING",
+      "profileId": "nc7-ordinary1x-gas-product",
+      "restore": "strict selected-v3, exact source/profile/resource envelope; no migration",
+      "schema": "nc7-daily-gas-release-profile/1",
+      "scope": "Five authenticated normal-World families; hole ownership/schema4 remain refused until accepted successor",
+      "sdk": {
+        "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+        "settings": {
+          "bytes": 7774,
+          "sha256": "f8d005f09381389167f9e0aeaa169bc9e7dff162ef22ca2fd8e98df7ff1acafe"
+        },
+        "version": "26.5"
+      },
+      "selectedRouting": true,
+      "sevenShapeShippingAccepted": false,
+      "storageNamespaceBase": "BalloonSpace-NC7-Ordinary1x/v3/",
+      "swiftLanguageVersion": "5",
+      "target": "arm64-apple-macosx14.0",
+      "toolchainStatus": "OBSERVED_BYTES_PINNED; full module build receipt pending",
+      "versionSource": "packaging/NC7Ordinary1xDaily-Info.plist",
+      "xcodeVersion": "Xcode 26.6\nBuild version 17F113"
+    },
+    "nc7-ordinary1x-gas-product-tests": {
+      "AppLaunchAllowed": false,
+      "bundleIdentifier": "com.balloonspace.nc7-ordinary1x-daily",
+      "commonCompilerOptions": [
+        "-O",
+        "-whole-module-optimization",
+        "-assert-config",
+        "Release",
+        "-swift-version",
+        "5",
+        "-enable-testing"
+      ],
+      "compiler": {
+        "binary": {
+          "bytes": 171036592,
+          "sha256": "2ed38571e92c0283091838c1649e27650ad9c99950288e883c7b2dc6c4ce89fb"
+        },
+        "jobs": 1,
+        "path": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend",
+        "version": "Apple Swift version 6.3.3 (swiftlang-6.3.3.1.3 clang-2100.1.1.101)\nTarget: arm64-apple-macosx26.0"
+      },
+      "configuration": "release",
+      "diagnosticOnly": true,
+      "executableName": "BalloonSpaceNC7Ordinary1x",
+      "families": [
+        "round",
+        "heart",
+        "bunny",
+        "rabbit-cookie",
+        "notes"
+      ],
+      "fixtureOnly": false,
+      "fluidAccepted": false,
+      "forbiddenCoreAppDefines": [
+        "DEBUG",
+        "BALLOON_ORDINARY_LIQUID_DIAGNOSTIC",
+        "BALLOONSPACE_SELECTED_DRY_LIFECYCLE_FIXTURE",
+        "BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE",
+        "BALLOON_DONUT_RUNTIME_CANDIDATE",
+        "BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT",
+        "BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT",
+        "BALLOON_SELECTED_HOLE_UNPUBLISHED_DYNAMICS_PROBE",
+        "BALLOON_SELECTED_HOLE_MAPPED_MESH_V3_DIAGNOSTIC",
+        "BALLOON_SELECTED_HOLE_RENDER_TRANSPORT_TESTS",
+        "BALLOON_SELECTED_HOLE_FINAL_CONSUMER_EXPERIMENT",
+        "BALLOON_SELECTED_HOLE_FINAL_CONSUMER_TESTS",
+        "BALLOON_SELECTED_HOLE_GENERATED_SLOT_PROJECTION_EXPERIMENT",
+        "BALLOON_SELECTED_HOLE_SIGNED_PREDICTOR",
+        "SELECTED_OWNER_REFINER_75M_EXPERIMENT",
+        "SELECTED_OWNER_REFINER_150M_EXPERIMENT",
+        "BALLOON_HOLE_V5_LEAF_EXPERIMENT",
+        "BALLOON_DONUT_RUNTIME_ROW_PARITY",
+        "BALLOON_HOLE_COUPLED_INPUT_CAPTURE",
+        "BALLOON_NC7_STABLE_ADAPTER_FIXTURE",
+        "HOLE_ADMISSION_LEAF",
+        "HOLE_CONTACT_LEAF",
+        "HOLE_V2_LEAF",
+        "HOLE_V5_LEAF",
+        "BALLOON_PRODUCT_LOCAL_FILL"
+      ],
+      "generatedSlotProjection": false,
+      "implicitSwiftPMDefines": [
+        "SWIFT_PACKAGE"
+      ],
+      "liveHoleOwners": false,
+      "mechanicalAcceptance": false,
+      "moduleCompilation": {
+        "AppMain": "SwiftPM XCTest import: actual main.swift compiled; executable entry not invoked by diagnostic",
+        "World2LinkFramework": "Accelerate",
+        "World2RuntimeAuthority": false,
+        "assertions": "Release",
+        "dependencyGraph": {
+          "BalloonCore": [],
+          "BalloonMeshKit": [
+            "BalloonCore"
+          ],
+          "BalloonSpace": [
+            "BalloonCore",
+            "BalloonMeshKit",
+            "BalloonWorld2"
+          ],
+          "BalloonWorld2": [
+            "BalloonCore"
+          ]
+        },
+        "mode": "SwiftPM Release XCTest diagnostic; same physical feature selection",
+        "optimization": "whole-module-O",
+        "testability": true
+      },
+      "moduleDefines": {
+        "BalloonCore": [
+          "BALLOON_NC7_ORDINARY_FAMILY_EXTENSION",
+          "BALLOON_NC7_ORDINARY_APP_CANDIDATE",
+          "BALLOON_NC7_LEGACY_GEOMETRY_BACKPORT",
+          "BALLOONSPACE_LEGACY_RELEASE",
+          "BALLOONSPACE_NC7_ORDINARY1X_DAILY",
+          "BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT",
+          "BALLOON_GAS_PRODUCT_PROFILE",
+          "BALLOON_GAS_PRODUCT_TESTING"
+        ],
+        "BalloonMeshKit": [],
+        "BalloonSpace": [
+          "BALLOON_NC7_ORDINARY_FAMILY_EXTENSION",
+          "BALLOON_NC7_ORDINARY_APP_CANDIDATE",
+          "BALLOON_NC7_LEGACY_GEOMETRY_BACKPORT",
+          "BALLOONSPACE_LEGACY_RELEASE",
+          "BALLOONSPACE_NC7_ORDINARY1X_DAILY",
+          "BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT",
+          "BALLOON_GAS_PRODUCT_PROFILE",
+          "BALLOONSPACE_SELECTED_DRY_APP_COLD_RESTORE",
+          "BALLOONSPACE_ORDINARY_GAS_PRODUCT_ROUTING",
+          "BALLOON_GAS_PRODUCT_TESTING"
+        ],
+        "BalloonWorld2": [
+          "BALLOON_PRODUCT_LOCAL_FILL"
+        ]
+      },
+      "pendingFamilies": [
+        "donut",
+        "treble"
+      ],
+      "productionActivationAllowed": false,
+      "profileDeclarationStatus": "SOURCE_IMPLEMENTED_FULL_MODULE_BUILD_PENDING",
+      "profileId": "nc7-ordinary1x-gas-product-tests",
+      "restore": "strict selected-v3, exact source/profile/resource envelope; no migration",
+      "schema": "nc7-daily-gas-release-profile/1",
+      "scope": "Offscreen bounded XCTest profile; separate identity, no shipping/activation authority",
+      "sdk": {
+        "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+        "settings": {
+          "bytes": 7774,
+          "sha256": "f8d005f09381389167f9e0aeaa169bc9e7dff162ef22ca2fd8e98df7ff1acafe"
+        },
+        "version": "26.5"
+      },
+      "selectedRouting": true,
+      "sevenShapeShippingAccepted": false,
+      "storageNamespaceBase": "BalloonSpace-NC7-Ordinary1x/v3/",
+      "swiftLanguageVersion": "5",
+      "target": "arm64-apple-macosx14.0",
+      "toolchainStatus": "OBSERVED_BYTES_PINNED; full module build receipt pending",
+      "versionSource": "packaging/NC7Ordinary1xDaily-Info.plist",
       "xcodeVersion": "Xcode 26.6\nBuild version 17F113"
     },
     "ordinary-default-off": {
@@ -820,11 +1104,11 @@
     }
   },
   "schema": "selected-dry-native-source-and-profile/1",
-  "source_identity_sha256": "cf9d713d280f4b1137e7f70006eb860ddff782786c4d91c9eb4f26316c475e90",
+  "source_identity_sha256": "91973a7cec420647015719e8069e37dc88e49227c2361fb5f61aa9e7da4cb1b6",
   "source_pins": {
     "Package.swift": {
-      "bytes": 3021,
-      "sha256": "395a52e4ad044dca7e74276deda918d888fdd76f414dc14d66af8df83b40418d"
+      "bytes": 4113,
+      "sha256": "9aa897f22de3ed762b542ae4fed5c98d406d3326d996faf25e0cb8d7560d0139"
     },
     "Resources/NC7/accepted-index.json": {
       "bytes": 5160,
@@ -997,6 +1281,10 @@
     "Sources/BalloonCore/MeshAsset.swift": {
       "bytes": 38450,
       "sha256": "0493b2fda073408dd81267567aaab41abf32fb39ca996b9db594ccc74cf77823"
+    },
+    "Sources/BalloonCore/NC7GasProductCapabilities.swift": {
+      "bytes": 2271,
+      "sha256": "e75761fcc15166a04ff123928076fe05b9a9e702d323d5f115b06a6594930742"
     },
     "Sources/BalloonCore/NC7LegacyGeometryAdapter.swift": {
       "bytes": 10636,
@@ -1255,8 +1543,8 @@
       "sha256": "06ff53debbfec6dd688f01c50a896ab503f98159efe0ee93892990edfe591103"
     },
     "Sources/BalloonSpace/AppDelegate.swift": {
-      "bytes": 277838,
-      "sha256": "c4ee3ab9722a932718e25c852dab7314abe2a65b8166db133a56ef7130407c2c"
+      "bytes": 281567,
+      "sha256": "352f3edab35a4be123ca27d2489c7c32009d432d3f297e8187195ece4026a5ca"
     },
     "Sources/BalloonSpace/AppSettings.swift": {
       "bytes": 58363,
@@ -1398,13 +1686,25 @@
       "bytes": 6637,
       "sha256": "3dd2a29f72e6d9f9f468b54eb9c95a74d9fec13e997be77276c684494618d106"
     },
+    "Sources/BalloonSpace/NC7ColdCompatibilityEnvelope.swift": {
+      "bytes": 2314,
+      "sha256": "77135b84d95fc7069facfbffd037bec034a26ed3621d74bc4f98351138447fef"
+    },
     "Sources/BalloonSpace/NC7Ordinary1xDailyEntry.swift": {
       "bytes": 3900,
       "sha256": "c957b6be43c970fd8e2b08dc6825107cd25f235449bb5f36be55ee1de07ce3d3"
     },
     "Sources/BalloonSpace/NC7OrdinaryAppCandidate.swift": {
-      "bytes": 16026,
-      "sha256": "1cc5d972bc4db0ff3e4287d0dc56d38545e93e9b17b9064bbd0c3087719ad608"
+      "bytes": 17122,
+      "sha256": "8fd2bd80cc32e499ba654b7bae6765cdec60b5e289d5069be3bff3cb6aa7ea8e"
+    },
+    "Sources/BalloonSpace/NC7OrdinaryGasProductFactory.swift": {
+      "bytes": 7760,
+      "sha256": "7ad1322165316afc0039b87de171ca50236a9f6b339ff7a4d0a35504012ea3ff"
+    },
+    "Sources/BalloonSpace/NC7OrdinaryGasRouteState.swift": {
+      "bytes": 2550,
+      "sha256": "893ec2617ddcb1edfa02f4002b8de3cb04077a7cfd480ff031d64e29f2a4bb9f"
     },
     "Sources/BalloonSpace/NC7OrdinarySubmission.swift": {
       "bytes": 1674,
@@ -1414,9 +1714,13 @@
       "bytes": 10174,
       "sha256": "bafe933e78bd2755dc2286ae1509edcb449201625e4a228d95b610d0661766bd"
     },
+    "Sources/BalloonSpace/NC7SelectedColdCompatibility.swift": {
+      "bytes": 6075,
+      "sha256": "71db40f0c1973a02f0319f4f8fd1f5102bd50a66022795987e0faa622287b43f"
+    },
     "Sources/BalloonSpace/NC7StableCheckpoint.swift": {
-      "bytes": 33819,
-      "sha256": "e2825e9d10f75372c36fe3082b990bb1e0e2c99b0dd403766c3e9d62d9e84c42"
+      "bytes": 35264,
+      "sha256": "e1d0461ac448ce286486542ff83dc195f7f4f5c7862eeb6af0bd2904e0294e51"
     },
     "Sources/BalloonSpace/NC7StableLease.swift": {
       "bytes": 20616,
@@ -1491,8 +1795,8 @@
       "sha256": "776b57fedbeaacfac9c3176e68e4cf12ea4d339fa85586bb3e54c491a71347dc"
     },
     "Sources/BalloonSpace/SelectedDryAppReplacement.swift": {
-      "bytes": 5967,
-      "sha256": "2385767d11c6e3bcfe25a78058e50aadac75acba8d1c0417f468f727fd9c87d5"
+      "bytes": 6373,
+      "sha256": "c7a9d5b99d87a0e055ad93c251547ff38a432b3ad61c713ba51e342a48117372"
     },
     "Sources/BalloonSpace/SelectedHoleFinalRenderGeometry.swift": {
       "bytes": 2911,
@@ -2210,6 +2514,18 @@
       "bytes": 36085,
       "sha256": "65ae1dd2fedae22a28236c897ef6beeafad0e943e016334744d347d2678a3d0f"
     },
+    "Tests/BalloonSpaceTests/NC7OrdinaryGasProductFactoryTests.swift": {
+      "bytes": 3270,
+      "sha256": "54435d2ce70ba08064a98f5022ba68a8cf01d8a6936bb5ae4177bdad56027836"
+    },
+    "Tests/BalloonSpaceTests/NC7OrdinaryGasRouteStateTests.swift": {
+      "bytes": 4003,
+      "sha256": "23748443ab7f0059d5b9f94ca014abfead6f73a946e15c9fab06a949746726fd"
+    },
+    "Tests/BalloonSpaceTests/NC7SelectedColdCompatibilityTests.swift": {
+      "bytes": 36995,
+      "sha256": "be3fa61902415297748c9dd71cfce10c5534d4aab0bf740264e978783a7e96ba"
+    },
     "Tests/BalloonSpaceTests/OrdinaryComposedSeamTests.swift": {
       "bytes": 25534,
       "sha256": "e1ae6237c2226bc0e109dc6b4cde6ffb6f4d61c4b911731a2333fe33c3e76cfd"
@@ -2557,6 +2873,18 @@
     "Tests/BalloonWorld2Tests/WorldProductWallReadingsTests.swift": {
       "bytes": 3407,
       "sha256": "1b5e817f9d3cab6b448b3bebf733f830c42a8b93ad141597b51467f6a287d81b"
+    },
+    "packaging/NC7GasProduct-profile.json": {
+      "bytes": 4721,
+      "sha256": "7a8a7b16dc14b1503f488afa3c080966968c68843c5e40a408eccf491e651b11"
+    },
+    "packaging/NC7GasProduct-tests-profile.json": {
+      "bytes": 4912,
+      "sha256": "675363dd4aa092b89993c2583edd4dcf22c3ddf1a1f435d33882dd94c09414e1"
+    },
+    "packaging/NC7Ordinary1xDaily-Info.plist": {
+      "bytes": 878,
+      "sha256": "35b758e30b4641d703dc0f7ef72ced1720352920f0569b6f30ee07cf86db1beb"
     }
   }
 }

@@ -122,6 +122,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     private var selectedDryPendingRestore: SelectedDryPendingRestore?
     private var selectedDryWorldActive = false
+    /// Correlated with world/generation/command admission under the same App lock.
+    private var ordinaryGasRouteState = NC7OrdinaryGasRouteState()
     #endif
     #endif
     /// Keep the 1.x replay until the first complete 2.x archive has actually been published. Startup commands are
@@ -792,6 +794,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         do {
             try NC7StableCheckpoint.validateStartupPlan(saved, settings: initialSettings.settings)
+            #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+            _ = try NC7OrdinaryGasProductFactory.startup(saved, settings: initialSettings.settings,
+                selection: NC7OrdinaryAppCandidate.preparedWorldSelection)
+            #endif
             let selectedRoute = try SelectedDryAppInstallGate.routesSelected(saved)
             if let saved, !selectedRoute {
                 let commands = WorldPersistence.restoreCommands(from: saved,
@@ -811,7 +817,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
         #endif
-        world = NC7OrdinaryWorldConstruction.makeWorld(settings: initialSettings.physics,
+        world = try NC7OrdinaryWorldConstruction.makeRoutedWorld(settings: initialSettings.physics,
                              rng: RandomSource(seed: UInt64(Date().timeIntervalSince1970)))
         #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         ordinaryMaterialState = world.ordinaryMaterialCommandState
@@ -842,6 +848,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             nextSpawnGas = species
         }
         let startupGeneration = startupTransfer.deferCommands(startupCommands)
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+        if NC7OrdinaryGasProductFactory.compiled {
+            ordinaryGasRouteState = .installed(epoch: world.ordinaryWorldEpoch, generation: startupGeneration)
+            selectedDryWorldActive = ordinaryGasRouteState.captureSelectedDryCold
+        }
+        #endif
         pendingConnectionRestoration?.sourceGeneration = startupGeneration
         birthWork.complete(backendPending: world2AuthorityRequested
             ? world2BackendCandidate?.hasPendingBirths == true : world.hasPendingBirths)
@@ -965,6 +977,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 nextSpawnGas = prepared.nextGas
                 startupArchiveOverride = nil; startupArchivePrepared = false
                 selectedDryWorldActive = true; selectedDryPendingRestore = nil
+                if NC7OrdinaryGasProductFactory.compiled {
+                    ordinaryGasRouteState = .installed(epoch: world.ordinaryWorldEpoch, generation: ticket.generation)
+                }
                 birthWork.complete(backendPending: false)
                 startupTransfer.completeStartup(admitted: true)
                 // Retention above succeeded for this exact initial publication,
@@ -1284,8 +1299,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let candidates = NC7OrdinaryAppCandidate.selectedAssets
         precondition(!NC7OrdinaryAppCandidate.selected || !candidates.isEmpty, "NC7 startup was not prepared")
         if NC7Ordinary1xDailyEntry.profileRequested {
-            let assets = NC7OrdinaryAppCandidate.preparedWorldSelection.assets
-            precondition(assets.count == 7, "Daily startup selection was not prepared")
+            let selection = NC7OrdinaryAppCandidate.preparedWorldSelection
+            precondition(selection.assets.count == 7, "Daily startup selection was not prepared")
+            // The full unchanged resource set was authenticated before this seam.
+            // Hole ownership is still pending, so this increment registers five.
+            let assets = NC7OrdinaryGasProductFactory.compiled ? selection.familyAssets : selection.assets
             for asset in assets { layers.register(asset: asset) }
             return assets
         }
@@ -1932,33 +1950,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     DispatchQueue.main.async { [weak self] in self?.enterOrdinaryCheckpointQuarantine(failure) }
                     break
                 }
-                do {
-                    let fluidReady = snapshot.ordinaryFluidStartupState == .notSelected || snapshot.ordinaryFluidStartupState == .completed
-                    if !fluidReady { self.ordinaryStorageEligible = false }
-                    let capturedArchive = try WorldPersistence.savedForOrdinaryCapture(from: snapshot, windows: raw.windows, allowPending: !fluidReady)
-                    let retained = try NC7StableCheckpoint.observeRuntimeWorld(
-                        capturedArchive,
-                        admitted: fluidReady && self.ordinaryRestoreAdmission.canCommit && snapshot.ordinaryWorldEpoch != nil
-                            && publicationSettings.map {
-                                let physics = NC7AppliedSettings(settings: $0).physics
-                                return physics == self.world.settings && SelectedDryAppBridge.settingsMatch(snapshot, physics: physics)
-                            } == true,
-                        provenance: publicationSettings.flatMap { settings in snapshot.ordinaryWorldEpoch.map { epoch in
-                            OrdinaryReleaseCoordinator.Publication(epoch: epoch,
-                                publication: snapshot.ordinaryPublication, settings: settings)
-                        } })
-                    self.ordinaryStorageEligible = retained
-                    if retained { self.latestOrdinaryArchive = capturedArchive }
-                    // Core/admission completion differs from publication-bound storage eligibility.
-                    self.startupTransfer.completeStartup(admitted: fluidReady && self.ordinaryRestoreAdmission.canCommit)
-                    self.scheduleOrdinaryDeferredStartupConfiguration()
-                } catch {
-                    // Pure publication capture does not enter the lease or write bytes.
-                    let failure = self.ordinaryCheckpointHold.latch(.precommitRefused(String(describing: error)))
-                    self.ordinaryRestoreAdmission.invalidate()
-                    self.running = false
-                    // Producer owns this lock. It must finish and signal before main joins.
-                    DispatchQueue.main.async { [weak self] in self?.enterOrdinaryCheckpointQuarantine(failure) }
+                #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+                let gasRouteReadyToRetain = !NC7OrdinaryGasProductFactory.compiled
+                    || self.ordinaryGasRouteState.shouldRetain(admitted: self.ordinaryRestoreAdmission.canCommit
+                        && self.ordinaryMaterialState?.targets.contains(where: { $0.removing }) == false)
+                #else
+                let gasRouteReadyToRetain = true
+                #endif
+                if !gasRouteReadyToRetain {
+                    self.ordinaryStorageEligible = false
+                } else {
+                    do {
+                        let fluidReady = snapshot.ordinaryFluidStartupState == .notSelected || snapshot.ordinaryFluidStartupState == .completed
+                        if !fluidReady { self.ordinaryStorageEligible = false }
+                        let capturedArchive = try WorldPersistence.savedForOrdinaryCapture(from: snapshot, windows: raw.windows, allowPending: !fluidReady)
+                        let retained = try NC7StableCheckpoint.observeRuntimeWorld(
+                            capturedArchive,
+                            admitted: fluidReady && self.ordinaryRestoreAdmission.canCommit && snapshot.ordinaryWorldEpoch != nil
+                                && publicationSettings.map {
+                                    let physics = NC7AppliedSettings(settings: $0).physics
+                                    return physics == self.world.settings && SelectedDryAppBridge.settingsMatch(snapshot, physics: physics)
+                                } == true,
+                            provenance: publicationSettings.flatMap { settings in snapshot.ordinaryWorldEpoch.map { epoch in
+                                OrdinaryReleaseCoordinator.Publication(epoch: epoch,
+                                    publication: snapshot.ordinaryPublication, settings: settings)
+                            } })
+                        self.ordinaryStorageEligible = retained
+                        if retained { self.latestOrdinaryArchive = capturedArchive }
+                        // Core/admission completion differs from publication-bound storage eligibility.
+                        self.startupTransfer.completeStartup(admitted: fluidReady && self.ordinaryRestoreAdmission.canCommit)
+                        self.scheduleOrdinaryDeferredStartupConfiguration()
+                    } catch {
+                        // Pure publication capture does not enter the lease or write bytes.
+                        let failure = self.ordinaryCheckpointHold.latch(.precommitRefused(String(describing: error)))
+                        self.ordinaryRestoreAdmission.invalidate()
+                        self.running = false
+                        // Producer owns this lock. It must finish and signal before main joins.
+                        DispatchQueue.main.async { [weak self] in self?.enterOrdinaryCheckpointQuarantine(failure) }
+                    }
                 }
                 #endif
                 self.latestConnectionScope = nextConnectionScope
@@ -2115,6 +2144,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lock.lock()
         do {
             guard let state = ordinaryMaterialState else { lock.unlock(); return .unavailable }
+            #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+            if NC7OrdinaryGasProductFactory.compiled {
+                try ordinaryGasRouteState.require(epoch: world.ordinaryWorldEpoch, generation: startupTransfer.generation)
+                try NC7OrdinaryGasProductFactory.validateCommands(commands,
+                    selection: NC7OrdinaryAppCandidate.preparedWorldSelection)
+            }
+            #endif
             let accepted = try OrdinaryMaterialCommandAdmission.project(pendingCommands, from: state)
             _ = try OrdinaryMaterialCommandAdmission.project(commands, from: accepted, dailyPositionedBirths: true)
             // Check the whole request before placement, decoration RNG or selected gas changes.
@@ -2172,6 +2208,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
         #endif
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+        if NC7OrdinaryGasProductFactory.compiled {
+            do { try ordinaryGasRouteState.require(epoch: world.ordinaryWorldEpoch, generation: startupTransfer.generation) }
+            catch { lock.unlock(); return .canceled }
+        }
+        #endif
         for command in effectiveCommands {
             if case let .setNextGas(species) = command { nextSpawnGas = species }
         }
@@ -2190,6 +2232,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // Invalidate old producers before assigning the reset revision,
             // at the same lock boundary as admission and queue publication.
             startupTransfer.cancelForReset(pendingCommands: &pendingCommands)
+            #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+            if NC7OrdinaryGasProductFactory.compiled {
+                ordinaryGasRouteState.advanceAfterReset(to: startupTransfer.generation)
+                selectedDryWorldActive = ordinaryGasRouteState.captureSelectedDryCold
+            }
+            #endif
             scopedConnectionCommands.clear()
             latestConnectionScope = nil
             pendingConnectionRestoration = nil
@@ -2584,6 +2632,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         selectedDryPendingRestore = nil
         selectedDryWorldActive = false
+        ordinaryGasRouteState.release()
         #endif
         ordinaryFluidSession = nil
         ordinaryFluidConnectionCount = 0
@@ -2647,6 +2696,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let resumeArchive = resumeSettings.settings.resetCountOnLaunch ? nil : startupArchiveOverride
         do {
             try NC7StableCheckpoint.validateStartupPlan(resumeArchive, settings: resumeSettings.settings)
+            #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+            _ = try NC7OrdinaryGasProductFactory.startup(resumeArchive, settings: resumeSettings.settings,
+                selection: NC7OrdinaryAppCandidate.preparedWorldSelection)
+            #endif
             let selectedRoute = try SelectedDryAppInstallGate.routesSelected(resumeArchive)
             if let resumeArchive, !selectedRoute {
                 let commands = WorldPersistence.restoreCommands(from: resumeArchive,
@@ -2678,10 +2731,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return true
         }
         #endif
-        world = NC7OrdinaryWorldConstruction.makeWorld(settings: resumeSettings.physics,
-            rng: RandomSource(seed: UInt64(Date().timeIntervalSince1970)))
-        ordinaryMaterialState = world.ordinaryMaterialCommandState
-        do { ordinaryFluidSession = try OrdinaryFluidAppBridge.mintIfSelected(world: world, archive: resumeArchive) }
+        do {
+            world = try NC7OrdinaryWorldConstruction.makeRoutedWorld(settings: resumeSettings.physics,
+                rng: RandomSource(seed: UInt64(Date().timeIntervalSince1970)))
+            ordinaryMaterialState = world.ordinaryMaterialCommandState
+            ordinaryFluidSession = try OrdinaryFluidAppBridge.mintIfSelected(world: world, archive: resumeArchive)
+        }
         catch {
             let failure = ordinaryCheckpointHold.latch(.precommitRefused(String(describing: error)))
             lock.unlock(); enterOrdinaryCheckpointQuarantine(failure); return false
@@ -2703,6 +2758,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             nextSpawnGas = species
         }
         let startupGeneration = startupTransfer.deferCommands(startupCommands)
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+        if NC7OrdinaryGasProductFactory.compiled {
+            ordinaryGasRouteState = .installed(epoch: world.ordinaryWorldEpoch, generation: startupGeneration)
+            selectedDryWorldActive = ordinaryGasRouteState.captureSelectedDryCold
+        }
+        #endif
         pendingConnectionRestoration?.sourceGeneration = startupGeneration
         birthWork.complete(backendPending: world2AuthorityRequested
             ? world2BackendCandidate?.hasPendingBirths == true : world.hasPendingBirths)

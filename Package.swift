@@ -4,7 +4,9 @@ import PackageDescription
 import Foundation
 
 // Explicit dedicated packaging profile; ordinary and candidate builds are unchanged.
-let ordinary1xDaily = ProcessInfo.processInfo.environment["BALLOONSPACE_BUILD_PROFILE"] == "nc7-ordinary1x-daily"
+let gasProductTesting = ProcessInfo.processInfo.environment["BALLOONSPACE_BUILD_PROFILE"] == "nc7-ordinary1x-gas-product-tests"
+let gasProduct = gasProductTesting || ProcessInfo.processInfo.environment["BALLOONSPACE_BUILD_PROFILE"] == "nc7-ordinary1x-gas-product"
+let ordinary1xDaily = gasProduct || ProcessInfo.processInfo.environment["BALLOONSPACE_BUILD_PROFILE"] == "nc7-ordinary1x-daily"
 let ordinary1xDailySettings: [SwiftSetting] = ordinary1xDaily ? [
     .define("BALLOON_NC7_ORDINARY_FAMILY_EXTENSION"),
     .define("BALLOON_NC7_ORDINARY_APP_CANDIDATE"),
@@ -16,6 +18,17 @@ let ordinary1xDailySettings: [SwiftSetting] = ordinary1xDaily ? [
 // Separate opt-in compilation; explicit World/factory policy still defaults to ordinary.
 let materialBirthSettings: [SwiftSetting] = ProcessInfo.processInfo.environment["BALLOONSPACE_LOCAL_MATERIAL_BIRTH"] == "1"
     ? [.define("BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT")] : []
+
+// New opt-in capability uses normal World/public cold APIs, with no fixture flags.
+let gasCoreSettings: [SwiftSetting] = gasProduct ? [.define("BALLOON_GAS_PRODUCT_PROFILE")] : []
+let gasAppSettings: [SwiftSetting] = gasProduct ? [
+    .define("BALLOON_GAS_PRODUCT_PROFILE"),
+    .define("BALLOONSPACE_SELECTED_DRY_APP_COLD_RESTORE"),
+    .define("BALLOONSPACE_ORDINARY_GAS_PRODUCT_ROUTING")
+] : []
+let gasTestingSettings: [SwiftSetting] = gasProductTesting ? [.define("BALLOON_GAS_PRODUCT_TESTING")] : []
+let selectedMaterialSettings: [SwiftSetting] = gasProduct
+    ? [.define("BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT")] : materialBirthSettings
 
 let package = Package(
     name: "BalloonSpace",
@@ -29,13 +42,13 @@ let package = Package(
         .executable(name: "balloonctl", targets: ["balloonctl"])
     ],
     targets: [
-        .target(name: "BalloonCore", swiftSettings: ordinary1xDailySettings + materialBirthSettings),
+        .target(name: "BalloonCore", swiftSettings: ordinary1xDailySettings + selectedMaterialSettings + gasCoreSettings + gasTestingSettings),
         .target(name: "BalloonWorld2", dependencies: ["BalloonCore"], swiftSettings: [.define("BALLOON_PRODUCT_LOCAL_FILL")], linkerSettings: [.linkedFramework("Accelerate")]),
         .target(name: "BalloonMeshKit", dependencies: ["BalloonCore"]),
         .executableTarget(
             name: "BalloonSpace",
             dependencies: ["BalloonCore", "BalloonMeshKit", "BalloonWorld2"],
-            swiftSettings: ordinary1xDailySettings + materialBirthSettings
+            swiftSettings: ordinary1xDailySettings + selectedMaterialSettings + gasAppSettings + gasTestingSettings
         ),
         .executableTarget(
             name: "balloonbench",
@@ -50,7 +63,7 @@ let package = Package(
             name: "BalloonCoreTests",
             dependencies: ["BalloonCore"],
             resources: [.copy("Fixtures")],
-            swiftSettings: ordinary1xDailySettings + materialBirthSettings
+            swiftSettings: ordinary1xDailySettings + selectedMaterialSettings + gasCoreSettings + gasTestingSettings
         ),
         .testTarget(name: "BalloonWorld2Tests", dependencies: ["BalloonWorld2", "BalloonCore"]),
         .testTarget(
@@ -61,7 +74,7 @@ let package = Package(
         .testTarget(
             name: "BalloonSpaceTests",
             dependencies: ["BalloonSpace", "BalloonCore", "BalloonWorld2"],
-            swiftSettings: ordinary1xDailySettings + materialBirthSettings
+            swiftSettings: ordinary1xDailySettings + selectedMaterialSettings + gasAppSettings + gasTestingSettings
         )
     ]
 )

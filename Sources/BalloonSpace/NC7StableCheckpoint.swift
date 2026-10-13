@@ -73,12 +73,16 @@ enum NC7StableCheckpoint {
             bindings[shape] = NC7BodyBinding(shape: shape, sourceSHA256: pin.sha256,
                 recipe: "legacy1x-bundled-balloonmesh/1", render: "legacy1x-body-and-hole/1")
         }
+        try NC7OrdinaryGasProductFactory.validateCompilation()
+        if NC7OrdinaryGasProductFactory.compiled {
+            bindings = bindings.filter { NC7OrdinaryGasRouteState.families.contains($0.key) }
+        }
         let law = LatexLaw.calibrated
         let gas = GasSpecies.builtInDefinitions.filter { OrdinaryFluidAppBridge.registryIDs.contains($0.id) }
             .sorted { Array($0.id.utf8).lexicographicallyPrecedes(Array($1.id.utf8)) }
             .map { CandidateJSON.object(["id": .text($0.id), "molarMassBits": .text(CandidateDigest.bits($0.molarMass)), "isLiquid": .bool($0.isLiquid)]) }
         let sourcePins = try CandidateJSONCodec.decode(Data(NC7StableBuildIdentity.sourcePinsJSON.utf8))
-        let identity = CandidateJSON.object([
+        var identity = CandidateJSON.object([
             "schema": .text("ordinary1x-compatibility/1"),
             "archiveSchema": .text("ordinary1x-stable-envelope/2"),
             "compiledBackend": .text(materialEnabled ? (OrdinaryFluidAppBridge.compiled ? "ordinary1x-local-neck-material-diagnostic-water/1" : "ordinary1x-local-neck-material/1") : "ordinary1x-material-off/1"),
@@ -108,10 +112,27 @@ enum NC7StableCheckpoint {
             "executionScope": .text(compiledExecutionScope),
             "mechanicalAcceptance": .bool(false)
         ])
+        #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+        if NC7OrdinaryGasProductFactory.compiled {
+            guard case .object(var fields) = identity else {
+                throw NC7StorageFailure(operation: "contract", reason: "Invalid identity object")
+            }
+            // Existing namespace base, bundle, executable and schema numbers stay.
+            // An enabled profile gets a new digest; old envelopes cannot migrate.
+            fields[CandidateText("ordinaryGasProductRoutingEnabled")] = .bool(true)
+            fields[CandidateText("birthPolicy")] = .text("authenticated-five-families;selected-dry;gas-only;hole-owner-pending")
+            fields[CandidateText("restorePolicy")] = .text("strict-selected-v3-only;no-legacy-upgrade;joined-replacement;publication-bound-capture")
+            fields[CandidateText("ordinaryGasEmptyPolicy")] = .text(NC7OrdinaryGasProductFactory.emptyPolicy.rawValue)
+            fields[CandidateText("ordinaryGasOnsetPolicy")] = .text(NC7OrdinaryGasProductFactory.onsetPolicy.rawValue)
+            identity = .object(fields)
+        }
+        #endif
         return (identity, bindings)
     }
     private static var compiledExecutionScope: String {
-        #if BALLOONSPACE_SELECTED_DRY_LIFECYCLE_FIXTURE
+        #if BALLOON_GAS_PRODUCT_PROFILE
+        return "daily-gas-product-source/no-activation-authority;hole-owner-pending"
+        #elseif BALLOONSPACE_SELECTED_DRY_LIFECYCLE_FIXTURE
         return "isolated-lifecycle-fixture-only/no-presentation"
         #else
         return "source-candidate/no-activation-authority"
@@ -301,7 +322,7 @@ enum NC7StableCheckpoint {
         return NC7DecorBinding(shape: b.shape, slotIDs: d.slots.map { config.slots[Int($0)].id },
             configurationSHA256: try decorationVersion(b.shape, settings: settings), tints: d.tints, seed: d.seed)
     }
-    private static func resolveDecorations(_ p: NC7WorldPayload, settings: AppSettings) throws -> WorldPersistence.SavedWorld {
+    static func resolveDecorations(_ p: NC7WorldPayload, settings: AppSettings) throws -> WorldPersistence.SavedWorld {
         try NC7StableValidation.demand(p.world.balloons.count <= settings.maxBalloonCount, "Settings cap conflicts with current/pending world")
         try NC7StableValidation.demand(p.decorBindings.count == p.world.balloons.count, "Decoration count")
         var world = p.world

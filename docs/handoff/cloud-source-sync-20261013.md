@@ -1,5 +1,12 @@
 # 2026-10-13云端源码同步
 
+## 当前已落地批次
+
+- 第一批提交`6ad6a921939a472f5ee0bc456aab2312524b5d7f`：完整cf9d联合源直接安装在现有checkout，437叶一致。
+- 第二批安装冻结gas后继`91973a7cec420647015719e8069e37dc88e49227c2361fb5f61aa9e7da4cb1b6`：ordinary fresh/zero/reset/resume routing、严格cold envelope诊断和实际DAILY Release产品/测试profile，共19个差异叶、448个完整project叶，445非生成pins与三份生成身份一致。它吸收了已审查ordinary/cold依赖，未接入仍在实施的hole Swift adapter。
+- 产品profile以`BALLOONSPACE_BUILD_PROFILE=nc7-ordinary1x-gas-product`显式选择；无变量仍不启用。完整actual main/Core/MeshKit/World2/App Release声明进入工程，Core/App source/profile配对及五family catalog生效。原包版本和namespace保持，hole、新numerical fix及七family shipping仍拒绝/未接受。
+- 继承并核对47个native profile/compiler/manifest/syntax检查、25个真实Swift lifecycle断言及8个closure检查，不能替代尚未执行的完整module compile/link、18项physical cold XCTest、Notes候选native/GPU或七shape发行门。
+
 按需求方要求在当前主checkout分批提交实际源码。基点为`f04659ef0478252c3b70817821f16287c2f2aecb`，分支`codex/v2-c2-g-integration-2026-09-27`；不新建长期分叉，不重写历史。原有`.gitignore`、`PROJECT_MAP.md`、`PROJECT_STATUS.md`未提交修改保持原样。编译产物、视频、缓存、压缩包及大原始日志不进入Git。
 
 第一批实际安装完整World91+Notes联合源，source identity为`cf9d713d280f4b1137e7f70006eb860ddff782786c4d91c9eb4f26316c475e90`，434个非生成pin、3个生成叶，437叶逐项精确匹配。父源为World91 `ab906a248634beba6b5c9030f00117a3e3987fcb03754f9087620594abeb26dd`与Notes生产后继`8b4d644434593492135ad0a14ec4a4fd2c79e7d39b9754a0758ff8b16445c953`。定稿既有资源字节不变，新添的是已认证NC7 catalog及五family JSON；工程范围外的root脚本、图标、packaging配置保留。具体before/after映射保存在`exports/quota-window-20261013/cloud-local-divergence/git-sync/BATCH1-INSTALL.json`。

@@ -110,6 +110,7 @@ enum NC7OrdinaryAppCandidate {
 
     static func prepareOrExit() {
         do {
+            try NC7OrdinaryGasProductFactory.validateCompilation()
             let daily = try NC7Ordinary1xDailyEntry.validate(arguments: CommandLine.arguments,
                 bundleID: Bundle.main.bundleIdentifier, executable: Bundle.main.executableURL?.lastPathComponent)
             if !daily {
@@ -271,10 +272,27 @@ enum NC7OrdinaryWorldConstruction {
             guard asset.shape == family else { throw NC7OrdinaryAppCandidate.Failure("Daily hole family mismatch.") }
             selection.holeAssets.append(asset)
         }
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+        if NC7OrdinaryGasProductFactory.compiled {
+            try NC7OrdinaryGasProductFactory.validateSelection(selection)
+        }
+        #endif
         return selection
         #else
         throw NC7OrdinaryAppCandidate.Failure("Daily geometry preparation is not compiled completely.")
         #endif
+    }
+    /// All normal App world construction uses this seam. Off retains makeWorld's
+    /// original behavior; on fresh and resumed worlds use the same selected policy.
+    static func makeRoutedWorld(settings: PhysicsSettings, rng: RandomSource,
+                          selection: Selection = NC7OrdinaryAppCandidate.preparedWorldSelection) throws -> PhysicsWorld {
+        try NC7OrdinaryGasProductFactory.validateCompilation()
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+        if NC7OrdinaryGasProductFactory.compiled {
+            return try NC7OrdinaryGasProductFactory.makeFresh(settings: settings, rng: rng, selection: selection)
+        }
+        #endif
+        return makeWorld(settings: settings, rng: rng, selection: selection)
     }
     static func makeWorld(settings: PhysicsSettings, rng: RandomSource,
                           selection: Selection = NC7OrdinaryAppCandidate.preparedWorldSelection) -> PhysicsWorld {
