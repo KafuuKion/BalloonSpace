@@ -8,6 +8,14 @@ CONFIGURATION="${1:-debug}"
 # 也不必为了出一张图去结束他的实例。
 VARIANT="${2:-}"
 BUILD_JOBS="${BALLOON_BUILD_JOBS:-2}"
+# The generic bundle uses packaging/Info.plist and its ordinary namespace.
+# A DAILY source profile needs its matching catalog and dedicated bundle recipe.
+case "${BALLOONSPACE_BUILD_PROFILE:-}" in
+  nc7-ordinary1x-daily|nc7-ordinary1x-gas-product|nc7-ordinary1x-gas-product-tests)
+    echo "该DAILY源码profile需要匹配的专用打包入口；普通build_app.sh不能生成其bundle。" >&2
+    exit 1
+    ;;
+esac
 if [[ ! "$BUILD_JOBS" =~ ^[1-9][0-9]*$ ]]; then
   echo "BALLOON_BUILD_JOBS必须是正整数，当前值：$BUILD_JOBS" >&2
   exit 1
@@ -17,9 +25,16 @@ fi
 # CFBundleShortVersionString，所以改版本只需要改那一处，脚本跟着走。
 # dev变体不带版本号：它是离屏出图与跑基准用的一次性包，留历史没有意义。
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$ROOT/packaging/Info.plist" 2>/dev/null || true)"
-if [[ -z "$VERSION" ]]; then
-  echo "读不出 packaging/Info.plist 的 CFBundleShortVersionString" >&2
+BUNDLE_IDENTIFIER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$ROOT/packaging/Info.plist" 2>/dev/null || true)"
+BUILD_NUMBER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$ROOT/packaging/Info.plist" 2>/dev/null || true)"
+ICON_FILENAME="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconFile' "$ROOT/packaging/Info.plist" 2>/dev/null || true)"
+if [[ -z "$VERSION" || -z "$BUNDLE_IDENTIFIER" || -z "$BUILD_NUMBER" || -z "$ICON_FILENAME" ]]; then
+  echo "读不出 packaging/Info.plist 的版本、build、bundle ID 或 icon 名称" >&2
   exit 1
+fi
+ICON_RESOURCE_NAME="$ICON_FILENAME"
+if [[ "$ICON_RESOURCE_NAME" != *.icns ]]; then
+  ICON_RESOURCE_NAME="$ICON_RESOURCE_NAME.icns"
 fi
 if [[ "$VARIANT" == "dev" ]]; then
   APP="$ROOT/build/BalloonSpaceDev.app"
@@ -77,35 +92,54 @@ fi
 cp "$ROOT/packaging/Info.plist" "$CONTENTS/Info.plist"
 chmod +x "$MACOS/BalloonSpace"
 
-# 资产（P3接入：启动时读meshes/*.balloonmesh按形状出生并建渲染网格）
-if [[ -d "$ROOT/Resources/meshes" ]]; then
-  mkdir -p "$RESOURCES/meshes"
-  cp "$ROOT"/Resources/meshes/*.balloonmesh "$RESOURCES/meshes/" 2>/dev/null || true
-fi
-
-# 应用图标（需求7）：Info.plist里的CFBundleIconFile=AppIcon要求Contents/Resources下有AppIcon.icns
-if [[ -f "$ROOT/Resources/AppIcon.icns" ]]; then
-  cp "$ROOT/Resources/AppIcon.icns" "$RESOURCES/AppIcon.icns"
-fi
-
-# 菜单栏图标（需求方2026-09-18需求2：换成rabbit-cookie标准态剪影的模板图）：
-# `statusBarIcon()`按文件名`MenuBarIcon`从bundle里找，@2x跟着标准倍率命名规则放同一目录即可
-if [[ -f "$ROOT/Resources/MenuBar/MenuBarIcon.png" ]]; then
-  cp "$ROOT/Resources/MenuBar/MenuBarIcon.png" "$RESOURCES/MenuBarIcon.png"
-fi
-if [[ -f "$ROOT/Resources/MenuBar/MenuBarIcon@2x.png" ]]; then
-  cp "$ROOT/Resources/MenuBar/MenuBarIcon@2x.png" "$RESOURCES/MenuBarIcon@2x.png"
-fi
+# Required runtime resources are preflighted and copied by one fail-closed helper.
+bash "$ROOT/scripts/package_resources.sh" "$ROOT" "$RESOURCES" "$ICON_FILENAME"
 
 GIT_REVISION="$(git rev-parse --short HEAD 2>/dev/null || printf 'uncommitted')"
+if RELEASE_INPUT_STATUS="$(git -C "$ROOT" status --porcelain --untracked-files=all -- \
+  Package.swift Package.resolved packaging/Info.plist scripts/build_app.sh \
+  scripts/package_resources.sh Sources Resources/meshes Resources/MenuBar \
+  "Resources/$ICON_RESOURCE_NAME" 2>/dev/null)"; then
+  if [[ -z "$RELEASE_INPUT_STATUS" ]]; then
+    SOURCE_TREE_STATE="clean"
+  else
+    SOURCE_TREE_STATE="dirty"
+  fi
+else
+  SOURCE_TREE_STATE="unknown"
+fi
+RELEASE_INPUTS_SHA256="$(
+  {
+    printf '%s\n' "$ROOT/Package.swift" "$ROOT/packaging/Info.plist" \
+      "$ROOT/scripts/build_app.sh" "$ROOT/scripts/package_resources.sh" \
+      "$ROOT/Package.resolved" "$ROOT/Resources/$ICON_RESOURCE_NAME"
+    for source_dir in "$ROOT/Sources" "$ROOT/Resources/meshes" "$ROOT/Resources/MenuBar"; do
+      if [[ -d "$source_dir" ]]; then
+        find "$source_dir" -type f
+      fi
+    done
+  } | LC_ALL=C sort -u | while IFS= read -r source_file; do
+    [[ -f "$source_file" && ! -L "$source_file" ]] || continue
+    source_relative="${source_file#"$ROOT"/}"
+    source_hash="$(shasum -a 256 "$source_file" | awk '{print $1}')"
+    printf '%s\t%s\n' "$source_relative" "$source_hash"
+  done | shasum -a 256 | awk '{print $1}'
+)"
+if [[ ! "$RELEASE_INPUTS_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
+  echo "Could not compute release input fingerprint" >&2
+  exit 1
+fi
 printf 'revision=%s\nbuilt_at=%s\nconfiguration=%s\nbuild_jobs=%s\n' \
   "$GIT_REVISION" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$CONFIGURATION" "$BUILD_JOBS" \
   > "$RESOURCES/BuildInfo.txt"
+printf 'bundle_identifier=%s\nversion=%s\nbuild=%s\nsource_tree_state=%s\nrelease_inputs_sha256=%s\n' \
+  "$BUNDLE_IDENTIFIER" "$VERSION" "$BUILD_NUMBER" "$SOURCE_TREE_STATE" "$RELEASE_INPUTS_SHA256" \
+  >> "$RESOURCES/BuildInfo.txt"
 
 # 复制进bundle并改过Info.plist后必须重新做ad hoc签名，否则taskgated会以「Code Signature Invalid」杀掉进程
 # 指定按bundle identifier匹配的designated requirement：ad hoc签名默认按cdhash匹配，每次重建都会让「辅助功能」授权失效
-codesign --force --deep --sign - --identifier dev.kion.balloonspace \
-  --requirements '=designated => identifier "dev.kion.balloonspace"' "$APP" >/dev/null 2>&1 || { echo "codesign failed" >&2; exit 1; }
+codesign --force --deep --sign - --identifier "$BUNDLE_IDENTIFIER" \
+  --requirements "=designated => identifier \"$BUNDLE_IDENTIFIER\"" "$APP" >/dev/null 2>&1 || { echo "codesign failed" >&2; exit 1; }
 
 if [[ ! -x "$MACOS/BalloonSpace" ]]; then
   echo "Packaging failed: bundle executable is not runnable." >&2
@@ -113,7 +147,7 @@ if [[ ! -x "$MACOS/BalloonSpace" ]]; then
 fi
 
 echo "Built: $APP"
-echo "Version: $VERSION (build $(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$ROOT/packaging/Info.plist" 2>/dev/null || echo '?'))"
+echo "Version: $VERSION (build $BUILD_NUMBER)"
 echo "Executable: $MACOS/BalloonSpace"
 echo "Revision: $GIT_REVISION"
 echo "Build jobs: $BUILD_JOBS"

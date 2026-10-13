@@ -2,6 +2,9 @@
 
 ## 当前已落地批次
 
+- 打包防错批次：实际通用builder使用plist bundle身份签名，精确预检/复制mesh、AppIcon、菜单栏资源，验证source→bundle字节一致，并记录release input digest和source tree state。通用builder在编译前拒绝专用DAILY source profile，避免把新DAILY源码装进root普通bundle。该拒绝不改变独立source compile计划；完整产品打包仍待正确专用入口/native验收。
+- gas冻结包已保存至[Drive 11UaJy2I3xUS9kItX7QeuQ90oSr4nRAl-](<redacted-private-drive-link>)，原任务远端逐字节读回532文件通过。来源本机冻结project，不等待或重做上传。
+
 - 第一批提交`6ad6a921939a472f5ee0bc456aab2312524b5d7f`：完整cf9d联合源直接安装在现有checkout，437叶一致。
 - 第二批安装冻结gas后继`91973a7cec420647015719e8069e37dc88e49227c2361fb5f61aa9e7da4cb1b6`：ordinary fresh/zero/reset/resume routing、严格cold envelope诊断和实际DAILY Release产品/测试profile，共19个差异叶、448个完整project叶，445非生成pins与三份生成身份一致。它吸收了已审查ordinary/cold依赖，未接入仍在实施的hole Swift adapter。
 - 产品profile以`BALLOONSPACE_BUILD_PROFILE=nc7-ordinary1x-gas-product`显式选择；无变量仍不启用。完整actual main/Core/MeshKit/World2/App Release声明进入工程，Core/App source/profile配对及五family catalog生效。原包版本和namespace保持，hole、新numerical fix及七family shipping仍拒绝/未接受。
