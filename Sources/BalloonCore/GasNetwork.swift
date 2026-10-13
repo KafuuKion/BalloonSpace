@@ -1070,6 +1070,18 @@ public final class GasNetwork {
         if refuseSelectedDryLiquid(species.isLiquid) { try checkSelectedDryAdmission() }
         try checkSelectedDryAdmission()
         supersedeSelectedDryEmptyGoal()
+        // Selected dry gas-to-gas replacement preserves each chamber's total
+        // stock. Its volume argument is unused: liquid admission above has
+        // already been refused. Do not re-solve or clear the geometry target
+        // owned by the accepted physical publication for a species-only edit.
+        if hasSelectedDryGasReference {
+            for ci in chamberIndices {
+                mixtures[ci].replace(with: species, currentGasVolume: 0, env: env)
+                ramps[ci].removeAll()
+            }
+            syncRegions()
+            return
+        }
         try prepareSelectedDryGeometry()
         for ci in chamberIndices {
             let region = balloon.regions[ci]

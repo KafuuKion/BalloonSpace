@@ -7,11 +7,11 @@
   ],
   "generated_core_identity": {
     "bytes": 247,
-    "sha256": "9dac2e411ee71b29bd9eb874e8f22faac65478675b29e3f8e562d21eefb086b1"
+    "sha256": "9a8b17b4308ad19ed5749c9109a2033f71507d9dea7f8c174ccd2be023c2e75b"
   },
   "generated_identity": {
     "bytes": 104451,
-    "sha256": "342a1891997059a02670a8abef1779578ab724bea08f197d5d5141e283af898a"
+    "sha256": "4d9d945cc455a843a16215c1749039829be1d7d7e5f9de3e225f11b9f7c43061"
   },
   "mechanical_acceptance": false,
   "profiles": {
@@ -1110,7 +1110,7 @@
     }
   },
   "schema": "selected-dry-native-source-and-profile/1",
-  "source_identity_sha256": "f72f25bf3fc9ed57b09187c399312e79b45346acf6ff2b1f0f19929234d09f2c",
+  "source_identity_sha256": "6e9e08f9314defda17086d77b59220b10b0d9044e18f9037e516bee194f95c5d",
   "source_pins": {
     "Package.swift": {
       "bytes": 4113,
@@ -1233,8 +1233,8 @@
       "sha256": "99dbf32462f9bf6e3336684114c5b5e5ba5ad452b8cdad4e88e97c4420163a86"
     },
     "Sources/BalloonCore/GasNetwork.swift": {
-      "bytes": 93801,
-      "sha256": "287666f99e8c41e2f7a9cf2c0d8efaec83f5a49f3dcf49a91478757861d1b711"
+      "bytes": 94381,
+      "sha256": "030c203bc122773cd5527e8b956e810afc953e4d3007f0934a5654452992e089"
     },
     "Sources/BalloonCore/GasRegistry.swift": {
       "bytes": 11638,
