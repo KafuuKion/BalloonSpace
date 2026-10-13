@@ -1,0 +1,62 @@
+{
+  "bunny": {
+    "areaWeightedCentroid": [
+      0.2980684651244244,
+      -0.26005537730714334
+    ],
+    "boundaryCentroid": [
+      0.2980441056232628,
+      -0.25899758313537974
+    ],
+    "centroidDifferenceMM": 1.0580746169878064,
+    "inertiaRatio": 1.5702639902919577,
+    "massConservationRelative": 0.0,
+    "boundaryCount": 96,
+    "interiorCount": 108
+  },
+  "donut": {
+    "areaWeightedCentroid": [
+      0.24082873135360022,
+      -0.2455465406365858
+    ],
+    "boundaryCentroid": [
+      0.2404881552114083,
+      -0.24571265743190118
+    ],
+    "centroidDifferenceMM": 0.378928619025003,
+    "inertiaRatio": 1.5218116147463132,
+    "massConservationRelative": 0.0,
+    "boundaryCount": 144,
+    "interiorCount": 341
+  },
+  "heart": {
+    "areaWeightedCentroid": [
+      0.2959401373883929,
+      -0.27336673206298656
+    ],
+    "boundaryCentroid": [
+      0.2959587804370913,
+      -0.27371932378705316
+    ],
+    "centroidDifferenceMM": 0.3530842493584574,
+    "inertiaRatio": 1.8148678172738155,
+    "massConservationRelative": 0.0,
+    "boundaryCount": 96,
+    "interiorCount": 204
+  },
+  "notes": {
+    "areaWeightedCentroid": [
+      0.27749825970956715,
+      -0.26628078693859913
+    ],
+    "boundaryCentroid": [
+      0.27723128652603035,
+      -0.26652863348468786
+    ],
+    "centroidDifferenceMM": 0.3642836685000922,
+    "inertiaRatio": 1.2932194887914483,
+    "massConservationRelative": 0.0,
+    "boundaryCount": 96,
+    "interiorCount": 82
+  }
+}

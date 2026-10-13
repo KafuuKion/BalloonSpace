@@ -1,0 +1,1127 @@
+{
+  "baseline-chain-v2": {
+    "timing": {
+      "frames": 32,
+      "meanMS": 28.135453128925292,
+      "p95MS": 60.76758334529586,
+      "maxMS": 66.02612501592375
+    },
+    "completed": true,
+    "stages": {
+      "chain": {
+        "frames": 32,
+        "meanMS": 28.135453128925292,
+        "p95MS": 60.76758334529586,
+        "maxMS": 66.02612501592375
+      }
+    },
+    "failures": []
+  },
+  "chain-v1": {
+    "timing": {
+      "frames": 31,
+      "meanMS": 2.770146503368573,
+      "p95MS": 3.3087916672229767,
+      "maxMS": 3.356708330102265
+    },
+    "completed": false,
+    "stages": {
+      "chain": {
+        "frames": 31,
+        "meanMS": 2.770146503368573,
+        "p95MS": 3.3087916672229767,
+        "maxMS": 3.356708330102265
+      }
+    },
+    "failures": [
+      {
+        "atomicPositions": true,
+        "atomicTime": true,
+        "ccdEvents": 5,
+        "checkedMoves": 31,
+        "error": "positive gap projection stalled",
+        "frame": 31,
+        "kind": "failure",
+        "seconds": 0.0023004166723694652,
+        "stage": "chain",
+        "time": 0.516666666666666
+      }
+    ],
+    "minGapMM": 0.015611564272672082,
+    "ccdBlockedCandidates": 73,
+    "checkedMoves": 942,
+    "final": [
+      {
+        "angle": -0.5076010414920906,
+        "angularMomentum": -3.810250428882079e-05,
+        "areaRatio": 0.9999849464858954,
+        "centroid": [
+          0.6200125277207093,
+          0.24342203892887884
+        ],
+        "edgeRatioMax": 1.006878879855911,
+        "edgeRatioMin": 0.996656807425625,
+        "height": 0.4187601612992793,
+        "kineticJ": 3.452673307538796e-05,
+        "maxSpeed": 0.21728486835360566,
+        "momentum": [
+          7.938708485065632e-05,
+          0.0003523466751103638
+        ],
+        "rigidFitRMSmm": 0.41394447443631155,
+        "shape": "bunny",
+        "width": 0.33540463674076393
+      },
+      {
+        "angle": 0.11005524143595449,
+        "angularMomentum": 9.797217167459305e-06,
+        "areaRatio": 0.9999588487858891,
+        "centroid": [
+          0.8956650899041608,
+          0.19673188570260022
+        ],
+        "edgeRatioMax": 1.0101112195300253,
+        "edgeRatioMin": 0.9657775698508403,
+        "height": 0.34526751618507423,
+        "kineticJ": 7.543660802641427e-06,
+        "maxSpeed": 0.1276008221306121,
+        "momentum": [
+          0.00017962478974891058,
+          6.262506892364787e-05
+        ],
+        "rigidFitRMSmm": 2.6233397465786723,
+        "shape": "donut",
+        "width": 0.31833036983300234
+      },
+      {
+        "angle": -0.07057744281230054,
+        "angularMomentum": -1.4762530100495477e-05,
+        "areaRatio": 0.9999359317440529,
+        "centroid": [
+          1.2109282833699826,
+          0.20941778855314064
+        ],
+        "edgeRatioMax": 1.0632046979350034,
+        "edgeRatioMin": 0.9858915787486364,
+        "height": 0.33679320835308635,
+        "kineticJ": 1.5214505409192359e-05,
+        "maxSpeed": 0.13320700553587325,
+        "momentum": [
+          0.0002706898358756082,
+          4.640681828583913e-05
+        ],
+        "rigidFitRMSmm": 3.388123147843272,
+        "shape": "heart",
+        "width": 0.34190223482415116
+      },
+      {
+        "angle": 0.008029205158235896,
+        "angularMomentum": -5.37531389501468e-06,
+        "areaRatio": 0.9998676422737165,
+        "centroid": [
+          1.5014994497317617,
+          0.22440176208560872
+        ],
+        "edgeRatioMax": 1.0920557316194284,
+        "edgeRatioMin": 0.9464705522077269,
+        "height": 0.43727037239723193,
+        "kineticJ": 7.589163630116076e-06,
+        "maxSpeed": 0.12476841655529988,
+        "momentum": [
+          0.00017364373688803816,
+          -1.8528436371291602e-05
+        ],
+        "rigidFitRMSmm": 3.107499653677932,
+        "shape": "bunny",
+        "width": 0.2598511299410111
+      }
+    ],
+    "areaRatioMin": 0.9992468070098963,
+    "edgeRatioMin": 0.0074890267167929585,
+    "edgeRatioMax": 1.238713717438717,
+    "peakSpeed": 1.9657048220321238
+  },
+  "chain-v2": {
+    "timing": {
+      "frames": 32,
+      "meanMS": 2.8339466134639224,
+      "p95MS": 3.0887500033713877,
+      "maxMS": 3.128249984001741
+    },
+    "completed": true,
+    "stages": {
+      "chain": {
+        "frames": 32,
+        "meanMS": 2.8339466134639224,
+        "p95MS": 3.0887500033713877,
+        "maxMS": 3.128249984001741
+      }
+    },
+    "failures": [],
+    "minGapMM": 0.01983739408244445,
+    "ccdBlockedCandidates": 12,
+    "checkedMoves": 908,
+    "final": [
+      {
+        "angle": -0.5284867019576945,
+        "angularMomentum": -3.6474242017976904e-05,
+        "areaRatio": 0.9999887836441725,
+        "centroid": [
+          0.6193000864300581,
+          0.24571423105222784
+        ],
+        "edgeRatioMax": 1.006124733439608,
+        "edgeRatioMin": 0.996920851867271,
+        "height": 0.4162427824704231,
+        "kineticJ": 3.354262803655767e-05,
+        "maxSpeed": 0.2137851907344133,
+        "momentum": [
+          6.924978127037545e-05,
+          0.00035416020977416154
+        ],
+        "rigidFitRMSmm": 0.3737431325847667,
+        "shape": "bunny",
+        "width": 0.33844350947658114
+      },
+      {
+        "angle": 0.11444651687124154,
+        "angularMomentum": 1.1099382604715095e-05,
+        "areaRatio": 0.9999640976200685,
+        "centroid": [
+          0.8958329437989224,
+          0.19494391336275857
+        ],
+        "edgeRatioMax": 1.0100347897382016,
+        "edgeRatioMin": 0.9686722605339905,
+        "height": 0.34482613086195457,
+        "kineticJ": 5.737994033795478e-06,
+        "maxSpeed": 0.09904572149183949,
+        "momentum": [
+          0.00015341169095269333,
+          3.646672024635424e-05
+        ],
+        "rigidFitRMSmm": 2.327571830936457,
+        "shape": "donut",
+        "width": 0.31887432388428083
+      },
+      {
+        "angle": -0.07591158796317121,
+        "angularMomentum": -1.4176957305961002e-05,
+        "areaRatio": 0.9999354102679451,
+        "centroid": [
+          1.2118148588086253,
+          0.21021307754677745
+        ],
+        "edgeRatioMax": 1.0665419997729462,
+        "edgeRatioMin": 0.9857450835735787,
+        "height": 0.33680743143839836,
+        "kineticJ": 1.2044685629645196e-05,
+        "maxSpeed": 0.1223986832613156,
+        "momentum": [
+          0.00023510407337023787,
+          5.4693822267101955e-05
+        ],
+        "rigidFitRMSmm": 3.2519631231635318,
+        "shape": "heart",
+        "width": 0.34235274682265504
+      },
+      {
+        "angle": 0.007125218823698228,
+        "angularMomentum": -6.174566097495574e-06,
+        "areaRatio": 0.9998248008632517,
+        "centroid": [
+          1.502167528711878,
+          0.22428320118349163
+        ],
+        "edgeRatioMax": 1.043716404304647,
+        "edgeRatioMin": 0.9507573406478428,
+        "height": 0.43757437429987167,
+        "kineticJ": 3.968574166008058e-06,
+        "maxSpeed": 0.10037794557639945,
+        "momentum": [
+          0.00011692303835986237,
+          2.4899224843003104e-06
+        ],
+        "rigidFitRMSmm": 3.428952078768305,
+        "shape": "bunny",
+        "width": 0.259243187639429
+      }
+    ],
+    "areaRatioMin": 0.9992473909157609,
+    "edgeRatioMin": 0.03816950078003958,
+    "edgeRatioMax": 1.2517373501844933,
+    "peakSpeed": 1.9657048220321074
+  },
+  "chain-v9-trace": {
+    "timing": {
+      "frames": 5,
+      "meanMS": 15.64623333979398,
+      "p95MS": 15.839291649172083,
+      "maxMS": 15.839291649172083
+    },
+    "completed": false,
+    "stages": {
+      "chain": {
+        "frames": 5,
+        "meanMS": 15.64623333979398,
+        "p95MS": 15.839291649172083,
+        "maxMS": 15.839291649172083
+      }
+    },
+    "failures": [
+      {
+        "atomicPositions": true,
+        "atomicTime": true,
+        "atomicVelocities": true,
+        "ccdEvents": 4,
+        "checkedMoves": 4,
+        "error": "geometric path budget exhausted",
+        "feature": [
+          165,
+          17,
+          18
+        ],
+        "frame": 5,
+        "kind": "failure",
+        "seconds": 0.002375999989453703,
+        "stage": "chain",
+        "time": 0.08333333333333333
+      }
+    ],
+    "minGapMM": 0.019999999999948295,
+    "ccdBlockedCandidates": 0,
+    "checkedMoves": 140,
+    "final": [
+      {
+        "angle": -0.036475033747136856,
+        "angularMomentum": -4.7926287046336456e-05,
+        "areaRatio": 0.9994744971042245,
+        "cavityPotentialJ": 3.866146108556838e-06,
+        "centroid": [
+          0.5441642046738101,
+          0.20013490997794015
+        ],
+        "edgeRatioMax": 1.2735361320200422,
+        "edgeRatioMin": 0.1434178483142716,
+        "height": 0.40616319235733556,
+        "kineticJ": 0.00019679027446448406,
+        "materialPotentialJ": 0.035061640508706256,
+        "maxSpeed": 0.4850839090608398,
+        "mechanicalEnergyEstimateJ": 0.035522562204382845,
+        "momentum": [
+          0.000452912420227799,
+          -0.0007850455661396179
+        ],
+        "rigidFitRMSmm": 16.58329200920571,
+        "shape": "bunny",
+        "shapePotentialEstimateJ": 0.0002602652751035511,
+        "width": 0.2922536792486511
+      },
+      {
+        "angle": 0.005804424744050466,
+        "angularMomentum": 1.1299320012415136e-05,
+        "areaRatio": 0.9999659820720539,
+        "cavityPotentialJ": 1.620107190448019e-08,
+        "centroid": [
+          0.8372499487826566,
+          0.19010572236495424
+        ],
+        "edgeRatioMax": 1.017678669780852,
+        "edgeRatioMin": 0.9837063781004608,
+        "height": 0.3408308520961483,
+        "kineticJ": 9.380847648158565e-06,
+        "materialPotentialJ": 0.0002281712367867452,
+        "maxSpeed": 0.3051004279881422,
+        "mechanicalEnergyEstimateJ": 0.00024047309689074307,
+        "momentum": [
+          0.00014180964742911337,
+          -5.3578633644900805e-05
+        ],
+        "rigidFitRMSmm": 1.7519495793989603,
+        "shape": "donut",
+        "shapePotentialEstimateJ": 2.9048113839348495e-06,
+        "width": 0.3208003332995506
+      },
+      {
+        "angle": 0,
+        "angularMomentum": 0,
+        "areaRatio": 1,
+        "cavityPotentialJ": 0,
+        "centroid": [
+          1.174802574820575,
+          0.20270614942965157
+        ],
+        "edgeRatioMax": 1,
+        "edgeRatioMin": 1,
+        "height": 0.3241351672768152,
+        "kineticJ": 0,
+        "materialPotentialJ": 0,
+        "maxSpeed": 0,
+        "mechanicalEnergyEstimateJ": 0,
+        "momentum": [
+          0,
+          0
+        ],
+        "rigidFitRMSmm": 0,
+        "shape": "heart",
+        "shapePotentialEstimateJ": 0,
+        "width": 0.3497664568138973
+      },
+      {
+        "angle": 0,
+        "angularMomentum": 0,
+        "areaRatio": 1,
+        "cavityPotentialJ": 0,
+        "centroid": [
+          1.486775113633994,
+          0.22538444815140843
+        ],
+        "edgeRatioMax": 1,
+        "edgeRatioMin": 1,
+        "height": 0.4310429661684578,
+        "kineticJ": 0,
+        "materialPotentialJ": 0,
+        "maxSpeed": 0,
+        "mechanicalEnergyEstimateJ": 0,
+        "momentum": [
+          0,
+          0
+        ],
+        "rigidFitRMSmm": 0,
+        "shape": "bunny",
+        "shapePotentialEstimateJ": 0,
+        "width": 0.2702328960513638
+      }
+    ],
+    "areaRatioMin": 0.99941807179734,
+    "edgeRatioMin": 0.1434178483142716,
+    "edgeRatioMax": 1.2735361320200422,
+    "peakSpeed": 0.8932564600346415
+  },
+  "notes-v1-prefix": {
+    "timing": {
+      "frames": 25,
+      "meanMS": 0.8866066671907902,
+      "p95MS": 1.2829583429265767,
+      "maxMS": 1.3012083363719285
+    },
+    "completed": false,
+    "stages": {
+      "compress": {
+        "frames": 25,
+        "meanMS": 0.8866066671907902,
+        "p95MS": 1.2829583429265767,
+        "maxMS": 1.3012083363719285
+      }
+    },
+    "failures": [
+      {
+        "atomicPositions": true,
+        "atomicTime": true,
+        "ccdEvents": 8,
+        "checkedMoves": 28,
+        "error": "positive gap projection stalled",
+        "frame": 25,
+        "kind": "failure",
+        "seconds": 0.0005872083420399576,
+        "stage": "compress",
+        "time": 0.4166666666666664
+      }
+    ],
+    "minGapMM": 0.01999999999940938,
+    "ccdBlockedCandidates": 441,
+    "checkedMoves": 1141,
+    "final": [
+      {
+        "angle": 0.16391956282752834,
+        "angularMomentum": 2.4693377041129626e-05,
+        "areaRatio": 0.9995425431891284,
+        "centroid": [
+          0.5966774510942144,
+          0.19799912829449298
+        ],
+        "edgeRatioMax": 1.650311234146828,
+        "edgeRatioMin": 0.8737192290039278,
+        "height": 0.3620286294268668,
+        "kineticJ": 1.7179598765867643e-05,
+        "maxSpeed": 0.16326306716250608,
+        "momentum": [
+          -9.528669563979515e-05,
+          0.000216303229424412
+        ],
+        "rigidFitRMSmm": 11.15000553232606,
+        "shape": "notes",
+        "width": 0.3088862130566814
+      }
+    ],
+    "areaRatioMin": 0.9995425431891284,
+    "edgeRatioMin": 0.8737192290039278,
+    "edgeRatioMax": 1.650311234146828,
+    "peakSpeed": 0.23167538368393223
+  },
+  "notes-v2-full": {
+    "timing": {
+      "frames": 45,
+      "meanMS": 0.8746074072809683,
+      "p95MS": 1.1660416494123638,
+      "maxMS": 1.1949999898206443
+    },
+    "completed": false,
+    "stages": {
+      "compress": {
+        "frames": 45,
+        "meanMS": 0.8746074072809683,
+        "p95MS": 1.1660416494123638,
+        "maxMS": 1.1949999898206443
+      }
+    },
+    "failures": [
+      {
+        "atomicPositions": true,
+        "atomicTime": true,
+        "ccdEvents": 1,
+        "checkedMoves": 17,
+        "error": "ground positive gap failed",
+        "frame": 45,
+        "kind": "failure",
+        "seconds": 0.000738791684852913,
+        "stage": "compress",
+        "time": 0.7499999999999986
+      }
+    ],
+    "minGapMM": 0.019755204400941844,
+    "ccdBlockedCandidates": 1,
+    "checkedMoves": 1261,
+    "final": [
+      {
+        "angle": 0.27167400354043575,
+        "angularMomentum": 1.5135154472119656e-05,
+        "areaRatio": 0.9972287978205618,
+        "centroid": [
+          0.5838124694205786,
+          0.20180368060312687
+        ],
+        "edgeRatioMax": 4.565431283890677,
+        "edgeRatioMin": 0.8610378469035022,
+        "height": 0.3807277959994413,
+        "kineticJ": 1.4562177766224281e-05,
+        "maxSpeed": 0.4641179961721264,
+        "momentum": [
+          -6.615469134148825e-05,
+          -8.945843226019888e-05
+        ],
+        "rigidFitRMSmm": 24.310991407303934,
+        "shape": "notes",
+        "width": 0.26009801896761253
+      }
+    ],
+    "areaRatioMin": 0.9972287978205618,
+    "edgeRatioMin": 0.7100866920698237,
+    "edgeRatioMax": 4.565431283890677,
+    "peakSpeed": 0.4641179961721264
+  },
+  "notes-v3-full": {
+    "timing": {
+      "frames": 83,
+      "meanMS": 2.5226345383253577,
+      "p95MS": 4.4614583312068135,
+      "maxMS": 4.90441668080166
+    },
+    "completed": false,
+    "stages": {
+      "compress": {
+        "frames": 83,
+        "meanMS": 2.5226345383253577,
+        "p95MS": 4.4614583312068135,
+        "maxMS": 4.90441668080166
+      }
+    },
+    "failures": [
+      {
+        "atomicPositions": true,
+        "atomicTime": true,
+        "ccdEvents": 6,
+        "checkedMoves": 27,
+        "error": "ground positive gap failed",
+        "frame": 83,
+        "kind": "failure",
+        "seconds": 0.003642666677478701,
+        "stage": "compress",
+        "time": 1.3833333333333298
+      }
+    ],
+    "minGapMM": 0.003994335504009434,
+    "ccdBlockedCandidates": 84,
+    "checkedMoves": 2410,
+    "final": [
+      {
+        "angle": 0.27868362887418996,
+        "angularMomentum": 3.6121159311416146e-06,
+        "areaRatio": 0.9272249302422503,
+        "centroid": [
+          0.5841443729945284,
+          0.2044976184057802
+        ],
+        "edgeRatioMax": 1.8641912594675842,
+        "edgeRatioMin": 0.06269761163913726,
+        "height": 0.4552594442272085,
+        "kineticJ": 1.557561268196747e-05,
+        "maxSpeed": 0.37579712010475497,
+        "momentum": [
+          5.4522053181640475e-06,
+          0.0001292551843702127
+        ],
+        "rigidFitRMSmm": 58.5565284208719,
+        "shape": "notes",
+        "width": 0.16740045019838784
+      }
+    ],
+    "areaRatioMin": 0.9272249302422503,
+    "edgeRatioMin": 0.0016479030487239951,
+    "edgeRatioMax": 5.337053481275724,
+    "peakSpeed": 0.6609054022659053
+  },
+  "notes-v4-full": {
+    "timing": {
+      "frames": 113,
+      "meanMS": 5.19656379005575,
+      "p95MS": 25.001208327012137,
+      "maxMS": 38.39804165181704
+    },
+    "completed": false,
+    "stages": {
+      "compress": {
+        "frames": 113,
+        "meanMS": 5.19656379005575,
+        "p95MS": 25.001208327012137,
+        "maxMS": 38.39804165181704
+      }
+    },
+    "failures": [
+      {
+        "atomicPositions": true,
+        "atomicTime": true,
+        "ccdEvents": 32,
+        "checkedMoves": 40,
+        "error": "CCD event budget point=1 fraction=0.010867682646995957",
+        "frame": 113,
+        "kind": "failure",
+        "seconds": 0.014517416653688997,
+        "stage": "compress",
+        "time": 1.883333333333328
+      }
+    ],
+    "minGapMM": 0.0017933819279563957,
+    "ccdBlockedCandidates": 446,
+    "checkedMoves": 3615,
+    "final": [
+      {
+        "angle": 0.3482557819740523,
+        "angularMomentum": -6.280701448103351e-07,
+        "areaRatio": 0.622313355823587,
+        "centroid": [
+          0.5743840967342828,
+          0.2121030397239431
+        ],
+        "edgeRatioMax": 53.5242394233252,
+        "edgeRatioMin": 0.19671081307254895,
+        "height": 0.5010436044887867,
+        "kineticJ": 8.96960338339702e-05,
+        "maxSpeed": 4.246213135874735,
+        "momentum": [
+          -0.00017252681823734658,
+          -2.6615064737609162e-05
+        ],
+        "rigidFitRMSmm": 83.85913360920416,
+        "shape": "notes",
+        "width": 0.09421815906477782
+      }
+    ],
+    "areaRatioMin": 0.622313355823587,
+    "edgeRatioMin": 0.0013439042785545782,
+    "edgeRatioMax": 63.640961955489324,
+    "peakSpeed": 5.069346573805778
+  },
+  "notes-v5-trace": {
+    "timing": {
+      "frames": 64,
+      "meanMS": 3.3671367200440727,
+      "p95MS": 5.636708345264196,
+      "maxMS": 6.07041668263264
+    },
+    "completed": false,
+    "stages": {
+      "compress": {
+        "frames": 64,
+        "meanMS": 3.3671367200440727,
+        "p95MS": 5.636708345264196,
+        "maxMS": 6.07041668263264
+      }
+    },
+    "failures": [
+      {
+        "atomicPositions": true,
+        "atomicTime": true,
+        "ccdEvents": 17,
+        "checkedMoves": 26,
+        "error": "CCD event budget point=1 fraction=0.44274488292599995",
+        "feature": [
+          1,
+          93,
+          94
+        ],
+        "frame": 64,
+        "kind": "failure",
+        "seconds": 0.005471416661748663,
+        "stage": "compress",
+        "time": 1.0666666666666642
+      }
+    ],
+    "minGapMM": 0.005947931672072383,
+    "ccdBlockedCandidates": 23,
+    "checkedMoves": 1815,
+    "final": [
+      {
+        "angle": 0.26476098877146675,
+        "angularMomentum": -2.185167128349455e-06,
+        "areaRatio": 0.9863815732763335,
+        "centroid": [
+          0.5830090553889254,
+          0.19914323935017683
+        ],
+        "edgeRatioMax": 1.2822921934844707,
+        "edgeRatioMin": 0.02970524364567581,
+        "height": 0.4129131021331161,
+        "kineticJ": 7.1330289901126025e-06,
+        "maxSpeed": 0.8828450852983599,
+        "momentum": [
+          -1.1139274616250702e-05,
+          9.842695045020883e-06
+        ],
+        "rigidFitRMSmm": 40.26439229588534,
+        "shape": "notes",
+        "width": 0.21374923458299672
+      }
+    ],
+    "areaRatioMin": 0.9863815732763335,
+    "edgeRatioMin": 0.02970524364567581,
+    "edgeRatioMax": 5.413111575602632,
+    "peakSpeed": 0.8828450852983599
+  },
+  "notes-v6-trace": {
+    "timing": {
+      "frames": 45,
+      "meanMS": 2.5069574068766087,
+      "p95MS": 2.9662083252333105,
+      "maxMS": 3.054916684050113
+    },
+    "completed": false,
+    "stages": {
+      "compress": {
+        "frames": 45,
+        "meanMS": 2.5069574068766087,
+        "p95MS": 2.9662083252333105,
+        "maxMS": 3.054916684050113
+      }
+    },
+    "failures": [
+      {
+        "atomicPositions": true,
+        "atomicTime": true,
+        "ccdEvents": 4,
+        "checkedMoves": 6,
+        "error": "geometric path budget exhausted",
+        "feature": [
+          2,
+          95,
+          0
+        ],
+        "frame": 45,
+        "kind": "failure",
+        "seconds": 0.0007132499886211008,
+        "stage": "compress",
+        "time": 0.7499999999999986
+      }
+    ],
+    "minGapMM": 0.019999999999879416,
+    "ccdBlockedCandidates": 0,
+    "checkedMoves": 1260,
+    "final": [
+      {
+        "angle": 0.2711848330474847,
+        "angularMomentum": 1.5177846706319433e-05,
+        "areaRatio": 0.9972011163384805,
+        "centroid": [
+          0.5838249226866683,
+          0.20194162159923446
+        ],
+        "edgeRatioMax": 4.455637924677318,
+        "edgeRatioMin": 0.8529799431116107,
+        "height": 0.38072014380803,
+        "kineticJ": 1.541341293777508e-05,
+        "maxSpeed": 0.5649446994463395,
+        "momentum": [
+          -6.454395698557924e-05,
+          -8.352250433074141e-05
+        ],
+        "rigidFitRMSmm": 24.229761428927713,
+        "shape": "notes",
+        "width": 0.2600980189676122
+      }
+    ],
+    "areaRatioMin": 0.9972011163384805,
+    "edgeRatioMin": 0.7075899078050791,
+    "edgeRatioMax": 4.455637924677318,
+    "peakSpeed": 0.5649446994463395
+  },
+  "notes-v7-trace": {
+    "timing": {
+      "frames": 33,
+      "meanMS": 4.483349749176396,
+      "p95MS": 5.06570833385922,
+      "maxMS": 5.590999993728474
+    },
+    "completed": false,
+    "stages": {
+      "compress": {
+        "frames": 33,
+        "meanMS": 4.483349749176396,
+        "p95MS": 5.06570833385922,
+        "maxMS": 5.590999993728474
+      }
+    },
+    "failures": [
+      {
+        "atomicPositions": true,
+        "atomicTime": true,
+        "ccdEvents": 4,
+        "checkedMoves": 8,
+        "error": "geometric path budget exhausted",
+        "feature": [
+          94,
+          95,
+          0
+        ],
+        "frame": 33,
+        "kind": "failure",
+        "seconds": 0.0013387500075623393,
+        "stage": "compress",
+        "time": 0.5499999999999993
+      }
+    ],
+    "minGapMM": 0.01999999999996449,
+    "ccdBlockedCandidates": 0,
+    "checkedMoves": 924,
+    "final": [
+      {
+        "angle": 0.3393256988429757,
+        "angularMomentum": 2.8896123948400703e-05,
+        "areaRatio": 0.9974021000723085,
+        "centroid": [
+          0.5855184090717938,
+          0.21058230420020194
+        ],
+        "edgeRatioMax": 5.9111399481891524,
+        "edgeRatioMin": 0.11628394573867616,
+        "height": 0.38875787011522,
+        "kineticJ": 1.734124622606122e-05,
+        "maxSpeed": 0.17540478690283212,
+        "momentum": [
+          -0.00014385884663662833,
+          0.00015789335561014014
+        ],
+        "rigidFitRMSmm": 14.209584408423355,
+        "shape": "notes",
+        "width": 0.2893709354210536
+      }
+    ],
+    "areaRatioMin": 0.9974021000723085,
+    "edgeRatioMin": 0.11628394573867616,
+    "edgeRatioMax": 5.9111399481891524,
+    "peakSpeed": 0.29438113510917024
+  },
+  "notes-v8-centered-trace": {
+    "timing": {
+      "frames": 32,
+      "meanMS": 7.334986976275104,
+      "p95MS": 8.43920832267031,
+      "maxMS": 8.49420833401382
+    },
+    "completed": false,
+    "stages": {
+      "compress": {
+        "frames": 32,
+        "meanMS": 7.334986976275104,
+        "p95MS": 8.43920832267031,
+        "maxMS": 8.49420833401382
+      }
+    },
+    "failures": [
+      {
+        "atomicPositions": true,
+        "atomicTime": true,
+        "atomicVelocities": true,
+        "ccdEvents": 4,
+        "checkedMoves": 22,
+        "error": "geometric path budget exhausted",
+        "feature": [
+          94,
+          95,
+          0
+        ],
+        "frame": 32,
+        "kind": "failure",
+        "seconds": 0.0069615833344869316,
+        "stage": "compress",
+        "time": 0.5333333333333327
+      }
+    ],
+    "minGapMM": 0.01999999999996449,
+    "ccdBlockedCandidates": 0,
+    "checkedMoves": 896,
+    "final": [
+      {
+        "angle": 0.3194898357938199,
+        "angularMomentum": 2.5323174766840632e-05,
+        "areaRatio": 0.9975611922788935,
+        "cavityPotentialJ": 8.326896340740386e-05,
+        "centroid": [
+          0.5870204900849644,
+          0.7892560719022544
+        ],
+        "edgeRatioMax": 5.785328616419623,
+        "edgeRatioMin": 0.10539096683471974,
+        "height": 0.3855635868808853,
+        "kineticJ": 1.4068809004217128e-05,
+        "materialPotentialJ": 0.801332312145147,
+        "maxSpeed": 0.1542210121955557,
+        "mechanicalEnergyEstimateJ": 0.8016142872047255,
+        "momentum": [
+          -0.00013506387385027308,
+          0.00013179327374992234
+        ],
+        "rigidFitRMSmm": 13.967617692563957,
+        "shape": "notes",
+        "shapePotentialEstimateJ": 0.0001846372871669242,
+        "width": 0.29181034512550713
+      }
+    ],
+    "areaRatioMin": 0.9975611922788935,
+    "edgeRatioMin": 0.10539096683471974,
+    "edgeRatioMax": 5.785328616419623,
+    "peakSpeed": 0.2830144915080647
+  },
+  "notes-v8-floor-trace": {
+    "timing": {
+      "frames": 37,
+      "meanMS": 4.9053040542325155,
+      "p95MS": 5.7594999962020665,
+      "maxMS": 5.795041681267321
+    },
+    "completed": false,
+    "stages": {
+      "compress": {
+        "frames": 37,
+        "meanMS": 4.9053040542325155,
+        "p95MS": 5.7594999962020665,
+        "maxMS": 5.795041681267321
+      }
+    },
+    "failures": [
+      {
+        "atomicPositions": true,
+        "atomicTime": true,
+        "atomicVelocities": true,
+        "ccdEvents": 4,
+        "checkedMoves": 5,
+        "error": "geometric path budget exhausted",
+        "feature": [
+          94,
+          92,
+          93
+        ],
+        "frame": 37,
+        "kind": "failure",
+        "seconds": 0.0010740833240561187,
+        "stage": "compress",
+        "time": 0.6166666666666657
+      }
+    ],
+    "minGapMM": 0.01999999999996449,
+    "ccdBlockedCandidates": 4,
+    "checkedMoves": 1040,
+    "final": [
+      {
+        "angle": 0.3720878559239663,
+        "angularMomentum": 2.6939470930490548e-05,
+        "areaRatio": 0.9962860176565,
+        "cavityPotentialJ": 0.0001931113078696101,
+        "centroid": [
+          0.5824239519959564,
+          0.21386973048015256
+        ],
+        "edgeRatioMax": 7.236974606551157,
+        "edgeRatioMin": 0.0069737938139246254,
+        "height": 0.39485014027685944,
+        "kineticJ": 1.272568791555544e-05,
+        "materialPotentialJ": 1.334008660163271,
+        "maxSpeed": 0.6008068017855676,
+        "mechanicalEnergyEstimateJ": 1.3344632489837838,
+        "momentum": [
+          -0.0001229434607662126,
+          0.0001026505420728808
+        ],
+        "rigidFitRMSmm": 16.212342566303246,
+        "shape": "notes",
+        "shapePotentialEstimateJ": 0.00024875182472745583,
+        "width": 0.27961329660323986
+      }
+    ],
+    "areaRatioMin": 0.9962860176565,
+    "edgeRatioMin": 0.0069737938139246254,
+    "edgeRatioMax": 7.236974606551157,
+    "peakSpeed": 0.6008068017855676
+  },
+  "notes-v9-centered-trace": {
+    "timing": {
+      "frames": 65,
+      "meanMS": 4.616706410440831,
+      "p95MS": 5.810666654724628,
+      "maxMS": 6.05154168442823
+    },
+    "completed": false,
+    "stages": {
+      "compress": {
+        "frames": 65,
+        "meanMS": 4.616706410440831,
+        "p95MS": 5.810666654724628,
+        "maxMS": 6.05154168442823
+      }
+    },
+    "failures": [
+      {
+        "atomicPositions": true,
+        "atomicTime": true,
+        "atomicVelocities": true,
+        "ccdEvents": 6,
+        "checkedMoves": 31,
+        "error": "geometric path budget exhausted",
+        "feature": [
+          1,
+          3,
+          4
+        ],
+        "frame": 65,
+        "kind": "failure",
+        "seconds": 0.006744791666278616,
+        "stage": "compress",
+        "time": 1.0833333333333308
+      }
+    ],
+    "minGapMM": 0.019999999999848146,
+    "ccdBlockedCandidates": 0,
+    "checkedMoves": 1820,
+    "final": [
+      {
+        "angle": 0.5029153498368433,
+        "angularMomentum": -4.984823008061881e-06,
+        "areaRatio": 0.9942633561081917,
+        "cavityPotentialJ": 0.00046072716397990086,
+        "centroid": [
+          0.5794242711105143,
+          0.6882590643175277
+        ],
+        "edgeRatioMax": 8.425658440219445,
+        "edgeRatioMin": 0.6208157266792927,
+        "height": 0.4647376940657307,
+        "kineticJ": 0.00011177154982657146,
+        "materialPotentialJ": 2.4475258040502648,
+        "maxSpeed": 0.3941277085150114,
+        "mechanicalEnergyEstimateJ": 2.4494759988329733,
+        "momentum": [
+          -4.786097373879706e-05,
+          -0.0007371045580226783
+        ],
+        "rigidFitRMSmm": 38.15393572888521,
+        "shape": "notes",
+        "shapePotentialEstimateJ": 0.001377696068901934,
+        "width": 0.21130982487854333
+      }
+    ],
+    "areaRatioMin": 0.9942633561081917,
+    "edgeRatioMin": 0.6208157266792927,
+    "edgeRatioMax": 8.425658440219445,
+    "peakSpeed": 0.45353411629722684
+  },
+  "notes-v9-floor-trace": {
+    "timing": {
+      "frames": 51,
+      "meanMS": 4.386257351713949,
+      "p95MS": 6.590583332581446,
+      "maxMS": 7.2616249963175505
+    },
+    "completed": false,
+    "stages": {
+      "compress": {
+        "frames": 51,
+        "meanMS": 4.386257351713949,
+        "p95MS": 6.590583332581446,
+        "maxMS": 7.2616249963175505
+      }
+    },
+    "failures": [
+      {
+        "atomicPositions": true,
+        "atomicTime": true,
+        "atomicVelocities": true,
+        "ccdEvents": 6,
+        "checkedMoves": 28,
+        "error": "geometric path budget exhausted",
+        "feature": [
+          3,
+          1,
+          2
+        ],
+        "frame": 51,
+        "kind": "failure",
+        "seconds": 0.005639250011881813,
+        "stage": "compress",
+        "time": 0.8499999999999982
+      }
+    ],
+    "minGapMM": 0.019999999999906093,
+    "ccdBlockedCandidates": 40,
+    "checkedMoves": 1468,
+    "final": [
+      {
+        "angle": 0.2768156039529151,
+        "angularMomentum": -8.204824575632389e-06,
+        "areaRatio": 0.9956257277362981,
+        "cavityPotentialJ": 0.0002678796097178861,
+        "centroid": [
+          0.5831710558783813,
+          0.20075085058268202
+        ],
+        "edgeRatioMax": 4.641294567455217,
+        "edgeRatioMin": 0.6526472140336781,
+        "height": 0.38641148553540483,
+        "kineticJ": 7.25045049159141e-06,
+        "materialPotentialJ": 0.6419201844140556,
+        "maxSpeed": 0.1640067791793768,
+        "mechanicalEnergyEstimateJ": 0.6429399238679672,
+        "momentum": [
+          -1.5135420785772713e-05,
+          -2.5663978480259302e-05
+        ],
+        "rigidFitRMSmm": 28.04961402777331,
+        "shape": "notes",
+        "shapePotentialEstimateJ": 0.0007446093937021189,
+        "width": 0.2454615607408916
+      }
+    ],
+    "areaRatioMin": 0.9956257277362981,
+    "edgeRatioMin": 0.6526472140336781,
+    "edgeRatioMax": 5.349315520932226,
+    "peakSpeed": 0.7091755297265833
+  }
+}

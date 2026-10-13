@@ -1,0 +1,11 @@
+{
+  "status": "explicit user visual approval; physical acceptance pending",
+  "approved_asset": "../c-transition-r2/C1-flow.nc7geometry.json",
+  "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
+  "bytes": 3929720,
+  "evidence_type": "direct user delegation with transcript_evidence",
+  "user_evidence": "用户：批准C1 flow",
+  "source_thread_id": "01a0ff77-ace1-756a-a633-5d5b4c0740d9",
+  "recorded_UTC": "2026-10-13T03:24:30.312714+00:00",
+  "production_activation_approved": false
+}

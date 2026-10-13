@@ -2,6 +2,11 @@
 
 ## 当前已落地批次
 
+- cloud修复实验提交`d3308cb52412bde859306a2859635699ca3c4d42`；source identity为`f72f25bf3fc9ed57b09187c399312e79b45346acf6ff2b1f0f19929234d09f2c`，455非生成pins、3生成叶、九profile配对一致。五个实际off/raw/mixed/192语法组合解析通过，不等于全module typecheck或physical运行。三份dirty项目文档保持原样。
+- C1仅提交到`data/source-candidates/notes-c1-20261013/`的inactive asset/index与精确绑定patch，完整候选身份7150a5f2…及Drive恢复引用保留。静态批准有效，dynamic未接受，Root `Resources/NC7/assets/notes.nc7geometry.json`仍80b96e…，不继承旧物理验收、不启用C1。
+- 四棵旧worktree的refs全部保留。9e的唯一窗口确认缺口已窄补回实际工程；三个旧legacy分支的完整source-only delta/commit列表存入`data/source-candidates/legacy-backport-20261002/`供后续逐语义核对，不整叶覆盖当前cloud restore体系。b633明确拒绝的prototype源码/recipe/有限摘要保存到`data/source-candidates/boundary-local-projection-20261002/frozen/`，不接Package或产品target；binary/raw日志/cache不入Git。注册worktree与近期dirty native-baseline没有移动/删除，移除仍需另行用户审批。
+- 正常编译源提交均直接推进原分支。实际逐提交receipt与source pin验证在`exports/quota-window-20261013/cloud-local-divergence/git-sync/COMMIT-RECEIPT.json`，不再以压缩包代替root Git结果。完成时Git工作区仅原三个dirty文档；不把这轮集成当作完整App、candidate Notes、C1、七形态或GPU发行验收。
+
 - 窗口恢复提交`97a8a332a88bd997896bb223b0cd6bad8f9f0460`：真实sampler源码Swift5 Release叶编译及15项synthetic断言通过，WindowTracker实际源码语法解析通过，无真实AX/UI调用；完整App typecheck和交互验收没有执行。
 - cloud Core/App实验批次：同步已审查的`WORLD_SMALL_QP_192_FALLBACK_EXPERIMENT`两Core叶和Donut certified/raw与mixed fallback App叶，三份原XCTest源进入工程。均显式默认关闭，streamed75M/600k/300k/10k/4 attempts及world+UV证书不放松；未新增Treble全正乘子直接接受分支。两个gas profile及Core/App capability guard明确禁止混入这些实验flag，七份历史profile原样。
 - 实验来源：[World120/192 packet](<redacted-private-drive-link>)，47884B/SHA256`5516fed215f539514d36803bcc810d3a52343bb00232adccca58719965501e4f`；[Donut128 r2 packet](<redacted-private-drive-link>)，4481260B/SHA256`2fa10512ee006f31b79edcdce198151b48dd2712d749126d666ff9e55724ef96`。本轮fresh readback匹配，精确前像匹配当前Root；当前Root实验组合并未重跑physical/native/GPU，也没有沿用cloud子集source identity冒称root整体身份。

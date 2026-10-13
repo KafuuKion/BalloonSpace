@@ -1,0 +1,82 @@
+{
+  "chain-v2": {
+    "peak": {
+      "frame": 10,
+      "maxTurnDifferenceDeg": 108.25343478940378,
+      "vertex": 1,
+      "referenceTurnDeg": 25.10252021181637,
+      "turnDeg": -83.15091457758741
+    },
+    "last": {
+      "frame": 31,
+      "maxTurnDifferenceDeg": 12.512564026726347,
+      "vertex": 124,
+      "referenceTurnDeg": 4.184319782071952,
+      "turnDeg": -8.328244244654393
+    }
+  },
+  "notes-v4-full": {
+    "peak": {
+      "frame": 109,
+      "maxTurnDifferenceDeg": 179.83961696568917,
+      "vertex": 3,
+      "referenceTurnDeg": -3.664920786681806,
+      "turnDeg": 176.49546224762906
+    },
+    "last": {
+      "frame": 112,
+      "maxTurnDifferenceDeg": 153.03468338606243,
+      "vertex": 26,
+      "referenceTurnDeg": -26.85311324687048,
+      "turnDeg": -179.88779663293292
+    }
+  },
+  "chain-v9-trace": {
+    "peak": {
+      "frame": 4,
+      "maxTurnDifferenceDeg": 85.94567424771489,
+      "vertex": 1,
+      "referenceTurnDeg": 25.10252021181637,
+      "turnDeg": 111.04819445953127
+    },
+    "last": {
+      "frame": 4,
+      "maxTurnDifferenceDeg": 85.94567424771489,
+      "vertex": 1,
+      "referenceTurnDeg": 25.10252021181637,
+      "turnDeg": 111.04819445953127
+    }
+  },
+  "notes-v9-centered-trace": {
+    "peak": {
+      "frame": 64,
+      "maxTurnDifferenceDeg": 85.22733990692693,
+      "vertex": 1,
+      "referenceTurnDeg": 73.81398380747275,
+      "turnDeg": 159.04132371439968
+    },
+    "last": {
+      "frame": 64,
+      "maxTurnDifferenceDeg": 85.22733990692693,
+      "vertex": 1,
+      "referenceTurnDeg": 73.81398380747275,
+      "turnDeg": 159.04132371439968
+    }
+  },
+  "notes-v9-floor-trace": {
+    "peak": {
+      "frame": 47,
+      "maxTurnDifferenceDeg": 106.08073704765437,
+      "vertex": 1,
+      "referenceTurnDeg": 73.81398380747275,
+      "turnDeg": 179.89472085512713
+    },
+    "last": {
+      "frame": 50,
+      "maxTurnDifferenceDeg": 106.06990225249841,
+      "vertex": 1,
+      "referenceTurnDeg": 73.81398380747275,
+      "turnDeg": 179.8838860599712
+    }
+  }
+}

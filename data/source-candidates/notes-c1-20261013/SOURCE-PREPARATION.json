@@ -1,0 +1,50 @@
+{
+  "GPUInvoked": false,
+  "acceptedIndex": {
+    "bytes": 5174,
+    "sha256": "087316d54b9a5de0efe0df0d290abbfc64ab5dc40bd37c0730bf646dd4d0888f"
+  },
+  "allProjectFiles": 435,
+  "candidatePhysicsContract": "unassigned; all earlier lifecycle certificates and 0.2 hash admission remain bound to original approved resource",
+  "changedFiles": [
+    "Resources/NC7/accepted-index.json",
+    "Resources/NC7/assets/notes.nc7geometry.json",
+    "Sources/BalloonCore/AcceptedGeometryDisplay.swift",
+    "Sources/BalloonCore/ApprovedHoleGeometryPreparation.swift",
+    "Sources/BalloonCore/NC7LegacyGeometryAdapter.swift",
+    "Sources/BalloonCore/OrdinaryMaterialArchive.swift",
+    "Sources/BalloonCore/SelectedHoleRenderBuildIdentity.swift",
+    "Sources/BalloonCore/SoftBalloon.swift",
+    "Sources/BalloonSpace/NC7Ordinary1xDailyEntry.swift",
+    "Sources/BalloonSpace/NC7StableBuildIdentity.swift",
+    "Tests/BalloonCoreTests/OrdinaryLocalMaterialBirthTests.swift",
+    "packaging/NC7Ordinary1xStable-source-pins.json"
+  ],
+  "controlReconstruction": "Copy candidate/project to separate executor-owned control directory, then overlay control-overlay/project; verify PROJECT-FILES and source identity before compiling.",
+  "controlResourceSHA256": "80b96e5769140498ad4ce3c563b0dec02d40dce90dcfc8f8c991f086fb97d497",
+  "controlSourceIdentity": "8b4d644434593492135ad0a14ec4a4fd2c79e7d39b9754a0758ff8b16445c953",
+  "coreSourceFiles": 89,
+  "declaredToolchainIsHistoricalNotCurrentVerification": true,
+  "dynamicRegressionExecuted": false,
+  "fixedNotesMembraneGain": 0.2,
+  "globalMembraneRelaxUnchanged": 0.3,
+  "mechanicalAcceptance": false,
+  "nativeBuilt": false,
+  "newGateScope": "Named C1 candidate only; exact Notes bytes/revision/contract and index. Other shapes, policy coefficients, routing and physics algorithms preserved.",
+  "newNegativeTurnDisclosure": "C1 retains intentional neck inflection; six redistributed MAX negative turns documented in independent audit; visual approval does not confer physical acceptance.",
+  "productionActivated": false,
+  "profileDeclarationsPreserved": true,
+  "profiles": {
+    "bytes": 22395,
+    "sha256": "ec42e423718cbd390f9c953c9cb537e52fbb68613a76489eaef2bcb01285142f"
+  },
+  "resource": {
+    "bytes": 3929720,
+    "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d"
+  },
+  "resourceSHA256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
+  "schema": "notes-c1-isolated-source-successor/1",
+  "sourceIdentity": "7150a5f2afa2ea08aca39c1649f45d5fa0336b28a5d2d96f20fc3c359c9310ad",
+  "sourceIdentityAlgorithm": "SHA256 sorted compact ASCII JSON of 432 non-generated pins; same three generated outputs excluded",
+  "status": "PREPARED_FOR_SERIAL_EXECUTOR_NOT_NATIVE_BUILT"
+}

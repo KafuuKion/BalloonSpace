@@ -1,0 +1,9 @@
+# Notes C1：静态批准、动态未接受的独立候选
+
+本目录是Git中的候选asset/source-binding增量，不是正式Resources目录，不进入Package资源或普通运行catalog。批准C1的3929720B原始JSON保持逐字节不变；Root生产Notes仍为80b96e…，未被覆盖。
+
+完整父源是Notes生产后继8b4d644434593492135ad0a14ec4a4fd2c79e7d39b9754a0758ff8b16445c953。候选完整源身份7150a5f2afa2ea08aca39c1649f45d5fa0336b28a5d2d96f20fc3c359c9310ad，432非生成pins。BINDINGS.patch是精确准入/recipe/四份Notes0.2资格guard的delta；本目录的asset/index覆盖只供独立后继组成，不可直接应用于现在包含World91/gas/sampler的root后继而沿用7150身份。
+
+原任务32绑定检查、8篡改拒绝、16审计器测试及495文件回读通过。用户静态批准仅覆盖视觉几何，不继承旧asset的物理/GPU/动态生命周期证书。geometry/reference/gas targets应由本asset依法生成；历史unapproved/physics_contract文字保持原字节，外部VISUAL-APPROVAL.json记录新批准范围。完整连续动态C1验证仍待cloud/native结果，生产激活=false。
+
+完整435叶源码、fixtures、auditors和control reconstruction可从Drive恢复：[1QfqWur8fSLc4Sm9IQh6tf82q909a7ssG](<redacted-private-drive-link>)。本机原包仍在exports/quota-window-20261013/notes-shape-polish/c1-integration-r1。只读source/index/asset pins记录于本目录，不纳入视频、二进制、cache或raw轨迹。
