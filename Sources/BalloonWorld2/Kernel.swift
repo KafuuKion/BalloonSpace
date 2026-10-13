@@ -2148,6 +2148,44 @@ enum SparseBackend: String, Sendable {
     }()
 }
 
+/// The actual input passed to symbolic SparseFactor, kept separately from returned opaque metadata.
+/// Compare semantic fields instead of bitfield storage/padding bytes.
+struct SparseMatrixInputSignature: Equatable {
+    var rowCount: Int32
+    var columnCount: Int32
+    var blockSize: UInt8
+    var transpose: Bool
+    var kind: SparseKind_t
+    var triangle: SparseTriangle_t
+    var reserved: UInt32
+    var allocatedBySparse: Bool
+    var factorizationType: SparseFactorization_t
+
+    init(structure: SparseMatrixStructure, factorizationType: SparseFactorization_t) {
+        rowCount = structure.rowCount
+        columnCount = structure.columnCount
+        blockSize = structure.blockSize
+        transpose = structure.attributes.transpose
+        kind = structure.attributes.kind
+        triangle = structure.attributes.triangle
+        reserved = UInt32(structure.attributes._reserved)
+        allocatedBySparse = structure.attributes._allocatedBySparse
+        self.factorizationType = factorizationType
+    }
+
+    func isExpectedLowerSymmetric(dimension: Int32) -> Bool {
+        rowCount == dimension && columnCount == dimension && blockSize == 1 && !transpose
+            && kind == SparseSymmetric && triangle == SparseLowerTriangle && reserved == 0
+            && !allocatedBySparse && factorizationType == SparseFactorizationCholesky
+    }
+
+    func matches(dimension: Int, attributes: SparseAttributes_t, blockSize: UInt8) -> Bool {
+        Int(rowCount) == dimension && Int(columnCount) == dimension && self.blockSize == blockSize
+            && transpose == attributes.transpose && kind == attributes.kind && triangle == attributes.triangle
+            && reserved == UInt32(attributes._reserved) && allocatedBySparse == attributes._allocatedBySparse
+    }
+}
+
 struct GlobalSparsePattern {
     var columnStarts: [Int]
     var rowIndices: [Int32]
@@ -2156,6 +2194,173 @@ struct GlobalSparsePattern {
     let rowPairSlots: [[Int]]
     let symbolicFactorization: SparseOpaqueSymbolicFactorization?
     var portableFactorization: PortableSparseCholesky?
+    var sparseInputSignature: SparseMatrixInputSignature? = nil
+}
+
+enum SparseNumericSolveSource: String, Sendable { case direct, worldMain, worldFriction }
+
+struct SparseNumericSessionEvent: Sendable {
+    enum Operation: String, Sendable { case coldFactor, portableFactor, factor, refactor, structureMismatch, close }
+    var backend: SparseBackend = .accelerate
+    let source: SparseNumericSolveSource
+    let operation: Operation
+    let reuseEnabled: Bool
+    let retry: Bool
+    let status: Int
+    let numericInitialized: Bool
+    let dimension: Int
+    let columnCount: Int
+}
+
+/// One island owns this session. Inputs and one explicit symbolic reference outlive every numeric factor.
+/// No numeric retain, transpose, subfactor, persistent World cache or blocking session lock is permitted.
+final class SparseNumericFactorSession {
+    private let dimension: Int
+    private let inputSignature: SparseMatrixInputSignature
+    private let startsSignature: [Int]
+    private let rowsSignature: [Int32]
+    private let columnStarts: UnsafeMutablePointer<Int>
+    private let rowIndices: UnsafeMutablePointer<Int32>
+    private let valuesStorage: UnsafeMutablePointer<Double>
+    private let symbolic: SparseOpaqueSymbolicFactorization
+    private let exclusive = NSLock()
+    private let reuseNumeric: Bool
+    private var factor = SparseOpaqueFactorization_Double()
+    private var ownsFactor = false
+    private(set) var isClosed = false
+    private(set) var factorCalls = 0
+    private(set) var refactorCalls = 0
+    private(set) var numericCleanups = 0
+
+    init?(pattern: GlobalSparsePattern, dimension: Int, reuseNumeric: Bool = true) {
+        guard dimension > 0, let dimension32 = Int32(exactly: dimension), pattern.columnStarts.count == dimension + 1,
+              pattern.columnStarts.first == 0, pattern.columnStarts.last == pattern.rowIndices.count,
+              !pattern.rowIndices.isEmpty, let inputSignature = pattern.sparseInputSignature,
+              inputSignature.isExpectedLowerSymmetric(dimension: dimension32),
+              let symbolic = pattern.symbolicFactorization,
+              symbolic.status == SparseStatusOK, symbolic.factorization != nil,
+              symbolic.rowCount == dimension32, symbolic.columnCount == dimension32, symbolic.type == SparseFactorizationCholesky,
+              symbolic.blockSize == inputSignature.blockSize,
+              symbolic.attributes.transpose == inputSignature.transpose else { return nil }
+        for column in 0..<dimension {
+            guard pattern.columnStarts[column] >= 0,
+                  pattern.columnStarts[column] <= pattern.columnStarts[column + 1],
+                  pattern.columnStarts[column + 1] <= pattern.rowIndices.count else { return nil }
+            var previous: Int32 = -1
+            for index in pattern.columnStarts[column]..<pattern.columnStarts[column + 1] {
+                let row = pattern.rowIndices[index]
+                guard row >= Int32(column), row < Int32(dimension), row > previous else { return nil }
+                previous = row
+            }
+        }
+        self.dimension = dimension
+        self.inputSignature = inputSignature
+        self.startsSignature = pattern.columnStarts
+        self.rowsSignature = pattern.rowIndices
+        self.reuseNumeric = reuseNumeric
+        let ownedColumns = UnsafeMutablePointer<Int>.allocate(capacity: pattern.columnStarts.count)
+        let ownedRows = UnsafeMutablePointer<Int32>.allocate(capacity: pattern.rowIndices.count)
+        let ownedValues = UnsafeMutablePointer<Double>.allocate(capacity: pattern.rowIndices.count)
+        self.columnStarts = ownedColumns
+        self.rowIndices = ownedRows
+        self.valuesStorage = ownedValues
+        pattern.columnStarts.withUnsafeBufferPointer { ownedColumns.initialize(from: $0.baseAddress!, count: $0.count) }
+        pattern.rowIndices.withUnsafeBufferPointer { ownedRows.initialize(from: $0.baseAddress!, count: $0.count) }
+        ownedValues.initialize(repeating: 0, count: pattern.rowIndices.count)
+        self.symbolic = SparseRetain(symbolic)
+    }
+
+    func solve(pattern: GlobalSparsePattern, dimension: Int, attributes: SparseAttributes_t, blockSize: UInt8,
+               values: [Double], rightHandSides: inout [Double], solvedValues: inout [Double], columnCount: Int,
+               source: SparseNumericSolveSource, retry: Bool,
+               observer: ((SparseNumericSessionEvent) -> Void)? = nil) -> Bool {
+        precondition(exclusive.try(), "numeric session must not be used concurrently or reentrantly")
+        precondition(!isClosed, "numeric session is closed")
+        var event: SparseNumericSessionEvent?
+        defer { exclusive.unlock(); if let event { observer?(event) } }
+        let product = dimension.multipliedReportingOverflow(by: columnCount)
+        guard dimension == self.dimension, pattern.sparseInputSignature == inputSignature,
+              inputSignature.matches(dimension: dimension, attributes: attributes, blockSize: blockSize),
+              pattern.columnStarts == startsSignature, pattern.rowIndices == rowsSignature,
+              let suppliedSymbolic = pattern.symbolicFactorization,
+              suppliedSymbolic.status == SparseStatusOK, suppliedSymbolic.factorization == symbolic.factorization,
+              suppliedSymbolic.rowCount == symbolic.rowCount, suppliedSymbolic.columnCount == symbolic.columnCount,
+              suppliedSymbolic.blockSize == symbolic.blockSize,
+              suppliedSymbolic.attributes.transpose == symbolic.attributes.transpose,
+              suppliedSymbolic.attributes.kind == symbolic.attributes.kind,
+              suppliedSymbolic.attributes.triangle == symbolic.attributes.triangle, suppliedSymbolic.type == symbolic.type,
+              values.count == rowsSignature.count, columnCount > 0, !product.overflow,
+              rightHandSides.count == product.partialValue, solvedValues.count == product.partialValue,
+              Int32(exactly: columnCount) != nil else {
+            event = .init(source: source, operation: .structureMismatch, reuseEnabled: reuseNumeric, retry: retry,
+                          status: -1, numericInitialized: false, dimension: dimension, columnCount: columnCount)
+            return false
+        }
+        // Assignment copies Double representations without changing the material/fold arithmetic order.
+        for index in values.indices { valuesStorage[index] = values[index] }
+        let structure = SparseMatrixStructure(rowCount: Int32(dimension), columnCount: Int32(dimension),
+            columnStarts: columnStarts, rowIndices: rowIndices, attributes: attributes, blockSize: blockSize)
+        let matrix = SparseMatrix_Double(structure: structure, data: valuesStorage)
+        let operation: SparseNumericSessionEvent.Operation
+        if reuseNumeric && ownsFactor && factor.numericFactorization != nil
+            && factor.symbolicFactorization.status == SparseStatusOK && factor.symbolicFactorization.factorization != nil {
+            SparseRefactor(matrix, &factor)
+            refactorCalls += 1
+            operation = .refactor
+        } else {
+            cleanupNumeric()
+            factor = SparseFactor(symbolic, matrix)
+            ownsFactor = true
+            factorCalls += 1
+            operation = .factor
+        }
+        let initialized = factor.numericFactorization != nil
+        let succeeded = factor.status == SparseStatusOK && initialized
+            && factor.symbolicFactorization.status == SparseStatusOK && factor.symbolicFactorization.factorization != nil
+        event = .init(source: source, operation: operation, reuseEnabled: reuseNumeric, retry: retry,
+                      status: Int(factor.status.rawValue), numericInitialized: initialized,
+                      dimension: dimension, columnCount: columnCount)
+        if succeeded {
+            rightHandSides.withUnsafeMutableBufferPointer { rhsBuffer in
+                solvedValues.withUnsafeMutableBufferPointer { solutionBuffer in
+                    let denseAttributes = SparseAttributes_t(transpose: false, triangle: SparseLowerTriangle,
+                        kind: SparseOrdinary, _reserved: 0, _allocatedBySparse: false)
+                    let rhsMatrix = DenseMatrix_Double(rowCount: Int32(dimension), columnCount: Int32(columnCount),
+                        columnStride: Int32(dimension), attributes: denseAttributes, data: rhsBuffer.baseAddress!)
+                    let solutionMatrix = DenseMatrix_Double(rowCount: Int32(dimension), columnCount: Int32(columnCount),
+                        columnStride: Int32(dimension), attributes: denseAttributes, data: solutionBuffer.baseAddress!)
+                    SparseSolve(factor, rhsMatrix, solutionMatrix)
+                }
+            }
+        }
+        if !reuseNumeric || !initialized || factor.symbolicFactorization.status != SparseStatusOK
+            || factor.symbolicFactorization.factorization == nil { cleanupNumeric() }
+        return succeeded
+    }
+
+    private func cleanupNumeric() {
+        guard ownsFactor else { return }
+        ownsFactor = false
+        SparseCleanup(factor)
+        factor = SparseOpaqueFactorization_Double()
+        numericCleanups += 1
+    }
+
+    func close(observer: ((SparseNumericSessionEvent) -> Void)? = nil) {
+        precondition(exclusive.try(), "numeric session close must not race or reenter a solve")
+        if isClosed { exclusive.unlock(); return }
+        isClosed = true
+        cleanupNumeric()
+        valuesStorage.deinitialize(count: rowsSignature.count); valuesStorage.deallocate()
+        rowIndices.deinitialize(count: rowsSignature.count); rowIndices.deallocate()
+        columnStarts.deinitialize(count: startsSignature.count); columnStarts.deallocate()
+        SparseCleanup(symbolic)
+        exclusive.unlock()
+        observer?(.init(source: .direct, operation: .close, reuseEnabled: reuseNumeric, retry: false,
+                        status: 0, numericInitialized: false, dimension: dimension, columnCount: 0))
+    }
+
+    deinit { close() }
 }
 
 /// Pure row topology derived from one Kernel's immutable reference. Value copies may share this cache;
@@ -3679,6 +3884,7 @@ public struct Kernel: Sendable {
             )
         }
         var symbolicFactorization: SparseOpaqueSymbolicFactorization?
+        var sparseInputSignature: SparseMatrixInputSignature?
         columnStarts.withUnsafeMutableBufferPointer { columnBuffer in
             rowIndices.withUnsafeMutableBufferPointer { rowBuffer in
                 let attributes = SparseAttributes_t(
@@ -3696,7 +3902,9 @@ public struct Kernel: Sendable {
                     attributes: attributes,
                     blockSize: 1
                 )
-                symbolicFactorization = SparseFactor(SparseFactorizationCholesky, structure)
+                let factorizationType = SparseFactorizationCholesky
+                sparseInputSignature = SparseMatrixInputSignature(structure: structure, factorizationType: factorizationType)
+                symbolicFactorization = SparseFactor(factorizationType, structure)
             }
         }
         guard let symbolicFactorization else { return nil }
@@ -3711,7 +3919,8 @@ public struct Kernel: Sendable {
             dragCouplingSlots: dragCouplingSlots,
             rowPairSlots: rowPairSlots,
             symbolicFactorization: symbolicFactorization,
-            portableFactorization: nil
+            portableFactorization: nil,
+            sparseInputSignature: sparseInputSignature
         )
     }
 
@@ -3784,10 +3993,14 @@ public struct Kernel: Sendable {
         pattern: inout GlobalSparsePattern,
         residualCheck: Bool = true,
         bufferedBaseValues: Bool = false,
-        baseValuesObserver: ((Bool, Bool) -> Void)? = nil
+        baseValuesObserver: ((Bool, Bool) -> Void)? = nil,
+        numericSession: SparseNumericFactorSession? = nil,
+        numericObserver: ((SparseNumericSessionEvent) -> Void)? = nil,
+        numericSource: SparseNumericSolveSource = .direct
     ) -> SparseSolveResult? {
         solveSparsePositiveDefinite(system: system, pattern: &pattern, residualCheck: residualCheck, foldLocalCurvature: true,
-            bufferedBaseValues: bufferedBaseValues, baseValuesObserver: baseValuesObserver)
+            bufferedBaseValues: bufferedBaseValues, baseValuesObserver: baseValuesObserver,
+            numericSession: numericSession, numericObserver: numericObserver, numericSource: numericSource)
     }
 
     private static func solveSparsePositiveDefinite(
@@ -3796,7 +4009,10 @@ public struct Kernel: Sendable {
         residualCheck: Bool,
         foldLocalCurvature: Bool,
         bufferedBaseValues: Bool,
-        baseValuesObserver: ((Bool, Bool) -> Void)?
+        baseValuesObserver: ((Bool, Bool) -> Void)?,
+        numericSession: SparseNumericFactorSession?,
+        numericObserver: ((SparseNumericSessionEvent) -> Void)?,
+        numericSource: SparseNumericSolveSource
     ) -> SparseSolveResult? {
         let count = system.baseGradient.count
         if count == 0 { return SparseSolveResult(solution: [], residualNorm: 0.0, relativeResidual: 0.0) }
@@ -3861,12 +4077,17 @@ public struct Kernel: Sendable {
         }
         let foldedRows = remainingIndices.count < system.lowRankRows.count
         if pattern.portableFactorization != nil {
-            guard pattern.portableFactorization!.factorize(values: values) else {
+            let portableSucceeded = pattern.portableFactorization!.factorize(values: values)
+            numericObserver?(.init(backend: .portable, source: numericSource, operation: .portableFactor,
+                reuseEnabled: false, retry: !foldLocalCurvature, status: portableSucceeded ? 0 : -1,
+                numericInitialized: false, dimension: count, columnCount: 1 + remainingIndices.count))
+            guard portableSucceeded else {
                 // A very stiff rotated outer product can lose the small base pivots on assembly.
                 // Retry once using the original algebraically equivalent Schur representation.
                 return foldedRows ? solveSparsePositiveDefinite(system: system, pattern: &pattern,
                     residualCheck: residualCheck, foldLocalCurvature: false,
-                    bufferedBaseValues: bufferedBaseValues, baseValuesObserver: baseValuesObserver) : nil
+                    bufferedBaseValues: bufferedBaseValues, baseValuesObserver: baseValuesObserver,
+                    numericSession: numericSession, numericObserver: numericObserver, numericSource: numericSource) : nil
             }
             let solvedColumns = [pattern.portableFactorization!.solve(system.gradient)]
                 + pattern.portableFactorization!.solve(sparseRightHandSides: remainingIndices.map { index in
@@ -3888,47 +4109,59 @@ public struct Kernel: Sendable {
         var solvedValues = Array(repeating: 0.0, count: rightHandSides.count)
         var factorizationSucceeded = false
         guard let symbolicFactorization = pattern.symbolicFactorization else { return nil }
-        pattern.columnStarts.withUnsafeMutableBufferPointer { columnBuffer in
-            pattern.rowIndices.withUnsafeMutableBufferPointer { rowBuffer in
-                values.withUnsafeMutableBufferPointer { valueBuffer in
-                    let attributes = SparseAttributes_t(
-                        transpose: false,
-                        triangle: SparseLowerTriangle,
-                        kind: SparseSymmetric,
-                        _reserved: 0,
-                        _allocatedBySparse: false
-                    )
-                    let structure = SparseMatrixStructure(
-                        rowCount: Int32(count),
-                        columnCount: Int32(count),
-                        columnStarts: columnBuffer.baseAddress!,
-                        rowIndices: rowBuffer.baseAddress!,
-                        attributes: attributes,
-                        blockSize: 1
-                    )
-                    let matrix = SparseMatrix_Double(structure: structure, data: valueBuffer.baseAddress!)
-                    let factor = SparseFactor(symbolicFactorization, matrix)
-                    factorizationSucceeded = factor.status == SparseStatusOK
-                    if factorizationSucceeded {
-                        rightHandSides.withUnsafeMutableBufferPointer { rhsBuffer in
-                            solvedValues.withUnsafeMutableBufferPointer { solutionBuffer in
-                                let denseAttributes = SparseAttributes_t(
-                                    transpose: false, triangle: SparseLowerTriangle, kind: SparseOrdinary,
-                                    _reserved: 0, _allocatedBySparse: false
-                                )
-                                let rhsMatrix = DenseMatrix_Double(
-                                    rowCount: Int32(count), columnCount: Int32(columnCount), columnStride: Int32(count),
-                                    attributes: denseAttributes, data: rhsBuffer.baseAddress!
-                                )
-                                let solutionMatrix = DenseMatrix_Double(
-                                    rowCount: Int32(count), columnCount: Int32(columnCount), columnStride: Int32(count),
-                                    attributes: denseAttributes, data: solutionBuffer.baseAddress!
-                                )
-                                SparseSolve(factor, rhsMatrix, solutionMatrix)
+        if let numericSession {
+            let attributes = SparseAttributes_t(transpose: false, triangle: SparseLowerTriangle,
+                kind: SparseSymmetric, _reserved: 0, _allocatedBySparse: false)
+            factorizationSucceeded = numericSession.solve(pattern: pattern, dimension: count,
+                attributes: attributes, blockSize: 1, values: values, rightHandSides: &rightHandSides,
+                solvedValues: &solvedValues, columnCount: columnCount, source: numericSource,
+                retry: !foldLocalCurvature, observer: numericObserver)
+        } else {
+            pattern.columnStarts.withUnsafeMutableBufferPointer { columnBuffer in
+                pattern.rowIndices.withUnsafeMutableBufferPointer { rowBuffer in
+                    values.withUnsafeMutableBufferPointer { valueBuffer in
+                        let attributes = SparseAttributes_t(
+                            transpose: false,
+                            triangle: SparseLowerTriangle,
+                            kind: SparseSymmetric,
+                            _reserved: 0,
+                            _allocatedBySparse: false
+                        )
+                        let structure = SparseMatrixStructure(
+                            rowCount: Int32(count),
+                            columnCount: Int32(count),
+                            columnStarts: columnBuffer.baseAddress!,
+                            rowIndices: rowBuffer.baseAddress!,
+                            attributes: attributes,
+                            blockSize: 1
+                        )
+                        let matrix = SparseMatrix_Double(structure: structure, data: valueBuffer.baseAddress!)
+                        let factor = SparseFactor(symbolicFactorization, matrix)
+                        factorizationSucceeded = factor.status == SparseStatusOK
+                        if factorizationSucceeded {
+                            rightHandSides.withUnsafeMutableBufferPointer { rhsBuffer in
+                                solvedValues.withUnsafeMutableBufferPointer { solutionBuffer in
+                                    let denseAttributes = SparseAttributes_t(
+                                        transpose: false, triangle: SparseLowerTriangle, kind: SparseOrdinary,
+                                        _reserved: 0, _allocatedBySparse: false
+                                    )
+                                    let rhsMatrix = DenseMatrix_Double(
+                                        rowCount: Int32(count), columnCount: Int32(columnCount), columnStride: Int32(count),
+                                        attributes: denseAttributes, data: rhsBuffer.baseAddress!
+                                    )
+                                    let solutionMatrix = DenseMatrix_Double(
+                                        rowCount: Int32(count), columnCount: Int32(columnCount), columnStride: Int32(count),
+                                        attributes: denseAttributes, data: solutionBuffer.baseAddress!
+                                    )
+                                    SparseSolve(factor, rhsMatrix, solutionMatrix)
+                                }
                             }
                         }
+                        numericObserver?(.init(source: numericSource, operation: .coldFactor, reuseEnabled: false,
+                            retry: !foldLocalCurvature, status: Int(factor.status.rawValue),
+                            numericInitialized: factor.numericFactorization != nil, dimension: count, columnCount: columnCount))
+                        SparseCleanup(factor)
                     }
-                    SparseCleanup(factor)
                 }
             }
         }
@@ -3938,7 +4171,8 @@ public struct Kernel: Sendable {
         if !factorizationSucceeded {
             return foldedRows ? solveSparsePositiveDefinite(system: system, pattern: &pattern,
                 residualCheck: residualCheck, foldLocalCurvature: false,
-                    bufferedBaseValues: bufferedBaseValues, baseValuesObserver: baseValuesObserver) : nil
+                    bufferedBaseValues: bufferedBaseValues, baseValuesObserver: baseValuesObserver,
+                    numericSession: numericSession, numericObserver: numericObserver, numericSource: numericSource) : nil
         }
         if !solvedColumns.allSatisfy({ $0.allSatisfy(\.isFinite) }) { return nil }
         return completeSchurSolve(system: system, solvedColumns: solvedColumns,

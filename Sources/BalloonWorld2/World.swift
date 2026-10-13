@@ -418,6 +418,11 @@ struct WorldConfiguration {
     var islandParallelism: Int = 1
     // Internal same-executable arithmetic candidate; retained Array reference remains the default.
     var sparseBaseValuesBuffered = false
+    // One solveIsland owns each session; disabled retains fresh numeric factorization.
+    var sparseNumericRefactorEnabled = false
+    // Internal owned-input freshFactor reference for same-executable three-arm experiments.
+    var sparseNumericReuseStorage = true
+    var sparseNumericObserver: (@Sendable (SparseNumericSessionEvent) -> Void)? = nil
     // Test-only observation of actual base assembly mode and fold/retry mode; nil in performance arms.
     var sparseBaseValuesObserver: (@Sendable (Bool, Bool) -> Void)? = nil
     /// Internal experiment; no product UI. Dedicated helpers supplement fewer than four pending coordinators.
@@ -1099,10 +1104,14 @@ enum WorldConnectionMath {
     /// one K0 factorization for the gradient, ordinary low-rank rows and all equality Jacobians together.
     static func solveConstrained(system: GlobalEnergySystem, pattern: inout GlobalSparsePattern,
                                  equalities: [Equality], residualCheck: Bool,
-                                 bufferedBaseValues: Bool = false, baseValuesObserver: ((Bool, Bool) -> Void)? = nil) -> SparseSolveResult? {
+                                 bufferedBaseValues: Bool = false, baseValuesObserver: ((Bool, Bool) -> Void)? = nil,
+                                 numericSession: SparseNumericFactorSession? = nil,
+                                 numericObserver: ((SparseNumericSessionEvent) -> Void)? = nil,
+                                 numericSource: SparseNumericSolveSource = .direct) -> SparseSolveResult? {
         if equalities.isEmpty {
             return Kernel.solveSparsePositiveDefinite(system: system, pattern: &pattern, residualCheck: residualCheck,
-                bufferedBaseValues: bufferedBaseValues, baseValuesObserver: baseValuesObserver)
+                bufferedBaseValues: bufferedBaseValues, baseValuesObserver: baseValuesObserver,
+                numericSession: numericSession, numericObserver: numericObserver, numericSource: numericSource)
         }
         var constrained = system
         constrained.lowRankRows.append(contentsOf: equalities.map {
@@ -1110,7 +1119,8 @@ enum WorldConnectionMath {
                              equalityResidual: $0.residual)
         })
         return Kernel.solveSparsePositiveDefinite(system: constrained, pattern: &pattern, residualCheck: residualCheck,
-                bufferedBaseValues: bufferedBaseValues, baseValuesObserver: baseValuesObserver)
+                bufferedBaseValues: bufferedBaseValues, baseValuesObserver: baseValuesObserver,
+                numericSession: numericSession, numericObserver: numericObserver, numericSource: numericSource)
     }
 
     static func constraintMultipliers(gradient: [Double], equalities: [Equality]) -> [Double]? {
@@ -3635,7 +3645,18 @@ struct World {
             rowDOFs: layout.rowDOFs, dofCount: layout.dofCount, includeDragCoupling: layout.includeDragCoupling
         ) else { return finish(.factorizationFailed, outerDiagnostics) }
         var pattern = lookup.pattern
-        defer { if lookup.callerReleases { WorldPatternCache.release(pattern) } }
+        // The session owns an additional symbolic reference and its immutable CSC buffers.
+        var numericSession: SparseNumericFactorSession?
+        defer {
+            numericSession?.close(observer: configuration.sparseNumericObserver)
+            if lookup.callerReleases { WorldPatternCache.release(pattern) }
+        }
+        if configuration.sparseNumericRefactorEnabled && pattern.symbolicFactorization != nil {
+            guard let session = SparseNumericFactorSession(pattern: pattern, dimension: layout.dofCount, reuseNumeric: configuration.sparseNumericReuseStorage) else {
+                return finish(.factorizationFailed, outerDiagnostics)
+            }
+            numericSession = session
+        }
         let diagnostics = configuration.diagnostics
         let contactCCD = configuration.selfContact != .disabled || layout.bodyIndices.count > 1
             || !external.isEmpty || configuration.ground != nil || wallPlanes.contains(where: { !$0.isEmpty })
@@ -3688,7 +3709,9 @@ struct World {
             guard let linear = WorldConnectionMath.solveConstrained(system: system, pattern: &pattern,
                                                                     equalities: bindRows, residualCheck: diagnostics.linearResidual,
                                                                     bufferedBaseValues: configuration.sparseBaseValuesBuffered,
-                                                                    baseValuesObserver: configuration.sparseBaseValuesObserver) else {
+                                                                    baseValuesObserver: configuration.sparseBaseValuesObserver,
+                                                                    numericSession: numericSession, numericObserver: configuration.sparseNumericObserver,
+                                                                    numericSource: .worldMain) else {
                 correctionRatios.append(.nan)
                 maximumCorrectionByBody.append([])
                 outerDiagnostics.append(diagnostic(after: system.energy, scale: 0.0, residual: .infinity, relative: .infinity))
@@ -3707,7 +3730,7 @@ struct World {
             // outer iteration. Convergence is declared only on the exact direction. Without friction there is one candidate.
             var candidates = [(solution: linear.solution, predicted: 0)]
             if !friction.isEmpty && bindRows.isEmpty {
-                let predicted = frictionDirection(system: system, friction: friction, positions: positions, layout: layout, pattern: &pattern, exact: linear.solution)
+                let predicted = frictionDirection(system: system, friction: friction, positions: positions, layout: layout, pattern: &pattern, exact: linear.solution, numericSession: numericSession)
                 if predicted.predicted > 0 && zip(system.gradient, predicted.solution).reduce(0.0, { $0 + $1.0 * $1.1 }) < 0.0 {
                     candidates.insert(predicted, at: 0)
                 }
@@ -8020,7 +8043,7 @@ extension World {
     /// Falls back to `exact` when no frame is predicted or a solve fails.
     func frictionDirection(
         system: GlobalEnergySystem, friction: [FrictionRow], positions: [Vec2], layout: IslandLayout,
-        pattern: inout GlobalSparsePattern, exact: [Double]
+        pattern: inout GlobalSparsePattern, exact: [Double], numericSession: SparseNumericFactorSession? = nil
     ) -> (solution: [Double], predicted: Int) {
         struct Sliding {
             let row: Int
@@ -8072,7 +8095,8 @@ extension World {
             }
             guard let linear = Kernel.solveSparsePositiveDefinite(system: model, pattern: &pattern, residualCheck: false,
                 bufferedBaseValues: configuration.sparseBaseValuesBuffered,
-                baseValuesObserver: configuration.sparseBaseValuesObserver) else {
+                baseValuesObserver: configuration.sparseBaseValuesObserver,
+                numericSession: numericSession, numericObserver: configuration.sparseNumericObserver, numericSource: .worldFriction) else {
                 return (exact, 0)
             }
             solution = linear.solution

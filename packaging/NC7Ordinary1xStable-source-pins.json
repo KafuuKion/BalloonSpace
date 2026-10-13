@@ -7,11 +7,11 @@
   ],
   "generated_core_identity": {
     "bytes": 247,
-    "sha256": "1dad65e57828042174c85ad085d0aa78a07816fd07f25b72a29d5a9a338a94c8"
+    "sha256": "d2a87dd2401feb30a78165b1ab6dd1f3336951094ae1c0179697fc8ae8623581"
   },
   "generated_identity": {
-    "bytes": 102420,
-    "sha256": "6bf66d1f98e33c74d406d8e1cfec9e02955ec3316de3151c3c1f319f61c13b24"
+    "bytes": 103260,
+    "sha256": "a686ef23170695bb1cf7301e6c1f6f1f2f11f7b3989b97bf6005472c1a5c8831"
   },
   "mechanical_acceptance": false,
   "profiles": {
@@ -1104,7 +1104,7 @@
     }
   },
   "schema": "selected-dry-native-source-and-profile/1",
-  "source_identity_sha256": "91973a7cec420647015719e8069e37dc88e49227c2361fb5f61aa9e7da4cb1b6",
+  "source_identity_sha256": "10f8e4f5dbf127691516fd6e78aa7ec79e11d8af1fd301ef4088bd4c62ac6d46",
   "source_pins": {
     "Package.swift": {
       "bytes": 4113,
@@ -1883,8 +1883,8 @@
       "sha256": "f5451de7be0ab9faa6101857a02fe8ee438c06d6e1b773bd9db7d936c09e1c42"
     },
     "Sources/BalloonWorld2/Kernel.swift": {
-      "bytes": 238410,
-      "sha256": "42bc37ce178993266f93168393db91d8ed42a928bd08f02a93be456e6e29bd3c"
+      "bytes": 252707,
+      "sha256": "a8f739c78b4d4271341ae24861bc09091a291f87db572a79c4334ad931a44f9e"
     },
     "Sources/BalloonWorld2/P3ContactMath.swift": {
       "bytes": 27483,
@@ -1919,8 +1919,8 @@
       "sha256": "163b6427b935846c76fbf803820a4490f8edbec781b26bd20e8de859d5a968ba"
     },
     "Sources/BalloonWorld2/World.swift": {
-      "bytes": 642706,
-      "sha256": "4742e06500bd86f7044e22328adfcbd7c74082153ab92e2f2e804117e0c9751a"
+      "bytes": 644655,
+      "sha256": "055774b7deb1598cd13e386e220b6ed8b6e6b0bdd83205f93e241f1f73dbb771"
     },
     "Sources/BalloonWorld2/World2FixedScene.swift": {
       "bytes": 136971,
@@ -2794,6 +2794,14 @@
       "bytes": 4634,
       "sha256": "2eb97f9eaa83b1fa9f179d16395027a9084e27c546ee51431763838f4a69df7e"
     },
+    "Tests/BalloonWorld2Tests/RefactorAcceleratedSchurSolveTests.swift": {
+      "bytes": 14145,
+      "sha256": "20902d86cff7313fac822114de5297215d73facc60853666f0e7a0ff41171dd4"
+    },
+    "Tests/BalloonWorld2Tests/RefactorLocalCurvatureSparseSolveTests.swift": {
+      "bytes": 13100,
+      "sha256": "5515088ed2740452bc758165473231e18daf0af7ae4082bf393161c1f5e93b45"
+    },
     "Tests/BalloonWorld2Tests/ScalarSelfContactScreenOracleTests.swift": {
       "bytes": 6561,
       "sha256": "ab5fb3fec46f62b3a9b0e719b6cdf562c75defdba62b3764042973ddd42cd0db"
@@ -2825,6 +2833,18 @@
     "Tests/BalloonWorld2Tests/SparseBufferWorldActivationTests.swift": {
       "bytes": 5305,
       "sha256": "b1bccab3ed55c52ae5923b617255cf445fab046cc84d43c4e55e121c31bcd7eb"
+    },
+    "Tests/BalloonWorld2Tests/SparseNumericSessionTests.swift": {
+      "bytes": 23224,
+      "sha256": "35840fc516207585a014d38040528c285a0488ab79ebb59b7f6e8c6ec6fef506"
+    },
+    "Tests/BalloonWorld2Tests/SparseRefactorNilObserverBenchmarkTests.swift": {
+      "bytes": 13491,
+      "sha256": "71e5b156707cfd191fd6bb7ca64aa0463a484914d4622bb52f09ece6ce86f272"
+    },
+    "Tests/BalloonWorld2Tests/SparseRefactorWorldActivationTests.swift": {
+      "bytes": 11723,
+      "sha256": "79dfebb6d3adc6e8564511f16bc121cfafe00f66fd332e60755e592c0b73b51c"
     },
     "Tests/BalloonWorld2Tests/StaticBoundaryBoundsTests.swift": {
       "bytes": 6861,

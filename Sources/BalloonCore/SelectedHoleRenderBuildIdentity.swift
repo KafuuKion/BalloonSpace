@@ -1,5 +1,5 @@
 import Foundation
 /// Generated exact non-generated source closure; no activation authority.
 public enum SelectedHoleRenderBuildIdentity {
-    public static let sourceIdentity = "91973a7cec420647015719e8069e37dc88e49227c2361fb5f61aa9e7da4cb1b6"
+    public static let sourceIdentity = "10f8e4f5dbf127691516fd6e78aa7ec79e11d8af1fd301ef4088bd4c62ac6d46"
 }

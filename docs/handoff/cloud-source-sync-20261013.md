@@ -2,6 +2,10 @@
 
 ## 当前已落地批次
 
+- 第二批提交`cf4cfddcf190bd9b9a15be7f7cef101e0af4cec5`，第三批打包提交`407f722d39d2402389eb299d4eb565a025e9485a`，均直接位于当前checkout。
+- SparseRefactor v2独立实验批次：两个World2叶精确采用已审查postimage，五份原测试精确复制，保留13组successor World delta。`sparseNumericRefactorEnabled=false`，observer=nil，普通DAILY不构造World2；无新App开关或性能收益声明。原21门是历史执行范围，本次移植未获得新的native21门通过。
+- 实验修改后重算Core/App/manifest source identity；九份profile与activation/mechanical=false保持。`scripts/dev/refresh_nc7_source_identity.py`仅按现有manifest及显式新增Source/Test叶更新身份，支持`--check`核对，不扫描exports/缓存/用户数据、不授予激活。本工具使后续小批同步能在同一checkout维护一致身份。
+
 - 打包防错批次：实际通用builder使用plist bundle身份签名，精确预检/复制mesh、AppIcon、菜单栏资源，验证source→bundle字节一致，并记录release input digest和source tree state。通用builder在编译前拒绝专用DAILY source profile，避免把新DAILY源码装进root普通bundle。该拒绝不改变独立source compile计划；完整产品打包仍待正确专用入口/native验收。
 - gas冻结包已保存至[Drive 11UaJy2I3xUS9kItX7QeuQ90oSr4nRAl-](<redacted-private-drive-link>)，原任务远端逐字节读回532文件通过。来源本机冻结project，不等待或重做上传。
 
