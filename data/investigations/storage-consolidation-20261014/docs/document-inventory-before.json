@@ -1,0 +1,768 @@
+{
+  "captured_at_utc": "2026-10-14T06:29:48.329642+00:00",
+  "purpose": "Pre-reconciliation document inventory. Hashes bind consulted versions and detect drift; inventory presence does not mean content reviewed. Existing dirty files are preserved.",
+  "documents": [
+    {
+      "path": "CLAUDE.md",
+      "bytes": 2986,
+      "sha256": "20b31492d082a8be16f79bba126bbfff6b87ec35f2b2802f2960d3c34e54f715",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "PROJECT_LAYOUT.md",
+      "bytes": 10847,
+      "sha256": "b3a00aa05ed5131f078da9d20f3c63bf4a8618c81175987efe1e267da4303c83",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "PROJECT_MAP.md",
+      "bytes": 80753,
+      "sha256": "5b2c3673e0b1cae404a068b7b008cffa7ac98b0003acffa7ef1543528e625f1b",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "PROJECT_STATUS.md",
+      "bytes": 473516,
+      "sha256": "770e1475b6f03663cade1362eeb8bc69752b151e889b389feb5d5d365c2c3ba5",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/development-guide.md",
+      "bytes": 539341,
+      "sha256": "4f3e48ab7674e884fabdbb66317187c5fa09951a084b0eef4c1acd61520d2103",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/Q65.md",
+      "bytes": 14015,
+      "sha256": "f7a61c02dd28dff69a06b82962013d33d54f9d757dd2474e5b5f8aaa831e0286",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/agent-session-2026-09-29-changes.md",
+      "bytes": 35124,
+      "sha256": "d03af8ea5e388775a90f8fe793a5be33aa7dda364ae9f42b25f962f3bd761452",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/agent-startup-2026-09-28.md",
+      "bytes": 13154,
+      "sha256": "3b6cddefe77b932f8282750fe5c51c43bfee525c060137c7456d12c617b78910",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/astra-session-delta-2026-09-19.md",
+      "bytes": 6163,
+      "sha256": "5349455e3ae89072d253a828324884c11adc16a76a12b1725cdc5e2416c72425",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/astra-single-ball-model-2026-09-20.md",
+      "bytes": 8073,
+      "sha256": "48fb0dba5128bfac493baae4090ba4e39d4bb3f03e9839d6fedc5e05001babef",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/astra-single-ball-response-2-2026-09-21.md",
+      "bytes": 5919,
+      "sha256": "c83319550f8c6bd0030e0bfdbd55f9db30d271e1022639167f41d0770e5615c4",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/astra-single-ball-response-2026-09-20.md",
+      "bytes": 16044,
+      "sha256": "c6d4e95f1c0afa8d5bab3d1699dae415c273f7cbe588c2226c012af5bb1ad164",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/astra-v2-decision-2026-09-21.md",
+      "bytes": 4327,
+      "sha256": "a33bed0667fc45a8d102ab5b0b13c1211d295c16070c3ee6d0f6f3cf4ec54595",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/claude-fable-c2-release-2026-09-19.md",
+      "bytes": 5416,
+      "sha256": "66c63d51d8799c29d22d6b1bbbeb8935a7eb046f9a3cb2537623c4d9efa41293",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/claude-opus-liquid-command-review-2026-09-19.md",
+      "bytes": 5763,
+      "sha256": "0cf0a0d6619427e4acc23f49e37cbfca31ab2acfeb4f29abeae012f0793fb66a",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/claude-opus-liquid-commands-2026-09-19.md",
+      "bytes": 5257,
+      "sha256": "71d22860a0495acdb2849a72c672262c2f6f847b1a52c2dcc4dfe45cd5553075",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/claude-opus-liquid-transport-2026-09-19.md",
+      "bytes": 6922,
+      "sha256": "ca0de70902147b4948e1dbe506d17d5c0c0335a85432390790d486e4d04acf28",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/claude-opus-water-rendering-2026-09-19.md",
+      "bytes": 3128,
+      "sha256": "53b3b36640c0ef74c33755c48a675ca119983a0e2749e5bbb8e542dd27a0ca9f",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/claude-opus-water-rendering-progress-2026-09-19.md",
+      "bytes": 14494,
+      "sha256": "d1e1b84e03bd8561053aa03be9d9a247babbc9fbbdb85ab748e1248fa2f9cf0e",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/claude-v2-next-stage-2026-09-23.md",
+      "bytes": 13326,
+      "sha256": "1f07f3a4312138343e8170c717ee9a028ee8287f7e0a778f36f5335271e74b28",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/claude-v2-progress-2026-09-23.md",
+      "bytes": 155689,
+      "sha256": "d6d90857ef8f93b1b9212a33af7b9658020307ef4e08715430f39850b24b3c46",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/cloud-source-sync-20261013-native.md",
+      "bytes": 7165,
+      "sha256": "a8821f842f950cad2013408282f6a9ea7a8da22737bf9fa546b49e7637b4c2ff",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/cloud-source-sync-20261013.md",
+      "bytes": 9869,
+      "sha256": "4f7cb55e193167e1766a2ae92b8381d2145cc79ec5585ff53ef66341c889d161",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/codex-session-2026-09-30.md",
+      "bytes": 13637,
+      "sha256": "b6c19c8d92532d78ea32652c6643d40fc4daf2c82e29a17a712d3e807010f036",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/codex-v2-high-difficulty-live-2026-09-27.md",
+      "bytes": 7726,
+      "sha256": "ecda2ca6403bea45db3a5df7db69c0b6a2d8d9b5d017968a0822f63e02208ce8",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/cohort-assembly-checkpoint-2026-10-01.md",
+      "bytes": 2536,
+      "sha256": "23bc68dcc2316ccef0d5be03863b04ff84184618c3396272dd457319876a8cac",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/compatibility-metadata-2026-09-30.md",
+      "bytes": 9466,
+      "sha256": "18716d7f2ae2ede99f2e43f910da15327a17ee33092ac6894b85bbcf38682401",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/connection-and-application-energy-2026-10-01.md",
+      "bytes": 7051,
+      "sha256": "fcdfe0bada4c32f699ab64bd74617faa52b111b31fed39548cf042b9ce995710",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/cursor-contingency-2026-09-27.md",
+      "bytes": 61238,
+      "sha256": "f8f556f07e7032b717441bbcb96b97f90099c2e9202f9260452aa337c34d1509",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/cursor-session-2026-09-28-changes.md",
+      "bytes": 4431,
+      "sha256": "0fc04104f9e3e2542353999b75949aa85f77434db49ba57aa0fc69d18c0fc31a",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/cursor-startup-2026-09-28.md",
+      "bytes": 9722,
+      "sha256": "9bb89fd3e65c4e3f04a2a24d978379f687a8dcfdd37b308d128d730b31919562",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/cursor-world2-real-app-debug-2026-09-27.md",
+      "bytes": 3801,
+      "sha256": "8d5c203fde9f7b223030bd668c7d9260e92eb04b5df5bf5d9b3bb625b881e70c",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/d1-d2-feature-readiness-2026-10-01.md",
+      "bytes": 1897,
+      "sha256": "675bd618aec871f0cbeb1b3a3a0034b2a9aec318e1eb1e99acbbd5130d81b5ba",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/d1-single-rope-disconnect-2026-10-01.md",
+      "bytes": 2149,
+      "sha256": "445b2582c90872d2996a013b78aa3c8996e8d67f5e74253c3d9c8865b7c4ec11",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/deprecated-preservation-2026-10-05.md",
+      "bytes": 3930,
+      "sha256": "2458df82ac50b82f827eeb5a994e6e46cc22b6f1db882fe737d6c17da988ffda",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/execution-log-2026-09-19.md",
+      "bytes": 16869,
+      "sha256": "41902af5d34a1db7764d5930738de8b1d505e11be39241a2e0d313190563524c",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/expanded-backlog-decisions-2026-10-01.md",
+      "bytes": 23162,
+      "sha256": "b7e79382d7e12769a4b5b9718fb066a9a9cf70c75792b34675584a0e89bc2b3c",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/external-platform-work-package-2026-10-01.md",
+      "bytes": 8916,
+      "sha256": "83f7526f6007f4a92b1be5eed45dfd9aacd37a7553ba323d61071b3f56702838",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/fable-orchestrator-rehaul-2026-09-19.md",
+      "bytes": 17964,
+      "sha256": "dd7e9e9544013ba19117d05c419323b8d401e866966b6ae2fbfea73602e4ab0b",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/fable-single-ball-batch-2026-09-19.md",
+      "bytes": 60758,
+      "sha256": "2bc04a31ec0e94ded279a78f14e36e6034f45510e47747dafeca36dc873b093b",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/fable-single-ball-wrapup-2026-09-21.md",
+      "bytes": 5879,
+      "sha256": "c06b3220178a05935e4ce235e87f247c0285de1eba0dc1cf3c5f07b0d014fd47",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/independent-final-delivery-2026-10-02.md",
+      "bytes": 2159,
+      "sha256": "622f56f7138ffc8b3227ee75ecd9eef5a54382252803d71247c99d098ee84e4f",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/independent-work-final-delivery-2026-10-01.md",
+      "bytes": 3251,
+      "sha256": "446e9bb84fbc3e5dc1c09ba624d2cc4afb7b7c41fddad39136fa693d9adf084e",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/local-nonphysics-delta-2026-10-01.md",
+      "bytes": 13927,
+      "sha256": "ed5558f4b4be88fececcc8acf8274cd84f523ccaf0e9110ffba3df922d27659f",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/longterm-backlog-audit-2026-09-30.md",
+      "bytes": 10291,
+      "sha256": "dc7534da41b90dd7c31e2a0b790064d7b621366387252b71da9dc3dffaede8d6",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/menu-bar-user-troubleshooting-guide-2026-10-01.md",
+      "bytes": 6286,
+      "sha256": "298c3e638dc86f4cec83b54586156cf641e079292306686eb391f19da3ed5f9d",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/n4-f4-current-readiness-2026-10-01.md",
+      "bytes": 7418,
+      "sha256": "878b1cc541edb9ff818643d095ea178ec1c3440db4d9362a87f0b51a916d3357",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/native-paired-performance-results-2026-10-01.md",
+      "bytes": 2119,
+      "sha256": "bceec4bf41ac0093d89656b6ff92cb4b395752421ab71434e55b18aca2337a8d",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/next-round-plan-2026-09-19.md",
+      "bytes": 28809,
+      "sha256": "fe920df051e5b72c11a0d06c49c3f83af81960563da1dd3e2f38f55c917453e3",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/nonperformance-priority-2026-10-01.md",
+      "bytes": 2381,
+      "sha256": "ea940beaad3620a469f6296af0c7b5278cabb408a4499c010072052546aeb1ed",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/nonphysics-remaining-2026-10-01.md",
+      "bytes": 11676,
+      "sha256": "925e571abd7e8d263a990c304914c5e62193343f32b5c335dcb4992e2aa873f4",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/notes-creep-plan-2026-10-01.md",
+      "bytes": 4792,
+      "sha256": "eed2e35952769339a245933e86c2a30b4924212ac535db125cc74e0a2c54eeab",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/notes-large-force-validation-2026-09-21.md",
+      "bytes": 2407,
+      "sha256": "c4e0c6f4a04ccaf1d74e75b0cbd84c3672d3cdb2f9324ee1a4371ff2198fc1e2",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/notes-linux-external-agent-handoff-2026-10-01.md",
+      "bytes": 20060,
+      "sha256": "882d7305224a0fbc364be4dd583fae27c3cb7739145e6c2bb3f1ca80b916027f",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/notes-local-fill-neck-route-2026-10-01.md",
+      "bytes": 2103,
+      "sha256": "5bdbcbb02e5404d02e481203158821b4e342126ca98ade2c44c1fafefe28146d",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/pattern-and-background-blur-followup-2026-10-01.md",
+      "bytes": 5316,
+      "sha256": "9726376829106849753da365f51df9d49060808b4ac8cba23a91bf3a95586f75",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/pause-checkpoint-2026-09-30.md",
+      "bytes": 7056,
+      "sha256": "c0d92697fbc2a405716ba7cb87d14b51210c0755619bd6c9160191b8dd6a180c",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/project-memory-2026-09-19.md",
+      "bytes": 7352,
+      "sha256": "08c1096818fbd9d808c02c86e95c1805dc062f254ad57814f74bce26a639ef9a",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/release-1.2.1-testing-2026-09-19.md",
+      "bytes": 1570,
+      "sha256": "42052f4044953400e6f73907f19b0c9f350a96512aec6fdd0810b95eb7744e8c",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/release-contract-audit-2026-09-30.md",
+      "bytes": 8564,
+      "sha256": "d7b99d3397393eee43762a59321e1729bcc87245863e080cd033bfb437d513a3",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/release-contract-g0-g3-math-red-audit-2026-10-01.md",
+      "bytes": 6972,
+      "sha256": "08e1396f777d6a6d257c7931feed2a4bacc137b5308eae5e32aa4232730bec4b",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/release-priorities-2026-09-19.md",
+      "bytes": 9066,
+      "sha256": "a70f406c81189ea93dc895a4d15c6141f364fe5d058739de387439589e4c35ae",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/release-scope-audit-2026-09-30.md",
+      "bytes": 6884,
+      "sha256": "3ceaa8b1b32f2f2b5264fd352ddd8f2ab5dffa5096d5ffbb8efd3f4720ea1170",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/resume-session-2026-09-30.md",
+      "bytes": 25500,
+      "sha256": "91a449e35cf2cf96e47e16a4eded6d0b19497f1fcc89f247457ed4a2e9e15de8",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/root-startup-2026-10-01-current.md",
+      "bytes": 12608,
+      "sha256": "676d5a9ac27e6fde001a5a40520f9ee59010ae80671a90819772e17c62f73370",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/rope-nonperformance-followup-2026-10-01.md",
+      "bytes": 10081,
+      "sha256": "d79895b09fe40166b4bf825bf4f489b1f0ebb26ef71662060b27fe6030b39230",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/solver-hotspots-checkpoint-2026-10-01.md",
+      "bytes": 3398,
+      "sha256": "4c4b689e44a559982c54273389670ce00c3e49315f70a14ff8fd24a02ccd6cf1",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/solver-principles-2026-09-19.md",
+      "bytes": 17857,
+      "sha256": "615f4e32f6fc29713e3ac1b1d35386cc8b39744fbb98ab8bbc0eaf8cd01245e4",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/solver-strategy-review-2026-09-19.md",
+      "bytes": 7545,
+      "sha256": "3dbeda50b40366b6e6026c41fe3c906d0112a55988cca31d0c7620fdec3cd3c4",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/source-export-and-private-push-2026-10-01.md",
+      "bytes": 3294,
+      "sha256": "ab6bd43f4f0e4260db57b222947ea47fb8359e849719021c9ed0523a9d091c88",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/sparse-buffer-checkpoint-2026-10-01.md",
+      "bytes": 5542,
+      "sha256": "85f132763558a6cd3c7c766b2362848694c83f4024c4a1a7f34df4dea7da056c",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/stretch-opacity-pattern-ux-current-readiness-2026-10-01.md",
+      "bytes": 4142,
+      "sha256": "58d3a89b3932a7824fd238e1f4c99066e4e8fffb7a9d1c572aa6e98396b8efeb",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/svg-candidate-bundle-and-storage-2026-10-01.md",
+      "bytes": 5228,
+      "sha256": "034c524f1f1dfd1437276d284bd9c9972d7b7223ecc8b74540be7a00ff095a29",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/svg-custom-shape-import-foundation-2026-10-01.md",
+      "bytes": 10262,
+      "sha256": "d5bad936a54fdb3c6cbf5d39b6585c860e7d1096361fca963f92e4a4ffbe994f",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/svg-generation-and-blur-review-2026-10-01.md",
+      "bytes": 3224,
+      "sha256": "672f22b323a7b58190e0e87a4c62742ba59e863df3611c55c7f944eee00b1a03",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/svg-independent-static-chain-2026-10-02.md",
+      "bytes": 4326,
+      "sha256": "210522fdca5785153739fee550d5286ef8d4daa469028d80f8690179fc238141",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/svg-neck-cut-geometry-2026-10-01.md",
+      "bytes": 6299,
+      "sha256": "d14fd0e9e4b31bbb95a271e9c99bfb43a901ef5db625d654cc299df7669e01d4",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/svg-product-draft-ui-2026-10-01.md",
+      "bytes": 3250,
+      "sha256": "0f35e07ebfb710a6c3741adabba491c142d9209626fbf3d650405bc041a2278f",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/svg-standard-boundary-next-stage-2026-10-01.md",
+      "bytes": 2919,
+      "sha256": "33b44afb6c44c835da94206ef379c8f53556e91ecd2349730e1c2986baeb6dd4",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/svg-standard-mesh-preparation-2026-10-01.md",
+      "bytes": 2554,
+      "sha256": "8180e8c68e756054c595257e02ec92b5ceb601fbdf9c48f70041109733ec61b1",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/svg-standard-neck-boundary-2026-10-01.md",
+      "bytes": 5206,
+      "sha256": "7af50c339d32979f69369a1a6ca3a1f69324193c73eccfbf3d76ece437f552e0",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/svg-standard-seed-2026-10-02.md",
+      "bytes": 2980,
+      "sha256": "d79aee53b018ab808e537d3d508ad07ab01031f7f718fecbc28fa0e9ba9a0d14",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/svg-standard-ssf-port-2026-10-01.md",
+      "bytes": 3598,
+      "sha256": "00dd3ba2c9a49eb783646c5351489f6960c0c661aa0f95688459056fb13aed43",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/svg-static-round-reference-port-2026-10-01.md",
+      "bytes": 4246,
+      "sha256": "2e2549c5723f44fca49a50549de452ccdf9b26035ad26a671fc18cb2042c1811",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/task-queue-2026-10-01.md",
+      "bytes": 19307,
+      "sha256": "9fb00106d5fa449037ea75ffcc1ffb0d8f36c8e80d3290c93dd9b63b9e01eba8",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/v2-behavior-prototype-2026-09-21.md",
+      "bytes": 20250,
+      "sha256": "fd9a8b8358e9f1082a588f3e2dcbe843da922a592f65897e8812ab2a0abeb928",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/v2-boundary-drag-design-2026-09-24.md",
+      "bytes": 127717,
+      "sha256": "f3d9ad02c48ac22c21f7533b4f9d3f637198f19d2ae85f10ef13c9a531c39ab9",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/v2-contact-discretization-review-2026-09-23.md",
+      "bytes": 8627,
+      "sha256": "9b86fbcbbf683664cc5011d4b3d2ef62d9ae07f9c71639aa792560b05beb0e22",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/v2-contact-distance-precision-2026-09-22.md",
+      "bytes": 4081,
+      "sha256": "aeb6050a1b094ffc877bfed3cc256f910a10fba862d7d01c866d6217343d8ab5",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/v2-contact-energy-scale-2026-09-21.md",
+      "bytes": 4639,
+      "sha256": "9a2e897eb63db87cd75fa4eb989e9caa6c70f70aae647fef5ce7753a7811c0fa",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/v2-contact-geometric-curvature-2026-09-22.md",
+      "bytes": 10400,
+      "sha256": "4228ec1ac8c90a5d1aa7afab5bb1a689ae54c6505536518ab5b1bf901e742e55",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/v2-contact-separated-solve-2026-09-22.md",
+      "bytes": 7044,
+      "sha256": "c9ff0c6e93787ddfba893c1f49a346cc7307fde190e238f1f86078ece003f07f",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/v2-contact-world-design-audit-2026-09-23.md",
+      "bytes": 5157,
+      "sha256": "1a7b9b87085995657bb25d7750d795684495711662cb5885fe64b3984b42204a",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/v2-generality-review-2026-09-22.md",
+      "bytes": 7341,
+      "sha256": "11c27da50b7f52a5860ca55059885a7a61d4abbb7d5694ea7e94aca3a7a6674f",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/v2-local-compression-material-2026-09-21.md",
+      "bytes": 5764,
+      "sha256": "38a84c3f36ccb9ab9ac06d5c2a13e503be7bff178511c324d8c1aa7aedfe637a",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/v2-membrane-energy-and-pressure-2026-09-23.md",
+      "bytes": 8183,
+      "sha256": "d4bb67eb6ccd2e1e52015341f7170c38d5a363a2bab57897d7dbf728777d4068",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/v2-newton-budget-policy-design-2026-09-24.md",
+      "bytes": 45935,
+      "sha256": "b8ed5e8f5ed3491dac79cd1d768c0fca8affb0ed259879a50c148302fac72014",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/v2-objective-material-dissipation-2026-09-23.md",
+      "bytes": 7152,
+      "sha256": "e6479bcbe6da2b9e1e258f66d80bedeabbb513b2db12b94c9080d1add9051ec5",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/v2-pressure-neck-causal-prototype-2026-09-23.md",
+      "bytes": 7096,
+      "sha256": "d8be74e74532c7ae46f0d3373a510eabe69f98a91a840a37af906d84118e9174",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/v2-product-integration-design-2026-09-24.md",
+      "bytes": 109711,
+      "sha256": "cba3a0dc9f79257879a5e8bc1bf193818a863d21a6d84a70e673ced9131e0f11",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/v2-reference-authoring-decision-2026-09-23.md",
+      "bytes": 6137,
+      "sha256": "0cd15a0f9f4d782e8b402142b62aa17f74413b157c1cc19f640e245164e3865c",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/v2-release-inertia-and-air-drag-2026-09-23.md",
+      "bytes": 7378,
+      "sha256": "9e24e8fb97c6ec7186c039eca1ca1a730b1eb13e520f3d419743efd7de036fab",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/v2-self-contact-design-2026-09-21.md",
+      "bytes": 6351,
+      "sha256": "73739241446b0c0ff55bde3fe1118f2fc9eee60390fa7a05b5f3d11cb3699477",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/v2-shape-pressure-separation-2026-09-23.md",
+      "bytes": 6259,
+      "sha256": "f175c1343d62f008b95dec85d2357e2e837ac71d396053576b08a81f95997333",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/v2-single-cavity-local-fill-design-2026-09-24.md",
+      "bytes": 104882,
+      "sha256": "45ac61e20a5245d6e68b6cc607d3d3fb78f09fe5fce11944dbf62fbf76c21b75",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/v2-tri-state-reference-ssf-design-2026-09-23.md",
+      "bytes": 57696,
+      "sha256": "005e5553cbd8721bfc776c82da7cf56fb8d37fc25ade3b20d31ca3f5f1345549",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/v2-world-contact-contract-2026-09-23.md",
+      "bytes": 7258,
+      "sha256": "121dd751c6638b0dba368632a7ed729840eb221d777f2f2d4f2879fb53f304bd",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/v2-world-phase3-design-2026-09-23.md",
+      "bytes": 139688,
+      "sha256": "7e38d675e01a7b59bb5b72c9e36c978d62f64819bf85af139c9f9a932d2f012c",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/handoff/v2.1-release-scope-2026-09-30.md",
+      "bytes": 12910,
+      "sha256": "cf661eb08759c937102e9cd8bb3bd9de7ccbd7df5e3e2b1aba9c8195e622ac37",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/macos26-feasibility.md",
+      "bytes": 14360,
+      "sha256": "87591cf8239db02ea2406c0e2510629378f935bb902909dc008686797bdaca4f",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/pattern-overlay-design.md",
+      "bytes": 56736,
+      "sha256": "f36928c5d9d9b2108b9e7ca46ce42a22bfe7b7d043b96e8dfd8a4115d2c32f77",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/physics-algorithm-design.md",
+      "bytes": 49252,
+      "sha256": "790ce42c08f11111cc55db788c3d9948fa5d01ac7f3dea9186f196052e9bb451",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/physics-v2-behavior-model.md",
+      "bytes": 18931,
+      "sha256": "bb54cd4307207a3c487e33156ef3a7354a52a8663d566f4fe6d54e331a436bcd",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/power-saving-design.md",
+      "bytes": 20361,
+      "sha256": "33bb416558b7a053142b4a3dfce4621dd87e1cdb80e69cf766edefc18a868918",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "bytes": 37336,
+      "sha256": "648788e2327c864b2520b8e159abc04db3c2edf9598dbb6837367308c23ecc38",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/requirements/source/BalloonBoard-requirements-v1-2026-09-14.docx",
+      "bytes": 33772,
+      "sha256": "cce2addf0672a01e267ce074a47c190ffb7e9afa92f30b597b894706b82d74e1",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/requirements-open-questions.md",
+      "bytes": 77967,
+      "sha256": "e02aa06b2dc4994078c96b0a96e7277378c070c06a1e37bdab45262b5b7b7768",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/research/balloon-materials-2026-09-17.md",
+      "bytes": 217956,
+      "sha256": "4e584c18ebbc56336cad1271162e7cc55d43f695feeb7a7a5b060e7c5059e408",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/reviews/physics-algorithm-review-2026-09-14.md",
+      "bytes": 41655,
+      "sha256": "e8ac41e494c636e8111346f5c318f81a6c8b5f6e3a0ca873a545bd2ae46f0e72",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/spike-a-v0.1.md",
+      "bytes": 3027,
+      "sha256": "660b46a93cf1c8e449f2391033af9079e54d6e42a00c4755ed1a1fcd9a870c73",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/spike-a-v0.2.md",
+      "bytes": 2009,
+      "sha256": "d73ec92367d9be1121f2de2d8c43a9e126a2c9d60be36cde4446f97583276161",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/spike-a-v0.3.md",
+      "bytes": 1286,
+      "sha256": "cc9e3b868b2d0e0389c437b5193be95f74d4e0456b96a5bfc1b4183cfed60957",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/svg-import-foundation-2026-10-01/README.md",
+      "bytes": 8530,
+      "sha256": "81fd6b31e91c0d014aecd2b5053d4dc46487131944fd7014bed1512585032285",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/svg-import-preview-2026-10-01/README.md",
+      "bytes": 5443,
+      "sha256": "faed36a4417cf0ccdef71540724f7f5eecf0f7f2b0ab2551bfe71d049f43f7d4",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/svg-parser-sharing-2026-10-01/README.md",
+      "bytes": 5942,
+      "sha256": "65c77294b770ad6f4c1123fb100029b4ab647f56030d7f913a9d8f8f6dd90001",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/technical-architecture.md",
+      "bytes": 24345,
+      "sha256": "c5bca7fc2de735eac83de9d8118556a86cc813696b67d0bcb017198d9679e4a9",
+      "review_scope": "inventory-only"
+    },
+    {
+      "path": "docs/v2-vs-v1-differences.md",
+      "bytes": 77662,
+      "sha256": "69dc5bf0b3a6d1107b5046be32c788e0a08f1b4403a80bfb5ae9d646d564b5c7",
+      "review_scope": "inventory-only"
+    }
+  ]
+}

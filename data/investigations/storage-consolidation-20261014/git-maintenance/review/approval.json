@@ -1,0 +1,40 @@
+{
+  "schema": "balloonspace-independent-native-git-conservation-review/v1",
+  "reviewed_utc": "2026-10-14T08:10:00+00:00",
+  "reviewer": "independent read-only pack conservation reviewer",
+  "pass": true,
+  "proof_sha256": "020595449087693cce7a39badba112f98e9a56ddb20581b3ad808926f68c083f",
+  "install_script_sha256": "330647850a56e65e30c7cf5ac00bba9759c8a26272b32dfd78c7c643997ed0ba",
+  "evidence": {
+    "original_unique_objects": 61814,
+    "selected_loose_ids": 61813,
+    "candidate_ids_exactly_selected": true,
+    "candidate_type_and_expanded_size_verified": true,
+    "isolated_recovery_metadata_all_ids_exact": true,
+    "isolated_refs_exact": true,
+    "isolated_no_alternates": true,
+    "isolated_full_fsck_exit_code": 0,
+    "original_full_fsck_exit_code": 0,
+    "gitai_marker_ids": 603,
+    "reference_index_gitai_dependencies_present": true,
+    "actual_content_samples": [
+      {
+        "object_id": "661d36ce4f566af1c18afc435c377e7746015773",
+        "bytes": 4113,
+        "sha256": "9aa897f22de3ed762b542ae4fed5c98d406d3326d996faf25e0cb8d7560d0139"
+      },
+      {
+        "object_id": "caf5f88f0adca677f6553fb3c50308fbed239a3c",
+        "bytes": 547088510,
+        "sha256": "1673da086680adc60876261125cde2c2ab3443dc36231a4b7d30023d91373b68"
+      }
+    ],
+    "old_pack_index_and_candidate_bytes_sha256_and_recovery_hardlinks_verified": true,
+    "all_ids_source_restored_metadata_independently_compared": true,
+    "worktree_indexes_all_34_resolved_under_shared_git_directory": true,
+    "namespace_gate_pins_all_259_top_level_names_kinds_and_pack_members": true,
+    "retention_marker_sha_length_gates_pre_prune_and_post_fsck": true,
+    "source_refs_indexes_and_admin_state_unchanged_during_proof": true
+  },
+  "review_notes": "Approved only the pinned conservation proof and exact pinned mutation script. The isolated store recovers every pre-existing native object, including dangling and GitAI-referenced objects; the original pack remains intact. Install script additionally gates exact prune-packed scope, namespace, marker hashes, fresh handles, refs/indexes, full fsck and dangling report. No installation or loose-object removal occurred during this review."
+}

@@ -1,0 +1,158 @@
+{
+  "schema": "balloonspace-native-git-conservation-proof/v1",
+  "completed_utc": "2026-10-14T08:06:05.414026+00:00",
+  "all_original_unique_objects": 61814,
+  "exact_selected_loose_ids": 61813,
+  "candidate_object_ids_types_sizes_equal": true,
+  "native_full_content_id_verification": [
+    {
+      "pack": "data/investigations/storage-consolidation-20261014/git-maintenance/native-pack-candidate-attempt02/pack-de0e3301a1454a363d173989221a44d9486ed351.pack",
+      "index_pack": {
+        "command": [
+          "/usr/bin/git",
+          "-c",
+          "gc.auto=0",
+          "-c",
+          "maintenance.auto=false",
+          "-c",
+          "pack.threads=1",
+          "-c",
+          "core.deltaBaseCacheLimit=64m",
+          "--no-optional-locks",
+          "-C",
+          "~/Documents/Dev/BalloonSpace",
+          "index-pack",
+          "--threads=1",
+          "--verify",
+          "--strict",
+          "~/Documents/Dev/BalloonSpace/data/investigations/storage-consolidation-20261014/git-maintenance/native-pack-candidate-attempt02/pack-de0e3301a1454a363d173989221a44d9486ed351.pack"
+        ],
+        "started_utc": "2026-10-14T07:58:13.361378+00:00",
+        "completed_utc": "2026-10-14T07:59:28.527530+00:00",
+        "exit_code": 0,
+        "stdout_bytes": 0,
+        "stderr_bytes": 0
+      },
+      "verify_pack": {
+        "command": [
+          "/usr/bin/git",
+          "-c",
+          "gc.auto=0",
+          "-c",
+          "maintenance.auto=false",
+          "-c",
+          "pack.threads=1",
+          "-c",
+          "core.deltaBaseCacheLimit=64m",
+          "--no-optional-locks",
+          "-C",
+          "~/Documents/Dev/BalloonSpace",
+          "verify-pack",
+          "-v",
+          "~/Documents/Dev/BalloonSpace/data/investigations/storage-consolidation-20261014/git-maintenance/native-pack-candidate-attempt02/pack-de0e3301a1454a363d173989221a44d9486ed351.idx"
+        ],
+        "started_utc": "2026-10-14T07:59:28.528556+00:00",
+        "completed_utc": "2026-10-14T08:00:41.031929+00:00",
+        "exit_code": 0,
+        "stdout_bytes": 5264110,
+        "stderr_bytes": 0
+      }
+    }
+  ],
+  "old_pack_and_index_bytes_unchanged": true,
+  "isolated_pack_hardlinks": [
+    {
+      "source": ".git/objects/pack/pack-eba08fa1977a924d7f93f7ab16ae151e05c02e7e.idx",
+      "recovery_path": "data/investigations/storage-consolidation-20261014/git-maintenance/isolated-recovery.git/objects/pack/pack-eba08fa1977a924d7f93f7ab16ae151e05c02e7e.idx",
+      "bytes": 1100,
+      "sha256": "9a218346e76a1b137d2f441c57dd2db0c3fccbc4581f4c6d2704d8d86df1ca09",
+      "inode": 29019206,
+      "device": 16777233
+    },
+    {
+      "source": ".git/objects/pack/pack-eba08fa1977a924d7f93f7ab16ae151e05c02e7e.pack",
+      "recovery_path": "data/investigations/storage-consolidation-20261014/git-maintenance/isolated-recovery.git/objects/pack/pack-eba08fa1977a924d7f93f7ab16ae151e05c02e7e.pack",
+      "bytes": 140667501,
+      "sha256": "b6ee582f5a1c013caef735be9d122c58ba07708cc5ed31075e70559400a9bf16",
+      "inode": 29018696,
+      "device": 16777233
+    },
+    {
+      "source": "data/investigations/storage-consolidation-20261014/git-maintenance/native-pack-candidate-attempt02/pack-de0e3301a1454a363d173989221a44d9486ed351.idx",
+      "recovery_path": "data/investigations/storage-consolidation-20261014/git-maintenance/isolated-recovery.git/objects/pack/pack-de0e3301a1454a363d173989221a44d9486ed351.idx",
+      "bytes": 1731836,
+      "sha256": "114051c67232bf370457558d9f1af4de7f4c47a14f770339ced27bb58266309a",
+      "inode": 34549670,
+      "device": 16777233
+    },
+    {
+      "source": "data/investigations/storage-consolidation-20261014/git-maintenance/native-pack-candidate-attempt02/pack-de0e3301a1454a363d173989221a44d9486ed351.pack",
+      "recovery_path": "data/investigations/storage-consolidation-20261014/git-maintenance/isolated-recovery.git/objects/pack/pack-de0e3301a1454a363d173989221a44d9486ed351.pack",
+      "bytes": 1498596015,
+      "sha256": "1c0b6d34f062b22476902344d160a2cdc120053d715afb19a7c2bd4f222452e0",
+      "inode": 34548962,
+      "device": 16777233
+    }
+  ],
+  "isolated_store_has_no_alternates": true,
+  "isolated_all_object_metadata_exact": true,
+  "isolated_refs_exact": true,
+  "restored_reference_index_gitai_dependency_count": 20353,
+  "restored_gitai_marker_count": 603,
+  "isolated_full_fsck": {
+    "command": [
+      "/usr/bin/git",
+      "-c",
+      "gc.auto=0",
+      "-c",
+      "maintenance.auto=false",
+      "-c",
+      "pack.threads=1",
+      "-c",
+      "core.deltaBaseCacheLimit=64m",
+      "--git-dir=~/Documents/Dev/BalloonSpace/data/investigations/storage-consolidation-20261014/git-maintenance/isolated-recovery.git",
+      "fsck",
+      "--full",
+      "--no-progress"
+    ],
+    "started_utc": "2026-10-14T08:05:39.908070+00:00",
+    "completed_utc": "2026-10-14T08:06:02.851363+00:00",
+    "exit_code": 0,
+    "stdout_bytes": 17503,
+    "stderr_bytes": 0
+  },
+  "actual_blob_restoration_samples": [
+    {
+      "source": {
+        "object_id": "661d36ce4f566af1c18afc435c377e7746015773",
+        "bytes": 4113,
+        "sha256": "9aa897f22de3ed762b542ae4fed5c98d406d3326d996faf25e0cb8d7560d0139"
+      },
+      "isolated_restored": {
+        "object_id": "661d36ce4f566af1c18afc435c377e7746015773",
+        "bytes": 4113,
+        "sha256": "9aa897f22de3ed762b542ae4fed5c98d406d3326d996faf25e0cb8d7560d0139"
+      },
+      "materialized_file": "data/investigations/storage-consolidation-20261014/git-maintenance/isolated-restored-Package.swift"
+    },
+    {
+      "source": {
+        "object_id": "caf5f88f0adca677f6553fb3c50308fbed239a3c",
+        "bytes": 547088510,
+        "sha256": "1673da086680adc60876261125cde2c2ab3443dc36231a4b7d30023d91373b68"
+      },
+      "isolated_restored": {
+        "object_id": "caf5f88f0adca677f6553fb3c50308fbed239a3c",
+        "bytes": 547088510,
+        "sha256": "1673da086680adc60876261125cde2c2ab3443dc36231a4b7d30023d91373b68"
+      },
+      "materialized_file": "streamed; no large payload copy"
+    }
+  ],
+  "source_ref_reflog_index_admin_state_unchanged": true,
+  "source_full_fsck_exit": 0,
+  "source_loose_cleanup_performed": false,
+  "generation_failure_preserved": "pack-generation.json",
+  "pass": true,
+  "delta_stream_size_parser_correction": "verification-parser-attempt01.json"
+}

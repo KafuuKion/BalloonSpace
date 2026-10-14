@@ -9,6 +9,10 @@
 - source、commit、实际嵌入profile、capability、资源、toolchain、测试夹具及消费者必须对应。syntax/leaf typecheck、detached几何证书、测试进度、归档上传或参数调度都不替代实际World/App/GPU/互动验收。
 - 同一源码和夹具的已认证证据可复用，改变材料、几何、profile或组合身份需重算相关身份并验证受影响行为。用户视觉批准只覆盖原图/视频和对应资产；不外推到其它场景或新版本。
 - gas、cold及C1源码限定验收不构成七family正式发布。当前不因文档整理启动App、安装、分发签名、激活、打开或迁移用户存储。`MIGRATION-OPTION.md`仍为提案。
+- 颈部柔软度越大，应更易在气压和水重等实际负载下张开/形变；用户已明确作废Q71旧时序解释，不能把旧出生默认/覆盖存档或标准/MAX固定规则当作重新确认。既有记录和字段保留为历史，具体新物理映射、UI/持久化适用性分别核验；本轮只改文档。
+- 用户`Sentinel_fee91c69f3b081919e82781b30b102af`允许在Donut完成时，若Notes与Treble两者均仍无可用方案，当前版本同时省略并延后两者；Donut仍阻塞。保持此时间条件、双项条件与可选许可，不即时移除源码/资产/UI，当前修复继续。
+- Notes严重held约766ms/步仅为父任务初报的无hook cloud Release Core计时，远超240Hz约4.167ms/步预算；完整计时及精确轨迹parity仍查，非Mac FPS或最终性能验收。形状/稳定性通过不证明具备可用发布性能。
+- d754fff3的运行开关default-off是发布设置；freecycle和严重回归在出生前持续启用，不能写成「default-off测试通过」。限定1920严重回归通过不等于交互性能、最终App策略/整合、通用family或整体发布验收。frame1494前驱视频单点认可不自动转移到非逐位相同的新候选。
 
 ## 协作、测试和资源
 
@@ -26,6 +30,7 @@
 
 - 本轮统一SwiftPM入口、任务缓存登记、只读空间/链接/暂存检查和完成处置记录见[开发指引§2.9](../development-guide.md#29-存储与swiftpm入口2026-10-14)。日常scratch为`data/build-cache/swiftpm/main/`，dev为`data/build-cache/swiftpm/dev/`，任务变体用登记后的`tasks/<task-slug>/`。保留构建证据为`data/build-evidence/{agent-c2-b3,agent-n,menu-status-diagnostic}`，不凭旧「legacy」目录建议推断已建立或已清理缓存。检查提醒不授予删除权限，10GiB构建余量按实际入口执行。
 - 保留用户/其它agent dirty修改，提交显式路径，不reset/clean、不改远程可见性。2026-10-01private milestone push授权须先核对项目private remote；public push未授权。文档核对任务本身不执行push。
+- 用户2026-10-14明确批准项目Git/GitAI历史对象整理，条件是有价值数据已确认不会不可逆损坏且动作可追溯：[完整原文](../../data/investigations/storage-consolidation-20261014/root/user-git-maintenance-approval.json)。完全保全的维护不再笼统列「待用户批准」；损失有用历史/数据、全面expiry/rewrite或跨项目/全局服务操作仍不在该批准内。本次2026-10-14文档writer未stage/commit或写Git；父任务已确认原生保全完成并解除本轮冻结，[完成回执](../../data/investigations/storage-consolidation-20261014/git-maintenance/object-conservation-after.json)记录守恒/fsck通过，无活动整合迁移锁；未来临时冻结按[日期化owner报告](../../data/investigations/storage-consolidation-20261014/README.md)，不作为永久禁令。
 - 大数据、编译缓存、视频、二进制产物不入Git；正常源码/测试/参数与小型索引进入项目。build只保留版本化交付App，出站交付和原回执使用`data/exports/`，版本只改`packaging/Info.plist`；同identifier的build号持续递增，旧包原位保留。源码验收不自动出包或发布。
 - 目录名、`.gitignore`、旧备份通过都不是删除依据。混合`.build`、嵌套候选源码、活动句柄、注册worktree、未知/缺失裁决证据不得整根清理；Git worktree使用生命周期管理。
 - 本轮本机项目资料统一在项目`data/`下，覆盖2026-10-05外部`BalloonSpace-data`只复制约定；cloud按自己的项目根采用相同相对职责，不把cloud绝对路径当Mac路径，也不把`/tmp`作为永久存储根。仍外置的历史保全控制集按既有恢复回执保留。目标冲突停止，不覆盖或猜替代名。

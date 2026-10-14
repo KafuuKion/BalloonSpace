@@ -1,0 +1,16 @@
+# Full hash inventories, journals and synthetic capability data are local receipts.
+*
+!.gitignore
+!README.md
+!cow_dedup.py
+!verify_cow.py
+!upstream-schema.md
+!independent-review.md
+!capability.json
+!plan-summary.json
+!apply-summary.json
+!metadata-before.json
+!metadata-after.json
+!verification-summary.json
+!storage-check.json
+!storage-check.txt

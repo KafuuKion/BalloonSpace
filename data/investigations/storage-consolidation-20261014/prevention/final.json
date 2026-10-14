@@ -14,7 +14,7 @@
     ],
     "unindexed": []
   },
-  "available_bytes": 24068841472,
+  "available_bytes": 30232195072,
   "cache_review_ceiling_bytes": 42949672960,
   "cache_usage": {
     "allocated_bytes": 1038794752,
@@ -24,7 +24,7 @@
   },
   "current_links": {
     "broken": [],
-    "checked": 117,
+    "checked": 139,
     "documents": [
       "README.md",
       "CLAUDE.md",
@@ -54,15 +54,15 @@
     "skipped": []
   },
   "mode": "read_only",
-  "observed_at": "2026-10-14T07:06:09Z",
+  "observed_at": "2026-10-14T08:30:25Z",
   "ok": true,
   "orphan_root_outputs": [],
   "project_root": "~/Documents/Dev/BalloonSpace",
   "root_build_paths": [],
   "schema": 1,
   "staged_additions": {
-    "bytes": 0,
-    "files": 0,
+    "bytes": 823224,
+    "files": 93,
     "oversized": []
   },
   "staged_limits": {

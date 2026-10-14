@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "actions": [
     {
       "action": "Delete only __deprecated/storage-consolidation-20261014 after reviewing preservation evidence",
@@ -8,8 +8,9 @@
       "nominal_allocated_bytes": 2834104320
     },
     {
-      "action": "Untrack currently committed compiler/cache binaries with an exact reviewed file list, then separately consider object compaction/pruning or history migration",
-      "approval": "Specific index/history/pruning approval required; no Git index removal, gc, prune or history rewrite executed",
+      "action": "Untrack presently committed large evidence/binaries or rewrite/delete historical object contents after exact semantic and preservation review",
+      "approval": "No authorization to destroy unpreserved value; a separately reviewed exact path/history plan is still needed",
+      "limits": "Completed value-preserving representation packing does not change the index or remove historical content; ignore rules do not untrack files",
       "current_large_path_candidates": [
         {
           "oid": "3bf3e92c5bd4fb29ceaee467b60cf8c8b03a322d",
@@ -31,13 +32,12 @@
           "bytes": 19923854,
           "path": "Resources/AppIcon/AppIcon.psd"
         }
-      ],
-      "limits": "Changing ignore rules does not untrack existing committed files or free Git objects; compression/packing savings must be estimated before approval."
+      ]
     },
     {
-      "action": "GitAI repository lifecycle compaction/retirement of verified cold snapshots",
-      "approval": "Specific action plus supported installed-build behavior and service coordination required",
-      "limits": "~5.05GiB .git/ai remains; daemon lock held and customized1.4.49-trip matcher not runtime-verified. Older94-root/19-root preservation does not cover current62+174 roots."
+      "action": "Retire GitAI working-log roots/checkpoints or change global service lifecycle policy",
+      "approval": "Only after complete valuable-state preservation and supported installed-build/service coordination are proven; not performed",
+      "limits": "2,509,352,410B baseline742 log kept. Customized1.4.49-trip runtime matcher unverified; prior94/19-root backups incomplete for current state."
     },
     {
       "action": "Close/remove archived inactive research worktrees if later desired",
@@ -45,12 +45,29 @@
       "limits": "21 worktrees and208 unique commits retained; relocation is not merge or removal."
     }
   ],
-  "forbidden_now": [
-    "rm",
+  "new_task_specific_authorization": {
+    "evidence": "root/user-git-maintenance-approval.json",
+    "scope": "Value-preserving, traceable project Git/GitAI historical object organization; not blanket expiration/history loss/global service intervention"
+  },
+  "performed_under_authorization": [
+    {
+      "action": "Native Git exact-all-loose packing with all-object/refs/reflogs/index/GitAI conservation and isolated restoration before prune-packed",
+      "status": "completed_object_conservation_pass",
+      "evidence": "git-maintenance/object-conservation-after.json"
+    },
+    {
+      "action": "GitAI 4209 exact duplicate archived blob targets replaced with APFS private-write COW, original paths/content/metadata conserved",
+      "status": "completed_independent_audit_pass",
+      "evidence": "gitai-maintenance/README.md"
+    }
+  ],
+  "not_authorized_by_this_approval": [
+    "delete __deprecated batch on behalf of user",
     "empty Trash",
-    "git prune/gc",
-    "history rewrite",
+    "reachability/age-based Git object expiry",
+    "history rewrite that loses unpreserved state",
     "git worktree remove/prune",
-    "overwrite dirty work"
+    "overwrite dirty work",
+    "modify unrelated projects or global GitAI service"
   ]
 }

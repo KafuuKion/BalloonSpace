@@ -13,9 +13,9 @@
     },
     {
       "path": "PROJECT_LAYOUT.md",
-      "bytes": 3678,
-      "sha256": "6636392f89252a45d71d4726bc312718b2784f185042b875a6901e71ac27b7c3",
-      "read_scope": "full layout/recovery instructions; full new canonical data layout read after root consolidation",
+      "bytes": 4992,
+      "sha256": "3fae17adc72dafeb31b711a47b15722e6fab552cb897db3a8db8f7d9b50fdb22",
+      "read_scope": "full layout/recovery instructions; full new canonical data layout read after root consolidation;current maintenanceauthorization/native root/cache/worktree mapping and phase-specific locks",
       "pre_reconciliation_sha256": "b3a00aa05ed5131f078da9d20f3c63bf4a8618c81175987efe1e267da4303c83"
     },
     {
@@ -179,9 +179,9 @@
     },
     {
       "path": "docs/requirements-open-questions.md",
-      "bytes": 80994,
-      "sha256": "2d5f042b7a5012531ce50d95d819a9b40c13a408c30c6ea93b24b05b3b8b0179",
-      "read_scope": "Q1–83 selected requirement/history entries by topic plus supplemental headers; full long-term supplements Q84–86 authored; not new confirmation of all historical pending questions",
+      "bytes": 82984,
+      "sha256": "aa6373cb6dae35dcaa48177655ec848f50817bcf21a68c8b5680843de6e86b5f",
+      "read_scope": "Q1–83 selected requirement/history entries by topic plus supplemental headers; full long-term supplements Q84–86 authored; not new confirmation of all historical pending questions;Q71/Q72 explicit supersession annotations preserving original body, exact user correction;Q87exactconditionalreleasescope appended,allpriorQ84–86 textretained",
       "pre_reconciliation_sha256": "e02aa06b2dc4994078c96b0a96e7277378c070c06a1e37bdab45262b5b7b7768"
     },
     {
@@ -229,9 +229,9 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 2819,
-      "sha256": "d9b52c9925f0d65d17967fcbb0f75cfa4676ffc342df52595c36f8a1eacabb09",
-      "read_scope": "full new shared entrypoint"
+      "bytes": 3597,
+      "sha256": "c35a386b22fe3da5baa56f1e7e83a73b018fef0069c53a7175effd3b51f65e3e",
+      "read_scope": "full new shared entrypoint;full current conditionalmaintenance authorization and date-specific owner envelope"
     },
     {
       "path": "CLAUDE.md",
@@ -247,9 +247,51 @@
     },
     {
       "path": "data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json",
-      "bytes": 1813,
-      "sha256": "4b231c674ee9a3e37dbf44f8266702c6d194ec1ce49bc19ced2fb4ada2c5c400",
-      "read_scope": "Complete recorded parent-forwarded2026-10-14 progress delta; no underlying exactsource/profile/receipt or directuser-message/visualartifact supplied."
+      "bytes": 13124,
+      "sha256": "d6f21c9a009cd562685479ca85af9e6cee452201c165a0707a513787e5fae7c1",
+      "read_scope": "Full recorded parent-forwarded delta including preserved historical pending-severe statement, exact d754fff3 successor/archive/visualscope, Q71 correction, Git authority, new exact user conditional release quote and preliminary cloud Core timing; no own physical rerun or underlying timing receipt supplied."
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/cloud/alignment-patch-20261014/README.md",
+      "bytes": 2004,
+      "sha256": "74d433f99e72b255ed13419e079df44badb3e79a56aac58c7adc4fc5fda978e7",
+      "read_scope": "Full exact small source identity/visualscope/neck semantics summary;not largephysical evidence"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/cloud/alignment-patch-20261014/ALIGNMENT.patch",
+      "bytes": 15710,
+      "sha256": "275b3ce47ce983862313c28864c349a138e36167d23b10d508fbf4521c6febbc",
+      "read_scope": "Full four-targetproposal read/reconciled manually;not blindapplied"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/cloud/alignment-patch-20261014/PINS.json",
+      "bytes": 1000,
+      "sha256": "61462dd5f20102d4cac391b7fad6d4f44a5f5b07c23296b0b1dc43329933b3c9",
+      "read_scope": "Four before/afterSHA proposal pins;actual local versions regenerated"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/root/user-git-maintenance-approval.json",
+      "bytes": 502,
+      "sha256": "7052b23f0503321560ab3defac37979275b9598e13f9af5b28e53c6b69fe2ac2",
+      "read_scope": "Exact directlocaluserconditional Git/GitAIhistorymaintenanceapproval text"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/git/worktree-relocation-map.json",
+      "bytes": 14074,
+      "sha256": "d6b3b69c11537d98c5175f45823ac858bba7cba921db4a8104c065221e442345",
+      "read_scope": "Source/destination/branch mapping metadata;execution remains ownerjournal"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/docs/Q71-before-supersession-20261014.md",
+      "bytes": 1537,
+      "sha256": "17dad02364a4fb3a2fff3e766651e0b72f0a32336f862e4c0c841a533b357e52",
+      "read_scope": "Exact preserved pre-supersessionQ71body with provenance prefix"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/git-maintenance/object-conservation-after.json",
+      "bytes": 3052,
+      "sha256": "81d253ac966f44101f37a747f206b051a0b89e010dee18393306a59c2b1891a7",
+      "read_scope": "Read completed native conservation receipt fields/owner report: object/ref/index/admin equality andfsckpass;phasefreeze release reported byparent,notperformedbydocsowner."
     }
   ],
   "direct_user_context": [
@@ -260,5 +302,22 @@
       "message_id": "not supplied in current task context",
       "scope": "Other local work runs concurrently;free-space changes cannot be attributed to this task;do notinspect/interrupt unrelated projects;retain10GiBbeforewrites."
     }
-  ]
+  ],
+  "latest_reconciliation": {
+    "recorded_at_utc": "2026-10-14T08:10:02.138216+00:00",
+    "source_ids": [
+      "Sentinel_35c30b3ce2248191af9b0e7ba1659cd6",
+      "Sentinel_dca71d7623648191b514b23c0df28245",
+      "Sentinel_ff1502b36f8c8191948188878431bebb"
+    ],
+    "exact_source_identity": "d754fff3e477a14adf2faa6b41cee3e706e0b574c11e28d782cc8e2f271c65f6",
+    "physical_evidence_downloaded_or_reexecuted_here": false
+  },
+  "latest_release_scope_reconciliation": {
+    "recorded_at_utc": "2026-10-14T08:22:32.596856+00:00",
+    "source_kind": "Parent-forwardedexactuserquote+preliminaryperformancereport",
+    "user_message_id": "Sentinel_fee91c69f3b081919e82781b30b102af",
+    "physical_evidence_reexecuted_here": false,
+    "timing_exact_source_profile_receipt": "not separatelysupplied;trajectoryparitychecking"
+  }
 }

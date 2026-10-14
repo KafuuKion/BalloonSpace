@@ -1,0 +1,12 @@
+{
+  "schema": "balloonspace-gitai-cow-apply/v1",
+  "completed_utc": "2026-10-14T07:47:46.536039+00:00",
+  "plan_sha256": "d20de9548d4ef228c567273a731a0e86e65feb74b6efcd186b430507b028ed4b",
+  "completed_targets": 4209,
+  "duplicate_logical_bytes": 244492716,
+  "free_bytes_before": 29122191360,
+  "free_bytes_after": 29357068288,
+  "physical_savings_attribution": "unknown: APFS extents/snapshots and parallel user activity",
+  "all_paths_preserved": true,
+  "controls_or_main_git_objects_modified": false
+}

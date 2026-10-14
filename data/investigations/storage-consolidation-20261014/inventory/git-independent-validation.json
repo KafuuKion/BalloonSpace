@@ -1,0 +1,1770 @@
+{
+  "created_utc": "2026-10-14T06:50:52Z",
+  "scope": "Independent evidence-level validation of 21-worktree conservation. The 21 GB payload was not rehashed; two prior full hash manifests were pinned and compared, fresh Git state was checked, and three small representative physical files were sampled.",
+  "journal": {
+    "schema": "balloonspace-worktree-relocation/v1",
+    "complete": true,
+    "entry_count": 21,
+    "completed_utc": "2026-10-14T06:42:29.911650+00:00",
+    "total_files": 250767,
+    "total_logical_bytes": 21847222086,
+    "total_symlinks": 6,
+    "all_branch_and_tag_refs_unchanged_claim": true
+  },
+  "worktrees": [
+    {
+      "name": ".build-agent-v2-curvature-probe",
+      "source": ".build-agent-v2-curvature-probe",
+      "destination": "data/worktrees/.build-agent-v2-curvature-probe",
+      "journal_status": "verified",
+      "file_entry_count": 3718,
+      "logical_bytes": 422571540,
+      "symlinks": 0,
+      "manifest_sha_pins": {
+        "manifest_before_sha256": {
+          "expected": "101d892bdc2aaa75eb0cc191bfbe71a52414aa0c2bdcfeb1f95e5202ac6b0689",
+          "actual": "101d892bdc2aaa75eb0cc191bfbe71a52414aa0c2bdcfeb1f95e5202ac6b0689",
+          "match": true
+        },
+        "manifest_after_sha256": {
+          "expected": "4fc9318dab3459adc06ddcfbefab6c601e4708e37f26bfb51efe258739356974",
+          "actual": "4fc9318dab3459adc06ddcfbefab6c601e4708e37f26bfb51efe258739356974",
+          "match": true
+        }
+      },
+      "allowed_git_pointer_admin_differences": 7,
+      "unexpected_differences": 0,
+      "result": "PASS",
+      "issues": [],
+      "expected_git_pointer_admin_differences": 7,
+      "expected_change_count_matches_observed": true,
+      "allowed_change_details": {
+        "worktree_pointer": [
+          {
+            "path": ".",
+            "field": "ctime_ns",
+            "before": 1790126035162141125,
+            "after": 1791959760084447697
+          },
+          {
+            "path": ".git",
+            "field": "mtime_ns",
+            "before": 1790126032874996511,
+            "after": 1791959760085243069
+          },
+          {
+            "path": ".git",
+            "field": "ctime_ns",
+            "before": 1790126032874996511,
+            "after": 1791959760085243069
+          }
+        ],
+        "administrative_gitdir": [
+          {
+            "path": "gitdir",
+            "field": "mtime_ns",
+            "before": 1790126032874854179,
+            "after": 1791959760084964236
+          },
+          {
+            "path": "gitdir",
+            "field": "sha256",
+            "before": "0d12093814773df0772e2df33f699015b4d51e13ba680b687e408fe1fa03d48d",
+            "after": "4c281661c6311107874d2ac30d78aff60e8f819f6a014fb8d916647fedf57750"
+          },
+          {
+            "path": "gitdir",
+            "field": "size",
+            "before": 79,
+            "after": 94
+          },
+          {
+            "path": "gitdir",
+            "field": "ctime_ns",
+            "before": 1790126032874854179,
+            "after": 1791959760084964236
+          }
+        ]
+      }
+    },
+    {
+      "name": "agent-a5fa54fe74a13a76b",
+      "source": ".claude/worktrees/agent-a5fa54fe74a13a76b",
+      "destination": "data/worktrees/agent-a5fa54fe74a13a76b",
+      "journal_status": "verified",
+      "file_entry_count": 4698,
+      "logical_bytes": 437207536,
+      "symlinks": 1,
+      "manifest_sha_pins": {
+        "manifest_before_sha256": {
+          "expected": "f010dba9cbc5073e2a2bc64ff3a88880ed3680c13913f59eb5e11408166198f7",
+          "actual": "f010dba9cbc5073e2a2bc64ff3a88880ed3680c13913f59eb5e11408166198f7",
+          "match": true
+        },
+        "manifest_after_sha256": {
+          "expected": "3029fe553016b8c0777a4187dd259aede3d2d74dd3f5585ba039099b0aa94033",
+          "actual": "3029fe553016b8c0777a4187dd259aede3d2d74dd3f5585ba039099b0aa94033",
+          "match": true
+        }
+      },
+      "allowed_git_pointer_admin_differences": 7,
+      "unexpected_differences": 0,
+      "result": "PASS",
+      "issues": [],
+      "expected_git_pointer_admin_differences": 7,
+      "expected_change_count_matches_observed": true,
+      "allowed_change_details": {
+        "worktree_pointer": [
+          {
+            "path": ".",
+            "field": "ctime_ns",
+            "before": 1789747083044253737,
+            "after": 1791959765279813271
+          },
+          {
+            "path": ".git",
+            "field": "mtime_ns",
+            "before": 1789737994290673428,
+            "after": 1791959765281536348
+          },
+          {
+            "path": ".git",
+            "field": "ctime_ns",
+            "before": 1789737994290673428,
+            "after": 1791959765281536348
+          }
+        ],
+        "administrative_gitdir": [
+          {
+            "path": "gitdir",
+            "field": "mtime_ns",
+            "before": 1789737994290500928,
+            "after": 1791959765281052142
+          },
+          {
+            "path": "gitdir",
+            "field": "sha256",
+            "before": "0c7ce041a72f04f47d491a60f47c46df4e42457fe6bc989537caec9fec2792e4",
+            "after": "aa34679d52df47e05b2432fe8505fc6c297e0c500a77d9e6c713ff87dd5286f6"
+          },
+          {
+            "path": "gitdir",
+            "field": "size",
+            "before": 89,
+            "after": 86
+          },
+          {
+            "path": "gitdir",
+            "field": "ctime_ns",
+            "before": 1789737994290500928,
+            "after": 1791959765281052142
+          }
+        ]
+      }
+    },
+    {
+      "name": "agent-aecec5351f02a1dca",
+      "source": ".claude/worktrees/agent-aecec5351f02a1dca",
+      "destination": "data/worktrees/agent-aecec5351f02a1dca",
+      "journal_status": "verified",
+      "file_entry_count": 4938,
+      "logical_bytes": 465449472,
+      "symlinks": 1,
+      "manifest_sha_pins": {
+        "manifest_before_sha256": {
+          "expected": "e11c2d828a1a791d987abd001502bbfd2e016060fae1b662dbaab5ac71253aea",
+          "actual": "e11c2d828a1a791d987abd001502bbfd2e016060fae1b662dbaab5ac71253aea",
+          "match": true
+        },
+        "manifest_after_sha256": {
+          "expected": "1c04b0f36fd5e956b4c7fdf95a4ffc9165d9bf07a491a802358c0ffaa177210b",
+          "actual": "1c04b0f36fd5e956b4c7fdf95a4ffc9165d9bf07a491a802358c0ffaa177210b",
+          "match": true
+        }
+      },
+      "allowed_git_pointer_admin_differences": 7,
+      "unexpected_differences": 0,
+      "result": "PASS",
+      "issues": [],
+      "expected_git_pointer_admin_differences": 7,
+      "expected_change_count_matches_observed": true,
+      "allowed_change_details": {
+        "worktree_pointer": [
+          {
+            "path": ".",
+            "field": "ctime_ns",
+            "before": 1789787914324409549,
+            "after": 1791959772524874344
+          },
+          {
+            "path": ".git",
+            "field": "mtime_ns",
+            "before": 1789781792870972604,
+            "after": 1791959772525697716
+          },
+          {
+            "path": ".git",
+            "field": "ctime_ns",
+            "before": 1789781792870972604,
+            "after": 1791959772525697716
+          }
+        ],
+        "administrative_gitdir": [
+          {
+            "path": "gitdir",
+            "field": "mtime_ns",
+            "before": 1789781792870758397,
+            "after": 1791959772525433134
+          },
+          {
+            "path": "gitdir",
+            "field": "sha256",
+            "before": "67873c3676fdd4583e86bfd6b136a50e42f6c90eec1882e07d91e30ca3998d36",
+            "after": "e750a5bf8efe6c6c733074686c13a219037e8806b795a4be9acc3bb05dc3c713"
+          },
+          {
+            "path": "gitdir",
+            "field": "size",
+            "before": 89,
+            "after": 86
+          },
+          {
+            "path": "gitdir",
+            "field": "ctime_ns",
+            "before": 1789781792870758397,
+            "after": 1791959772525433134
+          }
+        ]
+      }
+    },
+    {
+      "name": "external-neck-docs-2026-09-27",
+      "source": ".claude/worktrees/external-neck-docs-2026-09-27",
+      "destination": "data/worktrees/external-neck-docs-2026-09-27",
+      "journal_status": "verified",
+      "file_entry_count": 11555,
+      "logical_bytes": 1099553256,
+      "symlinks": 0,
+      "manifest_sha_pins": {
+        "manifest_before_sha256": {
+          "expected": "8c3f1a553d287ee139f4d4ae620eadfedebc24237adeaa64775ee8551f94d08b",
+          "actual": "8c3f1a553d287ee139f4d4ae620eadfedebc24237adeaa64775ee8551f94d08b",
+          "match": true
+        },
+        "manifest_after_sha256": {
+          "expected": "370c2c6ecf520c4f1afdcf2ed504e0dcf7787de67f8f4bbe3e8822f33dd1daf8",
+          "actual": "370c2c6ecf520c4f1afdcf2ed504e0dcf7787de67f8f4bbe3e8822f33dd1daf8",
+          "match": true
+        }
+      },
+      "allowed_git_pointer_admin_differences": 7,
+      "unexpected_differences": 0,
+      "result": "PASS",
+      "issues": [],
+      "expected_git_pointer_admin_differences": 7,
+      "expected_change_count_matches_observed": true,
+      "allowed_change_details": {
+        "worktree_pointer": [
+          {
+            "path": ".",
+            "field": "ctime_ns",
+            "before": 1790491445689215716,
+            "after": 1791959781644740251
+          },
+          {
+            "path": ".git",
+            "field": "mtime_ns",
+            "before": 1790490117474754058,
+            "after": 1791959781645506123
+          },
+          {
+            "path": ".git",
+            "field": "ctime_ns",
+            "before": 1790490117474754058,
+            "after": 1791959781645506123
+          }
+        ],
+        "administrative_gitdir": [
+          {
+            "path": "gitdir",
+            "field": "mtime_ns",
+            "before": 1790490117474614100,
+            "after": 1791959781645281791
+          },
+          {
+            "path": "gitdir",
+            "field": "sha256",
+            "before": "0b823a3082e36d6014e3e99dbe61c3859eab081b3177b52f4229f2ba7312d45f",
+            "after": "e6aa76d07b3362d9507dde84aa75568bc7bbb50a9ec3f2325028280a6ac69212"
+          },
+          {
+            "path": "gitdir",
+            "field": "size",
+            "before": 95,
+            "after": 92
+          },
+          {
+            "path": "gitdir",
+            "field": "ctime_ns",
+            "before": 1790490117474614100,
+            "after": 1791959781645281791
+          }
+        ]
+      }
+    },
+    {
+      "name": "external-q10-lifecycle-2026-09-27",
+      "source": ".claude/worktrees/external-q10-lifecycle-2026-09-27",
+      "destination": "data/worktrees/external-q10-lifecycle-2026-09-27",
+      "journal_status": "verified",
+      "file_entry_count": 18028,
+      "logical_bytes": 1504028623,
+      "symlinks": 1,
+      "manifest_sha_pins": {
+        "manifest_before_sha256": {
+          "expected": "97af12b286b7e4e6a78a332ba01d595f4775b01340c78ed50480d2393d6edf02",
+          "actual": "97af12b286b7e4e6a78a332ba01d595f4775b01340c78ed50480d2393d6edf02",
+          "match": true
+        },
+        "manifest_after_sha256": {
+          "expected": "a154b8738636222b7852b2a4a5c279a8040bd5f1a2db96d09719d46c1aa12a7e",
+          "actual": "a154b8738636222b7852b2a4a5c279a8040bd5f1a2db96d09719d46c1aa12a7e",
+          "match": true
+        }
+      },
+      "allowed_git_pointer_admin_differences": 7,
+      "unexpected_differences": 0,
+      "result": "PASS",
+      "issues": [],
+      "expected_git_pointer_admin_differences": 7,
+      "expected_change_count_matches_observed": true,
+      "allowed_change_details": {
+        "worktree_pointer": [
+          {
+            "path": ".",
+            "field": "ctime_ns",
+            "before": 1790497924274656025,
+            "after": 1791959801704636591
+          },
+          {
+            "path": ".git",
+            "field": "mtime_ns",
+            "before": 1790496076469918979,
+            "after": 1791959801706533792
+          },
+          {
+            "path": ".git",
+            "field": "ctime_ns",
+            "before": 1790496076469918979,
+            "after": 1791959801706533792
+          }
+        ],
+        "administrative_gitdir": [
+          {
+            "path": "gitdir",
+            "field": "mtime_ns",
+            "before": 1790496076469733728,
+            "after": 1791959801705908128
+          },
+          {
+            "path": "gitdir",
+            "field": "sha256",
+            "before": "a176de5145a73c920b82ed386ae30b60931deba7c3cd8a68dac884c87f0b54f6",
+            "after": "721bb03471b6f7941883679474f1bd951881ef468312d6f29d08627f5578e3d8"
+          },
+          {
+            "path": "gitdir",
+            "field": "size",
+            "before": 99,
+            "after": 96
+          },
+          {
+            "path": "gitdir",
+            "field": "ctime_ns",
+            "before": 1790496076469733728,
+            "after": 1791959801705908128
+          }
+        ]
+      }
+    },
+    {
+      "name": "external-red-equivalence-2026-09-27",
+      "source": ".claude/worktrees/external-red-equivalence-2026-09-27",
+      "destination": "data/worktrees/external-red-equivalence-2026-09-27",
+      "journal_status": "verified",
+      "file_entry_count": 13389,
+      "logical_bytes": 1052504401,
+      "symlinks": 0,
+      "manifest_sha_pins": {
+        "manifest_before_sha256": {
+          "expected": "a40ee10459628e261178aade35cc28d658d1b6dbe6ec8d933aa7876864513a56",
+          "actual": "a40ee10459628e261178aade35cc28d658d1b6dbe6ec8d933aa7876864513a56",
+          "match": true
+        },
+        "manifest_after_sha256": {
+          "expected": "c7cf4bed624554e924f19fad9dfcc4b513dea9a812cd0c62748f1a1abcd7952f",
+          "actual": "c7cf4bed624554e924f19fad9dfcc4b513dea9a812cd0c62748f1a1abcd7952f",
+          "match": true
+        }
+      },
+      "allowed_git_pointer_admin_differences": 7,
+      "unexpected_differences": 0,
+      "result": "PASS",
+      "issues": [],
+      "expected_git_pointer_admin_differences": 7,
+      "expected_change_count_matches_observed": true,
+      "allowed_change_details": {
+        "worktree_pointer": [
+          {
+            "path": ".",
+            "field": "ctime_ns",
+            "before": 1790498920225177861,
+            "after": 1791959827426858345
+          },
+          {
+            "path": ".git",
+            "field": "mtime_ns",
+            "before": 1790490071730944274,
+            "after": 1791959827428431798
+          },
+          {
+            "path": ".git",
+            "field": "ctime_ns",
+            "before": 1790490071730944274,
+            "after": 1791959827428431798
+          }
+        ],
+        "administrative_gitdir": [
+          {
+            "path": "gitdir",
+            "field": "mtime_ns",
+            "before": 1790490071730745691,
+            "after": 1791959827427822800
+          },
+          {
+            "path": "gitdir",
+            "field": "sha256",
+            "before": "6c1a0f57f4058a7d017e36575cefdc0f9de38400cf1c28647585c27bb358495e",
+            "after": "bf2347a83ca3c146c659fb0ca70473ba1ab1afea059109302283892b4aca638e"
+          },
+          {
+            "path": "gitdir",
+            "field": "size",
+            "before": 101,
+            "after": 98
+          },
+          {
+            "path": "gitdir",
+            "field": "ctime_ns",
+            "before": 1790490071730745691,
+            "after": 1791959827427822800
+          }
+        ]
+      }
+    },
+    {
+      "name": "external-world2-snapshot-2026-09-27",
+      "source": ".claude/worktrees/external-world2-snapshot-2026-09-27",
+      "destination": "data/worktrees/external-world2-snapshot-2026-09-27",
+      "journal_status": "verified",
+      "file_entry_count": 13980,
+      "logical_bytes": 1058542807,
+      "symlinks": 0,
+      "manifest_sha_pins": {
+        "manifest_before_sha256": {
+          "expected": "615f82400c9dbd885cd7fa94e2ca1a8462852958edc8edcbb6b0b25351240df9",
+          "actual": "615f82400c9dbd885cd7fa94e2ca1a8462852958edc8edcbb6b0b25351240df9",
+          "match": true
+        },
+        "manifest_after_sha256": {
+          "expected": "829943aac39bd47be0d60b5382c5838193a89390d04d70dca1ccacfa12ff46f6",
+          "actual": "829943aac39bd47be0d60b5382c5838193a89390d04d70dca1ccacfa12ff46f6",
+          "match": true
+        }
+      },
+      "allowed_git_pointer_admin_differences": 7,
+      "unexpected_differences": 0,
+      "result": "PASS",
+      "issues": [],
+      "expected_git_pointer_admin_differences": 7,
+      "expected_change_count_matches_observed": true,
+      "allowed_change_details": {
+        "worktree_pointer": [
+          {
+            "path": ".",
+            "field": "ctime_ns",
+            "before": 1790495996858909646,
+            "after": 1791959847084795509
+          },
+          {
+            "path": ".git",
+            "field": "mtime_ns",
+            "before": 1790492487671296197,
+            "after": 1791959847086370503
+          },
+          {
+            "path": ".git",
+            "field": "ctime_ns",
+            "before": 1790492487671296197,
+            "after": 1791959847086370503
+          }
+        ],
+        "administrative_gitdir": [
+          {
+            "path": "gitdir",
+            "field": "mtime_ns",
+            "before": 1790492487670668574,
+            "after": 1791959847085720881
+          },
+          {
+            "path": "gitdir",
+            "field": "sha256",
+            "before": "28c40f921b883f72058dce04a7bbe4c1de2f490d2ce9ef14c5e5e98f1b185b38",
+            "after": "942db82552c2f9ffba4ae4f6570b62f16bea8ed4304a060aff541ba048c7043b"
+          },
+          {
+            "path": "gitdir",
+            "field": "size",
+            "before": 101,
+            "after": 98
+          },
+          {
+            "path": "gitdir",
+            "field": "ctime_ns",
+            "before": 1790492487670668574,
+            "after": 1791959847085720881
+          }
+        ]
+      }
+    },
+    {
+      "name": "q82-adapter-seven-shapes-2026-09-27",
+      "source": ".claude/worktrees/q82-adapter-seven-shapes-2026-09-27",
+      "destination": "data/worktrees/q82-adapter-seven-shapes-2026-09-27",
+      "journal_status": "verified",
+      "file_entry_count": 18096,
+      "logical_bytes": 1514151669,
+      "symlinks": 1,
+      "manifest_sha_pins": {
+        "manifest_before_sha256": {
+          "expected": "f1d34816e85103d018c17c642cc5458b94894a12453b0fd69ec3a345505c2d55",
+          "actual": "f1d34816e85103d018c17c642cc5458b94894a12453b0fd69ec3a345505c2d55",
+          "match": true
+        },
+        "manifest_after_sha256": {
+          "expected": "124dccf965bbfe6cf2980ac87b286e02390076e828cdf7d593bf2e0160f782cd",
+          "actual": "124dccf965bbfe6cf2980ac87b286e02390076e828cdf7d593bf2e0160f782cd",
+          "match": true
+        }
+      },
+      "allowed_git_pointer_admin_differences": 7,
+      "unexpected_differences": 0,
+      "result": "PASS",
+      "issues": [],
+      "expected_git_pointer_admin_differences": 7,
+      "expected_change_count_matches_observed": true,
+      "allowed_change_details": {
+        "worktree_pointer": [
+          {
+            "path": ".",
+            "field": "ctime_ns",
+            "before": 1790501461967565664,
+            "after": 1791959870010162273
+          },
+          {
+            "path": ".git",
+            "field": "mtime_ns",
+            "before": 1790501315351387732,
+            "after": 1791959870011140603
+          },
+          {
+            "path": ".git",
+            "field": "ctime_ns",
+            "before": 1790501315351387732,
+            "after": 1791959870011140603
+          }
+        ],
+        "administrative_gitdir": [
+          {
+            "path": "gitdir",
+            "field": "mtime_ns",
+            "before": 1790501315351248568,
+            "after": 1791959870010856229
+          },
+          {
+            "path": "gitdir",
+            "field": "sha256",
+            "before": "09bd172e5b09fd51b0e27601aecd345a58e81526b53cd0efc8d38f7d024d3465",
+            "after": "787bb0d9b8949f9d0872e6ea89bbf162db3a30234c8cace627416e4684adbb3f"
+          },
+          {
+            "path": "gitdir",
+            "field": "size",
+            "before": 101,
+            "after": 98
+          },
+          {
+            "path": "gitdir",
+            "field": "ctime_ns",
+            "before": 1790501315351248568,
+            "after": 1791959870010856229
+          }
+        ]
+      }
+    },
+    {
+      "name": "v2-c2g-solver-2026-09-27",
+      "source": ".claude/worktrees/v2-c2g-solver-2026-09-27",
+      "destination": "data/worktrees/v2-c2g-solver-2026-09-27",
+      "journal_status": "verified",
+      "file_entry_count": 13679,
+      "logical_bytes": 1052981212,
+      "symlinks": 0,
+      "manifest_sha_pins": {
+        "manifest_before_sha256": {
+          "expected": "b664dca0d131fcacc361559dc59dea07cfd8e17525f6c81a81e2e0846abae569",
+          "actual": "b664dca0d131fcacc361559dc59dea07cfd8e17525f6c81a81e2e0846abae569",
+          "match": true
+        },
+        "manifest_after_sha256": {
+          "expected": "d23762265f682435e5156d14c52f179da799002f2b17abcfd8d4d08cbdd51447",
+          "actual": "d23762265f682435e5156d14c52f179da799002f2b17abcfd8d4d08cbdd51447",
+          "match": true
+        }
+      },
+      "allowed_git_pointer_admin_differences": 7,
+      "unexpected_differences": 0,
+      "result": "PASS",
+      "issues": [],
+      "expected_git_pointer_admin_differences": 7,
+      "expected_change_count_matches_observed": true,
+      "allowed_change_details": {
+        "worktree_pointer": [
+          {
+            "path": ".",
+            "field": "ctime_ns",
+            "before": 1790477255748465468,
+            "after": 1791959890134514269
+          },
+          {
+            "path": ".git",
+            "field": "mtime_ns",
+            "before": 1790477246950387690,
+            "after": 1791959890135127642
+          },
+          {
+            "path": ".git",
+            "field": "ctime_ns",
+            "before": 1790477246950387690,
+            "after": 1791959890135127642
+          }
+        ],
+        "administrative_gitdir": [
+          {
+            "path": "gitdir",
+            "field": "mtime_ns",
+            "before": 1790477246950256439,
+            "after": 1791959890134929768
+          },
+          {
+            "path": "gitdir",
+            "field": "sha256",
+            "before": "a2ff2518e11495e8a79c3245603446bcbeb1b1395861dfda7911ab6112c8ce59",
+            "after": "7ea0ebdcba2bf1fa11c9c8932dc458649ee9865a81b1e6fe640075f367a1740d"
+          },
+          {
+            "path": "gitdir",
+            "field": "size",
+            "before": 90,
+            "after": 87
+          },
+          {
+            "path": "gitdir",
+            "field": "ctime_ns",
+            "before": 1790477246950256439,
+            "after": 1791959890134929768
+          }
+        ]
+      }
+    },
+    {
+      "name": "v2-integ-bfd-2026-09-24",
+      "source": ".claude/worktrees/v2-integ-bfd-2026-09-24",
+      "destination": "data/worktrees/v2-integ-bfd-2026-09-24",
+      "journal_status": "verified",
+      "file_entry_count": 8539,
+      "logical_bytes": 862814241,
+      "symlinks": 0,
+      "manifest_sha_pins": {
+        "manifest_before_sha256": {
+          "expected": "7df09e7350b42f315f69ceb381d551995623ca12019f2ba1eaf9ecaa2974ac7a",
+          "actual": "7df09e7350b42f315f69ceb381d551995623ca12019f2ba1eaf9ecaa2974ac7a",
+          "match": true
+        },
+        "manifest_after_sha256": {
+          "expected": "adaea83ede547cd69993ef7e56681985ac22073c021923d1f047fc82b2608b75",
+          "actual": "adaea83ede547cd69993ef7e56681985ac22073c021923d1f047fc82b2608b75",
+          "match": true
+        }
+      },
+      "allowed_git_pointer_admin_differences": 7,
+      "unexpected_differences": 0,
+      "result": "PASS",
+      "issues": [],
+      "expected_git_pointer_admin_differences": 7,
+      "expected_change_count_matches_observed": true,
+      "allowed_change_details": {
+        "worktree_pointer": [
+          {
+            "path": ".",
+            "field": "ctime_ns",
+            "before": 1790262634917699540,
+            "after": 1791959904188961191
+          },
+          {
+            "path": ".git",
+            "field": "mtime_ns",
+            "before": 1790262626717883900,
+            "after": 1791959904189689313
+          },
+          {
+            "path": ".git",
+            "field": "ctime_ns",
+            "before": 1790262626717883900,
+            "after": 1791959904189689313
+          }
+        ],
+        "administrative_gitdir": [
+          {
+            "path": "gitdir",
+            "field": "mtime_ns",
+            "before": 1790262626717669147,
+            "after": 1791959904189456397
+          },
+          {
+            "path": "gitdir",
+            "field": "sha256",
+            "before": "fb9d8640ff34282e25b83bbc047fcb068c7e02e93d2c89a203e08a0cda00f6f0",
+            "after": "367c24a66e74e2b0c0aaaa882638b50368a89a764ae9ec02e8742c6ef923dc93"
+          },
+          {
+            "path": "gitdir",
+            "field": "size",
+            "before": 89,
+            "after": 86
+          },
+          {
+            "path": "gitdir",
+            "field": "ctime_ns",
+            "before": 1790262626717669147,
+            "after": 1791959904189456397
+          }
+        ]
+      }
+    },
+    {
+      "name": "v2-mixed-gas-kernel-2026-09-27",
+      "source": ".claude/worktrees/v2-mixed-gas-kernel-2026-09-27",
+      "destination": "data/worktrees/v2-mixed-gas-kernel-2026-09-27",
+      "journal_status": "verified",
+      "file_entry_count": 12221,
+      "logical_bytes": 1052424152,
+      "symlinks": 0,
+      "manifest_sha_pins": {
+        "manifest_before_sha256": {
+          "expected": "7ff03e02dc548d6a586b6e56aaf5cccfedb6798dfb3d5f832206ca68ce9868f1",
+          "actual": "7ff03e02dc548d6a586b6e56aaf5cccfedb6798dfb3d5f832206ca68ce9868f1",
+          "match": true
+        },
+        "manifest_after_sha256": {
+          "expected": "37e985031c7556d85f7d87a2c96bfe2cff093b482836b75b7672986fcf6ff486",
+          "actual": "37e985031c7556d85f7d87a2c96bfe2cff093b482836b75b7672986fcf6ff486",
+          "match": true
+        }
+      },
+      "allowed_git_pointer_admin_differences": 7,
+      "unexpected_differences": 0,
+      "result": "PASS",
+      "issues": [],
+      "expected_git_pointer_admin_differences": 7,
+      "expected_change_count_matches_observed": true,
+      "allowed_change_details": {
+        "worktree_pointer": [
+          {
+            "path": ".",
+            "field": "ctime_ns",
+            "before": 1790473066844643884,
+            "after": 1791959918849797192
+          },
+          {
+            "path": ".git",
+            "field": "mtime_ns",
+            "before": 1790473055856684805,
+            "after": 1791959918851105396
+          },
+          {
+            "path": ".git",
+            "field": "ctime_ns",
+            "before": 1790473055856684805,
+            "after": 1791959918851105396
+          }
+        ],
+        "administrative_gitdir": [
+          {
+            "path": "gitdir",
+            "field": "mtime_ns",
+            "before": 1790473055856500304,
+            "after": 1791959918850742981
+          },
+          {
+            "path": "gitdir",
+            "field": "sha256",
+            "before": "d7ed99599ef40da1728c2f594af770279e2a5ea115d35acb79f7224505977dda",
+            "after": "2f504151cf4246be9b982eedba45527627f53872c8e64cc13107b44cc668ac77"
+          },
+          {
+            "path": "gitdir",
+            "field": "size",
+            "before": 96,
+            "after": 93
+          },
+          {
+            "path": "gitdir",
+            "field": "ctime_ns",
+            "before": 1790473055856500304,
+            "after": 1791959918850742981
+          }
+        ]
+      }
+    },
+    {
+      "name": "v2-n3-product-bridge-2026-09-26",
+      "source": ".claude/worktrees/v2-n3-product-bridge-2026-09-26",
+      "destination": "data/worktrees/v2-n3-product-bridge-2026-09-26",
+      "journal_status": "verified",
+      "file_entry_count": 16493,
+      "logical_bytes": 1561805009,
+      "symlinks": 1,
+      "manifest_sha_pins": {
+        "manifest_before_sha256": {
+          "expected": "d469137c4735a24e46573696d1a84bfe7a03fc7914c671a031ef5f84380b63af",
+          "actual": "d469137c4735a24e46573696d1a84bfe7a03fc7914c671a031ef5f84380b63af",
+          "match": true
+        },
+        "manifest_after_sha256": {
+          "expected": "5990d145e587207747a07f5c62334f48f44b57e3ccf4f7665f0a57090e67db81",
+          "actual": "5990d145e587207747a07f5c62334f48f44b57e3ccf4f7665f0a57090e67db81",
+          "match": true
+        }
+      },
+      "allowed_git_pointer_admin_differences": 7,
+      "unexpected_differences": 0,
+      "result": "PASS",
+      "issues": [],
+      "expected_git_pointer_admin_differences": 7,
+      "expected_change_count_matches_observed": true,
+      "allowed_change_details": {
+        "worktree_pointer": [
+          {
+            "path": ".",
+            "field": "ctime_ns",
+            "before": 1790405862804404154,
+            "after": 1791959940655755754
+          },
+          {
+            "path": ".git",
+            "field": "mtime_ns",
+            "before": 1790400369520172279,
+            "after": 1791959940656618918
+          },
+          {
+            "path": ".git",
+            "field": "ctime_ns",
+            "before": 1790400369520172279,
+            "after": 1791959940656618918
+          }
+        ],
+        "administrative_gitdir": [
+          {
+            "path": "gitdir",
+            "field": "mtime_ns",
+            "before": 1790400369520018653,
+            "after": 1791959940656300211
+          },
+          {
+            "path": "gitdir",
+            "field": "sha256",
+            "before": "2210b0fbca51f1e13d2d8e4462e5b327d5a85f2d0892186fd7f9ea221d0ecedb",
+            "after": "ddb336869026e7aa54b27fe97ab54c4ad246e275032b78fe6c164617e189cc49"
+          },
+          {
+            "path": "gitdir",
+            "field": "size",
+            "before": 97,
+            "after": 94
+          },
+          {
+            "path": "gitdir",
+            "field": "ctime_ns",
+            "before": 1790400369520018653,
+            "after": 1791959940656300211
+          }
+        ]
+      }
+    },
+    {
+      "name": "v2-neck-chain-2026-09-26",
+      "source": ".claude/worktrees/v2-neck-chain-2026-09-26",
+      "destination": "data/worktrees/v2-neck-chain-2026-09-26",
+      "journal_status": "verified",
+      "file_entry_count": 11577,
+      "logical_bytes": 1100492367,
+      "symlinks": 0,
+      "manifest_sha_pins": {
+        "manifest_before_sha256": {
+          "expected": "8eb0b9f20c34d3b81e96d5f5880f92799d3f646d14fd09ffdfab6ebd12970a60",
+          "actual": "8eb0b9f20c34d3b81e96d5f5880f92799d3f646d14fd09ffdfab6ebd12970a60",
+          "match": true
+        },
+        "manifest_after_sha256": {
+          "expected": "51c97b1d278e4cd1fcf5031f01c10ff720575ee69ebd2951688315178aebd702",
+          "actual": "51c97b1d278e4cd1fcf5031f01c10ff720575ee69ebd2951688315178aebd702",
+          "match": true
+        }
+      },
+      "allowed_git_pointer_admin_differences": 7,
+      "unexpected_differences": 0,
+      "result": "PASS",
+      "issues": [],
+      "expected_git_pointer_admin_differences": 7,
+      "expected_change_count_matches_observed": true,
+      "allowed_change_details": {
+        "worktree_pointer": [
+          {
+            "path": ".",
+            "field": "ctime_ns",
+            "before": 1790469208711998273,
+            "after": 1791959962049968331
+          },
+          {
+            "path": ".git",
+            "field": "mtime_ns",
+            "before": 1790354725057899474,
+            "after": 1791959962051087952
+          },
+          {
+            "path": ".git",
+            "field": "ctime_ns",
+            "before": 1790354725057899474,
+            "after": 1791959962051087952
+          }
+        ],
+        "administrative_gitdir": [
+          {
+            "path": "gitdir",
+            "field": "mtime_ns",
+            "before": 1790354725057727517,
+            "after": 1791959962050667162
+          },
+          {
+            "path": "gitdir",
+            "field": "sha256",
+            "before": "02c8fb98ec060e15f5a20be0e5364cd3b744e1b09c50637ab5609da26b57b3eb",
+            "after": "3fd848637c6d6e2fb45cc15ab5febd84e1f731527417a96af962675d16e8a7ae"
+          },
+          {
+            "path": "gitdir",
+            "field": "size",
+            "before": 90,
+            "after": 87
+          },
+          {
+            "path": "gitdir",
+            "field": "ctime_ns",
+            "before": 1790354725057727517,
+            "after": 1791959962050667162
+          }
+        ]
+      }
+    },
+    {
+      "name": "v2-p3c2-exclusion-review-2026-09-26",
+      "source": ".claude/worktrees/v2-p3c2-exclusion-review-2026-09-26",
+      "destination": "data/worktrees/v2-p3c2-exclusion-review-2026-09-26",
+      "journal_status": "verified",
+      "file_entry_count": 11390,
+      "logical_bytes": 994467346,
+      "symlinks": 0,
+      "manifest_sha_pins": {
+        "manifest_before_sha256": {
+          "expected": "d9aeb64eb28c859681781d3c4c4d36e9ca48d4fd35e8005cb8d58c205075ce69",
+          "actual": "d9aeb64eb28c859681781d3c4c4d36e9ca48d4fd35e8005cb8d58c205075ce69",
+          "match": true
+        },
+        "manifest_after_sha256": {
+          "expected": "3e6bb8902802980d32d86c5dc060a90db14d64c0ba282d9314769d428c8e3e49",
+          "actual": "3e6bb8902802980d32d86c5dc060a90db14d64c0ba282d9314769d428c8e3e49",
+          "match": true
+        }
+      },
+      "allowed_git_pointer_admin_differences": 7,
+      "unexpected_differences": 0,
+      "result": "PASS",
+      "issues": [],
+      "expected_git_pointer_admin_differences": 7,
+      "expected_change_count_matches_observed": true,
+      "allowed_change_details": {
+        "worktree_pointer": [
+          {
+            "path": ".",
+            "field": "ctime_ns",
+            "before": 1790396265849155705,
+            "after": 1791959991773247606
+          },
+          {
+            "path": ".git",
+            "field": "mtime_ns",
+            "before": 1790396254675650608,
+            "after": 1791959991817147449
+          },
+          {
+            "path": ".git",
+            "field": "ctime_ns",
+            "before": 1790396254675650608,
+            "after": 1791959991817147449
+          }
+        ],
+        "administrative_gitdir": [
+          {
+            "path": "gitdir",
+            "field": "mtime_ns",
+            "before": 1790396254675452983,
+            "after": 1791959991777897006
+          },
+          {
+            "path": "gitdir",
+            "field": "sha256",
+            "before": "4e68981a8349c7d9878764d7afb72f8dba16bf4e599c966e68797dfed82c84c6",
+            "after": "c5f17d4a4e7214db0db49b7183d2da92074bcb84a199658ef61b030244c58ebf"
+          },
+          {
+            "path": "gitdir",
+            "field": "size",
+            "before": 101,
+            "after": 98
+          },
+          {
+            "path": "gitdir",
+            "field": "ctime_ns",
+            "before": 1790396254675452983,
+            "after": 1791959991777897006
+          }
+        ]
+      }
+    },
+    {
+      "name": "v2-p3d2a-chain-followup-2026-09-26",
+      "source": ".claude/worktrees/v2-p3d2a-chain-followup-2026-09-26",
+      "destination": "data/worktrees/v2-p3d2a-chain-followup-2026-09-26",
+      "journal_status": "verified",
+      "file_entry_count": 11487,
+      "logical_bytes": 1009586381,
+      "symlinks": 0,
+      "manifest_sha_pins": {
+        "manifest_before_sha256": {
+          "expected": "a92965191b3627a6f01ee3a01521419e50c99a2a7fcc7ab22a14f47d6e72b073",
+          "actual": "a92965191b3627a6f01ee3a01521419e50c99a2a7fcc7ab22a14f47d6e72b073",
+          "match": true
+        },
+        "manifest_after_sha256": {
+          "expected": "e4169d5625d381cd0147709d9813f85c8db463ff4ded2aa99bd26c723a70769b",
+          "actual": "e4169d5625d381cd0147709d9813f85c8db463ff4ded2aa99bd26c723a70769b",
+          "match": true
+        }
+      },
+      "allowed_git_pointer_admin_differences": 7,
+      "unexpected_differences": 0,
+      "result": "PASS",
+      "issues": [],
+      "expected_git_pointer_admin_differences": 7,
+      "expected_change_count_matches_observed": true,
+      "allowed_change_details": {
+        "worktree_pointer": [
+          {
+            "path": ".",
+            "field": "ctime_ns",
+            "before": 1790500268889927121,
+            "after": 1791960019003880175
+          },
+          {
+            "path": ".git",
+            "field": "mtime_ns",
+            "before": 1790397154299340719,
+            "after": 1791960019004862588
+          },
+          {
+            "path": ".git",
+            "field": "ctime_ns",
+            "before": 1790397154299340719,
+            "after": 1791960019004862588
+          }
+        ],
+        "administrative_gitdir": [
+          {
+            "path": "gitdir",
+            "field": "mtime_ns",
+            "before": 1790397154299221178,
+            "after": 1791960019004619255
+          },
+          {
+            "path": "gitdir",
+            "field": "sha256",
+            "before": "9e0fae3f0bf4f3b5136b5efa865e95b341c2256c0aa36ea1ae656d2abf5e0b76",
+            "after": "920576c8f54d67ecc2d8da164fa3a51f368a58cc7d1dff922398f9311dab0242"
+          },
+          {
+            "path": "gitdir",
+            "field": "size",
+            "before": 100,
+            "after": 97
+          },
+          {
+            "path": "gitdir",
+            "field": "ctime_ns",
+            "before": 1790397154299221178,
+            "after": 1791960019004619255
+          }
+        ]
+      }
+    },
+    {
+      "name": "v2-p3g-2026-09-26",
+      "source": ".claude/worktrees/v2-p3g-2026-09-26",
+      "destination": "data/worktrees/v2-p3g-2026-09-26",
+      "journal_status": "verified",
+      "file_entry_count": 11372,
+      "logical_bytes": 994487810,
+      "symlinks": 0,
+      "manifest_sha_pins": {
+        "manifest_before_sha256": {
+          "expected": "a6363cee89e2b6f4da8a7080a1b31dd2daa9bbfba4a293a5bc7c6708413255d9",
+          "actual": "a6363cee89e2b6f4da8a7080a1b31dd2daa9bbfba4a293a5bc7c6708413255d9",
+          "match": true
+        },
+        "manifest_after_sha256": {
+          "expected": "6fc95f65542c3c6e337082718046a27c08e25589afadbea1fd076cb5d9370627",
+          "actual": "6fc95f65542c3c6e337082718046a27c08e25589afadbea1fd076cb5d9370627",
+          "match": true
+        }
+      },
+      "allowed_git_pointer_admin_differences": 7,
+      "unexpected_differences": 0,
+      "result": "PASS",
+      "issues": [],
+      "expected_git_pointer_admin_differences": 7,
+      "expected_change_count_matches_observed": true,
+      "allowed_change_details": {
+        "worktree_pointer": [
+          {
+            "path": ".",
+            "field": "ctime_ns",
+            "before": 1790386004408749777,
+            "after": 1791960044694056756
+          },
+          {
+            "path": ".git",
+            "field": "mtime_ns",
+            "before": 1790385979945177878,
+            "after": 1791960044695821458
+          },
+          {
+            "path": ".git",
+            "field": "ctime_ns",
+            "before": 1790385979945177878,
+            "after": 1791960044695821458
+          }
+        ],
+        "administrative_gitdir": [
+          {
+            "path": "gitdir",
+            "field": "mtime_ns",
+            "before": 1790385979944904125,
+            "after": 1791960044695255835
+          },
+          {
+            "path": "gitdir",
+            "field": "sha256",
+            "before": "ce092a8d810391c7a8b4be4ea3329ce43f959bb5d3121258cc6f0d4156332126",
+            "after": "4e3d406725b27c7e639621bdd47fc7abf3e8d542b923209ad5a84514c49b2696"
+          },
+          {
+            "path": "gitdir",
+            "field": "size",
+            "before": 83,
+            "after": 80
+          },
+          {
+            "path": "gitdir",
+            "field": "ctime_ns",
+            "before": 1790385979944904125,
+            "after": 1791960044695255835
+          }
+        ]
+      }
+    },
+    {
+      "name": "v2-p3i-matrix-2026-09-26",
+      "source": ".claude/worktrees/v2-p3i-matrix-2026-09-26",
+      "destination": "data/worktrees/v2-p3i-matrix-2026-09-26",
+      "journal_status": "verified",
+      "file_entry_count": 12055,
+      "logical_bytes": 1051670072,
+      "symlinks": 0,
+      "manifest_sha_pins": {
+        "manifest_before_sha256": {
+          "expected": "7fbfb66cc493ee5823612fcefbe52af4bea759872c090ece4dab11129b9ba6d6",
+          "actual": "7fbfb66cc493ee5823612fcefbe52af4bea759872c090ece4dab11129b9ba6d6",
+          "match": true
+        },
+        "manifest_after_sha256": {
+          "expected": "af6494781be575092ed9b213d7140db89cc140c4100f8ebda396cccb8c53bbc7",
+          "actual": "af6494781be575092ed9b213d7140db89cc140c4100f8ebda396cccb8c53bbc7",
+          "match": true
+        }
+      },
+      "allowed_git_pointer_admin_differences": 7,
+      "unexpected_differences": 0,
+      "result": "PASS",
+      "issues": [],
+      "expected_git_pointer_admin_differences": 7,
+      "expected_change_count_matches_observed": true,
+      "allowed_change_details": {
+        "worktree_pointer": [
+          {
+            "path": ".",
+            "field": "ctime_ns",
+            "before": 1790393861306734929,
+            "after": 1791960110371415820
+          },
+          {
+            "path": ".git",
+            "field": "mtime_ns",
+            "before": 1790390622217385639,
+            "after": 1791960110372122985
+          },
+          {
+            "path": ".git",
+            "field": "ctime_ns",
+            "before": 1790390622217385639,
+            "after": 1791960110372122985
+          }
+        ],
+        "administrative_gitdir": [
+          {
+            "path": "gitdir",
+            "field": "mtime_ns",
+            "before": 1790390622217256305,
+            "after": 1791960110371967360
+          },
+          {
+            "path": "gitdir",
+            "field": "sha256",
+            "before": "c21aebf2c7f9fef5a9fa1d80fdab7611cd5a0122a4d22df1f8161824de908ba8",
+            "after": "7c0c3e92199b1419723bbece7bb99c30eb1a4b019ba044da2e9a122db7b95a68"
+          },
+          {
+            "path": "gitdir",
+            "field": "size",
+            "before": 90,
+            "after": 87
+          },
+          {
+            "path": "gitdir",
+            "field": "ctime_ns",
+            "before": 1790390622217256305,
+            "after": 1791960110371967360
+          }
+        ]
+      }
+    },
+    {
+      "name": "v2-q10-window-lifecycle-2026-09-27",
+      "source": ".claude/worktrees/v2-q10-window-lifecycle-2026-09-27",
+      "destination": "data/worktrees/v2-q10-window-lifecycle-2026-09-27",
+      "journal_status": "verified",
+      "file_entry_count": 17916,
+      "logical_bytes": 1498011592,
+      "symlinks": 1,
+      "manifest_sha_pins": {
+        "manifest_before_sha256": {
+          "expected": "38af5f4274a55b911c45dc947c033876350554402be6fbc2a38c869a8734ad26",
+          "actual": "38af5f4274a55b911c45dc947c033876350554402be6fbc2a38c869a8734ad26",
+          "match": true
+        },
+        "manifest_after_sha256": {
+          "expected": "dd47d2b11117ea111c47956bef4b3402f254df928b13337e9478cf63155b0af7",
+          "actual": "dd47d2b11117ea111c47956bef4b3402f254df928b13337e9478cf63155b0af7",
+          "match": true
+        }
+      },
+      "allowed_git_pointer_admin_differences": 7,
+      "unexpected_differences": 0,
+      "result": "PASS",
+      "issues": [],
+      "expected_git_pointer_admin_differences": 7,
+      "expected_change_count_matches_observed": true,
+      "allowed_change_details": {
+        "worktree_pointer": [
+          {
+            "path": ".",
+            "field": "ctime_ns",
+            "before": 1790481619102108025,
+            "after": 1791960121567304690
+          },
+          {
+            "path": ".git",
+            "field": "mtime_ns",
+            "before": 1790481388923457516,
+            "after": 1791960121567921688
+          },
+          {
+            "path": ".git",
+            "field": "ctime_ns",
+            "before": 1790481388923457516,
+            "after": 1791960121567921688
+          }
+        ],
+        "administrative_gitdir": [
+          {
+            "path": "gitdir",
+            "field": "mtime_ns",
+            "before": 1790481388923301680,
+            "after": 1791960121567683314
+          },
+          {
+            "path": "gitdir",
+            "field": "sha256",
+            "before": "b22e9ff65c439da2b312f982a361e6aa3294e7428225229096f97c2273bd97d2",
+            "after": "f06d66f8e014db44ae736dea27e9294f7f97f13d759e4245382a327cb0ce18e3"
+          },
+          {
+            "path": "gitdir",
+            "field": "size",
+            "before": 100,
+            "after": 97
+          },
+          {
+            "path": "gitdir",
+            "field": "ctime_ns",
+            "before": 1790481388923301680,
+            "after": 1791960121567683314
+          }
+        ]
+      }
+    },
+    {
+      "name": "v2-q80-product-bridge-2026-09-27",
+      "source": ".claude/worktrees/v2-q80-product-bridge-2026-09-27",
+      "destination": "data/worktrees/v2-q80-product-bridge-2026-09-27",
+      "journal_status": "verified",
+      "file_entry_count": 12173,
+      "logical_bytes": 1054797056,
+      "symlinks": 0,
+      "manifest_sha_pins": {
+        "manifest_before_sha256": {
+          "expected": "981fce056d64b119d67c03acc9eb258b57d473ad6f246894cf5f4ce777636f15",
+          "actual": "981fce056d64b119d67c03acc9eb258b57d473ad6f246894cf5f4ce777636f15",
+          "match": true
+        },
+        "manifest_after_sha256": {
+          "expected": "9b1d8726241120c0f4a272dbb736f895b82ffa10da9cbcff1ef60ad0ed1a1abd",
+          "actual": "9b1d8726241120c0f4a272dbb736f895b82ffa10da9cbcff1ef60ad0ed1a1abd",
+          "match": true
+        }
+      },
+      "allowed_git_pointer_admin_differences": 7,
+      "unexpected_differences": 0,
+      "result": "PASS",
+      "issues": [],
+      "expected_git_pointer_admin_differences": 7,
+      "expected_change_count_matches_observed": true,
+      "allowed_change_details": {
+        "worktree_pointer": [
+          {
+            "path": ".",
+            "field": "ctime_ns",
+            "before": 1790474087748516042,
+            "after": 1791960131970513583
+          },
+          {
+            "path": ".git",
+            "field": "mtime_ns",
+            "before": 1790474075493920578,
+            "after": 1791960131971085581
+          },
+          {
+            "path": ".git",
+            "field": "ctime_ns",
+            "before": 1790474075493920578,
+            "after": 1791960131971085581
+          }
+        ],
+        "administrative_gitdir": [
+          {
+            "path": "gitdir",
+            "field": "mtime_ns",
+            "before": 1790474075493677659,
+            "after": 1791960131970865540
+          },
+          {
+            "path": "gitdir",
+            "field": "sha256",
+            "before": "26e1d61479b95e8f734a38bd0539b2b03b54b0aecc283d9ee0631643d7fdac99",
+            "after": "c8f0c13de2cdba3ca6217b39a097d8ec488d6dc85238213d8cab22050e5bd3e1"
+          },
+          {
+            "path": "gitdir",
+            "field": "size",
+            "before": 98,
+            "after": 95
+          },
+          {
+            "path": "gitdir",
+            "field": "ctime_ns",
+            "before": 1790474075493677659,
+            "after": 1791960131970865540
+          }
+        ]
+      }
+    },
+    {
+      "name": "v2-red-speed-2026-09-26",
+      "source": ".claude/worktrees/v2-red-speed-2026-09-26",
+      "destination": "data/worktrees/v2-red-speed-2026-09-26",
+      "journal_status": "verified",
+      "file_entry_count": 11345,
+      "logical_bytes": 1006628795,
+      "symlinks": 0,
+      "manifest_sha_pins": {
+        "manifest_before_sha256": {
+          "expected": "230f3a71ecd8285f0426379bbd0867c3c21a3e2eadc315096cd14b7d0d005465",
+          "actual": "230f3a71ecd8285f0426379bbd0867c3c21a3e2eadc315096cd14b7d0d005465",
+          "match": true
+        },
+        "manifest_after_sha256": {
+          "expected": "93fb0cef3eb0ff5256c9847959de6169b4cfd9635136aa0bb75bb1127c176fa9",
+          "actual": "93fb0cef3eb0ff5256c9847959de6169b4cfd9635136aa0bb75bb1127c176fa9",
+          "match": true
+        }
+      },
+      "allowed_git_pointer_admin_differences": 7,
+      "unexpected_differences": 0,
+      "result": "PASS",
+      "issues": [],
+      "expected_git_pointer_admin_differences": 7,
+      "expected_change_count_matches_observed": true,
+      "allowed_change_details": {
+        "worktree_pointer": [
+          {
+            "path": ".",
+            "field": "ctime_ns",
+            "before": 1790382476701265941,
+            "after": 1791960138777867569
+          },
+          {
+            "path": ".git",
+            "field": "mtime_ns",
+            "before": 1790382428756532894,
+            "after": 1791960138778352858
+          },
+          {
+            "path": ".git",
+            "field": "ctime_ns",
+            "before": 1790382428756532894,
+            "after": 1791960138778352858
+          }
+        ],
+        "administrative_gitdir": [
+          {
+            "path": "gitdir",
+            "field": "mtime_ns",
+            "before": 1790382428756244227,
+            "after": 1791960138778151734
+          },
+          {
+            "path": "gitdir",
+            "field": "sha256",
+            "before": "b59d6111ef5c6ce965bd923d9cc279465be324fa2d8fcdca4731b6be1a7cadbf",
+            "after": "205f3ee17c64259bb3614b8bebac899599e2b66d65a2af24e964ee795bd86b09"
+          },
+          {
+            "path": "gitdir",
+            "field": "size",
+            "before": 89,
+            "after": 86
+          },
+          {
+            "path": "gitdir",
+            "field": "ctime_ns",
+            "before": 1790382428756244227,
+            "after": 1791960138778151734
+          }
+        ]
+      }
+    },
+    {
+      "name": "v2-world-product-bridge-2026-09-26",
+      "source": ".claude/worktrees/v2-world-product-bridge-2026-09-26",
+      "destination": "data/worktrees/v2-world-product-bridge-2026-09-26",
+      "journal_status": "verified",
+      "file_entry_count": 12118,
+      "logical_bytes": 1053046749,
+      "symlinks": 0,
+      "manifest_sha_pins": {
+        "manifest_before_sha256": {
+          "expected": "aabaf9d2ae754a9afcfc4c0604ca390111a22b2cc2e006d47a7e24ab2d1c4989",
+          "actual": "aabaf9d2ae754a9afcfc4c0604ca390111a22b2cc2e006d47a7e24ab2d1c4989",
+          "match": true
+        },
+        "manifest_after_sha256": {
+          "expected": "aa0297a353d878c1dd7eb803abbcfed22f46ac19ab9126f2c09e8f0cba15206e",
+          "actual": "aa0297a353d878c1dd7eb803abbcfed22f46ac19ab9126f2c09e8f0cba15206e",
+          "match": true
+        }
+      },
+      "allowed_git_pointer_admin_differences": 7,
+      "unexpected_differences": 0,
+      "result": "PASS",
+      "issues": [],
+      "expected_git_pointer_admin_differences": 7,
+      "expected_change_count_matches_observed": true,
+      "allowed_change_details": {
+        "worktree_pointer": [
+          {
+            "path": ".",
+            "field": "ctime_ns",
+            "before": 1790397006211518630,
+            "after": 1791960146225894261
+          },
+          {
+            "path": ".git",
+            "field": "mtime_ns",
+            "before": 1790391261630450957,
+            "after": 1791960146226388135
+          },
+          {
+            "path": ".git",
+            "field": "ctime_ns",
+            "before": 1790391261630450957,
+            "after": 1791960146226388135
+          }
+        ],
+        "administrative_gitdir": [
+          {
+            "path": "gitdir",
+            "field": "mtime_ns",
+            "before": 1790391261630163207,
+            "after": 1791960146226190260
+          },
+          {
+            "path": "gitdir",
+            "field": "sha256",
+            "before": "f5def8fbb56f0bd2e1aa390aff5ae40b4cc4f9524ae8720417f61ebbb37f5910",
+            "after": "1e448f78fce994ceadb156b308e3c5ec6aa774f96b7671b3ba1a7f0e2fce16e2"
+          },
+          {
+            "path": "gitdir",
+            "field": "size",
+            "before": 100,
+            "after": 97
+          },
+          {
+            "path": "gitdir",
+            "field": "ctime_ns",
+            "before": 1790391261630163207,
+            "after": 1791960146226190260
+          }
+        ]
+      }
+    }
+  ],
+  "fresh_git": {
+    "worktree_list_exit_code": 0,
+    "registered_before": 34,
+    "registered_after": 34,
+    "registered_now": 34,
+    "relocated_count": 21,
+    "new_destination_count": 21,
+    "stale_source_count": 0,
+    "missing_expected_current": [],
+    "unexpected_current": [],
+    "after_registration_snapshot_matches_fresh": true,
+    "refs_before_equals_after": true,
+    "refs_after_equals_fresh": true,
+    "refs_exit_code": 0,
+    "per_worktree_state_count": 21,
+    "per_worktree_state_pass": 21,
+    "per_worktree_state_issues": [],
+    "fresh_list_mode": "--porcelain",
+    "old_paths_removed_from_registry": 21,
+    "unaffected_existing_worktrees_retained": 13
+  },
+  "sample_files": [
+    {
+      "worktree": ".build-agent-v2-curvature-probe",
+      "path": "data/worktrees/.build-agent-v2-curvature-probe/Package.swift",
+      "size_matches": true,
+      "sha256_matches": true,
+      "mode_matches": true,
+      "uid_matches": true,
+      "gid_matches": true
+    },
+    {
+      "worktree": "agent-a5fa54fe74a13a76b",
+      "path": "data/worktrees/agent-a5fa54fe74a13a76b/Package.swift",
+      "size_matches": true,
+      "sha256_matches": true,
+      "mode_matches": true,
+      "uid_matches": true,
+      "gid_matches": true
+    },
+    {
+      "worktree": "external-neck-docs-2026-09-27",
+      "path": "data/worktrees/external-neck-docs-2026-09-27/Package.swift",
+      "size_matches": true,
+      "sha256_matches": true,
+      "mode_matches": true,
+      "uid_matches": true,
+      "gid_matches": true
+    }
+  ],
+  "root_boundaries": {
+    "claude_root_exists": true,
+    "claude_worktrees_absent": true,
+    "data_worktrees_directories": [
+      ".build-agent-v2-curvature-probe",
+      "agent-a5fa54fe74a13a76b",
+      "agent-aecec5351f02a1dca",
+      "external-neck-docs-2026-09-27",
+      "external-q10-lifecycle-2026-09-27",
+      "external-red-equivalence-2026-09-27",
+      "external-world2-snapshot-2026-09-27",
+      "q82-adapter-seven-shapes-2026-09-27",
+      "v2-c2g-solver-2026-09-27",
+      "v2-integ-bfd-2026-09-24",
+      "v2-mixed-gas-kernel-2026-09-27",
+      "v2-n3-product-bridge-2026-09-26",
+      "v2-neck-chain-2026-09-26",
+      "v2-p3c2-exclusion-review-2026-09-26",
+      "v2-p3d2a-chain-followup-2026-09-26",
+      "v2-p3g-2026-09-26",
+      "v2-p3i-matrix-2026-09-26",
+      "v2-q10-window-lifecycle-2026-09-27",
+      "v2-q80-product-bridge-2026-09-27",
+      "v2-red-speed-2026-09-26",
+      "v2-world-product-bridge-2026-09-26"
+    ],
+    "root_build_prefixed_paths": [],
+    "root_build_prefixed_symlinks": [],
+    "external_BalloonSpace_data_absent": true,
+    "external_empty_skeleton_receipt": {
+      "receipt": "data/investigations/storage-consolidation-20261014/root/retire-external-empty-skeleton.json",
+      "state": "verified",
+      "source": "~/Documents/Dev/BalloonSpace-data",
+      "destination": "~/Documents/Dev/BalloonSpace/__deprecated/storage-consolidation-20261014/empty-external-root",
+      "source_absent": true,
+      "destination_exists": true,
+      "files": 2,
+      "logical_bytes": 16392
+    }
+  },
+  "root_dirty_source_presence": {
+    "baseline_dirty_source_paths": 11,
+    "missing_paths": [],
+    "paths_now_clean_or_status_changed": []
+  },
+  "root_dirty_source_details": [
+    {
+      "path": "scripts/dev/fixtures/storage-growth-guard-r2/README.md",
+      "baseline_status": "??",
+      "exists_now": true,
+      "status_still_nonclean": true
+    },
+    {
+      "path": "scripts/dev/fixtures/storage-growth-guard-r2/baseline.json",
+      "baseline_status": "??",
+      "exists_now": true,
+      "status_still_nonclean": true
+    },
+    {
+      "path": "scripts/dev/fixtures/storage-growth-guard-r2/budget-ledger.json",
+      "baseline_status": "??",
+      "exists_now": true,
+      "status_still_nonclean": true
+    },
+    {
+      "path": "scripts/dev/fixtures/storage-growth-guard-r2/candidate/arm64-apple-macosx/debug/module-cache.bin",
+      "baseline_status": "??",
+      "exists_now": true,
+      "status_still_nonclean": true
+    },
+    {
+      "path": "scripts/dev/fixtures/storage-growth-guard-r2/candidate/cache-metadata.bin",
+      "baseline_status": "??",
+      "exists_now": true,
+      "status_still_nonclean": true
+    },
+    {
+      "path": "scripts/dev/fixtures/storage-growth-guard-r2/candidate/debug",
+      "baseline_status": "??",
+      "exists_now": true,
+      "status_still_nonclean": true
+    },
+    {
+      "path": "scripts/dev/fixtures/storage-growth-guard-r2/candidate/growth-marker.bin",
+      "baseline_status": "??",
+      "exists_now": true,
+      "status_still_nonclean": true
+    },
+    {
+      "path": "scripts/dev/fixtures/storage-growth-guard-r2/escape-candidate/escape",
+      "baseline_status": "??",
+      "exists_now": true,
+      "status_still_nonclean": true
+    },
+    {
+      "path": "scripts/dev/fixtures/storage-growth-guard-r2/escape-target.bin",
+      "baseline_status": "??",
+      "exists_now": true,
+      "status_still_nonclean": true
+    },
+    {
+      "path": "scripts/dev/storage_preflight.py",
+      "baseline_status": "??",
+      "exists_now": true,
+      "status_still_nonclean": true
+    },
+    {
+      "path": "scripts/dev/test_storage_preflight.py",
+      "baseline_status": "??",
+      "exists_now": true,
+      "status_still_nonclean": true
+    }
+  ],
+  "scope_limits": [
+    "No third full payload hash pass; before/after SHA-256 values were independently checked against journal-pinned JSONL manifests.",
+    "No GitAI, prune, or UI activity.",
+    "Root dirty source verification establishes path presence and current status, not content equality to an unrecorded baseline hash."
+  ],
+  "summary": {
+    "worktrees_total": 21,
+    "worktrees_pass": 21,
+    "worktrees_fail": 0,
+    "fresh_registration_matches": true,
+    "fresh_refs_match": true,
+    "fresh_worktree_states_pass": 21,
+    "sample_files_pass": 3,
+    "root_boundary_clean": true,
+    "dirty_source_paths_missing": 0
+  }
+}

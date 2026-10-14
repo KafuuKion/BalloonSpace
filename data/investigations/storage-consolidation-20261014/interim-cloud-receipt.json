@@ -1,0 +1,14 @@
+{
+  "stage": "INTERIM_CANONICAL_DOCS",
+  "drive_id": "1oKh9Q8UN_mYywnZ4MYpefKx7JuWvFX07",
+  "drive_url": "<redacted-private-drive-link>",
+  "folder_id": "1GaEFgUAmCHPVAspTwaa_6Kg4rfQKR1Wx",
+  "bytes": 77124,
+  "sha256": "c79dab43e13f3f7ac3d028a3c038dba1671b072b89d2957f2019ec1ce01f9352",
+  "upload_success": true,
+  "metadata_parent_size_verified": true,
+  "fresh_drive_byte_readback_verified": true,
+  "local_full_member_restore_verified": true,
+  "time": 1791963515.40219,
+  "scope": "Canonical layout/docs/requirementmapping/conflicts for parent. Git/GitAI newlyapprovedmaintenance stillinprogress."
+}

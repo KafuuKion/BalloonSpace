@@ -1,0 +1,57 @@
+{
+  "schema": "balloonspace-native-git-installation/v1",
+  "started_utc": "2026-10-14T08:10:41.598810+00:00",
+  "authorization": "2026-10-14 direct user authorization recorded in authorization-and-plan.json",
+  "proof_sha256": "020595449087693cce7a39badba112f98e9a56ddb20581b3ad808926f68c083f",
+  "independent_review_sha256": "d4776cd1845d1ddb96f79f800d6f8b3058a8662e1c1819e1613d3f4c31b21cda",
+  "free_bytes_before_install": 27646431232,
+  "fresh_handle_check": {
+    "captured_utc": "2026-10-14T08:10:41.598036+00:00",
+    "lsof_exit_code": 1,
+    "writable_handles": 0
+  },
+  "installed": [
+    {
+      "path": ".git/objects/pack/pack-de0e3301a1454a363d173989221a44d9486ed351.pack",
+      "source": "data/investigations/storage-consolidation-20261014/git-maintenance/native-pack-candidate-attempt02/pack-de0e3301a1454a363d173989221a44d9486ed351.pack",
+      "sha256": "1c0b6d34f062b22476902344d160a2cdc120053d715afb19a7c2bd4f222452e0",
+      "bytes": 1498596015,
+      "allocated_bytes": 1510473728,
+      "inode": 34548962
+    },
+    {
+      "path": ".git/objects/pack/pack-de0e3301a1454a363d173989221a44d9486ed351.rev",
+      "source": "data/investigations/storage-consolidation-20261014/git-maintenance/native-pack-candidate-attempt02/pack-de0e3301a1454a363d173989221a44d9486ed351.rev",
+      "sha256": "5a50f110145e96b9261be569f6f22e1cdd2c274f862b0aab0615d83d6d843483",
+      "bytes": 247304,
+      "allocated_bytes": 249856,
+      "inode": 34549671
+    },
+    {
+      "path": ".git/objects/pack/pack-de0e3301a1454a363d173989221a44d9486ed351.idx",
+      "source": "data/investigations/storage-consolidation-20261014/git-maintenance/native-pack-candidate-attempt02/pack-de0e3301a1454a363d173989221a44d9486ed351.idx",
+      "sha256": "114051c67232bf370457558d9f1af4de7f4c47a14f770339ced27bb58266309a",
+      "bytes": 1731836,
+      "allocated_bytes": 1732608,
+      "inode": 34549670
+    }
+  ],
+  "keep_markers": [
+    {
+      "path": ".git/objects/pack/pack-de0e3301a1454a363d173989221a44d9486ed351.keep",
+      "sha256": "56ff2a7e1eba963fe011682d66147422c837149dfcc77e74a2dffa48dcac5cd9",
+      "bytes": 251,
+      "allocated_bytes": 4096
+    },
+    {
+      "path": ".git/objects/pack/pack-eba08fa1977a924d7f93f7ab16ae151e05c02e7e.keep",
+      "sha256": "56ff2a7e1eba963fe011682d66147422c837149dfcc77e74a2dffa48dcac5cd9",
+      "bytes": 251,
+      "allocated_bytes": 4096
+    }
+  ],
+  "loose_cleanup_performed": true,
+  "prune_completed_utc": "2026-10-14T08:11:07.667072+00:00",
+  "completed_utc": "2026-10-14T08:11:46.277025+00:00",
+  "pass": true
+}

@@ -1,6 +1,6 @@
 {
   "schema": "balloonspace-requirements-evidence-matrix/1",
-  "as_of_utc": "2026-10-14T06:59:27.335343+00:00",
+  "as_of_utc": "2026-10-14T08:19:55.488943+00:00",
   "cloud_snapshot": {
     "revision": 67,
     "as_of_utc": "2026-10-14T05:55:51.817545+00:00"
@@ -272,16 +272,21 @@
     {
       "id": "R14",
       "theme": "颈柔软度/尺寸",
-      "effective_requirement": "每形状出生默认值复制到球、球可单独覆盖并随存档保存，「默认」回到出生继承值；只改鼓起时序不改标准/MAX参考。七形状默认尺寸无需改；单球尺寸0.25至4倍叠乘全局/形状倍率，调整保留质心、相对标准气量比及逐顶点速度，同比缩放并重建网格/气量基准。纯视觉缩放难以可靠实现时可略过。",
-      "status_and_boundary": "Q70/Q71/Q73补充。值模型/存档已实现的历史证据不同于局部物理映射完成；17cm历史量法含flare，不能套到其它端点指标。",
+      "effective_requirement": "颈部柔软度数值越大，越容易被气体压强和水重量等实际负载撑开并发生物理形变，不得仅改鼓起时序；旧Q71时序口径已由用户明确作废。七形状默认尺寸无需改；单球尺寸0.25至4倍叠乘全局/形状倍率，调整保留质心、相对标准气量比及逐顶点速度，同比缩放并重建网格/气量基准，纯视觉缩放难以可靠实现时可略过。",
+      "status_and_boundary": "October11建议`Sentinel_35c30b3ce2248191af9b0e7ba1659cd6`及用户确认`Sentinel_dca71d7623648191b514b23c0df28245`；Q70/Q73尺寸范围保留。旧出生默认/单球覆盖及存档属于实现历史，不能当新口径已重新确认；实际映射/UI/保存结构另验。17cm旧量法含flare。",
       "sources": [
         {
+          "path": "data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json",
+          "selector": "neck_softness_user_correction; explicit October11 assistantproposal + userconfirmation",
+          "source_user_message": "Sentinel_dca71d7623648191b514b23c0df28245"
+        },
+        {
           "path": "docs/requirements-open-questions.md",
-          "selector": "Q70/Q71/Q73 supplements"
+          "selector": "Q71/Q72 supersession banners;Q70/Q73 size requirements unchanged"
         },
         {
           "path": "docs/handoff/compatibility-metadata-2026-09-30.md",
-          "selector": "neck defaults/override metadata"
+          "selector": "Historical neckdefault/override storage implementation only; not reconfirmed new requirement"
         },
         {
           "path": "docs/handoff/svg-neck-cut-geometry-2026-10-01.md",
@@ -294,7 +299,7 @@
       "id": "R15",
       "theme": "窗口与退避",
       "effective_requirement": "窗口/屏幕真实外力、层级过滤、遮盖退避、合法接触恢复、连续窗口路径和原子提交；退避恢复不把球突然弹开。",
-      "status_and_boundary": "v1§1/4.1.4.3；Q12/Q32/Q64/Q77/Q78/Q83。moving-window/severe-contact仍有活动修复；N4/F4历史实验关闭不等于验收。",
+      "status_and_boundary": "v1§1/4.1.4.3；Q12/Q32/Q64/Q77/Q78/Q83。Notes d754fff3限定严重组合已过，不外推全部moving-window/family/最终App；N4/F4旧关闭入口不等于验收。",
       "sources": [
         {
           "path": "docs/requirements/BalloonBoard-requirements-v1.md",
@@ -307,6 +312,10 @@
         {
           "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json",
           "selector": "current_state.release/notes/treble/donut"
+        },
+        {
+          "path": "data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json",
+          "selector": "successor_delta combined severe pass;remaining consumer/family limits"
         }
       ],
       "normative_basis": "confirmed user/project requirements with proposals/unknowns explicitly separated in boundary"
@@ -449,7 +458,7 @@
       "id": "R22",
       "theme": "性能/节能",
       "effective_requirement": "成本受控、以同场景Release实测；休眠默认开启且可调；过载减速为模拟慢动作，迭代削减默认关并说明代价。指定应用按bundle ID、启动快照和公开生命周期通知形成独立节能源，不高频轮询；最后目标退出默认解除，可选保持至手动；不得解除仍有效的其它来源。暂停/中止等状态保留。",
-      "status_and_boundary": "C5/Q19/Q33/Q65；release-priorities D2与power-saving-design。旧CPU比例、工具wall time、并行上限不等于FPS或worker实际占用。",
+      "status_and_boundary": "C5/Q19/Q33/Q65；release-priorities D2与power-saving-design。旧CPU比例、工具wall time、并行上限不等于FPS或worker实际占用。 Parent preliminary hook-free cloud Release Core severeheld~766ms/physicalstep exceeds~4.167ms/240Hzbudget; fulltiming/exacttrajectoryparitychecking,notMacFPS/finalperformancepass.",
       "sources": [
         {
           "path": "docs/requirements-open-questions.md",
@@ -462,6 +471,10 @@
         {
           "path": "docs/handoff/v2.1-release-scope-2026-09-30.md",
           "selector": "parallel configured upper bound"
+        },
+        {
+          "path": "data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json",
+          "selector": "preliminary_performance_delta"
         }
       ],
       "normative_basis": "confirmed user/project requirements with proposals/unknowns explicitly separated in boundary"
@@ -565,15 +578,23 @@
     },
     {
       "id": "S02",
-      "status": "reported_cycle_pass_severe_regression_pending",
-      "claim": "Parent-forwarded2026-10-14: Notes runtime default-off refresh passed authentic1920-step gas cycle; user accepted visually negligible single neck-adjacent jump atframe1494,not an outstanding visual blocker.",
+      "status": "parent_reported_exact_freecycle_and_combined_severe_pass",
+      "claim": "Exactd754fff3e477a14adf2faa6b41cee3e706e0b574c11e28d782cc8e2f271c65f6:1920freecycle+1920birth/squeeze/held/release regression passed,enabledfrombirth,independentaudit;lateheldnonrigidmax.126208mm,first40release.639115mm;678contactinstallticks,480/480held,no pair/component constructors.",
       "sources": [
         {
           "path": "data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json",
-          "selector": "forwarded_text/current_reported_state/provenance_gaps"
+          "selector": "successor_delta/current_reported_state"
+        },
+        {
+          "path": "data/investigations/storage-consolidation-20261014/cloud/alignment-patch-20261014/README.md",
+          "selector": "exact source/240Hz/conditions/visualscope"
+        },
+        {
+          "path": "data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json",
+          "selector": "preliminary_performance_delta;release_scope_delta"
         }
       ],
-      "limits": "Full severe interaction regression pending. Exactsource/profile/receipt/user-messageID absent; no independent rerun/visual verification/localintegration/activation/release claim. Approval is only the single frame1494jump.",
+      "limits": "Default-off is shipping setting,not testmode. In-step cycles remain;interactiveperformance/finalAppstrategy/integration/generalfamily/localmerge unverified;nooverallreleasepass. Durable31,270,980B packetDrive1ZnEsXUUcq11ouxRFO9PaLHnSSUKq0sMw,SHA1b327a2b3d1fa532cfea9df3ede40181b0a3b0bb9de6e65f4a6fc53bde94deff,2031payloads parent verified;not downloaded/reexecuted here. Preliminary hook-free cloud Release Core severeheld~766ms/physicalstep; fulltiming/exacttrajectoryparity stillchecking,notMacFPS;shape/stabilitypass doesnotestablishusableperformance.",
       "historical_r67_snapshot": {
         "id": "S02",
         "status": "active_cloud_blocker",
@@ -585,31 +606,53 @@
           }
         ],
         "limits": "No even-substep masking;pending control at snapshot timestamp"
+      },
+      "historical_previous_parent_delta": {
+        "id": "S02",
+        "status": "reported_cycle_pass_severe_regression_pending",
+        "claim": "Parent-forwarded2026-10-14: Notes runtime default-off refresh passed authentic1920-step gas cycle; user accepted visually negligible single neck-adjacent jump atframe1494,not an outstanding visual blocker.",
+        "sources": [
+          {
+            "path": "data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json",
+            "selector": "forwarded_text/current_reported_state/provenance_gaps"
+          }
+        ],
+        "limits": "Full severe interaction regression pending. Exactsource/profile/receipt/user-messageID absent; no independent rerun/visual verification/localintegration/activation/release claim. Approval is only the single frame1494jump."
       }
     },
     {
       "id": "S03",
-      "status": "active_cloud_admission_gap",
-      "claim": "Treble405 capsules match492 accepted frames then reproduce493 refusal",
+      "status": "parent_reported_later_crossing_counterexample_open",
+      "claim": "LaterTrebleedge-projectioncandidate reintroducedcrossings; remainsopen.",
       "sources": [
         {
+          "path": "data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json",
+          "selector": "hole_successor_delta.treble"
+        },
+        {
           "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json",
-          "selector": "current_state.treble"
+          "selector": "historicalr67trebleobserver/493refusal"
         }
       ],
-      "limits": "No live repair or full cycle acceptance;121–123 transient separately nonblocking"
+      "limits": "No fullcycle/App/geometricadmission acceptance;121–123 transientnonblocker criterion not blanketacceptance. Conditionaldeferralonly atDonutcompletion IF BOTHNotes/Treblelackusablesolutions;currentfixescontinue.",
+      "historical_r67_claim": "Treble405 capsules match492 accepted frames then reproduce493 refusal"
     },
     {
       "id": "S04",
-      "status": "active_cloud_representation_gate_only",
-      "claim": "Donut owner identity off/on first frame passes;offline1559 parity",
+      "status": "parent_reported_bounded_case_pass_ring_refusal_open",
+      "claim": "Donutactualomitted-slotcase119passed;ring38refused489;fullholecycleopen.",
       "sources": [
         {
+          "path": "data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json",
+          "selector": "hole_successor_delta.donut"
+        },
+        {
           "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json",
-          "selector": "current_state.donut"
+          "selector": "historicalStageBownerfirst-frame/paritygate"
         }
       ],
-      "limits": "No complete dynamic/App/GPU material acceptance"
+      "limits": "NofullApp/GPUmaterial/completeholecycle releaseacceptance;latestcounterexampleidentitynotindependentlyreplayedhere. Donut remainsmandatory releaseblocker underSentinel_fee91c69f3b081919e82781b30b102af.",
+      "historical_r67_claim": "Donut owner identity off/on first frame passes;offline1559 parity"
     },
     {
       "id": "S05",
@@ -626,7 +669,7 @@
     {
       "id": "S06",
       "status": "fixture_specific_visual_acceptance",
-      "claim": "Q66/Q74/Q78 original previews and C1 free1920 accepted scope; newer parent reports user visual acceptance of single negligible neck-adjacent frame1494jump.",
+      "claim": "HistoricalQ66/Q74/Q78 previews/C1freecycle remain scoped. UserSentinel_6a1060a900408191959878f68d80e90e accepted predecessor moving-refresh frame1494neck-adjacent instant;Sentinel_1d672c0eebc48191be1c53441a67e24b accepted right-sideimprovement.",
       "sources": [
         {
           "path": "docs/requirements-open-questions.md",
@@ -641,7 +684,7 @@
           "selector": "current_reported_state.frame_1494_single_neck_adjacent_jump;provenance_gaps"
         }
       ],
-      "limits": "Each visual approval stays fixture/event-specific. Frame1494alone is not current visual blocker; no full severe-interaction/hole/general-material acceptance. New approval exactuser-message/video/assetpin not supplied."
+      "limits": "Approval is predecessor single-event scope. Newd754fff3frame1494~1.85472mm similar notbyte-identical and not separately visuallyapproved;no blanketjitter/material/wholeAppacceptance. Combinedsevere numericalpass recorded separately inS02."
     },
     {
       "id": "S07",
@@ -681,7 +724,24 @@
           "selector": "r67 summary"
         }
       ],
-      "limits": "Not all archives reviewed/downloaded or live process/current release status;source publication pending field preserved"
+      "limits": "Frozenr67baseline,notlatest frontier;new exactalignment/parentdelta inS02–S04. Notall554archivesreviewed/downloaded or liveprocess status;originalpublicationpending field preserved."
+    },
+    {
+      "id": "S10",
+      "status": "user_confirmed_conditional_release_scope",
+      "claim": "AtDonutcompletion IF BOTH Notes andTreble stilllackusablesolutions,currentrelease MAYomitBOTH/defer;Donutmandatoryblocker.",
+      "sources": [
+        {
+          "path": "data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json",
+          "selector": "release_scope_delta",
+          "source_user_message": "Sentinel_fee91c69f3b081919e82781b30b102af"
+        },
+        {
+          "path": "docs/requirements-open-questions.md",
+          "selector": "Q87"
+        }
+      ],
+      "limits": "Currentfixescontinue;noimmediatecode/assets/UIremoval;shapepassisnotusableperformance;conditionnotdeclaredmet."
     }
   ],
   "original_product_section_mapping": [
@@ -1060,7 +1120,7 @@
     },
     {
       "id": "K07",
-      "requirement": "ExplicitGitpaths/preserveddirty/privateauthorization/versionedpackages",
+      "requirement": "ExplicitGitpath/dirtystate/versionedpackages;fullyconserving traceableprojectGit/GitAImaintenance conditionallyapproved;loss/historyexpiryoutsideauthority;phasefreezeisnotpermanent",
       "sources": [
         {
           "path": "docs/development-guide.md",
@@ -1069,6 +1129,10 @@
         {
           "path": "AGENTS.md",
           "selector": "ownership/preserveothersdirty"
+        },
+        {
+          "path": "data/investigations/storage-consolidation-20261014/root/user-git-maintenance-approval.json",
+          "selector": "exact_text/scope/does_not_imply"
         }
       ]
     },
@@ -1083,13 +1147,25 @@
       ]
     }
   ],
-  "cloud_snapshot_role": "Frozen r67 recovery baseline; current Notes row also includes later parent-forwarded2026-10-14 progress with missing exact source/profile/receipt IDs.",
+  "cloud_snapshot_role": "Immutable historicalr67baseline; currentNotes/hole/neck semantics use newer exactalignment packet and usercorrection.",
   "latest_delta": {
     "path": "data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json",
-    "source_kind": "parent-forwarded current task message",
+    "source_identity": "d754fff3e477a14adf2faa6b41cee3e706e0b574c11e28d782cc8e2f271c65f6",
     "date": "2026-10-14",
-    "exact_source_profile_receipt_and_user_message_ids": "not supplied"
+    "source_kind": "Parent-forwarded current task message plus exact small alignment packet; no large evidence download or rerun."
   },
   "product_source_integration_baseline_commit": "60999dd899895ab5674b3ca09ff5ef4f73304ab4",
-  "baseline_commit_role": "60999dd was Git HEAD at consolidation start and is the accepted product/source integration baseline. Later docs/storage commits may advance Git HEAD without changing Sources/Tests or creating new physical acceptance;ed2766 identity retains its bounded tested scope."
+  "baseline_commit_role": "60999dd was Git HEAD at consolidation start and is the accepted product/source integration baseline. Later docs/storage commits may advance Git HEAD without changing Sources/Tests or creating new physical acceptance;ed2766 identity retains its bounded tested scope.",
+  "latest_cloud_alignment": {
+    "source_identity": "d754fff3e477a14adf2faa6b41cee3e706e0b574c11e28d782cc8e2f271c65f6",
+    "readme": "data/investigations/storage-consolidation-20261014/cloud/alignment-patch-20261014/README.md",
+    "patch_review": "Four proposed docchanges read/reconciled; not blindapplied. Retained old metadata only as history, updated all active state rows rather than prepending duplicate current summaries."
+  },
+  "latest_release_scope_delta": {
+    "path": "data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json",
+    "selector": "release_scope_delta;preliminary_performance_delta",
+    "user_message_id": "Sentinel_fee91c69f3b081919e82781b30b102af",
+    "prior_reviewed_manifest_sha256": "f99cdf62a71ba7ca015d41b9bf505df111a84df349ff688af54bb47611f2363e",
+    "large_evidence_reexecuted_or_downloaded_here": false
+  }
 }

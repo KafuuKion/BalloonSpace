@@ -1,0 +1,32 @@
+{
+  "schema": "balloonspace-complete-native-object-inventory/v1",
+  "captured_utc": "2026-10-14T07:34:58.087707+00:00",
+  "selected_loose_count": 61813,
+  "packed_object_count": 1,
+  "all_unique_objects": 61814,
+  "selected_loose_file_bytes": 2754423364,
+  "selected_loose_allocated_bytes": 2936238080,
+  "unrecognized_loose_entries": [],
+  "old_packs": [
+    {
+      "path": ".git/objects/pack/pack-eba08fa1977a924d7f93f7ab16ae151e05c02e7e.idx",
+      "bytes": 1100,
+      "sha256": "9a218346e76a1b137d2f441c57dd2db0c3fccbc4581f4c6d2704d8d86df1ca09",
+      "inode": 29019206,
+      "device": 16777233,
+      "mode": 33060
+    },
+    {
+      "path": ".git/objects/pack/pack-eba08fa1977a924d7f93f7ab16ae151e05c02e7e.pack",
+      "bytes": 140667501,
+      "sha256": "b6ee582f5a1c013caef735be9d122c58ba07708cc5ed31075e70559400a9bf16",
+      "inode": 29018696,
+      "device": 16777233,
+      "mode": 33060
+    }
+  ],
+  "free_bytes_before_generation": 20978167808,
+  "refs_sha256": "74e7484050e68386055de7f9fa41f31ab66b17921142ab591857bf9f758ddb20",
+  "reflog_references": 2828,
+  "index_reference_stores": 34
+}

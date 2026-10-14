@@ -1,0 +1,189 @@
+{
+  "schema": "balloonspace-canonical-document-versions/1",
+  "recorded_at_utc": "2026-10-14T08:13:56.374083+00:00",
+  "cloud_baseline_revision": 67,
+  "cloud_baseline_as_of_utc": "2026-10-14T05:55:51.817545+00:00",
+  "requirements_groups": 25,
+  "original_product_sections_mapped": 30,
+  "constraint_groups": 8,
+  "conflicts_recorded": 18,
+  "exhaustiveness": "Full original product specification and full input supplement preserved. Summary maps all30originalsections, but not every historical conversation/554archive record/physical implementation has been reviewed.",
+  "canonical_and_evidence_files": [
+    {
+      "path": "PROJECT_STATUS.md",
+      "bytes": 7172,
+      "sha256": "238964c934f0444bba043757f55ceb7e0236587776e24e9071c6eaf1aa55ddfc",
+      "role": "canonical current document or supporting receipt"
+    },
+    {
+      "path": "PROJECT_MAP.md",
+      "bytes": 6118,
+      "sha256": "bc1f8a0adb90104087358d3ceae493cbfd8dd208114469114f081541f03964d2",
+      "role": "canonical current document or supporting receipt"
+    },
+    {
+      "path": "docs/requirements/confirmed-current.md",
+      "bytes": 17197,
+      "sha256": "2c264b3002d12e7286030aa56f2cd23c88c459405bb1593b7d1efccbbac4fdb2",
+      "role": "canonical current document or supporting receipt"
+    },
+    {
+      "path": "docs/requirements/constraints.md",
+      "bytes": 8120,
+      "sha256": "67ba643298a77b04ea8dc6274696efe9f0d83e4239e88c15dea8ace278960c50",
+      "role": "canonical current document or supporting receipt"
+    },
+    {
+      "path": "docs/requirements/input-interaction-long-term-2026-10-14.md",
+      "bytes": 11219,
+      "sha256": "129514755ef54fa54f6271ffd3821a119db1bc509c78bf2a27d8e083372a43e1",
+      "role": "canonical current document or supporting receipt"
+    },
+    {
+      "path": "docs/handoff/workspace-consolidation-2026-10-14.md",
+      "bytes": 13639,
+      "sha256": "7e4d34a422e76c035de36391f15bbbbbdb213ba2e47134bab5cbae50e08fa422",
+      "role": "canonical current document or supporting receipt"
+    },
+    {
+      "path": "docs/requirements-open-questions.md",
+      "bytes": 81944,
+      "sha256": "4767ea3228cf36f81a0a299b92ea5d8acf2b1612a27f70c23fe371e0278fedfe",
+      "role": "canonical current document or supporting receipt"
+    },
+    {
+      "path": "data/archives/project-status-through-20261013.md",
+      "bytes": 473516,
+      "sha256": "770e1475b6f03663cade1362eeb8bc69752b151e889b389feb5d5d365c2c3ba5",
+      "role": "immutable full pre-edit chronology"
+    },
+    {
+      "path": "data/archives/project-map-through-20261013.md",
+      "bytes": 80753,
+      "sha256": "5b2c3673e0b1cae404a068b7b008cffa7ac98b0003acffa7ef1543528e625f1b",
+      "role": "immutable full pre-edit chronology"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/docs/evidence-matrix.json",
+      "bytes": 52537,
+      "sha256": "fe8f28121a50e172b8ee29f1f6ac7ea07a4e103796f499424713fd3ab2ac1be9",
+      "role": "canonical current document or supporting receipt"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/docs/conflicts.json",
+      "bytes": 12636,
+      "sha256": "419778ce4a9a35e07c5e72fbbf04babb1ade580f491c930c692eaee78cba8b7f",
+      "role": "canonical current document or supporting receipt"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/docs/consulted-sources.json",
+      "bytes": 16943,
+      "sha256": "bee31e90b139b566496521f3d528c7bbc68a520370a4f1bef3e3490985f23d9a",
+      "role": "canonical current document or supporting receipt"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/docs/verification.json",
+      "bytes": 8832,
+      "sha256": "d352fef94603d2a75b47f6d0324c7154cfe66debcc449c249af837e930aff310",
+      "role": "canonical current document or supporting receipt"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json",
+      "bytes": 9780,
+      "sha256": "6c810f2e3a276031ca1e28f746c094594b3071b0b7fd63bea202bae33de9e629",
+      "role": "Parent-forwarded current Notes progress and explicit provenance gaps"
+    },
+    {
+      "path": "AGENTS.md",
+      "role": "Currentcanonicalentry or scopedreconciliation supportingreceipt",
+      "bytes": 3597,
+      "sha256": "c35a386b22fe3da5baa56f1e7e83a73b018fef0069c53a7175effd3b51f65e3e"
+    },
+    {
+      "path": "PROJECT_LAYOUT.md",
+      "role": "Currentcanonicalentry or scopedreconciliation supportingreceipt",
+      "bytes": 4992,
+      "sha256": "3fae17adc72dafeb31b711a47b15722e6fab552cb897db3a8db8f7d9b50fdb22"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/docs/Q71-before-supersession-20261014.md",
+      "role": "Currentcanonicalentry or scopedreconciliation supportingreceipt",
+      "bytes": 1537,
+      "sha256": "17dad02364a4fb3a2fff3e766651e0b72f0a32336f862e4c0c841a533b357e52"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/docs/before-neck-severe-reconciliation-20261014.json",
+      "role": "Currentcanonicalentry or scopedreconciliation supportingreceipt",
+      "bytes": 3161,
+      "sha256": "b54134eabfaba81dc3e7908d8a6cf3fa724c0997656cb64064ab02d08462fd0c"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/docs/storage-check-after-neck-severe-reconciliation-20261014.json",
+      "role": "Currentcanonicalentry or scopedreconciliation supportingreceipt",
+      "bytes": 2091,
+      "sha256": "22f3b5a30927ec5bab05947d139029cd1990685b3b71329bc3cf0e3ea4c0f3f3"
+    }
+  ],
+  "cloud_source_files": [
+    {
+      "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-HANDOFF.md",
+      "bytes": 18755,
+      "sha256": "7d5deecc103d2fcb0f3dc1be29881d777f0cf082660d56dc012d66e2b89019b7",
+      "scope": "Exact imported source; not modified by document reconciliation"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json",
+      "bytes": 3128848,
+      "sha256": "7318c566c5b9c695e013405a9b5ff6413f86f8aac901eacd8d0ad25ae34da5ff",
+      "scope": "Exact imported source; not modified by document reconciliation"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/cloud/COORDINATION.md",
+      "bytes": 3615,
+      "sha256": "c910afad60000e7f16ae9ace5ed42f508938a3883533e62ecd97918ab91380cc",
+      "scope": "Exact imported source; not modified by document reconciliation"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/cloud/Input-interaction-requirements-r3-native-SDK-20261014.tar.xz",
+      "bytes": 7336,
+      "sha256": "49b28d824fee66ed9abc3c16ae6bf794785682e1689c0924af7c87ce2876eb3a",
+      "scope": "Exact imported source; not modified by document reconciliation"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/cloud/alignment-patch-20261014.tar.xz",
+      "bytes": 6428,
+      "sha256": "86e0bb0c8883bb7b33d758025bac089952a8e3e3dc21594ea24394d14fcc8b1b",
+      "scope": "Exactsmall cloudalignment input,reviewed/manualreconciliation;neverappliedblindly."
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/cloud/alignment-patch-20261014/README.md",
+      "bytes": 2004,
+      "sha256": "74d433f99e72b255ed13419e079df44badb3e79a56aac58c7adc4fc5fda978e7",
+      "scope": "Exactsmall cloudalignment input,reviewed/manualreconciliation;neverappliedblindly."
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/cloud/alignment-patch-20261014/ALIGNMENT.patch",
+      "bytes": 15710,
+      "sha256": "275b3ce47ce983862313c28864c349a138e36167d23b10d508fbf4521c6febbc",
+      "scope": "Exactsmall cloudalignment input,reviewed/manualreconciliation;neverappliedblindly."
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/cloud/alignment-patch-20261014/PINS.json",
+      "bytes": 1000,
+      "sha256": "61462dd5f20102d4cac391b7fad6d4f44a5f5b07c23296b0b1dc43329933b3c9",
+      "scope": "Exactsmall cloudalignment input,reviewed/manualreconciliation;neverappliedblindly."
+    }
+  ],
+  "mutable_sync_notice": "Recompute hashes if parent edits any canonical document after this receipt. Do not overwrite newer cloud work from r67 local storage snapshot.",
+  "verification_status": "PASS",
+  "latest_forwarded_progress_delta": {
+    "path": "data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json",
+    "date": "2026-10-14",
+    "exact_source_identity": "d754fff3e477a14adf2faa6b41cee3e706e0b574c11e28d782cc8e2f271c65f6",
+    "scope": "Exactalignment/userQ71correction/severe1920independentaudit/durablearchivepins; noown physicalrerun/localmerge/allreleaseclaim"
+  },
+  "product_source_integration_baseline_commit": "60999dd899895ab5674b3ca09ff5ef4f73304ab4",
+  "baseline_commit_role": "60999dd was Git HEAD at consolidation start and is the accepted product/source integration baseline. Later docs/storage commits may advance Git HEAD without changing Sources/Tests or creating new physical acceptance;ed2766 identity retains its bounded tested scope.",
+  "EOF_trim_followup_after_task_commit": "a8d8578",
+  "Git_write_policy_this_phase": "NoGitwrites/stage/commit bycanonicaldocsowner; phase-specific freeze/release is datednativeownerstatus,notpermanentfutureinstruction."
+}

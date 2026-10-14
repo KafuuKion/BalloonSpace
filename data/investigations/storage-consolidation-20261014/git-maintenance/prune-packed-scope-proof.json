@@ -1,0 +1,8 @@
+{
+  "pass": true,
+  "captured_utc": "2026-10-14T08:10:49.369944+00:00",
+  "exact_redundant_loose_ids": 61813,
+  "all_represented_and_content_verified": true,
+  "no_unrepresented_deletion": true,
+  "dry_run_stdout_sha256": "d15f9839dedf2a81d2e3ba4e10bb49e6a78d3819e4c1ffd519abca1ca0556640"
+}

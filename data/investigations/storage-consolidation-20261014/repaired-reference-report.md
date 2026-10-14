@@ -9,3 +9,5 @@
 - resolve_legacy_path.py handles ordinary moves, Git maps, chained main-cache extra moves, exact retained duplicate copies and verified cold archive members. It never depends on a disposable original for valuable-data recovery and never mutates files.
 
 Validation: current-link checker scans explicit current entrances; historical/frozen snapshots are intentionally outside that scope. Their preserved paths remain discoverable through mappings. No forwarding symlink was created. An unrecognized missing historical path remains an explicit gap, not a fabricated recovery claim.
+
+The remaining `.claude/settings.local.json` permissions arrays were checked for known moved-path prefixes; no matches were found and no configuration was changed. Other configuration fields were not used or included in delivery. The scoped receipt is `root/tool-config-reference-check.json`.

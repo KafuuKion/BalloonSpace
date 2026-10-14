@@ -1,0 +1,68 @@
+{
+  "schema": "balloonspace-native-git-object-conservation/v1",
+  "completed_utc": "2026-10-14T08:11:46.272861+00:00",
+  "pass": true,
+  "all_original_unique_object_ids": 61814,
+  "object_id_type_size_equal_before_after": true,
+  "removed_redundant_loose_objects": 61813,
+  "remaining_loose_objects": 0,
+  "old_pack_and_index_sha256_unchanged": true,
+  "refs_reflogs_all_indexes_worktree_admin_unchanged": true,
+  "retained_auxiliary_metadata_unchanged": true,
+  "gitai_marker_ids_retained": 603,
+  "before_after_full_fsck_exit_codes": [
+    0,
+    0
+  ],
+  "dangling_object_report_equal": true,
+  "new_pack_files": [
+    {
+      "path": ".git/objects/pack/pack-de0e3301a1454a363d173989221a44d9486ed351.pack",
+      "source": "data/investigations/storage-consolidation-20261014/git-maintenance/native-pack-candidate-attempt02/pack-de0e3301a1454a363d173989221a44d9486ed351.pack",
+      "sha256": "1c0b6d34f062b22476902344d160a2cdc120053d715afb19a7c2bd4f222452e0",
+      "bytes": 1498596015,
+      "allocated_bytes": 1510473728,
+      "inode": 34548962
+    },
+    {
+      "path": ".git/objects/pack/pack-de0e3301a1454a363d173989221a44d9486ed351.rev",
+      "source": "data/investigations/storage-consolidation-20261014/git-maintenance/native-pack-candidate-attempt02/pack-de0e3301a1454a363d173989221a44d9486ed351.rev",
+      "sha256": "5a50f110145e96b9261be569f6f22e1cdd2c274f862b0aab0615d83d6d843483",
+      "bytes": 247304,
+      "allocated_bytes": 249856,
+      "inode": 34549671
+    },
+    {
+      "path": ".git/objects/pack/pack-de0e3301a1454a363d173989221a44d9486ed351.idx",
+      "source": "data/investigations/storage-consolidation-20261014/git-maintenance/native-pack-candidate-attempt02/pack-de0e3301a1454a363d173989221a44d9486ed351.idx",
+      "sha256": "114051c67232bf370457558d9f1af4de7f4c47a14f770339ced27bb58266309a",
+      "bytes": 1731836,
+      "allocated_bytes": 1732608,
+      "inode": 34549670
+    }
+  ],
+  "keep_markers": [
+    {
+      "path": ".git/objects/pack/pack-de0e3301a1454a363d173989221a44d9486ed351.keep",
+      "sha256": "56ff2a7e1eba963fe011682d66147422c837149dfcc77e74a2dffa48dcac5cd9",
+      "bytes": 251,
+      "allocated_bytes": 4096
+    },
+    {
+      "path": ".git/objects/pack/pack-eba08fa1977a924d7f93f7ab16ae151e05c02e7e.keep",
+      "sha256": "56ff2a7e1eba963fe011682d66147422c837149dfcc77e74a2dffa48dcac5cd9",
+      "bytes": 251,
+      "allocated_bytes": 4096
+    }
+  ],
+  "loose_allocated_bytes_before": 2936238080,
+  "new_pack_allocated_bytes": 1512456192,
+  "new_retention_marker_allocated_bytes": 8192,
+  "native_file_allocated_footprint_reduction_bytes": 1423773696,
+  "volume_free_bytes_before_generation": 29217193984,
+  "volume_free_bytes_after": 30513332224,
+  "volume_free_delta_is_not_attributed": "Other authorized local tasks and APFS shared extents may change volume free space; native-file allocated footprint is measured separately.",
+  "prune_expiry_or_history_rewrite": false,
+  "independent_review": "review/approval.json",
+  "isolated_recovery": "conservation-proof-before-install.json"
+}

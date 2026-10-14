@@ -1,0 +1,57 @@
+{
+  "schema": "balloonspace-conserving-pack-attempt02/v1",
+  "started_utc": "2026-10-14T07:47:37.903866+00:00",
+  "command": [
+    "/usr/bin/git",
+    "-c",
+    "core.bigFileThreshold=16m",
+    "-c",
+    "gc.auto=0",
+    "-c",
+    "maintenance.auto=false",
+    "--no-optional-locks",
+    "-C",
+    "~/Documents/Dev/BalloonSpace",
+    "pack-objects",
+    "--threads=1",
+    "--window=10",
+    "--window-memory=64m",
+    "--depth=30",
+    "--compression=6",
+    "--delta-base-offset",
+    "--progress",
+    "~/Documents/Dev/BalloonSpace/data/investigations/storage-consolidation-20261014/git-maintenance/native-pack-candidate-attempt02/pack"
+  ],
+  "exact_selected_loose_objects": 61813,
+  "all_original_packs_preserved": true,
+  "reference_and_index_state_unchanged": true,
+  "free_bytes_before_generation": 29217193984,
+  "cleanup_performed": false,
+  "source_failure_receipt": "pack-generation.json",
+  "status": "generated",
+  "exit_code": 0,
+  "completed_utc": "2026-10-14T07:53:28.073416+00:00",
+  "packs": [
+    {
+      "path": "data/investigations/storage-consolidation-20261014/git-maintenance/native-pack-candidate-attempt02/pack-de0e3301a1454a363d173989221a44d9486ed351.idx",
+      "bytes": 1731836,
+      "sha256": "114051c67232bf370457558d9f1af4de7f4c47a14f770339ced27bb58266309a",
+      "inode": 34549670,
+      "device": 16777233
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/git-maintenance/native-pack-candidate-attempt02/pack-de0e3301a1454a363d173989221a44d9486ed351.pack",
+      "bytes": 1498596015,
+      "sha256": "1c0b6d34f062b22476902344d160a2cdc120053d715afb19a7c2bd4f222452e0",
+      "inode": 34548962,
+      "device": 16777233
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/git-maintenance/native-pack-candidate-attempt02/pack-de0e3301a1454a363d173989221a44d9486ed351.rev",
+      "bytes": 247304,
+      "sha256": "5a50f110145e96b9261be569f6f22e1cdd2c274f862b0aab0615d83d6d843483",
+      "inode": 34549671,
+      "device": 16777233
+    }
+  ]
+}

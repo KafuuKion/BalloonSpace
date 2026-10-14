@@ -1,0 +1,25 @@
+{
+  "schema": "balloonspace-gitai-cow-verification/v1",
+  "verified_utc": "2026-10-14T07:48:57.529089+00:00",
+  "plan_sha256": "d20de9548d4ef228c567273a731a0e86e65feb74b6efcd186b430507b028ed4b",
+  "journal_events": {
+    "intent": 4209,
+    "complete": 4209,
+    "redundant_original_retired": 4209
+  },
+  "verified_source_paths": 3565,
+  "verified_target_paths": 4209,
+  "all_planned_payload_sha256_match": true,
+  "all_target_metadata_preserved": true,
+  "all_blob_path_sets_and_basic_metadata_equal": true,
+  "all_controls_bytes_paths_and_metadata_equal": true,
+  "control_paths_verified": 4741,
+  "total_blob_paths_preserved": 32337,
+  "all_target_inodes_independent": true,
+  "unresolved_original_staging_files": 0,
+  "errors": [],
+  "free_bytes": 29325914112,
+  "passed": true,
+  "actual_physical_reclaimed_bytes": null,
+  "physical_savings_limitation": "Native clone success proves COW sharing; per-file st_blocks, APFS snapshots and parallel disk activity do not quantify uniquely reclaimed extents."
+}

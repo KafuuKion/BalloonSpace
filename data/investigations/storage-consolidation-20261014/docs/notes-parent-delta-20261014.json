@@ -1,31 +1,184 @@
 {
   "schema": "balloonspace-parent-forwarded-progress-delta/1",
   "recorded_at_utc": "2026-10-14T06:58:38.961954+00:00",
-  "source_kind": "parent-forwarded 2026-10-14 task message",
-  "source_task": "/root",
-  "received_by": "/root/canonical_docs",
-  "forwarded_text": "Notes runtime default-off refresh passed the authentic 1920-step gas cycle; full severe interaction regression remains pending. User explicitly approved the visually negligible single neck-adjacent jump at frame 1494, so preserve that scope when reconciling status rather than marking it an outstanding visual blocker.",
-  "newer_than_frozen_baseline": {
-    "revision": 67,
-    "as_of_utc": "2026-10-14T05:55:51.817545+00:00"
+  "historical_delta_status": "Earlier parent-forwarded gas-only/pending-severe statement retained as historical; successor below is current.",
+  "successor_delta": {
+    "date": "2026-10-14",
+    "source_kind": "Parent-forwarded current task message plus exact read-only cloud alignment packet",
+    "alignment_readme": "data/investigations/storage-consolidation-20261014/cloud/alignment-patch-20261014/README.md",
+    "source_identity": "d754fff3e477a14adf2faa6b41cee3e706e0b574c11e28d782cc8e2f271c65f6",
+    "shipping_setting": "Runtime option default-off is a shipping setting, not a test-only mode.",
+    "actual_test_condition": "Freecycle and combined severe interaction enabled continuously before birth.",
+    "freecycle_steps": 1920,
+    "combined_severe_steps": 1920,
+    "independent_audit_reported": true,
+    "late_held_nonrigid_max_mm": 0.126208,
+    "first40_release_max_mm": 0.639115,
+    "frame1494_mm_approx": 1.85472,
+    "coupled_contact_install_ticks": 678,
+    "held_ticks_covered": "480/480",
+    "pair_component_constructors": 0,
+    "step_frequency_Hz": 240,
+    "release1462_to1472_direction_cosine_mean": 0.961366,
+    "inner_step_cycle": "Still visibly evident in-step cycle; no blanket physical-convergence claim.",
+    "visual_approval_scope": {
+      "predecessor_single_neck_adjacent_frame1494": "Approved predecessor moving-refresh video; not an outstanding visual blocker at that scope.",
+      "approval_user_message": "Sentinel_6a1060a900408191959878f68d80e90e",
+      "right_side_improvement_user_message": "Sentinel_1d672c0eebc48191be1c53441a67e24b",
+      "new_candidate": "Frame1494 numerically similar to predecessor, not byte-identical and not separately visually approved."
+    },
+    "durable_freecycle_packet": {
+      "drive_id": "133jTO5xzc6956l3IaXmSZqiGJdFfnqvC",
+      "bytes": 3216704,
+      "sha256": "c5ff8d3be725acea94b9e441b83b4b39aed41325285d1cdbbdbfcfdd3d8e6e59",
+      "verification": "Cloud fresh download verified per alignment packet; no large native download performed by this docs owner."
+    },
+    "durable_severe_packet": {
+      "drive_id": "1ZnEsXUUcq11ouxRFO9PaLHnSSUKq0sMw",
+      "bytes": 31270980,
+      "sha256": "1b327a2b3d1fa532cfea9df3ede40181b0a3b0bb9de6e65f4a6fc53bde94deff",
+      "payload_count": 2031,
+      "verification": "Parent reports independently fresh downloaded/payload-verified durable evidence; not reexecuted or downloaded here."
+    },
+    "remaining_unverified": [
+      "interactive performance",
+      "final App strategy and application integration",
+      "general family regression",
+      "local integration/activation"
+    ],
+    "overall_release_acceptance": false,
+    "provenance_limits": "Exact candidate identity and archive pins supplied; this owner reviewed only the small alignment packet and parent report, not all raw severe/freecycle payloads or physical execution."
+  },
+  "hole_successor_delta": {
+    "source_kind": "parent-forwarded2026-10-14",
+    "donut": "Actual omitted-slot case119 passed; ring38 refused489; full hole cycle still open.",
+    "treble": "Later edge-projection candidate reintroduced crossings; still open.",
+    "old_r67_owner_and493_evidence": "Preserved at original snapshot scope, not current final frontier."
+  },
+  "neck_softness_user_correction": {
+    "assistant_proposal_source": "Sentinel_35c30b3ce2248191af9b0e7ba1659cd6",
+    "assistant_proposal_date": "2026-10-11",
+    "assistant_proposal_semantics": "Larger neck softness means easier deformation/opening under actual gas pressure and water weight; historical Q71 timing-only interpretation differs.",
+    "confirmation_user_source": "Sentinel_dca71d7623648191b514b23c0df28245",
+    "exact_user_confirmation": "是的，采用前一种含义。历史Q71不是我的预期做法，可作废",
+    "historical_conflict_user_source": "Sentinel_ff1502b36f8c8191948188878431bebb",
+    "historical_conflict_instruction": "Conflicting historical decisions may be raised; some historical records were not user-confirmed. This does not cancel all other historical requirements.",
+    "scope": "Old Q71 is explicitly superseded; preserve its original body. No implementation, numeric mapping, general default/inheritance/persistence reconfirmation or fixed standard/MAX constraint is inferred.",
+    "source_verification": "Parent states October11 assistant proposal and explicit user confirmation were verified; exact source IDs additionally corroborated by local small cloud alignment packet."
+  },
+  "git_maintenance_authority": {
+    "exact_local_user_record": "data/investigations/storage-consolidation-20261014/root/user-git-maintenance-approval.json",
+    "scope": "Verified conservation of valuable data and traceable project Git/GitAI history-object organization authorized; no repeated approval for fully conserving maintenance. History/data loss or blanket expiry/rewrite remains outside.",
+    "current_docs_owner_envelope": "This2026-10-14 docs phase performs noGitwrites; temporary freeze/release comes from dated nativeowner receipt, not permanent policy.",
+    "current_conservation_phase_status": {
+      "source": "Parent reports native conservation complete and Git unpaused; local completion receipt read",
+      "receipt": "data/investigations/storage-consolidation-20261014/git-maintenance/object-conservation-after.json",
+      "no_active_consolidation_migration_lock": true,
+      "docs_owner_git_writes": false
+    }
+  },
+  "successor_recorded_at_utc": "2026-10-14T08:00:19.104108+00:00",
+  "Q_supersession_annotations": [
+    "> 2026-10-14现行纠正：用户`Sentinel_dca71d7623648191b514b23c0df28245`明确答复「是的，采用前一种含义。历史Q71不是我的预期做法，可作废」。所指前一种是October11建议`Sentinel_35c30b3ce2248191af9b0e7ba1659cd6`的物理含义：颈部柔软度越大，越容易在气体压强和水重量等实际负载下撑开/形变，不得只改变鼓起时序。以下Q71原文和补充均保留为已被取代的历史记录，不能把旧出生默认/单球覆盖/固定标准与MAX规则自动重确认为新需求。具体新物理映射、UI和保存适用性待核验；本轮没有改物理或代码。\n\n",
+    "> Q72历史范围提醒（2026-10-14）：下文依赖旧Q71的「调低柔软度更早膨胀」及κ/β仅决定时序的解释，不再作为现行颈部柔软度方向或映射要求；其它原图/参考形态和观察按原日期范围保留，不由Q71作废推导整条Q72或所有旧要求作废。\n\n"
+  ],
+  "historical_parent_delta": {
+    "source_kind": "parent-forwarded 2026-10-14 task message",
+    "source_task": "/root",
+    "received_by": "/root/canonical_docs",
+    "forwarded_text": "Notes runtime default-off refresh passed the authentic 1920-step gas cycle; full severe interaction regression remains pending. User explicitly approved the visually negligible single neck-adjacent jump at frame 1494, so preserve that scope when reconciling status rather than marking it an outstanding visual blocker.",
+    "newer_than_frozen_baseline": {
+      "revision": 67,
+      "as_of_utc": "2026-10-14T05:55:51.817545+00:00"
+    },
+    "current_reported_state": {
+      "notes_runtime_default_off_refresh": "authentic 1920-step gas cycle reported passed",
+      "frame_1494_single_neck_adjacent_jump": "user visual approval reported; this scoped jump is not an outstanding visual blocker",
+      "full_severe_interaction_regression": "pending"
+    },
+    "provenance_gaps": {
+      "exact_source_identity": "not supplied",
+      "exact_profile": "not supplied beyond forwarded default-off description",
+      "execution_receipt": "not supplied",
+      "user_message_id": "not supplied",
+      "asset_fixture_or_video_pin": "not supplied"
+    },
+    "limits": [
+      "This document records the trusted parent progress update; it is not an independent execution or visual verification receipt.",
+      "Do not infer that all severe interaction or release gates passed.",
+      "Do not infer that this successor is locally integrated or activated.",
+      "Preserve r67 previous negative release as a historical fact at its exact source/fixture scope.",
+      "Approval covers the reported single neck-adjacent frame1494 jump, not a blanket jitter/geometry/material waiver."
+    ]
   },
   "current_reported_state": {
-    "notes_runtime_default_off_refresh": "authentic 1920-step gas cycle reported passed",
-    "frame_1494_single_neck_adjacent_jump": "user visual approval reported; this scoped jump is not an outstanding visual blocker",
-    "full_severe_interaction_regression": "pending"
+    "source_identity": "d754fff3e477a14adf2faa6b41cee3e706e0b574c11e28d782cc8e2f271c65f6",
+    "freecycle_steps": "PASS1920, enabled continuously beforebirth",
+    "combined_severe_steps": "PASS1920 independentlyaudited, enabled continuously beforebirth",
+    "shipping_setting": "Default-off; not the test execution condition",
+    "interactive_performance": "PRELIMINARY hook-free cloud Release Core severe-held ~766ms/physicalstep vs ~4.167ms/240Hzbudget;fulltiming/exacttrajectoryparity stillchecking;notMacFPS/finalperformancepass",
+    "final_application_integration": "unverified",
+    "local_integration_activation": "not claimed",
+    "overall_release": "not accepted",
+    "durable_freecycle_packet": {
+      "drive_id": "133jTO5xzc6956l3IaXmSZqiGJdFfnqvC",
+      "bytes": 3216704,
+      "sha256": "c5ff8d3be725acea94b9e441b83b4b39aed41325285d1cdbbdbfcfdd3d8e6e59",
+      "verification": "Cloud fresh download verified per alignment packet; no large native download performed by this docs owner."
+    },
+    "durable_severe_packet": {
+      "drive_id": "1ZnEsXUUcq11ouxRFO9PaLHnSSUKq0sMw",
+      "bytes": 31270980,
+      "sha256": "1b327a2b3d1fa532cfea9df3ede40181b0a3b0bb9de6e65f4a6fc53bde94deff",
+      "payload_count": 2031,
+      "verification": "Parent reports independently fresh downloaded/payload-verified durable evidence; not reexecuted or downloaded here."
+    },
+    "visual_approval_scope": {
+      "predecessor_single_neck_adjacent_frame1494": "Approved predecessor moving-refresh video; not an outstanding visual blocker at that scope.",
+      "approval_user_message": "Sentinel_6a1060a900408191959878f68d80e90e",
+      "right_side_improvement_user_message": "Sentinel_1d672c0eebc48191be1c53441a67e24b",
+      "new_candidate": "Frame1494 numerically similar to predecessor, not byte-identical and not separately visually approved."
+    },
+    "conditional_release_scope": {
+      "date": "2026-10-14",
+      "source_kind": "Parent-forwarded direct user-confirmed current-task delta; exact Sentinel and quote supplied.",
+      "user_message_id": "Sentinel_fee91c69f3b081919e82781b30b102af",
+      "exact_user_quote": "如果在donut已结束时，notes和treble均仍然无法找到可用的解决方案，则可以转为非阻塞项，在当前版本中不包含notes和treble，后续再解决。donut仍然是阻塞项。",
+      "evaluation_time": "At Donut completion",
+      "condition": "BOTH Notes and Treble still lack usable solutions at that time",
+      "permission": "Current release MAY omit BOTH and defer them",
+      "donut_release_scope": "Mandatory; remains a release blocker",
+      "current_work": "Current fixes continue; no immediate code/assets/UI removal",
+      "shape_pass_boundary": "Shape/stability pass does not establish usable release performance",
+      "no_product_change_by_docs_owner": true
+    }
   },
-  "provenance_gaps": {
-    "exact_source_identity": "not supplied",
-    "exact_profile": "not supplied beyond forwarded default-off description",
-    "execution_receipt": "not supplied",
-    "user_message_id": "not supplied",
-    "asset_fixture_or_video_pin": "not supplied"
+  "release_scope_delta": {
+    "date": "2026-10-14",
+    "source_kind": "Parent-forwarded direct user-confirmed current-task delta; exact Sentinel and quote supplied.",
+    "user_message_id": "Sentinel_fee91c69f3b081919e82781b30b102af",
+    "exact_user_quote": "如果在donut已结束时，notes和treble均仍然无法找到可用的解决方案，则可以转为非阻塞项，在当前版本中不包含notes和treble，后续再解决。donut仍然是阻塞项。",
+    "evaluation_time": "At Donut completion",
+    "condition": "BOTH Notes and Treble still lack usable solutions at that time",
+    "permission": "Current release MAY omit BOTH and defer them",
+    "donut_release_scope": "Mandatory; remains a release blocker",
+    "current_work": "Current fixes continue; no immediate code/assets/UI removal",
+    "shape_pass_boundary": "Shape/stability pass does not establish usable release performance",
+    "no_product_change_by_docs_owner": true
   },
-  "limits": [
-    "This document records the trusted parent progress update; it is not an independent execution or visual verification receipt.",
-    "Do not infer that all severe interaction or release gates passed.",
-    "Do not infer that this successor is locally integrated or activated.",
-    "Preserve r67 previous negative release as a historical fact at its exact source/fixture scope.",
-    "Approval covers the reported single neck-adjacent frame1494 jump, not a blanket jitter/geometry/material waiver."
-  ]
+  "preliminary_performance_delta": {
+    "date": "2026-10-14",
+    "source_kind": "Parent-forwarded preliminary cloud timing report",
+    "classification": "PRELIMINARY; not final verified performance",
+    "execution_scope": "Hook-free cloud Release Core, severe hold",
+    "approx_ms_per_physical_step": 766,
+    "nominal_physical_step_Hz": 240,
+    "approx_budget_ms_per_step": 4.167,
+    "interpretation": "Far above nominal 240Hz physical-step budget; not Mac FPS",
+    "full_timing": "Still checking",
+    "exact_trajectory_parity": "Still checking",
+    "exact_timing_source_profile_and_receipt": "Not separately supplied in this delta; do not infer timing/trajectory equivalence from d754fff3 shape/regression identity",
+    "performed_or_verified_by_docs_owner": false
+  },
+  "release_scope_recorded_at_utc": "2026-10-14T08:19:55.488943+00:00"
 }

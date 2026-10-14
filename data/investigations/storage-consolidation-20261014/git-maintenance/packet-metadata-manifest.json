@@ -1,0 +1,38 @@
+{
+  "captured_utc": "2026-10-14T08:07:07.606860+00:00",
+  "originals_preserved": true,
+  "entries": [
+    {
+      "source": "all-object-ids-before.txt",
+      "source_sha256": "c3855b113317e5febdd910ac14e6733ec421ed8ad93e3f53653fc1914cea7923",
+      "source_bytes": 2534374,
+      "compressed_path": "packet-metadata/all-object-ids-before.txt.gz",
+      "compressed_bytes": 1420616,
+      "compressed_sha256": "7b6d665295424975bfa1356418f61b3c1ba031962a37d69145aa8ab89770ce35"
+    },
+    {
+      "source": "all-object-metadata-before.txt",
+      "source_sha256": "467d438b998ac03bbc23f7aa49c34edc702d51b5821101bad47b08d3320fd8f4",
+      "source_bytes": 3447173,
+      "compressed_path": "packet-metadata/all-object-metadata-before.txt.gz",
+      "compressed_bytes": 1812116,
+      "compressed_sha256": "386a13e41bcaba21ce8c4a84f6595198561af5f1c3191c19d3aff54a7eaa3951"
+    },
+    {
+      "source": "reference-state-before.json",
+      "source_sha256": "f5146ce35859c0f77966d9bff635d8e61138c0dcd88d11db202de3632ee3b342",
+      "source_bytes": 18338397,
+      "compressed_path": "packet-metadata/reference-state-before.json.gz",
+      "compressed_bytes": 8433199,
+      "compressed_sha256": "79ca5bf326a92c143846cab8e34526e66a35e3c4bb3802dc5c819e52785df37c"
+    },
+    {
+      "source": "gitai-indirect-references-before.json",
+      "source_sha256": "0f5168440350b064fabe31cc325e15055825321c1442d201e5c91d847781cafe",
+      "source_bytes": 29472,
+      "compressed_path": "packet-metadata/gitai-indirect-references-before.json.gz",
+      "compressed_bytes": 15377,
+      "compressed_sha256": "e9a127e1c0d48bd2c9770c76efc5a33d8bd5505ab8bbb9b3ab97f017e904b3b6"
+    }
+  ]
+}

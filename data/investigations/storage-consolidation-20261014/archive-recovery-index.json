@@ -100,5 +100,19 @@
     "data/archives/temporary-recovery-2026-10-05/README.md",
     "data/archives/git-ai-fixed19-preservation-2026-10-05/README.md"
   ],
-  "disposable_data_has_no_rollback_guarantee": true
+  "disposable_data_has_no_rollback_guarantee": true,
+  "additional_verified_audit_archives": [
+    {
+      "archive": "data/investigations/storage-consolidation-20261014/git-maintenance/conservation-evidence-final.tar.xz",
+      "bytes": 6147504,
+      "sha256": "1878fbd3b72505556f86e92aa7a522776000c441891d19a89e21730a301a725f",
+      "members": 96,
+      "compression": "xz -9 -T1, 1GiB compression memory limit",
+      "full_member_inventory": "data/investigations/storage-consolidation-20261014/git-maintenance/final-evidence-member-inventory.json",
+      "verification": "data/investigations/storage-consolidation-20261014/git-maintenance/final-evidence-archive.json",
+      "recovery_entry": "data/investigations/storage-consolidation-20261014/git-maintenance/README.md",
+      "actual_full_restore": true,
+      "scope": "Audit metadata only; excludes native Git object payloads, index bytes and worktree/source files. Not permission to delete protected native packs or valuable logs."
+    }
+  ]
 }

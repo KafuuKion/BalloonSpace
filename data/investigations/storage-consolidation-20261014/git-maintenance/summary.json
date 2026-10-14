@@ -1,0 +1,44 @@
+{
+  "schema": "balloonspace-native-git-maintenance-summary/v1",
+  "completed_utc": "2026-10-14T08:11:46.272861+00:00",
+  "status": "completed and independently verified",
+  "all_original_objects_conserved": 61814,
+  "redundant_loose_copies_removed": 61813,
+  "native_allocated_file_footprint_reduction_bytes": 1423773696,
+  "native_allocated_file_footprint_reduction_gib": 1.3259925842285156,
+  "native_pack_sha256": "1c0b6d34f062b22476902344d160a2cdc120053d715afb19a7c2bd4f222452e0",
+  "refs_reflogs_all34_indexes_worktree_metadata_conserved": true,
+  "source_and_isolated_and_final_fsck_exit": [
+    0,
+    0,
+    0
+  ],
+  "old_large_blob": {
+    "object_id": "caf5f88f0adca677f6553fb3c50308fbed239a3c",
+    "logical_bytes": 547088510,
+    "preserved": true
+  },
+  "gitai_marker_ids_conserved": 603,
+  "new_pack_count": 1,
+  "original_pack_retained": true,
+  "keep_markers_retained": 2,
+  "history_expiry_or_rewrite": false,
+  "main_git_writes_unpaused_after_completed_proof": true,
+  "observed_volume_free_before_generation": 29217193984,
+  "observed_volume_free_after": 30513332224,
+  "observed_volume_free_delta_bytes": 1296138240,
+  "observed_volume_delta_attributed_to_this_action": false,
+  "volume_note": "Other authorized local work and APFS extent sharing affect free space. The native file footprint reduction is measured separately.",
+  "final_metadata_evidence_archive": "conservation-evidence-final.tar.xz",
+  "final_archive_manifest_and_restore_receipt": "final-evidence-archive.json",
+  "before_only_metadata_packet": "packet-metadata/; identified by packet-metadata-manifest.json; frozen and separate",
+  "evidence": [
+    "authorization-and-plan.json",
+    "conservation-proof-before-install.json",
+    "review/approval.json",
+    "review/post-maintenance-review.json",
+    "prune-packed-scope-proof.json",
+    "maintenance-completed.json",
+    "object-conservation-after.json"
+  ]
+}

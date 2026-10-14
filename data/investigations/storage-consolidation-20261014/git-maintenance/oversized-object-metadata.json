@@ -1,0 +1,144 @@
+{
+  "source": "all-object-metadata-before.txt",
+  "all_objects": 61814,
+  "types": {
+    "tree": {
+      "count": 19097,
+      "logical_bytes": 27828547,
+      "stored_bytes_before": 20300451
+    },
+    "commit": {
+      "count": 2862,
+      "logical_bytes": 1169770,
+      "stored_bytes_before": 870806
+    },
+    "blob": {
+      "count": 39855,
+      "logical_bytes": 7302822882,
+      "stored_bytes_before": 2873919576
+    }
+  },
+  "largest_blobs_by_logical_size": [
+    {
+      "object_id": "caf5f88f0adca677f6553fb3c50308fbed239a3c",
+      "type": "blob",
+      "logical_bytes": 547088510,
+      "stored_bytes_before": 140667469
+    },
+    {
+      "object_id": "3640605d336e96ceb4721d82100be4b8d38d0151",
+      "type": "blob",
+      "logical_bytes": 216589985,
+      "stored_bytes_before": 93809995
+    },
+    {
+      "object_id": "7e091e08d21acbd7e079e0d024d9dbaa2edde495",
+      "type": "blob",
+      "logical_bytes": 47567520,
+      "stored_bytes_before": 47582005
+    },
+    {
+      "object_id": "c7ad8a814d7adb9fef1889bb35d25088ead27dee",
+      "type": "blob",
+      "logical_bytes": 45332227,
+      "stored_bytes_before": 11845458
+    },
+    {
+      "object_id": "acdabb7a201e2081101c0686237d7118931dd9c2",
+      "type": "blob",
+      "logical_bytes": 44698532,
+      "stored_bytes_before": 11691368
+    },
+    {
+      "object_id": "f84c9d6d9692b05ac55fbdb082e939275a3c369a",
+      "type": "blob",
+      "logical_bytes": 44627361,
+      "stored_bytes_before": 11743604
+    },
+    {
+      "object_id": "c0e344fa29ca4e8ebac37266cc731d17d09b1c19",
+      "type": "blob",
+      "logical_bytes": 44618470,
+      "stored_bytes_before": 11741323
+    },
+    {
+      "object_id": "a72c685fdabae927524fb9d50c08c90479414e7c",
+      "type": "blob",
+      "logical_bytes": 44374407,
+      "stored_bytes_before": 11631101
+    },
+    {
+      "object_id": "c3f961fd8f3617c04e73997282a215a9fc58689f",
+      "type": "blob",
+      "logical_bytes": 43208488,
+      "stored_bytes_before": 11271888
+    },
+    {
+      "object_id": "e9ac2e0f96f6546cadc4f8810e0e5d933e620dd5",
+      "type": "blob",
+      "logical_bytes": 42327493,
+      "stored_bytes_before": 11036834
+    },
+    {
+      "object_id": "42aa4a626978260c7b2df5be499ac41b24b1603a",
+      "type": "blob",
+      "logical_bytes": 37877197,
+      "stored_bytes_before": 10079758
+    },
+    {
+      "object_id": "f7ca4eab92607cb132361d28e375f567a3584885",
+      "type": "blob",
+      "logical_bytes": 37475120,
+      "stored_bytes_before": 9991496
+    },
+    {
+      "object_id": "3bf3e92c5bd4fb29ceaee467b60cf8c8b03a322d",
+      "type": "blob",
+      "logical_bytes": 35864790,
+      "stored_bytes_before": 7898902
+    },
+    {
+      "object_id": "8cd8a6ee7dc6971055c9ae34d9914bd224d05c78",
+      "type": "blob",
+      "logical_bytes": 35813567,
+      "stored_bytes_before": 9386958
+    },
+    {
+      "object_id": "25d2ce01ec12053b7374b44b054b1530545858e6",
+      "type": "blob",
+      "logical_bytes": 27291100,
+      "stored_bytes_before": 27284867
+    },
+    {
+      "object_id": "96106d22b6e670dba6152627e01553db728094c3",
+      "type": "blob",
+      "logical_bytes": 27289480,
+      "stored_bytes_before": 27294457
+    },
+    {
+      "object_id": "509b4dff55b407734156d43518e8ffe41c2e169b",
+      "type": "blob",
+      "logical_bytes": 24118382,
+      "stored_bytes_before": 620806
+    },
+    {
+      "object_id": "274743c1e2776bbd0a1347ebaccd4096ae0fd781",
+      "type": "blob",
+      "logical_bytes": 22711000,
+      "stored_bytes_before": 7249749
+    },
+    {
+      "object_id": "ed0a98fa6be443912ce43f3b46efedf018244849",
+      "type": "blob",
+      "logical_bytes": 22615972,
+      "stored_bytes_before": 6635674
+    },
+    {
+      "object_id": "373763e5d0706a9162c2eb8d0aeb976ce4ba756c",
+      "type": "blob",
+      "logical_bytes": 22553764,
+      "stored_bytes_before": 6614976
+    }
+  ],
+  "path_reachability_or_value_not_inferred": true
+}

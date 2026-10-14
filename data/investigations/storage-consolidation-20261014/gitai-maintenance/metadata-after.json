@@ -1,0 +1,43 @@
+{
+  "schema": "balloonspace-gitai-storage-metadata/v2",
+  "phase": "after-cow",
+  "measured_utc": "2026-10-14T07:48:57.528009+00:00",
+  "groups": {
+    ".DS_Store": {
+      "paths": 1,
+      "logical_bytes": 6148,
+      "allocated_sum_bytes": 8192
+    },
+    "rewrite_log": {
+      "paths": 1,
+      "logical_bytes": 25865,
+      "allocated_sum_bytes": 28672
+    },
+    "locks": {
+      "paths": 1307,
+      "logical_bytes": 0,
+      "allocated_sum_bytes": 0
+    },
+    "working_logs": {
+      "paths": 4640,
+      "logical_bytes": 2957040109,
+      "allocated_sum_bytes": 2968317952
+    },
+    "worktrees": {
+      "paths": 29823,
+      "logical_bytes": 2369557936,
+      "allocated_sum_bytes": 2446274560
+    },
+    "post_commit_processed": {
+      "paths": 1306,
+      "logical_bytes": 3918,
+      "allocated_sum_bytes": 5349376
+    }
+  },
+  "blob_paths": 32337,
+  "control_paths": 4741,
+  "symlinks_or_nonregular_paths": [],
+  "payload_interpretation": false,
+  "controls_hashed_opaque": true,
+  "free_bytes": 29325918208
+}
