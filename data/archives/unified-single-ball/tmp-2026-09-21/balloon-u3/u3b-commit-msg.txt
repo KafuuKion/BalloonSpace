@@ -1,3 +1,0 @@
-轨U3b：合并U1与U2后实现UnifiedWorldDriver把统一求解接进World，跑通S1到S6的unified与legacy对照与成本，实测legacy逐位不变（A到E两种md5、按压20.09mm、treble放空除墙钟行外逐字节相同）与58项测试0失败，并记下产品子步长下11520个子步零收敛这一结论。
-
-Co-Authored-By: Claude Opus <noreply@anthropic.com>

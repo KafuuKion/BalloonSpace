@@ -58,3 +58,7 @@ Swift合并文件和可执行文件均在`/private/tmp/balloon-c2-probe`，没�
 ## 暂存测试与离线重算
 
 `DeflatedIdleStabilityTests.swift`目前暂存于`pending-tests/`，因为Core尚未修复；将来实施修复时再移回`Tests/BalloonCoreTests/`，执行红绿回归。`slack-candidate/seven.raw.txt`是旧版量具临时原型：其中velocity、λ和自交列有效，secondDiff列无效，不用于判断。`corrected/tools/recompute_unweighted_second_difference.py`可从顶点CSV重算连续帧位移二阶差，但CSV不含质量，只能得到非加权RMS，不能冒充XCTest的质量加权值，也未据此重跑全表。
+
+## 当前冷数据入口（2026-10-14）
+
+`corrected/baseline-seven.vertices.csv` 与 `slack-candidate/seven.vertices.csv` 的完整原始轨迹已冷保存；恢复入口为 [顶点证据包](../../archives/deflated-idle-vertex-evidence-20261014/README.md)。运行历史分析前先在新目录恢复并核对成员SHA，再按台账取回需要的输入；不能依赖 deprecated 原件。既有 corrected 有效七形状与 slack prototype 的 secondDiff 无效边界保持不变，压缩不产生新的物理验收。

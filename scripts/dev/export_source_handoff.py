@@ -50,7 +50,7 @@ def excluded(path, size=None):
         return "deprecated_history"
     if p.parts[:2] in {("data", "archives"), ("data", "worktrees"), ("data", "build-cache"), ("data", "build-evidence"), ("data", "exports")}:
         return "archived_or_local_payload"
-    if p.parts[:3] == ("data", "source-handoff-2026-10-01", "verification-source-bundle-02e4f20"):
+    if p.parts[:3] == ("data", "source-handoff-2026-10-01", "verification-source-bundle-02e4f20") or p.parts[:4] == ("data", "investigations", "source-handoff-2026-10-01", "verification-source-bundle-02e4f20"):
         return "local_recipient_repository"
     if p.parts[:3] == CONSOLIDATION_PREFIX and p.name != "README.md":
         if (len(p.parts) > 3 and p.parts[3] == "cloud") or p.suffix not in SAFE_CODE:

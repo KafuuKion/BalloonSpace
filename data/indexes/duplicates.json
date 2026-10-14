@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "purpose": "One discovery index for the exact-hash duplicate census and completed dispositions.",
+  "census": "data/investigations/storage-consolidation-20261014/report/duplicates/summary.json",
+  "groups": "data/archives/consolidation-forensic-records-20261014/consolidation-forensic-records-20261014.tar.xz",
+  "disposition": "data/investigations/storage-consolidation-20261014/migration-ledger.json",
+  "caveat": "Byte equality alone does not establish disposability or erase source provenance; use current conservation receipts.",
+  "groups_member": "data/investigations/storage-consolidation-20261014/report/duplicates/duplicate-groups.jsonl",
+  "raw_member_inventory": "data/archives/consolidation-forensic-records-20261014/source-manifest.json",
+  "restore_entry": "data/archives/consolidation-forensic-records-20261014/README.md",
+  "instructions": "Historical full hash census is cold. Extract only needed members into a NEW empty directory, verify the original member SHA, and query that disposable extraction; current compact summary and dispositions stay live."
+}

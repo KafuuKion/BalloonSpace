@@ -2,7 +2,7 @@
 
 日期：2026-10-01。本阶段补充可复用的预览与草稿选择组件，不改菜单、设置入口、世界或物理，不生成资产或执行认证，也不增加2.1发布条件。共享轮廓由BalloonMeshKit的SVGOutlineReader提供，预览主体与孔使用同一份解析结果，没有另写SVG解析器。
 
-Root最新统一验证：4路Release构建、9路测试，Preview7项、Reader15项、Store13项和静态几何5项，40/40全部通过；29条三语言查询沿用此前实际通过结果。独立AppKit宿主的两轮真实输入已观察到原Canvas手势入口、向外方向和颈区保存、零长度/留白/颈区拖拽拒绝、窗口缩放与颈长保存，4份草稿只写测试目录，2个child均exit0。未接App入口或真实生成认证，不构成完整SVG导入。原始证据见[data记录](../../data/svg-import-preview-2026-10-01/README.md)和[原生复核](../../data/svg-import-preview-2026-10-01/gesture-review-2026-10-01/native-review.json)。
+Root最新统一验证：4路Release构建、9路测试，Preview7项、Reader15项、Store13项和静态几何5项，40/40全部通过；29条三语言查询沿用此前实际通过结果。独立AppKit宿主的两轮真实输入已观察到原Canvas手势入口、向外方向和颈区保存、零长度/留白/颈区拖拽拒绝、窗口缩放与颈长保存，4份草稿只写测试目录，2个child均exit0。未接App入口或真实生成认证，不构成完整SVG导入。原始证据见[data记录](../../data/investigations/svg-import-preview-2026-10-01/README.md)和[原生复核](../../data/investigations/svg-import-preview-2026-10-01/gesture-review-2026-10-01/native-review.json)。
 
 ## 接口与调用
 
@@ -28,4 +28,4 @@ Root最新统一验证：4路Release构建、9路测试，Preview7项、Reader15
 
 初版5个测试方法覆盖留白反转换、带变换主体和孔、缩放与模式切换后手选保持、非法/未完成选择不覆盖或输出、真实Store草稿保存及恢复(气嘴与区域)。测试SVG只是坐标及草稿夹具，没有合成passed报告或生成资产。
 
-初交接时仅完成Swift语法parse；该段为历史状态，当前编译、40项测试和原生检查结果见本文顶部。统一构建与测试由Root执行，结果应追加到[data记录](../../data/svg-import-preview-2026-10-01/README.md)。Root接手以下文件所有权：Sources/BalloonSpace/CustomShapeImportPreviewModel.swift、Sources/BalloonSpace/CustomShapeImportPreviewView.swift、Tests/BalloonSpaceTests/CustomShapeImportPreviewTests.swift以及本主题docs/data目录。PROJECT_STATUS和PROJECT_MAP由Root统一更新。
+初交接时仅完成Swift语法parse；该段为历史状态，当前编译、40项测试和原生检查结果见本文顶部。统一构建与测试由Root执行，结果应追加到[data记录](../../data/investigations/svg-import-preview-2026-10-01/README.md)。Root接手以下文件所有权：Sources/BalloonSpace/CustomShapeImportPreviewModel.swift、Sources/BalloonSpace/CustomShapeImportPreviewView.swift、Tests/BalloonSpaceTests/CustomShapeImportPreviewTests.swift以及本主题docs/data目录。PROJECT_STATUS和PROJECT_MAP由Root统一更新。

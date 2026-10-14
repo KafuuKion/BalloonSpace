@@ -1,0 +1,9 @@
+# Independent recovery-image verification
+
+This review independently checked all 33 completed recovery images against only the archived/restored per-worktree metadata and source-hash maps. It did not open or modify the original worktrees. Regular payload files were streamed with a 1 MiB buffer and their raw SHA-256 digests compared with the captured source hashes. The actual `.git` pointer bytes were intentionally excluded because each image points to the independent recovery Git namespace; native Git identity, index, status, flags, untracked paths, and ignored paths were checked separately against archived command hashes.
+
+All 428,426 regular payload files (32,303,210,862 bytes) matched. The review also checked 1,902 symlinks and their target literals, complete pathsets, 25,100 absent paths in image `08-6dfd2ef687ec`, restorable mode/ownership/flags/birthtime/ACL/xattrs and timestamps as observed, private inode/link constraints, HEAD/branch/raw index, and native Git state. There were zero unexpected issues. No atime or mtime deltas were observed during this review.
+
+The six historical images `07-7e16d5c74826` through `12-7cf646ce7a39` retain the expected ownership limitation: 145,861 entries have source GID 0 and restored GID 20. Those entries are reported as `blocked_expected_gid0`; they are not counted as exact-ownership passes. The other 27 images match ownership exactly. The ownership exception counts agree with their construction receipts.
+
+`summary.json` gives the aggregate and per-image results. Each `<identity>-review.json` contains detailed counts, archived input hashes, Git command hashes, observed time values, and any issue rows. `verify_recovery_images.py` is the read-only verifier used for the checks. A final no-follow lstat-only timestamp recheck is pending the archive owner's final target-only timestamp reapplication.

@@ -1,8 +1,0 @@
-{
-  "Sources/BalloonMeshKit/Partitioner.swift": "39e25243e732f8197462f6325337e144966893b8df6f63812994de18fc46be12",
-  "Sources/BalloonMeshKit/Resampler.swift": "98358efabf46c6d573e3871d070fd4051238bde3ace43f02209eb0042bad1c1f",
-  "Sources/BalloonMeshKit/PreservingPartitioner.swift": "28e1c17ca774666fe6909736376b5fbd54137ca64c5da46097a8a6aa96a39aa6",
-  "Sources/BalloonSpace/CustomShapeStandardMeshBuilder.swift": "8596537b88be09eeb69b000f8eee9af76892645fa85ab7329450a605d265bbfc",
-  "Sources/BalloonSpace/CustomShapeAutomaticRegionPreparation.swift": "7efe7ee754df83369163051c43e50b8f78408d81e381ebaac66c308e9d045f72",
-  "Tests/BalloonSpaceTests/CustomShapeAutomaticRegionPreparationTests.swift": "5e6ca8710af26610acf0da7587d0c3c5434d0bed0d1f1a3bf41bb3acd07133ac"
-}

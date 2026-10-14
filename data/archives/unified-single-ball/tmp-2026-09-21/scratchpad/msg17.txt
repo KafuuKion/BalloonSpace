@@ -1,3 +1,0 @@
-登记需求方补充：颈部鼓起须同时可见伸长与变宽，U6验收与标定方向据此调整
-
-Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>

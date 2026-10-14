@@ -1,0 +1,11 @@
+# BalloonSpace Drive preservation backup
+
+Destination: Google Drive folder **Dot** (ID `1GaEFgUAmCHPVAspTwaa_6Kg4rfQKR1Wx`). Every payload is a new file; no Drive CURRENT handoff/catalog entry was overwritten. The exact local source paths, source hashes, Drive IDs, offsets, and streamed readback proofs are in [reassembly-manifest.json](reassembly-manifest.json). The same final index was uploaded as [BalloonSpace-drive-backup-reassembly-manifest-final-20261014.json](<redacted-private-drive-link>).
+
+The history bundle is split into seven numbered segments. Concatenate them in ascending order and verify the reconstructed 673,268,417-byte bundle against SHA-256 `ffd65160de093e15db151a72a5662a0730755ff3d255b991ffc1c5de5f128b50`; import the base bundle before the 86,768-byte admin/reflog extra bundle. These Git bundles preserve the noted refs and commits, not untracked working-tree bytes.
+
+The ordinary-material activation-cache archive is split into four segments; reassemble to 338,127,512 bytes and verify SHA-256 `165c79475c936a21b6ff4d337a2dac19a828804ea5be8c43266febee4c7667d2`. Its controls companion includes the source manifest, verification record, SHA256SUMS, original README, and xattr restore helper. The unique working-tree values overlay uses two segments and reassembles to 178,694,096 bytes with SHA-256 `53ea276df395ddb5dd4a279e883eebb9a7583558e97e035ce14e07131c6b618b`.
+
+The final evidence/portable-recipe tar is split into three segments. Concatenate in ascending part order to reconstruct 213,595,288 bytes and verify SHA-256 `a6a92e3160ea91aea59e5145a04b7626cd074f78c396c75786d8443bedd4e890`. Its 1,623-member manifest, full extraction proof, and controls are separately preserved; the proof records actual restoration validation. Worktree metadata, Git controls, native project ignore data, and dirty-tree patches are separate intact files listed in the index.
+
+All listed uploaded payloads were streamed from Drive and checked for exact byte count and SHA-256. No payload download copies were retained locally. Three current final-evidence staging parts remain in `/tmp/BalloonSpace-final-evidence-upload`; root owns their review and disposition. Existing older transfer-validation staging is separately listed in `staging-inventory.json`.

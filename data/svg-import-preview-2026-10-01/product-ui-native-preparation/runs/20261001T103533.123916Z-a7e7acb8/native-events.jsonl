@@ -1,6 +1,0 @@
-{"bundle_id":"dev.kion.balloonspace.svg-draft-ui-fixture","event":"started","pid":38586,"real_controller":"CustomShapeDraftLibraryController","sample_svg":"\/Users\/local_user\/Documents\/Dev\/BalloonSpace\/data\/svg-import-preview-2026-10-01\/product-ui-native-preparation\/fixture-shape.svg","store_root":"\/Users\/local_user\/Documents\/Dev\/BalloonSpace\/data\/svg-import-preview-2026-10-01\/product-ui-native-preparation\/runs\/20261001T103533.123916Z-a7e7acb8\/custom-shapes","timestamp":"2026-10-01T10:35:34Z"}
-{"event":"library-closed","pid":38586,"timestamp":"2026-10-01T10:36:40Z"}
-{"event":"stop-requested","pid":38586,"timestamp":"2026-10-01T10:38:05Z"}
-{"event":"application-will-terminate","pid":38586,"timestamp":"2026-10-01T10:38:05Z"}
-{"event":"library-closed","pid":38586,"timestamp":"2026-10-01T10:38:05Z"}
-{"event":"library-closed","pid":38586,"timestamp":"2026-10-01T10:38:05Z"}

@@ -1,3 +1,0 @@
-轨U4：把统一求解的内层从Gauss-Seidel换成冻结二次问题的精确解（带状Cholesky预条件PCG加Woodbury，单向行active-set），先验证了「部分解不是下降方向」的诊断再改，S1到S6由11520个子步零收敛变成6731个收敛（58.4%）、S4放空静置2400个子步全部收敛且残差中位降到0，legacy三件门禁逐位不变、22项测试0失败。
-
-Co-Authored-By: Claude Opus <noreply@anthropic.com>

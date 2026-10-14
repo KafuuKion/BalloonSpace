@@ -1,6 +1,6 @@
 # SVG轮廓解析共享及预览资料
 
-Root统一验证完成：最终`integration-release-v3`以4路Release构建、9路独立测试运行，38项全部通过，包含本阶段15项Reader方法、9份旧输入逐点Double位模式一致、预览5项、存储13项及既有静态几何5项，0失败/错误/跳过，运行输入未变。共享文件补充条件FoundationXML导入，Mac构建与测试通过，未运行Linux测试；外部仍需按其Linux环境核验。完整原始命令、XML和日志见[data集成验证](../../data/svg-import-preview-2026-10-01/integration-release-v3/execution.json)。下文子任务语法检查状态是交回时快照。
+Root统一验证完成：最终`integration-release-v3`以4路Release构建、9路独立测试运行，38项全部通过，包含本阶段15项Reader方法、9份旧输入逐点Double位模式一致、预览5项、存储13项及既有静态几何5项，0失败/错误/跳过，运行输入未变。共享文件补充条件FoundationXML导入，Mac构建与测试通过，未运行Linux测试；外部仍需按其Linux环境核验。完整原始命令、XML和日志见[data集成验证](../../data/investigations/svg-import-preview-2026-10-01/integration-release-v3/execution.json)。下文子任务语法检查状态是交回时快照。
 
 日期：2026-10-01。本阶段共享原balloonc解析器，使CLI和App能调用同一个实现，提供真实已解析轮廓及预览范围，并对不支持或不能完整读取的路径明确拒绝。没有调用形状生成器、认证器或物理求解器，没有动态注册自定义形状，没有App界面接线，也没有修改七个内置资产。统一Release构建及15项解析测试尚待Root执行。
 
@@ -39,4 +39,4 @@ Root统一验证完成：最终`integration-release-v3`以4路Release构建、9�
 
 `SVGOutlineReaderTests`有15个方法，覆盖9份原结果逐位一致、Data与URL一致、非零viewBox、无viewBox绘图范围、嵌套变换、中心旋转、相对/H/V路径、相邻命令及孔、XML/无主体错误、不支持命令和缺参数、不支持/畸形变换、非有限/溢出、极大有限贝塞尔长度、viewBox错误、字节/点数/深度超限。twohole/uarm在此只验证解析结果，不能外推其生成或物理认证通过。
 
-实际命令、首次编译失败、纠正编译、冻结结果和文件移动见[data证据](../../data/svg-parser-sharing-2026-10-01/README.md)。当前语法parse通过，不代表上述15项已执行或通过。
+实际命令、首次编译失败、纠正编译、冻结结果和文件移动见[data证据](../../data/investigations/svg-parser-sharing-2026-10-01/README.md)。当前语法parse通过，不代表上述15项已执行或通过。

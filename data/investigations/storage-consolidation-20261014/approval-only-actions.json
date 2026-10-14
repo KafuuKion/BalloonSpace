@@ -1,73 +1,107 @@
 {
-  "schema": 2,
+  "schema": 3,
+  "as_of_utc": "2026-10-14T19:19:35.885061+00:00",
   "actions": [
     {
-      "action": "Delete only __deprecated/storage-consolidation-20261014 after reviewing preservation evidence",
-      "owner": "user",
-      "approval": "User has reserved final deletion; no deletion executed",
-      "nominal_allocated_bytes": 2904903680
-    },
-    {
-      "action": "Untrack presently committed large evidence/binaries or rewrite/delete historical object contents after exact semantic and preservation review",
-      "approval": "No authorization to destroy unpreserved value; a separately reviewed exact path/history plan is still needed",
-      "limits": "Completed value-preserving representation packing does not change the index or remove historical content; ignore rules do not untrack files",
-      "current_large_path_candidates": [
+      "action": "Supported manager release of seven protected original worktrees",
+      "status": "protected; parent explicitly keeps until authorized and verified manager release",
+      "paths": [
         {
-          "oid": "3bf3e92c5bd4fb29ceaee467b60cf8c8b03a322d",
-          "bytes": 35864790,
-          "path": "data/investigations/deflated-idle-vibration/slack-candidate/seven.vertices.csv"
+          "path": "~/.codex/worktrees/edr-msaa-coverage/BalloonSpace",
+          "head": "701b9a5eefb609b5cee2e9f809b8616759308118",
+          "branch": null,
+          "owner": "Codex-managed project controller; supported owner lifecycle review required",
+          "recovery": "data/archives/worktree-conservation-20261014/README.md"
         },
         {
-          "oid": "8cd8a6ee7dc6971055c9ae34d9914bd224d05c78",
-          "bytes": 35813567,
-          "path": "data/investigations/deflated-idle-vibration/corrected/baseline-seven.vertices.csv"
+          "path": "~/.codex/worktrees/q71-world2-port-2026-09-27/BalloonSpace",
+          "head": "e9a6fbc7f6b36b8000525e826197a1bd56e879d4",
+          "branch": "refs/heads/codex/q71-world2-port-2026-09-27",
+          "owner": "Codex-managed project controller; supported owner lifecycle review required",
+          "recovery": "data/archives/worktree-conservation-20261014/README.md"
         },
         {
-          "oid": "509b4dff55b407734156d43518e8ffe41c2e169b",
-          "bytes": 24118382,
-          "path": "Resources/AppIcon/AppIcon.psd"
+          "path": "~/.codex/worktrees/q82-gate-prep/BalloonSpace",
+          "head": "61e8bc58ff8e78b8f06d2cb5551f81833f4a81ed",
+          "branch": "refs/heads/codex/q82-gate-prep-2026-09-27",
+          "owner": "Codex-managed project controller; supported owner lifecycle review required",
+          "recovery": "data/archives/worktree-conservation-20261014/README.md"
         },
         {
-          "oid": "33ccafdc9e5538b5bb84558f352be535f202dfad",
-          "bytes": 19923854,
-          "path": "Resources/AppIcon/AppIcon.psd"
+          "path": "~/.codex/worktrees/v2-c2g-ccd-opt-2026-09-27/BalloonSpace",
+          "head": "54dc3587914eb44700b18d8eed6c373c5f2307f4",
+          "branch": null,
+          "owner": "Codex-managed project controller; supported owner lifecycle review required",
+          "recovery": "data/archives/worktree-conservation-20261014/README.md"
+        },
+        {
+          "path": "~/.codex/worktrees/v2-p3c2-integration-2026-09-27/BalloonSpace",
+          "head": "25db25b5aa84ff89ea9931608ac91752b7b4f396",
+          "branch": null,
+          "owner": "Codex-managed project controller; supported owner lifecycle review required",
+          "recovery": "data/archives/worktree-conservation-20261014/README.md"
+        },
+        {
+          "path": "~/.codex/worktrees/world2-g-app-experiment/BalloonSpace",
+          "head": "c41d21e8eb261c7f7a58cc76f17c1a0446021718",
+          "branch": "refs/heads/codex/world2-global-softness-2026-09-27",
+          "owner": "Codex-managed project controller; supported owner lifecycle review required",
+          "recovery": "data/archives/worktree-conservation-20261014/README.md"
+        },
+        {
+          "path": "~/Documents/Dev/BalloonSpace/data/worktrees/v2-n3-product-bridge-2026-09-26",
+          "head": "2e4554980b16dbcbf050d739473a2ec0a1ca39f9",
+          "branch": "refs/heads/codex/v2-n3-product-bridge-2026-09-26",
+          "owner": "Codex-managed project controller; supported owner lifecycle review required",
+          "recovery": "data/archives/worktree-conservation-20261014/README.md"
         }
-      ]
+      ],
+      "reason": "Owned managed checkouts are not ordinary disposable directories; original admin/index/branch identity remains conserved. This consolidation will not remove or prune them."
     },
     {
-      "action": "Retire GitAI working-log roots/checkpoints or change global service lifecycle policy",
-      "approval": "Only after complete valuable-state preservation and supported installed-build/service coordination are proven; not performed",
-      "limits": "2,509,352,410B baseline742 log kept. Customized1.4.49-trip runtime matcher unverified; prior94/19-root backups incomplete for current state."
+      "action": "Upload exact opaque GitAI history archive to Google Drive Dot 1GaEFgUAmCHPVAspTwaa_6Kg4rfQKR1Wx",
+      "status": "blocked by automatic approval review after one identical retry; exact sensitive payload approval asked asynchronously",
+      "archive": "data/archives/gitai-current-preservation-20261014/working-log-74262c55adc76cdf6784121e9a0f834c40e51fee.tar.xz",
+      "bytes": 174769308,
+      "sha256": "f4adb827d4a124de4aadd93eed9a3ac6f40ed1cdc28f17a078fb1c705f406919",
+      "evidence": "report/drive-backup/gitai-upload-blocker-20261014.json",
+      "local_conservation": "complete actual restoration plus independent metadata/body proof; offsite copy not claimed"
     },
     {
-      "action": "Close/remove archived inactive research worktrees if later desired",
-      "approval": "Specific worktree removal approval plus bundles, dirty patches/untracked archive and real restoration verification first",
-      "limits": "21 worktrees and208 unique commits retained; relocation is not merge or removal."
+      "action": "Upload exact all133 corrected restore controls to Drive Dot1GaEFgUAmCHPVAspTwaa_6Kg4rfQKR1Wx",
+      "status": "blocked automatic review twice; exactfile+destination humanapproval asked asynchronously; no furtherattempt/alternate route",
+      "archive": "data/investigations/storage-consolidation-20261014/report/ordinary-restore-correction-133-20261014/BalloonSpace-ordinary-restore-correction-133-20261014.tar.xz",
+      "bytes": 88084,
+      "sha256": "6bbd8c20ca8333ec19c049b92189eaab9b80197b15dc79c52117bf2f80bf4d6b",
+      "local_full_restore": "383currentcontrols/1,953,844B body+mode PASS; actualoriginal133 source restore CLI allPASS",
+      "reason": "Automatic approval did not accept available generalDriveauthorization for thisexact payload/destination; Dotmetadata source_visibility_status=access_not_verified. Firstrejectionprefix andfullsecondreject storedwithoutinventingtruncatedtext.",
+      "evidence": "report/restore-recipe-drive-correction-20261014/receipt.json",
+      "impact": "OldDrivecontrols remain immutabledatedprovenance; correctedlocal recoverypacket/current133entrypoints complete. Cloudcorrectedentrypoint publication pending this exactapproval."
+    },
+    {
+      "action": "Upload exact Donut v2 postrelease metadata supplement to Google Drive Dot1GaEFgUAmCHPVAspTwaa_6Kg4rfQKR1Wx",
+      "status": "blocked automatic review twice; precise human payload/destination approval requested; no further retry or indirect route",
+      "archive": "data/investigations/donut-native-gpu-20261015/v2/preservation/donut-v2-postrelease-metadata-20261014.tar.xz",
+      "bytes": 39896,
+      "sha256": "9b836cc9266165f694dc671418fd4ff6e18d10b9b2b6ed67954a73fda195df0a",
+      "evidence": "report/donut-v2-postrelease-drive-backup-20261014/receipt.json",
+      "local_conservation": "Main/input/closeout/supplement all actually restored521files616paths; frozen native main+closeout Drive readback pass. Supplemental metadata is locally verified; no offsite copy claim.",
+      "reason": "Automatic review rejected both exact attempts: available broad user authorization not accepted for this specific payload+destination; unverified destination."
     }
   ],
-  "new_task_specific_authorization": {
-    "evidence": "root/user-git-maintenance-approval.json",
-    "scope": "Value-preserving, traceable project Git/GitAI historical object organization; not blanket expiration/history loss/global service intervention"
+  "performed_authorized_actions": {
+    "native_git": "All61814 original objects conserved; redundant represented loose objects packed under earlier direct conditional authorization, no reachability/history expiry.",
+    "gitai": "Private COW duplicate representation completed; current opaque historical conservation/manual gate follows same direct conditional approval, no blanket expiry.",
+    "deprecated_deletion": "Later direct human authorization supersedes earlier reserved-user-deletion direction. Exact reviewed __deprecated/tmp release receipts govern every deletion; other direct deletion prohibited."
   },
-  "performed_under_authorization": [
-    {
-      "action": "Native Git exact-all-loose packing with all-object/refs/reflogs/index/GitAI conservation and isolated restoration before prune-packed",
-      "status": "completed_object_conservation_pass",
-      "evidence": "git-maintenance/object-conservation-after.json"
-    },
-    {
-      "action": "GitAI 4209 exact duplicate archived blob targets replaced with APFS private-write COW, original paths/content/metadata conserved",
-      "status": "completed_independent_audit_pass",
-      "evidence": "gitai-maintenance/README.md"
-    }
-  ],
-  "not_authorized_by_this_approval": [
-    "delete __deprecated batch on behalf of user",
-    "empty Trash",
-    "reachability/age-based Git object expiry",
-    "history rewrite that loses unpreserved state",
-    "git worktree remove/prune",
-    "overwrite dirty work",
-    "modify unrelated projects or global GitAI service"
+  "current_authorization": "root/user-release-space-approval-20261014.json",
+  "historical_directions": "root/approval-only-actions-before-latest-directions-20261014.json",
+  "not_performed": [
+    "Git history rewrite",
+    "reachability/age expiry",
+    "worktree remove/prune",
+    "Trash emptying",
+    "global GitAI service changes",
+    "direct deletion outside __deprecated and task-owned tmp"
   ]
 }

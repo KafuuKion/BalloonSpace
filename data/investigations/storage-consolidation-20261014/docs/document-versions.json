@@ -1,6 +1,6 @@
 {
   "schema": "balloonspace-canonical-document-versions/1",
-  "recorded_at_utc": "2026-10-14T08:24:30.642286+00:00",
+  "recorded_at_utc": "2026-10-14T19:31:37.169418+00:00",
   "cloud_baseline_revision": 67,
   "cloud_baseline_as_of_utc": "2026-10-14T05:55:51.817545+00:00",
   "requirements_groups": 25,
@@ -11,8 +11,8 @@
   "canonical_and_evidence_files": [
     {
       "path": "PROJECT_STATUS.md",
-      "bytes": 8017,
-      "sha256": "5a06856d193a5d2ecdd5f66c0d0d111fad36c4379e7535f0c66210344efae6bf",
+      "bytes": 11275,
+      "sha256": "3a556f2a6628cda848a8cfaf9491abb0e1389e6a2fac6942f39948a1b57c57f6",
       "role": "canonical current document or supporting receipt"
     },
     {
@@ -23,14 +23,14 @@
     },
     {
       "path": "docs/requirements/confirmed-current.md",
-      "bytes": 18187,
-      "sha256": "8e8cb1e806a7d9b55995db8693f54f89ec9d442b6ebe38b2474ad5f946183616",
+      "bytes": 19114,
+      "sha256": "442b6835d5bda9304ea79abfc817d96d2bb172e33c1df0f703b0344962d2f2bb",
       "role": "canonical current document or supporting receipt"
     },
     {
       "path": "docs/requirements/constraints.md",
-      "bytes": 8868,
-      "sha256": "e358b96ed4fcceaf9b8f3762497349af26f44e1c11b009e1c76b2d1f1df9d8af",
+      "bytes": 10455,
+      "sha256": "69dbec4777e06d733bb817569cd6aaf93f83c93556fa45f6082d8ea36a221fdf",
       "role": "canonical current document or supporting receipt"
     },
     {
@@ -41,8 +41,8 @@
     },
     {
       "path": "docs/handoff/workspace-consolidation-2026-10-14.md",
-      "bytes": 15765,
-      "sha256": "731baa78dc33bd8e5f659e4d352d63567cb8f6fd9f74939cfd57a7d8a6652620",
+      "bytes": 17550,
+      "sha256": "f4711c3d6d150a26d22619d8873ecf74457763507d15240519b49d358bf443cd",
       "role": "canonical current document or supporting receipt"
     },
     {
@@ -65,8 +65,8 @@
     },
     {
       "path": "data/investigations/storage-consolidation-20261014/docs/evidence-matrix.json",
-      "bytes": 54672,
-      "sha256": "2ef2bff2db3a56039961315875cd0cd6039dc2953577b3009a7a291628d20ba5",
+      "bytes": 60885,
+      "sha256": "855ded6e2d214af1d3e0ae886015b230a20c763297b051d4d6102c6cbbbf93c9",
       "role": "canonical current document or supporting receipt"
     },
     {
@@ -85,7 +85,7 @@
       "path": "data/investigations/storage-consolidation-20261014/docs/verification.json",
       "bytes": 11775,
       "sha256": "f040b694c02d27080a668de2eacd24116e9bab3bf2cd5ff09114c22c29664461",
-      "role": "canonical current document or supporting receipt"
+      "role": "Frozen dated provenance; its earlier verification status is not current final acceptance."
     },
     {
       "path": "data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json",
@@ -96,30 +96,30 @@
     {
       "path": "AGENTS.md",
       "role": "Currentcanonicalentry or scopedreconciliation supportingreceipt",
-      "bytes": 3597,
-      "sha256": "c35a386b22fe3da5baa56f1e7e83a73b018fef0069c53a7175effd3b51f65e3e"
+      "bytes": 4861,
+      "sha256": "a41295c8033f5975672e687a1a511157b36e5e00fd113f958105a92a8f71a59c"
     },
     {
       "path": "PROJECT_LAYOUT.md",
       "role": "Currentcanonicalentry or scopedreconciliation supportingreceipt",
-      "bytes": 4992,
-      "sha256": "3fae17adc72dafeb31b711a47b15722e6fab552cb897db3a8db8f7d9b50fdb22"
+      "bytes": 5738,
+      "sha256": "8becdb80d84f716cd0d15372093e2db748cf3e76d412019b93576aaeb3bb0c19"
     },
     {
       "path": "data/investigations/storage-consolidation-20261014/docs/Q71-before-supersession-20261014.md",
-      "role": "Currentcanonicalentry or scopedreconciliation supportingreceipt",
+      "role": "Frozen dated provenance; its earlier verification status is not current final acceptance.",
       "bytes": 1537,
       "sha256": "17dad02364a4fb3a2fff3e766651e0b72f0a32336f862e4c0c841a533b357e52"
     },
     {
       "path": "data/investigations/storage-consolidation-20261014/docs/before-neck-severe-reconciliation-20261014.json",
-      "role": "Currentcanonicalentry or scopedreconciliation supportingreceipt",
+      "role": "Frozen dated provenance; its earlier verification status is not current final acceptance.",
       "bytes": 3161,
       "sha256": "b54134eabfaba81dc3e7908d8a6cf3fa724c0997656cb64064ab02d08462fd0c"
     },
     {
       "path": "data/investigations/storage-consolidation-20261014/docs/storage-check-after-neck-severe-reconciliation-20261014.json",
-      "role": "Currentcanonicalentry or scopedreconciliation supportingreceipt",
+      "role": "Frozen dated provenance; its earlier verification status is not current final acceptance.",
       "bytes": 2091,
       "sha256": "22f3b5a30927ec5bab05947d139029cd1990685b3b71329bc3cf0e3ea4c0f3f3"
     },
@@ -127,19 +127,109 @@
       "path": "data/investigations/storage-consolidation-20261014/docs/document-versions-before-release-scope-20261014.json",
       "bytes": 9372,
       "sha256": "f99cdf62a71ba7ca015d41b9bf505df111a84df349ff688af54bb47611f2363e",
-      "role": "Frozen prior reviewed snapshot or new read-onlyrelease-scopecheck"
+      "role": "Frozen dated provenance; its earlier verification status is not current final acceptance."
     },
     {
       "path": "data/investigations/storage-consolidation-20261014/docs/verification-before-release-scope-20261014.json",
       "bytes": 8832,
       "sha256": "d352fef94603d2a75b47f6d0324c7154cfe66debcc449c249af837e930aff310",
-      "role": "Frozen prior reviewed snapshot or new read-onlyrelease-scopecheck"
+      "role": "Frozen dated provenance; its earlier verification status is not current final acceptance."
     },
     {
       "path": "data/investigations/storage-consolidation-20261014/docs/storage-check-after-release-scope-20261014.json",
       "bytes": 2091,
       "sha256": "b8603114ac48123b1f081456fabcc47eba13047f491f32e38a1d3fa191149ac8",
-      "role": "Frozen prior reviewed snapshot or new read-onlyrelease-scopecheck"
+      "role": "Frozen dated provenance; its earlier verification status is not current final acceptance."
+    },
+    {
+      "path": "data/README.md",
+      "bytes": 3577,
+      "sha256": "f9fe1a384ad256a7ad3623a5c69ed400dff2e9f661558804e904de7af5fa939b",
+      "role": "Current canonical document or explicitly bounded native/restoration result."
+    },
+    {
+      "path": "data/archives/README.md",
+      "bytes": 34214,
+      "sha256": "182f9286f4dacbd70062290e6c4b6a3419851e9d8bc44b1ef9bdd8ab47b7fd54",
+      "role": "Current canonical document or explicitly bounded native/restoration result."
+    },
+    {
+      "path": "docs/development-guide.md",
+      "bytes": 543432,
+      "sha256": "85269119dcc16fd03b6fe0d0e3374453f615d397719d0883cbbdd0ea11033ac0",
+      "role": "Current canonical document or explicitly bounded native/restoration result."
+    },
+    {
+      "path": "data/indexes/data-lifecycle.json",
+      "bytes": 830472,
+      "sha256": "8283ddce92d036dd8037c521e94fdde3f9b9e0e8679e1d8739688ba5211284a1",
+      "role": "Current canonical document or explicitly bounded native/restoration result."
+    },
+    {
+      "path": "data/indexes/duplicates.json",
+      "bytes": 1095,
+      "sha256": "a55ed7b1e4873ff1420a84b1682ca81e551a424451f80caf35460f975c3f45f4",
+      "role": "Current canonical document or explicitly bounded native/restoration result."
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/README.md",
+      "bytes": 10830,
+      "sha256": "6bdb5ebd67063073e9045e52e126252e5a47d3d2f86e7fea70a6c913b4b8af75",
+      "role": "Current canonical document or explicitly bounded native/restoration result."
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/docs/donut-native-parent-reservation-20261014.json",
+      "bytes": 6561,
+      "sha256": "fe3d41ed6c45da59a3861ac6876c562e2f6db1e441f406a82e3869984b95ba31",
+      "role": "Current canonical document or explicitly bounded native/restoration result."
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/report/standalone-restore-acceptance/README.md",
+      "bytes": 6918,
+      "sha256": "b018a5e37a5be84b9de5ce44ab8160b93bd97e3dff63a1959632de19ed1dfdfe",
+      "role": "Current canonical document or explicitly bounded native/restoration result."
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/report/standalone-restore-acceptance/acceptance.json",
+      "bytes": 227384,
+      "sha256": "09fa38d932a5fa6c4818a0a85ec28b67bb10c0c0338f58d8082e1a6600e356c9",
+      "role": "Current canonical document or explicitly bounded native/restoration result."
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/report/standalone-restore-acceptance/correction-packet-index.json",
+      "bytes": 430778,
+      "sha256": "dc1886710cbd2ef9d7b653f228851b47f36d435d789750229f3912c6d58d70fc",
+      "role": "Current canonical document or explicitly bounded native/restoration result."
+    },
+    {
+      "path": "data/investigations/donut-native-gpu-20261015/RESULTS.md",
+      "bytes": 9426,
+      "sha256": "f2d3ecf33865a95caaa8e43d0d59dc7db71ec72c9606d74274f169b109904146",
+      "role": "Current canonical document or explicitly bounded native/restoration result."
+    },
+    {
+      "path": "data/investigations/donut-native-gpu-20261015/README.md",
+      "bytes": 7213,
+      "sha256": "1353914341074d1e1cd4bbe554ca57f1827849c8d7fed512d4f91ac1afecac10",
+      "role": "Current canonical document or explicitly bounded native/restoration result."
+    },
+    {
+      "path": "data/investigations/notes-core-native-20261014/RESULTS.md",
+      "bytes": 5987,
+      "sha256": "113bfe54f54a59980fa32683cc177e4f7cea50c9e5940a37bdd140a30c05c15a",
+      "role": "Current canonical document or explicitly bounded native/restoration result."
+    },
+    {
+      "path": "data/investigations/donut-native-gpu-20261015/v2/README.md",
+      "bytes": 7564,
+      "sha256": "bcd233b6eeea06d9125d2603ca20b8866c91a93f8148c52fd729ad5b2406e7fb",
+      "role": "Current canonical document or explicitly bounded native/restoration result."
+    },
+    {
+      "path": "data/investigations/donut-native-gpu-20261015/v2/RESULTS.md",
+      "bytes": 7249,
+      "sha256": "4967e08afcde70915c09283066d749478e2ed75128ac71e215c240221fa043c1",
+      "role": "Current canonical document or explicitly bounded native/restoration result."
     }
   ],
   "cloud_source_files": [
@@ -193,7 +283,7 @@
     }
   ],
   "mutable_sync_notice": "Recompute hashes if parent edits any canonical document after this receipt. Do not overwrite newer cloud work from r67 local storage snapshot.",
-  "verification_status": "PASS",
+  "verification_status": "Current file identities refreshed; independent final document/hash review is recorded separately.",
   "latest_forwarded_progress_delta": {
     "path": "data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json",
     "date": "2026-10-14",
@@ -203,11 +293,11 @@
   "product_source_integration_baseline_commit": "60999dd899895ab5674b3ca09ff5ef4f73304ab4",
   "baseline_commit_role": "60999dd was Git HEAD at consolidation start and is the accepted product/source integration baseline. Later docs/storage commits may advance Git HEAD without changing Sources/Tests or creating new physical acceptance;ed2766 identity retains its bounded tested scope.",
   "EOF_trim_followup_after_task_commit": "a8d8578",
-  "Git_write_policy_this_phase": "NoGitwrites/stage/commit bycanonicaldocsowner; phase-specific freeze/release is datednativeownerstatus,notpermanentfutureinstruction.",
+  "Git_write_policy_this_phase": "Native/GitAI capture holds released; owner performs normal reversible storage/document path commits. No rewrite/expiry/push or product source changes.",
   "latest_release_scope_delta": {
     "path": "data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json",
     "user_message_id": "Sentinel_fee91c69f3b081919e82781b30b102af",
-    "timing_classification": "preliminarycloudCoreRelease;notMacFPS/fulltimingparitystillchecking",
+    "timing_classification": "Notes1000 nativeexactbaseline/candidateparityPASS;17.214/30.872/97.150ms meanper1/240substep stilloverbudget;cloud/native step400divergence notlocalized; noMacFPSorAppreleaseclaim.",
     "source_identity_boundary": "d754fff3severeshapepinretained;separatetimingidentitynotinferred"
   },
   "prior_independent_review": {
@@ -215,5 +305,8 @@
     "manifest_sha256": "f99cdf62a71ba7ca015d41b9bf505df111a84df349ff688af54bb47611f2363e",
     "frozen_manifest": "data/investigations/storage-consolidation-20261014/docs/document-versions-before-release-scope-20261014.json",
     "new_delta_review": "pending;notinherited"
-  }
+  },
+  "final_independent_review": "data/investigations/storage-consolidation-20261014/report/prevention-final-independent/document-identities-final.json",
+  "latest_native_core_delta": "data/investigations/notes-core-native-20261014/RESULTS.md",
+  "latest_native_donut_delta": "data/investigations/donut-native-gpu-20261015/v2/COMPLETED.json"
 }

@@ -1,3 +1,0 @@
-轨U4：补上合并U3c与U3d之后S3与S4的重跑证据，实测形态明显变好（放空面积÷A_defl 0.9435→0.9873、放空关键形态RMS 1.236→0.383mm、标准态RMS 16.93→10.45mm）但纪律口径收敛退回0个，梯度兜底全0、线性相对残差1e-08证明内层仍解到极小点，拒因是U3d三项力场与energy不是同一个函数。
-
-Co-Authored-By: Claude Opus <noreply@anthropic.com>

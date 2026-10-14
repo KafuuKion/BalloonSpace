@@ -1,7 +1,0 @@
-{
-  "historicalSwiftRevision": "ef8180f0633ea8699fd3e99e77a3af94878e1e48",
-  "baselineHEAD": "07b68f7365a21155ff9acc07d1cc747baffa8bd6",
-  "isAncestor": true,
-  "historicalSourcesReachableFromBaselineHistory": true,
-  "note": "Source audit historical Git blobs are already reachable; no redundant freeze or source export performed."
-}

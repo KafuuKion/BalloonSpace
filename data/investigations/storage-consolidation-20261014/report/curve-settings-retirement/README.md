@@ -1,0 +1,7 @@
+# Curve native settings residue review — 2026-10-14
+
+This report covers only `data/exports/curve-native-acceptance-20261013`. The source held two isolated `identity-lease-*` directories, each with one opaque `settings.json` and one empty `instance.lock`; total regular-file payload was 164,972 bytes. The settings bytes were hashed but not decoded or emitted. They are treated only as test-settings residue. Their source provenance remains unknown; no attribution or inference was made from `data/investigations/curve-native-acceptance-20261013` or its delivery evidence.
+
+Preflight: no symlinks/special files, ACL entries, or extended attributes were observed; scoped `lsof +D` returned no open handles. Source owner/group and modes are included in the archive helper's per-entry manifest. The archive is `data/archives/curve-native-settings-residue-20261014/curve-native-settings-residue-20261014.tar.xz` (28,252 bytes, SHA-256 `4f042f5597811f20ec939f623fe0d71ade278b4c184120936fd57d62dd732106`). Its source manifest, verification receipt, and restore instructions are preserved beside it. The helper verified xz integrity, all eight members and file hashes, then extracted a complete fresh copy and compared path/type/mode/UID/GID/bytes/SHA-256 to the source.
+
+The exact source manifest was compared again immediately before the same-volume move; it matched. Root owns the central lifecycle index and any final deletion. This is a reversible preservation/disposition record, not a claim that the source contents are understood or product evidence.

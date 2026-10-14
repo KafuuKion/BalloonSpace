@@ -1,7 +1,0 @@
-{
-  "status": "stopped-before-mutating-package",
-  "reason": "Unprivileged pgrep did not return the required process inventory result; an assertion stopped before package rename or build.",
-  "build_started": false,
-  "app_modified": false,
-  "read_only_escalated_process_check": "No BalloonSpace, PatternComponentFixture or LiveBackgroundBlurPrototype processes were listed."
-}

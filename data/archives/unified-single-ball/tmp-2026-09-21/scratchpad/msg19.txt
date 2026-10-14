@@ -1,3 +1,0 @@
-登记U6a结果（两状态首次在maxOuter=64内过门、容差证据与红测）并定义U6b动态验收与U6c颈标定两轨
-
-Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>

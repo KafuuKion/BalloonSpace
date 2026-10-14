@@ -1,9 +1,0 @@
-{
-  "variant": "interaction-layer",
-  "prepared_only": true,
-  "production_source": "Sources/BalloonSpace/CustomShapeImportPreviewView.swift",
-  "source_sha256": "624974404890d37421f1feda88ec5e8fcdc615b3bba85fa78402c47c4758495c",
-  "main_sha256": "d0caaad94d63d9020a4d6a0805e9edb511bdb5c9b37e8a73e1f79791fa130400",
-  "production_source_changed": false,
-  "verified_native_behavior": false
-}

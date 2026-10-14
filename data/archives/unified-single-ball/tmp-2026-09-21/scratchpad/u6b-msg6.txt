@@ -1,3 +1,0 @@
-轨U6b：按两只球的全长严格口径与全长诊断口径读数重写BEHAVIOR-ACCEPTANCE逐条红绿（放空静置、抓取跟随、不抽动判绿，再充气、极限、形状辨识、不自交在产品口径判红而在诊断口径判绿，拖拽局部形变与松手回弹判黄并说明是协议分辨率不够），补全PNG清单、进度与接续点六条。
-
-Co-Authored-By: Claude Opus <noreply@anthropic.com>

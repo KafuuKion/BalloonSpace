@@ -1,0 +1,9 @@
+# Final normal Git integration review — 2026-10-14
+
+**Focused final delta: PASS.** The six additions since the prior reviewed selection are small, readable topic documentation and recovery helpers. They total 21,309 bytes; each is below 4.5 KB. The refreshed path list grew from 883 to 889 entries with no removed entries. The final observed stage has 2,329 change entries, and product `Sources/`, `Tests/`, `Resources/`, and `Package.swift` remain unchanged. `HEAD` is still `afc8c31be3cf166845c12ae7e6e1caac813c9fd8`.
+
+The six additions are the local consolidation cloud delta, the active Donut continuation restoration README and two recovery helpers, the final independent prevention README, and this review. Their staged blob IDs, byte sizes, and SHA-256 values are recorded in [the JSON evidence](final-integration-review-20261014.json). The previous full review established complete coverage of 1,656 old paths, availability of every old blob, no unknown added paths, and no failed forensic-attempt scripts; that audit was not repeated for this small delta.
+
+At this focused review the index SHA-256 was `af50e0526b558d95f4a12bec7e90372f1de636cf46ef10ef26ca2f9f6fb20b72`. The existing `root/git-final-stage-proof.json` still had prior counts (2,275 paths / 835 retained blobs / 10,466,185 bytes); the root owner will regenerate the ignored proof for the current 2,329-entry stage. After staging this updated review and the final prevention README, recheck the index checksum and confirm `HEAD` is unchanged.
+
+`git diff --cached --check` continues to report only the preserved immutable EOF blank line in `data/archives/historical-versioned-apps-20261014/recipes/capture_source_metadata.py`, whose blob is `151bc19069ff95d7a5553361a9ef9c5eb9559aa2`. The focused review used read-only `/usr/bin/git` commands with `GIT_OPTIONAL_LOCKS=0`; no commit, compilation, or tests were run.

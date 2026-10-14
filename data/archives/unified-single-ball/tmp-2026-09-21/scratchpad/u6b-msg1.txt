@@ -1,3 +1,0 @@
-轨U6b（中途保存）：给探针加S7极限充气、S8细部拖拽、S6松手段与关键帧轮廓和逐子步拒因转储，用产品driver把round与treble的主体与细部拖拽全长严格跑完（提交率99.69%到100%、拒因全是残差卡在门上方的lineSearchExhausted），并用20帧/段的严格诊断查明再充气段提交率只有1.3%、极限段0%导致球整段不胀，据此按纪律改用bestIterate诊断口径跑出两只球的三态形态序列与轮廓图（treble再充气真自交由legacy的18对降到0对、最大λ由22.73降到6.14）；验证了11项测试0失败，legacy跑S4、S5、S6与轨U2基线读数逐位对得上。
-
-Co-Authored-By: Claude Opus <noreply@anthropic.com>

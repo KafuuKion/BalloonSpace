@@ -1,7 +1,0 @@
-~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/CustomShapeModel.swift:193:50: error: cannot find 'PatternImageLibrary' in scope
-191 | 
-192 | enum CustomShapeDigest {
-193 |     static func sha256(_ data: Data) -> String { PatternImageLibrary.sha256Hex(data) }
-    |                                                  `- error: cannot find 'PatternImageLibrary' in scope
-194 |     static func encode<T: Encodable>(_ value: T) throws -> Data {
-195 |         let encoder = JSONEncoder()

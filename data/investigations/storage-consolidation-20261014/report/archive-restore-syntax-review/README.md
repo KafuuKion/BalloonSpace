@@ -1,0 +1,7 @@
+# Archive restore helper syntax repair — 2026-10-14
+
+The rootfresh AST review captured in [before.json](before.json) scanned 154 Python files under `data/archives` and found 107 `restore_xattrs.py` syntax errors at the attribute-value restoration block. The generator template carried the same bad indentation. The repair record [repair-record.json](repair-record.json) lists every affected path, old/new SHA-256 and byte size, the two raw non-executable helper preimages (one per original SHA), current generator identity, test result, and storage-check findings.
+
+The repair is a compare-and-swap indentation correction across the four statements in that block. `archive_verified.py` now parses the template with `ast.parse` before writing a generated helper, so malformed generated source fails before it is saved. All 154 current archive Python files parse with zero errors.
+
+The generated companion passed a bounded synthetic extraction fixture using the recorded metadata member shape and four reviewed xattr names: FinderInfo, TextEncoding, macl, and provenance. Synthetic values were hash/length checked by the helper and byte-exactly checked through native `getxattr`; no opaque values were printed. This is recipe-only companion evidence and does not replace or broaden any archive payload/hash/metadata/internal restore acceptance. The fixture path is retained for the coordinating owner to disposition under the project’s exact `__deprecated/<batch>/` rule after this report is indexed.

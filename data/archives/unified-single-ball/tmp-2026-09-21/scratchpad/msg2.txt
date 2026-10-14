@@ -1,3 +1,0 @@
-轨U4：合入U3c与U3d后按其接续点改driver的能量项装配与气量换算，验证了合并后23项测试0失败与legacy三件门禁（两种md5、按压20.09mm、treble放空剔除墙钟后）逐字节不变，S1到S6重跑仍在进行、数据落runs-u3d。
-
-Co-Authored-By: Claude Opus <noreply@anthropic.com>

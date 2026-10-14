@@ -1,9 +1,0 @@
-{
-  "seeds/rectangleSingleRegion.seed.json": "800f73b03172ac262dce855811452bb681f2d4df2d17c824851e93ce3a95de07",
-  "seeds/rectangle.svg": "1c03a5320d9dfc6c278375c27b1e1faf18dac30f4bb64e21447ccb9184905286",
-  "seeds/rectangle-two-regions.svg": "1c03a5320d9dfc6c278375c27b1e1faf18dac30f4bb64e21447ccb9184905286",
-  "seeds/rectangleTwoRegions.seed.json": "91eac8a9d79ec242272f74b50fead9fedf39b8df94d9bfae65b94a6ed1dfb935",
-  "seeds/rectangleWithHole.seed.json": "354926e0dad2c9780dac1feac07edca10eeb8d5b37e91d521d9e503c61a093ed",
-  "seeds/rectangle-with-hole.svg": "59fbaf7c2d7a9ee86cec5e100f1e818380a12f056bfb77983743a95d7556eadc",
-  "seeds/fixture-manifest.json": "1187b065e57daea6aac0790a38ed50cb2fb8ebf28e4a90af21014a1657d9828d"
-}

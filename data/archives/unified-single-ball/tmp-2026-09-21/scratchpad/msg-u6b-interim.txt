@@ -1,5 +1,0 @@
-登记U6b中途读数：拖拽全长严格可提交，再充气与极限段严格口径整段不提交，全长三态尚需12到20小时
-
-需求方离席中，保活按其规则停止。要求U6b先提交已完成部分。
-
-Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>

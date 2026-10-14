@@ -1,0 +1,19 @@
+{
+  "state": "completed-cold-retired",
+  "disposition": "verified originals moved to __deprecated/donut-v2-postrelease-storage-20261014/originals/build; root owner alone deletes",
+  "standaloneSwiftc": true,
+  "SwiftPMInvoked": false,
+  "cacheLedger": "task-local v2 direct-swiftc exception; no shared SwiftPM variant",
+  "bytes": 41387825,
+  "oneBlockScratch": "reproducible from prepared/bounded-block-analysis.json recipes; overwritten only with deterministically regenerable blocks,not unique evidence",
+  "exactExecutable": "included in backup",
+  "deletionOrDeprecatedMoves": "subsequent storage conservation moved released cache; no worker deletion. Exact executable/dSYM values actually restored from existing main archive; original receipt preserved in cold main/closeout.",
+  "current_parent_workflow_overlay": {
+    "state": "active-overall-workflow-owner-protected",
+    "phase_completion_does_not_release_topic": true,
+    "restoration_report": "data/investigations/storage-consolidation-20261014/report/donut-active-continuation-restore-20261014/README.md",
+    "restored_gpu_build_bytes": 2281273,
+    "restored_inputs_and_fixtures_present": true,
+    "old_sdk_core_cpu_cache_containers": "retired reproducible values; rebuild from pinned original commands when needed; not claimed restored"
+  }
+}

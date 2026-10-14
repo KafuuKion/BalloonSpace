@@ -1,9 +1,0 @@
-{
-  "wrapper_sha256": "b9bcaabb912e8cc083ada85461474909df3659e594708d5c62fc4b6661447afa",
-  "reused_runner": "~/Documents/Dev/BalloonSpace/data/rope-and-settings-entry-regression-2026-10-01/root_run_features.py",
-  "reused_runner_sha256": "b48421e777a074c0f02633caf676ba0e4b652335daf9f5cb641f190f59c15c06",
-  "performance_sampling": false,
-  "build_jobs": 4,
-  "functional_workers": 9,
-  "shared_UI_and_Metal_serial": true
-}

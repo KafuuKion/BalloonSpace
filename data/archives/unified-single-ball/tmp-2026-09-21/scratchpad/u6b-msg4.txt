@@ -1,3 +1,0 @@
-轨U6b：补上treble全长600/480/480帧的bestIterate诊断三态（6240个子步、38分钟）与两张轮廓图，实测三态形态序列成立且再充气瞬态优于legacy（最大λ由17.775降到5.807、真自交由17对降到0对，极限态λ 5.771对6.949），收敛率93.9%与94.8%、零nonFiniteState，四个关键帧孔环都在、放空包围框85.4×96.0mm对legacy 85.7×97.0mm。
-
-Co-Authored-By: Claude Opus <noreply@anthropic.com>

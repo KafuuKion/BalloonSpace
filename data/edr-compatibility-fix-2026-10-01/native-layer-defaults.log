@@ -1,3 +1,0 @@
-bare: colorspace=nil
-device-bound: colorspace=nil
-sdr-surface-configured: colorspace=Optional(<CGColorSpace 0xc66d40480> (kCGColorSpaceICCBased; kCGColorSpaceModelRGB; sRGB IEC61966-2.1))

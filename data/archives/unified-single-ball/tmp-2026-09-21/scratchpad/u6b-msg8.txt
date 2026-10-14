@@ -1,3 +1,0 @@
-轨U6b收尾：按额度指示停掉仍在跑的treble全长严格口径两条进程并在README按跑数逐条标明完成、中断于哪一段、未起，写明被中断的两条因探针只在场景组结束时写盘而无部分产出、以及如何用现有脚本单条重跑。
-
-Co-Authored-By: Claude Opus <noreply@anthropic.com>

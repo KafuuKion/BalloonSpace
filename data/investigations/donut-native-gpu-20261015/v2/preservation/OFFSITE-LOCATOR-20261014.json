@@ -1,0 +1,14 @@
+{
+  "schema": "donut-v2-offsite-locator/v1",
+  "date": "2026-10-14",
+  "source_archive": "data/investigations/donut-native-gpu-20261015/v2/preservation/donut-v2-postrelease-metadata-20261014.tar.xz",
+  "bytes": 39896,
+  "sha256": "9b836cc9266165f694dc671418fd4ff6e18d10b9b2b6ed67954a73fda195df0a",
+  "members": 7,
+  "drive_status": "blocked_by_auto_review",
+  "drive_file_id": null,
+  "fresh_remote_body_readback": false,
+  "report": "data/investigations/storage-consolidation-20261014/report/donut-v2-postrelease-drive-backup-20261014/README.md",
+  "receipt": "data/investigations/storage-consolidation-20261014/report/donut-v2-postrelease-drive-backup-20261014/receipt.json",
+  "note": "Source-pinned local supplement; upload denied twice for unverified destination. No alternate route used. Source and COMPLETED.json unchanged."
+}

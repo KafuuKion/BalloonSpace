@@ -1,6 +1,6 @@
 {
   "schema": "balloonspace-requirements-evidence-matrix/1",
-  "as_of_utc": "2026-10-14T08:19:55.488943+00:00",
+  "as_of_utc": "2026-10-14T18:25:09.298646+00:00",
   "cloud_snapshot": {
     "revision": 67,
     "as_of_utc": "2026-10-14T05:55:51.817545+00:00"
@@ -639,8 +639,8 @@
     },
     {
       "id": "S04",
-      "status": "parent_reported_bounded_case_pass_ring_refusal_open",
-      "claim": "Donutactualomitted-slotcase119passed;ring38refused489;fullholecycleopen.",
+      "status": "later_cloud_CPU_progress_reported; bounded_native_GPU_completed_GateA_open_GateB_notrun",
+      "claim": "Parentreports fullcloud owner/CPU1920cyclecomplete/backedup; exactnativef6edfb9dsource/38195bfdadapter completed8fixtures×3views and169omittedimpulses,actualFloatowner0mismatches.",
       "sources": [
         {
           "path": "data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json",
@@ -649,10 +649,19 @@
         {
           "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json",
           "selector": "historicalStageBownerfirst-frame/paritygate"
+        },
+        {
+          "path": "data/investigations/donut-native-gpu-20261015/COMPLETED.json",
+          "selector": "sourceIdentity/nativeAdapterIdentity/passed/GateA/GateB/neverRun"
+        },
+        {
+          "path": "data/investigations/storage-consolidation-20261014/docs/donut-native-parent-reservation-20261014.json",
+          "selector": "native_source/native_adapter/native_recovery/closeout_recovery"
         }
       ],
-      "limits": "NofullApp/GPUmaterial/completeholecycle releaseacceptance;latestcounterexampleidentitynotindependentlyreplayedhere. Donut remainsmandatory releaseblocker underSentinel_fee91c69f3b081919e82781b30b102af.",
-      "historical_r67_claim": "Donut owner identity off/on first frame passes;offline1559 parity"
+      "limits": "173roundedboundaryrefusals,14missing/12extraidealrasterwitnesses andfieldacceptance contractkeepGateAopen;GateBnotrun. NoApp/nativeWorld1920/UI/sourceactivation/storemutation/releaseclaim. Earliercase119/ring38refusal remain datedsource-specificprovenance.",
+      "historical_r67_claim": "Donut owner identity off/on first frame passes;offline1559 parity",
+      "historical_previous_claim": "Donutactualomitted-slotcase119passed;ring38refused489;fullholecycleopen."
     },
     {
       "id": "S05",
@@ -1167,5 +1176,121 @@
     "user_message_id": "Sentinel_fee91c69f3b081919e82781b30b102af",
     "prior_reviewed_manifest_sha256": "f99cdf62a71ba7ca015d41b9bf505df111a84df349ff688af54bb47611f2363e",
     "large_evidence_reexecuted_or_downloaded_here": false
+  },
+  "latest_native_core_delta": {
+    "source": "data/investigations/notes-core-native-20261014/RESULTS.md",
+    "scope": "97 Core leaves, headless arm64 Darwin,1000 accepted steps each; no App/GPU/product mutation",
+    "baseline_source": "137309347dbe3eeeab8d80990aa8edb8e36017942b20bf127bce7e2efad08d53",
+    "candidate_source": "fcfccd1152143559c487d8e6d44794358a6a994a084b6341fa6901338dd94526",
+    "same_native_exact_parity": "PASS all1000 zero mismatches/refusals",
+    "baseline_phase_mean_ms": {
+      "settle": 22.337,
+      "compress": 67.753,
+      "held": 542.16
+    },
+    "candidate_phase_mean_ms": {
+      "settle": 17.214,
+      "compress": 30.872,
+      "held": 97.15
+    },
+    "cadence": "one1/240-second substep; nominal budget4.167ms",
+    "performance_acceptance": "over budget; no FPS or release acceptance inferred",
+    "native_cloud_first_divergence_step": 400,
+    "native_cloud_field_mismatches_per_variant": 2322,
+    "divergence_cause": "unlocalized; not same-native candidate regression or hardware speed-factor evidence",
+    "lease": "completed-released",
+    "recovery_drive_id": "18zYBZ823LxqMn58Yji5DIJnTmYM8Ydhb",
+    "recovery_sha256": "e720079d84e1f9abe22075ac4d4e870240ac413c5be67445c619481ee3ab4c72",
+    "actual_full_restoration_and_fresh_drive_member_readback": "PASS",
+    "provenance": "Direct delegated owner completion from thread01a13a72-046a-70a7-88ac-1c6e5bd5c0b2 on2026-10-14; own exact result/receipts retained"
+  },
+  "latest_native_donut_delta": {
+    "completed": "data/investigations/donut-native-gpu-20261015/COMPLETED.json",
+    "results": "data/investigations/donut-native-gpu-20261015/RESULTS.md",
+    "source_identity": "f6edfb9ddf8c76a6910245776c3305987400364a7349777db287f45a163cb59d",
+    "native_adapter_identity": "38195bfd4b55e414fe61c258883540f1c1896fd8689fcf75cc54c32ea151375e",
+    "role": "boundedexperimentalnativeGPU/Coreevidence; no productintegration or releaseacceptance"
+  },
+  "latest_native_donut_v2_delta": {
+    "completed_receipt": "data/investigations/donut-native-gpu-20261015/v2/COMPLETED.json",
+    "state": "completed-released; stoppedafter1numericoperationbatch",
+    "cases": 2180,
+    "subnormal_associated_mismatches": 148,
+    "nonfinite_bit_outputs": 31,
+    "normal_only_mismatches": 0,
+    "not_run": [
+      "five views",
+      "fixtureGPUcontrols",
+      "AppGateB",
+      "World1920"
+    ],
+    "main_drive_id": "1lY37PaHcuvNTVW2WeU7Pb5_lczBf6e8A",
+    "main_bytes": 2885968,
+    "main_sha256": "d9aad0ee0a8af37154c320a34a7a8280db24ac970a828fe6614b36e88794b547",
+    "closeout_drive_id": "1UdT0I8e1H9vwhWMTIsJaqYqqdsFHmxOO",
+    "closeout_bytes": 15752,
+    "closeout_sha256": "76a5f623cb2e47f74ff87b0d6e8a1056254e46610c94334fa74e096d7d42ddf2",
+    "fresh_body_member_readbacks": true,
+    "full_original_completion_fields": {
+      "schema": 1,
+      "state": "completed-followup-stopped-on-numerical-premise-failure",
+      "lease": "released",
+      "releasedUTC": "2026-10-14T19:06:59.173368+00:00",
+      "path": "~/Documents/Dev/BalloonSpace/data/investigations/donut-native-gpu-20261015/v2",
+      "frozenV1Receipt": "../COMPLETED.json untouched",
+      "sourceIdentity": "e40cee6ead6aaa6aa89df70cfe6b9c0dc9fe71c7ddbe5647185823c41791311e",
+      "CoreIdentityUnchanged": "f6edfb9ddf8c76a6910245776c3305987400364a7349777db287f45a163cb59d",
+      "GateA": "open; native gradual-underflow premise failed; fixture sampler/raster not completed or accepted",
+      "GateB": "not run; forbidden by follow-up",
+      "executedGPU": {
+        "kernel": "operationOracle",
+        "batches": 1,
+        "cases": 2180,
+        "rawBytes": 34880,
+        "activeInputBytes": 69764,
+        "mismatches": 148,
+        "normalOnlyMismatches": 0,
+        "nonfiniteOutputBitPatterns": 31,
+        "firstFailure": "0 + minSubnormal => 0, expected00000001",
+        "reruns": 0,
+        "fileInputBufferBytes": 69760,
+        "countUniformBytes": 4
+      },
+      "hostOnlyPassed": {
+        "originalInputPins": 462,
+        "boundaryWitnessesRecovered": 173,
+        "basisRepresentations": 285,
+        "positiveOmittedImpulses": 169,
+        "outsideControlsRejected": 18,
+        "representativeBlocks": 6,
+        "scalarSubstitutionChecks": 290412,
+        "largestActiveInputBlockBytes": 6785600,
+        "fullExpansionMaterialized": false
+      },
+      "notRun": [
+        "GPU exact-basis/sign/constant/impulse/malformed-binding fixture gate",
+        "guardedRowOracle dispatch",
+        "five raster views",
+        "actual q raster capture",
+        "World1920",
+        "App Gate B",
+        "UI",
+        "production activation",
+        "user-store/settings changes"
+      ],
+      "remaining": "Review explicit flush-aware or proved normal-intermediate arithmetic contract; compensated patch bounds and actual GPU controls must pass before5views. Persistent contour/App/appearance/cycle/performance remain separate.",
+      "preservation": "preservation/DRIVE-RECEIPT.json",
+      "storage": {
+        "ok": true,
+        "warningCodes": [
+          "pending_worktree_disposition"
+        ],
+        "report": "receipts/storage-check-final.json",
+        "freeBytes": 112868270080
+      },
+      "cacheDisposition": "completed-retained; see BUILD-CACHE.json; no SwiftPM variant",
+      "retirement": "No payload deleted or moved to tmp/__deprecated",
+      "ownedWork": "all owned compiler/GPU/preparation/archive processes completed; none scheduled"
+    }
   }
 }

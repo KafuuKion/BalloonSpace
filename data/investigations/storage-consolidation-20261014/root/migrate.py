@@ -4,6 +4,18 @@ from pathlib import Path
 import os,sys,json,hashlib,stat,time
 BASE=Path('~/Documents/Dev/BalloonSpace')
 REPORT=BASE/'data/investigations/storage-consolidation-20261014/root'
+def reserve_bytes():
+ # This utility is task-scoped. The default remains10GiB; the temporary
+ # explicit human authorization is active only through this separate policy.
+ policy=REPORT/'temporary-storage-policy.json'
+ if policy.is_file():
+  p=json.loads(policy.read_text())
+  if p.get('active') is True:
+   auth=REPORT/'user-release-space-approval-20261014.json'
+   assert digest(auth)==p['authorization_sha256']
+   assert p['minimum_free_bytes']>=5*1024**3+512*1024**2
+   return p['minimum_free_bytes']
+ return 10*1024**3
 def digest(p):
  h=hashlib.sha256()
  with p.open('rb') as f:
@@ -29,7 +41,7 @@ def move(src,dst,label):
  src=Path(src);dst=Path(dst)
  assert src.exists() or src.is_symlink(),src
  assert not dst.exists() and not dst.is_symlink(),dst
- assert os.statvfs(BASE).f_bavail*os.statvfs(BASE).f_frsize>10*1024**3,'reserve'
+ assert os.statvfs(BASE).f_bavail*os.statvfs(BASE).f_frsize>reserve_bytes(),'reserve'
  dst.parent.mkdir(parents=True,exist_ok=True)
  assert src.stat().st_dev==dst.parent.stat().st_dev,'same volume only'
  before=manifest(src)

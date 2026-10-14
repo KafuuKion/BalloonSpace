@@ -2,7 +2,7 @@
 
 日期：2026-10-01。范围依据为[颈部及导入需求](../requirements-open-questions.md#L348)、[既有基础](../handoff/svg-custom-shape-import-foundation-2026-10-01.md)、[后续事项](../handoff/expanded-backlog-decisions-2026-10-01.md)。本阶段只交付可供后续导入流程使用的独立资料模型和存储，不加入2.1发布卡点。当前没有SVG预览界面、共享解析器、生成器产品接线、真实认证执行器、动态形状目录或世界存档接线，不能称为完整SVG导入可用。
 
-验证结果：Root统一4路Release构建及9路独立测试完成，13项全部通过，0失败/错误/跳过，306份输入在运行中不变。原始命令、XML、日志及复算见[data验证记录](../../data/svg-import-foundation-2026-10-01/README.md)。该结果覆盖模型、存储和报告绑定，不覆盖SVG实际生成、真实认证或产品导入体验。
+验证结果：Root统一4路Release构建及9路独立测试完成，13项全部通过，0失败/错误/跳过，306份输入在运行中不变。原始命令、XML、日志及复算见[data验证记录](../../data/investigations/svg-import-foundation-2026-10-01/README.md)。该结果覆盖模型、存储和报告绑定，不覆盖SVG实际生成、真实认证或产品导入体验。
 
 ## 新增文件及API
 
@@ -48,4 +48,4 @@
 
 现有解析器不公开viewBox范围，且extract只翻转y轴，米制缩放实际在balloonc/main。共享接口需补明确的预览范围和用户坐标到生成坐标变换结果，避免沿用现有注释中已完成米制转换的错误印象。后续还要支持从库内Data解析，新增手选点/区域传入生成器，标准气嘴替换及真实认证，之后才接动态形状目录、菜单、设置和世界存档。物理资产和局部充盈改动须等外部性能及Notes工作协调。
 
-当前新增Swift文件由既有SwiftPM目标自动发现，第一阶段没有必须修改的既有源码patch，已统一编译并运行`CustomShapeStoreTests`。不提前接App启动注册、改固定BalloonShape语义或修改WorldPersistence。当前验证记录在[data目录](../../data/svg-import-foundation-2026-10-01/README.md)。
+当前新增Swift文件由既有SwiftPM目标自动发现，第一阶段没有必须修改的既有源码patch，已统一编译并运行`CustomShapeStoreTests`。不提前接App启动注册、改固定BalloonShape语义或修改WorldPersistence。当前验证记录在[data目录](../../data/investigations/svg-import-foundation-2026-10-01/README.md)。

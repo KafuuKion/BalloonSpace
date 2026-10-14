@@ -1,0 +1,18 @@
+// PROPOSAL ONLY. Not compiled or executed. Explicit new version/contract required.
+// ORDINARY caller: admit primitive-bound q by exact simplex predicates.
+// PATCH caller: ownership uses exact atlas signs; do not run world-q simplex
+// admission on approximate atlas weights. Bound their value error separately.
+// Inputs: original Float scalar fields, or separately certified UV conversions.
+// Fixed graph: two rounded subtractions and two explicit fused multiply-adds.
+// Native checker must validate compilation/rounding premises against the exact
+// v2_contract_reference.py operation model. Do not enable fast math/reassociation.
+float4 v2AnchoredAffine(float4 f0, float4 f1, float4 f2, float2 q) {
+    float4 d1 = f1 - f0;
+    float4 d2 = f2 - f0;
+    float4 s = fma(float4(q.x), d1, f0);
+    return fma(float4(q.y), d2, s);
+}
+// Ordinary route: q is the two captured actual hardware weights.
+// Patch blend: q is approximate selected atlas w1,w2; error against exact atlas
+// weights must be propagated separately. Original owner tests use exact signs
+// for all three weights. This snippet does not perform either admission check.

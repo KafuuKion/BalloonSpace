@@ -73,3 +73,5 @@ Apple系统设置说明：[Change Menu Bar settings on Mac](https://support.appl
 Apple开发者文档：[LSRegisterURL](https://developer.apple.com/documentation/coreservices/1446350-lsregisterurl)，说明该接口把指定应用登记到Launch Services数据库，使应用参与文档及URL绑定。它不是菜单栏许可管理接口。
 
 本机只读查看`lsregister -h`确认：`-u`表示注销而非登记，传入应用路径作为操作目标；本指南没有执行注销、登记或任何系统写入。核验细节见`data/menu-bar-user-guide-2026-10-01/verification.md`。
+
+2026-10-14路径迁移：上述原始核验记录现位于[当前证据目录](../../data/investigations/menu-bar-user-guide-2026-10-01/verification.md)；历史操作及结论未更改。

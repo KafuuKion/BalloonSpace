@@ -1,7 +1,0 @@
-{
-  "status": "preflight-failed-before-build-or-App-move",
-  "error": "KeyError: Sources/.DS_Store",
-  "cause": "test runner input map includes Finder directory metadata; package runner purposefully excludes .DS_Store",
-  "correction": "exclude only .DS_Store from evidence comparison, keeping every actual source/test/resource checked",
-  "previous_App_untouched": true
-}

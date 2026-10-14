@@ -1,9 +1,0 @@
-Traceback (most recent call last):
-  File "<frozen runpy>", line 203, in _run_module_as_main
-  File "<frozen runpy>", line 88, in _run_code
-  File "~/Documents/Dev/BalloonSpace/scripts/ssf_reference/__main__.py", line 52, in <module>
-    raise SystemExit(main())
-                     ~~~~^^
-  File "~/Documents/Dev/BalloonSpace/scripts/ssf_reference/__main__.py", line 23, in main
-    raise FileExistsError('output directory must be new: ' + str(target))
-FileExistsError: output directory must be new: ~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/static-reference-port-v1/validation-run-v1/positive/artifacts

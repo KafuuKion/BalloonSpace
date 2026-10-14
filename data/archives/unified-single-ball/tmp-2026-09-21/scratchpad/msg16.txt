@@ -1,3 +1,0 @@
-登记Astra答复要点并定义U5（接入精确梯度、定位treble梯度增长、横向几何刚度候选）与U6范围
-
-Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>

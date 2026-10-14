@@ -1,3 +1,0 @@
-记录Fable对U6c轮廓图的读图结论：round在normal已成水滴，局部深度随当前几何是形态辨识反例
-
-Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>

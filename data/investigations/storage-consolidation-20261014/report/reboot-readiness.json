@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "as_of_utc": "2026-10-14T19:31:32.244554+00:00",
+  "scope": "Only exactly recorded BalloonSpace task-owned temporary material. Other local project temporary files were not inspected or modified; no restart issued.",
+  "durable_gitai_archive": {
+    "path": "data/archives/gitai-current-preservation-20261014/working-log-74262c55adc76cdf6784121e9a0f834c40e51fee.tar.xz",
+    "bytes": 174769308,
+    "sha256": "f4adb827d4a124de4aadd93eed9a3ac6f40ed1cdc28f17a078fb1c705f406919",
+    "outside_tmp_and_deprecated": true,
+    "full_actual_restoration": "PASS",
+    "independent_body_metadata_and_postmove": "PASS",
+    "offsite_copy": "blocked automatic-review twice; paused for exact user approval",
+    "restoration_entry": "data/archives/gitai-current-preservation-20261014/README.md"
+  },
+  "worktree_remote_recovery_index": {
+    "drive_id": "1YbcwjkNIrDDEPV-Gzy6HbrV64xsKI2Oo",
+    "sha256": "65268ea406fd822f665a2117ba67ce1aacd3f12274bd0befe6be73413c71e6ed",
+    "fresh_remote_readback": "PASS"
+  },
+  "task_tmp_dispositions": [
+    {
+      "tmp_path": "/tmp/BalloonSpace-drive-backup",
+      "state": "moved and deleted reviewed transfer duplicates",
+      "receipt": "root/release-reviewed-ready-stage6-20261014.completed.json",
+      "preservation": "report/drive-backup/reassembly-manifest.json"
+    },
+    {
+      "tmp_path": "/tmp/BalloonSpace-final-evidence-upload",
+      "state": "moved and deleted three remotely byte-verified parts",
+      "logical_bytes": 213595288,
+      "receipt": "root/release-reviewed-ready-stage10-20261014.completed.json",
+      "preservation": "data/archives/worktree-conservation-20261014/final-evidence-and-recipes.tar.xz"
+    },
+    {
+      "tmp_path": "/tmp/balloon-worktree-final-evidence-restore-20261014-f37d9caa3f",
+      "state": "moved and deleted fully member-verified actual extraction",
+      "logical_bytes": 977281754,
+      "receipt": "root/release-reviewed-ready-stage10-20261014.completed.json",
+      "preservation": "data/archives/worktree-conservation-20261014/final-evidence-and-recipes.tar.xz"
+    },
+    {
+      "tmp_path": "/tmp/kafuuairv-original-capture-xz9-test.tar.xz",
+      "state": "moved and deleted reviewed redundant compression trial",
+      "logical_bytes": 4951712,
+      "receipt": "root/release-reviewed-final-nongit-stage11-20261014.completed.json",
+      "preservation": "data/exports/kafuuairv-storage-inventory-20261011/task-evidence-preservation-20261011.tar.xz"
+    },
+    {
+      "tmp_path": "/tmp/BalloonSpace-drive-backup-gitai-20261014",
+      "state": "moved and deleted by exact Stage12 release; no dependency on task tmp",
+      "logical_bytes": 100663296,
+      "receipt": "root/retire-blocked-gitai-upload-staging-20261014.json",
+      "preservation": "data/archives/gitai-current-preservation-20261014/working-log-74262c55adc76cdf6784121e9a0f834c40e51fee.tar.xz",
+      "no_resume_state_depends_on_tmp": true
+    }
+  ],
+  "notes_native": "COMPLETED released; original inputs/results/commands/verified recovery persist in data/investigations/notes-core-native-20261014; owner reproducible scratch deleted byRootStage8.",
+  "remaining_work": "All named task-owned tmp and released project disposable batches are closed. No restart occurred. Three exact Drive publication actions remain blocked; seven managed worktrees remain protected. Other local projects/tasks were not inspected or declared idle.",
+  "donut_native": "Overall GPU workflow is parent-active until explicit closure; v1/v2 phase receipts remain frozen. Selected121481894B continuationinputs/fixtures/GPUvalues restored into absent paths. New permitted-v2 owned by independent native task. No restart/idle assumption; preservation is durable outside tmp/deprecated, three exact supplemental uploads remain blocked."
+}

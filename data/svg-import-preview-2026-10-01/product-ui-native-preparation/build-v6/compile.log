@@ -1,7 +1,0 @@
-~/Documents/Dev/BalloonSpace/data/svg-import-preview-2026-10-01/product-ui-native-preparation/main.swift:29:5: warning: result of 'try?' is unused [#no-usage]
- 27 |     }
- 28 |     guard let handle = try? FileHandle(forWritingTo: eventURL) else { return }
- 29 |     try? handle.seekToEnd()
-    |     `- warning: result of 'try?' is unused [#no-usage]
- 30 |     try? handle.write(contentsOf: bytes)
- 31 |     try? handle.close()

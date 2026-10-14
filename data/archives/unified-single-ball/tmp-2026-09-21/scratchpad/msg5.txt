@@ -1,3 +1,0 @@
-按复核R1反例修订单球任务包：松弛常数、perScale与形态下限、merit加Armijo、逐环符号、收敛门、接线拆分与读数要求；归档两份复核报告
-
-Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>

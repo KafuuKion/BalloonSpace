@@ -8,3 +8,12 @@ data/investigations/storage-consolidation-20261014/**
 __deprecated/**
 build/**
 .build*/**
+data/tests/test-fast-*.log
+data/investigations/startup-2026-09-30/profile-*.log
+data/investigations/startup-2026-09-30/profile-*.csv
+data/investigations/startup-2026-09-30/startup-profile.csv
+data/investigations/startup-2026-09-30/layout-energy-sample-test.log
+data/investigations/startup-2026-09-30/layout-energy-sample.txt
+data/investigations/startup-2026-09-30/profile-settings/settings.json
+data/investigations/liquid-water-outflow/images/*-liquid-surface.png
+data/investigations/liquid-water-outflow/images/vertex-pressure-map.png

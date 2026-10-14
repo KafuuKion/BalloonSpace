@@ -6,7 +6,7 @@
 
 当前以气体完整循环与可交付交互为发布主线，Donut仍是阻塞项。用户`Sentinel_fee91c69f3b081919e82781b30b102af`确认：在Donut完成时，若Notes与Treble两者均仍找不到可用方案，当前版本可以同时不包含两者并将其延后。保留这个时间条件、双项条件和可选许可；当前修复继续，不立即移除源码、资产或UI。
 
-Notes d754fff3限定freecycle和完整严重交互组合回归已通过；Treble后续edge-projection交叉、Donut ring38在489拒绝仍开。父任务另初报Notes无测试hook cloud Release Core严重held约766ms/物理步，远超240Hz约4.167ms/步预算；完整计时与精确轨迹parity仍查，独立计时source/profile/回执未提供。它不是Mac FPS或最终性能结论，形状/稳定性通过不证明发布性能可用。较新身份、归档pin和前驱frame1494单点认可范围见下段。
+Notes d754fff3限定freecycle和完整严重交互组合回归已通过；Treble后续edge-projection交叉、Donut ring38在489拒绝仍开。较新的本机无GUI Core计时用精确baseline `13730934` 与candidate `fcfccd11` 各跑1000步，完整记录、无拒绝/退出0；同机逐字轨迹1000/1000步完全一致、零不匹配。candidate settle/compress/held均值为17.214/30.872/97.150ms/1⁄240子步，对比baseline 22.337/67.753/542.160ms；candidate仍为约4.167ms单步预算的4.13/7.41/23.32倍。它不是渲染/App FPS或发布性能通过。Native与cloud各自比较仍从step400出现差异（每次2322字段不匹配），原因未定位，不能推导硬件速度倍数或相同跨平台物理行为。先前约766ms/步是cloud初报；精确本机结果已补齐独立的native证据，并不替代cloud/native一致性、交互性能或整体发布门。来源及限定见[本机结果](../../data/investigations/notes-core-native-20261014/RESULTS.md)、[完成与释放回执](../../data/investigations/notes-core-native-20261014/COMPLETED.json)。
 
 液体内容物及气液共存仍为后续需求，不进入当前气体发布卡点；水环境与水内容物是两项不同能力。独立后续工作可利用空闲容量，不由Notes限定回归通过宣称整体发布完成。
 
@@ -48,7 +48,7 @@ cloud恢复基线是快照r67，时间为`2026-10-14T05:55:51.817545+00:00`：[H
 | R19 设置/恢复/CLI | 中英日/随系统、Dock/菜单栏/login、数值范围及全角/非法输入回退、颜色/材质/alpha、形状启用池、气体/环境/时间/摩擦、快捷键冲突与选择对象、世界存档及CLI保留。 | v1§4.1.3至4、§4.3.1；技术架构/公开接口。当前source/profile新namespace拒绝旧envelope，迁移方案未实施，不能承诺旧存档已迁移。 |
 | R20 渲染 | 拉伸越高越透、未充气中心遮盖较高、边缘较不透明，用户alpha主要调中心；水晶/珠光/金属/哑光着色、气球间反射/透射及光源数量设置。 | v1§4.1.4.2、§4.2.3；D3。2026-10-01透明度回归及组件目检是限定证据，真实产品材料验收分开。 |
 | R21 光照/HDR/模糊 | 可选窗口参与采色/光照；HDR/EDR开关与sparkle后续目标；背景模糊需可开关、可调量和保色，以公开API和成本研究决定实现。 | v1§3.4、§4.2.3.3、§4.3.2；Q35；expanded-backlog。EDR实屏目标、菜单栏问题仍按历史暂停边界；模糊原型未达用户目标，无采屏自行模糊路线授权。 |
-| R22 性能/节能 | 成本受控、以同场景Release实测；休眠默认开启且可调；过载减速为模拟慢动作，迭代削减默认关并说明代价。指定应用按bundle ID、启动快照和公开生命周期通知形成独立节能源，不高频轮询；最后目标退出默认解除，可选保持至手动；不得解除仍有效的其它来源。暂停/中止等状态保留。 | C5/Q19/Q33/Q65；release-priorities D2与power-saving-design。旧CPU比例、工具wall time、并行上限不等于FPS或worker实际占用。父任务初报Notes无hook cloud Release Core严重held约766ms/步，远超240Hz预算约4.167ms/步；完整计时/精确轨迹parity仍核查，非Mac FPS/最终性能结论。 |
+| R22 性能/节能 | 成本受控、以同场景Release实测；休眠默认开启且可调；过载减速为模拟慢动作，迭代削减默认关并说明代价。指定应用按bundle ID、启动快照和公开生命周期通知形成独立节能源，不高频轮询；最后目标退出默认解除，可选保持至手动；不得解除仍有效的其它来源。暂停/中止等状态保留。 | C5/Q19/Q33/Q65；release-priorities D2与power-saving-design。旧CPU比例、工具wall time、并行上限不等于FPS或worker实际占用。同机精确Core baseline/candidate各1000步逐字parity通过；candidate held均值97.150ms/1⁄240子步，仍约为4.167ms预算的23.32倍，且不含render/UI。native与cloud对照从step400起差异未定位；既非Mac FPS也非最终性能接受。详见本页当前状态段及本机结果。 |
 | R23 图案/曲线 | 图案规则、种子持久化、数值编辑/预览/保存/菜单体验；旧画布拖动已由决策218取代，不恢复已撤回候选。自定义球皮曲线工具编辑T(λ)并预览压力。 | Q5/Q49至54；v1§4.1.4.4；pattern-overlay及stretch-opacity-pattern-ux。曲线新库仅编辑/apply-disabled、实际SettingsSheet与原生面板未验，不能称dynamic材质完成。 |
 | R24 SVG导入 | 后续有效/无效SVG完整流程，手选气嘴或颈区域、颈长、来源/候选修订/保存恢复、认证失败清楚提示与回退；未知轮廓须实际静态/物理认证。 | Q75/Q76；SVG handoff链。r67 R3固定路径native authoring是待组合限定候选，非daily、非live balloon、非任意portable作者工具。 |
 | R25 液体及共存 | 保留水内容物、混气/液体共存扩展；液体水按等体积替换，水环境有强浮力强阻力；具体后续版本/完整验收未定。 | Q8/Q9/Q77/Q80。当前气体发布延后液体，不恢复旧「全授权工作完且用户未回」自动开水条件来转移当前优先级。静态neck力矩研究不等于wet World准入或产品接入。 |
@@ -60,6 +60,6 @@ cloud恢复基线是快照r67，时间为`2026-10-14T05:55:51.817545+00:00`：[H
 - Q46首版只读自定义气体已被后续v1.3可注册实现取代；Q49至54图案已定案不恢复旧待确认。Q71旧时序解释已被明确作废，原正文保留历史；出生默认/覆盖存档是既有实现，不代表新物理含义/UI/持久化重新确认。用户`Sentinel_ff1502b36f8c8191948188878431bebb`允许提出历史冲突并指出有些未确认，不等于其它历史要求一并作废。
 - Q36/Q37仍保留历史「按建议默认实现、待确认」字样，本轮没有找到需求方逐项确认原文；不把它们重新排为当前阻塞，也不擅自改成用户定案。
 - Treble121至123 transient的非阻塞裁决仍保留原范围；后续edge-projection重新出现交叉，完整准入仍未接受。Donut actual omitted-slot case119虽通过，ring38在489拒绝仍开；单点/单门通过不能代替完整孔洞cycle。
-- Notes C1自由视频视觉批准、r67旧27ad76释放负面和3944 inner抵消均保留原scope。较新d754fff3出生前启用的freecycle/完整严重组合1920回归已通过并独立审计；default-off是发布设置而非测试模式。前驱1494单点不列其原范围视觉阻塞，新候选近似但不另获目检；不把限定结果扩张为最终App、性能或整体发布接受。
+- Notes C1自由视频视觉批准、r67旧27ad76释放负面和3944 inner抵消均保留原scope。较新d754fff3出生前启用的freecycle/完整严重组合1920回归已通过并独立审计；default-off是发布设置而非测试模式。本机baseline `13730934` 与candidate `fcfccd11` 的1000步精确逐字parity已通过，替代“native parity pending”；candidate held均值仍约为240Hz单步预算23.32倍，且native/cloud从step400起仍有未定位差异。前驱1494单点不列其原范围视觉阻塞，新候选近似但不另获目检；不把限定结果扩张为最终App、性能或整体发布接受。
 - Q87的有条件发布范围不等于现在移除Notes/Treble：必须在Donut完成时判断两者均仍缺可用方案，才可选择同时延后；Donut持续阻塞，可用性仍须包含性能和最终产品接入核验。
 - r67部分导航/状态文本仍保留较早「routing/C1 pending」「3944 improved」描述。明确当前字段、用户纠正和精确本机提交回执覆盖这些历史陈述，原件不回写。

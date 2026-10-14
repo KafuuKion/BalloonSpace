@@ -83,7 +83,7 @@ data/**/local-builds/
 /data/investigations/storage-consolidation-20261014/root/*.patch
 /data/investigations/storage-consolidation-20261014/root/*.txt
 /data/investigations/storage-consolidation-20261014/cloud/
-/data/source-handoff-2026-10-01/verification-source-bundle-02e4f20/
+/data/investigations/source-handoff-2026-10-01/verification-source-bundle-02e4f20/
 
 # Compiler products in evidence topics are local outputs, never new Git inputs.
 /data/**/*.o
@@ -96,3 +96,38 @@ data/**/local-builds/
 /data/**/*.dSYM/
 /data/**/*.xctest/
 /data/**/gas-tests-cache/
+
+# Reopened structural census: full raw path/hash databases stay local ignored evidence.
+/data/investigations/storage-consolidation-20261014/report/coverage/entries.jsonl.gz
+/data/investigations/storage-consolidation-20261014/report/coverage/directories.jsonl
+/data/investigations/storage-consolidation-20261014/report/duplicates/*.sqlite*
+/data/investigations/storage-consolidation-20261014/report/duplicates/*groups.jsonl
+/data/investigations/storage-consolidation-20261014/report/duplicates/*files.jsonl
+/data/investigations/storage-consolidation-20261014/report/structure/migration/receipts/
+/data/investigations/storage-consolidation-20261014/report/nested-cold/receipts/
+/data/investigations/storage-consolidation-20261014/root/cold-stage2-drive-readback.tar.xz
+/data/investigations/storage-consolidation-20261014/prevention/xattr-rehearsals/**/*.tar.xz
+/data/investigations/storage-consolidation-20261014/report/data-lifecycle/action/receipts/
+
+# Cold payloads and full preservation inventories stay local and indexed.
+# Keep small human recovery entries and standalone restoration source in Git.
+/data/archives/**
+!/data/archives/**/
+!/data/archives/README.md
+!/data/archives/**/README.md
+!/data/archives/**/RESTORE*.md
+!/data/archives/**/restore*.py
+!/data/archives/**/preserve_and_restore.py
+
+# Task forensic databases, per-file captures and transactions are ignored;
+# canonical status/indexes above the report tree remain explicit Git inputs.
+/data/investigations/storage-consolidation-20261014/report/**
+!/data/investigations/storage-consolidation-20261014/report/**/
+!/data/investigations/storage-consolidation-20261014/report/**/README.md
+!/data/investigations/storage-consolidation-20261014/report/**/*.py
+/data/investigations/storage-consolidation-20261014/worktree-lifecycle/**/*.json
+/data/investigations/storage-consolidation-20261014/worktree-lifecycle/**/*.jsonl
+/data/investigations/storage-consolidation-20261014/git-maintenance/**/*.json
+/data/investigations/storage-consolidation-20261014/git-maintenance/**/*.jsonl
+/data/investigations/storage-consolidation-20261014/gitai-maintenance/**/*.json
+/data/investigations/storage-consolidation-20261014/gitai-maintenance/**/*.jsonl

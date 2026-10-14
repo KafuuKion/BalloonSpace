@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "state": "completed-followup-stopped-on-numerical-premise-failure",
+  "lease": "released",
+  "releasedUTC": "2026-10-14T19:06:59.173368+00:00",
+  "path": "~/Documents/Dev/BalloonSpace/data/investigations/donut-native-gpu-20261015/v2",
+  "frozenV1Receipt": "../COMPLETED.json untouched",
+  "sourceIdentity": "e40cee6ead6aaa6aa89df70cfe6b9c0dc9fe71c7ddbe5647185823c41791311e",
+  "CoreIdentityUnchanged": "f6edfb9ddf8c76a6910245776c3305987400364a7349777db287f45a163cb59d",
+  "GateA": "open; native gradual-underflow premise failed; fixture sampler/raster not completed or accepted",
+  "GateB": "not run; forbidden by follow-up",
+  "executedGPU": {
+    "kernel": "operationOracle",
+    "batches": 1,
+    "cases": 2180,
+    "rawBytes": 34880,
+    "activeInputBytes": 69764,
+    "mismatches": 148,
+    "normalOnlyMismatches": 0,
+    "nonfiniteOutputBitPatterns": 31,
+    "firstFailure": "0 + minSubnormal => 0, expected00000001",
+    "reruns": 0,
+    "fileInputBufferBytes": 69760,
+    "countUniformBytes": 4
+  },
+  "hostOnlyPassed": {
+    "originalInputPins": 462,
+    "boundaryWitnessesRecovered": 173,
+    "basisRepresentations": 285,
+    "positiveOmittedImpulses": 169,
+    "outsideControlsRejected": 18,
+    "representativeBlocks": 6,
+    "scalarSubstitutionChecks": 290412,
+    "largestActiveInputBlockBytes": 6785600,
+    "fullExpansionMaterialized": false
+  },
+  "notRun": [
+    "GPU exact-basis/sign/constant/impulse/malformed-binding fixture gate",
+    "guardedRowOracle dispatch",
+    "five raster views",
+    "actual q raster capture",
+    "World1920",
+    "App Gate B",
+    "UI",
+    "production activation",
+    "user-store/settings changes"
+  ],
+  "remaining": "Review explicit flush-aware or proved normal-intermediate arithmetic contract; compensated patch bounds and actual GPU controls must pass before5views. Persistent contour/App/appearance/cycle/performance remain separate.",
+  "preservation": "preservation/DRIVE-RECEIPT.json",
+  "storage": {
+    "ok": true,
+    "warningCodes": [
+      "pending_worktree_disposition"
+    ],
+    "report": "receipts/storage-check-final.json",
+    "freeBytes": 112868270080
+  },
+  "cacheDisposition": "completed-retained; see BUILD-CACHE.json; no SwiftPM variant",
+  "retirement": "No payload deleted or moved to tmp/__deprecated",
+  "ownedWork": "all owned compiler/GPU/preparation/archive processes completed; none scheduled"
+}

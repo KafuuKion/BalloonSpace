@@ -39,7 +39,7 @@ def freeze(ref,expected,destination=None):
         requested=destination.absolute()
         assert not any(p.is_symlink() for p in [requested,*requested.parents])
         dest=requested.resolve()
-        assert dest.is_relative_to((ROOT/'exports').resolve()) and not dest.exists()
+        assert dest.is_relative_to((ROOT/'data'/'exports').resolve()) and not dest.exists()
         free=os.statvfs(ROOT);assert free.f_bavail*free.f_frsize>=10*1024**3+sum(len(b) for b in payload.values())
         dest.mkdir(parents=True)
         for rel,data in payload.items():
