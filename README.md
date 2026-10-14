@@ -1,45 +1,19 @@
 # BalloonSpace
 
-macOS桌面软体气球工具。P1软体内核（`BalloonCore`）、P2资产管线（`BalloonMeshKit`算法与`balloonc`命令行）与P3几何层核心已完成并接入App；七个形状的网格资产已生成在`Resources/meshes/`；渲染仍是CoreGraphics占位（Metal管线待接入），交互与设置界面待P4、P5。当前状态与后续入口见`PROJECT_STATUS.md`，开发者先读`docs/development-guide.md`；启动提示词在`docs/handoff/`（开发代理与美术代理各一份）。
+macOS 桌面软体气球项目。当前发布重点是气体循环；液体和气液共存后延。实际已合入的本机源码、独立云端实验和未通过的发布门槛，以 [PROJECT_STATUS.md](PROJECT_STATUS.md) 的分类为准。
 
-## 当前可体验内容
+开发入口是 [AGENTS.md](AGENTS.md)、[开发指引](docs/development-guide.md) 和 [源码地图](PROJECT_MAP.md)。需求入口是 [现行已确认需求](docs/requirements/confirmed-current.md) 和 [约束](docs/requirements/constraints.md)。完整历史产品规格及原始裁决保留，不能从旧测试通过推导当前版本已发布。
 
-- 启动后3只圆形软体气球（顶点环 + 腔 + 气嘴区）在所有显示器组成的桌面范围内运动：空气球下沉落地、受窗口挤压变形、被窗口持续挤压0.16 s后退避到窗口后方、窗口离开后返回。
-- 窗口追踪在独立线程进行：默认「自动」模式，已授权辅助功能时用事件驱动（辅助功能事件触发查询 + 2 Hz校准），否则30 Hz轮询；不采集屏幕像素，不请求屏幕录制权限。
-- 菜单栏气球图标与Dock应用菜单显示：气球数、渲染帧率、物理每帧中位耗时、追踪模式与频率、辅助功能授权状态；菜单可新增气球、全部充气一次、全部换成氦气、重置、请求辅助功能权限、退出。
+项目数据统一位于 `data/`，见 [数据索引](data/README.md)、[目录与恢复约定](PROJECT_LAYOUT.md) 和 [归档恢复索引](data/archives/README.md)。构建缓存使用 `data/build-cache/swiftpm/main` 或 `dev`；独立研究工作树位于 `data/worktrees/`。本次实际迁移与核验见 [2026-10-14 整理报告](data/investigations/storage-consolidation-20261014/README.md)。
 
-## 启动
+常用开发命令：
 
 ```bash
-~/Documents/Dev/BalloonSpace/scripts/run_app.sh
+./scripts/build_app.sh release
+swift test --disable-sandbox --scratch-path data/build-cache/swiftpm/main
+python3 scripts/dev/storage_check.py
 ```
 
-脚本重新构建、打包到`build/BalloonSpace-<版本>.app`并启动（版本取自`packaging/Info.plist`，旧版本保留供对比，见开发指引2.5）。退出用菜单栏气球图标菜单或`Command-Q`。
+打包版本只来自 `packaging/Info.plist`，现有版本化 App 在 `build/` 保留作对比。需要运行 App 时使用 `scripts/run_app.sh`；它会构建、打包并启动。离屏任务只构建和验证，不能调用启动入口。
 
-## 测试与测量
-
-```bash
-# 单元测试（BalloonCore与BalloonMeshKit共56项）
-swift test --disable-sandbox
-# 资产管线：由balloon-assets/*.svg生成Resources/meshes/*.balloonmesh与data/assets/preview/*.png（--trace逐帧打印极限形态生成过程）
-swift build -c release && .build/release/balloonc --all
-# 参考对照A到E与密排基准：见docs/development-guide.md第11节
-# 窗口追踪线程CPU占用（Q31）：轮询 / 事件（事件需先在系统设置授权辅助功能）
-./scripts/build_app.sh debug
-build/BalloonSpace-1.2.2.app/Contents/MacOS/BalloonSpace --measure-tracking polling 60
-build/BalloonSpace-1.2.2.app/Contents/MacOS/BalloonSpace --measure-tracking event 60
-```
-
-## 目录
-
-- `Sources/BalloonCore/`：物理内核与世界（无平台依赖）。
-- `Sources/BalloonMeshKit/`：资产管线核心算法。
-- `Sources/balloonc/`：资产管线命令行（SVG解析、气嘴颈合成调用、预览PNG、覆盖JSON、报告）。
-- `balloon-assets/`：美术源SVG与覆盖JSON。
-- `Resources/meshes/`：生成的`*.balloonmesh`资产。
-- `Sources/BalloonSpace/`：AppKit应用。
-- `Sources/balloonbench/`：密排试验与耗时基准。
-- `docs/`：需求、口径清单、算法设计、技术架构、开发指引。
-- [`PROJECT_LAYOUT.md`](PROJECT_LAYOUT.md)：项目目录职责、外部存储根、归档索引与恢复入口。
-- `data/`：物理数据、试验结果、对照报告、性能记录、人工实测记录、资产预览与报告（`data/assets/`）。
-- `docs/handoff/`：开发代理与美术代理的启动提示词。
+提交只使用显式文件路径。大证据、二进制、缓存和归档包留在忽略的数据目录；任务结束时整合有用源码和当前摘要，登记证据及恢复入口，关闭临时缓存台账。`__deprecated/` 是待用户删除的可丢弃批次，不是恢复存储。

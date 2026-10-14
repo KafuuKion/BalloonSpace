@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "actions": [
+    {
+      "action": "Delete only __deprecated/storage-consolidation-20261014 after reviewing preservation evidence",
+      "owner": "user",
+      "approval": "User has reserved final deletion; no deletion executed",
+      "nominal_allocated_bytes": 2834104320
+    },
+    {
+      "action": "Untrack currently committed compiler/cache binaries with an exact reviewed file list, then separately consider object compaction/pruning or history migration",
+      "approval": "Specific index/history/pruning approval required; no Git index removal, gc, prune or history rewrite executed",
+      "current_large_path_candidates": [
+        {
+          "oid": "3bf3e92c5bd4fb29ceaee467b60cf8c8b03a322d",
+          "bytes": 35864790,
+          "path": "data/investigations/deflated-idle-vibration/slack-candidate/seven.vertices.csv"
+        },
+        {
+          "oid": "8cd8a6ee7dc6971055c9ae34d9914bd224d05c78",
+          "bytes": 35813567,
+          "path": "data/investigations/deflated-idle-vibration/corrected/baseline-seven.vertices.csv"
+        },
+        {
+          "oid": "509b4dff55b407734156d43518e8ffe41c2e169b",
+          "bytes": 24118382,
+          "path": "Resources/AppIcon/AppIcon.psd"
+        },
+        {
+          "oid": "33ccafdc9e5538b5bb84558f352be535f202dfad",
+          "bytes": 19923854,
+          "path": "Resources/AppIcon/AppIcon.psd"
+        }
+      ],
+      "limits": "Changing ignore rules does not untrack existing committed files or free Git objects; compression/packing savings must be estimated before approval."
+    },
+    {
+      "action": "GitAI repository lifecycle compaction/retirement of verified cold snapshots",
+      "approval": "Specific action plus supported installed-build behavior and service coordination required",
+      "limits": "~5.05GiB .git/ai remains; daemon lock held and customized1.4.49-trip matcher not runtime-verified. Older94-root/19-root preservation does not cover current62+174 roots."
+    },
+    {
+      "action": "Close/remove archived inactive research worktrees if later desired",
+      "approval": "Specific worktree removal approval plus bundles, dirty patches/untracked archive and real restoration verification first",
+      "limits": "21 worktrees and208 unique commits retained; relocation is not merge or removal."
+    }
+  ],
+  "forbidden_now": [
+    "rm",
+    "empty Trash",
+    "git prune/gc",
+    "history rewrite",
+    "git worktree remove/prune",
+    "overwrite dirty work"
+  ]
+}

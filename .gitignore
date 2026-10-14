@@ -60,3 +60,39 @@ secrets.toml
 # Private runtime backups, logs and local compiler evidence stay out of Git.
 data/**/local-runtime/
 data/**/local-builds/
+
+# Local preserved copies from this exact task batch; never stage these payloads.
+/__deprecated/nc7-ordinary-1x-integration-2026-10-08/
+/__deprecated/native-validation-evidence-2026-10-08/
+/__deprecated/managed-dry-validation-2026-10-08/
+/__deprecated/
+
+# Unified local data and artifact storage (2026-10-14).
+/data/worktrees/
+/data/build-cache/
+/data/build-evidence/
+/data/exports/
+/data/cache-quarantine/
+/data/archives/**/*.tar.xz
+/data/investigations/storage-consolidation-20261014/**/restoration/
+/quota-window-20261013/
+
+# Consolidation raw conservation receipts are local evidence, not source inputs.
+/data/investigations/storage-consolidation-20261014/git/
+/data/investigations/storage-consolidation-20261014/root/*.json
+/data/investigations/storage-consolidation-20261014/root/*.patch
+/data/investigations/storage-consolidation-20261014/root/*.txt
+/data/investigations/storage-consolidation-20261014/cloud/
+/data/source-handoff-2026-10-01/verification-source-bundle-02e4f20/
+
+# Compiler products in evidence topics are local outputs, never new Git inputs.
+/data/**/*.o
+/data/**/*.pcm
+/data/**/*.swiftmodule
+/data/**/*.swiftdoc
+/data/**/*.swiftsourceinfo
+/data/**/*.abi.json
+/data/**/*.dylib
+/data/**/*.dSYM/
+/data/**/*.xctest/
+/data/**/gas-tests-cache/

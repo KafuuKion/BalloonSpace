@@ -1,0 +1,831 @@
+{
+  "schema": 1,
+  "measurement": "Full pre-move per-file inventory; metadata group only, no content re-read",
+  "topics": [
+    {
+      "topic": "quota-window-20261013",
+      "files": 26701,
+      "bytes": 6746413208
+    },
+    {
+      "topic": "selected-dry-app-full-native-r1-sol-20261012",
+      "files": 8173,
+      "bytes": 5219696365
+    },
+    {
+      "topic": "svg-authoring-successor-20261013-r1",
+      "files": 15104,
+      "bytes": 3948928189
+    },
+    {
+      "topic": "actual-shape-native-preparation-2026-10-09",
+      "files": 34776,
+      "bytes": 3143340011
+    },
+    {
+      "topic": "ordinary-composed-native-20261011-01a128d2",
+      "files": 11885,
+      "bytes": 2025695503
+    },
+    {
+      "topic": "ordinary-material-activation-20261011-01a128a6",
+      "files": 11795,
+      "bytes": 1935024771
+    },
+    {
+      "topic": "connected496-tail-memo-r1-20261011-0253",
+      "files": 9453,
+      "bytes": 1888595754
+    },
+    {
+      "topic": "notes-max-relaxation-experiment-r1-native-20261012",
+      "files": 3342,
+      "bytes": 1765824747
+    },
+    {
+      "topic": "selected-dry-app-cpu-native-r1-20261012",
+      "files": 3397,
+      "bytes": 1436994168
+    },
+    {
+      "topic": "managed-two-step-validation-2026-10-08",
+      "files": 13167,
+      "bytes": 1424613749
+    },
+    {
+      "topic": "material-m11-native-2026-10-09",
+      "files": 20347,
+      "bytes": 1388420889
+    },
+    {
+      "topic": "ordinary-round-heart-offscreen-native-2026-10-09",
+      "files": 11420,
+      "bytes": 1367834371
+    },
+    {
+      "topic": "active-material-capture-native-2026-10-08",
+      "files": 12115,
+      "bytes": 1314487838
+    },
+    {
+      "topic": "storage-lifecycle-2026-10-08",
+      "files": 2367,
+      "bytes": 1282472201
+    },
+    {
+      "topic": "connected496-tail-profile-20261011-0226",
+      "files": 4954,
+      "bytes": 1092292498
+    },
+    {
+      "topic": "prescribed-cavity-load-native-2026-10-08",
+      "files": 9354,
+      "bytes": 878464400
+    },
+    {
+      "topic": "commit-smoke-aa359e0e-20261008",
+      "files": 7815,
+      "bytes": 862223379
+    },
+    {
+      "topic": "producer-provenance-sdk-query-successor-b17d-escalated-r2-2026-10-08",
+      "files": 6866,
+      "bytes": 811727984
+    },
+    {
+      "topic": "managed-two-step-checkpoint-entry-e264-2026-10-08",
+      "files": 6849,
+      "bytes": 809843638
+    },
+    {
+      "topic": "managed-two-step-original-field86-2026-10-08",
+      "files": 6855,
+      "bytes": 809813700
+    },
+    {
+      "topic": "managed-two-step-fixed-safety-r1-2026-10-08",
+      "files": 6840,
+      "bytes": 808934061
+    },
+    {
+      "topic": "native496-offscreen-20261010-1919-fresh",
+      "files": 4807,
+      "bytes": 752627866
+    },
+    {
+      "topic": "active-row-native-2026-10-08",
+      "files": 7182,
+      "bytes": 713243541
+    },
+    {
+      "topic": "endpoint-r22-r2-native-20261012",
+      "files": 1453,
+      "bytes": 693260306
+    },
+    {
+      "topic": "cavity-reader-native-r1-2026-10-08",
+      "files": 6590,
+      "bytes": 682381579
+    },
+    {
+      "topic": "frozen-shape-map-native-preparation-2026-10-09",
+      "files": 6213,
+      "bytes": 665564354
+    },
+    {
+      "topic": "ordinary360-offscreen-20261010-2108",
+      "files": 3992,
+      "bytes": 631290145
+    },
+    {
+      "topic": "ordinary-integration-independent-review-2026-10-08",
+      "files": 6791,
+      "bytes": 618526971
+    },
+    {
+      "topic": "ordinary-local-neck-core13-native-2026-10-08",
+      "files": 7789,
+      "bytes": 609447749
+    },
+    {
+      "topic": "selected-hole-app-transport-r3-native-20261012",
+      "files": 1257,
+      "bytes": 553965929
+    },
+    {
+      "topic": "connected496-cpu-profile-20261011-0143",
+      "files": 638,
+      "bytes": 534466586
+    },
+    {
+      "topic": "material-core39-native-2026-10-08",
+      "files": 6211,
+      "bytes": 495143817
+    },
+    {
+      "topic": "material-live75-native-2026-10-09",
+      "files": 5511,
+      "bytes": 485313322
+    },
+    {
+      "topic": "material-preview61-native-2026-10-08",
+      "files": 5366,
+      "bytes": 451525410
+    },
+    {
+      "topic": "app-safe-persistence-source368-20261011-01",
+      "files": 1482,
+      "bytes": 402081437
+    },
+    {
+      "topic": "final-visual-native-r2-20261012",
+      "files": 346,
+      "bytes": 381182511
+    },
+    {
+      "topic": "actual-app-final-consumer-r2-native-20261012",
+      "files": 803,
+      "bytes": 375435190
+    },
+    {
+      "topic": "selected-hole-whole-gas-cycle-native-r1-20261012",
+      "files": 795,
+      "bytes": 356060590
+    },
+    {
+      "topic": "selected-hole-failed-cycle-native-r4-20261012",
+      "files": 762,
+      "bytes": 350458140
+    },
+    {
+      "topic": "ordinary-r7-quit-retention-native-2026-10-09",
+      "files": 2698,
+      "bytes": 343036098
+    },
+    {
+      "topic": "selected-round-offscreen-bridge-native-r1-20261012",
+      "files": 319,
+      "bytes": 325914190
+    },
+    {
+      "topic": "selected-dry-app-increment-a-native-20261012-r1",
+      "files": 399,
+      "bytes": 292711838
+    },
+    {
+      "topic": "hole-material-offscreen-r2-native-20261012",
+      "files": 300,
+      "bytes": 277051630
+    },
+    {
+      "topic": "ordinary360-package-20261010-r3",
+      "files": 432,
+      "bytes": 276674380
+    },
+    {
+      "topic": "ordinary-r7-demand-construction-native-2026-10-09",
+      "files": 14331,
+      "bytes": 257593726
+    },
+    {
+      "topic": "candidate-checkpoint-native41-r1",
+      "files": 2583,
+      "bytes": 180224646
+    },
+    {
+      "topic": "__deprecated",
+      "files": 183,
+      "bytes": 165494444
+    },
+    {
+      "topic": "hole-terminal-candidate-gate-r1-native-20261012",
+      "files": 277,
+      "bytes": 158908739
+    },
+    {
+      "topic": "world-bridge-readiness-r2-native-20261012",
+      "files": 623,
+      "bytes": 150368181
+    },
+    {
+      "topic": "world-bridge-readiness-r1-native-20261012",
+      "files": 617,
+      "bytes": 150312253
+    },
+    {
+      "topic": "treble-shadow-r1-native-20261012",
+      "files": 443,
+      "bytes": 145595606
+    },
+    {
+      "topic": "donut-runtime-v6-owner-r1-native-20261012",
+      "files": 266,
+      "bytes": 141397865
+    },
+    {
+      "topic": "BalloonSpace-source-handoff-2026-10-01.tar.xz",
+      "files": 1,
+      "bytes": 135645624
+    },
+    {
+      "topic": "treble-frozen-full-step-r1-native-20261012",
+      "files": 329,
+      "bytes": 131190548
+    },
+    {
+      "topic": "donut-runtime-full-step-r2-native-20261012",
+      "files": 287,
+      "bytes": 127552651
+    },
+    {
+      "topic": "treble-tail-capture-r1-native-20261012",
+      "files": 242,
+      "bytes": 127519630
+    },
+    {
+      "topic": "notes-max-stage-diagnostic-r1-native-20261012",
+      "files": 654,
+      "bytes": 125591566
+    },
+    {
+      "topic": "hole-coupled-input-capture-r1-native-20261012",
+      "files": 285,
+      "bytes": 124877145
+    },
+    {
+      "topic": "donut-runtime-full-step-r3-native-20261012",
+      "files": 296,
+      "bytes": 123720754
+    },
+    {
+      "topic": "donut-runtime-full-step-r4-native-20261012",
+      "files": 314,
+      "bytes": 122606225
+    },
+    {
+      "topic": "donut-runtime-full-step-r1-native-20261012",
+      "files": 269,
+      "bytes": 121904925
+    },
+    {
+      "topic": "core-cpu-baseline-native-2026-10-08",
+      "files": 521,
+      "bytes": 121454693
+    },
+    {
+      "topic": "ordinary-r7-two-heart-gravity-native-2026-10-09",
+      "files": 4376,
+      "bytes": 120468017
+    },
+    {
+      "topic": "hole-material-offscreen-r1-native-20261012",
+      "files": 229,
+      "bytes": 120121043
+    },
+    {
+      "topic": "donut-metal-offscreen-20261014",
+      "files": 227,
+      "bytes": 117160758
+    },
+    {
+      "topic": "ordinary-1x-stable-checkpoint-revision-r4-2026-10-08",
+      "files": 1753,
+      "bytes": 108373381
+    },
+    {
+      "topic": "ordinary-1x-stable-checkpoint-revision-r5-2026-10-08",
+      "files": 1822,
+      "bytes": 107726206
+    },
+    {
+      "topic": "selected-owner-observation-successor-r1-native-20261012",
+      "files": 494,
+      "bytes": 102132650
+    },
+    {
+      "topic": "donut-stage-diagnostic-r1-native-20261012",
+      "files": 205,
+      "bytes": 99930674
+    },
+    {
+      "topic": "hole-v5-core-native-source-r1-20261012",
+      "files": 218,
+      "bytes": 94186356
+    },
+    {
+      "topic": "hole-v4-core-controls-20261012-r2",
+      "files": 219,
+      "bytes": 91418960
+    },
+    {
+      "topic": "hole-v4-core-native-20261012-r1-run2",
+      "files": 210,
+      "bytes": 84270903
+    },
+    {
+      "topic": "selected-hole-runtime-candidate-native-r4-20261012",
+      "files": 334,
+      "bytes": 81970966
+    },
+    {
+      "topic": "selected-predictor-owner-native-r1-20261012",
+      "files": 388,
+      "bytes": 79251466
+    },
+    {
+      "topic": "selected-hole-runtime-candidate-native-r3-20261012",
+      "files": 285,
+      "bytes": 77712266
+    },
+    {
+      "topic": "endpoint-r22-r2-ordinary4-regression-20261012",
+      "files": 361,
+      "bytes": 77602122
+    },
+    {
+      "topic": "certified-current-raw-r3-native-20261012",
+      "files": 564,
+      "bytes": 76863122
+    },
+    {
+      "topic": "ordinary-1x-stable-checkpoint-revision-r3-2026-10-08",
+      "files": 1104,
+      "bytes": 71271621
+    },
+    {
+      "topic": "ordinary-1x-stable-checkpoint-revision-r6-2026-10-08",
+      "files": 1264,
+      "bytes": 71214912
+    },
+    {
+      "topic": "selected-hole-first-failure-native-r1-20261012",
+      "files": 596,
+      "bytes": 70570074
+    },
+    {
+      "topic": "notes-max-jitter-diagnostic-r1-native-20261012",
+      "files": 119,
+      "bytes": 69886207
+    },
+    {
+      "topic": "nc7-ordinary-1x-integration-2026-10-08",
+      "files": 308,
+      "bytes": 69090333
+    },
+    {
+      "topic": "witness-growth-leaf-r1-native-20261012",
+      "files": 173,
+      "bytes": 67894380
+    },
+    {
+      "topic": "mapping-resource-lineage-r3-native-20261012",
+      "files": 315,
+      "bytes": 66821428
+    },
+    {
+      "topic": "ordinary-r7-three-shape-native-2026-10-09",
+      "files": 217,
+      "bytes": 66322742
+    },
+    {
+      "topic": "selected-hole-runtime-candidate-native-r1-20261012",
+      "files": 185,
+      "bytes": 65726798
+    },
+    {
+      "topic": "core-cpu-stage-native-2026-10-08",
+      "files": 559,
+      "bytes": 64272393
+    },
+    {
+      "topic": "ordinary-1x-stable-checkpoint-revision-r2-2026-10-08",
+      "files": 1077,
+      "bytes": 62998434
+    },
+    {
+      "topic": "producer-provenance-sdk-query-successor-b17d-2026-10-08",
+      "files": 1091,
+      "bytes": 54968878
+    },
+    {
+      "topic": "producer-provenance-cf036-2026-10-08",
+      "files": 1054,
+      "bytes": 54131317
+    },
+    {
+      "topic": "hole-v5-pure-native-source-r1-20261012",
+      "files": 113,
+      "bytes": 53175738
+    },
+    {
+      "topic": "endpoint-r22-r2-permission-closure-20261012",
+      "files": 295,
+      "bytes": 52716125
+    },
+    {
+      "topic": "hole-v6-resource-lineage-leaf-r2-native-20261012",
+      "files": 232,
+      "bytes": 52095118
+    },
+    {
+      "topic": "hole-v4-native-leaf-20261012-r2",
+      "files": 105,
+      "bytes": 46366141
+    },
+    {
+      "topic": "ordinary368-default-off-native-20261011-01",
+      "files": 549,
+      "bytes": 44826467
+    },
+    {
+      "topic": "mapping-v6-native-r1-20261012",
+      "files": 125,
+      "bytes": 37912272
+    },
+    {
+      "topic": "ordinary-material-native-20261011-01",
+      "files": 587,
+      "bytes": 33350730
+    },
+    {
+      "topic": "geometric-lineage-native-r1-20261012",
+      "files": 135,
+      "bytes": 32393177
+    },
+    {
+      "topic": "hole-v5-bounded-rational-native-20261012-r1",
+      "files": 89,
+      "bytes": 32374838
+    },
+    {
+      "topic": "treble-v6-owner-integration-native-r1-20261012",
+      "files": 193,
+      "bytes": 32247411
+    },
+    {
+      "topic": "ordinary360-package-20261010-r4",
+      "files": 83,
+      "bytes": 31931543
+    },
+    {
+      "topic": "mapping-v6-native-r1-20261012-fresh-run-20261012-01",
+      "files": 96,
+      "bytes": 27432617
+    },
+    {
+      "topic": "managed-two-step-fixed-safety-2026-10-08",
+      "files": 553,
+      "bytes": 27391919
+    },
+    {
+      "topic": "checkpoint-entry-six-2026-10-08",
+      "files": 563,
+      "bytes": 27288538
+    },
+    {
+      "topic": "ordinary-r7-release-retention-candidate-20261008",
+      "files": 508,
+      "bytes": 26183363
+    },
+    {
+      "topic": "ordinary-1x-stable-checkpoint-revision-2026-10-08",
+      "files": 399,
+      "bytes": 22341063
+    },
+    {
+      "topic": "ordinary-r7-cap-curvature-native-2026-10-09",
+      "files": 735,
+      "bytes": 21888835
+    },
+    {
+      "topic": "ordinary-r7-fixed-axis-native-2026-10-09",
+      "files": 618,
+      "bytes": 19097157
+    },
+    {
+      "topic": "ordinary-r7-negative-dual-native-2026-10-09",
+      "files": 832,
+      "bytes": 17525171
+    },
+    {
+      "topic": "ordinary-r7-accepted-epoch-motion-native-2026-10-09",
+      "files": 547,
+      "bytes": 17248807
+    },
+    {
+      "topic": "recovered-gas-native-r20-cold-r3-20261012-01",
+      "files": 210,
+      "bytes": 16978662
+    },
+    {
+      "topic": "ordinary-r7-first-rejected-epoch-native-2026-10-09",
+      "files": 172,
+      "bytes": 16677089
+    },
+    {
+      "topic": "ordinary-r7-weak-contact-native-2026-10-09",
+      "files": 754,
+      "bytes": 15269621
+    },
+    {
+      "topic": "ordinary-r7-physical-epoch-native-2026-10-09",
+      "files": 795,
+      "bytes": 14536453
+    },
+    {
+      "topic": "ordinary-r7-first-invalid-stage-native-2026-10-09",
+      "files": 139,
+      "bytes": 14449433
+    },
+    {
+      "topic": "core88-world-bridge-readiness-r2-native-20261012",
+      "files": 38,
+      "bytes": 13291883
+    },
+    {
+      "topic": "core88-world-bridge-readiness-r1-native-20261012",
+      "files": 33,
+      "bytes": 13262599
+    },
+    {
+      "topic": "ordinary-r7-final-approval-inputs-2026-10-08",
+      "files": 188,
+      "bytes": 12547242
+    },
+    {
+      "topic": "hole-v4-core-native-20261012-r1",
+      "files": 134,
+      "bytes": 11908187
+    },
+    {
+      "topic": "BalloonSpace-source-handoff-2026-10-01.tar.xz.manifest.json",
+      "files": 1,
+      "bytes": 8709520
+    },
+    {
+      "topic": "ordinary-r7-invalid-ccd-seed-native-2026-10-09",
+      "files": 148,
+      "bytes": 8280900
+    },
+    {
+      "topic": "active-row-offline-review-2026-10-09",
+      "files": 206,
+      "bytes": 8120403
+    },
+    {
+      "topic": "selected-signed-predictor-kernel-native-r1-20261012",
+      "files": 189,
+      "bytes": 7597800
+    },
+    {
+      "topic": "ordinary-r7-dependent-working-set-native-2026-10-09",
+      "files": 137,
+      "bytes": 7494569
+    },
+    {
+      "topic": "ordinary-r7-cap-scope-native-2026-10-09",
+      "files": 127,
+      "bytes": 7288366
+    },
+    {
+      "topic": "ordinary368-release-integration-20261011-01",
+      "files": 33,
+      "bytes": 6768146
+    },
+    {
+      "topic": "ordinary-r7-coupled-terminal-restoration-native-2026-10-09",
+      "files": 79,
+      "bytes": 6248457
+    },
+    {
+      "topic": "kafuuairv-storage-inventory-20261011",
+      "files": 6,
+      "bytes": 5084324
+    },
+    {
+      "topic": "frozen-shape-map-independent-review-2026-10-09",
+      "files": 73,
+      "bytes": 3912990
+    },
+    {
+      "topic": "ordinary-material5-r3-approval-inputs-2026-10-08",
+      "files": 72,
+      "bytes": 3623732
+    },
+    {
+      "topic": "native-validation-evidence-2026-10-08",
+      "files": 3,
+      "bytes": 3041584
+    },
+    {
+      "topic": "ordinary-r7-approval-inputs-2026-10-08",
+      "files": 240,
+      "bytes": 2125184
+    },
+    {
+      "topic": "managed-dry-validation-2026-10-08",
+      "files": 4,
+      "bytes": 793365
+    },
+    {
+      "topic": "ordinary-r7-native-validation-preparation-r8-20261008",
+      "files": 65,
+      "bytes": 714449
+    },
+    {
+      "topic": "ordinary-material-bridge38-native-preparation-r2-20261008",
+      "files": 137,
+      "bytes": 674404
+    },
+    {
+      "topic": "rope-wiring-r1-20261013",
+      "files": 12,
+      "bytes": 667296
+    },
+    {
+      "topic": "rope-wiring-r3-20261013",
+      "files": 12,
+      "bytes": 667240
+    },
+    {
+      "topic": "ordinary-r7-native-validation-preparation-r6-final-20261008",
+      "files": 54,
+      "bytes": 662194
+    },
+    {
+      "topic": "ordinary-r7-native-validation-preparation-r5-20261008",
+      "files": 46,
+      "bytes": 597026
+    },
+    {
+      "topic": "ordinary-r7-native-validation-preparation-r2-20261008",
+      "files": 39,
+      "bytes": 564583
+    },
+    {
+      "topic": "rope-wiring-r2-20261013",
+      "files": 9,
+      "bytes": 500428
+    },
+    {
+      "topic": "ordinary-bridge38-r2-approval-inputs-2026-10-08",
+      "files": 106,
+      "bytes": 486791
+    },
+    {
+      "topic": "ordinary-material5-native-driver-preparation-r3-20261008",
+      "files": 51,
+      "bytes": 431881
+    },
+    {
+      "topic": "ordinary-material5-native-driver-preparation-r1-20261008",
+      "files": 41,
+      "bytes": 396902
+    },
+    {
+      "topic": "frozen-shape-source-inputs-2026-10-09",
+      "files": 12,
+      "bytes": 395188
+    },
+    {
+      "topic": "ordinary-1x-daily-entry-revision-2026-10-08",
+      "files": 16,
+      "bytes": 239990
+    },
+    {
+      "topic": "ordinary360-bundle-recipe-r2",
+      "files": 20,
+      "bytes": 239708
+    },
+    {
+      "topic": "ordinary360-package-20261010-r2",
+      "files": 28,
+      "bytes": 222557
+    },
+    {
+      "topic": "ordinary360-bundle-no-rebuild-r4",
+      "files": 17,
+      "bytes": 170697
+    },
+    {
+      "topic": "native-evidence-checkpoint-2026-10-08",
+      "files": 2,
+      "bytes": 168573
+    },
+    {
+      "topic": "rope-wiring-r4-20261013",
+      "files": 3,
+      "bytes": 167110
+    },
+    {
+      "topic": "curve-native-acceptance-20261013",
+      "files": 4,
+      "bytes": 164972
+    },
+    {
+      "topic": "ordinary360-bundle-version-correction-r3",
+      "files": 10,
+      "bytes": 98112
+    },
+    {
+      "topic": "ordinary360-bundle-no-rebuild-reviewed-r4-20261010.tar.xz",
+      "files": 1,
+      "bytes": 48956
+    },
+    {
+      "topic": "ordinary360-bundle-recipe-reviewed-r2-20261010.tar.xz",
+      "files": 1,
+      "bytes": 43164
+    },
+    {
+      "topic": "ordinary360-bundle-exact-version-correction-reviewed-r3-20261010.tar.xz",
+      "files": 1,
+      "bytes": 33536
+    },
+    {
+      "topic": "macos-trackpad-pressure-sdk-2026-10-14",
+      "files": 5,
+      "bytes": 10691
+    },
+    {
+      "topic": ".DS_Store",
+      "files": 1,
+      "bytes": 6148
+    },
+    {
+      "topic": "checkpoint-native41-2026-10-08",
+      "files": 1,
+      "bytes": 2775
+    },
+    {
+      "topic": ".dot-heavy-campaign-reservation.json.attempt-25daf0e4025bce8bbee94291fef436b7f31b5463fefc68d0995981820fd819f2",
+      "files": 1,
+      "bytes": 245
+    },
+    {
+      "topic": ".dot-heavy-campaign-reservation.json.attempt-316c0ecf3369d6f649b749e0f0be0874b9b0eef5bb35e061259486ea948fc256",
+      "files": 1,
+      "bytes": 245
+    },
+    {
+      "topic": ".dot-heavy-campaign-reservation.json.attempt-67dc8a0a11a8439658992a8fe17047612ae9d4f08a2af2ecd1320ed57cea65e0",
+      "files": 1,
+      "bytes": 245
+    },
+    {
+      "topic": ".dot-heavy-campaign-reservation.json.attempt-badc0d78bca2765216f2c25e889c33e896f41a7443ca441961643be072baaa63",
+      "files": 1,
+      "bytes": 245
+    },
+    {
+      "topic": ".dot-heavy-campaign-reservation.json.attempt-e953cfa6f374c649bc63abffc55a0381292c5aeb1f5bc81ec054ff8285e80398",
+      "files": 1,
+      "bytes": 245
+    },
+    {
+      "topic": "BalloonSpace-source-handoff-2026-10-01.tar.xz.sha256",
+      "files": 1,
+      "bytes": 112
+    }
+  ]
+}

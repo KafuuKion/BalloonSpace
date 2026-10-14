@@ -9,7 +9,7 @@
 
 1. `PROJECT_STATUS.md`：当前阶段、已确认决策、后续入口。每次开工先读，收工必更新。
 2. `PROJECT_MAP.md`：文件在哪。
-3. `docs/requirements/BalloonSpace-requirements-v1.md`：需求原文，机械转换自Word，不要改写。
+3. `docs/requirements/BalloonBoard-requirements-v1.md`：需求原文，机械转换自Word，不要改写；现行裁决叠加见[`confirmed-current.md`](requirements/confirmed-current.md)。
 4. `docs/requirements-open-questions.md`：Q1到Q35与C1到C5的确认结论。需求原文与它冲突时以它为准（例如C3「后方」是笔误）。
 5. `docs/physics-algorithm-design.md`：物理算法v1.3。第3节口径、5.3与5.4的约束定义、第6节试验数字、附录A符号表是实现时要逐字对照的部分。
 6. `docs/technical-architecture.md`：模块、线程、设置到参数映射、资产格式、开发计划P0到P7。
@@ -46,7 +46,7 @@
 
 - 本地Git仓库，默认分支`main`。按阶段或按可验证的完整改动提交，提交说明用中文一句话说明「做了什么、验证了什么」。
 - 不push到任何远端，除非需求方明确要求。2026-10-01需求方已授权在达到可验证的里程碑后自主private push；首次建库与推送仍由需求方执行。后续先核对项目remote及private可见性，记录推送commit和里程碑，不向public repo推送或改可见性。
-- 生成产物（`build/`、`.build/`、`__pycache__/`）不入库，`.gitignore`已配置。
+- 生成产物（`build/`、`data/build-cache/`、`__pycache__/`）不入库，`.gitignore`已配置。SwiftPM必须显式指定第2.9节的scratch路径，不在根目录新建`.build*`。
 - 在不允许删除文件的沙箱里运行git（Cowork类环境）：提交能成功，但会留下`.git/index.lock`、`.git/HEAD.lock`与`.git/objects/*/tmp_obj_*`无法清理。处理办法：把它们`mv`到`.git/__stale/`，提交后用`git status`确认工作区干净，并在状态文件里提醒需求方在本机删除`.git/__stale/`。
 
 ### 2.4 调查与修复范围（需求方2026-09-19补充）
@@ -67,7 +67,7 @@
 - 「先请正在运行的实例退出」那道检查只针对**本次要覆盖的那一个**包。版本化之后需求方同时开着几个版本对比是正常的，出新包不该打断别的版本。
 - 出包后在`PROJECT_STATUS.md`记下版本、build号与`Contents/Resources/BuildInfo.txt`里的`revision`，口径与历次release一致。
 
-- build目录内容约定（需求方2026-10-01）：只保留可交付构建产物，例如版本化App包。测试日志、测量结果、用户存档备份、脚本及源码打包暂存放对应data调查目录；编译中间缓存使用独立`.build-*`目录。包含私有状态或编译缓存的`local-runtime/`、`local-builds/`应排除Git及源码交付。清理只移动到正确目录或`__deprecated/`，不删除历史结果；移动冻结证据时留路径映射，不改原日志和执行SHA。
+- build目录内容约定（需求方2026-10-01，2026-10-14路径统一）：只保留可交付构建产物，例如版本化App包。测试日志、测量结果、用户存档备份、脚本及源码打包暂存放对应data调查目录；编译中间缓存集中在`data/build-cache/swiftpm/`，不再新建根`.build-*`。包含私有状态或编译缓存的`local-runtime/`、`local-builds/`应排除Git及源码交付。清理只移动到正确目录或`__deprecated/`，不删除历史结果；移动冻结证据时留路径映射，不改原日志和执行SHA。
 
 ### 2.6 版本线命名（需求方2026-09-21定案）
 
@@ -93,6 +93,16 @@
 - 故障注入runner复用基线对象，变异编译和测试运行使用独立执行队列；完整回退编译也遵守相同构建限额。测试运行默认8路，变异构建默认4路，可依据只读RAM采样显式提高至8路；出现内存压力时只降低构建并发。并发数是任务或进程上限，不据此声称每个物理核都持续占满。
 - 真实NSWindow、CAMetalLayer或CADisplayLink共享屏幕资源的套件保留既有串行层；时间敏感探针不与故障注入大量编译混跑。性能基准独占测量时段，避免把其他测试造成的竞争当作产品性能。
 - 保留任务标识、commit、起止时间、并发配置、增量进度及原始日志；并行化不得改变判据、跳过必需检查或把构建/运行错误算作通过。
+
+### 2.9 存储与SwiftPM入口（2026-10-14）
+
+- 日常构建与测试使用`data/build-cache/swiftpm/main/`，dev包使用`data/build-cache/swiftpm/dev/`。`scripts/build_app.sh`和`scripts/dev/test_fast.sh`已经显式传`--scratch-path`；直接调用SwiftPM时也须传同样参数。版本化App仍放`build/`，出站包放`data/exports/`，任务结果放`data/investigations/<主题>/`。
+- 临时隔离编译只使用`data/build-cache/swiftpm/tasks/<task-slug>/`，名字为小写kebab-case。编译前在`data/build-cache/swiftpm/task-variants.json`的`variants`数组登记`name`、`status: active`、`started_at`和项目内`evidence`路径；任务完成后补`status: completed`、`completed_at`和`disposition: retained|moved|removed`，并把完成说明留在主题README及[`data/README.md`](../data/README.md)的任务入口。完成记录描述实际处置，不自动授予删除权限。`test_fast.sh --scratch-path`只接受main、dev或已登记的active任务路径。
+- `legacy/`仅预留给经审阅、且在同一ledger的`legacy_variants`中按`name`和`evidence`登记的封存混合缓存，不作为新编译scratch，也不由预检删除。本轮main/dev之外的旧资料按[`PROJECT_LAYOUT.md`](../PROJECT_LAYOUT.md)清单归入build-evidence、source-handoff或归档，legacy本轮无载荷；旧证据中的路径与SHA不改写。
+- `python3 scripts/dev/storage_check.py`只读检查：根`.build*`和孤立任务输出、任务缓存登记、当前入口Markdown链接、归档索引可发现性、暂存Git文件大小、可用空间与缓存用量。Git检查使用`/usr/bin/git`并关闭optional locks，绕过GitAI包装器；不stage、不运行GitAI、无清理动作。当前链接只检查指定入口文件的Markdown链接，不递归历史证据、快照、worktree或归档内容。
+- 构建入口运行该脚本的`--pre-build --scratch-path <路径>`轻量模式，至少保留10GiB可用空间。缓存超过40GiB报告复核提醒，不自动清理；默认元数据扫描最多250000项、10秒，触及边界明确报告用量下界。完整预算或增量对比仍用现有`scripts/dev/storage_preflight.py`的显式`--candidate`、`--baseline`与reservation ledger；只读预检不是并发写入的预约。
+- 暂存文件默认单件10MiB、整批50MiB上限，过限先审查是否应该改为索引化归档；编译产物、App和缓存不得入Git。阈值可通过脚本参数显式调整。重复manifest只检查当前data/归档索引链接及显式`--manifest`路径，报告字节相同的副本而不删除；大清单读取有界，跳过项会列明。
+- 归档从[`data/archives/README.md`](../data/archives/README.md)进入，路径职责与本次映射从[`PROJECT_LAYOUT.md`](../PROJECT_LAYOUT.md)进入。每个封存主题保留恢复入口，外部归档仍按其既有校验记录恢复。
 
 ## 3. 技术标准
 
@@ -148,7 +158,7 @@
 
 ### 3.4 性能测量协议
 
-- 构建：`swift build -c release`。
+- 构建：`swift build --scratch-path data/build-cache/swiftpm/main -c release`。
 - 场景：20只、60只、200只标准气球，密排（全部出生在一块13.6英寸等效区域内）；每场景跑60 s。
 - 指标：物理线程每帧耗时的中位数与99分位、峭壁数（>16.7 ms的帧数）、窗口追踪线程占用、GPU时间（P3之后）。
 - 工具：Instruments Time Profiler与Points of Interest；数据以csv落`data/perf/`，结论写进算法文档7.1的表格并标注「实测」替换「估算」。
@@ -690,7 +700,7 @@ P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验
 
 **未验证**：需求方报的「treble几乎无法用鼠标拖动」。`--dragfollow` 用的是程序化圆球、不读资产，量不到它；划分已经从6个悬殊扇区变成单腔，有可能顺带好了，需要需求方在新包上复测。
 
-175. **dev变体与独立构建目录（决策175，补记）。** 本条落地时只写进了状态文件与`build_app.sh`的注释，没进本节，现补上。`swift test`与`swift build`抢同一个`.build`锁，边跑测试边打包会把测试进程打断（实测被SIGTERM杀在50/217）。改法两条：`scripts/build_app.sh <配置> dev`打到`build/BalloonSpaceDev.app`并用`.build-dev`作为scratch路径，不碰需求方正在验收的那一份、也不必为了出一张图请他的实例退出；同时进行的构建与测试一律各自显式给`--scratch-path`。**教训**：共享的构建锁没有任何可见反馈，症状（测试跑到一半消失）看起来像测试本身不稳定，实际是被另一个进程的锁打断。
+175. **dev变体与独立构建目录（决策175，补记）。** 本条落地时只写进了状态文件与`build_app.sh`的注释，没进本节，现补上。`swift test`与`swift build`抢同一个`.build`锁，边跑测试边打包会把测试进程打断（实测被SIGTERM杀在50/217）。改法两条：`scripts/build_app.sh <配置> dev`打到`build/BalloonSpaceDev.app`并用`.build-dev`作为scratch路径，不碰需求方正在验收的那一份、也不必为了出一张图请他的实例退出；同时进行的构建与测试一律各自显式给`--scratch-path`。**教训**：共享的构建锁没有任何可见反馈，症状（测试跑到一半消失）看起来像测试本身不稳定，实际是被另一个进程的锁打断。2026-10-14路径修订：main/dev分别使用`data/build-cache/swiftpm/main`与`data/build-cache/swiftpm/dev`，本条旧`.build*`名字只保留事故来源，现行入口见2.9。
 
 178. **图案叠加系统批次2：渲染管线与弧面映射（决策178，补记）。** 本条落地时只写进了状态文件，现补上。一次draw、片元里对最多4层循环采样，**不逐图一次draw call**：气球本身半透明，第二次用同一份几何再画一遍会把已合成好的球当背景再混一次，图案的alpha就乘在了球皮的alpha上（观感是「图案透出后面的桌面」），而且第二遍拿不到第一遍的高光。合成顺序按**工艺顺序**：体色→花纹换体色→掺白→邻球散射光→**图案**→镜面高光与轮廓光；高光必须在图案**之后**，因为印刷的墨在球皮表面之下（哑光玛瑙球上印一只白兔子，兔子上仍然有那道宽而暗的高光）。`Uniforms`新增4个`float4`，**必须是定长元组、不能用数组**（结构体里的数组是指针，而`setFragmentBytes`拷的是内存快照）。**同时修掉一个真缺陷**：`patternC`（uv重心与弧面映射强度）原来只在**有花纹时**才填，于是无花纹的球拿到的重心是(0,0)、曲率是0，图案按「以uv原点为中心、不做弧面映射」采样——离屏出图时「平铺」与「弧面」两张一模一样。已改为一律填对，并由测试钉住。
 
@@ -1159,14 +1169,14 @@ python3 scripts/physics/derive_defaults.py
 # 数值试验A到E，约15秒，重写data/physics/xpbd-experiment-results.json与plots/
 python3 scripts/physics/xpbd_ring_experiment.py
 # Swift单元测试（47项：Spike A回归、参考对照A到E、形状、气体网络、接触、静压、附着、软体世界）；本机debug约12 s
-cd ~/Documents/Dev/BalloonSpace && swift test --disable-sandbox
+cd ~/Documents/Dev/BalloonSpace && swift test --disable-sandbox --scratch-path data/build-cache/swiftpm/main
 # 参考对照报告（每次改动物理代码后重跑）：合并BalloonCore为单文件 → swiftc -O → 跑A到E → 对照Python
 python3 scripts/dev/amalgamate.py                                        # 生成data/tests/amalgam.swift（含全部源文件与harness）
 swiftc -O data/tests/amalgam.swift -o /tmp/harness && /tmp/harness A B C D E --time > data/tests/swift-reference-run-YYYY-MM-DD.json
 python3 scripts/dev/compare_reference.py data/tests/swift-reference-run-YYYY-MM-DD.json -o data/tests/p1-reference-comparison.md
 #   （无本机工具链时仍可把amalgam.swift提交到Compiler Explorer：编译器swift62，参数-O，勾选执行）
 # 密排试验与每帧耗时基准（P1.9，3.4协议）：release构建，20/60/200只各60 s，写data/perf/
-swift build -c release && .build/release/balloonbench --count 20,60,200 --seconds 60 --out data/perf
+swift build --scratch-path data/build-cache/swiftpm/main -c release && data/build-cache/swiftpm/main/release/balloonbench --count 20,60,200 --seconds 60 --out data/perf
 # 局部刚度标定（决策79、Q44）：合并BalloonCore加按压harness，量力度到内陷、充放气循环、挤压回弹、与关键形态的偏离
 python3 scripts/dev/amalgamate.py --harness scripts/dev/press_main.swift -o /tmp/press.swift && swiftc -O /tmp/press.swift -o /tmp/press
 /tmp/press --quasi 14 20 22      # 按压力度（N）到内陷（mm），准静态斜坡；加--pull量拉扯
@@ -1176,11 +1186,11 @@ python3 scripts/dev/amalgamate.py --harness scripts/dev/press_main.swift -o /tmp
 /tmp/press --keyframes           # 七个形状的运行时形态与资产关键形态的逐顶点偏离
 /tmp/press --bounce              # 挤压后松手的回弹（相对分离速度）
 # 资产管线：由balloon-assets/*.svg生成Resources/meshes/*.balloonmesh、data/assets/preview/*.png与data/assets/balloonc-report.md
-swift build -c release && .build/release/balloonc --all
-.build/release/balloonc treble --trace                                   # 单个形状并逐帧打印极限形态生成的面积、压力、边λ
+swift build --scratch-path data/build-cache/swiftpm/main -c release && data/build-cache/swiftpm/main/release/balloonc --all
+data/build-cache/swiftpm/main/release/balloonc treble --trace              # 单个形状并逐帧打印极限形态生成的面积、压力、边λ
 # Metal渲染：离屏预览（七个形状×三状态的PNG）与GPU耗时基准
-swift build -c release && .build/release/BalloonSpace --render-preview data/assets/render-preview
-.build/release/BalloonSpace --render-bench 20,60,200 data/perf
+swift build --scratch-path data/build-cache/swiftpm/main -c release && data/build-cache/swiftpm/main/release/BalloonSpace --render-preview data/assets/render-preview
+data/build-cache/swiftpm/main/release/BalloonSpace --render-bench 20,60,200 data/perf
 # App（P3接入版：软体世界 + Metal渲染 + 资产 + 追踪线程）；构建、打包、启动
 ./scripts/run_app.sh
 # Q31实测：只跑窗口追踪线程60 s并把CPU占用写到data/perf/tracking-<mode>-<日期>.csv（event需先在系统设置授权辅助功能）
@@ -1191,6 +1201,9 @@ build/BalloonSpace.app/Contents/MacOS/BalloonSpace --measure-tracking event 60
 # 全量测试提效（方案B15）：两层跑法，日常约20分钟量级；分类依据与试跑数字见data/investigations/test-parallelization/
 scripts/dev/test_fast.sh              # 日常：3个慢探针套件（CoveredScreenTests等）算跳过
 scripts/dev/test_fast.sh --slow       # 出包前：慢探针套件也跑，数目与串行全量基线对齐
+# 存储入口检查与只读预检回归（不构建、不启动App）
+python3 scripts/dev/storage_check.py
+python3 -m unittest discover -s scripts/dev -p 'test_storage*.py'
 ```
 
 243. **选中态辉光性能收口（2026-09-19）。** `BalloonRenderer.prepareSelectionMask`原先对带片顶点做多次`map`和包围框遍历，改为一次直接读取分量，保留同球通道max、孔环、圆角带片、4xMSAA和无选择路径。Apple M5 MacBook Air、16GB、macOS26.5.1、release同构建、12只球、1800×1800、4x下，CPU中位14.103→3.411ms，GPU中位2.386→0.602ms；改后5组GPU中位0.592到0.604ms。七形状同构建改前后图逐字节相同，合并后`OutlineCornerJoinTests`14项与`SelectionOutlineTests`5项通过。不能称20只球实测，也不能称比父版0.897ms快；GPU降频机理和600帧环境差异仅作推测。新增5个GPU probe只有显式`BALLOON_B17_GPU_PROBE=1`才运行，默认跳过。调查和合并回归日志见`data/investigations/selection-glow-seams/claude-performance/`。

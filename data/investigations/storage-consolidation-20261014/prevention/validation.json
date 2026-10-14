@@ -1,0 +1,53 @@
+{
+  "observed_at": "2026-10-14T06:52:14.828387+00:00",
+  "unittest_exit": 0,
+  "unittest_summary": ".........................................................\n----------------------------------------------------------------------\nRan 57 tests in 1.807s\n\nOK",
+  "shell_syntax_exit": 0,
+  "python_ast": "passed",
+  "prior_work_sha256": {
+    "storage_preflight.py": "38ce3d51fe59d353f8f1cbf4e81bb614d1331caf589ced50f5a57143274da687",
+    "test_storage_preflight.py": "9d9f67b387951f2803bea20c7fecc9815fffbd6e573168253d60d3ba239990f7"
+  },
+  "swift_build": "not run",
+  "app_launch": "not run",
+  "live_git_stage": "not changed",
+  "targeted_git_type_change_fixture": {
+    "result": "passed",
+    "command": "PYTHONPATH=scripts/dev python3 -m unittest test_storage_check.StorageCheckTests.test_staged_type_change_cannot_bypass_size_limit",
+    "hooks_disabled": "core.hooksPath=/dev/null",
+    "observed_at": "2026-10-14T06:54:36.267471+00:00"
+  },
+  "final_read_only_check": {
+    "observed_at": "2026-10-14T07:06:09Z",
+    "result": "passed",
+    "issues": 0,
+    "current_links_checked": 117,
+    "broken_links": 0,
+    "archive_topics": 10,
+    "unindexed_archives": 0,
+    "manifests_checked": [
+      "data/archives/build-diagnostics-20261014/source-manifest.json",
+      "data/archives/workflow-scripts-202609/source-manifest.json"
+    ],
+    "duplicate_manifests": 0,
+    "root_build_paths": 0,
+    "orphan_root_outputs": 0,
+    "available_bytes": 24068841472,
+    "cache_usage": {
+      "allocated_bytes": 1038794752,
+      "complete": true,
+      "entries": 15064,
+      "logical_bytes": 1013136684
+    },
+    "staged_files": 0
+  },
+  "final_pre_build_check": {
+    "observed_at": "2026-10-14T07:06:11Z",
+    "result": "passed",
+    "command": "python3 scripts/dev/storage_check.py --pre-build --scratch-path data/build-cache/swiftpm/main",
+    "root_build_paths": 0,
+    "orphan_root_outputs": 0,
+    "issues": 0,
+    "available_bytes": 24064090112
+  }
+}

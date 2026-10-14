@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "new_verified_cold_archives": [
+    {
+      "label": "workflow-scripts-202609",
+      "archive": "data/archives/workflow-scripts-202609/workflow-scripts-202609.tar.xz",
+      "sha256": "d691d12a6ab7cf107b49699d8e675882bdec353ff2dd1cd50916c05fe2a8405b",
+      "archive_bytes": 30072,
+      "logical_bytes": 118445,
+      "member_count": 10,
+      "verified_integrity": true,
+      "verified_member_hashes": true,
+      "actual_full_restore": true,
+      "recovery_entry": "data/archives/workflow-scripts-202609/README.md",
+      "source_manifest": "data/archives/workflow-scripts-202609/source-manifest.json",
+      "sources": [
+        {
+          "old": ".claude/worktrees/_wf-scripts",
+          "member_root": "_wf-scripts"
+        }
+      ]
+    },
+    {
+      "label": "build-diagnostics-20261014",
+      "archive": "data/archives/build-diagnostics-20261014/build-diagnostics-20261014.tar.xz",
+      "sha256": "5b5e6cd444b8ab9728359d41ac83170bdb750b8b01a4ee737f0b1601fb7286c5",
+      "archive_bytes": 2218916,
+      "logical_bytes": 43282796,
+      "member_count": 53,
+      "verified_integrity": true,
+      "verified_member_hashes": true,
+      "actual_full_restore": true,
+      "recovery_entry": "data/archives/build-diagnostics-20261014/README.md",
+      "source_manifest": "data/archives/build-diagnostics-20261014/source-manifest.json",
+      "sources": [
+        {
+          "old": ".build-menu-icon-probe",
+          "member_root": ".build-menu-icon-probe"
+        },
+        {
+          "old": ".build-pattern-ui-fixture-v7",
+          "member_root": ".build-pattern-ui-fixture-v7"
+        },
+        {
+          "old": ".build-pattern-ui-fixture-v8",
+          "member_root": ".build-pattern-ui-fixture-v8"
+        },
+        {
+          "old": ".build-svg-draft-product-native-ui-v1",
+          "member_root": ".build-svg-draft-product-native-ui-v1"
+        },
+        {
+          "old": ".build-svg-import-preview-localization",
+          "member_root": ".build-svg-import-preview-localization"
+        },
+        {
+          "old": ".build-svg-parser-sharing-2026-10-01",
+          "member_root": ".build-svg-parser-sharing-2026-10-01"
+        },
+        {
+          "old": ".build-svg-preview-gesture-diagnostic",
+          "member_root": ".build-svg-preview-gesture-diagnostic"
+        },
+        {
+          "old": ".build-svg-preview-native-ui",
+          "member_root": ".build-svg-preview-native-ui"
+        },
+        {
+          "old": ".build-svg-product-draft-localization",
+          "member_root": ".build-svg-product-draft-localization"
+        },
+        {
+          "old": ".build-system-blur-prototype",
+          "member_root": ".build-system-blur-prototype"
+        }
+      ]
+    }
+  ],
+  "existing_migrated_archives": [
+    {
+      "old": "~/Documents/Dev/BalloonSpace-data/archives/cold-storage-2026-10-05-01",
+      "new": "data/archives/cold-storage-2026-10-05-01",
+      "entry": "data/archives/cold-storage-2026-10-05-01/RESTORE-HERE.md",
+      "integrity_recheck": "xz -t PASS; previous restoration receipts retained, no new expanded copy"
+    },
+    {
+      "old": "~/Documents/Dev/BalloonSpace-data/archives/cold-storage-2026-10-05-02",
+      "new": "data/archives/cold-storage-2026-10-05-02",
+      "entry": "data/archives/cold-storage-2026-10-05-02/RESTORE-HERE.md",
+      "integrity_recheck": "xz -t PASS; previous restoration receipts retained, no new expanded copy"
+    },
+    {
+      "old": "~/Documents/Dev/BalloonSpace-data/archives/cold-storage-2026-10-05-03",
+      "new": "data/archives/cold-storage-2026-10-05-03",
+      "entry": "data/archives/cold-storage-2026-10-05-03/RESTORE-HERE.md",
+      "integrity_recheck": "xz -t PASS; previous restoration receipts retained, no new expanded copy"
+    }
+  ],
+  "external_preservation_exclusions": [
+    "data/archives/temporary-recovery-2026-10-05/README.md",
+    "data/archives/git-ai-fixed19-preservation-2026-10-05/README.md"
+  ],
+  "disposable_data_has_no_rollback_guarantee": true
+}

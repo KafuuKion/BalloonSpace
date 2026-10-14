@@ -22,7 +22,7 @@ if not args.label or any(char not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOP
     parser.error("label must contain letters, numbers, hyphens or underscores")
 root = Path(__file__).resolve().parents[2]
 directory = root / "data/investigations/startup-2026-09-30"
-bundle = root / ".build/arm64-apple-macosx/release/BalloonSpacePackageTests.xctest"
+bundle = root / "data/build-cache/swiftpm/main/arm64-apple-macosx/release/BalloonSpacePackageTests.xctest"
 binary = bundle / "Contents/MacOS/BalloonSpacePackageTests"
 xctest = subprocess.check_output(["xcrun", "--find", "xctest"], text=True).strip()
 records = []

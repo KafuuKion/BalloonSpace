@@ -46,18 +46,17 @@ MACOS="$CONTENTS/MacOS"
 RESOURCES="$CONTENTS/Resources"
 
 cd "$ROOT"
-# dev 变体用独立的构建目录（决策175）：`swift test` 与 `swift build` 抢同一个 `.build` 锁，
+# dev 变体用独立的构建目录（决策175）：`swift test` 与 `swift build` 抢同一个scratch锁，
 # 边跑测试边打 dev 包会把测试进程打断（实测被 SIGTERM 杀在 50/217）。
-SCRATCH_ARGS=()
+SCRATCH_PATH="$ROOT/data/build-cache/swiftpm/main"
 if [[ "$VARIANT" == "dev" ]]; then
-  SCRATCH_ARGS=(--scratch-path "$ROOT/.build-dev")
+  SCRATCH_PATH="$ROOT/data/build-cache/swiftpm/dev"
 fi
-# `${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"}` 而不是 `"${SCRATCH_ARGS[@]}"`：系统自带的 /bin/bash 是 3.2，
-# 在 `set -u` 下展开空数组会报 unbound variable（bash 4.4 起才修），需求方直接跑 `scripts/build_app.sh release`
-# 走的就是 /bin/bash（2026-09-18 收尾时实测踩到）。
+python3 "$ROOT/scripts/dev/storage_check.py" --project-root "$ROOT" --pre-build --scratch-path "$SCRATCH_PATH"
 echo "Build jobs: $BUILD_JOBS (BALLOON_BUILD_JOBS)"
-swift build --jobs "$BUILD_JOBS" --disable-sandbox -c "$CONFIGURATION" ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"}
-BIN_DIR="$(swift build --jobs "$BUILD_JOBS" --disable-sandbox -c "$CONFIGURATION" ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"} --show-bin-path)"
+echo "SwiftPM cache: $SCRATCH_PATH"
+swift build --jobs "$BUILD_JOBS" --disable-sandbox -c "$CONFIGURATION" --scratch-path "$SCRATCH_PATH"
+BIN_DIR="$(swift build --jobs "$BUILD_JOBS" --disable-sandbox -c "$CONFIGURATION" --scratch-path "$SCRATCH_PATH" --show-bin-path)"
 EXECUTABLE="$BIN_DIR/BalloonSpace"
 
 if [[ ! -x "$EXECUTABLE" ]]; then
@@ -85,7 +84,7 @@ fi
 
 mkdir -p "$MACOS" "$RESOURCES"
 cp "$EXECUTABLE" "$MACOS/BalloonSpace"
-# balloonctl一起放进包里：它是独立的可执行目标，不放进来的话用户得记住`.build/release/`那个路径
+# balloonctl一起放进包里：用户直接使用bundle内的CLI，不依赖开发缓存路径。
 if [[ -x "$BIN_DIR/balloonctl" ]]; then
   cp "$BIN_DIR/balloonctl" "$MACOS/balloonctl"
 fi

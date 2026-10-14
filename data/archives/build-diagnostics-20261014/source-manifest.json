@@ -1,0 +1,647 @@
+{
+  "schema": 1,
+  "items": [
+    {
+      "source": ".build-menu-icon-probe",
+      "member_root": ".build-menu-icon-probe",
+      "manifest": [
+        {
+          "path": ".",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790826010030138210,
+          "dev": 16777233,
+          "inode": 28810399,
+          "type": "dir"
+        },
+        {
+          "path": "launchservices-resolution",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790822831514496160,
+          "dev": 16777233,
+          "inode": 28894585,
+          "type": "file",
+          "bytes": 90520,
+          "sha256": "dc1f418f0b098cabb16aac0c35511acdef533223e8a2abaed754d469ba0d9d1e"
+        },
+        {
+          "path": "restore-original-registration",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790826010030242419,
+          "dev": 16777233,
+          "inode": 28919426,
+          "type": "file",
+          "bytes": 69280,
+          "sha256": "2cc2470fd2086b8863f88018441515913bb60739dba5069aaf0efb13dbe1c8ba"
+        },
+        {
+          "path": "window-info",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790820023580213071,
+          "dev": 16777233,
+          "inode": 28810413,
+          "type": "file",
+          "bytes": 98872,
+          "sha256": "4ec7862a6c9a1c68a4f59f6712eabe8fd7535b0b5ce933c5da3e4aa507812f92"
+        }
+      ]
+    },
+    {
+      "source": ".build-pattern-ui-fixture-v7",
+      "member_root": ".build-pattern-ui-fixture-v7",
+      "manifest": [
+        {
+          "path": ".",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1791162933993643067,
+          "dev": 16777233,
+          "inode": 29047222,
+          "type": "dir"
+        },
+        {
+          "path": "PatternComponentFixture",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790843129242591760,
+          "dev": 16777233,
+          "inode": 29047780,
+          "type": "file",
+          "bytes": 5593208,
+          "sha256": "2970333fbbc8a27ae98468a27de9106b5595e1f43c9620597e3b447d22c42f90"
+        },
+        {
+          "path": "PatternComponentFixture.app",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790843129284521176,
+          "dev": 16777233,
+          "inode": 29047782,
+          "type": "dir"
+        },
+        {
+          "path": "PatternComponentFixture.app/Contents",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790843129404821610,
+          "dev": 16777233,
+          "inode": 29047783,
+          "type": "dir"
+        },
+        {
+          "path": "PatternComponentFixture.app/Contents/Info.plist",
+          "mode": 420,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790843129404926527,
+          "dev": 16777233,
+          "inode": 29047786,
+          "type": "file",
+          "bytes": 634,
+          "sha256": "f93ff5082a8348beb6b67fb9cd59ad2dcbf2c6446733a3ae3218e1bf90c9b47a"
+        },
+        {
+          "path": "PatternComponentFixture.app/Contents/MacOS",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790843129403104270,
+          "dev": 16777233,
+          "inode": 29047784,
+          "type": "dir"
+        },
+        {
+          "path": "PatternComponentFixture.app/Contents/MacOS/PatternComponentFixture",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790843129242591760,
+          "dev": 16777233,
+          "inode": 29047785,
+          "type": "file",
+          "bytes": 5593208,
+          "sha256": "2970333fbbc8a27ae98468a27de9106b5595e1f43c9620597e3b447d22c42f90"
+        },
+        {
+          "path": "objects.txt",
+          "mode": 420,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790843112457067524,
+          "dev": 16777233,
+          "inode": 29047228,
+          "type": "file",
+          "bytes": 4784,
+          "sha256": "f792aca06ec83925de0ca91c5b44a82da0dab12111435de95f0cbbb443668d96"
+        }
+      ]
+    },
+    {
+      "source": ".build-pattern-ui-fixture-v8",
+      "member_root": ".build-pattern-ui-fixture-v8",
+      "manifest": [
+        {
+          "path": ".",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1791162934083439654,
+          "dev": 16777233,
+          "inode": 29051278,
+          "type": "dir"
+        },
+        {
+          "path": "PatternComponentFixture",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790844399957777874,
+          "dev": 16777233,
+          "inode": 29052104,
+          "type": "file",
+          "bytes": 5590920,
+          "sha256": "c17a38a6a44bad4e1bcad43504e42d8a005e96cf8a3840e080b900f4d96671ee"
+        },
+        {
+          "path": "PatternComponentFixture.app",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790844400015509770,
+          "dev": 16777233,
+          "inode": 29052106,
+          "type": "dir"
+        },
+        {
+          "path": "PatternComponentFixture.app/Contents",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790844400017244320,
+          "dev": 16777233,
+          "inode": 29052107,
+          "type": "dir"
+        },
+        {
+          "path": "PatternComponentFixture.app/Contents/Info.plist",
+          "mode": 420,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790844400017355029,
+          "dev": 16777233,
+          "inode": 29052110,
+          "type": "file",
+          "bytes": 634,
+          "sha256": "56137d204502be45f404b8be3041af0db0b0caac4c8714aa5abe6f971c2081db"
+        },
+        {
+          "path": "PatternComponentFixture.app/Contents/MacOS",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790844400015856188,
+          "dev": 16777233,
+          "inode": 29052108,
+          "type": "dir"
+        },
+        {
+          "path": "PatternComponentFixture.app/Contents/MacOS/PatternComponentFixture",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790844399957777874,
+          "dev": 16777233,
+          "inode": 29052109,
+          "type": "file",
+          "bytes": 5590920,
+          "sha256": "c17a38a6a44bad4e1bcad43504e42d8a005e96cf8a3840e080b900f4d96671ee"
+        },
+        {
+          "path": "objects.txt",
+          "mode": 420,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790844378580114006,
+          "dev": 16777233,
+          "inode": 29051284,
+          "type": "file",
+          "bytes": 4784,
+          "sha256": "f792aca06ec83925de0ca91c5b44a82da0dab12111435de95f0cbbb443668d96"
+        }
+      ]
+    },
+    {
+      "source": ".build-svg-draft-product-native-ui-v1",
+      "member_root": ".build-svg-draft-product-native-ui-v1",
+      "manifest": [
+        {
+          "path": ".",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1791162934173157606,
+          "dev": 16777233,
+          "inode": 29079943,
+          "type": "dir"
+        },
+        {
+          "path": "objects.txt",
+          "mode": 420,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790851904578399196,
+          "dev": 16777233,
+          "inode": 29079945,
+          "type": "file",
+          "bytes": 4784,
+          "sha256": "f792aca06ec83925de0ca91c5b44a82da0dab12111435de95f0cbbb443668d96"
+        }
+      ]
+    },
+    {
+      "source": ".build-svg-import-preview-localization",
+      "member_root": ".build-svg-import-preview-localization",
+      "manifest": [
+        {
+          "path": ".",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1791162934254908505,
+          "dev": 16777233,
+          "inode": 28999735,
+          "type": "dir"
+        },
+        {
+          "path": "lookup",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790835508123320119,
+          "dev": 16777233,
+          "inode": 28999862,
+          "type": "file",
+          "bytes": 225336,
+          "sha256": "5ce4090dc490ea48d977effb40cdc05df6b33958b2e263fdb133dae8e5e2cb88"
+        }
+      ]
+    },
+    {
+      "source": ".build-svg-parser-sharing-2026-10-01",
+      "member_root": ".build-svg-parser-sharing-2026-10-01",
+      "manifest": [
+        {
+          "path": ".",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1791162934338589130,
+          "dev": 16777233,
+          "inode": 28995584,
+          "type": "dir"
+        },
+        {
+          "path": "read-original",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790833775439639013,
+          "dev": 16777233,
+          "inode": 28990685,
+          "type": "file",
+          "bytes": 3450960,
+          "sha256": "937a97d81a50e6d9faf9a6b4f87c1fa3840041804dcb163ab6ade0a0e835b74a"
+        }
+      ]
+    },
+    {
+      "source": ".build-svg-preview-gesture-diagnostic",
+      "member_root": ".build-svg-preview-gesture-diagnostic",
+      "manifest": [
+        {
+          "path": ".",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790839411194572876,
+          "dev": 16777233,
+          "inode": 29021729,
+          "type": "dir"
+        },
+        {
+          "path": "baseline",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1791162934421708247,
+          "dev": 16777233,
+          "inode": 29021730,
+          "type": "dir"
+        },
+        {
+          "path": "baseline/GestureProbe",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790839378339862807,
+          "dev": 16777233,
+          "inode": 29020158,
+          "type": "file",
+          "bytes": 4025648,
+          "sha256": "03ba837c4ad2294c517db5217fc61e7813825b0b50a6cb728ba47df3bfd127f3"
+        },
+        {
+          "path": "baseline/GestureProbe.app",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790839378401924413,
+          "dev": 16777233,
+          "inode": 29020161,
+          "type": "dir"
+        },
+        {
+          "path": "baseline/GestureProbe.app/Contents",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790839378403650958,
+          "dev": 16777233,
+          "inode": 29020162,
+          "type": "dir"
+        },
+        {
+          "path": "baseline/GestureProbe.app/Contents/Info.plist",
+          "mode": 420,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790839378403797625,
+          "dev": 16777233,
+          "inode": 29020165,
+          "type": "file",
+          "bytes": 603,
+          "sha256": "b2c4ed4bd45a9b5b33f02cde0d14033e0b459d4542d2ec37b7533c7be80c110a"
+        },
+        {
+          "path": "baseline/GestureProbe.app/Contents/MacOS",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790839378402356789,
+          "dev": 16777233,
+          "inode": 29020163,
+          "type": "dir"
+        },
+        {
+          "path": "baseline/GestureProbe.app/Contents/MacOS/GestureProbe",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790839378339862807,
+          "dev": 16777233,
+          "inode": 29020164,
+          "type": "file",
+          "bytes": 4025648,
+          "sha256": "03ba837c4ad2294c517db5217fc61e7813825b0b50a6cb728ba47df3bfd127f3"
+        }
+      ]
+    },
+    {
+      "source": ".build-svg-preview-native-ui",
+      "member_root": ".build-svg-preview-native-ui",
+      "manifest": [
+        {
+          "path": ".",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1791162934508512887,
+          "dev": 16777233,
+          "inode": 29005829,
+          "type": "dir"
+        },
+        {
+          "path": "SVGPreviewUITest",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790838184490180735,
+          "dev": 16777233,
+          "inode": 29013893,
+          "type": "file",
+          "bytes": 3984912,
+          "sha256": "4879c41e0125713fa220ebeffba0de4be300554be22f538eb98cfa8741bdda85"
+        },
+        {
+          "path": "SVGPreviewUITest.app",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790837727818825853,
+          "dev": 16777233,
+          "inode": 29011133,
+          "type": "dir"
+        },
+        {
+          "path": "SVGPreviewUITest.app/Contents",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790837727820661318,
+          "dev": 16777233,
+          "inode": 29011134,
+          "type": "dir"
+        },
+        {
+          "path": "SVGPreviewUITest.app/Contents/Info.plist",
+          "mode": 420,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790838184547321196,
+          "dev": 16777233,
+          "inode": 29011137,
+          "type": "file",
+          "bytes": 678,
+          "sha256": "81c9fff18a1ea5cf1b4d43e6ec5914f47e7d2b1a5a242d023ddb68538edb93ff"
+        },
+        {
+          "path": "SVGPreviewUITest.app/Contents/MacOS",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790837727819282146,
+          "dev": 16777233,
+          "inode": 29011135,
+          "type": "dir"
+        },
+        {
+          "path": "SVGPreviewUITest.app/Contents/MacOS/SVGPreviewUITest",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790838184490180735,
+          "dev": 16777233,
+          "inode": 29011136,
+          "type": "file",
+          "bytes": 3984912,
+          "sha256": "4879c41e0125713fa220ebeffba0de4be300554be22f538eb98cfa8741bdda85"
+        },
+        {
+          "path": "production-objects.txt",
+          "mode": 420,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790838178371239785,
+          "dev": 16777233,
+          "inode": 29005830,
+          "type": "file",
+          "bytes": 4784,
+          "sha256": "f792aca06ec83925de0ca91c5b44a82da0dab12111435de95f0cbbb443668d96"
+        }
+      ]
+    },
+    {
+      "source": ".build-svg-product-draft-localization",
+      "member_root": ".build-svg-product-draft-localization",
+      "manifest": [
+        {
+          "path": ".",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1791162934598771271,
+          "dev": 16777233,
+          "inode": 29078604,
+          "type": "dir"
+        },
+        {
+          "path": "lookup",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790849893362131485,
+          "dev": 16777233,
+          "inode": 29078735,
+          "type": "file",
+          "bytes": 258360,
+          "sha256": "f23d15938b645971666a40de463eccde4b991952d7fb9a7cbb4b4648353bb2fc"
+        }
+      ]
+    },
+    {
+      "source": ".build-system-blur-prototype",
+      "member_root": ".build-system-blur-prototype",
+      "manifest": [
+        {
+          "path": ".",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1791162934680736029,
+          "dev": 16777233,
+          "inode": 29014636,
+          "type": "dir"
+        },
+        {
+          "path": "LiveBackgroundBlurPrototype",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790838323034984831,
+          "dev": 16777233,
+          "inode": 29014971,
+          "type": "file",
+          "bytes": 189768,
+          "sha256": "bdf36ad717f2d43167a498d99c308bdc265147ef76ccc2dc747e23a910443ebf"
+        },
+        {
+          "path": "LiveBackgroundBlurPrototype.app",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790840297729698311,
+          "dev": 16777233,
+          "inode": 29026135,
+          "type": "dir"
+        },
+        {
+          "path": "LiveBackgroundBlurPrototype.app/Contents",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790840297860802752,
+          "dev": 16777233,
+          "inode": 29026136,
+          "type": "dir"
+        },
+        {
+          "path": "LiveBackgroundBlurPrototype.app/Contents/Info.plist",
+          "mode": 420,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790841749819973091,
+          "dev": 16777233,
+          "inode": 29026139,
+          "type": "file",
+          "bytes": 703,
+          "sha256": "99428e83a1193ae7b965953e0b93a39259f8150193e72dcaf0d960b6208c3a88"
+        },
+        {
+          "path": "LiveBackgroundBlurPrototype.app/Contents/MacOS",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790841751486270908,
+          "dev": 16777233,
+          "inode": 29026137,
+          "type": "dir"
+        },
+        {
+          "path": "LiveBackgroundBlurPrototype.app/Contents/MacOS/LiveBackgroundBlurPrototype",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790841751486349325,
+          "dev": 16777233,
+          "inode": 29039320,
+          "type": "file",
+          "bytes": 243944,
+          "sha256": "d398170389051c5c898c45948b64d44316776956cad00ae4ed194e14c79d0a73"
+        },
+        {
+          "path": "radius-control-v4",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790842467809237014,
+          "dev": 16777233,
+          "inode": 29041946,
+          "type": "dir"
+        },
+        {
+          "path": "radius-control-v4/LiveBackgroundBlurPrototype",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790842467809300264,
+          "dev": 16777233,
+          "inode": 29041951,
+          "type": "file",
+          "bytes": 243992,
+          "sha256": "67ec69387c064527edd40c5f57be84096f0416ad2129a0f6a395047674171deb"
+        }
+      ]
+    }
+  ]
+}

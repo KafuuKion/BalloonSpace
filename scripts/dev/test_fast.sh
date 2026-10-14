@@ -18,7 +18,7 @@
 #   scripts/dev/test_fast.sh --slow           # 出包前：慢探针套件也跑，数目对齐串行全量基线
 #   scripts/dev/test_fast.sh --workers 6      # 覆盖并行 worker 数（默认 核数-2）
 #   scripts/dev/test_fast.sh --build-workers 2 # 单独限制高内存构建，不限制测试并发
-#   scripts/dev/test_fast.sh --scratch-path .build-x
+#   scripts/dev/test_fast.sh --scratch-path data/build-cache/swiftpm/tasks/<task-slug>
 #   scripts/dev/test_fast.sh --filter Foo     # 两层按各自范围运行该过滤条件
 #   scripts/dev/test_fast.sh --skip Bar       # 两层均排除该过滤条件
 #
@@ -30,7 +30,7 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 
-SCRATCH_PATH=".build"
+SCRATCH_PATH="$ROOT/data/build-cache/swiftpm/main"
 WORKERS=""
 BUILD_WORKERS=2
 SLOW=0
@@ -69,6 +69,9 @@ if ! [[ "$BUILD_WORKERS" =~ ^[1-9][0-9]*$ ]] || ! [[ "$WORKERS" =~ ^[1-9][0-9]*$
   echo "workers与build-workers必须是正整数" >&2
   exit 1
 fi
+
+# Named temporary caches need an active task-variants.json entry before compilation.
+python3 "$ROOT/scripts/dev/storage_check.py" --project-root "$ROOT" --pre-build --scratch-path "$SCRATCH_PATH" || exit $?
 
 # 第二层套件清单：全部是 BalloonCoreTests / BalloonMeshKitTests / BalloonSpaceTests
 # 里的类名，用作 --skip / --filter 的正则（SwiftPM 按子串匹配，类名本身不含正则特殊字符）。

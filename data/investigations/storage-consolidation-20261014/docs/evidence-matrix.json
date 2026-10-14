@@ -1,0 +1,1095 @@
+{
+  "schema": "balloonspace-requirements-evidence-matrix/1",
+  "as_of_utc": "2026-10-14T06:59:27.335343+00:00",
+  "cloud_snapshot": {
+    "revision": 67,
+    "as_of_utc": "2026-10-14T05:55:51.817545+00:00"
+  },
+  "scope": "Reviewed-source reconciliation, not exhaustive conversation/archive review or new physical validation. Original v1 remains complete and unmodified.",
+  "requirements": [
+    {
+      "id": "R01",
+      "theme": "产品与维度",
+      "effective_requirement": "桌面气球有柔软、弹性、可辨识形状、自然交互及窗口/屏幕挤压响应；继续2D，轻量化优先，当前不开展3D引擎调查。",
+      "status_and_boundary": "v1§1、§4.2；[原CLAUDE保全副本](../../data/investigations/storage-consolidation-20261014/root/CLAUDE.md.before)；决策235。历史物理数字不自动成为新模型硬门，正向要求仍有效。",
+      "sources": [
+        {
+          "path": "docs/requirements/BalloonBoard-requirements-v1.md",
+          "selector": "§1; §4.2"
+        },
+        {
+          "path": "data/investigations/storage-consolidation-20261014/root/CLAUDE.md.before",
+          "selector": "2D/no3D and positive requirements",
+          "original_path_at_review": "CLAUDE.md"
+        },
+        {
+          "path": "docs/development-guide.md",
+          "selector": "§3.2/3.3 decision235"
+        }
+      ],
+      "normative_basis": "confirmed user/project requirements with proposals/unknowns explicitly separated in boundary"
+    },
+    {
+      "id": "R02",
+      "theme": "平台与工程",
+      "effective_requirement": "现有SwiftPM/Swift6产品目标为macOS14+；原文首版macOS26和Q33 M1/macOS26/3显示器是历史目标口径。Core须无GUI可测，公开命令/快照边界、SI单位和确定性仍保留；Windows属于后续可移植目标。",
+      "status_and_boundary": "v1§2、§4.3.1；Q33；开发指引§3.1；实际当前native目标。最低产品支持策略与测试覆盖仍需最终明确，不能把编译target当全平台支持验收。",
+      "sources": [
+        {
+          "path": "docs/requirements/BalloonBoard-requirements-v1.md",
+          "selector": "§2; §4.3.1"
+        },
+        {
+          "path": "docs/requirements-open-questions.md",
+          "selector": "Q33"
+        },
+        {
+          "path": "docs/development-guide.md",
+          "selector": "§3.1"
+        },
+        {
+          "path": "data/exports/quota-window-20261013/c1-composed-native/RESULTS.md",
+          "selector": "toolchain/target"
+        }
+      ],
+      "normative_basis": "confirmed user/project requirements with proposals/unknowns explicitly separated in boundary"
+    },
+    {
+      "id": "R03",
+      "theme": "输入生命周期",
+      "effective_requirement": "普通左键抓取/拖移，常规空白输入按点击穿透合同；右拖矩形多选，决策84包含空白起点框选而非恢复v1全部空白右拖穿透。后续决策84至86、104把充/放气放在Option/Shift+Option按住重复，覆盖v1普通左点击充气；决策182移除右键菜单开启时的grab，覆盖v1右点击固定。",
+      "status_and_boundary": "v1§4.1.1；开发指引决策84至86、104、182。实际当前profile的行为仍须按精确输入验收。",
+      "sources": [
+        {
+          "path": "docs/requirements/BalloonBoard-requirements-v1.md",
+          "selector": "§4.1.1/2"
+        },
+        {
+          "path": "docs/development-guide.md",
+          "selector": "decisions84/85/86/104/182"
+        },
+        {
+          "path": "docs/handoff/resume-session-2026-09-30.md",
+          "selector": "Command mapping"
+        }
+      ],
+      "normative_basis": "confirmed user/project requirements with proposals/unknowns explicitly separated in boundary"
+    },
+    {
+      "id": "R04",
+      "theme": "⌘拉扯",
+      "effective_requirement": "两种模式均先整体抓取固定并保留局部形变；原模式保留首次点击局部施力点，默认模式局部力随鼠标；对齐屏幕边缘衰减并保持普通拖拽。整体平移/转动固定范围要核对原设计，不冻结所有顶点。",
+      "status_and_boundary": "Q84；[完整长期输入原文](input-interaction-long-term-2026-10-14.md)§一；决策152。长期非阻塞，尚未完成行为修复。",
+      "sources": [
+        {
+          "path": "docs/requirements/input-interaction-long-term-2026-10-14.md",
+          "selector": "§一 original/normalized/acceptance"
+        },
+        {
+          "path": "docs/requirements-open-questions.md",
+          "selector": "Q84"
+        },
+        {
+          "path": "docs/development-guide.md",
+          "selector": "decision152"
+        }
+      ],
+      "normative_basis": "confirmed user/project requirements with proposals/unknowns explicitly separated in boundary"
+    },
+    {
+      "id": "R05",
+      "theme": "触摸板力度",
+      "effective_requirement": "可关闭，或选按压/加力；按压是默认模式，首次启用是否默认开启未明确。只有超过点击基准才添加效果，回落后解除额外力，原鼠标生命周期保留。系统基准读取/变化观察与可校准替代方案须调查。",
+      "status_and_boundary": "Q85；完整长期输入§二。SDK限定调查完成，真实硬件/实现未验。",
+      "sources": [
+        {
+          "path": "docs/requirements/input-interaction-long-term-2026-10-14.md",
+          "selector": "§二 normalized"
+        },
+        {
+          "path": "docs/requirements-open-questions.md",
+          "selector": "Q85"
+        },
+        {
+          "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json",
+          "selector": "current_state.pressure_sdk"
+        }
+      ],
+      "normative_basis": "confirmed user/project requirements with proposals/unknowns explicitly separated in boundary"
+    },
+    {
+      "id": "R06",
+      "theme": "触摸板两模式",
+      "effective_requirement": "按压表达朝屏幕的凹陷、符合光照的高光、整体变扁和与displacement对应的均匀扩张；Shift反向且平滑，⌘动作保留。加力增强普通抓力，⌘时同时增强抓力及局部拉扯力。",
+      "status_and_boundary": "完整长期输入§按压/加力/验收矩阵。快速Shift切换是对原文「告诉按下/释放」的工作解释，未冒称逐字确认；不要求把引擎改为3D。",
+      "sources": [
+        {
+          "path": "docs/requirements/input-interaction-long-term-2026-10-14.md",
+          "selector": "Press/Amplify/acceptance matrix"
+        },
+        {
+          "path": "docs/requirements-open-questions.md",
+          "selector": "Q85"
+        }
+      ],
+      "normative_basis": "confirmed user/project requirements with proposals/unknowns explicitly separated in boundary"
+    },
+    {
+      "id": "R07",
+      "theme": "压力范围",
+      "effective_requirement": "安全默认上限首先指用户施加于触摸板的实际物理力；输入范围、应用倍率和应用输出上限分开，实际数值待标定。不得把无标定pressure直接称Newton，也不能宣称应用能阻止用户继续用力。",
+      "status_and_boundary": "Sentinel_b32ae1abaf008191a4cd80d1858df9d2覆盖上一压力上限歧义；完整长期输入补充。无物理安全默认值定案。",
+      "sources": [
+        {
+          "path": "docs/requirements/input-interaction-long-term-2026-10-14.md",
+          "selector": "latest physical-force correction"
+        },
+        {
+          "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json",
+          "selector": "current_state.nonblocking_command_requirement[1].pressureLimits"
+        }
+      ],
+      "normative_basis": "confirmed user/project requirements with proposals/unknowns explicitly separated in boundary"
+    },
+    {
+      "id": "R08",
+      "theme": "气体与混合",
+      "effective_requirement": "气体质量、膜压缩、环境浮力/阻力、充/放气、漏气、过充、自动充气、气嘴方向与喷流交互仍有效。单球混合气体必须保留；`setNextGas`用于既有球后续充气及新球默认，`setGas`等体积替换语义与legacy核对。",
+      "status_and_boundary": "v1§4.1.3、§4.1.4.3、§4.2.1/4/8；Q2、Q20、Q80。gas-only/cold修复与C1组合有限定native证据，不表示所有气体场景均验收。",
+      "sources": [
+        {
+          "path": "docs/requirements/BalloonBoard-requirements-v1.md",
+          "selector": "§4.1.3; §4.1.4.3; §4.2.1/4/8"
+        },
+        {
+          "path": "docs/requirements-open-questions.md",
+          "selector": "Q2/Q20/Q80"
+        },
+        {
+          "path": "data/exports/quota-window-20261013/c1-composed-native/RESULTS.md",
+          "selector": "gas cases"
+        }
+      ],
+      "normative_basis": "confirmed user/project requirements with proposals/unknowns explicitly separated in boundary"
+    },
+    {
+      "id": "R09",
+      "theme": "局部充盈",
+      "effective_requirement": "每球一个共享腔/气量/压强，保留随注入点和历史变化的局部充盈；窄处阻力与浴缸材料响应决定可见顺序，不恢复旧多气室网络作为2.x要求。",
+      "status_and_boundary": "Q63取代Q58早期多气室条目；Q82后续裁决。默认统一产品路径、保存位置偏好和真实局部物理能力分开。",
+      "sources": [
+        {
+          "path": "docs/requirements-open-questions.md",
+          "selector": "Q63/Q82"
+        },
+        {
+          "path": "docs/handoff/compatibility-metadata-2026-09-30.md",
+          "selector": "decisions5/6"
+        }
+      ],
+      "normative_basis": "confirmed user/project requirements with proposals/unknowns explicitly separated in boundary"
+    },
+    {
+      "id": "R10",
+      "theme": "Notes顺序",
+      "effective_requirement": "气嘴侧按`LH→LS→BL→BR→RH→RS`细序方向；右侧光标允许`RH/RS→BR→BL→LH→LS`末段左头先于左杆；允许材料导致非严格对称。旧LF4b第二句/LF5镜像细序不能单独否决已接受方向。",
+      "status_and_boundary": "Q77第23条、Q82三次补充。历史四速隔离分配证据不外推到Treble、真实World或任意速率；完整循环、能量账、受载及产品画面另验。",
+      "sources": [
+        {
+          "path": "docs/requirements-open-questions.md",
+          "selector": "Q77.23; Q82 supplements"
+        },
+        {
+          "path": "docs/handoff/expanded-backlog-decisions-2026-10-01.md",
+          "selector": "local-fill remaining acceptance"
+        }
+      ],
+      "normative_basis": "confirmed user/project requirements with proposals/unknowns explicitly separated in boundary"
+    },
+    {
+      "id": "R11",
+      "theme": "材料/恢复",
+      "effective_requirement": "乳胶非线性伸长、局部外力形变、停止外力后的恢复、内容物重量与弹跳保留；不会加入破裂/断裂。材料尾部探索可容许适度手感变化，基本交互不能大幅改变；成熟后对仍开阻塞做同夹具A/B。",
+      "status_and_boundary": "v1§4.2.2.1至4；Q86；r67 `material_tail_user_direction`。未批准特定live law、去掉几何拒绝或改MAX参考。",
+      "sources": [
+        {
+          "path": "docs/requirements/BalloonBoard-requirements-v1.md",
+          "selector": "§4.2.2.1/2/3/4"
+        },
+        {
+          "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json",
+          "selector": "current_state.material_tail_user_direction"
+        },
+        {
+          "path": "docs/requirements-open-questions.md",
+          "selector": "Q86"
+        }
+      ],
+      "normative_basis": "confirmed user/project requirements with proposals/unknowns explicitly separated in boundary"
+    },
+    {
+      "id": "R12",
+      "theme": "极端柔软度",
+      "effective_requirement": "全局0冻结形态、气量仅变质量/压力；100为零张力、形状随气量到极限体积，并非任意非零气量直接满。大幅气量/环境改变平滑，单次充气平滑可设置。",
+      "status_and_boundary": "Q3/Q4覆盖v1§4.1.4.3矛盾；Q20/Q21。旧参数和参考数值按模型适用性判断。",
+      "sources": [
+        {
+          "path": "docs/requirements-open-questions.md",
+          "selector": "Q3/Q4/Q20/Q21"
+        },
+        {
+          "path": "docs/handoff/v2-world-phase3-design-2026-09-23.md",
+          "selector": "§F response tension versus shape modulus"
+        },
+        {
+          "path": "docs/development-guide.md",
+          "selector": "decision291"
+        }
+      ],
+      "normative_basis": "confirmed user/project requirements with proposals/unknowns explicitly separated in boundary"
+    },
+    {
+      "id": "R13",
+      "theme": "资产和孔洞",
+      "effective_requirement": "标准SVG及放气/标准/MAX共享拓扑，孔不闭合，三态保持形状辨识。颈部是结口前全段，随真实压力鼓起伸长变宽，结口保持小；统一球皮拉伸能力，不能为颈部另造已否决压力律。",
+      "status_and_boundary": "v1§3.3、§4.2.2.5至8；Q17、Q67至75。Q78仅接受指定肩部图；单一asset批准不覆盖新几何/材料/动态。",
+      "sources": [
+        {
+          "path": "docs/requirements/BalloonBoard-requirements-v1.md",
+          "selector": "§3.3; §4.2.2.5/6/7/8"
+        },
+        {
+          "path": "docs/requirements-open-questions.md",
+          "selector": "Q17/Q67–75/Q78"
+        },
+        {
+          "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json",
+          "selector": "current_state.release_scope_correction"
+        }
+      ],
+      "normative_basis": "confirmed user/project requirements with proposals/unknowns explicitly separated in boundary"
+    },
+    {
+      "id": "R14",
+      "theme": "颈柔软度/尺寸",
+      "effective_requirement": "每形状出生默认值复制到球、球可单独覆盖并随存档保存，「默认」回到出生继承值；只改鼓起时序不改标准/MAX参考。七形状默认尺寸无需改；单球尺寸0.25至4倍叠乘全局/形状倍率，调整保留质心、相对标准气量比及逐顶点速度，同比缩放并重建网格/气量基准。纯视觉缩放难以可靠实现时可略过。",
+      "status_and_boundary": "Q70/Q71/Q73补充。值模型/存档已实现的历史证据不同于局部物理映射完成；17cm历史量法含flare，不能套到其它端点指标。",
+      "sources": [
+        {
+          "path": "docs/requirements-open-questions.md",
+          "selector": "Q70/Q71/Q73 supplements"
+        },
+        {
+          "path": "docs/handoff/compatibility-metadata-2026-09-30.md",
+          "selector": "neck defaults/override metadata"
+        },
+        {
+          "path": "docs/handoff/svg-neck-cut-geometry-2026-10-01.md",
+          "selector": "historical17cm measurement"
+        }
+      ],
+      "normative_basis": "confirmed user/project requirements with proposals/unknowns explicitly separated in boundary"
+    },
+    {
+      "id": "R15",
+      "theme": "窗口与退避",
+      "effective_requirement": "窗口/屏幕真实外力、层级过滤、遮盖退避、合法接触恢复、连续窗口路径和原子提交；退避恢复不把球突然弹开。",
+      "status_and_boundary": "v1§1/4.1.4.3；Q12/Q32/Q64/Q77/Q78/Q83。moving-window/severe-contact仍有活动修复；N4/F4历史实验关闭不等于验收。",
+      "sources": [
+        {
+          "path": "docs/requirements/BalloonBoard-requirements-v1.md",
+          "selector": "§1; §4.1.4.3"
+        },
+        {
+          "path": "docs/requirements-open-questions.md",
+          "selector": "Q12/Q32/Q64/Q77/Q78/Q83"
+        },
+        {
+          "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json",
+          "selector": "current_state.release/notes/treble/donut"
+        }
+      ],
+      "normative_basis": "confirmed user/project requirements with proposals/unknowns explicitly separated in boundary"
+    },
+    {
+      "id": "R16",
+      "theme": "连接",
+      "effective_requirement": "贴住不锁转动；拖移允许旋转、抓取允许自转为两个独立可选设置，默认建议开但待目检。1球创建时连最上层合格窗口、2球互连、3+普通连接禁用提示；「永远在一起」可多球共享气嘴，解除仅作用所选。窗口锚固定创建时的边及比例，随移动/缩放，不随前台切换自动改连；气球保留惯性落后而非直接平移。中段拖弯带动两端、松手回弹，同层窗口推弯/圆角滑动按绕行长度产生张力，异层只遮挡；不永久缠绕/自动打结。窗口关闭/最小化解除，切Space保留不施力。",
+      "status_and_boundary": "v1§4.1.3；Q10/Q11/Q23/Q28/Q62；release-priorities D1及nonperformance-priority。菜单/锚已有历史验收，完整绳中段R6是默认关闭组合候选，仍有moving/rigid拒绝和terminal预算限制，不冒称完整力学激活。",
+      "sources": [
+        {
+          "path": "docs/requirements/BalloonBoard-requirements-v1.md",
+          "selector": "§4.1.3"
+        },
+        {
+          "path": "docs/requirements-open-questions.md",
+          "selector": "Q10/Q11/Q23/Q28/Q62"
+        },
+        {
+          "path": "docs/handoff/release-priorities-2026-09-19.md",
+          "selector": "追加待办 D1"
+        },
+        {
+          "path": "docs/handoff/task-queue-2026-10-01.md",
+          "selector": "D1/rope boundaries"
+        },
+        {
+          "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json",
+          "selector": "current_state.rope"
+        },
+        {
+          "path": "docs/handoff/nonperformance-priority-2026-10-01.md",
+          "selector": "D1 fixed edge/proportional anchor/topmost eligible window"
+        }
+      ],
+      "normative_basis": "confirmed user/project requirements with proposals/unknowns explicitly separated in boundary"
+    },
+    {
+      "id": "R17",
+      "theme": "共享气嘴",
+      "effective_requirement": "帽区排除按边路径加弦线定义；结口三角不能进入其它成员球身或颈部。",
+      "status_and_boundary": "Q81；拓扑/材料准入不得由连接关系身份豁免。",
+      "sources": [
+        {
+          "path": "docs/requirements-open-questions.md",
+          "selector": "Q81"
+        }
+      ],
+      "normative_basis": "confirmed user/project requirements with proposals/unknowns explicitly separated in boundary"
+    },
+    {
+      "id": "R18",
+      "theme": "显示器/系统",
+      "effective_requirement": "默认只在主屏渲染，用户可启用其它显示器后使用五模式、显示比例和选定显示器；不同层级不互碰、超容量允许互压；Space/原生全屏/Mission Control/锁屏/屏保行为需实测，Stage Manager不作当前专项适配。",
+      "status_and_boundary": "v1§4.1.4.1/3；Q7/Q19/Q22/Q32至34；后续决策99主屏默认覆盖早期所有显示器默认。数量、上限、频率的原文数值是设置合同，不等于当前实际性能。",
+      "sources": [
+        {
+          "path": "docs/requirements/BalloonBoard-requirements-v1.md",
+          "selector": "§4.1.4.1/3"
+        },
+        {
+          "path": "docs/requirements-open-questions.md",
+          "selector": "Q7/Q19/Q22/Q32/Q33/Q34"
+        },
+        {
+          "path": "docs/development-guide.md",
+          "selector": "decision99"
+        }
+      ],
+      "normative_basis": "confirmed user/project requirements with proposals/unknowns explicitly separated in boundary"
+    },
+    {
+      "id": "R19",
+      "theme": "设置/恢复/CLI",
+      "effective_requirement": "中英日/随系统、Dock/菜单栏/login、数值范围及全角/非法输入回退、颜色/材质/alpha、形状启用池、气体/环境/时间/摩擦、快捷键冲突与选择对象、世界存档及CLI保留。",
+      "status_and_boundary": "v1§4.1.3至4、§4.3.1；技术架构/公开接口。当前source/profile新namespace拒绝旧envelope，迁移方案未实施，不能承诺旧存档已迁移。",
+      "sources": [
+        {
+          "path": "docs/requirements/BalloonBoard-requirements-v1.md",
+          "selector": "§4.1.3; §4.1.4.1–5; §4.3.1"
+        },
+        {
+          "path": "data/exports/quota-window-20261013/c1-composed-native/RESULTS.md",
+          "selector": "new namespace/migration proposal"
+        },
+        {
+          "path": "data/exports/quota-window-20261013/c1-composed-native/integration/INTEGRATION-VERIFICATION.json",
+          "selector": "activation=false"
+        }
+      ],
+      "normative_basis": "confirmed user/project requirements with proposals/unknowns explicitly separated in boundary"
+    },
+    {
+      "id": "R20",
+      "theme": "渲染",
+      "effective_requirement": "拉伸越高越透、未充气中心遮盖较高、边缘较不透明，用户alpha主要调中心；水晶/珠光/金属/哑光着色、气球间反射/透射及光源数量设置。",
+      "status_and_boundary": "v1§4.1.4.2、§4.2.3；D3。2026-10-01透明度回归及组件目检是限定证据，真实产品材料验收分开。",
+      "sources": [
+        {
+          "path": "docs/requirements/BalloonBoard-requirements-v1.md",
+          "selector": "§4.1.4.2; §4.2.3"
+        },
+        {
+          "path": "docs/handoff/expanded-backlog-decisions-2026-10-01.md",
+          "selector": "D3"
+        },
+        {
+          "path": "docs/handoff/stretch-opacity-pattern-ux-current-readiness-2026-10-01.md",
+          "selector": "visual acceptance"
+        }
+      ],
+      "normative_basis": "confirmed user/project requirements with proposals/unknowns explicitly separated in boundary"
+    },
+    {
+      "id": "R21",
+      "theme": "光照/HDR/模糊",
+      "effective_requirement": "可选窗口参与采色/光照；HDR/EDR开关与sparkle后续目标；背景模糊需可开关、可调量和保色，以公开API和成本研究决定实现。",
+      "status_and_boundary": "v1§3.4、§4.2.3.3、§4.3.2；Q35；expanded-backlog。EDR实屏目标、菜单栏问题仍按历史暂停边界；模糊原型未达用户目标，无采屏自行模糊路线授权。",
+      "sources": [
+        {
+          "path": "docs/requirements/BalloonBoard-requirements-v1.md",
+          "selector": "§3.4; §4.2.3.3; §4.3.2"
+        },
+        {
+          "path": "docs/requirements-open-questions.md",
+          "selector": "Q35"
+        },
+        {
+          "path": "docs/handoff/expanded-backlog-decisions-2026-10-01.md",
+          "selector": "EDR/background blur"
+        },
+        {
+          "path": "docs/handoff/task-queue-2026-10-01.md",
+          "selector": "paused EDR/menu; unmet blur"
+        }
+      ],
+      "normative_basis": "confirmed user/project requirements with proposals/unknowns explicitly separated in boundary"
+    },
+    {
+      "id": "R22",
+      "theme": "性能/节能",
+      "effective_requirement": "成本受控、以同场景Release实测；休眠默认开启且可调；过载减速为模拟慢动作，迭代削减默认关并说明代价。指定应用按bundle ID、启动快照和公开生命周期通知形成独立节能源，不高频轮询；最后目标退出默认解除，可选保持至手动；不得解除仍有效的其它来源。暂停/中止等状态保留。",
+      "status_and_boundary": "C5/Q19/Q33/Q65；release-priorities D2与power-saving-design。旧CPU比例、工具wall time、并行上限不等于FPS或worker实际占用。",
+      "sources": [
+        {
+          "path": "docs/requirements-open-questions.md",
+          "selector": "C5/Q19/Q33/Q65"
+        },
+        {
+          "path": "docs/handoff/release-priorities-2026-09-19.md",
+          "selector": "CPU long-term target/D2"
+        },
+        {
+          "path": "docs/handoff/v2.1-release-scope-2026-09-30.md",
+          "selector": "parallel configured upper bound"
+        }
+      ],
+      "normative_basis": "confirmed user/project requirements with proposals/unknowns explicitly separated in boundary"
+    },
+    {
+      "id": "R23",
+      "theme": "图案/曲线",
+      "effective_requirement": "图案规则、种子持久化、数值编辑/预览/保存/菜单体验；旧画布拖动已由决策218取代，不恢复已撤回候选。自定义球皮曲线工具编辑T(λ)并预览压力。",
+      "status_and_boundary": "Q5/Q49至54；v1§4.1.4.4；pattern-overlay及stretch-opacity-pattern-ux。曲线新库仅编辑/apply-disabled、实际SettingsSheet与原生面板未验，不能称dynamic材质完成。",
+      "sources": [
+        {
+          "path": "docs/requirements/BalloonBoard-requirements-v1.md",
+          "selector": "§4.1.4.4"
+        },
+        {
+          "path": "docs/requirements-open-questions.md",
+          "selector": "Q5/Q49–54"
+        },
+        {
+          "path": "docs/handoff/expanded-backlog-decisions-2026-10-01.md",
+          "selector": "pattern acceptance"
+        },
+        {
+          "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json",
+          "selector": "current_state.curves"
+        },
+        {
+          "path": "docs/handoff/stretch-opacity-pattern-ux-current-readiness-2026-10-01.md",
+          "selector": "decision218 numeric editor"
+        }
+      ],
+      "normative_basis": "confirmed user/project requirements with proposals/unknowns explicitly separated in boundary"
+    },
+    {
+      "id": "R24",
+      "theme": "SVG导入",
+      "effective_requirement": "后续有效/无效SVG完整流程，手选气嘴或颈区域、颈长、来源/候选修订/保存恢复、认证失败清楚提示与回退；未知轮廓须实际静态/物理认证。",
+      "status_and_boundary": "Q75/Q76；SVG handoff链。r67 R3固定路径native authoring是待组合限定候选，非daily、非live balloon、非任意portable作者工具。",
+      "sources": [
+        {
+          "path": "docs/requirements/BalloonBoard-requirements-v1.md",
+          "selector": "§4.2.2.6"
+        },
+        {
+          "path": "docs/requirements-open-questions.md",
+          "selector": "Q75/Q76"
+        },
+        {
+          "path": "docs/handoff/svg-independent-static-chain-2026-10-02.md",
+          "selector": "generatedUncertified"
+        },
+        {
+          "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json",
+          "selector": "current_state.svg"
+        }
+      ],
+      "normative_basis": "confirmed user/project requirements with proposals/unknowns explicitly separated in boundary"
+    },
+    {
+      "id": "R25",
+      "theme": "液体及共存",
+      "effective_requirement": "保留水内容物、混气/液体共存扩展；液体水按等体积替换，水环境有强浮力强阻力；具体后续版本/完整验收未定。",
+      "status_and_boundary": "Q8/Q9/Q77/Q80。当前气体发布延后液体，不恢复旧「全授权工作完且用户未回」自动开水条件来转移当前优先级。静态neck力矩研究不等于wet World准入或产品接入。",
+      "sources": [
+        {
+          "path": "docs/requirements/BalloonBoard-requirements-v1.md",
+          "selector": "§4.1.3; §4.2.1/4"
+        },
+        {
+          "path": "docs/requirements-open-questions.md",
+          "selector": "Q8/Q9/Q77.7/Q80"
+        },
+        {
+          "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json",
+          "selector": "current_state.liquid_static_neck"
+        },
+        {
+          "path": "docs/handoff/v2.1-release-scope-2026-09-30.md",
+          "selector": "deferred water"
+        }
+      ],
+      "normative_basis": "confirmed user/project requirements with proposals/unknowns explicitly separated in boundary"
+    }
+  ],
+  "current_state": [
+    {
+      "id": "S01",
+      "status": "integrated_source_and_scoped_native_pass",
+      "claim": "60999dd/ed2766;457 nongenerated pins+3generated;35gas/11cold/52XCTest/two1920 cycles",
+      "sources": [
+        {
+          "path": "data/exports/quota-window-20261013/c1-composed-native/integration/INTEGRATION-VERIFICATION.json",
+          "selector": "status/commit/sourcePinCount/commitPaths"
+        },
+        {
+          "path": "data/exports/quota-window-20261013/c1-composed-native/RESULTS.md",
+          "selector": "native results"
+        }
+      ],
+      "limits": "No activation/migration or seven-family release"
+    },
+    {
+      "id": "S02",
+      "status": "reported_cycle_pass_severe_regression_pending",
+      "claim": "Parent-forwarded2026-10-14: Notes runtime default-off refresh passed authentic1920-step gas cycle; user accepted visually negligible single neck-adjacent jump atframe1494,not an outstanding visual blocker.",
+      "sources": [
+        {
+          "path": "data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json",
+          "selector": "forwarded_text/current_reported_state/provenance_gaps"
+        }
+      ],
+      "limits": "Full severe interaction regression pending. Exactsource/profile/receipt/user-messageID absent; no independent rerun/visual verification/localintegration/activation/release claim. Approval is only the single frame1494jump.",
+      "historical_r67_snapshot": {
+        "id": "S02",
+        "status": "active_cloud_blocker",
+        "claim": "27ad76 held1440 passes;release1920 negative alternating motion max7.461mm",
+        "sources": [
+          {
+            "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json",
+            "selector": "current_state.notes; critical_inner_motion_supersession"
+          }
+        ],
+        "limits": "No even-substep masking;pending control at snapshot timestamp"
+      }
+    },
+    {
+      "id": "S03",
+      "status": "active_cloud_admission_gap",
+      "claim": "Treble405 capsules match492 accepted frames then reproduce493 refusal",
+      "sources": [
+        {
+          "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json",
+          "selector": "current_state.treble"
+        }
+      ],
+      "limits": "No live repair or full cycle acceptance;121–123 transient separately nonblocking"
+    },
+    {
+      "id": "S04",
+      "status": "active_cloud_representation_gate_only",
+      "claim": "Donut owner identity off/on first frame passes;offline1559 parity",
+      "sources": [
+        {
+          "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json",
+          "selector": "current_state.donut"
+        }
+      ],
+      "limits": "No complete dynamic/App/GPU material acceptance"
+    },
+    {
+      "id": "S05",
+      "status": "independent_candidates_not_composed",
+      "claim": "SVG R3,curve library-only,rope R6 default-off have bounded evidence",
+      "sources": [
+        {
+          "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json",
+          "selector": "current_state.svg/curves/rope/feature_composition_review"
+        }
+      ],
+      "limits": "Combined identity/provider/Localization required;curve Sheet unrun;rope dt/rigid/budget limits"
+    },
+    {
+      "id": "S06",
+      "status": "fixture_specific_visual_acceptance",
+      "claim": "Q66/Q74/Q78 original previews and C1 free1920 accepted scope; newer parent reports user visual acceptance of single negligible neck-adjacent frame1494jump.",
+      "sources": [
+        {
+          "path": "docs/requirements-open-questions.md",
+          "selector": "Q66/Q74/Q78"
+        },
+        {
+          "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json",
+          "selector": "current_state.release_scope_correction"
+        },
+        {
+          "path": "data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json",
+          "selector": "current_reported_state.frame_1494_single_neck_adjacent_jump;provenance_gaps"
+        }
+      ],
+      "limits": "Each visual approval stays fixture/event-specific. Frame1494alone is not current visual blocker; no full severe-interaction/hole/general-material acceptance. New approval exactuser-message/video/assetpin not supplied."
+    },
+    {
+      "id": "S07",
+      "status": "historical_release",
+      "claim": "1.2.2build16 was formally packaged;later2.1build22 is historical candidate",
+      "sources": [
+        {
+          "path": "data/archives/project-status-through-20261013.md",
+          "selector": "2026-09-20 release1.2.2;2026-10-02 build22 snapshots"
+        }
+      ],
+      "limits": "Does not bind current daily running instance/source profile"
+    },
+    {
+      "id": "S08",
+      "status": "exploratory_nonblocking",
+      "claim": "Material tail/neck opacity/liquid static neck bounded studies",
+      "sources": [
+        {
+          "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json",
+          "selector": "current_state.material_tail/neck_opacity_nonblocking/liquid_static_neck"
+        }
+      ],
+      "limits": "No live law/geometry waiver/wetWorld/runtime shader approval"
+    },
+    {
+      "id": "S09",
+      "status": "frozen_cloud_snapshot_received",
+      "claim": "r67 as_of2026-10-14T05:55:51.817545Z;554 archive records",
+      "sources": [
+        {
+          "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json",
+          "selector": "revision/as_of_utc/current_state/recovery_closure/publication"
+        },
+        {
+          "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-HANDOFF.md",
+          "selector": "r67 summary"
+        }
+      ],
+      "limits": "Not all archives reviewed/downloaded or live process/current release status;source publication pending field preserved"
+    }
+  ],
+  "original_product_section_mapping": [
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "1",
+      "canonical_requirement_ids": [
+        "R01",
+        "R15",
+        "R19"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "2",
+      "canonical_requirement_ids": [
+        "R02"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "3.1",
+      "canonical_requirement_ids": [
+        "R15",
+        "R18"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "3.2",
+      "canonical_requirement_ids": [
+        "R22"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "3.3",
+      "canonical_requirement_ids": [
+        "R13",
+        "R24"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "3.4",
+      "canonical_requirement_ids": [
+        "R20",
+        "R21"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "4.1.1",
+      "canonical_requirement_ids": [
+        "R03",
+        "R04",
+        "R05",
+        "R06",
+        "R07"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "4.1.2",
+      "canonical_requirement_ids": [
+        "R03",
+        "R19"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "4.1.3",
+      "canonical_requirement_ids": [
+        "R08",
+        "R15",
+        "R16",
+        "R19",
+        "R25"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "4.1.4.1",
+      "canonical_requirement_ids": [
+        "R18",
+        "R19",
+        "R22"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "4.1.4.2",
+      "canonical_requirement_ids": [
+        "R20"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "4.1.4.3",
+      "canonical_requirement_ids": [
+        "R08",
+        "R12",
+        "R13",
+        "R14",
+        "R15",
+        "R18",
+        "R19"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "4.1.4.4",
+      "canonical_requirement_ids": [
+        "R08",
+        "R12",
+        "R19",
+        "R23",
+        "R25"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "4.1.4.5",
+      "canonical_requirement_ids": [
+        "R19"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "4.2.1",
+      "canonical_requirement_ids": [
+        "R08",
+        "R09",
+        "R10",
+        "R25"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "4.2.2.1",
+      "canonical_requirement_ids": [
+        "R11",
+        "R12"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "4.2.2.2",
+      "canonical_requirement_ids": [
+        "R01",
+        "R04",
+        "R11",
+        "R15"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "4.2.2.3",
+      "canonical_requirement_ids": [
+        "R01",
+        "R11"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "4.2.2.4",
+      "canonical_requirement_ids": [
+        "R08",
+        "R11",
+        "R25"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "4.2.2.5",
+      "canonical_requirement_ids": [
+        "R13",
+        "R20"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "4.2.2.6",
+      "canonical_requirement_ids": [
+        "R13",
+        "R24"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "4.2.2.7",
+      "canonical_requirement_ids": [
+        "R13",
+        "R14"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "4.2.2.8",
+      "canonical_requirement_ids": [
+        "R08",
+        "R13"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "4.2.2.9",
+      "canonical_requirement_ids": [
+        "R03",
+        "R04",
+        "R11",
+        "R15"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "4.2.3.1",
+      "canonical_requirement_ids": [
+        "R20"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "4.2.3.2",
+      "canonical_requirement_ids": [
+        "R20"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "4.2.3.3",
+      "canonical_requirement_ids": [
+        "R20",
+        "R21"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "4.3.1",
+      "canonical_requirement_ids": [
+        "R02",
+        "R19"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "4.3.2",
+      "canonical_requirement_ids": [
+        "R21"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    },
+    {
+      "source": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "section": "5",
+      "canonical_requirement_ids": [
+        "R01"
+      ],
+      "coverage": "full original section retained verbatim; summary with later supersession references, not line-by-line implementation verification"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "K01",
+      "requirement": "2D/publicAPI/source-profile-resource-specific evidence",
+      "sources": [
+        {
+          "path": "docs/development-guide.md",
+          "selector": "§2.4/3.1/3.3/3.5"
+        },
+        {
+          "path": "data/investigations/storage-consolidation-20261014/root/CLAUDE.md.before",
+          "selector": "2D/no3D"
+        }
+      ]
+    },
+    {
+      "id": "K02",
+      "requirement": "Cloudprimary/nativeappropriate;historicalagent/modelpolicy scopenotuniversal",
+      "sources": [
+        {
+          "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-HANDOFF.md",
+          "selector": "current operating constraints;latestMacallocation/modelrefinement"
+        }
+      ]
+    },
+    {
+      "id": "K03",
+      "requirement": "Offscreen/noUI/disruption;exactowner envelope/actualresourcepressure",
+      "sources": [
+        {
+          "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-HANDOFF.md",
+          "selector": "offscreen/resource/concurrency instructions"
+        },
+        {
+          "path": "docs/development-guide.md",
+          "selector": "§2.8"
+        }
+      ]
+    },
+    {
+      "id": "K04",
+      "requirement": "10GiBlocalbeforewrites;diskvariationnotreclamationproof;unrelatedprojectsexcluded",
+      "sources": [
+        {
+          "path": "AGENTS.md",
+          "selector": "taskcompletion/free-space rules"
+        }
+      ],
+      "direct_user_source": {
+        "date": "2026-10-14",
+        "task": "Consolidate BalloonSpace workspace",
+        "quote": "还有其他项目和事项在本机并行，因此剩余空间波动是符合预期的",
+        "message_id": "not provided"
+      }
+    },
+    {
+      "id": "K05",
+      "requirement": "Canonicaldata/exports/caches/worktrees/evidence;noexternaldefaultdatasilo",
+      "sources": [
+        {
+          "path": "PROJECT_LAYOUT.md",
+          "selector": "canonicalrelativefolderlayout"
+        },
+        {
+          "path": "docs/development-guide.md",
+          "selector": "§2.9"
+        },
+        {
+          "path": "AGENTS.md",
+          "selector": "sharedlayout"
+        }
+      ]
+    },
+    {
+      "id": "K06",
+      "requirement": "Uniquecontent/archivebyteprovenance retained;deprecateddisposable notrollbackguarantee",
+      "sources": [
+        {
+          "path": "PROJECT_LAYOUT.md",
+          "selector": "deprecated/restorelimits"
+        },
+        {
+          "path": "AGENTS.md",
+          "selector": "recoverybefore retirement"
+        }
+      ]
+    },
+    {
+      "id": "K07",
+      "requirement": "ExplicitGitpaths/preserveddirty/privateauthorization/versionedpackages",
+      "sources": [
+        {
+          "path": "docs/development-guide.md",
+          "selector": "§2.3/2.5/2.6"
+        },
+        {
+          "path": "AGENTS.md",
+          "selector": "ownership/preserveothersdirty"
+        }
+      ]
+    },
+    {
+      "id": "K08",
+      "requirement": "Stable sourcedeltasbackup/freshreadback;noinheritedlostprototypePASS",
+      "sources": [
+        {
+          "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-HANDOFF.md",
+          "selector": "incidentcorrection2026-10-13T16:02"
+        }
+      ]
+    }
+  ],
+  "cloud_snapshot_role": "Frozen r67 recovery baseline; current Notes row also includes later parent-forwarded2026-10-14 progress with missing exact source/profile/receipt IDs.",
+  "latest_delta": {
+    "path": "data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json",
+    "source_kind": "parent-forwarded current task message",
+    "date": "2026-10-14",
+    "exact_source_profile_receipt_and_user_message_ids": "not supplied"
+  },
+  "product_source_integration_baseline_commit": "60999dd899895ab5674b3ca09ff5ef4f73304ab4",
+  "baseline_commit_role": "60999dd was Git HEAD at consolidation start and is the accepted product/source integration baseline. Later docs/storage commits may advance Git HEAD without changing Sources/Tests or creating new physical acceptance;ed2766 identity retains its bounded tested scope."
+}

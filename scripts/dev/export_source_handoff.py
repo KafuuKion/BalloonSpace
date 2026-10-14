@@ -37,16 +37,28 @@ SECRET_PATTERNS = (
     ("authenticated_url", re.compile(rb"https?://[^\s/@:]{1,80}:[^\s/@]{4,80}@")),
 )
 MAGIC_BUILD = (b"\xcf\xfa\xed\xfe", b"\xfe\xed\xfa\xcf", b"\xce\xfa\xed\xfe", b"\xfe\xed\xfa\xce", b"\xca\xfe\xba\xbe", b"\x7fELF", b"!<arch>\n")
+CONSOLIDATION_PREFIX = ("data", "investigations", "storage-consolidation-20261014")
+LOCAL_METADATA_SUFFIXES = {".json", ".csv", ".tsv", ".ndjson", ".log", ".txt"}
+MAX_LOCAL_METADATA_BYTES = 1024 * 1024
 
 
-def excluded(path):
+def excluded(path, size=None):
     p = PurePosixPath(path)
     if p.is_absolute() or ".." in p.parts:
         return "unsafe_path"
     if p.parts and p.parts[0] == "__deprecated":
         return "deprecated_history"
+    if p.parts[:2] in {("data", "archives"), ("data", "worktrees"), ("data", "build-cache"), ("data", "build-evidence"), ("data", "exports")}:
+        return "archived_or_local_payload"
+    if p.parts[:3] == ("data", "source-handoff-2026-10-01", "verification-source-bundle-02e4f20"):
+        return "local_recipient_repository"
+    if p.parts[:3] == CONSOLIDATION_PREFIX and p.name != "README.md":
+        if (len(p.parts) > 3 and p.parts[3] == "cloud") or p.suffix not in SAFE_CODE:
+            return "local_storage_report_payload"
+    if p.parts and p.parts[0] == "data" and p.suffix.lower() in LOCAL_METADATA_SUFFIXES and size is not None and size > MAX_LOCAL_METADATA_BYTES:
+        return "large_local_metadata"
     for part in p.parts:
-        if part in {".git", "build", "DerivedData", "module-cache", "core-module-cache", "world-module-cache", "__pycache__", "exports", "local-runtime", "local-builds"} or part.startswith(".build") or part.endswith((".app", ".dSYM")):
+        if part in {".git", "build", "build-cache", "DerivedData", "module-cache", "core-module-cache", "world-module-cache", "__pycache__", "exports", "local-runtime", "local-builds"} or part.startswith(".build") or part.endswith((".git", ".app", ".dSYM")):
             return "build_or_local_cache"
     name = p.name.lower()
     if name == ".env" or name.startswith(".env.") or name in {"id_rsa", "id_ed25519", "credentials", "credentials.json", "secrets.json", "secrets.toml", "auth.json"} or p.suffix.lower() in SECRET_SUFFIXES:
@@ -91,7 +103,7 @@ def export_snapshot(archive, commit, folder, manifest):
             for member in source:
                 if member.isdir():
                     continue
-                reason = excluded(member.name)
+                reason = excluded(member.name, member.size)
                 if not member.isfile():
                     reason = reason or "non_regular_file"
                 if reason:
@@ -130,7 +142,7 @@ def export_overlay(archive, manifest):
     paths.update({"CLAUDE.md", "PROJECT_STATUS.md", "PROJECT_MAP.md", "docs/development-guide.md", "scripts/dev/export_source_handoff.py"})
     records, omissions = [], []
     for name in sorted(paths):
-        reason = excluded(name)
+        reason = excluded(name, (ROOT / name).lstat().st_size)
         p = ROOT / name
         if p.is_symlink():
             reason = "non_regular_file"
@@ -150,13 +162,13 @@ def export_overlay(archive, manifest):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--output", type=Path, default=ROOT / "data/exports" / (ROOT_NAME + ".tar.xz"))
     args = parser.parse_args()
     output = args.output.resolve()
     if output.exists():
         raise SystemExit("Refusing to overwrite " + str(output))
     output.parent.mkdir(parents=True, exist_ok=True)
-    manifest = {"schema": "balloonspace-source-handoff-v1", "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "v1_commit": V1, "v2_commit": V2, "compression": "xz -9e --threads=4 --block-size=64MiB --memlimit-compress=3GiB", "credential_detection": "credential filenames, private-key/token signatures and authenticated URLs; matching files excluded without recording values", "raw_data_note": "Compiler products, caches, Git history, user-state bytes, data screenshots/videos and embedded archives are excluded. Included plain-text numerical records preserve their original bytes. All required core source files are exported from Git objects."}
+    manifest = {"schema": "balloonspace-source-handoff-v1", "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "v1_commit": V1, "v2_commit": V2, "compression": "xz -9e --threads=4 --block-size=64MiB --memlimit-compress=3GiB", "credential_detection": "credential filenames, private-key/token signatures and authenticated URLs; matching files excluded without recording values", "raw_data_note": "Compiler products, caches, cold build evidence, Git/bare-recipient repositories, local storage receipts, user-state bytes, data screenshots/videos and embedded archives are excluded. Data-only text metadata larger than 1 MiB is omitted; retained small numerical records preserve their original bytes. Source scripts, current documentation, Tests fixtures and Resources inputs retain their normal export rules. All required core source files are exported from Git objects."}
     readme = f"""# BalloonSpace源码接手包
 
 1.x：已发布1.2.2build16，commit `{V1}`，目录`v1-1.2.2-build16-d9075a6/`。正式构建记录为`data/tests/release-1.2.2-build-2026-09-20.md`。

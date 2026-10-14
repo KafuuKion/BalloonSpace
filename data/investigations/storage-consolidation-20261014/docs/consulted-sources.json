@@ -1,0 +1,264 @@
+{
+  "schema": "balloonspace-consulted-documents/1",
+  "scope_note": "Source selection/hash receipt does not claim full-content review when read_scope says selected/reference-only. Subagent historical read-only audit contributed listed source findings.",
+  "sources": [
+    {
+      "path": "data/investigations/storage-consolidation-20261014/root/CLAUDE.md.before",
+      "bytes": 2986,
+      "sha256": "20b31492d082a8be16f79bba126bbfff6b87ec35f2b2802f2960d3c34e54f715",
+      "read_scope": "Full original entrypoint preserved before root changed to neutral AGENTS adapter; includes historical2D/no3D requirement source",
+      "pre_reconciliation_sha256": "20b31492d082a8be16f79bba126bbfff6b87ec35f2b2802f2960d3c34e54f715",
+      "original_path_at_review": "CLAUDE.md",
+      "matches_pre_reconciliation_sha256": true
+    },
+    {
+      "path": "PROJECT_LAYOUT.md",
+      "bytes": 3678,
+      "sha256": "6636392f89252a45d71d4726bc312718b2784f185042b875a6901e71ac27b7c3",
+      "read_scope": "full layout/recovery instructions; full new canonical data layout read after root consolidation",
+      "pre_reconciliation_sha256": "b3a00aa05ed5131f078da9d20f3c63bf4a8618c81175987efe1e267da4303c83"
+    },
+    {
+      "path": "Package.swift",
+      "bytes": 4113,
+      "sha256": "9aa897f22de3ed762b542ae4fed5c98d406d3326d996faf25e0cb8d7560d0139",
+      "read_scope": "target declaration/current profile identifiers only"
+    },
+    {
+      "path": "Resources/NC7/accepted-index.json",
+      "bytes": 5174,
+      "sha256": "087316d54b9a5de0efe0df0d290abbfc64ab5dc40bd37c0730bf646dd4d0888f",
+      "read_scope": "asset list and geometry-only allowed-use labels;not recertified"
+    },
+    {
+      "path": "data/archives/project-map-through-20261013.md",
+      "bytes": 80753,
+      "sha256": "5b2c3673e0b1cae404a068b7b008cffa7ac98b0003acffa7ef1543528e625f1b",
+      "read_scope": "latest entries, entry/requirements/module map and source identity navigation, not every historical evidence paragraph"
+    },
+    {
+      "path": "data/archives/project-status-through-20261013.md",
+      "bytes": 473516,
+      "sha256": "770e1475b6f03663cade1362eeb8bc69752b151e889b389feb5d5d365c2c3ba5",
+      "read_scope": "latest source/native/gas/Notes entries; relevant historical input/release/material/priority decisions, not every chronological paragraph"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-HANDOFF.md",
+      "bytes": 18755,
+      "sha256": "7d5deecc103d2fcb0f3dc1be29881d777f0cf082660d56dc012d66e2b89019b7",
+      "read_scope": "full r67 handoff; current/historical operating instructions separated"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json",
+      "bytes": 3128848,
+      "sha256": "7318c566c5b9c695e013405a9b5ff6413f86f8aac901eacd8d0ad25ae34da5ff",
+      "read_scope": "top-level/current_state/explicit supersession/current_restore_guidance/publication;554archive catalog inventory not fully reviewed"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/cloud/COORDINATION.md",
+      "bytes": 3615,
+      "sha256": "c910afad60000e7f16ae9ace5ed42f508938a3883533e62ecd97918ab91380cc",
+      "read_scope": "full exact eight outcomes/coordination record"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/cloud/input-requirements/PROJECT-NONBLOCKING-BACKLOG.json",
+      "bytes": 5515,
+      "sha256": "420463cd49b09ae8142fb76c8fa65962d73cb7544b858ced9159653107825bdc",
+      "read_scope": "full two requirements/backlog source IDs"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/cloud/input-requirements/project-requirements/INPUT-INTERACTION-LONG-TERM-REQUIREMENTS.md",
+      "bytes": 11219,
+      "sha256": "129514755ef54fa54f6271ffd3821a119db1bc509c78bf2a27d8e083372a43e1",
+      "read_scope": "full exact two-input requirement supplement"
+    },
+    {
+      "path": "docs/development-guide.md",
+      "bytes": 543133,
+      "sha256": "c5d24b677e2176cfc432526099cd4f4057a3b1d976ec6dc54d390096cdbf6e90",
+      "read_scope": "§1–3; related decisions84/85/86/99/104/152/182/199/235/291 and source-guidance searches, not full1200line history;new §2.9 storage policy read after sibling finalized;finalized original-requirement path correction and legacy-proposal distinction",
+      "pre_reconciliation_sha256": "4f3e48ab7674e884fabdbb66317187c5fa09951a084b0eef4c1acd61520d2103"
+    },
+    {
+      "path": "docs/handoff/cloud-source-sync-20261013-native.md",
+      "bytes": 7165,
+      "sha256": "a8821f842f950cad2013408282f6a9ea7a8da22737bf9fa546b49e7637b4c2ff",
+      "read_scope": "native scope/profile/capability boundaries",
+      "pre_reconciliation_sha256": "a8821f842f950cad2013408282f6a9ea7a8da22737bf9fa546b49e7637b4c2ff"
+    },
+    {
+      "path": "docs/handoff/cloud-source-sync-20261013.md",
+      "bytes": 9869,
+      "sha256": "4f7cb55e193167e1766a2ae92b8381d2145cc79ec5585ff53ef66341c889d161",
+      "read_scope": "full source-sync current/historical source boundaries",
+      "pre_reconciliation_sha256": "4f7cb55e193167e1766a2ae92b8381d2145cc79ec5585ff53ef66341c889d161"
+    },
+    {
+      "path": "docs/handoff/compatibility-metadata-2026-09-30.md",
+      "bytes": 9466,
+      "sha256": "18716d7f2ae2ede99f2e43f910da15327a17ee33092ac6894b85bbcf38682401",
+      "read_scope": "Q71 metadata/uniform gas/source selector compatibility",
+      "pre_reconciliation_sha256": "18716d7f2ae2ede99f2e43f910da15327a17ee33092ac6894b85bbcf38682401"
+    },
+    {
+      "path": "docs/handoff/expanded-backlog-decisions-2026-10-01.md",
+      "bytes": 23162,
+      "sha256": "b7e79382d7e12769a4b5b9718fb066a9a9cf70c75792b34675584a0e89bc2b3c",
+      "read_scope": "current overlays and decisions/priorities/retired-items",
+      "pre_reconciliation_sha256": "b7e79382d7e12769a4b5b9718fb066a9a9cf70c75792b34675584a0e89bc2b3c"
+    },
+    {
+      "path": "docs/handoff/longterm-backlog-audit-2026-09-30.md",
+      "bytes": 10291,
+      "sha256": "dc7534da41b90dd7c31e2a0b790064d7b621366387252b71da9dc3dffaede8d6",
+      "read_scope": "historical backlog and completed/retired items",
+      "pre_reconciliation_sha256": "dc7534da41b90dd7c31e2a0b790064d7b621366387252b71da9dc3dffaede8d6"
+    },
+    {
+      "path": "docs/handoff/release-priorities-2026-09-19.md",
+      "bytes": 9066,
+      "sha256": "a70f406c81189ea93dc895a4d15c6141f364fe5d058739de387439589e4c35ae",
+      "read_scope": "priorities and D1/D2/D3 additions",
+      "pre_reconciliation_sha256": "a70f406c81189ea93dc895a4d15c6141f364fe5d058739de387439589e4c35ae"
+    },
+    {
+      "path": "docs/handoff/release-scope-audit-2026-09-30.md",
+      "bytes": 6884,
+      "sha256": "3ceaa8b1b32f2f2b5264fd352ddd8f2ab5dffa5096d5ffbb8efd3f4720ea1170",
+      "read_scope": "historical scope and water boundaries",
+      "pre_reconciliation_sha256": "3ceaa8b1b32f2f2b5264fd352ddd8f2ab5dffa5096d5ffbb8efd3f4720ea1170"
+    },
+    {
+      "path": "docs/handoff/resume-session-2026-09-30.md",
+      "bytes": 25500,
+      "sha256": "91a449e35cf2cf96e47e16a4eded6d0b19497f1fcc89f247457ed4a2e9e15de8",
+      "read_scope": "input lifecycle and Command transition mapping",
+      "pre_reconciliation_sha256": "91a449e35cf2cf96e47e16a4eded6d0b19497f1fcc89f247457ed4a2e9e15de8"
+    },
+    {
+      "path": "docs/handoff/stretch-opacity-pattern-ux-current-readiness-2026-10-01.md",
+      "bytes": 4142,
+      "sha256": "58d3a89b3932a7824fd238e1f4c99066e4e8fffb7a9d1c572aa6e98396b8efeb",
+      "read_scope": "numeric editor supersession and visual/material acceptance",
+      "pre_reconciliation_sha256": "58d3a89b3932a7824fd238e1f4c99066e4e8fffb7a9d1c572aa6e98396b8efeb"
+    },
+    {
+      "path": "docs/handoff/svg-independent-static-chain-2026-10-02.md",
+      "bytes": 4326,
+      "sha256": "210522fdca5785153739fee550d5286ef8d4daa469028d80f8690179fc238141",
+      "read_scope": "status/pipeline boundaries via central/expanded references; detailed experiment implementation not independently reviewed",
+      "pre_reconciliation_sha256": "210522fdca5785153739fee550d5286ef8d4daa469028d80f8690179fc238141"
+    },
+    {
+      "path": "docs/handoff/svg-neck-cut-geometry-2026-10-01.md",
+      "bytes": 6299,
+      "sha256": "d14fd0e9e4b31bbb95a271e9c99bfb43a901ef5db625d654cc299df7669e01d4",
+      "read_scope": "historical17cm measurement status via latest central entries; geometry algorithm not independently reviewed",
+      "pre_reconciliation_sha256": "d14fd0e9e4b31bbb95a271e9c99bfb43a901ef5db625d654cc299df7669e01d4"
+    },
+    {
+      "path": "docs/handoff/task-queue-2026-10-01.md",
+      "bytes": 19307,
+      "sha256": "9fb00106d5fa449037ea75ffcc1ffb0d8f36c8e80d3290c93dd9b63b9e01eba8",
+      "read_scope": "current-at-date queue/table/paused conditions",
+      "pre_reconciliation_sha256": "9fb00106d5fa449037ea75ffcc1ffb0d8f36c8e80d3290c93dd9b63b9e01eba8"
+    },
+    {
+      "path": "docs/handoff/v2-world-phase3-design-2026-09-23.md",
+      "bytes": 139688,
+      "sha256": "7e38d675e01a7b59bb5b72c9e36c978d62f64819bf85af139c9f9a932d2f012c",
+      "read_scope": "§F softness response-versus-modulus and related Q36/Q37 searches",
+      "pre_reconciliation_sha256": "7e38d675e01a7b59bb5b72c9e36c978d62f64819bf85af139c9f9a932d2f012c"
+    },
+    {
+      "path": "docs/handoff/v2.1-release-scope-2026-09-30.md",
+      "bytes": 12910,
+      "sha256": "cf661eb08759c937102e9cd8bb3bd9de7ccbd7df5e3e2b1aba9c8195e622ac37",
+      "read_scope": "scope/release semantics/verification boundary",
+      "pre_reconciliation_sha256": "cf661eb08759c937102e9cd8bb3bd9de7ccbd7df5e3e2b1aba9c8195e622ac37"
+    },
+    {
+      "path": "docs/requirements-open-questions.md",
+      "bytes": 80994,
+      "sha256": "2d5f042b7a5012531ce50d95d819a9b40c13a408c30c6ea93b24b05b3b8b0179",
+      "read_scope": "Q1–83 selected requirement/history entries by topic plus supplemental headers; full long-term supplements Q84–86 authored; not new confirmation of all historical pending questions",
+      "pre_reconciliation_sha256": "e02aa06b2dc4994078c96b0a96e7277378c070c06a1e37bdab45262b5b7b7768"
+    },
+    {
+      "path": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "bytes": 37336,
+      "sha256": "648788e2327c864b2520b8e159abc04db3c2edf9598dbb6837367308c23ecc38",
+      "read_scope": "full754line mechanically-converted product specification",
+      "pre_reconciliation_sha256": "648788e2327c864b2520b8e159abc04db3c2edf9598dbb6837367308c23ecc38"
+    },
+    {
+      "path": "docs/requirements/input-interaction-long-term-2026-10-14.md",
+      "bytes": 11219,
+      "sha256": "129514755ef54fa54f6271ffd3821a119db1bc509c78bf2a27d8e083372a43e1",
+      "read_scope": "byte-identical copy of imported full input requirement md"
+    },
+    {
+      "path": "data/exports/quota-window-20261013/c1-composed-native/RESULTS.md",
+      "bytes": 3170,
+      "sha256": "da372b797b6f02bccde2fb9ee668b94e34e2761f583237ef952bc2e8ca45e2d1",
+      "read_scope": "full results; report predates commit",
+      "original_path_at_review": "exports/quota-window-20261013/c1-composed-native/RESULTS.md",
+      "path_mapping_reason": "Root consolidated exports into data/exports; bytes/hash unchanged, exact original archive copies not rewritten."
+    },
+    {
+      "path": "data/exports/quota-window-20261013/c1-composed-native/integration/INTEGRATION-VERIFICATION.json",
+      "bytes": 4260,
+      "sha256": "e5ec517949d51defc0506e87a2049425b3b8ad5355a0dec58bf30e368239d29b",
+      "read_scope": "full exact commit/pin/activation receipt",
+      "original_path_at_review": "exports/quota-window-20261013/c1-composed-native/integration/INTEGRATION-VERIFICATION.json",
+      "path_mapping_reason": "Root consolidated exports into data/exports; bytes/hash unchanged, exact original archive copies not rewritten."
+    },
+    {
+      "path": "data/exports/quota-window-20261013/floor-cold-restore-native/NATIVE-REPORT.md",
+      "bytes": 4952,
+      "sha256": "5ea34d37099762cb3db1036eb77f741070726123f417310c04685f7305d50fc4",
+      "read_scope": "full floor/cold native and integration record",
+      "original_path_at_review": "exports/quota-window-20261013/floor-cold-restore-native/NATIVE-REPORT.md",
+      "path_mapping_reason": "Root consolidated exports into data/exports; bytes/hash unchanged, exact original archive copies not rewritten."
+    },
+    {
+      "path": "packaging/NC7Ordinary1xStable-source-pins.json",
+      "bytes": 120104,
+      "sha256": "fc3d5b224fb6922e146f5ad0f9e9aebe70259c95aac1dff12c3df0158e5ec41a",
+      "read_scope": "source identity/count/profile inventory;not revalidated physical runtime"
+    },
+    {
+      "path": "AGENTS.md",
+      "bytes": 2819,
+      "sha256": "d9b52c9925f0d65d17967fcbb0f75cfa4676ffc342df52595c36f8a1eacabb09",
+      "read_scope": "full new shared entrypoint"
+    },
+    {
+      "path": "CLAUDE.md",
+      "bytes": 485,
+      "sha256": "7e37b06b9e36c7dd5d37eaeb11dccb67e45aaf87a0659b254357cf65ce8a7832",
+      "read_scope": "full new neutral adapter"
+    },
+    {
+      "path": "docs/handoff/nonperformance-priority-2026-10-01.md",
+      "bytes": 2381,
+      "sha256": "ea940beaad3620a469f6296af0c7b5278cabb408a4499c010072052546aeb1ed",
+      "read_scope": "D1/D2 confirmed behavior and historical priority distinction"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/docs/notes-parent-delta-20261014.json",
+      "bytes": 1813,
+      "sha256": "4b231c674ee9a3e37dbf44f8266702c6d194ec1ce49bc19ced2fb4ada2c5c400",
+      "read_scope": "Complete recorded parent-forwarded2026-10-14 progress delta; no underlying exactsource/profile/receipt or directuser-message/visualartifact supplied."
+    }
+  ],
+  "direct_user_context": [
+    {
+      "date": "2026-10-14",
+      "task": "Consolidate BalloonSpace workspace",
+      "quote": "还有其他项目和事项在本机并行，因此剩余空间波动是符合预期的",
+      "message_id": "not supplied in current task context",
+      "scope": "Other local work runs concurrently;free-space changes cannot be attributed to this task;do notinspect/interrupt unrelated projects;retain10GiBbeforewrites."
+    }
+  ]
+}

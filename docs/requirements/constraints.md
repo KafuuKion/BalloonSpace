@@ -1,0 +1,35 @@
+# BalloonSpace现行工作约束
+
+核对日期：2026-10-14。本页是项目约束摘要；执行时仍需读取[AGENTS.md](../../AGENTS.md)、[CLAUDE适配入口](../../CLAUDE.md)、[开发指引§2/§3](../development-guide.md)、[目录与恢复入口](../../PROJECT_LAYOUT.md)及精确任务范围。最新直接用户指令优先；cloud已记录用户指令的来源ID保留在[r67 HANDOFF](../../data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-HANDOFF.md)。本页不把项目历史任务预算扩大为一般权限或永久限制。
+
+## 产品和证据边界
+
+- 继续2D；不启动3D引擎调查或原型。软、弹、形状辨识、颈部伸长变宽、自然交互等正向要求保留。2.x不以旧实现轨迹/精确物理数值为默认硬门，变更判据须记录算法语义和必要红绿/负控。
+- 禁止私有macOS API（开发指引§3.5）。平台能力未知时保留调查范围，不把「限定SDK没找到」写成所有系统永远不支持。
+- source、commit、实际嵌入profile、capability、资源、toolchain、测试夹具及消费者必须对应。syntax/leaf typecheck、detached几何证书、测试进度、归档上传或参数调度都不替代实际World/App/GPU/互动验收。
+- 同一源码和夹具的已认证证据可复用，改变材料、几何、profile或组合身份需重算相关身份并验证受影响行为。用户视觉批准只覆盖原图/视频和对应资产；不外推到其它场景或新版本。
+- gas、cold及C1源码限定验收不构成七family正式发布。当前不因文档整理启动App、安装、分发签名、激活、打开或迁移用户存储。`MIGRATION-OPTION.md`仍为提案。
+
+## 协作、测试和资源
+
+- cloud主任务继续；适当Mac独立工作按效率、上下文和稳定性选择。r67记录cloud默认5/最多6个worker（不含协调者），Mac数量独立；可用容量是上限而非必须占满。此为已记录历史会话的调度偏好，实际平台并发槽位与任务指令另遵守。
+- r67记录native困难任务用6.1 Sol、Ultra仅必要时；简单任务用6 Luna；此前native Astra例外窗口已结束。不要把native模型约定推广成cloud模型禁令，也不要把requested model当运行模型证明。
+- 新Mac测试离屏，不抢焦点、不改系统设置、不打断用户App或活动任务；真实手工压力标定另安排。长idle Sol小通知不唤醒长历史任务；需要新工作时按上下文依赖决定。
+- 先核实已有早晨/历史实施，避免重复。portable测试优先cloud，真实macOS/Metal/API验证留适合的Mac环境。保留失败与中断，不把UNKNOWN回调当执行恢复或进程结束。
+- 编译与测试运行分别限流，高RAM阶段错峰；本机10核独立测试适用时8路、必要9路；先构建后`--skip-build`复用，屏幕资源冲突串行、性能独占测量。旧特定任务的128MiB、单编译器、2GiB可回收内存底线不是全项目用户限制。
+- 根据实际持续内存压力、owned RSS、swap增量、剩余磁盘和输出预算安排。r67用户允许10GB Mac空间余量，但活动envelope若写10GiB不得静默转换降低；Mac余量不能直接套用cloud8GiB等特定预算。更高预算不放松几何/材料/接受门。
+- 用户在本任务2026-10-14补充：「还有其他项目和事项在本机并行，因此剩余空间波动是符合预期的」。这条当前任务消息没有提供Sentinel ID。空间升降不能归因于本轮整理或当作回收量，写入前仍检查10GiB余量；不读取、检查或打断无关项目/任务。
+- 预计≥1小时跑数按开发指引§2.7交用户本机一行bash，含任务标识、时间、输入/commit、预估和增量输出；30至60分钟先估算。不要子agent静默长轮询/sleep或为等待空转。r67的特定cloud执行安排不视为撤销这一一般约定。
+- 不主动查询额度；当前任务不启动保活/自动化。2026-10-02既有28分钟提醒已PAUSED，不自动恢复。旧「quota未重置」与已确认05:20重置分开保留，不能推断当前额度。
+
+## Git、打包、资料和恢复
+
+- 本轮统一SwiftPM入口、任务缓存登记、只读空间/链接/暂存检查和完成处置记录见[开发指引§2.9](../development-guide.md#29-存储与swiftpm入口2026-10-14)。日常scratch为`data/build-cache/swiftpm/main/`，dev为`data/build-cache/swiftpm/dev/`，任务变体用登记后的`tasks/<task-slug>/`。保留构建证据为`data/build-evidence/{agent-c2-b3,agent-n,menu-status-diagnostic}`，不凭旧「legacy」目录建议推断已建立或已清理缓存。检查提醒不授予删除权限，10GiB构建余量按实际入口执行。
+- 保留用户/其它agent dirty修改，提交显式路径，不reset/clean、不改远程可见性。2026-10-01private milestone push授权须先核对项目private remote；public push未授权。文档核对任务本身不执行push。
+- 大数据、编译缓存、视频、二进制产物不入Git；正常源码/测试/参数与小型索引进入项目。build只保留版本化交付App，出站交付和原回执使用`data/exports/`，版本只改`packaging/Info.plist`；同identifier的build号持续递增，旧包原位保留。源码验收不自动出包或发布。
+- 目录名、`.gitignore`、旧备份通过都不是删除依据。混合`.build`、嵌套候选源码、活动句柄、注册worktree、未知/缺失裁决证据不得整根清理；Git worktree使用生命周期管理。
+- 本轮本机项目资料统一在项目`data/`下，覆盖2026-10-05外部`BalloonSpace-data`只复制约定；cloud按自己的项目根采用相同相对职责，不把cloud绝对路径当Mac路径，也不把`/tmp`作为永久存储根。仍外置的历史保全控制集按既有恢复回执保留。目标冲突停止，不覆盖或猜替代名。
+- 唯一研究数据须在可恢复的归档/manifest/来源及新鲜回读核验后再谈移动；按本轮精确授权和owner分工收口inactive数据，hot/shared数据保留。不真删除，审核可清理项才移`__deprecated`，保留逐文件映射和独立恢复入口。`__deprecated`可能被用户删除，没有回退保证，不能依赖反向move或把有用资料只留在那里。
+- r67 incident correction记录：稳定source delta在owner结束前应上传并新鲜读回；CURRENT目录可随后批次更新。本地sealed handoff本身不保证cloud重置后可恢复；工具链/cache可按pin recipe重建，丢失原型不得继承历史PASS。
+- 文档结论需回溯来源与处理脚本，生成文件不手改。原始需求、被取代决策、失败、已知缺失和提案均保留，不靠重写消除冲突；本轮索引存在不表示每条历史内容都读过。
+

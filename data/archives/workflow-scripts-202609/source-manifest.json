@@ -1,0 +1,129 @@
+{
+  "schema": 1,
+  "items": [
+    {
+      "source": ".claude/worktrees/_wf-scripts",
+      "member_root": "_wf-scripts",
+      "manifest": [
+        {
+          "path": ".",
+          "mode": 493,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790260949570123670,
+          "dev": 16777233,
+          "inode": 23620390,
+          "type": "dir"
+        },
+        {
+          "path": "cholesky.js",
+          "mode": 384,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790173968041407461,
+          "dev": 16777233,
+          "inode": 23620392,
+          "type": "file",
+          "bytes": 17582,
+          "sha256": "46ef37c147d64155d5b3d8980afca57a10d8def7929549061a18cf50df99a53a"
+        },
+        {
+          "path": "design.js",
+          "mode": 384,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790173968044813301,
+          "dev": 16777233,
+          "inode": 23620393,
+          "type": "file",
+          "bytes": 10963,
+          "sha256": "04693a38c6d79a35c5a400658b642d006c34a8be5532e1ddafd832848045dcff"
+        },
+        {
+          "path": "localfill.js",
+          "mode": 384,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790260949570480177,
+          "dev": 16777233,
+          "inode": 24417354,
+          "type": "file",
+          "bytes": 12693,
+          "sha256": "ed632760c6c79107858a41df653321f4406273a50ca3aa2d8f38591dd38f6a59"
+        },
+        {
+          "path": "p3-0.js",
+          "mode": 384,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790183078753106392,
+          "dev": 16777233,
+          "inode": 23691535,
+          "type": "file",
+          "bytes": 12396,
+          "sha256": "966015252f122fd56fbc3dcb4225f889d96f3e9961dd28c3271d3d304125eee9"
+        },
+        {
+          "path": "p3ab.js",
+          "mode": 384,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790205014395741120,
+          "dev": 16777233,
+          "inode": 23785391,
+          "type": "file",
+          "bytes": 14206,
+          "sha256": "4e620968e52111d5dac27019edfe1d6ab5298b4d1f0512704daab22fb7e0bdc0"
+        },
+        {
+          "path": "p3m.js",
+          "mode": 384,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790176061635631418,
+          "dev": 16777233,
+          "inode": 23641023,
+          "type": "file",
+          "bytes": 12358,
+          "sha256": "0dc303983f834156a04846558cdd58bc496bffcb64ab19c8be1aebfd35ad0c4f"
+        },
+        {
+          "path": "perf-opt.js",
+          "mode": 384,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790193541054027591,
+          "dev": 16777233,
+          "inode": 23738977,
+          "type": "file",
+          "bytes": 10265,
+          "sha256": "f14bb9d7371fb4b8201e94f58fc0f7a26c8c40cff66f0efcf594aa861c0a8dbc"
+        },
+        {
+          "path": "perf.js",
+          "mode": 384,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790183575279274290,
+          "dev": 16777233,
+          "inode": 23698486,
+          "type": "file",
+          "bytes": 6811,
+          "sha256": "eb4a9679f5960ab98f3e70052bdc1d03ec4a6c53140e5accccbcd15b52be5e85"
+        },
+        {
+          "path": "phase2.js",
+          "mode": 384,
+          "uid": 504,
+          "gid": 20,
+          "mtime_ns": 1790173968037961453,
+          "dev": 16777233,
+          "inode": 23620391,
+          "type": "file",
+          "bytes": 21171,
+          "sha256": "92ae54919c65554705b5bf72348d7b871ac1bedd80384348687b8f6e6a02d94c"
+        }
+      ]
+    }
+  ]
+}

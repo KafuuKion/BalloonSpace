@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "before": {
+    "timestamp": 1791959276.575624,
+    "free_bytes": 13877288960
+  },
+  "after": {
+    "timestamp": 1791960975.830281,
+    "free_bytes": 27560304640
+  },
+  "attributable_freed_bytes": 0,
+  "same_volume_moves_freed_bytes": 0,
+  "observed_fluctuation_reason": "User confirms other local projects and tasks run in parallel; observed free-space change is not attributable to this consolidation.",
+  "retired_logical_bytes": 2778384972,
+  "new_verified_archive_bytes": 2248988,
+  "restoration_test_copy_bytes_in_disposable_batch": 43401241,
+  "minimum_observed_reserve_gib": 11.4,
+  "measurement_limit": "Minimum based on periodic measurements; no continuous global monitoring. Nominal reclaimable allocated bytes will be reported from batch du; actual deletion gain depends on filesystem sharing.",
+  "retired_allocated_bytes": 2834104320
+}

@@ -1,0 +1,31 @@
+{
+  "schema": "balloonspace-parent-forwarded-progress-delta/1",
+  "recorded_at_utc": "2026-10-14T06:58:38.961954+00:00",
+  "source_kind": "parent-forwarded 2026-10-14 task message",
+  "source_task": "/root",
+  "received_by": "/root/canonical_docs",
+  "forwarded_text": "Notes runtime default-off refresh passed the authentic 1920-step gas cycle; full severe interaction regression remains pending. User explicitly approved the visually negligible single neck-adjacent jump at frame 1494, so preserve that scope when reconciling status rather than marking it an outstanding visual blocker.",
+  "newer_than_frozen_baseline": {
+    "revision": 67,
+    "as_of_utc": "2026-10-14T05:55:51.817545+00:00"
+  },
+  "current_reported_state": {
+    "notes_runtime_default_off_refresh": "authentic 1920-step gas cycle reported passed",
+    "frame_1494_single_neck_adjacent_jump": "user visual approval reported; this scoped jump is not an outstanding visual blocker",
+    "full_severe_interaction_regression": "pending"
+  },
+  "provenance_gaps": {
+    "exact_source_identity": "not supplied",
+    "exact_profile": "not supplied beyond forwarded default-off description",
+    "execution_receipt": "not supplied",
+    "user_message_id": "not supplied",
+    "asset_fixture_or_video_pin": "not supplied"
+  },
+  "limits": [
+    "This document records the trusted parent progress update; it is not an independent execution or visual verification receipt.",
+    "Do not infer that all severe interaction or release gates passed.",
+    "Do not infer that this successor is locally integrated or activated.",
+    "Preserve r67 previous negative release as a historical fact at its exact source/fixture scope.",
+    "Approval covers the reported single neck-adjacent frame1494 jump, not a blanket jitter/geometry/material waiver."
+  ]
+}

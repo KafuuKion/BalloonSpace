@@ -1,0 +1,10 @@
+data/investigations/notes-creep-2026-10-01/next-baseline-v1/runs/notes-baseline-20261001/notes-N1-30s.ndjson
+data/build-cache/**
+data/build-evidence/**
+data/exports/**
+data/worktrees/**
+data/archives/**
+data/investigations/storage-consolidation-20261014/**
+__deprecated/**
+build/**
+.build*/**

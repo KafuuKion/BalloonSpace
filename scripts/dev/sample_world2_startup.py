@@ -7,7 +7,7 @@ import time
 
 root = Path(__file__).resolve().parents[2]
 directory = root / "data/investigations/startup-2026-09-30"
-bundle = root / ".build/arm64-apple-macosx/release/BalloonSpacePackageTests.xctest"
+bundle = root / "data/build-cache/swiftpm/main/arm64-apple-macosx/release/BalloonSpacePackageTests.xctest"
 xctest = subprocess.check_output(["xcrun", "--find", "xctest"], text=True).strip()
 env = os.environ.copy()
 env.update(VECLIB_MAXIMUM_THREADS="1", BALLOON_STARTUP_PROFILE="1", BALLOON_STARTUP_PROFILE_FRAMES="600", BALLOON_STARTUP_PROFILE_WORKERS="1", BALLOON_STARTUP_PROFILE_OUTPUT="profile-layout-energy-sample.csv")
