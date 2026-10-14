@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-10-14T08:50:05Z",
+  "scope": "Read-only independent validation of the two delivery-validation retirement receipts, current targets, original restricted Word source, and verify_delivery.py permission boundary. No Git index/ref/object writes and no large cache/export rehash.",
+  "ledger": {
+    "ordinary_move_count": 61,
+    "validated_new_receipts": [
+      {
+        "label": "retire-preliminary-delivery-r2",
+        "receipt": "root/retire-preliminary-delivery-r2.json",
+        "ledger_sha256": "5445648d7d77b4fc853dd98dd2e3eeb836b635578fde444454b2da337f10d5b0",
+        "receipt_pin_match": true,
+        "entries": 1,
+        "physical_entries_checked": 1,
+        "file_bytes_sha256_checked": 11542684,
+        "issues": 0,
+        "current_target": "__deprecated/storage-consolidation-20261014/delivery-validation/preliminary-r2.tar.xz",
+        "result": "PASS"
+      },
+      {
+        "label": "retire-preliminary-delivery-r2-restoration",
+        "receipt": "root/retire-preliminary-delivery-r2-restoration.json",
+        "ledger_sha256": "6ca2227f157647c37624b86c685776e881975b84353467d10937598c3c455fa3",
+        "receipt_pin_match": true,
+        "entries": 193,
+        "physical_entries_checked": 193,
+        "file_bytes_sha256_checked": 58246349,
+        "issues": 0,
+        "current_target": "__deprecated/storage-consolidation-20261014/delivery-validation/preliminary-r2-restoration",
+        "result": "PASS"
+      }
+    ],
+    "total_physical_file_bytes_checked": 69789033,
+    "all_current_destinations_resolve_inside_disposable_boundary": true,
+    "valuable_source_data_retained_outside_boundary": true
+  },
+  "original_word_source": {
+    "path": "docs/requirements/source/BalloonBoard-requirements-v1-2026-09-14.docx",
+    "exists": true,
+    "bytes": 33772,
+    "mode_octal": "0400",
+    "sha256": "cce2addf0672a01e267ce074a47c190ffb7e9afa92f30b597b894706b82d74e1",
+    "expected_bytes": 33772,
+    "expected_mode_octal": "0400",
+    "expected_sha256": "cce2addf0672a01e267ce074a47c190ffb7e9afa92f30b597b894706b82d74e1",
+    "result": "PASS; original remains owner-read-only and byte-identical"
+  },
+  "delivery_verifier": {
+    "path": "data/investigations/storage-consolidation-20261014/root/verify_delivery.py",
+    "boundary_checks": {
+      "requires_destination_absent_before_creation": true,
+      "rejects_duplicate_or_absolute_or_parent_traversal_member_names": true,
+      "requires_regular_files_only": true,
+      "rejects_mode_bits_outside_ordinary_0777": true,
+      "verifies_archive_payload_size_and_sha_before_extract": true,
+      "verifies_extracted_file_type_size_and_sha_before_chmod": true,
+      "chmod_scope": "only newly extracted destination member, follow_symlinks=False",
+      "verifies_final_extracted_mode_matches_manifest": true,
+      "original_input_mutation_path_present": false
+    },
+    "result": "PASS; tarfile safe-filter write-bit normalization is corrected only on fresh extracted copies after payload verification"
+  },
+  "resolver_evidence": {
+    "path": "data/investigations/storage-consolidation-20261014/root/duplicate-export-verification.json",
+    "sha256": "2afe28ad862d931c6c44c51e61227ff0d1dc5060b1daf3ecd3e66864a843bad5",
+    "bytes": 1101,
+    "three_duplicate_to_retained_identity_records": true,
+    "result": "PRESENT_AND_PINNED"
+  },
+  "overall": "PASS"
+}

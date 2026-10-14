@@ -20,12 +20,15 @@ def verify(archive,destination):
   for m in members:
    assert m.isfile() and not Path(m.name).is_absolute() and '..' not in Path(m.name).parts
    if m.name!='PACKET-MANIFEST.json':
-    e=expected[m.name];assert m.size==e['bytes'] and m.mode==e['mode'];h=hashlib.sha256()
+    e=expected[m.name];assert m.size==e['bytes'] and m.mode==e['mode'] and e['mode']&~0o777==0;h=hashlib.sha256()
     s=t.extractfile(m)
     for b in iter(lambda:s.read(8*1024**2),b''):h.update(b)
     assert h.hexdigest()==e['sha256'],m.name
   t.extractall(out,filter='data')
  for name,e in expected.items():
-  p=out/name;assert p.is_file() and p.stat().st_size==e['bytes'] and stat.S_IMODE(p.stat().st_mode)==e['mode'] and sha(p)==e['sha256'],name
+  p=out/name;assert p.is_file() and not p.is_symlink() and p.stat().st_size==e['bytes'] and sha(p)==e['sha256'],name
+  # tarfile's safe data filter temporarily grants owner write; restore exact safe ordinary bits.
+  os.chmod(p,e['mode'],follow_symlinks=False)
+  assert stat.S_IMODE(p.stat().st_mode)==e['mode'],name
  return {'archive':str(archive),'sha256':sha(archive),'bytes':archive.stat().st_size,'member_count':len(names),'full_inventory':True,'all_member_hashes':True,'actual_full_restore':True,'actual_restored_modes_verified':True,'restored_bytes':needed,'destination':str(out),'scope':'Portable content/mode archive, not a full project Git/worktree/GitAI service backup'}
 if __name__=='__main__':print(json.dumps(verify(*sys.argv[1:]),indent=2))

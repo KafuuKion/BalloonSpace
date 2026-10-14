@@ -5,7 +5,7 @@
       "action": "Delete only __deprecated/storage-consolidation-20261014 after reviewing preservation evidence",
       "owner": "user",
       "approval": "User has reserved final deletion; no deletion executed",
-      "nominal_allocated_bytes": 2834104320
+      "nominal_allocated_bytes": 2904903680
     },
     {
       "action": "Untrack presently committed large evidence/binaries or rewrite/delete historical object contents after exact semantic and preservation review",

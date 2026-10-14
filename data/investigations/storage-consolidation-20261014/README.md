@@ -1,6 +1,6 @@
 # BalloonSpace 本机工作区整合 — 2026-10-14
 
-已执行安全整合：59项普通路径迁移、21棵注册Git工作树搬迁、2个xz -9冷归档及完整恢复验证；根目录没有.build前缀目录、孤立任务目录或编译产物。BalloonSpace-data已经合入项目data/，.claude只保留工具配置。产品Sources/Tests未由本任务修改，实验分支没有被强行合并；没有启动App、切换焦点或改写历史。后续按用户条件批准完成Git保值打包/精确冗余副本清理及GitAI COW去重，范围与证明见下文。
+已执行安全整合：59项主整合迁移及2项交付验证副本退休、21棵注册Git工作树搬迁、2个xz -9冷归档及完整恢复验证；根目录没有.build前缀目录、孤立任务目录或编译产物。BalloonSpace-data已经合入项目data/，.claude只保留工具配置。产品Sources/Tests未由本任务修改，实验分支没有被强行合并；没有启动App、切换焦点或改写历史。后续按用户条件批准完成Git保值打包/精确冗余副本清理及GitAI COW去重，范围与证明见下文。
 
 ## 目录前后
 
@@ -39,7 +39,7 @@ BalloonSpace/
 
 ## 实际迁移与保护
 
-- [普通迁移台账](migration-ledger.json)：每个旧/新路径、文件数、逻辑字节数和原始逐文件SHA回执的SHA。59项均verified。exports整树444819成员，包括359817普通文件及FIFO拒绝测试夹具；特种成员按类型/metadata验证，没有读取FIFO。
+- [普通迁移台账](migration-ledger.json)：每个旧/新路径、文件数、逻辑字节数和原始逐文件SHA回执的SHA。61项均verified，其中2项为生成交付验证副本退休。exports整树444819成员，包括359817普通文件及FIFO拒绝测试夹具；特种成员按类型/metadata验证，没有读取FIFO。
 - [Git保全](git/README.md)、[精确映射](git/worktree-relocation-map.json)、[执行journal](git/move-journal.json)：21树、250767文件、6链接、21847222086逻辑字节逐项前后比对；branch/HEAD/index/dirty状态、inode/mode/uid/gid/flags/mtime/ACL/xattr保全。34个注册入口只改变指定21路径，其余13不动；208个baseline之外的独立commit保留。3棵dirty树及原本机dirty代码没有覆盖。
 - 六个纯SwiftPM cache另经Package.swift、源码输入、toolchain、空依赖/checkouts/artifacts及新鲜句柄/index/status核查，移入本次可丢弃批次；缓存退休不等于分支合入。六缓存移出后，其余工作树材料约19.3GB继续留在data/worktrees；其中独立研究、混合证据及未判可丢弃材料不能因年代/名称退休。
 - main缓存的源码/fixture/bare recipient等11个非标准子树已移至data/build-evidence/main-cache-extras，防止下一次把混合证据当缓存处理。来源未明的agent-c2-b3、agent-n和菜单诊断独立保全。
@@ -80,7 +80,7 @@ r67三件云资料都匹配给定SHA。后续小型cloud alignment来源已核�
 
 ## 空间与剩余具体动作
 
-本次同卷移动释放0B。可丢弃新批次逻辑2,778,384,972B、名义分配2,834,104,320B（约2.64GiB）；最终删除留给用户，删除后的实际增益受APFS共享影响。原生Git文件计量占用减少1,423,773,696B（约1.33GiB）；这与整盘free-space变化分开，不能宣称相同数量的独占块已释放。GitAI物理回收也无法精确归因。两个新冷包合计2,248,988B；恢复验证副本约43.4MB已在可丢弃批次内。前后时点与口径见[storage-accounting.json](storage-accounting.json)。用户确认其它项目/事项并行，余量波动不归因本任务；定期观测最低约11.4GiB，没有连续全机监控。
+本次同卷移动释放0B。可丢弃新批次逻辑2,848,174,005B、名义分配2,904,903,680B（约2.71GiB）；最终删除留给用户，删除后的实际增益受APFS共享影响。原生Git文件计量占用减少1,423,773,696B（约1.33GiB）；这与整盘free-space变化分开，不能宣称相同数量的独占块已释放。GitAI物理回收也无法精确归因。两个新冷包合计2,248,988B；恢复验证副本约43.4MB已在可丢弃批次内。前后时点与口径见[storage-accounting.json](storage-accounting.json)。用户确认其它项目/事项并行，余量波动不归因本任务；定期观测最低约11.4GiB，没有连续全机监控。
 
 [剩余具体项](approval-only-actions.json)：用户最终删除精确deprecated批次；若以后untrack已提交大数据或清除历史内容，须先完成其准确用途/保值审阅；若关闭研究worktree，先做bundle、dirty patch、untracked archive和恢复验证，再决定Git支持的remove。现有ignore不会移除已跟踪文件。未执行deprecated删除、rm/Trash清空、可达性/年龄GC、丢失历史的改写或worktree remove/prune；已批准并完成的精确冗余表示清理不列为待批。
 
@@ -91,3 +91,5 @@ r67三件云资料都匹配给定SHA。后续小型cloud alignment来源已核�
 Cloud同步交付保留稳定CURRENT身份，不覆盖r67/后续cloud修复。父任务负责最终cloud reconciliation，交付包含canonical paths、doc hashes、requirements mapping、冲突、路径台账、两个实际冷包及恢复控制、Git/GitAI保值metadata证明；58GB exports、21GB工作树、原生Git pack和2.509GB GitAI baseline日志未重复上传，因此不是完整项目/服务备份。最终Drive回执会单列ID、SHA及新鲜字节回读结果。后续Notes接入的正常checkout是本项目根，main/dev缓存分别为data/build-cache/swiftpm/main和dev；研究树准确入口见git/worktree-relocation-map.json。新cloud候选须先按精确source/profile接回，不能把60999dd或某棵旧实验树冒称d754fff3。后续cloud实验不是全部已集成到本机源码。
 
 Git组织里程碑：a8d85784b1a4及正常后续91036c7，最终组织交付提交见root/task-git-final-commit.json；只提交任务文档/工具/小索引，未提交Sources/Tests、未push或改写历史。工作树所有分支不变指的是搬迁基线；主项目分支后来正常增加这些组织提交。
+
+交付预检补入旧路径查询器的小型duplicate-export索引。真实恢复另发现Python安全filter把只读Word副本0400转为0600；仅对新解压副本依据manifest复原安全普通mode，168文件内容/权限复核通过，原Word保持0400及原SHA。未上传的初版生成包和恢复副本已按2项完整迁移收据退休，其原始manifest/故障与修复证据留在root/。最终交付使用r3，不把预检包作为已完成备份。

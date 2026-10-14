@@ -649,6 +649,30 @@
       "receipt": "root/retire-worktree-cache-v2-q10-window-lifecycle-2026-09-27.json",
       "receipt_sha256": "0d49cbb14f0b3ea1b08e3da94b56e724c38ebb3380b0743c46fdfc15543f2eac",
       "leaf_sha256_inventory": true
+    },
+    {
+      "label": "retire-preliminary-delivery-r2",
+      "old": "data/exports/workspace-consolidation-20261014/BalloonSpace-LOCAL-CONSOLIDATION-r2-20261014.tar.xz",
+      "new": "__deprecated/storage-consolidation-20261014/delivery-validation/preliminary-r2.tar.xz",
+      "state": "verified",
+      "files": 1,
+      "logical_bytes": 11542684,
+      "receipt": "root/retire-preliminary-delivery-r2.json",
+      "receipt_sha256": "5445648d7d77b4fc853dd98dd2e3eeb836b635578fde444454b2da337f10d5b0",
+      "leaf_sha256_inventory": true,
+      "disposition": "Reproducible provisional delivery/verification copies. Full source content remains outside deprecated; original packet manifest and repair proof retained."
+    },
+    {
+      "label": "retire-preliminary-delivery-r2-restoration",
+      "old": "data/exports/workspace-consolidation-20261014/preliminary-r2-restoration",
+      "new": "__deprecated/storage-consolidation-20261014/delivery-validation/preliminary-r2-restoration",
+      "state": "verified",
+      "files": 169,
+      "logical_bytes": 58246349,
+      "receipt": "root/retire-preliminary-delivery-r2-restoration.json",
+      "receipt_sha256": "6ca2227f157647c37624b86c685776e881975b84353467d10937598c3c455fa3",
+      "leaf_sha256_inventory": true,
+      "disposition": "Reproducible provisional delivery/verification copies. Full source content remains outside deprecated; original packet manifest and repair proof retained."
     }
   ],
   "git_worktree_mapping": "git/worktree-relocation-map.json",

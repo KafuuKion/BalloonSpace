@@ -5,18 +5,18 @@
     "free_bytes": 13877288960
   },
   "after": {
-    "timestamp": 1791965661.6052952,
-    "free_bytes": 30488338432
+    "free_bytes": 26839347200,
+    "phase": "After provisional packet/copy retirement; final Drive backup next"
   },
   "attributable_freed_bytes": null,
   "same_volume_moves_freed_bytes": 0,
   "observed_fluctuation_reason": "User confirms other local projects and tasks run in parallel; observed free-space change is not attributable to this consolidation.",
-  "retired_logical_bytes": 2778384972,
+  "retired_logical_bytes": 2848174005,
   "new_verified_archive_bytes": 2248988,
   "restoration_test_copy_bytes_in_disposable_batch": 43401241,
   "minimum_observed_reserve_gib": 11.4,
   "measurement_limit": "Minimum based on periodic measurements; no continuous global monitoring. Nominal reclaimable allocated bytes will be reported from batch du; actual deletion gain depends on filesystem sharing.",
-  "retired_allocated_bytes": 2834104320,
+  "retired_allocated_bytes": 2904903680,
   "attributable_freed_bytes_explanation": "Actual volume-level physical reclamation is not uniquely measurable from parallel-user/APFS free-space fluctuation. Same-volume moves freed exactly0B; native-file allocated footprint is reported separately, not equated to unique reclaimed blocks.",
   "native_git_maintenance": {
     "retired_redundant_loose_ids": 61813,
@@ -33,5 +33,6 @@
     "duplicate_logical_pool_bytes": 244492716,
     "actual_volume_physical_reclaimed_bytes": null,
     "evidence": "gitai-maintenance/verification-summary.json"
-  }
+  },
+  "delivery_validation_added_reclaimable_logical_bytes": 69789033
 }
