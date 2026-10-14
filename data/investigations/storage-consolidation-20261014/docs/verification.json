@@ -1,6 +1,6 @@
 {
   "schema": "balloonspace-doc-reconciliation-verification/1",
-  "checked_at_utc": "2026-10-14T07:02:13.485644+00:00",
+  "checked_at_utc": "2026-10-14T07:12:13.696018+00:00",
   "status": "PASS",
   "scope": "Own current-doc local link existence/source presence and byte preservation. Does not verify URL/network/browser rendering, all historical links or physical/native acceptance.",
   "current_doc_local_links_checked": 68,
@@ -64,5 +64,17 @@
     "localintegration_or_release_inferred": false
   },
   "product_source_integration_baseline_commit": "60999dd899895ab5674b3ca09ff5ef4f73304ab4",
-  "baseline_commit_role": "60999dd was Git HEAD at consolidation start and is the accepted product/source integration baseline. Later docs/storage commits may advance Git HEAD without changing Sources/Tests or creating new physical acceptance;ed2766 identity retains its bounded tested scope."
+  "baseline_commit_role": "60999dd was Git HEAD at consolidation start and is the accepted product/source integration baseline. Later docs/storage commits may advance Git HEAD without changing Sources/Tests or creating new physical acceptance;ed2766 identity retains its bounded tested scope.",
+  "EOF_trim_followup": {
+    "after_task_commit": "a8d8578",
+    "files": [
+      "docs/handoff/workspace-consolidation-2026-10-14.md",
+      "docs/requirements/confirmed-current.md",
+      "docs/requirements/constraints.md"
+    ],
+    "change": "Only removed one surplus final newline per file; all non-EOF bytes unchanged.",
+    "diff_check": "PASS on the three modified Markdown files",
+    "Notes_delta": "preserved",
+    "commit_policy": "No amend or history rewrite; no commit performed by this owner."
+  }
 }

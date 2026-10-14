@@ -1,6 +1,6 @@
 {
   "schema": "balloonspace-canonical-document-versions/1",
-  "recorded_at_utc": "2026-10-14T07:02:13.486078+00:00",
+  "recorded_at_utc": "2026-10-14T07:12:13.696660+00:00",
   "cloud_baseline_revision": 67,
   "cloud_baseline_as_of_utc": "2026-10-14T05:55:51.817545+00:00",
   "requirements_groups": 25,
@@ -23,14 +23,14 @@
     },
     {
       "path": "docs/requirements/confirmed-current.md",
-      "bytes": 16442,
-      "sha256": "0f887bfe493d7b5c056720ca28ea9062c52166678175a3178e9ca3dac0986ab3",
+      "bytes": 16441,
+      "sha256": "24f5ab583239f42ead341157e8f727b59e3bd6dca04b2e5a800f90b414f7c9cd",
       "role": "canonical current document or supporting receipt"
     },
     {
       "path": "docs/requirements/constraints.md",
-      "bytes": 6797,
-      "sha256": "716f1509d05191b3c7daa9f96382218492571eeecf566e0d0674b7c74b7a818a",
+      "bytes": 6796,
+      "sha256": "57283ac25ea930096247028a7aaeaa536f0dfbd94e822e864cb500ae75eef83a",
       "role": "canonical current document or supporting receipt"
     },
     {
@@ -41,8 +41,8 @@
     },
     {
       "path": "docs/handoff/workspace-consolidation-2026-10-14.md",
-      "bytes": 9649,
-      "sha256": "31c9ac1650a4f6e2223a138193a52e544c237902b9cd0f0583881cd04ce8287c",
+      "bytes": 9648,
+      "sha256": "d0079cc860c47687b4f35ebb32351ed4f0f386d6b2838ca290bdaf0de86d29f4",
       "role": "canonical current document or supporting receipt"
     },
     {
@@ -83,8 +83,8 @@
     },
     {
       "path": "data/investigations/storage-consolidation-20261014/docs/verification.json",
-      "bytes": 3826,
-      "sha256": "708e420ff97da50808720234966703b052c517484940e71f1137f42b10f8dcb0",
+      "bytes": 4340,
+      "sha256": "9bf50b1b96fa92fcb6d904715550a4edc4de87ba8cf2dbf83e42b4fc979481e8",
       "role": "canonical current document or supporting receipt"
     },
     {
@@ -128,5 +128,6 @@
     "source_kind": "parent-forwarded task message;exactsource/profile/receipt/user-message IDs not supplied"
   },
   "product_source_integration_baseline_commit": "60999dd899895ab5674b3ca09ff5ef4f73304ab4",
-  "baseline_commit_role": "60999dd was Git HEAD at consolidation start and is the accepted product/source integration baseline. Later docs/storage commits may advance Git HEAD without changing Sources/Tests or creating new physical acceptance;ed2766 identity retains its bounded tested scope."
+  "baseline_commit_role": "60999dd was Git HEAD at consolidation start and is the accepted product/source integration baseline. Later docs/storage commits may advance Git HEAD without changing Sources/Tests or creating new physical acceptance;ed2766 identity retains its bounded tested scope.",
+  "EOF_trim_followup_after_task_commit": "a8d8578"
 }

@@ -44,4 +44,3 @@ cloud恢复快照r67时间`2026-10-14T05:55:51.817545+00:00`，HANDOFF/JSON与�
 7. 旧Q42缩孔撤销与后续Q55/2.x适度缩孔并存，按版本/具体裁决解释，孔拓扑/合法性持续有效；不静默把全部缩孔历史当一条永久统一门。
 8. r67 `current_restore_guidance`仍保留「3944 improved」「1440 is not a pass」等前代说明，而该快照中27ad76 stationary1440有接受证据；两者source/观察量不同。仅在冻结r67内部，原27ad76 release1920负面和inner-cancellation纠正优先于该快照旧恢复提示，不适用于较新父任务增量，也不能合并成全面通过或全面失败。
 9. 较新父任务增量把Notes runtime default-off refresh1920步gas循环记为通过，并报告用户接受frame1494单次颈邻跳动；该单点不再列视觉阻塞。缺少exact source/profile/receipt/用户消息ID，完整严重交互仍pending，保留这种来源缺口而非继续沿用r67作最终当前状态。
-

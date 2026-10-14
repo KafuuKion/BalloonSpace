@@ -32,4 +32,3 @@
 - 唯一研究数据须在可恢复的归档/manifest/来源及新鲜回读核验后再谈移动；按本轮精确授权和owner分工收口inactive数据，hot/shared数据保留。不真删除，审核可清理项才移`__deprecated`，保留逐文件映射和独立恢复入口。`__deprecated`可能被用户删除，没有回退保证，不能依赖反向move或把有用资料只留在那里。
 - r67 incident correction记录：稳定source delta在owner结束前应上传并新鲜读回；CURRENT目录可随后批次更新。本地sealed handoff本身不保证cloud重置后可恢复；工具链/cache可按pin recipe重建，丢失原型不得继承历史PASS。
 - 文档结论需回溯来源与处理脚本，生成文件不手改。原始需求、被取代决策、失败、已知缺失和提案均保留，不靠重写消除冲突；本轮索引存在不表示每条历史内容都读过。
-
