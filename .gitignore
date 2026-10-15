@@ -131,3 +131,9 @@ data/**/local-builds/
 /data/investigations/storage-consolidation-20261014/git-maintenance/**/*.jsonl
 /data/investigations/storage-consolidation-20261014/gitai-maintenance/**/*.json
 /data/investigations/storage-consolidation-20261014/gitai-maintenance/**/*.jsonl
+
+# Keep deprecation-named paths out of the index at every depth.
+**/deprecated
+**/deprecated/**
+**/__deprecated
+**/__deprecated/**
