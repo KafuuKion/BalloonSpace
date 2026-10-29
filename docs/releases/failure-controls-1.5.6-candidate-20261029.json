@@ -1,0 +1,15 @@
+{
+  "version": "1.5.6",
+  "build": "32",
+  "status": "candidate; physical failure open",
+  "sourceCommit": "9c276caf575cc07994614c76c9f02948c79f9d6a",
+  "app": "build/BalloonSpace-1.5.6.app",
+  "binarySHA256": "3a3b9eaf7933bdd5f76ec5f4199e4069aa8ba9230773d48362f236f9ffd61004",
+  "validation": "tick44 PhysicalEndpointConflict persisted; freeze, manual enable and freezeHidden settings accepted; overlay reports hidden; quit exit0; PID/socket absent, lease acquired, original settings and checkpoint SHA restored",
+  "limitations": [
+    "No physical fix",
+    "No visual confirmation of overlay or menu after freeze",
+    "Failed current state and uncommitted input not saved on quit"
+  ],
+  "evidence": "data/tmp/test-data/failure-control-v2-20261029/VALIDATION.json"
+}
