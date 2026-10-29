@@ -27,6 +27,24 @@ final class SettingsModel: ObservableObject {
     /// 暂停状态与可用形状由App回填。
     @Published var isPaused = false
     @Published var availableShapes: [BalloonShape] = BalloonShape.allCases
+    @Published var customShapeNames: [String: String] = [:]
+    var configurableShapes: [BalloonShape] {
+        #if BALLOONSPACE_SVG_FUTURE
+        let builtins = BalloonShape.allCases
+        let known = Set(builtins)
+        return builtins + Array(Set(availableShapes).subtracting(known)).sorted { $0.rawValue < $1.rawValue }
+        #else
+        return BalloonShape.allCases
+        #endif
+    }
+    func configurableShapeName(_ shape: BalloonShape) -> String {
+        #if BALLOONSPACE_SVG_FUTURE
+        if case .custom = shape {
+            return customShapeNames[shape.rawValue] ?? (shape.displayName + " (" + String(shape.rawValue.suffix(8)) + ")")
+        }
+        #endif
+        return shape.displayName
+    }
     /// Current product world is the 1.x PhysicsWorld. The 2.x adapter enables these controls when it can forward Q62
     /// changes to World.setHandRotation; exposing them before then would present switches with no physical effect.
     @Published var handRotationControlsAvailable = false
@@ -39,6 +57,9 @@ final class SettingsModel: ObservableObject {
     var gasSpeciesInUse: () -> Set<String> = { [] }
     var restartRendering: () -> Void = {}
     var openCustomShapeDrafts: @MainActor () -> Void = {}
+    var preparePressureCalibration: @MainActor () -> Void = {}
+    @Published var pressureCalibrationController: PressureCalibrationViewController? = nil
+    @Published var pressureCalibrationMessage = "默认关闭；校准不会自动开启。仅当前已存在的气球画布可绑定。"
     var releaseApplicationEnergySource: @MainActor () -> Void = {}
     /// 当前选中的页签（图案批次5：「气球配置」页签的「图案…」按钮要跳转到「图案配置」页签）。
     @Published var selectedTab: SettingsTabID = .general
@@ -257,6 +278,13 @@ struct GeneralSettingsTab: View {
 
     var body: some View {
         Form {
+            Section(L("触摸板压力")) {
+                Button(L("校准当前气球画布")) { model.preparePressureCalibration() }
+                Text(model.pressureCalibrationMessage).font(.caption)
+                if let controller = model.pressureCalibrationController {
+                    PressureCalibrationPane(controller: controller).frame(minHeight: 440)
+                }
+            }
             Section {
                 Toggle(L("开机启动"), isOn: $model.settings.launchAtLogin)
                 Toggle(L("显示Dock栏图标"), isOn: $model.settings.showDockIcon)

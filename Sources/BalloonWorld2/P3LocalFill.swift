@@ -2,7 +2,8 @@ import Foundation
 
 // P3-D2a: single-cavity local-fill allocation layer (docs/handoff/v2-single-cavity-local-fill-design-2026-09-24.md,
 // sections 2.2 to 2.10, the Q72 note at the top of 2.13, 2.14 and the allocation versions of the section 8 gates).
-// Pure functions only: nothing here is wired into Kernel.swift or World.swift (that is P3-D2b). Compiled together with
+// Pure allocation helpers. WorldLocalFill owns registration; World invokes allocation under BALLOON_PRODUCT_LOCAL_FILL.
+// P3-D2a/P3-D2b describe implementation provenance, not current wiring or release acceptance. Compiled with
 // Kernel.swift (Vec2) and P3GasMediumMath.swift (P3LatexLaw).
 //
 // Units: areas in m^2 (asset units), pressures normalised by P_std (the declared cavity response at lambda_std), fills f in
@@ -10,7 +11,9 @@ import Foundation
 //
 // Q72 (2026-09-25): the neck (the whole nozzle part before the knot, Q69) is an independent region of the allocation with
 // its own opening threshold; its skin rest is the deflated key frame and is almost the normal shape, so at the global
-// standard state it still sits on the low branch of its own tub curve; the Q71 neck softness slider changes only its timing.
+// standard state it still sits on the low branch of its own tub curve. The historical Q71 timing multiplier below
+// preserves this experimental law. Timing-only behavior was superseded as a product requirement by the later
+// load-response neck-softness decision; this implementation does not establish acceptance of that requirement.
 
 // MARK: - Parameters, settings and red-control variants
 
@@ -100,7 +103,8 @@ public enum P3LFSaturation: String, Sendable, CaseIterable {
 
 public struct P3LFSetting: Sendable {
     public var saturation: P3LFSaturation
-    /// Q71 neck timing multiplier m (1 = default). kappa route: multiplies the neck opening threshold (its low-branch
+    /// Legacy experimental Q71 timing multiplier m (1 = default), not the current product softness contract.
+    /// kappa route: multiplies the neck opening threshold (its low-branch
     /// factor); baseline and beta route: multiplies the neck beta (its whole-curve factor). m < 1 opens the neck earlier.
     public var neckMultiplier: Double
     public init(_ saturation: P3LFSaturation, neckMultiplier: Double = 1.0) {
@@ -109,11 +113,12 @@ public struct P3LFSetting: Sendable {
     }
 }
 
-/// Q71 neck softness slider hook (one slider per balloon, only timing, max unchanged, a multiplier of the global softness).
+/// Legacy experimental Q71 timing hook; describes this implementation, not the current load-response softness contract.
+/// One slider per balloon; this historical timing-only law leaves max unchanged.
 public enum P3NeckSoftness {
     /// Slider value s in [0, 100], default 50. A smooth, monotone local correction around s=40 gives m(40)=0.65 on the
     /// Q74 chain rather than the old single-neck value 0.398; m(5)=0.01585, m(50)=1 and m(75)=10 remain effectively
-    /// unchanged. Global softness 0 freezes the shape, so the slider then has no effect (m=1); product wiring is P3-D2b.
+    /// unchanged. This helper returns m=1 at global softness 0; WorldLocalFill applies it to registered experimental bodies.
     public static func timingMultiplier(slider: Double, globalSoftness: Double = 50) -> Double {
         if globalSoftness <= 0 { return 1.0 }
         let s = min(max(slider, 0), 100)

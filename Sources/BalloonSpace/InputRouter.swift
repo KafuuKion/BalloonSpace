@@ -74,6 +74,10 @@ final class InputRouter {
     /// 拾取模式：这段时间里所有点击都要吃掉（要能点到窗口上）。
     var captureEverything = false
 
+    // Isolated pressure observations. No ordinary command dispatch or activation.
+    var pressureGestureChanged: ((PressureRouterObservation<BalloonID>) -> Void)?
+    private(set) var pressureGestureIdentity: PressureRouterGestureID?
+
     private var gesture: Gesture?
     private var menuOpen = false
     /// 框选过程中上一次发出的选中集合，避免每帧重复发命令。
@@ -87,16 +91,55 @@ final class InputRouter {
     private(set) var activeMarquee: BoardRect?
 
     /// 开一个新手势。任何残留的框选先收起，免得旧手势的矩形留在屏幕上。
-    private func begin(_ g: Gesture) {
+    private func begin(_ g: Gesture, pressureDispatch: PressureRouterDispatchID? = nil) {
+        let previousPressureIdentity = pressureGestureIdentity
         if activeMarquee != nil { setMarquee(nil) }
         gestureGeneration &+= 1
+        menuOpen = false
         gesture = g
+        let identity = PressureRouterGestureID()
+        pressureGestureIdentity = identity
+        let pressureTarget: BalloonID?
+        switch g.kind {
+        case .grab, .surfaceForce:
+            // Right-menu grab defaults fromRightButton=false in this exact donor.
+            pressureTarget = !g.fromRightButton && !g.pendingMenu ? g.balloonID : nil
+        default: pressureTarget = nil
+        }
+        pressureGestureChanged?(.began(identity: identity, replacing: previousPressureIdentity,
+            dispatch: pressureDispatch, generation: UInt64(truncatingIfNeeded: gestureGeneration),
+            target: pressureTarget))
     }
 
     /// 结束当前手势。
     private func endGesture() {
+        let endedPressureIdentity = pressureGestureIdentity
+        pressureGestureIdentity = nil
         gesture = nil
         if activeMarquee != nil { setMarquee(nil) }
+        // Publish only after ordinary state is settled. No mutation after this callback:
+        // a synchronous demand sink may create a replacement ordinary gesture.
+        if let endedPressureIdentity { pressureGestureChanged?(.ended(endedPressureIdentity)) }
+    }
+
+    /// A hidden or replaced surface cannot deliver the matching mouse-up.
+    /// End only world lifetimes this router actually began, then invalidate old menu callbacks.
+    func cancelCurrentInteraction() {
+        if let g = gesture {
+            switch g.kind {
+            case .connectionDrag:
+                if let scope = g.connectionScope { endConnectionDrag?(scope, true) }
+            case .grab where !g.pendingMenu:
+                send(g.puffDeflate != nil ? [.inflateHoldEnd, .grabEnd] : [.grabEnd])
+            case .surfaceForce:
+                send([.surfaceForceEnd, .grabEnd])
+            default: break
+            }
+        }
+        gestureGeneration &+= 1
+        menuOpen = false
+        lastMarqueeSelection = []
+        endGesture()
     }
 
     private func setMarquee(_ rect: BoardRect?) {
@@ -105,7 +148,12 @@ final class InputRouter {
     }
 
     /// 只给测试用：把手势丢掉但**故意**不收矩形，模拟「一次性回调丢了」这种状态。
-    func forceEndGestureKeepingMarqueeForTesting() { gesture = nil }
+    func forceEndGestureKeepingMarqueeForTesting() {
+        let endedPressureIdentity = pressureGestureIdentity
+        pressureGestureIdentity = nil
+        gesture = nil
+        if let endedPressureIdentity { pressureGestureChanged?(.ended(endedPressureIdentity)) }
+    }
 
     /// 每帧兜底（决策161）：把矩形的显示状态与手势状态对齐。
     /// 一次性回调会因为嵌套的菜单事件循环、表面重建、异步派发而丢掉，这里保证下一帧一定纠正回来。
@@ -189,7 +237,8 @@ final class InputRouter {
 
     // MARK: - 事件
 
-    func mouseDown(at screenPoint: NSPoint, modifiers: NSEvent.ModifierFlags, rightButton: Bool) {
+    func mouseDown(at screenPoint: NSPoint, modifiers: NSEvent.ModifierFlags, rightButton: Bool,
+                   pressureDispatch: PressureRouterDispatchID? = nil) {
         guard capturesRegardlessOfHit || allowsNewPress(screenPoint) else { return }
         if interceptClick(screenPoint) { return }
         // A new press replaces the UI gesture. End its world-side hold before replacing ownership.
@@ -216,7 +265,7 @@ final class InputRouter {
                 begin(Gesture(kind: .connectionMenu, balloonID: nil, startWorld: world,
                               startTime: Date.timeIntervalSinceReferenceDate, moved: false,
                               startScreen: screenPoint, fromRightButton: true,
-                              connection: connection, connectionScope: scope))
+                              connection: connection, connectionScope: scope), pressureDispatch: pressureDispatch)
                 return
             }
             if !rightButton, let (connection, optionalScope) = hit, let scope = optionalScope,
@@ -225,13 +274,13 @@ final class InputRouter {
                beginConnectionDrag(request) {
                 begin(Gesture(kind: .connectionDrag, balloonID: nil, startWorld: world,
                               startTime: Date.timeIntervalSinceReferenceDate, moved: false,
-                              startScreen: screenPoint, connection: connection, connectionScope: scope))
+                              startScreen: screenPoint, connection: connection, connectionScope: scope), pressureDispatch: pressureDispatch)
                 return
             }
             if rightButton {
                 // 不在气球上的右键拖动：框选（需求4.1.1「在气球上右键拖动」是框选，空白处右键拖动同样给框选更实用；决策84）
                 begin(Gesture(kind: .marquee, balloonID: nil, startWorld: world,
-                              startTime: Date.timeIntervalSinceReferenceDate, moved: false, fromRightButton: true))
+                              startTime: Date.timeIntervalSinceReferenceDate, moved: false, fromRightButton: true), pressureDispatch: pressureDispatch)
             } else {
                 endGesture()
                 onBackgroundClick?()
@@ -244,7 +293,7 @@ final class InputRouter {
             let boosted = bindings.isBoosted(modifiers: InteractionModifiers(nsFlags: modifiers))
             begin(Gesture(kind: .surfaceForce, balloonID: id, startWorld: world,
                           startTime: Date.timeIntervalSinceReferenceDate, moved: false,
-                          mode: mode, boosted: boosted))
+                          mode: mode, boosted: boosted), pressureDispatch: pressureDispatch)
             // 按住期间同时视为抓住：移动鼠标就拖动气球（需求方2026-09-15澄清）
             send(clearSelectionIfOutside(id)
                  + [.grabBegin(id: id, worldPoint: world),
@@ -266,7 +315,7 @@ final class InputRouter {
             // 屏幕位移是否过阈值，不依赖世界侧有没有抓取。
             begin(Gesture(kind: .grab, balloonID: id, startWorld: world,
                           startTime: Date.timeIntervalSinceReferenceDate, moved: false,
-                          pendingMenu: true, contextMenuSelectionIDs: contextSelection.ids, startScreen: screenPoint))
+                          pendingMenu: true, contextMenuSelectionIDs: contextSelection.ids, startScreen: screenPoint), pressureDispatch: pressureDispatch)
             // 按下这一刻就把菜单要作用的球标成选中（需求方2026-09-18定案）。
             // 在此之前右键只记`pendingMenu`、选中集合原封不动（决策182起连`grabBegin`也不发），
             // 于是右键一只没选中的球时描边不出现，看不出菜单待会儿作用在谁身上。
@@ -284,7 +333,7 @@ final class InputRouter {
         let deflate = puff.map { $0 == .deflateOnce }
         begin(Gesture(kind: .grab, balloonID: id, startWorld: world,
                       startTime: Date.timeIntervalSinceReferenceDate, moved: false,
-                      puffDeflate: deflate))
+                      puffDeflate: deflate), pressureDispatch: pressureDispatch)
         var commands: [WorldCommand] = clearSelectionIfOutside(id)
         commands.append(.grabBegin(id: id, worldPoint: world))
         if let deflate {
@@ -373,8 +422,8 @@ final class InputRouter {
             let generation = gestureGeneration
             openConnectionMenu(connection, g.connectionScope, screenPoint) { [weak self] in
                 guard let self else { return }
-                self.menuOpen = false
                 guard self.gestureGeneration == generation else { return }
+                self.menuOpen = false
                 self.endGesture()
             }
             return
@@ -386,10 +435,10 @@ final class InputRouter {
                 let generation = gestureGeneration
                 openContextMenu(id, g.contextMenuSelectionIDs, screenPoint) { [weak self] in
                     guard let self else { return }
-                    self.menuOpen = false
                     // 只清「开菜单时的那一个」手势：菜单还开着时又按下鼠标会开出新手势，
                     // 无条件清会把新手势连同它的框选矩形一起丢掉（决策161）
                     guard self.gestureGeneration == generation else { return }
+                    self.menuOpen = false
                     // 不发`.grabEnd`：这条手势（决策182起）从没发过`.grabBegin`，没有可放的抓取。
                     self.endGesture()
                 }
@@ -415,8 +464,8 @@ final class InputRouter {
                 let generation = gestureGeneration
                 openContextMenu(selected[0], selected, screenPoint) { [weak self] in
                     guard let self else { return }
-                    self.menuOpen = false
                     guard self.gestureGeneration == generation else { return }
+                    self.menuOpen = false
                     self.endGesture()
                 }
                 return

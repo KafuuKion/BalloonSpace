@@ -61,6 +61,9 @@ final class NC7StableLease {
             // Interrupted temporaries/history copies are retained and never restored.
             // Current records are admitted before App singletons exist.
             for name in try namesUnlocked() where name != "instance.lock" {
+                #if BALLOONSPACE_SVG_FUTURE
+                if try admitCustomStoreDirectory(name) { continue }
+                #endif
                 let entry = try classify(name)
                 guard let bytes = try readBytes(name) else { throw problem("inventory-entry-disappeared") }
                 if entry.retained {
@@ -78,6 +81,27 @@ final class NC7StableLease {
             }
         } catch { closeDescriptors(); throw error }
     }
+
+    #if BALLOONSPACE_SVG_FUTURE
+    /// These two directories are owned by the existing custom draft/candidate
+    /// stores, not by the stable JSON envelope codec. Their contents are verified
+    /// by those stores when selected/loaded; unknown root entries still reject.
+    private func admitCustomStoreDirectory(_ name: String) throws -> Bool {
+        guard name == "custom-shapes" || name == "custom-shape-authoring" else { return false }
+        let fd = openat(rootFD, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard fd >= 0 else { throw problem("custom-store-directory-open") }
+        defer { close(fd) }
+        let opened = try directoryInfo(fd, owned: false)
+        var named = stat()
+        guard opened.st_uid == getuid(),
+              fstatat(rootFD, name, &named, AT_SYMLINK_NOFOLLOW) == 0,
+              named.st_mode & mode_t(S_IFMT) == mode_t(S_IFDIR),
+              named.st_dev == opened.st_dev, named.st_ino == opened.st_ino else {
+            throw NC7StorageFailure(operation: "custom-store-directory", reason: "Owner, type or directory binding rejected")
+        }
+        return true
+    }
+    #endif
 
     private func problem(_ operation: String) -> NC7StorageFailure {
         NC7StorageFailure(operation: operation, reason: String(cString: strerror(errno)))
@@ -226,15 +250,38 @@ final class NC7StableLease {
         guard errno == 0 else { throw problem("readdir") }
         return names.sorted()
     }
+    // Explicit predecessor admission for unchanged settings/pattern semantics only.
+    // All other identity fields, stored digests, payload validation and lease checks remain exact.
+    static func admitsStoredIdentity(_ stored: CandidateJSON, current: CandidateJSON, kind: String) throws -> Bool {
+        if stored == current { return true }
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SVG_FUTURE
+        guard kind == "settings" || kind == "pattern",
+              stored["fluidPolicy"] == .text("gas-only;fluid-refused/1"),
+              current["fluidPolicy"] == .text("shared-wet-reference;owned-ledger-checkpoint;legacy-fluid-startup-disabled/1"),
+              case let .array(registry)? = current["gasRegistry"] else { return false }
+        let water = registry.filter { $0["id"] == .text("liquidWater") }
+        let dry = registry.filter { $0["id"] != .text("liquidWater") }
+        guard water.count == 1, water[0]["isLiquid"] == .bool(true),
+              dry.allSatisfy({ $0["isLiquid"] == .bool(false) }),
+              stored["gasRegistry"] == .array(dry) else { return false }
+        let predecessor = try current.replacing("fluidPolicy", with: .text("gas-only;fluid-refused/1"))
+            .replacing("gasRegistry", with: .array(dry))
+        return stored == predecessor
+        #else
+        return false
+        #endif
+    }
+
     private func admit(_ bytes: Data, expectedKind: String?) throws -> CandidateJSON {
         let raw = try CandidateJSONCodec.decode(bytes)
         guard case let .object(fields) = raw,
               Set(fields.keys.map(\.string)) == Set(["schema", "kind", "compatibility", "compatibilitySHA256", "payload", "payloadSHA256"]),
               raw["schema"] == .text("ordinary1x-stable-envelope/2"),
-              raw["compatibility"] == identity,
-              raw["compatibilitySHA256"] == .text(compatibilitySHA256),
+              let storedIdentity = raw["compatibility"],
+              raw["compatibilitySHA256"] == .text(try CandidateDigest.canonical(storedIdentity)),
               let payload = raw["payload"], raw["payloadSHA256"] == .text(try CandidateDigest.canonical(payload)),
-              case let .string(kind)? = raw["kind"], expectedKind == nil || expectedKind == kind.string else {
+              case let .string(kind)? = raw["kind"], expectedKind == nil || expectedKind == kind.string,
+              try Self.admitsStoredIdentity(storedIdentity, current: identity, kind: kind.string) else {
             throw NC7StorageFailure(operation: "envelope", reason: "Schema, full identity, kind or payload digest mismatch")
         }
         try validate(kind.string, payload)

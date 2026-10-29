@@ -5,10 +5,12 @@ import BalloonCore
 /// schema-2 storage, runtime registration or topology/physical validation is implemented.
 enum CustomShapeCandidateBundle {
     static let contractVersion = "custom-shape-candidate-bundle-v1"
+    static let generatedContractVersion = "custom-shape-generated-candidate-bundle-v2"
+    static let generatedDependencyNames: Set<String> = ["generator", "standard-neck-reference"]
     static let digestVersion = "sorted-json-role-dependency-v1"
     static let requiredDependencyNames: Set<String> = ["generator", "standard-neck-reference", "certifier"]
 
-    enum Stage: String, Codable, Sendable { case integrityPrepared }
+    enum Stage: String, Codable, Sendable { case integrityPrepared, generatedUncertified }
     enum FutureReport: String, Codable, Sendable { case pending }
     enum SemanticValidation: String, Codable, Sendable { case unvalidated }
     enum Role: String, Codable, CaseIterable, Hashable, Sendable {
@@ -75,7 +77,7 @@ enum CustomShapeCandidateBundle {
         let manifest: Manifest
         let manifestBytes: Data
         let files: [File]
-        var stage: Stage { .integrityPrepared }
+        var stage: Stage { manifest.stage }
         var futureReport: FutureReport { .pending }
         var semanticValidation: SemanticValidation { .unvalidated }
         // Deliberately no registration-eligibility property or certification report.
@@ -111,23 +113,23 @@ enum CustomShapeCandidateBundle {
     /// Canonical v1 bytes: JSONEncoder.sortedKeys, compact JSON, default escaping;
     /// dependencies sorted by ASCII name. File arrays are sorted by Role.rawValue.
     /// These bytes are exposed for an independent digest-vector check.
-    static func canonicalDependencyPayload(_ dependencies: [Dependency]) throws -> Data {
+    static func canonicalDependencyPayload(_ dependencies: [Dependency], stage: Stage = .integrityPrepared) throws -> Data {
         try CustomShapeDigest.encode(DependencyPayload(digestVersion: digestVersion,
-                                                       dependencies: sortedDependencies(dependencies)))
+                                                       dependencies: sortedDependencies(dependencies, stage: stage)))
     }
 
     /// Reprepare the actual source/request before binding any candidate files. Dependency
     /// hashes bind supplied declarations only. A future runner must measure real dependency
     /// bytes and prove which implementations actually executed; this function cannot do so.
     static func prepare(input: CustomShapeGeometryInput, generation: CustomShapeGeneration,
-                        dependencies: [Dependency], files: [File]) throws -> Prepared {
+                        dependencies: [Dependency], files: [File], stage: Stage = .integrityPrepared) throws -> Prepared {
         try validateSHA(input.sourceSHA256)
         let actual = try CustomShapeGeometryInput.prepare(id: input.id, sourceSVG: input.sourceSVG,
                                                          expectedSourceSHA256: input.sourceSHA256,
                                                          options: input.requestedOptions)
         guard actual == input else { throw IntegrityError.geometryInputMismatch }
         try generation.validate(options: actual.requestedOptions)
-        let dependencies = try sortedDependencies(dependencies)
+        let dependencies = try sortedDependencies(dependencies, stage: stage)
         guard dependencies.first(where: { $0.name == "generator" })?.revision == generation.pipelineRevision else {
             throw IntegrityError.contradictoryGeneratorRevision
         }
@@ -138,7 +140,7 @@ enum CustomShapeCandidateBundle {
               mesh.sourceSHA256 == actual.sourceSHA256, mesh.schema == meshFile.version else {
             throw IntegrityError.meshProvenanceMismatch
         }
-        let dependencyHash = CustomShapeDigest.sha256(try canonicalDependencyPayload(dependencies))
+        let dependencyHash = CustomShapeDigest.sha256(try canonicalDependencyPayload(dependencies, stage: stage))
         let recipe = Recipe(digestVersion: digestVersion, id: actual.id, sourceSHA256: actual.sourceSHA256,
                             options: actual.requestedOptions, conversionRecipe: actual.conversionRecipe,
                             convertedSelection: actual.selection, generation: generation,
@@ -147,12 +149,12 @@ enum CustomShapeCandidateBundle {
         let fileDigests = files.map { FileDigest(role: $0.role, relativePath: $0.relativePath, version: $0.version,
                                                byteCount: $0.bytes.count, sha256: CustomShapeDigest.sha256($0.bytes)) }
         let meshHash = CustomShapeDigest.sha256(meshFile.bytes)
-        let payload = BundlePayload(contractVersion: contractVersion, digestVersion: digestVersion,
-                                    stage: .integrityPrepared, futureReport: .pending, semanticValidation: .unvalidated,
+        let payload = BundlePayload(contractVersion: contractVersion(for: stage), digestVersion: digestVersion,
+                                    stage: stage, futureReport: .pending, semanticValidation: .unvalidated,
                                     recipe: recipe, files: fileDigests, assetSHA256: meshHash, recipeSHA256: recipeHash)
         let bundleHash = CustomShapeDigest.sha256(try CustomShapeDigest.encode(payload))
-        let manifest = Manifest(contractVersion: contractVersion, digestVersion: digestVersion,
-                                stage: .integrityPrepared, futureReport: .pending, semanticValidation: .unvalidated,
+        let manifest = Manifest(contractVersion: contractVersion(for: stage), digestVersion: digestVersion,
+                                stage: stage, futureReport: .pending, semanticValidation: .unvalidated,
                                 recipe: recipe, files: fileDigests, assetSHA256: meshHash,
                                 recipeSHA256: recipeHash, bundleSHA256: bundleHash)
         return Prepared(manifest: manifest, manifestBytes: try CustomShapeDigest.encode(manifest), files: files)
@@ -165,17 +167,17 @@ enum CustomShapeCandidateBundle {
     static func verify(manifestBytes: Data, sourceSVG: Data, expectedID: CustomShapeID,
                        expectedSourceSHA256: String, expectedOptions: CustomShapeImportOptions,
                        expectedGeneration: CustomShapeGeneration, expectedDependencies: [Dependency],
-                       expectedBundleSHA256: String, files: [File]) throws -> Prepared {
+                       expectedBundleSHA256: String, files: [File], expectedStage: Stage = .integrityPrepared) throws -> Prepared {
         try validateSHA(expectedSourceSHA256)
         try validateSHA(expectedBundleSHA256)
         let manifest = try JSONDecoder().decode(Manifest.self, from: manifestBytes)
-        try validateManifest(manifest)
+        try validateManifest(manifest, expectedStage: expectedStage)
         guard manifest.bundleSHA256 == expectedBundleSHA256 else { throw IntegrityError.expectedBundleMismatch }
         let input = try CustomShapeGeometryInput.prepare(id: expectedID, sourceSVG: sourceSVG,
                                                         expectedSourceSHA256: expectedSourceSHA256,
                                                         options: expectedOptions)
         let actual = try prepare(input: input, generation: expectedGeneration,
-                                 dependencies: expectedDependencies, files: files)
+                                 dependencies: expectedDependencies, files: files, stage: expectedStage)
         guard actual.manifest == manifest, actual.manifestBytes == manifestBytes else {
             throw IntegrityError.manifestMismatch
         }
@@ -190,14 +192,19 @@ enum CustomShapeCandidateBundle {
     private static func validVersion(_ text: String) -> Bool {
         !text.isEmpty && text.utf8.count <= 128 && text.utf8.allSatisfy { (33...126).contains($0) }
     }
-    private static func sortedDependencies(_ dependencies: [Dependency]) throws -> [Dependency] {
-        guard dependencies.count == requiredDependencyNames.count,
-              Set(dependencies.map(\.name)) == requiredDependencyNames,
+    private static func contractVersion(for stage: Stage) -> String {
+        stage == .integrityPrepared ? contractVersion : generatedContractVersion
+    }
+    private static func sortedDependencies(_ dependencies: [Dependency], stage: Stage = .integrityPrepared) throws -> [Dependency] {
+        let required = stage == .integrityPrepared ? requiredDependencyNames : generatedDependencyNames
+        guard dependencies.count == required.count,
+              Set(dependencies.map(\.name)) == required,
               dependencies.allSatisfy({ validVersion($0.revision) }) else { throw IntegrityError.invalidDependencies }
         for dependency in dependencies { try validateSHA(dependency.sha256) }
         return dependencies.sorted { $0.name < $1.name }
     }
-    private static func validateRoles(_ roles: [Role]) throws {
+    /// Shared contract check, also used by generated storage before payload reads.
+    static func validateRoles(_ roles: [Role]) throws {
         let required: Set<Role> = [.mesh, .ssfSidecar, .materialRegions]
         let set = Set(roles)
         guard roles.count == 4, set.count == roles.count, required.isSubset(of: set),
@@ -208,15 +215,17 @@ enum CustomShapeCandidateBundle {
         guard files.allSatisfy({ !$0.bytes.isEmpty && validVersion($0.version) }) else { throw IntegrityError.invalidFileVersion }
         return files.sorted { $0.role.rawValue < $1.role.rawValue }
     }
-    private static func validateManifest(_ manifest: Manifest) throws {
-        guard manifest.contractVersion == contractVersion, manifest.digestVersion == digestVersion,
+    private static func validateManifest(_ manifest: Manifest, expectedStage: Stage) throws {
+        guard manifest.stage == expectedStage, manifest.contractVersion == contractVersion(for: expectedStage),
+              manifest.futureReport == .pending, manifest.semanticValidation == .unvalidated,
+              manifest.digestVersion == digestVersion,
               manifest.recipe.digestVersion == digestVersion else { throw IntegrityError.manifestMismatch }
         try validateSHA(manifest.sourceSHA256)
         try validateSHA(manifest.assetSHA256)
         try validateSHA(manifest.recipeSHA256)
         try validateSHA(manifest.bundleSHA256)
         try validateSHA(manifest.recipe.dependencySHA256)
-        _ = try sortedDependencies(manifest.recipe.dependencies)
+        _ = try sortedDependencies(manifest.recipe.dependencies, stage: expectedStage)
         try validateRoles(manifest.files.map(\.role))
         for file in manifest.files {
             guard file.relativePath == file.role.relativePath, file.byteCount > 0, validVersion(file.version) else {

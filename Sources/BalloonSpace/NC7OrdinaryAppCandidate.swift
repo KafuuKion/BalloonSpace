@@ -5,6 +5,17 @@ import Darwin
 /// Geometry-only ordinary 1.x trial. It has no bridge/controller or command filter.
 /// Every process has a fresh namespace; no production or prior-candidate restore.
 enum NC7OrdinaryAppCandidate {
+    // Product-development bundle identity only; never broadens the NC7 admission.
+    static var svgFutureSelected: Bool {
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        // Keep the inherited future asset/backend route while giving the liquid
+        // App its own LaunchServices identity. Persistent paths do not migrate.
+        return Bundle.main.bundleIdentifier == NC7Ordinary1xDailyEntry.bundleIdentifier
+        #else
+        return Bundle.main.bundleIdentifier == "com.balloonspace.svg-authoring-future"
+        #endif
+    }
+
     static let launchArgument = "--nc7-ordinary-round"
     static let bundleIdentifier = "com.balloonspace.nc7-ordinary-round-candidate"
     static let executableName = "BalloonSpaceNC7Ordinary"
@@ -32,10 +43,11 @@ enum NC7OrdinaryAppCandidate {
         || NC7Ordinary1xDailyEntry.profileRequested
     // Production paths and default backend stay unchanged when this route is absent.
     static var applicationSupportName: String {
+        if svgFutureSelected { return "BalloonSpace-SVG-Future" }
         #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         return NC7StableCheckpoint.supportName
         #else
-        selected ? supportDirectoryName : "BalloonSpace"
+        svgFutureSelected ? "BalloonSpace-SVG-Future" : (selected ? supportDirectoryName : "BalloonSpace")
         #endif
     }
     static var supportDirectory: URL {
@@ -51,7 +63,9 @@ enum NC7OrdinaryAppCandidate {
     static let supportDirectoryName = "BalloonSpace-NC7/" + runID
     // A short private socket path avoids sockaddr_un's 104-byte limit even when
     // the user's home is long. State stays in Application Support, never /tmp.
-    static let ipcDirectory = URL(fileURLWithPath: "/private/tmp/bs-nc7-" + runID, isDirectory: true)
+    // macOS /tmp is a system symlink. Use its canonical spelling so the
+    // candidate's ancestor check does not reject the normal system temp root.
+    static let ipcDirectory = URL(fileURLWithPath: "/private/tmp/bs-r141-optical-isolated-" + runID, isDirectory: true)
     private(set) static var roundAsset: BalloonMeshAsset?
     private(set) static var selectedAssets: [BalloonMeshAsset] = []
     private(set) static var preparedWorldSelection = NC7OrdinaryWorldConstruction.Selection()
@@ -286,6 +300,9 @@ enum NC7OrdinaryWorldConstruction {
     /// original behavior; on fresh and resumed worlds use the same selected policy.
     static func makeRoutedWorld(settings: PhysicsSettings, rng: RandomSource,
                           selection: Selection = NC7OrdinaryAppCandidate.preparedWorldSelection) throws -> PhysicsWorld {
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        return PhysicsWorld.makeDryZeroStockOwned(settings: settings, rng: rng, birthMaterialPolicies: selection.policies)
+        #else
         try NC7OrdinaryGasProductFactory.validateCompilation()
         #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         if NC7OrdinaryGasProductFactory.compiled {
@@ -293,6 +310,7 @@ enum NC7OrdinaryWorldConstruction {
         }
         #endif
         return makeWorld(settings: settings, rng: rng, selection: selection)
+        #endif
     }
     static func makeWorld(settings: PhysicsSettings, rng: RandomSource,
                           selection: Selection = NC7OrdinaryAppCandidate.preparedWorldSelection) -> PhysicsWorld {

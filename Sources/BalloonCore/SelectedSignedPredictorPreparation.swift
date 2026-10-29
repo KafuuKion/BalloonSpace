@@ -179,6 +179,144 @@ enum SelectedSignedPredictorPreparation {
         let distances=try (0..<n).map { try distanceUpper(raw[$0],points[$0]) }
         return Result(points:points,correctionUpperBounds:distances,receipts:receipts)
     }
+#if BALLOON_SELECTED_TOPOLOGY_PREDICTOR_EXPERIMENT
+    /// A full-dt constrained predictor. Only deformation velocity is damped;
+    /// the existing raw velocities, forces, target and owner are not rewritten.
+    /// The caller retains the original predictor receipt and terminal accounting.
+    // Candidate construction only. Original caps and interval certificates remain
+    // the authority; no projected coordinate can be installed by this helper.
+    private static func projectMaterialMomentumEnergy(start:[Vector2],raw:[Vector2],desired:[Vector2],
+        masses:[Double],caps:[Double],next:[Int]) throws -> [Vector2] {
+        let n=start.count,ids=Array(start.indices),origin=start[0]
+        var total=0.0,center=Vector2.zero
+        for i in ids {total+=masses[i];center+=(start[i]-origin)*masses[i]}
+        guard total.isFinite,total>0 else {throw Failure("projection_mass")}
+        center*=1/total
+        let radii=ids.map{start[$0]-origin-center}
+        var inertia=0.0,targetP=Vector2.zero,targetL=0.0,targetEnergy=0.0
+        for i in ids {
+            let d=raw[i]-start[i]
+            inertia+=masses[i]*radii[i].lengthSquared
+            targetP+=d*masses[i];targetL+=masses[i]*radii[i].cross(d)
+            targetEnergy+=masses[i]*d.lengthSquared
+        }
+        guard inertia.isFinite,inertia>0,finite(targetP),targetL.isFinite,targetEnergy.isFinite,targetEnergy>0 else {throw Failure("projection_moments")}
+        var q=desired,edgeA=Array(repeating:Vector2.zero,count:n),edgeB=edgeA,affine=edgeA,energyCorrection=edgeA
+        for _ in 0..<128 {
+            for i in ids {
+                let j=next[i],x=q[i]+edgeA[i],y=q[j]+edgeB[i],d=x-y,length=d.length
+                // Inward construction guard for coordinate roundoff; the final
+                // interval test below still uses the unmodified physical cap.
+                let coordinateScale=max(max(abs(x.x),abs(x.y)),max(abs(y.x),abs(y.y)))
+                let radius=caps[i]-64*coordinateScale.ulp
+                guard radius.isFinite,radius>0,length.isFinite else {throw Failure("projection_disk")}
+                var a=x,b=y
+                if length>radius {
+                    let delta=d*(1-radius/length),sum=masses[i]+masses[j]
+                    a=x-delta*(masses[j]/sum);b=y+delta*(masses[i]/sum)
+                }
+                edgeA[i]=x-a;edgeB[i]=y-b;q[i]=a;q[j]=b
+            }
+            let x=ids.map{q[$0]+affine[$0]}
+            var P=Vector2.zero,L=0.0
+            for i in ids {let d=x[i]-start[i];P+=d*masses[i];L+=masses[i]*radii[i].cross(d)}
+            let dp=(P-targetP)*(1/total),dl=(L-targetL)/inertia
+            for i in ids {
+                let y=x[i]-dp+Vector2(x:dl*radii[i].y,y:-dl*radii[i].x)
+                affine[i]=x[i]-y;q[i]=y
+            }
+            let e=ids.map{q[$0]+energyCorrection[$0]}
+            var E=0.0
+            for i in ids {E+=masses[i]*(e[i]-start[i]).lengthSquared}
+            guard E.isFinite,E>=0 else {throw Failure("projection_energy")}
+            let scale=E>targetEnergy ? sqrt(targetEnergy/E):1
+            for i in ids {
+                let y=start[i]+(e[i]-start[i])*scale
+                energyCorrection[i]=e[i]-y;q[i]=y
+            }
+            guard q.allSatisfy(finite) else {throw Failure("projection_nonfinite")}
+        }
+        return q
+    }
+    static func strictMaterialFeasible(_ points:[Vector2],next:[Int],caps:[Double]) throws -> Bool {
+        guard points.count==next.count,points.count==caps.count,
+              next.allSatisfy({points.indices.contains($0)}),points.allSatisfy(finite),
+              caps.allSatisfy({$0.isFinite && $0>0}) else {return false}
+        for i in points.indices {if try squaredDistance(points[i],points[next[i]]).hi > (I(caps[i])*I(caps[i])).lo {return false}}
+        return true
+    }
+
+    static func prepareTopology(start:[Vector2],raw:[Vector2],velocities:[Vector2],masses:[Double],
+        dt:Double,cycles:[[Int]],edges:[(Int,Int)],caps:[Double],next:[Int],desired:[Vector2]? = nil,
+        certify:([Vector2])->Bool) throws -> Result {
+        let n=start.count,ids=Array(start.indices),target=desired ?? raw
+        guard target.count==n,target.allSatisfy(finite) else {throw Failure("projection_target")}
+        guard SoftBalloon.restorationFloatingPointSupported(),(3...512).contains(n),raw.count==n,
+              velocities.count==n,masses.count==n,caps.count==n,next.count==n,
+              dt.isFinite,dt>0,masses.allSatisfy({$0.isFinite && $0>0}),
+              caps.allSatisfy({$0.isFinite && $0>0}),next.allSatisfy({(0..<n).contains($0)}),
+              [start,raw,velocities].allSatisfy({$0.allSatisfy(finite)}),
+              sameBits(start.indices.map{start[$0]+velocities[$0]*dt},raw),
+              (1...32).contains(cycles.count),cycles.allSatisfy({(3...n).contains($0.count)}),
+              cycles.flatMap({$0}).allSatisfy({(0..<n).contains($0)}),
+              Set(cycles.flatMap{$0}).count==cycles.flatMap{$0}.count,
+              (1...n).contains(edges.count),edges.allSatisfy({(0..<n).contains($0.0) && (0..<n).contains($0.1) && $0.0 != $0.1}),
+              Set(edges.map{$0.0*n+$0.1}).count==edges.count,
+              try domain(start,cycles,edges:edges) else {throw Failure("topology_input_or_epoch")}
+        let origin=start[0]
+        var mass=0.0,center=Vector2.zero,translation=Vector2.zero
+        for i in ids {mass+=masses[i];center+=(start[i]-origin)*masses[i];translation+=velocities[i]*masses[i]}
+        guard mass.isFinite,mass>0,finite(center),finite(translation) else {throw Failure("topology_mass")}
+        center*=1/mass;translation*=1/mass
+        let radii=ids.map{start[$0]-origin-center}
+        var inertia=0.0,angular=0.0
+        for i in ids {inertia+=masses[i]*radii[i].lengthSquared;angular+=masses[i]*radii[i].cross(velocities[i]-translation)}
+        guard inertia.isFinite,inertia>0,angular.isFinite else {throw Failure("topology_inertia")}
+        let omega=angular/inertia
+        guard omega.isFinite else {throw Failure("topology_angular")}
+        let rigid=radii.map{translation+Vector2(x:-omega*$0.y,y:omega*$0.x)}
+        let targetVelocity=Self.sameBits(target,raw) ? velocities:ids.map{(target[$0]-start[$0])*(1/dt)}
+        let deformation=ids.map{targetVelocity[$0]-rigid[$0]}
+        var alpha=1.0
+        // Existing 14-call canonical budget is owned by the caller. The raw
+        // and stationary epoch calls leave at most12 bounded trial calls.
+        for _ in 0..<12 {
+            let desiredCandidate=ids.map{start[$0]+(rigid[$0]+deformation[$0]*alpha)*dt}
+            let candidate=try projectMaterialMomentumEnergy(start:start,raw:raw,desired:desiredCandidate,masses:masses,caps:caps,next:next)
+            defer {alpha*=0.5}
+            guard candidate.allSatisfy(finite),try domain(candidate,cycles,edges:edges) else {continue}
+            var material=true
+            for i in ids {if try squaredDistance(candidate[i],candidate[next[i]]).hi > (I(caps[i])*I(caps[i])).lo {material=false;break}}
+            if !material {continue}
+            var px=I.zero,py=I.zero,L=I.zero,energy=I.zero,scale=I.zero
+            var positionScale=0.0
+            for i in ids {
+                let before=velocities[i],after=(candidate[i]-start[i])*(1/dt)
+                guard finite(after) else {throw Failure("topology_effective_velocity")}
+                let m=try I(masses[i]),dx=try I(after.x)-I(before.x),dy=try I(after.y)-I(before.y)
+                px=try px+m*dx;py=try py+m*dy
+                let newL=try I(candidate[i].x)*I(after.y)-I(candidate[i].y)*I(after.x)
+                let oldL=try I(raw[i].x)*I(before.y)-I(raw[i].y)*I(before.x)
+                L=try L+m*(newL-oldL)
+                energy=try energy+m*(dx*(I(after.x)+I(before.x))+dy*(I(after.y)+I(before.y)))*I(0.5)
+                scale=try scale+m*(I(abs(after.x))+I(abs(after.y))+I(abs(before.x))+I(abs(before.y)))
+                for p in [start[i],raw[i],candidate[i]] {positionScale=max(positionScale,max(abs(p.x),abs(p.y)))}
+            }
+            let gamma=Double(1024*n)*Double.ulpOfOne
+            let linearTolerance=try (I(gamma)*scale).hi
+            let angularTolerance=try (I(gamma)*scale*I(max(positionScale,Double.ulpOfOne))).hi
+            guard linearTolerance.isFinite,angularTolerance.isFinite,
+                  max(abs(px.lo),abs(px.hi))<=linearTolerance,max(abs(py.lo),abs(py.hi))<=linearTolerance,
+                  max(abs(L.lo),abs(L.hi))<=angularTolerance,energy.hi<=0 else {continue}
+            guard certify(candidate) else {continue}
+            let receipt=CycleReceipt(cycle:ids,alpha:alpha,energyChange:energy,linearError:[px,py],
+                worldAngularError:L,linearTolerance:linearTolerance,worldAngularTolerance:angularTolerance)
+            return Result(points:candidate,correctionUpperBounds:try ids.map{try distanceUpper(raw[$0],candidate[$0])},receipts:[receipt])
+        }
+        throw Failure("topology_no_positive_certified_step")
+    }
+#endif
+
     static func terminalBudget(_ result:Result, entry:[Vector2], final:[Vector2], limit:Double) throws -> Bool {
         guard !limit.isNaN,limit>0,entry.count==final.count,entry.count==result.correctionUpperBounds.count else { return false }
         for i in entry.indices {

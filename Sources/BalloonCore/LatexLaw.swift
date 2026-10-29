@@ -4,7 +4,7 @@ import Foundation
 ///
 /// T(λ) = 2·t0·(C1 + C2·λ²)·(1 - λ^-6)·H(λ)，H(λ) = 1 / (1 - ((λ² - 1)/(λ_max² - 1))^m)。
 /// T单位N/m，随λ单调递增，λ→λ_max时趋于无限大。见算法设计5.3。
-public struct LatexLaw: Equatable, Sendable {
+public struct LatexLaw: Equatable, Codable, Sendable {
     /// Mooney-Rivlin常数C1，Pa（推测值）。
     public var c1: Double
     /// Mooney-Rivlin常数C2，Pa（推测值）。

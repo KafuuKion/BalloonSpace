@@ -25,6 +25,10 @@ final class HotkeyManager {
 
     deinit { unregisterAll() }
 
+    /// Release registrations while an optional input surface is hidden.
+    /// A later apply(settings:) reinstalls the user's unchanged bindings.
+    func stop() { unregisterAll() }
+
     /// 按设置重新注册全部快捷键。
     func apply(settings: AppSettings) {
         unregisterAll()

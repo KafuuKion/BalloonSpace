@@ -343,7 +343,8 @@ extension World {
                                               appliedNeckSlider: slider, appliedGlobalSoftness: softness[body].value)
     }
 
-    /// Apply a per-balloon Q71 timing value to this experimental local-fill law. The operation changes only the
+    /// Apply the historical per-balloon Q71 timing value to this experimental law, not the current product
+    /// load-response neck-softness contract. The operation changes only the
     /// neck law; endpoint geometry and committed regional history remain intact. Product scenes must call this only
     /// for a registered local-fill body. The scalar-fill production path has no Q71 physical effect.
     mutating func setLocalFillNeckSoftness(_ slider: Double, body: Int) throws {

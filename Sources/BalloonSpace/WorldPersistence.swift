@@ -94,6 +94,8 @@ final class WorldPersistence {
         var connections: [SavedConnection]
         /// 2.x手动充气后续选择；旧存档没有时按空气。
         var nextGasSpeciesID: String? = nil
+        /// Only custom assets used by this world; omitted in old/built-in archives.
+        var customAssetReferences: [String: CustomShapeWorldAssetReference]? = nil
     }
 
     enum World2ArchiveError: Error, CustomStringConvertible {
@@ -130,6 +132,10 @@ final class WorldPersistence {
         return try? JSONDecoder().decode(SavedWorld.self, from: data)
         #endif
     }
+
+    /// Wait for this instance's already submitted serial writes, without a timing guess.
+    /// Call before reopening the store through a different instance.
+    func waitForPendingWrites() { queue.sync {} }
 
     /// 从世界快照提取要保存的内容。
     func save(_ snapshot: WorldSnapshot, windows: [WindowObstacle] = []) {
@@ -429,6 +435,30 @@ final class WorldPersistence {
     /// 恢复命令。形状在本次启动没有资产、或颜色已从配置里删掉时，退回可用的第一项而不是丢弃这只气球。
     static func restoreCommands(from saved: SavedWorld, available: [BalloonShape],
                                 colors: [BalloonColor], limit: Int) -> [WorldCommand] {
+        do {
+            return try restoreCommandsForCustomAssets(from: saved, available: available,
+                colors: colors, limit: limit, references: [:])
+        } catch {
+            // Legacy callers cannot silently reuse a custom UUID with different
+            // contents. The custom consumer uses the throwing entry below.
+            NSLog("BalloonSpace restore blocked: %@", String(describing: error))
+            return []
+        }
+    }
+
+    static func savedForCustomCapture(from snapshot: WorldSnapshot, windows: [WindowObstacle] = [],
+                                     references: [String: CustomShapeWorldAssetReference]) throws -> SavedWorld {
+        let references = try CustomShapeWorldReferences.capture(shapeIDs: snapshot.balloons.map { $0.shape.rawValue }, loaded: references)
+        var archive = saved(from: snapshot, windows: windows)
+        archive.customAssetReferences = references
+        return archive
+    }
+
+    static func restoreCommandsForCustomAssets(from saved: SavedWorld, available: [BalloonShape],
+                                               colors: [BalloonColor], limit: Int,
+                                               references: [String: CustomShapeWorldAssetReference]) throws -> [WorldCommand] {
+        try CustomShapeWorldReferences.validate(shapeIDs: saved.balloons.map { $0.shape },
+            saved: saved.customAssetReferences, loaded: references)
         // This guard is intentionally outside every profile conditional. An
         // unsupported reader must stop before conversion/destructive replacement.
         do { try requireLegacyRestoreRoute(saved) }
@@ -458,7 +488,9 @@ final class WorldPersistence {
             }
             let color = b.color
             #else
-            let shape = BalloonShape(rawValue: b.shape).flatMap { available.contains($0) ? $0 : nil } ?? available[0]
+            // Keep authored identity even when its asset is absent; Core rejects missing
+            // custom registration instead of restoring a different built-in geometry.
+            let shape = BalloonShape(rawValue: b.shape).flatMap { $0.isCustom || available.contains($0) ? $0 : nil } ?? available[0]
             let color = colors.first { $0.key == b.color.key } ?? b.color
             #endif
             let layer = BalloonLayer(rawValue: b.layer) ?? .normal
@@ -515,7 +547,22 @@ final class WorldPersistence {
     /// Apply the same startup shape/color/count policy to both the archive and the command stream.
     /// Prefix truncation keeps surviving indices stable; shared nodes retain their surviving members.
     static func startupArchive(from saved: SavedWorld, available: [BalloonShape], colors: [BalloonColor], limit: Int) -> SavedWorld {
-        let commands = restoreCommands(from: saved, available: available, colors: colors, limit: limit)
+        do {
+            return try startupArchiveForCustomAssets(from: saved, available: available,
+                colors: colors, limit: limit, references: [:])
+        } catch {
+            // Keep the recoverable archive intact; the custom consumer handles
+            // the typed error instead of turning an identity mismatch into an empty world.
+            NSLog("BalloonSpace startup archive blocked: %@", String(describing: error))
+            return saved
+        }
+    }
+
+    static func startupArchiveForCustomAssets(from saved: SavedWorld, available: [BalloonShape],
+                                               colors: [BalloonColor], limit: Int,
+                                               references: [String: CustomShapeWorldAssetReference]) throws -> SavedWorld {
+        let commands = try restoreCommandsForCustomAssets(from: saved, available: available,
+            colors: colors, limit: limit, references: references)
         var result = saved
         result.balloons = Array(saved.balloons.prefix(commands.count))
         for (index, command) in commands.enumerated() {

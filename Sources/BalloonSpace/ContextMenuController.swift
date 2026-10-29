@@ -10,6 +10,10 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     var openSettings: (() -> Void)?
     /// 最新快照。
     var snapshot: () -> WorldSnapshot? = { nil }
+    /// Defaults preserve the ordinary product; candidates can consult their actual command route.
+    var permitsCommand: (WorldCommand) -> Bool = { _ in true }
+    var pauseState: (() -> Bool)?
+    var setPaused: ((Bool) -> Void)?
     /// 当前设置（颜色预设、最大气球数、可用形状）。
     var colors: () -> [BalloonColor] = { BalloonColor.presets }
     var shapes: () -> [BalloonShape] = { [] }
@@ -129,7 +133,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         let trackedWindows = windows()
         let committedWindowIDs = snap?.connectionWindowIDs.map { Set($0) }
 
-        add(menu, L("贴住"), enabled: hasBalloon) { [weak self] in
+        add(menu, L("贴住"), enabled: hasBalloon, requires: b.map { WorldCommand.pin(id: $0.id, worldPoint: Vector2(x: Double($0.centroid.x), y: Double($0.centroid.y))) }) { [weak self] in
             guard let id = b?.id, let self else { return }
             self.send([.pin(id: id, worldPoint: Vector2(x: Double(b!.centroid.x), y: Double(b!.centroid.y)))])
         }
@@ -144,7 +148,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
                       let anchor = WindowEdgeAnchor.nearest(to: nozzle, in: window.frame) else { return nil }
                 return (window.id, anchor)
             }.first
-            add(menu, L("连接到最上层窗口"), enabled: connection != nil) { [weak self] in
+            add(menu, L("连接到最上层窗口"), enabled: connection != nil, requires: connection.map { WorldCommand.connectToWindowEdge(id: selectedIDs[0], windowID: $0.0, anchor: $0.1) }) { [weak self] in
                 guard let self, let connection, let current = self.snapshot(),
                       current.balloons.contains(where: { $0.id == selectedIDs[0] }),
                       current.connectionWindowIDs?.contains(connection.0) != false,
@@ -153,7 +157,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
             }
             if connection == nil { menu.items.last?.toolTip = L("没有可连接的窗口") }
         case 2:
-            add(menu, L("连接已选2只气球"), enabled: true) { [weak self] in
+            add(menu, L("连接已选2只气球"), enabled: true, requires: .connect(idA: selectedIDs[0], idB: selectedIDs[1])) { [weak self] in
                 self?.send([.connect(idA: selectedIDs[0], idB: selectedIDs[1])])
             }
         case 3...:
@@ -161,7 +165,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         default:
             add(menu, L("连接到最上层窗口"), enabled: false) {}
         }
-        add(menu, L("你们永远在一起吧"), enabled: selectedIDs.count > 1) { [weak self] in
+        add(menu, L("你们永远在一起吧"), enabled: selectedIDs.count > 1, requires: .bindForever(ids: selectedIDs)) { [weak self] in
             self?.send([.bindForever(ids: selectedIDs)])
         }
         // 多选时覆盖选区内**所有**气球的**所有**连接（需求方2026-09-16「解除全部连接」）；
@@ -172,7 +176,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
             touched.contains(c.balloonA) || (c.balloonB.map { touched.contains($0) } ?? false)
         } ?? false
         let shared = snap?.sharedNozzleNodes.contains { $0.members.contains { touched.contains($0) } } ?? false
-        add(menu, L("解除全部连接"), enabled: connected || shared) { [weak self] in
+        add(menu, L("解除全部连接"), enabled: connected || shared, requires: .disconnect(ids: targets, kinds: .all)) { [weak self] in
             guard !targets.isEmpty else { return }
             self?.send([.disconnect(ids: targets, kinds: .all)])
         }
@@ -246,7 +250,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
             guard let id = b?.id else { return }
             self?.send([.setGas(id: id, species: species)])
         })
-        menu.addItem(gasMenu(title: L("更换充气气体"), enabled: true) { [weak self] species in
+        menu.addItem(gasMenu(title: L("更换充气气体"), enabled: true, nextContents: true) { [weak self] species in
             self?.send([.setNextGas(species: species)])
         })
         let auto = b?.isAutoInflating ?? false
@@ -256,8 +260,8 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         }
         menu.addItem(colorMenu(for: b))
         menu.addItem(patternMenu(for: b))
-        menu.addItem(neckSoftnessMenu(for: b))
-        menu.addItem(sizeMenu(for: b))
+        menu.addItem(admitting(neckSoftnessMenu(for: b), command: b.map { .setNeckSoftnessOverride(id: $0.id, value: nil) }))
+        menu.addItem(admitting(sizeMenu(for: b), command: b.map { .setSizeMultiplier(id: $0.id, value: $0.sizeMultiplier) }))
         menu.addItem(.separator())
 
         menu.addItem(addBalloonMenu())
@@ -266,9 +270,11 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
             self?.send([.removeBalloon(id: id)])
         }
         menu.addItem(.separator())
-        let paused = snap?.isPaused ?? false
+        let paused = pauseState?() ?? snap?.isPaused ?? false
         add(menu, paused ? L("解除暂停") : L("暂停"), enabled: true) { [weak self] in
-            self?.send([paused ? .resume : .pause])
+            guard let self else { return }
+            if let setPaused = self.setPaused { setPaused(!paused) }
+            else { self.send([paused ? .resume : .pause]) }
         }
         add(menu, L("设置…"), enabled: openSettings != nil) { [weak self] in
             self?.openSettings?()
@@ -276,11 +282,11 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         return menu
     }
 
-    private func gasMenu(title: String, enabled: Bool, action: @escaping (GasSpecies) -> Void) -> NSMenuItem {
+    private func gasMenu(title: String, enabled: Bool, nextContents: Bool = false, action: @escaping (GasSpecies) -> Void) -> NSMenuItem {
         let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         item.isEnabled = enabled
         let sub = NSMenu()
-        for species in MenuStructure.contentGasSpecies {
+        for species in nextContents ? MenuStructure.nextContentSpecies : MenuStructure.contentGasSpecies {
             add(sub, L(species.displayName), enabled: enabled) { action(species) }
         }
         item.submenu = sub
@@ -586,8 +592,16 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
 
     // MARK: - 小工具
 
+    private func admitting(_ item: NSMenuItem, command: WorldCommand?) -> NSMenuItem {
+        if let command, !permitsCommand(command) {
+            item.isEnabled = false
+            item.toolTip = L("当前运行路径暂不支持此操作；设置与入口保留")
+        }
+        return item
+    }
     private func add(_ menu: NSMenu, _ title: String, enabled: Bool, checked: Bool = false,
-                     action: @escaping () -> Void) {
-        menu.addItem(MenuStructure.actionItem(title, enabled: enabled, checked: checked, action: action))
+                     requires command: WorldCommand? = nil, action: @escaping () -> Void) {
+        let item = MenuStructure.actionItem(title, enabled: enabled, checked: checked, action: action)
+        menu.addItem(admitting(item, command: command))
     }
 }

@@ -1,4 +1,4 @@
-#if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT
+#if (BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 /// NEW explicit ordinary-material policy applied to authenticated approved hole frames.
 /// Static prototype. Never consumes donor unstretchedEdgeLength or chamber fields.
@@ -6,7 +6,8 @@ enum HoleMaterialRecipe {
     static let version="approved-hole-ordinary-D-taper-net-blob/static-candidate-1"
     enum Failure: Error { case identity, endpointReserve }
     struct Result { let edges:[BodyGasReference.Edge];let local:[Int];let minimumReserveExcess:Double }
-    static func prepare(family:String, outerCount:Int, poses:[[BodyGasReference.Point]]) throws -> Result {
+    static func prepare(family:String, outerCount:Int, poses:[[BodyGasReference.Point]], sizeScale:Double = 1) throws -> Result {
+        let reserve = try LocalNeckMaterialRecipe.reserve(sizeScale: sizeScale)
         let join:Int,expectedOuter:Int,count:Int
         switch family {case "donut":join=62;expectedOuter=195;count=243
                        case "treble":join=53;expectedOuter=237;count=285
@@ -29,7 +30,7 @@ enum HoleMaterialRecipe {
             if localSet.contains(i) {
                 let row=i<join ? Double(i)+0.5:Double(outerCount)-1.5-Double(i)
                 let t=min(max((row-22)/(Double(join)-22),0),1),smooth=t*t*(3-2*t)
-                let seed=min(d*(1-smooth)+old*smooth,n),reserve=0.00005
+                let seed=min(d*(1-smooth)+old*smooth,n)
                 let floor=max(endpoint/(0.95*capLambda),(endpoint+reserve)/capLambda)
                 rest=max(seed,floor*(1+1e-12))
                 let cap=capLambda*rest,margin=cap-endpoint-max(reserve,0.05*cap)

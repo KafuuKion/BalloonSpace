@@ -26,6 +26,10 @@ final class SettingsStore {
     #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
     private var stablePrecommitted = false
     var ordinaryUpdateAdmission: ((AppSettings) throws -> Void)?
+    #if BALLOONSPACE_SVG_FUTURE
+    /// The current owned product commits on its actual world queue; legacy keeps its existing publication path.
+    var ownedSettingsCommit: ((AppSettings) throws -> Void)?
+    #endif
     #endif
 
     init(directory: URL? = nil) {
@@ -41,7 +45,7 @@ final class SettingsStore {
         try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         fileURL = base.appendingPathComponent("settings.json")
         settings = SettingsStore.load(from: fileURL)
-        if NC7OrdinaryAppCandidate.selected { settings.launchAtLogin = false }
+        if NC7OrdinaryAppCandidate.selected || NC7OrdinaryAppCandidate.svgFutureSelected { settings.launchAtLogin = false }
         syncGasRegistry()
         #endif
     }
@@ -168,11 +172,19 @@ final class SettingsStore {
         #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         guard s != settings else { return }
         try NC7StableValidation.settings(s)
+        #if BALLOONSPACE_SVG_FUTURE
+        if let ownedSettingsCommit { try ownedSettingsCommit(s) }
+        else {
+            try ordinaryUpdateAdmission?(s)
+            try NC7StableCheckpoint.saveSettings(s)
+        }
+        #else
         try ordinaryUpdateAdmission?(s)
         try NC7StableCheckpoint.saveSettings(s)
+        #endif
         stablePrecommitted = true; settings = s
         #else
-        if NC7OrdinaryAppCandidate.selected { s.launchAtLogin = false }
+        if NC7OrdinaryAppCandidate.selected || NC7OrdinaryAppCandidate.svgFutureSelected { s.launchAtLogin = false }
         settings = s.clamped()
         #endif
     }
@@ -315,7 +327,7 @@ final class SettingsStore {
     /// 开机启动（需求4.1.4.1）。用`SMAppService`，失败时把设置改回去并返回错误说明。
     @discardableResult
     func applyLaunchAtLogin(_ on: Bool) -> String? {
-        if NC7OrdinaryAppCandidate.selected { return nil }
+        if NC7OrdinaryAppCandidate.selected || NC7OrdinaryAppCandidate.svgFutureSelected { return nil }
         let service = SMAppService.mainApp
         do {
             if on {

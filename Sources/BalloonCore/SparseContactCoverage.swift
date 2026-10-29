@@ -1,4 +1,4 @@
-#if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT
+#if (BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
 // ISOLATED SOURCE CANDIDATE. Swift compilation/execution remains unrun.
 // Pair arithmetic is supplied through PairCertifier; none is implemented here.
 import Foundation
@@ -128,6 +128,9 @@ public final class SparseContactCoverage {
     private var attempts = 0
     private let pairCapacity: Int
     private let proofBearingHole: Bool
+#if BALLOON_PHYSICAL_DRAWABLE_EPOCHS_R1
+    private let runtimeSweptDomain: RuntimeSweptEdgeCandidates?
+#endif
     private let recordLimit: Int
     private let totalNodeLimit: Int
     private let chargeExternalAttempt: (() -> Bool)?
@@ -145,7 +148,7 @@ public final class SparseContactCoverage {
             chargeExternalAttempt:chargeExternalAttempt,chargeExternalNodes:chargeExternalNodes,
             pairCapacity:Self.maximumPairCount,proofBearingHole:false)
     }
-#if BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT
+#if (BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
     convenience init(pose: [CoveragePoint], pairs: [CoveragePair], topologyVersion: UInt64,
         eligibilityPolicy: [UInt8], bodyIncarnation: UUID = UUID(),
         holeCapacity: SelectedHoleContactCapacity, recordLimit: Int? = nil, totalNodeLimit: Int = 100_000,
@@ -174,6 +177,10 @@ public final class SparseContactCoverage {
         self.pose = pose; self.policy = eligibilityPolicy; self.topologyVersion = topologyVersion
         self.incarnation = bodyIncarnation
         self.pairCapacity = pairCapacity; self.proofBearingHole = proofBearingHole
+#if BALLOON_PHYSICAL_DRAWABLE_EPOCHS_R1
+        runtimeSweptDomain = proofBearingHole && RuntimeContactAblation.swept
+            ? try RuntimeSweptEdgeCandidates(pairs: self.pairs, capacity: pairCapacity, vertexCount: pose.count) : nil
+#endif
         self.recordLimit = recordLimit; self.totalNodeLimit = totalNodeLimit
         self.chargeExternalAttempt = chargeExternalAttempt; self.chargeExternalNodes = chargeExternalNodes
     }
@@ -231,6 +238,67 @@ public final class SparseContactCoverage {
         return lo < root.episodes.count && root.episodes[lo].pair == pair ? root.episodes[lo].state : .free
     }
 
+    /// Discrete current-step admission for the selected 2D contour path. It checks
+    /// the actual endpoint against every eligible edge pair and replaces pair
+    /// history with the endpoint's current state. It deliberately makes no claim
+    /// about the private affine chord between substeps.
+    /// Numerical 2D transaction. The caller supplies the actual endpoint check;
+    /// pair history and strict-zero-crossing enumeration are not a second gate.
+    /// No continuous collision or historical coverage certificate is claimed.
+    func stageCurrentNumericalEndpoint(_ target:[CoveragePoint],validate:() throws -> Void) throws -> CoverageStage {
+        try validateOwner()
+        guard pending == nil else {throw CoverageFailure.pendingStage}
+        let targetBits=try Self.bits(target),inputBits=try Self.bits(pose)
+        guard target.count==pose.count else {throw CoverageFailure.invalidPose}
+        let generation=committed?.generation ?? 0
+        guard generation<UInt64.max else {throw CoverageFailure.overflow}
+        try validate()
+        let root=CoverageRoot(bits:targetBits,pairs:pairs,topology:topologyVersion,
+            policy:policy,incarnation:incarnation,generation:generation+1,episodes:[])
+        let stage=CoverageStage(owner:ownerToken,source:committed,inputBits:inputBits,
+            incarnation:incarnation,topology:topologyVersion,policy:policy,
+            pose:target,target:root,nodes:0)
+        pending=stage
+        return stage
+    }
+
+    public func proposeCurrentEndpoint(_ target: [CoveragePoint]) throws -> CoverageStage {
+        try validateOwner()
+        guard pending == nil else { throw CoverageFailure.pendingStage }
+        let targetBits = try Self.bits(target), inputBits = try Self.bits(pose)
+        guard target.count == pose.count else { throw CoverageFailure.invalidPose }
+        let generation = committed?.generation ?? 0
+        guard generation < UInt64.max else { throw CoverageFailure.overflow }
+        func orient(_ a: CoveragePoint, _ b: CoveragePoint, _ c: CoveragePoint) -> Double {
+            (b.x-a.x)*(c.y-a.y) - (b.y-a.y)*(c.x-a.x)
+        }
+        func onSegment(_ a: CoveragePoint, _ b: CoveragePoint, _ p: CoveragePoint) -> Bool {
+            p.x >= min(a.x,b.x) && p.x <= max(a.x,b.x)
+                && p.y >= min(a.y,b.y) && p.y <= max(a.y,b.y)
+        }
+        func intersects(_ a: CoveragePoint, _ b: CoveragePoint, _ c: CoveragePoint, _ d: CoveragePoint) -> Bool {
+            let abC=orient(a,b,c), abD=orient(a,b,d), cdA=orient(c,d,a), cdB=orient(c,d,b)
+            if abC == 0 && onSegment(a,b,c) { return true }
+            if abD == 0 && onSegment(a,b,d) { return true }
+            if cdA == 0 && onSegment(c,d,a) { return true }
+            if cdB == 0 && onSegment(c,d,b) { return true }
+            return (abC < 0) != (abD < 0) && (cdA < 0) != (cdB < 0)
+        }
+        for pair in pairs {
+            let v=pair.vertices
+            guard !intersects(target[v[0]],target[v[1]],target[v[2]],target[v[3]]) else {
+                throw CoverageFailure.pairRejected("current_endpoint_crossing")
+            }
+        }
+        let root=CoverageRoot(bits:targetBits,pairs:pairs,topology:topologyVersion,
+            policy:policy,incarnation:incarnation,generation:generation+1,episodes:[])
+        let stage=CoverageStage(owner:ownerToken,source:committed,inputBits:inputBits,
+            incarnation:incarnation,topology:topologyVersion,policy:policy,
+            pose:target,target:root,nodes:0)
+        pending=stage
+        return stage
+    }
+
     public func propose(_ target: [CoveragePoint], certify: CoveragePairCertifier) throws -> CoverageStage {
         try validateOwner()
         guard pending == nil else { throw CoverageFailure.pendingStage }
@@ -249,7 +317,18 @@ public final class SparseContactCoverage {
         var output: [CoverageEpisode] = []
         var oldIndex = 0, nodes = 0, visits = 0
         let old = committed?.episodes ?? []
-        for pair in pairs { // canonical full enumeration; no skip/exemption API
+        let visitPairs: [CoveragePair]
+#if BALLOON_PHYSICAL_DRAWABLE_EPOCHS_R1
+        if let domain = runtimeSweptDomain {
+            try domain.validateAdjacentSweep(from: pose, to: target)
+            visitPairs = try domain.candidates(from: pose, to: target, retained: old)
+            NC7PerformanceObservation.counter("runtime.coverage-canonical-domain", Double(pairs.count))
+            NC7PerformanceObservation.counter("runtime.coverage-candidates", Double(visitPairs.count))
+        } else { visitPairs = pairs }
+#else
+        visitPairs = pairs
+#endif
+        for pair in visitPairs { // R2 omissions have a complete closed-sweep AABB miss.
             let state: CoveragePairState?
             if committed == nil { state = nil }
             else if oldIndex < old.count && old[oldIndex].pair == pair {
@@ -285,7 +364,7 @@ public final class SparseContactCoverage {
                 output.append(CoverageEpisode(pair: pair, state: next))
             }
         }
-        guard visits == pairs.count, oldIndex == old.count else { throw CoverageFailure.incompleteCoverage }
+        guard visits == visitPairs.count, oldIndex == old.count else { throw CoverageFailure.incompleteCoverage }
         let root = CoverageRoot(bits: targetBits, pairs: pairs, topology: topologyVersion,
                                 policy: policy, incarnation: incarnation, generation: generation+1, episodes: output)
         let stage = CoverageStage(owner: ownerToken, source: committed, inputBits: inputBits,

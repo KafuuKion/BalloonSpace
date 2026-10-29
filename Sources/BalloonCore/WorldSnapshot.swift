@@ -68,7 +68,34 @@ public struct LiquidSurfaceSnapshot: Equatable, Sendable {
 }
 
 /// 单只气球的渲染与UI快照。不可变值类型，米，世界坐标。
+#if BALLOON_SELECTED_HOLE_CHART_DIAGNOSTIC_CPU_V2
+enum SelectedHoleRequiredConsumer:Equatable,Sendable {case legacy,independentChartDiagnosticV2}
+#endif
 public struct BalloonSnapshot: Equatable, Sendable {
+    /// This is a refusal/routing marker, not owner authority or GPU admission.
+    /// Core owns the interpretation so mismatched App compilation flags cannot
+    /// silently send a chart-only publication through legacy geometry.
+    #if BALLOON_DONUT_PRODUCT_PREPARATION
+    internal var requiresDonutProductChart = false
+    internal var donutChartPublication: NC7DonutAuthenticatedChartPublication? = nil
+    internal var donutChartExpected: NC7DonutAuthenticatedChartPublication.Expected? = nil
+    #endif
+    public var requiresIndependentChartConsumer: Bool {
+        #if BALLOON_DONUT_PRODUCT_PREPARATION
+        if requiresDonutProductChart || donutChartPublication != nil || donutChartExpected != nil { return true }
+        #endif
+        #if BALLOON_SELECTED_HOLE_CHART_DIAGNOSTIC_CPU_V2
+        return selectedHoleRequiredConsumer != .legacy ||
+            selectedHoleChartPayloadV2 != nil || selectedHoleChartExpectedV2 != nil
+        #else
+        return false
+        #endif
+    }
+    #if BALLOON_SELECTED_HOLE_CHART_DIAGNOSTIC_CPU_V2
+    internal var selectedHoleRequiredConsumer:SelectedHoleRequiredConsumer = .legacy
+    internal var selectedHoleChartPayloadV2:SelectedHoleChartRenderPayloadV2? = nil
+    internal var selectedHoleChartExpectedV2:SelectedHoleChartRenderPayloadV2.Expected? = nil
+    #endif
     public var id: BalloonID
     public var shape: BalloonShape
     public var color: BalloonColor
@@ -80,8 +107,13 @@ public struct BalloonSnapshot: Equatable, Sendable {
     public var vertices: [SIMD2<Float>]
     /// 各环的顶点数（外环在前，孔环在后；单环形状为[顶点数]）。命中测试要用它把孔挖掉（10.1 v1.2）。
     public var loopSizes: [Int]
-    /// 逐顶点拉伸比（喉道两侧各3个顶点线性插值，已做λ_max截断）。
+    /// 原始拉伸读数：legacy路径采用区域/喉道混合值；选定局部颈材料路径以相邻轴向边拉伸覆盖局部值，均做λ_max截断。
+    /// 需要光学语义的呈现路径使用独立认证的opticalMembraneStretchPerVertex。
     public var lambdaPerVertex: [Float]
+    /// Current-owner presentation readout; raw mechanical lambdaPerVertex is unchanged.
+    /// Nil only for legacy/manual snapshots; never substitutes for product authority.
+    public internal(set) var opticalMembraneStretchPerVertex: [Float]? = nil
+    public internal(set) var opticalMembraneStretchPolicyIdentity: String? = nil
     /// 各区域形态参数s_key∈[-1,1]（-1未充气、0标准、1极限）。
     public var regionShape: [Float]
     public var nozzle: NozzleSnapshot
@@ -110,7 +142,8 @@ public struct BalloonSnapshot: Equatable, Sendable {
     /// 右键菜单的勾选项读的就是它——菜单只认快照，不问世界内部状态（指引10.1）。
     /// 默认`false`让既有构造点不必改。
     public var retreatDisabled: Bool = false
-    /// Q71逐球覆盖值；nil表示采用出生默认值。当前产品内核尚未读取它。
+    /// 逐球颈部柔软度覆盖值；nil采用出生默认值。选定局部材料路径经力学owner准入后应用，
+    /// 其它路径可仅保留元数据；该字段本身不代表UI、参数范围或完整生命周期已验收。
     public var neckSoftnessOverride: Double? = nil
     /// Q71：出生时从该形状设置复制的默认值。之后形状默认值改变时，已有球保持此值。
     public var neckSoftnessDefault: Double = 50
@@ -130,6 +163,10 @@ public struct BalloonSnapshot: Equatable, Sendable {
     /// Copied from the authorized committed publication, never supplied by the renderer.
     public internal(set) var selectedHoleRenderExpectedBinding: SelectedHoleRenderPayload.Binding? = nil
     public internal(set) var selectedHoleRenderExpectedPhysicalReference: String? = nil
+    #if BALLOON_SELECTED_HOLE_CHART_TRANSPORT_V1
+    public internal(set) var selectedHoleChartPayloadV1: SelectedHoleChartRenderPayloadV1? = nil
+    public internal(set) var selectedHoleChartExpectedV1: SelectedHoleChartRenderPayloadV1.ExpectedPublication? = nil
+    #endif
     #endif
     /// 各腔的液面（水位可视化，**IF提案**）。`nil`＝没算（特性关着，`PhysicsWorld.liquidSurfacesEnabled`默认false）
     /// 或这只球里没有液体；空数组不会出现。默认`nil`让既有构造点与旧存档、旧快照逐字段不变。
@@ -301,6 +338,11 @@ public struct SharedNozzleNodeSnapshot: Equatable, Sendable {
 
 /// 世界快照：物理线程每tick产出一份，渲染与UI只读。
 public struct WorldSnapshot: Equatable, Sendable {
+    #if BALLOON_DONUT_PRODUCT_PREPARATION
+    /// Fresh accepted World-frame token, present even with zero Donut owners.
+    /// Nil on manually assembled or failed diagnostic snapshots; never persisted.
+    internal var donutWorldPublication: NC7DonutPublicationGate.WorldPublication? = nil
+    #endif
     #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
     /// Filled only by opt-in successful World.step publication, never by the
     /// generic snapshot builder used in failure diagnostics.

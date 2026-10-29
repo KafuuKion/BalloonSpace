@@ -36,7 +36,8 @@ enum NC7BirthCommandNormalizer {
     }
     static func normalize(_ commands: [WorldCommand], assets: [BalloonMeshAsset], settings: PhysicsSettings,
                            obstacles: ObstacleSnapshot, existing: [BalloonSnapshot],
-                           resolveDecor: (BalloonShape) -> BalloonDecor) throws -> [WorldCommand] {
+                           resolveDecor: (BalloonShape) -> BalloonDecor,
+                           preservingRawBirths: Set<BalloonShape> = []) throws -> [WorldCommand] {
         var occupied = existing.map { balloon -> BoardRect in
             let xs = balloon.vertices.map { Double($0.x) }, ys = balloon.vertices.map { Double($0.y) }
             return BoardRect(x: xs.min() ?? 0, y: ys.min() ?? 0,
@@ -59,6 +60,7 @@ enum NC7BirthCommandNormalizer {
             case let .applySettings(value):
                 projectedSettings = value; result.append(command)
             case let .addBalloon(shape, color, decor, count):
+                if preservingRawBirths.contains(shape) { result.append(command); continue }
                 guard let asset = assets.first(where: { $0.shape == shape.rawValue }) else { throw Failure.missingAsset }
                 let scale = projectedSettings.sizeScale(for: shape.rawValue)
                 let softness = projectedSettings.neckSoftnessDefault(for: shape.rawValue)

@@ -1,10 +1,14 @@
-#if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT
-#if BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT
+#if (BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
+#if (BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 
 /// Pure 2D geometry for ONE inventory. Cycles never represent separate stocks,
 /// volume laws, pressures, or constraint targets. No accepted family is admitted here.
 public struct OrientedBoundaryDomain: Equatable, Sendable {
+    // Active single-World 2D display scale. Set from the existing real display
+    // mapping before birth; a local engineering approximation, not a user setting.
+    static var numericalSurfaceContactTolerance:Double=0.00005
+
     public enum Role: Equatable, Sendable { case outer, hole }
     public struct Cycle: Equatable, Sendable {
         public let role: Role
@@ -41,6 +45,124 @@ public struct OrientedBoundaryDomain: Equatable, Sendable {
         case invalidTractionEdges, invalidAdjacency, nonfiniteResult
     }
 
+    /// First actual validation conflict, retained at its existing predicate site.
+    /// This bounded construction hint is neither admission nor a motion receipt.
+    enum ValidationConflict: Error, Equatable, Sendable {
+        case adjacent(previous: Int, current: Int, next: Int)
+        case edges(Edge, Edge)
+
+        var vertexIDs: [Int] {
+            switch self {
+            case let .adjacent(previous, current, next): return [previous, current, next]
+            case let .edges(a, b): return [a.a, a.b, b.a, b.b]
+            }
+        }
+        var failure: Failure { .crossingOrTouching }
+    }
+
+    /// Complete conflict union only; no hole/net-area or endpoint admission claim.
+    struct CompleteValidationConflict: Error {
+        let first: ValidationConflict
+        let support: [Int]
+        var failure: Failure { first.failure }
+    }
+    /// Detached values from the actual later zero-edge guard, not recovery support.
+    struct ZeroEdgeObservation {
+        let cycleIndex: Int
+        let cycleEdgeIndex: Int
+        let a: Int
+        let b: Int
+        let length: Double
+        let tolerance: Double
+    }
+    /// An incomplete traversal never exposes even a partially collected support.
+    struct IncompleteValidationConflict: Error {
+        let first: ValidationConflict
+        let reason: String
+        let zeroEdgeObservation: ZeroEdgeObservation?
+        var failure: Failure { first.failure }
+    }
+
+    private enum CollectionFailure: Error { case unsupported(String) }
+
+    /// Invocation-local state, activated only after recording the original error.
+    /// The concrete ledger is owned by the caller's transaction and never reset.
+    private final class ConflictCollection {
+        let budget: PhysicalConflictCollectionBudget
+        let pointCount: Int
+        let memberCount: Int
+        let edgeCount: Int
+        let cycleCount: Int
+        private(set) var first: ValidationConflict?
+        private var membership: [Bool] = []
+        private var supportCount = 0
+
+        init(budget: PhysicalConflictCollectionBudget, pointCount: Int,
+             memberCount: Int, edgeCount: Int, cycleCount: Int) {
+            self.budget = budget
+            self.pointCount = pointCount
+            self.memberCount = memberCount
+            self.edgeCount = edgeCount
+            self.cycleCount = cycleCount
+        }
+
+        var active: Bool { first != nil }
+        func charge(_ category: PhysicalConflictCollectionBudget.Category, count: Int = 1) throws {
+            if active { try budget.consume(count, category: category) }
+        }
+
+        func record(_ conflict: ValidationConflict) throws {
+            if first == nil {
+                first = conflict // Preserve first error even if preflight fails.
+                try budget.consume(category: .metadata)
+                // Owned physical loops cover every input point exactly once.
+                // Sparse numerical/artificial domains are not collection inputs.
+                guard pointCount >= 3, memberCount == pointCount,
+                      edgeCount == memberCount, cycleCount > 0 else {
+                    throw CollectionFailure.unsupported("physical_membership")
+                }
+                try budget.consume(memberCount, category: .supportInitialization)
+                membership = Array(repeating: false, count: memberCount)
+            }
+            // No temporary ID array/hash table/sort: every insertion is charged,
+            // including duplicate IDs from overlapping physical conflict events.
+            switch conflict {
+            case let .adjacent(previous, current, next):
+                try insert(previous); try insert(current); try insert(next)
+            case let .edges(a, b):
+                try insert(a.a); try insert(a.b); try insert(b.a); try insert(b.b)
+            }
+        }
+
+        private func insert(_ id: Int) throws {
+            try budget.consume(category: .supportInsertion)
+            guard membership.indices.contains(id) else {
+                throw CollectionFailure.unsupported("support_index")
+            }
+            if !membership[id] { membership[id] = true; supportCount += 1 }
+        }
+
+        func completeSupport() throws -> [Int] {
+            try budget.consume(category: .metadata)
+            guard active, supportCount >= 3, supportCount <= memberCount else {
+                throw CollectionFailure.unsupported("support_shape")
+            }
+            guard supportCount <= budget.remainingUnits else {
+                throw CollectionFailure.unsupported("support_storage_capacity")
+            }
+            var result: [Int] = []
+            result.reserveCapacity(supportCount)
+            for id in membership.indices {
+                try budget.consume(category: .supportVisit)
+                if membership[id] {
+                    try budget.consume(category: .supportAppend)
+                    result.append(id)
+                }
+            }
+            return result
+        }
+    }
+
     public let cycles: [Cycle]
     /// Unique membership only. NEVER use consecutive membership entries as edges.
     public let vertexIDs: [Int]
@@ -63,42 +185,272 @@ public struct OrientedBoundaryDomain: Equatable, Sendable {
     /// Raw area/gradient operations intentionally remain usable to diagnose inversion.
     public func validate(in positions: [Vector2], lengthTolerance: Double = 1e-12,
                          areaTolerance: Double = 1e-18) throws {
+        do {
+            try validateReportingConflict(in: positions, lengthTolerance: lengthTolerance,
+                                          areaTolerance: areaTolerance)
+        } catch let conflict as ValidationConflict {
+            throw conflict.failure
+        }
+    }
+
+    /// The single validation implementation, with unchanged predicate/error order.
+    /// Only adjacent backtracking and real edge conflicts carry a local witness.
+    func validateReportingConflict(in positions: [Vector2], lengthTolerance: Double = 1e-12,
+                                   areaTolerance: Double = 1e-18,
+                                   collectionBudget: PhysicalConflictCollectionBudget? = nil,
+                                   allowBoundaryContact: Bool = false,
+                                   contactTolerance: Double = 0,
+                                   allowSameCycleFolding: Bool = false) throws {
+        let collection = collectionBudget.map {
+            ConflictCollection(budget: $0, pointCount: positions.count,
+                               memberCount: vertexIDs.count, edgeCount: edges.count,
+                               cycleCount: cycles.count)
+        }
+        var zeroEdgeObservation: ZeroEdgeObservation?
+        do {
         try check(positions)
         guard lengthTolerance.isFinite, lengthTolerance >= 0,
               areaTolerance.isFinite, areaTolerance >= 0 else { throw Failure.badTolerance }
         for (ci, cycle) in cycles.enumerated() {
+            try collection?.charge(.metadata)
+            try collection?.charge(.metadata, count: cycle.vertexIDs.count)
             let ps = cycle.vertexIDs.map { positions[$0] }
+            try collection?.charge(.cycleMeasure, count: ps.count)
+            try collection?.charge(.metadata) // measure's fixed finite-result check
             let a = try Self.measure(ps, origin: ps[0]).area
+            try collection?.charge(.cycleWinding)
             guard (ci == 0 ? a > areaTolerance : a < -areaTolerance) else { throw Failure.wrongWinding }
             for k in ps.indices {
+                try collection?.charge(.metadata)
                 let previous = ps[(k + ps.count - 1) % ps.count]
                 let p = ps[k], next = ps[(k + 1) % ps.count]
-                guard (next - p).length > lengthTolerance else { throw Failure.zeroEdge }
+                try collection?.charge(.zeroEdge)
+                let edgeLength = (next - p).length
+                guard edgeLength > lengthTolerance else {
+                    // Coincident neighboring samples at a compressed 2D contact
+                    // are normalized by the existing drawing contour cleanup.
+                    // Whole-cycle area/winding and meaningful crossings remain.
+                    if allowBoundaryContact {continue}
+                    if collection?.active == true {
+                        zeroEdgeObservation = ZeroEdgeObservation(cycleIndex:ci,cycleEdgeIndex:k,
+                            a:cycle.vertexIDs[k],b:cycle.vertexIDs[(k + 1) % ps.count],
+                            length:edgeLength,tolerance:lengthTolerance)
+                    }
+                    throw Failure.zeroEdge
+                }
                 // Adjacent edges may be collinear forward, but must not backtrack.
-                if Self.onSegment(next, previous, p, tolerance: lengthTolerance) ||
-                   Self.onSegment(previous, p, next, tolerance: lengthTolerance) {
-                    throw Failure.crossingOrTouching
+                try collection?.charge(.adjacentNarrow)
+                var conflict = Self.onSegment(next, previous, p, tolerance: lengthTolerance)
+                if !conflict {
+                    try collection?.charge(.adjacentNarrow)
+                    conflict = Self.onSegment(previous, p, next, tolerance: lengthTolerance)
+                }
+                if conflict && !allowBoundaryContact {
+                    let ids = cycle.vertexIDs
+                    let event = ValidationConflict.adjacent(previous: ids[(k + ids.count - 1) % ids.count],
+                                                            current: ids[k], next: ids[(k + 1) % ids.count])
+                    if let collection { try collection.record(event) } else { throw event }
                 }
             }
         }
-        for i in edges.indices {
-            for j in edges.indices where j > i {
-                let a = edges[i], b = edges[j]
-                if a.cycle == b.cycle && (a.a == b.b || a.b == b.a) { continue }
-                if Self.intersects(positions[a.a], positions[a.b], positions[b.a], positions[b.b],
-                                   tolerance: lengthTolerance) { throw Failure.crossingOrTouching }
+        try forEachEndpointPair(in:positions,tolerance:lengthTolerance,collection:collection) {a,b in
+            // The current owned 2D scalar solver permits a folded material ring.
+            // Its local self-crossing is a response/appearance issue, not a reason
+            // to stop the World at an arbitrary pixel residual. Cross-cycle
+            // separation, containment, winding and finite measures remain checked.
+            if allowSameCycleFolding && a.cycle == b.cycle {return}
+            let pa=positions[a.a],pb=positions[a.b],pc=positions[b.a],pd=positions[b.b]
+            let x=(pb-pa).cross(pc-pa),y=(pb-pa).cross(pd-pa),z=(pd-pc).cross(pa-pc),w=(pd-pc).cross(pb-pc)
+            let proper=((x<0 && y>0)||(x>0 && y<0)) && ((z<0 && w>0)||(z>0 && w<0))
+            var meaningfulCrossing=proper
+            if allowBoundaryContact && proper && contactTolerance>0 {
+                // A tiny residual pocket after normal/local projection is a
+                // numerical surface contact, not a continuous-simplicity claim.
+                let residual=min(pa.distance(to:PolygonMath.closestPoint(on:pc,pd,to:pa)),
+                    pb.distance(to:PolygonMath.closestPoint(on:pc,pd,to:pb)),
+                    pc.distance(to:PolygonMath.closestPoint(on:pa,pb,to:pc)),
+                    pd.distance(to:PolygonMath.closestPoint(on:pa,pb,to:pd)))
+                meaningfulCrossing=residual>contactTolerance
             }
+            if (allowBoundaryContact ? meaningfulCrossing:Self.intersects(pa,pb,pc,pd,tolerance:lengthTolerance)) {
+                let event = ValidationConflict.edges(a,b)
+                if let collection { try collection.record(event) } else { throw event }
+            }
+        }
+        if let collection, let first = collection.first {
+            // Completeness means all physical conflict predicates were visited.
+            // The original failure remains; later admission gates are not claimed.
+            throw CompleteValidationConflict(first: first, support: try collection.completeSupport())
         }
         let outer = cycles[0].vertexIDs.map { positions[$0] }
         for i in 1..<cycles.count {
             let p = positions[cycles[i].vertexIDs[0]]
-            guard Self.location(p, in: outer, tolerance: lengthTolerance) == 1 else { throw Failure.holeOutsideOuter }
+            if allowBoundaryContact {
+                // The numerical path needs one actual interior witness after
+                // the complete cross-cycle check above. Consume locations lazily
+                // rather than measuring every hole vertex for an existence test.
+                // Each location keeps its original predicate and vertex order;
+                // no pose/topology/material fact survives this invocation.
+                if allowSameCycleFolding {
+                    guard cycles[i].vertexIDs.contains(where:{
+                        Self.location(positions[$0],in:outer,tolerance:max(lengthTolerance,contactTolerance))==1
+                    }) else {throw Failure.holeOutsideOuter}
+                } else {
+                    let locations=cycles[i].vertexIDs.map{Self.location(positions[$0],in:outer,tolerance:max(lengthTolerance,contactTolerance))}
+                    guard locations.contains(1) && locations.allSatisfy({$0>=0}) else {throw Failure.holeOutsideOuter}
+                }
+            } else {
+                guard Self.location(p, in: outer, tolerance: lengthTolerance) == 1 else { throw Failure.holeOutsideOuter }
+            }
             for j in 1..<cycles.count where i != j {
                 let other = cycles[j].vertexIDs.map { positions[$0] }
-                guard Self.location(p, in: other, tolerance: lengthTolerance) == -1 else { throw Failure.nestedHoles }
+                if allowBoundaryContact {
+                    let locations=cycles[i].vertexIDs.map{Self.location(positions[$0],in:other,tolerance:max(lengthTolerance,contactTolerance))}
+                    guard locations.allSatisfy({$0<=0}) && locations.contains(-1) else {throw Failure.nestedHoles}
+                } else {
+                    guard Self.location(p, in: other, tolerance: lengthTolerance) == -1 else { throw Failure.nestedHoles }
+                }
             }
         }
         guard try signedMeasure(in: positions).area > areaTolerance else { throw Failure.nonpositiveArea }
+        } catch let complete as CompleteValidationConflict {
+            throw complete
+        } catch {
+            if let first = collection?.first {
+                throw IncompleteValidationConflict(first: first, reason: String(describing: error),
+                    zeroEdgeObservation:zeroEdgeObservation)
+            }
+            throw error
+        }
+    }
+
+    /// Conservative discovery only. Nil means the original canonical exhaustive scan.
+    /// Candidate limits are memory/work thresholds, never physical refusal budgets.
+    private func endpointCandidates(in q: [Vector2], tolerance: Double,
+                                    collection: ConflictCollection?) throws -> [(Int, Int)]? {
+        NC7PerformanceObservation.counter("endpoint.discovery-calls", 1)
+        try collection?.charge(.metadata)
+        let (scaled, overflow) = edges.count.multipliedReportingOverflow(by: 8)
+        guard !overflow else { return nil }
+        let capacity = max(256, scaled)
+        if let collection, collection.active {
+            // Bound declared temporary record capacities before extra allocation.
+            // No diagnostic 512-point cap and no refund if discovery falls back.
+            guard edges.count <= collection.budget.remainingUnits,
+                  capacity <= collection.budget.remainingUnits else {
+                throw CollectionFailure.unsupported("candidate_storage_capacity")
+            }
+        }
+        struct Box { let index: Int; let lx: Double; let ux: Double; let ly: Double; let uy: Double }
+        var boxes: [Box] = []; boxes.reserveCapacity(edges.count)
+        for (index, e) in edges.enumerated() {
+            try collection?.charge(.metadata)
+            try collection?.charge(.boxBuild)
+            let a = q[e.a], b = q[e.b]
+            // Explicit arithmetic-extreme fallback. This is not an orientation tolerance.
+            // Keep old predicates for ranges where subtraction/products can under/overflow.
+            let magnitude = max(abs(a.x), abs(a.y), abs(b.x), abs(b.y), tolerance)
+            let dx = abs(b.x-a.x), dy = abs(b.y-a.y)
+            guard magnitude <= 1e100, magnitude == 0 || magnitude >= 1e-100,
+                  dx == 0 || (dx >= 1e-100 && dx <= 1e100),
+                  dy == 0 || (dy >= 1e-100 && dy <= 1e100) else { return nil }
+            let lx = (min(a.x,b.x)-tolerance).nextDown, ux = (max(a.x,b.x)+tolerance).nextUp
+            let ly = (min(a.y,b.y)-tolerance).nextDown, uy = (max(a.y,b.y)+tolerance).nextUp
+            guard lx.isFinite,ux.isFinite,ly.isFinite,uy.isFinite,lx<=ux,ly<=uy else {return nil}
+            boxes.append(Box(index:index,lx:lx,ux:ux,ly:ly,uy:uy))
+        }
+        try collection?.charge(.boxSortSetup, count: boxes.count)
+        try boxes.sort {
+            try collection?.charge(.boxSortComparator)
+            return $0.lx == $1.lx ? $0.index < $1.index : $0.lx < $1.lx
+        }
+        var active: [Box] = [], pairs: [(Int,Int)] = [], comparisons = 0
+        try collection?.charge(.metadata)
+        if let collection, collection.active {
+            // Sorting may have spent units since the box-allocation preflight.
+            // Check again before reserving either extra temporary record buffer.
+            guard edges.count <= collection.budget.remainingUnits,
+                  capacity <= collection.budget.remainingUnits else {
+                throw CollectionFailure.unsupported("sweep_storage_capacity")
+            }
+            active.reserveCapacity(edges.count)
+            pairs.reserveCapacity(capacity)
+        }
+        let (workLimit, workOverflow) = capacity.multipliedReportingOverflow(by:8)
+        guard !workOverflow else {return nil}
+        defer {NC7PerformanceObservation.counter("endpoint.box-comparisons",Double(comparisons))}
+        for b in boxes {
+            try collection?.charge(.metadata)
+            if let collection, collection.active {
+                // Explicit stable compaction: do not conceal a filter traversal.
+                var destination = 0
+                for source in active.indices {
+                    try collection.charge(.activeExpiry)
+                    if !(active[source].ux < b.lx) {
+                        try collection.charge(.activeStorage)
+                        active[destination] = active[source]
+                        destination += 1
+                    }
+                }
+                let removed = active.count - destination
+                try collection.charge(.activeStorage, count: removed)
+                active.removeLast(removed)
+            } else {
+                active.removeAll {$0.ux < b.lx}
+            }
+            for a in active {
+                try collection?.charge(.activeOverlap)
+                comparisons += 1
+                if comparisons > workLimit {return nil}
+                if a.uy < b.ly || b.uy < a.ly {continue}
+                try collection?.charge(.metadata)
+                let i = min(a.index,b.index), j = max(a.index,b.index)
+                let e = edges[i], f = edges[j]
+                try collection?.charge(.pairAdjacency)
+                if e.cycle == f.cycle && (e.a == f.b || e.b == f.a) {continue}
+                guard pairs.count < capacity else {return nil}
+                try collection?.charge(.pairAppend)
+                pairs.append((i,j))
+            }
+            try collection?.charge(.activeStorage)
+            active.append(b)
+        }
+        try collection?.charge(.pairSortSetup, count: pairs.count)
+        try pairs.sort {
+            try collection?.charge(.pairSortComparator)
+            return $0.0 == $1.0 ? $0.1 < $1.1 : $0.0 < $1.0
+        }
+        return pairs
+    }
+
+    /// Calls unchanged narrow predicates in original pair order on all retained candidates.
+    private func forEachEndpointPair(in q: [Vector2], tolerance: Double,
+                                     collection: ConflictCollection? = nil,
+                                     _ body: (Edge,Edge) throws -> Void) throws {
+        var narrowChecks=0
+        defer {NC7PerformanceObservation.counter("endpoint.narrow-checks",Double(narrowChecks))}
+        if let candidates = try endpointCandidates(in:q,tolerance:tolerance,collection:collection) {
+            NC7PerformanceObservation.counter("endpoint.candidate-pairs",Double(candidates.count))
+            for (i,j) in candidates {
+                try collection?.charge(.metadata)
+                try collection?.charge(.pairNarrow)
+                narrowChecks += 1;try body(edges[i],edges[j])
+            }
+        } else {
+            NC7PerformanceObservation.counter("endpoint.exhaustive-fallbacks",1)
+            for i in edges.indices {
+                try collection?.charge(.fallbackVisit)
+                for j in edges.indices {
+                try collection?.charge(.fallbackVisit)
+                if j <= i {continue}
+                try collection?.charge(.metadata)
+                let a=edges[i],b=edges[j]
+                try collection?.charge(.pairAdjacency)
+                if a.cycle==b.cycle && (a.a==b.b || a.b==b.a) {continue}
+                try collection?.charge(.pairNarrow)
+                narrowChecks += 1;try body(a,b)
+            }}
+        }
     }
 
     public func signedMeasure(in positions: [Vector2]) throws -> Measure {
@@ -297,4 +649,71 @@ public struct OrientedBoundaryDomain: Equatable, Sendable {
     }
 }
 #endif
+#endif
+#if BALLOON_DONUT_FULL_PHYSICAL_CONSTRUCTION
+extension OrientedBoundaryDomain {
+    /// Construction feedback only, using the unchanged final-domain predicates.
+    /// No winding/contact/motion admission is implied by an empty conflict set.
+    func constructionSimplicityConflicts(in q: [Vector2], lengthTolerance: Double)
+        throws -> (vertices: [Int], predicateChecks: Int) {
+        try check(q)
+        guard lengthTolerance.isFinite, lengthTolerance >= 0 else { throw Failure.badTolerance }
+        var affected = [Bool](repeating: false, count: q.count)
+        var checks = 0
+        for cycle in cycles {
+            let ids = cycle.vertexIDs
+            for k in ids.indices {
+                let previous = ids[(k + ids.count - 1) % ids.count]
+                let current = ids[k], next = ids[(k + 1) % ids.count]
+                checks += 1
+                var bad = Self.onSegment(q[next], q[previous], q[current], tolerance: lengthTolerance)
+                if !bad {
+                    checks += 1
+                    bad = Self.onSegment(q[previous], q[current], q[next], tolerance: lengthTolerance)
+                }
+                if bad { affected[previous] = true; affected[current] = true; affected[next] = true }
+            }
+        }
+        try forEachEndpointPair(in:q,tolerance:lengthTolerance) {a,b in
+            checks += 1
+            if Self.intersects(q[a.a],q[a.b],q[b.a],q[b.b],tolerance:lengthTolerance) {
+                affected[a.a]=true;affected[a.b]=true;affected[b.a]=true;affected[b.b]=true
+            }
+        }
+        return (affected.indices.filter { affected[$0] }, checks)
+    }
+}
+#endif
+
+#if BALLOON_DONUT_PRODUCT_PREPARATION
+extension OrientedBoundaryDomain {
+    enum FiniteConstructionConflict {
+        case adjacent(previous:Int,current:Int,next:Int)
+        case edges(Edge,Edge)
+    }
+    enum FiniteConstructionFailure: Error {case capacity}
+    /// Same finite predicates as validate; this value is construction feedback,
+    /// never a physical edge identity or domain acceptance certificate.
+    func constructionFiniteConflicts(in q:[Vector2],lengthTolerance:Double,maximum:Int)
+        throws -> (conflicts:[FiniteConstructionConflict],predicateChecks:Int) {
+        try check(q)
+        guard q.count<=512,edges.count<=512,maximum>0,maximum<=64 else {throw FiniteConstructionFailure.capacity}
+        guard lengthTolerance.isFinite,lengthTolerance>=0 else {throw Failure.badTolerance}
+        var found:[FiniteConstructionConflict]=[],checks=0
+        func append(_ c:FiniteConstructionConflict)throws {
+            guard found.count<maximum else {throw FiniteConstructionFailure.capacity};found.append(c)
+        }
+        for cycle in cycles {let ids=cycle.vertexIDs;for k in ids.indices {
+            let p=ids[(k+ids.count-1)%ids.count],c=ids[k],n=ids[(k+1)%ids.count]
+            checks+=1;var bad=Self.onSegment(q[n],q[p],q[c],tolerance:lengthTolerance)
+            if !bad {checks+=1;bad=Self.onSegment(q[p],q[c],q[n],tolerance:lengthTolerance)}
+            if bad {try append(.adjacent(previous:p,current:c,next:n))}
+        }}
+        try forEachEndpointPair(in:q,tolerance:lengthTolerance) {a,b in
+            checks += 1
+            if Self.intersects(q[a.a],q[a.b],q[b.a],q[b.b],tolerance:lengthTolerance) {try append(.edges(a,b))}
+        }
+        return(found,checks)
+    }
+}
 #endif

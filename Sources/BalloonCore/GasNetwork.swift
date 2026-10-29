@@ -140,7 +140,7 @@ public struct GasMixture: Equatable, Codable, Sendable {
 }
 
 /// 一段气量线性斜坡：`delta`在`duration`秒内均匀加到腔里（`duration`为0时一步到位）。
-struct GasRamp: Equatable {
+struct GasRamp: Equatable, Codable {
     var deltaMoles: Double
     var species: GasSpecies?
     var deltaLiquid: Double
@@ -156,7 +156,7 @@ struct GasRamp: Equatable {
     /// 排空期间`transferLiquid`还在按重力把水从高腔搬到低腔。固定扣减会让接收方多出来的那部分
     /// 没人负责，最后剩一腔残水（donut实测残留0.40 L量级）。
     var drainsLiquidToEmpty: Bool = false
-    enum Origin { case explicitUserCommand, restoredArchive }
+    enum Origin: String, Codable { case explicitUserCommand, restoredArchive, explicitWetCapacityPreset }
     var origin: Origin = .explicitUserCommand
     // Selected dry explicit zero command only; never inferred from small stock.
     var selectedDryEmptyGoal: UUID? = nil
@@ -165,14 +165,14 @@ struct GasRamp: Equatable {
     var selectedDryElapsedCompensation = 0.0
 
     /// 推进dt，返回本步应施加的份额比例。
-    mutating func advance(_ dt: Double) -> Double {
+    mutating func advance(_ dt: Double, compensatedLinearTime: Bool = false) -> Double {
         if duration <= 0 {
             elapsed = 0
             duration = 0
             return 1.0
         }
         let before = elapsed
-        if selectedDryQuinticArrival {
+        if selectedDryQuinticArrival || compensatedLinearTime {
             // Accumulate command time with compensated binary64 summation.
             // The scheduled event occurs when its rounded accumulated time
             // reaches duration; actual remaining species are removed by the
@@ -182,7 +182,9 @@ struct GasRamp: Equatable {
             selectedDryElapsedCompensation = (sum - elapsed) - increment
             elapsed = min(sum, duration)
             if elapsed >= duration { selectedDryElapsedCompensation = 0 }
-            return Self.quinticRemaining(before / duration) - Self.quinticRemaining(elapsed / duration)
+            return selectedDryQuinticArrival
+                ? Self.quinticRemaining(before / duration) - Self.quinticRemaining(elapsed / duration)
+                : (elapsed-before)/duration
         }
         elapsed = min(elapsed + dt, duration)
         return (elapsed - before) / duration
@@ -209,7 +211,7 @@ struct GasRamp: Equatable {
 }
 
 /// 喷流状态（供世界对他球施加喷流阻力，5.2）。
-public struct JetState: Equatable, Sendable {
+public struct JetState: Equatable, Codable, Sendable {
     public var isActive: Bool
     /// 出口速度v_jet，m/s。
     public var speed: Double
@@ -228,7 +230,7 @@ public struct JetState: Equatable, Sendable {
 /// 试验B中`ReferenceExperiments.experimentB`的两腔流动是它的参考实现。每子步调用一次`update`。
 public final class GasNetwork {
     /// 腔间连接：经喉道区（导通率随喉道宽度w³变化）或直接相邻。
-    public struct Link: Equatable, Sendable {
+    public struct Link: Equatable, Codable, Sendable {
         public var chamberA: Int
         public var chamberB: Int
         public var throat: Int?
@@ -245,6 +247,43 @@ public final class GasNetwork {
 
     public let balloon: SoftBalloon
     public let law: LatexLaw
+    private let constructionRegionInputs: [OwnedSolverRegionInput]
+    private var ownedGasFailure: Error?
+    private enum OwnedGasFailure: Error {
+        case unsupported(String), invalidInventory, invalidIndex
+    }
+    private var isOwned: Bool { balloon.runtimeBackend == .ownedProduction }
+    private var allowsOwnedEmpty: Bool { isOwned && balloon.ownedDryCyclePolicy.allowsEmpty }
+    private func latchOwnedGasFailure(_ error: Error) {
+        if ownedGasFailure == nil { ownedGasFailure=error }
+        if selectedDryMutationFailure == nil { selectedDryMutationFailure=error }
+    }
+    private func requireOwnedDryScope() throws {
+        guard isOwned else { return }
+        if let failure=ownedGasFailure { throw failure }
+        _ = try balloon.solverRegionInputs() // actual parent scope/reentry gate
+        guard hasSelectedDryGasReference, chamberIndices.count == 1, links.isEmpty,
+              !balloon.donutZeroExitSupportActive else {
+            throw OwnedGasFailure.unsupported("owned gas topology or zero-exit state")
+        }
+        try validateOwnedInventory(mixtures)
+    }
+    private func validateOwnedInventory(_ values: [GasMixture]) throws {
+        guard values.count == constructionRegionInputs.count,
+              values.allSatisfy({$0.liquidVolume == 0 && $0.moles.allSatisfy({$0.isFinite && $0 >= 0})}),
+              chamberIndices.allSatisfy({values[$0].totalMoles.isFinite && (values[$0].totalMoles > 0 || (allowsOwnedEmpty && values[$0].totalMoles == 0))}),
+              constructionRegionInputs.indices.allSatisfy({
+                  !constructionRegionInputs[$0].isThroat || values[$0].totalMoles == 0
+              }) else { throw OwnedGasFailure.invalidInventory }
+    }
+    private func requireReferenceOperation(_ operation: String) throws {
+        guard !isOwned else { throw OwnedGasFailure.unsupported(operation) }
+    }
+    private func regionStandardVolume(at index: Int) -> Double {
+        if isOwned { return constructionRegionInputs[index].standardVolume }
+        do { return try balloon.legacyRegionReferences()[index].standardVolume }
+        catch { latchOwnedGasFailure(error); return .nan }
+    }
 
     /// 诊断开关：打印腔间流动线性化的内部量。
     public static var debugFlow = false
@@ -272,13 +311,47 @@ public final class GasNetwork {
     /// 各腔极限气量n_max,i，mol。
     public let maxMolesPerChamber: [Double]
     /// 导通率是否随喉道宽度w³变化（参考试验B用常数导通率，对照时关闭）。
-    public var throatWidthDependence: Bool = true
+    private var storedThroatWidthDependence=true
+    public var throatWidthDependence: Bool {
+        get { storedThroatWidthDependence }
+        set {
+            if isOwned {
+                do { try requireOwnedDryScope(); try balloon.beginOwnedGasCommandMutation() }
+                catch { latchOwnedGasFailure(error); return }
+            }
+            storedThroatWidthDependence=newValue
+        }
+    }
     /// 自动充气开关（命令`autoInflate`）。
-    public var autoInflateEnabled: Bool = false {
-        didSet { if autoInflateEnabled { supersedeSelectedDryEmptyGoal() } }
+    private var storedAutoInflateEnabled=false
+    public var autoInflateEnabled: Bool {
+        get { storedAutoInflateEnabled }
+        set {
+            if isOwned {
+                do { try requireOwnedDryScope(); try balloon.beginOwnedGasCommandMutation() }
+                catch { latchOwnedGasFailure(error); return }
+            }
+            storedAutoInflateEnabled=newValue
+            if newValue { supersedeSelectedDryEmptyGoal() }
+        }
     }
     /// 喷口流量系数Cd_orifice。
-    public var orificeDischargeCoefficient: Double = 0.6
+    private var storedOrificeDischargeCoefficient=0.6
+    public var orificeDischargeCoefficient: Double {
+        get { storedOrificeDischargeCoefficient }
+        set {
+            if isOwned {
+                do {
+                    try requireOwnedDryScope()
+                    guard newValue.isFinite, newValue >= 0 else {
+                        throw OwnedGasFailure.invalidInventory
+                    }
+                    try balloon.beginOwnedGasCommandMutation()
+                } catch { latchOwnedGasFailure(error); return }
+            }
+            storedOrificeDischargeCoefficient=newValue
+        }
+    }
     /// 上一子步各腔的平衡压差（读数缓存）。
     public private(set) var chamberPressures: [Double]
     /// 最近一次喷流状态。
@@ -289,7 +362,7 @@ public final class GasNetwork {
     private var selectedDryMutationFailure: Error?
     private var currentSelectedDryEmptyGoal: UUID?
     private var selectedDryEmptyScheduledRemoval: [Int:Double] = [:]
-    struct SelectedDryEmptyCompletion {
+    struct SelectedDryEmptyCompletion: Codable {
         let goal: UUID
         let chamber: Int
         let speciesBeforeRemainderRemoval: [Double]
@@ -305,19 +378,27 @@ public final class GasNetwork {
     }
 
     var hasSelectedDryGasReference: Bool {
-        #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
-        return balloon.regions.contains { $0.hasSelectedDryGasReference }
-        #else
-        return false
-        #endif
+        if isOwned { return balloon.hasSelectedDryGasReference }
+        do { return try balloon.legacyRegionReferences().contains { $0.hasSelectedDryGasReference } }
+        catch { latchOwnedGasFailure(error); return false }
     }
     func checkSelectedDryAdmission() throws {
+        if let failure=ownedGasFailure { throw failure }
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        if !isOwned, let wet=try balloon.legacyRegionReferences().compactMap({$0.selectedWetCavity}).first {
+            if let failure=selectedDryMutationFailure {throw failure}
+            try checkSharedWetReference(wet)
+            return
+        }
+        #endif
+
+        if isOwned { try requireOwnedDryScope() }
         guard hasSelectedDryGasReference else { return }
         if let failure = selectedDryMutationFailure { throw failure }
         guard !autoInflateSpecies.isLiquid,
               mixtures.allSatisfy({ $0.liquidVolume == 0 && $0.totalMoles.isFinite && $0.moles.allSatisfy { $0.isFinite && $0 >= 0 } }),
               totalMoles.isFinite, pendingMoles.isFinite,
-              balloon.regions.allSatisfy({ $0.liquidVolume == 0 }),
+              (try balloon.solverRegionInputs()).allSatisfy({ $0.liquidVolume == 0 }),
               ramps.allSatisfy({ $0.allSatisfy { $0.deltaLiquid == 0 && !$0.drainsLiquidToEmpty && !($0.species?.isLiquid ?? false)
                   && $0.deltaMoles.isFinite && $0.duration.isFinite && $0.duration >= 0
                   && $0.elapsed.isFinite && $0.elapsed >= 0 && ($0.duration == 0 || $0.elapsed <= $0.duration) } }) else {
@@ -330,11 +411,14 @@ public final class GasNetwork {
         return true
     }
     private func prepareSelectedDryGeometry() throws {
-        #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
-        for region in balloon.regions where region.hasSelectedDryGasReference {
-            try region.prepareSelectedDryGeometry(points:balloon.positions,provisional:true)
+        if isOwned {
+            try balloon.refreshOwnedRegionGeometry(indices:Array(constructionRegionInputs.indices),
+                kind:.selectedDryTrial(provisional:true))
+        } else {
+            for region in try balloon.legacyRegionReferences() where region.hasSelectedDryGasReference {
+                try region.prepareSelectedDryGeometry(points:balloon.solverPositions,provisional:true)
+            }
         }
-        #endif
     }
 
     public var standardMoles: Double { standardMolesPerChamber.reduce(0.0, +) }
@@ -342,7 +426,7 @@ public final class GasNetwork {
     public var totalMoles: Double { mixtures.reduce(0.0) { $0 + $1.totalMoles } }
     public var totalLiquidVolume: Double { mixtures.reduce(0.0) { $0 + $1.liquidVolume } }
     /// 各腔标准形态体积之和，m³。液体按体积记账（Q8），「空了没有」的判据要用它而不是标准气量。
-    public var standardVolume: Double { chamberIndices.reduce(0.0) { $0 + balloon.regions[$1].standardVolume } }
+    public var standardVolume: Double { chamberIndices.reduce(0.0) { $0 + regionStandardVolume(at:$1) } }
 
     /// 主内容物（按总摩尔数）。
     public var dominantSpecies: GasSpecies {
@@ -372,8 +456,11 @@ public final class GasNetwork {
     ///   - links: 腔间连接；nil时自动由喉道区的共享角点推断（每个喉道区连接与它共享顶点的两个腔）。
     ///   - conductanceScale: 「气体流动阻力」全局缩放。
     public convenience init(balloon: SoftBalloon, law: LatexLaw = .calibrated, links: [Link]? = nil, conductanceScale: Double = 1.0,
-                initialSpecies: GasSpecies = .air, initialFill: Double = 1.0) {
-        self.init(balloon: balloon, law: law, links: links, conductanceScale: conductanceScale,
+                initialSpecies: GasSpecies = .air, initialFill: Double = 1.0) throws {
+        guard balloon.runtimeBackend == .reference else {
+            throw OwnedGasFailure.unsupported("owned gas requires checked selected-reference construction")
+        }
+        try self.init(balloon: balloon, law: law, links: links, conductanceScale: conductanceScale,
                   initialSpecies: initialSpecies, initialFill: initialFill, calibration: .required, stocks: nil)
     }
 
@@ -384,7 +471,7 @@ public final class GasNetwork {
         let standard: [Double]
         let maximum: [Double]
         func validate(for balloon: SoftBalloon) throws {
-            let regions = balloon.regions
+            let regions = try balloon.solverRegionInputs()
             guard standard.count == regions.count, maximum.count == regions.count else {
                 throw ConstructionFailure.invalidStocks
             }
@@ -411,10 +498,16 @@ public final class GasNetwork {
         observer: ((ReferenceConstructionStage, SoftBalloon, GasNetwork?) throws -> Void)? = nil,
         installReference: (SoftBalloon) throws -> ConstructionStocks
     ) throws -> GasNetwork {
+        if balloon.runtimeBackend == .ownedProduction {
+            guard initialFill.isFinite, (initialFill > 0 || (balloon.ownedDryCyclePolicy.allowsEmpty && initialFill == 0)), !initialSpecies.isLiquid,
+                  links?.isEmpty ?? true else {
+                throw OwnedGasFailure.unsupported("owned zero/liquid/shared-link construction")
+            }
+        }
         guard !initialSpecies.isLiquid, initialFill.isFinite, initialFill >= 0 else {
             throw ConstructionFailure.invalidInitialInventory
         }
-        calibrateConstructionGeometry(balloon: balloon, law: law)
+        try calibrateConstructionGeometry(balloon: balloon, law: law)
         try observer?(.geometryCalibrated, balloon, nil)
         let stocks = try installReference(balloon)
         try stocks.validate(for: balloon)
@@ -422,7 +515,7 @@ public final class GasNetwork {
             throw ConstructionFailure.invalidInitialInventory
         }
         try observer?(.referenceInstalled, balloon, nil)
-        let gas = GasNetwork(balloon: balloon, law: law, links: links,
+        let gas = try GasNetwork(balloon: balloon, law: law, links: links,
                              conductanceScale: conductanceScale, initialSpecies: initialSpecies,
                              initialFill: initialFill, calibration: .completed, stocks: stocks)
         try observer?(.inventoryInitialized, balloon, gas)
@@ -436,13 +529,14 @@ public final class GasNetwork {
     private enum ConstructionCalibration { case required, completed }
 
     private init(balloon: SoftBalloon, law: LatexLaw, links: [Link]?, conductanceScale: Double,
-                 initialSpecies: GasSpecies, initialFill: Double, calibration: ConstructionCalibration, stocks: ConstructionStocks?) {
+                 initialSpecies: GasSpecies, initialFill: Double, calibration: ConstructionCalibration, stocks: ConstructionStocks?) throws {
         self.balloon = balloon
         self.law = law
         if case .required = calibration {
-            Self.calibrateConstructionGeometry(balloon: balloon, law: law)
+            try Self.calibrateConstructionGeometry(balloon: balloon, law: law)
         }
-        let regions = balloon.regions
+        let regions = try balloon.solverRegionInputs()
+        constructionRegionInputs=regions
         chamberIndices = regions.indices.filter { !regions[$0].isThroat }
         let rt = PhysicsConstants.gasConstant * PhysicsConstants.environmentTemperature
         // 标准与极限气量按各腔自身几何自洽定义：n_std使A_eq = A_std（λ = λ_std），n_max对应λ = 0.985λ_max（与默认值推导同口径）。
@@ -454,9 +548,10 @@ public final class GasNetwork {
             nStd = stocks.standard
             nMax = stocks.maximum
         } else {
+            let legacy=try balloon.legacyRegionReferences()
             for ci in chamberIndices {
-                nStd[ci] = regions[ci].molesForEquilibrium(atLambda: regions[ci].lambdaStd, env: stdEnv, law: law)
-                nMax[ci] = regions[ci].molesForEquilibrium(atLambda: regions[ci].maxLambdaFraction * law.lambdaMax, env: stdEnv, law: law)
+                nStd[ci] = legacy[ci].molesForEquilibrium(atLambda: legacy[ci].lambdaStd, env: stdEnv, law: law)
+                nMax[ci] = legacy[ci].molesForEquilibrium(atLambda: legacy[ci].maxLambdaFraction * law.lambdaMax, env: stdEnv, law: law)
             }
         }
         standardMolesPerChamber = nStd
@@ -496,95 +591,81 @@ public final class GasNetwork {
             }
             self.links = inferred
         }
-        syncRegions()
+        if isOwned {
+            guard hasSelectedDryGasReference, chamberIndices.count == 1, self.links.isEmpty else {
+                throw OwnedGasFailure.unsupported("owned construction topology")
+            }
+            try validateOwnedInventory(mixtures)
+        }
+        try syncRegionsChecked()
     }
 
     // Preserves the existing standard-pressure and nozzle-rest calibration exactly.
     // It runs before local material preparation, once per construction path.
-    private static func calibrateConstructionGeometry(balloon: SoftBalloon, law: LatexLaw) {
-        balloon.refreshRegionGeometry()
-        // 压力一致的标准状态（决策55、Q43）：以标准面积最大的腔为基准压差p_std，其余允许推导的腔按T(λ)·k_t = p_std·A_r/ℓ_r反推λ_std。
-        // 否则同一λ_std下ℓ/A大的小腔标准压差高出数倍，网络一开始就从小腔向大腔猛灌（treble小扇区第一帧发散，本机复现）。
-        do {
-            let chambersAll = balloon.regions.indices.filter { !balloon.regions[$0].isThroat }
-            if chambersAll.count > 1, let ref = chambersAll.max(by: { balloon.regions[$0].standardArea < balloon.regions[$1].standardArea }) {
-                let refRegion = balloon.regions[ref]
-                let pStd = refRegion.membranePressure(atLambda: refRegion.lambdaStd, law: law)
-                for ci in chambersAll where ci != ref && balloon.regions[ci].derivesLambdaStdFromThickness {
-                    let r = balloon.regions[ci]
-                    let lam = r.lambdaAtStandardPressure(pStd, membraneLengthStd: balloon.regionPerimeter(r), law: law)
-                    if lam.isFinite && lam >= 1.0 { balloon.resetLambdaStd(regionIndex: ci, lambda: lam) }
-                }
-            }
-        }
-        // 管状扇区按厚度对齐标准压差（决策69，需求方2026-09-15口径「小腔减薄」）：环形扇区共用λ_std（决策60，
-        // 各自推导λ_std会让极限轮廓在扇区边界出现台阶），改为按厚度对齐：同一λ下压差与厚度成正比，
-        // 细小扇区（ℓ/A大）取更薄的皮，标准状态下与主扇区压差一致，充气时气体不再从小扇区涌向大扇区
-        // （treble的s1在极限时反而缩小，面积表不单调）。已由覆盖指定厚度的扇区不动。
-        do {
-            let tubes = balloon.regions.indices.filter { balloon.regions[$0].volumeModel == .tube }
-            if tubes.count > 1, let ref = tubes.max(by: { balloon.regions[$0].standardArea < balloon.regions[$1].standardArea }) {
-                let refRegion = balloon.regions[ref]
-                let pRef = refRegion.membranePressure(atLambda: refRegion.lambdaStd, law: law)
-                for ci in tubes where ci != ref && balloon.regions[ci].thicknessScale == 1.0 {
-                    let r = balloon.regions[ci]
-                    let unit = r.membranePressure(atLambda: r.lambdaStd, law: law)
-                    if unit > 0 && pRef > 0 { r.thicknessScale = pRef / unit }
-                }
-            }
-        }
-        // 喉道区（耳、脚、腔间细颈，气嘴除外）按厚度对齐标准压差（决策74，与决策69同口径）：
-        // 喉道的目标面积由施加压差经`lambda(atPressure:)`反推，用的是自身k0 = ℓ0/A_defl。细长附肢的k0很大，
-        // 同一λ_std下所需压差远高于腔的标准压差（bunny耳朵实测λ_eq只有1.07，目标面积只有A_std的6%，
-        // 出生时耳朵就只鼓到标准的32%），因此按t = p_基准/dp_自身(λ_std)取更薄的皮，使标准压差下恰为λ_std。
-        // 已由资产或覆盖指定厚度的喉道不动。
-        do {
-            let chambersAll = balloon.regions.indices.filter { !balloon.regions[$0].isThroat }
-            if let ref = chambersAll.max(by: { balloon.regions[$0].standardArea < balloon.regions[$1].standardArea }) {
-                let refRegion = balloon.regions[ref]
-                let pRef = refRegion.membranePressure(atLambda: refRegion.lambdaStd, law: law)
-                let nozzleIndex = balloon.nozzle?.regionIndex
-                for (ri, r) in balloon.regions.enumerated()
-                where r.isThroat && ri != nozzleIndex && r.derivesThicknessFromChamberPressure
-                    && r.thicknessScale == 1.0 && r.lambdaStd > 1.0 {
-                    let unit = r.membranePressure(atLambda: r.lambdaStd, law: law)
-                    if unit > 0 && pRef > 0 { r.thicknessScale = pRef / unit }
-                }
-            }
-        }
-        if let nz = balloon.nozzle {
-            let noz = balloon.regions[nz.regionIndex]
-            let chamber = balloon.regions[nz.chamberIndex]
-            if noz.derivesLambdaStdFromThickness {
-                // 气嘴按厚度反推λ_std：所连腔标准压差下的平衡拉伸比（膜长取当前几何的膜边长之和）
-                let pStd = chamber.membranePressure(atLambda: chamber.lambdaStd, law: law)
-                let membrane = balloon.regionPerimeter(noz)
-                let lam = noz.lambdaAtStandardPressure(pStd, membraneLengthStd: membrane, law: law)
-                if lam.isFinite && lam >= 1.0 { balloon.resetLambdaStd(regionIndex: nz.regionIndex, lambda: lam) }
-                if let ratio = noz.lambdaCapRatio, ratio > 1 { noz.lambdaCap = noz.lambdaStd * ratio }
-            }
-            // 颈根过渡带不在运行时与极限推导中启用：2D环没有弯曲刚度，加长的膜边在极限气压下折成锯齿（round与notes极限预览复现）；
-            // 只在未充气形态推导里用（KeyframeGenerator.generateDeflated），见决策61。
-        }
+    private static func calibrateConstructionGeometry(balloon: SoftBalloon, law: LatexLaw) throws {
+        try balloon.calibrateOwnedConstructionGeometry(law:law)
     }
 
     // MARK: - 记账同步
 
     /// 把物种向量同步到区域（总摩尔数、混合摩尔质量、液体体积）。
     public func syncRegions() {
-        for (ri, region) in balloon.regions.enumerated() {
-            if region.isThroat {
-                region.moles = 0
-                continue
+        do { try syncRegionsChecked() } catch { latchOwnedGasFailure(error) }
+    }
+    private func syncRegionsChecked() throws {
+        if isOwned {
+            try requireOwnedDryScope()
+            try validateOwnedInventory(mixtures)
+            try balloon.applyOwnedGasState(mixtures.enumerated().map {
+                OwnedRegionGasState(index:$0.offset,mixture:$0.element)
+            })
+        } else {
+            #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+            // GasNetwork remains the stock owner. Existing gas ramps, leaks and
+            // recovery can change moles between readouts; refresh the matching
+            // immutable wet ledger before exposing those same values to Region.
+            // This does not authorize liquid transfers or replace the water stock.
+            let wetRegions = try balloon.legacyRegionReferences()
+            for (ci,region) in wetRegions.enumerated() {
+                if let wet = region.selectedWetCavity {
+                    guard mixtures[ci].liquidVolume == wet.stock.volume.value else {
+                        throw OwnedGasFailure.unsupported("shared wet liquid transfer not implemented")
+                    }
+                    if mixtures[ci].totalMoles != region.moles || mixtures[ci].moles != wet.stock.gasSpeciesMoles.reduce(into:Array(repeating:0.0,count:GasMixture.gases.count), { result, gas in
+                        if let index=GasMixture.gases.firstIndex(where:{$0.rawValue==gas.speciesID}) {result[index]=gas.moles.value}
+                    }) {
+                        region.selectedWetCavity = try makeSharedWetReference(mixture:mixtures[ci],region:region,ledger:wet.stock)
+                            .withEvaluationContext(wet.evaluationContext)
+                    }
+                }
             }
-            region.moles = mixtures[ri].totalMoles
-            region.meanMolarMass = mixtures[ri].meanMolarMass
-            region.liquidVolume = mixtures[ri].liquidVolume
+            #endif
+            for (ri,region) in try balloon.legacyRegionReferences().enumerated() {
+                if region.isThroat { region.moles=0; continue }
+                region.moles=mixtures[ri].totalMoles
+                region.meanMolarMass=mixtures[ri].meanMolarMass
+                region.liquidVolume=mixtures[ri].liquidVolume
+            }
         }
     }
 
     /// 立即向某腔加入（或扣减，负值）气体，不经过斜坡（进气源、测试用）。
     public func addMoles(_ n: Double, species: GasSpecies, chamber ci: Int) {
+        if isOwned {
+            do {
+                try requireOwnedDryScope()
+                guard chamberIndices.contains(ci), !(species.isLiquid || !n.isFinite) else { throw OwnedGasFailure.invalidInventory }
+                var staged=mixtures
+            if n >= 0 { staged[ci].add(species:species,moles:n) }
+            else { staged[ci].addProportionally(n) }
+                try validateOwnedInventory(staged)
+                try balloon.beginOwnedGasCommandMutation()
+                supersedeSelectedDryEmptyGoal()
+                mixtures=staged
+                try syncRegionsChecked()
+            } catch { latchOwnedGasFailure(error) }
+            return
+        }
         if refuseSelectedDryLiquid(species.isLiquid || !n.isFinite) { return }
         supersedeSelectedDryEmptyGoal()
         if n >= 0 { mixtures[ci].add(species: species, moles: n) } else { mixtures[ci].addProportionally(n) }
@@ -593,6 +674,20 @@ public final class GasNetwork {
 
     /// 直接设置某腔内容物（初始化、测试用）。
     public func setMixture(_ m: GasMixture, chamber ci: Int) {
+        if isOwned {
+            do {
+                try requireOwnedDryScope()
+                guard chamberIndices.contains(ci), !(m.liquidVolume != 0 || !m.moles.allSatisfy { $0.isFinite && $0 >= 0 }) else { throw OwnedGasFailure.invalidInventory }
+                var staged=mixtures
+            staged[ci]=m
+                try validateOwnedInventory(staged)
+                try balloon.beginOwnedGasCommandMutation()
+                supersedeSelectedDryEmptyGoal()
+                mixtures=staged
+                try syncRegionsChecked()
+            } catch { latchOwnedGasFailure(error) }
+            return
+        }
         if refuseSelectedDryLiquid(m.liquidVolume != 0 || !m.moles.allSatisfy { $0.isFinite && $0 >= 0 }) { return }
         supersedeSelectedDryEmptyGoal()
         mixtures[ci] = m
@@ -602,9 +697,55 @@ public final class GasNetwork {
     /// Q73运行中改尺寸：逐腔按新旧标准容量的比例迁移气体、液体和未走完的充放气斜坡。
     /// 物种份额、相对标准气量、斜坡进度和自动充气状态因此保持；气压按新几何重新读取。
     func adoptSizeScaledContents(from old: GasNetwork, env: GasEnvironment, tensionScale: Double) {
+        if isOwned || old.isOwned {
+            latchOwnedGasFailure(OwnedGasFailure.unsupported("resize")); return
+        }
         precondition(!hasSelectedDryGasReference && !old.hasSelectedDryGasReference, "Selected resize requires checked API")
         try! adoptSizeScaledContentsChecked(from:old,env:env,tensionScale:tensionScale)
     }
+#if BALLOON_DONUT_ZERO_EXIT_RESIZE_TRANSFER
+    // Unintegrated exact inventory factor. Does not grant constructor admission.
+    private func adoptSizeScaledInventoryChecked(from old: GasNetwork) throws {
+        guard !old.isOwned else { throw OwnedGasFailure.unsupported("owned resize source") }
+        try requireReferenceOperation("adoptSizeScaledInventoryChecked")
+        guard hasSelectedDryGasReference == old.hasSelectedDryGasReference else { throw SelectedDryFailure.invalidInventory }
+        try old.checkSelectedDryAdmission()
+        try prepareSelectedDryGeometry()
+        precondition(mixtures.count == old.mixtures.count)
+        for ci in chamberIndices {
+            let oldStandard = old.standardMolesPerChamber[ci]
+            let moleFactor = oldStandard > 0 ? standardMolesPerChamber[ci] / oldStandard : 1
+            let oldVolume = old.targetVolume(chamber: ci, target: .standard)
+            let volumeFactor = oldVolume > 0 ? targetVolume(chamber: ci, target: .standard) / oldVolume : 1
+            var mixture = old.mixtures[ci]
+            mixture.moles = mixture.moles.map { $0 * moleFactor }
+            mixture.liquidVolume *= volumeFactor
+            mixtures[ci] = mixture
+            selectedDryEmptyScheduledRemoval[ci] = (old.selectedDryEmptyScheduledRemoval[ci] ?? 0) * moleFactor
+            ramps[ci] = old.ramps[ci].map { ramp in
+                var copy = ramp
+                copy.deltaMoles *= moleFactor
+                copy.deltaLiquid *= volumeFactor
+                return copy
+            }
+        }
+        currentSelectedDryEmptyGoal = old.currentSelectedDryEmptyGoal
+        autoInflateEnabled = old.autoInflateEnabled
+        autoInflateSpecies = old.autoInflateSpecies
+        throatWidthDependence = old.throatWidthDependence
+        orificeDischargeCoefficient = old.orificeDischargeCoefficient
+        try syncRegionsChecked()
+    }
+
+    func adoptSizeScaledContentsChecked(from old: GasNetwork, env: GasEnvironment, tensionScale: Double) throws {
+        guard !old.isOwned else { throw OwnedGasFailure.unsupported("owned resize source") }
+        try requireReferenceOperation("adoptSizeScaledContentsChecked")
+        try adoptSizeScaledInventoryChecked(from:old)
+        for ci in chamberIndices {
+            chamberPressures[ci] = try balloon.evaluateOwnedRegionPressure(index:ci,env:env,tensionScale:tensionScale)
+        }
+    }
+#else
     func adoptSizeScaledContentsChecked(from old: GasNetwork, env: GasEnvironment, tensionScale: Double) throws {
         guard hasSelectedDryGasReference == old.hasSelectedDryGasReference else { throw SelectedDryFailure.invalidInventory }
         try old.checkSelectedDryAdmission()
@@ -634,11 +775,11 @@ public final class GasNetwork {
         orificeDischargeCoefficient = old.orificeDischargeCoefficient
         syncRegions()
         for ci in chamberIndices {
-            chamberPressures[ci] = try balloon.regions[ci].checkedEquilibriumPressure(points:balloon.positions,env: env, law: law,
-                                                                           tensionScale: tensionScale)
+            chamberPressures[ci] = try balloon.evaluateOwnedRegionPressure(index:ci,env:env,tensionScale:tensionScale)
         }
     }
 
+#endif
     // MARK: - 命令
 
     /// 单次充气：`volume`为环境压强口径体积，按物种加入目标腔（平滑时长可为0）。
@@ -648,7 +789,25 @@ public final class GasNetwork {
     /// 先用`.air`调一次本函数再另外加水，于是选水会同时灌进一口空气。
     public func addPuff(volume: Double, species: GasSpecies, placement: GasPlacement, cursorChamber: Int?,
                         env: GasEnvironment, smoothing: Double, allowOverInflation: Bool) {
+        if isOwned {
+            do {
+                try requireOwnedDryScope()
+                guard volume.isFinite, volume >= 0, smoothing.isFinite, smoothing >= 0,
+                      cursorChamber.map({chamberIndices.contains($0)}) ?? true else {
+                    throw OwnedGasFailure.invalidInventory
+                }
+                guard !species.isLiquid else { throw OwnedGasFailure.unsupported("owned liquid puff") }
+                try balloon.beginOwnedGasCommandMutation()
+            } catch { latchOwnedGasFailure(error); return }
+        }
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        let hasWet = (try? balloon.legacyRegionReferences().contains{$0.selectedWetCavity != nil}) ?? false
+        if hasWet && species.isLiquid {
+            guard volume.isFinite,volume>=0,smoothing.isFinite,smoothing>=0 else {selectedDryMutationFailure=OwnedGasFailure.invalidInventory;return}
+        } else if refuseSelectedDryLiquid(species.isLiquid || !volume.isFinite || volume < 0 || !smoothing.isFinite || smoothing < 0) {return}
+        #else
         if refuseSelectedDryLiquid(species.isLiquid || !volume.isFinite || volume < 0 || !smoothing.isFinite || smoothing < 0) { return }
+        #endif
         supersedeSelectedDryEmptyGoal()
         if env.pressure <= 0 { return }
         if species.isLiquid {
@@ -684,7 +843,20 @@ public final class GasNetwork {
     /// 也**不能**用`Region.standardVolume`代替：管状腔（donut的环扇区，`volumeModel == .tube`）的
     /// `standardVolume`按团块系数A^1.5算，与`volume(standardArea)`不是同一个数。
     func targetVolume(chamber ci: Int, target: GasTarget) -> Double {
-        let region = balloon.regions[ci]
+        if isOwned {
+            guard constructionRegionInputs.indices.contains(ci) else {
+                latchOwnedGasFailure(OwnedGasFailure.invalidIndex); return .nan
+            }
+            switch target {
+            case .empty:return 0
+            case .standard:return constructionRegionInputs[ci].standardTargetVolume
+            case .maximum:return constructionRegionInputs[ci].maximumTargetVolume
+            }
+        }
+        // Reference-only getter cannot expose a Region to an owned caller.
+        let region: Region
+        do { region=try balloon.legacyRegionReferences()[ci] }
+        catch { latchOwnedGasFailure(error); return .nan }
         #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         if let b=region.selectedDryBinding {
             let r=b.evaluator
@@ -702,7 +874,7 @@ public final class GasNetwork {
         case .maximum: lambda = region.maxLambdaFraction * law.lambdaMax
         case .empty: return 0
         }
-        return region.volume(area: region.deflatedArea * lambda * lambda)
+        return region.unpressedVolume(area: region.deflatedArea * lambda * lambda)
     }
 
     private func targetMoles(chamber ci: Int, target: GasTarget) -> Double {
@@ -755,6 +927,16 @@ public final class GasNetwork {
     /// 会被addProportionally静默夹掉，用户持续放气毫无反应（决策111）。此处按当前气量把超出的部分
     /// 摊到其余腔：物理上等价于本体的气经喉道补到气嘴，只是不必等喉道那点导通率慢慢搬。
     public func removePuff(volume: Double, placement: DeflatePlacement, cursorChamber: Int?, env: GasEnvironment, smoothing: Double) {
+        if isOwned {
+            do {
+                try requireOwnedDryScope()
+                guard volume.isFinite, volume >= 0, smoothing.isFinite, smoothing >= 0,
+                      cursorChamber.map({chamberIndices.contains($0)}) ?? true else {
+                    throw OwnedGasFailure.invalidInventory
+                }
+                try balloon.beginOwnedGasCommandMutation()
+            } catch { latchOwnedGasFailure(error); return }
+        }
         if refuseSelectedDryLiquid(!volume.isFinite || volume < 0 || !smoothing.isFinite || smoothing < 0) { return }
         supersedeSelectedDryEmptyGoal()
         if env.pressure <= 0 || volume <= 0 { return }
@@ -823,12 +1005,12 @@ public final class GasNetwork {
     /// 而扣不动的部分会被`max(..., 0)`静默夹掉，用户持续放水同样毫无反应。
     private func drawDownLiquid(volume: Double, from primary: Int, duration: Double, vented: Bool) {
         func fill(_ ci: Int) -> Double {
-            let std = balloon.regions[ci].standardVolume
+            let std = regionStandardVolume(at:ci)
             return std > 0 ? availableLiquid(chamber: ci) / std : 0
         }
         let others = chamberIndices.filter { $0 != primary }
         var headroom = availableLiquid(chamber: primary)
-        let primaryStandard = balloon.regions[primary].standardVolume
+        let primaryStandard = regionStandardVolume(at:primary)
         if let lowest = others.map(fill).min(), primaryStandard > 0 {
             headroom = max(availableLiquid(chamber: primary) - lowest * primaryStandard, 0)
         }
@@ -927,7 +1109,14 @@ public final class GasNetwork {
     ///
     /// 设计5.2「液体沉底」的直接推论：唇口在液面以下时出水，在液面以上时出气；腔里只有水时无条件出水。
     /// 喷流（解开气嘴）与「气嘴向外放气」用的是同一份判断，不各写一套。
-    func lipDischarge(env: GasEnvironment) -> (dischargesLiquid: Bool, head: Double) {
+    func lipDischarge(env: GasEnvironment, preparedWetField: ((PreparedWetPhysicalField)->Void)? = nil) -> (dischargesLiquid: Bool, head: Double) {
+        if isOwned {
+            do { try requireOwnedDryScope(); return (false,0) }
+            catch { latchOwnedGasFailure(error); return (false,.nan) }
+        }
+        let regions:[Region]
+        do { regions=try balloon.legacyRegionReferences() }
+        catch { latchOwnedGasFailure(error); return (false,.nan) }
         guard let nz = balloon.nozzle else { return (false, 0) }
         let ci = nz.chamberIndex
         let mix = mixtures[ci]
@@ -935,8 +1124,24 @@ public final class GasNetwork {
         var dischargesLiquid = mix.totalMoles <= 0
         var head = 0.0
         let gMag = env.gravity.length
-        if gMag > 0, let s = balloon.liquidSurface(region: balloon.regions[ci], gravity: env.gravity) {
-            let lipMid = (balloon.positions[nz.lipA] + balloon.positions[nz.lipB]) * 0.5
+#if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        if let wet=regions[ci].selectedWetCavity {
+            do {
+                let points=balloon.solverPositions
+                let evaluation=try wet.evaluate(points:points,env:env)
+                preparedWetField?(PreparedWetPhysicalField(cavity:wet,points:points,env:env,evaluation:evaluation))
+                if gMag>0 {
+                    let lipMid=(balloon.solverPositions[nz.lipA]+balloon.solverPositions[nz.lipB])*0.5
+                    let hLip = -lipMid.dot(env.gravity*(1/gMag))
+                    let h=PhysicsConstants.waterDensity*gMag*(evaluation.reference.level-hLip)
+                    if h>0 {dischargesLiquid=true;head=h}
+                }
+                return (dischargesLiquid,head)
+            } catch {selectedDryMutationFailure=error;return (false,.nan)}
+        }
+#endif
+        if gMag > 0, let s = balloon.liquidSurface(region: regions[ci], gravity: env.gravity) {
+            let lipMid = (balloon.solverPositions[nz.lipA] + balloon.solverPositions[nz.lipB]) * 0.5
             let hLip = -lipMid.dot(env.gravity * (1.0 / gMag))
             let h = PhysicsConstants.waterDensity * gMag * (s.level - hLip)
             if h > 0 {
@@ -953,7 +1158,24 @@ public final class GasNetwork {
     /// 气体按目标摩尔数占比n/n_goal计价，液体按目标几何容量占比V_liq/V_goal计价，两者合计为1，
     /// 避免「水还留着、再灌一份标准气量」把两份满容量叠起来。
     public func rampTotal(to target: GasTarget, species: GasSpecies, duration: Double, env: GasEnvironment) {
+        if isOwned {
+            do {
+                try requireOwnedDryScope()
+                guard (target != .empty || allowsOwnedEmpty), !species.isLiquid,
+                      duration.isFinite, duration >= 0 else {
+                    throw OwnedGasFailure.unsupported("owned empty/liquid/invalid ramp command")
+                }
+                try balloon.beginOwnedGasCommandMutation()
+            } catch { latchOwnedGasFailure(error); return }
+        }
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        let hasWet = (try? balloon.legacyRegionReferences().contains{$0.selectedWetCavity != nil}) ?? false
+        if hasWet {
+            guard duration.isFinite,duration>=0 else {selectedDryMutationFailure=OwnedGasFailure.invalidInventory;return}
+        } else if refuseSelectedDryLiquid(species.isLiquid || !duration.isFinite || duration < 0) {return}
+        #else
         if refuseSelectedDryLiquid(species.isLiquid || !duration.isFinite || duration < 0) { return }
+        #endif
         if hasSelectedDryGasReference && balloon.selectedEmptyExperimentPolicy.completesEmpty && target == .empty && !autoInflateEnabled {
             do { try checkSelectedDryAdmission() } catch { selectedDryMutationFailure = error; return }
             let goal = UUID()
@@ -962,7 +1184,20 @@ public final class GasNetwork {
             selectedDryLastEmptyCompletions.removeAll(keepingCapacity:true)
             selectedDryEmptyScheduledRemoval.removeAll(keepingCapacity:true)
             for ci in chamberIndices {
-                ramps[ci].removeAll { $0.origin == .explicitUserCommand } // superseded requests only
+                ramps[ci].removeAll { $0.origin == .explicitUserCommand || $0.origin == .explicitWetCapacityPreset } // superseded requests only
+                #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+                do {
+                    let region=try balloon.legacyRegionReferences()[ci]
+                    if let wet=region.selectedWetCavity {
+                        // This absolute empty request supersedes older water
+                        // inputs, including those restored from a checkpoint.
+                        ramps[ci].removeAll { $0.deltaLiquid != 0 || $0.drainsLiquidToEmpty }
+                        region.selectedWetCavity=wet.replacingStock(try wet.stock.cancellingQueuedWater())
+                        ramps[ci].append(GasRamp(deltaMoles:0,species:nil,deltaLiquid:0,
+                            duration:duration,elapsed:0,drainsLiquidToEmpty:true))
+                    }
+                } catch { selectedDryMutationFailure=error; return }
+                #endif
                 ramps[ci].append(GasRamp(deltaMoles:-mixtures[ci].totalMoles,species:nil,deltaLiquid:0,
                     duration:duration,elapsed:0,selectedDryEmptyGoal:goal,
                     selectedDryQuinticArrival:balloon.selectedEmptyExperimentPolicy.quinticEmpty))
@@ -995,6 +1230,14 @@ public final class GasNetwork {
             }
         } else {
             for ci in chamberIndices {
+                #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+                let firstNewRamp=ramps[ci].count
+                defer {
+                    if hasWet {
+                        for k in firstNewRamp..<ramps[ci].count {ramps[ci][k].origin = .explicitWetCapacityPreset}
+                    }
+                }
+                #endif
                 let used = occupancy(chamber: ci, target: target)
                 let delta = 1.0 - used
                 if abs(delta) < 1e-12 { continue }
@@ -1004,6 +1247,14 @@ public final class GasNetwork {
                     if species.isLiquid {
                         let dv = delta * targetVolume(chamber: ci, target: target)
                         if dv > 0 {
+                            #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+                            do {
+                                let region=try balloon.legacyRegionReferences()[ci]
+                                if let wet=region.selectedWetCavity {
+                                    region.selectedWetCavity=wet.replacingStock(try wet.stock.enqueueWater(CubicMetres(dv)))
+                                }
+                            } catch {selectedDryMutationFailure=error;return}
+                            #endif
                             ramps[ci].append(GasRamp(deltaMoles: 0, species: nil, deltaLiquid: dv,
                                                      duration: max(duration, 0), elapsed: 0))
                         }
@@ -1063,10 +1314,21 @@ public final class GasNetwork {
 
     /// 更换气体（Q8等体积）：立即替换物种向量；体积变化由随后的A_eq自然过渡（大幅变化的顶点速度由世界层的过渡斜坡限制）。
     public func replaceGas(with species: GasSpecies, env: GasEnvironment, tensionScale: Double) {
+        if isOwned {
+            do { try replaceGasChecked(with:species,env:env,tensionScale:tensionScale) }
+            catch { latchOwnedGasFailure(error) }
+            return
+        }
         precondition(!hasSelectedDryGasReference, "Selected replacement requires checked API")
         try! replaceGasChecked(with:species,env:env,tensionScale:tensionScale)
     }
     func replaceGasChecked(with species: GasSpecies, env: GasEnvironment, tensionScale: Double) throws {
+        do {
+        if isOwned {
+            try requireOwnedDryScope()
+            guard !species.isLiquid else { throw OwnedGasFailure.unsupported("owned liquid replacement") }
+            try balloon.beginOwnedGasCommandMutation()
+        }
         if refuseSelectedDryLiquid(species.isLiquid) { try checkSelectedDryAdmission() }
         try checkSelectedDryAdmission()
         supersedeSelectedDryEmptyGoal()
@@ -1079,24 +1341,37 @@ public final class GasNetwork {
                 mixtures[ci].replace(with: species, currentGasVolume: 0, env: env)
                 ramps[ci].removeAll()
             }
-            syncRegions()
+            try syncRegionsChecked()
             return
         }
         try prepareSelectedDryGeometry()
         for ci in chamberIndices {
-            let region = balloon.regions[ci]
-            let aEq = try region.checkedEquilibriumArea(points:balloon.positions,env:env,law:law,tensionScale:tensionScale)
+            let region = try balloon.legacyRegionReferences()[ci]
+            let aEq = try region.checkedEquilibriumArea(points:balloon.solverPositions,env:env,law:law,tensionScale:tensionScale)
             let gasVol = max(region.volume(area: aEq) - region.liquidVolume, 0)
             mixtures[ci].replace(with: species, currentGasVolume: gasVol, env: env)
             ramps[ci].removeAll()
         }
-        syncRegions()
+        try syncRegionsChecked()
+    
+        } catch {
+            if isOwned { latchOwnedGasFailure(error) }
+            throw error
+        }
     }
 
     /// 尚未施加的斜坡总量（所有腔）。
     var hasCompletedCurrentSelectedEmptyCommand: Bool {
         selectedDryEmptySettlingAuthorized
             && !ramps.contains(where: { $0.contains(where: { !$0.isFinished }) })
+    }
+    /// Completed command identity is independent of exact-zero stock. Birth,
+    /// direct removal and a superseded command never acquire this entitlement.
+    var completedSelectedEmptyCommandIdentity: UUID? {
+        guard hasCompletedCurrentSelectedEmptyCommand,
+              let goal=selectedDryLastEmptyCompletions.first?.goal,
+              selectedDryLastEmptyCompletions.allSatisfy({$0.goal==goal}) else {return nil}
+        return goal
     }
     var hasPositiveUntransferredGasRequest: Bool {
         ramps.contains { queue in queue.contains { $0.deltaMoles > 0 && !$0.isFinished } }
@@ -1127,9 +1402,19 @@ public final class GasNetwork {
         case .cursor:
             shares = [(cursorChamber ?? nozzleChamber, 1.0)]
         case .uniform:
-            let vTotal = chamberIndices.reduce(0.0) { $0 + balloon.regions[$1].standardVolume }
-            shares = chamberIndices.map { ($0, balloon.regions[$0].standardVolume / max(vTotal, 1e-12)) }
+            let vTotal = chamberIndices.reduce(0.0) { $0 + regionStandardVolume(at:$1) }
+            shares = chamberIndices.map { ($0, regionStandardVolume(at:$0) / max(vTotal, 1e-12)) }
         }
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        do {
+            let regions=try balloon.legacyRegionReferences()
+            for (ci,f) in shares where v*f>0 {
+                if let wet=regions[ci].selectedWetCavity {
+                    regions[ci].selectedWetCavity=wet.replacingStock(try wet.stock.enqueueWater(CubicMetres(v*f)))
+                }
+            }
+        } catch {selectedDryMutationFailure=error;return}
+        #endif
         for (ci, f) in shares {
             ramps[ci].append(GasRamp(deltaMoles: 0, species: nil, deltaLiquid: v * f,
                                      duration: max(duration, 0), elapsed: 0))
@@ -1145,8 +1430,8 @@ public final class GasNetwork {
         case .cursor:
             shares = [(cursorChamber ?? nozzleChamber, 1.0)]
         case .uniform:
-            let vTotal = chamberIndices.reduce(0.0) { $0 + balloon.regions[$1].standardVolume }
-            shares = chamberIndices.map { ($0, balloon.regions[$0].standardVolume / max(vTotal, 1e-12)) }
+            let vTotal = chamberIndices.reduce(0.0) { $0 + regionStandardVolume(at:$1) }
+            shares = chamberIndices.map { ($0, regionStandardVolume(at:$0) / max(vTotal, 1e-12)) }
         }
         for (ci, f) in shares {
             ramps[ci].append(GasRamp(deltaMoles: n * f, species: species, deltaLiquid: 0,
@@ -1159,10 +1444,399 @@ public final class GasNetwork {
     /// 每子步：斜坡 → 自动充气 → 漏气 → 过充恢复 → 喷射 → 腔间隐式流动 → 同步区域与喉道施加压差。
     /// 喷射与带推力的扣减把反向推力加到气嘴顶点的`externalForces`。
     public func update(dt: Double, env: GasEnvironment, settings: PhysicsSettings, tensionScale: Double, nozzleOpen: Bool) {
+        if isOwned {
+            do { try updateChecked(dt:dt,env:env,settings:settings,tensionScale:tensionScale,nozzleOpen:nozzleOpen) }
+            catch { latchOwnedGasFailure(error) }
+            return
+        }
         precondition(!hasSelectedDryGasReference, "Selected dry network requires updateChecked")
         try! updateChecked(dt:dt,env:env,settings:settings,tensionScale:tensionScale,nozzleOpen:nozzleOpen)
     }
-    func updateChecked(dt: Double, env: GasEnvironment, settings: PhysicsSettings, tensionScale: Double, nozzleOpen: Bool) throws {
+    func updateChecked(dt: Double, env: GasEnvironment, settings: PhysicsSettings, tensionScale: Double, nozzleOpen: Bool,
+                       preparedWetField: ((PreparedWetPhysicalField)->Void)? = nil) throws {
+        do {
+            if isOwned { try updateOwnedChecked(dt:dt,env:env,settings:settings,tensionScale:tensionScale,nozzleOpen:nozzleOpen) }
+            else { try updateReferenceChecked(dt:dt,env:env,settings:settings,tensionScale:tensionScale,nozzleOpen:nozzleOpen,
+                                             preparedWetField:preparedWetField) }
+        } catch {
+            if isOwned { latchOwnedGasFailure(error) }
+            throw error
+        }
+    }
+    #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+    var hasSharedWetPositiveCapacityPreset:Bool {
+        ramps.contains { $0.contains { $0.origin == .explicitWetCapacityPreset &&
+            ($0.deltaMoles > 0 || $0.deltaLiquid > 0) && $0.elapsed < $0.duration } }
+    }
+    var hasSharedWetTimedCapacityPreset:Bool {
+        ramps.contains { $0.contains { $0.drainsLiquidToEmpty || $0.origin == .explicitWetCapacityPreset } }
+    }
+    #endif
+    private func updateReferenceChecked(dt: Double, env: GasEnvironment, settings: PhysicsSettings, tensionScale: Double, nozzleOpen: Bool,
+                                        preparedWetField: ((PreparedWetPhysicalField)->Void)?) throws {
+        try requireReferenceOperation("reference gas update")
+        let regions=try balloon.legacyRegionReferences()
+        // BEGIN inner physical observation: physical.gas-update
+        let innerPhysicalObservation = NC7PerformanceObservation.begin("physical.gas-update")
+        defer { NC7PerformanceObservation.end(innerPhysicalObservation) }
+        // END inner physical observation
+
+        try checkSelectedDryAdmission()
+        if hasSelectedDryGasReference {
+            guard dt.isFinite, dt > 0, env.pressure.isFinite, env.pressure > 0, env.rt.isFinite, env.rt > 0 else {
+                throw SelectedDryFailure.invalidInventory
+            }
+        }
+        try prepareSelectedDryGeometry()
+        let rt = env.rt
+        var ventedMoles = 0.0  // 本子步从气嘴带推力排出的摩尔数
+        var ventedLiquid = 0.0  // 本子步从气嘴带推力排出的液体体积，m³
+        // 1. 斜坡
+        for ci in chamberIndices {
+            if ramps[ci].isEmpty { continue }
+            for k in 0..<ramps[ci].count {
+                let progressBefore = ramps[ci][k].progress
+                #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+                // Reuse the existing compensated command clock only for the
+                // explicitly timed shared-water empty exchange. No inventory
+                // epsilon or altered dry schedule; the profile remains linear.
+                let wetEmptyClock=regions[ci].selectedWetCavity != nil &&
+                    (ramps[ci][k].drainsLiquidToEmpty || ramps[ci][k].selectedDryEmptyGoal != nil || ramps[ci][k].origin == .explicitWetCapacityPreset)
+                let f = ramps[ci][k].advance(dt,compensatedLinearTime:wetEmptyClock)
+                #else
+                let f = ramps[ci][k].advance(dt)
+                #endif
+                if ramps[ci][k].selectedDryEmptyGoal != nil || ramps[ci][k].selectedDryQuinticArrival {
+                    guard f.isFinite, f >= 0, f <= 1 else { throw SelectedDryFailure.invalidInventory }
+                }
+                let r = ramps[ci][k]
+                let dn = r.deltaMoles * f
+                if dn > 0 {
+                    mixtures[ci].add(species: r.species ?? .air, moles: dn)
+                } else if dn < 0 {
+                    let removed = -mixtures[ci].addProportionally(dn)
+                    if let goal=r.selectedDryEmptyGoal, goal == currentSelectedDryEmptyGoal {
+                        selectedDryEmptyScheduledRemoval[ci,default:0] += removed
+                    }
+                    if r.vented { ventedMoles += removed }
+                }
+                if let goal = r.selectedDryEmptyGoal, goal == currentSelectedDryEmptyGoal, r.isFinished {
+                    // Complete the explicitly requested absolute-zero transfer.
+                    // This is actual species removal with its ordinary returned
+                    // accounting amount, never an epsilon/thermodynamic snap.
+                    let before = mixtures[ci].moles
+                    let remainder = mixtures[ci].totalMoles
+                    guard remainder.isFinite, remainder >= 0 else { throw SelectedDryFailure.invalidInventory }
+                    let removed = -mixtures[ci].addProportionally(-remainder)
+                    if r.vented { ventedMoles += removed }
+                    selectedDryLastEmptyCompletions.append(SelectedDryEmptyCompletion(goal:goal,chamber:ci,
+                        speciesBeforeRemainderRemoval:before,speciesAfterRemainderRemoval:mixtures[ci].moles,
+                        returnedRemainderRemoval:removed,returnedScheduledRemoval:selectedDryEmptyScheduledRemoval[ci,default:0]))
+                }
+                #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+                if r.deltaLiquid != 0 || r.drainsLiquidToEmpty, let wet=regions[ci].selectedWetCavity {
+                    let capacity=try CalibratedCavityCapacity.evaluate(reference:wet.reference,
+                        points:balloon.positions.map{HydroPoint($0.x,$0.y)},calibratedAreaCycles:[wet.bodyIndices])
+                    var stock=wet.stock
+                    var output=max(-r.deltaLiquid*f,0)
+                    if r.drainsLiquidToEmpty {
+                        if r.isFinished {
+                            // Exact final exchange, not an epsilon snap. The
+                            // algebraic ledger removes its entire remainder.
+                            stock=try stock.beginEmpty()
+                            output=stock.volume.value
+                        } else {
+                            let remaining=1-progressBefore
+                            guard remaining > 0 else {throw SelectedDryFailure.invalidInventory}
+                            output=stock.volume.value*min(f/remaining,1)
+                        }
+                    }
+                    let proposal:LiquidInventoryProposal
+                    if r.deltaLiquid > 0 && r.isFinished && !ramps[ci].contains(where:{$0.deltaLiquid > 0 && !$0.isFinished}) {
+                        // Floating ramp fractions need not sum exactly to one.
+                        // The final scheduled completion consumes the exact FIFO
+                        // remainder, not another rounded delta*f or extra water.
+                        proposal=try wet.stock.proposeCompletingQueuedInput(unverifiedCavityCapacity:CubicMetres(capacity.volume))
+                    } else {
+                        proposal=try stock.proposeBookkeepingPiece(pump:CubicMetres(max(r.deltaLiquid*f,0)),requestedOutput:CubicMetres(output),
+                            unverifiedCavityCapacity:CubicMetres(capacity.volume))
+                    }
+
+                    let candidate=wet.replacingStock(proposal.candidate)
+                    _ = try candidate.evaluate(points:balloon.positions,env:env)
+                    // Only a physically evaluated candidate commits water; never
+                    // clamp an over-capacity proposal into an accepted state.
+                    regions[ci].selectedWetCavity=candidate
+                    mixtures[ci].liquidVolume=proposal.candidate.volume.value
+                    if r.vented {ventedLiquid += proposal.actualOutput.value}
+                    continue
+                }
+                #endif
+                if r.deltaLiquid != 0 || r.drainsLiquidToEmpty {
+                    let before = mixtures[ci].liquidVolume
+                    if r.drainsLiquidToEmpty {
+                        // 按剩余时长把当前水量匀速排空：最后一步`take`恰为1，无论中途被搬进来多少水都归零
+                        let remainingBefore = max(1.0 - progressBefore, 0)
+                        let take = remainingBefore > 1e-12 ? min(f / remainingBefore, 1.0) : 1.0
+                        mixtures[ci].liquidVolume = max(before * (1.0 - take), 0)
+                    } else {
+                        mixtures[ci].liquidVolume = max(before + r.deltaLiquid * f, 0)
+                    }
+                    if r.vented { ventedLiquid += max(before - mixtures[ci].liquidVolume, 0) }
+                }
+            }
+            ramps[ci].removeAll { $0.isFinished }
+        }
+        if let goal = currentSelectedDryEmptyGoal,
+           !ramps.contains(where: { $0.contains(where: { $0.selectedDryEmptyGoal == goal }) }) {
+            selectedDryEmptySettlingAuthorized = !selectedDryLastEmptyCompletions.isEmpty
+                && selectedDryLastEmptyCompletions.allSatisfy { $0.goal == goal }
+            currentSelectedDryEmptyGoal = nil
+        }
+        // 2. 自动充气：到标准即停
+        if autoInflateEnabled && env.pressure > 0 {
+            // 有液体在场或选的介质是液体时，「满没满」按同一份环境等效体积算，加的也是选定的介质。
+            // 只看摩尔数会把纯水球一直当成空的，照着标准摩尔数往里打空气。
+            let usesVolume = autoInflateSpecies.isLiquid || totalLiquidVolume > 0
+            if usesVolume {
+                // 停止点与禁止过充同一口径：标准形态的一份容量，液体按目标几何容量计价
+                let remaining = max(1.0 - standardOccupancy(), 0)
+                if remaining > 0 {
+                    let goals = standardGoals()
+                    let shares: [(Int, Double)]
+                    if settings.autoInflatePlacement == .uniform {
+                        let vTotal = chamberIndices.reduce(0.0) { $0 + regionStandardVolume(at:$1) }
+                        shares = chamberIndices.map { ($0, regionStandardVolume(at:$0) / max(vTotal, 1e-12)) }
+                    } else {
+                        shares = [(nozzleChamber, 1.0)]
+                    }
+                    // 泵的额定流量是环境体积口径（Q2）：补气时折成摩尔数，补水时就是真实体积
+                    if autoInflateSpecies.isLiquid {
+                        let dv = min(settings.autoInflateRate * dt, remaining * goals.volume)
+                        for (ci, f) in shares { mixtures[ci].liquidVolume += dv * f }
+                    } else {
+                        let dn = min(env.pressure * settings.autoInflateRate * dt / rt, remaining * goals.moles)
+                        for (ci, f) in shares { mixtures[ci].add(species: autoInflateSpecies, moles: dn * f) }
+                    }
+                } else {
+                    autoInflateEnabled = false
+                }
+            } else {
+            let total = totalMoles
+            if total < standardMoles {
+                let rate = env.pressure * settings.autoInflateRate / rt
+                let dn = min(rate * dt, standardMoles - total)
+                if settings.autoInflatePlacement == .uniform {
+                    let vTotal = chamberIndices.reduce(0.0) { $0 + regionStandardVolume(at:$1) }
+                    for ci in chamberIndices {
+                        mixtures[ci].add(species: autoInflateSpecies, moles: dn * regionStandardVolume(at:ci) / max(vTotal, 1e-12))
+                    }
+                } else {
+                    mixtures[nozzleChamber].add(species: autoInflateSpecies, moles: dn)
+                }
+            } else {
+                autoInflateEnabled = false
+            }
+            }
+        }
+        // 3. 漏气（按体积比例；气嘴漏气带推力）
+        if settings.skinLeakEnabled && env.pressure > 0 {
+            let rate = env.pressure * settings.skinLeakRate / rt
+            let vols = chamberIndices.map { regions[$0].volume() }
+            let vSum = vols.reduce(0.0, +)
+            if vSum > 0 {
+                for (k, ci) in chamberIndices.enumerated() {
+                    mixtures[ci].addProportionally(-rate * dt * vols[k] / vSum)
+                }
+            }
+        }
+        if settings.nozzleLeakEnabled && env.pressure > 0 {
+            let rate = env.pressure * settings.nozzleLeakRate / rt
+            ventedMoles += -mixtures[nozzleChamber].addProportionally(-rate * dt)
+        }
+        // 4. 过充恢复
+        if settings.overInflationRecoverySlider > 0 {
+            let total = totalMoles
+            if total > standardMoles {
+                let r = settings.overInflationRecoverySlider / 100.0 * (maxMoles - standardMoles) / 0.2
+                let dn = min(r * dt, total - standardMoles)
+                if settings.overInflationRecoveryLocation == .nozzle {
+                    ventedMoles += -mixtures[nozzleChamber].addProportionally(-dn)
+                } else {
+                    for ci in chamberIndices {
+                        let n = mixtures[ci].totalMoles
+                        if n > 0 { mixtures[ci].addProportionally(-dn * n / total) }
+                    }
+                }
+            }
+        }
+        try syncRegionsChecked()
+        // 5. 腔平衡压差
+        for ci in chamberIndices {
+            let region = regions[ci]
+#if BALLOON_DONUT_ZERO_EXIT_CONTINUATION
+            if balloon.donutZeroExitSupportActive {
+                chamberPressures[ci] = try balloon.donutExitActualGasPressure(region:region,env:env,tensionScale:tensionScale)
+            } else {
+            chamberPressures[ci] = try region.checkedEquilibriumPressure(points:balloon.solverPositions,env: env, law: law, tensionScale: tensionScale)
+            }
+#else
+            chamberPressures[ci] = try region.checkedEquilibriumPressure(points:balloon.solverPositions,env: env, law: law, tensionScale: tensionScale)
+#endif
+        }
+        // 6. 喷射（气嘴打开且所连腔有正压差）
+        jet = .inactive
+        if let nz = balloon.nozzle {
+            let ci = nz.chamberIndex
+            let dp = chamberPressures[ci]
+            let mix = mixtures[ci]
+            let pAbs = env.pressure + dp
+            let lipMid = (balloon.solverPositions[nz.lipA] + balloon.solverPositions[nz.lipB]) * 0.5
+            let knotMid = (balloon.solverPositions[nz.knotA] + balloon.solverPositions[nz.knotB]) * 0.5
+            let axis = (lipMid - knotMid).normalized(or: Vector2(x: 0, y: -1))
+            let lipWidth = balloon.solverPositions[nz.lipA].distance(to: balloon.solverPositions[nz.lipB])
+            let nozzleDepth = regions[nz.regionIndex].depth()
+            let orificeArea = Double.pi * lipWidth * nozzleDepth / 4.0
+            let orificeDiameter = (4.0 * orificeArea / Double.pi).squareRoot()
+            // 排出的是水还是气（设计5.2「液体沉底」的直接推论）：
+            // 唇口在液面以下时出来的是水，在液面以上时出来的是气；腔里只有水时无条件出水。
+            // 出水时驱动压差再加一段液柱静压ρ_liq·g·(h_液面 - h_唇口)：托里拆利口径的出口在唇口，不在液面。
+            let discharge = lipDischarge(env: env, preparedWetField:preparedWetField)
+            let dischargesLiquid = discharge.dischargesLiquid
+            let dpDrive = dp + discharge.head
+            if nozzleOpen && dpDrive > 0 && pAbs > 0 && (mix.totalMoles > 0 || mix.liquidVolume > 0) {
+                let rhoIn: Double
+                if !dischargesLiquid {
+                    rhoIn = pAbs * mix.meanMolarMass / rt
+                } else {
+                    rhoIn = PhysicsConstants.waterDensity
+                }
+                let vJet = (2.0 * dpDrive / rhoIn).squareRoot()
+                let exitArea = dischargesLiquid ? orificeArea * GasNetwork.liquidOrificeAreaScale : orificeArea
+                let q = orificeDischargeCoefficient * exitArea * vJet
+                var thrust = rhoIn * q * vJet
+                if !dischargesLiquid {
+                    let dn = min(q * pAbs / rt * dt, mix.totalMoles)
+                    mixtures[ci].addProportionally(-dn)
+                    thrust = dn / dt * mix.meanMolarMass * vJet
+                } else {
+                    var dv = min(q * dt, mix.liquidVolume)
+#if BALLOON_SHARED_WET_REFERENCE_FUTURE
+                    if let wet=regions[ci].selectedWetCavity {
+                        let capacity=try CalibratedCavityCapacity.evaluate(reference:wet.reference,
+                            points:balloon.positions.map{HydroPoint($0.x,$0.y)},calibratedAreaCycles:[wet.bodyIndices])
+                        let proposal=try wet.stock.proposeBookkeepingPiece(pump:.zero,requestedOutput:CubicMetres(dv),
+                            unverifiedCavityCapacity:CubicMetres(capacity.volume))
+                        let candidate=wet.replacingStock(proposal.candidate)
+                        _ = try candidate.evaluate(points:balloon.positions,env:env)
+                        regions[ci].selectedWetCavity=candidate
+                        mixtures[ci].liquidVolume=proposal.candidate.volume.value
+                        dv=proposal.actualOutput.value
+                    } else {mixtures[ci].liquidVolume -= dv}
+#else
+                    mixtures[ci].liquidVolume -= dv
+#endif
+                    thrust = dv / dt * PhysicsConstants.waterDensity * vJet
+                }
+                jet = JetState(isActive: true, speed: vJet, flowRate: q, orificeDiameter: orificeDiameter, origin: lipMid, axis: axis)
+                applyThrust(-thrust, axis: axis, nozzle: nz)
+            }
+            if ventedMoles > 0 && dp > 0 {
+                // 带推力的扣减：F = ṅ·M·v_jet
+                let rhoIn = pAbs * mix.meanMolarMass / rt
+                let vJet = rhoIn > 0 ? (2.0 * dp / rhoIn).squareRoot() : 0
+                applyThrust(-(ventedMoles / dt) * mix.meanMolarMass * vJet, axis: axis, nozzle: nz)
+            }
+            if ventedLiquid > 0 && dpDrive > 0 && dt > 0 {
+                // 向外放水：与喷流同一托里拆利口径，密度取水，推力来自实际排出的水质量ṁ = ρ·V̇。
+                // 不把水的体积折成摩尔数再乘气体摩尔质量，那样得到的既不是真实质量也不是真实速度。
+                let vJet = (2.0 * dpDrive / PhysicsConstants.waterDensity).squareRoot()
+                applyThrust(-(ventedLiquid / dt) * PhysicsConstants.waterDensity * vJet, axis: axis, nozzle: nz)
+            }
+            try syncRegionsChecked()
+        }
+        // 6.5 腔间液体流动（重力驱动，见`transferLiquid`）
+        if transferLiquid(dt: dt, env: env) { try syncRegionsChecked() }
+        // 7. 腔间隐式流动
+        var gasChangedAfterReadout = false
+        if !links.isEmpty {
+            try solveFlowChecked(dt: dt, env: env, tensionScale: tensionScale)
+            gasChangedAfterReadout = true
+        }
+        if jet.isActive || ventedMoles > 0 || ventedLiquid > 0 { gasChangedAfterReadout = true }
+        try syncRegionsChecked()
+        // 8. 喉道施加压差 = 相邻腔平衡压差平均（气量在第5步读数后未变时复用读数，省一次A_eq二分）
+        if gasChangedAfterReadout {
+            for ci in chamberIndices {
+#if BALLOON_DONUT_ZERO_EXIT_CONTINUATION
+                if balloon.donutZeroExitSupportActive {
+                    chamberPressures[ci] = try balloon.donutExitActualGasPressure(region:regions[ci],env:env,tensionScale:tensionScale)
+                } else {
+                chamberPressures[ci] = try regions[ci].checkedEquilibriumPressure(points:balloon.solverPositions,env: env, law: law, tensionScale: tensionScale)
+                }
+#else
+                chamberPressures[ci] = try regions[ci].checkedEquilibriumPressure(points:balloon.solverPositions,env: env, law: law, tensionScale: tensionScale)
+#endif
+            }
+        }
+        for (ti, throat) in regions.enumerated() where throat.isThroat {
+            var sum = 0.0
+            var count = 0
+            for link in links where link.throat == ti {
+                sum += chamberPressures[link.chamberA] + chamberPressures[link.chamberB]
+                count += 2
+            }
+            if count == 0 {
+                // 气嘴区等末端喉道：承受所连腔的压差
+                if let nz = balloon.nozzle, nz.regionIndex == ti {
+                    throat.imposedPressure = max(chamberPressures[nz.chamberIndex], 0)
+                } else {
+                    let tset = Set(throat.vertexIDs)
+                    let touching = chamberIndices.filter { regions[$0].vertexIDs.contains { tset.contains($0) } }
+                    if !touching.isEmpty {
+                        throat.imposedPressure = max(touching.reduce(0.0) { $0 + chamberPressures[$1] } / Double(touching.count), 0)
+                    }
+                }
+            } else {
+                throat.imposedPressure = max(sum / Double(count), 0)
+            }
+        }
+    }
+
+    private func updateOwnedChecked(dt: Double, env: GasEnvironment, settings: PhysicsSettings, tensionScale: Double, nozzleOpen: Bool) throws {
+        try requireOwnedDryScope()
+        guard !autoInflateSpecies.isLiquid, (self.currentSelectedDryEmptyGoal == nil || allowsOwnedEmpty),
+              orificeDischargeCoefficient.isFinite, orificeDischargeCoefficient >= 0,
+              ramps.allSatisfy({$0.allSatisfy({$0.deltaLiquid == 0 && !$0.drainsLiquidToEmpty
+                  && ($0.selectedDryEmptyGoal == nil || allowsOwnedEmpty) && !($0.species?.isLiquid ?? false)})}) else {
+            throw OwnedGasFailure.unsupported("owned liquid or empty ramp")
+        }
+        var mixtures=self.mixtures
+        var ramps=self.ramps
+        var chamberPressures=self.chamberPressures
+        var jet=self.jet
+        var autoInflateEnabled=self.autoInflateEnabled
+        var currentSelectedDryEmptyGoal=self.currentSelectedDryEmptyGoal
+        var selectedDryEmptyScheduledRemoval=self.selectedDryEmptyScheduledRemoval
+        var selectedDryLastEmptyCompletions=self.selectedDryLastEmptyCompletions
+        var selectedDryEmptySettlingAuthorized=self.selectedDryEmptySettlingAuthorized
+        var inputs=try balloon.solverRegionInputs()
+        func syncStagedRegions() throws {
+            try validateOwnedInventory(mixtures)
+            try balloon.applyOwnedGasState(mixtures.enumerated().map {
+                OwnedRegionGasState(index:$0.offset,mixture:$0.element)
+            })
+            inputs=try balloon.solverRegionInputs()
+        }
+        func applyStagedThrust(_ magnitude:Double,axis:Vector2,nozzle:NozzleDescriptor) throws {
+            try validateOwnedInventory(mixtures)
+            try balloon.accumulateOwnedNozzleThrust(magnitude,axis:axis)
+        }
+        // BEGIN inner physical observation: physical.gas-update
+        let innerPhysicalObservation = NC7PerformanceObservation.begin("physical.gas-update")
+        defer { NC7PerformanceObservation.end(innerPhysicalObservation) }
+        // END inner physical observation
+
         try checkSelectedDryAdmission()
         if hasSelectedDryGasReference {
             guard dt.isFinite, dt > 0, env.pressure.isFinite, env.pressure > 0, env.rt.isFinite, env.rt > 0 else {
@@ -1231,7 +1905,7 @@ public final class GasNetwork {
         if autoInflateEnabled && env.pressure > 0 {
             // 有液体在场或选的介质是液体时，「满没满」按同一份环境等效体积算，加的也是选定的介质。
             // 只看摩尔数会把纯水球一直当成空的，照着标准摩尔数往里打空气。
-            let usesVolume = autoInflateSpecies.isLiquid || totalLiquidVolume > 0
+            let usesVolume = autoInflateSpecies.isLiquid || mixtures.contains { $0.liquidVolume > 0 }
             if usesVolume {
                 // 停止点与禁止过充同一口径：标准形态的一份容量，液体按目标几何容量计价
                 let remaining = max(1.0 - standardOccupancy(), 0)
@@ -1239,8 +1913,8 @@ public final class GasNetwork {
                     let goals = standardGoals()
                     let shares: [(Int, Double)]
                     if settings.autoInflatePlacement == .uniform {
-                        let vTotal = chamberIndices.reduce(0.0) { $0 + balloon.regions[$1].standardVolume }
-                        shares = chamberIndices.map { ($0, balloon.regions[$0].standardVolume / max(vTotal, 1e-12)) }
+                        let vTotal = chamberIndices.reduce(0.0) { $0 + inputs[$1].standardVolume }
+                        shares = chamberIndices.map { ($0, inputs[$0].standardVolume / max(vTotal, 1e-12)) }
                     } else {
                         shares = [(nozzleChamber, 1.0)]
                     }
@@ -1256,14 +1930,14 @@ public final class GasNetwork {
                     autoInflateEnabled = false
                 }
             } else {
-            let total = totalMoles
+            let total = mixtures.reduce(0.0) { $0 + $1.totalMoles }
             if total < standardMoles {
                 let rate = env.pressure * settings.autoInflateRate / rt
                 let dn = min(rate * dt, standardMoles - total)
                 if settings.autoInflatePlacement == .uniform {
-                    let vTotal = chamberIndices.reduce(0.0) { $0 + balloon.regions[$1].standardVolume }
+                    let vTotal = chamberIndices.reduce(0.0) { $0 + inputs[$1].standardVolume }
                     for ci in chamberIndices {
-                        mixtures[ci].add(species: autoInflateSpecies, moles: dn * balloon.regions[ci].standardVolume / max(vTotal, 1e-12))
+                        mixtures[ci].add(species: autoInflateSpecies, moles: dn * inputs[ci].standardVolume / max(vTotal, 1e-12))
                     }
                 } else {
                     mixtures[nozzleChamber].add(species: autoInflateSpecies, moles: dn)
@@ -1276,7 +1950,7 @@ public final class GasNetwork {
         // 3. 漏气（按体积比例；气嘴漏气带推力）
         if settings.skinLeakEnabled && env.pressure > 0 {
             let rate = env.pressure * settings.skinLeakRate / rt
-            let vols = chamberIndices.map { balloon.regions[$0].volume() }
+            let vols = chamberIndices.map { inputs[$0].volume }
             let vSum = vols.reduce(0.0, +)
             if vSum > 0 {
                 for (k, ci) in chamberIndices.enumerated() {
@@ -1290,7 +1964,7 @@ public final class GasNetwork {
         }
         // 4. 过充恢复
         if settings.overInflationRecoverySlider > 0 {
-            let total = totalMoles
+            let total = mixtures.reduce(0.0) { $0 + $1.totalMoles }
             if total > standardMoles {
                 let r = settings.overInflationRecoverySlider / 100.0 * (maxMoles - standardMoles) / 0.2
                 let dn = min(r * dt, total - standardMoles)
@@ -1304,11 +1978,19 @@ public final class GasNetwork {
                 }
             }
         }
-        syncRegions()
+        try syncStagedRegions()
         // 5. 腔平衡压差
         for ci in chamberIndices {
-            let region = balloon.regions[ci]
-            chamberPressures[ci] = try region.checkedEquilibriumPressure(points:balloon.positions,env: env, law: law, tensionScale: tensionScale)
+            let region = inputs[ci]
+#if BALLOON_DONUT_ZERO_EXIT_CONTINUATION
+            if balloon.donutZeroExitSupportActive {
+                chamberPressures[ci] = try balloon.evaluateOwnedRegionPressure(index:ci,env:env,tensionScale:tensionScale)
+            } else {
+            chamberPressures[ci] = try balloon.evaluateOwnedRegionPressure(index:ci,env:env,tensionScale:tensionScale)
+            }
+#else
+            chamberPressures[ci] = try balloon.evaluateOwnedRegionPressure(index:ci,env:env,tensionScale:tensionScale)
+#endif
         }
         // 6. 喷射（气嘴打开且所连腔有正压差）
         jet = .inactive
@@ -1317,17 +1999,17 @@ public final class GasNetwork {
             let dp = chamberPressures[ci]
             let mix = mixtures[ci]
             let pAbs = env.pressure + dp
-            let lipMid = (balloon.positions[nz.lipA] + balloon.positions[nz.lipB]) * 0.5
-            let knotMid = (balloon.positions[nz.knotA] + balloon.positions[nz.knotB]) * 0.5
+            let lipMid = (balloon.solverPositions[nz.lipA] + balloon.solverPositions[nz.lipB]) * 0.5
+            let knotMid = (balloon.solverPositions[nz.knotA] + balloon.solverPositions[nz.knotB]) * 0.5
             let axis = (lipMid - knotMid).normalized(or: Vector2(x: 0, y: -1))
-            let lipWidth = balloon.positions[nz.lipA].distance(to: balloon.positions[nz.lipB])
-            let nozzleDepth = balloon.regions[nz.regionIndex].depth()
+            let lipWidth = balloon.solverPositions[nz.lipA].distance(to: balloon.solverPositions[nz.lipB])
+            let nozzleDepth = inputs[nz.regionIndex].depth
             let orificeArea = Double.pi * lipWidth * nozzleDepth / 4.0
             let orificeDiameter = (4.0 * orificeArea / Double.pi).squareRoot()
             // 排出的是水还是气（设计5.2「液体沉底」的直接推论）：
             // 唇口在液面以下时出来的是水，在液面以上时出来的是气；腔里只有水时无条件出水。
             // 出水时驱动压差再加一段液柱静压ρ_liq·g·(h_液面 - h_唇口)：托里拆利口径的出口在唇口，不在液面。
-            let discharge = lipDischarge(env: env)
+            let discharge = (dischargesLiquid:false,head:0.0) // admitted selected dry state
             let dischargesLiquid = discharge.dischargesLiquid
             let dpDrive = dp + discharge.head
             if nozzleOpen && dpDrive > 0 && pAbs > 0 && (mix.totalMoles > 0 || mix.liquidVolume > 0) {
@@ -1351,39 +2033,46 @@ public final class GasNetwork {
                     thrust = dv / dt * PhysicsConstants.waterDensity * vJet
                 }
                 jet = JetState(isActive: true, speed: vJet, flowRate: q, orificeDiameter: orificeDiameter, origin: lipMid, axis: axis)
-                applyThrust(-thrust, axis: axis, nozzle: nz)
+                try applyStagedThrust(-thrust, axis: axis, nozzle: nz)
             }
             if ventedMoles > 0 && dp > 0 {
                 // 带推力的扣减：F = ṅ·M·v_jet
                 let rhoIn = pAbs * mix.meanMolarMass / rt
                 let vJet = rhoIn > 0 ? (2.0 * dp / rhoIn).squareRoot() : 0
-                applyThrust(-(ventedMoles / dt) * mix.meanMolarMass * vJet, axis: axis, nozzle: nz)
+                try applyStagedThrust(-(ventedMoles / dt) * mix.meanMolarMass * vJet, axis: axis, nozzle: nz)
             }
             if ventedLiquid > 0 && dpDrive > 0 && dt > 0 {
                 // 向外放水：与喷流同一托里拆利口径，密度取水，推力来自实际排出的水质量ṁ = ρ·V̇。
                 // 不把水的体积折成摩尔数再乘气体摩尔质量，那样得到的既不是真实质量也不是真实速度。
                 let vJet = (2.0 * dpDrive / PhysicsConstants.waterDensity).squareRoot()
-                applyThrust(-(ventedLiquid / dt) * PhysicsConstants.waterDensity * vJet, axis: axis, nozzle: nz)
+                try applyStagedThrust(-(ventedLiquid / dt) * PhysicsConstants.waterDensity * vJet, axis: axis, nozzle: nz)
             }
-            syncRegions()
+            try syncStagedRegions()
         }
         // 6.5 腔间液体流动（重力驱动，见`transferLiquid`）
-        if transferLiquid(dt: dt, env: env) { syncRegions() }
+        guard !mixtures.contains(where:{$0.liquidVolume > 0}) else { throw OwnedGasFailure.unsupported("owned liquid transfer") }
         // 7. 腔间隐式流动
         var gasChangedAfterReadout = false
         if !links.isEmpty {
-            try solveFlowChecked(dt: dt, env: env, tensionScale: tensionScale)
-            gasChangedAfterReadout = true
+            throw OwnedGasFailure.unsupported("owned shared gas links")
         }
         if jet.isActive || ventedMoles > 0 || ventedLiquid > 0 { gasChangedAfterReadout = true }
-        syncRegions()
+        try syncStagedRegions()
         // 8. 喉道施加压差 = 相邻腔平衡压差平均（气量在第5步读数后未变时复用读数，省一次A_eq二分）
         if gasChangedAfterReadout {
             for ci in chamberIndices {
-                chamberPressures[ci] = try balloon.regions[ci].checkedEquilibriumPressure(points:balloon.positions,env: env, law: law, tensionScale: tensionScale)
+#if BALLOON_DONUT_ZERO_EXIT_CONTINUATION
+                if balloon.donutZeroExitSupportActive {
+                    chamberPressures[ci] = try balloon.evaluateOwnedRegionPressure(index:ci,env:env,tensionScale:tensionScale)
+                } else {
+                chamberPressures[ci] = try balloon.evaluateOwnedRegionPressure(index:ci,env:env,tensionScale:tensionScale)
+                }
+#else
+                chamberPressures[ci] = try balloon.evaluateOwnedRegionPressure(index:ci,env:env,tensionScale:tensionScale)
+#endif
             }
         }
-        for (ti, throat) in balloon.regions.enumerated() where throat.isThroat {
+        for (ti, throat) in inputs.enumerated() where throat.isThroat {
             var sum = 0.0
             var count = 0
             for link in links where link.throat == ti {
@@ -1393,22 +2082,46 @@ public final class GasNetwork {
             if count == 0 {
                 // 气嘴区等末端喉道：承受所连腔的压差
                 if let nz = balloon.nozzle, nz.regionIndex == ti {
-                    throat.imposedPressure = max(chamberPressures[nz.chamberIndex], 0)
+                    try balloon.applyOwnedRegionTarget(index:ti,mutation:.imposedPressure(max(chamberPressures[nz.chamberIndex], 0)))
                 } else {
                     let tset = Set(throat.vertexIDs)
-                    let touching = chamberIndices.filter { balloon.regions[$0].vertexIDs.contains { tset.contains($0) } }
+                    let touching = chamberIndices.filter { inputs[$0].vertexIDs.contains { tset.contains($0) } }
                     if !touching.isEmpty {
-                        throat.imposedPressure = max(touching.reduce(0.0) { $0 + chamberPressures[$1] } / Double(touching.count), 0)
+                        try balloon.applyOwnedRegionTarget(index:ti,mutation:.imposedPressure(max(touching.reduce(0.0) { $0 + chamberPressures[$1] } / Double(touching.count), 0)))
                     }
                 }
             } else {
-                throat.imposedPressure = max(sum / Double(count), 0)
+                try balloon.applyOwnedRegionTarget(index:ti,mutation:.imposedPressure(max(sum / Double(count), 0)))
             }
         }
+    
+        try validateOwnedInventory(mixtures)
+        self.mixtures=mixtures; self.ramps=ramps; self.chamberPressures=chamberPressures
+        self.jet=jet
+        self.currentSelectedDryEmptyGoal=currentSelectedDryEmptyGoal
+        self.selectedDryEmptyScheduledRemoval=selectedDryEmptyScheduledRemoval
+        self.selectedDryLastEmptyCompletions=selectedDryLastEmptyCompletions
+        self.selectedDryEmptySettlingAuthorized=selectedDryEmptySettlingAuthorized
+        // This flag only transitions to false in update. Its mutation is part of
+        // the admitted staged commit, not a second nonthrow command setter.
+        storedAutoInflateEnabled=autoInflateEnabled
     }
 
     /// 自动充气的物种：用世界设定的「下一次充气气体」，由调用方设置。
-    public var autoInflateSpecies: GasSpecies = .air
+    private var storedAutoInflateSpecies: GasSpecies = .air
+    public var autoInflateSpecies: GasSpecies {
+        get { storedAutoInflateSpecies }
+        set {
+            if isOwned {
+                do {
+                    try requireOwnedDryScope()
+                    guard !newValue.isLiquid else { throw OwnedGasFailure.unsupported("owned liquid inlet") }
+                    try balloon.beginOwnedGasCommandMutation()
+                } catch { latchOwnedGasFailure(error); return }
+            }
+            storedAutoInflateSpecies=newValue
+        }
+    }
 
     /// 喷射反向推力按质量比例分摊到整只气球（等效于作用在气嘴、方向沿气嘴轴的体力）。
     /// 设计5.2写「施于气嘴顶点」，但4个气嘴顶点总质量约1 g，0.3 N的推力会让它们每子步获得米每秒级速度增量并被甩进主体；
@@ -1417,7 +2130,7 @@ public final class GasNetwork {
         let total = balloon.totalMass
         if total <= 0 { return }
         for i in 0..<balloon.vertexCount {
-            balloon.externalForces[i] += axis * (magnitude * balloon.masses[i] / total)
+            balloon.externalForces[i] += axis * (magnitude * balloon.solverMasses[i] / total)
         }
     }
 
@@ -1430,6 +2143,13 @@ public final class GasNetwork {
     /// 不超过下游腔按λ_max算的余量（否则液体把腔涨过极限面积，膜约束与面积约束互相拉扯）。
     @discardableResult
     func transferLiquid(dt: Double, env: GasEnvironment) -> Bool {
+        if isOwned {
+            do { try requireOwnedDryScope(); return false }
+            catch { latchOwnedGasFailure(error); return false }
+        }
+        let regions:[Region]
+        do { regions=try balloon.legacyRegionReferences() }
+        catch { latchOwnedGasFailure(error); return false }
         if !GasNetwork.liquidFlowBetweenChambers || links.isEmpty { return false }
         let g = env.gravity.length
         if g <= 0 { return false }
@@ -1437,12 +2157,12 @@ public final class GasNetwork {
         let down = env.gravity * (1.0 / g)
         var level = [Int: Double]()
         for ci in chamberIndices {
-            let r = balloon.regions[ci]
+            let r = regions[ci]
             if let s = balloon.liquidSurface(region: r, down: down) {
                 level[ci] = s.level
             } else {
                 // 无液体的腔：液面记作腔内最低点，水可以流进来
-                level[ci] = r.vertexIDs.map { -balloon.positions[$0].dot(down) }.min() ?? 0
+                level[ci] = r.vertexIDs.map { -balloon.solverPositions[$0].dot(down) }.min() ?? 0
             }
         }
         var moved = false
@@ -1456,13 +2176,13 @@ public final class GasNetwork {
             var gap: Double
             var sill = -Double.infinity
             if let ti = link.throat {
-                let t = balloon.regions[ti]
+                let t = regions[ti]
                 let w = 2.0 * max(t.area, 0) / max(t.perimeter, 1e-9)
                 gap = Double.pi * w * t.depth() / 4.0
-                sill = t.vertexIDs.map { -balloon.positions[$0].dot(down) }.min() ?? -Double.infinity
+                sill = t.vertexIDs.map { -balloon.solverPositions[$0].dot(down) }.min() ?? -Double.infinity
             } else {
                 // 直接相邻（无喉道）：按两腔较小的平均深度当通道深度，宽度取较小腔的水力宽度
-                let ra = balloon.regions[link.chamberA], rb = balloon.regions[link.chamberB]
+                let ra = regions[link.chamberA], rb = regions[link.chamberB]
                 let small = ra.area <= rb.area ? ra : rb
                 let w = 2.0 * max(small.area, 0) / max(small.perimeter, 1e-9)
                 gap = Double.pi * w * min(ra.meanDepth(), rb.meanDepth()) / 4.0
@@ -1472,7 +2192,7 @@ public final class GasNetwork {
             if head <= 0 { continue }
             var dv = orificeDischargeCoefficient * gap * (2.0 * g * head).squareRoot() * dt
             dv = min(dv, 0.25 * mixtures[hi].liquidVolume)
-            let rLo = balloon.regions[lo]
+            let rLo = regions[lo]
             let aMax = rLo.deflatedArea * law.lambdaMax * law.lambdaMax
             dv = min(dv, max(rLo.volume(area: aMax) - mixtures[lo].liquidVolume, 0))
             if dv <= 0 { continue }
@@ -1485,10 +2205,15 @@ public final class GasNetwork {
 
     /// K×K线性化隐式流动（算法设计5.2，开发指引3.2第8条）：(I + dt·L·S)δn = -dt·L·Δp，L为导通率拉普拉斯。
     func solveFlow(dt: Double, env: GasEnvironment, tensionScale: Double) {
+        if isOwned {
+            latchOwnedGasFailure(OwnedGasFailure.unsupported("shared gas flow")); return
+        }
         precondition(!hasSelectedDryGasReference, "Selected dry flow requires checked API")
         try! solveFlowChecked(dt:dt,env:env,tensionScale:tensionScale)
     }
     private func solveFlowChecked(dt: Double, env: GasEnvironment, tensionScale: Double) throws {
+        try requireReferenceOperation("shared gas flow")
+        let regions=try balloon.legacyRegionReferences()
         let k = chamberIndices.count
         if k < 2 { return }
         var index = [Int: Int]()
@@ -1496,11 +2221,11 @@ public final class GasNetwork {
         var dp = [Double](repeating: 0, count: k)
         var sens = [Double](repeating: 0, count: k)
         for (i, ci) in chamberIndices.enumerated() {
-            let region = balloon.regions[ci]
+            let region = regions[ci]
             let n = region.moles
-            dp[i] = try region.checkedEquilibriumPressure(points:balloon.positions,moles: n, env: env, law: law, tensionScale: tensionScale)
+            dp[i] = try region.checkedEquilibriumPressure(points:balloon.solverPositions,moles: n, env: env, law: law, tensionScale: tensionScale)
             let eps = max(1e-3 * n, 1e-7)
-            sens[i] = (try region.checkedEquilibriumPressure(points:balloon.positions,moles: n + eps, env: env, law: law, tensionScale: tensionScale) - dp[i]) / eps
+            sens[i] = (try region.checkedEquilibriumPressure(points:balloon.solverPositions,moles: n + eps, env: env, law: law, tensionScale: tensionScale) - dp[i]) / eps
             sens[i] = max(sens[i], 0)
         }
         // 导通率（含w³）
@@ -1508,7 +2233,7 @@ public final class GasNetwork {
         for (li, link) in links.enumerated() {
             var c = link.baseConductance
             if throatWidthDependence, let ti = link.throat {
-                let throat = balloon.regions[ti]
+                let throat = regions[ti]
                 let ratio = max(throat.area, 1e-12) / max(throat.standardArea, 1e-12)
                 c *= min(max(pow(ratio, 1.5), 0.01), 4.0)
             }
@@ -1531,14 +2256,14 @@ public final class GasNetwork {
             print("  flow dp=" + (0..<k).map { String(format: "%.0f", dp[$0]) }.joined(separator: ",")
                   + " sens=" + (0..<k).map { String(format: "%.3g", sens[$0]) }.joined(separator: ",")
                   + " delta=" + (0..<k).map { String(format: "%.3g", delta[$0]) }.joined(separator: ",")
-                  + " n=" + chamberIndices.map { String(format: "%.3g", balloon.regions[$0].moles) }.joined(separator: ","))
+                  + " n=" + chamberIndices.map { String(format: "%.3g", regions[$0].moles) }.joined(separator: ","))
         }
         // 保护：任一腔不能扣掉超过95%的气量，整体等比例缩小
         // 空腔本来就出不了气（逐连接的take会夹住），不能因为它出现在「要失去气体」的名单里就把整网流动清零：
         // 否则气嘴腔被放空后，邻腔的气再也流不进来，放气就此卡死（决策111）。
         var scale = 1.0
         for (i, ci) in chamberIndices.enumerated() where delta[i] < 0 {
-            let n = balloon.regions[ci].moles
+            let n = regions[ci].moles
             if n <= 0 { continue }
             scale = min(scale, 0.95 * n / -delta[i])
         }
@@ -1594,6 +2319,7 @@ public final class GasNetwork {
 extension GasNetwork {
     /// Call only on the simulation owner. Count checks precede archive allocation.
     public func captureOrdinaryFluidArchive() throws -> Ordinary1xFluidArchive {
+        try requireReferenceOperation("captureOrdinaryFluidArchive")
         guard !hasSelectedDryGasReference else { throw SelectedDryFailure.persistenceUnsupported }
         try Ordinary1xFluidArchive.validateRuntimeRegistry()
         guard (1...Ordinary1xFluidArchive.maximumRegions).contains(mixtures.count),
@@ -1621,6 +2347,7 @@ extension GasNetwork {
 
     /// Validate and resolve the complete payload before assigning any live field.
     public func restoreOrdinaryFluidArchive(_ archive: Ordinary1xFluidArchive) throws {
+        try requireReferenceOperation("restoreOrdinaryFluidArchive")
         guard !hasSelectedDryGasReference else { throw SelectedDryFailure.persistenceUnsupported }
         try archive.validate(regionCount: mixtures.count, actualChambers: chamberIndices)
         try Ordinary1xFluidArchive.validateRuntimeRegistry()
@@ -1646,7 +2373,7 @@ extension GasNetwork {
         ramps = pending
         autoInflateSpecies = inlet
         autoInflateEnabled = archive.autoInflateEnabled
-        syncRegions()
+        try syncRegionsChecked()
     }
 }
 
@@ -1679,6 +2406,7 @@ extension GasNetwork {
 extension GasNetwork {
     func captureSelectedColdInventory(sizeMultiplier:Double,neckDefault:Double,neckOverride:Double?,
         emptyPolicy:SelectedDryEmptyExperimentPolicy,onsetPolicy:SelectedDryPresetInflationExperimentPolicy) throws -> SelectedDryColdInventoryArchive {
+        try requireReferenceOperation("captureSelectedColdInventory")
         try checkSelectedDryAdmission()
         try selectedColdRequire(hasSelectedDryGasReference && selectedDryMutationFailure == nil
             && !ordinaryFluidRecoveryRequiresPreservation,"cold gas capture admission")
@@ -1687,16 +2415,17 @@ extension GasNetwork {
             descriptor:descriptor,selectedIdentity:identity,emptyPolicy:emptyPolicy.rawValue,onsetPolicy:onsetPolicy.rawValue,
             sizeMultiplier:try .init(sizeMultiplier),neckDefault:try .init(neckDefault),
             neckOverride:try neckOverride.map { try .init($0) },tied:balloon.isTied,
-            regionNames:balloon.regions.map(\.name),chamberIndices:chamberIndices,
+            regionNames:(try balloon.legacyRegionReferences()).map(\.name),chamberIndices:chamberIndices,
             speciesIDs:GasSpecies.gasSlots.map(\.rawValue),
             inventories:try mixtures.map { try $0.moles.map { try .init($0) } },
             autoInflateSpeciesID:autoInflateSpecies.rawValue,autoInflateEnabled:autoInflateEnabled)
         try value.validate();return value
     }
     func installSelectedColdInventory(_ archive:SelectedDryColdInventoryArchive) throws {
+        try requireReferenceOperation("installSelectedColdInventory")
         try balloon.demandSelectedColdConstruction(archive)
         try selectedColdRequire(hasSelectedDryGasReference && selectedDryMutationFailure == nil
-            && chamberIndices==archive.chamberIndices && balloon.regions.map(\.name)==archive.regionNames
+            && chamberIndices==archive.chamberIndices && (try balloon.legacyRegionReferences()).map(\.name)==archive.regionNames
             && GasSpecies.gasSlots.map(\.rawValue)==archive.speciesIDs,"cold runtime topology")
         guard let inlet=GasSpecies(rawValue:archive.autoInflateSpeciesID) else {
             throw SelectedDryColdFailure.refused("cold inlet")
@@ -1708,7 +2437,309 @@ extension GasNetwork {
         mixtures=stocks;ramps=Array(repeating:[],count:stocks.count)
         currentSelectedDryEmptyGoal=nil;selectedDryEmptyScheduledRemoval=[:]
         selectedDryLastEmptyCompletions=[];selectedDryEmptySettlingAuthorized=false
-        syncRegions()
+        try syncRegionsChecked()
+    }
+}
+#endif
+
+#if BALLOON_DONUT_PRODUCT_PREPARATION
+extension GasNetwork {
+    func captureDonutColdInventory(sizeMultiplier: Double, neckDefault: Double,
+                                   neckOverride: Double?) throws -> NC7DonutColdInventoryDraft {
+        try requireReferenceOperation("captureDonutColdInventory")
+        try checkSelectedDryAdmission()
+        try selectedColdRequire(hasSelectedDryGasReference && selectedDryMutationFailure == nil
+            && !ordinaryFluidRecoveryRequiresPreservation, "Donut cold gas capture admission")
+        let (descriptor, identity) = try balloon.selectedColdCaptureIdentity()
+        return try NC7DonutColdInventoryDraft(descriptor: descriptor, selectedIdentity: identity,
+            sizeMultiplier: sizeMultiplier, neckDefault: neckDefault, neckOverride: neckOverride,
+            tied: balloon.isTied, inventories: mixtures.map(\.moles),
+            autoInflateSpeciesID: autoInflateSpecies.rawValue, autoInflateEnabled: autoInflateEnabled,
+            emptyPolicy: balloon.selectedEmptyExperimentPolicy,
+            onsetPolicy: balloon.selectedPresetInflationExperimentPolicy)
+    }
+    /// All throwing admission precedes writes; owner remains unpublished afterward.
+    func installDonutColdInventory(_ archive: NC7DonutColdInventoryDraft) throws {
+        try requireReferenceOperation("installDonutColdInventory")
+        try balloon.demandDonutColdConstruction(archive)
+        try checkSelectedDryAdmission()
+        try selectedColdRequire(hasSelectedDryGasReference && selectedDryMutationFailure == nil
+            && chamberIndices == archive.chamberIndices && (try balloon.legacyRegionReferences()).map(\.name) == archive.regionNames
+            && GasSpecies.gasSlots.map(\.rawValue) == archive.speciesIDs, "Donut cold runtime topology")
+        guard let inlet = GasSpecies(rawValue: archive.autoInflateSpeciesID) else {
+            throw SelectedDryColdFailure.refused("Donut cold inlet")
+        }
+        let stocks = archive.inventories.map { values -> GasMixture in
+            var mixture = GasMixture(); mixture.moles = values; mixture.liquidVolume = 0; return mixture
+        }
+        autoInflateSpecies = inlet; autoInflateEnabled = archive.autoInflateEnabled
+        mixtures = stocks; ramps = Array(repeating: [], count: stocks.count)
+        currentSelectedDryEmptyGoal = nil; selectedDryEmptyScheduledRemoval = [:]
+        selectedDryLastEmptyCompletions = []; selectedDryEmptySettlingAuthorized = false
+        try syncRegionsChecked()
+    }
+}
+#endif
+#if BALLOON_DONUT_ZERO_EXIT_RESIZE_TRANSFER
+// SOURCE-ONLY: GasNetwork.swift wrapper. The original wrapper still calls the
+// exact factored inventory body followed by its unchanged ordinary pressure loop.
+extension GasNetwork {
+    func adoptSizeScaledDonutExitContentsChecked(from old:GasNetwork,
+        context:DonutZeroExitReplacementContext) throws {
+        guard !old.isOwned else { throw OwnedGasFailure.unsupported("owned resize source") }
+        try requireReferenceOperation("adoptSizeScaledDonutExitContentsChecked")
+        try balloon.beginDonutExitReplacementInventory(context,gas:self,from:old)
+        try adoptSizeScaledInventoryChecked(from:old)
+        try balloon.finishDonutExitReplacementInventory(context,gas:self)
+        let pressure=try balloon.prepareDonutExitReplacementGoals(context)
+        // Actual chamber topology was authenticated before any inventory write.
+        chamberPressures[chamberIndices[0]]=pressure
+    }
+}
+#endif
+
+#if BALLOON_DONUT_PRODUCT_PREPARATION
+extension GasNetwork {
+    private struct OwnedSavedGas: Codable {
+        let mixtures: [GasMixture], ramps: [[GasRamp]], pressures: [Double]
+        let autoSpecies: GasSpecies, autoEnabled: Bool, jet: JetState
+        let emptyGoal: UUID?, scheduledRemoval: [Int:Double]
+        let completions: [SelectedDryEmptyCompletion], emptySettling: Bool
+        let throatDependence: Bool?, dischargeCoefficient: Double?
+        let links: [Link]?, standardMoles: [Double]?, maxMoles: [Double]?
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        var sharedWetReference: SharedWetReferenceArchive? = nil
+        #endif
+    }
+    func captureOwnedCheckpointGas() throws -> Data {
+        try requireOwnedDryScope()
+        var saved=OwnedSavedGas(mixtures:mixtures,ramps:ramps,
+            pressures:chamberPressures,autoSpecies:autoInflateSpecies,autoEnabled:storedAutoInflateEnabled,
+            jet:jet,emptyGoal:currentSelectedDryEmptyGoal,scheduledRemoval:selectedDryEmptyScheduledRemoval,
+            completions:selectedDryLastEmptyCompletions,emptySettling:selectedDryEmptySettlingAuthorized,
+            throatDependence:storedThroatWidthDependence,dischargeCoefficient:storedOrificeDischargeCoefficient,
+            links:links,standardMoles:standardMolesPerChamber,maxMoles:maxMolesPerChamber)
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        if !isOwned, let region=try balloon.legacyRegionReferences().first(where:{$0.selectedWetCavity != nil}),
+           let wet=region.selectedWetCavity,let binding=region.selectedDryBinding {
+            try checkSharedWetReference(wet)
+            saved.sharedWetReference=SharedWetReferenceArchive(version:"shared-sealed-reference-v2",material:binding.descriptor,ledger:wet.stock)
+        }
+        #endif
+        return try JSONEncoder().encode(saved)
+    }
+    func restoreOwnedCheckpointGas(_ data: Data) throws {
+        try requireOwnedDryScope()
+        let saved=try JSONDecoder().decode(OwnedSavedGas.self,from:data)
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        let restoredWet: SelectedWetCavity?
+        if let archive=saved.sharedWetReference {
+            guard !isOwned,["shared-sealed-reference-v1","shared-sealed-reference-v2"].contains(archive.version),
+                  archive.version != "shared-sealed-reference-v2" || archive.ledger != nil,
+                  chamberIndices.count==1,let ci=chamberIndices.first,
+                  saved.mixtures.count==mixtures.count,!saved.autoEnabled,
+                  saved.ramps.allSatisfy({$0.allSatisfy(Self.isSupportedSharedWetRamp)}) else {throw OwnedGasFailure.invalidInventory}
+            let regions=try balloon.legacyRegionReferences()
+            guard let binding=regions[ci].selectedDryBinding,binding.descriptor==archive.material else {
+                throw OwnedGasFailure.invalidInventory
+            }
+            if let ledger=archive.ledger {
+                let savedGases=try saved.mixtures[ci].moles.enumerated().filter{$0.element>0}.map {
+                    try GasSpeciesAmount(speciesID:GasMixture.gases[$0.offset].rawValue,moles:GasMoles($0.element))
+                }
+                guard ledger.volume.value==saved.mixtures[ci].liquidVolume,ledger.gasSpeciesMoles==savedGases else {throw OwnedGasFailure.invalidInventory}
+            }
+            restoredWet=try makeSharedWetReference(mixture:saved.mixtures[ci],region:regions[ci],ledger:archive.ledger)
+
+        } else {restoredWet=nil}
+        #endif
+        if isOwned {try validateOwnedInventory(saved.mixtures)}
+        else {
+            try requireReferenceOperation("restoreMixedCheckpointGas")
+            guard saved.mixtures.count==mixtures.count,
+                  saved.mixtures.enumerated().allSatisfy({ item in
+                    let mixture=item.element
+                    let waterAllowed:Bool
+                    #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+                    waterAllowed = restoredWet != nil && chamberIndices.contains(item.offset)
+                    #else
+                    waterAllowed = false
+                    #endif
+                    return (mixture.liquidVolume==0 || (waterAllowed && mixture.liquidVolume.isFinite && mixture.liquidVolume>0))
+                        && mixture.moles.count==GasSpecies.gasSlots.count && mixture.moles.allSatisfy({$0.isFinite && $0>=0})
+                  }) else {
+                throw OwnedGasFailure.invalidInventory
+            }
+        }
+        guard saved.standardMoles.map({$0==standardMolesPerChamber}) ?? true,
+              saved.maxMoles.map({$0==maxMolesPerChamber}) ?? true else {
+            throw OwnedGasFailure.invalidInventory
+        }
+        guard saved.ramps.count==mixtures.count,saved.pressures.count==mixtures.count,
+              saved.pressures.allSatisfy(\.isFinite),!saved.autoSpecies.isLiquid else {
+            throw OwnedGasFailure.invalidInventory
+        }
+        func validRestoredLiquidRamp(_ ramp:GasRamp)->Bool {
+            #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+            if restoredWet != nil {return Self.isSupportedSharedWetRamp(ramp)}
+            return ramp.deltaLiquid==0 && !ramp.drainsLiquidToEmpty
+            #else
+            return ramp.deltaLiquid==0 && !ramp.drainsLiquidToEmpty
+            #endif
+        }
+        for queue in saved.ramps { for ramp in queue {
+            guard ramp.deltaMoles.isFinite,ramp.duration.isFinite,ramp.duration>=0,
+                  ramp.elapsed.isFinite,ramp.elapsed>=0,
+                  validRestoredLiquidRamp(ramp),
+                  !(ramp.species?.isLiquid ?? false) else {
+                throw OwnedGasFailure.invalidInventory
+            }
+        }}
+        if let savedLinks=saved.links {
+            guard savedLinks.count==links.count,zip(savedLinks,links).allSatisfy({
+                $0.chamberA==$1.chamberA && $0.chamberB==$1.chamberB && $0.throat==$1.throat
+                    && $0.baseConductance.isFinite && $0.baseConductance>=0
+            }) else {throw OwnedGasFailure.invalidInventory}
+            links=savedLinks
+        }
+        if let value=saved.throatDependence {storedThroatWidthDependence=value}
+        if let value=saved.dischargeCoefficient {
+            guard value.isFinite,value>=0 else {throw OwnedGasFailure.invalidInventory}
+            storedOrificeDischargeCoefficient=value
+        }
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        if let wet=restoredWet,let ci=chamberIndices.first {
+            let regions=try balloon.legacyRegionReferences()
+            regions[ci].selectedWetCavity=wet
+        }
+        #endif
+        mixtures=saved.mixtures;ramps=saved.ramps;chamberPressures=saved.pressures
+        autoInflateSpecies=saved.autoSpecies;storedAutoInflateEnabled=saved.autoEnabled;jet=saved.jet
+        currentSelectedDryEmptyGoal=saved.emptyGoal;selectedDryEmptyScheduledRemoval=saved.scheduledRemoval
+        selectedDryLastEmptyCompletions=saved.completions;selectedDryEmptySettlingAuthorized=saved.emptySettling
+        try syncRegionsChecked()
+    }
+}
+#endif
+
+#if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+extension GasNetwork {
+    private static func isSupportedSharedWetRamp(_ ramp:GasRamp)->Bool {
+        ramp.deltaMoles.isFinite && ramp.deltaLiquid.isFinite &&
+        (ramp.deltaLiquid == 0 || (ramp.deltaMoles == 0 && ramp.species == nil)) &&
+        (!ramp.drainsLiquidToEmpty || (ramp.deltaMoles == 0 && ramp.deltaLiquid == 0 && ramp.species == nil)) &&
+        !(ramp.species?.isLiquid ?? false) && ramp.duration.isFinite && ramp.duration >= 0 &&
+        ramp.elapsed.isFinite && ramp.elapsed >= 0 && (ramp.duration == 0 || ramp.elapsed <= ramp.duration)
+    }
+    private func checkSharedWetReference(_ wet:SelectedWetCavity) throws {
+        let regions=try balloon.legacyRegionReferences()
+        guard !isOwned, !autoInflateEnabled, !autoInflateSpecies.isLiquid,
+              chamberIndices.count==1,links.isEmpty,
+              let ci=chamberIndices.first, regions[ci].selectedWetCavity === wet,
+              wet.validates(region:regions[ci]), mixtures[ci].liquidVolume==wet.stock.volume.value,
+              mixtures[ci].totalMoles==regions[ci].moles,
+              mixtures.enumerated().allSatisfy({$0.offset==ci || $0.element.isEmpty}),
+              ramps.allSatisfy({$0.allSatisfy(Self.isSupportedSharedWetRamp)}) else {
+            throw OwnedGasFailure.unsupported("shared wet reference inventory/topology mismatch")
+        }
+    }
+    /// Explicit isolated future construction. Not called by dry/default World.
+    /// Existing gas mixture remains the sole gas owner; one immutable water ledger
+    /// is mirrored in its sole chamber for existing mass/serialization consumers.
+    private func prepareSharedWetReference(water:Double,outer:[Int],holes:[[Int]],knots:[Int],
+        lips:[Int],nozzleVertices:Set<Int>,env:GasEnvironment) throws -> (Int,Region,SelectedWetCavity) {
+        guard !isOwned, chamberIndices.count==1,links.isEmpty,
+              let ci=chamberIndices.first, !autoInflateEnabled,ramps.allSatisfy({$0.isEmpty}) else {
+            throw OwnedGasFailure.unsupported("shared wet reference construction")
+        }
+        let regions=try balloon.legacyRegionReferences()
+        let region=regions[ci]
+        guard region.selectedWetCavity==nil,let binding=region.selectedDryBinding,
+              mixtures.allSatisfy({$0.liquidVolume==0}) else {throw OwnedGasFailure.invalidInventory}
+        // Initial mixed air/water increment uses the actual existing gas stock.
+        // No species conversion and no independent App-side water archive.
+        let gases=try mixtures[ci].moles.enumerated().filter{$0.element>0}.map { entry -> GasSpeciesAmount in
+            return try GasSpeciesAmount(speciesID:GasMixture.gases[entry.offset].rawValue,moles:GasMoles(entry.element))
+        }
+        let stock=try LiquidInventory(water:CubicMetres(water),gases:gases)
+        let wet=SelectedWetCavity(stock:stock,reference:binding.evaluator,bodyIndices:region.vertexIDs,
+            outer:outer,holes:holes,knots:knots,lips:lips,nozzleVertices:nozzleVertices,
+            calibratedAreaCycles:region.boundaryDomain?.cycles)
+        _ = try wet.evaluate(points:balloon.positions,env:env)
+        return (ci,region,wet)
+    }
+    /// Read-only admission uses the exact installation preparation, not family names.
+    func validateSharedWaterInput(outer:[Int],holes:[[Int]],knots:[Int],lips:[Int],
+        nozzleVertices:Set<Int>,env:GasEnvironment) throws {
+        if !isOwned,let wet=try balloon.legacyRegionReferences().compactMap({$0.selectedWetCavity}).first {
+            try checkSharedWetReference(wet)
+            _ = try wet.evaluate(points:balloon.positions,env:env)
+        } else {
+            _ = try prepareSharedWetReference(water:0,outer:outer,holes:holes,knots:knots,
+                lips:lips,nozzleVertices:nozzleVertices,env:env)
+        }
+    }
+    func installSharedWetReference(water:Double,outer:[Int],holes:[[Int]],knots:[Int],
+        lips:[Int],nozzleVertices:Set<Int>,env:GasEnvironment) throws {
+        let (ci,region,wet)=try prepareSharedWetReference(water:water,outer:outer,holes:holes,
+            knots:knots,lips:lips,nozzleVertices:nozzleVertices,env:env)
+        try balloon.beginExplicitRebuild(reason:"explicit_shared_wet_reference_install")
+        region.selectedWetCavity=wet
+        mixtures[ci].liquidVolume=water
+        try syncRegionsChecked()
+        try checkSharedWetReference(wet)
+        try balloon.sealColdProvenance(reason:"explicit_shared_wet_reference_install")
+    }
+}
+#endif
+
+#if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+extension GasNetwork {
+    private func makeSharedWetReference(mixture:GasMixture,region:Region,ledger:LiquidInventory? = nil) throws -> SelectedWetCavity {
+        guard let binding=region.selectedDryBinding,let nozzle=balloon.nozzle,
+              mixture.moles.count==GasMixture.gases.count,
+              mixture.moles.allSatisfy({$0.isFinite && $0>=0}),
+              mixture.liquidVolume.isFinite,mixture.liquidVolume>=0 else {throw OwnedGasFailure.invalidInventory}
+        let regions=try balloon.legacyRegionReferences()
+        guard regions.indices.contains(nozzle.regionIndex),!balloon.loopRanges.isEmpty else {
+            throw OwnedGasFailure.invalidInventory
+        }
+        let loops=balloon.loopRanges.map{Array($0.start..<($0.start+$0.count))}
+        let gases=try mixture.moles.enumerated().filter{$0.element>0}.map {
+            try GasSpeciesAmount(speciesID:GasMixture.gases[$0.offset].rawValue,moles:GasMoles($0.element))
+        }
+        if let ledger {guard ledger.volume.value==mixture.liquidVolume else {throw OwnedGasFailure.invalidInventory}}
+        let stock=try ledger?.replacingGasSpecies(gases) ?? LiquidInventory(water:CubicMetres(mixture.liquidVolume),gases:gases)
+        return SelectedWetCavity(stock:stock,reference:binding.evaluator,bodyIndices:region.vertexIDs,
+            outer:loops[0],holes:Array(loops.dropFirst()),knots:[nozzle.knotA,nozzle.knotB],
+            lips:[nozzle.lipA,nozzle.lipB],nozzleVertices:Set(regions[nozzle.regionIndex].vertexIDs),
+            calibratedAreaCycles:region.boundaryDomain?.cycles)
+    }
+}
+#endif
+
+#if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+extension GasNetwork {
+    /// Same physical body, not a size change: retain every species exactly.
+    /// The existing first-water preparation still owns topology/ramp admission.
+    func adoptExactContentsForFirstSharedWater(from previous:GasNetwork)throws {
+        guard !isOwned,!previous.isOwned,hasSelectedDryGasReference,
+              !previous.hasSelectedDryGasReference,mixtures.count == previous.mixtures.count,
+              chamberIndices == previous.chamberIndices,links.isEmpty,previous.links.isEmpty,
+              previous.mixtures.allSatisfy({$0.liquidVolume == 0}),
+              previous.ramps.allSatisfy({$0.isEmpty}),!previous.autoInflateEnabled else {
+            throw OwnedGasFailure.unsupported("first water exact inventory binding")
+        }
+        try previous.checkSelectedDryAdmission()
+        mixtures=previous.mixtures;ramps=previous.ramps;chamberPressures=previous.chamberPressures
+        storedAutoInflateEnabled=previous.storedAutoInflateEnabled;autoInflateSpecies=previous.autoInflateSpecies
+        jet=previous.jet;storedThroatWidthDependence=previous.storedThroatWidthDependence
+        storedOrificeDischargeCoefficient=previous.storedOrificeDischargeCoefficient
+        currentSelectedDryEmptyGoal=previous.currentSelectedDryEmptyGoal
+        selectedDryEmptyScheduledRemoval=previous.selectedDryEmptyScheduledRemoval
+        selectedDryLastEmptyCompletions=previous.selectedDryLastEmptyCompletions
+        selectedDryEmptySettlingAuthorized=previous.selectedDryEmptySettlingAuthorized
+        try prepareSelectedDryGeometry();try syncRegionsChecked()
     }
 }
 #endif

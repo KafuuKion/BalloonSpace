@@ -117,6 +117,7 @@ public struct LocalNeckMaterialRecipe {
     /// Scaled reference reserve with a resource-bound numerical floor. Actual
     /// rounded cap/rest checks remain mandatory; no physical similarity is implied.
     func prepareForInstallation(_ balloon: SoftBalloon, sizeScale: Double = 1, softness: Double = 50) throws -> Prepared {
+        let legacyRegions=try balloon.legacyRegionReferences()
         let stiffnessGain = try OrdinaryLocalNeckSoftness.stiffnessGain(softness)
         let reserve = try Self.reserve(sizeScale: sizeScale)
         func scaled(_ frame: [Vector2]) -> [Vector2] {
@@ -132,14 +133,14 @@ public struct LocalNeckMaterialRecipe {
               balloon.keyframeSet?.standard == standardFrame,
               balloon.keyframeSet?.deflated == deflated,
               balloon.keyframeSet?.max == maximum,
-              balloon.keyframeSet?.areaTables == balloon.regions.map({ region in
+              balloon.keyframeSet?.areaTables == legacyRegions.map({ region in
                   let values = asset.areaTables.first(where: { $0.regionName == region.name })?.values ?? []
                   return sizeScale == 1 ? values : values.map { $0 * sizeScale * sizeScale }
               }),
-              balloon.regions.count == 2, balloon.regions[0].name == "body",
-              balloon.regions[0].lambdaStd == BalloonCalibration.lambdaStd,
-              balloon.regions[0].thicknessScale == 1,
-              balloon.regions[1].name == "nozzle" else { throw Failure.ownerMismatch }
+              legacyRegions.count == 2, legacyRegions[0].name == "body",
+              legacyRegions[0].lambdaStd == BalloonCalibration.lambdaStd,
+              legacyRegions[0].thicknessScale == 1,
+              legacyRegions[1].name == "nozzle" else { throw Failure.ownerMismatch }
         let local = Array(2..<rightJoin) + Array((n - 1 - leftJoin)..<(n - 3))
         let standard = (0..<n).map { standardFrame[$0].distance(to: standardFrame[($0 + 1) % n]) }
         var rest = balloon.restEdgeLengths

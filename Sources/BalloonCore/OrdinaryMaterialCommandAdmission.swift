@@ -39,6 +39,17 @@ public enum OrdinaryMaterialCommandAdmission {
         }
     }
     public struct State {
+        #if BALLOON_DONUT_PRODUCT_PREPARATION
+        // Projection policy only; actual World independently derives owner parameters.
+        private var donutParameterRecipe: NC7DonutProductBirthRecipe?
+        public mutating func admitDonutParameterPolicy(recipe: NC7DonutProductBirthRecipe) throws {
+            guard recipe.sourceIdentity == NC7DonutProductPreparationCapabilities.sourceIdentity else {
+                throw OrdinaryMaterialCommandFailure("Donut parameter policy source")
+            }
+            donutParameterRecipe = recipe; materialShapes.insert(.donut)
+        }
+        fileprivate var hasDonutParameterPolicy: Bool { donutParameterRecipe != nil }
+        #endif
         public var settings: PhysicsSettings
         public var currentSoftness: Double
         public var staged: [Birth] = []
@@ -67,6 +78,12 @@ public enum OrdinaryMaterialCommandAdmission {
             }
         }
         func neck(_ value: Double, descriptor: OrdinaryMaterialArchive?, shape: BalloonShape, scale: Double, multiplier: Double) throws {
+            #if BALLOON_DONUT_PRODUCT_PREPARATION
+            if shape == .donut, state.hasDonutParameterPolicy {
+                _ = try NC7DonutProductBirthRecipe.Parameters(sizeScale: scale, sizeMultiplier: multiplier, neckDefault: value)
+                return
+            }
+            #endif
             // Boolean-only legacy callers retain neutral admission; never infer v2 from shape.
             guard let descriptor else {
                 guard value == 50 else { throw OrdinaryMaterialCommandFailure("unsupportedControl: local neck softness requires an explicit supported policy") }

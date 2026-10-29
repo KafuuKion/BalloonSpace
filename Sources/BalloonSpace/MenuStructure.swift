@@ -21,6 +21,16 @@ enum MenuStructure {
 
     /// 2.0.0的气球内容物菜单暂不提供液体水；自定义气体仍随注册表显示。
     static var contentGasSpecies: [GasSpecies] { GasSpecies.selectable.filter { $0 != .liquidWater } }
+    /// The verified future first-water path uses setNextGas + ordinary inflate.
+    /// Replacing all existing contents via setGas is a different operation.
+    static var nextContentSpecies: [GasSpecies] {
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        return GasSpecies.selectable
+        #else
+        return contentGasSpecies
+        #endif
+    }
+
 
     // MARK: - 文案
 

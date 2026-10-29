@@ -1,4 +1,4 @@
-#if BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE && BALLOON_SELECTED_HOLE_FINAL_CONSUMER_EXPERIMENT
+#if (BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE && BALLOON_SELECTED_HOLE_FINAL_CONSUMER_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 import CryptoKit
 
@@ -47,7 +47,7 @@ struct SelectedHoleGeometricLineage {
    "finalWorldDoubleBits":Self.bits(finalWorld),"finalWorldFloatBits":Self.bits(finalWorldFloat),
    "UVFloatBits":Self.bits(uvFloat),"triangles":triangles]
   if let projection=outputProjection {
-#if !BALLOON_SELECTED_HOLE_GENERATED_SLOT_PROJECTION_EXPERIMENT
+#if !BALLOON_SELECTED_HOLE_GENERATED_SLOT_PROJECTION_EXPERIMENT && !BALLOON_DONUT_PRODUCT_PREPARATION
    throw Failure.inconsistentCounts
 #else
    var projectionWork=SelectedHoleGeneratedSlotProjection.Work()

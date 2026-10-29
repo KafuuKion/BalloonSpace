@@ -1,0 +1,93 @@
+import Foundation
+import BalloonCore
+import SwiftUI
+
+enum CustomShapeAuthoringStatus: Equatable {
+    case idle, loading, ready, running, cancelling, cancelled, completed
+    case refused(String)
+    var text: String {
+        switch self {
+        case .idle: return L("生成仅在明确启用后运行。")
+        case .loading: return L("正在检查受信任生成器及已有结果…")
+        case .ready: return L("生成器就绪。请先保存所有修改。")
+        case .running: return L("正在生成并检查候选…")
+        case .cancelling: return L("正在取消生成，等待任务结束…")
+        case .cancelled: return L("生成已取消。原草稿和已有结果保留。")
+        case .completed: return L("已生成，未认证，不能添加为气球。")
+        case .refused(let code):
+            switch code {
+            case "provider_unconfigured", "provider_binding", "tool_configuration", "tool_drift", "runtime_binding": return L("受信任生成器未配置或已改变。请联系构建提供者，原草稿保留。")
+            case "profile_unavailable": return L("此构建不提供草稿生成。")
+            case "neck_order": return L("气嘴连接处的几何顺序不符合生成条件。请调整形状或连接高度。")
+            case "band_infeasible": return L("形状空间不足以满足生成带区约束。请调整形状或连接高度。")
+            case "preserved_neck_unavailable": return L("当前无法保留SVG颈部，请明确选择标准气嘴。")
+            case "recipe_scope": return L("当前生成配方不支持孔洞。原草稿保留。")
+            case "timeout": return L("生成超时。原草稿和已有结果保留。")
+            case "stale_draft": return L("已保存的草稿已改变，请关闭并重新打开最新版本。")
+            case "duplicate_request": return L("此草稿已有生成任务，请等待其结束。")
+            default: return L("生成未完成。原草稿和已有结果保留。")
+            }
+        }
+    }
+}
+
+/// Existing outline preview accepts an isolated runtime body or the saved standard boundary.
+/// Neither path registers a live production asset.
+struct CustomShapeGeneratedPreview: Sendable {
+    struct Point: Sendable { let x: Double; let y: Double }
+    let loops: [[Point]]
+    let boundaryDisposition: CustomShapeBoundaryDisposition
+    let usesRuntimeBody: Bool
+    init(snapshot: CustomShapeCandidateStore.Snapshot, runtimeSession: CustomShapeRuntimeSession? = nil) throws {
+        guard snapshot.stage == .generatedUncertified,
+              let file = snapshot.bundle.files.first(where: { $0.role == .mesh }), file.bytes.count <= 8_000_000 else { throw CustomShapeError.unavailable([]) }
+        // Read the same source-bound result used by generation routing. Historical
+        // candidates without this diagnostic remain viewable and unclassified.
+        struct MappingEvidence: Decodable { let packagedMeshSHA256: String; let rawMeshSHA256: String; let toolReceiptBytes: Data }
+        if let mapping = snapshot.bundle.files.first(where: { $0.role == .mappingRecipe }),
+           let evidence = try? JSONDecoder().decode(MappingEvidence.self, from: mapping.bytes),
+           evidence.packagedMeshSHA256 == CustomShapeDigest.sha256(file.bytes) {
+            boundaryDisposition = .read(receipt: evidence.toolReceiptBytes, expectedMeshSHA256: evidence.rawMeshSHA256)
+        } else { boundaryDisposition = .unclassified }
+        let asset = try BalloonMeshAsset.load(file.bytes)
+        guard !asset.loops.isEmpty, asset.loops.count <= 32,
+              asset.loops.reduce(0, { $0 + $1.count }) <= 4096 else { throw CustomShapeError.unavailable([]) }
+        if let runtimeSession {
+            guard runtimeSession.shapeID == snapshot.bundle.manifest.id.rawValue,
+                  runtimeSession.sourceSHA256 == snapshot.bundle.manifest.sourceSHA256,
+                  runtimeSession.assetSHA256 == snapshot.bundle.manifest.assetSHA256,
+                  runtimeSession.body.vertexCount == asset.vertexCount else { throw CustomShapeError.conflict }
+        }
+        usesRuntimeBody = runtimeSession != nil
+        let points = runtimeSession?.body.positions ?? asset.keyframes.standard
+        loops = try asset.loops.map { loop in
+            guard loop.start >= 0, loop.count >= 3, loop.start <= points.count, loop.count <= points.count - loop.start else { throw CustomShapeError.unavailable([]) }
+            return try points[loop.start..<(loop.start + loop.count)].map { p in
+                guard p.x.isFinite, p.y.isFinite else { throw CustomShapeError.unavailable([]) }
+                return Point(x: p.x, y: p.y)
+            }
+        }
+    }
+}
+
+struct CustomShapeGeneratedPreviewView: View {
+    let preview: CustomShapeGeneratedPreview
+    var body: some View {
+        Canvas { context, size in
+            let points = preview.loops.flatMap { $0 }
+            guard let first = points.first else { return }
+            let minX = points.reduce(first.x) { min($0, $1.x) }, maxX = points.reduce(first.x) { max($0, $1.x) }
+            let minY = points.reduce(first.y) { min($0, $1.y) }, maxY = points.reduce(first.y) { max($0, $1.y) }
+            guard maxX > minX, maxY > minY else { return }
+            let scale = min((size.width - 16) / (maxX - minX), (size.height - 16) / (maxY - minY))
+            for loop in preview.loops {
+                var path = Path()
+                for (i, point) in loop.enumerated() {
+                    let p = CGPoint(x: 8 + (point.x - minX) * scale, y: size.height - 8 - (point.y - minY) * scale)
+                    if i == 0 { path.move(to: p) } else { path.addLine(to: p) }
+                }
+                path.closeSubpath(); context.stroke(path, with: .color(.accentColor), lineWidth: 1.5)
+            }
+        }.frame(height: 160).accessibilityLabel(L(preview.usesRuntimeBody ? "未认证候选的隔离物理体轮廓预览" : "未认证候选的标准轮廓预览"))
+    }
+}

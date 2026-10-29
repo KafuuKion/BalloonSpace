@@ -245,13 +245,16 @@ enum CustomShapeStandardMeshSeedExporter {
         // This one call is the historical static material calibration. No time step follows it.
         let (balloon, _) = try KeyframeGenerator.makeBalloon(plan: p.plan, law: law)
         try requireContext(context)
+        // Historical generator calibration creates a reference-backend body.
+        // Read once through its public checked API; never expose owned live regions.
+        let calibratedRegions = try balloon.legacyRegionReferences()
         guard balloon.positions == p.plan.positions, balloon.previousPositions == p.plan.positions,
               balloon.velocities.allSatisfy({ $0 == .zero }), balloon.restEdgeLengths.count == p.plan.positions.count,
               balloon.restEdgeLengths.allSatisfy({ $0.isFinite && $0 > 0 }),
-              balloon.regions.count == p.plan.chambers.count + p.plan.throats.count,
+              calibratedRegions.count == p.plan.chambers.count + p.plan.throats.count,
               let descriptor = balloon.nozzle else { throw ExportError.invalidCalibration }
         var regionSnapshots: [RegionCalibration] = []
-        for r in balloon.regions {
+        for r in calibratedRegions {
             let numbers = [r.lambdaStd, r.thicknessScale, r.maxLambdaFraction, r.standardArea, r.deflatedArea,
                            r.standardVolume, r.volumeCoefficient, r.perimeter, r.perimeter0]
             guard numbers.allSatisfy({ $0.isFinite && $0 > 0 }), r.lambdaStd > 1,
@@ -278,7 +281,7 @@ enum CustomShapeStandardMeshSeedExporter {
               nozzle.referenceRootWidth > 0, nozzle.roots == [plannedNozzle.vertexIDs.first!, plannedNozzle.vertexIDs.last!],
               Set(nozzle.knot) == Set(p.plan.nozzle.knot), Set(nozzle.lips) == Set(p.plan.nozzle.lips) else { throw ExportError.invalidCalibration }
         guard balloon.edgeOwner.count == p.plan.positions.count,
-              balloon.edgeOwner.allSatisfy({ balloon.regions.indices.contains($0) }) else { throw ExportError.invalidCalibration }
+              balloon.edgeOwner.allSatisfy({ calibratedRegions.indices.contains($0) }) else { throw ExportError.invalidCalibration }
         var retained: [RetainedNozzleEdge] = []
         let nozzleSet = Set(p.plan.nozzle.vertices)
         for loop in p.plan.loops {

@@ -1,36 +1,249 @@
 import AppKit
 import QuartzCore
+import Metal
 import BalloonCore
 
 /// 层级管理（P3核心 / P6双层迁移）：每块显示器三张透明穿透表面（后方：桌面层之上；窗口层：浮动层；前方：状态栏之下），
 /// 每张表面持有一个`CAMetalLayer`（渲染管线由模块开发agent接入）；按快照里每只气球的`layer`决定它画在哪张表面（归属切换在帧边界完成）。
 /// 渲染由`BalloonRenderer`（Metal）负责。CoreGraphics占位绘制已随Metal管线接入归档到`__deprecated/`。
 final class LayerManager {
+    #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+    var r141OffscreenTarget: (MTLTexture, Vector2, Vector2)?
+    private(set) var r141LastRenderSucceeded = false
+    private var r141PreviewWindow: OverlayWindow?
+    private var r141PreviewMetal: CAMetalLayer?
+    private var r141PreviewMeter: PresentationCadenceMeter?
+    private var r141PreviewCamera: (Vector2, Vector2)?
+    private var r141PreviewDisplayID: Int?
+    private var r141PreviewIsFixedScreen = false
+    private var r141PreviewMarquee: CAShapeLayer?
+    private var r141PreviewMarqueeRect: BoardRect?
+    private var r141PointerEvents = 0
+    private var r141LastPointerEvent: String?
+    private var r141ModifierEvents = 0
+    private var r141LastModifierFlags: UInt = 0
+
+    func r141ShowPreview(origin: Vector2, size: Vector2, screen selectedScreen: NSScreen? = nil,
+                         frame fixedFrame: NSRect? = nil, displayID: Int? = nil) throws {
+        guard let screen = selectedScreen ?? NSScreen.main ?? NSScreen.screens.first else { throw IPCError("No screen available for candidate overlay") }
+        r141PreviewCamera = (origin, size)
+        r141PreviewDisplayID = displayID
+        r141PreviewIsFixedScreen = fixedFrame != nil
+        let side = min(640.0, screen.visibleFrame.width * 0.8, screen.visibleFrame.height * 0.8)
+        let frame = fixedFrame ?? NSRect(x: screen.visibleFrame.midX - side / 2, y: screen.visibleFrame.midY - side / 2, width: side, height: side)
+        if let window = r141PreviewWindow, let view = window.contentView, let metal = r141PreviewMetal {
+            window.setFrame(frame, display: true)
+            view.frame = NSRect(origin: .zero, size: frame.size)
+            metal.frame = view.bounds; metal.contentsScale = screen.backingScaleFactor
+            metal.drawableSize = CGSize(width: frame.width * screen.backingScaleFactor, height: frame.height * screen.backingScaleFactor)
+            r141PreviewMarquee?.frame = view.bounds
+            r141SetPreviewMarquee(r141PreviewMarqueeRect)
+            window.orderFrontRegardless(); r141UpdatePointerCapture()
+            return
+        }
+        let window = OverlayWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.r141AcceptsKey = true
+        window.title = "BalloonSpace R141"
+        window.isOpaque = false; window.backgroundColor = .clear; window.hasShadow = false
+        window.level = .floating; window.ignoresMouseEvents = true; window.acceptsMouseMovedEvents = true
+        let view = InteractiveView(frame: NSRect(origin: .zero, size: frame.size))
+        view.manager = self; view.wantsLayer = true; view.layer?.backgroundColor = NSColor.clear.cgColor
+        view.setAccessibilityElement(true); view.setAccessibilityLabel("BalloonSpace R141 balloon overlay")
+        let metal = Self.makeMetalLayer(device: renderer?.device, bounds: view.bounds, scale: screen.backingScaleFactor, pixelFormat: .bgra8Unorm)
+        metal.drawableSize = CGSize(width: frame.width * screen.backingScaleFactor, height: frame.height * screen.backingScaleFactor)
+        view.layer?.addSublayer(metal); window.contentView = view
+        let marquee = CAShapeLayer()
+        marquee.frame = view.bounds; marquee.contentsScale = screen.backingScaleFactor
+        marquee.fillColor = NSColor.selectedControlColor.withAlphaComponent(0.10).cgColor
+        marquee.strokeColor = NSColor.selectedControlColor.cgColor; marquee.lineWidth = 1
+        marquee.isHidden = true; view.layer?.addSublayer(marquee)
+        r141PreviewMarquee = marquee
+        r141PreviewWindow = window; r141PreviewMetal = metal
+        r141PreviewMeter = PresentationCadenceMeter(displayID: 0, layer: "r141-preview", generation: 1)
+        window.orderFrontRegardless(); r141UpdatePointerCapture()
+    }
+    func r141HidePreview() {
+        invalidateFuturePressure()
+        r141PreviewWindow?.orderOut(nil)
+    }
+    func r141ToWorld(_ point: NSPoint) -> Vector2 {
+        guard let window = r141PreviewWindow, let (origin, size) = r141PreviewCamera else { return .zero }
+        return Vector2(x: origin.x + Double((point.x - window.frame.minX) / window.frame.width) * size.x,
+                       y: origin.y + Double((point.y - window.frame.minY) / window.frame.height) * size.y)
+    }
+    func r141UpdatePointerCapture() {
+        guard let window = r141PreviewWindow, window.isVisible else { return }
+        window.ignoresMouseEvents = !(router?.shouldCapture(at: NSEvent.mouseLocation) ?? false)
+    }
+    private func r141RecordPointer(_ kind: String) { r141PointerEvents += 1; r141LastPointerEvent = kind }
+    func r141RecordModifierChange(_ flags: NSEvent.ModifierFlags) {
+        r141ModifierEvents += 1; r141LastModifierFlags = flags.rawValue
+    }
+    func r141SetPreviewMarquee(_ rect: BoardRect?) {
+        r141PreviewMarqueeRect = rect
+        guard let marquee = r141PreviewMarquee, let window = r141PreviewWindow,
+              let (origin, size) = r141PreviewCamera, size.x > 0, size.y > 0, let rect else {
+            r141PreviewMarquee?.isHidden = true; r141PreviewMarquee?.path = nil
+            return
+        }
+        let bounds = NSRect(x: (rect.minX - origin.x) / size.x * window.frame.width,
+                            y: (rect.minY - origin.y) / size.y * window.frame.height,
+                            width: rect.width / size.x * window.frame.width,
+                            height: rect.height / size.y * window.frame.height)
+        marquee.path = CGPath(rect: bounds, transform: nil); marquee.isHidden = false
+    }
+    func r141PreviewDiagnostics() -> [String: Any] {
+        var report: [String: Any] = ["visible": r141PreviewWindow?.isVisible ?? false, "onActiveSpace": r141PreviewWindow?.isOnActiveSpace ?? false,
+            "pointerEvents": r141PointerEvents, "lastPointerEvent": r141LastPointerEvent as Any? ?? NSNull(), "windowTitle": "BalloonSpace R141",
+            "modifierEvents": r141ModifierEvents, "lastModifierFlags": r141LastModifierFlags,
+            "viewMode": r141PreviewIsFixedScreen ? "fixed-screen" : "preview",
+            "displayID": r141PreviewDisplayID as Any? ?? NSNull(), "marqueeVisible": !(r141PreviewMarquee?.isHidden ?? true)]
+        if let (origin, size) = r141PreviewCamera {
+            report["cameraOrigin"] = [origin.x, origin.y]; report["cameraSize"] = [size.x, size.y]
+        }
+        if let w = r141PreviewWindow { report["windowFramePoints"] = [w.frame.minX, w.frame.minY, w.frame.width, w.frame.height] }
+        let sampledHostTime = CACurrentMediaTime(), windowSeconds = 1.0
+        if let meter = r141PreviewMeter?.snapshot(now: sampledHostTime, width: windowSeconds) {
+            report["submittedDrawables"] = meter.submittedTotal
+            report["presentedDrawables"] = meter.validPresentedTotal
+            report["presentationCallbacks"] = meter.callbacksTotal
+            func windowFields(_ value: CadenceWindowSnapshot) -> [String: Any] {
+                ["eventCount": value.eventCount,
+                 "ratePerSecond": value.ratePerSecond as Any? ?? NSNull(),
+                 "intervalMeanSeconds": value.intervalMeanSeconds as Any? ?? NSNull(),
+                 "intervalMaximumSeconds": value.intervalMaximumSeconds as Any? ?? NSNull(),
+                 "lastEventAgeSeconds": value.lastEventAgeSeconds as Any? ?? NSNull(),
+                 "observedSeconds": value.observedSeconds, "truncated": value.truncated]
+            }
+            report["presentationCadence"] = [
+                "sampledHostTime": sampledHostTime, "requestedWindowSeconds": windowSeconds,
+                "submitted": windowFields(meter.submitted), "presented": windowFields(meter.presented)]
+        }
+        return report
+    }
+    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+    private(set) var nativeDesktopVisible = false
+    private var nativeDesktopSubmittedSurfaces = 0
+
+    /// The release uses the normal product's display/layer surfaces. The owned
+    /// geometry is still supplied by the current Runtime and renderer bridge.
+    func nativeShowDesktop(displays: DisplayManager) {
+        precondition(Thread.isMainThread)
+        guard !LiquidReleaseBootstrap.isHeadless else { return }
+        r141HidePreview()
+        r141OffscreenTarget = nil
+        rebuild(displays: displays)
+        nativeDesktopVisible = !surfaces.isEmpty
+    }
+
+    func nativeHideDesktop() {
+        precondition(Thread.isMainThread)
+        releaseClickCapture()
+        teardown()
+        r141OffscreenTarget = nil
+    }
+
+    func nativeDesktopDiagnostics() -> [String: Any] {
+        precondition(Thread.isMainThread)
+        return ["visible": nativeDesktopVisible && surfaces.contains { $0.window.isVisible },
+            "onActiveSpace": surfaces.contains { $0.window.isOnActiveSpace },
+            "viewMode": "desktop-layers", "surfaceCount": surfaces.count,
+            "visibleSurfaceCount": surfaces.filter { $0.window.isVisible }.count,
+            "displayIDs": Array(Set(surfaces.map { $0.displayID })).sorted(),
+            "surfaceKeys": surfaces.map { "\($0.displayID)/\($0.layer.rawValue)" },
+            "lastFrameAssignment": lastFrameAssignment,
+            "lastCommitOrder": lastCommitOrder,
+            "lastSubmittedSurfaceCount": nativeDesktopSubmittedSurfaces,
+            "pointerEvents": r141PointerEvents, "modifierEvents": r141ModifierEvents,
+            "lastRenderSucceeded": r141LastRenderSucceeded]
+    }
+    #endif
+    #endif
     private final class OverlayWindow: NSWindow {
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        var r141AcceptsKey = false
+        override var canBecomeKey: Bool { r141AcceptsKey }
+        #else
         override var canBecomeKey: Bool { false }
+        #endif
         override var canBecomeMain: Bool { false }
     }
 
     /// 覆盖窗口上的交互视图（P4）：只在光标落在气球上时才收到事件（窗口的`ignoresMouseEvents`由`updateClickThrough`开关）。
     final class InteractiveView: NSView {
         weak var manager: LayerManager?
+        override func pressureChange(with event: NSEvent) {
+            guard let host = manager?.pressureHost(for: self) else {
+                super.pressureChange(with: event); return
+            }
+            host.pressureChange(event)
+        }
+        override func viewWillMove(toWindow newWindow: NSWindow?) {
+            if newWindow !== window, manager?.futurePressureSurface === self {
+                manager?.invalidateFuturePressure()
+            }
+            super.viewWillMove(toWindow: newWindow)
+        }
         override var isFlipped: Bool { false }
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+        #endif
         override func mouseDown(with event: NSEvent) {
+            #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+            manager?.r141RecordPointer("mouseDown")
+            if manager?.r141PreviewWindow === window { window?.makeKey() }
+            #endif
+            manager?.retirePressureOutside(self)
+            if let host = manager?.pressureHost(for: self), let router = manager?.router {
+                host.mouseDown(event, currentGesture: { router.pressureGestureIdentity }) { token in
+                    router.mouseDown(at: NSEvent.mouseLocation, modifiers: event.modifierFlags,
+                                     rightButton: false, pressureDispatch: token)
+                }
+            } else {
             manager?.router?.mouseDown(at: NSEvent.mouseLocation, modifiers: event.modifierFlags, rightButton: false)
+            }
         }
         override func mouseDragged(with event: NSEvent) {
+            let pressureDelivery = manager?.pressureHost(for: self)?.captureAuxiliary(event)
+            #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+            manager?.r141RecordPointer("mouseDragged")
+            #endif
             manager?.router?.mouseDragged(to: NSEvent.mouseLocation, modifiers: event.modifierFlags)
+            pressureDelivery?()
         }
         override func mouseUp(with event: NSEvent) {
+            let pressureDelivery = manager?.pressureHost(for: self)?.captureAuxiliary(event)
+            #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+            manager?.r141RecordPointer("mouseUp")
+            #endif
             manager?.router?.mouseUp(at: NSEvent.mouseLocation, modifiers: event.modifierFlags)
+            pressureDelivery?()
         }
         override func rightMouseDown(with event: NSEvent) {
+            #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+            manager?.r141RecordPointer("rightMouseDown")
+            if manager?.r141PreviewWindow === window { window?.makeKey() }
+            #endif
+            manager?.retirePressureOutside(self)
+            if let host = manager?.pressureHost(for: self), let router = manager?.router {
+                host.mouseDown(event, currentGesture: { router.pressureGestureIdentity }) { token in
+                    router.mouseDown(at: NSEvent.mouseLocation, modifiers: event.modifierFlags,
+                                     rightButton: true, pressureDispatch: token)
+                }
+            } else {
             manager?.router?.mouseDown(at: NSEvent.mouseLocation, modifiers: event.modifierFlags, rightButton: true)
+            }
         }
         override func rightMouseDragged(with event: NSEvent) {
+            #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+            manager?.r141RecordPointer("rightMouseDragged")
+            #endif
             manager?.router?.mouseDragged(to: NSEvent.mouseLocation, modifiers: event.modifierFlags)
         }
         override func rightMouseUp(with event: NSEvent) {
+            #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+            manager?.r141RecordPointer("rightMouseUp")
+            #endif
             manager?.router?.mouseUp(at: NSEvent.mouseLocation, modifiers: event.modifierFlags)
         }
     }
@@ -185,8 +398,90 @@ final class LayerManager {
     /// 追踪器识别到的可见Dock背景栏，点坐标；只在主线程赋值。
     var dockClickRegions: [NSRect] = []
     /// 交互分发（P4）。
+    // Future-only: sole active surface owner, nil until explicit integration.
+    let futurePressureCancellation = PressureHostCancellationClock()
+    private var futurePressurePreviousConfiguration: NSPressureConfiguration?
+    private var futurePressureConfigurationWasChanged = false
+    @MainActor
+    func prepareFuturePressureHostForSettings() throws -> AppKitPressureHost<BalloonID> {
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        guard let window = r141PreviewWindow, window.isVisible,
+              let view = window.contentView as? InteractiveView else {
+            throw IPCError("当前没有可绑定的气球画布；此操作不会自行显示窗口。")
+        }
+        try installFuturePressureHost(on: view, sink: { _, _, _ in })
+        guard let host = futurePressureHost else { throw IPCError("气球画布已失效") }
+        futurePressurePreviousConfiguration = view.pressureConfiguration
+        futurePressureConfigurationWasChanged = true
+        // View-local policy, set before pressure gestures; never system settings.
+        view.pressureConfiguration = NSPressureConfiguration(pressureBehavior: .primaryGeneric)
+        return host
+        #else
+        throw IPCError("当前运行路径尚未接入压力消费。")
+        #endif
+    }
+    @MainActor
+    private func restoreFuturePressureViewPolicy() {
+        if futurePressureConfigurationWasChanged {
+            futurePressureSurface?.pressureConfiguration = futurePressurePreviousConfiguration
+        }
+        futurePressurePreviousConfiguration = nil; futurePressureConfigurationWasChanged = false
+    }
+    // Installation itself never enables pressure or invents calibration.
+    @MainActor
+    func installFuturePressureHost(on view: InteractiveView,
+                                  sink: @escaping (BalloonID, PressureOutput, UUID) -> Void) throws {
+        invalidateFuturePressure()
+        guard view.manager === self, view.window != nil, let router else { return }
+        let host = try AppKitPressureHost<BalloonID>(owner: UUID(), surface: UUID(),
+            cancellationClock: futurePressureCancellation, sink: sink)
+        futurePressureSurface = view
+        futurePressureHost = host
+        router.pressureGestureChanged = { [weak host] observation in
+            MainActor.assumeIsolated { host?.observe(observation) }
+        }
+    }
+    func invalidateFuturePressure() {
+        precondition(Thread.isMainThread)
+        MainActor.assumeIsolated {
+        futurePressureCancellation.revoke()
+        restoreFuturePressureViewPolicy()
+        let old = futurePressureHost
+        futurePressureHost = nil
+        futurePressureSurface = nil
+        old?.invalidate() // remove owner before a sink can reenter
+    
+        }
+    }
+    func retireFuturePressure(cancelledEpoch: UUID) {
+        precondition(Thread.isMainThread)
+        MainActor.assumeIsolated {
+        guard let host = futurePressureHost, host.cancellationEpoch == cancelledEpoch else { return }
+        restoreFuturePressureViewPolicy()
+        futurePressureHost = nil
+        futurePressureSurface = nil
+        host.invalidate()
+    
+        }
+    }
+    func tickFuturePressure() {
+        precondition(Thread.isMainThread)
+        MainActor.assumeIsolated { futurePressureHost?.tick() 
+        }
+    }
+    private(set) var futurePressureHost: AppKitPressureHost<BalloonID>?
+    weak var futurePressureSurface: NSView?
+    private func pressureHost(for view: NSView) -> AppKitPressureHost<BalloonID>? {
+        futurePressureSurface === view ? futurePressureHost : nil
+    }
+    private func retirePressureOutside(_ view: NSView) {
+        guard futurePressureSurface !== view else { return }
+        invalidateFuturePressure()
+    }
+
     weak var router: InputRouter? {
         didSet {
+            invalidateFuturePressure()
             router?.visibleConnectionAt = { [weak self] in self?.connection(at: $0) }
             router?.visibleScopedConnectionAt = { [weak self] in self?.scopedConnection(at: $0) }
             router?.isLayerVisibleAt = { [weak self] point, layer in
@@ -332,6 +627,12 @@ final class LayerManager {
     /// 「中止」与「重启渲染」（需求4.1.4.1）：销毁全部覆盖表面与Metal资源。
     /// 断屏时也走这条（§4「显示器断开时释放该屏的表面」，`AppDelegate.screensChanged()`）。
     func teardown() {
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        nativeDesktopVisible = false
+        nativeDesktopSubmittedSurfaces = 0
+        r141LastRenderSucceeded = false
+        #endif
+        invalidateFuturePressure()
         diagnosticGeneration += 1
         surfaces.forEach { $0.presentationMetrics?.invalidate(); $0.window.orderOut(nil) }
         surfaces.removeAll()
@@ -342,6 +643,12 @@ final class LayerManager {
     }
 
     func rebuild(displays: DisplayManager) {
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        // A headless initialization must never reach makeSurface/orderFront,
+        // including through the ordinary render path's self-healing branch.
+        guard !LiquidReleaseBootstrap.isHeadless else { return }
+        #endif
+        invalidateFuturePressure()
         diagnosticGeneration += 1
         surfaces.forEach { $0.presentationMetrics?.invalidate(); $0.window.orderOut(nil) }
         surfaces.removeAll()
@@ -389,6 +696,7 @@ final class LayerManager {
     /// （节能模式的四档里只有`released`是不可逆的一档，见方案§1.1），`orderOut`/
     /// `orderFrontRegardless`是幂等的，重复调用不会有副作用。
     func setOverlayHidden(_ hidden: Bool) {
+        if hidden { invalidateFuturePressure() }
         for s in surfaces {
             if hidden { s.window.orderOut(nil) } else { s.window.orderFrontRegardless() }
         }
@@ -601,8 +909,43 @@ final class LayerManager {
                                      })
     }
 
-    func render(_ snapshot: WorldSnapshot, displays: DisplayManager) {
+    func render(_ snapshot: WorldSnapshot, displays: DisplayManager, requireOffscreen: Bool = true) {
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        r141LastRenderSucceeded = false
+        nativeDesktopSubmittedSurfaces = 0
+        // A visible release render always uses the normal product surfaces,
+        // even if a prior diagnostic left a capture target installed.
+        if nativeDesktopVisible && !requireOffscreen { r141OffscreenTarget = nil }
+        #endif
         guard let renderer else { return }
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        if let (texture, origin, size) = r141OffscreenTarget {
+            // Input and marquee follow the exact camera submitted this frame.
+            r141PreviewCamera = (origin, size)
+            r141SetPreviewMarquee(r141PreviewMarqueeRect)
+            r141UpdatePointerCapture()
+            // Timer-driven visible frames do not also redraw and synchronously
+            // wait for the capture texture. Explicit captures retain the default
+            // offscreen path and must render before reading that texture.
+            if !requireOffscreen, let window = r141PreviewWindow, window.isVisible,
+               let metal = r141PreviewMetal {
+                r141LastRenderSucceeded = renderer.render(layer: metal, balloons: snapshot.balloons, windows: [],
+                    origin: origin, sizeMeters: size, presentationMetrics: r141PreviewMeter)
+                return
+            }
+            r141LastRenderSucceeded = renderer.render(texture: texture, balloons: snapshot.balloons, windows: [], origin: origin, sizeMeters: size)
+            if let window = r141PreviewWindow, window.isVisible, let metal = r141PreviewMetal {
+                _ = renderer.render(layer: metal, balloons: snapshot.balloons, windows: [], origin: origin, sizeMeters: size, presentationMetrics: r141PreviewMeter)
+            }
+            return
+        }
+        #endif
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        guard !LiquidReleaseBootstrap.isHeadless, nativeDesktopVisible else { return }
+        // An unchanged successfully displayed frame and an empty transparent
+        // scene are valid no-submit results. A failed draw invalidates below.
+        r141LastRenderSucceeded = true
+        #endif
         // 窗口取色必须在「不提交相同帧」的早退**之前**（需求方1.0.0实机第11条后半「开启后看不出效果」）：
         // 世界静止时这一帧逐位相同、早退生效，`sampleIfNeeded`一次也不会被调到，于是`colors`永远空。
         // 而窗口配色恰恰是在气球不动的时候才变（用户在看网页、切标签页），采色跟画面变不变本来就无关。
@@ -631,6 +974,9 @@ final class LayerManager {
         if surfaces.isEmpty && !snapshot.balloons.isEmpty {
             rebuild(displays: displays)
             if surfaces.isEmpty {
+                #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+                r141LastRenderSucceeded = false
+                #endif
                 missingSurfaceFrames += 1
                 if missingSurfaceFrames == 60 && !reportedMissingSurfaces {
                     reportedMissingSurfaces = true
@@ -645,6 +991,9 @@ final class LayerManager {
         if surfaces.contains(where: { $0.metalLayer.device == nil }) {
             rebuild(displays: displays)
         }
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        guard !surfaces.isEmpty else { r141LastRenderSucceeded = false; return }
+        #endif
         let byKey = LayerManager.balloonsBySurface(snapshot.balloons,
                                                    registeredShapes: renderer.registeredShapes) { b in
             let center = displays.toPoints(b.centroid)
@@ -716,6 +1065,10 @@ final class LayerManager {
                                        sizeMeters: Vector2(x: world.width, y: world.height),
                                        connections: lines, connectionHalfWidth: halfWidth, glows: glows,
                                        presentationMetrics: s.presentationMetrics)
+            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            nativeDesktopSubmittedSurfaces += 1
+            r141LastRenderSucceeded = r141LastRenderSucceeded && drew
+            #endif
             // 有东西要画却一直画不出来时出声：`nextDrawable()`返回nil这类问题本身没有任何可见反馈，
             // 屏幕上只是一片空（决策98）。只报一次，避免刷屏。
             if !list.isEmpty && !drew {
@@ -732,5 +1085,9 @@ final class LayerManager {
         }
         lastFrameAssignment = assignmentNow
         lastCommitOrder = order.map { surfaceKeys[$0] }
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        // Do not let the normal identical-frame cache hide a failed submission.
+        if !r141LastRenderSucceeded { invalidateFrameCache() }
+        #endif
     }
 }

@@ -1,0 +1,3072 @@
+#if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+import AppKit
+import Metal
+import QuartzCore
+import ImageIO
+@testable import BalloonCore
+
+/// Live candidate adapter: App IPC -> ordinary World factory -> stepOwned ->
+/// LayerManager.render -> the existing material renderer. No legacy archive is
+/// manufactured from an owned frame. All image geometry comes from that frame.
+final class R141OwnedAppRuntime {
+    static let output: URL = {
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        return LiquidReleaseBootstrap.runRoot.appendingPathComponent("product-use", isDirectory: true)
+        #else
+        #if BALLOONSPACE_SVG_FUTURE
+        let configuredRoot: String? = ProcessInfo.processInfo.environment["BALLOON_R141_RUN_ROOT"]
+            ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+                .appendingPathComponent("BalloonSpace-SVG-Future/runtime", isDirectory: true).path
+        #else
+        let configuredRoot: String? = ProcessInfo.processInfo.environment["BALLOON_R141_RUN_ROOT"]
+        #endif
+        guard let root = configuredRoot,
+              !root.isEmpty, (root as NSString).isAbsolutePath else {
+            fatalError("BALLOON_R141_RUN_ROOT must be a nonempty absolute path")
+        }
+        return URL(fileURLWithPath: root, isDirectory: true)
+            .appendingPathComponent("product-use", isDirectory: true)
+        #endif
+    }()
+    private let queue = DispatchQueue(label: "com.balloonspace.r141.owned-world", qos: .userInitiated)
+    private let frameLock = NSLock()
+    static let checkpoint: URL = {
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        return LiquidReleaseBootstrap.checkpoint
+        #else
+        return ProcessInfo.processInfo.environment["BALLOON_R141_CHECKPOINT_PATH"]
+            .map { URL(fileURLWithPath: $0) }
+            ?? output.appendingPathComponent("session/owned-session.json")
+        #endif
+    }()
+    private static let hasIsolatedCheckpoint: Bool = {
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        return true
+        #else
+        guard let path = ProcessInfo.processInfo.environment["BALLOON_R141_CHECKPOINT_PATH"],
+              (path as NSString).isAbsolutePath else { return false }
+        let selected = checkpoint.standardizedFileURL.resolvingSymlinksInPath()
+        let protected = output.appendingPathComponent("session/owned-session.json")
+            .standardizedFileURL.resolvingSymlinksInPath()
+        return selected != protected
+        #endif
+    }()
+    private static func makeRuntimeWorld(settings: PhysicsSettings, rng: RandomSource) throws -> PhysicsWorld {
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        return PhysicsWorld.makeSharedWetReferenceFuture(settings: settings, rng: rng,
+            birthMaterialPolicies: NC7OrdinaryAppCandidate.preparedWorldSelection.policies,
+            selectedEmptyExperimentPolicy: .completionInstantaneous,
+            selectedPresetInflationExperimentPolicy: .quinticCompensatedFromEmpty)
+        #else
+        return try NC7OrdinaryWorldConstruction.makeRoutedWorld(settings: settings, rng: rng)
+        #endif
+    }
+    private var world: PhysicsWorld
+    private let initialSettings: PhysicsSettings
+    private let recipe: NC7DonutProductBirthRecipe
+    private let resourceIdentity: [String: String]
+    private var ordinaryResourceIdentity: [String:String]
+    private var customAssetReferences: [String: CustomShapeWorldAssetReference]
+    private var checkpointBytes = 0
+    private var consumedInputJournal: R141ConsumedInputJournal?
+    private var restoreReceipt: [String: Any]?
+    var onSnapshot: ((WorldSnapshot) -> Void)?
+    var onProductIPC: ((String, [String: IPCValue]) throws -> [String: IPCValue])?
+    #if BALLOONSPACE_SVG_FUTURE
+    var onProductAuthoringIPC: ((String, [String: IPCValue]) throws -> [String: IPCValue])?
+    #endif
+
+    var onProductHotkey: ((HotkeyAction) -> Void)?
+    var onProductMenu: ((String) throws -> [String: IPCValue])?
+    private var acceptedProductBatches = 0
+    func productBatchCount() -> Int { queue.sync { acceptedProductBatches } }
+    var onProductSave: (() throws -> Void)?
+    var onOwnedOverlayFixture: (() throws -> [String: IPCValue])?
+    var onProductUI: ((Bool) -> Void)?
+    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+    // Product startup preferences arrive before start() hands World ownership
+    // to the serial queue; restoring keeps the saved scheduler pause intact.
+    var nativeStartupBirths: [WorldCommand] = []
+    var nativeResetCountOnLaunch = true
+    #endif
+    private let pressureCancellationClock: PressureHostCancellationClock
+    private let layers: LayerManager
+    private let displays: DisplayManager
+    private let ipc: IPCServer
+    private let asset: BalloonMeshAsset
+    private var ordinaryAssets: [BalloonMeshAsset]
+    private let usesTripleMixedScene = ProcessInfo.processInfo.environment["BALLOON_R141_MIXED_SCENE"] == "donut-round-round"
+    let usesMixedScene = ["donut-round", "donut-round-round"].contains(ProcessInfo.processInfo.environment["BALLOON_R141_MIXED_SCENE"] ?? "")
+    private let runPhase = ProcessInfo.processInfo.environment["BALLOON_R141_RUN_PHASE"] ?? "initial-fill"
+    // Product cadence; explicit 1/2/4 overrides remain available for diagnostics.
+    private let physicsSubstepsPerFrame: Int = {
+        let requested = Int(ProcessInfo.processInfo.environment["BALLOON_R141_PHYSICS_SUBSTEPS"] ?? "") ?? 1
+        return [1, 2, 4].contains(requested) ? requested : 1
+    }()
+    // Fixture persistence requires an explicit independent path; the default
+    // checkpoint stays protected. Restart without the fixture to load that file.
+    var canWriteCheckpoint: Bool { (!usesMixedScene || Self.hasIsolatedCheckpoint) && current() != nil }
+    private var texture: MTLTexture
+    private var timer: DispatchSourceTimer?
+    private var renderTimer: Timer?
+    private var physicsFrameInterval = 1.0 / 60.0
+    private var renderFrameInterval = 1.0 / 60.0
+    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+    private var nativeLoopObservationStarted: Double?
+    private var nativeLoopObservationArmed = false
+    private struct NativeLoopWorldCompletion: Codable {
+        let tick: Int; let simTime: Double; let completed: Double
+    }
+    private var nativeLoopWorldCompletions: [NativeLoopWorldCompletion] = []
+    #endif
+    // Published under the same lock as the frame; never sampled from a newer UI demand.
+    private var publishedPressureDepth: [BalloonID: PressureVisualHeightRequest] = [:]
+    private var publishedPressureDepthEpoch: UUID?
+    private func clearPublishedPressureDepth() {
+        frameLock.lock(); publishedPressureDepth.removeAll(); publishedPressureDepthEpoch=nil; frameLock.unlock()
+    }
+    private var publishedSharedWetSurfaces: [BalloonID: [LiquidSurfaceSnapshot]] = [:]
+    private var publishedSharedWetSeals: [BalloonID: [Int]] = [:]
+    private var publishedSharedWetExact: [[String: Any]] = []
+    private var sharedWetPresentationError: String?
+    #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+    // Queue-owned admitted pointer lifetime; never inferred from global UI selection.
+    private var admittedWaterHold: (id: BalloonID, deflate: Bool)?
+    #endif
+    private var latest: OwnedWorldFrame?
+    // Commands and persistence follow actual accepted World state. Rendering
+    // separately follows the matching frame whose wet values are ready.
+    private var latestAccepted: OwnedWorldFrame?
+    private var pending: [WorldCommand] = []
+    private var pressureFixtureActive = false, pressureFixtureRan = false
+    private var pressureFixtureCamera: (Vector2,Vector2)?
+    // Isolated hidden capture only; never changes World state or visible UI.
+    private var fixedCaptureCamera: (Vector2,Vector2)?
+    private var pressureFixtureAdmission: [String: Any]?
+    private var pendingPressureBegins: [Int: PressureRouterGestureID] = [:]
+    private var consumedPressure: (identity: PressureRouterGestureID, target: BalloonID, lease: PhysicsWorld.PressureForceLease)?
+    private var latestPressureDemand: AppKitPressureHost<BalloonID>.Demand?
+    private var depthMapping: PressureDepthMapping?
+    private var depthTuning: PressureDepthTuning?
+    private var gestureDepthMapping: PressureDepthMapping?
+    private var configuredPressureMode: PressureMode = .depthPress
+    private var pressureSettingsCalibration: PressureGestureCoordinator<BalloonID>.Calibration?
+    func configureFuturePressure(_ config: PressureConfiguration,
+        calibration: PressureGestureCoordinator<BalloonID>.Calibration? = nil,
+        depthMapping: PressureDepthMapping? = nil, depthTuning: PressureDepthTuning? = nil) throws {
+        try config.validate()
+        try queue.sync {
+            if let calibration, pressureSettingsCalibration != calibration { throw IPCError("Pressure settings context retired") }
+            guard !config.enabled || config.mode != .depthPress || depthMapping != nil || depthTuning != nil else {
+                throw IPCError("Depth requires explicit engineering mapping; product depth UI remains unavailable")
+            }
+            latestPressureDemand = nil; consumedPressure = nil; pendingPressureBegins.removeAll()
+            clearPublishedPressureDepth()
+            self.depthMapping=depthMapping;self.depthTuning=depthTuning;gestureDepthMapping=nil;configuredPressureMode=config.mode
+            if config.enabled && config.mode == .depthPress {
+                _ = world.configurePressureDepth(enabled:true,maxSampleAge:config.maxSampleAge)
+            } else {
+                _ = world.configurePressureAmplification(enabled: config.enabled && config.mode == .amplify,
+                    maxSampleAge: config.maxSampleAge, maximumMultiplier: 1 + config.outputCeiling)
+            }
+        }
+    }
+    // Explicit future settings installation only; no production caller is added.
+    // Both consumers are connected in this isolated future candidate. Installing
+    // calibration and constructing this pane still configure the host OFF.
+    @MainActor
+    func makeFuturePressureSettings(host: AppKitPressureHost<BalloonID>,
+        calibration: AppKitPressureHost<BalloonID>.Coordinator.Calibration,
+        depthTuning: PressureDepthTuning = .initialVisual) throws -> PressureCalibrationViewController {
+        _ = try host.calibrationProfile(for: calibration)
+        queue.sync { pressureSettingsCalibration = calibration }
+        host.demandSink = { [weak self] demand in self?.receiveFuturePressure(demand) }
+        let controller = try PressureCalibrationViewController(profile: host.calibrationProfile(for: calibration),
+            consumerAvailable: true, supportedModes: [.depthPress,.amplify], apply: { [weak self, weak host] config in
+                guard let self, let host else { throw IPCError("Pressure owner unavailable") }
+                _ = try host.calibrationProfile(for: calibration)
+                try self.configureFuturePressure(config, calibration: calibration, depthTuning:depthTuning)
+                try host.configure(config, for: calibration)
+            }, revoke: { [weak self, weak host] in
+                if let host { try host.invalidateCalibration(calibration) }
+                if let self { self.queue.sync {
+                    guard self.pressureSettingsCalibration == calibration else { return }
+                    self.pressureSettingsCalibration = nil
+                    _ = self.world.configurePressureAmplification(enabled:false,maxSampleAge:0.15,maximumMultiplier:1)
+                    self.latestPressureDemand = nil; self.consumedPressure = nil
+                } }
+            })
+        host.didInvalidate = { [weak controller] in controller?.invalidate() }
+        return controller
+    }
+    func receiveFuturePressure(_ demand: AppKitPressureHost<BalloonID>.Demand) {
+        queue.async { [weak self] in
+            guard let self else { return }
+            // Neutral from a retired epoch may retire its own current binding only.
+            if demand.sourceSampleTimestamp == nil {
+                if self.latestPressureDemand?.lease == demand.lease { self.latestPressureDemand = nil }
+                if let current = self.consumedPressure, current.identity == demand.routerIdentity {
+                    self.world.neutralizePressureAmplification(current.lease, target: current.target)
+                    self.clearPublishedPressureDepth()
+                }
+                return
+            }
+            guard !self.paused, !self.systemSuspended, !self.terminationPending,
+                  self.pressureCancellationClock.isCurrent(demand.cancellationEpoch) else { return }
+            self.latestPressureDemand = demand
+            self.applyFuturePressureOnQueue()
+        }
+    }
+    private func applyFuturePressureOnQueue() {
+        guard let demand = latestPressureDemand, let current = consumedPressure,
+              demand.routerIdentity == current.identity, demand.lease.target == current.target,
+              let sampledAt = demand.sourceSampleTimestamp,
+              pressureCancellationClock.isCurrent(demand.cancellationEpoch) else { return }
+        let accepted: Bool
+        if configuredPressureMode == .depthPress {
+            if let mapping=depthMapping ?? gestureDepthMapping,
+               let point=world.pressureDepthGrabPoint(current.lease,target:current.target),
+               let field=mapping.field(center:point,relativeDepth:demand.output.depth) {
+                accepted=world.acceptPressureDepth(current.lease,target:current.target,field:field,sampledAt:sampledAt)
+            } else { accepted=false }
+        } else {
+            accepted = world.acceptPressureAmplification(current.lease, target: current.target,
+                grab: demand.output.grabMultiplier, command: demand.output.commandPullMultiplier,
+                sampledAt: sampledAt)
+        }
+        if pressureFixtureActive { pressureFixtureAdmission = ["accepted":accepted,"sourceAgeSeconds":ProcessInfo.processInfo.systemUptime-sampledAt] }
+    }
+    private var paused = true
+    private var systemSuspended = false
+    private var terminationPending = false
+    private var presentationSuspended = false
+    private var waitingForDisplaySnapshot = false
+    private var displayMappingChangedAt = 0.0
+    private var failure: String?
+    private var durations: [Double] = []
+    private var camera: (Vector2, Vector2)?
+    private var fixedScreenViewport: R141FixedScreenViewport?
+    private var renderDiagnostic = "baseline"
+    private var lastRenderedPressureUniforms: [BalloonID: SIMD4<Float>] = [:]
+    private var lastRenderedTick = -1
+    private var lastRenderedFrame: OwnedWorldFrame?
+    private var lastRenderedPublicationGeneration: UUID?
+    private var renderedFrames = 0
+    // Main draws fresh published frames; only one main request may be pending.
+    private var renderOnPublication = true
+    private let publicationRenderLock = NSLock()
+    private var publicationRenderPending = false
+    private func requestPublishedRender() {
+        publicationRenderLock.lock()
+        if publicationRenderPending { publicationRenderLock.unlock(); return }
+        publicationRenderPending = true
+        publicationRenderLock.unlock()
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            var succeeded = true
+            do { try self.renderLatest(requireOffscreen: false) }
+            catch { succeeded = false; self.log(["event": "renderer-error", "error": String(describing: error)]) }
+            self.publicationRenderLock.lock(); self.publicationRenderPending = false; self.publicationRenderLock.unlock()
+            if succeeded, self.renderOnPublication, !self.presentationSuspended,
+               let pair = self.currentForRender(),
+               (pair.0.metadata.tick != self.lastRenderedTick || pair.7 != self.lastRenderedPublicationGeneration) {
+                self.requestPublishedRender()
+            }
+        }
+    }
+
+    // Optional same-App observation only. No per-frame disk/JSON work.
+    private let pipelineEnabled = ProcessInfo.processInfo.environment["BALLOON_R141_PIPELINE_OBSERVATION"] == "1"
+    private var automaticFrameDiagnosticsEnabled: Bool {
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        // Full state includes render-data encoding and SHA256. Keep it at
+        // explicit metrics/save/restore boundaries, off the live input queue.
+        return false
+        #else
+        return true
+        #endif
+    }
+    private struct PipelineWorldStamp {
+        let callback: Double; let begin: Double; let end: Double; let phase: String
+        var wetCaptured: Double? = nil
+        var wetPrepared: Double? = nil
+        var published: Double? = nil
+    }
+    private struct PipelineCompletedFrame: Codable {
+        let tick: Int; let phase: String; let layers: [String]
+        let worldCallback: Double; let worldBegin: Double; let worldEnd: Double
+        let renderCallback: Double; let renderBegin: Double; let drawBegin: Double
+        let gpuVerified: Double; let complete: Double
+        let wetCaptured: Double?; let wetPrepared: Double?; let published: Double?
+    }
+    #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+    private struct PreparedWetPublication {
+        let surfaces: [BalloonID: [LiquidSurfaceSnapshot]]
+        let seals: [BalloonID: [Int]]
+        let exact: [[String: Any]]
+        static let empty = PreparedWetPublication(surfaces: [:], seals: [:], exact: [])
+    }
+    private final class WetPublicationResult: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value: (Result<PreparedWetPublication, Error>, Double)?
+        func install(_ result: Result<PreparedWetPublication, Error>, finished: Double) {
+            lock.lock(); defer { lock.unlock() }
+            value = (result, finished)
+        }
+        func take() -> (Result<PreparedWetPublication, Error>, Double)? {
+            lock.lock(); defer { lock.unlock() }
+            let result = value; value = nil; return result
+        }
+    }
+    private struct PendingWetPublication {
+        let generation: UUID
+        let frame: OwnedWorldFrame
+        let pipeline: PipelineWorldStamp?
+        let pressure: [BalloonID: PressureVisualHeightRequest]
+        let pressureEpoch: UUID?
+        let result: WetPublicationResult
+    }
+    // The World queue owns this bounded list. Pure workers only install into
+    // their result box; they never need the World or main queue to finish.
+    private let wetPublicationLimit = 3
+    private let wetPublicationGroup = DispatchGroup()
+    private var wetPublications: [PendingWetPublication] = []
+    private var wetRequestsCaptured = 0, wetRequestsFinished = 0
+    private var wetObservedCaptured = 0, wetObservedFinished = 0
+    private var wetPublicationFailures = 0, wetRetiredCompletions = 0
+    private var wetCapacityDeferrals = 0, wetPendingHighWater = 0
+    #endif
+    private var publicationGeneration = UUID()
+    private var publishedGeneration: UUID?
+    private var latestPipelineStamp: PipelineWorldStamp?
+    // World queue owns the fixture label; main thread owns completion records.
+    private var pipelineFixturePhase = "covered"
+    private var pipelineArmed = false
+    private var pipelineClosed = false
+    private var pipelineStartTick = -1
+    private var pipelineFrames: [PipelineCompletedFrame] = []
+    private var pipelineRenderCalls = 0
+    private var pipelineSameTickSkips = 0
+    private var pipelineSuspendedSkips = 0
+    private var pipelineGPURejected = 0
+    private func currentForRender() -> (OwnedWorldFrame, PipelineWorldStamp?, [BalloonID: PressureVisualHeightRequest], UUID?, [BalloonID: [LiquidSurfaceSnapshot]], [BalloonID: [Int]], [[String: Any]], UUID)? {
+        frameLock.lock(); defer { frameLock.unlock() }
+        guard let frame = latest, let generation = publishedGeneration else { return nil }
+        return (frame, latestPipelineStamp, publishedPressureDepth, publishedPressureDepthEpoch, publishedSharedWetSurfaces, publishedSharedWetSeals, publishedSharedWetExact, generation)
+    }
+    private func recordPipeline(frame: OwnedWorldFrame, stamp: PipelineWorldStamp?, callback: Double,
+                                begin: Double, draw: Double, renderer: BalloonRenderer) {
+        guard pipelineEnabled, pipelineArmed, !pipelineClosed,
+              frame.metadata.tick > pipelineStartTick, let stamp else { return }
+        guard let proof = renderer.pipelineOffscreenCompletion, proof.success else {
+            pipelineGPURejected += 1; return
+        }
+        if let prior = pipelineFrames.last, frame.metadata.tick <= prior.tick { return }
+        let completed = CACurrentMediaTime()
+        pipelineFrames.append(PipelineCompletedFrame(tick: frame.metadata.tick, phase: stamp.phase,
+            layers: frame.metadata.balloons.map { $0.layer.rawValue },
+            worldCallback: stamp.callback, worldBegin: stamp.begin, worldEnd: stamp.end,
+            renderCallback: callback, renderBegin: begin, drawBegin: draw,
+            gpuVerified: proof.hostTime, complete: completed,
+            wetCaptured: stamp.wetCaptured, wetPrepared: stamp.wetPrepared, published: stamp.published))
+        if let first = pipelineFrames.first, completed - first.complete >= 6.0 { pipelineClosed = true }
+    }
+    private func pipelineReport(full: Bool) throws -> [String: Any] {
+        let first = pipelineFrames.first, last = pipelineFrames.last
+        let seconds = (first != nil && last != nil) ? last!.complete - first!.complete : 0
+        let intervals = max(0, pipelineFrames.count - 1)
+        var report: [String: Any] = ["enabled": pipelineEnabled, "armed": pipelineArmed,
+            "closed": pipelineClosed, "targetWindowSeconds": 6.0,
+            "successfulCompletedFrames": pipelineFrames.count, "completedIntervals": intervals,
+            "closedWindowSeconds": seconds, "completedRatePerSecond": seconds > 0 ? Double(intervals) / seconds : 0,
+            "firstCompletedTick": first?.tick as Any? ?? NSNull(),
+            "lastCompletedTick": last?.tick as Any? ?? NSNull(),
+            "firstCompletionHostTime": first?.complete as Any? ?? NSNull(),
+            "lastCompletionHostTime": last?.complete as Any? ?? NSNull(),
+            "visibleFPSMeasured": false,
+            "renderOnPublication": renderOnPublication, "renderLatestCalls": pipelineRenderCalls, "sameTickSkips": pipelineSameTickSkips,
+            "presentationSuspendedSkips": pipelineSuspendedSkips, "gpuRejected": pipelineGPURejected,
+            "clock": "CACurrentMediaTime for all timestamps",
+            "completionStage": "unique advancing World frame; renderer returned true; offscreen command buffer waited and status completed; host completion after LayerManager return",
+            "scope": "closed first-to-last successful full App offscreen pipeline completions, not screen presented fps"]
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        let worldFrames = queue.sync { nativeLoopWorldCompletions }
+        let worldSeconds = worldFrames.count > 1 ? worldFrames.last!.completed - worldFrames.first!.completed : 0
+        let simSeconds = worldFrames.count > 1 ? worldFrames.last!.simTime - worldFrames.first!.simTime : 0
+        report["simulationCompletions"] = worldFrames.count
+        report["simulationWindowSeconds"] = worldSeconds
+        report["simulationCompletionRatePerSecond"] = worldSeconds > 0 ? Double(worldFrames.count - 1) / worldSeconds : 0
+        report["simulationSecondsAdvanced"] = simSeconds
+        report["simulationTimePerWallSecond"] = worldSeconds > 0 ? simSeconds / worldSeconds : 0
+        report["simulationCompletionStage"] = "World accepted step and immutable wet request captured on the product timer queue; wet-ready publication counted separately"
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        report["wetPublication"] = queue.sync { wetPublicationReportOnQueue() }
+        #endif
+        if full { report["worldFrames"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(worldFrames)) }
+        #endif
+        if full { report["frames"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(pipelineFrames)) }
+        return report
+    }
+    private var geometryMS: [Double] = []
+    private var renderMS: [Double] = []
+    private var gpuMS: [Double] = []
+    private var autosaveTimer: Timer?
+    private var obstacles: ObstacleSnapshot
+    private var receivedTrackerSnapshot = false
+    private var obstacleReplayIdentity: [String:Any]?
+    private var startupRequested = false
+    private var initialized = false
+    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+    private var nativeStartupTrackerSource = "pending"
+    #endif
+    private struct MixedGesture {
+        var donut: BalloonID
+        var round: BalloonID
+        var direction: Vector2
+        var initialSeparation: Double
+        var startTime: Double
+        var releasedAt: Double?
+    }
+    private struct TripleMixedGesture {
+        var donut: BalloonID
+        var innerRound: BalloonID
+        var outerRound: BalloonID
+        var direction: Vector2
+        var initialSeparation: Double
+        var startTime: Double
+        var lastCursor: Vector2
+        var contactAt: Double? = nil
+        var holdAt: Double? = nil
+        var holdCursor: Vector2? = nil
+        var releasedAt: Double? = nil
+    }
+    private var tripleMixedGesture: TripleMixedGesture?
+    private var mixedGesture: MixedGesture?
+    private var mixedGesturePhase = "idle"
+
+    init(layers: LayerManager, displays: DisplayManager, ipc: IPCServer, settings userSettings: PhysicsSettings, assets: [BalloonMeshAsset], customReferences: [String: CustomShapeWorldAssetReference] = [:]) throws {
+        self.customAssetReferences = customReferences
+        pressureCancellationClock = layers.futurePressureCancellation
+        self.layers = layers; self.displays = displays; self.ipc = ipc
+        let referenceAssets=assets.filter {$0.shape != "donut"}
+        self.ordinaryAssets=referenceAssets
+        let assetEncoder=JSONEncoder();assetEncoder.outputFormatting=[.sortedKeys]
+        ordinaryResourceIdentity=try Dictionary(uniqueKeysWithValues:referenceAssets.map {
+            ($0.shape,R141OwnedSession.digest(try assetEncoder.encode($0)))
+        })
+        self.obstacles = ObstacleSnapshot(timestamp: ProcessInfo.processInfo.systemUptime, displays: displays.regions, windows: [])
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        let recordedPath = LiquidReleaseBootstrap.recordedObstacles?.path
+        #else
+        let recordedPath = ProcessInfo.processInfo.environment["BALLOON_R141_RECORDED_OBSTACLES"]
+        #endif
+        if let path = recordedPath {
+            let data=try Data(contentsOf:URL(fileURLWithPath:path))
+            self.obstacles=try Self.readRecordedObstacles(data)
+            self.receivedTrackerSnapshot=true
+            self.obstacleReplayIdentity=["path":path,"sha256":R141OwnedSession.digest(data),
+                "mode":"recorded real WindowTracker geometry; not current live desktop"]
+            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            nativeStartupTrackerSource = "recorded-obstacles"
+            #endif
+        }
+        guard let resources = Bundle.main.resourceURL?.appendingPathComponent("R141Owned"), let renderer = layers.renderer else {
+            throw IPCError("R141 renderer unavailable (Metal device required)")
+        }
+        let settings = userSettings
+        let recipe = try NC7DonutProductBirthRecipe.prepare(indexData: Data(contentsOf: resources.appendingPathComponent("accepted-index.json")), resourceData: Data(contentsOf: resources.appendingPathComponent("donut.nc7geometry.json")))
+        initialSettings = settings; self.recipe = recipe
+        resourceIdentity = try Dictionary(uniqueKeysWithValues: ["settings.json", "accepted-index.json", "donut.nc7geometry.json"].map {
+            ($0, R141OwnedSession.digest(try Data(contentsOf: resources.appendingPathComponent($0))))
+        })
+        world = try Self.makeRuntimeWorld(settings: settings, rng: RandomSource(seed: 917))
+        try world.configureDonutProductPreparation(recipe: recipe)
+        let backing=displays.selectedScreens.map{Double($0.backingScaleFactor)}.max() ?? 1
+        let pixelSize=1/(displays.pointsPerMeter*backing)
+        world.numericalContactMetersPerPixel=pixelSize
+        let raw = try JSONSerialization.jsonObject(with: recipe.geometry.content.rawResource) as! [String: Any]
+        asset = try BalloonMeshAsset.load(JSONSerialization.data(withJSONObject: raw["geometry_payload"]!))
+        layers.register(asset: asset)
+        BalloonRenderer.antialiasSampleCount = 1
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: 640, height: 640, mipmapped: false)
+        descriptor.storageMode = .shared; descriptor.usage = [.renderTarget, .shaderRead]
+        guard let target = renderer.device.makeTexture(descriptor: descriptor) else { throw IPCError("R141 offscreen texture allocation") }
+        texture = target
+        try FileManager.default.createDirectory(at: Self.output, withIntermediateDirectories: true)
+        // Default off: no journal object, numeric copies, file or callback.
+        if ProcessInfo.processInfo.environment["BALLOON_R141_CONSUMED_INPUT_JOURNAL"] == "1" {
+            let root=try R141ConsumedInputJournal.investigationRoot(containing:Self.output)
+            let requested=ProcessInfo.processInfo.environment["BALLOON_R141_CONSUMED_INPUT_JOURNAL_DIR"]
+                .map{URL(fileURLWithPath:$0,isDirectory:true)} ?? Self.output.appendingPathComponent("consumed-input-journal",isDirectory:true)
+            let journal=try R141ConsumedInputJournal(directory:requested,allowedRoot:root)
+            try journal.bindUnreplayable(to:world,reason:"cold-or-legacy-start-without-supported-fresh-v3-header")
+            consumedInputJournal=journal
+        }
+    }
+
+    /// Same verified snapshot selected in the existing authoring UI. Queue owns asset admission.
+    func registerCustomAsset(_ asset: BalloonMeshAsset, reference: CustomShapeWorldAssetReference) throws {
+        try queue.sync {
+            guard failure == nil, asset.shape.hasPrefix("custom:"), reference.shapeID == asset.shape else {
+                throw IPCError("Custom asset registration unavailable")
+            }
+            if let prior = customAssetReferences[asset.shape], !prior.hasSameContent(as: reference) {
+                throw CustomShapeWorldRestoreError.changedAssetContent(asset.shape)
+            }
+            let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
+            let digest = R141OwnedSession.digest(try encoder.encode(asset))
+            if let prior = ordinaryResourceIdentity[asset.shape], prior != digest {
+                throw CustomShapeWorldRestoreError.changedAssetContent(asset.shape)
+            }
+            // Owned command preflight consults the current World mesh catalog before
+            // executing a batch. Commit registration separately before any birth.
+            // No time advances, and existing pending product commands remain queued.
+            let registered = try world.stepOwned(realElapsed: 0, obstacles: obstacles,
+                commands: [.registerMesh(asset)], substepsPerFrame: physicsSubstepsPerFrame)
+            if !ordinaryAssets.contains(where: { $0.shape == asset.shape }) { ordinaryAssets.append(asset) }
+            ordinaryResourceIdentity[asset.shape] = digest
+            customAssetReferences[asset.shape] = reference
+            publish(registered)
+        }
+    }
+
+    func start() {
+        log(["event":"r141-contact-display-mapping","pointsPerMeter":displays.pointsPerMeter,
+             "metresPerPixel":world.numericalContactMetersPerPixel,"softBallPixels":2])
+        ipc.handle = { [weak self] command, args in
+            guard let self else { throw IPCError("R141 runtime unavailable") }
+            return try self.handle(command, args)
+        }
+        ipc.start()
+        do {
+            try JSONSerialization.data(withJSONObject:["socket":ipc.socketURL.path],options:[.sortedKeys])
+                .write(to:Self.output.appendingPathComponent("current-control.json"),options:.atomic)
+        } catch { log(["event":"control-path-write-error","error":String(describing:error)]) }
+        log(["event": "start", "socket": ipc.socketURL.path, "backend": String(describing: world.runtimeBackend), "geometryPolicy": world.gasGeometryPolicy.rawValue, "factory": "NC7OrdinaryWorldConstruction.makeRoutedWorld -> makeDryZeroStockOwned", "paused": true])
+        queue.async { [self] in
+            startupRequested = true
+            if let source=obstacleReplayIdentity {
+                log(["event":"recorded-tracker-snapshot","source":source,"obstacles":obstacleValues()])
+            }
+            initializeAfterTrackerSnapshot()
+        }
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        // Match the product's bounded wait for its first window table. An actual
+        // tracker update wins; the fallback explicitly contains display geometry
+        // and no windows, rather than claiming to be a live desktop snapshot.
+        queue.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+            guard let self, self.startupRequested, !self.receivedTrackerSnapshot,
+                  !self.initialized, !self.terminationPending, self.failure == nil,
+                  !self.obstacles.displays.isEmpty else { return }
+            self.obstacles = ObstacleSnapshot(timestamp: ProcessInfo.processInfo.systemUptime,
+                displays: self.obstacles.displays, windows: [])
+            self.receivedTrackerSnapshot = true
+            self.nativeStartupTrackerSource = "display-only-timeout-fallback"
+            self.log(["event": "native-startup-window-table-timeout", "seconds": 1.5,
+                "liveTrackerSnapshot": false, "windows": 0])
+            self.initializeAfterTrackerSnapshot()
+        }
+        #endif
+        let source = DispatchSource.makeTimerSource(queue: queue)
+        source.schedule(deadline: .now() + 0.05, repeating: physicsFrameInterval)
+        source.setEventHandler { [weak self] in self?.advance() }
+        timer = source; source.resume()
+        if !renderOnPublication {
+            renderTimer = Timer.scheduledTimer(withTimeInterval: renderFrameInterval, repeats: true) { [weak self] _ in
+                do { try self?.renderLatest(requireOffscreen: false) } catch { self?.log(["event": "renderer-error", "error": String(describing: error)]) }
+            }
+        }
+        autosaveTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+            do { if self?.canWriteCheckpoint == true { try self?.onProductSave?() } } catch { self?.log(["event": "save-error", "error": String(describing: error)]) }
+        }
+    }
+
+    /// The offscreen fragment can explicitly replay a recent real tracker input.
+    /// Live product startup keeps using WindowTracker when this option is absent.
+    private static func readRecordedObstacles(_ data:Data)throws->ObstacleSnapshot {
+        guard let value=try JSONSerialization.jsonObject(with:data) as? [String:Any],
+              let displayRows=value["displays"] as? [[String:Any]],
+              let windowRows=value["windows"] as? [[String:Any]] else {throw IPCError("Recorded obstacle input missing")}
+        func rect(_ value:Any?)throws->BoardRect {
+            guard let a=value as? [Double],a.count==4 else {throw IPCError("Recorded obstacle rectangle missing")}
+            return BoardRect(x:a[0],y:a[1],width:a[2],height:a[3])
+        }
+        let displays=try displayRows.map {row -> DisplayRegion in
+            guard let id=row["id"] as? Int else {throw IPCError("Recorded display id missing")}
+            return DisplayRegion(id:id,frame:try rect(row["frame"]))
+        }
+        let windows=try windowRows.map {row -> WindowObstacle in
+            guard let id=row["id"] as? Int,let raw=row["layer"] as? String,
+                  let layer=BalloonLayer(rawValue:raw) else {throw IPCError("Recorded window identity missing")}
+            let velocity=row["velocity"] as? [Double] ?? [0,0]
+            return WindowObstacle(id:id,frame:try rect(row["frame"]),
+                previousFrame:row["previousFrame"] is NSNull ? nil:try rect(row["previousFrame"]),
+                velocity:Vector2(x:velocity[0],y:velocity[1]),layer:layer,
+                cornerRadius:row["cornerRadius"] as? Double ?? 0,
+                blocksAllBalloonLayers:row["blocksAllBalloonLayers"] as? Bool ?? false)
+        }
+        guard !displays.isEmpty else {throw IPCError("Recorded display list empty")}
+        return ObstacleSnapshot(timestamp:value["timestamp"] as? Double ?? 0,displays:displays,windows:windows)
+    }
+
+    func updateObstacles(_ value: ObstacleSnapshot) {
+        queue.async { [weak self] in
+            guard let self, !value.displays.isEmpty, self.obstacleReplayIdentity == nil,
+                  value.timestamp >= self.displayMappingChangedAt else { return }
+            self.obstacles = value
+            self.waitingForDisplaySnapshot = false
+            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            if !self.initialized { self.nativeStartupTrackerSource = "live-tracker" }
+            #endif
+            if !self.receivedTrackerSnapshot {
+                self.receivedTrackerSnapshot = true
+                self.log(["event":"first-real-tracker-snapshot","obstacles":self.obstacleValues()])
+            }
+            self.initializeAfterTrackerSnapshot()
+        }
+    }
+
+    private func initializeAfterTrackerSnapshot() {
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        guard !terminationPending else { return }
+        #endif
+        guard startupRequested, receivedTrackerSnapshot, !initialized, failure == nil else { return }
+        initialized = true
+        do {
+            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            if !nativeResetCountOnLaunch, FileManager.default.fileExists(atPath: Self.checkpoint.path) {
+                try restoreCheckpoint()
+            } else {
+                let births = try NC7BirthCommandNormalizer.normalize(nativeStartupBirths,
+                    assets: ordinaryAssets, settings: initialSettings, obstacles: obstacles,
+                    existing: [], resolveDecor: { _ in .none }, preservingRawBirths: [.donut])
+                // Preflight checks the registered catalog before executing any
+                // command. Prime it at zero elapsed time before default births.
+                _ = try world.stepOwned(realElapsed: 0, obstacles: obstacles,
+                    commands: ordinaryAssets.map { WorldCommand.registerMesh($0) })
+                let frame = try world.stepOwned(realElapsed: 0, obstacles: obstacles, commands: births)
+                world.setMaterialTailRowCandidateEnabled(true)
+                publish(frame)
+            }
+            #else
+            if FileManager.default.fileExists(atPath: Self.checkpoint.path) {
+                try restoreCheckpoint()
+            } else if usesMixedScene {
+                let commands = ordinaryAssets.map { WorldCommand.registerMesh($0) } + (try mixedBirthCommands())
+                let frame = try world.stepOwned(realElapsed: 0, obstacles: obstacles, commands: commands)
+                world.setMaterialTailRowCandidateEnabled(true)
+                publish(frame)
+                let params = try JSONEncoder().encode(initialSettings)
+                try params.write(to:Self.output.deletingLastPathComponent().appendingPathComponent("mixed-body/\(runPhase)-user-physics-settings.json"))
+                try JSONSerialization.data(withJSONObject:obstacleValues(),options:[.prettyPrinted,.sortedKeys])
+                    .write(to:Self.output.appendingPathComponent("mixed-\(runPhase)-birth-obstacles.json"))
+                log(["event":"mixed-scene-born","tick":frame.metadata.tick,"world":"one PhysicsWorld",
+                    "backends":frame.metadata.balloons.indices.map {frame.isOwnedDrawable($0) ? "ownedProduction" : "reference"},
+                    "obstacles":obstacleValues(),"checkpointUnchanged":Self.checkpoint.path])
+            } else {
+                let commands = ordinaryAssets.map { WorldCommand.registerMesh($0) }
+                    + [.addBalloon(shape:.donut,color:.ice,decor:.none,count:1)]
+                let frame = try world.stepOwned(realElapsed:0,obstacles:obstacles, commands:commands)
+                world.setMaterialTailRowCandidateEnabled(true)
+                publish(frame)
+            }
+            #endif
+            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            // Publish the accepted initial/restored frame after tracker setup,
+            // then bind the native presentation on the AppKit thread.
+            DispatchQueue.main.async { [weak self] in self?.finishNativeStartup() }
+            #endif
+        } catch { fail(error) }
+    }
+
+    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+    private func finishNativeStartup() {
+        precondition(Thread.isMainThread)
+        guard !presentationSuspended, queue.sync(execute: { !terminationPending }) else { return }
+        do {
+            if LiquidReleaseBootstrap.isHeadless {
+                // Initialization verification renders the real accepted frame
+                // without showing overlay surfaces or installing input monitors.
+                lastRenderedTick = -1
+                try renderLatest(requireOffscreen: true)
+            } else {
+                layers.nativeShowDesktop(displays: displays)
+                onProductUI?(true)
+                lastRenderedTick = -1
+                try renderLatest(requireOffscreen: false)
+                // A restored process keeps both its scheduler pause and pending
+                // accepted pause/resume commands. Fresh product startup is live.
+                queue.sync { if restoreReceipt == nil { setPausedOnQueue(false) } }
+            }
+            var ready = queue.sync { () -> [String: Any] in
+                var value = state(event: "native-ready")
+                value["startupTrackerSource"] = nativeStartupTrackerSource
+                value["startupResetCountOnLaunch"] = nativeResetCountOnLaunch
+                value["startupRequestedBirthCount"] = nativeStartupBirths.count
+                value["startupPendingBirths"] = world.hasPendingBirths
+                return value
+            }
+            ready["nativeRelease"] = true
+            ready["headless"] = LiquidReleaseBootstrap.isHeadless
+            ready["visible"] = layers.nativeDesktopVisible
+            ready["nativeDesktop"] = layers.nativeDesktopDiagnostics()
+            ready["externalLauncherRequired"] = false
+            ready["storageLocation"] = LiquidReleaseBootstrap.storageLocation
+            ready["headlessSchedulingSuppressed"] = LiquidReleaseBootstrap.isHeadless
+            ready["headlessNaturalLoopAvailable"] = LiquidReleaseBootstrap.observesProductLoop
+            try JSONSerialization.data(withJSONObject: ready, options: [.prettyPrinted, .sortedKeys])
+                .write(to: Self.output.appendingPathComponent("native-ready.json"), options: .atomic)
+        } catch {
+            log(["event": "native-startup-error", "error": String(describing: error)])
+            if !LiquidReleaseBootstrap.isHeadless { NSAlert(error: error).runModal() }
+            NSApp.terminate(nil)
+        }
+    }
+    #endif
+
+    /// Use the existing legal-AABB placement query, at authored birth sizes and
+    /// the real normal layer. A group rectangle also leaves a clear approach corridor.
+    private func mixedBirthCommands() throws -> [WorldCommand] {
+        guard let round = ordinaryAssets.first(where:{$0.shape == "round"}) else { throw IPCError("Round asset missing") }
+        func bounds(_ points:[Vector2],_ count:Int,_ scale:Double)->BoardRect {
+            let p=Array(points.prefix(count)).map{$0*scale}
+            let mean=p.reduce(Vector2.zero,+)/Double(p.count)
+            let xs=p.map{$0.x-mean.x},ys=p.map{$0.y-mean.y}
+            return BoardRect(x:xs.min()!,y:ys.min()!,width:xs.max()!-xs.min()!,height:ys.max()!-ys.min()!)
+        }
+        let ds=initialSettings.sizeScale(for:"donut"),rs=initialSettings.sizeScale(for:"round")
+        let db=bounds(asset.keyframes.deflated,asset.vertexCount,ds)
+        let rb=bounds(round.keyframes.deflated,round.vertexCount,rs)
+        if usesTripleMixedScene { return try tripleMixedBirthCommands(donutBounds:db,roundBounds:rb,donutScale:ds,roundScale:rs) }
+        for horizontal in [true,false] {
+            let offset = horizontal
+                ? Vector2(x:db.maxX-rb.minX+0.020,y:db.center.y-rb.center.y)
+                : Vector2(x:db.center.x-rb.center.x,y:db.maxY-rb.minY+0.020)
+            let x=min(db.minX,rb.minX+offset.x),y=min(db.minY,rb.minY+offset.y)
+            let group=BoardRect(x:x,y:y,width:max(db.maxX,rb.maxX+offset.x)-x,height:max(db.maxY,rb.maxY+offset.y)-y)
+            let preferred=obstacles.displays.first.map { Vector2(x:$0.frame.maxX-group.maxX-BalloonStartupPlacement.clearance, y:$0.frame.center.y-group.center.y) }
+            let chosen=BalloonStartupPlacement.choose(bounds:group,preferred:preferred,layer:.normal,
+                layerIsExplicit:true,retreatDisabled:true,displays:obstacles.displays,
+                windows:obstacles.windows,occupied:[],index:0)
+            guard chosen.fits else { continue }
+            log(["event":"mixed-real-placement","axis":horizontal ? "horizontal" : "vertical",
+                "donutPosition":[chosen.position.x,chosen.position.y],
+                "roundPosition":[chosen.position.x+offset.x,chosen.position.y+offset.y],
+                "donutSizeM":[db.width,db.height],"roundSizeM":[rb.width,rb.height],"roundInitialFill":0,"initialGapM":0.020])
+            return [(BalloonShape.donut,chosen.position,ds,1.0),(BalloonShape.round,chosen.position+offset,rs,0.0)].map { shape,position,scale,fill in
+                .positionedBirth(shape:shape,color:.ice,decor:.none,placement:.init(position:position,layer:.normal,
+                    neckSoftnessDefault:initialSettings.neckSoftnessDefault(for:shape.rawValue),sizeScale:scale,initialFill:fill))
+            }
+        }
+        log(["event":"mixed-no-free-space","donutSizeM":[db.width,db.height],"roundSizeM":[rb.width,rb.height],"obstacles":obstacleValues()])
+        throw IPCError("No real normal-layer free space for actual Donut and Round birth sizes and approach corridor; no bodies created")
+    }
+
+    /// Explicit three-body direction only; reuse the existing authored dry bounds and legal group placement.
+    private func tripleMixedBirthCommands(donutBounds db:BoardRect,roundBounds rb:BoardRect,
+                                          donutScale ds:Double,roundScale rs:Double) throws -> [WorldCommand] {
+        for horizontal in [true,false] {
+            let first = horizontal
+                ? Vector2(x:db.maxX-rb.minX+0.020,y:db.center.y-rb.center.y)
+                : Vector2(x:db.center.x-rb.center.x,y:db.maxY-rb.minY+0.020)
+            let second=first+(horizontal ? Vector2(x:rb.width+0.020,y:0):Vector2(x:0,y:rb.height+0.020))
+            let x=min(db.minX,min(rb.minX+first.x,rb.minX+second.x))
+            let y=min(db.minY,min(rb.minY+first.y,rb.minY+second.y))
+            let group=BoardRect(x:x,y:y,width:max(db.maxX,max(rb.maxX+first.x,rb.maxX+second.x))-x,
+                height:max(db.maxY,max(rb.maxY+first.y,rb.maxY+second.y))-y)
+            let preferred=obstacles.displays.first.map { Vector2(x:$0.frame.maxX-group.maxX-BalloonStartupPlacement.clearance,y:$0.frame.center.y-group.center.y) }
+            let chosen=BalloonStartupPlacement.choose(bounds:group,preferred:preferred,layer:.normal,
+                layerIsExplicit:true,retreatDisabled:true,displays:obstacles.displays,
+                windows:obstacles.windows,occupied:[],index:0)
+            guard chosen.fits else { continue }
+            log(["event":"mixed-triple-real-placement","axis":horizontal ? "horizontal":"vertical",
+                "positions":[chosen.position,chosen.position+first,chosen.position+second].map{[$0.x,$0.y]},
+                "donutSizeM":[db.width,db.height],"roundSizeM":[rb.width,rb.height],"roundInitialFill":0,"initialGapM":0.020])
+            return [(BalloonShape.donut,chosen.position,ds,1.0),
+                    (BalloonShape.round,chosen.position+first,rs,0.0),
+                    (BalloonShape.round,chosen.position+second,rs,0.0)].map { shape,position,scale,fill in
+                .positionedBirth(shape:shape,color:.ice,decor:.none,placement:.init(position:position,layer:.normal,
+                    neckSoftnessDefault:initialSettings.neckSoftnessDefault(for:shape.rawValue),sizeScale:scale,initialFill:fill))
+            }
+        }
+        log(["event":"mixed-triple-no-free-space","donutSizeM":[db.width,db.height],
+            "roundSizeM":[rb.width,rb.height],"bodyCount":3,"obstacles":obstacleValues()])
+        throw IPCError("No real normal-layer free space for actual Donut and two Round birth sizes and approach corridor; no bodies created")
+    }
+
+    private func obstacleValues()->[String:Any] {
+        func rect(_ r:BoardRect)->[Double] {[r.x,r.y,r.width,r.height]}
+        return ["timestamp":obstacles.timestamp,
+            "displays":obstacles.displays.map {["id":$0.id,"frame":rect($0.frame)] as [String:Any]},
+            "windows":obstacles.windows.map { w -> [String:Any] in
+                ["id":w.id,"frame":rect(w.frame),"previousFrame":w.previousFrame.map(rect) as Any? ?? NSNull(),
+                 "velocity":[w.velocity.x,w.velocity.y],"layer":w.layer.rawValue,
+                 "blocksAllBalloonLayers":w.blocksAllBalloonLayers,"cornerRadius":w.cornerRadius]
+            }]
+    }
+    private func revokePressureOnQueue() {
+        clearPublishedPressureDepth()
+        pressureSettingsCalibration = nil
+        world.revokePressureAmplification()
+        pendingPressureBegins.removeAll(); consumedPressure = nil; latestPressureDemand = nil
+        let retired = pressureCancellationClock.revoke()
+        // Never main.sync from the World queue: main may be waiting in queue.sync.
+        DispatchQueue.main.async { [weak self] in
+            self?.layers.retireFuturePressure(cancelledEpoch: retired)
+        }
+    }
+    private func setPausedOnQueue(_ value: Bool) {
+        clearPublishedPressureDepth()
+        world.revokePressureAmplification()
+        pendingPressureBegins.removeAll(); consumedPressure = nil; latestPressureDemand = nil
+        if value { revokePressureOnQueue() }
+        paused = value
+        pending.removeAll {
+            switch $0 { case .pause, .resume: return true; default: return false }
+        }
+        // The scheduler owns the user's pause. Resume also clears any Core pause
+        // restored from an older session, before the next real advancing step.
+        if !value { pending.append(.resume) }
+    }
+    func togglePaused() { queue.sync { setPausedOnQueue(!paused) } }
+    func productMenuState() -> (paused: Bool, windows: [WindowObstacle], maxBalloonCount: Int) {
+        queue.sync { (paused, obstacles.windows, world.settings.maxBalloonCount) }
+    }
+    func setProductPaused(_ value: Bool) { queue.sync { setPausedOnQueue(value) } }
+    /// Consult the same command preflight and actual target backend as stepOwned.
+    func permitsProductMenuCommand(_ command: WorldCommand) -> Bool {
+        queue.sync {
+            guard failure == nil, let frame = current() else { return false }
+            do {
+                try preflightOwnedRuntimeCommands([command], dryCyclePolicy: world.ownedDryCyclePolicy,
+                    allowsReferenceBirth: { shape in self.ordinaryAssets.contains { $0.shape == shape.rawValue } },
+                    isOwnedBody: { id in
+                        guard let index = frame.metadata.balloons.firstIndex(where: { $0.id == id }) else { return false }
+                        return frame.isOwnedDrawable(index)
+                    })
+                #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+                guard try admitWaterCommands([command], commitHold:false).refusals.isEmpty else { return false }
+                #endif
+                return true
+            } catch { return false }
+        }
+    }
+    private func captureTexture(width: Int, height: Int) throws -> MTLTexture {
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm,
+            width: width, height: height, mipmapped: false)
+        descriptor.storageMode = .shared; descriptor.usage = [.renderTarget, .shaderRead]
+        guard let target = texture.device.makeTexture(descriptor: descriptor) else {
+            throw IPCError("Screen capture texture allocation failed")
+        }
+        return target
+    }
+    func setPreviewVisible(_ visible: Bool, view: String = "preview", displayID: Int? = nil) throws {
+        precondition(Thread.isMainThread)
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        if LiquidReleaseBootstrap.isHeadless {
+            guard !visible else { throw IPCError("Headless release verification cannot display UI") }
+        } else {
+            if visible {
+                layers.nativeShowDesktop(displays: displays)
+                onProductUI?(true)
+                lastRenderedTick = -1
+                try renderLatest(requireOffscreen: false)
+            } else { layers.nativeHideDesktop(); onProductUI?(false) }
+            return
+        }
+        #endif
+        if visible {
+            guard view == "preview" || view == "fixed-screen" else { throw IPCError("Unknown visible view; use preview or fixed-screen") }
+            if view == "fixed-screen" {
+                let preferred = displayID ?? Int(CGMainDisplayID())
+                guard let info = displays.displays.first(where: { $0.id == preferred }) ?? (displayID == nil ? displays.displays.first : nil),
+                      let screen = displays.selectedScreens.first(where: { Int(displays.displayID(of: $0)) == info.id }),
+                      let viewport = R141FixedScreenViewport(displayID: info.id, screenFrame: screen.frame,
+                          worldRect: info.region.frame, backingScale: Double(screen.backingScaleFactor)) else {
+                    throw IPCError("Selected physical display is unavailable")
+                }
+                let actual = queue.sync { obstacles.displays.first { $0.id == info.id }?.frame }
+                guard DisplayManager.regionsEquivalent(actual, info.region.frame) else {
+                    throw IPCError("Fixed-screen view requires this display's current World mapping; recorded display geometry differs")
+                }
+                let target = try captureTexture(width: viewport.pixelWidth, height: viewport.pixelHeight)
+                // End input in the old coordinates before replacing its visible surface.
+                layers.r141HidePreview(); onProductUI?(false)
+                fixedScreenViewport = viewport; texture = target
+                camera = (viewport.origin, viewport.size)
+            } else if fixedScreenViewport != nil {
+                let target = try captureTexture(width: 640, height: 640)
+                layers.r141HidePreview(); onProductUI?(false)
+                fixedScreenViewport = nil; camera = nil; texture = target
+            }
+            lastRenderedTick = -1
+            try renderLatest()
+            guard let (origin, size) = camera else { throw IPCError("No current render camera") }
+            if let fixed = fixedScreenViewport {
+                guard let screen = displays.selectedScreens.first(where: { Int(displays.displayID(of: $0)) == fixed.displayID }) else {
+                    throw IPCError("Fixed screen disconnected before showing")
+                }
+                try layers.r141ShowPreview(origin: origin, size: size, screen: screen,
+                    frame: fixed.screenFrame, displayID: fixed.displayID)
+            } else { try layers.r141ShowPreview(origin: origin, size: size) }
+            onProductUI?(true)
+            lastRenderedTick = -1
+            try renderLatest()
+        } else { layers.r141HidePreview(); onProductUI?(false) }
+    }
+    /// Match pointer coordinates and hit tolerance to the camera used to draw.
+    /// Adding a body may widen that camera without resizing physical geometry.
+    func previewPointsToMeters() -> Double? {
+        precondition(Thread.isMainThread)
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        if layers.nativeDesktopVisible { return 1 / displays.pointsPerMeter }
+        #endif
+        guard let camera, let frame = layers.r141PreviewDiagnostics()["windowFramePoints"] as? [CGFloat],
+              frame.count == 4, frame[2] > 0 else { return nil }
+        return camera.1.x / Double(frame[2])
+    }
+    func previewWorldPoint(_ point: NSPoint) -> Vector2 {
+        precondition(Thread.isMainThread)
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        if layers.nativeDesktopVisible { return displays.toWorld(point) }
+        #endif
+        if let fixed = fixedScreenViewport { return fixed.worldPoint(point) }
+        guard let camera, let frame = layers.r141PreviewDiagnostics()["windowFramePoints"] as? [CGFloat],
+              frame.count == 4, frame[2] > 0, frame[3] > 0 else { return .zero }
+        return Vector2(x: camera.0.x + Double((point.x-frame[0])/frame[2])*camera.1.x,
+                       y: camera.0.y + Double((point.y-frame[1])/frame[3])*camera.1.y)
+    }
+    func stop() {
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        // Pending publications must not recreate surfaces after quit/release.
+        presentationSuspended = true
+        layers.nativeHideDesktop()
+        #endif
+        queue.sync {
+            terminationPending = true
+            #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            drainWetPublicationsOnQueue()
+            #endif
+            publicationGeneration = UUID()
+        }
+        layers.r141HidePreview(); timer?.cancel(); timer = nil; renderTimer?.invalidate(); renderTimer = nil; autosaveTimer?.invalidate(); autosaveTimer = nil; ipc.stop()
+    }
+    func submit(_ commands: [WorldCommand], pressureGesture: PressureRouterGestureID? = nil) throws {
+        try queue.sync {
+            guard failure == nil else { throw IPCError(failure!) }
+            // Match ordinary product placement using this queue's actual inputs.
+            // Product menus/IPC already resolved decoration on the main thread.
+            var acceptedSettings = world.settings
+            for command in pending {
+                if case let .applySettings(value) = command { acceptedSettings = value }
+            }
+            var effective = try NC7BirthCommandNormalizer.normalize(commands, assets: ordinaryAssets,
+                settings: acceptedSettings, obstacles: obstacles,
+                existing: current()?.metadata.balloons ?? [], resolveDecor: { _ in .none },
+                preservingRawBirths: [.donut])
+            #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+            let waterAdmission = try admitWaterCommands(effective, commitHold: false)
+            effective = waterAdmission.commands
+            #endif
+            if effective.contains(where: { if case .applySettings = $0 { return true }; return false }) {
+                try preflightOwnedRuntimeCommands(effective, dryCyclePolicy: world.ownedDryCyclePolicy,
+                    allowsReferenceBirth: { shape in self.ordinaryAssets.contains { $0.shape == shape.rawValue } },
+                    isOwnedBody: { id in
+                        guard let frame = self.current(), let i = frame.metadata.balloons.firstIndex(where: { $0.id == id }) else { return false }
+                        return frame.isOwnedDrawable(i)
+                    })
+                _ = try OrdinaryMaterialCommandAdmission.project(pending + effective,
+                    from: world.ordinaryMaterialCommandState)
+            }
+            let accepted = effective.filter {
+                switch $0 { case .pause, .resume: return false; default: return true }
+            }
+            if let identity = pressureGesture {
+                for (offset, command) in accepted.enumerated() {
+                    if case .grabBegin = command { pendingPressureBegins[pending.count + offset] = identity }
+                }
+            }
+            #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+            admittedWaterHold = waterAdmission.hold
+            #endif
+            pending += accepted
+            for command in effective {
+                switch command {
+                case .pause: setPausedOnQueue(true)
+                case .resume: setPausedOnQueue(false)
+                default: break
+                }
+            }
+            if !commands.isEmpty { acceptedProductBatches += 1 }
+            log(["event": "product-enqueue", "commands": commands.count, "tick": current()?.metadata.tick ?? -1])
+            #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+            if !waterAdmission.refusals.isEmpty {
+                log(["event":"water-input-local-refusal", "acceptedCommands":effective.count,
+                     "refusals":waterAdmission.refusals])
+                throw IPCError("Accepted \(effective.count) commands; rejected only unsupported water actions: " + waterAdmission.refusals.joined(separator:"; "))
+            }
+            #endif
+        }
+    }
+    #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+    private func admitWaterCommands(_ commands: [WorldCommand], commitHold: Bool)
+        throws -> (commands: [WorldCommand], refusals: [String], hold: (id: BalloonID, deflate: Bool)?) {
+        let relevant = commands.contains { command in
+            switch command {
+            case .inflate, .inflateHoldBegin, .inflateHoldSet, .inflateHoldEnd, .autoInflate, .setNextGas, .setGas, .openNozzle: return true
+            default: return false
+            }
+        }
+        guard relevant else { return (commands, [], admittedWaterHold) }
+        guard let frame = current() else { throw IPCError("No accepted frame for water input admission") }
+        var next = frame.metadata.ordinaryNextGasSpeciesID
+        var wet = Set(try world.sharedWetAcceptedFrame().bodies.map(\.balloonID))
+        for command in pending {
+            if case let .setNextGas(species) = command { next = species.rawValue }
+            if next == GasSpecies.liquidWater.rawValue {
+                if case let .inflate(id, mode, _) = command, (mode == .once || mode == .toStandard || mode == .toMax) { wet.insert(id) }
+                if case let .inflateHoldBegin(id, deflate, _) = command, !deflate { wet.insert(id) }
+            }
+        }
+        var hold = admittedWaterHold
+        var accepted: [WorldCommand] = [], refusals: [String] = []
+        for command in commands {
+            do {
+                switch command {
+                case let .setNextGas(species):
+                    // Changing global contents is independent of unsupported bodies.
+                    // An active hold would consume that species immediately: end only
+                    // that pointer action if its target cannot accept water.
+                    if species == .liquidWater, let active = hold, !active.deflate {
+                        do { try world.validateSharedWaterInput(balloonID: active.id) }
+                        catch { accepted.append(.inflateHoldEnd); hold = nil
+                            refusals.append("Stopped hold on \(active.id): \(error)") }
+                    }
+                    next = species.rawValue
+                case let .inflate(id, mode, _):
+                    if next == GasSpecies.liquidWater.rawValue && (mode == .once || mode == .toStandard || mode == .toMax) {
+                        try world.validateSharedWaterInput(balloonID:id); wet.insert(id)
+                    } else if (wet.contains(id) && mode != .once && mode != .deflateOnce && mode != .toEmpty && mode != .toStandard && mode != .toMax) {
+                        throw IPCError("Target \(id): wet fill preset is not implemented; contents preserved")
+                    }
+                case let .inflateHoldBegin(id, deflate, _):
+                    if !deflate && next == GasSpecies.liquidWater.rawValue {
+                        try world.validateSharedWaterInput(balloonID:id); wet.insert(id)
+                    }
+                    hold = (id, deflate)
+                case let .inflateHoldSet(deflate):
+                    if let active = hold {
+                        if !deflate && next == GasSpecies.liquidWater.rawValue {
+                            try world.validateSharedWaterInput(balloonID:active.id); wet.insert(active.id)
+                        }
+                        hold = (active.id, deflate)
+                    }
+                case .inflateHoldEnd: hold = nil
+                case let .autoInflate(id, on):
+                    if on && (wet.contains(id) || next == GasSpecies.liquidWater.rawValue) {
+                        throw IPCError("Target \(id): automatic wet fill is not implemented")
+                    }
+                case let .setGas(id, species):
+                    if wet.contains(id) || species == .liquidWater {
+                        throw IPCError("Target \(id): replace-existing wet contents is not implemented")
+                    }
+                default: break
+                }
+                accepted.append(command)
+            } catch {
+                if case .inflateHoldSet = command { accepted.append(.inflateHoldEnd); hold = nil }
+                refusals.append(String(describing:error))
+            }
+        }
+        if commitHold { admittedWaterHold = hold }
+        return (accepted, refusals, hold)
+    }
+    #endif
+    /// Queue order is also the session settings order: actual World state plus
+    /// discrete admitted commands that have not run while paused.
+    private func submittedSettings() -> PhysicsSettings {
+        pending.reduce(world.settings) { settings, command in
+            if case let .applySettings(value) = command { return value }
+            return settings
+        }
+    }
+    func validateSettingsUpdate(_ settings: PhysicsSettings) throws {
+        try queue.sync {
+            guard failure == nil else { throw IPCError(failure!) }
+            guard settings != submittedSettings() else { return }
+            try preflightOwnedRuntimeCommands([.applySettings(settings)])
+            _ = try OrdinaryMaterialCommandAdmission.project(pending + [.applySettings(settings)],
+                from: world.ordinaryMaterialCommandState)
+        }
+    }
+    #if BALLOONSPACE_SVG_FUTURE
+    func commitProductSettings(_ settings: AppSettings) throws {
+        try queue.sync {
+            guard failure == nil, let frame = current() else {
+                throw IPCError(failure ?? "No accepted owned publication for settings")
+            }
+            let physics = NC7AppliedSettings(settings: settings).physics
+            if physics != submittedSettings() {
+                try preflightOwnedRuntimeCommands([.applySettings(physics)])
+                _ = try OrdinaryMaterialCommandAdmission.project(pending + [.applySettings(physics)],
+                    from: world.ordinaryMaterialCommandState)
+            }
+            let remap = try NC7StableCheckpoint.prepareOwnedSettings(settings, frame: frame, pending: pending)
+            let slotIdentityChanged = R141OwnedSession.overlayReferences(try NC7StableCheckpoint.readSettings()) !=
+                R141OwnedSession.overlayReferences(settings)
+            guard !remap.isEmpty else {
+                if slotIdentityChanged { try saveCheckpointOnQueue() }
+                try NC7StableCheckpoint.saveOwnedSettings(settings, frame: frame, pending: pending)
+                return
+            }
+            // A crash after this point can recover old numeric offsets by their
+            // saved UUIDs under either old or newly committed settings.
+            try saveCheckpointOnQueue()
+            let commands = remap.keys.sorted().map { WorldCommand.setDecor(id: $0, decor: remap[$0]!) }
+            try preflightOwnedRuntimeCommands(commands)
+            let applied: OwnedWorldFrame
+            do {
+                applied = try world.stepOwned(realElapsed: 0, obstacles: obstacles,
+                    commands: commands, substepsPerFrame: physicsSubstepsPerFrame)
+            } catch {
+                fail(error) // No new settings committed; recoverable UUID-bound checkpoint remains.
+                throw error
+            }
+            do {
+                try NC7StableCheckpoint.saveOwnedSettings(settings, frame: frame,
+                    pending: pending, appliedFrame: applied)
+            } catch {
+                // Settings rejection is not success. Restore live numeric offsets;
+                // the checkpoint already retains the old UUID-bound state. A lease
+                // integrity failure remains fail-closed in the existing registry.
+                let rollback = frame.metadata.balloons.filter { remap[$0.id] != nil }
+                    .map { WorldCommand.setDecor(id: $0.id, decor: $0.decor) }
+                do {
+                    let restored = try world.stepOwned(realElapsed: 0, obstacles: obstacles,
+                        commands: rollback, substepsPerFrame: physicsSubstepsPerFrame)
+                    publish(restored)
+                } catch { fail(error) }
+                throw error
+            }
+            publish(applied)
+        }
+    }
+    @MainActor
+    func exerciseOwnedOverlayEdit(store: SettingsStore) throws -> [String: IPCValue] {
+        guard Self.hasIsolatedCheckpoint,
+              ProcessInfo.processInfo.environment["BALLOON_R141_OWNED_OVERLAY_FIXTURE"] == "1",
+              let body = current()?.metadata.balloons.first(where: { $0.shape.rawValue.hasPrefix("custom:") }),
+              body.decor.slots.isEmpty else { throw IPCError("Isolated undecorated custom body required") }
+        let imageID = UUID()
+        let png = Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4////fwAJ+wP9KobjigAAAABJRU5ErkJggg==")!
+        let hash = try NC7StableCheckpoint.savePattern(id: imageID, png: png)
+        let slots = (0..<3).map { OverlaySlot(name: "owned-fixture-\($0)", imageID: imageID) }
+        try store.updateAdmitted { settings in
+            settings.patternImages.append(PatternImage(id: imageID, name: "owned-fixture", pixelWidth: 1,
+                pixelHeight: 1, sha256: hash, isMonochrome: true, hasAlpha: true))
+            var config = ShapeOverlayConfig(enabled: true); config.slots = slots
+            settings.shapeOverlays[body.shape.rawValue] = config
+        }
+        let original = BalloonDecor(slots: [0,2], tints: [1,2], seed: 77)
+        try queue.sync {
+            guard pending.isEmpty else { throw IPCError("Fixture waits for actual pending commands") }
+            let frame = try world.stepOwned(realElapsed: 0, obstacles: obstacles,
+                commands: [.setDecor(id: body.id, decor: original)], substepsPerFrame: physicsSubstepsPerFrame)
+            publish(frame); try saveCheckpointOnQueue()
+        }
+        try store.updateAdmitted { settings in
+            var config = settings.shapeOverlays[body.shape.rawValue]!
+            OverlaySlotEditor.moveToBack(&config, id: slots[2].id)
+            settings.shapeOverlays[body.shape.rawValue] = config
+        }
+        guard current()?.metadata.balloons.first(where: { $0.id == body.id })?.decor ==
+            BalloonDecor(slots: [1,0], tints: [1,2], seed: 77) else { throw IPCError("Live reorder identity mismatch") }
+        let beforeDeleteCheckpoint = try Data(contentsOf: Self.checkpoint)
+        try store.updateAdmitted { settings in
+            var config = settings.shapeOverlays[body.shape.rawValue]!
+            OverlaySlotEditor.removeSlot(&config, id: slots[0].id)
+            settings.shapeOverlays[body.shape.rawValue] = config
+        }
+        let expected = BalloonDecor(slots: [0], tints: [2], seed: 77)
+        guard current()?.metadata.balloons.first(where: { $0.id == body.id })?.decor == expected else {
+            throw IPCError("Live deletion identity mismatch")
+        }
+        // Restore the checkpoint saved BEFORE the last settings commit. Its old
+        // numeric offsets must resolve by UUID, not silently select another image.
+        let afterDeleteCheckpoint = try Data(contentsOf: Self.checkpoint)
+        try afterDeleteCheckpoint.write(to: Self.output.appendingPathComponent("overlay-post-delete-checkpoint.json"), options: .atomic)
+        try beforeDeleteCheckpoint.write(to: Self.checkpoint, options: .atomic)
+        try queue.sync { try restoreCheckpoint() }
+        guard current()?.metadata.balloons.first(where: { $0.id == body.id })?.decor == expected,
+              try NC7StableCheckpoint.readSettings() == store.settings else { throw IPCError("Durable UUID remap mismatch") }
+        return ["status": .string("PASS_owned_overlay_reorder_delete_restore"),
+                "bodyID": .number(Double(body.id)), "shape": .string(body.shape.rawValue),
+                "liveReorder": .bool(true), "liveDelete": .bool(true),
+                "oldCheckpointNewSettingsRestore": .bool(true), "tintSeedPreserved": .bool(true)]
+    }
+    #endif
+    func submitSettings(_ settings: PhysicsSettings) throws {
+        try queue.sync {
+            guard failure == nil else { throw IPCError(failure!) }
+            guard settings != submittedSettings() else { return }
+            try preflightOwnedRuntimeCommands([.applySettings(settings)])
+            _ = try OrdinaryMaterialCommandAdmission.project(pending + [.applySettings(settings)],
+                from: world.ordinaryMaterialCommandState)
+            pending.append(.applySettings(settings))
+        }
+    }
+    /// User appearance changes redraw the accepted frame without a World step,
+    /// pause change or reinstallation of visible input monitors.
+    func refreshPresentation() throws {
+        precondition(Thread.isMainThread)
+        layers.invalidateFrameCache()
+        lastRenderedTick = -1
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        try renderLatest(requireOffscreen: !layers.nativeDesktopVisible)
+        #else
+        try renderLatest()
+        #endif
+    }
+    /// System reasons suspend scheduling independently of the user's pause.
+    /// Clearing one reason never changes that durable user choice.
+    func setSystemSuspended(_ value: Bool) {
+        precondition(Thread.isMainThread)
+        if value { layers.invalidateFuturePressure() }
+        queue.sync { systemSuspended = value }
+        presentationSuspended = value
+    }
+    func applyCadence(physicsHz: Int, maxRenderFPS: Int) {
+        precondition(Thread.isMainThread)
+        queue.sync {
+            physicsFrameInterval = 1 / Double(physicsHz)
+            renderFrameInterval = 1 / Double(maxRenderFPS)
+            renderOnPublication = maxRenderFPS >= physicsHz
+            timer?.schedule(deadline: .now() + physicsFrameInterval, repeating: physicsFrameInterval)
+        }
+        renderTimer?.invalidate(); renderTimer = nil
+        if !renderOnPublication {
+            renderTimer = Timer.scheduledTimer(withTimeInterval: renderFrameInterval, repeats: true) { [weak self] _ in
+                do { try self?.renderLatest(requireOffscreen: false) }
+                catch { self?.log(["event": "renderer-error", "error": String(describing: error)]) }
+            }
+        }
+    }
+    func refreshDisplayMapping() throws {
+        precondition(Thread.isMainThread)
+        let regions = displays.regions
+        let backing = displays.selectedScreens.map { Double($0.backingScaleFactor) }.max() ?? 1
+        let pixelSize = 1 / (displays.pointsPerMeter * backing)
+        try queue.sync {
+            guard obstacleReplayIdentity == nil else { throw IPCError("Recorded obstacle replay has a fixed display mapping") }
+            displayMappingChangedAt = ProcessInfo.processInfo.systemUptime
+            waitingForDisplaySnapshot = true
+            obstacles.displays = regions
+            world.numericalContactMetersPerPixel = pixelSize
+        }
+        // The following fresh tracker snapshot replaces window coordinates and
+        // starts with reset velocity history. Do not reinterpret old window deltas.
+        if let fixed = fixedScreenViewport,
+           let info = displays.displays.first(where: { $0.id == fixed.displayID }),
+           let screen = displays.selectedScreens.first(where: { Int(displays.displayID(of: $0)) == info.id }),
+           let viewport = R141FixedScreenViewport(displayID: info.id, screenFrame: screen.frame,
+                worldRect: info.region.frame, backingScale: Double(screen.backingScaleFactor)) {
+            fixedScreenViewport = viewport
+            camera = (viewport.origin, viewport.size)
+            if layers.r141PreviewDiagnostics()["visible"] as? Bool == true {
+                texture = try captureTexture(width: viewport.pixelWidth, height: viewport.pixelHeight)
+                try layers.r141ShowPreview(origin: viewport.origin, size: viewport.size,
+                    screen: screen, frame: viewport.screenFrame, displayID: viewport.displayID)
+            }
+        } else if fixedScreenViewport != nil {
+            layers.r141HidePreview(); onProductUI?(false)
+        }
+    }
+    func beginTermination() { layers.invalidateFuturePressure(); queue.sync { terminationPending = true } }
+    func cancelTermination() {
+        queue.sync {
+            terminationPending = false
+            if renderOnPublication { requestPublishedRender() }
+        }
+    }
+    func saveCheckpoint() throws { try queue.sync { try saveCheckpointOnQueue() } }
+    private func saveCheckpointOnQueue() throws {
+            #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            drainWetPublicationsOnQueue()
+            #endif
+            guard canWriteCheckpoint else {
+                throw IPCError("Mixed fixtures require an absolute independent BALLOON_R141_CHECKPOINT_PATH to save; the default checkpoint is protected")
+            }
+            guard failure == nil, let frame = current() else { throw IPCError("No accepted owned state to save") }
+            var saved = R141OwnedSession(version: 3, resources: resourceIdentity, settings: submittedSettings(),
+                steps: [], worldState: try world.captureOwnedCheckpoint(), pending: pending, frameDigest: try R141OwnedSession.frameDigest(frame), tick: frame.metadata.tick, simTime: frame.metadata.simTime,
+                paused:paused,ordinaryResources:ordinaryResourceIdentity)
+            saved.customAssetReferences = try CustomShapeWorldReferences.capture(
+                shapeIDs: Array(ordinaryResourceIdentity.keys), loaded: customAssetReferences)
+            saved.overlaySlotReferences = R141OwnedSession.overlayReferences(try NC7StableCheckpoint.readSettings())
+            let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
+            let data = try encoder.encode(saved)
+            try FileManager.default.createDirectory(at: Self.checkpoint.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: Self.checkpoint, options: .atomic)
+            checkpointBytes = data.count
+            log(["event": "saved", "checkpoint": Self.checkpoint.path, "bytes": data.count, "steps": 0, "format": "direct-mixed-v3", "tick": saved.tick, "frameDigest": saved.frameDigest])
+            if let journal=consumedInputJournal {journal.flush(reason:"product-save");log(["event":"consumed-input-journal","status":journal.status])}
+    }
+    private func restoreCheckpoint() throws {
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        drainWetPublicationsOnQueue()
+        #endif
+        publicationGeneration = UUID()
+        let start = ProcessInfo.processInfo.systemUptime
+        let data = try Data(contentsOf: Self.checkpoint)
+        let saved = try JSONDecoder().decode(R141OwnedSession.self, from: data)
+        guard ([2,3].contains(saved.version) || (saved.version == 1 && !saved.steps.isEmpty)), saved.resources == resourceIdentity, saved.settings == initialSettings else {
+            throw IPCError("Owned session configuration mismatch; saved file retained")
+        }
+        if saved.version == 3 {
+            guard let savedResources = saved.ordinaryResources,
+                  savedResources.allSatisfy({ ordinaryResourceIdentity[$0.key] == $0.value }) else {
+                throw IPCError("Mixed session mesh resources differ; saved file retained")
+            }
+            // Newly explicitly selected assets may coexist with an older checkpoint;
+            // every saved asset still has to match its original content exactly.
+        }
+        try CustomShapeWorldReferences.validate(shapeIDs: Array((saved.ordinaryResources ?? [:]).keys),
+            saved: saved.customAssetReferences, loaded: customAssetReferences)
+        let replacement = try Self.makeRuntimeWorld(settings: saved.settings, rng: RandomSource(seed: 917))
+        try replacement.configureDonutProductPreparation(recipe: recipe)
+        replacement.numericalContactMetersPerPixel=world.numericalContactMetersPerPixel
+        if let journal=consumedInputJournal {
+            if saved.version==3,let state=saved.worldState {
+                try journal.bindFreshRestore(to:replacement,state:state,settings:saved.settings,
+                    ordinaryResources:ordinaryResourceIdentity,
+                    donutResources:resourceIdentity.filter{$0.key != "settings.json"},obstacles:obstacles,
+                    metersPerPixel:replacement.numericalContactMetersPerPixel,frameDigest:saved.frameDigest)
+            } else {
+                try journal.bindUnreplayable(to:replacement,reason:"legacy-restore-v"+String(saved.version))
+            }
+        }
+        var final: OwnedWorldFrame?
+        if saved.version==3, let state=saved.worldState {
+            final=try replacement.restoreOwnedCheckpoint(state,obstacles:obstacles,assets:ordinaryAssets)
+        } else if saved.version == 2, let state = saved.worldState {
+            // Rebuild the fixed current candidate recipe once, then install its
+            // saved numerical state. Runtime scales with current geometry, not age.
+            let commands = ordinaryAssets.map { WorldCommand.registerMesh($0) }
+                + [.addBalloon(shape: .donut, color: .ice, decor: .none, count: 1)]
+            _ = try replacement.stepOwned(realElapsed: 0, obstacles: obstacles, commands: commands)
+            replacement.setMaterialTailRowCandidateEnabled(true)
+            final = try replacement.restoreOwnedCheckpoint(state, obstacles: obstacles)
+        } else if saved.version == 1 {
+            // Existing saved input journal is migrated once, never extended.
+            for (index, step) in saved.steps.enumerated() {
+                let registrations = index == 0 ? ordinaryAssets.map { WorldCommand.registerMesh($0) } : []
+                final = try replacement.stepOwned(realElapsed: step.elapsed, obstacles: obstacles,
+                    commands: registrations + step.commands)
+                if index == 0 { replacement.setMaterialTailRowCandidateEnabled(true) }
+            }
+        }
+        if let references = saved.overlaySlotReferences, let restored = final {
+            let settings = try NC7StableCheckpoint.readSettings()
+            let commands = try restored.metadata.balloons.compactMap { body -> WorldCommand? in
+                let decor = try R141OwnedSession.remapDecor(body.decor, shape: body.shape.rawValue,
+                    references: references, settings: settings)
+                return decor == body.decor ? nil : .setDecor(id: body.id, decor: decor)
+            }
+            if !commands.isEmpty {
+                final = try replacement.stepOwned(realElapsed: 0, obstacles: obstacles,
+                    commands: commands, substepsPerFrame: physicsSubstepsPerFrame)
+            }
+        }
+        guard let frame = final else { throw IPCError("Owned checkpoint has no state; saved file retained") }
+        let restoredDigest = try R141OwnedSession.frameDigest(frame)
+        let exactStateMatch = restoredDigest == saved.frameDigest
+        consumedInputJournal?.confirmRestoreDigest(restoredDigest)
+        if saved.version == 1 && !exactStateMatch {
+            throw IPCError("Owned legacy replay state differs; saved file retained")
+        }
+        // A direct checkpoint validates real boundary/gas state on installation.
+        // Its freshly generated interior mesh need not reproduce a historical
+        // adaptive grid's indices; retain that observation without a false gate.
+        revokePressureOnQueue()
+        world = replacement; checkpointBytes = data.count
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        admittedWaterHold = nil
+        #endif
+        // Pointer lifetimes belong to the old process. Preserve all discrete
+        // accepted commands, including births, one-shot gas and selection.
+        pending = saved.version==3 ? saved.pending.filter { command in
+            switch command {
+            case .grabBegin,.grabMove,.grabEnd,.dragBegin,.dragMove,.dragEnd,
+                 .surfaceForceBegin,.surfaceForceMove,.surfaceForceSet,.surfaceForceEnd,
+                 .inflateHoldBegin,.inflateHoldSet,.inflateHoldEnd: return false
+            default: return true
+            }
+        } : saved.pending
+        var userPaused = saved.paused ?? true
+        for command in pending {
+            switch command { case .pause: userPaused = true; case .resume: userPaused = false; default: break }
+        }
+        setPausedOnQueue(userPaused)
+        publish(frame)
+        restoreReceipt = ["event": "restored", "checkpoint": Self.checkpoint.path, "bytes": data.count,
+            "steps": saved.version == 1 ? saved.steps.count : 0, "format": saved.version == 1 ? "legacy-inputs-v1" : (saved.version == 2 ? "direct-owned-v2" : "direct-mixed-v3"), "tick": saved.tick, "frameDigest": restoredDigest,
+            "restoreMS": (ProcessInfo.processInfo.systemUptime - start) * 1000, "exactStateMatch": exactStateMatch]
+        log(restoreReceipt!)
+        if let receipt = restoreReceipt { try JSONSerialization.data(withJSONObject: receipt, options: [.prettyPrinted, .sortedKeys]).write(to: Self.output.appendingPathComponent("restore-receipt.json")) }
+    }
+    private func publish(_ frame: OwnedWorldFrame, pipeline: PipelineWorldStamp? = nil) {
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        // Zero-step edits, initialization and restoration are explicit fences.
+        // The advancing product path will enqueue closed pure work instead.
+        drainWetPublicationsOnQueue()
+        #endif
+        var wetSurfaces: [BalloonID: [LiquidSurfaceSnapshot]] = [:]
+        var wetSeals: [BalloonID: [Int]] = [:]
+        var wetExact: [[String: Any]] = []
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        do {
+            let wet = try world.sharedWetAcceptedFrame()
+            let accepted = try SharedWetFrameConsumer.consume(wet, with: frame)
+            wetExact = wet.bodies.map { body in
+                ["tick":wet.tick,"bodyID":body.balloonID,"absoluteLevelM":body.absoluteLevelM,
+                 "up":[body.up.x,body.up.y],"waterVolumeM3":body.waterVolumeM3,
+                 "gasMoles":body.gasMoles,"cavityVolumeM3":body.cavityVolumeM3,
+                 "materialRegionIndices":body.materialRegionIndices,"sealVertexIndices":body.sealVertexIndices]
+            }
+            wetSurfaces = Dictionary(uniqueKeysWithValues: accepted.bodies.map { ($0.balloonID,$0.surfaces) })
+            wetSeals = Dictionary(uniqueKeysWithValues: accepted.bodies.map { ($0.balloonID,$0.sealVertexIndices) })
+            sharedWetPresentationError = nil
+        } catch {
+            // Do not silently publish an old plane against a new physical frame.
+            let message = String(describing:error)
+            if sharedWetPresentationError != message {
+                log(["event":"shared-wet-presentation-unavailable","error":message,"tick":frame.metadata.tick])
+            }
+            sharedWetPresentationError = message
+            // Only this presentation is unavailable. Keep the valid physical
+            // frame and unrelated interactions progressing; never retain old water.
+            wetSurfaces.removeAll();wetSeals.removeAll()
+        }
+        #endif
+        let pressure = capturePressurePublication()
+        retainAcceptedFrame(frame)
+        applyReadyPublication(frame, pipeline: pipeline, pressure: pressure.0, pressureEpoch: pressure.1,
+            wetSurfaces: wetSurfaces, wetSeals: wetSeals, wetExact: wetExact)
+    }
+    private func capturePressurePublication() -> ([BalloonID: PressureVisualHeightRequest], UUID?) {
+        var visual: [BalloonID: PressureVisualHeightRequest] = [:]
+        var epoch: UUID?
+        if let current=consumedPressure, let demand=latestPressureDemand,
+           current.identity==demand.routerIdentity,
+           pressureCancellationClock.isCurrent(demand.cancellationEpoch),
+           let consumed=world.consumedPressureDepth(current.lease,target:current.target),
+           let request=PressureVisualHeightRequest(
+               center:SIMD2(Float(consumed.field.center.x),Float(consumed.field.center.y)),
+               radius:Float(consumed.field.radius),signedDepth:Float(consumed.field.signedDepth),
+               sampledAt:consumed.sampledAt,maximumAge:consumed.maximumAge,acceptedHeldState:true) {
+            visual[current.target]=request;epoch=demand.cancellationEpoch
+        }
+        return (visual, epoch)
+    }
+    private func retainAcceptedFrame(_ frame: OwnedWorldFrame) {
+        frameLock.lock(); latestAccepted = frame; frameLock.unlock()
+    }
+    private func applyReadyPublication(_ frame: OwnedWorldFrame, pipeline: PipelineWorldStamp?,
+        pressure: [BalloonID: PressureVisualHeightRequest], pressureEpoch: UUID?,
+        wetSurfaces: [BalloonID: [LiquidSurfaceSnapshot]], wetSeals: [BalloonID: [Int]], wetExact: [[String: Any]]) {
+        frameLock.lock(); latest = frame; latestPipelineStamp = pipeline
+        publishedGeneration = publicationGeneration
+        publishedPressureDepth=pressure;publishedPressureDepthEpoch=pressureEpoch
+        publishedSharedWetSurfaces=wetSurfaces;publishedSharedWetSeals=wetSeals
+        publishedSharedWetExact=wetExact;frameLock.unlock()
+        if renderOnPublication && !terminationPending { requestPublishedRender() }
+    }
+    #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+    private static func prepareWetPublication(_ wet: SharedWetAcceptedFrame, frame: OwnedWorldFrame,
+        expectedBodyIDs: [BalloonID]) throws -> PreparedWetPublication {
+        let wetIDs = wet.bodies.map(\.balloonID)
+        guard wet.tick == frame.metadata.tick, frame.metadata.balloons.map(\.id) == expectedBodyIDs,
+              wetIDs == expectedBodyIDs.filter(Set(wetIDs).contains) else {
+            throw IPCError("Captured wet request identity differs from its accepted frame")
+        }
+        let accepted = try SharedWetFrameConsumer.consume(wet, with: frame)
+        let exact: [[String: Any]] = wet.bodies.map { body in
+            ["tick":wet.tick,"bodyID":body.balloonID,"absoluteLevelM":body.absoluteLevelM,
+             "up":[body.up.x,body.up.y],"waterVolumeM3":body.waterVolumeM3,
+             "gasMoles":body.gasMoles,"cavityVolumeM3":body.cavityVolumeM3,
+             "materialRegionIndices":body.materialRegionIndices,"sealVertexIndices":body.sealVertexIndices]
+        }
+        return PreparedWetPublication(
+            surfaces: Dictionary(uniqueKeysWithValues: accepted.bodies.map { ($0.balloonID,$0.surfaces) }),
+            seals: Dictionary(uniqueKeysWithValues: accepted.bodies.map { ($0.balloonID,$0.sealVertexIndices) }), exact: exact)
+    }
+    private func enqueueWetPublication(_ frame: OwnedWorldFrame, pipeline: PipelineWorldStamp?,
+        expectedBodyIDs: [BalloonID], pureWork: @escaping @Sendable () throws -> SharedWetAcceptedFrame) {
+        // Capacity is checked before accepting a real step, never by dropping
+        // an accepted frame, an error, or its water preparation afterwards.
+        precondition(wetPublications.count < wetPublicationLimit)
+        retainAcceptedFrame(frame)
+        let pressure = capturePressurePublication(), box = WetPublicationResult()
+        wetPublications.append(PendingWetPublication(generation: publicationGeneration,
+            frame: frame, pipeline: pipeline, pressure: pressure.0, pressureEpoch: pressure.1, result: box))
+        wetRequestsCaptured += 1
+        if pipeline != nil { wetObservedCaptured += 1 }
+        wetPendingHighWater = max(wetPendingHighWater, wetPublications.count)
+        let group = wetPublicationGroup, ownerQueue = queue
+        group.enter()
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let result = Result {
+                try R141OwnedAppRuntime.prepareWetPublication(pureWork(), frame: frame, expectedBodyIDs: expectedBodyIDs)
+            }
+            box.install(result, finished: CACurrentMediaTime())
+            group.leave()
+            ownerQueue.async { [weak self] in self?.finishWetPublicationsOnQueue() }
+        }
+    }
+    private func finishWetPublicationsOnQueue() {
+        // Completion order is the captured frame order, even if pure workers
+        // return in a different order. Each result/error is consumed once.
+        while let first = wetPublications.first, let completed = first.result.take() {
+            wetPublications.removeFirst(); wetRequestsFinished += 1
+            if first.pipeline != nil { wetObservedFinished += 1 }
+            var values = PreparedWetPublication.empty
+            switch completed.0 {
+            case .success(let value):
+                values = value
+                if first.generation == publicationGeneration { sharedWetPresentationError = nil }
+            case .failure(let error):
+                wetPublicationFailures += 1
+                let message = String(describing: error)
+                if first.generation == publicationGeneration { sharedWetPresentationError = message }
+                log(["event":"shared-wet-presentation-unavailable", "error":message,
+                    "tick":first.frame.metadata.tick, "asynchronous":true])
+            }
+            guard first.generation == publicationGeneration else {
+                wetRetiredCompletions += 1
+                continue
+            }
+            var stamp = first.pipeline
+            stamp?.wetPrepared = completed.1
+            stamp?.published = CACurrentMediaTime()
+            applyReadyPublication(first.frame, pipeline: stamp, pressure: first.pressure,
+                pressureEpoch: first.pressureEpoch, wetSurfaces: values.surfaces, wetSeals: values.seals, wetExact: values.exact)
+        }
+    }
+    private func drainWetPublicationsOnQueue() {
+        // Lifecycle boundaries only. Workers require neither this queue nor
+        // main to complete; their boxes are visible before group.leave().
+        wetPublicationGroup.wait()
+        finishWetPublicationsOnQueue()
+        precondition(wetPublications.isEmpty)
+    }
+    private func wetPublicationReportOnQueue() -> [String: Any] {
+        ["captured":wetRequestsCaptured, "finished":wetRequestsFinished,
+         "observedCaptured":wetObservedCaptured, "observedFinished":wetObservedFinished,
+         "pending":wetPublications.count, "limit":wetPublicationLimit,
+         "highWater":wetPendingHighWater, "capacityDeferrals":wetCapacityDeferrals,
+         "failures":wetPublicationFailures, "retiredCompletions":wetRetiredCompletions,
+         "publishedTick":currentForRender()?.0.metadata.tick as Any? ?? NSNull(),
+         "acceptedTick":current()?.metadata.tick as Any? ?? NSNull()]
+    }
+    private func verifyWetSaveRestoreFenceOnQueue() throws -> [String: IPCValue] {
+        guard LiquidReleaseBootstrap.isHeadless, paused, failure == nil,
+              let frame = current(), nativeLoopObservationStarted == nil else {
+            throw IPCError("Wet lifecycle fence requires a hidden paused accepted frame before observation")
+        }
+        drainWetPublicationsOnQueue()
+        let steps = durations.count, tick = frame.metadata.tick
+        let digest = try R141OwnedSession.frameDigest(frame)
+        // Capture the real immutable request, while this owner callback keeps
+        // its completion callback queued. Save must drain the result directly.
+        let request = try world.captureSharedWetAcceptedFrame()
+        guard request.tick == tick, request.bodyIDs == frame.metadata.balloons.map(\.id) else {
+            throw IPCError("Wet lifecycle capture differs from accepted frame")
+        }
+        enqueueWetPublication(frame, pipeline: nil, expectedBodyIDs: request.bodyIDs) { try request.evaluate() }
+        let pendingBeforeSave = wetPublications.count
+        guard pendingBeforeSave == 1 else { throw IPCError("Wet fence did not retain its pending result") }
+        try saveCheckpointOnQueue()
+        let pendingAfterSave = wetPublications.count, generation = publicationGeneration
+        try restoreCheckpoint()
+        guard let restored = current(), restored.metadata.tick == tick,
+              durations.count == steps, wetPublications.isEmpty,
+              try R141OwnedSession.frameDigest(restored) == digest,
+              generation != publicationGeneration else {
+            throw IPCError("Wet save/restore fence changed accepted state or retained old work")
+        }
+        return ["pendingBeforeSave":.number(Double(pendingBeforeSave)),
+                "pendingAfterSave":.number(Double(pendingAfterSave)), "tick":.number(Double(tick)),
+                "zeroAdvancingSteps":.bool(true), "exactStateMatch":.bool(true),
+                "generationChanged":.bool(true)]
+    }
+    #endif
+    private func current() -> OwnedWorldFrame? { frameLock.lock(); defer { frameLock.unlock() }; return latestAccepted }
+    /// Product targets follow accepted World state, independently of rendering.
+    func currentCommandMetadata() -> WorldSnapshot? { current()?.metadata }
+    private func fail(_ error: Error) {
+        revokePressureOnQueue()
+        failure = String(describing: error); paused = true
+        if let journal=consumedInputJournal {journal.flush(reason:"Runtime-failure");log(["event":"consumed-input-journal","status":journal.status])}
+        ContactSolver.emitCapturedNumericalContactSystem()
+        log(["event": "world-error", "error": failure!])
+    }
+    private func advance(pressureFixtureStep: Bool = false) {
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        // Ordinary headless verification remains zero-step even for a saved
+        // running scheduler. The explicit loop observer uses the product timer.
+        if LiquidReleaseBootstrap.isHeadless && !nativeLoopObservationArmed && !pressureFixtureStep { return }
+        #endif
+        guard !pressureFixtureActive || pressureFixtureStep else { return }
+        let pipelineCallback = pipelineEnabled ? CACurrentMediaTime() : 0
+        guard initialized, !paused, !systemSuspended, !terminationPending, !waitingForDisplaySnapshot, failure == nil else { return }
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        finishWetPublicationsOnQueue()
+        guard wetPublications.count < wetPublicationLimit else {
+            wetCapacityDeferrals += 1
+            return // Keep commands and fixed dt; no accepted step is invented.
+        }
+        #endif
+        ContactSolver.clearCapturedNumericalContactSystem()
+        var commands = pending; pending.removeAll(keepingCapacity: true)
+        let pressureBegins = pendingPressureBegins; pendingPressureBegins.removeAll()
+        world.pressureGrabDidApply = { [weak self] index, target, lease in
+            guard let self else { return }
+            self.consumedPressure = nil;self.gestureDepthMapping=nil
+            if let identity = pressureBegins[index], let lease {
+                if self.depthMapping == nil,let tuning=self.depthTuning,
+                   let body=self.world.body(of:target),
+                   let resolved=tuning.resolve(positions:body.positions.map {SIMD2($0.x,$0.y)}) {
+                    self.gestureDepthMapping=PressureDepthMapping(radiusMeters:resolved.radiusMeters,
+                        depthMetersPerRelativeUnit:resolved.depthMetersPerRelativeUnit)
+                }
+                self.consumedPressure = (identity, target, lease)
+                self.applyFuturePressureOnQueue()
+            }
+        }
+        defer { world.pressureGrabDidApply = nil }
+        if let gesture=mixedGesture,gesture.releasedAt == nil,let frame=current(),
+           let d=frame.metadata.balloons.first(where:{$0.id == gesture.donut}) {
+            let elapsed=frame.metadata.simTime-gesture.startTime
+            let separation=max(0,gesture.initialSeparation-0.10*(elapsed+1.0/60.0))
+            let target=Vector2(x:Double(d.centroid.x),y:Double(d.centroid.y))+gesture.direction*separation
+            commands.append(.dragMove(worldPoint:target))
+        }
+        if var gesture=tripleMixedGesture,gesture.releasedAt == nil,let frame=current(),
+           let d=frame.metadata.balloons.first(where:{$0.id == gesture.donut}) {
+            let elapsed=frame.metadata.simTime-gesture.startTime
+            let separation=max(0,gesture.initialSeparation-0.10*(elapsed+1.0/60.0))
+            let target=gesture.holdCursor ?? (Vector2(x:Double(d.centroid.x),y:Double(d.centroid.y))+gesture.direction*separation)
+            commands.append(.dragMove(worldPoint:target))
+            gesture.lastCursor=target;tripleMixedGesture=gesture
+        }
+        let start = ProcessInfo.processInfo.systemUptime
+        do {
+            let pipelineBegin = pipelineEnabled ? CACurrentMediaTime() : 0
+            let frame = try world.stepOwned(realElapsed: physicsFrameInterval, obstacles: obstacles, commands: commands, substepsPerFrame: physicsSubstepsPerFrame)
+            let pipelineEnd = pipelineEnabled ? CACurrentMediaTime() : 0
+            durations.append((ProcessInfo.processInfo.systemUptime - start) * 1000)
+            if durations.count > 2048 { durations.removeFirst(1024) }
+            #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            retainAcceptedFrame(frame)
+            let request = try world.captureSharedWetAcceptedFrame()
+            guard request.tick == frame.metadata.tick, request.bodyIDs == frame.metadata.balloons.map(\.id) else {
+                throw IPCError("Wet capture differs from same-queue accepted frame")
+            }
+            var stamp = pipelineEnabled ? PipelineWorldStamp(callback: pipelineCallback, begin: pipelineBegin, end: pipelineEnd, phase: pipelineFixturePhase) : nil
+            stamp?.wetCaptured = CACurrentMediaTime()
+            enqueueWetPublication(frame, pipeline: stamp, expectedBodyIDs: request.bodyIDs) { try request.evaluate() }
+            #else
+            publish(frame, pipeline: pipelineEnabled ? PipelineWorldStamp(callback: pipelineCallback, begin: pipelineBegin, end: pipelineEnd, phase: pipelineFixturePhase) : nil)
+            #endif
+            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            if LiquidReleaseBootstrap.observesProductLoop && nativeLoopObservationArmed {
+                let now = CACurrentMediaTime()
+                nativeLoopWorldCompletions.append(NativeLoopWorldCompletion(tick: frame.metadata.tick,
+                    simTime: frame.metadata.simTime, completed: now))
+                // A bounded observation cannot leave the private test World
+                // running if its controller disappears. Fixed dt is unchanged.
+                if let began = nativeLoopObservationStarted, now - began >= 6.5 { setPausedOnQueue(true) }
+            }
+            #endif
+            if var gesture=mixedGesture {
+                if gesture.releasedAt == nil {
+                    let counts=world.currentBalloonContactCounts()
+                    if (counts[gesture.donut] ?? 0)>0 && (counts[gesture.round] ?? 0)>0 {
+                        pending.append(.dragEnd);gesture.releasedAt=frame.metadata.simTime
+                        mixedGesturePhase="released-at-first-contact"
+                        log(["event":"mixed-first-contact-release","tick":frame.metadata.tick,"simTime":frame.metadata.simTime,
+                            "contactCounts":counts.reduce(into:[String:Int]()){$0[String($1.key)]=$1.value},"obstacles":obstacleValues()])
+                    } else if frame.metadata.simTime-gesture.startTime>=4 {
+                        pending.append(.dragEnd);gesture.releasedAt=frame.metadata.simTime
+                        mixedGesturePhase="released-without-contact"
+                    }
+                } else if frame.metadata.simTime-gesture.releasedAt!>=0.20 {
+                    mixedGesturePhase="finished";paused=true;revokePressureOnQueue()
+                    log(state(event:"mixed-free-motion-finished",frame:frame))
+                }
+                mixedGesture=gesture
+            }
+            if var gesture=tripleMixedGesture {
+                if gesture.releasedAt == nil {
+                    if let holdAt=gesture.holdAt {
+                        if frame.metadata.simTime-holdAt>=0.10-1e-9 {
+                            pending.append(.dragEnd);gesture.releasedAt=frame.metadata.simTime
+                            mixedGesturePhase="triple-released"
+                        }
+                    } else if let contactAt=gesture.contactAt {
+                        if frame.metadata.simTime-contactAt>=0.05-1e-9 {
+                            gesture.holdCursor=gesture.lastCursor;gesture.holdAt=frame.metadata.simTime
+                            mixedGesturePhase="triple-holding"
+                        }
+                    } else {
+                        let counts=world.currentBalloonContactCounts()
+                        if [gesture.donut,gesture.innerRound,gesture.outerRound].allSatisfy({(counts[$0] ?? 0)>0}) {
+                            gesture.contactAt=frame.metadata.simTime;mixedGesturePhase="triple-compressing"
+                            log(["event":"mixed-triple-all-body-contact-counts","tick":frame.metadata.tick,
+                                "simTime":frame.metadata.simTime,"contactCounts":counts.reduce(into:[String:Int]()){$0[String($1.key)]=$1.value}])
+                        } else if frame.metadata.simTime-gesture.startTime>=2.0-1e-9 {
+                            pending.append(.dragEnd);gesture.releasedAt=frame.metadata.simTime
+                            mixedGesturePhase="triple-released-without-all-body-contact"
+                        }
+                    }
+                } else if frame.metadata.simTime-gesture.releasedAt!>=0.20-1e-9 {
+                    mixedGesturePhase="triple-finished";paused=true;revokePressureOnQueue()
+                    log(state(event:"mixed-triple-free-motion-finished",frame:frame))
+                }
+                tripleMixedGesture=gesture
+            }
+            if automaticFrameDiagnosticsEnabled && (!commands.isEmpty || frame.metadata.tick % 30 == 0) {
+                log(state(event: "frame", frame: frame))
+            }
+        } catch { fail(error) }
+    }
+
+    private func state(event: String, frame: OwnedWorldFrame? = nil) -> [String: Any] {
+        let f = frame ?? current()
+        let ordered = durations.sorted()
+        var value: [String: Any] = ["event": event, "backend": "ownedProduction", "geometryPolicy": world.gasGeometryPolicy.rawValue,
+            "tick": f?.metadata.tick ?? -1, "simTime": f?.metadata.simTime ?? 0, "paused": paused,
+            "failure": failure as Any? ?? NSNull(), "worldStepSamples": durations.count,
+            "worldMedianMS": ordered.isEmpty ? 0 : ordered[ordered.count / 2],
+            "worldP95MS": ordered.isEmpty ? 0 : ordered[min(ordered.count - 1, Int(Double(ordered.count) * 0.95))],
+            "worldMaxMS": ordered.last ?? 0, "worldCallsOver300MS": ordered.filter { $0 > 300 }.count]
+        if let f {
+            value["balloons"] = f.metadata.balloons.enumerated().map { i,b -> [String:Any] in
+                let p=f.physicalBoundary(i),xs=p.map(\.x),ys=p.map(\.y)
+                return ["id":b.id,"shape":b.shape.rawValue,"fill":b.fillRatio,"moles":b.totalMoles,
+                    "backend":f.isOwnedDrawable(i) ? "ownedProduction" : "reference",
+                    "widthM":(xs.max() ?? 0)-(xs.min() ?? 0),"heightM":(ys.max() ?? 0)-(ys.min() ?? 0),
+                    "centroid":[Double(b.centroid.x),Double(b.centroid.y)],"boundaryCount":p.count,
+                    "contactNormals":b.contactNormals.count]
+            }
+        } else {value["balloons"]=[]}
+        if let published=currentForRender(),published.0.metadata.tick == f?.metadata.tick {
+            value["sharedWetSealVertexIndices"] = Dictionary(uniqueKeysWithValues:published.5.map{(String($0.key),$0.value)})
+        }
+        value["balloonContactCounts"] = world.currentBalloonContactCounts().reduce(into:[String:Int]()) { $0[String($1.key)]=$1.value }
+        value["mixedScene"] = usesMixedScene
+        if usesTripleMixedScene {
+            value["mixedSceneName"]="donut-round-round"
+            if let gesture=tripleMixedGesture {
+                value["tripleContactAt"]=gesture.contactAt as Any? ?? NSNull()
+                value["tripleHoldAt"]=gesture.holdAt as Any? ?? NSNull()
+                value["tripleReleaseQueuedAt"]=gesture.releasedAt as Any? ?? NSNull()
+            }
+        }
+        value["receivedTrackerSnapshot"] = receivedTrackerSnapshot
+        value["obstacleSource"] = obstacleReplayIdentity == nil ? "live WindowTracker":"recorded real WindowTracker snapshot"
+        value["initialized"] = initialized
+        value["grabSpringObservation"] = ["forceN":PhysicsWorld.diagnosticGrabForce,"deformationBrake":PhysicsWorld.diagnosticGrabDeformBrake,"penetrationFade":PhysicsWorld.diagnosticGrabPenFade]
+        value["mixedGesturePhase"] = mixedGesturePhase
+        value["checkpointWriteEnabled"] = canWriteCheckpoint
+        value["obstacleDisplays"] = obstacles.displays.map { ["id":$0.id,"x":$0.frame.minX,"y":$0.frame.minY,"width":$0.frame.width,"height":$0.frame.height] }
+        value["obstacleWindows"] = obstacles.windows.count
+        value["checkpoint"] = Self.checkpoint.path
+        value["journalSteps"] = 0
+        value["checkpointFormat"] = "direct-mixed-v3"
+        value["checkpointBytes"] = checkpointBytes
+        value["renderTargetHz"] = 1 / renderFrameInterval
+        value["physicsSubstepsPerFrame"] = physicsSubstepsPerFrame
+        value["physicsTargetHz"] = Double(physicsSubstepsPerFrame) / physicsFrameInterval
+        value["restore"] = restoreReceipt as Any? ?? NSNull()
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        value["wetPublication"] = wetPublicationReportOnQueue()
+        #endif
+        if let f { value["frameDigest"] = try? R141OwnedSession.frameDigest(f) }
+        return value
+    }
+    private func values(_ object: [String: Any]) throws -> [String: IPCValue] {
+        try JSONDecoder().decode([String: IPCValue].self, from: JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]))
+    }
+    // One bounded, opt-in same-App correctness fixture. No NSEvent synthesis,
+    // hardware capability claim, window activation or new background scheduler.
+    @MainActor
+    private func runPressureIntegrationFixture() throws -> [String:IPCValue] {
+        let baseline = try queue.sync { () throws -> (Data, OwnedWorldFrame) in
+            guard initialized, paused, !pressureFixtureRan, failure == nil,
+                  let frame = current(), !frame.metadata.balloons.isEmpty else {
+                throw IPCError("Fixture requires initialized paused fresh isolated candidate")
+            }
+            pressureFixtureRan = true; pressureFixtureActive = true
+            return (try world.captureOwnedCheckpoint(), frame)
+        }
+        let depthFixture=ProcessInfo.processInfo.environment["BALLOON_R141_PRESSURE_DEPTH_FIXTURE"] == "1"
+        let commandDepthFixture = depthFixture && ProcessInfo.processInfo.environment["BALLOON_R141_PRESSURE_COMMAND_DEPTH_FIXTURE"] == "1"
+        var rows: [[String:Any]] = []
+        defer { queue.sync {
+            world.revokePressureAmplification(); latestPressureDemand = nil; consumedPressure = nil
+            pendingPressureBegins.removeAll(); pending.removeAll(); paused = true; pressureFixtureActive = false
+            pressureFixtureCamera=nil
+            consumedInputJournal?.flush(reason:"pressure-integration-fixture")
+        } }
+        // r3 selected a behind/retreated covered Donut whose existing rawBrake=0.
+        // Keep that protection. A force-amplification positive control needs an
+        // uncovered normal-layer body, not merely an unpinned inflated one.
+        guard let bodyIndex = baseline.1.metadata.balloons.firstIndex(where: { body in
+            guard (!depthFixture || body.shape != .donut), !body.isPinned, body.fillRatio > 0.1, body.layer == .normal,
+                  let retreat = baseline.1.metadata.retreatDiagnostics.first(where: { $0.id == body.id }) else { return false }
+            return !retreat.isRetreated && retreat.coverage == 0
+        }), let point = baseline.1.physicalBoundary(bodyIndex).first else {
+            throw IPCError("INCONCLUSIVE: no uncovered normal-layer inflated body for nonzero-force positive control")
+        }
+        let id = baseline.1.metadata.balloons[bodyIndex].id
+        let chosenCenter=baseline.1.metadata.balloons[bodyIndex].centroid
+        let anchor = depthFixture && !commandDepthFixture ? Vector2(x:Double(chosenCenter.x),y:Double(chosenCenter.y)) : Vector2(x: Double(point.x), y: Double(point.y))
+        let target = anchor + Vector2(x: 0.0001, y: 0)
+        var configuration = PressureConfiguration(); configuration.mode = .amplify
+        configuration.enabled = true; configuration.outputCeiling = 1; configuration.slewPerSecond = 100
+        configuration.ranges = [1: StageRange(baseline:0.2,saturation:0.8,hysteresis:0.02)]
+        func restore() throws {
+            try queue.sync {
+                let next = try Self.makeRuntimeWorld(settings: initialSettings,rng:RandomSource(seed:917))
+                try next.configureDonutProductPreparation(recipe:recipe)
+                next.numericalContactMetersPerPixel=world.numericalContactMetersPerPixel
+                if let journal=consumedInputJournal {
+                    try journal.bindFreshRestore(to:next,state:baseline.0,settings:initialSettings,
+                        ordinaryResources:ordinaryResourceIdentity,
+                        donutResources:resourceIdentity.filter{$0.key != "settings.json"},obstacles:obstacles,
+                        metersPerPixel:next.numericalContactMetersPerPixel,
+                        frameDigest:try R141OwnedSession.frameDigest(baseline.1))
+                }
+                let frame = try next.restoreOwnedCheckpoint(baseline.0,obstacles:obstacles,assets:ordinaryAssets)
+                world=next; publish(frame); pending=[.resume]; pendingPressureBegins.removeAll()
+                latestPressureDemand=nil;consumedPressure=nil;pressureFixtureAdmission=nil;paused=false
+            }
+        }
+        // Real coordinator APIs mint opaque attachment/calibration/lease. This is
+        // explicit test input, not physical event/host-capability validation.
+        func demand(_ identity: PressureRouterGestureID) throws -> AppKitPressureHost<BalloonID>.Demand {
+            let owner=try PressureGestureCoordinator<BalloonID>()
+            let attachment=try owner.attach(owner:UUID(),surface:UUID())
+            let calibration=try owner.installCalibration(on:attachment,behavior:.generic)
+            let now=ProcessInfo.processInfo.systemUptime
+            _ = try owner.configure(configuration,for:calibration,now:now-0.02)
+            guard let lease=try owner.accept(on:attachment,ordinaryGeneration:1,target:id,route:.grab,
+                isLeftMouseDown:true,hasPressureEvents:true,timestamp:now-0.02,now:now-0.02) else { throw IPCError("Fixture coordinator refused") }
+            _ = owner.pressure(lease,timestamp:now,pressure:0.8,stage:1,transition:0,behavior:.generic,now:now,shift:false,command:true)
+            return .init(lease:lease,routerIdentity:identity,output:owner.output,
+                sourceSampleTimestamp:now,cancellationEpoch:pressureCancellationClock.current())
+        }
+        // Fresh signal under intentionally retained OLD authority isolates identity
+        // rejection from merely exceeding maxSampleAge. No fabricated lease/UUID.
+        func refreshed(_ old: AppKitPressureHost<BalloonID>.Demand) -> AppKitPressureHost<BalloonID>.Demand {
+            .init(lease:old.lease,routerIdentity:old.routerIdentity,output:old.output,
+                sourceSampleTimestamp:ProcessInfo.processInfo.systemUptime,cancellationEpoch:old.cancellationEpoch)
+        }
+        func deliver(_ value: AppKitPressureHost<BalloonID>.Demand) {
+            receiveFuturePressure(value); queue.sync {} // order fence, not a sleep
+        }
+        func begin(_ identity: PressureRouterGestureID) throws {
+            if commandDepthFixture {
+                // Same existing InputRouter command order, no synthesized NSEvent.
+                try submit([.grabBegin(id:id,worldPoint:anchor),
+                    .surfaceForceBegin(id:id,worldPoint:anchor,mode:.press,boosted:false),
+                    .grabMove(worldPoint:target),.surfaceForceMove(worldPoint:target)],pressureGesture:identity)
+            } else {
+                try submit([.grabBegin(id:id,worldPoint:anchor),.grabMove(worldPoint:target)],pressureGesture:identity)
+            }
+        }
+        func step(_ label: String) throws -> [String:Any] {
+            try queue.sync {
+                let beforeTick = current()?.metadata.tick ?? -1
+                advance(pressureFixtureStep:true)
+                guard failure == nil, let frame=current() else { throw IPCError(failure ?? "Fixture step did not produce state") }
+                guard frame.metadata.tick > beforeTick else { throw IPCError("INCONCLUSIVE: actual World tick did not advance") }
+                let row:[String:Any] = ["label":label,"beforeTick":beforeTick,"tick":frame.metadata.tick,
+                    "gainAtActualGrabForce":world.diagnosticPressureGrabGain,
+                    "forceN":PhysicsWorld.diagnosticGrabForce,
+                    "deformationBrake":PhysicsWorld.diagnosticGrabDeformBrake,
+                    "penetrationFade":PhysicsWorld.diagnosticGrabPenFade,
+                    "grabAnchor":world.grabDiagnostics().map { [$0.anchor.x,$0.anchor.y] } as Any? ?? NSNull(),
+                    "grabTarget":world.grabDiagnostics().map { [$0.target.x,$0.target.y] } as Any? ?? NSNull(),
+                    "frameDigest":try R141OwnedSession.frameDigest(frame),
+                    "coreLeasePresent":world.pressureForceLease(for:id) != nil,
+                    "admission":pressureFixtureAdmission as Any? ?? NSNull()]
+                rows.append(row);log(["event":"pressure-integration-step","result":row]);return row
+            }
+        }
+        func require(_ value: Bool, _ label: String) throws { if !value { throw IPCError("Pressure integration failed: "+label) } }
+        func gain(_ row:[String:Any])->Double { row["gainAtActualGrabForce"] as? Double ?? -1 }
+        func positive(_ row:[String:Any]) throws {
+            if let admission=row["admission"] as? [String:Any], let age=admission["sourceAgeSeconds"] as? Double, age>configuration.maxSampleAge {
+                throw IPCError("INCONCLUSIVE: fresh fixture source expired before actual admission")
+            }
+            try require(gain(row)>1 && (row["forceN"] as? Double ?? 0)>0,"fresh demand must reach actual nonzero grab force")
+        }
+        if depthFixture {
+            try restore()
+            configuration.mode = .depthPress
+            let mapping=PressureDepthMapping(radiusMeters:0.04,depthMetersPerRelativeUnit:0.005)!
+            if ProcessInfo.processInfo.environment["BALLOON_R141_PRESSURE_DEPTH_TUNING_FIXTURE"] == "1" {
+                try configureFuturePressure(configuration,depthTuning:.initialVisual)
+            } else { try configureFuturePressure(configuration,depthMapping:mapping) }
+            let beforeMoles=queue.sync { current()!.metadata.balloons.map(\.totalMoles) }
+            _ = try capture("pressure-depth-off")
+            pressureFixtureCamera=camera // same viewport for this bounded evidence set only
+            let identity=PressureRouterGestureID();let input=try demand(identity)
+            let admittedInput=refreshed(input)
+            try begin(identity);deliver(admittedInput)
+            _ = try step("depth-press")
+            var expectedCommandCenter: SIMD2<Double>?
+            var commandLease: PhysicsWorld.PressureForceLease?
+            if commandDepthFixture {
+                try require(admittedInput.output.grabMultiplier == 1 && admittedInput.output.commandPullMultiplier == 1,
+                    "depth must not amplify either Command force")
+                try queue.sync {
+                    guard let body=world.body(of:id),let lease=world.pressureForceLease(for:id),
+                          let grab=world.grabDiagnostics() else { throw IPCError("No consumed Command binding") }
+                    let patch=world.surfaceForcePatchForDiagnostics()
+                    var center=Vector2.zero,weight=0.0
+                    for (index,w) in patch {
+                        guard body.positions.indices.contains(index),w.isFinite,w>=0 else { throw IPCError("Invalid consumed material patch") }
+                        center += body.positions[index]*w;weight += w
+                    }
+                    guard weight>0 else { throw IPCError("INCONCLUSIVE: no Command material patch") }
+                    center *= 1/weight
+                    let expected=SIMD2<Double>(center.x,center.y)
+                    guard let getter=world.pressureDepthGrabPoint(lease,target:id) else { throw IPCError("No Command depth point") }
+                    try require(abs(getter.x-expected.x)<1e-10 && abs(getter.y-expected.y)<1e-10,
+                        "Command depth getter must use consumed material patch, independently reconstructed")
+                    try require((center-grab.target).length>1e-6,"INCONCLUSIVE: patch and fixed body anchor are not distinguishable")
+                    expectedCommandCenter=expected;commandLease=lease
+                }
+            }
+            let heldFrom=ProcessInfo.processInfo.systemUptime
+            Thread.sleep(forTimeInterval:0.25) // no injected pressure or timestamp renewal
+            let heldElapsed=ProcessInfo.processInfo.systemUptime-heldFrom
+            try require(heldElapsed>configuration.maxSampleAge,"actual hold must cross old age threshold")
+            _ = try step("depth-held-no-new-pressure-event")
+            let physical = try queue.sync { () throws -> [String:Any] in
+                guard let lease=world.pressureForceLease(for:id),
+                      let used=world.consumedPressureDepth(lease,target:id),
+                      let frame=current(),let body=world.body(of:id),
+                      let chamber=try body.legacyRegionReferences().first(where:{!$0.isThroat}) else {
+                    throw IPCError("INCONCLUSIVE: no supported current depth consumption: \(world.pressureDepthLastRefusal ?? "none")")
+                }
+                if commandDepthFixture,let expected=expectedCommandCenter {
+                    try require(lease==commandLease,"Command hold retains the same Core lease")
+                    guard let grab=world.grabDiagnostics() else { throw IPCError("Command body hold disappeared") }
+                    let dx=used.field.center.x-grab.target.x,dy=used.field.center.y-grab.target.y
+                    try require(dx*dx+dy*dy>1e-12,"held depth center must not collapse to the fixed body anchor")
+                    // Material coordinates may advance across several real substeps.
+                    // Core fixture independently checks exact weighted patch mapping;
+                    // App checks the consumed center is published unchanged below.
+                    _ = expected
+                    try require(world.diagnosticPressureGrabGain==1,"depth must leave actual grab multiplier at one")
+                    try require(!world.surfaceForcePatchForDiagnostics().isEmpty,"depth must not end Command route")
+                }
+                try require(used.sampledAt==admittedInput.sourceSampleTimestamp,"hold must retain the original accepted source timestamp")
+                try require(frame.metadata.balloons.map(\.totalMoles)==beforeMoles,"depth must preserve gas stock")
+                try require(chamber.pressureDepthDisplacedVolume>0,"actual gas capacity must be displaced")
+                let capacity=chamber.volume(),unpressed=chamber.unpressedVolume()
+                try require(abs(unpressed-capacity-chamber.pressureDepthDisplacedVolume)<1e-14,"same actual chamber capacity offset")
+                guard let published=currentForRender(),let visual=published.2[id] else {throw IPCError("No same-frame visual sample")}
+                try require(published.0.metadata.tick==frame.metadata.tick && visual.sampledAt==used.sampledAt,"visual and physics same frame/source sample")
+                if commandDepthFixture {
+                    try require(visual.center == SIMD2<Float>(Float(used.field.center.x),Float(used.field.center.y)),
+                        "same-frame renderer must receive the exact consumed Command material center")
+                }
+                try require(visual.uniform(now:ProcessInfo.processInfo.systemUptime) != .zero,"INCONCLUSIVE: consumed sample expired before render")
+                return ["tick":frame.metadata.tick,"sampledAt":used.sampledAt,"maximumAge":used.maximumAge,
+                    "heldSecondsWithoutNewEvent":heldElapsed,"sourceAgeSeconds":ProcessInfo.processInfo.systemUptime-used.sampledAt,
+                    "signedDepthMeters":used.field.signedDepth,"radiusMeters":used.field.radius,
+                    "consumedCenterMeters":[used.field.center.x,used.field.center.y],
+                    "displacedVolumeM3":chamber.pressureDepthDisplacedVolume,"gasCapacityM3":capacity,
+                    "unpressedCapacityM3":unpressed,"stock":beforeMoles]
+            }
+            _ = try capture("pressure-depth-held")
+            guard let renderer=layers.renderer else {throw IPCError("No renderer")}
+            try require(renderer.pressureVisualHeightRequests[id] != nil,"fresh same-frame depth reaches renderer")
+            let neutral=AppKitPressureHost<BalloonID>.Demand(lease:input.lease,routerIdentity:identity,
+                output:PressureOutput(),sourceSampleTimestamp:nil,cancellationEpoch:input.cancellationEpoch)
+            deliver(neutral)
+            // No new physics tick: this must still redraw once to clear old optics.
+            let beforeNeutralTick=lastRenderedTick, beforeNeutralDraw=renderedFrames
+            try renderLatest(requireOffscreen:true)
+            try require(renderer.pressureVisualHeightRequests.isEmpty && lastRenderedTick==beforeNeutralTick && renderedFrames==beforeNeutralDraw+1,"same-tick neutral redraw")
+            _ = try writeCaptureTexture("pressure-depth-neutral")
+            configuration.enabled=false
+            try configureFuturePressure(configuration) // OFF must retain only cleanup, never the old field
+            try submit(commandDepthFixture ? [.surfaceForceEnd,.grabEnd] : [.grabEnd]);_ = try step("depth-release-after-OFF")
+            try queue.sync {
+                guard let body=world.body(of:id),let chamber=try body.legacyRegionReferences().first(where:{!$0.isThroat}) else {throw IPCError("missing release chamber")}
+                if commandDepthFixture { try require(world.surfaceForcePatchForDiagnostics().isEmpty,"Command release clears material patch") }
+                try require(chamber.pressureDepthDisplacedVolume==0 && world.pressureForceLease(for:id)==nil,"release clears depth capacity/lease")
+                try require(current()!.metadata.balloons.map(\.totalMoles)==beforeMoles,"release preserves gas stock")
+            }
+            _ = try capture("pressure-depth-released")
+            let report:[String:Any]=["passed":true,"event":"pressure-depth-app-result","commandDepthCombination":commandDepthFixture,"physical":physical,"rows":rows,
+                "offscreenImages":["pressure-depth-off.png","pressure-depth-held.png","pressure-depth-neutral.png","pressure-depth-released.png"],
+                "scope":"actual pending/World capacity/same-frame renderer/neutral redraw; no NSEvent, hardware or visual-quality acceptance; fixture mapping is replaceable"]
+            log(report);return try values(report)
+        }
+        do {
+            try restore(); let offID=PressureRouterGestureID();try begin(offID);let control=try step("OFF-control")
+            guard (control["forceN"] as? Double ?? 0)>0 else {
+                throw IPCError("INCONCLUSIVE: ordinary OFF force is zero; positive-control precondition not met")
+            }
+            try restore();let offID2=PressureRouterGestureID();deliver(try demand(offID2));try begin(offID2);let ignored=try step("OFF-with-demand")
+            try require(gain(control)==1 && gain(ignored)==1,"OFF gains")
+            try require((ignored["coreLeasePresent"] as? Bool)==false,"OFF no pressure lease")
+            try require(control["frameDigest"] as? String == ignored["frameDigest"] as? String && control["forceN"] as? Double == ignored["forceN"] as? Double,"OFF force and state unchanged")
+            try restore();try configureFuturePressure(configuration)
+            let a=PressureRouterGestureID();let da=try demand(a);try begin(a);deliver(refreshed(da))
+            let amplifiedA = try step("A-positive");try positive(amplifiedA)
+            try require((amplifiedA["forceN"] as? Double ?? 0) > (control["forceN"] as? Double ?? 0),"fresh A must increase actual force from identical unsaturated OFF start")
+            let oldLease=queue.sync {world.pressureForceLease(for:id)}
+            try submit([.grabEnd]);let b=PressureRouterGestureID();let db=try demand(b);try begin(b)
+            deliver(refreshed(da));let before=try step("old-A-before-B-consume")
+            try require(gain(before)==1,"old A cannot amplify B at pending consumption")
+            let newLease=queue.sync {world.pressureForceLease(for:id)}
+            try require(oldLease != nil && newLease != nil && oldLease != newLease,"same target minted new Core lease")
+            deliver(refreshed(da));let after=try step("old-A-after-B-consume");try require(gain(after)==1,"old A cannot amplify consumed B")
+            deliver(refreshed(db));try positive(step("B-positive"))
+            _ = try handle("pause",[:]);_ = try handle("resume",[:])
+            deliver(refreshed(db));let retired=try step("retired-B-after-resume")
+            try require(gain(retired)==1 && (retired["coreLeasePresent"] as? Bool)==false,"pause/resume must retire binding")
+            let c=PressureRouterGestureID();let dc=try demand(c);try begin(c);deliver(refreshed(dc));try positive(step("C-after-resume-positive"))
+            queue.sync { pending.append(.grabEnd) };_ = try step("release")
+            let report:[String:Any]=["event":"pressure-integration-result","passed":true,"cases":3,"rows":rows,
+                "scope":"actual Runtime pending / World force; not NSEvent, hit-test, hardware, visible UI or depth"]
+            log(report);return try values(report)
+        } catch {
+            log(["event":"pressure-integration-result","passed":false,"error":String(describing:error),"rows":rows])
+            throw error
+        }
+    }
+
+    #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+    private var sharedWetFixtureRan = false
+    @MainActor
+    private func runSharedWetFixture() throws -> [String: IPCValue] {
+        // One explicit initial-inventory fixture, not a refill/pump product API.
+        let water = 0.0017170931292878864 // same existing Core Round reference input
+        let first = try queue.sync { () throws -> SharedWetFrameConsumer.Frame in
+            guard initialized, paused, failure == nil, !sharedWetFixtureRan,
+                  ordinaryAssets.contains(where: { $0.shape == "round" }) else {
+                throw IPCError("Wet fixture requires paused initialized isolated Round resources")
+            }
+            sharedWetFixtureRan = true
+            let fresh = try Self.makeRuntimeWorld(settings: initialSettings, rng: RandomSource(seed:19))
+            try fresh.configureDonutProductPreparation(recipe:recipe)
+            _ = try fresh.stepOwned(realElapsed:0,obstacles:obstacles,
+                commands:ordinaryAssets.map { .registerMesh($0) },substepsPerFrame:1)
+            let born = try fresh.stepOwned(realElapsed:1.0/60,obstacles:obstacles,
+                commands:[.addBalloon(shape:.round,color:.rose,count:1)],substepsPerFrame:1)
+            guard born.metadata.balloons.count == 1 else { throw IPCError("Wet Round birth missing") }
+            let id = born.metadata.balloons[0].id
+            try fresh.installSharedWetReference(balloonID:id,waterVolumeM3:water)
+            let frame = try fresh.stepOwned(realElapsed:1.0/60,obstacles:obstacles,commands:[],substepsPerFrame:1)
+            let accepted = try SharedWetFrameConsumer.consume(fresh.sharedWetAcceptedFrame(),with:frame)
+            guard accepted.bodies.count == 1,accepted.bodies[0].waterVolumeM3 == water,
+                  Set(accepted.bodies[0].surfaces.map(\.region)) == Set([0,1]) else {
+                throw IPCError("Wet shared body/neck publication mismatch")
+            }
+            revokePressureOnQueue(); pending.removeAll();world=fresh;camera=nil
+            publish(frame)
+            guard failure == nil else { throw IPCError("Wet publication failed") }
+            try saveCheckpointOnQueue()
+            return accepted
+        }
+        _ = try capture("liquid-shared-initial")
+        let restored = try queue.sync { () throws -> SharedWetFrameConsumer.Frame in
+            try restoreCheckpoint()
+            guard let frame=current() else { throw IPCError("Wet saved frame unavailable") }
+            let accepted = try SharedWetFrameConsumer.consume(world.sharedWetAcceptedFrame(),with:frame)
+            guard accepted.bodies.count == 1,
+                  accepted.bodies[0].waterVolumeM3 == first.bodies[0].waterVolumeM3,
+                  accepted.bodies[0].gasMoles == first.bodies[0].gasMoles,
+                  accepted.bodies[0].surfaces == first.bodies[0].surfaces else {
+                throw IPCError("Wet full checkpoint restore changed inventory or plane")
+            }
+            return accepted
+        }
+        _ = try capture("liquid-shared-restored")
+        let report:[String:Any] = ["event":"shared-wet-app-result","passed":true,
+            "tick":first.tick,"restoredTick":restored.tick,"waterVolumeM3":water,
+            "gasMoles":first.bodies[0].gasMoles,"materialRegions":[0,1],
+            "scope":"initial future wet reference World; same-frame existing renderer; full App checkpoint fresh World restore; not pump/transfer/UI or visual acceptance"]
+        log(report);return try values(report)
+    }
+    #endif
+
+    #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+    @MainActor
+    private func runExistingHeartFirstWaterFixture() throws -> [String: IPCValue] {
+        let initial = try queue.sync { () throws -> (BalloonID, Int, [BalloonID:Double], [BalloonID:BalloonShape]) in
+            guard initialized, paused, failure == nil, !sharedWetFixtureRan,
+                  let frame=current(), frame.metadata.tick == 16911,
+                  frame.metadata.balloons.count == 6,
+                  let heart=frame.metadata.balloons.first(where:{$0.id == 5 && $0.shape == .heart}),
+                  try world.sharedWetAcceptedFrame().bodies.isEmpty else {
+                throw IPCError("Existing-heart first water requires original six-body dry saved session")
+            }
+            sharedWetFixtureRan=true;pressureFixtureActive=true
+            let gas=Dictionary(uniqueKeysWithValues:frame.metadata.balloons.map{($0.id,$0.totalMoles)})
+            let shapes=Dictionary(uniqueKeysWithValues:frame.metadata.balloons.map{($0.id,$0.shape)})
+            return (heart.id,frame.metadata.tick,gas,shapes)
+        }
+        defer {queue.sync {paused=true;pressureFixtureActive=false}}
+        // Existing real command admission; no fresh World, diagnostic install or stock edit.
+        try submit([.setNextGas(species:.liquidWater),.inflate(id:initial.0,mode:.once,cursor:nil)])
+        let filled = try queue.sync { () throws -> SharedWetFrameConsumer.Frame in
+            paused=false;advance(pressureFixtureStep:true);paused=true
+            guard failure == nil, let frame=current(), frame.metadata.tick > initial.1,
+                  Dictionary(uniqueKeysWithValues:frame.metadata.balloons.map{($0.id,$0.shape)}) == initial.3,
+                  Dictionary(uniqueKeysWithValues:frame.metadata.balloons.map{($0.id,$0.totalMoles)}) == initial.2 else {
+                throw IPCError(failure ?? "Existing-heart first water changed identity or gas stock")
+            }
+            let accepted=try SharedWetFrameConsumer.consume(world.sharedWetAcceptedFrame(),with:frame)
+            guard accepted.bodies.count == 1, accepted.bodies[0].balloonID == initial.0,
+                  accepted.bodies[0].waterVolumeM3 > 0,
+                  accepted.bodies[0].gasMoles == initial.2[initial.0] else {
+                throw IPCError("Existing-heart targeted water admission failed")
+            }
+            try saveCheckpointOnQueue();return accepted
+        }
+        _ = try capture("liquid-existing-heart-first-water")
+        let restored = try queue.sync { () throws -> SharedWetFrameConsumer.Frame in
+            try restoreCheckpoint()
+            guard let frame=current(),frame.metadata.tick == filled.tick,
+                  Dictionary(uniqueKeysWithValues:frame.metadata.balloons.map{($0.id,$0.shape)}) == initial.3,
+                  Dictionary(uniqueKeysWithValues:frame.metadata.balloons.map{($0.id,$0.totalMoles)}) == initial.2 else {
+                throw IPCError("Existing-heart saved session restore changed identity or gas stock")
+            }
+            let accepted=try SharedWetFrameConsumer.consume(world.sharedWetAcceptedFrame(),with:frame)
+            guard accepted.bodies.count == 1, accepted.bodies[0].balloonID == initial.0,
+                  accepted.bodies[0].waterVolumeM3 == filled.bodies[0].waterVolumeM3,
+                  accepted.bodies[0].surfaces == filled.bodies[0].surfaces else {
+                throw IPCError("Existing-heart saved water/plane changed")
+            }
+            return accepted
+        }
+        _ = try capture("liquid-existing-heart-first-water-restored")
+        let report:[String:Any] = ["event":"shared-wet-existing-heart-first-water-result","passed":true,
+            "targetID":initial.0,"inputTick":initial.1,"filledTick":filled.tick,"restoredTick":restored.tick,
+            "waterM3":filled.bodies[0].waterVolumeM3,"gasMoles":filled.bodies[0].gasMoles,
+            "bodyCount":6,"diagnosticInstallCalled":false,"freshBirthCalled":false,
+            "scope":"actual existing dry Heart in original six-body App session -> submit next-water/once -> one actual frame -> save/fresh World restore; no zero-time App binding check, UI or other-shape first-water acceptance"]
+        log(report);return try values(report)
+    }
+
+    @MainActor
+    private func runSharedWetFirstFillFixture() throws -> [String: IPCValue] {
+        if ProcessInfo.processInfo.environment["BALLOON_SHARED_WET_EXISTING_HEART_FIXTURE"] == "1" {
+            return try runExistingHeartFirstWaterFixture()
+        }
+        let initial = try queue.sync { () throws -> (BalloonID, Double) in
+            guard initialized,paused,failure == nil,!sharedWetFixtureRan else {
+                throw IPCError("First-water fixture requires initialized paused isolated candidate")
+            }
+            sharedWetFixtureRan=true;pressureFixtureActive=true
+            let fresh=try Self.makeRuntimeWorld(settings:initialSettings,rng:RandomSource(seed:19))
+            try fresh.configureDonutProductPreparation(recipe:recipe)
+            _ = try fresh.stepOwned(realElapsed:0,obstacles:obstacles,
+                commands:ordinaryAssets.map{.registerMesh($0)},substepsPerFrame:1)
+            let born=try fresh.stepOwned(realElapsed:1.0/60,obstacles:obstacles,
+                commands:[.addBalloon(shape:.round,color:.rose,count:1)],substepsPerFrame:1)
+            guard born.metadata.balloons.count==1,try fresh.sharedWetAcceptedFrame().bodies.isEmpty else {
+                throw IPCError("Expected dry fresh Round without diagnostic wet install")
+            }
+            revokePressureOnQueue();pending.removeAll();world=fresh;camera=nil;publish(born)
+            paused=false
+            return (born.metadata.balloons[0].id,born.metadata.balloons[0].totalMoles)
+        }
+        defer {queue.sync{paused=true;pressureFixtureActive=false}}
+        // Real App command normalization/pending admission, exactly the existing
+        // next-content picker and inflate action. No install or direct stock edit.
+        try submit([.setNextGas(species:.liquidWater),.inflate(id:initial.0,mode:.once,cursor:nil)])
+        let filled = try queue.sync { () throws -> SharedWetFrameConsumer.Frame in
+            let before=current()?.metadata.tick ?? -1
+            advance(pressureFixtureStep:true)
+            guard failure == nil,let frame=current(),frame.metadata.tick>before else {
+                throw IPCError(failure ?? "First-water input did not advance actual World")
+            }
+            let accepted=try SharedWetFrameConsumer.consume(world.sharedWetAcceptedFrame(),with:frame)
+            guard accepted.bodies.count==1,accepted.bodies[0].waterVolumeM3>0,
+                  accepted.bodies[0].gasMoles==initial.1 else {throw IPCError("First-water inventory mismatch")}
+            paused=true;try saveCheckpointOnQueue();return accepted
+        }
+        _ = try capture("liquid-first-water-filled")
+        let continued = try queue.sync { () throws -> SharedWetFrameConsumer.Frame in
+            try restoreCheckpoint()
+            guard let restoredFrame=current() else {throw IPCError("First-water restore unavailable")}
+            let restored=try SharedWetFrameConsumer.consume(world.sharedWetAcceptedFrame(),with:restoredFrame)
+            guard restored.bodies.count==1,
+                  restored.bodies[0].waterVolumeM3==filled.bodies[0].waterVolumeM3,
+                  restored.bodies[0].gasMoles==filled.bodies[0].gasMoles,
+                  restored.bodies[0].surfaces==filled.bodies[0].surfaces else {
+                throw IPCError("First-water saved inventory/plane changed")
+            }
+            paused=false;let tick=restoredFrame.metadata.tick;advance(pressureFixtureStep:true)
+            guard failure == nil,let frame=current(),frame.metadata.tick>tick else {
+                throw IPCError(failure ?? "Restored water ramp did not advance")
+            }
+            let result=try SharedWetFrameConsumer.consume(world.sharedWetAcceptedFrame(),with:frame)
+            guard result.bodies.count==1,result.bodies[0].waterVolumeM3>filled.bodies[0].waterVolumeM3,
+                  result.bodies[0].gasMoles==initial.1 else {throw IPCError("Restored water ramp inventory mismatch")}
+            paused=true;try saveCheckpointOnQueue();return result
+        }
+        _ = try capture("liquid-first-water-restored-continuation")
+        let report:[String:Any]=["event":"shared-wet-first-fill-result","passed":true,
+            "firstTick":filled.tick,"continuedTick":continued.tick,
+            "firstWaterM3":filled.bodies[0].waterVolumeM3,"continuedWaterM3":continued.bodies[0].waterVolumeM3,
+            "gasMoles":initial.1,"diagnosticInstallCalled":false,
+            "scope":"real App next-content/inflate pending -> first dry-to-wet transition -> App checkpoint fresh World restore and continuing ramp; not UI click/process restart/drain/transfer"]
+        log(report);return try values(report)
+    }
+    #endif
+
+    #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+    @MainActor
+    private func runSharedWetOutflowFixture() throws -> [String: IPCValue] {
+        let id = try queue.sync { () throws -> BalloonID in
+            guard initialized, paused, failure == nil, !sharedWetFixtureRan else {
+                throw IPCError("Outflow fixture requires isolated accepted filled session")
+            }
+            let accepted = try world.sharedWetAcceptedFrame()
+            guard accepted.bodies.count == 1, accepted.bodies[0].waterVolumeM3 > 0 else {
+                throw IPCError("Use the actual first-water saved session; no fixture installation")
+            }
+            sharedWetFixtureRan = true; pressureFixtureActive = true
+            return accepted.bodies[0].balloonID
+        }
+        defer { queue.sync { paused = true; pressureFixtureActive = false } }
+        func step(_ count: Int = 1) throws -> SharedWetFrameConsumer.Frame {
+            try queue.sync {
+                paused = false
+                for _ in 0..<count {
+                    let tick = current()?.metadata.tick ?? -1
+                    advance(pressureFixtureStep:true)
+                    guard failure == nil, let frame=current(), frame.metadata.tick>tick else {
+                        throw IPCError(failure ?? "Outflow fixture did not advance")
+                    }
+                }
+                paused = true
+                guard let frame=current() else { throw IPCError("No outflow publication") }
+                return try SharedWetFrameConsumer.consume(world.sharedWetAcceptedFrame(),with:frame)
+            }
+        }
+        // Finish the existing saved inflow ramp before attributing later changes
+        // to outflow. No stock edit or diagnostic installation.
+        let rampSteps = queue.sync { max(1, Int(ceil(world.settings.singlePuffSmoothingDuration / physicsFrameInterval))+2) }
+        let before = try step(rampSteps)
+        try submit([.inflate(id:id,mode:.deflateOnce,cursor:nil)])
+        let manual = try step(rampSteps)
+        guard manual.bodies[0].waterVolumeM3 < before.bodies[0].waterVolumeM3 else {
+            throw IPCError("Actual manual outflow did not reduce water")
+        }
+        try queue.sync { try saveCheckpointOnQueue(); try restoreCheckpoint() }
+        let restored = try queue.sync { () throws -> SharedWetFrameConsumer.Frame in
+            guard let frame=current() else { throw IPCError("No restored outflow publication") }
+            return try SharedWetFrameConsumer.consume(world.sharedWetAcceptedFrame(),with:frame)
+        }
+        guard restored.bodies[0].waterVolumeM3 == manual.bodies[0].waterVolumeM3,
+              restored.bodies[0].gasMoles == manual.bodies[0].gasMoles else {
+            throw IPCError("Outflow restore changed contents")
+        }
+        _ = try capture("liquid-outflow-manual-restored")
+        try submit([.openNozzle(id:id)])
+        let open = try step()
+        guard open.bodies[0].waterVolumeM3 < restored.bodies[0].waterVolumeM3 else {
+            throw IPCError("Actual open nozzle did not discharge water in this scene")
+        }
+        try submit([.tieNozzle(id:id)])
+        let tied = try step()
+        guard tied.bodies[0].waterVolumeM3 == open.bodies[0].waterVolumeM3 else {
+            throw IPCError("Tied nozzle continued discharging water")
+        }
+        try queue.sync { try saveCheckpointOnQueue() }
+        _ = try capture("liquid-outflow-open-then-tied")
+        let report:[String:Any] = ["event":"shared-wet-outflow-result","passed":true,
+            "beforeWaterM3":before.bodies[0].waterVolumeM3,"manualWaterM3":manual.bodies[0].waterVolumeM3,
+            "openWaterM3":open.bodies[0].waterVolumeM3,"tiedWaterM3":tied.bodies[0].waterVolumeM3,
+            "beforeGasMoles":before.bodies[0].gasMoles,"manualGasMoles":manual.bodies[0].gasMoles,
+            "openGasMoles":open.bodies[0].gasMoles,"manualTick":manual.tick,"openTick":open.tick,"tiedTick":tied.tick,
+            "scope":"actual saved first-water session, real submit manual discharge/save/fresh World restore/open nozzle/tie, shared accepted inventory; not UI click or general liquid acceptance"]
+        log(report);return try values(report)
+    }
+    #endif
+
+    private func handle(_ command: String, _ args: [String: IPCValue]) throws -> [String: IPCValue] {
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        if command == "diagnostic.sharedWetOutflow" {
+            guard Self.hasIsolatedCheckpoint,
+                  ProcessInfo.processInfo.environment["BALLOON_SHARED_WET_OUTFLOW_FIXTURE"] == "1" else {
+                throw IPCError("Outflow fixture requires explicit isolated state and flag")
+            }
+            var result:Result<[String:IPCValue],Error>!
+            let run={MainActor.assumeIsolated {result=Result {try self.runSharedWetOutflowFixture()}}}
+            if Thread.isMainThread {run()} else {DispatchQueue.main.sync(execute:run)}
+            return try result.get()
+        }
+        #endif
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        if command == "diagnostic.sharedWetFirstFill" {
+            guard Self.hasIsolatedCheckpoint,
+                  ProcessInfo.processInfo.environment["BALLOON_SHARED_WET_FIRST_FILL_FIXTURE"] == "1" else {
+                throw IPCError("First-water fixture requires explicit isolated checkpoint and flag")
+            }
+            var result:Result<[String:IPCValue],Error>!
+            let run={MainActor.assumeIsolated {result=Result {try self.runSharedWetFirstFillFixture()}}}
+            if Thread.isMainThread {run()} else {DispatchQueue.main.sync(execute:run)}
+            return try result.get()
+        }
+        #endif
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        if command == "diagnostic.sharedWetInitial" {
+            guard Self.hasIsolatedCheckpoint,
+                  ProcessInfo.processInfo.environment["BALLOON_SHARED_WET_INITIAL_FIXTURE"] == "1" else {
+                throw IPCError("Wet fixture requires explicit isolated checkpoint and flag")
+            }
+            var result: Result<[String:IPCValue],Error>!
+            let run = { MainActor.assumeIsolated { result = Result { try self.runSharedWetFixture() } } }
+            if Thread.isMainThread { run() } else { DispatchQueue.main.sync(execute:run) }
+            return try result.get()
+        }
+        #endif
+        #if BALLOONSPACE_SVG_FUTURE
+        if command == "diagnostic.ownedOverlayEdit" {
+            guard Self.hasIsolatedCheckpoint,
+                  ProcessInfo.processInfo.environment["BALLOON_R141_OWNED_OVERLAY_FIXTURE"] == "1" else {
+                throw IPCError("Overlay fixture requires explicit isolated output")
+            }
+            var result: Result<[String: IPCValue], Error>!
+            let run = { result = Result { guard let action = self.onOwnedOverlayFixture else { throw IPCError("Product fixture unavailable") }; return try action() } }
+            if Thread.isMainThread { run() } else { DispatchQueue.main.sync(execute: run) }
+            return try result.get()
+        }
+        #endif
+        if command == "diagnostic.pressureIntegration" {
+            guard ProcessInfo.processInfo.environment["BALLOON_R141_PRESSURE_INTEGRATION"] == "1",
+                  Self.hasIsolatedCheckpoint else { throw IPCError("Pressure fixture not explicitly isolated/enabled") }
+            var result: Result<[String:IPCValue],Error>!
+            let run = { MainActor.assumeIsolated { result = Result { try self.runPressureIntegrationFixture() } } }
+            if Thread.isMainThread { run() } else { DispatchQueue.main.sync(execute: run) }
+            return try result.get()
+        }
+
+
+        #if BALLOONSPACE_SVG_FUTURE
+        if command.hasPrefix("authoring.") {
+            guard ProcessInfo.processInfo.environment["BALLOON_SVG_REVISION_AUTHORING"] == "1", canWriteCheckpoint,
+                  queue.sync(execute: { paused && failure == nil }), let handler = onProductAuthoringIPC else {
+                throw IPCError("Authoring adapter requires explicit private paused future run")
+            }
+            var result: Result<[String: IPCValue], Error>!
+            DispatchQueue.main.sync { result = Result { try handler(command, args) } }
+            return try result.get()
+        }
+        #endif
+        if command == "ui.show" || command == "ui.hide" {
+            var result: Result<[String: IPCValue], Error>!
+            DispatchQueue.main.sync {
+                result = Result {
+                    let view = args["view"]?.stringValue ?? "preview"
+                    let displayID = args["displayID"]?.intValue
+                    try self.setPreviewVisible(command == "ui.show", view: view, displayID: displayID)
+                    return try self.values(self.layers.r141PreviewDiagnostics())
+                }
+            }
+            return try result.get()
+        }
+        if ["add", "remove", "inflate", "deflate", "pointer.grab", "pointer.drag"].contains(command) {
+            guard let onProductIPC else { throw IPCError("Product IPC not connected") }
+            return try onProductIPC(command, args)
+        }
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        if command == "settings.set" {
+            var result: Result<[String: IPCValue], Error>!
+            DispatchQueue.main.sync {
+                result = Result {
+                    guard let update = self.onProductIPC else { throw IPCError("Product settings updater not connected") }
+                    return try update(command, args)
+                }
+            }
+            return try result.get()
+        }
+        #endif
+        if command == "hotkey" || command == "menu" || command == "save" || command == "settings.get" {
+            var result: Result<[String: IPCValue], Error>!
+            DispatchQueue.main.sync {
+                result = Result {
+                    if command == "settings.get" {
+                        guard let read = self.onProductIPC else { throw IPCError("Product settings reader not connected") }
+                        return try read(command, args)
+                    }
+                    if command == "menu" {
+                        guard let action = args["action"]?.stringValue, let menu = self.onProductMenu else { throw IPCError("Product menu action missing") }
+                        return try menu(action)
+                    }
+                    if command == "hotkey" {
+                        guard let name = args["action"]?.stringValue, let action = HotkeyAction(rawValue: name), let onProductHotkey = self.onProductHotkey else { throw IPCError("Unknown product hotkey action") }
+                        onProductHotkey(action)
+                        return ["action": .string(name), "handler": .string("AppDelegate.runHotkey -> enqueue -> owned queue")]
+                    }
+                    guard let save = self.onProductSave else { throw IPCError("Product save not connected") }
+                    try save()
+                    return ["saved": .bool(true), "checkpoint": .string(Self.checkpoint.path)]
+                }
+            }
+            return try result.get()
+        }
+        if command == "metrics", args["pipeline"]?.boolValue == true {
+            var result: Result<[String: IPCValue], Error>!
+            DispatchQueue.main.sync { result = Result { try self.values(self.pipelineReport(full: args["frames"]?.boolValue == true)) } }
+            return try result.get()
+        }
+        if command == "metrics" {
+            var report = queue.sync { state(event: command) }
+            DispatchQueue.main.sync { report.merge(self.timingFields()) { _, b in b } }
+            return try values(report)
+        }
+        if command == "capture-render-replay" {
+            guard queue.sync(execute: { paused }) else { throw IPCError("Render replay requires paused World") }
+            guard let path=args["mesh"]?.stringValue else { throw IPCError("Recorded mesh path required") }
+            let name=args["name"]?.stringValue ?? "render-replay",columns=args["columns"]?.intValue ?? 2
+            let diagnostic=args["diagnostic"]?.stringValue ?? "baseline"
+            guard !name.isEmpty,name.allSatisfy({$0.isLetter || $0.isNumber || $0=="-" || $0=="_"}),
+                  columns==1 || columns==2,["baseline","unlit","zero-normal"].contains(diagnostic)
+            else { throw IPCError("Invalid render replay selection") }
+            var result:Result<[String:IPCValue],Error>!
+            DispatchQueue.main.sync { result=Result {try self.captureRenderReplay(name,meshPath:path,columns:columns,diagnostic:diagnostic)} }
+            return try result.get()
+        }
+        if command == "capture" {
+            let name = args["name"]?.stringValue ?? "capture"
+            guard !name.isEmpty, name.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }) else { throw IPCError("Invalid capture name") }
+            var result: Result<[String: IPCValue], Error>!
+            let diagnostic = args["diagnostic"]?.stringValue
+            let modes = ["baseline", "unlit", "uniform-optical", "uniform-distance", "zero-normal", "coherent-normal", "legacy-normal", "legacy-wet-regions"]
+            guard diagnostic == nil || modes.contains(diagnostic!) else { throw IPCError("Unknown render diagnostic") }
+            if diagnostic != nil, !queue.sync(execute: { paused }) { throw IPCError("Render diagnostic requires paused World") }
+            let lockCamera = args["lockCamera"]?.boolValue ?? false
+            if lockCamera {
+                guard Self.hasIsolatedCheckpoint,
+                      ProcessInfo.processInfo.environment["BALLOON_R141_FIXED_CAPTURE_CAMERA"] == "1",
+                      queue.sync(execute: { paused }) else { throw IPCError("Fixed capture camera requires isolated paused diagnostic") }
+            }
+            let hasCamera = ["cameraX", "cameraY", "cameraWidth", "cameraHeight"].contains { args[$0] != nil }
+            let restoredCamera: (Vector2,Vector2)?
+            if hasCamera {
+                guard lockCamera, let x=args["cameraX"]?.doubleValue, let y=args["cameraY"]?.doubleValue,
+                      let w=args["cameraWidth"]?.doubleValue, let h=args["cameraHeight"]?.doubleValue,
+                      x.isFinite, y.isFinite, w.isFinite, h.isFinite, w>0, h>0 else { throw IPCError("Complete finite locked camera required") }
+                restoredCamera=(Vector2(x:x,y:y),Vector2(x:w,y:h))
+            } else { restoredCamera=nil }
+            DispatchQueue.main.sync { result = Result {
+                if lockCamera {
+                    guard self.fixedScreenViewport == nil, self.pressureFixtureCamera == nil,
+                          self.layers.r141PreviewDiagnostics()["visible"] as? Bool != true else {
+                        throw IPCError("Fixed capture camera requires hidden preview without other camera fixture")
+                    }
+                    if let restoredCamera {
+                        if let locked=self.fixedCaptureCamera {
+                            guard locked.0.x==restoredCamera.0.x, locked.0.y==restoredCamera.0.y,
+                                  locked.1.x==restoredCamera.1.x, locked.1.y==restoredCamera.1.y else { throw IPCError("Locked camera cannot be retargeted") }
+                        } else { self.fixedCaptureCamera=restoredCamera }
+                    } else if self.fixedCaptureCamera == nil {
+                        try self.renderLatest(requireOffscreen: true)
+                        guard let initial = self.camera else { throw IPCError("Preview camera unavailable") }
+                        self.fixedCaptureCamera = initial
+                    }
+                }
+                return try self.capture(name, diagnostic: diagnostic)
+            } }
+            return try result.get()
+        }
+        return try queue.sync {
+            switch command {
+            #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            case "diagnostic.wetSaveRestoreFence": return try verifyWetSaveRestoreFenceOnQueue()
+            #endif
+            case "ping", "list", "metrics": return try values(state(event: command))
+            case "diagnostic.emitContactCapture":
+                guard paused else { throw IPCError("Contact capture emit requires paused candidate") }
+                ContactSolver.emitCapturedNumericalContactSystem()
+                var report = state(event: command)
+                report["captureEmissionInvoked"] = true
+                report["worldAdvanced"] = false
+                report["captureOutput"] = "stderr"
+                return try values(report)
+            case "diagnostic.releaseWindows":
+                guard pipelineEnabled, obstacleReplayIdentity != nil,
+                      let path = ProcessInfo.processInfo.environment["BALLOON_R141_PIPELINE_RELEASE_OBSTACLES"] else {
+                    throw IPCError("Release-map observation input not configured")
+                }
+                let bytes = try Data(contentsOf: URL(fileURLWithPath: path))
+                obstacles = try Self.readRecordedObstacles(bytes)
+                pipelineFixturePhase = "released"
+                let receipt: [String: Any] = ["event": "pipeline-recorded-window-release",
+                    "hostTime": CACurrentMediaTime(), "tick": current()?.metadata.tick ?? -1,
+                    "path": path, "sha256": R141OwnedSession.digest(bytes)]
+                log(receipt)
+                return try values(receipt)
+            case "diagnosticStep":
+                guard paused else { throw IPCError("Diagnostic step requires paused candidate") }
+                paused=false
+                #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+                advance(pressureFixtureStep: true)
+                #else
+                advance()
+                #endif
+                paused=true;revokePressureOnQueue()
+                return try values(state(event:command))
+            case "mixedContact":
+                guard usesMixedScene, paused, let f=current(), f.metadata.balloons.count==2,
+                      let di=f.metadata.balloons.firstIndex(where:{$0.shape == .donut}),
+                      let ri=f.metadata.balloons.firstIndex(where:{$0.shape == .round}) else { throw IPCError("Mixed scene not ready") }
+                let d=f.metadata.balloons[di],r=f.metadata.balloons[ri]
+                let cursor=Vector2(x:Double(r.centroid.x),y:Double(r.centroid.y))
+                let delta=cursor-Vector2(x:Double(d.centroid.x),y:Double(d.centroid.y))
+                guard delta.length>0 else {throw IPCError("Mixed bodies have coincident centers")}
+                mixedGesture=MixedGesture(donut:d.id,round:r.id,direction:delta/delta.length,
+                    initialSeparation:delta.length,startTime:f.metadata.simTime,releasedAt:nil)
+                mixedGesturePhase="approaching"
+                pending.append(.dragBegin(id:r.id,worldPoint:cursor))
+                return ["queued":.bool(true),"roundID":.number(Double(r.id)),"donutID":.number(Double(d.id)),
+                    "cursorSpeedMPS":.number(0.10),"release":.string("first actual mutual balloon contact"),
+                    "inflation":.string("unchanged; input/contact fragment")]
+            case "mixedTripleContact":
+                guard usesTripleMixedScene,paused,let f=current(),f.metadata.balloons.count==3,
+                      let d=f.metadata.balloons.first(where:{$0.shape == .donut}) else {throw IPCError("Explicit three-body scene not ready")}
+                let center=Vector2(x:Double(d.centroid.x),y:Double(d.centroid.y))
+                let rounds=f.metadata.balloons.filter{$0.shape == .round}.sorted {
+                    Vector2(x:Double($0.centroid.x),y:Double($0.centroid.y)).distance(to:center)
+                        < Vector2(x:Double($1.centroid.x),y:Double($1.centroid.y)).distance(to:center)
+                }
+                guard rounds.count==2 else {throw IPCError("Explicit three-body scene requires two Round bodies")}
+                let inner=rounds[0],outer=rounds[1]
+                let cursor=Vector2(x:Double(outer.centroid.x),y:Double(outer.centroid.y)),delta=cursor-center
+                guard delta.length>0 else {throw IPCError("Mixed bodies have coincident centers")}
+                mixedGesture=nil
+                tripleMixedGesture=TripleMixedGesture(donut:d.id,innerRound:inner.id,outerRound:outer.id,
+                    direction:delta/delta.length,initialSeparation:delta.length,startTime:f.metadata.simTime,lastCursor:cursor)
+                mixedGesturePhase="triple-approaching"
+                pending.append(.dragBegin(id:outer.id,worldPoint:cursor))
+                return ["queued":.bool(true),"donutID":.number(Double(d.id)),"innerRoundID":.number(Double(inner.id)),
+                    "outerRoundID":.number(Double(outer.id)),"cursorSpeedMPS":.number(0.10),
+                    "maximumApproachSimSeconds":.number(2.0),"compressionSimSeconds":.number(0.05),
+                    "holdSimSeconds":.number(0.10),"releaseSimSeconds":.number(0.20),
+                    "contactCondition":.string("all three current body contact counts positive; not an exact pair-identity certificate")]
+            case "mixedRelease": pending.append(.dragEnd);mixedGesture=nil;tripleMixedGesture=nil;mixedGesturePhase="manual-release";return ["queued":.bool(true)]
+            case "pause":
+                setPausedOnQueue(true)
+                #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+                drainWetPublicationsOnQueue()
+                #endif
+                return ["paused": .bool(true)]
+            case "resume":
+                #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+                if LiquidReleaseBootstrap.observesProductLoop {
+                    guard nativeLoopObservationStarted == nil else { throw IPCError("Hidden loop observation is one-shot per process") }
+                    nativeLoopObservationArmed = true
+                    nativeLoopObservationStarted = CACurrentMediaTime()
+                }
+                #endif
+                if pipelineEnabled {
+                    let startTick = current()?.metadata.tick ?? -1
+                    DispatchQueue.main.async {
+                        if !self.pipelineArmed {
+                            self.pipelineStartTick = startTick
+                            self.pipelineFrames.reserveCapacity(512)
+                            self.pipelineArmed = true
+                        }
+                    }
+                }
+                setPausedOnQueue(false); return ["paused": .bool(false)]
+            case "quit": DispatchQueue.main.async { NSApp.terminate(nil) }; return ["quitting": .bool(true)]
+            default: throw IPCError("R141 candidate supports ping/list/metrics/add/remove/inflate/deflate/hotkey/menu/save/pause/resume/capture/quit")
+            }
+        }
+    }
+
+    private static var defaultRenderRequiresOffscreen: Bool {
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        return LiquidReleaseBootstrap.isHeadless
+        #else
+        return true
+        #endif
+    }
+    private func renderLatest(requireOffscreen: Bool = R141OwnedAppRuntime.defaultRenderRequiresOffscreen) throws {
+        layers.tickFuturePressure() // before unchanged-frame returns
+        let pipelineCallback = pipelineEnabled ? CACurrentMediaTime() : 0
+        if pipelineEnabled && pipelineArmed && !pipelineClosed { pipelineRenderCalls += 1 }
+        guard !presentationSuspended else {
+            if pipelineEnabled && pipelineArmed && !pipelineClosed { pipelineSuspendedSkips += 1 }
+            return
+        }
+        if let fixed = fixedScreenViewport,
+           layers.r141PreviewDiagnostics()["visible"] as? Bool == true {
+            let screen = NSScreen.screens.first { Int(displays.displayID(of: $0)) == fixed.displayID }
+            if screen?.frame != fixed.screenFrame || screen.map({ Double($0.backingScaleFactor) }) != fixed.backingScale {
+                layers.r141HidePreview(); onProductUI?(false)
+                log(["event": "fixed-screen-hidden", "reason": "physical display geometry changed; show again after mapping is current"])
+            }
+        }
+        layers.r141UpdatePointerCapture()
+        guard let pair = currentForRender(), let renderer = layers.renderer else { return }
+        // Expiry and host invalidation are checked even if the physics tick did
+        // not advance. No render-time refresh of the source sample timestamp.
+        let now=ProcessInfo.processInfo.systemUptime
+        renderer.pressureVisualHeightRequests = pair.3.map { pressureCancellationClock.isCurrent($0) } == true
+            ? pair.2.filter { $0.value.uniform(now:now) != .zero } : [:]
+        let pressureUniforms=renderer.pressureVisualHeightRequests.mapValues { $0.uniform(now:now) }
+        renderer.sharedWetSealVertexIndices = pair.5
+        let frame = pair.0
+        guard frame.metadata.tick != lastRenderedTick || pair.7 != lastRenderedPublicationGeneration || pressureUniforms != lastRenderedPressureUniforms else {
+            if pipelineEnabled && pipelineArmed && !pipelineClosed { pipelineSameTickSkips += 1 }
+            return
+        }
+        let pipelineBegin = pipelineEnabled ? CACurrentMediaTime() : 0
+        let preparationStarted = ProcessInfo.processInfo.systemUptime
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        let nativeDesktopRendering = layers.nativeDesktopVisible && !requireOffscreen
+        #else
+        let nativeDesktopRendering = false
+        #endif
+        var balloons: [BalloonSnapshot] = [], geometry: [BalloonID: R141OwnedRenderGeometry] = [:]
+        for i in 0..<frame.drawableCount {
+            var raw = frame.metadata.balloons[i]
+            #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+            // The dictionary was captured under the same publication lock as frame.
+            // Missing rows clear the future wet surface, never infer regional stock.
+            raw.liquidSurfaces = pair.4[raw.id]
+            #endif
+            if !frame.isOwnedDrawable(i) { balloons.append(raw); continue }
+            let data = try frame.renderData(at: i)
+            let boundary = data.physicalBoundary.map { SIMD2(Float($0.x), Float($0.y)) }
+            var b = BalloonSnapshot(id: raw.id, shape: raw.shape, color: raw.color, layer: raw.layer,
+                vertices: boundary, loopSizes: data.loopSizes, lambdaPerVertex: Array(data.logicalLambda.prefix(boundary.count)), regionShape: raw.regionShape,
+                nozzle: raw.nozzle, contactNormals: raw.contactNormals, isSelected: raw.isSelected, isGrabbed: raw.isGrabbed,
+                isPinned: raw.isPinned, isAutoInflating: raw.isAutoInflating, pressureDeltaPa: raw.pressureDeltaPa,
+                totalMoles: raw.totalMoles, fillRatio: raw.fillRatio, dominantSpecies: raw.dominantSpecies, centroid: raw.centroid, decor: raw.decor)
+            #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+            b.liquidSurfaces = raw.liquidSurfaces
+            #endif
+            geometry[b.id] = try R141OwnedRenderGeometry(data: data, snapshot: b, asset: asset, device: renderer.device, diagnostic: renderDiagnostic)
+            balloons.append(b)
+        }
+        if !nativeDesktopRendering {
+        if let locked=fixedCaptureCamera { camera=locked }
+        else if let locked=pressureFixtureCamera { camera=locked }
+        else if let fixed = fixedScreenViewport { camera = (fixed.origin, fixed.size) }
+        if fixedCaptureCamera == nil, pressureFixtureCamera == nil, fixedScreenViewport == nil, camera == nil, balloons.count > 1 {
+            let p=frame.metadata.balloons.indices.flatMap{frame.physicalBoundary($0)}
+            if !p.isEmpty {
+                let x=p.map(\.x),y=p.map(\.y),side=max(x.max()!-x.min()!,y.max()!-y.min()!)*1.5
+                camera=(Vector2(x:(x.min()!+x.max()!)/2-side/2,y:(y.min()!+y.max()!)/2-side/2),Vector2(x:side,y:side))
+            }
+        }
+        if fixedCaptureCamera == nil, pressureFixtureCamera == nil, fixedScreenViewport == nil, camera == nil, let b = balloons.first {
+            let maxPoints = asset.keyframes.max
+            let span = max((maxPoints.map(\.x).max() ?? 0) - (maxPoints.map(\.x).min() ?? 0), (maxPoints.map(\.y).max() ?? 0) - (maxPoints.map(\.y).min() ?? 0)) * 1.35
+            camera = (Vector2(x: Double(b.centroid.x) - span / 2, y: Double(b.centroid.y) - span / 2), Vector2(x: span, y: span))
+        }
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        // An empty product state is valid. Offscreen verification still clears
+        // and renders it using the selected display's real World bounds.
+        if camera == nil, let region = displays.regions.first?.frame {
+            camera = (Vector2(x: region.minX, y: region.minY),
+                      Vector2(x: region.width, y: region.height))
+        }
+        #endif
+        // Keep bodies created through the product entry visible in world units.
+        if fixedCaptureCamera == nil, pressureFixtureCamera == nil, fixedScreenViewport == nil, balloons.count > 1, let fixed=camera {
+            let p=frame.metadata.balloons.indices.flatMap{frame.physicalBoundary($0)}
+            if !p.isEmpty {
+                let x=p.map(\.x),y=p.map(\.y)
+                // View only: keep both actual bodies visible as one inflates.
+                // Grow the common world-unit span, never resize a physical body.
+                let side=max(max(fixed.1.x,fixed.1.y),max(x.max()!-x.min()!,y.max()!-y.min()!)*1.12)
+                camera=(Vector2(x:(x.min()!+x.max()!)/2-side/2,
+                    y:(y.min()!+y.max()!)/2-side/2),Vector2(x:side,y:side))
+            }
+        }
+        guard let camera else { return }
+        layers.r141OffscreenTarget = (texture, camera.0, camera.1)
+        } else { layers.r141OffscreenTarget = nil }
+        renderer.r141OwnedGeometry = geometry
+        let m = frame.metadata
+        let snapshot = WorldSnapshot(tick: m.tick, simTime: m.simTime, balloons: balloons, connections: m.connections, sharedNozzleNodes: m.sharedNozzleNodes,
+            isPaused: m.isPaused, effectiveTimeScale: m.effectiveTimeScale, stepDuration: m.stepDuration)
+        onSnapshot?(snapshot)
+        let drawStarted = ProcessInfo.processInfo.systemUptime
+        let pipelineDrawBegin = pipelineEnabled ? CACurrentMediaTime() : 0
+        layers.render(snapshot, displays: displays, requireOffscreen: requireOffscreen)
+        geometryMS.append((drawStarted - preparationStarted) * 1000)
+        renderMS.append((ProcessInfo.processInfo.systemUptime - drawStarted) * 1000)
+        if renderer.lastGPUSeconds > 0 { gpuMS.append(renderer.lastGPUSeconds * 1000) }
+        if renderMS.count > 2048 { geometryMS.removeFirst(1024); renderMS.removeFirst(1024); gpuMS = Array(gpuMS.suffix(1024)) }
+        guard layers.r141LastRenderSucceeded else { throw IPCError("Live LayerManager/renderer draw failed") }
+        lastRenderedTick = m.tick; lastRenderedPressureUniforms=pressureUniforms; renderedFrames += 1
+        lastRenderedFrame = frame; lastRenderedPublicationGeneration = pair.7
+        recordPipeline(frame: frame, stamp: pair.1, callback: pipelineCallback,
+            begin: pipelineBegin, draw: pipelineDrawBegin, renderer: renderer)
+    }
+    private func timingFields() -> [String: Any] {
+        func summary(_ values: [Double]) -> [String: Any] {
+            let v = values.sorted()
+            return ["samples": v.count, "medianMS": v.isEmpty ? 0 : v[v.count / 2], "p95MS": v.isEmpty ? 0 : v[min(v.count - 1, Int(Double(v.count) * 0.95))]]
+        }
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        let presentation = layers.nativeDesktopDiagnostics()
+        #else
+        let presentation = layers.r141PreviewDiagnostics()
+        #endif
+        return ["ownedGeometryPreparation": summary(geometryMS), "nativeRenderIncludingGPUWait": summary(renderMS), "nativeGPU": summary(gpuMS), "visibleOverlay": presentation,
+                "renderSubmissionPolicy": "timerVisibleOnly_captureSynchronousOffscreen",
+                "nativeRenderTimingScope": "CPU render call duration; GPU completion wait only on offscreen path",
+                "nativeGPUTimingScope": "latest completed command buffer; not necessarily this visible submission"]
+    }
+    private func writeCaptureTexture(_ name:String) throws -> URL {
+        let width = texture.width, height = texture.height
+        var bgra = [UInt8](repeating: 0, count: width * height * 4)
+        texture.getBytes(&bgra, bytesPerRow: width * 4, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        var rgba = bgra
+        for i in stride(from: 0, to: bgra.count, by: 4) {
+            let a = Int(bgra[i + 3]); rgba[i] = a == 0 ? 0 : UInt8(min(255, Int(bgra[i + 2]) * 255 / a)); rgba[i + 2] = a == 0 ? 0 : UInt8(min(255, Int(bgra[i]) * 255 / a)); rgba[i + 1] = a == 0 ? 0 : UInt8(min(255, Int(bgra[i + 1]) * 255 / a))
+        }
+        let provider = CGDataProvider(data: Data(rgba) as CFData)!
+        let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue), provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)!
+        let url = Self.output.appendingPathComponent(name + ".png")
+        let destination = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil)!
+        CGImageDestinationAddImage(destination, image, nil)
+        guard CGImageDestinationFinalize(destination) else { throw IPCError("PNG write failed") }
+        return url
+    }
+    /// Render a saved Donut physical/material frame through the native renderer.
+    /// This is a one-body drawing fixture, not a World restore or advancement.
+    private func captureRenderReplay(_ name:String,meshPath:String,columns:Int,diagnostic:String) throws -> [String:IPCValue] {
+        guard let renderer=layers.renderer,
+              let row=try JSONSerialization.jsonObject(with:Data(contentsOf:URL(fileURLWithPath:meshPath))) as? [String:Any],
+              row["shape"] as? String == "donut",let sourceTick=row["tick"] as? Int,
+              let rawBoundary=row["physicalPositions"] as? [[Double]],
+              let rawLambda=row["logicalMechanicalLambda"] as? [Double],
+              let rawOptical=row["logicalOpticalMembraneStretch"] as? [Double],
+              let rawShape=row["regionShape"] as? [Double],
+              let origin=row["cameraOrigin"] as? [Double],let size=row["cameraSize"] as? [Double],
+              origin.count==2,size.count==2,size.allSatisfy({$0.isFinite && $0>0}),
+              origin.allSatisfy({$0.isFinite}),rawBoundary.count==asset.vertexCount,
+              rawBoundary.allSatisfy({$0.count==2 && $0.allSatisfy(\.isFinite)}),
+              rawLambda.count>=rawBoundary.count,rawOptical.count>=rawBoundary.count,rawShape.count>=rawBoundary.count
+        else {throw IPCError("Recorded Donut render fields missing")}
+        let n=rawBoundary.count,boundary=rawBoundary.map {Vector2(x:$0[0],y:$0[1])}
+        let rebuilt=try CurrentContourRenderData.rebuildingRecordedBoundary(boundary:boundary,asset:asset,
+            boundaryLambda:rawLambda.prefix(n).map(Float.init),boundaryOptical:rawOptical.prefix(n).map(Float.init),
+            boundaryShape:rawShape.prefix(n).map(Float.init),horizontalSubdivisions:columns)
+        var vertices=rebuilt.renderVertices
+        if diagnostic=="zero-normal" {for i in vertices.indices {vertices[i].inPlaneNormal = .zero}}
+        let geometry=try R141OwnedRenderGeometry(replayVertices:vertices,triangles:rebuilt.triangles,
+            physicalBoundary:boundary.map {SIMD2(Float($0.x),Float($0.y))},loopSizes:asset.loops.map(\.count),device:renderer.device)
+        let center=boundary.reduce(Vector2.zero,+)/Double(n),id=(row["bodyID"] as? Int) ?? 1
+        let snapshot=BalloonSnapshot(id:id,shape:.donut,color:.ice,layer:.normal,
+            vertices:boundary.map {SIMD2(Float($0.x),Float($0.y))},loopSizes:asset.loops.map(\.count),
+            lambdaPerVertex:rawLambda.prefix(n).map(Float.init),regionShape:[],
+            nozzle:NozzleSnapshot(base:.zero,axis:SIMD2(0,1),isTied:false,lipWidth:0),contactNormals:[],
+            isSelected:false,isGrabbed:false,isPinned:false,isAutoInflating:false,
+            pressureDeltaPa:0,totalMoles:0,fillRatio:0,dominantSpecies:.air,
+            centroid:SIMD2(Float(center.x),Float(center.y)))
+        let savedGeometry=renderer.r141OwnedGeometry,savedLighting=renderer.lightingGain,savedSpecular=renderer.specularGain
+        defer {
+            renderer.r141OwnedGeometry=savedGeometry
+            renderer.lightingGain=savedLighting;renderer.specularGain=savedSpecular
+            lastRenderedTick = -1
+            try? renderLatest()
+        }
+        renderer.r141OwnedGeometry=[id:geometry]
+        if diagnostic=="unlit" {renderer.lightingGain=0;renderer.specularGain=0}
+        let before=queue.sync {state(event:"render-replay-before")}
+        let started=ProcessInfo.processInfo.systemUptime
+        guard renderer.render(texture:texture,balloons:[snapshot],windows:[],
+            origin:Vector2(x:origin[0],y:origin[1]),sizeMeters:Vector2(x:size[0],y:size[1]))
+        else {throw IPCError("Native render replay failed")}
+        let duration=(ProcessInfo.processInfo.systemUptime-started)*1000,url=try writeCaptureTexture(name)
+        var report=queue.sync {state(event:"capture-render-replay")}
+        report["image"]=url.path;report["sourceMesh"]=meshPath;report["sourceTick"]=sourceTick
+        report["renderOnlyReconstruction"]=true;report["horizontalSubdivisions"]=columns
+        report["sourceFields"]="recorded physical boundary and boundary material fields + accepted asset MVC/UV/distance; source atlas reconstructed"
+        report["scope"]="single Donut native drawing; ice material; no neighbor lights/nozzle decorations; not World restore"
+        report["worldTickBefore"]=before["tick"];report["worldStepSamplesBefore"]=before["worldStepSamples"]
+        report["diagnostic"]=diagnostic;report["replayNativeIncludingGPUWaitMS"]=duration
+        report["replayNativeGPUMS"]=renderer.lastGPUSeconds*1000
+        report["replayVertexCount"]=vertices.count;report["replayTriangleCount"]=rebuilt.triangles.count
+        report["cameraOrigin"]=origin;report["cameraSize"]=size
+        let mesh:[String:Any]=["sourceTick":sourceTick,"renderOnlyReconstruction":true,
+            "positions":vertices.map {[Double($0.position.x),Double($0.position.y)]},
+            "triangles":rebuilt.triangles,"uv":vertices.map {[Double($0.uv.x),Double($0.uv.y)]},
+            "optical":vertices.map {Double($0.lambda)},"boundaryDistance":vertices.map {Double($0.boundaryDistance)},
+            "inPlaneNormal":vertices.map {[Double($0.inPlaneNormal.x),Double($0.inPlaneNormal.y)]},
+            "loopSizes":asset.loops.map(\.count),"cameraOrigin":origin,"cameraSize":size]
+        let meshURL=Self.output.appendingPathComponent(name+"-mesh.json")
+        try JSONSerialization.data(withJSONObject:mesh,options:[.sortedKeys]).write(to:meshURL)
+        report["mesh"]=meshURL.path
+        try JSONSerialization.data(withJSONObject:report,options:[.prettyPrinted,.sortedKeys])
+            .write(to:Self.output.appendingPathComponent(name+".json"))
+        return try values(report)
+    }
+
+    private func capture(_ name: String, diagnostic: String? = nil) throws -> [String: IPCValue] {
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        queue.sync { drainWetPublicationsOnQueue() }
+        #endif
+        guard let renderer = layers.renderer else { throw IPCError("Renderer unavailable") }
+        let savedLighting = renderer.lightingGain, savedSpecular = renderer.specularGain
+        let savedSharedWetPlane = renderer.sharedWetPlaneEnabled
+        if diagnostic == "legacy-wet-regions" { renderer.sharedWetPlaneEnabled = false }
+        if let diagnostic {
+            renderDiagnostic = diagnostic
+            if diagnostic == "unlit" { renderer.lightingGain = 0; renderer.specularGain = 0 }
+            lastRenderedTick = -1
+        }
+        defer {
+            renderDiagnostic = "baseline"
+            renderer.lightingGain = savedLighting; renderer.specularGain = savedSpecular
+            renderer.sharedWetPlaneEnabled = savedSharedWetPlane
+            // Diagnostic capture is offscreen/paused. Restore production buffers;
+            // no World step or persistent material setting is changed.
+            if diagnostic != nil { lastRenderedTick = -1; try? renderLatest() }
+        }
+        // A visible-only Timer frame may have this tick without updating the
+        // capture texture. Always produce a fresh synchronous offscreen frame
+        // for this explicit request, including repeated captures of one tick.
+        lastRenderedTick = -1
+        try renderLatest(requireOffscreen: true)
+        guard lastRenderedTick >= 0 else { throw IPCError("No rendered frame") }
+        let url = try writeCaptureTexture(name)
+        var report = queue.sync { state(event: "capture") }
+        report.merge(timingFields()) { _, b in b }
+        report["image"] = url.path; report["renderedTick"] = lastRenderedTick; report["renderedFrames"] = renderedFrames
+        if let diagnostic {
+            report["diagnostic"] = diagnostic
+            if diagnostic == "baseline", let frame = lastRenderedFrame {
+                // Export the actual owned GPU fields in a mixed frame too.
+                // Reference bodies keep their own renderer; never claim their
+                // physical boundary alone is a complete rendered mesh.
+                var meshReports: [[String: Any]] = []
+                for i in 0..<frame.drawableCount where frame.isOwnedDrawable(i) {
+                    let data = try frame.renderData(at: i), body = frame.metadata.balloons[i], id = body.id
+                    guard let vertices = renderer.r141OwnedGeometry[id]?.geometry.vertices else { throw IPCError("Current renderer data unavailable") }
+                    let mesh: [String: Any] = ["tick": frame.metadata.tick, "bodyID": id,
+                        "shape": body.shape.rawValue, "backend": "ownedProduction", "diagnostic": "baseline",
+                        "triangles": data.triangles, "drawToLogical": data.drawToLogical, "loopSizes": data.loopSizes,
+                        "physicalPositions": frame.physicalBoundary(i).map { [$0.x, $0.y] },
+                        "rawPositions": data.worldVertices.map { [$0.x, $0.y] },
+                        "positions": vertices.map { [Double($0.position.x), Double($0.position.y)] },
+                        "uv": vertices.map { [Double($0.uv.x), Double($0.uv.y)] },
+                        "optical": vertices.map { Double($0.lambda) },
+                        "boundaryDistance": vertices.map { Double($0.boundaryDistance) },
+                        "inPlaneNormal": vertices.map { [Double($0.inPlaneNormal.x), Double($0.inPlaneNormal.y)] },
+                        "regionShape": vertices.map { Double($0.regionShape) },
+                        "logicalMechanicalLambda": data.logicalLambda,
+                        "logicalOpticalMembraneStretch": data.logicalOpticalMembraneStretch,
+                        "cameraOrigin": camera.map { [$0.0.x, $0.0.y] } ?? [],
+                        "cameraSize": camera.map { [$0.1.x, $0.1.y] } ?? []]
+                    let suffix = frame.drawableCount == 1 ? "-mesh.json" : "-body-" + String(id) + "-mesh.json"
+                    let meshURL = Self.output.appendingPathComponent(name + suffix)
+                    try JSONSerialization.data(withJSONObject: mesh, options: [.sortedKeys]).write(to: meshURL)
+                    meshReports.append(["bodyID": id, "shape": body.shape.rawValue, "mesh": meshURL.path])
+                    if frame.drawableCount == 1 { report["mesh"] = meshURL.path }
+                }
+                if !meshReports.isEmpty { report["meshes"] = meshReports }
+            }
+        }
+        if let frame=current(), usesMixedScene {
+            report["obstacles"] = queue.sync {obstacleValues()}
+            let bodies=frame.metadata.balloons.indices.map { i -> [String:Any] in
+                ["id":frame.metadata.balloons[i].id,"shape":frame.metadata.balloons[i].shape.rawValue,
+                 "backend":frame.isOwnedDrawable(i) ? "ownedProduction" : "reference",
+                 "positions":frame.physicalBoundary(i).map{[$0.x,$0.y]},
+                 "contactNormals":frame.metadata.balloons[i].contactNormals.map { c in
+                     ["vertex":c.vertex,"normal":[Double(c.normal.x),Double(c.normal.y)],"windowID":c.windowID as Any? ?? NSNull()] as [String:Any]
+                 }]
+            }
+            let url=Self.output.appendingPathComponent(name+"-bodies.json")
+            try JSONSerialization.data(withJSONObject:bodies,options:[.sortedKeys]).write(to:url)
+            report["bodyData"]=url.path
+        }
+        if let pair=currentForRender(), pair.0.metadata.tick == lastRenderedTick {
+            report["sharedWetSurfaceTick"] = pair.0.metadata.tick
+            report["sharedWetExactAccepted"] = pair.6
+            report["sharedWetPlaneEnabled"] = renderer.sharedWetPlaneEnabled
+            report["sharedWetSurfaces"] = Dictionary(uniqueKeysWithValues: pair.4.map { id,surfaces in
+                (String(id),surfaces.map { surface -> [String:Any] in
+                    ["region":surface.region,"origin":[surface.origin.x,surface.origin.y],
+                     "normal":[surface.normal.x,surface.normal.y],"waveAmplitude":surface.waveAmplitude,
+                     "waveLength":surface.waveLength,"fillFraction":surface.fillFraction]
+                })
+            })
+        }
+        report["cameraOrigin"] = camera.map { [$0.0.x, $0.0.y] }; report["cameraSize"] = camera.map { [$0.1.x, $0.1.y] }
+        report["viewMode"] = fixedScreenViewport == nil ? "preview" : "fixed-screen"
+        report["capturePixels"] = [texture.width, texture.height]
+        report["fixedCameraLocked"] = fixedCaptureCamera != nil
+        if let fixed = fixedScreenViewport { report["fixedDisplayID"] = fixed.displayID }
+        try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]).write(to: Self.output.appendingPathComponent(name + ".json"))
+        return try values(report)
+    }
+    private func log(_ object: [String: Any]) {
+        guard let data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]) else { return }
+        FileHandle.standardError.write(data); FileHandle.standardError.write(Data("\n".utf8))
+    }
+}
+
+// BEGIN R141_FIXED_SCREEN_VIEWPORT
+/// One physical display mapped to the same World region, with an anchored camera.
+/// Body bounds never affect this mapping or the rectangular capture dimensions.
+struct R141FixedScreenViewport {
+    let displayID: Int
+    let screenFrame: NSRect
+    let origin: Vector2
+    let size: Vector2
+    let pixelWidth: Int
+    let pixelHeight: Int
+    let backingScale: Double
+
+    init?(displayID: Int, screenFrame: NSRect, worldRect: BoardRect, backingScale: Double) {
+        let values = [Double(screenFrame.minX), Double(screenFrame.minY), Double(screenFrame.width),
+                      Double(screenFrame.height), worldRect.minX, worldRect.minY, worldRect.width,
+                      worldRect.height, backingScale]
+        guard values.allSatisfy({ $0.isFinite }), screenFrame.width > 0, screenFrame.height > 0,
+              worldRect.width > 0, worldRect.height > 0, backingScale > 0 else { return nil }
+        let width = (Double(screenFrame.width) * backingScale).rounded()
+        let height = (Double(screenFrame.height) * backingScale).rounded()
+        guard width >= 1, height >= 1, width < Double(Int.max), height < Double(Int.max) else { return nil }
+        self.displayID = displayID; self.screenFrame = screenFrame
+        self.backingScale = backingScale
+        origin = Vector2(x: worldRect.minX, y: worldRect.minY)
+        size = Vector2(x: worldRect.width, y: worldRect.height)
+        pixelWidth = Int(width); pixelHeight = Int(height)
+    }
+
+    func worldPoint(_ point: NSPoint) -> Vector2 {
+        Vector2(x: origin.x + Double((point.x - screenFrame.minX) / screenFrame.width) * size.x,
+                y: origin.y + Double((point.y - screenFrame.minY) / screenFrame.height) * size.y)
+    }
+}
+// END R141_FIXED_SCREEN_VIEWPORT
+
+struct R141OwnedRenderGeometry {
+    let geometry: BalloonRenderer.PreparedGeometry
+    let indexBuffer: MTLBuffer
+    let indexCount: Int
+    init(replayVertices:[BalloonMeshBuffers.Vertex],triangles:[[Int]],physicalBoundary:[SIMD2<Float>],loopSizes:[Int],device:MTLDevice) throws {
+        let indices=triangles.flatMap {$0.map(UInt32.init)}
+        guard let buffer=device.makeBuffer(bytes:indices,length:indices.count*MemoryLayout<UInt32>.stride,options:.storageModeShared)
+        else {throw IPCError("Replay index buffer allocation")}
+        indexBuffer=buffer;indexCount=indices.count
+        geometry = .init(vertices:replayVertices,physicalBoundary:physicalBoundary,
+            outlineVertices:physicalBoundary,outlineLoopSizes:loopSizes)
+    }
+    init(data: OwnedDrawableRenderData, snapshot: BalloonSnapshot, asset: BalloonMeshAsset, device: MTLDevice, diagnostic: String = "baseline") throws {
+        let positions = R140MouthEdgeRendererAdjustment.positions(shapeName: asset.shape, loopSizes: data.loopSizes,
+            drawToLogical: data.drawToLogical, localVertices: data.localVertices, triangles: data.triangles, source: data.worldVertices)
+        let constantOptical: Float = diagnostic == "uniform-optical"
+            ? data.logicalOpticalMembraneStretch.sorted()[data.logicalOpticalMembraneStretch.count / 2] : 1
+        // A distance-field medial axis has opposing incident gradients. Do not
+        // amplify their nearly-cancelled sum into an arbitrary unit vector.
+        // This optional render-only candidate keeps magnitude as coherence.
+        // Field diagnostics retain production normals; only the explicit
+        // legacy mode changes their source. zero-normal is applied below.
+        let usesCoherentNormals = diagnostic != "legacy-normal"
+        let transportedNormals: [SIMD2<Float>]? = data.logicalInPlaneNormals?.count == data.logicalUV.count
+            ? data.logicalInPlaneNormals : nil
+        // The transported baseline field makes the old asset buffer unnecessary.
+        // Keep the original buffer and estimator for legacy/diagnostic payloads.
+        let baseline: [BalloonMeshBuffers.Vertex] = usesCoherentNormals && transportedNormals != nil
+            ? [] : BalloonMeshBuffers.build(snapshot: snapshot, asset: asset, windows: [], indices: []).vertices
+        var coherentNormals: [SIMD2<Float>]? = nil
+        if transportedNormals == nil && (usesCoherentNormals || data.drawToLogical.contains(where: { !baseline.indices.contains($0) })) {
+            var sum = [Vector2](repeating: .zero, count: positions.count)
+            var magnitude = [Double](repeating: 0, count: positions.count)
+            for t in data.triangles {
+                let a = t[0], b = t[1], c = t[2]
+                let e1 = positions[b] - positions[a], e2 = positions[c] - positions[a]
+                let det = e1.cross(e2)
+                guard abs(det) >= 1e-12 else { continue }
+                let d1 = Double(data.logicalBoundaryDistance[data.drawToLogical[b]] - data.logicalBoundaryDistance[data.drawToLogical[a]])
+                let d2 = Double(data.logicalBoundaryDistance[data.drawToLogical[c]] - data.logicalBoundaryDistance[data.drawToLogical[a]])
+                let weight = abs(det) * 0.5
+                let contribution = Vector2(x: (d1 * e2.y - d2 * e1.y) / det * weight,
+                                           y: (d2 * e1.x - d1 * e2.x) / det * weight)
+                for i in t { sum[i] += contribution; magnitude[i] += contribution.length }
+            }
+            coherentNormals = positions.indices.map { i in
+                guard magnitude[i] > 0 else { return .zero }
+                return SIMD2(Float(-sum[i].x / magnitude[i]), Float(-sum[i].y / magnitude[i]))
+            }
+        }
+        let vertices = positions.indices.map { i -> BalloonMeshBuffers.Vertex in
+            let logical = data.drawToLogical[i], uv = data.logicalUV[logical]
+            // Rebuilt owned materials can add logical vertices beyond the old
+            // asset buffer. Keep legal legacy reads; new vertices use the same
+            // current-geometry normal as baseline instead of indexing past it.
+            let legacyNormal = baseline.indices.contains(logical)
+                ? baseline[logical].inPlaneNormal : (transportedNormals?[logical] ?? coherentNormals?[i] ?? .zero)
+            let normal = usesCoherentNormals
+                ? (transportedNormals?[logical] ?? coherentNormals?[i] ?? legacyNormal) : legacyNormal
+            return .init(position: SIMD2(Float(positions[i].x), Float(positions[i].y)), uv: SIMD2(Float(uv.x), Float(uv.y)),
+                lambda: min(diagnostic == "uniform-optical" ? constantOptical : data.logicalOpticalMembraneStretch[logical], Float(asset.lambdaMax)),
+                boundaryDistance: diagnostic == "uniform-distance" ? 0.5 : data.logicalBoundaryDistance[logical],
+                regionShape: data.logicalShape[logical], inPlaneNormal: diagnostic == "zero-normal" ? .zero : normal)
+        }
+        let indices = data.triangles.flatMap { $0.map(UInt32.init) }
+        guard let buffer = device.makeBuffer(bytes: indices, length: indices.count * MemoryLayout<UInt32>.stride, options: .storageModeShared) else { throw IPCError("Owned index buffer allocation") }
+        indexBuffer = buffer; indexCount = indices.count
+        geometry = .init(vertices: vertices, physicalBoundary: snapshot.vertices, outlineVertices: snapshot.vertices, outlineLoopSizes: data.loopSizes)
+    }
+}
+private func r141Physics(_ s:[String:Any])throws -> PhysicsSettings {
+ func d(_ k:String)->Double{(s[k] as! NSNumber).doubleValue};func b(_ k:String)->Bool{s[k] as! Bool}
+ var p=PhysicsSettings()
+ p.ambientPressure=d("ambientPressure");p.ambientMedium=GasSpecies(rawValue:s["ambientMedium"] as! String)!
+ p.gravity=d("gravity");p.softness=d("softness");p.timeScale=d("timeScalePercent")/100
+ p.majorChangeTransitionDuration=d("majorChangeTransitionSeconds");p.singlePuffSmoothingDuration=d("singlePuffSmoothingSeconds")
+ p.allowOverInflation=b("allowOverInflation");let recovery=d("overInflationRecoverySeconds")
+ p.overInflationRecoverySlider=b("overInflationRecoveryEnabled") && recovery>0 ? min(100*0.2/recovery,100):0
+ p.overInflationRecoveryLocation=RecoveryLocation(rawValue:s["overInflationRecoveryLocation"] as! String)!
+ p.singleInflateVolume=d("singleInflateVolumeML")*1e-6;p.singleDeflateVolume=d("singleDeflateVolumeML")*1e-6
+ p.inflatePlacement=GasPlacement(rawValue:s["inflatePlacement"] as! String)!
+ p.deflatePlacement=DeflatePlacement(rawValue:s["deflatePlacement"] as! String)!
+ p.skinLeakEnabled=b("skinLeakEnabled");p.skinLeakRate=d("skinLeakRateML")*1e-6
+ p.nozzleLeakEnabled=b("nozzleLeakEnabled");p.nozzleLeakRate=d("nozzleLeakRateML")*1e-6
+ p.autoInflatePlacement=GasPlacement(rawValue:s["autoInflatePlacement"] as! String)!;p.autoInflateRate=d("autoInflateRateML")*1e-6
+ p.maxSqueezeSlider=d("maxSqueeze");p.maxAreaDeficitSlider=d("maxAreaDeficit");p.maxBalloonSqueezeSlider=d("maxBalloonSqueeze")
+ p.retreatCoverageThreshold=d("retreatCoverage")/100;p.maxFrameDisplacement=d("maxFrameDisplacementMM")*1e-3
+ p.retreatBehindEnabled=b("retreatBehindEnabled");p.retreatBehindProbability=d("retreatBehindProbability")
+ p.retreatFrontEnabled=b("retreatFrontEnabled");p.retreatFrontProbability=d("retreatFrontProbability")
+ p.maxBalloonCount=Int(d("maxBalloonCount"));p.boundaryMode=b("mainDisplayOnly") ? .hard:BoundaryMode(rawValue:s["multiDisplayMode"] as! String)!
+ p.balloonFrictionSlider=d("balloonFriction");p.windowFrictionSlider=d("windowFriction")
+ p.handRotationOptions=HandRotationOptions(allowRotationWhileMoving:b("allowRotationWhileMoving"),allowSpinWhileGrabbed:b("allowSpinWhileGrabbed"))
+ p.balloonSleepOptions=BalloonSleepOptions(enabled:b("balloonSleepEnabled"),stillSeconds:d("balloonSleepAfterSeconds"))
+ p.reduceSolverIterationsWhenOverloaded=b("reduceSolverIterationsWhenOverloaded");p.autoTieOnInflate=b("autoTieOnInflate")
+ p.shapeSizeScale=s["shapeSizeScale"] as! [String:Double];p.shapeNeckSoftnessDefault=s["shapeNeckSoftnessDefault"] as! [String:Double];p.globalSizeScale=d("globalSizeScale")
+ p.latex=try JSONDecoder().decode(LatexProperties.self,from:JSONSerialization.data(withJSONObject:s["latex"]!))
+ guard (s["customGases"] as! [Any]).isEmpty,(s["gasMolarMassGramsPerMole"] as! [String:Any]).isEmpty else{throw NSError(domain:"unsupported-nonempty-gas-overrides",code:1)}
+ p.surfaceForceNewtons=d("surfaceForceNewtons");p.surfaceForceBoostMultiplier=d("surfaceForceBoostMultiplier")
+ p.surfaceForcePatchWidth=d("surfaceForcePatchWidthMM")*1e-3;p.surfaceForceRampSeconds=d("surfaceForceRampSeconds")
+ p.surfaceForceMaxDepthFraction=d("surfaceForceMaxDepthFraction");p.surfaceGestureStyle=SurfaceGestureStyle(rawValue:s["surfaceGestureStyle"] as! String)!
+ return p
+}
+
+#endif

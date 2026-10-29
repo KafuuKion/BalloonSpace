@@ -387,18 +387,19 @@ public enum MeshInstantiation {
     public static func makeBalloon(asset: BalloonMeshAsset, law: LatexLaw = .calibrated, conductanceScale: Double = 1.0,
                                    initialSpecies: GasSpecies = .air, sizeScale: Double = 1.0,
                                    materialPolicy: OrdinaryBirthMaterialPolicy = .ordinary,
-                                   localNeckSoftness: Double = 50) throws -> (SoftBalloon, GasNetwork) {
+                                   localNeckSoftness: Double = 50, initialFill: Double = 1) throws -> (SoftBalloon, GasNetwork) {
         try makeBalloon(asset: asset, law: law, conductanceScale: conductanceScale,
                         initialSpecies: initialSpecies, sizeScale: sizeScale,
-                        materialPolicy: materialPolicy, localNeckSoftness: localNeckSoftness, constructionObserver: nil)
+                        materialPolicy: materialPolicy, localNeckSoftness: localNeckSoftness, initialFill: initialFill, constructionObserver: nil)
     }
 
     // Internal test seam observes the real unpublished construction. Nil in ordinary callers.
     static func makeBalloon(asset: BalloonMeshAsset, law: LatexLaw, conductanceScale: Double,
                             initialSpecies: GasSpecies, sizeScale: Double,
                             materialPolicy: OrdinaryBirthMaterialPolicy,
-                            localNeckSoftness: Double = 50,
+                            localNeckSoftness: Double = 50, initialFill: Double = 1,
                             constructionObserver: ((String, SoftBalloon, GasNetwork) throws -> Void)?) throws -> (SoftBalloon, GasNetwork) {
+        guard initialFill.isFinite, initialFill >= 0 else { throw GasNetwork.ConstructionFailure.invalidInitialInventory }
         #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         if case let .authenticatedLocalNeck(recipe) = materialPolicy {
             try recipe.validateConstruction(.init(registeredAsset: asset, sizeScale: sizeScale, law: law))
@@ -424,7 +425,7 @@ public enum MeshInstantiation {
         #endif
         try balloon.beginExplicitRebuild(reason: "mesh_asset_compound_creation")
         var tables: [[Double]] = []
-        for r in balloon.regions {
+        for r in try balloon.legacyRegionReferences() {
             let values = asset.areaTables.first { $0.regionName == r.name }?.values ?? []
             tables.append(s == 1.0 ? values : values.map { $0 * s * s })
         }
@@ -433,7 +434,7 @@ public enum MeshInstantiation {
         #else
         balloon.keyframeSet = KeyframeSet(deflated: deflated, standard: standard, max: maxFrame, areaTables: tables)
         #endif
-        let gas = GasNetwork(balloon: balloon, law: law, conductanceScale: conductanceScale, initialSpecies: initialSpecies, initialFill: 1.0)
+        let gas = try GasNetwork(balloon: balloon, law: law, conductanceScale: conductanceScale, initialSpecies: initialSpecies, initialFill: initialFill)
         #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         if case let .authenticatedLocalNeck(recipe) = materialPolicy {
             #if DEBUG
@@ -449,6 +450,11 @@ public enum MeshInstantiation {
             #endif
         }
         #endif
+        // Construct/calibrate standard material and standard moles first. An
+        // empty reference asset is born in its actual authored D coordinates.
+        if initialFill == 0, balloon.runtimeBackend == .reference {
+            balloon.setPositions(deflated, resetVelocity: true)
+        }
         try balloon.sealColdProvenance(reason: "mesh_asset_compound_creation")
         return (balloon, gas)
     }
@@ -459,7 +465,8 @@ public enum MeshInstantiation {
         localNeckSoftness: Double = 50, env: GasEnvironment, options: SolverOptions,
         emptyExperimentPolicy: SelectedDryEmptyExperimentPolicy = .current,
         presetInflationExperimentPolicy: SelectedDryPresetInflationExperimentPolicy = .current,
-        restoringColdInventory: SelectedDryColdInventoryArchive? = nil
+        restoringColdInventory: SelectedDryColdInventoryArchive? = nil,
+        initialFill: Double = 1
     ) throws -> (SoftBalloon, GasNetwork) {
         if let archive=restoringColdInventory {
             try archive.validate()
@@ -488,7 +495,7 @@ public enum MeshInstantiation {
         #endif
         try balloon.beginExplicitRebuild(reason: "mesh_asset_compound_creation")
         var tables: [[Double]] = []
-        for r in balloon.regions {
+        for r in try balloon.legacyRegionReferences() {
             let values = asset.areaTables.first { $0.regionName == r.name }?.values ?? []
             tables.append(s == 1.0 ? values : values.map { $0 * s * s })
         }
@@ -498,7 +505,7 @@ public enum MeshInstantiation {
         balloon.keyframeSet = KeyframeSet(deflated: deflated, standard: standard, max: maxFrame, areaTables: tables)
         #endif
         let gas = try GasNetwork.makeAfterReferenceInstallation(balloon:balloon,law:law,
-            conductanceScale:conductanceScale,initialSpecies:initialSpecies,initialFill:1,
+            conductanceScale:conductanceScale,initialSpecies:initialSpecies,initialFill:initialFill,
             prepareAfterInventory: { body, gas in
                 if let archive=restoringColdInventory {
                     try gas.installSelectedColdInventory(archive)
@@ -512,10 +519,11 @@ public enum MeshInstantiation {
                 try body.installSelectedDryGasReference()
                 try body.installSelectedEmptyExperimentPolicy(emptyExperimentPolicy)
                 try body.installSelectedPresetInflationExperimentPolicy(presetInflationExperimentPolicy)
-                var normal=[Double](repeating:0,count:body.regions.count)
+                let legacyRegions=try body.legacyRegionReferences()
+                var normal=[Double](repeating:0,count:legacyRegions.count)
                 var maximum=normal
-                for ci in body.regions.indices where !body.regions[ci].isThroat {
-                    guard let binding=body.regions[ci].selectedDryBinding else {
+                for ci in legacyRegions.indices where !legacyRegions[ci].isThroat {
+                    guard let binding=legacyRegions[ci].selectedDryBinding else {
                         throw SelectedDryReferenceFailure.wrongReference
                     }
                     normal[ci] = try BodyReferenceScalarBridge.inventorySeed(reference:binding.evaluator,endpoint:.normal).moles

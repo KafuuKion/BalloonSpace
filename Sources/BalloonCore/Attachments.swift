@@ -2,7 +2,7 @@ import Foundation
 
 /// 软附着锚：气球边界顶点的固定归一化权重和。权重在附着瞬间由光标到各顶点的距离按高斯核确定，
 /// 之后不变，因此锚点随气球形变与转动一起运动，等价于「刚体框架局部坐标」但天然跟随形变（算法设计5.8）。
-public struct SoftAnchor: Equatable, Sendable {
+public struct SoftAnchor: Equatable, Codable, Sendable {
     public var weights: [Double]
 
     public init(weights: [Double]) {
@@ -13,13 +13,13 @@ public struct SoftAnchor: Equatable, Sendable {
     public static func make(balloon: SoftBalloon, worldPoint: Vector2, sigmaFraction: Double = 0.3) -> SoftAnchor {
         let n = balloon.vertexCount
         var areaSum = 0.0
-        for r in balloon.regions { areaSum += max(r.area, 0) }
+        areaSum = balloon.solverRegionAreaSum
         let radius = max((areaSum / Double.pi).squareRoot(), 1e-3)
         let sigma = max(sigmaFraction * radius, 1e-3)
         var w = [Double](repeating: 0, count: n)
         var sum = 0.0
         for i in 0..<n {
-            let d2 = balloon.positions[i].distance(to: worldPoint)
+            let d2 = balloon.solverPositions[i].distance(to: worldPoint)
             let v = exp(-0.5 * d2 * d2 / (sigma * sigma))
             w[i] = v
             sum += v
@@ -46,33 +46,33 @@ public struct SoftAnchor: Equatable, Sendable {
 
     public func position(in balloon: SoftBalloon) -> Vector2 {
         var p = Vector2.zero
-        for i in 0..<weights.count where weights[i] != 0 { p += balloon.positions[i] * weights[i] }
+        for i in 0..<weights.count where weights[i] != 0 { p += balloon.solverPositions[i] * weights[i] }
         return p
     }
 
     public func velocity(in balloon: SoftBalloon) -> Vector2 {
         var v = Vector2.zero
-        for i in 0..<weights.count where weights[i] != 0 { v += balloon.velocities[i] * weights[i] }
+        for i in 0..<weights.count where weights[i] != 0 { v += balloon.solverVelocities[i] * weights[i] }
         return v
     }
 
     /// Σ w_i²/m_i（约束分母）。
     public func inverseMassSum(in balloon: SoftBalloon) -> Double {
         var s = 0.0
-        for i in 0..<weights.count where weights[i] != 0 { s += weights[i] * weights[i] / balloon.masses[i] }
+        for i in 0..<weights.count where weights[i] != 0 { s += weights[i] * weights[i] / balloon.solverMasses[i] }
         return s
     }
 
     /// 沿方向`dir`以乘子`lambda`位移（Δp_i = w_i/m_i·λ·dir）。
     public func apply(lambda: Double, direction dir: Vector2, to balloon: SoftBalloon) {
         for i in 0..<weights.count where weights[i] != 0 {
-            balloon.displace(vertex: i, by: dir * (lambda * weights[i] / balloon.masses[i])); guard balloon.provenanceFailureReason == nil else { return }
+            balloon.displace(vertex: i, by: dir * (lambda * weights[i] / balloon.solverMasses[i])); guard balloon.provenanceFailureReason == nil else { return }
         }
     }
 }
 
 /// 点附着（抓住、贴住）：锚点硬约束到目标点；单点约束不锁定转动（Q23）。
-public struct PointAttachment: Equatable, Sendable {
+public struct PointAttachment: Equatable, Codable, Sendable {
     public enum Kind: String, Codable, Sendable {
         case grab
         case pin
@@ -149,13 +149,13 @@ public struct PointAttachment: Equatable, Sendable {
         var mass = 0.0
         var com = Vector2.zero
         for i in 0..<n {
-            mass += balloon.masses[i]
-            com += balloon.positions[i] * balloon.masses[i]
+            mass += balloon.solverMasses[i]
+            com += balloon.solverPositions[i] * balloon.solverMasses[i]
         }
         if mass <= 0 { return }
         com *= 1.0 / mass
         var inertia = 0.0
-        for i in 0..<n { inertia += balloon.masses[i] * (balloon.positions[i] - com).lengthSquared }
+        for i in 0..<n { inertia += balloon.solverMasses[i] * (balloon.solverPositions[i] - com).lengthSquared }
         let r = point - com
         let rp = r.perpendicular
         // K = (1/M)·I₂ + (1/I)·rp·rpᵀ；解 j = K⁻¹ e
@@ -170,7 +170,7 @@ public struct PointAttachment: Equatable, Sendable {
         let delta = j * invM
         let omega = invI * r.cross(j)
         for i in 0..<n {
-            let spin = (balloon.positions[i] - com).perpendicular * omega
+            let spin = (balloon.solverPositions[i] - com).perpendicular * omega
             let d = delta + spin
             balloon.displace(vertex: i, by: d); guard balloon.provenanceFailureReason == nil else { return }
             if asTeleport {
@@ -183,8 +183,8 @@ public struct PointAttachment: Equatable, Sendable {
 }
 
 /// 橡皮筋（Q28）：单向距离约束，超过自然长度才起作用；刚度k（N/m）作为XPBD柔度1/k。
-public struct RubberBand: Equatable, Sendable {
-    public enum Endpoint: Equatable, Sendable {
+public struct RubberBand: Equatable, Codable, Sendable {
+    public enum Endpoint: Equatable, Codable, Sendable {
         case balloon(BalloonID)
         /// 窗口局部坐标：相对窗口矩形原点的偏移（米）。
         case window(id: Int, localOffset: Vector2)
@@ -236,7 +236,7 @@ public struct RubberBand: Equatable, Sendable {
 /// 珠子之间是**单向**距离约束（只在拉长时投影），与`RubberBand.project`同一口径：绳子可以松、不能抻长。
 /// 段长上限取`restLength * (1 + slack) / (count + 1)`，`slack`就是垂坠量的来源——
 /// 自然长度取的是建连那一刻的两端距离（见`PhysicsWorld.connectBalloons`），不给富余的话新建出来是绷直的。
-public final class RopeChain {
+public final class RopeChain: Codable {
     /// 中间珠子的世界坐标，不含两端锚点。
     public private(set) var beads: [Vector2]
     private var previous: [Vector2]
@@ -289,7 +289,7 @@ public final class RopeChain {
 }
 
 /// 「永远在一起」共享气嘴粒子（Q11）：成员气球的结顶点每子步投影到同一点（质量加权），等价于把它们合并为一个质量相加的粒子。
-public final class SharedNozzleNode {
+public final class SharedNozzleNode: Codable {
     public private(set) var members: [BalloonID]
     /// 合并过程的最大接近速度，m/s：绑定时相距很远的结顶点按此速度靠拢（按「大幅变更过渡时长」由初始距离折算，下限0.2），
     /// 到齐后成为硬约束；避免绑定瞬间把气嘴顶点瞬移半屏。
@@ -306,7 +306,7 @@ public final class SharedNozzleNode {
         var spread = 0.0
         for id in members {
             guard let b = balloons[id], let nz = b.nozzle else { continue }
-            spread = max(spread, b.positions[nz.knotA].distance(to: c), b.positions[nz.knotB].distance(to: c))
+            spread = max(spread, b.solverPositions[nz.knotA].distance(to: c), b.solverPositions[nz.knotB].distance(to: c))
         }
         maxApproachSpeed = max(spread / max(duration, 1e-3), 0.2)
         isMerged = spread < 1e-3
@@ -321,7 +321,7 @@ public final class SharedNozzleNode {
         var m = 0.0
         for id in members {
             guard let b = balloons[id], let nz = b.nozzle else { continue }
-            m += b.masses[nz.knotA] + b.masses[nz.knotB]
+            m += b.solverMasses[nz.knotA] + b.solverMasses[nz.knotB]
         }
         return m
     }
@@ -340,9 +340,9 @@ public final class SharedNozzleNode {
         for id in members {
             guard let b = balloons[id], let nz = b.nozzle else { continue }
             var m = 0.0
-            for i in 0..<b.vertexCount { m += b.masses[i] }
+            for i in 0..<b.vertexCount { m += b.solverMasses[i] }
             bodyMass[id] = m
-            let knotMid = (b.positions[nz.knotA] + b.positions[nz.knotB]) * 0.5
+            let knotMid = (b.solverPositions[nz.knotA] + b.solverPositions[nz.knotB]) * 0.5
             mSum += m
             c += knotMid * m
         }
@@ -355,7 +355,7 @@ public final class SharedNozzleNode {
         var farthest = 0.0
         for id in members {
             guard let b = balloons[id], let nz = b.nozzle else { continue }
-            let knotMid = (b.positions[nz.knotA] + b.positions[nz.knotB]) * 0.5
+            let knotMid = (b.solverPositions[nz.knotA] + b.solverPositions[nz.knotB]) * 0.5
             farthest = Swift.max(farthest, c.distance(to: knotMid))
         }
         var allClose = true
@@ -363,13 +363,13 @@ public final class SharedNozzleNode {
         for id in members {
             guard let b = balloons[id], let nz = b.nozzle else { continue }
             for v in [nz.knotA, nz.knotB] {
-                vSum += (b.positions[v] - b.previousPositions[v]) * (b.masses[v] / dt)
+                vSum += (b.solverPositions[v] - b.solverPreviousPositions[v]) * (b.solverMasses[v] / dt)
             }
         }
         let vMean = vSum * (1.0 / mSum)
         for id in members {
             guard let b = balloons[id], let nz = b.nozzle else { continue }
-            let knotMid = (b.positions[nz.knotA] + b.positions[nz.knotB]) * 0.5
+            let knotMid = (b.solverPositions[nz.knotA] + b.solverPositions[nz.knotB]) * 0.5
             let d = c - knotMid
             let len = d.length
             if isMerged || len <= maxStep {
@@ -393,9 +393,9 @@ public final class SharedNozzleNode {
         for id in members {
             guard let b = balloons[id], let nz = b.nozzle else { continue }
             for v in [nz.knotA, nz.knotB] {
-                let m = b.masses[v]
+                let m = b.solverMasses[v]
                 mSum += m
-                c += b.positions[v] * m
+                c += b.solverPositions[v] * m
             }
         }
         return mSum > 0 ? c * (1.0 / mSum) : .zero

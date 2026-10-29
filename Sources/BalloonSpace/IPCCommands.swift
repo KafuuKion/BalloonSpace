@@ -246,6 +246,27 @@ extension AppDelegate {
             }
             return ["added": .number(Double(outcome.0))]
 
+#if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        case "pointer.grab", "pointer.drag":
+            let positionInput = command == "pointer.drag"
+            guard let phase=args["phase"]?.stringValue else {throw IPCError("Pointer phase missing")}
+            let worldCommand:WorldCommand
+            if phase == "end" {worldCommand = positionInput ? .dragEnd : .grabEnd}
+            else {
+                guard let x=args["x"]?.doubleValue,let y=args["y"]?.doubleValue,x.isFinite,y.isFinite else {throw IPCError("Finite world pointer required")}
+                let point=Vector2(x:x,y:y)
+                if phase == "begin" {
+                    let ids=try resolveIDs(args,allowAll:false)
+                    guard ids.count==1 else {throw IPCError("One grabbed body required")}
+                    worldCommand = positionInput ? .dragBegin(id:ids[0],worldPoint:point) : .grabBegin(id:ids[0],worldPoint:point)
+                } else if phase == "move" {worldCommand = positionInput ? .dragMove(worldPoint:point) : .grabMove(worldPoint:point)}
+                else {throw IPCError("Unknown pointer phase")}
+            }
+            let result=enqueueWithResult([worldCommand])
+            guard result == .accepted else {throw IPCError("Pointer command not accepted")}
+            return ["queued":.bool(true),"phase":.string(phase),"path":.string(positionInput ? "AppDelegate.enqueue -> existing drag WorldCommand position constraint" : "AppDelegate.enqueue -> existing grab WorldCommand; no direct position writes")]
+#endif
+
         case "remove":
             let ids = try resolveIDs(args, allowAll: true)
             enqueue(ids.map { .removeBalloon(id: $0) })
@@ -449,7 +470,7 @@ extension AppDelegate {
 
     /// 解析目标气球：`id`单个、`ids`多个、`all`为全部、`selected`为当前选中。
     private func resolveIDs(_ args: [String: IPCValue], allowAll: Bool) throws -> [BalloonID] {
-        let snap = currentSnapshot()
+        let snap = currentCommandTargetSnapshot()
         let existing = snap?.balloons.map { $0.id } ?? []
         if let id = args["id"]?.intValue {
             guard existing.contains(id) else { throw IPCError("没有编号为\(id)的气球") }

@@ -1,14 +1,51 @@
 import Foundation
 
 /// 气球形状（与`balloon-assets/manifest.json`的shape键一致）。P1只有程序化圆形几何，其余形状在P2由资产管线提供。
-public enum BalloonShape: String, Codable, Sendable, CaseIterable {
-    case round
-    case heart
-    case bunny
-    case donut
-    case treble
-    case notes
-    case rabbitCookie = "rabbit-cookie"
+public enum BalloonShape: Hashable, Codable, Sendable, CaseIterable, RawRepresentable {
+    case round, heart, bunny, donut, treble, notes, rabbitCookie
+    /// Exact authored identity, never a built-in geometry alias.
+    case custom(String)
+
+    public static let allCases: [BalloonShape] = [.round, .heart, .bunny, .donut, .treble, .notes, .rabbitCookie]
+    public init?(rawValue: String) {
+        switch rawValue {
+        case "round": self = .round
+        case "heart": self = .heart
+        case "bunny": self = .bunny
+        case "donut": self = .donut
+        case "treble": self = .treble
+        case "notes": self = .notes
+        case "rabbit-cookie": self = .rabbitCookie
+        default:
+            guard rawValue.hasPrefix("custom:"), UUID(uuidString: String(rawValue.dropFirst(7))) != nil else { return nil }
+            self = .custom(rawValue)
+        }
+    }
+    public var rawValue: String {
+        switch self {
+        case .round: return "round"
+        case .heart: return "heart"
+        case .bunny: return "bunny"
+        case .donut: return "donut"
+        case .treble: return "treble"
+        case .notes: return "notes"
+        case .rabbitCookie: return "rabbit-cookie"
+        case .custom(let identity): return identity
+        }
+    }
+    public var isCustom: Bool { if case .custom = self { return true }; return false }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        let raw = try c.decode(String.self)
+        guard let value = Self(rawValue: raw) else {
+            throw DecodingError.dataCorruptedError(in: c, debugDescription: "Unknown balloon shape identity")
+        }
+        self = value
+    }
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        try c.encode(rawValue)
+    }
 }
 
 /// 气球颜色：预设键、sRGB分量[0,1]、透明度、材质与花纹。世界只透传给渲染（IF-1）。
@@ -183,7 +220,7 @@ public enum WorldCommand: Equatable, Codable, Sendable {
     /// 两者都不允许退避时以「不退避」为准。逐球状态随存档持久化（`WorldPersistence`，容缺）。
     /// 一次一只，与`setColor`／`setDecor`／`autoInflate`同一口径；多选或「全部」由调用方发多条。
     case setRetreatDisabled(id: BalloonID, disabled: Bool)
-    /// Q71：逐球保存的颈部柔软度覆盖值，nil表示采用出生默认值。物理映射由P3-D2b接入。
+    /// 逐球保存的颈部柔软度覆盖值，nil采用出生默认值；物理应用遵循所选backend的准入合同。
     case setNeckSoftnessOverride(id: BalloonID, value: Double?)
     /// Q73：只改目标气球的线性尺寸；0.25到4倍，乘在该球出生时的全局与形状倍率之上。
     case setSizeMultiplier(id: BalloonID, value: Double)
@@ -243,6 +280,7 @@ public extension BalloonShape {
         case .treble: return "高音谱号"
         case .notes: return "音符"
         case .rabbitCookie: return "兔子饼干"
+        case .custom: return "自定义形状"
         }
     }
 }

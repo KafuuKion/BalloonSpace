@@ -1,0 +1,68 @@
+#if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+import Foundation
+import CryptoKit
+import BalloonCore
+
+/// Current numerical checkpoint; legacy version-1 inputs are read once for migration.
+/// No prior owner identity or geometry proof is serialized.
+struct R141OwnedSession: Codable {
+    struct Step: Codable {
+        let elapsed: Double
+        let commands: [WorldCommand]
+    }
+    let version: Int
+    let resources: [String: String]
+    let settings: PhysicsSettings
+    let steps: [Step]
+    let worldState: Data?
+    let pending: [WorldCommand]
+    let frameDigest: String
+    let tick: Int
+    let simTime: Double
+    let paused: Bool?
+    let ordinaryResources: [String:String]?
+    var customAssetReferences: [String: CustomShapeWorldAssetReference]? = nil
+    // Optional for old v3 archives. New snapshots bind numeric decor offsets to
+    // existing slot UUIDs, so later reorder/delete cannot silently reinterpret them.
+    var overlaySlotReferences: [String: [UUID]]? = nil
+
+    static func overlayReferences(_ settings: AppSettings) -> [String: [UUID]] {
+        settings.shapeOverlays.mapValues { $0.slots.map(\.id) }
+    }
+    static func remapDecor(_ decor: BalloonDecor, shape: String,
+                          references: [String: [UUID]], settings: AppSettings) throws -> BalloonDecor {
+        guard !decor.slots.isEmpty else { return decor }
+        guard let prior = references[shape], decor.slots.allSatisfy({ Int($0) < prior.count }) else {
+            throw NC7StorageFailure(operation: "owned-decor-restore", reason: "Invalid saved slot identity")
+        }
+        let current = settings.shapeOverlays[shape]?.slots.map(\.id) ?? []
+        var map: [Int: Int?] = [:]
+        for (index, id) in prior.enumerated() { map[index] = current.firstIndex(of: id) }
+        return OverlaySlotEditor.remapDecor(decor, using: map)
+    }
+
+
+    static func digest(_ data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+    static func frameDigest(_ frame: OwnedWorldFrame) throws -> String {
+        // Exclude newly allocated epoch/owner identities; compare actual physical,
+        // gas and renderer state reconstructed from the persisted inputs.
+        var words: [UInt64] = [UInt64(frame.metadata.tick), frame.metadata.simTime.bitPattern]
+        for i in 0..<frame.drawableCount {
+            let balloon = frame.metadata.balloons[i]
+            words += [UInt64(balloon.id), balloon.totalMoles.bitPattern, balloon.pressureDeltaPa.bitPattern, balloon.fillRatio.bitPattern]
+            for point in frame.physicalBoundary(i) { words += [point.x.bitPattern, point.y.bitPattern] }
+            guard frame.isOwnedDrawable(i) else {
+                words += balloon.lambdaPerVertex.map { UInt64($0.bitPattern) }
+                continue
+            }
+            let draw = try frame.renderData(at: i)
+            for point in draw.worldVertices { words += [point.x.bitPattern, point.y.bitPattern] }
+            for triangle in draw.triangles { words += triangle.map(UInt64.init) }
+            words += draw.logicalOpticalMembraneStretch.map { UInt64($0.bitPattern) }
+        }
+        return digest(try JSONEncoder().encode(words))
+    }
+}
+#endif

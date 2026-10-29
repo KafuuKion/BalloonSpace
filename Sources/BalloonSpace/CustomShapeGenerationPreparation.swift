@@ -1,0 +1,135 @@
+import Foundation
+import BalloonCore
+import BalloonMeshKit
+
+/// Native preparation for an explicitly configured, still-uncertified candidate.
+/// Reuses the existing reader/cut/frozen neck/builder/static-calibration chain.
+enum CustomShapeGenerationPreparation {
+    struct Recipe: Codable, Equatable, Sendable {
+        let revision: String
+        let cutDepthSVGUnits: Double
+        let transitionHeightMeters: Double
+        let transitionSegments: Int
+        /// Explicit research recipe, not an automatically chosen product default.
+        static func singleRegion(transitionHeightMeters: Double) -> Self {
+            Self(revision: "existing-single-region-static-chain-v1", cutDepthSVGUnits: 10,
+                 transitionHeightMeters: transitionHeightMeters, transitionSegments: 12)
+        }
+    }
+    struct Prepared {
+        let input: CustomShapeGeometryInput
+        let seed: CustomShapeStandardMeshSeedExporter.Exported
+        let generation: CustomShapeGeneration
+        let recipe: Recipe
+    }
+    static func prepare(draft: CustomShapeDraftFiles, recipe: Recipe) throws -> Prepared {
+        try Task.checkCancellation()
+        try CustomShapeGenerationInputGuard.validate(draft.sourceSVG)
+        guard recipe.revision == "existing-single-region-static-chain-v1",
+              recipe.cutDepthSVGUnits.isFinite, recipe.cutDepthSVGUnits > 0,
+              recipe.transitionHeightMeters.isFinite, recipe.transitionHeightMeters > 0,
+              recipe.transitionSegments >= 1, recipe.transitionSegments <= 64 else {
+            throw CustomShapeGenerationFailure(code: "invalid_recipe", reason: "静态生成配方无效。")
+        }
+        let input = try CustomShapeGeometryInput.prepare(id: draft.record.id, sourceSVG: draft.sourceSVG,
+            expectedSourceSHA256: draft.record.sourceSHA256, options: draft.record.options)
+        // Preserve-neck recognition has no real implementation; do not silently reinterpret it.
+        if case .preserveSVGNeck = input.requestedOptions.neckSelection {
+            throw CustomShapeGenerationFailure(code: "preserved_neck_unavailable",
+                reason: "当前生成链尚不能识别并保留选定SVG颈部。原草稿已保留；请明确选择标准气嘴后重试。")
+        }
+        try Task.checkCancellation()
+        let cut = try CustomShapeNeckCutGeometry.prepare(input: input,
+            cutDepthMeters: recipe.cutDepthSVGUnits * input.conversionRecipe.metersPerSVGUnit,
+            boundaryToleranceMeters: 1e-9)
+        let boundary = try CustomShapeStandardNeckBoundary.prepare(cut: cut,
+            recipe: .init(referenceRecipeID: FrozenRoundStandardNeckProfile.recipeID,
+                          referenceSHA256: FrozenRoundStandardNeckProfile.sourceSHA256,
+                          transitionHeightMeters: recipe.transitionHeightMeters,
+                          transitionSegments: recipe.transitionSegments))
+        // Existing explicit one-region complement. Holes require the existing automatic
+        // preparer and an owner-selected recipe; this bounded adapter rejects them.
+        guard boundary.holes.isEmpty else {
+            throw CustomShapeGenerationFailure(code: "recipe_scope", reason: "此显式单区域生成配方暂不支持孔洞。原草稿已保留。")
+        }
+        let nozzle = boundary.semantics.nozzleVertices
+        guard let first = nozzle.first, let last = nozzle.last else {
+            throw CustomShapeGenerationFailure(code: "invalid_nozzle", reason: "气嘴边界语义无效。")
+        }
+        var ids = [last], vertex = last
+        repeat { vertex = (vertex + 1) % boundary.outer.count; ids.append(vertex) } while vertex != first
+        var chamber = PlannedChamber(name: "body", kind: .blob, vertexIDs: ids,
+            lambdaStd: CustomShapeStandardMeshSeedExporter.historicalLSTD,
+            adjacentThroats: ["nozzle"], adjacentChambers: [])
+        chamber.lambdaStdExplicit = true; chamber.thicknessScale = 1; chamber.maxLambdaFraction = 0.985
+        var triangulation = Triangulator.Options()
+        triangulation.steinerSpacingFactor = 1; triangulation.boundaryClearance = 0.25
+        let limits = CustomShapeStandardMeshBuilder.Limits(boundaryVertices: 4096, regions: 32,
+            regionEdges: 16384, latticeCandidates: 10000, totalVertices: 12000, triangles: 24000,
+            denseWeightCells: 10000000, quadraticPairs: 100000000, recoveryScanProxy: 100000000000000)
+        let accuracy = CustomShapeStandardMeshBuilder.Accuracy(positionMeters: 1e-9, relativeArea: 1e-8, weightSum: 1e-8)
+        let material = CustomShapeStandardMeshBuilder.Material(lambdaMax: 5.805714285714285,
+            nozzleLambdaStd: 1.15, nozzleThicknessScale: 1, nozzleTipThickening: [2, 4],
+            nozzleMaxStretchRatio: 2, nozzleTransitionLengthMeters: 0.01842420974433299)
+        let mesh = try CustomShapeStandardMeshBuilder.prepare(boundary: boundary,
+            regions: .init(chambers: [chamber], nonNozzleThroats: [], nozzleNeighbor: "body"),
+            material: material, triangulation: triangulation, accuracy: accuracy, limits: limits)
+        let context = CustomShapeStandardMeshSeedExporter.InitializationContext(
+            ringSectorMaxLambdaFraction: 0.9, knotWidthRatio: 0.9, knotTipRatio: 0)
+        let exportLimits = CustomShapeStandardMeshSeedExporter.Limits(sourceBytes: 100000,
+            bindingBytes: 4000000, seedBytes: 8000000, textBytes: 16384,
+            planEntries: 1000000, regionPairWork: 100000)
+        let preparedHash = try CustomShapeStandardMeshSeedExporter.bindingSHA256(
+            prepared: mesh, initializationContext: context, limits: exportLimits)
+        try Task.checkCancellation()
+        let seed = try CustomShapeStandardMeshSeedExporter.export(prepared: mesh,
+            expectedSourceSHA256: input.sourceSHA256, expectedPreparedSHA256: preparedHash,
+            sourceID: "saved-draft:" + draft.record.id.rawValue + ":" + draft.record.revision.uuidString.lowercased(),
+            law: .calibrated, initializationContext: context, accuracy: accuracy,
+            meshLimits: limits, limits: exportLimits)
+        let generation = CustomShapeGeneration(pipelineRevision: CustomShapeNativeGenerationTool.revision,
+                                               appliedNeck: .standard, fallbackReason: nil)
+        try generation.validate(options: input.requestedOptions)
+        return Prepared(input: input, seed: seed, generation: generation, recipe: recipe)
+    }
+}
+
+struct CustomShapeGenerationFailure: Error, Equatable, CustomStringConvertible {
+    let code: String
+    let reason: String
+    var description: String { reason + " (" + code + ")" }
+}
+
+/// XML data only: no WebView, SVG script execution, network, entities or external files.
+private final class CustomShapeGenerationInputGuard: NSObject, XMLParserDelegate {
+    var rejected = false
+    var depth = 0
+    var elements = 0
+    static func validate(_ bytes: Data) throws {
+        guard !bytes.isEmpty, bytes.count <= 100000, let text = String(data: bytes, encoding: .utf8),
+              text.range(of: #"<!\s*(DOCTYPE|ENTITY)|<\?xml-stylesheet"#,
+                         options: [.regularExpression, .caseInsensitive]) == nil else {
+            throw CustomShapeGenerationFailure(code: "unsafe_svg", reason: "SVG超出大小限制或包含外部实体声明。原文件和草稿已保留。")
+        }
+        let guarder = CustomShapeGenerationInputGuard(), parser = XMLParser(data: bytes)
+        parser.shouldResolveExternalEntities = false; parser.delegate = guarder
+        guard parser.parse(), !guarder.rejected else {
+            throw CustomShapeGenerationFailure(code: "unsafe_svg", reason: "SVG必须是静态轮廓，不能包含脚本、外部资源或过深结构。原文件和草稿已保留。")
+        }
+    }
+    func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?,
+                qualifiedName qName: String?, attributes attributeDict: [String: String]) {
+        depth += 1; elements += 1
+        let name = elementName.split(separator: ":").last!.lowercased()
+        let forbidden = Set(["script", "foreignobject", "image", "use", "iframe", "object", "style"])
+        if depth > 64 || elements > 4096 || forbidden.contains(name) || attributeDict.contains(where: { key, value in
+            let k = key.split(separator: ":").last!.lowercased()
+            return k.hasPrefix("on") || k == "href" || k == "src" || value.utf8.count > 65536
+                || value.range(of: #"url\s*\("#, options: [.regularExpression, .caseInsensitive]) != nil
+        }) { rejected = true; parser.abortParsing() }
+    }
+    func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName qName: String?) { depth -= 1 }
+    func parser(_ parser: XMLParser, resolveExternalEntityName name: String, systemID: String?) -> Data? {
+        rejected = true; parser.abortParsing(); return nil
+    }
+}

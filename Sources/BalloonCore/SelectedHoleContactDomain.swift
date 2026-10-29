@@ -1,21 +1,23 @@
-#if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT
+#if (BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
 #if HOLE_CONTACT_LEAF
 @testable import BalloonCore
 #endif
 import Foundation
-/// Proposed topology policy only; does not authorize contact root creation or runtime.
+/// Strict selected-hole physical topology. This derives finite pair membership;
+/// only the existing authenticated owner can certify/commit its motion.
 struct SelectedHoleContactDomain {
- static let version="selected-hole-real-body-edges/physical-cycle-distance/1"
+ static let version="selected-hole-all-real-membrane-edges/shared-endpoint-exclusion/2"
  enum Failure:Error {case topology,invalidRing}
  static var hardPairEnvelope:Int {
-  let maximumEdges=PreparedApprovedHoleGeometry.Family.allCases.map{$0.descriptor.boundaryCount-5}.max()!
+  let maximumEdges=PreparedApprovedHoleGeometry.Family.allCases.map{$0.descriptor.boundaryCount}.max()!
   return maximumEdges*(maximumEdges-1)/2
  }
  let geometryIdentity:String
  let sourceSHA256:String
  let next:[Int]
  let bodyEdgeStarts:[Int]
- private let bodyEdges:Set<Int>
+ let physicalEdgeStarts:[Int]
+ private let physicalEdges:Set<Int>
  private let loop:[Int]
  private let offset:[Int]
  private let lengths:[Int]
@@ -33,20 +35,27 @@ struct SelectedHoleContactDomain {
   }
   guard !loop.contains(-1),c.bodyMembrane.allSatisfy({next[$0.a]==$0.b}) else {throw Failure.topology}
   self.next=next;self.loop=loop;self.offset=offset;self.lengths=lengths
-  bodyEdgeStarts=c.bodyMembrane.map{$0.a}.sorted();bodyEdges=Set(bodyEdgeStarts)
-  guard bodyEdges.count==bodyEdgeStarts.count else {throw Failure.topology}
+  bodyEdgeStarts=c.bodyMembrane.map{$0.a}.sorted()
+  let membrane=c.bodyMembrane+c.nozzleMembrane
+  physicalEdgeStarts=membrane.map{$0.a}.sorted();physicalEdges=Set(physicalEdgeStarts)
+  guard Set(bodyEdgeStarts).count==bodyEdgeStarts.count,
+        physicalEdgeStarts==Array(0..<n),physicalEdges.count==n,
+        membrane.allSatisfy({next[$0.a]==$0.b}),
+        Set(c.bodyMembrane.map{$0.a}).isDisjoint(with:Set(c.nozzleMembrane.map{$0.a})) else {throw Failure.topology}
   geometryIdentity=prepared.referenceIdentity;sourceSHA256=prepared.preparationReceipt.resourceSHA256
  }
  func eligible(_ i:Int,_ j:Int,minimumRing:Int) throws -> Bool {
   guard minimumRing>=0 else {throw Failure.invalidRing}
-  guard bodyEdges.contains(i),bodyEdges.contains(j),i != j else {return false}
+  guard physicalEdges.contains(i),physicalEdges.contains(j),i != j else {return false}
   guard i != next[j],next[i] != j,next[i] != next[j] else {return false}
-  if loop[i] != loop[j] {return true}
-  let distance=abs(offset[i]-offset[j]);return min(distance,lengths[loop[i]]-distance)>minimumRing
+  // Ring/nozzle exemptions belong to the ordinary contact approximation.
+  // Selected-hole publication requires every real nonadjacent physical pair.
+  // minimumRing remains serialized for conservative global policy invalidation.
+  return true
  }
  func pairs(minimumRing:Int) throws -> [CoveragePair] {
   var result=[CoveragePair]()
-  for (a,i) in bodyEdgeStarts.enumerated() {for j in bodyEdgeStarts.dropFirst(a+1) {
+  for (a,i) in physicalEdgeStarts.enumerated() {for j in physicalEdgeStarts.dropFirst(a+1) {
    if try eligible(i,j,minimumRing:minimumRing) {result.append(CoveragePair(i,next[i],j,next[j]))}
   }}
   return result.sorted()
@@ -56,8 +65,8 @@ struct SelectedHoleContactDomain {
   guard finitePairEnvelope<=Self.hardPairEnvelope else {throw Failure.topology}
   return SelectedHoleContactCapacity(domain:self,minimumRing:minimumRing,pairs:pairs)
  }
- var policyBinding:String { Self.version+"|"+sourceSHA256+"|"+geometryIdentity+"|\(next)|\(loop)|\(offset)|\(lengths)|\(bodyEdgeStarts)|\(finitePairEnvelope)" }
- var finitePairEnvelope:Int {bodyEdgeStarts.count*(bodyEdgeStarts.count-1)/2}
+ var policyBinding:String { Self.version+"|"+sourceSHA256+"|"+geometryIdentity+"|\(next)|\(loop)|\(offset)|\(lengths)|\(bodyEdgeStarts)|\(physicalEdgeStarts)|\(finitePairEnvelope)" }
+ var finitePairEnvelope:Int {physicalEdgeStarts.count*(physicalEdgeStarts.count-1)/2}
 }
 
 /// Capability created only by authenticated topology derivation. No decoding path.

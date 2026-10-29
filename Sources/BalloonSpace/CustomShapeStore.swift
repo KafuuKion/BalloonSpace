@@ -20,7 +20,7 @@ final class CustomShapeStore {
     @discardableResult
     func save(id: CustomShapeID, expectedRevision: UUID?, displayName: String, originalFilename: String, sourceSVG: Data, options: CustomShapeImportOptions, generatedAsset: Data? = nil, generation: CustomShapeGeneration? = nil, certification: CustomShapeCertification? = nil, now: Date = Date()) throws -> CustomShapeRecord {
         Self.writerLock.lock(); defer { Self.writerLock.unlock() }
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && !BALLOONSPACE_SVG_FUTURE
         guard generatedAsset == nil && generation == nil && certification == nil else {
             throw CustomShapeError.invalidInput("稳定专用存档只接收来源草稿，生成资产需要独立catalog契约")
         }
@@ -72,7 +72,7 @@ final class CustomShapeStore {
     /// Restarts need no in-memory registry. Missing and corrupt entries remain visible.
     /// Directory enumeration errors propagate instead of being presented as an empty library.
     func inspectAll(policy: CustomShapeCertificationPolicy, now: Date = Date()) throws -> [CustomShapeInspection] {
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && !BALLOONSPACE_SVG_FUTURE
         return try inspectDrafts().map { CustomShapeInspection(id: $0.id, record: $0.record,
             issues: [CustomShapeIssue(code: .uncertified, detail: "稳定草稿尚未取得注册资格")]) }
         #else
@@ -85,7 +85,7 @@ final class CustomShapeStore {
     }
 
     func inspect(id: CustomShapeID, policy: CustomShapeCertificationPolicy, now: Date = Date()) -> CustomShapeInspection {
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && !BALLOONSPACE_SVG_FUTURE
         do { let p = try NC7StableCheckpoint.readDraft(id)
             return CustomShapeInspection(id: id, record: p?.record,
                 issues: [CustomShapeIssue(code: .uncertified, detail: "稳定草稿尚未取得注册资格")])
@@ -99,7 +99,7 @@ final class CustomShapeStore {
 
     /// Future catalog callers must obtain verified bytes, not build paths from a display name.
     func loadEligible(id: CustomShapeID, policy: CustomShapeCertificationPolicy, now: Date = Date()) throws -> CustomShapeVerifiedFiles {
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && !BALLOONSPACE_SVG_FUTURE
         throw CustomShapeError.invalidInput("稳定来源草稿不能作为注册资产")
         #else
         Self.writerLock.lock(); defer { Self.writerLock.unlock() }
@@ -116,7 +116,7 @@ final class CustomShapeStore {
     /// Draft inventory deliberately has no certification policy and cannot establish registration eligibility.
     /// Missing roots are an empty library; directory enumeration errors still propagate.
     func inspectDrafts() throws -> [CustomShapeDraftInspection] {
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && !BALLOONSPACE_SVG_FUTURE
         return try NC7StableCheckpoint.inspectDrafts()
         #else
         Self.writerLock.lock(); defer { Self.writerLock.unlock() }
@@ -132,7 +132,7 @@ final class CustomShapeStore {
     /// Load source bytes for editing, independent of certification and generated-asset availability.
     /// The shared lock covers revision selection, all integrity checks and the returned byte snapshot.
     func loadDraft(id: CustomShapeID, expectedRevision: UUID? = nil) throws -> CustomShapeDraftFiles {
-        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && !BALLOONSPACE_SVG_FUTURE
         guard let p = try NC7StableCheckpoint.readDraft(id) else {
             throw CustomShapeError.integrity("稳定草稿不存在")
         }
@@ -154,6 +154,82 @@ final class CustomShapeStore {
         #endif
     }
 
+    /// Future generation reads the actual persisted source under the same lock as save/edit.
+    /// This has no certification or registration meaning. All paths come from typed UUIDs.
+    func loadGenerationDraft(id: CustomShapeID, expectedRevision: UUID? = nil) throws -> CustomShapeDraftFiles {
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && !BALLOONSPACE_SVG_FUTURE
+        throw CustomShapeError.invalidInput("稳定专用存档不支持未来生成；NC7检查点持有草稿所有权")
+        #else
+        Self.writerLock.lock(); defer { Self.writerLock.unlock() }
+        return try generationDraftUnlocked(id: id, expectedRevision: expectedRevision)
+        #endif
+    }
+
+    /// The synchronous body runs while save/edit is excluded, including candidate publication.
+    /// The body must not reenter this source store. It may write to the separate candidate store.
+    func withCurrentGenerationDraft<Result>(id: CustomShapeID, expectedRevision: UUID,
+        expectedSourceSHA256: String, expectedOptions: CustomShapeImportOptions,
+        body: (CustomShapeDraftFiles) throws -> Result) throws -> Result {
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && !BALLOONSPACE_SVG_FUTURE
+        throw CustomShapeError.invalidInput("稳定专用存档不支持未来生成；NC7检查点持有草稿所有权")
+        #else
+        Self.writerLock.lock(); defer { Self.writerLock.unlock() }
+        let draft = try generationDraftUnlocked(id: id, expectedRevision: expectedRevision)
+        guard draft.record.sourceSHA256 == expectedSourceSHA256,
+              draft.record.options == expectedOptions else { throw CustomShapeError.conflict }
+        return try body(draft)
+        #endif
+    }
+
+    private func generationDraftUnlocked(id: CustomShapeID, expectedRevision: UUID?) throws -> CustomShapeDraftFiles {
+        let current = try preflightGenerationDraft(id: id)
+        if let expectedRevision, expectedRevision != current.revision { throw CustomShapeError.conflict }
+        let state = inspectSourceUnlocked(id: id, boundedGenerationRead: true)
+        guard let record = state.record, draftIsReadable(state) else {
+            throw CustomShapeError.unavailable(state.recordIssues + state.generationIssues + state.sourceIssues)
+        }
+        guard record.revision == current.revision, let source = state.sourceSVG, !source.isEmpty,
+              CustomShapeDigest.sha256(source) == record.sourceSHA256 else {
+            throw CustomShapeError.integrity("校验后原SVG来源发生变化，未提供生成草稿")
+        }
+        return CustomShapeDraftFiles(record: record, sourceSVG: source)
+    }
+
+    /// Check every owned path and byte bound before inspectSourceUnlocked reads its snapshot.
+    private func preflightGenerationDraft(id: CustomShapeID) throws -> Current {
+        let revisions = directory(id).appendingPathComponent("revisions", isDirectory: true)
+        for url in [root, directory(id), revisions] { try generationRequire(url, type: .typeDirectory) }
+        let bytes = try generationReadBounded(pointerURL(id), maximum: 4 * 1024)
+        let current = try JSONDecoder().decode(Current.self, from: bytes)
+        let destination = revisionDirectory(id, current.revision)
+        try generationRequire(destination, type: .typeDirectory)
+        try generationRequire(destination.appendingPathComponent("manifest.json"), type: .typeRegular, maximum: 1024 * 1024)
+        try generationRequire(destination.appendingPathComponent("source.svg"), type: .typeRegular, maximum: 100_000)
+        return current
+    }
+
+    private func generationRequire(_ url: URL, type: FileAttributeType, maximum: Int? = nil) throws {
+        let attributes = try files.attributesOfItem(atPath: url.path)
+        guard attributes[.type] as? FileAttributeType == type else {
+            throw CustomShapeError.integrity("生成草稿路径必须是库内真实目录或普通文件，不能是符号链接")
+        }
+        if let maximum {
+            guard let size = attributes[.size] as? NSNumber, size.int64Value >= 0,
+                  size.int64Value <= Int64(maximum) else {
+                throw CustomShapeError.invalidInput("生成草稿文件超出读取限制")
+            }
+        }
+    }
+
+    private func generationReadBounded(_ url: URL, maximum: Int) throws -> Data {
+        try generationRequire(url, type: .typeRegular, maximum: maximum)
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        let bytes = try handle.read(upToCount: maximum + 1) ?? Data()
+        guard bytes.count <= maximum else { throw CustomShapeError.invalidInput("生成草稿文件超出读取限制") }
+        return bytes
+    }
+
     private struct SourceState {
         let record: CustomShapeRecord?
         let revisionDirectory: URL?
@@ -165,7 +241,7 @@ final class CustomShapeStore {
 
     /// Shared source-of-truth checks used by both policy-gated inspection and draft reading.
     /// Asset and certification problems are intentionally kept outside draft readability.
-    private func inspectSourceUnlocked(id: CustomShapeID) -> SourceState {
+    private func inspectSourceUnlocked(id: CustomShapeID, boundedGenerationRead: Bool = false) -> SourceState {
         func issue(_ code: CustomShapeIssueCode, _ detail: String) -> CustomShapeIssue {
             CustomShapeIssue(code: code, detail: detail)
         }
@@ -179,9 +255,12 @@ final class CustomShapeStore {
         let record: CustomShapeRecord
         let destination: URL
         do {
-            current = try JSONDecoder().decode(Current.self, from: Data(contentsOf: pointer))
+            let pointerBytes = try boundedGenerationRead ? generationReadBounded(pointer, maximum: 4 * 1024) : Data(contentsOf: pointer)
+            current = try JSONDecoder().decode(Current.self, from: pointerBytes)
             destination = revisionDirectory(id, current.revision)
-            let manifest = try Data(contentsOf: destination.appendingPathComponent("manifest.json"))
+            if boundedGenerationRead { try generationRequire(destination, type: .typeDirectory) }
+            let manifestURL = destination.appendingPathComponent("manifest.json")
+            let manifest = try boundedGenerationRead ? generationReadBounded(manifestURL, maximum: 1024 * 1024) : Data(contentsOf: manifestURL)
             guard CustomShapeDigest.sha256(manifest) == current.manifestSHA256 else {
                 throw CustomShapeError.integrity("资料SHA-256不匹配")
             }
@@ -218,7 +297,7 @@ final class CustomShapeStore {
         var sourceSVG: Data?
         var sourceIssues: [CustomShapeIssue] = []
         do {
-            let bytes = try Data(contentsOf: sourceURL)
+            let bytes = try boundedGenerationRead ? generationReadBounded(sourceURL, maximum: 100_000) : Data(contentsOf: sourceURL)
             sourceSVG = bytes
             if bytes.isEmpty || CustomShapeDigest.sha256(bytes) != record.sourceSHA256 {
                 sourceIssues.append(issue(.changedSource, "原SVG内容已改变或损坏"))

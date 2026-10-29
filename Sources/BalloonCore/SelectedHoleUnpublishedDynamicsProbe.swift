@@ -266,7 +266,13 @@ final class SelectedHoleUnpublishedDynamicsProbe {
    if requireComplete {
     guard let snapshot=try body.holeV3CompleteSnapshot() else {throw Failure.geometry}
     lastCompleteSnapshot=snapshot;valid=true
-   } else {valid = try body.holeV3Geometry() != nil} // Explicit geometry-only birth, no cache invention.
+   } else {
+    #if BALLOON_SELECTED_HOLE_CHART_DIAGNOSTIC_CPU_V2
+    valid = try body.holeV3HasAuthorizedGeometry()
+    #else
+    valid = try body.holeV3Geometry() != nil
+    #endif
+   } // Explicit geometry-only birth; same current-root validation, no cache invention.
   } else if case .geometry = packet.geometry.validateFinalBoundary(body.positions) {valid=true}
 #else
   if case .geometry = packet.geometry.validateFinalBoundary(body.positions) {valid=true}

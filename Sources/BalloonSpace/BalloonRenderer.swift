@@ -11,6 +11,17 @@ import BalloonCore
 /// 逐顶点透明度由拉伸比给出（球皮厚度t = t0/λ²，越薄越透），边缘再压暗一档做出体积感；
 /// 轮廓的Catmull-Rom细分在`BalloonRenderMesh`里完成（决策65、72）。光照留到P7。
 final class BalloonRenderer {
+    // Inactive visual subfunction only; UI depth remains disabled until complete
+    // gesture/volume/silhouette integration. Updated only by renderer's owner.
+    var pressureVisualHeightRequests: [BalloonID: PressureVisualHeightRequest] = [:]
+    // Same accepted tick as the snapshots, not a fresh geometry guess.
+    var sharedWetSealVertexIndices: [BalloonID: [Int]] = [:]
+    // Shared wet slots label one accepted world plane, not legacy asset chambers.
+    var sharedWetPlaneEnabled = true
+    #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+    var r141OwnedGeometry: [BalloonID: R141OwnedRenderGeometry] = [:]
+    private var r141ReferenceContourIndices: [BalloonID: (buffer: MTLBuffer, count: Int)] = [:]
+    #endif
     /// 与着色器里的`Uniforms`逐字节对应。
     private struct Uniforms {
         var originAndScale: SIMD4<Float>  // xy：该表面左下角的世界坐标（米）；zw：米到NDC的比例
@@ -63,6 +74,10 @@ final class BalloonRenderer {
         var liquidOrigins: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>)
         /// IF-10液面：xy为法向，z为波长，w为充填比例。
         var liquidNormals: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>)
+        var liquidSeal: SIMD4<Float> = .zero
+        var opticalGrid: SIMD4<Float> = .zero
+        var opticalFrame: SIMD4<Float> = .zero
+        var pressureVisualHeight: SIMD4<Float> = .zero
 
         /// 非气球路径（描边、外发光、连接线、窗口辉光）用：把材质与花纹一并归中性。
         /// **必须归零花纹与掺白**，否则最后一只气球的玛瑙纹与哑光的掺白会印到描边与连接线上——
@@ -79,12 +94,14 @@ final class BalloonRenderer {
             // 图案也必须归零（决策162 已经在这一处栽过一次：漏掉花纹与掺白，
             // 最后一只气球的玛瑙纹印到了描边上）。`uniforms`是逐draw覆盖的，漏一项就串。
             overlayInfo = .zero
+            opticalGrid = .zero; opticalFrame = .zero; pressureVisualHeight = .zero
             overlayPlacement = (.zero, .zero, .zero, .zero)
             overlayShape = (.zero, .zero, .zero, .zero)
             overlayTint = (.zero, .zero, .zero, .zero)
             tint0 = .zero; tint1 = .zero; tint2 = .zero
             liquidOrigins = (.zero, .zero, .zero, .zero, .zero, .zero)
             liquidNormals = (.zero, .zero, .zero, .zero, .zero, .zero)
+            liquidSeal = .zero
         }
     }
 
@@ -140,6 +157,9 @@ final class BalloonRenderer {
     /// 建`CAMetalLayer`的表面要用同一个设备（不设`device`时`nextDrawable()`直接返回nil，一帧都画不出来）。
     let device: MTLDevice
     private let queue: MTLCommandQueue
+    private var r141OpticalPipeline: MTLComputePipelineState?
+    private var r141OpticalNormalizePipeline: MTLComputePipelineState?
+    private var r141OpticalFallback: MTLTexture?
     /// 两条管线只有颜色附件的像素格式不同（其余描述符逐字段相同）。
     /// **像素格式的唯一事实来源是渲染目标本身**：`draw(texture:...)`按`texture.pixelFormat`
     /// 二选一，不读任何独立存的「EDR开关」——`LayerManager`的`CAMetalLayer.pixelFormat`
@@ -353,13 +373,16 @@ final class BalloonRenderer {
     private var bufferIndex = 0
     /// 上一帧的GPU耗时（秒），供性能记录用。
     private(set) var lastGPUSeconds: Double = 0
+    private let pipelineObservationEnabled = ProcessInfo.processInfo.environment["BALLOON_R141_PIPELINE_OBSERVATION"] == "1"
+    private(set) var pipelineOffscreenCompletion: (hostTime: Double, success: Bool)?
+
     /// 细分级别（决策65：一到两级）。
     var subdivisionLevel = 2
     /// 轮廓预平滑的遍数与权重（决策72：去掉颈根带末端的折角；插值样条本身穿过折角点，去不掉）。
     var smoothingPasses = 2
     var smoothingWeight: Float = 0.35
 
-    static let shaderSource = """
+    static let shaderSource = R141ContinuousOptics.shader + "\n" + """
     #include <metal_stdlib>
     using namespace metal;
 
@@ -386,6 +409,10 @@ final class BalloonRenderer {
         float4 lightColors[8];
         float4 liquidOrigins[6]; // xy液面参考点 z驻波振幅 w有效标记
         float4 liquidNormals[6]; // xy液面法向 z波长 w充填比例
+        float4 liquidSeal; // xy inward knot-seal normal, z offset, w nozzle slot+1
+        float4 opticalGrid;
+        float4 opticalFrame;
+        float4 pressureVisualHeight; // xy centre, z support radius, w signed depth (metres)
     };
 
     struct VertexIn {
@@ -555,7 +582,11 @@ final class BalloonRenderer {
         // 面内分量留到片元里按boundaryDistance的梯度求（决策136）：
         // 这里原来用「相对质心的外向」，孔洞内圈的外向恰好相反（指向质心），
         // 于是donut内圈的明暗整个翻过来，看着像气球内陷（需求方2026-09-16截图）。
-        out.normal = float3(v.inPlaneNormal * sqrt(max(1.0 - nz * nz, 0.0)), nz);
+        // Owned current-contour fields are interpolated before their radial
+        // nonlinear response; z=-1 tags this draw without changing the ABI.
+        // Ordinary/reference geometry retains its existing vertex response.
+        out.normal = u.extra.w >= 2.0 ? float3(v.inPlaneNormal, -1.0)
+            : float3(v.inPlaneNormal * sqrt(max(1.0 - nz * nz, 0.0)), nz);
         out.boundary = cn;
         // 向光方向取**固定的世界方向**（由全局光源给出，存在extra.yz）。
         // 原来取lightPositions[0]，而那个列表是按距离排序的**邻近气球**：最近的邻居一换，
@@ -577,15 +608,39 @@ final class BalloonRenderer {
     constexpr sampler inkSampler(filter::linear, address::clamp_to_zero);
     constexpr sampler liquidRegionSampler(coord::normalized, filter::nearest, address::clamp_to_edge);
 
+    // Only the finite nozzle-owned arc removed by Core is outside the water
+    // domain. The retained concave body may cross the infinite seal line.
+    bool sharedWetOutletContains(float2 point, device const float2 *outlet) {
+        uint count=uint(outlet[0].x);
+        bool inside=false;
+        if (count<3) return false;
+        for (uint i=0,j=count-1;i<count;j=i++) {
+            float2 a=outlet[i+1],b=outlet[j+1];
+            if ((a.y>point.y)!=(b.y>point.y) &&
+                point.x<(b.x-a.x)*(point.y-a.y)/(b.y-a.y)+a.x) inside=!inside;
+        }
+        return inside;
+    }
+
     fragment float4 balloonFragment(VertexOut in [[stage_in]],
                                     constant Uniforms &u [[buffer(1)]],
+                                    device const float2 *wetOutlet [[buffer(2)]],
                                     texture2d_array<float> inkTextures [[texture(0)]],
-                                    texture2d<float> liquidRegions [[texture(1)]]) {
+                                    texture2d<float> liquidRegions [[texture(1)]],
+                                    texture2d<float, access::read> opticalField [[texture(3)]]) {
         // 面内法向由顶点属性插值而来（决策136）：它是 -∇boundaryDistance，
         // 外圈朝外、孔洞内圈朝内都对；片元里用dfdx现算会逐三角形常量化，表面出现三角面片感。
         // 花纹（决策162）：在**材料坐标系**里把体色换掉。`uv`是资产参考三角化的包围盒归一化坐标、
         // 逐顶点固定不变，所以纹路是「画在橡胶上」的，随形变被动拉伸，不需要任何额外状态。
         float3 base = in.tintRGB;
+        bool continuousOptics = u.opticalFrame.z > 0.0;
+        R141OpticalSample optical;
+        optical.normal=float3(0,0,1); optical.cn=clamp(in.boundary,0.0,1.0);
+        optical.lambda=max(in.lambdaForInk,1.0);
+        if(continuousOptics) optical=r141SampleOpticalField(opticalField,in.worldPosition,u.opticalGrid,u.opticalFrame);
+        float opticalStretch=smoothstep(1.35,3.0,optical.lambda);
+        float opticalCenterness=pow(optical.cn,0.45);
+        float patFade=continuousOptics ? clamp(1.0-0.35*(optical.lambda-1.0)/4.0,0.45,1.0) : in.patFade;
         // **弧面映射**（决策167，需求方2026-09-17「花纹仅仅是平面平铺，与真实世界中看到的弧面不一致」）。
         // `uv`是材料坐标系里的**平摊**坐标，直接拿它采样等于把花纹印在一张平纸上再剪成气球的形状；
         // 真实气球是鼓起来的曲面，正交投影下画在曲面上的花纹**在轮廓附近会被压缩**。
@@ -597,7 +652,7 @@ final class BalloonRenderer {
         //
         // **花纹与图案共用这一份**（决策178）：需求方明确要求图案也走同一套弧面映射，
         // 而两者都在材料坐标系里定义，算一次就够。
-        float cnShared = clamp(in.boundary, 0.0, 1.0);
+        float cnShared = optical.cn;
         float nzShared = smoothstep(0.0, 1.0, sqrt(clamp(pow(cnShared, 0.45), 0.0, 1.0)));
         float sinShared = sqrt(max(1.0 - nzShared * nzShared, 0.0));
         // θ/sin(θ)在θ→0时的极限是1，但直接算是0/0，要显式挡住
@@ -620,11 +675,29 @@ final class BalloonRenderer {
             // 实物照片里两者的纹路几何一样（同一道浸胶工艺），差别只在用了几种颜色的乳胶。
             float3 lo = mix(u.tint0.rgb, u.tint1.rgb, smoothstep(0.0, 0.58, m));
             float3 veined = mix(lo, u.tint2.rgb, smoothstep(0.42, 1.0, m));
-            base = mix(base, veined, in.patFade);
+            base = mix(base, veined, patFade);
         }
         // 掺白（决策162）：哑光与珠光的粉体与云母有遮盖力，把纯色抬亮抬灰。
         // 不做这一步，哑光出来像「暗的塑料」而不是「哑光乳胶」。
-        base = min(mix(base, float3(1.0), clamp(u.surfaceB.z, 0.0, 1.0)) + in.lightAdd, float3(1.0));
+        float3 lightAdd=in.lightAdd;
+        if(continuousOptics) {
+            lightAdd=float3(0.0);
+            int lightCount=int(u.centerAndLights.z); float lightGain=u.centerAndLights.w;
+            if(lightCount>0 && lightGain>0.0) {
+                float2 outward=in.worldPosition-u.centerAndLights.xy;
+                outward/=max(length(outward),1e-5);
+                for(int i=0;i<lightCount && i<8;++i) {
+                    float4 light=u.lightPositions[i];
+                    float2 toLight=light.xy-in.worldPosition;
+                    float distance=max(length(toLight),1e-5),radius=max(light.z,1e-4);
+                    float falloff=1.0/(1.0+(distance/radius)*(distance/radius));
+                    float facing=max(dot(outward,toLight/distance),0.0);
+                    float rim=mix(1.0,0.35,opticalCenterness);
+                    lightAdd+=u.lightColors[i].rgb*(falloff*facing*rim*light.w*lightGain);
+                }
+            }
+        }
+        base = min(mix(base, float3(1.0), clamp(u.surfaceB.z, 0.0, 1.0)) + lightAdd, float3(1.0));
 
         // **图案墨层**（需求1下半，决策178）。合成顺序按**工艺顺序**：
         // 体色 → 花纹换体色 → 掺白 → 邻球散射光 → **图案** → 镜面高光与轮廓光。
@@ -639,7 +712,7 @@ final class BalloonRenderer {
         float inkCoverage = u.overlayInfo.y;
         float bboxAspect = u.overlayInfo.z > 1e-6 ? u.overlayInfo.z : 1.0;
         // 墨随拉伸淡出，与花纹同口径（需求方对Q50的定案）
-        float inkFade = clamp(1.0 - u.overlayInfo.w * (max(in.lambdaForInk, 1.0) - 1.0) / 4.0, 0.3, 1.0);
+        float inkFade = clamp(1.0 - u.overlayInfo.w * (optical.lambda - 1.0) / 4.0, 0.3, 1.0);
         for (int L = 0; L < 4; ++L) {
             if (L >= overlayCount) break;
             float4 place = u.overlayPlacement[L];
@@ -674,7 +747,17 @@ final class BalloonRenderer {
         // 不把整数region作为顶点varying插值。这样donut跨腔三角与bunny喉道不会误取邻腔液面。
         // alpha提前取出来：水下那一段要用它（水比空气挡光），高光那边原样接着用。
         float a = in.color.a;
-        int liquidRegion = int(round(liquidRegions.sample(liquidRegionSampler, in.uvPattern).r * 255.0)) - 1;
+        if(continuousOptics) {
+            float thickness=1.0/(optical.lambda*optical.lambda);
+            float4 tint=mix(u.color,u.colorB,clamp(in.uvPattern.x,0.0,1.0));
+            float baseAlpha=clamp(0.18+11.0*thickness,0.20,1.00)*tint.a*u.material.x;
+            float centerOpacity=u.material.z+max(u.material.y-u.material.z,0.0)*(1.0-opticalStretch);
+            a=baseAlpha*mix(u.material.y,centerOpacity,opticalCenterness);
+            a*=mix(1.0,u.material.w,opticalCenterness);
+            a=clamp(a,0.0,1.0);
+        }
+        bool sharedWetPlane = u.liquidOrigins[0].w > 1.5;
+        int liquidRegion = sharedWetPlane ? 0 : int(round(liquidRegions.sample(liquidRegionSampler, in.uvPattern).r * 255.0)) - 1;
         if (liquidRegion >= 0 && liquidRegion < 6) {
             float4 liquid = u.liquidOrigins[liquidRegion];
             if (liquid.w > 0.5) {
@@ -699,6 +782,13 @@ final class BalloonRenderer {
                 // 它与闪烁无关：旋转探针在0.2 mm到4 mm之间量到的水线净增翻新像素都是0，
                 // 本轮修掉的闪烁来自驻波陡度，不是来自这个过渡带的宽度。
                 float submerged = 1.0 - smoothstep(-0.002, 0.002, d);
+                // Do not tint the exit lip outside the same physical knot seal.
+                // A UV mask cannot express this sub-texel cut reliably.
+                if (sharedWetPlane) {
+                    if (sharedWetOutletContains(in.worldPosition,wetOutlet)) submerged=0.0;
+                } else if (u.liquidSeal.w > 0.0 && liquidRegion == int(round(u.liquidSeal.w))-1) {
+                    submerged *= step(0.0, dot(in.worldPosition,u.liquidSeal.xy)+u.liquidSeal.z);
+                }
                 // **水下不换球皮的颜色，明暗跟着球自己的厚度走**
                 // （1.2.1现场问题1，与需求方2026-09-19补充的观感指引；
                 //  参考图读数见`data/investigations/liquid-surface-render-fix/user-input/`）。
@@ -726,8 +816,28 @@ final class BalloonRenderer {
             }
         }
 
-        float3 n = normalize(float3(in.normal.xy, max(in.normal.z, 1e-3)));
+        float3 radialNormal = in.normal;
+        if (in.normal.z < 0.0) {
+            float centerness = pow(clamp(in.boundary, 0.0, 1.0), 0.45);
+            float nz = smoothstep(0.0, 1.0, sqrt(clamp(centerness, 0.0, 1.0)));
+            radialNormal = float3(in.normal.xy * sqrt(max(1.0 - nz * nz, 0.0)), nz);
+        }
+        float3 n = normalize(float3(radialNormal.xy, max(radialNormal.z, 1e-3)));
+        if (u.opticalFrame.z > 0.0) {
+            n = optical.normal;
+        }
+        float3 unpressedNormal = n;
+        n = r141PressureVisualNormal(n, in.worldPosition, u.pressureVisualHeight);
         float3 l = normalize(in.lightDir);
+        // Relative illumination of the SAME displaced height-field normal.
+        // Existing base tint has no directional diffuse response; relying only
+        // on narrow specular lobes makes genuine relief invisible away from them.
+        // Preserve OFF/outside-support exactly, without a radial dark decal.
+        if (any(n != unpressedNormal)) {
+            float beforeDiffuse = 0.45 + 0.55 * max(dot(unpressedNormal, l), 0.0);
+            float afterDiffuse = 0.45 + 0.55 * max(dot(n, l), 0.0);
+            base *= afterDiffuse / beforeDiffuse;
+        }
         float3 viewDir = float3(0.0, 0.0, 1.0);
         float3 h = normalize(l + viewDir);
         // 双瓣高光，指数与增益都逐材质给（决策162）。
@@ -739,7 +849,7 @@ final class BalloonRenderer {
         // 哑光也保留它——Fresnel在掠射角升高是所有电介质共有的，粗糙只是把它摊平，不是把它删掉。
         float rim = pow(1.0 - clamp(n.z, 0.0, 1.0), max(in.rimPow, 1.0)) * in.rimGain
                   * max(dot(n, l) * 0.5 + 0.5, 0.0);
-        float gain = (spec + rim) * in.specular;
+        float gain = (spec + rim) * (continuousOptics ? u.extra.x*opticalStretch : in.specular);
         // 色偏（决策162）：珠光是云母片的薄膜干涉，只在掠射处显现且必须很弱——
         // 乳胶球做强彩虹会立刻不像乳胶（那是铝箔球的观感）。用Fresnel当遮罩。
         float3 gainRGB = float3(gain);
@@ -798,6 +908,21 @@ final class BalloonRenderer {
         self.queue = queue
         do {
             let library = try device.makeLibrary(source: BalloonRenderer.shaderSource, options: nil)
+            if R141ContinuousOptics.enabled {
+                guard let function = library.makeFunction(name: "r141PrepareOpticalField") else { return nil }
+                r141OpticalPipeline = try device.makeComputePipelineState(function: function)
+                guard let normalize = library.makeFunction(name: "r141NormalizeOpticalField") else { return nil }
+                r141OpticalNormalizePipeline = try device.makeComputePipelineState(function: normalize)
+            }
+            let fieldPlaceholder = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r32Float,
+                width: 1, height: 1, mipmapped: false)
+            fieldPlaceholder.usage = .shaderRead
+            fieldPlaceholder.storageMode = .shared
+            guard let fallback = device.makeTexture(descriptor: fieldPlaceholder) else { return nil }
+            var zero: Float = 0
+            fallback.replace(region: MTLRegionMake2D(0,0,1,1), mipmapLevel: 0,
+                withBytes: &zero, bytesPerRow: MemoryLayout<Float>.stride)
+            r141OpticalFallback = fallback
             // 两条管线共用同一份描述符，只在建管线状态前把颜色附件的像素格式换一下（决策184EDR渲染侧待办）。
             // `sampleCount`同理再展开一份4×MSAA变体（1.1.0反馈第9条，见类型顶注）。
             func makePipeline(pixelFormat: MTLPixelFormat, sampleCount: Int) throws -> MTLRenderPipelineState {
@@ -873,8 +998,12 @@ final class BalloonRenderer {
         descriptor.usage = .shaderRead
         descriptor.storageMode = .shared
         guard let texture = device.makeTexture(descriptor: descriptor) else { return nil }
-        let polygons: [[Vector2]] = asset.chambers.prefix(6).map { chamber in
-            chamber.vertexIDs.compactMap { index in
+        // Match MeshInstantiation.makeRegions: chambers, then all throats,
+        // including the nozzle. Omitting throats leaves valid published slots
+        // unreachable in the texture and makes a water-filled neck look dry.
+        let materialRegions = asset.chambers.map(\.vertexIDs) + asset.throats.map(\.vertexIDs)
+        let polygons: [[Vector2]] = materialRegions.prefix(6).map { vertexIDs in
+            vertexIDs.compactMap { index in
                 guard index < asset.interior.uv.count else { return nil }
                 return asset.interior.uv[index]
             }
@@ -936,6 +1065,20 @@ final class BalloonRenderer {
     }
 
     var registeredShapes: Set<String> { Set(assets.keys) }
+    private func r141OwnedIndexBuffer(_ id: BalloonID) -> MTLBuffer? {
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        return r141OwnedGeometry[id]?.indexBuffer ?? r141ReferenceContourIndices[id]?.buffer
+        #else
+        return nil
+        #endif
+    }
+    private func r141OwnedIndexCount(_ id: BalloonID) -> Int? {
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        return r141OwnedGeometry[id]?.indexCount ?? r141ReferenceContourIndices[id]?.count
+        #else
+        return nil
+        #endif
+    }
 
     /// 节能模式「降低速率」附带降级之一：轮廓细分级别由2降到1（`docs/power-saving-design.md`§5，
     /// 决策定案默认关，用户手动开启）。**重建全部已注册资产的网格**——细分是"建一次"的产物
@@ -956,14 +1099,80 @@ final class BalloonRenderer {
         var physicalBoundary: [SIMD2<Float>]
         var outlineVertices: [SIMD2<Float>]
         var outlineLoopSizes: [Int]
+        var renderFailure: String? = nil
     }
 
     /// 单只气球从快照到生产渲染顶点的固定路径。A7回归直接调用这里，确保红绿使用同一个产品接口。
     func prepareGeometry(snapshot: BalloonSnapshot, asset: BalloonMeshAsset,
                          mesh: BalloonRenderMesh, windows: [WindowObstacle]) -> PreparedGeometry {
-        var vertices = BalloonMeshBuffers.build(snapshot: snapshot, asset: asset, windows: windows, indices: []).vertices
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        r141ReferenceContourIndices.removeValue(forKey: snapshot.id)
+        if let owned = r141OwnedGeometry[snapshot.id] { return owned.geometry }
+        #endif
+        var appearanceSnapshot = snapshot
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        // Candidate surface opacity uses Core's smooth optical membrane field.
+        // Keep mechanical lambda and the physical boundary untouched.
+        if (asset.shape == "donut" || asset.usesNC7OrdinaryExactBoundary),
+           snapshot.opticalMembraneStretchPolicyIdentity == OpticalMembraneStretchPolicy.identity,
+           let optical = snapshot.opticalMembraneStretchPerVertex,
+           optical.count == snapshot.lambdaPerVertex.count,
+           optical.allSatisfy({ $0.isFinite && $0 > 0 }) {
+            appearanceSnapshot.lambdaPerVertex = optical
+        }
+        #endif
+        var vertices = BalloonMeshBuffers.build(snapshot: appearanceSnapshot, asset: asset, windows: windows, indices: []).vertices
         let physicalBoundary = Array(vertices.prefix(mesh.boundaryCount).map(\.position))
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        // Apply mouth alignment to a render-only position copy. The World
+        // snapshot and physicalBoundary remain the exact accepted geometry.
+        if asset.shape == "donut", snapshot.loopSizes == [195, 48], vertices.count == 1418 {
+            let raw = vertices.map { Vector2(x: Double($0.position.x), y: Double($0.position.y)) }
+            let adjusted = R140MouthEdgeRendererAdjustment.positions(shapeName: asset.shape,
+                loopSizes: snapshot.loopSizes, drawToLogical: Array(vertices.indices),
+                localVertices: vertices.map(\.position), triangles: asset.interior.triangles,
+                source: raw)
+            for index in vertices.indices {
+                vertices[index].position = SIMD2(Float(adjusted[index].x), Float(adjusted[index].y))
+            }
+        }
+        #endif
         if asset.usesNC7OrdinaryExactBoundary {
+            #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+            var currentTriangles = asset.interior.triangles
+            let addedInteriorSamples = snapshot.liquidSurfaces?.isEmpty == false &&
+                ReferenceInteriorSampling.refine(vertices: &vertices, triangles: &currentTriangles, asset: asset)
+            let currentAtlasUV = asset.interior.uv + vertices.dropFirst(asset.interior.uv.count).map {
+                Vector2(x:Double($0.uv.x),y:Double($0.uv.y))
+            }
+            // Compute once on the original optical sampling atlas, then carry
+            // this field through the existing material sampler to any new mesh.
+            r141ApplyCoherentReferenceNormals(to: &vertices, triangles: currentTriangles,
+                                               boundary: physicalBoundary, loopSizes: snapshot.loopSizes)
+            do {
+                if let current = try CurrentContourRenderData.rebuildingIfNeeded(boundary: physicalBoundary,
+                    loopSizes: snapshot.loopSizes, atlasVertices: vertices, atlasTriangles: currentTriangles,
+                    atlasUV: currentAtlasUV) {
+                    vertices = current.renderVertices
+                    currentTriangles = current.triangles
+                }
+                if addedInteriorSamples || currentTriangles != asset.interior.triangles {
+                    let indices = currentTriangles.flatMap { $0.map(UInt32.init) }
+                    let storage = indices.isEmpty ? [UInt32(0)] : indices
+                    guard let buffer = device.makeBuffer(bytes: storage,
+                        length: storage.count * MemoryLayout<UInt32>.stride, options: .storageModeShared) else {
+                        throw NSError(domain: "R141ReferenceContour", code: 1,
+                            userInfo: [NSLocalizedDescriptionKey: "Current reference contour index allocation failed"])
+                    }
+                    r141ReferenceContourIndices[snapshot.id] = (buffer, indices.count)
+                }
+            } catch {
+                NSLog("R141 current reference contour render failed for %@: %@", String(snapshot.id), String(describing: error))
+                return PreparedGeometry(vertices: [], physicalBoundary: physicalBoundary,
+                    outlineVertices: physicalBoundary, outlineLoopSizes: snapshot.loopSizes,
+                    renderFailure: String(describing: error))
+            }
+            #endif
             precondition(mesh.level == 0 && mesh.inserted.isEmpty,
                          "NC7 ordinary candidate requires an unsubdivided mesh")
             // Same Float boundary as the physical snapshot and BalloonHitTest.
@@ -1643,12 +1852,17 @@ final class BalloonRenderer {
         }
         pass.colorAttachments[0].loadAction = .clear
         pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
-        guard let commands = queue.makeCommandBuffer(), let initialEncoder = commands.makeRenderCommandEncoder(descriptor: pass) else { return false }
+        guard let commands = queue.makeCommandBuffer(),
+              let opticalFields = prepareR141OpticalFields(balloons: balloons, commands: commands),
+              let initialEncoder = commands.makeRenderCommandEncoder(descriptor: pass) else { return false }
+        var emptyWetOutlet=SIMD2<Float>.zero
+        initialEncoder.setFragmentBytes(&emptyWetOutlet,length:MemoryLayout<SIMD2<Float>>.stride,index:2)
         // 像素格式唯一事实来源就是这张`texture`本身：CAMetalLayer的drawable纹理格式由
         // `LayerManager.makeMetalLayer`按EDR开关定，离屏预览/测试的纹理格式由调用方的
         // `MTLTextureDescriptor`定，这里只是照实读，不会有第二份「EDR开没开」的独立状态。
         let edrTarget = texture.pixelFormat == .rgba16Float
         var encoder = initialEncoder
+        encoder.setFragmentTexture(r141OpticalFallback, index: 3)
         encoder.setRenderPipelineState(edrTarget ? (useMS ? pipelineEDR4x : pipelineEDR)
                                                   : (useMS ? pipelineSDR4x : pipelineSDR))
 
@@ -1675,12 +1889,15 @@ final class BalloonRenderer {
         // 一帧一个顶点缓冲：所有气球的顶点先拼进暂存数组再一次上传，按偏移分别绘制。
         // 早先按气球轮转三个缓冲，一帧超过三只时后面的会覆盖前面还没被GPU读走的数据（既是竞态也白白上传）。
         scratch.removeAll(keepingCapacity: true)
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        r141ReferenceContourIndices.removeAll(keepingCapacity: true)
+        #endif
         var draws: [(offset: Int, shape: String, selected: Bool, color: SIMD4<Float>,
                      balloonID: BalloonID, vertexCount: Int, indexBuffer: MTLBuffer, indexCount: Int,
                      surface: MaterialSurface, pattern: PatternSurface,
                      center: SIMD2<Float>, decor: BalloonDecor,
                      lights: [(position: SIMD2<Float>, radius: Float, intensity: Float, color: SIMD3<Float>)],
-                     liquidSurfaces: [LiquidSurfaceSnapshot]?)] = []
+                     liquidSurfaces: [LiquidSurfaceSnapshot]?, liquidSeal: SIMD4<Float>, wetOutlet: MTLBuffer?)] = []
         var outlineBalloons: [(outline: BalloonSnapshot, widthSource: BalloonSnapshot)] = []
         for b in balloons {
             guard let resources = shapes[b.shape.rawValue], let asset = assets[b.shape.rawValue] else { continue }
@@ -1693,6 +1910,7 @@ final class BalloonRenderer {
                     outlineVertices: final.outlineVertices, outlineLoopSizes: final.outlineLoopSizes)
             } else {
                 geometry = prepareGeometry(snapshot: b, asset: asset, mesh: resources.mesh, windows: windows)
+                guard geometry.renderFailure == nil else { return false }
             }
             scratch.append(contentsOf: geometry.vertices)
             if b.isSelected {
@@ -1716,11 +1934,23 @@ final class BalloonRenderer {
                 // 否则纹路会被后面的桌面透上来的光冲淡。只动中心那一档，轮廓不动。
                 surface.opacity.z = Swift.min(surface.opacity.z * 1.25, surface.opacity.y)
             }
+            var wetOutlet: MTLBuffer?
+            if b.liquidSurfaces?.isEmpty == false, let seal=sharedWetSealVertexIndices[b.id] {
+                guard let polygon=ReferenceInteriorSampling.sharedWetOutlet(vertices:b.vertices,asset:asset,seal:seal) else {
+                    encoder.endEncoding(); return false
+                }
+                let points=[SIMD2<Float>(Float(polygon.count),0)]+polygon
+                wetOutlet=points.withUnsafeBytes { raw in
+                    device.makeBuffer(bytes:raw.baseAddress!,length:raw.count,options:.storageModeShared)
+                }
+                guard wetOutlet != nil else { encoder.endEncoding(); return false }
+            }
             draws.append((offset, b.shape.rawValue, b.isSelected, rgba,
-                          b.id, geometry.vertices.count, final?.indexBuffer ?? resources.indexBuffer,
-                          final?.indices.count ?? resources.indexCount, surface, pattern,
+                          b.id, geometry.vertices.count, r141OwnedIndexBuffer(b.id) ?? final?.indexBuffer ?? resources.indexBuffer,
+                          r141OwnedIndexCount(b.id) ?? final?.indices.count ?? resources.indexCount, surface, pattern,
                           b.centroid, b.decor,
-                          lights(for: b, among: balloons), b.liquidSurfaces))
+                          lights(for: b, among: balloons), b.liquidSurfaces,
+                          b.liquidSurfaces?.isEmpty == false ? ReferenceInteriorSampling.liquidSeal(vertices:b.vertices,asset:asset,effectiveIndices:sharedWetSealVertexIndices[b.id]) : .zero, wetOutlet))
         }
         if !draws.isEmpty {
             let stride = MemoryLayout<BalloonMeshBuffers.Vertex>.stride
@@ -1776,8 +2006,24 @@ final class BalloonRenderer {
                             }
                         }
                     }
+                    // The accepted shared cavity has ONE absolute world plane. Its
+                    // Core material slots need not match an old asset's UV sectors.
+                    // Current draw triangles retain holes; the accepted seal excludes
+                    // the exterior lip. Legacy regional liquids keep their old path.
+                    if liquidSurfaceVisible, sharedWetPlaneEnabled, sharedWetSealVertexIndices[d.balloonID] != nil,
+                       let first = d.liquidSurfaces?.first,
+                       d.liquidSurfaces?.allSatisfy({ $0.origin == first.origin && $0.normal == first.normal &&
+                           $0.waveAmplitude == first.waveAmplitude && $0.waveLength == first.waveLength &&
+                           $0.fillFraction == first.fillFraction }) == true {
+                        liquidOrigins.0 = SIMD4(first.origin.x, first.origin.y, first.waveAmplitude, 2)
+                        liquidNormals.0 = SIMD4(first.normal.x, first.normal.y, first.waveLength, first.fillFraction)
+                    }
                     uniforms.liquidOrigins = liquidOrigins
                     uniforms.liquidNormals = liquidNormals
+                    uniforms.liquidSeal = d.liquidSeal
+                    var noOutlet=SIMD2<Float>.zero
+                    encoder.setFragmentBytes(&noOutlet,length:MemoryLayout<SIMD2<Float>>.stride,index:2)
+                    if let outlet=d.wetOutlet { encoder.setFragmentBuffer(outlet,offset:0,index:2) }
                     // 图案（批次4：数据来源换成每只球的`decor`+图像库片映射；`decor == .none`时
                     // 退回`overlayForTesting`那个测试注入口，批次2/3的既有行为逐位不变）
                     let overlays = resolvedOverlays(shape: d.shape, decor: d.decor, balloonColor: d.color)
@@ -1834,6 +2080,17 @@ final class BalloonRenderer {
                     uniforms.extra = SIMD4(d.surface.opacity.x * specularGain * d.surface.specularScale,
                                            BalloonRenderer.keyLightDirection.x,
                                            BalloonRenderer.keyLightDirection.y, d.selected ? 1 : 0)
+                    #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+                    // w bit0 keeps selection; bit1 selects owned field response.
+                    if r141OwnedGeometry[d.balloonID] != nil { uniforms.extra.w += 2 }
+                    #endif
+                    uniforms.opticalGrid = .zero; uniforms.opticalFrame = .zero
+                    uniforms.pressureVisualHeight = pressureVisualHeightRequests[d.balloonID]?.uniform(now: ProcessInfo.processInfo.systemUptime) ?? .zero
+                    if let optical = opticalFields[d.balloonID] {
+                        uniforms.opticalGrid = optical.parameters.grid
+                        uniforms.opticalFrame = optical.parameters.frame
+                        encoder.setFragmentTexture(optical.texture, index: 3)
+                    } else { encoder.setFragmentTexture(r141OpticalFallback, index: 3) }
                     var positions = BalloonRenderer.emptyLightSlots
                     var colors = BalloonRenderer.emptyLightSlots
                     withUnsafeMutableBytes(of: &positions) { rawP in
@@ -1924,7 +2181,9 @@ final class BalloonRenderer {
             tailPass.colorAttachments[0].loadAction = .load
             tailPass.colorAttachments[0].storeAction = .store
             guard let tailEncoder = commands.makeRenderCommandEncoder(descriptor: tailPass) else { return false }
+            tailEncoder.setFragmentBytes(&emptyWetOutlet,length:MemoryLayout<SIMD2<Float>>.stride,index:2)
             encoder = tailEncoder
+            encoder.setFragmentTexture(r141OpticalFallback, index: 3)
             encoder.setRenderPipelineState(edrTarget ? (useMS ? pipelineEDR4x : pipelineEDR)
                                                       : (useMS ? pipelineSDR4x : pipelineSDR))
             if let ink = inkTextures { encoder.setFragmentTexture(ink, index: 0) }
@@ -2039,8 +2298,16 @@ final class BalloonRenderer {
             }
             commands.present(present)
         }
+        if present == nil && pipelineObservationEnabled { pipelineOffscreenCompletion = nil }
         commands.commit()
-        if present == nil { commands.waitUntilCompleted() }
+        if present == nil {
+            commands.waitUntilCompleted()
+            if pipelineObservationEnabled {
+                pipelineOffscreenCompletion = (CACurrentMediaTime(), drew && commands.status == .completed)
+            }
+            let gpu = commands.gpuEndTime - commands.gpuStartTime
+            if gpu > 0 { lastGPUSeconds = gpu }
+        }
         #if BALLOON_SELECTED_HOLE_FINAL_CONSUMER_TESTS
         selectedHoleCommandStatus = Int(commands.status.rawValue)
         #endif
@@ -2145,6 +2412,9 @@ final class BalloonRenderer {
         maskPass.colorAttachments[0].loadAction = .clear
         maskPass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
         guard let maskEncoder = commands.makeRenderCommandEncoder(descriptor: maskPass) else { return nil }
+        var emptyWetOutlet=SIMD2<Float>.zero
+        maskEncoder.setFragmentBytes(&emptyWetOutlet,length:MemoryLayout<SIMD2<Float>>.stride,index:2)
+        maskEncoder.setFragmentTexture(r141OpticalFallback, index: 3)
         maskEncoder.setRenderPipelineState(textures.multisample == nil ? selectionMaskPipeline : selectionMaskPipeline4x)
         maskEncoder.setVertexBuffer(vertexBuffer, offset: 0, index: 0)
         if let ink { maskEncoder.setFragmentTexture(ink, index: 0) }
@@ -2210,6 +2480,17 @@ import BalloonCore
 /// 逐顶点透明度由拉伸比给出（球皮厚度t = t0/λ²，越薄越透），边缘再压暗一档做出体积感；
 /// 轮廓的Catmull-Rom细分在`BalloonRenderMesh`里完成（决策65、72）。光照留到P7。
 final class BalloonRenderer {
+    // Inactive visual subfunction only; UI depth remains disabled until complete
+    // gesture/volume/silhouette integration. Updated only by renderer's owner.
+    var pressureVisualHeightRequests: [BalloonID: PressureVisualHeightRequest] = [:]
+    // Same accepted tick as the snapshots, not a fresh geometry guess.
+    var sharedWetSealVertexIndices: [BalloonID: [Int]] = [:]
+    // Shared wet slots label one accepted world plane, not legacy asset chambers.
+    var sharedWetPlaneEnabled = true
+    #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+    var r141OwnedGeometry: [BalloonID: R141OwnedRenderGeometry] = [:]
+    private var r141ReferenceContourIndices: [BalloonID: (buffer: MTLBuffer, count: Int)] = [:]
+    #endif
     /// 与着色器里的`Uniforms`逐字节对应。
     private struct Uniforms {
         var originAndScale: SIMD4<Float>  // xy：该表面左下角的世界坐标（米）；zw：米到NDC的比例
@@ -2262,6 +2543,10 @@ final class BalloonRenderer {
         var liquidOrigins: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>)
         /// IF-10液面：xy为法向，z为波长，w为充填比例。
         var liquidNormals: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>)
+        var liquidSeal: SIMD4<Float> = .zero
+        var opticalGrid: SIMD4<Float> = .zero
+        var opticalFrame: SIMD4<Float> = .zero
+        var pressureVisualHeight: SIMD4<Float> = .zero
 
         /// 非气球路径（描边、外发光、连接线、窗口辉光）用：把材质与花纹一并归中性。
         /// **必须归零花纹与掺白**，否则最后一只气球的玛瑙纹与哑光的掺白会印到描边与连接线上——
@@ -2278,12 +2563,14 @@ final class BalloonRenderer {
             // 图案也必须归零（决策162 已经在这一处栽过一次：漏掉花纹与掺白，
             // 最后一只气球的玛瑙纹印到了描边上）。`uniforms`是逐draw覆盖的，漏一项就串。
             overlayInfo = .zero
+            opticalGrid = .zero; opticalFrame = .zero; pressureVisualHeight = .zero
             overlayPlacement = (.zero, .zero, .zero, .zero)
             overlayShape = (.zero, .zero, .zero, .zero)
             overlayTint = (.zero, .zero, .zero, .zero)
             tint0 = .zero; tint1 = .zero; tint2 = .zero
             liquidOrigins = (.zero, .zero, .zero, .zero, .zero, .zero)
             liquidNormals = (.zero, .zero, .zero, .zero, .zero, .zero)
+            liquidSeal = .zero
         }
     }
 
@@ -2310,6 +2597,9 @@ final class BalloonRenderer {
     /// 建`CAMetalLayer`的表面要用同一个设备（不设`device`时`nextDrawable()`直接返回nil，一帧都画不出来）。
     let device: MTLDevice
     private let queue: MTLCommandQueue
+    private var r141OpticalPipeline: MTLComputePipelineState?
+    private var r141OpticalNormalizePipeline: MTLComputePipelineState?
+    private var r141OpticalFallback: MTLTexture?
     /// 两条管线只有颜色附件的像素格式不同（其余描述符逐字段相同）。
     /// **像素格式的唯一事实来源是渲染目标本身**：`draw(texture:...)`按`texture.pixelFormat`
     /// 二选一，不读任何独立存的「EDR开关」——`LayerManager`的`CAMetalLayer.pixelFormat`
@@ -2523,13 +2813,16 @@ final class BalloonRenderer {
     private var bufferIndex = 0
     /// 上一帧的GPU耗时（秒），供性能记录用。
     private(set) var lastGPUSeconds: Double = 0
+    private let pipelineObservationEnabled = ProcessInfo.processInfo.environment["BALLOON_R141_PIPELINE_OBSERVATION"] == "1"
+    private(set) var pipelineOffscreenCompletion: (hostTime: Double, success: Bool)?
+
     /// 细分级别（决策65：一到两级）。
     var subdivisionLevel = 2
     /// 轮廓预平滑的遍数与权重（决策72：去掉颈根带末端的折角；插值样条本身穿过折角点，去不掉）。
     var smoothingPasses = 2
     var smoothingWeight: Float = 0.35
 
-    static let shaderSource = """
+    static let shaderSource = R141ContinuousOptics.shader + "\n" + """
     #include <metal_stdlib>
     using namespace metal;
 
@@ -2556,6 +2849,10 @@ final class BalloonRenderer {
         float4 lightColors[8];
         float4 liquidOrigins[6]; // xy液面参考点 z驻波振幅 w有效标记
         float4 liquidNormals[6]; // xy液面法向 z波长 w充填比例
+        float4 liquidSeal; // xy inward knot-seal normal, z offset, w nozzle slot+1
+        float4 opticalGrid;
+        float4 opticalFrame;
+        float4 pressureVisualHeight; // xy centre, z support radius, w signed depth (metres)
     };
 
     struct VertexIn {
@@ -2725,7 +3022,11 @@ final class BalloonRenderer {
         // 面内分量留到片元里按boundaryDistance的梯度求（决策136）：
         // 这里原来用「相对质心的外向」，孔洞内圈的外向恰好相反（指向质心），
         // 于是donut内圈的明暗整个翻过来，看着像气球内陷（需求方2026-09-16截图）。
-        out.normal = float3(v.inPlaneNormal * sqrt(max(1.0 - nz * nz, 0.0)), nz);
+        // Owned current-contour fields are interpolated before their radial
+        // nonlinear response; z=-1 tags this draw without changing the ABI.
+        // Ordinary/reference geometry retains its existing vertex response.
+        out.normal = u.extra.w >= 2.0 ? float3(v.inPlaneNormal, -1.0)
+            : float3(v.inPlaneNormal * sqrt(max(1.0 - nz * nz, 0.0)), nz);
         out.boundary = cn;
         // 向光方向取**固定的世界方向**（由全局光源给出，存在extra.yz）。
         // 原来取lightPositions[0]，而那个列表是按距离排序的**邻近气球**：最近的邻居一换，
@@ -2747,15 +3048,39 @@ final class BalloonRenderer {
     constexpr sampler inkSampler(filter::linear, address::clamp_to_zero);
     constexpr sampler liquidRegionSampler(coord::normalized, filter::nearest, address::clamp_to_edge);
 
+    // Only the finite nozzle-owned arc removed by Core is outside the water
+    // domain. The retained concave body may cross the infinite seal line.
+    bool sharedWetOutletContains(float2 point, device const float2 *outlet) {
+        uint count=uint(outlet[0].x);
+        bool inside=false;
+        if (count<3) return false;
+        for (uint i=0,j=count-1;i<count;j=i++) {
+            float2 a=outlet[i+1],b=outlet[j+1];
+            if ((a.y>point.y)!=(b.y>point.y) &&
+                point.x<(b.x-a.x)*(point.y-a.y)/(b.y-a.y)+a.x) inside=!inside;
+        }
+        return inside;
+    }
+
     fragment float4 balloonFragment(VertexOut in [[stage_in]],
                                     constant Uniforms &u [[buffer(1)]],
+                                    device const float2 *wetOutlet [[buffer(2)]],
                                     texture2d_array<float> inkTextures [[texture(0)]],
-                                    texture2d<float> liquidRegions [[texture(1)]]) {
+                                    texture2d<float> liquidRegions [[texture(1)]],
+                                    texture2d<float, access::read> opticalField [[texture(3)]]) {
         // 面内法向由顶点属性插值而来（决策136）：它是 -∇boundaryDistance，
         // 外圈朝外、孔洞内圈朝内都对；片元里用dfdx现算会逐三角形常量化，表面出现三角面片感。
         // 花纹（决策162）：在**材料坐标系**里把体色换掉。`uv`是资产参考三角化的包围盒归一化坐标、
         // 逐顶点固定不变，所以纹路是「画在橡胶上」的，随形变被动拉伸，不需要任何额外状态。
         float3 base = in.tintRGB;
+        bool continuousOptics = u.opticalFrame.z > 0.0;
+        R141OpticalSample optical;
+        optical.normal=float3(0,0,1); optical.cn=clamp(in.boundary,0.0,1.0);
+        optical.lambda=max(in.lambdaForInk,1.0);
+        if(continuousOptics) optical=r141SampleOpticalField(opticalField,in.worldPosition,u.opticalGrid,u.opticalFrame);
+        float opticalStretch=smoothstep(1.35,3.0,optical.lambda);
+        float opticalCenterness=pow(optical.cn,0.45);
+        float patFade=continuousOptics ? clamp(1.0-0.35*(optical.lambda-1.0)/4.0,0.45,1.0) : in.patFade;
         // **弧面映射**（决策167，需求方2026-09-17「花纹仅仅是平面平铺，与真实世界中看到的弧面不一致」）。
         // `uv`是材料坐标系里的**平摊**坐标，直接拿它采样等于把花纹印在一张平纸上再剪成气球的形状；
         // 真实气球是鼓起来的曲面，正交投影下画在曲面上的花纹**在轮廓附近会被压缩**。
@@ -2767,7 +3092,7 @@ final class BalloonRenderer {
         //
         // **花纹与图案共用这一份**（决策178）：需求方明确要求图案也走同一套弧面映射，
         // 而两者都在材料坐标系里定义，算一次就够。
-        float cnShared = clamp(in.boundary, 0.0, 1.0);
+        float cnShared = optical.cn;
         float nzShared = smoothstep(0.0, 1.0, sqrt(clamp(pow(cnShared, 0.45), 0.0, 1.0)));
         float sinShared = sqrt(max(1.0 - nzShared * nzShared, 0.0));
         // θ/sin(θ)在θ→0时的极限是1，但直接算是0/0，要显式挡住
@@ -2790,11 +3115,29 @@ final class BalloonRenderer {
             // 实物照片里两者的纹路几何一样（同一道浸胶工艺），差别只在用了几种颜色的乳胶。
             float3 lo = mix(u.tint0.rgb, u.tint1.rgb, smoothstep(0.0, 0.58, m));
             float3 veined = mix(lo, u.tint2.rgb, smoothstep(0.42, 1.0, m));
-            base = mix(base, veined, in.patFade);
+            base = mix(base, veined, patFade);
         }
         // 掺白（决策162）：哑光与珠光的粉体与云母有遮盖力，把纯色抬亮抬灰。
         // 不做这一步，哑光出来像「暗的塑料」而不是「哑光乳胶」。
-        base = min(mix(base, float3(1.0), clamp(u.surfaceB.z, 0.0, 1.0)) + in.lightAdd, float3(1.0));
+        float3 lightAdd=in.lightAdd;
+        if(continuousOptics) {
+            lightAdd=float3(0.0);
+            int lightCount=int(u.centerAndLights.z); float lightGain=u.centerAndLights.w;
+            if(lightCount>0 && lightGain>0.0) {
+                float2 outward=in.worldPosition-u.centerAndLights.xy;
+                outward/=max(length(outward),1e-5);
+                for(int i=0;i<lightCount && i<8;++i) {
+                    float4 light=u.lightPositions[i];
+                    float2 toLight=light.xy-in.worldPosition;
+                    float distance=max(length(toLight),1e-5),radius=max(light.z,1e-4);
+                    float falloff=1.0/(1.0+(distance/radius)*(distance/radius));
+                    float facing=max(dot(outward,toLight/distance),0.0);
+                    float rim=mix(1.0,0.35,opticalCenterness);
+                    lightAdd+=u.lightColors[i].rgb*(falloff*facing*rim*light.w*lightGain);
+                }
+            }
+        }
+        base = min(mix(base, float3(1.0), clamp(u.surfaceB.z, 0.0, 1.0)) + lightAdd, float3(1.0));
 
         // **图案墨层**（需求1下半，决策178）。合成顺序按**工艺顺序**：
         // 体色 → 花纹换体色 → 掺白 → 邻球散射光 → **图案** → 镜面高光与轮廓光。
@@ -2809,7 +3152,7 @@ final class BalloonRenderer {
         float inkCoverage = u.overlayInfo.y;
         float bboxAspect = u.overlayInfo.z > 1e-6 ? u.overlayInfo.z : 1.0;
         // 墨随拉伸淡出，与花纹同口径（需求方对Q50的定案）
-        float inkFade = clamp(1.0 - u.overlayInfo.w * (max(in.lambdaForInk, 1.0) - 1.0) / 4.0, 0.3, 1.0);
+        float inkFade = clamp(1.0 - u.overlayInfo.w * (optical.lambda - 1.0) / 4.0, 0.3, 1.0);
         for (int L = 0; L < 4; ++L) {
             if (L >= overlayCount) break;
             float4 place = u.overlayPlacement[L];
@@ -2844,7 +3187,17 @@ final class BalloonRenderer {
         // 不把整数region作为顶点varying插值。这样donut跨腔三角与bunny喉道不会误取邻腔液面。
         // alpha提前取出来：水下那一段要用它（水比空气挡光），高光那边原样接着用。
         float a = in.color.a;
-        int liquidRegion = int(round(liquidRegions.sample(liquidRegionSampler, in.uvPattern).r * 255.0)) - 1;
+        if(continuousOptics) {
+            float thickness=1.0/(optical.lambda*optical.lambda);
+            float4 tint=mix(u.color,u.colorB,clamp(in.uvPattern.x,0.0,1.0));
+            float baseAlpha=clamp(0.18+11.0*thickness,0.20,1.00)*tint.a*u.material.x;
+            float centerOpacity=u.material.z+max(u.material.y-u.material.z,0.0)*(1.0-opticalStretch);
+            a=baseAlpha*mix(u.material.y,centerOpacity,opticalCenterness);
+            a*=mix(1.0,u.material.w,opticalCenterness);
+            a=clamp(a,0.0,1.0);
+        }
+        bool sharedWetPlane = u.liquidOrigins[0].w > 1.5;
+        int liquidRegion = sharedWetPlane ? 0 : int(round(liquidRegions.sample(liquidRegionSampler, in.uvPattern).r * 255.0)) - 1;
         if (liquidRegion >= 0 && liquidRegion < 6) {
             float4 liquid = u.liquidOrigins[liquidRegion];
             if (liquid.w > 0.5) {
@@ -2869,6 +3222,13 @@ final class BalloonRenderer {
                 // 它与闪烁无关：旋转探针在0.2 mm到4 mm之间量到的水线净增翻新像素都是0，
                 // 本轮修掉的闪烁来自驻波陡度，不是来自这个过渡带的宽度。
                 float submerged = 1.0 - smoothstep(-0.002, 0.002, d);
+                // Do not tint the exit lip outside the same physical knot seal.
+                // A UV mask cannot express this sub-texel cut reliably.
+                if (sharedWetPlane) {
+                    if (sharedWetOutletContains(in.worldPosition,wetOutlet)) submerged=0.0;
+                } else if (u.liquidSeal.w > 0.0 && liquidRegion == int(round(u.liquidSeal.w))-1) {
+                    submerged *= step(0.0, dot(in.worldPosition,u.liquidSeal.xy)+u.liquidSeal.z);
+                }
                 // **水下不换球皮的颜色，明暗跟着球自己的厚度走**
                 // （1.2.1现场问题1，与需求方2026-09-19补充的观感指引；
                 //  参考图读数见`data/investigations/liquid-surface-render-fix/user-input/`）。
@@ -2896,8 +3256,28 @@ final class BalloonRenderer {
             }
         }
 
-        float3 n = normalize(float3(in.normal.xy, max(in.normal.z, 1e-3)));
+        float3 radialNormal = in.normal;
+        if (in.normal.z < 0.0) {
+            float centerness = pow(clamp(in.boundary, 0.0, 1.0), 0.45);
+            float nz = smoothstep(0.0, 1.0, sqrt(clamp(centerness, 0.0, 1.0)));
+            radialNormal = float3(in.normal.xy * sqrt(max(1.0 - nz * nz, 0.0)), nz);
+        }
+        float3 n = normalize(float3(radialNormal.xy, max(radialNormal.z, 1e-3)));
+        if (u.opticalFrame.z > 0.0) {
+            n = optical.normal;
+        }
+        float3 unpressedNormal = n;
+        n = r141PressureVisualNormal(n, in.worldPosition, u.pressureVisualHeight);
         float3 l = normalize(in.lightDir);
+        // Relative illumination of the SAME displaced height-field normal.
+        // Existing base tint has no directional diffuse response; relying only
+        // on narrow specular lobes makes genuine relief invisible away from them.
+        // Preserve OFF/outside-support exactly, without a radial dark decal.
+        if (any(n != unpressedNormal)) {
+            float beforeDiffuse = 0.45 + 0.55 * max(dot(unpressedNormal, l), 0.0);
+            float afterDiffuse = 0.45 + 0.55 * max(dot(n, l), 0.0);
+            base *= afterDiffuse / beforeDiffuse;
+        }
         float3 viewDir = float3(0.0, 0.0, 1.0);
         float3 h = normalize(l + viewDir);
         // 双瓣高光，指数与增益都逐材质给（决策162）。
@@ -2909,7 +3289,7 @@ final class BalloonRenderer {
         // 哑光也保留它——Fresnel在掠射角升高是所有电介质共有的，粗糙只是把它摊平，不是把它删掉。
         float rim = pow(1.0 - clamp(n.z, 0.0, 1.0), max(in.rimPow, 1.0)) * in.rimGain
                   * max(dot(n, l) * 0.5 + 0.5, 0.0);
-        float gain = (spec + rim) * in.specular;
+        float gain = (spec + rim) * (continuousOptics ? u.extra.x*opticalStretch : in.specular);
         // 色偏（决策162）：珠光是云母片的薄膜干涉，只在掠射处显现且必须很弱——
         // 乳胶球做强彩虹会立刻不像乳胶（那是铝箔球的观感）。用Fresnel当遮罩。
         float3 gainRGB = float3(gain);
@@ -2968,6 +3348,21 @@ final class BalloonRenderer {
         self.queue = queue
         do {
             let library = try device.makeLibrary(source: BalloonRenderer.shaderSource, options: nil)
+            if R141ContinuousOptics.enabled {
+                guard let function = library.makeFunction(name: "r141PrepareOpticalField") else { return nil }
+                r141OpticalPipeline = try device.makeComputePipelineState(function: function)
+                guard let normalize = library.makeFunction(name: "r141NormalizeOpticalField") else { return nil }
+                r141OpticalNormalizePipeline = try device.makeComputePipelineState(function: normalize)
+            }
+            let fieldPlaceholder = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r32Float,
+                width: 1, height: 1, mipmapped: false)
+            fieldPlaceholder.usage = .shaderRead
+            fieldPlaceholder.storageMode = .shared
+            guard let fallback = device.makeTexture(descriptor: fieldPlaceholder) else { return nil }
+            var zero: Float = 0
+            fallback.replace(region: MTLRegionMake2D(0,0,1,1), mipmapLevel: 0,
+                withBytes: &zero, bytesPerRow: MemoryLayout<Float>.stride)
+            r141OpticalFallback = fallback
             // 两条管线共用同一份描述符，只在建管线状态前把颜色附件的像素格式换一下（决策184EDR渲染侧待办）。
             // `sampleCount`同理再展开一份4×MSAA变体（1.1.0反馈第9条，见类型顶注）。
             func makePipeline(pixelFormat: MTLPixelFormat, sampleCount: Int) throws -> MTLRenderPipelineState {
@@ -3043,8 +3438,12 @@ final class BalloonRenderer {
         descriptor.usage = .shaderRead
         descriptor.storageMode = .shared
         guard let texture = device.makeTexture(descriptor: descriptor) else { return nil }
-        let polygons: [[Vector2]] = asset.chambers.prefix(6).map { chamber in
-            chamber.vertexIDs.compactMap { index in
+        // Match MeshInstantiation.makeRegions: chambers, then all throats,
+        // including the nozzle. Omitting throats leaves valid published slots
+        // unreachable in the texture and makes a water-filled neck look dry.
+        let materialRegions = asset.chambers.map(\.vertexIDs) + asset.throats.map(\.vertexIDs)
+        let polygons: [[Vector2]] = materialRegions.prefix(6).map { vertexIDs in
+            vertexIDs.compactMap { index in
                 guard index < asset.interior.uv.count else { return nil }
                 return asset.interior.uv[index]
             }
@@ -3103,6 +3502,20 @@ final class BalloonRenderer {
     }
 
     var registeredShapes: Set<String> { Set(assets.keys) }
+    private func r141OwnedIndexBuffer(_ id: BalloonID) -> MTLBuffer? {
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        return r141OwnedGeometry[id]?.indexBuffer ?? r141ReferenceContourIndices[id]?.buffer
+        #else
+        return nil
+        #endif
+    }
+    private func r141OwnedIndexCount(_ id: BalloonID) -> Int? {
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        return r141OwnedGeometry[id]?.indexCount ?? r141ReferenceContourIndices[id]?.count
+        #else
+        return nil
+        #endif
+    }
 
     /// 节能模式「降低速率」附带降级之一：轮廓细分级别由2降到1（`docs/power-saving-design.md`§5，
     /// 决策定案默认关，用户手动开启）。**重建全部已注册资产的网格**——细分是"建一次"的产物
@@ -3123,14 +3536,76 @@ final class BalloonRenderer {
         var physicalBoundary: [SIMD2<Float>]
         var outlineVertices: [SIMD2<Float>]
         var outlineLoopSizes: [Int]
+        var renderFailure: String? = nil
     }
 
     /// 单只气球从快照到生产渲染顶点的固定路径。A7回归直接调用这里，确保红绿使用同一个产品接口。
     func prepareGeometry(snapshot: BalloonSnapshot, asset: BalloonMeshAsset,
                          mesh: BalloonRenderMesh, windows: [WindowObstacle]) -> PreparedGeometry {
-        var vertices = BalloonMeshBuffers.build(snapshot: snapshot, asset: asset, windows: windows, indices: []).vertices
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        r141ReferenceContourIndices.removeValue(forKey: snapshot.id)
+        if let owned = r141OwnedGeometry[snapshot.id] { return owned.geometry }
+        #endif
+        var appearanceSnapshot = snapshot
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        if (asset.shape == "donut" || asset.usesNC7OrdinaryExactBoundary),
+           snapshot.opticalMembraneStretchPolicyIdentity == OpticalMembraneStretchPolicy.identity,
+           let optical = snapshot.opticalMembraneStretchPerVertex,
+           optical.count == snapshot.lambdaPerVertex.count,
+           optical.allSatisfy({ $0.isFinite && $0 > 0 }) {
+            appearanceSnapshot.lambdaPerVertex = optical
+        }
+        #endif
+        var vertices = BalloonMeshBuffers.build(snapshot: appearanceSnapshot, asset: asset, windows: windows, indices: []).vertices
         let physicalBoundary = Array(vertices.prefix(mesh.boundaryCount).map(\.position))
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        if asset.shape == "donut", snapshot.loopSizes == [195, 48], vertices.count == 1418 {
+            let raw = vertices.map { Vector2(x: Double($0.position.x), y: Double($0.position.y)) }
+            let adjusted = R140MouthEdgeRendererAdjustment.positions(shapeName: asset.shape,
+                loopSizes: snapshot.loopSizes, drawToLogical: Array(vertices.indices),
+                localVertices: vertices.map(\.position), triangles: asset.interior.triangles,
+                source: raw)
+            for index in vertices.indices {
+                vertices[index].position = SIMD2(Float(adjusted[index].x), Float(adjusted[index].y))
+            }
+        }
+        #endif
         if asset.usesNC7OrdinaryExactBoundary {
+            #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+            var currentTriangles = asset.interior.triangles
+            let addedInteriorSamples = snapshot.liquidSurfaces?.isEmpty == false &&
+                ReferenceInteriorSampling.refine(vertices: &vertices, triangles: &currentTriangles, asset: asset)
+            let currentAtlasUV = asset.interior.uv + vertices.dropFirst(asset.interior.uv.count).map {
+                Vector2(x:Double($0.uv.x),y:Double($0.uv.y))
+            }
+            // Compute once on the original optical sampling atlas, then carry
+            // this field through the existing material sampler to any new mesh.
+            r141ApplyCoherentReferenceNormals(to: &vertices, triangles: currentTriangles,
+                                               boundary: physicalBoundary, loopSizes: snapshot.loopSizes)
+            do {
+                if let current = try CurrentContourRenderData.rebuildingIfNeeded(boundary: physicalBoundary,
+                    loopSizes: snapshot.loopSizes, atlasVertices: vertices, atlasTriangles: currentTriangles,
+                    atlasUV: currentAtlasUV) {
+                    vertices = current.renderVertices
+                    currentTriangles = current.triangles
+                }
+                if addedInteriorSamples || currentTriangles != asset.interior.triangles {
+                    let indices = currentTriangles.flatMap { $0.map(UInt32.init) }
+                    let storage = indices.isEmpty ? [UInt32(0)] : indices
+                    guard let buffer = device.makeBuffer(bytes: storage,
+                        length: storage.count * MemoryLayout<UInt32>.stride, options: .storageModeShared) else {
+                        throw NSError(domain: "R141ReferenceContour", code: 1,
+                            userInfo: [NSLocalizedDescriptionKey: "Current reference contour index allocation failed"])
+                    }
+                    r141ReferenceContourIndices[snapshot.id] = (buffer, indices.count)
+                }
+            } catch {
+                NSLog("R141 current reference contour render failed for %@: %@", String(snapshot.id), String(describing: error))
+                return PreparedGeometry(vertices: [], physicalBoundary: physicalBoundary,
+                    outlineVertices: physicalBoundary, outlineLoopSizes: snapshot.loopSizes,
+                    renderFailure: String(describing: error))
+            }
+            #endif
             precondition(mesh.level == 0 && mesh.inserted.isEmpty,
                          "NC7 ordinary candidate requires an unsubdivided mesh")
             // Same Float boundary as the physical snapshot and BalloonHitTest.
@@ -3784,12 +4259,17 @@ final class BalloonRenderer {
         }
         pass.colorAttachments[0].loadAction = .clear
         pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
-        guard let commands = queue.makeCommandBuffer(), let initialEncoder = commands.makeRenderCommandEncoder(descriptor: pass) else { return false }
+        guard let commands = queue.makeCommandBuffer(),
+              let opticalFields = prepareR141OpticalFields(balloons: balloons, commands: commands),
+              let initialEncoder = commands.makeRenderCommandEncoder(descriptor: pass) else { return false }
+        var emptyWetOutlet=SIMD2<Float>.zero
+        initialEncoder.setFragmentBytes(&emptyWetOutlet,length:MemoryLayout<SIMD2<Float>>.stride,index:2)
         // 像素格式唯一事实来源就是这张`texture`本身：CAMetalLayer的drawable纹理格式由
         // `LayerManager.makeMetalLayer`按EDR开关定，离屏预览/测试的纹理格式由调用方的
         // `MTLTextureDescriptor`定，这里只是照实读，不会有第二份「EDR开没开」的独立状态。
         let edrTarget = texture.pixelFormat == .rgba16Float
         var encoder = initialEncoder
+        encoder.setFragmentTexture(r141OpticalFallback, index: 3)
         encoder.setRenderPipelineState(edrTarget ? (useMS ? pipelineEDR4x : pipelineEDR)
                                                   : (useMS ? pipelineSDR4x : pipelineSDR))
 
@@ -3816,11 +4296,14 @@ final class BalloonRenderer {
         // 一帧一个顶点缓冲：所有气球的顶点先拼进暂存数组再一次上传，按偏移分别绘制。
         // 早先按气球轮转三个缓冲，一帧超过三只时后面的会覆盖前面还没被GPU读走的数据（既是竞态也白白上传）。
         scratch.removeAll(keepingCapacity: true)
-        var draws: [(offset: Int, shape: String, selected: Bool, color: SIMD4<Float>,
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        r141ReferenceContourIndices.removeAll(keepingCapacity: true)
+        #endif
+        var draws: [(offset: Int, shape: String, selected: Bool, color: SIMD4<Float>, id: BalloonID,
                      surface: MaterialSurface, pattern: PatternSurface,
                      center: SIMD2<Float>, decor: BalloonDecor,
                      lights: [(position: SIMD2<Float>, radius: Float, intensity: Float, color: SIMD3<Float>)],
-                     liquidSurfaces: [LiquidSurfaceSnapshot]?)] = []
+                     liquidSurfaces: [LiquidSurfaceSnapshot]?, liquidSeal: SIMD4<Float>, wetOutlet: MTLBuffer?)] = []
         var outlineBalloons: [(outline: BalloonSnapshot, widthSource: BalloonSnapshot)] = []
         for b in balloons {
             // Selected payloads must use an explicitly admitted paired-buffer path.
@@ -3830,6 +4313,7 @@ final class BalloonRenderer {
             guard b.vertices.count == asset.vertexCount else { continue }
             let offset = scratch.count
             let geometry = prepareGeometry(snapshot: b, asset: asset, mesh: resources.mesh, windows: windows)
+            guard geometry.renderFailure == nil else { return false }
             scratch.append(contentsOf: geometry.vertices)
             if b.isSelected {
                 var outline = b
@@ -3852,9 +4336,21 @@ final class BalloonRenderer {
                 // 否则纹路会被后面的桌面透上来的光冲淡。只动中心那一档，轮廓不动。
                 surface.opacity.z = Swift.min(surface.opacity.z * 1.25, surface.opacity.y)
             }
-            draws.append((offset, b.shape.rawValue, b.isSelected, rgba, surface, pattern,
+            var wetOutlet: MTLBuffer?
+            if b.liquidSurfaces?.isEmpty == false, let seal=sharedWetSealVertexIndices[b.id] {
+                guard let polygon=ReferenceInteriorSampling.sharedWetOutlet(vertices:b.vertices,asset:asset,seal:seal) else {
+                    encoder.endEncoding(); return false
+                }
+                let points=[SIMD2<Float>(Float(polygon.count),0)]+polygon
+                wetOutlet=points.withUnsafeBytes { raw in
+                    device.makeBuffer(bytes:raw.baseAddress!,length:raw.count,options:.storageModeShared)
+                }
+                guard wetOutlet != nil else { encoder.endEncoding(); return false }
+            }
+            draws.append((offset, b.shape.rawValue, b.isSelected, rgba, b.id, surface, pattern,
                           b.centroid, b.decor,
-                          lights(for: b, among: balloons), b.liquidSurfaces))
+                          lights(for: b, among: balloons), b.liquidSurfaces,
+                          b.liquidSurfaces?.isEmpty == false ? ReferenceInteriorSampling.liquidSeal(vertices:b.vertices,asset:asset,effectiveIndices:sharedWetSealVertexIndices[b.id]) : .zero, wetOutlet))
         }
         if !draws.isEmpty {
             let stride = MemoryLayout<BalloonMeshBuffers.Vertex>.stride
@@ -3898,8 +4394,24 @@ final class BalloonRenderer {
                             }
                         }
                     }
+                    // The accepted shared cavity has ONE absolute world plane. Its
+                    // Core material slots need not match an old asset's UV sectors.
+                    // Current draw triangles retain holes; the accepted seal excludes
+                    // the exterior lip. Legacy regional liquids keep their old path.
+                    if liquidSurfaceVisible, sharedWetPlaneEnabled, sharedWetSealVertexIndices[d.id] != nil,
+                       let first = d.liquidSurfaces?.first,
+                       d.liquidSurfaces?.allSatisfy({ $0.origin == first.origin && $0.normal == first.normal &&
+                           $0.waveAmplitude == first.waveAmplitude && $0.waveLength == first.waveLength &&
+                           $0.fillFraction == first.fillFraction }) == true {
+                        liquidOrigins.0 = SIMD4(first.origin.x, first.origin.y, first.waveAmplitude, 2)
+                        liquidNormals.0 = SIMD4(first.normal.x, first.normal.y, first.waveLength, first.fillFraction)
+                    }
                     uniforms.liquidOrigins = liquidOrigins
                     uniforms.liquidNormals = liquidNormals
+                    uniforms.liquidSeal = d.liquidSeal
+                    var noOutlet=SIMD2<Float>.zero
+                    encoder.setFragmentBytes(&noOutlet,length:MemoryLayout<SIMD2<Float>>.stride,index:2)
+                    if let outlet=d.wetOutlet { encoder.setFragmentBuffer(outlet,offset:0,index:2) }
                     // 图案（批次4：数据来源换成每只球的`decor`+图像库片映射；`decor == .none`时
                     // 退回`overlayForTesting`那个测试注入口，批次2/3的既有行为逐位不变）
                     let overlays = resolvedOverlays(shape: d.shape, decor: d.decor, balloonColor: d.color)
@@ -3956,6 +4468,17 @@ final class BalloonRenderer {
                     uniforms.extra = SIMD4(d.surface.opacity.x * specularGain * d.surface.specularScale,
                                            BalloonRenderer.keyLightDirection.x,
                                            BalloonRenderer.keyLightDirection.y, d.selected ? 1 : 0)
+                    #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+                    // w bit0 keeps selection; bit1 selects owned field response.
+                    if r141OwnedGeometry[d.id] != nil { uniforms.extra.w += 2 }
+                    #endif
+                    uniforms.opticalGrid = .zero; uniforms.opticalFrame = .zero
+                    uniforms.pressureVisualHeight = pressureVisualHeightRequests[d.id]?.uniform(now: ProcessInfo.processInfo.systemUptime) ?? .zero
+                    if let optical = opticalFields[d.id] {
+                        uniforms.opticalGrid = optical.parameters.grid
+                        uniforms.opticalFrame = optical.parameters.frame
+                        encoder.setFragmentTexture(optical.texture, index: 3)
+                    } else { encoder.setFragmentTexture(r141OpticalFallback, index: 3) }
                     var positions = BalloonRenderer.emptyLightSlots
                     var colors = BalloonRenderer.emptyLightSlots
                     withUnsafeMutableBytes(of: &positions) { rawP in
@@ -3973,8 +4496,8 @@ final class BalloonRenderer {
                     encoder.setVertexBufferOffset(d.offset * stride, index: 0)
                     encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
                     encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
-                    encoder.drawIndexedPrimitives(type: .triangle, indexCount: resources.indexCount,
-                                                  indexType: .uint32, indexBuffer: resources.indexBuffer, indexBufferOffset: 0)
+                    encoder.drawIndexedPrimitives(type: .triangle, indexCount: r141OwnedIndexCount(d.id) ?? resources.indexCount,
+                                                  indexType: .uint32, indexBuffer: r141OwnedIndexBuffer(d.id) ?? resources.indexBuffer, indexBufferOffset: 0)
                 }
                 drew = true
             }
@@ -4019,7 +4542,9 @@ final class BalloonRenderer {
             tailPass.colorAttachments[0].loadAction = .load
             tailPass.colorAttachments[0].storeAction = .store
             guard let tailEncoder = commands.makeRenderCommandEncoder(descriptor: tailPass) else { return false }
+            tailEncoder.setFragmentBytes(&emptyWetOutlet,length:MemoryLayout<SIMD2<Float>>.stride,index:2)
             encoder = tailEncoder
+            encoder.setFragmentTexture(r141OpticalFallback, index: 3)
             encoder.setRenderPipelineState(edrTarget ? (useMS ? pipelineEDR4x : pipelineEDR)
                                                       : (useMS ? pipelineSDR4x : pipelineSDR))
             if let ink = inkTextures { encoder.setFragmentTexture(ink, index: 0) }
@@ -4134,8 +4659,16 @@ final class BalloonRenderer {
             }
             commands.present(present)
         }
+        if present == nil && pipelineObservationEnabled { pipelineOffscreenCompletion = nil }
         commands.commit()
-        if present == nil { commands.waitUntilCompleted() }
+        if present == nil {
+            commands.waitUntilCompleted()
+            if pipelineObservationEnabled {
+                pipelineOffscreenCompletion = (CACurrentMediaTime(), drew && commands.status == .completed)
+            }
+            let gpu = commands.gpuEndTime - commands.gpuStartTime
+            if gpu > 0 { lastGPUSeconds = gpu }
+        }
         return drew
     }
 
@@ -4237,6 +4770,9 @@ final class BalloonRenderer {
         maskPass.colorAttachments[0].loadAction = .clear
         maskPass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
         guard let maskEncoder = commands.makeRenderCommandEncoder(descriptor: maskPass) else { return nil }
+        var emptyWetOutlet=SIMD2<Float>.zero
+        maskEncoder.setFragmentBytes(&emptyWetOutlet,length:MemoryLayout<SIMD2<Float>>.stride,index:2)
+        maskEncoder.setFragmentTexture(r141OpticalFallback, index: 3)
         maskEncoder.setRenderPipelineState(textures.multisample == nil ? selectionMaskPipeline : selectionMaskPipeline4x)
         maskEncoder.setVertexBuffer(vertexBuffer, offset: 0, index: 0)
         if let ink { maskEncoder.setFragmentTexture(ink, index: 0) }
@@ -4290,3 +4826,278 @@ final class BalloonRenderer {
 }
 
 #endif
+
+#if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+/// Match the existing owned renderer's gradient-coherence normal for the
+/// unsubdivided reference mesh. Only normals change; positions, UVs, distances
+/// and the physical boundary retain the accepted snapshot values.
+private func r141ApplyCoherentReferenceNormals(to vertices: inout [BalloonMeshBuffers.Vertex],
+                                              triangles: [[Int]], boundary: [SIMD2<Float>],
+                                              loopSizes: [Int]) {
+    let positions = vertices.map { Vector2(x: Double($0.position.x), y: Double($0.position.y)) }
+    // Material boundaryDistance remains untouched for opacity/UV mapping.
+    // The lighting direction must follow this frame's actual surface, rather
+    // than an authored distance field carried through a folded reference grid.
+    let distance = r141CurrentReferenceDistances(positions: positions, boundary: boundary, loopSizes: loopSizes)
+    var sum = [Vector2](repeating: .zero, count: positions.count)
+    var magnitude = [Double](repeating: 0, count: positions.count)
+    for t in triangles {
+        let a = t[0], b = t[1], c = t[2]
+        let e1 = positions[b] - positions[a], e2 = positions[c] - positions[a]
+        let det = e1.cross(e2)
+        guard abs(det) >= 1e-12 else { continue }
+        let d1 = distance[b] - distance[a]
+        let d2 = distance[c] - distance[a]
+        let weight = abs(det) * 0.5
+        let contribution = Vector2(x: (d1 * e2.y - d2 * e1.y) / det * weight,
+                                   y: (d2 * e1.x - d1 * e2.x) / det * weight)
+        for i in t { sum[i] += contribution; magnitude[i] += contribution.length }
+    }
+    for i in vertices.indices {
+        vertices[i].inPlaneNormal = magnitude[i] > 0
+            ? SIMD2(Float(-sum[i].x / magnitude[i]), Float(-sum[i].y / magnitude[i]))
+            : .zero
+    }
+}
+
+/// Signed distance to the current ordered material loops, for reference
+/// lighting only. Boundary slots stay exactly zero; all other attributes and
+/// the World geometry retain their existing values. Winding includes holes.
+private func r141CurrentReferenceDistances(positions: [Vector2], boundary: [SIMD2<Float>],
+                                           loopSizes: [Int]) -> [Double] {
+    let points = boundary.map { Vector2(x: Double($0.x), y: Double($0.y)) }
+    var edges: [(a: Vector2, e: Vector2, lengthSquared: Double)] = []
+    edges.reserveCapacity(points.count)
+    var start = 0
+    for count in loopSizes {
+        for j in 0..<count {
+            let a = points[start + j], b = points[start + (j + 1) % count]
+            let e = b - a
+            edges.append((a, e, e.x * e.x + e.y * e.y))
+        }
+        start += count
+    }
+    var distances = [Double](repeating: 0, count: positions.count)
+    for i in points.count..<positions.count {
+        let p = positions[i]
+        var minimumSquared = Double.infinity, winding = 0
+        for edge in edges {
+            let delta = p - edge.a
+            let t = edge.lengthSquared > 0
+                ? min(1, max(0, (delta.x * edge.e.x + delta.y * edge.e.y) / edge.lengthSquared)) : 0
+            let residual = delta - edge.e * t
+            minimumSquared = min(minimumSquared, residual.x * residual.x + residual.y * residual.y)
+            let bY = edge.a.y + edge.e.y, side = edge.e.cross(delta)
+            if edge.a.y <= p.y && bY > p.y && side > 0 { winding += 1 }
+            if edge.a.y > p.y && bY <= p.y && side < 0 { winding -= 1 }
+        }
+        distances[i] = minimumSquared.squareRoot() * (winding == 0 ? -1 : 1)
+    }
+    return distances
+}
+#endif
+
+
+// Render-only candidate: a current-snapshot signed optical-height field.
+// No pose cache and no changes to physical or coverage geometry.
+private struct R141OpticalParameters {
+    var grid: SIMD4<Float> = .zero // local min.xy, grid step.zw
+    var frame: SIMD4<Float> = .zero // world anchor.xy, depth scale.z, epsilon.w
+}
+private struct R141OpticalEdge {
+    var endpoints: SIMD4<Float>
+    var optical: SIMD4<Float> // endpoint optical lambdas; remaining lanes reserved
+}
+private struct R141OpticalField {
+    let texture: MTLTexture
+    let parameters: R141OpticalParameters
+}
+private enum R141ContinuousOptics {
+    // Approved product optical path. Clean launches must retain it;
+    // explicit 0 is the legacy diagnostic opt-out only.
+    static let enabled = ProcessInfo.processInfo.environment["BALLOON_R141_CONTINUOUS_OPTICAL_FIELD"] != "0"
+    static let shader = """
+    #include <metal_stdlib>
+    using namespace metal;
+    // Same compact C2 scalar for every shape, applied after existing normal
+    // construction. OFF/outside support returns the old normal exactly.
+    inline float3 r141PressureVisualNormal(float3 n,float2 p,float4 request) {
+        float radius=request.z, amplitude=request.w;
+        if(radius<=0.0 || amplitude==0.0) return n;
+        float2 d=p-request.xy;
+        float rr=radius*radius,t=dot(d,d)/rr;
+        if(t>=1.0) return n;
+        float q=1.0-t;
+        float2 gradient=(6.0*amplitude*q*q/rr)*d;
+        float3 adjusted=float3(n.xy-n.z*gradient,n.z);
+        float squared=dot(adjusted,adjusted);
+        return squared>0.0 ? adjusted*rsqrt(squared):n;
+    }
+    struct R141OpticalParameters { float4 grid; float4 frame; };
+    struct R141OpticalEdge { float4 endpoints; float4 optical; };
+    struct R141OpticalSample { float3 normal; float cn; float lambda; };
+    kernel void r141PrepareOpticalField(device const R141OpticalEdge *edges [[buffer(0)]],
+        constant R141OpticalParameters &g [[buffer(1)]],
+        constant uint &edgeCount [[buffer(2)]],
+        texture2d<float, access::write> field [[texture(0)]],
+        uint2 id [[thread_position_in_grid]]) {
+        if (id.x>=field.get_width() || id.y>=field.get_height()) return;
+        float2 p=g.grid.xy+float2(id)*g.grid.zw;
+        float potential=0.0, opticalPotential=0.0; bool inside=false;
+        for(uint i=0;i<edgeCount;++i) {
+            float2 a=edges[i].endpoints.xy,b=edges[i].endpoints.zw,v=b-a;
+            float len=length(v);
+            if(len<=0.0) continue;
+            float2 u=v/len,delta=p-a;
+            float t=dot(delta,u);
+            float2 perpendicular=delta-t*u;
+            float r2=dot(perpendicular,perpendicular)+g.frame.w*g.frame.w;
+            float r=sqrt(r2);
+            float integral=atan2(len*r,r2+t*(t-len))/r;
+            potential+=integral;
+            float lambdaA=edges[i].optical.x, lambdaB=edges[i].optical.y;
+            // Positive boundary-potential extension of optical lambda, not a
+            // reconstruction of the old interior material samples.
+            float weighted=lambdaA*integral;
+            if(lambdaA!=lambdaB) {
+                float moment=t*integral+0.5*log((r2+(len-t)*(len-t))/(r2+t*t));
+                moment=clamp(moment,0.0,len*integral); // bound roundoff in first moment
+                weighted+=(lambdaB-lambdaA)*moment/len;
+            }
+            opticalPotential+=weighted;
+            if((a.y>p.y)!=(b.y>p.y)) {
+                float crossing=a.x+(p.y-a.y)*(b.x-a.x)/(b.y-a.y);
+                if(p.x<crossing) inside=!inside;
+            }
+        }
+        float q=(inside ? 1.0 : -1.0)/max(potential,1e-20);
+        field.write(float4(q,opticalPotential/max(potential,1e-20),0,1),id);
+    }
+    // One 64-thread workgroup, 4096 reads and writes. No CPU readback or
+    // cross-frame state. Uniform normalization, never used for real coverage.
+    kernel void r141NormalizeOpticalField(texture2d<float, access::read_write> field [[texture(0)]],
+        uint lane [[thread_index_in_threadgroup]]) {
+        threadgroup float maxima[64];
+        float m=0.0;
+        for(uint k=lane;k<4096;k+=64) m=max(m,field.read(uint2(k%64,k/64)).r);
+        maxima[lane]=m;
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        for(uint stride=32;stride>0;stride>>=1) {
+            if(lane<stride) maxima[lane]=max(maxima[lane],maxima[lane+stride]);
+            threadgroup_barrier(mem_flags::mem_threadgroup);
+        }
+        float scale=max(maxima[0],1e-20);
+        for(uint k=lane;k<4096;k+=64) {
+            uint2 p=uint2(k%64,k/64); float4 value=field.read(p);
+            value.z=scale; field.write(value,p);
+        }
+    }
+    inline float4 r141Cubic(float t) {
+        float t2=t*t,t3=t2*t;
+        return float4(-.5*t+t2-.5*t3,1-2.5*t2+1.5*t3,
+                      .5*t+2*t2-1.5*t3,-.5*t2+.5*t3);
+    }
+    inline float4 r141CubicDerivative(float t) {
+        float t2=t*t;
+        return float4(-.5+2*t-1.5*t2,-5*t+4.5*t2,.5+4*t-4.5*t2,-t+1.5*t2);
+    }
+    inline R141OpticalSample r141SampleOpticalField(texture2d<float, access::read> field,
+        float2 worldPosition,float4 grid,float4 frame) {
+        float2 s=(worldPosition-frame.xy-grid.xy)/grid.zw;
+        int2 cell=int2(floor(s));float2 f=s-float2(cell);
+        float4 wx=r141Cubic(f.x),wy=r141Cubic(f.y);
+        float4 dx=r141CubicDerivative(f.x),dy=r141CubicDerivative(f.y);
+        float q=0,qx=0,qy=0,lambda=0;
+        float scale=max(field.read(uint2(0)).z,1e-20);
+        int2 maximum=int2(field.get_width()-1,field.get_height()-1);
+        for(int j=0;j<4;++j) for(int i=0;i<4;++i) {
+            int2 c=clamp(cell+int2(i-1,j-1),int2(0),maximum);
+            float4 value=field.read(uint2(c)); float z=value.r;
+            lambda+=value.g*wx[i]*wy[j];
+            q+=z*wx[i]*wy[j];qx+=z*dx[i]*wy[j];qy+=z*wx[i]*dy[j];
+        }
+        // h=depthScale*sqrt(q). Differentiate this SAME scalar, not a
+        // separately interpolated normal. Coverage/mask do not read q.
+        float3 raw=float3(-frame.z*qx/grid.z,-frame.z*qy/grid.w,2*sqrt(max(q,0.0)));
+        float squared=dot(raw,raw);
+        R141OpticalSample result;
+        result.normal=squared>1e-20 ? raw*rsqrt(squared) : float3(0,0,1);
+        result.cn=clamp(q/scale,0.0,1.0);
+        result.lambda=max(lambda,1.0);
+        return result;
+    }
+    """
+}
+
+extension BalloonRenderer {
+    private func prepareR141OpticalFields(balloons: [BalloonSnapshot],
+                                          commands: MTLCommandBuffer) -> [BalloonID: R141OpticalField]? {
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        guard R141ContinuousOptics.enabled else { return [:] }
+        let selected = balloons.filter { $0.shape == .donut && r141OwnedGeometry[$0.id] != nil }
+        guard !selected.isEmpty else { return [:] }
+        guard let pipeline = r141OpticalPipeline, let normalize = r141OpticalNormalizePipeline,
+              let encoder = commands.makeComputeCommandEncoder() else { return nil }
+        encoder.label = "R141 fixed 64x64 optical field"
+        encoder.setComputePipelineState(pipeline)
+        defer { encoder.endEncoding() }
+        var result: [BalloonID: R141OpticalField] = [:]
+        for b in selected {
+            guard let geometry = r141OwnedGeometry[b.id]?.geometry else { return nil }
+            let points = geometry.physicalBoundary
+            guard !points.isEmpty, b.loopSizes.allSatisfy({ $0 >= 3 }),
+                  b.loopSizes.reduce(0,+) == points.count,
+                  points.allSatisfy({ $0.x.isFinite && $0.y.isFinite }),
+                  geometry.vertices.count >= points.count else { return nil }
+            // Owned geometry places the physical contour first. Read the same
+            // optical lambda lane uploaded to the vertex shader, not mechanical lambda.
+            let lambdas = geometry.vertices.prefix(points.count).map { $0.lambda }
+            guard lambdas.allSatisfy({ $0.isFinite }) else { return nil }
+            var low = points[0], high = points[0]
+            for p in points { low = simd_min(low,p); high = simd_max(high,p) }
+            let span = high-low, maximum = Swift.max(span.x,span.y)
+            guard span.x > 0, span.y > 0, maximum.isFinite else { return nil }
+            // Body AABB lies at grid nodes 2...61, leaving two guard nodes.
+            let step = span / Float(59)
+            var parameters = R141OpticalParameters(
+                grid: SIMD4(-2*step.x,-2*step.y,step.x,step.y),
+                frame: SIMD4(low.x,low.y,0.69*sqrt(maximum),maximum/640))
+            var edges: [R141OpticalEdge] = []
+            edges.reserveCapacity(points.count)
+            var offset = 0
+            for count in b.loopSizes {
+                for i in 0..<count {
+                    let a = points[offset+i]-low, c = points[offset+(i+1)%count]-low
+                    edges.append(R141OpticalEdge(endpoints: SIMD4(a.x,a.y,c.x,c.y),
+                        optical: SIMD4(lambdas[offset+i],lambdas[offset+(i+1)%count],0,0)))
+                }
+                offset += count
+            }
+            guard let buffer = device.makeBuffer(bytes: edges,
+                length: edges.count*MemoryLayout<R141OpticalEdge>.stride, options: .storageModeShared) else { return nil }
+            let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba32Float,
+                width: 64, height: 64, mipmapped: false)
+            descriptor.storageMode = .private
+            descriptor.usage = [.shaderRead,.shaderWrite]
+            guard let texture = device.makeTexture(descriptor: descriptor) else { return nil }
+            texture.label = "R141 current optical q lambda normalization"
+            encoder.setComputePipelineState(pipeline)
+            var edgeCount = UInt32(edges.count)
+            encoder.setBuffer(buffer, offset: 0, index: 0)
+            encoder.setBytes(&parameters, length: MemoryLayout<R141OpticalParameters>.stride, index: 1)
+            encoder.setBytes(&edgeCount, length: MemoryLayout<UInt32>.stride, index: 2)
+            encoder.setTexture(texture, index: 0)
+            encoder.dispatchThreadgroups(MTLSize(width: 8,height: 8,depth: 1),
+                threadsPerThreadgroup: MTLSize(width: 8,height: 8,depth: 1))
+            encoder.memoryBarrier(scope: .textures)
+            encoder.setComputePipelineState(normalize)
+            encoder.dispatchThreadgroups(MTLSize(width: 1,height: 1,depth: 1),
+                threadsPerThreadgroup: MTLSize(width: 64,height: 1,depth: 1))
+            result[b.id] = R141OpticalField(texture: texture, parameters: parameters)
+        }
+        return result
+        #else
+        return [:]
+        #endif
+    }
+}

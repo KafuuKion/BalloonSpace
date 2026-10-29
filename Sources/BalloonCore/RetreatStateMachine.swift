@@ -1,7 +1,7 @@
 import Foundation
 
 /// 单只气球的窗口接触观测（每帧汇总）。
-public struct WindowContactObservation: Equatable, Sendable {
+public struct WindowContactObservation: Equatable, Codable, Sendable {
     public var normal: Vector2
     /// 窗口编号；边界墙与气球接触为nil。
     public var windowID: Int?
@@ -20,7 +20,7 @@ public struct WindowContactObservation: Equatable, Sendable {
 /// 触发：存在方向相反的两个接触（至少一个来自窗口）且挤压量q = 1 - w_n/w_n,free ≥ q_th持续0.16 s。
 /// 退避后**致压窗口盖住的比例降到门限以下**才返回（原来是「致压窗口全部离开AABB外扩18 mm的安全区」，
 /// 那条对比气球大的窗口永远不成立，见`observeRetreated`）。
-public struct RetreatStateMachine: Equatable, Sendable {
+public struct RetreatStateMachine: Equatable, Codable, Sendable {
     public static let retreatDelay: Double = 0.16
     public static let safetyMargin: Double = 0.018
 

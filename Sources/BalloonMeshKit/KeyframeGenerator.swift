@@ -45,7 +45,7 @@ public enum KeyframeGenerator {
         let loops = plan.loops.map { $0.count }
         let balloon = SoftBalloon(positions: positions ?? plan.positions, regions: regions, law: law, nozzle: nozzle, loops: loops)
         try balloon.beginExplicitRebuild(reason: "keyframe_compound_creation")
-        let gas = GasNetwork(balloon: balloon, law: law)
+        let gas = try GasNetwork(balloon: balloon, law: law)
         try balloon.sealColdProvenance(reason: "keyframe_compound_creation")
         return (balloon, gas)
     }
@@ -108,7 +108,8 @@ public enum KeyframeGenerator {
         }
         // 各区域的λ_std取运行时推导值（压力一致的腔、按厚度反推的气嘴，见Region.derivesLambdaStdFromThickness）；区域顺序 = 腔后接喉道
         let (balloon, _) = try makeBalloon(plan: plan, law: law, positions: ref)
-        func lambdaOf(_ index: Int) -> Double { balloon.regions[index].lambdaStd }
+        let legacyRegions = try balloon.legacyRegionReferences()
+        func lambdaOf(_ index: Int) -> Double { legacyRegions[index].lambdaStd }
         // 先腔后喉道（共享角点取喉道的位置），气嘴最后
         for (ci, ch) in plan.chambers.enumerated() {
             let c = centroid(ch.vertexIDs)
@@ -158,7 +159,7 @@ public enum KeyframeGenerator {
                 pinned.insert(v)
             }
         }
-        for r in balloon.regions { r.moles = 0; r.imposedPressure = 0 }
+        for r in legacyRegions { r.moles = 0; r.imposedPressure = 0 }
         // 打结状态保持（气嘴顶点整体冻结，结顶点合并被逐子步还原，不再出现唇顶点交叉的X形）；
         // 曾试过isTied = false，bunny头部环面出现锯齿并被拉成柄（原因未查明），round不受影响。
         // 颈根带（决策61）：带内主体顶点按λ(d)几何构造（见上），并与气嘴一起冻结；带内不改L0也不松弛（改L0后松弛让边折成锯齿、

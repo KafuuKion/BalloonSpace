@@ -125,6 +125,7 @@ extension BalloonShape {
         case .treble: return L("高音谱号")
         case .notes: return L("音符")
         case .rabbitCookie: return L("兔子饼干")
+        case .custom: return L("自定义形状")
         }
     }
 }

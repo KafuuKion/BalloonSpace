@@ -93,8 +93,8 @@ public struct GasSpecies: RawRepresentable, Hashable, Codable, Sendable {
 
     /// 当前注册表：内置五种在前，自定义若干在后（注册顺序）。
     #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
-    #if BALLOON_ORDINARY_LIQUID_DIAGNOSTIC
-    // Explicit diagnostic admission only. No custom species or gas slots change.
+    #if BALLOON_ORDINARY_LIQUID_DIAGNOSTIC || BALLOON_SHARED_WET_REFERENCE_FUTURE
+    // Explicit future wet capability. No custom species or gas slots change.
     private static let runtimeBuiltIns = builtInDefinitions.filter { !$0.isLiquid || ($0.id == "liquidWater" && $0.isBuiltIn) }
     #else
     private static let runtimeBuiltIns = builtInDefinitions.filter { !$0.isLiquid }

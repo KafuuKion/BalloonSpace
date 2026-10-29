@@ -1,0 +1,153 @@
+import Foundation
+
+/// Successful gas-phase physical field, carried only on the World substep stack.
+/// The cavity owns immutable stock/reference/domain values. Any changed cavity,
+/// actual geometry or environment must use the complete evaluator again.
+struct PreparedWetPhysicalField {
+    #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+    private let cavity: SelectedWetCavity
+    private let points: [Vector2]
+    private let environment: GasEnvironment
+    private let evaluation: VariableCapacityHydrostatic.Evaluation
+    init(cavity: SelectedWetCavity, points: [Vector2], env: GasEnvironment,
+         evaluation: VariableCapacityHydrostatic.Evaluation) {
+        self.cavity=cavity;self.points=points;self.environment=env;self.evaluation=evaluation
+    }
+    func matching(cavity: SelectedWetCavity, points: [Vector2],
+                  env: GasEnvironment) -> VariableCapacityHydrostatic.Evaluation? {
+        guard cavity === self.cavity, points.count == self.points.count,
+              env.pressure.bitPattern == environment.pressure.bitPattern,
+              env.density.bitPattern == environment.density.bitPattern,
+              env.temperature.bitPattern == environment.temperature.bitPattern,
+              env.gravity.x.bitPattern == environment.gravity.x.bitPattern,
+              env.gravity.y.bitPattern == environment.gravity.y.bitPattern else {return nil}
+        for i in points.indices {
+            guard points[i].x.bitPattern == self.points[i].x.bitPattern,
+                  points[i].y.bitPattern == self.points[i].y.bitPattern else {return nil}
+        }
+        return evaluation
+    }
+    #endif
+}
+
+#if BALLOON_SHARED_WET_REFERENCE_FUTURE
+/// Frozen numerical inputs only. Evaluation never reads a cavity, calibrated
+/// reference, Region, body, owner, or World, so the next step may proceed.
+struct SelectedWetEvaluationRequest: Sendable {
+    let proposal: LiquidInventoryProposal
+    let positions: [HydroPoint]
+    let outer: [Int]
+    let holes: [[Int]]
+    let knots: [Int]
+    let lips: [Int]
+    let nozzleVertices: Set<Int>
+    let capacity: Double
+    let capacityGradient: [HydroPoint]
+    let up: HydroPoint
+    let density: Double
+    let gravity: Double
+    let rt: Double
+    let ambientPressure: Double
+    let context: HydrostaticEvaluationContext
+
+    func evaluate() throws -> VariableCapacityHydrostatic.Evaluation {
+        try VariableCapacityHydrostatic.evaluateLocallySealed(proposal:proposal,
+            positions:positions,outer:outer,holes:holes,knots:knots,lips:lips,nozzleVertices:nozzleVertices,
+            capacity:capacity,capacityGradient:capacityGradient,up:up,
+            density:density,gravity:gravity,rt:rt,ambientPressure:ambientPressure,context:context)
+    }
+}
+
+/// Explicit future wet binding. The dry binding below is reused only for its
+/// immutable calibrated material reference; its dry inventory law is replaced.
+/// One stock, one locally sealed cavity, no region water reservoirs.
+final class SelectedWetCavity {
+    let stock: LiquidInventory
+    let reference: BodyGasReference
+    let bodyIndices: [Int]
+    let calibratedAreaCycles: [[Int]]
+    let outer: [Int]
+    let holes: [[Int]]
+    let knots: [Int]
+    let lips: [Int]
+    let nozzleVertices: Set<Int>
+    // Future 2D single-inventory cavity: use one reference water level across
+    // all intervals, including contact-separated low pockets. This engineering
+    // approximation does not simulate independent trapped-pool hydraulics.
+    // No command-end context switch or second stock owner.
+    let evaluationContext:HydrostaticEvaluationContext
+    #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+    // One exact memo of a pure inventory/material demand, not live geometry.
+    // Replacing stock/reference creates a new cavity and an empty memo.
+    var resolvedMaterialDemand: (key: [UInt64], target: SelectedDryTarget)?
+    #endif
+    init(stock: LiquidInventory, reference: BodyGasReference, bodyIndices: [Int],
+         outer: [Int], holes: [[Int]], knots: [Int], lips: [Int], nozzleVertices: Set<Int>,
+         calibratedAreaCycles: [[Int]]? = nil,
+         evaluationContext:HydrostaticEvaluationContext = .uniformSharedCavityApproximation) {
+        self.calibratedAreaCycles=calibratedAreaCycles ?? [bodyIndices]
+        self.stock=stock; self.reference=reference; self.bodyIndices=bodyIndices
+        self.outer=outer; self.holes=holes; self.knots=knots; self.lips=lips
+        self.nozzleVertices=nozzleVertices;self.evaluationContext=evaluationContext
+    }
+    func replacingStock(_ value: LiquidInventory) -> SelectedWetCavity {
+        SelectedWetCavity(stock:value,reference:reference,bodyIndices:bodyIndices,outer:outer,
+            holes:holes,knots:knots,lips:lips,nozzleVertices:nozzleVertices,calibratedAreaCycles:calibratedAreaCycles,evaluationContext:evaluationContext)
+    }
+    func withEvaluationContext(_ context:HydrostaticEvaluationContext)->SelectedWetCavity {
+        SelectedWetCavity(stock:stock,reference:reference,bodyIndices:bodyIndices,outer:outer,
+            holes:holes,knots:knots,lips:lips,nozzleVertices:nozzleVertices,calibratedAreaCycles:calibratedAreaCycles,evaluationContext:context)
+    }
+    func evaluate(points: [Vector2], env: GasEnvironment,
+                  preparedField: PreparedWetPhysicalField?) throws -> VariableCapacityHydrostatic.Evaluation {
+        if let value=preparedField?.matching(cavity:self,points:points,env:env) {
+            NC7PerformanceObservation.counter("wet.prepared-field-reused",1)
+            return value
+        }
+        NC7PerformanceObservation.counter("wet.prepared-field-recomputed",1)
+        return try evaluate(points:points,env:env)
+    }
+    func evaluate(points: [Vector2], env: GasEnvironment) throws -> VariableCapacityHydrostatic.Evaluation {
+        try makeEvaluationRequest(points:points,env:env).evaluate()
+    }
+    /// Called on the original owner queue. All reference/cavity access and
+    /// capacity preparation finishes before the detached value is returned.
+    func makeEvaluationRequest(points: [Vector2], env: GasEnvironment) throws -> SelectedWetEvaluationRequest {
+        let p=points.map{HydroPoint($0.x,$0.y)}
+        let capacity=try CalibratedCavityCapacity.evaluate(reference:reference,points:p,calibratedAreaCycles:calibratedAreaCycles)
+        // At the exactly collapsed dry reference the calibrated capacity is
+        // zero. A newly requested gas stock first opens the existing material
+        // target; no finite hydrostatic gas pressure exists at that instant.
+        // Suppress only that evaluation, not the actual gas inventory/ledger.
+        // Water is never admitted at zero capacity. Positive capacity resumes
+        // the unchanged full gas/water EOS immediately.
+        let evaluationStock = capacity.volume == 0 && stock.volume.value == 0
+            ? try stock.replacingGasSpecies([]) : stock
+        let proposal=try evaluationStock.proposeBookkeepingPiece(pump:.zero,requestedOutput:.zero,
+            unverifiedCavityCapacity:CubicMetres(capacity.volume))
+        let gravity=env.gravity.length
+        // Zero-gravity level has no unique physical orientation. Retain a finite
+        // reference plane but its hydrostatic force/energy is exactly zero.
+        let up=gravity>0 ? HydroPoint(-env.gravity.x/gravity,-env.gravity.y/gravity):HydroPoint(0,1)
+        return SelectedWetEvaluationRequest(proposal:proposal,
+            positions:p,outer:outer,holes:holes,knots:knots,lips:lips,nozzleVertices:nozzleVertices,
+            capacity:capacity.volume,capacityGradient:capacity.gradient,up:up,
+            density:PhysicsConstants.waterDensity,gravity:gravity,rt:env.rt,ambientPressure:env.pressure,context:evaluationContext)
+    }
+    func validates(region: Region) -> Bool {
+        region.liquidVolume == stock.volume.value &&
+        region.moles == stock.gasSpeciesMoles.reduce(0){$0+$1.moles.value}
+    }
+}
+#endif
+
+#if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+/// The existing GasNetwork checkpoint already owns exact mixture/ramp values.
+/// This optional marker selects the matching material/cavity reconstruction; it
+/// is not a second inventory archive or an alternate gas-species registry.
+struct SharedWetReferenceArchive: Codable {
+    let version: String
+    let material: DryBodyReferenceDescriptor
+    let ledger: LiquidInventory?
+}
+#endif

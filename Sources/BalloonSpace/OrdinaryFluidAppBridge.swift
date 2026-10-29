@@ -8,6 +8,12 @@ enum OrdinaryFluidAppBridge {
     static let compiled = true
     static let profileIdentity = "diagnostic-water-only;exact-binary64-fluid-v2;fresh-capability;ordered-receipts;no-live-remap/1"
     static let registryIDs = NC7StableValidation.gasIDs.union([Ordinary1xFluidArchive.fixedLiquidSpeciesID])
+    #elseif BALLOON_SHARED_WET_REFERENCE_FUTURE
+    // This profile uses the owned World's existing opaque checkpoint/ledger,
+    // not the unrelated legacy version-2 fluid-startup archive capability.
+    static let compiled = false
+    static let profileIdentity = "shared-wet-reference;owned-ledger-checkpoint;legacy-fluid-startup-disabled/1"
+    static let registryIDs = NC7StableValidation.gasIDs.union([Ordinary1xFluidArchive.fixedLiquidSpeciesID])
     #else
     static let compiled = false
     static let profileIdentity = "gas-only;fluid-refused/1"

@@ -1,4 +1,4 @@
-#if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT
+#if (BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
 // ISOLATED CANDIDATE: exact final-domain topology/mesh validation remains an owner precondition.
 import Foundation
 
@@ -123,13 +123,15 @@ public final class BodyGasReference: Sendable {
     }
     /// Separate bulk-constitutive demand domain. Never a physical pose admission,
     /// and deliberately not convertible to an all-edge TrialSnapshot.
-    public static let bulkDemandVersion = "dry-body-bulk-strain-demand-v1"
+    public static let bulkDemandVersion = "dry-body-bulk-extended-demand-v2"
     public struct BulkDemandSnapshot: Sendable {
         fileprivate let owner: UUID
         fileprivate let edgeLengths: [Interval]
         public let domainVersion: String
         public let area: Interval; public let fullPerimeter: Interval; public let bodyLambda: Interval
         public let bulkLambdaCeiling: Interval
+        /// Historical cap-derived area, retained for diagnostics only. Numerical
+        /// bulk demand may extend beyond it; strict TrialSnapshot is unchanged.
         public let strictUpperArea: Double
     }
     public enum DemandCapStatus: String, Sendable {
@@ -147,6 +149,9 @@ public final class BodyGasReference: Sendable {
     }
     private struct IP { let x: Interval; let y: Interval }
     private let owner = UUID()
+    /// Explicit arithmetic policy selected by authenticated scaled-hole construction.
+    /// Default keeps existing ordinary, diagnostic and neutral1x operation order.
+    private let stablePoseArea: Bool
     private let poses: [[IP]]
     private let areaCycles: [[Int]]
     private let edges: [Edge]
@@ -167,7 +172,8 @@ public final class BodyGasReference: Sendable {
     public convenience init(poses points:[[Point]],areaIndices:[Int],edges:[Edge],normalVolume:Double,law:Law,canonicalEnvironment:Environment) throws {
         try self.init(poses:points,areaCycles:[areaIndices],edges:edges,normalVolume:normalVolume,law:law,canonicalEnvironment:canonicalEnvironment)
     }
-    public init(poses points: [[Point]], areaCycles: [[Int]], edges: [Edge], normalVolume: Double, law: Law, canonicalEnvironment: Environment) throws {
+    public init(poses points: [[Point]], areaCycles: [[Int]], edges: [Edge], normalVolume: Double, law: Law, canonicalEnvironment: Environment,
+                stablePoseArea: Bool = false) throws {
         guard points.count == 3, let count=points.first?.count, (3...2048).contains(count), points.allSatisfy({$0.count == count && $0.allSatisfy({$0.x.isFinite && $0.y.isFinite})}), normalVolume.isFinite, normalVolume > 0 else { throw BodyReferenceError.refused("invalid bounded poses/volume") }
         guard (1...32).contains(areaCycles.count), areaCycles.allSatisfy({ ids in (3...count).contains(ids.count) && Set(ids).count == ids.count && ids.allSatisfy({ (0..<count).contains($0) }) }), Set(areaCycles.flatMap({$0})).count == areaCycles.flatMap({$0}).count, (1...2048).contains(edges.count), edges.contains(where:{$0.isBody}) else { throw BodyReferenceError.refused("invalid bounded topology") }
         var seen=Set<String>()
@@ -175,15 +181,28 @@ public final class BodyGasReference: Sendable {
             guard (0..<count).contains(e.start), (0..<count).contains(e.end), e.start != e.end, e.rest.isFinite, e.cap.isFinite, e.rest > 0, e.cap > 0, seen.insert("\(e.start):\(e.end)").inserted else { throw BodyReferenceError.refused("invalid/duplicate edge") }
         }
         let poses=points.map{$0.map{IP(x:.point($0.x),y:.point($0.y))}}
-        let areas=poses.map{Self.tightAuthoredArea($0,areaCycles)}
+        // Cycle direction is input formatting, not a shape constraint. Normalize
+        // once from the first authored pose, then keep checking every state so a
+        // later real inversion or crossing still fails at the geometry boundary.
+        let normalizedAreaCycles = try areaCycles.enumerated().map { index, ids -> [Int] in
+            let signed = Self.area(poses[0], [ids])
+            guard signed.valid, signed.lo > 0 || signed.hi < 0 else {
+                throw BodyReferenceError.refused("unresolved authored cycle winding")
+            }
+            let wantsPositive = index == 0
+            let isPositive = signed.lo > 0
+            guard wantsPositive == isPositive else { return [ids[0]] + Array(ids.dropFirst().reversed()) }
+            return ids
+        }
+        let areas=poses.map{Self.tightAuthoredArea($0,normalizedAreaCycles)}
         guard areas.allSatisfy({$0.valid}), 0 < areas[0].lo, areas[0].hi < areas[1].lo, areas[1].hi < areas[2].lo, (Interval.point(3) / .point(5)*areas[1]-areas[0]).lo > 0 else { throw BodyReferenceError.refused("invalid endpoint area/slack span") }
-        for p in poses { try Self.validate(p,areaCycles,edges) }
+        for p in poses { try Self.validate(p,normalizedAreaCycles,edges) }
         let rest=edges.filter{$0.isBody}.reduce(Interval.point(0)){$0 + .point($1.rest)}
         guard rest.valid, rest.lo > 0 else { throw BodyReferenceError.refused("invalid body rest") }
         var proofs=[[Interval]]()
         for k in 0..<2 {
             let p=poses[k], q=poses[k+1], d=zip(p,q).map{IP(x:$1.x-$0.x,y:$1.y-$0.y)}
-            let quadratic=Self.area(d,areaCycles), linear=areas[k+1]-areas[k]-quadratic
+            let quadratic=Self.area(d,normalizedAreaCycles), linear=areas[k+1]-areas[k]-quadratic
             let areaDerivative=Interval(rawLo:min(linear.lo,(linear + .point(2)*quadratic).lo),rawHi:max(linear.hi,(linear + .point(2)*quadratic).hi))
             var full=Interval.point(0), body=Interval.point(0)
             for e in edges {
@@ -195,11 +214,14 @@ public final class BodyGasReference: Sendable {
             guard [areaDerivative,full,body].allSatisfy({$0.valid && $0.lo > 0}) else { throw BodyReferenceError.refused("continuum monotonicity unresolved") }
             proofs.append([areaDerivative,full,body])
         }
-        self.poses=poses; self.areaCycles=areaCycles; self.edges=edges; self.bodyRest=rest
+        self.stablePoseArea=stablePoseArea
+        self.poses=poses; self.areaCycles=normalizedAreaCycles; self.edges=edges; self.bodyRest=rest
         self.normalVolume=normalVolume; self.law=law; self.canonicalEnvironment=canonicalEnvironment
         deflatedArea=areas[0]; normalArea=areas[1]; maximumArea=areas[2]; monotonicityCertificates=proofs
     }
-    /// Birth-only, bounded floating expansion for a tight authored area anchor.
+    /// Bounded floating expansion for a tight authored area anchor, also reused by
+    /// explicitly opted-in finite-point pose snapshots. The guarded arithmetic and
+    /// wider safe fallback are identical for both uses.
     /// Product guard guarantees exact FMA product residuals and error-free sums
     /// without under/overflow; unsupported magnitudes keep the wider safe path.
     /// Each exact product has at most 106 significant binary bits. With rounded
@@ -254,7 +276,7 @@ public final class BodyGasReference: Sendable {
         for ids in cycles { for k in ids.indices { let a=p[ids[k]], b=p[ids[(k+1)%ids.count]]; sum=sum+a.x*b.y-a.y*b.x }}
         return sum / .point(2)
     }
-    private static func validate(_ p: [IP], _ cycles: [[Int]], _ edges: [Edge], requireCurrentCaps: Bool = true) throws {
+    private static func validate(_ p: [IP], _ cycles: [[Int]], _ edges: [Edge], requireCurrentCaps: Bool = true, requirePositiveEdges: Bool = true) throws {
         guard area(p,cycles).lo > 0 else { throw BodyReferenceError.refused("nonpositive area") }
         for (index, ids) in cycles.enumerated() {
             let a=area(p,[ids])
@@ -262,7 +284,7 @@ public final class BodyGasReference: Sendable {
         }
         for e in edges {
             let sq=lengthSquared(p,e), cap=Interval.point(e.cap).squared()
-            guard sq.valid, cap.valid, sq.lo > 0, (!requireCurrentCaps || sq.hi < cap.lo) else { throw BodyReferenceError.refused("degenerate/capped actual edge") }
+            guard sq.valid, cap.valid, (!requirePositiveEdges || sq.lo > 0), (!requireCurrentCaps || sq.hi < cap.lo) else { throw BodyReferenceError.refused("degenerate/capped actual edge") }
         }
     }
     private func measures(_ p: [IP]) -> (Interval,Interval) {
@@ -332,10 +354,95 @@ public final class BodyGasReference: Sendable {
         // Start below D's rigorous lower bound, where volume is identically zero.
         return try Self.invert({try self.volume(area:.point($0))},target,deflatedArea.lo.nextDown,upperArea,tolerance,budget)
     }
+    /// Provisional 2D numerical measurements, not interval enclosures or
+    /// physical/cap/topology admission. Strict APIs and terminal owner checks
+    /// remain separate. A collapsed individual edge contributes zero length;
+    /// the aggregate body perimeter must still be positive.
+    private func numericalPoseComponents(points: [Point], retainLengths: Bool = false) throws ->
+        (measurement: FinitePoseMeasurement, edgeLengths: [Interval], bodyCapSum: Double) {
+        guard points.count == poses[0].count,
+              points.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else {
+            throw BodyReferenceError.refused("invalid numerical pose")
+        }
+        var twiceArea = 0.0
+        for ids in areaCycles {
+            // Ordinary Double summation in a local origin reduces translation
+            // cancellation; it carries no exact winding or enclosure claim.
+            let origin = points[ids[0]]
+            for k in ids.indices {
+                let a = points[ids[k]], b = points[ids[(k + 1) % ids.count]]
+                twiceArea += (a.x-origin.x)*(b.y-origin.y) - (a.y-origin.y)*(b.x-origin.x)
+            }
+        }
+        let area = 0.5 * twiceArea
+        guard area.isFinite, area > 0 else {
+            throw BodyReferenceError.refused("nonpositive numerical area")
+        }
+        var lengths: [Interval] = []
+        if retainLengths { lengths.reserveCapacity(edges.count) }
+        var full = 0.0, body = 0.0, capSum = 0.0
+        for edge in edges {
+            let a = points[edge.start], b = points[edge.end]
+            let dx = b.x-a.x, dy = b.y-a.y
+            let length = (dx*dx + dy*dy).squareRoot()
+            guard length.isFinite else {
+                throw BodyReferenceError.refused("nonfinite numerical edge")
+            }
+            if retainLengths { lengths.append(.point(length)) }
+            full += length
+            if edge.isBody { body += length; capSum += edge.cap }
+        }
+        let rest = bodyRest.midpoint
+        guard full.isFinite, body.isFinite, body > 0,
+              rest.isFinite, rest > 0, capSum.isFinite, capSum > 0 else {
+            throw BodyReferenceError.refused("invalid numerical body perimeter")
+        }
+        let lambda = body / rest
+        guard lambda.isFinite, lambda > 0 else {
+            throw BodyReferenceError.refused("invalid numerical body strain")
+        }
+        // point() stores representative Double values here, not rigorous bounds.
+        let measurement = FinitePoseMeasurement(owner: owner, area: .point(area),
+            fullPerimeter: .point(full), bodyLambda: .point(lambda))
+        return (measurement, lengths, capSum)
+    }
+    public func measureNumericalFinitePose(points: [Point]) throws -> FinitePoseMeasurement {
+        try numericalPoseComponents(points: points).measurement
+    }
+    /// Bulk demand from one numerical measurement and one edge-length pass.
+    /// The snapshot field names are shared with the strict API; point intervals
+    /// and the nextDown upper endpoint here are numerical representatives only.
+    public func prepareNumericalBulkDemand(points: [Point]) throws -> BulkDemandSnapshot {
+        let components = try numericalPoseComponents(points: points, retainLengths: true)
+        let measured = components.measurement
+        let ceiling = min(law.limit, components.bodyCapSum / bodyRest.midpoint)
+        guard ceiling.isFinite, ceiling > 0 else {
+            throw BodyReferenceError.refused("empty numerical bulk strain ceiling")
+        }
+        let ratio = ceiling / measured.bodyLambda.lo
+        guard ratio.isFinite, ratio > 0 else {
+            throw BodyReferenceError.refused("invalid numerical bulk demand ratio")
+        }
+        let upper = (measured.area.lo * ratio * ratio).nextDown
+        guard upper.isFinite, upper > 0 else {
+            throw BodyReferenceError.refused("invalid numerical bulk cap diagnostic")
+        }
+        return BulkDemandSnapshot(owner: owner, edgeLengths: components.edgeLengths,
+            domainVersion: Self.bulkDemandVersion, area: measured.area,
+            fullPerimeter: measured.fullPerimeter, bodyLambda: measured.bodyLambda,
+            bulkLambdaCeiling: .point(ceiling), strictUpperArea: upper)
+    }
     public func measureFinitePose(points: [Point], requireCurrentCaps: Bool = false) throws -> FinitePoseMeasurement {
+        // A provisional demand needs representative geometry, not another
+        // topology/cap proof. Explicit cap queries keep their strict path.
+        if !requireCurrentCaps { return try measureNumericalFinitePose(points: points) }
         guard points.count == poses[0].count, points.allSatisfy({$0.x.isFinite && $0.y.isFinite}) else { throw BodyReferenceError.refused("invalid measured pose") }
         let p=points.map{IP(x:.point($0.x),y:.point($0.y))}
-        try Self.validate(p,areaCycles,edges,requireCurrentCaps:requireCurrentCaps)
+        // Perimeter measurement is continuous at a collapsed edge: sqrt(0)=0.
+        // No individual edge length is a divisor here. Keep strict trial/derivative
+        // validation separate, and retain area/winding plus finite-value checks.
+        try Self.validate(p,areaCycles,edges,requireCurrentCaps:requireCurrentCaps,
+                          requirePositiveEdges:requireCurrentCaps)
         let a=Self.area(p,areaCycles), (full,lambda)=measures(p)
         return FinitePoseMeasurement(owner:owner,area:try a.checked(),fullPerimeter:try full.checked(),bodyLambda:try lambda.checked())
     }
@@ -352,7 +459,8 @@ public final class BodyGasReference: Sendable {
         guard points.count == poses[0].count, points.allSatisfy({$0.x.isFinite && $0.y.isFinite}) else { throw BodyReferenceError.refused("invalid trial pose") }
         let p=points.map{IP(x:.point($0.x),y:.point($0.y))}
         try Self.validate(p,areaCycles,edges,requireCurrentCaps:requireCurrentCaps)
-        let a=Self.area(p,areaCycles), (full,lambda)=measures(p)
+        let a=stablePoseArea ? Self.tightAuthoredArea(p,areaCycles) : Self.area(p,areaCycles)
+        let (full,lambda)=measures(p)
         var limit=Double.greatestFiniteMagnitude
         for e in edges { let bound=try (a*Interval.point(e.cap).squared()/Self.lengthSquared(p,e)).checked(); limit=min(limit,bound.lo) }
         let upper=limit.nextDown
@@ -385,30 +493,24 @@ public final class BodyGasReference: Sendable {
             return try self.state(area:.point(a),full:snapshot.fullPerimeter*ratio,lambda:snapshot.bodyLambda*ratio,environment:environment,tensionScale:tensionScale,thicknessScale:thicknessScale).stock
         },target,lower,snapshot.strictUpperArea,tolerance,budget)
     }
-    /// Positive-stock demand uses the inherited aggregate body constitutive
-    /// ceiling, not individual local-neck homothetic caps. The solver's actual
-    /// authored target/accepted motion must still pass unchanged physical guards.
+    /// Free recovery uses a material/authored anchor, never the currently
+    /// compressed contour. Stock, environment and material controls still enter
+    /// the same extended bulk inverse on every query; this is not pose memory.
+    public func prepareAuthoredNormalBulkDemand() throws -> BulkDemandSnapshot {
+        try prepareBulkDemand(points: poses[1].map {
+            Point(x: $0.x.midpoint, y: $0.y.midpoint)
+        })
+    }
+    /// Numerical demand continues the finite constitutive law beyond authored
+    /// caps. These are diagnostics, not bounds on a gas-inventory inverse.
+    /// Actual target geometry and accepted motion retain their own checks.
     public func prepareBulkDemand(points: [Point]) throws -> BulkDemandSnapshot {
-        guard points.count == poses[0].count, points.allSatisfy({$0.x.isFinite && $0.y.isFinite}) else { throw BodyReferenceError.refused("invalid bulk demand pose") }
-        let p=points.map{IP(x:.point($0.x),y:.point($0.y))}
-        try Self.validate(p,areaCycles,edges,requireCurrentCaps:false)
-        let a=try Self.area(p,areaCycles).checked(), (full,lambda)=measures(p)
-        _ = try full.checked(); _ = try lambda.checked()
-        guard lambda.lo > 0 else { throw BodyReferenceError.refused("zero/unresolved body demand perimeter") }
-        let caps=edges.filter{$0.isBody}.reduce(Interval.point(0)){$0 + .point($1.cap)}
-        let ratio=try (caps/bodyRest).checked()
-        let ceiling=Interval(rawLo:min(law.limit,ratio.lo),rawHi:min(law.limit,ratio.hi))
-        guard ceiling.valid, ceiling.lo > 0 else { throw BodyReferenceError.refused("empty bulk strain ceiling") }
-        let bound=try (a*(ceiling/lambda).squared()).checked()
-        let upper=bound.lo.nextDown
-        guard upper.isFinite, upper > deflatedArea.hi else { throw BodyReferenceError.refused("no admissible bulk demand domain") }
-        let lengths=try edges.map{try Self.lengthSquared(p,$0).squareRoot().checked()}
-        return BulkDemandSnapshot(owner:owner,edgeLengths:lengths,domainVersion:Self.bulkDemandVersion,area:a,fullPerimeter:full,bodyLambda:lambda,bulkLambdaCeiling:ceiling,strictUpperArea:upper)
+        try prepareNumericalBulkDemand(points: points)
     }
     private func bulkDemandState(_ snapshot: BulkDemandSnapshot, area: Interval, environment: Environment, tensionScale: Double, thicknessScale: Double) throws -> State {
         guard snapshot.owner == owner, snapshot.domainVersion == Self.bulkDemandVersion,
               area.valid, area.lo > 0, area.lo >= deflatedArea.lo.nextDown,
-              area.hi >= deflatedArea.lo, area.hi <= snapshot.strictUpperArea else { throw BodyReferenceError.refused("outside bulk demand domain/foreign snapshot") }
+              area.hi >= deflatedArea.lo else { throw BodyReferenceError.refused("outside bulk demand domain/foreign snapshot") }
         let ratio=(area/snapshot.area).nonnegative().squareRoot()
         return try state(area:area,full:snapshot.fullPerimeter*ratio,lambda:snapshot.bodyLambda*ratio,environment:environment,tensionScale:tensionScale,thicknessScale:thicknessScale)
     }
@@ -432,10 +534,54 @@ public final class BodyGasReference: Sendable {
               target.valid, target.lo > 0, tensionScale.isFinite, tensionScale >= 0,
               thicknessScale.isFinite, thicknessScale >= 0 else { throw BodyReferenceError.refused("invalid positive-stock bulk demand request") }
         let lower=deflatedArea.lo.nextDown
-        return try Self.invert({a in
+        // P_elastic >= 0, so ambient pressure alone gives an analytic upper
+        // area for this stock: D + (An-D)*(N*RT/(Pambient*Vn))^(2/3).
+        // No doubling search, inventory clamp or material-cap rejection.
+        let span=(normalArea.hi-deflatedArea.lo).nextUp
+        guard span.isFinite,span>0 else {
+            throw BodyReferenceError.refused("invalid numerical bulk volume scale")
+        }
+        // Log form avoids intermediate overflow for otherwise finite areas.
+        let logIncrement=Foundation.log(span)+(2.0/3.0)*(
+            Foundation.log(target.hi)+Foundation.log(environment.rt)
+            - Foundation.log(environment.pressure)-Foundation.log(normalVolume))
+        let increment=Foundation.exp(logIncrement)
+        // Fixed roundoff margin for this representative (not certified) inverse.
+        let upper=(deflatedArea.hi+increment*(1+64*Double.ulpOfOne)).nextUp
+        guard increment.isFinite,increment>0,upper.isFinite,upper>lower else {
+            throw BodyReferenceError.refused("nonfinite numerical bulk demand scale")
+        }
+        return try Self.invertApproximate({a in
             if a == lower { return .point(0) }
             return try self.bulkDemandState(snapshot,area:.point(a),environment:environment,tensionScale:tensionScale,thicknessScale:thicknessScale).stock
-        },target,lower,snapshot.strictUpperArea,tolerance,budget)
+        },target,lower,upper,tolerance,budget)
+    }
+    /// The selected visual solver needs a stable representative, not a formal
+    /// proof that an interval root can be separated below every binary64 ulp.
+    /// Keep the outward enclosure for clear comparisons; when it overlaps the
+    /// target, bisect by interval midpoints instead of refusing an ordinary
+    /// floating-point root. Other inverse APIs keep their strict solver.
+    private static func invertApproximate(_ fn: (Double) throws -> Interval, _ target: Interval,
+        _ lower: Double, _ upper: Double, _ tolerance: Double, _ budget: Int) throws -> Root {
+        try validateInverse(target,lower,upper,tolerance,budget)
+        var lo=lower, hi=upper
+        let fl=try fn(lo).checked(), fh=try fn(upper).checked()
+        guard fl.midpoint <= target.midpoint,fh.midpoint >= target.midpoint else {
+            throw BodyReferenceError.refused("target outside approximate bulk-demand bracket")
+        }
+        for count in 0..<budget {
+            if certifiedRootWidthWithinTolerance(lower:lo,upper:hi,tolerance:tolerance) {
+                return Root(lower:lo,upper:hi,iterations:count)
+            }
+            let m=lo*0.5+hi*0.5
+            guard lo < m,m < hi else { return Root(lower:lo,upper:hi,iterations:count) }
+            let fm=try fn(m).checked()
+            if fm.hi < target.lo { lo=m }
+            else if fm.lo > target.hi { hi=m }
+            else if fm.midpoint < target.midpoint { lo=m }
+            else { hi=m }
+        }
+        return Root(lower:lo,upper:hi,iterations:budget)
     }
     private static func validateInverse(_ target: Interval, _ lo: Double, _ hi: Double, _ tolerance: Double, _ budget: Int) throws {
         guard target.valid, target.lo >= 0, lo.isFinite, hi.isFinite, lo <= hi, tolerance.isFinite, tolerance > 0, (1...256).contains(budget) else { throw BodyReferenceError.refused("invalid inverse request") }
@@ -727,11 +873,11 @@ public final class BodyGasReference: Sendable {
         for k in ids.indices { let a=p[ids[k]], b=p[ids[(k+1)%ids.count]]; sum=sum+a.x*b.y-a.y*b.x }
         return sum / .point(2)
     }
-    private static func validate(_ p: [IP], _ ids: [Int], _ edges: [Edge], requireCurrentCaps: Bool = true) throws {
+    private static func validate(_ p: [IP], _ ids: [Int], _ edges: [Edge], requireCurrentCaps: Bool = true, requirePositiveEdges: Bool = true) throws {
         guard area(p,ids).lo > 0 else { throw BodyReferenceError.refused("nonpositive area") }
         for e in edges {
             let sq=lengthSquared(p,e), cap=Interval.point(e.cap).squared()
-            guard sq.valid, cap.valid, sq.lo > 0, (!requireCurrentCaps || sq.hi < cap.lo) else { throw BodyReferenceError.refused("degenerate/capped actual edge") }
+            guard sq.valid, cap.valid, (!requirePositiveEdges || sq.lo > 0), (!requireCurrentCaps || sq.hi < cap.lo) else { throw BodyReferenceError.refused("degenerate/capped actual edge") }
         }
     }
     private func measures(_ p: [IP]) -> (Interval,Interval) {
@@ -801,10 +947,95 @@ public final class BodyGasReference: Sendable {
         // Start below D's rigorous lower bound, where volume is identically zero.
         return try Self.invert({try self.volume(area:.point($0))},target,deflatedArea.lo.nextDown,upperArea,tolerance,budget)
     }
+    /// Provisional 2D numerical measurements, not interval enclosures or
+    /// physical/cap/topology admission. Strict APIs and terminal owner checks
+    /// remain separate. A collapsed individual edge contributes zero length;
+    /// the aggregate body perimeter must still be positive.
+    private func numericalPoseComponents(points: [Point], retainLengths: Bool = false) throws ->
+        (measurement: FinitePoseMeasurement, edgeLengths: [Interval], bodyCapSum: Double) {
+        guard points.count == poses[0].count,
+              points.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else {
+            throw BodyReferenceError.refused("invalid numerical pose")
+        }
+        var twiceArea = 0.0
+        for ids in [areaIndices] {
+            // Ordinary Double summation in a local origin reduces translation
+            // cancellation; it carries no exact winding or enclosure claim.
+            let origin = points[ids[0]]
+            for k in ids.indices {
+                let a = points[ids[k]], b = points[ids[(k + 1) % ids.count]]
+                twiceArea += (a.x-origin.x)*(b.y-origin.y) - (a.y-origin.y)*(b.x-origin.x)
+            }
+        }
+        let area = 0.5 * twiceArea
+        guard area.isFinite, area > 0 else {
+            throw BodyReferenceError.refused("nonpositive numerical area")
+        }
+        var lengths: [Interval] = []
+        if retainLengths { lengths.reserveCapacity(edges.count) }
+        var full = 0.0, body = 0.0, capSum = 0.0
+        for edge in edges {
+            let a = points[edge.start], b = points[edge.end]
+            let dx = b.x-a.x, dy = b.y-a.y
+            let length = (dx*dx + dy*dy).squareRoot()
+            guard length.isFinite else {
+                throw BodyReferenceError.refused("nonfinite numerical edge")
+            }
+            if retainLengths { lengths.append(.point(length)) }
+            full += length
+            if edge.isBody { body += length; capSum += edge.cap }
+        }
+        let rest = bodyRest.midpoint
+        guard full.isFinite, body.isFinite, body > 0,
+              rest.isFinite, rest > 0, capSum.isFinite, capSum > 0 else {
+            throw BodyReferenceError.refused("invalid numerical body perimeter")
+        }
+        let lambda = body / rest
+        guard lambda.isFinite, lambda > 0 else {
+            throw BodyReferenceError.refused("invalid numerical body strain")
+        }
+        // point() stores representative Double values here, not rigorous bounds.
+        let measurement = FinitePoseMeasurement(owner: owner, area: .point(area),
+            fullPerimeter: .point(full), bodyLambda: .point(lambda))
+        return (measurement, lengths, capSum)
+    }
+    public func measureNumericalFinitePose(points: [Point]) throws -> FinitePoseMeasurement {
+        try numericalPoseComponents(points: points).measurement
+    }
+    /// Bulk demand from one numerical measurement and one edge-length pass.
+    /// The snapshot field names are shared with the strict API; point intervals
+    /// and the nextDown upper endpoint here are numerical representatives only.
+    public func prepareNumericalBulkDemand(points: [Point]) throws -> BulkDemandSnapshot {
+        let components = try numericalPoseComponents(points: points, retainLengths: true)
+        let measured = components.measurement
+        let ceiling = min(law.limit, components.bodyCapSum / bodyRest.midpoint)
+        guard ceiling.isFinite, ceiling > 0 else {
+            throw BodyReferenceError.refused("empty numerical bulk strain ceiling")
+        }
+        let ratio = ceiling / measured.bodyLambda.lo
+        guard ratio.isFinite, ratio > 0 else {
+            throw BodyReferenceError.refused("invalid numerical bulk demand ratio")
+        }
+        let upper = (measured.area.lo * ratio * ratio).nextDown
+        guard upper.isFinite, upper > deflatedArea.hi else {
+            throw BodyReferenceError.refused("no numerical bulk demand domain")
+        }
+        return BulkDemandSnapshot(owner: owner, edgeLengths: components.edgeLengths,
+            domainVersion: Self.bulkDemandVersion, area: measured.area,
+            fullPerimeter: measured.fullPerimeter, bodyLambda: measured.bodyLambda,
+            bulkLambdaCeiling: .point(ceiling), strictUpperArea: upper)
+    }
     public func measureFinitePose(points: [Point], requireCurrentCaps: Bool = false) throws -> FinitePoseMeasurement {
+        // A provisional demand needs representative geometry, not another
+        // topology/cap proof. Explicit cap queries keep their strict path.
+        if !requireCurrentCaps { return try measureNumericalFinitePose(points: points) }
         guard points.count == poses[0].count, points.allSatisfy({$0.x.isFinite && $0.y.isFinite}) else { throw BodyReferenceError.refused("invalid measured pose") }
         let p=points.map{IP(x:.point($0.x),y:.point($0.y))}
-        try Self.validate(p,areaIndices,edges,requireCurrentCaps:requireCurrentCaps)
+        // Perimeter measurement is continuous at a collapsed edge: sqrt(0)=0.
+        // No individual edge length is a divisor here. Keep strict trial/derivative
+        // validation separate, and retain area/winding plus finite-value checks.
+        try Self.validate(p,areaIndices,edges,requireCurrentCaps:requireCurrentCaps,
+                          requirePositiveEdges:requireCurrentCaps)
         let a=Self.area(p,areaIndices), (full,lambda)=measures(p)
         return FinitePoseMeasurement(owner:owner,area:try a.checked(),fullPerimeter:try full.checked(),bodyLambda:try lambda.checked())
     }
@@ -854,25 +1085,19 @@ public final class BodyGasReference: Sendable {
             return try self.state(area:.point(a),full:snapshot.fullPerimeter*ratio,lambda:snapshot.bodyLambda*ratio,environment:environment,tensionScale:tensionScale,thicknessScale:thicknessScale).stock
         },target,lower,snapshot.strictUpperArea,tolerance,budget)
     }
+    /// Free recovery uses a material/authored anchor, never the currently
+    /// compressed contour. Stock, environment and material controls still enter
+    /// the same extended bulk inverse on every query; this is not pose memory.
+    public func prepareAuthoredNormalBulkDemand() throws -> BulkDemandSnapshot {
+        try prepareBulkDemand(points: poses[1].map {
+            Point(x: $0.x.midpoint, y: $0.y.midpoint)
+        })
+    }
     /// Positive-stock demand uses the inherited aggregate body constitutive
     /// ceiling, not individual local-neck homothetic caps. The solver's actual
     /// authored target/accepted motion must still pass unchanged physical guards.
     public func prepareBulkDemand(points: [Point]) throws -> BulkDemandSnapshot {
-        guard points.count == poses[0].count, points.allSatisfy({$0.x.isFinite && $0.y.isFinite}) else { throw BodyReferenceError.refused("invalid bulk demand pose") }
-        let p=points.map{IP(x:.point($0.x),y:.point($0.y))}
-        try Self.validate(p,areaIndices,edges,requireCurrentCaps:false)
-        let a=try Self.area(p,areaIndices).checked(), (full,lambda)=measures(p)
-        _ = try full.checked(); _ = try lambda.checked()
-        guard lambda.lo > 0 else { throw BodyReferenceError.refused("zero/unresolved body demand perimeter") }
-        let caps=edges.filter{$0.isBody}.reduce(Interval.point(0)){$0 + .point($1.cap)}
-        let ratio=try (caps/bodyRest).checked()
-        let ceiling=Interval(rawLo:min(law.limit,ratio.lo),rawHi:min(law.limit,ratio.hi))
-        guard ceiling.valid, ceiling.lo > 0 else { throw BodyReferenceError.refused("empty bulk strain ceiling") }
-        let bound=try (a*(ceiling/lambda).squared()).checked()
-        let upper=bound.lo.nextDown
-        guard upper.isFinite, upper > deflatedArea.hi else { throw BodyReferenceError.refused("no admissible bulk demand domain") }
-        let lengths=try edges.map{try Self.lengthSquared(p,$0).squareRoot().checked()}
-        return BulkDemandSnapshot(owner:owner,edgeLengths:lengths,domainVersion:Self.bulkDemandVersion,area:a,fullPerimeter:full,bodyLambda:lambda,bulkLambdaCeiling:ceiling,strictUpperArea:upper)
+        try prepareNumericalBulkDemand(points: points)
     }
     private func bulkDemandState(_ snapshot: BulkDemandSnapshot, area: Interval, environment: Environment, tensionScale: Double, thicknessScale: Double) throws -> State {
         guard snapshot.owner == owner, snapshot.domainVersion == Self.bulkDemandVersion,
@@ -901,10 +1126,37 @@ public final class BodyGasReference: Sendable {
               target.valid, target.lo > 0, tensionScale.isFinite, tensionScale >= 0,
               thicknessScale.isFinite, thicknessScale >= 0 else { throw BodyReferenceError.refused("invalid positive-stock bulk demand request") }
         let lower=deflatedArea.lo.nextDown
-        return try Self.invert({a in
+        return try Self.invertApproximate({a in
             if a == lower { return .point(0) }
             return try self.bulkDemandState(snapshot,area:.point(a),environment:environment,tensionScale:tensionScale,thicknessScale:thicknessScale).stock
         },target,lower,snapshot.strictUpperArea,tolerance,budget)
+    }
+    /// The selected visual solver needs a stable representative, not a formal
+    /// proof that an interval root can be separated below every binary64 ulp.
+    /// Keep the outward enclosure for clear comparisons; when it overlaps the
+    /// target, bisect by interval midpoints instead of refusing an ordinary
+    /// floating-point root. Other inverse APIs keep their strict solver.
+    private static func invertApproximate(_ fn: (Double) throws -> Interval, _ target: Interval,
+        _ lower: Double, _ upper: Double, _ tolerance: Double, _ budget: Int) throws -> Root {
+        try validateInverse(target,lower,upper,tolerance,budget)
+        var lo=lower, hi=upper
+        let fl=try fn(lo).checked(), fh=try fn(upper).checked()
+        guard fl.midpoint <= target.midpoint,fh.midpoint >= target.midpoint else {
+            throw BodyReferenceError.refused("target outside approximate bulk-demand bracket")
+        }
+        for count in 0..<budget {
+            if certifiedRootWidthWithinTolerance(lower:lo,upper:hi,tolerance:tolerance) {
+                return Root(lower:lo,upper:hi,iterations:count)
+            }
+            let m=lo*0.5+hi*0.5
+            guard lo < m,m < hi else { return Root(lower:lo,upper:hi,iterations:count) }
+            let fm=try fn(m).checked()
+            if fm.hi < target.lo { lo=m }
+            else if fm.lo > target.hi { hi=m }
+            else if fm.midpoint < target.midpoint { lo=m }
+            else { hi=m }
+        }
+        return Root(lower:lo,upper:hi,iterations:budget)
     }
     private static func validateInverse(_ target: Interval, _ lo: Double, _ hi: Double, _ tolerance: Double, _ budget: Int) throws {
         guard target.valid, target.lo >= 0, lo.isFinite, hi.isFinite, lo <= hi, tolerance.isFinite, tolerance > 0, (1...256).contains(budget) else { throw BodyReferenceError.refused("invalid inverse request") }

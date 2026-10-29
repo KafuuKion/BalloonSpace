@@ -1,0 +1,81 @@
+#if BALLOON_DONUT_PRODUCT_PREPARATION
+/// Construction choice. No per-body hot switching or implicit fallback exists.
+public enum RuntimeBackend: Sendable, Equatable { case reference, ownedProduction }
+
+/// Explicit, immutable construction opt-in. Source-only candidate; no runtime
+/// acceptance or automatic promotion from the positive-stock c0 behavior.
+public enum OwnedDryCyclePolicy: Sendable, Equatable {
+    case positiveStockOnly, elasticEmptyV1
+    var allowsEmpty: Bool { self == .elasticEmptyV1 }
+}
+public enum OwnedDryBirthInventory: Sendable, Equatable { case standard, empty }
+
+
+public enum OwnedRuntimeFailure: Error {
+    case unsupportedLegacyAccess
+    case unsupportedCommand(String)
+    case unsupportedTransition(String)
+    case uninstalledOwner
+}
+
+/// This bounded slice rejects unavailable command routes before any frame state
+/// changes. Acceptance here only means supported syntax; actual gas, material,
+/// geometry and drawable checks still run in their normal numerical phases.
+func preflightOwnedRuntimeCommands(_ commands: [WorldCommand], dryCyclePolicy: OwnedDryCyclePolicy = .positiveStockOnly,
+    allowsReferenceBirth: ((BalloonShape)->Bool)? = nil, isOwnedBody: ((BalloonID)->Bool)? = nil) throws {
+    for command in commands {
+        switch command {
+        case .addBalloon(let shape, _, _, _):
+            guard shape == .donut || allowsReferenceBirth?(shape) == true else {
+                throw OwnedRuntimeFailure.unsupportedCommand("birth_family")
+            }
+        case .inflate(let id, let mode, _):
+            guard isOwnedBody?(id) == false || mode != .toEmpty || dryCyclePolicy.allowsEmpty else {
+                throw OwnedRuntimeFailure.unsupportedCommand("empty_exit")
+            }
+        case .removeBalloon, .setGas, .setNextGas,
+             .inflateHoldBegin, .inflateHoldSet, .inflateHoldEnd, .autoInflate,
+             .openNozzle, .tieNozzle, .surfaceForceBegin, .surfaceForceMove,
+             .surfaceForceSet, .surfaceForceEnd, .grabBegin, .grabMove, .grabEnd,
+             .dragBegin, .dragMove, .dragEnd, .setLayer, .setRetreatDisabled,
+             .setColor, .setDecor, .setOverloaded, .pause, .resume,
+             .selectionChanged:
+            break
+        case .positionedBirth(let shape, _, _, _):
+            guard shape == .donut || allowsReferenceBirth?(shape) == true else {
+                throw OwnedRuntimeFailure.unsupportedCommand("birth_family")
+            }
+        case .ordinaryBeginBirthBatch, .ordinaryCommandFence,
+             .ordinaryBeginConnectionBatch, .restoreBalloon:
+            throw OwnedRuntimeFailure.unsupportedCommand("alternate_birth_or_restore")
+        case .pin, .unpin, .connect, .connectToWindow, .connectToWindowEdge,
+             .bindForever, .disconnect, .disconnectConnection,
+             .reconnectConnectionToWindowEdge:
+            throw OwnedRuntimeFailure.unsupportedCommand("attachment_or_connection")
+        case .registerMesh(let asset):
+            guard allowsReferenceBirth != nil, asset.shape != "donut" else {
+                throw OwnedRuntimeFailure.unsupportedCommand("material_or_reference_rebuild")
+            }
+        case .applySettings(let settings):
+            // Existing World.updateSettings retargets the environment and reads
+            // ordinary options for both body backends; it does not rebuild bodies.
+            // Rigid conversion and non-calibrated/custom-gas construction remain
+            // unavailable in this owned model and must fail before persistence.
+            guard settings.softness.isFinite, settings.softness > 0, settings.softness <= 100,
+                  settings.ambientPressure.isFinite, settings.ambientPressure > 0,
+                  GasSpecies.gasSlots.contains(settings.ambientMedium),
+                  settings.gravity.isFinite, settings.timeScale.isFinite, settings.timeScale >= 0,
+                  settings.majorChangeTransitionDuration.isFinite, settings.majorChangeTransitionDuration >= 0.5,
+                  settings.latex.law == .calibrated,
+                  Ordinary1xSizeContract.admits(scale: settings.sizeScale(for: "donut"), multiplier: 1),
+                  settings.neckSoftnessDefault(for: "donut").isFinite,
+                  (0...100).contains(settings.neckSoftnessDefault(for: "donut")),
+                  settings.customGases.isEmpty, settings.gasMolarMass.isEmpty else {
+                throw OwnedRuntimeFailure.unsupportedCommand("owned_settings_transition")
+            }
+        case .setNeckSoftnessOverride, .setSizeMultiplier:
+            throw OwnedRuntimeFailure.unsupportedCommand("material_or_reference_rebuild")
+        }
+    }
+}
+#endif

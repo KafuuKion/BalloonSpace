@@ -1,4 +1,4 @@
-#if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT
+#if (BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 
 /// 区域类型：腔记账气体并有面积硬约束；喉道区不记气体、不施加面积约束，拉伸目标由相邻腔压差决定。
@@ -18,6 +18,76 @@ public enum RegionVolumeModel: String, Codable, Sendable {
 }
 
 public final class Region {
+    // Ephemeral same-step capacity offset; never changes inventory or authored calibration.
+    var pressureDepthField: PressureDepthVolumeField?
+    var pressureDepthDisplacedVolume: Double = 0
+
+#if BALLOON_DONUT_PRODUCT_PREPARATION
+// SOURCE-ONLY INSERTION FRAGMENT: inside active Region class.
+// Call only through the body's unpublished detachment operation, once after
+// selected birth preparation and before installing owned runtime state.
+// If this helper must be cross-file, internal is acceptable ONLY as a cloning
+// operation on a construction Region; never return the authoritative clone.
+func detachedOwnedConstructionClone() throws -> Region {
+    #if BALLOON_DONUT_ZERO_EXIT_CONTINUATION
+    guard donutZeroExitOwner == nil, selectedDryTarget?.donutExitSupport == nil else {
+        throw OwnedRegionOperationFailure.unsupportedZeroExitClone
+    }
+    #endif
+    let copy=Region(name:name,kind:kind,vertexIDs:vertexIDs,
+        deflatedArea:deflatedArea,standardArea:standardArea,lambdaStd:lambdaStd,
+        moles:moles,boundaryDomain:boundaryDomain)
+    copy.localMaterialReference = localMaterialReference
+    copy.mechanicalPerimeter0 = mechanicalPerimeter0
+    copy.selectedFluidReference = selectedFluidReference
+    #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+    copy.selectedWetCavity = selectedWetCavity
+    #endif
+    copy.volumeModel = volumeModel
+    copy.maxLambdaFraction = maxLambdaFraction
+    copy.thicknessScale = thicknessScale
+    copy.derivesLambdaStdFromThickness = derivesLambdaStdFromThickness
+    copy.edgeThicknessFactors = edgeThicknessFactors
+    copy.lambdaCap = lambdaCap
+    copy.lambdaCapRatio = lambdaCapRatio
+    copy.branchLambda = branchLambda
+    copy.derivesThicknessFromChamberPressure = derivesThicknessFromChamberPressure
+    copy.edgeIDs = edgeIDs
+    copy.clusterIDs = clusterIDs
+    copy.deflatedArea = deflatedArea
+    copy.volumeCoefficient = volumeCoefficient
+    copy.lambdaStd = lambdaStd
+    copy.moles = moles
+    copy.meanMolarMass = meanMolarMass
+    copy.liquidVolume = liquidVolume
+    copy.area = area
+    copy.perimeter = perimeter
+    copy.perimeter0 = perimeter0
+    copy.lambdaMean = lambdaMean
+    copy.virialPressure = virialPressure
+    copy.imposedPressure = imposedPressure
+    copy.frozenArea = frozenArea
+    copy.shapeMatchingStiffnessScale = shapeMatchingStiffnessScale
+    copy.targetGrowthLimitPerSubstep = targetGrowthLimitPerSubstep
+    copy.surfaceTilt = surfaceTilt
+    copy.surfaceTiltRate = surfaceTiltRate
+    copy.surfaceWave = surfaceWave
+    copy.surfaceWaveRate = surfaceWaveRate
+    copy.lastChamberVelocity = lastChamberVelocity
+    copy.hasChamberVelocity = hasChamberVelocity
+    // selectedFluidReference includes only an immutable BodyGasReference class.
+    // Its stored fields are all let in pinned 7956. Rebuild every pose/target
+    // cache after installing this clone in its new private owning body.
+    copy.selectedDryGeometry=nil; copy.selectedDryBulkDemand=nil
+    copy.selectedDryEmptyMeasurement=nil; copy.selectedDryGeometryPoints=[]
+    copy.selectedDryGeometryProvisional=false; copy.selectedDryTarget=nil
+    copy.lastValidatedDryDisplayShapeCoordinate=nil
+    copy.targetArea=nil; copy.targetPressureReference=nil; copy.tipLambdaScale=[:]
+    // No runtime observer closures or old owner pointers are inherited.
+    return copy
+}
+
+#endif
     #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
     // Kept separate from perimeter0, which retains its original scalar-reference
     // meaning in this experiment. There is still exactly one fluid chamber.
@@ -26,6 +96,16 @@ public final class Region {
     // Dormant selection storage. Do not activate until all dry query call sites
     // have checked dispatch; this storage patch does not rewrite legacy getters.
     private(set) var selectedFluidReference: RegionFluidReference = .legacyFrozen
+    #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+    var selectedWetCavity: SelectedWetCavity?
+    #endif
+    var selectedFluidStockIsValid: Bool {
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        if let wet=selectedWetCavity { return wet.validates(region:self) }
+        #endif
+        return liquidVolume == 0
+    }
+
     var selectedDryGeometry: BodyGasReference.TrialSnapshot?
     var selectedDryBulkDemand: BodyGasReference.BulkDemandSnapshot?
     var selectedDryEmptyMeasurement: BodyGasReference.FinitePoseMeasurement?
@@ -125,6 +205,9 @@ public final class Region {
     public internal(set) var targetArea: Double?
     /// 刚体模式（柔软程度0）冻结的面积；非nil时A_eq恒等于它（Q4）。
     public var frozenArea: Double?
+#if BALLOON_DONUT_ZERO_EXIT_CONTINUATION
+    weak var donutZeroExitOwner: SoftBalloon?
+#endif
     /// 形状匹配刚度倍率（默认1）。气嘴区等小而硬的结口部位可调高，使其不被接触与相邻腔的约束揉皱。
     public var shapeMatchingStiffnessScale: Double = 1.0
     /// 喉道区目标面积单子步最大变化倍率（默认无限大，即目标随施加压差瞬时跳变，与Python参考一致）。
@@ -237,6 +320,10 @@ public final class Region {
 
     /// 等效体积V(A)，m³（含液体）。
     public func volume(area a: Double? = nil) -> Double {
+        unpressedVolume(area: a) - pressureDepthDisplacedVolume
+    }
+    // Authored volume is kept separate for normal/MAX inventory calibration.
+    func unpressedVolume(area a: Double? = nil) -> Double {
         #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         if let b = selectedDryBinding {
             let r=b.evaluator, span=r.normalArea.midpoint-r.deflatedArea.midpoint
@@ -260,6 +347,7 @@ public final class Region {
 
     /// 由体积反求面积（体积映射的逆）。
     func area(forVolume v: Double) -> Double {
+        let v = v + pressureDepthDisplacedVolume
         #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         if let b = selectedDryBinding {
             let r=b.evaluator
@@ -643,6 +731,16 @@ public final class Region {
     // Dormant selection storage. Do not activate until all dry query call sites
     // have checked dispatch; this storage patch does not rewrite legacy getters.
     private(set) var selectedFluidReference: RegionFluidReference = .legacyFrozen
+    #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+    var selectedWetCavity: SelectedWetCavity?
+    #endif
+    var selectedFluidStockIsValid: Bool {
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        if let wet=selectedWetCavity { return wet.validates(region:self) }
+        #endif
+        return liquidVolume == 0
+    }
+
     var selectedDryGeometry: BodyGasReference.TrialSnapshot?
     var selectedDryBulkDemand: BodyGasReference.BulkDemandSnapshot?
     var selectedDryEmptyMeasurement: BodyGasReference.FinitePoseMeasurement?
@@ -740,6 +838,9 @@ public final class Region {
     public internal(set) var targetArea: Double?
     /// 刚体模式（柔软程度0）冻结的面积；非nil时A_eq恒等于它（Q4）。
     public var frozenArea: Double?
+#if BALLOON_DONUT_ZERO_EXIT_CONTINUATION
+    weak var donutZeroExitOwner: SoftBalloon?
+#endif
     /// 形状匹配刚度倍率（默认1）。气嘴区等小而硬的结口部位可调高，使其不被接触与相邻腔的约束揉皱。
     public var shapeMatchingStiffnessScale: Double = 1.0
     /// 喉道区目标面积单子步最大变化倍率（默认无限大，即目标随施加压差瞬时跳变，与Python参考一致）。

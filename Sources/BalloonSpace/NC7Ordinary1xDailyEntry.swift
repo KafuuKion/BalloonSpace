@@ -4,8 +4,16 @@ import CryptoKit
 /// Dedicated no-argument 1.x entry wiring. Stable storage is supplied by the
 /// separately guarded checkpoint adapter; native storage/physics acceptance remains pending.
 enum NC7Ordinary1xDailyEntry {
-    static let bundleIdentifier = "com.balloonspace.nc7-ordinary1x-daily"
-    static let executableName = "BalloonSpaceNC7Ordinary1x"
+    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+    static let bundleIdentifier = "com.balloonspace.liquid-followup-candidate"
+    static let executableName = "BalloonSpaceSVGFuture"
+    #elseif BALLOONSPACE_SVG_FUTURE
+    static let bundleIdentifier = "com.balloonspace.svg-authoring-future"
+    static let executableName = "BalloonSpaceSVGFuture"
+    #else
+    static let bundleIdentifier = "com.balloonspace.r141-optical-isolated-20261021"
+    static let executableName = "BalloonSpaceR141OpticalIsolated"
+    #endif
     #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
     static let profileRequested = true
     #else
@@ -30,10 +38,21 @@ enum NC7Ordinary1xDailyEntry {
         guard bundleID == bundleIdentifier, executable == executableName else {
             throw NC7OrdinaryAppCandidate.Failure("The ordinary1x daily profile requires its own bundle and executable identity.")
         }
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        var allowed: Set<String> = ["--legacy-world1-backend", "--debug-menu", LiquidReleaseBootstrap.headlessArgument]
+        if arguments.contains(LiquidReleaseBootstrap.headlessArgument) {
+            allowed.insert(LiquidReleaseBootstrap.observationArgument)
+        }
+        #else
         let allowed: Set<String> = ["--legacy-world1-backend", "--debug-menu"]
+        #endif
         let options = Array(arguments.dropFirst())
         guard options.allSatisfy({ allowed.contains($0) }), Set(options).count == options.count else {
+            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            throw NC7OrdinaryAppCandidate.Failure("The native liquid candidate refuses unsupported launch options.")
+            #else
             throw NC7OrdinaryAppCandidate.Failure("The ordinary1x daily profile refuses candidate, World2, liquid and unknown launch options.")
+            #endif
         }
         return true
     }

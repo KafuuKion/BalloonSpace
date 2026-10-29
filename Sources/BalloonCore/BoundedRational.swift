@@ -1,4 +1,4 @@
-#if BALLOON_SELECTED_HOLE_FINAL_CONSUMER_EXPERIMENT
+#if (BALLOON_SELECTED_HOLE_FINAL_CONSUMER_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
 // Detached V5 geometry-only dependency. NOT_VISUALLY_ACCEPTED; no production wiring.
 // UInt32 algorithms locally adapted from BoundedDyadic.swift. No floating arithmetic
 // participates in rational arithmetic or conversion rounding decisions.
@@ -115,6 +115,26 @@ struct BoundedRational: Hashable {
         let n = bits(a)-bits(b)
         guard n < temporaryBits else { throw Refusal.rationalBudget }
         var q = try allocate((n+32)/32), r = a
+        // BEGIN exact power-of-two divmod specialization
+        // Preserve all prior guards and quotient allocation. Oversized private
+        // operands retain the generic shift path and its original refusal.
+        if bits(a) <= temporaryBits, let high = a.last, high != 0,
+           let k = powerOfTwoExponent(b) {
+            let whole = k / 32, part = k % 32
+            for i in q.indices {
+                let source = i + whole
+                if source < a.count {
+                    q[i] = a[source] >> part
+                    if part != 0 && source + 1 < a.count {
+                        q[i] |= a[source + 1] << (32 - part)
+                    }
+                }
+            }
+            r = Array(a.prefix(whole))
+            if part != 0 { r.append(a[whole] & (UInt32.max >> (32 - part))) }
+            return (trim(q), trim(r))
+        }
+        // END exact power-of-two divmod specialization
         // Align the divisor rather than replaying every numerator bit. This is
         // essential for bounded-width Euclid with similarly sized operands.
         for bit in (0...n).reversed() {
@@ -139,9 +159,35 @@ struct BoundedRational: Hashable {
         guard r.isEmpty else { throw Refusal.rationalInvariant }
         return q
     }
+    // Exact dyadic normalization. Non-dyadic denominators retain Euclid below.
+    private static func powerOfTwoExponent(_ a: Words) -> Int? {
+        guard let high = a.last, high.nonzeroBitCount == 1,
+              a.dropLast().allSatisfy({ $0 == 0 }) else { return nil }
+        return (a.count - 1) * 32 + high.trailingZeroBitCount
+    }
+    private static func trailingZeroBits(_ a: Words) -> Int {
+        for i in a.indices where a[i] != 0 { return i * 32 + a[i].trailingZeroBitCount }
+        return 0 // reduced() handles zero before this helper is used.
+    }
+    private static func shiftRightExact(_ a: Words, _ count: Int) -> Words {
+        let whole = count / 32, part = count % 32
+        var out = Words(repeating: 0, count: a.count - whole)
+        for i in out.indices {
+            let source = i + whole
+            out[i] = a[source] >> part
+            if part != 0 && source + 1 < a.count { out[i] |= a[source + 1] << (32 - part) }
+        }
+        return trim(out)
+    }
     private static func reduced(_ sign: Int, _ n: Words, _ d: Words) throws -> Self {
         guard !d.isEmpty else { throw Refusal.rationalDivisionByZero }
         if n.isEmpty { return Self(0) }
+        if let exponent = powerOfTwoExponent(d) {
+            let cancellation = min(trailingZeroBits(n), exponent)
+            let nn = shiftRightExact(n, cancellation), dd = shiftRightExact(d, cancellation)
+            guard bits(nn) <= resultBits && bits(dd) <= resultBits else { throw Refusal.rationalBudget }
+            return Self(sign:sign,numerator:nn,denominator:dd)
+        }
         let g = try gcd(n,d), nn = try exactDivide(n,g), dd = try exactDivide(d,g)
         guard bits(nn) <= resultBits && bits(dd) <= resultBits else { throw Refusal.rationalBudget }
         return Self(sign:sign,numerator:nn,denominator:dd)
@@ -328,6 +374,26 @@ struct BoundedRational: Hashable {
         let n = bits(a)-bits(b)
         guard n < temporaryBits else { throw Refusal.rationalBudget }
         var q = try allocate((n+32)/32), r = a
+        // BEGIN exact power-of-two divmod specialization
+        // Preserve all prior guards and quotient allocation. Oversized private
+        // operands retain the generic shift path and its original refusal.
+        if bits(a) <= temporaryBits, let high = a.last, high != 0,
+           let k = powerOfTwoExponent(b) {
+            let whole = k / 32, part = k % 32
+            for i in q.indices {
+                let source = i + whole
+                if source < a.count {
+                    q[i] = a[source] >> part
+                    if part != 0 && source + 1 < a.count {
+                        q[i] |= a[source + 1] << (32 - part)
+                    }
+                }
+            }
+            r = Array(a.prefix(whole))
+            if part != 0 { r.append(a[whole] & (UInt32.max >> (32 - part))) }
+            return (trim(q), trim(r))
+        }
+        // END exact power-of-two divmod specialization
         // Align the divisor rather than replaying every numerator bit. This is
         // essential for bounded-width Euclid with similarly sized operands.
         for bit in (0...n).reversed() {
@@ -352,9 +418,35 @@ struct BoundedRational: Hashable {
         guard r.isEmpty else { throw Refusal.rationalInvariant }
         return q
     }
+    // Exact dyadic normalization. Non-dyadic denominators retain Euclid below.
+    private static func powerOfTwoExponent(_ a: Words) -> Int? {
+        guard let high = a.last, high.nonzeroBitCount == 1,
+              a.dropLast().allSatisfy({ $0 == 0 }) else { return nil }
+        return (a.count - 1) * 32 + high.trailingZeroBitCount
+    }
+    private static func trailingZeroBits(_ a: Words) -> Int {
+        for i in a.indices where a[i] != 0 { return i * 32 + a[i].trailingZeroBitCount }
+        return 0 // reduced() handles zero before this helper is used.
+    }
+    private static func shiftRightExact(_ a: Words, _ count: Int) -> Words {
+        let whole = count / 32, part = count % 32
+        var out = Words(repeating: 0, count: a.count - whole)
+        for i in out.indices {
+            let source = i + whole
+            out[i] = a[source] >> part
+            if part != 0 && source + 1 < a.count { out[i] |= a[source + 1] << (32 - part) }
+        }
+        return trim(out)
+    }
     private static func reduced(_ sign: Int, _ n: Words, _ d: Words) throws -> Self {
         guard !d.isEmpty else { throw Refusal.rationalDivisionByZero }
         if n.isEmpty { return Self(0) }
+        if let exponent = powerOfTwoExponent(d) {
+            let cancellation = min(trailingZeroBits(n), exponent)
+            let nn = shiftRightExact(n, cancellation), dd = shiftRightExact(d, cancellation)
+            guard bits(nn) <= resultBits && bits(dd) <= resultBits else { throw Refusal.rationalBudget }
+            return Self(sign:sign,numerator:nn,denominator:dd)
+        }
         let g = try gcd(n,d), nn = try exactDivide(n,g), dd = try exactDivide(d,g)
         guard bits(nn) <= resultBits && bits(dd) <= resultBits else { throw Refusal.rationalBudget }
         return Self(sign:sign,numerator:nn,denominator:dd)

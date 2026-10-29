@@ -1,4 +1,4 @@
-#if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT
+#if (BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 
 #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
@@ -32,11 +32,12 @@ struct DryBodyReferenceDescriptor: Equatable, Codable, Sendable {
     }
 
     init(holeMaterialIdentity:SelectedHoleMaterialIdentity) throws {
-        guard !holeMaterialIdentity.persistable,holeMaterialIdentity.sizeScaleBits==1.0.bitPattern else {throw DryBodyReferenceBindingFailure.invalidDescriptor}
+        let scale = Double(bitPattern: holeMaterialIdentity.sizeScaleBits)
+        guard !holeMaterialIdentity.persistable, scale.isFinite, (0.0625...16).contains(scale) else {throw DryBodyReferenceBindingFailure.invalidDescriptor}
         schemaVersion=2;referenceVersion=BodyGasReference.version
         terminalPressureVersion=ShortTerminalPressureReference.version;terminalGeometryVersion=ShortTerminalGeometryReference.version
         demandDomainVersion=BodyGasReference.bulkDemandVersion;mechanicalMaterialArchive=nil
-        self.holeMaterialIdentity=holeMaterialIdentity;sizeScale=1
+        self.holeMaterialIdentity=holeMaterialIdentity;sizeScale=scale
     }
     var semanticIdentity: String {
         [referenceVersion,terminalPressureVersion,terminalGeometryVersion,demandDomainVersion,

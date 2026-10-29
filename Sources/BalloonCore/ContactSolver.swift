@@ -61,12 +61,193 @@ public struct ContactCandidate: Equatable, Sendable {
     public var edgeBalloon: Int
     /// 候选边（起点顶点编号），按最近者投影。
     public var edges: [Int]
+    /// True interior of another current numerical body, rather than its skin.
+    public var materialInterior: Bool = false
 }
 
 /// 气球间与自碰撞求解（算法设计5.6）：按层级分组建网格，顶点对胶囊（半径3 mm世界尺度），排除同气球±3邻边与共享气嘴邻域，
 /// 法向修正加库仑摩擦，质量加权（两球正碰时动量守恒）。
 /// 候选生成用稠密计数网格（CSR）、时间戳去重与排序分组，不用字典与集合：60只以上密排时哈希开销曾占每帧95%。
 public struct ContactSolver {
+    // Feature support is supplied by an actual limiting finite-layer event,
+    // not a larger contact skin. Revalidate accepted finite geometry on each use.
+    private struct MaterialEventSupport:Hashable {
+        let body:ObjectIdentifier,vertex:Int,edge:Int,next:Int,count:Int
+    }
+    private var materialEventSupports=Set<MaterialEventSupport>()
+    private struct MaterialEventSupportState {
+        let separationLimit:Double,feature:Int
+    }
+    private var materialEventSupportStates:[MaterialEventSupport:MaterialEventSupportState]=[:]
+    // World owns the nonconvex side choice; Contact owns its joint response.
+    // A side's legal half-space is dot(position,normal) >= offset.
+    struct StaticWindowSide {
+        let bodyIndex:Int,vertex:Int
+        let normal:Vector2
+        let offset:Double
+        // Optional identity of a real common response plane. Each vertex's
+        // offset remains its exact constraint/RHS; only field support is grouped.
+        var responsePlaneOffset:Double?=nil
+    }
+    /// Immutable plane data is shared by its vertex responsibilities. Row
+    /// indices retain first-insertion order, including after a stronger plane
+    /// replaces a vertex's side. Raw planes still own all geometric checks.
+    struct StaticWindowSides:RandomAccessCollection,ExpressibleByArrayLiteral {
+        struct Plane {
+            let bodyIndex:Int,normal:Vector2,offset:Double,responsePlaneOffset:Double?
+            let length:Double,unitNormal:Vector2,unitOffset:Double,unitResponseOffset:Double
+            fileprivate let slot:Int
+            init(bodyIndex:Int,normal:Vector2,offset:Double,responsePlaneOffset:Double?,slot:Int) {
+                self.bodyIndex=bodyIndex;self.normal=normal;self.offset=offset
+                self.responsePlaneOffset=responsePlaneOffset;self.slot=slot
+                length=normal.length
+                unitNormal=normal*(1/length);unitOffset=offset/length
+                unitResponseOffset=(responsePlaneOffset ?? offset)/length
+            }
+        }
+        private struct NormalKey:Hashable {let body:Int,x:UInt64,y:UInt64}
+        private var planes:[Plane]=[],planeIndices:[Int]=[],vertices:[Int]=[]
+        private var normalSlots:[NormalKey:Int]=[:],vertexRows:[[Int]]=[]
+        private var vertexCounts:[Int]=[]
+        init(vertexCounts:[Int]) {self.vertexCounts=vertexCounts}
+        init(arrayLiteral rows:StaticWindowSide...) {
+            for row in rows {
+                planeIndices.append(planes.count);vertices.append(row.vertex)
+                planes.append(Plane(bodyIndex:row.bodyIndex,normal:row.normal,offset:row.offset,
+                    responsePlaneOffset:row.responsePlaneOffset,slot:-1))
+            }
+        }
+        mutating func addPlane(bodyIndex:Int,normal:Vector2,offset:Double,responsePlaneOffset:Double?=nil)->Int {
+            let key=NormalKey(body:bodyIndex,x:(normal.x==0 ? 0:normal.x).bitPattern,
+                y:(normal.y==0 ? 0:normal.y).bitPattern)
+            let slot:Int
+            if let existing=normalSlots[key] {slot=existing}
+            else {
+                slot=vertexRows.count;normalSlots[key]=slot
+                vertexRows.append(Array(repeating:-1,count:vertexCounts[bodyIndex]))
+            }
+            let index=planes.count
+            planes.append(Plane(bodyIndex:bodyIndex,normal:normal,offset:offset,
+                responsePlaneOffset:responsePlaneOffset,slot:slot))
+            return index
+        }
+        mutating func add(vertex:Int,plane:Int) {
+            let slot=planes[plane].slot,index=vertexRows[slot][vertex]
+            if index>=0 {
+                // Strictly stronger wins; equal offsets keep the first raw
+                // normal and response-plane identity, exactly as SideKey did.
+                if planes[plane].offset>planes[planeIndices[index]].offset {planeIndices[index]=plane}
+            } else {
+                vertexRows[slot][vertex]=vertices.count
+                planeIndices.append(plane);vertices.append(vertex)
+            }
+        }
+        mutating func finish() {
+            normalSlots.removeAll();vertexRows.removeAll();vertexCounts.removeAll()
+        }
+        var startIndex:Int {0}
+        var endIndex:Int {vertices.count}
+        func index(after i:Int)->Int {i+1}
+        func index(before i:Int)->Int {i-1}
+        func plane(at row:Int)->Plane {planes[planeIndices[row]]}
+        func vertex(at row:Int)->Int {vertices[row]}
+        subscript(row:Int)->StaticWindowSide {
+            let p=plane(at:row)
+            return StaticWindowSide(bodyIndex:p.bodyIndex,vertex:vertices[row],normal:p.normal,
+                offset:p.offset,responsePlaneOffset:p.responsePlaneOffset)
+        }
+    }
+    // Optional bounded causality capture: retain existing Swift value arrays,
+    // serialize only once if the owning App's current advance actually fails.
+    private static let captureFrozenSystem = ProcessInfo.processInfo.environment["BALLOON_R141_CAPTURE_CONTACT_SYSTEM"] == "1"
+    // The validated material response is the product owner, not a launch-only
+    // experiment. Explicit 0 retains the legacy path for deliberate debugging.
+    static let materialRunResponseEnabled: Bool =
+        ProcessInfo.processInfo.environment["BALLOON_R141_CONTACT_RUN_RESPONSE"] != "0"
+    private static let measureContactStages = ProcessInfo.processInfo.environment["BALLOON_R141_STAGE_COST"] == "1"
+    private static var capturedFrozenSystems: [[String:Any]] = []
+    private static var capturedMaterialDirections: [[String:Any]] = []
+    // One process-wide worst solve survives per-advance recent-capture clears.
+    // The same existing capture flag gates it; storage never grows with frames.
+    private static var worstCapturedFrozenSystem:[String:Any]?=nil
+    private static var worstCapturedFaceAttempts=0
+    private static var contactCaptureSequence:UInt64=0
+    public static func clearCapturedNumericalContactSystem() {
+        capturedFrozenSystems.removeAll(keepingCapacity:true)
+        capturedMaterialDirections.removeAll(keepingCapacity:true)
+    }
+    public static func emitCapturedNumericalContactSystem() {
+        var observations=capturedFrozenSystems+capturedMaterialDirections
+        capturedMaterialDirections.removeAll(keepingCapacity:true)
+        if let worst=worstCapturedFrozenSystem,
+           let sequence=worst["contactCaptureSequence"] as? UInt64,
+           !observations.contains(where:{($0["contactCaptureSequence"] as? UInt64)==sequence}) {
+            observations.append(worst)
+        }
+        capturedFrozenSystems.removeAll(keepingCapacity:true)
+        for observation in observations {
+            if let data = try? JSONSerialization.data(withJSONObject: observation, options: [.sortedKeys]) {
+                FileHandle.standardError.write(data); FileHandle.standardError.write(Data([10]))
+            }
+        }
+    }
+#if BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE && BALLOON_SELECTED_CONTACT_MATERIAL_STEP_EXPERIMENT
+    // Research profile: default off even in a compiled experimental binary.
+    public static var selectedMaterialStepEnabled = false
+    public private(set) static var selectedMaterialStepLast: [String:Any] = [:]
+    static func selectedMaterialAlpha(_ body:SoftBalloon, raw:[Vector2], scales:[Double]) -> Double {
+        let n=body.vertexCount, q=body.solverPositions
+        var attempts=0, nodes=0, lastReason="not_attempted"
+        let budget=SoftBalloon.RestorationWorkBudget()
+        func finish(_ alpha:Double,_ reason:String,_ preexisting:Int,_ fullViolations:Int)->Double {
+            selectedMaterialStepLast=["alpha":alpha,"reason":reason,"vertices":n,"attempts":attempts,
+                "motionCalls":budget.motionCalls,"motionNodes":nodes,"motionReason":lastReason,
+                "preexistingCapViolations":preexisting,"fullProposalCapViolations":fullViolations]
+            return alpha
+        }
+        guard n>=3,n<=512,raw.count==n,scales.count==n,body.nextVertex.count==n,
+              body.restEdgeLengths.count==n,q.allSatisfy({$0.x.isFinite && $0.y.isFinite}),
+              raw.allSatisfy({$0.x.isFinite && $0.y.isFinite}),scales.allSatisfy({$0.isFinite && $0>=0}),
+              body.nextVertex.allSatisfy({$0>=0 && $0<n}) else{return finish(0,"invalid_input_no_contact_commit",0,0)}
+        let caps=body.restEdgeLengths.map{body.law.lambdaMax*$0*0.999}
+        guard caps.allSatisfy({$0.isFinite && $0>0}) else{return finish(0,"invalid_cap_no_contact_commit",0,0)}
+        func violations(_ x:[Vector2])->Int {
+            var count=0
+            for i in 0..<n {
+                let length=x[i].distance(to:x[body.nextVertex[i]])
+                if !length.isFinite || length>caps[i] {count+=1}
+            }
+            return count
+        }
+        func candidate(_ alpha:Double)->[Vector2] {
+            (0..<n).map{i in raw[i].length<=0 ? q[i]:q[i]+(raw[i]*scales[i])*alpha}
+        }
+        let initial=violations(q),full=violations(candidate(1))
+        // Retain existing terminal recovery for an infeasible entry. There is
+        // no claim that reducing a displacement repairs that starting state.
+        if initial>0 {return finish(1,"preexisting_cap_violation_existing_recovery",initial,full)}
+        if full==0 {return finish(1,"material_identity_existing_path",0,0)}
+        let entryProof=body.certifyInitiallyCleanMotion(from:q,to:q,crossedAtStart:[],workBudget:budget)
+        nodes+=entryProof.nodes;lastReason=entryProof.reason
+        if !entryProof.accepted {return finish(1,"unclean_or_unresolved_entry_existing_recovery",0,full)}
+        var alpha=0.5
+        for _ in 0..<32 {
+            attempts+=1
+            let proposed=candidate(alpha)
+            if violations(proposed)==0 {
+                let proof=body.certifyInitiallyCleanMotion(from:q,to:proposed,crossedAtStart:[],workBudget:budget)
+                nodes+=proof.nodes;lastReason=proof.reason
+                if proof.accepted {return finish(alpha,"material_precheck_and_continuous_body_certified",0,full)}
+                if budget.motionCalls>=budget.motionCallLimit {break}
+            }
+            alpha *= 0.5
+        }
+        // Fail closed for this contact displacement. Existing terminal guards
+        // still inspect the unchanged pose; this is not a topology certificate.
+        return finish(0,"bounded_search_no_contact_commit",0,full)
+    }
+#endif
+
     /// 胶囊半径，m。
     public var capsuleRadius: Double = 0.003
     /// 候选生成的额外余量，m（覆盖一帧内的相对位移）。
@@ -147,7 +328,15 @@ public struct ContactSolver {
     public static var untangleRigidCompensation = true
     /// 自碰撞的**连续碰撞检测**（2026-09-18，候选甲）：见`project`里 1.5 步的长注释。
     /// 关掉即回到 2026-09-18 之前的行为，只为 A/B 保留。
+    #if BALLOON_DONUT_PRODUCT_PREPARATION
+    private static var donutStoredSelfCCDEnabled = true
+    public static var selfCCDEnabled: Bool {
+        get { SoftBalloon.withDonutPublicationPolicyLock { donutStoredSelfCCDEnabled } }
+        set { SoftBalloon.mutateDonutPublicationPolicy(advancesPhysicalProvenance: true) { donutStoredSelfCCDEnabled = newValue } }
+    }
+    #else
     public static var selfCCDEnabled = true
+    #endif
     /// 连续碰撞检测的最小环距。与`untangleMinRing`同一个口径、同一个默认值：
     /// 环上相邻的两段贴合是正常折叠（按压凹坑的两壁），拦住它会把球压不动。
     public static var selfCCDMinRing = 8
@@ -369,6 +558,16 @@ public struct ContactSolver {
     private var stamp: Int32 = 0
     private var hits: [(balloon: Int, edge: Int)] = []
 
+    private static let candidateBuildCountersEnabled = ProcessInfo.processInfo.environment["BALLOON_R141_STAGE_COST"] == "1"
+    private(set) var externalOnlyCandidateBuilds = 0
+    private(set) var selfHashVisitsSkipped = 0
+    private(set) var externalOnlyCandidateRows = 0
+    mutating func resetCandidateBuildWork() {
+        externalOnlyCandidateBuilds = 0
+        selfHashVisitsSkipped = 0
+        externalOnlyCandidateRows = 0
+    }
+
     public init() {}
 
     /// 生成候选。`layers[i]`为第i只气球的层级；`excluded(i, j)`为true时两球不碰（不同层级已自动排除）；
@@ -377,8 +576,11 @@ public struct ContactSolver {
                                          excluded: (Int, Int) -> Bool = { _, _ in false },
                                          excludedVertices: [Set<Int>]? = nil,
                                          skipLayers: Set<BalloonLayer> = [],
-                                         frameDt: Double) -> [ContactCandidate] {
+                                         frameDt: Double, materialInteriors: Bool = false,
+                                         includeSelf: Bool = true) -> [ContactCandidate] {
         var out: [ContactCandidate] = []
+        let observe = Self.candidateBuildCountersEnabled && !includeSelf
+        if observe { externalOnlyCandidateBuilds += 1 }
         // 全局边编号
         var offsets = [Int](repeating: 0, count: balloons.count + 1)
         for (i, b) in balloons.enumerated() { offsets[i + 1] = offsets[i] + b.vertexCount }
@@ -394,14 +596,33 @@ public struct ContactSolver {
             }
             speedMargin[bi] = min(vMax * frameDt, maxSpeedMargin)
         }
+        // The material-interior upgrade below replaces every near-edge list
+        // for overlapping numerical point/body pairs with the full boundary.
+        // For those pairs only, one exact near-edge hit proves row membership;
+        // later hits cannot change the returned row. Keep ordinary/self rows intact.
+        let bodyCount = balloons.count
+        var completeBoundaryPairs = [Bool](repeating: false, count: materialInteriors ? bodyCount * bodyCount : 0)
+        var completeBoundaryStamps = [Int32](repeating: 0, count: materialInteriors ? bodyCount : 0)
+        // One immutable pose per candidate build. Reuse these host bounds in
+        // the interior upgrade rather than querying them for every body pair.
+        let materialBoxes = materialInteriors ? balloons.map { $0.solverBoundingBox } : []
+        if materialInteriors {
+            for bi in balloons.indices {
+                for bj in balloons.indices where bj != bi {
+                    if !balloons[bi].useCurrentNumericalEndpoint && !balloons[bj].useCurrentNumericalEndpoint { continue }
+                    let a = materialBoxes[bi], b = materialBoxes[bj]
+                    completeBoundaryPairs[bi * bodyCount + bj] = !(a.maxX < b.minX || a.minX > b.maxX || a.maxY < b.minY || a.minY > b.maxY)
+                }
+            }
+        }
         for layer in BalloonLayer.allCases where !skipLayers.contains(layer) {
             let members = balloons.indices.filter { layers[$0] == layer && !skipped[$0] }
             if members.isEmpty { continue }
-            if members.count == 1 && !selfCollisionEffective { continue }
+            if members.count == 1 && (!includeSelf || !selfCollisionEffective) { continue }
             // 1. 场景外接矩形与格长
             var minX = Double.infinity, minY = Double.infinity, maxX = -Double.infinity, maxY = -Double.infinity
             for bi in members {
-                let bb = balloons[bi].boundingBox
+                let bb = balloons[bi].solverBoundingBox
                 if !bb.x.isFinite || !bb.y.isFinite || !bb.width.isFinite || !bb.height.isFinite { continue }
                 minX = min(minX, bb.minX); maxX = max(maxX, bb.maxX)
                 minY = min(minY, bb.minY); maxY = max(maxY, bb.maxY)
@@ -433,7 +654,7 @@ public struct ContactSolver {
                 let b = balloons[bi]
                 let r = capsuleRadius + marginEffective + speedMargin[bi]
                 let n = b.vertexCount
-                let pos = b.positions
+                let pos = b.solverPositions
                 let nxt = b.nextVertex
                 for e in 0..<n {
                     let p = pos[e], q = pos[nxt[e]]
@@ -451,7 +672,7 @@ public struct ContactSolver {
                 let r = capsuleRadius + marginEffective + speedMargin[bi]
                 let n = b.vertexCount
                 let base = offsets[bi]
-                let pos = b.positions
+                let pos = b.solverPositions
                 let nxt = b.nextVertex
                 for e in 0..<n {
                     let p = pos[e], q = pos[nxt[e]]
@@ -468,7 +689,7 @@ public struct ContactSolver {
                 }
             }
             // 3. 逐顶点查询（各气球位置数组先取到局部，避免每个元素访问都做类属性的动态独占检查）
-            let positionsOf = balloons.map { $0.positions }
+            let positionsOf = balloons.map { $0.solverPositions }
             let counts = balloons.map { $0.vertexCount }
             for bi in members {
                 let n = counts[bi]
@@ -478,7 +699,11 @@ public struct ContactSolver {
                     if let ex = excludedVertices, ex[bi].contains(v) { continue }
                     let p = myPos[v]
                     stamp &+= 1
-                    if stamp == Int32.max { stamp = 1; for i in 0..<totalEdges { stamps[i] = 0 } }
+                    if stamp == Int32.max {
+                        stamp = 1
+                        for i in 0..<totalEdges { stamps[i] = 0 }
+                        for i in completeBoundaryStamps.indices { completeBoundaryStamps[i] = 0 }
+                    }
                     hits.removeAll(keepingCapacity: true)
                     let x0 = cx(p.x - qr), x1 = cx(p.x + qr)
                     let y0 = cy(p.y - qr), y1 = cy(p.y + qr)
@@ -489,6 +714,13 @@ public struct ContactSolver {
                             if s == e { continue }
                             for k in s..<e {
                                 let g = Int(cellEdges[k])
+                                // This caller consumes only other bodies. Drop own
+                                // edges before stamps, owner lookup or distance work;
+                                // early contact keeps the default self path.
+                                if !includeSelf && g >= offsets[bi] && g < offsets[bi + 1] {
+                                    if observe { selfHashVisitsSkipped += 1 }
+                                    continue
+                                }
                                 if stamps[g] == stamp { continue }
                                 stamps[g] = stamp
                                 // 全局边号 → 气球与边
@@ -502,10 +734,21 @@ public struct ContactSolver {
                                     }
                                     ob = lo
                                 }
+                                let completeBoundary = materialInteriors && completeBoundaryPairs[bi * bodyCount + ob]
+                                if completeBoundary && completeBoundaryStamps[ob] == stamp { continue }
                                 let edge = g - offsets[ob]
                                 let otherCount = counts[ob]
                                 let other = balloons[ob]
                                 if ob == bi {
+                                    // The numerical endpoint route checks the
+                                    // real loop and repairs actual crossings.
+                                    // Do not inflate nearby, valid folded arcs
+                                    // by the legacy swept/skin contact shell.
+                                    if other.useCurrentNumericalEndpoint {continue}
+                                    // The common cross-loop solve owns this pair,
+                                    // including owned bodies whose bridge flag is false.
+                                    if other.mainCrossLoopContactEnabled,
+                                       other.loopOfVertex[v] != other.loopOfVertex[edge] {continue}
                                     if !selfCollisionEffective { continue }
                                     let dist = other.ringDistance(v, edge)
                                     if dist <= 3 { continue }
@@ -523,6 +766,7 @@ public struct ContactSolver {
                                 let rBand = (ob == bi ? Swift.max(capsuleRadius, selfCapsuleRadius) : capsuleRadius)
                                 if d <= rBand + marginEffective + speedMargin[bi] + speedMargin[ob] {
                                     hits.append((ob, edge))
+                                    if completeBoundary { completeBoundaryStamps[ob] = stamp }
                                 }
                             }
                         }
@@ -540,7 +784,3462 @@ public struct ContactSolver {
                 }
             }
         }
+        if materialInteriors {
+            // A current point already inside material may be arbitrarily far
+            // from the near-surface hash band. Inspect overlapping body domains,
+            // including clockwise holes, once; upgrade/add one point-body row.
+            var domains:[Int:MaterialDomainIndex]=[:]
+            // Exclusion membership and edge order depend only on the host, not
+            // on which overlapping body is querying it during this build.
+            var hostEdges:[Int:[Int]]=[:]
+            var index:[Int:Int]=[:]
+            for (k,row) in out.enumerated() {
+                index[(offsets[row.vertexBalloon]+row.vertex)*balloons.count+row.edgeBalloon]=k
+            }
+            for bi in balloons.indices where !skipped[bi] && !skipLayers.contains(layers[bi]) {
+                let a=balloons[bi],positions=a.solverPositions
+                for bj in balloons.indices where bj != bi && !skipped[bj] && layers[bi]==layers[bj] && !excluded(bi,bj) {
+                    let b=balloons[bj]
+                    if !a.useCurrentNumericalEndpoint && !b.useCurrentNumericalEndpoint {continue}
+                    let host=b.solverPositions,box=materialBoxes[bj]
+                    if !completeBoundaryPairs[bi*bodyCount+bj] {continue}
+                    let edges:[Int]
+                    if let cached=hostEdges[bj] {edges=cached}
+                    else {
+                        edges=(0..<b.vertexCount).filter {e in
+                            guard let excludedVertices else{return true}
+                            return !excludedVertices[bj].contains(e) && !excludedVertices[bj].contains(b.nextVertex[e])
+                        }
+                        hostEdges[bj]=edges
+                    }
+                    if edges.isEmpty {continue}
+                    if domains[bj]==nil {domains[bj]=MaterialDomainIndex(positions:host,next:b.nextVertex)}
+                    let domain=domains[bj]!
+                    for v in 0..<a.vertexCount {
+                        if excludedVertices?[bi].contains(v)==true {continue}
+                        let p=positions[v]
+                        let key=(offsets[bi]+v)*balloons.count+bj
+                        // A row initially outside may enter after another contact
+                        // moves its host. Keep complete boundary data for all rows
+                        // in this final numerical pass, not only initial interiors.
+                        if let k=index[key] {out[k].edges=edges}
+                        if p.x<box.minX || p.x>box.maxX || p.y<box.minY || p.y>box.maxY {continue}
+                        if !domain.contains(p) {continue}
+                        if let k=index[key] {out[k].edges=edges;out[k].materialInterior=true}
+                        else {index[key]=out.count;out.append(ContactCandidate(vertexBalloon:bi,vertex:v,edgeBalloon:bj,edges:edges,materialInterior:true))}
+                    }
+                }
+            }
+        }
+        if observe { externalOnlyCandidateRows += out.count }
         return out
+    }
+
+    /// Invocation-local scanline organization of one immutable material pose.
+    /// Buckets only exclude edges whose y interval cannot cross the query ray;
+    /// the original oriented winding and boundary comparisons are unchanged.
+    private struct MaterialDomainIndex {
+        let positions:[Vector2],next:[Int]
+        let low:Double,high:Double,scale:Double
+        let buckets:[[Int]]
+        let contactBuckets:[[Int]]?
+        init(positions:[Vector2],next:[Int],includeContactSearch:Bool=false) {
+            self.positions=positions;self.next=next
+            var lo=Double.infinity,hi = -Double.infinity,finite=true
+            for p in positions {
+                finite = finite && p.x.isFinite && p.y.isFinite
+                lo=min(lo,p.y);hi=max(hi,p.y)
+            }
+            let count=max(1,Int(Double(positions.count).squareRoot()))
+            let step=Double(count)/(hi-lo)
+            if !finite || !step.isFinite || step<=0 {
+                // Preserve the original scan for a degenerate/nonfinite pose;
+                // the existing final geometry checks still own its rejection.
+                low=0;high=0;scale=0;buckets=[Array(positions.indices)]
+                contactBuckets=nil
+                return
+            }
+            low=lo;high=hi;scale=step
+            var lists=Array(repeating:[Int](),count:count)
+            var horizontal:[Int]=[]
+            for i in positions.indices {
+                let a=positions[i].y,b=positions[next[i]].y
+                if a==b {
+                    if includeContactSearch {horizontal.append(i)}
+                    continue // Horizontal edges never change winding.
+                }
+                let first=max(0,min(count-1,Int((min(a,b)-lo)*step)))
+                let last=max(0,min(count-1,Int((max(a,b)-lo)*step)))
+                for bucket in first...last {lists[bucket].append(i)}
+            }
+            buckets=lists
+            if includeContactSearch {
+                // Winding keeps its existing horizontal-free lists. Contact
+                // clearance needs horizontal edges too, particularly at floors.
+                var changed=Array(repeating:false,count:count)
+                for i in horizontal {
+                    let bucket=max(0,min(count-1,Int((positions[i].y-lo)*step)))
+                    lists[bucket].append(i);changed[bucket]=true
+                }
+                for bucket in lists.indices where changed[bucket] {lists[bucket].sort()}
+                contactBuckets=lists
+            } else {contactBuckets=nil}
+        }
+        func contains(_ p:Vector2)->Bool {windingNumber(p) != 0}
+        func windingNumber(_ p:Vector2,edgeRange:Range<Int>?=nil)->Int {
+            let edges:[Int]
+            if scale>0 && p.y.isFinite {
+                if p.y<low || p.y>high {return 0}
+                let bucket=max(0,min(buckets.count-1,Int((p.y-low)*scale)))
+                edges=buckets[bucket]
+            } else {edges=Array(positions.indices)}
+            var winding=0
+            for i in edges {
+                if let edgeRange,!edgeRange.contains(i) {continue}
+                let a=positions[i],b=positions[next[i]],side=(b-a).cross(p-a)
+                if a.y<=p.y {if b.y>p.y && side>0 {winding += 1}}
+                else if b.y<=p.y && side<0 {winding -= 1}
+            }
+            return winding
+        }
+        /// Legal loop points only need a boundary hit inside the existing
+        /// contact gap. Illegal points still request the complete nearest edge.
+        /// The index is local to this frozen pose; no inter-round cache exists.
+        func nearestBoundary(to p:Vector2,within radius:Double,excluding vertices:Set<Int>?=nil,
+                             eligible:((Int)->Bool)?=nil)->(edge:Int,fraction:Double,point:Vector2,distance:Double)? {
+            let edges:[Int]
+            if radius.isFinite,scale>0,let contactBuckets {
+                let lower=(p.y-radius).nextDown,upper=(p.y+radius).nextUp
+                if upper<low || lower>high {return nil}
+                let first=max(0,min(contactBuckets.count-1,Int((max(low,lower)-low)*scale)))
+                let last=max(0,min(contactBuckets.count-1,Int((min(high,upper)-low)*scale)))
+                if first==last {edges=contactBuckets[first]}
+                else {
+                    // A boundary edge may span several bins. Preserve original
+                    // loop order, including exact-distance tie selection.
+                    var unique=Set<Int>()
+                    for bucket in first...last {unique.formUnion(contactBuckets[bucket])}
+                    edges=unique.sorted()
+                }
+            } else {edges=Array(positions.indices)}
+            var bestEdge = -1,bestFraction=0.0,bestPoint=Vector2.zero,bestDistance=radius
+            for edge in edges {
+                let a=positions[edge],b=positions[next[edge]]
+                if radius.isFinite {
+                    let dx=max(0,max(min(a.x,b.x).nextDown-p.x,p.x-max(a.x,b.x).nextUp))
+                    if dx>radius {continue}
+                }
+                // Cheap geometric rejection precedes the read-only authored
+                // pair qualification; candidate order and exact ties stay intact.
+                if let eligible, !eligible(edge) {continue}
+                if let vertices, vertices.contains(edge) || vertices.contains(next[edge]) {continue}
+                let ab=b-a,l2=ab.lengthSquared
+                if l2<1e-24 {continue}
+                let t=min(max((p-a).dot(ab)/l2,0),1),q=a+ab*t,d=p.distance(to:q)
+                if d<bestDistance {bestEdge=edge;bestFraction=t;bestPoint=q;bestDistance=d}
+            }
+            guard bestEdge>=0,bestDistance.isFinite else{return nil}
+            return (bestEdge,bestFraction,bestPoint,bestDistance)
+        }
+    }
+
+    /// Continuous material components, not a fixed number of tessellation
+    /// edges, set the flexibility wavelength. Build once per contact stage.
+    private struct MaterialContactSupport {
+        var offset:[Double],length:[Double]
+        var closed:[Bool]
+    }
+    private static func materialContactSupport(_ body:SoftBalloon)->MaterialContactSupport {
+        let count=body.vertexCount,next=body.nextVertex,prev=body.prevVertex
+        var result=MaterialContactSupport(offset:Array(repeating:0,count:count),
+            length:Array(repeating:0,count:count),closed:Array(repeating:false,count:count))
+        var visited=Array(repeating:false,count:count)
+        for seed in 0..<count where !visited[seed] {
+            let owner=body.edgeOwner[seed],loop=body.loopOfVertex[seed]
+            var start=seed
+            while body.edgeOwner[prev[start]]==owner && body.loopOfVertex[prev[start]]==loop {
+                start=prev[start]
+                if start==seed {break}
+            }
+            var edges:[Int]=[],length=0.0,e=start
+            repeat {
+                visited[e]=true;edges.append(e);result.offset[e]=length
+                length += body.restEdgeLengths[e];e=next[e]
+            } while e != start && body.edgeOwner[e]==owner && body.loopOfVertex[e]==loop
+            for edge in edges {result.length[edge]=length;result.closed[edge]=(e==start)}
+        }
+        return result
+    }
+
+    /// C1 material support remains within one connected owner/loop component.
+    /// Open component ends taper to the common bulk field rather than abruptly
+    /// cutting a nonzero flex value at a shoulder, neck or mouth junction.
+    private static func materialContactKernel(_ body:SoftBalloon,edge:Int,fraction:Double,support:MaterialContactSupport,masses:[Double],totalMass:Double)->NumericalKernel? {
+        guard totalMass>0 else{return nil}
+        let next=body.nextVertex,prev=body.prevVertex,rest=body.restEdgeLengths
+        let e1=next[edge],length=rest[edge],owner=body.edgeOwner[edge]
+        let componentLength=support.length[edge],closed=support.closed[edge]
+        let radius=componentLength/(closed ? 2*Double.pi:2)
+        guard radius>0,length>0 else {return NumericalKernel(values:[:],mean:0,inverseMass:1/totalMass)}
+        var distances:[Int:Double]=[:],vertices:[Int]=[]
+        func walk(_ first:Int,_ start:Double,_ forward:Bool) {
+            var v=first,d=start,visited=Set<Int>()
+            while d<radius && visited.insert(v).inserted {
+                if distances[v]==nil {vertices.append(v)}
+                distances[v]=min(distances[v] ?? Double.infinity,d)
+                let travelEdge=forward ? v:prev[v]
+                guard body.edgeOwner[travelEdge]==owner else {break}
+                let w=forward ? next[v]:prev[v]
+                guard body.loopOfVertex[w]==body.loopOfVertex[edge] else {break}
+                d += rest[travelEdge];v=w
+            }
+        }
+        walk(edge,fraction*length,false);walk(e1,(1-fraction)*length,true)
+        var values:[Int:Double]=[:],peak=0.0
+        for v in vertices {
+            let d=distances[v]!
+            let u=max(0,min(d/radius,1))
+            let coordinate=body.edgeOwner[v]==owner ? support.offset[v]:componentLength
+            let phase=max(0,min(coordinate/componentLength,1))
+            let envelope=4*phase*(1-phase)
+            let endTaper=closed ? 1:envelope*envelope
+            let w=(1-u)*(1-u)*(1+2*u)*endTaper
+            // Previous impulse normalization and the following mass division
+            // cancel exactly: the displacement profile is simply w/peak.
+            values[v]=w;peak=max(peak,w)
+        }
+        guard peak>0 else {return NumericalKernel(values:[:],mean:0,inverseMass:1/totalMass)}
+        var mean=0.0
+        // Stable material traversal, not per-process Dictionary enumeration.
+        for v in vertices {
+            let k=values[v]!/peak
+            values[v]=k;mean += masses[v]*k/totalMass
+        }
+        return NumericalKernel(values:values,mean:mean,inverseMass:1/totalMass)
+    }
+
+    /// One external-contact invocation owns this scratch. Each kernel clears
+    /// only its touched vertices; returned kernels own their sparse values.
+    /// Two walk bits replace the two independent per-kernel visited Sets.
+    private struct MaterialKernelScratch {
+        var distances:[Double]=[],weights:[Double]=[]
+        var walks:[UInt8]=[]
+        var vertices:[Int]=[]
+        mutating func prepare(_ count:Int) {
+            for v in vertices {walks[v]=0}
+            vertices.removeAll(keepingCapacity:true)
+            if walks.count<count {
+                let extra=count-walks.count
+                distances.append(contentsOf:repeatElement(0.0,count:extra))
+                weights.append(contentsOf:repeatElement(0.0,count:extra))
+                walks.append(contentsOf:repeatElement(UInt8(0),count:extra))
+            }
+        }
+    }
+
+    // External bodypairs use dense temporary storage, with the same walk and
+    // mass-mean order as the original constructor above. Both external and
+    // same-body branches construct their profiles through this scratch path.
+    private static func materialContactKernel(_ body:SoftBalloon,edge:Int,fraction:Double,
+        support:MaterialContactSupport,masses:[Double],totalMass:Double,
+        scratch:inout MaterialKernelScratch)->NumericalKernel? {
+        guard totalMass>0 else{return nil}
+        let next=body.nextVertex,prev=body.prevVertex,rest=body.restEdgeLengths
+        let e1=next[edge],length=rest[edge],owner=body.edgeOwner[edge]
+        let componentLength=support.length[edge],closed=support.closed[edge]
+        let radius=componentLength/(closed ? 2*Double.pi:2)
+        guard radius>0,length>0 else {return NumericalKernel(values:[:],mean:0,inverseMass:1/totalMass)}
+        scratch.prepare(body.vertexCount)
+        func walk(_ first:Int,_ start:Double,_ forward:Bool) {
+            var v=first,d=start
+            let bit:UInt8=forward ? 2:1
+            while d<radius && scratch.walks[v]&bit==0 {
+                let seen=scratch.walks[v]
+                if seen==0 {
+                    scratch.vertices.append(v)
+                    scratch.distances[v]=min(Double.infinity,d)
+                } else {scratch.distances[v]=min(scratch.distances[v],d)}
+                scratch.walks[v]=seen|bit
+                let travelEdge=forward ? v:prev[v]
+                guard body.edgeOwner[travelEdge]==owner else {break}
+                let w=forward ? next[v]:prev[v]
+                guard body.loopOfVertex[w]==body.loopOfVertex[edge] else {break}
+                d += rest[travelEdge];v=w
+            }
+        }
+        walk(edge,fraction*length,false);walk(e1,(1-fraction)*length,true)
+        var peak=0.0
+        for v in scratch.vertices {
+            let d=scratch.distances[v]
+            let u=max(0,min(d/radius,1))
+            let coordinate=body.edgeOwner[v]==owner ? support.offset[v]:componentLength
+            let phase=max(0,min(coordinate/componentLength,1))
+            let envelope=4*phase*(1-phase)
+            let endTaper=closed ? 1:envelope*envelope
+            let w=(1-u)*(1-u)*(1+2*u)*endTaper
+            scratch.weights[v]=w;peak=max(peak,w)
+        }
+        guard peak>0 else {return NumericalKernel(values:[:],mean:0,inverseMass:1/totalMass)}
+        var values:[Int:Double]=[:],mean=0.0
+        values.reserveCapacity(scratch.vertices.count)
+        for v in scratch.vertices {
+            let k=scratch.weights[v]/peak
+            values[v]=k;mean += masses[v]*k/totalMass
+        }
+        return NumericalKernel(values:values,mean:mean,inverseMass:1/totalMass)
+    }
+
+    // Refreshed by World at the existing early and final contact stages.
+    // Global supports constrain translation; joint fields also honor the actual
+    // static wall planes at each supported material vertex.
+    var numericalTranslationEnabled:[Bool]=[]
+    var numericalSupportNormals:[[Vector2]]=[]
+    private struct NumericalKernel {
+        let values:[Int:Double]
+        let mean:Double
+        let inverseMass:Double
+        var wallSupportArc:Double=0
+    }
+    private struct NumericalMode {
+        let base:Vector2
+        let local:Vector2
+        let kernel:[Int:Double]
+        let physicalMobility:Double,effectiveMobility:Double
+        let generalizedSample:Double
+        // Optional explicit field for a jointly constructed response.
+        var field:[Vector2]?=nil
+        func at(_ v:Int)->Vector2 {
+            if let field {return field[v]}
+            return base+local*(kernel[v] ?? 0)
+        }
+    }
+    private struct NumericalSample {
+        let a:Int,b:Int,vertex:Int,edge:Int,fraction:Double
+        let normal:Vector2,distance:Double
+        let velocityEnabled:Bool,frictionCoefficient:Double
+        var fieldOnly:Bool=false
+        var invertedSelfRecovery:Bool=false
+        var separationGap:Double?=nil
+        // Same validated positive-layer event witness owns both its exact
+        // unilateral row and the existing local response-field support.
+        var positiveMaterialEventSupport:Bool=false
+    }
+    private struct NumericalFeature {
+        let body:Int,edge:Int,fraction:Double
+    }
+    private struct NumericalBranch {
+        let a:NumericalFeature,b:NumericalFeature,normal:Vector2,depth:Double
+        let velocityEnabled:Bool,frictionCoefficient:Double
+        let ka:NumericalKernel,kb:NumericalKernel,inverseMass:Double
+        var fieldA:[Vector2],fieldB:[Vector2]
+        var searchAmplitude:Double=0
+        var unrestricted:Bool=false
+    }
+    private func numericalMode(_ k:NumericalKernel,body:Int,direction n:Vector2,sample:Double)->NumericalMode {
+        // Candidate visual compliance, not a material law or user requirement.
+        // Free-body translation carries the bulk response; flex has zero mass mean.
+        let flex=0.25
+        let canTranslate = !(body<numericalTranslationEnabled.count && !numericalTranslationEnabled[body])
+        var g=canTranslate ? n:Vector2.zero
+        if canTranslate && body<numericalSupportNormals.count {
+            let supports=numericalSupportNormals[body]
+            if !supports.allSatisfy({n.dot($0)>=0}) {
+                // Exact projection onto the 2D unilateral support cone. If n
+                // is outside, the closest feasible point is on a boundary ray
+                // or at zero. No iterative clipping or reversed support force.
+                g = .zero
+                var bestDistance=n.lengthSquared
+                for normal in supports {
+                    var tangent=Vector2(x:-normal.y,y:normal.x)
+                    let norm=tangent.lengthSquared
+                    if norm==0 {continue}
+                    var along=n.dot(tangent)
+                    if along<0 {tangent = tangent * -1;along = -along}
+                    if along==0 || !supports.allSatisfy({tangent.dot($0)>=0}) {continue}
+                    let candidate=tangent*(along/norm)
+                    let distance=(candidate-n).lengthSquared
+                    if distance<bestDistance {g=candidate;bestDistance=distance}
+                }
+            }
+        }
+        // A local deformation is a generalized mode. Its contact force is
+        // weighted by that SAME mode evaluated at the point/edge contact.
+        // This gives flex mobility flex*h(contact)^2/mass, never a signed
+        // h(contact) which could cancel another body's positive mobility.
+        let mean=canTranslate ? k.mean:0
+        let generalizedForce=sample-mean
+        let local=n*(flex*generalizedForce*k.inverseMass)
+        // Finite contact compliance is part of this main response, not a
+        // displacement cap. A contact near a mode node must not demand an
+        // unbounded generalized displacement to eliminate all depth at once.
+        // 0.01 is an implementation candidate; ordinary free contact remains
+        // almost rigid while constrained residuals relax over existing rounds.
+        let compliance=0.01
+        let physicalMobility=(max(0,g.dot(n))+flex*generalizedForce*generalizedForce*n.lengthSquared)*k.inverseMass
+        let mobility=physicalMobility+compliance*k.inverseMass
+        return NumericalMode(base:g*k.inverseMass-local*mean,
+            local:local,kernel:k.values,physicalMobility:physicalMobility,effectiveMobility:mobility,generalizedSample:generalizedForce)
+    }
+    /// The tessellation samples geometry, not independent full-strength springs.
+    /// Coalesce connected material contact runs before constructing wide fields.
+    private mutating func commitNumericalSamples(_ samples:[NumericalSample],balloons:[SoftBalloon],
+        positions:[[Vector2]],previous:[[Vector2]]?,masses:[[Double]],totals:[Double],
+        supports:[MaterialContactSupport],externalClosurePairs:[(Int,Int)]=[],
+        closureExcludedVertices:[Set<Int>]?=nil,staticWindowSides:StaticWindowSides=[],
+        currentLegalContacts:[NumericalSample]=[],desiredPositions:[[Vector2]]?=nil,
+        inputPreparationMS:Double=0,preparedPose:PreparedMaterialPose?=nil) {
+        let measureStages=Self.measureContactStages && desiredPositions != nil
+        var stageTime=measureStages ? ProcessInfo.processInfo.systemUptime:0
+        var stageCostMS:[String:Double]=measureStages ? ["inputPreparation":inputPreparationMS]:[:]
+        func finishStage(_ name:String) {
+            if !measureStages {return}
+            let now=ProcessInfo.processInfo.systemUptime
+            stageCostMS[name,default:0] += (now-stageTime)*1000
+            stageTime=now
+        }
+        guard !samples.isEmpty || !staticWindowSides.isEmpty || desiredPositions != nil else{return}
+        // The accepted pose owns feasibility. Prepared material/integration is
+        // an absolute target, never a second already-committed displacement.
+        let desiredDelta:[[Vector2]]?=desiredPositions.map { desired in
+            positions.indices.map { bi in positions[bi].indices.map { v in desired[bi][v]-positions[bi][v] } }
+        }
+        struct Site {
+            let a:NumericalFeature,b:NumericalFeature,n:Vector2,depth:Double,weight:Double
+            let velocity:Bool,friction:Double
+            var fieldOnly:Bool=false
+        }
+        struct Observation {
+            let a:NumericalFeature,b:NumericalFeature,n:Vector2,depth:Double,weight:Double
+            let velocity:Bool
+            var hardGap:Bool=false
+            var staticBoundary:Bool=false
+        }
+        var observations:[Observation]=[]
+        let edgeDomainObservationCount=0
+        struct Key:Hashable {let a:Int,b:Int,loopA:Int,loopB:Int,ownerA:Int,ownerB:Int}
+        var buckets:[Key:[Site]]=[:],order:[Key]=[]
+        let fieldSamples=samples
+        for r in fieldSamples {
+            var a=NumericalFeature(body:r.a,edge:r.vertex,fraction:0)
+            var b=NumericalFeature(body:r.b,edge:r.edge,fraction:r.fraction),n=r.normal
+            if a.body>b.body || (a.body==b.body && balloons[a.body].loopOfVertex[a.edge]>balloons[b.body].loopOfVertex[b.edge]) {
+                swap(&a,&b);n=n * -1
+            }
+            let body=balloons[r.a]
+            let arc=0.5*(body.restEdgeLengths[body.prevVertex[r.vertex]]+body.restEdgeLengths[r.vertex])
+            let weight=arc*max(0,r.distance)
+            guard weight>0,weight.isFinite else{continue}
+            let key=Key(a:a.body,b:b.body,loopA:balloons[a.body].loopOfVertex[a.edge],
+                loopB:balloons[b.body].loopOfVertex[b.edge],ownerA:balloons[a.body].edgeOwner[a.edge],
+                ownerB:balloons[b.body].edgeOwner[b.edge])
+            if buckets[key]==nil {order.append(key)}
+            buckets[key,default:[]].append(Site(a:a,b:b,n:n,depth:r.distance,weight:weight,
+                velocity:r.velocityEnabled,friction:r.frictionCoefficient,fieldOnly:r.fieldOnly))
+        }
+        let gap=min(capsuleRadius,0.00005)
+        let wallNormals=balloons.indices.map { bi in positions[bi].map { point in
+            balloons[bi].currentNumericalEndpointWallPlanes.compactMap { plane -> Vector2? in
+                let length=plane.normal.length
+                return length>0 && point.dot(plane.normal)-plane.offset<=gap*length ? plane.normal:nil
+            }
+        }}
+        func sample(_ values:[Vector2],_ f:NumericalFeature)->Vector2 {
+            values[f.edge]*(1-f.fraction)+values[balloons[f.body].nextVertex[f.edge]]*f.fraction
+        }
+        func kernelSample(_ k:NumericalKernel,_ f:NumericalFeature)->Double {
+            (k.values[f.edge] ?? 0)*(1-f.fraction)+(k.values[balloons[f.body].nextVertex[f.edge]] ?? 0)*f.fraction
+        }
+        // Weighted centers move continuously along the author material, including
+        // a closed-loop seam. They are not the changing deepest sample identity.
+        func center(_ sites:[Site],_ ids:[Int],_ firstSide:Bool)->NumericalFeature {
+            let seed=firstSide ? sites[ids[0]].a:sites[ids[0]].b
+            let body=balloons[seed.body],support=supports[seed.body]
+            let length=support.length[seed.edge],closed=support.closed[seed.edge]
+            var sum=0.0,linear=0.0,sine=0.0,cosine=0.0
+            for i in ids {
+                let site=sites[i],f=firstSide ? site.a:site.b
+                let coordinate=support.offset[f.edge]+f.fraction*body.restEdgeLengths[f.edge]
+                sum += site.weight;linear += site.weight*coordinate
+                if closed && length>0 {
+                    let phase=2*Double.pi*coordinate/length
+                    sine += site.weight*sin(phase);cosine += site.weight*cos(phase)
+                }
+            }
+            var coordinate=linear/sum
+            if closed && length>0 {
+                var phase=atan2(sine,cosine)
+                if phase<0 {phase += 2*Double.pi}
+                coordinate=phase*length/(2*Double.pi)
+            }
+            var e=seed.edge
+            // materialContactSupport assigns exact offset 0 to the first edge
+            // of each owner component, including one seed of a closed loop.
+            // Following prev within that component therefore reaches 0 before
+            // crossing an owner boundary or completing a second circuit.
+            while support.offset[e]>0 {e=body.prevVertex[e]}
+            let start=e
+            while support.offset[e]+body.restEdgeLengths[e]<coordinate {
+                let next=body.nextVertex[e]
+                if next==start || body.edgeOwner[next] != body.edgeOwner[seed.edge] {break}
+                e=next
+            }
+            let rest=body.restEdgeLengths[e]
+            return NumericalFeature(body:seed.body,edge:e,
+                fraction:rest>0 ? min(1,max(0,(coordinate-support.offset[e])/rest)):0)
+        }
+        // Every field is feasible at its actually supported vertices. Positive
+        // joint amplitudes never reverse a support projection. Self contact uses
+        // the combined zero-mean profile, not two body translations.
+        func fields(_ a:NumericalFeature,_ b:NumericalFeature,_ n:Vector2,
+                    _ ka:NumericalKernel,_ kb:NumericalKernel)->([Vector2],[Vector2]) {
+            let inverseMass=ka.inverseMass+(a.body==b.body ? 0:kb.inverseMass)
+            if a.body==b.body {
+                let mean=ka.mean-kb.mean
+                let field=positions[a.body].indices.map { v in
+                    let h=(ka.values[v] ?? 0)-(kb.values[v] ?? 0)-mean
+                    return Self.projectContactDirection(n*h,onto:wallNormals[a.body][v])
+                }
+                let force=(sample(field,a)-sample(field,b)).dot(n)
+                // No separating virtual work means this branch contributes no
+                // own field; its constraint can still be served by other fields.
+                let scale=0.25*max(0,force)
+                return (field.map{$0*scale},[])
+            }
+            let ma=numericalMode(ka,body:a.body,direction:n,sample:kernelSample(ka,a))
+            let mb=numericalMode(kb,body:b.body,direction:n * -1,sample:kernelSample(kb,b))
+            let fa=positions[a.body].indices.map {
+                Self.projectContactDirection(ma.at($0),onto:wallNormals[a.body][$0])*(1/inverseMass)
+            }
+            let fb=positions[b.body].indices.map {
+                Self.projectContactDirection(mb.at($0),onto:wallNormals[b.body][$0])*(1/inverseMass)
+            }
+            return (fa,fb)
+        }
+        // Late overlap needs local shape freedom, not one amplitude for a whole
+        // contact run. Early impact/friction retains the existing coarse basis.
+        let rawMaterialFields = !samples.contains(where:{$0.velocityEnabled})
+        // Isolated late-response trial. Early impact/friction retains its old path.
+        let runResponse = rawMaterialFields && Self.materialRunResponseEnabled
+        // A run is connected on BOTH material sides. Use sampling-cell
+        // intervals, not edge-number equality: the coarser side sets the
+        // normalized cell width, so unequal tessellations may skip fine edges.
+        // Current compressed geometry and penetration depth must not bridge
+        // distant material arcs into a single whole-loop translation plateau.
+        var materialCoordinate=positions.map{Array(repeating:0.0,count:$0.count)}
+        var materialCellWidth=materialCoordinate
+        if runResponse {
+            for (bi,body) in balloons.enumerated() {
+                for loop in body.loopRanges {
+                    let ids=loop.start..<(loop.start+loop.count)
+                    let length=ids.reduce(0.0){$0+body.restEdgeLengths[$1]}
+                    guard length>0 else{continue}
+                    var offset=0.0
+                    for v in ids {
+                        materialCoordinate[bi][v]=offset/length
+                        materialCellWidth[bi][v]=body.restEdgeLengths[v]/length
+                        offset += body.restEdgeLengths[v]
+                    }
+                }
+            }
+        }
+        func pairedMaterialNeighbors(_ x:Site,_ y:Site)->Bool {
+            if !runResponse {
+                let body=balloons[x.a.body],e=x.a.edge
+                return y.a.edge==e || y.a.edge==body.prevVertex[e] || y.a.edge==body.nextVertex[e]
+            }
+            let rx=max(materialCellWidth[x.a.body][x.a.edge],materialCellWidth[x.b.body][x.b.edge])
+            let ry=max(materialCellWidth[y.a.body][y.a.edge],materialCellWidth[y.b.body][y.b.edge])
+            for (a,b) in [(x.a,y.a),(x.b,y.b)] {
+                guard a.body==b.body,
+                    balloons[a.body].loopOfVertex[a.edge]==balloons[b.body].loopOfVertex[b.edge] else{return false}
+                let u=materialCoordinate[a.body][a.edge]+a.fraction*materialCellWidth[a.body][a.edge]
+                let v=materialCoordinate[b.body][b.edge]+b.fraction*materialCellWidth[b.body][b.edge]
+                let distance=abs(u-v)
+                if min(distance,1-distance)>rx+ry {return false}
+            }
+            return true
+        }
+        // A support is exact at its touching vertices, but its effect on a
+        // material field must not jump at the next non-touching vertex. Build
+        // cyclic rest-arc distances once, shared by all late run fields.
+        var wallSupportDistance=positions.map{Array(repeating:Double.infinity,count:$0.count)}
+        var wallLoopNormals=balloons.map{body in body.loopRanges.map{_ in [Vector2]()}}
+        if runResponse {
+            for bi in balloons.indices {
+                let body=balloons[bi]
+                for (li,loop) in body.loopRanges.enumerated() {
+                    let ids=Array(loop.start..<(loop.start+loop.count))
+                    guard !ids.isEmpty else{continue}
+                    for v in ids where !wallNormals[bi][v].isEmpty {
+                        wallSupportDistance[bi][v]=0
+                        for normal in wallNormals[bi][v] where !wallLoopNormals[bi][li].contains(normal) {
+                            wallLoopNormals[bi][li].append(normal)
+                        }
+                    }
+                    guard !wallLoopNormals[bi][li].isEmpty else{continue}
+                    // Two cyclic sweeps carry the nearest support across the seam.
+                    for _ in 0..<2 {
+                        for j in ids.indices {
+                            let v=ids[j],p=ids[(j+ids.count-1)%ids.count]
+                            wallSupportDistance[bi][v]=min(wallSupportDistance[bi][v],wallSupportDistance[bi][p]+body.restEdgeLengths[p])
+                        }
+                        for j in ids.indices.reversed() {
+                            let v=ids[j],q=ids[(j+1)%ids.count]
+                            wallSupportDistance[bi][v]=min(wallSupportDistance[bi][v],wallSupportDistance[bi][q]+body.restEdgeLengths[v])
+                        }
+                    }
+                }
+            }
+        }
+        // A plateau over the actual contact arc, with a C1 skirt along the same
+        // real loop. No owner-length lobe or global negative mean compensation.
+        func runKernel(_ sites:[Site],_ members:[Int],_ firstSide:Bool)->NumericalKernel? {
+            let seed=firstSide ? sites[members[0]].a:sites[members[0]].b
+            let body=balloons[seed.body],loop=body.loopRanges[body.loopOfVertex[seed.edge]]
+            guard totals[seed.body]>0 else{return nil}
+            let ids=Array(loop.start..<(loop.start+loop.count))
+            var offset=[Double](repeating:0,count:body.vertexCount),length=0.0
+            for v in ids {offset[v]=length;length += body.restEdgeLengths[v]}
+            guard length>0 else{return nil}
+            let origin=offset[seed.edge]+seed.fraction*body.restEdgeLengths[seed.edge]
+            func relative(_ x:Double)->Double {
+                var d=x-origin
+                if d>length*0.5 {d -= length}
+                if d < -length*0.5 {d += length}
+                return d
+            }
+            var low=0.0,high=0.0,depth=0.0
+            for i in members {
+                let f=firstSide ? sites[i].a:sites[i].b
+                let d=relative(offset[f.edge]+f.fraction*body.restEdgeLengths[f.edge])
+                // An interpolated edge contact needs both endpoint weights at
+                // one, even when its clearance is much shorter than that edge.
+                let first=d-f.fraction*body.restEdgeLengths[f.edge]
+                let last=f.fraction>0 ? d+(1-f.fraction)*body.restEdgeLengths[f.edge]:d
+                low=min(low,first);high=max(high,last);depth=max(depth,sites[i].depth)
+            }
+            let radius=length/(2*Double.pi)
+            let skirt=min(radius,max(0.5*(high-low),(radius*depth).squareRoot()))
+            guard skirt>0 else{return nil}
+            var values:[Int:Double]=[:]
+            for v in ids {
+                let x=relative(offset[v])
+                // Compare periodic copies too when the skirt crosses the loop seam.
+                var distance=Double.infinity
+                for d in [x-length,x,x+length] {distance=min(distance,max(0,max(low-d,d-high)))}
+                if distance>=skirt {continue}
+                let t=distance/skirt
+                values[v]=(1-t)*(1-t)*(1+2*t)
+            }
+            return NumericalKernel(values:values,mean:0,inverseMass:1/totals[seed.body],wallSupportArc:skirt)
+        }
+        func wallSupported(_ d:Vector2,_ bi:Int,_ v:Int,_ skirt:Double)->Vector2 {
+            let normals=wallLoopNormals[bi][balloons[bi].loopOfVertex[v]]
+            if normals.isEmpty {return d}
+            let t=min(1,wallSupportDistance[bi][v]/skirt)
+            if t>=1 {return d}
+            let supported=Self.projectContactDirection(d,onto:normals)
+            let release=t*t*(3-2*t)
+            return supported+(d-supported)*release
+        }
+        func wallTangentSupported(_ d:Vector2,_ bi:Int,_ v:Int,_ skirt:Double)->Vector2 {
+            let normals=wallLoopNormals[bi][balloons[bi].loopOfVertex[v]]
+            if normals.isEmpty {return d}
+            let t=min(1,wallSupportDistance[bi][v]/skirt)
+            if t>=1 {return d}
+            // A signed coordinate must be wall-admissible in BOTH directions.
+            // Project onto the common wall tangent, not a unilateral cone.
+            let first=normals[0],norm=first.lengthSquared
+            var tangent=d-first*(d.dot(first)/norm)
+            for other in normals.dropFirst() {
+                let cross=first.x*other.y-first.y*other.x
+                if cross*cross>64*Double.ulpOfOne*norm*other.lengthSquared {tangent = .zero;break}
+            }
+            let release=t*t*(3-2*t)
+            return tangent+(d-tangent)*release
+        }
+        var branches:[NumericalBranch]=[],scratch=MaterialKernelScratch()
+        if rawMaterialFields {branches.reserveCapacity(samples.count)}
+        for key in order {
+            let sites=buckets[key]!
+            var parent=Array(sites.indices)
+            func root(_ i:Int)->Int {var j=i;while parent[j] != j {j=parent[j]};return j}
+            // Opposite normals never join across a thin compressed fold.
+            for i in sites.indices {
+                for j in 0..<i where sites[i].n.dot(sites[j].n)>0 && pairedMaterialNeighbors(sites[i],sites[j]) {
+                    let x=root(i),y=root(j)
+                    if x != y {parent[max(x,y)]=min(x,y)}
+                }
+            }
+            var components:[Int:[Int]]=[:]
+            for i in sites.indices {components[root(i),default:[]].append(i)}
+            for id in components.keys.sorted() {
+                let members=components[id]!
+                let firstField=branches.count
+                // Each real late sample supplies its own continuous material
+                // field; fields still act jointly on both bodies and every row.
+                // Reuse the one kernel scratch and existing wall projections.
+                for fieldIndex in 0..<((rawMaterialFields && !runResponse) ? members.count:1) {
+                let site=sites[members[fieldIndex]]
+                let a=(rawMaterialFields && !runResponse) ? site.a:center(sites,members,true)
+                let b=(rawMaterialFields && !runResponse) ? site.b:center(sites,members,false)
+                var n=site.n,depth=site.depth,velocity=site.velocity,friction=site.friction
+                if !rawMaterialFields || runResponse {
+                    var sum=Vector2.zero
+                    depth=0;velocity=false;friction=0
+                    for i in members {
+                        sum += sites[i].n*sites[i].weight;depth=max(depth,sites[i].depth)
+                        velocity = velocity || sites[i].velocity;friction=max(friction,sites[i].friction)
+                    }
+                    n=sum.normalized(or:sites[members[0]].n)
+                }
+                let ka:NumericalKernel,kb:NumericalKernel
+                if runResponse {
+                    guard let x=runKernel(sites,members,true),let y=runKernel(sites,members,false) else{continue}
+                    ka=x;kb=y
+                } else {
+                    guard let x=Self.materialContactKernel(balloons[a.body],edge:a.edge,fraction:a.fraction,
+                        support:supports[a.body],masses:masses[a.body],totalMass:totals[a.body],scratch:&scratch),
+                          let y=Self.materialContactKernel(balloons[b.body],edge:b.edge,fraction:b.fraction,
+                        support:supports[b.body],masses:masses[b.body],totalMass:totals[b.body],scratch:&scratch) else{continue}
+                    ka=x;kb=y
+                }
+                let inverseMass=ka.inverseMass+(a.body==b.body ? 0:kb.inverseMass)
+                guard inverseMass>0,inverseMass.isFinite else{continue}
+                if runResponse {
+                    let localA=ka,localB=kb
+                    // One separating response for each side of the continuous
+                    // run, not independent +/- Cartesian motion of tiny patches.
+                    // Reuse the established translation/flex balance. The local
+                    // run kernels have zero stored mean: no remote reverse lobe.
+                    for side in 0..<2 {
+                        let bi=side==0 ? a.body:b.body,kernel=side==0 ? localA:localB
+                        let direction=side==0 ? n:n * -1
+                        let feature=side==0 ? a:b
+                        let mode=numericalMode(kernel,body:bi,direction:direction,sample:kernelSample(kernel,feature))
+                        let field=positions[bi].indices.map {v in
+                            let d=a.body==b.body ? mode.local*(kernel.values[v] ?? 0):mode.at(v)
+                            return wallSupported(d,bi,v,kernel.wallSupportArc)
+                        }
+                        if field.allSatisfy({$0 == .zero}) {continue}
+                        let fa=(side==0 || a.body==b.body) ? field:positions[a.body].map{_ in Vector2.zero}
+                        let fb=a.body==b.body ? []:(side==1 ? field:positions[b.body].map{_ in Vector2.zero})
+                        let own=(sample(fa,a)-(a.body==b.body ? sample(fa,b):sample(fb,b))).dot(n)
+                        if !(own>0) {continue}
+                        branches.append(NumericalBranch(a:a,b:b,normal:n,depth:depth,velocityEnabled:false,
+                            frictionCoefficient:0,ka:localA,kb:localB,inverseMass:inverseMass,fieldA:fa,fieldB:fb))
+                    }
+                    continue
+                }
+                let (fa,fb)=fields(a,b,n,ka,kb)
+                branches.append(NumericalBranch(a:a,b:b,normal:n,depth:depth,velocityEnabled:velocity,
+                    frictionCoefficient:friction,ka:ka,kb:kb,inverseMass:inverseMass,fieldA:fa,fieldB:fb))
+                }
+                guard branches.count>firstField else{continue}
+                // Keep original run-level rest-arc weights: adding field columns
+                // must not multiply a contact patch's force by its sample count.
+                let arcTotal=members.reduce(0.0){$0+sites[$1].weight/sites[$1].depth}
+                for i in members {
+                    let site=sites[i]
+                    if site.fieldOnly {continue}
+                    observations.append(Observation(a:site.a,b:site.b,n:site.n,depth:site.depth,
+                        weight:(site.weight/site.depth)/arcTotal,velocity:site.velocity))
+                }
+            }
+        }
+        if runResponse && desiredPositions == nil {
+            // Prepared-target mode replaces these fields below; do not build
+            // local supplements that cannot reach its observations or solve.
+            // Keep the existing separating/translation fields. Supply only the
+            // missing LOCAL 2D freedom on each actual continuous contact run.
+            // Merge owner seams for this supplement, never one field per sample.
+            var localBuckets:[Key:[Site]]=[:],localOrder:[Key]=[]
+            for key in order {
+                let merged=Key(a:key.a,b:key.b,loopA:key.loopA,loopB:key.loopB,ownerA:0,ownerB:0)
+                if localBuckets[merged]==nil {localOrder.append(merged)}
+                localBuckets[merged,default:[]].append(contentsOf:buckets[key]!)
+            }
+            for key in localOrder {
+                let sites=localBuckets[key]!
+                var parent=Array(sites.indices)
+                func root(_ i:Int)->Int {
+                    var q=i
+                    while parent[q] != q {q=parent[q]}
+                    return q
+                }
+                for i in sites.indices {
+                    for j in 0..<i where sites[i].n.dot(sites[j].n)>0 && pairedMaterialNeighbors(sites[i],sites[j]) {
+                        let x=root(i),y=root(j)
+                        if x != y {parent[max(x,y)]=min(x,y)}
+                    }
+                }
+                var groups:[Int:[Int]]=[:]
+                for i in sites.indices {groups[root(i),default:[]].append(i)}
+                for id in groups.keys.sorted() {
+                    let members=groups[id]!,a=center(sites,members,true),b=center(sites,members,false)
+                    guard let ka=runKernel(sites,members,true),let kb=runKernel(sites,members,false) else{continue}
+                    var normal=Vector2.zero,depth=0.0
+                    for i in members {normal += sites[i].n*sites[i].weight;depth=max(depth,sites[i].depth)}
+                    normal=normal.normalized(or:sites[members[0]].n)
+                    let inverseMass=ka.inverseMass+(a.body==b.body ? 0:kb.inverseMass)
+                    for side in 0..<2 {
+                        let bi=side==0 ? a.body:b.body,kernel=side==0 ? ka:kb
+                        let scale=0.25*kernel.inverseMass
+                        for direction in [Vector2(x:1,y:0),Vector2(x:0,y:1)] {
+                            let field=positions[bi].indices.map {v in
+                                wallTangentSupported(direction*(scale*(kernel.values[v] ?? 0)),bi,v,kernel.wallSupportArc)
+                            }
+                            if field.allSatisfy({$0 == .zero}) {continue}
+                            let fa=(side==0 || a.body==b.body) ? field:positions[a.body].map{_ in Vector2.zero}
+                            let fb=a.body==b.body ? []:(side==1 ? field:positions[b.body].map{_ in Vector2.zero})
+                            // The supplement can be tangent/reverse at its seed;
+                            // every actual observation still constrains it jointly.
+                            branches.append(NumericalBranch(a:a,b:b,normal:normal,depth:depth,velocityEnabled:false,
+                                frictionCoefficient:0,ka:ka,kb:kb,inverseMass:inverseMass,fieldA:fa,fieldB:fb,
+                                searchAmplitude:depth/scale,unrestricted:true))
+                        }
+                    }
+                }
+            }
+        }
+        var preparedStaticResponses:[NumericalBranch]=[]
+        var deferredStaticSides:[Int]=[]
+        if runResponse && !staticWindowSides.isEmpty {
+            // Already legal sides are bounds only. Actual intrusions supply
+            // finite continuous run fields, even without any balloon contact.
+            struct WindowKey:Hashable {
+                let body:Int,loop:Int,nx:Double,ny:Double,offset:Double
+            }
+            var groups:[WindowKey:[Site]]=[:],windowOrder:[WindowKey]=[]
+            var groupedVertices:[WindowKey:Set<Int>]=[:]
+            for rowIndex in staticWindowSides.indices {
+                let plane=staticWindowSides.plane(at:rowIndex)
+                let bi=plane.bodyIndex,v=staticWindowSides.vertex(at:rowIndex),body=balloons[bi]
+                if !(plane.length>0) {continue}
+                let n=plane.unitNormal,offset=plane.unitOffset
+                let demand=offset-positions[bi][v].dot(n)
+                let desiredDemand=desiredPositions.map{offset-$0[bi][v].dot(n)} ?? demand
+                // The response solve owns actual and intended near contact.
+                // A plane safely outside both poses need not carry a Newton
+                // slack/dual: the same final direction event owns first arrival.
+                if desiredPositions != nil && demand < -capsuleRadius && desiredDemand < -capsuleRadius {
+                    deferredStaticSides.append(rowIndex)
+                    continue
+                }
+                let a=NumericalFeature(body:bi,edge:v,fraction:0)
+                // Positive recovery stays the same soft primary responsibility;
+                // its companion hard row prevents further intrusion from x=0.
+                observations.append(Observation(a:a,b:a,n:n,depth:min(0,demand),
+                    weight:0,velocity:false,hardGap:true,staticBoundary:true))
+                if desiredPositions != nil {
+                    if demand>0 {
+                        observations.append(Observation(a:a,b:a,n:n,depth:demand,
+                            weight:1,velocity:false,staticBoundary:true))
+                    }
+                }
+                let seedDepth=max(demand,desiredDemand)
+                if seedDepth<=0 {continue}
+                let arc=0.5*(body.restEdgeLengths[body.prevVertex[v]]+body.restEdgeLengths[v])
+                let responseOffset=desiredPositions != nil ? plane.unitResponseOffset:plane.unitOffset
+                let key=WindowKey(body:bi,loop:body.loopOfVertex[v],nx:n.x,ny:n.y,offset:responseOffset)
+                if !groupedVertices[key,default:[]].insert(v).inserted {continue}
+                if groups[key]==nil {windowOrder.append(key)}
+                groups[key,default:[]].append(Site(a:a,b:a,n:n,depth:seedDepth,
+                    weight:arc*seedDepth,velocity:false,friction:0))
+            }
+            for key in windowOrder {
+                let sites=groups[key]!,body=balloons[key.body]
+                let byVertex=Dictionary(uniqueKeysWithValues:sites.indices.map{(sites[$0].a.edge,$0)})
+                var remaining=Set(sites.indices)
+                for seed in sites.indices where remaining.contains(seed) {
+                    var members=[seed],cursor=0
+                    remaining.remove(seed)
+                    while cursor<members.count {
+                        let v=sites[members[cursor]].a.edge;cursor += 1
+                        for near in [body.prevVertex[v],body.nextVertex[v]] {
+                            if let j=byVertex[near],remaining.remove(j) != nil {members.append(j)}
+                        }
+                    }
+                    guard let kernel=runKernel(sites,members,true) else{continue}
+                    let a=sites[seed].a,n=sites[seed].n
+                    let demand=members.map{sites[$0].depth}.max() ?? 0
+                    if desiredPositions != nil {
+                        // Prepared motion may require local retreat from a wall
+                        // while the remote contour is already against another.
+                        // Keep one continuous normal response for this real arc;
+                        // static walls do not require a rigid contact platform.
+                        let field=positions[key.body].indices.map {n*(kernel.values[$0] ?? 0)}
+                        preparedStaticResponses.append(NumericalBranch(a:a,b:a,normal:n,depth:demand,
+                            velocityEnabled:false,frictionCoefficient:0,ka:kernel,kb:kernel,
+                            inverseMass:kernel.inverseMass,fieldA:field,fieldB:[],unrestricted:true))
+                        continue
+                    }
+                    let scale=0.25*kernel.inverseMass
+                    let mode=numericalMode(kernel,body:key.body,direction:n,sample:kernelSample(kernel,a))
+                    let outward=positions[key.body].indices.map{v in
+                        wallSupported(mode.at(v),key.body,v,kernel.wallSupportArc)
+                    }
+                    // Keep a one-sided outward mode: signed wall tangents alone
+                    // cannot detach from a real display-wall support.
+                    if !outward.allSatisfy({$0 == .zero}) {
+                        branches.append(NumericalBranch(a:a,b:a,normal:n,depth:demand,velocityEnabled:false,
+                            frictionCoefficient:0,ka:kernel,kb:kernel,inverseMass:kernel.inverseMass,
+                            fieldA:outward,fieldB:[],searchAmplitude:demand/scale))
+                    }
+                    for direction in [Vector2(x:1,y:0),Vector2(x:0,y:1)] {
+                        let field=positions[key.body].indices.map{v in
+                            wallTangentSupported(direction*(scale*(kernel.values[v] ?? 0)),key.body,v,kernel.wallSupportArc)
+                        }
+                        if field.allSatisfy({$0 == .zero}) {continue}
+                        branches.append(NumericalBranch(a:a,b:a,normal:n,depth:demand,velocityEnabled:false,
+                            frictionCoefficient:0,ka:kernel,kb:kernel,inverseMass:kernel.inverseMass,
+                            fieldA:field,fieldB:[],searchAmplitude:demand/scale,unrestricted:true))
+                    }
+                    let arcTotal=members.reduce(0.0){$0+sites[$1].weight/sites[$1].depth}
+                    for i in members {
+                        let site=sites[i]
+                        let actualDepth=key.offset-positions[key.body][site.a.edge].dot(site.n)
+                        if actualDepth<=0 {continue}
+                        observations.append(Observation(a:site.a,b:site.a,n:site.n,depth:actualDepth,
+                            weight:(site.weight/site.depth)/arcTotal,velocity:false,staticBoundary:true))
+                    }
+                }
+            }
+        }
+        guard !branches.isEmpty || desiredDelta != nil else{return}
+        var materialResponseFilteredBodies:[Int]=[],materialResponseFailures:[String]=[]
+        if runResponse && desiredPositions == nil {
+            // Contact uses the SAME closed-ring material response as shape
+            // preparation. Filter the basis before ANY contact/area Gram or C
+            // assembly, not the solved pose after its wall/gap constraints.
+            // Reuse each body's existing factor for the batch of live fields.
+            for (bi,body) in balloons.enumerated() {
+                var columns:[Int]=[],inputs:[[Vector2]]=[]
+                for i in branches.indices {
+                    let branch=branches[i]
+                    let field:[Vector2]
+                    if branch.a.body==bi {field=branch.fieldA}
+                    else if branch.b.body==bi {field=branch.fieldB}
+                    else {continue}
+                    if field.allSatisfy({$0 == .zero}) {continue}
+                    columns.append(i);inputs.append(field)
+                }
+                if inputs.isEmpty {continue}
+                let response=body.materialContactResponses(inputs)
+                if let fields=response.fields {
+                    for (j,i) in columns.enumerated() {
+                        if branches[i].a.body==bi {branches[i].fieldA=fields[j]}
+                        else {branches[i].fieldB=fields[j]}
+                    }
+                    materialResponseFilteredBodies.append(bi)
+                } else {
+                    // Preserve the existing path if no matching material
+                    // factor exists; captures must not report that as filtered.
+                    materialResponseFailures.append("body \(bi): \(response.failure ?? "unavailable")")
+                }
+            }
+        }
+        var contactPlatformRuns:[[Int]]=[],contactPlatformBodies:[Int]=[]
+        var materialComplements:[(body:Int,weights:[Double],target:[Vector2])]=[]
+        if let desiredDelta {
+            // A bounded current contact patch translates coherently. Every
+            // column, including the prepared-motion columns, is constant on
+            // that core. Host edges therefore do not rotate during a sliding
+            // contact step; no pointwise sticking equation is required.
+            struct Platform {let body:Int,vertices:[Int],weights:[Double]}
+            var cores=positions.map{_ in Set<Int>()},platforms:[Platform]=[]
+#if BALLOON_R141_ACTIVE_TARGET_PLATFORM
+            var targetContactCores=positions.map{_ in Set<Int>()}
+#endif
+            for row in currentLegalContacts where
+                (row.positiveMaterialEventSupport && row.a==row.b && (row.separationGap ?? 0)>0)
+                    || row.distance<=(row.separationGap ?? gap)+gap*Double.ulpOfOne.squareRoot() {
+                let body=balloons[row.b],e=row.edge,q=body.nextVertex[e]
+                cores[row.b].formUnion([body.prevVertex[e],e,q,body.nextVertex[q]])
+#if BALLOON_R141_ACTIVE_TARGET_PLATFORM
+                if row.distance<=(row.separationGap ?? gap)+gap*Double.ulpOfOne.squareRoot() {
+                    targetContactCores[row.b].formUnion([body.prevVertex[e],e,q,body.nextVertex[q]])
+                }
+#endif
+            }
+            for row in samples where row.distance>0 && !row.invertedSelfRecovery {
+                let body=balloons[row.b],e=row.edge,q=body.nextVertex[e]
+                cores[row.b].formUnion([body.prevVertex[e],e,q,body.nextVertex[q]])
+#if BALLOON_R141_ACTIVE_TARGET_PLATFORM
+                targetContactCores[row.b].formUnion([body.prevVertex[e],e,q,body.nextVertex[q]])
+#endif
+            }
+            for (bi,body) in balloons.enumerated() {
+                for loop in body.loopRanges {
+                    let ids=Array(loop.start..<(loop.start+loop.count))
+                    let selected=cores[bi].intersection(Set(ids))
+                    // A plateau needs a free material boundary for its C1
+                    // skirt. Never turn an entirely contacted ring into one
+                    // rigid patch; its prepared shape remains available.
+                    guard !selected.isEmpty,let first=ids.first(where:{!selected.contains($0)}) else{continue}
+                    var runs:[[Int]]=[],run:[Int]=[],v=body.nextVertex[first]
+                    for _ in 0..<(loop.count-1) {
+                        if selected.contains(v) {run.append(v)}
+                        else if !run.isEmpty {runs.append(run);run=[]}
+                        v=body.nextVertex[v]
+                    }
+                    if !run.isEmpty {runs.append(run)}
+                    var offset=Array(repeating:0.0,count:positions[bi].count),length=0.0
+                    for v in ids {offset[v]=length;length += body.restEdgeLengths[v]}
+                    if !(length>0) {continue}
+                    for core in runs {
+                        let first=core[0],last=core[core.count-1]
+                        let coreLength=core.dropLast().reduce(0.0){$0+body.restEdgeLengths[$1]}
+                        let radius=length/(2*Double.pi)
+                        let demand=core.reduce(0.0){max($0,desiredDelta[bi][$1].length)}
+                        let skirt=min(radius,max(0.5*coreLength,(radius*demand).squareRoot()))
+                        var left=body.prevVertex[first],leftGap=body.restEdgeLengths[left]
+                        while !selected.contains(left) {
+                            left=body.prevVertex[left];leftGap += body.restEdgeLengths[left]
+                        }
+                        var right=body.nextVertex[last],rightGap=body.restEdgeLengths[last]
+                        while !selected.contains(right) {
+                            rightGap += body.restEdgeLengths[right];right=body.nextVertex[right]
+                        }
+                        let leftSkirt=min(skirt,0.5*leftGap),rightSkirt=min(skirt,0.5*rightGap)
+                        var weights=Array(repeating:0.0,count:positions[bi].count)
+                        for v in core {weights[v]=1}
+                        for v in ids where !selected.contains(v) {
+                            var x=offset[v]-offset[first]
+                            if x<0 {x += length}
+                            let dl=length-x,dr=x-coreLength
+                            let tl=leftSkirt>0 ? dl/leftSkirt:Double.infinity
+                            let tr=rightSkirt>0 ? dr/rightSkirt:Double.infinity
+                            let t=min(tl,tr)
+                            if t>=0 && t<1 {weights[v]=(1-t)*(1-t)*(1+2*t)}
+                        }
+                        platforms.append(Platform(body:bi,vertices:core,weights:weights))
+                        contactPlatformRuns.append(core);contactPlatformBodies.append(bi)
+                    }
+                }
+            }
+            // Replace the old general field library, not another supplement.
+            // The material solver already prepared desired; filtering these
+            // columns again would destroy their common contact-frame property.
+            branches.removeAll(keepingCapacity:true)
+            for bi in balloons.indices {
+                var target=desiredDelta[bi]
+                for platform in platforms where platform.body==bi {
+#if BALLOON_R141_ACTIVE_TARGET_PLATFORM
+                    // Witness retention keeps its exact unilateral row and local
+                    // response modes; only current contact activates coherence.
+                    if !platform.vertices.contains(where:{targetContactCores[bi].contains($0)}) {continue}
+#endif
+                    var mean=Vector2.zero,total=0.0
+                    for v in platform.vertices {mean += desiredDelta[bi][v]*masses[bi][v];total += masses[bi][v]}
+                    if !(total>0) {continue}
+                    mean = mean*(1/total)
+                    for v in target.indices where platform.weights[v]>0 {
+                        let w=platform.weights[v]
+                        // Exact identical core values also avoid manufacturing
+                        // a rounded tiny edge rotation by subtracting D from D.
+                        if w==1 {target[v]=mean}
+                        else {target[v] += (mean-desiredDelta[bi][v])*w}
+                    }
+                }
+                // The original contact-frame columns remain unchanged. A
+                // smooth complement can express material descent between the
+                // same plateaus without rotating their host edges. Products
+                // preserve C1 joins even if skirts meet; max weights would not.
+                if !cores[bi].isEmpty {
+                    var free=Array(repeating:1.0,count:target.count)
+                    for platform in platforms where platform.body==bi {
+                        for v in free.indices {free[v] *= 1-platform.weights[v]}
+                    }
+                    // Entire contacted rings have no skirt/free boundary.
+                    // Partial-ring core values are already exactly zero above.
+                    for v in cores[bi] {free[v]=0}
+                    if free.contains(where:{$0>0}) {
+                        materialComplements.append((bi,free,desiredDelta[bi]))
+                    }
+                }
+                let feature=NumericalFeature(body:bi,edge:0,fraction:0)
+                let kernel=NumericalKernel(values:[:],mean:0,inverseMass:1/max(totals[bi],Double.leastNormalMagnitude))
+                func append(_ field:[Vector2]) {
+                    if field.allSatisfy({$0 == .zero}) {return}
+                    branches.append(NumericalBranch(a:feature,b:feature,normal:Vector2(x:1,y:0),depth:0,
+                        velocityEnabled:false,frictionCoefficient:0,ka:kernel,kb:kernel,inverseMass:kernel.inverseMass,
+                        fieldA:field,fieldB:[],unrestricted:true))
+                }
+                append(target.map{_ in Vector2(x:1,y:0)})
+                append(target.map{_ in Vector2(x:0,y:1)})
+                // Screen-axis components let an allowed shortening proceed
+                // even when the orthogonal desired widening is wall-blocked.
+                // A hole's prepared recovery must not be scaled down with an
+                // outer contour whose orthogonal motion is blocked by a wall.
+                for loop in balloons[bi].loopRanges {
+                    var x=Array(repeating:Vector2.zero,count:target.count),y=x
+                    for v in loop.start..<(loop.start+loop.count) {
+                        x[v]=Vector2(x:target[v].x,y:0);y[v]=Vector2(x:0,y:target[v].y)
+                    }
+                    append(x);append(y)
+                }
+                for platform in platforms where platform.body==bi {
+                    append(platform.weights.map{Vector2(x:$0,y:0)})
+                    append(platform.weights.map{Vector2(x:0,y:$0)})
+                }
+                for response in preparedStaticResponses where response.a.body==bi {
+                    let original=response.fieldA
+                    var field=original
+                    // All columns share the existing moving-contact frame.
+                    // This is basis construction, not a post-solve point repair.
+                    for platform in platforms where platform.body==bi {
+                        var mean=Vector2.zero,total=0.0
+                        for v in platform.vertices {mean += original[v]*masses[bi][v];total += masses[bi][v]}
+                        if !(total>0) {continue}
+                        mean = mean*(1/total)
+                        for v in field.indices where platform.weights[v]>0 {
+                            let w=platform.weights[v]
+                            if w==1 {field[v]=mean}
+                            else {field[v] += (mean-original[v])*w}
+                        }
+                    }
+                    append(field)
+                }
+            }
+        }
+        guard !branches.isEmpty else{return}
+        if runResponse {
+            // Independent body translation and low-order compression/shear are
+            // needed when a window and a folded contact bound a local patch.
+            // They act coherently on outer contour AND holes, not per-loop.
+            var lowOrder:[NumericalBranch]=[]
+            for (bi,body) in balloons.enumerated() {
+                guard let template=branches.first(where:{$0.a.body==bi || $0.b.body==bi}),!positions[bi].isEmpty else{continue}
+                let pose=positions[bi]
+                let center=pose.reduce(Vector2.zero){$0+$1}*(1/Double(pose.count))
+                let feature=NumericalFeature(body:bi,edge:0,fraction:0)
+                for mode in 0..<(desiredPositions == nil ? 6:0) {
+                    let field=pose.map { point -> Vector2 in
+                        let p=point-center
+                        switch mode {
+                        case 0:return Vector2(x:1,y:0)
+                        case 1:return Vector2(x:0,y:1)
+                        case 2:return Vector2(x:p.x,y:0)
+                        case 3:return Vector2(x:p.y,y:0)
+                        case 4:return Vector2(x:0,y:p.x)
+                        default:return Vector2(x:0,y:p.y)
+                        }
+                    }
+                    lowOrder.append(NumericalBranch(a:feature,b:feature,normal:Vector2(x:1,y:0),depth:0,
+                        velocityEnabled:false,frictionCoefficient:0,ka:template.ka,kb:template.ka,
+                        inverseMass:1/max(totals[bi],Double.leastNormalMagnitude),fieldA:field,fieldB:[],unrestricted:true))
+                }
+                _=body
+            }
+            // Canonicalize PHYSICAL signed motion once, rather than leaving
+            // redundant coefficients for a hard-face solver to exchange forever.
+            // Rigid/affine modes lead; smooth local fields keep their independent
+            // part. A one-sided mode covered by signed motion adds no freedom.
+            var offsets=[0]
+            for pose in positions {offsets.append(offsets.last!+pose.count)}
+            let length=offsets.last!
+            func dense(_ branch:NumericalBranch)->[Vector2] {
+                var out=Array(repeating:Vector2.zero,count:length)
+                for v in branch.fieldA.indices {out[offsets[branch.a.body]+v]=branch.fieldA[v]}
+                if branch.a.body != branch.b.body {
+                    for v in branch.fieldB.indices {out[offsets[branch.b.body]+v]=branch.fieldB[v]}
+                }
+                return out
+            }
+            func dot(_ a:[Vector2],_ b:[Vector2])->Double {
+                var value=0.0
+                for i in a.indices {value += a[i].dot(b[i])}
+                return value
+            }
+            func rebuilt(_ source:NumericalBranch,_ field:[Vector2])->NumericalBranch {
+                var result=source
+                result.fieldA=Array(field[offsets[source.a.body]..<offsets[source.a.body+1]])
+                result.fieldB=source.a.body==source.b.body ? []:Array(field[offsets[source.b.body]..<offsets[source.b.body+1]])
+                return result
+            }
+            let source=lowOrder+branches
+            var basis:[[Vector2]]=[],canonical:[NumericalBranch]=[]
+            func residual(_ input:[Vector2])->[Vector2] {
+                var out=input
+                // Reorthogonalization is the same single basis construction,
+                // not another physical response or a geometry retry.
+                for _ in 0..<2 {for q in basis {
+                    let coefficient=dot(q,out)
+                    for i in out.indices {out[i] -= q[i]*coefficient}
+                }}
+                return out
+            }
+            for branch in source where branch.unrestricted {
+                let input=dense(branch),original=dot(input,input)
+                if !(original>0) {continue}
+                var field=residual(input)
+                let norm=dot(field,field)
+                if norm<=Double.ulpOfOne*original {continue}
+                let inverse=1/norm.squareRoot()
+                for i in field.indices {field[i] = field[i]*inverse}
+                basis.append(field);canonical.append(rebuilt(branch,field))
+            }
+            // Add at most two independent material-complement columns per
+            // body, after the complete original unrestricted span. Projection
+            // and acceptance use the same two-pass/relative-rank rules above;
+            // no repeated per-point response library or physical row is added.
+            for complement in materialComplements {
+                guard let template=source.first(where:{$0.a.body==complement.body && $0.b.body==complement.body && $0.unrestricted}) else{continue}
+                var seed=template
+                seed.fieldA=complement.target;seed.fieldB=[]
+                let input=dense(seed),original=dot(input,input)
+                if !(original>0) {continue}
+                let remainder=residual(input)
+                if dot(remainder,remainder)<=Double.ulpOfOne*original {continue}
+                for axis in 0..<2 {
+                    var masked=Array(repeating:Vector2.zero,count:input.count)
+                    for v in complement.weights.indices {
+                        let i=offsets[complement.body]+v,w=complement.weights[v]
+                        masked[i]=axis==0 ? Vector2(x:remainder[i].x*w,y:0):Vector2(x:0,y:remainder[i].y*w)
+                    }
+                    let maskedNorm=dot(masked,masked)
+                    if !(maskedNorm>0) {continue}
+                    var field=residual(masked)
+                    let norm=dot(field,field)
+                    if norm<=Double.ulpOfOne*maskedNorm {continue}
+                    let inverse=1/norm.squareRoot()
+                    for i in field.indices {field[i]=field[i]*inverse}
+                    basis.append(field);canonical.append(rebuilt(template,field))
+                }
+            }
+            for branch in source where !branch.unrestricted {
+                let input=dense(branch),original=dot(input,input)
+                if !(original>0) {continue}
+                var field=residual(input)
+                let norm=dot(field,field)
+                if norm<=Double.ulpOfOne*original {continue}
+                let inverse=1/norm.squareRoot()
+                for i in field.indices {field[i] = field[i]*inverse}
+                canonical.append(rebuilt(branch,field))
+            }
+            branches=canonical
+        }
+        finishStage("fieldsAndObservations")
+        let count=branches.count
+        guard count>0 else{return}
+        func fieldSample(_ branch:NumericalBranch,_ feature:NumericalFeature)->Vector2 {
+            if feature.body==branch.a.body {return sample(branch.fieldA,feature)}
+            if feature.body==branch.b.body {return sample(branch.fieldB,feature)}
+            return .zero
+        }
+        // Few field columns, all original geometric observations. The field
+        // center remains useful for material support and friction, not coverage.
+        let compliance=0.01
+        // Charge actual mass-weighted motion, not an arbitrary field amplitude.
+        // Wall-constrained flex fields can be much smaller than free translation;
+        // an identity ridge otherwise suppresses their same physical response.
+        // This frozen Gram matrix is shared by position, velocity and closure.
+        let runTotalMass=runResponse ? totals.reduce(0,+):0
+        let massFractions=masses.indices.map { bi -> [Double] in
+            guard totals[bi]>0 else{return []}
+            let normalization=runResponse ? runTotalMass:totals[bi]
+            return masses[bi].map{$0/normalization}
+        }
+        var motionMetric=Array(repeating:0.0,count:count*count)
+        var motionTarget=Array(repeating:0.0,count:count),bulkTarget=motionTarget
+        func bodyField(_ branch:NumericalBranch,_ bi:Int)->[Vector2]? {
+            if bi==branch.a.body {return branch.fieldA}
+            if bi==branch.b.body {return branch.fieldB}
+            return nil
+        }
+        // Late contact must pay for the local contour deformation it makes,
+        // not only a whole-body average displacement and one net-area scalar.
+        // Rest-radius-scaled material differences give long-wave motion the
+        // existing motion units, while resolving a sharp local fold costs more.
+        // No cross-loop edges, new field, target-restoration drive or tuning gain.
+        var materialDifferenceWeights=masses.map{Array(repeating:0.0,count:$0.count)}
+        if runResponse {
+            for (bi,body) in balloons.enumerated() where totals[bi]>0 {
+                for loop in body.loopRanges {
+                    let ids=loop.start..<(loop.start+loop.count)
+                    let radius=ids.reduce(0.0){$0+body.restEdgeLengths[$1]}/(2*Double.pi)
+                    for v in ids {
+                        let edge=body.restEdgeLengths[v]
+                        if edge<=0 {continue}
+                        let q=body.nextVertex[v],scale=radius/edge
+                        materialDifferenceWeights[bi][v]=0.5*(massFractions[bi][v]+massFractions[bi][q])*scale*scale
+                    }
+                }
+            }
+        }
+        for i in 0..<count {for j in 0...i {
+            var energy=0.0
+            for bi in balloons.indices where totals[bi]>0 {
+                guard let fi=bodyField(branches[i],bi),let fj=bodyField(branches[j],bi) else{continue}
+                for v in fi.indices {
+                    energy += massFractions[bi][v]*fi[v].dot(fj[v])
+                    if runResponse {
+                        let q=balloons[bi].nextVertex[v]
+                        energy += materialDifferenceWeights[bi][v]*(fi[q]-fi[v]).dot(fj[q]-fj[v])
+                    }
+                }
+            }
+            motionMetric[i*count+j]=energy;motionMetric[j*count+i]=energy
+        }}
+        if let desiredDelta {
+            for i in branches.indices {for bi in balloons.indices where totals[bi]>0 {
+                guard let field=bodyField(branches[i],bi) else{continue}
+                for v in field.indices {
+                    motionTarget[i] += massFractions[bi][v]*field[v].dot(desiredDelta[bi][v])
+                    if runResponse {
+                        let q=balloons[bi].nextVertex[v]
+                        motionTarget[i] += materialDifferenceWeights[bi][v]*(field[q]-field[v]).dot(desiredDelta[bi][q]-desiredDelta[bi][v])
+                    }
+                }
+            }}
+        }
+        // One compliant bulk coordinate per body, in the SAME objective.
+        // Resist the area CHANGE made by this contact response. Gas/material
+        // preparation already owns restoration toward its target; reapplying
+        // that historical target error here competes with actual separation.
+        // The prepared target still sets radial metre units. Finite resistance
+        // permits squeeze, with no incompressibility or post-contact repair.
+        var bulkMetric=Array(repeating:0.0,count:count*count)
+        // In desired tracking, gas/area restoration belongs to Soft's
+        // already prepared shape. Another bulk objective can reverse its local
+        // shortening into free vertical elongation between horizontal walls.
+        if runResponse && desiredPositions == nil {
+            for (bi,body) in balloons.enumerated() {
+                let pose=positions[bi],goal=body.currentNumericalContactBulkTargetArea
+                if !goal.isFinite || !(goal>0) {continue}
+                var gradient=Array(repeating:Vector2.zero,count:pose.count)
+                for v in pose.indices {
+                    let chord=pose[body.nextVertex[v]]-pose[body.prevVertex[v]]
+                    gradient[v]=Vector2(x:0.5*chord.y,y:-0.5*chord.x)
+                }
+                let perimeter=2*(Double.pi*goal).squareRoot()
+                var response=Array(repeating:0.0,count:count)
+                for j in branches.indices {
+                    guard let field=bodyField(branches[j],bi) else{continue}
+                    for v in field.indices {response[j] += gradient[v].dot(field[v])/perimeter}
+                }
+                if let desiredDelta {
+                    var desiredArea=0.0
+                    for v in pose.indices {desiredArea += gradient[v].dot(desiredDelta[bi][v])/perimeter}
+                    for i in 0..<count {bulkTarget[i] += response[i]*desiredArea}
+                }
+                for i in 0..<count {
+                    for j in 0..<count {bulkMetric[i*count+j] += response[i]*response[j]}
+                }
+            }
+        }
+        // Redundant fields can describe identical motion. A roundoff-scale ridge
+        // only makes that coordinate nullspace factorable; it is not compliance.
+        let metricScale=(0..<count).map{motionMetric[$0*count+$0]}.max() ?? 0
+        guard metricScale>0,metricScale.isFinite else{return}
+        let metricRoundoff=64*Double.ulpOfOne*metricScale
+        // Real overlap recovery has priority over material preference. Express
+        // the secondary motion/bulk cost at the existing contact-skin scale,
+        // rather than trading millimeters of true penetration for lower strain.
+        // No extra solve or material target force: this only normalizes the
+        // same secondary quadratic, and leaves every hard boundary unchanged.
+        let recoveryDepth=observations.filter{!$0.hardGap}.map{$0.depth}.max() ?? 0
+        let materialPreferenceScale:Double
+        if desiredPositions == nil && runResponse && recoveryDepth>gap {
+            let ratio=gap/recoveryDepth
+            materialPreferenceScale=ratio*ratio
+        } else {materialPreferenceScale=1}
+        // Track this step's prepared motion in the SAME mass/strain/bulk
+        // metric. No historical gas target RHS and no millionfold material
+        // suppression are needed when the starting pose is accepted/legal.
+        let trackingRHS=(0..<count).map{materialPreferenceScale*(compliance*motionTarget[$0]+bulkTarget[$0])}
+        finishStage("materialMetric")
+        var c:[Double]=[],cColumns:[Double]=[],weightedCColumns:[Double]=[]
+        var h:[Double]=[],depth:[Double]=[],closing:[Double]=[]
+        var penaltyRows:[Int]=[]
+        var initialStep=Array(repeating:Vector2.zero,count:count)
+        for i in branches.indices {
+            let r=branches[i]
+            if r.velocityEnabled,let previous {
+                initialStep[i] = (sample(positions[r.a.body],r.a)-sample(previous[r.a.body],r.a)
+                    - (sample(positions[r.b.body],r.b)-sample(previous[r.b.body],r.b)))
+            }
+        }
+        func assemble() {
+            let observationCount=observations.count
+            // Hard gaps have no quadratic penalty. Do not scan their known
+            // zero weights in every small-H entry and objective RHS.
+            penaltyRows=observations.indices.filter{!observations[$0].hardGap && observations[$0].weight != 0}
+            c=Array(repeating:0,count:observations.count*count)
+            // Keep row-major C for its existing consumers; cache columns for
+            // the repeated k-ordered Gram products and right-hand sides.
+            cColumns=Array(repeating:0,count:observationCount*count)
+            weightedCColumns=Array(repeating:0,count:observationCount*count)
+            h=Array(repeating:0,count:count*count)
+            depth=observations.map{$0.depth};closing=Array(repeating:0,count:observations.count)
+            for k in observations.indices {
+                let r=observations[k]
+                if r.velocity,let previous {
+                    let stepA=sample(positions[r.a.body],r.a)-sample(previous[r.a.body],r.a)
+                    let stepB=sample(positions[r.b.body],r.b)-sample(previous[r.b.body],r.b)
+                    closing[k]=max(0,-(stepA-stepB).dot(r.n))
+                }
+                for j in branches.indices {
+                    c[k*count+j]=(fieldSample(branches[j],r.a)-(r.staticBoundary ? .zero:fieldSample(branches[j],r.b))).dot(r.n)
+                    let columnIndex=j*observationCount+k
+                    cColumns[columnIndex]=c[k*count+j]
+                    // Hard legal gaps are constraints only. Their hinge penalty
+                    // is identically zero on the feasible set, so no soft copy.
+                    weightedCColumns[columnIndex]=(r.hardGap ? 0:r.weight)*c[k*count+j]
+                }
+            }
+            for i in 0..<count {for j in 0...i {
+                var value=materialPreferenceScale*(compliance*motionMetric[i*count+j]+bulkMetric[i*count+j])+(i==j ? metricRoundoff:0)
+                let iColumn=i*observationCount,jColumn=j*observationCount
+                for k in penaltyRows {value += weightedCColumns[iColumn+k]*cColumns[jColumn+k]}
+                h[i*count+j]=value;h[j*count+i]=value
+            }}
+        }
+        if !runResponse {assemble()}
+        // Solve only nonnegative field amplitudes. Directly clipping a signed
+        // least-squares solution can destroy its cancellations and increase
+        // penetration even in the frozen small system. Instead remove negative
+        // columns and solve the remaining principal system. Each pass strictly
+        // shrinks the set: at most `count` solves, no re-entry or convergence loop.
+        // This is a restricted feasible approximation, not a full NNLS search.
+        func factor(_ active:[Int])->[Double]? {
+            let size=active.count
+            var lower=Array(repeating:0.0,count:size*size)
+            for i in 0..<size {for j in 0...i {
+                var value=h[active[i]*count+active[j]]
+                for k in 0..<j {value -= lower[i*size+k]*lower[j*size+k]}
+                if i==j {
+                    guard value>0,value.isFinite else{return nil}
+                    lower[i*size+j]=value.squareRoot()
+                } else {lower[i*size+j]=value/lower[j*size+j]}
+            }}
+            return lower
+        }
+        let all=Array(0..<count)
+        var firstFactor:[Double]=[]
+        if !rawMaterialFields {
+            guard let initialFactor=factor(all) else{return}
+            firstFactor=initialFactor
+        }
+        var coordinateSweeps=0,coordinateResidual=0.0
+        var passiveFactorPrefixHits=0,passiveFactorFullHits=0
+        var passiveFactorReusedRows=0,passiveFactorBuiltRows=0
+        var coordinateConverged=true,physicalResponseStalled=false
+        var originalHardRows=0,solverHardRows=0
+        func solve(_ target:[Double])->(values:[Double],solves:Int,refactors:Int) {
+            let zero=Array(repeating:0.0,count:count)
+            if target.allSatisfy({$0==0}) && trackingRHS.allSatisfy({$0==0}) {return (zero,0,0)}
+            var rhs=trackingRHS
+            for i in 0..<count {
+                let column=i*observations.count
+                for k in penaltyRows {rhs[i] += weightedCColumns[column+k]*target[k]}
+            }
+            if runResponse {
+                // All gap boundaries participate together. No independent-face
+                // multiplier sign test, row admission, or zero-step re-entry.
+                // Deficit variables have a diagonal block and are eliminated;
+                // each Newton factor remains only fieldCount square.
+                let softRows:[Int]=observations.indices.filter{!observations[$0].hardGap && observations[$0].weight>0}
+                // Exact halfspace reduction within this one frozen system.
+                // Do not merge nearly parallel rows or change geometric limits.
+                var hardGapRows:[Int]=[]
+                var identicalRows:[[Double]:Int]=[:]
+                for row in observations.indices where observations[row].hardGap {
+                    originalHardRows += 1
+                    let values=Array(c[(row*count)..<((row+1)*count)])
+                    if values.allSatisfy({$0==0}) && target[row]<=0 {continue}
+                    if let index=identicalRows[values] {
+                        if target[row]>target[hardGapRows[index]] {hardGapRows[index]=row}
+                    } else {
+                        identicalRows[values]=hardGapRows.count;hardGapRows.append(row)
+                    }
+                }
+                solverHardRows=hardGapRows.count
+                let nn:[Int]=branches.indices.filter{!branches[$0].unrestricted}
+                let m=softRows.count,nh=hardGapRows.count,nx=nn.count
+                let scales:[Double]=(0..<count).map{h[$0*count+$0].squareRoot()}
+                var r=Array(repeating:0.0,count:count*count)
+                for i in 0..<count {for j in 0..<count {
+                    r[i*count+j]=(materialPreferenceScale*(compliance*motionMetric[i*count+j]+bulkMetric[i*count+j])+(i==j ? metricRoundoff:0))/(scales[i]*scales[j])
+                }}
+                var ah=Array(repeating:0.0,count:nh*count),bh=Array(repeating:0.0,count:nh)
+                for (k,row) in hardGapRows.enumerated() {
+                    var length=0.0
+                    for i in 0..<count {let value=c[row*count+i]/scales[i];ah[k*count+i]=value;length += value*value}
+                    let scale=max(1,length.squareRoot())
+                    for i in 0..<count {ah[k*count+i] /= scale}
+                    bh[k]=target[row]/scale
+                }
+                var cs=Array(repeating:0.0,count:m*count),g=Array(repeating:0.0,count:m),bs=g
+                for (k,row) in softRows.enumerated() {
+                    var length=1/observations[row].weight
+                    for i in 0..<count {let value=c[row*count+i]/scales[i];cs[k*count+i]=value;length += value*value}
+                    let scale=length.squareRoot()
+                    for i in 0..<count {cs[k*count+i] /= scale}
+                    g[k]=1/(observations[row].weight.squareRoot()*scale);bs[k]=target[row]/scale
+                }
+                func product(_ matrix:[Double],_ rows:Int,_ vector:[Double])->[Double] {
+                    var result=Array(repeating:0.0,count:rows)
+                    for k in 0..<rows {for i in 0..<count {result[k] += matrix[k*count+i]*vector[i]}}
+                    return result
+                }
+                func sparseProduct(_ matrix:[Double],_ live:[[Int]],_ vector:[Double])->[Double] {
+                    var result=Array(repeating:0.0,count:live.count)
+                    for k in live.indices {
+                        let offset=k*count
+                        for i in live[k] {result[k] += matrix[offset+i]*vector[i]}
+                    }
+                    return result
+                }
+                func addTranspose(_ matrix:[Double],_ live:[[Int]],_ vector:[Double],_ result:inout [Double],_ sign:Double) {
+                    for k in live.indices {
+                        let value=sign*vector[k],offset=k*count
+                        for i in live[k] {result[i] += matrix[offset+i]*value}
+                    }
+                }
+                func maxAbs(_ values:[Double])->Double {values.reduce(0){max($0,abs($1))}}
+                func stepLimit(_ value:[Double],_ direction:[Double])->Double {
+                    var limit=1.0
+                    for i in value.indices where direction[i]<0 {limit=min(limit,-value[i]/direction[i])}
+                    return limit
+                }
+                let observationLive=observations.indices.map { row in
+                    (0..<count).filter{c[row*count+$0] != 0}
+                }
+                let hardLive=hardGapRows.map{observationLive[$0]}
+                let softLive=softRows.map{observationLive[$0]}
+                // The frozen row coefficients do not change during Newton.
+                // Prepare each sparse lower-triangle outer product once; only
+                // its scalar dual/slack weight changes between iterations.
+                struct NewtonGramTerm {
+                    let row:Int
+                    let index:Int
+                    let value:Double
+                }
+                func gramTerms(_ matrix:[Double],_ live:[[Int]])->[NewtonGramTerm] {
+                    var terms:[NewtonGramTerm]=[]
+                    let size=live.reduce(0){$0+$1.count*($1.count+1)/2}
+                    terms.reserveCapacity(size)
+                    for k in live.indices {
+                        let ids=live[k],offset=k*count
+                        for (ii,i) in ids.enumerated() {
+                            let left=matrix[offset+i]
+                            for jj in 0...ii {
+                                let j=ids[jj]
+                                terms.append(NewtonGramTerm(row:k,index:i*count+j,value:left*matrix[offset+j]))
+                            }
+                        }
+                    }
+                    return terms
+                }
+                let hardGram=gramTerms(ah,hardLive),softGram=gramTerms(cs,softLive)
+                var x:[Double]=zero
+                var z:[Double]=softRows.map{max(0,target[$0])*observations[$0].weight.squareRoot()+0.001}
+                var slack:[[Double]]=[bh.map{max(-$0,0.001)},(0..<m).map{max(g[$0]*z[$0]-bs[$0],0.001)},z,Array(repeating:0.001,count:nx)]
+                var dual:[[Double]]=[Array(repeating:0.001,count:nh),Array(repeating:0.001,count:m),Array(repeating:0.001,count:m),Array(repeating:0.001,count:nx)]
+                let scalarCount=nh+2*m+nx,precision=Double.ulpOfOne.squareRoot()
+                var best=zero,bestEnergy=softRows.reduce(0.0){$0+0.5*observations[$1].weight*max(0,target[$1])*max(0,target[$1])}
+                var iterations=0,converged=false,failure="",residualMeasure=1.0
+                var currentFeasible=hardGapRows.allSatisfy{target[$0]<=0}
+                var previousNewtonFeasible=false
+                let originEnergy=bestEnergy
+                // Optimize the visible material response, not sub-ulp field
+                // amplitudes. This is one eighth of the existing material
+                // contact scale, NOT a relaxed gap or a maximum movement.
+                let responseResolution=capsuleRadius/8
+                func resolvedPhysicalCorrection(_ scaledDirection:[Double])->Bool {
+                    let limitSquared=responseResolution*responseResolution
+                    for bi in balloons.indices {
+                        var change=Array(repeating:Vector2.zero,count:positions[bi].count)
+                        for i in branches.indices {
+                            let coefficient=scaledDirection[i]/scales[i]
+                            if coefficient==0 {continue}
+                            guard let field=bodyField(branches[i],bi) else{continue}
+                            for v in field.indices {change[v] += field[v]*coefficient}
+                        }
+                        if change.contains(where:{!$0.lengthSquared.isFinite || $0.lengthSquared>limitSquared}) {return false}
+                    }
+                    return true
+                }
+                for iteration in 0..<40 {
+                    iterations=iteration+1
+                    let ax=sparseProduct(ah,hardLive,x),cx=sparseProduct(cs,softLive,x)
+                    let primalH:[Double]=(0..<nh).map { k in ax[k]-slack[0][k]-bh[k] }
+                    let primalSoft:[Double]=(0..<m).map { k in
+                        let combined:Double=cx[k]+g[k]*z[k]
+                        return combined-slack[1][k]-bs[k]
+                    }
+                    let primalZ:[Double]=(0..<m).map { k in z[k]-slack[2][k] }
+                    let primalX:[Double]=(0..<nx).map { k in x[nn[k]]-slack[3][k] }
+                    let primal:[[Double]]=[primalH,primalSoft,primalZ,primalX]
+                    var rx=product(r,count,x)
+                    for i in 0..<count {rx[i] -= trackingRHS[i]/scales[i]}
+                    addTranspose(ah,hardLive,dual[0],&rx,-1);addTranspose(cs,softLive,dual[1],&rx,-1)
+                    for k in 0..<nx {rx[nn[k]] -= dual[3][k]}
+                    let rz=(0..<m).map{z[$0]-g[$0]*dual[1][$0]-dual[2][$0]}
+                    var mu=0.0
+                    for group in 0..<4 {for k in slack[group].indices {mu += slack[group][k]*dual[group][k]}}
+                    mu /= Double(max(1,scalarCount))
+                    let primalError=primal.map{maxAbs($0)}.max() ?? 0
+                    let dualError=max(maxAbs(rx),maxAbs(rz))
+                    residualMeasure=max(primalError,dualError)
+                    // These residuals describe the current iterate, whose best
+                    // feasible progress was already retained in the prior step.
+                    // Do not factor/advance once more just to inspect them later.
+                    if currentFeasible,primalError<=precision,dualError<=precision,mu<=0.5*gap*gap {
+                        iterations=iteration;converged=true;break
+                    }
+                    let dh=(0..<nh).map{dual[0][$0]/slack[0][$0]}
+                    let df=(0..<m).map{dual[1][$0]/slack[1][$0]}
+                    let dz=(0..<m).map{dual[2][$0]/slack[2][$0]}
+                    let dxp=(0..<nx).map{dual[3][$0]/slack[3][$0]}
+                    let kz:[Double]=(0..<m).map { k in
+                        let product:Double=df[k]*g[k]*g[k]
+                        return 1.0+product+dz[k]
+                    }
+                    var matrix=r
+                    for term in hardGram {matrix[term.index] += term.value*dh[term.row]}
+                    let softWeight=(0..<m).map{df[$0]*(1.0+dz[$0])/kz[$0]}
+                    for term in softGram {matrix[term.index] += term.value*softWeight[term.row]}
+                    for i in 0..<count {for j in 0..<i {matrix[j*count+i]=matrix[i*count+j]}}
+                    for k in 0..<nx {matrix[nn[k]*count+nn[k]] += dxp[k]}
+                    var lower=Array(repeating:0.0,count:count*count),factorOK=true
+                    for i in 0..<count {for j in 0...i {
+                        var value=matrix[i*count+j]
+                        for k in 0..<j {value -= lower[i*count+k]*lower[j*count+k]}
+                        if i==j {
+                            if !(value>0) || !value.isFinite {factorOK=false;break}
+                            lower[i*count+j]=value.squareRoot()
+                        } else {lower[i*count+j]=value/lower[j*count+j]}
+                    };if !factorOK {break}}
+                    if !factorOK {failure="material_newton_factor";break}
+                    func direction(_ complement:[[Double]])->(x:[Double],z:[Double],s:[[Double]],l:[[Double]]) {
+                        var v=complement
+                        for group in 0..<4 {for k in v[group].indices {
+                            v[group][k]=(complement[group][k]+dual[group][k]*primal[group][k])/slack[group][k]
+                        }}
+                        var rhs=rx.map{-$0}
+                        addTranspose(ah,hardLive,v[0],&rhs,-1);addTranspose(cs,softLive,v[1],&rhs,-1)
+                        for k in 0..<nx {rhs[nn[k]] -= v[3][k]}
+                        let rhsZ=(0..<m).map{-rz[$0]-g[$0]*v[1][$0]-v[2][$0]}
+                        let correction:[Double]=(0..<m).map { k in
+                            let product:Double=df[k]*g[k]*rhsZ[k]
+                            return product/kz[k]
+                        }
+                        addTranspose(cs,softLive,correction,&rhs,-1)
+                        var dx=rhs
+                        for i in 0..<count {
+                            for j in 0..<i {dx[i] -= lower[i*count+j]*dx[j]}
+                            dx[i] /= lower[i*count+i]
+                        }
+                        for i in stride(from:count-1,through:0,by:-1) {
+                            for j in (i+1)..<count {dx[i] -= lower[j*count+i]*dx[j]}
+                            dx[i] /= lower[i*count+i]
+                        }
+                        let cx=sparseProduct(cs,softLive,dx),ax=sparseProduct(ah,hardLive,dx)
+                        let zz:[Double]=(0..<m).map { k in
+                            let product:Double=df[k]*g[k]*cx[k]
+                            return (rhsZ[k]-product)/kz[k]
+                        }
+                        let dsH:[Double]=(0..<nh).map { k in ax[k]+primal[0][k] }
+                        let dsSoft:[Double]=(0..<m).map { k in
+                            let combined:Double=cx[k]+g[k]*zz[k]
+                            return combined+primal[1][k]
+                        }
+                        let dsZ:[Double]=(0..<m).map { k in zz[k]+primal[2][k] }
+                        let dsX:[Double]=(0..<nx).map { k in dx[nn[k]]+primal[3][k] }
+                        let ds:[[Double]]=[dsH,dsSoft,dsZ,dsX]
+                        var dl=ds
+                        for group in 0..<4 {for k in dl[group].indices {
+                            let product:Double=dual[group][k]*ds[group][k]
+                            let numerator:Double = -complement[group][k]-product
+                            dl[group][k]=numerator/slack[group][k]
+                        }}
+                        return (dx,zz,ds,dl)
+                    }
+                    var complement=slack
+                    for group in 0..<4 {for k in complement[group].indices {complement[group][k] *= dual[group][k]}}
+                    let affine=direction(complement)
+                    var ap=1.0,ad=1.0
+                    for group in 0..<4 {ap=min(ap,stepLimit(slack[group],affine.s[group]));ad=min(ad,stepLimit(dual[group],affine.l[group]))}
+                    var affineMu=0.0
+                    for group in 0..<4 {for k in slack[group].indices {
+                        affineMu += (slack[group][k]+ap*affine.s[group][k])*(dual[group][k]+ad*affine.l[group][k])
+                    }}
+                    affineMu /= Double(max(1,scalarCount))
+                    let ratio=scalarCount>0 ? affineMu/mu:0,sigma=ratio*ratio*ratio
+                    for group in 0..<4 {for k in complement[group].indices {
+                        complement[group][k] += affine.s[group][k]*affine.l[group][k]-sigma*mu
+                    }}
+                    let step=direction(complement)
+                    if !step.x.allSatisfy({$0.isFinite}) || !step.z.allSatisfy({$0.isFinite}) {failure="material_newton_direction";break}
+                    ap=1;ad=1
+                    for group in 0..<4 {ap=min(ap,stepLimit(slack[group],step.s[group]));ad=min(ad,stepLimit(dual[group],step.l[group]))}
+                    ap *= 0.995;ad *= 0.995
+                    for i in 0..<count {x[i] += ap*step.x[i]}
+                    for k in 0..<m {z[k] += ap*step.z[k]}
+                    for group in 0..<4 {for k in slack[group].indices {
+                        slack[group][k] += ap*step.s[group][k];dual[group][k] += ad*step.l[group][k]
+                    }}
+                    var candidate=(0..<count).map{x[$0]/scales[$0]}
+                    for i in nn {candidate[i]=max(0,candidate[i])}
+                    var hardError=0.0,energy=0.0
+                    for row in observations.indices {
+                        var response=0.0
+                        for i in observationLive[row] {response += c[row*count+i]*candidate[i]}
+                        if observations[row].hardGap {hardError=max(hardError,target[row]-response)}
+                        else {let deficit=max(0,target[row]-response);energy += 0.5*observations[row].weight*deficit*deficit}
+                    }
+                    for i in 0..<count {for j in 0..<count {
+                        energy += 0.5*candidate[i]*candidate[j]*(materialPreferenceScale*(compliance*motionMetric[i*count+j]+bulkMetric[i*count+j])+(i==j ? metricRoundoff:0))
+                    }}
+                    for i in 0..<count {energy -= trackingRHS[i]*candidate[i]}
+                    // Only a feasible iterate can replace the origin fallback.
+                    // No old active-set retry, extra response, or geometry push.
+                    let feasible=hardError<=gap*precision
+                    currentFeasible=feasible
+                    if feasible,energy<bestEnergy {best=candidate;bestEnergy=energy}
+                    // Only after a complete joint direction and hard-domain
+                    // evaluation. Use the UNLIMITED Newton correction: a tiny
+                    // positivity step must not masquerade as physical stability.
+                    // The first feasible iterate alone cannot end the solve,
+                    // nor can an unchanged origin discard a small useful target.
+                    if desiredPositions != nil && feasible && previousNewtonFeasible && bestEnergy<originEnergy && resolvedPhysicalCorrection(step.x) {
+                        physicalResponseStalled=true
+                        failure="material_physical_resolution_best_feasible"
+                        break
+                    }
+                    previousNewtonFeasible=feasible
+                }
+                if !converged && failure.isEmpty {failure="material_newton_limit_best_feasible"}
+                coordinateSweeps += iterations;coordinateResidual=max(coordinateResidual,residualMeasure)
+                coordinateConverged = coordinateConverged && converged
+                if Self.captureFrozenSystem {
+                    Self.contactCaptureSequence &+= 1
+                    if Self.capturedFrozenSystems.count==3 {Self.capturedFrozenSystems.removeFirst()}
+                    let surplus=softRows.map { row -> Double in
+                        var value = -target[row]
+                        for i in observationLive[row] {value += c[row*count+i]*best[i]}
+                        return max(0,value)
+                    }
+                    let snapshot:[String:Any] = ["event":"r141-contact-frozen-system","source":"late-material-position",
+                        "solver":"primal-dual-material","contactCaptureSequence":Self.contactCaptureSequence,
+                        "contactTangentRows":[[Double]](),"contactTangentRank":0,
+                        "contactPlatformBodies":contactPlatformBodies,"contactPlatformRuns":contactPlatformRuns,
+                        "preparedTargetMaterialBasis":desiredPositions != nil,
+                        "deferredStaticSides":deferredStaticSides.map { index -> [String:Any] in
+                            let row=staticWindowSides[index]
+                            return ["body":row.bodyIndex,"vertex":row.vertex,
+                             "normal":[row.normal.x,row.normal.y],"offset":row.offset]
+                        },
+                        "invertedSelfRecoverySamples":samples.filter{$0.invertedSelfRecovery}.map{r in
+                            ["body":r.a,"vertex":r.vertex,"edge":r.edge,"depth":r.distance] as [String:Any]
+                        },
+                        "activeFaceAttempts":iterations,"newtonIterations":iterations,"newtonFailure":failure,
+                        "passiveFactorFullHits":0,"passiveFactorBuiltRows":iterations*count,
+                        "positions":positions.map{$0.map{[$0.x,$0.y]}},
+                        "fields":branches.map{r -> [String:Any] in
+                            ["bodyAIndex":r.a.body,"bodyBIndex":r.b.body,"unrestricted":r.unrestricted,
+                             "fieldA":r.fieldA.map{[$0.x,$0.y]},"fieldB":r.fieldB.map{[$0.x,$0.y]}]},
+                        "unrestrictedFields":branches.indices.filter{branches[$0].unrestricted},
+                        "materialPreferenceScale":materialPreferenceScale,
+                        "trackingRHS":trackingRHS,"tracksPreparedDesired":desiredPositions != nil,
+                        "preparedDesiredPositions":desiredPositions?.map{$0.map{[$0.x,$0.y]}} ?? [],
+                        "materialResponseFilteredBodies":materialResponseFilteredBodies,"materialResponseFailures":materialResponseFailures,
+                        "edgeDomainObservations":edgeDomainObservationCount,"softRows":softRows,"hardGapRows":hardGapRows,
+                        "activeGapRows":[Int](),"gapMultipliers":[Double](),"dimension":count,"observations":observations.count,
+                        "h":h,"rhs":rhs,"c":c,"target":target,"weights":observations.map{$0.hardGap ? 0:$0.weight},
+                        "coefficients":best,"separationSlack":surplus,"objective":"unilateral","coordinateSweeps":iterations,
+                        "coordinateMaxRelativeKKT":residualMeasure,"coordinateConverged":converged,"physicalResponseStalled":physicalResponseStalled]
+                    Self.capturedFrozenSystems.append(snapshot)
+                    if iterations>Self.worstCapturedFaceAttempts {Self.worstCapturedFaceAttempts=iterations;Self.worstCapturedFrozenSystem=snapshot}
+                }
+                return (best,iterations,iterations)
+            }
+            if rawMaterialFields {
+                // Unilateral contact: surplus separation is free, not a target
+                // error. Nonnegative slack s gives C*x-s=depth. Slack has no
+                // physical field; eliminate it in each coupled passive solve.
+                let fieldCount=branches.count
+                let softRows=observations.indices.filter{!observations[$0].hardGap}
+                let count=fieldCount+softRows.count
+                let unrestricted=(0..<count).map{$0<fieldCount && branches[$0].unrestricted}
+                let unilateralRHS=rhs+softRows.map{-observations[$0].weight*target[$0]}
+                let zero=Array(repeating:0.0,count:count)
+                func entry(_ i:Int,_ j:Int)->Double {
+                    if i<fieldCount,j<fieldCount {return h[i*fieldCount+j]}
+                    if i<fieldCount {return -weightedCColumns[i*observations.count+softRows[j-fieldCount]]}
+                    if j<fieldCount {return -weightedCColumns[j*observations.count+softRows[i-fieldCount]]}
+                    return i==j ? observations[softRows[i-fieldCount]].weight:0
+                }
+                func diagonalEntry(_ i:Int)->Double {
+                    if i<fieldCount {return h[i*fieldCount+i]}
+                    return observations[softRows[i-fieldCount]].weight
+                }
+                // The slack-slack block is diagonal. Apply columns without
+                // visiting its structural zeros. Columns still accumulate in
+                // original ascending order at every row; no Gram regrouping.
+                func subtractColumn(_ column:Int,_ amount:Double,_ output:inout [Double]) {
+                    if !amount.isFinite {
+                        for row in 0..<count {output[row] -= entry(row,column)*amount}
+                        return
+                    }
+                    if column<fieldCount {
+                        for row in 0..<fieldCount {
+                            output[row] -= h[row*fieldCount+column]*amount
+                        }
+                        let offset=column*observations.count
+                        for (slot,k) in softRows.enumerated() {
+                            output[fieldCount+slot] -= -weightedCColumns[offset+k]*amount
+                        }
+                    } else {
+                        let k=softRows[column-fieldCount]
+                        for row in 0..<fieldCount {
+                            output[row] -= -weightedCColumns[row*observations.count+k]*amount
+                        }
+                        output[column] -= observations[k].weight*amount
+                    }
+                }
+                func addColumn(_ column:Int,_ amount:Double,_ output:inout [Double]) {
+                    if !amount.isFinite {
+                        for row in 0..<count {output[row] += entry(row,column)*amount}
+                        return
+                    }
+                    if column<fieldCount {
+                        for row in 0..<fieldCount {
+                            output[row] += h[row*fieldCount+column]*amount
+                        }
+                        let offset=column*observations.count
+                        for (slot,k) in softRows.enumerated() {
+                            output[fieldCount+slot] += -weightedCColumns[offset+k]*amount
+                        }
+                    } else {
+                        let k=softRows[column-fieldCount]
+                        for row in 0..<fieldCount {
+                            output[row] += -weightedCColumns[row*observations.count+k]*amount
+                        }
+                        output[column] += observations[k].weight*amount
+                    }
+                }
+                // Only the preceding successful factor in this frozen solve.
+                // Identical constrained rows and an identical ordered field
+                // prefix have the same leading principal Cholesky factor.
+                var previousFields:[Int]=[],previousRows:[Int]=[],previousLower:[Double]=[]
+                // Already-legal cross-loop gaps are feasible geometric bounds,
+                // not soft errors that may be traded for another penetration.
+                let hardGapRows=observations.indices.filter{observations[$0].hardGap}
+                var boundGaps:[Int]=[],gapMultipliers:[Double]=[]
+                // Slack admission only adds/removes one frozen row outer product.
+                // Keep that reduced contact Gram instead of rescanning all rows
+                // for every field pair on every active face. Geometry, weights,
+                // field freedom and the factor/face rules stay unchanged.
+                var reducedRows=Array(repeating:false,count:observations.count)
+                var contactGram=Array(repeating:0.0,count:fieldCount*fieldCount)
+                var contactGramError=contactGram
+                var contactRHS=Array(repeating:0.0,count:fieldCount)
+                var contactRHSError=contactRHS
+                func updateReducedRows(_ passive:[Bool]) {
+                    for (slot,k) in softRows.enumerated() {
+                        let included = !passive[fieldCount+slot]
+                        if included==reducedRows[k] {continue}
+                        reducedRows[k]=included
+                        let sign=included ? 1.0:-1.0
+                        for u in 0..<fieldCount {
+                            let weighted=sign*weightedCColumns[u*observations.count+k]
+                            // Compensate repeated add/remove cancellation; do not
+                            // subtract row sums from the small material metric.
+                            let dy=weighted*target[k]-contactRHSError[u]
+                            let total=contactRHS[u]+dy
+                            contactRHSError[u]=(total-contactRHS[u])-dy
+                            contactRHS[u]=total
+                            for v in 0...u {
+                                let index=u*fieldCount+v
+                                let y=weighted*cColumns[v*observations.count+k]-contactGramError[index]
+                                let value=contactGram[index]+y
+                                contactGramError[index]=(value-contactGram[index])-y
+                                contactGram[index]=value
+                            }
+                        }
+                    }
+                }
+                func passiveSolution(_ active:[Int],_ passive:[Bool])->[Double]? {
+                    let fields=active.filter{$0<fieldCount},size=fields.count
+                    let constrainedRows=softRows.indices.filter{!passive[fieldCount+$0]}.map{softRows[$0]}
+                    updateReducedRows(passive)
+                    var prefix=0
+                    if constrainedRows==previousRows {
+                        while prefix<min(size,previousFields.count),fields[prefix]==previousFields[prefix] {prefix += 1}
+                    }
+                    var lower=Array(repeating:0.0,count:size*size)
+                    if prefix>0 {
+                        passiveFactorPrefixHits += 1
+                        if prefix==size {passiveFactorFullHits += 1}
+                        passiveFactorReusedRows += prefix
+                        let previousSize=previousFields.count
+                        for i in 0..<prefix {for j in 0...i {
+                            lower[i*size+j]=previousLower[i*previousSize+j]
+                        }}
+                    }
+                    var fitted=Array(repeating:0.0,count:fieldCount)
+                    var reducedRHS=Array(repeating:0.0,count:size)
+                    // Schur elimination of active diagonal slack: only rows
+                    // without free separation slack constrain the field solve.
+                    for i in 0..<size {
+                        let u=fields[i]
+                        reducedRHS[i]=contactRHS[u]
+                        if i<prefix {continue}
+                        for j in 0...i {
+                            let v=fields[j]
+                            var value=materialPreferenceScale*(compliance*motionMetric[u*fieldCount+v]+bulkMetric[u*fieldCount+v])+(u==v ? metricRoundoff:0)
+                            value += contactGram[max(u,v)*fieldCount+min(u,v)]
+                            for k in 0..<j {value -= lower[i*size+k]*lower[j*size+k]}
+                            if i==j {
+                                guard value>0,value.isFinite else{return nil}
+                                lower[i*size+j]=value.squareRoot()
+                            } else {lower[i*size+j]=value/lower[j*size+j]}
+                        }
+                        passiveFactorBuiltRows += 1
+                    }
+                    previousFields=fields;previousRows=constrainedRows;previousLower=lower
+                    for i in 0..<size {
+                        for j in 0..<i {reducedRHS[i] -= lower[i*size+j]*reducedRHS[j]}
+                        reducedRHS[i] /= lower[i*size+i]
+                    }
+                    if size>0 {for i in stride(from:size-1,through:0,by:-1) {
+                        for j in (i+1)..<size {reducedRHS[i] -= lower[j*size+i]*reducedRHS[j]}
+                        reducedRHS[i] /= lower[i*size+i]
+                        fitted[fields[i]]=reducedRHS[i]
+                    }}
+                    // Reuse the field Cholesky for the active gap equalities.
+                    // The Schur block is at most the independent field rank;
+                    // slack coordinates never enlarge this factor.
+                    var kept:[Int]=[],inverseRows:[[Double]]=[]
+                    var gapLower:[[Double]]=[],gapRHS:[Double]=[],rowScales:[Double]=[]
+                    for k in boundGaps {
+                        let row=fields.map{c[k*fieldCount+$0]}
+                        let norm=row.reduce(0.0){$0+$1*$1}.squareRoot()
+                        let fullNorm=(0..<fieldCount).reduce(0.0){sum,j in
+                            let value=c[k*fieldCount+j];return sum+value*value
+                        }.squareRoot()
+                        // A row can lose its rank when its supporting fields
+                        // leave the face. Do not magnify its roundoff tail into
+                        // a unit equality with an enormous multiplier.
+                        if norm<=64*Double.ulpOfOne*fullNorm {continue}
+                        let a=row.map{$0/norm}
+                        var z=a
+                        for i in 0..<size {
+                            for j in 0..<i {z[i] -= lower[i*size+j]*z[j]}
+                            z[i] /= lower[i*size+i]
+                        }
+                        if size>0 {for i in stride(from:size-1,through:0,by:-1) {
+                            for j in (i+1)..<size {z[i] -= lower[j*size+i]*z[j]}
+                            z[i] /= lower[i*size+i]
+                        }}
+                        let diagonal=zip(a,z).reduce(0.0){$0+$1.0*$1.1}
+                        var l:[Double]=[]
+                        for j in kept.indices {
+                            var value=zip(a,inverseRows[j]).reduce(0.0){$0+$1.0*$1.1}
+                            for q in 0..<j {value -= l[q]*gapLower[j][q]}
+                            l.append(value/gapLower[j][j])
+                        }
+                        let pivot=diagonal-l.reduce(0.0){$0+$1*$1}
+                        // A dependent active equality adds no geometric freedom.
+                        // Keep a canonical independent face, not a singular KKT.
+                        if pivot<=64*Double.ulpOfOne*diagonal {continue}
+                        l.append(pivot.squareRoot())
+                        kept.append(k);inverseRows.append(z);gapLower.append(l);rowScales.append(norm)
+                        gapRHS.append(target[k]/norm-zip(a,reducedRHS).reduce(0.0){$0+$1.0*$1.1})
+                    }
+                    // Geometric activity is not the rank of the Schur basis.
+                    // A dependent row was reached and remains a real boundary.
+                    // Keep it active so roundoff cannot re-admit the same zero-
+                    // travel bound forever. Re-evaluate its rank on every face,
+                    // since another field may enter or a basis row may leave.
+                    for i in kept.indices {
+                        for j in 0..<i {gapRHS[i] -= gapLower[i][j]*gapRHS[j]}
+                        gapRHS[i] /= gapLower[i][i]
+                    }
+                    if !kept.isEmpty {for i in stride(from:kept.count-1,through:0,by:-1) {
+                        for j in (i+1)..<kept.count {gapRHS[i] -= gapLower[j][i]*gapRHS[j]}
+                        gapRHS[i] /= gapLower[i][i]
+                    }}
+                    var independentMultipliers:[Int:Double]=[:]
+                    for i in kept.indices {independentMultipliers[kept[i]]=gapRHS[i]/rowScales[i]}
+                    // Dependent geometric rows carry no separate multiplier;
+                    // only the independent subset enters the factor and force.
+                    gapMultipliers=boundGaps.map{independentMultipliers[$0] ?? 0}
+                    for i in fields.indices {
+                        var value=reducedRHS[i]
+                        for j in kept.indices {value += inverseRows[j][i]*gapRHS[j]}
+                        fitted[fields[i]]=value
+                    }
+                    return active.map {v in
+                        if v<fieldCount {return fitted[v]}
+                        let k=softRows[v-fieldCount]
+                        var slack = -target[k]
+                        for j in fields {slack += c[k*fieldCount+j]*fitted[j]}
+                        return slack
+                    }
+                }
+                var result=zero,residual=unilateralRHS
+                // Diagonal coordinate scaling makes the stopping residual
+                // independent of each field's arbitrary amplitude/units.
+                let coordinateScale=(0..<count).map{max(diagonalEntry($0),Double.leastNormalMagnitude).squareRoot()}
+                let scale=(0..<count).map{abs(unilateralRHS[$0])/coordinateScale[$0]}.max() ?? 0
+                if scale==0 {return (Array(result.prefix(fieldCount)),0,0)}
+                let tolerance=Double.ulpOfOne.squareRoot()*scale
+                let sweeps=0
+                var kkt=scale
+                // This frozen solve starts from zero, not a previous solution.
+                // A column-order CD sweep densely seeds weak/correlated fields
+                // that then require expensive blocking-face exits. Start at the
+                // feasible origin and let the same normalized KKT rule admit
+                // only useful fields/slacks. Bound exits and re-entry below keep
+                // every feasible objective decrease; no failure resets progress.
+                // Local 2D coordinates are free signed variables, not a pair
+                // of opposing nonnegative columns fighting at the origin.
+                var passive=unrestricted
+                // At zero physical motion, a legal gap already has its exact
+                // slack -target. Admit those algebraic coordinates together,
+                // not one active-set transition per known open gap. Physical
+                // field coefficients remain zero, with an empty field face.
+                // passiveSolution Schur-eliminates these diagonal slacks; they
+                // do not enlarge its field-only factorization.
+                for (slot,k) in softRows.enumerated() where target[k]<0 {
+                    let v=fieldCount+slot
+                    result[v] = -target[k];passive[v]=true
+                    subtractColumn(v,result[v],&residual)
+                }
+                kkt=0
+                for i in 0..<count {
+                    let projected=(unrestricted[i] || result[i]>0) ? abs(residual[i]):max(0,residual[i])
+                    kkt=max(kkt,projected/coordinateScale[i])
+                }
+                var directFactors=0
+                var previousAdmissionMotion:[[Vector2]]?=nil
+                var previousAdmissionEnergy=0.0
+                func physicalMotion()->[[Vector2]] {
+                    var motion=positions.map{Array(repeating:Vector2.zero,count:$0.count)}
+                    for j in 0..<fieldCount where result[j] != 0 {
+                        let field=branches[j],amount=result[j]
+                        for v in field.fieldA.indices {motion[field.a.body][v] += field.fieldA[v]*amount}
+                        if field.a.body != field.b.body {
+                            for v in field.fieldB.indices {motion[field.b.body][v] += field.fieldB[v]*amount}
+                        }
+                    }
+                    return motion
+                }
+                func physicalEnergy()->Double {
+                    var energy=0.0
+                    for i in 0..<fieldCount {for j in 0..<fieldCount {
+                        let metric=materialPreferenceScale*(compliance*motionMetric[i*fieldCount+j]+bulkMetric[i*fieldCount+j])+(i==j ? metricRoundoff:0)
+                        energy += 0.5*result[i]*metric*result[j]
+                    }}
+                    for k in softRows {
+                        var remaining=target[k]
+                        for j in 0..<fieldCount {remaining -= c[k*fieldCount+j]*result[j]}
+                        if remaining>0 {energy += 0.5*observations[k].weight*remaining*remaining}
+                    }
+                    return energy
+                }
+                // A numerical/cycling work guard, not World iterations. A guard
+                // exit or failed factor keeps the current feasible progress.
+                // Keep the previous work guard; fewer algebraic variables is
+                // not an excuse to terminate a useful physical direction early.
+                let transitionBudget=max(1,3*(fieldCount+observations.count-edgeDomainObservationCount))
+                for _ in 0..<transitionBudget {
+                    if kkt<=tolerance {break}
+                    var active=(0..<count).filter{passive[$0]}
+                    if active.isEmpty {
+                        for i in 0..<count where !passive[i] {
+                            if residual[i]/coordinateScale[i]>tolerance {passive[i]=true}
+                        }
+                        active=(0..<count).filter{passive[$0]}
+                        if active.isEmpty {break}
+                    }
+                    directFactors += 1
+                    guard let coupled=passiveSolution(active,passive) else{break}
+                    let size=active.count
+                    guard coupled.allSatisfy({$0.isFinite}) else{break}
+                    var direction=zero,limit=1.0,blocking:Int?=nil
+                    for i in 0..<size {
+                        let v=active[i],d=coupled[i]-result[v]
+                        direction[v]=d
+                        if !unrestricted[v],coupled[i]<=0,d<0 {
+                            let boundary=result[v]/(-d)
+                            if boundary<=limit {limit=boundary;blocking=v}
+                        }
+                    }
+                    var blockingGap:Int?=nil
+                    for k in hardGapRows where !boundGaps.contains(k) {
+                        var margin = -target[k],rate=0.0
+                        for j in 0..<fieldCount {
+                            margin += c[k*fieldCount+j]*result[j]
+                            rate += c[k*fieldCount+j]*direction[j]
+                        }
+                        if rate<0 {
+                            let boundary=max(0,margin)/(-rate)
+                            if boundary<=limit {limit=boundary;blockingGap=k;blocking=nil}
+                        }
+                    }
+                    var hd=zero
+                    for j in active {addColumn(j,direction[j],&hd)}
+                    var slope=0.0,curvature=0.0
+                    for i in active {
+                        slope += residual[i]*direction[i]
+                        curvature += direction[i]*hd[i]
+                    }
+                    var reachedGap=false,reachedCoordinate=false
+                    if limit==0,let gap=blockingGap {
+                        boundGaps.append(gap);reachedGap=true
+                    } else if limit==0,let blocking {
+                        // A newly admitted coordinate may immediately hit zero.
+                        // Drop that bound, never discard the remaining iterate.
+                        result[blocking]=0;passive[blocking]=false;reachedCoordinate=true
+                    } else if slope>0,curvature>0,slope.isFinite,curvature.isFinite {
+                        let alpha=min(limit,slope/curvature)
+                        for i in active {
+                            let value=result[i]+alpha*direction[i]
+                            result[i]=unrestricted[i] ? value:max(0,value)
+                        }
+                        if alpha==limit {
+                            if let gap=blockingGap {
+                                boundGaps.append(gap);reachedGap=true
+                            } else if let blocking {
+                                result[blocking]=0;passive[blocking]=false;reachedCoordinate=true
+                            }
+                        }
+                    } else {
+                        // Already stationary on this face (up to roundoff).
+                        // The KKT check below can still admit an excluded field.
+                    }
+                    // Recompute rather than accumulating cancellation across
+                    // face changes in nearly dependent material fields.
+                    residual=unilateralRHS
+                    for j in 0..<count {subtractColumn(j,result[j],&residual)}
+                    if reachedGap || reachedCoordinate {kkt=scale;continue}
+                    // Negative multipliers release an obsolete gap face. This
+                    // is a normal QP active-set exit, not another geometry solve.
+                    // Use the SAME scaled force precision as field KKT.
+                    // A negative multiplier below that precision must not drop
+                    // a touching gap only to bind it again at zero travel.
+                    // This changes no geometric boundary or gap tolerance.
+                    var releaseGap:Int?=nil,releaseViolation=tolerance
+                    for index in gapMultipliers.indices where gapMultipliers[index]<0 {
+                        let k=boundGaps[index]
+                        var violation=0.0
+                        for j in 0..<fieldCount {
+                            violation=max(violation,abs(c[k*fieldCount+j]*gapMultipliers[index])/coordinateScale[j])
+                        }
+                        if violation>releaseViolation {releaseViolation=violation;releaseGap=index}
+                    }
+                    if let exit=releaseGap {
+                        boundGaps.remove(at:exit);gapMultipliers.remove(at:exit)
+                        kkt=scale;continue
+                    }
+                    for (index,k) in boundGaps.enumerated() {
+                        for j in 0..<fieldCount {residual[j] += c[k*fieldCount+j]*gapMultipliers[index]}
+                    }
+                    kkt=0
+                    for i in 0..<count {
+                        let projected=(unrestricted[i] || result[i]>0) ? abs(residual[i]):max(0,residual[i])
+                        kkt=max(kkt,projected/coordinateScale[i])
+                    }
+                    // Compare only at the next admission boundary: the last
+                    // improving block has undergone the complete joint solve,
+                    // hard-gap line search and all zero-bound exits. Never stop
+                    // merely because one newly admitted coordinate hit zero.
+                    // Reuse the existing contact skin (<=50 micrometres) as the
+                    // invisible motion scale, and its unit-weight spring energy.
+                    // Keep this feasible response, not a coefficient-KKT polish
+                    // through thousands of physically indistinguishable faces.
+                    let admissionMotion=physicalMotion(),admissionEnergy=physicalEnergy()
+                    if let previous=previousAdmissionMotion {
+                        var change=0.0,motion=0.0
+                        for bi in positions.indices {for v in positions[bi].indices {
+                            change=max(change,(admissionMotion[bi][v]-previous[bi][v]).lengthSquared)
+                            motion=max(motion,admissionMotion[bi][v].lengthSquared)
+                        }}
+                        if motion>0,change<=gap*gap,
+                           abs(previousAdmissionEnergy-admissionEnergy)<=0.5*gap*gap {
+                            physicalResponseStalled=true
+                            break
+                        }
+                    }
+                    previousAdmissionMotion=admissionMotion
+                    previousAdmissionEnergy=admissionEnergy
+                    // Coupled hard gaps can require two inactive coordinates
+                    // to move together. Greedily admitting only the largest
+                    // gradient repeatedly chooses a field whose solo feasible
+                    // direction is zero, starving its necessary partner.
+                    // Admit the improving block at the SAME KKT precision;
+                    // the existing joint solve and boundary exits still own
+                    // feasibility. This is not a dense nonzero warm start.
+                    if reachedCoordinate {continue}
+                    var entered=false
+                    for i in 0..<count where !passive[i] {
+                        if residual[i]/coordinateScale[i]>tolerance {
+                            passive[i]=true;entered=true
+                        }
+                    }
+                    if !entered {break}
+                }
+                coordinateSweeps += sweeps
+                coordinateResidual=max(coordinateResidual,kkt/scale)
+                coordinateConverged = coordinateConverged && kkt<=tolerance
+                if Self.captureFrozenSystem {
+                    Self.contactCaptureSequence &+= 1
+                    // World currently performs three late material rounds.
+                    // Keep those latest rounds even if the App never clears.
+                    if Self.capturedFrozenSystems.count==3 {Self.capturedFrozenSystems.removeFirst()}
+                    let snapshot:[String:Any] = ["event":"r141-contact-frozen-system", "source":"late-material-position",
+                        "contactCaptureSequence":Self.contactCaptureSequence,
+                        "activeFaceAttempts":directFactors,
+                        "passiveFactorFullHits":passiveFactorFullHits,
+                        "passiveFactorBuiltRows":passiveFactorBuiltRows,
+                        "positions":positions.map{$0.map{[$0.x,$0.y]}},
+                        "fields":branches.map{r -> [String:Any] in
+                            ["bodyAIndex":r.a.body,"bodyBIndex":r.b.body,"unrestricted":r.unrestricted,
+                             "fieldA":r.fieldA.map{[$0.x,$0.y]},"fieldB":r.fieldB.map{[$0.x,$0.y]}]
+                        },
+                        "unrestrictedFields":branches.indices.filter{branches[$0].unrestricted},
+                        "materialPreferenceScale":materialPreferenceScale,
+                        "trackingRHS":trackingRHS,"tracksPreparedDesired":desiredPositions != nil,
+                        "preparedDesiredPositions":desiredPositions?.map{$0.map{[$0.x,$0.y]}} ?? [],
+                        "materialResponseFilteredBodies":materialResponseFilteredBodies,
+                        "materialResponseFailures":materialResponseFailures,
+                        "edgeDomainObservations":edgeDomainObservationCount,
+                        "softRows":softRows,"hardGapRows":hardGapRows,"activeGapRows":boundGaps,"gapMultipliers":gapMultipliers,
+                        "dimension":fieldCount, "observations":observations.count, "h":h, "rhs":Array(unilateralRHS.prefix(fieldCount)),
+                        "c":c, "target":target, "weights":observations.map{$0.hardGap ? 0:$0.weight},
+                        "coefficients":Array(result.prefix(fieldCount)), "separationSlack":Array(result.dropFirst(fieldCount)), "objective":"unilateral", "coordinateSweeps":sweeps,
+                        "coordinateMaxRelativeKKT":kkt/scale, "coordinateConverged":kkt<=tolerance,
+                        "physicalResponseStalled":physicalResponseStalled]
+                    Self.capturedFrozenSystems.append(snapshot)
+                    if directFactors>Self.worstCapturedFaceAttempts {
+                        Self.worstCapturedFaceAttempts=directFactors
+                        Self.worstCapturedFrozenSystem=snapshot
+                    }
+                }
+                return (Array(result.prefix(fieldCount)),sweeps,directFactors)
+            }
+            // Position and velocity start with the same factorization but own
+            // separate active sets. A separating velocity must not inherit a
+            // column decision made for the position target (or vice versa).
+            var active=all,lower=firstFactor,solves=0,refactors=0
+            while !active.isEmpty {
+                let size=active.count
+                var x=Array(repeating:0.0,count:size)
+                for i in 0..<size {
+                    x[i]=rhs[active[i]]
+                    for j in 0..<i {x[i] -= lower[i*size+j]*x[j]}
+                    x[i] /= lower[i*size+i]
+                }
+                for i in stride(from:size-1,through:0,by:-1) {
+                    for j in (i+1)..<size {x[i] -= lower[j*size+i]*x[j]}
+                    x[i] /= lower[i*size+i]
+                }
+                solves += 1
+                guard x.allSatisfy({$0.isFinite}) else{return (zero,solves,refactors)}
+                let kept=x.indices.filter{x[$0]>=0}
+                if kept.count==size {
+                    var result=zero
+                    for i in x.indices {result[active[i]]=x[i]}
+                    // The exact minimum on this retained subspace is feasible;
+                    // zero belongs to the same subspace, so its ridge objective
+                    // cannot exceed zero response (up to floating-point error).
+                    return (result,solves,refactors)
+                }
+                active=kept.map{active[$0]}
+                if active.isEmpty {return (zero,solves,refactors)}
+                guard let reduced=factor(active) else{return (zero,solves,refactors)}
+                lower=reduced;refactors += 1
+            }
+            return (zero,solves,refactors)
+        }
+        var positionResult=runResponse ? (values:Array(repeating:0.0,count:count),solves:0,refactors:0):solve(depth)
+        // Current approach/friction use the original raw contacts, not a new
+        // zero-speed condition on still-open gaps selected by position alone.
+        let velocityResult = desiredPositions == nil ? solve(closing):(values:Array(repeating:0.0,count:count),solves:0,refactors:0)
+        let probeSolves=positionResult.solves,probeRefactors=positionResult.refactors
+        let primaryObservationCount=observations.count
+        var closureObservationCount=0
+        if !runResponse {
+        // One algebraic proposal, never written to the bodies. Use its known
+        // displacement envelope to find currently legal cross-loop gaps that
+        // this same field would close. No swept geometry or World retry.
+        var proposal=positions.map{Array(repeating:Vector2.zero,count:$0.count)}
+        for j in branches.indices where positionResult.values[j]>0 {
+            let r=branches[j],amount=positionResult.values[j]
+            for v in r.fieldA.indices {proposal[r.a.body][v] += r.fieldA[v]*amount}
+            if r.a.body != r.b.body {
+                for v in r.fieldB.indices {proposal[r.b.body][v] += r.fieldB[v]*amount}
+            }
+        }
+        // A direct, finite local estimate from each run's own separating
+        // demand. This is not a joint solve and does not enumerate all possible
+        // amplitudes. Actual terminal geometry still owns unexpected new contact.
+        var localReach=positions.map{Array(repeating:0.0,count:$0.count)}
+        if runResponse {
+            for r in branches {
+                let own=(fieldSample(r,r.a)-fieldSample(r,r.b)).dot(r.normal)
+                if r.searchAmplitude==0 && own<=0 {continue}
+                let amplitude=r.searchAmplitude>0 ? r.searchAmplitude:r.depth/own
+                for v in r.fieldA.indices {localReach[r.a.body][v] += r.fieldA[v].length*amplitude}
+                if r.a.body != r.b.body {
+                    for v in r.fieldB.indices {localReach[r.b.body][v] += r.fieldB[v].length*amplitude}
+                }
+            }
+        }
+        let bodyReach=localReach.map{$0.max() ?? 0}
+        func canClose(_ a:NumericalFeature,_ b:NumericalFeature,_ n:Vector2)->Bool {
+            branches.contains {branch in
+                let change=(fieldSample(branch,a)-fieldSample(branch,b)).dot(n)
+                return branch.unrestricted ? change != 0:change<0
+            }
+        }
+        struct SelfSite:Hashable {let body:Int,vertex:Int,hostLoop:Int}
+        let existingSelf=Set(samples.filter{$0.a==$0.b}.map{
+            SelfSite(body:$0.a,vertex:$0.vertex,hostLoop:balloons[$0.b].loopOfVertex[$0.edge])
+        })
+        struct LoopPair:Hashable {let body:Int,low:Int,high:Int}
+        var closureGroups:[LoopPair:[Observation]]=[:],closureOrder:[LoopPair]=[]
+        for (bi,body) in balloons.enumerated() where body.mainCrossLoopContactEnabled {
+            let pose=positions[bi],loops=body.loopRanges
+            if runResponse ? bodyReach[bi]==0:proposal[bi].allSatisfy({$0 == .zero}) {continue}
+            let ids=loops.map{Array($0.start..<($0.start+$0.count))}
+            let domains=ids.map { vertices -> MaterialDomainIndex in
+                MaterialDomainIndex(positions:vertices.map{pose[$0]},
+                    next:vertices.indices.map{($0+1)%vertices.count},includeContactSearch:true)
+            }
+            let reach=ids.map{vertices in vertices.map{runResponse ? localReach[bi][$0]:proposal[bi][$0].length}.max() ?? 0}
+            for ai in loops.indices {for bj in loops.indices where ai != bj {
+                let key=LoopPair(body:bi,low:min(ai,bj),high:max(ai,bj))
+                for v in ids[ai] {
+                    if existingSelf.contains(SelfSite(body:bi,vertex:v,hostLoop:bj)) {continue}
+                    let p=pose[v]
+                    if domains[bj].contains(p) != (bj==0) {continue}
+                    let radius=(runResponse ? localReach[bi][v]:proposal[bi][v].length)+reach[bj]+gap
+                    guard let near=domains[bj].nearestBoundary(to:p,within:radius) else{continue}
+                    let edge=ids[bj][near.edge],ab=pose[body.nextVertex[edge]]-pose[edge]
+                    let n=(p-near.point).normalized(or:Vector2(x:-ab.y,y:ab.x).normalized(or:Vector2(x:0,y:1)))
+                    let a=NumericalFeature(body:bi,edge:v,fraction:0)
+                    let b=NumericalFeature(body:bi,edge:edge,fraction:near.fraction)
+                    let remaining=min(0,gap-near.distance)
+                    if runResponse {
+                        if !canClose(a,b,n) {continue}
+                    } else if (sample(proposal[bi],a)-sample(proposal[bi],b)).dot(n)>=remaining {continue}
+                    let arc=0.5*(body.restEdgeLengths[body.prevVertex[v]]+body.restEdgeLengths[v])
+                    if arc<=0 {continue}
+                    if closureGroups[key]==nil {closureOrder.append(key)}
+                    closureGroups[key,default:[]].append(Observation(a:a,b:b,n:n,depth:remaining,
+                        weight:arc,velocity:false))
+                }
+            }}
+        }
+        for key in closureOrder {
+            let group=closureGroups[key]!,total=group.reduce(0.0){$0+$1.weight}
+            for r in group {
+                observations.append(Observation(a:r.a,b:r.b,n:r.n,depth:r.depth,
+                    weight:r.weight/total,velocity:false,hardGap:runResponse))
+            }
+        }
+        // The same provisional field can close a currently legal gap to a
+        // DIFFERENT body, not just the hole of its own body. Observe all eligible
+        // nearby body pairs, including pairs absent from the initial penetration
+        // rows. World supplies collision policy; the probe supplies spatial reach.
+        // Reuse the one existing augmented solve, never write/retry a proposal.
+        if rawMaterialFields && !externalClosurePairs.isEmpty {
+            let reach=runResponse ? bodyReach:proposal.map { $0.map{$0.length}.max() ?? 0 }
+            let boxes=balloons.map{$0.solverBoundingBox}
+            var domains:[Int:MaterialDomainIndex]=[:]
+            for (lo,hi) in externalClosurePairs {
+                let radius=reach[lo]+reach[hi]+gap
+                if reach[lo]==0 && reach[hi]==0 {continue}
+                let aBox=boxes[lo],bBox=boxes[hi]
+                if aBox.maxX+radius<bBox.minX || bBox.maxX+radius<aBox.minX ||
+                    aBox.maxY+radius<bBox.minY || bBox.maxY+radius<aBox.minY {continue}
+                var group:[Observation]=[],total=0.0
+                for (bi,bj) in [(lo,hi),(hi,lo)] {
+                    if domains[bj]==nil {
+                        domains[bj]=MaterialDomainIndex(positions:positions[bj],
+                            next:balloons[bj].nextVertex,includeContactSearch:true)
+                    }
+                    let domain=domains[bj]!,body=balloons[bi]
+                    for v in positions[bi].indices {
+                        if closureExcludedVertices?[bi].contains(v)==true {continue}
+                        let p=positions[bi][v],searchReach=(runResponse ? localReach[bi][v]:proposal[bi][v].length)+reach[bj]+gap
+                        guard let near=domain.nearestBoundary(to:p,within:searchReach,
+                            excluding:closureExcludedVertices?[bj]) else{continue}
+                        // Existing penetrating points already own positive rows.
+                        // Only preserve a free gap here, never invent repulsion.
+                        if domain.contains(p) {continue}
+                        let e=near.edge,ab=positions[bj][balloons[bj].nextVertex[e]]-positions[bj][e]
+                        let n=(p-near.point).normalized(or:Vector2(x:ab.y,y:-ab.x).normalized(or:Vector2(x:1,y:0)))
+                        let a=NumericalFeature(body:bi,edge:v,fraction:0)
+                        let b=NumericalFeature(body:bj,edge:e,fraction:near.fraction)
+                        let remaining=min(0,gap-near.distance)
+                        if runResponse {
+                            if !canClose(a,b,n) {continue}
+                        } else if (sample(proposal[bi],a)-sample(proposal[bj],b)).dot(n)>=remaining {continue}
+                        let arc=0.5*(body.restEdgeLengths[body.prevVertex[v]]+body.restEdgeLengths[v])
+                        if !(arc>0) {continue}
+                        group.append(Observation(a:a,b:b,n:n,depth:remaining,weight:arc,velocity:false))
+                        total += arc
+                    }
+                }
+                if total>0 {
+                    for row in group {
+                        observations.append(Observation(a:row.a,b:row.b,n:row.n,depth:row.depth,
+                            weight:row.weight/total,velocity:false,hardGap:runResponse))
+                    }
+                }
+            }
+        }
+        closureObservationCount=observations.count-primaryObservationCount
+        } else {
+            // Existing penetration remains a recovery objective, but its own
+            // frozen normal may not be driven deeper. New legal topology is
+            // handled by one geometric event step, not predicted gap rows.
+            // Current capsule contacts constrain the direction before solving.
+            // Reuse built candidates, not a field-reach prediction scan. This
+            // includes reference bodies moved by the joint static response.
+            for row in currentLegalContacts {
+                observations.append(Observation(
+                    a:NumericalFeature(body:row.a,edge:row.vertex,fraction:0),
+                    b:NumericalFeature(body:row.b,edge:row.edge,fraction:row.fraction),
+                    n:row.normal,depth:min(0,(row.separationGap ?? gap)-row.distance),weight:0,
+                    velocity:false,hardGap:true))
+            }
+            let penetrating=observations.filter{!$0.hardGap && !$0.staticBoundary && $0.depth>0}
+            for row in penetrating {
+                observations.append(Observation(a:row.a,b:row.b,n:row.n,depth:0,
+                    weight:0,velocity:false,hardGap:true))
+            }
+        }
+        if closureObservationCount>0 || runResponse {
+            // Negative targets retain the original free gap. They do not demand
+            // separation from an already legal pose. One frozen-system update,
+            // same fields and bounded nonnegative solve; no candidate writeback.
+            assemble()
+            if !rawMaterialFields {
+                guard let lower=factor(all) else{return}
+                firstFactor=lower
+            }
+            finishStage("constraintAssembly")
+            positionResult=solve(depth)
+            finishStage("positionSolve")
+        }
+        var displacement=positionResult.values
+        let impulse=velocityResult.values
+        var delta=positions.map{Array(repeating:Vector2.zero,count:$0.count)},velocity=delta
+        func add(_ field:[Vector2],_ body:Int,_ position:Double,_ speed:Double) {
+            if position==0 && speed==0 {return}
+            for v in field.indices {delta[body][v] += field[v]*position;velocity[body][v] += field[v]*speed}
+        }
+        if runResponse && desiredPositions == nil {
+            // Match the solver's sqrt-epsilon precision in physical space.
+            // A numerically zero FIELD must not add a picometre relative drift
+            // to a translating contact patch and globally stop the event step.
+            // Keep all finite material motion; this is not a physical move cap.
+            let peaks=branches.indices.map { i -> Double in
+                let r=branches[i]
+                let peakA=r.fieldA.reduce(0.0){max($0,$1.lengthSquared)}
+                let peakB=r.fieldB.reduce(0.0){max($0,$1.lengthSquared)}
+                return abs(displacement[i])*max(peakA,peakB).squareRoot()
+            }
+            let numericalZero=Double.ulpOfOne.squareRoot()*max(capsuleRadius,peaks.max() ?? 0)
+            for i in displacement.indices where peaks[i]<=numericalZero {displacement[i]=0}
+        }
+        for i in branches.indices {
+            let r=branches[i]
+            add(r.fieldA,r.a.body,displacement[i],impulse[i])
+            if r.a.body != r.b.body {add(r.fieldB,r.b.body,displacement[i],impulse[i])}
+        }
+        var geometricStepFraction=1.0,geometricEventPairs=0
+        var geometricEventCause:[String:Any]=[:]
+        if runResponse {
+            let event=limitMaterialDirection(samples,balloons:balloons,positions:positions,delta:&delta,
+                currentLegalContacts:currentLegalContacts,externalClosurePairs:externalClosurePairs,
+                closureExcludedVertices:closureExcludedVertices,materialLayers:desiredPositions != nil,
+                deferredStaticSides:deferredStaticSides,staticWindowSides:staticWindowSides,preparedPose:preparedPose)
+            geometricStepFraction=event.fraction;geometricEventPairs=event.pairs
+            geometricEventCause=event.cause
+            if Self.captureFrozenSystem,let index=Self.capturedFrozenSystems.indices.last {
+                Self.capturedFrozenSystems[index]["geometricStepFraction"]=geometricStepFraction
+                Self.capturedFrozenSystems[index]["geometricEventCause"]=geometricEventCause
+                Self.capturedFrozenSystems[index]["appliedCoefficients"]=displacement.map{$0*geometricStepFraction}
+                if let sequence=Self.worstCapturedFrozenSystem?["contactCaptureSequence"] as? UInt64,
+                   sequence==Self.contactCaptureSequence {
+                    Self.worstCapturedFrozenSystem=Self.capturedFrozenSystems[index]
+                }
+            }
+        }
+        let normalVelocity=velocity
+        for i in branches.indices where impulse[i]>0 {
+            let r=branches[i]
+            if !r.velocityEnabled || r.frictionCoefficient<=0 || r.a.body==r.b.body {continue}
+            let tangent=Vector2(x:-r.normal.y,y:r.normal.x)
+            let slide=(initialStep[i]+sample(normalVelocity[r.a.body],r.a)-sample(normalVelocity[r.b.body],r.b)).dot(tangent)
+            if slide==0 {continue}
+            let direction=slide>0 ? tangent * -1:tangent
+            let (fa,fb)=fields(r.a,r.b,direction,r.ka,r.kb)
+            let mobility=(sample(fa,r.a)-sample(fb,r.b)).dot(direction)
+            guard mobility>0 else{continue}
+            let amount=min(abs(slide)/(mobility+compliance),r.frictionCoefficient*impulse[i])
+            add(fa,r.a.body,0,amount);add(fb,r.b.body,0,amount)
+        }
+        var maxD=0.0,maxH=0.0,maxNet=0.0
+        for (bi,body) in balloons.enumerated() {for v in positions[bi].indices {
+            let d=delta[bi][v],history=d-velocity[bi][v]
+            maxD=max(maxD,d.lengthSquared);maxH=max(maxH,history.lengthSquared);maxNet=max(maxNet,velocity[bi][v].lengthSquared)
+            if d != .zero {body.displace(vertex:v,by:d)}
+            if desiredPositions == nil && history != .zero {body.shiftPrevious(vertex:v,by:history)}
+            if body.provenanceFailureReason != nil {return}
+        }}
+        finishStage("eventAndWrite")
+        if Self.measureContactStages {
+            var residual=0.0
+            for i in observations.indices {
+                var delivered=0.0
+                for j in 0..<count {delivered += c[i*count+j]*displacement[j]*geometricStepFraction}
+                residual=max(residual,depth[i]-delivered)
+            }
+            let observation:[String:Any]=["event":"r141-contact-response-scalars",
+                "stageCostMS":stageCostMS,"directPreparedTarget":false,
+                "originalHardRows":originalHardRows,"solverHardRows":solverHardRows,
+                "deferredStaticRows":deferredStaticSides.count,
+                "rows":samples.count,"primaryRows":samples.count,"branches":count,"aggregation":runResponse ? "separating-run-incremental-bulk-once":(rawMaterialFields ? "raw-material-fields-raw-observations":"material-branch-raw-observations"),
+                "observations":primaryObservationCount,"closureObservations":closureObservationCount,
+                "edgeDomainObservations":edgeDomainObservationCount,
+                "materialPreferenceScale":materialPreferenceScale,
+                        "trackingRHS":trackingRHS,"tracksPreparedDesired":desiredPositions != nil,
+                        "materialResponseFilteredBodies":materialResponseFilteredBodies,
+                        "materialResponseFailures":materialResponseFailures,
+                "geometricStepFraction":geometricStepFraction,"geometricEventPairs":geometricEventPairs,
+                "geometricEventCause":geometricEventCause,
+                "currentLegalContactRows":runResponse ? currentLegalContacts.count:0,
+                "positionSolves":positionResult.solves+(closureObservationCount>0 ? probeSolves:0),
+                "velocitySolves":velocityResult.solves,
+                "factorizations":rawMaterialFields ? positionResult.refactors+velocityResult.refactors+(closureObservationCount>0 ? probeRefactors:0):1+positionResult.refactors+velocityResult.refactors+(closureObservationCount>0 ? 1+probeRefactors:0),
+                "coefficientSolver":rawMaterialFields ? "unilateral-feasible-active-set":"legacy-reduced-columns",
+                "passiveFactorPrefixHits":passiveFactorPrefixHits,"passiveFactorFullHits":passiveFactorFullHits,
+                "passiveFactorReusedRows":passiveFactorReusedRows,"passiveFactorBuiltRows":passiveFactorBuiltRows,
+                "coordinateSweeps":coordinateSweeps,"coordinateMaxRelativeKKT":coordinateResidual,
+                "coordinateConverged":coordinateConverged,"physicalResponseStalled":physicalResponseStalled,
+                "source":samples.contains(where:{$0.velocityEnabled}) ? "early-impact":"late-material",
+                "contactCaptureSequence":Self.captureFrozenSystem ? Self.contactCaptureSequence:0,
+                "maximumDepthM":depth.max() ?? 0,"maximumBranchResidualM":residual,
+                "maximumSampleResidualM":residual,
+                "maxPositionDeltaM":maxD.squareRoot(),"maxPreviousDeltaM":maxH.squareRoot(),"maxNetPositionHistoryDeltaM":maxNet.squareRoot()]
+            if let data=try? JSONSerialization.data(withJSONObject:observation,options:[.sortedKeys]) {
+                FileHandle.standardError.write(data);FileHandle.standardError.write(Data([10]))
+            }
+        }
+    }
+
+    /// Euclidean projection onto a 2D unilateral support cone. Positive
+    /// scaling preserves feasibility, so apply the generalized force afterwards.
+    private static func projectContactDirection(_ direction:Vector2,onto normals:[Vector2])->Vector2 {
+        if normals.allSatisfy({direction.dot($0)>=0}) {return direction}
+        var best=Vector2.zero,bestDistance=direction.lengthSquared
+        for normal in normals {
+            var tangent=Vector2(x:-normal.y,y:normal.x)
+            let norm=tangent.lengthSquared
+            if norm==0 {continue}
+            var along=direction.dot(tangent)
+            if along<0 {tangent=tangent * -1;along = -along}
+            if along==0 || !normals.allSatisfy({tangent.dot($0)>=0}) {continue}
+            let candidate=tangent*(along/norm),distance=(candidate-direction).lengthSquared
+            if distance<bestDistance {best=candidate;bestDistance=distance}
+        }
+        return best
+    }
+
+    /// Contact between different material loops of one body has no bulk
+    /// translation freedom. Use one combined mode, including its cross terms,
+    /// rather than summing the diagonal mobilities of two independent bodies.
+    private func materialLayerGap(_ body:SoftBalloon,vertex:Int,edge:Int)->Double {
+        let rest=body.restPositions
+        let q=PolygonMath.closestPoint(on:rest[edge],rest[body.nextVertex[edge]],to:rest[vertex])
+        return min(capsuleRadius,rest[vertex].distance(to:q))
+    }
+
+    /// Shared only while one project/commit/event invocation reads its frozen
+    /// accepted pose. Desired endpoints and swept deltas have separate geometry.
+    /// No ContactSolver storage or cross-round lifetime is introduced.
+    private final class PreparedMaterialPose {
+        struct LayerPointKey:Hashable {let body:Int,vertex:Int,edge:Int}
+        let positions:[[Vector2]],restPositions:[[Vector2]]
+        var currentDomains:[Int:MaterialDomainIndex]=[:]
+        var restDomains:[Int:MaterialDomainIndex]=[:]
+        var layerGaps:[LayerPointKey:Double]=[:]
+        var layerGapHits=0
+        init(positions:[[Vector2]],balloons:[SoftBalloon]) {
+            self.positions=positions
+            restPositions=balloons.map{$0.restPositions}
+        }
+        func currentDomain(_ body:Int,next:[Int])->MaterialDomainIndex {
+            if let domain=currentDomains[body] {return domain}
+            let domain=MaterialDomainIndex(positions:positions[body],next:next,includeContactSearch:true)
+            currentDomains[body]=domain
+            return domain
+        }
+        func restDomain(_ body:Int,next:[Int])->MaterialDomainIndex {
+            if let domain=restDomains[body] {return domain}
+            let domain=MaterialDomainIndex(positions:restPositions[body],next:next)
+            restDomains[body]=domain
+            return domain
+        }
+    }
+
+    // A distant part of the SAME ring can bound a real strip of material
+    // (ear/stem/neck), not an air gap. Use the authored visible material chord
+    // rather than a shape name or vertex table to identify that responsibility.
+    private func sameLoopMaterialLayerGap(_ body:SoftBalloon,vertex:Int,edge:Int,
+        bodyIndex:Int,preparedPose:PreparedMaterialPose)->Double {
+        let key=PreparedMaterialPose.LayerPointKey(body:bodyIndex,vertex:vertex,edge:edge)
+        if let value=preparedPose.layerGaps[key] {
+            preparedPose.layerGapHits += 1
+            return value
+        }
+        func compute()->Double {
+            let pose=preparedPose.positions[bodyIndex]
+            guard body.loopOfVertex[vertex]==body.loopOfVertex[edge] else {return 0}
+            let domain=preparedPose.currentDomain(bodyIndex,next:body.nextVertex)
+            let next=body.nextVertex[edge]
+            let q=PolygonMath.closestPoint(on:pose[edge],pose[next],to:pose[vertex])
+            guard domain.windingNumber((pose[vertex]+q)*0.5)>0 else {return 0}
+            let rest=preparedPose.restPositions[bodyIndex],p=rest[vertex]
+            let r=PolygonMath.closestPoint(on:rest[edge],rest[next],to:p)
+            let restDomain=preparedPose.restDomain(bodyIndex,next:body.nextVertex)
+            guard restDomain.windingNumber((p+r)*0.5)>0 else {return 0}
+            let chord=r-p
+            let minX=min(p.x,r.x),maxX=max(p.x,r.x),minY=min(p.y,r.y),maxY=max(p.y,r.y)
+            // The rest chord must not pass through another boundary/air pocket.
+            for e in rest.indices {
+                let e1=body.nextVertex[e]
+                if e==edge || e==vertex || e1==vertex {continue}
+                let a=rest[e],b=rest[e1]
+                if max(a.x,b.x)<minX || min(a.x,b.x)>maxX || max(a.y,b.y)<minY || min(a.y,b.y)>maxY {continue}
+                let ab=b-a
+                if chord.cross(a-p)*chord.cross(b-p)<0 && ab.cross(p-a)*ab.cross(r-a)<0 {return 0}
+            }
+            return min(capsuleRadius,chord.length)
+        }
+        let value=compute()
+        preparedPose.layerGaps[key]=value
+        return value
+    }
+
+    private func appendCrossLoopRows(balloons:[SoftBalloon],positions:[[Vector2]],
+        desiredPositions:[[Vector2]]?,rows:inout [NumericalSample],legal:inout [NumericalSample]) {
+        for (bi,body) in balloons.enumerated() where body.mainCrossLoopContactEnabled {
+            let pose=positions[bi],loops=body.loopRanges
+            let ids=loops.map{Array($0.start..<($0.start+$0.count))}
+            let domains=ids.map { vertices -> MaterialDomainIndex in
+                let points=vertices.map{pose[$0]},count=vertices.count
+                return MaterialDomainIndex(positions:points,next:(0..<count).map{($0+1)%count},includeContactSearch:true)
+            }
+            let gap=min(capsuleRadius,0.00005)
+            let layerEnabled=desiredPositions != nil && Self.materialRunResponseEnabled
+            let desiredDomains=layerEnabled ? ids.map { vertices -> MaterialDomainIndex in
+                let points=vertices.map{desiredPositions![bi][$0]},count=vertices.count
+                return MaterialDomainIndex(positions:points,next:(0..<count).map{($0+1)%count},includeContactSearch:true)
+            }:[]
+            var included=Set<Int>()
+            for ai in loops.indices {for bj in loops.indices where ai != bj {
+                let expectedInside=bj==0
+                for v in ids[ai] {
+                    let p=pose[v],inside=domains[bj].contains(p),valid=inside==expectedInside
+                    if let near=domains[bj].nearestBoundary(to:p,within:valid ? (layerEnabled ? capsuleRadius+gap*Double.ulpOfOne.squareRoot():gap):Double.infinity) {
+                        let edge=ids[bj][near.edge],t=near.fraction,q=near.point,distance=near.distance
+                        let separation=layerEnabled ? materialLayerGap(body,vertex:v,edge:edge):gap
+                        let ab=pose[body.nextVertex[edge]]-pose[edge]
+                        let fallback=Vector2(x:-ab.y,y:ab.x).normalized(or:Vector2(x:0,y:1))
+                        let normal=(valid ? p-q:q-p).normalized(or:fallback)
+                        let depth=separation-(valid ? distance:-distance)
+                        if depth>0 {
+                            rows.append(NumericalSample(a:bi,b:bi,vertex:v,edge:edge,fraction:t,
+                                normal:normal,distance:depth,velocityEnabled:false,frictionCoefficient:0))
+                        }
+                        if layerEnabled {
+                            legal.append(NumericalSample(a:bi,b:bi,vertex:v,edge:edge,fraction:t,
+                                normal:normal,distance:valid ? distance:-distance,
+                                velocityEnabled:false,frictionCoefficient:0,separationGap:separation))
+                            included.insert(v*pose.count+edge)
+                        }
+                    }
+                    // Only an actual prepared endpoint entering the finite layer
+                    // adds a pair. No field-reach shell or all-pairs closure.
+                    if layerEnabled,let targetNear=desiredDomains[bj].nearestBoundary(
+                        to:desiredPositions![bi][v],within:capsuleRadius) {
+                        let edge=ids[bj][targetNear.edge]
+                        let separation=materialLayerGap(body,vertex:v,edge:edge)
+                        if targetNear.distance>=separation || included.contains(v*pose.count+edge) {continue}
+                        let t=targetNear.fraction,q=pose[edge]*(1-t)+pose[body.nextVertex[edge]]*t
+                        let ab=pose[body.nextVertex[edge]]-pose[edge]
+                        let fallback=Vector2(x:-ab.y,y:ab.x).normalized(or:Vector2(x:0,y:1))
+                        let normal=(valid ? p-q:q-p).normalized(or:fallback)
+                        legal.append(NumericalSample(a:bi,b:bi,vertex:v,edge:edge,fraction:t,
+                            normal:normal,distance:valid ? p.distance(to:q):-p.distance(to:q),
+                            velocityEnabled:false,frictionCoefficient:0,separationGap:separation))
+                        included.insert(v*pose.count+edge)
+                    }
+                }
+            }}
+        }
+    }
+
+    // Fixed authored sampling: nearby pieces of the same material arc bend
+    // together; they are not two independent collision surfaces. Reuse the
+    // shared numerical untangle neighborhood for late near response and events.
+    // Measure the distance between edge intervals, not just their start IDs.
+    // Different physical loops (including holes) retain the full pair domain.
+    private func isLateMaterialPair(_ body:SoftBalloon,_ i:Int,_ j:Int)->Bool {
+        body.isMaterialRemoteSelfIntersectionPair(i,j,localRing:SoftBalloon.numericalSelfContactLocalRing)
+    }
+
+    // One geometric write-direction owner for both prepared free motion and
+    // constrained response. No second event pass or trial pose is introduced.
+    private mutating func limitMaterialDirection(_ samples:[NumericalSample],balloons:[SoftBalloon],
+        positions:[[Vector2]],delta:inout [[Vector2]],currentLegalContacts:[NumericalSample],
+        externalClosurePairs:[(Int,Int)],closureExcludedVertices:[Set<Int>]?,materialLayers:Bool,
+        deferredStaticSides:[Int]=[],staticWindowSides:StaticWindowSides=[],preparedPose:PreparedMaterialPose?=nil)->(fraction:Double,pairs:Int,cause:[String:Any]) {
+        let gap=min(capsuleRadius,0.00005)
+        var geometricStepFraction=1.0,geometricEventPairs=0
+        let describeEvent=Self.measureContactStages || Self.captureFrozenSystem
+        // Exact incoming direction, not an accepted-pose chord. This shares the
+        // existing bounded failure capture and never changes event decisions.
+        let replayDelta=Self.captureFrozenSystem ? delta:[]
+        var replayOldCrossings=0,replayExitExemptions=0,replayTransferExemptions=0
+        var eventCause:[String:Any]=[:]
+        var limitingLayerSupports:[MaterialEventSupport]=[]
+        // Only the far planes omitted from this QP enter here. Near-contact
+        // planes retain the existing feasible-QP roundoff semantics, so a
+        // resting contact cannot become a spurious zero-step event.
+        for index in deferredStaticSides {
+            let row=staticWindowSides[index]
+            let bi=row.bodyIndex,v=row.vertex
+            let clearance=positions[bi][v].dot(row.normal)-row.offset
+            let approach=delta[bi][v].dot(row.normal)
+            if approach<0 && clearance+approach<0 {
+                let fraction=max(0,clearance / -approach)
+                if fraction<geometricStepFraction {
+                    geometricStepFraction=fraction
+                    if describeEvent {eventCause=["kind":"deferred-static-plane","body":bi,"vertex":v,
+                        "normal":[row.normal.x,row.normal.y],"offset":row.offset,
+                        "clearanceM":clearance,"approachM":approach,"fractionBeforeRoundoff":fraction]}
+                }
+            }
+        }
+        // Invocation-local: positions, rest geometry, delta and capsuleRadius
+        // are immutable until the final write. Neighboring incident edge pairs
+        // request the identical directed vertex/host-edge calculation twice.
+        typealias LayerPointKey=PreparedMaterialPose.LayerPointKey
+        struct LayerRootKey:Hashable {let point:LayerPointKey,thicknessBits:UInt64}
+        let preparedPose=preparedPose ?? PreparedMaterialPose(positions:positions,balloons:balloons)
+        let initialLayerGapHits=preparedPose.layerGapHits,initialLayerGapCount=preparedPose.layerGaps.count
+        var layerRootMemo:[LayerRootKey:[Double]]=[:]
+        var layerRootHits=0
+        struct SweptEdge {
+            let body:Int,first:Int,last:Int
+            let a:Vector2,b:Vector2,da:Vector2,db:Vector2
+            let minX:Double,maxX:Double,minY:Double,maxY:Double
+        }
+        func cross(_ a:Vector2,_ b:Vector2)->Double {a.x*b.y-a.y*b.x}
+        func proper(_ a:Vector2,_ b:Vector2,_ c:Vector2,_ d:Vector2)->Bool {
+            cross(b-a,c-a)*cross(b-a,d-a)<0 && cross(d-c,a-c)*cross(d-c,b-c)<0
+        }
+        func eventRoots(_ p:Vector2,_ dp:Vector2,_ a:Vector2,_ da:Vector2,
+                        _ b:Vector2,_ db:Vector2)->[Double] {
+            let e=b-a,de=db-da,q=p-a,dq=dp-da
+            let aa=cross(de,dq),bb=cross(de,q)+cross(e,dq),cc=cross(e,q)
+            if aa==0 {return bb==0 ? []:[-cc/bb]}
+            let discriminant=bb*bb-4*aa*cc
+            if discriminant<0 {return []}
+            let root=discriminant.squareRoot()
+            let stable = -0.5*(bb+(bb>=0 ? root:-root))
+            return stable==0 ? [0]:[stable/aa,cc/stable]
+        }
+        var edges:[SweptEdge]=[],coordinateScale=0.0,motionScale=0.0
+        for (bi,body) in balloons.enumerated() {
+            for i in positions[bi].indices {
+                let j=body.nextVertex[i],a=positions[bi][i],b=positions[bi][j]
+                let da=delta[bi][i],db=delta[bi][j],aa=a+da,bb=b+db
+                coordinateScale=max(coordinateScale,max(max(abs(a.x),abs(a.y)),max(abs(b.x),abs(b.y))))
+                motionScale=max(motionScale,max(da.length,db.length))
+                edges.append(SweptEdge(body:bi,first:i,last:j,a:a,b:b,da:da,db:db,
+                    minX:min(min(a.x,b.x),min(aa.x,bb.x)),maxX:max(max(a.x,b.x),max(aa.x,bb.x)),
+                    minY:min(min(a.y,b.y),min(aa.y,bb.y)),maxY:max(max(a.y,b.y),max(aa.y,bb.y))))
+            }
+        }
+        edges.sort{$0.minX<$1.minX}
+        let externalPairs=Set(externalClosurePairs.map{min($0.0,$0.1)*balloons.count+max($0.0,$0.1)})
+        var edgeIndex=positions.map{Array(repeating:0,count:$0.count)}
+        for (i,e) in edges.enumerated() {edgeIndex[e.body][e.first]=i}
+        func eligible(_ a:SweptEdge,_ b:SweptEdge)->Bool {
+            if a.body==b.body {return isLateMaterialPair(balloons[a.body],a.first,b.first)}
+            if !externalPairs.contains(min(a.body,b.body)*balloons.count+max(a.body,b.body)) {return false}
+            return closureExcludedVertices?[a.body].contains(a.first) != true
+                && closureExcludedVertices?[a.body].contains(a.last) != true
+                && closureExcludedVertices?[b.body].contains(b.first) != true
+                && closureExcludedVertices?[b.body].contains(b.last) != true
+        }
+        func crossingAt(_ a:SweptEdge,_ b:SweptEdge,_ t:Double)->Bool {
+            proper(a.a+a.da*t,a.b+a.db*t,b.a+b.da*t,b.b+b.db*t)
+        }
+        func pairRoots(_ a:SweptEdge,_ b:SweptEdge)->[Double] {
+            eventRoots(b.a,b.da,a.a,a.da,a.b,a.db)
+                + eventRoots(b.b,b.db,a.a,a.da,a.b,a.db)
+                + eventRoots(a.a,a.da,b.a,b.da,b.b,b.db)
+                + eventRoots(a.b,a.db,b.a,b.da,b.b,b.db)
+        }
+        struct RecoverySideKey:Hashable {
+            let body:Int,vertex:Int,host:Int,hostLoop:Int
+        }
+        var recoverySide:[RecoverySideKey:Double]=[:]
+        // The same near-contact separating side used by the QP also
+        // owns boundary exits. Otherwise a rounded-inside self contact
+        // moving OUTWARD is misclassified as an unknown new crossing.
+        let sidedContacts=samples.filter({$0.distance>0})+currentLegalContacts.filter({$0.distance<=gap})
+        for row in sidedContacts {
+            let host=balloons[row.b],edge=positions[row.b][host.nextVertex[row.edge]]-positions[row.b][row.edge]
+            // Every oriented material boundary has material on its left,
+            // including clockwise holes. Reuse the actual penetration
+            // sample's desired side instead of assuming all loops are outer.
+            let outward=Vector2(x:edge.y,y:-edge.x)
+            let desiredLeft=outward.dot(row.normal)>=0 ? -1.0:1.0
+            recoverySide[RecoverySideKey(body:row.a,vertex:row.vertex,host:row.b,
+                hostLoop:host.loopOfVertex[row.edge])]=desiredLeft
+        }
+        func exitsExistingPenetration(_ a:SweptEdge,_ b:SweptEdge,_ t:Double)->Bool {
+            let timeRoundoff=64*Double.ulpOfOne*max(1,abs(t))
+            var exits=false,enters=false
+            let endpoints=[(a.a,a.da,a.body,a.first,b),(a.b,a.db,a.body,a.last,b),
+                (b.a,b.da,b.body,b.first,a),(b.b,b.db,b.body,b.last,a)]
+            for (p,dp,body,vertex,host) in endpoints {
+                let roots=eventRoots(p,dp,host.a,host.da,host.b,host.db)
+                if !roots.contains(where:{abs($0-t)<=timeRoundoff}) {continue}
+                let e=host.b-host.a,de=host.db-host.da,q=p-host.a,dq=dp-host.da
+                let edge=e+de*t,relative=q+dq*t,lengthSquared=edge.lengthSquared
+                if !(lengthSquared>0) {continue}
+                let fraction=relative.dot(edge)/lengthSquared
+                if fraction<0 || fraction>1 {continue}
+                let derivative=2*cross(de,dq)*t+cross(de,q)+cross(e,dq)
+                if derivative==0 {continue}
+                let key=RecoverySideKey(body:body,vertex:vertex,host:host.body,
+                    hostLoop:balloons[host.body].loopOfVertex[host.first])
+                if let desired=recoverySide[key] {
+                    if derivative*desired>0 {exits=true} else {enters=true}
+                } else if body==host.body || derivative>0 {
+                    // Unknown same-body transfers remain guarded. Across
+                    // bodies, increasing left-side distance is new entry.
+                    enters=true
+                }
+            }
+            // Exiting an old overlap can split it into smaller patches and
+            // increase edge-pair intersection count. That is recovery, not
+            // new material entry. Never exempt a simultaneous entering event.
+            return exits && !enters
+        }
+        func transfersExistingCrossing(_ a:SweptEdge,_ b:SweptEdge,_ t:Double)->Bool {
+            // At a shared endpoint an old intersection may leave one edge
+            // and enter its incident neighbor. That is the same recovering
+            // crossing, not a newly created overlap. Count both sides of
+            // the SAME local event; mere adjacency is not an exemption.
+            let ap=edges[edgeIndex[a.body][balloons[a.body].prevVertex[a.first]]]
+            let an=edges[edgeIndex[a.body][a.last]]
+            let bp=edges[edgeIndex[b.body][balloons[b.body].prevVertex[b.first]]]
+            let bn=edges[edgeIndex[b.body][b.last]]
+            let neighborhood=[(a,b),(ap,b),(an,b),(a,bp),(a,bn)].filter{eligible($0.0,$0.1)}
+            var cuts=[0.0,1.0]
+            for pair in neighborhood {cuts += pairRoots(pair.0,pair.1)}
+            let roundoff=64*Double.ulpOfOne*max(1,abs(t))
+            let left=cuts.filter{$0.isFinite && $0>=0 && $0<t-roundoff}.max() ?? 0
+            let right=cuts.filter{$0.isFinite && $0<=1 && $0>t+roundoff}.min() ?? 1
+            let before=0.5*(left+t),after=0.5*(t+right)
+            var oldCount=0,newCount=0,exits=0
+            for (i,pair) in neighborhood.enumerated() {
+                let was=crossingAt(pair.0,pair.1,before),now=crossingAt(pair.0,pair.1,after)
+                if was {oldCount += 1};if now {newCount += 1}
+                if i>0 && was && !now {exits += 1}
+            }
+            return exits>0 && oldCount>0 && newCount<=oldCount
+        }
+        // Moving point-to-edge distance reaches a finite layer at roots of
+        // cross(edge,point)^2 - thickness^2*edge.lengthSquared. Isolate this
+        // degree-at-most-four polynomial on the one existing [0,1] direction.
+        // This is event location, not another response solve or trial write.
+        func layerRoots(_ values:[Double])->[Double] {
+            var c=values
+            while c.count>1 && c.last==0 {c.removeLast()}
+            if c.count<=1 {return []}
+            if c.count==2 {
+                let t = -c[0]/c[1]
+                return t.isFinite && t>=0 && t<=1 ? [t]:[]
+            }
+            if c.count==3 {
+                let a=c[2],b=c[1],d=b*b-4*a*c[0]
+                if d<0 {return []}
+                let q = -0.5*(b+(b>=0 ? d.squareRoot():-d.squareRoot()))
+                let roots=q==0 ? [0]:[q/a,c[0]/q]
+                return roots.filter{$0.isFinite && $0>=0 && $0<=1}.sorted()
+            }
+            let derivative=(1..<c.count).map{Double($0)*c[$0]}
+            let knots=([0.0]+layerRoots(derivative)+[1.0]).sorted()
+            func value(_ t:Double)->Double {c.reversed().reduce(0){$0*t+$1}}
+            var result:[Double]=[]
+            for t in knots where value(t)==0 {result.append(t)}
+            for k in 0..<(knots.count-1) {
+                var lo=knots[k],hi=knots[k+1],flo=value(lo)
+                if !(flo*value(hi)<0) {continue}
+                for _ in 0..<40 {
+                    let mid=0.5*(lo+hi),fm=value(mid)
+                    if fm==0 {lo=mid;hi=mid;break}
+                    if (flo<0)==(fm<0) {lo=mid;flo=fm} else {hi=mid}
+                }
+                result.append(0.5*(lo+hi))
+            }
+            return result.sorted()
+        }
+        func pointLayerRoots(_ p:Vector2,_ dp:Vector2,_ a:Vector2,_ da:Vector2,
+                             _ b:Vector2,_ db:Vector2,_ thickness:Double)->[Double] {
+            let e=b-a,de=db-da,q=p-a,dq=dp-da
+            let c0=e.cross(q),c1=de.cross(q)+e.cross(dq),c2=de.cross(dq)
+            let r2=thickness*thickness
+            var roots=layerRoots([c0*c0-r2*e.lengthSquared,
+                2*c0*c1-2*r2*e.dot(de),c1*c1+2*c0*c2-r2*de.lengthSquared,2*c1*c2,c2*c2])
+            for (v,dv) in [(q,dq),(p-b,dp-db)] {
+                roots += layerRoots([v.lengthSquared-r2,2*v.dot(dv),dv.lengthSquared])
+            }
+            return roots
+        }
+        func cachedPointLayerRoots(_ source:SweptEdge,last:Bool,_ host:SweptEdge,_ thickness:Double)->[Double] {
+            let key=LayerRootKey(point:LayerPointKey(body:source.body,
+                vertex:last ? source.last:source.first,edge:host.first),thicknessBits:thickness.bitPattern)
+            if let roots=layerRootMemo[key] {if describeEvent {layerRootHits += 1};return roots}
+            let roots=pointLayerRoots(last ? source.b:source.a,last ? source.db:source.da,
+                host.a,host.da,host.b,host.db,thickness)
+            layerRootMemo[key]=roots
+            return roots
+        }
+        func layerEntry(_ a:SweptEdge,_ b:SweptEdge,_ thickness:[Double])->(fraction:Double,witnesses:[Int]) {
+            let roundoff=gap*Double.ulpOfOne.squareRoot()
+            let limits=thickness.map { max(0,$0-roundoff)*max(0,$0-roundoff) }
+            func insideLayer(_ t:Double)->Bool {
+                let aa=a.a+a.da*t,ab=a.b+a.db*t,ba=b.a+b.da*t,bb=b.b+b.db*t
+                if proper(aa,ab,ba,bb) {return true}
+                let q0=PolygonMath.closestPoint(on:ba,bb,to:aa),q1=PolygonMath.closestPoint(on:ba,bb,to:ab)
+                let q2=PolygonMath.closestPoint(on:aa,ab,to:ba),q3=PolygonMath.closestPoint(on:aa,ab,to:bb)
+                return (aa-q0).lengthSquared<limits[0] || (ab-q1).lengthSquared<limits[1]
+                    || (ba-q2).lengthSquared<limits[2] || (bb-q3).lengthSquared<limits[3]
+            }
+            // An already compressed layer must be allowed to recover; the
+            // existing recovery/no-deepening rows own its direction.
+            if insideLayer(0) {return (1,[])}
+            var times=[0.0,1.0]
+            times += cachedPointLayerRoots(a,last:false,b,thickness[0])
+            times += cachedPointLayerRoots(a,last:true,b,thickness[1])
+            times += cachedPointLayerRoots(b,last:false,a,thickness[2])
+            times += cachedPointLayerRoots(b,last:true,a,thickness[3])
+            times.sort()
+            for k in 0..<(times.count-1) where times[k]<geometricStepFraction {
+                if times[k+1]>times[k] && insideLayer(0.5*(times[k]+times[k+1])) {
+                    let t=0.5*(times[k]+times[k+1])
+                    let aa=a.a+a.da*t,ab=a.b+a.db*t,ba=b.a+b.da*t,bb=b.b+b.db*t
+                    let points=[aa,ab,ba,bb]
+                    let closest=[PolygonMath.closestPoint(on:ba,bb,to:aa),PolygonMath.closestPoint(on:ba,bb,to:ab),
+                                 PolygonMath.closestPoint(on:aa,ab,to:ba),PolygonMath.closestPoint(on:aa,ab,to:bb)]
+                    // Only finite-layer endpoints actually entering this root
+                    // interval own feedback; the other ends of the edge pair do not.
+                    let witnesses=points.indices.filter{thickness[$0]>0 && (points[$0]-closest[$0]).lengthSquared<limits[$0]}
+                    return (times[k],witnesses)
+                }
+            }
+            return (1,[])
+        }
+        let eventRoundoff=motionScale>0 ? 64*Double.ulpOfOne*(coordinateScale+motionScale)/motionScale:0
+        materialEventPairs: for i in edges.indices {
+            let a=edges[i]
+            for j in (i+1)..<edges.count {
+                // A later event cannot make an already-zero accepted direction
+                // more restrictive. Reuse the exact final coordinate roundoff,
+                // not a physical tolerance or a new solver stopping criterion.
+                if motionScale>0 && geometricStepFraction<1 && geometricStepFraction<=eventRoundoff {break materialEventPairs}
+                let b=edges[j]
+                if b.minX>a.maxX+(materialLayers ? capsuleRadius:0) {break}
+                let sameBody=materialLayers && a.body==b.body
+                let sameLoop=sameBody && balloons[a.body].loopOfVertex[a.first]==balloons[a.body].loopOfVertex[b.first]
+                let crossLayer=sameBody && !sameLoop && balloons[a.body].mainCrossLoopContactEnabled
+                let padding=(sameLoop || crossLayer) ? capsuleRadius:0
+                if b.minX>a.maxX+padding || b.minY>a.maxY+padding || a.minY>b.maxY+padding {continue}
+                if !eligible(a,b) {continue}
+                if sameLoop || crossLayer {
+                    let body=balloons[a.body]
+                    var thickness:[Double]
+                    if sameLoop {
+                        thickness=[(a.first,b.first),(a.last,b.first),(b.first,a.first),(b.last,a.first)].map { pair in
+                            sameLoopMaterialLayerGap(body,vertex:pair.0,edge:pair.1,
+                                bodyIndex:a.body,preparedPose:preparedPose)
+                        }
+                    } else {
+                        thickness=[materialLayerGap(body,vertex:a.first,edge:b.first),
+                                   materialLayerGap(body,vertex:a.last,edge:b.first),
+                                   materialLayerGap(body,vertex:b.first,edge:a.first),
+                                   materialLayerGap(body,vertex:b.last,edge:a.first)]
+                    }
+                    if thickness.contains(where:{$0>0}) {
+                        let entry=layerEntry(a,b,thickness),fraction=entry.fraction
+                        if fraction<geometricStepFraction {
+                            geometricStepFraction=fraction
+                            limitingLayerSupports=[]
+                            if sameLoop {
+                                let pairs=[(a.first,b.first),(a.last,b.first),(b.first,a.first),(b.last,a.first)]
+                                for k in entry.witnesses {
+                                    let pair=pairs[k]
+                                    limitingLayerSupports.append(MaterialEventSupport(body:ObjectIdentifier(body),
+                                        vertex:pair.0,edge:pair.1,next:body.nextVertex[pair.1],count:body.vertexCount))
+                                }
+                            }
+                            if describeEvent {eventCause=["kind":"material-layer","bodyA":a.body,"edgeA":a.first,
+                                "bodyB":b.body,"edgeB":b.first,"thicknessM":thickness,
+                                "fractionBeforeRoundoff":fraction]}
+                        }
+                    }
+                }
+                // Old crossings must remain free to recover, not freeze at t=0.
+                if proper(a.a,a.b,b.a,b.b) {
+                    if Self.captureFrozenSystem && a.body != b.body {replayOldCrossings += 1}
+                    continue
+                }
+                geometricEventPairs += 1
+                // Layer proximity used padded swept boxes above. Actual segment
+                // crossings still require overlap of the unpadded swept boxes;
+                // retain the layer result and pair count before this rejection.
+                if b.minX>a.maxX || b.minY>a.maxY || a.minY>b.maxY {continue}
+                var times=[0.0,1.0]+pairRoots(a,b)
+                times=times.filter{$0.isFinite && $0>=0 && $0<=1}.sorted()
+                // Orientation signs are constant between successive roots.
+                // Testing that interval selects actual segment entry, not a
+                // harmless crossing of the infinite supporting line.
+                var wasCrossing=false
+                for k in 0..<(times.count-1) {
+                    if times[k]>=geometricStepFraction {break}
+                    if times[k+1]<=times[k] {continue}
+                    let crossing=crossingAt(a,b,0.5*(times[k]+times[k+1]))
+                    if crossing && !wasCrossing {
+                        if exitsExistingPenetration(a,b,times[k]) {
+                            if Self.captureFrozenSystem && a.body != b.body {replayExitExemptions += 1}
+                        } else if transfersExistingCrossing(a,b,times[k]) {
+                            if Self.captureFrozenSystem && a.body != b.body {replayTransferExemptions += 1}
+                        } else {
+                        geometricStepFraction=times[k]
+                        limitingLayerSupports=[]
+                        if describeEvent {eventCause=["kind":"segment-crossing","bodyA":a.body,"edgeA":a.first,
+                            "bodyB":b.body,"edgeB":b.first,"fractionBeforeRoundoff":times[k]]}
+                        break
+                        }
+                    }
+                    wasCrossing=crossing
+                }
+            }
+        }
+        if geometricStepFraction<1 && motionScale>0 {
+            // Only coordinate-roundoff distance before the exact event;
+            // not a physical skin, arbitrary motion cap, or retry budget.
+            let roundoff=eventRoundoff
+            if describeEvent {
+                eventCause["roundoffFraction"]=roundoff
+                eventCause["unlimitedMaxMotionM"]=motionScale
+            }
+            geometricStepFraction=max(0,geometricStepFraction-roundoff)
+            for bi in delta.indices {for v in delta[bi].indices {
+                delta[bi][v] = delta[bi][v]*geometricStepFraction
+            }}
+        }
+        if describeEvent {
+            eventCause["layerGapMemoHits"]=preparedPose.layerGapHits-initialLayerGapHits
+            eventCause["layerGapMemoMisses"]=preparedPose.layerGaps.count-initialLayerGapCount
+            eventCause["layerRootMemoHits"]=layerRootHits
+            eventCause["layerRootMemoMisses"]=layerRootMemo.count
+        }
+        if materialLayers && geometricStepFraction<1 {
+            for support in limitingLayerSupports {
+                guard let bi=balloons.firstIndex(where:{ObjectIdentifier($0)==support.body}) else {continue}
+                let v=support.vertex,e=support.edge,en=support.next
+                // delta has already received the FINAL common event fraction.
+                // Use the same accepted pose for the point and both host ends.
+                let point=positions[bi][v]+delta[bi][v]
+                let a=positions[bi][e]+delta[bi][e],b=positions[bi][en]+delta[bi][en],ab=b-a
+                guard ab.lengthSquared>0 else {continue}
+                let t=min(1,max(0,(point-a).dot(ab)/ab.lengthSquared))
+                let distance=(point-(a+ab*t)).length
+                // Two finite-distance evaluations: the existing coordinate
+                // roundoff bound propagated through the point/segment distance.
+                // Diagnostic accepted-state bound only, never a release test,
+                // physical gap or row RHS.
+                let roundoffDistance=2*64*Double.ulpOfOne*(coordinateScale+motionScale)
+                materialEventSupports.insert(support)
+                materialEventSupportStates[support]=MaterialEventSupportState(
+                    separationLimit:distance+roundoffDistance,feature:t<=0 ? -1:(t>=1 ? 1:0))
+            }
+        }
+        if Self.captureFrozenSystem {
+            if Self.capturedMaterialDirections.count==3 {Self.capturedMaterialDirections.removeFirst()}
+            Self.capturedMaterialDirections.append([
+                "event":"r141-contact-material-direction", "contactCaptureSequence":Self.contactCaptureSequence,
+                "positions":positions.map{$0.map{[$0.x,$0.y]}},
+                "unlimitedDelta":replayDelta.map{$0.map{[$0.x,$0.y]}},
+                "successors":balloons.map{$0.nextVertex},
+                "restPositions":balloons.map{$0.restPositions.map{[$0.x,$0.y]}},
+                "capsuleRadius":capsuleRadius,
+                "materialEventSupportsAfterEvent":balloons.enumerated().flatMap { bi,body in
+                    materialEventSupports.filter{$0.body==ObjectIdentifier(body)}
+                        .map{[bi,$0.vertex,$0.edge,$0.next,$0.count]}.sorted{$0.lexicographicallyPrecedes($1)}
+                },
+                "materialEventSupportStatesAfterEvent":balloons.enumerated().flatMap { bi,body in
+                    materialEventSupports.filter{$0.body==ObjectIdentifier(body)}.compactMap { support -> [Double]? in
+                        guard let state=materialEventSupportStates[support] else {return nil}
+                        return [Double(bi),Double(support.vertex),Double(support.edge),state.separationLimit,Double(state.feature)]
+                    }.sorted{$0.lexicographicallyPrecedes($1)}
+                },
+                "externalClosurePairs":externalClosurePairs.map{[$0.0,$0.1]},
+                "closureExcludedVertices":closureExcludedVertices?.map{$0.sorted()} ?? [],
+                "recoverySides":recoverySide.map{key,value in
+                    ["body":key.body,"vertex":key.vertex,"host":key.host,"hostLoop":key.hostLoop,"desiredLeft":value] as [String:Any]},
+                "loopOfVertex":balloons.map{$0.loopOfVertex},
+                "oldExternalCrossings":replayOldCrossings,"externalExitExemptions":replayExitExemptions,
+                "externalTransferExemptions":replayTransferExemptions,
+                "geometricStepFraction":geometricStepFraction,"geometricEventCause":eventCause])
+        }
+        return (geometricStepFraction,geometricEventPairs,eventCause)
+    }
+
+    /// Actual-overlap closure uses the SAME low-frequency/flexibility response
+    /// as ordinary early impact contact. No skin shell or history substitution.
+    var materialRecoveryResolution:Double {max(min(capsuleRadius,0.00005),capsuleRadius/8)}
+
+    // World already classified these current point/body rows. Only distinguish
+    // visible recovery from sub-resolution material overlap; do not rebuild
+    // winding, contacts or a second response here.
+    func hasMaterialRecoveryPending(_ candidates:[ContactCandidate],balloons:[SoftBalloon])->Bool {
+        if !Self.materialRunResponseEnabled {return candidates.contains{$0.materialInterior}}
+        let limitSquared=materialRecoveryResolution*materialRecoveryResolution
+        for row in candidates where row.materialInterior {
+            let a=balloons[row.vertexBalloon],b=balloons[row.edgeBalloon]
+            if !a.useCurrentNumericalEndpoint && !b.useCurrentNumericalEndpoint {return true}
+            let point=a.solverPositions[row.vertex],host=b.solverPositions
+            var nearBoundary=false
+            for edge in row.edges {
+                let q=PolygonMath.closestPoint(on:host[edge],host[b.nextVertex[edge]],to:point)
+                if (point-q).lengthSquared<=limitSquared {nearBoundary=true;break}
+            }
+            if !nearBoundary {return true}
+        }
+        return false
+    }
+
+    @discardableResult
+    mutating func projectMaterialInteriors(_ candidates:[ContactCandidate],balloons:[SoftBalloon],
+                                           classifiedAtCurrentPositions:Bool=false,includeCrossLoops:Bool=false,
+                                           externalClosurePairs:[(Int,Int)]=[],closureExcludedVertices:[Set<Int>]?=nil,
+                                           staticWindowSides:StaticWindowSides=[],desiredPositions:[[Vector2]]?=nil)->Bool {
+        let inputStart=Self.measureContactStages && desiredPositions != nil ? ProcessInfo.processInfo.systemUptime:0
+        // World opts in only immediately after material candidate construction.
+        // Other callers may have changed positions and retain the winding test.
+        if desiredPositions == nil && staticWindowSides.isEmpty && !includeCrossLoops && classifiedAtCurrentPositions && !candidates.contains(where:{$0.materialInterior}) {return false}
+        // A late material contact may be the first contact after restore; the
+        // early projection path need not have initialized this per-body cache.
+        // Preserve normals already collected by an early pass of this frame.
+        if balloonContactNormals.count != balloons.count {
+            balloonContactNormals=Array(repeating:[],count:balloons.count)
+        }
+        let positions=balloons.map{$0.solverPositions}
+        var rows:[NumericalSample]=[]
+        let preparedPose=PreparedMaterialPose(positions:positions,balloons:balloons)
+        var currentLegalContacts:[NumericalSample]=[]
+        for row in candidates where row.vertexBalloon != row.edgeBalloon {
+            let a=balloons[row.vertexBalloon],b=balloons[row.edgeBalloon]
+            let p=positions[row.vertexBalloon][row.vertex],host=positions[row.edgeBalloon]
+            let inside:Bool
+            if classifiedAtCurrentPositions {inside=row.materialInterior}
+            else {
+                inside=preparedPose.currentDomain(row.edgeBalloon,next:b.nextVertex).contains(p)
+            }
+            // Current material distance is the common positional objective.
+            // Historical inside/entry changes must not select a remote edge.
+            var edge = -1,t=0.0,q=Vector2.zero,bestDistance=Double.infinity
+            for e in row.edges {
+                let e1=b.nextVertex[e],pa=host[e],pb=host[e1],ab=pb-pa,l2=ab.lengthSquared
+                if l2<1e-24 {continue}
+                let u=min(max((p-pa).dot(ab)/l2,0),1),near=pa+ab*u,dist=p.distance(to:near)
+                if dist<bestDistance {bestDistance=dist;edge=e;t=u;q=near}
+            }
+            if edge<0 || !bestDistance.isFinite {continue}
+            let e1=b.nextVertex[edge],ab=host[e1]-host[edge]
+            let outward=Vector2(x:ab.y,y:-ab.x).normalized(or:Vector2(x:1,y:0))
+            let onContactBoundary=bestDistance<=min(capsuleRadius,0.00005)
+            // Contact membership must not disappear when a touching point is
+            // rounded to zero distance or classified a few ulps inside. Within
+            // the existing skin, both classifications use the oriented material
+            // boundary normal (outer and hole loops already carry that order).
+            // Deeper penetration retains the existing recovery responsibility.
+            if (!inside || onContactBoundary) && bestDistance<=capsuleRadius {
+                let contactNormal=onContactBoundary ? outward:(p-q)*(1/bestDistance)
+                currentLegalContacts.append(NumericalSample(a:row.vertexBalloon,b:row.edgeBalloon,
+                    vertex:row.vertex,edge:edge,fraction:t,normal:contactNormal,
+                    distance:bestDistance,velocityEnabled:false,frictionCoefficient:0))
+            }
+            if !inside {continue}
+            if !a.useCurrentNumericalEndpoint && !b.useCurrentNumericalEndpoint {continue}
+            let normal=onContactBoundary ? outward:(q-p).normalized(or:outward)
+            rows.append(NumericalSample(a:row.vertexBalloon,b:row.edgeBalloon,
+                vertex:row.vertex,edge:edge,fraction:t,normal:normal,
+                distance:bestDistance+min(capsuleRadius,0.00005),velocityEnabled:false,frictionCoefficient:0))
+            if balloonContactNormals[row.vertexBalloon].count<8 {balloonContactNormals[row.vertexBalloon].append(normal)}
+            if balloonContactNormals[row.edgeBalloon].count<8 {balloonContactNormals[row.edgeBalloon].append(normal * -1)}
+        }
+        let externalCount=rows.count
+        if includeCrossLoops {
+            appendCrossLoopRows(balloons:balloons,positions:positions,desiredPositions:desiredPositions,rows:&rows,legal:&currentLegalContacts)
+        }
+        let crossLoopPending=rows.count>externalCount
+        if includeCrossLoops {
+            // The event step guards these same material edge pairs. Give their
+            // CURRENT near contacts a direction in the joint solve as well;
+            // early legacy self response is not their final-position owner.
+            // One indexed nearest query per vertex, no swept/field-reach shell.
+            var retainedEventSupports=Set<MaterialEventSupport>()
+            for (bi,body) in balloons.enumerated() {
+                let pose=positions[bi]
+                let domain=preparedPose.currentDomain(bi,next:body.nextVertex)
+                let rest=preparedPose.restPositions[bi]
+                let loopOrientation=body.loopRanges.map { loop -> Double in
+                    var area=0.0
+                    for v in loop.start..<(loop.start+loop.count) {
+                        area += rest[v].cross(rest[body.nextVertex[v]])
+                    }
+                    return area>=0 ? 1:-1
+                }
+                var eventFeatures:[Int:[(edge:Int,fraction:Double,point:Vector2,distance:Double)]]=[:]
+                if desiredPositions != nil {
+                    for support in materialEventSupports where support.body==ObjectIdentifier(body) {
+                        let v=support.vertex,e=support.edge
+                        guard support.count==pose.count,pose.indices.contains(v),pose.indices.contains(e),
+                              body.nextVertex[e]==support.next,
+                              isLateMaterialPair(body,v,e) || isLateMaterialPair(body,body.prevVertex[v],e) else {continue}
+                        let ab=pose[body.nextVertex[e]]-pose[e],l2=ab.lengthSquared
+                        guard l2>0 else {continue}
+                        let t=min(1,max(0,(pose[v]-pose[e]).dot(ab)/l2)),q=pose[e]+ab*t
+                        let distance=(pose[v]-q).length
+                        guard distance>0 else {continue}
+                        let layer=sameLoopMaterialLayerGap(body,vertex:v,edge:e,bodyIndex:bi,preparedPose:preparedPose)
+                        guard layer>0 else {continue}
+                        // Independent finite features can be simultaneously active
+                        // (e.g. the two sides of a concave host corner). Nearest
+                        // uniqueness is not their physical responsibility domain.
+                        guard let state=materialEventSupportStates[support],
+                              (t<=0 ? -1:(t>=1 ? 1:0))==state.feature else {continue}
+                        // Separation alone is not loss of finite responsibility:
+                        // the exact negative-gap RHS already permits it, and a
+                        // later coupled material solve can close the gap again.
+                        // Retire on finite-feature/topology/eligibility change or
+                        // loss of positive material; a later event can rediscover it.
+                        // The accepted separation bound remains diagnostic only.
+                        eventFeatures[v,default:[]].append((e,t,q,distance))
+                        retainedEventSupports.insert(support)
+                    }
+                }
+                for v in pose.indices {
+                    // The event stops just outside a material layer. Include
+                    // that coordinate-roundoff boundary in the response query,
+                    // as appendCrossLoopRows already does. The physical gap and
+                    // exact row demand remain unchanged; no wider contact skin.
+                    let queryRadius=capsuleRadius+(desiredPositions != nil ? min(capsuleRadius,0.00005)*Double.ulpOfOne.squareRoot():0)
+                    let nearest=domain.nearestBoundary(to:pose[v],within:queryRadius,eligible:{ e in
+                        if v==e || v==body.nextVertex[e] {return false}
+                        return body.isTrueSelfIntersectionPair(v,e)
+                            || body.isTrueSelfIntersectionPair(body.prevVertex[v],e)
+                    })
+                    var features=eventFeatures[v] ?? []
+                    if let nearest {
+                        features.removeAll{$0.edge==nearest.edge}
+                        features.append(nearest)
+                    }
+                    // Stable feature order makes active-event additions independent
+                    // of Set iteration order; the ordinary nearest query is unchanged.
+                    features.sort{$0.edge<$1.edge}
+                    for near in features {
+                    // Ordinary discovery stays one-nearest. Validated actual event
+                    // witnesses additionally supply every simultaneous finite feature.
+                    guard isLateMaterialPair(body,v,near.edge)
+                        || isLateMaterialPair(body,body.prevVertex[v],near.edge) else {continue}
+                    let edge=near.edge,ab=pose[body.nextVertex[edge]]-pose[edge]
+                    let outward=Vector2(x:ab.y,y:-ab.x).normalized(or:Vector2(x:1,y:0))
+                    let loopID=body.loopOfVertex[v]
+                    if loopID==body.loopOfVertex[edge] && near.distance>0 {
+                        let loop=body.loopRanges[loopID]
+                        let midpoint=(pose[v]+near.point)*0.5
+                        let winding=domain.windingNumber(midpoint,edgeRange:loop.start..<(loop.start+loop.count))
+                        if Double(winding)*loopOrientation[loopID]<0 {
+                            // A reversed lobe is already crossed material, not
+                            // a legal gap on whichever side the point landed.
+                            // Recover toward its host edge; the same sample owns
+                            // soft recovery, no-deepening and the event exit side.
+                            // Do not turn the wrong folded geometry into a rigid
+                            // contact platform that prevents its prepared recovery.
+                            let recovery=(near.point-pose[v])*(1/near.distance)
+                            rows.append(NumericalSample(a:bi,b:bi,vertex:v,edge:edge,
+                                fraction:near.fraction,normal:recovery,distance:near.distance,
+                                velocityEnabled:false,frictionCoefficient:0,invertedSelfRecovery:true))
+                            continue
+                        }
+                    }
+                    // An already crossing pair has no legal side to preserve.
+                    // Its reciprocal vertex may lie in ordinary material even
+                    // when the other endpoint belongs to a reversed thin lobe.
+                    // Keep the recovery sample above, but do not manufacture a
+                    // legal halfspace/platform from this side of that crossing.
+                    if loopID==body.loopOfVertex[edge] {
+                        let a=pose[edge],b=pose[body.nextVertex[edge]]
+                        func crossesHost(_ i:Int,_ j:Int)->Bool {
+                            let p=pose[i],q=pose[j]
+                            return (q-p).cross(a-p)*(q-p).cross(b-p)<0
+                                && (b-a).cross(p-a)*(b-a).cross(q-a)<0
+                        }
+                        // The neighboring edge that excludes this legal pair
+                        // must itself belong to the same physical contact domain.
+                        // An exempt adjacent/nozzle fold must not erase a valid
+                        // near row owned by the other incident edge.
+                        let previous=body.prevVertex[v]
+                        if (isLateMaterialPair(body,previous,edge) && crossesHost(previous,v))
+                            || (isLateMaterialPair(body,v,edge) && crossesHost(v,body.nextVertex[v])) {continue}
+                    }
+                    // Same-loop folds separate to the exterior; across outer/
+                    // hole loops the intervening material is on the left.
+                    let materialGap=desiredPositions != nil ? sameLoopMaterialLayerGap(body,vertex:v,edge:edge,
+                        bodyIndex:bi,preparedPose:preparedPose):0
+                    let boundaryNormal=(materialGap>0 || body.loopOfVertex[v] != body.loopOfVertex[edge]) ? outward * -1:outward
+                    let normal=near.distance<=min(capsuleRadius,0.00005) ? boundaryNormal
+                        :(pose[v]-near.point)*(1/near.distance)
+                    if materialGap>near.distance {
+                        rows.append(NumericalSample(a:bi,b:bi,vertex:v,edge:edge,
+                            fraction:near.fraction,normal:normal,distance:materialGap-near.distance,
+                            velocityEnabled:false,frictionCoefficient:0))
+                    }
+                    currentLegalContacts.append(NumericalSample(a:bi,b:bi,vertex:v,edge:edge,
+                        fraction:near.fraction,normal:normal,distance:near.distance,
+                        velocityEnabled:false,frictionCoefficient:0,separationGap:materialGap>0 ? materialGap:nil,
+                        positiveMaterialEventSupport:materialGap>0 && (eventFeatures[v]?.contains(where:{$0.edge==edge}) ?? false)))
+                    }
+                }
+            }
+            if desiredPositions != nil {
+                materialEventSupports=retainedEventSupports
+                materialEventSupportStates=materialEventSupportStates.filter{retainedEventSupports.contains($0.key)}
+            }
+        }
+        // Prepared motion is a tracking target, not penetration debt. A legal
+        // constrained step may leave part of it for the next physical substep.
+        // Only actual recovery, not the existing contact skin, requests another
+        // shared response. World still owns its material/local/window checks.
+        let recoveryGap=materialRecoveryResolution
+        // Match the existing direct-target and feasible-QP output precision.
+        // Coordinate roundoff is not new material penetration to solve again.
+        let recoveryRoundoff=recoveryGap*Double.ulpOfOne.squareRoot()
+        let recoveryPending=rows.contains { !$0.fieldOnly && $0.distance-recoveryGap>recoveryRoundoff }
+        if let desired=desiredPositions,
+           Self.materialRunResponseEnabled {
+            let gap=min(capsuleRadius,0.00005),roundoff=gap*Double.ulpOfOne.squareRoot()
+            var directDelta=positions.indices.map { bi in
+                positions[bi].indices.map {v in desired[bi][v]-positions[bi][v]}
+            }
+            func delivered(_ row:NumericalSample)->Double {
+                let next=balloons[row.b].nextVertex[row.edge]
+                let host=directDelta[row.b][row.edge]*(1-row.fraction)+directDelta[row.b][next]*row.fraction
+                return (directDelta[row.a][row.vertex]-host).dot(row.normal)
+            }
+            // Existing static planes and collected contact rows are the only
+            // admission test. Recovery uses the existing contact gap, not a
+            // new demand for numerically exact soft residuals.
+            let staticAdmissible=staticWindowSides.allSatisfy {row in
+                desired[row.bodyIndex][row.vertex].dot(row.normal)>=row.offset
+            }
+            let recoveryAdmissible=staticAdmissible && rows.allSatisfy {row in
+                row.fieldOnly || delivered(row)>=max(0,row.distance-gap)-roundoff
+            }
+            let contactAdmissible=recoveryAdmissible && currentLegalContacts.allSatisfy {row in
+                delivered(row)>=min(0,(row.separationGap ?? gap)-row.distance)-roundoff
+            }
+            if contactAdmissible {
+                let preparedDelta=Self.captureFrozenSystem ? directDelta:[]
+                let inputMS=inputStart>0 ? (ProcessInfo.processInfo.systemUptime-inputStart)*1000:0
+                let writeStart=Self.measureContactStages ? ProcessInfo.processInfo.systemUptime:0
+                let event=limitMaterialDirection(rows,balloons:balloons,positions:positions,delta:&directDelta,
+                    currentLegalContacts:currentLegalContacts,externalClosurePairs:externalClosurePairs,
+                    closureExcludedVertices:closureExcludedVertices,materialLayers:true,preparedPose:preparedPose)
+                var maximum=0.0
+                for (bi,body) in balloons.enumerated() {for v in positions[bi].indices {
+                    let d=directDelta[bi][v]
+                    maximum=max(maximum,d.length)
+                    if d != .zero {body.displace(vertex:v,by:d)}
+                    if body.provenanceFailureReason != nil {return true}
+                    // Prepared previous positions retain the existing velocity
+                    // ownership; this target motion is not contact transport.
+                }}
+                if Self.captureFrozenSystem {
+                    Self.contactCaptureSequence &+= 1
+                    if Self.capturedFrozenSystems.count==3 {Self.capturedFrozenSystems.removeFirst()}
+                    Self.capturedFrozenSystems.append([
+                        "event":"r141-contact-direct-target","source":"late-direct-prepared-target",
+                        "solver":"direct-prepared-target","contactCaptureSequence":Self.contactCaptureSequence,
+                        "positions":positions.map{$0.map{[$0.x,$0.y]}},
+                        "preparedDesiredPositions":desired.map{$0.map{[$0.x,$0.y]}},
+                        "preparedDelta":preparedDelta.map{$0.map{[$0.x,$0.y]}},
+                        "appliedDelta":directDelta.map{$0.map{[$0.x,$0.y]}},
+                        "geometricStepFraction":event.fraction,"geometricEventPairs":event.pairs,
+                        "geometricEventCause":event.cause])
+                }
+                if Self.measureContactStages {
+                    let costs:[String:Double]=["inputPreparation":inputMS,"fieldsAndObservations":0,
+                        "materialMetric":0,"constraintAssembly":0,"positionSolve":0,
+                        "eventAndWrite":(ProcessInfo.processInfo.systemUptime-writeStart)*1000]
+                    let record:[String:Any]=["event":"r141-contact-response-scalars","source":"late-material",
+                        "tracksPreparedDesired":true,"directPreparedTarget":true,"stageCostMS":costs,
+                        "rows":rows.count,"primaryRows":rows.count,"branches":0,"observations":0,
+                        "closureObservations":0,"currentLegalContactRows":currentLegalContacts.count,
+                        "coefficientSolver":"direct-prepared-target","coordinateSweeps":0,
+                        "coordinateConverged":true,"coordinateMaxRelativeKKT":0,"physicalResponseStalled":false,
+                        "positionSolves":0,"velocitySolves":0,"factorizations":0,
+                        "geometricStepFraction":event.fraction,"geometricEventPairs":event.pairs,
+                        "geometricEventCause":event.cause,
+                        "maxPositionDeltaM":maximum,"contactCaptureSequence":Self.contactCaptureSequence]
+                    if let data=try? JSONSerialization.data(withJSONObject:record,options:[.sortedKeys]) {
+                        FileHandle.standardError.write(data);FileHandle.standardError.write(Data([10]))
+                    }
+                }
+                return recoveryPending
+            }
+        }
+        let masses=balloons.map{$0.solverMasses},totals=masses.map{$0.reduce(0,+)}
+        let supports=balloons.map{Self.materialContactSupport($0)}
+        commitNumericalSamples(rows,balloons:balloons,positions:positions,previous:nil,
+            masses:masses,totals:totals,supports:supports,
+            externalClosurePairs:externalClosurePairs,closureExcludedVertices:closureExcludedVertices,
+            staticWindowSides:staticWindowSides,currentLegalContacts:currentLegalContacts,desiredPositions:desiredPositions,
+            inputPreparationMS:inputStart>0 ? (ProcessInfo.processInfo.systemUptime-inputStart)*1000:0,
+            preparedPose:preparedPose)
+        // The prepared-motion caller already checks committed static sides and
+        // local geometry in World, using their established geometric tolerance.
+        // Do not duplicate that test against the old input pose or require the
+        // constrained target to be reached again inside this same substep.
+        if desiredPositions != nil {return recoveryPending}
+        let staticWindowPending=staticWindowSides.contains { row in
+            positions[row.bodyIndex][row.vertex].dot(row.normal)<row.offset
+        }
+        return crossLoopPending || staticWindowPending
     }
 
     private var accum: [Vector2] = []
@@ -641,15 +4340,21 @@ public struct ContactSolver {
 
     /// 预扫一遍球间候选，统计「谁陷进了谁、陷得多深、各顶点想往哪推」。
     /// 这一遍只在候选修法开启时跑；关闭时 `project` 的算术与改前逐位相同。
-    private mutating func collectIntrusions(_ candidates: [ContactCandidate], balloons: [SoftBalloon]) {
+    private mutating func collectIntrusions(_ candidates: [ContactCandidate], balloons: [SoftBalloon]) -> [NearestEdge] {
         intrusions.removeAll(keepingCapacity: true)
         wrappedPairs.removeAll(keepingCapacity: true)
+        // Indexed by the unchanged candidate order. Only inter-body entries
+        // are filled; both passes read the same pose before Jacobi writeback.
+        var nearest: [NearestEdge] = []
         let rPair = capsuleRadius
-        for c in candidates where c.vertexBalloon != c.edgeBalloon {
+        for (index, c) in candidates.enumerated() where c.vertexBalloon != c.edgeBalloon {
             let a = balloons[c.vertexBalloon]
             let b = balloons[c.edgeBalloon]
-            let p = a.positions[c.vertex]
-            guard let f = ContactSolver.nearestFeature(point: p, on: b, edges: c.edges) else { continue }
+            let p = a.solverPositions[c.vertex]
+            if nearest.isEmpty { nearest = Array(repeating: NearestEdge(), count: candidates.count) }
+            let raw = Self.nearestEdge(point: p, on: b, edges: c.edges)
+            nearest[index] = raw
+            guard let f = Self.nearestFeature(point: p, on: b, nearest: raw) else { continue }
             if f.side >= 0 { continue }
             let depth = f.distance + rPair
             var k = -1
@@ -692,11 +4397,12 @@ public struct ContactSolver {
             // 统一推开方向取「对方质心指向自己质心」：耳朵卷成一圈围住球时，逐顶点的最近边法向
             // 指向四面八方、合力为零，只有这一条方向对整只球是一致的，也是离开对方本体最短的一路。
             let a = balloons[s.vertexBalloon], b = balloons[s.edgeBalloon]
-            let u = (a.centroid - b.centroid).normalized(or: s.sumNormal.normalized(or: Vector2(x: 0, y: 1)))
+            let u = (a.solverCentroid - b.solverCentroid).normalized(or: s.sumNormal.normalized(or: Vector2(x: 0, y: 1)))
             intrusions[i].escape = u
             intrusions[i].wrapped = true
             wrappedPairs.append((s.vertexBalloon, s.edgeBalloon))
         }
+        return nearest
     }
 
     /// 已认定缠绕的有序对的统一推开方向；不是缠绕对时返回 nil。
@@ -707,15 +4413,24 @@ public struct ContactSolver {
         return nil
     }
 
-    /// 顶点对一组候选边的最近特征（与 `project` 里第 1、2 步同一套算法，供预扫复用）。
-    static func nearestFeature(point p: Vector2, on b: SoftBalloon, edges: [Int])
-        -> (edge: Int, t: Double, distance: Double, normal: Vector2, side: Double)? {
+    private struct NearestEdge {
+        var edge = -1
+        var t = 0.0
+        var q = Vector2.zero
+        var distance = Double.infinity
+    }
+
+    // Keep the original edge order and strict comparison, including ties and
+    // an invalid result. The intrusion-only normal guard must not discard a
+    // raw feature that the main projection previously retained.
+    @inline(__always)
+    private static func nearestEdge(point p: Vector2, on b: SoftBalloon, edges: [Int]) -> NearestEdge {
         var bestEdge = -1
         var bestT = 0.0
         var bestQ = Vector2.zero
         var bestDist = Double.infinity
         for e in edges {
-            let pa = b.positions[e], pb = b.positions[b.nextVertex[e]]
+            let pa = b.solverPositions[e], pb = b.solverPositions[b.nextVertex[e]]
             let ab = pb - pa
             let l2 = ab.lengthSquared
             if l2 < 1e-24 { continue }
@@ -725,9 +4440,21 @@ public struct ContactSolver {
             let d = q.distance(to: p)
             if d < bestDist { bestDist = d; bestEdge = e; bestT = t; bestQ = q }
         }
-        if bestEdge < 0 { return nil }
+        return NearestEdge(edge: bestEdge, t: bestT, q: bestQ, distance: bestDist)
+    }
+
+    /// 顶点对一组候选边的最近特征（与 `project` 里第 1、2 步同一套算法，供预扫复用）。
+    static func nearestFeature(point p: Vector2, on b: SoftBalloon, edges: [Int])
+        -> (edge: Int, t: Double, distance: Double, normal: Vector2, side: Double)? {
+        nearestFeature(point: p, on: b, nearest: nearestEdge(point: p, on: b, edges: edges))
+    }
+
+    private static func nearestFeature(point p: Vector2, on b: SoftBalloon, nearest: NearestEdge)
+        -> (edge: Int, t: Double, distance: Double, normal: Vector2, side: Double)? {
+        guard nearest.edge >= 0 else { return nil }
+        let bestEdge = nearest.edge, bestT = nearest.t, bestQ = nearest.q, bestDist = nearest.distance
         let e0 = bestEdge, e1 = b.nextVertex[bestEdge]
-        let pa = b.positions[e0], pb = b.positions[e1]
+        let pa = b.solverPositions[e0], pb = b.solverPositions[e1]
         let ab = pb - pa
         let len = ab.length
         if len < 1e-12 { return nil }
@@ -735,7 +4462,7 @@ public struct ContactSolver {
         var featureNormal = outward
         if bestT <= 0 || bestT >= 1 {
             let k = bestT <= 0 ? e0 : e1
-            let prev = b.positions[b.prevVertex[k]], next = b.positions[b.nextVertex[k]]
+            let prev = b.solverPositions[b.prevVertex[k]], next = b.solverPositions[b.nextVertex[k]]
             let e = next - prev
             featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
         }
@@ -748,12 +4475,12 @@ public struct ContactSolver {
     /// 推到对面那堵墙上去，方向恰好是继续往里钻。返回的是要加到该顶点上的位移。
     static func entryBacktrack(balloonA a: SoftBalloon, vertex v: Int, balloonB b: SoftBalloon,
                                edges: [Int], radius: Double) -> Vector2? {
-        let p = a.positions[v]
-        let q = a.previousPositions[v]
+        let p = a.solverPositions[v]
+        let q = a.solverPreviousPositions[v]
         if q.distance(to: p) < 1e-9 { return nil }
         var best: (point: Vector2, normal: Vector2, t: Double)?
         for e in edges {
-            let pa = b.positions[e], pb = b.positions[b.nextVertex[e]]
+            let pa = b.solverPositions[e], pb = b.solverPositions[b.nextVertex[e]]
             guard PolygonMath.segmentsIntersect(q, p, pa, pb) else { continue }
             let ab = pb - pa
             let len = ab.length
@@ -779,6 +4506,16 @@ public struct ContactSolver {
     public private(set) var balloonContactNormals: [[Vector2]] = []
 
     public mutating func project(_ candidates: [ContactCandidate], balloons: [SoftBalloon], friction: Double, dt: Double) {
+        project(candidates,balloons:balloons,friction:friction,dt:dt,normalPositionOnly:false)
+    }
+    /// One late shared normal pass. Same feature/mass calculation and single-step
+    /// limit; position transport changes no reconstructed velocity or friction.
+    mutating func project(_ candidates:[ContactCandidate],balloons:[SoftBalloon],friction:Double,
+                          dt:Double,normalPositionOnly:Bool) {
+#if BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE && BALLOON_SELECTED_CONTACT_MATERIAL_STEP_EXPERIMENT
+        Self.selectedMaterialStepLast = [:]
+#endif
+
         guard balloons.allSatisfy({ $0.provenanceFailureReason == nil }) else { return }
         if balloonContactNormals.count != balloons.count {
             balloonContactNormals = Array(repeating: [], count: balloons.count)
@@ -821,40 +4558,41 @@ public struct ContactSolver {
         // 模式在进循环前解成两个布尔：`earFixMode` 是字符串，逐候选比字符串会进热路径。
         let fixConsistentSide = ContactSolver.earFixMode == "a" || ContactSolver.earFixMode == "ac"
         let fixBacktrack = ContactSolver.earFixMode == "b"
+        let pairNearest: [NearestEdge]
         if ContactSolver.earFixMode != "off" {
-            collectIntrusions(candidates, balloons: balloons)
-        } else if !wrappedPairs.isEmpty {
-            wrappedPairs.removeAll(keepingCapacity: true)
+            pairNearest = collectIntrusions(candidates, balloons: balloons)
+        } else {
+            pairNearest = []
+            if !wrappedPairs.isEmpty { wrappedPairs.removeAll(keepingCapacity: true) }
         }
+        let numericalPositions=balloons.map{$0.solverPositions}
+        let numericalPrevious=balloons.map{$0.solverPreviousPositions}
+        let numericalMasses=balloons.map{$0.solverMasses}
+        let numericalTotals=numericalMasses.map{$0.reduce(0,+)}
+        let numericalSupports=balloons.map{Self.materialContactSupport($0)}
+        var numericalRows:[NumericalSample]=[]
+        var numericalDomains:[Int:MaterialDomainIndex]=[:]
         var touched = false
-        for c in candidates {
+        for (candidateIndex, c) in candidates.enumerated() {
+            if normalPositionOnly && c.materialInterior {continue}
             let a = balloons[c.vertexBalloon]
             let b = balloons[c.edgeBalloon]
             let isSelf = c.vertexBalloon == c.edgeBalloon
-            let p = a.positions[c.vertex]
+            let numericalPair = !isSelf && (a.useCurrentNumericalEndpoint || b.useCurrentNumericalEndpoint)
+            if isSelf && a.useCurrentNumericalEndpoint {continue}
+            // Also handle externally supplied/stale mixed self candidates: do
+            // not pick a cross-loop nearest feature and merely skip that row,
+            // which would incorrectly discard its remaining same-loop contacts.
+            let legacyEdges = isSelf && a.mainCrossLoopContactEnabled
+                ? c.edges.filter{a.loopOfVertex[$0] == a.loopOfVertex[c.vertex]} : c.edges
+            if legacyEdges.isEmpty {continue}
+            let p = a.solverPositions[c.vertex]
             let nB = b.vertexCount
             _ = nB
             // 1. 最近特征
-            var bestEdge = -1
-            var bestT = 0.0
-            var bestQ = Vector2.zero
-            var bestDist = Double.infinity
-            for e in c.edges {
-                let pa = b.positions[e], pb = b.positions[b.nextVertex[e]]
-                let ab = pb - pa
-                let l2 = ab.lengthSquared
-                if l2 < 1e-24 { continue }
-                var t = (p - pa).dot(ab) / l2
-                t = min(max(t, 0.0), 1.0)
-                let q = pa + ab * t
-                let d = q.distance(to: p)
-                if d < bestDist {
-                    bestDist = d
-                    bestEdge = e
-                    bestT = t
-                    bestQ = q
-                }
-            }
+            let nearest = !isSelf && !pairNearest.isEmpty ? pairNearest[candidateIndex]
+                : Self.nearestEdge(point: p, on: b, edges: legacyEdges)
+            let bestEdge = nearest.edge, bestT = nearest.t, bestQ = nearest.q, bestDist = nearest.distance
             if bestEdge < 0 { continue }
             let e0 = bestEdge, e1 = b.nextVertex[bestEdge]
             // 自碰撞半径随环距增长（决策122）：按压凹坑的两侧在环上是**相邻**的，缓冲厚了坑就压不深
@@ -895,7 +4633,7 @@ public struct ContactSolver {
                 }
                 rSpacing = Swift.min(rSpacing, Swift.max(goalGap * ContactSolver.selfGoalGapFraction, rNear))
             }
-            let pa = b.positions[e0], pb = b.positions[e1]
+            let pa = b.solverPositions[e0], pb = b.solverPositions[e1]
             let ab = pb - pa
             let len = ab.length
             let outward = Vector2(x: ab.y / len, y: -ab.x / len)
@@ -904,7 +4642,7 @@ public struct ContactSolver {
             var featureNormal = outward
             if bestT <= 0 || bestT >= 1 {
                 let k = bestT <= 0 ? e0 : e1
-                let prev = b.positions[b.prevVertex[k]], next = b.positions[b.nextVertex[k]]
+                let prev = b.solverPositions[b.prevVertex[k]], next = b.solverPositions[b.nextVertex[k]]
                 let e = next - prev
                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
             }
@@ -952,9 +4690,9 @@ public struct ContactSolver {
                 let gap = ContactSolver.grabFadeGate == "skin"
                     ? Swift.max(bestDist, ContactSolver.grabFadeGapFloor)
                     : Swift.max(bestDist - rSpacing, ContactSolver.grabFadeGapFloor)
-                let dv = a.positions[c.vertex] - a.previousPositions[c.vertex]
-                let de = (b.positions[e0] - b.previousPositions[e0]) * (1.0 - bestT)
-                    + (b.positions[e1] - b.previousPositions[e1]) * bestT
+                let dv = a.solverPositions[c.vertex] - a.solverPreviousPositions[c.vertex]
+                let de = (b.solverPositions[e0] - b.solverPreviousPositions[e0]) * (1.0 - bestT)
+                    + (b.solverPositions[e1] - b.solverPreviousPositions[e1]) * bestT
                 let sepDir = bestDist > 1e-12 ? dvec * (1.0 / bestDist) : featureNormal
                 let closing = -(dv - de).dot(sepDir)
                 if closing > 1e-9, closing > gap {
@@ -989,7 +4727,7 @@ public struct ContactSolver {
                 var best: (normal: Vector2, separation: Double, t: Double, edge: Int)?
                 // Each edge has its own eligibility; the nearest feature cannot
                 // veto another, eligible crossing edge in this candidate group.
-                for e in c.edges where a.guardsSelfCrossing(vertex: c.vertex, edge: e,
+                for e in legacyEdges where a.guardsSelfCrossing(vertex: c.vertex, edge: e,
                                                             minimumRing: ContactSolver.selfCCDMinRing) {
                     // 两条判据合起来才盖得全「本子步内新出现的穿越」：
                     // `sweptSelfContact`盖的是「顶点换了边的一侧」（正面扎进去）；
@@ -1017,16 +4755,16 @@ public struct ContactSolver {
                     if Swift.abs(sep) > maxCorrectionEffective {
                         sep = sep > 0 ? maxCorrectionEffective : -maxCorrectionEffective
                     }
-                    let wPc = 1.0 / a.masses[c.vertex]
-                    let wAc = (1.0 - tc) * (1.0 - tc) / a.masses[g0]
-                    let wBc = tc * tc / a.masses[g1]
+                    let wPc = 1.0 / a.solverMasses[c.vertex]
+                    let wAc = (1.0 - tc) * (1.0 - tc) / a.solverMasses[g0]
+                    let wBc = tc * tc / a.solverMasses[g1]
                     let wsumc = wPc + wAc + wBc
                     if wsumc > 0 {
                         let lam = sep / wsumc
                         let base = accumOffsets[c.vertexBalloon]
                         accum[base + c.vertex] += hit.normal * (lam * wPc)
-                        accum[base + g0] += hit.normal * (-lam * (1.0 - tc) / a.masses[g0])
-                        accum[base + g1] += hit.normal * (-lam * tc / a.masses[g1])
+                        accum[base + g0] += hit.normal * (-lam * (1.0 - tc) / a.solverMasses[g0])
+                        accum[base + g1] += hit.normal * (-lam * tc / a.solverMasses[g1])
                         // 不进搬运：拦下来的这段位移本来就不该留在速度里（非弹性接触）。
                         // 留在速度里的话下一子步会以同样的速度再撞一次，屏障变成一台弹簧。
                         if ContactSolver.diagnosticCounters { ContactSolver.diagnosticCCDHits += 1 }
@@ -1037,7 +4775,7 @@ public struct ContactSolver {
                 }
             }
             if isSelf, selfCollisionUntangle {
-                for e in c.edges where a.guardsSelfCrossing(vertex: c.vertex, edge: e,
+                for e in legacyEdges where a.guardsSelfCrossing(vertex: c.vertex, edge: e,
                                                             minimumRing: untangleMinRing) {
                     if let hit = ContactSolver.untangleTarget(balloon: a, vertex: c.vertex,
                                                              edge0: e, edge1: a.nextVertex[e],
@@ -1061,8 +4799,8 @@ public struct ContactSolver {
                 barrierOverrun[c.vertexBalloon] = true
                 if ContactSolver.untangleRigidCompensation {
                     // 记下这份单边位移注入的动量与角动量，帧末（2.5步）用刚体场抵掉。见`untangleRigidCompensation`。
-                    let m = a.masses[c.vertex]
-                    let pv = a.positions[c.vertex]
+                    let m = a.solverMasses[c.vertex]
+                    let pv = a.solverPositions[c.vertex]
                     untangleNetHit[c.vertexBalloon] = true
                     untangleNetP[c.vertexBalloon] += d * m
                     untangleNetL[c.vertexBalloon] += m * (pv.x * d.y - pv.y * d.x)
@@ -1094,6 +4832,17 @@ public struct ContactSolver {
                     dist = bestDist
                     if dist > 1e-12 { n = dvec * (1.0 / dist) } else { n = featureNormal }
                 }
+            } else if numericalPair {
+                // Same signed nearest-material distance as the late pass:
+                // oriented outer/hole winding chooses the sign, while the
+                // closest-point gradient chooses the response direction.
+                if numericalDomains[c.edgeBalloon]==nil {
+                    numericalDomains[c.edgeBalloon]=MaterialDomainIndex(
+                        positions:numericalPositions[c.edgeBalloon],next:b.nextVertex)
+                }
+                let inside=numericalDomains[c.edgeBalloon]!.contains(p)
+                dist=inside ? -bestDist:bestDist
+                n=bestDist>0 ? dvec*((inside ? -1.0:1.0)/bestDist):featureNormal
             } else if side >= 0 {
                 dist = bestDist
                 n = dist > 1e-12 ? dvec * (1.0 / dist) : featureNormal
@@ -1105,9 +4854,9 @@ public struct ContactSolver {
                 // 乙＝顶点这一子步真的穿过了某条边时，回推到进入点，而不是按当前最近墙的外法向推。
                 if fixConsistentSide {
                     if let u = wrappedEscape(c.vertexBalloon, c.edgeBalloon) { n = u }
-                } else if fixBacktrack {
+                } else if fixBacktrack && !a.useCurrentNumericalEndpoint && !b.useCurrentNumericalEndpoint {
                     if let back = ContactSolver.entryBacktrack(balloonA: a, vertex: c.vertex, balloonB: b,
-                                                               edges: c.edges, radius: rGuard) {
+                                                               edges: legacyEdges, radius: rGuard) {
                         var d = back
                         let l = d.length
                         if l > maxCorrectionEffective { d = d * (maxCorrectionEffective / l) }
@@ -1141,20 +4890,35 @@ public struct ContactSolver {
                 if pen >= 0 { continue }
             }
             let t = bestT
-            let wP = 1.0 / a.masses[c.vertex]
-            let wA = (1.0 - t) * (1.0 - t) / b.masses[e0]
-            let wB = t * t / b.masses[e1]
+            if !isSelf && (a.useCurrentNumericalEndpoint || b.useCurrentNumericalEndpoint) {
+                let depth = -pen
+                let key=accumOffsets[c.vertexBalloon]+c.vertex
+                pairPenetrationNow[key]=max(pairPenetrationNow[key],depth)
+                numericalRows.append(NumericalSample(a:c.vertexBalloon,b:c.edgeBalloon,
+                    vertex:c.vertex,edge:e0,fraction:t,normal:n,distance:depth,
+                    velocityEnabled:!normalPositionOnly,frictionCoefficient:friction))
+                if balloonContactNormals[c.vertexBalloon].count<8 {balloonContactNormals[c.vertexBalloon].append(n)}
+                if balloonContactNormals[c.edgeBalloon].count<8 {balloonContactNormals[c.edgeBalloon].append(n * -1)}
+                if ContactSolver.diagnosticCounters {
+                    ContactSolver.diagnosticPairMaxPenetration=max(ContactSolver.diagnosticPairMaxPenetration,depth)
+                }
+                touched=true
+                continue
+            }
+            let wP = 1.0 / a.solverMasses[c.vertex]
+            let wA = (1.0 - t) * (1.0 - t) / b.solverMasses[e0]
+            let wB = t * t / b.solverMasses[e1]
             let wsum = wP + wA + wB
             if wsum <= 0 { continue }
             let lambda = -pen / wsum
             var dP = n * (lambda * wP)
-            var dA = n * (-lambda * (1.0 - t) / b.masses[e0])
-            var dB = n * (-lambda * t / b.masses[e1])
+            var dA = n * (-lambda * (1.0 - t) / b.solverMasses[e0])
+            var dB = n * (-lambda * t / b.solverMasses[e1])
             // 库仑摩擦：切向相对位移限制在μ·|穿透|内
-            if friction > 0 {
+            if !normalPositionOnly && friction > 0 {
                 let tan = Vector2(x: -n.y, y: n.x)
-                let vEdge0 = b.velocities[e0] * (1.0 - t) + b.velocities[e1] * t
-                let relT = (a.velocities[c.vertex] - vEdge0).dot(tan)
+                let vEdge0 = b.solverVelocities[e0] * (1.0 - t) + b.solverVelocities[e1] * t
+                let relT = (a.solverVelocities[c.vertex] - vEdge0).dot(tan)
                 let slide = relT * dt
                 let maxSlide = friction * abs(pen)
                 let corr: Double
@@ -1165,8 +4929,8 @@ public struct ContactSolver {
                 }
                 let lamT = corr / wsum
                 dP += tan * (lamT * wP)
-                dA += tan * (-lamT * (1.0 - t) / b.masses[e0])
-                dB += tan * (-lamT * t / b.masses[e1])
+                dA += tan * (-lamT * (1.0 - t) / b.solverMasses[e0])
+                dB += tan * (-lamT * t / b.solverMasses[e1])
             }
             accum[accumOffsets[c.vertexBalloon] + c.vertex] += dP
             accum[accumOffsets[c.edgeBalloon] + e0] += dA
@@ -1191,8 +4955,8 @@ public struct ContactSolver {
             // 于是每子步搬走一份固定的δ，速度回算读到一个 -δ/dt 的直流假速度，
             // 表现为「持续接触时持续抖动、不收敛到相对静止」（需求方2026-09-17，Q48）。
             // 能量审计实测那份速度读数有83%到95%是假的：顶点10秒只真的动了0.101 mm。
-            let vEdge = b.velocities[e0] * (1.0 - t) + b.velocities[e1] * t
-            let approach = max(0.0, -(a.velocities[c.vertex] - vEdge).dot(n))
+            let vEdge = b.solverVelocities[e0] * (1.0 - t) + b.solverVelocities[e1] * t
+            let approach = max(0.0, -(a.solverVelocities[c.vertex] - vEdge).dot(n))
             let allowed = approach * dt
             let depth = -pen
             let key = accumOffsets[c.vertexBalloon] + c.vertex
@@ -1210,17 +4974,17 @@ public struct ContactSolver {
             // （需求方2026-09-16）。这里把**正在分离**的那部分相对法向速度按比例吃掉，
             // 让接触接近完全非弹性；靠近的那部分不动，免得干扰上面的穿透处理。
             // PBD的速度是由位置差回算的，所以要改的是子步起点而不是velocities。
-            if contactNormalDamping > 0 {
+            if !normalPositionOnly && contactNormalDamping > 0 {
                 // 不分方向都吃：只吃「正在分离」的那部分实测完全无效（持续接触时这个条件几乎不成立），
                 // 而堆在一起的球会一直抖——6只球实测最大顶点速度稳定在0.20 m/s、9秒不衰减，
                 // 柔软程度75时升到0.40（需求方2026-09-16「反复持续抖动」）。接触本身没有任何耗散，
                 // 这里给它一点粘性：相对法向速度按比例扣掉，接触就能安定下来。
-                let vRel = (a.velocities[c.vertex] - vEdge).dot(n)
+                let vRel = (a.solverVelocities[c.vertex] - vEdge).dot(n)
                 if abs(vRel) > 1e-9 {
                     let kill = n * (vRel * Swift.min(contactNormalDamping, 1.0) * dt)
-                    let wP2 = 1.0 / a.masses[c.vertex]
-                    let wA2 = (1.0 - t) / b.masses[e0]
-                    let wB2 = t / b.masses[e1]
+                    let wP2 = 1.0 / a.solverMasses[c.vertex]
+                    let wA2 = (1.0 - t) / b.solverMasses[e0]
+                    let wB2 = t / b.solverMasses[e1]
                     let sum = wP2 + wA2 + wB2
                     if sum > 0 {
                         accumShift[accumOffsets[c.vertexBalloon] + c.vertex] += kill * (wP2 / sum)
@@ -1240,7 +5004,10 @@ public struct ContactSolver {
             let minRing = ContactSolver.selfCCDMinRing
             for c in candidates where c.vertexBalloon == c.edgeBalloon {
                 let a = balloons[c.vertexBalloon]
-                for e in c.edges where a.guardsSelfCrossing(vertex: c.vertex, edge: e, minimumRing: minRing) {
+                if a.useCurrentNumericalEndpoint {continue}
+                for e in c.edges where (!a.mainCrossLoopContactEnabled
+                    || a.loopOfVertex[c.vertex] == a.loopOfVertex[e])
+                    && a.guardsSelfCrossing(vertex: c.vertex, edge: e, minimumRing: minRing) {
                     a.selfCCDWatch.append((Int32(c.vertex), Int32(e)))
                 }
             }
@@ -1265,13 +5032,13 @@ public struct ContactSolver {
                 let n = b.vertexCount
                 var mass = 0.0
                 var com = Vector2.zero
-                for v in 0..<n { let m = b.masses[v]; mass += m; com += b.positions[v] * m }
+                for v in 0..<n { let m = b.solverMasses[v]; mass += m; com += b.solverPositions[v] * m }
                 if mass <= 0 { continue }
                 com = com * (1.0 / mass)
                 var inertia = 0.0
                 for v in 0..<n {
-                    let rv = b.positions[v] - com
-                    inertia += b.masses[v] * rv.lengthSquared
+                    let rv = b.solverPositions[v] - com
+                    inertia += b.solverMasses[v] * rv.lengthSquared
                 }
                 let netP = untangleNetP[bi]
                 // 对质心取矩 = 对原点取矩 - com × P
@@ -1280,26 +5047,63 @@ public struct ContactSolver {
                 let omega = inertia > 1e-18 ? netL / inertia : 0.0
                 let base = accumOffsets[bi]
                 for v in 0..<n {
-                    let rv = b.positions[v] - com
+                    let rv = b.solverPositions[v] - com
                     accum[base + v] += dv + Vector2(x: omega * rv.y, y: -omega * rv.x)
                 }
             }
         }
         // 3. 限幅施加（位移与搬运部分按同一比例缩放）
+#if BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE && BALLOON_SELECTED_CONTACT_MATERIAL_STEP_EXPERIMENT
+        var selectedContactAlpha=1.0
+        if Self.selectedMaterialStepEnabled,balloons.count==1,let body=balloons.first,
+           body.hasSelectedDryGasReference,body.selectedHoleMaterialIdentity != nil {
+            let base=accumOffsets[0],n=body.vertexCount
+            let raw=(0..<n).map{accum[base+$0]}
+            let scales=raw.map{d -> Double in
+                let len=d.length
+                return len>maxCorrectionEffective ? maxCorrectionEffective/len:1.0
+            }
+            selectedContactAlpha=Self.selectedMaterialAlpha(body,raw:raw,scales:scales)
+        }
+#endif
+
         for (bi, b) in balloons.enumerated() {
             let base = accumOffsets[bi]
             for v in 0..<b.vertexCount {
+#if BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE && BALLOON_SELECTED_CONTACT_MATERIAL_STEP_EXPERIMENT
+                if selectedContactAlpha == 0.0 {continue}
+#endif
+
                 let d = accum[base + v]
                 let len = d.length
                 if len <= 0 { continue }
+#if BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE && BALLOON_SELECTED_CONTACT_MATERIAL_STEP_EXPERIMENT
+                let scale = len > maxCorrectionEffective ? maxCorrectionEffective / len : 1.0
+                let contactDisplacement = d * scale
+                b.displace(vertex:v,by:selectedContactAlpha == 1.0 ? contactDisplacement:contactDisplacement*selectedContactAlpha)
+                guard b.provenanceFailureReason == nil else{return}
+                let s=normalPositionOnly ? d:accumShift[base+v]
+                if s.lengthSquared>0 {
+                    let contactHistory=s*scale
+                    b.shiftPrevious(vertex:v,by:selectedContactAlpha == 1.0 ? contactHistory:contactHistory*selectedContactAlpha)
+                    guard b.provenanceFailureReason == nil else{return}
+                }
+#else
                 let scale = len > maxCorrectionEffective ? maxCorrectionEffective / len : 1.0
                 b.displace(vertex: v, by: d * scale); guard b.provenanceFailureReason == nil else { return }
-                let s = accumShift[base + v]
+                let s = normalPositionOnly ? d : accumShift[base + v]
                 if s.lengthSquared > 0 { b.shiftPrevious(vertex: v, by: s * scale); guard b.provenanceFailureReason == nil else { return } }
+#endif
             }
         }
+        // Numerical rows bypass the old per-vertex clip: clipping individual
+        // samples would destroy the common translation and continuous field.
+        commitNumericalSamples(numericalRows,balloons:balloons,positions:numericalPositions,previous:numericalPrevious,
+            masses:numericalMasses,totals:numericalTotals,supports:numericalSupports)
+        guard balloons.allSatisfy({$0.provenanceFailureReason == nil}) else{return}
+        if normalPositionOnly {projectMaterialInteriors(candidates,balloons:balloons)}
         // 滚动球间穿透记录（决策172）：没接触到的顶点自然归零，接触解除后不留陈值
-        if lastPairPenetration.count >= total {
+        if !normalPositionOnly && lastPairPenetration.count >= total {
             for i in 0..<total { lastPairPenetration[i] = pairPenetrationNow[i] }
         }
     }
@@ -1322,7 +5126,7 @@ public struct ContactSolver {
         let s = (b.selfCCDStartPositions[v] - a0).dot(nrm)
         if Swift.abs(s) < 1e-9 { return nil }
         // 边在一个子步里转过90度以上就没法把两端的「同一侧」对上号
-        let cb = b.positions[e1] - b.positions[e0]
+        let cb = b.solverPositions[e1] - b.solverPositions[e0]
         let lNow = cb.length
         if lNow < 1e-12 { return nil }
         let nNow = Vector2(x: cb.y / lNow, y: -cb.x / lNow)
@@ -1344,7 +5148,7 @@ public struct ContactSolver {
                                  skin: Double) -> (normal: Vector2, separation: Double, t: Double)? {
         if v == e0 || v == e1 { return nil }
         let a0 = b.selfCCDStartPositions[e0], a1 = b.selfCCDStartPositions[e1]
-        let c0 = b.positions[e0], c1 = b.positions[e1]
+        let c0 = b.solverPositions[e0], c1 = b.solverPositions[e1]
         let abPrev = a1 - a0, abNow = c1 - c0
         let lPrev = abPrev.length, lNow = abNow.length
         if lPrev < 1e-12 || lNow < 1e-12 { return nil }
@@ -1352,7 +5156,7 @@ public struct ContactSolver {
         let nNow = Vector2(x: abNow.y / lNow, y: -abNow.x / lNow)
         // 边在一个子步里转过90度以上就没法把两端的「同一侧」对上号，交给事后解缠
         if nPrev.dot(nNow) <= 0 { return nil }
-        let p0 = b.selfCCDStartPositions[v], p1 = b.positions[v]
+        let p0 = b.selfCCDStartPositions[v], p1 = b.solverPositions[v]
         let sStart = (p0 - a0).dot(nPrev)
         let sEnd = (p1 - c0).dot(nNow)
         if sStart == 0 { return nil }
@@ -1391,18 +5195,18 @@ public struct ContactSolver {
     static func freshCrossTarget(balloon b: SoftBalloon, vertex v: Int, edge0 e0: Int, edge1 e1: Int,
                                  skin: Double) -> (normal: Vector2, separation: Double, t: Double)? {
         if v == e0 || v == e1 { return nil }
-        let pa = b.positions[e0], pb = b.positions[e1]
+        let pa = b.solverPositions[e0], pb = b.solverPositions[e1]
         let ab = pb - pa
         let len = ab.length
         if len < 1e-12 { return nil }
         let nrm = Vector2(x: ab.y / len, y: -ab.x / len)
-        let pv = b.positions[v]
+        let pv = b.solverPositions[v]
         let sv = (pv - pa).dot(nrm)
         for w in [b.nextVertex[v], b.prevVertex[v]] {
             if w == e0 || w == e1 { continue }
             if !b.guardsSelfCrossing(vertex: v, neighbor: w, edge: e0,
                                      minimumRing: ContactSolver.selfCCDMinRing) { continue }
-            let pw = b.positions[w]
+            let pw = b.solverPositions[w]
             if !PolygonMath.segmentsIntersect(pv, pw, pa, pb) { continue }
             // 子步起点上就已经相交＝旧账，交给解缠慢慢解，这里不插手
             if PolygonMath.segmentsIntersect(b.selfCCDStartPositions[v], b.selfCCDStartPositions[w],
@@ -1433,18 +5237,18 @@ public struct ContactSolver {
                                minimumRing: Int)
         -> (normal: Vector2, depth: Double)? {
         if v == e0 || v == e1 { return nil }
-        let pa = b.positions[e0], pb = b.positions[e1]
+        let pa = b.solverPositions[e0], pb = b.solverPositions[e1]
         let ab = pb - pa
         let len = ab.length
         if len < 1e-12 { return nil }
         let nrm = Vector2(x: ab.y / len, y: -ab.x / len)
-        let pv = b.positions[v]
+        let pv = b.solverPositions[v]
         let sv = (pv - pa).dot(nrm)
         for w in [b.nextVertex[v], b.prevVertex[v]] {
             if w == e0 || w == e1 { continue }
             if !b.guardsSelfCrossing(vertex: v, neighbor: w, edge: e0,
                                      minimumRing: minimumRing) { continue }
-            let pw = b.positions[w]
+            let pw = b.solverPositions[w]
             if !PolygonMath.segmentsIntersect(pv, pw, pa, pb) { continue }
             let sw = (pw - pa).dot(nrm)
             if sv * sw >= 0 { continue }

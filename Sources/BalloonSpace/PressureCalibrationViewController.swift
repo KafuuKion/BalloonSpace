@@ -1,0 +1,137 @@
+import AppKit
+import SwiftUI
+
+/// Embedded future settings pane. It creates no window and sends no WorldCommand.
+@MainActor
+final class PressureCalibrationViewController: NSViewController {
+    private var model: PressureCalibrationSettings
+    private let apply: (PressureConfiguration) throws -> Void
+    private let revoke: () throws -> Void
+    private let consumerAvailable: Bool
+    private let supportedModes: [PressureMode]
+    private var cancelled = false
+    private let status = NSTextField(wrappingLabelWithString: "功能默认关闭。先测量普通点击，再测量舒适重按。")
+    private let values = NSTextField(labelWithString: "普通点击：未标记；舒适重按：未标记")
+    private let mode = NSPopUpButton()
+    private let enabled = NSButton(checkboxWithTitle: "启用压力效果", target: nil, action: nil)
+    private let install = NSButton(title: "安装校准（保持关闭）", target: nil, action: nil)
+    private lazy var pad = PressureCalibrationSurface(frame: .zero, profile: model.draft.profile, maximumEventAge:model.configuration.maxSampleAge) { [weak self] kind, sample, now in
+        guard let self, !self.cancelled else { throw PressureCalibrationSettings.Failure.calibrationRequired }
+        try self.model.mark(kind, sample: sample, now: now, acceptedHeldState:true)
+        self.refresh()
+    }
+
+    init(profile: PressureProfile, consumerAvailable: Bool = false, supportedModes: [PressureMode] = [.depthPress, .amplify],
+         apply: @escaping (PressureConfiguration) throws -> Void,
+         revoke: @escaping () throws -> Void) throws {
+        let initial = try PressureCalibrationSettings(profile: profile)
+        // A previously configured host must really be OFF, not merely displayed OFF.
+        try apply(initial.configuration)
+        model = initial
+        self.apply = apply; self.revoke = revoke; self.consumerAvailable = consumerAvailable; self.supportedModes = supportedModes
+        super.init(nibName: nil, bundle: nil)
+    }
+    required init?(coder: NSCoder) { return nil }
+
+    static func bound<Target: Equatable>(to host: AppKitPressureHost<Target>,
+                             calibration: AppKitPressureHost<Target>.Coordinator.Calibration,
+                             consumerAvailable: Bool = false) throws -> PressureCalibrationViewController {
+        try PressureCalibrationViewController(profile: host.calibrationProfile(for: calibration),
+            consumerAvailable: consumerAvailable,
+            apply: { try host.configure($0, for: calibration) },
+            revoke: { try host.invalidateCalibration(calibration) })
+    }
+
+    override func loadView() {
+        view = NSView()
+        mode.addItems(withTitles: ["按压（纵深）", "加力（当前动作）"])
+        mode.target = self; mode.action = #selector(modeChanged)
+        enabled.target = self; enabled.action = #selector(enableChanged)
+        install.target = self; install.action = #selector(installCalibration)
+        let cancel = NSButton(title: "取消校准并关闭", target: self, action: #selector(cancelCalibration))
+        let help = NSTextField(wrappingLabelWithString: "在下方区域按住触摸板：按 B 标记普通点击，按 R 标记舒适重按。无需最大力度。数值是相对压力，不是牛顿或硬件安全力。")
+        let availability = NSTextField(wrappingLabelWithString: consumerAvailable
+            ? "选择模式不会自动开启；校准安装后仍保持关闭。"
+            : "校准组件可独立准备；当前尚未接入实际气球压力效果，启用不可用。")
+        let controls = NSStackView(views: [mode, enabled])
+        controls.orientation = .horizontal; controls.spacing = 10
+        let actions = NSStackView(views: [install, cancel])
+        actions.orientation = .horizontal; actions.spacing = 10
+        let stack = NSStackView(views: [help, pad, values, controls, actions, availability, status])
+        stack.orientation = .vertical; stack.alignment = .leading; stack.spacing = 10
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
+            stack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
+            stack.topAnchor.constraint(equalTo: view.topAnchor, constant: 12),
+            stack.bottomAnchor.constraint(lessThanOrEqualTo: view.bottomAnchor, constant: -12),
+            pad.heightAnchor.constraint(equalToConstant: 96),
+            pad.widthAnchor.constraint(equalTo: stack.widthAnchor)
+        ])
+        refresh()
+    }
+    private func refresh() {
+        func display(_ value: Double?) -> String { value.map { String(format: "%.3f", $0) } ?? "未标记" }
+        values.stringValue = "普通点击：\(display(model.draft.ordinary))；舒适重按：\(display(model.draft.comfortable))"
+        mode.selectItem(at: model.configuration.mode == .depthPress ? 0 : 1)
+        mode.isEnabled = !cancelled
+        enabled.state = !cancelled && model.configuration.enabled ? .on : .off
+        enabled.isEnabled = !cancelled && model.hasInstalledRange && consumerAvailable && supportedModes.contains(model.configuration.mode)
+        install.isEnabled = !cancelled && model.draft.ordinary != nil && model.draft.comfortable != nil
+    }
+    @objc private func modeChanged() {
+        do {
+            let selected: PressureMode = mode.indexOfSelectedItem == 0 ? .depthPress : .amplify
+            if model.configuration.enabled && !supportedModes.contains(selected) {
+                try model.setEnabled(false, apply: apply)
+            }
+            try model.selectMode(selected, apply: apply)
+            status.stringValue = "模式已选择；不会自动开启效果。"
+        } catch { status.stringValue = "未应用模式：校准已失效或主机拒绝，请重新进入校准。" }
+        refresh()
+    }
+    @objc private func enableChanged() {
+        guard consumerAvailable, supportedModes.contains(model.configuration.mode), !cancelled else { refresh(); return }
+        do {
+            try model.setEnabled(enabled.state == .on, apply: apply)
+            status.stringValue = model.configuration.enabled ? "已按明确选择开启。" : "已关闭压力效果。"
+        } catch { status.stringValue = "未开启：校准上下文已失效，请重新进入校准。" }
+        refresh()
+    }
+    @objc private func installCalibration() {
+        guard !cancelled, let low = model.draft.ordinary, let high = model.draft.comfortable else { return }
+        do {
+            // Engineering initial relative hysteresis, not a physical safety limit
+            // or user-mandated constant; existing mapper validates the measured range.
+            try model.install(hysteresis: (high - low) * 0.05, apply: apply)
+            status.stringValue = "校准已安装，效果仍关闭。重按值必须高于普通点击值。"
+        } catch { status.stringValue = "未安装：请确认舒适重按高于普通点击，且校准上下文仍有效。" }
+        refresh()
+    }
+    @objc private func cancelCalibration() { invalidate() }
+    func invalidate() {
+        guard !cancelled else { return }
+        cancelled = true; pad.invalidate()
+        // Revoke even if a configuration callback has failed. Do not re-enable
+        // or mint a replacement calibration behind the user's back.
+        do { try revoke(); status.stringValue = "校准已取消，压力效果关闭。重新校准需重新进入此页面。" }
+        catch { status.stringValue = "此校准上下文已失效；本面板已停用。" }
+        refresh()
+    }
+    func dismissPane() {
+        pad.endCapture()
+        // Installed configuration belongs to the real balloon surface, not this
+        // settings page. Closing settings must not silently turn it off.
+        if !model.hasInstalledRange { invalidate() }
+    }
+    override func viewDidDisappear() { dismissPane(); super.viewDidDisappear() }
+}
+
+@MainActor
+struct PressureCalibrationPane: NSViewControllerRepresentable {
+    let controller: PressureCalibrationViewController
+    func makeNSViewController(context: Context) -> PressureCalibrationViewController { controller }
+    func updateNSViewController(_ nsViewController: PressureCalibrationViewController, context: Context) {}
+    static func dismantleNSViewController(_ controller: PressureCalibrationViewController, coordinator: ()) { controller.dismissPane() }
+}

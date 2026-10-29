@@ -41,14 +41,22 @@ enum NC7StableValidation {
     }
     static func defaults() -> AppSettings {
         var settings = AppSettings().clamped()
-        settings.launchAtLogin = false; settings.resetCountOnLaunch = false
+        settings.launchAtLogin = false
+        #if !BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        settings.resetCountOnLaunch = false
+        #endif
         return settings
     }
     static func settings(_ s: AppSettings) throws {
         try demand(s.schemaVersion == AppSettings.currentSchemaVersion, "Settings schema")
         try demand((0...200).contains(s.defaultBalloonCount), "Default balloon count")
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        try demand(s.customGases.isEmpty && s.gasMolarMassGramsPerMole.isEmpty,
+                   "Custom gases and molar-mass overrides are unsupported")
+        #else
         try demand(!s.launchAtLogin && s.customGases.isEmpty && s.gasMolarMassGramsPerMole.isEmpty,
                    "Login launch, custom gases and molar-mass overrides are unsupported")
+        #endif
         try demand(gasIDs.contains(s.ambientMedium.rawValue), "Unsupported ambient species")
         try demand(s.latex == LatexProperties(), "This namespace freezes the calibrated latex law")
         try demand(s == s.clamped(), "Out-of-range or implicitly migrated settings")
@@ -58,7 +66,14 @@ enum NC7StableValidation {
         try demand(s.colors.count <= 100 && !s.colors.isEmpty && Set(s.colors.map(\.id)).count == s.colors.count, "Color registry")
         try demand(s.enabledShapes.count == Set(s.enabledShapes.map(\.rawValue)).count, "Duplicate enabled shapes")
         let shapes = Set(BalloonShape.allCases.map(\.rawValue))
-        try demand(Set(s.shapeSizeScale.keys).isSubset(of: shapes) && Set(s.shapeNeckSoftnessDefault.keys).isSubset(of: shapes), "Unknown shape setting")
+        func admitsShapeSetting(_ raw: String) -> Bool {
+            #if BALLOONSPACE_SVG_FUTURE
+            return BalloonShape(rawValue: raw) != nil
+            #else
+            return shapes.contains(raw)
+            #endif
+        }
+        try demand(s.shapeSizeScale.keys.allSatisfy(admitsShapeSetting) && s.shapeNeckSoftnessDefault.keys.allSatisfy(admitsShapeSetting), "Unknown shape setting")
         try demand(s.patternImages.count <= PatternImageLibrary.maxImages && Set(s.patternImages.map(\.id)).count == s.patternImages.count, "Pattern registry")
         for image in s.patternImages {
             try demand(!image.name.isEmpty && image.name.utf8.count <= 4096 && image.pixelWidth > 0 && image.pixelHeight > 0,
@@ -66,7 +81,7 @@ enum NC7StableValidation {
             try demand(image.sha256.count == 64 && image.sha256.allSatisfy { "0123456789abcdef".contains($0) }, "Pattern SHA")
         }
         for (shape, overlay) in s.shapeOverlays {
-            try demand(shapes.contains(shape) && overlay.slots.count <= 8, "Overlay shape/count")
+            try demand(admitsShapeSetting(shape) && overlay.slots.count <= 8, "Overlay shape/count")
             try demand(Set(overlay.slots.map(\.id)).count == overlay.slots.count, "Duplicate overlay slots")
             let images = Set(s.patternImages.map(\.id))
             for slot in overlay.slots {

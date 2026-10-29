@@ -46,12 +46,128 @@ final class CustomShapeDraftWizardModel: ObservableObject {
     private var baselineOptions: CustomShapeImportOptions?
     private var readToken = UUID()
     private var lastError: Error?
+    private let authoringFactory: CustomShapeAuthoringFactory
+    private var authoringService: CustomShapeAuthoringService?
+    private var savedRecord: CustomShapeRecord?
+    private var authoringToken = UUID()
+    private(set) var editorClosed = false
+    private let draftLoader: @Sendable (URL, CustomShapeID, UUID?) async throws -> CustomShapeDraftFiles
+    private var generationTask: Task<Void, Never>?
+    @Published private(set) var authoringEnabled = false
+    @Published private(set) var authoringStatus = CustomShapeAuthoringStatus.idle
+    @Published private(set) var generationResult: CustomShapeCandidateStore.Snapshot?
+    @Published private(set) var generatedPreview: CustomShapeGeneratedPreview?
+    @Published private(set) var generationStartedAt: Date?
+    @Published var transitionHeightMillimeters = 80.0
     weak var ownerWindow: NSWindow?
     var onSaved: (CustomShapeRecord) -> Void = { _ in }
     var onCancel: () -> Void = {}
+    var onUseCandidate: ((CustomShapeCandidateStore.Snapshot) throws -> Void)?
+    var canUseCandidate: Bool {
+        resultIsCurrent && !isBusy && onUseCandidate != nil && generatedPreview?.boundaryDisposition == .validateDynamicContinuity
+    }
+    func useCandidate() {
+        guard canUseCandidate, let snapshot = generationResult, let onUseCandidate else { return }
+        do { try onUseCandidate(snapshot); saveNotice = L("已添加候选气球，可从现有新增气球菜单再次选择。") }
+        catch { lastError = error; errorMessage = Self.message(for: error) }
+    }
 
-    init(store: CustomShapeStore) { storageRoot = store.root; id = CustomShapeID() }
-    var isBusy: Bool { isReading || isSaving || libraryCloseInProgress }
+    init(store: CustomShapeStore, authoringFactory: CustomShapeAuthoringFactory? = nil,
+         draftLoader: (@Sendable (URL, CustomShapeID, UUID?) async throws -> CustomShapeDraftFiles)? = nil) {
+        storageRoot = store.root; id = CustomShapeID()
+        let capability = CustomShapeAuthoringCapability(root: store.root)
+        self.authoringFactory = authoringFactory ?? { try await capability.service() }
+        self.draftLoader = draftLoader ?? { root, id, revision in
+            try await Task.detached(priority: .userInitiated) {
+                try CustomShapeStore(root: root).loadDraft(id: id, expectedRevision: revision)
+            }.value
+        }
+    }
+    var isGenerating: Bool { generationTask != nil }
+    var isCheckingProvider: Bool { authoringStatus == .loading }
+    var isBusy: Bool { editorClosed || isReading || isSaving || libraryCloseInProgress || isGenerating || isCheckingProvider }
+    var canGenerate: Bool { authoringEnabled && authoringService != nil && savedRecord != nil && !isBusy && !isDirty &&
+        transitionHeightMillimeters.isFinite && transitionHeightMillimeters > 0 && transitionHeightMillimeters <= 1000 }
+    var resultIsCurrent: Bool { generationResult?.sourceDraftRevision == expectedRevision && !isDirty }
+    func setAuthoringEnabled(_ enabled: Bool) async {
+        guard !editorClosed, !isGenerating, !isCheckingProvider, !isReading, !isSaving, !libraryCloseInProgress else { return }
+        guard enabled else { authoringEnabled = false; authoringStatus = .idle; return }
+        authoringEnabled = true; authoringStatus = .loading; authoringService = nil
+        let token = UUID(); authoringToken = token
+        do {
+            let service = try await authoringFactory()
+            guard !editorClosed, authoringToken == token else { return }
+            if let savedRecord {
+                let result = try await service.load(savedRecord)
+                guard !editorClosed, authoringToken == token else { return }
+                if let result { acceptResult(result); authoringStatus = .completed }
+                else { authoringStatus = .ready }
+            } else { authoringStatus = .ready }
+            authoringService = service
+        } catch {
+            guard !editorClosed, authoringToken == token else { return }
+            authoringStatus = .refused(Self.authoringCode(error))
+        }
+    }
+    func startGeneration() {
+        guard canGenerate, let savedRecord, let service = authoringService else { return }
+        let token = UUID(); authoringToken = token
+        let request = CustomShapeAuthoringService.Request(record: savedRecord, transitionHeightMeters: transitionHeightMillimeters / 1000,
+            previousCandidateRevision: generationResult?.revision)
+        authoringStatus = .running; generationStartedAt = Date()
+        generationTask = Task { [weak self] in
+            do {
+                let result = try await service.generate(request)
+                guard let self, self.authoringToken == token else { return }
+                guard result.stage == .generatedUncertified, result.sourceDraftRevision == savedRecord.revision,
+                      result.bundle.manifest.id == savedRecord.id, result.bundle.manifest.sourceSHA256 == savedRecord.sourceSHA256,
+                      result.bundle.manifest.recipe.options == savedRecord.options else { throw CustomShapeError.conflict }
+                // A successful return means publication already happened. Late cancellation
+                // must not relabel that result as cancelled or remove it.
+                self.acceptResult(result); self.authoringStatus = .completed
+            } catch {
+                guard let self, self.authoringToken == token else { return }
+                self.authoringStatus = error is CancellationError ? .cancelled : .refused(Self.authoringCode(error))
+            }
+            guard let self, self.authoringToken == token else { return }
+            self.generationTask = nil; self.generationStartedAt = nil
+        }
+    }
+    func cancelGeneration() {
+        guard let generationTask else { return }
+        authoringStatus = .cancelling; generationTask.cancel()
+    }
+    func waitForGeneration() async { await generationTask?.value }
+    /// Closing cancels owned work and invalidates callbacks for this editor session.
+    func closeAuthoringSession() {
+        authoringToken = UUID(); generationTask?.cancel(); generationTask = nil
+        generationStartedAt = nil; authoringStatus = .idle; authoringEnabled = false
+    }
+    /// A controller's real close is terminal; library reopen creates a new editor.
+    /// Resetting authoring during restore remains separate from closing the editor.
+    func closeEditorSession() {
+        editorClosed = true
+        cancelPendingRead()
+        closeAuthoringSession()
+        authoringService = nil
+    }
+    private func acceptResult(_ result: CustomShapeCandidateStore.Snapshot) {
+        generationResult = result
+        // Construct once on result load, not on Canvas redraw. This is isolated body
+        // loading only; no automatic simulation, production registration or new UI.
+        // Construction failure preserves the existing standard-preview route.
+        if let session = try? CustomShapeRuntimeSession(snapshot: result),
+           let preview = try? CustomShapeGeneratedPreview(snapshot: result, runtimeSession: session) {
+            generatedPreview = preview
+        } else {
+            generatedPreview = try? CustomShapeGeneratedPreview(snapshot: result)
+        }
+    }
+    private static func authoringCode(_ error: Error) -> String {
+        if let failure = error as? CustomShapeGenerationFailure { return failure.code }
+        if case CustomShapeError.conflict = error { return "stale_draft" }
+        return "failed"
+    }
     var isDirty: Bool { document != nil && (baselineName == nil || displayName != baselineName || options != baselineOptions) }
     var canSave: Bool { !isBusy && document != nil && options != nil && !displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && isDirty }
     var isNewImport: Bool { expectedRevision == nil && !restoringExistingDraft }
@@ -60,12 +176,12 @@ final class CustomShapeDraftWizardModel: ObservableObject {
         if let lastError { errorMessage = Self.message(for: lastError) }
         if saveNotice != nil { saveNotice = L("草稿已保存，尚不能添加为气球。") }
     }
-    func prepareRestore(id: CustomShapeID) { self.id = id; restoringExistingDraft = true }
+    func prepareRestore(id: CustomShapeID) { guard !editorClosed else { return }; self.id = id; restoringExistingDraft = true }
     func cancelPendingRead() { readToken = UUID(); isReading = false }
 
     /// Cancelling a picker is represented by nil and has no storage side effect.
     func readFile(_ url: URL?) async {
-        guard let url, !isSaving, isNewImport else { return }
+        guard !editorClosed, let url, !isSaving, !isGenerating, isNewImport else { return }
         let token = UUID(); readToken = token; isReading = true; errorMessage = nil; lastError = nil
         do {
             let transfer = try await Task.detached(priority: .userInitiated) {
@@ -81,12 +197,15 @@ final class CustomShapeDraftWizardModel: ObservableObject {
         if token == readToken { isReading = false }
     }
     func restore(id: CustomShapeID, expectedRevision: UUID?) async {
-        guard !isSaving else { return }
+        guard !editorClosed, !isSaving, !isGenerating else { return }
+        closeAuthoringSession()
+        if self.id != id { generationResult = nil; generatedPreview = nil; savedRecord = nil }
         let token = UUID(); readToken = token; isReading = true; errorMessage = nil; lastError = nil
         let root = storageRoot
         do {
+            let files = try await draftLoader(root, id, expectedRevision)
+            guard !editorClosed, token == readToken else { return }
             let result = try await Task.detached(priority: .userInitiated) {
-                let files = try CustomShapeStore(root: root).loadDraft(id: id, expectedRevision: expectedRevision)
                 let doc = try CustomShapeImportPreviewDocument.read(data: files.sourceSVG, originalFilename: files.record.originalFilename)
                 // Validate saved coordinates before replacing the user's current document.
                 let session = try CustomShapeImportPreviewSession(document: doc, restoredOptions: files.record.options)
@@ -94,6 +213,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
             }.value
             guard token == readToken else { return }
             self.id = result.0.id; self.expectedRevision = result.0.revision
+            savedRecord = result.0
             document = result.1.document(); displayName = result.0.displayName; options = result.2
             editorInitialOptions = result.2; editorIdentity = UUID()
             baselineName = displayName; baselineOptions = options; saveNotice = nil
@@ -113,6 +233,7 @@ final class CustomShapeDraftWizardModel: ObservableObject {
                 try CustomShapeStore(root: root).save(id: id, expectedRevision: revision, displayName: name, originalFilename: filename, sourceSVG: source, options: options)
             }.value
             expectedRevision = record.revision; displayName = record.displayName
+            savedRecord = record
             baselineName = displayName; baselineOptions = options; hasPreviousResult = false
             saveNotice = L("草稿已保存，尚不能添加为气球。"); onSaved(record)
             return record
@@ -176,7 +297,7 @@ struct CustomShapeDraftWizardView: View {
             Text(L("自定义形状草稿")).font(.title2)
             Text(model.hasPreviousResult ? L("本次只保存SVG和选择，不沿用已有生成结果或检查记录。") : L("保存SVG轮廓和气嘴、颈部选择。草稿尚未生成或认证，不能添加为气球。")).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if model.isNewImport { Button(L("选择SVG文件…")) { model.chooseFile() }.disabled(model.isBusy) }
-            if model.isBusy { ProgressView(model.isSaving ? L("正在保存草稿…") : L("正在读取SVG…")) }
+            if model.isReading || model.isSaving { ProgressView(model.isSaving ? L("正在保存草稿…") : L("正在读取SVG…")) }
             ScrollView {
                 if let document = model.document {
                     VStack(alignment: .leading, spacing: 8) {
@@ -189,8 +310,32 @@ struct CustomShapeDraftWizardView: View {
             if model.options == nil, model.document != nil { Text(L("请完成气嘴方向或颈部区域，或选择自动气嘴，再保存草稿。")).font(.caption).foregroundStyle(.secondary) }
             if let error = model.errorMessage { Text(error).foregroundStyle(.red).textSelection(.enabled).fixedSize(horizontal: false, vertical: true) }
             if let notice = model.saveNotice { Text(notice).font(.caption).foregroundStyle(.secondary) }
+            if CustomShapeAuthoringProvider.availableInProfile {
+                Toggle(L("启用草稿生成"), isOn: Binding(get: { model.authoringEnabled }, set: { enabled in Task { await model.setAuthoringEnabled(enabled) } }))
+                    .disabled(model.isBusy)
+                if model.authoringEnabled {
+                    Text(model.authoringStatus.text).font(.caption).fixedSize(horizontal: false, vertical: true)
+                    HStack {
+                        Text(L("连接过渡高度（毫米）"))
+                        TextField("", value: $model.transitionHeightMillimeters, format: .number).frame(width: 70).disabled(model.isBusy)
+                        Button(L("生成未认证候选")) { model.startGeneration() }.disabled(!model.canGenerate)
+                        Button(L("取消生成")) { model.cancelGeneration() }.disabled(!model.isGenerating)
+                    }
+                    if model.isGenerating, let started = model.generationStartedAt {
+                        HStack { ProgressView().controlSize(.small); Text(started, style: .timer).monospacedDigit() }
+                    }
+                    Text(L("关闭将取消正在进行的生成；已经发布的结果保留。")).font(.caption).foregroundStyle(.secondary)
+                    if model.generationResult != nil {
+                        Text(L("已生成候选；未作完整动态认证。")).font(.caption)
+                        Button(L("添加此候选气球")) { model.useCandidate() }.disabled(!model.canUseCandidate)
+                        if !model.resultIsCurrent { Text(L("此结果属于先前保存的草稿。保存修改后可重新生成。")).font(.caption).foregroundStyle(.secondary) }
+                        if let preview = model.generatedPreview { CustomShapeGeneratedPreviewView(preview: preview) }
+                        else { Text(L("此候选不提供轮廓预览。")).font(.caption) }
+                    }
+                }
+            }
             HStack {
-                Text(model.hasPreviousResult ? L("当前尚不支持使用") : L("未认证")).font(.caption).foregroundStyle(.secondary)
+                Text(model.hasPreviousResult ? L("候选状态见生成结果") : L("未认证")).font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Button(L("关闭")) { model.onCancel() }.disabled(model.isSaving)
                 Button(L("保存草稿")) { Task { await model.save() } }.disabled(!model.canSave)
@@ -247,14 +392,14 @@ final class CustomShapeDraftWizardController: NSWindowController, NSWindowDelega
             }
         }
     }
-    func closeApproved() { discardConfirmed = true; model.cancelPendingRead(); window?.performClose(nil) }
+    func closeApproved() { discardConfirmed = true; model.closeEditorSession(); window?.performClose(nil) }
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         if discardConfirmed { return true }
         if model.libraryCloseInProgress { return false }
         guard !model.isSaving else { return false }
-        if !model.isDirty { model.cancelPendingRead(); return true }
+        if !model.isDirty { model.closeEditorSession(); return true }
         confirmClose { [weak self] approved in if approved { self?.closeApproved() } }
         return false
     }
-    func windowWillClose(_ notification: Notification) { model.cancelPendingRead(); onClosed() }
+    func windowWillClose(_ notification: Notification) { model.closeEditorSession(); onClosed() }
 }

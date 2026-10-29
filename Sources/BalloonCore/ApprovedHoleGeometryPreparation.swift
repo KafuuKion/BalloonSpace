@@ -1,10 +1,11 @@
-#if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT
-#if BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT
+#if (BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
+#if (BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 import CryptoKit
 
 /// Exact-resource geometry only. No owner, material law, inventory or runtime admission.
-/// All values are immutable copies. The only construction entry point verifies raw bytes.
+/// All values are immutable copies. Construction authenticates original raw bytes;
+/// a uniform-scale derivative retains that canonical source and obtains a new identity.
 public struct PreparedApprovedHoleGeometry: Sendable {
     public static let acceptedIndexSHA256 = "087316d54b9a5de0efe0df0d290abbfc64ab5dc40bd37c0730bf646dd4d0888f"
     public enum Family: String, CaseIterable, Sendable {
@@ -34,6 +35,8 @@ public struct PreparedApprovedHoleGeometry: Sendable {
     public static let interpolationVersion = "source-piecewise-D-N-MAX-exact-endpoints-binary64/1"
     public static let mappingVersion = "source-ordered-weights-nozzle-last-max-weight-first-tie/1"
     public static let policyVersion = "exact-approved-annulus-positive-full-mesh-binary64-float32-map/1"
+    public static let uniformScalePolicyVersion = "approved-hole/authenticated-source-uniform-scale/1"
+    public static let scaledPoseAreaPolicyVersion = "finite-point-signed-area/existing-bounded-expansion-with-safe-fallback/1"
     public static let lengthTolerance = 1e-12
     public static let areaTolerance = 1e-18
     public static let partitionTolerance = 1e-12
@@ -126,11 +129,17 @@ public struct PreparedApprovedHoleGeometry: Sendable {
     public struct IdentityReceipt: Sendable { public let referenceIdentity: String }
 
     public let content: Content
+    public let sizeScale: Double
     public let referenceIdentity: String
     public let preparationReceipt: PreparationReceipt
     private let bodyDomain: OrientedBoundaryDomain
     private let nozzleDomain: OrientedBoundaryDomain
     private let physicalDomain: OrientedBoundaryDomain
+    private struct CanonicalSource: Sendable {
+        let content: Content
+        let receipt: PreparationReceipt
+    }
+    private let canonicalSource: CanonicalSource
 
     private struct Envelope: Decodable {
         let format: String
@@ -149,9 +158,12 @@ public struct PreparedApprovedHoleGeometry: Sendable {
     }
     private init(content: Content, identity: String, receipt: PreparationReceipt,
                  body: OrientedBoundaryDomain, nozzle: OrientedBoundaryDomain,
-                 physical: OrientedBoundaryDomain) {
-        self.content = content; referenceIdentity = identity; preparationReceipt = receipt
+                 physical: OrientedBoundaryDomain, sizeScale: Double = 1,
+                 canonicalSource: CanonicalSource? = nil) {
+        self.content = content; self.sizeScale = sizeScale
+        referenceIdentity = identity; preparationReceipt = receipt
         bodyDomain = body; nozzleDomain = nozzle; physicalDomain = physical
+        self.canonicalSource = canonicalSource ?? CanonicalSource(content: content, receipt: receipt)
     }
     private static func refusal(_ reason: Reason, _ detail: String) -> Refusal {
         Refusal(reason: reason, referenceIdentity: nil, parameters: nil, triangles: [], detail: detail)
@@ -161,7 +173,12 @@ public struct PreparedApprovedHoleGeometry: Sendable {
     }
     /// Authenticate both original byte strings before a geometry-only whitelist decode.
     /// This does not decode donor chambers, stocks, material, lambda or rest metadata.
-    public static func prepare(indexData: Data, resourceData raw: Data, family: Family) throws -> Self {
+    public static func prepare(indexData: Data, resourceData raw: Data, family: Family,
+                               sizeScale: Double = 1) throws -> Self {
+        let canonical = try prepareUnscaled(indexData: indexData, resourceData: raw, family: family)
+        return try canonical.scaled(to: sizeScale)
+    }
+    private static func prepareUnscaled(indexData: Data, resourceData raw: Data, family: Family) throws -> Self {
         let d = family.descriptor
         guard hash(indexData) == acceptedIndexSHA256,
               raw.count == d.resourceBytes, hash(raw) == d.resourceSHA256 else {
@@ -258,9 +275,84 @@ public struct PreparedApprovedHoleGeometry: Sendable {
         return Self(content: content, identity: identity, receipt: receipt, body: body, nozzle: nozzle, physical: physical)
     }
 
+    /// Derive from the authenticated canonical source, never from previously scaled positions.
+    /// The actual transformed Double/Float geometry is checked again under unchanged
+    /// acceptance tolerances. This grants no physical similarity or owner authority.
+    public func scaled(to requestedScale: Double) throws -> Self {
+        guard requestedScale.isFinite, (0.0625...16).contains(requestedScale) else {
+            throw Self.refusal(.parameters, "Uniform scale requires the ordinary effective construction range 0.0625...16; no clamp.")
+        }
+        if requestedScale == sizeScale { return self }
+        let base = canonicalSource
+        if requestedScale == 1 {
+            return Self(content: base.content, identity: base.receipt.referenceIdentity,
+                receipt: base.receipt, body: bodyDomain, nozzle: nozzleDomain, physical: physicalDomain)
+        }
+        let c = base.content
+        func points(_ p: [Vector2]) -> [Vector2] { p.map { $0 * requestedScale } }
+        let frames = Frames(deflated: points(c.frames.deflated), standard: points(c.frames.standard), max: points(c.frames.max))
+        let mapping = Mapping(triangles: c.mapping.triangles, interiorPoints: points(c.mapping.interiorPoints),
+            meanValueWeights: c.mapping.meanValueWeights, boundaryDistance: c.mapping.boundaryDistance, uv: c.mapping.uv)
+        guard [frames.deflated, frames.standard, frames.max, mapping.interiorPoints].allSatisfy({ $0.allSatisfy(HoleGeometryKernel.finite) }) else {
+            throw Self.refusal(.finalBoundary, "Uniform-scale reference contains nonfinite positions.")
+        }
+        let normalMap = HoleGeometryKernel.map(frames.standard, mapping: mapping, float: false)
+        guard zip(normalMap.dropFirst(c.family.descriptor.boundaryCount), mapping.interiorPoints).allSatisfy({ ($0 - $1).length <= Self.lengthTolerance }) else {
+            throw Self.refusal(.sourceLayout, "Scaled NORMAL interior differs from source-ordered mapping.")
+        }
+        var bodyAreas: [Double] = [], nozzleAreas: [Double] = []
+        for i in 0..<65 {
+            let p = HoleGeometryKernel.interpolate(frames, -1 + 2 * Double(i) / 64)
+            bodyAreas.append(try bodyDomain.signedMeasure(in: p).area)
+            nozzleAreas.append(try nozzleDomain.signedMeasure(in: p).area)
+        }
+        guard [bodyAreas, nozzleAreas].allSatisfy({ a in
+            a.count == 65 && a.allSatisfy({ $0.isFinite && $0 > 0 }) && zip(a, a.dropFirst()).allSatisfy({ $0 < $1 })
+        }) else { throw Self.refusal(.sourceLayout, "Scaled signed-domain tables must have 65 strictly increasing entries.") }
+        let content = Content(rawIndex: c.rawIndex, family: c.family, rawResource: c.rawResource, schema: c.schema,
+            frames: frames, loops: c.loops, nozzle: c.nozzle, mapping: mapping,
+            bodyOuter: c.bodyOuter, bodyHole: c.bodyHole, bodyMembers: c.bodyMembers, nozzleMembers: c.nozzleMembers,
+            bodyMembrane: c.bodyMembrane, nozzleMembrane: c.nozzleMembrane,
+            bodyFluidCap: c.bodyFluidCap, nozzleFluidCap: c.nozzleFluidCap, renderRegionByVertex: c.renderRegionByVertex,
+            areaTables: [AreaTable(regionName: "body", values: bodyAreas), AreaTable(regionName: "nozzle", values: nozzleAreas)])
+        let identity = Self.scaledDigest(content, canonicalReference: base.receipt.referenceIdentity, sizeScale: requestedScale)
+        let empty = PreparationReceipt(resourceSHA256: base.receipt.resourceSHA256, referenceIdentity: identity,
+            topology: base.receipt.topology, commonParameterSamples: [], storedFrameCapPartitions: [])
+        let reference = Self(content: content, identity: identity, receipt: empty,
+            body: bodyDomain, nozzle: nozzleDomain, physical: physicalDomain,
+            sizeScale: requestedScale, canonicalSource: base)
+        var samples: [SampleReceipt] = [], partitions: [PartitionReceipt] = []
+        for i in 0..<65 {
+            let parameter = -1 + 2 * Double(i) / 64
+            let p = HoleGeometryKernel.interpolate(frames, parameter)
+            let r = try reference.checkedBoundary(p, parameters: Parameters(body: parameter, nozzle: parameter))
+            samples.append(SampleReceipt(parameter: parameter, minimumDoubleDoubledArea: r.minimumDoubleDoubledArea,
+                minimumFloatMappedDoubledArea: r.minimumFloatMappedDoubledArea))
+            if i == 0 || i == 32 || i == 64 {
+                let b = try bodyDomain.signedMeasure(in: p), n = try nozzleDomain.signedMeasure(in: p), w = try physicalDomain.signedMeasure(in: p)
+                let residual = b.firstMoment + n.firstMoment - w.firstMoment
+                guard abs(b.area + n.area - w.area) <= Self.partitionTolerance, residual.length <= Self.partitionTolerance else {
+                    throw Self.refusal(.meshPartition, "Scaled opposite artificial caps do not cancel area and first moment.")
+                }
+                partitions.append(PartitionReceipt(parameter: parameter, areaResidual: b.area + n.area - w.area,
+                    firstMomentResidual: residual))
+            }
+        }
+        let receipt = PreparationReceipt(resourceSHA256: base.receipt.resourceSHA256, referenceIdentity: identity,
+            topology: base.receipt.topology, commonParameterSamples: samples, storedFrameCapPartitions: partitions)
+        return Self(content: content, identity: identity, receipt: receipt,
+            body: bodyDomain, nozzle: nozzleDomain, physical: physicalDomain,
+            sizeScale: requestedScale, canonicalSource: base)
+    }
+
     /// No mutable owner snapshot: nil or any substituted data, ordering, table, role or mapping is refused.
     public func verifyReference(_ proposed: Content?) throws -> IdentityReceipt {
-        guard let candidate = proposed, candidate == content, Self.digest(candidate) == referenceIdentity else {
+        guard let candidate = proposed, candidate == content else {
+            throw Self.refusal(.referenceIdentity, "Frozen geometry reference cannot be replaced under this identity.")
+        }
+        let identity = sizeScale == 1 ? Self.digest(candidate) :
+            Self.scaledDigest(candidate, canonicalReference: canonicalSource.receipt.referenceIdentity, sizeScale: sizeScale)
+        guard identity == referenceIdentity else {
             throw Self.refusal(.referenceIdentity, "Frozen geometry reference cannot be replaced under this identity.")
         }
         return IdentityReceipt(referenceIdentity: referenceIdentity)
@@ -279,6 +371,17 @@ public struct PreparedApprovedHoleGeometry: Sendable {
         return validateFinalBoundary(p, parameters: pair)
     }
     /// Validate actual final combined geometry after ALL transforms/role edits, not an earlier goal.
+#if BALLOON_PHYSICAL_DRAWABLE_EPOCHS_R1
+    /// R1 old-law physical domains only. Fine mapping and Float chart are frame work.
+    func validateRuntimePhysicalDomains(_ positions: [Vector2]) throws {
+        guard positions.count == content.family.descriptor.boundaryCount else {
+            throw OrientedBoundaryDomain.Failure.invalidIndex
+        }
+        for domain in [physicalDomain, bodyDomain, nozzleDomain] {
+            try domain.validate(in: positions, lengthTolerance: Self.lengthTolerance, areaTolerance: Self.areaTolerance)
+        }
+    }
+#endif
     public func validateFinalBoundary(_ positions: [Vector2]) -> GoalResult {
         validateFinalBoundary(positions, parameters: nil)
     }
@@ -288,7 +391,55 @@ public struct PreparedApprovedHoleGeometry: Sendable {
         catch { return .refused(Refusal(reason: .boundaryDomain, referenceIdentity: referenceIdentity, parameters: parameters,
                                        triangles: [], detail: String(describing: error))) }
     }
+    /// Source-only scalar policy goal check; no occupied-domain receipt is returned.
+    func validateRetainedScalarPhysicalGoal(_ p: [Vector2]) throws {
+        let parameters: Parameters? = nil
+        // BEGIN inner physical observation: physical.geometry-admission
+        let innerPhysicalObservation = NC7PerformanceObservation.begin("physical.geometry-admission")
+        defer { NC7PerformanceObservation.end(innerPhysicalObservation) }
+        // END inner physical observation
+
+        func fail(_ reason: Reason, _ message: String, _ triangles: [TriangleFailure] = []) -> Refusal {
+            Refusal(reason: reason, referenceIdentity: referenceIdentity, parameters: parameters, triangles: triangles, detail: message)
+        }
+        let d = content.family.descriptor
+        guard p.count == d.boundaryCount, p.allSatisfy(HoleGeometryKernel.finite) else { throw fail(.finalBoundary, "Exact family boundary count and finite source-numbered positions required.") }
+        let q = HoleGeometryKernel.map(p, mapping: content.mapping, float: false)
+        let f = HoleGeometryKernel.map(p, mapping: content.mapping, float: true)
+        guard q.count == d.totalCount, f.count == d.totalCount, q.allSatisfy(HoleGeometryKernel.finite), f.allSatisfy(HoleGeometryKernel.finite) else {
+            throw fail(.finalBoundary, "Full mapped mesh contains nonfinite positions, including Float overflow.")
+        }
+        var bad: [TriangleFailure] = [], minQ = Double.infinity, minF = Double.infinity, sumQ = 0.0, sumF = 0.0
+        for (i, ids) in content.mapping.triangles.enumerated() {
+            let a = HoleGeometryKernel.determinant(q, ids), b = HoleGeometryKernel.determinant(f, ids)
+            minQ = min(minQ, a); minF = min(minF, b); sumQ += a * 0.5; sumF += b * 0.5
+            if !a.isFinite || !b.isFinite || a <= Self.areaTolerance || b <= Self.areaTolerance {
+                bad.append(TriangleFailure(triangleIndex: i, vertexIDs: ids, doubleArea: a, floatMappedArea: b))
+            }
+        }
+        guard bad.isEmpty else { throw fail(.nonpositiveMappedTriangle, "Unsupported full mapped goal; no geometry repair, fallback, solver object or admission.", bad) }
+        do {
+            for positions in [p, Array(f.prefix(d.boundaryCount))] {
+                try OwnedGasGeometryPolicy.dryRetainedBodyScalarV1.validateScalarCycles(bodyDomain,in:positions)
+                try OwnedGasGeometryPolicy.dryRetainedBodyScalarV1.validateScalarCycles(nozzleDomain,in:positions)
+                try physicalDomain.validate(in: positions, lengthTolerance: Self.lengthTolerance, areaTolerance: Self.areaTolerance)
+            }
+        } catch { throw fail(.boundaryDomain, String(describing: error)) }
+        let qa = try physicalDomain.signedMeasure(in: p).area
+        let fa = try physicalDomain.signedMeasure(in: Array(f.prefix(d.boundaryCount))).area
+        guard abs(sumQ - qa) <= Self.partitionTolerance, abs(sumF - fa) <= Self.partitionTolerance else {
+            throw fail(.meshPartition, "Mapped oriented triangles do not cover the signed physical annulus.")
+        }
+        // Fixed oriented manifold topology + simple injective boundary + strictly positive faces:
+        // degree one in the annulus, zero outside/in the hole. No duplicated/folded coverage.
+        // No legacy GeometryReceipt: this method certifies only the stated physical/mesh/numerical checks.
+    }
     private func checkedBoundary(_ p: [Vector2], parameters: Parameters?) throws -> GeometryReceipt {
+        // BEGIN inner physical observation: physical.geometry-admission
+        let innerPhysicalObservation = NC7PerformanceObservation.begin("physical.geometry-admission")
+        defer { NC7PerformanceObservation.end(innerPhysicalObservation) }
+        // END inner physical observation
+
         func fail(_ reason: Reason, _ message: String, _ triangles: [TriangleFailure] = []) -> Refusal {
             Refusal(reason: reason, referenceIdentity: referenceIdentity, parameters: parameters, triangles: triangles, detail: message)
         }
@@ -325,6 +476,18 @@ public struct PreparedApprovedHoleGeometry: Sendable {
         return GeometryReceipt(referenceIdentity: referenceIdentity, policyVersion: Self.policyVersion, parameters: parameters,
             finalBoundary: p, doubleMappedMesh: q, sequentialFloatMappedMesh: f,
             minimumDoubleDoubledArea: minQ, minimumFloatMappedDoubledArea: minF, topology: preparationReceipt.topology)
+    }
+    /// Fixed scale and pose-area policy text, two fixed-width SHA256 strings, BE binary64 scale bits,
+    /// then the fixed-width transformed-content digest. Canonical scale1 keeps v1 unchanged.
+    private static func scaledDigest(_ c: Content, canonicalReference: String, sizeScale: Double) -> String {
+        var bytes = Data((uniformScalePolicyVersion + "|" + scaledPoseAreaPolicyVersion + "|").utf8)
+        bytes.append(Data(canonicalReference.utf8))
+        bytes.append(Data(c.family.descriptor.resourceSHA256.utf8))
+        for shift in stride(from: 56, through: 0, by: -8) {
+            bytes.append(UInt8(truncatingIfNeeded: sizeScale.bitPattern >> shift))
+        }
+        bytes.append(Data(digest(c).utf8))
+        return hash(bytes)
     }
     /// Deterministic binary encoding v1: UTF-8 strings/Data length-prefixed by BE UInt64;
     /// arrays length-prefixed likewise; Ints nonnegative UInt64 BE; Double IEEE754 bits BE.

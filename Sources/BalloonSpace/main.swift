@@ -5,6 +5,18 @@ import Darwin
 // Independent contact islands have their own bounded worker lanes in 2.1.
 setenv("VECLIB_MAXIMUM_THREADS", "1", 1)
 
+#if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+do { try LiquidReleaseBootstrap.prepare() }
+catch {
+    fputs("BalloonSpace could not prepare its private data directory: \(error)\n", stderr)
+    if !LiquidReleaseBootstrap.isHeadless {
+        NSApplication.shared.setActivationPolicy(.regular)
+        NSAlert(error: error).runModal()
+    }
+    exit(EXIT_FAILURE)
+}
+#endif
+
 // Authenticate and isolate the optional 1.x route before App singletons.
 NC7OrdinaryAppCandidate.prepareOrExit()
 
@@ -81,10 +93,20 @@ _ = candidateInstanceFD
 let application = NSApplication.shared
 let delegate = AppDelegate()
 application.delegate = delegate
+#if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+application.setActivationPolicy(LiquidReleaseBootstrap.isHeadless ? .prohibited : .regular)
+#else
 application.setActivationPolicy(.regular)
+#endif
 application.run()
 
-#if BALLOONSPACE_NC7_ORDINARY1X_DAILY
-do { try NC7StableCheckpoint.closeAfterDrain() }
+#if BALLOONSPACE_NC7_ORDINARY1X_DAILY && (!BALLOONSPACE_R141_INTERACTIVE_CANDIDATE || BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE)
+do {
+    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+    try LiquidReleaseBootstrap.closeStorageIfNeeded()
+    #else
+    try NC7StableCheckpoint.closeAfterDrain()
+    #endif
+}
 catch { fputs("Stable close/flush failed: \(error)\n", stderr); exit(EXIT_FAILURE) }
 #endif

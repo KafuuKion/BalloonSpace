@@ -376,7 +376,7 @@ struct BalloonSettingsTab: View {
             }
             Section(L("气球类型配置")) {
                 Button(L("自定义形状草稿") + "…") { model.openCustomShapeDrafts() }
-                Text(L("这里保存SVG轮廓和选择，尚不能添加为气球。"))
+                Text(L(CustomShapeAuthoringProvider.availableInProfile ? "保存SVG草稿后，可生成、预览并显式添加候选气球。" : "这里保存SVG轮廓和选择，尚不能添加为气球。"))
                     .font(.callout).foregroundStyle(.secondary)
                 // 子项2：全局尺寸modifier，放在类型配置最上方（需求方2026-09-17）
                 SliderWithField(title: L("全局尺寸倍率"), value: $model.settings.globalSizeScale,
@@ -387,7 +387,7 @@ struct BalloonSettingsTab: View {
                     Text(L("颈部充气时序暂不可调节，已有设置会保留"))
                         .font(.callout).foregroundStyle(.secondary)
                 }
-                ForEach(BalloonShape.allCases, id: \.self) { shape in
+                ForEach(model.configurableShapes, id: \.self) { shape in
                     Toggle(isOn: Binding(
                         get: { model.settings.enabledShapes.contains(shape) },
                         set: { on in
@@ -396,7 +396,7 @@ struct BalloonSettingsTab: View {
                             model.settings.enabledShapes = set.isEmpty ? [shape] : set
                         })) {
                         HStack {
-                            Text("\(shape.displayName) (\(shape.rawValue))")
+                            Text("\(model.configurableShapeName(shape)) (\(shape.rawValue))")
                             if !model.availableShapes.contains(shape) {
                                 Text(L("缺少资产")).font(.caption).foregroundStyle(.secondary)
                             }
@@ -1071,7 +1071,7 @@ struct PatternSettingsTab: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(L("气球类型")).font(.headline)
             VStack(alignment: .leading, spacing: 2) {
-                ForEach(BalloonShape.allCases, id: \.self) { shape in
+                ForEach(model.configurableShapes, id: \.self) { shape in
                     shapeRow(shape)
                 }
             }
@@ -1095,7 +1095,7 @@ struct PatternSettingsTab: View {
                     selectedShape = shape
                     selectedSlotID = nil
                 } label: {
-                    Text(shape.displayName).fontWeight(selectedShape == shape ? .semibold : .regular)
+                    Text(model.configurableShapeName(shape)).fontWeight(selectedShape == shape ? .semibold : .regular)
                         .foregroundStyle(.primary)
                 }
                 .buttonStyle(.plain)

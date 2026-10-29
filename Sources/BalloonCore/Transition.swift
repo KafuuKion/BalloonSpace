@@ -1,7 +1,7 @@
 import Foundation
 
 /// 标量线性过渡（Q20、Q21）：从`from`到`to`按`duration`秒线性变化；`duration`为0时立即到位。
-public struct LinearTransition: Equatable, Sendable {
+public struct LinearTransition: Equatable, Codable, Sendable {
     public var from: Double
     public var to: Double
     public var duration: Double
@@ -55,7 +55,7 @@ public struct LinearTransition: Equatable, Sendable {
 }
 
 /// 环境类设置的过渡状态：气压、重力（带符号大小）、柔软程度、介质密度。介质种类切换时密度线性过渡（算法设计5.4）。
-public struct EnvironmentTransition: Equatable, Sendable {
+public struct EnvironmentTransition: Equatable, Codable, Sendable {
     public var pressure: LinearTransition
     public var gravity: LinearTransition
     public var softness: LinearTransition

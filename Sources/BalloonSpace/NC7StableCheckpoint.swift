@@ -139,14 +139,27 @@ enum NC7StableCheckpoint {
         #endif
     }
     static func compatibilityNamespace(_ identity: CandidateJSON) throws -> String {
-        "BalloonSpace-NC7-Ordinary1x/v3/" + (try CandidateDigest.canonical(identity))
+        "BalloonSpace-NC7-Ordinary1x/r141-optical-isolated-20261021/" + (try CandidateDigest.canonical(identity))
     }
     static func prepare(resources: URL, assets: [BalloonMeshAsset]) throws {
         try NC7StableValidation.demand(context == nil, "Already prepared")
         let (identity, bindings) = try makeContract(resources: resources, assets: assets)
         let name = try compatibilityNamespace(identity)
-        let root = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
-            .appendingPathComponent("Library/Application Support/" + name, isDirectory: true)
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        let root: URL = LiquidReleaseBootstrap.stateRoot
+        #elseif BALLOONSPACE_SVG_FUTURE
+        let futureBase = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        var root = futureBase.appendingPathComponent("BalloonSpace-SVG-Future/state", isDirectory: true)
+        #else
+        var root = URL(fileURLWithPath: "~/Documents/Dev/BalloonSpace/data/investigations/native-drawable-normal5-drive-20261020/results/r141-optical-isolated-live-run-20261021/app-state/r141-optical-isolated-20261021", isDirectory: true)
+        #endif
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE && !BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        if let path = ProcessInfo.processInfo.environment["BALLOON_R141_STATE_ROOT"] {
+            try NC7StableValidation.demand((path as NSString).isAbsolutePath,
+                "BALLOON_R141_STATE_ROOT must be an absolute path")
+            root = URL(fileURLWithPath: path, isDirectory: true)
+        }
+        #endif
         let frozenBindings = bindings
         let lease = try NC7StableLease(root: root, identity: identity) {
             try NC7StableValidation.payload($0, $1, bindings: frozenBindings)
@@ -169,6 +182,60 @@ enum NC7StableCheckpoint {
         try commit(required().lease.save("settings.json", kind: "settings", payload: NC7StableValidation.json(settings)))
         currentSettings = settings
     }
+    #if BALLOONSPACE_SVG_FUTURE
+    /// Caller holds the owned world queue. The frame is a real accepted publication,
+    /// not a synthesized legacy SavedWorld or a change to legacy pending state.
+    static func prepareOwnedSettings(_ settings: AppSettings, frame: OwnedWorldFrame,
+                                     pending: [WorldCommand]) throws -> [BalloonID: BalloonDecor] {
+        policyLock.lock(); defer { policyLock.unlock() }
+        try registry(); try NC7StableValidation.settings(settings); try checkPatterns(settings)
+        let old = try readSettings()
+        let oldGraph = try CandidateJSON.object(["overlays": NC7StableValidation.json(old.shapeOverlays),
+            "colors": NC7StableValidation.json(old.colors), "patterns": NC7StableValidation.json(old.patternImages)])
+        let newGraph = try CandidateJSON.object(["overlays": NC7StableValidation.json(settings.shapeOverlays),
+            "colors": NC7StableValidation.json(settings.colors), "patterns": NC7StableValidation.json(settings.patternImages)])
+        try NC7StableValidation.demand(pending.isEmpty ||
+            (settings.maxBalloonCount >= old.maxBalloonCount && oldGraph == newGraph),
+            "Count/overlay change while owned commands are pending")
+        try NC7StableValidation.demand(frame.metadata.balloons.count <= settings.maxBalloonCount,
+            "Settings cap conflicts with accepted owned world")
+        var remapped: [BalloonID: BalloonDecor] = [:]
+        let references = R141OwnedSession.overlayReferences(old)
+        for body in frame.metadata.balloons where !body.decor.slots.isEmpty {
+            _ = try bindDecoration(shape: body.shape.rawValue, decor: body.decor, settings: old)
+            let next = try R141OwnedSession.remapDecor(body.decor, shape: body.shape.rawValue,
+                references: references, settings: settings)
+            _ = try bindDecoration(shape: body.shape.rawValue, decor: next, settings: settings)
+            if next != body.decor { remapped[body.id] = next }
+        }
+        // Any independently retained legacy archive must also remain recoverable.
+        if let raw = try required().lease.payload("world.json", kind: "world") {
+            _ = try resolveDecorations(NC7StableValidation.decode(raw, as: NC7WorldPayload.self), settings: settings)
+        }
+        return remapped
+    }
+    static func saveOwnedSettings(_ settings: AppSettings, frame: OwnedWorldFrame,
+                                  pending: [WorldCommand], appliedFrame: OwnedWorldFrame? = nil) throws {
+        policyLock.lock(); defer { policyLock.unlock() }
+        let remapped = try prepareOwnedSettings(settings, frame: frame, pending: pending)
+        if let appliedFrame {
+            try NC7StableValidation.demand(appliedFrame.metadata.balloons.count == frame.metadata.balloons.count,
+                "Owned decoration update changed body inventory")
+            for oldBody in frame.metadata.balloons {
+                guard let current = appliedFrame.metadata.balloons.first(where: { $0.id == oldBody.id }) else {
+                    throw NC7StorageFailure(operation: "owned-decor-commit", reason: "Body disappeared")
+                }
+                try NC7StableValidation.demand(current.shape == oldBody.shape &&
+                    current.decor == (remapped[oldBody.id] ?? oldBody.decor), "Owned decoration remap not applied")
+            }
+        } else {
+            try NC7StableValidation.demand(remapped.isEmpty, "Owned decoration update requires queue application")
+        }
+        try commit(required().lease.save("settings.json", kind: "settings",
+            payload: NC7StableValidation.json(settings)))
+        currentSettings = settings
+    }
+    #endif
     static func readWorld() throws -> WorldPersistence.SavedWorld? {
         policyLock.lock(); defer { policyLock.unlock() }
         try registry()
@@ -309,9 +376,11 @@ enum NC7StableCheckpoint {
             "images": NC7StableValidation.json(images), "palette": NC7StableValidation.json(settings.colors)]))
     }
     private static func bindDecoration(_ b: WorldPersistence.SavedBalloon, settings: AppSettings) throws -> NC7DecorBinding {
-        let d = b.decor ?? .none
-        guard !d.slots.isEmpty else { return NC7DecorBinding(shape: b.shape, slotIDs: [], configurationSHA256: nil, tints: d.tints, seed: d.seed) }
-        guard let config = settings.shapeOverlays[b.shape], d.slots.allSatisfy({ Int($0) < config.slots.count }) else {
+        try bindDecoration(shape: b.shape, decor: b.decor ?? .none, settings: settings)
+    }
+    private static func bindDecoration(shape: String, decor d: BalloonDecor, settings: AppSettings) throws -> NC7DecorBinding {
+        guard !d.slots.isEmpty else { return NC7DecorBinding(shape: shape, slotIDs: [], configurationSHA256: nil, tints: d.tints, seed: d.seed) }
+        guard let config = settings.shapeOverlays[shape], d.slots.allSatisfy({ Int($0) < config.slots.count }) else {
             throw NC7StorageFailure(operation: "decor-capture", reason: "Unrepresentable slot selection; old record retained")
         }
         for (slot, tint) in zip(d.slots, d.tints) {
@@ -319,8 +388,8 @@ enum NC7StableCheckpoint {
                 try NC7StableValidation.demand(Int(tint) < values.count, "Unrepresentable tint selection")
             }
         }
-        return NC7DecorBinding(shape: b.shape, slotIDs: d.slots.map { config.slots[Int($0)].id },
-            configurationSHA256: try decorationVersion(b.shape, settings: settings), tints: d.tints, seed: d.seed)
+        return NC7DecorBinding(shape: shape, slotIDs: d.slots.map { config.slots[Int($0)].id },
+            configurationSHA256: try decorationVersion(shape, settings: settings), tints: d.tints, seed: d.seed)
     }
     static func resolveDecorations(_ p: NC7WorldPayload, settings: AppSettings) throws -> WorldPersistence.SavedWorld {
         try NC7StableValidation.demand(p.world.balloons.count <= settings.maxBalloonCount, "Settings cap conflicts with current/pending world")

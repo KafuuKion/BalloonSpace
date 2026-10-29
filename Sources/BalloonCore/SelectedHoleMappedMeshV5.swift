@@ -1,5 +1,5 @@
-#if BALLOON_SELECTED_HOLE_FINAL_CONSUMER_EXPERIMENT
-#if BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE
+#if (BALLOON_SELECTED_HOLE_FINAL_CONSUMER_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
+#if BALLOON_SELECTED_HOLE_WORLD_CYCLE_FIXTURE || BALLOON_DONUT_PRODUCT_PREPARATION
 import Foundation
 import CryptoKit
 
@@ -11,6 +11,9 @@ struct SelectedHoleMappedMeshV5 {
   case faceBudget, ringBudget, insertBudget, cavityBudget, growthBudget, dpBudget, insertUnionBudget
   case overlayPairBudget, overlayCellBudget, overlayVertexBudget, overlayTriangleBudget
   case semanticCap, physicalInterior, physicalMutation, capRemoved, noGrowth
+#if BALLOON_SELECTED_HOLE_BATCHED_CAVITY_GROWTH_EXPERIMENT || BALLOON_DONUT_PRODUCT_PREPARATION
+  case batchedGrowthWorkBudget
+#endif
   case noSharedTriangulation, insertGeometry, uvPointOutside, uvPointNonunique, duplicateUV, uvOverlap, weights
   case canonicalCell, canonicalMapNonunique, diskIncidence, diskBoundaryEuler, overlayRepresentation, overlayPartition
  }
@@ -22,10 +25,19 @@ struct SelectedHoleMappedMeshV5 {
   let attributeVersion="original-atlas-vertex-resampling-no-raster-equivalence/2"
   var identity:String {
    let base="selected-hole-compatible-cavity-first-valid/6-detached-resource-envelope-r3|NOT_VISUALLY_ACCEPTED|faces384-ring96-inserts128-cavities16-growth8-dp500000|pairs16384-cells1024-new384-tri1536|rational4096-temporary8193-RNE|canonical=(i,i*i)|ordered-products-and-adds|Float=actual-MCV,reinsert-exact-Float-UV-and-world-via-Double,Steiner-exact-Float-ring-via-Double|UVFloat=cast|ringValidator=OrientedBoundaryDomain|reinsertion=bounded-rational|cellCorners12|growth=witness-adjacent-original-interior-star-enclosed-nonphysical-completion|insertion=shared-containing-union-invalid-child-edge-expansion-faces4-ring6|completion=indexed-monotonic-seed-unique-push|failure=explicit-local-only|\(attributeVersion)"
-#if BALLOON_SELECTED_HOLE_GENERATED_SLOT_PROJECTION_EXPERIMENT
+#if BALLOON_SELECTED_HOLE_BATCHED_CAVITY_GROWTH_EXPERIMENT || BALLOON_DONUT_PRODUCT_PREPARATION
+   let scheduled=base+"|EXPERIMENT-batched-cavity-growth/1-global8-witness142848-starIncidences8x3F-starVertices8xInterior-enclosureScansPushes8xF-edges8x3F-snapshot-union-revalidate"
+#if BALLOON_SELECTED_HOLE_GENERATED_SLOT_PROJECTION_EXPERIMENT || BALLOON_DONUT_PRODUCT_PREPARATION
+   return scheduled+"|EXPERIMENT-generated-steiner-exact-FloatUV-substitution/1-faces6-ring6-output-projection/1|EXPERIMENT-generic-coarse-world-successor/1-one-global-retry-three-edges-exact-quality-shared-work500000-pairs16384-cells1024-attemptVertices384-emittedTriangles1536"
+#else
+   return scheduled
+#endif
+#else
+#if BALLOON_SELECTED_HOLE_GENERATED_SLOT_PROJECTION_EXPERIMENT || BALLOON_DONUT_PRODUCT_PREPARATION
    return base+"|EXPERIMENT-generated-steiner-exact-FloatUV-substitution/1-faces6-ring6-output-projection/1"
 #else
    return base
+#endif
 #endif
   }
  }
@@ -47,6 +59,12 @@ struct SelectedHoleMappedMeshV5 {
   var originalBadFaces=[Int](), dpCandidates=0, diagonalRepresentationChecks=0, growthRounds=0
   var insertedVertices=[Int](), regions=[Region](), selectedFaceCounts=[Int]()
   var witnessPairTests=0, witnessStarVertexVisits=0, witnessStarFaceVisits=0
+#if BALLOON_SELECTED_HOLE_BATCHED_CAVITY_GROWTH_EXPERIMENT || BALLOON_DONUT_PRODUCT_PREPARATION
+  var batchRingValidationAttempts=0,batchFailedComponentCounts=[Int]()
+#endif
+  var selectorWork=0,overlayVertexAttempts=0,emittedOverlayTriangles=0
+  var successorFailureTriangle=[Int](),successorFailureRepresentation:Int?=nil
+  var successorUsed=false,successorSourceFace:Int?=nil,successorEdge=[Int](),successorOldQuality="",successorNewQuality=""
   var overlayPairTests=0, overlayCells=0, newVertices=0, removedFaces=0
   var changedOriginalVertices=[Int](), maximumOriginalDisplacement=0.0
  }
@@ -57,6 +75,20 @@ struct SelectedHoleMappedMeshV5 {
   fileprivate let validated:Bool
  }
  struct Attributes { let lambda:[Float], regionShape:[Float], boundaryDistance:[Float], sourceRows:[Sample], digest:String }
+ // Diagnostic-only latest immutable candidate. It confers no owner/App acceptance.
+ // A single value is retained across later calls so an accepted-frame observer can
+ // bind the geometry digest, or explicitly classify it as superseded/unpublished.
+ struct GenericSuccessorDiagnostic {
+  let sequence:UInt64
+  let geometry:Geometry?
+  let encodedLineage:Data?
+  let encodedLineageSHA256:String?
+  let captureFailure:String?
+ }
+ static private(set) var genericSuccessorSequence:UInt64=0
+ static private(set) var genericSuccessorDiagnostic:GenericSuccessorDiagnostic?=nil
+ static private(set) var genericSuccessorDiagnosticOverflow=false
+
  private struct Mesh {
   var w:[Vector2],f:[Vector2],uv:[Vector2],versions:[Int],actions=[SelectedHoleGeometricLineage.Action]()
   var retirements=[SelectedHoleGeneratedSlotProjection.Retirement]()
@@ -67,6 +99,7 @@ struct SelectedHoleMappedMeshV5 {
  private struct Topology { let byVertex:[Set<Int>], byEdge:[Edge:[Int]], adjacent:[Set<Int>] }
  let prepared:PreparedApprovedHoleGeometry
  let policy=Policy()
+
  private var c:PreparedApprovedHoleGeometry.Content {prepared.content}
  private let physical:OrientedBoundaryDomain, body:OrientedBoundaryDomain, nozzle:OrientedBoundaryDomain
  private let boundaryEdges:Set<HoleGeometryKernel.Edge>
@@ -148,6 +181,90 @@ struct SelectedHoleMappedMeshV5 {
    if (a.y>p.y) != (b.y>p.y),p.x<a.x+(p.y-a.y)/(b.y-a.y)*(b.x-a.x) {inside.toggle()}
   };return inside ? 1:-1
  }
+ // Observation only. SharedDP's predicates, search order and original error survive
+ // every diagnostic success, bound refusal, and serialization failure unchanged.
+ enum NoSharedDiagnosticStage:String {case initialCommonFour="initial_common_four",coarseWorldTwo="coarse_world_two",coarseUVTwo="coarse_uv_two"}
+ static var noSharedDiagnosticEnabled=false
+ static let noSharedDiagnosticMaximumRecords=32768*17 // birth trace cap * (16 caught cavities + one escaping call)
+ static let noSharedDiagnosticMaximumRecordBytes=4*1024*1024
+ static let noSharedDiagnosticMaximumBytes=32*1024*1024
+ static private(set) var noSharedDiagnosticRecords=[Data]()
+ static private(set) var noSharedDiagnosticEventsSeen=0
+ static private(set) var noSharedDiagnosticDroppedEvents=0
+ static private(set) var noSharedDiagnosticCaptureErrors=0
+ static private(set) var noSharedDiagnosticBytes=0
+ static private(set) var noSharedDiagnosticOverflow=false
+ static private(set) var noSharedDiagnosticLastCaptureError:String?=nil
+ private func observedSharedDP(_ r:[Int],_ arrays:[[Vector2]],_ stats:inout Stats,stage:NoSharedDiagnosticStage,mesh:Mesh,target:[Vector2],initial:Mesh,successfulWorldSource:[[Int]]?=nil)throws->[[Int]] {
+  do {return try sharedDP(r,arrays,&stats)} catch {
+   if Self.noSharedDiagnosticEnabled,error as? Failure == .noSharedTriangulation {
+    captureNoShared(r,stats,stage:stage,mesh:mesh,target:target,initial:initial,successfulWorldSource:successfulWorldSource)
+   }
+   throw error
+  }
+ }
+ private func captureNoShared(_ r:[Int],_ stats:Stats,stage:NoSharedDiagnosticStage,mesh:Mesh,target:[Vector2],initial:Mesh,successfulWorldSource:[[Int]]?) {
+  guard Self.noSharedDiagnosticEventsSeen<Self.noSharedDiagnosticMaximumRecords else {
+   Self.noSharedDiagnosticOverflow=true
+   if Self.noSharedDiagnosticDroppedEvents<Int.max {Self.noSharedDiagnosticDroppedEvents += 1}
+   return
+  }
+  Self.noSharedDiagnosticEventsSeen += 1
+  guard Self.noSharedDiagnosticBytes<Self.noSharedDiagnosticMaximumBytes else {
+   Self.noSharedDiagnosticOverflow=true;Self.noSharedDiagnosticDroppedEvents += 1;return
+  }
+  do {
+   guard r.count<=policy.maximumRing,target.count<=4096,initial.w.count<=4096,initial.f.count<=4096,
+    mesh.w.count<=4096,mesh.f.count==mesh.w.count,mesh.uv.count==mesh.w.count,mesh.versions.count==mesh.w.count,
+    mesh.actions.count<=512,mesh.retirements.count<=128,c.mapping.triangles.count<=8192 else {throw Failure.input}
+   var retirementTriangles=0
+   for row in mesh.retirements {
+    let count=row.beforeTriangles.count+row.afterTriangles.count
+    guard count<=16384-retirementTriangles,row.star.count<=8192,row.ring.count<=96 else {throw Failure.input}
+    retirementTriangles += count
+   }
+   func words(_ ps:[Vector2])->[String] {ps.flatMap{[String($0.x.bitPattern,radix:16),String($0.y.bitPattern,radix:16)]}}
+   func exact(_ qs:[Q])->[[String:Any]] {qs.map {q in let v=q.canonicalWords;return ["sign":v.sign,"numeratorWords":v.numeratorWords,"denominatorWords":v.denominatorWords]}}
+   var actions=[[String:Any]]()
+   for (index,a) in mesh.actions.enumerated() {
+    var row=[String:Any]();row["actionIndex"]=index;row["targetVertex"]=a.targetVertex;row["targetVersion"]=a.targetVersion;row["kind"]=a.kind.rawValue
+    row["parents"]=a.parents;row["parentVersions"]=a.parentVersions;row["weightsExactWords"]=exact(a.weights)
+    row["weightsDoubleBits"]=a.weightsDouble.map{String($0.bitPattern,radix:16)};row["floatParents"]=a.floatParents;row["floatParentVersions"]=a.floatParentVersions;row["floatWeightsExactWords"]=exact(a.floatWeights)
+    row["worldDoubleBits"]=words([a.worldDouble]);row["worldFloatBits"]=words([a.worldFloat]);actions.append(row)
+   }
+   var retirements=[[String:Any]]()
+   for r in mesh.retirements {retirements.append(["actionIndex":r.actionIndex,"vertex":r.vertex,"steiner":r.steiner,"beforeTriangles":r.beforeTriangles,"afterTriangles":r.afterTriangles,"star":r.star,"ring":r.ring,"minimumBits":r.minimums.map{String($0.bitPattern,radix:16)}])}
+   var record=[String:Any]()
+   record["schema"]="native-no-shared-source-DP-input/1";record["complete"]=true;record["eventOrdinal"]=Self.noSharedDiagnosticEventsSeen
+   record["reason"]="noSharedTriangulation";record["stage"]=stage.rawValue
+   record["disposition"]=stage == .initialCommonFour ? "caught_by_existing_permitOverlay":"escaping_overlay_source_DP"
+   record["representations"]=stage == .initialCommonFour ? ["worldDouble","actualWorldFloat","UVDouble","castUVFloat"]:(stage == .coarseWorldTwo ? ["worldDouble","actualWorldFloat"]:["UVDouble","castUVFloat"])
+   record["sourceIdentity"]=SelectedHoleRenderBuildIdentity.sourceIdentity;record["policyIdentity"]=policy.identity
+   record["referenceIdentity"]=prepared.referenceIdentity;record["resourceSHA256"]=prepared.preparationReceipt.resourceSHA256
+   record["successfulCoarseWorldTriangles"]=successfulWorldSource ?? [];record["successfulCoarseWorldAvailable"]=successfulWorldSource != nil
+   record["ring"]=r;record["attemptedTargetBits"]=words(target);record["attemptedTargetAvailable"]=true
+   record["targetScope"]="exact boundary argument of this realize call; not live or committed owner pose"
+   record["physicalCount"]=target.count;record["originalRenderCount"]=initial.w.count;record["initialVersions"]=initial.versions
+   record["initialWorldDoubleBits"]=words(initial.w);record["initialWorldActualFloatBits"]=words(initial.f)
+   record["originalAtlasUVBits"]=words(c.mapping.uv);record["originalAtlasTriangles"]=c.mapping.triangles
+   record["pendingWorldDoubleBits"]=words(mesh.w);record["pendingWorldActualFloatBits"]=words(mesh.f)
+   record["pendingUVDoubleBits"]=words(mesh.uv);record["pendingUVCastFloatBits"]=words(Self.float(mesh.uv));record["pendingVersions"]=mesh.versions
+   record["pendingActions"]=actions;record["pendingRetirements"]=retirements
+   record["originalBadFaces"]=stats.originalBadFaces;record["completedRegionFaces"]=stats.regions.map{$0.faces}
+   record["work"]=["dpCandidates":stats.dpCandidates,"diagonalRepresentationChecks":stats.diagonalRepresentationChecks,"selectorWork":stats.selectorWork,"overlayPairTests":stats.overlayPairTests,"overlayCells":stats.overlayCells,"vertexAttempts":stats.overlayVertexAttempts,"retainedNewVertices":stats.newVertices,"emittedOverlayTriangles":stats.emittedOverlayTriangles]
+   record["predicateScope"]="unchanged native allowed-diagonal tests, first-valid DP, ordinary determinant and exact dyadic determinant-minus-areaTolerance"
+   record["areaToleranceBits"]=String(PreparedApprovedHoleGeometry.areaTolerance.bitPattern,radix:16)
+   let bytes=try JSONSerialization.data(withJSONObject:record,options:[.sortedKeys])
+   guard bytes.count<=Self.noSharedDiagnosticMaximumRecordBytes,bytes.count<=Self.noSharedDiagnosticMaximumBytes-Self.noSharedDiagnosticBytes else {
+    Self.noSharedDiagnosticOverflow=true;Self.noSharedDiagnosticDroppedEvents += 1;return
+   }
+   Self.noSharedDiagnosticBytes += bytes.count;Self.noSharedDiagnosticRecords.append(bytes)
+  } catch {
+   Self.noSharedDiagnosticCaptureErrors += 1
+   Self.noSharedDiagnosticLastCaptureError=String(String(describing:error).prefix(256))
+  }
+ }
+
  private func sharedDP(_ r:[Int],_ arrays:[[Vector2]],_ stats:inout Stats)throws->[[Int]] {
   let k=r.count;guard k>=3,k<=policy.maximumRing else {throw Failure.ringBudget}
   var allowed=Array(repeating:Array(repeating:false,count:k),count:k),dp=[Edge:[[Int]]]()
@@ -163,7 +280,7 @@ struct SelectedHoleMappedMeshV5 {
   for i in 0..<(k-1) {dp[Edge(a:i,b:i+1)]=[]}
   for length in 2..<k {for i in 0..<(k-length) {let j=i+length
    for m in (i+1)..<j {
-    stats.dpCandidates += 1;guard stats.dpCandidates<=policy.maximumDP else {throw Failure.dpBudget}
+    guard stats.selectorWork<=policy.maximumDP,stats.dpCandidates<policy.maximumDP-stats.selectorWork else {throw Failure.dpBudget};stats.dpCandidates += 1
     guard let left=dp[Edge(a:i,b:m)],let right=dp[Edge(a:m,b:j)],allowed[i][m],allowed[m][j],allowed[i][j] else {continue}
     let t=[r[i],r[m],r[j]];var good=true
     for ps in arrays {if Self.det(ps[t[0]],ps[t[1]],ps[t[2]])<=PreparedApprovedHoleGeometry.areaTolerance {good=false;break};if try HoleV2Dyadic.sign(ps[t[0]],ps[t[1]],ps[t[2]],minus:PreparedApprovedHoleGeometry.areaTolerance)<=0 {good=false;break}}
@@ -193,7 +310,7 @@ struct SelectedHoleMappedMeshV5 {
   guard let first=hits.first,let floatFirst=floatHits.first else {throw Failure.uvPointOutside}
   var retiredAlias:Int?,retiredStar=Set<Int>(),retiredRing=[Int]()
   if hits.count>2 || floatHits.count>2 {
-#if BALLOON_SELECTED_HOLE_GENERATED_SLOT_PROJECTION_EXPERIMENT
+#if BALLOON_SELECTED_HOLE_GENERATED_SLOT_PROJECTION_EXPERIMENT || BALLOON_DONUT_PRODUCT_PREPARATION
    try stats.projectionWork.charge("aliasConstruction",mesh.uv.count*8+triangles.count*16)
    let used=Set(triangles.flatMap{$0});stats.projectionAliasVertexTests += used.count
    let aliases=used.filter{$0 != vertex && Self.same(uf[$0],pf)}
@@ -289,16 +406,16 @@ struct SelectedHoleMappedMeshV5 {
   guard stats.insertedVertices.count<policy.maximumInsertions else {throw Failure.insertBudget};stats.insertedVertices.append(vertex)
   return triangles.enumerated().filter{!removed.contains($0.offset)}.map{$0.element}+new
  }
- private func diskCertificate(_ r:[Int],_ triangles:[[Int]],_ mesh:Mesh)throws->[Double] {
+ private func diskCertificate(_ r:[Int],_ triangles:[[Int]],_ mesh:Mesh,representations:[[Vector2]]?=nil,onDeterminantFailure:((Int,Int)->Void)?=nil)throws->[Double] {
   let boundary=Set(Self.edges(r));var incidence=[Edge:[Edge]](),used=Set<Int>()
   for t in triangles {used.formUnion(t);for e in Self.edges(t) {incidence[e.undirected,default:[]].append(e)}}
   var exposed=Set<Edge>()
   for es in incidence.values {if es.count==1 {exposed.insert(es[0])}else {guard es.count==2,es[0]==es[1].reversed else {throw Failure.diskIncidence}}}
   guard exposed==boundary,used.count-incidence.count+triangles.count==1 else {throw Failure.diskBoundaryEuler}
   var minimums=[Double]()
-  for ps in [mesh.w,mesh.f,mesh.uv,Self.float(mesh.uv)] {
+  for (representation,ps) in (representations ?? [mesh.w,mesh.f,mesh.uv,Self.float(mesh.uv)]).enumerated() {
    let area=try ringDomain(r,ps);var minimum=Double.infinity,sum=0.0
-   for t in triangles {let value=Self.det(ps[t[0]],ps[t[1]],ps[t[2]]);guard value>PreparedApprovedHoleGeometry.areaTolerance,try HoleV2Dyadic.sign(ps[t[0]],ps[t[1]],ps[t[2]],minus:PreparedApprovedHoleGeometry.areaTolerance)>0 else {throw Failure.overlayRepresentation};minimum=min(minimum,value);sum += value/2}
+   for (ordinal,t) in triangles.enumerated() {let value=Self.det(ps[t[0]],ps[t[1]],ps[t[2]]);guard value>PreparedApprovedHoleGeometry.areaTolerance,try HoleV2Dyadic.sign(ps[t[0]],ps[t[1]],ps[t[2]],minus:PreparedApprovedHoleGeometry.areaTolerance)>0 else {onDeterminantFailure?(representation,ordinal);throw Failure.overlayRepresentation};minimum=min(minimum,value);sum += value/2}
    guard abs(sum-area)<=PreparedApprovedHoleGeometry.partitionTolerance else {throw Failure.overlayPartition};minimums.append(minimum)
   };return minimums
  }
@@ -340,11 +457,12 @@ struct SelectedHoleMappedMeshV5 {
   guard let p=hits.first,hits.allSatisfy({$0==p}) else {throw Failure.canonicalMapNonunique}
   return Vector2(x:try p.x.toDouble(),y:try p.y.toDouble())
  }
- private func overlay(_ r:[Int],_ mesh:inout Mesh,_ stats:inout Stats)throws->([[Int]],[[Int]],[[Int]]) {
+ private func overlay(_ r:[Int],_ mesh:inout Mesh,_ stats:inout Stats,diagnosticTarget:[Vector2],diagnosticInitial:Mesh,sources:([[Int]],[[Int]])?=nil)throws->([[Int]],[[Int]],[[Int]],[Int]) {
   let canonical=Dictionary(uniqueKeysWithValues:r.enumerated().map{($0.element,Point(x:Q($0.offset),y:Q($0.offset*$0.offset)))})
-  let worldTriangles=try sharedDP(r,[mesh.w,mesh.f],&stats),uvTriangles=try sharedDP(r,[mesh.uv,Self.float(mesh.uv)],&stats)
-  var index=Dictionary(uniqueKeysWithValues:canonical.map{($0.value,$0.key)}),triangles=[[Int]]()
-  for ta in worldTriangles {for tb in uvTriangles {
+  let worldTriangles:[[Int]],uvTriangles:[[Int]]
+  if let sources=sources {worldTriangles=sources.0;uvTriangles=sources.1} else {worldTriangles=try observedSharedDP(r,[mesh.w,mesh.f],&stats,stage:.coarseWorldTwo,mesh:mesh,target:diagnosticTarget,initial:diagnosticInitial);uvTriangles=try observedSharedDP(r,[mesh.uv,Self.float(mesh.uv)],&stats,stage:.coarseUVTwo,mesh:mesh,target:diagnosticTarget,initial:diagnosticInitial,successfulWorldSource:worldTriangles)}
+  var index=Dictionary(uniqueKeysWithValues:canonical.map{($0.value,$0.key)}),triangles=[[Int]](),sourceFaces=[Int]()
+  for (sourceFace,ta) in worldTriangles.enumerated() {for tb in uvTriangles {
    stats.overlayPairTests += 1;guard stats.overlayPairTests<=policy.maximumPairs else {throw Failure.overlayPairBudget}
    var poly=try intersection(ta.map{canonical[$0]!},tb.map{canonical[$0]!})
    if poly.count<3 {continue};var area=Q(0)
@@ -355,7 +473,7 @@ struct SelectedHoleMappedMeshV5 {
    poly=Array(poly[start...])+Array(poly[..<start]);var ids=[Int]()
    for p in poly {
     if index[p]==nil {
-     guard stats.newVertices<policy.maximumNewVertices else {throw Failure.overlayVertexBudget}
+     guard stats.overlayVertexAttempts<policy.maximumNewVertices else {throw Failure.overlayVertexBudget};stats.overlayVertexAttempts += 1
      let v=mesh.w.count;index[p]=v;stats.newVertices += 1
      var parents=[Int](),floatParents=[Int](),weights=[Q](),floatWeights=[Q]()
      let wd=try mapPoint(p,canonical,worldTriangles,mesh.w,record:{parents=$0;weights=$1}),wf=try mapPoint(p,canonical,worldTriangles,mesh.f,record:{floatParents=$0;floatWeights=$1}),u=try mapPoint(p,canonical,uvTriangles,mesh.uv)
@@ -366,10 +484,92 @@ struct SelectedHoleMappedMeshV5 {
      mesh.actions.append(.init(targetVertex:target,targetVersion:0,kind:.overlayExactDoubleAndActualFloat,parents:parents,parentVersions:parentVersions,weights:weights,weightsDouble:try weights.map{try $0.toDouble()},floatParents:floatParents,floatParentVersions:floatParentVersions,floatWeights:floatWeights,worldDouble:wd,worldFloat:mesh.f[target]))
     };ids.append(index[p]!)
    }
-   triangles += try cellTriangles(poly).map{$0.map{ids[$0]}}
+   let childCount=poly.count-2
+   guard stats.emittedOverlayTriangles<=policy.maximumReplacementTriangles,childCount<=policy.maximumReplacementTriangles-stats.emittedOverlayTriangles else {throw Failure.overlayTriangleBudget}
+   stats.emittedOverlayTriangles += childCount
+   let children=try cellTriangles(poly).map{$0.map{ids[$0]}}
+   guard children.count==childCount else {throw Failure.canonicalCell}
+   triangles += children;sourceFaces += Array(repeating:sourceFace,count:children.count)
    guard triangles.count<=policy.maximumReplacementTriangles else {throw Failure.overlayTriangleBudget}
-  }};return (triangles,worldTriangles,uvTriangles)
+  }};return (triangles,worldTriangles,uvTriangles,sourceFaces)
  }
+ // One conservative shared-work reservation, never refunded. Units are documented
+ // source assessments, not a wall-clock cost equivalence to native DP candidates.
+ private static func retryEligible(_ failure:Failure?,representation:Int?,used:Bool)->Bool {
+  guard !used,failure == .overlayRepresentation,let representation=representation else {return false}
+  return representation>=0 && representation<2
+ }
+ private func reserveSelector(_ amount:Int,_ stats:inout Stats)throws {
+  guard amount>=0,stats.selectorWork<=policy.maximumDP,stats.dpCandidates<=policy.maximumDP-stats.selectorWork,
+   amount<=policy.maximumDP-stats.selectorWork-stats.dpCandidates else {throw Failure.dpBudget}
+  stats.selectorWork += amount
+ }
+ private func sourceQuality(_ triangles:[[Int]],_ arrays:[[Vector2]])throws->Q {
+  var minimum:Q?=nil
+  for ps in arrays {for t in triangles {
+   let p=try t.map{try Self.qpoint(ps[$0])},area=try Self.qdet(p[0],p[1],p[2])
+   var longest=Q(0)
+   for k in 0..<3 {let a=p[k],b=p[(k+1)%3],dx=try b.x.subtracting(a.x),dy=try b.y.subtracting(a.y)
+    let squared=try dx.multiplied(by:dx).adding(dy.multiplied(by:dy))
+    if try squared.compared(to:longest)>0 {longest=squared}
+   }
+   let score=try area.divided(by:longest)
+   if let old=minimum {if try score.compared(to:old)<0 {minimum=score}} else {minimum=score}
+  }}
+  guard let result=minimum else {throw Failure.geometry};return result
+ }
+ private func sourceGeometryIneligible(_ error:Error)->Bool {
+  if let error=error as? Failure {return [.overlayRepresentation,.overlayPartition,.diskIncidence,.diskBoundaryEuler,.nonDisk,.nonmanifold].contains(error)}
+  if let error=error as? OrientedBoundaryDomain.Failure {
+   switch error {case .wrongWinding,.zeroEdge,.crossingOrTouching,.holeOutsideOuter,.nonpositiveArea:return true;default:return false}
+  }
+  return false
+ }
+ private func chooseSourceSuccessor(_ r:[Int],_ world:[[Int]],_ failedSource:Int,_ mesh:Mesh,_ stats:inout Stats)throws->[[Int]]? {
+  guard !stats.successorUsed,r.count>=3,r.count<=policy.maximumRing,world.count==r.count-2,world.indices.contains(failedSource) else {return nil}
+  // All factors are bounded before integer arithmetic: ring<=96, faces<=94.
+  let reservation=12*world.count+3*(1+6+4*(8*16+16*4+8*2)+8*64+16)+2*(8*r.count*r.count+16*r.count+8*world.count)+3
+  try reserveSelector(reservation,&stats)
+  var byEdge=[Edge:[Int]]()
+  for (i,t) in world.enumerated() {for e in Self.edges(t) {byEdge[e.undirected,default:[]].append(i)}}
+  let boundary=Set(Self.edges(r).map{$0.undirected}),cap=Edge(a:c.bodyFluidCap.a,b:c.bodyFluidCap.b).undirected
+  let sourceEdges:[Edge]=Self.edges(world[failedSource])
+  let undirectedEdges:[Edge]=sourceEdges.map { edge in edge.undirected }
+  let edges:[Edge]=undirectedEdges.sorted { (left:Edge,right:Edge) -> Bool in
+   if left.a==right.a {return left.b<right.b};return left.a<right.a
+  }
+  var best:([[Int]],Q,Edge,Q)?=nil
+  for edge in edges {
+   guard !boundary.contains(edge),edge != cap,let incident=byEdge[edge],incident.count==2 else {continue}
+   let pair=Set(incident),quad:[Int]
+   do {quad=try ring(pair,triangles:world)} catch {if sourceGeometryIneligible(error) {continue};throw error}
+   guard quad.count==4,Set(quad).count==4 else {continue}
+   let old=incident.sorted().map{world[$0]},new:[[Int]],diagonal:Edge
+   if edge==Edge(a:quad[0],b:quad[2]).undirected {
+    new=[[quad[0],quad[1],quad[3]],[quad[1],quad[2],quad[3]]];diagonal=Edge(a:quad[1],b:quad[3]).undirected
+   } else if edge==Edge(a:quad[1],b:quad[3]).undirected {
+    new=[[quad[0],quad[1],quad[2]],[quad[0],quad[2],quad[3]]];diagonal=Edge(a:quad[0],b:quad[2]).undirected
+   } else {continue}
+   do {
+    _=try diskCertificate(quad,old,mesh,representations:[mesh.w,mesh.f])
+    _=try diskCertificate(quad,new,mesh,representations:[mesh.w,mesh.f])
+   } catch {if sourceGeometryIneligible(error) {continue};throw error}
+   let oldScore=try sourceQuality(old,[mesh.w,mesh.f]),score=try sourceQuality(new,[mesh.w,mesh.f])
+   guard try score.compared(to:oldScore)>0 else {continue}
+   let candidate=world.enumerated().filter{!pair.contains($0.offset)}.map{$0.element}+new
+   if let previous=best {
+    let comparison=try score.compared(to:previous.1)
+    if comparison<0 || (comparison==0 && (diagonal.a>previous.2.a || (diagonal.a==previous.2.a && diagonal.b>=previous.2.b))) {continue}
+   }
+   best=(candidate,score,diagonal,oldScore)
+  }
+  guard let chosen=best else {return nil}
+  _=try diskCertificate(r,chosen.0,mesh,representations:[mesh.w,mesh.f])
+  stats.successorSourceFace=failedSource;stats.successorEdge=[chosen.2.a,chosen.2.b]
+  stats.successorOldQuality=String(describing:chosen.3.canonicalWords);stats.successorNewQuality=String(describing:chosen.1.canonicalWords)
+  return chosen.0
+ }
+
  private func permitGrowth(_ error:Error)throws {
   guard let e=error as? OrientedBoundaryDomain.Failure else {throw error}
   switch e {case .wrongWinding,.zeroEdge,.crossingOrTouching,.holeOutsideOuter,.nonpositiveArea:return;default:throw error}
@@ -432,6 +632,80 @@ struct SelectedHoleMappedMeshV5 {
   }
   return added
  }
+#if BALLOON_SELECTED_HOLE_BATCHED_CAVITY_GROWTH_EXPERIMENT || BALLOON_DONUT_PRODUCT_PREPARATION
+ // One global growth round: collect witnesses from a snapshot of all failed
+ // components, then deduplicate the star/enclosed passes. No per-component rounds.
+ private func batchWitnessNeighbors(_ rings:[[Int]],failedFaces:Set<Int>,_ mesh:Mesh,_ selected:Set<Int>,_ cap:Edge,_ n:Int,_ stats:inout Stats)throws->Set<Int> {
+  let count=c.mapping.triangles.count
+  let maximumPairTests=policy.maximumGrowth * 4 * policy.maximumRing * (policy.maximumRing-3) / 2
+  let maximumStarFaces=policy.maximumGrowth * 3 * count
+  let maximumStarVertices=policy.maximumGrowth * (c.mapping.uv.count-n)
+  let maximumEnclosedFaces=policy.maximumGrowth * count,maximumEnclosedEdges=policy.maximumGrowth * 3 * count
+  var added=Set<Int>()
+  for r in rings {
+   guard r.count<=policy.maximumRing else {throw Failure.ringBudget}
+   let es=Self.edges(r)
+   for ps in [mesh.w,mesh.f,mesh.uv,Self.float(mesh.uv)] {
+    for i in es.indices {let a=es[i]
+     for j in (i+1)..<es.count {let b=es[j]
+      if a.a==b.b || a.b==b.a {continue}
+      guard stats.witnessPairTests<maximumPairTests else {throw Failure.batchedGrowthWorkBudget}
+      stats.witnessPairTests += 1
+      if try !Self.intersects(ps[a.a],ps[a.b],ps[b.a],ps[b.b]) {continue}
+      for edge in [a,b] where edge.undirected != cap {
+       added.formUnion(Set(topology.byEdge[edge.undirected] ?? []).subtracting(selected))
+      }
+     }
+    }
+   }
+  }
+  added=Set(added.filter{!(Self.edges(c.mapping.triangles[$0]).map{$0.undirected}.contains(cap) && !Set(topology.byEdge[cap] ?? []).intersection(selected).isEmpty)})
+  let hadWitnesses = !added.isEmpty
+  // The original empty-witness interior-star fallback is also charged. The
+  // aggregate failed face set is used only when no component yielded a witness.
+  let seeds=hadWitnesses ? added:failedFaces
+  let vertices=Set(seeds.flatMap{c.mapping.triangles[$0]}).filter{$0>=n}
+  guard vertices.count<=maximumStarVertices-stats.witnessStarVertexVisits else {throw Failure.batchedGrowthWorkBudget}
+  stats.witnessStarVertexVisits += vertices.count
+  for v in vertices.sorted() {
+   let visits=topology.byVertex[v].count
+   guard visits<=maximumStarFaces-stats.witnessStarFaceVisits else {throw Failure.batchedGrowthWorkBudget}
+   stats.witnessStarFaceVisits += visits
+   added.formUnion(topology.byVertex[v])
+  }
+  if hadWitnesses {
+   guard count<=maximumEnclosedFaces-stats.enclosedSeedScans else {throw Failure.batchedGrowthWorkBudget}
+   let candidate=selected.union(added)
+   var queued=Array(repeating:false,count:count),filled=Set<Int>(),visits=0
+   for i in candidate {queued[i]=true}
+   for seed in 0..<count {
+    stats.enclosedSeedScans += 1
+    if queued[seed] {continue}
+    guard stats.enclosedPendingPushes<maximumEnclosedFaces else {throw Failure.batchedGrowthWorkBudget}
+    queued[seed]=true;var pending=[seed],component=[Int](),protected=false
+    stats.enclosedPendingPushes += 1
+    while let i=pending.popLast() {
+     component.append(i);visits += 1
+     if c.mapping.triangles[i].contains(where:{$0<n}) {protected=true}
+     for edge in Self.edges(c.mapping.triangles[i]) {
+      guard stats.enclosedEdgeChecks<maximumEnclosedEdges else {throw Failure.batchedGrowthWorkBudget}
+      stats.enclosedEdgeChecks += 1
+      let key=edge.undirected,incident=topology.byEdge[key] ?? []
+      if key==cap || incident.count==1 {protected=true}
+      for neighbor in incident where !queued[neighbor] {
+       guard stats.enclosedPendingPushes<maximumEnclosedFaces else {throw Failure.batchedGrowthWorkBudget}
+       queued[neighbor]=true;pending.append(neighbor);stats.enclosedPendingPushes += 1
+      }
+     }
+    }
+    if !protected {filled.formUnion(component)}
+   }
+   added.formUnion(filled)
+   stats.enclosedFaceCompletion.append(.init(selectedBefore:selected.count,faceVisits:visits,filledFaces:filled.sorted(),selectedAfter:selected.union(added).count))
+  }
+  return added
+ }
+#endif
  func realize(_ boundary:[Vector2])throws->Geometry {try realize(boundary,beforePhase:{_ in})}
  private func realize(_ boundary:[Vector2],beforePhase:(Phase)throws->Void)throws->Geometry {
   guard boundary.count==c.frames.standard.count,boundary.allSatisfy(HoleGeometryKernel.finite) else {throw Failure.input}
@@ -443,6 +717,39 @@ struct SelectedHoleMappedMeshV5 {
   if !selected.isEmpty {
    for i in selected.sorted() {for v in c.mapping.triangles[i] where v>=n {selected.formUnion(topology.byVertex[v])}}
    var prepared=[(Set<Int>,[Int],[Int])]()
+#if BALLOON_SELECTED_HOLE_BATCHED_CAVITY_GROWTH_EXPERIMENT || BALLOON_DONUT_PRODUCT_PREPARATION
+   for growth in 0...policy.maximumGrowth {
+    stats.growthRounds=growth;guard selected.count<=policy.maximumFaces else {throw Failure.faceBudget}
+    guard Set(topology.byEdge[cap] ?? []).intersection(selected).count<=1 else {throw Failure.semanticCap}
+    let rs=regions(selected);guard rs.count<=policy.maximumCavities else {throw Failure.cavityBudget};stats.selectedFaceCounts.append(selected.count);prepared=[];var failed=[Set<Int>](),failedRings=[[Int]]()
+    for faces in rs {
+     do {
+      let r=try ring(faces);guard r.count<=policy.maximumRing else {throw Failure.ringBudget}
+      guard stats.batchRingValidationAttempts<(policy.maximumGrowth+1)*policy.maximumCavities else {throw Failure.batchedGrowthWorkBudget}
+      stats.batchRingValidationAttempts += 1
+      try beforePhase(.ringValidation)
+      for ps in [mesh.w,mesh.f,mesh.uv,Self.float(mesh.uv)] {_=try ringDomain(r,ps)}
+      let interior=Set(faces.flatMap{c.mapping.triangles[$0]}).subtracting(r).sorted()
+      guard interior.allSatisfy({$0>=n}) else {throw Failure.physicalInterior}
+      guard prepared.reduce(0,{$0+$1.2.count})+interior.count<=policy.maximumInsertions else {throw Failure.insertBudget}
+      prepared.append((faces,r,interior))
+     } catch {try permitGrowth(error);failed.append(faces);failedRings.append(try ring(faces))}
+    }
+    stats.batchFailedComponentCounts.append(failed.count)
+    if failed.isEmpty {break}
+    guard growth<policy.maximumGrowth else {throw Failure.growthBudget}
+    try beforePhase(.witnessExpansion)
+    let failedFaces=failed.reduce(into:Set<Int>()){$0.formUnion($1)}
+    var added=try batchWitnessNeighbors(failedRings,failedFaces:failedFaces,mesh,selected,cap,n,&stats)
+    if added.isSubset(of:selected) {
+     var neighbors=failedFaces.reduce(into:Set<Int>()){$0.formUnion(topology.adjacent[$1])}.subtracting(selected)
+     neighbors=Set(neighbors.filter{!(Self.edges(c.mapping.triangles[$0]).map{$0.undirected}.contains(cap) && !Set(topology.byEdge[cap] ?? []).intersection(selected).isEmpty)})
+     guard let next=neighbors.min() else {throw Failure.noGrowth};added=[next]
+    };selected.formUnion(added)
+    // Snapshot components may merge. Original region/ring/cap guards are run
+    // again at the start of the next global round before any construction.
+   }
+#else
    for growth in 0...policy.maximumGrowth {
     stats.growthRounds=growth;guard selected.count<=policy.maximumFaces else {throw Failure.faceBudget}
     guard Set(topology.byEdge[cap] ?? []).intersection(selected).count<=1 else {throw Failure.semanticCap}
@@ -472,10 +779,11 @@ struct SelectedHoleMappedMeshV5 {
      guard let next=neighbors.min() else {throw Failure.noGrowth};added=[next]
     };selected.formUnion(added)
    }
+#endif
    for (faces,r,interior) in prepared {
     var trialStats=stats,trial=mesh,triangles=[[Int]](),minimums=[Double](),fallback:String?,worldTriangles=[[Int]](),uvTriangles=[[Int]]()
     do {
-     try beforePhase(.sharedDP);triangles=try sharedDP(r,[trial.w,trial.f,trial.uv,Self.float(trial.uv)],&trialStats);minimums=try diskCertificate(r,triangles,trial)
+     try beforePhase(.sharedDP);triangles=try observedSharedDP(r,[trial.w,trial.f,trial.uv,Self.float(trial.uv)],&trialStats,stage:.initialCommonFour,mesh:trial,target:boundary,initial:original);minimums=try diskCertificate(r,triangles,trial)
      for v in interior {try beforePhase(.sharedInsertion);triangles=try insert(v,&trial,triangles,&trialStats)}
      _=try diskCertificate(r,triangles,trial)
     } catch {try permitOverlay(error);fallback=String(describing:error)}
@@ -488,7 +796,27 @@ struct SelectedHoleMappedMeshV5 {
      stats.containingTriangleUnions=trialStats.containingTriangleUnions;stats.insertionChildEdgeExpansions=trialStats.insertionChildEdgeExpansions;method="shared-DP"
     }
     else {
-     try beforePhase(.overlay);let result=try overlay(r,&mesh,&stats);triangles=result.0;worldTriangles=result.1;uvTriangles=result.2;minimums=try diskCertificate(r,triangles,mesh);method="exact-overlay"
+     try beforePhase(.overlay)
+     let beforeOverlay=mesh,retainedNewVertices=stats.newVertices
+     let result=try overlay(r,&mesh,&stats,diagnosticTarget:boundary,diagnosticInitial:original);triangles=result.0;worldTriangles=result.1;uvTriangles=result.2
+     var failedRepresentation:Int?=nil,failedTriangle:Int?=nil
+     do {minimums=try diskCertificate(r,triangles,mesh,onDeterminantFailure:{failedRepresentation=$0;failedTriangle=$1})}
+     catch {
+      guard Self.retryEligible(error as? Failure,representation:failedRepresentation,used:stats.successorUsed),let ordinal=failedTriangle,result.3.indices.contains(ordinal) else {throw error}
+      let sourceFace=result.3[ordinal]
+      guard let replacementWorld=try chooseSourceSuccessor(r,worldTriangles,sourceFace,beforeOverlay,&stats) else {throw error}
+      stats.successorUsed=true;stats.successorFailureTriangle=triangles[ordinal];stats.successorFailureRepresentation=failedRepresentation
+      let pairs=replacementWorld.count*uvTriangles.count
+      guard stats.overlayPairTests<=policy.maximumPairs,pairs<=policy.maximumPairs-stats.overlayPairTests else {throw Failure.overlayPairBudget}
+      guard stats.overlayCells<policy.maximumCells else {throw Failure.overlayCellBudget}
+      guard stats.overlayVertexAttempts<policy.maximumNewVertices else {throw Failure.overlayVertexBudget}
+      guard stats.emittedOverlayTriangles<policy.maximumReplacementTriangles else {throw Failure.overlayTriangleBudget}
+      mesh=beforeOverlay;stats.newVertices=retainedNewVertices
+      let successor=try overlay(r,&mesh,&stats,diagnosticTarget:boundary,diagnosticInitial:original,sources:(replacementWorld,uvTriangles))
+      triangles=successor.0;worldTriangles=successor.1
+      minimums=try diskCertificate(r,triangles,mesh)
+     }
+     method=worldTriangles != result.1 ? "exact-overlay-coarse-world-successor":"exact-overlay"
      for v in interior {try beforePhase(.overlayInsertion);triangles=try insert(v,&mesh,triangles,&stats)}
      _=try diskCertificate(r,triangles,mesh)
     }
@@ -529,10 +857,30 @@ struct SelectedHoleMappedMeshV5 {
    try stats.projectionWork.charge("constructionBindingEncoding",bindingWork.used)
    encoding.string("generated-slot-projection-construction/1");encoding.string(bindingDigest)
   }
+  encoding.u(UInt64(stats.selectorWork));encoding.u(UInt64(stats.overlayVertexAttempts));encoding.u(UInt64(stats.emittedOverlayTriangles));encoding.u(stats.successorUsed ? 1:0);encoding.ints(stats.successorEdge)
   let digest=encoding.hash
   guard mesh.versions.count==mesh.w.count,mesh.actions.count==stats.newVertices+stats.insertedVertices.count,mesh.actions.count<=policy.maximumNewVertices+policy.maximumInsertions else {throw SelectedHoleGeometricLineage.Failure.inconsistentCounts}
   let lineage=SelectedHoleGeometricLineage(geometryDigest:digest,physicalCount:n,originalRenderCount:originalCount,initialWorld:original.w,initialWorldFloat:original.f,actions:mesh.actions,finalVersions:mesh.versions,finalWorld:mesh.w,finalWorldFloat:mesh.f,uvFloat:Self.float(mesh.uv),triangles:constructionTriangles,outputProjection:outputProjection,constructionUV:mesh.uv)
-  return Geometry(boundary:boundary,world:outputWorld,worldFloat:outputFloat,uv:outputUV,uvFloat:uf,triangles:triangles,samples:samples,stats:stats,source:source,reference:reference,policy:policy.identity,digest:digest,minimums:minimums,lineage:lineage,validated:true)
+  let geometry=Geometry(boundary:boundary,world:outputWorld,worldFloat:outputFloat,uv:outputUV,uvFloat:uf,triangles:triangles,samples:samples,stats:stats,source:source,reference:reference,policy:policy.identity,digest:digest,minimums:minimums,lineage:lineage,validated:true)
+  if stats.successorUsed {
+   if Self.genericSuccessorSequence<UInt64.max {
+    Self.genericSuccessorSequence += 1
+    do {
+     guard geometry.world.count<=4096,geometry.worldFloat.count<=4096,geometry.uv.count<=4096,geometry.uvFloat.count<=4096,
+      geometry.boundary.count<=4096,geometry.triangles.count<=8192,geometry.samples.count<=policy.maximumNewVertices,
+      geometry.lineage.actions.count<=policy.maximumNewVertices+policy.maximumInsertions,geometry.stats.regions.count<=policy.maximumCavities else {throw Failure.input}
+     let bytes=try geometry.lineage.encodedActions()
+     guard bytes.count<=2*1024*1024 else {throw Failure.input}
+     let hash=SHA256.hash(data:bytes).map{String(format:"%02x",$0)}.joined()
+     Self.genericSuccessorDiagnostic=GenericSuccessorDiagnostic(sequence:Self.genericSuccessorSequence,geometry:geometry,encodedLineage:bytes,encodedLineageSHA256:hash,captureFailure:nil)
+    } catch {
+     Self.genericSuccessorDiagnostic=GenericSuccessorDiagnostic(sequence:Self.genericSuccessorSequence,geometry:nil,encodedLineage:nil,encodedLineageSHA256:nil,captureFailure:String(String(describing:error).prefix(256)))
+    }
+   } else {
+    Self.genericSuccessorDiagnosticOverflow=true;Self.genericSuccessorDiagnostic=nil
+   }
+  }
+  return geometry
  }
  private func sample(_ uv:Vector2)throws->Sample {
   var hits=[Sample]()
@@ -551,7 +899,7 @@ struct SelectedHoleMappedMeshV5 {
  }
  struct Encoding {
   var data=Data()
-  mutating func u(_ x:UInt64) {for s in stride(from:56,through:0,by:-8) {data.append(UInt8(truncatingIfNeeded:x>>s))}}
+  mutating func u(_ x:UInt64) {var word=x.bigEndian;withUnsafeBytes(of:&word) {data.append(contentsOf:$0)}}
   mutating func string(_ x:String) {let b=Array(x.utf8);u(UInt64(b.count));data.append(contentsOf:b)}
   mutating func points(_ x:[Vector2]) {u(UInt64(x.count));for p in x {u(p.x.bitPattern);u(p.y.bitPattern)}}
   mutating func ints(_ x:[Int]) {u(UInt64(x.count));for i in x {u(UInt64(i))}}
