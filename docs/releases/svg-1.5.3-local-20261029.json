@@ -1,0 +1,20 @@
+{
+  "version": "1.5.3",
+  "build": "29",
+  "bundleIdentifier": "com.balloonspace.svg-next-candidate",
+  "sourceCommit": "b567e35a293e679b1b3c1ce027b7a4e55799d9bb",
+  "app": "build/BalloonSpace-1.5.3.app",
+  "binarySHA256": "49f6fead6d9453c990cfa97b1f9cf3f983608bdf1d2f2a1ddfb913a26afb122a",
+  "plistSHA256": "f48be1c9b51b35eea8a9fd426f90162e0d66ff79f33dcf67907009cf44ba4945",
+  "coreContactSHA256": "9a95c3af09bd16b0b11b5f4a1f207e8d43b6b7b39a8fd7d57f86c4d36eb7bc78",
+  "resourceComparison": "1125 regular files match 1.5.2 by SHA256",
+  "restoreTick": 6,
+  "restoreSteps": 0,
+  "recovery": "data/test-data/untracked/liquid-contact-basis-release-20261029/RELEASE-SMOKE.json",
+  "representativeLoop": "data/test-data/untracked/liquid-contact-local-basis-20261029/SUMMARY.json",
+  "limitations": [
+    "Engineering patch version choice",
+    "Finder visible interaction and visible FPS not measured",
+    "One 59.91 Hz simulation window is not proof of stable 60Hz"
+  ]
+}
