@@ -1,0 +1,27 @@
+{
+  "version": "1.5.4",
+  "build": "30",
+  "bundleIdentifier": "com.balloonspace.svg-next-candidate",
+  "sourceCommit": "3a7392f9b50a6f635dd5d4b75f4e0f38cda94a04",
+  "app": "build/BalloonSpace-1.5.4.app",
+  "binarySHA256": "28c05db473bdf7326853adcd937e81eabd9e316d08483986b4fdc60ae280124a",
+  "plistSHA256": "c1dd5e175822162a6e1069240a2b77043dbdbf0c0af43bf26d7c86b2e8ecd92d",
+  "sourcePins": "data/test-data/untracked/r14-r22-integration-20261029/source-pins.json",
+  "checks": {
+    "coreABI": "full162 Release exit0",
+    "app": "Release exit0",
+    "finalRestoreSaveExit": "tick6 exact zero-step restore and exit0",
+    "R14": "native Heart5 and Donut1 1→1.1 resize; fresh geometry exact; next17031; ledger FIFO/draining conservation",
+    "R22": "native reduced scheduling20Hz/physics60Hz; freeze tick unchanged; user pause retained; NSWorkspace target startup/multi-instance/manual freeze overlap; release stop and target exit same checkpoint restore; resetCountOnLaunch true preserved session"
+  },
+  "limitations": [
+    "Actual visible freeze/hidden/menu reachability not inspected in this combined run",
+    "R14 native Core command exercised; actual mouse size-menu flow not exercised",
+    "Retained-after-exit and system/battery combinations reuse portable/source evidence, not forced native state",
+    "No new performance or visible FPS measurement",
+    "First sandbox NSApplication registration SIGABRT and invalid test-envelope attempt preserved in raw task output"
+  ],
+  "recovery": "data/test-data/untracked/r14-r22-integration-20261029/FINAL.json",
+  "raw": "data/tmp/test-data/r14-r22-integration-20261029",
+  "cache": "data/build-cache/swiftpm/tasks/r14-r22-integration-20261029"
+}
