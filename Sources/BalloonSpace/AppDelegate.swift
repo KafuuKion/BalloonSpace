@@ -1100,7 +1100,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         r141OwnedRuntime?.beginTermination()
         do {
-            if r141OwnedRuntime?.canWriteCheckpoint == true { try r141OwnedRuntime?.saveCheckpoint() }
+            if let warning = try r141OwnedRuntime?.saveForTermination() {
+                FileHandle.standardError.write(Data(("R141 quit: \(warning)\n").utf8))
+            }
             #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             try NC7StableCheckpoint.drain()
             #endif
@@ -4599,14 +4601,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         applyLightingSettings()
         applyOverlaySettings(previous: previous)
         fixupOverlayIndices(previous: previous, current: s)
-        do {
-            try runtime.submitSettings(NC7AppliedSettings(settings: s).physics)
-            // Preserve an admitted change even while the World remains paused.
-            if runtime.canWriteCheckpoint { try runtime.saveCheckpoint(); r141SaveError = nil }
-        } catch {
-            r141SaveError = error
-            NSLog("R141 settings/save failed; live state retained: %@", String(describing: error))
+        let physics = NC7AppliedSettings(settings: s).physics
+        if previous.map({ NC7AppliedSettings(settings: $0).physics != physics }) ?? true {
+            do {
+                try runtime.submitSettings(physics)
+                // Preserve a real physics change even while the World is paused.
+                if runtime.canWriteCheckpoint { try runtime.saveCheckpoint(); r141SaveError = nil }
+            } catch {
+                r141SaveError = error
+                NSLog("R141 settings/save failed; live state retained: %@", String(describing: error))
+            }
         }
+        // UI/power-only changes were already durably committed by SettingsStore.
+        // They must not request a numerical checkpoint from a failed World.
+        // Decor remapping/checkpoint identity is owned by commitProductSettings.
         if previous?.interactionBindings != s.interactionBindings { router.cancelCurrentInteraction() }
         router.bindings = s.interactionBindings
         if r141InputVisible { hotkeys.apply(settings: s) } else { hotkeys.stop() }

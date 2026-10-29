@@ -1146,11 +1146,15 @@ final class R141OwnedAppRuntime {
     #if BALLOONSPACE_SVG_FUTURE
     func commitProductSettings(_ settings: AppSettings) throws {
         try queue.sync {
-            guard failure == nil, let frame = current() else {
+            guard let frame = current() else {
                 throw IPCError(failure ?? "No accepted owned publication for settings")
             }
             let physics = NC7AppliedSettings(settings: settings).physics
             if physics != submittedSettings() {
+                // A failed simulation cannot accept new physics. Unrelated UI/
+                // power settings still use the normal durable settings validator
+                // and the last accepted publication, without touching the World.
+                if let failure { throw IPCError(failure) }
                 try preflightOwnedRuntimeCommands([.applySettings(physics)])
                 _ = try OrdinaryMaterialCommandAdmission.project(pending + [.applySettings(physics)],
                     from: world.ordinaryMaterialCommandState)
@@ -1158,6 +1162,9 @@ final class R141OwnedAppRuntime {
             let remap = try NC7StableCheckpoint.prepareOwnedSettings(settings, frame: frame, pending: pending)
             let slotIdentityChanged = R141OwnedSession.overlayReferences(try NC7StableCheckpoint.readSettings()) !=
                 R141OwnedSession.overlayReferences(settings)
+            // These edits require an actual World mutation or a new numerical
+            // checkpoint. Keep their failure fence; never clear a geometry error.
+            if let failure, !remap.isEmpty || slotIdentityChanged { throw IPCError(failure) }
             guard !remap.isEmpty else {
                 if slotIdentityChanged { try saveCheckpointOnQueue() }
                 try NC7StableCheckpoint.saveOwnedSettings(settings, frame: frame, pending: pending)
@@ -1385,6 +1392,21 @@ final class R141OwnedAppRuntime {
         queue.sync {
             terminationPending = false
             if renderOnPublication { requestPublishedRender() }
+        }
+    }
+    /// A terminal simulation failure must not trap the user inside a modal Quit loop.
+    /// Never serialize the failed World over the last checkpoint. Storage failures
+    /// on the healthy save/drain path still propagate and remain cancelable.
+    func saveForTermination() throws -> String? {
+        try queue.sync {
+            if let failure {
+                let warning = "Simulation failed (\(failure)); existing checkpoint left untouched at \(Self.checkpoint.path). Current failed state and uncommitted input were not saved."
+                log(["event": "quit-with-unsaved-failed-state", "error": failure,
+                     "checkpoint": Self.checkpoint.path, "checkpointOverwritten": false])
+                return warning
+            }
+            if canWriteCheckpoint { try saveCheckpointOnQueue() }
+            return nil
         }
     }
     func saveCheckpoint() throws { try queue.sync { try saveCheckpointOnQueue() } }
