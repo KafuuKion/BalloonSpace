@@ -5355,7 +5355,12 @@ extension AppDelegate {
     }
     @MainActor
     private func revisionAuthoringIPC(_ command: String, _ args: [String: IPCValue]) throws -> [String: IPCValue] {
-        guard ProcessInfo.processInfo.environment["BALLOON_SVG_REVISION_AUTHORING"] == "1",
+        #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
+        let authoringEnabled = LiquidReleaseBootstrap.isHeadless
+        #else
+        let authoringEnabled = ProcessInfo.processInfo.environment["BALLOON_SVG_REVISION_AUTHORING"] == "1"
+        #endif
+        guard authoringEnabled,
               CustomShapeAuthoringProvider.availableInProfile else { throw IPCError("Authoring adapter disabled") }
         if command == "authoring.status" { return try revisionAuthoringStatus() }
         guard ["authoring.open", "authoring.edit", "authoring.generate", "authoring.select"].contains(command),

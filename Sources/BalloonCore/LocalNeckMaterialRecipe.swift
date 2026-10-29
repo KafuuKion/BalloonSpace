@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 
 #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
 /// Restricted CPU material recipe, selected explicitly by the ordinary fresh
@@ -62,6 +63,21 @@ public struct LocalNeckMaterialRecipe {
     }
     #endif
 
+    /// General capability for a registered, single connected body with its authored nozzle.
+    /// No NC7 family membership, fixed join indices, or new material rests are inferred.
+    static func preservingRegisteredAsset(_ asset: BalloonMeshAsset, family: String) throws -> Self {
+        guard asset.chambers.count == 1, asset.chambers[0].kind == .blob,
+              asset.throats.count == 1, asset.throats[0].isNozzle,
+              asset.loops.count == 1, asset.nozzle.vertices.count == 6 else { throw Failure.invalidReference }
+        let encoder=JSONEncoder();encoder.outputFormatting=[.sortedKeys]
+        let digest=SHA256.hash(data:try encoder.encode(asset)).map{String(format:"%02x",$0)}.joined()
+        let identity=OrdinaryMaterialArchive.preservedAssetRule + "/" + family + "/" + digest
+        let archive=OrdinaryMaterialArchive(schemaVersion:3,recipeIdentity:identity,family:family,
+            resourceSHA256:digest,scalePolicyIdentity:Self.scalePolicyIdentity,
+            constitutiveLawIdentity:"calibrated",softnessPolicyIdentity:OrdinaryLocalNeckSoftness.identity)
+        return Self(identity:identity,archiveIdentity:archive,asset:asset,rightJoin:0,leftJoin:0)
+    }
+
     /// Ephemeral admission inputs. Validation is pure and grants no owner or certificate.
     struct ConstructionAdmission {
         let registeredAsset: BalloonMeshAsset?
@@ -118,6 +134,18 @@ public struct LocalNeckMaterialRecipe {
     /// rounded cap/rest checks remain mandatory; no physical similarity is implied.
     func prepareForInstallation(_ balloon: SoftBalloon, sizeScale: Double = 1, softness: Double = 50) throws -> Prepared {
         let legacyRegions=try balloon.legacyRegionReferences()
+        if archiveIdentity.preservesRegisteredAssetMaterial {
+            try validateConstruction(.init(registeredAsset:asset,sizeScale:sizeScale,law:balloon.law))
+            let standard=sizeScale == 1 ? asset.keyframes.standard : asset.keyframes.standard.map{$0 * sizeScale}
+            guard legacyRegions.count == 2, legacyRegions.filter({!$0.isThroat}).count == 1,
+                  balloon.keyframeSet?.standard == standard, balloon.vertexCount == asset.vertexCount else {throw Failure.ownerMismatch}
+            let rests=balloon.restEdgeLengths
+            return Prepared(owner:ObjectIdentifier(balloon),archiveIdentity:archiveIdentity,identity:identity,
+                sizeScale:sizeScale,reservePolicy:Self.scalePolicyIdentity,rest:rests,originalRest:rests,
+                standardLengths:standard.indices.map{standard[$0].distance(to:standard[balloon.nextVertex[$0]])},
+                localEdges:[],softness:softness,stiffnessGain:try OrdinaryLocalNeckSoftness.stiffnessGain(softness))
+        }
+
         let stiffnessGain = try OrdinaryLocalNeckSoftness.stiffnessGain(softness)
         let reserve = try Self.reserve(sizeScale: sizeScale)
         func scaled(_ frame: [Vector2]) -> [Vector2] {

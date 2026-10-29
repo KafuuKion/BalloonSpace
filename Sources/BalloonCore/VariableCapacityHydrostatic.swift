@@ -33,7 +33,23 @@ public enum VariableCapacityHydrostatic {
             capacity:capacity,capacityGradient:capacityGradient,
             up:up,density:density,gravity:gravity,rt:rt,
             ambientPressure:ambientPressure,context:context)
-        result.sealVertexIndices = [domain.loops[0].last!, domain.loops[0].first!]
+        // Loop winding/start normalization does not place the seal at last->first.
+        // Identify the actual replacement edge, not an arbitrary material edge.
+        // This also retains the locallySealed visible-chord fallback unchanged.
+        let originalEdges=Set(outer.indices.map { i -> String in
+            let a=outer[i],b=outer[(i+1)%outer.count]
+            return "\(min(a,b)):\(max(a,b))"
+        })
+        let sealed=domain.loops[0]
+        let replacementEdges=sealed.indices.compactMap { i -> [Int]? in
+            let a=sealed[i],b=sealed[(i+1)%sealed.count]
+            return originalEdges.contains("\(min(a,b)):\(max(a,b))") ? nil:[a,b]
+        }
+        guard replacementEdges.count == 1,
+              replacementEdges[0].allSatisfy({nozzleVertices.contains($0)}) else {
+            throw HydrostaticRefusal.ambiguousSeal
+        }
+        result.sealVertexIndices = replacementEdges[0]
         return result
     }
 

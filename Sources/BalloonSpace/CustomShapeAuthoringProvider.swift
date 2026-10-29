@@ -30,7 +30,7 @@ actor CustomShapeAuthoringCapability {
 
 enum CustomShapeAuthoringProvider {
     /// Frozen authoring implementation/closure, independent of current physical Core build.
-    private static let generatorImplementationIdentity = "9066ea3f21fb53b27628249a19c9521b51f8494fd3a5c1f05d571f22f2387d4b"
+    private static let generatorImplementationIdentity = "c38621fe6451cc6baaf8bab4f6b7d46119a469904048e2d7632d613e9c985698"
     static var availableInProfile: Bool {
         #if BALLOONSPACE_NC7_ORDINARY1X_DAILY && !BALLOONSPACE_SVG_FUTURE
         false
@@ -40,6 +40,30 @@ enum CustomShapeAuthoringProvider {
     }
     /// Provisioned by the build owner, never selected from SVG metadata or a file picker.
     /// This is an environment input, separate from the compiled source identity.
+    struct BundledRuntime: Codable, Sendable {
+        let rootPath: String
+        let pythonPath: String
+        let versionPath: String
+        let frameworksPath: String
+        let librariesPath: String
+        let manifestPath: String
+        let manifestSHA256: String
+        let canonicalPrefix: String
+    }
+    private struct RuntimeFiles: Decodable, Sendable {
+        struct File: Decodable, Sendable { let path: String; let bytes: Int; let SHA256: String }
+        let schema: String
+        let files: [File]
+    }
+    private struct RuntimeBinding: Sendable {
+        let root: URL
+        let python: URL
+        let version: URL
+        let frameworks: URL
+        let libraries: URL
+        let catalog: URL
+        let specification: BundledRuntime
+    }
     struct Manifest: Codable, Sendable {
         let schema: String
         let sourceIdentity: String
@@ -52,6 +76,18 @@ enum CustomShapeAuthoringProvider {
         let timeoutSeconds: Double
         let bundledRepositoryPath: String?
         let bundledDriverPath: String?
+        let bundledRuntime: BundledRuntime?
+        init(schema: String, sourceIdentity: String, python: URL, driver: URL, repository: URL,
+             closurePins: [String: String], numericalRuntimePins: [String: String],
+             referenceImplementationSHA256: String, timeoutSeconds: Double,
+             bundledRepositoryPath: String?, bundledDriverPath: String?, bundledRuntime: BundledRuntime? = nil) {
+            self.schema = schema; self.sourceIdentity = sourceIdentity; self.python = python
+            self.driver = driver; self.repository = repository; self.closurePins = closurePins
+            self.numericalRuntimePins = numericalRuntimePins
+            self.referenceImplementationSHA256 = referenceImplementationSHA256; self.timeoutSeconds = timeoutSeconds
+            self.bundledRepositoryPath = bundledRepositoryPath; self.bundledDriverPath = bundledDriverPath
+            self.bundledRuntime = bundledRuntime
+        }
     }
     static func bundled(storageRoot: URL) throws -> CustomShapeAuthoringService {
         guard availableInProfile else { throw failure("profile_unavailable") }
@@ -76,8 +112,25 @@ enum CustomShapeAuthoringProvider {
                   resolved == resolved.resolvingSymlinksInPath() else { throw failure("provider_binding") }
             return resolved
         }
+        let runtime: RuntimeBinding?
+        if let specification = decoded.bundledRuntime {
+            let root = try resource(specification.rootPath, fallback: resources)
+            let binding = RuntimeBinding(root: root,
+                python: try contained(specification.pythonPath, in: root),
+                version: try contained(specification.versionPath, in: root),
+                frameworks: try contained(specification.frameworksPath, in: root),
+                libraries: try contained(specification.librariesPath, in: root),
+                catalog: try contained(specification.manifestPath, in: root), specification: specification)
+            guard specification.canonicalPrefix.hasPrefix("/"),
+                  URL(fileURLWithPath: specification.canonicalPrefix).standardizedFileURL.path == specification.canonicalPrefix,
+                  FileManager.default.isExecutableFile(atPath: binding.python.path) else { throw failure("provider_binding") }
+            runtime = binding
+        } else { runtime = nil }
+        #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
+        guard runtime != nil else { throw failure("provider_binding") }
+        #endif
         let manifest = Manifest(schema: decoded.schema, sourceIdentity: decoded.sourceIdentity,
-            python: decoded.python, driver: try resource(decoded.bundledDriverPath, fallback: decoded.driver),
+            python: runtime?.python ?? decoded.python, driver: try resource(decoded.bundledDriverPath, fallback: decoded.driver),
             repository: try resource(decoded.bundledRepositoryPath, fallback: decoded.repository),
             closurePins: decoded.closurePins, numericalRuntimePins: decoded.numericalRuntimePins,
             referenceImplementationSHA256: decoded.referenceImplementationSHA256,
@@ -88,12 +141,15 @@ enum CustomShapeAuthoringProvider {
               [manifest.python, manifest.driver, manifest.repository].allSatisfy({ $0.isFileURL && $0.path.hasPrefix("/") && $0.standardizedFileURL == $0.resolvingSymlinksInPath() }) else { throw failure("provider_binding") }
         let reference = manifest.repository.appendingPathComponent("Sources/BalloonSpace/FrozenRoundStandardNeckProfile.swift")
         guard CustomShapeDigest.sha256(try CustomShapeNativeGenerationTool.read(reference)) == manifest.referenceImplementationSHA256 else { throw failure("provider_binding") }
-        try verifyRuntime(manifest)
+        try verifyRuntime(manifest, binding: runtime)
         let outputRoot = storageRoot.deletingLastPathComponent().appendingPathComponent("custom-shape-authoring", isDirectory: true)
         guard outputRoot.standardizedFileURL == outputRoot.resolvingSymlinksInPath() else { throw failure("provider_binding") }
         let tool = try CustomShapeNativeGenerationTool(configuration: .init(python: manifest.python, driver: manifest.driver,
             repository: manifest.repository, jobsRoot: outputRoot.appendingPathComponent("jobs"),
-            driverSHA256: manifest.closurePins["driver"] ?? "", timeoutSeconds: manifest.timeoutSeconds))
+            driverSHA256: manifest.closurePins["driver"] ?? "", timeoutSeconds: manifest.timeoutSeconds,
+            frameworkSearchPath: runtime?.frameworks, librarySearchPath: runtime?.libraries,
+            runtimeRelocation: runtime.map { CustomShapeNativeGenerationTool.RuntimeRelocation(actualPrefix: $0.version,
+                canonicalPrefix: $0.specification.canonicalPrefix, expectedPins: manifest.numericalRuntimePins) }))
         guard tool.closureSHA256 == CustomShapeDigest.sha256(try CustomShapeDigest.encode(manifest.closurePins)) else { throw failure("provider_binding") }
         // No output directory is created until the trusted configuration has been checked.
         try FileManager.default.createDirectory(at: outputRoot, withIntermediateDirectories: true)
@@ -108,7 +164,7 @@ enum CustomShapeAuthoringProvider {
             .init(name: "generator", revision: CustomShapeNativeGenerationTool.revision, sha256: CustomShapeDigest.sha256(try CustomShapeDigest.encode(closure))),
             .init(name: "standard-neck-reference", revision: FrozenRoundStandardNeckProfile.recipeID, sha256: manifest.referenceImplementationSHA256)]
         return CustomShapeAuthoringService(generate: { request in
-            try verifyRuntime(manifest)
+            try verifyRuntime(manifest, binding: runtime)
             return try await coordinator.generate(id: request.record.id, expectedDraftRevision: request.record.revision,
                 expectedSourceSHA256: request.record.sourceSHA256, expectedOptions: request.record.options,
                 recipe: .singleRegion(transitionHeightMeters: request.transitionHeightMeters), expectedCandidateRevision: request.previousCandidateRevision).candidate
@@ -116,9 +172,60 @@ enum CustomShapeAuthoringProvider {
             try CustomShapeCandidateStore(root: candidateRoot).loadGenerated(draft: record, dependencies: dependencies)
         })
     }
-    private static func verifyRuntime(_ manifest: Manifest) throws {
+    private static func contained(_ relative: String, in root: URL) throws -> URL {
+        guard !relative.isEmpty, !relative.hasPrefix("/"),
+              !relative.split(separator: "/").contains(where: { $0 == ".." || $0 == "." }) else { throw failure("provider_binding") }
+        let url = root.appendingPathComponent(relative).standardizedFileURL
+        guard url.path.hasPrefix(root.path + "/"), url == url.resolvingSymlinksInPath() else { throw failure("provider_binding") }
+        return url
+    }
+    private static func verifyRuntime(_ manifest: Manifest, binding: RuntimeBinding?) throws {
+        if let binding {
+            let bytes = try CustomShapeNativeGenerationTool.read(binding.catalog, maximum: 2_000_000)
+            guard CustomShapeDigest.sha256(bytes) == binding.specification.manifestSHA256 else { throw failure("provider_binding") }
+            let catalog = try JSONDecoder().decode(RuntimeFiles.self, from: bytes)
+            guard catalog.schema == "bundled-python-runtime/1", !catalog.files.isEmpty, catalog.files.count <= 10000,
+                  Set(catalog.files.map(\.path)).count == catalog.files.count,
+                  catalog.files.allSatisfy({ $0.bytes >= 0 && $0.bytes <= 64_000_000 }),
+                  catalog.files.reduce(Int64(0), { $0 + Int64($1.bytes) }) <= 512_000_000 else { throw failure("provider_binding") }
+            let expectedFiles = Set(catalog.files.map(\.path))
+            guard expectedFiles.contains(binding.specification.pythonPath),
+                  !expectedFiles.contains(binding.specification.manifestPath) else { throw failure("provider_binding") }
+            for canonical in manifest.numericalRuntimePins.keys {
+                let prefix = binding.specification.canonicalPrefix
+                guard canonical.hasPrefix(prefix + "/") else { throw failure("provider_binding") }
+                let relative = binding.specification.versionPath + "/" + String(canonical.dropFirst(prefix.count + 1))
+                guard expectedFiles.contains(relative) else { throw failure("provider_binding") }
+            }
+            var folders = [binding.root], actualFiles = Set<String>(), entries = 0
+            while let folder = folders.popLast() {
+                for item in try FileManager.default.contentsOfDirectory(at: folder,
+                    includingPropertiesForKeys: [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey]) {
+                    entries += 1
+                    guard entries <= 20000 else { throw failure("provider_binding") }
+                    let values = try item.resourceValues(forKeys: [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey])
+                    guard values.isSymbolicLink != true else { throw failure("provider_binding") }
+                    if values.isDirectory == true { folders.append(item) }
+                    else {
+                        guard values.isRegularFile == true, item.path.hasPrefix(binding.root.path + "/") else { throw failure("provider_binding") }
+                        actualFiles.insert(String(item.path.dropFirst(binding.root.path.count + 1)))
+                    }
+                }
+            }
+            guard actualFiles == expectedFiles.union([binding.specification.manifestPath]) else { throw failure("provider_binding") }
+            for file in catalog.files {
+                let actual = try contained(file.path, in: binding.root)
+                let value = try CustomShapeNativeGenerationTool.read(actual, maximum: 64_000_000)
+                guard value.count == file.bytes, CustomShapeDigest.sha256(value) == file.SHA256 else { throw failure("provider_binding") }
+            }
+        }
         for (path, expected) in manifest.numericalRuntimePins {
-            let url = URL(fileURLWithPath: path)
+            let url: URL
+            if let binding {
+                let prefix = binding.specification.canonicalPrefix
+                guard path.hasPrefix(prefix + "/") else { throw failure("provider_binding") }
+                url = try contained(String(path.dropFirst(prefix.count + 1)), in: binding.version)
+            } else { url = URL(fileURLWithPath: path) }
             guard path.hasPrefix("/"), url.standardizedFileURL == url.resolvingSymlinksInPath(),
                   CustomShapeDigest.sha256(try CustomShapeNativeGenerationTool.read(url)) == expected else { throw failure("provider_binding") }
         }

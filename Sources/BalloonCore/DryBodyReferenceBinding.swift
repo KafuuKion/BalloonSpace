@@ -17,7 +17,7 @@ struct DryBodyReferenceDescriptor: Equatable, Codable, Sendable {
 
     init(mechanicalMaterialArchive: OrdinaryMaterialArchive, sizeScale: Double) throws {
         guard sizeScale.isFinite, (0.0625...16).contains(sizeScale),
-              mechanicalMaterialArchive.schemaVersion == 2,
+              (mechanicalMaterialArchive.schemaVersion == 2 || mechanicalMaterialArchive.preservesRegisteredAssetMaterial),
               mechanicalMaterialArchive.constitutiveLawIdentity == "calibrated" else {
             throw DryBodyReferenceBindingFailure.invalidDescriptor
         }
@@ -93,7 +93,7 @@ struct DryBodyReferenceDescriptor: Equatable, Codable, Sendable {
 
     init(mechanicalMaterialArchive: OrdinaryMaterialArchive, sizeScale: Double) throws {
         guard sizeScale.isFinite, (0.0625...16).contains(sizeScale),
-              mechanicalMaterialArchive.schemaVersion == 2,
+              (mechanicalMaterialArchive.schemaVersion == 2 || mechanicalMaterialArchive.preservesRegisteredAssetMaterial),
               mechanicalMaterialArchive.constitutiveLawIdentity == "calibrated" else {
             throw DryBodyReferenceBindingFailure.invalidDescriptor
         }

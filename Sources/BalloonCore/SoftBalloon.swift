@@ -958,7 +958,7 @@ public final class SoftBalloon {
                 (ordinaryMaterialArchive?.recipeIdentity == localNeckMaterialIdentity &&
                  ordinaryMaterialArchive?.scalePolicyIdentity == localNeckReservePolicy &&
                  ordinaryMaterialArchive?.constitutiveLawIdentity == "calibrated" &&
-                 ordinaryMaterialArchive?.schemaVersion == 2 &&
+                 (ordinaryMaterialArchive?.schemaVersion == 2 || ordinaryMaterialArchive?.preservesRegisteredAssetMaterial == true) &&
                  ordinaryMaterialArchive?.softnessPolicyIdentity == OrdinaryLocalNeckSoftness.identity)),
               let softness = localNeckComplianceSoftness,
               localNeckComplianceScale == (try? OrdinaryLocalNeckSoftness.stiffnessGain(softness)),
@@ -11533,7 +11533,7 @@ public final class SoftBalloon {
     func installLocalNeckMaterial(_ prepared: LocalNeckMaterialRecipe.Prepared) throws {
         let expectedGain = try OrdinaryLocalNeckSoftness.stiffnessGain(prepared.softness)
         guard prepared.stiffnessGain == expectedGain,
-              prepared.archiveIdentity.schemaVersion == 2,
+              (prepared.archiveIdentity.schemaVersion == 2 || prepared.archiveIdentity.preservesRegisteredAssetMaterial),
               prepared.archiveIdentity.softnessPolicyIdentity == OrdinaryLocalNeckSoftness.identity,
               localMaterialBirthWindowOpen, prepared.owner == ObjectIdentifier(self),
               provenancePhase == .building, provenanceOwner == nil,
@@ -11559,7 +11559,7 @@ public final class SoftBalloon {
         guard total.isFinite, total > 0, latexMasses.allSatisfy({ $0.isFinite && $0 > 0 }),
               abs(latexMasses.reduce(0, +) - latexMass) <= latexMass * 1e-12,
               Set(prepared.localEdges).count == prepared.localEdges.count,
-              !prepared.localEdges.isEmpty,
+              (!prepared.localEdges.isEmpty || prepared.archiveIdentity.preservesRegisteredAssetMaterial),
               prepared.standardLengths.allSatisfy({ $0.isFinite && $0 > 0 }) else {
             throw LocalNeckMaterialRecipe.Failure.invalidReference
         }
@@ -11580,7 +11580,7 @@ public final class SoftBalloon {
         localNeckReservePolicy = prepared.reservePolicy
         localNeckComplianceSoftness = prepared.softness
         localNeckComplianceScale = prepared.stiffnessGain
-        latexMassPerVertex = latexMasses
+        if !prepared.archiveIdentity.preservesRegisteredAssetMaterial { latexMassPerVertex = latexMasses }
         masses = latexMassPerVertex
         // No stale rest-arc, stiffness or implicit ownership cache survives install.
         bendingGoal = []; bendingLineForce = []; bendingLineStretch = []
@@ -11710,7 +11710,7 @@ public final class SoftBalloon {
         guard case .legacyFrozen = body.selectedFluidReference,
               body.volumeModel == .blob,
               body.edgeIDs.allSatisfy({ positions.indices.contains($0) && edgeOwner[$0] == bodyIndex }),
-              !localNeckRestLengths.isEmpty,
+              (!localNeckRestLengths.isEmpty || ordinaryMaterialArchive?.preservesRegisteredAssetMaterial == true),
               localNeckRestLengths.keys.allSatisfy({ body.edgeIDs.contains($0) }) else {
             throw LocalNeckMaterialRecipe.Failure.invalidMaterialState("dry reference edge ownership")
         }
@@ -11735,7 +11735,8 @@ public final class SoftBalloon {
         let evaluator = try BodyGasReference(poses: poses, areaCycles: body.boundaryDomain?.cycles ?? [body.vertexIDs], edges: edges,
             normalVolume: body.standardVolume,
             law: .init(c1: law.c1, c2: law.c2, t0: law.t0, limit: law.lambdaMax),
-            canonicalEnvironment: .init(pressure: environment.pressure, rt: environment.rt), stablePoseArea: stablePoseArea)
+            canonicalEnvironment: .init(pressure: environment.pressure, rt: environment.rt), stablePoseArea: stablePoseArea,
+            requireAuthoredCaps: ordinaryMaterialArchive?.preservesRegisteredAssetMaterial != true)
         guard let nz = nozzle, regions.indices.contains(nz.regionIndex), nz.chamberIndex == bodyIndex else {
             throw LocalNeckMaterialRecipe.Failure.invalidMaterialState("selected terminal ownership")
         }
@@ -21973,7 +21974,7 @@ public final class SoftBalloon {
     func installLocalNeckMaterial(_ prepared: LocalNeckMaterialRecipe.Prepared) throws {
         let expectedGain = try OrdinaryLocalNeckSoftness.stiffnessGain(prepared.softness)
         guard prepared.stiffnessGain == expectedGain,
-              prepared.archiveIdentity.schemaVersion == 2,
+              (prepared.archiveIdentity.schemaVersion == 2 || prepared.archiveIdentity.preservesRegisteredAssetMaterial),
               prepared.archiveIdentity.softnessPolicyIdentity == OrdinaryLocalNeckSoftness.identity,
               localMaterialBirthWindowOpen, prepared.owner == ObjectIdentifier(self),
               provenancePhase == .building, provenanceOwner == nil,
@@ -21999,7 +22000,7 @@ public final class SoftBalloon {
         guard total.isFinite, total > 0, latexMasses.allSatisfy({ $0.isFinite && $0 > 0 }),
               abs(latexMasses.reduce(0, +) - latexMass) <= latexMass * 1e-12,
               Set(prepared.localEdges).count == prepared.localEdges.count,
-              !prepared.localEdges.isEmpty,
+              (!prepared.localEdges.isEmpty || prepared.archiveIdentity.preservesRegisteredAssetMaterial),
               prepared.standardLengths.allSatisfy({ $0.isFinite && $0 > 0 }) else {
             throw LocalNeckMaterialRecipe.Failure.invalidReference
         }
@@ -22020,7 +22021,7 @@ public final class SoftBalloon {
         localNeckReservePolicy = prepared.reservePolicy
         localNeckComplianceSoftness = prepared.softness
         localNeckComplianceScale = prepared.stiffnessGain
-        latexMassPerVertex = latexMasses
+        if !prepared.archiveIdentity.preservesRegisteredAssetMaterial { latexMassPerVertex = latexMasses }
         masses = latexMassPerVertex
         // No stale rest-arc, stiffness or implicit ownership cache survives install.
         bendingGoal = []; bendingLineForce = []; bendingLineStretch = []
@@ -22056,7 +22057,7 @@ public final class SoftBalloon {
         guard case .legacyFrozen = body.selectedFluidReference,
               body.volumeModel == .blob,
               body.edgeIDs.allSatisfy({ positions.indices.contains($0) && edgeOwner[$0] == bodyIndex }),
-              !localNeckRestLengths.isEmpty,
+              (!localNeckRestLengths.isEmpty || ordinaryMaterialArchive?.preservesRegisteredAssetMaterial == true),
               localNeckRestLengths.keys.allSatisfy({ body.edgeIDs.contains($0) }) else {
             throw LocalNeckMaterialRecipe.Failure.invalidMaterialState("dry reference edge ownership")
         }
@@ -23540,7 +23541,7 @@ public final class SoftBalloon {
                 (ordinaryMaterialArchive?.recipeIdentity == localNeckMaterialIdentity &&
                  ordinaryMaterialArchive?.scalePolicyIdentity == localNeckReservePolicy &&
                  ordinaryMaterialArchive?.constitutiveLawIdentity == "calibrated" &&
-                 ordinaryMaterialArchive?.schemaVersion == 2 &&
+                 (ordinaryMaterialArchive?.schemaVersion == 2 || ordinaryMaterialArchive?.preservesRegisteredAssetMaterial == true) &&
                  ordinaryMaterialArchive?.softnessPolicyIdentity == OrdinaryLocalNeckSoftness.identity)),
               let softness = localNeckComplianceSoftness,
               localNeckComplianceScale == (try? OrdinaryLocalNeckSoftness.stiffnessGain(softness)),
@@ -33048,23 +33049,42 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                     }
                     components.append(support)
                 }
-                for support in components {
-                    guard let first=support.first(where:{!support.contains(prevVertex[$0])}),
-                          let last=support.first(where:{!support.contains(nextVertex[$0])}) else {continue}
-                    var ids=[first],k=first
-                    while k != last && ids.count<=support.count {k=nextVertex[k];ids.append(k)}
-                    guard ids.count==support.count else {continue}
-                    let old=selfCCDStartPositions[last]-selfCCDStartPositions[first],target=q[last]-q[first],den=old.lengthSquared
-                    guard den>1e-24,target.lengthSquared>1e-24 else {continue}
-                    let real=old.dot(target)/den,imag=old.cross(target)/den;var trial=q
-                    for id in ids.dropFirst().dropLast() {
-                        let d=selfCCDStartPositions[id]-selfCCDStartPositions[first]
-                        trial[id]=q[first]+Vector2(x:real*d.x-imag*d.y,y:imag*d.x+real*d.y)
+                for initialSupport in components {
+                    var support=initialSupport
+                    // A repaired arc may transfer its crossing across a fixed
+                    // endpoint. Close over actual incident conflicts instead of
+                    // treating the first arbitrary support boundary as final.
+                    // Same accepted curve/current endpoint construction, with
+                    // all original wall, domain and conflict-decrease checks.
+                    while support.count<vertexCount {
+                        guard let first=support.first(where:{!support.contains(prevVertex[$0])}),
+                              let last=support.first(where:{!support.contains(nextVertex[$0])}) else {break}
+                        var ids=[first],k=first
+                        while k != last && ids.count<=support.count {k=nextVertex[k];ids.append(k)}
+                        guard ids.count==support.count else {break}
+                        let old=selfCCDStartPositions[last]-selfCCDStartPositions[first],target=q[last]-q[first],den=old.lengthSquared
+                        guard den>1e-24,target.lengthSquared>1e-24 else {break}
+                        let real=old.dot(target)/den,imag=old.cross(target)/den;var trial=q
+                        for id in ids.dropFirst().dropLast() {
+                            let d=selfCCDStartPositions[id]-selfCCDStartPositions[first]
+                            trial[id]=q[first]+Vector2(x:real*d.x-imag*d.y,y:imag*d.x+real*d.y)
+                        }
+                        let amount=ids.map{trial[$0].distance(to:q[$0])}.max() ?? 0
+                        consider(trial,amount:amount,observation:["kind":"conflict-local-curve","vertices":ids,
+                            "fixedEndpoints":[first,last],"reference":"accepted-local-curve/current-endpoints",
+                            "maximumMovementM":amount,"scale":hypot(real,imag),
+                            "initialSupportCount":initialSupport.count])
+                        if best != nil {break}
+                        var expanded=support
+                        for (i,j) in referenceEndpointPairs(trial) {
+                            let incident=[i,nextVertex[i],j,nextVertex[j]]
+                            guard incident.contains(where:{support.contains($0)}),
+                                  incident.allSatisfy({loopOfVertex[$0]==loopOfVertex[first]}) else {continue}
+                            expanded.formUnion(incident)
+                        }
+                        guard expanded.count>support.count else {break}
+                        support=expanded
                     }
-                    let amount=ids.map{trial[$0].distance(to:q[$0])}.max() ?? 0
-                    consider(trial,amount:amount,observation:["kind":"conflict-local-curve","vertices":ids,
-                        "fixedEndpoints":[first,last],"reference":"accepted-local-curve/current-endpoints",
-                        "maximumMovementM":amount,"scale":hypot(real,imag)])
                 }
             }
             guard let chosen=best else {throw ContactLifecycleFailure(reason:"current_endpoint_local_conflicts_unresolved")}
@@ -37341,7 +37361,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     func installLocalNeckMaterial(_ prepared: LocalNeckMaterialRecipe.Prepared) throws {
         let expectedGain = try OrdinaryLocalNeckSoftness.stiffnessGain(prepared.softness)
         guard prepared.stiffnessGain == expectedGain,
-              prepared.archiveIdentity.schemaVersion == 2,
+              (prepared.archiveIdentity.schemaVersion == 2 || prepared.archiveIdentity.preservesRegisteredAssetMaterial),
               prepared.archiveIdentity.softnessPolicyIdentity == OrdinaryLocalNeckSoftness.identity,
               localMaterialBirthWindowOpen, prepared.owner == ObjectIdentifier(self),
               provenancePhase == .building, provenanceOwner == nil,
@@ -37367,7 +37387,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         guard total.isFinite, total > 0, latexMasses.allSatisfy({ $0.isFinite && $0 > 0 }),
               abs(latexMasses.reduce(0, +) - latexMass) <= latexMass * 1e-12,
               Set(prepared.localEdges).count == prepared.localEdges.count,
-              !prepared.localEdges.isEmpty,
+              (!prepared.localEdges.isEmpty || prepared.archiveIdentity.preservesRegisteredAssetMaterial),
               prepared.standardLengths.allSatisfy({ $0.isFinite && $0 > 0 }) else {
             throw LocalNeckMaterialRecipe.Failure.invalidReference
         }
@@ -37388,7 +37408,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         localNeckReservePolicy = prepared.reservePolicy
         localNeckComplianceSoftness = prepared.softness
         localNeckComplianceScale = prepared.stiffnessGain
-        latexMassPerVertex = latexMasses
+        if !prepared.archiveIdentity.preservesRegisteredAssetMaterial { latexMassPerVertex = latexMasses }
         workingMasses = latexMassPerVertex
         // No stale rest-arc, stiffness or implicit ownership cache survives install.
         bendingGoal = []; bendingLineForce = []; bendingLineStretch = []
@@ -37518,7 +37538,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         guard case .legacyFrozen = body.selectedFluidReference,
               body.volumeModel == .blob,
               body.edgeIDs.allSatisfy({ workingPositions.indices.contains($0) && edgeOwner[$0] == bodyIndex }),
-              !localNeckRestLengths.isEmpty,
+              (!localNeckRestLengths.isEmpty || ordinaryMaterialArchive?.preservesRegisteredAssetMaterial == true),
               localNeckRestLengths.keys.allSatisfy({ body.edgeIDs.contains($0) }) else {
             throw LocalNeckMaterialRecipe.Failure.invalidMaterialState("dry reference edge ownership")
         }
@@ -37543,7 +37563,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let evaluator = try BodyGasReference(poses: poses, areaCycles: body.boundaryDomain?.cycles ?? [body.vertexIDs], edges: edges,
             normalVolume: body.standardVolume,
             law: .init(c1: law.c1, c2: law.c2, t0: law.t0, limit: law.lambdaMax),
-            canonicalEnvironment: .init(pressure: environment.pressure, rt: environment.rt), stablePoseArea: stablePoseArea)
+            canonicalEnvironment: .init(pressure: environment.pressure, rt: environment.rt), stablePoseArea: stablePoseArea,
+            requireAuthoredCaps: ordinaryMaterialArchive?.preservesRegisteredAssetMaterial != true)
         guard let nz = nozzle, regions.indices.contains(nz.regionIndex), nz.chamberIndex == bodyIndex else {
             throw LocalNeckMaterialRecipe.Failure.invalidMaterialState("selected terminal ownership")
         }
@@ -47802,7 +47823,7 @@ public final class SoftBalloon {
     func installLocalNeckMaterial(_ prepared: LocalNeckMaterialRecipe.Prepared) throws {
         let expectedGain = try OrdinaryLocalNeckSoftness.stiffnessGain(prepared.softness)
         guard prepared.stiffnessGain == expectedGain,
-              prepared.archiveIdentity.schemaVersion == 2,
+              (prepared.archiveIdentity.schemaVersion == 2 || prepared.archiveIdentity.preservesRegisteredAssetMaterial),
               prepared.archiveIdentity.softnessPolicyIdentity == OrdinaryLocalNeckSoftness.identity,
               localMaterialBirthWindowOpen, prepared.owner == ObjectIdentifier(self),
               provenancePhase == .building, provenanceOwner == nil,
@@ -47828,7 +47849,7 @@ public final class SoftBalloon {
         guard total.isFinite, total > 0, latexMasses.allSatisfy({ $0.isFinite && $0 > 0 }),
               abs(latexMasses.reduce(0, +) - latexMass) <= latexMass * 1e-12,
               Set(prepared.localEdges).count == prepared.localEdges.count,
-              !prepared.localEdges.isEmpty,
+              (!prepared.localEdges.isEmpty || prepared.archiveIdentity.preservesRegisteredAssetMaterial),
               prepared.standardLengths.allSatisfy({ $0.isFinite && $0 > 0 }) else {
             throw LocalNeckMaterialRecipe.Failure.invalidReference
         }
@@ -47849,7 +47870,7 @@ public final class SoftBalloon {
         localNeckReservePolicy = prepared.reservePolicy
         localNeckComplianceSoftness = prepared.softness
         localNeckComplianceScale = prepared.stiffnessGain
-        latexMassPerVertex = latexMasses
+        if !prepared.archiveIdentity.preservesRegisteredAssetMaterial { latexMassPerVertex = latexMasses }
         masses = latexMassPerVertex
         // No stale rest-arc, stiffness or implicit ownership cache survives install.
         bendingGoal = []; bendingLineForce = []; bendingLineStretch = []
@@ -47885,7 +47906,7 @@ public final class SoftBalloon {
         guard case .legacyFrozen = body.selectedFluidReference,
               body.volumeModel == .blob,
               body.edgeIDs.allSatisfy({ positions.indices.contains($0) && edgeOwner[$0] == bodyIndex }),
-              !localNeckRestLengths.isEmpty,
+              (!localNeckRestLengths.isEmpty || ordinaryMaterialArchive?.preservesRegisteredAssetMaterial == true),
               localNeckRestLengths.keys.allSatisfy({ body.edgeIDs.contains($0) }) else {
             throw LocalNeckMaterialRecipe.Failure.invalidMaterialState("dry reference edge ownership")
         }
@@ -57175,7 +57196,8 @@ extension SoftBalloon {
     func requireSameMechanicalMaterialForFirstWater(as previous:SoftBalloon)throws {
         try checkLocalMaterialState();try previous.checkLocalMaterialState()
         guard runtimeBackend == .reference,previous.runtimeBackend == .reference,
-              ordinaryMaterialArchive == previous.ordinaryMaterialArchive,
+              (ordinaryMaterialArchive == previous.ordinaryMaterialArchive ||
+               (ordinaryMaterialArchive?.preservesRegisteredAssetMaterial == true && previous.ordinaryMaterialArchive == nil)),
               ordinaryMaterialArchive != nil,law == previous.law,
               restPositions == previous.restPositions,restEdgeLengths == previous.restEdgeLengths,
               nextVertex == previous.nextVertex,latexMassPerVertex == previous.latexMassPerVertex,

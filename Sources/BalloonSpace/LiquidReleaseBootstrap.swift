@@ -5,7 +5,17 @@ import Darwin
 /// Native release setup runs before candidate/settings/Core singletons. It does
 /// not need a launcher, Python, a checkout path, or a supplied process environment.
 enum LiquidReleaseBootstrap {
+    #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
+    static let headlessArgument = "--svg-release-headless"
+    private static let dataRootEnvironmentKey = "BALLOON_SVG_RELEASE_DATA_ROOT"
+    private static let repositoryRuntimePath = "data/investigations/svg-single-cavity-export-20261028/native-product-integration-01/runtime"
+    private static let applicationSupportComponent = "BalloonSpace/SVGNextCandidate"
+    #else
     static let headlessArgument = "--liquid-release-headless"
+    private static let dataRootEnvironmentKey = "BALLOON_LIQUID_RELEASE_DATA_ROOT"
+    private static let repositoryRuntimePath = "data/exports/liquid-integration-multisession-20261028/native-self-contained-candidate-20261028/runtime"
+    private static let applicationSupportComponent = "BalloonSpace/LiquidCandidate"
+    #endif
     static let observationArgument = "--liquid-release-observe-loop"
     static let isHeadless = CommandLine.arguments.contains(headlessArgument)
     // Explicit hidden natural-scheduler observation; ordinary headless restore
@@ -30,7 +40,7 @@ enum LiquidReleaseBootstrap {
         let environment = ProcessInfo.processInfo.environment
         // Diagnostic overrides are admitted only with an explicit native test
         // argument. A normal Finder launch cannot inherit a hidden/fixture route.
-        let testRoot = isHeadless ? environment["BALLOON_LIQUID_RELEASE_DATA_ROOT"] : nil
+        let testRoot = isHeadless ? environment[dataRootEnvironmentKey] : nil
         let obstacleInput = isHeadless ? environment["BALLOON_R141_RECORDED_OBSTACLES"] : nil
         for key in environment.keys where key.hasPrefix("BALLOON_") { unsetenv(key) }
         let base: URL
@@ -41,12 +51,12 @@ enum LiquidReleaseBootstrap {
             base = URL(fileURLWithPath: testRoot, isDirectory: true)
             storageLocation = "explicit-headless-test"
         } else if let project = repositoryContainingBuild(Bundle.main.bundleURL) {
-            base = project.appendingPathComponent("data/exports/liquid-integration-multisession-20261028/native-self-contained-candidate-20261028/runtime", isDirectory: true)
+            base = project.appendingPathComponent(repositoryRuntimePath, isDirectory: true)
             storageLocation = "repository-data"
         } else {
             let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
                 ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support", isDirectory: true)
-            base = support.appendingPathComponent("BalloonSpace/LiquidCandidate", isDirectory: true)
+            base = support.appendingPathComponent(applicationSupportComponent, isDirectory: true)
             storageLocation = "application-support"
         }
         dataRoot = base.standardizedFileURL

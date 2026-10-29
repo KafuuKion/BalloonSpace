@@ -12,7 +12,7 @@ enum CustomShapeGenerationPreparation {
         let transitionSegments: Int
         /// Explicit research recipe, not an automatically chosen product default.
         static func singleRegion(transitionHeightMeters: Double) -> Self {
-            Self(revision: "existing-single-region-static-chain-v1", cutDepthSVGUnits: 10,
+            Self(revision: "existing-single-region-hole-preserving-static-chain-v2", cutDepthSVGUnits: 10,
                  transitionHeightMeters: transitionHeightMeters, transitionSegments: 12)
         }
     }
@@ -25,7 +25,7 @@ enum CustomShapeGenerationPreparation {
     static func prepare(draft: CustomShapeDraftFiles, recipe: Recipe) throws -> Prepared {
         try Task.checkCancellation()
         try CustomShapeGenerationInputGuard.validate(draft.sourceSVG)
-        guard recipe.revision == "existing-single-region-static-chain-v1",
+        guard recipe.revision == "existing-single-region-hole-preserving-static-chain-v2",
               recipe.cutDepthSVGUnits.isFinite, recipe.cutDepthSVGUnits > 0,
               recipe.transitionHeightMeters.isFinite, recipe.transitionHeightMeters > 0,
               recipe.transitionSegments >= 1, recipe.transitionSegments <= 64 else {
@@ -47,21 +47,10 @@ enum CustomShapeGenerationPreparation {
                           referenceSHA256: FrozenRoundStandardNeckProfile.sourceSHA256,
                           transitionHeightMeters: recipe.transitionHeightMeters,
                           transitionSegments: recipe.transitionSegments))
-        // Existing explicit one-region complement. Holes require the existing automatic
-        // preparer and an owner-selected recipe; this bounded adapter rejects them.
-        guard boundary.holes.isEmpty else {
-            throw CustomShapeGenerationFailure(code: "recipe_scope", reason: "此显式单区域生成配方暂不支持孔洞。原草稿已保留。")
-        }
-        let nozzle = boundary.semantics.nozzleVertices
-        guard let first = nozzle.first, let last = nozzle.last else {
-            throw CustomShapeGenerationFailure(code: "invalid_nozzle", reason: "气嘴边界语义无效。")
-        }
-        var ids = [last], vertex = last
-        repeat { vertex = (vertex + 1) % boundary.outer.count; ids.append(vertex) } while vertex != first
-        var chamber = PlannedChamber(name: "body", kind: .blob, vertexIDs: ids,
-            lambdaStd: CustomShapeStandardMeshSeedExporter.historicalLSTD,
-            adjacentThroats: ["nozzle"], adjacentChambers: [])
-        chamber.lambdaStdExplicit = true; chamber.thicknessScale = 1; chamber.maxLambdaFraction = 0.985
+        // Reuse the reviewed one-region seed construction. The body walk retains
+        // every hole with a forward/reverse bridge; bridge contributions cancel.
+        // Material regions never create separate runtime contents inventories.
+        let specification = singleRegionSpecification(boundary)
         var triangulation = Triangulator.Options()
         triangulation.steinerSpacingFactor = 1; triangulation.boundaryClearance = 0.25
         let limits = CustomShapeStandardMeshBuilder.Limits(boundaryVertices: 4096, regions: 32,
@@ -72,7 +61,7 @@ enum CustomShapeGenerationPreparation {
             nozzleLambdaStd: 1.15, nozzleThicknessScale: 1, nozzleTipThickening: [2, 4],
             nozzleMaxStretchRatio: 2, nozzleTransitionLengthMeters: 0.01842420974433299)
         let mesh = try CustomShapeStandardMeshBuilder.prepare(boundary: boundary,
-            regions: .init(chambers: [chamber], nonNozzleThroats: [], nozzleNeighbor: "body"),
+            regions: specification,
             material: material, triangulation: triangulation, accuracy: accuracy, limits: limits)
         let context = CustomShapeStandardMeshSeedExporter.InitializationContext(
             ringSectorMaxLambdaFraction: 0.9, knotWidthRatio: 0.9, knotTipRatio: 0)
@@ -92,6 +81,40 @@ enum CustomShapeGenerationPreparation {
         try generation.validate(options: input.requestedOptions)
         return Prepared(input: input, seed: seed, generation: generation, recipe: recipe)
     }
+
+    // Conserved reviewed helper: root-reviewed-v4/main.swift, oneRegionSpecification.
+    private static func singleRegionSpecification(_ boundary: CustomShapeStandardNeckBoundary) -> CustomShapeStandardMeshBuilder.RegionSpecification {
+        let n = boundary.outer.count
+        let nozzle = boundary.semantics.nozzleVertices
+        var ids = [nozzle.last!]
+        var vertex = nozzle.last!
+        repeat { vertex = (vertex + 1) % n; ids.append(vertex) } while vertex != nozzle.first!
+        let flattened = boundary.outer + boundary.holes.flatMap { $0 }
+        var start = n
+        for hole in boundary.holes {
+            var holeIDs = Array(start..<(start + hole.count))
+            if (PolygonMath.signedArea(of: flattened, indices: ids) > 0) == (PolygonMath.signedArea(hole) > 0) { holeIDs.reverse() }
+            var best = Double.infinity
+            var outerIndex = 0
+            var holeIndex = 0
+            for i in ids.indices {
+                for j in holeIDs.indices {
+                    let distance = flattened[ids[i]].distance(to: flattened[holeIDs[j]])
+                    if distance < best { best = distance; outerIndex = i; holeIndex = j }
+                }
+            }
+            let ring = Array(holeIDs[holeIndex...]) + Array(holeIDs[..<holeIndex])
+            ids.insert(contentsOf: ring + [ring[0], ids[outerIndex]], at: outerIndex + 1)
+            start += hole.count
+        }
+        var chamber = PlannedChamber(name: "body", kind: .blob, vertexIDs: ids,
+                                     lambdaStd: CustomShapeStandardMeshSeedExporter.historicalLSTD, adjacentThroats: ["nozzle"], adjacentChambers: [])
+        chamber.lambdaStdExplicit = true
+        chamber.thicknessScale = 1
+        chamber.maxLambdaFraction = 0.985
+        return .init(chambers: [chamber], nonNozzleThroats: [], nozzleNeighbor: "body")
+    }
+
 }
 
 struct CustomShapeGenerationFailure: Error, Equatable, CustomStringConvertible {

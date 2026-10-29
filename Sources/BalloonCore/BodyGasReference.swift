@@ -172,8 +172,15 @@ public final class BodyGasReference: Sendable {
     public convenience init(poses points:[[Point]],areaIndices:[Int],edges:[Edge],normalVolume:Double,law:Law,canonicalEnvironment:Environment) throws {
         try self.init(poses:points,areaCycles:[areaIndices],edges:edges,normalVolume:normalVolume,law:law,canonicalEnvironment:canonicalEnvironment)
     }
-    public init(poses points: [[Point]], areaCycles: [[Int]], edges: [Edge], normalVolume: Double, law: Law, canonicalEnvironment: Environment,
+    public convenience init(poses points: [[Point]], areaCycles: [[Int]], edges: [Edge], normalVolume: Double, law: Law, canonicalEnvironment: Environment,
                 stablePoseArea: Bool = false) throws {
+        try self.init(poses:points,areaCycles:areaCycles,edges:edges,normalVolume:normalVolume,
+            law:law,canonicalEnvironment:canonicalEnvironment,stablePoseArea:stablePoseArea,requireAuthoredCaps:true)
+    }
+    /// Numerical authored targets may exceed old material caps. This does not
+    /// enlarge immutable mechanical caps or certify an actual physical endpoint.
+    public init(poses points: [[Point]], areaCycles: [[Int]], edges: [Edge], normalVolume: Double, law: Law, canonicalEnvironment: Environment,
+                stablePoseArea: Bool, requireAuthoredCaps: Bool) throws {
         guard points.count == 3, let count=points.first?.count, (3...2048).contains(count), points.allSatisfy({$0.count == count && $0.allSatisfy({$0.x.isFinite && $0.y.isFinite})}), normalVolume.isFinite, normalVolume > 0 else { throw BodyReferenceError.refused("invalid bounded poses/volume") }
         guard (1...32).contains(areaCycles.count), areaCycles.allSatisfy({ ids in (3...count).contains(ids.count) && Set(ids).count == ids.count && ids.allSatisfy({ (0..<count).contains($0) }) }), Set(areaCycles.flatMap({$0})).count == areaCycles.flatMap({$0}).count, (1...2048).contains(edges.count), edges.contains(where:{$0.isBody}) else { throw BodyReferenceError.refused("invalid bounded topology") }
         var seen=Set<String>()
@@ -196,7 +203,7 @@ public final class BodyGasReference: Sendable {
         }
         let areas=poses.map{Self.tightAuthoredArea($0,normalizedAreaCycles)}
         guard areas.allSatisfy({$0.valid}), 0 < areas[0].lo, areas[0].hi < areas[1].lo, areas[1].hi < areas[2].lo, (Interval.point(3) / .point(5)*areas[1]-areas[0]).lo > 0 else { throw BodyReferenceError.refused("invalid endpoint area/slack span") }
-        for p in poses { try Self.validate(p,normalizedAreaCycles,edges) }
+        for p in poses { try Self.validate(p,normalizedAreaCycles,edges,requireCurrentCaps:requireAuthoredCaps) }
         let rest=edges.filter{$0.isBody}.reduce(Interval.point(0)){$0 + .point($1.rest)}
         guard rest.valid, rest.lo > 0 else { throw BodyReferenceError.refused("invalid body rest") }
         var proofs=[[Interval]]()

@@ -6,6 +6,11 @@ final class CustomShapeNativeGenerationTool: @unchecked Sendable {
     static let revision = "native-static-seed-existing-rn3-v1"
     static let cap = 8_000_000
     private static let scriptNames = ["__init__.py", "api.py", "seed_api.py", "recipe.py", "ssf_generator_rn3.py", "areatable_replica.py", "hole_bem.py", "closure_boundary.py", "authoring_boundary_report.py", "material_cycle_partition.py", "authoring_edge_ownership.py", "chart_render_mapping.py", "reference_render_continuity.py", "reference_topology_repair.py"]
+    struct RuntimeRelocation: Sendable {
+        let actualPrefix: URL
+        let canonicalPrefix: String
+        let expectedPins: [String: String]
+    }
     struct Configuration: Sendable {
         let python: URL
         let driver: URL
@@ -13,6 +18,18 @@ final class CustomShapeNativeGenerationTool: @unchecked Sendable {
         let jobsRoot: URL
         let driverSHA256: String
         let timeoutSeconds: Double
+        let frameworkSearchPath: URL?
+        let librarySearchPath: URL?
+        let runtimeRelocation: RuntimeRelocation?
+        init(python: URL, driver: URL, repository: URL, jobsRoot: URL,
+             driverSHA256: String, timeoutSeconds: Double,
+             frameworkSearchPath: URL? = nil, librarySearchPath: URL? = nil,
+             runtimeRelocation: RuntimeRelocation? = nil) {
+            self.python = python; self.driver = driver; self.repository = repository
+            self.jobsRoot = jobsRoot; self.driverSHA256 = driverSHA256; self.timeoutSeconds = timeoutSeconds
+            self.frameworkSearchPath = frameworkSearchPath; self.librarySearchPath = librarySearchPath
+            self.runtimeRelocation = runtimeRelocation
+        }
     }
     struct Output: Sendable {
         let job: UUID
@@ -130,6 +147,9 @@ final class CustomShapeNativeGenerationTool: @unchecked Sendable {
         p.executableURL = configuration.python
         p.arguments = ["-I", "-B", configuration.driver.path, "--repository", configuration.repository.path, "--job", destination.path]
         p.environment = ["PATH": "/usr/bin:/bin", "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "VECLIB_MAXIMUM_THREADS": "1", "PYTHONDONTWRITEBYTECODE": "1"]
+        // Build-owned child paths only. Finder users provide no runtime environment.
+        if let path = configuration.frameworkSearchPath { p.environment?["DYLD_FRAMEWORK_PATH"] = path.path }
+        if let path = configuration.librarySearchPath { p.environment?["DYLD_LIBRARY_PATH"] = path.path }
         p.currentDirectoryURL = destination; p.standardOutput = handle; p.standardError = handle
         try running.launch(p)
         // Own the process before any post-launch operation can throw.
@@ -165,7 +185,7 @@ final class CustomShapeNativeGenerationTool: @unchecked Sendable {
         p.waitUntilExit(); try running.check()
         guard p.terminationStatus == 0 else { throw CustomShapeGenerationFailure(code: "tool_exit", reason: "生成工具异常退出；原草稿已保留。") }
         let receipt = try Self.read(destination.appendingPathComponent("receipt.json"))
-        guard let object = try JSONSerialization.jsonObject(with: receipt) as? [String: Any],
+        guard var object = try JSONSerialization.jsonObject(with: receipt) as? [String: Any],
               object["closure"] as? [String: String] == expectedClosure,
               object["seedSHA256"] as? String == expectedSHA256,
               object["sourceID"] as? String == sourceID,
@@ -181,6 +201,41 @@ final class CustomShapeNativeGenerationTool: @unchecked Sendable {
               CustomShapeDigest.sha256(sidecar) == object["sidecarSHA256"] as? String else {
             throw CustomShapeGenerationFailure(code: "output_drift", reason: "生成工具输出SHA-256不匹配。")
         }
-        return Output(job: job, jobDirectory: destination, rawMesh: raw, sidecar: sidecar, receipt: receipt, closureSHA256: closureSHA256)
+        var admittedReceipt = receipt
+        if let relocation = configuration.runtimeRelocation {
+            guard let actual = object["numericalRuntime"] as? [String: String],
+                  actual.count == relocation.expectedPins.count else {
+                throw CustomShapeGenerationFailure(code: "runtime_binding", reason: "包内数值运行时依赖不完整。")
+            }
+            let prefix = relocation.actualPrefix.path
+            var canonical: [String: String] = [:]
+            for (path, digest) in actual {
+                let url = URL(fileURLWithPath: path)
+                guard path.hasPrefix(prefix + "/"), url.standardizedFileURL.path == path,
+                      url.standardizedFileURL == url.resolvingSymlinksInPath() else {
+                    throw CustomShapeGenerationFailure(code: "runtime_binding", reason: "数值运行时越出包内边界。")
+                }
+                let key = relocation.canonicalPrefix + String(path.dropFirst(prefix.count))
+                guard canonical.updateValue(digest, forKey: key) == nil else {
+                    throw CustomShapeGenerationFailure(code: "runtime_binding", reason: "数值运行时依赖映射重复。")
+                }
+            }
+            guard canonical == relocation.expectedPins else {
+                throw CustomShapeGenerationFailure(code: "runtime_binding", reason: "包内数值运行时与受信任内容不匹配。")
+            }
+            // Keep the driver's exact receipt.json. The extra receipt explicitly
+            // distinguishes observed local paths from stable logical identity keys.
+            object["actualNumericalRuntime"] = actual
+            object["numericalRuntime"] = canonical
+            object["runtimeRelocation"] = ["schema": "bundled-runtime-content-relocation/1",
+                "rawReceiptSHA256": CustomShapeDigest.sha256(receipt),
+                "actualPrefix": prefix, "canonicalPrefix": relocation.canonicalPrefix]
+            admittedReceipt = try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])
+            guard admittedReceipt.count <= Self.cap else {
+                throw CustomShapeGenerationFailure(code: "output_limit", reason: "运行时绑定回执超出限制。")
+            }
+            try admittedReceipt.write(to: destination.appendingPathComponent("native-admitted-receipt.json"), options: .atomic)
+        }
+        return Output(job: job, jobDirectory: destination, rawMesh: raw, sidecar: sidecar, receipt: admittedReceipt, closureSHA256: closureSHA256)
     }
 }

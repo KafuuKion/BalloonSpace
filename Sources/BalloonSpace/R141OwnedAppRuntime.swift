@@ -2369,7 +2369,12 @@ final class R141OwnedAppRuntime {
 
         #if BALLOONSPACE_SVG_FUTURE
         if command.hasPrefix("authoring.") {
-            guard ProcessInfo.processInfo.environment["BALLOON_SVG_REVISION_AUTHORING"] == "1", canWriteCheckpoint,
+            #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
+            let authoringEnabled = LiquidReleaseBootstrap.isHeadless
+            #else
+            let authoringEnabled = ProcessInfo.processInfo.environment["BALLOON_SVG_REVISION_AUTHORING"] == "1"
+            #endif
+            guard authoringEnabled, canWriteCheckpoint,
                   queue.sync(execute: { paused && failure == nil }), let handler = onProductAuthoringIPC else {
                 throw IPCError("Authoring adapter requires explicit private paused future run")
             }

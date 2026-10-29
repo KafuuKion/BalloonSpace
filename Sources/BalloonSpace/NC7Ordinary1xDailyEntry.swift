@@ -4,7 +4,10 @@ import CryptoKit
 /// Dedicated no-argument 1.x entry wiring. Stable storage is supplied by the
 /// separately guarded checkpoint adapter; native storage/physics acceptance remains pending.
 enum NC7Ordinary1xDailyEntry {
-    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+    #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
+    static let bundleIdentifier = "com.balloonspace.svg-next-candidate"
+    static let executableName = "BalloonSpaceSVGFuture"
+    #elseif BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
     static let bundleIdentifier = "com.balloonspace.liquid-followup-candidate"
     static let executableName = "BalloonSpaceSVGFuture"
     #elseif BALLOONSPACE_SVG_FUTURE

@@ -7,7 +7,9 @@ import Darwin
 enum NC7OrdinaryAppCandidate {
     // Product-development bundle identity only; never broadens the NC7 admission.
     static var svgFutureSelected: Bool {
-        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
+        return Bundle.main.bundleIdentifier == "com.balloonspace.svg-next-candidate"
+        #elseif BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         // Keep the inherited future asset/backend route while giving the liquid
         // App its own LaunchServices identity. Persistent paths do not migrate.
         return Bundle.main.bundleIdentifier == NC7Ordinary1xDailyEntry.bundleIdentifier

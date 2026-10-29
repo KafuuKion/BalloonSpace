@@ -12,6 +12,8 @@ public struct OrdinaryMaterialArchive: Codable, Equatable, Sendable {
     /// Nil only for schema1, whose sole admitted local setting was neutral50.
     public var softnessPolicyIdentity: String? = nil
     public enum Failure: Error, Equatable { case unsupportedIdentity, unsupportedBackend }
+    public static let preservedAssetRule = "registered-single-cavity/preserved-mechanical-material/v1"
+    public var preservesRegisteredAssetMaterial: Bool { schemaVersion == 3 && recipeIdentity == Self.preservedAssetRule + "/" + family + "/" + resourceSHA256 }
     public static let rule = "approved-local-neck/D-taper-capped-N-DNMAX-reserve/frozen-fluid-surrogate/2-scale-aware"
     public static let scalePolicy = "ordinary0.0625-16/scaled50um/pinned-endpoint-error2^-23/v1"
     static let resources: [String: String] = [
@@ -25,11 +27,12 @@ public struct OrdinaryMaterialArchive: Codable, Equatable, Sendable {
     public func admitsSoftness(_ value: Double) -> Bool {
         guard value.isFinite, (0...100).contains(value) else { return false }
         if schemaVersion == 1 { return softnessPolicyIdentity == nil && value == 50 }
-        return schemaVersion == 2 && softnessPolicyIdentity == OrdinaryLocalNeckSoftness.identity
+        return (schemaVersion == 2 || preservesRegisteredAssetMaterial) && softnessPolicyIdentity == OrdinaryLocalNeckSoftness.identity
     }
     /// Compatibility is intentionally asymmetric: only old neutral records migrate.
     public func matchesCurrentRecipe(_ recipe: Self, effectiveSoftness: Double) -> Bool {
         guard admitsSoftness(effectiveSoftness) else { return false }
+        if preservesRegisteredAssetMaterial { return self == recipe }
         var upgraded = self
         upgraded.schemaVersion = 2
         upgraded.softnessPolicyIdentity = OrdinaryLocalNeckSoftness.identity
@@ -37,6 +40,13 @@ public struct OrdinaryMaterialArchive: Codable, Equatable, Sendable {
     }
     public func validate(shape: BalloonShape, sizeScale: Double, sizeMultiplier: Double,
                          effectiveNeckSoftness: Double) throws {
+        if preservesRegisteredAssetMaterial {
+            guard admitsSoftness(effectiveNeckSoftness), family == shape.rawValue,
+                  resourceSHA256.count == 64, resourceSHA256.allSatisfy({ "0123456789abcdef".contains($0) }),
+                  scalePolicyIdentity == Self.scalePolicy, constitutiveLawIdentity == "calibrated",
+                  Ordinary1xSizeContract.admits(scale:sizeScale,multiplier:sizeMultiplier) else { throw Failure.unsupportedIdentity }
+            return // Exact registered asset digest is independently checked by World.
+        }
         guard admitsSoftness(effectiveNeckSoftness), family == shape.rawValue,
               Self.resources[family] == resourceSHA256,
               recipeIdentity == Self.rule + "/" + family + "/" + resourceSHA256,

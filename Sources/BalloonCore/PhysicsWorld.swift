@@ -1980,8 +1980,15 @@ public final class PhysicsWorld {
             #endif
             #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
             if selectDryReference ?? selectedDryReferenceBirths {
-                guard case let .authenticatedLocalNeck(recipe) = materialPolicy else {
+                let recipe:LocalNeckMaterialRecipe
+                if case let .authenticatedLocalNeck(existing)=materialPolicy {recipe=existing}
+                else {
+                    #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+                    guard sharedWetReferenceBirths else {throw LocalNeckMaterialRecipe.Failure.unsupportedIdentity}
+                    recipe=try LocalNeckMaterialRecipe.preservingRegisteredAsset(asset,family:shape.rawValue)
+                    #else
                     throw LocalNeckMaterialRecipe.Failure.unsupportedIdentity
+                    #endif
                 }
                 (soft, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset:asset,recipe:recipe,law:law,
                     conductanceScale:settings.gasFlowConductanceScale,initialSpecies:initialSpecies,sizeScale:sizeScale,
@@ -2189,6 +2196,15 @@ public final class PhysicsWorld {
         try descriptor.validate(shape: shape, sizeScale: sizeScale, sizeMultiplier: multiplier,
                                 effectiveNeckSoftness: softness)
         #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        if descriptor.preservesRegisteredAssetMaterial {
+            guard sharedWetReferenceBirths, let asset=meshes[shape] else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+            let recipe=try LocalNeckMaterialRecipe.preservingRegisteredAsset(asset,family:shape.rawValue)
+            guard descriptor.matchesCurrentRecipe(recipe.archiveIdentity,effectiveSoftness:softness) else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+            try recipe.validateConstruction(.init(registeredAsset:asset,sizeScale:sizeScale,law:law))
+            return .authenticatedLocalNeck(recipe)
+        }
+        #endif
         guard case let .authenticatedLocalNeck(recipe) = birthMaterialPolicies[shape],
               descriptor.matchesCurrentRecipe(recipe.archiveIdentity, effectiveSoftness: softness) else { throw OrdinaryMaterialArchive.Failure.unsupportedIdentity }
         try recipe.validateConstruction(.init(registeredAsset: meshes[shape], sizeScale: sizeScale, law: law))
@@ -7593,8 +7609,15 @@ public final class PhysicsWorld {
             #endif
             #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
             if selectDryReference ?? selectedDryReferenceBirths {
-                guard case let .authenticatedLocalNeck(recipe) = materialPolicy else {
+                let recipe:LocalNeckMaterialRecipe
+                if case let .authenticatedLocalNeck(existing)=materialPolicy {recipe=existing}
+                else {
+                    #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+                    guard sharedWetReferenceBirths else {throw LocalNeckMaterialRecipe.Failure.unsupportedIdentity}
+                    recipe=try LocalNeckMaterialRecipe.preservingRegisteredAsset(asset,family:shape.rawValue)
+                    #else
                     throw LocalNeckMaterialRecipe.Failure.unsupportedIdentity
+                    #endif
                 }
                 (soft, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset:asset,recipe:recipe,law:law,
                     conductanceScale:settings.gasFlowConductanceScale,initialSpecies:initialSpecies,sizeScale:sizeScale,
@@ -7802,6 +7825,15 @@ public final class PhysicsWorld {
         try descriptor.validate(shape: shape, sizeScale: sizeScale, sizeMultiplier: multiplier,
                                 effectiveNeckSoftness: softness)
         #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        if descriptor.preservesRegisteredAssetMaterial {
+            guard sharedWetReferenceBirths, let asset=meshes[shape] else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+            let recipe=try LocalNeckMaterialRecipe.preservingRegisteredAsset(asset,family:shape.rawValue)
+            guard descriptor.matchesCurrentRecipe(recipe.archiveIdentity,effectiveSoftness:softness) else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+            try recipe.validateConstruction(.init(registeredAsset:asset,sizeScale:sizeScale,law:law))
+            return .authenticatedLocalNeck(recipe)
+        }
+        #endif
         guard case let .authenticatedLocalNeck(recipe) = birthMaterialPolicies[shape],
               descriptor.matchesCurrentRecipe(recipe.archiveIdentity, effectiveSoftness: softness) else { throw OrdinaryMaterialArchive.Failure.unsupportedIdentity }
         try recipe.validateConstruction(.init(registeredAsset: meshes[shape], sizeScale: sizeScale, law: law))
@@ -14011,8 +14043,15 @@ public final class PhysicsWorld {
             #endif
             #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
             if selectDry {
-                guard case let .authenticatedLocalNeck(recipe) = materialPolicy else {
+                let recipe:LocalNeckMaterialRecipe
+                if case let .authenticatedLocalNeck(existing)=materialPolicy {recipe=existing}
+                else {
+                    #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+                    guard sharedWetReferenceBirths else {throw LocalNeckMaterialRecipe.Failure.unsupportedIdentity}
+                    recipe=try LocalNeckMaterialRecipe.preservingRegisteredAsset(asset,family:shape.rawValue)
+                    #else
                     throw LocalNeckMaterialRecipe.Failure.unsupportedIdentity
+                    #endif
                 }
                 (soft, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset:asset,recipe:recipe,law:law,
                     conductanceScale:settings.gasFlowConductanceScale,initialSpecies:initialSpecies,sizeScale:sizeScale,
@@ -14220,6 +14259,15 @@ public final class PhysicsWorld {
         try descriptor.validate(shape: shape, sizeScale: sizeScale, sizeMultiplier: multiplier,
                                 effectiveNeckSoftness: softness)
         #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        if descriptor.preservesRegisteredAssetMaterial {
+            guard sharedWetReferenceBirths, let asset=meshes[shape] else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+            let recipe=try LocalNeckMaterialRecipe.preservingRegisteredAsset(asset,family:shape.rawValue)
+            guard descriptor.matchesCurrentRecipe(recipe.archiveIdentity,effectiveSoftness:softness) else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+            try recipe.validateConstruction(.init(registeredAsset:asset,sizeScale:sizeScale,law:law))
+            return .authenticatedLocalNeck(recipe)
+        }
+        #endif
         guard case let .authenticatedLocalNeck(recipe) = birthMaterialPolicies[shape],
               descriptor.matchesCurrentRecipe(recipe.archiveIdentity, effectiveSoftness: softness) else { throw OrdinaryMaterialArchive.Failure.unsupportedIdentity }
         try recipe.validateConstruction(.init(registeredAsset: meshes[shape], sizeScale: sizeScale, law: law))
@@ -20508,8 +20556,15 @@ public final class PhysicsWorld {
             #endif
             #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
             if selectDryReference ?? selectedDryReferenceBirths {
-                guard case let .authenticatedLocalNeck(recipe) = materialPolicy else {
+                let recipe:LocalNeckMaterialRecipe
+                if case let .authenticatedLocalNeck(existing)=materialPolicy {recipe=existing}
+                else {
+                    #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+                    guard sharedWetReferenceBirths else {throw LocalNeckMaterialRecipe.Failure.unsupportedIdentity}
+                    recipe=try LocalNeckMaterialRecipe.preservingRegisteredAsset(asset,family:shape.rawValue)
+                    #else
                     throw LocalNeckMaterialRecipe.Failure.unsupportedIdentity
+                    #endif
                 }
                 (soft, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset:asset,recipe:recipe,law:law,
                     conductanceScale:settings.gasFlowConductanceScale,initialSpecies:initialSpecies,sizeScale:sizeScale,
@@ -20717,6 +20772,15 @@ public final class PhysicsWorld {
         try descriptor.validate(shape: shape, sizeScale: sizeScale, sizeMultiplier: multiplier,
                                 effectiveNeckSoftness: softness)
         #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        if descriptor.preservesRegisteredAssetMaterial {
+            guard sharedWetReferenceBirths, let asset=meshes[shape] else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+            let recipe=try LocalNeckMaterialRecipe.preservingRegisteredAsset(asset,family:shape.rawValue)
+            guard descriptor.matchesCurrentRecipe(recipe.archiveIdentity,effectiveSoftness:softness) else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+            try recipe.validateConstruction(.init(registeredAsset:asset,sizeScale:sizeScale,law:law))
+            return .authenticatedLocalNeck(recipe)
+        }
+        #endif
         guard case let .authenticatedLocalNeck(recipe) = birthMaterialPolicies[shape],
               descriptor.matchesCurrentRecipe(recipe.archiveIdentity, effectiveSoftness: softness) else { throw OrdinaryMaterialArchive.Failure.unsupportedIdentity }
         try recipe.validateConstruction(.init(registeredAsset: meshes[shape], sizeScale: sizeScale, law: law))
