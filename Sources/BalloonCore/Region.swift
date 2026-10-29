@@ -119,7 +119,7 @@ func detachedOwnedConstructionClone() throws -> Region {
         }
         guard !isThroat, volumeModel == .blob, localMaterialReference != nil,
               liquidVolume == 0, binding.evaluator.normalVolume == standardVolume,
-              ((binding.descriptor.schemaVersion == 1 && boundaryDomain == nil) ||
+              ((binding.descriptor.schemaVersion == 1 && (boundaryDomain == nil || binding.descriptor.mechanicalMaterialArchive?.preservesRegisteredAssetMaterial == true)) ||
                (binding.descriptor.schemaVersion == 2 && boundaryDomain != nil && binding.descriptor.holeMaterialIdentity != nil && binding.descriptor.mechanicalMaterialArchive == nil && binding.descriptor.holeMaterialIdentity?.bodyCycles == boundaryDomain?.cycles)),
               binding.descriptor.referenceVersion == BodyGasReference.version else {
             throw DryBodyReferenceBindingFailure.invalidInstallation

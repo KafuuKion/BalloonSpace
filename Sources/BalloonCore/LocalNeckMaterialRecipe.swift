@@ -70,11 +70,47 @@ public struct LocalNeckMaterialRecipe {
     static func supportsPreservedRegisteredAsset(_ asset: BalloonMeshAsset) -> Bool {
         asset.chambers.count == 1 && asset.chambers[0].kind == .blob &&
         asset.throats.count == 1 && asset.throats[0].isNozzle &&
-        asset.loops.count == 1 && asset.nozzle.vertices.count == 6
+        !asset.loops.isEmpty && asset.nozzle.vertices.count == 6
+    }
+
+    /// Convert only an already-authored weak polygon's cancelling bridges into
+    /// explicit fluid cycles. Membrane edges still come from the actual loops.
+    /// No family identity, invented bridge, erased hole or stock partition.
+    static func preservedBoundaryDomain(_ asset: BalloonMeshAsset) throws -> RegionBoundaryDomain? {
+        guard supportsPreservedRegisteredAsset(asset) else {throw Failure.invalidReference}
+        if asset.loops.count == 1 {return nil}
+        guard asset.loops[0].kind == .outer, asset.loops.dropFirst().allSatisfy({$0.kind == .hole}) else {throw Failure.invalidReference}
+        let original=asset.chambers[0].vertexIDs, members=Set(original)
+        let cycles=asset.loops.map { loop in Array(loop.start..<(loop.start+loop.count)).filter{members.contains($0)} }
+        guard cycles.allSatisfy({$0.count>=3}), Set(cycles.flatMap{$0}) == members,
+              zip(asset.loops.dropFirst(),cycles.dropFirst()).allSatisfy({$0.0.count == $0.1.count}) else {throw Failure.invalidReference}
+        typealias Edge=RegionBoundaryDomain.Edge
+        var remaining:[Edge:Int]=[:]
+        for k in original.indices {
+            let edge=Edge(start:original[k],end:original[(k+1)%original.count])
+            remaining[edge,default:0] += 1
+        }
+        // The two orientations of an artificial bridge cancel exactly as integer
+        // topology, not by a floating point area/tolerance comparison.
+        for edge in Array(remaining.keys) {
+            let reverse=Edge(start:edge.end,end:edge.start)
+            let n=min(remaining[edge,default:0],remaining[reverse,default:0])
+            if n>0 {remaining[edge,default:0] -= n;remaining[reverse,default:0] -= n}
+        }
+        remaining=remaining.filter{$0.value != 0}
+        var expected:[Edge:Int]=[:],actual=Set<Edge>()
+        for loop in asset.loops {for k in 0..<loop.count {actual.insert(Edge(start:loop.start+k,end:loop.start+(k+1)%loop.count))}}
+        for cycle in cycles {for k in cycle.indices {expected[Edge(start:cycle[k],end:cycle[(k+1)%cycle.count]),default:0] += 1}}
+        guard remaining == expected else {throw Failure.invalidReference}
+        let membrane=cycles.flatMap {cycle in cycle.indices.compactMap {k -> Edge? in
+            let edge=Edge(start:cycle[k],end:cycle[(k+1)%cycle.count]);return actual.contains(edge) ? edge:nil
+        }}
+        return try RegionBoundaryDomain(cycles:cycles,membraneEdges:membrane,vertexCount:asset.vertexCount)
     }
 
     static func preservingRegisteredAsset(_ asset: BalloonMeshAsset, family: String) throws -> Self {
         guard Self.supportsPreservedRegisteredAsset(asset) else { throw Failure.invalidReference }
+        _ = try preservedBoundaryDomain(asset)
         let encoder=JSONEncoder();encoder.outputFormatting=[.sortedKeys]
         let digest=SHA256.hash(data:try encoder.encode(asset)).map{String(format:"%02x",$0)}.joined()
         let identity=OrdinaryMaterialArchive.preservedAssetRule + "/" + family + "/" + digest

@@ -261,10 +261,16 @@ public enum MeshInstantiation {
     /// （腔 + 相邻喉道区，气嘴除外，指引4.1决策38）。
     public static func makeRegions(chambers: [PlannedChamber], throats: [PlannedThroat], nozzle: NozzleIndices,
                                    positions: [Vector2]) -> (regions: [Region], nozzle: NozzleDescriptor?) {
+        makeRegions(chambers:chambers,throats:throats,nozzle:nozzle,positions:positions,bodyDomains:[:])
+    }
+    private static func makeRegions(chambers:[PlannedChamber], throats:[PlannedThroat], nozzle:NozzleIndices,
+        positions:[Vector2],bodyDomains:[String:RegionBoundaryDomain]) -> (regions:[Region],nozzle:NozzleDescriptor?) {
         var regions: [Region] = []
         for ch in chambers {
             let a = PolygonMath.signedArea(of: positions, indices: ch.vertexIDs)
-            let region = Region(name: ch.name, kind: .chamber, vertexIDs: ch.vertexIDs, standardArea: a, lambdaStd: ch.lambdaStd)
+            let region = Region(name: ch.name, kind: .chamber, vertexIDs: ch.vertexIDs,
+                deflatedArea:a/(ch.lambdaStd*ch.lambdaStd),standardArea:a,lambdaStd:ch.lambdaStd,
+                boundaryDomain:bodyDomains[ch.name])
             if ch.kind == .ringSector { region.volumeModel = .tube }
             // 极限气量的λ比例（决策156）：资产给了就用资产的，否则按腔类型取默认。
             // `generateMax`与运行期走的是同一条`makeRegions`，所以两边天然一致。
@@ -480,8 +486,11 @@ public enum MeshInstantiation {
         let standard = s == 1.0 ? asset.keyframes.standard : asset.keyframes.standard.map { $0 * s }
         let deflated = s == 1.0 ? asset.keyframes.deflated : asset.keyframes.deflated.map { $0 * s }
         let maxFrame = s == 1.0 ? asset.keyframes.max : asset.keyframes.max.map { $0 * s }
+        let domain = recipe.archiveIdentity.preservesRegisteredAssetMaterial
+            ? try LocalNeckMaterialRecipe.preservedBoundaryDomain(asset) : nil
+        let domains = domain.map{[asset.chambers[0].name:$0]} ?? [:]
         let (regions, nozzle) = makeRegions(chambers: asset.chambers, throats: asset.throats, nozzle: asset.nozzle,
-                                            positions: standard)
+                                            positions: standard,bodyDomains:domains)
         let loops = asset.loops.map { $0.count }
         #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         let balloon: SoftBalloon

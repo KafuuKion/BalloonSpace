@@ -23966,7 +23966,7 @@ public final class SoftBalloon {
         let text = "v2-shared-endpoint-exclusion|\(vertexCount)|\(SoftBalloon.foldSelfIntersectionMinRing)|\(SoftBalloon.provenancePolicyRevision)|\(nextVertex)|\(regionOfVertex)|" +
             regions.map { "\($0.name.utf8.count):\($0.name)" }.joined(separator:"|")
 #if (BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
-        if regions.contains(where: { $0.boundaryDomain != nil }) {
+        if selectedHoleMaterialIdentity != nil {
             return Array((text+"|"+(selectedHoleContactDomain.map { $0.policyBinding+"|minRing=\(Self.foldSelfIntersectionMinRing)" } ?? "missing-hole-contact-domain")).utf8)
         }
 #endif
@@ -23974,7 +23974,7 @@ public final class SoftBalloon {
     }
     private func provenancePairs() throws -> [CoveragePair] {
 #if (BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
-        if regions.contains(where: { $0.boundaryDomain != nil }) {
+        if selectedHoleMaterialIdentity != nil {
             guard let domain=selectedHoleContactDomain, domain.next == nextVertex,
                   domain.geometryIdentity == selectedHoleGeometryReferenceIdentity,
                   domain.sourceSHA256 == selectedHoleResourceSHA256,
@@ -23996,7 +23996,13 @@ public final class SoftBalloon {
     }
 #if (BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
     private func selectedHoleVerifyPublication(_ candidate: [Vector2], advancesPose: Bool, site: String) throws -> SelectedHolePublicationProof? {
-        guard regions.contains(where: { $0.boundaryDomain != nil }) else { return nil }
+        if ordinaryMaterialArchive?.preservesRegisteredAssetMaterial == true,
+           regions.contains(where:{$0.boundaryDomain != nil}) {
+            try validateRegisteredHoleBoundary(candidate)
+            return nil
+        }
+
+        guard selectedHoleMaterialIdentity != nil else { return nil }
         guard let verifier = selectedHoleGeometryAdmission, let material = selectedHoleMaterialIdentity,
               verifier.materialIdentity == material.recipeIdentity, validSelectedHoleMaterialIdentity(),
               !advancesPose || provenanceRevision < UInt64.max else {
@@ -24055,7 +24061,7 @@ public final class SoftBalloon {
         } catch { throw provenanceFail("selected_hole_final_geometry_\(error)") }
     }
     private func selectedHoleValidateCommitted(_ expected: [Vector2], root: CoverageRoot) throws {
-        guard regions.contains(where: { $0.boundaryDomain != nil }) else { return }
+        guard selectedHoleMaterialIdentity != nil else { return }
         guard let verifier = selectedHoleGeometryAdmission, let committed = selectedHoleCommittedGeometry,
               committed.root == ObjectIdentifier(root) else { throw provenanceFail("selected_hole_missing_geometry_root") }
         do {
@@ -24160,7 +24166,7 @@ public final class SoftBalloon {
 #if (BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
     private func selectedProvenanceCoverage(pose:[CoveragePoint],pairs:[CoveragePair],policy:[UInt8],
         chargeExternalAttempt:(() -> Bool)?,chargeExternalNodes:((Int)->Bool)?) throws -> SparseContactCoverage {
-        if regions.contains(where: { $0.boundaryDomain != nil }) {
+        if selectedHoleMaterialIdentity != nil {
             guard let domain=selectedHoleContactDomain else { throw CoverageFailure.invalidTopology }
             let capacity=try domain.capacity(minimumRing:Self.foldSelfIntersectionMinRing)
             return try SparseContactCoverage(pose:pose,pairs:pairs,topologyVersion:0,
@@ -27338,14 +27344,14 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         var prepareDonutFrozenContour = false
 #endif
 #if BALLOON_SELECTED_HOLE_UNPUBLISHED_DYNAMICS_PROBE
-        if regions.contains(where: { $0.boundaryDomain != nil }) {
+        if selectedHoleMaterialIdentity != nil {
             guard let permit=selectedHoleDynamicsPermit,let identity=selectedGasReferenceIdentity else {
                 throw ContactLifecycleFailure(reason:"selected_hole_runtime_not_admitted")
             }
             try permit.consume(owner:self,incarnation:provenanceBuildingID,reference:identity,epoch:unpublishedHoleProbeEpoch(permit),dt:dt)
         }
 #elseif BALLOON_DONUT_PRODUCT_PREPARATION
-        if regions.contains(where: { $0.boundaryDomain != nil }) {
+        if selectedHoleMaterialIdentity != nil {
             if let permit = donutWorldExecutionPermit {
 #if BALLOON_DONUT_ZERO_EXIT_CONTINUATION
                 if try !verifyDonutExitBeginSubstep(dt:dt,env:env,options:options) {
@@ -27359,7 +27365,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             } else { throw ContactLifecycleFailure(reason: "selected_hole_runtime_not_admitted") }
         }
 #else
-        guard !regions.contains(where: { $0.boundaryDomain != nil }) else { throw ContactLifecycleFailure(reason: "selected_hole_runtime_not_admitted") }
+        guard selectedHoleMaterialIdentity == nil else { throw ContactLifecycleFailure(reason: "selected_hole_runtime_not_admitted") }
 #endif
 #if BALLOON_DONUT_PRODUCT_PREPARATION
         if prepareDonutFrozenContour {
@@ -27806,7 +27812,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// approximation below. Virtual fluid caps never become physical edges.
     func isTrueSelfIntersectionPair(_ i: Int, _ j: Int) -> Bool {
 #if (BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
-        if regions.contains(where: { $0.boundaryDomain != nil }) {
+        if selectedHoleMaterialIdentity != nil {
             guard let domain=selectedHoleContactDomain else { return false }
             return (try? domain.eligible(i,j,minimumRing:Self.foldSelfIntersectionMinRing)) == true
         }
@@ -27849,7 +27855,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         guard n > 5 else { return false }
         let minRing = SoftBalloon.foldSelfIntersectionMinRing
 #if (BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
-        let pairStart = regions.contains(where: { $0.boundaryDomain != nil }) ? 1 : minRing
+        let pairStart = selectedHoleMaterialIdentity != nil ? 1 : minRing
 #else
         let pairStart = minRing
 #endif
@@ -37626,7 +37632,25 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// Compose independent regional demands by a rigid attachment placement.
     /// No terminal scale, pressure-coordinate coupling, or physical-cap change.
     /// Unequal attachment chord widths remain genuine target mismatch.
+    private func validateRegisteredHoleBoundary(_ points:[Vector2]) throws {
+        guard points.count == vertexCount, let outer=loopRanges.first else {throw SelectedDryReferenceFailure.shapeOutsideDomain}
+        let domain=try OrientedBoundaryDomain(outer:Array(outer.start..<(outer.start+outer.count)),
+            holes:loopRanges.dropFirst().map{Array($0.start..<($0.start+$0.count))})
+        try domain.validate(in:points)
+        try domain.validate(in:points.map{Vector2(x:Double(Float($0.x)),y:Double(Float($0.y)))})
+    }
     private func validateSelectedHoleComposedGeometry(_ goal: [Vector2]) throws {
+#if BALLOON_DONUT_PRODUCT_PREPARATION
+        if ordinaryMaterialArchive?.preservesRegisteredAssetMaterial == true,
+           regions.contains(where:{$0.boundaryDomain != nil}) {
+            // Registered hole assets carry their own exact material identity, not
+            // the authenticated Donut template. Use the shared topology checker
+            // on actual outer/hole loops, including the entire nozzle boundary.
+            try validateRegisteredHoleBoundary(goal)
+            return
+        }
+#endif
+
 #if BALLOON_DONUT_PRODUCT_PREPARATION
         if ownedRuntime != nil, numericalConstraintResponseEnabled {
             // This is a virtual material demand, never a proposed endpoint.
@@ -48791,7 +48815,7 @@ extension SoftBalloon {
         worldPublication: NC7DonutPublicationGate.WorldPublication? = nil) throws -> BalloonSnapshot {
         let observation = NC7PerformanceObservation.begin("snapshot.attach-publication")
         defer { NC7PerformanceObservation.end(observation) }
-        guard regions.contains(where: { $0.boundaryDomain != nil }) else { return snapshot }
+        guard selectedHoleMaterialIdentity != nil else { return snapshot }
         guard snapshot.shape.rawValue == "donut", snapshot.nonpersistablePhysicalReferenceIdentity == selectedGasReferenceIdentity else {
             throw NC7DonutProductChartAdmission.Failure.identity
         }

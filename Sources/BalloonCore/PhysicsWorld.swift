@@ -14460,7 +14460,7 @@ public final class PhysicsWorld {
             }
         }
         #if BALLOON_DONUT_PRODUCT_PREPARATION
-        if soft.runtimeBackend == .reference && soft.worldRegionInputs.contains(where: { $0.boundaryDomain != nil }) {
+        if soft.runtimeBackend == .reference && soft.selectedHoleMaterialIdentity != nil {
             try soft.completeDonutFrozenConstruction(rigid: opts.localNeckRigidMode)
         }
         #endif
@@ -17440,7 +17440,7 @@ public final class PhysicsWorld {
             #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
             snapshot.nonpersistablePhysicalReferenceIdentity = body.selectedGasReferenceIdentity
             #if BALLOON_DONUT_PRODUCT_PREPARATION
-            snapshot.requiresDonutProductChart = body.worldRegionInputs.contains(where: { $0.boundaryDomain != nil })
+            snapshot.requiresDonutProductChart = body.selectedHoleMaterialIdentity != nil
             #endif
             #endif
             snapshot.opticalMembraneStretchPerVertex = body.opticalMembraneStretchPerVertex().map(Float.init)
@@ -24360,7 +24360,7 @@ extension PhysicsWorld {
                 })
             return
         }
-        guard owner.worldRegionInputs.contains(where: { $0.boundaryDomain != nil }) else { return }
+        guard owner.selectedHoleMaterialIdentity != nil else { return }
         let active = Set(balloons.map { ObjectIdentifier($0.body) })
         donutProductPermits = donutProductPermits.filter { active.contains($0.key) }
         guard donutProductRecipe != nil, donutProductPermits[ObjectIdentifier(owner)] == nil else { throw NC7DonutWorldExecutionPermit.Failure.binding }
@@ -24384,7 +24384,7 @@ extension PhysicsWorld {
     private func armDonutWorldOwnerIfNeeded(_ owner: SoftBalloon, dt: Double,
         constructionPrewarm: Bool = false) throws -> NC7DonutWorldExecutionPermit? {
         if owner.runtimeBackend == .ownedProduction {try requireDonutPhysicalGuards();return nil}
-        guard owner.worldRegionInputs.contains(where: { $0.boundaryDomain != nil }) else { return nil }
+        guard owner.selectedHoleMaterialIdentity != nil else { return nil }
         guard let permit = donutProductPermits[ObjectIdentifier(owner)] else { throw NC7DonutWorldExecutionPermit.Failure.binding }
         try requireDonutPhysicalGuards(); try permit.arm(world: self, owner: owner, dt: dt, constructionPrewarm: constructionPrewarm)
         return permit
