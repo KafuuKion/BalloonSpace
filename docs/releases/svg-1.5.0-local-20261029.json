@@ -1,0 +1,22 @@
+{
+  "version": "1.5.0",
+  "build": "26",
+  "bundleIdentifier": "com.balloonspace.svg-next-candidate",
+  "sourceCommit": "e424bf9723d2a172b38cf96d76fce4b980820a59",
+  "corePatchSHA256": "72b193bc6822378597656fa578d2006f21522d44392d397c48c0e50f3021b3f9",
+  "app": "build/BalloonSpace-1.5.0.app",
+  "binarySHA256": "68131bb7e86fd86fe8853a65596495932bde3c438c014f1052737634dc6f1681",
+  "plistSHA256": "de5f5bb85c368dd104217689c824d4fe7a8ca8d3d07b4adbf59abce7a4bcbde4",
+  "runtimeFilesObserved": 1086,
+  "authoringRevision": "84802B32-D44F-43C2-8C5A-0F4B8EA8D11C",
+  "acceptedTick": 4,
+  "freshZeroRestore": true,
+  "freshRelocatedNumpyFiles": 84,
+  "recovery": "data/test-data/untracked/liquid-svg-1-5-release-20261029/AUTHORING.json",
+  "limitations": [
+    "engineering version choice",
+    "no arbitrary SVG guarantee",
+    "no visible FPS or user handfeel acceptance",
+    "source build input assets retained in local bundle and prior SVG recovery"
+  ]
+}
