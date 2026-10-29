@@ -1,0 +1,19 @@
+{
+  "version": "1.4.0",
+  "build": "25",
+  "bundleIdentifier": "com.balloonspace.liquid-followup-candidate",
+  "sourceCommit": "b0a69725499d6745da0a95c782ecf27c9c51b3ac",
+  "app": "build/BalloonSpace-1.4.0.app",
+  "binarySHA256": "54f23494c57d8322faa42835e5cc3fca423faa2e49e3347fbb707520122229f4",
+  "plistSHA256": "ab6535c553c515ab8a3a5655abdc676f835f195b7b3280a1707b2ece0d45cd1b",
+  "restoreTick": 18781,
+  "restoreSteps": 0,
+  "sixBodyInventoriesUnchanged": true,
+  "recovery": "data/test-data/untracked/liquid-1-4-release-20261029/SMOKE.json",
+  "initialFailure": "1.3 bundle identity refused by compiled liquid identity guard; corrected to existing liquid identity.",
+  "limitations": [
+    "Finder launch and user hand feel not verified",
+    "One 58.89 Hz hidden simulation observation is not visible FPS or 60Hz acceptance",
+    "Version number is engineering choice, not user-specified"
+  ]
+}
