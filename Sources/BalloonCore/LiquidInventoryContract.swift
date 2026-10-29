@@ -83,6 +83,7 @@ public struct LiquidInventory: Equatable, Sendable {
     public let pendingVolume: CubicMetres
     public let drainingToEmpty: Bool
     public let gasSpeciesMoles: [GasSpeciesAmount]
+    private let initialExact: ExactVolume
     private let stock: ExactVolume
     private let inputs: ExactVolume
     private let outputs: ExactVolume
@@ -97,6 +98,7 @@ public struct LiquidInventory: Equatable, Sendable {
             }
         }
         self.initialVolume = water
+        self.initialExact = try ExactVolume(water.value)
         self.volume = water
         self.totalInput = .zero
         self.totalOutput = .zero
@@ -115,6 +117,7 @@ public struct LiquidInventory: Equatable, Sendable {
                  outputs: ExactVolume, queue: [ExactVolume], reserved: ExactVolume,
                  draining: Bool, gases: [GasSpeciesAmount]? = nil) throws {
         self.initialVolume = prior.initialVolume
+        self.initialExact = prior.initialExact
         self.volume = CubicMetres(validated: stock.rounded)
         self.totalInput = CubicMetres(validated: inputs.rounded)
         self.totalOutput = CubicMetres(validated: outputs.rounded)
@@ -128,6 +131,25 @@ public struct LiquidInventory: Equatable, Sendable {
         self.queue = queue
         self.reserved = reserved
         try verifyConservation()
+    }
+
+    private init(initial:ExactVolume,gases:[GasSpeciesAmount]) throws {
+        _ = try Self(water:.zero,gases:gases)
+        initialExact=initial; initialVolume=CubicMetres(validated:initial.rounded)
+        volume=initialVolume; totalInput = .zero; totalOutput = .zero
+        pendingWater=[]; pendingVolume = .zero; drainingToEmpty=false
+        gasSpeciesMoles=gases;stock=initial;inputs = .zero;outputs = .zero;queue=[];reserved = .zero
+    }
+
+    /// Explicit reference-size change, not an input/output event. All existing
+    /// exchange totals and queued pieces keep their meaning in the new capacity.
+    func rescaled(volumeFactor:Double,gasFactor:Double) throws -> Self {
+        guard volumeFactor.isFinite,volumeFactor>0,gasFactor.isFinite,gasFactor>0 else {throw LiquidLedgerError.invalidVolume}
+        let gases=try gasSpeciesMoles.map{try GasSpeciesAmount(speciesID:$0.speciesID,moles:GasMoles($0.moles.value*gasFactor))}
+        let prior=try Self(initial:initialExact.scaled(by:volumeFactor),gases:gases)
+        return try Self(copying:prior,stock:stock.scaled(by:volumeFactor),inputs:inputs.scaled(by:volumeFactor),
+            outputs:outputs.scaled(by:volumeFactor),queue:queue.map{try $0.scaled(by:volumeFactor)},
+            reserved:reserved.scaled(by:volumeFactor),draining:drainingToEmpty)
     }
 
     /// Changes gas metadata without resetting water stock, exchanges or FIFO.
@@ -217,7 +239,7 @@ public struct LiquidInventory: Equatable, Sendable {
     /// Exact conservation of the represented binary64 input values, including
     /// below-display-ULP residuals. No scale-dependent epsilon creates water.
     public func verifyConservation() throws {
-        let balance = try normalizedPartials([initialVolume.value] + inputs.terms +
+        let balance = try normalizedPartials(initialExact.terms + inputs.terms +
             outputs.terms.map { -$0 } + stock.terms.map { -$0 })
         let queueBalance = try normalizedPartials(queue.flatMap(\.terms) + reserved.terms.map { -$0 })
         guard balance.isEmpty && queueBalance.isEmpty else { throw LiquidLedgerError.conservationFailure }
@@ -242,6 +264,17 @@ private struct ExactVolume: Equatable, Sendable {
         guard (aboveMaximum.last ?? 0) <= 0 else { throw LiquidLedgerError.arithmeticOverflow }
         self.terms = parts
         self.rounded = scalar
+    }
+    func scaled(by factor:Double) throws -> Self {
+        var result:[Double]=[]
+        for term in terms {
+            let product=term*factor
+            guard product.isFinite else {throw LiquidLedgerError.arithmeticOverflow}
+            guard term==0 || product != 0 else {throw LiquidLedgerError.conversionUnderflow}
+            result.append(product)
+            result.append((-product).addingProduct(term,factor))
+        }
+        return try Self(terms:result)
     }
     func adding(_ other: Self) throws -> Self { try Self(terms: terms + other.terms) }
     func subtracting(_ other: Self) throws -> Self { try Self(terms: terms + other.terms.map { -$0 }) }
@@ -307,6 +340,7 @@ extension LiquidInventory: Codable {
     private struct Archive: Codable {
         let version: Int
         let initialBits: UInt64
+        var initialExpansionBits: [UInt64]? = nil
         let stockBits: [UInt64]
         let inputBits: [UInt64]
         let outputBits: [UInt64]
@@ -319,7 +353,7 @@ extension LiquidInventory: Codable {
     public func encode(to encoder: Encoder) throws {
         try verifyConservation()
         var c = encoder.singleValueContainer()
-        try c.encode(Archive(version:1, initialBits:initialVolume.value.bitPattern,
+        try c.encode(Archive(version:1, initialBits:initialVolume.value.bitPattern, initialExpansionBits:initialExact.terms.map(\.bitPattern),
             stockBits:stock.terms.map(\.bitPattern),inputBits:inputs.terms.map(\.bitPattern),
             outputBits:outputs.terms.map(\.bitPattern),queueBits:queue.map{$0.terms.map(\.bitPattern)},
             reservedBits:reserved.terms.map(\.bitPattern),draining:drainingToEmpty,
@@ -333,7 +367,8 @@ extension LiquidInventory: Codable {
         }
         let initial = try CubicMetres(Double(bitPattern:a.initialBits))
         let gases = try zip(a.species,a.gasBits).map {try GasSpeciesAmount(speciesID:$0.0,moles:GasMoles(Double(bitPattern:$0.1)))}
-        let prior = try Self(water:initial,gases:gases)
+        let prior = try Self(initial:ExactVolume(terms:a.initialExpansionBits?.map{Double(bitPattern:$0)} ?? [initial.value]), gases:gases)
+        guard prior.initialVolume == initial else {throw LiquidLedgerError.conservationFailure}
         func exact(_ bits:[UInt64]) throws -> ExactVolume {try ExactVolume(terms:bits.map{Double(bitPattern:$0)})}
         self = try Self(copying:prior,stock:exact(a.stockBits),inputs:exact(a.inputBits),
             outputs:exact(a.outputBits),queue:a.queueBits.map{try exact($0)},reserved:exact(a.reservedBits),draining:a.draining)

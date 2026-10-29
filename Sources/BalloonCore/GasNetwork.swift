@@ -752,6 +752,17 @@ public final class GasNetwork {
             var mixture = old.mixtures[ci]
             mixture.moles = mixture.moles.map { $0 * moleFactor }
             mixture.liquidVolume *= volumeFactor
+            #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+            if let oldWet = try old.balloon.legacyRegionReferences()[ci].selectedWetCavity {
+                let ledger=try oldWet.stock.rescaled(volumeFactor:volumeFactor,gasFactor:moleFactor)
+                // Use the same rounded exact ledger value, not an independently
+                // rounded multiply of the already rounded public stock.
+                mixture.liquidVolume=ledger.volume.value
+                let region=try balloon.legacyRegionReferences()[ci]
+                region.selectedWetCavity=try makeSharedWetReference(mixture:mixture,region:region,ledger:ledger)
+                    .withEvaluationContext(oldWet.evaluationContext)
+            }
+            #endif
             mixtures[ci] = mixture
             selectedDryEmptyScheduledRemoval[ci] = (old.selectedDryEmptyScheduledRemoval[ci] ?? 0) * moleFactor
             ramps[ci] = old.ramps[ci].map { ramp in

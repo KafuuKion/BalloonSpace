@@ -672,8 +672,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
     private var r141LifecycleObserversInstalled = false
+    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+    private var r141PowerMonitoringStarted = false
+    private var r141PowerSourceTimer: Timer?
+    private var r141PowerArbitrating = false
+    private var r141PowerReevaluationPending = false
+    private var r141AppliedCaptureHz: Double?
+    private var r141TrackerFrozen = false
+    #endif
     /// Reuses the product's display/settings/tracker startup for launch and resume.
-    private func startR141OwnedRuntime() throws {
+    private func startR141OwnedRuntime(resumingEnergyRelease: Bool = false) throws {
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         if LiquidReleaseBootstrap.isHeadless { NSApp.setActivationPolicy(.prohibited) }
         else { applyAppearanceSettings() }
@@ -703,7 +711,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         tracker.start(mode: trackerMode())
         r141OwnedRuntime = runtime
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-        runtime.nativeResetCountOnLaunch = settingsStore.settings.resetCountOnLaunch
+        runtime.nativeResetCountOnLaunch = !resumingEnergyRelease && settingsStore.settings.resetCountOnLaunch
         runtime.nativeStartupBirths = NC7BirthCommandNormalizer.defaultBirths(
             settings: settingsStore.settings, shapes: availableShapes(), colors: settingsStore.balloonColors,
             resolveDecor: { self.resolveOverlayDecor(shape: $0) })
@@ -738,7 +746,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
         #endif
-        runtime.onProductUI = { [weak self] visible in self?.r141ConfigureVisibleUI(visible) }
+        runtime.onProductUI = { [weak self] visible in
+            self?.r141ConfigureVisibleUI(visible)
+            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            if let self, visible { self.layers.setOverlayHidden(self.overlayHiddenForPowerSaving) }
+            #endif
+        }
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        runtime.onPowerReady = { [weak self] in self?.reevaluatePower() }
+        #endif
         runtime.onProductMenu = { [weak self] action in
             guard let self, let owned = self.r141OwnedRuntime else { throw IPCError("App unavailable") }
             // Reuse the actual product menu factory, target and Objective-C
@@ -842,6 +858,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         runtime.start()
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        r141AppliedCaptureHz = nil; r141TrackerFrozen = false
+        // An already-running target may freeze/hide the very first frame. Keep
+        // settings and source controls reachable even before presentation opens.
+        if !LiquidReleaseBootstrap.isHeadless { configureNativeProductMenus() }
+        if !r141PowerMonitoringStarted {
+            r141PowerMonitoringStarted = true
+            isOnBatteryPowerCached = AppDelegate.isOnBatteryPower()
+            r141PowerSourceTimer = Timer.scheduledTimer(withTimeInterval: AppDelegate.powerSourcePollIntervalSeconds, repeats: true) { [weak self] _ in
+                guard let self else { return }
+                let value = AppDelegate.isOnBatteryPower()
+                guard value != self.isOnBatteryPowerCached else { return }
+                self.isOnBatteryPowerCached = value
+                self.reevaluatePower()
+            }
+            NotificationCenter.default.addObserver(self, selector: #selector(reevaluatePowerFromNotification),
+                name: NSNotification.Name.NSProcessInfoPowerStateDidChange, object: nil)
+            MainActor.assumeIsolated { startApplicationEnergySourceMonitoring() }
+        }
+        reevaluatePower()
         if !LiquidReleaseBootstrap.isHeadless, settingsStore.settings.launchAtLogin {
             settingsStore.applyLaunchAtLogin(true)
         }
@@ -1033,7 +1068,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func r141RefreshSystemSuspension() {
         let s = settingsStore.settings
         let enabled = s.idlePowerSavingEnabled && s.powerSavingScreenLockEnabled
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        reevaluatePower()
+        #else
         r141OwnedRuntime?.setSystemSuspended(enabled && (powerState.displayAsleep || powerState.systemAsleep || powerState.screenLocked))
+        #endif
     }
     @objc private func r141ScreensChanged() {
         layers.invalidateFuturePressure()
@@ -1147,6 +1186,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
         r141OwnedRuntime?.stop()
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        r141PowerSourceTimer?.invalidate(); r141PowerSourceTimer = nil
+        MainActor.assumeIsolated { applicationEnergySource.stop() }
         do { try LiquidReleaseBootstrap.closeStorageIfNeeded() }
         catch { FileHandle.standardError.write(Data(("BalloonSpace storage close failed: \(error)\n").utf8)) }
         #endif
@@ -2848,6 +2889,108 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+    /// Owned runtimes do not use the legacy thread/World release controller.
+    /// Reuse its pure governor, but apply the result only to the owned lifecycle.
+    private func r141ReevaluatePower() {
+        precondition(Thread.isMainThread)
+        guard !r141PowerArbitrating else { r141PowerReevaluationPending = true; return }
+        r141PowerArbitrating = true
+        defer {
+            r141PowerArbitrating = false
+            if r141PowerReevaluationPending {
+                r141PowerReevaluationPending = false
+                DispatchQueue.main.async { [weak self] in self?.reevaluatePower() }
+            }
+        }
+        let s = settingsStore.settings
+        var state = PowerGovernor.State()
+        state.screenLockSavingEnabled = s.idlePowerSavingEnabled && s.powerSavingScreenLockEnabled
+        state.screenLocked = powerState.screenLocked
+        state.displayAsleep = powerState.displayAsleep
+        state.systemAsleep = powerState.systemAsleep
+        state.energySavingManual = s.energySavingModeManualEnabled
+        state.energySavingBattery = s.energySavingModeOnBatteryEnabled && isOnBatteryPowerCached
+        state.energySavingLowPower = s.energySavingModeLowPowerEnabled && ProcessInfo.processInfo.isLowPowerModeEnabled
+        state.energySavingBehaviorLevel = s.energySavingBehavior.powerLevel
+        state.energySavingApplications = MainActor.assumeIsolated { applicationEnergySource.isActive }
+        state.applicationEnergySavingBehaviorLevel = s.applicationEnergySavingBehavior.powerLevel
+        state.manualRelease = manualReleaseRequested
+        let decision = PowerGovernor.evaluate(state)
+        lock.lock(); currentPowerLevel = decision.level; currentPowerExplanation = decision.explanation; lock.unlock()
+
+        if worldReleased {
+            // A weaker freeze still owns the stopped session; no unnecessary load.
+            guard decision.level < .frozen else { return }
+            do {
+                try startR141OwnedRuntime(resumingEnergyRelease: true)
+                worldReleased = false
+                configureNativeProductMenus()
+            } catch {
+                NSLog("R22 restore failed; checkpoint retained: %@", String(describing: error))
+                return
+            }
+        }
+        guard let runtime = r141OwnedRuntime else { return }
+        let frozen = decision.level >= .frozen
+        if frozen { layers.invalidateFuturePressure(); router.cancelCurrentInteraction() }
+        runtime.applyPower(level: decision.level, physicsHz: s.physicsHz, maxRenderFPS: s.maxRenderFPS,
+            reducedPhysicsHz: s.energySavingReducedPhysicsHz, reducedRenderFPS: s.energySavingReducedRenderFPS)
+        layers.powerLevel = decision.level
+        // Do not rebuild a user-hidden desktop merely because a source exits.
+        overlayHiddenForPowerSaving = decision.level >= .frozenHidden
+        if layers.nativeDesktopVisible { layers.setOverlayHidden(overlayHiddenForPowerSaving) }
+        let captureHz = Double(decision.level == .reduced ? min(s.captureHz, s.energySavingReducedCaptureHz) : s.captureHz)
+        // Keep startup tracking alive until there is a checkpoint to suspend.
+        if runtime.canWriteCheckpoint {
+            if frozen {
+                if !r141TrackerFrozen { tracker.stop(); r141TrackerFrozen = true }
+            } else if r141TrackerFrozen || r141AppliedCaptureHz != captureHz {
+                tracker.stop(); tracker.resetVelocityHistory()
+                tracker.captureHz = captureHz; tracker.start(mode: trackerMode())
+                r141TrackerFrozen = false
+            }
+            r141AppliedCaptureHz = captureHz
+        }
+        if decision.level == .released, runtime.canWriteCheckpoint {
+            if !r141ReleaseOwnedResources(runtime) {
+                lock.lock(); currentPowerLevel = .frozen
+                currentPowerExplanation = "frozen：释放保存失败，保留当前世界与待处理命令"; lock.unlock()
+            }
+        }
+    }
+
+    private func r141ReleaseOwnedResources(_ runtime: R141OwnedAppRuntime) -> Bool {
+        runtime.beginTermination()
+        do {
+            try runtime.saveCheckpoint()
+            try NC7StableCheckpoint.drain()
+        } catch {
+            runtime.cancelTermination()
+            r141SaveError = error
+            NSLog("R22 release save failed; live state retained: %@", String(describing: error))
+            return false
+        }
+        let savedPhysics = effectivePhysicsSettings
+        // No dead weak-runtime closure may block changing or clearing sources
+        // while released. Physics changes need the live session's admission.
+        settingsStore.ownedSettingsCommit = nil
+        settingsStore.ordinaryUpdateAdmission = { settings in
+            guard NC7AppliedSettings(settings: settings).physics == savedPhysics else {
+                throw IPCError("Resume rendering before changing physics settings; released checkpoint retained")
+            }
+        }
+        r141ConfigureVisibleUI(false)
+        tracker.stop(); r141TrackerFrozen = true
+        runtime.stop(); r141OwnedRuntime = nil
+        layers.renderer?.r141OwnedGeometry = [:]
+        lock.lock(); latestSnapshot = nil; lock.unlock()
+        worldReleased = true
+        configureNativeProductMenus()
+        return true
+    }
+    #endif
+
     /// 「无气球」的口径（§7）：世界里一只气球都没有，且没有排队等出生的命令。
     ///
     /// 两者都要看：只看气球数的话，「刚发出出生命令、物理线程还没来得及消费」的一瞬间会被
@@ -2874,6 +3017,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.async { [weak self] in self?.reevaluatePower() }
             return
         }
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        r141ReevaluatePower()
+        return
+        #endif
         #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         // Backfill can synchronously notify settingsChanged -> reevaluatePower.
         // Defer nested arbitration so resume constructs only one fresh World.
@@ -4451,7 +4598,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         applyAppearanceSettings()
         applyLightingSettings()
         applyOverlaySettings(previous: previous)
-        r141RefreshSystemSuspension()
         fixupOverlayIndices(previous: previous, current: s)
         do {
             try runtime.submitSettings(NC7AppliedSettings(settings: s).physics)
@@ -4496,12 +4642,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             tracker.boundsInsetPoints = CGFloat(s.windowBoundsInset)
             tracker.filter = s.windowObstacleFilter
             tracker.start(mode: trackerMode())
+            #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            // The settings path just restarted tracking. Reapply an active freeze
+            // below instead of treating the old stopped state as still current.
+            r141TrackerFrozen = false
+            #endif
         } else {
             tracker.boundsInsetPoints = CGFloat(s.windowBoundsInset)
             tracker.filter = s.windowObstacleFilter
         }
         do { try runtime.refreshPresentation() }
         catch { NSLog("R141 settings redraw failed: %@", String(describing: error)) }
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        applyApplicationEnergySourceSettings()
+        r141AppliedCaptureHz = nil
+        reevaluatePower()
+        #else
+        r141RefreshSystemSuspension()
+        #endif
     }
     #endif
 
@@ -4514,6 +4672,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if worldReleased, r141OwnedRuntime == nil {
             applyAppearanceSettings()
             configureNativeProductMenus()
+            applyApplicationEnergySourceSettings()
+            reevaluatePower()
             return
         }
         #endif
@@ -4918,25 +5078,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 这里只置一个标志再求值一次，不绕过仲裁自己拆世界，否则锁屏、电池那些理由就会被架空。
     @objc private func releaseAllResources() {
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-        guard let runtime = r141OwnedRuntime else { return }
-        runtime.beginTermination()
-        do {
-            if runtime.canWriteCheckpoint { try runtime.saveCheckpoint() }
-            try NC7StableCheckpoint.drain()
-        } catch {
-            runtime.cancelTermination()
-            if !LiquidReleaseBootstrap.isHeadless { NSAlert(error: error).runModal() }
-            return
-        }
-        r141ConfigureVisibleUI(false)
-        tracker.stop()
-        runtime.stop()
-        r141OwnedRuntime = nil
-        layers.renderer?.r141OwnedGeometry = [:]
-        lock.lock(); latestSnapshot = nil; lock.unlock()
         manualReleaseRequested = true
-        worldReleased = true
-        configureNativeProductMenus()
+        reevaluatePower()
         return
         #endif
         manualReleaseRequested = true
@@ -4947,15 +5090,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 覆盖表面与Metal资源（`restartRendering()`），这一条退出的是`released`档。
     @objc private func startRenderingFromRelease() {
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-        guard worldReleased, r141OwnedRuntime == nil else { return }
-        do {
-            try startR141OwnedRuntime()
-            manualReleaseRequested = false
-            worldReleased = false
-            configureNativeProductMenus()
-        } catch {
-            if !LiquidReleaseBootstrap.isHeadless { NSAlert(error: error).runModal() }
-        }
+        // Clear only this source. Application, battery and system reasons survive.
+        manualReleaseRequested = false
+        reevaluatePower()
         return
         #endif
         manualReleaseRequested = false

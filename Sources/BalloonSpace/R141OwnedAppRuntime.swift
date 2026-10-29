@@ -5,6 +5,25 @@ import QuartzCore
 import ImageIO
 @testable import BalloonCore
 
+#if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+/// Scheduling policy only: reduced mode slows real scheduling without increasing
+/// a physical step or changing the durable user pause saved in the checkpoint.
+struct R141OwnedPowerCadence {
+    let physicsStepInterval: Double
+    let scheduledPhysicsInterval: Double
+    let renderInterval: Double
+    var renderOnPublication: Bool { renderInterval <= scheduledPhysicsInterval }
+    init(level: PowerLevel, physicsHz: Int, maxRenderFPS: Int,
+         reducedPhysicsHz: Int, reducedRenderFPS: Int) {
+        physicsStepInterval = 1 / Double(max(1, physicsHz))
+        scheduledPhysicsInterval = 1 / Double(max(1, level == .reduced
+            ? min(physicsHz, reducedPhysicsHz) : physicsHz))
+        renderInterval = 1 / Double(max(1, level == .reduced
+            ? min(maxRenderFPS, reducedRenderFPS) : maxRenderFPS))
+    }
+}
+#endif
+
 /// Live candidate adapter: App IPC -> ordinary World factory -> stepOwned ->
 /// LayerManager.render -> the existing material renderer. No legacy archive is
 /// manufactured from an owned frame. All image geometry comes from that frame.
@@ -83,6 +102,15 @@ final class R141OwnedAppRuntime {
     var onProductSave: (() throws -> Void)?
     var onOwnedOverlayFixture: (() throws -> [String: IPCValue])?
     var onProductUI: ((Bool) -> Void)?
+    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+    /// Initial/restored checkpoint is now available; the App can safely release it.
+    var onPowerReady: (() -> Void)?
+    private var nativePowerReady = false
+    private var nativePresentationPending = true
+    private var powerLevel: PowerLevel = .full
+    private var schedulerStarted = false
+    private var scheduledPhysicsInterval = 1.0 / 60.0
+    #endif
     #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
     // Product startup preferences arrive before start() hands World ownership
     // to the serial queue; restoring keeps the saved scheduler pause intact.
@@ -567,6 +595,10 @@ final class R141OwnedAppRuntime {
             self.initializeAfterTrackerSnapshot()
         }
         #endif
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        schedulerStarted = true
+        reschedulePowerTimers()
+        #else
         let source = DispatchSource.makeTimerSource(queue: queue)
         source.schedule(deadline: .now() + 0.05, repeating: physicsFrameInterval)
         source.setEventHandler { [weak self] in self?.advance() }
@@ -576,6 +608,7 @@ final class R141OwnedAppRuntime {
                 do { try self?.renderLatest(requireOffscreen: false) } catch { self?.log(["event": "renderer-error", "error": String(describing: error)]) }
             }
         }
+        #endif
         autosaveTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
             do { if self?.canWriteCheckpoint == true { try self?.onProductSave?() } } catch { self?.log(["event": "save-error", "error": String(describing: error)]) }
         }
@@ -682,21 +715,31 @@ final class R141OwnedAppRuntime {
     #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
     private func finishNativeStartup() {
         precondition(Thread.isMainThread)
-        guard !presentationSuspended, queue.sync(execute: { !terminationPending }) else { return }
+        guard queue.sync(execute: { !terminationPending }) else { return }
+        if !nativePowerReady {
+            // Initialize the durable user choice even if an energy source freezes
+            // startup. A source must never turn a fresh session into user-paused.
+            if !LiquidReleaseBootstrap.isHeadless {
+                queue.sync { if restoreReceipt == nil { setPausedOnQueue(false) } }
+            }
+            onPowerReady?()
+            nativePowerReady = true
+        }
+        guard powerLevel < .frozenHidden, queue.sync(execute: { !terminationPending }) else { return }
+        nativePresentationPending = false
         do {
             if LiquidReleaseBootstrap.isHeadless {
                 // Initialization verification renders the real accepted frame
                 // without showing overlay surfaces or installing input monitors.
                 lastRenderedTick = -1
-                try renderLatest(requireOffscreen: true)
+                try renderLatest(requireOffscreen: true, allowSuspendedInitialFrame: true)
             } else {
                 layers.nativeShowDesktop(displays: displays)
                 onProductUI?(true)
                 lastRenderedTick = -1
-                try renderLatest(requireOffscreen: false)
-                // A restored process keeps both its scheduler pause and pending
-                // accepted pause/resume commands. Fresh product startup is live.
-                queue.sync { if restoreReceipt == nil { setPausedOnQueue(false) } }
+                // Freeze-current-state at launch still displays its accepted
+                // initial frame. It does not enable recurring render/World work.
+                try renderLatest(requireOffscreen: false, allowSuspendedInitialFrame: true)
             }
             var ready = queue.sync { () -> [String: Any] in
                 var value = state(event: "native-ready")
@@ -940,6 +983,7 @@ final class R141OwnedAppRuntime {
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         // Pending publications must not recreate surfaces after quit/release.
         presentationSuspended = true
+        schedulerStarted = false
         layers.nativeHideDesktop()
         #endif
         queue.sync {
@@ -1236,6 +1280,10 @@ final class R141OwnedAppRuntime {
         presentationSuspended = value
     }
     func applyCadence(physicsHz: Int, maxRenderFPS: Int) {
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        applyPower(level: powerLevel, physicsHz: physicsHz, maxRenderFPS: maxRenderFPS,
+                   reducedPhysicsHz: physicsHz, reducedRenderFPS: maxRenderFPS)
+        #else
         precondition(Thread.isMainThread)
         queue.sync {
             physicsFrameInterval = 1 / Double(physicsHz)
@@ -1250,7 +1298,58 @@ final class R141OwnedAppRuntime {
                 catch { self?.log(["event": "renderer-error", "error": String(describing: error)]) }
             }
         }
+        #endif
     }
+
+    #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+    /// The governor owns transient suspension, never the saved user pause. Lower
+    /// cadence keeps the normal step dt (slow motion), rather than doing a larger
+    /// catch-up step after every sleep or source exit.
+    func applyPower(level: PowerLevel, physicsHz: Int, maxRenderFPS: Int,
+                    reducedPhysicsHz: Int, reducedRenderFPS: Int) {
+        precondition(Thread.isMainThread)
+        let previous = powerLevel
+        powerLevel = level
+        if level >= .frozen { layers.invalidateFuturePressure() }
+        let cadence = R141OwnedPowerCadence(level: level, physicsHz: physicsHz,
+            maxRenderFPS: maxRenderFPS, reducedPhysicsHz: reducedPhysicsHz,
+            reducedRenderFPS: reducedRenderFPS)
+        queue.sync {
+            systemSuspended = level >= .frozen
+            physicsFrameInterval = cadence.physicsStepInterval
+            scheduledPhysicsInterval = cadence.scheduledPhysicsInterval
+            renderFrameInterval = cadence.renderInterval
+            renderOnPublication = cadence.renderOnPublication
+        }
+        presentationSuspended = level >= .frozen
+        reschedulePowerTimers()
+        if level < .frozenHidden && nativePowerReady && nativePresentationPending {
+            finishNativeStartup()
+        } else if level < .frozen && previous >= .frozen {
+            layers.invalidateFrameCache(); lastRenderedTick = -1
+            try? renderLatest(requireOffscreen: false)
+        }
+    }
+
+    private func reschedulePowerTimers() {
+        precondition(Thread.isMainThread)
+        queue.sync {
+            timer?.cancel(); timer = nil
+            guard schedulerStarted, !systemSuspended, !terminationPending else { return }
+            let source = DispatchSource.makeTimerSource(queue: queue)
+            source.schedule(deadline: .now() + scheduledPhysicsInterval, repeating: scheduledPhysicsInterval)
+            source.setEventHandler { [weak self] in self?.advance() }
+            timer = source; source.resume()
+        }
+        renderTimer?.invalidate(); renderTimer = nil
+        if schedulerStarted && !presentationSuspended && !renderOnPublication {
+            renderTimer = Timer.scheduledTimer(withTimeInterval: renderFrameInterval, repeats: true) { [weak self] _ in
+                do { try self?.renderLatest(requireOffscreen: false) }
+                catch { self?.log(["event": "renderer-error", "error": String(describing: error)]) }
+            }
+        }
+    }
+    #endif
     func refreshDisplayMapping() throws {
         precondition(Thread.isMainThread)
         let regions = displays.regions
@@ -1788,6 +1887,10 @@ final class R141OwnedAppRuntime {
         value["renderTargetHz"] = 1 / renderFrameInterval
         value["physicsSubstepsPerFrame"] = physicsSubstepsPerFrame
         value["physicsTargetHz"] = Double(physicsSubstepsPerFrame) / physicsFrameInterval
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        value["systemSuspended"] = systemSuspended
+        value["physicsSchedulingHz"] = systemSuspended ? 0 : 1 / scheduledPhysicsInterval
+        #endif
         value["restore"] = restoreReceipt as Any? ?? NSNull()
         #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         value["wetPublication"] = wetPublicationReportOnQueue()
@@ -2613,11 +2716,12 @@ final class R141OwnedAppRuntime {
         return true
         #endif
     }
-    private func renderLatest(requireOffscreen: Bool = R141OwnedAppRuntime.defaultRenderRequiresOffscreen) throws {
+    private func renderLatest(requireOffscreen: Bool = R141OwnedAppRuntime.defaultRenderRequiresOffscreen,
+                              allowSuspendedInitialFrame: Bool = false) throws {
         layers.tickFuturePressure() // before unchanged-frame returns
         let pipelineCallback = pipelineEnabled ? CACurrentMediaTime() : 0
         if pipelineEnabled && pipelineArmed && !pipelineClosed { pipelineRenderCalls += 1 }
-        guard !presentationSuspended else {
+        guard !presentationSuspended || allowSuspendedInitialFrame else {
             if pipelineEnabled && pipelineArmed && !pipelineClosed { pipelineSuspendedSkips += 1 }
             return
         }

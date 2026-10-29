@@ -22,7 +22,7 @@ public enum OwnedRuntimeFailure: Error {
 /// changes. Acceptance here only means supported syntax; actual gas, material,
 /// geometry and drawable checks still run in their normal numerical phases.
 func preflightOwnedRuntimeCommands(_ commands: [WorldCommand], dryCyclePolicy: OwnedDryCyclePolicy = .positiveStockOnly,
-    allowsReferenceBirth: ((BalloonShape)->Bool)? = nil, isOwnedBody: ((BalloonID)->Bool)? = nil) throws {
+    allowsReferenceBirth: ((BalloonShape)->Bool)? = nil, isOwnedBody: ((BalloonID)->Bool)? = nil, allowsReferenceResize: ((BalloonID)->Bool)? = nil) throws {
     for command in commands {
         switch command {
         case .addBalloon(let shape, _, _, _):
@@ -73,7 +73,11 @@ func preflightOwnedRuntimeCommands(_ commands: [WorldCommand], dryCyclePolicy: O
                   settings.customGases.isEmpty, settings.gasMolarMass.isEmpty else {
                 throw OwnedRuntimeFailure.unsupportedCommand("owned_settings_transition")
             }
-        case .setNeckSoftnessOverride, .setSizeMultiplier:
+        case .setSizeMultiplier(let id, _):
+            guard isOwnedBody?(id) == false || allowsReferenceResize?(id) == true else {
+                throw OwnedRuntimeFailure.unsupportedCommand("material_or_reference_rebuild")
+            }
+        case .setNeckSoftnessOverride:
             throw OwnedRuntimeFailure.unsupportedCommand("material_or_reference_rebuild")
         }
     }

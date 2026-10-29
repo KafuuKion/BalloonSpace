@@ -12193,7 +12193,7 @@ public final class PhysicsWorld {
             guard balloons.filter({$0.body.runtimeBackend == .ownedProduction}).allSatisfy({$0.body.gasGeometryPolicy == gasGeometryPolicy}) else {
                 throw OwnedRuntimeFailure.unsupportedTransition("gas_geometry_policy_mismatch")
             }
-            try preflightOwnedRuntimeCommands(commands,dryCyclePolicy:ownedDryCyclePolicy, allowsReferenceBirth: { $0 == .round || self.meshes[$0] != nil }, isOwnedBody: { self.instance($0)?.body.runtimeBackend == .ownedProduction })
+            try preflightOwnedRuntimeCommands(commands,dryCyclePolicy:ownedDryCyclePolicy, allowsReferenceBirth: { $0 == .round || self.meshes[$0] != nil }, isOwnedBody: { self.instance($0)?.body.runtimeBackend == .ownedProduction }, allowsReferenceResize: { self.sharedWetReferenceBirths && self.instance($0)?.shape == .donut })
             guard ownedDryBirthInventory == .standard || ownedDryCyclePolicy.allowsEmpty else {
                 throw OwnedRuntimeFailure.unsupportedTransition("empty_birth_requires_opt_in")
             }
@@ -14153,8 +14153,22 @@ public final class PhysicsWorld {
         }
         #endif
         guard sizeScale.isFinite, sizeScale > 0 else { return }
-        let oldBody = b.body
-        let oldGas = b.gas
+        let originalBody = b.body
+        let oldBody: SoftBalloon
+        let oldGas: GasNetwork
+        if originalBody.runtimeBackend == .ownedProduction {
+            // Reuse the existing exact same-material transition; no water is
+            // introduced. The temporary pair remains unpublished until resize
+            // and all replacement checks succeed.
+            (oldBody,oldGas)=try prepareDonutForFirstWater(b,installSharedCavity:false)
+        } else {oldBody=b.body;oldGas=b.gas}
+#if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        // A mixed/reference body must not silently rebuild as the legacy owned
+        // dry constructor merely because its containing World is ownedProduction.
+        let previousDonutRestoreReference = sharedWetDonutRestoreReference
+        sharedWetDonutRestoreReference = sharedWetReferenceBirths && b.shape == .donut && oldBody.runtimeBackend == .reference
+        defer { sharedWetDonutRestoreReference = previousDonutRestoreReference }
+#endif
 #if BALLOON_DONUT_ZERO_EXIT_RESIZE_TRANSFER
         let exitReplacement:DonutZeroExitReplacementContext?
         if oldBody.donutExitOwnsFreezeBoundary {
@@ -14214,7 +14228,7 @@ public final class PhysicsWorld {
             let current = try body.legacyRegionReferences()[i]
             current.frozenArea = previous.frozenArea.map { $0 * factor * factor }
             #if BALLOON_DONUT_PRODUCT_PREPARATION
-            if body.selectedHoleMaterialIdentity == nil { current.targetArea = previous.targetArea.map { $0 * factor * factor } }
+            if !gas.hasSelectedDryGasReference { current.targetArea = previous.targetArea.map { $0 * factor * factor } }
             #else
             current.targetArea = previous.targetArea.map { $0 * factor * factor }
             #endif
@@ -14232,7 +14246,7 @@ public final class PhysicsWorld {
             try gas.adoptSizeScaledDonutExitContentsChecked(from:oldGas,context:context)
         } else {
             try gas.adoptSizeScaledContentsChecked(from:oldGas,env:env,tensionScale:opts.tensionScale)
-            if body.selectedHoleMaterialIdentity != nil {
+            if gas.hasSelectedDryGasReference {
                 try body.prepareSelectedGasReferenceBirth(env:env,options:opts)
             }
         }
@@ -14253,6 +14267,8 @@ public final class PhysicsWorld {
 #if BALLOON_DONUT_ZERO_EXIT_RESIZE_TRANSFER
         if let context=exitReplacement {try body.stageDonutExitReplacementOwner(context)}
 #endif
+        body.useCurrentNumericalEndpoint = oldBody.useCurrentNumericalEndpoint
+        if originalBody.runtimeBackend == .ownedProduction {try originalBody.finishOwnedFrame(provenanceAttemptedFrame)}
         b.body = body
         b.gas = gas
         b.sizeScale = sizeScale
@@ -25110,7 +25126,7 @@ extension PhysicsWorld {
         return world
     }
     /// Same authenticated Donut material; only the future wet response backend changes.
-    private func prepareDonutForFirstWater(_ b:BalloonInstance)throws->(SoftBalloon,GasNetwork) {
+    private func prepareDonutForFirstWater(_ b:BalloonInstance,installSharedCavity:Bool = true)throws->(SoftBalloon,GasNetwork) {
         guard sharedWetReferenceBirths,b.shape == .donut,b.body.runtimeBackend == .ownedProduction,
               let recipe=donutProductRecipe else {throw OwnedRuntimeFailure.unsupportedTransition("wet_donut_migration_scope")}
         let prepared=try recipe.withSupportedParameters(.init(sizeScale:b.sizeScale,sizeMultiplier:b.sizeMultiplier,neckDefault:b.neckSoftnessOverride ?? b.neckSoftnessDefault))
@@ -25121,7 +25137,9 @@ extension PhysicsWorld {
         try body.sealColdProvenance(reason:"wet_donut_candidate_birth")
         try body.restoreOwnedCheckpointBody(b.body.captureOwnedCheckpointBody(frame:provenanceAttemptedFrame),env:currentEnvironment,frame:provenanceAttemptedFrame,migratingFrom:b.body)
         let c=prepared.geometry.content,n=c.nozzle
-        try gas.installSharedWetReference(water:0,outer:Array(0..<c.family.descriptor.outerCount),holes:[Array(c.family.descriptor.outerCount..<c.family.descriptor.boundaryCount)],knots:n.knot,lips:n.lips,nozzleVertices:Set(n.vertices),env:currentEnvironment)
+        if installSharedCavity {
+            try gas.installSharedWetReference(water:0,outer:Array(0..<c.family.descriptor.outerCount),holes:[Array(c.family.descriptor.outerCount..<c.family.descriptor.boundaryCount)],knots:n.knot,lips:n.lips,nozzleVertices:Set(n.vertices),env:currentEnvironment)
+        }
         try body.beginExplicitRebuild(reason:"wet_donut_target_refresh")
         try body.prepareSelectedGasReferenceBirth(env:currentEnvironment,options:currentOptions())
         try body.validateSelectedReferenceGoals()
