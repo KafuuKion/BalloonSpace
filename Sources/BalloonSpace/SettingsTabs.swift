@@ -448,6 +448,7 @@ struct BalloonSettingsTab: View {
 
 struct PhysicsSettingsTab: View {
     @ObservedObject var model: SettingsModel
+    @State private var showsMaterialCurveLibrary = false
 
     /// 自定义气体的颜色标记取色（IF-5）。只给界面认人用，不参与任何物理。
     private func pickGasColor(at index: Int) {
@@ -606,6 +607,10 @@ struct PhysicsSettingsTab: View {
                 }
             }
             Section(L("球皮拉伸性质")) {
+                Button(L("材料曲线库…")) { showsMaterialCurveLibrary = true }
+                Text(L("编辑单调张力曲线并预览球形压力。仅保存配置，尚不应用于气球。"))
+                    .font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(L("出厂值是2.8 g的12英寸加厚气球实测标定。λ_std、λ_max与未拉伸厚度都由下面几项推出来；改动只对之后出生的气球生效，已有气球要重置才会采用新性质。"))
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -636,6 +641,7 @@ struct PhysicsSettingsTab: View {
             }
         }
         .formStyle(.grouped)
+        .sheet(isPresented: $showsMaterialCurveLibrary) { MaterialCurveLibraryView(model: model) }
     }
 }
 

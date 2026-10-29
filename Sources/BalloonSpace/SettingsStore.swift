@@ -15,12 +15,13 @@ final class SettingsStore {
         didSet {
             guard settings != oldValue else { return }
             syncGasRegistry()
-            save()
+            if curvePrecommitted { curvePrecommitted = false } else { save() }
             NotificationCenter.default.post(name: SettingsStore.didChange, object: self,
                                             userInfo: ["previous": oldValue])
         }
     }
 
+    private var curvePrecommitted = false
     private let fileURL: URL
     private let queue = DispatchQueue(label: "dev.kion.balloonspace.settings")
     #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
@@ -186,6 +187,22 @@ final class SettingsStore {
         #else
         if NC7OrdinaryAppCandidate.selected || NC7OrdinaryAppCandidate.svgFutureSelected { s.launchAtLogin = false }
         settings = s.clamped()
+        #endif
+    }
+
+    /// Durable library-only write. Daily builds retain the owned queue/admission route.
+    func commitMaterialCurves(_ library: MaterialCurveLibrary) throws {
+        _ = try library.savedData()
+        #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
+        try updateAdmitted { $0.materialCurves = library }
+        #else
+        var next = settings
+        next.materialCurves = library
+        guard next != settings else { return }
+        let data = try JSONEncoder().encode(next)
+        try queue.sync { try data.write(to: fileURL, options: .atomic) }
+        curvePrecommitted = true
+        settings = next
         #endif
     }
 

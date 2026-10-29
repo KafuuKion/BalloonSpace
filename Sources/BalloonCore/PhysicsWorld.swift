@@ -15772,7 +15772,7 @@ public final class PhysicsWorld {
         for b in balloons {b.body.useCurrentNumericalEndpoint = runtimeBackend == .ownedProduction && b.body.runtimeBackend == .reference}
         frameCandidates = contactSolver.buildCandidates(
             balloons: bodies, layers: layers,
-            excluded: { i, j in matrix[i * count + j] },
+            excluded: { i, j in self.balloons[i].isRemoving || self.balloons[j].isRemoving || matrix[i * count + j] },
             excludedVertices: nodeOf.isEmpty ? nil : excludedVertexSets,
             skipLayers: l3Layers,
             frameDt: frameDt)
@@ -16237,8 +16237,9 @@ public final class PhysicsWorld {
                 // The coarse deep-pair transport may assist separation, but
                 // cannot remove the numerical bodies from real final contact
                 // or from the endpoint validator's current candidate set.
-                excluded:{i,j in self.deepPairMatrix[i*count+j]
-                    && !bodies[i].useCurrentNumericalEndpoint && !bodies[j].useCurrentNumericalEndpoint},
+                excluded:{i,j in self.balloons[i].isRemoving || self.balloons[j].isRemoving ||
+                    (self.deepPairMatrix[i*count+j]
+                    && !bodies[i].useCurrentNumericalEndpoint && !bodies[j].useCurrentNumericalEndpoint)},
                 excludedVertices:sharedNodes.isEmpty ? nil:excludedVertexSets,
                 skipLayers:l3ActiveLayers,frameDt:dt,materialInteriors:true,includeSelf:false)
             }
@@ -16247,9 +16248,13 @@ public final class PhysicsWorld {
             // broad-phase reach, including an initially non-contacting pair.
             let closureSpeeds=bodies.map{$0.maxSpeed()}
             var externalClosurePairs:[(Int,Int)]=[]
+            // Removing bodies are already absent from birth occupancy and deep
+            // pairs; their exit animation must not enter active material contact.
             for bi in bodies.indices {
+                if balloons[bi].isRemoving {continue}
                 if !closureSpeeds[bi].isFinite || closureSpeeds[bi]>100 || l3ActiveLayers.contains(balloons[bi].layer) {continue}
                 for bj in bodies.indices where bj>bi {
+                    if balloons[bj].isRemoving {continue}
                     if !closureSpeeds[bj].isFinite || closureSpeeds[bj]>100 || balloons[bi].layer != balloons[bj].layer {continue}
                     if !bodies[bi].useCurrentNumericalEndpoint && !bodies[bj].useCurrentNumericalEndpoint {continue}
                     if deepPairMatrix[bi*count+bj] && !bodies[bi].useCurrentNumericalEndpoint && !bodies[bj].useCurrentNumericalEndpoint {continue}

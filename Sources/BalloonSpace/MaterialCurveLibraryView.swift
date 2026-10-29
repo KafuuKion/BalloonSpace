@@ -1,0 +1,367 @@
+import SwiftUI
+import UniformTypeIdentifiers
+import BalloonCore
+
+/// Library-only entry for requirements §4.1.4.4 / Q5: edit monotone T(λ),
+/// preview derived spherical pressure. No World commands or physics binding.
+struct MaterialCurveLibraryView: View {
+    @ObservedObject var model: SettingsModel
+    @Environment(\.dismiss) private var dismiss
+    @StateObject private var session: MaterialCurveLibrarySession
+    @State private var importing = false
+    @State private var exporting = false
+    @State private var importCompletion: ((Result<URL, Error>) -> Void)?
+    @State private var exportCompletion: ((Result<URL, Error>) -> Void)?
+
+    init(model: SettingsModel, session: MaterialCurveLibrarySession? = nil) {
+        self.model = model
+        _session = StateObject(wrappedValue: session ?? MaterialCurveLibrarySession(model: model))
+    }
+
+    var body: some View {
+        // Capture the completion belonging to this rendered request. Later renders
+        // must not retarget an already-running panel's result to another request.
+        let completeImport = importCompletion
+        let completeExport = exportCompletion
+        let confirmationID = session.pendingImport?.id
+        return VStack(alignment: .leading, spacing: 12) {
+            Text(L("材料曲线库")).font(.title2)
+            Text(L("编辑单调张力曲线并预览球形压力。仅保存配置，尚不应用于气球。"))
+                .font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if let editor = session.editor {
+                MaterialCurveDraftView(editor: editor) { saved in
+                    session.finishEditor(editor, saved: saved)
+                }
+                .id(ObjectIdentifier(editor))
+            } else {
+                library
+                if !session.status.isEmpty { Text(session.status).font(.callout).textSelection(.enabled) }
+                HStack {
+                    Button(L("新建示例曲线")) { session.newExample() }
+                    .disabled(model.settings.materialCurves.configurations.count >= 64)
+                    Button(L("导入曲线库…")) {
+                        importCompletion = session.prepareImport()
+                        importing = importCompletion != nil
+                    }
+                    Button(L("导出已保存的库…")) {
+                        exportCompletion = session.prepareExport()
+                        exporting = exportCompletion != nil
+                    }
+                    Spacer()
+                    Button(L("关闭")) { session.disappear(); dismiss() }.keyboardShortcut(.cancelAction)
+                }
+            }
+        }
+        .padding(20)
+        .frame(minWidth: 640, idealWidth: 720, minHeight: 640, idealHeight: 680)
+        .interactiveDismissDisabled(session.editor != nil)
+        .onAppear { session.appear() }
+        .onDisappear { session.disappear() }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
+            completeImport?(result)
+        }
+        .alert(L("替换已保存的曲线库？"), isPresented: $session.confirmsImport) {
+            Button(L("取消"), role: .cancel) { session.cancelImport(requestID: confirmationID) }
+            Button(L("替换曲线库"), role: .destructive) { session.confirmImport(requestID: confirmationID) }
+        } message: {
+            Text(String(format: L("将用文件中的 %d 条曲线替换当前库。此操作不会启用自定义物理。"), session.pendingImport?.count ?? 0))
+        }
+        .fileExporter(isPresented: $exporting, document: MaterialCurveLibraryDocument(data: session.exportData), contentType: .json,
+                      defaultFilename: "material-curves.json") { result in
+            completeExport?(result)
+        }
+    }
+
+    private var library: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                if model.settings.materialCurves.configurations.isEmpty {
+                    Text(L("曲线库为空。新建示例或导入已有曲线库。"))
+                        .foregroundStyle(.secondary).padding(.vertical, 24)
+                }
+                ForEach(model.settings.materialCurves.configurations, id: \.id) { curve in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(curve.name).lineLimit(2)
+                            Text(String(format: L("%d 个控制点 · 最大拉伸比 %.4g · 未认证"), curve.points.count, curve.maxStretch))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button(L("编辑曲线")) { session.edit(curve) }
+                    }
+                    .padding(10)
+                    .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
+                }
+            }
+        }
+        .frame(maxHeight: .infinity)
+    }
+}
+
+/// Ephemeral UI ownership for one appearance and one panel request. The durable
+/// model and custom-physics quarantine are unchanged. The callback factories are
+/// also the explicit offscreen injection boundary; they never create file panels.
+final class MaterialCurveLibrarySession: ObservableObject {
+    struct PendingImport {
+        let id: UUID
+        let data: Data
+        let original: MaterialCurveLibrary
+        let count: Int
+    }
+    @Published private(set) var editor: MaterialCurveSettingsEditor?
+    @Published private(set) var pendingImport: PendingImport?
+    @Published var confirmsImport = false
+    @Published private(set) var status = ""
+    private(set) var exportData = Data()
+    private(set) var isActive = false
+    private let model: SettingsModel
+    private var epoch = UUID()
+    private var importID: UUID?
+    private var exportID: UUID?
+
+    init(model: SettingsModel) { self.model = model }
+    func appear() {
+        guard !isActive else { return }
+        epoch = UUID(); isActive = true; status = ""
+    }
+    func disappear() {
+        isActive = false; epoch = UUID()
+        invalidateRequests()
+        editor?.cancel(); editor = nil
+    }
+    private func invalidateRequests() {
+        importID = nil; exportID = nil; pendingImport = nil; confirmsImport = false
+    }
+    func newExample() {
+        guard isActive else { return }
+        do { edit(try MaterialCurveEditorForm.example(name: L("未标定示例"))) }
+        catch { status = materialCurveMessage(error) }
+    }
+    func edit(_ curve: MaterialCurveConfiguration) {
+        guard isActive else { return }
+        invalidateRequests(); editor?.cancel()
+        editor = model.materialCurveEditor(for: curve); status = ""
+    }
+    func finishEditor(_ expected: MaterialCurveSettingsEditor, saved: Bool) {
+        guard isActive, editor === expected else { return }
+        editor = nil
+        status = saved ? L("曲线已保存到库；气球物理未改变。") : ""
+    }
+    func prepareImport() -> ((Result<URL, Error>) -> Void)? {
+        guard isActive, editor == nil else { return nil }
+        let id = UUID(), generation = epoch, original = model.settings.materialCurves
+        importID = id; pendingImport = nil; confirmsImport = false
+        return { [weak self] result in
+            guard let self, self.isActive, self.epoch == generation,
+                  self.importID == id, self.editor == nil else { return }
+            self.importID = nil
+            do {
+                let url = try result.get()
+                let access = url.startAccessingSecurityScopedResource()
+                defer { if access { url.stopAccessingSecurityScopedResource() } }
+                let data = try MaterialCurveLibraryFile.read(url)
+                let library = try MaterialCurveLibrary.read(data)
+                self.pendingImport = PendingImport(id: id, data: data, original: original, count: library.configurations.count)
+                self.confirmsImport = true
+            } catch {
+                if (error as NSError).domain != NSCocoaErrorDomain || (error as NSError).code != CocoaError.Code.userCancelled.rawValue {
+                    self.status = materialCurveMessage(error)
+                }
+            }
+        }
+    }
+    func cancelImport(requestID: UUID?) {
+        guard let requestID, pendingImport?.id == requestID else { return }
+        pendingImport = nil; confirmsImport = false
+    }
+    func confirmImport(requestID: UUID?) {
+        guard isActive, editor == nil, let requestID, let pending = pendingImport,
+              pending.id == requestID else { return }
+        defer { cancelImport(requestID: requestID) }
+        do {
+            try model.restoreMaterialCurveLibrary(pending.data, replacing: pending.original)
+            status = L("曲线库已导入；气球物理未改变。")
+        } catch { status = materialCurveMessage(error) }
+    }
+    func prepareExport() -> ((Result<URL, Error>) -> Void)? {
+        guard isActive, editor == nil else { return nil }
+        do { exportData = try model.settings.materialCurves.savedData() }
+        catch { status = materialCurveMessage(error); return nil }
+        let id = UUID(), generation = epoch
+        exportID = id
+        return { [weak self] result in
+            guard let self, self.isActive, self.epoch == generation,
+                  self.exportID == id, self.editor == nil else { return }
+            self.exportID = nil
+            switch result {
+            case .success: self.status = L("已导出保存的曲线库。")
+            case .failure(let error):
+                if (error as NSError).domain != NSCocoaErrorDomain || (error as NSError).code != CocoaError.Code.userCancelled.rawValue {
+                    self.status = materialCurveMessage(error)
+                }
+            }
+        }
+    }
+}
+
+private struct MaterialCurveDraftView: View {
+    let editor: MaterialCurveSettingsEditor
+    let onDone: (Bool) -> Void
+    @State private var form: MaterialCurveEditorForm
+    @State private var status = ""
+
+    init(editor: MaterialCurveSettingsEditor, onDone: @escaping (Bool) -> Void) {
+        self.editor = editor; self.onDone = onDone
+        // The adapter was constructed only from an already-validated curve.
+        _form = State(initialValue: MaterialCurveEditorForm(editor.draft))
+    }
+
+    var body: some View {
+        let preview = Result { try form.draft().pressureSamples() }
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(L("曲线名称"))
+                TextField(L("曲线名称"), text: $form.name).labelsHidden()
+            }
+            HStack {
+                field(L("最大拉伸比 λ"), text: $form.maximum)
+                field(L("未拉伸半径 r₀ (m)"), text: $form.radius)
+            }
+            HStack {
+                field(L("预览环境气压 (Pa)"), text: $form.ambient)
+                field(L("预览张力倍率"), text: $form.scale)
+            }
+            Text(L("控制点按拉伸比递增，张力不得下降。首点固定为 (1, 0)，末点拉伸比跟随上方最大值。"))
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Text("λ").frame(width: 150, alignment: .leading)
+                Text("T (N/m)").frame(width: 150, alignment: .leading)
+                Spacer()
+                Button(L("添加控制点")) {
+                    do { try form.insertPoint(); status = "" } catch { status = materialCurveMessage(error) }
+                }.disabled(form.rows.count >= 4096 || !isValid(preview))
+            }
+            ScrollView {
+                LazyVStack(spacing: 5) {
+                    ForEach($form.rows) { $row in
+                        let endpoint = row.id == form.rows.first?.id || row.id == form.rows.last?.id
+                        HStack {
+                            if row.id == form.rows.last?.id {
+                                Text(form.maximum).frame(width: 150, alignment: .leading)
+                            } else {
+                                TextField("λ", text: $row.stretch)
+                                    .frame(width: 150).disabled(row.id == form.rows.first?.id)
+                            }
+                            TextField("T (N/m)", text: $row.tension).frame(width: 150)
+                                .disabled(row.id == form.rows.first?.id)
+                            Spacer()
+                            Button(L("移除")) { form.removePoint(id: row.id) }.disabled(endpoint)
+                        }
+                    }
+                }
+            }.frame(minHeight: 90, maxHeight: .infinity)
+            switch preview {
+            case .success(let samples):
+                HStack(spacing: 16) {
+                    // Plot exact knots for T: dense imports must not be resampled on save.
+                    let curve = try? form.draft().validatedCurve()
+                    MaterialCurvePlot(title: L("张力 T (N/m)"),
+                        points: curve?.points.map { ($0.stretch, $0.tensionNPerM) } ?? [])
+                    MaterialCurvePlot(title: L("球形绝对压力 (Pa)"),
+                        points: samples.map { ($0.stretch, $0.absolutePressurePa) })
+                }.frame(height: 120)
+            case .failure(let error):
+                Text(materialCurveMessage(error)).foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Text(L("压力仅为均匀球形预览：p = 环境气压 + 2T × 倍率 / (λr₀)。有限端点与示例未经物理认证。"))
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if !status.isEmpty { Text(status).foregroundStyle(.red).font(.callout) }
+            HStack {
+                Button(L("取消")) { editor.cancel(); onDone(false) }.keyboardShortcut(.cancelAction)
+                Spacer()
+                Button(L("应用于气球（尚不可用）")) {}.disabled(true)
+                Button(L("保存到曲线库")) {
+                    do {
+                        editor.draft = try form.draft()
+                        _ = try editor.preview()
+                        try editor.save()
+                        onDone(true)
+                    } catch { status = materialCurveMessage(error) }
+                }
+                .disabled(!isValid(preview))
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+        .onDisappear { editor.cancel() }
+    }
+
+    private func field(_ label: String, text: Binding<String>) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(label).font(.caption)
+            TextField(label, text: text).labelsHidden()
+        }.frame(maxWidth: .infinity)
+    }
+    private func isValid(_ result: Result<[MaterialPressureSample], Error>) -> Bool {
+        if case .success = result { return true }; return false
+    }
+}
+
+private struct MaterialCurvePlot: View {
+    let title: String
+    let points: [(Double, Double)]
+    var body: some View {
+        let maximum = max(points.map { $0.1 }.max() ?? 0, 1)
+        let upper = points.last?.0 ?? 2
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title).font(.caption)
+            Text(String(format: "0 … %.4g", maximum)).font(.caption2).foregroundStyle(.secondary)
+            GeometryReader { area in
+                Path { path in
+                    for (index, point) in points.enumerated() {
+                        let p = CGPoint(x: CGFloat((point.0 - 1) / (upper - 1)) * area.size.width,
+                                        y: CGFloat(1 - point.1 / maximum) * area.size.height)
+                        if index == 0 { path.move(to: p) } else { path.addLine(to: p) }
+                    }
+                }
+                .stroke(Color.accentColor, lineWidth: 1.5)
+                .background(Color.secondary.opacity(0.06))
+                .overlay(Rectangle().stroke(Color.secondary.opacity(0.25)))
+            }
+            Text(String(format: "λ: 1 … %.4g", upper)).font(.caption2).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct MaterialCurveLibraryDocument: FileDocument {
+    static var readableContentTypes: [UTType] { [.json] }
+    var data: Data
+    init(data: Data) { self.data = data }
+    init(configuration: ReadConfiguration) throws {
+        guard let data = configuration.file.regularFileContents else { throw MaterialCurveFailure.corruptArchive }
+        _ = try MaterialCurveLibrary.read(data)
+        self.data = data
+    }
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: data)
+    }
+}
+
+private func materialCurveMessage(_ error: Error) -> String {
+    if error is MaterialCurveEditorForm.InputFailure {
+        return L("请输入有限数字；添加点前请先修正曲线。")
+    }
+    if let error = error as? MaterialCurveFailure {
+        switch error {
+        case .staleEditor: return L("曲线库已在另一处更新。请取消并重新打开最新版本。")
+        case .candidateDisabled: return L("自定义曲线尚不能应用于气球。")
+        case .invalidConfiguration: return L("请检查名称、最大拉伸比、单调控制点及预览参数。")
+        case .invalidStretch, .unrepresentablePressure: return L("当前参数无法生成有限的球形压力预览。")
+        case .unsupportedVersion: return L("此曲线库版本暂不支持。")
+        default: return L("曲线库文件无效或超过 1 MiB。原有库未改变。")
+        }
+    }
+    return error.localizedDescription
+}

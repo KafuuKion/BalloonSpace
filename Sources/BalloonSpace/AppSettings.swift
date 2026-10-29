@@ -604,6 +604,8 @@ struct AppSettings: Codable, Equatable {
     var surfaceForceMaxDepthFraction: Double = 0.20
     /// 球皮拉伸性质（需求方2026-09-17需求6）。默认值就是2026-09-14的实测标定。
     var latex = LatexProperties()
+    /// Editor library only; never bound to live or future balloon physics in this stage.
+    var materialCurves = MaterialCurveLibrary.empty
     /// 逐气体摩尔质量覆盖（需求方2026-09-17需求6），g/mol。键为`GasSpecies.rawValue`；
     /// 界面用g/mol、映射到物理时换算成kg/mol。缺省或非法时用出厂值。
     /// **只给内置五种用**：自定义气体的摩尔质量直接存在`customGases`里，
@@ -777,6 +779,8 @@ struct AppSettings: Codable, Equatable {
         d.surfaceForceRampSeconds = get(.surfaceForceRampSeconds, d.surfaceForceRampSeconds)
         d.surfaceForceMaxDepthFraction = get(.surfaceForceMaxDepthFraction, d.surfaceForceMaxDepthFraction)
         d.latex = get(.latex, d.latex)
+        d.materialCurves = try c.decodeIfPresent(MaterialCurveLibrary.self, forKey: .materialCurves) ?? .empty
+        _ = try d.materialCurves.savedData()
         d.gasMolarMassGramsPerMole = get(.gasMolarMassGramsPerMole, d.gasMolarMassGramsPerMole)
         d.customGases = get(.customGases, d.customGases)
         d.globalSizeScale = get(.globalSizeScale, d.globalSizeScale)

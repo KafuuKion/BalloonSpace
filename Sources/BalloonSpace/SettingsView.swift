@@ -101,6 +101,16 @@ final class SettingsModel: ObservableObject {
         }
     }
 
+    // Keep curve writes on the checked durable adapter, never the auto-saving binding.
+    func materialCurveEditor(for curve: MaterialCurveConfiguration) -> MaterialCurveSettingsEditor {
+        MaterialCurveSettingsEditor(store: store, curve: curve)
+    }
+
+    func restoreMaterialCurveLibrary(_ data: Data, replacing expected: MaterialCurveLibrary) throws {
+        guard store.settings.materialCurves == expected else { throw MaterialCurveFailure.staleEditor }
+        try MaterialCurveSettingsEditor.restore(data, into: store)
+    }
+
     deinit { if let observer { NotificationCenter.default.removeObserver(observer) } }
 }
 

@@ -36,7 +36,15 @@ enum NC7StableValidation {
     static func decode<T: Codable>(_ raw: CandidateJSON, as type: T.Type) throws -> T {
         let value = try JSONDecoder().decode(type, from: CandidateJSONCodec.encode(raw))
         // Reject unknown fields, omitted required/defaulted values and lossy decoding.
-        try demand(json(value) == raw, "Noncanonical, unknown or missing payload fields")
+        var expected = raw
+        if T.self == AppSettings.self, case .object(var fields) = raw,
+           fields[CandidateText("materialCurves")] == nil {
+            // Existing schema-9 settings predate the library. Admit that one default
+            // only; unknown fields, corrupt libraries and all other loss remain errors.
+            fields[CandidateText("materialCurves")] = try json(MaterialCurveLibrary.empty)
+            expected = .object(fields)
+        }
+        try demand(json(value) == expected, "Noncanonical, unknown or missing payload fields")
         return value
     }
     static func defaults() -> AppSettings {
@@ -49,6 +57,7 @@ enum NC7StableValidation {
     }
     static func settings(_ s: AppSettings) throws {
         try demand(s.schemaVersion == AppSettings.currentSchemaVersion, "Settings schema")
+        _ = try s.materialCurves.savedData()
         try demand((0...200).contains(s.defaultBalloonCount), "Default balloon count")
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         try demand(s.customGases.isEmpty && s.gasMolarMassGramsPerMole.isEmpty,
