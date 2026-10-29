@@ -1,0 +1,20 @@
+{
+  "status": "MAIN_INTEGRATION_COMMITTED_RELEASE_SMOKE_PASS",
+  "sourceCommit": "360e22e61c5aa77ad43a98b936ca933dc4193253",
+  "patchSHA256": "ffbaeffcaaf27b9b7c9ada0d6d9e614bc0828c57ba24c7d6ccaf77e8aa504866",
+  "coreObjectSHA256": "dc8fe6e9c8fcb6c70ec8ab45bdcc8d9887621044c2939b8cc82fe639b03ec8c7",
+  "app": "build/BalloonSpace-1.5.2.app",
+  "binarySHA256": "75d3386498f1fb8558a954323c2f7db6b231663b886e7af787016227a2cb6e3a",
+  "plistSHA256": "615652cbd54178c0c4c5d0135fa792c40083d3ea5de6e68efc291246638e9e9e",
+  "version": "1.5.2",
+  "build": "28",
+  "bundleIdentifier": "com.balloonspace.svg-next-candidate",
+  "trebleAssetSHA256": "7fed84648337c3bcfba1d922172eec6490905d71b70cd936d68f0c3f238f338b",
+  "trebleFirstWaterM3": 0.00012851999999999997,
+  "restoreTick": 6,
+  "recovery": "data/test-data/untracked/liquid-hole-domain-20261029/RELEASE-SMOKE.json",
+  "caveats": [
+    "Engineering patch version; not user-specified",
+    "Only representative Treble birth/first water and zero-step restore, not arbitrary SVG or visible FPS acceptance"
+  ]
+}
