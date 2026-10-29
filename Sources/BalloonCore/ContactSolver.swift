@@ -712,15 +712,30 @@ public struct ContactSolver {
                             let c = iy * nx + ix
                             let s = Int(cellStart[c]), e = Int(cellStart[c + 1])
                             if s == e { continue }
-                            for k in s..<e {
-                                let g = Int(cellEdges[k])
-                                // This caller consumes only other bodies. Drop own
-                                // edges before stamps, owner lookup or distance work;
-                                // early contact keeps the default self path.
-                                if !includeSelf && g >= offsets[bi] && g < offsets[bi + 1] {
-                                    if observe { selfHashVisitsSkipped += 1 }
-                                    continue
+                            // CSR insertion traverses bodies and their edges in
+                            // ascending global edge order, so every cell is sorted.
+                            // Locate the querying body's contiguous run once and
+                            // skip it without visiting each of its entries. All
+                            // other entries retain exactly their original order.
+                            var skipStart=e,skipEnd=e
+                            if !includeSelf && Int(cellEdges[s]) < offsets[bi + 1] && Int(cellEdges[e-1]) >= offsets[bi] {
+                                var lo=s,hi=e
+                                while lo<hi {
+                                    let mid=lo+(hi-lo)/2
+                                    if Int(cellEdges[mid]) < offsets[bi] {lo=mid+1} else {hi=mid}
                                 }
+                                skipStart=lo;hi=e
+                                while lo<hi {
+                                    let mid=lo+(hi-lo)/2
+                                    if Int(cellEdges[mid]) < offsets[bi+1] {lo=mid+1} else {hi=mid}
+                                }
+                                skipEnd=lo
+                                if observe {selfHashVisitsSkipped += skipEnd-skipStart}
+                            }
+                            var k=s
+                            while k<e {
+                                if k==skipStart {k=skipEnd; if k==e {break}}
+                                let g = Int(cellEdges[k]);k += 1
                                 if stamps[g] == stamp { continue }
                                 stamps[g] = stamp
                                 // 全局边号 → 气球与边
