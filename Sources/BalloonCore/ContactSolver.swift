@@ -2103,11 +2103,18 @@ public struct ContactSolver {
             var energy=0.0
             for bi in balloons.indices where totals[bi]>0 {
                 guard let fi=fieldsByBody[bi][i],let fj=fieldsByBody[bi][j] else{continue}
-                for v in fi.indices {
-                    energy += massFractions[bi][v]*fi[v].dot(fj[v])
-                    if runResponse {
-                        energy += materialDifferenceWeights[bi][v]*differencesByBody[bi][i]![v].dot(differencesByBody[bi][j]![v])
+                // Bind one pair of immutable columns before the vertex scan.
+                // Keep the original mass-then-edge summation order per vertex.
+                let mass=massFractions[bi]
+                if runResponse {
+                    let di=differencesByBody[bi][i]!,dj=differencesByBody[bi][j]!
+                    let weights=materialDifferenceWeights[bi]
+                    for v in fi.indices {
+                        energy += mass[v]*fi[v].dot(fj[v])
+                        energy += weights[v]*di[v].dot(dj[v])
                     }
+                } else {
+                    for v in fi.indices {energy += mass[v]*fi[v].dot(fj[v])}
                 }
             }
             motionMetric[i*count+j]=energy;motionMetric[j*count+i]=energy
@@ -2115,11 +2122,16 @@ public struct ContactSolver {
         if let desiredDelta {
             for i in branches.indices {for bi in balloons.indices where totals[bi]>0 {
                 guard let field=fieldsByBody[bi][i] else{continue}
-                for v in field.indices {
-                    motionTarget[i] += massFractions[bi][v]*field[v].dot(desiredDelta[bi][v])
-                    if runResponse {
-                        motionTarget[i] += materialDifferenceWeights[bi][v]*differencesByBody[bi][i]![v].dot(desiredDifferences![bi][v])
+                let mass=massFractions[bi],desired=desiredDelta[bi]
+                if runResponse {
+                    let difference=differencesByBody[bi][i]!,desiredDifference=desiredDifferences![bi]
+                    let weights=materialDifferenceWeights[bi]
+                    for v in field.indices {
+                        motionTarget[i] += mass[v]*field[v].dot(desired[v])
+                        motionTarget[i] += weights[v]*difference[v].dot(desiredDifference[v])
                     }
+                } else {
+                    for v in field.indices {motionTarget[i] += mass[v]*field[v].dot(desired[v])}
                 }
             }}
         }
