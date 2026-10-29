@@ -14,9 +14,22 @@ final class SettingsModel: ObservableObject {
     @Published var settings: AppSettings {
         didSet {
             guard !isSyncing, settings != store.settings else { return }
-            store.update { $0 = settings }
+            do {
+                try store.updateAdmitted { $0 = settings }
+                settingsSaveError = nil
+            } catch {
+                settingsSaveError = String(describing: error)
+            }
+            // Admission/storage can reject or normalize the proposal. The controls
+            // must show the actual accepted value, never an unsaved optimistic value.
+            if settings != store.settings {
+                isSyncing = true
+                settings = store.settings
+                isSyncing = false
+            }
         }
     }
+    @Published var settingsSaveError: String?
     /// 快捷键冲突（勾选「全局快捷键」时一次性检查的结果）。
     @Published var conflicts: Set<HotkeyAction> = []
     /// 界面按钮要发的世界命令。
@@ -142,6 +155,18 @@ struct SettingsView: View {
                 .tag(SettingsTabID.physics)
             HotkeySettingsTab(model: model).tabItem { Label(L("快捷键"), systemImage: "keyboard") }
                 .tag(SettingsTabID.hotkeys)
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if let message = model.settingsSaveError {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(L("设置未保存，已恢复实际值。"))
+                        .font(.callout.bold())
+                    Text(message).font(.caption).textSelection(.enabled)
+                }
+                .foregroundStyle(.red)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(10)
+            }
         }
         // 不写死尺寸：写死时页签栏与窗口内容区尺寸打架，栏位会错位（需求方2026-09-16）
         .frame(minWidth: SettingsView.minimumWindowWidth, minHeight: SettingsView.minimumWindowHeight)

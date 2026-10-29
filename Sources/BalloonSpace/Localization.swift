@@ -31,6 +31,7 @@ enum Localization {
     }
 
     static let english: [String: String] = [
+        "设置未保存，已恢复实际值。": "Settings were not saved. The actual values have been restored.",
         "自定义形状草稿…": "Custom shape drafts…",
         "自定义形状草稿": "Custom shape drafts",
         "导入SVG…": "Import SVG…",
@@ -471,6 +472,7 @@ enum Localization {
     ]
 
     static let japanese: [String: String] = [
+        "设置未保存，已恢复实际值。": "設定を保存できませんでした。実際の値に戻しました。",
         "自定义形状草稿…": "カスタム形状の下書き…",
         "自定义形状草稿": "カスタム形状の下書き",
         "导入SVG…": "SVGをインポート…",
