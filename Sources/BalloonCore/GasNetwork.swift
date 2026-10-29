@@ -310,6 +310,9 @@ public final class GasNetwork {
     public let standardMolesPerChamber: [Double]
     /// 各腔极限气量n_max,i，mol。
     public let maxMolesPerChamber: [Double]
+    // Preset semantics are independent of the selected geometry backend.
+    private let legacyPresetVolumes: (standard:[Double],maximum:[Double])?
+    var preservesOrdinaryPresetCalibration: Bool { legacyPresetVolumes != nil }
     /// 导通率是否随喉道宽度w³变化（参考试验B用常数导通率，对照时关闭）。
     private var storedThroatWidthDependence=true
     public var throatWidthDependence: Bool {
@@ -470,10 +473,19 @@ public final class GasNetwork {
     struct ConstructionStocks {
         let standard: [Double]
         let maximum: [Double]
+        var legacyVolumes: (standard:[Double],maximum:[Double])? = nil
         func validate(for balloon: SoftBalloon) throws {
             let regions = try balloon.solverRegionInputs()
             guard standard.count == regions.count, maximum.count == regions.count else {
                 throw ConstructionFailure.invalidStocks
+            }
+            if let v=legacyVolumes {
+                guard v.standard.count == regions.count, v.maximum.count == regions.count else {throw ConstructionFailure.invalidStocks}
+                for i in regions.indices {
+                    guard v.standard[i].isFinite, v.maximum[i].isFinite,
+                          regions[i].isThroat ? (v.standard[i] == 0 && v.maximum[i] == 0)
+                            : (v.standard[i] > 0 && v.maximum[i] >= v.standard[i]) else {throw ConstructionFailure.invalidStocks}
+                }
             }
             for i in regions.indices {
                 guard standard[i].isFinite, maximum[i].isFinite,
@@ -494,6 +506,7 @@ public final class GasNetwork {
         balloon: SoftBalloon, law: LatexLaw = .calibrated, links: [Link]? = nil,
         conductanceScale: Double = 1.0, initialSpecies: GasSpecies = .air,
         initialFill: Double = 1.0,
+        preserveOrdinaryPresetCalibration: Bool = false,
         prepareAfterInventory: (SoftBalloon, GasNetwork) throws -> Void,
         observer: ((ReferenceConstructionStage, SoftBalloon, GasNetwork?) throws -> Void)? = nil,
         installReference: (SoftBalloon) throws -> ConstructionStocks
@@ -509,7 +522,25 @@ public final class GasNetwork {
         }
         try calibrateConstructionGeometry(balloon: balloon, law: law)
         try observer?(.geometryCalibrated, balloon, nil)
-        let stocks = try installReference(balloon)
+        // Capture the ordinary calibrated values before installing selected bindings;
+        // Region's legacy equilibrium law must never be evaluated after that switch.
+        let ordinaryStocks: ConstructionStocks?
+        if preserveOrdinaryPresetCalibration {
+            let regions=try balloon.legacyRegionReferences()
+            var standard=[Double](repeating:0,count:regions.count), maximum=standard
+            var standardVolume=standard, maximumVolume=standard
+            for i in regions.indices where !regions[i].isThroat {
+                let r=regions[i], maxLambda=r.maxLambdaFraction*law.lambdaMax
+                standard[i]=r.molesForEquilibrium(atLambda:r.lambdaStd,env:.standardAir,law:law)
+                maximum[i]=r.molesForEquilibrium(atLambda:maxLambda,env:.standardAir,law:law)
+                standardVolume[i]=r.unpressedVolume(area:r.deflatedArea*r.lambdaStd*r.lambdaStd)
+                maximumVolume[i]=r.unpressedVolume(area:r.deflatedArea*maxLambda*maxLambda)
+            }
+            ordinaryStocks=ConstructionStocks(standard:standard,maximum:maximum,
+                legacyVolumes:(standardVolume,maximumVolume))
+        } else {ordinaryStocks=nil}
+        let referenceStocks = try installReference(balloon)
+        let stocks = ordinaryStocks ?? referenceStocks
         try stocks.validate(for: balloon)
         guard stocks.standard.allSatisfy({ ($0 * initialFill).isFinite }) else {
             throw ConstructionFailure.invalidInitialInventory
@@ -532,6 +563,7 @@ public final class GasNetwork {
                  initialSpecies: GasSpecies, initialFill: Double, calibration: ConstructionCalibration, stocks: ConstructionStocks?) throws {
         self.balloon = balloon
         self.law = law
+        self.legacyPresetVolumes = stocks?.legacyVolumes
         if case .required = calibration {
             try Self.calibrateConstructionGeometry(balloon: balloon, law: law)
         }
@@ -843,6 +875,9 @@ public final class GasNetwork {
     /// 也**不能**用`Region.standardVolume`代替：管状腔（donut的环扇区，`volumeModel == .tube`）的
     /// `standardVolume`按团块系数A^1.5算，与`volume(standardArea)`不是同一个数。
     func targetVolume(chamber ci: Int, target: GasTarget) -> Double {
+        if let v=legacyPresetVolumes {
+            switch target {case .empty:return 0;case .standard:return v.standard[ci];case .maximum:return v.maximum[ci]}
+        }
         if isOwned {
             guard constructionRegionInputs.indices.contains(ci) else {
                 latchOwnedGasFailure(OwnedGasFailure.invalidIndex); return .nan

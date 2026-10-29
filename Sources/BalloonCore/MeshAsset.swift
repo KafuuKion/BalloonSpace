@@ -466,7 +466,8 @@ public enum MeshInstantiation {
         emptyExperimentPolicy: SelectedDryEmptyExperimentPolicy = .current,
         presetInflationExperimentPolicy: SelectedDryPresetInflationExperimentPolicy = .current,
         restoringColdInventory: SelectedDryColdInventoryArchive? = nil,
-        initialFill: Double = 1
+        initialFill: Double = 1,
+        preserveOrdinaryPresetCalibration: Bool = false
     ) throws -> (SoftBalloon, GasNetwork) {
         if let archive=restoringColdInventory {
             try archive.validate()
@@ -506,6 +507,7 @@ public enum MeshInstantiation {
         #endif
         let gas = try GasNetwork.makeAfterReferenceInstallation(balloon:balloon,law:law,
             conductanceScale:conductanceScale,initialSpecies:initialSpecies,initialFill:initialFill,
+            preserveOrdinaryPresetCalibration:preserveOrdinaryPresetCalibration,
             prepareAfterInventory: { body, gas in
                 if let archive=restoringColdInventory {
                     try gas.installSelectedColdInventory(archive)

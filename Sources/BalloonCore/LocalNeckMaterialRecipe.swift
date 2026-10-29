@@ -65,10 +65,16 @@ public struct LocalNeckMaterialRecipe {
 
     /// General capability for a registered, single connected body with its authored nozzle.
     /// No NC7 family membership, fixed join indices, or new material rests are inferred.
+    // Capability of the existing preserved-material installer, not a general SVG
+    // authoring requirement. Other topology keeps its existing construction path.
+    static func supportsPreservedRegisteredAsset(_ asset: BalloonMeshAsset) -> Bool {
+        asset.chambers.count == 1 && asset.chambers[0].kind == .blob &&
+        asset.throats.count == 1 && asset.throats[0].isNozzle &&
+        asset.loops.count == 1 && asset.nozzle.vertices.count == 6
+    }
+
     static func preservingRegisteredAsset(_ asset: BalloonMeshAsset, family: String) throws -> Self {
-        guard asset.chambers.count == 1, asset.chambers[0].kind == .blob,
-              asset.throats.count == 1, asset.throats[0].isNozzle,
-              asset.loops.count == 1, asset.nozzle.vertices.count == 6 else { throw Failure.invalidReference }
+        guard Self.supportsPreservedRegisteredAsset(asset) else { throw Failure.invalidReference }
         let encoder=JSONEncoder();encoder.outputFormatting=[.sortedKeys]
         let digest=SHA256.hash(data:try encoder.encode(asset)).map{String(format:"%02x",$0)}.joined()
         let identity=OrdinaryMaterialArchive.preservedAssetRule + "/" + family + "/" + digest

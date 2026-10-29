@@ -13990,13 +13990,17 @@ public final class PhysicsWorld {
                              initialSpecies: GasSpecies, materialPolicy: OrdinaryBirthMaterialPolicy,
                              localNeckSoftness: Double = 50, sizeMultiplier: Double = 1,
                              observeConstruction: Bool = true,
-                             selectDryReference: Bool? = nil, initialFill: Double = 1) throws -> (SoftBalloon, GasNetwork) {
+                             selectDryReference: Bool? = nil, initialFill: Double = 1,
+                             preserveOrdinaryPresetCalibration: Bool? = nil) throws -> (SoftBalloon, GasNetwork) {
         let selectDry:Bool
         #if BALLOON_SHARED_WET_REFERENCE_FUTURE
-        // Wet capability is local to an existing authenticated material recipe.
-        // Ordinary dry/custom assets retain their original construction route.
+        // New registered single-cavity assets use the same material-preserving
+        // dry/wet construction from birth. Saved explicit construction choices
+        // still take precedence, so existing ordinary archives restore unchanged.
         let wetReferenceAvailable:Bool
         if sharedWetReferenceBirths, case .authenticatedLocalNeck = materialPolicy {wetReferenceAvailable=true}
+        else if sharedWetReferenceBirths, let asset=meshes[shape],
+                LocalNeckMaterialRecipe.supportsPreservedRegisteredAsset(asset) {wetReferenceAvailable=true}
         else {wetReferenceAvailable=false}
         selectDry = selectDryReference ?? (wetReferenceAvailable || (selectedDryReferenceBirths && (runtimeBackend != .ownedProduction || shape == .donut)))
         #else
@@ -14057,7 +14061,11 @@ public final class PhysicsWorld {
                     conductanceScale:settings.gasFlowConductanceScale,initialSpecies:initialSpecies,sizeScale:sizeScale,
                     localNeckSoftness:localNeckSoftness,env:currentEnvironment,options:currentOptions(),
                     emptyExperimentPolicy:selectedEmptyExperimentPolicy,
-                    presetInflationExperimentPolicy:selectedPresetInflationExperimentPolicy,initialFill:initialFill)
+                    presetInflationExperimentPolicy:selectedPresetInflationExperimentPolicy,initialFill:initialFill,
+                    preserveOrdinaryPresetCalibration: preserveOrdinaryPresetCalibration ?? {
+                        if case .authenticatedLocalNeck = materialPolicy {return false}
+                        return true
+                    }())
             } else {
             (soft, gas) = try MeshInstantiation.makeBalloon(asset: asset, law: law, conductanceScale: settings.gasFlowConductanceScale,
                                                         initialSpecies: initialSpecies,
@@ -14177,13 +14185,15 @@ public final class PhysicsWorld {
             (body, gas) = try makeBodyGas(shape: b.shape, sizeScale: sizeScale, law: oldBody.law,
                                      initialSpecies: oldGas.dominantSpecies.isLiquid ? .air : oldGas.dominantSpecies, materialPolicy: materialPolicy,
                                      localNeckSoftness: b.neckSoftnessOverride ?? b.neckSoftnessDefault, sizeMultiplier: multiplier,
-                                     selectDryReference: oldGas.hasSelectedDryGasReference)
+                                     selectDryReference: oldGas.hasSelectedDryGasReference,
+                                     preserveOrdinaryPresetCalibration:oldGas.preservesOrdinaryPresetCalibration)
         }
 #else
         let (body, gas) = try makeBodyGas(shape: b.shape, sizeScale: sizeScale, law: oldBody.law,
                                      initialSpecies: oldGas.dominantSpecies.isLiquid ? .air : oldGas.dominantSpecies, materialPolicy: materialPolicy,
                                      localNeckSoftness: b.neckSoftnessOverride ?? b.neckSoftnessDefault, sizeMultiplier: multiplier,
-                                     selectDryReference: oldGas.hasSelectedDryGasReference)
+                                     selectDryReference: oldGas.hasSelectedDryGasReference,
+                                     preserveOrdinaryPresetCalibration:oldGas.preservesOrdinaryPresetCalibration)
 #endif
         // 运行期资产若被换成不同顶点/区域拓扑，不能把旧形变与混气逐编号搬到新资产。
         guard body.vertexCount == oldBody.vertexCount,
@@ -14317,7 +14327,7 @@ public final class PhysicsWorld {
         return policy
     }
 
-    private func spawn(shape: BalloonShape, color: BalloonColor, decor: BalloonDecor = .none, restore: RestoreState? = nil, selectedReferenceConstruction: Bool? = nil) throws -> BalloonID? {
+    private func spawn(shape: BalloonShape, color: BalloonColor, decor: BalloonDecor = .none, restore: RestoreState? = nil, selectedReferenceConstruction: Bool? = nil, preserveOrdinaryPresetCalibration: Bool? = nil) throws -> BalloonID? {
         // Material archives are strict even on the direct, unfenced core route.
         // Never normalize invalid persisted dimensions/preferences into a new owner.
         if let descriptor = restore?.ordinaryMaterialArchive {
@@ -14350,7 +14360,8 @@ public final class PhysicsWorld {
                                        initialSpecies: nextGas.isLiquid ? .air : nextGas, materialPolicy: materialPolicy,
                                        localNeckSoftness: restore?.neckSoftnessOverride ?? restore?.neckSoftnessDefault ?? settings.neckSoftnessDefault(for: shape.rawValue), sizeMultiplier: restore?.sizeMultiplier ?? 1,
                                        selectDryReference: selectedReferenceConstruction ?? (restore?.origin == .archive ? false : nil),
-                                       initialFill: restore?.origin == .positionedBirth || restore?.origin == .checkpoint ? (restore?.fill ?? 1) : 1)
+                                       initialFill: restore?.origin == .positionedBirth || restore?.origin == .checkpoint ? (restore?.fill ?? 1) : 1,
+                                       preserveOrdinaryPresetCalibration:preserveOrdinaryPresetCalibration)
         let env = currentEnvironment
         let opts = currentOptions()
         provenancePhase = "spawn_build"; provenanceBodyID = nextID; provenanceBody = soft
@@ -24700,6 +24711,8 @@ extension PhysicsWorld {
         let law: LatexLaw
         // Optional for existing checkpoints; new saves retain the actual route.
         var selectedReferenceConstruction: Bool? = nil
+        // Absent means the original selected-reference preset semantics.
+        var preservesOrdinaryPresetCalibration: Bool? = nil
     }
     private struct OwnedSavedContact: Codable {
         let vertex: Int, x: Float, y: Float, window: Int?
@@ -24777,7 +24790,8 @@ extension PhysicsWorld {
                 construction:.init(backend:b.body.runtimeBackend == .ownedProduction ? "ownedProduction":"reference",
                     sizeScale:b.sizeScale,sizeMultiplier:b.sizeMultiplier,neckDefault:b.neckSoftnessDefault,
                     neckOverride:b.neckSoftnessOverride,bornAt:b.bornAt,law:b.body.law,
-                    selectedReferenceConstruction:b.gas.hasSelectedDryGasReference),
+                    selectedReferenceConstruction:b.gas.hasSelectedDryGasReference,
+                    preservesOrdinaryPresetCalibration:b.gas.preservesOrdinaryPresetCalibration),
                 interaction:.init(retreat:b.retreat,enteredTick:b.retreatEnteredTick,disabled:b.retreatDisabled,
                     removing:b.isRemoving,deficit:b.frameAreaDeficit,squeeze:b.frameWorstSqueeze,
                     startCentroid:b.frameStartCentroid,endLayer:b.lastFrameEndLayer,
@@ -24860,7 +24874,8 @@ extension PhysicsWorld {
                 defer {sharedWetDonutRestoreReference=false}
                 #endif
                 guard try spawn(shape:value.shape,color:value.color,decor:value.decor,restore:request,
-                                selectedReferenceConstruction:selectedConstruction)==value.id,
+                                selectedReferenceConstruction:selectedConstruction,
+                                preserveOrdinaryPresetCalibration:c.preservesOrdinaryPresetCalibration ?? false)==value.id,
                       let body=balloons.last,
                       (body.body.runtimeBackend == .ownedProduction ? "ownedProduction":"reference")==c.backend else {
                     throw OwnedRuntimeFailure.unsupportedTransition("checkpoint_body_backend")
@@ -25130,7 +25145,8 @@ extension PhysicsWorld {
         let (body,gas)=try makeBodyGas(shape:b.shape,sizeScale:b.sizeScale,law:old.law,
             initialSpecies:oldGas.dominantSpecies.isLiquid ? .air:oldGas.dominantSpecies,
             materialPolicy:policy,localNeckSoftness:b.neckSoftnessOverride ?? b.neckSoftnessDefault,
-            sizeMultiplier:b.sizeMultiplier,observeConstruction:false,selectDryReference:true,initialFill:0)
+            sizeMultiplier:b.sizeMultiplier,observeConstruction:false,selectDryReference:true,initialFill:0,
+            preserveOrdinaryPresetCalibration:true)
         stage="mechanical-check"
         try body.requireSameMechanicalMaterialForFirstWater(as:old)
         stage="geometry-transfer"
