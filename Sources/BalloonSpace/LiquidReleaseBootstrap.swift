@@ -8,12 +8,10 @@ enum LiquidReleaseBootstrap {
     #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
     static let headlessArgument = "--svg-release-headless"
     private static let dataRootEnvironmentKey = "BALLOON_SVG_RELEASE_DATA_ROOT"
-    private static let repositoryRuntimePath = "data/investigations/svg-single-cavity-export-20261028/native-product-integration-01/runtime"
     private static let applicationSupportComponent = "BalloonSpace/SVGNextCandidate"
     #else
     static let headlessArgument = "--liquid-release-headless"
     private static let dataRootEnvironmentKey = "BALLOON_LIQUID_RELEASE_DATA_ROOT"
-    private static let repositoryRuntimePath = "data/exports/liquid-integration-multisession-20261028/native-self-contained-candidate-20261028/runtime"
     private static let applicationSupportComponent = "BalloonSpace/LiquidCandidate"
     #endif
     static let observationArgument = "--liquid-release-observe-loop"
@@ -50,10 +48,11 @@ enum LiquidReleaseBootstrap {
             }
             base = URL(fileURLWithPath: testRoot, isDirectory: true)
             storageLocation = "explicit-headless-test"
-        } else if let project = repositoryContainingBuild(Bundle.main.bundleURL) {
-            base = project.appendingPathComponent(repositoryRuntimePath, isDirectory: true)
-            storageLocation = "repository-data"
         } else {
+            // Product state must not depend on where the .app is installed.
+            // Existing repository-runtime state must be migrated explicitly at upgrade,
+            // before launch; never switch roots after an access failure or silently
+            // replace an existing per-user session with development state.
             let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
                 ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support", isDirectory: true)
             base = support.appendingPathComponent(applicationSupportComponent, isDirectory: true)
@@ -83,23 +82,5 @@ enum LiquidReleaseBootstrap {
             .write(to: run.appendingPathComponent("native-launch.json"), options: .atomic)
     }
 
-    /// A repository build uses its own data tree. Moving the .app outside the
-    /// repository makes it an ordinary self-contained per-user installation.
-    private static func repositoryContainingBuild(_ bundle: URL) -> URL? {
-        var directory = bundle.deletingLastPathComponent()
-        for _ in 0..<4 {
-            if directory.lastPathComponent == "build" {
-                let project = directory.deletingLastPathComponent()
-                let files = FileManager.default
-                if files.fileExists(atPath: project.appendingPathComponent("Package.swift").path),
-                   files.fileExists(atPath: project.appendingPathComponent(".git").path),
-                   files.fileExists(atPath: project.appendingPathComponent("data").path) { return project }
-            }
-            let parent = directory.deletingLastPathComponent()
-            if parent == directory { break }
-            directory = parent
-        }
-        return nil
-    }
 }
 #endif
