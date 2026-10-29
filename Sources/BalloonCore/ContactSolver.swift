@@ -1951,10 +1951,21 @@ public struct ContactSolver {
             // redundant coefficients for a hard-face solver to exchange forever.
             // Rigid/affine modes lead; smooth local fields keep their independent
             // part. A one-sided mode covered by signed motion adds no freedom.
+            let source=lowOrder+branches
+            // These actual fields contain only one body's vertex vector. Other
+            // bodies are structural zeros, not small values to drop. Preserve
+            // all columns and original per-body two-pass/rank arithmetic; real
+            // cross-body fields retain the original global construction.
+            let bodyLocalBasis=source.allSatisfy { branch in
+                branch.a.body==branch.b.body && branch.fieldB.isEmpty &&
+                    positions.indices.contains(branch.a.body) &&
+                    branch.fieldA.count==positions[branch.a.body].count
+            }
             var offsets=[0]
             for pose in positions {offsets.append(offsets.last!+pose.count)}
             let length=offsets.last!
             func dense(_ branch:NumericalBranch)->[Vector2] {
+                if bodyLocalBasis {return branch.fieldA}
                 var out=Array(repeating:Vector2.zero,count:length)
                 for v in branch.fieldA.indices {out[offsets[branch.a.body]+v]=branch.fieldA[v]}
                 if branch.a.body != branch.b.body {
@@ -1969,17 +1980,18 @@ public struct ContactSolver {
             }
             func rebuilt(_ source:NumericalBranch,_ field:[Vector2])->NumericalBranch {
                 var result=source
+                if bodyLocalBasis {result.fieldA=field;result.fieldB=[];return result}
                 result.fieldA=Array(field[offsets[source.a.body]..<offsets[source.a.body+1]])
                 result.fieldB=source.a.body==source.b.body ? []:Array(field[offsets[source.b.body]..<offsets[source.b.body+1]])
                 return result
             }
-            let source=lowOrder+branches
-            var basis:[[Vector2]]=[],canonical:[NumericalBranch]=[]
-            func residual(_ input:[Vector2])->[Vector2] {
+            var basis:[[Vector2]]=[],basisBodies:[Int]=[],canonical:[NumericalBranch]=[]
+            func residual(_ input:[Vector2],body:Int)->[Vector2] {
                 var out=input
                 // Reorthogonalization is the same single basis construction,
                 // not another physical response or a geometry retry.
-                for _ in 0..<2 {for q in basis {
+                for _ in 0..<2 {for (index,q) in basis.enumerated() {
+                    if bodyLocalBasis && basisBodies[index] != body {continue}
                     let coefficient=dot(q,out)
                     for i in out.indices {out[i] -= q[i]*coefficient}
                 }}
@@ -1988,12 +2000,12 @@ public struct ContactSolver {
             for branch in source where branch.unrestricted {
                 let input=dense(branch),original=dot(input,input)
                 if !(original>0) {continue}
-                var field=residual(input)
+                var field=residual(input,body:branch.a.body)
                 let norm=dot(field,field)
                 if norm<=Double.ulpOfOne*original {continue}
                 let inverse=1/norm.squareRoot()
                 for i in field.indices {field[i] = field[i]*inverse}
-                basis.append(field);canonical.append(rebuilt(branch,field))
+                basis.append(field);basisBodies.append(branch.a.body);canonical.append(rebuilt(branch,field))
             }
             // Add at most two independent material-complement columns per
             // body, after the complete original unrestricted span. Projection
@@ -2005,28 +2017,28 @@ public struct ContactSolver {
                 seed.fieldA=complement.target;seed.fieldB=[]
                 let input=dense(seed),original=dot(input,input)
                 if !(original>0) {continue}
-                let remainder=residual(input)
+                let remainder=residual(input,body:complement.body)
                 if dot(remainder,remainder)<=Double.ulpOfOne*original {continue}
                 for axis in 0..<2 {
                     var masked=Array(repeating:Vector2.zero,count:input.count)
                     for v in complement.weights.indices {
-                        let i=offsets[complement.body]+v,w=complement.weights[v]
+                        let i=bodyLocalBasis ? v:offsets[complement.body]+v,w=complement.weights[v]
                         masked[i]=axis==0 ? Vector2(x:remainder[i].x*w,y:0):Vector2(x:0,y:remainder[i].y*w)
                     }
                     let maskedNorm=dot(masked,masked)
                     if !(maskedNorm>0) {continue}
-                    var field=residual(masked)
+                    var field=residual(masked,body:complement.body)
                     let norm=dot(field,field)
                     if norm<=Double.ulpOfOne*maskedNorm {continue}
                     let inverse=1/norm.squareRoot()
                     for i in field.indices {field[i]=field[i]*inverse}
-                    basis.append(field);canonical.append(rebuilt(template,field))
+                    basis.append(field);basisBodies.append(complement.body);canonical.append(rebuilt(template,field))
                 }
             }
             for branch in source where !branch.unrestricted {
                 let input=dense(branch),original=dot(input,input)
                 if !(original>0) {continue}
-                var field=residual(input)
+                var field=residual(input,body:branch.a.body)
                 let norm=dot(field,field)
                 if norm<=Double.ulpOfOne*original {continue}
                 let inverse=1/norm.squareRoot()
