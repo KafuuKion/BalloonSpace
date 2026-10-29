@@ -1,0 +1,20 @@
+{
+  "status": "MAIN_INTEGRATION_COMMITTED_RELEASE_SMOKE_PASS",
+  "baseCommit": "226dbb1148f659fc0b1076615e272f6b447a4cec",
+  "patchSHA256": "cb6afb7f865e7bd2d65928fd1e8c443b6867738e0ce017efc6e4a9f890db80ed",
+  "coreObjectSHA256": "226bd80d9ba3ce3082f2642df42c9a3645163a930d948fd68056b760b4314e0c",
+  "app": "build/BalloonSpace-1.5.1.app",
+  "binarySHA256": "21bcc81a7d9793da9679924f23e13cbd9f7035e818defee6d25da0bfd6e0532c",
+  "version": "1.5.1",
+  "build": "27",
+  "maxPendingBirthTick": 7,
+  "releaseZeroRestoreTick": 7,
+  "caveats": [
+    "MAX ramp in progress; no claim of completed MAX",
+    "No visible FPS, no resize admission change",
+    "Engineering patch version; not user-specified"
+  ],
+  "sourceCommit": "ca22bb19c918493f4af93b793fa1498d37723205",
+  "plistSHA256": "53b4c02ee319aa4db35a09c8c578e8753f9f4ea5020e1dd80fe8958792f665c7",
+  "bundleIdentifier": "com.balloonspace.svg-next-candidate"
+}
