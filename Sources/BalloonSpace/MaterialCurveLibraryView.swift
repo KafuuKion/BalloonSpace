@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 import UniformTypeIdentifiers
 import BalloonCore
 
@@ -56,6 +57,8 @@ struct MaterialCurveLibraryView: View {
         .padding(20)
         .frame(minWidth: 640, idealWidth: 720, minHeight: 640, idealHeight: 680)
         .interactiveDismissDisabled(session.editor != nil)
+        .background(MaterialCurveSheetTerminationPolicy(
+            requiresDecision: session.editor != nil || session.pendingImport != nil))
         .onAppear { session.appear() }
         .onDisappear { session.disappear() }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
@@ -364,4 +367,24 @@ private func materialCurveMessage(_ error: Error) -> String {
         }
     }
     return error.localizedDescription
+}
+
+/// A saved library browser has no unsaved document to protect. AppKit otherwise
+/// blocks termination before consulting AppDelegate for an open modal sheet.
+/// Restrict this policy to our own sheet; unfinished editing/import confirmation
+/// retain the normal protection and are never silently discarded by Quit.
+private struct MaterialCurveSheetTerminationPolicy: NSViewRepresentable {
+    let requiresDecision: Bool
+    final class PolicyView: NSView {
+        var requiresDecision = true { didSet { applyPolicy() } }
+        override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); applyPolicy() }
+        private func applyPolicy() {
+            guard let window, window.sheetParent != nil else { return }
+            window.preventsApplicationTerminationWhenModal = requiresDecision
+        }
+    }
+    func makeNSView(context: Context) -> PolicyView { PolicyView() }
+    func updateNSView(_ view: PolicyView, context: Context) {
+        view.requiresDecision = requiresDecision
+    }
 }
