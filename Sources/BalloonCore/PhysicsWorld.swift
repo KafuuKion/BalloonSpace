@@ -15249,7 +15249,7 @@ public final class PhysicsWorld {
 
     /// Policy-selected interaction hit; the retained scalar does not define a gas interior.
     private func chamber(of body: SoftBalloon, containing p: Vector2) throws -> Int? {
-        if gasGeometryPolicy.usesRetainedBodyScalars {
+        if body.runtimeBackend == .ownedProduction && gasGeometryPolicy.usesRetainedBodyScalars {
             guard body.gasGeometryPolicy == gasGeometryPolicy else {
                 throw OwnedRuntimeFailure.unsupportedTransition("gas_geometry_policy_mismatch")
             }
@@ -25121,7 +25121,10 @@ extension PhysicsWorld {
             birthMaterialPolicies:birthMaterialPolicies,selectedDryReferenceBirths:true,
             selectedEmptyExperimentPolicy:selectedEmptyExperimentPolicy,
             selectedPresetInflationExperimentPolicy:selectedPresetInflationExperimentPolicy,
-            gasGeometryPolicy:.legacyEmbeddedPartitions)
+            // Reuse the existing zero-stock terminal geometry policy for the
+            // owned dry body. Shared wet/reference bodies keep their own path;
+            // this does not change birth inventory, material or gas capacities.
+            gasGeometryPolicy:.dryZeroStockTerminalScalarV2)
         world.sharedWetReferenceBirths=true
         return world
     }
