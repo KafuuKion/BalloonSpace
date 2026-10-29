@@ -2083,15 +2083,30 @@ public struct ContactSolver {
                 }
             }
         }
+        // Freeze each response's ring differences once for this solve.  All
+        // columns and rows are retained; there is no cross-step cache.
+        let fieldsByBody: [[[Vector2]?]] = balloons.indices.map { bi in
+            branches.map { bodyField($0,bi) }
+        }
+        let differencesByBody: [[[Vector2]?]] = balloons.indices.map { bi in
+            fieldsByBody[bi].map { field in
+                guard runResponse, let field else { return nil }
+                return field.indices.map { field[balloons[bi].nextVertex[$0]] - field[$0] }
+            }
+        }
+        let desiredDifferences: [[Vector2]]? = desiredDelta.map { desired in
+            desired.indices.map { bi in
+                runResponse ? desired[bi].indices.map { desired[bi][balloons[bi].nextVertex[$0]] - desired[bi][$0] } : []
+            }
+        }
         for i in 0..<count {for j in 0...i {
             var energy=0.0
             for bi in balloons.indices where totals[bi]>0 {
-                guard let fi=bodyField(branches[i],bi),let fj=bodyField(branches[j],bi) else{continue}
+                guard let fi=fieldsByBody[bi][i],let fj=fieldsByBody[bi][j] else{continue}
                 for v in fi.indices {
                     energy += massFractions[bi][v]*fi[v].dot(fj[v])
                     if runResponse {
-                        let q=balloons[bi].nextVertex[v]
-                        energy += materialDifferenceWeights[bi][v]*(fi[q]-fi[v]).dot(fj[q]-fj[v])
+                        energy += materialDifferenceWeights[bi][v]*differencesByBody[bi][i]![v].dot(differencesByBody[bi][j]![v])
                     }
                 }
             }
@@ -2099,12 +2114,11 @@ public struct ContactSolver {
         }}
         if let desiredDelta {
             for i in branches.indices {for bi in balloons.indices where totals[bi]>0 {
-                guard let field=bodyField(branches[i],bi) else{continue}
+                guard let field=fieldsByBody[bi][i] else{continue}
                 for v in field.indices {
                     motionTarget[i] += massFractions[bi][v]*field[v].dot(desiredDelta[bi][v])
                     if runResponse {
-                        let q=balloons[bi].nextVertex[v]
-                        motionTarget[i] += materialDifferenceWeights[bi][v]*(field[q]-field[v]).dot(desiredDelta[bi][q]-desiredDelta[bi][v])
+                        motionTarget[i] += materialDifferenceWeights[bi][v]*differencesByBody[bi][i]![v].dot(desiredDifferences![bi][v])
                     }
                 }
             }}
