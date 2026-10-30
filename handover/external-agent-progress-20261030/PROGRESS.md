@@ -45,8 +45,9 @@
 | `data/worktrees/h1-solver-d-20261030/`、`data/build-cache/swiftpm/tasks/h1-solver-d-20261030/` | a3 插桩及轨 D 用独立 worktree（detached 3b3388670，带未提交 patch）与构建缓存（台账 active） | 忽略，方案 d 定案后按台账清 |
 | `data/worktrees/h1-zerostep-20261030/`、`data/build-cache/swiftpm/tasks/h1-zerostep-20261030/`、`data/test-data/untracked/h1-continuation-20261030/eval-zerostep/`、`eval-solver-d/` | 轨 Z（零步锁）worktree 与缓存；轨 Z、轨 D 产出 | 忽略，合入后按台账清 worktree 与缓存，产出保留 |
 | `data/test-data/untracked/h1-continuation-20261030/eval-audit/`、`data/worktrees/h1-audit-count-20261030/`、`data/build-cache/swiftpm/tasks/h1-audit-count-20261030/` | 兜底与修正层审计：产出（scout、m1 剖析、m2 触发计数、逐段目录、REPORT、VERIFY）；计数插桩用 worktree 与缓存（台账 active，可能为空） | 忽略；产出保留，worktree 与缓存在审计报告后按台账清 |
-| `data/test-data/untracked/h1-continuation-20261030/eval-gate2/`、`eval-cover999/` | 轨 G（gate 2 压扁球冻世界）、轨 C（cover7095 第 999 帧拒绝）产出。轨 G 接着用 zerostep worktree，轨 C 把 solver-d worktree 重置为 HEAD 加 zero-step.patch 后接着用（D 的 diff 先存为 `eval-cover999/d-worktree-before-reset.patch`） | 忽略，产出保留 |
+| `data/test-data/untracked/h1-continuation-20261030/eval-gate2/`、`eval-cover999/` | 轨 G（gate 2 压扁球冻世界）、轨 C（cover7095 第 999 帧拒绝）产出。轨 G 接着用 zerostep worktree。轨 C 重置 solver-d worktree 被权限拒绝，改在 job tmp 的 `c/tree` 自建树；solver-d worktree 仍是 3b3388670 加 window-joint.patch（diff 已存为 `eval-cover999/d-worktree-before-reset.patch`），轨 D 已搁置，收尾时按台账清 | 忽略，产出保留 |
 | `data/worktrees/h1-rollback-20261030/`、`data/build-cache/swiftpm/tasks/h1-rollback-20261030/`、`data/test-data/untracked/h1-continuation-20261030/eval-txn/` | 退回加退避兜底的实现（workflow 5）：worktree（detached 86ee90e47，未提交改动）、构建缓存（台账 active）、产出（inventory、Design、harness、patch、复核） | 忽略；合入后按台账清 worktree 与缓存，产出保留 |
+| `data/test-data/untracked/h1-continuation-20261030/eval-pin/`（含 `base-z-plus-gate2-dormant.diff`） | workflow 7：钉住的扁球根因修复（方案 a）与 newton 分解冻结诊断。用 zerostep worktree，其中未提交的 zero-step.patch 加 gate2-combined.patch（G 开关全关）就是基线，快照即该 diff | 忽略，产出保留；zerostep worktree 在 workflow 7 结束前勿清 |
 | `data/worktrees/h1-newwin-20261030/`、`data/build-cache/swiftpm/tasks/h1-newwin-20261030/`、`data/test-data/untracked/h1-continuation-20261030/eval-newwin/` | 新窗口直接退避替代决策 173 斜坡（workflow 6）：worktree（detached b78b8eaf0，未提交改动）、构建缓存（台账 active）、产出（Design、标定场景与 harness、patch、复核） | 忽略；合入后按台账清 worktree 与缓存，产出保留 |
 
 ## 计划
@@ -72,15 +73,15 @@
   - 规则：本帧首次见到的同层窗口与可退避球的重叠比（与挤压放回同一量法、同一 18 mm 安全区）超过门限就在 applyCrowdingRetreat 里直接退避，种类同挤压，经 observeRetreated 放回；门限先取放回门限 0.30，用标定数据定。浅压的当帧全额修正。不能退避的球（禁用退避、钉住、被拖、移除中）暂保留旧斜坡；出生斜坡、移动窗口不变。静态开关默认开，关时须与 HEAD 逐帧一致。
   - 并行：实现与构建；「出现」标定场景（目标球 4、6，上、侧、角、内四方向，重叠 0.10–0.75，HEAD 斜坡 0.25 与 0 两档）。之后评估（定门限、A4 矩阵、p80、逐帧一致、配对帧耗时），两路对抗复核，最多两轮修复。
 - workflow 2（轨 D、轨 Z）已结束，结论见结果 7。轨 D 搁置不合入。轨 Z 的 gate 1 修复正确，但要等 gate 2 一起合。
-- 进行中（workflow 4，`wf_a5161528-bdc`，上下文在 job tmp `wf4/CONTEXT.md`，每轨后接独立复核）：
-  - 轨 G：解决 gate 2（被扫扁的球让整个世界冻住），基于 zero-step.patch。分两部分，各自单测再合测：
-    - G1 预防：亏空严重时不等 3 s 压扁驻留期就退避。属退避规则变化，做成默认关的开关，要用户批准。
-    - G2 稳健：一个球退化时不让整个世界冻住，评估按接触岛分别取步长比例。
-  - 轨 C：查 cover7095 第 999 帧同层球 43 mm 穿入的拒绝。Z 单独、D 单独都会走到这里，HEAD 因为 643–798 冻住所以走不到。
-  - 每个 patch 都要报同负载下与基线配对的帧耗时。改到保护语义的一律默认关并报用户。
+- workflow 4（`wf_a5161528-bdc`，轨 G、轨 C）已结束，见结果 10。gate 2 没解决；cover999 找到根因，可默认关合入。
+- 进行中（workflow 7，`wf_7ccb5068-e92`，上下文在 job tmp `wf7/CONTEXT.md`）：gate 2 的根因修复，产出 `eval-pin/`。
+  - 实现：方案 a。被压扁的球自身边在 t=0 已经相贴，不再当成新穿入，只要不产生新的穿入就放行。默认关的开关，关时与基线逐帧一致。
+  - 并行：只读诊断 newton 分解失败那种冻结（sweep1.2 comb-0.6，358 帧）。
+  - 评估：A4 全矩阵，比较基线、A、A+G2、A+G1、A+组合；看扁球能否复原、乒乓是否消失、自交与弹跳。另跑长流与配对帧耗时。
+  - 然后两路对抗复核，最多两轮修复。
 
 ## 下一步
-1. 轨 G、轨 C 复核通过后，把 zero-step.patch、gate 2 修复、cover999 修复合入当前分支，跑受影响红控，并测配对帧耗时。
+1. workflow 7 有结论后，把 zero-step.patch、gate 2 修复（要用户批准开关）、cover999.patch（开关默认关）一起合入当前分支，跑受影响红控，并测配对帧耗时。合入前把 Z 与 gate 2 的数据报用户。cover999 开关要用户批准才开；开之前补测一次挤压退避、一次湿增长退避，并与 Z、G、兜底一起重跑矩阵。
 2. workflow 5 复核通过后合入退回加退避兜底（与 zero-step、gate 2、cover999 一起合，可能要合并 agent），跑全量红控与配对帧耗时。
 3. workflow 6 复核通过后合入新窗口直接退避（与兜底一起跑红控）。
 4. 提速项按复核修正后的口径做（结果 9 复核）：排名 1（实测 -1.46 ms，含 #64）、3（环境变量缓存）、4（组合目标校验按目标内容做缓存键）、5（PAV 与 staticSidesPenetrate 用脏标记），估计合计约 2.2–3.0 ms；排名 6 已有宽相、排名 8 收窄 buildCandidates 会改物理，均不做。改保护语义的（覆盖放回加 0.30 重叠门）先报用户；方案 d 的 d1 已被用户决定取代。
@@ -183,3 +184,16 @@
      - 「放回就又被拒」每次运行在移动窗口下只出现几次，不是每分钟 62 次；0.30 门对拒绝的影响未测。
      - zero-step.patch 改求解容差，会新增 cover7095 第 999 帧拒绝，并把 sweep0.3 的拒绝变成 1250–1500 整世界 gate 2 冻结，须修好 cover999 后再合，合前报用户。
      - 报告漏掉的层：深对穿位移推送（每对每子步 2 mm、每球 4 mm）、逐顶点 checkProvenanceBodyFailures、stepOwned 前置拒绝不走世界 catch 直接让 App 暂停（兜底须覆盖这条，合入 workflow 5 前核对）。
+10. **workflow 4（`wf_a5161528-bdc`）：轨 G 与轨 C，各带独立复核（产出 `eval-gate2/`、`eval-cover999/`，各含 `verify/`）**：
+   - 轨 G（gate 2）：两条规则都做成默认关的开关，关时与 Z 逐帧一致、无开销。两条都没解决 gate 2，不建议开。
+     - G1 `severeCrushBypassDeficit`（PhysicsWorld）：亏空过阈值就跳过 3 s 压扁驻留期直接退避。退避后球仍扁着、被钉住，世界照样冻（sweep0.6 G1-0.6 冻 990 帧）。复核：亏空退避后不降，按最小驻留期 0.35 s 反复放回又退避，约每 10 s 换层 57 次，超出决策 216 的 30 次上限；拒绝挪到放回那一帧（p80 第 701 帧，75.5 mm）；Z 本来不拒也不冻的球也被退避了。
+     - G2 `perIslandMaterialFraction`（ContactSolver）：按接触岛各自取步长比例，一个球卡住不再拖住整个世界。它针对的整世界零步冻结全部消失，但被扫扁的球本身仍然一动不动。1800 流从第 582 帧起分叉，treble 自交 2 帧（Z 为 0）。复核：新增一种拒绝 `world_hard_window_penetration`（球被钉住，窗口继续往里压），一帧位移 43.9 mm 超过决策 181 的 40 mm 上限；gate 帧耗时为平常 3.6–4.7 倍。
+     - 两条合用（comb-0.55）最好：拒绝 7→5，sweep0.3、multi、sweep0、sweep0.6 无冻结帧，但乒乓与误退避仍在。
+     - 根因（复核确认）：被扫扁的球自身两条边在 t=0 已经相贴或共线，不算「正在相交」，于是 `limitMaterialDirection` 把它当成新穿入，步长比例给 0，球把自己钉住。这和「旧的相交要能自由恢复」的原则相反。HEAD、回退原型和 G1 里「扁着逐位不动」大概都是它。
+     - 另一种冻结：sweep1.2 comb-0.6 冻 358 帧，`material_newton_factor` 分解失败，发生在限步之前，与上面无关。
+     - 修法两选一（都没做）：(a) t=0 已相贴、之后不更深的同体边对按旧相交放行；(b) 退避时把球恢复原形。按「核心问题先自行解决」，已开 workflow 7 先做 (a)，默认关，做完报数据再请用户批准。
+   - 轨 C（cover7095 第 999 帧）：根因是 `retreatLayer` 按概率抽前后层时不看那一层是否已有球，抽中的层与同伴重叠就直接穿入。
+     - 修法 `PhysicsWorld.retreatAvoidsOccupiedLayer`（默认关，`eval-cover999/cover999.patch`）：照常抽签；抽中的层与同伴重叠而另一层空着，就换到另一层。开时 cover7095 跑到 1890 无拒绝；复核改用 50/50、0/100 概率又找到 5 次同类问题，开后全部消失。关时与 Z 逐帧一致，开销测不出。
+     - 风险：开了会压过用户设置的前后概率（后层 0% 时也可能去后层）。覆盖、拥挤、压扁、湿增长、挤压退避都走这里，后两种没测。放回普通层与抓取回前层两条路也不看同伴（coverresize 第 819 帧 69.3 mm），兜底的放回同伴检查管的就是这里。
+     - 复核结论：默认关合入。开之前补测挤压、湿增长退避，并与 Z、G、兜底一起重跑矩阵。
+   - 轨 D 的 worktree 重置被权限拒绝，未改动；轨 C 改在 job tmp 自建树做。
