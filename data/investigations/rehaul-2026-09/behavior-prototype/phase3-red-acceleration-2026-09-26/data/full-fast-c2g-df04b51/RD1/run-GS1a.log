@@ -1,2 +1,0 @@
-FAIL GS1a gas body without input is bitwise the bypass: normal frame 0: the bypassed gas body must commit the same state bitwise
-RESULT passed=0 failed=1 total=1

@@ -1,5 +1,0 @@
-C2G2 joined=true knotGap=0.0 sharedGroup=1
-PASS C2G2 same-layer exact bind under protected cap
-C2G5 heliumFrames=10 maxKnotGap=1.1102230246251565e-16 species=helium material=legal
-PASS C2G5 bound pair under helium and gravity
-RESULT passed=2 failed=0 total=2

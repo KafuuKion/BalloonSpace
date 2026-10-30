@@ -1,2 +1,0 @@
-FAIL NB6 frozen exhausted island with the diagnostic on and off: frame 75: the exhausted island must name [0, 1] with C entries of 2 bodies: [0, 1] 64 [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-RESULT passed=0 failed=1 total=1

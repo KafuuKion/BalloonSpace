@@ -1,2 +1,0 @@
-name	mode	patch_target	named_gates	observed	compile_s	run_s	total_s	status
-RS1	fast	P3GasMediumMath.swift	S1	S1	42.11	0.514	42.647	ok

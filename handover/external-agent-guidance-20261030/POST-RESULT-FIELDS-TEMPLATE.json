@@ -1,0 +1,47 @@
+{
+  "status": "prepared while user128 result pending; no native mutation",
+  "base_bundle_sha256": "2b50844bf6d1719bf9c54ccf4d866e36dc596de7e59633ef8e7856a9e40ee741",
+  "replace_only": {
+    "docs/CLEANUP-STATUS.md": {
+      "base_sha256": "156060ac8947ac8daf9612b9a3f575d36e4958432c2562d32d927a14454e26e5",
+      "new_sha256": "924e6c3325497b1a3a28ab7d65072a75b776597bfdc821f6b822b96a8ec286f7",
+      "bytes": 3964
+    },
+    "docs/CLEANUP-METHOD-REUSE.md": {
+      "base_sha256": "2bdf9a72cb69e613d521e8928d54284a9757d046a768997f7df4d8299f7dc252",
+      "new_sha256": "c23d248dd4b5a00fa4754ce45a54c6290ef9d34326f418aeb2de46a335549e9e",
+      "bytes": 3869
+    },
+    "docs/LOCAL-ASSEMBLY-INSTRUCTIONS.md": {
+      "base_sha256": "baf4e2389eb27890d36d583c24b1cb6b1deeca31919c2ccde20ca7fc12299fc1",
+      "new_sha256": "77960a81ba4763a9e4b04d591a804faf5f7fe25b2c1416807a682d46a52be909",
+      "bytes": 3645
+    },
+    "requirements/USER-REQUIREMENTS.md": {
+      "base_sha256": "33ecb89f1222c0b52537e5ebf2c9c17dab6384c8d85b18ee2dff594f6cae79ba",
+      "new_sha256": "91a1d0373b0d47a35e349453a393674216264b0f0eedbaceaa221bf7a0b25558",
+      "bytes": 16172
+    }
+  },
+  "final_fields_to_fill_from_actual_receipt_only": {
+    "finished_utc": null,
+    "transaction_relative_path": null,
+    "status": null,
+    "remaining_approved_data_oids": null,
+    "removed_blob_count": null,
+    "final_head": null,
+    "final_tree": null,
+    "second_id_mappings_sha256": null,
+    "repo_du_kib": null,
+    "git_du_kib": null,
+    "data_du_kib": null,
+    "build_du_kib": null,
+    "physical_free_before_after": null
+  },
+  "preserve_chain": {
+    "pre_first_head": "2e929372f0067f2fbe210bafdd84fd3292d93856",
+    "first_verified_head": "dd249e94dda60e103bb8ffed643163961dca45b5",
+    "first_mapping": "handover/git-cleanup-20261030T041459Z/ID-MAPPINGS.json"
+  },
+  "user128_approved_scope_sha256": "a29898d582ca95c4d9bacf3130b2a17c1ac57de0b72f7d926b40588e6fae3522"
+}

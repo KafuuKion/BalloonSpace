@@ -1,5 +1,0 @@
---- BoundaryCCDRealFixture.swift
-+++ HalfTauFixture.swift
-@@ -109 +109 @@
--        let verifiedFraction = contact.fraction
-+        let verifiedFraction = contact.fraction * 0.5

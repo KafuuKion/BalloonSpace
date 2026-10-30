@@ -1,3 +1,0 @@
-HD2 frames=180 retreats=0 splits=0 maxSqueeze=0.12783646528809223 endSqueeze=0.012531743009417728 endCentroid=(0.4077276369126366,0.1457413975932196)
-PASS HD2 slider 100 slides out without retreat
-RESULT passed=1 failed=0 total=1

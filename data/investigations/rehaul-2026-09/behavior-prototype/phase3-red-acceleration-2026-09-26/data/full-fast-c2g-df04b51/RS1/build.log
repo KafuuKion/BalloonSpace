@@ -1,7 +1,0 @@
-/private/tmp/balloon-full-c2g-df04b51/RS1/P3GasMediumMath.swift:97:13: error: initialization of immutable value 'x' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
- 95 |     /// Continuous target for the command-time frozen reference.
- 96 |     public static func frozenMix(_ softness: Double) -> Double {
- 97 |         let x = min(max((freezeThreshold - softness) / freezeThreshold, 0.0), 1.0)
-    |             `- error: initialization of immutable value 'x' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
- 98 |         return softness <= 0.0 ? 1.0 : 0.0
- 99 |     }

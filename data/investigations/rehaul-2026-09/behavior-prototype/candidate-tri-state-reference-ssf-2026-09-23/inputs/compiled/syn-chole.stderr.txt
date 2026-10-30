@@ -1,2 +1,0 @@
-syn-chole: regions s0: defl 1.17e-03 std 8.59e-03 max 1.24e-02; s1: defl 5.64e-04 std 1.07e-02 max 1.54e-02; s2: defl 5.10e-04 std 8.84e-03 max 1.27e-02; s3: defl 4.63e-04 std 8.77e-03 max 1.26e-02; s4: defl 4.61e-04 std 8.73e-03 max 1.26e-02; s5: defl 5.06e-04 std 9.50e-03 max 1.37e-02; nozzle: defl 3.79e-05 std 3.94e-05 max 4.69e-05; 
-syn-chole: ok (6 chambers, 0 throats, warnings: 0)

@@ -1,2 +1,0 @@
-FAIL W32 window resize work ledger against E(x,W(t)): r=0.0: each piece's path ledger must equal the energy difference: worst 0.10924170560832765 of the piece's change (0.000211708731799109 of E), total -2.3615565838483326e-07 vs -2.350285727261395e-07 (0.004795526116763139)
-RESULT passed=0 failed=1 total=1

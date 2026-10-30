@@ -1,7 +1,0 @@
-t=1.00 cpu=1.1s
-t=2.00 cpu=1.8s
-t=3.00 cpu=3.9s
-t=4.00 cpu=6.3s
-t=5.00 cpu=7.2s
-t=6.00 cpu=8.4s
-DONE scene=squeeze-max frames=361 status=["completed"] cpu=8.4s splitSteps=0 maxOuter=7

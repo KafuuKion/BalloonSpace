@@ -1,11 +1,20 @@
 # Cold archives and recovery index
 
+**2026-10-30 cleanup:** Some carriers listed below have been permanently removed from this Mac under approved cleanup. Package READMEs and receipts retain historical wording; check the [local carrier retirement ledger](../investigations/storage-consolidation-20261014/git-maintenance/approved-archive-carrier-retirements-20261030.json) and current locators before using a recovery recipe. Exact recovery of a removed carrier is not asserted.
+
 This is the current entry point for archived project data. Use the linked recovery recipe and exact member/hash evidence. Historical source identity, test scope and integration status remain those recorded in each package; the presence of an archive is not release acceptance.
 
 Useful recovery data remains outside the disposable root `__deprecated/`. A successful same-volume move releases no blocks. Restore into a new owned directory, verify its inventory and hashes, and apply the package metadata recipe before using it.
 
 | Current package | Recovery entry | Reviewed scope |
 |---|---|---|
+| `g2-fluid-demonstrator-20261002` | [README.md](g2-fluid-demonstrator-20261002/README.md) | 310 regular files / 31,880,410 logical bytes; all 290 delivery-manifest entries and the complete source-tree inventory verified, with an independent full restore passed. Restore the preserved `source/task-2` tree using the linked metadata recipe and `verify_source_tree.py`. Limitation: the historical Codex worktree registration is prunable; unknown dirty/untracked data from that old worktree is not claimed recoverable. |
+| `managed-successor-source-evidence-20261008-20261015` | [README.md](managed-successor-source-evidence-20261008-20261015/README.md) | 4,142 work source/evidence files plus 17 unchanged original `.tar.xz` packages verified; original directory moved to the dated Codex `__deprecated` batch, not deleted. |
+| `codex-oct03-shared-git-recovery-20261015` | [README.md](codex-oct03-shared-git-recovery-20261015/README.md) | Two shallow shared Git stores independently restored: 37 refs/20,348 objects (including 3 unreachable) and 1 ref/16,711 objects; 12 exact dirty/untracked source files preserved. Worktree lifecycle unchanged. |
+| `nested-deprecated-20261015` | [Migration and recovery report](../investigations/storage-consolidation-20261014/report/nested-deprecated-20261015/README.md) | 57 reversible same-volume moves; all 3,035 deprecated index removals committed locally across eight repos; 32/32 ignore probes pass; evidence ZIP uploaded to Dot and SHA-256 readback verified; no push, object purge or permanent deletion. |
+| `codex-oct03-git-provenance-20261015` | [README.md](codex-oct03-git-provenance-20261015/README.md) | Four ordinary bare repos: 20,064 native objects and exact controls/metadata restored independently; original pack layout is regenerated. Existing scene archive reused unchanged. |
+| `codex-oct03-performance-evidence-20261015` | [README.md](codex-oct03-performance-evidence-20261015/README.md) | Unchanged historical delivery plus metadata supplement: 1,442 selected raw experiment files fully restored; failed historical pixel gate preserved. |
+| scene-native-existing-object-rescue-20261015 | [README.md](scene-native-existing-object-rescue-20261015/README.md) | Exact current bare-repository snapshot and isolated restore verified; pre-existing missing parent and 543 unreachable objects are preserved, not repaired. |
 | `active-material-native-cache-trees-20261014` | [README.md](active-material-native-cache-trees-20261014/README.md) | Complete member hashes and actual restoration test verified. 13,557 members. |
 | `archive-all-items-unique-20261014-01` | [README.md](archive-all-items-unique-20261014-01/README.md) | Complete member hashes and actual restoration test verified. 137 members. |
 | `archive-reviewed-cache-and-diagnostic-support-20261014-04` | [README.md](archive-reviewed-cache-and-diagnostic-support-20261014-04/README.md) | Complete member hashes and actual restoration test verified. 2,193 members. |
@@ -33,7 +42,7 @@ Useful recovery data remains outside the disposable root `__deprecated/`. A succ
 | `build-diagnostics-20261014` | [README.md](build-diagnostics-20261014/README.md) | Complete member hashes and actual restoration test verified. 53 members. |
 | `cold-storage-2026-10-05-01` | [README.md](cold-storage-2026-10-05-01/README.md) | Historical evidence; follow the original recovery limitations. |
 | `cold-storage-2026-10-05-02` | [RESTORE-HERE.md](cold-storage-2026-10-05-02/RESTORE-HERE.md) | Historical evidence; follow the original recovery limitations. |
-| `cold-storage-2026-10-05-03` | [RESTORE-HERE.md](cold-storage-2026-10-05-03/RESTORE-HERE.md) | Historical evidence; follow the original recovery limitations. |
+| `cold-storage-2026-10-05-03` | [RESTORE-HERE.md（原资料已清理）](../investigations/storage-consolidation-20261014/git-maintenance/fourth-large-deletion-receipt-20261029.json) | Historical evidence; follow the original recovery limitations. |
 | `compiler-census-a2-residual-mixed-20261014` | [README.md](compiler-census-a2-residual-mixed-20261014/README.md) | Complete member hashes and actual restoration test verified. 350 members. |
 | `compiler-census-supplement-b-20261014` | [README.md](compiler-census-supplement-b-20261014/README.md) | Complete member hashes and actual restoration test verified. 574 members. |
 | `connected-native489-cache-build-20261014` | [README.md](connected-native489-cache-build-20261014/README.md) | Complete member hashes and actual restoration test verified. 5,060 members. |
@@ -166,3 +175,18 @@ Historical central chronology remains readable: [project status](project-status-
 The [complete archive/recovery index](../investigations/storage-consolidation-20261014/archive-recovery-index.json) links source paths, member roots and checksums. The [migration ledger](../investigations/storage-consolidation-20261014/migration-ledger.json) resolves historical paths; original frozen reports retain their historical wording.
 
 Git object-conservation metadata is indexed in [Git maintenance](../investigations/storage-consolidation-20261014/git-maintenance/README.md); its metadata archive does not replace object payloads. GitAI controls are indexed in [GitAI maintenance](../investigations/storage-consolidation-20261014/gitai-maintenance/README.md).
+# 2026-10-28 bounded SDK/Clang cache release
+
+[mac-module-cache-release-20261028](mac-module-cache-release-20261028/README.md)
+contains only preserved old compiler import caches. Per-cache receipts distinguish
+verified, independently restored and released raw caches from any in-progress
+carrier; current source, objects, product modules, Apps and active work remain live.
+
+
+## 原App私有旧派生产物冷保存（2026-10-28）
+
+四个明确过期raw输出，完整xz与成员/独立恢复核验，保当前113/116/9a9d及共享目录。[恢复入口](native-app-private-derived-20261028/README.md)、[清单](native-app-private-derived-20261028/MANIFEST.json)、[核验回执](native-app-private-derived-20261028/PRESERVATION-RECEIPT.json)。
+
+## 三个冷源码与产品恢复位置（2026-10-30）
+
+已验证并迁移的三个旧展开树及其精确恢复引用见 [恢复入口](cold-source-20261030/README.md)；未迁移的 hidden flag 树仍保留。

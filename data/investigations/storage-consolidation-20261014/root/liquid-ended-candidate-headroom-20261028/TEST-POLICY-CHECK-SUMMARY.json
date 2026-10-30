@@ -1,0 +1,46 @@
+{
+  "atUTC": "2026-10-29T00:16:48.219293+00:00",
+  "status": "PASS_TEST_OUTPUT_PATH_IGNORE_AND_INSTALLED_HOOK_INTEGRATION",
+  "checks": [
+    "default path correct",
+    "high path correct",
+    "real repo tmp and untracked outputs ignored",
+    "promotion destination is not ignored",
+    "real repo tracked test payload count remains zero; no git rm/untracking",
+    "installed real repo pre-commit hook executes guard",
+    "installed fixture hook rejects forced staging of both ignored classes",
+    "post-write untracked-to-tracked move with provenance accepted in disposable fixture",
+    "staged promotion byte change rejected"
+  ],
+  "realProjectTestPayloadsPromoted": 0,
+  "realProjectIndexChanged": false,
+  "rawLog": "data/tmp/test-data/test-policy-verification-20261029/RAW-CHECKS.json",
+  "temporaryFixture": "data/tmp/test-data/policy-guard-fixture-w8h5o845",
+  "fixtureIsSyntheticReproducibleData": true,
+  "noProductBuildOrPhysicsTests": true,
+  "hookSHA256": "fe15cf8e8caa296ee1ee1642a0207756e4532b33c16179f6bc11f2f5169ebce2",
+  "hookMode": "0o755",
+  "source": {
+    "pathHelper": "24d99526dc933b375ee86bc52e0feff56ffe52e491fc0d5840d64cde7b046f2b",
+    "guard": "47185975849887f61bd4ec0a2a5a6bd409b378e35a55cf1a32d33ab88412c7b6",
+    "installer": "953c0d003fd1967a719611887ac2b8f23c5dfcb7c219b6753ba2adb4e5f2907b"
+  },
+  "initialIntegrationRepair": {
+    "kind": "ordinary sparse worktree missing-file errors, not permissions",
+    "paths": [
+      "owned worktree .gitignore",
+      "owned worktree data/test-data/README.md"
+    ],
+    "repair": "Materialized only needed tracked policy inputs via git show current owned HEAD, appended only new policy changes; installed hook helper present before verification. Existing dirty main-file bytes preserved."
+  },
+  "rawLogDisposition": {
+    "path": "data/tmp/test-data/test-policy-verification-20261029",
+    "classification": "synthetic helper/hook raw checks; low-value reproducible test output; default tmp/high-priority cleanup",
+    "retainedConclusion": "TEST-POLICY-CHECK-SUMMARY.json:9 integration checks passed with source/hook hashes and no real promoted data",
+    "logicalBytes": 6884,
+    "allocatedBytes": 8192,
+    "action": "retired after concise summary; no archive required",
+    "atUTC": "2026-10-29T00:20:05.660457+00:00"
+  },
+  "fixtureRetired": true
+}

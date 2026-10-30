@@ -1,0 +1,3 @@
+# Historical source mapping
+
+The unchanged members of `adapter-r1/source` and `activation-r2/source` were retired only after comparison with `portable/source` and a complete independent restoration. Distinct versions, adapter helpers, patch and conclusions remain in place. Before invoking historical commands that need the full two trees, run `python3 data/investigations/storage-consolidation-20261014/git-maintenance/restore-common-candidate-20261029.py` from the project root. It verifies each retained file, restores original metadata and refuses to overwrite. These historical controls do not constitute current product acceptance.

@@ -1,2 +1,0 @@
-FAIL W21 acceptance checks reject: a path that inverts the triangles must be rejected by the triangle check: nil
-RESULT passed=0 failed=1 total=1

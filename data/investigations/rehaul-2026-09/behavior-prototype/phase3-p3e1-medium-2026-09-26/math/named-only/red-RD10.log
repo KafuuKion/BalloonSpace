@@ -1,2 +1,0 @@
-FAIL GS8 gas input work end-point rule: gasInputWork vs central difference of storedEnergy: 4.557536706420435 vs 0.017471437395992495 rel 259.8564254401769
-RESULT passed=0 failed=1 total=1

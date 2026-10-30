@@ -1,2 +1,0 @@
-FAIL BM18 orientation Huber rows and coefficients: round grab: coefficients OrientationCoefficients(stiffness: 0.2577959021276157, damping: 0.017847408608834936, torqueCap: 0.31443959964836754, dampingCap: 0.31443959964836754) vs I_a 0.00113895939417261, arm 0.15721979982418377, F 2.0
-RESULT passed=0 failed=1 total=1

@@ -1,2 +1,0 @@
-Swift/ErrorType.swift:254: Fatal error: Error raised at top level: returned pair is not in contact at verified tau: distance=0.0007229475429326625m threshold=1e-10m
-EXPECTED-RED exit=133: 0.5*tau remains separated and the direct contact-distance assertion failed

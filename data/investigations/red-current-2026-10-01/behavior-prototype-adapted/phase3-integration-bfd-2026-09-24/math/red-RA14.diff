@@ -1,9 +1,0 @@
---- a/World.swift
-+++ b/World.swift
-@@ -4193,5 +4193,5 @@
-         let handRecord = trial.handRecord(x0: x0, x1: x)
-         let frictionDissipation = diagnostics.ledger ? trial.frictionDissipation(friction, x1: x, external: frames1, h: h) : .nan
--        let frictionInputWork = diagnostics.ledger ? trial.frictionInputWork(friction, x1: x, external: frames1, h: h) : .nan
-+        let frictionInputWork = diagnostics.ledger ? 0.0 : .nan
-         let connectionLedger = diagnostics.ledger ? trial.connectionPieceLedger(x0: x0, x1: x, from: frames0, to: frames1,
-                                                                                 h: h, inertialTarget: y, frictionFrames: friction)

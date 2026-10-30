@@ -1,3 +1,0 @@
-GSD4bs vented=0.03205638136324446 ventImpulse=0.07780152907926774 removeImpulse=4.747589067268538e-18
-PASS GSD4bs prescribed nozzle vent versus removal in one piece
-RESULT passed=1 failed=0 total=1

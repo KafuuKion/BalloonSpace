@@ -1,8 +1,0 @@
-	 Executed 2 tests, with 0 failures (0 unexpected) in 275.454 (275.455) seconds
-	 Executed 6 tests, with 0 failures (0 unexpected) in 10.714 (10.714) seconds
-	 Executed 2 tests, with 0 failures (0 unexpected) in 36.073 (36.073) seconds
-	 Executed 2 tests, with 0 failures (0 unexpected) in 3.390 (3.390) seconds
-	 Executed 12 tests, with 0 failures (0 unexpected) in 325.630 (325.632) seconds
-	 Executed 12 tests, with 0 failures (0 unexpected) in 325.630 (325.634) seconds
-
-[exited with code 0]

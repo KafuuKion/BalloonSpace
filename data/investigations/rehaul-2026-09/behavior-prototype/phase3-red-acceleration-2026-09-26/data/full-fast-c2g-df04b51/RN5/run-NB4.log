@@ -1,2 +1,0 @@
-FAIL NB4 outer work bookkeeping: three balls t=0.008333333333333333: extendedOuterIterations 0 must be 6 (solves [11, 11, 1])
-RESULT passed=0 failed=1 total=1

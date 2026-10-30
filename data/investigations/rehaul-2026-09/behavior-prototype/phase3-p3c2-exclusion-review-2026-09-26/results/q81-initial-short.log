@@ -1,5 +1,0 @@
-FAIL C4 shared nozzle round overlap: boundariesIntersect(first: 0, second: 1)
-FAIL C5s shared nozzle short boundary perturbations: boundariesIntersect(first: 0, second: 1)
-FAIL C5d shared nozzle containment candidate comparison: boundariesIntersect(first: 0, second: 1)
-FAIL C6 third body contacts a shared nozzle: boundariesIntersect(first: 0, second: 1)
-RESULT passed=0 failed=4 total=4

@@ -1,2 +1,0 @@
-name	mode	patch_target	named_gates	observed	compile_s	run_s	total_s	status
-RH4	fast	P3RetreatController.swift	HD4	HD4	104.617	8.987	113.664	ok

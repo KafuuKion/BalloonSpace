@@ -1,0 +1,319 @@
+{
+  "schema": "balloonspace-visual-product-baseline/1",
+  "as_of_utc": "2026-10-17T14:30:00Z",
+  "sole_entry": "PROJECT_STATUS.md",
+  "scope": "Protected product/visual targets, not immutable solver or blanket acceptance",
+  "assets": [
+    {
+      "acceptance": "visual geometry accepted",
+      "bytes": 217133,
+      "family": "round",
+      "geometry_freeze_sha256": "546075054b6a072dae4d0ce43569e6c5118ba423ea1469730c175305ae9eb7e8",
+      "independent_review_sha256": "c43346bdb6950d394285848239e25c024ee77926e86f67962a0914a2358ce2be",
+      "path": "assets/round.nc7geometry.json",
+      "resource_geometry_revision": "selected-natural-A-L30-W2-20261004",
+      "sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81",
+      "source_package": "selected-A-W2-seven-r1",
+      "repository_path": "donut-orientation-sign-filter-integration-r1/candidate/Resources/NC7/assets/round.nc7geometry.json",
+      "local_present": true,
+      "fresh_sha256": "77787f0a5698d1362bb39d6e70983a269cc1e7e4dadc169d2f97ffcd045e9a81",
+      "verification": "PASS fresh local bytes 2026-10-17"
+    },
+    {
+      "acceptance": "visual geometry accepted",
+      "bytes": 705268,
+      "family": "heart",
+      "geometry_freeze_sha256": "546075054b6a072dae4d0ce43569e6c5118ba423ea1469730c175305ae9eb7e8",
+      "independent_review_sha256": "c43346bdb6950d394285848239e25c024ee77926e86f67962a0914a2358ce2be",
+      "path": "assets/heart.nc7geometry.json",
+      "resource_geometry_revision": "selected-natural-A-L30-W2-20261004",
+      "sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e",
+      "source_package": "selected-A-W2-seven-r1",
+      "repository_path": "donut-orientation-sign-filter-integration-r1/candidate/Resources/NC7/assets/heart.nc7geometry.json",
+      "local_present": true,
+      "fresh_sha256": "c467ebaf67a953dadc01f687af2de31f95a018abc662f67eabeca3f94143c91e",
+      "verification": "PASS fresh local bytes 2026-10-17"
+    },
+    {
+      "acceptance": "visual geometry accepted",
+      "bytes": 1802064,
+      "family": "bunny",
+      "geometry_freeze_sha256": "546075054b6a072dae4d0ce43569e6c5118ba423ea1469730c175305ae9eb7e8",
+      "independent_review_sha256": "c43346bdb6950d394285848239e25c024ee77926e86f67962a0914a2358ce2be",
+      "path": "assets/bunny.nc7geometry.json",
+      "resource_geometry_revision": "selected-natural-A-L30-W2-20261004",
+      "sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec",
+      "source_package": "selected-A-W2-seven-r1",
+      "repository_path": "donut-orientation-sign-filter-integration-r1/candidate/Resources/NC7/assets/bunny.nc7geometry.json",
+      "local_present": true,
+      "fresh_sha256": "ac6a2171e82c0a877444a38ee387a3f94d353ed09adeb4dec648203605d15fec",
+      "verification": "PASS fresh local bytes 2026-10-17"
+    },
+    {
+      "acceptance": "visual geometry accepted",
+      "bytes": 2027243,
+      "family": "rabbit-cookie",
+      "geometry_freeze_sha256": "546075054b6a072dae4d0ce43569e6c5118ba423ea1469730c175305ae9eb7e8",
+      "independent_review_sha256": "c43346bdb6950d394285848239e25c024ee77926e86f67962a0914a2358ce2be",
+      "path": "assets/rabbit-cookie.nc7geometry.json",
+      "resource_geometry_revision": "selected-natural-A-L30-W2-20261004",
+      "sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447",
+      "source_package": "selected-A-W2-seven-r1",
+      "repository_path": "donut-orientation-sign-filter-integration-r1/candidate/Resources/NC7/assets/rabbit-cookie.nc7geometry.json",
+      "local_present": true,
+      "fresh_sha256": "c9498f8bc0fe63a66592627da6b3a059940b766ddd0ac96cc1d1280dedc2f447",
+      "verification": "PASS fresh local bytes 2026-10-17"
+    },
+    {
+      "acceptance": "visual geometry accepted",
+      "bytes": 2903827,
+      "family": "donut",
+      "geometry_freeze_sha256": "546075054b6a072dae4d0ce43569e6c5118ba423ea1469730c175305ae9eb7e8",
+      "independent_review_sha256": "c43346bdb6950d394285848239e25c024ee77926e86f67962a0914a2358ce2be",
+      "path": "assets/donut.nc7geometry.json",
+      "resource_geometry_revision": "selected-natural-A-L30-W2-20261004",
+      "sha256": "25ec6b0b44b3b040513e145d490063d680159bd67d60141b06e49b0129f68dfb",
+      "source_package": "selected-A-W2-seven-r1",
+      "repository_path": "donut-orientation-sign-filter-integration-r1/candidate/Resources/NC7/assets/donut.nc7geometry.json",
+      "local_present": true,
+      "fresh_sha256": "25ec6b0b44b3b040513e145d490063d680159bd67d60141b06e49b0129f68dfb",
+      "verification": "PASS fresh local bytes 2026-10-17"
+    },
+    {
+      "acceptance": "visual geometry accepted",
+      "bytes": 3929720,
+      "family": "notes",
+      "geometry_freeze_sha256": "bcc390bdb2400f3008b609ed539dc18658f49b9bd40a1e6f9734e609230bceab",
+      "independent_review_sha256": "4cac6664e3b96795f3726a49cfbcdc160b82052d44d8b99ea1c85dea0c058c0c",
+      "path": "assets/notes.nc7geometry.json",
+      "resource_geometry_revision": "notes-C1-flow-transition-20261013-design-only",
+      "sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
+      "source_package": "notes-C1-flow-transition-r2",
+      "repository_path": "donut-orientation-sign-filter-integration-r1/candidate/Resources/NC7/assets/notes.nc7geometry.json",
+      "local_present": true,
+      "fresh_sha256": "84bbf6696a93f645a4f11b499f70c4799494920f27f799fbcb4d7dd1c331781d",
+      "verification": "PASS fresh local bytes 2026-10-17"
+    },
+    {
+      "acceptance": "visual geometry accepted",
+      "bytes": 3921039,
+      "family": "treble",
+      "geometry_freeze_sha256": "546075054b6a072dae4d0ce43569e6c5118ba423ea1469730c175305ae9eb7e8",
+      "independent_review_sha256": "c43346bdb6950d394285848239e25c024ee77926e86f67962a0914a2358ce2be",
+      "path": "assets/treble.nc7geometry.json",
+      "resource_geometry_revision": "selected-natural-A-L30-W2-20261004",
+      "sha256": "773a42ea842cb35a1278b271c8f30a98e4f86bbd0b04422849f1d27efb8edb64",
+      "source_package": "selected-A-W2-seven-r1",
+      "repository_path": "donut-orientation-sign-filter-integration-r1/candidate/Resources/NC7/assets/treble.nc7geometry.json",
+      "local_present": false,
+      "verification": "PASS fresh original archive and member SHA256 2026-10-17; not materialized in candidate",
+      "archive_key": "approved-hole-reference",
+      "archive_member": "v1-approved-hole-geometry-preparation-20261007/Tests/BalloonCoreTests/Fixtures/treble.nc7geometry.json"
+    }
+  ],
+  "archives": [
+    {
+      "key": "approved-hole-reference",
+      "drive_id": "1rgR8IP6TJ6zvY81Ghg7eAbTF_LVQN40a",
+      "url": "<redacted-private-drive-link>",
+      "sha256": "f315ddd49bcf706e52eb152996151c25389de14061605cbcdf4b26a389f24b5e",
+      "bytes": 2227332,
+      "note": "Retain approved Donut/Treble geometry and appearance references. This geometry recovery package does not replace the separately approved videos.",
+      "verification": {
+        "basis": "Existing project RECOVERY.json and SOURCE-PIN-VERIFICATION.json; archive not freshly hashed here"
+      },
+      "restore_dependencies": []
+    },
+    {
+      "key": "whole-cycle-video-heart",
+      "drive_id": "1RjFnw31utiwUDV2kMBrBx1cgFnsOC8TB",
+      "url": "<redacted-private-drive-link>",
+      "sha256": "183b6596d1b77a5f47721bdd28873abf904c3dd67d8e0458a31cd761492e63d6",
+      "bytes": 1694764,
+      "filename": "BalloonSpace-heart-full-cycle-64s-8x-slow.mov",
+      "note": "Original H.264512x512,30fps,64s/1920frames,8x-slow fixture playback. Byte/PTS/pixel/sampled review passed. User approved full dynamics/shapes; separate opacity-band concern retained.",
+      "verification": {
+        "local_archive_size_sha256": "PASS on original MOV",
+        "remote_readback": "Parent/downloader verified",
+        "video_review": "complete-cycle-video-review-r2/REVIEW.md"
+      },
+      "restore_dependencies": [
+        "whole-cycle-baseline-native-metadata"
+      ]
+    },
+    {
+      "key": "whole-cycle-video-bunny",
+      "drive_id": "12YzO5PJCCXiFHBIOZXW0Nth4QrlFMqql",
+      "url": "<redacted-private-drive-link>",
+      "sha256": "8c072e7161f3abed5434fb56fdb3f82440e583d89a5aedc46e87cee71e50cb8c",
+      "bytes": 1049549,
+      "filename": "BalloonSpace-bunny-full-cycle-64s-8x-slow.mov",
+      "note": "Original H.264512x512,30fps,64s/1920frames,8x-slow fixture playback. Byte/PTS/pixel/sampled review passed. User approved full dynamics/shapes; separate opacity-band concern retained.",
+      "verification": {
+        "local_archive_size_sha256": "PASS on original MOV",
+        "remote_readback": "Parent/downloader verified",
+        "video_review": "complete-cycle-video-review-r2/REVIEW.md"
+      },
+      "restore_dependencies": [
+        "whole-cycle-baseline-native-metadata"
+      ]
+    },
+    {
+      "key": "whole-cycle-video-rabbit-cookie",
+      "drive_id": "1MmXXT_3HmGjZSU3ikm5gzngpC-l3lp0z",
+      "url": "<redacted-private-drive-link>",
+      "sha256": "5c72e4630f4960886c9d4fcf7f0387f67821afa1c85c0be75d520741f4b03d5d",
+      "bytes": 1584415,
+      "filename": "BalloonSpace-rabbit-cookie-full-cycle-64s-8x-slow.mov",
+      "note": "Original H.264512x512,30fps,64s/1920frames,8x-slow fixture playback. Byte/PTS/pixel/sampled review passed. User approved full dynamics/shapes; separate opacity-band concern retained.",
+      "verification": {
+        "local_archive_size_sha256": "PASS on original MOV",
+        "remote_readback": "Parent/downloader verified",
+        "video_review": "complete-cycle-video-review-r2/REVIEW.md"
+      },
+      "restore_dependencies": [
+        "whole-cycle-baseline-native-metadata"
+      ]
+    },
+    {
+      "key": "whole-cycle-video-round",
+      "drive_id": "1DYfNOIIjutlL9G0jK4hg-EvS88tTkW0P",
+      "url": "<redacted-private-drive-link>",
+      "sha256": "b3066aac28fd49724715cafab71d4771ea06a611f4f98893977553df5c553db6",
+      "bytes": 781955,
+      "filename": "BalloonSpace-round-full-cycle-64s-8x-slow-r4.mov",
+      "note": "Original64s/1920 frames,512x512 H.26430fps,8x slow; byte/count/PTS/pixel and sampled review passed. Delivered; user visual acceptance pending.",
+      "verification": {
+        "remote_readback": "Parent reports fresh downloaded byte count and SHA256 verified; no connector call or upload by r11 builder",
+        "local_size_sha256": "PASS"
+      },
+      "restore_dependencies": [
+        "failed-four-successor-native-evidence"
+      ]
+    },
+    {
+      "key": "whole-cycle-video-notes",
+      "drive_id": "1tAlGmc6qXjQn-c3KblD_S-_tu0YQogta",
+      "url": "<redacted-private-drive-link>",
+      "sha256": "683a6ea7d757668ce219fd324a5962377772e64c875bd7b347f9a72f64ed979d",
+      "bytes": 2023489,
+      "filename": "BalloonSpace-notes-full-cycle-64s-8x-slow-r4.mov",
+      "note": "Original64s/1920 frames,512x512 H.26430fps,8x slow; byte/count/PTS/pixel and sampled review passed. Delivered; adjacent-frame MAX shape jitter is release-blocking, distinct from nonblocking whole rotation; not visually accepted.",
+      "verification": {
+        "remote_readback": "Parent reports fresh downloaded byte count and SHA256 verified; no connector call or upload by r11 builder",
+        "local_size_sha256": "PASS"
+      },
+      "restore_dependencies": [
+        "failed-four-successor-native-evidence"
+      ]
+    },
+    {
+      "key": "notes-c1-source-tests-summary",
+      "drive_id": "1KtyS5_QfLhxISx417xHtOBFZ-12_yeMt",
+      "sha256": "ea022f2c69f7a9a223a8cb7dfe271e9594c41c73a753f70e4d1dd7daa37efe53",
+      "bytes": 8936448,
+      "note": "C1 source and summary;595 files. Restore with both physical evidence carriers.",
+      "restore_dependencies": []
+    },
+    {
+      "key": "notes-c1-physical-evidence",
+      "drive_id": "1jKyccMnfUo_WLD8i4LsjX3nHm92NHZcP",
+      "sha256": "c19675cf3c131d4a8b4988c226a4cb989f798a6a3f5221d568592bf6d18c3f15",
+      "bytes": 16038504,
+      "note": "137 files;1920 actual cycle and240 contact/grab steps.",
+      "restore_dependencies": []
+    },
+    {
+      "key": "notes-c1-old-control-evidence",
+      "drive_id": "1J2jlQ-golm6Kwij8k-SI9gRDBZ6hQkim",
+      "sha256": "938cd1193822d21b485a5991b97506c3b4439bf41b2d23ceb91d020dcbf7904d",
+      "bytes": 16067932,
+      "note": "137 files; paired old-asset control. No native C1 GPU claim.",
+      "restore_dependencies": []
+    },
+    {
+      "key": "notes3944-physical-visual",
+      "drive_id": "1jo3Fm0_obJJZlD9pclPWmFOnDsaX-Bvb",
+      "sha256": "57c2ae0bab37f28b47e346fc230fd0ef455621ac0306f5d8ad2715a1516c078d",
+      "bytes": 4999532,
+      "restore_dependencies": [
+        "Exact predecessor/source/input closure and pins declared in packet; retain lineage."
+      ]
+    },
+    {
+      "key": "central-docs-r159-immutable",
+      "drive_id": "174f1hqBDNA79fNvrHcOKcW_AfUmpTKn5",
+      "url": "<redacted-private-drive-link>",
+      "sha256": "09fe08cc982ffa26fadf045816bf170c598ecd3e28f422d81816734c83102bef",
+      "bytes": 8294528
+    },
+    {
+      "key": "78e1-optical-native",
+      "drive_id": "18fcXrEoVnmiRIGPppVUN9Kc8rTek5U29",
+      "sha256": "f10a38d596d56bb0481cc48899bfc797706aeb35a1a3b83bb91aa5f26d6478c1",
+      "bytes": 8461712,
+      "verification": "Inherited exact record from project-completion-status-through-r3h; not freshly downloaded by this task",
+      "approval": "Sentinel_ab70533584388191bd2563e4e8102147",
+      "scope": "20 images / 10 pairs only"
+    },
+    {
+      "key": "original-requirements-handoff",
+      "drive_id": "1xKQeEmOuImXJgLNWBH_0wY4Gw7pj8gBx",
+      "bytes": 72408,
+      "sha256": "90d7d80dbab1d1fe3a52b8d7afa98dd9764e30d50b93f908b29f084ce46e24a9",
+      "member": "project/docs/requirements-open-questions.md",
+      "member_sha256": "aa6373cb6dae35dcaa48177655ec848f50817bcf21a68c8b5680843de6e86b5f",
+      "verification": "PASS fresh archive and member hash 2026-10-17"
+    }
+  ],
+  "local_evidence": [
+    {
+      "path": "docs/requirements/visual-asset-baseline-2026-10-17.md",
+      "bytes": 16740,
+      "sha256": "98c34eaaf3fd5a74faf9310dc2a84ba270ad4b5d8bcc0e955e3f3cb4e0396903"
+    },
+    {
+      "path": "docs/requirements/visual-asset-user-evidence-2026-10-17.json",
+      "bytes": 22923,
+      "sha256": "47cd2114a58705b857f6cf995340cb79cd6ff367e5e28ac7de6529b9925cd5be"
+    },
+    {
+      "path": "donut-orientation-sign-filter-integration-r1/candidate/Resources/NC7/accepted-index.json",
+      "bytes": 5174,
+      "sha256": "087316d54b9a5de0efe0df0d290abbfc64ab5dc40bd37c0730bf646dd4d0888f"
+    },
+    {
+      "path": "data/investigations/visual-baseline-preservation-20261017/requirements-open-questions-original.md",
+      "bytes": 82984,
+      "sha256": "aa6373cb6dae35dcaa48177655ec848f50817bcf21a68c8b5680843de6e86b5f"
+    },
+    {
+      "path": "donut-app-optical-composition-r3/README.md",
+      "bytes": 5362,
+      "sha256": "71aa99676feddc94d0bd6779c7af0239e140efeea2bbd803cebccfce22506506"
+    },
+    {
+      "path": "donut-optical-native-intake-r1/CLOUD-POSTCHECK.json",
+      "bytes": 2371,
+      "sha256": "9f742a05992ad5226b5856c8c16443e92c09c4b5f0bfa03055eda8585f6c8dc4"
+    },
+    {
+      "path": "docs/handoff/central-status-snapshots-20261015/project-completion-status-through-r3h.md",
+      "bytes": 33398,
+      "sha256": "690ec0ad7692ddec520c65124130c5bdcb7f34013dfa4e01b44fe26708718e20"
+    }
+  ],
+  "unresolved": [
+    "10-04 original comparison PNGs to every asset approval exact byte mapping",
+    "10-11 general visual approval to exact individual video bytes",
+    "10-13 replied Calpico video attachment to Drive carrier byte identity",
+    "1494 approved playback exact file identity; notes3944 carrier is related evidence only"
+  ],
+  "recovery": [
+    "Restore compact bundle in separate directory; verify MANIFEST.json every payload",
+    "Read PROJECT_STATUS and latest amendments before inherited snapshots",
+    "Download archive by exact Drive ID; verify byte count and SHA256",
+    "Read safe relative archive member then verify leaf SHA256 before use",
+    "Keep product targets while changing model; map tests retain/rewrite/retire-current-gate; do not overwrite active worktrees"
+  ]
+}

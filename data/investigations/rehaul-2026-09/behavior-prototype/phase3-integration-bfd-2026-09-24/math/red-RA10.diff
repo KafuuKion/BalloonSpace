@@ -1,9 +1,0 @@
---- a/World.swift
-+++ b/World.swift
-@@ -5466,5 +5466,5 @@
-                         else { target = layout.bodyTargets[b] }
-                         add(FrictionFrame.pointTarget(
--                            positions: positions, source: q, kappa: mu * layout.bodySourceWeights[a][local] / (2.0 * h0),
-+                            positions: positions, source: q, kappa: mu * layout.bodySourceWeights[a][local] / h0,
-                             target: target
-                         ), kind: .cross, mu: muBall, target: b)

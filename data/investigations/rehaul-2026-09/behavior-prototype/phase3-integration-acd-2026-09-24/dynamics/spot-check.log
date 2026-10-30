@@ -1,5 +1,0 @@
-P3-A carry-w60: lines 301/301, values compared 17427, mismatches 0, keys only in reference -, only in candidate -
-P3-C1 exclude-rejoin: lines 242/242, values compared 9825, mismatches 0, keys only in reference -, only in candidate -
-P3-D1 grab: lines 361/361, values compared 16572, mismatches 0, keys only in reference -, only in candidate -
-P3-B wall-round-normal (integration runner, mu 0): lines 537/537, values compared 32214, mismatches 0, keys only in reference -, only in candidate ['balloonFriction', 'frictionDissipationJ', 'frictionFrames', 'frictionInputWorkJ', 'gravityWorkJ', 'kineticJ', 'ledgerDissipationJ', 'ledgerInputJ', 'residualJ', 'rows', 'storedJ', 'windowFriction']
-P3-B ball (integration runner, mu 0): lines 1579/1579, values compared 116786, mismatches 0, keys only in reference -, only in candidate ['balloonFriction', 'frictionDissipationJ', 'frictionFrames', 'frictionInputWorkJ', 'gravityWorkJ', 'kineticJ', 'ledgerDissipationJ', 'ledgerInputJ', 'residualJ', 'rows', 'storedJ', 'windowFriction']

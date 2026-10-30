@@ -1,2 +1,0 @@
-TRI-STATE-CYCLE arm=generated shape=syn-chole mode=full status=ran-to-requested-end frames=271 kernelElapsed=1.4681992530822754 failure=none
-WALL seconds=2.115 (runner only, excludes compile)

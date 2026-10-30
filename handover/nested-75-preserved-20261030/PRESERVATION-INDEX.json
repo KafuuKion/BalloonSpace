@@ -1,0 +1,30 @@
+{
+  "purpose": "Preserve 75 exact Git objects absent from the prior project inventory; original nested pack retained.",
+  "files": [
+    {
+      "name": "recovered-75.pack",
+      "bytes": 986995,
+      "sha256": "5f855c498fece211c86d6b431a9f2848a282b3512073d1f0a10f5b8f153a6234",
+      "source": "data/tmp/test-data/cleanup-git-audit-20261030/nested-75-preserved/recovered-75.pack"
+    },
+    {
+      "name": "recovered-75.idx",
+      "bytes": 3172,
+      "sha256": "efc2935344bcd79b5ff99858019c89ea9e13afa2b262843b82b46a768a4b3b89",
+      "source": "data/tmp/test-data/cleanup-git-audit-20261030/nested-75-preserved/recovered-75.idx"
+    },
+    {
+      "name": "RECOVERY-MANIFEST.json",
+      "bytes": 12686,
+      "sha256": "fd1feebf16bfcd8a2a4719c46b92faf494c6093cfccc434b2e567d1f0375df22",
+      "source": "data/tmp/test-data/cleanup-git-audit-20261030/nested-75-preserved/RECOVERY-MANIFEST.json"
+    },
+    {
+      "name": "verify-pack.txt",
+      "bytes": 4995,
+      "sha256": "675d5ebabb903bff963faf6f34ff2a089b4181aa107f5e0822c79032f2dc32e1",
+      "source": "data/tmp/test-data/cleanup-git-audit-20261030/nested-75-preserved/verify-pack.txt"
+    }
+  ],
+  "verification": "Fresh destination size and SHA-256 matched each source; source manifest records original object and verify-pack checks."
+}

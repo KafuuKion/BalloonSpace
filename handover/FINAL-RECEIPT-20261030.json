@@ -1,0 +1,21 @@
+{
+  "status": "git_verified_bundle_assembly_in_progress",
+  "head": "dd249e94dda60e103bb8ffed643163961dca45b5",
+  "transaction_phase": "completed_old_store_removed",
+  "verification_status": "completed",
+  "removed_data": 128,
+  "remaining": [],
+  "final_docs_matched": 14,
+  "du_kib": {
+    "repo": 11316556,
+    ".git": 3611096,
+    "data": 6720344,
+    "build": 808388
+  },
+  "scope_sha256": "a29898d582ca95c4d9bacf3130b2a17c1ac57de0b72f7d926b40588e6fae3522",
+  "maps_sha256": "4f09a2e811c9c5b232ee9eed06faed238b9422ede38a973a2258ec9bd1c91c75",
+  "base_overlay_comparison": {
+    "base_only_regular_files_in_overlay_roots": 0,
+    "excluded_symlink": "scripts/dev/fixtures/storage-growth-guard-r2/escape-candidate/escape"
+  }
+}

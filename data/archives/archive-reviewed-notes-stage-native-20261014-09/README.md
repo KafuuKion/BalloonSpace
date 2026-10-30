@@ -1,5 +1,7 @@
 # archive-reviewed-notes-stage-native-20261014-09
 
+**2026-10-30:** This historical recovery recipe refers to a carrier selected for approved permanent retirement. Check `RETIREMENT-20261030.md` and the cleanup receipt before relying on this local archive; its presence and exact recovery are not asserted.
+
 ## Current standalone recovery recipe — 2026-10-14
 
 This supersedes the earlier generic extraction-only recipe below. A successful tar exit does not establish owner/group conservation on macOS. These commands preserve the immutable archive and source manifest, extract into a new image, restore every stored opaque attribute, and apply/check source UID/GID, mode and exact nanosecond mtime.

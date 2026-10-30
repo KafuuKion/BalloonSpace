@@ -1,2 +1,0 @@
-FAIL E5 medium switch conserves momentum in, keeps velocity out: frame 1: mass rows must match particle kinetic energy; balance -0.049753338155199174, loss 0.018633937345565045 vs 0.018633937345565045, outflow 0.0 vs 0.0
-RESULT passed=0 failed=1 total=1

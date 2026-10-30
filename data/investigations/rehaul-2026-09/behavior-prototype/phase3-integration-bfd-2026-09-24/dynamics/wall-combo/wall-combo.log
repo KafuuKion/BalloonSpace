@@ -1,7 +1,0 @@
-wall-round-normal-phi0: DONE mode=wall shape=round state=normal speed=0.3 status=completed
-wall-round-normal: DONE mode=wall shape=round state=normal speed=0.3 status=completed
-combo-phi0: DONE mode=combo shape=round state=normal speed=0.3 status=completed
-combo: DONE mode=combo shape=round state=normal speed=0.3 status=completed
-wall-round-normal phi_f = 0 vs ACD integration: lines 537/537, values compared 45080, mismatches 0, keys only in reference -, only in candidate -
-combo phi_f = 0 vs ACD integration: lines 433/433, values compared 41008, mismatches 0, keys only in reference -, only in candidate -
-summaries: ~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-integ-bfd-fix-2026-09-25/data/investigations/rehaul-2026-09/behavior-prototype/phase3-integration-bfd-2026-09-24/dynamics/wall-combo/hand-dynamics-summary.json ~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-integ-bfd-fix-2026-09-25/data/investigations/rehaul-2026-09/behavior-prototype/phase3-integration-bfd-2026-09-24/dynamics/wall-combo/integration-summary.json

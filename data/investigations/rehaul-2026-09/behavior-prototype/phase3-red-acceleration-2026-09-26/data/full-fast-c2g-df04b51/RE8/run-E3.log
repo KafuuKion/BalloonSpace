@@ -1,2 +1,0 @@
-FAIL E3 helium round turns knot-down: onset angular acceleration 3.1311655230599445e-15 vs sum r x m_w g / I = -0.1703643670074937 (clockwise brings the knot down)
-RESULT passed=0 failed=1 total=1

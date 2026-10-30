@@ -1,6 +1,0 @@
-MOTION label=old piece=60 fittedAngleDeg=-112.057812579 centroidShiftMM=48.659656319 alignedRMSMM=27.747872410 alignedMaxMM=47.686672249
-MOTION label=old piece=120 fittedAngleDeg=94.335118703 centroidShiftMM=49.036004933 alignedRMSMM=31.498374308 alignedMaxMM=41.184812104
-MOTION label=objective piece=60 fittedAngleDeg=1.447789961 centroidShiftMM=10.410011660 alignedRMSMM=19.638649466 alignedMaxMM=26.456410912
-MOTION label=objective piece=120 fittedAngleDeg=1.930744834 centroidShiftMM=15.599627651 alignedRMSMM=29.490630461 alignedMaxMM=39.683124084
-PAIR first=old second=objective piece=60 alignedRMSMM=13.038791036 alignedMaxMM=32.197822045
-PAIR first=old second=objective piece=120 alignedRMSMM=3.904256300 alignedMaxMM=9.307901165

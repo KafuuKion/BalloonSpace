@@ -1,4 +1,0 @@
-scenario,phase,frame,substep_in_frame,reason,residual_N,violation_m,outer,folded_start,anchor_x,anchor_y,centroid_x,centroid_y
-S8,drag,54,1,lineSearchExhausted,1.601340447e-05,0.000000000e+00,41,0,1.179891,0.469455,1.160032,0.626243
-S8,release,101,3,lineSearchExhausted,1.462476696e-05,0.000000000e+00,43,0,1.186654,0.380811,1.164919,0.537351
-S8,release,223,0,lineSearchExhausted,1.536914254e-05,0.000000000e+00,35,0,1.193000,0.313268,1.168536,0.469405

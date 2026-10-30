@@ -1,8 +1,0 @@
---- a/World.swift
-+++ b/World.swift
-@@ -8192,4 +8192,5 @@
-     mutating func setLayer(_ layer: WorldLayer, body: Int) {
-         pairFilter.pendingLayers[body] = layer
-+        pairFilter.layers[body] = layer
-         requestSleepWake()
-     }

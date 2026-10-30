@@ -1,8 +1,0 @@
---- a/Kernel.swift
-+++ b/Kernel.swift
-@@ -3301,4 +3301,5 @@
-         let inverseJacobians = Array(solvedColumns.dropFirst())
-         var solution = z.map { -$0 }
-+        if !residualCheck { return SparseSolveResult(solution: solution, residualNorm: .nan, relativeResidual: .nan) }
-         var multipliers = Array(repeating: 0.0, count: system.lowRankRows.count)
-         if !system.lowRankRows.isEmpty {

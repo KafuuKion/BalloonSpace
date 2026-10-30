@@ -1,0 +1,21 @@
+# Large bundle carriers, superseded supplement and Git object packs stay local;
+# their receipts, manifests and indexes are tracked. Files remain on disk.
+/BalloonSpace-local-handover-20261030.zip
+/BalloonSpace-local-final-20261030.zip
+/BalloonSpace-local-final-v2-20261030.zip
+/BalloonSpace-build-config-supplement-20261030.zip
+/preserved-notes-source-20261030.zip
+/git128-approved-executor-20261030/PRESERVED-NC7-CONCLUSIONS.zip
+/nested-75-preserved-20261030/recovered-75.pack
+/nested-75-preserved-20261030/recovered-75.idx
+
+# Git cleanup forensic inventories; apply directories duplicate the dated
+# run directories (ID-MAPPINGS byte-identical). Mappings and scope are tracked.
+/git-cleanup-*/ORIGINAL-FILES.json
+/git-cleanup-*/VERIFICATION.json
+/git-cleanup-*/preflight.json
+/git-cleanup-*/replacement-fsck.txt
+/git-cleanup-apply-*/
+/git128-cleanup-apply-*/
+/git-cleanup-preflight-*/
+/git128-approved-executor-20261030/PREVIOUS-ID-MAPPINGS.json

@@ -1,0 +1,3 @@
+# Selected historical reference results
+
+Extracted without modifying `data/archives/nested-build-evidence-agent-n-r9/nested-build-evidence-agent-n-r9.tar.xz` from the manifest paths `data/build-evidence/agent-n/ref-snapshot-batch4/data/tests/swift-reference-run-batch4.json` and `data/build-evidence/agent-n/ref-snapshot-clean/data/tests/swift-reference-run-clean.json`. SHA256 respectively `2533dc015cc8b5f030e803e11ad8ffbe8b7bb2d51ef813ac523ff046d05c24c7`, `e6b39915fa068a5e360ddd20a24b93036e3be8255051d660b105adfa066ba364`. These are historical reference results, not current release acceptance. Remaining archive review and precise candidate are recorded in `../../../git-maintenance/coverage-nested-donut-review-20261029.md`.

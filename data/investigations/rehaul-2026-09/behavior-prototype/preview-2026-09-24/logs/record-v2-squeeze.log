@@ -1,5 +1,0 @@
-t=1.00 cpu=1.4s
-t=2.00 cpu=4.0s
-t=3.00 cpu=4.7s
-t=4.00 cpu=5.4s
-DONE scene=squeeze frames=241 status=["completed"] cpu=5.4s

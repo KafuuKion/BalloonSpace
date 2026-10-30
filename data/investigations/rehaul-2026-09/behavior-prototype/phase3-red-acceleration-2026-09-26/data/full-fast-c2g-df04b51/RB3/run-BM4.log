@@ -1,2 +1,0 @@
-FAIL BM4 boundary drag translation total against decision 270: round: direction averages 72 1.0000001393625553, 360 1.0000000003266654
-RESULT passed=0 failed=1 total=1

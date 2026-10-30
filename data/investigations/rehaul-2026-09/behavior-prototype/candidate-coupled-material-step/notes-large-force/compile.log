@@ -1,1 +1,0 @@
-PASS: NotesLargeForceMain.swift compiled with -swift-version 6 -warnings-as-errors -O -framework Accelerate against Kernel 1773671a0143c8296fdeb01511348a419731f5f4 and executed; see results.json and run.log.

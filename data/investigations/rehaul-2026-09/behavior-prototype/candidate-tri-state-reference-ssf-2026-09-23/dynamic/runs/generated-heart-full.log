@@ -1,2 +1,0 @@
-TRI-STATE-CYCLE arm=generated shape=heart mode=full status=ran-to-requested-end frames=271 kernelElapsed=3.3211103677749634 failure=none
-WALL seconds=3.654 (runner only, excludes compile)

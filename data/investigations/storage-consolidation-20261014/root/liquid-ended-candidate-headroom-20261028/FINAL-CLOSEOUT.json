@@ -1,0 +1,176 @@
+{
+  "atUTC": "2026-10-29T00:23:13.984256+00:00",
+  "status": "COMPLETED_SDK_RELEASE_HEADROOM_AND_EXECUTABLE_TEST_OUTPUT_POLICY",
+  "sourceCommit": "3493af8d09f91bb2f1f2146a8958df393c55a2ca",
+  "branch": "perf/liquid-static-responsibility-20261028",
+  "productionSwiftSourceChanges": 0,
+  "SDKRelease": {
+    "count": 14,
+    "rawLogicalBytesReleased": 3394088344,
+    "rawAllocatedBytesReleased": 3403378688,
+    "newCarrierBytes": 0,
+    "sameVolumeMovePhysicalReclamationBytes": 0,
+    "deduplicatedPhysicalReclamationBytes": null,
+    "intervalFreeBefore": 6764924928,
+    "intervalFreeAfter": 10174603264,
+    "observedVolumeFreeDelta": 3409678336,
+    "laterObservedFreeBytes": 13322129408,
+    "extraVolumeRecoveryAttribution": "unknown; not attributed to this cleanup",
+    "receipt": "RELEASE.json",
+    "recoveryIndex": "CANDIDATES.json; original buildReceipt/sourceCommit/changed-source pins/SDK fields retained",
+    "allReleasedOriginalAndQuarantineSDKPathsAbsent": true,
+    "currentProductSDKAndCoreAppDependenciesPresent": true,
+    "supplementaryAppSDKsTouched": "Only4 read for possible extension; none moved/released because later free observation exceeded target"
+  },
+  "finalFreeBytes": 13159206912,
+  "floorBytes": 10737418240,
+  "buildMarginBytes": 134217728,
+  "targetFreeBytes": 10871635968,
+  "storageCheck": {
+    "ok": true,
+    "observedAt": "2026-10-29T00:20:07Z",
+    "availableBytes": 13266472960,
+    "errors": 0,
+    "warnings": 3,
+    "codes": [
+      "excessive_cache_usage",
+      "pending_data_lifecycle",
+      "pending_worktree_disposition"
+    ],
+    "cacheScanComplete": true,
+    "receipt": "FINAL-STORAGE-CHECK.json"
+  },
+  "testOutputPolicy": {
+    "default": "data/tmp/test-data/<task>",
+    "higherValue": "data/test-data/untracked/<task> (ignored)",
+    "promotion": "post-write explicit extremely-high-value confirmation only -> data/test-data/tracked/<task>; move with source/reason/hash/size manifest",
+    "highPriorityCleanup": [
+      "data/tmp",
+      "data/test-data/untracked"
+    ],
+    "currentNecessaryDataProtection": "Source/unique checkpoints/necessary recovery remain canonical durable inputs; protect active necessary test output until recoverable",
+    "guard": "actual repository-local .git/hooks/pre-commit installed; existing hook was absent and no global Git configuration changed",
+    "verification": "TEST-POLICY-CHECK-SUMMARY.json;9 checks passed; actual commit hook passed12 staged source/docs paths",
+    "realProjectTestPayloadsPromoted": 0,
+    "historicalTrackedDataUntracked": 0,
+    "temporaryRawCheckBytesRetired": 6884,
+    "temporaryRawCheckAllocatedBytesRetired": 8192,
+    "localModelPolicy": "Luna/Terra preferred for routine local work;6.1Sol only high difficulty; unified AGENTS updated"
+  },
+  "subagent": {
+    "name": "test_output_policy",
+    "model": "gpt-6-luna",
+    "scope": "Only2 new helper files and disposable fixture verification; root owned hook/ignore/ledger/release integration"
+  },
+  "mainPreexistingDirtyContentsPreserved": true,
+  "retainedCurrentEvidence": [
+    {
+      "path": "data/investigations/storage-consolidation-20261014/root/liquid-ended-candidate-headroom-20261028/CANDIDATES.json",
+      "logicalBytes": 1152987,
+      "allocatedBytes": 1155072,
+      "owner": "exact SDK cleanup / future test-output policy",
+      "activity": "current recovery/source/verification evidence retained",
+      "uniquenessValue": "actual operation/source/guard evidence; old SDK cache payloads themselves were low-value reproducible",
+      "recovery": "source commit3493af8d plus retained exact build/source receipts; test helpers regenerate disposable controls"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/root/liquid-ended-candidate-headroom-20261028/EXECUTION-BLOCKED.json",
+      "logicalBytes": 4189,
+      "allocatedBytes": 8192,
+      "owner": "exact SDK cleanup / future test-output policy",
+      "activity": "current recovery/source/verification evidence retained",
+      "uniquenessValue": "actual operation/source/guard evidence; old SDK cache payloads themselves were low-value reproducible",
+      "recovery": "source commit3493af8d plus retained exact build/source receipts; test helpers regenerate disposable controls"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/root/liquid-ended-candidate-headroom-20261028/EXECUTION-PREFLIGHT.json",
+      "logicalBytes": 8525,
+      "allocatedBytes": 12288,
+      "owner": "exact SDK cleanup / future test-output policy",
+      "activity": "current recovery/source/verification evidence retained",
+      "uniquenessValue": "actual operation/source/guard evidence; old SDK cache payloads themselves were low-value reproducible",
+      "recovery": "source commit3493af8d plus retained exact build/source receipts; test helpers regenerate disposable controls"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/root/liquid-ended-candidate-headroom-20261028/RELEASE.json",
+      "logicalBytes": 14890,
+      "allocatedBytes": 16384,
+      "owner": "exact SDK cleanup / future test-output policy",
+      "activity": "current recovery/source/verification evidence retained",
+      "uniquenessValue": "actual operation/source/guard evidence; old SDK cache payloads themselves were low-value reproducible",
+      "recovery": "source commit3493af8d plus retained exact build/source receipts; test helpers regenerate disposable controls"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/root/liquid-ended-candidate-headroom-20261028/LEDGER-UPDATE.json",
+      "logicalBytes": 1041,
+      "allocatedBytes": 4096,
+      "owner": "exact SDK cleanup / future test-output policy",
+      "activity": "current recovery/source/verification evidence retained",
+      "uniquenessValue": "actual operation/source/guard evidence; old SDK cache payloads themselves were low-value reproducible",
+      "recovery": "source commit3493af8d plus retained exact build/source receipts; test helpers regenerate disposable controls"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/root/liquid-ended-candidate-headroom-20261028/TASK-LEDGER-BEFORE.json",
+      "logicalBytes": 430808,
+      "allocatedBytes": 434176,
+      "owner": "exact SDK cleanup / future test-output policy",
+      "activity": "current recovery/source/verification evidence retained",
+      "uniquenessValue": "actual operation/source/guard evidence; old SDK cache payloads themselves were low-value reproducible",
+      "recovery": "source commit3493af8d plus retained exact build/source receipts; test helpers regenerate disposable controls"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/root/liquid-ended-candidate-headroom-20261028/TEST-POLICY-CHECK-SUMMARY.json",
+      "logicalBytes": 2341,
+      "allocatedBytes": 4096,
+      "owner": "exact SDK cleanup / future test-output policy",
+      "activity": "current recovery/source/verification evidence retained",
+      "uniquenessValue": "actual operation/source/guard evidence; old SDK cache payloads themselves were low-value reproducible",
+      "recovery": "source commit3493af8d plus retained exact build/source receipts; test helpers regenerate disposable controls"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/root/liquid-ended-candidate-headroom-20261028/FINAL-STORAGE-CHECK.json",
+      "logicalBytes": 202349,
+      "allocatedBytes": 204800,
+      "owner": "exact SDK cleanup / future test-output policy",
+      "activity": "current recovery/source/verification evidence retained",
+      "uniquenessValue": "actual operation/source/guard evidence; old SDK cache payloads themselves were low-value reproducible",
+      "recovery": "source commit3493af8d plus retained exact build/source receipts; test helpers regenerate disposable controls"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/root/liquid-ended-candidate-headroom-20261028/README.md",
+      "logicalBytes": 3192,
+      "allocatedBytes": 4096,
+      "owner": "exact SDK cleanup / future test-output policy",
+      "activity": "current recovery/source/verification evidence retained",
+      "uniquenessValue": "actual operation/source/guard evidence; old SDK cache payloads themselves were low-value reproducible",
+      "recovery": "source commit3493af8d plus retained exact build/source receipts; test helpers regenerate disposable controls"
+    },
+    {
+      "path": "data/investigations/storage-consolidation-20261014/root/liquid-ended-candidate-headroom-20261028/release_sdk_caches.py",
+      "logicalBytes": 7423,
+      "allocatedBytes": 8192,
+      "owner": "exact SDK cleanup / future test-output policy",
+      "activity": "current recovery/source/verification evidence retained",
+      "uniquenessValue": "actual operation/source/guard evidence; old SDK cache payloads themselves were low-value reproducible",
+      "recovery": "source commit3493af8d plus retained exact build/source receipts; test helpers regenerate disposable controls"
+    }
+  ],
+  "valuableColdCarrierCreated": false,
+  "newlyReleasedOwnerCacheScope": "Only exact14 SDK directories; no pending owned raw payload retirement",
+  "remainingTechnicallyClearablePathsThisBatch": [],
+  "GitHistoryActions": {
+    "blobAudit": false,
+    "prune": false,
+    "expire": false,
+    "rewrite": false,
+    "gc": false
+  },
+  "psDenial": "Original OS/tool Popen EPERM retained; no retry/elevation/alternate process-table read; explicit coordinator continuation used safe project evidence",
+  "AppRuns": 0,
+  "productBuilds": 0,
+  "physicsTests": 0,
+  "CoreToAppInterfaceContentAccesses": 0,
+  "uploads": 0,
+  "activeOwnedProcesses": [],
+  "parentReservation": "Current source/product workflow remains ACTIVE; only exact obsolete SDK subtrees retired"
+}

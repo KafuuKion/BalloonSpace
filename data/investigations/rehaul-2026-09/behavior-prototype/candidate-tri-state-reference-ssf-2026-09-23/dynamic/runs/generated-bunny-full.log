@@ -1,2 +1,0 @@
-TRI-STATE-CYCLE arm=generated shape=bunny mode=full status=ran-to-requested-end frames=271 kernelElapsed=2.461333751678467 failure=none
-WALL seconds=2.795 (runner only, excludes compile)

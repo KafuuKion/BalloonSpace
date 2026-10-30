@@ -1,2 +1,0 @@
-FAIL W8 joint Schur equals dense solve: joint Schur direction must equal the dense direct solve: 0.13279729567926232
-RESULT passed=0 failed=1 total=1

@@ -1,2 +1,0 @@
-force_N	indent_mm	cm漂移_mm	面积/标准	角速度_rad每s	max_lambda
-5.0000	20.10	27.79	0.9962	0.01	5.957

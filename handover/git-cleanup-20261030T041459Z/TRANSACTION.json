@@ -1,0 +1,14 @@
+{
+  "phase": "completed_old_store_removed",
+  "original": "~/Documents/Dev/BalloonSpace/.git",
+  "old_backup": "~/Documents/Dev/BalloonSpace/.git-cleanup-old-git-cleanup-apply-20261030-OJwIbf",
+  "new_candidate": "~/Documents/Dev/BalloonSpace/.git-cleanup-new-git-cleanup-apply-20261030-OJwIbf",
+  "stage": "~/Documents/Dev/BalloonSpace/handover/git-cleanup-apply-20261030-OJwIbf/replacement.git",
+  "scope_sha256": "475a7ecc241346bd43149d095d50d778b727609a77e738bcf3bfa5dd7f4c8864",
+  "handover": "~/Documents/Dev/BalloonSpace/handover/git-cleanup-20261030T041459Z",
+  "original_files_manifest_sha256": "2cb47e3c9bbb681cf0eed5a7cbcd1182e881ad5f27bd2a2981e34168090d7241",
+  "original_metadata_fingerprint": "102c8c01c9cf2c2330fc88ccbf263eb580d249f06298c2e20728729aa7b1d3c3",
+  "replacement_metadata_fingerprint": "50d0cc0fee8d56cb1fee4f954c3e02ca5a25581bc495c06625b7205039f041f3",
+  "original_inventory_sha256": "9cae26f8bd8924c6addd1fbdc0631f61038e21ffee091b34db6865d0c039b3b1",
+  "replacement_inventory_sha256": "daf2ad4c51bc83fc868f09d966bd7928881ff45644fcf5926b8a86a8583fa0f5"
+}

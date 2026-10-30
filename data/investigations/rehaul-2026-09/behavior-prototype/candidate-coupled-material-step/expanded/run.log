@@ -1,7 +1,0 @@
-INITIAL-SCOPE scenes=10 complete=5 failed=5 behaviorPassed=0
-ONE-ANCHOR round drag frame=53 status=stalled deformationPeak_m=0.000120421
-ONE-ANCHOR treble drag frame=49 status=stalled deformationPeak_m=0.000293434
-SUPPORT-CHANGE reason=single-point support left a rotation measurement blind spot because deformation remained below 0.002m
-TWO-ANCHOR round vertices=92,91 frame=143 status=stalled crossings=0 inverted=0
-TWO-ANCHOR treble vertices=88,87 frame=165 status=ran-to-end crossings=0 inverted=0
-FINAL scenes=10 complete=6 failed=4 behaviorPassed=0

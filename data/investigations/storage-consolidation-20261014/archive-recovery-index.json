@@ -1,6 +1,6 @@
 {
   "schema": 3,
-  "generated_utc": "2026-10-14T19:31:33.226645+00:00",
+  "generated_utc": "2026-10-15T09:52:48.563833+00:00",
   "new_verified_cold_archives": [
     {
       "label": "active-material-native-cache-trees-20261014",
@@ -7563,9 +7563,117 @@
       ],
       "source_manifest": "data/archives/workflow-scripts-202609/source-manifest.json",
       "source_manifest_sha256": "72bda919e3ad3cf18a36852214624acef90ae49d4229f828fc8c89c2242efcbd"
+    },
+    {
+      "label": "scene-native-existing-object-rescue-20261015",
+      "archive": "data/archives/scene-native-existing-object-rescue-20261015/bundle-verify.git.tar.xz",
+      "sha256": "24027008fdcbfbaa187b8b98f7c4d8eda399022da36f462e0575ffd4c6056cfc",
+      "archive_bytes": 416662868,
+      "logical_bytes": 426931511,
+      "member_count": 43,
+      "verified_integrity": true,
+      "verified_member_hashes": true,
+      "actual_full_restore": true,
+      "recovery_entry": "data/archives/scene-native-existing-object-rescue-20261015/README.md",
+      "verification": "data/investigations/scene-native-bundle-verify-rescue-20261015/manifests/archive-restore-verification.json",
+      "verification_sha256": "7e5d19ef0d66060bdad8d3e987ef574794577ff134f83e9d8111bd0349942206",
+      "sources": [
+        {
+          "old": "~/Documents/Codex/2026-10-03/task/scene-native/bundle-verify.git",
+          "member_root": "bundle-verify.git"
+        }
+      ],
+      "source_manifest": "data/investigations/scene-native-bundle-verify-rescue-20261015/manifests/source-repo-file-manifest.jsonl",
+      "source_manifest_sha256": "dd7b71bf77da179a61dbb5f6255612a9b93db074897a012cd0dddae05e4ab640",
+      "source_object_manifest": "data/investigations/scene-native-bundle-verify-rescue-20261015/manifests/source-repo-object-manifest.tsv",
+      "source_object_manifest_sha256": "c27a2dc74cf8ecbe3779b94da32cae1f1d2325c4e4c8ca58e639e921cb38aedb",
+      "limitations": "Exact extant state only; the source already lacks parent b6e79768f8fa19ae6e3cfb8985ec179620c936ca and contains 543 unreachable objects. Archive restoration does not repair history."
     }
   ],
-  "other_reviewed_verification_entries": [],
+  "other_reviewed_verification_entries": [
+    {
+      "label": "nested-deprecated-common-merge-20261015",
+      "kind": "verified-reversible-same-volume-move-not-a-cold-archive",
+      "report": "data/investigations/storage-consolidation-20261014/report/nested-deprecated-20261015/README.md",
+      "report_sha256": "c77f8a308af64d6b878a31690174e3ada001619cef262e92b6081538da9365f6",
+      "source_manifest": "data/investigations/storage-consolidation-20261014/report/nested-deprecated-20261015/evidence/file-manifest-pre.jsonl.gz",
+      "source_manifest_sha256": "a1ba22da080faada2df1d8e8618d3469d6d68c8d7d1e854e2aa7516ed4d0c0c4",
+      "move_map": "data/investigations/storage-consolidation-20261014/report/nested-deprecated-20261015/evidence/move-map-pre.tsv",
+      "move_map_sha256": "7c5dee971108912499c59b94db341a5c627fa55b2ef60dfdcd69d883631a7df5",
+      "preimage": "data/investigations/storage-consolidation-20261014/report/nested-deprecated-20261015/evidence/preimage.json",
+      "preimage_sha256": "3c7af2028d9cc35974cf4bebc8e777d2860338902689e4481346cfcce7f6145c",
+      "postimage": "data/investigations/storage-consolidation-20261014/report/nested-deprecated-20261015/evidence/postimage.json",
+      "postimage_sha256": "3f1952d6b006ac0df8e98071fbb7e9e160f994cca23a07ab77fba54fa72ed06d",
+      "git_preservation_evidence": "data/investigations/storage-consolidation-20261014/report/nested-deprecated-20261015/evidence/git-preservation-preimage.json",
+      "git_prune_dry_run": "data/investigations/storage-consolidation-20261014/report/nested-deprecated-20261015/evidence/git-prune-dry-run.json",
+      "regular_files": 2577,
+      "regular_logical_bytes": 179002593,
+      "regular_allocated_bytes": 183943168,
+      "same_volume_move_reclaimed_bytes": 0,
+      "actual_full_restore": false,
+      "permanent_deletion_performed": false,
+      "restore_moves": "data/investigations/storage-consolidation-20261014/report/nested-deprecated-20261015/restore_moves.py",
+      "storage_check": "data/investigations/storage-consolidation-20261014/report/nested-deprecated-20261015/evidence/storage-check-final-20261015.json",
+      "storage_check_sha256": "1d9ec7526bbdc9933559298962a229700aef89cfb3d49cb5b7ad6e4c62f785d7",
+      "git_closeout": {
+        "commit_count": 8,
+        "committed_deprecated_entries_removed": 3035,
+        "deferred_deprecated_entries_staged": 0,
+        "total_deprecated_entries_removed_from_indexes": 3035,
+        "tracked_deprecated_components_after_closeout": 0,
+        "ignore_probes_passed": 32,
+        "ignore_probes_total": 32,
+        "commits": {
+          "binding-strategy-native/candidate": "29a78be058a472e14e5e99b5ba22b64d5f335e42",
+          "optical-native/candidate": "01e1e7ec1a336016d537d35dcf4a803c5df04a93",
+          "performance-native/candidate": "3a850e3c196fc3fcefc7505ae9e6b69da19ba8af",
+          "recovered-native/candidate": "0adb97c0ddd42472c64c10125f186be576601f03",
+          "typed-native/candidate": "473ba627df623a374f4f4802937422e6f4ede5b2",
+          "visual-native/candidate": "589fc6924831f01c7932b4bf2ec1f342725093de",
+          "BalloonSpace": "30be4c2416d0cefd5fa2c6f0802cb19868101c58",
+          "recovered-native/patch-readback": "722596d8161efbc261c4dd9eb4d844bf710cb2ed"
+        },
+        "detached_readback": "~/Documents/Codex/2026-10-03/task/recovered-native/patch-readback",
+        "readback_cleanup_branch": "refs/heads/codex/deprecated-cleanup-readback-20261015-6dd2cf18",
+        "readback_old_head_recovery_ref": "refs/heads/codex/deprecated-readback-base-20261015-6dd2cf18",
+        "readback_old_head": "6dd2cf1800442ea5eb8e3bf1ef2bfa0676a70da6",
+        "readback_patch_receipt": "data/investigations/storage-consolidation-20261014/report/nested-deprecated-20261015/evidence/readback-git-commit-20261015.json",
+        "closeout_evidence": "data/investigations/storage-consolidation-20261014/report/nested-deprecated-20261015/evidence/git-commit-closeout-20261015.json",
+        "closeout_evidence_sha256": "33d76278dc8b3e976c8b94f445c58b0566c0e10516867bc15175129908b5b7d0",
+        "post_verification": "data/investigations/storage-consolidation-20261014/report/nested-deprecated-20261015/evidence/git-postcommit-verification-final-20261015.json",
+        "post_verification_sha256": "b5456db08e136b625cf2f59ebc883f7c80e223380e499d801e9e09bae910698d",
+        "candidate_common_git_allocated_bytes_current": 568295424,
+        "readback_common_git_allocated_bytes_current": 426196992,
+        "combined_shared_common_git_allocated_bytes_current": 994492416,
+        "candidate_registered_worktrees_current": 26,
+        "readback_registered_worktrees_current": 2,
+        "candidate_refs_current": 37,
+        "readback_refs_current": 4,
+        "readback_untracked_paths_preserved": 10,
+        "push_performed": false,
+        "history_rewritten": false,
+        "permanent_deletion_performed": false,
+        "git_object_prune_performed": false
+      },
+      "post_commit_verification_sha256": "272ed4c08e9ba068ee1eea88ffb5ef404cafb253cc9e29fcb243c271bd0f21db",
+      "deferred_staged_entries": 433,
+      "local_commits_count": 7,
+      "push_performed": false,
+      "closeout_evidence_sha256": "33d76278dc8b3e976c8b94f445c58b0566c0e10516867bc15175129908b5b7d0",
+      "post_verification_sha256": "b5456db08e136b625cf2f59ebc883f7c80e223380e499d801e9e09bae910698d",
+      "cloud_handoff": {
+        "receipt": "data/investigations/storage-consolidation-20261014/report/nested-deprecated-20261015/evidence/cloud-handoff/cloud-exchange-receipt-20261015.json",
+        "receipt_sha256": "1be8eed8706e1af6ed7cd669a687f27d3b23edde55857a02442ad3b0ae10d499",
+        "package": "data/investigations/storage-consolidation-20261014/report/nested-deprecated-20261015/evidence/cloud-handoff/nested-deprecated-20261015-evidence-c77f8a308af6.zip",
+        "package_sha256": "9537a33d22031def01370244232150529c2752e7fb7e9210fdc6d95d5719b08c",
+        "drive_file_id": "1xARCGvXJBCW4pgTxtHci33Mdohq6bEAI",
+        "drive_revision_id": "0B9RyYvcq4FsIaFpOcEcxZENKU01GQjBIUjgyNzk2TVVCaWxvPQ",
+        "drive_parent_id": "1GaEFgUAmCHPVAspTwaa_6Kg4rfQKR1Wx",
+        "drive_readback_sha256": "9537a33d22031def01370244232150529c2752e7fb7e9210fdc6d95d5719b08c",
+        "drive_readback_verified": true
+      }
+    }
+  ],
   "opaque_gitai_recovery": [
     {
       "label": "gitai-historical-largest-74262",
@@ -7590,7 +7698,19 @@
           "member_root": "payload"
         }
       ],
-      "offsite_backup": "blocked by automatic review; local conservation only"
+      "offsite_backup": "verified byte-identical remote multipart backup; see independent cloud completion index",
+      "offsite_backup_completion_index": {
+        "drive_id": "15zlaQC6IvkSiiYaywADtbRnBR4gtQJMS",
+        "filename": "BalloonSpace-GitAI-history-multipart-completion-20261014.json",
+        "bytes": 11201,
+        "sha256": "a5d76c502670bcda369efffbbccded2543d3bde4ee7a8a44f0d8d3327c8b4cee",
+        "sha256_source": "User-supplied cloud index identity; Drive fetch confirmed file ID, filename, size, destination, and indexed verification contents; local file materialization/hash recomputation was unavailable.",
+        "verification_status": "VERIFIED_BYTE_IDENTICAL_REMOTE_MULTIPART_BACKUP",
+        "verified_by": "Independent cloud verification",
+        "source_manifest_historical_inventory_digest": "8f06a4fb117f3976e62400e57a3d4b4eb1dd075d5fad7e0e07c3ce5b66ffa599",
+        "source_manifest_historical_inventory_digest_status": "NOT_INDEPENDENTLY_REPRODUCED_UNSPECIFIED_SERIALIZATION",
+        "canonical_inventory_sha256": "6dd64363b29f8d69584ef159db5a7922af4057b6833808b2c62e70aace1c45db"
+      }
     },
     {
       "label": "gitai-historical-remainder-001",
@@ -9511,5 +9631,25 @@
         }
       ]
     }
-  ]
+  ],
+  "mac_module_cache_release_20261028": {
+    "registered_atUTC": "2026-10-28T05:01:50.623020+00:00",
+    "scope": "only explicitly enumerated old SDK/Clang cache subdirectories; useful source/object/module/App remain live",
+    "entry": "data/investigations/storage-consolidation-20261014/root/mac-module-cache-release-20261028/README.md",
+    "archiveRoot": "data/archives/mac-module-cache-release-20261028",
+    "receiptRule": "rawDerivativeRetired=true plus independentRestore PASS establishes exact restored carrier; in-progress paths keep original cache",
+    "progress": "data/investigations/storage-consolidation-20261014/root/mac-module-cache-release-20261028/PROGRESS.json",
+    "finalResult": "data/investigations/storage-consolidation-20261014/root/mac-module-cache-release-20261028/RESULT.json",
+    "rename_reclamation_bytes": 0,
+    "parentReservations": "source/products still ACTIVE; scoped cache-only release current explicit authorization",
+    "status": "COMPLETED",
+    "completed_atUTC": "2026-10-28T05:19:39.916152+00:00",
+    "cache_count": 26,
+    "carrier_bytes": 956000216,
+    "raw_allocated_retired": 2909577216,
+    "scoped_net_allocated_estimate_bytes": 1953577000,
+    "final_closeout": "data/investigations/storage-consolidation-20261014/root/mac-module-cache-release-20261028/FINAL-CLOSEOUT.json",
+    "result_sha256": "1b2d221c498e3fb3b58e6dfc8c7181fddf435f240d3d067ae5592ba174578d29",
+    "verification": "26exactcarriers independently restored before raw retirement; reuse per-cache receipts; not rerun during final indexing"
+  }
 }

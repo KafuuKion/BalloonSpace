@@ -1,8 +1,0 @@
-Date: 2026-09-21
-Source commit: 1773671a0143c8296fdeb01511348a419731f5f4
-Kernel chain: 141e9c953e70f139f11291386f737ec2316749a7, 7caeaf30191637e5733388f761cb22338e580027, 025fbb2fcfd33a4e906dcafe3445027211e95e2a
-Machine: KafuuAirV, arm64
-OS: macOS 26.5.1, build 25F80, Darwin 25.5.0
-Swift: Apple Swift 6.3.3, target arm64-apple-macosx26.0
-Compile: swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate
-Compile verification: radial, first3, and notes probe entry points all exited 0 on 2026-09-21 after evidence freeze; binaries were written only to /private/tmp.

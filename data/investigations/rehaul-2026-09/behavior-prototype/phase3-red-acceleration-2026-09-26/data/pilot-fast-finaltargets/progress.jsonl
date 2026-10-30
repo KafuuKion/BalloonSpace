@@ -1,3 +1,0 @@
-{"name": "R79", "mode": "fast", "patch_target": "Kernel.swift", "named_gates": "W48", "observed": "W48", "compile_s": 95.162, "run_s": 0.498, "total_s": 95.705, "status": "ok"}
-{"name": "R93", "mode": "fast", "patch_target": "P3ContactMath.swift", "named_gates": "G1", "observed": "G1", "compile_s": 2.691, "run_s": 0.48, "total_s": 3.205, "status": "ok"}
-{"name": "RD12", "mode": "fast", "patch_target": "WorldGas.swift", "named_gates": "GS10", "observed": "GS10", "compile_s": 3.0, "run_s": 0.511, "total_s": 3.57, "status": "ok"}

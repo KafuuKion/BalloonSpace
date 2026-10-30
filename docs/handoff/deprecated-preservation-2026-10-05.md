@@ -6,16 +6,16 @@ At 2026-10-05T15:21:09+08:00, 28 direct items (1,818 regular files; 381,091,653 
 
 ## Current archive and recovery entry
 
-For the current verified preservation archive and its recovery instructions, follow [`PROJECT_LAYOUT.md`](../../PROJECT_LAYOUT.md) to [`data/archives/temporary-recovery-2026-10-05/README.md`](../../data/archives/temporary-recovery-2026-10-05/README.md). That index points to the external archive directory and its manifests, restore context and verification report.
+For the current verified preservation archive and its recovery instructions, follow [`PROJECT_LAYOUT.md`](../../PROJECT_LAYOUT.md) to [`data/archives/temporary-recovery-2026-10-05/README.md`](../../data/archives/temporary-recovery-2026-10-05/README.md). That index points to the project-local archive directory and its manifests, restore context and verification report. The archives and controls were moved from Codex on 2026-10-15; the current path mapping is recorded in the [Codex cleanup batch](../../../../Codex/_maintenance/codex-storage-cleanup-2026-10-15/README.md).
 
 For a read-only cold check, extract the archive into a newly created empty temporary directory; never extract over the live project or execute archived files:
 
 ```bash
 restore_root="$(mktemp -d /tmp/BalloonSpace-restore.XXXXXX)"
-/usr/bin/tar -xpf "~/Documents/Codex/2026-10-04/task/BalloonSpace-temp-recovery-2026-10-04/compressed-archives-2026-10-05/BalloonSpace-deprecated-preserved-2026-10-05.tar.xz" -C "$restore_root" --mac-metadata --acls -p
+/usr/bin/tar -xpf "~/Documents/Dev/BalloonSpace/data/archives/temporary-recovery-2026-10-05/BalloonSpace-deprecated-preserved-2026-10-05.tar.xz" -C "$restore_root" --mac-metadata --acls -p
 ```
 
-Verify the archive's listed entries against its `metadata/BalloonSpace-deprecated-preserved-2026-10-05.source-manifest.jsonl` and restore context using a read-only cold check in an empty temporary directory. The archive includes preservation controls as well as the original selected items; keep archive-control files outside the project tree. Do not use this historical archive to recreate the already-migrated files in the live checkout or in a new cleanup batch.
+Verify the archive's listed entries against its `~/Documents/Dev/BalloonSpace/data/archives/temporary-recovery-2026-10-05/metadata/BalloonSpace-deprecated-preserved-2026-10-05.source-manifest.jsonl` and restore context using a read-only cold check in an empty temporary directory. The archive includes preservation controls as well as the original selected items; keep archive-control files under `data/archives/`, outside live source trees and `__deprecated`. Do not use this historical archive to recreate the already-migrated files in the live checkout or in a new cleanup batch.
 
 The archived `.DS_Store` was one of those 28 historical items. It differs from the current `~/Documents/Dev/BalloonSpace/__deprecated/.DS_Store`; do not overwrite or include the current file in the dated cleanup batch. `~/Documents/Dev/BalloonSpace/__deprecated/storage-review-2026-10-05/` was explicitly excluded from the archive selection and is also excluded from this batch.
 

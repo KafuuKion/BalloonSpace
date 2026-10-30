@@ -1,0 +1,61 @@
+{
+  "status": "post_git128",
+  "members": {
+    "docs/BUILD-RECOVERY-GAPS.md": {
+      "bytes": 3726,
+      "sha256": "e4bbce68e17bd582947e0609e3d22201902204d9b7697287df4c0c008bcbfff9"
+    },
+    "docs/CLEANUP-METHOD-REUSE.md": {
+      "bytes": 3869,
+      "sha256": "c23d248dd4b5a00fa4754ce45a54c6290ef9d34326f418aeb2de46a335549e9e"
+    },
+    "docs/CLEANUP-STATUS.md": {
+      "bytes": 4277,
+      "sha256": "e3d6e84adbfcfb02cb16189ef1986205f0c0865cb15bebca09135fd05e482754"
+    },
+    "docs/CURRENT-STATE.md": {
+      "bytes": 5418,
+      "sha256": "a2eeae8edc991e7aa64e509db2a6386f5b6a9cfa1bd3895c529476e00d2c7236"
+    },
+    "docs/ENGINEERING-NOTES.md": {
+      "bytes": 1619,
+      "sha256": "bbb4b6dda2444168bc9938c755cfac418918968e89736b37aaf258a2658bfac2"
+    },
+    "docs/LOCAL-ASSEMBLY-INSTRUCTIONS.md": {
+      "bytes": 3645,
+      "sha256": "77960a81ba4763a9e4b04d591a804faf5f7fe25b2c1416807a682d46a52be909"
+    },
+    "docs/OPEN-WORK.md": {
+      "bytes": 8453,
+      "sha256": "697488fbd64e189a6fe0c13519c0352f422e026bf345730637f35248cfad0f75"
+    },
+    "docs/PROGRESS-AND-RETURN.md": {
+      "bytes": 2134,
+      "sha256": "6dc0a82849dd61aa6449ef31f9ee072df8c3164e07ea9dabff79fd0d19fad68a"
+    },
+    "docs/SOURCE-AND-RESTORE.md": {
+      "bytes": 7032,
+      "sha256": "e6b7dc2445af2f9c5ab5eca7000b78b5a52dba5cc2d871588043ff53ee839e89"
+    },
+    "requirements/LONG-TERM-INPUT-USER-QUOTES.md": {
+      "bytes": 3419,
+      "sha256": "72592a067c2d32552b8b8b9ab1431ba4254ed837a3df46dfec4c9094fbd09f02"
+    },
+    "requirements/NINE-PRINCIPLES.md": {
+      "bytes": 2901,
+      "sha256": "f24216554a2c1a2b787eb99f3a142bc534c90e3c66e1027f748ec9aaff76091c"
+    },
+    "requirements/ORIGINAL-REQUIREMENTS-INDEX.md": {
+      "bytes": 6068,
+      "sha256": "561898f6cda123eebb2d8dfa5576970ff5139cf9983fc02ce1c15677d2900750"
+    },
+    "requirements/SPACE-CLEANUP-USER-TEXT.md": {
+      "bytes": 15266,
+      "sha256": "5b5f9b8b42bfca992bbebb9a9c78da49f6b9f618a450cbaf165503ed7f06cd3f"
+    },
+    "requirements/USER-REQUIREMENTS.md": {
+      "bytes": 16172,
+      "sha256": "91a1d0373b0d47a35e349453a393674216264b0f0eedbaceaa221bf7a0b25558"
+    }
+  }
+}

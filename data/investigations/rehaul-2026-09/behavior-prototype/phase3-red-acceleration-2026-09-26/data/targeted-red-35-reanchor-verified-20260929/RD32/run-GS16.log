@@ -1,2 +1,0 @@
-FAIL GS16 failed and split gas pieces: a failed gas piece must leave the World bitwise unchanged (seedTriangleInfeasible)
-RESULT passed=0 failed=1 total=1

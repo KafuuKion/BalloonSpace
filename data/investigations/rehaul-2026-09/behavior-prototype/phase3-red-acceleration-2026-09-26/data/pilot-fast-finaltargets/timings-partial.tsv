@@ -1,4 +1,0 @@
-name	mode	patch_target	named_gates	observed	compile_s	run_s	total_s	status
-R79	fast	Kernel.swift	W48	W48	95.162	0.498	95.705	ok
-R93	fast	P3ContactMath.swift	G1	G1	2.691	0.48	3.205	ok
-RD12	fast	WorldGas.swift	GS10	GS10	3.0	0.511	3.57	ok

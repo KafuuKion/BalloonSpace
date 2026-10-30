@@ -1,2 +1,0 @@
-new-cloud-nodecal: regions c0: defl 4.01e-03 std 7.28e-02 max 1.26e-01; nozzle: defl 1.08e-04 std 1.12e-04 max 2.63e-04; 
-new-cloud-nodecal: ok (1 chambers, 0 throats, warnings: 0)

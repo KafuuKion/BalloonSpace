@@ -1,8 +1,0 @@
-Q82_PRODUCT_BEGIN shape=notes physicalScale=1.0 path=local input=none startFill=0.5 pieces=1 substeps=1
-Q82_MOMENTUM piece=0 mass=0.0027999999999999726 centerX=0.3146262301616343 centerY=-0.2826716958057608 linearX=0.0 linearY=0.0 angular=0.0 kinetic=0.0 stored=0.000238514688087077
-Q82_INITIAL minFill=0.5 maxFill=0.5 triangleDelta=-7.910339050454242e-15
-Q82_REST_ALLOC minFill=0.5 maxFill=0.5 dissipation=0.0 release=0.0 transportDissipation=0.0 quickCheck=true residual=0.0
-Q82_MOMENTUM piece=1 mass=0.03402924300774944 centerX=0.3146262301616326 centerY=-0.2826716958057592 linearX=5.029188641150954e-18 linearY=-1.2278975069563787e-18 angular=-8.68316390849589e-09 kinetic=2.033088140502117e-09 stored=1.1333318181845166e-06
-Q82_PRODUCT piece=1 moles=0.7340551524992887 minFill=0.5 maxFill=0.5 triangleDelta=-7.910339050454242e-15 triangleResidual=1.7668994648402377e-16 stop=converged input=0.0 localEvent=0.0
-Q82_PRODUCT_LEDGER pieces=1 cumulativeInput=0.0 cumulativeDissipation=9.464228922151617e-06 cumulativeLocalEvent=0.0
-Q82_PRODUCT_END committedPieces=1

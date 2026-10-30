@@ -1,9 +1,0 @@
---- a/World.swift
-+++ b/World.swift
-@@ -3122,5 +3122,5 @@
-         var event = BoundaryCCD.earliestContactEvent(
-             positions: positions, displacements: displacements, edges: layout.ccdEdges, owners: layout.ccdOwners,
--            includeSameOwner: configuration.selfContact != .disabled, ownerPairAllowed: ccdOwnerFilter(layout: layout),
-+            includeSameOwner: false, ownerPairAllowed: ccdOwnerFilter(layout: layout),
-             edgePairAllowed: ccdNozzleFilter(layout: layout)
-         ).map { SpaceTimeEvent(fraction: $0.fraction, point: $0.point, edge0: $0.edge0, edge1: $0.edge1) }

@@ -1,2 +1,0 @@
-FAIL HD2 slider 100 slides out without retreat: HD2: the slide must commit every piece unsplit: 1 splits
-RESULT passed=0 failed=1 total=1

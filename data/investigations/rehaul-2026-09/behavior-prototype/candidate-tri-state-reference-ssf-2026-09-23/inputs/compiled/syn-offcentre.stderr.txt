@@ -1,2 +1,0 @@
-syn-offcentre: regions c0: defl 3.87e-03 std 7.32e-02 max 1.26e-01; nozzle: defl 3.51e-05 std 3.59e-05 max 5.62e-05; 
-syn-offcentre: ok (1 chambers, 0 throats, warnings: 2)

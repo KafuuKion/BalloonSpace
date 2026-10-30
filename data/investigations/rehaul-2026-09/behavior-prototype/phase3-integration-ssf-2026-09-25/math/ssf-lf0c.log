@@ -1,8 +1,0 @@
-round: lambda1 5.776686 rel 6.66e-16 kinks 0 dPmax 111.79 kPa rel 0.0e+00 bitwise true nMax/nStd 5.2727 noNeck 4.8770 1.x 4.8770 passed true | R-LF14b lambda1 5.9243 dPmax 1149.1 kPa nMax/nStd 30.94 red true | R-LF14c lambda1 5.7977 red true
-notes: lambda1 5.776686 rel 2.22e-16 kinks 0 dPmax 171.61 kPa rel 0.0e+00 bitwise true nMax/nStd 6.7267 noNeck 6.1096 1.x 3.4777 passed true | R-LF14b lambda1 5.9594 dPmax 1769.8 kPa nMax/nStd 46.12 red true | R-LF14c lambda1 5.8704 red true
-bunny: lambda1 5.776686 rel 6.66e-16 kinks 0 dPmax 114.27 kPa rel 0.0e+00 bitwise true nMax/nStd 5.5479 noNeck 4.9292 1.x 3.1154 passed true | R-LF14b lambda1 6.0021 dPmax 1183.2 kPa nMax/nStd 33.05 red true | R-LF14c lambda1 5.8364 red true
-heart: lambda1 5.776686 rel 0.00e+00 kinks 0 dPmax 118.04 kPa rel 0.0e+00 bitwise true nMax/nStd 5.4149 noNeck 5.0084 1.x 3.1397 passed true | R-LF14b lambda1 5.9244 dPmax 1213.3 kPa nMax/nStd 32.45 red true | R-LF14c lambda1 5.8016 red true
-treble: lambda1 5.776685 rel 6.15e-08 kinks 0 dPmax 161.08 kPa rel 0.0e+00 bitwise true nMax/nStd 6.2719 noNeck 5.8965 1.x 3.4123 passed true | R-LF14b lambda1 5.8932 dPmax 1650.9 kPa nMax/nStd 41.88 red true | R-LF14c lambda1 5.8241 red true
-rabbit-cookie: lambda1 5.776686 rel 1.11e-16 kinks 0 dPmax 121.77 kPa rel 0.0e+00 bitwise true nMax/nStd 5.6020 noNeck 5.0865 1.x 3.1637 passed true | R-LF14b lambda1 5.9600 dPmax 1255.9 kPa nMax/nStd 34.08 red true | R-LF14c lambda1 5.8637 red true
-donut: not registrable (six ring sectors), reported only: lambda_k(1) on A~ ["5.78100", "5.78240", "5.76327", "5.77759", "5.79055", "5.76599"] actual ["6.85530", "5.74116", "5.76327", "5.77759", "5.79055", "5.68824"] worst rel 2.40e-03, below clamp true
-LF0c passed true redControlsRed true

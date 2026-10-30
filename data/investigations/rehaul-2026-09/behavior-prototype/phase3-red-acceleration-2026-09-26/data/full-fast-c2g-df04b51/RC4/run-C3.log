@@ -1,2 +1,0 @@
-FAIL C3 exclusion releases the pair potential: discs: release must be -E_pair(x0) = -5.596215605799359e-07: [main.WorldPairTransition(time: 0.0125, pair: main.WorldPairKey.bodies(0, 1), from: main.WorldPairState.admitted, to: main.WorldPairState.excluded, block: nil, switchedEnergy: -5.596215605799359e-07, separationSwitched: 0.0)] 0.0
-RESULT passed=0 failed=1 total=1

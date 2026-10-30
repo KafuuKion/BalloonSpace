@@ -1,0 +1,14 @@
+{
+  "phase": "completed_old_store_removed",
+  "original": "~/Documents/Dev/BalloonSpace/.git",
+  "old_backup": "~/Documents/Dev/BalloonSpace/.git-cleanup-old-git128-cleanup-apply-20261030-IdnuhL",
+  "new_candidate": "~/Documents/Dev/BalloonSpace/.git-cleanup-new-git128-cleanup-apply-20261030-IdnuhL",
+  "stage": "~/Documents/Dev/BalloonSpace/handover/git128-cleanup-apply-20261030-IdnuhL/replacement.git",
+  "scope_sha256": "a29898d582ca95c4d9bacf3130b2a17c1ac57de0b72f7d926b40588e6fae3522",
+  "handover": "~/Documents/Dev/BalloonSpace/handover/git-cleanup-20261030T060601Z",
+  "original_files_manifest_sha256": "fc55928e31dd3f80220e6b9acd6ba1b14a9caad152d2dfdce88bc3e4cc55d5dc",
+  "original_metadata_fingerprint": "e6e53ec19b8f8efaddcc5709d1a25249c9e85f9faebd047f24babc132c013a07",
+  "replacement_metadata_fingerprint": "a6b58f990f29f66c766506f1ab72fb25ff635bee03ae334d42d3de57a39d2626",
+  "original_inventory_sha256": "69258f10548363b928970857824239c7f2e9a3ae526914d0e78f3da07ca9ce2a",
+  "replacement_inventory_sha256": "e6cd6292b1c6f5ac0b739a546fbca45f75d80014ce1c7e5ae279859870216459"
+}

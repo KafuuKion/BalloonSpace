@@ -1,9 +1,0 @@
-FAIL W39 input channels and frame-start commands: a target move and a fill level wait for the frame start
-FAIL W41 ramp split consistency of grab target and fill: grab: the zero-order hold must not converge to the ramp: errors [2.5488040064342754e-05, 1.3219510249472597e-05, 6.655408792158379e-06, 3.1835514057703325e-06] ratios [1.9280623550603637, 1.9862807323042664, 2.090561119916313]
-FAIL W42 input time atomicity and split accumulation: a failed piece must not advance the input time, the fill or the grab target: inputTime 0.0
-FAIL W43 end-point input work and ledger closure: with the input work the residual must be first order: ratio 0.9971339418949823 extrapolated -1.5058773766711271e-05 of input 0.00017836157815348741
-FAIL W45 grab events and zero-order hold in the input ledger: grab events: the residual must be first order: ratio 1.034057448320275 extrapolated -2.735863185720716e-06 residual -2.8323249462022237e-06 of |input| 3.727473029676213e-05
-FAIL W47 pattern cache and accepted-assembly reuse in the World: the scenario's own lookups must be 18 hits and 2 misses: 18/5
-W50 assembly=2b3e4bcd84041d59 solve-accelerate-sharedCavity=5464c19a74d04900 solve-accelerate-localCells=345e20fd666d49c7 solve-portable-sharedCavity=31c97bc9f4c6726b solve-portable-localCells=b4b6e4565d4bcdee pattern=7b3175425b6b1ddc ccd=d027237809090675 scenario-accelerate=846af8e92704cc62 scenario-final-state-accelerate=7c73a25b7bab83b4
-FAIL W50 assembly, pattern, solves and CCD bitwise against 1098087, scenario against d17857b: scenario-accelerate must equal its anchor commit bitwise: 846af8e92704cc62 vs bd5dd938dc201e5f
-RESULT passed=0 failed=7 total=7

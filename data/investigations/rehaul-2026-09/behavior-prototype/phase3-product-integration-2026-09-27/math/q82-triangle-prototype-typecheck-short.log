@@ -1,1 +1,0 @@
-swiftc -swift-version 6 -typecheck -warnings-as-errors with run-math.sh build_world_tests source list: exit 0, no compiler diagnostics.

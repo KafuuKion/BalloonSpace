@@ -1,7 +1,0 @@
-GSD4bs vented=0.03205638136324446 ventImpulse=0.07780152907926774 removeImpulse=4.747589067268538e-18
-PASS GSD4bs prescribed nozzle vent versus removal in one piece
-GSD5ms received270=0.3247630916304754 receivedBFD=0.28279596116896527 flux=0.32741612420078536 uncapped270=30.424641909950065 uncappedBFD=35.50882295109042 deterministic=true
-PASS GSD5ms two same-layer targets share one source flux
-GSD5ls drag270=5.760000000000001e-07 dragBFD=5.926018229605341e-07 jetInputMatches=true
-PASS GSD5ls relative-air ledger separates dissipation and jet input
-RESULT passed=3 failed=0 total=3

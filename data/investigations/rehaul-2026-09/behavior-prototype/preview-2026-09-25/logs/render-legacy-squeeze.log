@@ -1,2 +1,0 @@
-RENDERED /var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T//bs-preview-2026-09-25/seq/half-legacy-squeeze.mp4 frames=241 size=960x540
-DERIVATION chambers (corners included): max|lambda - lambda_1x| = 0.0000 (tolerance 0.005), max|shape - shape_1x| = 0.0033 (tolerance 0.05); throat shape (neighbour chamber): max|min(shape,0) - min(shape_1x,0)| = 0.0272 (tolerance 0.05), raw max|shape - shape_1x| = 0.0272; throat interiors (reported only): max|lambda - lambda_1x| = 0.2696; 482 balloon frames

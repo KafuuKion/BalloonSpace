@@ -1,3 +1,0 @@
-FAIL C5s shared nozzle short boundary perturbations: C5: nonexempt crossing must be rejected by acceptance and CCD
-RESULT passed=0 failed=1 total=1
-RC4 killed C5s

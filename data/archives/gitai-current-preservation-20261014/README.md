@@ -36,7 +36,7 @@ capture、真实restore、独立review、当前保护上下文before/after及mov
 
 父任务于2026-10-14T16:10:55.589Z完成Stage12，对已经完整归档/恢复/独立复核的最大历史命名空间原件及可复现恢复副本执行批准边界内删除。本topic的174,769,308字节持久carrier、完整manifest、recipes和全部独立凭据仍保留；旧`.git/ai/working_logs/74262...`路径已为空缺，未来历史使用仍须先显式完整重载。精确完成凭据：`data/investigations/storage-consolidation-20261014/root/release-conserved-gitai-forensic-stage12-20261014.completed.json`。
 
-此包没有成功的异地备份。GitAI敏感不透明载荷的Drive上传及相同重试均被自动审批拒绝，原因是宽泛Drive授权没有明确涵盖该载荷与目标；未尝试其他路线。需要准确的人类授权才可继续该可选异地备份，本地保存和已批准本地处置不受此阻塞影响。实际记录为`report/drive-backup/gitai-upload-blocker-20261014.json`。常规工作树历史/metadata包的成功Drive备份属于另一个包，不能代替本GitAI载荷的异地备份。
+此包的异地Drive备份现已由独立云端回读验证为byte-identical multipart backup。完成索引为Drive ID `15zlaQC6IvkSiiYaywADtbRnBR4gtQJMS`，11,201字节，SHA256 `a5d76c502670bcda369efffbbccded2543d3bde4ee7a8a44f0d8d3327c8b4cee`；它绑定两段、原始manifest和完整重组SHA。云端验证通过part/manifest哈希与顺序、完整重组SHA、strict XZ、1625个tar成员、1624个payload成员及metadata wrapper。来源manifest中的历史inventory digest仍因序列化定义不完整而未独立复现，不声称该历史digest通过；新定义的canonical inventory由云端独立核验。早先自动审批拒绝与HTTP 413记录保持历史原样，见`data/investigations/storage-consolidation-20261014/report/drive-backup/gitai-upload-blocker-20261014.json`；它们不覆盖其后经精确授权完成并验证的multipart备份。常规工作树历史/metadata包的Drive备份仍是另一项。
 
 ## 六批历史单元的恢复与使用门禁
 
@@ -56,7 +56,7 @@ python3 data/archives/gitai-current-preservation-20261014/restore_historical_pac
 
 三次portable wrapper实际恢复的扩展测试图像经独立PASS后，仅可复现图像已移入`__deprecated/storage-consolidation-20261014/gitai-portable-restore-tests/`；正文与metadata从上述packet可完整重建，owner和独立凭据在任务`gitai-historical-batches`目录保留。005运行中断的21,318,508字节不完整carrier，经3,503个完整member及最后一个部分member前缀共239,549,089字节均与sealed005值一致的证明后，移入`gitai-interrupted-capture/005-attempt01/`。独有首次pre-body metadata、失败/中断journal、代码和小控制保留在任务attempt目录；不完整carrier本身不作为恢复输入。Root独占最终删除，并记录实际完成。
 
-本包仅建立本地保全。敏感GitAI payload的可选Drive上传及相同重试被自动审批拒绝，尚待准确人类授权；没有成功remote object，不尝试其它路线。普通worktree/nativeGit packet的Drive成功事实不能代替本包异地备份。
+本包同时保留本地保全及已完成的Drive multipart异地备份；云端独立回读完成凭据为索引ID `15zlaQC6IvkSiiYaywADtbRnBR4gtQJMS`（SHA256 `a5d76c502670bcda369efffbbccded2543d3bde4ee7a8a44f0d8d3327c8b4cee`）。此前的自动审批拒绝、HTTP 413及原始inventory digest未复现的边界仍按历史记录保留；当前恢复映射见`data/investigations/storage-consolidation-20261014/archive-recovery-index.json`，仅本GitAI条目标记为已验证异地备份。
 
 ## 小型recipe bytecode历史
 

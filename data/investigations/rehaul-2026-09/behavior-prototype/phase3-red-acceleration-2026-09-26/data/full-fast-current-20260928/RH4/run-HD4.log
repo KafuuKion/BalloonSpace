@@ -1,2 +1,0 @@
-FAIL HD4 narrow slit and the free span: HD4 0.9: must stay behind a slit narrower than the disc: ["retreat(0,behind,squeeze,[0, 1])", "return(0,squeeze)"]
-RESULT passed=0 failed=1 total=1

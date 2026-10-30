@@ -1,2 +1,0 @@
-name	mode	patch_target	named_gates	observed	fallback	compile_s	run_s	total_s	status
-RB37	fast	World.swift	BM19	BM19	gates	297.73	1.581	299.341	ok

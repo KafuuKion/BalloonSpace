@@ -1,9 +1,0 @@
---- a/World.swift
-+++ b/World.swift
-@@ -8302,5 +8302,5 @@
-                     if r > 1.0 { state.velocities[i] = state.velocities[i] / r }
-                 }
--                if r > 1.0 { byBody[b].loss += kinetic * (1.0 - 1.0 / r) }
-+                if r > 1.0 { byBody[b].loss += 0.0 }
-                 else { byBody[b].outflow -= kinetic * (1.0 - r) }
-                 bodies[b].kernel.state = state

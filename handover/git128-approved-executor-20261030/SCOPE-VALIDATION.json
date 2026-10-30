@@ -1,0 +1,10 @@
+{
+  "scope_count": 128,
+  "previous139_overlap": 0,
+  "protected9_overlap": 0,
+  "scope_oid_lf_sha256": "0019fb94f91d994d340cb5be76015457c86a3cd197479d11b03eab03362568e6",
+  "executor_identical_to_reviewed_and_actually_executed": true,
+  "fresh_native_preflight": "not performed for128",
+  "apply": "not performed",
+  "existing_replace_semantics": "unchanged executor; prior independent synthetic test passed; previous mapping retained explicitly in package"
+}

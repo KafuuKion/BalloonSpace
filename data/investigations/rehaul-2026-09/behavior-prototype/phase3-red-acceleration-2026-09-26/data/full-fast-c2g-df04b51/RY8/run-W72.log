@@ -1,2 +1,0 @@
-FAIL W72 piece-start order with the rotation settings and the boundary drag: piece 0: order [5, 4, 3, 2, 1, 0] must commit bitwise the order [0, 1, 2, 3, 4, 5]
-RESULT passed=0 failed=1 total=1

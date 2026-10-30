@@ -1,3 +1,0 @@
-Q80 initial=0.649920007555822 mixed=0.7140327702823109 species=["air", "helium", "hydrogen"] mass=0.019021117155764992 drained=0.6819763889190664
-PASS Q80 mixed gas inventory, buoyancy and commands
-RESULT passed=1 failed=0 total=1

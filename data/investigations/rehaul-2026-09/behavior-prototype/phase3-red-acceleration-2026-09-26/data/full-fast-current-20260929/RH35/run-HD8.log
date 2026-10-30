@@ -1,2 +1,0 @@
-FAIL HD8 rigid-mode hold on the round (review F1): HD8 F2: the round must recover 95% height within 0.52 s with the calibrated dead zone (got 0.6083333333333313 s)
-RESULT passed=0 failed=1 total=1

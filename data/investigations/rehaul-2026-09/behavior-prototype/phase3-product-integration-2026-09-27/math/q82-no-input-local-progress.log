@@ -1,4 +1,0 @@
-Q82_PRODUCT_BEGIN shape=notes physicalScale=1.0 path=local input=none startFill=0.05 pieces=120
-Q82_PRODUCT piece=60 moles=0.007848249426239781 minFill=0.01911904477073441 maxFill=0.5002900937602487 triangleDelta=0.002635035766551531 triangleResidual=2.2280493405645174e-16 input=0.0 localEvent=0.0
-Q82_PRODUCT piece=120 moles=0.007848249426239781 minFill=0.01911904477073441 maxFill=0.5002900937602487 triangleDelta=0.002635035766551531 triangleResidual=2.2280493405645174e-16 input=0.0 localEvent=0.0
-Q82_PRODUCT_END committedPieces=120

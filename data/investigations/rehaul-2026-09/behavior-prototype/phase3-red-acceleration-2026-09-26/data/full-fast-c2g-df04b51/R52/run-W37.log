@@ -1,2 +1,0 @@
-FAIL W37 polyline certificate for a slide past a convex corner: (f) frame 1: the polyline must pass through every accepted Newton iterate: 3 legs, 4 accepted steps
-RESULT passed=0 failed=1 total=1

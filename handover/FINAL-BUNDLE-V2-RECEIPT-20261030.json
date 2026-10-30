@@ -1,0 +1,20 @@
+{
+  "status": "verified_bundle_with_limitations",
+  "bundle": "handover/BalloonSpace-local-final-v2-20261030.zip",
+  "bytes": 69416204,
+  "sha256": "5a6063dca9bafc6eb1fd75e25b655c3c984e4c2a30e4881f7e0f0f78cd5ac365",
+  "payload_count": 735,
+  "overlay_files": 701,
+  "zip_crc": "passed",
+  "all_payload_sha": "passed",
+  "overlay_matches_current": "passed",
+  "excluded_symlinks": [
+    "scripts/dev/fixtures/storage-growth-guard-r2/escape-candidate/escape"
+  ],
+  "limitations": [
+    "base-to-overlay regular file comparison: no base-only regular files in listed roots",
+    "cold archives and user state stay on local machine",
+    "clean build and product acceptance not run"
+  ],
+  "head": "dd249e94dda60e103bb8ffed643163961dca45b5"
+}

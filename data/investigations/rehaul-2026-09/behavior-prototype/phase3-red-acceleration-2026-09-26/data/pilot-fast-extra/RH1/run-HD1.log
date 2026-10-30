@@ -1,2 +1,0 @@
-FAIL HD1 squeeze retreat, recovery behind, dwell-limited return and H3 switch energy: HD1: return at frame 66, expected Optional(80) (dwell, overlap <= 0.30, free span)
-RESULT passed=0 failed=1 total=1

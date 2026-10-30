@@ -1,0 +1,33 @@
+{
+  "status": "cloud synthetic tests and independent frozen-code review passed; not executed on Mac",
+  "git_version": "git version 2.47.3",
+  "python": "Python 3.12.14",
+  "tests": {
+    "synthetic": "{\"preflight\": \"/tmp/bs-approved-git-test-1ge4epz2/work/preflight.json\", \"scope_sha256\": \"7b3d95b882efa842c83c17440f7f3d1065d746eb1d75774226cfb6a268471bd6\", \"objects\": 9, \"data_to_remove\": 2, \"fixed_scope_isolated\": false, \"conflict_data_isolated\": 0}\n{\"status\": \"completed\", \"remaining_approved_oids\": [], \"handover\": \"/tmp/bs-approved-git-test-1ge4epz2/repo/handover/git-cleanup-20261030T034100Z\", \"head\": \"2629d2a8f74a25628f187cff61fa0dd5372f0dad\", \"removed_data\": 2, \"isolated_fixed_scope\": false, \"isolated_conflict_data\": []}\n \nPASS /tmp/bs-approved-git-test-1ge4epz2\n",
+    "partial": "{\"preflight\": \"/tmp/bs-approved-git-test-wevic8ko/work/preflight.json\", \"scope_sha256\": \"16a05b755269f09ca052848a24bad1a9632c9308609c355998bfbe4530db60a4\", \"objects\": 9, \"data_to_remove\": 1, \"fixed_scope_isolated\": true, \"conflict_data_isolated\": 0}\n{\"status\": \"partial\", \"remaining_approved_oids\": [\"0b080a7d0c631b205d72649c506e951806fc5965\", \"80ffb0f80c85e627373ac1da0d6183fd503c5190\"], \"handover\": \"/tmp/bs-approved-git-test-wevic8ko/repo/handover/git-cleanup-20261030T034100Z\", \"head\": \"2629d2a8f74a25628f187cff61fa0dd5372f0dad\", \"removed_data\": 1, \"isolated_fixed_scope\": true, \"isolated_conflict_data\": []}\n \nPASS /tmp/bs-approved-git-test-wevic8ko\n",
+    "recovery": "PASS after_original_rename /tmp/bs-git-crash-qln60roc\nPASS after_activation /tmp/bs-git-crash-b_6zc754\nPASS partial_retirement /tmp/bs-git-crash-7_negnol\n"
+  },
+  "scope_counts": {
+    "fixed_data_blobs": 5,
+    "fixed_dangling_trees": 831,
+    "history_data_blobs": 134
+  },
+  "native_facts": {
+    "system_git": "/usr/bin/git Apple Git 2.50.1 (155)",
+    "hooksPath": "unset",
+    "fsmonitor": "unset",
+    "enabled_non_sample_hooks": [
+      "pre-commit"
+    ],
+    "notes": "Hook body not read, mandatory audit status not invented. Original config/hooks unchanged. Actual user Git still managed read-only; this package is for explicit user execution."
+  },
+  "boundaries": [
+    "No native execution or claimed reclaimed bytes.",
+    "No unapproved 274 candidates.",
+    "No Windows work or 2D new feature.",
+    "Actual source-preservation prerequisite failures isolate only affected carrier.",
+    "Offline replacement and temporary old store require adequate same-filesystem space and exclusive Git writer window."
+  ],
+  "additional_scope": "Symbolic remote HEAD reference remains symbolic while target migrates; included in final synthetic test.",
+  "independent_review": "INDEPENDENT-REVIEW.txt"
+}

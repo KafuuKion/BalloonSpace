@@ -1,2 +1,0 @@
-FAIL HD8 rigid-mode hold on the round (review F1): HD8: the round must not be thrown: apex rise 0.07312534386409641 m (<= 30 mm), end centroid Vec2(x: 0.04246724715369953, y: 0.1322374583260287) vs start Vec2(x: -1.7998072194744544e-06, y: 0.23688914167437464) (<= 30 mm above)
-RESULT passed=0 failed=1 total=1

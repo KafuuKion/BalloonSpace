@@ -1,9 +1,0 @@
-/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/fd1780dc-7d0a-410a-8b36-5715d930bf73/scratchpad/snap/Tests/BalloonCoreTests/NeckRootStretchTests.swift:139: error: -[BalloonCoreTests.NeckRootStretchTests testWindowPressDoesNotStretchNeckRootPastLambdaMax] : XCTAssertLessThanOrEqual failed: ("8.708580837989667") is greater than ("5.811519999999999") - 颈根边 λ 峰值 8.709 越过材料上限 5.806（自由态 4.366，面积比 0.9500）
-Test Case '-[BalloonCoreTests.NeckRootStretchTests testWindowPressDoesNotStretchNeckRootPastLambdaMax]' failed (35.708 seconds).
-Test Suite 'NeckRootStretchTests' failed at 2026-09-17 23:27:27.411.
-	 Executed 1 test, with 1 failure (0 unexpected) in 35.708 (35.708) seconds
-Test Suite 'BalloonSpacePackageTests.xctest' failed at 2026-09-17 23:27:27.411.
-	 Executed 1 test, with 1 failure (0 unexpected) in 35.708 (35.709) seconds
-Test Suite 'Selected tests' failed at 2026-09-17 23:27:27.411.
-	 Executed 1 test, with 1 failure (0 unexpected) in 35.708 (35.710) seconds
-􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

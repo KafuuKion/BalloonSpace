@@ -1,2 +1,0 @@
-FAIL BM15 linear term translation identity and rotation damping: round normal: k_n 2.626822233971668 vs 0.6521210400129893, k_t 0.6521210400133911 vs 2.6268222339696634
-RESULT passed=0 failed=1 total=1

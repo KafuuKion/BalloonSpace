@@ -1,3 +1,0 @@
-7eafdaa5db236c5d147f69ec1ca1417a2e619b7e0475b9cbbe089089650dae39  ~/Documents/Dev/BalloonSpace/data/investigations/startup-2026-09-30/solver-fix-regression/allocation-cost/source-at-start/Sources/BalloonWorld2/Kernel.swift
-111dbe8cd5af94c067d1a715bd7401690aa052877763e637ffe2b6709f12c65f  ~/Documents/Dev/BalloonSpace/data/investigations/startup-2026-09-30/solver-fix-regression/allocation-cost/source-at-start/Sources/BalloonWorld2/World.swift
-d11a6208216a359fed59a24efd2afbcce837aae002eb9b24d431323b08db371c  ~/Documents/Dev/BalloonSpace/data/investigations/startup-2026-09-30/solver-fix-regression/allocation-cost/source-at-start/Tests/BalloonWorld2Tests/FeasibleAreaAllocationTests.swift

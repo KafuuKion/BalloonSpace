@@ -1,2 +1,0 @@
-FAIL C13 stacked rejoin under gravity separates with the drive (C4): C13 0.3: admitted at 1.175 s, centroid speed 0.5450300928151972 (without drive 0.23492861493544825), vertex speed 0.5475917725083222, drive work 0.0, B lowest 8.25766650488019e-06 vs A highest 0.039332724472427444
-RESULT passed=0 failed=1 total=1

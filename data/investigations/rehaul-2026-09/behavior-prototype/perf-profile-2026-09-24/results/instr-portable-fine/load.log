@@ -1,4 +1,0 @@
-2026-09-24T02:33:00+0800 start cost-1 arm=instr backend=portable commit=829598d fine=1 load averages: 6.08 10.61 13.28
-2026-09-24T02:33:06+0800 end cost-1 load averages: 5.91 10.50 13.22
-2026-09-24T02:33:06+0800 start cost-5 arm=instr backend=portable commit=829598d fine=1 load averages: 5.91 10.50 13.22
-2026-09-24T02:33:52+0800 end cost-5 load averages: 4.75 9.57 12.74

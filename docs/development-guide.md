@@ -98,9 +98,10 @@
 
 - 日常构建与测试使用`data/build-cache/swiftpm/main/`，dev包使用`data/build-cache/swiftpm/dev/`。`scripts/build_app.sh`和`scripts/dev/test_fast.sh`已经显式传`--scratch-path`；直接调用SwiftPM时也须传同样参数。版本化App仍放`build/`，出站包放`data/exports/`，任务结果放`data/investigations/<主题>/`。
 - 临时隔离编译只使用`data/build-cache/swiftpm/tasks/<task-slug>/`，名字为小写kebab-case。编译前在`data/build-cache/swiftpm/task-variants.json`的`variants`数组登记`name`、`status: active`、`started_at`和项目内`evidence`路径；任务完成后补`status: completed`、`completed_at`和`disposition: retained|moved|removed`，并把完成说明留在主题README及[`data/README.md`](../data/README.md)的任务入口。完成记录描述实际处置，不自动授予删除权限。`test_fast.sh --scratch-path`只接受main、dev或已登记的active任务路径。
+- 整体工作流的父级活动预留优先于单阶段`COMPLETED.json`。短阶段结束不自动退役整个主题；当前源码、夹具与有用构建值保留到owner明确关闭整体预留，续接与恢复各自声明互不重叠的写入集合。
 - `legacy/`仅预留给经审阅、且在同一ledger的`legacy_variants`中按`name`和`evidence`登记的封存混合缓存，不作为新编译scratch，也不由预检删除。本轮main/dev之外的旧资料按[`PROJECT_LAYOUT.md`](../PROJECT_LAYOUT.md)清单归入build-evidence、source-handoff或归档，legacy本轮无载荷；旧证据中的路径与SHA不改写。
 - `python3 scripts/dev/storage_check.py`只读检查：根`.build*`和孤立任务输出、任务缓存登记、当前入口Markdown链接、归档索引可发现性、暂存Git文件大小、可用空间与缓存用量。Git检查使用`/usr/bin/git`并关闭optional locks，绕过GitAI包装器；不stage、不运行GitAI、无清理动作。当前链接只检查指定入口文件的Markdown链接，不递归历史证据、快照、worktree或归档内容。
-- 构建入口运行该脚本的`--pre-build --scratch-path <路径>`轻量模式，至少保留10GiB可用空间。缓存超过40GiB报告复核提醒，不自动清理；默认元数据扫描最多250000项、10秒，触及边界明确报告用量下界。完整预算或增量对比仍用现有`scripts/dev/storage_preflight.py`的显式`--candidate`、`--baseline`与reservation ledger；只读预检不是并发写入的预约。
+- 构建入口运行该脚本的`--pre-build --scratch-path <路径>`轻量模式，至少保留10GiB可用空间。SwiftPM缓存超过4GiB或本机GitAI日志超过1GiB报告owner复核提醒，不自动清理；默认元数据扫描最多250000项、10秒，触及边界明确报告用量下界。完整预算或增量对比仍用现有`scripts/dev/storage_preflight.py`的显式`--candidate`、`--baseline`与reservation ledger；只读预检不是并发写入的预约。
 - 暂存文件默认单件10MiB、整批50MiB上限，过限先审查是否应该改为索引化归档；编译产物、App和缓存不得入Git。阈值可通过脚本参数显式调整。重复manifest只检查当前data/归档索引链接及显式`--manifest`路径，报告字节相同的副本而不删除；大清单读取有界，跳过项会列明。
 - 归档从[`data/archives/README.md`](../data/archives/README.md)进入，路径职责与本次映射从[`PROJECT_LAYOUT.md`](../PROJECT_LAYOUT.md)进入。每个封存主题保留恢复入口，外部归档仍按其既有校验记录恢复。
 

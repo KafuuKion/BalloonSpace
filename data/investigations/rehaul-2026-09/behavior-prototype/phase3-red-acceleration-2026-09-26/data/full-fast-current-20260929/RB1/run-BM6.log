@@ -1,2 +1,0 @@
-FAIL BM6 boundary drag oddness and no rectification: F(-r) must be -F(r) bitwise at an end point
-RESULT passed=0 failed=1 total=1

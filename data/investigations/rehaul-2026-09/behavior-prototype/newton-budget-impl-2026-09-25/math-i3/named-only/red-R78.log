@@ -1,5 +1,0 @@
-FAIL W1 single-body World equals Kernel: notch substep 0: 11 particles differ, max difference 0.010026929804801625
-FAIL W47 pattern cache and accepted-assembly reuse in the World: noReuse: committed states must equal the default bitwise
-W50 assembly=2b3e4bcd84041d59 solve-accelerate-sharedCavity=5464c19a74d04900 solve-accelerate-localCells=345e20fd666d49c7 solve-portable-sharedCavity=31c97bc9f4c6726b solve-portable-localCells=b4b6e4565d4bcdee pattern=7b3175425b6b1ddc ccd=d027237809090675 scenario-accelerate=699aae3d753d6827 scenario-final-state-accelerate=14aefd2f280340f2
-FAIL W50 assembly, pattern, solves and CCD bitwise against 1098087, scenario against d17857b: scenario-accelerate must equal its anchor commit bitwise: 699aae3d753d6827 vs bd5dd938dc201e5f
-RESULT passed=0 failed=3 total=3

@@ -1,2 +1,0 @@
-FAIL W69 boundary drag with the gas variable mass: (b) the Newton objective must carry the drag torque with the updated masses: worst torque residual 0.4663363913913316 of Sum |x1 - c| |grad D|
-RESULT passed=0 failed=1 total=1

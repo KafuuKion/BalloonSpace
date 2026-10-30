@@ -1,2 +1,0 @@
-FAIL W69 boundary drag with the gas variable mass: (a) the drag row must use the updated masses: worst 0.4418008641179904, pre-update rows off by 0.00541864013501403 of the drag (largest piece 0.006016596660104517)
-RESULT passed=0 failed=1 total=1

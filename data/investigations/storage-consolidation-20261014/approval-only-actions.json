@@ -60,23 +60,42 @@
     },
     {
       "action": "Upload exact opaque GitAI history archive to Google Drive Dot 1GaEFgUAmCHPVAspTwaa_6Kg4rfQKR1Wx",
-      "status": "blocked by automatic approval review after one identical retry; exact sensitive payload approval asked asynchronously",
+      "status": "Exact user approval received, but whole-file upload is blocked before action invocation by the connector 100 MiB limit; no Drive object was created and no repackage was attempted.",
       "archive": "data/archives/gitai-current-preservation-20261014/working-log-74262c55adc76cdf6784121e9a0f834c40e51fee.tar.xz",
       "bytes": 174769308,
       "sha256": "f4adb827d4a124de4aadd93eed9a3ac6f40ed1cdc28f17a078fb1c705f406919",
       "evidence": "report/drive-backup/gitai-upload-blocker-20261014.json",
-      "local_conservation": "complete actual restoration plus independent metadata/body proof; offsite copy not claimed"
+      "local_conservation": "complete actual restoration plus independent metadata/body proof; offsite copy not claimed",
+      "status_before_exact_user_approval": "blocked by automatic approval review after one identical retry; exact sensitive payload approval asked asynchronously",
+      "latest_attempt": {
+        "result": "blocked_before_action",
+        "error": "HTTP 413 before Drive action invocation: File too large to download: 174769308 bytes exceeds the 104857600-byte limit.",
+        "destination_folder_id": "1GaEFgUAmCHPVAspTwaa_6Kg4rfQKR1Wx",
+        "source_bytes": 174769308,
+        "source_sha256": "f4adb827d4a124de4aadd93eed9a3ac6f40ed1cdc28f17a078fb1c705f406919"
+      }
     },
     {
       "action": "Upload exact all133 corrected restore controls to Drive Dot1GaEFgUAmCHPVAspTwaa_6Kg4rfQKR1Wx",
-      "status": "blocked automatic review twice; exactfile+destination humanapproval asked asynchronously; no furtherattempt/alternate route",
+      "status": "uploaded; fresh Drive bytes and full archive member inventory verified",
       "archive": "data/investigations/storage-consolidation-20261014/report/ordinary-restore-correction-133-20261014/BalloonSpace-ordinary-restore-correction-133-20261014.tar.xz",
       "bytes": 88084,
       "sha256": "6bbd8c20ca8333ec19c049b92189eaab9b80197b15dc79c52117bf2f80bf4d6b",
       "local_full_restore": "383currentcontrols/1,953,844B body+mode PASS; actualoriginal133 source restore CLI allPASS",
       "reason": "Automatic approval did not accept available generalDriveauthorization for thisexact payload/destination; Dotmetadata source_visibility_status=access_not_verified. Firstrejectionprefix andfullsecondreject storedwithoutinventingtruncatedtext.",
       "evidence": "report/restore-recipe-drive-correction-20261014/receipt.json",
-      "impact": "OldDrivecontrols remain immutabledatedprovenance; correctedlocal recoverypacket/current133entrypoints complete. Cloudcorrectedentrypoint publication pending this exactapproval."
+      "impact": "OldDrivecontrols remain immutabledatedprovenance; correctedlocal recoverypacket/current133entrypoints complete. Cloudcorrectedentrypoint publication pending this exactapproval.",
+      "status_before_user_approval": "blocked automatic review twice; exactfile+destination humanapproval asked asynchronously; no furtherattempt/alternate route",
+      "resolution": {
+        "drive_file_id": "1_d3h3OKRXKEA861xPAeWVPpUL_reEMXG",
+        "destination_folder_id": "1GaEFgUAmCHPVAspTwaa_6Kg4rfQKR1Wx",
+        "bytes": 88084,
+        "sha256": "6bbd8c20ca8333ec19c049b92189eaab9b80197b15dc79c52117bf2f80bf4d6b",
+        "member_count": 383,
+        "member_inventory_sha256": "dabbf92b55cce5732a1bf695c9999f138c50afb67270c577c7ab61a79829c6b9",
+        "historical_auto_review_denials": 2,
+        "denial_history_receipt": "report/restore-recipe-drive-correction-20261014/receipt.json"
+      }
     },
     {
       "action": "Upload exact Donut v2 postrelease metadata supplement to Google Drive Dot1GaEFgUAmCHPVAspTwaa_6Kg4rfQKR1Wx",

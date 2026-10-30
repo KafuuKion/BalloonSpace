@@ -1,2 +1,0 @@
-FAIL W32 window resize work ledger against E(x,W(t)): r=0.0 (d): interpolated frames must equal the frames at that time: 0.0009375000000000078
-RESULT passed=0 failed=1 total=1

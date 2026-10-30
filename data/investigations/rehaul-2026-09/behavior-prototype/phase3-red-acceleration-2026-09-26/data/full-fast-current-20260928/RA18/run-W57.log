@@ -1,2 +1,0 @@
-FAIL W57 friction frame order, seed and deferred pairs: balloon 0.0 window 0.37499999999999994: a zero coefficient drops only its own contacts: cross 0 ground 0
-RESULT passed=0 failed=1 total=1

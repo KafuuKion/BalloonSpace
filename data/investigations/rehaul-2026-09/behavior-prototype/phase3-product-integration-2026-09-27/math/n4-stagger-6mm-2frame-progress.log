@@ -1,4 +1,0 @@
-N4_REAL_BEGIN layout=staggered stepMM=6.0 frameCount=2 holdFrames=0 returnFrames=0 requestedFrames=2 maxSqueeze=100 retreat=false
-N4_REAL frame=1 phase=inward result=committed windowsIntersect=false segments=1 splits=0 extraF1=0 q79Retries=0 f2FrozenIslands=0 f4Recoveries=0 windowDeferrals=0 bounded=0 contacts=[10] sampledWindowSDFmm=[10:0.005268757831498189,20:5.9705070873351715] edgeInteriorDepthMM=[10:0.0,20:0.0] containedWindowCorners=[10:0,20:0] centroid=Vector2(x: 0.27052535675645145, y: -0.26646781253890833)
-N4_REAL frame=2 phase=inward result=committed windowsIntersect=false segments=1 splits=0 extraF1=0 q79Retries=0 f2FrozenIslands=0 f4Recoveries=0 windowDeferrals=0 bounded=0 contacts=[10, 20] sampledWindowSDFmm=[10:0.004465187400787968,20:1.4078706543233788] edgeInteriorDepthMM=[10:0.0,20:0.0] containedWindowCorners=[10:0,20:0] centroid=Vector2(x: 0.27289207333407495, y: -0.2664094299938976)
-N4_REAL_END committedFrames=2 requestedFrames=2

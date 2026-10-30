@@ -1,2 +1,0 @@
-FAIL BM19 orientation ledger: discRow frame 0 grab: drag row 1.6466719297552085e-42 vs BFD + linear + D_w 1.307388931801756e-40
-RESULT passed=0 failed=1 total=1

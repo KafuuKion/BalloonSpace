@@ -1,2 +1,0 @@
-TRI-STATE-STATIC shape=heart distances=["membrane": 0, "neck": 0, "knot": 1] rawMaxArea=0.12665636488780324 materialMaxArea=0.07343060140626072
-WALL seconds=0.104 (runner only, excludes compile)

@@ -1,3 +1,0 @@
-N4_REAL_BEGIN stepMM=17.5 frameCount=1 returnFrames=0 maxSqueeze=100 retreat=false
-N4_REAL frame=1 phase=inward result=committed segments=2 splits=1 extraF1=0 q79Retries=0 f2FrozenIslands=0 f4Recoveries=0 windowDeferrals=0 bounded=0 contacts=[10, 20] sampledWindowSDFmm=[10:0.0027028418339188065,20:0.0024795171430121166] centroid=Vector2(x: 0.2694681350031424, y: -0.26653395455907025)
-N4_REAL_END committedFrames=1 requestedFrames=1

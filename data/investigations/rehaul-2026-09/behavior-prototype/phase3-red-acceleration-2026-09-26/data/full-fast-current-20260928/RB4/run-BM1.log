@@ -1,2 +1,0 @@
-FAIL BM1 boundary drag derivatives and closed forms: end point closed forms D h^2/a and grad D h^2/a: 0.9979166666666669
-RESULT passed=0 failed=1 total=1

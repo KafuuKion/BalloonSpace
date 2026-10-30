@@ -1,4 +1,0 @@
-2c2
-< TIE hash order (R-LF11): digest ae22b9cb3884dcf1 area tables bitwise equal true left==right every step false final 0.429818 0.033970 0.434461
----
-> TIE hash order (R-LF11): digest 7ee1595980bc1af8 area tables bitwise equal true left==right every step false final 0.429818 0.033970 0.434461

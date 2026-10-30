@@ -1,5 +1,0 @@
-GS6 constantsRel=0.0 inverse=2.220446049250313e-16 areaGoalRel=1.2566509775190153e-14 donutRefused=true INFO roundHermiteBandMaxRel=9.449313097668992e-05 roundKinkSlopeRel=0.018926091425760797
-GS6-Q67 constantsRel=0.0 inverse=1.1102230246251565e-16 areaGoalRel=4.9523700457171476e-15 donutRefused=true stretchLowMaxAbs=0.0 stretchHighMinRelBelowChamber=0.0053044555992226424 lambda1Rel=6.148680953277363e-08 lambda1Max=5.776685714285717 interiorKinks=0 INFO roundHermiteBandMaxRel=0.00010314010809801178 roundKinkSlopeRel=0.020657649832423564
-PASS GS6 gas registration against the 1.x construction
-FAIL GS7 fixed standard and limit moles: half ambient: toStandard must end at the fixed n_std: start 0.3385142262453666 end 0.3385142262453666 vs 0.649920007555822, fill 0.5
-RESULT passed=1 failed=1 total=2

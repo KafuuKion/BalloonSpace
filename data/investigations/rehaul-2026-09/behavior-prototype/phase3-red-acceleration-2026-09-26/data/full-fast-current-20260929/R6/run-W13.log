@@ -1,3 +1,0 @@
-W13 wallAdvance=0.0008333333333333334 startGap=5e-06 naiveStart=obstacleIntersection naiveNewton=stalled->stalled naiveStep=infeasibleStart naiveSplitStep=infeasibleStart depth=3 splits=3; seeded=converged seedRounds=4 seedConstraints=3 externalRows=2 minGap=7.4901017998946565e-06 contactPointMoved=0.0008358234351332284
-PASS W13 naive baseline cannot advance
-RESULT passed=1 failed=0 total=1

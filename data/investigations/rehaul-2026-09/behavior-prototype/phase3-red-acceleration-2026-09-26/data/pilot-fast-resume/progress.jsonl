@@ -1,1 +1,0 @@
-{"name": "RH4", "mode": "fast", "patch_target": "P3RetreatController.swift", "named_gates": "HD4", "observed": "HD4", "compile_s": 104.617, "run_s": 8.987, "total_s": 113.664, "status": "ok"}

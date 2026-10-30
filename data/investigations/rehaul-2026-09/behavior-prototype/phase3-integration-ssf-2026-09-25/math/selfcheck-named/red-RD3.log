@@ -1,2 +1,0 @@
-FAIL GS5 gas rate channel split consistency: fan: the zero-order hold must not converge to the ramp: errors [9.371942519679108e-06, 5.2945768042940824e-06, 2.7284613978820034e-06, 1.311329522916279e-06] ratios [1.7701022888322526, 1.9404990696969555, 2.080683268545766]
-RESULT passed=0 failed=1 total=1

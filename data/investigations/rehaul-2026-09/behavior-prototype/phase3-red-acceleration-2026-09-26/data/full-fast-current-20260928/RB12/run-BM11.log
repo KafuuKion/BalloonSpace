@@ -1,2 +1,0 @@
-FAIL BM11 boundary drag windward semantics and outward normals: windward end point: Vec2(x: 0.0, y: 0.0) vs Vec2(x: 4.9000000000000005e-05, y: 0.000168)
-RESULT passed=0 failed=1 total=1

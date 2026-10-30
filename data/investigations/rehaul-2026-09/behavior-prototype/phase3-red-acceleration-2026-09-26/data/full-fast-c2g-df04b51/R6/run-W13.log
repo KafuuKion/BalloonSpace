@@ -1,2 +1,0 @@
-FAIL W13 naive baseline cannot advance: naive start must be rejected without advancing: infeasibleStart
-RESULT passed=0 failed=1 total=1

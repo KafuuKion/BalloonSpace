@@ -1,4 +1,0 @@
-FAIL W22 seed triangle check and successful split: the halves must succeed: converged splits 1 h [0.0020833333333333333, 0.004166666666666667]
-FAIL W23 two-body seed, split, polyline-certified unsplit segment and post-Newton atomicity: the split segment must succeed with halves of the local h: converged splits 2 h [0.0010416666666666667, 0.0020833333333333333, 0.004166666666666667]
-FAIL W42 input time atomicity and split accumulation: fixture: one successful split: converged [0.0020833333333333333, 0.004166666666666667]
-RESULT passed=0 failed=3 total=3

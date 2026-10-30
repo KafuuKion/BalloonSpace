@@ -1,2 +1,0 @@
-FAIL W73 orientation hold rebased on the gas variable mass: grab: (c) handWork must book E_OH(x0; new) - E_OH(x0; committed): worst 0.053738657974566575 of Sum |switch| 0.00010288639718405738 J (largest E_OH(x0) 0.00013478226629236713 J)
-RESULT passed=0 failed=1 total=1

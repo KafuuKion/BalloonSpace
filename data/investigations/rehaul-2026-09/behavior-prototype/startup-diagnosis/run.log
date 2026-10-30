@@ -1,7 +1,0 @@
-date=2026-09-21
-base_commit=b943502
-command=bash data/investigations/rehaul-2026-09/behavior-prototype/startup-diagnosis/run.sh
-wall_seconds=5.3
-result=14 scenario JSON files written; baseline first invalid stage was area for round and treble
-offline_command=python3 data/investigations/rehaul-2026-09/behavior-prototype/startup-diagnosis/analyze-first-bad.py
-offline_result=results/max-boundary-displacement-nodes.json written without rerunning simulation

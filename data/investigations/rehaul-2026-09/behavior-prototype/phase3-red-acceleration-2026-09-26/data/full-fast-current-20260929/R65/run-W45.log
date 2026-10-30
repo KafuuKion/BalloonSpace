@@ -1,2 +1,0 @@
-FAIL W45 grab events and zero-order hold in the input ledger: hold jump: 0.0 vs 9.809481215129219e-06
-RESULT passed=0 failed=1 total=1

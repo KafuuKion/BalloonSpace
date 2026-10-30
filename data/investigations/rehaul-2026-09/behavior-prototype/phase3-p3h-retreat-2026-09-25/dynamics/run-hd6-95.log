@@ -1,1 +1,0 @@
-{"atomicViolations":0,"crossings":0,"driveWork":0,"events":[],"events1x":[],"firstMismatch1x":"frame 0: 2.x [] timers [0.0, 0.008333333333333333, 0.0] vs 1.x [] timers [0.0, 0.0, 0.0]","frames":240,"kind":"summary","layerChangesPerSecond":0,"maxAreaDeficit":0.0003041766551277192,"maxSqueeze":0.009399501061567506,"meanCPUms":5.34094583333333,"mode":"hd6-95","splits":0}

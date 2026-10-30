@@ -65,3 +65,9 @@ October11助手建议`Sentinel_35c30b3ce2248191af9b0e7ba1659cd6`的第一种含�
 11. 项目Git/GitAI完全保全且可追溯的历史对象整理已有本地用户条件批准；当前文档owner的refs/index冻结是任务分工约束，不是维护本身仍缺用户许可。损失有用历史等仍需另行授权。
 12. 最新用户许可只在Donut完成且Notes与Treble两者均仍无可用方案时，才可选择同时从本版延后；不是立即或逐个自动降级，也不允许跳过Donut。先前目标七family验收事实保留，实际发版范围尚未选择。
 13. Notes限定形状/稳定性PASS和可用发布性能是不同门。约766ms/步是父任务早期的无hook cloud Release Core held初报；后续本机精确Core候选held均值为97.150ms/子步、same-native千步轨迹parity通过，但仍超预算且不含App渲染。native/cloud step400起的差异未定位；没有Mac FPS或完整性能验收结论。
+
+## r75文档overlay与本机同步边界
+
+后续cloud central-document revision r75（695 records）及 cloud-docs-r1 的 source/version pins 已放入[document-sources](../requirements/document-sources.json)。本次采用语义合并到现有native中央文档，保留native长版问答、storage layout与输入补充；原13文档handoff仍按原manifest只读导入，cloud r1原包与r75本身均不覆盖。r67原始材料继续标为当时快照，不冒充r75。
+
+Cloud r1的 25 个 requirement groups 与native长期输入正文均已校对；输入补充哈希保持完全相同。后续owner更新为：Donut permitted-v2的111 arithmetic、548 exact-sign、2,388 fixture queries、五视图688,030 samples通过，7个coverage discrepancies仍开且App Gate B未跑；Treble trajectory以490 accepted frames后于World494 clean-entry domain refusal结束，commits 484–490 proof/ledger保留但target residual达15.36%，候选拒绝promotion。四个held uploads与七个managed worktrees继续未解决，Donut parent reservation不释放。本合并不改变产品源码、现行优先级或发布门，也不把cloud-relative filesystem路径写成Mac命令。

@@ -1,5 +1,11 @@
 # 菜单栏图标消失检查
 
+## 2026-10-15 离屏复查
+
+本轮后续收到用户直接复现：`build/`下五个包都在气球可见时缺少菜单栏图标。四个当前存在的包共用`dev.kion.balloonspace` bundle ID、相同菜单图资源和逐revision相同的状态项创建/图像方法。历史ControlCenter对同ID host 的 blocked 记录是最强共享根因线索，但确切规则和本次实例状态未知；没有修改产品/系统，也没有完成当前UI验收。上一版把“日常1.2.1与build22 ID不同”归给用户是来源错误，用户已澄清那来自父会话历史而非其原话。详见[初查](offscreen-diagnostic-2026-10-15/README.md)、[五包补充](offscreen-diagnostic-2026-10-15/FOLLOW-UP-2026-10-15.md)和[证据](offscreen-diagnostic-2026-10-15/FOLLOW-UP-EVIDENCE.json)。
+
+本轮存储清单与逐项收口见[STORAGE-CLOSEOUT.json](offscreen-diagnostic-2026-10-15/STORAGE-CLOSEOUT.json)和[完整只读storage_check结果](offscreen-diagnostic-2026-10-15/STORAGE-CHECK.json)；Google Drive Dot新建文件及fresh readback身份/哈希见[DRIVE-RECEIPT.json](offscreen-diagnostic-2026-10-15/DRIVE-RECEIPT.json)。
+
 2026-10-01菜单栏对照终点：独立应用标识的最小AppKit程序可显示BS及原气球模板图；只改Info.plist中的CFBundleIdentifier为原项目标识后BS不可见。系统允许开关关闭再开启仍无效，显示名仍为1.2.2；同一状态项改固定autosaveName也无效，未将该改动加入产品。精确系统原因未知，继续查仅包含本项目标识的系统日志。四次helper已退出，主App关闭，原设置/世界逐字节未变，NSWorkspace默认仍为正式2.1.0build17。诊断正常启动会保留登记，不能称系统所有状态已恢复。详见`data/menu-bar-icon-missing-2026-10-01/minimal-status-probe/results.md`。
 
 2026-10-01最新状态：HEAD`5621d86`已构建2.1.0build17，16项包核验通过；功能回归394通过、1单屏跳过、0失败，145个必需方法全部通过。7项原生设置入口及身份检查通过，需求方确认「设置可见，图标仍缺失」。NSWorkspace默认路径现已正确指向本轮2.x包，提高构建号只解决旧版选择问题，没有解决菜单栏显示。指定App节能仍未获用户功能验收。App已退出，原设置/世界逐字节恢复，无屏幕共享，本地性能工作继续暂停。详细证据见`data/menu-bar-icon-missing-2026-10-01/build17-native-entries-execution.json`和`build17-user-observation.json`。下方较早的未打包、验证中和旧HEAD段落均为历史状态。

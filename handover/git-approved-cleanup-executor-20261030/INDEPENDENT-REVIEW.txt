@@ -1,0 +1,36 @@
+Independent review: 2026-10-30
+Reviewer: /root/review_git_cleanup_executor
+Final cleanup.py SHA256 ea90b14c5df139c975950ed61fe65b3a5573917da2ba9c38e985a3d308585764
+Final scope.json SHA256 475a7ecc241346bd43149d095d50d778b727609a77e738bcf3bfa5dd7f4c8864
+run.sh SHA256 ccee268a69267d38d0e56aeb64542d1786d4b4e076c7604cc13c4455cf81cd8f
+README.md SHA256 470e715ad9fff8710097927876079a016b793995691419ff921759c41d28400c
+
+Outcome: No remaining reproduced release blocker in reviewed final revision. This is conditional synthetic/code review clearance, not proof of successful Mac execution or completion of actual project cleanup.
+Exact sets independently read from all three source JSON manifests and compared: 5 fixed blobs, 831 fixed trees, 134 rewrite blobs, equality/count checks pass.
+
+Reproduced defects in earlier revisions, now fixed:
+- Copied reference-transaction hook ran; copied ORIG_HEAD symlink wrote outside stage undetected by CAS.
+- Linked-worktree private ref retained physically removed old commit after apparent success.
+- Existing replace-ref semantics disappeared from rewritten HEAD.
+- In-place journal writes, absent recovery path, incomplete durable checkpoints and unguarded old-store recovery retirement.
+- Work-dir equality/overwrite guards and root metadata symlink handling.
+
+Final revision tests (synthetic disposable repos ONLY):
+- General graph: exact non-target blob identity set, unrelated dangling tree retained, packed similar data, fixed targets absent, stash/tag rewrite, dirty/untracked source preserved, opaque GitAI metadata unchanged, old-ID navigation, hook nonexecution: PASS.
+- Existing replace-ref semantics preserved: PASS.
+- Linked-worktree private ref and index rewritten; main and linked worktree usable: PASS.
+- Metadata symlink rejected before mutation/hook execution: PASS.
+- New unreachable object inserted during build: final CAS rejects activation, original HEAD and new object survive: PASS.
+- Crash injected after original directory rename but before journal update: recovery restores original HEAD and retains candidate: PASS.
+- New unexpected data in backup blocks finish-retirement; legitimate partial retirement resumes with exact scope confirmation: PASS.
+- Python compile and Bash syntax: PASS.
+Test runtime: Linux, Git 2.47.3, Python 3.12.14. Probe source/logs attached here; temporary evidence repos remain under /tmp/git-cleanup-review. All graph, existing replace, symbolic remote HEAD, linked-worktree, symlink, CAS, crash recovery and retirement probes were rerun against frozen ea90b14c bytes. Final change skips symbolic-ref aliases during actual ref transactions while preserving symbolic ref names/targets; independently tested successfully.
+
+Boundaries/limitations:
+- Never read/wrote/ran against user's Mac repo. Managed .git restriction not bypassed.
+- Mac Git/Python/filesystem behavior and actual live scope require user's preflight and maintenance window. No power-cut hardware test, only code review of fsync/atomic journal plus process-level fault injection.
+- Mandatory actual audit-hook requirements must be honored; wrapper explicitly isolates copied stage hooks only and retains original config/hooks.
+- Unknown GitAI consumer-specific identity formats not rewritten; receipts/ID mapping document limitations.
+- Signatures on changed commits/tags necessarily invalid; implementation removes these and records that fact, leaves unchanged objects intact. Not a cryptographic re-signing service.
+- A partial outcome must remain partial; remaining exact approved OIDs are reported, not silently counted removed.
+- User/owner still updates canonical handover/CURRENT-RECOVERY links from actual execution receipts; package does not claim external Drive updates.

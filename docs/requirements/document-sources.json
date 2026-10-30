@@ -1,0 +1,434 @@
+{
+  "schema": "balloonspace-central-document-sources/1",
+  "document_revision": "cloud-docs-r1",
+  "as_of_utc": "2026-10-14T20:05:00Z",
+  "scope": "Native central-document semantic reconciliation onto r75 plus selected post-r75 evidence; not recovery catalog revision76 or product source integration.",
+  "precedence": [
+    "Latest explicit user instruction within its stated scope",
+    "Current exact source/profile/fixture evidence and current owner receipts",
+    "Canonical current docs as dated summaries",
+    "Frozen imported/r75/historical provenance at its original source and date; title/latest filename alone never wins"
+  ],
+  "current_entry": "PROJECT_STATUS.md",
+  "canonical_documents": [
+    {
+      "path": "PROJECT_STATUS.md",
+      "bytes": 7361,
+      "sha256": "b250c5b1d7d3be6bb5981188c3d7d0f9bdbf791b14d89ca79e6bd5219ed83eba"
+    },
+    {
+      "path": "docs/requirements/confirmed-current.md",
+      "bytes": 13823,
+      "sha256": "ff0c457c9d48d8007fa5874613f6c490ce6bc86c0686b3d754fdb47b3304af21"
+    },
+    {
+      "path": "docs/requirements/constraints.md",
+      "bytes": 6368,
+      "sha256": "1715bec0467b527770cf223feff6b2aedde34130ab02502dc8a659b543e9894a"
+    },
+    {
+      "path": "docs/requirements/input-interaction-long-term-2026-10-14.md",
+      "bytes": 11219,
+      "sha256": "129514755ef54fa54f6271ffd3821a119db1bc509c78bf2a27d8e083372a43e1"
+    },
+    {
+      "path": "docs/requirements-open-questions.md",
+      "bytes": 897,
+      "sha256": "0fbfc60efc309b0355eef82e152029d308b6e797ef31dd92a6b36779a2070499"
+    },
+    {
+      "path": "PROJECT_LAYOUT.md",
+      "bytes": 3137,
+      "sha256": "cd549f71ffc35996a1d4a5ba3439e49c7f3a1b0485e96f54c50929bbb53a2825"
+    },
+    {
+      "path": "PROJECT_MAP.md",
+      "bytes": 3531,
+      "sha256": "6ff2c0e813df7028d0172d89ba73b42b8ccd5fd9f51f7058b313c839fae53aad"
+    },
+    {
+      "path": "data/README.md",
+      "bytes": 680,
+      "sha256": "dd5fae55146508a4f80dabef1e077cbf43b403c623cc34af1ae615923bb7747b"
+    },
+    {
+      "path": "docs/handoff/workspace-consolidation-2026-10-14.md",
+      "bytes": 5924,
+      "sha256": "faa27a53a6914f51345ef2382208fff93d1c3ee77531b28745ccd4844c04c4bf"
+    },
+    {
+      "path": "data/investigations/current-document-handoff-20261014/README.md",
+      "bytes": 1429,
+      "sha256": "9edf039249d08fed0e6a1af5e882ad8409c5523ca347122835f1f86aff46ae99"
+    }
+  ],
+  "self_hash": "This source map is pinned by the recovery package MANIFEST and publication receipt, avoiding a circular self-hash.",
+  "durable_cloud_baseline": {
+    "revision": 75,
+    "records": 695,
+    "hand_off_drive_id": "1sfvrSCoy9SPI-8mlJL4n96Tj7dHZr1ZJ",
+    "catalog_drive_id": "10zOimZGU0VjiDvwZ8v7TiAqsmL-AQ8Qf",
+    "publication_receipt": "recovery-current-20261014-r75/PUBLICATION-RECEIPT.json",
+    "status": "local bytes match fresh-readback r75 receipt; originals untouched; source document r67 labels are historical"
+  },
+  "native_document_transfer": {
+    "drive_id": "1xKQeEmOuImXJgLNWBH_0wY4Gw7pj8gBx",
+    "parent_folder_id": "1GaEFgUAmCHPVAspTwaa_6Kg4rfQKR1Wx",
+    "bytes": 72408,
+    "sha256": "90d7d80dbab1d1fe3a52b8d7afa98dd9764e30d50b93f908b29f084ce46e24a9",
+    "members": 15,
+    "indexed_documents": 13,
+    "indexed_document_bytes": 207959,
+    "source_documents": [
+      {
+        "native_path": "data/investigations/storage-consolidation-20261014/README.md",
+        "cloud_provenance_path": "data/investigations/current-document-handoff-20261014/imported/project/data/investigations/storage-consolidation-20261014/README.md",
+        "bytes": 10830,
+        "sha256": "6bdb5ebd67063073e9045e52e126252e5a47d3d2f86e7fea70a6c913b4b8af75"
+      },
+      {
+        "native_path": "data/investigations/storage-consolidation-20261014/report/final-acceptance.json",
+        "cloud_provenance_path": "data/investigations/current-document-handoff-20261014/imported/project/data/investigations/storage-consolidation-20261014/report/final-acceptance.json",
+        "bytes": 6996,
+        "sha256": "0176a0765a13b52a638ac27d3339781d314338f819842c88f88d7376ceb8aa7b"
+      },
+      {
+        "native_path": "data/investigations/storage-consolidation-20261014/cloud/LOCAL-CONSOLIDATION-DELTA-20261014.md",
+        "cloud_provenance_path": "data/investigations/current-document-handoff-20261014/imported/project/data/investigations/storage-consolidation-20261014/cloud/LOCAL-CONSOLIDATION-DELTA-20261014.md",
+        "bytes": 4482,
+        "sha256": "c675fbf2e57faf165720f8fc95923c537b090e90c88a2ed8873d9528c3008194"
+      },
+      {
+        "native_path": "data/investigations/storage-consolidation-20261014/docs/document-versions.json",
+        "cloud_provenance_path": "data/investigations/current-document-handoff-20261014/imported/project/data/investigations/storage-consolidation-20261014/docs/document-versions.json",
+        "bytes": 16185,
+        "sha256": "90545a7c19e57e9ac5a6dcb31b9583554db4ffcf2f095315394376c5c59bdf7d"
+      },
+      {
+        "native_path": "PROJECT_STATUS.md",
+        "cloud_provenance_path": "data/investigations/current-document-handoff-20261014/imported/project/PROJECT_STATUS.md",
+        "bytes": 11275,
+        "sha256": "3a556f2a6628cda848a8cfaf9491abb0e1389e6a2fac6942f39948a1b57c57f6"
+      },
+      {
+        "native_path": "PROJECT_MAP.md",
+        "cloud_provenance_path": "data/investigations/current-document-handoff-20261014/imported/project/PROJECT_MAP.md",
+        "bytes": 6270,
+        "sha256": "8cfa5c257e9c64c76f16e1e7df250cf4551acf15ecface608ad1e50d49a05a5f"
+      },
+      {
+        "native_path": "docs/requirements/confirmed-current.md",
+        "cloud_provenance_path": "data/investigations/current-document-handoff-20261014/imported/project/docs/requirements/confirmed-current.md",
+        "bytes": 19114,
+        "sha256": "442b6835d5bda9304ea79abfc817d96d2bb172e33c1df0f703b0344962d2f2bb"
+      },
+      {
+        "native_path": "docs/requirements/constraints.md",
+        "cloud_provenance_path": "data/investigations/current-document-handoff-20261014/imported/project/docs/requirements/constraints.md",
+        "bytes": 10455,
+        "sha256": "69dbec4777e06d733bb817569cd6aaf93f83c93556fa45f6082d8ea36a221fdf"
+      },
+      {
+        "native_path": "docs/requirements/input-interaction-long-term-2026-10-14.md",
+        "cloud_provenance_path": "data/investigations/current-document-handoff-20261014/imported/project/docs/requirements/input-interaction-long-term-2026-10-14.md",
+        "bytes": 11219,
+        "sha256": "129514755ef54fa54f6271ffd3821a119db1bc509c78bf2a27d8e083372a43e1"
+      },
+      {
+        "native_path": "docs/handoff/workspace-consolidation-2026-10-14.md",
+        "cloud_provenance_path": "data/investigations/current-document-handoff-20261014/imported/project/docs/handoff/workspace-consolidation-2026-10-14.md",
+        "bytes": 17550,
+        "sha256": "f4711c3d6d150a26d22619d8873ecf74457763507d15240519b49d358bf443cd"
+      },
+      {
+        "native_path": "docs/requirements-open-questions.md",
+        "cloud_provenance_path": "data/investigations/current-document-handoff-20261014/imported/project/docs/requirements-open-questions.md",
+        "bytes": 82984,
+        "sha256": "aa6373cb6dae35dcaa48177655ec848f50817bcf21a68c8b5680843de6e86b5f"
+      },
+      {
+        "native_path": "AGENTS.md",
+        "cloud_provenance_path": "data/investigations/current-document-handoff-20261014/imported/project/AGENTS.md",
+        "bytes": 4861,
+        "sha256": "a41295c8033f5975672e687a1a511157b36e5e00fd113f958105a92a8f71a59c"
+      },
+      {
+        "native_path": "PROJECT_LAYOUT.md",
+        "cloud_provenance_path": "data/investigations/current-document-handoff-20261014/imported/project/PROJECT_LAYOUT.md",
+        "bytes": 5738,
+        "sha256": "8becdb80d84f716cd0d15372093e2db748cf3e76d412019b93576aaeb3bb0c19"
+      }
+    ],
+    "verification": "independent fresh connector download; safe extraction; each source count/size/hash matches"
+  },
+  "selected_cloud_evidence": [
+    {
+      "path": "recovery-current-20261014-r75/CURRENT-HANDOFF.md",
+      "bytes": 19707,
+      "sha256": "a829760ce176d2f997d3c177d5b505570040987145d498528a1eb5aacb6ef82d",
+      "verification": "local bytes rehashed; semantic result inherited at stated scope, no rerun"
+    },
+    {
+      "path": "recovery-current-20261014-r75/CURRENT-RECOVERY.json",
+      "bytes": 3658052,
+      "sha256": "352650f532097be0d8778583ba0a95311923d0fcf8d81656559904742abffd74",
+      "verification": "local bytes rehashed; semantic result inherited at stated scope, no rerun"
+    },
+    {
+      "path": "recovery-current-20261014-r75/PUBLICATION-RECEIPT.json",
+      "bytes": 971,
+      "sha256": "ed62ea6d151056d7d87896064b4730f771484505e99919b2503fe4748992b7d6",
+      "verification": "local bytes rehashed; semantic result inherited at stated scope, no rerun"
+    },
+    {
+      "path": "TREBLE-AREA-CURRENT-EXECUTION.json",
+      "bytes": 3240,
+      "sha256": "058fa1f42ed69e348097100ca8d51e23044957d8caabd6eadb8dc87ed04bbbce",
+      "verification": "local bytes rehashed; semantic result inherited at stated scope, no rerun",
+      "mutable": true,
+      "observed_utc": "2026-10-14T20:11:04Z",
+      "note": "Pointer bytes observed after the document summary cutoff; expected to change. Read the live owner pointer for progress, never restore this capture over it.",
+      "source_updated_utc": "2026-10-14T20:07:02Z"
+    },
+    {
+      "path": "TREBLE-COMPLETE-CONTROLS-READBACK.json",
+      "bytes": 800,
+      "sha256": "1ea97f3f94389d3405efd4d09661cbb5c07d574d7341676d23013740e282feb1",
+      "verification": "local bytes rehashed; semantic result inherited at stated scope, no rerun"
+    },
+    {
+      "path": "TREBLE-INCOMPLETE-PREFIX128-READBACK.json",
+      "bytes": 793,
+      "sha256": "1278b681facb7e628680d9123ff16c7df3793a06d05f62624c7ecb437d90d4b3",
+      "verification": "local bytes rehashed; semantic result inherited at stated scope, no rerun"
+    },
+    {
+      "path": "TREBLE-DETACHED-NOGO-READBACK.json",
+      "bytes": 543,
+      "sha256": "760e77bb856537fb893b63a6897ee566a3ebd33ef57e2091dca289632d074bea",
+      "verification": "local bytes rehashed; semantic result inherited at stated scope, no rerun"
+    },
+    {
+      "path": "donut-metal-permitted-contract-continuation-r1/START-HERE.md",
+      "bytes": 2590,
+      "sha256": "b56dd667e620f3bb1a7b62ab33e9c4607586d0228cc954fb68ce24332f37beef",
+      "verification": "local bytes rehashed; semantic result inherited at stated scope, no rerun"
+    },
+    {
+      "path": "donut-metal-permitted-contract-continuation-r1/METAL-CONTRACT-SOURCES.md",
+      "bytes": 1471,
+      "sha256": "874376e7b47e3bf869dc4d63ac41390e0bcef0b7858397e3a3a21032bb865553",
+      "verification": "local bytes rehashed; semantic result inherited at stated scope, no rerun"
+    },
+    {
+      "path": "treble-whole-stage-area-domain-integration-source-r1/COMPOSITION.json",
+      "bytes": 479,
+      "sha256": "03b8335c978b0f17d020e373be0b059197fa9ea3b602f204a532d6922c0bb5a4",
+      "verification": "local bytes rehashed; semantic result inherited at stated scope, no rerun"
+    }
+  ],
+  "parent_forwarded_current_facts": {
+    "source": "Parent assignment and current coordination on 2026-10-14; not newly re-executed by document task",
+    "native_continuation_thread": "01a13b8e-1272-72ef-8c4f-b74eb6173095",
+    "native_continuation_turn": "01a13be1-445d-7210-8297-6269c627fcde",
+    "protected_seven_worktrees": "~7.07GB logical; 71 nonbaseline commits plus dirty/untracked retained; archive_worktree requires manager support and exact owner/parent release",
+    "temporary_mac_floor": "5GB per current parent instruction and r75 Sentinel_ae92c225d1b48191a6a231c322b59ff5; no implied loosening of stricter active envelope",
+    "active_parent_donut_path": "data/investigations/donut-native-gpu-20261015"
+  },
+  "not_materialized_native_sources": [
+    {
+      "native_path": "data/archives/project-status-through-20261013.md",
+      "bytes": 473516,
+      "sha256": "770e1475b6f03663cade1362eeb8bc69752b151e889b389feb5d5d365c2c3ba5",
+      "state": "indexed native-only provenance; not included, fetched, or directly validated in this transfer"
+    },
+    {
+      "native_path": "data/archives/project-map-through-20261013.md",
+      "bytes": 80753,
+      "sha256": "5b2c3673e0b1cae404a068b7b008cffa7ac98b0003acffa7ef1543528e625f1b",
+      "state": "indexed native-only provenance; not included, fetched, or directly validated in this transfer"
+    },
+    {
+      "native_path": "data/investigations/storage-consolidation-20261014/docs/evidence-matrix.json",
+      "bytes": 60885,
+      "sha256": "855ded6e2d214af1d3e0ae886015b230a20c763297b051d4d6102c6cbbbf93c9",
+      "state": "indexed native-only provenance; not included, fetched, or directly validated in this transfer"
+    },
+    {
+      "native_path": "data/investigations/storage-consolidation-20261014/docs/conflicts.json",
+      "bytes": 14166,
+      "sha256": "53f28d7849f60c51cb9284cac52810b7f6b6065f03321c748ddc3448369bbe64",
+      "state": "indexed native-only provenance; not included, fetched, or directly validated in this transfer"
+    },
+    {
+      "native_path": "data/investigations/storage-consolidation-20261014/docs/consulted-sources.json",
+      "bytes": 17873,
+      "sha256": "38b1779ee76815a8d7a19be6db2857b66d41a71be32e6f98fb1c50a60deee6aa",
+      "state": "indexed native-only provenance; not included, fetched, or directly validated in this transfer"
+    },
+    {
+      "native_path": "docs/development-guide.md",
+      "bytes": 543432,
+      "sha256": "85269119dcc16fd03b6fe0d0e3374453f615d397719d0883cbbdd0ea11033ac0",
+      "state": "indexed native-only provenance; not included, fetched, or directly validated in this transfer"
+    },
+    {
+      "native_path": "docs/requirements/BalloonBoard-requirements-v1.md",
+      "state": "original specification referenced by native summary; not included/fetched; no exact hash supplied in packet"
+    },
+    {
+      "native_path": "data/investigations/storage-consolidation-20261014/root/CLAUDE.md.before",
+      "state": "native R01 reference only; not included or directly validated; no exact hash supplied in this packet"
+    }
+  ],
+  "held_upload_metadata_only": [
+    {
+      "label": "GitAI historical archive",
+      "bytes": 174769308,
+      "sha256": "f4adb827d4a124de4aadd93eed9a3ac6f40ed1cdc28f17a078fb1c705f406919",
+      "status": "HELD_AFTER_TWO_DENIALS; local preservation reported; no remote backup claimed",
+      "payload_included": false,
+      "retry_or_reroute": false
+    },
+    {
+      "label": "cloud Swift/Crypto restore recipe",
+      "bytes": 9796,
+      "sha256": null,
+      "status": "HELD_AFTER_TWO_DENIALS; local preservation reported; no remote backup claimed",
+      "payload_included": false,
+      "retry_or_reroute": false
+    },
+    {
+      "label": "133 standalone restore correction packet",
+      "bytes": 88084,
+      "sha256": "6bbd8c20ca8333ec19c049b92189eaab9b80197b15dc79c52117bf2f80bf4d6b",
+      "status": "HELD_AFTER_TWO_DENIALS; local preservation reported; no remote backup claimed",
+      "payload_included": false,
+      "retry_or_reroute": false
+    },
+    {
+      "label": "Donut v2 metadata supplement",
+      "bytes": 39896,
+      "sha256": "9b836cc9266165f694dc671418fd4ff6e18d10b9b2b6ed67954a73fda195df0a",
+      "status": "HELD_AFTER_TWO_DENIALS; local preservation reported; no remote backup claimed",
+      "payload_included": false,
+      "retry_or_reroute": false
+    }
+  ],
+  "known_conflicts_and_gates": "docs/handoff/workspace-consolidation-2026-10-14.md",
+  "input_supplement": {
+    "path": "docs/requirements/input-interaction-long-term-2026-10-14.md",
+    "byte_identical_to_imported": true,
+    "sha256": "129514755ef54fa54f6271ffd3821a119db1bc509c78bf2a27d8e083372a43e1",
+    "note": "Body calls itself r1; historical r3 is carrier revision, not a rewritten document version."
+  },
+  "no_mutations": [
+    "product source",
+    "running task source or outputs",
+    "r75 handoff/catalog",
+    "imported source documents",
+    "Mac",
+    "Git",
+    "worktree lifecycle",
+    "deletion",
+    "four held payloads"
+  ],
+  "map_sealed_utc": "2026-10-14T20:11:04Z",
+  "native_synchronization": {
+    "date": "2026-10-14",
+    "method": "Semantic merge into existing native canonical documents; existing native content retained. The cloud r1 source package and pre-sync native handoff remain preserved as exact imported provenance.",
+    "cloud_r1_transfer": {
+      "drive_id": "1VQbHVdsdUxLSQJzCchVGSjh-SKRtUY9b",
+      "filename": "BalloonSpace-central-documents-cloud-r1-20261014.tar.xz",
+      "bytes": 27472,
+      "sha256": "929010ccaeb131b51edd55a83bcad6e33216999d0e6589888c1fa82dce51a7c7",
+      "members": 13,
+      "manifest_payloads": 12,
+      "payload_hashes_verified": true,
+      "native_task_copy": "data/investigations/storage-consolidation-20261014/cloud/current-document-handoff-20261014/BalloonSpace-central-documents-cloud-r1-20261014.tar.xz"
+    },
+    "native_document_transfer": {
+      "drive_id": "1xKQeEmOuImXJgLNWBH_0wY4Gw7pj8gBx",
+      "filename": "BalloonSpace-current-document-handoff-20261014.tar.xz",
+      "bytes": 72408,
+      "sha256": "90d7d80dbab1d1fe3a52b8d7afa98dd9764e30d50b93f908b29f084ce46e24a9",
+      "members": 15,
+      "indexed_documents": 13,
+      "indexed_document_bytes": 207959,
+      "verified_local_reference": "data/investigations/current-document-handoff-20261014/imported/project/",
+      "input_supplement_byte_identical": true
+    },
+    "reference_resolution": {
+      "r75_handoff_drive_url": "<redacted-private-drive-link>",
+      "r75_catalog_drive_url": "<redacted-private-drive-link>",
+      "r75_local_materialization": "not included in either document transfer; exact source pins are listed in durable_cloud_baseline and selected_cloud_evidence. Do not use cloud-relative filesystem paths as native paths.",
+      "r67_native_files": [
+        "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-HANDOFF.md",
+        "data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-RECOVERY.json"
+      ],
+      "r67_scope": "historical snapshot at 2026-10-14T05:55:51.817545Z; not a substitute for r75"
+    },
+    "subsequent_owner_updates_from_parent_message": [
+      {
+        "topic": "Donut permitted-v2",
+        "state": "111 arithmetic, 548 exact-sign checks, 2,388 fixture queries and five views / 688,030 samples reported passing; seven coverage discrepancies remain; App Gate B unrun; no product release approval.",
+        "archive_drive_ids": [
+          "1sZBfyisbpku0GvAqU1otfu_vuFfmWLL9",
+          "108LVVusYKhBbKywnNI1zYEIP_kUHoiCP"
+        ],
+        "evidence_status": "parent reports native verification for both archives; independent cloud review underway; not independently re-downloaded in this documentation task."
+      },
+      {
+        "topic": "Treble genuine trajectory",
+        "state": "ended after 490 accepted frames and clean-entry domain refusal at World494; commits 484-490 retain proof/ledger acceptance but target area residual grows to 15.36%; scalar-fraction candidate rejected for promotion.",
+        "native_validation": "not useful for this exact candidate; no native task was created or started."
+      }
+    ],
+    "held_upload_metadata_only": [
+      {
+        "filename": "working-log-74262c55adc76cdf6784121e9a0f834c40e51fee.tar.xz",
+        "bytes": 174769308,
+        "status": "exact user approval received; upload blocked before Drive action by 100 MiB connector limit; no Drive copy claimed",
+        "prior_status_before_exact_user_approval": "held; not included",
+        "latest_attempt_error": "HTTP 413 before Drive action invocation: File too large to download: 174769308 bytes exceeds the 104857600-byte limit."
+      },
+      {
+        "filename": "shared Swift/Crypto recovery recipe",
+        "bytes": 9796,
+        "status": "held; not included; filename/hash not present in audited transfer source map"
+      },
+      {
+        "filename": "BalloonSpace-ordinary-restore-correction-133-20261014.tar.xz",
+        "bytes": 88084,
+        "status": "uploaded and fresh-readback verified",
+        "prior_status_before_user_approval": "held; not included",
+        "drive_file_id": "1_d3h3OKRXKEA861xPAeWVPpUL_reEMXG",
+        "destination_folder_id": "1GaEFgUAmCHPVAspTwaa_6Kg4rfQKR1Wx",
+        "readback_bytes": 88084,
+        "readback_sha256": "6bbd8c20ca8333ec19c049b92189eaab9b80197b15dc79c52117bf2f80bf4d6b",
+        "member_count": 383,
+        "member_inventory_sha256": "dabbf92b55cce5732a1bf695c9999f138c50afb67270c577c7ab61a79829c6b9"
+      },
+      {
+        "filename": "donut-v2-postrelease-metadata-20261014.tar.xz",
+        "bytes": 39896,
+        "sha256": "9b836cc9266165f694dc671418fd4ff6e18d10b9b2b6ed67954a73fda195df0a",
+        "status": "held; not included"
+      }
+    ],
+    "local_canonical_hash_receipt": "data/investigations/current-document-handoff-20261014/IMPORT-RECEIPT.json",
+    "hash_note": "canonical_documents above pins the cloud-docs-r1 source package; current native canonical file hashes are recorded in the local import receipt.",
+    "duplicate_execution_check": {
+      "target_path": "data/investigations/treble-native-core-20261015",
+      "target_present": false,
+      "swiftpm_active_task_variants": [],
+      "project_reservations_with_treble_path": [],
+      "active_project_reservations": [
+        "data/investigations/donut-native-gpu-20261015"
+      ],
+      "process_list_check": "This audit: ps denied by sandbox (Operation not permitted). Prior project-scoped record: pgrep could not get process list (sysmond service unavailable). Process absence remains unverified.",
+      "result": "No project lease, active task-cache entry, or target directory indicates no admitted native Treble task. Parent-reported creation timeout is not admission evidence. This audit did not create or start Treble.",
+      "creation_attempt_status": "Parent reports a Treble native task creation attempt timed out; no evidence here that it was admitted."
+    }
+  }
+}

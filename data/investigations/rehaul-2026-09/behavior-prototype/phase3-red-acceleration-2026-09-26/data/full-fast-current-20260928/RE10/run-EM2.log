@@ -1,2 +1,0 @@
-FAIL EM2 hold target follows the variable mass: kappa 1.0 grow true: target WorldRetreatHoldState(start: 0.0, velocity: main.Vec2(x: 0.3, y: -0.1), angularVelocity: 0.5, reason: main.P3RetreatReason.squeeze) vs refit Vec2(x: 0.05927352021873434, y: -0.019757840072911412), 0.098789200364557
-RESULT passed=0 failed=1 total=1

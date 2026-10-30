@@ -1,0 +1,238 @@
+{
+  "approval": "Sentinel_87ced53fad4c819187974c5bf4b2e539",
+  "files": [
+    {
+      "path": "PROJECT_STATUS.md",
+      "bytes": 11440,
+      "sha256": "710cde55a1c66378e96d79b2d7e365526f8a01dbd84991782fa6e3ac5e3877b1"
+    },
+    {
+      "path": "docs/requirements/working-commitments-2026-10-20.md",
+      "bytes": 4744,
+      "sha256": "c0bcc93bee1074b1fe500a5184841a2073eac4b0156bbbc5a0aefdb772bd6982"
+    },
+    {
+      "path": "docs/requirements/project-principles-2026-10-20.md",
+      "bytes": 6872,
+      "sha256": "5cdc9fa6cbf9986a417e3f869e226c007f8c379deaf122d89bb4d8b9f20b56a7"
+    },
+    {
+      "path": "docs/requirements/3d-balloon-requirements-2026-10-20.md",
+      "bytes": 12155,
+      "sha256": "4f8b228f6cd0982b5a988afdbf5c63a9dca9442e2becb7e0e048ac2ae041ba40"
+    },
+    {
+      "path": "docs/requirements/confirmed-current.md",
+      "bytes": 18718,
+      "sha256": "0acd9849d58017962f9e94686fb28f7adf83f971bdbdfc81d2b2afea316a12a7"
+    }
+  ],
+  "links": [
+    {
+      "document": "PROJECT_STATUS.md",
+      "target": "docs/requirements/working-commitments-2026-10-20.md",
+      "exists": true
+    },
+    {
+      "document": "PROJECT_STATUS.md",
+      "target": "docs/requirements/project-principles-2026-10-20.md",
+      "exists": true
+    },
+    {
+      "document": "PROJECT_STATUS.md",
+      "target": "docs/requirements/confirmed-current.md",
+      "exists": true
+    },
+    {
+      "document": "PROJECT_STATUS.md",
+      "target": "docs/requirements/constraints.md",
+      "exists": true
+    },
+    {
+      "document": "PROJECT_STATUS.md",
+      "target": "docs/requirements/project-completion-status.md",
+      "exists": true
+    },
+    {
+      "document": "PROJECT_STATUS.md",
+      "target": "docs/requirements/visual-asset-baseline-2026-10-17.md",
+      "exists": true
+    },
+    {
+      "document": "PROJECT_STATUS.md",
+      "target": "docs/requirements/3d-balloon-requirements-2026-10-20.md",
+      "exists": true
+    },
+    {
+      "document": "PROJECT_STATUS.md",
+      "target": "docs/handoff/central-status-snapshots-20261015/PROJECT_STATUS-pre-update-20261020T0528.md",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/working-commitments-2026-10-20.md",
+      "target": "../../PROJECT_STATUS.md",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/project-principles-2026-10-20.md",
+      "target": "../../PROJECT_STATUS.md",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/project-principles-2026-10-20.md",
+      "target": "confirmed-current.md",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/project-principles-2026-10-20.md",
+      "target": "3d-balloon-requirements-2026-10-20.md",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/project-principles-2026-10-20.md",
+      "target": "confirmed-current.md",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/project-principles-2026-10-20.md",
+      "target": "visual-asset-baseline-2026-10-17.md",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/project-principles-2026-10-20.md",
+      "target": "confirmed-current.md",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/project-principles-2026-10-20.md",
+      "target": "../handoff/central-status-snapshots-20261015/PROJECT_STATUS-pre-current-20261018T0003.md",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/project-principles-2026-10-20.md",
+      "target": "confirmed-current.md",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/project-principles-2026-10-20.md",
+      "target": "visual-asset-baseline-2026-10-17.md",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/project-principles-2026-10-20.md",
+      "target": "visual-asset-user-evidence-2026-10-17.json",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/project-principles-2026-10-20.md",
+      "target": "confirmed-current.md",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/project-principles-2026-10-20.md",
+      "target": "working-commitments-2026-10-20.md",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/3d-balloon-requirements-2026-10-20.md",
+      "target": "../../data/investigations/blender-seven-families-20261020/authored/DESIGN-BRIEF.md",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/3d-balloon-requirements-2026-10-20.md",
+      "target": "visual-asset-baseline-2026-10-17.md",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/3d-balloon-requirements-2026-10-20.md",
+      "target": "constraints.md",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/3d-balloon-requirements-2026-10-20.md",
+      "target": "visual-asset-baseline-2026-10-17.md",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/3d-balloon-requirements-2026-10-20.md",
+      "target": "../../data/investigations/blender-seven-families-20261020/COMPATIBILITY.md",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/3d-balloon-requirements-2026-10-20.md",
+      "target": "working-commitments-2026-10-20.md",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/confirmed-current.md",
+      "target": "../../PROJECT_STATUS.md",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/confirmed-current.md",
+      "target": "project-completion-status.md",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/confirmed-current.md",
+      "target": "../../PROJECT_STATUS.md",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/confirmed-current.md",
+      "target": "../../data/investigations/general-shape-performance-architecture-r1/REPORT.md",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/confirmed-current.md",
+      "target": "private-api-policy-2026-10-17.md",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/confirmed-current.md",
+      "target": "3d-balloon-requirements-2026-10-20.md",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/confirmed-current.md",
+      "target": "input-interaction-long-term-2026-10-14.md",
+      "exists": false
+    },
+    {
+      "document": "docs/requirements/confirmed-current.md",
+      "target": "../../PROJECT_STATUS.md",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/confirmed-current.md",
+      "target": "input-interaction-long-term-2026-10-14.md",
+      "exists": false
+    },
+    {
+      "document": "docs/requirements/confirmed-current.md",
+      "target": "../../data/investigations/current-document-handoff-20261014/imported/project/docs/requirements-open-questions.md",
+      "exists": false
+    },
+    {
+      "document": "docs/requirements/confirmed-current.md",
+      "target": "../handoff/workspace-consolidation-2026-10-14.md",
+      "exists": false
+    },
+    {
+      "document": "docs/requirements/confirmed-current.md",
+      "target": "document-sources.json",
+      "exists": true
+    },
+    {
+      "document": "docs/requirements/confirmed-current.md",
+      "target": "visual-asset-baseline-2026-10-17.md",
+      "exists": true
+    }
+  ],
+  "checks": {
+    "approved_commitment_count": 16,
+    "original_requirement_groups_preserved": 25,
+    "entry_direct_links_all_exist": true,
+    "no_AGENTS_change": true
+  }
+}

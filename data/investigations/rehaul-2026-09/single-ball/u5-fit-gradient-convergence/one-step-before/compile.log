@@ -1,7 +1,0 @@
-/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/52e75820-6412-4c8a-b67f-f5b82020daf5/scratchpad/u5/u5-onestep-before.swift:1760:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
- 1758 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
- 1759 |             }
- 1760 |             let t0 = bestT
-      |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
- 1761 |             let side = dvec.dot(featureNormal)
- 1762 |             var n: Vector2

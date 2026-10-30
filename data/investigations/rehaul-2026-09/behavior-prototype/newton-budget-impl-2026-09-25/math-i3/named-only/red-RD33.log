@@ -1,2 +1,0 @@
-FAIL GS16 failed and split gas pieces: the frozen record carries the piece-end moles: 4.708937598349176e-05 vs 4.976031259835827e-05 (n0 4.708937598349176e-05)
-RESULT passed=0 failed=1 total=1

@@ -1,2 +1,0 @@
-FAIL W23 two-body seed, split, polyline-certified unsplit segment and post-Newton atomicity: two-body seed must be found: seedTriangleInfeasible
-RESULT passed=0 failed=1 total=1

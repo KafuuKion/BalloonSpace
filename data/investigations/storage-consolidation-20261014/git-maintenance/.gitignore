@@ -3,6 +3,7 @@
 *
 !.gitignore
 !README.md
+!history-audit-20261017.md
 !authorization-and-plan.json
 !inventory_and_pack.py
 !retry_pack_attempt02.py

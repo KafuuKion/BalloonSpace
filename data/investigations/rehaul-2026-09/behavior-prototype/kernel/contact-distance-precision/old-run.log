@@ -1,3 +1,0 @@
-old frame265-substep0-outer0-vertex34-edge11-12 passed=False normalDotEdge=3.0795033083536039e-05 derivative=8.1476687376069723e-13 reference=2.4638925625402325e-07
-old frame265-substep0-outer1-vertex34-edge11-12 passed=False normalDotEdge=-1.1930381990654659e-06 derivative=1.5455098789293742e-11 reference=-9.5242587499230411e-09
-old frame384-substep0-outer0-vertex34-edge11-12 passed=False normalDotEdge=-3.0651169716233717e-07 derivative=1.5825139809688693e-11 reference=-2.4354827185089086e-09

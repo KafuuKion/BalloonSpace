@@ -1,6 +1,0 @@
-t=1.00 cpu=0.6s
-t=2.00 cpu=1.2s
-t=3.00 cpu=1.9s
-t=4.00 cpu=2.6s
-t=5.00 cpu=3.3s
-DONE scene=drop frames=301 status=["completed"] cpu=3.3s

@@ -1,2 +1,0 @@
-FAIL GS6 gas registration against the 1.x construction: registration constants vs 1.x worst relative 0.6682931051496604
-RESULT passed=0 failed=1 total=1

@@ -1,8 +1,0 @@
-extend32/squeeze-b100w100: segments 842, with extensions 8, RN5 differs in 0; first None
-extend32/rebound-0.04-2: segments 138, with extensions 2, RN5 differs in 0; first None
-extend32/pstruct-cost-2: segments 480, with extensions 1, RN5 differs in 1; first (0.00417, 'commit', [11, 11], 6, 3)
-extend32/pstruct-cost-3: segments 480, with extensions 18, RN5 differs in 5; first (0.00417, 'commit', [11, 11, 1], 6, 0)
-extend32/pstruct-cost-5: segments 482, with extensions 105, RN5 differs in 21; first (0.00417, 'commit', [11, 11, 11, 1, 1], 9, 0)
-extend32/press-b80: segments 480, with extensions 9, RN5 differs in 2; first (0.0, 'commit', [12, 3], 4, 0)
-extend32/pstruct-cost-2 (t0 < 0.01): segments 3, with extensions 1, RN5 differs in 1; first (0.00417, 'commit', [11, 11], 6, 3)
-extend32/pstruct-cost-3 (t0 < 0.01): segments 3, with extensions 1, RN5 differs in 1; first (0.00417, 'commit', [11, 11, 1], 6, 0)

@@ -1,7 +1,0 @@
---- a/Kernel.swift
-+++ b/Kernel.swift
-@@ -3561,3 +3561,3 @@
-         activeShapeMetrics = zip(activeShapeMetrics, reference.triangleConstraints).map { metric, constraint in
--            let frozen = constraint.metric(referencePositions: snapshot)
-+            let frozen = constraint.metric(referencePositions: reference.restPositions)
-             return TriangleShapeMetric(

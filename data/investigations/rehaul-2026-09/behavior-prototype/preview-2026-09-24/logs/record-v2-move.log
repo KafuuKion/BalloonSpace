@@ -1,5 +1,0 @@
-t=1.00 cpu=0.2s
-t=2.00 cpu=0.5s
-t=3.00 cpu=0.7s
-t=4.00 cpu=1.0s
-DONE scene=move frames=271 status=["completed"] cpu=1.0s

@@ -1,2 +1,0 @@
-FAIL W49 diagnostics off leave the state bitwise unchanged: perf scenario frame 0 must advance: stalled Optional(main.WorldStopReason.stalled)
-RESULT passed=0 failed=1 total=1

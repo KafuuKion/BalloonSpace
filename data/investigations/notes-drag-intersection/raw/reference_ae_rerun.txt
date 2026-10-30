@@ -1,4 +1,0 @@
-# A 到 E 参考对照独立复算（2026-09-18 下午）
-# 改前 = 纯 git archive HEAD 快照；改后 = 覆盖本轨两个 Sources 文件的快照
-sort_keys+compact, 剔除 elapsedSeconds:  before=5f3d81379cfd2a76207b7d702f27de96  after=5f3d81379cfd2a76207b7d702f27de96  同
-sort_keys+默认分隔符, 剔除 elapsedSeconds: before=bdcf5a12deee0385682f45ed7305dacd  after=bdcf5a12deee0385682f45ed7305dacd  同

@@ -1,2 +1,0 @@
-FAIL W11 initial legality: external polygon inside the material must be rejected
-RESULT passed=0 failed=1 total=1

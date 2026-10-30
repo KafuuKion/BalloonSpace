@@ -1,2 +1,0 @@
-FAIL EM3 environment schedule and content species: effective 0.5 s ramp of all three channels: half WorldEnvironmentValue(density: 500.0, pressure: 50000.0, gravity: main.Vec2(x: 0.0, y: -4.0)), end WorldEnvironmentValue(density: 500.0, pressure: 50000.0, gravity: main.Vec2(x: 0.0, y: -4.0))
-RESULT passed=0 failed=1 total=1

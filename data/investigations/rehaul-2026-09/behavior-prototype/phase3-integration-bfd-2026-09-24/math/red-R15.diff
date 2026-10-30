@@ -1,9 +1,0 @@
---- a/World.swift
-+++ b/World.swift
-@@ -6090,5 +6090,5 @@
-                                          seedDeferralRetries: &seedDeferralRetries,
-                                          extraSegmentsRemaining: &extraSegmentsRemaining) { return record }
--            return advancePiece(h: 0.5 * h, gravity: gravity, splitDepth: splitDepth + 1,
-+            return advancePiece(h: h, gravity: gravity, splitDepth: splitDepth + 1,
-                                 until: until, onSeedInfeasible: onSeedInfeasible,
-                                 segments: &segments, splits: &splits, failed: &failed,

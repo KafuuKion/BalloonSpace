@@ -1,2 +1,0 @@
-FAIL C15 separation drive terms and ledger: C15 rest: force 0.1 vs 0.12000000000000098, cap 0.1 vs 0.19806649999999998
-RESULT passed=0 failed=1 total=1

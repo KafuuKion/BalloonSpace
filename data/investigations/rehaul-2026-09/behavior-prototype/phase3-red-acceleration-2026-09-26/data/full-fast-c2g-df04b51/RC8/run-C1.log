@@ -1,2 +1,0 @@
-FAIL C1 different layers do not interact: rounds frame 0: crossBodyIntersection
-RESULT passed=0 failed=1 total=1

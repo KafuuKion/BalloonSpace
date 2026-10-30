@@ -1,2 +1,0 @@
-FAIL G8 hand ledger: events, moves and closure: beginMove: hand work 1.6900000000000008e-05 vs E(x0;gs) - E(x0;g0) + F.(g1 - gs) 0.0008660400765348358
-RESULT passed=0 failed=1 total=1

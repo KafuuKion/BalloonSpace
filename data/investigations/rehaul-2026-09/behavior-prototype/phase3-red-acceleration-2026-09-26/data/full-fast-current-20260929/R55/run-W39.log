@@ -1,2 +1,0 @@
-FAIL W39 input channels and frame-start commands: a target move and a fill level wait for the frame start
-RESULT passed=0 failed=1 total=1

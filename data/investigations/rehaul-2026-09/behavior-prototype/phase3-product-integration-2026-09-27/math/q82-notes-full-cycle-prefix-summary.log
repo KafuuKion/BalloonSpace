@@ -1,5 +1,0 @@
-Q82_CYCLE_SUMMARY complete=False failed=True rows=21 shape=notes substeps=1
-PHASE name=charge rows=10/10 maxAbsTriangleDelta=0.0660354861368 offsetWarningSeconds=1,2,3,4,5,6,7,8,9 maxTriangleResidual=3.07026669275e-16 maxLedgerRatio=0.068382618944 maxAbsLedgerResidualJ=0.0131837396138 ledgerOver5Seconds=2,4,5,8,9 maxKineticJ=0.00185833814686 eventWorkSumJ=0.449214255944
-PHASE name=restAfterCharge rows=2/2 maxAbsTriangleDelta=4.56529842513e-07 offsetWarningSeconds=none maxTriangleResidual=0 maxLedgerRatio=0.528217516936 maxAbsLedgerResidualJ=2.76340014288e-05 ledgerOver5Seconds=2 maxKineticJ=0.000836534047062 eventWorkSumJ=0.000198574953651
-PHASE name=vent rows=9/10 maxAbsTriangleDelta=0.00258665125919 offsetWarningSeconds=none maxTriangleResidual=2.33283831306e-16 maxLedgerRatio=0.0675459705377 maxAbsLedgerResidualJ=0.00605170188046 ledgerOver5Seconds=1,2 maxKineticJ=0.00074116737298 eventWorkSumJ=0.148471798073
-FAILURE Q82_CYCLE_FAILED phase=vent piece=2359 substeps=1

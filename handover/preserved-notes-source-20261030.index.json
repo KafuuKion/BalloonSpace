@@ -1,0 +1,167 @@
+{
+  "source_git_blob_oid": "7e091e08d21acbd7e079e0d024d9dbaa2edde495",
+  "source_manifest": "data/tmp/test-data/cleanup-git-audit-20261030/notes-minimal-retained/manifest.json",
+  "zip_path": "handover/preserved-notes-source-20261030.zip",
+  "zip_bytes": 133639,
+  "zip_sha256": "1a64fe0896cf5b0c51b95ae911c9bc311d2aa2b120d0eaabac6a2fa7c99b1859",
+  "zip_member_count": 8,
+  "reused_count": 14,
+  "entries": [
+    {
+      "source_path": "docs/handoff/notes-linux-external-agent-handoff-2026-10-01.md",
+      "bytes": 20060,
+      "sha256": "882d7305224a0fbc364be4dd583fae27c3cb7739145e6c2bb3f1ca80b916027f",
+      "disposition": "zip",
+      "zip_member": "docs/handoff/notes-linux-external-agent-handoff-2026-10-01.md"
+    },
+    {
+      "source_path": "data/notes-linux-external-handoff-2026-10-01/README.md",
+      "bytes": 10953,
+      "sha256": "4c0d7a1a04375155a76534aae3ecced0c81a8ba78d5239f2090d13d49868c53d",
+      "disposition": "zip",
+      "zip_member": "data/notes-linux-external-handoff-2026-10-01/README.md"
+    },
+    {
+      "source_path": "docs/handoff/notes-creep-plan-2026-10-01.md",
+      "bytes": 4792,
+      "sha256": "eed2e35952769339a245933e86c2a30b4924212ac535db125cc74e0a2c54eeab",
+      "disposition": "reuse",
+      "retained_path": "docs/handoff/notes-creep-plan-2026-10-01.md"
+    },
+    {
+      "source_path": "docs/handoff/notes-local-fill-neck-route-2026-10-01.md",
+      "bytes": 2103,
+      "sha256": "5bdbcbb02e5404d02e481203158821b4e342126ca98ade2c44c1fafefe28146d",
+      "disposition": "reuse",
+      "retained_path": "docs/handoff/notes-local-fill-neck-route-2026-10-01.md"
+    },
+    {
+      "source_path": "data/notes-current-asset-neck-ssf-plan-2026-10-01/freeze.json",
+      "bytes": 5552,
+      "sha256": "bea8a417b03d09c6a09cebe76e7276d25152f560d5a3348eae6088d72514049a",
+      "disposition": "zip",
+      "zip_member": "data/notes-current-asset-neck-ssf-plan-2026-10-01/freeze.json"
+    },
+    {
+      "source_path": "data/notes-current-asset-neck-ssf-plan-2026-10-01/raw/baseline-manifest.json",
+      "bytes": 746,
+      "sha256": "ce37770b8b77c9f01564cb82ebe09d5de2fcf11bd4bcaf83f650e51dfa87f61b",
+      "disposition": "zip",
+      "zip_member": "data/notes-current-asset-neck-ssf-plan-2026-10-01/raw/baseline-manifest.json"
+    },
+    {
+      "source_path": "data/notes-current-asset-neck-ssf-plan-2026-10-01/raw/interior-18mm-generation-manifest.json",
+      "bytes": 5238,
+      "sha256": "2532474d6012d823e915a18c0fdb85284c59dc251e22a648ef8ddabc503fee38",
+      "disposition": "zip",
+      "zip_member": "data/notes-current-asset-neck-ssf-plan-2026-10-01/raw/interior-18mm-generation-manifest.json"
+    },
+    {
+      "source_path": "data/notes-current-asset-neck-ssf-plan-2026-10-01/fixtures/interior-18mm/notes/notes.balloonmesh",
+      "bytes": 910051,
+      "sha256": "d93ffd6ccd542cde6aa633265a84b90edab9d1d67f197f9b04c77cd6d78adb9f",
+      "disposition": "reuse",
+      "retained_path": "data/investigations/notes-current-asset-neck-ssf-plan-2026-10-01/fixtures/interior-18mm/notes/notes.balloonmesh"
+    },
+    {
+      "source_path": "data/notes-current-asset-neck-ssf-plan-2026-10-01/fixtures/interior-18mm/notes/notes.ssf.json",
+      "bytes": 4240,
+      "sha256": "82855e5e4fd47a07664ba3976f58ba50745647d810d750ef575131a04debf448",
+      "disposition": "reuse",
+      "retained_path": "data/investigations/notes-current-asset-neck-ssf-plan-2026-10-01/fixtures/interior-18mm/notes/notes.ssf.json"
+    },
+    {
+      "source_path": "data/notes-current-asset-neck-ssf-plan-2026-10-01/fixtures/interior-18mm/notes/notes-v3law.balloonmesh",
+      "bytes": 905543,
+      "sha256": "c9a1e724fefae47694f9357935821bc2940381e9a099dc0aa8159773ee317041",
+      "disposition": "reuse",
+      "retained_path": "data/investigations/notes-current-asset-neck-ssf-plan-2026-10-01/fixtures/interior-18mm/notes/notes-v3law.balloonmesh"
+    },
+    {
+      "source_path": "data/investigations/notes-creep-2026-10-01/next-baseline-v1/source-snapshot-manifest.json",
+      "bytes": 12288,
+      "sha256": "c17b55acb07a061929d3e5fe6c3966f5a4fef582b22439c2c413b90a3c71a76d",
+      "disposition": "reuse",
+      "retained_path": "data/investigations/notes-creep-2026-10-01/next-baseline-v1/source-snapshot-manifest.json"
+    },
+    {
+      "source_path": "data/investigations/notes-creep-2026-10-01/next-baseline-v1/prepare_manifest.py",
+      "bytes": 1615,
+      "sha256": "b68ac6dd0db48735ea24bdaf7859e6de77f895c3627c84f357331d33fb32c432",
+      "disposition": "reuse",
+      "retained_path": "data/investigations/notes-creep-2026-10-01/next-baseline-v1/prepare_manifest.py"
+    },
+    {
+      "source_path": "data/investigations/notes-creep-2026-10-01/next-baseline-v1/compile_frozen_probe.py",
+      "bytes": 6646,
+      "sha256": "ad72a0210bdcd235d6ffb21390bea664cfcf646d79adf98cd0f9b62dec08567a",
+      "disposition": "reuse",
+      "retained_path": "data/investigations/notes-creep-2026-10-01/next-baseline-v1/compile_frozen_probe.py"
+    },
+    {
+      "source_path": "data/investigations/notes-creep-2026-10-01/next-baseline-v1/run_baseline.py",
+      "bytes": 7616,
+      "sha256": "26633b37435f25b945c83b1da2468e43dba0e0a31b2ef9857bfa8709f31ba517",
+      "disposition": "reuse",
+      "retained_path": "data/investigations/notes-creep-2026-10-01/next-baseline-v1/run_baseline.py"
+    },
+    {
+      "source_path": "data/investigations/notes-creep-2026-10-01/next-baseline-v1/run_baseline-corehash-reviewed.py",
+      "bytes": 8940,
+      "sha256": "63e6ffbf4ec240d4e51e98f9bbff539d559de6c00aa1963cf588d659e1d18456",
+      "disposition": "reuse",
+      "retained_path": "data/investigations/notes-creep-2026-10-01/next-baseline-v1/run_baseline-corehash-reviewed.py"
+    },
+    {
+      "source_path": "data/investigations/notes-creep-2026-10-01/next-baseline-v1/analyze_baseline.py",
+      "bytes": 5562,
+      "sha256": "b5ef4f889f078f6e4e5c0b98c5a34477fa89a0869e5f69cfa9175e918311400e",
+      "disposition": "reuse",
+      "retained_path": "data/investigations/notes-creep-2026-10-01/next-baseline-v1/analyze_baseline.py"
+    },
+    {
+      "source_path": "data/investigations/notes-creep-2026-10-01/next-baseline-v1/run_baseline-corehash-reviewed.diff",
+      "bytes": 3033,
+      "sha256": "3ccdc6144db1ce98f0192266f77562bb5822f1f72fd18be5e392d57b95da6061",
+      "disposition": "reuse",
+      "retained_path": "data/investigations/notes-creep-2026-10-01/next-baseline-v1/run_baseline-corehash-reviewed.diff"
+    },
+    {
+      "source_path": "data/investigations/notes-creep-2026-10-01/next-baseline-v1/runs/notes-baseline-20261001/RESULTS.md",
+      "bytes": 4008,
+      "sha256": "ba2917439194e4dd4f0fa52f4e49e0abddeba3bf2a75b36cbf07ca7e9bc25d22",
+      "disposition": "reuse",
+      "retained_path": "data/investigations/notes-creep-2026-10-01/next-baseline-v1/runs/notes-baseline-20261001/RESULTS.md"
+    },
+    {
+      "source_path": "data/investigations/notes-creep-2026-10-01/next-baseline-v1/runs/notes-baseline-20261001/offline-summary-v2.json",
+      "bytes": 56509,
+      "sha256": "484efbfc3f8b092a2b01f3152d3d61cdcfc81f9a6b57b5cd3dac89f766bc920f",
+      "disposition": "reuse",
+      "retained_path": "data/investigations/notes-creep-2026-10-01/next-baseline-v1/runs/notes-baseline-20261001/offline-summary-v2.json"
+    },
+    {
+      "source_path": "data/notes-linux-external-handoff-2026-10-01/committed-714bf8d-to-5621d86-source-tests-package-resources.patch",
+      "bytes": 460849,
+      "sha256": "b7bf4adbfaeda9828bea0632792a7ccf01f7f065d8daf479405f3f64506918df",
+      "disposition": "zip",
+      "zip_member": "data/notes-linux-external-handoff-2026-10-01/committed-714bf8d-to-5621d86-source-tests-package-resources.patch"
+    },
+    {
+      "source_path": "data/notes-linux-external-handoff-2026-10-01/build_archive.py",
+      "bytes": 9219,
+      "sha256": "9ff9d991f5709776f1cd151776ed1e37eee3ea4f7fbbf1888fe154768fbc6607",
+      "disposition": "zip",
+      "zip_member": "data/notes-linux-external-handoff-2026-10-01/build_archive.py"
+    },
+    {
+      "source_path": "data/notes-linux-external-handoff-2026-10-01/package-manifest.json",
+      "bytes": 17152,
+      "sha256": "cf0cb94cf8418753f98d778e92d0c7f59b72d0e9176ae9a61e22e202eacf10e4",
+      "disposition": "zip",
+      "zip_member": "data/notes-linux-external-handoff-2026-10-01/package-manifest.json"
+    }
+  ],
+  "verification": "Fresh ZIP reopened; every member size and SHA-256 matched source manifest. Reused file hashes checked locally.",
+  "excluded": "Large NDJSON, vertices and old full logs; original XZ and temporary files retained."
+}

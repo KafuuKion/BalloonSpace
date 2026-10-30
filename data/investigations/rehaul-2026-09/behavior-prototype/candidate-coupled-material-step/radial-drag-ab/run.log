@@ -1,4 +1,0 @@
-RADIAL shape=round mode=localCells-disabled status=ran-to-end error=2.8970635940569565e-05 deformation=0.004432230850246432 speedEarly=0.027324251332836346 speedLate=4.1998796772219956e-06 crossings=0 inverted=0 wall=0.8606854677200317
-RADIAL shape=round mode=sharedCavity-barrier status=failed error=2.3230164866413337e-05 deformation=0.00739332975889956 speedEarly=nan speedLate=nan crossings=0 inverted=0 wall=1.78383469581604
-RADIAL shape=treble mode=localCells-disabled status=ran-to-end error=1.1062889167286175e-05 deformation=0.008247032506026578 speedEarly=0.10195118437644496 speedLate=0.0005616236762130143 crossings=0 inverted=0 wall=0.9189572334289551
-RADIAL shape=treble mode=sharedCavity-barrier status=failed error=5.092220050693261e-06 deformation=0.010502496867342441 speedEarly=nan speedLate=nan crossings=0 inverted=0 wall=2.6767646074295044

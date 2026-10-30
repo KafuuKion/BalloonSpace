@@ -1,5 +1,0 @@
-C2G2 joined=true knotGap=0.0 sharedGroup=1
-PASS C2G2 same-layer exact bind under protected cap
-C2G4 grabSpeed=1.0m/s frames=5 maxKnotGap=1.2412670766236366e-16 material=legal
-PASS C2G4 bound pair under 1m/s grab load
-RESULT passed=2 failed=0 total=2

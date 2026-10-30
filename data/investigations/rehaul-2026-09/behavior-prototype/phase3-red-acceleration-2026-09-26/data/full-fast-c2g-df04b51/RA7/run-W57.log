@@ -1,2 +1,0 @@
-FAIL W57 friction frame order, seed and deferred pairs: frame 2: a deferred pair must not add friction (bitwise as without the window)
-RESULT passed=0 failed=1 total=1

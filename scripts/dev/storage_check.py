@@ -23,7 +23,7 @@ LEDGER = CACHE / "task-variants.json"
 DATA_LIFECYCLE = Path("data/indexes/data-lifecycle.json")
 DATA_DIRECTORIES = {
     "archives", "assets", "build-cache", "build-evidence", "exports", "indexes",
-    "investigations", "perf", "physics", "research", "source-candidates", "tests", "worktrees",
+    "investigations", "perf", "physics", "research", "source-candidates", "tests", "test-data", "tmp", "worktrees",
 }
 ARCHIVE_SUFFIXES = (".tar", ".zip", ".xz", ".gz", ".zst", ".tgz")
 GIT = "/usr/bin/git"  # Bypass the GitAI wrapper for these metadata-only probes.

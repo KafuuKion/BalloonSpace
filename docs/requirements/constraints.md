@@ -1,6 +1,10 @@
 # BalloonSpace现行工作约束
 
-核对日期：2026-10-14。本页是项目约束摘要；执行时仍需读取[AGENTS.md](../../AGENTS.md)、[CLAUDE适配入口](../../CLAUDE.md)、[开发指引§2/§3](../development-guide.md)、[目录与恢复入口](../../PROJECT_LAYOUT.md)及精确任务范围。最新直接用户指令优先；cloud已记录用户指令的来源ID保留在[r67 HANDOFF](../../data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-HANDOFF.md)。本页不把项目历史任务预算扩大为一般权限或永久限制。
+## 2026-10-22 当前并行调度补充
+
+用户明确Mac资源充足，重资源任务不必串行。独立构建和运行可并行，允许脏数据判断方向，不为性能净负载反复跑；同一源码、构建目录、IPC/checkpoint根和App身份文件仍由单一写入者协调，避免覆盖。此项覆盖历史统一串行/独占安排，未取消明确项目CPU上限，也不扩大UI或系统设置权限。当前主线负责Core集成与原双/三体、Treble方向，Notes中途保存/冷恢复/自然平顺离场由独立产品会话负责，互不重复执行。
+
+核对日期：2026-10-15。本页是项目约束摘要；执行时仍需读取[AGENTS.md](../../AGENTS.md)、[CLAUDE适配入口](../../CLAUDE.md)、[开发指引§2/§3](../development-guide.md)、[目录与恢复入口](../../PROJECT_LAYOUT.md)及精确任务范围。最新直接用户指令优先；[r67 HANDOFF](../../data/investigations/storage-consolidation-20261014/cloud/BalloonSpace-CURRENT-HANDOFF.md)是历史快照，r3a用户决策来源和回执见[当前文档交接](../../data/investigations/current-document-handoff-20261014/README.md)及[DELTA-RECEIPT](../../data/investigations/current-document-handoff-20261014/cloud-docs-r3a/cloud-docs-r3a/DELTA-RECEIPT.json)。本页不把项目历史任务预算扩大为一般权限或永久限制。
 
 ## 产品和证据边界
 
@@ -16,8 +20,11 @@
 
 ## 协作、测试和资源
 
-- cloud主任务继续；适当Mac独立工作按效率、上下文和稳定性选择。r67记录cloud默认5/最多6个worker（不含协调者），Mac数量独立；可用容量是上限而非必须占满。此为已记录历史会话的调度偏好，实际平台并发槽位与任务指令另遵守。
+- 用户`Sentinel_06b2b17e2dcc819191e24efb8dafc0c0`确认云端默认5、最多6个subagent（不含Dot协调者）；如有空位，可核对owner/租约/已有结果后推进有益的后续事项，避免重复或抢占。Mac数量独立；可用容量是上限，实际平台并发槽位与任务指令另遵守。
 - r67记录native困难任务用6.1 Sol、Ultra仅必要时；简单任务用6 Luna；此前native Astra例外窗口已结束。不要把native模型约定推广成cloud模型禁令，也不要把requested model当运行模型证明。
+- 用户最新明确（2026-10-15）：后续启动本机 Luna 任务默认使用 XHigh 或 Max；只有任务难度确实非常低时才降低 effort。该项记录为今后的调度偏好，不把此前结果未达预期归因于较低 effort，也不把请求配置当作实际运行配置的证明。
+- 用户`Sentinel_c40264320ec08191940b75e5140ef35a`确认每项任务的主动清理立即覆盖正在进行与刚完成的任务；各owner及时保留必要source/命令/pin/结果和独有证据，再按现有范围处置自己可再生、低价值的材料。这不授权清理他人活动内容、独有证据、受保护worktree或跳过既有确认门。
+- Windows/AtlasOS安装探索与移植原则上放在长期收尾阶段；相关接口和核心行为稳定且过时资料已核查时，可判断提前开始。不是必须等所有收尾结束的硬禁令，也不是当前自动开工要求（`Sentinel_7f69fe6abbac81918b866bc532612735`）。
 - 新Mac测试离屏，不抢焦点、不改系统设置、不打断用户App或活动任务；真实手工压力标定另安排。长idle Sol小通知不唤醒长历史任务；需要新工作时按上下文依赖决定。
 - 先核实已有早晨/历史实施，避免重复。portable测试优先cloud，真实macOS/Metal/API验证留适合的Mac环境。保留失败与中断，不把UNKNOWN回调当执行恢复或进程结束。
 - 编译与测试运行分别限流，高RAM阶段错峰；本机10核独立测试适用时8路、必要9路；先构建后`--skip-build`复用，屏幕资源冲突串行、性能独占测量。旧特定任务的128MiB、单编译器、2GiB可回收内存底线不是全项目用户限制。
@@ -37,3 +44,16 @@
 - 唯一研究数据须在可恢复的归档/manifest/来源及新鲜回读核验后再谈移动；按精确授权和owner分工收口inactive数据，hot/shared数据保留。当前用户明确允许删除经核验、逐项计划和CAS/零句柄检查的`__deprecated`内容，以及本项目自有且已审阅的`/tmp`精确材料；绝不直接删除其外文件。该授权已用于若干精确批次，例：[deprecated批次回执](../../data/investigations/storage-consolidation-20261014/root/release-deprecated-completed-20261014.json)、[stage11](../../data/investigations/storage-consolidation-20261014/root/release-reviewed-final-nongit-stage11-20261014.completed.json)、[stage12](../../data/investigations/storage-consolidation-20261014/root/release-conserved-gitai-forensic-stage12-20261014.completed.json)。批次原件、哈希与恢复说明须在可持久位置；`__deprecated`本身无回滚保证，不得承载唯一有价值副本。维护冻结仅按活动owner的精确阶段和回执解释，不当作永久禁令；原生Git packing及六个GitAI capture已完成并解除阶段冻结，历史namespace仍保留精确手动重载门禁。
 - r67 incident correction记录：稳定source delta在owner结束前应上传并新鲜读回；CURRENT目录可随后批次更新。本地sealed handoff本身不保证cloud重置后可恢复；工具链/cache可按pin recipe重建，丢失原型不得继承历史PASS。
 - 文档结论需回溯来源与处理脚本，生成文件不手改。原始需求、被取代决策、失败、已知缺失和提案均保留，不靠重写消除冲突；本轮索引存在不表示每条历史内容都读过。
+
+### Preserved Codex worktree roots
+
+Future tasks use the primary BalloonSpace checkout and the verified archive/recovery index in [data/archives](../../data/archives/README.md). The seven roots mapped in the [2026-10-15 worktree audit](../../data/investigations/codex-worktree-registration-repair-20261015/README.md) are historical preservation targets, not runtime, build, test-resource, or recovery prerequisites. If their contents are needed, follow the independent archive instructions and restore into a new project-owned location; do not depend on the old absolute paths or manager registrations. Historical handoffs keep their original path and branch wording; resolve those identities through the audit table and the [conservation archive](../../data/archives/worktree-conservation-20261014/README.md).
+
+The audit verifies current ignored and changed path inventories and hashes against the preserved archives and captured metadata. Its final equality comparison read the original trees read-only; archive reconstruction was performed without original-tree or object-store access. Independent-store reachability is supported by the retained full-fsck/ref receipt and matching bundle tips; the old store is absent, so no current live-store query is claimed. The seven per-tree nonbaseline commit counts sum to 71, not a cross-tree deduplicated count. The original trees and their manager associations were left untouched and remain unresolved. The audit records the exact temporary restore-copy cleanup paths and actions; its 3,142,488,064-byte figure is only the whole-volume free-space increase observed across that interval, not an attributable deletion yield.
+
+## 当前云端同步与owner边界
+
+当前cloud固定恢复索引为r85（按本次云端确认）。r75（695 records）仅为历史基线；stable HANDOFF/catalog Drive ID、精确source pins及本地可用的来源路径见[document-sources](document-sources.json)，作为该历史材料的来源身份。r67本机导入件只代表更早快照。不要把cloud工作区相对路径当本机路径，也不要用本地旧快照覆盖更新的Drive CURRENT。
+
+最新owner更新称Donut permitted-v2的111 arithmetic、548 exact-sign、2,388 fixture queries及五视图688,030 samples通过；仍有7个coverage discrepancies且App Gate B未跑。Treble cloud trajectory结束于World494 clean-entry domain refusal；target residual升至15.36%，候选拒绝promotion。不得把限定进度写成发布通过、启动该候选native任务或修改owner任务文件。四个held上传及七个manager-protected worktrees仍按来源地图标记；Donut parent reservation保持活动。
+- 用户最新明确（2026-10-17，父任务从原始用户对话恢复）：允许适度物理/手感变化；已确认资产/视觉以及真实负载下颈部的定性行为必须保留。10月1日启动文案中的逐位全过、性能阶段独占是当时实验安排，不恢复为当前产品硬门；相关报告中的60次/秒只保留为历史诊断语境，不能单独当成本次确认的发布接受阈值。

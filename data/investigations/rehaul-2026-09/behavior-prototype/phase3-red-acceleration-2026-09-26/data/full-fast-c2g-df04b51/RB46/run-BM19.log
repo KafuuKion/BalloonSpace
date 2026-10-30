@@ -1,2 +1,0 @@
-FAIL BM19 orientation ledger: disc270 frame 21 regrab: grab coefficients OrientationCoefficients(stiffness: 0.027008716703705995, damping: 0.001869834233333492, torqueCap: 0.04034276600646395, dampingCap: 0.04034276600646395) vs the new anchor's OrientationCoefficients(stiffness: 0.026997676832578192, damping: 0.0018690699345631056, torqueCap: 0.04034276600646395, dampingCap: 0.04034276600646395)
-RESULT passed=0 failed=1 total=1

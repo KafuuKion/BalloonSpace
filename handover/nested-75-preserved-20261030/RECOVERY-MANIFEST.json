@@ -1,0 +1,480 @@
+{
+  "source_pack_blob": "1253dcab095bf7205fcb3a1be5013eec3ed0bfcf",
+  "source_pack_sha256": "9e58cc289e07cf1b2b4c3c39039357222c70ad3a653f87160cc5c15de4163cd4",
+  "source_idx_blob": "cb69e0dc5e5caa46422e4cfa2e5a5b639d939fb7",
+  "source_idx_sha256": "7f199cc93bdad9e2c49846ff1e61b2260a48e09eb438316ebc455dff557950eb",
+  "original_nested_objects": 16746,
+  "already_in_existing_project_inventory": 16671,
+  "recovered_objects": [
+    {
+      "oid": "00a056449e2f0dd71b7aab78fb06b5055eaa5a4e",
+      "type": "blob",
+      "logical_bytes": 471175,
+      "sha1_verified": true
+    },
+    {
+      "oid": "02a9ed6d5d2a6770ca2029129fa0f24d45f1d9b9",
+      "type": "blob",
+      "logical_bytes": 10019,
+      "sha1_verified": true
+    },
+    {
+      "oid": "03a6715c358b7ae5cd6b8c4f54513b4a3403062b",
+      "type": "commit",
+      "logical_bytes": 261,
+      "sha1_verified": true
+    },
+    {
+      "oid": "07503196e80f3c4f45e17e6229be65b187bfc85b",
+      "type": "blob",
+      "logical_bytes": 1476,
+      "sha1_verified": true
+    },
+    {
+      "oid": "0faa72fab4f0a293d73c24fb5289562869d2442c",
+      "type": "tree",
+      "logical_bytes": 957,
+      "sha1_verified": true
+    },
+    {
+      "oid": "10d23264259e0207f9d0fcc49e77c60c92f786f4",
+      "type": "blob",
+      "logical_bytes": 5289,
+      "sha1_verified": true
+    },
+    {
+      "oid": "12605e8e0513eb92ba975d029386d9a35a77747b",
+      "type": "tree",
+      "logical_bytes": 554,
+      "sha1_verified": true
+    },
+    {
+      "oid": "130e9b48878c0b2bb8d5270af7aadabd11be230e",
+      "type": "blob",
+      "logical_bytes": 470673,
+      "sha1_verified": true
+    },
+    {
+      "oid": "1bda87553a94a434605f46d18b08b5a96ac9f6de",
+      "type": "blob",
+      "logical_bytes": 15618,
+      "sha1_verified": true
+    },
+    {
+      "oid": "1bf967a7da2ec783fcb8b9fedf902b065ae68019",
+      "type": "blob",
+      "logical_bytes": 13808,
+      "sha1_verified": true
+    },
+    {
+      "oid": "1d133512f91d006b5b249431c69a9f364d5cea9c",
+      "type": "tree",
+      "logical_bytes": 3432,
+      "sha1_verified": true
+    },
+    {
+      "oid": "1d2f14d20e08749748f86442da7eb7feac1348c3",
+      "type": "tree",
+      "logical_bytes": 269,
+      "sha1_verified": true
+    },
+    {
+      "oid": "20a4b7e6267a933a2e87d5f72e3f1388844c2e39",
+      "type": "blob",
+      "logical_bytes": 217767,
+      "sha1_verified": true
+    },
+    {
+      "oid": "20bf204cd9977afe5fca2c463f3777cee2e81405",
+      "type": "blob",
+      "logical_bytes": 10475,
+      "sha1_verified": true
+    },
+    {
+      "oid": "215f15ca5b6f839115034f98f6344fd4858bfedc",
+      "type": "tree",
+      "logical_bytes": 269,
+      "sha1_verified": true
+    },
+    {
+      "oid": "2ca370a4944a62789b15480575a3f2d31de5bceb",
+      "type": "commit",
+      "logical_bytes": 262,
+      "sha1_verified": true
+    },
+    {
+      "oid": "3005a688922b377201e81d93dc19c6537de3df8c",
+      "type": "tree",
+      "logical_bytes": 90,
+      "sha1_verified": true
+    },
+    {
+      "oid": "32984e2a722412a56c274c457fbeca567200dcea",
+      "type": "blob",
+      "logical_bytes": 76544,
+      "sha1_verified": true
+    },
+    {
+      "oid": "33d0bdea1a7bb4933315062333c6f3ba5aef5105",
+      "type": "tree",
+      "logical_bytes": 957,
+      "sha1_verified": true
+    },
+    {
+      "oid": "34755cb49ca042d7a6049ec63782b51329c4d117",
+      "type": "blob",
+      "logical_bytes": 74233,
+      "sha1_verified": true
+    },
+    {
+      "oid": "3faf0784d7b8c41a7c87410fb0bb4fae73505fe0",
+      "type": "tree",
+      "logical_bytes": 3119,
+      "sha1_verified": true
+    },
+    {
+      "oid": "49ee5375fc5c4829ea4199804a596b214243e19f",
+      "type": "blob",
+      "logical_bytes": 4204,
+      "sha1_verified": true
+    },
+    {
+      "oid": "4a732a559c2af8724974d0d3879e809934c02b8d",
+      "type": "blob",
+      "logical_bytes": 4184,
+      "sha1_verified": true
+    },
+    {
+      "oid": "5938acc54545fc42056ab55b0908aabd7c35c691",
+      "type": "tree",
+      "logical_bytes": 59,
+      "sha1_verified": true
+    },
+    {
+      "oid": "5a9e100393d78ca19ec2061bb5b779c0b3fdd0dc",
+      "type": "tree",
+      "logical_bytes": 260,
+      "sha1_verified": true
+    },
+    {
+      "oid": "5c2c14629d81454780a7400dde3e6cf11451606e",
+      "type": "blob",
+      "logical_bytes": 2894,
+      "sha1_verified": true
+    },
+    {
+      "oid": "61dff8820f341d0a3b1aab8a88b5c16a18cdef8c",
+      "type": "tree",
+      "logical_bytes": 75,
+      "sha1_verified": true
+    },
+    {
+      "oid": "6230fa53caef88bf5fac2a75fd5db103a89ddd90",
+      "type": "tree",
+      "logical_bytes": 181,
+      "sha1_verified": true
+    },
+    {
+      "oid": "65e09a2d84b5f93d794a6746ab4c07d38fe239df",
+      "type": "blob",
+      "logical_bytes": 470040,
+      "sha1_verified": true
+    },
+    {
+      "oid": "673131635fad95aecb0969f76c39460f7ebfa801",
+      "type": "tree",
+      "logical_bytes": 123,
+      "sha1_verified": true
+    },
+    {
+      "oid": "6bac25e473c9c52fb82830fe3bdd26177d422aa1",
+      "type": "blob",
+      "logical_bytes": 3487,
+      "sha1_verified": true
+    },
+    {
+      "oid": "6dd2cf1800442ea5eb8e3bf1ef2bfa0676a70da6",
+      "type": "commit",
+      "logical_bytes": 267,
+      "sha1_verified": true
+    },
+    {
+      "oid": "6fcdb6623899397ad6f9eacffa28973bbb75bd88",
+      "type": "tree",
+      "logical_bytes": 2864,
+      "sha1_verified": true
+    },
+    {
+      "oid": "701521706b50acf0fb1ef09adeab7dd3e3e705a9",
+      "type": "blob",
+      "logical_bytes": 30591,
+      "sha1_verified": true
+    },
+    {
+      "oid": "703c52916687178d8c21ef4bfe9686e7df12eee6",
+      "type": "blob",
+      "logical_bytes": 27419,
+      "sha1_verified": true
+    },
+    {
+      "oid": "7144bd554507532eaacd51e8a97479b46437fa24",
+      "type": "tree",
+      "logical_bytes": 37,
+      "sha1_verified": true
+    },
+    {
+      "oid": "7307c76c7f87d050113c71fb3a00a1edd83708bc",
+      "type": "tree",
+      "logical_bytes": 554,
+      "sha1_verified": true
+    },
+    {
+      "oid": "7340968559f45e734da5355b659fdfdc984f96d1",
+      "type": "blob",
+      "logical_bytes": 17609,
+      "sha1_verified": true
+    },
+    {
+      "oid": "73cf22ea226178d83f7dff13c5edf9caed38a287",
+      "type": "blob",
+      "logical_bytes": 20937,
+      "sha1_verified": true
+    },
+    {
+      "oid": "76e0e28f47a4421df7d7849cbc7a288a34290fba",
+      "type": "tree",
+      "logical_bytes": 916,
+      "sha1_verified": true
+    },
+    {
+      "oid": "7ac9c5c20b49e4cfd82502df7ffc2aaea74c034b",
+      "type": "blob",
+      "logical_bytes": 21427,
+      "sha1_verified": true
+    },
+    {
+      "oid": "81c548c03ab24eabbe37c8b91bc0cb9ad14c70ae",
+      "type": "blob",
+      "logical_bytes": 6986,
+      "sha1_verified": true
+    },
+    {
+      "oid": "847edeb956a0507411a9c85f3b89a3fccf930218",
+      "type": "tree",
+      "logical_bytes": 554,
+      "sha1_verified": true
+    },
+    {
+      "oid": "91e04765d39fee65da19c6aadc72a2d7a14072ee",
+      "type": "tree",
+      "logical_bytes": 75,
+      "sha1_verified": true
+    },
+    {
+      "oid": "942fad6abed4e625f1b3fcd976a22a8cabc2f185",
+      "type": "blob",
+      "logical_bytes": 8883,
+      "sha1_verified": true
+    },
+    {
+      "oid": "956e2b08d4c6aa20c3bedfc8da1c4e4ab44d5699",
+      "type": "tree",
+      "logical_bytes": 6437,
+      "sha1_verified": true
+    },
+    {
+      "oid": "97e0d44b0d3c260da6bc3f49481a79126250ea86",
+      "type": "blob",
+      "logical_bytes": 74513,
+      "sha1_verified": true
+    },
+    {
+      "oid": "9b7ffa2f65ff50a0ff23c2281f900f95545be64c",
+      "type": "tree",
+      "logical_bytes": 178,
+      "sha1_verified": true
+    },
+    {
+      "oid": "a7c8ded628d0f172be6f912586497153aeaa0c3d",
+      "type": "blob",
+      "logical_bytes": 75074,
+      "sha1_verified": true
+    },
+    {
+      "oid": "a84eb91335740b95560b951e2dc49037c5b2d414",
+      "type": "blob",
+      "logical_bytes": 2838,
+      "sha1_verified": true
+    },
+    {
+      "oid": "aa8f573591077f2aa17ec09a817017238102a05e",
+      "type": "blob",
+      "logical_bytes": 3516,
+      "sha1_verified": true
+    },
+    {
+      "oid": "af149cfc7cc7b763c2d20f8a40ffe8f27c57dc39",
+      "type": "blob",
+      "logical_bytes": 12274,
+      "sha1_verified": true
+    },
+    {
+      "oid": "af8fd6a8ce3406e132edc8c95f08e5dd431efbca",
+      "type": "tree",
+      "logical_bytes": 178,
+      "sha1_verified": true
+    },
+    {
+      "oid": "b3567d3abd996a1b0a03f27548bfb636a7973314",
+      "type": "tree",
+      "logical_bytes": 2167,
+      "sha1_verified": true
+    },
+    {
+      "oid": "b92683a596b40c3e581299ff5d05925b259781af",
+      "type": "tree",
+      "logical_bytes": 1665,
+      "sha1_verified": true
+    },
+    {
+      "oid": "bc5cf78ce4ed6eb833326ccc438b96a1e4627e71",
+      "type": "tree",
+      "logical_bytes": 269,
+      "sha1_verified": true
+    },
+    {
+      "oid": "beedb67bebae81ff8f8dd343c60875f30dd223d6",
+      "type": "blob",
+      "logical_bytes": 4431,
+      "sha1_verified": true
+    },
+    {
+      "oid": "c02321039df91128dd51fb4efc43bc590d74826b",
+      "type": "blob",
+      "logical_bytes": 6706,
+      "sha1_verified": true
+    },
+    {
+      "oid": "c2aa318b49fddef47382934a9985fdc052a96107",
+      "type": "tree",
+      "logical_bytes": 957,
+      "sha1_verified": true
+    },
+    {
+      "oid": "c4bc982dfb53a03289390ab81e52cf83ab871836",
+      "type": "commit",
+      "logical_bytes": 338,
+      "sha1_verified": true
+    },
+    {
+      "oid": "c7e9b5982069fcced766731e1392f3a2de32d893",
+      "type": "blob",
+      "logical_bytes": 1862,
+      "sha1_verified": true
+    },
+    {
+      "oid": "ca8f4c19e669173ee94acfaaf8aa1d6cb2302e8c",
+      "type": "tree",
+      "logical_bytes": 2110,
+      "sha1_verified": true
+    },
+    {
+      "oid": "ceffc4bb06bbb7fe644d398bb95828b70651ffc7",
+      "type": "tree",
+      "logical_bytes": 166,
+      "sha1_verified": true
+    },
+    {
+      "oid": "cf7fed22e13be32d86162cae5874c265286bda63",
+      "type": "blob",
+      "logical_bytes": 74933,
+      "sha1_verified": true
+    },
+    {
+      "oid": "d554c99340607c0d7fe5c9dc0cf653f318a658cb",
+      "type": "blob",
+      "logical_bytes": 2885,
+      "sha1_verified": true
+    },
+    {
+      "oid": "d57a1df6e40a527ce8bcd5c050c134991b6ae80a",
+      "type": "blob",
+      "logical_bytes": 4841,
+      "sha1_verified": true
+    },
+    {
+      "oid": "d98c21db0a3d1685a0028b7fca4b417cddbe58a5",
+      "type": "blob",
+      "logical_bytes": 18132,
+      "sha1_verified": true
+    },
+    {
+      "oid": "dd18d8c2a9e6fd3a9bbbf86eb226205f6c3c6ab0",
+      "type": "blob",
+      "logical_bytes": 215252,
+      "sha1_verified": true
+    },
+    {
+      "oid": "dd2f8939d9d41e56e719b6ee37c38c3989907f29",
+      "type": "tree",
+      "logical_bytes": 178,
+      "sha1_verified": true
+    },
+    {
+      "oid": "ddccbb1a95da46a4112d56eaeb05bb8c1b83c5f9",
+      "type": "blob",
+      "logical_bytes": 1553,
+      "sha1_verified": true
+    },
+    {
+      "oid": "e5ada51c74820d09bd2ed034f11955a357d6e61a",
+      "type": "blob",
+      "logical_bytes": 12853,
+      "sha1_verified": true
+    },
+    {
+      "oid": "e9df1a9ba5de6c6f984e80bd03eed12e74c54115",
+      "type": "tree",
+      "logical_bytes": 3181,
+      "sha1_verified": true
+    },
+    {
+      "oid": "f21f1dccda4903f561ab5e0422f165e282d5bd00",
+      "type": "tree",
+      "logical_bytes": 554,
+      "sha1_verified": true
+    },
+    {
+      "oid": "f472c0e4b3cbb819e1436891a1f39431cf5ed656",
+      "type": "tree",
+      "logical_bytes": 185,
+      "sha1_verified": true
+    },
+    {
+      "oid": "fe84d9bc959444ad62b54226a7086c2cc39982fd",
+      "type": "tree",
+      "logical_bytes": 269,
+      "sha1_verified": true
+    }
+  ],
+  "external_bases_read_and_sha1_verified": [
+    "0611058263cf290258ce77127a2423e340555317",
+    "0abe5625f1c549a432dd7c94c953ec9b73a37c04",
+    "11c0e44ca706d21eaebd34059efc44b15db11112",
+    "212df57434891648ea18a1d84a99af8c6f1169c7",
+    "45d0a24428c35bc5731048f1beb45701dbc918de",
+    "66a2f13345d2ef6df0b27c2768a7fef1aba4f044",
+    "7fafd3c853316cbc8996ab5a2fb989307cbad1c2",
+    "813ec64427464f8015903bbd47608fcb8895cd21",
+    "904ae5ed68ee294afb616bcbd2b57c1d77a2081e",
+    "94da0267619bec5f33374e30068a9e89ade74a99",
+    "b07700bb56a6b98e9b803a849a8057bd3774850e",
+    "bce5af2a7b71aadda9cce2a6afaeb807b452cdaa",
+    "bd86cc967c8f89a547c72658c5a42022e71a5a08",
+    "f38f028946d438e635558f90371619b499857d84"
+  ],
+  "small_pack_sha256": "5f855c498fece211c86d6b431a9f2848a282b3512073d1f0a10f5b8f153a6234",
+  "small_pack_bytes": 986995,
+  "fresh_verify_pack_exit": 0,
+  "limits": "Preserves exact 75 missing objects. Full historical repository/environment not restored. Other 16671 objects depend on existing project object inventory; no deletion authorized or performed."
+}

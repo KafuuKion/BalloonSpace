@@ -1,8 +1,8 @@
 # BalloonSpace temporary recovery archives (2026-10-05)
 
-This topic README is discoverable through the existing PROJECT_MAP.md entry for data/archives. The archives and verification material are outside the project tree:
+This topic README is discoverable through the existing PROJECT_MAP.md entry for data/archives. The archive package and verification material were migrated into this project archive directory on 2026-10-15; source trees and Git worktree registrations were not removed:
 
-~/Documents/Codex/2026-10-04/task/BalloonSpace-temp-recovery-2026-10-04/compressed-archives-2026-10-05
+~/Documents/Dev/BalloonSpace/data/archives/temporary-recovery-2026-10-05
 
 No original source was removed. All six relocated worktrees remain registered. The exact removal review list is in verification-report.json; only the non-worktree deprecated-preservation folder and the 28 current index roots passed a full unprivileged metadata round trip. Registered native/G2 worktrees are blocked by ownership restoration and require a separately authorized Git worktree action.
 
@@ -24,8 +24,8 @@ To inspect an archive, extract it into a new empty temporary directory; do not e
 
 For a fresh detached Git checkout, apply only the archived native/G2 worktree payload using its NUL-delimited member list, which omits archive controls:
 
-    /usr/bin/tar -xpf "~/Documents/Codex/2026-10-04/task/BalloonSpace-temp-recovery-2026-10-04/compressed-archives-2026-10-05/BalloonSpace-native-baseline-changes-2026-10-05.tar.xz" -C "$FRESH_CHECKOUT" --mac-metadata --acls -p --null -T "~/Documents/Codex/2026-10-04/task/BalloonSpace-temp-recovery-2026-10-04/compressed-archives-2026-10-05/metadata/BalloonSpace-native-baseline-changes-2026-10-05.members0"
-    /usr/bin/tar -xpf "~/Documents/Codex/2026-10-04/task/BalloonSpace-temp-recovery-2026-10-04/compressed-archives-2026-10-05/BalloonSpace-g2-fluid-raw-2026-10-05.tar.xz" -C "$FRESH_CHECKOUT" --mac-metadata --acls -p --null -T "~/Documents/Codex/2026-10-04/task/BalloonSpace-temp-recovery-2026-10-04/compressed-archives-2026-10-05/metadata/BalloonSpace-g2-fluid-raw-2026-10-05.members0"
+    /usr/bin/tar -xpf "~/Documents/Dev/BalloonSpace/data/archives/temporary-recovery-2026-10-05/BalloonSpace-native-baseline-changes-2026-10-05.tar.xz" -C "$FRESH_CHECKOUT" --mac-metadata --acls -p --null -T "~/Documents/Dev/BalloonSpace/data/archives/temporary-recovery-2026-10-05/metadata/BalloonSpace-native-baseline-changes-2026-10-05.members0"
+    /usr/bin/tar -xpf "~/Documents/Dev/BalloonSpace/data/archives/temporary-recovery-2026-10-05/BalloonSpace-g2-fluid-raw-2026-10-05.tar.xz" -C "$FRESH_CHECKOUT" --mac-metadata --acls -p --null -T "~/Documents/Dev/BalloonSpace/data/archives/temporary-recovery-2026-10-05/metadata/BalloonSpace-g2-fluid-raw-2026-10-05.members0"
 
 The Git overlays were applied to disposable detached checkouts at the recorded commits and the resulting changed/ignored path sets matched exactly. These overlays depend on the existing BalloonSpace repository, common object store and recorded HEAD/ref; they are not standalone Git repositories.
 
@@ -38,5 +38,15 @@ The Git overlays were applied to disposable detached checkouts at the recorded c
 
 Failed attempt files are retained for audit and must not be used as backups: *.failed-*.partial.xz and *.partial.xz. The native failed-attempt xz file is truncated; the deprecated failed-attempt xz file has duplicate control entries. The four final .tar.xz files above passed xz -t.
 
-Full evidence: ~/Documents/Codex/2026-10-04/task/BalloonSpace-temp-recovery-2026-10-04/compressed-archives-2026-10-05/verification-report.json
-Per-archive manifests, restore contexts, readback mismatch evidence and NUL member lists: ~/Documents/Codex/2026-10-04/task/BalloonSpace-temp-recovery-2026-10-04/compressed-archives-2026-10-05/metadata
+Full evidence: ~/Documents/Dev/BalloonSpace/data/archives/temporary-recovery-2026-10-05/verification-report.json
+Per-archive manifests, restore contexts, readback mismatch evidence and NUL member lists: ~/Documents/Dev/BalloonSpace/data/archives/temporary-recovery-2026-10-05/metadata
+
+
+## Codex migration (2026-10-15)
+
+The complete archive directory, all four final `.tar.xz` packages, metadata controls, verification report, and progress/preflight evidence now live in this directory. The original Codex folder contains only a migration pointer. The two Git overlay archives retain an explicit gid=0 metadata restoration limitation and do not authorize retiring their registered worktrees.
+
+
+## Expanded cold-restore copies moved (2026-10-15)
+
+The verified expanded restore copy of `BalloonSpace-deprecated-preserved-2026-10-05` and 28 verified `tmp.*` index snapshot roots were moved from the Codex `2026-10-05/task-4/cold-restore/` tree to the public user-clear area at `~/Documents/Codex/__deprecated/2026-10-05/20261015-confirmed-cold-restore/`. The corresponding six embedded archive-control files were retained here, under `metadata/cold-restore-expanded-controls-2026-10-15/`, outside the public deprecated area. Restore payloads remain recoverable from the four validated `.tar.xz` archives and their manifests above. The 17.32 GiB historical Git object payload gap remains unresolved and is not covered by the index archive. Exact original-to-destination paths and file identity checks are recorded in the Codex maintenance batch.

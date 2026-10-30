@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "generated_utc": "2026-10-14T19:31:36.964998+00:00",
+  "generated_utc": "2026-10-15T09:52:48.563833+00:00",
   "ordinary_moves": [
     {
       "label": "move-agent-c2b3-evidence",
@@ -26298,6 +26298,72 @@
       "full_body_metadata_move_proof": "data/investigations/storage-consolidation-20261014/report/donut-postrelease-storage/v2-review/moved-files.json",
       "destination_exists_now": false,
       "current_disposition": "deleted disposable snapshot; recovery outside deprecated"
+    },
+    {
+      "label": "nested-deprecated-common-merge-20261015",
+      "old": "57 exact source roots in data/investigations/storage-consolidation-20261014/report/nested-deprecated-20261015/evidence/move-map-pre.tsv",
+      "new": "~/Documents/Codex/__deprecated/<source-date>/20261015-nested-deprecated-git-merge/<full-source-relative-path>",
+      "state": "verified-conservation",
+      "receipt": "data/investigations/storage-consolidation-20261014/report/nested-deprecated-20261015/README.md",
+      "receipt_sha256": "c77f8a308af64d6b878a31690174e3ada001619cef262e92b6081538da9365f6",
+      "classification": "reversible-same-volume-merge; exact content hashes, file metadata and source mapping preserved",
+      "full_body_metadata_move_proof": "data/investigations/storage-consolidation-20261014/report/nested-deprecated-20261015/evidence/postimage.json",
+      "files": 2577,
+      "logical_bytes": 179002593,
+      "allocated_bytes": 183943168,
+      "destination_exists_now": true,
+      "current_disposition": "retained in shared Codex __deprecated; all 3,035 deprecated entries removed from eight local Git indexes and all matching paths ignored; eight local commits are recorded; readback old HEAD is protected by a local recovery ref; no permanent deletion, push or Git object pruning",
+      "git_closeout": {
+        "commit_count": 8,
+        "committed_deprecated_entries_removed": 3035,
+        "deferred_deprecated_entries_staged": 0,
+        "total_deprecated_entries_removed_from_indexes": 3035,
+        "tracked_deprecated_components_after_closeout": 0,
+        "ignore_probes_passed": 32,
+        "ignore_probes_total": 32,
+        "commits": {
+          "binding-strategy-native/candidate": "29a78be058a472e14e5e99b5ba22b64d5f335e42",
+          "optical-native/candidate": "01e1e7ec1a336016d537d35dcf4a803c5df04a93",
+          "performance-native/candidate": "3a850e3c196fc3fcefc7505ae9e6b69da19ba8af",
+          "recovered-native/candidate": "0adb97c0ddd42472c64c10125f186be576601f03",
+          "typed-native/candidate": "473ba627df623a374f4f4802937422e6f4ede5b2",
+          "visual-native/candidate": "589fc6924831f01c7932b4bf2ec1f342725093de",
+          "BalloonSpace": "30be4c2416d0cefd5fa2c6f0802cb19868101c58",
+          "recovered-native/patch-readback": "722596d8161efbc261c4dd9eb4d844bf710cb2ed"
+        },
+        "detached_readback": "~/Documents/Codex/2026-10-03/task/recovered-native/patch-readback",
+        "readback_cleanup_branch": "refs/heads/codex/deprecated-cleanup-readback-20261015-6dd2cf18",
+        "readback_old_head_recovery_ref": "refs/heads/codex/deprecated-readback-base-20261015-6dd2cf18",
+        "readback_old_head": "6dd2cf1800442ea5eb8e3bf1ef2bfa0676a70da6",
+        "readback_patch_receipt": "data/investigations/storage-consolidation-20261014/report/nested-deprecated-20261015/evidence/readback-git-commit-20261015.json",
+        "closeout_evidence": "data/investigations/storage-consolidation-20261014/report/nested-deprecated-20261015/evidence/git-commit-closeout-20261015.json",
+        "closeout_evidence_sha256": "33d76278dc8b3e976c8b94f445c58b0566c0e10516867bc15175129908b5b7d0",
+        "post_verification": "data/investigations/storage-consolidation-20261014/report/nested-deprecated-20261015/evidence/git-postcommit-verification-final-20261015.json",
+        "post_verification_sha256": "b5456db08e136b625cf2f59ebc883f7c80e223380e499d801e9e09bae910698d",
+        "candidate_common_git_allocated_bytes_current": 568295424,
+        "readback_common_git_allocated_bytes_current": 426196992,
+        "combined_shared_common_git_allocated_bytes_current": 994492416,
+        "candidate_registered_worktrees_current": 26,
+        "readback_registered_worktrees_current": 2,
+        "candidate_refs_current": 37,
+        "readback_refs_current": 4,
+        "readback_untracked_paths_preserved": 10,
+        "push_performed": false,
+        "history_rewritten": false,
+        "permanent_deletion_performed": false,
+        "git_object_prune_performed": false
+      },
+      "cloud_handoff": {
+        "receipt": "data/investigations/storage-consolidation-20261014/report/nested-deprecated-20261015/evidence/cloud-handoff/cloud-exchange-receipt-20261015.json",
+        "receipt_sha256": "1be8eed8706e1af6ed7cd669a687f27d3b23edde55857a02442ad3b0ae10d499",
+        "package": "data/investigations/storage-consolidation-20261014/report/nested-deprecated-20261015/evidence/cloud-handoff/nested-deprecated-20261015-evidence-c77f8a308af6.zip",
+        "package_sha256": "9537a33d22031def01370244232150529c2752e7fb7e9210fdc6d95d5719b08c",
+        "drive_file_id": "1xARCGvXJBCW4pgTxtHci33Mdohq6bEAI",
+        "drive_revision_id": "0B9RyYvcq4FsIaFpOcEcxZENKU01GQjBIUjgyNzk2TVVCaWxvPQ",
+        "drive_parent_id": "1GaEFgUAmCHPVAspTwaa_6Kg4rfQKR1Wx",
+        "drive_readback_sha256": "9537a33d22031def01370244232150529c2752e7fb7e9210fdc6d95d5719b08c",
+        "drive_readback_verified": true
+      }
     }
   ],
   "git_worktree_mapping": "git/worktree-relocation-map.json",
@@ -26368,5 +26434,25 @@
     ],
     "note": "Later parent instruction keeps overall Donut workflow active. Selected verified inputs/GPU values were restored into absent paths without overwriting current source; former retirement receipts remain historical."
   },
-  "accounting": "Deletion receipts distinguish logical path bytes, hardlink/COW effects and concurrent global free-space observations. Moves alone free zero blocks."
+  "accounting": "Deletion receipts distinguish logical path bytes, hardlink/COW effects and concurrent global free-space observations. Moves alone free zero blocks.",
+  "mac_module_cache_release_20261028": {
+    "registered_atUTC": "2026-10-28T05:01:50.623020+00:00",
+    "scope": "only explicitly enumerated old SDK/Clang cache subdirectories; useful source/object/module/App remain live",
+    "entry": "data/investigations/storage-consolidation-20261014/root/mac-module-cache-release-20261028/README.md",
+    "archiveRoot": "data/archives/mac-module-cache-release-20261028",
+    "receiptRule": "rawDerivativeRetired=true plus independentRestore PASS establishes exact restored carrier; in-progress paths keep original cache",
+    "progress": "data/investigations/storage-consolidation-20261014/root/mac-module-cache-release-20261028/PROGRESS.json",
+    "finalResult": "data/investigations/storage-consolidation-20261014/root/mac-module-cache-release-20261028/RESULT.json",
+    "rename_reclamation_bytes": 0,
+    "parentReservations": "source/products still ACTIVE; scoped cache-only release current explicit authorization",
+    "status": "COMPLETED",
+    "completed_atUTC": "2026-10-28T05:19:39.916152+00:00",
+    "cache_count": 26,
+    "carrier_bytes": 956000216,
+    "raw_allocated_retired": 2909577216,
+    "scoped_net_allocated_estimate_bytes": 1953577000,
+    "final_closeout": "data/investigations/storage-consolidation-20261014/root/mac-module-cache-release-20261028/FINAL-CLOSEOUT.json",
+    "result_sha256": "1b2d221c498e3fb3b58e6dfc8c7181fddf435f240d3d067ae5592ba174578d29",
+    "verification": "26exactcarriers independently restored before raw retirement; reuse per-cache receipts; not rerun during final indexing"
+  }
 }

@@ -1,3 +1,0 @@
-	 Executed 1 test, with 0 failures (0 unexpected) in 8.562 (8.562) seconds
-	 Executed 1 test, with 0 failures (0 unexpected) in 8.562 (8.562) seconds
-	 Executed 1 test, with 0 failures (0 unexpected) in 8.562 (8.563) seconds

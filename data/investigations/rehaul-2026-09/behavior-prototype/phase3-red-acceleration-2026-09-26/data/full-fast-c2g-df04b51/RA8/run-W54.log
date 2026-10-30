@@ -1,2 +1,0 @@
-FAIL W54 F4 static creep and sliding on the ground: the settled square's ground frames must carry its weight m r g: 0.001951209000953554 vs 0.0019512090000000004
-RESULT passed=0 failed=1 total=1

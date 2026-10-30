@@ -1,2 +1,0 @@
-FAIL W28 window SDF broad phase: r=0.0 trial 0: the SDF-filtered contact must equal the full evaluation: 9.029874374412866e-10 vs 2.4833951722950036e-09 rows 1 vs 2
-RESULT passed=0 failed=1 total=1

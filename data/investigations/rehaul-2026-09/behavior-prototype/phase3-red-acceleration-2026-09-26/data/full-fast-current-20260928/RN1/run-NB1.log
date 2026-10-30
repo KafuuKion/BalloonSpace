@@ -1,2 +1,0 @@
-FAIL NB1 squeeze splits instead of committing unconverged: squeeze frame 75 must advance: seedTriangleInfeasible ["seedTriangleInfeasible@0", "seedTriangleInfeasible@1", "seedTriangleInfeasible@2", "seedTriangleInfeasible@3"]
-RESULT passed=0 failed=1 total=1

@@ -1,5 +1,0 @@
-FAIL NB3 rebound converges under the cap: with the slip-state prediction the frictional rebound may extend at most 8 outer iterations more than the frictionless one (2): 47
-FAIL NB4 outer work bookkeeping: the squeeze must spend outers on an exhausted piece
-NB5 squeeze[residual=-0.05217837205812248 maxAccumulated=-0.049433177342614605 positiveFrames=8 largestJump=1.9111232517410315e-05@68] rebound mu=1.0000000000000002[residual=-0.002728347899094343 maxAccumulated=-5.1174342540814094e-17 positiveFrames=1 largestJump=5.20417042805267e-18@2] rebound mu=0.0[residual=-0.002728477496170281 maxAccumulated=-5.1174342540814094e-17 positiveFrames=1 largestJump=5.20417042805267e-18@2]
-PASS NB5 ledger without unconverged gain
-RESULT passed=1 failed=2 total=3

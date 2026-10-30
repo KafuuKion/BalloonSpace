@@ -1,4 +1,0 @@
-step=60 t=0.250 stop=converged err=0.0342 cross=0 inv=0 cpu=0.002
-step=120 t=0.500 stop=converged err=0.0019 cross=0 inv=0 cpu=0.002
-TOTALS steps=160 cpuTotalS=0.3823350000000001 cpuMeanMs=2.3895937500000004 newtonTotal=347 newtonMean=2.16875 newtonMax=3 newtonMaxStep=1
-DONE mode=move shape=notes state=normal speed=3.0 formShare=1.0 status=completed

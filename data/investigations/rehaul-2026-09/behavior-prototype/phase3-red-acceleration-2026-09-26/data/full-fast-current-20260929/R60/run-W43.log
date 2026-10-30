@@ -1,2 +1,0 @@
-FAIL W43 end-point input work and ledger closure: handWork must be ((u1-x1)/c).du: -0.0004571522411969402 vs 0.00039284775880306133
-RESULT passed=0 failed=1 total=1

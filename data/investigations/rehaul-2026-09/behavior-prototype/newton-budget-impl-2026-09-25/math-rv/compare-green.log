@@ -1,4 +1,0 @@
-green.log: 134/134 PASS (FAIL -); against NB-I2 d93c820: identical 130/134, changed W2, W23, NB4 (beyond the intended fields: -), new NB6, missing -
-green-portable.log: 134/134 PASS (FAIL -); against NB-I2 d93c820: identical 130/134, changed W2, W23, NB4 (beyond the intended fields: -), new NB6, missing -
-green-dh.log: 134/134 PASS (FAIL -); against NB-I2 d93c820: identical 131/134, changed W23, NB4 (beyond the intended fields: -), new NB6, missing -
-green-portable-dh.log: 134/134 PASS (FAIL -); against NB-I2 d93c820: identical 131/134, changed W23, NB4 (beyond the intended fields: -), new NB6, missing -

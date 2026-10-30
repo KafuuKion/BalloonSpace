@@ -1,4 +1,0 @@
-Q82_PRODUCT_BEGIN shape=notes physicalScale=1.0 path=ordinary startFill=0.05 pieces=120
-Q82_PRODUCT piece=60 moles=0.026003422003066018 uniformFill=0.1026728297650132 input=2.8568248112585658e-05 localEvent=0.0
-Q82_PRODUCT piece=120 moles=0.044158594579892234 uniformFill=0.1368750466596455 input=6.455661733570853e-06 localEvent=0.0
-Q82_PRODUCT_END committedPieces=120

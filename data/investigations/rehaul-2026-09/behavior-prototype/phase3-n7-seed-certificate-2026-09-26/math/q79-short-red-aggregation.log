@@ -1,2 +1,0 @@
-FAIL N7c pair-weight sum and stable-ID ties: N7c: two rows totalling 0.7 must beat a 0.6 window row despite the last body-body event
-RESULT passed=0 failed=1 total=1

@@ -1,2 +1,0 @@
-FAIL W52 F1 friction frames, derivatives and ledger in the World: cross: body pair 1, 0 must have frames of the direction 1 -> 0
-RESULT passed=0 failed=1 total=1

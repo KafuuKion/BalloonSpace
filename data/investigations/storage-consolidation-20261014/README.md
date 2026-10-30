@@ -59,3 +59,26 @@ BalloonSpace-data/                        build/（版本化交付物；用途�
 [具体剩余动作](approval-only-actions.json)包含7个受保护托管树的受支持管理释放、精确GitAI包的可选Drive上传、88,084 B的133归档恢复修正说明包上传，以及39,896 B的Donut v2补充元数据上传。两份小包均在本机完整通过；三项上传各被自动审批两次拒绝，已请求精确文件/目的地批准，没有改用其他路线。用户直接批准本次空间释放删除，只在 `__deprecated`/本任务tmp边界执行；未直接删除其他文件。常规10 GiB余量仍是未来默认；临时5 GiB许可只限这次任务。[重启准备记录](report/reboot-readiness.json)列出任务暂存处置及持久恢复位置，没有执行重启或处理其他项目tmp。
 
 自动审批两次拒绝将174,769,308 B的不透明GitAI历史包上传到Drive Dot文件夹 `1GaEFgUAmCHPVAspTwaa_6Kg4rfQKR1Wx`，理由是通用上传批准未明确覆盖此敏感正文。已停止该上传及替代路线；本机完整保存和真实恢复不受影响，不声称有异地备份。精确行动和两次原始理由见[阻断回执](report/drive-backup/gitai-upload-blocker-20261014.json)。
+
+## Codex 六日期目录整理跟进（2026-10-15）
+
+本跟进报告记录 `~/Documents/Codex` 六个指定日期目录的局部清理状态、精确可清理候选和仍保留路径；它不扩展或取代本项目 2026-10-14 本机整合验收。Oct05 attempt-01 的 347 个完整成员已有 attempt-02 覆盖，因此其截断归档文件技术上可清理但未删除。Oct08 successor 没有受管理工作树证据，当前唯一待核实事项是 owner、reservation 和是否仍活动/会恢复使用。详见[六日期清理验收报告](report/codex-six-date-cleanup-acceptance-20261015.md)。
+
+## Oct03 shared Git recovery follow-up (2026-10-15)
+
+The two Oct03 shared Git stores now have independently restored local carriers at [codex-oct03-shared-git-recovery-20261015](../../archives/codex-oct03-shared-git-recovery-20261015/README.md). The 26-worktree common store restored all 37 refs and 20,348 objects, including three fsck-reported unreachable objects; the readback bare store restored its one ref and 16,711 objects. One shallow-boundary sidecar per store is required before fetching the bundle. Twelve exact modified/untracked source files and provenance xattr values were separately restored and checked. Original worktrees and Git stores remain in place; this evidence does not release their shared lifecycle or authorize deletion.
+
+## 2026-10-22 bounded project growth review
+
+The [project-only growth review](report/storage-growth-20261022/README.md) distinguishes current cache/output growth, protected R141/Soft reservations, existing cold carriers and pending exact-path permanent deletion candidates. One stopped scene-native validation copy was no-clobber moved into `__deprecated/storage-growth-20261022-01/`; the [receipt](report/storage-growth-20261022/move-receipt.json) records 0 B physical reclamation and the live old-to-current mapping. No native Git objects, active caches, product source or shared cloud state were changed.
+
+### Approved execution completed, 2026-10-22
+
+The exact four retired directories plus223 historical compiler-cache subdirectories were approved and permanently deleted:227/227 completed, no failures or expanded scope. The [current execution/space result](report/storage-growth-20261022/APPROVED-CLEANUP-RESULT.md) and [exact receipt](report/storage-growth-20261022/approved-delete-execution-receipt.json) supersede prior pending/move-only status.13,095,063,552B of path allocation disappeared; volume free space did not show a matching13GB gain, so physical reclamation is not equated with that path amount. Currentr140, source/raw/pins/accurate binaries/frozen states and nativeGit remain retained.
+
+Read-only post-delete diagnosis found three pre-deletion Time Machine snapshots on the Data volume, all purgeable, while project deleted-open handles had zero matches. This is the strongest concrete retained-reference evidence for absent volume-free gains; exact snapshot/clone byte attribution remains unmeasured. [Bounded snapshot/space diagnosis](report/storage-growth-20261022/POST-DELETE-SPACE-DIAGNOSIS.md) records names/UUIDs, time conversion, container metrics, one delayed df recheck and the separate authorization boundary for any volume-wide snapshot action. No snapshot or setting changed.
+
+
+## 旧报告正文冷保存（2026-10-30）
+
+`report/` 与 `root/` 中部分旧正文已迁移到 [可恢复载体与逐成员清单](../../archives/cold-source-20261030/README.md)；活索引、审批依据、最终摘要及脚本保留在原处。历史冻结路径需要时按该入口恢复单个成员，不覆盖现存文件。

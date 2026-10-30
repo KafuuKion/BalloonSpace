@@ -1,8 +1,0 @@
---- a/World.swift
-+++ b/World.swift
-@@ -7551,5 +7551,4 @@
-     mutating func setHandRotation(_ settings: HandRotationSettings) {
-         hands.setRotation(settings)
--        for b in bodies.indices { refreshOrientation(body: b, renewed: nil) }
-         requestSleepWake()
-     }

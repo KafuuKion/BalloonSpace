@@ -1,9 +1,0 @@
---- a/World.swift
-+++ b/World.swift
-@@ -5537,5 +5537,5 @@
-             return failure(.stalled, iterate: z, event: nil)
-         }
--        let polyline = partialCandidate ? [] : [z] + solution.path
-+        let polyline = partialCandidate ? [] : solution.path
-         if trial.configuration.productIslandSeed {
-             // Check each solved island against its own bodies and the external scene. This does not yet authorize a

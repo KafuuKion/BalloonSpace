@@ -1,4 +1,0 @@
-FIRST3 mode=localCells shape=round frame=3 stop=converged failure=none areaResidual=2.4444113252209028e-05 p=-0.48888226504418053 minF=0.9997746150387032 crossings=0 inverted=0 elapsed=0.007456064224243164
-FIRST3 mode=sharedCavity shape=round frame=3 stop=converged failure=none areaResidual=2.2189147896590523e-05 p=-0.44378295793181044 minF=0.9778772609487811 crossings=0 inverted=0 elapsed=0.0064650774002075195
-FIRST3 mode=localCells shape=treble frame=3 stop=converged failure=none areaResidual=2.3918979012564102e-05 p=-0.478379580251282 minF=1.0004280156624836 crossings=0 inverted=0 elapsed=0.0068389177322387695
-FIRST3 mode=sharedCavity shape=treble frame=2 stop=invalidTopology failure=invalidTopology areaResidual=-1.8117864738353626e-05 p=0.3623572947670725 minF=0.6842561502759518 crossings=2 inverted=0 elapsed=0.003934025764465332

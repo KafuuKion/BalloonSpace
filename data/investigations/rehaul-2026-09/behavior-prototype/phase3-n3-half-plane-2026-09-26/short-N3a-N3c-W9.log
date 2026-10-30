@@ -1,6 +1,0 @@
-W9 energy=2.6706782566741204e-09 expected=2.6706782566741204e-09 activeRows=3 gradFDRel=3.523540274659273e-11 hessFDRel=7.995112100010941e-11 groundInK0=false ccdFraction=0.5
-PASS W9 ground derivatives
-PASS N3a arbitrary half-plane contact derivatives
-PASS N3b display boundary modes
-PASS N3c static side-wall pipeline
-RESULT passed=4 failed=0 total=4

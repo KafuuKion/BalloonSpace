@@ -1,2 +1,0 @@
-RENDERED /var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T//bs-preview-2026-09-24/seq/half-legacy-move.mp4 frames=271 size=960x540
-DERIVATION chambers (corners included): max|lambda - lambda_1x| = 0.0000 (tolerance 0.005), max|shape - shape_1x| = 0.0002 (tolerance 0.05); throat shape (neighbour chamber): max|min(shape,0) - min(shape_1x,0)| = 0.0001 (tolerance 0.05), raw max|shape - shape_1x| = 0.0006; throat interiors (reported only): max|lambda - lambda_1x| = 0.2274, throat lambda implied by 1.x [1.028, 1.028], derived geometric [0.687, 1.028]; 271 balloon frames

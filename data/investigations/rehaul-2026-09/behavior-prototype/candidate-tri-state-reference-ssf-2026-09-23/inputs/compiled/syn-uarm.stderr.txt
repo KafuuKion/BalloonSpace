@@ -1,2 +1,0 @@
-syn-uarm: regions c0: defl 3.87e-03 std 7.31e-02 max 1.26e-01; nozzle: defl 5.44e-05 std 5.64e-05 max 1.64e-04; 
-syn-uarm: ok (1 chambers, 0 throats, warnings: 1)

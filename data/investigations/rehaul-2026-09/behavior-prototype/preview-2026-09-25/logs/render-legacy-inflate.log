@@ -1,2 +1,0 @@
-RENDERED /var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T//bs-preview-2026-09-25/seq/half-legacy-inflate.mp4 frames=691 size=960x540
-DERIVATION chambers (corners included): max|lambda - lambda_1x| = 0.0000 (tolerance 0.005), max|shape - shape_1x| = 0.0222 (tolerance 0.05); throat shape (neighbour chamber): max|min(shape,0) - min(shape_1x,0)| = 0.0283 (tolerance 0.05), raw max|shape - shape_1x| = 0.8804; in report-only fill windows chamber shape 0.4262, throat shape 0.9158; throat interiors (reported only): max|lambda - lambda_1x| = 0.7574; 1382 balloon frames

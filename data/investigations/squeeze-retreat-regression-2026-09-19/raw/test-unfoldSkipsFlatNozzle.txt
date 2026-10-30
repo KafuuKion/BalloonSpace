@@ -1,4 +1,0 @@
-~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/ZZFlagBisectTests.swift:99: error: -[BalloonCoreTests.ZZFlagBisectTests testRetreatedBalloonReturnsOnlyAfterTheWindowStopsPressingIt] : XCTAssertGreaterThanOrEqual failed: ("-1") is less than ("0") - 前置没成立：这个几何应当走到「挤压」退避
-~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/ZZFlagBisectTests.swift:100: error: -[BalloonCoreTests.ZZFlagBisectTests testRetreatedBalloonReturnsOnlyAfterTheWindowStopsPressingIt] : XCTAssertEqual failed: ("压扁") is not equal to ("挤压")
-~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/ZZFlagBisectTests.swift:120: error: -[BalloonCoreTests.ZZFlagBisectTests testRetreatedBalloonReturnsOnlyAfterTheWindowStopsPressingIt] : XCTAssertEqual failed: ("压扁") is not equal to ("挤压") - 窗口还盖着包围盒四成、放回去就会被挤到0.28，这时候不该回普通层
-	 Executed 1 test, with 3 failures (0 unexpected) in 18.144 (18.145) seconds

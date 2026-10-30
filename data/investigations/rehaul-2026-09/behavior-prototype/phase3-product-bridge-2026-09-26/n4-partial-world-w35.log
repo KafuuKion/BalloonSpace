@@ -1,3 +1,0 @@
-W35 overlap: inserted=bodyInsideObstacle deferredPieces=10 admittedAtPiece=10 admissionEnergy=0.0 groundRowsWhileDeferred=1 bitwiseWhileDeferred=true minGapAfter=5.3300619928227724e-06 pushed=0.06557622274478893; near: gap=0.5h E0=3.6134992270503875e-07 booked=3.6134992270503875e-07 endKE=8.56985770454884e-10 endStored=3.146527334872379e-15 velocity=0.001004100861614078 minGap=9.738003442950373e-06; gap=0.001h E0=1.437574684533531e-05 booked=1.437574684533531e-05 endKE=3.5071723686552947e-09 endStored=2.75233896066454e-14 velocity=0.0020312766980402105 minGap=2.0097722252046535e-08; blocked: insideMaterial=obstacleInsideBodyMaterial crossingBar=boundariesIntersect
-PASS W35 deferred admission of a window without a legal history
-RESULT passed=1 failed=0 total=1

@@ -1,2 +1,0 @@
-FAIL BM14 low-speed terms dissipation and ledger: allowed: stepped ledger under the World default: residual 0.0011386332821297967 0.001175537899439837 ratio 0.9686061867272625, extrapolated 0.0012124425167498773 of |input| 0.0004973345396926358, balance without input 0.0013837522583964566, drag 9.085368991871428e-07
-RESULT passed=0 failed=1 total=1

@@ -1,2 +1,0 @@
-TRI-STATE-STATIC shape=rabbit-cookie distances=["neck": 0, "knot": 1, "membrane": 0] rawMaxArea=0.12587606235275392 materialMaxArea=0.07307387983436121
-WALL seconds=0.110 (runner only, excludes compile)

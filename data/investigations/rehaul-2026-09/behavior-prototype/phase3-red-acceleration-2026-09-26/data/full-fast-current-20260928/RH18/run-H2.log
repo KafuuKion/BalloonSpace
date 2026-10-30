@@ -1,3 +1,0 @@
-H2 failedPieceAtomic=true splitNoRetreat=true sameSeedDraws=["retreat(0,behind,squeeze,[0])"] disabledReturnFrame=50 stickyReset=true
-FAIL H2 layer atomicity, failed pieces, splits, seeded draws and commands: H2 (f) disable retry: return event but layer back
-RESULT passed=0 failed=1 total=1

@@ -1,5 +1,0 @@
-GSD4s openOutflow=0.0005621020705969578 impulse=0.0013642338508365725 jetWork=6.072248971751812e-05
-PASS GSD4s nozzle flow and uniform recoil in one piece
-GSD5s sameLayerVelocity=0.02698515284076332 otherLayerVelocity=0.0 receivedForce=0.32382183408916004 bfdForce=0.28180838170105393 flux=0.32741612420078536
-PASS GSD5s frozen cone affects only same-layer target in one piece
-RESULT passed=2 failed=0 total=2
