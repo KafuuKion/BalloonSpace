@@ -13851,7 +13851,6 @@ public final class PhysicsWorld {
         var representativeID: Int { memberIDs.min() ?? 0 }
     }
     private var numericalMergedWindowRegions: [NumericalMergedWindowRegion] = []
-    private var numericalWindowRecoveryStalled: Set<BalloonID> = []
 
     // User-approved simplification: connected overlapping windows are one large
     // rectangular obstacle. Connectivity uses real member rectangles, not empty
@@ -13894,19 +13893,6 @@ public final class PhysicsWorld {
         }
         return (best,bestID)
     }
-    private func hasLocalCoveredExit(_ b: BalloonInstance, region: NumericalMergedWindowRegion) -> Bool {
-        let box=b.body.solverBoundingBox,frame=region.frame
-        let cap=settings.maxContactTransportPerFrame
-        let directions=[Vector2(x:frame.minX-box.maxX,y:0),Vector2(x:frame.maxX-box.minX,y:0),
-                        Vector2(x:0,y:frame.minY-box.maxY),Vector2(x:0,y:frame.maxY-box.minY)]
-        return directions.contains { d in
-            if cap.isFinite,cap>0,d.length>cap {return false}
-            guard let bounds=lastObstacles.allowedBounds else {return true}
-            return box.minX+d.x>=bounds.minX && box.maxX+d.x<=bounds.maxX
-                && box.minY+d.y>=bounds.minY && box.maxY+d.y<=bounds.maxY
-        }
-    }
-
     /// 退避到哪一层：被拖动中的气球退到窗口前方（需求方2026-09-16：顶撞窗口时允许退避且不丢拖拽焦点），
     /// 其余按前后方概率抽签。
     private func retreatLayer(for b: BalloonInstance) -> BalloonLayer {
@@ -15959,23 +15945,15 @@ public final class PhysicsWorld {
         for b in balloons where !b.isRemoving && pins[b.id] == nil && b.layer == .normal && !b.retreatDisabled {
             // 被拖动中的气球默认退到窗口前方，且不打断拖拽（需求方2026-09-16）
             let engulfer = engulfingWindowID(b)
-            // 遮盖与拥挤都改用**与挤压路径同一个口径**（决策134）：被压掉的宽度比例，
-            // 阈值直接取「最大挤压量（窗口）」那条滑块。原来这里用的是「面积亏空≥6%」的硬编码，
-            // 6%远早于挤压路径的50%，于是遮盖那条永远先触发，气球还没怎么变形就退走了
-            // （需求方2026-09-16「窗口压到气球上，退避前的形变仍然太弱」「阈值需要跟着设置走」）。
+            // 被覆盖就直接退避（需求方2026-10-30「如果被覆盖住，直接触发退避，不需要反复计算」）：
+            // 包围盒被同一块合并窗口区域盖住、遮盖比达到「遮盖退避阈值」时，本帧在子步之前就换层，
+            // 不再等挤压量过阈值（决策134）、不再试预算内的局部出口（2026-10-25），也不等驻留期。
+            // 原来这两条都不成立时球留在普通层，每帧对着整块窗口重解接触；挤压那条还要再攒满0.6秒
+            // （组合运行记录过「严重卡顿，未到退避计时门」）。
+            // 没盖满的球不受影响，仍走下面拥挤、压扁与帧末挤压路径的原驻留期。
+            let covered = engulfer != nil
+            let region = engulfer.flatMap { mergedWindowRegion(containing: $0) }
             let squeeze = b.body.worstSqueezeFraction()
-            let threshold = settings.squeezeThreshold
-            let squeezedEnough = threshold.isFinite && squeeze >= threshold
-            let region=engulfer.flatMap{mergedWindowRegion(containing:$0)}
-            let numerical=runtimeBackend == .ownedProduction && ContactSolver.materialRunResponseEnabled
-                && b.body.numericalConstraintResponseEnabled
-            // Existing accepted material engulfed without a local exit is an
-            // obstacle-layout recovery, not gradual squeezing. It must not spend
-            // the squeeze dwell forcing its way across the merged obstacle.
-            let recoveryBlocked=numerical && region.map {
-                numericalWindowRecoveryStalled.contains(b.id) || !hasLocalCoveredExit(b,region:$0)
-            } == true
-            let covered = engulfer != nil && (squeezedEnough || recoveryBlocked)
             // 第三条：**持续的面积亏空**（决策164）。前两条都有同一个盲区：
             // 气球被接触求解推到窗口边界上之后处于「半进半出」，单窗口对包围盒的遮盖比只剩0.26到0.56
             // （门限0.90，`engulfer`直接判nil），被压掉的宽度比例只有0.06到0.45（门限0.5），
@@ -16011,11 +15989,11 @@ public final class PhysicsWorld {
                 }
                 continue
             }
-            // 条件要连续成立一段时间才退避：原来是瞬时触发，窗口一压上来就退，来不及变形
-            // 「被压扁」单独用一个长得多的驻留期（决策169）
+            // 拥挤与压扁要连续成立一段时间才退避：原来是瞬时触发，窗口一压上来就退，来不及变形
+            // 「被压扁」单独用一个长得多的驻留期（决策169）。被盖满的不等（见上方2026-10-30）。
             let delay = (crushed && !crowded && !covered)
                 ? PhysicsWorld.crushRetreatDelay : PhysicsWorld.crowdRetreatDelay
-            guard recoveryBlocked || b.retreat.tickCrowd(frameDt, delay: delay) else {
+            guard covered || b.retreat.tickCrowd(frameDt, delay: delay) else {
                 if PhysicsWorld.diagnosticRetreatCountsEnabled {
                     PhysicsWorld.diagnosticRetreatCounts["驻留期未满", default: 0] += 1
                 }
@@ -16024,10 +16002,12 @@ public final class PhysicsWorld {
             if PhysicsWorld.diagnosticRetreatCountsEnabled {
                 PhysicsWorld.diagnosticRetreatCounts["真的退避了", default: 0] += 1
             }
+            // 同时拥挤又被盖住时记成「遮盖」：按拥挤记的话，拥挤一解除就回普通层，
+            // 下一帧又因为仍被盖住立刻退走，还会重新抽一次前后层。遮盖按遮盖比与滞回放回。
             b.retreat.forceRetreat(blockers: region?.memberIDs ?? engulfer.map { Set([$0]) } ?? [],
-                                   crowded: crowded && !recoveryBlocked,
-                                   covered: recoveryBlocked || (!crowded && covered),
-                                   crushed: !recoveryBlocked && !crowded && !covered && crushed,
+                                   crowded: crowded && !covered,
+                                   covered: covered,
+                                   crushed: !crowded && !covered && crushed,
                                    speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
             b.layer = retreatLayer(for: b)
             b.layerIsExplicit = false
@@ -16044,7 +16024,6 @@ public final class PhysicsWorld {
             b.normalLayerEntryRemaining = Swift.max(0, b.normalLayerEntryRemaining - frameDt)
         }
         applyCrowdingRetreat(frameDt: frameDt)
-        numericalWindowRecoveryStalled.removeAll(keepingCapacity:true)
         // 刚体模式冻结/解冻
         let rigid = isRigid
         for b in balloons {
@@ -16890,7 +16869,6 @@ public final class PhysicsWorld {
                             let resolution=numericalHardWallRoundoff(for:bodies[bi])
                             return q.indices.allSatisfy{(q[$0]-origin[$0]).length<=resolution}
                         }) {
-                            numericalWindowRecoveryStalled.formUnion(numericalWindowRecoveryRegions.keys)
                             break
                         }
                         recoveryPassOrigin=bodies.map{$0.solverPositions}
@@ -17675,7 +17653,7 @@ public final class PhysicsWorld {
             }
         }
         // If the whole region touches every display side, preserve the intact
-        // accepted pose while the existing covered-retreat dwell runs. Do not
+        // accepted pose until the existing retreat paths take it. Do not
         // fall back to destructive pointwise projection or an offscreen target.
         if selected==nil {numericalWindowRecoveryNoExit.insert(b.id)}
         let side=selected ?? 0
