@@ -12,6 +12,11 @@
 - 「被窗口覆盖时严重卡顿」：用户已给出解法，即被覆盖就直接触发退避，不反复计算。先前 agent 未反馈也未解决，本轮需明确实现并回报。
 - 结果 4 的方向（用户第二条回复）：方案 d（求解器层限制单帧压入深度）如果能同时解决数个问题，可直接做。用户另提一个想法要求评估：单球因挤压被拒时，退回上一个可用帧再触发退避。要回答两点：这能否解决大部分计算死胡同；会不会造成过多退避。评估要结合目前测试里最容易出错的情况。允许上屏测试。可直接用多个 subagent（Ultracode）。
 - 「退回上一帧再退避」改的是保护语义（原来整个世界停），评估结论报给用户之前不并入产品源。
+- 用户看完评估后的决定（2026-10-30 傍晚）：
+  - 「可以做成兜底，因为暂停的用户体验代价非常大，需要尽量避免。」退回加退避作为最后兜底，替代整世界暂停，已获批准。
+  - 「也需要看下现在算法是否存在过多兜底和补救/修正。」要审一遍现有算法里的兜底、补救与修正层。
+  - 「目前 GPT 已将性能问题从完全没法用的状态解决到了接近 60 fps 但未达到的程度，所以请你在探索的过程中也注意性能开销。」探索和设计都要计入每帧开销。按 a1 的测量，每帧存一次检查点（7.2 ms）太贵，不能照搬。
+  - 用户清空输入框时误按 Ctrl-C，停掉了重开的 a1，要求恢复。原 agent 无法续接，已按磁盘产出另起一个 agent 接着做。
 
 ## 基线
 - 分支 `codex/v2-c2-g-integration-2026-09-27`，开工前 HEAD `dd249e94d`。
@@ -37,6 +42,7 @@
 | `data/test-data/untracked/h1-continuation-20261030/eval-rollback/` | 「退回上一帧再退避」与方案 d 评估：a1 回退原型、a2 历史拒绝分类、a3 求解器根因、a4 密集场景压力、v 复核，各含 README | 忽略目录，本地保留 |
 | `data/worktrees/h1-solver-d-20261030/`、`data/build-cache/swiftpm/tasks/h1-solver-d-20261030/` | a3 插桩及轨 D 用独立 worktree（detached 3b3388670，带未提交 patch）与构建缓存（台账 active） | 忽略，方案 d 定案后按台账清 |
 | `data/worktrees/h1-zerostep-20261030/`、`data/build-cache/swiftpm/tasks/h1-zerostep-20261030/`、`data/test-data/untracked/h1-continuation-20261030/eval-zerostep/`、`eval-solver-d/` | 轨 Z（零步锁）worktree 与缓存；轨 Z、轨 D 产出 | 忽略，合入后按台账清 worktree 与缓存，产出保留 |
+| `data/test-data/untracked/h1-continuation-20261030/eval-audit/`、`data/worktrees/h1-audit-count-20261030/`、`data/build-cache/swiftpm/tasks/h1-audit-count-20261030/` | 兜底与修正层审计：产出（scout、m1 剖析、m2 触发计数、逐段目录、REPORT、VERIFY）；计数插桩用 worktree 与缓存（台账 active，可能为空） | 忽略；产出保留，worktree 与缓存在审计报告后按台账清 |
 
 ## 计划
 - 阶段 0：可构建基线（恢复 build-profile，SwiftPM release 构建 Core/MeshKit/World2/App）。
@@ -48,7 +54,16 @@
 - 阶段 0 完成：SwiftPM release 全部产品可构建（尚未组装 .app）。
 - 覆盖退避按用户解法改完并验证（见结果 3）。
 - H1 找到两条可稳定复现的停世界（见结果 4）。
-- 「退回上一帧再退避」与方案 d 的评估完成（见结果 5），已回报用户。a1（回退代价拆分、更便宜的回退路径）单独重开，仍在跑，产出在 `eval-rollback/a1-prototype/`。
+- 「退回上一帧再退避」与方案 d 的评估完成（见结果 5），已回报用户。用户批准做成兜底。
+- a1 续做（被误停后另起，从磁盘产出接着做，简报在 job tmp `a1/BRIEF2.md`）：只找低开销的兜底做法，产出在 `eval-rollback/a1-prototype/`。代价拆分已完成，见结果 6。在做的四件事：
+  - 被拒的那一帧是否已近似事务（被拒前改了哪些状态，内存快照多大）
+  - 按风险触发存档、每 K 帧存档、备用世界原地恢复，三种做法的开销
+  - 把回退原型补到能测这几种做法
+  - 给编排者写实现规格（App 接入点、Core 接口、恢复后重发抓取、闪烁、防循环、不能退避的球怎么办）
+- 进行中（workflow 3，`wf_b588f61b-f9b`，上下文在 job tmp `audit/CONTEXT.md`）：审计每帧产品路径上的兜底与修正层。
+  - scout 先划出实际编译的路径，再分段，每段一个 reader 编目。
+  - m1 按阶段计耗时并用 sample 剖析；m2 在独立 worktree 加只计数的插桩，统计各层的触发频率。
+  - 最后汇总成 `eval-audit/REPORT.md`，再做一次对抗复核，写 `VERIFY.md`。只出报告，不改产品源。
 - 进行中（workflow 2，`wf_a407bc13-e22`，共享上下文在 job tmp `wf2/CONTEXT.md`；每轨后接独立复核 agent）：
   - 轨 D：把 a3 的窗口联合求解开关做成产品级改动并跑压力矩阵。worktree `data/worktrees/h1-solver-d-20261030`。
   - 轨 Z：查「球扁着逐位不动 / late 零步锁」根因。worktree `data/worktrees/h1-zerostep-20261030`。
@@ -56,9 +71,16 @@
 
 ## 下一步
 1. 合入轨 D、轨 Z 的结果（各自过 partial80、sweep、压力矩阵、1800 流一致性）。
-2. 退回加退避是否作为最后兜底（替代整世界暂停），等用户定。
-3. 其余 H1 项（Donut 非正面积、Notes–Bunny 10.7 mm、耳根硬折）补复现场景。检查点只在 Drive 包里。
-4. 阶段 2 并行轨。
+2. 实现退回加退避兜底，替代 `fail()` 的整世界暂停（用户已批准）。按 a1 的规格做，平时开销要接近零，不能每帧存 JSON 检查点。还要做到：
+   - 遵守 canRetreat、pin、retreatDisabled、显式层、前后方开关与退避限速
+   - 恢复后重发抓取
+   - 消除「放回就又被拒」的闪烁
+   - 有防循环
+   - 定好不能退避的球怎么处理
+   合入时机避开轨 D、Z 正在改的 PhysicsWorld 段落。
+3. 审计报告出来后，按「收益/风险」挑能删、能合并或能改成按需触发的修正层。改到保护语义的先报用户。
+4. 其余 H1 项（Donut 非正面积、Notes–Bunny 10.7 mm、耳根硬折）补复现场景。检查点只在 Drive 包里。
+5. 阶段 2 并行轨。
 
 ## 结果记录
 1. **构建（阶段 0）**：`xcrun swift build -c release --disable-sandbox --scratch-path data/build-cache/swiftpm/tasks/h1-continuation-20261030 -j 4 --product BalloonSpace -Xswiftc -enable-testing`。必须带 `-enable-testing`：App 里 `PressureDepthMapping.swift` 用 `@testable import BalloonCore`，不带就报「module 'BalloonCore' was not compiled for testing」。全量约 500 s，改 PhysicsWorld 后增量约 290 s。
@@ -88,3 +110,12 @@
      - 移动窗口进联合求解：sweep 越过 610，627 遮盖退避，634 body 6 又被拒。
      - 1800 流逐帧一致。d 与 Donut 非正面积、Notes–Bunny 10.7 mm、耳根硬折无关。
    - 共同现象：HEAD、回退、d 三种跑法都出现「球扁着整段逐位不动」（HEAD 无回退跑法从第 643 帧起整世界逐位一致 71–177 帧）。这很可能就是 late 零步锁，也可能是用户感到「卡顿」的另一来源，是下一步首要根因目标。
+6. **a1 回退代价拆分（R1，无窗口，539 检查点场景，substeps 1，load 6.5–6.8；详见 `eval-rollback/a1-prototype/README.md`）**：
+   - 正常一步：均值 15.4 ms，p95 18.1 ms。
+   - `captureOwnedCheckpoint`：均值 7.2 ms（p95 7.7），每帧 594–598 KB。其中 5 个 reference 球内层 JSON 编码占 3.9 ms。每帧都存会让一帧接近 23 ms，不可用。
+   - fresh world 本身几乎不花时间（0.08 ms）。网格、策略、donut 配方在进程启动时一次备好（348 ms），App 也是这样缓存的。
+   - v2 恢复到新世界：均值 180.5 ms（p95 194）。外层 JSON 解码 0.7 ms，内层 5.0 ms，约 170 ms 花在逐球 spawn 构造骨架上。
+   - v1 原地恢复到 id 与形状列表一致的备用世界：均值 8.6 ms（p95 9.3），跳过 spawn。
+   - 恢复后第一步 17.2 ms（平常 15.4 ms）。
+   - 确定性：600 帧处从三种方式恢复出的跟随世界，与主世界同步跑 40 帧，最大差 0。
+   - 推论（待 a1 续做验证）：假如平时有便宜的存档方式，恢复又走「备用世界加 v1 原地恢复」，那么一次回退约为恢复 9 ms 加重算一步 17 ms，卡一到两帧，不再是 20–60 帧。还没解决的有两点：平时怎么便宜地存档；增删球之后备用世界怎么保持同步。
