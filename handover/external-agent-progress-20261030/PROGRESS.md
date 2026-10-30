@@ -49,7 +49,7 @@
 - 覆盖退避按用户解法改完并验证（见结果 3）。
 - H1 找到两条可稳定复现的停世界（见结果 4）。
 - 「退回上一帧再退避」与方案 d 的评估完成（见结果 5），已回报用户。a1（回退代价拆分、更便宜的回退路径）单独重开，仍在跑，产出在 `eval-rollback/a1-prototype/`。
-- 进行中（workflow 2）：
+- 进行中（workflow 2，`wf_a407bc13-e22`，共享上下文在 job tmp `wf2/CONTEXT.md`；每轨后接独立复核 agent）：
   - 轨 D：把 a3 的窗口联合求解开关做成产品级改动并跑压力矩阵。worktree `data/worktrees/h1-solver-d-20261030`。
   - 轨 Z：查「球扁着逐位不动 / late 零步锁」根因。worktree `data/worktrees/h1-zerostep-20261030`。
   - 两轨都只交 patch 与证据，由编排者合入当前分支并跑红控。
