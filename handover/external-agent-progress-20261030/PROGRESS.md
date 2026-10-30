@@ -51,7 +51,7 @@
 | `data/test-data/untracked/h1-continuation-20261030/eval-audit/` | 兜底与修正层审计产出（scout、m1 剖析、m2 触发计数与 `counters.patch`、逐段目录、REPORT、VERIFY） | 忽略，产出保留 |
 | `data/test-data/untracked/h1-continuation-20261030/eval-gate2/`、`eval-cover999/` | 轨 G（gate 2 压扁球冻世界）、轨 C（cover7095 第 999 帧拒绝）产出。轨 G 接着用 zerostep worktree。轨 C 重置 solver-d worktree 被权限拒绝，改在 job tmp 的 `c/tree` 自建树；轨 D 已搁置，diff 存为 `eval-solver-d/window-joint.patch` |  忽略，产出保留 |
 | `data/worktrees/h1-rollback-20261030/`、`data/build-cache/swiftpm/tasks/h1-rollback-20261030/`、`data/test-data/untracked/h1-continuation-20261030/eval-txn/` | 退回加退避兜底的实现（workflow 5）：worktree（detached 86ee90e47，未提交改动）、构建缓存（台账 active）、产出（inventory、Design、harness、patch、复核） | 忽略；合入后按台账清 worktree 与缓存，产出保留 |
-| `data/test-data/untracked/h1-continuation-20261030/eval-pin/`（含 `base-z-plus-gate2-dormant.diff`） | workflow 7：钉住的扁球根因修复（方案 a）与 newton 分解冻结诊断。用 zerostep worktree，其中未提交的 zero-step.patch 加 gate2-combined.patch（G 开关全关）就是基线，快照即该 diff | 忽略，产出保留；zerostep worktree 在 workflow 7 结束前勿清 |
+| `data/test-data/untracked/h1-continuation-20261030/eval-pin/`（含 `base-z-plus-gate2-dormant.diff`、`pin.patch`、`full.patch`、`from-job-tmp/`） | workflow 7 产出：方案 a（不合入）与 newton 分解冻结诊断、最小修法的 numpy 重放。zerostep worktree 当前是「Z 加 gate2 开关全关加 pin」，反打 `pin.patch` 即回到基线快照 | 忽略，产出保留；zerostep worktree 与缓存留作 newton 修法的基底 |
 | `data/worktrees/h1-newwin-20261030/`、`data/build-cache/swiftpm/tasks/h1-newwin-20261030/`、`data/test-data/untracked/h1-continuation-20261030/eval-newwin/` | 新窗口直接退避替代决策 173 斜坡（workflow 6）：worktree（detached b78b8eaf0，未提交改动）、构建缓存（台账 active）、产出（Design、标定场景与 harness、patch、复核） | 忽略；合入后按台账清 worktree 与缓存，产出保留 |
 
 ## 计划
@@ -79,17 +79,15 @@
 - workflow 2（轨 D、轨 Z）已结束，结论见结果 7。轨 D 搁置不合入。轨 Z 的 gate 1 修复正确，但要等 gate 2 一起合。
 - 清理（2026-10-30 夜）：删掉 h1-solver-d、h1-audit-count 的 worktree 与构建缓存（diff 已存为 `window-joint.patch`、`counters.patch`，逐字节核对过），台账标 completed；job tmp 删掉已结束各轨的草稿（5.2 GB→3.1 GB）；`eval-solver-d/bin` 的可重建二进制 79 MB 删掉。留着的是在跑的 workflow 还会用的：job tmp 的 a1、a4、c、g、z、wf2/4/5/6/7，zerostep、rollback、newwin 三个 worktree 与缓存，h1-continuation 缓存（HEAD 基线）。
 - workflow 4（`wf_a5161528-bdc`，轨 G、轨 C）已结束，见结果 10。gate 2 没解决；cover999 找到根因，可默认关合入。
-- 进行中（workflow 7，`wf_7ccb5068-e92`，上下文在 job tmp `wf7/CONTEXT.md`）：gate 2 的根因修复，产出 `eval-pin/`。
-  - 实现：方案 a。被压扁的球自身边在 t=0 已经相贴，不再当成新穿入，只要不产生新的穿入就放行。默认关的开关，关时与基线逐帧一致。
-  - 并行：只读诊断 newton 分解失败那种冻结（sweep1.2 comb-0.6，358 帧）。
-  - 评估：A4 全矩阵，比较基线、A、A+G2、A+G1、A+组合；看扁球能否复原、乒乓是否消失、自交与弹跳。另跑长流与配对帧耗时。
-  - 然后两路对抗复核，最多两轮修复。
+- workflow 7（`wf_7ccb5068-e92`）已结束，见结果 11。方案 a 解决不了 gate 2，不合入（patch 保留）。冻世界的两类（钉住、newton 分解）同根：扁球边界在零距离处贴着自己。
+- 清理（2026-10-31 凌晨）：job tmp 删掉 wf7、g、z、c（共约 3.2 GB）。删前把其中独有的脚本与笔记（约 460 KB）存进对应 eval 目录的 `from-job-tmp/`；源码树副本与 HEAD 相同，没存。核对过 `eval-pin/full.patch` 与 zerostep worktree 的 diff 逐字节一致。a1、a4 留着（workflow 5 的脚本拿它们当 TMPDIR）。
 
 ## 下一步（本 agent，只做高难）
-1. 等 workflow 5（兜底）、6（新窗口退避）、7（钉住扁球）结论；看 workflow 5 时核对 stepOwned 前置拒绝（不走世界 catch、直接让 App 暂停）有没有被兜底接住。
-2. 合入：zero-step.patch、gate 2 修复（开关要用户批准）、cover999.patch（默认关，合入时顺带加上「0% 不越过」的条件）、兜底、新窗口退避。几个 patch 都改 PhysicsWorld 退避与求解代码，交互复杂，由本 agent 合。合后跑受影响红控、全量红控与配对帧耗时。合入前把 Z 与 gate 2 的数据报用户。
-3. 其余 H1 项：Donut 非正面积、Notes–Bunny 10.7 mm 穿入、耳根硬折。先补复现场景（检查点只在 Drive 包里），再找根因。
-4. 阶段 2 的高难项：H3（⌘整体固定加局部拉扯、触摸板压力）、H2（多显示器与生命周期）、H5（光照、HDR/EDR、背景模糊）。H4 排在全部 2D 之后。额度紧，按串行做，不再大并行。
+1. 等 workflow 5（兜底）、6（新窗口退避）结论；看 workflow 5 时核对 stepOwned 前置拒绝（不走世界 catch、直接让 App 暂停）有没有被兜底接住。之后串行，不再开并行。
+2. 合入：兜底、新窗口退避、cover999.patch（默认关，合入时顺带加上「0% 不越过」的条件）。zero-step.patch 必须和 gate 2 的修复一起合；gate 2 的方向等用户定（结果 11）。几个 patch 都改 PhysicsWorld 退避与求解代码，交互复杂，由本 agent 合。合后跑受影响红控、全量红控与配对帧耗时。
+3. newton 分解冻结的最小修法（结果 11）：在 zerostep worktree 先反打 `eval-pin/pin.patch`，回到「Z 加 gate2 开关全关」，再加默认关的开关，跑 sweep1.2 comb-0.6、sweep0.3、dragcorner comb-0.7、multi comb-0.7，数 Z 帧有多少变成移动、有没有变成钉住。
+4. 其余 H1 项：Donut 非正面积、Notes–Bunny 10.7 mm 穿入、耳根硬折。先补复现场景（检查点只在 Drive 包里），再找根因。
+5. 阶段 2 的高难项：H3（⌘整体固定加局部拉扯、触摸板压力）、H2（多显示器与生命周期）、H5（光照、HDR/EDR、背景模糊）。H4 排在全部 2D 之后。额度紧，按串行做，不再大并行。
 
 ## 移交清单（较易，留给其他 agent；本 agent 不做）
 - 打开 `retreatAvoidsOccupiedLayer`（cover999，结果 10）。口径用户已定：某一侧概率为 0% 时不越过，此时的穿入交给兜底；这个条件由本 agent 合入 cover999 时加上，开关仍默认关。接手者补测一次挤压退避、一次湿增长退避，并与 Z、G、兜底一起重跑 A4 矩阵，都通过后把默认改为开。
@@ -209,3 +207,20 @@
      - 风险：开了会压过用户设置的前后概率（后层 0% 时也可能去后层）。覆盖、拥挤、压扁、湿增长、挤压退避都走这里，后两种没测。放回普通层与抓取回前层两条路也不看同伴（coverresize 第 819 帧 69.3 mm），兜底的放回同伴检查管的就是这里。
      - 复核结论：默认关合入。开之前补测挤压、湿增长退避，并与 Z、G、兜底一起重跑矩阵。
    - 轨 D 的 worktree 重置被权限拒绝，未改动；轨 C 改在 job tmp 自建树做。
+11. **workflow 7（`wf_7ccb5068-e92`）：钉住的扁球（方案 a）与 newton 分解冻结诊断（产出 `eval-pin/`，含 `newton/`、`eval/`、`verify/recheck1`、`verify/recheck2`）**：
+   - 钉住机制：扁球的边界贴着一条静态平面来回折（multi 267 个顶点里 181 个、sweep0.3 里 251 个在同一平面上），层叠先后没有记录。t=0 已相贴的自身边对，离开方向的导数只有舍入量（3.3e-17），被算成「正在进入」，`limitMaterialDirection` 给步长比例 0。跨球边对从不钉住。
+   - 方案 a（开关 `touchingSelfPairRecovery`，默认关；`pin.patch`，全量 `full.patch`）：只放行穿入深度在舍入量（gap·√eps ≈ 7.45e-13 m）以内的相贴边对。球没有被放开：真正挡住零步的是 0.1–2 mm 深的真实自交；不设上限的放行会接受到 2.2 mm。
+   - 两轮修复堵住了开关打开后的保护缺口：舍入量放行的边对下一步变成「旧相交」后越陷越深；放行的岛上 ring ≤ 12 的近邻边对没有检查。修完后开关在任何场景都消不掉冻结：sweep0.3 整世界冻 251 帧，与基线相同；multi 与基线逐位一致。另有几处变坏：
+     - sqbunny：兔子被压扁、冻 290 帧、不跟抓取
+     - sweep0.6 回退版：4/6 两球重叠约 4 mm 冻 898 帧，基线退到 0.28 mm（跨球边对只有闭合对受检查，这是基线缺口）
+     - A 加组合开关：一帧弹 178–484 mm
+     关时与基线逐帧一致（A4、1800 流）。
+   - 结论：方案 a 不合入，也不作为默认关的代码合入（没有收益）；patch 保留。
+   - 评估矩阵（11 场景 × 8 变体，88 次）：单开 G2 最好。ROLLBACK=0 下 11 个场景整世界冻结帧都是 0（基线合计 251），拒绝 7（基线 7），最坏单球冻 35 帧，换层每 10 s 13 次。复核更正：ROLLBACK=1（带回退兜底原型）时 G2 在 sweep1.2 第 834 帧放弃，sweep0.3 球 3 冻住，sweep0.6 整世界冻 884 帧；1800 流从 582 帧起分叉。G1 不建议。不开 G1 时扁球都不会复原。
+   - newton 分解冻结（Z 类，`newton/README.md`）：与 G 开关无关，sweep0.3 基线就有 45 帧。
+     - 机制：扁球在零距离处同一张面被看两次、法向相反，成了成对的反向硬约束（目标 0，等于把等式写成两条不等式），845 帧有 38 对，另有 183 条近乎重复的平行行。内点法失去严格内点，条件数 3.7e16，Cholesky 第 42 个主元为负（`ContactSolver.swift` 2481）。硬误差停在 8.07e-11，高于可行容差 7.5e-13，最佳解停在原点。
+     - 为什么是冻世界：求解器把分解失败当合法结果返回零步，PhysicsWorld 不读这个失败。6 个球共用一次求解，且已先恢复到起点姿态（PhysicsWorld 16662），所以全部不动。没有拒绝，兜底也接不到。
+   - 与钉住同根：都是一个球的边界在零距离处贴着自己。在这些场景里，来源是窗口逐点投影把环的两侧都推到窗口平面上。
+   - newton 最小修法（只在 numpy 重放里验证过）：迭代结束仍无可行解时，取最后的迭代点，只对违反的硬约束做最小范数修正，再用原可行性与能量判据检查，通过才接受，否则照旧取原点。四个捕获系统都变成可行、能量更低的移动（maxcoef 0.06–0.15）。容差不放宽；多一步计算，按规则放在默认关的开关后。
+   - 根部做法候选（都要用户定）：静态平面投影保留层次顺序；方向对每层重合面都给约束；退避时恢复原形（用户偏好直接退避，不推荐）。
+   - 编排者改了 README 第 515 行附近一句过度结论（复核唯一阻断项）：放开的岛不会比基线走得更远，这句不对，基线停在舍入量阻挡处。
