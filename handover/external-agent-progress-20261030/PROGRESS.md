@@ -19,6 +19,7 @@
   - 用户清空输入框时误按 Ctrl-C，停掉了重开的 a1，要求恢复。原 agent 无法续接，已按磁盘产出另起一个 agent 接着做。
 - 用户看完 a1 结论后（2026-10-30 晚）：「a1接受内存快照。」即采用 Core 帧起点内存快照加回滚，不用 JSON 检查点或备用世界的折中做法。workflow 5 正按此实现。
 - 用户另问决策 173 的新窗口斜坡与窗口联合求解是什么（已解释）。随后决定：「取消决策173的斜坡是可接受的，但不一定要走联合求解，可以和拒绝则退避一起做，避免几帧时间推到边缘、摊开气球且难以恢复。……相对于强行让气球被推开，冒着形状失真且难以恢复的风险做这样的高计算量特殊处理，我认为不如直接退避。」即：去掉新窗口斜坡；新窗口深压在球上时在任何接触求解之前直接退避，浅压的当帧全额修正；剩下的拒绝由退回加退避兜底。轨 D（新窗口进联合求解）不做。按此开 workflow 6。
+- 用户看完 workflow 4 回报后（2026-10-30 夜）：「你的两个假设都合理。」即新窗口退避的两条假设成立：不能退避的球暂保留旧斜坡；出生斜坡与移动窗口不变。又说：「由于额度消耗快于预期，请你专注于解决高难问题。那些难度稍微低一些的可以仍然留着，你先不做，在你完成后再交给其他agent做。」本 agent 只做 H 项、核心根因及其合入，较易项列入下面「移交清单」，不做。在跑的 workflow 5、6、7 照常跑完。
 
 ## 基线
 - 分支 `codex/v2-c2-g-integration-2026-09-27`，开工前 HEAD `dd249e94d`。
@@ -80,13 +81,20 @@
   - 评估：A4 全矩阵，比较基线、A、A+G2、A+G1、A+组合；看扁球能否复原、乒乓是否消失、自交与弹跳。另跑长流与配对帧耗时。
   - 然后两路对抗复核，最多两轮修复。
 
-## 下一步
-1. workflow 7 有结论后，把 zero-step.patch、gate 2 修复（要用户批准开关）、cover999.patch（开关默认关）一起合入当前分支，跑受影响红控，并测配对帧耗时。合入前把 Z 与 gate 2 的数据报用户。cover999 开关要用户批准才开；开之前补测一次挤压退避、一次湿增长退避，并与 Z、G、兜底一起重跑矩阵。
-2. workflow 5 复核通过后合入退回加退避兜底（与 zero-step、gate 2、cover999 一起合，可能要合并 agent），跑全量红控与配对帧耗时。
-3. workflow 6 复核通过后合入新窗口直接退避（与兜底一起跑红控）。
-4. 提速项按复核修正后的口径做（结果 9 复核）：排名 1（实测 -1.46 ms，含 #64）、3（环境变量缓存）、4（组合目标校验按目标内容做缓存键）、5（PAV 与 staticSidesPenetrate 用脏标记），估计合计约 2.2–3.0 ms；排名 6 已有宽相、排名 8 收窄 buildCandidates 会改物理，均不做。改保护语义的（覆盖放回加 0.30 重叠门）先报用户；方案 d 的 d1 已被用户决定取代。
-5. 其余 H1 项（Donut 非正面积、Notes–Bunny 10.7 mm、耳根硬折）补复现场景。检查点只在 Drive 包里。
-6. 阶段 2 并行轨。
+## 下一步（本 agent，只做高难）
+1. 等 workflow 5（兜底）、6（新窗口退避）、7（钉住扁球）结论；看 workflow 5 时核对 stepOwned 前置拒绝（不走世界 catch、直接让 App 暂停）有没有被兜底接住。
+2. 合入：zero-step.patch、gate 2 修复（开关要用户批准）、cover999.patch（默认关）、兜底、新窗口退避。几个 patch 都改 PhysicsWorld 退避与求解代码，交互复杂，由本 agent 合。合后跑受影响红控、全量红控与配对帧耗时。合入前把 Z 与 gate 2 的数据报用户。
+3. 其余 H1 项：Donut 非正面积、Notes–Bunny 10.7 mm 穿入、耳根硬折。先补复现场景（检查点只在 Drive 包里），再找根因。
+4. 阶段 2 的高难项：H3（⌘整体固定加局部拉扯、触摸板压力）、H2（多显示器与生命周期）、H5（光照、HDR/EDR、背景模糊）。H4 排在全部 2D 之后。额度紧，按串行做，不再大并行。
+
+## 移交清单（较易，留给其他 agent；本 agent 不做）
+- 打开 `retreatAvoidsOccupiedLayer`（cover999，结果 10）。建议的口径：某一侧概率为 0% 时不越过，此时的穿入交给兜底。用户尚未选定，开之前再问一次。开之前补测一次挤压退避、一次湿增长退避，并与 Z、G、兜底一起重跑 A4 矩阵。
+- 提速（结果 9 复核口径）：排名 1（终端值采集与 virtual partition 记录，实测 -1.46 ms）、3（环境变量缓存）、4（组合目标校验按目标内容做缓存键）、5（PAV 与 staticSidesPenetrate 用脏标记）。排名 6、8 不做。
+- 死层：约 10 组从不触发的层，App 实跑核对后再删（`eval-audit/REPORT.md`）。
+- 把各 workflow README 里的「Doc draft」决策文字写进 `docs/development-guide.md`（新窗口退避取代决策 173 的部分、gate 1 收敛判据等）。
+- M1（设置、持久化、全部产品入口）、M2（液体/混合与自定义 SVG）、M3（整 App 可见 60 fps）。
+- 阶段 3：在 `./build/` 组装新 .app，安全启动退出，校验状态 hash。
+- 收尾清理：按台账释放 h1-solver-d（轨 D 已搁置，diff 已存）、h1-audit-count、h1-zerostep、h1-rollback、h1-newwin 的 worktree 与构建缓存（先确认对应 workflow 已合入或搁置），清 job tmp。
 
 ## 结果记录
 1. **构建（阶段 0）**：`xcrun swift build -c release --disable-sandbox --scratch-path data/build-cache/swiftpm/tasks/h1-continuation-20261030 -j 4 --product BalloonSpace -Xswiftc -enable-testing`。必须带 `-enable-testing`：App 里 `PressureDepthMapping.swift` 用 `@testable import BalloonCore`，不带就报「module 'BalloonCore' was not compiled for testing」。全量约 500 s，改 PhysicsWorld 后增量约 290 s。
