@@ -35,7 +35,8 @@
 | `data/worktrees/svg-next-native-20261028/packaging/liquid/runtime-seed/recorded-obstacles.json` 与同目录 `state/custom-shape-authoring/candidates/007775ae-…/revisions/a114507c-…/generated.balloonmesh` | 复现用窗口障碍与自定义形状网格（检查点里 id 6 的原资产） | worktree 内，勿随 worktree 整体清掉 |
 | `data/test-data/untracked/h1-continuation-20261030/repro-logs/` | partial80、sweep 停世界日志，含完整 `r141-mixed-first-refusal` JSON | 忽略目录，本地保留 |
 | `data/test-data/untracked/h1-continuation-20261030/eval-rollback/` | 「退回上一帧再退避」与方案 d 评估：a1 回退原型、a2 历史拒绝分类、a3 求解器根因、a4 密集场景压力、v 复核，各含 README | 忽略目录，本地保留 |
-| `data/worktrees/h1-solver-d-20261030/`、`data/build-cache/swiftpm/tasks/h1-solver-d-20261030/` | a3 插桩用独立 worktree（detached ba026a827）与构建缓存（台账 active） | 忽略，方案 d 定案后按台账清 |
+| `data/worktrees/h1-solver-d-20261030/`、`data/build-cache/swiftpm/tasks/h1-solver-d-20261030/` | a3 插桩及轨 D 用独立 worktree（detached 3b3388670，带未提交 patch）与构建缓存（台账 active） | 忽略，方案 d 定案后按台账清 |
+| `data/worktrees/h1-zerostep-20261030/`、`data/build-cache/swiftpm/tasks/h1-zerostep-20261030/`、`data/test-data/untracked/h1-continuation-20261030/eval-zerostep/`、`eval-solver-d/` | 轨 Z（零步锁）worktree 与缓存；轨 Z、轨 D 产出 | 忽略，合入后按台账清 worktree 与缓存，产出保留 |
 
 ## 计划
 - 阶段 0：可构建基线（恢复 build-profile，SwiftPM release 构建 Core/MeshKit/World2/App）。
@@ -46,14 +47,18 @@
 ## 当前状态
 - 阶段 0 完成：SwiftPM release 全部产品可构建（尚未组装 .app）。
 - 覆盖退避按用户解法改完并验证（见结果 3）。
-- H1 找到两条可稳定复现的停世界（见结果 4）。用户已回复方向（见「用户本轮决定」末两条）。
-- 进行中：多 agent 评估「退回上一帧再退避」与方案 d（workflow `wf_b0bcb0d5-6f4`）。a1 回退原型与代价 → a4 密集场景压力 → v 复核；并行 a2 历史拒绝分类、a3 求解器根因与方案 d。只用无头复现与独立 worktree，不改主工作树产品源。产出在 `eval-rollback/` 各子目录 README。
-- a1 于 17:07 因 API 流中断退出，未写产出；a4 因此自建了回退包装器并完成压力测试。a1 已单独重开（brief 在 job tmp `a1/BRIEF.md`），只补 a4 未覆盖的部分：回退代价拆分与更便宜的回退路径、回退瞬间的画面跳动、变体、1800 流一致性、App 集成约束。
+- H1 找到两条可稳定复现的停世界（见结果 4）。
+- 「退回上一帧再退避」与方案 d 的评估完成（见结果 5），已回报用户。a1（回退代价拆分、更便宜的回退路径）单独重开，仍在跑，产出在 `eval-rollback/a1-prototype/`。
+- 进行中（workflow 2）：
+  - 轨 D：把 a3 的窗口联合求解开关做成产品级改动并跑压力矩阵。worktree `data/worktrees/h1-solver-d-20261030`。
+  - 轨 Z：查「球扁着逐位不动 / late 零步锁」根因。worktree `data/worktrees/h1-zerostep-20261030`。
+  - 两轨都只交 patch 与证据，由编排者合入当前分支并跑红控。
 
 ## 下一步
-1. 汇总评估，回报用户：退回加退避能覆盖哪些已知失败、退避频率、代价。方案 d 若判定能同时解决数个问题就直接实施。
-2. 其余 H1 项（Donut 非正面积、Notes–Bunny 10.7 mm、耳根硬折、late 零步锁）补复现场景，核对是否同一根因。
-3. 阶段 2 并行轨。
+1. 合入轨 D、轨 Z 的结果（各自过 partial80、sweep、压力矩阵、1800 流一致性）。
+2. 退回加退避是否作为最后兜底（替代整世界暂停），等用户定。
+3. 其余 H1 项（Donut 非正面积、Notes–Bunny 10.7 mm、耳根硬折）补复现场景。检查点只在 Drive 包里。
+4. 阶段 2 并行轨。
 
 ## 结果记录
 1. **构建（阶段 0）**：`xcrun swift build -c release --disable-sandbox --scratch-path data/build-cache/swiftpm/tasks/h1-continuation-20261030 -j 4 --product BalloonSpace -Xswiftc -enable-testing`。必须带 `-enable-testing`：App 里 `PressureDepthMapping.swift` 用 `@testable import BalloonCore`，不带就报「module 'BalloonCore' was not compiled for testing」。全量约 500 s，改 PhysicsWorld 后增量约 290 s。
@@ -68,3 +73,18 @@
    - `sweep`：窗口以 0.6 m/s 横扫，把 id 4 推向 id 6 与屏幕边。挤压量 0.29→0.59、亏空 0.67，在挤压退避 0.16 s 驻留期满之前，第 610 步 `reference_current_endpoint_wrongWinding`。
    - App 里任何一步抛错都走 `fail()`，`paused = true`（`R141OwnedAppRuntime.swift:1813`），整个世界停住，用户看到的是冻结或严重卡顿。
    - 复现：`bash data/test-data/untracked/h1-continuation-20261030/harness/build-harness.sh <harness>/cover/main.swift <out>`，再 `COVER_MODE=partial80 bash <harness>/run.sh <out> <log>`。
+5. **「退回上一帧再退避」评估（workflow `wf_b0bcb0d5-6f4`，详见 `eval-rollback/` 各 README）**：
+   - 原型（a4 自建、v 复核）：每次被拒退回上一帧，强制该球按「压扁」退避。partial80、sweep 及压力场景的停世界全部变成继续运行；无循环（同帧多次回退 0、同球 60 帧内重复 0）；未见对未受压球的误退避。
+   - 频率：密集拖窗口时每 1000 帧被拒 1–6.4 次（0.3 m/s 1.04、0.6 m/s 1.42、1.2 m/s 6.38、三窗口 2.32、拖球进角落加窗口 3.70）；静止或缩放遮盖到 95% 为 0。被拒来自「窗口穿过已被挤压的球」，与遮盖比无关。
+   - 代价与副作用：
+     - 每帧存检查点约 590 KB JSON，耗时 7–22 ms。一次回退 0.2–1.3 s（fresh world 加 restore 0.18–0.75 s），即 20–60 帧可见卡顿。测量时机器负载 5–17。
+     - 强制退避跳过决策 169 的 3 s 可见挤压中剩余的 1.2–3.0 s（19 次里 13 次计时已在跑，9 次只跑了 ≤0.12 s）。
+     - 1.2 m/s 下 ball 3 有 12 次退避，约 20 次/分钟。另有「放回普通层、下一帧又被拒」的一帧闪烁。
+     - 被强制退避的球 17 次里 16 次之后长时间逐位不动，扁着停住（亏空 0.6–1.0，37–399 帧或到结束）；只有 partial80 恢复。
+     - restore 不是逐位一致：有绳时两帧后差 0.19–1.0 mm，到 1800 步差 0.2–0.4 m；删除中的球退场晚 6 帧。
+   - 历史分类（a2）：硬停 12 类；与挤压、窗口相关 8 类；退回加退避干净解决 3 类、部分 5 类、不适用 4 类。卡顿、零步锁、观感问题因为不抛错都不会触发。
+   - 方案 d 根因（a3）：每帧 0.04 m 的深度预算已存在（联合求解 `numericalWindowRecoveryBudget`），但「刚出现（决策 173 斜坡未满）」和「正在移动」的窗口绕过联合求解，走逐点投影，把每个顶点单独推到最近出口，孔环被压到零面积。两种情况都有合法空间，拒绝是求解器造成的。实验开关（patch `eval-rollback/a3-solver/a3-window-joint-flags.patch`，默认关）：
+     - 斜坡只按出生算：partial80 通过，亏空峰 0.50（HEAD 0.92），帧均 19 ms。
+     - 移动窗口进联合求解：sweep 越过 610，627 遮盖退避，634 body 6 又被拒。
+     - 1800 流逐帧一致。d 与 Donut 非正面积、Notes–Bunny 10.7 mm、耳根硬折无关。
+   - 共同现象：HEAD、回退、d 三种跑法都出现「球扁着整段逐位不动」（HEAD 无回退跑法从第 643 帧起整世界逐位一致 71–177 帧）。这很可能就是 late 零步锁，也可能是用户感到「卡顿」的另一来源，是下一步首要根因目标。
