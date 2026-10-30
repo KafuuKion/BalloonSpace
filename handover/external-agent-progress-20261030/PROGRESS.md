@@ -33,6 +33,9 @@
 | `data/test-data/untracked/h1-continuation-20261030/harness/` | H1 无头复现（约 50 KB）：`flow/` 为 539 检查点起的 1800 步长流，`cover/` 为四种覆盖场景；`run.sh` 自动从上面的 hotfix zip 取检查点 | 忽略目录，本地保留 |
 | `data/test-data/untracked/liquid-unified-bulk-app-20261029/recovery/17029.json` | 复现用设置（用户实际设置快照） | 忽略目录，本地保留 |
 | `data/worktrees/svg-next-native-20261028/packaging/liquid/runtime-seed/recorded-obstacles.json` 与同目录 `state/custom-shape-authoring/candidates/007775ae-…/revisions/a114507c-…/generated.balloonmesh` | 复现用窗口障碍与自定义形状网格（检查点里 id 6 的原资产） | worktree 内，勿随 worktree 整体清掉 |
+| `data/test-data/untracked/h1-continuation-20261030/repro-logs/` | partial80、sweep 停世界日志，含完整 `r141-mixed-first-refusal` JSON | 忽略目录，本地保留 |
+| `data/test-data/untracked/h1-continuation-20261030/eval-rollback/` | 「退回上一帧再退避」与方案 d 评估：a1 回退原型、a2 历史拒绝分类、a3 求解器根因、a4 密集场景压力、v 复核，各含 README | 忽略目录，本地保留 |
+| `data/worktrees/h1-solver-d-20261030/`、`data/build-cache/swiftpm/tasks/h1-solver-d-20261030/` | a3 插桩用独立 worktree（detached ba026a827）与构建缓存（台账 active） | 忽略，方案 d 定案后按台账清 |
 
 ## 计划
 - 阶段 0：可构建基线（恢复 build-profile，SwiftPM release 构建 Core/MeshKit/World2/App）。
@@ -44,7 +47,7 @@
 - 阶段 0 完成：SwiftPM release 全部产品可构建（尚未组装 .app）。
 - 覆盖退避按用户解法改完并验证（见结果 3）。
 - H1 找到两条可稳定复现的停世界（见结果 4）。用户已回复方向（见「用户本轮决定」末两条）。
-- 进行中：多 agent 评估「退回上一帧再退避」与方案 d。分三块：回退原型与代价、历史拒绝分类、partial80/sweep 求解器根因。只用无头复现与独立 worktree，不改主工作树产品源。
+- 进行中：多 agent 评估「退回上一帧再退避」与方案 d（workflow `wf_b0bcb0d5-6f4`）。a1 回退原型与代价 → a4 密集场景压力 → v 复核；并行 a2 历史拒绝分类、a3 求解器根因与方案 d。只用无头复现与独立 worktree，不改主工作树产品源。产出在 `eval-rollback/` 各子目录 README。
 
 ## 下一步
 1. 汇总评估，回报用户：退回加退避能覆盖哪些已知失败、退避频率、代价。方案 d 若判定能同时解决数个问题就直接实施。
