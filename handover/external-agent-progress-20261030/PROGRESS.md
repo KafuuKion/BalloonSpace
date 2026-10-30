@@ -43,6 +43,7 @@
 | `data/worktrees/h1-solver-d-20261030/`、`data/build-cache/swiftpm/tasks/h1-solver-d-20261030/` | a3 插桩及轨 D 用独立 worktree（detached 3b3388670，带未提交 patch）与构建缓存（台账 active） | 忽略，方案 d 定案后按台账清 |
 | `data/worktrees/h1-zerostep-20261030/`、`data/build-cache/swiftpm/tasks/h1-zerostep-20261030/`、`data/test-data/untracked/h1-continuation-20261030/eval-zerostep/`、`eval-solver-d/` | 轨 Z（零步锁）worktree 与缓存；轨 Z、轨 D 产出 | 忽略，合入后按台账清 worktree 与缓存，产出保留 |
 | `data/test-data/untracked/h1-continuation-20261030/eval-audit/`、`data/worktrees/h1-audit-count-20261030/`、`data/build-cache/swiftpm/tasks/h1-audit-count-20261030/` | 兜底与修正层审计：产出（scout、m1 剖析、m2 触发计数、逐段目录、REPORT、VERIFY）；计数插桩用 worktree 与缓存（台账 active，可能为空） | 忽略；产出保留，worktree 与缓存在审计报告后按台账清 |
+| `data/test-data/untracked/h1-continuation-20261030/eval-gate2/`、`eval-cover999/` | 轨 G（gate 2 压扁球冻世界）、轨 C（cover7095 第 999 帧拒绝）产出。轨 G 接着用 zerostep worktree，轨 C 把 solver-d worktree 重置为 HEAD 加 zero-step.patch 后接着用（D 的 diff 先存为 `eval-cover999/d-worktree-before-reset.patch`） | 忽略，产出保留 |
 
 ## 计划
 - 阶段 0：可构建基线（恢复 build-profile，SwiftPM release 构建 Core/MeshKit/World2/App）。
@@ -64,13 +65,20 @@
   - scout 先划出实际编译的路径，再分段，每段一个 reader 编目。
   - m1 按阶段计耗时并用 sample 剖析；m2 在独立 worktree 加只计数的插桩，统计各层的触发频率。
   - 最后汇总成 `eval-audit/REPORT.md`，再做一次对抗复核，写 `VERIFY.md`。只出报告，不改产品源。
+- workflow 2（轨 D、轨 Z）已结束，结论见结果 7。轨 D 搁置不合入。轨 Z 的 gate 1 修复正确，但要等 gate 2 一起合。
+- 进行中（workflow 4，`wf_a5161528-bdc`，上下文在 job tmp `wf4/CONTEXT.md`，每轨后接独立复核）：
+  - 轨 G：解决 gate 2（被扫扁的球让整个世界冻住），基于 zero-step.patch。分两部分，各自单测再合测：
+    - G1 预防：亏空严重时不等 3 s 压扁驻留期就退避。属退避规则变化，做成默认关的开关，要用户批准。
+    - G2 稳健：一个球退化时不让整个世界冻住，评估按接触岛分别取步长比例。
+  - 轨 C：查 cover7095 第 999 帧同层球 43 mm 穿入的拒绝。Z 单独、D 单独都会走到这里，HEAD 因为 643–798 冻住所以走不到。
+  - 每个 patch 都要报同负载下与基线配对的帧耗时。改到保护语义的一律默认关并报用户。
 - 进行中（workflow 2，`wf_a407bc13-e22`，共享上下文在 job tmp `wf2/CONTEXT.md`；每轨后接独立复核 agent）：
   - 轨 D：把 a3 的窗口联合求解开关做成产品级改动并跑压力矩阵。worktree `data/worktrees/h1-solver-d-20261030`。
   - 轨 Z：查「球扁着逐位不动 / late 零步锁」根因。worktree `data/worktrees/h1-zerostep-20261030`。
   - 两轨都只交 patch 与证据，由编排者合入当前分支并跑红控。
 
 ## 下一步
-1. 合入轨 D、轨 Z 的结果（各自过 partial80、sweep、压力矩阵、1800 流一致性）。
+1. 轨 G、轨 C 复核通过后，把 zero-step.patch、gate 2 修复、cover999 修复合入当前分支，跑受影响红控，并测配对帧耗时。
 2. 实现退回加退避兜底，替代 `fail()` 的整世界暂停（用户已批准）。按 a1 的规格做，平时开销要接近零，不能每帧存 JSON 检查点。还要做到：
    - 遵守 canRetreat、pin、retreatDisabled、显式层、前后方开关与退避限速
    - 恢复后重发抓取
@@ -119,3 +127,21 @@
    - 恢复后第一步 17.2 ms（平常 15.4 ms）。
    - 确定性：600 帧处从三种方式恢复出的跟随世界，与主世界同步跑 40 帧，最大差 0。
    - 推论（待 a1 续做验证）：假如平时有便宜的存档方式，恢复又走「备用世界加 v1 原地恢复」，那么一次回退约为恢复 9 ms 加重算一步 17 ms，卡一到两帧，不再是 20–60 帧。还没解决的有两点：平时怎么便宜地存档；增删球之后备用世界怎么保持同步。
+7. **workflow 2（`wf_a407bc13-e22`）：轨 D 与轨 Z，各带独立复核（产出 `eval-solver-d/`、`eval-zerostep/`，各含 `verify/`）**：
+   - 轨 D（窗口联合求解）：只保留「新窗口不走决策 173 斜坡、直接进联合求解」（d1）。移动窗口进联合求解（d2）实测更糟，弃用：穿入达 195–286 mm，HEAD 只有 2.9 mm。
+     - 好处：partial80 跑到结束，零拒绝。
+     - 复核纠正：球 4 仍在 6 帧内面积减半（亏空 0.51），质心每帧移 26–64 mm，超过 0.04 m 预算；137 帧自交；在窗口旁扁着冻住到窗口移走。
+     - 坏处：
+       - 决策 173 对所有产品球实际被取消，属设计变化
+       - cover7095 新增第 999 帧拒绝
+       - multi 自交帧 8→20、亏空峰 0.59→0.88
+       - dragcorner 后段 749/1002 帧整世界不动
+     - sweep 各档与 HEAD 逐位一致，没有改善。
+     - 决定：搁置不合入。有了退回加退避兜底后，partial80 那次拒绝会变成退回加退避；D 剩下的收益不抵它的代价。patch 保留为 `eval-solver-d/window-joint.patch`。
+   - 轨 Z（零步锁）：找到两个闸门，都是「一个球让整个世界冻住」。
+     - gate 1（已修，不动保护）：球自身材料层贴边（3 mm 支撑）让直接目标不可接受，于是退到全体联合 QP。QP 的收敛判据用绝对容差（约 1e-9），比整个目标值（约 1e-10）还大，第 4 次迭代就把「零步」当收敛接受。下一帧输入相同，形成死点。修法：最佳结果仍是零步、且跟踪项非零时不许宣告收敛（`ContactSolver.swift` ~2443），继续迭代（上限同为 40）。复核确认离线重放第 6 次收敛、可行。
+     - gate 1 的效果：idle 冻结帧 158→0，dragcorner 177→0，corner 428→0。1800 流的 01ea 晚期全局锁（HEAD 1383–1677、1767–1800 逐位不动）消失。1362 帧前逐位一致，1365 起分叉。
+     - gate 1 的代价：日常场景帧耗时在噪声内。sweep0.3 的 IPM 迭代从 3,001 涨到 11,828，因为这段 gate 2 的帧更多；单次求解没有撞到 40 次上限。
+     - gate 2（未修）：sweep0.3 里球 2 被移动窗口扫成一条线（面积 0.0014，正常约 0.078；267 个顶点里 251 个在 x=2.73），自身边相碰，`limitMaterialDirection` 给全体步长比例 0。HEAD 是到 1241 拒绝；单合 gate 1 会变成 1250 起整个世界永久冻住，没有拒绝可报。复核纠正：遮盖退避其实触发了（Z 1216 帧），但那时面积已经塌了，退避后照样冻住。
+     - 合入条件：gate 1 必须和 gate 2 的修复一起合，不能单合。
+   - cover7095 第 999 帧（body 5 前层与 body 6 同层穿入 43 mm，当时无窗口）：Z 单独、D 单独都会走到这里。HEAD 因 643–798 冻住所以没走到，是被冻结掩盖的潜在问题。
