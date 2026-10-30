@@ -6,7 +6,7 @@ enum HoleMaterialRecipe {
     static let version="approved-hole-ordinary-D-taper-net-blob/static-candidate-1"
     enum Failure: Error { case identity, endpointReserve }
     struct Result { let edges:[BodyGasReference.Edge];let local:[Int];let minimumReserveExcess:Double }
-    static func prepare(family:String, outerCount:Int, poses:[[BodyGasReference.Point]], sizeScale:Double = 1) throws -> Result {
+    static func prepare(family:String, outerCount:Int, poses:[[BodyGasReference.Point]], sizeScale:Double = 1, lambdaMax:Double = BalloonCalibration.lambdaMax,lambdaStd:Double = BalloonCalibration.lambdaStd) throws -> Result {
         let reserve = try LocalNeckMaterialRecipe.reserve(sizeScale: sizeScale)
         let join:Int,expectedOuter:Int,count:Int
         switch family {case "donut":join=62;expectedOuter=195;count=243
@@ -15,7 +15,7 @@ enum HoleMaterialRecipe {
         guard outerCount==expectedOuter,poses.count==3,poses.allSatisfy({$0.count==count}) else {throw Failure.identity}
         let local=Array(2..<join)+Array((outerCount-1-join)..<(outerCount-3)),localSet=Set(local)
         let body=Array(2..<(outerCount-3))+Array(outerCount..<count)
-        let lambdaStd=12.0*0.0254/0.070,capLambda=0.999*(16.0*0.0254/0.070)
+        let capLambda=0.999*lambdaMax
         var edges=[BodyGasReference.Edge](),excess=Double.infinity
         for i in body {
             let j=i==count-1 ? outerCount:i+1

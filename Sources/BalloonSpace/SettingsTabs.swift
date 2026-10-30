@@ -611,7 +611,7 @@ struct PhysicsSettingsTab: View {
                 Text(L("编辑单调张力曲线并预览球形压力。仅保存配置，尚不应用于气球。"))
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(L("出厂值是2.8 g的12英寸加厚气球实测标定。λ_std、λ_max与未拉伸厚度都由下面几项推出来；改动只对之后出生的气球生效，已有气球要重置才会采用新性质。"))
+                Text(L("以下尺寸是球皮材料的标定参考，用于推导标准与极限参考拉伸比和未拉伸厚度；不直接改变各形状的轮廓尺寸。修改仅作用于之后出生的气球，已有气球保留出生参数。"))
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 ValidatedDoubleField(title: L("平铺主体宽度"), value: mmBinding(\.flatBodyWidth), range: 1...2000, suffix: "mm")

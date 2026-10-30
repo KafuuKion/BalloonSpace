@@ -107,9 +107,9 @@ struct SelectedDryColdParser {
 }
 struct SelectedDryColdFields {
     let raw:[String:SelectedDryColdJSON]
-    init(_ value:SelectedDryColdJSON, _ keys:[String]) throws {
+    init(_ value:SelectedDryColdJSON, _ keys:[String], optional:[String] = []) throws {
         guard let raw=value.object else { throw SelectedDryColdFailure.refused("expected object") }
-        try selectedColdRequire(Set(raw.keys)==Set(keys), "missing/unknown keys: \(Set(raw.keys).symmetricDifference(Set(keys)).sorted())")
+        try selectedColdRequire(Set(keys).isSubset(of:Set(raw.keys)) && Set(raw.keys).isSubset(of:Set(keys+optional)), "missing/unknown keys: \(Set(raw.keys).symmetricDifference(Set(keys)).sorted())")
         self.raw=raw
     }
     func value(_ name:String)->SelectedDryColdJSON { raw[name]! }

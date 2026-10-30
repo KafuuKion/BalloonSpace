@@ -63,6 +63,47 @@ struct PressureDepthVolumeField: Sendable {
         }
         return signedDepth * min(wholeDisk,max(0,measure))
     }
+    #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+    /// Shape derivative of the same compact-support volume. For a straight
+    /// oriented edge, the endpoint variation is its outward normal weighted
+    /// by linear interpolation and the depth field. Four Gauss points integrate
+    /// the degree-seven polynomial exactly after splitting at the support circle.
+    func displacedGradient(points:[Vector2],cycles:[[Int]]) throws -> [HydroPoint] {
+        var result=Array(repeating:HydroPoint(0,0),count:points.count)
+        let rr=radius*radius
+        guard rr.isFinite,rr>0,signedDepth.isFinite else {throw Failure.invalidInput}
+        let nodes=[-0.8611363115940526,-0.3399810435848563,0.3399810435848563,0.8611363115940526]
+        let weights=[0.3478548451374539,0.6521451548625461,0.6521451548625461,0.3478548451374539]
+        for cycle in cycles {
+            guard cycle.count>=3,cycle.allSatisfy({points.indices.contains($0)}) else {throw Failure.invalidInput}
+            for i in cycle.indices {
+                let a=cycle[i],b=cycle[(i+1)%cycle.count]
+                let p=SIMD2(points[a].x-center.x,points[a].y-center.y)
+                let d=SIMD2(points[b].x-points[a].x,points[b].y-points[a].y)
+                let aa=d.x*d.x+d.y*d.y
+                if aa==0 {continue}
+                let bb=2*(p.x*d.x+p.y*d.y),cc=p.x*p.x+p.y*p.y-rr
+                var cuts=[0.0,1.0];let disc=bb*bb-4*aa*cc
+                if disc>0 {for t in [(-bb-sqrt(disc))/(2*aa),(-bb+sqrt(disc))/(2*aa)] where t>0 && t<1 {cuts.append(t)}}
+                cuts.sort()
+                for k in 0..<(cuts.count-1) {
+                    let mid=(cuts[k]+cuts[k+1])*0.5,half=(cuts[k+1]-cuts[k])*0.5
+                    let q=p+d*mid
+                    if q.x*q.x+q.y*q.y>=rr {continue}
+                    for j in nodes.indices {
+                        let t=mid+half*nodes[j],q=p+d*t
+                        let v=1-(q.x*q.x+q.y*q.y)/rr
+                        let value=signedDepth*v*v*v*weights[j]*half
+                        result[a].x += d.y*value*(1-t);result[a].y -= d.x*value*(1-t)
+                        result[b].x += d.y*value*t;result[b].y -= d.x*value*t
+                    }
+                }
+            }
+        }
+        return result
+    }
+    #endif
+
 }
 
 /// Uses the existing area-volume and membrane-pressure laws. No gas is created

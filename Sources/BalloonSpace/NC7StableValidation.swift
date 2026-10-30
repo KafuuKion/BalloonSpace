@@ -55,6 +55,29 @@ enum NC7StableValidation {
         #endif
         return settings
     }
+    /// Numeric/domain admission for the existing parameterized material law.
+    /// These are finite-model necessities, not calibration or user-fixed maxima.
+    /// Integration also requires parameter-aware Core birth and archive support.
+    static func latexProperties(_ p: LatexProperties) throws {
+        let positive = [p.flatBodyWidth, p.flatBodyLength, p.flatTotalLength,
+            p.flatNeckWidth, p.standardBodyWidth, p.maxBodyWidth,
+            p.latexDensity, p.latexMass, p.hardenExponent]
+        try demand(positive.allSatisfy { $0.isFinite && $0 > 0 },
+                   "Material dimensions, mass, density and hardening exponent must be finite and positive")
+        try demand(p.c1.isFinite && p.c1 >= 0 && p.c2.isFinite && p.c2 >= 0 &&
+                   (p.c1 + p.c2).isFinite && p.c1 + p.c2 > 0,
+                   "Material coefficients must be finite, nonnegative and not both zero")
+        try demand(p.flatTotalLength >= p.flatBodyLength,
+                   "Flat total length cannot be shorter than the body")
+        try demand(p.standardBodyWidth > p.flatBodyWidth && p.maxBodyWidth > p.standardBodyWidth,
+                   "Material reference widths must increase from flat to standard to maximum")
+        let derived = [p.lambdaStd, p.lambdaMax, p.unstretchedAreaTwoLayers,
+                       p.unstretchedThickness]
+        try demand((p.lambdaMax * p.lambdaMax).isFinite && p.law.initialTensionSlope.isFinite,
+                   "Material law arithmetic must remain finite")
+        try demand(derived.allSatisfy { $0.isFinite && $0 > 0 },
+                   "Material parameters must produce finite positive derived geometry and stiffness")
+    }
     static func settings(_ s: AppSettings) throws {
         try demand(s.schemaVersion == AppSettings.currentSchemaVersion, "Settings schema")
         _ = try s.materialCurves.savedData()
@@ -67,7 +90,9 @@ enum NC7StableValidation {
                    "Login launch, custom gases and molar-mass overrides are unsupported")
         #endif
         try demand(gasIDs.contains(s.ambientMedium.rawValue), "Unsupported ambient species")
-        try demand(s.latex == LatexProperties(), "This namespace freezes the calibrated latex law")
+        try latexProperties(s.latex)
+        // All displayed material reference inputs are captured per future birth.
+        // Reference dimensions calibrate material; authored outlines are unchanged.
         try demand(s == s.clamped(), "Out-of-range or implicitly migrated settings")
         try demand(s.globalSizeScale.isFinite && (0.25...4).contains(s.globalSizeScale), "Global scale")
         try demand(s.gravity.isFinite && (0...100).contains(s.gravity), "Gravity")

@@ -4,7 +4,7 @@ import CryptoKit
 #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
 /// Restricted CPU material recipe, selected explicitly by the ordinary fresh
 /// factory/World before the first seal. Default App routing remains unchanged;
-/// archive restore requires an exact versioned recipe; noncalibrated laws remain unsupported.
+/// archive restore requires an exact versioned recipe; the exact constitutive values remain part of the material archive.
 /// Endpoint admissibility is not physical calibration or an equilibrium proof.
 public struct LocalNeckMaterialRecipe {
     public enum Failure: Error, Equatable {
@@ -121,6 +121,24 @@ public struct LocalNeckMaterialRecipe {
     }
 
     /// Ephemeral admission inputs. Validation is pure and grants no owner or certificate.
+    func withLaw(_ law: LatexLaw) throws -> Self {
+        guard law.admittedMaterialParameters else {throw Failure.unsupportedControl("invalid material law")}
+        var archived=archiveIdentity
+        archived.constitutiveLawIdentity=law.materialIdentity
+        return Self(identity:identity,archiveIdentity:archived,asset:asset,rightJoin:rightJoin,leftJoin:leftJoin)
+    }
+    func withMass(_ mass: Double) throws -> Self {
+        guard mass.isFinite,mass>0 else {throw Failure.unsupportedControl("invalid latex mass")}
+        var archived=archiveIdentity
+        archived.latexMass=mass == PhysicsConstants.latexMass ? nil:mass
+        return Self(identity:identity,archiveIdentity:archived,asset:asset,rightJoin:rightJoin,leftJoin:leftJoin)
+    }
+    func withReferenceLambdaStd(_ value:Double) throws -> Self {
+        guard value.isFinite,value>1 else {throw Failure.unsupportedControl("invalid standard material reference")}
+        var archived=archiveIdentity
+        archived.referenceLambdaStd=value == BalloonCalibration.lambdaStd ? nil:value
+        return Self(identity:identity,archiveIdentity:archived,asset:asset,rightJoin:rightJoin,leftJoin:leftJoin)
+    }
     struct ConstructionAdmission {
         let registeredAsset: BalloonMeshAsset?
         let sizeScale: Double
@@ -137,7 +155,7 @@ public struct LocalNeckMaterialRecipe {
     }
     func validateConstruction(_ admission: ConstructionAdmission) throws {
         guard admission.registeredAsset == sourceBoundAsset else { throw Failure.unsupportedIdentity }
-        guard admission.sizeScale.isFinite, (0.0625...16).contains(admission.sizeScale), admission.law == .calibrated else {
+        guard admission.sizeScale.isFinite, (0.0625...16).contains(admission.sizeScale), admission.law.admittedMaterialParameters && admission.law.materialIdentity == archiveIdentity.constitutiveLawIdentity else {
             throw Failure.unsupportedControl("local material requires admitted scale/calibrated fresh construction")
         }
     }
@@ -151,7 +169,7 @@ public struct LocalNeckMaterialRecipe {
               admission.currentSoftness.isFinite, (0...100).contains(admission.currentSoftness) else {
             throw Failure.unsupportedControl("global softness outside ordinary range")
         }
-        guard admission.configuredLaw == .calibrated else {
+        guard admission.configuredLaw.admittedMaterialParameters else {
             throw Failure.unsupportedControl("initial local material law")
         }
         try validateConstruction(admission.construction)
@@ -179,7 +197,7 @@ public struct LocalNeckMaterialRecipe {
         if archiveIdentity.preservesRegisteredAssetMaterial {
             try validateConstruction(.init(registeredAsset:asset,sizeScale:sizeScale,law:balloon.law))
             let standard=sizeScale == 1 ? asset.keyframes.standard : asset.keyframes.standard.map{$0 * sizeScale}
-            guard legacyRegions.count == 2, legacyRegions.filter({!$0.isThroat}).count == 1,
+            guard balloon.materialReferenceLambdaStd == archiveIdentity.effectiveReferenceLambdaStd, balloon.latexMass == archiveIdentity.effectiveLatexMass, legacyRegions.count == 2, legacyRegions.filter({!$0.isThroat}).count == 1,
                   balloon.keyframeSet?.standard == standard, balloon.vertexCount == asset.vertexCount else {throw Failure.ownerMismatch}
             let rests=balloon.restEdgeLengths
             return Prepared(owner:ObjectIdentifier(balloon),archiveIdentity:archiveIdentity,identity:identity,
@@ -197,8 +215,8 @@ public struct LocalNeckMaterialRecipe {
         let standardFrame = scaled(asset.keyframes.standard)
         let maximum = scaled(asset.keyframes.max)
         let n = asset.vertexCount
-        guard balloon.law == .calibrated, balloon.vertexCount == n,
-              balloon.latexMass == PhysicsConstants.latexMass,
+        guard balloon.law.materialIdentity == archiveIdentity.constitutiveLawIdentity, balloon.vertexCount == n,
+              balloon.latexMass == archiveIdentity.effectiveLatexMass,
               balloon.loopRanges.count == 1,
               balloon.keyframeSet?.standard == standardFrame,
               balloon.keyframeSet?.deflated == deflated,
@@ -208,7 +226,7 @@ public struct LocalNeckMaterialRecipe {
                   return sizeScale == 1 ? values : values.map { $0 * sizeScale * sizeScale }
               }),
               legacyRegions.count == 2, legacyRegions[0].name == "body",
-              legacyRegions[0].lambdaStd == BalloonCalibration.lambdaStd,
+              legacyRegions[0].lambdaStd == archiveIdentity.effectiveReferenceLambdaStd,
               legacyRegions[0].thicknessScale == 1,
               legacyRegions[1].name == "nozzle" else { throw Failure.ownerMismatch }
         let local = Array(2..<rightJoin) + Array((n - 1 - leftJoin)..<(n - 3))

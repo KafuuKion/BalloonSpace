@@ -862,7 +862,7 @@ final class R141OwnedAppRuntime {
         clearPublishedPressureDepth()
         world.revokePressureAmplification()
         pendingPressureBegins.removeAll(); consumedPressure = nil; latestPressureDemand = nil
-        if value { revokePressureOnQueue() }
+        if value { revokePressureOnQueue(); cancelProductConnectionDragOnQueue() }
         paused = value
         pending.removeAll {
             switch $0 { case .pause, .resume: return true; default: return false }
@@ -979,6 +979,69 @@ final class R141OwnedAppRuntime {
         return Vector2(x: camera.0.x + Double((point.x-frame[0])/frame[2])*camera.1.x,
                        y: camera.0.y + Double((point.y-frame[1])/frame[3])*camera.1.y)
     }
+    // This token identifies the actual owned World generation, not a render or list index.
+    private var ropeInteractionScope = NSObject()
+    private var ropeInteractionLease: UUID?
+    private var ropeInteractionSequence: UInt64 = 0
+
+    func productConnectionState() -> ConnectionInteractionState {
+        queue.sync {
+            guard initialized, !terminationPending, failure == nil else {
+                return .init(snapshot: nil, scope: nil)
+            }
+            return .init(snapshot: current()?.metadata, scope: ropeInteractionScope)
+        }
+    }
+
+    func beginProductConnectionDrag(_ request: ConnectionDragRequest) -> Bool {
+        queue.sync {
+            guard initialized, !paused, !systemSuspended, !terminationPending, failure == nil,
+                  request.scope === ropeInteractionScope,
+                  let id = request.connection.id,
+                  let connection = current()?.metadata.connections.first(where: { $0.id == id }),
+                  connection.isActive, connection.kind == request.connection.kind,
+                  connection.balloonA == request.connection.balloonA,
+                  connection.balloonB == request.connection.balloonB,
+                  connection.windowID == request.connection.windowID,
+                  request.segmentIndex >= 0, request.segmentIndex <= request.connection.points.count,
+                  request.segmentFraction.isFinite, (0...1).contains(request.segmentFraction) else { return false }
+            // Published rope vertices are material nodes. Arc-length normalization would
+            // silently slide the grip to different material as the chain stretches.
+            let materialS = (Double(request.segmentIndex) + request.segmentFraction) /
+                Double(request.connection.points.count + 1)
+            cancelProductConnectionDragOnQueue()
+            guard let lease = world.beginRopeMidpointDrag(connectionID: id,
+                materialS: materialS, pointer: request.worldPoint) else { return false }
+            ropeInteractionLease = lease; ropeInteractionSequence = 0
+            return true
+        }
+    }
+
+    func moveProductConnectionDrag(_ point: Vector2, scope: AnyObject) {
+        queue.sync {
+            guard scope === ropeInteractionScope else { return }
+            guard !paused, !systemSuspended, !terminationPending, failure == nil,
+                  let lease = ropeInteractionLease else { cancelProductConnectionDragOnQueue(); return }
+            guard ropeInteractionSequence < UInt64.max else { cancelProductConnectionDragOnQueue(); return }
+            ropeInteractionSequence += 1
+            if !world.moveRopeMidpointDrag(lease, pointer: point, sequence: ropeInteractionSequence) {
+                cancelProductConnectionDragOnQueue()
+            }
+        }
+    }
+
+    func endProductConnectionDrag(scope: AnyObject) {
+        queue.sync {
+            guard scope === ropeInteractionScope else { return }
+            cancelProductConnectionDragOnQueue()
+        }
+    }
+
+    private func cancelProductConnectionDragOnQueue() {
+        if let lease = ropeInteractionLease { _ = world.endRopeMidpointDrag(lease) }
+        ropeInteractionLease = nil; ropeInteractionSequence = 0
+    }
+
     func stop() {
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         // Pending publications must not recreate surfaces after quit/release.
@@ -987,6 +1050,7 @@ final class R141OwnedAppRuntime {
         layers.nativeHideDesktop()
         #endif
         queue.sync {
+            cancelProductConnectionDragOnQueue()
             terminationPending = true
             #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             drainWetPublicationsOnQueue()
@@ -995,9 +1059,26 @@ final class R141OwnedAppRuntime {
         }
         layers.r141HidePreview(); timer?.cancel(); timer = nil; renderTimer?.invalidate(); renderTimer = nil; autosaveTimer?.invalidate(); autosaveTimer = nil; ipc.stop()
     }
-    func submit(_ commands: [WorldCommand], pressureGesture: PressureRouterGestureID? = nil) throws {
+    func submit(_ commands: [WorldCommand], pressureGesture: PressureRouterGestureID? = nil,
+                connectionScope: AnyObject? = nil) throws {
         try queue.sync {
             guard failure == nil else { throw IPCError(failure!) }
+            if let connectionScope {
+                guard connectionScope === ropeInteractionScope, !terminationPending else {
+                    throw IPCError("Stale connection interaction scope")
+                }
+                for command in commands {
+                    let id: Int
+                    switch command {
+                    case let .disconnectConnection(value): id = value
+                    case let .reconnectConnectionToWindowEdge(value, _, _): id = value
+                    default: throw IPCError("Unsupported scoped connection command")
+                    }
+                    guard current()?.metadata.connections.contains(where: { $0.id == id && $0.isActive }) == true else {
+                        throw IPCError("Connection is no longer active")
+                    }
+                }
+            }
             // Match ordinary product placement using this queue's actual inputs.
             // Product menus/IPC already resolved decoration on the main thread.
             var acceptedSettings = world.settings
@@ -1322,6 +1403,7 @@ final class R141OwnedAppRuntime {
             maxRenderFPS: maxRenderFPS, reducedPhysicsHz: reducedPhysicsHz,
             reducedRenderFPS: reducedRenderFPS)
         queue.sync {
+            if level >= .frozen { cancelProductConnectionDragOnQueue() }
             systemSuspended = level >= .frozen
             physicsFrameInterval = cadence.physicsStepInterval
             scheduledPhysicsInterval = cadence.scheduledPhysicsInterval
@@ -1387,7 +1469,7 @@ final class R141OwnedAppRuntime {
             layers.r141HidePreview(); onProductUI?(false)
         }
     }
-    func beginTermination() { layers.invalidateFuturePressure(); queue.sync { terminationPending = true } }
+    func beginTermination() { layers.invalidateFuturePressure(); queue.sync { cancelProductConnectionDragOnQueue(); terminationPending = true } }
     func cancelTermination() {
         queue.sync {
             terminationPending = false
@@ -1509,6 +1591,7 @@ final class R141OwnedAppRuntime {
         // Its freshly generated interior mesh need not reproduce a historical
         // adaptive grid's indices; retain that observation without a false gate.
         revokePressureOnQueue()
+        cancelProductConnectionDragOnQueue(); ropeInteractionScope = NSObject()
         world = replacement; checkpointBytes = data.count
         #if BALLOON_SHARED_WET_REFERENCE_FUTURE
         admittedWaterHold = nil
@@ -1725,6 +1808,7 @@ final class R141OwnedAppRuntime {
     /// Product targets follow accepted World state, independently of rendering.
     func currentCommandMetadata() -> WorldSnapshot? { current()?.metadata }
     private func fail(_ error: Error) {
+        cancelProductConnectionDragOnQueue()
         revokePressureOnQueue()
         failure = String(describing: error); paused = true
         if let journal=consumedInputJournal {journal.flush(reason:"Runtime-failure");log(["event":"consumed-input-journal","status":journal.status])}

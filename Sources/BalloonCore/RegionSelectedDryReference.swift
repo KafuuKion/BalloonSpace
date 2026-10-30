@@ -464,7 +464,8 @@ extension Region {
         // still performed on every query. This solver does not consume points:
         // its only variable inputs are these six scalar bit patterns. Keep
         // reference ownership in the immutable cavity, and never cache failure.
-        let demandKey=[n.bitPattern,liquidVolume.bitPattern,env.pressure.bitPattern,
+        let displaced=try wet.pressureDisplacement(points:points)
+        let demandKey=[n.bitPattern,liquidVolume.bitPattern,displaced.bitPattern,env.pressure.bitPattern,
             env.rt.bitPattern,tensionScale.bitPattern,thicknessScale.bitPattern]
         if let cached=wet.resolvedMaterialDemand,cached.key == demandKey {
             let observation=NC7PerformanceObservation.begin("wet.material-demand-cache-hit")
@@ -477,13 +478,13 @@ extension Region {
         let demand=try ref.prepareAuthoredNormalBulkDemand()
         let environment=try BodyGasReference.Environment(pressure:env.pressure,rt:env.rt)
         let target=try WetBulkDemand.target(reference:ref,snapshot:demand,gasMoles:n,
-            liquidVolume:liquidVolume,environment:environment,tensionScale:tensionScale,
+            liquidVolume:liquidVolume,displacedVolume:displaced,environment:environment,tensionScale:tensionScale,
             thicknessScale:thicknessScale,tolerance:ref.maximumArea.lo*0x1p-36)
         let root=BodyGasReference.Root(lower:target.lowerArea,upper:target.upperArea,iterations:target.iterations)
         let scalar=try BodyReferenceScalarBridge.areaRepresentative(root,authoredMaximumArea:ref.maximumArea)
         let state=try ref.evaluateBulkDemand(demand,area:scalar.area,environment:environment,
             tensionScale:tensionScale,thicknessScale:thicknessScale).state
-        let volume=try ref.volume(area:BodyInterval(scalar.area)).midpoint-liquidVolume
+        let volume=try ref.volume(area:BodyInterval(scalar.area)).midpoint-liquidVolume-displaced
         guard volume>0 else {throw SelectedDryReferenceFailure.unavailableEOS}
         let pressure=n*env.rt/volume-env.pressure
         let coordinate=try dryCoordinate(reference:ref,bracket:root,area:scalar.area)

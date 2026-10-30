@@ -13,9 +13,9 @@ struct SelectedHoleTerminalFinalizationWitness {
 extension SelectedHoleBirthPreparation {
     /// Staged, unpublished construction only. No world registration or provenance seal.
     /// On any error discard the entire pair; failure is not transactional publication.
-    func makeInstalledUnpublishedBirth(policyExtensionSourceIdentity:String? = nil, initialSpecies:GasSpecies = .air, conductanceScale:Double = 1, runtimeBackend:RuntimeBackend = .reference, gasGeometryPolicy:OwnedGasGeometryPolicy = .legacyEmbeddedPartitions, dryCyclePolicy:OwnedDryCyclePolicy = .positiveStockOnly, birthInventory:OwnedDryBirthInventory = .standard) throws -> (SoftBalloon,GasNetwork) {
+    func makeInstalledUnpublishedBirth(policyExtensionSourceIdentity:String? = nil, initialSpecies:GasSpecies = .air, conductanceScale:Double = 1, law:LatexLaw = .calibrated, runtimeBackend:RuntimeBackend = .reference, gasGeometryPolicy:OwnedGasGeometryPolicy = .legacyEmbeddedPartitions, dryCyclePolicy:OwnedDryCyclePolicy = .positiveStockOnly, birthInventory:OwnedDryBirthInventory = .standard) throws -> (SoftBalloon,GasNetwork) {
         guard gasGeometryPolicy == .legacyEmbeddedPartitions || runtimeBackend == .ownedProduction else { throw DryBodyReferenceBindingFailure.invalidInstallation }
-        guard !initialSpecies.isLiquid, conductanceScale.isFinite, conductanceScale >= 0 else { throw DryBodyReferenceBindingFailure.invalidInstallation }
+        guard law.admittedMaterialParameters, law == materialLaw, !initialSpecies.isLiquid, conductanceScale.isFinite, conductanceScale >= 0 else { throw DryBodyReferenceBindingFailure.invalidInstallation }
         if let identity=policyExtensionSourceIdentity {
             #if BALLOON_SELECTED_HOLE_C1_POLICY_FIXTURE
             guard identity==SelectedHoleRenderBuildIdentity.sourceIdentity else {throw DryBodyReferenceBindingFailure.invalidInstallation}
@@ -28,11 +28,11 @@ extension SelectedHoleBirthPreparation {
             throw OwnedRuntimeFailure.unsupportedTransition("dry_birth_policy")
         }
         let c=geometry.content,regions=try makeUnpublishedRegions(),nozzle=try makeUnpublishedNozzle()
-        let body=SoftBalloon(positions:c.frames.standard,regions:regions,law:.calibrated,nozzle:nozzle,loops:c.loops.map{$0.count},initialProvenance:.unsealedMaterialBirth,runtimeBackend:runtimeBackend,gasGeometryPolicy:gasGeometryPolicy)
+        let body=SoftBalloon(positions:c.frames.standard,regions:regions,law:law,latexMass:latexMass,materialReferenceLambdaStd:referenceLambdaStd,nozzle:nozzle,loops:c.loops.map{$0.count},initialProvenance:.unsealedMaterialBirth,runtimeBackend:runtimeBackend,gasGeometryPolicy:gasGeometryPolicy)
         try body.beginExplicitRebuild(reason:"selected_hole_unpublished_birth")
         if runtimeBackend == .ownedProduction {try body.installOwnedDryCyclePolicy(dryCyclePolicy)}
         try body.setKeyframeSet(KeyframeSet(deflated:c.frames.deflated,standard:c.frames.standard,max:c.frames.max,areaTables:c.areaTables.map{$0.values}))
-        let gas=try GasNetwork.makeAfterReferenceInstallation(balloon:body,conductanceScale:conductanceScale,initialSpecies:initialSpecies,initialFill:birthInventory == .empty ? 0 : 1,
+        let gas=try GasNetwork.makeAfterReferenceInstallation(balloon:body,law:law,conductanceScale:conductanceScale,initialSpecies:initialSpecies,initialFill:birthInventory == .empty ? 0 : 1,
             prepareAfterInventory:{ b,g in
                 // No geometry goal composition or live solver work in this staged seam.
                 try b.checkSelectedGasReference();try g.checkSelectedDryAdmission()

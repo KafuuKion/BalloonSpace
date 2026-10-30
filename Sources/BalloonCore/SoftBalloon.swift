@@ -957,7 +957,8 @@ public final class SoftBalloon {
               (selectedHoleMaterialIdentity != nil ? validSelectedHoleMaterialIdentity() :
                 (ordinaryMaterialArchive?.recipeIdentity == localNeckMaterialIdentity &&
                  ordinaryMaterialArchive?.scalePolicyIdentity == localNeckReservePolicy &&
-                 ordinaryMaterialArchive?.constitutiveLawIdentity == "calibrated" &&
+                 ordinaryMaterialArchive?.constitutiveLawIdentity == law.materialIdentity &&
+                 ordinaryMaterialArchive?.effectiveLatexMass == latexMass && ordinaryMaterialArchive?.effectiveReferenceLambdaStd == materialReferenceLambdaStd &&
                  (ordinaryMaterialArchive?.schemaVersion == 2 || ordinaryMaterialArchive?.preservesRegisteredAssetMaterial == true) &&
                  ordinaryMaterialArchive?.softnessPolicyIdentity == OrdinaryLocalNeckSoftness.identity)),
               let softness = localNeckComplianceSoftness,
@@ -2226,6 +2227,7 @@ public final class SoftBalloon {
     public private(set) var latexMassPerVertex: [Double]
     /// 乳胶总质量，kg（重算L0时按边长重新分配）。
     public let latexMass: Double
+    public let materialReferenceLambdaStd:Double
     /// 每顶点当前惯性质量（乳胶 + 气体份额 + 液体份额 + 附加质量份额），kg。
     public private(set) var masses: [Double]
     /// 每条膜边所属区域编号（-1为无归属）。
@@ -2334,12 +2336,12 @@ public final class SoftBalloon {
     // This is an initial construction choice, never a reopening operation.
     enum InitialProvenance { case sealed, unsealedMaterialBirth }
     public convenience init(positions: [Vector2], regions: [Region], law: LatexLaw = .calibrated,
-                latexMass: Double = PhysicsConstants.latexMass, nozzle: NozzleDescriptor? = nil, loops: [Int]? = nil) {
-        self.init(positions: positions, regions: regions, law: law, latexMass: latexMass,
+                latexMass: Double = PhysicsConstants.latexMass, materialReferenceLambdaStd:Double = BalloonCalibration.lambdaStd, nozzle: NozzleDescriptor? = nil, loops: [Int]? = nil) {
+        self.init(positions: positions, regions: regions, law: law, latexMass: latexMass, materialReferenceLambdaStd:materialReferenceLambdaStd,
                   nozzle: nozzle, loops: loops, initialProvenance: .sealed)
     }
     init(positions: [Vector2], regions: [Region], law: LatexLaw = .calibrated,
-                latexMass: Double = PhysicsConstants.latexMass, nozzle: NozzleDescriptor? = nil, loops: [Int]? = nil, initialProvenance: InitialProvenance) {
+                latexMass: Double = PhysicsConstants.latexMass, materialReferenceLambdaStd:Double = BalloonCalibration.lambdaStd, nozzle: NozzleDescriptor? = nil, loops: [Int]? = nil, initialProvenance: InitialProvenance) {
         self.law = law
         self.vertexCount = positions.count
         self.positions = positions
@@ -2427,6 +2429,7 @@ public final class SoftBalloon {
         }
         self.latexMassPerVertex = latexMasses
         self.latexMass = latexMass
+        self.materialReferenceLambdaStd=materialReferenceLambdaStd
         self.masses = latexMasses
 
         var restAreas: [Double] = []
@@ -2466,7 +2469,7 @@ public final class SoftBalloon {
 
 #else
     public init(positions: [Vector2], regions: [Region], law: LatexLaw = .calibrated,
-                latexMass: Double = PhysicsConstants.latexMass, nozzle: NozzleDescriptor? = nil, loops: [Int]? = nil) {
+                latexMass: Double = PhysicsConstants.latexMass, materialReferenceLambdaStd:Double = BalloonCalibration.lambdaStd, nozzle: NozzleDescriptor? = nil, loops: [Int]? = nil) {
         self.law = law
         self.vertexCount = positions.count
         self.positions = positions
@@ -2554,6 +2557,7 @@ public final class SoftBalloon {
         }
         self.latexMassPerVertex = latexMasses
         self.latexMass = latexMass
+        self.materialReferenceLambdaStd=materialReferenceLambdaStd
         self.masses = latexMasses
 
         var restAreas: [Double] = []
@@ -11616,7 +11620,7 @@ public final class SoftBalloon {
               regions[0].standardVolume.bitPattern==h.normalVolumeBits,
               h.constitutiveLawBits==[law.c1,law.c2,law.t0,law.lambdaMax,law.hardenExponent].map({$0.bitPattern}),
               localNeckRestLengths.keys.sorted()==h.localEdges else {return false}
-        return h.matchesInstalled(terminalMechanics:.capture(region:regions[1],nozzle:nz),geometry:selectedHoleGeometryReferenceIdentity ?? "",source:selectedHoleResourceSHA256 ?? "",bodyCycles:regions[0].boundaryDomain?.cycles ?? [],bodyEdges:regions[0].edgeIDs,terminal:regions[1].vertexIDs,local:localNeckRestLengths.keys.sorted(),next:nextVertex,rests:restEdgeLengths,caps:restEdgeLengths.map{law.lambdaMax*$0*0.999},bodyThickness:regions[0].thicknessScale,terminalThickness:regions[1].thicknessScale,normalVolume:regions[0].standardVolume,softness:Double(bitPattern:h.softnessBits),scale:localNeckMaterialSizeScale ?? .nan,law:[law.c1,law.c2,law.t0,law.lambdaMax,law.hardenExponent])
+        return h.matchesInstalled(terminalMechanics:.capture(region:regions[1],nozzle:nz),geometry:selectedHoleGeometryReferenceIdentity ?? "",source:selectedHoleResourceSHA256 ?? "",bodyCycles:regions[0].boundaryDomain?.cycles ?? [],bodyEdges:regions[0].edgeIDs,terminal:regions[1].vertexIDs,local:localNeckRestLengths.keys.sorted(),next:nextVertex,rests:restEdgeLengths,caps:restEdgeLengths.map{law.lambdaMax*$0*0.999},bodyThickness:regions[0].thicknessScale,terminalThickness:regions[1].thicknessScale,normalVolume:regions[0].standardVolume,softness:Double(bitPattern:h.softnessBits),scale:localNeckMaterialSizeScale ?? .nan,law:[law.c1,law.c2,law.t0,law.lambdaMax,law.hardenExponent],latexMass:latexMass,referenceLambdaStd:materialReferenceLambdaStd)
     }
 
 #if (BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
@@ -11631,11 +11635,11 @@ public final class SoftBalloon {
               regions[1].lambdaCap.isFinite,regions[1].lambdaCap>0 else {throw LocalNeckMaterialRecipe.Failure.ownerMismatch}
         guard localMaterialBirthWindowOpen,provenancePhase == .building,provenanceOwner==nil,
               localNeckMaterialIdentity==nil,ordinaryMaterialArchive==nil,selectedHoleMaterialIdentity==nil,
-              positions==c.frames.standard,restPositions==positions,law == .calibrated,latexMass==PhysicsConstants.latexMass,
+              positions==c.frames.standard,restPositions==positions,law==packet.materialLaw,latexMass==packet.latexMass,materialReferenceLambdaStd==packet.referenceLambdaStd,
               regions.count==2,!regions[0].isThroat,regions[1].isThroat,regions.allSatisfy({$0.liquidVolume==0}),
               regions[0].boundaryDomain==packet.bodyDomain,regions[0].vertexIDs==c.bodyMembers,
               regions[0].edgeIDs==c.bodyMembrane.map({$0.a}),regions[1].vertexIDs==c.nozzleMembers,
-              regions[1].edgeIDs==c.nozzleMembrane.map({$0.a}),regions[0].lambdaStd==BalloonCalibration.lambdaStd,
+              regions[1].edgeIDs==c.nozzleMembrane.map({$0.a}),regions[0].lambdaStd==packet.referenceLambdaStd,
               regions[0].thicknessScale==1,regions[0].standardVolume==packet.reference.normalVolume,
               let frames=keyframeSet,frames.deflated==c.frames.deflated,frames.standard==c.frames.standard,frames.max==c.frames.max,
               frames.areaTables==c.areaTables.map({$0.values}),let nz=nozzle,nz.chamberIndex==0,nz.regionIndex==1,
@@ -11670,7 +11674,7 @@ public final class SoftBalloon {
             local:packet.material.local.sorted(),next:nextVertex,rests:rest,caps:caps,
             bodyThickness:regions[0].thicknessScale,terminalThickness:regions[1].thicknessScale,
             normalVolume:regions[0].standardVolume,softness:50,scale:packet.geometry.sizeScale,
-            law:[law.c1,law.c2,law.t0,law.lambdaMax,law.hardenExponent])
+            law:[law.c1,law.c2,law.t0,law.lambdaMax,law.hardenExponent],latexMass:latexMass,referenceLambdaStd:materialReferenceLambdaStd)
         let total=rest.reduce(0,+),mass=(0..<vertexCount).map{latexMass*(rest[prevVertex[$0]]+rest[$0])/(2*total)}
         guard total.isFinite,total>0,mass.allSatisfy({$0.isFinite && $0>0}),abs(mass.reduce(0,+)-latexMass)<=latexMass*1e-12 else {throw LocalNeckMaterialRecipe.Failure.invalidReference}
         try regions[0].installLocalMaterialReference(LocalNeckThermodynamicReference(regions[0]),mechanicalPerimeter:regions[0].edgeIDs.reduce(0){$0+rest[$1]})
@@ -11702,8 +11706,8 @@ public final class SoftBalloon {
               keyframeSet == keyframes, positions == restPositions,
               regions.filter({ !$0.isThroat }).count == 1,
               let bodyIndex = regions.firstIndex(where: { !$0.isThroat }),
-              regions.allSatisfy({ $0.liquidVolume == 0 }), law == .calibrated,
-              law.hardenExponent == 4 else {
+              regions.allSatisfy({ $0.liquidVolume == 0 }), law.admittedMaterialParameters,
+              law.hardenExponent > 0 else {
             throw LocalNeckMaterialRecipe.Failure.invalidMaterialState("dry reference birth boundary")
         }
         let body = regions[bodyIndex]
@@ -11734,7 +11738,7 @@ public final class SoftBalloon {
         #endif
         let evaluator = try BodyGasReference(poses: poses, areaCycles: body.boundaryDomain?.cycles ?? [body.vertexIDs], edges: edges,
             normalVolume: body.standardVolume,
-            law: .init(c1: law.c1, c2: law.c2, t0: law.t0, limit: law.lambdaMax),
+            law: .init(c1: law.c1, c2: law.c2, t0: law.t0, limit: law.lambdaMax, hardenExponent:law.hardenExponent),
             canonicalEnvironment: .init(pressure: environment.pressure, rt: environment.rt), stablePoseArea: stablePoseArea,
             requireAuthoredCaps: ordinaryMaterialArchive?.preservesRegisteredAssetMaterial != true)
         guard let nz = nozzle, regions.indices.contains(nz.regionIndex), nz.chamberIndex == bodyIndex else {
@@ -12793,7 +12797,7 @@ public final class SoftBalloon {
               localNeckReservePolicy == LocalNeckMaterialRecipe.scalePolicyIdentity,
               ordinaryMaterialArchive?.recipeIdentity == localNeckMaterialIdentity,
               ordinaryMaterialArchive?.scalePolicyIdentity == localNeckReservePolicy,
-              ordinaryMaterialArchive?.constitutiveLawIdentity == "calibrated",
+              ordinaryMaterialArchive?.constitutiveLawIdentity == law.materialIdentity,
               ordinaryMaterialArchive?.schemaVersion == 2,
               ordinaryMaterialArchive?.softnessPolicyIdentity == OrdinaryLocalNeckSoftness.identity,
               let softness = localNeckComplianceSoftness,
@@ -13527,6 +13531,7 @@ public final class SoftBalloon {
     public private(set) var latexMassPerVertex: [Double]
     /// 乳胶总质量，kg（重算L0时按边长重新分配）。
     public let latexMass: Double
+    public let materialReferenceLambdaStd:Double
     /// 每顶点当前惯性质量（乳胶 + 气体份额 + 液体份额 + 附加质量份额），kg。
     public private(set) var masses: [Double]
     /// 每条膜边所属区域编号（-1为无归属）。
@@ -13635,12 +13640,12 @@ public final class SoftBalloon {
     // This is an initial construction choice, never a reopening operation.
     enum InitialProvenance { case sealed, unsealedMaterialBirth }
     public convenience init(positions: [Vector2], regions: [Region], law: LatexLaw = .calibrated,
-                latexMass: Double = PhysicsConstants.latexMass, nozzle: NozzleDescriptor? = nil, loops: [Int]? = nil) {
-        self.init(positions: positions, regions: regions, law: law, latexMass: latexMass,
+                latexMass: Double = PhysicsConstants.latexMass, materialReferenceLambdaStd:Double = BalloonCalibration.lambdaStd, nozzle: NozzleDescriptor? = nil, loops: [Int]? = nil) {
+        self.init(positions: positions, regions: regions, law: law, latexMass: latexMass, materialReferenceLambdaStd:materialReferenceLambdaStd,
                   nozzle: nozzle, loops: loops, initialProvenance: .sealed)
     }
     init(positions: [Vector2], regions: [Region], law: LatexLaw = .calibrated,
-                latexMass: Double = PhysicsConstants.latexMass, nozzle: NozzleDescriptor? = nil, loops: [Int]? = nil, initialProvenance: InitialProvenance) {
+                latexMass: Double = PhysicsConstants.latexMass, materialReferenceLambdaStd:Double = BalloonCalibration.lambdaStd, nozzle: NozzleDescriptor? = nil, loops: [Int]? = nil, initialProvenance: InitialProvenance) {
         self.law = law
         self.vertexCount = positions.count
         self.positions = positions
@@ -13724,6 +13729,7 @@ public final class SoftBalloon {
         }
         self.latexMassPerVertex = latexMasses
         self.latexMass = latexMass
+        self.materialReferenceLambdaStd=materialReferenceLambdaStd
         self.masses = latexMasses
 
         var restAreas: [Double] = []
@@ -13763,7 +13769,7 @@ public final class SoftBalloon {
 
 #else
     public init(positions: [Vector2], regions: [Region], law: LatexLaw = .calibrated,
-                latexMass: Double = PhysicsConstants.latexMass, nozzle: NozzleDescriptor? = nil, loops: [Int]? = nil) {
+                latexMass: Double = PhysicsConstants.latexMass, materialReferenceLambdaStd:Double = BalloonCalibration.lambdaStd, nozzle: NozzleDescriptor? = nil, loops: [Int]? = nil) {
         self.law = law
         self.vertexCount = positions.count
         self.positions = positions
@@ -13847,6 +13853,7 @@ public final class SoftBalloon {
         }
         self.latexMassPerVertex = latexMasses
         self.latexMass = latexMass
+        self.materialReferenceLambdaStd=materialReferenceLambdaStd
         self.masses = latexMasses
 
         var restAreas: [Double] = []
@@ -22049,8 +22056,8 @@ public final class SoftBalloon {
               keyframeSet == keyframes, positions == restPositions,
               regions.filter({ !$0.isThroat }).count == 1,
               let bodyIndex = regions.firstIndex(where: { !$0.isThroat }),
-              regions.allSatisfy({ $0.liquidVolume == 0 }), law == .calibrated,
-              law.hardenExponent == 4 else {
+              regions.allSatisfy({ $0.liquidVolume == 0 }), law.admittedMaterialParameters,
+              law.hardenExponent > 0 else {
             throw LocalNeckMaterialRecipe.Failure.invalidMaterialState("dry reference birth boundary")
         }
         let body = regions[bodyIndex]
@@ -22073,7 +22080,7 @@ public final class SoftBalloon {
         let environment = GasEnvironment.standardAir
         let evaluator = try BodyGasReference(poses: poses, areaIndices: body.vertexIDs, edges: edges,
             normalVolume: body.standardVolume,
-            law: .init(c1: law.c1, c2: law.c2, t0: law.t0, limit: law.lambdaMax),
+            law: .init(c1: law.c1, c2: law.c2, t0: law.t0, limit: law.lambdaMax, hardenExponent:law.hardenExponent),
             canonicalEnvironment: .init(pressure: environment.pressure, rt: environment.rt))
         guard let nz = nozzle, regions.indices.contains(nz.regionIndex), nz.chamberIndex == bodyIndex else {
             throw LocalNeckMaterialRecipe.Failure.invalidMaterialState("selected terminal ownership")
@@ -23540,7 +23547,8 @@ public final class SoftBalloon {
               (selectedHoleMaterialIdentity != nil ? validSelectedHoleMaterialIdentity() :
                 (ordinaryMaterialArchive?.recipeIdentity == localNeckMaterialIdentity &&
                  ordinaryMaterialArchive?.scalePolicyIdentity == localNeckReservePolicy &&
-                 ordinaryMaterialArchive?.constitutiveLawIdentity == "calibrated" &&
+                 ordinaryMaterialArchive?.constitutiveLawIdentity == law.materialIdentity &&
+                 ordinaryMaterialArchive?.effectiveLatexMass == latexMass && ordinaryMaterialArchive?.effectiveReferenceLambdaStd == materialReferenceLambdaStd &&
                  (ordinaryMaterialArchive?.schemaVersion == 2 || ordinaryMaterialArchive?.preservesRegisteredAssetMaterial == true) &&
                  ordinaryMaterialArchive?.softnessPolicyIdentity == OrdinaryLocalNeckSoftness.identity)),
               let softness = localNeckComplianceSoftness,
@@ -24567,7 +24575,12 @@ public final class SoftBalloon {
 func applyOwnedPressureDepth(_ field: PressureDepthVolumeField?) throws {
     try requireOwnedRegionAccess(mutating: true)
     if field == nil {
-        for region in regions { region.pressureDepthField = nil; region.pressureDepthDisplacedVolume = 0 }
+        for region in regions {
+            region.pressureDepthField = nil; region.pressureDepthDisplacedVolume = 0
+            #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+            if let wet=region.selectedWetCavity, wet.pressureDepthField != nil {region.selectedWetCavity=wet.withPressureDepth(nil)}
+            #endif
+        }
         return
     }
     guard let bodyIndex = dryReferenceInstallation?.bodyIndex ?? regions.firstIndex(where: { !$0.isThroat }) else {
@@ -24576,7 +24589,12 @@ func applyOwnedPressureDepth(_ field: PressureDepthVolumeField?) throws {
     let body = regions[bodyIndex]
     let oldField = body.pressureDepthField, oldVolume = body.pressureDepthDisplacedVolume
     body.pressureDepthField = field
-    do { try body.refreshPressureDepthVolume(points: workingPositions) }
+    do {
+        try body.refreshPressureDepthVolume(points: workingPositions)
+        #if BALLOON_SHARED_WET_REFERENCE_FUTURE
+        if let wet=body.selectedWetCavity {body.selectedWetCavity=wet.withPressureDepth(field)}
+        #endif
+    }
     catch {
         body.pressureDepthField = oldField; body.pressureDepthDisplacedVolume = oldVolume
         throw error
@@ -24946,6 +24964,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     public private(set) var latexMassPerVertex: [Double]
     /// 乳胶总质量，kg（重算L0时按边长重新分配）。
     public let latexMass: Double
+    public let materialReferenceLambdaStd:Double
     /// 每顶点当前惯性质量（乳胶 + 气体份额 + 液体份额 + 附加质量份额），kg。
     private var workingMasses: [Double] {didSet {noteOwnedWorkingMutation()}}
     /// 每条膜边所属区域编号（-1为无归属）。
@@ -25214,12 +25233,12 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     // This is an initial construction choice, never a reopening operation.
     enum InitialProvenance { case sealed, unsealedMaterialBirth }
     public convenience init(positions workingPositions: [Vector2], regions: [Region], law: LatexLaw = .calibrated,
-                latexMass: Double = PhysicsConstants.latexMass, nozzle: NozzleDescriptor? = nil, loops: [Int]? = nil) {
-        self.init(positions: workingPositions, regions: regions, law: law, latexMass: latexMass,
+                latexMass: Double = PhysicsConstants.latexMass, materialReferenceLambdaStd:Double = BalloonCalibration.lambdaStd, nozzle: NozzleDescriptor? = nil, loops: [Int]? = nil) {
+        self.init(positions: workingPositions, regions: regions, law: law, latexMass: latexMass, materialReferenceLambdaStd:materialReferenceLambdaStd,
                   nozzle: nozzle, loops: loops, initialProvenance: .sealed)
     }
     init(positions workingPositions: [Vector2], regions: [Region], law: LatexLaw = .calibrated,
-                latexMass: Double = PhysicsConstants.latexMass, nozzle: NozzleDescriptor? = nil, loops: [Int]? = nil, initialProvenance: InitialProvenance,
+                latexMass: Double = PhysicsConstants.latexMass, materialReferenceLambdaStd:Double = BalloonCalibration.lambdaStd, nozzle: NozzleDescriptor? = nil, loops: [Int]? = nil, initialProvenance: InitialProvenance,
                 runtimeBackend: RuntimeBackend = .reference, gasGeometryPolicy:OwnedGasGeometryPolicy = .legacyEmbeddedPartitions) {
         self.gasGeometryPolicy=gasGeometryPolicy
         self.runtimeBackend = runtimeBackend
@@ -25310,6 +25329,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         }
         self.latexMassPerVertex = latexMasses
         self.latexMass = latexMass
+        self.materialReferenceLambdaStd=materialReferenceLambdaStd
         self.workingMasses = latexMasses
 
         var restAreas: [Double] = []
@@ -25349,7 +25369,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
 
 #else
     public init(positions workingPositions: [Vector2], regions: [Region], law: LatexLaw = .calibrated,
-                latexMass: Double = PhysicsConstants.latexMass, nozzle: NozzleDescriptor? = nil, loops: [Int]? = nil) {
+                latexMass: Double = PhysicsConstants.latexMass, materialReferenceLambdaStd:Double = BalloonCalibration.lambdaStd, nozzle: NozzleDescriptor? = nil, loops: [Int]? = nil) {
 #if BALLOON_DONUT_PRODUCT_PREPARATION
         self.runtimeBackend = .reference
 #endif
@@ -25440,6 +25460,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         }
         self.latexMassPerVertex = latexMasses
         self.latexMass = latexMass
+        self.materialReferenceLambdaStd=materialReferenceLambdaStd
         self.workingMasses = latexMasses
 
         var restAreas: [Double] = []
@@ -37450,7 +37471,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
               regions[0].standardVolume.bitPattern==h.normalVolumeBits,
               h.constitutiveLawBits==[law.c1,law.c2,law.t0,law.lambdaMax,law.hardenExponent].map({$0.bitPattern}),
               localNeckRestLengths.keys.sorted()==h.localEdges else {return false}
-        return h.matchesInstalled(terminalMechanics:.capture(region:regions[1],nozzle:nz),geometry:selectedHoleGeometryReferenceIdentity ?? "",source:selectedHoleResourceSHA256 ?? "",bodyCycles:regions[0].boundaryDomain?.cycles ?? [],bodyEdges:regions[0].edgeIDs,terminal:regions[1].vertexIDs,local:localNeckRestLengths.keys.sorted(),next:nextVertex,rests:restEdgeLengths,caps:restEdgeLengths.map{law.lambdaMax*$0*0.999},bodyThickness:regions[0].thicknessScale,terminalThickness:regions[1].thicknessScale,normalVolume:regions[0].standardVolume,softness:Double(bitPattern:h.softnessBits),scale:localNeckMaterialSizeScale ?? .nan,law:[law.c1,law.c2,law.t0,law.lambdaMax,law.hardenExponent])
+        return h.matchesInstalled(terminalMechanics:.capture(region:regions[1],nozzle:nz),geometry:selectedHoleGeometryReferenceIdentity ?? "",source:selectedHoleResourceSHA256 ?? "",bodyCycles:regions[0].boundaryDomain?.cycles ?? [],bodyEdges:regions[0].edgeIDs,terminal:regions[1].vertexIDs,local:localNeckRestLengths.keys.sorted(),next:nextVertex,rests:restEdgeLengths,caps:restEdgeLengths.map{law.lambdaMax*$0*0.999},bodyThickness:regions[0].thicknessScale,terminalThickness:regions[1].thicknessScale,normalVolume:regions[0].standardVolume,softness:Double(bitPattern:h.softnessBits),scale:localNeckMaterialSizeScale ?? .nan,law:[law.c1,law.c2,law.t0,law.lambdaMax,law.hardenExponent],latexMass:latexMass,referenceLambdaStd:materialReferenceLambdaStd)
     }
 
 #if (BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
@@ -37465,11 +37486,11 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
               regions[1].lambdaCap.isFinite,regions[1].lambdaCap>0 else {throw LocalNeckMaterialRecipe.Failure.ownerMismatch}
         guard localMaterialBirthWindowOpen,provenancePhase == .building,provenanceOwner==nil,
               localNeckMaterialIdentity==nil,ordinaryMaterialArchive==nil,selectedHoleMaterialIdentity==nil,
-              workingPositions==c.frames.standard,restPositions==workingPositions,law == .calibrated,latexMass==PhysicsConstants.latexMass,
+              workingPositions==c.frames.standard,restPositions==workingPositions,law==packet.materialLaw,latexMass==packet.latexMass,materialReferenceLambdaStd==packet.referenceLambdaStd,
               regions.count==2,!regions[0].isThroat,regions[1].isThroat,regions.allSatisfy({$0.liquidVolume==0}),
               regions[0].boundaryDomain==packet.bodyDomain,regions[0].vertexIDs==c.bodyMembers,
               regions[0].edgeIDs==c.bodyMembrane.map({$0.a}),regions[1].vertexIDs==c.nozzleMembers,
-              regions[1].edgeIDs==c.nozzleMembrane.map({$0.a}),regions[0].lambdaStd==BalloonCalibration.lambdaStd,
+              regions[1].edgeIDs==c.nozzleMembrane.map({$0.a}),regions[0].lambdaStd==packet.referenceLambdaStd,
               regions[0].thicknessScale==1,regions[0].standardVolume==packet.reference.normalVolume,
               let frames=keyframeSet,frames.deflated==c.frames.deflated,frames.standard==c.frames.standard,frames.max==c.frames.max,
               frames.areaTables==c.areaTables.map({$0.values}),let nz=nozzle,nz.chamberIndex==0,nz.regionIndex==1,
@@ -37504,7 +37525,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             local:packet.material.local.sorted(),next:nextVertex,rests:rest,caps:caps,
             bodyThickness:regions[0].thicknessScale,terminalThickness:regions[1].thicknessScale,
             normalVolume:regions[0].standardVolume,softness:50,scale:packet.geometry.sizeScale,
-            law:[law.c1,law.c2,law.t0,law.lambdaMax,law.hardenExponent])
+            law:[law.c1,law.c2,law.t0,law.lambdaMax,law.hardenExponent],latexMass:latexMass,referenceLambdaStd:materialReferenceLambdaStd)
         let total=rest.reduce(0,+),mass=(0..<vertexCount).map{latexMass*(rest[prevVertex[$0]]+rest[$0])/(2*total)}
         guard total.isFinite,total>0,mass.allSatisfy({$0.isFinite && $0>0}),abs(mass.reduce(0,+)-latexMass)<=latexMass*1e-12 else {throw LocalNeckMaterialRecipe.Failure.invalidReference}
         try regions[0].installLocalMaterialReference(LocalNeckThermodynamicReference(regions[0]),mechanicalPerimeter:regions[0].edgeIDs.reduce(0){$0+rest[$1]})
@@ -37536,8 +37557,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
               keyframeSet == keyframes, workingPositions == restPositions,
               regions.filter({ !$0.isThroat }).count == 1,
               let bodyIndex = regions.firstIndex(where: { !$0.isThroat }),
-              regions.allSatisfy({ $0.liquidVolume == 0 }), law == .calibrated,
-              law.hardenExponent == 4 else {
+              regions.allSatisfy({ $0.liquidVolume == 0 }), law.admittedMaterialParameters,
+              law.hardenExponent > 0 else {
             throw LocalNeckMaterialRecipe.Failure.invalidMaterialState("dry reference birth boundary")
         }
         let body = regions[bodyIndex]
@@ -37568,7 +37589,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         #endif
         let evaluator = try BodyGasReference(poses: poses, areaCycles: body.boundaryDomain?.cycles ?? [body.vertexIDs], edges: edges,
             normalVolume: body.standardVolume,
-            law: .init(c1: law.c1, c2: law.c2, t0: law.t0, limit: law.lambdaMax),
+            law: .init(c1: law.c1, c2: law.c2, t0: law.t0, limit: law.lambdaMax, hardenExponent:law.hardenExponent),
             canonicalEnvironment: .init(pressure: environment.pressure, rt: environment.rt), stablePoseArea: stablePoseArea,
             requireAuthoredCaps: ordinaryMaterialArchive?.preservesRegisteredAssetMaterial != true)
         guard let nz = nozzle, regions.indices.contains(nz.regionIndex), nz.chamberIndex == bodyIndex else {
@@ -38672,7 +38693,7 @@ public final class SoftBalloon {
               localNeckReservePolicy == LocalNeckMaterialRecipe.scalePolicyIdentity,
               ordinaryMaterialArchive?.recipeIdentity == localNeckMaterialIdentity,
               ordinaryMaterialArchive?.scalePolicyIdentity == localNeckReservePolicy,
-              ordinaryMaterialArchive?.constitutiveLawIdentity == "calibrated",
+              ordinaryMaterialArchive?.constitutiveLawIdentity == law.materialIdentity,
               ordinaryMaterialArchive?.schemaVersion == 2,
               ordinaryMaterialArchive?.softnessPolicyIdentity == OrdinaryLocalNeckSoftness.identity,
               let softness = localNeckComplianceSoftness,
@@ -39406,6 +39427,7 @@ public final class SoftBalloon {
     public private(set) var latexMassPerVertex: [Double]
     /// 乳胶总质量，kg（重算L0时按边长重新分配）。
     public let latexMass: Double
+    public let materialReferenceLambdaStd:Double
     /// 每顶点当前惯性质量（乳胶 + 气体份额 + 液体份额 + 附加质量份额），kg。
     public private(set) var masses: [Double]
     /// 每条膜边所属区域编号（-1为无归属）。
@@ -39514,12 +39536,12 @@ public final class SoftBalloon {
     // This is an initial construction choice, never a reopening operation.
     enum InitialProvenance { case sealed, unsealedMaterialBirth }
     public convenience init(positions: [Vector2], regions: [Region], law: LatexLaw = .calibrated,
-                latexMass: Double = PhysicsConstants.latexMass, nozzle: NozzleDescriptor? = nil, loops: [Int]? = nil) {
-        self.init(positions: positions, regions: regions, law: law, latexMass: latexMass,
+                latexMass: Double = PhysicsConstants.latexMass, materialReferenceLambdaStd:Double = BalloonCalibration.lambdaStd, nozzle: NozzleDescriptor? = nil, loops: [Int]? = nil) {
+        self.init(positions: positions, regions: regions, law: law, latexMass: latexMass, materialReferenceLambdaStd:materialReferenceLambdaStd,
                   nozzle: nozzle, loops: loops, initialProvenance: .sealed)
     }
     init(positions: [Vector2], regions: [Region], law: LatexLaw = .calibrated,
-                latexMass: Double = PhysicsConstants.latexMass, nozzle: NozzleDescriptor? = nil, loops: [Int]? = nil, initialProvenance: InitialProvenance) {
+                latexMass: Double = PhysicsConstants.latexMass, materialReferenceLambdaStd:Double = BalloonCalibration.lambdaStd, nozzle: NozzleDescriptor? = nil, loops: [Int]? = nil, initialProvenance: InitialProvenance) {
         self.law = law
         self.vertexCount = positions.count
         self.positions = positions
@@ -39603,6 +39625,7 @@ public final class SoftBalloon {
         }
         self.latexMassPerVertex = latexMasses
         self.latexMass = latexMass
+        self.materialReferenceLambdaStd=materialReferenceLambdaStd
         self.masses = latexMasses
 
         var restAreas: [Double] = []
@@ -39642,7 +39665,7 @@ public final class SoftBalloon {
 
 #else
     public init(positions: [Vector2], regions: [Region], law: LatexLaw = .calibrated,
-                latexMass: Double = PhysicsConstants.latexMass, nozzle: NozzleDescriptor? = nil, loops: [Int]? = nil) {
+                latexMass: Double = PhysicsConstants.latexMass, materialReferenceLambdaStd:Double = BalloonCalibration.lambdaStd, nozzle: NozzleDescriptor? = nil, loops: [Int]? = nil) {
         self.law = law
         self.vertexCount = positions.count
         self.positions = positions
@@ -39726,6 +39749,7 @@ public final class SoftBalloon {
         }
         self.latexMassPerVertex = latexMasses
         self.latexMass = latexMass
+        self.materialReferenceLambdaStd=materialReferenceLambdaStd
         self.masses = latexMasses
 
         var restAreas: [Double] = []
@@ -47922,8 +47946,8 @@ public final class SoftBalloon {
               keyframeSet == keyframes, positions == restPositions,
               regions.filter({ !$0.isThroat }).count == 1,
               let bodyIndex = regions.firstIndex(where: { !$0.isThroat }),
-              regions.allSatisfy({ $0.liquidVolume == 0 }), law == .calibrated,
-              law.hardenExponent == 4 else {
+              regions.allSatisfy({ $0.liquidVolume == 0 }), law.admittedMaterialParameters,
+              law.hardenExponent > 0 else {
             throw LocalNeckMaterialRecipe.Failure.invalidMaterialState("dry reference birth boundary")
         }
         let body = regions[bodyIndex]
@@ -47946,7 +47970,7 @@ public final class SoftBalloon {
         let environment = GasEnvironment.standardAir
         let evaluator = try BodyGasReference(poses: poses, areaIndices: body.vertexIDs, edges: edges,
             normalVolume: body.standardVolume,
-            law: .init(c1: law.c1, c2: law.c2, t0: law.t0, limit: law.lambdaMax),
+            law: .init(c1: law.c1, c2: law.c2, t0: law.t0, limit: law.lambdaMax, hardenExponent:law.hardenExponent),
             canonicalEnvironment: .init(pressure: environment.pressure, rt: environment.rt))
         guard let nz = nozzle, regions.indices.contains(nz.regionIndex), nz.chamberIndex == bodyIndex else {
             throw LocalNeckMaterialRecipe.Failure.invalidMaterialState("selected terminal ownership")

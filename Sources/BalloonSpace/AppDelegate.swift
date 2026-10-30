@@ -928,6 +928,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             self.enqueue(commands, startupGeneration: nil, pressureGesture: self.router.pressureGestureIdentity)
         }
+        // Reuse the existing clipped/occlusion-aware LayerManager rope hit route.
+        // Read snapshot and generation scope together from the owned World queue.
+        router.connectionState = { [weak self] in
+            self?.r141OwnedRuntime?.productConnectionState() ?? .init(snapshot: nil, scope: nil)
+        }
+        router.connectionScope = { [weak self] in self?.r141OwnedRuntime?.productConnectionState().scope }
+        router.beginConnectionDrag = { [weak self] request in
+            guard let self, self.r141InputVisible else { return false }
+            return self.r141OwnedRuntime?.beginProductConnectionDrag(request) ?? false
+        }
+        router.moveConnectionDrag = { [weak self] point, scope in
+            self?.r141OwnedRuntime?.moveProductConnectionDrag(point, scope: scope)
+        }
+        router.endConnectionDrag = { [weak self] scope, _ in
+            self?.r141OwnedRuntime?.endProductConnectionDrag(scope: scope)
+        }
         router.bindings = settingsStore.settings.interactionBindings
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         router.onMarquee = { [weak self] rect in
@@ -949,6 +965,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.async { [weak self] in self?.openSettings() }
         }
         contextMenu.snapshot = { [weak self] in self?.currentCommandTargetSnapshot() }
+        contextMenu.connectionState = router.connectionState
+        contextMenu.connectionScope = router.connectionScope
+        router.openConnectionMenu = { [weak self] connection, scope, point, done in
+            guard let self, self.r141InputVisible else { done(); return }
+            self.contextMenu.showConnection(connection, scope: scope, at: point,
+                worldPoint: self.router.toWorld(point), endpointTolerance: 6 * self.router.pointsToMeters,
+                onClose: done)
+        }
+        contextMenu.sendScopedConnectionCommand = { [weak self] command, scope in
+            guard let self, self.r141InputVisible, let runtime = self.r141OwnedRuntime else { return }
+            do { try runtime.submit([command], connectionScope: scope) }
+            catch { NSLog("R16 connection command rejected: %@", String(describing: error)) }
+        }
+        contextMenu.reconnectConnection = { [weak self] request in
+            guard let self, let id = request.connection.id else { return }
+            self.contextMenu.sendScopedConnectionCommand?(
+                .reconnectConnectionToWindowEdge(connectionID: id, windowID: request.windowID,
+                    anchor: request.anchor), request.scope)
+        }
         contextMenu.permitsCommand = { [weak self] command in
             guard let self, self.r141InputVisible else { return false }
             return self.r141OwnedRuntime?.permitsProductMenuCommand(command) ?? false

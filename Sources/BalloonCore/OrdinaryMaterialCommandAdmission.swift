@@ -73,7 +73,7 @@ public enum OrdinaryMaterialCommandAdmission {
                                dailyPositionedBirths: Bool = false) throws -> State {
         var state = original
         func settingsAdmitted(_ settings: PhysicsSettings) throws {
-            guard settings.softness.isFinite, (0...100).contains(settings.softness), settings.latex.law == .calibrated else {
+            guard settings.softness.isFinite, (0...100).contains(settings.softness), settings.latex.admittedMaterialReferenceInputs, settings.latex.latexDensity.isFinite, settings.latex.latexDensity > 0, settings.latex.latexMass.isFinite, settings.latex.latexMass > 0, settings.latex.law.admittedMaterialParameters else {
                 throw OrdinaryMaterialCommandFailure("unsupportedControl: global softness outside ordinary range or initial local material law")
             }
         }

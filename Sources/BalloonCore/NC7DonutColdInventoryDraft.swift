@@ -41,6 +41,12 @@ struct NC7DonutColdInventoryDraft: Equatable {
     var sizeMultiplier: Double { record.sizeMultiplier.value }
     var neckDefault: Double { record.neckDefault.value }
     var neckOverride: Double? { record.neckOverride?.value }
+    var materialReferenceLambdaStd:Double {descriptor.holeMaterialIdentity!.effectiveReferenceLambdaStd}
+    var materialMass:Double {descriptor.holeMaterialIdentity!.effectiveLatexMass}
+    var materialLaw:LatexLaw {
+        let values=descriptor.holeMaterialIdentity!.constitutiveLawBits.map{Double(bitPattern:$0)}
+        return LatexLaw(c1:values[0],c2:values[1],t0:values[2],lambdaMax:values[3],hardenExponent:values[4])
+    }
     var effectiveSoftness: Double { neckOverride ?? neckDefault }
     var tied: Bool { record.tied }
     var regionNames: [String] { record.regionNames }
@@ -143,7 +149,7 @@ struct NC7DonutColdInventoryDraft: Equatable {
             "recipeIdentity", "geometryReferenceIdentity", "sourceSHA256", "bodyCycles", "bodyEdges",
             "terminalVertices", "localEdges", "nextVertex", "restBits", "capBits", "bodyThicknessBits",
             "terminalThicknessBits", "normalVolumeBits", "softnessBits", "sizeScaleBits",
-            "constitutiveLawBits", "persistable"])
+            "constitutiveLawBits", "persistable"],optional:["latexMassBits","referenceLambdaStdBits"])
         for key in ["recipeIdentity", "geometryReferenceIdentity", "sourceSHA256"] {
             let text = try h.string(key)
             try selectedColdRequire(!text.isEmpty && text.utf8.count <= 4096, "draft material string")
@@ -196,7 +202,11 @@ struct NC7DonutColdInventoryDraft: Equatable {
             && d.terminalGeometryVersion == ShortTerminalGeometryReference.version
             && d.demandDomainVersion == BodyGasReference.bulkDemandVersion
             && d.sizeScale.isFinite && (0.0625...16).contains(d.sizeScale), "draft reference versions/scale")
-        let law = LatexLaw.calibrated
+        try selectedColdRequire(h.constitutiveLawBits.count == 5,"material law values")
+        let lv=h.constitutiveLawBits.map{Double(bitPattern:$0)}
+        let law=LatexLaw(c1:lv[0],c2:lv[1],t0:lv[2],lambdaMax:lv[3],hardenExponent:lv[4])
+        try selectedColdRequire(law.admittedMaterialParameters,"material law domain")
+        try selectedColdRequire(h.effectiveLatexMass.isFinite && h.effectiveLatexMass>0,"material mass")
         let lawValues = [law.c1, law.c2, law.t0, law.lambdaMax, law.hardenExponent]
         let expectedNext = Array(0..<243).map { $0 < 195 ? ($0 + 1) % 195 : 195 + ($0 - 195 + 1) % 48 }
         try selectedColdRequire(!h.persistable
@@ -236,7 +246,7 @@ struct NC7DonutColdInventoryDraft: Equatable {
             bodyEdges: h.bodyEdges, terminal: h.terminalVertices, local: h.localEdges, next: h.nextVertex,
             rests: rests, caps: caps, bodyThickness: Double(bitPattern: h.bodyThicknessBits),
             terminalThickness: Double(bitPattern: h.terminalThicknessBits),
-            normalVolume: Double(bitPattern: h.normalVolumeBits), softness: 50, scale: d.sizeScale, law: lawValues)
+            normalVolume: Double(bitPattern: h.normalVolumeBits), softness: 50, scale: d.sizeScale, law: lawValues,latexMass:h.effectiveLatexMass,referenceLambdaStd:h.effectiveReferenceLambdaStd)
         try selectedColdRequire(h == recomputed, "draft material digest consistency")
         try selectedColdRequire(r.regionNames == ["body", "nozzle"] && r.chamberIndices == [0]
             && r.speciesIDs == Self.species && Self.species.contains(r.autoInflateSpeciesID)

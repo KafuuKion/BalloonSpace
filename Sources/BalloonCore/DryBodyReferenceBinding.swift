@@ -18,7 +18,7 @@ struct DryBodyReferenceDescriptor: Equatable, Codable, Sendable {
     init(mechanicalMaterialArchive: OrdinaryMaterialArchive, sizeScale: Double) throws {
         guard sizeScale.isFinite, (0.0625...16).contains(sizeScale),
               (mechanicalMaterialArchive.schemaVersion == 2 || mechanicalMaterialArchive.preservesRegisteredAssetMaterial),
-              mechanicalMaterialArchive.constitutiveLawIdentity == "calibrated" else {
+              LatexLaw.materialIdentity(mechanicalMaterialArchive.constitutiveLawIdentity) != nil else {
             throw DryBodyReferenceBindingFailure.invalidDescriptor
         }
         self.schemaVersion = 1
@@ -40,8 +40,11 @@ struct DryBodyReferenceDescriptor: Equatable, Codable, Sendable {
         self.holeMaterialIdentity=holeMaterialIdentity;sizeScale=scale
     }
     var semanticIdentity: String {
-        [referenceVersion,terminalPressureVersion,terminalGeometryVersion,demandDomainVersion,
-         (mechanicalMaterialArchive?.recipeIdentity ?? holeMaterialIdentity?.recipeIdentity ?? "missing"),"scale:\(sizeScale)"].joined(separator:"|")
+        let lawSuffix = mechanicalMaterialArchive.flatMap { $0.constitutiveLawIdentity == "calibrated" ? nil : "|" + $0.constitutiveLawIdentity } ?? ""
+        let referenceSuffix=mechanicalMaterialArchive?.referenceLambdaStd.map{"|normal:"+String($0.bitPattern,radix:16)} ?? ""
+        let suffix=referenceSuffix + lawSuffix + (mechanicalMaterialArchive?.latexMass.map{"|mass:"+String($0.bitPattern,radix:16)} ?? "")
+        return [referenceVersion,terminalPressureVersion,terminalGeometryVersion,demandDomainVersion,
+         (mechanicalMaterialArchive?.recipeIdentity ?? holeMaterialIdentity?.recipeIdentity ?? "missing"),"scale:\(sizeScale)"].joined(separator:"|") + suffix
     }
 
     /// Decoded descriptors are data, not authorization. The owner supplies the
@@ -94,7 +97,7 @@ struct DryBodyReferenceDescriptor: Equatable, Codable, Sendable {
     init(mechanicalMaterialArchive: OrdinaryMaterialArchive, sizeScale: Double) throws {
         guard sizeScale.isFinite, (0.0625...16).contains(sizeScale),
               (mechanicalMaterialArchive.schemaVersion == 2 || mechanicalMaterialArchive.preservesRegisteredAssetMaterial),
-              mechanicalMaterialArchive.constitutiveLawIdentity == "calibrated" else {
+              LatexLaw.materialIdentity(mechanicalMaterialArchive.constitutiveLawIdentity) != nil else {
             throw DryBodyReferenceBindingFailure.invalidDescriptor
         }
         self.schemaVersion = 1
@@ -107,8 +110,11 @@ struct DryBodyReferenceDescriptor: Equatable, Codable, Sendable {
     }
 
     var semanticIdentity: String {
-        [referenceVersion,terminalPressureVersion,terminalGeometryVersion,demandDomainVersion,
-         mechanicalMaterialArchive.recipeIdentity,"scale:\(sizeScale)"].joined(separator:"|")
+        let lawSuffix = mechanicalMaterialArchive.flatMap { $0.constitutiveLawIdentity == "calibrated" ? nil : "|" + $0.constitutiveLawIdentity } ?? ""
+        let referenceSuffix=mechanicalMaterialArchive?.referenceLambdaStd.map{"|normal:"+String($0.bitPattern,radix:16)} ?? ""
+        let suffix=referenceSuffix + lawSuffix + (mechanicalMaterialArchive?.latexMass.map{"|mass:"+String($0.bitPattern,radix:16)} ?? "")
+        return [referenceVersion,terminalPressureVersion,terminalGeometryVersion,demandDomainVersion,
+         mechanicalMaterialArchive.recipeIdentity,"scale:\(sizeScale)"].joined(separator:"|") + suffix
     }
 
     /// Decoded descriptors are data, not authorization. The owner supplies the

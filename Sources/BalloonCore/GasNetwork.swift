@@ -2710,7 +2710,7 @@ extension GasNetwork {
         let stock=try LiquidInventory(water:CubicMetres(water),gases:gases)
         let wet=SelectedWetCavity(stock:stock,reference:binding.evaluator,bodyIndices:region.vertexIDs,
             outer:outer,holes:holes,knots:knots,lips:lips,nozzleVertices:nozzleVertices,
-            calibratedAreaCycles:region.boundaryDomain?.cycles)
+            calibratedAreaCycles:region.boundaryDomain?.cycles,pressureDepthField:region.pressureDepthField)
         _ = try wet.evaluate(points:balloon.positions,env:env)
         return (ci,region,wet)
     }
@@ -2759,7 +2759,7 @@ extension GasNetwork {
         return SelectedWetCavity(stock:stock,reference:binding.evaluator,bodyIndices:region.vertexIDs,
             outer:loops[0],holes:Array(loops.dropFirst()),knots:[nozzle.knotA,nozzle.knotB],
             lips:[nozzle.lipA,nozzle.lipB],nozzleVertices:Set(regions[nozzle.regionIndex].vertexIDs),
-            calibratedAreaCycles:region.boundaryDomain?.cycles)
+            calibratedAreaCycles:region.boundaryDomain?.cycles,pressureDepthField:region.pressureDepthField)
     }
 }
 #endif

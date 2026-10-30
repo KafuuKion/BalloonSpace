@@ -62,6 +62,7 @@ struct SelectedWetEvaluationRequest: Sendable {
 /// immutable calibrated material reference; its dry inventory law is replaced.
 /// One stock, one locally sealed cavity, no region water reservoirs.
 final class SelectedWetCavity {
+    let pressureDepthField: PressureDepthVolumeField?
     let stock: LiquidInventory
     let reference: BodyGasReference
     let bodyIndices: [Int]
@@ -84,7 +85,9 @@ final class SelectedWetCavity {
     init(stock: LiquidInventory, reference: BodyGasReference, bodyIndices: [Int],
          outer: [Int], holes: [[Int]], knots: [Int], lips: [Int], nozzleVertices: Set<Int>,
          calibratedAreaCycles: [[Int]]? = nil,
-         evaluationContext:HydrostaticEvaluationContext = .uniformSharedCavityApproximation) {
+         evaluationContext:HydrostaticEvaluationContext = .uniformSharedCavityApproximation,
+         pressureDepthField:PressureDepthVolumeField? = nil) {
+        self.pressureDepthField=pressureDepthField
         self.calibratedAreaCycles=calibratedAreaCycles ?? [bodyIndices]
         self.stock=stock; self.reference=reference; self.bodyIndices=bodyIndices
         self.outer=outer; self.holes=holes; self.knots=knots; self.lips=lips
@@ -92,11 +95,20 @@ final class SelectedWetCavity {
     }
     func replacingStock(_ value: LiquidInventory) -> SelectedWetCavity {
         SelectedWetCavity(stock:value,reference:reference,bodyIndices:bodyIndices,outer:outer,
-            holes:holes,knots:knots,lips:lips,nozzleVertices:nozzleVertices,calibratedAreaCycles:calibratedAreaCycles,evaluationContext:evaluationContext)
+            holes:holes,knots:knots,lips:lips,nozzleVertices:nozzleVertices,calibratedAreaCycles:calibratedAreaCycles,evaluationContext:evaluationContext,pressureDepthField:pressureDepthField)
     }
     func withEvaluationContext(_ context:HydrostaticEvaluationContext)->SelectedWetCavity {
         SelectedWetCavity(stock:stock,reference:reference,bodyIndices:bodyIndices,outer:outer,
-            holes:holes,knots:knots,lips:lips,nozzleVertices:nozzleVertices,calibratedAreaCycles:calibratedAreaCycles,evaluationContext:context)
+            holes:holes,knots:knots,lips:lips,nozzleVertices:nozzleVertices,calibratedAreaCycles:calibratedAreaCycles,evaluationContext:context,pressureDepthField:pressureDepthField)
+    }
+    func withPressureDepth(_ field:PressureDepthVolumeField?) -> SelectedWetCavity {
+        SelectedWetCavity(stock:stock,reference:reference,bodyIndices:bodyIndices,outer:outer,
+            holes:holes,knots:knots,lips:lips,nozzleVertices:nozzleVertices,calibratedAreaCycles:calibratedAreaCycles,
+            evaluationContext:evaluationContext,pressureDepthField:field)
+    }
+    func pressureDisplacement(points:[Vector2]) throws -> Double {
+        guard let field=pressureDepthField else {return 0}
+        return try field.displacedVolume(orientedLoops:calibratedAreaCycles.map{cycle in cycle.map{SIMD2(points[$0].x,points[$0].y)}})
     }
     func evaluate(points: [Vector2], env: GasEnvironment,
                   preparedField: PreparedWetPhysicalField?) throws -> VariableCapacityHydrostatic.Evaluation {
@@ -115,23 +127,31 @@ final class SelectedWetCavity {
     func makeEvaluationRequest(points: [Vector2], env: GasEnvironment) throws -> SelectedWetEvaluationRequest {
         let p=points.map{HydroPoint($0.x,$0.y)}
         let capacity=try CalibratedCavityCapacity.evaluate(reference:reference,points:p,calibratedAreaCycles:calibratedAreaCycles)
+        let displaced=try pressureDisplacement(points:points)
+        let volume=capacity.volume-displaced
+        guard volume>=stock.volume.value, volume>=0 else {throw SelectedDryReferenceFailure.unavailableEOS}
+        var gradient=capacity.gradient
+        if let field=pressureDepthField {
+            let d=try field.displacedGradient(points:points,cycles:calibratedAreaCycles)
+            for i in gradient.indices {gradient[i].x -= d[i].x;gradient[i].y -= d[i].y}
+        }
         // At the exactly collapsed dry reference the calibrated capacity is
         // zero. A newly requested gas stock first opens the existing material
         // target; no finite hydrostatic gas pressure exists at that instant.
         // Suppress only that evaluation, not the actual gas inventory/ledger.
         // Water is never admitted at zero capacity. Positive capacity resumes
         // the unchanged full gas/water EOS immediately.
-        let evaluationStock = capacity.volume == 0 && stock.volume.value == 0
+        let evaluationStock = volume == 0 && stock.volume.value == 0
             ? try stock.replacingGasSpecies([]) : stock
         let proposal=try evaluationStock.proposeBookkeepingPiece(pump:.zero,requestedOutput:.zero,
-            unverifiedCavityCapacity:CubicMetres(capacity.volume))
+            unverifiedCavityCapacity:CubicMetres(volume))
         let gravity=env.gravity.length
         // Zero-gravity level has no unique physical orientation. Retain a finite
         // reference plane but its hydrostatic force/energy is exactly zero.
         let up=gravity>0 ? HydroPoint(-env.gravity.x/gravity,-env.gravity.y/gravity):HydroPoint(0,1)
         return SelectedWetEvaluationRequest(proposal:proposal,
             positions:p,outer:outer,holes:holes,knots:knots,lips:lips,nozzleVertices:nozzleVertices,
-            capacity:capacity.volume,capacityGradient:capacity.gradient,up:up,
+            capacity:volume,capacityGradient:gradient,up:up,
             density:PhysicsConstants.waterDensity,gravity:gravity,rt:env.rt,ambientPressure:env.pressure,context:evaluationContext)
     }
     func validates(region: Region) -> Bool {

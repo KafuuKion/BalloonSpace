@@ -9,6 +9,10 @@ public struct OrdinaryMaterialArchive: Codable, Equatable, Sendable {
     public var resourceSHA256: String
     public var scalePolicyIdentity: String
     public var constitutiveLawIdentity: String
+    public var latexMass: Double? = nil
+    public var referenceLambdaStd:Double? = nil
+    public var effectiveReferenceLambdaStd:Double {referenceLambdaStd ?? BalloonCalibration.lambdaStd}
+    public var effectiveLatexMass: Double {latexMass ?? PhysicsConstants.latexMass}
     /// Nil only for schema1, whose sole admitted local setting was neutral50.
     public var softnessPolicyIdentity: String? = nil
     public enum Failure: Error, Equatable { case unsupportedIdentity, unsupportedBackend }
@@ -40,17 +44,18 @@ public struct OrdinaryMaterialArchive: Codable, Equatable, Sendable {
     }
     public func validate(shape: BalloonShape, sizeScale: Double, sizeMultiplier: Double,
                          effectiveNeckSoftness: Double) throws {
+        guard effectiveReferenceLambdaStd.isFinite,effectiveReferenceLambdaStd>1,effectiveLatexMass.isFinite,effectiveLatexMass>0 else {throw Failure.unsupportedIdentity}
         if preservesRegisteredAssetMaterial {
             guard admitsSoftness(effectiveNeckSoftness), family == shape.rawValue,
                   resourceSHA256.count == 64, resourceSHA256.allSatisfy({ "0123456789abcdef".contains($0) }),
-                  scalePolicyIdentity == Self.scalePolicy, constitutiveLawIdentity == "calibrated",
+                  scalePolicyIdentity == Self.scalePolicy, LatexLaw.materialIdentity(constitutiveLawIdentity) != nil,
                   Ordinary1xSizeContract.admits(scale:sizeScale,multiplier:sizeMultiplier) else { throw Failure.unsupportedIdentity }
             return // Exact registered asset digest is independently checked by World.
         }
         guard admitsSoftness(effectiveNeckSoftness), family == shape.rawValue,
               Self.resources[family] == resourceSHA256,
               recipeIdentity == Self.rule + "/" + family + "/" + resourceSHA256,
-              scalePolicyIdentity == Self.scalePolicy, constitutiveLawIdentity == "calibrated",
+              scalePolicyIdentity == Self.scalePolicy, LatexLaw.materialIdentity(constitutiveLawIdentity) != nil,
               Ordinary1xSizeContract.admits(scale: sizeScale, multiplier: sizeMultiplier) else { throw Failure.unsupportedIdentity }
     }
 }

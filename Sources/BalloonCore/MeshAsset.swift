@@ -264,12 +264,13 @@ public enum MeshInstantiation {
         makeRegions(chambers:chambers,throats:throats,nozzle:nozzle,positions:positions,bodyDomains:[:])
     }
     private static func makeRegions(chambers:[PlannedChamber], throats:[PlannedThroat], nozzle:NozzleIndices,
-        positions:[Vector2],bodyDomains:[String:RegionBoundaryDomain]) -> (regions:[Region],nozzle:NozzleDescriptor?) {
+        positions:[Vector2],bodyDomains:[String:RegionBoundaryDomain],referenceLambdaStd:Double? = nil) -> (regions:[Region],nozzle:NozzleDescriptor?) {
         var regions: [Region] = []
         for ch in chambers {
+            let lambdaStd=referenceLambdaStd ?? ch.lambdaStd
             let a = PolygonMath.signedArea(of: positions, indices: ch.vertexIDs)
             let region = Region(name: ch.name, kind: .chamber, vertexIDs: ch.vertexIDs,
-                deflatedArea:a/(ch.lambdaStd*ch.lambdaStd),standardArea:a,lambdaStd:ch.lambdaStd,
+                deflatedArea:a/(lambdaStd*lambdaStd),standardArea:a,lambdaStd:lambdaStd,
                 boundaryDomain:bodyDomains[ch.name])
             if ch.kind == .ringSector { region.volumeModel = .tube }
             // 极限气量的λ比例（决策156）：资产给了就用资产的，否则按腔类型取默认。
@@ -282,7 +283,7 @@ public enum MeshInstantiation {
             if let t = ch.thicknessScale { region.thicknessScale = t }
             // 只对团块腔按压力一致推导λ_std（决策60）：环形扇区是同一根管子的任意切片，各自推导出略不同的λ_std后
             // 极限轮廓在扇区边界出现台阶（donut极限预览复现），扇区共用标定值或覆盖值。
-            region.derivesLambdaStdFromThickness = ch.kind == .blob && ch.lambdaStdExplicit != true
+            region.derivesLambdaStdFromThickness = referenceLambdaStd == nil && ch.kind == .blob && ch.lambdaStdExplicit != true
             regions.append(region)
         }
         var nozzleDescriptor: NozzleDescriptor? = nil
@@ -393,19 +394,19 @@ public enum MeshInstantiation {
     public static func makeBalloon(asset: BalloonMeshAsset, law: LatexLaw = .calibrated, conductanceScale: Double = 1.0,
                                    initialSpecies: GasSpecies = .air, sizeScale: Double = 1.0,
                                    materialPolicy: OrdinaryBirthMaterialPolicy = .ordinary,
-                                   localNeckSoftness: Double = 50, initialFill: Double = 1) throws -> (SoftBalloon, GasNetwork) {
+                                   latexMass: Double = PhysicsConstants.latexMass, materialReferenceLambdaStd:Double = BalloonCalibration.lambdaStd, localNeckSoftness: Double = 50, initialFill: Double = 1) throws -> (SoftBalloon, GasNetwork) {
         try makeBalloon(asset: asset, law: law, conductanceScale: conductanceScale,
                         initialSpecies: initialSpecies, sizeScale: sizeScale,
-                        materialPolicy: materialPolicy, localNeckSoftness: localNeckSoftness, initialFill: initialFill, constructionObserver: nil)
+                        materialPolicy: materialPolicy, latexMass: latexMass, materialReferenceLambdaStd:materialReferenceLambdaStd, localNeckSoftness: localNeckSoftness, initialFill: initialFill, constructionObserver: nil)
     }
 
     // Internal test seam observes the real unpublished construction. Nil in ordinary callers.
     static func makeBalloon(asset: BalloonMeshAsset, law: LatexLaw, conductanceScale: Double,
                             initialSpecies: GasSpecies, sizeScale: Double,
                             materialPolicy: OrdinaryBirthMaterialPolicy,
-                            localNeckSoftness: Double = 50, initialFill: Double = 1,
+                            latexMass: Double = PhysicsConstants.latexMass, materialReferenceLambdaStd:Double = BalloonCalibration.lambdaStd, localNeckSoftness: Double = 50, initialFill: Double = 1,
                             constructionObserver: ((String, SoftBalloon, GasNetwork) throws -> Void)?) throws -> (SoftBalloon, GasNetwork) {
-        guard initialFill.isFinite, initialFill >= 0 else { throw GasNetwork.ConstructionFailure.invalidInitialInventory }
+        guard latexMass.isFinite, latexMass > 0, initialFill.isFinite, initialFill >= 0 else { throw GasNetwork.ConstructionFailure.invalidInitialInventory }
         #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         if case let .authenticatedLocalNeck(recipe) = materialPolicy {
             try recipe.validateConstruction(.init(registeredAsset: asset, sizeScale: sizeScale, law: law))
@@ -416,18 +417,18 @@ public enum MeshInstantiation {
         let deflated = s == 1.0 ? asset.keyframes.deflated : asset.keyframes.deflated.map { $0 * s }
         let maxFrame = s == 1.0 ? asset.keyframes.max : asset.keyframes.max.map { $0 * s }
         let (regions, nozzle) = makeRegions(chambers: asset.chambers, throats: asset.throats, nozzle: asset.nozzle,
-                                            positions: standard)
+                                            positions: standard,bodyDomains:[:],referenceLambdaStd:materialReferenceLambdaStd == BalloonCalibration.lambdaStd ? nil:materialReferenceLambdaStd)
         let loops = asset.loops.map { $0.count }
         #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         let balloon: SoftBalloon
         if case .authenticatedLocalNeck = materialPolicy {
-            balloon = SoftBalloon(positions: standard, regions: regions, law: law, nozzle: nozzle,
+            balloon = SoftBalloon(positions: standard, regions: regions, law: law, latexMass: latexMass, materialReferenceLambdaStd:materialReferenceLambdaStd, nozzle: nozzle,
                                   loops: loops, initialProvenance: .unsealedMaterialBirth)
         } else {
-            balloon = SoftBalloon(positions: standard, regions: regions, law: law, nozzle: nozzle, loops: loops)
+            balloon = SoftBalloon(positions: standard, regions: regions, law: law, latexMass: latexMass, materialReferenceLambdaStd:materialReferenceLambdaStd, nozzle: nozzle, loops: loops)
         }
         #else
-        let balloon = SoftBalloon(positions: standard, regions: regions, law: law, nozzle: nozzle, loops: loops)
+        let balloon = SoftBalloon(positions: standard, regions: regions, law: law, latexMass: latexMass, materialReferenceLambdaStd:materialReferenceLambdaStd, nozzle: nozzle, loops: loops)
         #endif
         try balloon.beginExplicitRebuild(reason: "mesh_asset_compound_creation")
         var tables: [[Double]] = []
@@ -481,6 +482,8 @@ public enum MeshInstantiation {
                 && archive.effectiveSoftness.bitPattern==localNeckSoftness.bitPattern,"cold construction controls")
         }
         try recipe.validateConstruction(.init(registeredAsset:asset,sizeScale:sizeScale,law:law))
+        let materialReferenceLambdaStd=recipe.archiveIdentity.effectiveReferenceLambdaStd
+        let latexMass = recipe.archiveIdentity.effectiveLatexMass
         let materialPolicy = OrdinaryBirthMaterialPolicy.authenticatedLocalNeck(recipe)
         let s = sizeScale
         let standard = s == 1.0 ? asset.keyframes.standard : asset.keyframes.standard.map { $0 * s }
@@ -490,18 +493,18 @@ public enum MeshInstantiation {
             ? try LocalNeckMaterialRecipe.preservedBoundaryDomain(asset) : nil
         let domains = domain.map{[asset.chambers[0].name:$0]} ?? [:]
         let (regions, nozzle) = makeRegions(chambers: asset.chambers, throats: asset.throats, nozzle: asset.nozzle,
-                                            positions: standard,bodyDomains:domains)
+                                            positions: standard,bodyDomains:domains,referenceLambdaStd:materialReferenceLambdaStd == BalloonCalibration.lambdaStd ? nil:materialReferenceLambdaStd)
         let loops = asset.loops.map { $0.count }
         #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         let balloon: SoftBalloon
         if case .authenticatedLocalNeck = materialPolicy {
-            balloon = SoftBalloon(positions: standard, regions: regions, law: law, nozzle: nozzle,
+            balloon = SoftBalloon(positions: standard, regions: regions, law: law, latexMass: latexMass, materialReferenceLambdaStd:materialReferenceLambdaStd, nozzle: nozzle,
                                   loops: loops, initialProvenance: .unsealedMaterialBirth)
         } else {
-            balloon = SoftBalloon(positions: standard, regions: regions, law: law, nozzle: nozzle, loops: loops)
+            balloon = SoftBalloon(positions: standard, regions: regions, law: law, latexMass: latexMass, materialReferenceLambdaStd:materialReferenceLambdaStd, nozzle: nozzle, loops: loops)
         }
         #else
-        let balloon = SoftBalloon(positions: standard, regions: regions, law: law, nozzle: nozzle, loops: loops)
+        let balloon = SoftBalloon(positions: standard, regions: regions, law: law, latexMass: latexMass, materialReferenceLambdaStd:materialReferenceLambdaStd, nozzle: nozzle, loops: loops)
         #endif
         try balloon.beginExplicitRebuild(reason: "mesh_asset_compound_creation")
         var tables: [[Double]] = []

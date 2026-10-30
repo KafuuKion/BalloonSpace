@@ -48,9 +48,9 @@ func preflightOwnedRuntimeCommands(_ commands: [WorldCommand], dryCyclePolicy: O
         case .ordinaryBeginBirthBatch, .ordinaryCommandFence,
              .ordinaryBeginConnectionBatch, .restoreBalloon:
             throw OwnedRuntimeFailure.unsupportedCommand("alternate_birth_or_restore")
-        case .pin, .unpin, .connect, .connectToWindow, .connectToWindowEdge,
-             .bindForever, .disconnect, .disconnectConnection,
-             .reconnectConnectionToWindowEdge:
+        case .connect, .connectToWindow, .connectToWindowEdge, .disconnect, .disconnectConnection, .reconnectConnectionToWindowEdge:
+            break
+        case .pin, .unpin, .bindForever:
             throw OwnedRuntimeFailure.unsupportedCommand("attachment_or_connection")
         case .registerMesh(let asset):
             guard allowsReferenceBirth != nil, asset.shape != "donut" else {
@@ -66,7 +66,7 @@ func preflightOwnedRuntimeCommands(_ commands: [WorldCommand], dryCyclePolicy: O
                   GasSpecies.gasSlots.contains(settings.ambientMedium),
                   settings.gravity.isFinite, settings.timeScale.isFinite, settings.timeScale >= 0,
                   settings.majorChangeTransitionDuration.isFinite, settings.majorChangeTransitionDuration >= 0.5,
-                  settings.latex.law == .calibrated,
+                  settings.latex.admittedMaterialReferenceInputs, settings.latex.latexDensity.isFinite, settings.latex.latexDensity > 0, settings.latex.latexMass.isFinite, settings.latex.latexMass > 0, settings.latex.law.admittedMaterialParameters,
                   Ordinary1xSizeContract.admits(scale: settings.sizeScale(for: "donut"), multiplier: 1),
                   settings.neckSoftnessDefault(for: "donut").isFinite,
                   (0...100).contains(settings.neckSoftnessDefault(for: "donut")),

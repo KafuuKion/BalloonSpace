@@ -125,3 +125,43 @@ public enum SoftnessMapping {
         return 0.25 * f / (1.0 - f)
     }
 }
+
+// Stable, exact constitutive values for new material identities. Old archives
+// retain the literal calibrated identity and decode unchanged.
+extension LatexLaw {
+    var admittedMaterialParameters: Bool {
+        [c1,c2,t0,lambdaMax,hardenExponent].allSatisfy { $0.isFinite } &&
+        c1 >= 0 && c2 >= 0 && c1+c2 > 0 && (c1+c2).isFinite &&
+        t0 > 0 && lambdaMax > 1 && hardenExponent > 0 &&
+        (lambdaMax*lambdaMax).isFinite && initialTensionSlope.isFinite
+    }
+    var materialIdentity: String {
+        if self == .calibrated { return "calibrated" }
+        return "latex-bits-v1:" + [c1,c2,t0,lambdaMax,hardenExponent].map { String($0.bitPattern,radix:16) }.joined(separator:":")
+    }
+    static func materialIdentity(_ identity: String) -> LatexLaw? {
+        if identity == "calibrated" { return .calibrated }
+        let parts=identity.split(separator:":")
+        guard parts.count==6,parts[0]=="latex-bits-v1" else {return nil}
+        let bits=parts.dropFirst().compactMap {UInt64($0,radix:16)}
+        guard bits.count==5 else {return nil}
+        let v=bits.map{Double(bitPattern:$0)}
+        let law=LatexLaw(c1:v[0],c2:v[1],t0:v[2],lambdaMax:v[3],hardenExponent:v[4])
+        return law.admittedMaterialParameters && law.materialIdentity==identity ? law:nil
+    }
+}
+
+// Validate raw reference inputs before LatexProperties' legacy denominator
+// fallbacks can hide invalid persisted or programmatic settings.
+extension LatexProperties {
+    var admittedMaterialReferenceInputs:Bool {
+        let positive=[flatBodyWidth,flatBodyLength,flatTotalLength,flatNeckWidth,
+                      standardBodyWidth,maxBodyWidth,latexDensity,latexMass]
+        return positive.allSatisfy{$0.isFinite && $0>0}
+            && flatTotalLength>=flatBodyLength
+            && standardBodyWidth>flatBodyWidth && maxBodyWidth>standardBodyWidth
+            && lambdaStd.isFinite && lambdaMax.isFinite
+            && unstretchedAreaTwoLayers.isFinite && unstretchedAreaTwoLayers>0
+            && law.admittedMaterialParameters
+    }
+}

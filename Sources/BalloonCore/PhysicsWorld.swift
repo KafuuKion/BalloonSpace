@@ -166,6 +166,92 @@ public final class PhysicsWorld {
     private var rubberBands: [RubberBand] = []
     /// 每根橡皮筋的珠子链，按band编号（决策150）。只影响连接线的画法，不进子步、不推气球。
     private var chains: [Int: RopeChain] = [:]
+    private var materialRopes: [Int: RopeMidpointChain] = [:]
+    private struct MaterialRopeGrip {
+        let lease: UUID
+        let band: RubberBand
+        let owners: [ObjectIdentifier]
+        let s: Double
+        let pointerOrigin: Vector2
+        let materialOrigin: Vector2
+        var target: Vector2
+        var sequence: UInt64
+    }
+    private var materialRopeGrip: MaterialRopeGrip?
+    public private(set) var ropeMidpointLastReaction: RopeMidpointReaction?
+
+    /// Admit against a current connection; stale leases cannot steer a replacement.
+    /// Coordinates are world metres. Pointer movement preserves the material grab offset.
+    public func beginRopeMidpointDrag(connectionID: Int, materialS: Double, pointer: Vector2) -> UUID? {
+        guard materialS.isFinite, (0...1).contains(materialS), pointer.x.isFinite, pointer.y.isFinite,
+              let band = rubberBands.first(where: { $0.id == connectionID }),
+              let (a,b) = bandAnchors(band) else { return nil }
+        guard let chain = try? ensureMaterialRope(band, a:a, b:b) else { return nil }
+        let points = chain.positions
+        let x = materialS * Double(points.count - 1), i = min(points.count - 2, Int(floor(x))), t = x - Double(i)
+        let origin = points[i]*(1-t) + points[i+1]*t
+        let lease = UUID()
+        materialRopes[band.id] = chain
+        materialRopeGrip = .init(lease:lease,band:band,owners:materialRopeOwners(band),s:materialS,pointerOrigin:pointer,materialOrigin:origin,target:origin,sequence:0)
+        return lease
+    }
+    @discardableResult public func moveRopeMidpointDrag(_ lease: UUID, pointer: Vector2, sequence: UInt64) -> Bool {
+        guard var grip=materialRopeGrip, grip.lease==lease, sequence>grip.sequence,
+              pointer.x.isFinite,pointer.y.isFinite,
+              rubberBands.contains(grip.band), materialRopeOwners(grip.band)==grip.owners, bandAnchors(grip.band) != nil else { return false }
+        let target=grip.materialOrigin+(pointer-grip.pointerOrigin)
+        guard target.x.isFinite,target.y.isFinite else { return false }
+        grip.target=target;grip.sequence=sequence;materialRopeGrip=grip;return true
+    }
+    @discardableResult public func endRopeMidpointDrag(_ lease: UUID) -> Bool {
+        guard materialRopeGrip?.lease==lease else {return false}
+        materialRopeGrip=nil;return true
+    }
+    public func ropeMidpointPositions(connectionID:Int) -> [Vector2]? {
+        guard rubberBands.contains(where:{$0.id==connectionID}) else {return nil}
+        return materialRopes[connectionID]?.positions
+    }
+    private func materialRopeOwners(_ band: RubberBand) -> [ObjectIdentifier] {
+        guard let a=instance(band.balloonA) else {return []}
+        if case let .balloon(id)=band.endpoint,let b=instance(id) {return [ObjectIdentifier(a.body),ObjectIdentifier(b.body)]}
+        return [ObjectIdentifier(a.body)]
+    }
+    /// Ordinary connections use the same live chain before any pointer gesture.
+    /// Reuse existing state on grab/release; only a new connection is initialized.
+    private func ensureMaterialRope(_ band: RubberBand, a:Vector2, b:Vector2) throws -> RopeMidpointChain {
+        if let chain=materialRopes[band.id] {return chain}
+        let count=RopeMidpointChain.intermediateNodeCount
+        let beads=chains[band.id]?.beads
+        let interior=(beads?.count == count) ? beads! : (1...count).map {a+(b-a)*(Double($0)/Double(count+1))}
+        let chain=try RopeMidpointChain(points:[a]+interior+[b])
+        materialRopes[band.id]=chain
+        return chain
+    }
+    private func projectMaterialRope(_ band: RubberBand, dt: Double) throws -> Bool {
+        guard let a=instance(band.balloonA),let anchors=bandAnchors(band) else {return false}
+        let chain=try ensureMaterialRope(band,a:anchors.a,b:anchors.b)
+        var peer:SoftBalloon?;var fixed:Vector2?
+        switch band.endpoint {
+        case let .balloon(id): guard let b=instance(id) else {return false};peer=b.body
+        case .window: guard let anchors=bandAnchors(band) else {return false};fixed=anchors.b
+        }
+        if let grip=materialRopeGrip,grip.band.id==band.id,(grip.band != band || grip.owners != materialRopeOwners(band)) {materialRopeGrip=nil}
+        let grip=materialRopeGrip.flatMap {$0.band==band ? $0:nil}
+        let ropeOptions=currentOptions()
+        ropeMidpointLastReaction=try chain.project(bodyA:a.body,bodyB:peer,fixedB:fixed,
+            restLength:band.restLength*(1+settings.rubberBandSlack),stiffness:band.stiffness,dt:dt,
+            materialS:grip?.s,target:grip?.target,
+            gravity:ropeOptions.gravityEnabled ? currentEnvironment.gravity:.zero,
+            retentionPerSecond:ropeOptions.velocityRetentionPerSecond,
+            wallsAtPosition:{ self.wallsForPosition($0) },
+            windows:lastObstacles.windows.filter {window in
+                guard window.layer==a.layer || window.blocksAllBalloonLayers else {return false}
+                if case let .balloon(id)=band.endpoint,let b=instance(id),b.layer != a.layer {return false}
+                return true
+            })
+        return true
+    }
+
     private var nextBandID = 1
     private var sharedNodes: [SharedNozzleNode] = []
     private var lastObstacles = ObstacleSnapshot.empty
@@ -294,6 +380,8 @@ public final class PhysicsWorld {
         var origin: Origin = .archive
         var ordinaryBatchRevision: UInt64? = nil
         var ordinaryRequestOrdinal: Int? = nil
+        var latexMass: Double? = nil
+        var referenceLambdaStd:Double? = nil
     }
     /// 已登记的资产（按形状）。
     private var meshes: [BalloonShape: BalloonMeshAsset] = [:]
@@ -1335,8 +1423,11 @@ public final class PhysicsWorld {
 
     /// 这只气球该受哪组边界墙约束：多显示器且非「广域」时按质心归属到最近的显示器。
     private func wallsFor(_ b: BalloonInstance) -> [HalfPlaneWall] {
+        wallsForPosition(b.body.centroid)
+    }
+
+    private func wallsForPosition(_ c: Vector2) -> [HalfPlaneWall] {
         if frameWallsPerDisplay.count <= 1 { return frameWalls }
-        let c = b.body.centroid
         var best = 0
         var bestDistance = Double.infinity
         for (i, d) in lastObstacles.displays.enumerated() {
@@ -1390,6 +1481,8 @@ public final class PhysicsWorld {
     private func pruneChains() {
         let alive = Set(rubberBands.map { $0.id })
         if chains.count != alive.count { chains = chains.filter { alive.contains($0.key) } }
+        materialRopes=materialRopes.filter {alive.contains($0.key)}
+        if let grip=materialRopeGrip,!rubberBands.contains(grip.band) {materialRopeGrip=nil}
     }
 
     /// 某根橡皮筋两端的世界坐标。窗口端在窗口不在追踪列表时返回nil。
@@ -1414,6 +1507,7 @@ public final class PhysicsWorld {
 
     /// 某根橡皮筋的珠子链中间点，供快照带给渲染层。
     private func ropePoints(_ band: RubberBand) -> [SIMD2<Float>] {
+        if let chain=materialRopes[band.id] { return chain.positions.dropFirst().dropLast().map {SIMD2(Float($0.x),Float($0.y))} }
         guard let chain = chains[band.id] else { return [] }
         return chain.beads.map { SIMD2(Float($0.x), Float($0.y)) }
     }
@@ -1421,11 +1515,15 @@ public final class PhysicsWorld {
     /// 每帧推进全部珠子链（决策150）。放在帧末、子步之外：绳子只由两端锚点驱动，不参与约束求解。
     private func stepRopes(frameDt: Double) {
         guard frameDt > 0, !rubberBands.isEmpty else { return }
+        let alive=Set(rubberBands.map(\.id))
+        materialRopes=materialRopes.filter {alive.contains($0.key)}
+        if let grip=materialRopeGrip,!rubberBands.contains(grip.band) {materialRopeGrip=nil}
         let env = currentEnvironment
         let opts = currentOptions()
         let gravity = opts.gravityEnabled ? env.gravity : .zero
         let retention = opts.velocityRetentionPerSecond
         for band in rubberBands {
+            if materialRopes[band.id] != nil {continue}
             guard let chain = chains[band.id], let (pa, pb) = bandAnchors(band) else { continue }
             chain.step(anchorA: pa, anchorB: pb, restLength: band.restLength,
                        slack: settings.rubberBandSlack, gravity: gravity, dt: frameDt,
@@ -1944,16 +2042,36 @@ public final class PhysicsWorld {
     // MARK: - 出生
 
     /// 出生与逐球改尺寸共用的参考网格及气量基准。
-    private func makeBodyGas(shape: BalloonShape, sizeScale: Double, law: LatexLaw,
+    private func makeBodyGas(shape: BalloonShape, sizeScale: Double, law: LatexLaw, latexMass requestedMass:Double? = nil, referenceLambdaStd requestedReference:Double? = nil,
                              initialSpecies: GasSpecies, materialPolicy: OrdinaryBirthMaterialPolicy,
                              localNeckSoftness: Double = 50, sizeMultiplier: Double = 1,
                              observeConstruction: Bool = true,
                              selectDryReference: Bool? = nil) throws -> (SoftBalloon, GasNetwork) {
+        let referenceLambdaStd:Double
+        if case let .authenticatedLocalNeck(recipe)=materialPolicy {referenceLambdaStd=recipe.archiveIdentity.effectiveReferenceLambdaStd}
+        else {referenceLambdaStd=requestedReference ?? settings.latex.lambdaStd}
+        guard referenceLambdaStd.isFinite,referenceLambdaStd>1 else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+        let latexMass:Double
+        if case let .authenticatedLocalNeck(recipe)=materialPolicy {latexMass=recipe.archiveIdentity.effectiveLatexMass}
+        else {latexMass=requestedMass ?? settings.latex.latexMass}
+        guard latexMass.isFinite,latexMass>0 else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+        // Archived material owns its birth law independently of new defaults.
+        let requestedLaw=law
+        let law:LatexLaw
+        #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+        if case let .authenticatedLocalNeck(recipe)=materialPolicy {
+            guard let archived=LatexLaw.materialIdentity(recipe.archiveIdentity.constitutiveLawIdentity) else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+            law=archived
+        } else {law=requestedLaw}
+        #else
+        law=requestedLaw
+        #endif
+
         #if BALLOON_DONUT_PRODUCT_PREPARATION
         if shape == .donut {
             guard let recipe = donutProductRecipe, selectDryReference ?? selectedDryReferenceBirths,
-                  law == .calibrated else { throw NC7DonutWorldExecutionPermit.Failure.binding }
-            let prepared = try recipe.withSupportedParameters(.init(sizeScale: sizeScale, sizeMultiplier: sizeMultiplier, neckDefault: localNeckSoftness))
+                  law.admittedMaterialParameters else { throw NC7DonutWorldExecutionPermit.Failure.binding }
+            let prepared = try recipe.withSupportedParameters(.init(sizeScale: sizeScale, sizeMultiplier: sizeMultiplier, neckDefault: localNeckSoftness, law: law, latexMass:latexMass,referenceLambdaStd:referenceLambdaStd))
             let pair = try prepared.makeChartInstalledUnpublishedPair(initialSpecies: initialSpecies,
                 conductanceScale: settings.gasFlowConductanceScale)
             try pair.0.prepareSelectedGasReferenceBirth(env: currentEnvironment, options: currentOptions())
@@ -1990,7 +2108,7 @@ public final class PhysicsWorld {
                     throw LocalNeckMaterialRecipe.Failure.unsupportedIdentity
                     #endif
                 }
-                (soft, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset:asset,recipe:recipe,law:law,
+                (soft, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset:asset,recipe:try recipe.withLaw(law).withMass(latexMass).withReferenceLambdaStd(referenceLambdaStd),law:law,
                     conductanceScale:settings.gasFlowConductanceScale,initialSpecies:initialSpecies,sizeScale:sizeScale,
                     localNeckSoftness:localNeckSoftness,env:currentEnvironment,options:currentOptions(),
                     emptyExperimentPolicy:selectedEmptyExperimentPolicy,
@@ -1999,7 +2117,7 @@ public final class PhysicsWorld {
             (soft, gas) = try MeshInstantiation.makeBalloon(asset: asset, law: law, conductanceScale: settings.gasFlowConductanceScale,
                                                         initialSpecies: initialSpecies,
                                                         sizeScale: sizeScale,
-                                                        materialPolicy: materialPolicy,
+                                                        materialPolicy: materialPolicy, latexMass:latexMass, materialReferenceLambdaStd:referenceLambdaStd,
                                                         localNeckSoftness: localNeckSoftness,
                                                         constructionObserver: observer)
             }
@@ -2007,7 +2125,7 @@ public final class PhysicsWorld {
             (soft, gas) = try MeshInstantiation.makeBalloon(asset: asset, law: law, conductanceScale: settings.gasFlowConductanceScale,
                                                         initialSpecies: initialSpecies,
                                                         sizeScale: sizeScale,
-                                                        materialPolicy: materialPolicy,
+                                                        materialPolicy: materialPolicy, latexMass:latexMass, materialReferenceLambdaStd:referenceLambdaStd,
                                                         localNeckSoftness: localNeckSoftness,
                                                         constructionObserver: observer)
             #endif
@@ -2031,7 +2149,7 @@ public final class PhysicsWorld {
             let aBody = PolygonMath.signedArea(of: geometry.points, indices: geometry.bodyIDs)
             let aNozzle = PolygonMath.signedArea(of: geometry.points, indices: geometry.nozzleIDs)
             let body = Region(name: "body", kind: .chamber, vertexIDs: geometry.bodyIDs, standardArea: aBody,
-                              lambdaStd: BalloonCalibration.lambdaStd)
+                              lambdaStd: referenceLambdaStd)
             let nozzle = Region(name: "nozzle", kind: .throat, vertexIDs: geometry.nozzleIDs, standardArea: aNozzle,
                                 lambdaStd: PhysicsWorld.nozzleLambdaStd)
             // 主腔簇不含气嘴顶点（设计5.5「腔簇 = 腔 + 相邻喉道区」针对连接两个腔的喉道；气嘴是末端，
@@ -2058,7 +2176,7 @@ public final class PhysicsWorld {
             descriptor.tipWidthRatio = procRoot > 1e-9
                 ? geometry.points[geometry.lipA].distance(to: geometry.points[geometry.lipB]) / procRoot
                   * MeshInstantiation.knotTipRatio : 0
-            soft = SoftBalloon(positions: geometry.points, regions: [body, nozzle], law: law, nozzle: descriptor)
+            soft = SoftBalloon(positions: geometry.points, regions: [body, nozzle], law: law, latexMass:latexMass, materialReferenceLambdaStd:referenceLambdaStd, nozzle: descriptor)
             provenanceBody = soft
             try soft.beginExplicitRebuild(reason: "world_procedural_compound_creation")
             gas = try GasNetwork(balloon: soft, law: law, conductanceScale: settings.gasFlowConductanceScale,
@@ -2111,13 +2229,13 @@ public final class PhysicsWorld {
                 initialSpecies:oldGas.dominantSpecies.isLiquid ? .air : oldGas.dominantSpecies,
                 localNeckSoftness:b.neckSoftnessOverride ?? b.neckSoftnessDefault,context:context)
         } else {
-            (body, gas) = try makeBodyGas(shape: b.shape, sizeScale: sizeScale, law: oldBody.law,
+            (body, gas) = try makeBodyGas(shape: b.shape, sizeScale: sizeScale, law: oldBody.law, latexMass:oldBody.latexMass,referenceLambdaStd:oldBody.materialReferenceLambdaStd,
                                      initialSpecies: oldGas.dominantSpecies.isLiquid ? .air : oldGas.dominantSpecies, materialPolicy: materialPolicy,
                                      localNeckSoftness: b.neckSoftnessOverride ?? b.neckSoftnessDefault, sizeMultiplier: multiplier,
                                      selectDryReference: oldGas.hasSelectedDryGasReference)
         }
 #else
-        let (body, gas) = try makeBodyGas(shape: b.shape, sizeScale: sizeScale, law: oldBody.law,
+        let (body, gas) = try makeBodyGas(shape: b.shape, sizeScale: sizeScale, law: oldBody.law, latexMass:oldBody.latexMass,referenceLambdaStd:oldBody.materialReferenceLambdaStd,
                                      initialSpecies: oldGas.dominantSpecies.isLiquid ? .air : oldGas.dominantSpecies, materialPolicy: materialPolicy,
                                      localNeckSoftness: b.neckSoftnessOverride ?? b.neckSoftnessDefault, sizeMultiplier: multiplier,
                                      selectDryReference: oldGas.hasSelectedDryGasReference)
@@ -2200,28 +2318,38 @@ public final class PhysicsWorld {
         if descriptor.preservesRegisteredAssetMaterial {
             guard sharedWetReferenceBirths, let asset=meshes[shape] else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
             let recipe=try LocalNeckMaterialRecipe.preservingRegisteredAsset(asset,family:shape.rawValue)
-            guard descriptor.matchesCurrentRecipe(recipe.archiveIdentity,effectiveSoftness:softness) else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
-            try recipe.validateConstruction(.init(registeredAsset:asset,sizeScale:sizeScale,law:law))
-            return .authenticatedLocalNeck(recipe)
+            guard descriptor.matchesCurrentRecipe(try recipe.withLaw(law).withMass(descriptor.effectiveLatexMass).withReferenceLambdaStd(descriptor.effectiveReferenceLambdaStd).archiveIdentity,effectiveSoftness:softness) else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+            try recipe.withLaw(law).withMass(descriptor.effectiveLatexMass).withReferenceLambdaStd(descriptor.effectiveReferenceLambdaStd).validateConstruction(.init(registeredAsset:asset,sizeScale:sizeScale,law:law))
+            return .authenticatedLocalNeck(try recipe.withLaw(law).withMass(descriptor.effectiveLatexMass).withReferenceLambdaStd(descriptor.effectiveReferenceLambdaStd))
         }
         #endif
         guard case let .authenticatedLocalNeck(recipe) = birthMaterialPolicies[shape],
-              descriptor.matchesCurrentRecipe(recipe.archiveIdentity, effectiveSoftness: softness) else { throw OrdinaryMaterialArchive.Failure.unsupportedIdentity }
-        try recipe.validateConstruction(.init(registeredAsset: meshes[shape], sizeScale: sizeScale, law: law))
-        return .authenticatedLocalNeck(recipe)
+              descriptor.matchesCurrentRecipe(try recipe.withLaw(law).withMass(descriptor.effectiveLatexMass).withReferenceLambdaStd(descriptor.effectiveReferenceLambdaStd).archiveIdentity, effectiveSoftness: softness) else { throw OrdinaryMaterialArchive.Failure.unsupportedIdentity }
+        try recipe.withLaw(law).withMass(descriptor.effectiveLatexMass).withReferenceLambdaStd(descriptor.effectiveReferenceLambdaStd).validateConstruction(.init(registeredAsset: meshes[shape], sizeScale: sizeScale, law: law))
+        return .authenticatedLocalNeck(try recipe.withLaw(law).withMass(descriptor.effectiveLatexMass).withReferenceLambdaStd(descriptor.effectiveReferenceLambdaStd))
         #else
         throw OrdinaryMaterialArchive.Failure.unsupportedBackend
         #endif
     }
     private func validateMaterialBirth(shape: BalloonShape, sizeScale: Double, restore: RestoreState?) throws -> OrdinaryBirthMaterialPolicy {
+        let referenceLambdaStd=restore?.ordinaryMaterialArchive?.effectiveReferenceLambdaStd ?? restore?.referenceLambdaStd ?? settings.latex.lambdaStd
+        guard referenceLambdaStd.isFinite,referenceLambdaStd>1 else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+        let latexMass = restore?.ordinaryMaterialArchive?.effectiveLatexMass ?? restore?.latexMass ?? settings.latex.latexMass
+        guard latexMass.isFinite,latexMass>0 else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+        let birthDefaultLaw=law
+        let law:LatexLaw
+        if restore?.origin == .archive,let descriptor=restore?.ordinaryMaterialArchive {
+            guard let archived=LatexLaw.materialIdentity(descriptor.constitutiveLawIdentity) else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+            law=archived
+        } else {law=birthDefaultLaw}
         #if BALLOON_DONUT_PRODUCT_PREPARATION
         if shape == .donut {
             guard let recipe = donutProductRecipe, restore?.origin != .archive, selectedDryReferenceBirths,
-                  law == .calibrated, settings.latex.law == .calibrated,
+                  law.admittedMaterialParameters, settings.latex.law.admittedMaterialParameters,
                   settings.softness.isFinite, (0...100).contains(settings.softness),
                   environment.softness.value.isFinite, (0...100).contains(environment.softness.value) else { throw NC7DonutWorldExecutionPermit.Failure.binding }
             let raw = try NC7DonutProductBirthRecipe.Parameters(sizeScale: sizeScale, sizeMultiplier: restore?.sizeMultiplier ?? 1,
-                neckDefault: restore?.neckSoftnessDefault ?? settings.neckSoftnessDefault(for: shape.rawValue), neckOverride: restore?.neckSoftnessOverride)
+                neckDefault: restore?.neckSoftnessDefault ?? settings.neckSoftnessDefault(for: shape.rawValue), neckOverride: restore?.neckSoftnessOverride, law:law,latexMass:latexMass,referenceLambdaStd:referenceLambdaStd)
             _ = try recipe.withSupportedParameters(raw)
             return .ordinary
         }
@@ -2244,12 +2372,13 @@ public final class PhysicsWorld {
                     throw LocalNeckMaterialRecipe.Failure.unsupportedControl("stored local neck softness")
                 }
             }
-            try recipe.validateWorldBirth(.init(
+            try recipe.withLaw(law).withMass(latexMass).withReferenceLambdaStd(referenceLambdaStd).validateWorldBirth(.init(
                 construction: .init(registeredAsset: meshes[shape], sizeScale: sizeScale, law: law),
                 archiveOrigin: restore?.origin == .archive, archiveIdentity: restore?.ordinaryMaterialArchive,
                 effectiveSoftness: softness, configuredSoftness: settings.softness,
                 currentSoftness: environment.softness.value, configuredLaw: settings.latex.law))
         }
+        if case let .authenticatedLocalNeck(recipe)=policy {return .authenticatedLocalNeck(try recipe.withLaw(law).withMass(latexMass).withReferenceLambdaStd(referenceLambdaStd))}
         #endif
         return policy
     }
@@ -2283,7 +2412,7 @@ public final class PhysicsWorld {
         #endif
         provenancePhase = "spawn_build"; provenanceBodyID = nextID; provenanceBody = nil
         let materialPolicy = try validateMaterialBirth(shape: shape, sizeScale: sizeScale, restore: restore)
-        let (soft, gas) = try makeBodyGas(shape: shape, sizeScale: sizeScale, law: law,
+        let (soft, gas) = try makeBodyGas(shape: shape, sizeScale: sizeScale, law: law, latexMass:restore?.latexMass,referenceLambdaStd:restore?.referenceLambdaStd,
                                        initialSpecies: nextGas.isLiquid ? .air : nextGas, materialPolicy: materialPolicy,
                                        localNeckSoftness: restore?.neckSoftnessOverride ?? restore?.neckSoftnessDefault ?? settings.neckSoftnessDefault(for: shape.rawValue), sizeMultiplier: restore?.sizeMultiplier ?? 1,
                                        selectDryReference: restore?.origin == .archive ? false : nil)
@@ -3665,6 +3794,12 @@ public final class PhysicsWorld {
         }
 
         try checkProvenanceBodyFailures(phase: "drag_projection")
+        // Midpoint coupling enters before contact and internal membrane recovery. Generalized
+        // endpoint motion must be seen by collision handling in the same substep.
+        for band in rubberBands {
+            _ = try projectMaterialRope(band,dt:dt)
+            try checkProvenanceBodyFailures(phase:"material_rope_projection")
+        }
         // 4. 接触：边界 → 窗口（SDF与扫掠）→ 气球间。L3层（超容量）用包围圆整体推出，不做逐顶点接触
         // Preserve the exact per-body wall selection made at the contact stage;
         // a later centroid shift must not silently select another display's walls.
@@ -3802,6 +3937,7 @@ public final class PhysicsWorld {
             try checkProvenanceBodyFailures(phase: "pin_projection")
         }
         for band in rubberBands {
+            if materialRopes[band.id] != nil {continue}
             guard let a = instance(band.balloonA) else { continue }
             let anchorA = SoftAnchor.knotMidpoint(balloon: a.body)
             switch band.endpoint {
@@ -5377,7 +5513,7 @@ extension PhysicsWorld {
                       donutRecipe.sourceIdentity == NC7DonutProductPreparationCapabilities.sourceIdentity,
                       (try NC7DonutProductBirthRecipe.Parameters(
                         sizeScale: draft.descriptor.sizeScale, sizeMultiplier: draft.sizeMultiplier,
-                        neckDefault: draft.neckDefault, neckOverride: draft.neckOverride)).sizeScale == draft.descriptor.sizeScale else {
+                        neckDefault: draft.neckDefault, neckOverride: draft.neckOverride, law:draft.materialLaw)).sizeScale == draft.descriptor.sizeScale else {
                     throw SelectedDryColdFailure.refused("Donut replacement authenticated recipe/parameters")
                 }
                 continue
@@ -5395,8 +5531,9 @@ extension PhysicsWorld {
                   case let .authenticatedLocalNeck(recipe)? = policies[request.shape] else {
                 throw SelectedDryColdFailure.refused("selected replacement authenticated asset")
             }
-            try recipe.validateWorldBirth(.init(
-                construction: .init(registeredAsset: asset, sizeScale: archive.descriptor.sizeScale, law: settings.latex.law),
+            guard let archivedLaw=LatexLaw.materialIdentity(material.constitutiveLawIdentity) else {throw SelectedDryColdFailure.refused("invalid archived material law")}
+            try recipe.withLaw(archivedLaw).withMass(archive.descriptor.mechanicalMaterialArchive!.effectiveLatexMass).withReferenceLambdaStd(archive.descriptor.mechanicalMaterialArchive!.effectiveReferenceLambdaStd).validateWorldBirth(.init(
+                construction: .init(registeredAsset: asset, sizeScale: archive.descriptor.sizeScale, law: archivedLaw),
                 archiveOrigin: true, archiveIdentity: material,
                 effectiveSoftness: archive.effectiveSoftness, configuredSoftness: settings.softness,
                 currentSoftness: settings.softness, configuredLaw: settings.latex.law))
@@ -5477,8 +5614,9 @@ extension PhysicsWorld {
                   case let .authenticatedLocalNeck(recipe)? = policies[request.shape] else {
                 throw SelectedDryColdFailure.refused("selected replacement authenticated asset")
             }
-            try recipe.validateWorldBirth(.init(
-                construction: .init(registeredAsset: asset, sizeScale: archive.descriptor.sizeScale, law: settings.latex.law),
+            guard let archivedLaw=LatexLaw.materialIdentity(material.constitutiveLawIdentity) else {throw SelectedDryColdFailure.refused("invalid archived material law")}
+            try recipe.withLaw(archivedLaw).withMass(archive.descriptor.mechanicalMaterialArchive!.effectiveLatexMass).withReferenceLambdaStd(archive.descriptor.mechanicalMaterialArchive!.effectiveReferenceLambdaStd).validateWorldBirth(.init(
+                construction: .init(registeredAsset: asset, sizeScale: archive.descriptor.sizeScale, law: archivedLaw),
                 archiveOrigin: true, archiveIdentity: material,
                 effectiveSoftness: archive.effectiveSoftness, configuredSoftness: settings.softness,
                 currentSoftness: settings.softness, configuredLaw: settings.latex.law))
@@ -5554,7 +5692,7 @@ extension PhysicsWorld {
                 provenancePhase = "donut_cold_build"; provenanceBodyID = nextID
                 let restoredRecipe = try recipe.withSupportedParameters(.init(
                     sizeScale: draft.descriptor.sizeScale, sizeMultiplier: draft.sizeMultiplier,
-                    neckDefault: draft.neckDefault, neckOverride: draft.neckOverride))
+                    neckDefault: draft.neckDefault, neckOverride: draft.neckOverride, law:draft.materialLaw))
                 let session = try NC7DonutColdSettlingSession(recipe: restoredRecipe, archive: draft,
                     environment: currentEnvironment, options: currentOptions(), installChart: true,
                     conductanceScale: settings.gasFlowConductanceScale)
@@ -5566,8 +5704,9 @@ extension PhysicsWorld {
                 throw SelectedDryColdFailure.refused("selected restoration missing recipe")
             }
             provenancePhase = "selected_cold_build"; provenanceBodyID = nextID
-            (body, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset: asset, recipe: recipe,
-                law: law, conductanceScale: settings.gasFlowConductanceScale, initialSpecies: .air,
+            guard let archivedLaw=archive.descriptor.mechanicalMaterialArchive.flatMap({LatexLaw.materialIdentity($0.constitutiveLawIdentity)}) else {throw SelectedDryColdFailure.refused("invalid archived material law")}
+            (body, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset: asset, recipe: try recipe.withLaw(archivedLaw).withMass(archive.descriptor.mechanicalMaterialArchive!.effectiveLatexMass).withReferenceLambdaStd(archive.descriptor.mechanicalMaterialArchive!.effectiveReferenceLambdaStd),
+                law: archivedLaw, conductanceScale: settings.gasFlowConductanceScale, initialSpecies: .air,
                 sizeScale: archive.descriptor.sizeScale, localNeckSoftness: archive.effectiveSoftness,
                 env: currentEnvironment, options: currentOptions(),
                 emptyExperimentPolicy: selectedEmptyExperimentPolicy,
@@ -5579,8 +5718,9 @@ extension PhysicsWorld {
                 throw SelectedDryColdFailure.refused("selected restoration missing recipe")
             }
             provenancePhase = "selected_cold_build"; provenanceBodyID = nextID
-            let (body, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset: asset, recipe: recipe,
-                law: law, conductanceScale: settings.gasFlowConductanceScale, initialSpecies: .air,
+            guard let archivedLaw=archive.descriptor.mechanicalMaterialArchive.flatMap({LatexLaw.materialIdentity($0.constitutiveLawIdentity)}) else {throw SelectedDryColdFailure.refused("invalid archived material law")}
+            let (body, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset: asset, recipe: try recipe.withLaw(archivedLaw).withMass(archive.descriptor.mechanicalMaterialArchive!.effectiveLatexMass).withReferenceLambdaStd(archive.descriptor.mechanicalMaterialArchive!.effectiveReferenceLambdaStd),
+                law: archivedLaw, conductanceScale: settings.gasFlowConductanceScale, initialSpecies: .air,
                 sizeScale: archive.descriptor.sizeScale, localNeckSoftness: archive.effectiveSoftness,
                 env: currentEnvironment, options: currentOptions(),
                 emptyExperimentPolicy: selectedEmptyExperimentPolicy,
@@ -5821,6 +5961,92 @@ public final class PhysicsWorld {
     private var rubberBands: [RubberBand] = []
     /// 每根橡皮筋的珠子链，按band编号（决策150）。只影响连接线的画法，不进子步、不推气球。
     private var chains: [Int: RopeChain] = [:]
+    private var materialRopes: [Int: RopeMidpointChain] = [:]
+    private struct MaterialRopeGrip {
+        let lease: UUID
+        let band: RubberBand
+        let owners: [ObjectIdentifier]
+        let s: Double
+        let pointerOrigin: Vector2
+        let materialOrigin: Vector2
+        var target: Vector2
+        var sequence: UInt64
+    }
+    private var materialRopeGrip: MaterialRopeGrip?
+    public private(set) var ropeMidpointLastReaction: RopeMidpointReaction?
+
+    /// Admit against a current connection; stale leases cannot steer a replacement.
+    /// Coordinates are world metres. Pointer movement preserves the material grab offset.
+    public func beginRopeMidpointDrag(connectionID: Int, materialS: Double, pointer: Vector2) -> UUID? {
+        guard materialS.isFinite, (0...1).contains(materialS), pointer.x.isFinite, pointer.y.isFinite,
+              let band = rubberBands.first(where: { $0.id == connectionID }),
+              let (a,b) = bandAnchors(band) else { return nil }
+        guard let chain = try? ensureMaterialRope(band, a:a, b:b) else { return nil }
+        let points = chain.positions
+        let x = materialS * Double(points.count - 1), i = min(points.count - 2, Int(floor(x))), t = x - Double(i)
+        let origin = points[i]*(1-t) + points[i+1]*t
+        let lease = UUID()
+        materialRopes[band.id] = chain
+        materialRopeGrip = .init(lease:lease,band:band,owners:materialRopeOwners(band),s:materialS,pointerOrigin:pointer,materialOrigin:origin,target:origin,sequence:0)
+        return lease
+    }
+    @discardableResult public func moveRopeMidpointDrag(_ lease: UUID, pointer: Vector2, sequence: UInt64) -> Bool {
+        guard var grip=materialRopeGrip, grip.lease==lease, sequence>grip.sequence,
+              pointer.x.isFinite,pointer.y.isFinite,
+              rubberBands.contains(grip.band), materialRopeOwners(grip.band)==grip.owners, bandAnchors(grip.band) != nil else { return false }
+        let target=grip.materialOrigin+(pointer-grip.pointerOrigin)
+        guard target.x.isFinite,target.y.isFinite else { return false }
+        grip.target=target;grip.sequence=sequence;materialRopeGrip=grip;return true
+    }
+    @discardableResult public func endRopeMidpointDrag(_ lease: UUID) -> Bool {
+        guard materialRopeGrip?.lease==lease else {return false}
+        materialRopeGrip=nil;return true
+    }
+    public func ropeMidpointPositions(connectionID:Int) -> [Vector2]? {
+        guard rubberBands.contains(where:{$0.id==connectionID}) else {return nil}
+        return materialRopes[connectionID]?.positions
+    }
+    private func materialRopeOwners(_ band: RubberBand) -> [ObjectIdentifier] {
+        guard let a=instance(band.balloonA) else {return []}
+        if case let .balloon(id)=band.endpoint,let b=instance(id) {return [ObjectIdentifier(a.body),ObjectIdentifier(b.body)]}
+        return [ObjectIdentifier(a.body)]
+    }
+    /// Ordinary connections use the same live chain before any pointer gesture.
+    /// Reuse existing state on grab/release; only a new connection is initialized.
+    private func ensureMaterialRope(_ band: RubberBand, a:Vector2, b:Vector2) throws -> RopeMidpointChain {
+        if let chain=materialRopes[band.id] {return chain}
+        let count=RopeMidpointChain.intermediateNodeCount
+        let beads=chains[band.id]?.beads
+        let interior=(beads?.count == count) ? beads! : (1...count).map {a+(b-a)*(Double($0)/Double(count+1))}
+        let chain=try RopeMidpointChain(points:[a]+interior+[b])
+        materialRopes[band.id]=chain
+        return chain
+    }
+    private func projectMaterialRope(_ band: RubberBand, dt: Double) throws -> Bool {
+        guard let a=instance(band.balloonA),let anchors=bandAnchors(band) else {return false}
+        let chain=try ensureMaterialRope(band,a:anchors.a,b:anchors.b)
+        var peer:SoftBalloon?;var fixed:Vector2?
+        switch band.endpoint {
+        case let .balloon(id): guard let b=instance(id) else {return false};peer=b.body
+        case .window: guard let anchors=bandAnchors(band) else {return false};fixed=anchors.b
+        }
+        if let grip=materialRopeGrip,grip.band.id==band.id,(grip.band != band || grip.owners != materialRopeOwners(band)) {materialRopeGrip=nil}
+        let grip=materialRopeGrip.flatMap {$0.band==band ? $0:nil}
+        let ropeOptions=currentOptions()
+        ropeMidpointLastReaction=try chain.project(bodyA:a.body,bodyB:peer,fixedB:fixed,
+            restLength:band.restLength*(1+settings.rubberBandSlack),stiffness:band.stiffness,dt:dt,
+            materialS:grip?.s,target:grip?.target,
+            gravity:ropeOptions.gravityEnabled ? currentEnvironment.gravity:.zero,
+            retentionPerSecond:ropeOptions.velocityRetentionPerSecond,
+            wallsAtPosition:{ self.wallsForPosition($0) },
+            windows:lastObstacles.windows.filter {window in
+                guard window.layer==a.layer || window.blocksAllBalloonLayers else {return false}
+                if case let .balloon(id)=band.endpoint,let b=instance(id),b.layer != a.layer {return false}
+                return true
+            })
+        return true
+    }
+
     private var nextBandID = 1
     private var sharedNodes: [SharedNozzleNode] = []
     private var lastObstacles = ObstacleSnapshot.empty
@@ -5949,6 +6175,8 @@ public final class PhysicsWorld {
         var origin: Origin = .archive
         var ordinaryBatchRevision: UInt64? = nil
         var ordinaryRequestOrdinal: Int? = nil
+        var latexMass: Double? = nil
+        var referenceLambdaStd:Double? = nil
     }
     /// 已登记的资产（按形状）。
     private var meshes: [BalloonShape: BalloonMeshAsset] = [:]
@@ -6973,8 +7201,11 @@ public final class PhysicsWorld {
 
     /// 这只气球该受哪组边界墙约束：多显示器且非「广域」时按质心归属到最近的显示器。
     private func wallsFor(_ b: BalloonInstance) -> [HalfPlaneWall] {
+        wallsForPosition(b.body.centroid)
+    }
+
+    private func wallsForPosition(_ c: Vector2) -> [HalfPlaneWall] {
         if frameWallsPerDisplay.count <= 1 { return frameWalls }
-        let c = b.body.centroid
         var best = 0
         var bestDistance = Double.infinity
         for (i, d) in lastObstacles.displays.enumerated() {
@@ -7028,6 +7259,8 @@ public final class PhysicsWorld {
     private func pruneChains() {
         let alive = Set(rubberBands.map { $0.id })
         if chains.count != alive.count { chains = chains.filter { alive.contains($0.key) } }
+        materialRopes=materialRopes.filter {alive.contains($0.key)}
+        if let grip=materialRopeGrip,!rubberBands.contains(grip.band) {materialRopeGrip=nil}
     }
 
     /// 某根橡皮筋两端的世界坐标。窗口端在窗口不在追踪列表时返回nil。
@@ -7052,6 +7285,7 @@ public final class PhysicsWorld {
 
     /// 某根橡皮筋的珠子链中间点，供快照带给渲染层。
     private func ropePoints(_ band: RubberBand) -> [SIMD2<Float>] {
+        if let chain=materialRopes[band.id] { return chain.positions.dropFirst().dropLast().map {SIMD2(Float($0.x),Float($0.y))} }
         guard let chain = chains[band.id] else { return [] }
         return chain.beads.map { SIMD2(Float($0.x), Float($0.y)) }
     }
@@ -7059,11 +7293,15 @@ public final class PhysicsWorld {
     /// 每帧推进全部珠子链（决策150）。放在帧末、子步之外：绳子只由两端锚点驱动，不参与约束求解。
     private func stepRopes(frameDt: Double) {
         guard frameDt > 0, !rubberBands.isEmpty else { return }
+        let alive=Set(rubberBands.map(\.id))
+        materialRopes=materialRopes.filter {alive.contains($0.key)}
+        if let grip=materialRopeGrip,!rubberBands.contains(grip.band) {materialRopeGrip=nil}
         let env = currentEnvironment
         let opts = currentOptions()
         let gravity = opts.gravityEnabled ? env.gravity : .zero
         let retention = opts.velocityRetentionPerSecond
         for band in rubberBands {
+            if materialRopes[band.id] != nil {continue}
             guard let chain = chains[band.id], let (pa, pb) = bandAnchors(band) else { continue }
             chain.step(anchorA: pa, anchorB: pb, restLength: band.restLength,
                        slack: settings.rubberBandSlack, gravity: gravity, dt: frameDt,
@@ -7582,16 +7820,36 @@ public final class PhysicsWorld {
     // MARK: - 出生
 
     /// 出生与逐球改尺寸共用的参考网格及气量基准。
-    private func makeBodyGas(shape: BalloonShape, sizeScale: Double, law: LatexLaw,
+    private func makeBodyGas(shape: BalloonShape, sizeScale: Double, law: LatexLaw, latexMass requestedMass:Double? = nil, referenceLambdaStd requestedReference:Double? = nil,
                              initialSpecies: GasSpecies, materialPolicy: OrdinaryBirthMaterialPolicy,
                              localNeckSoftness: Double = 50, sizeMultiplier: Double = 1,
                              observeConstruction: Bool = true,
                              selectDryReference: Bool? = nil) throws -> (SoftBalloon, GasNetwork) {
+        let referenceLambdaStd:Double
+        if case let .authenticatedLocalNeck(recipe)=materialPolicy {referenceLambdaStd=recipe.archiveIdentity.effectiveReferenceLambdaStd}
+        else {referenceLambdaStd=requestedReference ?? settings.latex.lambdaStd}
+        guard referenceLambdaStd.isFinite,referenceLambdaStd>1 else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+        let latexMass:Double
+        if case let .authenticatedLocalNeck(recipe)=materialPolicy {latexMass=recipe.archiveIdentity.effectiveLatexMass}
+        else {latexMass=requestedMass ?? settings.latex.latexMass}
+        guard latexMass.isFinite,latexMass>0 else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+        // Archived material owns its birth law independently of new defaults.
+        let requestedLaw=law
+        let law:LatexLaw
+        #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+        if case let .authenticatedLocalNeck(recipe)=materialPolicy {
+            guard let archived=LatexLaw.materialIdentity(recipe.archiveIdentity.constitutiveLawIdentity) else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+            law=archived
+        } else {law=requestedLaw}
+        #else
+        law=requestedLaw
+        #endif
+
         #if BALLOON_DONUT_PRODUCT_PREPARATION
         if shape == .donut {
             guard let recipe = donutProductRecipe, selectDryReference ?? selectedDryReferenceBirths,
-                  law == .calibrated else { throw NC7DonutWorldExecutionPermit.Failure.binding }
-            let prepared = try recipe.withSupportedParameters(.init(sizeScale: sizeScale, sizeMultiplier: sizeMultiplier, neckDefault: localNeckSoftness))
+                  law.admittedMaterialParameters else { throw NC7DonutWorldExecutionPermit.Failure.binding }
+            let prepared = try recipe.withSupportedParameters(.init(sizeScale: sizeScale, sizeMultiplier: sizeMultiplier, neckDefault: localNeckSoftness, law: law, latexMass:latexMass,referenceLambdaStd:referenceLambdaStd))
             let pair = try prepared.makeChartInstalledUnpublishedPair(initialSpecies: initialSpecies,
                 conductanceScale: settings.gasFlowConductanceScale)
             try pair.0.prepareSelectedGasReferenceBirth(env: currentEnvironment, options: currentOptions())
@@ -7619,7 +7877,7 @@ public final class PhysicsWorld {
                     throw LocalNeckMaterialRecipe.Failure.unsupportedIdentity
                     #endif
                 }
-                (soft, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset:asset,recipe:recipe,law:law,
+                (soft, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset:asset,recipe:try recipe.withLaw(law).withMass(latexMass).withReferenceLambdaStd(referenceLambdaStd),law:law,
                     conductanceScale:settings.gasFlowConductanceScale,initialSpecies:initialSpecies,sizeScale:sizeScale,
                     localNeckSoftness:localNeckSoftness,env:currentEnvironment,options:currentOptions(),
                     emptyExperimentPolicy:selectedEmptyExperimentPolicy,
@@ -7628,7 +7886,7 @@ public final class PhysicsWorld {
             (soft, gas) = try MeshInstantiation.makeBalloon(asset: asset, law: law, conductanceScale: settings.gasFlowConductanceScale,
                                                         initialSpecies: initialSpecies,
                                                         sizeScale: sizeScale,
-                                                        materialPolicy: materialPolicy,
+                                                        materialPolicy: materialPolicy, latexMass:latexMass, materialReferenceLambdaStd:referenceLambdaStd,
                                                         localNeckSoftness: localNeckSoftness,
                                                         constructionObserver: observer)
             }
@@ -7636,7 +7894,7 @@ public final class PhysicsWorld {
             (soft, gas) = try MeshInstantiation.makeBalloon(asset: asset, law: law, conductanceScale: settings.gasFlowConductanceScale,
                                                         initialSpecies: initialSpecies,
                                                         sizeScale: sizeScale,
-                                                        materialPolicy: materialPolicy,
+                                                        materialPolicy: materialPolicy, latexMass:latexMass, materialReferenceLambdaStd:referenceLambdaStd,
                                                         localNeckSoftness: localNeckSoftness,
                                                         constructionObserver: observer)
             #endif
@@ -7660,7 +7918,7 @@ public final class PhysicsWorld {
             let aBody = PolygonMath.signedArea(of: geometry.points, indices: geometry.bodyIDs)
             let aNozzle = PolygonMath.signedArea(of: geometry.points, indices: geometry.nozzleIDs)
             let body = Region(name: "body", kind: .chamber, vertexIDs: geometry.bodyIDs, standardArea: aBody,
-                              lambdaStd: BalloonCalibration.lambdaStd)
+                              lambdaStd: referenceLambdaStd)
             let nozzle = Region(name: "nozzle", kind: .throat, vertexIDs: geometry.nozzleIDs, standardArea: aNozzle,
                                 lambdaStd: PhysicsWorld.nozzleLambdaStd)
             // 主腔簇不含气嘴顶点（设计5.5「腔簇 = 腔 + 相邻喉道区」针对连接两个腔的喉道；气嘴是末端，
@@ -7687,7 +7945,7 @@ public final class PhysicsWorld {
             descriptor.tipWidthRatio = procRoot > 1e-9
                 ? geometry.points[geometry.lipA].distance(to: geometry.points[geometry.lipB]) / procRoot
                   * MeshInstantiation.knotTipRatio : 0
-            soft = SoftBalloon(positions: geometry.points, regions: [body, nozzle], law: law, nozzle: descriptor)
+            soft = SoftBalloon(positions: geometry.points, regions: [body, nozzle], law: law, latexMass:latexMass, materialReferenceLambdaStd:referenceLambdaStd, nozzle: descriptor)
             provenanceBody = soft
             try soft.beginExplicitRebuild(reason: "world_procedural_compound_creation")
             gas = try GasNetwork(balloon: soft, law: law, conductanceScale: settings.gasFlowConductanceScale,
@@ -7740,13 +7998,13 @@ public final class PhysicsWorld {
                 initialSpecies:oldGas.dominantSpecies.isLiquid ? .air : oldGas.dominantSpecies,
                 localNeckSoftness:b.neckSoftnessOverride ?? b.neckSoftnessDefault,context:context)
         } else {
-            (body, gas) = try makeBodyGas(shape: b.shape, sizeScale: sizeScale, law: oldBody.law,
+            (body, gas) = try makeBodyGas(shape: b.shape, sizeScale: sizeScale, law: oldBody.law, latexMass:oldBody.latexMass,referenceLambdaStd:oldBody.materialReferenceLambdaStd,
                                      initialSpecies: oldGas.dominantSpecies.isLiquid ? .air : oldGas.dominantSpecies, materialPolicy: materialPolicy,
                                      localNeckSoftness: b.neckSoftnessOverride ?? b.neckSoftnessDefault, sizeMultiplier: multiplier,
                                      selectDryReference: oldGas.hasSelectedDryGasReference)
         }
 #else
-        let (body, gas) = try makeBodyGas(shape: b.shape, sizeScale: sizeScale, law: oldBody.law,
+        let (body, gas) = try makeBodyGas(shape: b.shape, sizeScale: sizeScale, law: oldBody.law, latexMass:oldBody.latexMass,referenceLambdaStd:oldBody.materialReferenceLambdaStd,
                                      initialSpecies: oldGas.dominantSpecies.isLiquid ? .air : oldGas.dominantSpecies, materialPolicy: materialPolicy,
                                      localNeckSoftness: b.neckSoftnessOverride ?? b.neckSoftnessDefault, sizeMultiplier: multiplier,
                                      selectDryReference: oldGas.hasSelectedDryGasReference)
@@ -7829,28 +8087,38 @@ public final class PhysicsWorld {
         if descriptor.preservesRegisteredAssetMaterial {
             guard sharedWetReferenceBirths, let asset=meshes[shape] else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
             let recipe=try LocalNeckMaterialRecipe.preservingRegisteredAsset(asset,family:shape.rawValue)
-            guard descriptor.matchesCurrentRecipe(recipe.archiveIdentity,effectiveSoftness:softness) else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
-            try recipe.validateConstruction(.init(registeredAsset:asset,sizeScale:sizeScale,law:law))
-            return .authenticatedLocalNeck(recipe)
+            guard descriptor.matchesCurrentRecipe(try recipe.withLaw(law).withMass(descriptor.effectiveLatexMass).withReferenceLambdaStd(descriptor.effectiveReferenceLambdaStd).archiveIdentity,effectiveSoftness:softness) else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+            try recipe.withLaw(law).withMass(descriptor.effectiveLatexMass).withReferenceLambdaStd(descriptor.effectiveReferenceLambdaStd).validateConstruction(.init(registeredAsset:asset,sizeScale:sizeScale,law:law))
+            return .authenticatedLocalNeck(try recipe.withLaw(law).withMass(descriptor.effectiveLatexMass).withReferenceLambdaStd(descriptor.effectiveReferenceLambdaStd))
         }
         #endif
         guard case let .authenticatedLocalNeck(recipe) = birthMaterialPolicies[shape],
-              descriptor.matchesCurrentRecipe(recipe.archiveIdentity, effectiveSoftness: softness) else { throw OrdinaryMaterialArchive.Failure.unsupportedIdentity }
-        try recipe.validateConstruction(.init(registeredAsset: meshes[shape], sizeScale: sizeScale, law: law))
-        return .authenticatedLocalNeck(recipe)
+              descriptor.matchesCurrentRecipe(try recipe.withLaw(law).withMass(descriptor.effectiveLatexMass).withReferenceLambdaStd(descriptor.effectiveReferenceLambdaStd).archiveIdentity, effectiveSoftness: softness) else { throw OrdinaryMaterialArchive.Failure.unsupportedIdentity }
+        try recipe.withLaw(law).withMass(descriptor.effectiveLatexMass).withReferenceLambdaStd(descriptor.effectiveReferenceLambdaStd).validateConstruction(.init(registeredAsset: meshes[shape], sizeScale: sizeScale, law: law))
+        return .authenticatedLocalNeck(try recipe.withLaw(law).withMass(descriptor.effectiveLatexMass).withReferenceLambdaStd(descriptor.effectiveReferenceLambdaStd))
         #else
         throw OrdinaryMaterialArchive.Failure.unsupportedBackend
         #endif
     }
     private func validateMaterialBirth(shape: BalloonShape, sizeScale: Double, restore: RestoreState?) throws -> OrdinaryBirthMaterialPolicy {
+        let referenceLambdaStd=restore?.ordinaryMaterialArchive?.effectiveReferenceLambdaStd ?? restore?.referenceLambdaStd ?? settings.latex.lambdaStd
+        guard referenceLambdaStd.isFinite,referenceLambdaStd>1 else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+        let latexMass = restore?.ordinaryMaterialArchive?.effectiveLatexMass ?? restore?.latexMass ?? settings.latex.latexMass
+        guard latexMass.isFinite,latexMass>0 else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+        let birthDefaultLaw=law
+        let law:LatexLaw
+        if restore?.origin == .archive,let descriptor=restore?.ordinaryMaterialArchive {
+            guard let archived=LatexLaw.materialIdentity(descriptor.constitutiveLawIdentity) else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+            law=archived
+        } else {law=birthDefaultLaw}
         #if BALLOON_DONUT_PRODUCT_PREPARATION
         if shape == .donut {
             guard let recipe = donutProductRecipe, restore?.origin != .archive, selectedDryReferenceBirths,
-                  law == .calibrated, settings.latex.law == .calibrated,
+                  law.admittedMaterialParameters, settings.latex.law.admittedMaterialParameters,
                   settings.softness.isFinite, (0...100).contains(settings.softness),
                   environment.softness.value.isFinite, (0...100).contains(environment.softness.value) else { throw NC7DonutWorldExecutionPermit.Failure.binding }
             let raw = try NC7DonutProductBirthRecipe.Parameters(sizeScale: sizeScale, sizeMultiplier: restore?.sizeMultiplier ?? 1,
-                neckDefault: restore?.neckSoftnessDefault ?? settings.neckSoftnessDefault(for: shape.rawValue), neckOverride: restore?.neckSoftnessOverride)
+                neckDefault: restore?.neckSoftnessDefault ?? settings.neckSoftnessDefault(for: shape.rawValue), neckOverride: restore?.neckSoftnessOverride, law:law,latexMass:latexMass,referenceLambdaStd:referenceLambdaStd)
             _ = try recipe.withSupportedParameters(raw)
             return .ordinary
         }
@@ -7873,12 +8141,13 @@ public final class PhysicsWorld {
                     throw LocalNeckMaterialRecipe.Failure.unsupportedControl("stored local neck softness")
                 }
             }
-            try recipe.validateWorldBirth(.init(
+            try recipe.withLaw(law).withMass(latexMass).withReferenceLambdaStd(referenceLambdaStd).validateWorldBirth(.init(
                 construction: .init(registeredAsset: meshes[shape], sizeScale: sizeScale, law: law),
                 archiveOrigin: restore?.origin == .archive, archiveIdentity: restore?.ordinaryMaterialArchive,
                 effectiveSoftness: softness, configuredSoftness: settings.softness,
                 currentSoftness: environment.softness.value, configuredLaw: settings.latex.law))
         }
+        if case let .authenticatedLocalNeck(recipe)=policy {return .authenticatedLocalNeck(try recipe.withLaw(law).withMass(latexMass).withReferenceLambdaStd(referenceLambdaStd))}
         #endif
         return policy
     }
@@ -7912,7 +8181,7 @@ public final class PhysicsWorld {
         #endif
         provenancePhase = "spawn_build"; provenanceBodyID = nextID; provenanceBody = nil
         let materialPolicy = try validateMaterialBirth(shape: shape, sizeScale: sizeScale, restore: restore)
-        let (soft, gas) = try makeBodyGas(shape: shape, sizeScale: sizeScale, law: law,
+        let (soft, gas) = try makeBodyGas(shape: shape, sizeScale: sizeScale, law: law, latexMass:restore?.latexMass,referenceLambdaStd:restore?.referenceLambdaStd,
                                        initialSpecies: nextGas.isLiquid ? .air : nextGas, materialPolicy: materialPolicy,
                                        localNeckSoftness: restore?.neckSoftnessOverride ?? restore?.neckSoftnessDefault ?? settings.neckSoftnessDefault(for: shape.rawValue), sizeMultiplier: restore?.sizeMultiplier ?? 1,
                                        selectDryReference: restore?.origin == .archive ? false : nil)
@@ -9300,6 +9569,12 @@ public final class PhysicsWorld {
         }
 
         try checkProvenanceBodyFailures(phase: "drag_projection")
+        // Midpoint coupling enters before contact and internal membrane recovery. Generalized
+        // endpoint motion must be seen by collision handling in the same substep.
+        for band in rubberBands {
+            _ = try projectMaterialRope(band,dt:dt)
+            try checkProvenanceBodyFailures(phase:"material_rope_projection")
+        }
         // 4. 接触：边界 → 窗口（SDF与扫掠）→ 气球间。L3层（超容量）用包围圆整体推出，不做逐顶点接触
         // Preserve the exact per-body wall selection made at the contact stage;
         // a later centroid shift must not silently select another display's walls.
@@ -9437,6 +9712,7 @@ public final class PhysicsWorld {
             try checkProvenanceBodyFailures(phase: "pin_projection")
         }
         for band in rubberBands {
+            if materialRopes[band.id] != nil {continue}
             guard let a = instance(band.balloonA) else { continue }
             let anchorA = SoftAnchor.knotMidpoint(balloon: a.body)
             switch band.endpoint {
@@ -11012,7 +11288,7 @@ extension PhysicsWorld {
                       donutRecipe.sourceIdentity == NC7DonutProductPreparationCapabilities.sourceIdentity,
                       (try NC7DonutProductBirthRecipe.Parameters(
                         sizeScale: draft.descriptor.sizeScale, sizeMultiplier: draft.sizeMultiplier,
-                        neckDefault: draft.neckDefault, neckOverride: draft.neckOverride)).sizeScale == draft.descriptor.sizeScale else {
+                        neckDefault: draft.neckDefault, neckOverride: draft.neckOverride, law:draft.materialLaw)).sizeScale == draft.descriptor.sizeScale else {
                     throw SelectedDryColdFailure.refused("Donut replacement authenticated recipe/parameters")
                 }
                 continue
@@ -11026,8 +11302,9 @@ extension PhysicsWorld {
                   case let .authenticatedLocalNeck(recipe)? = policies[request.shape] else {
                 throw SelectedDryColdFailure.refused("selected replacement authenticated asset")
             }
-            try recipe.validateWorldBirth(.init(
-                construction: .init(registeredAsset: asset, sizeScale: archive.descriptor.sizeScale, law: settings.latex.law),
+            guard let archivedLaw=LatexLaw.materialIdentity(material.constitutiveLawIdentity) else {throw SelectedDryColdFailure.refused("invalid archived material law")}
+            try recipe.withLaw(archivedLaw).withMass(archive.descriptor.mechanicalMaterialArchive!.effectiveLatexMass).withReferenceLambdaStd(archive.descriptor.mechanicalMaterialArchive!.effectiveReferenceLambdaStd).validateWorldBirth(.init(
+                construction: .init(registeredAsset: asset, sizeScale: archive.descriptor.sizeScale, law: archivedLaw),
                 archiveOrigin: true, archiveIdentity: archive.descriptor.mechanicalMaterialArchive,
                 effectiveSoftness: archive.effectiveSoftness, configuredSoftness: settings.softness,
                 currentSoftness: settings.softness, configuredLaw: settings.latex.law))
@@ -11104,8 +11381,9 @@ extension PhysicsWorld {
                   case let .authenticatedLocalNeck(recipe)? = policies[request.shape] else {
                 throw SelectedDryColdFailure.refused("selected replacement authenticated asset")
             }
-            try recipe.validateWorldBirth(.init(
-                construction: .init(registeredAsset: asset, sizeScale: archive.descriptor.sizeScale, law: settings.latex.law),
+            guard let archivedLaw=LatexLaw.materialIdentity(material.constitutiveLawIdentity) else {throw SelectedDryColdFailure.refused("invalid archived material law")}
+            try recipe.withLaw(archivedLaw).withMass(archive.descriptor.mechanicalMaterialArchive!.effectiveLatexMass).withReferenceLambdaStd(archive.descriptor.mechanicalMaterialArchive!.effectiveReferenceLambdaStd).validateWorldBirth(.init(
+                construction: .init(registeredAsset: asset, sizeScale: archive.descriptor.sizeScale, law: archivedLaw),
                 archiveOrigin: true, archiveIdentity: archive.descriptor.mechanicalMaterialArchive,
                 effectiveSoftness: archive.effectiveSoftness, configuredSoftness: settings.softness,
                 currentSoftness: settings.softness, configuredLaw: settings.latex.law))
@@ -11181,7 +11459,7 @@ extension PhysicsWorld {
                 provenancePhase = "donut_cold_build"; provenanceBodyID = nextID
                 let restoredRecipe = try recipe.withSupportedParameters(.init(
                     sizeScale: draft.descriptor.sizeScale, sizeMultiplier: draft.sizeMultiplier,
-                    neckDefault: draft.neckDefault, neckOverride: draft.neckOverride))
+                    neckDefault: draft.neckDefault, neckOverride: draft.neckOverride, law:draft.materialLaw))
                 let session = try NC7DonutColdSettlingSession(recipe: restoredRecipe, archive: draft,
                     environment: currentEnvironment, options: currentOptions(), installChart: true,
                     conductanceScale: settings.gasFlowConductanceScale)
@@ -11193,8 +11471,9 @@ extension PhysicsWorld {
                 throw SelectedDryColdFailure.refused("selected restoration missing recipe")
             }
             provenancePhase = "selected_cold_build"; provenanceBodyID = nextID
-            (body, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset: asset, recipe: recipe,
-                law: law, conductanceScale: settings.gasFlowConductanceScale, initialSpecies: .air,
+            guard let archivedLaw=archive.descriptor.mechanicalMaterialArchive.flatMap({LatexLaw.materialIdentity($0.constitutiveLawIdentity)}) else {throw SelectedDryColdFailure.refused("invalid archived material law")}
+            (body, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset: asset, recipe: try recipe.withLaw(archivedLaw).withMass(archive.descriptor.mechanicalMaterialArchive!.effectiveLatexMass).withReferenceLambdaStd(archive.descriptor.mechanicalMaterialArchive!.effectiveReferenceLambdaStd),
+                law: archivedLaw, conductanceScale: settings.gasFlowConductanceScale, initialSpecies: .air,
                 sizeScale: archive.descriptor.sizeScale, localNeckSoftness: archive.effectiveSoftness,
                 env: currentEnvironment, options: currentOptions(),
                 emptyExperimentPolicy: selectedEmptyExperimentPolicy,
@@ -11206,8 +11485,9 @@ extension PhysicsWorld {
                 throw SelectedDryColdFailure.refused("selected restoration missing recipe")
             }
             provenancePhase = "selected_cold_build"; provenanceBodyID = nextID
-            let (body, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset: asset, recipe: recipe,
-                law: law, conductanceScale: settings.gasFlowConductanceScale, initialSpecies: .air,
+            guard let archivedLaw=archive.descriptor.mechanicalMaterialArchive.flatMap({LatexLaw.materialIdentity($0.constitutiveLawIdentity)}) else {throw SelectedDryColdFailure.refused("invalid archived material law")}
+            let (body, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset: asset, recipe: try recipe.withLaw(archivedLaw).withMass(archive.descriptor.mechanicalMaterialArchive!.effectiveLatexMass).withReferenceLambdaStd(archive.descriptor.mechanicalMaterialArchive!.effectiveReferenceLambdaStd),
+                law: archivedLaw, conductanceScale: settings.gasFlowConductanceScale, initialSpecies: .air,
                 sizeScale: archive.descriptor.sizeScale, localNeckSoftness: archive.effectiveSoftness,
                 env: currentEnvironment, options: currentOptions(),
                 emptyExperimentPolicy: selectedEmptyExperimentPolicy,
@@ -11350,7 +11630,7 @@ extension PhysicsWorld {
         !settings.skinLeakEnabled,!settings.nozzleLeakEnabled,
         settings.neckSoftnessDefault(for:packet.geometry.content.family.rawValue)==50,
         settings.sizeScale(for:packet.geometry.content.family.rawValue)==1,
-        law == .calibrated,ContactSolver.selfCCDEnabled,SoftBalloon.neckWidthClampEnabled,
+        law.admittedMaterialParameters,ContactSolver.selfCCDEnabled,SoftBalloon.neckWidthClampEnabled,
         SoftBalloon.knotBeyondClampEnabled,SoftBalloon.nozzleTargetSqueezeCapEnabled,
         SoftBalloon.foldSelfIntersectionMinRing==3 else {throw ContactLifecycleFailure(reason:"world_fixture_settings")}
  }
@@ -11512,6 +11792,7 @@ final class BalloonInstance {
     var sizeMultiplier: Double = 1
     var isSelected = false
     var isRemoving = false
+    var removalVelocity: Vector2? = nil
     /// 自动解结的触发臂：气量≥1%标准量时上膛，降到1%以下时解结一次并放下；用户可在未充气状态重新打结（Q24）。
     var autoUntieArmed = true
     /// 本帧窗口与边界接触观测（按窗口去重）。
@@ -11762,6 +12043,92 @@ public final class PhysicsWorld {
     private var rubberBands: [RubberBand] = []
     /// 每根橡皮筋的珠子链，按band编号（决策150）。只影响连接线的画法，不进子步、不推气球。
     private var chains: [Int: RopeChain] = [:]
+    private var materialRopes: [Int: RopeMidpointChain] = [:]
+    private struct MaterialRopeGrip {
+        let lease: UUID
+        let band: RubberBand
+        let owners: [ObjectIdentifier]
+        let s: Double
+        let pointerOrigin: Vector2
+        let materialOrigin: Vector2
+        var target: Vector2
+        var sequence: UInt64
+    }
+    private var materialRopeGrip: MaterialRopeGrip?
+    public private(set) var ropeMidpointLastReaction: RopeMidpointReaction?
+
+    /// Admit against a current connection; stale leases cannot steer a replacement.
+    /// Coordinates are world metres. Pointer movement preserves the material grab offset.
+    public func beginRopeMidpointDrag(connectionID: Int, materialS: Double, pointer: Vector2) -> UUID? {
+        guard materialS.isFinite, (0...1).contains(materialS), pointer.x.isFinite, pointer.y.isFinite,
+              let band = rubberBands.first(where: { $0.id == connectionID }),
+              let (a,b) = bandAnchors(band) else { return nil }
+        guard let chain = try? ensureMaterialRope(band, a:a, b:b) else { return nil }
+        let points = chain.positions
+        let x = materialS * Double(points.count - 1), i = min(points.count - 2, Int(floor(x))), t = x - Double(i)
+        let origin = points[i]*(1-t) + points[i+1]*t
+        let lease = UUID()
+        materialRopes[band.id] = chain
+        materialRopeGrip = .init(lease:lease,band:band,owners:materialRopeOwners(band),s:materialS,pointerOrigin:pointer,materialOrigin:origin,target:origin,sequence:0)
+        return lease
+    }
+    @discardableResult public func moveRopeMidpointDrag(_ lease: UUID, pointer: Vector2, sequence: UInt64) -> Bool {
+        guard var grip=materialRopeGrip, grip.lease==lease, sequence>grip.sequence,
+              pointer.x.isFinite,pointer.y.isFinite,
+              rubberBands.contains(grip.band), materialRopeOwners(grip.band)==grip.owners, bandAnchors(grip.band) != nil else { return false }
+        let target=grip.materialOrigin+(pointer-grip.pointerOrigin)
+        guard target.x.isFinite,target.y.isFinite else { return false }
+        grip.target=target;grip.sequence=sequence;materialRopeGrip=grip;return true
+    }
+    @discardableResult public func endRopeMidpointDrag(_ lease: UUID) -> Bool {
+        guard materialRopeGrip?.lease==lease else {return false}
+        materialRopeGrip=nil;return true
+    }
+    public func ropeMidpointPositions(connectionID:Int) -> [Vector2]? {
+        guard rubberBands.contains(where:{$0.id==connectionID}) else {return nil}
+        return materialRopes[connectionID]?.positions
+    }
+    private func materialRopeOwners(_ band: RubberBand) -> [ObjectIdentifier] {
+        guard let a=instance(band.balloonA) else {return []}
+        if case let .balloon(id)=band.endpoint,let b=instance(id) {return [ObjectIdentifier(a.body),ObjectIdentifier(b.body)]}
+        return [ObjectIdentifier(a.body)]
+    }
+    /// Ordinary connections use the same live chain before any pointer gesture.
+    /// Reuse existing state on grab/release; only a new connection is initialized.
+    private func ensureMaterialRope(_ band: RubberBand, a:Vector2, b:Vector2) throws -> RopeMidpointChain {
+        if let chain=materialRopes[band.id] {return chain}
+        let count=RopeMidpointChain.intermediateNodeCount
+        let beads=chains[band.id]?.beads
+        let interior=(beads?.count == count) ? beads! : (1...count).map {a+(b-a)*(Double($0)/Double(count+1))}
+        let chain=try RopeMidpointChain(points:[a]+interior+[b])
+        materialRopes[band.id]=chain
+        return chain
+    }
+    private func projectMaterialRope(_ band: RubberBand, dt: Double) throws -> Bool {
+        guard let a=instance(band.balloonA),let anchors=bandAnchors(band) else {return false}
+        let chain=try ensureMaterialRope(band,a:anchors.a,b:anchors.b)
+        var peer:SoftBalloon?;var fixed:Vector2?
+        switch band.endpoint {
+        case let .balloon(id): guard let b=instance(id) else {return false};peer=b.body
+        case .window: guard let anchors=bandAnchors(band) else {return false};fixed=anchors.b
+        }
+        if let grip=materialRopeGrip,grip.band.id==band.id,(grip.band != band || grip.owners != materialRopeOwners(band)) {materialRopeGrip=nil}
+        let grip=materialRopeGrip.flatMap {$0.band==band ? $0:nil}
+        let ropeOptions=currentOptions()
+        ropeMidpointLastReaction=try chain.project(bodyA:a.body,bodyB:peer,fixedB:fixed,
+            restLength:band.restLength*(1+settings.rubberBandSlack),stiffness:band.stiffness,dt:dt,
+            materialS:grip?.s,target:grip?.target,
+            gravity:ropeOptions.gravityEnabled ? currentEnvironment.gravity:.zero,
+            retentionPerSecond:ropeOptions.velocityRetentionPerSecond,
+            wallsAtPosition:{ self.wallsForPosition($0) },
+            windows:lastObstacles.windows.filter {window in
+                guard window.layer==a.layer || window.blocksAllBalloonLayers else {return false}
+                if case let .balloon(id)=band.endpoint,let b=instance(id),b.layer != a.layer {return false}
+                return true
+            })
+        return true
+    }
+
     private var nextBandID = 1
     private var sharedNodes: [SharedNozzleNode] = []
     private var lastObstacles = ObstacleSnapshot.empty
@@ -11890,6 +12257,8 @@ public final class PhysicsWorld {
         var origin: Origin = .archive
         var ordinaryBatchRevision: UInt64? = nil
         var ordinaryRequestOrdinal: Int? = nil
+        var latexMass: Double? = nil
+        var referenceLambdaStd:Double? = nil
     }
     /// 已登记的资产（按形状）。
     private var meshes: [BalloonShape: BalloonMeshAsset] = [:]
@@ -12201,7 +12570,7 @@ public final class PhysicsWorld {
             // Solver dispatch is per body: ordinary numerical reference uses
             // its existing implicit membrane; owned Donut keeps iterative.
             guard fluidStartup==nil,!captureSelectedDryCold,selectedDryReferenceBirths,!isRigid,
-                  pins.isEmpty,rubberBands.isEmpty,
+                  pins.isEmpty,
                   realElapsed.isFinite,realElapsed>=0 else {
                 throw OwnedRuntimeFailure.unsupportedTransition("world_scope")
             }
@@ -12364,7 +12733,42 @@ public final class PhysicsWorld {
                 provenancePhase = "prepare_frame"
                 provenanceBodyID = b.id; provenanceBody = b.body
                 provenanceFrameBodies.append(b.body)
-                if b.body.runtimeBackend == .reference {try b.body.prepareProvenanceFrame(frameID: provenanceAttemptedFrame)}
+                if b.body.runtimeBackend == .reference && !b.isRemoving {try b.body.prepareProvenanceFrame(frameID: provenanceAttemptedFrame)}
+            }
+            // Removal has already released interaction/attachments. Keep its last
+            // accepted outline and use a rigid exit animation, not internal membrane
+            // integration that can fold an otherwise deleted body and stop live ones.
+            let beforeRetirementStep = balloons
+            let retiring = balloons.filter { $0.isRemoving }
+            if !retiring.isEmpty {
+                let retirementGravity = currentOptions().gravityEnabled ? currentEnvironment.gravity : .zero
+                for b in retiring {
+                    let old = b.removalVelocity ?? b.body.solverCenterVelocity
+                    let velocity = old + retirementGravity * delta
+                    b.removalVelocity = velocity
+                    if b.body.runtimeBackend == .reference {
+                        // No membrane epoch is opened for a retired reference body.
+                        // Use the existing checked between-frame transform owner.
+                        try b.body.translateExternalCommitted(by: velocity * delta,
+                            shiftPrevious: true, hardContactValidator: nil)
+                    } else {
+                        try b.body.translateCommitted(by: velocity * delta, shiftPrevious: true,
+                            frameID: provenanceAttemptedFrame, hardContactValidator: nil)
+                    }
+                }
+                balloons.removeAll { $0.isRemoving }
+            }
+            defer {
+                if !retiring.isEmpty {
+                    let alive = Set(balloons.map { $0.id })
+                    balloons = beforeRetirementStep.filter { b in
+                        if !b.isRemoving { return alive.contains(b.id) }
+                        // In a motionless zero-gravity environment no exit animation
+                        // can make progress; a completed delete must still disappear.
+                        guard (b.removalVelocity?.lengthSquared ?? 0) > 0 else { return false }
+                        return lastObstacles.displays.contains { rectsIntersect($0.frame,b.body.solverBoundingBox) }
+                    }
+                }
             }
             beginFrame(frameDt: delta)
             r141AddCost("framePreparation",since:r141WorldStarted)
@@ -13315,8 +13719,11 @@ public final class PhysicsWorld {
 
     /// 这只气球该受哪组边界墙约束：多显示器且非「广域」时按质心归属到最近的显示器。
     private func wallsFor(_ b: BalloonInstance) -> [HalfPlaneWall] {
+        wallsForPosition(b.body.solverCentroid)
+    }
+
+    private func wallsForPosition(_ c: Vector2) -> [HalfPlaneWall] {
         if frameWallsPerDisplay.count <= 1 { return frameWalls }
-        let c = b.body.solverCentroid
         var best = 0
         var bestDistance = Double.infinity
         for (i, d) in lastObstacles.displays.enumerated() {
@@ -13370,6 +13777,8 @@ public final class PhysicsWorld {
     private func pruneChains() {
         let alive = Set(rubberBands.map { $0.id })
         if chains.count != alive.count { chains = chains.filter { alive.contains($0.key) } }
+        materialRopes=materialRopes.filter {alive.contains($0.key)}
+        if let grip=materialRopeGrip,!rubberBands.contains(grip.band) {materialRopeGrip=nil}
     }
 
     /// 某根橡皮筋两端的世界坐标。窗口端在窗口不在追踪列表时返回nil。
@@ -13394,6 +13803,7 @@ public final class PhysicsWorld {
 
     /// 某根橡皮筋的珠子链中间点，供快照带给渲染层。
     private func ropePoints(_ band: RubberBand) -> [SIMD2<Float>] {
+        if let chain=materialRopes[band.id] { return chain.positions.dropFirst().dropLast().map {SIMD2(Float($0.x),Float($0.y))} }
         guard let chain = chains[band.id] else { return [] }
         return chain.beads.map { SIMD2(Float($0.x), Float($0.y)) }
     }
@@ -13401,11 +13811,15 @@ public final class PhysicsWorld {
     /// 每帧推进全部珠子链（决策150）。放在帧末、子步之外：绳子只由两端锚点驱动，不参与约束求解。
     private func stepRopes(frameDt: Double) {
         guard frameDt > 0, !rubberBands.isEmpty else { return }
+        let alive=Set(rubberBands.map(\.id))
+        materialRopes=materialRopes.filter {alive.contains($0.key)}
+        if let grip=materialRopeGrip,!rubberBands.contains(grip.band) {materialRopeGrip=nil}
         let env = currentEnvironment
         let opts = currentOptions()
         let gravity = opts.gravityEnabled ? env.gravity : .zero
         let retention = opts.velocityRetentionPerSecond
         for band in rubberBands {
+            if materialRopes[band.id] != nil {continue}
             guard let chain = chains[band.id], let (pa, pb) = bandAnchors(band) else { continue }
             chain.step(anchorA: pa, anchorB: pb, restLength: band.restLength,
                        slack: settings.rubberBandSlack, gravity: gravity, dt: frameDt,
@@ -13986,12 +14400,32 @@ public final class PhysicsWorld {
     // MARK: - 出生
 
     /// 出生与逐球改尺寸共用的参考网格及气量基准。
-    private func makeBodyGas(shape: BalloonShape, sizeScale: Double, law: LatexLaw,
+    private func makeBodyGas(shape: BalloonShape, sizeScale: Double, law: LatexLaw, latexMass requestedMass:Double? = nil, referenceLambdaStd requestedReference:Double? = nil,
                              initialSpecies: GasSpecies, materialPolicy: OrdinaryBirthMaterialPolicy,
                              localNeckSoftness: Double = 50, sizeMultiplier: Double = 1,
                              observeConstruction: Bool = true,
                              selectDryReference: Bool? = nil, initialFill: Double = 1,
                              preserveOrdinaryPresetCalibration: Bool? = nil) throws -> (SoftBalloon, GasNetwork) {
+        let referenceLambdaStd:Double
+        if case let .authenticatedLocalNeck(recipe)=materialPolicy {referenceLambdaStd=recipe.archiveIdentity.effectiveReferenceLambdaStd}
+        else {referenceLambdaStd=requestedReference ?? settings.latex.lambdaStd}
+        guard referenceLambdaStd.isFinite,referenceLambdaStd>1 else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+        let latexMass:Double
+        if case let .authenticatedLocalNeck(recipe)=materialPolicy {latexMass=recipe.archiveIdentity.effectiveLatexMass}
+        else {latexMass=requestedMass ?? settings.latex.latexMass}
+        guard latexMass.isFinite,latexMass>0 else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+        // Archived material owns its birth law independently of new defaults.
+        let requestedLaw=law
+        let law:LatexLaw
+        #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+        if case let .authenticatedLocalNeck(recipe)=materialPolicy {
+            guard let archived=LatexLaw.materialIdentity(recipe.archiveIdentity.constitutiveLawIdentity) else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+            law=archived
+        } else {law=requestedLaw}
+        #else
+        law=requestedLaw
+        #endif
+
         let selectDry:Bool
         #if BALLOON_SHARED_WET_REFERENCE_FUTURE
         // New registered single-cavity assets use the same material-preserving
@@ -14009,8 +14443,8 @@ public final class PhysicsWorld {
         #if BALLOON_DONUT_PRODUCT_PREPARATION
         if shape == .donut {
             guard let recipe = donutProductRecipe, selectDry,
-                  law == .calibrated else { throw NC7DonutWorldExecutionPermit.Failure.binding }
-            let prepared = try recipe.withSupportedParameters(.init(sizeScale: sizeScale, sizeMultiplier: sizeMultiplier, neckDefault: localNeckSoftness))
+                  law.admittedMaterialParameters else { throw NC7DonutWorldExecutionPermit.Failure.binding }
+            let prepared = try recipe.withSupportedParameters(.init(sizeScale: sizeScale, sizeMultiplier: sizeMultiplier, neckDefault: localNeckSoftness, law: law, latexMass:latexMass,referenceLambdaStd:referenceLambdaStd))
             let pair: (SoftBalloon,GasNetwork)
             let useWetReferenceDonut:Bool
             #if BALLOON_SHARED_WET_REFERENCE_FUTURE
@@ -14057,7 +14491,7 @@ public final class PhysicsWorld {
                     throw LocalNeckMaterialRecipe.Failure.unsupportedIdentity
                     #endif
                 }
-                (soft, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset:asset,recipe:recipe,law:law,
+                (soft, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset:asset,recipe:try recipe.withLaw(law).withMass(latexMass).withReferenceLambdaStd(referenceLambdaStd),law:law,
                     conductanceScale:settings.gasFlowConductanceScale,initialSpecies:initialSpecies,sizeScale:sizeScale,
                     localNeckSoftness:localNeckSoftness,env:currentEnvironment,options:currentOptions(),
                     emptyExperimentPolicy:selectedEmptyExperimentPolicy,
@@ -14070,7 +14504,7 @@ public final class PhysicsWorld {
             (soft, gas) = try MeshInstantiation.makeBalloon(asset: asset, law: law, conductanceScale: settings.gasFlowConductanceScale,
                                                         initialSpecies: initialSpecies,
                                                         sizeScale: sizeScale,
-                                                        materialPolicy: materialPolicy,
+                                                        materialPolicy: materialPolicy, latexMass:latexMass, materialReferenceLambdaStd:referenceLambdaStd,
                                                         localNeckSoftness: localNeckSoftness, initialFill: initialFill,
                                                         constructionObserver: observer)
             }
@@ -14078,7 +14512,7 @@ public final class PhysicsWorld {
             (soft, gas) = try MeshInstantiation.makeBalloon(asset: asset, law: law, conductanceScale: settings.gasFlowConductanceScale,
                                                         initialSpecies: initialSpecies,
                                                         sizeScale: sizeScale,
-                                                        materialPolicy: materialPolicy,
+                                                        materialPolicy: materialPolicy, latexMass:latexMass, materialReferenceLambdaStd:referenceLambdaStd,
                                                         localNeckSoftness: localNeckSoftness, initialFill: initialFill,
                                                         constructionObserver: observer)
             #endif
@@ -14102,7 +14536,7 @@ public final class PhysicsWorld {
             let aBody = PolygonMath.signedArea(of: geometry.points, indices: geometry.bodyIDs)
             let aNozzle = PolygonMath.signedArea(of: geometry.points, indices: geometry.nozzleIDs)
             let body = Region(name: "body", kind: .chamber, vertexIDs: geometry.bodyIDs, standardArea: aBody,
-                              lambdaStd: BalloonCalibration.lambdaStd)
+                              lambdaStd: referenceLambdaStd)
             let nozzle = Region(name: "nozzle", kind: .throat, vertexIDs: geometry.nozzleIDs, standardArea: aNozzle,
                                 lambdaStd: PhysicsWorld.nozzleLambdaStd)
             // 主腔簇不含气嘴顶点（设计5.5「腔簇 = 腔 + 相邻喉道区」针对连接两个腔的喉道；气嘴是末端，
@@ -14129,7 +14563,7 @@ public final class PhysicsWorld {
             descriptor.tipWidthRatio = procRoot > 1e-9
                 ? geometry.points[geometry.lipA].distance(to: geometry.points[geometry.lipB]) / procRoot
                   * MeshInstantiation.knotTipRatio : 0
-            soft = SoftBalloon(positions: geometry.points, regions: [body, nozzle], law: law, nozzle: descriptor)
+            soft = SoftBalloon(positions: geometry.points, regions: [body, nozzle], law: law, latexMass:latexMass, materialReferenceLambdaStd:referenceLambdaStd, nozzle: descriptor)
             provenanceBody = soft
             try soft.beginExplicitRebuild(reason: "world_procedural_compound_creation")
             gas = try GasNetwork(balloon: soft, law: law, conductanceScale: settings.gasFlowConductanceScale,
@@ -14196,14 +14630,14 @@ public final class PhysicsWorld {
                 initialSpecies:oldGas.dominantSpecies.isLiquid ? .air : oldGas.dominantSpecies,
                 localNeckSoftness:b.neckSoftnessOverride ?? b.neckSoftnessDefault,context:context)
         } else {
-            (body, gas) = try makeBodyGas(shape: b.shape, sizeScale: sizeScale, law: oldBody.law,
+            (body, gas) = try makeBodyGas(shape: b.shape, sizeScale: sizeScale, law: oldBody.law, latexMass:oldBody.latexMass,referenceLambdaStd:oldBody.materialReferenceLambdaStd,
                                      initialSpecies: oldGas.dominantSpecies.isLiquid ? .air : oldGas.dominantSpecies, materialPolicy: materialPolicy,
                                      localNeckSoftness: b.neckSoftnessOverride ?? b.neckSoftnessDefault, sizeMultiplier: multiplier,
                                      selectDryReference: oldGas.hasSelectedDryGasReference,
                                      preserveOrdinaryPresetCalibration:oldGas.preservesOrdinaryPresetCalibration)
         }
 #else
-        let (body, gas) = try makeBodyGas(shape: b.shape, sizeScale: sizeScale, law: oldBody.law,
+        let (body, gas) = try makeBodyGas(shape: b.shape, sizeScale: sizeScale, law: oldBody.law, latexMass:oldBody.latexMass,referenceLambdaStd:oldBody.materialReferenceLambdaStd,
                                      initialSpecies: oldGas.dominantSpecies.isLiquid ? .air : oldGas.dominantSpecies, materialPolicy: materialPolicy,
                                      localNeckSoftness: b.neckSoftnessOverride ?? b.neckSoftnessDefault, sizeMultiplier: multiplier,
                                      selectDryReference: oldGas.hasSelectedDryGasReference,
@@ -14289,28 +14723,38 @@ public final class PhysicsWorld {
         if descriptor.preservesRegisteredAssetMaterial {
             guard sharedWetReferenceBirths, let asset=meshes[shape] else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
             let recipe=try LocalNeckMaterialRecipe.preservingRegisteredAsset(asset,family:shape.rawValue)
-            guard descriptor.matchesCurrentRecipe(recipe.archiveIdentity,effectiveSoftness:softness) else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
-            try recipe.validateConstruction(.init(registeredAsset:asset,sizeScale:sizeScale,law:law))
-            return .authenticatedLocalNeck(recipe)
+            guard descriptor.matchesCurrentRecipe(try recipe.withLaw(law).withMass(descriptor.effectiveLatexMass).withReferenceLambdaStd(descriptor.effectiveReferenceLambdaStd).archiveIdentity,effectiveSoftness:softness) else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+            try recipe.withLaw(law).withMass(descriptor.effectiveLatexMass).withReferenceLambdaStd(descriptor.effectiveReferenceLambdaStd).validateConstruction(.init(registeredAsset:asset,sizeScale:sizeScale,law:law))
+            return .authenticatedLocalNeck(try recipe.withLaw(law).withMass(descriptor.effectiveLatexMass).withReferenceLambdaStd(descriptor.effectiveReferenceLambdaStd))
         }
         #endif
         guard case let .authenticatedLocalNeck(recipe) = birthMaterialPolicies[shape],
-              descriptor.matchesCurrentRecipe(recipe.archiveIdentity, effectiveSoftness: softness) else { throw OrdinaryMaterialArchive.Failure.unsupportedIdentity }
-        try recipe.validateConstruction(.init(registeredAsset: meshes[shape], sizeScale: sizeScale, law: law))
-        return .authenticatedLocalNeck(recipe)
+              descriptor.matchesCurrentRecipe(try recipe.withLaw(law).withMass(descriptor.effectiveLatexMass).withReferenceLambdaStd(descriptor.effectiveReferenceLambdaStd).archiveIdentity, effectiveSoftness: softness) else { throw OrdinaryMaterialArchive.Failure.unsupportedIdentity }
+        try recipe.withLaw(law).withMass(descriptor.effectiveLatexMass).withReferenceLambdaStd(descriptor.effectiveReferenceLambdaStd).validateConstruction(.init(registeredAsset: meshes[shape], sizeScale: sizeScale, law: law))
+        return .authenticatedLocalNeck(try recipe.withLaw(law).withMass(descriptor.effectiveLatexMass).withReferenceLambdaStd(descriptor.effectiveReferenceLambdaStd))
         #else
         throw OrdinaryMaterialArchive.Failure.unsupportedBackend
         #endif
     }
     private func validateMaterialBirth(shape: BalloonShape, sizeScale: Double, restore: RestoreState?) throws -> OrdinaryBirthMaterialPolicy {
+        let referenceLambdaStd=restore?.ordinaryMaterialArchive?.effectiveReferenceLambdaStd ?? restore?.referenceLambdaStd ?? settings.latex.lambdaStd
+        guard referenceLambdaStd.isFinite,referenceLambdaStd>1 else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+        let latexMass = restore?.ordinaryMaterialArchive?.effectiveLatexMass ?? restore?.latexMass ?? settings.latex.latexMass
+        guard latexMass.isFinite,latexMass>0 else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+        let birthDefaultLaw=law
+        let law:LatexLaw
+        if restore?.origin == .archive,let descriptor=restore?.ordinaryMaterialArchive {
+            guard let archived=LatexLaw.materialIdentity(descriptor.constitutiveLawIdentity) else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+            law=archived
+        } else {law=birthDefaultLaw}
         #if BALLOON_DONUT_PRODUCT_PREPARATION
         if shape == .donut {
             guard let recipe = donutProductRecipe, restore?.origin != .archive, selectedDryReferenceBirths,
-                  law == .calibrated, settings.latex.law == .calibrated,
+                  law.admittedMaterialParameters, settings.latex.law.admittedMaterialParameters,
                   settings.softness.isFinite, (0...100).contains(settings.softness),
                   environment.softness.value.isFinite, (0...100).contains(environment.softness.value) else { throw NC7DonutWorldExecutionPermit.Failure.binding }
             let raw = try NC7DonutProductBirthRecipe.Parameters(sizeScale: sizeScale, sizeMultiplier: restore?.sizeMultiplier ?? 1,
-                neckDefault: restore?.neckSoftnessDefault ?? settings.neckSoftnessDefault(for: shape.rawValue), neckOverride: restore?.neckSoftnessOverride)
+                neckDefault: restore?.neckSoftnessDefault ?? settings.neckSoftnessDefault(for: shape.rawValue), neckOverride: restore?.neckSoftnessOverride, law:law,latexMass:latexMass,referenceLambdaStd:referenceLambdaStd)
             _ = try recipe.withSupportedParameters(raw)
             return .ordinary
         }
@@ -14333,12 +14777,13 @@ public final class PhysicsWorld {
                     throw LocalNeckMaterialRecipe.Failure.unsupportedControl("stored local neck softness")
                 }
             }
-            try recipe.validateWorldBirth(.init(
+            try recipe.withLaw(law).withMass(latexMass).withReferenceLambdaStd(referenceLambdaStd).validateWorldBirth(.init(
                 construction: .init(registeredAsset: meshes[shape], sizeScale: sizeScale, law: law),
                 archiveOrigin: restore?.origin == .archive, archiveIdentity: restore?.ordinaryMaterialArchive,
                 effectiveSoftness: softness, configuredSoftness: settings.softness,
                 currentSoftness: environment.softness.value, configuredLaw: settings.latex.law))
         }
+        if case let .authenticatedLocalNeck(recipe)=policy {return .authenticatedLocalNeck(try recipe.withLaw(law).withMass(latexMass).withReferenceLambdaStd(referenceLambdaStd))}
         #endif
         return policy
     }
@@ -14372,7 +14817,7 @@ public final class PhysicsWorld {
         #endif
         provenancePhase = "spawn_build"; provenanceBodyID = nextID; provenanceBody = nil
         let materialPolicy = try validateMaterialBirth(shape: shape, sizeScale: sizeScale, restore: restore)
-        let (soft, gas) = try makeBodyGas(shape: shape, sizeScale: sizeScale, law: law,
+        let (soft, gas) = try makeBodyGas(shape: shape, sizeScale: sizeScale, law: law, latexMass:restore?.latexMass,referenceLambdaStd:restore?.referenceLambdaStd,
                                        initialSpecies: nextGas.isLiquid ? .air : nextGas, materialPolicy: materialPolicy,
                                        localNeckSoftness: restore?.neckSoftnessOverride ?? restore?.neckSoftnessDefault ?? settings.neckSoftnessDefault(for: shape.rawValue), sizeMultiplier: restore?.sizeMultiplier ?? 1,
                                        selectDryReference: selectedReferenceConstruction ?? (restore?.origin == .archive ? false : nil),
@@ -15960,6 +16405,12 @@ public final class PhysicsWorld {
             frameCandidates.removeAll { balloons[$0.vertexBalloon].layer != balloons[$0.edgeBalloon].layer }
         }
         #endif
+        // Midpoint coupling enters before contact and internal membrane recovery. Generalized
+        // endpoint motion must be seen by collision handling in the same substep.
+        for band in rubberBands {
+            _ = try projectMaterialRope(band,dt:dt)
+            try checkProvenanceBodyFailures(phase:"material_rope_projection")
+        }
         // 4. 接触：边界 → 窗口（SDF与扫掠）→ 气球间。L3层（超容量）用包围圆整体推出，不做逐顶点接触
         // Preserve the exact per-body wall selection made at the contact stage;
         // a later centroid shift must not silently select another display's walls.
@@ -16129,6 +16580,7 @@ public final class PhysicsWorld {
             try checkProvenanceBodyFailures(phase: "pin_projection")
         }
         for band in rubberBands {
+            if materialRopes[band.id] != nil {continue}
             guard let a = instance(band.balloonA) else { continue }
             let anchorA = SoftAnchor.knotMidpoint(balloon: a.body)
             switch band.endpoint {
@@ -18356,7 +18808,7 @@ extension PhysicsWorld {
                       donutRecipe.sourceIdentity == NC7DonutProductPreparationCapabilities.sourceIdentity,
                       (try NC7DonutProductBirthRecipe.Parameters(
                         sizeScale: draft.descriptor.sizeScale, sizeMultiplier: draft.sizeMultiplier,
-                        neckDefault: draft.neckDefault, neckOverride: draft.neckOverride)).sizeScale == draft.descriptor.sizeScale else {
+                        neckDefault: draft.neckDefault, neckOverride: draft.neckOverride, law:draft.materialLaw)).sizeScale == draft.descriptor.sizeScale else {
                     throw SelectedDryColdFailure.refused("Donut replacement authenticated recipe/parameters")
                 }
                 continue
@@ -18374,8 +18826,9 @@ extension PhysicsWorld {
                   case let .authenticatedLocalNeck(recipe)? = policies[request.shape] else {
                 throw SelectedDryColdFailure.refused("selected replacement authenticated asset")
             }
-            try recipe.validateWorldBirth(.init(
-                construction: .init(registeredAsset: asset, sizeScale: archive.descriptor.sizeScale, law: settings.latex.law),
+            guard let archivedLaw=LatexLaw.materialIdentity(material.constitutiveLawIdentity) else {throw SelectedDryColdFailure.refused("invalid archived material law")}
+            try recipe.withLaw(archivedLaw).withMass(archive.descriptor.mechanicalMaterialArchive!.effectiveLatexMass).withReferenceLambdaStd(archive.descriptor.mechanicalMaterialArchive!.effectiveReferenceLambdaStd).validateWorldBirth(.init(
+                construction: .init(registeredAsset: asset, sizeScale: archive.descriptor.sizeScale, law: archivedLaw),
                 archiveOrigin: true, archiveIdentity: material,
                 effectiveSoftness: archive.effectiveSoftness, configuredSoftness: settings.softness,
                 currentSoftness: settings.softness, configuredLaw: settings.latex.law))
@@ -18456,8 +18909,9 @@ extension PhysicsWorld {
                   case let .authenticatedLocalNeck(recipe)? = policies[request.shape] else {
                 throw SelectedDryColdFailure.refused("selected replacement authenticated asset")
             }
-            try recipe.validateWorldBirth(.init(
-                construction: .init(registeredAsset: asset, sizeScale: archive.descriptor.sizeScale, law: settings.latex.law),
+            guard let archivedLaw=LatexLaw.materialIdentity(material.constitutiveLawIdentity) else {throw SelectedDryColdFailure.refused("invalid archived material law")}
+            try recipe.withLaw(archivedLaw).withMass(archive.descriptor.mechanicalMaterialArchive!.effectiveLatexMass).withReferenceLambdaStd(archive.descriptor.mechanicalMaterialArchive!.effectiveReferenceLambdaStd).validateWorldBirth(.init(
+                construction: .init(registeredAsset: asset, sizeScale: archive.descriptor.sizeScale, law: archivedLaw),
                 archiveOrigin: true, archiveIdentity: material,
                 effectiveSoftness: archive.effectiveSoftness, configuredSoftness: settings.softness,
                 currentSoftness: settings.softness, configuredLaw: settings.latex.law))
@@ -18533,7 +18987,7 @@ extension PhysicsWorld {
                 provenancePhase = "donut_cold_build"; provenanceBodyID = nextID
                 let restoredRecipe = try recipe.withSupportedParameters(.init(
                     sizeScale: draft.descriptor.sizeScale, sizeMultiplier: draft.sizeMultiplier,
-                    neckDefault: draft.neckDefault, neckOverride: draft.neckOverride))
+                    neckDefault: draft.neckDefault, neckOverride: draft.neckOverride, law:draft.materialLaw))
                 let session = try NC7DonutColdSettlingSession(recipe: restoredRecipe, archive: draft,
                     environment: currentEnvironment, options: currentOptions(), installChart: true,
                     conductanceScale: settings.gasFlowConductanceScale)
@@ -18545,8 +18999,9 @@ extension PhysicsWorld {
                 throw SelectedDryColdFailure.refused("selected restoration missing recipe")
             }
             provenancePhase = "selected_cold_build"; provenanceBodyID = nextID
-            (body, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset: asset, recipe: recipe,
-                law: law, conductanceScale: settings.gasFlowConductanceScale, initialSpecies: .air,
+            guard let archivedLaw=archive.descriptor.mechanicalMaterialArchive.flatMap({LatexLaw.materialIdentity($0.constitutiveLawIdentity)}) else {throw SelectedDryColdFailure.refused("invalid archived material law")}
+            (body, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset: asset, recipe: try recipe.withLaw(archivedLaw).withMass(archive.descriptor.mechanicalMaterialArchive!.effectiveLatexMass).withReferenceLambdaStd(archive.descriptor.mechanicalMaterialArchive!.effectiveReferenceLambdaStd),
+                law: archivedLaw, conductanceScale: settings.gasFlowConductanceScale, initialSpecies: .air,
                 sizeScale: archive.descriptor.sizeScale, localNeckSoftness: archive.effectiveSoftness,
                 env: currentEnvironment, options: currentOptions(),
                 emptyExperimentPolicy: selectedEmptyExperimentPolicy,
@@ -18558,8 +19013,9 @@ extension PhysicsWorld {
                 throw SelectedDryColdFailure.refused("selected restoration missing recipe")
             }
             provenancePhase = "selected_cold_build"; provenanceBodyID = nextID
-            let (body, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset: asset, recipe: recipe,
-                law: law, conductanceScale: settings.gasFlowConductanceScale, initialSpecies: .air,
+            guard let archivedLaw=archive.descriptor.mechanicalMaterialArchive.flatMap({LatexLaw.materialIdentity($0.constitutiveLawIdentity)}) else {throw SelectedDryColdFailure.refused("invalid archived material law")}
+            let (body, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset: asset, recipe: try recipe.withLaw(archivedLaw).withMass(archive.descriptor.mechanicalMaterialArchive!.effectiveLatexMass).withReferenceLambdaStd(archive.descriptor.mechanicalMaterialArchive!.effectiveReferenceLambdaStd),
+                law: archivedLaw, conductanceScale: settings.gasFlowConductanceScale, initialSpecies: .air,
                 sizeScale: archive.descriptor.sizeScale, localNeckSoftness: archive.effectiveSoftness,
                 env: currentEnvironment, options: currentOptions(),
                 emptyExperimentPolicy: selectedEmptyExperimentPolicy,
@@ -18800,6 +19256,92 @@ public final class PhysicsWorld {
     private var rubberBands: [RubberBand] = []
     /// 每根橡皮筋的珠子链，按band编号（决策150）。只影响连接线的画法，不进子步、不推气球。
     private var chains: [Int: RopeChain] = [:]
+    private var materialRopes: [Int: RopeMidpointChain] = [:]
+    private struct MaterialRopeGrip {
+        let lease: UUID
+        let band: RubberBand
+        let owners: [ObjectIdentifier]
+        let s: Double
+        let pointerOrigin: Vector2
+        let materialOrigin: Vector2
+        var target: Vector2
+        var sequence: UInt64
+    }
+    private var materialRopeGrip: MaterialRopeGrip?
+    public private(set) var ropeMidpointLastReaction: RopeMidpointReaction?
+
+    /// Admit against a current connection; stale leases cannot steer a replacement.
+    /// Coordinates are world metres. Pointer movement preserves the material grab offset.
+    public func beginRopeMidpointDrag(connectionID: Int, materialS: Double, pointer: Vector2) -> UUID? {
+        guard materialS.isFinite, (0...1).contains(materialS), pointer.x.isFinite, pointer.y.isFinite,
+              let band = rubberBands.first(where: { $0.id == connectionID }),
+              let (a,b) = bandAnchors(band) else { return nil }
+        guard let chain = try? ensureMaterialRope(band, a:a, b:b) else { return nil }
+        let points = chain.positions
+        let x = materialS * Double(points.count - 1), i = min(points.count - 2, Int(floor(x))), t = x - Double(i)
+        let origin = points[i]*(1-t) + points[i+1]*t
+        let lease = UUID()
+        materialRopes[band.id] = chain
+        materialRopeGrip = .init(lease:lease,band:band,owners:materialRopeOwners(band),s:materialS,pointerOrigin:pointer,materialOrigin:origin,target:origin,sequence:0)
+        return lease
+    }
+    @discardableResult public func moveRopeMidpointDrag(_ lease: UUID, pointer: Vector2, sequence: UInt64) -> Bool {
+        guard var grip=materialRopeGrip, grip.lease==lease, sequence>grip.sequence,
+              pointer.x.isFinite,pointer.y.isFinite,
+              rubberBands.contains(grip.band), materialRopeOwners(grip.band)==grip.owners, bandAnchors(grip.band) != nil else { return false }
+        let target=grip.materialOrigin+(pointer-grip.pointerOrigin)
+        guard target.x.isFinite,target.y.isFinite else { return false }
+        grip.target=target;grip.sequence=sequence;materialRopeGrip=grip;return true
+    }
+    @discardableResult public func endRopeMidpointDrag(_ lease: UUID) -> Bool {
+        guard materialRopeGrip?.lease==lease else {return false}
+        materialRopeGrip=nil;return true
+    }
+    public func ropeMidpointPositions(connectionID:Int) -> [Vector2]? {
+        guard rubberBands.contains(where:{$0.id==connectionID}) else {return nil}
+        return materialRopes[connectionID]?.positions
+    }
+    private func materialRopeOwners(_ band: RubberBand) -> [ObjectIdentifier] {
+        guard let a=instance(band.balloonA) else {return []}
+        if case let .balloon(id)=band.endpoint,let b=instance(id) {return [ObjectIdentifier(a.body),ObjectIdentifier(b.body)]}
+        return [ObjectIdentifier(a.body)]
+    }
+    /// Ordinary connections use the same live chain before any pointer gesture.
+    /// Reuse existing state on grab/release; only a new connection is initialized.
+    private func ensureMaterialRope(_ band: RubberBand, a:Vector2, b:Vector2) throws -> RopeMidpointChain {
+        if let chain=materialRopes[band.id] {return chain}
+        let count=RopeMidpointChain.intermediateNodeCount
+        let beads=chains[band.id]?.beads
+        let interior=(beads?.count == count) ? beads! : (1...count).map {a+(b-a)*(Double($0)/Double(count+1))}
+        let chain=try RopeMidpointChain(points:[a]+interior+[b])
+        materialRopes[band.id]=chain
+        return chain
+    }
+    private func projectMaterialRope(_ band: RubberBand, dt: Double) throws -> Bool {
+        guard let a=instance(band.balloonA),let anchors=bandAnchors(band) else {return false}
+        let chain=try ensureMaterialRope(band,a:anchors.a,b:anchors.b)
+        var peer:SoftBalloon?;var fixed:Vector2?
+        switch band.endpoint {
+        case let .balloon(id): guard let b=instance(id) else {return false};peer=b.body
+        case .window: guard let anchors=bandAnchors(band) else {return false};fixed=anchors.b
+        }
+        if let grip=materialRopeGrip,grip.band.id==band.id,(grip.band != band || grip.owners != materialRopeOwners(band)) {materialRopeGrip=nil}
+        let grip=materialRopeGrip.flatMap {$0.band==band ? $0:nil}
+        let ropeOptions=currentOptions()
+        ropeMidpointLastReaction=try chain.project(bodyA:a.body,bodyB:peer,fixedB:fixed,
+            restLength:band.restLength*(1+settings.rubberBandSlack),stiffness:band.stiffness,dt:dt,
+            materialS:grip?.s,target:grip?.target,
+            gravity:ropeOptions.gravityEnabled ? currentEnvironment.gravity:.zero,
+            retentionPerSecond:ropeOptions.velocityRetentionPerSecond,
+            wallsAtPosition:{ self.wallsForPosition($0) },
+            windows:lastObstacles.windows.filter {window in
+                guard window.layer==a.layer || window.blocksAllBalloonLayers else {return false}
+                if case let .balloon(id)=band.endpoint,let b=instance(id),b.layer != a.layer {return false}
+                return true
+            })
+        return true
+    }
+
     private var nextBandID = 1
     private var sharedNodes: [SharedNozzleNode] = []
     private var lastObstacles = ObstacleSnapshot.empty
@@ -18928,6 +19470,8 @@ public final class PhysicsWorld {
         var origin: Origin = .archive
         var ordinaryBatchRevision: UInt64? = nil
         var ordinaryRequestOrdinal: Int? = nil
+        var latexMass: Double? = nil
+        var referenceLambdaStd:Double? = nil
     }
     /// 已登记的资产（按形状）。
     private var meshes: [BalloonShape: BalloonMeshAsset] = [:]
@@ -19952,8 +20496,11 @@ public final class PhysicsWorld {
 
     /// 这只气球该受哪组边界墙约束：多显示器且非「广域」时按质心归属到最近的显示器。
     private func wallsFor(_ b: BalloonInstance) -> [HalfPlaneWall] {
+        wallsForPosition(b.body.centroid)
+    }
+
+    private func wallsForPosition(_ c: Vector2) -> [HalfPlaneWall] {
         if frameWallsPerDisplay.count <= 1 { return frameWalls }
-        let c = b.body.centroid
         var best = 0
         var bestDistance = Double.infinity
         for (i, d) in lastObstacles.displays.enumerated() {
@@ -20007,6 +20554,8 @@ public final class PhysicsWorld {
     private func pruneChains() {
         let alive = Set(rubberBands.map { $0.id })
         if chains.count != alive.count { chains = chains.filter { alive.contains($0.key) } }
+        materialRopes=materialRopes.filter {alive.contains($0.key)}
+        if let grip=materialRopeGrip,!rubberBands.contains(grip.band) {materialRopeGrip=nil}
     }
 
     /// 某根橡皮筋两端的世界坐标。窗口端在窗口不在追踪列表时返回nil。
@@ -20031,6 +20580,7 @@ public final class PhysicsWorld {
 
     /// 某根橡皮筋的珠子链中间点，供快照带给渲染层。
     private func ropePoints(_ band: RubberBand) -> [SIMD2<Float>] {
+        if let chain=materialRopes[band.id] { return chain.positions.dropFirst().dropLast().map {SIMD2(Float($0.x),Float($0.y))} }
         guard let chain = chains[band.id] else { return [] }
         return chain.beads.map { SIMD2(Float($0.x), Float($0.y)) }
     }
@@ -20038,11 +20588,15 @@ public final class PhysicsWorld {
     /// 每帧推进全部珠子链（决策150）。放在帧末、子步之外：绳子只由两端锚点驱动，不参与约束求解。
     private func stepRopes(frameDt: Double) {
         guard frameDt > 0, !rubberBands.isEmpty else { return }
+        let alive=Set(rubberBands.map(\.id))
+        materialRopes=materialRopes.filter {alive.contains($0.key)}
+        if let grip=materialRopeGrip,!rubberBands.contains(grip.band) {materialRopeGrip=nil}
         let env = currentEnvironment
         let opts = currentOptions()
         let gravity = opts.gravityEnabled ? env.gravity : .zero
         let retention = opts.velocityRetentionPerSecond
         for band in rubberBands {
+            if materialRopes[band.id] != nil {continue}
             guard let chain = chains[band.id], let (pa, pb) = bandAnchors(band) else { continue }
             chain.step(anchorA: pa, anchorB: pb, restLength: band.restLength,
                        slack: settings.rubberBandSlack, gravity: gravity, dt: frameDt,
@@ -20561,16 +21115,36 @@ public final class PhysicsWorld {
     // MARK: - 出生
 
     /// 出生与逐球改尺寸共用的参考网格及气量基准。
-    private func makeBodyGas(shape: BalloonShape, sizeScale: Double, law: LatexLaw,
+    private func makeBodyGas(shape: BalloonShape, sizeScale: Double, law: LatexLaw, latexMass requestedMass:Double? = nil, referenceLambdaStd requestedReference:Double? = nil,
                              initialSpecies: GasSpecies, materialPolicy: OrdinaryBirthMaterialPolicy,
                              localNeckSoftness: Double = 50, sizeMultiplier: Double = 1,
                              observeConstruction: Bool = true,
                              selectDryReference: Bool? = nil) throws -> (SoftBalloon, GasNetwork) {
+        let referenceLambdaStd:Double
+        if case let .authenticatedLocalNeck(recipe)=materialPolicy {referenceLambdaStd=recipe.archiveIdentity.effectiveReferenceLambdaStd}
+        else {referenceLambdaStd=requestedReference ?? settings.latex.lambdaStd}
+        guard referenceLambdaStd.isFinite,referenceLambdaStd>1 else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+        let latexMass:Double
+        if case let .authenticatedLocalNeck(recipe)=materialPolicy {latexMass=recipe.archiveIdentity.effectiveLatexMass}
+        else {latexMass=requestedMass ?? settings.latex.latexMass}
+        guard latexMass.isFinite,latexMass>0 else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+        // Archived material owns its birth law independently of new defaults.
+        let requestedLaw=law
+        let law:LatexLaw
+        #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+        if case let .authenticatedLocalNeck(recipe)=materialPolicy {
+            guard let archived=LatexLaw.materialIdentity(recipe.archiveIdentity.constitutiveLawIdentity) else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+            law=archived
+        } else {law=requestedLaw}
+        #else
+        law=requestedLaw
+        #endif
+
         #if BALLOON_DONUT_PRODUCT_PREPARATION
         if shape == .donut {
             guard let recipe = donutProductRecipe, selectDryReference ?? selectedDryReferenceBirths,
-                  law == .calibrated else { throw NC7DonutWorldExecutionPermit.Failure.binding }
-            let prepared = try recipe.withSupportedParameters(.init(sizeScale: sizeScale, sizeMultiplier: sizeMultiplier, neckDefault: localNeckSoftness))
+                  law.admittedMaterialParameters else { throw NC7DonutWorldExecutionPermit.Failure.binding }
+            let prepared = try recipe.withSupportedParameters(.init(sizeScale: sizeScale, sizeMultiplier: sizeMultiplier, neckDefault: localNeckSoftness, law: law, latexMass:latexMass,referenceLambdaStd:referenceLambdaStd))
             let pair = try prepared.makeChartInstalledUnpublishedPair(initialSpecies: initialSpecies,
                 conductanceScale: settings.gasFlowConductanceScale)
             try pair.0.prepareSelectedGasReferenceBirth(env: currentEnvironment, options: currentOptions())
@@ -20598,7 +21172,7 @@ public final class PhysicsWorld {
                     throw LocalNeckMaterialRecipe.Failure.unsupportedIdentity
                     #endif
                 }
-                (soft, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset:asset,recipe:recipe,law:law,
+                (soft, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset:asset,recipe:try recipe.withLaw(law).withMass(latexMass).withReferenceLambdaStd(referenceLambdaStd),law:law,
                     conductanceScale:settings.gasFlowConductanceScale,initialSpecies:initialSpecies,sizeScale:sizeScale,
                     localNeckSoftness:localNeckSoftness,env:currentEnvironment,options:currentOptions(),
                     emptyExperimentPolicy:selectedEmptyExperimentPolicy,
@@ -20607,7 +21181,7 @@ public final class PhysicsWorld {
             (soft, gas) = try MeshInstantiation.makeBalloon(asset: asset, law: law, conductanceScale: settings.gasFlowConductanceScale,
                                                         initialSpecies: initialSpecies,
                                                         sizeScale: sizeScale,
-                                                        materialPolicy: materialPolicy,
+                                                        materialPolicy: materialPolicy, latexMass:latexMass, materialReferenceLambdaStd:referenceLambdaStd,
                                                         localNeckSoftness: localNeckSoftness,
                                                         constructionObserver: observer)
             }
@@ -20615,7 +21189,7 @@ public final class PhysicsWorld {
             (soft, gas) = try MeshInstantiation.makeBalloon(asset: asset, law: law, conductanceScale: settings.gasFlowConductanceScale,
                                                         initialSpecies: initialSpecies,
                                                         sizeScale: sizeScale,
-                                                        materialPolicy: materialPolicy,
+                                                        materialPolicy: materialPolicy, latexMass:latexMass, materialReferenceLambdaStd:referenceLambdaStd,
                                                         localNeckSoftness: localNeckSoftness,
                                                         constructionObserver: observer)
             #endif
@@ -20639,7 +21213,7 @@ public final class PhysicsWorld {
             let aBody = PolygonMath.signedArea(of: geometry.points, indices: geometry.bodyIDs)
             let aNozzle = PolygonMath.signedArea(of: geometry.points, indices: geometry.nozzleIDs)
             let body = Region(name: "body", kind: .chamber, vertexIDs: geometry.bodyIDs, standardArea: aBody,
-                              lambdaStd: BalloonCalibration.lambdaStd)
+                              lambdaStd: referenceLambdaStd)
             let nozzle = Region(name: "nozzle", kind: .throat, vertexIDs: geometry.nozzleIDs, standardArea: aNozzle,
                                 lambdaStd: PhysicsWorld.nozzleLambdaStd)
             // 主腔簇不含气嘴顶点（设计5.5「腔簇 = 腔 + 相邻喉道区」针对连接两个腔的喉道；气嘴是末端，
@@ -20666,7 +21240,7 @@ public final class PhysicsWorld {
             descriptor.tipWidthRatio = procRoot > 1e-9
                 ? geometry.points[geometry.lipA].distance(to: geometry.points[geometry.lipB]) / procRoot
                   * MeshInstantiation.knotTipRatio : 0
-            soft = SoftBalloon(positions: geometry.points, regions: [body, nozzle], law: law, nozzle: descriptor)
+            soft = SoftBalloon(positions: geometry.points, regions: [body, nozzle], law: law, latexMass:latexMass, materialReferenceLambdaStd:referenceLambdaStd, nozzle: descriptor)
             provenanceBody = soft
             try soft.beginExplicitRebuild(reason: "world_procedural_compound_creation")
             gas = try GasNetwork(balloon: soft, law: law, conductanceScale: settings.gasFlowConductanceScale,
@@ -20719,13 +21293,13 @@ public final class PhysicsWorld {
                 initialSpecies:oldGas.dominantSpecies.isLiquid ? .air : oldGas.dominantSpecies,
                 localNeckSoftness:b.neckSoftnessOverride ?? b.neckSoftnessDefault,context:context)
         } else {
-            (body, gas) = try makeBodyGas(shape: b.shape, sizeScale: sizeScale, law: oldBody.law,
+            (body, gas) = try makeBodyGas(shape: b.shape, sizeScale: sizeScale, law: oldBody.law, latexMass:oldBody.latexMass,referenceLambdaStd:oldBody.materialReferenceLambdaStd,
                                      initialSpecies: oldGas.dominantSpecies.isLiquid ? .air : oldGas.dominantSpecies, materialPolicy: materialPolicy,
                                      localNeckSoftness: b.neckSoftnessOverride ?? b.neckSoftnessDefault, sizeMultiplier: multiplier,
                                      selectDryReference: oldGas.hasSelectedDryGasReference)
         }
 #else
-        let (body, gas) = try makeBodyGas(shape: b.shape, sizeScale: sizeScale, law: oldBody.law,
+        let (body, gas) = try makeBodyGas(shape: b.shape, sizeScale: sizeScale, law: oldBody.law, latexMass:oldBody.latexMass,referenceLambdaStd:oldBody.materialReferenceLambdaStd,
                                      initialSpecies: oldGas.dominantSpecies.isLiquid ? .air : oldGas.dominantSpecies, materialPolicy: materialPolicy,
                                      localNeckSoftness: b.neckSoftnessOverride ?? b.neckSoftnessDefault, sizeMultiplier: multiplier,
                                      selectDryReference: oldGas.hasSelectedDryGasReference)
@@ -20808,28 +21382,38 @@ public final class PhysicsWorld {
         if descriptor.preservesRegisteredAssetMaterial {
             guard sharedWetReferenceBirths, let asset=meshes[shape] else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
             let recipe=try LocalNeckMaterialRecipe.preservingRegisteredAsset(asset,family:shape.rawValue)
-            guard descriptor.matchesCurrentRecipe(recipe.archiveIdentity,effectiveSoftness:softness) else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
-            try recipe.validateConstruction(.init(registeredAsset:asset,sizeScale:sizeScale,law:law))
-            return .authenticatedLocalNeck(recipe)
+            guard descriptor.matchesCurrentRecipe(try recipe.withLaw(law).withMass(descriptor.effectiveLatexMass).withReferenceLambdaStd(descriptor.effectiveReferenceLambdaStd).archiveIdentity,effectiveSoftness:softness) else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+            try recipe.withLaw(law).withMass(descriptor.effectiveLatexMass).withReferenceLambdaStd(descriptor.effectiveReferenceLambdaStd).validateConstruction(.init(registeredAsset:asset,sizeScale:sizeScale,law:law))
+            return .authenticatedLocalNeck(try recipe.withLaw(law).withMass(descriptor.effectiveLatexMass).withReferenceLambdaStd(descriptor.effectiveReferenceLambdaStd))
         }
         #endif
         guard case let .authenticatedLocalNeck(recipe) = birthMaterialPolicies[shape],
-              descriptor.matchesCurrentRecipe(recipe.archiveIdentity, effectiveSoftness: softness) else { throw OrdinaryMaterialArchive.Failure.unsupportedIdentity }
-        try recipe.validateConstruction(.init(registeredAsset: meshes[shape], sizeScale: sizeScale, law: law))
-        return .authenticatedLocalNeck(recipe)
+              descriptor.matchesCurrentRecipe(try recipe.withLaw(law).withMass(descriptor.effectiveLatexMass).withReferenceLambdaStd(descriptor.effectiveReferenceLambdaStd).archiveIdentity, effectiveSoftness: softness) else { throw OrdinaryMaterialArchive.Failure.unsupportedIdentity }
+        try recipe.withLaw(law).withMass(descriptor.effectiveLatexMass).withReferenceLambdaStd(descriptor.effectiveReferenceLambdaStd).validateConstruction(.init(registeredAsset: meshes[shape], sizeScale: sizeScale, law: law))
+        return .authenticatedLocalNeck(try recipe.withLaw(law).withMass(descriptor.effectiveLatexMass).withReferenceLambdaStd(descriptor.effectiveReferenceLambdaStd))
         #else
         throw OrdinaryMaterialArchive.Failure.unsupportedBackend
         #endif
     }
     private func validateMaterialBirth(shape: BalloonShape, sizeScale: Double, restore: RestoreState?) throws -> OrdinaryBirthMaterialPolicy {
+        let referenceLambdaStd=restore?.ordinaryMaterialArchive?.effectiveReferenceLambdaStd ?? restore?.referenceLambdaStd ?? settings.latex.lambdaStd
+        guard referenceLambdaStd.isFinite,referenceLambdaStd>1 else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+        let latexMass = restore?.ordinaryMaterialArchive?.effectiveLatexMass ?? restore?.latexMass ?? settings.latex.latexMass
+        guard latexMass.isFinite,latexMass>0 else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+        let birthDefaultLaw=law
+        let law:LatexLaw
+        if restore?.origin == .archive,let descriptor=restore?.ordinaryMaterialArchive {
+            guard let archived=LatexLaw.materialIdentity(descriptor.constitutiveLawIdentity) else {throw OrdinaryMaterialArchive.Failure.unsupportedIdentity}
+            law=archived
+        } else {law=birthDefaultLaw}
         #if BALLOON_DONUT_PRODUCT_PREPARATION
         if shape == .donut {
             guard let recipe = donutProductRecipe, restore?.origin != .archive, selectedDryReferenceBirths,
-                  law == .calibrated, settings.latex.law == .calibrated,
+                  law.admittedMaterialParameters, settings.latex.law.admittedMaterialParameters,
                   settings.softness.isFinite, (0...100).contains(settings.softness),
                   environment.softness.value.isFinite, (0...100).contains(environment.softness.value) else { throw NC7DonutWorldExecutionPermit.Failure.binding }
             let raw = try NC7DonutProductBirthRecipe.Parameters(sizeScale: sizeScale, sizeMultiplier: restore?.sizeMultiplier ?? 1,
-                neckDefault: restore?.neckSoftnessDefault ?? settings.neckSoftnessDefault(for: shape.rawValue), neckOverride: restore?.neckSoftnessOverride)
+                neckDefault: restore?.neckSoftnessDefault ?? settings.neckSoftnessDefault(for: shape.rawValue), neckOverride: restore?.neckSoftnessOverride, law:law,latexMass:latexMass,referenceLambdaStd:referenceLambdaStd)
             _ = try recipe.withSupportedParameters(raw)
             return .ordinary
         }
@@ -20852,12 +21436,13 @@ public final class PhysicsWorld {
                     throw LocalNeckMaterialRecipe.Failure.unsupportedControl("stored local neck softness")
                 }
             }
-            try recipe.validateWorldBirth(.init(
+            try recipe.withLaw(law).withMass(latexMass).withReferenceLambdaStd(referenceLambdaStd).validateWorldBirth(.init(
                 construction: .init(registeredAsset: meshes[shape], sizeScale: sizeScale, law: law),
                 archiveOrigin: restore?.origin == .archive, archiveIdentity: restore?.ordinaryMaterialArchive,
                 effectiveSoftness: softness, configuredSoftness: settings.softness,
                 currentSoftness: environment.softness.value, configuredLaw: settings.latex.law))
         }
+        if case let .authenticatedLocalNeck(recipe)=policy {return .authenticatedLocalNeck(try recipe.withLaw(law).withMass(latexMass).withReferenceLambdaStd(referenceLambdaStd))}
         #endif
         return policy
     }
@@ -20891,7 +21476,7 @@ public final class PhysicsWorld {
         #endif
         provenancePhase = "spawn_build"; provenanceBodyID = nextID; provenanceBody = nil
         let materialPolicy = try validateMaterialBirth(shape: shape, sizeScale: sizeScale, restore: restore)
-        let (soft, gas) = try makeBodyGas(shape: shape, sizeScale: sizeScale, law: law,
+        let (soft, gas) = try makeBodyGas(shape: shape, sizeScale: sizeScale, law: law, latexMass:restore?.latexMass,referenceLambdaStd:restore?.referenceLambdaStd,
                                        initialSpecies: nextGas.isLiquid ? .air : nextGas, materialPolicy: materialPolicy,
                                        localNeckSoftness: restore?.neckSoftnessOverride ?? restore?.neckSoftnessDefault ?? settings.neckSoftnessDefault(for: shape.rawValue), sizeMultiplier: restore?.sizeMultiplier ?? 1,
                                        selectDryReference: restore?.origin == .archive ? false : nil)
@@ -22279,6 +22864,12 @@ public final class PhysicsWorld {
         }
 
         try checkProvenanceBodyFailures(phase: "drag_projection")
+        // Midpoint coupling enters before contact and internal membrane recovery. Generalized
+        // endpoint motion must be seen by collision handling in the same substep.
+        for band in rubberBands {
+            _ = try projectMaterialRope(band,dt:dt)
+            try checkProvenanceBodyFailures(phase:"material_rope_projection")
+        }
         // 4. 接触：边界 → 窗口（SDF与扫掠）→ 气球间。L3层（超容量）用包围圆整体推出，不做逐顶点接触
         // Preserve the exact per-body wall selection made at the contact stage;
         // a later centroid shift must not silently select another display's walls.
@@ -22416,6 +23007,7 @@ public final class PhysicsWorld {
             try checkProvenanceBodyFailures(phase: "pin_projection")
         }
         for band in rubberBands {
+            if materialRopes[band.id] != nil {continue}
             guard let a = instance(band.balloonA) else { continue }
             let anchorA = SoftAnchor.knotMidpoint(balloon: a.body)
             switch band.endpoint {
@@ -23991,7 +24583,7 @@ extension PhysicsWorld {
                       donutRecipe.sourceIdentity == NC7DonutProductPreparationCapabilities.sourceIdentity,
                       (try NC7DonutProductBirthRecipe.Parameters(
                         sizeScale: draft.descriptor.sizeScale, sizeMultiplier: draft.sizeMultiplier,
-                        neckDefault: draft.neckDefault, neckOverride: draft.neckOverride)).sizeScale == draft.descriptor.sizeScale else {
+                        neckDefault: draft.neckDefault, neckOverride: draft.neckOverride, law:draft.materialLaw)).sizeScale == draft.descriptor.sizeScale else {
                     throw SelectedDryColdFailure.refused("Donut replacement authenticated recipe/parameters")
                 }
                 continue
@@ -24005,8 +24597,9 @@ extension PhysicsWorld {
                   case let .authenticatedLocalNeck(recipe)? = policies[request.shape] else {
                 throw SelectedDryColdFailure.refused("selected replacement authenticated asset")
             }
-            try recipe.validateWorldBirth(.init(
-                construction: .init(registeredAsset: asset, sizeScale: archive.descriptor.sizeScale, law: settings.latex.law),
+            guard let archivedLaw=LatexLaw.materialIdentity(material.constitutiveLawIdentity) else {throw SelectedDryColdFailure.refused("invalid archived material law")}
+            try recipe.withLaw(archivedLaw).withMass(archive.descriptor.mechanicalMaterialArchive!.effectiveLatexMass).withReferenceLambdaStd(archive.descriptor.mechanicalMaterialArchive!.effectiveReferenceLambdaStd).validateWorldBirth(.init(
+                construction: .init(registeredAsset: asset, sizeScale: archive.descriptor.sizeScale, law: archivedLaw),
                 archiveOrigin: true, archiveIdentity: archive.descriptor.mechanicalMaterialArchive,
                 effectiveSoftness: archive.effectiveSoftness, configuredSoftness: settings.softness,
                 currentSoftness: settings.softness, configuredLaw: settings.latex.law))
@@ -24083,8 +24676,9 @@ extension PhysicsWorld {
                   case let .authenticatedLocalNeck(recipe)? = policies[request.shape] else {
                 throw SelectedDryColdFailure.refused("selected replacement authenticated asset")
             }
-            try recipe.validateWorldBirth(.init(
-                construction: .init(registeredAsset: asset, sizeScale: archive.descriptor.sizeScale, law: settings.latex.law),
+            guard let archivedLaw=LatexLaw.materialIdentity(material.constitutiveLawIdentity) else {throw SelectedDryColdFailure.refused("invalid archived material law")}
+            try recipe.withLaw(archivedLaw).withMass(archive.descriptor.mechanicalMaterialArchive!.effectiveLatexMass).withReferenceLambdaStd(archive.descriptor.mechanicalMaterialArchive!.effectiveReferenceLambdaStd).validateWorldBirth(.init(
+                construction: .init(registeredAsset: asset, sizeScale: archive.descriptor.sizeScale, law: archivedLaw),
                 archiveOrigin: true, archiveIdentity: archive.descriptor.mechanicalMaterialArchive,
                 effectiveSoftness: archive.effectiveSoftness, configuredSoftness: settings.softness,
                 currentSoftness: settings.softness, configuredLaw: settings.latex.law))
@@ -24160,7 +24754,7 @@ extension PhysicsWorld {
                 provenancePhase = "donut_cold_build"; provenanceBodyID = nextID
                 let restoredRecipe = try recipe.withSupportedParameters(.init(
                     sizeScale: draft.descriptor.sizeScale, sizeMultiplier: draft.sizeMultiplier,
-                    neckDefault: draft.neckDefault, neckOverride: draft.neckOverride))
+                    neckDefault: draft.neckDefault, neckOverride: draft.neckOverride, law:draft.materialLaw))
                 let session = try NC7DonutColdSettlingSession(recipe: restoredRecipe, archive: draft,
                     environment: currentEnvironment, options: currentOptions(), installChart: true,
                     conductanceScale: settings.gasFlowConductanceScale)
@@ -24172,8 +24766,9 @@ extension PhysicsWorld {
                 throw SelectedDryColdFailure.refused("selected restoration missing recipe")
             }
             provenancePhase = "selected_cold_build"; provenanceBodyID = nextID
-            (body, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset: asset, recipe: recipe,
-                law: law, conductanceScale: settings.gasFlowConductanceScale, initialSpecies: .air,
+            guard let archivedLaw=archive.descriptor.mechanicalMaterialArchive.flatMap({LatexLaw.materialIdentity($0.constitutiveLawIdentity)}) else {throw SelectedDryColdFailure.refused("invalid archived material law")}
+            (body, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset: asset, recipe: try recipe.withLaw(archivedLaw).withMass(archive.descriptor.mechanicalMaterialArchive!.effectiveLatexMass).withReferenceLambdaStd(archive.descriptor.mechanicalMaterialArchive!.effectiveReferenceLambdaStd),
+                law: archivedLaw, conductanceScale: settings.gasFlowConductanceScale, initialSpecies: .air,
                 sizeScale: archive.descriptor.sizeScale, localNeckSoftness: archive.effectiveSoftness,
                 env: currentEnvironment, options: currentOptions(),
                 emptyExperimentPolicy: selectedEmptyExperimentPolicy,
@@ -24185,8 +24780,9 @@ extension PhysicsWorld {
                 throw SelectedDryColdFailure.refused("selected restoration missing recipe")
             }
             provenancePhase = "selected_cold_build"; provenanceBodyID = nextID
-            let (body, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset: asset, recipe: recipe,
-                law: law, conductanceScale: settings.gasFlowConductanceScale, initialSpecies: .air,
+            guard let archivedLaw=archive.descriptor.mechanicalMaterialArchive.flatMap({LatexLaw.materialIdentity($0.constitutiveLawIdentity)}) else {throw SelectedDryColdFailure.refused("invalid archived material law")}
+            let (body, gas) = try MeshInstantiation.makeSelectedDryBalloon(asset: asset, recipe: try recipe.withLaw(archivedLaw).withMass(archive.descriptor.mechanicalMaterialArchive!.effectiveLatexMass).withReferenceLambdaStd(archive.descriptor.mechanicalMaterialArchive!.effectiveReferenceLambdaStd),
+                law: archivedLaw, conductanceScale: settings.gasFlowConductanceScale, initialSpecies: .air,
                 sizeScale: archive.descriptor.sizeScale, localNeckSoftness: archive.effectiveSoftness,
                 env: currentEnvironment, options: currentOptions(),
                 emptyExperimentPolicy: selectedEmptyExperimentPolicy,
@@ -24434,7 +25030,7 @@ extension PhysicsWorld {
         try donutPublicationGate.retireForResetOrReplacement {}
     }
     private func validateDonutSettings(_ value: PhysicsSettings) throws {
-        guard value.softness.isFinite, (0...100).contains(value.softness), value.latex.law == .calibrated,
+        guard value.softness.isFinite, (0...100).contains(value.softness), value.latex.law.admittedMaterialParameters,
               Ordinary1xSizeContract.admits(scale: value.sizeScale(for: "donut"), multiplier: 1),
               value.neckSoftnessDefault(for: "donut").isFinite, (0...100).contains(value.neckSoftnessDefault(for: "donut")),
               value.customGases.isEmpty, value.gasMolarMass.isEmpty else { throw NC7DonutWorldExecutionPermit.Failure.binding }
@@ -24479,11 +25075,11 @@ extension PhysicsWorld {
         sizeMultiplier:Double,law:LatexLaw,initialSpecies:GasSpecies,
         localNeckSoftness:Double,context:DonutZeroExitReplacementContext) throws
         -> (SoftBalloon,GasNetwork) {
-        guard shape == .donut,law == .calibrated,
+        guard shape == .donut,law.admittedMaterialParameters,
               sizeScale.bitPattern==context.constructionSizeScale.bitPattern,
               let recipe=donutProductRecipe else {throw DonutZeroExitFailure.binding}
         let prepared=try recipe.withSupportedParameters(.init(sizeScale:sizeScale,
-            sizeMultiplier:sizeMultiplier,neckDefault:localNeckSoftness))
+            sizeMultiplier:sizeMultiplier,neckDefault:localNeckSoftness, law:law))
         let pair=try prepared.makeChartInstalledUnpublishedPair(initialSpecies:initialSpecies,
             conductanceScale:settings.gasFlowConductanceScale)
         try pair.0.prepareSelectedGasReferenceBirth(env:context.constructionEnvironment,
@@ -24734,6 +25330,8 @@ extension PhysicsWorld {
         var selectedReferenceConstruction: Bool? = nil
         // Absent means the original selected-reference preset semantics.
         var preservesOrdinaryPresetCalibration: Bool? = nil
+        var latexMass:Double? = nil
+        var referenceLambdaStd:Double? = nil
     }
     private struct OwnedSavedContact: Codable {
         let vertex: Int, x: Float, y: Float, window: Int?
@@ -24767,6 +25365,7 @@ extension PhysicsWorld {
         let randomState: UInt64, paused: Bool
         let pins: [BalloonID:PointAttachment], bands: [RubberBand], chains: [Int:RopeChain]
         let sharedNodes: [SharedNozzleNode], nextBandID: Int
+        let materialRopeStates: [Int:RopeMidpointChain.SavedState]?
         let births: [OwnedSavedQueuedBirth]
         let windowFirstSeen: [Int:Double], lastSeenWindows: [Int:BoardRect]
         let frameDuration: Double, residualPeak: Double, residualGrowthFrames: Int
@@ -24812,7 +25411,7 @@ extension PhysicsWorld {
                     sizeScale:b.sizeScale,sizeMultiplier:b.sizeMultiplier,neckDefault:b.neckSoftnessDefault,
                     neckOverride:b.neckSoftnessOverride,bornAt:b.bornAt,law:b.body.law,
                     selectedReferenceConstruction:b.gas.hasSelectedDryGasReference,
-                    preservesOrdinaryPresetCalibration:b.gas.preservesOrdinaryPresetCalibration),
+                    preservesOrdinaryPresetCalibration:b.gas.preservesOrdinaryPresetCalibration,latexMass:b.body.latexMass,referenceLambdaStd:b.body.materialReferenceLambdaStd),
                 interaction:.init(retreat:b.retreat,enteredTick:b.retreatEnteredTick,disabled:b.retreatDisabled,
                     removing:b.isRemoving,deficit:b.frameAreaDeficit,squeeze:b.frameWorstSqueeze,
                     startCentroid:b.frameStartCentroid,endLayer:b.lastFrameEndLayer,
@@ -24822,6 +25421,7 @@ extension PhysicsWorld {
         let state=OwnedSavedWorldState(settings:settings,environment:environment,law:law,
             randomState:rng.state,paused:isPaused,pins:pins,bands:rubberBands,chains:chains,
             sharedNodes:sharedNodes,nextBandID:nextBandID,
+            materialRopeStates:materialRopes.mapValues(\.savedState),
             births:spawnQueue.map {.init(shape:$0.0,color:$0.1,decor:$0.2,restore:$0.3)},
             windowFirstSeen:windowFirstSeen,lastSeenWindows:lastSeenWindowFrames,
             frameDuration:lastFrameDuration,residualPeak:previousBallResidualFramePeak,
@@ -24882,7 +25482,7 @@ extension PhysicsWorld {
                 let request=RestoreState(position:.zero,fill:0,species:.air,tied:true,
                     autoInflating:false,layer:value.layer,layerIsExplicit:value.explicitLayer,
                     neckSoftnessOverride:c.neckOverride,neckSoftnessDefault:c.neckDefault,
-                    sizeScale:c.sizeScale,sizeMultiplier:c.sizeMultiplier,origin:.checkpoint)
+                    sizeScale:c.sizeScale,sizeMultiplier:c.sizeMultiplier,origin:.checkpoint,latexMass:c.latexMass ?? PhysicsConstants.latexMass,referenceLambdaStd:c.referenceLambdaStd ?? BalloonCalibration.lambdaStd)
                 let selectedConstruction:Bool?
                 #if BALLOON_SHARED_WET_REFERENCE_FUTURE
                 selectedConstruction = sharedWetReferenceBirths
@@ -24932,6 +25532,8 @@ extension PhysicsWorld {
         if let s=saved.state {
             law=s.law;rng=RandomSource(seed:s.randomState);isPaused=s.paused
             pins=s.pins;rubberBands=s.bands;chains=s.chains;sharedNodes=s.sharedNodes;nextBandID=s.nextBandID
+            materialRopes=try (s.materialRopeStates ?? [:]).filter {key,_ in s.bands.contains(where:{$0.id==key})}.mapValues {try RopeMidpointChain(saved:$0)}
+            materialRopeGrip=nil
             spawnQueue=s.births.map {($0.shape,$0.color,$0.decor,$0.restore)}
             windowFirstSeen=s.windowFirstSeen;lastSeenWindowFrames=s.lastSeenWindows
             lastFrameDuration=s.frameDuration;previousBallResidualFramePeak=s.residualPeak
@@ -25137,7 +25739,7 @@ extension PhysicsWorld {
     private func prepareDonutForFirstWater(_ b:BalloonInstance,installSharedCavity:Bool = true)throws->(SoftBalloon,GasNetwork) {
         guard sharedWetReferenceBirths,b.shape == .donut,b.body.runtimeBackend == .ownedProduction,
               let recipe=donutProductRecipe else {throw OwnedRuntimeFailure.unsupportedTransition("wet_donut_migration_scope")}
-        let prepared=try recipe.withSupportedParameters(.init(sizeScale:b.sizeScale,sizeMultiplier:b.sizeMultiplier,neckDefault:b.neckSoftnessOverride ?? b.neckSoftnessDefault))
+        let prepared=try recipe.withSupportedParameters(.init(sizeScale:b.sizeScale,sizeMultiplier:b.sizeMultiplier,neckDefault:b.neckSoftnessOverride ?? b.neckSoftnessDefault,law:b.body.law))
         let (body,gas)=try prepared.makeChartInstalledUnpublishedPair(initialSpecies:.air,conductanceScale:settings.gasFlowConductanceScale)
         try body.prepareSelectedGasReferenceBirth(env:currentEnvironment,options:currentOptions())
         try gas.restoreOwnedCheckpointGas(b.gas.captureOwnedCheckpointGas())
@@ -25168,7 +25770,7 @@ extension PhysicsWorld {
             sizeScale:b.sizeScale,multiplier:b.sizeMultiplier,
             softness:b.neckSoftnessOverride ?? b.neckSoftnessDefault,law:old.law)
         stage="candidate-build"
-        let (body,gas)=try makeBodyGas(shape:b.shape,sizeScale:b.sizeScale,law:old.law,
+        let (body,gas)=try makeBodyGas(shape:b.shape,sizeScale:b.sizeScale,law:old.law,latexMass:old.latexMass,referenceLambdaStd:old.materialReferenceLambdaStd,
             initialSpecies:oldGas.dominantSpecies.isLiquid ? .air:oldGas.dominantSpecies,
             materialPolicy:policy,localNeckSoftness:b.neckSoftnessOverride ?? b.neckSoftnessDefault,
             sizeMultiplier:b.sizeMultiplier,observeConstruction:false,selectDryReference:true,initialFill:0,

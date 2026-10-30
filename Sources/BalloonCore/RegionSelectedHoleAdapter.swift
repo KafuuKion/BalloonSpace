@@ -9,7 +9,7 @@ extension SelectedHoleBirthPreparation {
         _ = try validateActualFinalBoundary(c.frames.standard)
         let body=Region(name:"body",kind:.chamber,vertexIDs:c.bodyMembers,
             deflatedArea:bodyDomain.signedArea(in:c.frames.deflated),
-            standardArea:bodyDomain.signedArea(in:c.frames.standard),lambdaStd:BalloonCalibration.lambdaStd,
+            standardArea:bodyDomain.signedArea(in:c.frames.standard),lambdaStd:referenceLambdaStd,
             boundaryDomain:bodyDomain)
         body.volumeModel = .blob
         body.thicknessScale=1

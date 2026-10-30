@@ -6,7 +6,7 @@ extension Region {
             pressureDepthDisplacedVolume = 0
             return
         }
-        guard liquidVolume == 0, moles > 0 else { throw SelectedDryReferenceFailure.unavailableEOS }
+        guard moles > 0 else { throw SelectedDryReferenceFailure.unavailableEOS }
         let ids = boundaryDomain?.cycles ?? [vertexIDs]
         guard ids.flatMap({$0}).allSatisfy({points.indices.contains($0)}) else {
             throw SelectedDryReferenceFailure.missingGeometry
@@ -15,7 +15,7 @@ extension Region {
         let displaced = try field.displacedVolume(orientedLoops: loops)
         let measuredArea = signedBoundaryArea(in: points)
         let baseVolume = unpressedVolume(area: measuredArea)
-        guard baseVolume-displaced > 0 else { throw SelectedDryReferenceFailure.unavailableEOS }
+        guard baseVolume-displaced-liquidVolume > 0 else { throw SelectedDryReferenceFailure.unavailableEOS }
         pressureDepthDisplacedVolume = displaced
     }
 }

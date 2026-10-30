@@ -79,17 +79,20 @@ public final class BodyGasReference: Sendable {
         }
     }
     public struct Law: Sendable {
-        public let c1: Double; public let c2: Double; public let t0: Double; public let limit: Double
+        public let c1: Double; public let c2: Double; public let t0: Double; public let limit: Double; public let hardenExponent: Double
         public init(c1: Double, c2: Double, t0: Double, limit: Double, hardenExponent: Double = 4) throws {
-            guard [c1,c2,t0,limit].allSatisfy({$0.isFinite}), c1 >= 0, c2 >= 0, t0 > 0, limit > 1, hardenExponent == 4 else { throw BodyReferenceError.refused("invalid monotone law") }
-            self.c1=c1; self.c2=c2; self.t0=t0; self.limit=limit
+            guard [c1,c2,t0,limit].allSatisfy({$0.isFinite}), c1 >= 0, c2 >= 0, t0 > 0, limit > 1, hardenExponent.isFinite, hardenExponent > 0 else { throw BodyReferenceError.refused("invalid monotone law") }
+            self.c1=c1; self.c2=c2; self.t0=t0; self.limit=limit; self.hardenExponent=hardenExponent
         }
         fileprivate func tension(_ lambda: Interval) -> Interval {
             func value(_ x: Double) -> Interval {
                 if x <= 1 { return .point(0) }
                 let l = Interval.point(x), l2 = l.squared(), l6 = l2*l2*l2
                 let h = ((l2 - .point(1))/(Interval.point(limit).squared() - .point(1))).clipped(0,0.999)
-                return (.point(2) * .point(t0)*(.point(c1) + .point(c2)*l2)*(.point(1) - .point(1)/l6)/(.point(1) - h.squared().squared())).nonnegative()
+                // Default exponent keeps the original arithmetic exactly. Other
+                // positive exponents use outward-padded libm values, a numerical
+                // approximation rather than a new formal interval certificate.
+                return (.point(2) * .point(t0)*(.point(c1) + .point(c2)*l2)*(.point(1) - .point(1)/l6)/(.point(1) - (hardenExponent == 4 ? h.squared().squared() : Interval(rawLo: pow(h.lo,hardenExponent).nextDown, rawHi: pow(h.hi,hardenExponent).nextUp).clipped(0,1)))).nonnegative()
             }
             guard lambda.valid, lambda.lo >= 0 else { return .invalid }
             let a=value(lambda.lo), b=value(lambda.hi)
@@ -711,17 +714,20 @@ public final class BodyGasReference: Sendable {
         }
     }
     public struct Law: Sendable {
-        public let c1: Double; public let c2: Double; public let t0: Double; public let limit: Double
+        public let c1: Double; public let c2: Double; public let t0: Double; public let limit: Double; public let hardenExponent: Double
         public init(c1: Double, c2: Double, t0: Double, limit: Double, hardenExponent: Double = 4) throws {
-            guard [c1,c2,t0,limit].allSatisfy({$0.isFinite}), c1 >= 0, c2 >= 0, t0 > 0, limit > 1, hardenExponent == 4 else { throw BodyReferenceError.refused("invalid monotone law") }
-            self.c1=c1; self.c2=c2; self.t0=t0; self.limit=limit
+            guard [c1,c2,t0,limit].allSatisfy({$0.isFinite}), c1 >= 0, c2 >= 0, t0 > 0, limit > 1, hardenExponent.isFinite, hardenExponent > 0 else { throw BodyReferenceError.refused("invalid monotone law") }
+            self.c1=c1; self.c2=c2; self.t0=t0; self.limit=limit; self.hardenExponent=hardenExponent
         }
         fileprivate func tension(_ lambda: Interval) -> Interval {
             func value(_ x: Double) -> Interval {
                 if x <= 1 { return .point(0) }
                 let l = Interval.point(x), l2 = l.squared(), l6 = l2*l2*l2
                 let h = ((l2 - .point(1))/(Interval.point(limit).squared() - .point(1))).clipped(0,0.999)
-                return (.point(2) * .point(t0)*(.point(c1) + .point(c2)*l2)*(.point(1) - .point(1)/l6)/(.point(1) - h.squared().squared())).nonnegative()
+                // Default exponent keeps the original arithmetic exactly. Other
+                // positive exponents use outward-padded libm values, a numerical
+                // approximation rather than a new formal interval certificate.
+                return (.point(2) * .point(t0)*(.point(c1) + .point(c2)*l2)*(.point(1) - .point(1)/l6)/(.point(1) - (hardenExponent == 4 ? h.squared().squared() : Interval(rawLo: pow(h.lo,hardenExponent).nextDown, rawHi: pow(h.hi,hardenExponent).nextUp).clipped(0,1)))).nonnegative()
             }
             guard lambda.valid, lambda.lo >= 0 else { return .invalid }
             let a=value(lambda.lo), b=value(lambda.hi)

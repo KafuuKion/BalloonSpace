@@ -14,21 +14,21 @@ public enum WetBulkDemand {
     }
     public static func gasMoles(reference: BodyGasReference,
         snapshot: BodyGasReference.BulkDemandSnapshot, area: Double,
-        liquidVolume: Double, environment: BodyGasReference.Environment,
+        liquidVolume: Double, displacedVolume:Double = 0, environment: BodyGasReference.Environment,
         tensionScale: Double, thicknessScale: Double = 1) throws -> Double {
-        guard liquidVolume.isFinite, liquidVolume >= 0 else { throw HydrostaticRefusal.invalidParameters }
+        guard liquidVolume.isFinite, liquidVolume >= 0, displacedVolume.isFinite else { throw HydrostaticRefusal.invalidParameters }
         let state = try reference.evaluateBulkDemand(snapshot, area: area,
             environment: environment, tensionScale: tensionScale, thicknessScale: thicknessScale).state
-        let dry = state.volume.midpoint - liquidVolume
+        let dry = state.volume.midpoint - liquidVolume - displacedVolume
         guard dry >= 0 else { throw HydrostaticRefusal.capacityExceeded }
         return (environment.pressure + state.pressure.midpoint) * dry / environment.rt
     }
     public static func target(reference: BodyGasReference,
         snapshot: BodyGasReference.BulkDemandSnapshot, gasMoles: Double,
-        liquidVolume: Double, environment: BodyGasReference.Environment,
+        liquidVolume: Double, displacedVolume:Double = 0, environment: BodyGasReference.Environment,
         tensionScale: Double, thicknessScale: Double = 1,
         tolerance: Double = 1e-9, budget: Int = 80) throws -> Target {
-        guard gasMoles.isFinite, gasMoles > 0, liquidVolume.isFinite, liquidVolume >= 0,
+        guard gasMoles.isFinite, gasMoles > 0, liquidVolume.isFinite, liquidVolume >= 0, displacedVolume.isFinite,
               tolerance.isFinite, tolerance > 0, budget > 0 else {
             throw HydrostaticRefusal.invalidParameters
         }
@@ -38,12 +38,12 @@ public enum WetBulkDemand {
             // Below the minimum area capable of holding the specified water,
             // no positive gas stock fits. This is a root lower bound only;
             // it is never published as a physical liquid state.
-            if volume <= liquidVolume { return 0 }
+            if volume <= liquidVolume+displacedVolume { return 0 }
             return try Self.gasMoles(reference: reference, snapshot: snapshot, area: a,
-                liquidVolume: liquidVolume, environment: environment,
+                liquidVolume: liquidVolume, displacedVolume:displacedVolume, environment: environment,
                 tensionScale: tensionScale, thicknessScale: thicknessScale)
         }
-        guard try demand(hi) >= gasMoles else { throw HydrostaticRefusal.capacityExceeded }
+        guard try demand(lo) <= gasMoles, try demand(hi) >= gasMoles else { throw HydrostaticRefusal.capacityExceeded }
         var count = 0
         while count < budget && hi-lo > tolerance * max(1,abs(lo),abs(hi)) {
             let mid=lo*0.5+hi*0.5

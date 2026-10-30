@@ -29,14 +29,17 @@ public struct NC7DonutProductBirthRecipe {
     public struct Parameters: Equatable, Sendable {
         public let sizeScale: Double, sizeMultiplier: Double, neckDefault: Double
         public let neckOverride: Double?
+        public let law: LatexLaw
+        public let latexMass:Double
+        public let referenceLambdaStd:Double
         public init(sizeScale: Double = 1, sizeMultiplier: Double = 1,
-                    neckDefault: Double = 50, neckOverride: Double? = nil) throws {
-            guard sizeScale.isFinite, sizeMultiplier.isFinite, neckDefault.isFinite,
+                    neckDefault: Double = 50, neckOverride: Double? = nil, law: LatexLaw = .calibrated, latexMass:Double = PhysicsConstants.latexMass,referenceLambdaStd:Double = BalloonCalibration.lambdaStd) throws {
+            guard referenceLambdaStd.isFinite,referenceLambdaStd>1,latexMass.isFinite,latexMass>0,law.admittedMaterialParameters, sizeScale.isFinite, sizeMultiplier.isFinite, neckDefault.isFinite,
                   (0...100).contains(neckDefault),
                   neckOverride.map({ $0.isFinite && (0...100).contains($0) }) ?? true else { throw Failure.invalidControl }
             guard Ordinary1xSizeContract.admits(scale: sizeScale, multiplier: sizeMultiplier) else { throw Failure.unsupportedSize }
             self.sizeScale = sizeScale; self.sizeMultiplier = sizeMultiplier
-            self.neckDefault = neckDefault; self.neckOverride = neckOverride
+            self.referenceLambdaStd=referenceLambdaStd; self.latexMass=latexMass; self.law=law; self.neckDefault = neckDefault; self.neckOverride = neckOverride
         }
     }
     let preparation: SelectedHoleBirthPreparation
@@ -65,7 +68,7 @@ public struct NC7DonutProductBirthRecipe {
     func makeInstalledUnpublishedPair(initialSpecies: GasSpecies, conductanceScale: Double = 1, runtimeBackend:RuntimeBackend = .reference, gasGeometryPolicy:OwnedGasGeometryPolicy = .legacyEmbeddedPartitions, dryCyclePolicy:OwnedDryCyclePolicy = .positiveStockOnly, birthInventory:OwnedDryBirthInventory = .standard) throws -> (SoftBalloon, GasNetwork) {
         guard ["air", "helium", "hydrogen", "carbonDioxide"].contains(initialSpecies.rawValue),
               !initialSpecies.isLiquid else { throw Failure.unsupportedGas }
-        let pair = try preparation.makeInstalledUnpublishedBirth(initialSpecies: initialSpecies, conductanceScale: conductanceScale, runtimeBackend:runtimeBackend,gasGeometryPolicy:gasGeometryPolicy, dryCyclePolicy:dryCyclePolicy, birthInventory:birthInventory)
+        let pair = try preparation.makeInstalledUnpublishedBirth(initialSpecies: initialSpecies, conductanceScale: conductanceScale, law:parameters.law, runtimeBackend:runtimeBackend,gasGeometryPolicy:gasGeometryPolicy, dryCyclePolicy:dryCyclePolicy, birthInventory:birthInventory)
         try pair.0.configureDonutBuildingNeckSoftness(parameters.neckOverride ?? parameters.neckDefault)
         try pair.0.installSelectedEmptyExperimentPolicy(.completionInstantaneous)
         try pair.0.installSelectedPresetInflationExperimentPolicy(.quinticCompensatedFromEmpty)
@@ -78,7 +81,7 @@ public struct NC7DonutProductBirthRecipe {
 extension NC7DonutProductBirthRecipe {
     func withSupportedParameters(_ value: Parameters) throws -> Self {
         let geometry = try canonicalPreparation.geometry.scaled(to: value.sizeScale)
-        let prepared = value.sizeScale == 1 ? canonicalPreparation : try SelectedHoleBirthPreparation.prepare(geometry: geometry)
+        let prepared = value.sizeScale == 1 && value.law == .calibrated && value.latexMass == PhysicsConstants.latexMass && value.referenceLambdaStd == BalloonCalibration.lambdaStd ? canonicalPreparation : try SelectedHoleBirthPreparation.prepare(geometry: geometry, materialLaw:value.law,latexMass:value.latexMass,referenceLambdaStd:value.referenceLambdaStd)
         return Self(preparation: prepared, parameters: value, canonical: canonicalPreparation)
     }
     /// Fresh staged reconstruction only. No World, settling pass, live permit,
@@ -88,7 +91,7 @@ extension NC7DonutProductBirthRecipe {
         conductanceScale: Double = 1) throws -> (SoftBalloon, GasNetwork) {
         let requested = try Parameters(sizeScale: archive.descriptor.sizeScale,
             sizeMultiplier: archive.sizeMultiplier, neckDefault: archive.neckDefault,
-            neckOverride: archive.neckOverride)
+            neckOverride: archive.neckOverride, law:archive.materialLaw,latexMass:archive.materialMass,referenceLambdaStd:archive.materialReferenceLambdaStd)
         guard requested == parameters else { throw Failure.invalidControl }
         let pair = try makeInstalledUnpublishedPair(initialSpecies: .air, conductanceScale: conductanceScale)
         if installChart { try pair.0.installDonutProductChart(prepared: geometry) }

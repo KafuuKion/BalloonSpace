@@ -37,6 +37,10 @@ struct SelectedHoleMaterialIdentity: Equatable, Codable, Sendable {
     let softnessBits:UInt64
     let sizeScaleBits:UInt64
     let constitutiveLawBits:[UInt64]
+    var latexMassBits:UInt64? = nil
+    var referenceLambdaStdBits:UInt64? = nil
+    var effectiveReferenceLambdaStd:Double {referenceLambdaStdBits.map{Double(bitPattern:$0)} ?? BalloonCalibration.lambdaStd}
+    var effectiveLatexMass:Double {latexMassBits.map{Double(bitPattern:$0)} ?? PhysicsConstants.latexMass}
     let persistable:Bool
     private struct Payload:Codable {
         let terminalMechanics:SelectedTerminalMechanicalIdentity
@@ -44,18 +48,18 @@ struct SelectedHoleMaterialIdentity: Equatable, Codable, Sendable {
         let bodyCycles:[[Int]];let bodyEdges:[Int];let terminal:[Int];let local:[Int];let next:[Int]
         let rests:[UInt64];let caps:[UInt64];let scalars:[UInt64]
     }
-    static func make(terminalMechanics:SelectedTerminalMechanicalIdentity,geometry:String,source:String,policy:String,bodyCycles:[[Int]],bodyEdges:[Int],terminal:[Int],local:[Int],next:[Int],rests:[Double],caps:[Double],bodyThickness:Double,terminalThickness:Double,normalVolume:Double,softness:Double,scale:Double,law:[Double]) throws -> Self {
-        let scalars=[bodyThickness,terminalThickness,normalVolume,softness,scale]+law
-        guard !geometry.isEmpty,source.count==64,rests.count==next.count,caps.count==rests.count,
+    static func make(terminalMechanics:SelectedTerminalMechanicalIdentity,geometry:String,source:String,policy:String,bodyCycles:[[Int]],bodyEdges:[Int],terminal:[Int],local:[Int],next:[Int],rests:[Double],caps:[Double],bodyThickness:Double,terminalThickness:Double,normalVolume:Double,softness:Double,scale:Double,law:[Double],latexMass:Double = PhysicsConstants.latexMass,referenceLambdaStd:Double = BalloonCalibration.lambdaStd) throws -> Self {
+        let scalars=[bodyThickness,terminalThickness,normalVolume,softness,scale]+law+(latexMass == PhysicsConstants.latexMass ? []:[latexMass])+(referenceLambdaStd == BalloonCalibration.lambdaStd ? []:[referenceLambdaStd])
+        guard referenceLambdaStd.isFinite,referenceLambdaStd>1,latexMass.isFinite,latexMass>0,!geometry.isEmpty,source.count==64,rests.count==next.count,caps.count==rests.count,
               rests.allSatisfy({$0.isFinite && $0>0}),caps.allSatisfy({$0.isFinite && $0>0}),scalars.allSatisfy({$0.isFinite}) else {throw DryBodyReferenceBindingFailure.invalidDescriptor}
         let rb=rests.map{$0.bitPattern},cb=caps.map{$0.bitPattern}
         let payload=Payload(terminalMechanics:terminalMechanics,versions:[version,policy,BodyGasReference.holeTopologyVersion,BodyGasReference.version,BodyGasReference.bulkDemandVersion],geometry:geometry,source:source,bodyCycles:bodyCycles,bodyEdges:bodyEdges,terminal:terminal,local:local,next:next,rests:rb,caps:cb,scalars:scalars.map{$0.bitPattern})
         let encoder=JSONEncoder();encoder.outputFormatting=[.sortedKeys]
         let digest=SHA256.hash(data:try encoder.encode(payload)).map{String(format:"%02x",$0)}.joined()
-        return Self(terminalMechanics:terminalMechanics,recipeIdentity:version+"/"+digest,geometryReferenceIdentity:geometry,sourceSHA256:source,bodyCycles:bodyCycles,bodyEdges:bodyEdges,terminalVertices:terminal,localEdges:local,nextVertex:next,restBits:rb,capBits:cb,bodyThicknessBits:bodyThickness.bitPattern,terminalThicknessBits:terminalThickness.bitPattern,normalVolumeBits:normalVolume.bitPattern,softnessBits:softness.bitPattern,sizeScaleBits:scale.bitPattern,constitutiveLawBits:law.map{$0.bitPattern},persistable:false)
+        return Self(terminalMechanics:terminalMechanics,recipeIdentity:version+"/"+digest,geometryReferenceIdentity:geometry,sourceSHA256:source,bodyCycles:bodyCycles,bodyEdges:bodyEdges,terminalVertices:terminal,localEdges:local,nextVertex:next,restBits:rb,capBits:cb,bodyThicknessBits:bodyThickness.bitPattern,terminalThicknessBits:terminalThickness.bitPattern,normalVolumeBits:normalVolume.bitPattern,softnessBits:softness.bitPattern,sizeScaleBits:scale.bitPattern,constitutiveLawBits:law.map{$0.bitPattern},latexMassBits:latexMass == PhysicsConstants.latexMass ? nil:latexMass.bitPattern,referenceLambdaStdBits:referenceLambdaStd == BalloonCalibration.lambdaStd ? nil:referenceLambdaStd.bitPattern,persistable:false)
     }
-    func matchesInstalled(terminalMechanics:SelectedTerminalMechanicalIdentity,geometry:String,source:String,bodyCycles:[[Int]],bodyEdges:[Int],terminal:[Int],local:[Int],next:[Int],rests:[Double],caps:[Double],bodyThickness:Double,terminalThickness:Double,normalVolume:Double,softness:Double,scale:Double,law:[Double])->Bool {
-        !persistable && self.terminalMechanics==terminalMechanics && geometry==geometryReferenceIdentity && source==sourceSHA256 && self.bodyCycles==bodyCycles && self.bodyEdges==bodyEdges && terminalVertices==terminal && localEdges==local && nextVertex==next && restBits==rests.map({$0.bitPattern}) && capBits==caps.map({$0.bitPattern}) && bodyThicknessBits==bodyThickness.bitPattern && terminalThicknessBits==terminalThickness.bitPattern && normalVolumeBits==normalVolume.bitPattern && softnessBits==softness.bitPattern && sizeScaleBits==scale.bitPattern && constitutiveLawBits==law.map({$0.bitPattern})
+    func matchesInstalled(terminalMechanics:SelectedTerminalMechanicalIdentity,geometry:String,source:String,bodyCycles:[[Int]],bodyEdges:[Int],terminal:[Int],local:[Int],next:[Int],rests:[Double],caps:[Double],bodyThickness:Double,terminalThickness:Double,normalVolume:Double,softness:Double,scale:Double,law:[Double],latexMass:Double = PhysicsConstants.latexMass,referenceLambdaStd:Double = BalloonCalibration.lambdaStd)->Bool {
+        effectiveReferenceLambdaStd == referenceLambdaStd && effectiveLatexMass == latexMass && !persistable && self.terminalMechanics==terminalMechanics && geometry==geometryReferenceIdentity && source==sourceSHA256 && self.bodyCycles==bodyCycles && self.bodyEdges==bodyEdges && terminalVertices==terminal && localEdges==local && nextVertex==next && restBits==rests.map({$0.bitPattern}) && capBits==caps.map({$0.bitPattern}) && bodyThicknessBits==bodyThickness.bitPattern && terminalThicknessBits==terminalThickness.bitPattern && normalVolumeBits==normalVolume.bitPattern && softnessBits==softness.bitPattern && sizeScaleBits==scale.bitPattern && constitutiveLawBits==law.map({$0.bitPattern})
     }
 
 }
