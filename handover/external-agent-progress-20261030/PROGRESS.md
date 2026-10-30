@@ -18,7 +18,7 @@
   - 「目前 GPT 已将性能问题从完全没法用的状态解决到了接近 60 fps 但未达到的程度，所以请你在探索的过程中也注意性能开销。」探索和设计都要计入每帧开销。按 a1 的测量，每帧存一次检查点（7.2 ms）太贵，不能照搬。
   - 用户清空输入框时误按 Ctrl-C，停掉了重开的 a1，要求恢复。原 agent 无法续接，已按磁盘产出另起一个 agent 接着做。
 - 用户看完 a1 结论后（2026-10-30 晚）：「a1接受内存快照。」即采用 Core 帧起点内存快照加回滚，不用 JSON 检查点或备用世界的折中做法。workflow 5 正按此实现。
-- 用户另问决策 173 的新窗口斜坡与窗口联合求解是什么（已解释）；是否取消决策 173（轨 D）尚未答复，轨 D 继续搁置。
+- 用户另问决策 173 的新窗口斜坡与窗口联合求解是什么（已解释）。随后决定：「取消决策173的斜坡是可接受的，但不一定要走联合求解，可以和拒绝则退避一起做，避免几帧时间推到边缘、摊开气球且难以恢复。……相对于强行让气球被推开，冒着形状失真且难以恢复的风险做这样的高计算量特殊处理，我认为不如直接退避。」即：去掉新窗口斜坡；新窗口深压在球上时在任何接触求解之前直接退避，浅压的当帧全额修正；剩下的拒绝由退回加退避兜底。轨 D（新窗口进联合求解）不做。按此开 workflow 6。
 
 ## 基线
 - 分支 `codex/v2-c2-g-integration-2026-09-27`，开工前 HEAD `dd249e94d`。
@@ -47,6 +47,7 @@
 | `data/test-data/untracked/h1-continuation-20261030/eval-audit/`、`data/worktrees/h1-audit-count-20261030/`、`data/build-cache/swiftpm/tasks/h1-audit-count-20261030/` | 兜底与修正层审计：产出（scout、m1 剖析、m2 触发计数、逐段目录、REPORT、VERIFY）；计数插桩用 worktree 与缓存（台账 active，可能为空） | 忽略；产出保留，worktree 与缓存在审计报告后按台账清 |
 | `data/test-data/untracked/h1-continuation-20261030/eval-gate2/`、`eval-cover999/` | 轨 G（gate 2 压扁球冻世界）、轨 C（cover7095 第 999 帧拒绝）产出。轨 G 接着用 zerostep worktree，轨 C 把 solver-d worktree 重置为 HEAD 加 zero-step.patch 后接着用（D 的 diff 先存为 `eval-cover999/d-worktree-before-reset.patch`） | 忽略，产出保留 |
 | `data/worktrees/h1-rollback-20261030/`、`data/build-cache/swiftpm/tasks/h1-rollback-20261030/`、`data/test-data/untracked/h1-continuation-20261030/eval-txn/` | 退回加退避兜底的实现（workflow 5）：worktree（detached 86ee90e47，未提交改动）、构建缓存（台账 active）、产出（inventory、Design、harness、patch、复核） | 忽略；合入后按台账清 worktree 与缓存，产出保留 |
+| `data/worktrees/h1-newwin-20261030/`、`data/build-cache/swiftpm/tasks/h1-newwin-20261030/`、`data/test-data/untracked/h1-continuation-20261030/eval-newwin/` | 新窗口直接退避替代决策 173 斜坡（workflow 6）：worktree（detached b78b8eaf0，未提交改动）、构建缓存（台账 active）、产出（Design、标定场景与 harness、patch、复核） | 忽略；合入后按台账清 worktree 与缓存，产出保留 |
 
 ## 计划
 - 阶段 0：可构建基线（恢复 build-profile，SwiftPM release 构建 Core/MeshKit/World2/App）。
@@ -60,13 +61,16 @@
 - H1 找到两条可稳定复现的停世界（见结果 4）。
 - 「退回上一帧再退避」与方案 d 的评估完成（见结果 5），已回报用户。用户批准做成兜底。
 - a1 续做已完成（见结果 6、结果 8），实现规格在 `eval-rollback/a1-prototype/README.md` 的 D 节。
-- workflow 3（审计，`wf_b588f61b-f9b`）：报告已出（`eval-audit/REPORT.md`，见结果 9），对抗复核在跑，写 `VERIFY.md`。报告写入被子 agent 写工具拒绝，由编排者从 journal 原文落盘。
+- workflow 3（审计，`wf_b588f61b-f9b`）已结束：报告 `eval-audit/REPORT.md`，对抗复核 `eval-audit/VERIFY.md`，见结果 9。报告写入被子 agent 写工具拒绝，由编排者从 journal 原文落盘。
 - 进行中（workflow 5，`wf_99374a4e-90f`，上下文在 job tmp `wf5/CONTEXT.md`）：实现退回加退避兜底，worktree `data/worktrees/h1-rollback-20261030`，产出 `eval-txn/`。
   - 三个只读 inventory：world、body、子系统里 stepOwned 会改的状态
   - Core 实现：帧起点内存快照、rollbackRefusedFrame、forceRetreat、恢复策略，加 harness 的逐帧往返一致性、场景矩阵与配对开销
   - App 接线：advance() 的 catch 改为调 Core 恢复，fail() 只作最后手段，加只能无头触发的拒绝夹具
   - 三路对抗复核：漏存状态、场景与性能、App 集成；有阻断问题就修，最多两轮
   - 放回时的同伴重叠检查改的是无拒绝路径，做成默认关的开关，要用户批准
+- 进行中（workflow 6，`wf_7237368e-af9`，上下文在 job tmp `wf6/CONTEXT.md`）：按用户决定把决策 173 的新窗口斜坡换成直接退避，worktree `data/worktrees/h1-newwin-20261030`，产出 `eval-newwin/`。
+  - 规则：本帧首次见到的同层窗口与可退避球的重叠比（与挤压放回同一量法、同一 18 mm 安全区）超过门限就在 applyCrowdingRetreat 里直接退避，种类同挤压，经 observeRetreated 放回；门限先取放回门限 0.30，用标定数据定。浅压的当帧全额修正。不能退避的球（禁用退避、钉住、被拖、移除中）暂保留旧斜坡；出生斜坡、移动窗口不变。静态开关默认开，关时须与 HEAD 逐帧一致。
+  - 并行：实现与构建；「出现」标定场景（目标球 4、6，上、侧、角、内四方向，重叠 0.10–0.75，HEAD 斜坡 0.25 与 0 两档）。之后评估（定门限、A4 矩阵、p80、逐帧一致、配对帧耗时），两路对抗复核，最多两轮修复。
 - workflow 2（轨 D、轨 Z）已结束，结论见结果 7。轨 D 搁置不合入。轨 Z 的 gate 1 修复正确，但要等 gate 2 一起合。
 - 进行中（workflow 4，`wf_a5161528-bdc`，上下文在 job tmp `wf4/CONTEXT.md`，每轨后接独立复核）：
   - 轨 G：解决 gate 2（被扫扁的球让整个世界冻住），基于 zero-step.patch。分两部分，各自单测再合测：
@@ -78,9 +82,10 @@
 ## 下一步
 1. 轨 G、轨 C 复核通过后，把 zero-step.patch、gate 2 修复、cover999 修复合入当前分支，跑受影响红控，并测配对帧耗时。
 2. workflow 5 复核通过后合入退回加退避兜底（与 zero-step、gate 2、cover999 一起合，可能要合并 agent），跑全量红控与配对帧耗时。
-3. 审计复核出来后，先做不改保护语义、可证逐帧一致的提速项（报告第 3 节排名 1、3–7，估计合计 3–4 ms/16 ms，只有排名 1 实测：-1.46 ms）。改保护语义的（覆盖放回加重叠门、方案 d 的 d1）先报用户。
-4. 其余 H1 项（Donut 非正面积、Notes–Bunny 10.7 mm、耳根硬折）补复现场景。检查点只在 Drive 包里。
-5. 阶段 2 并行轨。
+3. workflow 6 复核通过后合入新窗口直接退避（与兜底一起跑红控）。
+4. 提速项按复核修正后的口径做（结果 9 复核）：排名 1（实测 -1.46 ms，含 #64）、3（环境变量缓存）、4（组合目标校验按目标内容做缓存键）、5（PAV 与 staticSidesPenetrate 用脏标记），估计合计约 2.2–3.0 ms；排名 6 已有宽相、排名 8 收窄 buildCandidates 会改物理，均不做。改保护语义的（覆盖放回加 0.30 重叠门）先报用户；方案 d 的 d1 已被用户决定取代。
+5. 其余 H1 项（Donut 非正面积、Notes–Bunny 10.7 mm、耳根硬折）补复现场景。检查点只在 Drive 包里。
+6. 阶段 2 并行轨。
 
 ## 结果记录
 1. **构建（阶段 0）**：`xcrun swift build -c release --disable-sandbox --scratch-path data/build-cache/swiftpm/tasks/h1-continuation-20261030 -j 4 --product BalloonSpace -Xswiftc -enable-testing`。必须带 `-enable-testing`：App 里 `PressureDepthMapping.swift` 用 `@testable import BalloonCore`，不带就报「module 'BalloonCore' was not compiled for testing」。全量约 500 s，改 PhysicsWorld 后增量约 290 s。
@@ -149,7 +154,7 @@
    - 「放回就又被拒」的根因：压扁放回的判据只看窗口，球在后层时与同层球已经交叠（4–8 处边相交），一放回就穿入。
    - 可见跳动：K=1 时被退避的球 0.023 m，最坏 0.105 m（被挤扁的球退避后弹回原形）。K>1 跳得更大，重放还会漂移，不推荐。
    - 推荐方案（已按此开 workflow 5）：Core 里做事务帧（帧起点快照加回滚）、世界级强制退避、放回时检查同伴重叠，App 的 catch 改调恢复。
-9. **兜底与修正层审计（workflow 3，`eval-audit/REPORT.md`；对抗复核未出）**：
+9. **兜底与修正层审计（workflow 3，`eval-audit/REPORT.md`，复核 `eval-audit/VERIFY.md`）**：
    - 层数：约 150 层，在测过的场景里约 45 层会触发。
    - 每步耗时占比（估算）：
      - 实际在修或夹的层：13–15 %
@@ -170,3 +175,11 @@
      除第一项外都是估算，合计约 3–4 ms/16 ms。
    - 死层：约 10 组从不触发，删了不省时间，先做 App 实跑核对后再清。
    - 要用户批准的：覆盖放回加 0.30 重叠门（结束「放回又被拒」循环）、方案 d 的 d1（先修好回归）。
+   - 对抗复核的更正（VERIFY.md）：
+     - 占比按 M1 栈并集重算：只做检查的层约 26–28 %，在修或夹的层约 10–11 %。
+     - 排名 1 合计 1.46 ms（#64 已在同一开关下），逐帧一致只验了 540→900。它只作用于带许可的参考体（539 检查点场景），不作用于 ownedProduction 体。
+     - 驳回：#10 updateWorldFreeze 每帧都在跑，不是死代码；#21 拖拽角速度夹是决策 112 选定的修法；#36 early buildCandidates 有多处消费者，收窄会改物理；#35 深对穿推力与材料求解同向，不是对冲；#55 宽相早已存在。
+     - 排名 1、3–7 合计应为约 2.2–3.0 ms（估算，只有 1.46 ms 实测）。
+     - 「放回就又被拒」每次运行在移动窗口下只出现几次，不是每分钟 62 次；0.30 门对拒绝的影响未测。
+     - zero-step.patch 改求解容差，会新增 cover7095 第 999 帧拒绝，并把 sweep0.3 的拒绝变成 1250–1500 整世界 gate 2 冻结，须修好 cover999 后再合，合前报用户。
+     - 报告漏掉的层：深对穿位移推送（每对每子步 2 mm、每球 4 mm）、逐顶点 checkProvenanceBodyFailures、stepOwned 前置拒绝不走世界 catch 直接让 App 暂停（兜底须覆盖这条，合入 workflow 5 前核对）。
