@@ -21,6 +21,9 @@
 - 用户另问决策 173 的新窗口斜坡与窗口联合求解是什么（已解释）。随后决定：「取消决策173的斜坡是可接受的，但不一定要走联合求解，可以和拒绝则退避一起做，避免几帧时间推到边缘、摊开气球且难以恢复。……相对于强行让气球被推开，冒着形状失真且难以恢复的风险做这样的高计算量特殊处理，我认为不如直接退避。」即：去掉新窗口斜坡；新窗口深压在球上时在任何接触求解之前直接退避，浅压的当帧全额修正；剩下的拒绝由退回加退避兜底。轨 D（新窗口进联合求解）不做。按此开 workflow 6。
 - 用户看完 workflow 4 回报后（2026-10-30 夜）：「你的两个假设都合理。」即新窗口退避的两条假设成立：不能退避的球暂保留旧斜坡；出生斜坡与移动窗口不变。又说：「由于额度消耗快于预期，请你专注于解决高难问题。那些难度稍微低一些的可以仍然留着，你先不做，在你完成后再交给其他agent做。」本 agent 只做 H 项、核心根因及其合入，较易项列入下面「移交清单」，不做。在跑的 workflow 5、6、7 照常跑完。
 - 同晚：「cover999: 接受你的建议」。即 `retreatAvoidsOccupiedLayer` 打开时，某一侧概率为 0% 不越过，此时的穿入交给兜底；概率不为 0 时，抽中的层被同伴占着而另一层空着就换层。
+- 同晚：「请记得及时清理生成的数据和工作树，以控制空间占用。在一项任务完成，并且有价值的数据已经按照项目约束保全后，工作树本身也可以直接删除。另外，因为额度消耗较快，当前这些subagent/workflow完成后，请转为串行工作，并及时记录进展」。做法：
+  - 每个 workflow 结束、有价值的产出（README、patch、日志、脚本）已落盘后，立即删它的 worktree、构建缓存、job tmp 草稿与可重建的二进制，并在台账标 completed。
+  - workflow 5、6、7 跑完后一次只做一件事，不再开并行 agent 或 workflow；每完成一个可验证步骤就更新本文件并提交。
 
 ## 基线
 - 分支 `codex/v2-c2-g-integration-2026-09-27`，开工前 HEAD `dd249e94d`。
@@ -44,10 +47,9 @@
 | `data/worktrees/svg-next-native-20261028/packaging/liquid/runtime-seed/recorded-obstacles.json` 与同目录 `state/custom-shape-authoring/candidates/007775ae-…/revisions/a114507c-…/generated.balloonmesh` | 复现用窗口障碍与自定义形状网格（检查点里 id 6 的原资产） | worktree 内，勿随 worktree 整体清掉 |
 | `data/test-data/untracked/h1-continuation-20261030/repro-logs/` | partial80、sweep 停世界日志，含完整 `r141-mixed-first-refusal` JSON | 忽略目录，本地保留 |
 | `data/test-data/untracked/h1-continuation-20261030/eval-rollback/` | 「退回上一帧再退避」与方案 d 评估：a1 回退原型、a2 历史拒绝分类、a3 求解器根因、a4 密集场景压力、v 复核，各含 README | 忽略目录，本地保留 |
-| `data/worktrees/h1-solver-d-20261030/`、`data/build-cache/swiftpm/tasks/h1-solver-d-20261030/` | a3 插桩及轨 D 用独立 worktree（detached 3b3388670，带未提交 patch）与构建缓存（台账 active） | 忽略，方案 d 定案后按台账清 |
 | `data/worktrees/h1-zerostep-20261030/`、`data/build-cache/swiftpm/tasks/h1-zerostep-20261030/`、`data/test-data/untracked/h1-continuation-20261030/eval-zerostep/`、`eval-solver-d/` | 轨 Z（零步锁）worktree 与缓存；轨 Z、轨 D 产出 | 忽略，合入后按台账清 worktree 与缓存，产出保留 |
-| `data/test-data/untracked/h1-continuation-20261030/eval-audit/`、`data/worktrees/h1-audit-count-20261030/`、`data/build-cache/swiftpm/tasks/h1-audit-count-20261030/` | 兜底与修正层审计：产出（scout、m1 剖析、m2 触发计数、逐段目录、REPORT、VERIFY）；计数插桩用 worktree 与缓存（台账 active，可能为空） | 忽略；产出保留，worktree 与缓存在审计报告后按台账清 |
-| `data/test-data/untracked/h1-continuation-20261030/eval-gate2/`、`eval-cover999/` | 轨 G（gate 2 压扁球冻世界）、轨 C（cover7095 第 999 帧拒绝）产出。轨 G 接着用 zerostep worktree。轨 C 重置 solver-d worktree 被权限拒绝，改在 job tmp 的 `c/tree` 自建树；solver-d worktree 仍是 3b3388670 加 window-joint.patch（diff 已存为 `eval-cover999/d-worktree-before-reset.patch`），轨 D 已搁置，收尾时按台账清 | 忽略，产出保留 |
+| `data/test-data/untracked/h1-continuation-20261030/eval-audit/` | 兜底与修正层审计产出（scout、m1 剖析、m2 触发计数与 `counters.patch`、逐段目录、REPORT、VERIFY） | 忽略，产出保留 |
+| `data/test-data/untracked/h1-continuation-20261030/eval-gate2/`、`eval-cover999/` | 轨 G（gate 2 压扁球冻世界）、轨 C（cover7095 第 999 帧拒绝）产出。轨 G 接着用 zerostep worktree。轨 C 重置 solver-d worktree 被权限拒绝，改在 job tmp 的 `c/tree` 自建树；轨 D 已搁置，diff 存为 `eval-solver-d/window-joint.patch` |  忽略，产出保留 |
 | `data/worktrees/h1-rollback-20261030/`、`data/build-cache/swiftpm/tasks/h1-rollback-20261030/`、`data/test-data/untracked/h1-continuation-20261030/eval-txn/` | 退回加退避兜底的实现（workflow 5）：worktree（detached 86ee90e47，未提交改动）、构建缓存（台账 active）、产出（inventory、Design、harness、patch、复核） | 忽略；合入后按台账清 worktree 与缓存，产出保留 |
 | `data/test-data/untracked/h1-continuation-20261030/eval-pin/`（含 `base-z-plus-gate2-dormant.diff`） | workflow 7：钉住的扁球根因修复（方案 a）与 newton 分解冻结诊断。用 zerostep worktree，其中未提交的 zero-step.patch 加 gate2-combined.patch（G 开关全关）就是基线，快照即该 diff | 忽略，产出保留；zerostep worktree 在 workflow 7 结束前勿清 |
 | `data/worktrees/h1-newwin-20261030/`、`data/build-cache/swiftpm/tasks/h1-newwin-20261030/`、`data/test-data/untracked/h1-continuation-20261030/eval-newwin/` | 新窗口直接退避替代决策 173 斜坡（workflow 6）：worktree（detached b78b8eaf0，未提交改动）、构建缓存（台账 active）、产出（Design、标定场景与 harness、patch、复核） | 忽略；合入后按台账清 worktree 与缓存，产出保留 |
@@ -75,6 +77,7 @@
   - 规则：本帧首次见到的同层窗口与可退避球的重叠比（与挤压放回同一量法、同一 18 mm 安全区）超过门限就在 applyCrowdingRetreat 里直接退避，种类同挤压，经 observeRetreated 放回；门限先取放回门限 0.30，用标定数据定。浅压的当帧全额修正。不能退避的球（禁用退避、钉住、被拖、移除中）暂保留旧斜坡；出生斜坡、移动窗口不变。静态开关默认开，关时须与 HEAD 逐帧一致。
   - 并行：实现与构建；「出现」标定场景（目标球 4、6，上、侧、角、内四方向，重叠 0.10–0.75，HEAD 斜坡 0.25 与 0 两档）。之后评估（定门限、A4 矩阵、p80、逐帧一致、配对帧耗时），两路对抗复核，最多两轮修复。
 - workflow 2（轨 D、轨 Z）已结束，结论见结果 7。轨 D 搁置不合入。轨 Z 的 gate 1 修复正确，但要等 gate 2 一起合。
+- 清理（2026-10-30 夜）：删掉 h1-solver-d、h1-audit-count 的 worktree 与构建缓存（diff 已存为 `window-joint.patch`、`counters.patch`，逐字节核对过），台账标 completed；job tmp 删掉已结束各轨的草稿（5.2 GB→3.1 GB）；`eval-solver-d/bin` 的可重建二进制 79 MB 删掉。留着的是在跑的 workflow 还会用的：job tmp 的 a1、a4、c、g、z、wf2/4/5/6/7，zerostep、rollback、newwin 三个 worktree 与缓存，h1-continuation 缓存（HEAD 基线）。
 - workflow 4（`wf_a5161528-bdc`，轨 G、轨 C）已结束，见结果 10。gate 2 没解决；cover999 找到根因，可默认关合入。
 - 进行中（workflow 7，`wf_7ccb5068-e92`，上下文在 job tmp `wf7/CONTEXT.md`）：gate 2 的根因修复，产出 `eval-pin/`。
   - 实现：方案 a。被压扁的球自身边在 t=0 已经相贴，不再当成新穿入，只要不产生新的穿入就放行。默认关的开关，关时与基线逐帧一致。
@@ -95,7 +98,7 @@
 - 把各 workflow README 里的「Doc draft」决策文字写进 `docs/development-guide.md`（新窗口退避取代决策 173 的部分、gate 1 收敛判据等）。
 - M1（设置、持久化、全部产品入口）、M2（液体/混合与自定义 SVG）、M3（整 App 可见 60 fps）。
 - 阶段 3：在 `./build/` 组装新 .app，安全启动退出，校验状态 hash。
-- 收尾清理：按台账释放 h1-solver-d（轨 D 已搁置，diff 已存）、h1-audit-count、h1-zerostep、h1-rollback、h1-newwin 的 worktree 与构建缓存（先确认对应 workflow 已合入或搁置），清 job tmp。
+- 收尾清理：`git worktree prune` 只清本 agent 的两条失效登记（h1-solver-d、h1-audit-count 的目录已删，`.git/worktrees/` 下的登记被权限拦下没删；同一列表里还有其他 agent 的 prunable 登记，不是本 agent 的，先问用户）。h1-continuation 构建缓存在本 agent 合入后由本 agent 清。
 
 ## 结果记录
 1. **构建（阶段 0）**：`xcrun swift build -c release --disable-sandbox --scratch-path data/build-cache/swiftpm/tasks/h1-continuation-20261030 -j 4 --product BalloonSpace -Xswiftc -enable-testing`。必须带 `-enable-testing`：App 里 `PressureDepthMapping.swift` 用 `@testable import BalloonCore`，不带就报「module 'BalloonCore' was not compiled for testing」。全量约 500 s，改 PhysicsWorld 后增量约 290 s。
