@@ -39,6 +39,7 @@ final class PressureGestureCoordinator<Target: Equatable> {
     private var bridge: PressureEventBridge
     private var lastIdentity: UInt64 = 0
     private var callbackNow: Double?
+    private var enabledSince: Double?
     private let identityLimit: UInt64
     private(set) var attachment: Attachment?
     private(set) var calibration: Calibration?
@@ -122,7 +123,10 @@ final class PressureGestureCoordinator<Target: Equatable> {
         guard expected == calibration, expected.attachment == attachment else {
             throw LifecycleError.staleCalibration
         }
+        let wasEnabled=configuration.enabled
         let value = try bridge.configure(config, forProfile: expected.profile, now: now)
+        if config.enabled && !wasEnabled {enabledSince=now}
+        if !config.enabled {enabledSince=nil}
         if !config.enabled { clearGesture(); return output }
         if let lease = activeLease, !validClock(now, lease: lease) { return output }
         return value
@@ -148,6 +152,29 @@ final class PressureGestureCoordinator<Target: Equatable> {
                      hasPressureEvents: hasPressureEvents, timestamp: timestamp, now: now,
                      shift: shift, command: command)
         activeLease = lease; callbackNow = now
+        return lease
+    }
+    // A fresh pressure-only lifetime for an existing, synchronously checked
+    // ordinary hold. This never dispatches or pretends to be mouseDown.
+    func resume(on expected: Attachment, hold: PressureRouterHold<Target>,
+        timestamp:Double, pressure:Double, stage:Int, transition:Double,
+        behavior:PressureBehaviorKind, now:Double, shift:Bool, command:Bool) throws -> Lease? {
+        guard activeLease == nil, expected == attachment,
+              let calibration, calibration.attachment == expected, configuration.enabled,
+              now.isFinite,timestamp.isFinite,timestamp>=0,now>=timestamp,
+              now-timestamp<=configuration.maxSampleAge,
+              let enabledSince,timestamp>=enabledSince,
+              pressure.isFinite,pressure>=0,configuration.ranges[stage] != nil,
+              behavior == calibration.profile.behavior else {return nil}
+        let sequence=try mintIdentity()
+        let lease=Lease(attachment:expected,calibration:calibration,sequence:sequence,
+            ordinaryGeneration:hold.generation,target:hold.target)
+        bridge.begin(sequence:sequence,scope:calibration.profile.scope,hasPressureEvents:true,
+            timestamp:timestamp,now:now,shift:shift,command:command)
+        activeLease=lease;callbackNow=now
+        _ = self.pressure(lease,timestamp:timestamp,pressure:pressure,stage:stage,
+            transition:transition,behavior:behavior,now:now,shift:shift,command:command)
+        guard pressureSampleTimestamp == timestamp else { _ = end(lease);return nil }
         return lease
     }
     private func owns(_ lease: Lease) -> Bool {

@@ -41,6 +41,8 @@ struct PressureOutput {
     var grabMultiplier = 1.0
     var commandPullMultiplier = 1.0
     var armed = false
+    var requestedMode: PressureMode = .depthPress
+    var appliedMode: PressureMode = .depthPress
 }
 struct PressureInput {
     private(set) var configuration: PressureConfiguration
@@ -55,7 +57,7 @@ struct PressureInput {
     var output: PressureOutput {
         PressureOutput(depth: depth, grabMultiplier: 1 + boost,
                        commandPullMultiplier: lastCommand ? 1 + boost : 1,
-                       armed: armed)
+                       armed: armed, requestedMode: configuration.mode, appliedMode: appliedMode)
     }
     init(_ configuration: PressureConfiguration) throws {
         try configuration.validate(); self.configuration = configuration
@@ -74,8 +76,9 @@ struct PressureInput {
         boost = min(value.outputCeiling, boost)
         if rangesChanged { armed = false }
         if let sample = lastSample {
-            guard sample.age <= value.maxSampleAge,
-                  let range = value.ranges[sample.stage],
+            // This is an already admitted held state, not a new transport sample.
+            // Bridge admission still enforces maxSampleAge for incoming signals.
+            guard let range = value.ranges[sample.stage],
                   sample.relativePressure > range.baseline else {
                 clearSignal(); return output
             }
@@ -103,14 +106,14 @@ struct PressureInput {
               sample.relativePressure >= 0, sample.age.isFinite,
               sample.age >= 0, dt.isFinite,
               (0...0.1).contains(dt), let r = c.ranges[sample.stage] else {
-            clearSignal(); return PressureOutput()
+            clearSignal(); return output
         }
         lastSample = sample; lastCommand = command
         // Never concatenate stage + pressure: each stage needs its own measured range.
         if stage != sample.stage { stage = sample.stage; armed = false }
         let p = sample.relativePressure
         if p <= r.baseline {
-            clearSignal(); return PressureOutput()
+            clearSignal(); return output
         }
         if p >= r.baseline + r.hysteresis { armed = true }
         let x = min(1, max(0, (p - r.baseline) / (r.saturation - r.baseline)))

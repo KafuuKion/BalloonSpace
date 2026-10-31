@@ -78,6 +78,14 @@ final class InputRouter {
     var pressureGestureChanged: ((PressureRouterObservation<BalloonID>) -> Void)?
     private(set) var pressureGestureIdentity: PressureRouterGestureID?
 
+    // A view of the one existing ordinary gesture, never a pressure-owned copy.
+    var currentPressureHold: PressureRouterHold<BalloonID>? {
+        guard let identity=pressureGestureIdentity,let g=gesture,
+              (g.kind == .grab || g.kind == .surfaceForce),
+              !g.fromRightButton,!g.pendingMenu,let target=g.balloonID else {return nil}
+        return PressureRouterHold(identity:identity,target:target,
+            generation:UInt64(truncatingIfNeeded:gestureGeneration))
+    }
     private var gesture: Gesture?
     private var menuOpen = false
     /// 框选过程中上一次发出的选中集合，避免每帧重复发命令。
@@ -141,6 +149,24 @@ final class InputRouter {
         lastMarqueeSelection = []
         endGesture()
     }
+
+    // BEGIN refusal recovery (Workflow 5)
+    /// Core ended this ball's hold during a recovered refused frame. Drop the matching gesture so later mouse-moves do not
+    /// re-issue the grab (A1 D.3). The commands only close hold lifetimes that Core already cleared, so they are idempotent.
+    func abandonHold(_ id: BalloonID) {
+        guard let g = gesture, g.balloonID == id else { return }
+        switch g.kind {
+        case .grab where !g.pendingMenu:
+            send(g.puffDeflate != nil ? [.inflateHoldEnd, .grabEnd] : [.grabEnd])
+        case .surfaceForce:
+            send([.surfaceForceEnd, .grabEnd])
+        default: return
+        }
+        gestureGeneration &+= 1
+        menuOpen = false
+        endGesture()
+    }
+    // END refusal recovery
 
     private func setMarquee(_ rect: BoardRect?) {
         activeMarquee = rect

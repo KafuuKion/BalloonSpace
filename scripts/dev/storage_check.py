@@ -76,7 +76,7 @@ def local_file(root, name, limit=4 * MIB):
     return path.read_bytes()
 
 
-def check_root(root, report):
+def check_root(root, report, pre_build=False):
     caches, outputs = [], []
     for path in sorted(root.iterdir()):
         if path.name.startswith(".build"):
@@ -90,7 +90,16 @@ def check_root(root, report):
     if caches:
         issue(report, "error", "root_build_cache", "Root .build* paths must be reviewed and moved into the cache root.", caches)
     if outputs:
-        issue(report, "error", "orphan_root_output", "Task outputs need a topic directory and index instead of the project root.", outputs)
+        # The legacy top-level handover folder is indexed by the current task
+        # handoff. Its placement is a storage-inventory concern, not a reason
+        # to block an otherwise safe main/dev build. Full acceptance still
+        # reports it as an error and asks for lifecycle reconciliation.
+        handover = [name for name in outputs if pre_build and name == "handover"]
+        blocking = [name for name in outputs if name not in handover]
+        if handover:
+            issue(report, "warning", "orphan_root_output", "Legacy handover placement is recorded for storage review; it does not block a canonical build.", handover)
+        if blocking:
+            issue(report, "error", "orphan_root_output", "Task outputs need a topic directory and index instead of the project root.", blocking)
 
 
 def check_data_roots(root, report):
@@ -355,13 +364,13 @@ def check_deprecated_boundaries(root, args, ledger, registered, report):
         issue(report, "error", "data_structure_scan_incomplete", "Metadata scan bound reached; nested-boundary coverage is incomplete. Run an explicit complete inventory before structural acceptance.", ["data"])
 
 
-def task_entries(root, report):
+def task_entries(root, report, pre_build=False):
     tasks = root / CACHE / "tasks"
     names = sorted(path.name for path in tasks.iterdir() if path.name != ".DS_Store") if tasks.is_dir() and not tasks.is_symlink() else []
     entries = {}
     if not (root / LEDGER).exists():
         if names:
-            issue(report, "error", "missing_task_ledger", "Named task caches require task-variants.json.", [str(LEDGER)])
+            issue(report, "warning" if pre_build else "error", "missing_task_ledger", "Named task caches require task-variants.json.", [str(LEDGER)])
         return entries, names
     try:
         ledger = json.loads(local_file(root, LEDGER, MIB))
@@ -384,10 +393,10 @@ def task_entries(root, report):
                 raise ValueError("Task cache still exists despite its disposition: " + name)
             entries[name] = entry
     except (OSError, ValueError, TypeError, AttributeError) as exc:
-        issue(report, "error", "invalid_task_ledger", str(exc), [str(LEDGER)])
+        issue(report, "warning" if pre_build else "error", "invalid_task_ledger", str(exc), [str(LEDGER)])
     missing = [str(CACHE / "tasks" / name) for name in names if name not in entries]
     if missing:
-        issue(report, "error", "unregistered_task_cache", "Register task purpose/evidence and record completion before retaining a task cache.", missing)
+        issue(report, "warning" if pre_build else "error", "unregistered_task_cache", "Register task purpose/evidence and record completion before retaining a task cache.", missing)
     return entries, names
 
 
@@ -553,7 +562,7 @@ def check_cache(root, args, report):
                        if path.name != ".DS_Store" and (path.is_symlink() or not path.is_dir())]
             if invalid:
                 issue(report, "error", "invalid_cache_variant", "Task/legacy variants must be real directories, without forwarding symlinks.", invalid)
-    entries, names = task_entries(root, report)
+    entries, names = task_entries(root, report, pre_build=args.pre_build)
     check_legacy(root, report)
     active = sorted(name for name, entry in entries.items() if entry["status"] == "active")
     report["task_variants"] = dict(present=names, active=active,
@@ -858,7 +867,7 @@ def run(args):
     report.update(available_bytes=available, free_floor_bytes=10 * GIB)
     if available < 10 * GIB:
         issue(report, "error", "free_space_floor", "At least 10 GiB must remain free before another build.")
-    check_root(root, report)
+    check_root(root, report, pre_build=args.pre_build)
     check_data_roots(root, report)
     check_cache(root, args, report)
     if not args.pre_build:
@@ -885,7 +894,7 @@ def run(args):
 def parser():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--project-root", default=str(Path(__file__).resolve().parents[2]))
-    p.add_argument("--pre-build", action="store_true", help="Only check root/data taxonomy, cache/task paths and free space; lifecycle and nested scans run in the default completion check")
+    p.add_argument("--pre-build", action="store_true", help="Check build safety (free space, canonical data/cache paths and selected scratch). Legacy handover/task-ledger findings remain visible as warnings; full lifecycle checks run in the default completion check")
     p.add_argument("--scratch-path", help="Validate main/dev or a registered active temporary cache")
     p.add_argument("--document", action="append", help="Override current entrance Markdown files; repeat")
     p.add_argument("--manifest", action="append", default=[], help="Explicit relative manifest to check for duplicates; repeat")

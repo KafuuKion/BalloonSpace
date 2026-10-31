@@ -269,15 +269,19 @@ extension AppDelegate {
 
         case "remove":
             let ids = try resolveIDs(args, allowAll: true)
-            enqueue(ids.map { .removeBalloon(id: $0) })
-            return ["removed": .number(Double(ids.count))]
+            let submission = try enqueueIPC(ids.map { .removeBalloon(id: $0) })
+            // Legacy count field counts requested targets, not completed removals.
+            return ["removed": .number(Double(ids.count)), "submission": .string(submission),
+                    "applicationConfirmed": .bool(false)]
 
         case "inflate", "deflate":
             let ids = try resolveIDs(args, allowAll: true)
             let modeName = args["mode"]?.stringValue ?? (command == "inflate" ? "once" : "deflateOnce")
             guard let mode = InflateMode(rawValue: modeName) else { throw IPCError("未知的充放气模式：\(modeName)") }
-            enqueue(ids.map { .inflate(id: $0, mode: mode, cursor: nil) })
-            return ["affected": .number(Double(ids.count))]
+            let submission = try enqueueIPC(ids.map { .inflate(id: $0, mode: mode, cursor: nil) })
+            // Actual application is observed later from the accepted World frame.
+            return ["affected": .number(Double(ids.count)), "submission": .string(submission),
+                    "applicationConfirmed": .bool(false)]
 
         case "gas":
             let ids = try resolveIDs(args, allowAll: true)
@@ -294,8 +298,9 @@ extension AppDelegate {
             guard let color = settingsStore.balloonColors.first(where: { $0.key == name }) else {
                 throw IPCError("未知的颜色：\(name)")
             }
-            enqueue(ids.map { .setColor(id: $0, color: color) })
-            return ["affected": .number(Double(ids.count))]
+            let submission = try enqueueIPC(ids.map { .setColor(id: $0, color: color) })
+            return ["affected": .number(Double(ids.count)), "submission": .string(submission),
+                    "applicationConfirmed": .bool(false)]
 
         case "decor":
             // 图案批次6，IF-8：与`color`同一口径，走`WorldCommand.setDecor`。`--none true`清空图案；
@@ -370,11 +375,16 @@ extension AppDelegate {
             return ["set": .string(key)]
 
         case "settings.open":
-            DispatchQueue.main.async { self.openSettings() }
-            return ["opened": .bool(true)]
+            onMain { self.openSettings() }
+            // Compatibility acknowledgement: handler returned, not visibility proof.
+            return ["opened": .bool(true), "handlerCompleted": .bool(true)]
 
         case "settings.reset":
-            DispatchQueue.main.async { self.settingsStore.resetToDefaults() }
+            let outcome: Result<Void, Error> = onMain {
+                Result { try self.settingsStore.resetToDefaultsAdmitted() }
+            }
+            do { try outcome.get() }
+            catch { throw IPCError("设置重置被拒绝：" + String(describing:error)) }
             return ["reset": .bool(true)]
 
         case "metrics":

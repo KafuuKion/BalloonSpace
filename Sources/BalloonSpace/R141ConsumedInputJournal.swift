@@ -20,6 +20,7 @@ final class R141ConsumedInputJournal {
     private var restoreConfirmed=false, worldFailed=false
     private var expectedSettings:PhysicsSettings?, expectedSpring:OwnedGrabInputTraceRecord.Spring?
     private var streams:[String]=[]
+    private var refusalRecoveries:[[String:Any]]=[]   // Workflow 5, bounded
 
     static func investigationRoot(containing output:URL)throws->URL {
         var candidate=output.standardizedFileURL
@@ -95,12 +96,24 @@ final class R141ConsumedInputJournal {
         if statusChanged {writeStatus(reason:record.event.rawValue)}
         if record.event == .stepFailed {flush(reason:"World-step-failed")}
     }
+    // BEGIN refusal recovery (Workflow 5)
+    /// A recovered refusal rolled the world back and forced a retreat without a command. The numerical replay
+    /// cannot reproduce that, so the stream is marked unreplayable and the event is listed in the status.
+    func noteRefusalRecovery(frame:UInt64,tick:Int,bodyID:Int?,forced:[String]) {
+        reasons.insert("refusal-recovery-forced-retreat-not-replayable")
+        if refusalRecoveries.count < 32 {
+            refusalRecoveries.append(["frame":String(frame),"tick":tick,"bodyID":bodyID as Any? ?? NSNull(),"forced":forced])
+        }
+        writeStatus(reason:"refusal-recovery")
+    }
+    // END refusal recovery
     var status:[String:Any] {
         ["schema":"r141-consumed-input-journal-status/1","directory":directory.path,
          "stream":streamURL?.lastPathComponent as Any? ?? NSNull(),"streams":streams,
          "recordsWritten":records,"lastSequence":lastSequence as Any? ?? NSNull(),
          "lastAttemptedFrame":lastFrame as Any? ?? NSNull(),"restoreDigestConfirmed":restoreConfirmed,
          "unreplayableReasons":reasons.sorted(),"ioError":firstIOError as Any? ?? NSNull(),
+         "refusalRecoveries":refusalRecoveries,
          "worldStepFailed":worldFailed,"replayValidation":"NOT_RUN_FOR_THIS_STREAM",
          "coverage":"fresh-v3-restore + grabBegin/grabMove/grabEnd only; incomplete or unknown records require rejection",
          "AppUIValidation":"NOT_ESTABLISHED_BY_THIS_JOURNAL"]

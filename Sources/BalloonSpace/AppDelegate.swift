@@ -716,6 +716,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             settings: settingsStore.settings, shapes: availableShapes(), colors: settingsStore.balloonColors,
             resolveDecor: { self.resolveOverlayDecor(shape: $0) })
         #endif
+        runtime.onHoldDropped = { [weak self] id in self?.router.abandonHold(id) }   // Workflow 5 refusal recovery
         runtime.onSnapshot = { [weak self] (snapshot: WorldSnapshot) in
             guard let self else { return }
             self.lock.lock(); self.latestSnapshot = snapshot; self.lock.unlock()
@@ -1117,7 +1118,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         do {
             try r141OwnedRuntime?.refreshDisplayMapping()
             #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-            if layers.nativeDesktopVisible { layers.nativeShowDesktop(displays: displays) }
+            if layers.nativeDesktopRequested { layers.nativeShowDesktop(displays: displays) }
             #endif
             try r141OwnedRuntime?.refreshPresentation()
         }
@@ -2663,6 +2664,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func enqueue(_ commands: [WorldCommand]) {
         enqueue(commands, startupGeneration: nil)
+    }
+
+    /// IPC acknowledgement is admission/queueing, never a World-step receipt.
+    /// Owned submit can accept a subset then throw; propagate it without replay.
+    func enqueueIPC(_ commands: [WorldCommand]) throws -> String {
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        if let runtime = r141OwnedRuntime {
+            try runtime.submit(commands)
+            return commands.isEmpty ? "ignored" : "queued"
+        }
+        #endif
+        switch enqueueWithResult(commands) {
+        case .accepted: return "queued"
+        case .scheduled: return "scheduled"
+        case .deferredConfiguration: return "deferred"
+        case .ignored: return "ignored"
+        case .canceled: throw IPCError("Command submission canceled")
+        case .unavailable: throw IPCError("Command submission unavailable")
+        case .rejectedBusy: throw IPCError("Command submission rejected: busy")
+        case let .rejectedUnsupportedControl(reason): throw IPCError(reason)
+        }
     }
 
     func enqueueWithResult(_ commands: [WorldCommand]) -> StartupCommandTransfer.SubmissionResult {
@@ -4676,7 +4698,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             applyDisplaySelection(); backfillDefaultBalloonSize(); applyDisplayScale(); displays.refresh()
             refreshScreenProbeCache()
             tracker.resetVelocityHistory()
-            do { try runtime.refreshDisplayMapping() }
+            do {
+                try runtime.refreshDisplayMapping()
+                #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+                if layers.nativeDesktopRequested { layers.nativeShowDesktop(displays: displays) }
+                #endif
+            }
             catch { NSLog("R141 display update failed: %@", String(describing: error)) }
         }
         if previous?.trackingMode != s.trackingMode || previous?.captureHz != s.captureHz {

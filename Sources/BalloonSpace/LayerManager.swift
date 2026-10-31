@@ -49,7 +49,7 @@ final class LayerManager {
         let view = InteractiveView(frame: NSRect(origin: .zero, size: frame.size))
         view.manager = self; view.wantsLayer = true; view.layer?.backgroundColor = NSColor.clear.cgColor
         view.setAccessibilityElement(true); view.setAccessibilityLabel("BalloonSpace R141 balloon overlay")
-        let metal = Self.makeMetalLayer(device: renderer?.device, bounds: view.bounds, scale: screen.backingScaleFactor, pixelFormat: .bgra8Unorm)
+        let metal = Self.makeMetalLayer(device: renderer?.device, bounds: view.bounds, scale: screen.backingScaleFactor, pixelFormat: edrHighlightsEnabled ? .rgba16Float : .bgra8Unorm)
         metal.drawableSize = CGSize(width: frame.width * screen.backingScaleFactor, height: frame.height * screen.backingScaleFactor)
         view.layer?.addSublayer(metal); window.contentView = view
         let marquee = CAShapeLayer()
@@ -123,6 +123,8 @@ final class LayerManager {
     }
     #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
     private(set) var nativeDesktopVisible = false
+    /// Presentation intent survives a temporarily empty display set; explicit teardown clears it.
+    private(set) var nativeDesktopRequested = false
     private var nativeDesktopSubmittedSurfaces = 0
 
     /// The release uses the normal product's display/layer surfaces. The owned
@@ -130,6 +132,7 @@ final class LayerManager {
     func nativeShowDesktop(displays: DisplayManager) {
         precondition(Thread.isMainThread)
         guard !LiquidReleaseBootstrap.isHeadless else { return }
+        nativeDesktopRequested = true
         r141HidePreview()
         r141OffscreenTarget = nil
         rebuild(displays: displays)
@@ -379,10 +382,37 @@ final class LayerManager {
     var windowLighting = false { didSet { invalidateFrameCache() } }
     /// EDR高光开关（需求方2026-09-16排队，决策184渲染侧待办）：默认关。由`AppDelegate`按
     /// `AppSettings.edrHighlightsEnabled`注入（与`windowLighting`同一模式），`rebuild(displays:)`
-    /// 建表面时读这个值决定`CAMetalLayer.pixelFormat`。保持现有sRGB编码着色链，使用
+    /// 新表面与现有表面的下一 drawable 均使用这个值决定像素格式。保持现有sRGB编码着色链，使用
     /// extendedSRGB并省略只适用于线性母版输入的HDR10元数据。实际可用亮度范围取决于
     /// 当前显示器与环境，不按机型推断。最终桌面合成效果仍需实机验收。
-    var edrHighlightsEnabled = false { didSet { invalidateFrameCache() } }
+    var edrHighlightsEnabled = false {
+        didSet {
+            if oldValue != edrHighlightsEnabled { refreshEDRSurfaceFormats() }
+            invalidateFrameCache()
+        }
+    }
+
+    /// Main-thread drawable configuration only: never rebuild/show windows or
+    /// change display mapping, hidden intent, cadence meters or input identity.
+    private func refreshEDRSurfaceFormats() {
+        precondition(Thread.isMainThread)
+        let format: MTLPixelFormat = edrHighlightsEnabled ? .rgba16Float : .bgra8Unorm
+        for surface in surfaces { Self.configureMetalFormat(surface.metalLayer, pixelFormat: format) }
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        if let metal = r141PreviewMetal { Self.configureMetalFormat(metal, pixelFormat: format) }
+        #endif
+    }
+
+    /// A format change applies to subsequent drawables, not already acquired
+    /// textures. The renderer selects its pipeline from each actual texture.
+    private static func configureMetalFormat(_ metal: CAMetalLayer, pixelFormat: MTLPixelFormat) {
+        metal.pixelFormat = pixelFormat
+        metal.wantsExtendedDynamicRangeContent = pixelFormat == .rgba16Float
+        // Preserve the existing encoded-sRGB shader convention, not linear HDR10.
+        metal.colorspace = pixelFormat == .rgba16Float
+            ? CGColorSpace(name: CGColorSpace.extendedSRGB) : nil
+        metal.edrMetadata = nil
+    }
     private let windowSampler = WindowLightSampler()
     /// 当前节能档位，转发给窗口取色（决策184 §1.1）。`idle`及以上时`WindowLightSampler`停止抓屏。
     /// 由`AppDelegate.reevaluatePower()`写；只在主线程写，`WindowLightSampler`那侧自己上锁。
@@ -435,6 +465,7 @@ final class LayerManager {
         guard view.manager === self, view.window != nil, let router else { return }
         let host = try AppKitPressureHost<BalloonID>(owner: UUID(), surface: UUID(),
             cancellationClock: futurePressureCancellation, sink: sink)
+        host.currentHold = { [weak router] in router?.currentPressureHold }
         futurePressureSurface = view
         futurePressureHost = host
         router.pressureGestureChanged = { [weak host] observation in
@@ -600,22 +631,10 @@ final class LayerManager {
         metal.device = device ?? MTLCreateSystemDefaultDevice()
         metal.frame = bounds
         metal.isOpaque = false
-        metal.pixelFormat = pixelFormat
+        configureMetalFormat(metal, pixelFormat: pixelFormat)
         metal.framebufferOnly = true
         metal.contentsScale = scale
         metal.drawableSize = CGSize(width: bounds.width * scale, height: bounds.height * scale)
-        if pixelFormat == .rgba16Float {
-            metal.wantsExtendedDynamicRangeContent = true
-            // Preserve the shader's encoded sRGB convention. Tagging these values
-            // as linear light without decoding would alter the existing base colors.
-            // Equality against the untagged SDR display path needs native acceptance.
-            if let space = CGColorSpace(name: CGColorSpace.extendedSRGB) {
-                metal.colorspace = space
-            }
-            // Non-nil metadata requires a linear transfer function and matching
-            // reference-mastered pixels. This encoded-color path provides neither.
-            metal.edrMetadata = nil
-        }
         return metal
     }
 
@@ -629,6 +648,7 @@ final class LayerManager {
     func teardown() {
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         nativeDesktopVisible = false
+        nativeDesktopRequested = false
         nativeDesktopSubmittedSurfaces = 0
         r141LastRenderSucceeded = false
         #endif
@@ -753,7 +773,12 @@ final class LayerManager {
         view.layer?.addSublayer(metal)
         view.layer?.addSublayer(marquee)
         window.contentView = view
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        // Reconfiguration must not expose a frozen-hidden desktop, even transiently.
+        if !LayerManager.suppressesOrderFrontForTesting && powerLevel < .frozenHidden { window.orderFrontRegardless() }
+        #else
         if !LayerManager.suppressesOrderFrontForTesting { window.orderFrontRegardless() }
+        #endif
         metal.drawableSize = CGSize(width: view.bounds.width * screen.backingScaleFactor,
                                     height: view.bounds.height * screen.backingScaleFactor)
         return Surface(window: window, metalLayer: metal, marquee: marquee, screenFrame: screen.frame,

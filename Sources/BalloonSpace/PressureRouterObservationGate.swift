@@ -4,6 +4,11 @@ import Foundation
 struct PressureRouterGestureID: Equatable {
     private let value = UUID()
 }
+struct PressureRouterHold<Target: Equatable>: Equatable {
+    let identity: PressureRouterGestureID
+    let target: Target
+    let generation: UInt64 // diagnostic view of the existing router generation
+}
 struct PressureRouterDispatchID: Equatable {
     private let value: UUID
     fileprivate init() { value = UUID() }
@@ -52,6 +57,12 @@ final class PressureRouterObservationGate<Target: Equatable> {
     func bind(_ accepted: Accepted, to lease: Lease) {
         precondition(lease.target == accepted.target)
         bound = Bound(accepted: accepted, lease: lease)
+    }
+    // Called only after the host rechecks the live router snapshot and admits
+    // a fresh pressure event. Reuse the existing bound slot, not another receipt.
+    func bindCurrent(_ hold: PressureRouterHold<Target>, on attachment: Attachment, to lease: Lease) {
+        bind(Accepted(generation:hold.generation,target:hold.target,
+            identity:hold.identity,attachment:attachment),to:lease)
     }
     private func retire(identity: PressureRouterGestureID, on attachment: Attachment) {
         guard let current = bound, current.accepted.identity == identity,

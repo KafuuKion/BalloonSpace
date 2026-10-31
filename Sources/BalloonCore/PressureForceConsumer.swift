@@ -16,11 +16,16 @@ struct PressureForceConsumer<Target: Equatable> {
     // neither these values nor calibration denote a safe physical hand force.
     @discardableResult
     mutating func configure(enabled: Bool, maxSampleAge: Double,
-                            maximumMultiplier: Double) -> Bool {
+                            maximumMultiplier: Double, preservingLease: Lease? = nil) -> Bool {
         guard maxSampleAge.isFinite, maxSampleAge > 0,
               maximumMultiplier.isFinite, maximumMultiplier >= 1 else { return false }
+        let retain = enabled && self.enabled && preservingLease != nil && preservingLease == lease
         self.enabled = enabled; maxAge = maxSampleAge; ceiling = maximumMultiplier
-        end() // Config changes cannot reuse a prior gesture/sample.
+        if retain {
+            grabGain = min(grabGain, ceiling); commandGain = min(commandGain, ceiling)
+        } else {
+            end() // Default/revocation path cannot reuse a prior gesture/sample.
+        }
         return true
     }
     @discardableResult
@@ -30,6 +35,15 @@ struct PressureForceConsumer<Target: Equatable> {
         let value = Lease(); self.target = target; lease = value
         return value
     }
+    // A mode change transfers only an already admitted ordinary hold. Preserve
+    // sample provenance/watermark; retire the prior pressure token and its gains.
+    mutating func renewModeLease(_ token: Lease, target: Target) -> Lease? {
+        guard enabled, lease == token, self.target == target else { return nil }
+        let next = Lease(); lease = next
+        grabGain = 1; commandGain = 1
+        return next
+    }
+    func isCurrentLease(_ token: Lease) -> Bool { enabled && lease == token }
     func currentLease(for target: Target) -> Lease? {
         enabled && self.target == target ? lease : nil
     }
@@ -55,6 +69,7 @@ struct PressureForceConsumer<Target: Equatable> {
     }
     // Admission transport bound only; accepted state ends with its lease/value.
     var maximumSampleAge: Double { maxAge }
+    var hasActiveLease: Bool { lease != nil }
     func sampleIsCurrent(_ token: Lease, target: Target, sampledAt: Double, now: Double) -> Bool {
         enabled && lease == token && self.target == target && sampleTime == sampledAt
             && now.isFinite && now >= sampledAt

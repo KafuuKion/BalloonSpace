@@ -20,6 +20,11 @@ final class AppKitPressureHost<Target: Equatable> {
     // Optional richer publication, not a consumer/enable switch. Its receiver must
     // bind this exact lease at ordinary pending-command consumption, not by target.
     var demandSink: ((Demand) -> Void)?
+    // Live query, owned by InputRouter. No cached ordinary receipt/generation.
+    var currentHold: () -> PressureRouterHold<Target>? = { nil }
+    // MainActor synchronous handoff to the World queue, before this same router
+    // can process another event. false leaves the new pressure lifetime neutral.
+    var resumeDemandSink: ((Demand) -> Bool)?
     private var publishedRouterIdentity: PressureRouterGestureID?
     private var publishedLease: Coordinator.Lease?
     private var publishedTarget: Target?
@@ -97,13 +102,36 @@ final class AppKitPressureHost<Target: Equatable> {
     }
     // Called only by the receiving overlay view, never by a global monitor.
     func pressureChange(_ event: NSEvent) {
-        guard admitted(), event.type == .pressure, let lease = coordinator.activeLease else { return }
+        guard admitted(), event.type == .pressure else { return }
+        guard let lease = coordinator.activeLease else {
+            resumeFromFreshPressure(timestamp:event.timestamp,pressure:Double(event.pressure),
+                stage:event.stage,transition:Double(event.stageTransition),behavior:Self.kind(event.pressureBehavior),
+                now:ProcessInfo.processInfo.systemUptime,shift:event.modifierFlags.contains(.shift),
+                command:event.modifierFlags.contains(.command))
+            publish();return
+        }
         _ = coordinator.pressure(lease, timestamp: event.timestamp,
             pressure: Double(event.pressure), stage: event.stage,
             transition: Double(event.stageTransition), behavior: Self.kind(event.pressureBehavior),
             now: ProcessInfo.processInfo.systemUptime,
             shift: event.modifierFlags.contains(.shift), command: event.modifierFlags.contains(.command))
         publish()
+    }
+    private func resumeFromFreshPressure(timestamp:Double,pressure:Double,stage:Int,
+        transition:Double,behavior:PressureBehaviorKind,now:Double,shift:Bool,command:Bool) {
+        guard admitted(),let hold=currentHold(),let sink=resumeDemandSink else {return}
+        do {
+            guard let lease=try coordinator.resume(on:epoch,hold:hold,timestamp:timestamp,
+                pressure:pressure,stage:stage,transition:transition,behavior:behavior,now:now,
+                shift:shift,command:command) else {return}
+            guard admitted(),currentHold()==hold else {_ = coordinator.end(lease);return}
+            let demand=Demand(lease:lease,routerIdentity:hold.identity,output:coordinator.output,
+                sourceSampleTimestamp:coordinator.pressureSampleTimestamp,cancellationEpoch:cancellationEpoch)
+            guard sink(demand),admitted(),currentHold()==hold,coordinator.activeLease==lease else {
+                _ = coordinator.end(lease);return
+            }
+            gate.bindCurrent(hold,on:epoch,to:lease)
+        } catch { /* exhaustion/invalid epoch remains neutral */ }
     }
     // Capture BEFORE ordinary routing; deliver AFTER it. Never recapture a new lease
     // after an ordinary callback reenters/replaces the target. Original flags timestamp

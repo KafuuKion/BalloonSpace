@@ -206,18 +206,20 @@ final class SettingsStore {
         #endif
     }
 
-    /// 恢复全部默认值。
+    /// 恢复全部默认值，复用设置更新的校验、owned提交、写盘与广播。
     func resetToDefaults() {
+        do { try resetToDefaultsAdmitted() }
+        catch { NSLog("NC7 reset not confirmed; in-memory settings unchanged; disk may already be committed; inspect storage error: %@", String(describing:error)) }
+    }
+    /// Result-bearing reset using the existing profile-specific update policy.
+    /// DAILY/owned commits synchronously; other profiles retain asynchronous saving.
+    func resetToDefaultsAdmitted() throws {
         #if BALLOONSPACE_NC7_ORDINARY1X_DAILY
         let replacement = NC7StableValidation.defaults()
-        guard replacement != settings else { return }
-        do { try ordinaryUpdateAdmission?(replacement); try NC7StableCheckpoint.saveSettings(replacement) }
-        catch { NSLog("NC7 reset rejected, old settings retained: %@", String(describing: error)); return }
-        stablePrecommitted = true
-        settings = replacement
         #else
-        settings = AppSettings()
+        let replacement = AppSettings()
         #endif
+        try updateAdmitted { $0 = replacement }
     }
 
     // MARK: - 换算到物理层

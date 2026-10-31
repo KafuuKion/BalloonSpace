@@ -23179,7 +23179,12 @@ public final class SoftBalloon {
 
 #endif
     private var selectedHoleContactDomain: SelectedHoleContactDomain?
-    private var selectedHoleGeometryAdmission: SelectedHoleGeometryAdmission?
+    // Pure memoized validation, not mutable physics state. Replacing the
+    // immutable prepared geometry invalidates both success and failure entries.
+    private var retainedScalarGoalValidationCache: (goal: [Vector2], result: Result<Void, Error>)?
+    private var selectedHoleGeometryAdmission: SelectedHoleGeometryAdmission? {
+        didSet { retainedScalarGoalValidationCache = nil }
+    }
     #if BALLOON_DONUT_PRODUCT_PREPARATION
     private var donutProductChartAdmission: NC7DonutProductChartAdmission?
     #endif
@@ -23693,7 +23698,7 @@ public final class SoftBalloon {
             } else { witness["geometryUnavailable"] = "executor_lease_not_owned" }
             // Optional values are explicit JSON nulls; no force serialization.
             witness["retainedValueCaptureEnabled"] = Self.runtimeRetainedValueCaptureEnabled
-            witness["retainedValueCaptureUnavailableReason"] = Self.runtimeRetainedValueCaptureEnabled ? "none_or_capture_not_started" : "explicit_process_capture_off"
+            witness["retainedValueCaptureUnavailableReason"] = Self.runtimeRetainedValueCaptureEnabled ? "none_or_capture_not_started" : Self.runtimeRetainedValueCaptureDisabledReason
             witness["frameID"] = provenanceFrameID.map { String($0) as Any } ?? NSNull()
             witness["usedMotionCalls"] = provenanceBudget.map { $0.motionCalls as Any } ?? NSNull()
             witness["usedOuterPasses"] = provenanceBudget.map { $0.nonlinearPasses as Any } ?? NSNull()
@@ -23843,6 +23848,16 @@ public final class SoftBalloon {
     }
     private func provenancePoints(_ q: [Vector2]) -> [CoveragePoint] { q.map { CoveragePoint($0.x,$0.y) } }
     private func provenanceBits(_ q: [Vector2]) -> [UInt64] { q.flatMap { [$0.x.bitPattern,$0.y.bitPattern] } }
+    // Compare binary64 identity without allocating temporary 2*N words. This
+    // is not cached authority: root/policy/receipt/owner checks still run.
+    private func provenancePoseBitsEqual(_ bits: [UInt64], _ q: [Vector2]) -> Bool {
+        guard bits.count / 2 == q.count, bits.count % 2 == 0 else { return false }
+        for i in q.indices {
+            if bits[2*i] != q[i].x.bitPattern || bits[2*i+1] != q[i].y.bitPattern { return false }
+        }
+        return true
+    }
+
     // Immutable eligibility inputs are copied as Swift value arrays. One entry
     // per body; never a cached root, stage, pose, generation or admission grant.
     private struct ProvenanceDomainKey: Equatable {
@@ -24108,7 +24123,7 @@ public final class SoftBalloon {
         provenanceLease.lock(); defer { provenanceLease.unlock() }
         SoftBalloon.provenancePolicyLock.lock(); defer { SoftBalloon.provenancePolicyLock.unlock() }
         guard let owner = provenanceOwner, let root = owner.committed,
-              root.poseBits == provenanceBits(expected) else {
+              provenancePoseBitsEqual(root.poseBits, expected) else {
             throw provenanceFail("contact_provenance_stale_root")
         }
         let key = ProvenanceDomainKey(body: ObjectIdentifier(self), owner: ObjectIdentifier(owner),
@@ -25149,6 +25164,50 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         for i in 0..<vertexCount {let r=workingPositions[i]-center;angular += workingMasses[i]*r.cross(field[i]-mean);inertia += workingMasses[i]*r.lengthSquared}
         return (center,mean,inertia>1e-18 ? angular/inertia:0)
     }
+    // Synchronous World end-substep scope only: never retained across a frame,
+    // and cleared on success or failure by the wrapper below.
+    private var constrainedVelocityWeights: [Double]? = nil
+
+    private func constrainedRigidVelocity(_ field: [Vector2]) -> (Vector2, Vector2, Double)? {
+        guard let weights = constrainedVelocityWeights else { return nil }
+        var sum = 0.0, center = Vector2.zero, mean = Vector2.zero
+        for i in 0..<vertexCount {
+            sum += weights[i]; center += workingPositions[i] * weights[i]; mean += field[i] * weights[i]
+        }
+        center *= 1 / sum; mean *= 1 / sum
+        var angular = 0.0, inertia = 0.0
+        for i in 0..<vertexCount {
+            let r = workingPositions[i] - center
+            angular += weights[i] * r.cross(field[i] - mean)
+            inertia += weights[i] * r.lengthSquared
+        }
+        return (center, mean, inertia > 0 ? angular / inertia : 0)
+    }
+
+    /// Passive deformation filters must not inject motion into an active body-frame
+    /// constraint. Preserve its accepted endpoint velocity, NOT a zero velocity:
+    /// contact-induced movement remains, and no accepted position is changed.
+    private func preserveConstrainedRigidVelocity(_ accepted: (Vector2, Vector2, Double)?,
+        dt: Double, options: SolverOptions) {
+        guard let (_, mean, omega) = accepted,
+              let (center, filteredMean, filteredOmega) = constrainedRigidVelocity(workingVelocities) else { return }
+        let retention = options.velocityRetentionPerSecond < 1
+            ? pow(options.velocityRetentionPerSecond, dt) : 1
+        var desiredMean = mean * retention
+        if options.maxVertexSpeed.isFinite {
+            let cap = Swift.max(options.maxRigidSpeed, Swift.max(options.maxVertexSpeed, 1e-3))
+            if desiredMean.length > cap { desiredMean *= cap / desiredMean.length }
+        }
+        let deltaMean = desiredMean - filteredMean
+        let deltaOmega = omega * retention - filteredOmega
+        for i in 0..<vertexCount {
+            let r = workingPositions[i] - center
+            let correction = deltaMean + Vector2(x: -deltaOmega * r.y, y: deltaOmega * r.x)
+            workingVelocities[i] += correction
+            workingPreviousPositions[i] -= correction * dt
+        }
+    }
+
     private func referenceFieldSummary(_ field:[Vector2])->[String:Any] {
         let (center,mean,omega)=referenceFieldRigid(field)
         var maximum=0.0,localMaximum=0.0,energy=0.0
@@ -29899,9 +29958,16 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 "missingRequiredPhases":Array(required.subtracting(phases)).sorted(), "records":records]
         }
     }
-    // Process-start-only research diagnostic mode. Physics/acceptance is unchanged.
+    // Optional process-start research trace, not physics/admission state. Normal
+    // execution retains the bounded failure witness without collecting every
+    // successful terminal payload. An explicit non-"off" value enables the full
+    // trace for replay/forensics; absence now selects the inexpensive default.
+    private static let runtimeRetainedValueCaptureMode =
+        ProcessInfo.processInfo.environment["BALLOON_RUNTIME_VALUE_CAPTURE"]
     private static let runtimeRetainedValueCaptureEnabled =
-        ProcessInfo.processInfo.environment["BALLOON_RUNTIME_VALUE_CAPTURE"] != "off"
+        runtimeRetainedValueCaptureMode.map { $0 != "off" } ?? false
+    private static let runtimeRetainedValueCaptureDisabledReason =
+        runtimeRetainedValueCaptureMode == nil ? "default_process_capture_off" : "explicit_process_capture_off"
     private var ownedTerminalValueCapture: OwnedTerminalValueCapture?
 
     private func ownedTerminalModelValues(dt: Double, options: SolverOptions, correctionLimit: Double) -> [String:Any] {
@@ -30653,7 +30719,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         }
         if let best { return best }
         guard let owner = provenanceOwner, let root = owner.committed,
-              root.poseBits == provenanceBits(anchor), root.eligibilityPolicy == provenancePolicy(),
+              provenancePoseBitsEqual(root.poseBits, anchor), root.eligibilityPolicy == provenancePolicy(),
               let authenticatedPairs = try? provenancePairs(), root.pairs == authenticatedPairs else { return nil }
         let key = CoveragePair(i,nextVertex[i],j,nextVertex[j])
         guard let state = try? owner.state(for:key,in:root), case let .ordered(slot,s) = state else { return nil }
@@ -30902,7 +30968,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
               pair.sign == 1 || pair.sign == -1,
               let owner = provenanceOwner, let root = owner.committed,
               root.generation > 0, root.bodyIncarnation == provenanceBuildingID, root.topologyVersion == 0,
-              root.poseBits == provenanceBits(reference), root.eligibilityPolicy == provenancePolicy(),
+              provenancePoseBitsEqual(root.poseBits, reference), root.eligibilityPolicy == provenancePolicy(),
               let authenticatedPairs = try? provenancePairs(), root.pairs == authenticatedPairs,
               let current = try? owner.begin(epoch: provenancePoints(reference)), current === root else { return nil }
         let key = CoveragePair(pair.i, successors[pair.i], pair.j, successors[pair.j])
@@ -30941,7 +31007,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
               pair.sign == 1 || pair.sign == -1,
               let owner = provenanceOwner, let root = owner.committed,
               root.generation > 0, root.bodyIncarnation == provenanceBuildingID, root.topologyVersion == 0,
-              root.poseBits == provenanceBits(reference), root.eligibilityPolicy == provenancePolicy(),
+              provenancePoseBitsEqual(root.poseBits, reference), root.eligibilityPolicy == provenancePolicy(),
               let authenticatedPairs = try? provenancePairs(), root.pairs == authenticatedPairs,
               let current = try? owner.begin(epoch: provenancePoints(reference)), current === root else { return nil }
         let key = CoveragePair(pair.i, successors[pair.i], pair.j, successors[pair.j])
@@ -31101,7 +31167,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
               provenanceThread == nil || provenanceThread === Thread.current,
               let owner = provenanceOwner, let root = owner.committed,
               root.generation > 0, root.bodyIncarnation == provenanceBuildingID, root.topologyVersion == 0,
-              root.poseBits == provenanceBits(reference), root.eligibilityPolicy == provenancePolicy(),
+              provenancePoseBitsEqual(root.poseBits, reference), root.eligibilityPolicy == provenancePolicy(),
               let authenticatedPairs = try? provenancePairs(), root.pairs == authenticatedPairs,
               let current = try? owner.begin(epoch: provenancePoints(reference)), current === root else { return nil }
         var demands = Set<RestorationLongitudinalDemand>()
@@ -31534,7 +31600,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         }
         // Reuse the current authenticated terminal epoch without another owner.begin.
         guard let owner=provenanceOwner,let root=owner.committed,
-              root.poseBits==provenanceBits(selfCCDStartPositions),
+              provenancePoseBitsEqual(root.poseBits, selfCCDStartPositions),
               let metadata=provenanceDomainMetadata,let executor=provenanceThread,
               metadata.key.body==ObjectIdentifier(self),metadata.key.owner==ObjectIdentifier(owner),
               metadata.key.incarnation==root.bodyIncarnation,metadata.key.topologyVersion==root.topologyVersion,
@@ -31628,7 +31694,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         try provenanceCheckLifecycleControl()
         guard donutWorldExecutionPermit != nil,provenancePhase == .ready,
               provenanceFailureReason==nil,let root=provenanceOwner?.committed,
-              root.poseBits==provenanceBits(workingPositions),let committed=selectedHoleCommittedGeometry,
+              provenancePoseBitsEqual(root.poseBits, workingPositions),let committed=selectedHoleCommittedGeometry,
               committed.root==ObjectIdentifier(root),committed.revision==provenanceRevision else {
             throw SelectedHoleVirtualPartitionAdmissibility.Failure.staleOwner
         }
@@ -31637,7 +31703,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         let value:[String:Any]=["sourceIdentity":NC7DonutProductPreparationCapabilities.sourceIdentity,
             "schema":"virtual-partition-live-values/1","records":virtualPartitionSuccessValues,
             "retainedValueCaptureEnabled":Self.runtimeRetainedValueCaptureEnabled,
-            "retainedValueCaptureUnavailableReason":Self.runtimeRetainedValueCaptureEnabled ? "none" : "explicit_process_capture_off",
+            "retainedValueCaptureUnavailableReason":Self.runtimeRetainedValueCaptureEnabled ? "none" : Self.runtimeRetainedValueCaptureDisabledReason,
             "recordLimit":8,"byteLimit":2*1024*1024,"ownerExported":false]
         guard let data=try? JSONSerialization.data(withJSONObject:value,options:[.sortedKeys]),data.count<=2*1024*1024 else {
             return ["complete":false,"overflow":true,"reason":"virtual_partition_value_limit"]
@@ -32881,6 +32947,15 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
 
     /// PAV on conflict-connected runs at the same actual hard wall. Gaps between
     /// overlapping contact runs retain their original normal coordinates.
+    #if BALLOON_PAV_REUSE_OBSERVE
+    // Test-only exact call-boundary observation; never reuse solver results.
+    private static let pavReuseObservationEnabled =
+        ProcessInfo.processInfo.environment["BALLOON_PAV_REUSE_OBSERVE"] == "1"
+    private var pavObservedInput: [UInt64]? = nil
+    private var pavObservedReference: [UInt64]? = nil
+    private var pavObservedWalls: [UInt64]? = nil
+    private var pavObservedTopology: [Int]? = nil
+    #endif
     private func projectReferenceWallOrder(_ input:[Vector2],repairs:inout [[String:Any]],
         reference:[Vector2]? = nil) throws -> [Vector2] {
         var q=input
@@ -32890,6 +32965,28 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         // still apply without flattening its designed sharp turns.
         let mouth=Set(nozzle.map{[$0.rootA,$0.rootB,$0.knotA,$0.knotB,$0.lipA,$0.lipB]} ?? [])
         let planes=currentNumericalEndpointWallPlanes
+        #if BALLOON_PAV_REUSE_OBSERVE
+        if Self.pavReuseObservationEnabled {
+            let poseBits=input.flatMap { [$0.x.bitPattern,$0.y.bitPattern] }
+            let referenceBits=previous.flatMap { [$0.x.bitPattern,$0.y.bitPattern] }
+            let wallBits=planes.flatMap { [$0.normal.x.bitPattern,$0.normal.y.bitPattern,$0.offset.bitPattern] }
+            // Delimit range and mouth lengths: no ambiguous concatenated keys.
+            let topology=[loopRanges.count] + loopRanges.flatMap { [$0.start,$0.count] }
+                + [mouth.count] + mouth.sorted()
+            let hasPrevious=pavObservedInput != nil
+            let samePose=hasPrevious && pavObservedInput == poseBits
+            let sameReference=hasPrevious && pavObservedReference == referenceBits
+            let sameWalls=hasPrevious && pavObservedWalls == wallBits
+            let sameTopology=hasPrevious && pavObservedTopology == topology
+            let validWalls=planes.filter { $0.normal.length.isFinite && $0.normal.length>0 }.count
+            // One line per actual call; aggregate booleans, never infer from frame-end poses.
+            print("PAV_REUSE_OBS",ObjectIdentifier(self),planes.count,validWalls,
+                hasPrevious ? 1:0,samePose ? 1:0,sameReference ? 1:0,
+                sameWalls ? 1:0,sameTopology ? 1:0)
+            pavObservedInput=poseBits;pavObservedReference=referenceBits
+            pavObservedWalls=wallBits;pavObservedTopology=topology
+        }
+        #endif
         for plane in planes {
             let length=plane.normal.length
             guard length.isFinite,length>0 else {continue}
@@ -33727,7 +33824,13 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         // END inner physical observation
 
 #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
-        do { try checkLocalMaterialState(); try validateSelectedReferenceGoals() }
+        do {
+            // Installed-reference goal validation begins with the same material
+            // check. No state change occurs between these adjacent calls.
+            // Non-selected bodies still require their standalone material check.
+            if dryReferenceInstallation == nil { try checkLocalMaterialState() }
+            try validateSelectedReferenceGoals()
+        }
         catch { abortOpenSubstep(cause: String(describing: error)); throw error }
 #endif
         try provenanceCheckLifecycleControl()
@@ -33776,6 +33879,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
 #endif
         let invDt = 1.0 / dt
         for i in 0..<vertexCount { workingVelocities[i] = (workingPositions[i] - workingPreviousPositions[i]) * invDt }
+        let acceptedConstraintVelocity = constrainedRigidVelocity(workingVelocities)
         finishReferenceNetProjectionVelocity(dt:dt)
         if options.velocityRetentionPerSecond < 1.0 {
             let k = pow(options.velocityRetentionPerSecond, dt)
@@ -33811,6 +33915,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         if options.maxVertexSpeed.isFinite {
             clampSpeeds(deformationMax: options.maxVertexSpeed, rigidMax: options.maxRigidSpeed)
         }
+        preserveConstrainedRigidVelocity(acceptedConstraintVelocity, dt: dt, options: options)
         updateRegionGeometry()
         updateVirialPressure(options: options)
 #if BALLOON_DONUT_PRODUCT_PREPARATION
@@ -37710,7 +37815,21 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                     throw SelectedDryReferenceFailure.shapeOutsideDomain
                 }
             case .dryRetainedBodyScalarV1, .dryZeroStockTerminalScalarV2:
-                do { try verifier.prepared.validateRetainedScalarPhysicalGoal(goal) }
+                do {
+                    // A substep alone is not a cache key: pressure/area targets
+                    // can change between calls. Compare all coordinate bits.
+                    if let cached = retainedScalarGoalValidationCache,
+                       cached.goal.count == goal.count,
+                       zip(cached.goal, goal).allSatisfy({
+                           $0.x.bitPattern == $1.x.bitPattern && $0.y.bitPattern == $1.y.bitPattern
+                       }) {
+                        try cached.result.get()
+                    } else {
+                        let result = Result { try verifier.prepared.validateRetainedScalarPhysicalGoal(goal) }
+                        retainedScalarGoalValidationCache = (goal, result)
+                        try result.get()
+                    }
+                }
                 catch let refusal as PreparedApprovedHoleGeometry.Refusal {
                     donutLastComposedTargetRefusal=refusal
                     throw SelectedDryReferenceFailure.shapeOutsideDomain
@@ -37987,6 +38106,160 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     private func selectedShapeMinimum(_ region: Region) -> Double { region.deflatedArea }
     private func selectedSlackMinimum(_ region: Region) -> Double { region.deflatedArea }
 #endif
+    // BEGIN transactional capture (generated by wf5/core/gen.py; Workflow 5 rollback, see eval-txn/README.md)
+    /// Copies every stored member; the returned function assigns them back into THIS object.
+    func transactionalCapture() -> () -> Void {
+        let tx_workingPositions=workingPositions
+        let tx_workingVelocities=workingVelocities
+        let tx_workingPreviousPositions=workingPreviousPositions
+        let tx_workingMasses=workingMasses
+        let tx_selectedEmptyExperimentPolicy=selectedEmptyExperimentPolicy;let tx_selectedPresetInflationExperimentPolicy=selectedPresetInflationExperimentPolicy;let tx_selectedPresetInflationPolicyInstalled=selectedPresetInflationPolicyInstalled;let tx_selectedEmptyPolicyInstalled=selectedEmptyPolicyInstalled;let tx_selectedEmptyFreeContext=selectedEmptyFreeContext;let tx_selectedInstantaneousEmptyFilterCalls=selectedInstantaneousEmptyFilterCalls
+        let tx_provenancePhase=provenancePhase;let tx_provenanceOwner=provenanceOwner;let tx_provenanceBudget=provenanceBudget;let tx_provenancePending=provenancePending;let tx_provenanceFrameID=provenanceFrameID;let tx_provenanceStandaloneMode=provenanceStandaloneMode
+        let tx_provenanceStandaloneFrame=provenanceStandaloneFrame;let tx_provenanceThread=provenanceThread;let tx_provenanceCallback=provenanceCallback;let tx_provenanceProjectionCallback=provenanceProjectionCallback;let tx_provenanceCurrentNodes=provenanceCurrentNodes;let tx_provenanceCurrentPair=provenanceCurrentPair
+        let tx_provenanceAttemptedTarget=provenanceAttemptedTarget;let tx_provenanceStoredWitness=provenanceStoredWitness;let tx_provenanceStoredFailure=provenanceStoredFailure;let tx_provenanceWitnessNeedsOwnerCapture=provenanceWitnessNeedsOwnerCapture;let tx_provenanceBuildingID=provenanceBuildingID;let tx_ownedLocalPointObservationOrdinal=ownedLocalPointObservationOrdinal
+        let tx_provenanceDomainMetadata=provenanceDomainMetadata;let tx_selfCCDStartPositions=selfCCDStartPositions;let tx_regions=regions;let tx_restEdgeLengths=restEdgeLengths;let tx_latexMassPerVertex=latexMassPerVertex;let tx_workingExternalForces=workingExternalForces
+        let tx_workingExtraVertexMass=workingExtraVertexMass;let tx_provenanceNozzle=provenanceNozzle;let tx_provenanceTied=provenanceTied;let tx_bendingGoal=bendingGoal;let tx_bendingLineForce=bendingLineForce;let tx_bendingLineStretch=bendingLineStretch
+        let tx_bendingTargetReusePassActive=bendingTargetReusePassActive;let tx_bendingTargetsPreparedInPass=bendingTargetsPreparedInPass;let tx_bendingRegionForce=bendingRegionForce;let tx_bendingRegionStretch=bendingRegionStretch;let tx_bendingDelta=bendingDelta;let tx_bendingScale=bendingScale
+        let tx_bendingGoalOwner=bendingGoalOwner;let tx_regionBendingStageFacts=regionBendingStageFacts;let tx_referencePredictedVelocities=referencePredictedVelocities;let tx_referenceShapeSubstepDT=referenceShapeSubstepDT;let tx_sharedFinalEndpointPrepared=sharedFinalEndpointPrepared;let tx_ownedSharedGeometryPending=ownedSharedGeometryPending
+        let tx_ownedSharedContactEntry=ownedSharedContactEntry;let tx_authoredMouthMaterialModeApplied=authoredMouthMaterialModeApplied;let tx_referenceShapeEdgeTargets=referenceShapeEdgeTargets;let tx_referencePredictionAccounting=referencePredictionAccounting;let tx_membraneDelta=membraneDelta;let tx_bendingStrideCache=bendingStrideCache
+        let tx_bendingRegionScale=bendingRegionScale;let tx_restArcPrefix=restArcPrefix;let tx_loopRestLength=loopRestLength;let tx_bendingThroatDistance=bendingThroatDistance;let tx_debugMaxEdge=debugMaxEdge;let tx_debugMaxBend=debugMaxBend
+        let tx_debugEdgeAt=debugEdgeAt;let tx_debugBendAt=debugBendAt;let tx_neckMaskCache=neckMaskCache;let tx_neckMaskRing=neckMaskRing;let tx_neckMaskNozzle=neckMaskNozzle;let tx_lastEdgeStretchLimit=lastEdgeStretchLimit
+        let tx_neckWidthCapCache=neckWidthCapCache;let tx_neckWidthCapKey=neckWidthCapKey;let tx_foldCrossSubsteps=foldCrossSubsteps;let tx_selfCCDWatch=selfCCDWatch;let tx_selfPenetrationFade=selfPenetrationFade;let tx_grabBrakeState=grabBrakeState
+        let tx_selfPenetrationFadeDirection=selfPenetrationFadeDirection;let tx_selfContactGoal=selfContactGoal;let tx_smoothedDeformation=smoothedDeformation;let tx_cachedLoops=cachedLoops;let tx_hardContactPlanes=hardContactPlanes;let tx_invalidHardContactFeature=invalidHardContactFeature
+        let tx_contactOrientationAttempts=contactOrientationAttempts;let tx_contactOrientationCommits=contactOrientationCommits;let tx_contactOrientationRejections=contactOrientationRejections;let tx_contactOrientationLastReason=contactOrientationLastReason;let tx_contactOrientationMaximumCorrection=contactOrientationMaximumCorrection;let tx_contactOrientationLastProposedCorrection=contactOrientationLastProposedCorrection
+        let tx_contactOrientationMaximumProposedCorrection=contactOrientationMaximumProposedCorrection;let tx_ownedTerminalValueCapture=ownedTerminalValueCapture;let tx_terminalEpochMotionRejections=terminalEpochMotionRejections;let tx_terminalLastEpochMotionReason=terminalLastEpochMotionReason;let tx_terminalLastSharedNonlinearPasses=terminalLastSharedNonlinearPasses;let tx_terminalLastMotionCertificates=terminalLastMotionCertificates
+        let tx_terminalEpochMotionCorrections=terminalEpochMotionCorrections;let tx_terminalLastEpochCorrectionDisplacement=terminalLastEpochCorrectionDisplacement;let tx_terminalFirstEpochMotionWitness=terminalFirstEpochMotionWitness;let tx_terminalEpochMotionWitnessesSkipped=terminalEpochMotionWitnessesSkipped;let tx_terminalCCDRejections=terminalCCDRejections;let tx_terminalLastReason=terminalLastReason
+        let tx_useCurrentNumericalEndpoint=useCurrentNumericalEndpoint;let tx_currentNumericalEndpointWallPlanes=currentNumericalEndpointWallPlanes;let tx_currentEndpointConflictScans=currentEndpointConflictScans;let tx_currentOwnedEndpointDiagnostic=currentOwnedEndpointDiagnostic;let tx_currentOwnedDrawableStageMS=currentOwnedDrawableStageMS;let tx_currentOwnedEndpointHolds=currentOwnedEndpointHolds
+        let tx_currentNumericalEndpointCommits=currentNumericalEndpointCommits;let tx_currentNumericalEndpointRepairs=currentNumericalEndpointRepairs;let tx_currentNumericalEndpointFailure=currentNumericalEndpointFailure;let tx_currentNumericalPhysicalDomain=currentNumericalPhysicalDomain;let tx_terminalLastCCDDisplacement=terminalLastCCDDisplacement;let tx_terminalLastRestorationDisplacement=terminalLastRestorationDisplacement
+        let tx_terminalLastCombinedDisplacement=terminalLastCombinedDisplacement;let tx_terminalDisplacementBudgetDiagnostic=terminalDisplacementBudgetDiagnostic;let tx_terminalDisplacementBudgetRecorded=terminalDisplacementBudgetRecorded;let tx_terminalMaximumCombinedDisplacement=terminalMaximumCombinedDisplacement;let tx_contactOrientationLastOuterPasses=contactOrientationLastOuterPasses;let tx_contactOrientationLastQPPivots=contactOrientationLastQPPivots
+        let tx_contactOrientationLastUnresolvedPriorCaps=contactOrientationLastUnresolvedPriorCaps;let tx_terminalCapRejectionWitnesses=terminalCapRejectionWitnesses;let tx_restorationRankRejectionWitnesses=restorationRankRejectionWitnesses;let tx_terminalCapWitnessesDropped=terminalCapWitnessesDropped;let tx_restorationRankWitnessesDropped=restorationRankWitnessesDropped;let tx_restorationDependentPivots=restorationDependentPivots
+        let tx_restorationDependentDecisions=restorationDependentDecisions;let tx_restorationDependentDecisionsDropped=restorationDependentDecisionsDropped;let tx_restorationBudgetRejectionWitnesses=restorationBudgetRejectionWitnesses;let tx_restorationBudgetWitnessesDropped=restorationBudgetWitnessesDropped;let tx_terminalConstraintCalls=terminalConstraintCalls;let tx_terminalResidualCCDSeeds=terminalResidualCCDSeeds
+        let tx_terminalFirstResidualCCDWitness=terminalFirstResidualCCDWitness;let tx_terminalResidualCCDWitnessesSkipped=terminalResidualCCDWitnessesSkipped;let tx_lastPenetration=lastPenetration;let tx_penetrationNow=penetrationNow;let tx_windowPenetrationNow=windowPenetrationNow;let tx_implicitMembraneScratch=implicitMembraneScratch
+        let tx_implicitMaterialCaches=implicitMaterialCaches;let tx_numericalCurvatureYieldObservation=numericalCurvatureYieldObservation
+#if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+        let tx_selectedHoleMaterialIdentity=selectedHoleMaterialIdentity;let tx_selectedHoleContactDomain=selectedHoleContactDomain;let tx_selectedHoleGeometryAdmission=selectedHoleGeometryAdmission;let tx_selectedHoleCommittedGeometry=selectedHoleCommittedGeometry;let tx_selectedHoleGeometryReferenceIdentity=selectedHoleGeometryReferenceIdentity;let tx_selectedHoleResourceSHA256=selectedHoleResourceSHA256
+        let tx_ordinaryMaterialArchive=ordinaryMaterialArchive;let tx_localNeckMaterialIdentity=localNeckMaterialIdentity;let tx_localNeckMaterialSizeScale=localNeckMaterialSizeScale;let tx_localNeckReservePolicy=localNeckReservePolicy;let tx_localNeckComplianceSoftness=localNeckComplianceSoftness;let tx_localNeckComplianceScale=localNeckComplianceScale
+        let tx_localNeckStandardStrain=localNeckStandardStrain;let tx_localNeckRestLengths=localNeckRestLengths;let tx_localNeckKeyframes=localNeckKeyframes;let tx_localNeckTargetArea=localNeckTargetArea;let tx_localNeckTargetLengths=localNeckTargetLengths;let tx_localMaterialBirthWindowOpen=localMaterialBirthWindowOpen
+        let tx_localMaterialFailure=localMaterialFailure;let tx_dryReferenceInstallation=dryReferenceInstallation;let tx_selectedTerminalReference=selectedTerminalReference;let tx_selectedReferenceGoals=selectedReferenceGoals;let tx_selectedDryEnvironment=selectedDryEnvironment;let tx_selectedBodyGoalMoles=selectedBodyGoalMoles
+        let tx_materialPassUsesPreparedSelectedTargets=materialPassUsesPreparedSelectedTargets;let tx_materialTailRowCandidateEnabled=materialTailRowCandidateEnabled;let tx_materialTailRowCandidateProfile=materialTailRowCandidateProfile;let tx_materialTailRowCandidateRevision=materialTailRowCandidateRevision;let tx_materialTailRowCandidateBodyIndex=materialTailRowCandidateBodyIndex;let tx_selectedPassiveFilterCalls=selectedPassiveFilterCalls
+        let tx_selectedPassiveFilterCertified=selectedPassiveFilterCertified;let tx_selectedPassiveFilterIdentity=selectedPassiveFilterIdentity;let tx_selectedPassiveFilterFailures=selectedPassiveFilterFailures;let tx_selectedPassiveFilterLastReceipt=selectedPassiveFilterLastReceipt;let tx_keyframeSet=keyframeSet
+#endif
+#if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+#if BALLOON_DONUT_PRODUCT_PREPARATION
+        let tx_donutProductChartAdmission=donutProductChartAdmission
+#endif
+#endif
+#if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+#if BALLOON_PHYSICAL_DRAWABLE_EPOCHS_R1
+        let tx_runtimePhysicalEpoch=runtimePhysicalEpoch;let tx_runtimeDrawableEpoch=runtimeDrawableEpoch
+#endif
+#endif
+#if BALLOON_DONUT_PRODUCT_PREPARATION
+        let tx_ownedRuntime=ownedRuntime;let tx_ownedTerminalFailureObservation=ownedTerminalFailureObservation;let tx_ownedTerminalPendingObservation=ownedTerminalPendingObservation;let tx_ownedDryCyclePolicy=ownedDryCyclePolicy;let tx_ownedDryCyclePolicyInstalled=ownedDryCyclePolicyInstalled;let tx_ownedEmptyFreeContext=ownedEmptyFreeContext
+        let tx_ownedTerminalPendingObservationBinding=ownedTerminalPendingObservationBinding;let tx_ownedPrepared=ownedPrepared;let tx_ownedDrawableBuilder=ownedDrawableBuilder;let tx_ownedTerminalScalarBinding=ownedTerminalScalarBinding;let tx_ownedAcceptedRegionSnapshots=ownedAcceptedRegionSnapshots;let tx_ownedAcceptedLambda=ownedAcceptedLambda
+        let tx_ownedAcceptedOptical=ownedAcceptedOptical;let tx_donutColdSettlingPermit=donutColdSettlingPermit;let tx_donutWorldExecutionPermit=donutWorldExecutionPermit;let tx_donutFrozenContour=donutFrozenContour;let tx_virtualPartitionProposalValues=virtualPartitionProposalValues;let tx_virtualPartitionSuccessValues=virtualPartitionSuccessValues
+        let tx_virtualPartitionDiagnosticOverflow=virtualPartitionDiagnosticOverflow;let tx_virtualPartitionClampActivated=virtualPartitionClampActivated
+#endif
+#if BALLOON_R141_REFERENCE_DOMAIN_SEPARATION
+        let tx_r141PhysicalReferenceScope=r141PhysicalReferenceScope
+#endif
+#if BALLOON_DONUT_PRODUCT_PREPARATION
+#if BALLOON_DONUT_ZERO_EXIT_CONTINUATION
+        let tx_donutExitLifecycle=donutExitLifecycle;let tx_donutExitPrepared=donutExitPrepared;let tx_donutExitBudget=donutExitBudget;let tx_donutExitAcceptedFrameCapture=donutExitAcceptedFrameCapture;let tx_donutExitLastWorkReport=donutExitLastWorkReport
+#endif
+#endif
+#if BALLOON_DONUT_PRODUCT_PREPARATION
+#if (BALLOON_DONUT_PRODUCT_PREPARATION && BALLOON_DONUT_COHERENT_KNOT_GOAL_REPAIR)
+        let tx_donutLastComposedTargetRefusal=donutLastComposedTargetRefusal;let tx_donutCoherentKnotGoalAttempts=donutCoherentKnotGoalAttempts;let tx_donutCoherentKnotGoalAccepted=donutCoherentKnotGoalAccepted;let tx_donutCoherentKnotGoalValidations=donutCoherentKnotGoalValidations;let tx_donutCoherentKnotLegacyFailure=donutCoherentKnotLegacyFailure;let tx_donutCoherentKnotRetryFailure=donutCoherentKnotRetryFailure
+#endif
+#endif
+#if BALLOON_DONUT_FULL_PHYSICAL_CONSTRUCTION
+        let tx_donutPhysicalConstructionScans=donutPhysicalConstructionScans;let tx_donutPhysicalConstructionChecks=donutPhysicalConstructionChecks;let tx_donutPhysicalConstructionFeedbackPasses=donutPhysicalConstructionFeedbackPasses;let tx_donutPhysicalConstructionLastConflictVertices=donutPhysicalConstructionLastConflictVertices
+#endif
+        let tx_regions_c=regions.map{$0.transactionalCapture()}
+        let tx_provenanceOwner_c=provenanceOwner?.transactionalCapture()
+#if BALLOON_DONUT_PRODUCT_PREPARATION
+        let tx_ownedRuntime_c=ownedRuntime?.transactionalCapture()
+#endif
+        let tx_provenanceRevision=provenanceRevision
+        func transactionalRestore() {
+            workingPositions=tx_workingPositions
+            workingVelocities=tx_workingVelocities
+            workingPreviousPositions=tx_workingPreviousPositions
+            workingMasses=tx_workingMasses
+            selectedEmptyExperimentPolicy=tx_selectedEmptyExperimentPolicy;selectedPresetInflationExperimentPolicy=tx_selectedPresetInflationExperimentPolicy;selectedPresetInflationPolicyInstalled=tx_selectedPresetInflationPolicyInstalled;selectedEmptyPolicyInstalled=tx_selectedEmptyPolicyInstalled;selectedEmptyFreeContext=tx_selectedEmptyFreeContext;selectedInstantaneousEmptyFilterCalls=tx_selectedInstantaneousEmptyFilterCalls
+            provenancePhase=tx_provenancePhase;provenanceOwner=tx_provenanceOwner;provenanceBudget=tx_provenanceBudget;provenancePending=tx_provenancePending;provenanceFrameID=tx_provenanceFrameID;provenanceStandaloneMode=tx_provenanceStandaloneMode
+            provenanceStandaloneFrame=tx_provenanceStandaloneFrame;provenanceThread=tx_provenanceThread;provenanceCallback=tx_provenanceCallback;provenanceProjectionCallback=tx_provenanceProjectionCallback;provenanceCurrentNodes=tx_provenanceCurrentNodes;provenanceCurrentPair=tx_provenanceCurrentPair
+            provenanceAttemptedTarget=tx_provenanceAttemptedTarget;provenanceStoredWitness=tx_provenanceStoredWitness;provenanceStoredFailure=tx_provenanceStoredFailure;provenanceWitnessNeedsOwnerCapture=tx_provenanceWitnessNeedsOwnerCapture;provenanceBuildingID=tx_provenanceBuildingID;ownedLocalPointObservationOrdinal=tx_ownedLocalPointObservationOrdinal
+            provenanceDomainMetadata=tx_provenanceDomainMetadata;selfCCDStartPositions=tx_selfCCDStartPositions;regions=tx_regions;restEdgeLengths=tx_restEdgeLengths;latexMassPerVertex=tx_latexMassPerVertex;workingExternalForces=tx_workingExternalForces
+            workingExtraVertexMass=tx_workingExtraVertexMass;provenanceNozzle=tx_provenanceNozzle;provenanceTied=tx_provenanceTied;bendingGoal=tx_bendingGoal;bendingLineForce=tx_bendingLineForce;bendingLineStretch=tx_bendingLineStretch
+            bendingTargetReusePassActive=tx_bendingTargetReusePassActive;bendingTargetsPreparedInPass=tx_bendingTargetsPreparedInPass;bendingRegionForce=tx_bendingRegionForce;bendingRegionStretch=tx_bendingRegionStretch;bendingDelta=tx_bendingDelta;bendingScale=tx_bendingScale
+            bendingGoalOwner=tx_bendingGoalOwner;regionBendingStageFacts=tx_regionBendingStageFacts;referencePredictedVelocities=tx_referencePredictedVelocities;referenceShapeSubstepDT=tx_referenceShapeSubstepDT;sharedFinalEndpointPrepared=tx_sharedFinalEndpointPrepared;ownedSharedGeometryPending=tx_ownedSharedGeometryPending
+            ownedSharedContactEntry=tx_ownedSharedContactEntry;authoredMouthMaterialModeApplied=tx_authoredMouthMaterialModeApplied;referenceShapeEdgeTargets=tx_referenceShapeEdgeTargets;referencePredictionAccounting=tx_referencePredictionAccounting;membraneDelta=tx_membraneDelta;bendingStrideCache=tx_bendingStrideCache
+            bendingRegionScale=tx_bendingRegionScale;restArcPrefix=tx_restArcPrefix;loopRestLength=tx_loopRestLength;bendingThroatDistance=tx_bendingThroatDistance;debugMaxEdge=tx_debugMaxEdge;debugMaxBend=tx_debugMaxBend
+            debugEdgeAt=tx_debugEdgeAt;debugBendAt=tx_debugBendAt;neckMaskCache=tx_neckMaskCache;neckMaskRing=tx_neckMaskRing;neckMaskNozzle=tx_neckMaskNozzle;lastEdgeStretchLimit=tx_lastEdgeStretchLimit
+            neckWidthCapCache=tx_neckWidthCapCache;neckWidthCapKey=tx_neckWidthCapKey;foldCrossSubsteps=tx_foldCrossSubsteps;selfCCDWatch=tx_selfCCDWatch;selfPenetrationFade=tx_selfPenetrationFade;grabBrakeState=tx_grabBrakeState
+            selfPenetrationFadeDirection=tx_selfPenetrationFadeDirection;selfContactGoal=tx_selfContactGoal;smoothedDeformation=tx_smoothedDeformation;cachedLoops=tx_cachedLoops;hardContactPlanes=tx_hardContactPlanes;invalidHardContactFeature=tx_invalidHardContactFeature
+            contactOrientationAttempts=tx_contactOrientationAttempts;contactOrientationCommits=tx_contactOrientationCommits;contactOrientationRejections=tx_contactOrientationRejections;contactOrientationLastReason=tx_contactOrientationLastReason;contactOrientationMaximumCorrection=tx_contactOrientationMaximumCorrection;contactOrientationLastProposedCorrection=tx_contactOrientationLastProposedCorrection
+            contactOrientationMaximumProposedCorrection=tx_contactOrientationMaximumProposedCorrection;ownedTerminalValueCapture=tx_ownedTerminalValueCapture;terminalEpochMotionRejections=tx_terminalEpochMotionRejections;terminalLastEpochMotionReason=tx_terminalLastEpochMotionReason;terminalLastSharedNonlinearPasses=tx_terminalLastSharedNonlinearPasses;terminalLastMotionCertificates=tx_terminalLastMotionCertificates
+            terminalEpochMotionCorrections=tx_terminalEpochMotionCorrections;terminalLastEpochCorrectionDisplacement=tx_terminalLastEpochCorrectionDisplacement;terminalFirstEpochMotionWitness=tx_terminalFirstEpochMotionWitness;terminalEpochMotionWitnessesSkipped=tx_terminalEpochMotionWitnessesSkipped;terminalCCDRejections=tx_terminalCCDRejections;terminalLastReason=tx_terminalLastReason
+            useCurrentNumericalEndpoint=tx_useCurrentNumericalEndpoint;currentNumericalEndpointWallPlanes=tx_currentNumericalEndpointWallPlanes;currentEndpointConflictScans=tx_currentEndpointConflictScans;currentOwnedEndpointDiagnostic=tx_currentOwnedEndpointDiagnostic;currentOwnedDrawableStageMS=tx_currentOwnedDrawableStageMS;currentOwnedEndpointHolds=tx_currentOwnedEndpointHolds
+            currentNumericalEndpointCommits=tx_currentNumericalEndpointCommits;currentNumericalEndpointRepairs=tx_currentNumericalEndpointRepairs;currentNumericalEndpointFailure=tx_currentNumericalEndpointFailure;currentNumericalPhysicalDomain=tx_currentNumericalPhysicalDomain;terminalLastCCDDisplacement=tx_terminalLastCCDDisplacement;terminalLastRestorationDisplacement=tx_terminalLastRestorationDisplacement
+            terminalLastCombinedDisplacement=tx_terminalLastCombinedDisplacement;terminalDisplacementBudgetDiagnostic=tx_terminalDisplacementBudgetDiagnostic;terminalDisplacementBudgetRecorded=tx_terminalDisplacementBudgetRecorded;terminalMaximumCombinedDisplacement=tx_terminalMaximumCombinedDisplacement;contactOrientationLastOuterPasses=tx_contactOrientationLastOuterPasses;contactOrientationLastQPPivots=tx_contactOrientationLastQPPivots
+            contactOrientationLastUnresolvedPriorCaps=tx_contactOrientationLastUnresolvedPriorCaps;terminalCapRejectionWitnesses=tx_terminalCapRejectionWitnesses;restorationRankRejectionWitnesses=tx_restorationRankRejectionWitnesses;terminalCapWitnessesDropped=tx_terminalCapWitnessesDropped;restorationRankWitnessesDropped=tx_restorationRankWitnessesDropped;restorationDependentPivots=tx_restorationDependentPivots
+            restorationDependentDecisions=tx_restorationDependentDecisions;restorationDependentDecisionsDropped=tx_restorationDependentDecisionsDropped;restorationBudgetRejectionWitnesses=tx_restorationBudgetRejectionWitnesses;restorationBudgetWitnessesDropped=tx_restorationBudgetWitnessesDropped;terminalConstraintCalls=tx_terminalConstraintCalls;terminalResidualCCDSeeds=tx_terminalResidualCCDSeeds
+            terminalFirstResidualCCDWitness=tx_terminalFirstResidualCCDWitness;terminalResidualCCDWitnessesSkipped=tx_terminalResidualCCDWitnessesSkipped;lastPenetration=tx_lastPenetration;penetrationNow=tx_penetrationNow;windowPenetrationNow=tx_windowPenetrationNow;implicitMembraneScratch=tx_implicitMembraneScratch
+            implicitMaterialCaches=tx_implicitMaterialCaches;numericalCurvatureYieldObservation=tx_numericalCurvatureYieldObservation
+#if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+            selectedHoleMaterialIdentity=tx_selectedHoleMaterialIdentity;selectedHoleContactDomain=tx_selectedHoleContactDomain;selectedHoleGeometryAdmission=tx_selectedHoleGeometryAdmission;selectedHoleCommittedGeometry=tx_selectedHoleCommittedGeometry;selectedHoleGeometryReferenceIdentity=tx_selectedHoleGeometryReferenceIdentity;selectedHoleResourceSHA256=tx_selectedHoleResourceSHA256
+            ordinaryMaterialArchive=tx_ordinaryMaterialArchive;localNeckMaterialIdentity=tx_localNeckMaterialIdentity;localNeckMaterialSizeScale=tx_localNeckMaterialSizeScale;localNeckReservePolicy=tx_localNeckReservePolicy;localNeckComplianceSoftness=tx_localNeckComplianceSoftness;localNeckComplianceScale=tx_localNeckComplianceScale
+            localNeckStandardStrain=tx_localNeckStandardStrain;localNeckRestLengths=tx_localNeckRestLengths;localNeckKeyframes=tx_localNeckKeyframes;localNeckTargetArea=tx_localNeckTargetArea;localNeckTargetLengths=tx_localNeckTargetLengths;localMaterialBirthWindowOpen=tx_localMaterialBirthWindowOpen
+            localMaterialFailure=tx_localMaterialFailure;dryReferenceInstallation=tx_dryReferenceInstallation;selectedTerminalReference=tx_selectedTerminalReference;selectedReferenceGoals=tx_selectedReferenceGoals;selectedDryEnvironment=tx_selectedDryEnvironment;selectedBodyGoalMoles=tx_selectedBodyGoalMoles
+            materialPassUsesPreparedSelectedTargets=tx_materialPassUsesPreparedSelectedTargets;materialTailRowCandidateEnabled=tx_materialTailRowCandidateEnabled;materialTailRowCandidateProfile=tx_materialTailRowCandidateProfile;materialTailRowCandidateRevision=tx_materialTailRowCandidateRevision;materialTailRowCandidateBodyIndex=tx_materialTailRowCandidateBodyIndex;selectedPassiveFilterCalls=tx_selectedPassiveFilterCalls
+            selectedPassiveFilterCertified=tx_selectedPassiveFilterCertified;selectedPassiveFilterIdentity=tx_selectedPassiveFilterIdentity;selectedPassiveFilterFailures=tx_selectedPassiveFilterFailures;selectedPassiveFilterLastReceipt=tx_selectedPassiveFilterLastReceipt;keyframeSet=tx_keyframeSet
+#endif
+#if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+#if BALLOON_DONUT_PRODUCT_PREPARATION
+            donutProductChartAdmission=tx_donutProductChartAdmission
+#endif
+#endif
+#if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+#if BALLOON_PHYSICAL_DRAWABLE_EPOCHS_R1
+            runtimePhysicalEpoch=tx_runtimePhysicalEpoch;runtimeDrawableEpoch=tx_runtimeDrawableEpoch
+#endif
+#endif
+#if BALLOON_DONUT_PRODUCT_PREPARATION
+            ownedRuntime=tx_ownedRuntime;ownedTerminalFailureObservation=tx_ownedTerminalFailureObservation;ownedTerminalPendingObservation=tx_ownedTerminalPendingObservation;ownedDryCyclePolicy=tx_ownedDryCyclePolicy;ownedDryCyclePolicyInstalled=tx_ownedDryCyclePolicyInstalled;ownedEmptyFreeContext=tx_ownedEmptyFreeContext
+            ownedTerminalPendingObservationBinding=tx_ownedTerminalPendingObservationBinding;ownedPrepared=tx_ownedPrepared;ownedDrawableBuilder=tx_ownedDrawableBuilder;ownedTerminalScalarBinding=tx_ownedTerminalScalarBinding;ownedAcceptedRegionSnapshots=tx_ownedAcceptedRegionSnapshots;ownedAcceptedLambda=tx_ownedAcceptedLambda
+            ownedAcceptedOptical=tx_ownedAcceptedOptical;donutColdSettlingPermit=tx_donutColdSettlingPermit;donutWorldExecutionPermit=tx_donutWorldExecutionPermit;donutFrozenContour=tx_donutFrozenContour;virtualPartitionProposalValues=tx_virtualPartitionProposalValues;virtualPartitionSuccessValues=tx_virtualPartitionSuccessValues
+            virtualPartitionDiagnosticOverflow=tx_virtualPartitionDiagnosticOverflow;virtualPartitionClampActivated=tx_virtualPartitionClampActivated
+#endif
+#if BALLOON_R141_REFERENCE_DOMAIN_SEPARATION
+            r141PhysicalReferenceScope=tx_r141PhysicalReferenceScope
+#endif
+#if BALLOON_DONUT_PRODUCT_PREPARATION
+#if BALLOON_DONUT_ZERO_EXIT_CONTINUATION
+            donutExitLifecycle=tx_donutExitLifecycle;donutExitPrepared=tx_donutExitPrepared;donutExitBudget=tx_donutExitBudget;donutExitAcceptedFrameCapture=tx_donutExitAcceptedFrameCapture;donutExitLastWorkReport=tx_donutExitLastWorkReport
+#endif
+#endif
+#if BALLOON_DONUT_PRODUCT_PREPARATION
+#if (BALLOON_DONUT_PRODUCT_PREPARATION && BALLOON_DONUT_COHERENT_KNOT_GOAL_REPAIR)
+            donutLastComposedTargetRefusal=tx_donutLastComposedTargetRefusal;donutCoherentKnotGoalAttempts=tx_donutCoherentKnotGoalAttempts;donutCoherentKnotGoalAccepted=tx_donutCoherentKnotGoalAccepted;donutCoherentKnotGoalValidations=tx_donutCoherentKnotGoalValidations;donutCoherentKnotLegacyFailure=tx_donutCoherentKnotLegacyFailure;donutCoherentKnotRetryFailure=tx_donutCoherentKnotRetryFailure
+#endif
+#endif
+#if BALLOON_DONUT_FULL_PHYSICAL_CONSTRUCTION
+            donutPhysicalConstructionScans=tx_donutPhysicalConstructionScans;donutPhysicalConstructionChecks=tx_donutPhysicalConstructionChecks;donutPhysicalConstructionFeedbackPasses=tx_donutPhysicalConstructionFeedbackPasses;donutPhysicalConstructionLastConflictVertices=tx_donutPhysicalConstructionLastConflictVertices
+#endif
+            for f in tx_regions_c {f()}
+            tx_provenanceOwner_c?()
+#if BALLOON_DONUT_PRODUCT_PREPARATION
+            tx_ownedRuntime_c?()
+#endif
+            provenanceRevision=tx_provenanceRevision
+        }
+        return transactionalRestore
+    }
+    // END transactional capture
 }
 
 // BEGIN additive helper-only exact-horizontal Free/disjoint construction.
@@ -38044,7 +38317,7 @@ extension SoftBalloon {
               // A genuine constructor-sealed generation1 Free root is already
               // authenticated. Only missing/uncommitted roots are excluded.
               root.generation > 0, root.bodyIncarnation == provenanceBuildingID,
-              root.topologyVersion == 0, root.poseBits == provenanceBits(reference),
+              root.topologyVersion == 0, provenancePoseBitsEqual(root.poseBits, reference),
               root.eligibilityPolicy == provenancePolicy(), let authenticatedPairs = try? provenancePairs(), root.pairs == authenticatedPairs,
               let current = try? owner.begin(epoch: provenancePoints(reference)), current === root else { return nil }
         var demands = Set<RestorationFreeDisjointDemand>()
@@ -55898,10 +56171,19 @@ extension SoftBalloon {
     /// World-only synchronous scope. A nil request leaves ordinary passive
     /// damping active. The reference backend still uses its original receipt.
     func endSubstepWithOwnedEmptyFreeCheck(dt:Double,options:SolverOptions,
+        constrainedBodyWeights: [Double]? = nil,
         emptyFreeCheck: (([Vector2],[Vector2])->Bool)?,
         contactCorrectionLimit:Double?,hardContactValidator:(([Vector2],[Int])->String?)?,
         hardContactFeatureQuery:HardContactFeatureQuery?) throws {
-        guard ownedEmptyFreeContext == nil else {throw OwnedRuntimeBody.Failure.invalidPhase}
+        guard ownedEmptyFreeContext == nil, constrainedVelocityWeights == nil else {throw OwnedRuntimeBody.Failure.invalidPhase}
+        if let weights = constrainedBodyWeights {
+            guard weights.count == vertexCount, weights.allSatisfy({ $0.isFinite && $0 >= 0 }),
+                  weights.reduce(0,+).isFinite, weights.reduce(0,+) > 0 else {
+                throw OwnedRuntimeFailure.unsupportedTransition("invalid_body_constraint_weights")
+            }
+            constrainedVelocityWeights = weights
+        }
+        defer { constrainedVelocityWeights = nil }
         if let revalidate=emptyFreeCheck {
             guard ownedDryCyclePolicy.allowsEmpty,let owner=ownedRuntime else {
                 throw OwnedRuntimeFailure.unsupportedTransition("empty_filter_scope")
@@ -56347,6 +56629,7 @@ extension SoftBalloon {
 #endif
         let invDt = 1.0 / dt
         for i in 0..<vertexCount { workingVelocities[i] = (workingPositions[i] - workingPreviousPositions[i]) * invDt }
+        let acceptedConstraintVelocity = constrainedRigidVelocity(workingVelocities)
         finishReferenceNetProjectionVelocity(dt:dt)
         if options.velocityRetentionPerSecond < 1.0 {
             let k = pow(options.velocityRetentionPerSecond, dt)
@@ -56382,6 +56665,7 @@ extension SoftBalloon {
         if options.maxVertexSpeed.isFinite {
             clampSpeeds(deformationMax: options.maxVertexSpeed, rigidMax: options.maxRigidSpeed)
         }
+        preserveConstrainedRigidVelocity(acceptedConstraintVelocity, dt: dt, options: options)
         updateRegionGeometry()
         updateVirialPressure(options: options)
 

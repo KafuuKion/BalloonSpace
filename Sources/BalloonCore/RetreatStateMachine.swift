@@ -327,6 +327,12 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
         return overlap / area
     }
 
+    /// `overlapRatio`的模块内入口：「新窗口深压即退避」用同一算式量进入（与挤压归还同口径）。
+    static func windowOverlapRatio(windows: [WindowObstacle], boundingBox: BoardRect,
+                                   include: (WindowObstacle) -> Bool) -> Double {
+        overlapRatio(windows: windows, boundingBox: boundingBox, include: include)
+    }
+
     /// 因拥挤而立刻退避（不等0.16 s门限）。`blockers`为当前压着它的窗口，可为空。
     public mutating func forceRetreat(blockers: Set<Int>, crowded: Bool, covered: Bool = false,
                                       crushed: Bool = false, spawnedBehind: Bool = false,
@@ -361,6 +367,12 @@ public struct RetreatStateMachine: Equatable, Codable, Sendable {
     /// 重新开始限速倒计时（决策169）：回到普通层那一刻也要限速，理由见`PhysicsWorld.returnToNormal`。
     public mutating func beginSpeedLimit(seconds: Double) {
         speedLimitRemaining = Swift.max(speedLimitRemaining, seconds)
+    }
+
+    /// Workflow 5 flicker rule: a dwell-gated release (crushed, covered, squeeze) waits `seconds` more from now.
+    public mutating func extendDwell(seconds: Double) {
+        guard isRetreated else { return }
+        retreatedDuration = Swift.min(retreatedDuration, RetreatStateMachine.minRetreatDwellSeconds - seconds)
     }
 
     /// 退避后的限速倒计时。

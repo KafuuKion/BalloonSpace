@@ -36,7 +36,10 @@ final class DisplayManager {
 
     func refresh() {
         let screens = NSScreen.screens
-        guard let main = screens.first(where: { $0.frame.origin == .zero }) ?? screens.first else { return }
+        guard let main = screens.first(where: { $0.frame.origin == .zero }) ?? screens.first else {
+            displays = []
+            return
+        }
         let mainID = displayID(of: main)
         let probes = screens.map { screen -> ScreenProbe in
             let id = displayID(of: screen)

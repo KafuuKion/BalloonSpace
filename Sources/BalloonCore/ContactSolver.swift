@@ -2440,7 +2440,11 @@ public struct ContactSolver {
                     // These residuals describe the current iterate, whose best
                     // feasible progress was already retained in the prior step.
                     // Do not factor/advance once more just to inspect them later.
-                    if currentFeasible,primalError<=precision,dualError<=precision,mu<=0.5*gap*gap {
+                    // An unchanged origin may not end a prepared-target solve:
+                    // these absolute tolerances can exceed the whole tracking
+                    // objective, so the origin would discard a useful target.
+                    let originDiscardsTarget=desiredPositions != nil && !(bestEnergy<originEnergy) && trackingRHS.contains{$0 != 0}
+                    if currentFeasible,primalError<=precision,dualError<=precision,mu<=0.5*gap*gap,!originDiscardsTarget {
                         iterations=iteration;converged=true;break
                     }
                     let dh=(0..<nh).map{dual[0][$0]/slack[0][$0]}
@@ -3814,6 +3818,7 @@ public struct ContactSolver {
             return (1,[])
         }
         let eventRoundoff=motionScale>0 ? 64*Double.ulpOfOne*(coordinateScale+motionScale)/motionScale:0
+        let maximumLayerPadding = materialLayers ? (capsuleRadius.isNaN ? Double.infinity : max(capsuleRadius, 0)) : 0
         materialEventPairs: for i in edges.indices {
             let a=edges[i]
             for j in (i+1)..<edges.count {
@@ -3823,6 +3828,10 @@ public struct ContactSolver {
                 if motionScale>0 && geometricStepFraction<1 && geometricStepFraction<=eventRoundoff {break materialEventPairs}
                 let b=edges[j]
                 if b.minX>a.maxX+(materialLayers ? capsuleRadius:0) {break}
+                // Conservative Y rejection before body/loop classification.
+                // Any later per-pair padding is at most this value; retained
+                // pairs still run the existing exact-padding and eligibility checks.
+                if materialLayers && (b.minY > a.maxY + maximumLayerPadding || a.minY > b.maxY + maximumLayerPadding) { continue }
                 let sameBody=materialLayers && a.body==b.body
                 let sameLoop=sameBody && balloons[a.body].loopOfVertex[a.first]==balloons[a.body].loopOfVertex[b.first]
                 let crossLayer=sameBody && !sameLoop && balloons[a.body].mainCrossLoopContactEnabled
@@ -5310,4 +5319,25 @@ public struct ContactSolver {
         }
         return nil
     }
+    // BEGIN transactional memory (Workflow 5 rollback, see eval-txn/README.md section 1.2)
+    /// Cross-frame memory for `PhysicsWorld.rollbackRefusedFrame`. A struct copy shares every buffer
+    /// (copy-on-write). The grid scratch is dropped so the copy never pins it; `accum`, `accumShift` and
+    /// `pairPenetrationNow` are zeroed per pass, only their length matters (the grow test at the pass start).
+    struct TransactionalMemory {fileprivate var solver:ContactSolver;fileprivate let accumCount:Int}
+    func transactionalMemory() -> TransactionalMemory {
+        var copy=self
+        copy.cellCounts=[];copy.cellStart=[];copy.cellEdges=[];copy.hits=[]
+        copy.accum=[];copy.accumShift=[];copy.pairPenetrationNow=[]
+        return TransactionalMemory(solver:copy,accumCount:accum.count)
+    }
+    mutating func restoreTransactionalMemory(_ memory: TransactionalMemory) {
+        let grid=(cellCounts,cellStart,cellEdges,hits)
+        let scratch=accum.count==memory.accumCount ? (accum,accumShift,pairPenetrationNow) :
+            ([Vector2](repeating:.zero,count:memory.accumCount),[Vector2](repeating:.zero,count:memory.accumCount),
+             [Double](repeating:0,count:memory.accumCount))
+        self=memory.solver
+        (cellCounts,cellStart,cellEdges,hits)=grid
+        (accum,accumShift,pairPenetrationNow)=scratch
+    }
+    // END transactional memory
 }

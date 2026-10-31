@@ -80,7 +80,17 @@ final class R141OwnedAppRuntime {
         return try NC7OrdinaryWorldConstruction.makeRoutedWorld(settings: settings, rng: rng)
         #endif
     }
-    private var world: PhysicsWorld
+    // BEGIN refusal recovery (Workflow 5): the product world keeps a pre-frame snapshot so a refused frame is rolled back
+    // and the refused ball retreats instead of pausing the whole world. didSet covers every later swap; init sets it once.
+    private var world: PhysicsWorld { didSet { world.transactionalFrames = true } }
+    private var refusalRecoveries = 0
+    private var lastRefusalRecovery: [String: Any]?
+    /// Main-thread callback: the ball whose hold (grab, surface force, inflate hold) the recovery ended.
+    var onHoldDropped: ((BalloonID) -> Void)?
+    /// The ball whose hold a recovery dropped, until the InputRouter ends that gesture (`abandonHold`, mouse-up) or a
+    /// new one begins. Until then every mouse-move re-sends `inflateHoldBegin` for it, which would restart the puff.
+    private var droppedHoldID: BalloonID?
+    // END refusal recovery
     private let initialSettings: PhysicsSettings
     private let recipe: NC7DonutProductBirthRecipe
     private let resourceIdentity: [String: String]
@@ -178,6 +188,8 @@ final class R141OwnedAppRuntime {
     private var depthTuning: PressureDepthTuning?
     private var gestureDepthMapping: PressureDepthMapping?
     private var configuredPressureMode: PressureMode = .depthPress
+    private var consumingPressureMode: PressureMode = .depthPress
+    private var futurePressureConfiguration = PressureConfiguration()
     private var pressureSettingsCalibration: PressureGestureCoordinator<BalloonID>.Calibration?
     func configureFuturePressure(_ config: PressureConfiguration,
         calibration: PressureGestureCoordinator<BalloonID>.Calibration? = nil,
@@ -188,15 +200,69 @@ final class R141OwnedAppRuntime {
             guard !config.enabled || config.mode != .depthPress || depthMapping != nil || depthTuning != nil else {
                 throw IPCError("Depth requires explicit engineering mapping; product depth UI remains unavailable")
             }
-            latestPressureDemand = nil; consumedPressure = nil; pendingPressureBegins.removeAll()
-            clearPublishedPressureDepth()
-            self.depthMapping=depthMapping;self.depthTuning=depthTuning;gestureDepthMapping=nil;configuredPressureMode=config.mode
-            if config.enabled && config.mode == .depthPress {
-                _ = world.configurePressureDepth(enabled:true,maxSampleAge:config.maxSampleAge)
-            } else {
-                _ = world.configurePressureAmplification(enabled: config.enabled && config.mode == .amplify,
-                    maxSampleAge: config.maxSampleAge, maximumMultiplier: 1 + config.outputCeiling)
+            // Retain only a consumed, still-owned ordinary hold in this exact
+            // calibration. A settings edit must not synthesize another grab.
+            let retained = config.enabled && calibration != nil &&
+                !paused && !systemSuspended && !terminationPending
+                ? consumedPressure.flatMap { current in
+                    world.pressureForceLease(for: current.target) == current.lease ? current : nil
+                } : nil
+            if retained == nil {
+                latestPressureDemand = nil; consumedPressure = nil; pendingPressureBegins.removeAll()
+                clearPublishedPressureDepth(); gestureDepthMapping = nil
             }
+            // Resolve a newly enabled depth mapping from this already consumed
+            // target, not a synthetic grab callback or global selection.
+            if let current = retained, config.mode == .depthPress, depthMapping == nil,
+               let tuning = depthTuning, let body = world.body(of:current.target),
+               let resolved = tuning.resolve(positions:body.positions.map {SIMD2($0.x,$0.y)}) {
+                gestureDepthMapping = PressureDepthMapping(radiusMeters:resolved.radiusMeters,
+                    depthMetersPerRelativeUnit:resolved.depthMetersPerRelativeUnit)
+            }
+            // The outgoing depth must keep its original spatial mapping while
+            // its mapper demand decays; the next mode's nil mapping is not OFF.
+            if retained != nil, consumingPressureMode == .depthPress, config.mode == .amplify {
+                gestureDepthMapping = self.depthMapping ?? gestureDepthMapping
+            }
+            self.depthMapping=depthMapping;self.depthTuning=depthTuning;configuredPressureMode=config.mode
+            futurePressureConfiguration = config
+            if retained == nil { consumingPressureMode = config.mode }
+            if config.enabled && consumingPressureMode == .depthPress {
+                _ = world.configurePressureDepth(enabled:true,maxSampleAge:config.maxSampleAge,
+                    preservingLease:retained?.lease)
+            } else {
+                _ = world.configurePressureAmplification(enabled: config.enabled && consumingPressureMode == .amplify,
+                    maxSampleAge: config.maxSampleAge, maximumMultiplier: 1 + config.outputCeiling,
+                    preservingLease:retained?.lease)
+            }
+        }
+    }
+    // Called synchronously on the MainActor by the admitted host while its live
+    // InputRouter snapshot is unchanged. Never resurrect an older held sample.
+    private func resumeFuturePressure(_ demand: AppKitPressureHost<BalloonID>.Demand,
+        calibration: PressureGestureCoordinator<BalloonID>.Calibration) -> Bool {
+        queue.sync {
+            guard pressureSettingsCalibration==calibration,futurePressureConfiguration.enabled,
+                  !paused,!systemSuspended,!terminationPending,consumedPressure==nil,
+                  pressureCancellationClock.isCurrent(demand.cancellationEpoch),
+                  demand.output.requestedMode==configuredPressureMode,
+                  demand.output.appliedMode==configuredPressureMode,
+                  let sampledAt=demand.sourceSampleTimestamp else {return false}
+            let target=demand.lease.target
+            var resolvedMapping=gestureDepthMapping
+            if configuredPressureMode == .depthPress,depthMapping==nil {
+                guard let tuning=depthTuning,let body=world.body(of:target),
+                      let resolved=tuning.resolve(positions:body.positions.map{SIMD2($0.x,$0.y)}),
+                      let mapping=PressureDepthMapping(radiusMeters:resolved.radiusMeters,
+                        depthMetersPerRelativeUnit:resolved.depthMetersPerRelativeUnit) else {return false}
+                resolvedMapping=mapping
+            }
+            guard let lease=world.beginPressureForCurrentGrab(target:target,sampledAt:sampledAt) else {return false}
+            gestureDepthMapping=resolvedMapping
+            consumedPressure=(demand.routerIdentity,target,lease)
+            latestPressureDemand=demand;consumingPressureMode=configuredPressureMode
+            applyFuturePressureOnQueue()
+            return true
         }
     }
     // Explicit future settings installation only; no production caller is added.
@@ -209,6 +275,10 @@ final class R141OwnedAppRuntime {
         _ = try host.calibrationProfile(for: calibration)
         queue.sync { pressureSettingsCalibration = calibration }
         host.demandSink = { [weak self] demand in self?.receiveFuturePressure(demand) }
+        host.resumeDemandSink = { [weak self, weak host] demand in
+            guard let self,let host,(try? host.calibrationProfile(for:calibration)) != nil else {return false}
+            return self.resumeFuturePressure(demand,calibration:calibration)
+        }
         let controller = try PressureCalibrationViewController(profile: host.calibrationProfile(for: calibration),
             consumerAvailable: true, supportedModes: [.depthPress,.amplify], apply: { [weak self, weak host] config in
                 guard let self, let host else { throw IPCError("Pressure owner unavailable") }
@@ -246,12 +316,27 @@ final class R141OwnedAppRuntime {
         }
     }
     private func applyFuturePressureOnQueue() {
-        guard let demand = latestPressureDemand, let current = consumedPressure,
+        guard let demand = latestPressureDemand, var current = consumedPressure,
               demand.routerIdentity == current.identity, demand.lease.target == current.target,
               let sampledAt = demand.sourceSampleTimestamp,
-              pressureCancellationClock.isCurrent(demand.cancellationEpoch) else { return }
+              pressureCancellationClock.isCurrent(demand.cancellationEpoch),
+              demand.output.requestedMode == configuredPressureMode else { return }
+        if demand.output.appliedMode != consumingPressureMode {
+            // The mapper changes appliedMode only after both outgoing outputs
+            // reach neutral. No crossfade or stale output can switch the consumer.
+            guard demand.output.appliedMode == configuredPressureMode,
+                  demand.output.depth == 0, demand.output.grabMultiplier == 1,
+                  demand.output.commandPullMultiplier == 1,
+                  let lease = world.transitionPressureMode(current.lease,target:current.target,
+                    depth:configuredPressureMode == .depthPress,
+                    maxSampleAge:futurePressureConfiguration.maxSampleAge,
+                    maximumMultiplier:1 + futurePressureConfiguration.outputCeiling) else { return }
+            current.lease = lease; consumedPressure = current
+            consumingPressureMode = configuredPressureMode
+            clearPublishedPressureDepth()
+        }
         let accepted: Bool
-        if configuredPressureMode == .depthPress {
+        if consumingPressureMode == .depthPress {
             if let mapping=depthMapping ?? gestureDepthMapping,
                let point=world.pressureDepthGrabPoint(current.lease,target:current.target),
                let field=mapping.field(center:point,relativeDepth:demand.output.depth) {
@@ -508,6 +593,7 @@ final class R141OwnedAppRuntime {
             ($0, R141OwnedSession.digest(try Data(contentsOf: resources.appendingPathComponent($0))))
         })
         world = try Self.makeRuntimeWorld(settings: settings, rng: RandomSource(seed: 917))
+        world.transactionalFrames = true   // Workflow 5
         try world.configureDonutProductPreparation(recipe: recipe)
         let backing=displays.selectedScreens.map{Double($0.backingScaleFactor)}.max() ?? 1
         let pixelSize=1/(displays.pointsPerMeter*backing)
@@ -1085,7 +1171,7 @@ final class R141OwnedAppRuntime {
             for command in pending {
                 if case let .applySettings(value) = command { acceptedSettings = value }
             }
-            var effective = try NC7BirthCommandNormalizer.normalize(commands, assets: ordinaryAssets,
+            var effective = try NC7BirthCommandNormalizer.normalize(withoutStaleHold(commands), assets: ordinaryAssets,   // Workflow 5
                 settings: acceptedSettings, obstacles: obstacles,
                 existing: current()?.metadata.balloons ?? [], resolveDecor: { _ in .none },
                 preservingRawBirths: [.donut])
@@ -1593,6 +1679,7 @@ final class R141OwnedAppRuntime {
         revokePressureOnQueue()
         cancelProductConnectionDragOnQueue(); ropeInteractionScope = NSObject()
         world = replacement; checkpointBytes = data.count
+        refusalRecoveries = 0; lastRefusalRecovery = nil; droppedHoldID = nil   // Workflow 5: the replacement world carries fresh Core recovery state
         #if BALLOON_SHARED_WET_REFERENCE_FUTURE
         admittedWaterHold = nil
         #endif
@@ -1811,10 +1898,61 @@ final class R141OwnedAppRuntime {
         cancelProductConnectionDragOnQueue()
         revokePressureOnQueue()
         failure = String(describing: error); paused = true
+        world.emitRefusalDiagnostic()   // Workflow 5: the full refusal JSON is kept in memory while recovery is possible
         if let journal=consumedInputJournal {journal.flush(reason:"Runtime-failure");log(["event":"consumed-input-journal","status":journal.status])}
         ContactSolver.emitCapturedNumericalContactSystem()
         log(["event": "world-error", "error": failure!])
     }
+    // BEGIN refusal recovery (Workflow 5)
+    /// Calls the Core policy for the refused frame with the same inputs. Non-nil: the re-stepped accepted frame.
+    /// Nil: not recoverable or out of options; the world is back at the last accepted state with the failure latched
+    /// and the full refusal JSON already written, so the caller pauses through `fail()` as before.
+    private func recoverRefusal(commands: [WorldCommand]) -> OwnedWorldFrame? {
+        let result = world.recoverRefusedFrame(realElapsed: physicsFrameInterval, obstacles: obstacles,
+                                               commands: commands, substepsPerFrame: physicsSubstepsPerFrame)
+        let event = result.event
+        if event.outcome == "not_recoverable" { return nil }
+        var row = (try? JSONSerialization.jsonObject(with: Data(event.jsonLine.utf8))) as? [String: Any] ?? ["event": "r141-refusal-recovery"]
+        row["pauseAvoided"] = result.frame != nil
+        FileHandle.standardError.write(Data((event.jsonLine + "\n").utf8))
+        guard let frame = result.frame else { return nil }
+        refusalRecoveries += 1
+        lastRefusalRecovery = row
+        // The forced retreat is a state change without a command: a numerical replay of the input journal cannot cover it.
+        consumedInputJournal?.noteRefusalRecovery(frame: event.frame, tick: event.tick, bodyID: event.firstBodyID,
+                                                  forced: event.forced.map { "\($0.id):\($0.layer.rawValue):\($0.how)" })
+        if let dropped = event.droppedGrab { endHoldOnQueue(dropped) }
+        return frame
+    }
+    /// Core ended this ball's hold at the rolled-back frame start. End it everywhere the App tracks it: pressure,
+    /// the connection drag, the diagnostic gesture drivers, and (main thread) the InputRouter gesture.
+    private func endHoldOnQueue(_ id: BalloonID) {
+        if consumedPressure?.target == id { revokePressureOnQueue() }
+        cancelProductConnectionDragOnQueue()
+        if admittedWaterHold?.id == id { admittedWaterHold = nil }
+        let now = current()?.metadata.simTime ?? 0
+        if var g = mixedGesture, g.releasedAt == nil, g.round == id {
+            g.releasedAt = now; mixedGesture = g; mixedGesturePhase = "dropped-by-refusal-recovery"
+        }
+        if var g = tripleMixedGesture, g.releasedAt == nil, g.outerRound == id {
+            g.releasedAt = now; tripleMixedGesture = g; mixedGesturePhase = "dropped-by-refusal-recovery"
+        }
+        droppedHoldID = id
+        if let notify = onHoldDropped { DispatchQueue.main.async { notify(id) } }
+    }
+    /// Removes the dropped ball's `inflateHoldBegin` until its gesture ends (in order, so `grabBegin` of a new gesture
+    /// clears it before that gesture's own `inflateHoldBegin`). Moves of the dropped grab are no-ops in Core.
+    private func withoutStaleHold(_ commands: [WorldCommand]) -> [WorldCommand] {
+        guard let id = droppedHoldID else { return commands }
+        return commands.filter { command in
+            switch command {
+            case .inflateHoldBegin(let other, _, _): return other != id
+            case .grabBegin, .grabEnd, .inflateHoldEnd, .surfaceForceEnd: droppedHoldID = nil; return true
+            default: return true
+            }
+        }
+    }
+    // END refusal recovery
     private func advance(pressureFixtureStep: Bool = false) {
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         // Ordinary headless verification remains zero-step even for a saved
@@ -1867,7 +2005,14 @@ final class R141OwnedAppRuntime {
         let start = ProcessInfo.processInfo.systemUptime
         do {
             let pipelineBegin = pipelineEnabled ? CACurrentMediaTime() : 0
-            let frame = try world.stepOwned(realElapsed: physicsFrameInterval, obstacles: obstacles, commands: commands, substepsPerFrame: physicsSubstepsPerFrame)
+            let frame: OwnedWorldFrame
+            do {
+                frame = try world.stepOwned(realElapsed: physicsFrameInterval, obstacles: obstacles, commands: commands, substepsPerFrame: physicsSubstepsPerFrame)
+            } catch {
+                // Workflow 5: roll back, retreat the refused ball, re-step. Nil = last resort, pause as before.
+                guard let recovered = recoverRefusal(commands: commands) else { throw error }
+                frame = recovered
+            }
             let pipelineEnd = pipelineEnabled ? CACurrentMediaTime() : 0
             durations.append((ProcessInfo.processInfo.systemUptime - start) * 1000)
             if durations.count > 2048 { durations.removeFirst(1024) }
@@ -1998,6 +2143,9 @@ final class R141OwnedAppRuntime {
         value["physicsSchedulingHz"] = systemSuspended ? 0 : 1 / scheduledPhysicsInterval
         #endif
         value["restore"] = restoreReceipt as Any? ?? NSNull()
+        value["refusalRecoveries"] = refusalRecoveries   // Workflow 5
+        value["lastRefusalRecovery"] = lastRefusalRecovery as Any? ?? NSNull()
+        value["transactionalFrames"] = world.transactionalFrames
         #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         value["wetPublication"] = wetPublicationReportOnQueue()
         #endif
@@ -2604,12 +2752,12 @@ final class R141OwnedAppRuntime {
             }
             return try result.get()
         }
-        if ["add", "remove", "inflate", "deflate", "pointer.grab", "pointer.drag"].contains(command) {
+        if ["add", "remove", "inflate", "deflate", "color", "pointer.grab", "pointer.drag"].contains(command) {
             guard let onProductIPC else { throw IPCError("Product IPC not connected") }
             return try onProductIPC(command, args)
         }
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-        if command == "settings.set" {
+        if command == "settings.set" || command == "settings.reset" || command == "settings.open" {
             var result: Result<[String: IPCValue], Error>!
             DispatchQueue.main.sync {
                 result = Result {
@@ -2736,6 +2884,15 @@ final class R141OwnedAppRuntime {
                     "path": path, "sha256": R141OwnedSession.digest(bytes)]
                 log(receipt)
                 return try values(receipt)
+            // Workflow 5 fixture: headless only (a Finder launch has no headless argument), compiled into the same binary.
+            case "txnFixtureRefusal":
+                guard LiquidReleaseBootstrap.isHeadless else { throw IPCError("Fixture is headless only") }
+                guard let f = current(), !f.metadata.balloons.isEmpty else { throw IPCError("No balloon to refuse") }
+                let wanted = args["bodyID"]?.intValue
+                guard let target = wanted ?? f.metadata.balloons.first?.id,
+                      f.metadata.balloons.contains(where: { $0.id == target }) else { throw IPCError("Unknown bodyID") }
+                world.txnFixtureRefusal = (bodyID: target, reason: "workflow5-headless-fixture")
+                return ["armed": .bool(true), "bodyID": .number(Double(target))]
             case "diagnosticStep":
                 guard paused else { throw IPCError("Diagnostic step requires paused candidate") }
                 paused=false
