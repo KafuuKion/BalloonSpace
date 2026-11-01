@@ -18544,7 +18544,8 @@ public final class PhysicsWorld {
     /// Off (default): HEAD. On without a refusal: HEAD physics plus one capture per frame.
     public var transactionalFrames = false
     /// Release peer check (README section 5). Default OFF until approved.
-    public static var releasePeerCheckEnabled = false
+    // Return only when the actual normal-layer peer geometry is clear; no timeout-forced overlap.
+    public static var releasePeerCheckEnabled = true
     /// Flicker rule (README section 3, step 4); only consulted after a refusal.
     public static var refusalReleaseVetoEnabled = true
     public static var refusalReleaseVetoTicks = 2
@@ -26086,6 +26087,10 @@ extension PhysicsWorld {
         let sharedNodes: [SharedNozzleNode], nextBandID: Int
         let materialRopeStates: [Int:RopeMidpointChain.SavedState]?
         let births: [OwnedSavedQueuedBirth]
+        // Optional for existing checkpoints: absent provenance must not be inferred from blockers.
+        let newWindowRetreatTicks: [BalloonID:Int]?
+        // Optional: older saves cannot identify a temporary grab promotion.
+        let layerBeforeGrabPromotion: [BalloonID:BalloonLayer]?
         let windowFirstSeen: [Int:Double], lastSeenWindows: [Int:BoardRect]
         let frameDuration: Double, residualPeak: Double, residualGrowthFrames: Int
     }
@@ -26142,6 +26147,8 @@ extension PhysicsWorld {
             sharedNodes:sharedNodes,nextBandID:nextBandID,
             materialRopeStates:materialRopes.mapValues(\.savedState),
             births:spawnQueue.map {.init(shape:$0.0,color:$0.1,decor:$0.2,restore:$0.3)},
+            newWindowRetreatTicks:newWindowRetreatTicks,
+            layerBeforeGrabPromotion:layerBeforeGrabPromotion,
             windowFirstSeen:windowFirstSeen,lastSeenWindows:lastSeenWindowFrames,
             frameDuration:lastFrameDuration,residualPeak:previousBallResidualFramePeak,
             residualGrowthFrames:ballResidualGrowthFrames)
@@ -26258,9 +26265,14 @@ extension PhysicsWorld {
             lastFrameDuration=s.frameDuration;previousBallResidualFramePeak=s.residualPeak
             ballResidualGrowthFrames=s.residualGrowthFrames
         }
+        // Preserve the direct-window release rule across restart. Legacy checkpoints
+        // lack this provenance; retain their prior empty-map behavior, without guessed ticks.
+        newWindowRetreatTicks=saved.state?.newWindowRetreatTicks ?? [:]
         tick=saved.tick;simTime=saved.simTime;nextID=saved.nextID;nextGas=saved.nextGas
         // Existing restart semantics: pointer holds end; pin/selection/connection
         // state, gas ramps, material targets and body momentum remain saved.
+        layerBeforeGrabPromotion=saved.state?.layerBeforeGrabPromotion ?? [:]
+        for id in Array(layerBeforeGrabPromotion.keys) { restoreGrabPromotedLayer(id) }
         grab=nil;drag=nil;surfaceForce=nil;inflateHold=nil
         grabTargetVelocity = .zero;lastGrabTarget=nil
         let snapshot=makeSnapshot()

@@ -27609,7 +27609,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             projectShapeMatching(beta: presetEmpty ? 1:options.shapeMatchingBeta, env: env, options: options)
             guard provenanceFailureReason == nil else {return}
             if numericalConstraintResponseEnabled {
-                var supportShift=Vector2.zero
+                var supportShift=Array(repeating:Vector2.zero,count:vertexCount)
                 if presetEmpty || referenceNetVelocityBlendEnabled ||
                     (runtimeBackend == .ownedProduction && hasSelectedDryGasReference) {
                     // The selected owned contour has the same single fitted
@@ -27617,17 +27617,17 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                     // at walls rather than clipping its outer ring separately.
                     // The fitted author contour is one shape response. When it
                     // meets a display wall, first move that response coherently
-                    // along the wall normal instead of independently cutting
+                    // with a mass/inertia wall reaction instead of independently cutting
                     // the mouth and the two neck sides at different vertices.
                     // Shape's rigid component was already removed; this common
-                    // translation is the wall reaction, not another material
+                    // translation/rotation is wall reaction, not another material
                     // attraction or a second solve.
-                    supportShift=materialWallSupportShift(from:beforeShape,
+                    supportShift=materialWallSupportCorrection(from:beforeShape,
                         delta:zip(workingPositions,beforeShape).map {$0-$1})
                 }
                 for i in 0..<vertexCount {
                     workingPositions[i]=beforeShape[i]+staticWallFeasibleDisplacement(
-                        vertex:i,from:beforeShape[i],delta:workingPositions[i]-beforeShape[i]+supportShift)
+                        vertex:i,from:beforeShape[i],delta:workingPositions[i]-beforeShape[i]+supportShift[i])
                 }
             }
         }
@@ -34863,8 +34863,14 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             if let shape {
                 for i in 0..<vertexCount where shape.goalCount[i]>0 {
                     let goal=shape.goalSum[i]*(1/Double(shape.goalCount[i]))
+                    // The unified material pass moves toward one coherent authored
+                    // contour. Legacy per-region shape acceleration (not physical
+                    // thickness) made adjacent mouth vertices chase that same goal
+                    // at different rates and fold an otherwise valid contour.
+                    // Keep one bulk response here; edge/curvature material and
+                    // legacy non-unified shapeMatching remain unchanged.
                     try response.addShape(vertex:i,residual:pose[i]-goal,
-                        response:min(shape.response*shape.goalWeight[i],1),inertia:workingMasses[i]*invDt2)
+                        response:shape.response,inertia:workingMasses[i]*invDt2)
                 }
             }
             let edgeResponse=referenceConstraintResponse(dt:dt)
@@ -34906,6 +34912,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                 let mouthVertices=Set(mouthRun)
                 for range in loopRanges where range.count>=4 {
                     let terminalRing = !mouthRun.isEmpty && mouthRun.allSatisfy({$0>=range.start && $0<range.start+range.count})
+                    var localRows:[(i:Int,p:Int,q:Int,u:Double,v:Double,stiffness:Double)]=[]
                     for i in range.start..<(range.start+range.count) {
                         let p=prevVertex[i],q=nextVertex[i],ids=[p,i,q],owner=bendingGoalOwner[i]
                         let bodyMode=owner>=0 && !regions[owner].isThroat &&
@@ -34927,9 +34934,95 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                         let inverseMass=1/workingMasses[i]+((1-u)*(1-u)+v*v)/workingMasses[p]
                         let stiffness=rate*invDt2/inverseMass
                         guard stiffness>0 else {continue}
-                        response.addCurvature(i:i,p:p,q:q,u:u,v:v,stiffness:stiffness,positions:pose)
+                        localRows.append((i,p,q,u,v,stiffness))
                         if mouthMode {authoredMouthMaterialModeApplied=true}
                     }
+                    // The same vector-similarity family spans rest-arc scales:
+                    // no scalar sagitta/tensile-chord hybrid at the mouth.
+                    // Narrow-row admission remains the material/topology owner.
+                    let n=range.count,start=range.start
+                    var arc=[Double](repeating:0,count:n+1)
+                    var admitted=[Bool](repeating:false,count:n)
+                    for row in localRows {admitted[row.i-start]=true}
+                    var missing=[Int](repeating:0,count:n+1)
+                    var coherent=true
+                    for k in 0..<n {
+                        let i=start+k,rest=restEdgeLengths[i]
+                        if nextVertex[i] != start+(k+1)%n || prevVertex[i] != start+(k+n-1)%n || !rest.isFinite || rest<=0 {coherent=false}
+                        arc[k+1]=arc[k]+rest
+                        missing[k+1]=missing[k]+(admitted[k] ? 0:1)
+                    }
+                    let length=arc[n]
+                    coherent = coherent && length.isFinite && length>0
+                    // Interpolate at exact rest-arc coordinates. A bracket is
+                    // not the row identity: different radii can share brackets.
+                    func upperBound(_ value:Double)->Int {
+                        var lo=0,hi=n
+                        while lo<hi {let mid=(lo+hi)/2;if arc[mid]<=value {lo=mid+1}else{hi=mid}}
+                        return lo
+                    }
+                    func continuous(_ first:Int,_ last:Int)->Bool {
+                        // Unwrapped support indices retain the actual rest-arc
+                        // path, including two samples inside the same long edge.
+                        if last-first+1>=n {return missing[n]==0}
+                        let p=(first%n+n)%n,q=(last%n+n)%n
+                        if p<=q {return missing[q+1]-missing[p]==0}
+                        return missing[n]-missing[p]+missing[q+1]==0
+                    }
+                    for row in localRows {
+                        // Keep local high-frequency restoration intact.
+                        response.addCurvature(i:row.i,p:row.p,q:row.q,u:row.u,v:row.v,stiffness:row.stiffness,positions:pose)
+                        var wide:[(terms:[FrozenMaterialResponse.VectorTerm],total:Double)]=[]
+                        if coherent {
+                            var radius=2*length/Double(n)
+                            while radius>0 && radius<=length/4 {
+                                var left=arc[row.i-start]-radius,right=arc[row.i-start]+radius
+                                let leftTurn=left<0 ? -1:0,rightTurn=right>=length ? 1:0
+                                if left<0 {left+=length}
+                                if right>=length {right-=length}
+                                let p=max(0,upperBound(left)-1),q=max(0,upperBound(right)-1)
+                                let pn=(p+1)%n,qn=(q+1)%n
+                                let fp=(left-arc[p])/restEdgeLengths[start+p]
+                                let fq=(right-arc[q])/restEdgeLengths[start+q]
+                                // Include only nonzero support at exact vertices;
+                                // interpolation must not bridge an inadmissible chain.
+                                let first=p+leftTurn*n+(fp==1 ? 1:0),last=q+rightTurn*n+(fq==0 ? 0:1)
+                                if continuous(first,last) {
+                                    let gp=goal[start+p]*(1-fp)+goal[start+pn]*fp
+                                    let gq=goal[start+q]*(1-fq)+goal[start+qn]*fq
+                                    let chord=gq-gp,g2=chord.lengthSquared
+                                    if g2>1e-18 {
+                                        let a=goal[row.i]-gp,u=a.dot(chord)/g2,v=chord.cross(a)/g2
+                                        // Complex/scaled-rotation blocks. Merge repeated
+                                        // vertices BEFORE residual, adjoint and row bound.
+                                        var merged:[Int:Vector2]=[row.i:Vector2(x:1,y:0)]
+                                        func add(_ i:Int,_ real:Double,_ imaginary:Double,_ weight:Double) {
+                                            if weight != 0 {merged[i,default:.zero] += Vector2(x:real*weight,y:imaginary*weight)}
+                                        }
+                                        add(start+p,u-1,v,1-fp);add(start+pn,u-1,v,fp)
+                                        add(start+q,-u,-v,1-fq);add(start+qn,-u,-v,fq)
+                                        let terms=merged.keys.sorted().compactMap { i -> FrozenMaterialResponse.VectorTerm? in
+                                            let c=merged[i]!
+                                            return c.x==0 && c.y==0 ? nil:FrozenMaterialResponse.VectorTerm(vertex:i,real:c.x,imaginary:c.y)
+                                        }
+                                        let total=terms.reduce(0.0){$0+hypot($1.real,$1.imaginary)}
+                                        if total>0 {wide.append((terms,total))}
+                                    }
+                                }
+                                radius *= 2
+                            }
+                        }
+                        // Near is full strength; supplemental wide rows keep the
+                        // prior center trace allocation, now with exact adjoint
+                        // interpolation rather than snapped remote point loads.
+                        let oldTotal=1+sqrt((row.u-1)*(row.u-1)+row.v*row.v)+sqrt(row.u*row.u+row.v*row.v)
+                        let budget=row.stiffness*oldTotal*oldTotal
+                        for span in wide {
+                            let stiffness=budget/Double(wide.count+1)/(span.total*span.total)
+                            response.addVectorRow(terms:span.terms,stiffness:stiffness,positions:pose)
+                        }
+                    }
+
                 }
             }
             var areaGradient=Array(repeating:Vector2.zero,count:vertexCount)
@@ -34940,9 +35033,9 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             let components=try response.displacement(areaGradient:areaGradient,curvatureCap:options.maxBendingCorrection)
             var delta=components.total
             removeRigidComponent(&delta)
-            var shift=Vector2.zero
+            var shift=Array(repeating:Vector2.zero,count:vertexCount)
             if referenceNetVelocityBlendEnabled || (runtimeBackend == .ownedProduction && hasSelectedDryGasReference) {
-                shift=materialWallSupportShift(from:pose,delta:delta)
+                shift=materialWallSupportCorrection(from:pose,delta:delta)
             }
             var candidate=pose,history=workingPreviousPositions
             // Preserve history transport on curvature only. Shape and finite
@@ -34951,7 +35044,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             let transport=options.membraneTransport
             if transport>0 {removeRigidComponent(&curvature)}
             for i in 0..<vertexCount {
-                candidate[i] += staticWallFeasibleDisplacement(vertex:i,from:pose[i],delta:delta[i]+shift)
+                candidate[i] += staticWallFeasibleDisplacement(vertex:i,from:pose[i],delta:delta[i]+shift[i])
                 if transport>0 {
                     history[i] += staticWallFeasibleDisplacement(vertex:i,from:pose[i],delta:curvature[i])*transport
                 }
@@ -34965,26 +35058,108 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
 
     /// Existing coherent wall reaction, shared by the old fitted shape and the
     /// unified material field. Infeasible opposite-wall spans retain pointwise handling.
-    private func materialWallSupportShift(from pose: [Vector2], delta: [Vector2]) -> Vector2 {
-        var lowX = -Double.infinity,highX = Double.infinity
-        var lowY = -Double.infinity,highY = Double.infinity
+    /// Mass/inertia-minimum wall reaction in translation plus one angular DOF.
+    /// The scalar solve is linearized; the returned transform uses exact rotation
+    /// and re-solves the SAME wall translation bounds before material commit.
+    private func materialWallSupportCorrection(from pose: [Vector2], delta: [Vector2]) -> [Vector2] {
+        let zero=Array(repeating:Vector2.zero,count:vertexCount)
+        guard !currentNumericalEndpointWallPlanes.isEmpty else {return zero}
+        let candidate=zip(pose,delta).map{$0+$1}
+        var mass=0.0,center=Vector2.zero
+        for i in pose.indices {mass += workingMasses[i];center += candidate[i]*workingMasses[i]}
+        guard mass.isFinite,mass>0 else {return zero}
+        center *= 1/mass
+        let radii=candidate.map{$0-center}
+        var inertia=0.0
+        for i in pose.indices {inertia += workingMasses[i]*radii[i].lengthSquared}
+        struct Bound {let value:Double;let slope:Double}
+        var lower=[[Bound](),[Bound]()],upper=lower
         for wall in currentNumericalEndpointWallPlanes {
-            let n=wall.normal,horizontal=n.y==0 && n.x != 0,vertical=n.x==0 && n.y != 0
-            guard horizontal || vertical else {continue}
-            for i in 0..<vertexCount {
-                guard pose[i].dot(n)-wall.offset>=(-1e-12) else {continue}
-                let axis=horizontal ? n.x:n.y,bound=(wall.offset-(pose[i]+delta[i]).dot(n))/axis
-                if horizontal {
-                    if axis>0 {lowX=max(lowX,bound)} else {highX=min(highX,bound)}
+            let n=wall.normal,axis:Int,scale:Double
+            if n.y==0,n.x != 0 {axis=0;scale=n.x}
+            else if n.x==0,n.y != 0 {axis=1;scale=n.y}
+            else {continue}
+            for i in pose.indices where pose[i].dot(n)-wall.offset >= -1e-12 {
+                let turn=Vector2(x:-radii[i].y,y:radii[i].x)
+                let bound=Bound(value:(wall.offset-candidate[i].dot(n))/scale,
+                                slope:-turn.dot(n)/scale)
+                if scale>0 {lower[axis].append(bound)} else {upper[axis].append(bound)}
+            }
+        }
+        func limits(_ axis:Int,_ angle:Double)->(Double,Double,Double,Double) {
+            var lo = -Double.infinity,hi=Double.infinity,ls=0.0,hs=0.0
+            for b in lower[axis] {let v=b.value+b.slope*angle;if v>lo {lo=v;ls=b.slope}}
+            for b in upper[axis] {let v=b.value+b.slope*angle;if v<hi {hi=v;hs=b.slope}}
+            return (lo,hi,ls,hs)
+        }
+        func translation(_ angle:Double)->(Vector2,Double) {
+            var t=Vector2.zero,derivative=inertia*angle
+            for axis in 0..<2 {
+                let (lo,hi,ls,hs)=limits(axis,angle)
+                let v=max(lo,min(0,hi)),s=lo>0 ? ls:(hi<0 ? hs:0)
+                if axis==0 {t.x=v} else {t.y=v}
+                derivative += mass*v*s
+            }
+            return (t,derivative)
+        }
+        // Preserve the original pointwise feasible-displacement path when a
+        // whole shape cannot fit rigidly. This is not a new refusal/shape gate.
+        func originalShift()->[Vector2] {
+            var t=Vector2.zero
+            for axis in 0..<2 {
+                let (lo,hi,_,_)=limits(axis,0)
+                if lo<=hi {if axis==0 {t.x=max(lo,min(0,hi))} else {t.y=max(lo,min(0,hi))}}
+            }
+            return Array(repeating:t,count:vertexCount)
+        }
+        guard inertia.isFinite,inertia>0 else {return originalShift()}
+        var feasibleLow = -Double.infinity,feasibleHigh=Double.infinity
+        for axis in 0..<2 {for l in lower[axis] {for u in upper[axis] {
+            let a=l.slope-u.slope,b=u.value-l.value
+            if a>0 {feasibleHigh=min(feasibleHigh,b/a)}
+            else if a<0 {feasibleLow=max(feasibleLow,b/a)}
+            else if b<0 {return originalShift()}
+        }}}
+        guard feasibleLow<=feasibleHigh else {return originalShift()}
+        let initial=max(feasibleLow,min(0,feasibleHigh))
+        let initialTranslation=translation(initial).0
+        let energy=mass*initialTranslation.lengthSquared+inertia*initial*initial
+        guard energy.isFinite else {return originalShift()}
+        if energy==0 {return zero}
+        let radius=(energy/inertia).squareRoot()
+        var lo=max(feasibleLow,-radius),hi=min(feasibleHigh,radius)
+        var angle=initial
+        if translation(lo).1>=0 {angle=lo}
+        else if translation(hi).1<=0 {angle=hi}
+        else {
+            while true {
+                let mid=lo+(hi-lo)*0.5
+                if mid==lo || mid==hi {angle=mid;break}
+                let derivative=translation(mid).1
+                if derivative==0 {angle=mid;break}
+                if derivative<0 {lo=mid} else {hi=mid}
+            }
+        }
+        let cs=cos(angle),sn=sin(angle)
+        let rotated=radii.map{center+Vector2(x:cs*$0.x-sn*$0.y,y:sn*$0.x+cs*$0.y)}
+        var exactLow=Vector2(x:-Double.infinity,y:-Double.infinity)
+        var exactHigh=Vector2(x:Double.infinity,y:Double.infinity)
+        for wall in currentNumericalEndpointWallPlanes {
+            let n=wall.normal
+            guard (n.y==0 && n.x != 0) || (n.x==0 && n.y != 0) else {continue}
+            for i in pose.indices where pose[i].dot(n)-wall.offset >= -1e-12 {
+                if n.x != 0 {
+                    let v=(wall.offset-rotated[i].dot(n))/n.x
+                    if n.x>0 {exactLow.x=max(exactLow.x,v)} else {exactHigh.x=min(exactHigh.x,v)}
                 } else {
-                    if axis>0 {lowY=max(lowY,bound)} else {highY=min(highY,bound)}
+                    let v=(wall.offset-rotated[i].dot(n))/n.y
+                    if n.y>0 {exactLow.y=max(exactLow.y,v)} else {exactHigh.y=min(exactHigh.y,v)}
                 }
             }
         }
-        var shift=Vector2.zero
-        if lowX<=highX {shift.x=max(lowX,min(0,highX))}
-        if lowY<=highY {shift.y=max(lowY,min(0,highY))}
-        return shift
+        guard exactLow.x<=exactHigh.x,exactLow.y<=exactHigh.y else {return originalShift()}
+        let t=Vector2(x:max(exactLow.x,min(0,exactHigh.x)),y:max(exactLow.y,min(0,exactHigh.y)))
+        return pose.indices.map{rotated[$0]+t-candidate[$0]}
     }
 
     private func projectReferenceCompliantEdges(dt:Double,options:SolverOptions) {

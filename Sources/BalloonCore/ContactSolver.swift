@@ -77,6 +77,9 @@ public struct ContactSolver {
     private var materialEventSupports=Set<MaterialEventSupport>()
     private struct MaterialEventSupportState {
         let separationLimit:Double,feature:Int
+        // Same event support, not a parallel lifecycle. nil keeps finite-layer
+        // semantics; +/-1 preserves the accepted side of a zero-gap crossing.
+        var crossingSide:Double? = nil
     }
     private var materialEventSupportStates:[MaterialEventSupport:MaterialEventSupportState]=[:]
     // World owns the nonconvex side choice; Contact owns its joint response.
@@ -1150,6 +1153,26 @@ public struct ContactSolver {
         var searchAmplitude:Double=0
         var unrestricted:Bool=false
     }
+    // One mass-weighted separating coordinate for an existing finite surface
+    // witness. This is a basis column, never an extra position/velocity write.
+    private static func surfaceContactResponse(masses:[Double],vertex:Int,edge:Int,next:Int,
+        fraction:Double,normal:Vector2)->(field:[Vector2],inverseMass:Double)? {
+        guard masses.indices.contains(vertex),masses.indices.contains(edge),masses.indices.contains(next),
+              vertex != edge,vertex != next,edge != next,
+              fraction.isFinite,fraction>=0,fraction<=1,
+              normal.x.isFinite,normal.y.isFinite,normal.lengthSquared>0 else{return nil}
+        let mp=masses[vertex],ma=masses[edge],mb=masses[next]
+        guard mp>0,ma>0,mb>0,mp.isFinite,ma.isFinite,mb.isFinite else{return nil}
+        let wa=1-fraction,wb=fraction
+        let inverseMass=normal.lengthSquared*(1/mp+wa*wa/ma+wb*wb/mb)
+        guard inverseMass>0,inverseMass.isFinite else{return nil}
+        var field=Array(repeating:Vector2.zero,count:masses.count)
+        field[vertex]=normal*(1/(mp*inverseMass))
+        field[edge]=normal*(-wa/(ma*inverseMass))
+        field[next]=normal*(-wb/(mb*inverseMass))
+        return (field,inverseMass)
+    }
+
     private func numericalMode(_ k:NumericalKernel,body:Int,direction n:Vector2,sample:Double)->NumericalMode {
         // Candidate visual compliance, not a material law or user requirement.
         // Free-body translation carries the bulk response; flex has zero mass mean.
@@ -1916,6 +1939,27 @@ public struct ContactSolver {
                     }
                     append(field)
                 }
+            }
+        }
+        if desiredDelta != nil {
+            // Prepared target X/Y alone cannot yield locally when two real
+            // surface contacts constrain those global shape coordinates. Reuse
+            // the same retained witness identity and the same final hard rows.
+            var appendedSurfaceResponses=Set<MaterialEventSupport>()
+            for row in currentLegalContacts where row.a==row.b && row.separationGap==0 {
+                let bi=row.a,body=balloons[bi],next=body.nextVertex[row.edge]
+                let witness=MaterialEventSupport(body:ObjectIdentifier(body),vertex:row.vertex,
+                    edge:row.edge,next:next,count:body.vertexCount)
+                guard materialEventSupportStates[witness]?.crossingSide != nil,
+                      appendedSurfaceResponses.insert(witness).inserted,
+                      let response=Self.surfaceContactResponse(masses:masses[bi],vertex:row.vertex,
+                        edge:row.edge,next:next,fraction:row.fraction,normal:row.normal) else{continue}
+                let a=NumericalFeature(body:bi,edge:row.vertex,fraction:0)
+                let b=NumericalFeature(body:bi,edge:row.edge,fraction:row.fraction)
+                let kernel=NumericalKernel(values:[:],mean:0,inverseMass:response.inverseMass)
+                branches.append(NumericalBranch(a:a,b:b,normal:row.normal,depth:0,
+                    velocityEnabled:false,frictionCoefficient:0,ka:kernel,kb:kernel,
+                    inverseMass:response.inverseMass,fieldA:response.field,fieldB:[],unrestricted:true))
             }
         }
         guard !branches.isEmpty else{return}
@@ -3558,6 +3602,32 @@ public struct ContactSolver {
         body.isMaterialRemoteSelfIntersectionPair(i,j,localRing:SoftBalloon.numericalSelfContactLocalRing)
     }
 
+    // Near discovery still uses the authored material neighborhood above.
+    // Only actual segment-entry events use this nonadjacent surface domain.
+    private func isSurfaceCrossingPair(_ body:SoftBalloon,_ i:Int,_ j:Int)->Bool {
+        guard body.loopOfVertex[i]==body.loopOfVertex[j] else {return false}
+        let ni=body.nextVertex[i],nj=body.nextVertex[j]
+        return i != j && i != nj && ni != j && ni != nj
+    }
+
+    // Called only at an actual entry interval root. Infinite-line roots outside
+    // the segment are not contacts and must not be clamped onto its endpoint.
+    private static func surfaceEntryWitness(point:Vector2,motion:Vector2,
+        a:Vector2,da:Vector2,b:Vector2,db:Vector2,time:Double,roots:[Double])
+        -> (fraction:Double,side:Double)? {
+        let timeRoundoff=64*Double.ulpOfOne*max(1,abs(time))
+        guard roots.contains(where:{abs($0-time)<=timeRoundoff}) else{return nil}
+        let e=b-a,de=db-da,q=point-a,dq=motion-da
+        let edge=e+de*time,relative=q+dq*time,lengthSquared=edge.lengthSquared
+        guard lengthSquared>0,lengthSquared.isFinite else{return nil}
+        let fraction=relative.dot(edge)/lengthSquared
+        guard fraction.isFinite,fraction>=0,fraction<=1 else{return nil}
+        let derivative=2*de.cross(dq)*time+de.cross(q)+e.cross(dq)
+        guard derivative.isFinite,derivative != 0 else{return nil}
+        // With outward=(ey,-ex), the just-before-root side has this sign.
+        return (fraction,derivative>0 ? 1:-1)
+    }
+
     // One geometric write-direction owner for both prepared free motion and
     // constrained response. No second event pass or trial pose is introduced.
     private mutating func limitMaterialDirection(_ samples:[NumericalSample],balloons:[SoftBalloon],
@@ -3573,6 +3643,7 @@ public struct ContactSolver {
         var replayOldCrossings=0,replayExitExemptions=0,replayTransferExemptions=0
         var eventCause:[String:Any]=[:]
         var limitingLayerSupports:[MaterialEventSupport]=[]
+        var limitingCrossingSides:[MaterialEventSupport:Double]=[:]
         // Only the far planes omitted from this QP enter here. Near-contact
         // planes retain the existing feasible-QP roundoff semantics, so a
         // resting contact cannot become a spurious zero-step event.
@@ -3637,7 +3708,10 @@ public struct ContactSolver {
         var edgeIndex=positions.map{Array(repeating:0,count:$0.count)}
         for (i,e) in edges.enumerated() {edgeIndex[e.body][e.first]=i}
         func eligible(_ a:SweptEdge,_ b:SweptEdge)->Bool {
-            if a.body==b.body {return isLateMaterialPair(balloons[a.body],a.first,b.first)}
+            if a.body==b.body {
+                return isLateMaterialPair(balloons[a.body],a.first,b.first)
+                    || (materialLayers && isSurfaceCrossingPair(balloons[a.body],a.first,b.first))
+            }
             if !externalPairs.contains(min(a.body,b.body)*balloons.count+max(a.body,b.body)) {return false}
             return closureExcludedVertices?[a.body].contains(a.first) != true
                 && closureExcludedVertices?[a.body].contains(a.last) != true
@@ -3655,6 +3729,9 @@ public struct ContactSolver {
         }
         struct RecoverySideKey:Hashable {
             let body:Int,vertex:Int,host:Int,hostLoop:Int
+            // Only true zero-gap event witnesses have finite-edge responsibility.
+            // nil retains the existing penetration/layer loop-exit semantics.
+            var edge:Int? = nil
         }
         var recoverySide:[RecoverySideKey:Double]=[:]
         // The same near-contact separating side used by the QP also
@@ -3668,8 +3745,11 @@ public struct ContactSolver {
             // sample's desired side instead of assuming all loops are outer.
             let outward=Vector2(x:edge.y,y:-edge.x)
             let desiredLeft=outward.dot(row.normal)>=0 ? -1.0:1.0
+            let witness=MaterialEventSupport(body:ObjectIdentifier(host),vertex:row.vertex,
+                edge:row.edge,next:host.nextVertex[row.edge],count:host.vertexCount)
+            let finiteEvent=row.a==row.b && materialEventSupportStates[witness]?.crossingSide != nil
             recoverySide[RecoverySideKey(body:row.a,vertex:row.vertex,host:row.b,
-                hostLoop:host.loopOfVertex[row.edge])]=desiredLeft
+                hostLoop:host.loopOfVertex[row.edge],edge:finiteEvent ? row.edge:nil)]=desiredLeft
         }
         func exitsExistingPenetration(_ a:SweptEdge,_ b:SweptEdge,_ t:Double)->Bool {
             let timeRoundoff=64*Double.ulpOfOne*max(1,abs(t))
@@ -3688,7 +3768,8 @@ public struct ContactSolver {
                 if derivative==0 {continue}
                 let key=RecoverySideKey(body:body,vertex:vertex,host:host.body,
                     hostLoop:balloons[host.body].loopOfVertex[host.first])
-                if let desired=recoverySide[key] {
+                var finiteKey=key;finiteKey.edge=host.first
+                if let desired=recoverySide[finiteKey] ?? recoverySide[key] {
                     if derivative*desired>0 {exits=true} else {enters=true}
                 } else if body==host.body || derivative>0 {
                     // Unknown same-body transfers remain guarded. Across
@@ -3782,12 +3863,14 @@ public struct ContactSolver {
             layerRootMemo[key]=roots
             return roots
         }
+        let eventRoundoff=motionScale>0 ? 64*Double.ulpOfOne*(coordinateScale+motionScale)/motionScale:0
         func layerEntry(_ a:SweptEdge,_ b:SweptEdge,_ thickness:[Double])->(fraction:Double,witnesses:[Int]) {
             let roundoff=gap*Double.ulpOfOne.squareRoot()
             let limits=thickness.map { max(0,$0-roundoff)*max(0,$0-roundoff) }
             func insideLayer(_ t:Double)->Bool {
                 let aa=a.a+a.da*t,ab=a.b+a.db*t,ba=b.a+b.da*t,bb=b.b+b.db*t
-                if proper(aa,ab,ba,bb) {return true}
+                // Surface crossing has its own exact event and zero-gap witness.
+                // A finite-layer event must own an actual positive-gap endpoint.
                 let q0=PolygonMath.closestPoint(on:ba,bb,to:aa),q1=PolygonMath.closestPoint(on:ba,bb,to:ab)
                 let q2=PolygonMath.closestPoint(on:aa,ab,to:ba),q3=PolygonMath.closestPoint(on:aa,ab,to:bb)
                 return (aa-q0).lengthSquared<limits[0] || (ab-q1).lengthSquared<limits[1]
@@ -3795,14 +3878,14 @@ public struct ContactSolver {
             }
             // An already compressed layer must be allowed to recover; the
             // existing recovery/no-deepening rows own its direction.
-            if insideLayer(0) {return (1,[])}
+            if proper(a.a,a.b,b.a,b.b) || insideLayer(0) {return (1,[])}
             var times=[0.0,1.0]
             times += cachedPointLayerRoots(a,last:false,b,thickness[0])
             times += cachedPointLayerRoots(a,last:true,b,thickness[1])
             times += cachedPointLayerRoots(b,last:false,a,thickness[2])
             times += cachedPointLayerRoots(b,last:true,a,thickness[3])
             times.sort()
-            for k in 0..<(times.count-1) where times[k]<geometricStepFraction {
+            for k in 0..<(times.count-1) where times[k]<=geometricStepFraction+eventRoundoff {
                 if times[k+1]>times[k] && insideLayer(0.5*(times[k]+times[k+1])) {
                     let t=0.5*(times[k]+times[k+1])
                     let aa=a.a+a.da*t,ab=a.b+a.db*t,ba=b.a+b.da*t,bb=b.b+b.db*t
@@ -3817,7 +3900,6 @@ public struct ContactSolver {
             }
             return (1,[])
         }
-        let eventRoundoff=motionScale>0 ? 64*Double.ulpOfOne*(coordinateScale+motionScale)/motionScale:0
         let maximumLayerPadding = materialLayers ? (capsuleRadius.isNaN ? Double.infinity : max(capsuleRadius, 0)) : 0
         materialEventPairs: for i in edges.indices {
             let a=edges[i]
@@ -3825,7 +3907,7 @@ public struct ContactSolver {
                 // A later event cannot make an already-zero accepted direction
                 // more restrictive. Reuse the exact final coordinate roundoff,
                 // not a physical tolerance or a new solver stopping criterion.
-                if motionScale>0 && geometricStepFraction<1 && geometricStepFraction<=eventRoundoff {break materialEventPairs}
+                if !materialLayers && motionScale>0 && geometricStepFraction<1 && geometricStepFraction<=eventRoundoff {break materialEventPairs}
                 let b=edges[j]
                 if b.minX>a.maxX+(materialLayers ? capsuleRadius:0) {break}
                 // Conservative Y rejection before body/loop classification.
@@ -3838,7 +3920,8 @@ public struct ContactSolver {
                 let padding=(sameLoop || crossLayer) ? capsuleRadius:0
                 if b.minX>a.maxX+padding || b.minY>a.maxY+padding || a.minY>b.maxY+padding {continue}
                 if !eligible(a,b) {continue}
-                if sameLoop || crossLayer {
+                // The local surface domain must not inherit a finite skin.
+                if (sameLoop && isLateMaterialPair(balloons[a.body],a.first,b.first)) || crossLayer {
                     let body=balloons[a.body]
                     var thickness:[Double]
                     if sameLoop {
@@ -3854,9 +3937,11 @@ public struct ContactSolver {
                     }
                     if thickness.contains(where:{$0>0}) {
                         let entry=layerEntry(a,b,thickness),fraction=entry.fraction
-                        if fraction<geometricStepFraction {
-                            geometricStepFraction=fraction
-                            limitingLayerSupports=[]
+                        if fraction<1 && fraction<=geometricStepFraction+eventRoundoff {
+                            if fraction<geometricStepFraction-eventRoundoff {
+                                limitingLayerSupports=[];limitingCrossingSides=[:]
+                            }
+                            geometricStepFraction=min(geometricStepFraction,fraction)
                             if sameLoop {
                                 let pairs=[(a.first,b.first),(a.last,b.first),(b.first,a.first),(b.last,a.first)]
                                 for k in entry.witnesses {
@@ -3888,7 +3973,7 @@ public struct ContactSolver {
                 // harmless crossing of the infinite supporting line.
                 var wasCrossing=false
                 for k in 0..<(times.count-1) {
-                    if times[k]>=geometricStepFraction {break}
+                    if times[k]>geometricStepFraction+eventRoundoff {break}
                     if times[k+1]<=times[k] {continue}
                     let crossing=crossingAt(a,b,0.5*(times[k]+times[k+1]))
                     if crossing && !wasCrossing {
@@ -3897,8 +3982,23 @@ public struct ContactSolver {
                         } else if transfersExistingCrossing(a,b,times[k]) {
                             if Self.captureFrozenSystem && a.body != b.body {replayTransferExemptions += 1}
                         } else {
-                        geometricStepFraction=times[k]
-                        limitingLayerSupports=[]
+                        if times[k]<geometricStepFraction-eventRoundoff {
+                            limitingLayerSupports=[];limitingCrossingSides=[:]
+                        }
+                        geometricStepFraction=min(geometricStepFraction,times[k])
+                        if materialLayers,a.body==b.body,
+                           isSurfaceCrossingPair(balloons[a.body],a.first,b.first) {
+                            let body=balloons[a.body]
+                            for (point,motion,vertex,host) in [(a.a,a.da,a.first,b),(a.b,a.db,a.last,b),
+                                (b.a,b.da,b.first,a),(b.b,b.db,b.last,a)] {
+                                let roots=eventRoots(point,motion,host.a,host.da,host.b,host.db)
+                                guard let witness=Self.surfaceEntryWitness(point:point,motion:motion,
+                                    a:host.a,da:host.da,b:host.b,db:host.db,time:times[k],roots:roots) else {continue}
+                                let support=MaterialEventSupport(body:ObjectIdentifier(body),vertex:vertex,
+                                    edge:host.first,next:host.last,count:body.vertexCount)
+                                limitingLayerSupports.append(support);limitingCrossingSides[support]=witness.side
+                            }
+                        }
                         if describeEvent {eventCause=["kind":"segment-crossing","bodyA":a.body,"edgeA":a.first,
                             "bodyB":b.body,"edgeB":b.first,"fractionBeforeRoundoff":times[k]]}
                         break
@@ -3943,9 +4043,18 @@ public struct ContactSolver {
                 // Diagnostic accepted-state bound only, never a release test,
                 // physical gap or row RHS.
                 let roundoffDistance=2*64*Double.ulpOfOne*(coordinateScale+motionScale)
+                var crossingSide=limitingCrossingSides[support]
+                if crossingSide != nil {
+                    let outward=Vector2(x:ab.y,y:-ab.x)*(1/ab.length)
+                    let signed=(point-a).dot(outward)
+                    // Use the actually accepted pre-entry pose. At its coordinate
+                    // roundoff boundary, the entry derivative supplies that same side.
+                    if abs(signed)>roundoffDistance {crossingSide=signed>0 ? 1:-1}
+                }
                 materialEventSupports.insert(support)
                 materialEventSupportStates[support]=MaterialEventSupportState(
-                    separationLimit:distance+roundoffDistance,feature:t<=0 ? -1:(t>=1 ? 1:0))
+                    separationLimit:distance+roundoffDistance,feature:t<=0 ? -1:(t>=1 ? 1:0),
+                    crossingSide:crossingSide)
             }
         }
         if Self.captureFrozenSystem {
@@ -3970,7 +4079,8 @@ public struct ContactSolver {
                 "externalClosurePairs":externalClosurePairs.map{[$0.0,$0.1]},
                 "closureExcludedVertices":closureExcludedVertices?.map{$0.sorted()} ?? [],
                 "recoverySides":recoverySide.map{key,value in
-                    ["body":key.body,"vertex":key.vertex,"host":key.host,"hostLoop":key.hostLoop,"desiredLeft":value] as [String:Any]},
+                    ["body":key.body,"vertex":key.vertex,"host":key.host,"hostLoop":key.hostLoop,
+                     "hostEdge":key.edge ?? -1,"desiredLeft":value] as [String:Any]},
                 "loopOfVertex":balloons.map{$0.loopOfVertex},
                 "oldExternalCrossings":replayOldCrossings,"externalExitExemptions":replayExitExemptions,
                 "externalTransferExemptions":replayTransferExemptions,
@@ -4091,19 +4201,26 @@ public struct ContactSolver {
                         let v=support.vertex,e=support.edge
                         guard support.count==pose.count,pose.indices.contains(v),pose.indices.contains(e),
                               body.nextVertex[e]==support.next,
-                              isLateMaterialPair(body,v,e) || isLateMaterialPair(body,body.prevVertex[v],e) else {continue}
+                              let state=materialEventSupportStates[support] else {continue}
+                        let crossing=state.crossingSide != nil
+                        guard crossing
+                            ? (isSurfaceCrossingPair(body,v,e) || isSurfaceCrossingPair(body,body.prevVertex[v],e))
+                            : (isLateMaterialPair(body,v,e) || isLateMaterialPair(body,body.prevVertex[v],e)) else {continue}
                         let ab=pose[body.nextVertex[e]]-pose[e],l2=ab.lengthSquared
                         guard l2>0 else {continue}
-                        let t=min(1,max(0,(pose[v]-pose[e]).dot(ab)/l2)),q=pose[e]+ab*t
+                        let rawT=(pose[v]-pose[e]).dot(ab)/l2
+                        guard !crossing || (rawT.isFinite && rawT>=0 && rawT<=1) else {continue}
+                        let t=min(1,max(0,rawT)),q=pose[e]+ab*t
                         let distance=(pose[v]-q).length
-                        guard distance>0 else {continue}
-                        let layer=sameLoopMaterialLayerGap(body,vertex:v,edge:e,bodyIndex:bi,preparedPose:preparedPose)
-                        guard layer>0 else {continue}
+                        guard distance.isFinite,(crossing || distance>0) else {continue}
+                        if !crossing {
+                            let layer=sameLoopMaterialLayerGap(body,vertex:v,edge:e,bodyIndex:bi,preparedPose:preparedPose)
+                            guard layer>0 else {continue}
+                        }
                         // Independent finite features can be simultaneously active
                         // (e.g. the two sides of a concave host corner). Nearest
                         // uniqueness is not their physical responsibility domain.
-                        guard let state=materialEventSupportStates[support],
-                              (t<=0 ? -1:(t>=1 ? 1:0))==state.feature else {continue}
+                        guard (t<=0 ? -1:(t>=1 ? 1:0))==state.feature else {continue}
                         // Separation alone is not loss of finite responsibility:
                         // the exact negative-gap RHS already permits it, and a
                         // later coupled material solve can close the gap again.
@@ -4136,6 +4253,25 @@ public struct ContactSolver {
                     for near in features {
                     // Ordinary discovery stays one-nearest. Validated actual event
                     // witnesses additionally supply every simultaneous finite feature.
+                    let eventKey=MaterialEventSupport(body:ObjectIdentifier(body),vertex:v,edge:near.edge,
+                        next:body.nextVertex[near.edge],count:body.vertexCount)
+                    if retainedEventSupports.contains(eventKey),
+                       let side=materialEventSupportStates[eventKey]?.crossingSide {
+                        let edge=near.edge,ab=pose[body.nextVertex[edge]]-pose[edge]
+                        guard ab.lengthSquared>0 else {continue}
+                        let normal=Vector2(x:ab.y,y:-ab.x)*(side/ab.length)
+                        let clearance=(pose[v]-pose[edge]).dot(normal)
+                        guard clearance.isFinite else {continue}
+                        // A slight wrong-side residual uses existing recovery,
+                        // never an unsigned near-distance contact platform.
+                        if clearance<0 {rows.append(NumericalSample(a:bi,b:bi,vertex:v,edge:edge,
+                            fraction:near.fraction,normal:normal,distance:-clearance,
+                            velocityEnabled:false,frictionCoefficient:0,invertedSelfRecovery:true))}
+                        currentLegalContacts.append(NumericalSample(a:bi,b:bi,vertex:v,edge:edge,
+                            fraction:near.fraction,normal:normal,distance:clearance,
+                            velocityEnabled:false,frictionCoefficient:0,separationGap:0))
+                        continue
+                    }
                     guard isLateMaterialPair(body,v,near.edge)
                         || isLateMaterialPair(body,body.prevVertex[v],near.edge) else {continue}
                     let edge=near.edge,ab=pose[body.nextVertex[edge]]-pose[edge]

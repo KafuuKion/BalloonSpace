@@ -55,6 +55,30 @@ struct FrozenMaterialResponse {
         diagonal[q] += stiffness*nq*total
     }
 
+    /// A merged sparse vector-similarity row. Rest-coordinate interpolation
+    /// supplies fixed complex blocks; their exact transpose scatters the load.
+    struct VectorTerm {
+        let vertex:Int
+        let real:Double
+        let imaginary:Double
+    }
+
+    mutating func addVectorRow(terms:[VectorTerm],stiffness:Double,positions:[Vector2]) {
+        var residual=Vector2.zero,total=0.0
+        for term in terms {
+            let p=positions[term.vertex]
+            residual += Vector2(x:term.real*p.x-term.imaginary*p.y,
+                                y:term.imaginary*p.x+term.real*p.y)
+            total += hypot(term.real,term.imaginary)
+        }
+        for term in terms {
+            curvatureGradient[term.vertex] += Vector2(
+                x:term.real*residual.x+term.imaginary*residual.y,
+                y:-term.imaginary*residual.x+term.real*residual.y)*stiffness
+            diagonal[term.vertex] += stiffness*hypot(term.real,term.imaginary)*total
+        }
+    }
+
     func displacement(areaGradient: [Vector2], curvatureCap: Double) throws -> (total: [Vector2], curvature: [Vector2]) {
         guard areaGradient.count==diagonal.count,curvatureCap>=0,
               diagonal.allSatisfy({$0.isFinite && $0>0}) else {throw Failure.nonfiniteResponse}

@@ -72,6 +72,19 @@ final class LayerManager {
                        y: origin.y + Double((point.y - window.frame.minY) / window.frame.height) * size.y)
     }
     func r141UpdatePointerCapture() {
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        if nativeDesktopRequested {
+            // The owned renderer does not run the legacy display-link input poll.
+            // Reuse its normal hit/held-gesture policy, without exposing hidden windows.
+            if powerLevel < .frozenHidden && surfaces.contains(where: { $0.window.isVisible }) {
+                updateClickThrough(at: NSEvent.mouseLocation)
+                for surface in surfaces where !surface.window.isVisible {
+                    surface.window.ignoresMouseEvents = true
+                }
+            } else { releaseClickCapture() }
+            return
+        }
+        #endif
         guard let window = r141PreviewWindow, window.isVisible else { return }
         window.ignoresMouseEvents = !(router?.shouldCapture(at: NSEvent.mouseLocation) ?? false)
     }
