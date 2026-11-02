@@ -3106,10 +3106,27 @@ final class R141OwnedAppRuntime {
         #else
         let presentation = layers.r141PreviewDiagnostics()
         #endif
-        return ["ownedGeometryPreparation": summary(geometryMS), "nativeRenderIncludingGPUWait": summary(renderMS), "nativeGPU": summary(gpuMS), "visibleOverlay": presentation,
+        var report: [String: Any] = ["ownedGeometryPreparation": summary(geometryMS), "nativeRenderIncludingGPUWait": summary(renderMS), "nativeGPU": summary(gpuMS), "visibleOverlay": presentation,
                 "renderSubmissionPolicy": "timerVisibleOnly_captureSynchronousOffscreen",
                 "nativeRenderTimingScope": "CPU render call duration; GPU completion wait only on offscreen path",
                 "nativeGPUTimingScope": "latest completed command buffer; not necessarily this visible submission"]
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        // The owned metrics route bypasses AppDelegate.runIPC(metrics). Export
+        // its existing per-surface presentation meters, not legacy World2 rates.
+        // This only reads meters; it never enables diagnostics or renders a frame.
+        let now = CACurrentMediaTime()
+        let cadence = FrameCadenceDiagnosticsSnapshot(enabled: FrameCadenceDiagnostics.enabled,
+            sampledHostTime: now, environmentVariable: FrameCadenceDiagnostics.environmentVariable,
+            surfaces: FrameCadenceDiagnostics.enabled ? layers.presentationCadenceDiagnostics(now: now) : [],
+            physics: nil)
+        do {
+            report["frameCadence"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(cadence))
+        } catch {
+            report["frameCadenceReadError"] = String(describing: error)
+        }
+        report["frameCadenceScope"] = "Independent native surface presentedTime windows; never sum surface rates. No owned physics cadence or whole-App acceptance implied."
+        #endif
+        return report
     }
     private func writeCaptureTexture(_ name:String) throws -> URL {
         let width = texture.width, height = texture.height

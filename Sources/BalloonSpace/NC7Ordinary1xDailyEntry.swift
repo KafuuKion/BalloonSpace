@@ -42,7 +42,8 @@ enum NC7Ordinary1xDailyEntry {
             throw NC7OrdinaryAppCandidate.Failure("The ordinary1x daily profile requires its own bundle and executable identity.")
         }
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
-        var allowed: Set<String> = ["--legacy-world1-backend", "--debug-menu", LiquidReleaseBootstrap.headlessArgument]
+        var allowed: Set<String> = ["--legacy-world1-backend", "--debug-menu", LiquidReleaseBootstrap.headlessArgument,
+                                    FrameCadenceDiagnostics.commandLineArgument]
         if arguments.contains(LiquidReleaseBootstrap.headlessArgument) {
             allowed.insert(LiquidReleaseBootstrap.observationArgument)
         }

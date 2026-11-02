@@ -391,7 +391,12 @@ final class LayerManager {
     /// 里，不invalidate的话在世界静止期间改光照/EDR开关，画面会卡在改之前的样子直到气球再动。
     var globalLightEnabled = true { didSet { invalidateFrameCache() } }
     var globalLightIntensity = 0.9 { didSet { invalidateFrameCache() } }
-    var windowsAsLightSources = false { didSet { invalidateFrameCache() } }
+    var windowsAsLightSources = false {
+        didSet {
+            if !windowsAsLightSources { windowSampler.invalidateSamplingTarget() }
+            invalidateFrameCache()
+        }
+    }
     var windowLighting = false { didSet { invalidateFrameCache() } }
     /// EDR高光开关（需求方2026-09-16排队，决策184渲染侧待办）：默认关。由`AppDelegate`按
     /// `AppSettings.edrHighlightsEnabled`注入（与`windowLighting`同一模式），`rebuild(displays:)`
@@ -659,6 +664,7 @@ final class LayerManager {
     /// 「中止」与「重启渲染」（需求4.1.4.1）：销毁全部覆盖表面与Metal资源。
     /// 断屏时也走这条（§4「显示器断开时释放该屏的表面」，`AppDelegate.screensChanged()`）。
     func teardown() {
+        windowSampler.invalidateSamplingTarget()
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         nativeDesktopVisible = false
         nativeDesktopRequested = false
@@ -676,6 +682,7 @@ final class LayerManager {
     }
 
     func rebuild(displays: DisplayManager) {
+        windowSampler.invalidateSamplingTarget()
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         // A headless initialization must never reach makeSurface/orderFront,
         // including through the ordinary render path's self-healing branch.
@@ -936,9 +943,12 @@ final class LayerManager {
     /// 窗口取色（需求4.2.3.3「窗口参与光照计算」）。矩形换算在**主线程**做完再交给采样器，
     /// 采样器那边的异步段就不必再碰`DisplayManager`。
     private func sampleWindowColours(displays: DisplayManager) {
-        guard windowsAsLightSources, let first = displays.displays.first else { return }
+        guard windowsAsLightSources, let first = displays.displays.first else {
+            windowSampler.invalidateSamplingTarget()
+            return
+        }
         windowSampler.powerLevel = powerLevel
-        windowSampler.sampleIfNeeded(displayID: CGDirectDisplayID(first.id), windows: windows,
+        windowSampler.sampleIfNeeded(displayID: CGDirectDisplayID(first.id), displayFrame: first.frame, windows: windows,
                                      toPoints: { rect in
                                          NSRect(x: displays.toPoints(Vector2(x: rect.minX, y: rect.minY)).x,
                                                 y: displays.toPoints(Vector2(x: rect.minX, y: rect.minY)).y,

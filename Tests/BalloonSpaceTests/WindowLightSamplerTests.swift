@@ -73,7 +73,7 @@ final class WindowLightSamplerTests: XCTestCase {
         }
         let windows = [window(1)]
         let elapsed = drive(seconds: 4.0, hz: 60) {
-            sampler.sampleIfNeeded(displayID: 1, windows: windows, toPoints: self.toPoints)
+            sampler.sampleIfNeeded(displayID: 1, displayFrame: CGRect(x: 0, y: 0, width: 960, height: 600), windows: windows, toPoints: self.toPoints)
         }
         let s = sampler.stats
         XCTAssertEqual(s.maxConcurrent, 1, "同一时刻只允许一张在飞")
@@ -146,7 +146,7 @@ final class WindowLightSamplerTests: XCTestCase {
         }
         let windows = [window(1)]
         let elapsed = drive(seconds: 4.0, hz: 60) {
-            sampler.sampleIfNeeded(displayID: 1, windows: windows, toPoints: self.toPoints)
+            sampler.sampleIfNeeded(displayID: 1, displayFrame: CGRect(x: 0, y: 0, width: 960, height: 600), windows: windows, toPoints: self.toPoints)
         }
         let rate = Double(sampler.stats.started) / elapsed
         let duty = sampler.stats.totalRoundSeconds / elapsed
@@ -168,13 +168,13 @@ final class WindowLightSamplerTests: XCTestCase {
         let windows = [window(1)]
         sampler.powerLevel = .idle
         _ = drive(seconds: 0.4, hz: 60) {
-            sampler.sampleIfNeeded(displayID: 1, windows: windows, toPoints: self.toPoints)
+            sampler.sampleIfNeeded(displayID: 1, displayFrame: CGRect(x: 0, y: 0, width: 960, height: 600), windows: windows, toPoints: self.toPoints)
         }
         XCTAssertEqual(sampler.stats.started, 0, "idle档一轮都不该发起")
         XCTAssertGreaterThan(sampler.stats.blockedByPowerLevel, 0)
         sampler.powerLevel = .full
         _ = drive(seconds: 0.4, hz: 60) {
-            sampler.sampleIfNeeded(displayID: 1, windows: windows, toPoints: self.toPoints)
+            sampler.sampleIfNeeded(displayID: 1, displayFrame: CGRect(x: 0, y: 0, width: 960, height: 600), windows: windows, toPoints: self.toPoints)
         }
         XCTAssertGreaterThan(sampler.stats.started, 0, "回到full档应当恢复采样")
     }
@@ -192,7 +192,7 @@ final class WindowLightSamplerTests: XCTestCase {
         sampler.onDiagnostic = { diagnostics.append($0) }
         let windows = [window(1)]
         let elapsed = drive(seconds: 2.0, hz: 60) {
-            sampler.sampleIfNeeded(displayID: 1, windows: windows, toPoints: self.toPoints)
+            sampler.sampleIfNeeded(displayID: 1, displayFrame: CGRect(x: 0, y: 0, width: 960, height: 600), windows: windows, toPoints: self.toPoints)
         }
         let s = sampler.stats
         XCTAssertEqual(s.failed, s.started)
@@ -216,7 +216,7 @@ final class WindowLightSamplerTests: XCTestCase {
         sampler.onDiagnostic = { diagnostics.append($0) }
         let windows = [window(1)]
         _ = drive(seconds: 1.0, hz: 60) {
-            sampler.sampleIfNeeded(displayID: 1, windows: windows, toPoints: self.toPoints)
+            sampler.sampleIfNeeded(displayID: 1, displayFrame: CGRect(x: 0, y: 0, width: 960, height: 600), windows: windows, toPoints: self.toPoints)
         }
         XCTAssertEqual(sampler.stats.currentBackoff, 0.3, accuracy: 1e-9, "缺权限第一次就退到上限")
         XCTAssertEqual(sampler.stats.failureStreak, sampler.stats.failed)
@@ -314,10 +314,10 @@ final class WindowLightSamplerTests: XCTestCase {
     /// 缩放到96像素图上四舍五入成0像素宽，`guard x1 > x0`直接判空——所以这两条传入
     /// 按`pointsPerMeter`换算的版本，不是抄近道，是补上恒等映射漏掉的这一步。
     private func sampleSynchronously(_ sampler: WindowLightSampler, windows: [WindowObstacle],
-                                     toPoints: @escaping (BoardRect) -> NSRect) {
+                                     displayFrame: CGRect, toPoints: @escaping (BoardRect) -> NSRect) {
         let start = ProcessInfo.processInfo.systemUptime
         while sampler.colors.isEmpty && ProcessInfo.processInfo.systemUptime - start < 0.5 {
-            sampler.sampleIfNeeded(displayID: 1, windows: windows, toPoints: toPoints)
+            sampler.sampleIfNeeded(displayID: 1, displayFrame: displayFrame, windows: windows, toPoints: toPoints)
             usleep(2000)
         }
     }
@@ -334,7 +334,7 @@ final class WindowLightSamplerTests: XCTestCase {
             self.solidCapturedFrame(color: (200, 200, 200), displaySize: CGSize(width: 960, height: 600))
         }
         let windows = [window(1)]
-        sampleSynchronously(sampler, windows: windows, toPoints: { self.metersToPoints($0) })
+        sampleSynchronously(sampler, windows: windows, displayFrame: CGRect(x: 0, y: 0, width: 960, height: 600), toPoints: { self.metersToPoints($0) })
         XCTAssertFalse(sampler.colors.isEmpty, "应当已经采到颜色")
         sampler.colorMultiplier = 1.0
         let base = sampler.lights(for: windows, intensity: 0.8)
@@ -441,7 +441,7 @@ final class WindowLightSamplerTests: XCTestCase {
         for caseItem in cases {
             let sampler = WindowLightSampler()
             sampler.captureProvider = { _ in self.solidCapturedFrame(color: caseItem.color, displaySize: CGSize(width: 2000, height: 2000)) }
-            sampleSynchronously(sampler, windows: [windowLight], toPoints: { self.metersToPoints($0) })
+            sampleSynchronously(sampler, windows: [windowLight], displayFrame: CGRect(x: 0, y: 0, width: 2000, height: 2000), toPoints: { self.metersToPoints($0) })
             XCTAssertFalse(sampler.colors.isEmpty, "\(caseItem.name)：应当已经采到颜色")
             sampler.colorMultiplier = 1.0
             let dBefore = delta(meanRGB(sampler.lights(for: [windowLight], intensity: 0.8)), none)

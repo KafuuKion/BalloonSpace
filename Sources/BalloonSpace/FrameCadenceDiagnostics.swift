@@ -4,8 +4,19 @@ import QuartzCore
 // All elapsed times use CACurrentMediaTime / Metal host time.
 enum FrameCadenceDiagnostics {
     static let environmentVariable = "BALLOON_FRAME_CADENCE_DIAGNOSTICS"
-    static func isEnabled(environmentValue: String?) -> Bool { environmentValue == "1" }
-    static let enabled = isEnabled(environmentValue: ProcessInfo.processInfo.environment[environmentVariable])
+    static let commandLineArgument = "--frame-cadence-diagnostics"
+    // Native release bootstrap strips inherited BALLOON_* values. An explicit
+    // read-only diagnostic launch remains possible without restoring fixture routes.
+    static func isEnabled(environmentValue: String?, arguments: [String] = []) -> Bool {
+        if environmentValue == "1" { return true }
+        #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+        return arguments.contains(commandLineArgument)
+        #else
+        return false
+        #endif
+    }
+    static let enabled = isEnabled(environmentValue: ProcessInfo.processInfo.environment[environmentVariable],
+                                   arguments: CommandLine.arguments)
 }
 
 struct FrameCadenceDiagnosticsSnapshot: Codable, Sendable {

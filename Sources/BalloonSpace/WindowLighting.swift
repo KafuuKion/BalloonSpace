@@ -29,7 +29,8 @@ final class WindowLightSampler {
     /// **不碰屏幕录制权限、不开任何窗口**的前提下，把调度（背压、退避、档位）整条跑完。
     struct CapturedFrame {
         var image: CGImage
-        /// 显示器在CoreGraphics全局点坐标里的矩形（左上原点、y向下）。
+        /// 显示器在AppKit全局点坐标里的矩形（主屏左下原点、y向上）。
+        /// 与窗口矩形来自同一次调用方快照，不使用ScreenCaptureKit的frame作跨域相减。
         var displayFrame: CGRect
         /// 显示器的**点**宽高（不是捕捉图像的像素宽高，后者从`image`自己读）。
         var displayPointSize: CGSize
@@ -110,6 +111,8 @@ final class WindowLightSampler {
         var currentBackoff = 0.0
         /// 同一时刻在飞的最大张数。**这一项永远应当是1**，它就是背压的验收判据。
         var maxConcurrent = 0
+        /// 请求失效后才完成的捕获；已回收背压槽，但未发布颜色或改写新请求退避。
+        var discardedStaleCompletions = 0
     }
 
     // MARK: 内部状态（一律在`lock`里读写）
@@ -118,6 +121,12 @@ final class WindowLightSampler {
     private var powerLevelStorage: PowerLevel = .full
     private var colorTable: [Int: SIMD3<Float>] = [:]
     private var inFlight = 0
+    private struct SamplingTarget: Equatable {
+        var displayID: CGDirectDisplayID
+        var frame: CGRect // AppKit global points, same snapshot as the window rectangles
+    }
+    private var samplingTarget: SamplingTarget?
+    private var samplingEpoch = UUID()
     /// 下一次**允许发起**的时刻（`systemUptime`）。完成时才写。
     private var nextAllowed: TimeInterval = 0
     private var failureStreak = 0
@@ -140,6 +149,26 @@ final class WindowLightSampler {
     var nextAllowedTime: TimeInterval {
         lock.lock(); defer { lock.unlock() }
         return nextAllowed
+    }
+
+    /// 换屏/移屏/销毁表面/关闭功能均撤销旧请求。不能取消SCK的异步完成，
+    /// 所以仍保留inFlight背压槽，直到旧请求真正结束才回收。
+    func invalidateSamplingTarget() {
+        lock.lock(); defer { lock.unlock() }
+        replaceSamplingTargetLocked(nil)
+    }
+
+    /// 调用方必须已持有lock；重复同一目标不重置采样间隔。
+    private func replaceSamplingTargetLocked(_ target: SamplingTarget?) {
+        guard target != samplingTarget else { return }
+        samplingTarget = target
+        samplingEpoch = UUID()
+        colorTable.removeAll()
+        cachedContent = nil
+        nextAllowed = 0
+        failureStreak = 0
+        statsStorage.failureStreak = 0
+        statsStorage.currentBackoff = 0
     }
 
     // MARK: 调度
@@ -168,11 +197,14 @@ final class WindowLightSampler {
     /// 由渲染循环调用；到点才真正抓屏，其余时候直接返回上次结果。
     ///
     /// `toPoints`在**调用方线程上同步用完**（那里本来就持有`DisplayManager`），
-    /// 换算结果随`Task`带走，因此这个闭包不需要是`@escaping`、也不会被跨线程调用。
-    func sampleIfNeeded(displayID: CGDirectDisplayID, windows: [WindowObstacle],
+    /// 换算结果与`displayFrame`（同域AppKit全局点坐标）随`Task`带走，因此这个闭包
+    /// 不需要是`@escaping`、也不会被跨线程调用。
+    func sampleIfNeeded(displayID: CGDirectDisplayID, displayFrame: CGRect, windows: [WindowObstacle],
                         toPoints: (BoardRect) -> NSRect) {
         let now = ProcessInfo.processInfo.systemUptime
         lock.lock()
+        replaceSamplingTargetLocked(SamplingTarget(displayID: displayID, frame: displayFrame))
+        let epoch = samplingEpoch
         // 这里必须读`powerLevelStorage`而不是`powerLevel`：后者自己要拿同一把锁，
         // 而`NSLock`不可重入，写成`powerLevel`就是一个必然的死锁。
         guard let gap = WindowLightSampler.gap(forLevel: powerLevelStorage, interval: interval) else {
@@ -202,29 +234,34 @@ final class WindowLightSampler {
             guard let self else { return }
             let started = ProcessInfo.processInfo.systemUptime
             do {
-                if let frame = try await self.captureFrame(displayID: displayID) {
+                if let frame = try await self.captureFrame(displayID: displayID, displayFrame: displayFrame, epoch: epoch) {
                     let next = WindowLightSampler.averageColors(frame: frame, rects: rects)
-                    self.finish(startedAt: started, colors: next, gap: gap)
+                    self.finish(startedAt: started, colors: next, gap: gap, epoch: epoch)
                 } else {
                     // 挑不出显示器：不算失败（显示器刚被拔掉这类情形），但也不要清空已有颜色
-                    self.finish(startedAt: started, colors: nil, gap: gap)
+                    self.finish(startedAt: started, colors: nil, gap: gap, epoch: epoch)
                 }
             } catch {
-                self.invalidateContentCache()
-                self.reportFailure(error, startedAt: started, gap: gap)
+                self.invalidateContentCache(epoch: epoch)
+                self.reportFailure(error, startedAt: started, gap: gap, epoch: epoch)
             }
         }
     }
 
     /// 完成时打戳：这是「真背压」的核心一行——`nextAllowed`记的是**做完之后**再歇`gap`，
     /// 所以真实周期恒等于「往返 + gap」，无论往返抖到403 ms还是回落到80 ms。
-    private func finish(startedAt: TimeInterval, colors: [Int: SIMD3<Float>]?, gap: TimeInterval) {
+    private func finish(startedAt: TimeInterval, colors: [Int: SIMD3<Float>]?, gap: TimeInterval, epoch: UUID) {
         let done = ProcessInfo.processInfo.systemUptime
         lock.lock()
         inFlight -= 1
         statsStorage.lastRoundSeconds = done - startedAt
         statsStorage.totalRoundSeconds += done - startedAt
         statsStorage.succeeded += 1
+        guard epoch == samplingEpoch, samplingTarget != nil else {
+            statsStorage.discardedStaleCompletions += 1
+            lock.unlock()
+            return
+        }
         failureStreak = 0
         statsStorage.failureStreak = 0
         statsStorage.currentBackoff = 0
@@ -233,7 +270,7 @@ final class WindowLightSampler {
         lock.unlock()
     }
 
-    private func reportFailure(_ error: Error, startedAt: TimeInterval, gap: TimeInterval) {
+    private func reportFailure(_ error: Error, startedAt: TimeInterval, gap: TimeInterval, epoch: UUID) {
         let done = ProcessInfo.processInfo.systemUptime
         let permission = WindowLightSampler.isPermissionDenied(error)
         var message: String?
@@ -242,6 +279,11 @@ final class WindowLightSampler {
         statsStorage.lastRoundSeconds = done - startedAt
         statsStorage.totalRoundSeconds += done - startedAt
         statsStorage.failed += 1
+        guard epoch == samplingEpoch, samplingTarget != nil else {
+            statsStorage.discardedStaleCompletions += 1
+            lock.unlock()
+            return
+        }
         failureStreak += 1
         statsStorage.failureStreak = failureStreak
         // 缺权限不是「偶发失败」，重试多少次都不会自己好：直接退到上限，等用户去系统设置里打开。
@@ -267,20 +309,25 @@ final class WindowLightSampler {
         (error as NSError).code == SCStreamError.Code.userDeclined.rawValue
     }
 
-    private func invalidateContentCache() {
+    private func invalidateContentCache(epoch: UUID) {
         lock.lock()
-        cachedContent = nil
+        if epoch == samplingEpoch { cachedContent = nil }
         lock.unlock()
     }
 
     // MARK: 真正的抓屏
 
-    private func captureFrame(displayID: CGDirectDisplayID) async throws -> CapturedFrame? {
+    private func captureFrame(displayID: CGDirectDisplayID, displayFrame: CGRect, epoch: UUID) async throws -> CapturedFrame? {
         if let captureProvider { return try await captureProvider(displayID) }
-        let content = try await shareableContent()
-        guard let display = content.displays.first(where: { $0.displayID == displayID }) ?? content.displays.first else {
+        let content = try await shareableContent(epoch: epoch)
+        // 窗口和显示器几何属于请求的同一块屏。该屏已离线时不能偷偷改抓另一块屏。
+        guard let display = content.displays.first(where: { $0.displayID == displayID }) else {
             return nil
         }
+        // 模式切换中的尺寸若已不同，不把新图像尺寸和旧窗口快照混合。
+        // 等调用方下一次屏幕重配快照；这不是WindowServer的原子快照保证。
+        guard CGFloat(display.width) == displayFrame.width,
+              CGFloat(display.height) == displayFrame.height else { return nil }
         // 排除自己的覆盖窗口，否则采到的是气球自己的颜色
         let ownPID = ProcessInfo.processInfo.processIdentifier
         let excluded = content.windows.filter { $0.owningApplication?.processID == ownPID }
@@ -293,19 +340,18 @@ final class WindowLightSampler {
         config.capturesAudio = false
         let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
         return CapturedFrame(image: image,
-                             displayFrame: CGRect(x: CGFloat(display.frame.origin.x), y: CGFloat(display.frame.origin.y),
-                                                  width: CGFloat(display.width), height: CGFloat(display.height)),
+                             displayFrame: displayFrame,
                              displayPointSize: CGSize(width: CGFloat(display.width), height: CGFloat(display.height)))
     }
 
     /// `SCShareableContent`带TTL的缓存：前一位实测这一步单独41 ms，而它给出的两样东西
     /// （目标显示器、本应用自己的窗口）在几秒尺度上都不变。
-    private func shareableContent() async throws -> SCShareableContent {
+    private func shareableContent(epoch: UUID) async throws -> SCShareableContent {
         // 取／存分成两个**同步**方法：`NSLock`在`async`函数体里直接用会被判为
         // 「unavailable from asynchronous contexts」（Swift 6里是错误），因为挂起点会换线程。
         if let cached = cachedShareableContent() { return cached }
         let fresh = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
-        storeShareableContent(fresh)
+        storeShareableContent(fresh, epoch: epoch)
         return fresh
     }
 
@@ -316,9 +362,12 @@ final class WindowLightSampler {
         return cached.content
     }
 
-    private func storeShareableContent(_ content: SCShareableContent) {
+    private func storeShareableContent(_ content: SCShareableContent, epoch: UUID) {
         lock.lock()
-        cachedContent = (content, ProcessInfo.processInfo.systemUptime)
+        // 被撤销的旧抓屏也不能重新填入新目标的共享内容缓存。
+        if epoch == samplingEpoch, samplingTarget != nil {
+            cachedContent = (content, ProcessInfo.processInfo.systemUptime)
+        }
         lock.unlock()
     }
 
