@@ -34995,15 +34995,21 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                                         let a=goal[row.i]-gp,u=a.dot(chord)/g2,v=chord.cross(a)/g2
                                         // Complex/scaled-rotation blocks. Merge repeated
                                         // vertices BEFORE residual, adjoint and row bound.
-                                        var merged:[Int:Vector2]=[row.i:Vector2(x:1,y:0)]
+                                        var merged:[(vertex:Int,coefficient:Vector2)]=[(row.i,Vector2(x:1,y:0))]
+                                        merged.reserveCapacity(5)
                                         func add(_ i:Int,_ real:Double,_ imaginary:Double,_ weight:Double) {
-                                            if weight != 0 {merged[i,default:.zero] += Vector2(x:real*weight,y:imaginary*weight)}
+                                            if weight != 0 {
+                                                let c=Vector2(x:real*weight,y:imaginary*weight)
+                                                if let k=merged.firstIndex(where:{$0.vertex==i}) {merged[k].coefficient += c}
+                                                else {merged.append((i,Vector2.zero+c))}
+                                            }
                                         }
                                         add(start+p,u-1,v,1-fp);add(start+pn,u-1,v,fp)
                                         add(start+q,-u,-v,1-fq);add(start+qn,-u,-v,fq)
-                                        let terms=merged.keys.sorted().compactMap { i -> FrozenMaterialResponse.VectorTerm? in
-                                            let c=merged[i]!
-                                            return c.x==0 && c.y==0 ? nil:FrozenMaterialResponse.VectorTerm(vertex:i,real:c.x,imaginary:c.y)
+                                        merged.sort {$0.vertex<$1.vertex}
+                                        let terms=merged.compactMap { entry -> FrozenMaterialResponse.VectorTerm? in
+                                            let c=entry.coefficient
+                                            return c.x==0 && c.y==0 ? nil:FrozenMaterialResponse.VectorTerm(vertex:entry.vertex,real:c.x,imaginary:c.y)
                                         }
                                         let total=terms.reduce(0.0){$0+hypot($1.real,$1.imaginary)}
                                         if total>0 {wide.append((terms,total))}

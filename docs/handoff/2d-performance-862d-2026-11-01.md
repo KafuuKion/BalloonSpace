@@ -1,0 +1,7 @@
+# 2D性能里程碑862d
+
+基底提交`7ba654ab62c1381ecbecaf1546fd544020fc9d74`。唯一源码变更为`Sources/BalloonCore/SoftBalloon.swift`的单一hunk：以最多五个输入项的tuple数组替代Dictionary合并，保持原累加顺序、顶点排序及零系数过滤。基底SHA-256 `44dbcf764460f3ece266ebac5e9658cabf2995cee0e5f7d950e289dacbe1b04e`，最终`99e75427d69c065d55ce56b9cb854426c3789484b803b01dc444c828aa00aae5`。
+
+来源：Drive文件`1p2VcQF6RbtPfVXkXP_fXEVyuJHiqJARn`，9,592字节，SHA-256 `deb8fb43a1e57ce34eaf537d1b091cf8fe1cf7458ad372308a4874f40fe7dcc5`。本机核ZIP CRC、全部manifest成员、临时副本精确应用及最终源码SHA，Swift语法解析通过。云端历史证据包括完整Core编译和真实输入874步ABBA逐帧已发布物理状态一致；两个接触段Core中位数14.812953→13.832821ms（约6.62%）。共享主机有噪声，p95和最大值未一致改善；100ms级主线程尾延迟仍未归因，不能据此认定App FPS或平台验收通过。
+
+本机小控制程序未通过运行：默认模块缓存不可写；指定临时缓存后缺少可导入的BalloonCore模块。未重跑完整Core、构建或启动App。完整云端恢复来源Drive `1myqB_Twu_Y2dtNVtUgima3BxSHo4SuEQ`，SHA-256 `e9b2fcc5b55c7d0dad1119f4ce0abe5e1ae0f7b69a14b6870ed959c1fb68dcf3`。
