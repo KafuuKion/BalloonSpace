@@ -3602,6 +3602,19 @@ public struct ContactSolver {
         body.isMaterialRemoteSelfIntersectionPair(i,j,localRing:SoftBalloon.numericalSelfContactLocalRing)
     }
 
+    // A point/host near row represents both incident edge pairs. An old
+    // crossing excludes its own pair, not a different, still-uncrossed pair
+    // whose finite material layer is also guarded by limitMaterialDirection.
+    private static func hasUncrossedEligibleIncident(previous:Vector2,point:Vector2,next:Vector2,
+        a:Vector2,b:Vector2,previousEligible:Bool,nextEligible:Bool)->Bool {
+        func crossesHost(_ p:Vector2,_ q:Vector2)->Bool {
+            (q-p).cross(a-p)*(q-p).cross(b-p)<0
+                && (b-a).cross(p-a)*(b-a).cross(q-a)<0
+        }
+        return (previousEligible && !crossesHost(previous,point))
+            || (nextEligible && !crossesHost(point,next))
+    }
+
     // Near discovery still uses the authored material neighborhood above.
     // Only actual segment-entry events use this nonadjacent surface domain.
     private func isSurfaceCrossingPair(_ body:SoftBalloon,_ i:Int,_ j:Int)->Bool {
@@ -3610,18 +3623,35 @@ public struct ContactSolver {
         return i != j && i != nj && ni != j && ni != nj
     }
 
-    // Called only at an actual entry interval root. Infinite-line roots outside
-    // the segment are not contacts and must not be clamped onto its endpoint.
+    // Classify a finite surface feature using the same coordinate-roundoff
+    // distance as the geometric event owner. Snap both sides of a numerically
+    // identical endpoint; genuinely out-of-segment line roots remain rejected.
+    // This is not a contact skin or a positional/force correction.
+    private static func finiteSurfaceFraction(point:Vector2,a:Vector2,b:Vector2,
+        roundoffDistance:Double)->Double? {
+        let edge=b-a,lengthSquared=edge.lengthSquared
+        guard lengthSquared>0,lengthSquared.isFinite,roundoffDistance.isFinite,
+              roundoffDistance>=0 else {return nil}
+        let fraction=(point-a).dot(edge)/lengthSquared
+        guard fraction.isFinite else {return nil}
+        let length=lengthSquared.squareRoot()
+        if abs(fraction)*length<=roundoffDistance {return 0}
+        if abs(fraction-1)*length<=roundoffDistance {return 1}
+        return fraction>=0 && fraction<=1 ? fraction:nil
+    }
+
+    // Called only at an actual entry interval root. Finite endpoint membership
+    // and retained-event feature classification share coordinate-roundoff rules.
     private static func surfaceEntryWitness(point:Vector2,motion:Vector2,
-        a:Vector2,da:Vector2,b:Vector2,db:Vector2,time:Double,roots:[Double])
+        a:Vector2,da:Vector2,b:Vector2,db:Vector2,time:Double,roots:[Double],roundoffDistance:Double)
         -> (fraction:Double,side:Double)? {
         let timeRoundoff=64*Double.ulpOfOne*max(1,abs(time))
         guard roots.contains(where:{abs($0-time)<=timeRoundoff}) else{return nil}
         let e=b-a,de=db-da,q=point-a,dq=motion-da
         let edge=e+de*time,relative=q+dq*time,lengthSquared=edge.lengthSquared
         guard lengthSquared>0,lengthSquared.isFinite else{return nil}
-        let fraction=relative.dot(edge)/lengthSquared
-        guard fraction.isFinite,fraction>=0,fraction<=1 else{return nil}
+        guard let fraction=finiteSurfaceFraction(point:relative,a:.zero,b:edge,
+            roundoffDistance:roundoffDistance) else{return nil}
         let derivative=2*de.cross(dq)*time+de.cross(q)+e.cross(dq)
         guard derivative.isFinite,derivative != 0 else{return nil}
         // With outward=(ey,-ex), the just-before-root side has this sign.
@@ -3993,7 +4023,8 @@ public struct ContactSolver {
                                 (b.a,b.da,b.first,a),(b.b,b.db,b.last,a)] {
                                 let roots=eventRoots(point,motion,host.a,host.da,host.b,host.db)
                                 guard let witness=Self.surfaceEntryWitness(point:point,motion:motion,
-                                    a:host.a,da:host.da,b:host.b,db:host.db,time:times[k],roots:roots) else {continue}
+                                    a:host.a,da:host.da,b:host.b,db:host.db,time:times[k],roots:roots,
+                                    roundoffDistance:64*Double.ulpOfOne*(coordinateScale+motionScale)) else {continue}
                                 let support=MaterialEventSupport(body:ObjectIdentifier(body),vertex:vertex,
                                     edge:host.first,next:host.last,count:body.vertexCount)
                                 limitingLayerSupports.append(support);limitingCrossingSides[support]=witness.side
@@ -4036,7 +4067,12 @@ public struct ContactSolver {
                 let point=positions[bi][v]+delta[bi][v]
                 let a=positions[bi][e]+delta[bi][e],b=positions[bi][en]+delta[bi][en],ab=b-a
                 guard ab.lengthSquared>0 else {continue}
-                let t=min(1,max(0,(point-a).dot(ab)/ab.lengthSquared))
+                let t:Double
+                if limitingCrossingSides[support] != nil {
+                    guard let finite=Self.finiteSurfaceFraction(point:point,a:a,b:b,
+                        roundoffDistance:64*Double.ulpOfOne*(coordinateScale+motionScale)) else {continue}
+                    t=finite
+                } else {t=min(1,max(0,(point-a).dot(ab)/ab.lengthSquared))}
                 let distance=(point-(a+ab*t)).length
                 // Two finite-distance evaluations: the existing coordinate
                 // roundoff bound propagated through the point/segment distance.
@@ -4197,6 +4233,8 @@ public struct ContactSolver {
                 }
                 var eventFeatures:[Int:[(edge:Int,fraction:Double,point:Vector2,distance:Double)]]=[:]
                 if desiredPositions != nil {
+                    let coordinateScale=pose.reduce(0.0){max($0,max(abs($1.x),abs($1.y)))}
+                    let endpointRoundoff=64*Double.ulpOfOne*coordinateScale
                     for support in materialEventSupports where support.body==ObjectIdentifier(body) {
                         let v=support.vertex,e=support.edge
                         guard support.count==pose.count,pose.indices.contains(v),pose.indices.contains(e),
@@ -4208,9 +4246,13 @@ public struct ContactSolver {
                             : (isLateMaterialPair(body,v,e) || isLateMaterialPair(body,body.prevVertex[v],e)) else {continue}
                         let ab=pose[body.nextVertex[e]]-pose[e],l2=ab.lengthSquared
                         guard l2>0 else {continue}
-                        let rawT=(pose[v]-pose[e]).dot(ab)/l2
-                        guard !crossing || (rawT.isFinite && rawT>=0 && rawT<=1) else {continue}
-                        let t=min(1,max(0,rawT)),q=pose[e]+ab*t
+                        let t:Double
+                        if crossing {
+                            guard let finite=Self.finiteSurfaceFraction(point:pose[v],a:pose[e],
+                                b:pose[body.nextVertex[e]],roundoffDistance:endpointRoundoff) else {continue}
+                            t=finite
+                        } else {t=min(1,max(0,(pose[v]-pose[e]).dot(ab)/l2))}
+                        let q=pose[e]+ab*t
                         let distance=(pose[v]-q).length
                         guard distance.isFinite,(crossing || distance>0) else {continue}
                         if !crossing {
@@ -4295,25 +4337,16 @@ public struct ContactSolver {
                             continue
                         }
                     }
-                    // An already crossing pair has no legal side to preserve.
-                    // Its reciprocal vertex may lie in ordinary material even
-                    // when the other endpoint belongs to a reversed thin lobe.
-                    // Keep the recovery sample above, but do not manufacture a
-                    // legal halfspace/platform from this side of that crossing.
+                    // Existing crossings retain their recovery responsibility.
+                    // Exclude a near row only if none of its eligible incident
+                    // pairs is still uncrossed. Otherwise the event owner guards
+                    // that finite layer and must have the same response row.
                     if loopID==body.loopOfVertex[edge] {
-                        let a=pose[edge],b=pose[body.nextVertex[edge]]
-                        func crossesHost(_ i:Int,_ j:Int)->Bool {
-                            let p=pose[i],q=pose[j]
-                            return (q-p).cross(a-p)*(q-p).cross(b-p)<0
-                                && (b-a).cross(p-a)*(b-a).cross(q-a)<0
-                        }
-                        // The neighboring edge that excludes this legal pair
-                        // must itself belong to the same physical contact domain.
-                        // An exempt adjacent/nozzle fold must not erase a valid
-                        // near row owned by the other incident edge.
                         let previous=body.prevVertex[v]
-                        if (isLateMaterialPair(body,previous,edge) && crossesHost(previous,v))
-                            || (isLateMaterialPair(body,v,edge) && crossesHost(v,body.nextVertex[v])) {continue}
+                        guard Self.hasUncrossedEligibleIncident(previous:pose[previous],point:pose[v],
+                            next:pose[body.nextVertex[v]],a:pose[edge],b:pose[body.nextVertex[edge]],
+                            previousEligible:isLateMaterialPair(body,previous,edge),
+                            nextEligible:isLateMaterialPair(body,v,edge)) else {continue}
                     }
                     // Same-loop folds separate to the exterior; across outer/
                     // hole loops the intervening material is on the left.

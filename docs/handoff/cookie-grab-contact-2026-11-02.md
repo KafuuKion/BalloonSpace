@@ -1,0 +1,7 @@
+# Cookie抓取冻结修复里程碑
+
+基底提交`a5797801999fd6efdd24ea5d451607b74e7efec2`。仅修改`Sources/BalloonCore/ContactSolver.swift`：统一有限端点坐标舍入分类及incident边响应归属，不改变抓取力、物理厚度、输入或外部碰撞。基底SHA-256 `d0340b7348702ae5c28133c03979b1d8c9db865899c966302f368f627445ea36`，最终`76083af1dc7e2cfd62cdeeb86a77819de760f5cf32a0776882547680122f7428`。
+
+来源Drive目录`17wZVFQLUDd14bW9y2jlN-B5FkK3A73Hz`；MANIFEST SHA-256 `f2fdeb52598846435a4cc537ead0d1a7defeb48085d917e5c3a80ceafae2fb46`，补丁SHA-256 `b96c1c3554ae90079cd5029537d305c0123d67b1a9da62336966d1f51a991635`。本机核清单、临时副本无fuzz应用、最终SHA和Swift语法；恢复补丁保存在`data/investigations/cookie-grab-incident-20261102/ContactSolver.patch`。
+
+云端Core编译成功；Cookie原失败输入3256帧回放的最长相同轮廓转移为1（旧853），平滑Cookie 1460帧和Bunny接触1790帧的已发布字段与基线逐位相同（不含计时）。云端实际GUI大目标保持1135帧/26.039秒并释放落地；普通指针保持63个真实grab响应。该范围不证明大跳跃瞬态已消除。Mac构建、真实触摸板手感和整App FPS尚未验收。
