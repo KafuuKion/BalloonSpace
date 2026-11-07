@@ -1,10 +1,12 @@
-## 2026-11-07 Mac算法已安全停止，精确迁云后再完整清理
+## 2026-11-07 Mac已安全收束并范围提交；两包同步仍被审核阻断
 
-最新用户Sentinel_d267abee1af081919e20c034e1d447d2要求本机只做Mac专属必要工作，其余算法交现有云端/root/continue_cloud_2d；本机无新算法测试、求解或App/UI，当前也无待执行Mac专属步骤。R43统一exact自交判据并删除后置ULP搜索，实际从R42接受32态再接受4步，随后普通跨球穿深门拒绝；R44实际几何重叠判定在同一World中找到pair1且完整CP只读，但首步accepted_pair_origin因world_balloon_endpoint_penetration拒绝，0正步。当前编译/host/World均结束，R45未实施。生产仍R33/R31，候选不合流；不重试TextEdit。
+源/补丁/反证范围提交af545a6a2d2ee81e4928f7f9174db780d4287ab9已完成，307路径、pre-commit数据守卫通过、未push。生产Sources未暂存，其他未提交跟踪文件工作区大小/mtime均保持，索引提交后为空。R43/R44本机算法在安全失败点结束，0编译/World/App；没有新Mac专属验收步骤，不启动可云执行的新求解或R45，TextEdit不重试。
 
-[Mac到云端精确交接](data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/MAC-TO-CLOUD-HANDOFF.json)给最新三源、174依赖pins/45defines、三份保存输入、14处严格交叉和R42–R44真实失败。只打包变化/必要恢复内容，未复制全项目。C46独立包1065722B已上传原Drive目录，ID1QzS3LbdcWuUT0fBH8zXxH-BPHSvQX_WE，远端ID/大小/parent元数据已核；完整远端字节SHA已回读匹配，云端也确认13清单项/14成员通过。首次上传被自动审批拒绝，直接用户明确授权后成功，原拒绝记录保留。C40稳定身份29556f65、C46失败身份631c6a77及独立原件均保留；无C46算法改写或deepRound重跑。
+C46首包ID1QzS3LbdcWuUT0fBH8zXxH-BPHSvQX_WE完整1065722B/SHA256460413531bd36cb40950b183b42a996862189fc3da7a5b2c19a418c74f340ab2已本方新鲜远端回读，云端确认13清单/14成员通过。云端仍缺的7个C46源码及原profile/4host源码/失败轨迹已组成独立1979329B补充包；未重传首包。R42–R44包6502967B也已逐成员核验，完整源码依赖/保存输入/14交叉见证见MAC-TO-CLOUD-HANDOFF。
 
-按用户Sentinel_846e36c485948191a5e4e7ba5098448d，先保护未提交改动、只提交本任务内容、不push，再核验云端实收源/补丁/反证ID/SHA；全部完成前不开始完整空间清理。当前仅交接与Git范围准备，所有热native/源/恢复输入父ACTIVE保护；以下先前“本机继续R42”安排为历史，不再生效。
+原R42–R44上传确定未执行；目标目录名/ID和两包大小/SHA/成员已重核，同名查询0，目录返回1owner+1writer且未显示anyone/domain，未改共享。新提供通用Drive上传下载人类授权后，仅对原参数重试一次，仍被自动审核拒绝：认为宽泛授权没有指明该R42–R44 ZIP及具体目的地。已停止，R42–R44无远端ID；C46补充包0尝试，不换名/目录或间接外发。两包精确授权提问待人类回复，见MIGRATION-GATE-STATUS和两次拒绝回执。
+
+按用户收束→提交→云端完整性核验→完整清理次序，全体同步未完成，完整空间清理尚未开始；所有源、native及唯一恢复输入保留。以下先前算法接续记录保持历史，不再本机执行。
 
 [当前Git历史映射与恢复边界](data/investigations/storage-consolidation-20261014/git-maintenance/CURRENT-GIT-MAPPING-20261030.md)：用户执行的已批准清理已报告完成；旧HEAD `2e929372f0067f2fbe210bafdd84fd3292d93856` 映射到 `dd249e94dda60e103bb8ffed643163961dca45b5`，旧数据不能由映射恢复。
 

@@ -1,0 +1,43 @@
+{
+  "utc": "2026-11-07T01:17:02.595342+00:00",
+  "phase": "SAFE_STOP_COMMIT_COMPLETE_SINGLE_RETRY_DENIED_NO_FURTHER_UPLOAD",
+  "sourceCommit": "af545a6a2d2ee81e4928f7f9174db780d4287ab9",
+  "push": false,
+  "indexEmpty": true,
+  "userOtherTrackedWorkingMetadataPreserved": true,
+  "algorithmCompileWorldProcessesRemaining": 0,
+  "MacOnlyBuildSignUIWorkPending": 0,
+  "C46Received": {
+    "DriveID": "1QzS3LbdcWuUT0fBH8zXxH-BPHSvQX_WE",
+    "bytes": 1065722,
+    "SHA256": "460413531bd36cb40950b183b42a996862189fc3da7a5b2c19a418c74f340ab2",
+    "freshFullRemoteBytesVerified": true,
+    "existingCloudReceiverManifestConfirmed": true,
+    "receiverHasAllC46CoreInputs": false,
+    "missingSevenPreparedInSeparatePacket": true
+  },
+  "pendingUploads": [
+    {
+      "file": "BalloonSpace-R42-R44-portable-handoff-20261107.zip",
+      "bytes": 6502967,
+      "SHA256": "7800c8876e1d9f858cdc3789f6a3ee959c50cae37d7d752339def76cb1c1cfea",
+      "status": "ORIGINAL_AND_ONE_NEW_EVIDENCE_RETRY_REJECTED_KNOWN_NOT_EXECUTED"
+    },
+    {
+      "file": "BalloonSpace-C46-core-deps-failure-tail-20261107.zip",
+      "bytes": 1979329,
+      "SHA256": "566ffdd28e97e72795f84cd8d00b335d9865997a15aff4c3209b299d8edbe571",
+      "status": "NOT_ATTEMPTED_PENDING_SAME_EXACT_HUMAN_AUTHORIZATION"
+    }
+  ],
+  "destinationFolder": "1Cd5ubHM8V1e8DDbzJYCLOHdF1ql3pcOz",
+  "authorizationQuestion": "one asynchronous question covers both exact files, bytes,SHA and destination; required reply pending",
+  "blockedReason": "The newly surfaced human text broadly permits Google Drive uploads for project progress but does not identify this R42–R44 ZIP or the specific destination, so it does not authorize this sensitive source/data disclosure under the egress rule.",
+  "sourceCodeState": "productionR33App/R31Core unchanged, allR35–R44 rejected/not adopted;source+inputs+failurecounterexamples retained. No new local algorithm tests or R45.",
+  "newUncommittedPostCommitReceipts": "canonical receipts queued for a small metadata checkpoint; no source/application changes",
+  "fullSpaceCleanupStarted": false,
+  "fullCleanupBlockedUntil": "exact2payload authorization,upload,full remote bytes/member/expected dependency receive proof;then existing conservation/irreversible batch approval rules",
+  "lastStorageCheck": "geometric-exit-r44/STORAGE-PRE-SYNC.json;ok,0errors,3inherited warnings;86.725GiB observed. No full cleanup scan or retirement since user gated order.",
+  "retryPrecheck": "UPLOAD-RETRY-PRECHECK.json",
+  "retryOutcome": "R42-R44-UPLOAD-RETRY-REJECTION.json"
+}

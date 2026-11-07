@@ -16938,10 +16938,12 @@
         "C46ZIP_SHA256": "460413531bd36cb40950b183b42a996862189fc3da7a5b2c19a418c74f340ab2",
         "C46CloudReceiverVerified": "parent reports all13manifest items/14ZIPmembers and fullSHA pass",
         "R42R44Packet": "same-layer-contact-r34/R42-R44-CLOUD-PACKET.json",
-        "R42R44Sync": "prepared local exact member verified; not uploaded yet",
-        "localCommit": "not executed yet; separate scope/index plan",
+        "R42R44Sync": "original and one materially-new general authorization retry rejected by auto-review; known not executed; noID; stopped",
+        "localCommit": "af545a6a2d2ee81e4928f7f9174db780d4287ab9",
         "fullSpaceCleanupStarted": false,
-        "cleanupGate": "userSentinel_846e36c485948191a5e4e7ba5098448d: commit+exact remote source/patch/witness receive before full cleanup"
+        "cleanupGate": "userSentinel_846e36c485948191a5e4e7ba5098448d: commit+exact remote source/patch/witness receive before full cleanup",
+        "C46TailSync": "exact7source/profile/4host/failure packet1979329B verified locally,0uploadattempts",
+        "gateStatus": "same-layer-contact-r34/MIGRATION-GATE-STATUS.json"
       }
     }
   ],

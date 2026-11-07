@@ -1,0 +1,27 @@
+{
+  "utc": "2026-11-07T01:15:36.538773+00:00",
+  "originalR42UploadKnownNotExecuted": true,
+  "originalRejection": "prior explicit authorization covered only originalC46ZIP",
+  "newTrustedHumanQuote": "允许Google Drive的上传下载，也允许构建和测试等推进项目进展所必要的动作",
+  "sourceThread": "01a1a7bc-325f-746f-b012-7b79fed0f0fe",
+  "firstSeenInThisTask": true,
+  "targetDirectoryVerified": {
+    "ID": "1Cd5ubHM8V1e8DDbzJYCLOHdF1ql3pcOz",
+    "title": "BalloonSpace-evidence-2026-10-01",
+    "parent": "1GaEFgUAmCHPVAspTwaa_6Kg4rfQKR1Wx",
+    "returnedPermissionTypesRoles": [
+      "user:owner",
+      "user:writer"
+    ],
+    "returnedAnyoneOrDomainPermission": false,
+    "fullAncestorSharingNotExpanded": true,
+    "sharingMutations": 0
+  },
+  "sameNameSearchResults": 0,
+  "exactPayloadsMemberSHAAndZIPCRCReverified": true,
+  "plannedR42RetryLimit": 1,
+  "retryArgumentsIdentical": true,
+  "tailNotPreviouslyAttempted": true,
+  "algorithmProcesses": 0,
+  "fullSpaceCleanupStarted": false
+}

@@ -1,6 +1,6 @@
 {
   "atUTC": "2026-11-07T00:53:49.612740+00:00",
-  "status": "LOCAL_PACKET_MEMBER_BYTES_VERIFIED_NOT_UPLOADED_YET",
+  "status": "SINGLE_ALLOWED_RETRY_AUTO_REVIEW_REJECTED_NOT_EXECUTED_STOPPED",
   "carrier": "~/Documents/Dev/BalloonSpace/data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/raw/r42-r44-portable-handoff-20261107.zip",
   "carrierBytes": 6502967,
   "carrierSHA256": "7800c8876e1d9f858cdc3789f6a3ee959c50cae37d7d752339def76cb1c1cfea",
@@ -12,5 +12,11 @@
   "originalsRetired": false,
   "newCoreOrWorldExecutions": 0,
   "destinationFolder": "1Cd5ubHM8V1e8DDbzJYCLOHdF1ql3pcOz",
-  "sharingChanged": false
+  "sharingChanged": false,
+  "uploadAttempts": 2,
+  "remoteFileID": null,
+  "reason": "Prior trusted human authorization explicitly covered only original C46 ZIP, not this exact R42–R44 payload and Drive destination.",
+  "sourceCommit": "af545a6a2d2ee81e4928f7f9174db780d4287ab9",
+  "retryCountForNewGeneralAuthorization": 1,
+  "lastRejectionReason": "The newly surfaced human text broadly permits Google Drive uploads for project progress but does not identify this R42–R44 ZIP or the specific destination, so it does not authorize this sensitive source/data disclosure under the egress rule."
 }

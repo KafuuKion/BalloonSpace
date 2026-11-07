@@ -1,0 +1,17 @@
+{
+  "utc": "2026-11-07T01:17:02.593823+00:00",
+  "status": "SINGLE_RETRY_REJECTED_KNOWN_NOT_EXECUTED_STOPPED",
+  "sameOriginalActionArguments": true,
+  "file": "BalloonSpace-R42-R44-portable-handoff-20261107.zip",
+  "bytes": 6502967,
+  "SHA256": "7800c8876e1d9f858cdc3789f6a3ee959c50cae37d7d752339def76cb1c1cfea",
+  "destinationFolder": "1Cd5ubHM8V1e8DDbzJYCLOHdF1ql3pcOz",
+  "newEvidence": "允许Google Drive的上传下载，也允许构建和测试等推进项目进展所必要的动作",
+  "exactAutoReviewReason": "The newly surfaced human text broadly permits Google Drive uploads for project progress but does not identify this R42–R44 ZIP or the specific destination, so it does not authorize this sensitive source/data disclosure under the egress rule.",
+  "uploadAttemptsTotal": 2,
+  "newEvidenceRetryCount": 1,
+  "remoteFileID": null,
+  "tailUploadAttempts": 0,
+  "sharingChanged": false,
+  "alternateDestinationOrIndirectAttempt": false
+}
