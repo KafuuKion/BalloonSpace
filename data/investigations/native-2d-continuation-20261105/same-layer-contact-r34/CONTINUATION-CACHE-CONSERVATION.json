@@ -1,0 +1,33 @@
+{
+  "atUTC": "2026-11-07T00:16:39.487864+00:00",
+  "status": "EXACT_CARRIER_FULL_RESTORE_THEN_OWN_STOPPED_CACHE_RETIREMENT",
+  "classification": "rejected stopped native/tool caches, no current consumer; exact bytes conserved, not assumed reproducible",
+  "originalRoots": {
+    "native-recovery-transport-r35-20261106": "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-recovery-transport-r35-20261106",
+    "native-committed-transport-r36-20261106": "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-committed-transport-r36-20261106",
+    "native-coherent-transport-r37-20261106": "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-coherent-transport-r37-20261106",
+    "native-material-transport-r38-20261106": "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-material-transport-r38-20261106",
+    "native-coupled-escape-r39-20261106": "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-coupled-escape-r39-20261106",
+    "native-single-owner-escape-r40-20261106": "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-single-owner-escape-r40-20261106",
+    "native-representable-escape-r41-20261106": "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-representable-escape-r41-20261106"
+  },
+  "inventory": "data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/raw/continuation-cache-inventory.json",
+  "inventorySHA256": "70cde8e96acd0138ee30cf0fc218a8ab384a77004ea4f132840ab5a06eb26e16",
+  "carrier": "data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/raw/r35-r41-closed-cli-caches.tar.xz",
+  "carrierSHA256": "83051bd7fed55ac004b60a930d6b82dacabd82709bc65690f4e09c0232921cec",
+  "carrierBytes": 187918916,
+  "carrierAllocatedBytes": 201633792,
+  "memberCount": 614,
+  "logicalBytesRetired": 627876514,
+  "allocatedBytesRetired": 629215232,
+  "freeBeforeBytes": 94990430208,
+  "freeAfterBytes": 95417815040,
+  "fullIndependentMemberRestoreVerified": true,
+  "modeMtimeNSRestoredExactly": true,
+  "allOriginalRootsAbsent": true,
+  "physicalAttribution": "Shared Mac: allocated reductions and observed free-space changes do not isolate actual physical reclamation.",
+  "noPriorCarrierRecompressed": true,
+  "noSourceRawAppOrOtherOwnerRetired": true,
+  "protected": "R42 current native/cache; R31 native, R31/R33 signed Apps and rollback values; all source, CPs, parent ACTIVE dependencies",
+  "restore": "restore_continuation_cache.py --cache <exact original task cache name> --target <absent original root>; verifies full inventory and selected member bytes/mode/nsmtime; no rebuild"
+}

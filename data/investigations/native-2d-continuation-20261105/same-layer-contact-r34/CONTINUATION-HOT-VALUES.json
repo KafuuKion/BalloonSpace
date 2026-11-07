@@ -1,0 +1,16 @@
+{
+  "atUTC": "2026-11-07T00:18:31.606127+00:00",
+  "retained": [
+    {
+      "path": "data/build-cache/swiftpm/tasks/native-admissible-escape-r42-20261106",
+      "fileCount": 87,
+      "logicalBytes": 89657670,
+      "allocatedBytes": 89849856,
+      "classification": "current rejected R42 coherent native/module/host and compiler values retained hot for parent ACTIVE sequential actual-entry diagnosis; no running consumer now, no original retirement authorized here"
+    }
+  ],
+  "otherProtected": "unchanged R31 native, R31/R33 signed Apps,335Core/126App rollback values; all topic source and CP inputs",
+  "technicallyClearableRemainingPathsInNewScope": [],
+  "technicallyClearableRemainingLogicalBytes": 0,
+  "reason": "All scoped released caches conserved/retired. Current native and source/unique CPs remain parent ACTIVE, not new clearable payloads."
+}

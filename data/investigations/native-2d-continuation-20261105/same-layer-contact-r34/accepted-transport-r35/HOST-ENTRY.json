@@ -1,0 +1,13 @@
+{
+  "checkpoint": "~/Documents/Dev/BalloonSpace/data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/raw/checkpoints/diagnostic/terminal.checkpoint",
+  "checkpointSHA256": "74ba15fed9941ad5b9394a110b646667bd4d46fa5ef7122d657083d379a2231c",
+  "hostSHA256": "6d01ccde02a65157305e3644768fbb30b0ae36189862cfb187c31ab127d8bdf0",
+  "scope": "one new candidate continuation from R34 actual R31 diagnostic terminal; no old approach/release replay",
+  "maxFrames": 128,
+  "substepsPerFrame": 1,
+  "frameDt": 0.0020833333333333333,
+  "originHistorySharedAudit": "same actual admitted translation in reference prediction q/history and World shared origin, exact IEEE bits each step",
+  "inventory": "mixtures/standardMoles/maxMoles/speciesIDs/links unchanged every closed step",
+  "stop": "first real rejection; or no overlap for8further steps; or128bound",
+  "AppUI": 0
+}

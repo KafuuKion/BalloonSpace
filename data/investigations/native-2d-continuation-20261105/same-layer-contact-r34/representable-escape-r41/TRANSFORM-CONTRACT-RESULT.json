@@ -1,0 +1,176 @@
+{
+  "status": "OLD_PROXY_REJECTS_NEW_ACTUAL_DOMAIN_PASSES",
+  "results": [
+    {
+      "label": "old",
+      "compile": {
+        "role": "compile",
+        "argv": [
+          "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc",
+          "-j",
+          "1",
+          "-O",
+          "-swift-version",
+          "5",
+          "-target",
+          "arm64-apple-macosx26.0",
+          "-sdk",
+          "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+          "-I",
+          "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-coherent-transport-r37-20261106/candidate",
+          "-I",
+          "~/Documents/Dev/BalloonSpace/Sources/OrientationEnvironment/include",
+          "-Xcc",
+          "-fmodule-map-file=~/Documents/Dev/BalloonSpace/Sources/OrientationEnvironment/include/module.modulemap",
+          "-module-cache-path",
+          "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-representable-escape-r41-20261106/module-cache",
+          "-L",
+          "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-coherent-transport-r37-20261106/candidate",
+          "-lBalloonCore",
+          "-Xlinker",
+          "-rpath",
+          "-Xlinker",
+          "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-coherent-transport-r37-20261106/candidate",
+          "~/Documents/Dev/BalloonSpace/data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/representable-escape-r41/transform_contract.swift",
+          "-o",
+          "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-representable-escape-r41-20261106/transform-contract-old"
+        ],
+        "cwd": "~/Documents/Dev/BalloonSpace",
+        "startedUTC": "2026-11-07T00:06:45.447493+00:00",
+        "deadlineSeconds": 120,
+        "signals": [],
+        "denials": [],
+        "pid": 28016,
+        "pgid": 28016,
+        "status": "ENDED_CONFIRMED",
+        "exitCode": 0,
+        "groupAbsent": true,
+        "seconds": 1.010268666985212,
+        "error": null
+      },
+      "run": {
+        "role": "run",
+        "argv": [
+          "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-representable-escape-r41-20261106/transform-contract-old"
+        ],
+        "cwd": "~/Documents/Dev/BalloonSpace",
+        "startedUTC": "2026-11-07T00:06:46.461531+00:00",
+        "deadlineSeconds": 60,
+        "signals": [],
+        "denials": [],
+        "pid": 28052,
+        "pgid": 28052,
+        "status": "ENDED_CONFIRMED",
+        "exitCode": 0,
+        "groupAbsent": true,
+        "seconds": 0.7927489590074401,
+        "error": null
+      },
+      "rows": [
+        {
+          "actualMaterialDomainValidBefore": true,
+          "actualTransformAccepted": false,
+          "AppLaunches": 0,
+          "corePaths": [
+            "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-coherent-transport-r37-20261106/candidate/libBalloonCore.dylib"
+          ],
+          "error": "contact_provenance_transform_nozzle",
+          "kind": "result",
+          "newPhysicalFrames": 0,
+          "oldProxyAreaM2": -2.0011761431598474e-07,
+          "oldProxyFloatAreaM2": -2.0007828993584553e-07,
+          "qHistoryTransportBitsExact": false,
+          "status": "OLD_PROXY_GATE_EXPECTED_REJECTION",
+          "velocityMassBitsUnchanged": false
+        }
+      ]
+    },
+    {
+      "label": "new",
+      "compile": {
+        "role": "compile",
+        "argv": [
+          "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc",
+          "-j",
+          "1",
+          "-O",
+          "-swift-version",
+          "5",
+          "-target",
+          "arm64-apple-macosx26.0",
+          "-sdk",
+          "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+          "-I",
+          "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-representable-escape-r41-20261106/candidate",
+          "-I",
+          "~/Documents/Dev/BalloonSpace/Sources/OrientationEnvironment/include",
+          "-Xcc",
+          "-fmodule-map-file=~/Documents/Dev/BalloonSpace/Sources/OrientationEnvironment/include/module.modulemap",
+          "-module-cache-path",
+          "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-representable-escape-r41-20261106/module-cache",
+          "-L",
+          "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-representable-escape-r41-20261106/candidate",
+          "-lBalloonCore",
+          "-Xlinker",
+          "-rpath",
+          "-Xlinker",
+          "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-representable-escape-r41-20261106/candidate",
+          "~/Documents/Dev/BalloonSpace/data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/representable-escape-r41/transform_contract.swift",
+          "-o",
+          "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-representable-escape-r41-20261106/transform-contract-new"
+        ],
+        "cwd": "~/Documents/Dev/BalloonSpace",
+        "startedUTC": "2026-11-07T00:06:47.266296+00:00",
+        "deadlineSeconds": 120,
+        "signals": [],
+        "denials": [],
+        "pid": 28053,
+        "pgid": 28053,
+        "status": "ENDED_CONFIRMED",
+        "exitCode": 0,
+        "groupAbsent": true,
+        "seconds": 0.6337001660140231,
+        "error": null
+      },
+      "run": {
+        "role": "run",
+        "argv": [
+          "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-representable-escape-r41-20261106/transform-contract-new"
+        ],
+        "cwd": "~/Documents/Dev/BalloonSpace",
+        "startedUTC": "2026-11-07T00:06:47.903321+00:00",
+        "deadlineSeconds": 60,
+        "signals": [],
+        "denials": [],
+        "pid": 28060,
+        "pgid": 28060,
+        "status": "ENDED_CONFIRMED",
+        "exitCode": 0,
+        "groupAbsent": true,
+        "seconds": 0.6315370420052204,
+        "error": null
+      },
+      "rows": [
+        {
+          "actualMaterialDomainValidBefore": true,
+          "actualTransformAccepted": true,
+          "AppLaunches": 0,
+          "corePaths": [
+            "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-representable-escape-r41-20261106/candidate/libBalloonCore.dylib"
+          ],
+          "error": "",
+          "kind": "result",
+          "newPhysicalFrames": 0,
+          "oldProxyAreaM2": -2.0011761431598474e-07,
+          "oldProxyFloatAreaM2": -2.0007828993584553e-07,
+          "qHistoryTransportBitsExact": true,
+          "status": "NEW_CURRENT_MATERIAL_TRANSFORM_PASS",
+          "velocityMassBitsUnchanged": true
+        }
+      ]
+    }
+  ],
+  "newPhysicalFrames": 0,
+  "AppUI": 0,
+  "scope": "pure isolated transform gate only; R41 primary remains rejected, no adoption"
+}

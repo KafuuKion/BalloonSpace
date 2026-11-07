@@ -1,0 +1,33 @@
+{
+  "atUTC": "2026-11-06T23:30:02.782228+00:00",
+  "status": "ISOLATED_NOT_ADOPTED",
+  "prePins": {
+    "PhysicsWorld.swift": "e8353fff96c26f623a6989bd9d10fc983f4b130e3c780c4c86ff1db62ec09cb6",
+    "ContactSolver.swift": "7b4c6c8e38c4c5159b92209fe7d6517b9fec9f16afed2db2f301bb4b3070b94e",
+    "SoftBalloon.swift": "44e3142ea2f8d0e62ee49c7e8ec697183ef6d02b6a290f582e9ac0d785a0c206"
+  },
+  "postPins": {
+    "PhysicsWorld.swift": "5018c46f00d3abf6906bb325046979372e56e3fc88b966bdc0e8a387afc295b0",
+    "ContactSolver.swift": "da0b18e5fb8875ae326a06b2ebe4331fd744d4beaad93a7eac81cb123a6997e1",
+    "SoftBalloon.swift": "c7569f74d67e05574c39eeb833002c2f93b017c3633c365a3247f71269356283"
+  },
+  "patchBytes": 35692,
+  "patchSHA256": "416633c500266b7ed0d0831ef05bd0d8981f9d805433d56bcd557468fa0e55bd",
+  "priorRejected": "R38 Root/history protocol passed128 but coherent transport was starved by old edge-handoff limits and partially consumed by physical response; no liveness fix",
+  "semantics": "one immutable accepted recovery plan owns geometric path, formal Root q/history transport, prediction/contact origin and final coherent escape-progress criterion. Nearest-depth ordinary guard unchanged for all other pairs.",
+  "newStoredFields": 0,
+  "newToleranceGainIterationBudget": 0,
+  "pairRecoveryGate": "only originally overlapping AND handled pairs with positive admitted relative translation and strict ACTUAL endpoint separation along same entry direction; no exception for zero transport or new pairs",
+  "remainingGates": [
+    "actual continued overlap clearance",
+    "non-recovery and third/wall controls",
+    "C40 combination/context and later actual product integration",
+    "real App/UI/FPS"
+  ],
+  "AppUI": 0,
+  "productionWrites": 0,
+  "materialTransportGate": "use the existing prepareReferenceEndpointGeometry(target,repair:false) for current numerical reference transport, same as actual current endpoint; retain legacy nozzle check for other paths, full coverage/current topology/walls/contact gates unchanged",
+  "coupledEscape": "same immutable plan defines initial-pair transport responsibility, actual formal Root q/history, one ABSOLUTE centroid lower bound in coupled QP/direct motion, and final actual endpoint gate; replaces incompatible local hard no-deepening rows only for the same initially interpenetrating recovering pair, retaining soft contacts/full other-pair/static/event/self checks",
+  "newGainToleranceIterationBudget": 0,
+  "unbuiltReview": "before any compiler child: corrected absolute rather than per-round centroid bound; no added solve budget or physical tolerance"
+}

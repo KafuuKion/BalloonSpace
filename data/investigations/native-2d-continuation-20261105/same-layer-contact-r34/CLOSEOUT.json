@@ -1,0 +1,238 @@
+{
+  "atUTC": "2026-11-06T22:31:55.954228+00:00",
+  "phase": "COMPLETED_INVESTIGATION_NO_ACCEPTED_FIX",
+  "parentReservation": "ACTIVE",
+  "owner": "root sole shared product writer/UI owner; no UI used in this phase",
+  "result": "real persistent same-layer contact/recovery defect confirmed; isolated first candidate rejected as insufficient; production remains R33 App/R31 Core",
+  "sourceWorldSHA256": "e8353fff96c26f623a6989bd9d10fc983f4b130e3c780c4c86ff1db62ec09cb6",
+  "rejectedCandidateWorldSHA256": "49fd14658ae3e741c62b34cad6be9b763bd82495577840234b6e904eda1bab64",
+  "productionSourceWrites": 0,
+  "validation": {
+    "newWorldExecutions": 3,
+    "oldApproachReleaseReplays": 0,
+    "acceptedNewFrames": 193,
+    "newSubsteps": 385,
+    "baselineAcceptedFrames": 96,
+    "baselineTerminalExactCrossings": 16,
+    "candidateAcceptedFrames": 96,
+    "candidateTerminalExactCrossings": 12,
+    "bothContinuationsFullRestorationCPDifferences": 0,
+    "diagnosticNewSubsteps": 1,
+    "diagnosticFullRestorationCPEqualSource": true,
+    "diagnosticAcceptedPoseBitsUnchanged": true,
+    "diagnosticSystemCount": 3,
+    "diagnosticZeroFieldEventFraction": 1,
+    "coarseRecoveryFieldRepresentation": {
+      "massWeightedRequestedShiftsM": [
+        [
+          -0.001000427329704175,
+          1.4197718991373965e-05
+        ],
+        [
+          0.000999371297656351,
+          -1.4182732149435809e-05
+        ]
+      ],
+      "fieldRank": 34,
+      "maximumReconstructionErrorM": 1.0408340855860843e-17,
+      "zeroTargetHardRows": 213,
+      "minimumMarginM": -0.001999911014642583,
+      "qualification": "offline least-squares representation of the existing 2mm rigid recovery in the actual captured field span; not a new QP result or admitted motion",
+      "zeroTargetRowsViolatedBeyond1eMinus12M": 176
+    },
+    "isolatedCoreBuilds": 1,
+    "isolatedCoreSeconds": 170.48473637498682,
+    "tinyHostBuilds": 3,
+    "AppBuilds": 0,
+    "AppLaunches": 0,
+    "UI": 0,
+    "C40ProductAdopted": false
+  },
+  "remainingGates": [
+    "coherent initial-overlap recovery admissibility across full contact domain",
+    "actual achieved transport/history ownership under shared endpoint holds and filters",
+    "normal nonoverlap, third-body/wall/self-contact regression after a real candidate repair",
+    "C31 reference inventory/checkpoint/knot compatibility before C40 product promotion",
+    "real App event/feel/presented FPS"
+  ],
+  "processes": {
+    "knownGroups": 9,
+    "allEndedConfirmedAndAbsent": true,
+    "ownNecessaryProcessesRemaining": 0,
+    "signals": 0,
+    "denials": 0,
+    "otherProcessesTouched": 0,
+    "newSessions": 0,
+    "pendingUIActions": [],
+    "sharedLock": "R34 compiler and diagnostic released normally; no R34 lock held; peer C41/followups own their separate processes",
+    "busyDiagnosticAttempts": 2,
+    "busyOutcome": "0Worlds; third nonblocking attempt completed one substep; historical LOCK-PENDING is resolved"
+  },
+  "currentInputsMetadataUnchanged": {
+    "APP-SOURCE-IDENTITY.json": 122,
+    "CORE-SOURCE-IDENTITY.json": 175
+  },
+  "R31ReturnGuardAndR33ProfilePreserved": true,
+  "currentR31NativeSignedAppsAndPriorRollbackValues": "retained in place under active parent; not covered by new cache release",
+  "rawMigration": {
+    "atUTC": "2026-11-06T22:26:28.306275+00:00",
+    "mappings": [
+      {
+        "oldFrozenTmpRoot": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-same-layer-r34-pvqrz8iq",
+        "currentCanonicalRoot": "~/Documents/Dev/BalloonSpace/data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/raw/checkpoints/baseline",
+        "files": [
+          {
+            "name": "initial-restored.checkpoint",
+            "sha256": "fec61d123273e2cae7622653b29eaa2c85bafe8afb6264ea47ca948e7f88db45",
+            "bytes": 315767,
+            "allocatedBytes": 319488,
+            "mode": 420,
+            "mtimeNS": 1794002297610240610
+          },
+          {
+            "name": "last-before.checkpoint",
+            "sha256": "14a52736c67a974f6ee4b8be230abf3ea3de3cd682982da3fe84523a380cd9d9",
+            "bytes": 316067,
+            "allocatedBytes": 319488,
+            "mode": 420,
+            "mtimeNS": 1794002335247710071
+          },
+          {
+            "name": "terminal.checkpoint",
+            "sha256": "c89ff493976ea4840c49bae1a24dc3e31fd323275496e1da0032c4d42fb5f096",
+            "bytes": 316099,
+            "allocatedBytes": 319488,
+            "mode": 420,
+            "mtimeNS": 1794002335251506216
+          }
+        ],
+        "physicalReclamationBytes": 0,
+        "sameVolumeNoClobberMove": true,
+        "owner": "R34 root only",
+        "classification": "unique accepted/rejected boundary CPs; durable defect and recovery evidence, not disposable test output"
+      },
+      {
+        "oldFrozenTmpRoot": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-same-layer-r34-candidate-yco1acrw",
+        "currentCanonicalRoot": "~/Documents/Dev/BalloonSpace/data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/raw/checkpoints/candidate",
+        "files": [
+          {
+            "name": "initial-restored.checkpoint",
+            "sha256": "02d89d90c754846f20b9c7ec25e58e3ae68a3b8e9faaa58f29678601cfafda96",
+            "bytes": 315767,
+            "allocatedBytes": 319488,
+            "mode": 420,
+            "mtimeNS": 1794003356358179161
+          },
+          {
+            "name": "last-before.checkpoint",
+            "sha256": "f504aab89911ee7604a5ea643a2c211fbbd1fa0a01d651cae9d001223a90e337",
+            "bytes": 316598,
+            "allocatedBytes": 319488,
+            "mode": 420,
+            "mtimeNS": 1794003386572577441
+          },
+          {
+            "name": "terminal.checkpoint",
+            "sha256": "07b05bc64094442dde37dcd5a7ba13cc9c360eb0d139e8d368c4c3316e2ee65b",
+            "bytes": 316652,
+            "allocatedBytes": 319488,
+            "mode": 420,
+            "mtimeNS": 1794003386576633876
+          }
+        ],
+        "physicalReclamationBytes": 0,
+        "sameVolumeNoClobberMove": true,
+        "owner": "R34 root only",
+        "classification": "unique accepted/rejected boundary CPs; durable defect and recovery evidence, not disposable test output"
+      },
+      {
+        "oldFrozenTmpRoot": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-r34-stalled-r31-d2skftk0",
+        "currentCanonicalRoot": "~/Documents/Dev/BalloonSpace/data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/raw/checkpoints/diagnostic",
+        "files": [
+          {
+            "name": "initial-restored.checkpoint",
+            "sha256": "9df482970911d7abad54bb2ea8173bd40f1d42b356eca245fb6fcd14a084ce22",
+            "bytes": 316099,
+            "allocatedBytes": 319488,
+            "mode": 420,
+            "mtimeNS": 1794003703700269149
+          },
+          {
+            "name": "last-before.checkpoint",
+            "sha256": "bc83f5dfed6ed9761e4623d16533f4678b039a12672eb3a90c7011f0e80ba9b5",
+            "bytes": 316099,
+            "allocatedBytes": 319488,
+            "mode": 420,
+            "mtimeNS": 1794003703912067735
+          },
+          {
+            "name": "terminal.checkpoint",
+            "sha256": "74ba15fed9941ad5b9394a110b646667bd4d46fa5ef7122d657083d379a2231c",
+            "bytes": 316717,
+            "allocatedBytes": 319488,
+            "mode": 420,
+            "mtimeNS": 1794003703915917671
+          }
+        ],
+        "physicalReclamationBytes": 0,
+        "sameVolumeNoClobberMove": true,
+        "owner": "R34 root only",
+        "classification": "unique accepted/rejected boundary CPs; durable defect and recovery evidence, not disposable test output"
+      }
+    ],
+    "logicalBytesMoved": 2845865,
+    "allocatedBytesMoved": 2875392,
+    "physicalReclamationBytes": 0,
+    "frozenReceiptsKeepOriginalPaths": true,
+    "recovery": "Canonical files are exact moved originals. resolve_raw.py provides current path; restore_previous_tmp.py can no-clobber restore frozen old tmp locations when a historical analyzer requires them."
+  },
+  "cacheSettlement": {
+    "manifest": "CACHE-CONSERVATION.json",
+    "carrier": "~/Documents/Dev/BalloonSpace/data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/raw/r34-cli-cache.tar.xz",
+    "carrierBytes": 26905660,
+    "carrierAllocatedBytes": 27570176,
+    "ownOriginalLogicalRetired": 89791466,
+    "ownOriginalAllocatedRetired": 89980928,
+    "allocationOnlyDifferenceBytes": 62410752,
+    "fullIndependentRestoreVerified": true,
+    "pastCarrierRecompressed": false,
+    "normalRestore": "restore_cli_cache.py"
+  },
+  "classification": {
+    "sourcePatchHostsScriptsBriefs": "unique reviewable source and conclusions retained in canonical topic",
+    "preimageCandidate": "exact source recovery/provenance kept ignored locally; candidate not deployed",
+    "rawCheckpoints": "unique accepted-state/recovery evidence moved intact, metadata-first final check; 0B physical reclamation",
+    "fullResultsLogs": "unique raw causal/negative evidence ignored and indexed, not retired",
+    "newOwnStoppedCache": "no remaining consumer after candidate rejection/diagnostic closure; exact cold carrier + independent restore before retiring original89files",
+    "otherOwners": "no payload/process mutation"
+  },
+  "retainedTopicPayload": {
+    "files": 89,
+    "logicalBytes": 67742995,
+    "fileAllocatedBytes": 70225920
+  },
+  "freeBeforeCacheSettlementBytes": 96974528512,
+  "freeAfterCacheSettlementBytes": 97039265792,
+  "freeAtFinalStorageBytes": 96944009216,
+  "freeAfterCloseoutBytes": 96918417408,
+  "freeFloorBytes": 10737418240,
+  "physicalReclamationAttributedBytes": null,
+  "spaceQualification": "shared Mac: allocation arithmetic and actual free readings are separate; no attribution of the user19.7GB change",
+  "storageCheck": {
+    "ok": true,
+    "errors": 0,
+    "warnings": [
+      "excessive_cache_usage",
+      "pending_data_lifecycle",
+      "pending_worktree_disposition"
+    ],
+    "receipt": "STORAGE-FINAL.json"
+  },
+  "technicallyClearableNewPathsRemaining": [],
+  "HEAD": "47e0d4cc8db32ddbe6e64242a861f3bc0ae1cd68",
+  "GitIndexSHA256Unchanged": "30a9e63942ef02c5d8a3d39bc548f2d884a9a4d70758ed50409b7ef8be7ee839",
+  "GitHistoryCloudCURRENTUserStateChanged": false,
+  "whitespaceAndPythonSyntax": "PASS",
+  "latestLowFill": "C40 read-only CAS passed, C38/C39/C41 failed or behavior rejected; original owner continues independent candidates; no new target silently adopted",
+  "payloadTotalQualification": "retainedTopicPayload sampled before self-describing CLOSEOUT; concise current indexes continue to grow; no repeat stable archive restore"
+}

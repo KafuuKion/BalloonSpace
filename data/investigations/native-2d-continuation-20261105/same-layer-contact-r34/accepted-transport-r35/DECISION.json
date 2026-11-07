@@ -1,0 +1,27 @@
+{
+  "atUTC": "2026-11-06T22:58:48.490510+00:00",
+  "decision": "REJECTED_PROTOCOL_STALE_ROOT_NOT_APPLIED",
+  "WorldAcceptedPositiveFrames": 0,
+  "rejection": {
+    "error": "contact_provenance_stale_root",
+    "kind": "rejection",
+    "newFrame": 1,
+    "worldAdvanceReturned": false
+  },
+  "processExitCode": -5,
+  "groupAbsent": true,
+  "signalsSentByRunner": [],
+  "scope": "new geometry direction/source plan compiled, but direct pre-prediction q shift did not commit Coverage Root. No contact liveness claim. Host then attempted terminal checkpoint on poisoned state and exited via top-level thrown error; next host must stop without getter after actual World refusal.",
+  "next": "new candidate uses one bounded formal committed translation between closed substeps, then normal beginSubstep captures q/history; no physical-budget refill or identical retry",
+  "productionWrites": 0,
+  "logEvents": [
+    {
+      "event": "r141-recoverable-refusal",
+      "phase": "end_substep",
+      "reason": "contact_provenance_stale_root"
+    },
+    {
+      "event": "r141-small-contact-residual"
+    }
+  ]
+}

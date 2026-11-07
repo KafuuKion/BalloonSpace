@@ -1,0 +1,11 @@
+{
+  "utc": "2026-11-07T01:05:06.819385+00:00",
+  "status": "SCOPE_REVIEW_BEFORE_ANY_UPLOAD",
+  "reason": "host inputPins includes dylib/module in addition to4Swift sources; removed2native payloads from actual migration packet",
+  "priorWIPPreserved": "data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/raw/c46-tail-assembly-with-unneeded-native-values-NOT-UPLOADED.zip",
+  "priorWIPBytes": 10020164,
+  "priorWIPSHA256": "a53d4bd5dde8c3dc4d2071fde3406fca5c907949053dfd91d7db89f2c707b312",
+  "uploadedBeforeFix": false,
+  "sourcesOrEvidenceRemoved": false,
+  "fullSpaceCleanupStarted": false
+}

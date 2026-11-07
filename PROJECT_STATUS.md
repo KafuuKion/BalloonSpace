@@ -1,3 +1,11 @@
+## 2026-11-07 Mac算法已安全停止，精确迁云后再完整清理
+
+最新用户Sentinel_d267abee1af081919e20c034e1d447d2要求本机只做Mac专属必要工作，其余算法交现有云端/root/continue_cloud_2d；本机无新算法测试、求解或App/UI，当前也无待执行Mac专属步骤。R43统一exact自交判据并删除后置ULP搜索，实际从R42接受32态再接受4步，随后普通跨球穿深门拒绝；R44实际几何重叠判定在同一World中找到pair1且完整CP只读，但首步accepted_pair_origin因world_balloon_endpoint_penetration拒绝，0正步。当前编译/host/World均结束，R45未实施。生产仍R33/R31，候选不合流；不重试TextEdit。
+
+[Mac到云端精确交接](data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/MAC-TO-CLOUD-HANDOFF.json)给最新三源、174依赖pins/45defines、三份保存输入、14处严格交叉和R42–R44真实失败。只打包变化/必要恢复内容，未复制全项目。C46独立包1065722B已上传原Drive目录，ID1QzS3LbdcWuUT0fBH8zXxH-BPHSvQX_WE，远端ID/大小/parent元数据已核；完整远端字节SHA已回读匹配，云端也确认13清单项/14成员通过。首次上传被自动审批拒绝，直接用户明确授权后成功，原拒绝记录保留。C40稳定身份29556f65、C46失败身份631c6a77及独立原件均保留；无C46算法改写或deepRound重跑。
+
+按用户Sentinel_846e36c485948191a5e4e7ba5098448d，先保护未提交改动、只提交本任务内容、不push，再核验云端实收源/补丁/反证ID/SHA；全部完成前不开始完整空间清理。当前仅交接与Git范围准备，所有热native/源/恢复输入父ACTIVE保护；以下先前“本机继续R42”安排为历史，不再生效。
+
 [当前Git历史映射与恢复边界](data/investigations/storage-consolidation-20261014/git-maintenance/CURRENT-GIT-MAPPING-20261030.md)：用户执行的已批准清理已报告完成；旧HEAD `2e929372f0067f2fbe210bafdd84fd3292d93856` 映射到 `dd249e94dda60e103bb8ffed643163961dca45b5`，旧数据不能由映射恢复。
 
 ## 2026-10-25 两份隔离App候选构建与完整备份，均未运行

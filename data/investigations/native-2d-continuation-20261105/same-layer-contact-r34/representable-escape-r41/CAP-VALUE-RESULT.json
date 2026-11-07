@@ -1,0 +1,276 @@
+{
+  "compile": {
+    "role": "compile",
+    "argv": [
+      "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc",
+      "-j",
+      "1",
+      "-O",
+      "-swift-version",
+      "5",
+      "-target",
+      "arm64-apple-macosx26.0",
+      "-sdk",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+      "-I",
+      "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-representable-escape-r41-20261106/candidate",
+      "-I",
+      "~/Documents/Dev/BalloonSpace/Sources/OrientationEnvironment/include",
+      "-Xcc",
+      "-fmodule-map-file=~/Documents/Dev/BalloonSpace/Sources/OrientationEnvironment/include/module.modulemap",
+      "-module-cache-path",
+      "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-representable-escape-r41-20261106/module-cache",
+      "-L",
+      "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-representable-escape-r41-20261106/candidate",
+      "-lBalloonCore",
+      "-Xlinker",
+      "-rpath",
+      "-Xlinker",
+      "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-representable-escape-r41-20261106/candidate",
+      "~/Documents/Dev/BalloonSpace/data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/single-owner-escape-r40/cap_values.swift",
+      "-o",
+      "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-representable-escape-r41-20261106/cap-values"
+    ],
+    "cwd": "~/Documents/Dev/BalloonSpace",
+    "startedUTC": "2026-11-07T00:08:12.158486+00:00",
+    "deadlineSeconds": 120,
+    "signals": [],
+    "denials": [],
+    "pid": 30615,
+    "pgid": 30615,
+    "status": "ENDED_CONFIRMED",
+    "exitCode": 0,
+    "groupAbsent": true,
+    "seconds": 1.237812417006353,
+    "error": null
+  },
+  "run": {
+    "role": "run",
+    "argv": [
+      "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-representable-escape-r41-20261106/cap-values"
+    ],
+    "cwd": "~/Documents/Dev/BalloonSpace",
+    "startedUTC": "2026-11-07T00:08:13.399931+00:00",
+    "deadlineSeconds": 60,
+    "signals": [],
+    "denials": [],
+    "pid": 30651,
+    "pgid": 30651,
+    "status": "ENDED_CONFIRMED",
+    "exitCode": 0,
+    "groupAbsent": true,
+    "seconds": 0.7357585839927197,
+    "error": null
+  },
+  "rows": [
+    {
+      "bodyID": 1,
+      "choices": [
+        {
+          "notLonger": false,
+          "rejections": [],
+          "translation": [
+            -0.000996632104074635,
+            -0.00010429268428513438
+          ]
+        },
+        {
+          "notLonger": false,
+          "rejections": [],
+          "translation": [
+            -0.000996632104074635,
+            -0.0001042926842846903
+          ]
+        },
+        {
+          "notLonger": true,
+          "rejections": [],
+          "translation": [
+            -0.000996632104074191,
+            -0.00010429268428513438
+          ]
+        },
+        {
+          "notLonger": true,
+          "rejections": [],
+          "translation": [
+            -0.000996632104074191,
+            -0.0001042926842846903
+          ]
+        }
+      ],
+      "grid": [
+        4.440892098500626e-16,
+        4.440892098500626e-16
+      ],
+      "kind": "cap-values",
+      "lambdaMax": 5.805714285714285,
+      "rawRejections": [
+        {
+          "acceptanceBoundM": 0.0064375120606655935,
+          "candidateExcessM": 0.00017667311471450745,
+          "candidateLengthM": 0.006437512060665792,
+          "edge": 128,
+          "isPrimary": false,
+          "policy": "outside_no_new_or_worsened_defect",
+          "postCCDExcessM": 0.00017667311471430882,
+          "postCCDLengthM": 0.0064375120606655935,
+          "preCCDExcessM": 0.00017667311471430882,
+          "preCCDLengthM": 0.0064375120606655935,
+          "sourceCapM": 0.006260838945951285,
+          "successor": 129
+        }
+      ],
+      "requested": [
+        -0.0009966321040745711,
+        -0.00010429268428482867
+      ]
+    },
+    {
+      "bodyID": 2,
+      "choices": [
+        {
+          "notLonger": true,
+          "rejections": [
+            {
+              "acceptanceBoundM": 0.0025478477625261718,
+              "candidateExcessM": 0.0009446135760908313,
+              "candidateLengthM": 0.0025478477625262,
+              "edge": 32,
+              "isPrimary": false,
+              "policy": "outside_no_new_or_worsened_defect",
+              "postCCDExcessM": 0.0009446135760908031,
+              "postCCDLengthM": 0.0025478477625261718,
+              "preCCDExcessM": 0.0009446135760908031,
+              "preCCDLengthM": 0.0025478477625261718,
+              "sourceCapM": 0.0016032341864353687,
+              "successor": 33
+            }
+          ],
+          "translation": [
+            0.0009925064189841848,
+            0.00010386095148096075
+          ]
+        },
+        {
+          "notLonger": true,
+          "rejections": [
+            {
+              "acceptanceBoundM": 0.0025478477625261718,
+              "candidateExcessM": 0.0009446135760908313,
+              "candidateLengthM": 0.0025478477625262,
+              "edge": 32,
+              "isPrimary": false,
+              "policy": "outside_no_new_or_worsened_defect",
+              "postCCDExcessM": 0.0009446135760908031,
+              "postCCDLengthM": 0.0025478477625261718,
+              "preCCDExcessM": 0.0009446135760908031,
+              "preCCDLengthM": 0.0025478477625261718,
+              "sourceCapM": 0.0016032341864353687,
+              "successor": 33
+            }
+          ],
+          "translation": [
+            0.0009925064189841848,
+            0.00010386095148140484
+          ]
+        },
+        {
+          "notLonger": false,
+          "rejections": [
+            {
+              "acceptanceBoundM": 0.002608839583383455,
+              "candidateExcessM": 0.0012058193056571106,
+              "candidateLengthM": 0.002608839583383518,
+              "edge": 31,
+              "isPrimary": false,
+              "policy": "outside_no_new_or_worsened_defect",
+              "postCCDExcessM": 0.0012058193056570478,
+              "postCCDLengthM": 0.002608839583383455,
+              "preCCDExcessM": 0.0012058193056570478,
+              "preCCDLengthM": 0.002608839583383455,
+              "sourceCapM": 0.0014030202777264075,
+              "successor": 32
+            }
+          ],
+          "translation": [
+            0.0009925064189846289,
+            0.00010386095148096075
+          ]
+        },
+        {
+          "notLonger": false,
+          "rejections": [
+            {
+              "acceptanceBoundM": 0.002608839583383455,
+              "candidateExcessM": 0.0012058193056571106,
+              "candidateLengthM": 0.002608839583383518,
+              "edge": 31,
+              "isPrimary": false,
+              "policy": "outside_no_new_or_worsened_defect",
+              "postCCDExcessM": 0.0012058193056570478,
+              "postCCDLengthM": 0.002608839583383455,
+              "preCCDExcessM": 0.0012058193056570478,
+              "preCCDLengthM": 0.002608839583383455,
+              "sourceCapM": 0.0014030202777264075,
+              "successor": 32
+            }
+          ],
+          "translation": [
+            0.0009925064189846289,
+            0.00010386095148140484
+          ]
+        }
+      ],
+      "grid": [
+        4.440892098500626e-16,
+        4.440892098500626e-16
+      ],
+      "kind": "cap-values",
+      "lambdaMax": 5.805714285714285,
+      "rawRejections": [
+        {
+          "acceptanceBoundM": 0.002608839583383455,
+          "candidateExcessM": 0.0012058193056571106,
+          "candidateLengthM": 0.002608839583383518,
+          "edge": 31,
+          "isPrimary": false,
+          "policy": "outside_no_new_or_worsened_defect",
+          "postCCDExcessM": 0.0012058193056570478,
+          "postCCDLengthM": 0.002608839583383455,
+          "preCCDExcessM": 0.0012058193056570478,
+          "preCCDLengthM": 0.002608839583383455,
+          "sourceCapM": 0.0014030202777264075,
+          "successor": 32
+        },
+        {
+          "acceptanceBoundM": 0.003032388222068606,
+          "candidateExcessM": 0.0007912187774135938,
+          "candidateLengthM": 0.0030323882220686595,
+          "edge": 41,
+          "isPrimary": false,
+          "policy": "outside_no_new_or_worsened_defect",
+          "postCCDExcessM": 0.0007912187774135404,
+          "postCCDLengthM": 0.003032388222068606,
+          "preCCDExcessM": 0.0007912187774135404,
+          "preCCDLengthM": 0.003032388222068606,
+          "sourceCapM": 0.0022411694446550657,
+          "successor": 42
+        }
+      ],
+      "requested": [
+        0.0009925064189844485,
+        0.0001038609514811154
+      ]
+    },
+    {
+      "bodyBitsUnchanged": true,
+      "corePaths": [
+        "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-representable-escape-r41-20261106/candidate/libBalloonCore.dylib"
+      ],
+      "kind": "result",
+      "status": "NATIVE_CAP_VALUE_AUDIT_PASS",
+      "WorldPositiveFrames": 0
+    }
+  ]
+}

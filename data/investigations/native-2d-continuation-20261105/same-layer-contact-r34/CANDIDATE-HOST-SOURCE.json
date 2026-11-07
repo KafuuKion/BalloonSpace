@@ -1,0 +1,10 @@
+{
+  "baselineHost": "main.swift",
+  "candidateHost": "candidate/main.swift",
+  "candidateHostSHA256": "18bf561e6b06ba47b2da4ef2f06f51201da40a288fcdde0423c02fa2afe99bc5",
+  "difference": "add emitted q/history/velocity bits to states; no scenario/step/restore/API changes; correct CoreBuildsForHost field name",
+  "newPositiveFramesBound": 96,
+  "substepsPerFrame": 2,
+  "frameDelta": 0.004166666666666667,
+  "priorScenarioReplayed": false
+}

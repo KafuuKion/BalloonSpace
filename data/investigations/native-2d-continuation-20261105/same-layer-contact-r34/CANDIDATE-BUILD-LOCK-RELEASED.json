@@ -1,0 +1,9 @@
+{
+  "atUTC": "2026-11-06T22:15:54.115035+00:00",
+  "lock": "/tmp/balloon-core-build.lock",
+  "status": "RELEASED_AFTER_CORE_PASS",
+  "eventsEnded": true,
+  "candidateWorlds": 0,
+  "AppLaunches": 0,
+  "productionWrites": false
+}

@@ -1,0 +1,18 @@
+{
+  "argv": [
+    "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-geometric-exit-r44-20261106/candidate-host"
+  ],
+  "environment": {
+    "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
+    "TMPDIR": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/",
+    "CONTACT_RESOURCES": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-SVGNextCandidate-pointer-mapping-r30-20261106-check.app/Contents/Resources",
+    "CONTACT_CHECKPOINT": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-exact-endpoint-response-r43-rfk3jkzu/last-before.checkpoint",
+    "CONTACT_CORE_EXPECTED": "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-geometric-exit-r44-20261106/candidate/libBalloonCore.dylib",
+    "CONTACT_OUTPUT": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-geometric-exit-r44-z0_zv57p"
+  },
+  "sourceWorld": "6c51025fdc723c10ef0e6994b4c70c63e825659ffec6fa0e4737a6665b102239",
+  "oldApproachOrReleaseReplays": 0,
+  "newContinuationWorlds": 1,
+  "framesBound": 128,
+  "rawSystemTmp": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-geometric-exit-r44-z0_zv57p"
+}

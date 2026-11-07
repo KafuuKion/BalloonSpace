@@ -1,0 +1,23 @@
+{
+  "atUTC": "2026-11-06T23:00:03.263341+00:00",
+  "status": "ISOLATED_NOT_ADOPTED",
+  "prePins": {
+    "PhysicsWorld.swift": "e8353fff96c26f623a6989bd9d10fc983f4b130e3c780c4c86ff1db62ec09cb6",
+    "ContactSolver.swift": "7b4c6c8e38c4c5159b92209fe7d6517b9fec9f16afed2db2f301bb4b3070b94e",
+    "SoftBalloon.swift": "44e3142ea2f8d0e62ee49c7e8ec697183ef6d02b6a290f582e9ac0d785a0c206"
+  },
+  "postPins": {
+    "PhysicsWorld.swift": "466b226faadda8a0e1cd3d52e0ac7683c952a13f3c3f8d232ae2b641f9ba3356",
+    "ContactSolver.swift": "c13099a4efe7eee8e5a9a74d7027a993dbc5d823cdbe434d1373e0f0f3bed30e",
+    "SoftBalloon.swift": "f3f9a8d77db1752a3259d2e52d24dbe2fb5878db21643ab9ff5f6f8656abffa4"
+  },
+  "patchBytes": 16932,
+  "patchSHA256": "b7b379d75d4f8b3cfcccc95574f407a61a06f4d81abb04529791e015a2189602",
+  "supersededRejectedCandidate": "../accepted-transport-r35/DECISION.json",
+  "semantics": "geometry-admit -> bounded formal Coverage Root transport q/history -> normal reference prediction -> unchanged shared/final contact. No direct q mutation before prediction, no post-contact achieved projection.",
+  "oneShotTransportBudget": "one geometric root transform between CLOSED substeps; ordinary physical epoch budget/solver budgets unchanged; not a physical retry",
+  "newBodyStoredFields": 0,
+  "newPhysicalToleranceGainIterationBudget": 0,
+  "AppUI": 0,
+  "productionWrites": 0
+}

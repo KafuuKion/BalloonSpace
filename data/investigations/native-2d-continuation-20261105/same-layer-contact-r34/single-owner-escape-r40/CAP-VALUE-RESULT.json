@@ -1,0 +1,217 @@
+{
+  "compile": {
+    "role": "compile",
+    "argv": [
+      "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc",
+      "-j",
+      "1",
+      "-O",
+      "-swift-version",
+      "5",
+      "-target",
+      "arm64-apple-macosx26.0",
+      "-sdk",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+      "-I",
+      "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-single-owner-escape-r40-20261106/candidate",
+      "-I",
+      "~/Documents/Dev/BalloonSpace/Sources/OrientationEnvironment/include",
+      "-Xcc",
+      "-fmodule-map-file=~/Documents/Dev/BalloonSpace/Sources/OrientationEnvironment/include/module.modulemap",
+      "-module-cache-path",
+      "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-single-owner-escape-r40-20261106/module-cache",
+      "-L",
+      "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-single-owner-escape-r40-20261106/candidate",
+      "-lBalloonCore",
+      "-Xlinker",
+      "-rpath",
+      "-Xlinker",
+      "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-single-owner-escape-r40-20261106/candidate",
+      "~/Documents/Dev/BalloonSpace/data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/single-owner-escape-r40/cap_values.swift",
+      "-o",
+      "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-single-owner-escape-r40-20261106/cap-values"
+    ],
+    "cwd": "~/Documents/Dev/BalloonSpace",
+    "startedUTC": "2026-11-06T23:55:28.077132+00:00",
+    "deadlineSeconds": 120,
+    "signals": [],
+    "denials": [],
+    "pid": 5542,
+    "pgid": 5542,
+    "status": "ENDED_CONFIRMED",
+    "exitCode": 0,
+    "groupAbsent": true,
+    "seconds": 1.63244049999048,
+    "error": null
+  },
+  "run": {
+    "role": "run",
+    "argv": [
+      "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-single-owner-escape-r40-20261106/cap-values"
+    ],
+    "cwd": "~/Documents/Dev/BalloonSpace",
+    "startedUTC": "2026-11-06T23:55:29.712058+00:00",
+    "deadlineSeconds": 60,
+    "signals": [],
+    "denials": [],
+    "pid": 5570,
+    "pgid": 5570,
+    "status": "ENDED_CONFIRMED",
+    "exitCode": 0,
+    "groupAbsent": true,
+    "seconds": 0.7448859169962816,
+    "error": null
+  },
+  "rows": [
+    {
+      "bodyID": 1,
+      "choices": [
+        {
+          "notLonger": false,
+          "rejections": [],
+          "translation": [
+            -0.0009990573466147623,
+            -5.4488434766408744e-05
+          ]
+        },
+        {
+          "notLonger": false,
+          "rejections": [],
+          "translation": [
+            -0.0009990573466147623,
+            -5.4488434765964655e-05
+          ]
+        },
+        {
+          "notLonger": true,
+          "rejections": [],
+          "translation": [
+            -0.0009990573466143182,
+            -5.4488434766408744e-05
+          ]
+        },
+        {
+          "notLonger": true,
+          "rejections": [],
+          "translation": [
+            -0.0009990573466143182,
+            -5.4488434765964655e-05
+          ]
+        }
+      ],
+      "grid": [
+        4.440892098500626e-16,
+        4.440892098500626e-16
+      ],
+      "kind": "cap-values",
+      "lambdaMax": 5.805714285714285,
+      "rawRejections": [],
+      "requested": [
+        -0.0009990573466145854,
+        -5.44884347663392e-05
+      ]
+    },
+    {
+      "bodyID": 2,
+      "choices": [
+        {
+          "notLonger": true,
+          "rejections": [],
+          "translation": [
+            0.0009979746782349252,
+            5.442938619859561e-05
+          ]
+        },
+        {
+          "notLonger": true,
+          "rejections": [],
+          "translation": [
+            0.0009979746782349252,
+            5.44293861990397e-05
+          ]
+        },
+        {
+          "notLonger": false,
+          "rejections": [
+            {
+              "acceptanceBoundM": 0.003026020746648997,
+              "candidateExcessM": 0.0007848513019939707,
+              "candidateLengthM": 0.0030260207466490364,
+              "edge": 41,
+              "isPrimary": false,
+              "policy": "outside_no_new_or_worsened_defect",
+              "postCCDExcessM": 0.0007848513019939312,
+              "postCCDLengthM": 0.003026020746648997,
+              "preCCDExcessM": 0.0007848513019939312,
+              "preCCDLengthM": 0.003026020746648997,
+              "sourceCapM": 0.0022411694446550657,
+              "successor": 42
+            }
+          ],
+          "translation": [
+            0.0009979746782353693,
+            5.442938619859561e-05
+          ]
+        },
+        {
+          "notLonger": false,
+          "rejections": [
+            {
+              "acceptanceBoundM": 0.003026020746648997,
+              "candidateExcessM": 0.0007848513019939707,
+              "candidateLengthM": 0.0030260207466490364,
+              "edge": 41,
+              "isPrimary": false,
+              "policy": "outside_no_new_or_worsened_defect",
+              "postCCDExcessM": 0.0007848513019939312,
+              "postCCDLengthM": 0.003026020746648997,
+              "preCCDExcessM": 0.0007848513019939312,
+              "preCCDLengthM": 0.003026020746648997,
+              "sourceCapM": 0.0022411694446550657,
+              "successor": 42
+            }
+          ],
+          "translation": [
+            0.0009979746782353693,
+            5.44293861990397e-05
+          ]
+        }
+      ],
+      "grid": [
+        4.440892098500626e-16,
+        4.440892098500626e-16
+      ],
+      "kind": "cap-values",
+      "lambdaMax": 5.805714285714285,
+      "rawRejections": [
+        {
+          "acceptanceBoundM": 0.003026020746648997,
+          "candidateExcessM": 0.0007848513019939707,
+          "candidateLengthM": 0.0030260207466490364,
+          "edge": 41,
+          "isPrimary": false,
+          "policy": "outside_no_new_or_worsened_defect",
+          "postCCDExcessM": 0.0007848513019939312,
+          "postCCDLengthM": 0.003026020746648997,
+          "preCCDExcessM": 0.0007848513019939312,
+          "preCCDLengthM": 0.003026020746648997,
+          "sourceCapM": 0.0022411694446550657,
+          "successor": 42
+        }
+      ],
+      "requested": [
+        0.000997974678235351,
+        5.4429386198651465e-05
+      ]
+    },
+    {
+      "bodyBitsUnchanged": true,
+      "corePaths": [
+        "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-single-owner-escape-r40-20261106/candidate/libBalloonCore.dylib"
+      ],
+      "kind": "result",
+      "status": "NATIVE_CAP_VALUE_AUDIT_PASS",
+      "WorldPositiveFrames": 0
+    }
+  ]
+}

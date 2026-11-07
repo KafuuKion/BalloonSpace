@@ -1,0 +1,185 @@
+{
+  "status": "ACTUAL_NATIVE_ZERO_RESPONSE_AND_HISTORY_MISMATCH_CONFIRMED",
+  "source": "existing R31 Core, one new 1/480s substep from own R34 stalled CP; existing static value capture, no callbacks",
+  "fullRestorationCPEqualSource": true,
+  "allAcceptedPositionBitsUnchanged": true,
+  "capturedSystems": [
+    {
+      "dimension": 34,
+      "observations": 707,
+      "hardGapRows": 492,
+      "coordinateSweeps": 33,
+      "relativeKKT": 8.535915189280992e-07,
+      "coordinateConverged": false,
+      "coefficientPeak": 0,
+      "materialResponseFailures": []
+    },
+    {
+      "dimension": 34,
+      "observations": 707,
+      "hardGapRows": 492,
+      "coordinateSweeps": 33,
+      "relativeKKT": 8.535915189280992e-07,
+      "coordinateConverged": false,
+      "coefficientPeak": 0,
+      "materialResponseFailures": []
+    },
+    {
+      "dimension": 34,
+      "observations": 707,
+      "hardGapRows": 492,
+      "coordinateSweeps": 33,
+      "relativeKKT": 8.535915189280992e-07,
+      "coordinateConverged": false,
+      "coefficientPeak": 0,
+      "materialResponseFailures": []
+    }
+  ],
+  "capturedDirections": [
+    {
+      "eventFraction": 1,
+      "unlimitedPeakM": 0.0,
+      "appliedPeakM": 0.0
+    },
+    {
+      "eventFraction": 1,
+      "unlimitedPeakM": 0.0,
+      "appliedPeakM": 0.0
+    },
+    {
+      "eventFraction": 1,
+      "unlimitedPeakM": 0.0,
+      "appliedPeakM": 0.0
+    }
+  ],
+  "coarseRecoveryInActualFieldSpan": {
+    "massWeightedRequestedShiftsM": [
+      [
+        -0.001000427329704175,
+        1.4197718991373965e-05
+      ],
+      [
+        0.000999371297656351,
+        -1.4182732149435809e-05
+      ]
+    ],
+    "fieldRank": 34,
+    "maximumReconstructionErrorM": 1.0408340855860843e-17,
+    "zeroTargetHardRows": 213,
+    "minimumMarginM": -0.001999911014642583,
+    "qualification": "offline least-squares representation of the existing 2mm rigid recovery in the actual captured field span; not a new QP result or admitted motion",
+    "zeroTargetRowsViolatedBeyond1eMinus12M": 176
+  },
+  "phaseFacts": [
+    {
+      "phase": "prediction-out",
+      "pass": 0,
+      "maximumDisplacementFromAcceptedSharedOriginM": 0.0018851013303494725
+    },
+    {
+      "phase": "environment-contact-out",
+      "pass": 0,
+      "maximumDisplacementFromAcceptedSharedOriginM": 0.0018851013303494725
+    },
+    {
+      "phase": "early-shared-contact-out",
+      "pass": 0,
+      "maximumDisplacementFromAcceptedSharedOriginM": 0.0018851013303494725
+    },
+    {
+      "phase": "internal-constraints-in",
+      "pass": 0,
+      "maximumDisplacementFromAcceptedSharedOriginM": 0.002852629209667324
+    },
+    {
+      "phase": "shared-contact-out",
+      "pass": 1,
+      "maximumDisplacementFromAcceptedSharedOriginM": 0.0
+    },
+    {
+      "phase": "shared-contact-out",
+      "pass": 2,
+      "maximumDisplacementFromAcceptedSharedOriginM": 0.0
+    },
+    {
+      "phase": "shared-contact-out",
+      "pass": 3,
+      "maximumDisplacementFromAcceptedSharedOriginM": 0.0
+    },
+    {
+      "phase": "final-tail-out",
+      "pass": 0,
+      "maximumDisplacementFromAcceptedSharedOriginM": 0.0
+    }
+  ],
+  "velocityFacts": [
+    {
+      "id": 1,
+      "beforePrediction": {
+        "massWeightedSquared": 0.002507004284392477,
+        "max": 0.9048132509848839,
+        "mean": [
+          -0.628570890314565,
+          -0.5917413675212745
+        ],
+        "nonRigidMax": 0.055515523021276894,
+        "omega": 0.01967692543284903
+      },
+      "beforePassiveFilter": {
+        "massWeightedSquared": 0.0007921608196351007,
+        "max": 1.029382723532036,
+        "mean": [
+          0.43945787069865644,
+          0.1937012607442602
+        ],
+        "nonRigidMax": 0.5531414503962149,
+        "omega": 0.0005496118627937246
+      },
+      "afterNetProjectionBlend": {
+        "massWeightedSquared": 0.0007759811428327492,
+        "max": 0.5348070841867042,
+        "mean": [
+          0.43945787069865655,
+          0.19370126074426017
+        ],
+        "nonRigidMax": 0.05531414503962143,
+        "omega": 0.000549611862793729
+      }
+    },
+    {
+      "id": 2,
+      "beforePrediction": {
+        "massWeightedSquared": 0.002504289931524532,
+        "max": 0.876841401446939,
+        "mean": [
+          0.6279073828465034,
+          0.5911167365964738
+        ],
+        "nonRigidMax": 0.022008584884712794,
+        "omega": 0.10954106222080658
+      },
+      "beforePassiveFilter": {
+        "massWeightedSquared": 0.0007778694172797851,
+        "max": 0.6214916797825386,
+        "mean": [
+          -0.43899398733473244,
+          -0.19349679338020642
+        ],
+        "nonRigidMax": 0.22072695146811877,
+        "omega": -9.534171223466891e-05
+      },
+      "afterNetProjectionBlend": {
+        "massWeightedSquared": 0.0007750274781115755,
+        "max": 0.493742032071869,
+        "mean": [
+          -0.4389939873347323,
+          -0.19349679338020656
+        ],
+        "nonRigidMax": 0.022072695146811747,
+        "omega": -9.53417122346458e-05
+      }
+    }
+  ],
+  "conclusion": "The event limiter accepts the already-zero field (fraction1). Existing zero-depth hard recovery rows exclude the represented coarse separating translation. Early requested pair q/history transport is then replaced by accepted q, while its history movement remains in reconstructed rigid velocity. Both solve admissibility and achieved history ownership require a coherent repair.",
+  "doesNotEstablish": "A safe general replacement of initial-overlap recovery, or a product fix. Do not remove hard rows, bypass all deep-pair contacts, raise iterations/tolerances, or merge the failed candidate on this evidence alone."
+}

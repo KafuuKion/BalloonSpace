@@ -1,0 +1,83 @@
+{
+  "atUTC": "2026-11-07T01:00:42.695117+00:00",
+  "decision": "REJECTED_NOT_ADOPTED_HANDOFF_TO_CLOUD",
+  "acceptedPositiveFrames": 4,
+  "refusedNewFrame": 5,
+  "reason": "reference_current_endpoint_world_balloon_endpoint_penetration",
+  "acceptedOriginInventoryAudits": 4,
+  "initialWholeNestedCheckpointRestoreExact": true,
+  "sameWorldRollbackObserved": false,
+  "terminalGetterAfterRefusal": false,
+  "lastExactCrossBodyPairs": 14,
+  "lastIntersectionAreaM2Numerical": 0.00029169703710583554,
+  "normalThirdWallControls": "NOT_RUN_PRIMARY_REJECTED",
+  "currentOwnerExecutionsEnded": [
+    {
+      "receipt": "exact-endpoint-response-r43/candidate-build/compiler-0.process.json",
+      "pid": 78512,
+      "pgid": 78512,
+      "exitCode": 0,
+      "groupAbsentAtReturn": true
+    },
+    {
+      "receipt": "exact-endpoint-response-r43/candidate-build/compiler-1.process.json",
+      "pid": 78517,
+      "pgid": 78517,
+      "exitCode": 0,
+      "groupAbsentAtReturn": true
+    },
+    {
+      "receipt": "exact-endpoint-response-r43/candidate-execution/compile.process.json",
+      "pid": 82826,
+      "pgid": 82826,
+      "exitCode": 0,
+      "groupAbsentAtReturn": true
+    },
+    {
+      "receipt": "exact-endpoint-response-r43/candidate-execution/run.process.json",
+      "pid": 82873,
+      "pgid": 82873,
+      "exitCode": 0,
+      "groupAbsentAtReturn": true
+    },
+    {
+      "receipt": "exact-endpoint-response-r43/geometry-execution/new/compile.process.json",
+      "pid": 73498,
+      "pgid": 73498,
+      "exitCode": 0,
+      "groupAbsentAtReturn": true
+    },
+    {
+      "receipt": "exact-endpoint-response-r43/geometry-execution/new/run.process.json",
+      "pid": 73527,
+      "pgid": 73527,
+      "exitCode": 0,
+      "groupAbsentAtReturn": true
+    },
+    {
+      "receipt": "exact-endpoint-response-r43/geometry-execution/old/compile.process.json",
+      "pid": 73474,
+      "pgid": 73474,
+      "exitCode": 0,
+      "groupAbsentAtReturn": true
+    },
+    {
+      "receipt": "exact-endpoint-response-r43/geometry-execution/old/run.process.json",
+      "pid": 73489,
+      "pgid": 73489,
+      "exitCode": 0,
+      "groupAbsentAtReturn": true
+    },
+    {
+      "receipt": "exact-endpoint-response-r43/geometry-preparation-failure/execution-old/compile.process.json",
+      "pid": 72107,
+      "pgid": 72107,
+      "exitCode": 1,
+      "groupAbsentAtReturn": true
+    }
+  ],
+  "nextAlgorithmOwner": "existing cloud/root/continue_cloud_2d; no local R45/new solve",
+  "productionModified": false,
+  "AppUI": 0,
+  "parentReviewReservation": "ACTIVE; source,inputs,native values retained before commit/cloud integrity gates"
+}

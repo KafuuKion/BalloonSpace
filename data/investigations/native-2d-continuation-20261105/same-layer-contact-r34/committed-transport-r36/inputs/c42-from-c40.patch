@@ -1,0 +1,102 @@
+--- a/Sources/BalloonCore/ContactSolver.swift
++++ b/Sources/BalloonCore/ContactSolver.swift
+@@ -1426,6 +1426,8 @@
+                     "c29ActualNonlinearResidualN":nonlinear.finalResidual,
+                     "c36NonlinearConverged":nonlinear.converged,"c36StopReason":nonlinear.stopReason,
+                     "c40InnerFeedbackDiagnostics":nonlinear.innerFeedbackDiagnostics,
++                    "c42HandAngularDamping":nonlinear.handAngularDamping,
++                    "handInputWorkScope":"portInputWorkJ is scalarG grip work only; angular reaction work is separate",
+                     "c29ExactNewtonSteps":nonlinear.exactNewtonSteps,"c29GNFallbacks":nonlinear.gaussNewtonFallbacks,"c32MechanicalSolves":nonlinear.linearSolves,"c32CapacityCorrectors":nonlinear.capacityCorrectors,"c33ArcTrials":nonlinear.trialCount,
+                     "c31CapacityArea":c31Final?.area ?? 0,"c31GasVolume":c31Final?.bulk.volume ?? 0,
+                     "c31CapacityGradientErrorBoundN":c31Final?.gradientErrorBound ?? 0,"c31GasGaugePa":c31Final?.bulk.gasGaugePressure ?? 0,"c31MembranePa":c31Final?.bulk.membranePressure ?? 0,
+@@ -7395,6 +7397,7 @@
+         let converged:Bool
+         let stopReason:String
+         let innerFeedbackDiagnostics:[[String:Double]]
++        let handAngularDamping:[String:Double]
+     }
+     static func material(_ hinges:[C29Hinge],at q:[Vector2],capacity:C31Capacity?=nil)throws->Material {
+         let d=2*q.count
+@@ -7537,6 +7540,7 @@
+                 "referenceAnchor":points([port.referenceAnchor])[0],"demand":points([port.demand])[0],
+                 "stiffness":bits(port.stiffness),"limit":bits(port.limit),"spring":bits(port.spring),
+                 "damping":bits(port.damping),"target":points([port.target])[0],"dt":bits(port.dt)]
++            p["c42AngularMatrixDefinition"]="aBase + c/(M*dt*I)*g*gT; bBase + B(history-origin), g=m*J(origin-COM)"
+             if let c=port.context {
+                 p["context"]=["history":points(c.history),"masses":scalars(c.masses),"memory":points(c.memory),
+                     "dt":bits(c.dt),"retention":bits(c.options.velocityRetentionPerSecond),
+@@ -7557,10 +7561,43 @@
+         guard let data=try? JSONSerialization.data(withJSONObject:record,options:[.sortedKeys]) else {return "witness_encoding_failed"}
+         return data.base64EncodedString()
+     }
+-    static func solve(a:[Double],b:[Double],origin:[Vector2],hinges:[C29Hinge],rows:[Row],port:C28GrabPort?,capacity:C31Capacity?=nil,
++    static func solve(a aBase:[Double],b bBase:[Double],origin:[Vector2],hinges:[C29Hinge],rows:[Row],port:C28GrabPort?,capacity:C31Capacity?=nil,
+         next:[Int],cycle:[Int],ad:Double,caps:[Double],walls:[Cert.AxisWall],contacts:[Cert.ExistingContact],
+         bounds:Cert.Bounds,totalNodes:inout Int)throws->Result {
+-        let d=b.count
++        let d=bBase.count
++        guard d==2*origin.count,aBase.count==d*d else {throw C23JointQP.Failure.invalid("c42_matrix")}
++        var a=aBase,b=bBase,handG=Array(repeating:0.0,count:d)
++        var handInertia=0.0,handCoefficient=0.0,handBeta=0.0,handDT=0.0
++        var handHistory:[Vector2]=[],handMasses:[Double]=[]
++        if let port {
++            guard let context=port.context,context.masses.count==origin.count,
++                context.history.count==origin.count,port.dt.isFinite,port.dt>0,
++                port.damping.isFinite,port.damping>=0 else {throw C23JointQP.Failure.invalid("c42_context")}
++            handHistory=context.history;handMasses=context.masses;handDT=port.dt
++            let mass=handMasses.reduce(0,+)
++            guard mass.isFinite,mass>0,handMasses.allSatisfy({$0.isFinite && $0>0}) else {throw C23JointQP.Failure.invalid("c42_mass")}
++            var center=Vector2.zero
++            for i in origin.indices {center += origin[i]*handMasses[i]}
++            center *= 1/mass
++            for i in origin.indices {
++                let r=origin[i]-center
++                handInertia += handMasses[i]*r.lengthSquared
++                handG[2*i] = -handMasses[i]*r.y;handG[2*i+1]=handMasses[i]*r.x
++            }
++            guard handInertia.isFinite,handInertia>0 else {throw C23JointQP.Failure.invalid("c42_inertia")}
++            handCoefficient=port.damping*handInertia/mass
++            handBeta=port.damping/(mass*port.dt*handInertia)
++            let offset=flatten(zip(handHistory,origin).map{$0-$1})
++            let shift=zip(handG,offset).reduce(0.0){$0+$1.0*$1.1}
++            for i in 0..<d {
++                b[i] += handBeta*handG[i]*shift
++                for j in 0...i {
++                    a[i*d+j] += handBeta*handG[i]*handG[j]
++                    a[j*d+i]=a[i*d+j]
++                }
++            }
++            guard handBeta.isFinite,handBeta>=0,(a+b).allSatisfy({$0.isFinite}) else {throw C23JointQP.Failure.arithmetic("c42_nonfinite")}
++        }
+         guard !hinges.isEmpty else {throw C23JointQP.Failure.invalid("c29_no_intrinsic_rows")}
+         let stiffnessScale=(0..<d).map{a[$0*d+$0]}.max()!
+         var q=origin,lambda=Array(repeating:0.0,count:rows.count),trials=0,linearIterations=0
+@@ -7580,11 +7617,27 @@
+                 iterations:linearIterations,primalResidual:current.primal,dualResidual:current.dual,
+                 stationarityResidual:current.maximum,portForce:frame?.force,
+                 portResidual:frame?.feedbackResidual,frameUpdate:frame)
++            var angular:[String:Double]=[:]
++            if handInertia>0 {
++                let velocityIncrement=flatten(zip(q,handHistory).map{$0-$1})
++                let projection=zip(handG,velocityIncrement).reduce(0.0){$0+$1.0*$1.1}
++                let stepRate=projection/(handInertia*handDT)
++                let forces=q.indices.map{Vector2(x:handG[2*$0],y:handG[2*$0+1])*(-handBeta*projection)}
++                let mass=handMasses.reduce(0,+)
++                var center=Vector2.zero,net=Vector2.zero,chordWork=0.0,endpointTorque=0.0
++                for i in q.indices {center += q[i]*handMasses[i];net += forces[i];chordWork += forces[i].dot(q[i]-origin[i])}
++                center *= 1/mass
++                for i in q.indices {endpointTorque += (q[i]-center).cross(forces[i])}
++                angular=["coefficientNmS":handCoefficient,"inertiaKgM2":handInertia,"rankCoefficient":handBeta,
++                    "projectedAngularVelocity":stepRate,"torqueAtOriginNm":-handCoefficient*stepRate,
++                    "torqueAtEndpointNm":endpointTorque,"kinematicWorkJ":-handBeta*projection*projection,
++                    "acceptedChordWorkJ":chordWork,"netForceNormN":net.length]
++            }
+             return .init(mechanical:result,outerIterations:outer,trialCount:trials,
+                 hingeCount:hinges.count,hingeEnergy:mat.energy,finalResidual:current.maximum,
+                 exactNewtonSteps:exactNewtonSteps,gaussNewtonFallbacks:gaussNewtonFallbacks,
+                 linearSolves:linearSolves,capacityCorrectors:capacityCorrectors,
+-                converged:converged,stopReason:reason,innerFeedbackDiagnostics:innerFeedbackDiagnostics)
++                converged:converged,stopReason:reason,innerFeedbackDiagnostics:innerFeedbackDiagnostics,handAngularDamping:angular)
+         }
+         for outer in 0..<16 {
+             if outer>0,current.maximum<=current.arithmetic {

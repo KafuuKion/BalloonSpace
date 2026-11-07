@@ -1,0 +1,107 @@
+{
+  "atUTC": "2026-11-07T01:00:42.695117+00:00",
+  "status": "NO_LOCAL_ALGORITHM_PROCESS_REMAINS",
+  "latestHuman": "Sentinel_d267abee1af081919e20c034e1d447d2",
+  "ownProcesses": [
+    {
+      "receipt": "exact-endpoint-response-r43/candidate-build/compiler-0.process.json",
+      "pid": 78512,
+      "pgid": 78512,
+      "exitCode": 0,
+      "groupAbsentAtReturn": true
+    },
+    {
+      "receipt": "exact-endpoint-response-r43/candidate-build/compiler-1.process.json",
+      "pid": 78517,
+      "pgid": 78517,
+      "exitCode": 0,
+      "groupAbsentAtReturn": true
+    },
+    {
+      "receipt": "exact-endpoint-response-r43/candidate-execution/compile.process.json",
+      "pid": 82826,
+      "pgid": 82826,
+      "exitCode": 0,
+      "groupAbsentAtReturn": true
+    },
+    {
+      "receipt": "exact-endpoint-response-r43/candidate-execution/run.process.json",
+      "pid": 82873,
+      "pgid": 82873,
+      "exitCode": 0,
+      "groupAbsentAtReturn": true
+    },
+    {
+      "receipt": "exact-endpoint-response-r43/geometry-execution/new/compile.process.json",
+      "pid": 73498,
+      "pgid": 73498,
+      "exitCode": 0,
+      "groupAbsentAtReturn": true
+    },
+    {
+      "receipt": "exact-endpoint-response-r43/geometry-execution/new/run.process.json",
+      "pid": 73527,
+      "pgid": 73527,
+      "exitCode": 0,
+      "groupAbsentAtReturn": true
+    },
+    {
+      "receipt": "exact-endpoint-response-r43/geometry-execution/old/compile.process.json",
+      "pid": 73474,
+      "pgid": 73474,
+      "exitCode": 0,
+      "groupAbsentAtReturn": true
+    },
+    {
+      "receipt": "exact-endpoint-response-r43/geometry-execution/old/run.process.json",
+      "pid": 73489,
+      "pgid": 73489,
+      "exitCode": 0,
+      "groupAbsentAtReturn": true
+    },
+    {
+      "receipt": "exact-endpoint-response-r43/geometry-preparation-failure/execution-old/compile.process.json",
+      "pid": 72107,
+      "pgid": 72107,
+      "exitCode": 1,
+      "groupAbsentAtReturn": true
+    },
+    {
+      "receipt": "geometric-exit-r44/candidate-build/compiler-0.process.json",
+      "pid": 4013,
+      "pgid": 4013,
+      "exitCode": 0,
+      "groupAbsentAtReturn": true
+    },
+    {
+      "receipt": "geometric-exit-r44/candidate-build/compiler-1.process.json",
+      "pid": 4015,
+      "pgid": 4015,
+      "exitCode": 0,
+      "groupAbsentAtReturn": true
+    },
+    {
+      "receipt": "geometric-exit-r44/candidate-execution/compile.process.json",
+      "pid": 15355,
+      "pgid": 15355,
+      "exitCode": 0,
+      "groupAbsentAtReturn": true
+    },
+    {
+      "receipt": "geometric-exit-r44/candidate-execution/run.process.json",
+      "pid": 15434,
+      "pgid": 15434,
+      "exitCode": 0,
+      "groupAbsentAtReturn": true
+    }
+  ],
+  "boundedGroupsEnded": 13,
+  "ownNecessaryCompileWorldProcessesRemaining": 0,
+  "newMacAlgorithmTasksQueued": 0,
+  "pendingMacOnlyBuildSignUIWork": 0,
+  "TextEditRetried": false,
+  "otherProcessesSignalled": 0,
+  "sourceAndRecoveryKept": true,
+  "fullSpaceCleanupStarted": false,
+  "cleanupGate": "scope commit + exact cloud source/patch/counterexample readback complete first"
+}

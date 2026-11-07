@@ -1,0 +1,7 @@
+{
+  "decision": "REJECTED_COMPETING_TRANSLATION_OWNER_NOT_APPLIED",
+  "acceptedFrames": 0,
+  "redReproduction": "failure-causality/ANALYSIS.json",
+  "WorldFirstRefusal": "reference_current_endpoint_world_pair_recovery_progress_lost",
+  "productionWrites": 0
+}

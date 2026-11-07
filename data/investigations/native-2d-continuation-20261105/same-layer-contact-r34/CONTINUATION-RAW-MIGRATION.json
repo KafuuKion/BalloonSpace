@@ -1,0 +1,363 @@
+{
+  "atUTC": "2026-11-06T23:42:57.537191+00:00",
+  "mappings": [
+    {
+      "frozenResult": "data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/accepted-transport-r35/CANDIDATE-RESULT.json",
+      "oldFrozenTmpRoot": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-accepted-transport-r35-4eue_37h",
+      "currentCanonicalRoot": "~/Documents/Dev/BalloonSpace/data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/accepted-transport-r35/raw/checkpoints",
+      "files": [
+        {
+          "name": "initial-restored.checkpoint",
+          "bytes": 316717,
+          "allocatedBytes": 319488,
+          "sha256": "096c44c7fc782fcf429b72cb5597a1e4df38f8c40ce0a7a04b0a82b47a276be4",
+          "mode": 420,
+          "mtimeNS": 1794005795019253455
+        },
+        {
+          "name": "last-before.checkpoint",
+          "bytes": 316717,
+          "allocatedBytes": 319488,
+          "sha256": "08b6fa176f8b792e72f1c65a5cc172f5241e0ad7a68d181e41322a212d8982b6",
+          "mode": 420,
+          "mtimeNS": 1794005795133324170
+        }
+      ],
+      "sameVolumeNoClobberMove": true,
+      "physicalReclamationBytes": 0,
+      "classification": "root unique failed/accepted boundary CPs; retain as active R34 recovery/diagnostic inputs, not released by rejected candidate closure"
+    },
+    {
+      "frozenResult": "data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/committed-transport-r36/CANDIDATE-RESULT.json",
+      "oldFrozenTmpRoot": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-committed-transport-r36-tdd_r1r8",
+      "currentCanonicalRoot": "~/Documents/Dev/BalloonSpace/data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/committed-transport-r36/raw/checkpoints",
+      "files": [
+        {
+          "name": "first-accepted.checkpoint",
+          "bytes": 317457,
+          "allocatedBytes": 319488,
+          "sha256": "85f2b494dc37bb1067da957761513a9ba99a84ef0e35bf1d78a6cfab58d06c27",
+          "mode": 420,
+          "mtimeNS": 1794006263791203561
+        },
+        {
+          "name": "initial-restored.checkpoint",
+          "bytes": 316717,
+          "allocatedBytes": 319488,
+          "sha256": "5c1fb782c86754f40f217af15140d3a790afb0c01765412905e71e8436bc3e81",
+          "mode": 420,
+          "mtimeNS": 1794006263675031217
+        },
+        {
+          "name": "last-before.checkpoint",
+          "bytes": 317381,
+          "allocatedBytes": 319488,
+          "sha256": "02dca4b038476dcbcc7b2def3776578a1987461ff21ee20a7ec4c5408ec18d7c",
+          "mode": 420,
+          "mtimeNS": 1794006264013501524
+        }
+      ],
+      "sameVolumeNoClobberMove": true,
+      "physicalReclamationBytes": 0,
+      "classification": "root unique failed/accepted boundary CPs; retain as active R34 recovery/diagnostic inputs, not released by rejected candidate closure"
+    },
+    {
+      "frozenResult": "data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/coherent-transport-gate-r37/CANDIDATE-RESULT.json",
+      "oldFrozenTmpRoot": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-coherent-transport-r37-acfqabap",
+      "currentCanonicalRoot": "~/Documents/Dev/BalloonSpace/data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/coherent-transport-gate-r37/raw/checkpoints",
+      "files": [
+        {
+          "name": "first-accepted.checkpoint",
+          "bytes": 317438,
+          "allocatedBytes": 319488,
+          "sha256": "5d75dd5e56e12b9647d7ac62e08acace1ddc4596d7d7a1e33df53479d2dbf16d",
+          "mode": 420,
+          "mtimeNS": 1794007072358312833
+        },
+        {
+          "name": "initial-restored.checkpoint",
+          "bytes": 316717,
+          "allocatedBytes": 319488,
+          "sha256": "88ab0fc9697f264b4f8dd280243cf7ab4fab21b8f610c46f762ccedee9f1d260",
+          "mode": 420,
+          "mtimeNS": 1794007072243840841
+        },
+        {
+          "name": "last-before.checkpoint",
+          "bytes": 317152,
+          "allocatedBytes": 319488,
+          "sha256": "4bca41dd59553b23fb385e4a831b440d451236f51ecad975cd76762c54de6b78",
+          "mode": 420,
+          "mtimeNS": 1794007072690378924
+        }
+      ],
+      "sameVolumeNoClobberMove": true,
+      "physicalReclamationBytes": 0,
+      "classification": "root unique failed/accepted boundary CPs; retain as active R34 recovery/diagnostic inputs, not released by rejected candidate closure"
+    },
+    {
+      "frozenResult": "data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/material-transport-r38/CANDIDATE-RESULT.json",
+      "oldFrozenTmpRoot": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-material-transport-r38-7vymr4ip",
+      "currentCanonicalRoot": "~/Documents/Dev/BalloonSpace/data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/material-transport-r38/raw/checkpoints",
+      "files": [
+        {
+          "name": "first-accepted.checkpoint",
+          "bytes": 317438,
+          "allocatedBytes": 319488,
+          "sha256": "0aa2ce165832e849e3060f1ab0958a36ee6b723049d18a0f29a4f5981f561166",
+          "mode": 420,
+          "mtimeNS": 1794007417759579989
+        },
+        {
+          "name": "initial-restored.checkpoint",
+          "bytes": 316717,
+          "allocatedBytes": 319488,
+          "sha256": "2d724e2d767a87f468e824021eaa3e553e792e6c226a4512a425175169bd7242",
+          "mode": 420,
+          "mtimeNS": 1794007417642957541
+        },
+        {
+          "name": "last-before.checkpoint",
+          "bytes": 319994,
+          "allocatedBytes": 323584,
+          "sha256": "17f3e300f7836b4088752926f8163e2f52f8a7c4fd2920e08685fdb6067081dd",
+          "mode": 420,
+          "mtimeNS": 1794007429860133969
+        },
+        {
+          "name": "terminal.checkpoint",
+          "bytes": 319946,
+          "allocatedBytes": 323584,
+          "sha256": "be952fbcc3370591aeb64561d4d347b7742d90f4e07cd9fe3107e9e7748d8c85",
+          "mode": 420,
+          "mtimeNS": 1794007429863717200
+        }
+      ],
+      "sameVolumeNoClobberMove": true,
+      "physicalReclamationBytes": 0,
+      "classification": "root unique failed/accepted boundary CPs; retain as active R34 recovery/diagnostic inputs, not released by rejected candidate closure"
+    },
+    {
+      "frozenResult": "data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/coupled-escape-r39/CANDIDATE-RESULT.json",
+      "oldFrozenTmpRoot": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-coupled-escape-r39-vmm8dnvn",
+      "currentCanonicalRoot": "~/Documents/Dev/BalloonSpace/data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/coupled-escape-r39/raw/checkpoints",
+      "files": [
+        {
+          "name": "initial-restored.checkpoint",
+          "bytes": 316717,
+          "allocatedBytes": 319488,
+          "sha256": "4ec130dc18e6639da34a51de70d49ca5af60a4b335adcd198ccde34560fd5895",
+          "mode": 420,
+          "mtimeNS": 1794008177854525529
+        },
+        {
+          "name": "last-before.checkpoint",
+          "bytes": 316717,
+          "allocatedBytes": 319488,
+          "sha256": "616466b03cb98bb419c8201afb69901ac643ba7b44d4b985cf002dcad82ae295",
+          "mode": 420,
+          "mtimeNS": 1794008177974551665
+        }
+      ],
+      "sameVolumeNoClobberMove": true,
+      "physicalReclamationBytes": 0,
+      "classification": "root unique failed/accepted boundary CPs; retain as active R34 recovery/diagnostic inputs, not released by rejected candidate closure"
+    },
+    {
+      "frozenResult": "data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/coupled-escape-r39/failure-causality/CANDIDATE-RESULT.json",
+      "oldFrozenTmpRoot": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-r39-failure-causality-0_x4mczf",
+      "currentCanonicalRoot": "~/Documents/Dev/BalloonSpace/data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/coupled-escape-r39/failure-causality/raw/checkpoints",
+      "files": [
+        {
+          "name": "initial-restored.checkpoint",
+          "bytes": 316717,
+          "allocatedBytes": 319488,
+          "sha256": "1afcc1e55521cc82a1798102660bffbe3e58dace387711378b94ad50e6eab7c9",
+          "mode": 420,
+          "mtimeNS": 1794008347694298872
+        },
+        {
+          "name": "last-before.checkpoint",
+          "bytes": 316717,
+          "allocatedBytes": 319488,
+          "sha256": "57ac86668e9aaf8a561b09f2c3049b4bb6c18986d71656e94d8836fbe083013d",
+          "mode": 420,
+          "mtimeNS": 1794008347864816162
+        }
+      ],
+      "sameVolumeNoClobberMove": true,
+      "physicalReclamationBytes": 0,
+      "classification": "root unique failed/accepted boundary CPs; retain as active R34 recovery/diagnostic inputs, not released by rejected candidate closure"
+    },
+    {
+      "frozenResult": "data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/single-owner-escape-r40/CANDIDATE-RESULT.json",
+      "oldFrozenTmpRoot": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-single-owner-escape-r40-ib0tgblw",
+      "currentCanonicalRoot": "~/Documents/Dev/BalloonSpace/data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/single-owner-escape-r40/raw/checkpoints",
+      "files": [
+        {
+          "name": "first-accepted.checkpoint",
+          "bytes": 319026,
+          "allocatedBytes": 319488,
+          "sha256": "b77caa3758036072cbf0348c9b8a7b2f574b8bb3a91146bd9b9b7f5a39e9ef12",
+          "mode": 420,
+          "mtimeNS": 1794008799894424700
+        },
+        {
+          "name": "initial-restored.checkpoint",
+          "bytes": 316717,
+          "allocatedBytes": 319488,
+          "sha256": "341279ebf6533ec455166fe30fdf7250c95f146b95344fc91a21d4515d32c950",
+          "mode": 420,
+          "mtimeNS": 1794008799801332443
+        },
+        {
+          "name": "last-before.checkpoint",
+          "bytes": 316327,
+          "allocatedBytes": 319488,
+          "sha256": "740ad5b2dcf6d8da784bf48d0374b4c90865426f9300ac37cfd82f478b3d7eaa",
+          "mode": 420,
+          "mtimeNS": 1794008801067721515
+        }
+      ],
+      "sameVolumeNoClobberMove": true,
+      "physicalReclamationBytes": 0,
+      "classification": "root unique accepted/refusal-boundary CPs, canonical ACTIVE recovery/diagnostic inputs; no terminal getter after refusal"
+    },
+    {
+      "frozenResult": "data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/representable-escape-r41/CANDIDATE-RESULT.json",
+      "oldFrozenTmpRoot": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-representable-escape-r41-0hqwo618",
+      "currentCanonicalRoot": "~/Documents/Dev/BalloonSpace/data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/representable-escape-r41/raw/checkpoints",
+      "files": [
+        {
+          "name": "first-accepted.checkpoint",
+          "bytes": 319026,
+          "allocatedBytes": 319488,
+          "sha256": "82155b3931c6c556bd8f93cdaba681ca57d6a8d48fd3c0676af3fea962a7dce6",
+          "mode": 420,
+          "mtimeNS": 1794009939292678645
+        },
+        {
+          "name": "initial-restored.checkpoint",
+          "bytes": 316717,
+          "allocatedBytes": 319488,
+          "sha256": "3d3a1e957ac24db43e7e7c1bc279325fcbd988a92dbce198e9691efe0d3dc839",
+          "mode": 420,
+          "mtimeNS": 1794009939192523213
+        },
+        {
+          "name": "last-before.checkpoint",
+          "bytes": 318187,
+          "allocatedBytes": 319488,
+          "sha256": "7524789a21d7f94f13009489624d5233ac82622c4250f61411ed825dc7555fbc",
+          "mode": 420,
+          "mtimeNS": 1794009940876988720
+        }
+      ],
+      "sameVolumeNoClobberMove": true,
+      "physicalReclamationBytes": 0,
+      "classification": "root unique accepted/refusal-boundary CPs, canonical ACTIVE recovery/diagnostic inputs; no terminal getter after refusal"
+    },
+    {
+      "frozenResult": "data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/admissible-escape-r42/CANDIDATE-RESULT.json",
+      "oldFrozenTmpRoot": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-admissible-escape-r42-6yy6l5z2",
+      "currentCanonicalRoot": "~/Documents/Dev/BalloonSpace/data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/admissible-escape-r42/raw/checkpoints",
+      "files": [
+        {
+          "name": "first-accepted.checkpoint",
+          "bytes": 319026,
+          "allocatedBytes": 319488,
+          "sha256": "0aed5cd0390bfec3af645a874f8585fae32d80f5973cf4268d362799f4bfd736",
+          "mode": 420,
+          "mtimeNS": 1794010371630430119
+        },
+        {
+          "name": "initial-restored.checkpoint",
+          "bytes": 316717,
+          "allocatedBytes": 319488,
+          "sha256": "f66c463e3888278da134f162a7aa0ed367421d04d9a54f1143214b84ba42985c",
+          "mode": 420,
+          "mtimeNS": 1794010371528936421
+        },
+        {
+          "name": "last-before.checkpoint",
+          "bytes": 313920,
+          "allocatedBytes": 315392,
+          "sha256": "fd1c49bed0f81706756cdce009275dea7f2572dfe4954d81ccd7af1e172588e5",
+          "mode": 420,
+          "mtimeNS": 1794010374312267400
+        }
+      ],
+      "sameVolumeNoClobberMove": true,
+      "physicalReclamationBytes": 0,
+      "classification": "unique accepted/refusal-boundary CPs; parent ACTIVE, terminal after refusal deliberately omitted"
+    },
+    {
+      "frozenResult": "data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/exact-endpoint-response-r43/CANDIDATE-RESULT.json",
+      "oldFrozenTmpRoot": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-exact-endpoint-response-r43-rfk3jkzu",
+      "currentCanonicalRoot": "~/Documents/Dev/BalloonSpace/data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/exact-endpoint-response-r43/raw/checkpoints",
+      "files": [
+        {
+          "name": "first-accepted.checkpoint",
+          "bytes": 313881,
+          "allocatedBytes": 315392,
+          "sha256": "96e90ec29b038d0a4c875fc4ec50efa24c300baa237751e442ec776f7e8efd32",
+          "mode": 420,
+          "mtimeNS": 1794011642289528419
+        },
+        {
+          "name": "initial-restored.checkpoint",
+          "bytes": 313920,
+          "allocatedBytes": 315392,
+          "sha256": "390e99ef381aa57e9d12f919bba305226a573d18659c5264a91359e553bb421f",
+          "mode": 420,
+          "mtimeNS": 1794011642210477419
+        },
+        {
+          "name": "last-before.checkpoint",
+          "bytes": 316390,
+          "allocatedBytes": 319488,
+          "sha256": "33ffba7e543b8998823c43475fc32ba2e04447a7b2c7d4edcdd585131d0e32e7",
+          "mode": 420,
+          "mtimeNS": 1794011642636600055
+        }
+      ],
+      "sameVolumeNoClobberMove": true,
+      "physicalReclamationBytes": 0,
+      "classification": "current unique failed/accepted boundary CPs; parent ACTIVE; no terminal getter after refusal"
+    },
+    {
+      "frozenResult": "data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/geometric-exit-r44/CANDIDATE-RESULT.json",
+      "oldFrozenTmpRoot": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-geometric-exit-r44-z0_zv57p",
+      "currentCanonicalRoot": "~/Documents/Dev/BalloonSpace/data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/geometric-exit-r44/raw/checkpoints",
+      "files": [
+        {
+          "name": "initial-restored.checkpoint",
+          "bytes": 316390,
+          "allocatedBytes": 319488,
+          "sha256": "942c7f40a357b03dfc03765a8b1bd8af89c9c270254ba39b97b551753022d7a4",
+          "mode": 420,
+          "mtimeNS": 1794012286536166054
+        },
+        {
+          "name": "last-before.checkpoint",
+          "bytes": 316390,
+          "allocatedBytes": 319488,
+          "sha256": "c683872ecc8179aa4c8d81efd7b3e5ec885eaeefd98835077c4bdb86635c7bd3",
+          "mode": 420,
+          "mtimeNS": 1794012286619976345
+        }
+      ],
+      "sameVolumeNoClobberMove": true,
+      "physicalReclamationBytes": 0,
+      "classification": "current unique failed/accepted boundary CPs; parent ACTIVE; no terminal getter after refusal"
+    }
+  ],
+  "logicalBytesMoved": 5077259,
+  "allocatedBytesMoved": 5120000,
+  "physicalReclamationBytes": 0,
+  "frozenReceiptsPreserved": true,
+  "overallReservation": "ACTIVE",
+  "lastAppendUTC": "2026-11-07T00:49:47.841745+00:00",
+  "totalLogicalBytesMoved": 9509893,
+  "totalAllocatedBytesMoved": 9580544
+}

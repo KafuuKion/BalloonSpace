@@ -1,0 +1,355 @@
+{
+  "status": "REJECTED_NOT_ADOPTED",
+  "nativeResult": {
+    "AppLaunches": 0,
+    "CoreBuildsForHost": 0,
+    "corePaths": [
+      "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-exact-endpoint-response-r43-20261106/candidate/libBalloonCore.dylib"
+    ],
+    "endSimTime": 0.5145833333333327,
+    "endTick": 143,
+    "firstClearNewFrame": null,
+    "kind": "result",
+    "newPositiveFrames": 4,
+    "oldApproachOrReleaseReplayed": false,
+    "status": "WORLD_REJECTED"
+  },
+  "wholeNestedCheckpointRestorationEqual": true,
+  "acceptedOriginInventoryAudits": 4,
+  "exactProperCrossingsFromIEEEBits": true,
+  "areaMetric": "Shapely numerical, not exact certificate",
+  "sameWorldRollbackObserved": false,
+  "rollbackQualification": "No getter after refusal; last accepted CP retained. Restart restoration equality is a separate observation.",
+  "records": [
+    {
+      "newFrame": 0,
+      "tick": 139,
+      "centroidDistanceM": 0.04562960566288552,
+      "intersectionAreaM2Numerical": 0.00029593276576068327,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          81,
+          184
+        ],
+        [
+          85,
+          191
+        ],
+        [
+          99,
+          203
+        ],
+        [
+          100,
+          210
+        ],
+        [
+          108,
+          211
+        ],
+        [
+          109,
+          203
+        ],
+        [
+          110,
+          202
+        ],
+        [
+          115,
+          46
+        ],
+        [
+          117,
+          48
+        ],
+        [
+          120,
+          55
+        ],
+        [
+          146,
+          73
+        ],
+        [
+          148,
+          174
+        ],
+        [
+          155,
+          177
+        ],
+        [
+          158,
+          182
+        ]
+      ],
+      "maximumSpeedMPerS": 7.457370690958706
+    },
+    {
+      "newFrame": 1,
+      "tick": 140,
+      "centroidDistanceM": 0.04565323278163579,
+      "intersectionAreaM2Numerical": 0.0002959896283344974,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          81,
+          184
+        ],
+        [
+          85,
+          191
+        ],
+        [
+          99,
+          203
+        ],
+        [
+          100,
+          210
+        ],
+        [
+          108,
+          211
+        ],
+        [
+          109,
+          203
+        ],
+        [
+          110,
+          202
+        ],
+        [
+          115,
+          46
+        ],
+        [
+          117,
+          48
+        ],
+        [
+          120,
+          55
+        ],
+        [
+          146,
+          73
+        ],
+        [
+          148,
+          174
+        ],
+        [
+          155,
+          177
+        ],
+        [
+          158,
+          182
+        ]
+      ],
+      "maximumSpeedMPerS": 6.404862185348288
+    },
+    {
+      "newFrame": 2,
+      "tick": 141,
+      "centroidDistanceM": 0.04522817494391246,
+      "intersectionAreaM2Numerical": 0.00028744194292683507,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          81,
+          184
+        ],
+        [
+          86,
+          191
+        ],
+        [
+          99,
+          203
+        ],
+        [
+          100,
+          210
+        ],
+        [
+          108,
+          211
+        ],
+        [
+          109,
+          202
+        ],
+        [
+          110,
+          202
+        ],
+        [
+          115,
+          46
+        ],
+        [
+          116,
+          48
+        ],
+        [
+          120,
+          55
+        ],
+        [
+          146,
+          73
+        ],
+        [
+          148,
+          174
+        ],
+        [
+          155,
+          177
+        ],
+        [
+          158,
+          182
+        ]
+      ],
+      "maximumSpeedMPerS": 4.482371911095839
+    },
+    {
+      "newFrame": 3,
+      "tick": 142,
+      "centroidDistanceM": 0.045711641549357016,
+      "intersectionAreaM2Numerical": 0.0002892091199148663,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          81,
+          184
+        ],
+        [
+          85,
+          191
+        ],
+        [
+          99,
+          203
+        ],
+        [
+          100,
+          210
+        ],
+        [
+          108,
+          210
+        ],
+        [
+          109,
+          203
+        ],
+        [
+          110,
+          202
+        ],
+        [
+          116,
+          47
+        ],
+        [
+          116,
+          48
+        ],
+        [
+          121,
+          57
+        ],
+        [
+          146,
+          72
+        ],
+        [
+          148,
+          174
+        ],
+        [
+          156,
+          177
+        ],
+        [
+          158,
+          182
+        ]
+      ],
+      "maximumSpeedMPerS": 0.2887462100911723
+    },
+    {
+      "newFrame": 4,
+      "tick": 143,
+      "centroidDistanceM": 0.045913472416422796,
+      "intersectionAreaM2Numerical": 0.00029169703710583554,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          81,
+          184
+        ],
+        [
+          85,
+          191
+        ],
+        [
+          99,
+          203
+        ],
+        [
+          100,
+          210
+        ],
+        [
+          108,
+          210
+        ],
+        [
+          109,
+          203
+        ],
+        [
+          110,
+          202
+        ],
+        [
+          116,
+          47
+        ],
+        [
+          116,
+          48
+        ],
+        [
+          121,
+          57
+        ],
+        [
+          146,
+          72
+        ],
+        [
+          148,
+          174
+        ],
+        [
+          156,
+          177
+        ],
+        [
+          158,
+          182
+        ]
+      ],
+      "maximumSpeedMPerS": 0.46483252993942037
+    }
+  ]
+}

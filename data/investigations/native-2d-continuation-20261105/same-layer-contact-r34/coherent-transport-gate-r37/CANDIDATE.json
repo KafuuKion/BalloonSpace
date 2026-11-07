@@ -1,0 +1,29 @@
+{
+  "atUTC": "2026-11-06T23:14:30.952043+00:00",
+  "status": "ISOLATED_NOT_ADOPTED",
+  "prePins": {
+    "PhysicsWorld.swift": "e8353fff96c26f623a6989bd9d10fc983f4b130e3c780c4c86ff1db62ec09cb6",
+    "ContactSolver.swift": "7b4c6c8e38c4c5159b92209fe7d6517b9fec9f16afed2db2f301bb4b3070b94e",
+    "SoftBalloon.swift": "44e3142ea2f8d0e62ee49c7e8ec697183ef6d02b6a290f582e9ac0d785a0c206"
+  },
+  "postPins": {
+    "PhysicsWorld.swift": "890c14eca227cb601e0d18cb7a2353b03dab978e4a71f2400608d006c0e38eb9",
+    "ContactSolver.swift": "00d7576c4f2e779418e58a92523af2ce4912d5ebe9d0880c89fda4b534dcb4b1",
+    "SoftBalloon.swift": "f3f9a8d77db1752a3259d2e52d24dbe2fb5878db21643ab9ff5f6f8656abffa4"
+  },
+  "patchBytes": 23127,
+  "patchSHA256": "cbde3ad98f0ae0df4bbcff79b6b4bbf9408eb6c404bbb4ac6599e46047c129f0",
+  "priorRejected": "R35 staleRoot; R36 formal Root/history passed2steps then old nearest-depth growth gate refused despite shrinking overlap",
+  "semantics": "one immutable accepted recovery plan owns geometric path, formal Root q/history transport, prediction/contact origin and final coherent escape-progress criterion. Nearest-depth ordinary guard unchanged for all other pairs.",
+  "newStoredFields": 0,
+  "newToleranceGainIterationBudget": 0,
+  "pairRecoveryGate": "only originally overlapping AND handled pairs with positive admitted relative translation and strict ACTUAL endpoint separation along same entry direction; no exception for zero transport or new pairs",
+  "remainingGates": [
+    "actual continued overlap clearance",
+    "non-recovery and third/wall controls",
+    "C40 combination/context and later actual product integration",
+    "real App/UI/FPS"
+  ],
+  "AppUI": 0,
+  "productionWrites": 0
+}

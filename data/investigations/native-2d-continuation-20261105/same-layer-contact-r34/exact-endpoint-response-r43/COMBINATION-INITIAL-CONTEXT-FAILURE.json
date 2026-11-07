@@ -1,0 +1,19 @@
+{
+  "atUTC": "2026-11-07T00:31:31.798196+00:00",
+  "C40Identity": "29556f65c10768d2bc3c72e71a245b163b6f53c4eb9c5ba89da11fc55ac190c1",
+  "R43PatchSHA256": "4c9cff19bdfe16508e686e8ea1d5098c353ffe2d7d5e2b8a50f007f596761056",
+  "C40PrePins": {
+    "SoftBalloon.swift": "c79c2f3a8088716f654a0d80011f8271adad0dcb4cb20f1d538adb31bd36553b",
+    "ContactSolver.swift": "038592e0df79bb3913e59f89fca2210554496155cb816c86b037294e96e703bf",
+    "PhysicsWorld.swift": "ac168cb73b6b7420761aea593119b5a095fad396a1c17612b22196fbd1965388"
+  },
+  "forward": {
+    "exit": 1,
+    "stdout": "patching file 'Sources/BalloonCore/PhysicsWorld.swift'\npatching file 'Sources/BalloonCore/ContactSolver.swift'\npatching file 'Sources/BalloonCore/SoftBalloon.swift'\n1 out of 12 hunks failed--saving rejects to 'Sources/BalloonCore/SoftBalloon.swift.rej'\n",
+    "stderr": ""
+  },
+  "combinedCoreBuilds": 0,
+  "productionWrites": 0,
+  "AppProfileCopied": false,
+  "sourceContextOnly": true
+}

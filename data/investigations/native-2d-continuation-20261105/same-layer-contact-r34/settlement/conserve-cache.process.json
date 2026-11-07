@@ -1,0 +1,19 @@
+{
+  "role": "conserve-cache",
+  "argv": [
+    "/usr/bin/python3",
+    "~/Documents/Dev/BalloonSpace/data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/conserve_own_cli_cache.py"
+  ],
+  "cwd": "~/Documents/Dev/BalloonSpace",
+  "startedUTC": "2026-11-06T22:26:51.515254+00:00",
+  "deadlineSeconds": 300,
+  "signals": [],
+  "denials": [],
+  "pid": 99297,
+  "pgid": 99297,
+  "status": "ENDED_CONFIRMED",
+  "exitCode": 0,
+  "groupAbsent": true,
+  "seconds": 20.179162207990885,
+  "error": null
+}

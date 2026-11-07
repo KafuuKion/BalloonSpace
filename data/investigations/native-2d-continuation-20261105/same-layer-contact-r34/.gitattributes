@@ -1,0 +1,3 @@
+# Unified patches are exact recovery data. Preserve their bytes and legal
+# single-space blank context lines, rather than treating them as source edits.
+*.patch -text -whitespace

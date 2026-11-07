@@ -1,0 +1,800 @@
+--- a/Sources/BalloonCore/SoftBalloon.swift
++++ b/Sources/BalloonCore/SoftBalloon.swift
+@@ -24534,6 +24534,79 @@
+         if let geometryReceipt { selectedHoleCommittedGeometry = (geometryReceipt, provenanceRevision, ObjectIdentifier(publishedRoot)) }
+ #endif
+     }
++    /// Test the actual existing transform gates without a Root proposal/write.
++    /// Existing outside-cap defects may not worsen; no cap or area tolerance.
++    func acceptedOriginTranslationIsAdmissible(_ delta:Vector2)->Bool {
++        guard runtimeBackend == .reference,!hasRigidMaterialState,provenancePhase == .ready,
++              provenanceFailureReason==nil,delta.x.isFinite,delta.y.isFinite else {return false}
++        let target=workingPositions.map{$0+delta}
++        guard target.allSatisfy({$0.x.isFinite && $0.y.isFinite}),countedPairs(in:target).isEmpty,
++              !invalidHardContactFeature,hardContactPlanes.allSatisfy({i,planes in
++                target.indices.contains(i) && planes.allSatisfy{$0.contains(target[i])}
++              }) else {return false}
++        for i in target.indices {
++            guard restorationCapCheck(i,entry:workingPositions,anchor:workingPositions,candidate:target,primaryVertices:[]).accepted else {return false}
++        }
++        if useCurrentNumericalEndpoint {
++            do {_ = try prepareReferenceEndpointGeometry(target,repair:false)} catch {return false}
++        } else if let nz=nozzle,regions.indices.contains(nz.regionIndex) {
++            guard let a=Self.nozzleOrientationMeasure(target,ids:regions[nz.regionIndex].vertexIDs),a.area>0,a.floatArea>0 else {return false}
++        }
++        return true
++    }
++    /// A real binary64 translation can round an already-long edge upward.
++    /// Construct one of the four adjacent world-coordinate ULP grid vectors,
++    /// choose the nearest valid vector no longer than requested, then let the
++    /// World certify its full geometry path. This issues no transport grant.
++    func prepareAcceptedOriginTranslation(_ wanted:Vector2) throws -> Vector2 {
++        try provenanceCheckLifecycleControl()
++        if acceptedOriginTranslationIsAdmissible(wanted) {return wanted}
++        let gx=workingPositions.reduce(0.0){max($0,max($1.x.ulp,($1.x+wanted.x).ulp))}
++        let gy=workingPositions.reduce(0.0){max($0,max($1.y.ulp,($1.y+wanted.y).ulp))}
++        guard gx.isFinite,gy.isFinite,gx>0,gy>0 else {throw ContactLifecycleFailure(reason:"accepted_origin_translation_grid")}
++        var best:Vector2?,error=Double.infinity
++        for x in [(wanted.x/gx).rounded(.down)*gx,(wanted.x/gx).rounded(.up)*gx] {
++            for y in [(wanted.y/gy).rounded(.down)*gy,(wanted.y/gy).rounded(.up)*gy] {
++                let candidate=Vector2(x:x,y:y),distance=(candidate-wanted).lengthSquared
++                if candidate.dot(wanted)>0,candidate.length<=wanted.length,distance<error,
++                   acceptedOriginTranslationIsAdmissible(candidate) {best=candidate;error=distance}
++            }
++        }
++        // Automatic transport is optional. An empty finite admission keeps
++        // this body at its accepted origin; only certified nonzero peers move.
++        // The ordinary physical solve still runs with the actual origin.
++        let chosen=best ?? Vector2.zero
++        guard best != nil || acceptedOriginTranslationIsAdmissible(.zero) else {
++            throw ContactLifecycleFailure(reason:"accepted_origin_no_representable_translation")
++        }
++        if regionBendingStageEnabled {
++            let row:[String:Any]=["event":"r141-accepted-origin-grid","requested":[wanted.x,wanted.y],
++                "selected":[chosen.x,chosen.y],"grid":[gx,gy],"notLonger":true,"unchangedTransformCapsAndMaterialGates":true]
++            if let data=try? JSONSerialization.data(withJSONObject:row,options:[.sortedKeys]) {FileHandle.standardError.write(data);FileHandle.standardError.write(Data([10]))}
++        }
++        return chosen
++    }
++    /// A World-owned accepted-origin transform between closed substeps.
++    /// Uses one bounded geometric transport grant, just like the existing
++    /// between-frame transform. It cannot run during an open physical epoch.
++    func translateAcceptedOrigin(by delta:Vector2,frameID:UInt64,
++        hardContactValidator:@escaping ([Vector2],[Int])->String?) throws {
++        provenanceLease.lock()
++        let physicalBudget:RestorationWorkBudget?
++        do {
++            try provenanceCheckLifecycleControl()
++            guard runtimeBackend == .reference,!hasRigidMaterialState,
++                  provenanceFrameID==frameID,provenancePhase == .ready,provenanceFailureReason==nil,
++                  provenanceOwner != nil else {throw provenanceFail("accepted_origin_transport_owner")}
++            physicalBudget=provenanceBudget
++            provenanceBudget=RestorationWorkBudget(motionCallLimit:1)
++            provenanceLease.unlock()
++        } catch {provenanceLease.unlock();throw error}
++        defer {
++            provenanceLease.lock();provenanceBudget=physicalBudget;provenanceLease.unlock()
++        }
++        try provenanceTranslateOwned(by:delta,shiftPrevious:true,hardContactValidator:hardContactValidator)
++    }
+     public func translateCommitted(by delta: Vector2, shiftPrevious: Bool, frameID: UInt64,
+         hardContactValidator: (([Vector2],[Int])->String?)?) throws {
+         if runtimeBackend == .ownedProduction {
+@@ -24594,7 +24667,13 @@
+                     throw provenanceFail("contact_provenance_transform_cap")
+                 }
+             }
+-            if let nz = nozzle, regions.indices.contains(nz.regionIndex) {
++            if useCurrentNumericalEndpoint {
++                // Transport admits the SAME complete material domain as the
++                // current reference endpoint. The short throat's artificial
++                // closing chord is not a physical boundary or a second gate.
++                // No repair or new tolerance: actual topology is checked here.
++                _ = try prepareReferenceEndpointGeometry(target,repair:false)
++            } else if let nz = nozzle, regions.indices.contains(nz.regionIndex) {
+                 guard let area = SoftBalloon.nozzleOrientationMeasure(target,ids:regions[nz.regionIndex].vertexIDs),
+                       area.area > 0, area.floatArea > 0 else { throw provenanceFail("contact_provenance_transform_nozzle") }
+             }
+@@ -27747,7 +27826,9 @@
+         sharedFinalEndpointPrepared=false
+         let predictionInherited=regionBendingStageEnabled ? workingVelocities:[]
+         if regionBendingStageEnabled {
+-            referencePredictionAccounting=["inherited":referenceFieldSummary(workingVelocities),
++            referencePredictionAccounting=["acceptedOriginPositions":workingPositions.map{[$0.x,$0.y]},
++                "acceptedOriginHistory":workingPreviousPositions.map{[$0.x,$0.y]},
++                "inherited":referenceFieldSummary(workingVelocities),
+                 "externalInputForceMaxN":workingExternalForces.map{$0.length}.max() ?? 0,
+                 "gravity":[env.gravity.x,env.gravity.y],"gravityEnabled":options.gravityEnabled,"buoyancyEnabled":options.buoyancyEnabled]
+             regionBendingStageFacts=[];noteReferenceBendingStage("0.before-prediction")
+@@ -33122,8 +33203,41 @@
+ #endif
+         return OrientedBoundaryDomain.numericalSurfaceContactTolerance
+     }
+-    private func referenceEndpointPairs(_ q:[Vector2])->[(Int,Int)] {
++    /// One actual conflict predicate for the dry single-ring reference route.
++    /// Legal touches stay legal; all proper crossings enter its existing repair.
++    private var usesExactReferenceEndpointContacts:Bool {
++#if BALLOON_DONUT_PRODUCT_PREPARATION
++        guard rigidMaterialWorkingState == nil,loopRanges.count==1,
++              hasSelectedDryGasReference,!hasFullMaterialView,!hasPendingContentsMaterialTransition,
++              regions.allSatisfy({$0.liquidVolume==0}) else {return false}
++#if BALLOON_SHARED_WET_REFERENCE_FUTURE
++        guard regions.allSatisfy({$0.selectedWetCavity == nil}) else {return false}
++#endif
++        return true
++#else
++        return false
++#endif
++    }
++    private func referenceEndpointPairs(_ q:[Vector2]) throws -> [(Int,Int)] {
+         currentEndpointConflictScans += 1
++        if usesExactReferenceEndpointContacts {
++            var pairs:[(Int,Int)]=[]
++            for i in q.indices {
++                let ni=nextVertex[i],a=q[i],b=q[ni]
++                for j in (i+1)..<q.count {
++                    let nj=nextVertex[j]
++                    if ni==j || nj==i || ni==nj {continue}
++                    let c=q[j],d=q[nj]
++                    if max(a.x,b.x)<min(c.x,d.x) || max(c.x,d.x)<min(a.x,b.x)
++                        || max(a.y,b.y)<min(c.y,d.y) || max(c.y,d.y)<min(a.y,b.y) {continue}
++                    let ac=try HoleV2Dyadic.sign(a,b,c),ad=try HoleV2Dyadic.sign(a,b,d)
++                    if ac*ad>=0 {continue}
++                    let ca=try HoleV2Dyadic.sign(c,d,a),cb=try HoleV2Dyadic.sign(c,d,b)
++                    if ca*cb<0 {pairs.append((i,j))}
++                }
++            }
++            return pairs
++        }
+         func on(_ p:Vector2,_ a:Vector2,_ b:Vector2)->Bool {
+             let ab=b-a
+             return abs(ab.cross(p-a))<=1e-12*ab.length
+@@ -33385,8 +33499,10 @@
+     private func projectReferenceEndpointCrossings(_ input:[Vector2],
+         domain:OrientedBoundaryDomain,repairs:inout [[String:Any]]) throws -> [Vector2] {
+         var q=input
+-        do {try domain.validateReportingConflict(in:q,allowBoundaryContact:true,contactTolerance:referenceEndpointContactTolerance);return q}
+-        catch let conflict as OrientedBoundaryDomain.ValidationConflict {guard case .edges=conflict else {throw conflict}}
++        do {
++            try domain.validateReportingConflict(in:q,allowBoundaryContact:true,contactTolerance:referenceEndpointContactTolerance)
++            if !usesExactReferenceEndpointContacts {return q}
++        } catch let conflict as OrientedBoundaryDomain.ValidationConflict {guard case .edges=conflict else {throw conflict}}
+         func basics(_ p:[Vector2])->Bool {
+             guard p.allSatisfy({$0.x.isFinite && $0.y.isFinite}),
+                   currentNumericalEndpointWallPlanes.allSatisfy({plane in p.allSatisfy{$0.dot(plane.normal)-plane.offset>=0}}) else {return false}
+@@ -33401,12 +33517,12 @@
+             catch {return false}
+             return true
+         }
+-        var pairs=referenceEndpointPairs(q)
++        var pairs=try referenceEndpointPairs(q)
+         while !pairs.isEmpty {
+             var best:([Vector2],Double,[(Int,Int)],[String:Any])?
+-            func consider(_ trial:[Vector2],amount:Double,observation:[String:Any]) {
++            func consider(_ trial:[Vector2],amount:Double,observation:[String:Any]) throws {
+                 guard best==nil || amount<best!.1,basics(trial) else {return}
+-                let remaining=referenceEndpointPairs(trial)
++                let remaining=try referenceEndpointPairs(trial)
+                 guard remaining.count<pairs.count else {return}
+                 var record=observation;record["conflictsBefore"]=pairs.count;record["conflictsAfter"]=remaining.count
+                 best=(trial,amount,remaining,record)
+@@ -33429,7 +33545,7 @@
+                     for (side,label) in sides {
+                         guard tried.insert(side>0 ? 1:-1).inserted,side*distance<gap else {continue}
+                         let movement=side*gap-distance;var trial=q;trial[vertex]+=normal*movement
+-                        consider(trial,amount:abs(movement),observation:["kind":"point-edge","pair":[i,j],
++                        try consider(trial,amount:abs(movement),observation:["kind":"point-edge","pair":[i,j],
+                             "vertex":vertex,"oppositeEdge":[a,b],"sideSource":label,"movementM":abs(movement)])
+                     }
+                 }
+@@ -33444,7 +33560,7 @@
+                         for side in [-1.0,1.0] {
+                             let movement=side*max(0,distances.map{gap-side*$0}.max()!);guard movement != 0 else {continue}
+                             var trial=q;trial[v]+=normal*movement;trial[other]+=normal*movement
+-                            consider(trial,amount:abs(movement),observation:["kind":"point-edge-with-support-neighbor",
++                            try consider(trial,amount:abs(movement),observation:["kind":"point-edge-with-support-neighbor",
+                                 "pair":[i,j],"vertices":[v,other],"movementM":abs(movement)])
+                         }
+                     }
+@@ -33488,13 +33604,13 @@
+                             trial[id]=q[first]+Vector2(x:real*d.x-imag*d.y,y:imag*d.x+real*d.y)
+                         }
+                         let amount=ids.map{trial[$0].distance(to:q[$0])}.max() ?? 0
+-                        consider(trial,amount:amount,observation:["kind":"conflict-local-curve","vertices":ids,
++                        try consider(trial,amount:amount,observation:["kind":"conflict-local-curve","vertices":ids,
+                             "fixedEndpoints":[first,last],"reference":"accepted-local-curve/current-endpoints",
+                             "maximumMovementM":amount,"scale":hypot(real,imag),
+                             "initialSupportCount":initialSupport.count])
+                         if best != nil {break}
+                         var expanded=support
+-                        for (i,j) in referenceEndpointPairs(trial) {
++                        for (i,j) in try referenceEndpointPairs(trial) {
+                             let incident=[i,nextVertex[i],j,nextVertex[j]]
+                             guard incident.contains(where:{support.contains($0)}),
+                                   incident.allSatisfy({loopOfVertex[$0]==loopOfVertex[first]}) else {continue}
+@@ -33613,6 +33729,11 @@
+ #endif
+             q=try projectReferenceEndpointCrossings(q,domain:currentNumericalPhysicalDomain!,repairs:&currentNumericalEndpointRepairs)
+         } else {try currentNumericalPhysicalDomain!.validateReportingConflict(in:q,allowBoundaryContact:true,contactTolerance:referenceEndpointContactTolerance)}
++        if usesExactReferenceEndpointContacts,let pair=try referenceEndpointPairs(q).first {
++            throw OrientedBoundaryDomain.ValidationConflict.edges(
++                .init(a:pair.0,b:nextVertex[pair.0],cycle:loopOfVertex[pair.0]),
++                .init(a:pair.1,b:nextVertex[pair.1],cycle:loopOfVertex[pair.1]))
++        }
+         // The complete ordered material boundary has just passed its actual
+         // topology/contact check. A mouth flattened by contact can reopen with
+         // a reversed six-point root-chord area while its physical boundary is
+@@ -33663,75 +33784,6 @@
+                 currentNumericalEndpointRepairs=[]
+             }
+         }
+-    }
+-
+-    /// Resolve only by constructing an actual adjacent binary64 endpoint.
+-    /// Legal touching remains legal; exact proper crosses never become a pass
+-    /// merely because closest-point interval arithmetic cannot resolve depth.
+-    private func separateReferenceRepresentableContacts(_ input:[Vector2]) throws -> [Vector2] {
+-#if BALLOON_DONUT_PRODUCT_PREPARATION
+-        guard rigidMaterialWorkingState == nil,loopRanges.count==1,
+-              hasSelectedDryGasReference,!hasFullMaterialView,!hasPendingContentsMaterialTransition,
+-              regions.allSatisfy({$0.liquidVolume==0}) else {return input}
+-#if BALLOON_SHARED_WET_REFERENCE_FUTURE
+-        guard regions.allSatisfy({$0.selectedWetCavity == nil}) else {return input}
+-#endif
+-        let count=input.count
+-        func key(_ i:Int,_ j:Int)->Int {min(i,j)*count+max(i,j)}
+-        func proper(_ q:[Vector2],_ i:Int,_ j:Int) throws -> Bool {
+-            let ni=nextVertex[i],nj=nextVertex[j]
+-            if i==j || ni==j || nj==i {return false}
+-            let a=q[i],b=q[ni],c=q[j],d=q[nj]
+-            if max(a.x,b.x)<min(c.x,d.x) || max(c.x,d.x)<min(a.x,b.x)
+-                || max(a.y,b.y)<min(c.y,d.y) || max(c.y,d.y)<min(a.y,b.y) {return false}
+-            let ac=try HoleV2Dyadic.sign(a,b,c),ad=try HoleV2Dyadic.sign(a,b,d)
+-            guard ac*ad<0 else {return false}
+-            return try HoleV2Dyadic.sign(c,d,a)*HoleV2Dyadic.sign(c,d,b)<0
+-        }
+-        func pairs(_ q:[Vector2]) throws -> Set<Int> {
+-            var result=Set<Int>()
+-            for i in 0..<count {for j in (i+1)..<count where try proper(q,i,j) {result.insert(key(i,j))}}
+-            return result
+-        }
+-        var q=input,remaining=try pairs(input)
+-        // An unchanged empty pair set needs no second identical all-pairs scan.
+-        guard !remaining.isEmpty else {return input}
+-        while !remaining.isEmpty {
+-            var vertices=Set<Int>()
+-            for pair in remaining {let i=pair/count,j=pair%count;vertices.formUnion([i,nextVertex[i],j,nextVertex[j]])}
+-            var best:([Vector2],Set<Int>,[String:Any],Double)?
+-            for vertex in vertices.sorted() {
+-                let incident=Set([prevVertex[vertex],vertex])
+-                let oldIncident=remaining.filter{incident.contains($0/count) || incident.contains($0%count)}
+-                for axis in 0..<2 {for up in [false,true] {
+-                    var trial=q
+-                    if axis==0 {trial[vertex].x=up ? q[vertex].x.nextUp:q[vertex].x.nextDown}
+-                    else {trial[vertex].y=up ? q[vertex].y.nextUp:q[vertex].y.nextDown}
+-                    guard trial[vertex].x.isFinite,trial[vertex].y.isFinite,
+-                          currentNumericalEndpointWallPlanes.allSatisfy({trial[vertex].dot($0.normal)-$0.offset>=0}) else {continue}
+-                    var changed=Set<Int>()
+-                    for i in incident {for j in 0..<count where try proper(trial,i,j) {changed.insert(key(i,j))}}
+-                    guard changed.isSubset(of:remaining) else {continue}
+-                    let next=remaining.subtracting(oldIncident).union(changed)
+-                    guard next.count<remaining.count else {continue}
+-                    do {_ = try prepareReferenceEndpointGeometry(trial,repair:false)}catch {continue}
+-                    let movement=trial[vertex].distance(to:q[vertex])
+-                    if best == nil || movement<best!.3 {
+-                        best=(trial,next,["kind":"representable-contact-neighbor","vertex":vertex,
+-                            "axis":axis,"direction":up ? "nextUp":"nextDown",
+-                            "before":[q[vertex].x,q[vertex].y],"after":[trial[vertex].x,trial[vertex].y],
+-                            "movementM":movement,"exactProperBefore":remaining.count,"exactProperAfter":next.count],movement)
+-                    }
+-                }}
+-            }
+-            guard let chosen=best else {throw ContactLifecycleFailure(reason:"representable_endpoint_contact_unresolved")}
+-            q=chosen.0;remaining=chosen.1;currentNumericalEndpointRepairs.append(chosen.2)
+-        }
+-        guard try pairs(q).isEmpty else {throw ContactLifecycleFailure(reason:"representable_endpoint_contact_final")}
+-        return q
+-#else
+-        return input
+-#endif
+     }
+ 
+     private func finishReferenceCurrentEndpoint(correctionLimit:Double,
+@@ -33757,7 +33809,6 @@
+                     q=try prepareReferenceEndpointGeometry(q,repair:true)
+                 }
+             } else {q=try prepareReferenceEndpointGeometry(q,repair:true)}
+-            if !c23JointActive {q=try separateReferenceRepresentableContacts(q)}
+             if let validate,let reason=provenanceObserve({validate(q,Array(q.indices))}) {
+                 throw ContactLifecycleFailure(reason:reason)
+             }
+--- a/Sources/BalloonCore/ContactSolver.swift
++++ b/Sources/BalloonCore/ContactSolver.swift
+@@ -1147,6 +1147,7 @@
+     }
+     private struct NumericalFeature {
+         let body:Int,edge:Int,fraction:Double
++        var centroid:Bool=false
+     }
+     /// Actual environment contact, not a distant feasibility plane. World keeps
+     /// each surface's velocity/friction identity; no artificial peer body.
+@@ -1444,7 +1445,7 @@
+         closureExcludedVertices:[Set<Int>]?=nil,staticWindowSides:StaticWindowSides=[],
+         currentLegalContacts:[NumericalSample]=[],desiredPositions:[[Vector2]]?=nil,
+         inputPreparationMS:Double=0,preparedPose:PreparedMaterialPose?=nil,preserveTranslation:Bool=false,
+-        environmentContacts:[NumericalEnvironmentContact]=[]) {
++        environmentContacts:[NumericalEnvironmentContact]=[],coherentRecovery:[(Int,Int,Vector2,Double)]=[]) {
+         let measureStages=Self.measureContactStages && desiredPositions != nil
+         var stageTime=measureStages ? ProcessInfo.processInfo.systemUptime:0
+         var stageCostMS:[String:Double]=measureStages ? ["inputPreparation":inputPreparationMS]:[:]
+@@ -1508,6 +1509,8 @@
+             var surfaceStep:Vector2 = .zero
+         }
+         var observations:[Observation]=[]
++        let coherentPairKeys=Set(coherentRecovery.map{min($0.0,$0.1)*balloons.count+max($0.0,$0.1)})
++        func coherentPair(_ a:Int,_ b:Int)->Bool {a != b && coherentPairKeys.contains(min(a,b)*balloons.count+max(a,b))}
+         let edgeDomainObservationCount=0
+         struct Key:Hashable {let a:Int,b:Int,loopA:Int,loopB:Int,ownerA:Int,ownerB:Int}
+         var buckets:[Key:[Site]]=[:],order:[Key]=[]
+@@ -1537,10 +1540,12 @@
+             }
+         }}
+         func sample(_ values:[Vector2],_ f:NumericalFeature)->Vector2 {
+-            values[f.edge]*(1-f.fraction)+values[balloons[f.body].nextVertex[f.edge]]*f.fraction
++            if f.centroid {return values.isEmpty ? .zero:values.reduce(Vector2.zero,+)*(1/Double(values.count))}
++            return values[f.edge]*(1-f.fraction)+values[balloons[f.body].nextVertex[f.edge]]*f.fraction
+         }
+         func kernelSample(_ k:NumericalKernel,_ f:NumericalFeature)->Double {
+-            (k.values[f.edge] ?? 0)*(1-f.fraction)+(k.values[balloons[f.body].nextVertex[f.edge]] ?? 0)*f.fraction
++            if f.centroid {return positions[f.body].isEmpty ? 0:positions[f.body].indices.reduce(0){$0+(k.values[$1] ?? 0)}/Double(positions[f.body].count)}
++            return (k.values[f.edge] ?? 0)*(1-f.fraction)+(k.values[balloons[f.body].nextVertex[f.edge]] ?? 0)*f.fraction
+         }
+         // Weighted centers move continuously along the author material, including
+         // a closed-loop seam. They are not the changing deepest sample identity.
+@@ -3648,7 +3653,7 @@
+             // Current capsule contacts constrain the direction before solving.
+             // Reuse built candidates, not a field-reach prediction scan. This
+             // includes reference bodies moved by the joint static response.
+-            for row in currentLegalContacts {
++            for row in currentLegalContacts where !coherentPair(row.a,row.b) {
+                 observations.append(Observation(
+                     a:NumericalFeature(body:row.a,edge:row.vertex,fraction:0),
+                     b:NumericalFeature(body:row.b,edge:row.edge,fraction:row.fraction),
+@@ -3656,9 +3661,18 @@
+                     velocity:false,hardGap:true))
+             }
+             let penetrating=observations.filter{!$0.hardGap && !$0.staticBoundary && $0.depth>0}
+-            for row in penetrating {
++            for row in penetrating where !coherentPair(row.a.body,row.b.body) {
+                 observations.append(Observation(a:row.a,b:row.b,n:row.n,depth:0,
+                     weight:0,velocity:false,hardGap:true))
++            }
++        }
++        if runResponse {
++            for (a,b,n,minimum) in coherentRecovery {
++                // The SAME accepted whole-pair exit owns this zero-target
++                // mechanical row. Internal response may deform both bodies,
++                // but cannot consume their admitted separating translation.
++                observations.append(Observation(a:.init(body:a,edge:0,fraction:0,centroid:true),
++                    b:.init(body:b,edge:0,fraction:0,centroid:true),n:n,depth:minimum-(sample(positions[a],.init(body:a,edge:0,fraction:0,centroid:true))-sample(positions[b],.init(body:b,edge:0,fraction:0,centroid:true))).dot(n),weight:0,velocity:false,hardGap:true))
+             }
+         }
+         if closureObservationCount>0 || runResponse {
+@@ -4074,16 +4088,65 @@
+         return clippedError.isFinite && translatedError.isFinite && clippedError<translatedError
+     }
+ 
++    /// One constant translation per body, certified before prediction.
++    /// This path writes no body and never substitutes QP coefficients for motion.
++    mutating func admitRecoveryTranslations(positions:[[Vector2]],translations:[Vector2],balloons:[SoftBalloon],
++        externalClosurePairs:[(Int,Int)],closureExcludedVertices:[Set<Int>]?=nil,
++        initiallyOverlapping:inout Set<Int>,recoveryPairs:Set<Int>=[],staticWindowSides:StaticWindowSides=[]) throws -> [Vector2] {
++        guard positions.count==balloons.count,translations.count==balloons.count,
++              positions.enumerated().allSatisfy({$0.element.count==balloons[$0.offset].vertexCount}),
++              translations.allSatisfy({$0.x.isFinite && $0.y.isFinite}) else {
++            throw ContactLifecycleFailure(reason:"accepted_transport_shape")
++        }
++        let prepared=PreparedMaterialPose(positions:positions,balloons:balloons)
++        var rows:[NumericalSample]=[]
++        for (i,j) in externalClosurePairs {
++            let key=min(i,j)*balloons.count+max(i,j)
++            if positions[i].count>=3,positions[i]==positions[j],balloons[i].nextVertex==balloons[j].nextVertex {
++                initiallyOverlapping.insert(key)
++            }
++            for (a,b) in [(i,j),(j,i)] {
++                let host=balloons[b],domain=prepared.currentDomain(b,next:host.nextVertex)
++                for (v,p) in positions[a].enumerated() where domain.contains(p) {
++                    guard let near=domain.nearestBoundary(to:p,within:.infinity) else {continue}
++                    if near.distance>0 {initiallyOverlapping.insert(key)}
++                    let edge=positions[b][host.nextVertex[near.edge]]-positions[b][near.edge]
++                    let outward=Vector2(x:edge.y,y:-edge.x).normalized(or:Vector2(x:1,y:0))
++                    rows.append(.init(a:a,b:b,vertex:v,edge:near.edge,fraction:near.fraction,
++                        normal:(near.point-p).normalized(or:outward),distance:near.distance,
++                        velocityEnabled:false,frictionCoefficient:0))
++                }
++            }
++        }
++        let checkedPairs=externalClosurePairs.filter { i,j in
++            let key=min(i,j)*balloons.count+max(i,j)
++            guard recoveryPairs.contains(key),initiallyOverlapping.contains(key) else {return true}
++            func mean(_ p:[Vector2])->Vector2 {p.isEmpty ? .zero:p.reduce(Vector2.zero,+)*(1/Double(p.count))}
++            let d=mean(positions[i])-mean(positions[j]),length=d.length
++            let n=length<1e-9 ? Vector2(x:-cos(Double(i*7+j)),y:-sin(Double(i*7+j))):d*(1/length)
++            // Initial interpenetration owns a coherent, nondeforming exit,
++            // not a fixed set of crossed edge pairs. Only this translation
++            // phase omits its internal edge handoffs. Final physical contacts
++            // still include the pair; every third/new pair stays in this path.
++            return (translations[i]-translations[j]).dot(n)<=0
++        }
++        var delta=zip(positions,translations).map{Array(repeating:$0.1,count:$0.0.count)}
++        _ = limitMaterialDirection(rows,balloons:balloons,positions:positions,delta:&delta,currentLegalContacts:[],
++            externalClosurePairs:checkedPairs,closureExcludedVertices:closureExcludedVertices,materialLayers:true,
++            staticWindowSides:staticWindowSides,preparedPose:prepared,externalOnly:true,linearTranslations:true)
++        return delta.enumerated().map { i,row in row.first ?? translations[i] }
++    }
++
+     private mutating func limitMaterialDirection(_ samples:[NumericalSample],balloons:[SoftBalloon],
+         positions:[[Vector2]],delta:inout [[Vector2]],currentLegalContacts:[NumericalSample],
+         externalClosurePairs:[(Int,Int)],closureExcludedVertices:[Set<Int>]?,materialLayers:Bool,
+         deferredStaticSides:[Int]=[],staticWindowSides:StaticWindowSides=[],preparedPose:PreparedMaterialPose?=nil,
+-        externalOnly:Bool=false,preserveTranslation:Bool=false,
++        externalOnly:Bool=false,preserveTranslation:Bool=false,linearTranslations:Bool=false,
+         rigidMotionOutput:(([Int:RigidMaterialPath])->Void)?=nil)->(fraction:Double,pairs:Int,cause:[String:Any]) {
+         let gap=min(capsuleRadius,0.00005)
+         var rigidPaths:[Int:RigidMaterialPath]=[:]
+         do {
+-            for bi in balloons.indices where balloons[bi].hasRigidMaterialState {
++            for bi in balloons.indices where balloons[bi].hasRigidMaterialState && !linearTranslations {
+                 guard let path=try balloons[bi].numericalRigidPath(tangent:delta[bi]) else {
+                     throw RigidMaterialState.Failure.invalidReference
+                 }
+@@ -4709,7 +4772,7 @@
+     mutating func projectMaterialInteriors(_ candidates:[ContactCandidate],balloons:[SoftBalloon],
+                                            classifiedAtCurrentPositions:Bool=false,includeCrossLoops:Bool=false,
+                                            externalClosurePairs:[(Int,Int)]=[],closureExcludedVertices:[Set<Int>]?=nil,
+-                                           staticWindowSides:StaticWindowSides=[],desiredPositions:[[Vector2]]?=nil,preserveTranslation:Bool=false)->Bool {
++                                           staticWindowSides:StaticWindowSides=[],desiredPositions:[[Vector2]]?=nil,preserveTranslation:Bool=false,coherentRecovery:[(Int,Int,Vector2,Double)]=[])->Bool {
+         let inputStart=Self.measureContactStages && desiredPositions != nil ? ProcessInfo.processInfo.systemUptime:0
+         // World opts in only immediately after material candidate construction.
+         // Other callers may have changed positions and retain the winding test.
+@@ -4969,13 +5032,19 @@
+             let staticAdmissible=staticWindowSides.allSatisfy {row in
+                 desired[row.bodyIndex][row.vertex].dot(row.normal)>=row.offset
+             }
++            let coherentKeys=Set(coherentRecovery.map{min($0.0,$0.1)*balloons.count+max($0.0,$0.1)})
++            func hasCoherentPair(_ a:Int,_ b:Int)->Bool {a != b && coherentKeys.contains(min(a,b)*balloons.count+max(a,b))}
+             let recoveryAdmissible=staticAdmissible && rows.allSatisfy {row in
+-                row.fieldOnly || delivered(row)>=max(0,row.distance-gap)-roundoff
++                row.fieldOnly || hasCoherentPair(row.a,row.b) || delivered(row)>=max(0,row.distance-gap)-roundoff
+             }
+             let contactAdmissible=recoveryAdmissible && currentLegalContacts.allSatisfy {row in
+-                delivered(row)>=min(0,(row.separationGap ?? gap)-row.distance)-roundoff
+-            }
+-            if contactAdmissible {
++                hasCoherentPair(row.a,row.b) || delivered(row)>=min(0,(row.separationGap ?? gap)-row.distance)-roundoff
++            }
++            func meanRecoveryStep(_ values:[Vector2])->Vector2 {values.isEmpty ? .zero:values.reduce(Vector2.zero,+)*(1/Double(values.count))}
++            let coherentAdmissible=coherentRecovery.allSatisfy {a,b,n,minimum in
++                (meanRecoveryStep(desired[a])-meanRecoveryStep(desired[b])).dot(n)>=minimum-roundoff
++            }
++            if contactAdmissible && coherentAdmissible {
+                 let preparedDelta=Self.captureFrozenSystem ? directDelta:[]
+                 let inputMS=inputStart>0 ? (ProcessInfo.processInfo.systemUptime-inputStart)*1000:0
+                 let writeStart=Self.measureContactStages ? ProcessInfo.processInfo.systemUptime:0
+@@ -5033,7 +5102,7 @@
+             externalClosurePairs:externalClosurePairs,closureExcludedVertices:closureExcludedVertices,
+             staticWindowSides:staticWindowSides,currentLegalContacts:currentLegalContacts,desiredPositions:desiredPositions,
+             inputPreparationMS:inputStart>0 ? (ProcessInfo.processInfo.systemUptime-inputStart)*1000:0,
+-            preparedPose:preparedPose,preserveTranslation:preserveTranslation)
++            preparedPose:preparedPose,preserveTranslation:preserveTranslation,coherentRecovery:coherentRecovery)
+         // The prepared-motion caller already checks committed static sides and
+         // local geometry in World, using their established geometric tolerance.
+         // Do not duplicate that test against the old input pose or require the
+--- a/Sources/BalloonCore/PhysicsWorld.swift
++++ b/Sources/BalloonCore/PhysicsWorld.swift
+@@ -12509,7 +12509,7 @@
+     private var diagnosticInputSequence=0, diagnosticInputCommandOrdinal=0
+     private var r141ContactPhaseSubstep=0
+     private var r141ContactPhasePoses:[[String:Any]]=[]
+-    private func r141CaptureContactPhase(_ phase:String,pass:Int=0) {
++    private func r141CaptureContactPhase(_ phase:String,pass:Int=0,sharedOrigins:[BalloonID:[Vector2]]?=nil,acceptedTransport:[Vector2]?=nil) {
+         guard r141ContactPhaseCaptureEnabled else {return}
+         // Early prediction/environment/impact and late shared/tail/failure phases.
+         // Keep only recent current-frame records even if a caller uses >1 substep.
+@@ -12533,6 +12533,8 @@
+              "currentNumericalEndpoint":b.body.useCurrentNumericalEndpoint,
+              "layerSkipped":l3ActiveLayers.contains(b.layer),
+              "positions":positions.map{[$0.x,$0.y]},
++             "sharedOrigin":(sharedOrigins?[b.id] ?? []).map{[$0.x,$0.y]},
++             "acceptedTransport":acceptedTransport.map{[$0[index].x,$0[index].y]} ?? [],
+              "loopRanges":loops.map{[$0.start,$0.count]},"successors":b.body.nextVertex,
+              "signedLoopAreasM2":areas,"signedContourAreaM2":areas.reduce(0,+)]
+         }
+@@ -13336,14 +13338,13 @@
+     }
+ 
+     private func committedTranslation(_ b: BalloonInstance, by displacement: Vector2,
+-                                      shiftPrevious: Bool, phase: String) throws {
++                                      shiftPrevious: Bool, phase: String,recoveryOrigin:Bool=false) throws {
+         provenancePhase = phase; provenanceBodyID = b.id; provenanceBody = b.body
+         let dragged = (drag?.id == b.id) || (grab?.balloonID == b.id)
+         let skipWalls = b.isRemoving || (settings.boundaryMode == .soft && dragged)
+         let walls = skipWalls ? [] : wallsFor(b)
+         try checkProvenanceFailureInjection()
+-        try b.body.translateCommitted(by: displacement, shiftPrevious: shiftPrevious,
+-            frameID: provenanceAttemptedFrame, hardContactValidator: { [self] q, moved in
++        let validator:([Vector2],[Int])->String? = { [self] q,moved in
+                 #if DEBUG
+                 SoftBalloon.withProvenanceObservation { provenanceTransformObserver?() }
+                 if let failure = provenanceReentryFailure { return failure.reason }
+@@ -13351,7 +13352,12 @@
+                 #endif
+                 let rejection = validateHardContactCandidate(q, moved: moved, for: b, walls: walls)
+                 return provenanceCallbackFailureReason() ?? rejection
+-            })
++            }
++        if recoveryOrigin {
++            try b.body.translateAcceptedOrigin(by:displacement,frameID:provenanceAttemptedFrame,hardContactValidator:validator)
++        } else {
++            try b.body.translateCommitted(by:displacement,shiftPrevious:shiftPrevious,frameID:provenanceAttemptedFrame,hardContactValidator:validator)
++        }
+         try checkProvenanceBodyFailures(phase: phase)
+     }
+ 
+@@ -16784,6 +16790,114 @@
+         firstSubstepOfFrame = true
+     }
+ 
++    /// Admit automatic pair transport at the accepted substep time level.
++    /// Physical prediction/history and final contact receive this SAME origin.
++    /// No provisional pose shift or post-contact achieved-distance inference.
++    /// Value-owned plan for this substep's actual accepted transport.
++    /// It is passed to endpoint validation; no retained/archived second owner.
++    private struct PairRecoveryAdmission {
++        let translations:[Vector2]
++        let handled:Set<Int>
++        let overlapping:Set<Int>
++        let origins:[[Vector2]]
++        var constraints:[(Int,Int,Vector2,Double)] {
++            directions.map { i,j,n in
++                let a=origins[i].map{$0+translations[i]},b=origins[j].map{$0+translations[j]}
++                let ca=a.reduce(Vector2.zero,+)*(1/Double(a.count)),cb=b.reduce(Vector2.zero,+)*(1/Double(b.count))
++                return(i,j,n,(ca-cb).dot(n))
++            }
++        }
++        var directions:[(Int,Int,Vector2)] {
++            let count=origins.count
++            func mean(_ p:[Vector2])->Vector2 {p.isEmpty ? .zero:p.reduce(Vector2.zero,+)*(1/Double(p.count))}
++            return overlapping.sorted().compactMap { key in
++                guard handled.contains(key),count>0 else {return nil}
++                let i=key/count,j=key%count
++                guard i<count,j<count else {return nil}
++                let before=mean(origins[i])-mean(origins[j]),length=before.length
++                let n=length<1e-9 ? Vector2(x:-cos(Double(i*7+j)),y:-sin(Double(i*7+j))):before*(1/length)
++                return (translations[i]-translations[j]).dot(n)>0 ? (i,j,n):nil
++            }
++        }
++    }
++    private func acceptedPairTransport() throws -> PairRecoveryAdmission {
++        let bodies=balloons.map{$0.body},count=balloons.count
++        var shifts=Array(repeating:Vector2.zero,count:count),handled=Set<Int>(),overlapping=Set<Int>()
++        let positions=bodies.map{$0.solverPositions}
++        guard runtimeBackend == .ownedProduction,ContactSolver.materialRunResponseEnabled,!isRigid,environment.softness.to>0 else {return .init(translations:shifts,handled:handled,overlapping:overlapping,origins:positions)}
++        var wanted=deepPairs
++        if ContactSolver.earFixMode == "c" || ContactSolver.earFixMode == "ac" {wanted += contactSolver.wrappedPairs}
++        guard !wanted.isEmpty else {return .init(translations:shifts,handled:handled,overlapping:overlapping,origins:positions)}
++        let centers=positions.map{$0.isEmpty ? Vector2.zero:$0.reduce(Vector2.zero,+)*(1.0/Double($0.count))}
++        let contexts=balloons.map{makeExternalHardGateContext($0)}
++        let mobile=balloons.enumerated().map { i,b in
++            pins[b.id] == nil && drag?.id != b.id && !contexts[i].contactFalloff &&
++                !contexts[i].rigid && !contexts[i].windows.contains{$0.movement.x != 0 || $0.movement.y != 0 || $0.obstacle.velocity.x != 0 || $0.obstacle.velocity.y != 0}
++        }
++        var seen=Set<Int>()
++        for (a,b) in wanted {
++            guard a>=0,b>=0,a<count,b<count,a != b else {continue}
++            let i=min(a,b),j=max(a,b),key=i*count+j
++            guard seen.insert(key).inserted,!balloons[i].isRemoving,!balloons[j].isRemoving,
++                  balloons[i].layer == balloons[j].layer,!l3ActiveLayers.contains(balloons[i].layer),
++                  [i,j].allSatisfy({bodies[$0].runtimeBackend == .reference && !bodies[$0].hasRigidMaterialState &&
++                    (bodies[$0].useCurrentNumericalEndpoint || bodies[$0].numericalConstraintResponseEnabled)}) else {continue}
++            handled.insert(key)
++            let wi=mobile[i] ? 1/bodies[i].solverTotalMass:0,wj=mobile[j] ? 1/bodies[j].solverTotalMass:0
++            guard wi.isFinite,wj.isFinite,wi+wj>0 else {continue}
++            var direction=centers[j]-centers[i]
++            let distance=direction.length
++            direction=distance<1e-9 ? Vector2(x:cos(Double(i*7+j)),y:sin(Double(i*7+j))):direction*(1/distance)
++            var step=PhysicsWorld.deepOverlapStep
++            if deepPairMatrix.indices.contains(key),deepPairMatrix[key] {
++                let radii=[i,j].map { k in
++                    (bodies[k].worldRegionInputs.filter{!$0.isThroat}.reduce(0.0){$0+max($1.area,0)}/Double.pi).squareRoot()
++                }
++                step=min(step,max(0,PhysicsWorld.deepOverlapRatio*(radii[0]+radii[1])-distance))
++            }
++            shifts[i] -= direction*(step*wi/(wi+wj));shifts[j] += direction*(step*wj/(wi+wj))
++        }
++        for i in shifts.indices {
++            let length=shifts[i].length
++            if length>PhysicsWorld.deepOverlapTotalStep {shifts[i] *= PhysicsWorld.deepOverlapTotalStep/length}
++        }
++        for i in shifts.indices where shifts[i].x != 0 || shifts[i].y != 0 {
++            provenancePhase="accepted_pair_representability";provenanceBodyID=balloons[i].id;provenanceBody=bodies[i]
++            shifts[i]=try bodies[i].prepareAcceptedOriginTranslation(shifts[i])
++        }
++        guard shifts.contains(where:{$0.x != 0 || $0.y != 0}) else {return .init(translations:shifts,handled:handled,overlapping:overlapping,origins:positions)}
++        var pairs:[(Int,Int)]=[]
++        for i in bodies.indices where !balloons[i].isRemoving {
++            for j in bodies.indices where j>i && !balloons[j].isRemoving && balloons[i].layer == balloons[j].layer {pairs.append((i,j))}
++        }
++        var sides=ContactSolver.StaticWindowSides(vertexCounts:bodies.map{$0.vertexCount})
++        for (i,context) in contexts.enumerated() {
++            for wall in context.walls {
++                let plane=sides.addPlane(bodyIndex:i,normal:wall.normal,offset:wall.offset)
++                for v in positions[i].indices {sides.add(vertex:v,plane:plane)}
++            }
++            for gate in context.windows where gate.ramp>=1 {
++                for (v,p) in positions[i].enumerated() {
++                    let sample=gate.sdf.evaluate(p)
++                    // A supporting plane retains an already exterior point;
++                    // an existing interior point may only improve its current side.
++                    let offset=p.dot(sample.normal)-max(0,sample.distance)
++                    let plane=sides.addPlane(bodyIndex:i,normal:sample.normal,offset:offset)
++                    sides.add(vertex:v,plane:plane)
++                }
++            }
++        }
++        shifts=try contactSolver.admitRecoveryTranslations(positions:positions,translations:shifts,balloons:bodies,
++            externalClosurePairs:pairs,closureExcludedVertices:sharedNodes.isEmpty ? nil:excludedVertexSets,initiallyOverlapping:&overlapping,recoveryPairs:handled,staticWindowSides:sides)
++        try checkProvenanceBodyFailures(phase:"accepted_pair_transport")
++        for i in shifts.indices where shifts[i].x != 0 || shifts[i].y != 0 {
++            guard bodies[i].acceptedOriginTranslationIsAdmissible(shifts[i]) else {
++                throw ContactLifecycleFailure(reason:"accepted_pair_clipped_transport_material")
++            }
++        }
++        return .init(translations:shifts,handled:handled,overlapping:overlapping,origins:positions)
++    }
++
+     private func substep(dt: Double) throws {
+         // Diagnostic routing is consistent within a substep, but is reread next
+         // substep so runtime research setting changes are not frozen globally.
+@@ -16797,6 +16911,13 @@
+         // Retain the accepted pose before gas/prediction/drag write this step.
+         // Internal mechanics prepare a desired endpoint, not an already-committed
+         // penetrating origin from which late contact must recover in full.
++        let acceptedRecovery=try acceptedPairTransport()
++        for (i,b) in balloons.enumerated() {
++            let translation=acceptedRecovery.translations[i]
++            if translation.x != 0 || translation.y != 0 {
++                try committedTranslation(b,by:translation,shiftPrevious:true,phase:"accepted_pair_origin",recoveryOrigin:true)
++            }
++        }
+         let rigidBoundaryPending=isRigid || environment.softness.to<=0 || balloons.contains{$0.body.hasRigidMaterialState}
+         let trackPreparedPose = runtimeBackend == .ownedProduction &&
+             (ContactSolver.materialRunResponseEnabled || rigidBoundaryPending)
+@@ -17013,7 +17134,7 @@
+             if let failure = provenanceReentryFailure { throw failure }
+         }
+         try checkProvenanceBodyFailures(phase: "prediction")
+-        r141CaptureContactPhase("prediction-out")
++        r141CaptureContactPhase("prediction-out",sharedOrigins:preparedPoseOrigins,acceptedTransport:acceptedRecovery.translations)
+         noteAngular("预测+膜")
+         r141AddCost("gasAndPredictionMembrane",since:r141PredictStarted)
+         let r141ContactsStarted=ProcessInfo.processInfo.systemUptime
+@@ -17361,7 +17482,7 @@
+             for (i, j) in contactSolver.wrappedPairs {
+                 guard i < bodies.count, j < bodies.count else { continue }
+                 let key = Swift.min(i, j) * bodies.count + Swift.max(i, j)
+-                if !seen.insert(key).inserted { continue }
++                if !seen.insert(key).inserted || acceptedRecovery.handled.contains(key) { continue }
+                 var dir = centroids[i] - centroids[j]
+                 let d = dir.length
+                 if d < 1e-9 {
+@@ -17390,7 +17511,7 @@
+         if !deepPairs.isEmpty {
+             var shift = [Vector2](repeating: .zero, count: bodies.count)
+             let centroids = bodies.map { $0.solverCentroid }
+-            for (i, j) in deepPairs {
++            for (i, j) in deepPairs where !acceptedRecovery.handled.contains(min(i,j)*bodies.count+max(i,j)) {
+                 let a = bodies[i], b = bodies[j]
+                 var dir = centroids[j] - centroids[i]
+                 var d = dir.length
+@@ -17611,7 +17732,10 @@
+             // owns the complete external domain. Moving/ramped windows retain
+             // their user-approved direct-retreat and late projection policy.
+             // Do not convert those paths to extra static hard walls.
+-            let completeTranslationDomain = pins.isEmpty && !SoftBalloon.contactLambdaFalloff && balloons.allSatisfy { b in
++            // An accepted pair transport already owns its physical origin and
++            // history. Late geometry must keep the QP's fully clipped field,
++            // not reinsert a separate mass-translation after the hard rows.
++            let completeTranslationDomain = acceptedRecovery.constraints.isEmpty && pins.isEmpty && !SoftBalloon.contactLambdaFalloff && balloons.allSatisfy { b in
+                 (substepWalls[b.id] ?? []).allSatisfy{$0.velocity.lengthSquared==0}
+                     && frameWindows.allSatisfy { w,_,movement in
+                         w.layer != b.layer || (movement.lengthSquared==0 && w.velocity.lengthSquared==0
+@@ -17637,7 +17761,7 @@
+                     externalClosurePairs:externalClosurePairs,
+                     closureExcludedVertices:sharedNodes.isEmpty ? nil:excludedVertexSets,
+                     staticWindowSides:staticWindowSides,
+-                    desiredPositions:desiredPositions,preserveTranslation:completeTranslationDomain)
++                    desiredPositions:desiredPositions,preserveTranslation:completeTranslationDomain,coherentRecovery:acceptedRecovery.constraints)
+                 r141CaptureContactPhase("shared-contact-out",pass:1)
+                 for instance in balloons where desiredPositions != nil || !actual.isEmpty || crossLoopPending || windowPending {
+                     provenancePhase="shared_contact_local_geometry";provenanceBodyID=instance.id;provenanceBody=instance.body
+@@ -17689,7 +17813,7 @@
+                     externalClosurePairs:externalClosurePairs,
+                     closureExcludedVertices:sharedNodes.isEmpty ? nil:excludedVertexSets,
+                     staticWindowSides:staticWindowSides,
+-                    desiredPositions:desiredPositions,preserveTranslation:completeTranslationDomain)
++                    desiredPositions:desiredPositions,preserveTranslation:completeTranslationDomain,coherentRecovery:acceptedRecovery.constraints)
+                         r141CaptureContactPhase("shared-contact-out",pass:materialIterations+1)
+                         materialIterations += 1
+                     }
+@@ -17840,7 +17964,7 @@
+ #if BALLOON_DONUT_FROZEN_PAIR_TRANSPORT && BALLOON_DONUT_PRODUCT_PREPARATION
+                 if let capFailure=frozenPairTotalCap(q,origin:frozenPairOrigins[b.id]) {return capFailure}
+ #endif
+-                let rejection = validateHardContactCandidate(q, moved: moved, for: b, walls: substepWalls[b.id] ?? [])
++                let rejection = validateHardContactCandidate(q, moved: moved, for: b, walls: substepWalls[b.id] ?? [],pairRecovery:acceptedRecovery)
+                 return provenanceCallbackFailureReason() ?? rejection
+             }, hardContactFeatureQuery: { [self] q, moved in
+                 let result = queryHardContactFeatures(q, moved: moved, for: b, walls: substepWalls[b.id] ?? [])
+@@ -18210,7 +18334,7 @@
+     /// Read-only final veto for moved vertices, using this substep's actual world geometry.
+     /// It does not invent supports for unrecorded contacts or harden bypassed/soft contacts.
+     private func validateHardContactCandidate(_ q: [Vector2], moved: [Int], for b: BalloonInstance,
+-                                              walls: [HalfPlaneWall]) -> String? {
++                                              walls: [HalfPlaneWall],pairRecovery:PairRecoveryAdmission?=nil) -> String? {
+         var minorResidual=0.0
+         if SoftBalloon.contactLambdaFalloff { return "unsupported_contact_falloff" }
+         if l3ActiveLayers.contains(b.layer) { return "unsupported_rigid_contact_path" }
+@@ -18289,6 +18413,38 @@
+                 }
+                 return inside
+             }
++            var coherentlyRecovering=Set<Int>()
++            if let recovery=pairRecovery,recovery.origins.count==balloons.count {
++                let count=balloons.count
++                func mean(_ points:[Vector2])->Vector2 {points.isEmpty ? .zero:points.reduce(Vector2.zero,+)*(1/Double(points.count))}
++                for (i,j,axis,minimum) in recovery.constraints {
++                    let key=i*count+j
++                    guard i==bi || j==bi else {continue}
++                    let before=mean(recovery.origins[i])-mean(recovery.origins[j])
++                    let admitted=(recovery.translations[i]-recovery.translations[j]).dot(axis)
++                    let a=i==bi ? q:balloons[i].body.solverPositions
++                    let z=j==bi ? q:balloons[j].body.solverPositions
++                    let entry=before.dot(axis),endpoint=(mean(a)-mean(z)).dot(axis)
++                    // The legacy deep recovery is a coherent whole-body exit.
++                    // During that certified exit, nearest-surface depth can grow
++                    // while the pair separates. Require REAL outward progress
++                    // along its admitted direction, never a counter or a larger
++                    // slop. QP/current events, walls and self gates still run.
++                    guard entry.isFinite,endpoint.isFinite,endpoint>entry,
++                          endpoint>=minimum-numericalHardWallRoundoff(for:b.body) else {
++                        return "world_pair_recovery_progress_lost"
++                    }
++                    do {
++                        coherentlyRecovering.insert(key)
++                        if r141ContactPhaseCaptureEnabled {
++                            let row:[String:Any]=["event":"r141-coherent-pair-recovery","bodyA":balloons[i].id,"bodyB":balloons[j].id,
++                                "entrySeparationM":entry,"endpointSeparationM":endpoint,"requiredSeparationM":minimum,"admittedRelativeTransportM":admitted,
++                                "axis":[axis.x,axis.y],"scope":"initially overlapping pair; certified transport and actual outward progress, all ordinary contact/event/self/wall gates retained"]
++                            if let data=try? JSONSerialization.data(withJSONObject:row,options:[.sortedKeys]) {FileHandle.standardError.write(data);FileHandle.standardError.write(Data([10]))}
++                        }
++                    }
++                }
++            }
+             for c in frameCandidates where c.vertexBalloon != c.edgeBalloon {
+                 let point:Vector2,host:BalloonInstance,polygon:[Vector2]
+                 if c.vertexBalloon == bi {
+@@ -18308,6 +18464,13 @@
+                     if distance<nearestDistance {nearestDistance=distance;nearestEdge=edge}
+                 }
+                 guard let edge=nearestEdge,nearestDistance>1e-12 else {continue}
++                let key=min(c.vertexBalloon,c.edgeBalloon)*balloons.count+max(c.vertexBalloon,c.edgeBalloon)
++                if coherentlyRecovering.contains(key) {
++                    // Still report the actual local depth, but it is not the
++                    // liveness metric of an already admitted whole-pair exit.
++                    minorResidual=max(minorResidual,nearestDistance)
++                    continue
++                }
+                 ballResidualFramePeak=max(ballResidualFramePeak,nearestDistance)
+                 let rising=nearestDistance>ballResidualSoftLimit && previousBallResidualFramePeak>ballResidualSoftLimit
+                     && nearestDistance>previousBallResidualFramePeak+numericalContactMetersPerPixel*0.05

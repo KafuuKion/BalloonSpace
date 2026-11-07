@@ -1,0 +1,55 @@
+{
+  "atUTC": "2026-11-07T00:37:39.006619+00:00",
+  "status": "ISOLATED_NOT_ADOPTED",
+  "prePins": {
+    "PhysicsWorld.swift": "e8353fff96c26f623a6989bd9d10fc983f4b130e3c780c4c86ff1db62ec09cb6",
+    "ContactSolver.swift": "7b4c6c8e38c4c5159b92209fe7d6517b9fec9f16afed2db2f301bb4b3070b94e",
+    "SoftBalloon.swift": "44e3142ea2f8d0e62ee49c7e8ec697183ef6d02b6a290f582e9ac0d785a0c206"
+  },
+  "postPins": {
+    "PhysicsWorld.swift": "6c51025fdc723c10ef0e6994b4c70c63e825659ffec6fa0e4737a6665b102239",
+    "ContactSolver.swift": "52b93a89f09b60f3f8a80091a99a1e09b39985aa6cb172a9f3572183c3c45484",
+    "SoftBalloon.swift": "f7e6f85568b92f286bce405532c04bd2c20e65ac69235feef0261514c5b12872"
+  },
+  "patchBytes": 56032,
+  "patchSHA256": "89298a51a0b6c2959232a61c2e048605b97eb9ac39e166f573fd7d8a7a017b03",
+  "priorRejected": "R43 actual first rejected self-conflict was fixed:4 more positive steps from R42 accepted32. Then ordinary cross-body penetration gate rejects, no coherent recovery events. Independent values show d0=.0456296m > old deep target.0441461m despite14 actual crossing pairs: radius proxy ended recovery before material separation.",
+  "semantics": "one immutable accepted recovery plan owns geometric path, formal Root q/history transport, prediction/contact origin and final coherent escape-progress criterion. Nearest-depth ordinary guard unchanged for all other pairs.",
+  "newStoredFields": 0,
+  "newToleranceGainIterationBudget": 0,
+  "pairRecoveryGate": "only originally overlapping AND handled pairs with positive admitted relative translation and strict ACTUAL endpoint separation along same entry direction; no exception for zero transport or new pairs",
+  "remainingGates": [
+    "native actual overlap audit in same continuation World",
+    "actual recovery clearance and eight held steps",
+    "normal/third/wall controls only after primary green",
+    "C40 explicit source combination/actual combined Core and material lifecycle",
+    "App/UI/FPS"
+  ],
+  "AppUI": 0,
+  "productionWrites": 0,
+  "materialTransportGate": "use the existing prepareReferenceEndpointGeometry(target,repair:false) for current numerical reference transport, same as actual current endpoint; retain legacy nozzle check for other paths, full coverage/current topology/walls/contact gates unchanged",
+  "coupledEscape": "same immutable plan defines initial-pair transport responsibility, actual formal Root q/history, one ABSOLUTE centroid lower bound in coupled QP/direct motion, and final actual endpoint gate; replaces incompatible local hard no-deepening rows only for the same initially interpenetrating recovering pair, retaining soft contacts/full other-pair/static/event/self checks",
+  "newGainToleranceIterationBudget": 0,
+  "unbuiltReview": "before any compiler child: corrected absolute rather than per-round centroid bound; no added solve budget or physical tolerance",
+  "singleTranslationOwner": "when an accepted pair recovery plan owns q/history, the late physical solver is not the complete translation owner, so its existing optional translation-restoration heuristic is disabled. Keep the QP full-domain clipped direction. Normal no-recovery behavior unchanged.",
+  "representability": "nearest passing original/four-grid request, else validated identity; no uncertified vector committed, no physical retry or budget/tolerance change; coherent pair privilege only when actual admitted relative progress is positive",
+  "endpointSimplification": "same dry single-ring eligibility as old exact final gate; move exact proper-cross predicate into existing local repair and shared prepare/admission. Remove duplicate late single-ULP greedy search entirely. Existing point/edge/arc constructions, hard walls, domain validation and conflict-decrease unchanged. Other wet/multiloop routes unchanged.",
+  "pureWitness": "actual old source leaves2selfproper; new same existing point-edge response removes both with34.8277um max movement, independent Fraction confirms0self and no new external pair (14 unchanged); no World",
+  "sourceCheckpoint": {
+    "checkpoint": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-exact-endpoint-response-r43-rfk3jkzu/last-before.checkpoint",
+    "checkpointSHA256": "33ffba7e543b8998823c43475fc32ba2e04447a7b2c7d4edcdd585131d0e32e7",
+    "hostSHA256": "704a833ad16f5043a310db267176263f3f144ae093e2d3d3fbfce1bea97cdeae",
+    "scope": "resume real R43 accepted4 endpoint from R42 accepted32; do not replay previous36accepted steps",
+    "maxFrames": 128,
+    "substepsPerFrame": 1,
+    "frameDt": 0.0020833333333333333,
+    "originHistorySharedAudit": "same actual admitted translation in reference prediction q/history and World shared origin, exact IEEE bits each step",
+    "inventory": "mixtures/standardMoles/maxMoles/speciesIDs/links unchanged every closed step",
+    "stop": "first real rejection; or no overlap for8further steps; or128bound",
+    "AppUI": 0,
+    "semanticChange": "formal accepted Root origin transition, not failed direct q rewrite",
+    "WorldRefusalHandling": "emit cached result and stored beforeCP, no terminal getter on potentially quarantined state",
+    "failureExports": "existing detached World refusal and Contact numerical systems, no body getters"
+  },
+  "geometricExitLifecycle": "same read-only actual material-overlap predicate supplies World eligibility and transport exemption scope; actual overlap must end before recovery relinquishes responsibility. Keep2mm pair/4mm body caps, mobility/pins/drag/L3/windows/legacy backend exclusions and actual q/history/coherentQP gate. No persistent pair state or new gain/budget/tolerance."
+}

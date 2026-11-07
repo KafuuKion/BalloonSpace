@@ -16890,6 +16890,59 @@
         "restore_verified_this_review": false,
         "standalone_carrier_without_verified_recipe": false
       }
+    },
+    {
+      "path": "data/investigations/native-2d-continuation-20261105",
+      "purpose": "Exact same-layer contact recovery counterexamples, source deltas and Mac-to-cloud handoff.",
+      "owner": "root sole product owner; portable continuation moves to existing cloud",
+      "lifecycle": "R35–R44 rejected, production source unchanged; Mac algorithm processes ended. Preserve source/native/unique checkpoints until commit and exact cloud receive gates; no full cleanup yet.",
+      "source_identity": "ProductionR33App/R31Core; candidate pins and174dependency hashes in same-layer-contact-r34/MAC-TO-CLOUD-HANDOFF.json",
+      "recovery": "same-layer-contact-r34/CONTINUATION-REVIEW.md",
+      "references": [
+        "same-layer-contact-r34/MAC-TO-CLOUD-HANDOFF.json",
+        "same-layer-contact-r34/MAC-SAFE-STOP.json"
+      ],
+      "r35_r42_continuation": {
+        "status": "phase concluded, all candidates rejected; parent ACTIVE",
+        "latestResult": "R42 accepted32, frame33 actual endpoint contact unresolved;14exact crossings remain; no production source/App/UI change",
+        "sourceIdentity": "current production3SHA/profile and174Core/122Appmetadata unchanged; CONTINUATION-PRODUCT-CAS.json",
+        "singleLocalTask": "latest Sentinel_998e62a53dc48191b926a1da61cda16f max1; low-fill C46 safely idle, future work sequential",
+        "evidence": "same-layer-contact-r34/CONTINUATION-REVIEW.md",
+        "cacheConservation": "same-layer-contact-r34/CONTINUATION-CACHE-CONSERVATION.json",
+        "coldCarrier": "data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/raw/r35-r41-closed-cli-caches.tar.xz",
+        "carrierBytes": 187918916,
+        "carrierAllocatedBytes": 201633792,
+        "retiredLogicalBytes": 627876514,
+        "retiredAllocatedBytes": 629215232,
+        "fullIndependentRestore": true,
+        "restore": "same-layer-contact-r34/restore_continuation_cache.py",
+        "rawMapping": "same-layer-contact-r34/CONTINUATION-RAW-MIGRATION.json",
+        "rawLogicalMovedBytes": 7932922,
+        "rawMovedPhysicalReclaimedBytes": 0,
+        "currentNative": {
+          "path": "data/build-cache/swiftpm/tasks/native-admissible-escape-r42-20261106",
+          "fileCount": 87,
+          "logicalBytes": 89657670,
+          "allocatedBytes": 89849856,
+          "classification": "current rejected R42 coherent native/module/host and compiler values retained hot for parent ACTIVE sequential actual-entry diagnosis; no running consumer now, no original retirement authorized here"
+        },
+        "remainingGates": "actual overlap clearance, non-recovery/third/wall execution controls, actual C40 combinedCore/material lifecycle compatibility, App/UI/FPS",
+        "closeout": "same-layer-contact-r34/CONTINUATION-CLOSEOUT.json"
+      },
+      "r43_r44_mac_cloud_handoff": {
+        "status": "Mac portable algorithm work safely stopped;0process; source/evidence/native retained",
+        "scope": "R43 exact endpoint predicate/repair; R44 actual overlap lifecycle; both rejected/not promoted",
+        "entry": "same-layer-contact-r34/MAC-TO-CLOUD-HANDOFF.json",
+        "safeStop": "same-layer-contact-r34/MAC-SAFE-STOP.json",
+        "C46DriveID": "1QzS3LbdcWuUT0fBH8zXxH-BPHSvQX_WE",
+        "C46ZIP_SHA256": "460413531bd36cb40950b183b42a996862189fc3da7a5b2c19a418c74f340ab2",
+        "C46CloudReceiverVerified": "parent reports all13manifest items/14ZIPmembers and fullSHA pass",
+        "R42R44Packet": "same-layer-contact-r34/R42-R44-CLOUD-PACKET.json",
+        "R42R44Sync": "prepared local exact member verified; not uploaded yet",
+        "localCommit": "not executed yet; separate scope/index plan",
+        "fullSpaceCleanupStarted": false,
+        "cleanupGate": "userSentinel_846e36c485948191a5e4e7ba5098448d: commit+exact remote source/patch/witness receive before full cleanup"
+      }
     }
   ],
   "indexes": {

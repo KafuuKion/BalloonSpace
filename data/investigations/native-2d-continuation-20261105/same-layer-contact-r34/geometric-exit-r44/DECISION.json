@@ -1,0 +1,48 @@
+{
+  "atUTC": "2026-11-07T01:00:42.695117+00:00",
+  "decision": "REJECTED_NOT_ADOPTED_HANDOFF_TO_CLOUD",
+  "acceptedPositiveFrames": 0,
+  "refusedNewFrame": 1,
+  "reason": "world_balloon_endpoint_penetration at accepted_pair_origin",
+  "acceptedOriginInventoryAudits": 0,
+  "initialWholeNestedCheckpointRestoreExact": true,
+  "sameWorldRollbackObserved": false,
+  "terminalGetterAfterRefusal": false,
+  "lastExactCrossBodyPairs": 14,
+  "lastIntersectionAreaM2Numerical": 0.00029169703710583554,
+  "normalThirdWallControls": "NOT_RUN_PRIMARY_REJECTED",
+  "currentOwnerExecutionsEnded": [
+    {
+      "receipt": "geometric-exit-r44/candidate-build/compiler-0.process.json",
+      "pid": 4013,
+      "pgid": 4013,
+      "exitCode": 0,
+      "groupAbsentAtReturn": true
+    },
+    {
+      "receipt": "geometric-exit-r44/candidate-build/compiler-1.process.json",
+      "pid": 4015,
+      "pgid": 4015,
+      "exitCode": 0,
+      "groupAbsentAtReturn": true
+    },
+    {
+      "receipt": "geometric-exit-r44/candidate-execution/compile.process.json",
+      "pid": 15355,
+      "pgid": 15355,
+      "exitCode": 0,
+      "groupAbsentAtReturn": true
+    },
+    {
+      "receipt": "geometric-exit-r44/candidate-execution/run.process.json",
+      "pid": 15434,
+      "pgid": 15434,
+      "exitCode": 0,
+      "groupAbsentAtReturn": true
+    }
+  ],
+  "nextAlgorithmOwner": "existing cloud/root/continue_cloud_2d; no local R45/new solve",
+  "productionModified": false,
+  "AppUI": 0,
+  "parentReviewReservation": "ACTIVE; source,inputs,native values retained before commit/cloud integrity gates"
+}

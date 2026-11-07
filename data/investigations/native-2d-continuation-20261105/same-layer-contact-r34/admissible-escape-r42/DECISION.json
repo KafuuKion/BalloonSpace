@@ -1,0 +1,172 @@
+{
+  "atUTC": "2026-11-07T00:14:12.639930+00:00",
+  "decision": "REJECTED_NOT_ADOPTED",
+  "acceptedPositiveFrames": 32,
+  "refusedNewFrame": 33,
+  "mainStatus": "WORLD_REJECTED",
+  "reason": "reference_current_endpoint_representable_endpoint_contact_unresolved",
+  "lastIntersectionAreaM2Numerical": 0.00029593276576068327,
+  "lastExactProperCrossings": 14,
+  "acceptedOriginInventoryAudits": 32,
+  "wholeNestedInitialCheckpointRestoreEqual": true,
+  "sameWorldRollbackVerified": false,
+  "terminalGetterAfterRefusal": false,
+  "normalThirdWallControls": "NOT_RUN_PRIMARY_REJECTED",
+  "capturedSystems": [
+    {
+      "source": "late-material-position",
+      "dimension": 60,
+      "hardRowCount": 161,
+      "coordinateConverged": true,
+      "coordinateMaxRelativeKKT": 7.871807877339277e-10,
+      "newtonFailure": "",
+      "geometricStepFraction": 1.0974606058118867e-05,
+      "eventKind": "segment-crossing",
+      "materialDirectionChoice": "original-full-domain-clipped",
+      "externalKind": "segment-crossing",
+      "externalBodies": [
+        0,
+        1
+      ],
+      "externalEdges": [
+        115,
+        45
+      ],
+      "externalStepFraction": 1.2183501395640926e-09
+    },
+    {
+      "source": "late-material-position",
+      "dimension": 60,
+      "hardRowCount": 161,
+      "coordinateConverged": true,
+      "coordinateMaxRelativeKKT": 7.889251095863307e-10,
+      "newtonFailure": "",
+      "geometricStepFraction": 4.1636507107396586e-06,
+      "eventKind": "segment-crossing",
+      "materialDirectionChoice": "original-full-domain-clipped",
+      "externalKind": "segment-crossing",
+      "externalBodies": [
+        0,
+        1
+      ],
+      "externalEdges": [
+        115,
+        45
+      ],
+      "externalStepFraction": 1.2186940970619795e-09
+    },
+    {
+      "source": "late-material-position",
+      "dimension": 60,
+      "hardRowCount": 161,
+      "coordinateConverged": true,
+      "coordinateMaxRelativeKKT": 1.6094499285699656e-09,
+      "newtonFailure": "",
+      "geometricStepFraction": 0.004741748396807958,
+      "eventKind": "material-layer",
+      "materialDirectionChoice": "original-full-domain-clipped",
+      "externalKind": "segment-crossing",
+      "externalBodies": [
+        0,
+        1
+      ],
+      "externalEdges": [
+        115,
+        45
+      ],
+      "externalStepFraction": 1.2298831108603602e-09
+    },
+    {
+      "source": "late-material-position",
+      "dimension": 61,
+      "hardRowCount": 155,
+      "coordinateConverged": true,
+      "coordinateMaxRelativeKKT": 1.289298293279998e-09,
+      "newtonFailure": "",
+      "geometricStepFraction": 0.11088820043474712,
+      "eventKind": "segment-crossing",
+      "materialDirectionChoice": "translation-restored-external-checked",
+      "externalKind": null,
+      "externalBodies": [
+        null,
+        null
+      ],
+      "externalEdges": [
+        null,
+        null
+      ],
+      "externalStepFraction": 1
+    }
+  ],
+  "capturedDirections": [
+    {
+      "source": null,
+      "dimension": null,
+      "hardRowCount": 0,
+      "coordinateConverged": null,
+      "coordinateMaxRelativeKKT": null,
+      "newtonFailure": null,
+      "geometricStepFraction": 4.1636507107396586e-06,
+      "eventKind": "segment-crossing",
+      "materialDirectionChoice": "original-full-domain-clipped",
+      "externalKind": "segment-crossing",
+      "externalBodies": [
+        0,
+        1
+      ],
+      "externalEdges": [
+        115,
+        45
+      ],
+      "externalStepFraction": 1.2186940970619795e-09
+    },
+    {
+      "source": null,
+      "dimension": null,
+      "hardRowCount": 0,
+      "coordinateConverged": null,
+      "coordinateMaxRelativeKKT": null,
+      "newtonFailure": null,
+      "geometricStepFraction": 1.2298831108603602e-09,
+      "eventKind": "segment-crossing",
+      "materialDirectionChoice": null,
+      "externalKind": null,
+      "externalBodies": [
+        null,
+        null
+      ],
+      "externalEdges": [
+        null,
+        null
+      ],
+      "externalStepFraction": null
+    },
+    {
+      "source": null,
+      "dimension": null,
+      "hardRowCount": 0,
+      "coordinateConverged": null,
+      "coordinateMaxRelativeKKT": null,
+      "newtonFailure": null,
+      "geometricStepFraction": 0.004741748396807958,
+      "eventKind": "material-layer",
+      "materialDirectionChoice": "original-full-domain-clipped",
+      "externalKind": "segment-crossing",
+      "externalBodies": [
+        0,
+        1
+      ],
+      "externalEdges": [
+        115,
+        45
+      ],
+      "externalStepFraction": 1.2298831108603602e-09
+    }
+  ],
+  "sourceCombination": "C40 exact3-source forward/reverse zero-fuzz verified, no combined Core/App build",
+  "productionModified": false,
+  "AppUI": 0,
+  "newToleranceGainOrSolverBudget": 0,
+  "nextReadOnlyInvestigation": "Compare actual body0 edge115/body1 edge45 external entry with frozen contact rows and the current endpoint-local solve. Three global QPs converged but external motion clipped around1.2e-9; do not increase budgets or treat finite time acceptance as clearance. No next candidate implemented.",
+  "parentReservation": "ACTIVE; retain latest native/source/CPs for sequential investigation"
+}

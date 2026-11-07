@@ -1,0 +1,19 @@
+{
+  "atUTC": "2026-11-07T00:10:15.381680+00:00",
+  "decision": "REJECTED_NOT_ADOPTED",
+  "acceptedPositiveFrames": 17,
+  "nextFrame": 18,
+  "reason": "accepted_origin_no_representable_translation; all four adjacent grid vectors for body2 worsen original cap on edge31 or32",
+  "productionModified": false,
+  "mainStatus": "WORLD_REJECTED",
+  "lastIntersectionAreaM2Numerical": 0.0004718983047470394,
+  "exactLastProperCrossings": 22,
+  "acceptedOriginInventoryAudits": 17,
+  "sameWorldRollbackVerified": false,
+  "terminalGetterAfterRefusal": false,
+  "closedTestReplays": 0,
+  "normalThirdWallControls": "NOT_RUN_PRIMARY_REJECTED",
+  "independentPureTransformContrast": "PASS; old actual domain valid but proxy rejects; new pure translation q/h exact and v/m unchanged, zero physical steps",
+  "next": "R42 isolated validated-identity admission candidate; no tolerance/gain/budget change",
+  "parentReservation": "ACTIVE"
+}

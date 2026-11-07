@@ -1,0 +1,24 @@
+{
+  "atUTC": "2026-11-06T22:48:33.708329+00:00",
+  "status": "ISOLATED_NOT_ADOPTED",
+  "prePins": {
+    "PhysicsWorld.swift": "e8353fff96c26f623a6989bd9d10fc983f4b130e3c780c4c86ff1db62ec09cb6",
+    "ContactSolver.swift": "7b4c6c8e38c4c5159b92209fe7d6517b9fec9f16afed2db2f301bb4b3070b94e",
+    "SoftBalloon.swift": "44e3142ea2f8d0e62ee49c7e8ec697183ef6d02b6a290f582e9ac0d785a0c206"
+  },
+  "postPins": {
+    "PhysicsWorld.swift": "91a6338ac31713e6316bfc77b2ebca9e0033f83bc6cb2798fab0366f3b850b7a",
+    "ContactSolver.swift": "c13099a4efe7eee8e5a9a74d7027a993dbc5d823cdbe434d1373e0f0f3bed30e",
+    "SoftBalloon.swift": "b66c6b01620fb723ca0097698ad865ac72402d96412061b8debca38012f36c5b"
+  },
+  "patchSHA256": "7193499ae869f0dda1b3132656d4e3ef396f3b43e5d531e7909caac0bdeb4497",
+  "patchBytes": 16394,
+  "newStoredFields": 0,
+  "newPhysicalTolerancesOrIterationBudgets": 0,
+  "phase": "geometry-admitted automatic translation -> one translated reference prediction/history and shared origin -> unchanged material/final contact",
+  "scope": "current numerical/reference elastic recovery pairs; legacy/L3/rigid-pair paths remain unchanged; third rigid peer checked as a constant translation geometry path",
+  "R31GuardPreserved": true,
+  "AppOrProfileChanges": 0,
+  "productionWrites": 0,
+  "preparationSourceSHA256": "63076c5f45626b36b4d7abd7882328a8faff223927852cb6e17a7e62a4798ccf"
+}

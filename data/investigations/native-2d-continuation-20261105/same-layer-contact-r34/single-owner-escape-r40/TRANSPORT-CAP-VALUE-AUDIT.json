@@ -1,0 +1,119 @@
+{
+  "status": "OFFLINE_ACTUAL_SAVED_STATE_VALUE_CONSTRUCTION_NOT_WORLD_RETRY",
+  "inputCP": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-single-owner-escape-r40-ib0tgblw/last-before.checkpoint",
+  "lawSource": "LatexLaw.calibrated=BalloonCalibration.lambdaMax=(16*inch)/0.070; restorationCapCheck sourceCap=law.lambdaMax*restEdgeLengths*2, outside bound=max(sourceCap,entryLength), no tolerance",
+  "qualification": "Python same arithmetic form; native source-bound primitive confirmation required before changing runtime",
+  "bodies": [
+    {
+      "bodyID": 1,
+      "requested": [
+        -0.0009990573466145856,
+        -5.44884347663392e-05
+      ],
+      "grid": [
+        4.440892098500626e-16,
+        4.440892098500626e-16
+      ],
+      "originalRejects": [],
+      "fourGridChoices": [
+        {
+          "translation": [
+            -0.0009990573466147623,
+            -5.4488434766408744e-05
+          ],
+          "rejects": []
+        },
+        {
+          "translation": [
+            -0.0009990573466147623,
+            -5.4488434765964655e-05
+          ],
+          "rejects": []
+        },
+        {
+          "translation": [
+            -0.0009990573466143182,
+            -5.4488434766408744e-05
+          ],
+          "rejects": []
+        },
+        {
+          "translation": [
+            -0.0009990573466143182,
+            -5.4488434765964655e-05
+          ],
+          "rejects": []
+        }
+      ]
+    },
+    {
+      "bodyID": 2,
+      "requested": [
+        0.0009979746782353511,
+        5.442938619865148e-05
+      ],
+      "grid": [
+        4.440892098500626e-16,
+        4.440892098500626e-16
+      ],
+      "originalRejects": [
+        {
+          "edge": 41,
+          "sourceCapM": 0.0022411694446550657,
+          "entryLengthM": 0.003026020746648997,
+          "candidateLengthM": 0.0030260207466490364,
+          "excessOverEntryM": 3.946495907847236e-17,
+          "candidateOverBoundM": 3.946495907847236e-17
+        }
+      ],
+      "fourGridChoices": [
+        {
+          "translation": [
+            0.0009979746782349252,
+            5.442938619859561e-05
+          ],
+          "rejects": []
+        },
+        {
+          "translation": [
+            0.0009979746782349252,
+            5.44293861990397e-05
+          ],
+          "rejects": []
+        },
+        {
+          "translation": [
+            0.0009979746782353693,
+            5.442938619859561e-05
+          ],
+          "rejects": [
+            {
+              "edge": 41,
+              "sourceCapM": 0.0022411694446550657,
+              "entryLengthM": 0.003026020746648997,
+              "candidateLengthM": 0.0030260207466490364,
+              "excessOverEntryM": 3.946495907847236e-17,
+              "candidateOverBoundM": 3.946495907847236e-17
+            }
+          ]
+        },
+        {
+          "translation": [
+            0.0009979746782353693,
+            5.44293861990397e-05
+          ],
+          "rejects": [
+            {
+              "edge": 41,
+              "sourceCapM": 0.0022411694446550657,
+              "entryLengthM": 0.003026020746648997,
+              "candidateLengthM": 0.0030260207466490364,
+              "excessOverEntryM": 3.946495907847236e-17,
+              "candidateOverBoundM": 3.946495907847236e-17
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

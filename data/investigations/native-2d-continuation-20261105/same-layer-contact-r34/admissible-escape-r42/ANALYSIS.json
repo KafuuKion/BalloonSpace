@@ -1,0 +1,2251 @@
+{
+  "status": "REJECTED_NOT_ADOPTED",
+  "nativeResult": {
+    "AppLaunches": 0,
+    "CoreBuildsForHost": 0,
+    "corePaths": [
+      "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-admissible-escape-r42-20261106/candidate/libBalloonCore.dylib"
+    ],
+    "endSimTime": 0.5062499999999994,
+    "endTick": 139,
+    "firstClearNewFrame": null,
+    "kind": "result",
+    "newPositiveFrames": 32,
+    "oldApproachOrReleaseReplayed": false,
+    "status": "WORLD_REJECTED"
+  },
+  "wholeNestedCheckpointRestorationEqual": true,
+  "acceptedOriginInventoryAudits": 32,
+  "exactProperCrossingsFromIEEEBits": true,
+  "areaMetric": "Shapely numerical, not exact certificate",
+  "sameWorldRollbackObserved": false,
+  "rollbackQualification": "No getter after refusal; last accepted CP retained. Restart restoration equality is a separate observation.",
+  "records": [
+    {
+      "newFrame": 0,
+      "tick": 107,
+      "centroidDistanceM": 0.0028759691428279057,
+      "intersectionAreaM2Numerical": 0.005093105300372257,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          27,
+          236
+        ],
+        [
+          76,
+          76
+        ],
+        [
+          80,
+          79
+        ],
+        [
+          81,
+          79
+        ],
+        [
+          101,
+          100
+        ],
+        [
+          101,
+          101
+        ],
+        [
+          113,
+          111
+        ],
+        [
+          142,
+          143
+        ],
+        [
+          143,
+          143
+        ],
+        [
+          152,
+          154
+        ],
+        [
+          158,
+          159
+        ],
+        [
+          158,
+          160
+        ],
+        [
+          162,
+          164
+        ],
+        [
+          168,
+          170
+        ],
+        [
+          169,
+          170
+        ],
+        [
+          176,
+          178
+        ]
+      ],
+      "maximumSpeedMPerS": 0.5334160919227896
+    },
+    {
+      "newFrame": 1,
+      "tick": 108,
+      "centroidDistanceM": 0.004876042855418831,
+      "intersectionAreaM2Numerical": 0.004823217725172016,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          31,
+          232
+        ],
+        [
+          76,
+          75
+        ],
+        [
+          114,
+          111
+        ],
+        [
+          152,
+          156
+        ],
+        [
+          153,
+          156
+        ],
+        [
+          156,
+          158
+        ],
+        [
+          157,
+          159
+        ],
+        [
+          157,
+          160
+        ],
+        [
+          161,
+          164
+        ],
+        [
+          168,
+          170
+        ],
+        [
+          169,
+          172
+        ],
+        [
+          174,
+          177
+        ]
+      ],
+      "maximumSpeedMPerS": 0.05663698265254686
+    },
+    {
+      "newFrame": 2,
+      "tick": 109,
+      "centroidDistanceM": 0.006876044425192545,
+      "intersectionAreaM2Numerical": 0.004553247838312902,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          33,
+          230
+        ],
+        [
+          76,
+          74
+        ],
+        [
+          98,
+          61
+        ],
+        [
+          103,
+          56
+        ],
+        [
+          114,
+          111
+        ],
+        [
+          155,
+          158
+        ],
+        [
+          156,
+          159
+        ],
+        [
+          156,
+          160
+        ],
+        [
+          160,
+          164
+        ],
+        [
+          167,
+          170
+        ],
+        [
+          170,
+          173
+        ],
+        [
+          173,
+          176
+        ]
+      ],
+      "maximumSpeedMPerS": 0.0601328319761523
+    },
+    {
+      "newFrame": 3,
+      "tick": 110,
+      "centroidDistanceM": 0.008876062777387924,
+      "intersectionAreaM2Numerical": 0.004302368382285536,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          35,
+          228
+        ],
+        [
+          76,
+          73
+        ],
+        [
+          96,
+          62
+        ],
+        [
+          104,
+          54
+        ],
+        [
+          115,
+          111
+        ],
+        [
+          155,
+          160
+        ],
+        [
+          159,
+          164
+        ],
+        [
+          167,
+          172
+        ]
+      ],
+      "maximumSpeedMPerS": 0.06453397625614044
+    },
+    {
+      "newFrame": 4,
+      "tick": 111,
+      "centroidDistanceM": 0.010876130252968696,
+      "intersectionAreaM2Numerical": 0.004060145932480117,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          38,
+          226
+        ],
+        [
+          77,
+          73
+        ],
+        [
+          95,
+          63
+        ],
+        [
+          105,
+          54
+        ],
+        [
+          116,
+          111
+        ],
+        [
+          154,
+          161
+        ],
+        [
+          158,
+          164
+        ],
+        [
+          167,
+          173
+        ]
+      ],
+      "maximumSpeedMPerS": 0.09720046356994635
+    },
+    {
+      "newFrame": 5,
+      "tick": 112,
+      "centroidDistanceM": 0.012876187045924714,
+      "intersectionAreaM2Numerical": 0.003814157701054753,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          40,
+          223
+        ],
+        [
+          77,
+          73
+        ],
+        [
+          94,
+          64
+        ],
+        [
+          106,
+          53
+        ],
+        [
+          116,
+          111
+        ],
+        [
+          154,
+          161
+        ],
+        [
+          157,
+          164
+        ],
+        [
+          166,
+          173
+        ]
+      ],
+      "maximumSpeedMPerS": 0.06537277825870945
+    },
+    {
+      "newFrame": 6,
+      "tick": 113,
+      "centroidDistanceM": 0.014876190714921007,
+      "intersectionAreaM2Numerical": 0.0035870237890740617,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          42,
+          221
+        ],
+        [
+          78,
+          73
+        ],
+        [
+          93,
+          64
+        ],
+        [
+          106,
+          52
+        ],
+        [
+          116,
+          111
+        ],
+        [
+          154,
+          162
+        ],
+        [
+          155,
+          164
+        ],
+        [
+          166,
+          174
+        ]
+      ],
+      "maximumSpeedMPerS": 0.06360859987754124
+    },
+    {
+      "newFrame": 7,
+      "tick": 114,
+      "centroidDistanceM": 0.0168761909973867,
+      "intersectionAreaM2Numerical": 0.003381656270357967,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          43,
+          220
+        ],
+        [
+          79,
+          73
+        ],
+        [
+          93,
+          65
+        ],
+        [
+          107,
+          51
+        ],
+        [
+          117,
+          111
+        ],
+        [
+          165,
+          174
+        ]
+      ],
+      "maximumSpeedMPerS": 0.05591393177635636
+    },
+    {
+      "newFrame": 8,
+      "tick": 115,
+      "centroidDistanceM": 0.018876190998524237,
+      "intersectionAreaM2Numerical": 0.0031866588132600585,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          44,
+          219
+        ],
+        [
+          80,
+          73
+        ],
+        [
+          92,
+          65
+        ],
+        [
+          108,
+          51
+        ],
+        [
+          118,
+          110
+        ],
+        [
+          162,
+          172
+        ]
+      ],
+      "maximumSpeedMPerS": 0.05349895033252992
+    },
+    {
+      "newFrame": 9,
+      "tick": 116,
+      "centroidDistanceM": 0.020876191311785475,
+      "intersectionAreaM2Numerical": 0.0029934434338673563,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          46,
+          218
+        ],
+        [
+          81,
+          73
+        ],
+        [
+          91,
+          65
+        ],
+        [
+          109,
+          50
+        ],
+        [
+          118,
+          110
+        ],
+        [
+          162,
+          172
+        ]
+      ],
+      "maximumSpeedMPerS": 0.054416943581419
+    },
+    {
+      "newFrame": 10,
+      "tick": 117,
+      "centroidDistanceM": 0.02287619969016288,
+      "intersectionAreaM2Numerical": 0.0027911090186293975,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          47,
+          216
+        ],
+        [
+          81,
+          72
+        ],
+        [
+          90,
+          65
+        ],
+        [
+          110,
+          50
+        ],
+        [
+          119,
+          110
+        ],
+        [
+          161,
+          173
+        ]
+      ],
+      "maximumSpeedMPerS": 0.0560181762614984
+    },
+    {
+      "newFrame": 11,
+      "tick": 118,
+      "centroidDistanceM": 0.02487717740376644,
+      "intersectionAreaM2Numerical": 0.0024567697097340386,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          48,
+          215
+        ],
+        [
+          65,
+          194
+        ],
+        [
+          73,
+          187
+        ],
+        [
+          81,
+          72
+        ],
+        [
+          89,
+          65
+        ],
+        [
+          110,
+          49
+        ],
+        [
+          119,
+          109
+        ],
+        [
+          135,
+          88
+        ],
+        [
+          141,
+          82
+        ],
+        [
+          160,
+          174
+        ]
+      ],
+      "maximumSpeedMPerS": 0.16147884398001075
+    },
+    {
+      "newFrame": 12,
+      "tick": 119,
+      "centroidDistanceM": 0.02687736673058665,
+      "intersectionAreaM2Numerical": 0.0022962591933583364,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          49,
+          215
+        ],
+        [
+          65,
+          195
+        ],
+        [
+          74,
+          186
+        ],
+        [
+          82,
+          71
+        ],
+        [
+          88,
+          65
+        ],
+        [
+          110,
+          49
+        ],
+        [
+          120,
+          109
+        ],
+        [
+          135,
+          89
+        ],
+        [
+          142,
+          81
+        ],
+        [
+          160,
+          174
+        ]
+      ],
+      "maximumSpeedMPerS": 0.07281310699472532
+    },
+    {
+      "newFrame": 13,
+      "tick": 120,
+      "centroidDistanceM": 0.02980929113657683,
+      "intersectionAreaM2Numerical": 0.0014867205017341442,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          51,
+          212
+        ],
+        [
+          62,
+          199
+        ],
+        [
+          75,
+          185
+        ],
+        [
+          80,
+          71
+        ],
+        [
+          90,
+          63
+        ],
+        [
+          111,
+          48
+        ],
+        [
+          120,
+          107
+        ],
+        [
+          132,
+          92
+        ],
+        [
+          143,
+          79
+        ],
+        [
+          152,
+          167
+        ],
+        [
+          157,
+          172
+        ],
+        [
+          160,
+          175
+        ],
+        [
+          163,
+          178
+        ],
+        [
+          164,
+          179
+        ]
+      ],
+      "maximumSpeedMPerS": 0.5425672091394103
+    },
+    {
+      "newFrame": 14,
+      "tick": 121,
+      "centroidDistanceM": 0.03182281813525873,
+      "intersectionAreaM2Numerical": 0.0007493280918652867,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          55,
+          212
+        ],
+        [
+          59,
+          202
+        ],
+        [
+          76,
+          183
+        ],
+        [
+          80,
+          72
+        ],
+        [
+          91,
+          60
+        ],
+        [
+          110,
+          48
+        ],
+        [
+          113,
+          52
+        ],
+        [
+          114,
+          53
+        ],
+        [
+          121,
+          105
+        ],
+        [
+          123,
+          107
+        ],
+        [
+          125,
+          108
+        ],
+        [
+          130,
+          94
+        ],
+        [
+          144,
+          76
+        ],
+        [
+          149,
+          166
+        ],
+        [
+          150,
+          167
+        ],
+        [
+          153,
+          168
+        ],
+        [
+          154,
+          170
+        ],
+        [
+          156,
+          172
+        ],
+        [
+          157,
+          173
+        ],
+        [
+          161,
+          177
+        ],
+        [
+          162,
+          178
+        ],
+        [
+          164,
+          180
+        ],
+        [
+          194,
+          205
+        ],
+        [
+          197,
+          207
+        ]
+      ],
+      "maximumSpeedMPerS": 0.47617708082876803
+    },
+    {
+      "newFrame": 15,
+      "tick": 122,
+      "centroidDistanceM": 0.033841751136727244,
+      "intersectionAreaM2Numerical": 0.0006701293545669149,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          56,
+          211
+        ],
+        [
+          59,
+          203
+        ],
+        [
+          77,
+          184
+        ],
+        [
+          80,
+          72
+        ],
+        [
+          90,
+          60
+        ],
+        [
+          97,
+          198
+        ],
+        [
+          100,
+          201
+        ],
+        [
+          111,
+          46
+        ],
+        [
+          113,
+          51
+        ],
+        [
+          115,
+          54
+        ],
+        [
+          121,
+          105
+        ],
+        [
+          123,
+          106
+        ],
+        [
+          126,
+          108
+        ],
+        [
+          130,
+          95
+        ],
+        [
+          144,
+          76
+        ],
+        [
+          149,
+          167
+        ],
+        [
+          150,
+          167
+        ],
+        [
+          156,
+          172
+        ],
+        [
+          157,
+          174
+        ],
+        [
+          163,
+          180
+        ],
+        [
+          194,
+          205
+        ],
+        [
+          196,
+          207
+        ]
+      ],
+      "maximumSpeedMPerS": 0.13619148739371661
+    },
+    {
+      "newFrame": 16,
+      "tick": 123,
+      "centroidDistanceM": 0.03585167924603327,
+      "intersectionAreaM2Numerical": 0.0005117409731400135,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          58,
+          210
+        ],
+        [
+          59,
+          204
+        ],
+        [
+          78,
+          184
+        ],
+        [
+          80,
+          72
+        ],
+        [
+          90,
+          59
+        ],
+        [
+          96,
+          198
+        ],
+        [
+          100,
+          201
+        ],
+        [
+          104,
+          214
+        ],
+        [
+          105,
+          214
+        ],
+        [
+          111,
+          45
+        ],
+        [
+          114,
+          51
+        ],
+        [
+          116,
+          54
+        ],
+        [
+          126,
+          107
+        ],
+        [
+          130,
+          96
+        ],
+        [
+          144,
+          75
+        ],
+        [
+          149,
+          168
+        ],
+        [
+          150,
+          168
+        ],
+        [
+          155,
+          172
+        ],
+        [
+          157,
+          175
+        ],
+        [
+          159,
+          177
+        ],
+        [
+          160,
+          177
+        ],
+        [
+          162,
+          180
+        ],
+        [
+          162,
+          181
+        ],
+        [
+          163,
+          182
+        ],
+        [
+          193,
+          205
+        ],
+        [
+          195,
+          207
+        ]
+      ],
+      "maximumSpeedMPerS": 0.22075154920359447
+    },
+    {
+      "newFrame": 17,
+      "tick": 124,
+      "centroidDistanceM": 0.037888425136712804,
+      "intersectionAreaM2Numerical": 0.0004718983047470394,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          58,
+          210
+        ],
+        [
+          59,
+          205
+        ],
+        [
+          79,
+          184
+        ],
+        [
+          81,
+          71
+        ],
+        [
+          89,
+          60
+        ],
+        [
+          96,
+          198
+        ],
+        [
+          100,
+          202
+        ],
+        [
+          103,
+          213
+        ],
+        [
+          106,
+          214
+        ],
+        [
+          111,
+          43
+        ],
+        [
+          115,
+          51
+        ],
+        [
+          117,
+          54
+        ],
+        [
+          126,
+          106
+        ],
+        [
+          129,
+          98
+        ],
+        [
+          144,
+          74
+        ],
+        [
+          154,
+          172
+        ],
+        [
+          157,
+          175
+        ],
+        [
+          161,
+          180
+        ],
+        [
+          162,
+          181
+        ],
+        [
+          162,
+          182
+        ],
+        [
+          193,
+          206
+        ],
+        [
+          194,
+          207
+        ]
+      ],
+      "maximumSpeedMPerS": 0.12509085025582714
+    },
+    {
+      "newFrame": 18,
+      "tick": 125,
+      "centroidDistanceM": 0.03920123871078635,
+      "intersectionAreaM2Numerical": 0.00035745453804750347,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          58,
+          209
+        ],
+        [
+          60,
+          205
+        ],
+        [
+          79,
+          184
+        ],
+        [
+          80,
+          71
+        ],
+        [
+          84,
+          66
+        ],
+        [
+          85,
+          65
+        ],
+        [
+          88,
+          59
+        ],
+        [
+          93,
+          196
+        ],
+        [
+          100,
+          202
+        ],
+        [
+          103,
+          212
+        ],
+        [
+          107,
+          213
+        ],
+        [
+          112,
+          44
+        ],
+        [
+          114,
+          48
+        ],
+        [
+          115,
+          50
+        ],
+        [
+          115,
+          51
+        ],
+        [
+          117,
+          54
+        ],
+        [
+          126,
+          105
+        ],
+        [
+          129,
+          98
+        ],
+        [
+          145,
+          74
+        ],
+        [
+          149,
+          170
+        ],
+        [
+          150,
+          170
+        ],
+        [
+          154,
+          173
+        ],
+        [
+          156,
+          175
+        ],
+        [
+          161,
+          182
+        ],
+        [
+          193,
+          206
+        ],
+        [
+          193,
+          207
+        ]
+      ],
+      "maximumSpeedMPerS": 0.23489672378795864
+    },
+    {
+      "newFrame": 19,
+      "tick": 126,
+      "centroidDistanceM": 0.0402475071354507,
+      "intersectionAreaM2Numerical": 0.00033845014984287944,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          58,
+          209
+        ],
+        [
+          60,
+          205
+        ],
+        [
+          79,
+          184
+        ],
+        [
+          81,
+          71
+        ],
+        [
+          84,
+          67
+        ],
+        [
+          85,
+          64
+        ],
+        [
+          88,
+          59
+        ],
+        [
+          92,
+          195
+        ],
+        [
+          100,
+          202
+        ],
+        [
+          102,
+          212
+        ],
+        [
+          107,
+          213
+        ],
+        [
+          112,
+          43
+        ],
+        [
+          115,
+          48
+        ],
+        [
+          115,
+          50
+        ],
+        [
+          116,
+          51
+        ],
+        [
+          118,
+          54
+        ],
+        [
+          127,
+          105
+        ],
+        [
+          128,
+          99
+        ],
+        [
+          145,
+          74
+        ],
+        [
+          149,
+          170
+        ],
+        [
+          150,
+          170
+        ],
+        [
+          154,
+          173
+        ],
+        [
+          156,
+          176
+        ],
+        [
+          160,
+          182
+        ]
+      ],
+      "maximumSpeedMPerS": 0.11337883333811744
+    },
+    {
+      "newFrame": 20,
+      "tick": 127,
+      "centroidDistanceM": 0.04125843326595742,
+      "intersectionAreaM2Numerical": 0.0003294848586576501,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          58,
+          208
+        ],
+        [
+          60,
+          206
+        ],
+        [
+          80,
+          184
+        ],
+        [
+          81,
+          71
+        ],
+        [
+          84,
+          67
+        ],
+        [
+          85,
+          63
+        ],
+        [
+          87,
+          60
+        ],
+        [
+          90,
+          194
+        ],
+        [
+          100,
+          203
+        ],
+        [
+          102,
+          211
+        ],
+        [
+          107,
+          212
+        ],
+        [
+          112,
+          41
+        ],
+        [
+          113,
+          45
+        ],
+        [
+          114,
+          46
+        ],
+        [
+          115,
+          48
+        ],
+        [
+          116,
+          50
+        ],
+        [
+          116,
+          51
+        ],
+        [
+          118,
+          54
+        ],
+        [
+          127,
+          104
+        ],
+        [
+          128,
+          99
+        ],
+        [
+          145,
+          74
+        ],
+        [
+          154,
+          174
+        ],
+        [
+          156,
+          176
+        ],
+        [
+          160,
+          182
+        ]
+      ],
+      "maximumSpeedMPerS": 0.12060605937532116
+    },
+    {
+      "newFrame": 21,
+      "tick": 128,
+      "centroidDistanceM": 0.04337025423791603,
+      "intersectionAreaM2Numerical": 0.0003061962156700412,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          59,
+          208
+        ],
+        [
+          60,
+          206
+        ],
+        [
+          80,
+          184
+        ],
+        [
+          82,
+          70
+        ],
+        [
+          84,
+          68
+        ],
+        [
+          89,
+          193
+        ],
+        [
+          99,
+          203
+        ],
+        [
+          101,
+          211
+        ],
+        [
+          108,
+          212
+        ],
+        [
+          113,
+          41
+        ],
+        [
+          113,
+          43
+        ],
+        [
+          115,
+          46
+        ],
+        [
+          116,
+          48
+        ],
+        [
+          116,
+          50
+        ],
+        [
+          117,
+          51
+        ],
+        [
+          119,
+          54
+        ],
+        [
+          127,
+          102
+        ],
+        [
+          128,
+          100
+        ],
+        [
+          146,
+          73
+        ],
+        [
+          149,
+          172
+        ],
+        [
+          150,
+          172
+        ],
+        [
+          154,
+          175
+        ],
+        [
+          155,
+          176
+        ],
+        [
+          159,
+          182
+        ]
+      ],
+      "maximumSpeedMPerS": 0.14238821350570613
+    },
+    {
+      "newFrame": 22,
+      "tick": 129,
+      "centroidDistanceM": 0.04443801438570589,
+      "intersectionAreaM2Numerical": 0.0003155161178546472,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          80,
+          184
+        ],
+        [
+          82,
+          70
+        ],
+        [
+          84,
+          68
+        ],
+        [
+          88,
+          193
+        ],
+        [
+          99,
+          203
+        ],
+        [
+          101,
+          210
+        ],
+        [
+          108,
+          211
+        ],
+        [
+          115,
+          46
+        ],
+        [
+          116,
+          48
+        ],
+        [
+          119,
+          54
+        ],
+        [
+          146,
+          73
+        ],
+        [
+          149,
+          172
+        ],
+        [
+          151,
+          173
+        ],
+        [
+          154,
+          176
+        ],
+        [
+          155,
+          176
+        ],
+        [
+          158,
+          182
+        ]
+      ],
+      "maximumSpeedMPerS": 0.12166095248760725
+    },
+    {
+      "newFrame": 23,
+      "tick": 130,
+      "centroidDistanceM": 0.04572261576980139,
+      "intersectionAreaM2Numerical": 0.0003029772308911566,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          81,
+          184
+        ],
+        [
+          86,
+          191
+        ],
+        [
+          91,
+          196
+        ],
+        [
+          92,
+          197
+        ],
+        [
+          99,
+          203
+        ],
+        [
+          100,
+          210
+        ],
+        [
+          108,
+          211
+        ],
+        [
+          115,
+          44
+        ],
+        [
+          116,
+          48
+        ],
+        [
+          120,
+          55
+        ],
+        [
+          146,
+          73
+        ],
+        [
+          148,
+          173
+        ],
+        [
+          155,
+          177
+        ],
+        [
+          158,
+          182
+        ]
+      ],
+      "maximumSpeedMPerS": 0.21050760901857127
+    },
+    {
+      "newFrame": 24,
+      "tick": 131,
+      "centroidDistanceM": 0.04621764910818364,
+      "intersectionAreaM2Numerical": 0.0003035372971732967,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          81,
+          184
+        ],
+        [
+          85,
+          191
+        ],
+        [
+          99,
+          203
+        ],
+        [
+          100,
+          210
+        ],
+        [
+          108,
+          211
+        ],
+        [
+          116,
+          46
+        ],
+        [
+          116,
+          48
+        ],
+        [
+          120,
+          55
+        ],
+        [
+          146,
+          72
+        ],
+        [
+          148,
+          174
+        ],
+        [
+          155,
+          177
+        ],
+        [
+          158,
+          182
+        ]
+      ],
+      "maximumSpeedMPerS": 0.5208067458365288
+    },
+    {
+      "newFrame": 25,
+      "tick": 132,
+      "centroidDistanceM": 0.04623354126752477,
+      "intersectionAreaM2Numerical": 0.00030134141272680916,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          81,
+          184
+        ],
+        [
+          85,
+          191
+        ],
+        [
+          99,
+          203
+        ],
+        [
+          100,
+          210
+        ],
+        [
+          108,
+          211
+        ],
+        [
+          116,
+          46
+        ],
+        [
+          116,
+          48
+        ],
+        [
+          120,
+          55
+        ],
+        [
+          146,
+          72
+        ],
+        [
+          148,
+          174
+        ],
+        [
+          155,
+          177
+        ],
+        [
+          158,
+          182
+        ]
+      ],
+      "maximumSpeedMPerS": 1.6151316914895015
+    },
+    {
+      "newFrame": 26,
+      "tick": 133,
+      "centroidDistanceM": 0.04623365451580312,
+      "intersectionAreaM2Numerical": 0.00030004554983729443,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          81,
+          184
+        ],
+        [
+          85,
+          191
+        ],
+        [
+          99,
+          203
+        ],
+        [
+          100,
+          210
+        ],
+        [
+          108,
+          211
+        ],
+        [
+          109,
+          203
+        ],
+        [
+          110,
+          203
+        ],
+        [
+          116,
+          46
+        ],
+        [
+          116,
+          48
+        ],
+        [
+          120,
+          55
+        ],
+        [
+          146,
+          72
+        ],
+        [
+          148,
+          174
+        ],
+        [
+          155,
+          177
+        ],
+        [
+          158,
+          182
+        ]
+      ],
+      "maximumSpeedMPerS": 0.45122254006000134
+    },
+    {
+      "newFrame": 27,
+      "tick": 134,
+      "centroidDistanceM": 0.04628840625424123,
+      "intersectionAreaM2Numerical": 0.0002972113953605155,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          81,
+          184
+        ],
+        [
+          85,
+          191
+        ],
+        [
+          99,
+          203
+        ],
+        [
+          100,
+          210
+        ],
+        [
+          108,
+          211
+        ],
+        [
+          109,
+          203
+        ],
+        [
+          110,
+          202
+        ],
+        [
+          116,
+          46
+        ],
+        [
+          116,
+          48
+        ],
+        [
+          120,
+          55
+        ],
+        [
+          146,
+          72
+        ],
+        [
+          148,
+          174
+        ],
+        [
+          155,
+          177
+        ],
+        [
+          158,
+          182
+        ]
+      ],
+      "maximumSpeedMPerS": 3.111760312994642
+    },
+    {
+      "newFrame": 28,
+      "tick": 135,
+      "centroidDistanceM": 0.04639350580512718,
+      "intersectionAreaM2Numerical": 0.00029214249750370285,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          81,
+          184
+        ],
+        [
+          85,
+          191
+        ],
+        [
+          99,
+          203
+        ],
+        [
+          100,
+          210
+        ],
+        [
+          108,
+          211
+        ],
+        [
+          109,
+          203
+        ],
+        [
+          110,
+          202
+        ],
+        [
+          116,
+          46
+        ],
+        [
+          116,
+          48
+        ],
+        [
+          120,
+          55
+        ],
+        [
+          146,
+          72
+        ],
+        [
+          148,
+          174
+        ],
+        [
+          155,
+          177
+        ],
+        [
+          158,
+          182
+        ]
+      ],
+      "maximumSpeedMPerS": 3.5245383076528047
+    },
+    {
+      "newFrame": 29,
+      "tick": 136,
+      "centroidDistanceM": 0.04625455964635093,
+      "intersectionAreaM2Numerical": 0.00029249546417336927,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          81,
+          184
+        ],
+        [
+          85,
+          191
+        ],
+        [
+          99,
+          203
+        ],
+        [
+          100,
+          210
+        ],
+        [
+          108,
+          211
+        ],
+        [
+          109,
+          203
+        ],
+        [
+          110,
+          202
+        ],
+        [
+          115,
+          46
+        ],
+        [
+          116,
+          48
+        ],
+        [
+          120,
+          55
+        ],
+        [
+          146,
+          72
+        ],
+        [
+          148,
+          174
+        ],
+        [
+          155,
+          177
+        ],
+        [
+          158,
+          182
+        ]
+      ],
+      "maximumSpeedMPerS": 6.135430768111527
+    },
+    {
+      "newFrame": 30,
+      "tick": 137,
+      "centroidDistanceM": 0.046210233817158795,
+      "intersectionAreaM2Numerical": 0.00029598625021839145,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          81,
+          184
+        ],
+        [
+          85,
+          191
+        ],
+        [
+          99,
+          203
+        ],
+        [
+          100,
+          210
+        ],
+        [
+          108,
+          211
+        ],
+        [
+          109,
+          203
+        ],
+        [
+          110,
+          202
+        ],
+        [
+          115,
+          46
+        ],
+        [
+          117,
+          48
+        ],
+        [
+          120,
+          55
+        ],
+        [
+          146,
+          73
+        ],
+        [
+          148,
+          174
+        ],
+        [
+          155,
+          177
+        ],
+        [
+          158,
+          182
+        ]
+      ],
+      "maximumSpeedMPerS": 6.865605781850032
+    },
+    {
+      "newFrame": 31,
+      "tick": 138,
+      "centroidDistanceM": 0.04599236433985578,
+      "intersectionAreaM2Numerical": 0.0002970533845835936,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          81,
+          184
+        ],
+        [
+          85,
+          191
+        ],
+        [
+          99,
+          203
+        ],
+        [
+          100,
+          210
+        ],
+        [
+          108,
+          211
+        ],
+        [
+          109,
+          203
+        ],
+        [
+          110,
+          202
+        ],
+        [
+          115,
+          46
+        ],
+        [
+          117,
+          48
+        ],
+        [
+          120,
+          55
+        ],
+        [
+          146,
+          73
+        ],
+        [
+          148,
+          174
+        ],
+        [
+          155,
+          177
+        ],
+        [
+          158,
+          182
+        ]
+      ],
+      "maximumSpeedMPerS": 6.934686737911712
+    },
+    {
+      "newFrame": 32,
+      "tick": 139,
+      "centroidDistanceM": 0.04562960566288552,
+      "intersectionAreaM2Numerical": 0.00029593276576068327,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          81,
+          184
+        ],
+        [
+          85,
+          191
+        ],
+        [
+          99,
+          203
+        ],
+        [
+          100,
+          210
+        ],
+        [
+          108,
+          211
+        ],
+        [
+          109,
+          203
+        ],
+        [
+          110,
+          202
+        ],
+        [
+          115,
+          46
+        ],
+        [
+          117,
+          48
+        ],
+        [
+          120,
+          55
+        ],
+        [
+          146,
+          73
+        ],
+        [
+          148,
+          174
+        ],
+        [
+          155,
+          177
+        ],
+        [
+          158,
+          182
+        ]
+      ],
+      "maximumSpeedMPerS": 7.457370690958706
+    }
+  ]
+}

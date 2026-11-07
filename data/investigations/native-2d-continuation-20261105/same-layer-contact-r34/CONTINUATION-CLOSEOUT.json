@@ -1,0 +1,477 @@
+{
+  "atUTC": "2026-11-07T00:21:26.705261+00:00",
+  "status": "PHASE_CLOSED_ALL_CANDIDATES_REJECTED_NO_PRODUCTION_ADOPTION",
+  "parentReservation": "ACTIVE; not released by this phase closeout",
+  "scope": "root sole product writer; R35\u2013R42 actual accepted-origin/contact continuation and scoped stopped-cache settlement",
+  "latestHumanConstraint": "Sentinel_998e62a53dc48191b926a1da61cda16f maximum1 local task; low-fill safe handoff/idle, only root in agent inventory",
+  "productionResult": {
+    "atUTC": "2026-11-07T00:16:21.838974+00:00",
+    "status": "PRODUCTION_UNCHANGED_NO_CANDIDATE_ADOPTED",
+    "CoreMetadataUnchangedInputs": 174,
+    "AppMetadataUnchangedInputs": 122,
+    "threeCoreSHA256": {
+      "PhysicsWorld.swift": "e8353fff96c26f623a6989bd9d10fc983f4b130e3c780c4c86ff1db62ec09cb6",
+      "ContactSolver.swift": "7b4c6c8e38c4c5159b92209fe7d6517b9fec9f16afed2db2f301bb4b3070b94e",
+      "SoftBalloon.swift": "44e3142ea2f8d0e62ee49c7e8ec697183ef6d02b6a290f582e9ac0d785a0c206"
+    },
+    "profileSHA256": "a9d6f91324371c8122f8d4808bf99c9e34486e13a19c58b85042079196eb67be",
+    "GitHEAD": "47e0d4cc8db32ddbe6e64242a861f3bc0ae1cd68",
+    "GitIndexSHA256": "30a9e63942ef02c5d8a3d39bc548f2d884a9a4d70758ed50409b7ef8be7ee839",
+    "metadataFirstPolicy": "R33 manifest reused for unchanged inputs; only current three relevant source payloads hashed",
+    "C40CombinationBuilds": 0,
+    "AppBuilds": 0,
+    "AppLaunches": 0
+  },
+  "latestCandidate": {
+    "name": "R42",
+    "CoreBuildSeconds": 173.907,
+    "acceptedPositiveFrames": 32,
+    "rejectedFrame": 33,
+    "reason": "reference_current_endpoint_representable_endpoint_contact_unresolved",
+    "lastExactProperCrossings": 14,
+    "lastIntersectionAreaM2Numerical": 0.00029593276576068327,
+    "sameWorldRollbackObserved": false,
+    "extraWorldOrGetterAfterFailure": false,
+    "controls": "normal/third/wall NOT RUN because primary rejected",
+    "sourceCombination": "C40 three-source zero-fuzz forward/reverse exact;0combined Core builds"
+  },
+  "additionalEvidence": {
+    "R41AcceptedPositiveFrames": 17,
+    "R41Failure": "four adjacent grid vectors all violate unchanged cap at frame18",
+    "oldNewPureTransformContract": "actual R37 rejects artificial throat proxy, actual R41 accepts valid actual domain, exact q/history transport and v/m unchanged,0physical steps"
+  },
+  "processes": {
+    "recordedGroups": [
+      {
+        "receipt": "accepted-transport-r35/candidate-build/compiler-0.process.json",
+        "pid": 57190,
+        "pgid": 57190,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "accepted-transport-r35/candidate-build/compiler-1.process.json",
+        "pid": 57199,
+        "pgid": 57199,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "accepted-transport-r35/candidate-execution/compile.process.json",
+        "pid": 68138,
+        "pgid": 68138,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "accepted-transport-r35/candidate-execution/run.process.json",
+        "pid": 78469,
+        "pgid": 78469,
+        "exitCode": -5,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "committed-transport-r36/candidate-build/compiler-0.process.json",
+        "pid": 86081,
+        "pgid": 86081,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "committed-transport-r36/candidate-build/compiler-1.process.json",
+        "pid": 86195,
+        "pgid": 86195,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "committed-transport-r36/candidate-execution/compile.process.json",
+        "pid": 97222,
+        "pgid": 97222,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "committed-transport-r36/candidate-execution/run.process.json",
+        "pid": 97259,
+        "pgid": 97259,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "coherent-transport-gate-r37/candidate-build/compiler-0.process.json",
+        "pid": 20884,
+        "pgid": 20884,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "coherent-transport-gate-r37/candidate-build/compiler-1.process.json",
+        "pid": 20893,
+        "pgid": 20893,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "coherent-transport-gate-r37/candidate-execution/compile.process.json",
+        "pid": 28577,
+        "pgid": 28577,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "coherent-transport-gate-r37/candidate-execution/run.process.json",
+        "pid": 28586,
+        "pgid": 28586,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "material-transport-r38/candidate-build/compiler-0.process.json",
+        "pid": 32795,
+        "pgid": 32795,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "material-transport-r38/candidate-build/compiler-1.process.json",
+        "pid": 32799,
+        "pgid": 32799,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "material-transport-r38/candidate-execution/compile.process.json",
+        "pid": 40862,
+        "pgid": 40862,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "material-transport-r38/candidate-execution/run.process.json",
+        "pid": 40869,
+        "pgid": 40869,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "coupled-escape-r39/candidate-build/compiler-0.process.json",
+        "pid": 59814,
+        "pgid": 59814,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "coupled-escape-r39/candidate-build/compiler-1.process.json",
+        "pid": 59819,
+        "pgid": 59819,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "coupled-escape-r39/candidate-execution/compile.process.json",
+        "pid": 66431,
+        "pgid": 66431,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "coupled-escape-r39/candidate-execution/run.process.json",
+        "pid": 66470,
+        "pgid": 66470,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "coupled-escape-r39/failure-causality/candidate-execution/compile.process.json",
+        "pid": 71581,
+        "pgid": 71581,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "coupled-escape-r39/failure-causality/candidate-execution/run.process.json",
+        "pid": 71611,
+        "pgid": 71611,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "single-owner-escape-r40/candidate-build/compiler-0.process.json",
+        "pid": 79497,
+        "pgid": 79497,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "single-owner-escape-r40/candidate-build/compiler-1.process.json",
+        "pid": 79506,
+        "pgid": 79506,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "single-owner-escape-r40/candidate-execution/compile.process.json",
+        "pid": 88054,
+        "pgid": 88054,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "single-owner-escape-r40/candidate-execution/run.process.json",
+        "pid": 88058,
+        "pgid": 88058,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "single-owner-escape-r40/cap-execution/compile.process.json",
+        "pid": 5542,
+        "pgid": 5542,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "single-owner-escape-r40/cap-execution/run.process.json",
+        "pid": 5570,
+        "pgid": 5570,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "representable-escape-r41/candidate-build/compiler-0.process.json",
+        "pid": 10995,
+        "pgid": 10995,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "representable-escape-r41/candidate-build/compiler-1.process.json",
+        "pid": 11000,
+        "pgid": 11000,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "representable-escape-r41/candidate-execution/compile.process.json",
+        "pid": 22785,
+        "pgid": 22785,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "representable-escape-r41/candidate-execution/run.process.json",
+        "pid": 23001,
+        "pgid": 23001,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "representable-escape-r41/cap-execution/compile.process.json",
+        "pid": 30615,
+        "pgid": 30615,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "representable-escape-r41/cap-execution/run.process.json",
+        "pid": 30651,
+        "pgid": 30651,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "representable-escape-r41/transform-contract-execution/new/compile.process.json",
+        "pid": 28053,
+        "pgid": 28053,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "representable-escape-r41/transform-contract-execution/new/run.process.json",
+        "pid": 28060,
+        "pgid": 28060,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "representable-escape-r41/transform-contract-execution/old/compile.process.json",
+        "pid": 28016,
+        "pgid": 28016,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "representable-escape-r41/transform-contract-execution/old/run.process.json",
+        "pid": 28052,
+        "pgid": 28052,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "admissible-escape-r42/candidate-build/compiler-0.process.json",
+        "pid": 33162,
+        "pgid": 33162,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "admissible-escape-r42/candidate-build/compiler-1.process.json",
+        "pid": 33164,
+        "pgid": 33164,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "admissible-escape-r42/candidate-execution/compile.process.json",
+        "pid": 40415,
+        "pgid": 40415,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "admissible-escape-r42/candidate-execution/run.process.json",
+        "pid": 40439,
+        "pgid": 40439,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "continuation-settlement/conserve-caches.process.json",
+        "pid": 43014,
+        "pgid": 43014,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "continuation-settlement/storage-final.process.json",
+        "pid": 52175,
+        "pgid": 52175,
+        "exitCode": 1,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      },
+      {
+        "receipt": "continuation-settlement/storage-recheck.process.json",
+        "pid": 54482,
+        "pgid": 54482,
+        "exitCode": 0,
+        "groupAbsentAtReturn": true,
+        "signals": []
+      }
+    ],
+    "endedCount": 45,
+    "allRecordedGroupsEndedAtReturn": true,
+    "ownNecessaryBuildWorldProcessesRemaining": 0,
+    "nextCompileOrWorldQueued": false,
+    "signalsSent": 0,
+    "otherOwnerProcessesTouched": 0,
+    "AppUI": 0,
+    "newSessions": 0,
+    "pendingUI": [],
+    "TextEditRetried": false,
+    "sharedLock": "all build/World/value-control finally paths released normally",
+    "finalSharedLockCheck": "nonblocking acquire and immediate unlock succeeded after all own workloads ended; no lock removed or peer signalled",
+    "agentInventory": "collaboration.list_agents observed only /root running, no child agent/session started"
+  },
+  "data": {
+    "classification": "source/scripts/patches/concise receipts useful and retained in topic; full3-source before/after/combination copies and CP/frozen systems ignored,indexed,parent ACTIVE; released stopped caches exact cold conservation",
+    "cacheReceipt": "CONTINUATION-CACHE-CONSERVATION.json",
+    "coldCarrier": "data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/raw/r35-r41-closed-cli-caches.tar.xz",
+    "coldCarrierBytes": 187918916,
+    "coldCarrierAllocatedBytes": 201633792,
+    "retiredOriginalLogicalBytes": 627876514,
+    "retiredOriginalAllocatedBytes": 629215232,
+    "fullIndependentRestoreVerified": true,
+    "rawCPFiles": 25,
+    "rawLogicalBytesMoved": 7932922,
+    "rawAllocatedBytesMoved": 7991296,
+    "sameVolumeMovesPhysicalReclamationBytes": 0,
+    "hotValues": {
+      "atUTC": "2026-11-07T00:18:31.606127+00:00",
+      "retained": [
+        {
+          "path": "data/build-cache/swiftpm/tasks/native-admissible-escape-r42-20261106",
+          "fileCount": 87,
+          "logicalBytes": 89657670,
+          "allocatedBytes": 89849856,
+          "classification": "current rejected R42 coherent native/module/host and compiler values retained hot for parent ACTIVE sequential actual-entry diagnosis; no running consumer now, no original retirement authorized here"
+        }
+      ],
+      "otherProtected": "unchanged R31 native, R31/R33 signed Apps,335Core/126App rollback values; all topic source and CP inputs",
+      "technicallyClearableRemainingPathsInNewScope": [],
+      "technicallyClearableRemainingLogicalBytes": 0,
+      "reason": "All scoped released caches conserved/retired. Current native and source/unique CPs remain parent ACTIVE, not new clearable payloads."
+    },
+    "cacheFreeBeforeBytes": 94990430208,
+    "cacheFreeAfterBytes": 95417815040,
+    "freeNowBytes": 95407681536,
+    "minimumFreeFloorBytes": 10737418240,
+    "physicalAttribution": "Shared Mac observed free-space change is not isolated reclaim measurement; do not attribute user actions.",
+    "scopedTechnicallyClearableRemainingPaths": [],
+    "scopedTechnicallyClearableRemainingLogicalBytes": 0
+  },
+  "storageCheck": {
+    "firstExitCode": 1,
+    "firstIssues": "one own broken current Markdown link to this closeout target, plus3inherited warnings",
+    "firstEvidence": "admissible-escape-r42/STORAGE-FIRST.json",
+    "resolution": "concrete closeout link created; actual complete storage recheck passed",
+    "finalEvidence": "admissible-escape-r42/STORAGE-FINAL.json",
+    "finalExitCode": 0,
+    "finalOK": true,
+    "errors": 0,
+    "warnings": [
+      "excessive_cache_usage",
+      "pending_data_lifecycle",
+      "pending_worktree_disposition"
+    ],
+    "availableBytes": 95410778112
+  },
+  "remainingBlocker": "R42 converged global QP direction repeatedly encounters actual body0 edge115/body1 edge45 finite entry near1.2e-9; endpoint contact unresolved. Need coherent finite-feature mechanical response, no certificate/budget/tolerance weakening. No next candidate implemented.",
+  "lowFill": "C46 failed after33 deepRound steps; owner exact rollback/chord audit conserved, idle, not promoted. Stable C40, compatibility and real combinedCore/App/FPS remain open.",
+  "review": "data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/CONTINUATION-REVIEW.md",
+  "validation": "git diff --check passed scoped current docs/requirements/indexes/cache ledger/ignore edits; new Python entrypoints parsed; no physical test rerun after refusal"
+}

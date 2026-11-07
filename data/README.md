@@ -1,3 +1,7 @@
+## 2026-11-07 当前迁云数据与清理前置
+
+[Mac到云端交接](investigations/native-2d-continuation-20261105/same-layer-contact-r34/MAC-TO-CLOUD-HANDOFF.json)只保留三份变化Core源、依赖pins、必要恢复资源/输入与精确反证；R43/R44原生步骤均结束且候选拒用，算法已停止本机续算。C46包原Drive目录成功并完整SHA回读，现有云端接收13清单项/14members通过；R42–R44仍待范围提交后上传和回读。全部门完成之前不启动完整空间清理，热native和独有源/输入继续保护。
+
 ## 2026-10-29 两湿体纯值准备
 
 [Core53b0b22b与净收益待验入口](exports/liquid-integration-multisession-20261028/native-self-contained-candidate-20261028/product-loop-01/async-wet-publication-01/wet-pair-01/README.md)，当前对象和必要恢复值保留。

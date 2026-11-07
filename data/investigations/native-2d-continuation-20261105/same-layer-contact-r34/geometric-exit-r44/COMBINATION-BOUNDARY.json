@@ -1,0 +1,34 @@
+{
+  "utc": "2026-11-07T00:44:37.649377+00:00",
+  "status": "EXPLICIT_R43_C40_BRIDGE_PLUS_EXACT_R44_DELTA_SOURCE_ONLY",
+  "C40Identity": "29556f65c10768d2bc3c72e71a245b163b6f53c4eb9c5ba89da11fc55ac190c1",
+  "C40PrePins": {
+    "SoftBalloon.swift": "c79c2f3a8088716f654a0d80011f8271adad0dcb4cb20f1d538adb31bd36553b",
+    "ContactSolver.swift": "038592e0df79bb3913e59f89fca2210554496155cb816c86b037294e96e703bf",
+    "PhysicsWorld.swift": "ac168cb73b6b7420761aea593119b5a095fad396a1c17612b22196fbd1965388"
+  },
+  "C40PlusR44PostPins": {
+    "SoftBalloon.swift": "e667f44051a946c4827c42faf012d6173e6070c5bcb4fdd1e44a574a3cc635aa",
+    "ContactSolver.swift": "4bfa3038d3c21782cde4f91ae2a49909aad09f3fdeb8ca29722a5c9946b35727",
+    "PhysicsWorld.swift": "b2e5682d0e67fa78b8efafc054f4eadf17d21f7335f9bda1c5cb582bfb76f8cb"
+  },
+  "R44DeltaSHA256": "bc336ef31c77de4a6c8f6ec750e78980ca5b432c7f51575018ea236ae771acba",
+  "rebasedPatchSHA256": "3fdb243a0d2ff49f05c3fa0701956c4414d24386f149689966645d6c265aa75a",
+  "forwardReverse": [
+    {
+      "reverse": false,
+      "exit": 0,
+      "output": "patching file 'Sources/BalloonCore/SoftBalloon.swift'\npatching file 'Sources/BalloonCore/ContactSolver.swift'\npatching file 'Sources/BalloonCore/PhysicsWorld.swift'\n"
+    },
+    {
+      "reverse": true,
+      "exit": 0,
+      "output": "patching file 'Sources/BalloonCore/SoftBalloon.swift'\npatching file 'Sources/BalloonCore/ContactSolver.swift'\npatching file 'Sources/BalloonCore/PhysicsWorld.swift'\n"
+    }
+  ],
+  "exactReverseToAllC40Pins": true,
+  "combinedCoreBuilds": 0,
+  "productionWrites": 0,
+  "C46Applied": false,
+  "AppProfileCopied": false
+}

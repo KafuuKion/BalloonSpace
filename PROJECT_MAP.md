@@ -1,3 +1,7 @@
+# 2026-11-07 Mac安全收束、算法精确迁云
+
+[源码/依赖/输入/失败交接](data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/MAC-TO-CLOUD-HANDOFF.json)、[13个新自有组结束](data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/MAC-SAFE-STOP.json)与[C46云包实收](data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/C46-CLOUD-PACKET.json)为当前入口。R42–R44候选未合流，生产R33/R31保持。用户只留Mac专属工作，当前无此待执行步骤；先适当提交并核验全部云端实收，再完整空间清理，不自动push。
+
 ## 2026-10-25 两份隔离App候选构建与完整备份，均未运行
 
 第一份a5eb0016：Softcbae/Contact6e/原样World1e612，1Core+1App，journal未接入；[恢复索引](<redacted-private-drive-link>)完成3片重组/69成员恢复/签名及原字节回读，载体SHAefcd1852…64cea2。第二份fe8f0a98：同Soft/Contact，实际Worlda7a43（仅观察差分机械剥离精确恢复base1e612），复用准确非额外SoftobserverONCore9a7bd/module4abcb，0Core+1App/88源，Runtimeb3d8/helper3efc已接线但默认OFF；[恢复索引](<redacted-private-drive-link>)完成3片重组/63成员恢复/签名和回读，SHA dfafa66a…dde5e4。

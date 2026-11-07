@@ -1,0 +1,13 @@
+{
+  "decision": "REJECTED_REPRESENTABILITY_NOT_APPLIED",
+  "acceptedFrames": 13,
+  "firstRefusal": "contact_provenance_transform_cap",
+  "lastOverlapAreaNumericalM2": 0.0014867205017341442,
+  "lastCentroidDistanceM": 0.02980929113657683,
+  "originHistorySharedInventoryAudits": 13,
+  "nativeNoPhysicalStepValueProof": "CAP-VALUE-RESULT.json",
+  "actualCriticalEdge": 41,
+  "growthBeyondUnchangedEntryBoundM": 3.946495907847236e-17,
+  "newModelR41": "same transform gates, construct adjacent grid vector then certify before Root grant",
+  "productionWrites": 0
+}

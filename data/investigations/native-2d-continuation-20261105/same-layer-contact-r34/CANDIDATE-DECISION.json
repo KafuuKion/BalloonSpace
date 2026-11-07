@@ -1,0 +1,16 @@
+{
+  "atUTC": "2026-11-06T22:21:17.659121+00:00",
+  "decision": "REJECTED_AS_INSUFFICIENT_NOT_APPLIED",
+  "candidateWorldSHA256": "49fd14658ae3e741c62b34cad6be9b763bd82495577840234b6e904eda1bab64",
+  "nativeCoreCompileSeconds": 170.48473637498682,
+  "candidateFrames": 96,
+  "fullRestorationCPDifferences": [],
+  "terminalExactCrossings": 12,
+  "terminalIntersectionAreaM2": 0.005096065619703165,
+  "terminalMaximumSpeedMPS": 0.844291672655137,
+  "terminalGeometryFrozen": true,
+  "whatItShows": "Deferring early pair transport alone does not close same-layer contact liveness/history ownership. Initial restoration fully matches original CP; failure is not a changed test prefix. No product adoption or App build justified.",
+  "nextDiagnostic": "One new R31 substep from its own stalled CP with existing static value capture; compiled, pending C41 shared lock at latest attempt",
+  "productionWorldSHA256": "e8353fff96c26f623a6989bd9d10fc983f4b130e3c780c4c86ff1db62ec09cb6",
+  "AppUI": 0
+}

@@ -1,0 +1,13 @@
+{
+  "decision": "REJECTED_NO_LIVENESS_FIX",
+  "acceptedFrames": 128,
+  "actualRestorationOriginHistorySharedAndInventoryAudits": 128,
+  "terminalStillOverlapping": true,
+  "laterGeometryStagnated": true,
+  "terminalAreaM2": 0.005423806072108298,
+  "terminalCentroidDistanceM": 0.004435157575010164,
+  "terminalSpeedMPS": 0.043943580539261874,
+  "sourceCause": "transport event cuts approach0 at existing nonconvex pair edge handoffs; physical field can consume accepted exit translation. R39 couples the same plan into transport responsibility and one zero-target QP centroid row.",
+  "productionWrites": 0,
+  "sameSourceRetry": false
+}

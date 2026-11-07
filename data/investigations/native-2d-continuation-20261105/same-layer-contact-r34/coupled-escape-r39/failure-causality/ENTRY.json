@@ -1,0 +1,15 @@
+{
+  "purpose": "one bounded reproduction of first already-refused R39 step to export existing detached refusal/captured numerical systems; no pass retry, no source change, no observer callback, no body getter after refusal",
+  "nativeCandidatePins": {
+    "PhysicsWorld.swift": "5018c46f00d3abf6906bb325046979372e56e3fc88b966bdc0e8a387afc295b0",
+    "ContactSolver.swift": "da0b18e5fb8875ae326a06b2ebe4331fd744d4beaad93a7eac81cb123a6997e1",
+    "SoftBalloon.swift": "c7569f74d67e05574c39eeb833002c2f93b017c3633c365a3247f71269356283"
+  },
+  "newSubstepsAttempted": 1,
+  "oldApproachOrReleaseReplays": 0,
+  "hostSHA256": "ddc0dfca3c5c5017eac3446eb98eb349b72ed8b5c61281005dcf78053de5e781",
+  "publicExportAPIs": [
+    "world.emitRefusalDiagnostic",
+    "ContactSolver.emitCapturedNumericalContactSystem"
+  ]
+}

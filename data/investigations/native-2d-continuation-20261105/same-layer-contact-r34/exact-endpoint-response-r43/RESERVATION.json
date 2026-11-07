@@ -1,0 +1,8 @@
+{
+  "status": "ACTIVE",
+  "parentReservation": "R34 overall ACTIVE",
+  "owner": "cloud algorithm continuation; Mac preserves source/native/evidence",
+  "productionModified": false,
+  "currentWork": "no local algorithm compute or test queued; local only necessary publication/transfer then gated storage cleanup",
+  "phaseStatus": "CLOSED_REJECTED_PORTABLE_WORK_HANDOFF"
+}

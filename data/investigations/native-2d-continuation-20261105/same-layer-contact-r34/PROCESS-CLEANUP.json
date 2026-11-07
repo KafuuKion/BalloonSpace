@@ -1,0 +1,87 @@
+{
+  "atUTC": "2026-11-06T22:26:28.312770+00:00",
+  "ownProcesses": [
+    {
+      "receipt": "candidate-build/compiler-0.process.json",
+      "pid": 60410,
+      "pgid": 60410,
+      "status": "ENDED_CONFIRMED",
+      "exitCode": 0,
+      "groupAbsent": true
+    },
+    {
+      "receipt": "candidate-build/compiler-1.process.json",
+      "pid": 60412,
+      "pgid": 60412,
+      "status": "ENDED_CONFIRMED",
+      "exitCode": 0,
+      "groupAbsent": true
+    },
+    {
+      "receipt": "candidate-execution/compile.process.json",
+      "pid": 70297,
+      "pgid": 70297,
+      "status": "ENDED_CONFIRMED",
+      "exitCode": 0,
+      "groupAbsent": true
+    },
+    {
+      "receipt": "candidate-execution/run.process.json",
+      "pid": 70343,
+      "pgid": 70343,
+      "status": "ENDED_CONFIRMED",
+      "exitCode": 0,
+      "groupAbsent": true
+    },
+    {
+      "receipt": "diagnose-stalled-r31/execution/compile.process.json",
+      "pid": 77105,
+      "pgid": 77105,
+      "status": "ENDED_CONFIRMED",
+      "exitCode": 0,
+      "groupAbsent": true
+    },
+    {
+      "receipt": "diagnose-stalled-r31/execution/run.process.json",
+      "pid": 87827,
+      "pgid": 87827,
+      "status": "ENDED_CONFIRMED",
+      "exitCode": 0,
+      "groupAbsent": true
+    },
+    {
+      "receipt": "execution/compile.process.json",
+      "pid": 20767,
+      "pgid": 20767,
+      "status": "ENDED_CONFIRMED",
+      "exitCode": 0,
+      "groupAbsent": true
+    },
+    {
+      "receipt": "execution/run.process.json",
+      "pid": 20816,
+      "pgid": 20816,
+      "status": "ENDED_CONFIRMED",
+      "exitCode": 0,
+      "groupAbsent": true
+    },
+    {
+      "receipt": "settlement/conserve-cache.process.json",
+      "pid": 99297,
+      "pgid": 99297,
+      "status": "ENDED_CONFIRMED",
+      "exitCode": 0,
+      "groupAbsent": true
+    }
+  ],
+  "allKnownGroupsEnded": true,
+  "ownNecessaryProcessesRemaining": 0,
+  "othersTerminated": 0,
+  "newSessions": 0,
+  "UIActions": 0,
+  "pendingUIActions": [],
+  "TextEditRetried": false,
+  "lock": "R34 build and one-substep diagnostic both finally released; C41 owns its own independent continuation/build",
+  "historicalLockPending": "two nonblocking diagnostic attempts started no World; third attempt completed exactly one substep, LOCK-RELEASED.json confirms natural release",
+  "includesCacheConservationGroup": true
+}

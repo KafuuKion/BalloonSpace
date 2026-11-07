@@ -1,0 +1,20 @@
+{
+  "atUTC": "2026-11-06T23:20:33.279737+00:00",
+  "decision": "REJECTED_LEGACY_PROXY_GATE_NOT_APPLIED",
+  "acceptedFrames": 4,
+  "nextFrameRefusal": {
+    "error": "contact_provenance_transform_nozzle",
+    "kind": "rejection",
+    "newFrame": 5,
+    "worldAdvanceReturned": false
+  },
+  "originHistorySharedAndInventoryAuditsPassed": 4,
+  "acceptedOuterGeometryNumericallyValid": true,
+  "body1AcceptedThroatProxyArea": -2.0011761447946697e-07,
+  "sourceContract": "prepareReferenceEndpointGeometry already validates actual ordered material domain and explicitly excludes artificial root-chord proxy; cold transform still had legacy area/floatArea gate",
+  "noThresholdLowered": true,
+  "next": "R38 routes current numerical reference transform through SAME full material-domain validator, repair:false",
+  "productionWrites": 0,
+  "ownRunGroupAbsent": true,
+  "nativeRunExitCode": 0
+}

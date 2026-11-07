@@ -1,0 +1,23 @@
+{
+  "atUTC": "2026-11-06T22:46:25.989112+00:00",
+  "status": "ACTIVE",
+  "owner": "root sole product writer",
+  "mutationSet": [
+    "this topic",
+    "new native-recovery-transport-r35 task cache and bounded own temporary test output"
+  ],
+  "productionSet": "sole writer; no writes before native decision",
+  "prePins": {
+    "PhysicsWorld.swift": "e8353fff96c26f623a6989bd9d10fc983f4b130e3c780c4c86ff1db62ec09cb6",
+    "ContactSolver.swift": "7b4c6c8e38c4c5159b92209fe7d6517b9fec9f16afed2db2f301bb4b3070b94e",
+    "SoftBalloon.swift": "44e3142ea2f8d0e62ee49c7e8ec697183ef6d02b6a290f582e9ac0d785a0c206"
+  },
+  "inputCheckpoint": "~/Documents/Dev/BalloonSpace/data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/raw/checkpoints/diagnostic/terminal.checkpoint",
+  "semantics": "one geometry-admitted automatic translation at accepted substep origin; same translation in reference prediction history and shared-contact origin. Keep final contact constraints, old gates, R31 return and R33 profile. No post-hoc achieved projection.",
+  "C40Stable": "29556f65c10768d2bc3c72e71a245b163b6f53c4eb9c5ba89da11fc55ac190c1",
+  "C42": "433482169c946f38218619cf08b2dcaaa8f125d02684e49d554c373745d67511 remains independent, not promoted",
+  "newAppOrUI": false,
+  "parallelMainLines": 2,
+  "phaseStatus": "CLOSED_REJECTED_NOT_ADOPTED",
+  "reason": "overall R34 parent reservation remains ACTIVE; source/CP/necessary current native remain protected. Phase ended, no processes queued."
+}

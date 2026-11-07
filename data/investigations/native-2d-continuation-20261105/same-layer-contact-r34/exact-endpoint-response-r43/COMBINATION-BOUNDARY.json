@@ -1,0 +1,44 @@
+{
+  "atUTC": "2026-11-07T00:31:31.798196+00:00",
+  "C40Identity": "29556f65c10768d2bc3c72e71a245b163b6f53c4eb9c5ba89da11fc55ac190c1",
+  "R43PatchSHA256": "4c9cff19bdfe16508e686e8ea1d5098c353ffe2d7d5e2b8a50f007f596761056",
+  "C40PrePins": {
+    "SoftBalloon.swift": "c79c2f3a8088716f654a0d80011f8271adad0dcb4cb20f1d538adb31bd36553b",
+    "ContactSolver.swift": "038592e0df79bb3913e59f89fca2210554496155cb816c86b037294e96e703bf",
+    "PhysicsWorld.swift": "ac168cb73b6b7420761aea593119b5a095fad396a1c17612b22196fbd1965388"
+  },
+  "forward": {
+    "exit": 1,
+    "stdout": "patching file 'Sources/BalloonCore/PhysicsWorld.swift'\npatching file 'Sources/BalloonCore/ContactSolver.swift'\npatching file 'Sources/BalloonCore/SoftBalloon.swift'\n1 out of 12 hunks failed--saving rejects to 'Sources/BalloonCore/SoftBalloon.swift.rej'\n",
+    "stderr": ""
+  },
+  "combinedCoreBuilds": 0,
+  "productionWrites": 0,
+  "AppProfileCopied": false,
+  "sourceContextOnly": true,
+  "bridge": {
+    "reason": "C40 guards old lateULP call under !c23JointActive, so production-context deletion hunk fails F0. Remove exact guarded invocation as well; keep C40 certified q equality and c23JointActive no-repair branch unchanged.",
+    "oldExactLine": "            if !c23JointActive {q=try separateReferenceRepresentableContacts(q)}",
+    "initialPartialSoftSHA256": "fbf4ad1f384382d7ab9e205a1ce40788840e938a9ceb1afd2db554330e98d66a",
+    "newSoftSHA256": "e667f44051a946c4827c42faf012d6173e6070c5bcb4fdd1e44a574a3cc635aa",
+    "notAutomaticFuzzyMerge": true
+  },
+  "rebasedPatchSHA256": "4ebffef89512cc147c581e8a03ea4671964da58be7a0c2993e7f2975061f0c13",
+  "rebasedPatchBytes": 53468,
+  "rebasedForward": {
+    "exit": 0,
+    "output": "patching file 'Sources/BalloonCore/SoftBalloon.swift'\npatching file 'Sources/BalloonCore/ContactSolver.swift'\npatching file 'Sources/BalloonCore/PhysicsWorld.swift'\n"
+  },
+  "rebasedReverse": {
+    "exit": 0,
+    "output": "patching file 'Sources/BalloonCore/SoftBalloon.swift'\npatching file 'Sources/BalloonCore/ContactSolver.swift'\npatching file 'Sources/BalloonCore/PhysicsWorld.swift'\n"
+  },
+  "exactReverseToAllC40Pins": true,
+  "C40PlusR43PostPins": {
+    "SoftBalloon.swift": "e667f44051a946c4827c42faf012d6173e6070c5bcb4fdd1e44a574a3cc635aa",
+    "ContactSolver.swift": "4586639576399a6234059dc78492d8c224624dd5f3dfce64ce804c175ce60fd0",
+    "PhysicsWorld.swift": "af40c6913d05e575c4162b857bc3567093584a15454b2d35909f75f4a7134cc4"
+  },
+  "status": "EXPLICIT_ONE_HUNK_C40_BRIDGE_AND_EXACT_REBASED_FORWARD_REVERSE_SOURCE_ONLY",
+  "updatedUTC": "2026-11-07T00:32:29.602983+00:00"
+}

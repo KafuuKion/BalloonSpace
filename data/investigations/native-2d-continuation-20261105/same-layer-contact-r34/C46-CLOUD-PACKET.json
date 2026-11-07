@@ -1,0 +1,95 @@
+{
+  "atUTC": "2026-11-07T00:42:55.064209+00:00",
+  "status": "FRESH_REMOTE_BYTES_SHA256_MATCH",
+  "carrier": "~/Documents/Dev/BalloonSpace/data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/raw/c46-finite-entry-review-20261107.zip",
+  "carrierBytes": 1065722,
+  "carrierSHA256": "460413531bd36cb40950b183b42a996862189fc3da7a5b2c19a418c74f340ab2",
+  "carrierMD5": "d801286edb951987fbd11cfe5b1bb978",
+  "carrierAllocatedBytes": 1069056,
+  "memberCount": 14,
+  "sourceIdentity": "631c6a77383a5cfe057ce29ac025cde6dc9a0ce8b200f889b82986e976707750",
+  "originalsUnchanged": true,
+  "zipMemberBytesSHA256Verified": true,
+  "fullProjectRepack": false,
+  "nativeOrWorldExecutions": 0,
+  "manifest": {
+    "source/SoftBalloon.swift": {
+      "bytes": 3677660,
+      "sha256": "c79c2f3a8088716f654a0d80011f8271adad0dcb4cb20f1d538adb31bd36553b"
+    },
+    "source/ContactSolver.swift": {
+      "bytes": 501457,
+      "sha256": "32ba77ea5a2f8ecd9167a0ae6b76264b1dcfde30de13ded4b9617c4d5311615d"
+    },
+    "source/HoleV2BoundedDyadic.swift": {
+      "bytes": 4250,
+      "sha256": "bafe1a205a006ecd1874853a0c9f22146674969af3a42ad0ad74085a40412f55"
+    },
+    "CANDIDATE-IDENTITY.json": {
+      "bytes": 22232,
+      "sha256": "335a3b01b498fac78e4d853122247687343b3336927ddd4bfb4393d163b38a68"
+    },
+    "ROUND-FAILURE-WITNESS.json": {
+      "bytes": 374474,
+      "sha256": "a4d4134c4ff59028fa6813639cf6073e84f7fc2dfd12c38f90ac7a6b63f88098"
+    },
+    "RESULT.json": {
+      "bytes": 3426,
+      "sha256": "fbbbf2ea1cc6a9064d42def45b1f47b78e00475bb8b8c5a83439cbcf8ef224dc"
+    },
+    "MODEL.md": {
+      "bytes": 1885,
+      "sha256": "b37ef6def7a5ec1b3ed0479aeb7dd1aa34241dde98f2dbe9464a0963e86f3bf1"
+    },
+    "SOURCE-REVIEW.md": {
+      "bytes": 753,
+      "sha256": "89ae5e9b4d0e4689d1a6aa1da69beb12a250ab5269f663f86e23bc4cf6ff1366"
+    },
+    "SINGLE-OWNER-HANDOFF.md": {
+      "bytes": 4958,
+      "sha256": "e29821e9373266cc01bc56eca8d18778957a00c5094294598d63020eb09a0be4"
+    },
+    "c46-from-c40.patch": {
+      "bytes": 29820,
+      "sha256": "6953e05558d13a6b4ce08ad6265911d0b8723d6fe88d059e729ab2f5adad37ac"
+    },
+    "inputs/edge-side-commands.json": {
+      "bytes": 87966,
+      "sha256": "0a60e580c0270b801ff3777a5623bd98e148def007df6884be2a0839d57b5032"
+    },
+    "inputs/edge-side-fixture.json": {
+      "bytes": 33982,
+      "sha256": "28c6a0b94f977ed6385e9639f60b2c3a0143336c5b8e389ee658ee0848649e70"
+    },
+    "INDEX.json": {
+      "bytes": 6529,
+      "sha256": "e7e3bb05fa90744833b6136b6ba4591e6de1c84ba22c6ab6821000ef9b3fbeff"
+    }
+  },
+  "destinationFolder": "1Cd5ubHM8V1e8DDbzJYCLOHdF1ql3pcOz",
+  "verifiedDestinationTitle": "BalloonSpace-evidence-2026-10-01",
+  "CurrentCatalogOverwritten": false,
+  "rejectionUTC": "2026-11-07T00:43:48.960069+00:00",
+  "remoteFileID": "1QzS3LbdcWuUT0fBH8zXxH-BPHSvQX_WE",
+  "uploadAttempts": 2,
+  "reason": "ZIP contains nonpublic source code and diagnostic inputs; no trusted user message explicitly authorizes sharing this payload to that destination.",
+  "pendingQuestion": "explicitly authorize this exact1065722B ZIP to folder1Cd5ubHM8V1e8DDbzJYCLOHdF1ql3pcOz",
+  "workaroundOrAlternateDestinationAttempted": false,
+  "remoteURL": "<redacted-private-drive-link>",
+  "explicitHumanAuthorization": "direct async user reply: \u6388\u6743\u4e0a\u4f20\u8fd9\u4e2a\u7cbe\u786eZIP\u5230\u8be5\u76ee\u5f55",
+  "lastUploadUTC": "2026-11-07T00:48:00.065187+00:00",
+  "sharingChanged": false,
+  "remoteMetadata": {
+    "id": "1QzS3LbdcWuUT0fBH8zXxH-BPHSvQX_WE",
+    "size": 1065722,
+    "mimeType": "application/zip",
+    "parents": [
+      "1Cd5ubHM8V1e8DDbzJYCLOHdF1ql3pcOz"
+    ]
+  },
+  "remoteFullByteHashVerified": true,
+  "remoteReadbackBytes": 1065722,
+  "remoteReadbackSHA256": "460413531bd36cb40950b183b42a996862189fc3da7a5b2c19a418c74f340ab2",
+  "remoteVerifiedUTC": "2026-11-07T00:57:24.805623+00:00",
+  "readbackMethod": "explicit bounded existing Drive raw-fetch compatibility; isolate decode/SHA256 with3known vectors passed, no base64 printed or local carrier duplicate"
+}

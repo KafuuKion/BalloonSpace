@@ -1,0 +1,35 @@
+{
+  "atUTC": "2026-11-06T23:58:02.802419+00:00",
+  "status": "ISOLATED_NOT_ADOPTED",
+  "prePins": {
+    "PhysicsWorld.swift": "e8353fff96c26f623a6989bd9d10fc983f4b130e3c780c4c86ff1db62ec09cb6",
+    "ContactSolver.swift": "7b4c6c8e38c4c5159b92209fe7d6517b9fec9f16afed2db2f301bb4b3070b94e",
+    "SoftBalloon.swift": "44e3142ea2f8d0e62ee49c7e8ec697183ef6d02b6a290f582e9ac0d785a0c206"
+  },
+  "postPins": {
+    "PhysicsWorld.swift": "f5f11d937e5c93016dd2de6d0bfdd84b998f8d5c1640aa4b6c32016c7325bded",
+    "ContactSolver.swift": "da0b18e5fb8875ae326a06b2ebe4331fd744d4beaad93a7eac81cb123a6997e1",
+    "SoftBalloon.swift": "b7b77a3396e295f24aba53e49a9fe5353d6e439c51d15335b902a753adc4f359"
+  },
+  "patchBytes": 40659,
+  "patchSHA256": "61768328674e728c40523a69255d101d702dba3980ec9248d29fe148067bcdb6",
+  "priorRejected": "R40 advanced13 coherent steps then binary64 pure translation worsened an existing edge defect by3.95e-17m; native read-only value audit confirms two adjacent grid vectors pass unchanged gates and are shorter",
+  "semantics": "one immutable accepted recovery plan owns geometric path, formal Root q/history transport, prediction/contact origin and final coherent escape-progress criterion. Nearest-depth ordinary guard unchanged for all other pairs.",
+  "newStoredFields": 0,
+  "newToleranceGainIterationBudget": 0,
+  "pairRecoveryGate": "only originally overlapping AND handled pairs with positive admitted relative translation and strict ACTUAL endpoint separation along same entry direction; no exception for zero transport or new pairs",
+  "remainingGates": [
+    "actual continued overlap clearance",
+    "non-recovery and third/wall controls",
+    "C40 combination/context and later actual product integration",
+    "real App/UI/FPS"
+  ],
+  "AppUI": 0,
+  "productionWrites": 0,
+  "materialTransportGate": "use the existing prepareReferenceEndpointGeometry(target,repair:false) for current numerical reference transport, same as actual current endpoint; retain legacy nozzle check for other paths, full coverage/current topology/walls/contact gates unchanged",
+  "coupledEscape": "same immutable plan defines initial-pair transport responsibility, actual formal Root q/history, one ABSOLUTE centroid lower bound in coupled QP/direct motion, and final actual endpoint gate; replaces incompatible local hard no-deepening rows only for the same initially interpenetrating recovering pair, retaining soft contacts/full other-pair/static/event/self checks",
+  "newGainToleranceIterationBudget": 0,
+  "unbuiltReview": "before any compiler child: corrected absolute rather than per-round centroid bound; no added solve budget or physical tolerance",
+  "singleTranslationOwner": "when an accepted pair recovery plan owns q/history, the late physical solver is not the complete translation owner, so its existing optional translation-restoration heuristic is disabled. Keep the QP full-domain clipped direction. Normal no-recovery behavior unchanged.",
+  "representability": "construct nearest of four adjacent world-coordinate ULP grid vectors only when raw request fails exact existing transform predicates; no longer step, no threshold/cap change; certify path after construction, recheck material predicates after clipping; no World retry"
+}

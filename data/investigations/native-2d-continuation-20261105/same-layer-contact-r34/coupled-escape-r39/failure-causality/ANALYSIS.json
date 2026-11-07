@@ -1,0 +1,9 @@
+{
+  "source": "existing detached numerical systems and World phase values; one first-red substep reproduction, not a pass retry",
+  "firstQPRowTarget": 0,
+  "firstQPRowDeliveredM": 3.851051271211894e-08,
+  "firstActualSharedSeparationLossM": 0.0008266143851373749,
+  "finalSeparationLossM": 0.0007145258507634264,
+  "mechanism": "optional preserveTranslation selected translation-restored-external-checked; restored mass translation differs from QP arithmetic-centroid functional. It changed a hard-row-satisfying field after solve.",
+  "newFixScope": "disable competing translation restoration only when already admitted automatic recovery owns q/history; use fully clipped QP direction, all other domains unchanged"
+}

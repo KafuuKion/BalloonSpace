@@ -1,0 +1,91 @@
+{
+  "status": "REJECTED_NOT_ADOPTED",
+  "nativeResult": {
+    "AppLaunches": 0,
+    "CoreBuildsForHost": 0,
+    "corePaths": [
+      "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-geometric-exit-r44-20261106/candidate/libBalloonCore.dylib"
+    ],
+    "endSimTime": 0.5145833333333327,
+    "endTick": 143,
+    "firstClearNewFrame": null,
+    "kind": "result",
+    "newPositiveFrames": 0,
+    "oldApproachOrReleaseReplayed": false,
+    "status": "WORLD_REJECTED"
+  },
+  "wholeNestedCheckpointRestorationEqual": true,
+  "acceptedOriginInventoryAudits": 0,
+  "exactProperCrossingsFromIEEEBits": true,
+  "areaMetric": "Shapely numerical, not exact certificate",
+  "sameWorldRollbackObserved": false,
+  "rollbackQualification": "No getter after refusal; last accepted CP retained. Restart restoration equality is a separate observation.",
+  "records": [
+    {
+      "newFrame": 0,
+      "tick": 143,
+      "centroidDistanceM": 0.045913472416422796,
+      "intersectionAreaM2Numerical": 0.00029169703710583554,
+      "actualMaterialPolygonsValid": true,
+      "exactProperCrossings": [
+        [
+          81,
+          184
+        ],
+        [
+          85,
+          191
+        ],
+        [
+          99,
+          203
+        ],
+        [
+          100,
+          210
+        ],
+        [
+          108,
+          210
+        ],
+        [
+          109,
+          203
+        ],
+        [
+          110,
+          202
+        ],
+        [
+          116,
+          47
+        ],
+        [
+          116,
+          48
+        ],
+        [
+          121,
+          57
+        ],
+        [
+          146,
+          72
+        ],
+        [
+          148,
+          174
+        ],
+        [
+          156,
+          177
+        ],
+        [
+          158,
+          182
+        ]
+      ],
+      "maximumSpeedMPerS": 0.46483252993942037
+    }
+  ]
+}

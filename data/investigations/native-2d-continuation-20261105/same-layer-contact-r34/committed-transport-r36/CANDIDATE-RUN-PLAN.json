@@ -1,0 +1,18 @@
+{
+  "argv": [
+    "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-committed-transport-r36-20261106/candidate-host"
+  ],
+  "environment": {
+    "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
+    "TMPDIR": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/",
+    "CONTACT_RESOURCES": "~/Documents/Dev/BalloonSpace/build/BalloonSpace-SVGNextCandidate-pointer-mapping-r30-20261106-check.app/Contents/Resources",
+    "CONTACT_CHECKPOINT": "~/Documents/Dev/BalloonSpace/data/investigations/native-2d-continuation-20261105/same-layer-contact-r34/raw/checkpoints/diagnostic/terminal.checkpoint",
+    "CONTACT_CORE_EXPECTED": "~/Documents/Dev/BalloonSpace/data/build-cache/swiftpm/tasks/native-committed-transport-r36-20261106/candidate/libBalloonCore.dylib",
+    "CONTACT_OUTPUT": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-committed-transport-r36-tdd_r1r8"
+  },
+  "sourceWorld": "466b226faadda8a0e1cd3d52e0ac7683c952a13f3c3f8d232ae2b641f9ba3356",
+  "oldApproachOrReleaseReplays": 0,
+  "newContinuationWorlds": 1,
+  "framesBound": 128,
+  "rawSystemTmp": "/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-committed-transport-r36-tdd_r1r8"
+}
