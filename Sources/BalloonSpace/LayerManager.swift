@@ -72,6 +72,12 @@ final class LayerManager {
                        y: origin.y + Double((point.y - window.frame.minY) / window.frame.height) * size.y)
     }
     func r141UpdatePointerCapture() {
+        guard pointerMappingReady,
+              pointerWindowSnapshot.isCurrent() || (router?.capturesRegardlessOfHit ?? false) else {
+            releaseClickCapture()
+            r141PreviewWindow?.ignoresMouseEvents = true
+            return
+        }
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         if nativeDesktopRequested {
             // The owned renderer does not run the legacy display-link input poll.
@@ -228,11 +234,19 @@ final class LayerManager {
             pressureDelivery?()
         }
         override func mouseUp(with event: NSEvent) {
+            let screenPoint = NSEvent.mouseLocation
+            defer {
+                #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+                manager?.r141UpdatePointerCapture()
+                #else
+                manager?.updateClickThrough(at: screenPoint)
+                #endif
+            }
             let pressureDelivery = manager?.pressureHost(for: self)?.captureAuxiliary(event)
             #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             manager?.r141RecordPointer("mouseUp")
             #endif
-            manager?.router?.mouseUp(at: NSEvent.mouseLocation, modifiers: event.modifierFlags)
+            manager?.router?.mouseUp(at: screenPoint, modifiers: event.modifierFlags)
             pressureDelivery?()
         }
         override func rightMouseDown(with event: NSEvent) {
@@ -257,10 +271,18 @@ final class LayerManager {
             manager?.router?.mouseDragged(to: NSEvent.mouseLocation, modifiers: event.modifierFlags)
         }
         override func rightMouseUp(with event: NSEvent) {
+            let screenPoint = NSEvent.mouseLocation
+            defer {
+                #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+                manager?.r141UpdatePointerCapture()
+                #else
+                manager?.updateClickThrough(at: screenPoint)
+                #endif
+            }
             #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
             manager?.r141RecordPointer("rightMouseUp")
             #endif
-            manager?.router?.mouseUp(at: NSEvent.mouseLocation, modifiers: event.modifierFlags)
+            manager?.router?.mouseUp(at: screenPoint, modifiers: event.modifierFlags)
         }
     }
 
@@ -443,6 +465,21 @@ final class LayerManager {
     private var reportedDrawFailure = false
     /// 本帧的窗口障碍物（渲染阶段的窗口矩形外投影要用，指引3.2第12条）。
     var windows: [WindowObstacle] = []
+    // The current point-to-world mapping needs a matching accepted tracker table.
+    // Legacy callers retain their existing ready default.
+    var pointerMappingReady = true
+    private lazy var pointerOcclusion = PointerWindowOcclusion { [weak self] in
+        // A valid admitted gesture still owns its matching continuation/end.
+        // New presses are independently vetoed by newPressAllowed while stale.
+        guard !(self?.router?.capturesRegardlessOfHit ?? false) else { return }
+        self?.releaseClickCapture()
+        #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+        self?.r141PreviewWindow?.ignoresMouseEvents = true
+        #endif
+    }
+    var pointerWindowSnapshot: PointerWindowSnapshot { pointerOcclusion.snapshot }
+    @discardableResult
+    func updatePointerWindows(_ value: PointerWindowSnapshot) -> Bool { pointerOcclusion.update(value) }
     /// 追踪器识别到的可见Dock背景栏，点坐标；只在主线程赋值。
     var dockClickRegions: [NSRect] = []
     /// 交互分发（P4）。
@@ -535,23 +572,38 @@ final class LayerManager {
             router?.visibleScopedConnectionAt = { [weak self] in self?.scopedConnection(at: $0) }
             router?.isLayerVisibleAt = { [weak self] point, layer in
                 guard let self, let router = self.router else { return false }
-                return Self.layerIsVisible(layer, at: router.toWorld(point), windows: self.windows)
+                return Self.layerIsVisible(layer, at: router.toWorld(point), windows: self.windows,
+                                           screenPoint: point, pointerWindows: self.pointerWindowSnapshot)
             }
             router?.allowsNewPress = { [weak self] point in
                 guard let self else { return false }
                 return Self.newPressAllowed(surfaces: self.surfaces, screenPoint: point,
-                                            dockRegions: self.dockClickRegions, dockEdge: DockGeometry.currentEdge())
+                                            dockRegions: self.dockClickRegions, dockEdge: DockGeometry.currentEdge(),
+                                            pointerMappingReady: self.pointerMappingReady,
+                                            pointerWindows: self.pointerWindowSnapshot)
             }
         }
     }
     static let connectionHitRadiusPoints = 4.0
 
-    static func layerIsVisible(_ layer: BalloonLayer, at point: Vector2, windows: [WindowObstacle]) -> Bool {
-        layer != .behind || !windows.contains { $0.layer == .normal && $0.frame.contains(point) }
+    static func layerIsVisible(_ layer: BalloonLayer, at point: Vector2, windows: [WindowObstacle],
+                               screenPoint: NSPoint? = nil, pointerWindows: PointerWindowSnapshot? = nil,
+                               now: Double = ProcessInfo.processInfo.systemUptime) -> Bool {
+        guard layer == .behind else { return true }
+        if let pointerWindows {
+            guard pointerWindows.isCurrent(at: now), let screenPoint,
+                  let regions = pointerWindows.regions else { return false }
+            return !regions.contains { $0.contains(screenPoint) }
+        }
+        return !windows.contains { $0.layer == .normal && $0.frame.contains(point) }
     }
 
     static func newPressAllowed(surfaces: [SurfaceProbeLike], screenPoint: NSPoint,
-                                dockRegions: [NSRect], dockEdge: DockGeometry.Edge) -> Bool {
+                                dockRegions: [NSRect], dockEdge: DockGeometry.Edge,
+                                pointerMappingReady: Bool = true,
+                                pointerWindows: PointerWindowSnapshot? = nil,
+                                now: Double = ProcessInfo.processInfo.systemUptime) -> Bool {
+        guard pointerMappingReady, pointerWindows?.isCurrent(at: now) ?? true else { return false }
         let protected = dockRegions + DockGeometry.triggerRects(screens: surfaces.map(\.probeScreenFrame), edge: dockEdge)
         return !protected.contains { $0.contains(screenPoint) }
     }
@@ -559,11 +611,15 @@ final class LayerManager {
     /// Ropes render once, on A's layer and A's chosen display. Hit only that clipped surface, in draw order.
     static func visibleConnectionHit(snapshot: WorldSnapshot, surfaces: [SurfaceProbeLike], screenPoint: NSPoint,
                                      worldPoint: Vector2, pointsToMeters: Double, windows: [WindowObstacle],
-                                     dockRegions: [NSRect] = [], dockEdge: DockGeometry.Edge = .bottom) -> ConnectionSnapshot? {
+                                     dockRegions: [NSRect] = [], dockEdge: DockGeometry.Edge = .bottom,
+                                     pointerWindows: PointerWindowSnapshot? = nil,
+                                     now: Double = ProcessInfo.processInfo.systemUptime) -> ConnectionSnapshot? {
         guard pointsToMeters.isFinite, pointsToMeters > 0,
               newPressAllowed(surfaces: surfaces, screenPoint: screenPoint,
-                              dockRegions: dockRegions, dockEdge: dockEdge) else { return nil }
-        let visibleBalloons = snapshot.balloons.filter { layerIsVisible($0.layer, at: worldPoint, windows: windows) }
+                              dockRegions: dockRegions, dockEdge: dockEdge,
+                              pointerWindows: pointerWindows, now: now) else { return nil }
+        let visibleBalloons = snapshot.balloons.filter { layerIsVisible($0.layer, at: worldPoint, windows: windows,
+            screenPoint: screenPoint, pointerWindows: pointerWindows, now: now) }
         if BalloonHitTest.topmost(in: visibleBalloons, point: SIMD2(Float(worldPoint.x), Float(worldPoint.y))) != nil { return nil }
         for layer in BalloonHitTest.layerOrder {
             for connection in snapshot.connections.reversed() where connection.isActive && connection.id != nil {
@@ -571,11 +627,13 @@ final class LayerManager {
                       source.color.alpha > 0 || (connection.balloonB.flatMap { id in snapshot.balloons.first { $0.id == id } }?.color.alpha ?? 0) > 0 else { continue }
                 let center = NSPoint(x: Double(source.centroid.x) / pointsToMeters, y: Double(source.centroid.y) / pointsToMeters)
                 guard let index = DisplayDiagnostics.surfaceIndex(centerPoints: center, layer: layer, surfaces: surfaces).index,
-                      surfaces[index].probeScreenFrame.contains(screenPoint), layerIsVisible(layer, at: worldPoint, windows: windows) else { continue }
+                      surfaces[index].probeScreenFrame.contains(screenPoint), layerIsVisible(layer, at: worldPoint, windows: windows,
+                          screenPoint: screenPoint, pointerWindows: pointerWindows, now: now) else { continue }
                 if ConnectionHitTest.contains(connection, point: worldPoint, tolerance: connectionHitRadiusPoints * pointsToMeters,
                     isPointVisible: { point in
                         let screen = NSPoint(x: point.x / pointsToMeters, y: point.y / pointsToMeters)
-                        return surfaces[index].probeScreenFrame.contains(screen) && layerIsVisible(layer, at: point, windows: windows)
+                        return surfaces[index].probeScreenFrame.contains(screen) && layerIsVisible(layer, at: point, windows: windows,
+                            screenPoint: screen, pointerWindows: pointerWindows, now: now)
                     }) { return connection }
             }
         }
@@ -593,10 +651,11 @@ final class LayerManager {
             state = read()
             guard state.scope != nil else { return nil }
         } else { state = .init(snapshot: router.snapshot(), scope: router.connectionScope()) }
-        guard let snapshot = state.snapshot,
+        guard let snapshot = state.snapshot, !snapshot.connections.isEmpty,
               let connection = Self.visibleConnectionHit(snapshot: snapshot, surfaces: surfaces, screenPoint: screenPoint,
                                           worldPoint: router.toWorld(screenPoint), pointsToMeters: router.pointsToMeters,
-                                          windows: windows, dockRegions: dockClickRegions, dockEdge: DockGeometry.currentEdge()) else { return nil }
+                                          windows: windows, dockRegions: dockClickRegions, dockEdge: DockGeometry.currentEdge(),
+                                          pointerWindows: pointerWindowSnapshot) else { return nil }
         return (connection, state.scope)
     }
 
@@ -835,7 +894,12 @@ final class LayerManager {
                                   windows: [WindowObstacle],
                                   capturesRegardlessOfHit: Bool,
                                   dockRegions: [NSRect] = [],
-                                  dockEdge: DockGeometry.Edge = .bottom) -> [Bool] {
+                                  dockEdge: DockGeometry.Edge = .bottom,
+                                  pointerMappingReady: Bool = true,
+                                  pointerWindows: PointerWindowSnapshot? = nil,
+                                  now: Double = ProcessInfo.processInfo.systemUptime) -> [Bool] {
+        guard pointerMappingReady,
+              capturesRegardlessOfHit || (pointerWindows?.isCurrent(at: now) ?? true) else { return surfaces.map { _ in true } }
         var capture = capturesRegardlessOfHit || hitLayer != nil
         if !capturesRegardlessOfHit {
             let screenFrames = surfaces.map(\.probeScreenFrame)
@@ -844,31 +908,52 @@ final class LayerManager {
         }
         if !capturesRegardlessOfHit, hitLayer == .behind {
             // 只有普通层窗口才挡得住后方层的球（`WindowObstacle.layer`就是"这个窗口阻挡哪一层"）。
-            let covered = windows.contains { $0.layer == .normal && $0.frame.contains(worldPoint) }
+            let covered = !layerIsVisible(.behind, at: worldPoint, windows: windows,
+                                         screenPoint: screenPoint, pointerWindows: pointerWindows, now: now)
             if covered { capture = false }
         }
+        // New presses belong to the hit surface. Enabling an empty front
+        // surface for a normal/behind hit lets it sit above system UI such as
+        // Dock even though the drawn balloon itself is below that UI.
+        // Behind balloons use the normal surface as their interactive proxy.
+        let pressSurface: BalloonLayer? = hitLayer == .behind ? .normal : hitLayer
         return surfaces.map { s in
-            let interactive = capture && s.probeLayer != .behind && s.probeScreenFrame.contains(screenPoint)
+            let ownsInput = capturesRegardlessOfHit || s.probeLayer == pressSurface
+            let interactive = capture && ownsInput && s.probeLayer != .behind
+                && s.probeScreenFrame.contains(screenPoint)
             return !interactive
         }
+    }
+
+    // Held interactions do not need a hit test: capture is unconditional for the current screen.
+    static func captureHitLayer(capturesRegardlessOfHit: Bool, rope: () -> BalloonLayer?,
+                                balloon: () -> BalloonLayer?) -> BalloonLayer? {
+        guard !capturesRegardlessOfHit else { return nil }
+        return balloon() ?? rope()
     }
 
     /// 点击穿透（P4）：光标落在气球上（或手势进行中）时才让覆盖窗口收事件，其余时刻完全穿透，
     /// 「不在气球上」的拖动照常走系统原生动作（需求4.1.1）。只对普通层与前方层开；后方层在窗口之下，不接受交互。
     /// 分层判据见`clickThroughFlags`。
     func updateClickThrough(at screenPoint: NSPoint) {
+        guard pointerMappingReady else { releaseClickCapture(); return }
         guard let router else { return }
-        let ropeLayer = connection(at: screenPoint).flatMap { connection in
-            router.snapshot()?.balloons.first { $0.id == connection.balloonA }?.layer
-        }
+        let capturesRegardlessOfHit = router.capturesRegardlessOfHit
+        guard capturesRegardlessOfHit || pointerWindowSnapshot.isCurrent() else { releaseClickCapture(); return }
+        let hitLayer = Self.captureHitLayer(capturesRegardlessOfHit: capturesRegardlessOfHit,
+            rope: { connection(at: screenPoint).flatMap { connection in
+                router.snapshot()?.balloons.first { $0.id == connection.balloonA }?.layer
+            } }, balloon: { router.balloonLayer(at: screenPoint) })
         let flags = LayerManager.clickThroughFlags(surfaces: surfaces,
                                                    screenPoint: screenPoint,
                                                    worldPoint: router.toWorld(screenPoint),
-                                                   hitLayer: router.balloonLayer(at: screenPoint) ?? ropeLayer,
+                                                   hitLayer: hitLayer,
                                                    windows: windows,
-                                                   capturesRegardlessOfHit: router.capturesRegardlessOfHit,
+                                                   capturesRegardlessOfHit: capturesRegardlessOfHit,
                                                    dockRegions: dockClickRegions,
-                                                   dockEdge: DockGeometry.currentEdge())
+                                                   dockEdge: DockGeometry.currentEdge(),
+                                                   pointerMappingReady: pointerMappingReady,
+                                                   pointerWindows: pointerWindowSnapshot)
         for (s, ignores) in zip(surfaces, flags) {
             if s.window.ignoresMouseEvents != ignores { s.window.ignoresMouseEvents = ignores }
         }

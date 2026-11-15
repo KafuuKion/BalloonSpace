@@ -138,8 +138,8 @@ final class R141OwnedAppRuntime {
     private let runPhase = ProcessInfo.processInfo.environment["BALLOON_R141_RUN_PHASE"] ?? "initial-fill"
     // Product cadence; explicit 1/2/4 overrides remain available for diagnostics.
     private let physicsSubstepsPerFrame: Int = {
-        let requested = Int(ProcessInfo.processInfo.environment["BALLOON_R141_PHYSICS_SUBSTEPS"] ?? "") ?? 1
-        return [1, 2, 4].contains(requested) ? requested : 1
+        let requested = Int(ProcessInfo.processInfo.environment["BALLOON_R141_PHYSICS_SUBSTEPS"] ?? "") ?? 4
+        return [1, 2, 4].contains(requested) ? requested : 4
     }()
     // Fixture persistence requires an explicit independent path; the default
     // checkpoint stays protected. Restart without the fixture to load that file.
@@ -353,7 +353,13 @@ final class R141OwnedAppRuntime {
     private var systemSuspended = false
     private var terminationPending = false
     private var presentationSuspended = false
-    private var waitingForDisplaySnapshot = false
+    private var waitingForDisplaySnapshot = false {
+        didSet {
+            if oldValue != waitingForDisplaySnapshot {
+                publishPointerWindowStateOnQueue()
+            }
+        }
+    }
     private var displayMappingChangedAt = 0.0
     private var failure: String?
     private var durations: [Double] = []
@@ -524,7 +530,20 @@ final class R141OwnedAppRuntime {
     private var renderMS: [Double] = []
     private var gpuMS: [Double] = []
     private var autosaveTimer: Timer?
-    private var obstacles: ObstacleSnapshot
+    private var pointerWindows: [WindowObstacle] = []
+    private var pointerMappingReady = true
+    private var obstacles: ObstacleSnapshot {
+        didSet { publishPointerWindowStateOnQueue() }
+    }
+    private func publishPointerWindowStateOnQueue() {
+        // Publish table and readiness together. Mapping changes invalidate old
+        // world coordinates until the existing timestamp guard accepts a fresh sample.
+        frameLock.lock()
+        pointerWindows = obstacles.windows
+        pointerMappingReady = !waitingForDisplaySnapshot
+        frameLock.unlock()
+        DispatchQueue.main.async { [weak self] in self?.refreshOwnedPointerCapture() }
+    }
     private var receivedTrackerSnapshot = false
     private var obstacleReplayIdentity: [String:Any]?
     private var startupRequested = false
@@ -601,6 +620,19 @@ final class R141OwnedAppRuntime {
         let raw = try JSONSerialization.jsonObject(with: recipe.geometry.content.rawResource) as! [String: Any]
         asset = try BalloonMeshAsset.load(JSONSerialization.data(withJSONObject: raw["geometry_payload"]!))
         layers.register(asset: asset)
+        let trebleURL = resources.appendingPathComponent("treble.nc7geometry.json")
+        if FileManager.default.fileExists(atPath: trebleURL.path) {
+            let preparedTreble = try PreparedApprovedHoleGeometry.prepare(
+                indexData: Data(contentsOf: resources.appendingPathComponent("accepted-index.json")),
+                resourceData: Data(contentsOf: trebleURL),
+                family: .treble)
+            let trebleRaw = try JSONSerialization.jsonObject(with: preparedTreble.content.rawResource) as! [String: Any]
+            let trebleAsset = try BalloonMeshAsset.load(JSONSerialization.data(withJSONObject: trebleRaw["geometry_payload"]!))
+            self.ordinaryAssets = self.ordinaryAssets.filter { $0.shape != "treble" } + [trebleAsset]
+            let trebleEncoder = JSONEncoder(); trebleEncoder.outputFormatting = [.sortedKeys]
+            ordinaryResourceIdentity["treble"] = R141OwnedSession.digest(try trebleEncoder.encode(trebleAsset))
+            layers.register(asset: trebleAsset)
+        }
         BalloonRenderer.antialiasSampleCount = 1
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: 640, height: 640, mipmapped: false)
         descriptor.storageMode = .shared; descriptor.usage = [.renderTarget, .shaderRead]
@@ -751,11 +783,19 @@ final class R141OwnedAppRuntime {
         #endif
         guard startupRequested, receivedTrackerSnapshot, !initialized, failure == nil else { return }
         initialized = true
+        syncProductConnectionStateOnQueue()
         do {
             #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
+            var restoredFromCheckpoint = false
             if !nativeResetCountOnLaunch, FileManager.default.fileExists(atPath: Self.checkpoint.path) {
-                try restoreCheckpoint()
-            } else {
+                do {
+                    try restoreCheckpoint()
+                    restoredFromCheckpoint = true
+                } catch {
+                    log(["event": "checkpoint-restore-fallback-fresh", "error": String(describing: error)])
+                }
+            }
+            if !restoredFromCheckpoint {
                 let births = try NC7BirthCommandNormalizer.normalize(nativeStartupBirths,
                     assets: ordinaryAssets, settings: initialSettings, obstacles: obstacles,
                     existing: [], resolveDecor: { _ in .none }, preservingRawBirths: [.donut])
@@ -1069,14 +1109,24 @@ final class R141OwnedAppRuntime {
     private var ropeInteractionScope = NSObject()
     private var ropeInteractionLease: UUID?
     private var ropeInteractionSequence: UInt64 = 0
+    private var publishedConnectionScope = NSObject()
+    private var acceptsProductConnectionState = false
+
+    private func syncProductConnectionStateOnQueue() {
+        frameLock.lock()
+        publishedConnectionScope = ropeInteractionScope
+        acceptsProductConnectionState = initialized && !terminationPending && failure == nil
+        frameLock.unlock()
+    }
 
     func productConnectionState() -> ConnectionInteractionState {
-        queue.sync {
-            guard initialized, !terminationPending, failure == nil else {
-                return .init(snapshot: nil, scope: nil)
-            }
-            return .init(snapshot: current()?.metadata, scope: ropeInteractionScope)
-        }
+        frameLock.lock()
+        let available = acceptsProductConnectionState
+        let frame = latestAccepted
+        let scope = publishedConnectionScope
+        frameLock.unlock()
+        guard available else { return .init(snapshot: nil, scope: nil) }
+        return .init(snapshot: frame?.metadata, scope: scope)
     }
 
     func beginProductConnectionDrag(_ request: ConnectionDragRequest) -> Bool {
@@ -1138,6 +1188,7 @@ final class R141OwnedAppRuntime {
         queue.sync {
             cancelProductConnectionDragOnQueue()
             terminationPending = true
+            syncProductConnectionStateOnQueue()
             #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             drainWetPublicationsOnQueue()
             #endif
@@ -1537,6 +1588,11 @@ final class R141OwnedAppRuntime {
             obstacles.displays = regions
             world.numericalContactMetersPerPixel = pixelSize
         }
+        // Close capture before callers rebuild surfaces or refresh presentation.
+        // Do not wait for a queued main refresh, even while presentation is suspended.
+        layers.pointerMappingReady = false
+        layers.updatePointerWindows(.unavailable(at: ProcessInfo.processInfo.systemUptime))
+        layers.r141UpdatePointerCapture()
         // The following fresh tracker snapshot replaces window coordinates and
         // starts with reset velocity history. Do not reinterpret old window deltas.
         if let fixed = fixedScreenViewport,
@@ -1555,10 +1611,11 @@ final class R141OwnedAppRuntime {
             layers.r141HidePreview(); onProductUI?(false)
         }
     }
-    func beginTermination() { layers.invalidateFuturePressure(); queue.sync { cancelProductConnectionDragOnQueue(); terminationPending = true } }
+    func beginTermination() { layers.invalidateFuturePressure(); queue.sync { cancelProductConnectionDragOnQueue(); terminationPending = true; syncProductConnectionStateOnQueue() } }
     func cancelTermination() {
         queue.sync {
             terminationPending = false
+            syncProductConnectionStateOnQueue()
             if renderOnPublication { requestPublishedRender() }
         }
     }
@@ -1677,7 +1734,7 @@ final class R141OwnedAppRuntime {
         // Its freshly generated interior mesh need not reproduce a historical
         // adaptive grid's indices; retain that observation without a false gate.
         revokePressureOnQueue()
-        cancelProductConnectionDragOnQueue(); ropeInteractionScope = NSObject()
+        cancelProductConnectionDragOnQueue(); ropeInteractionScope = NSObject(); syncProductConnectionStateOnQueue()
         world = replacement; checkpointBytes = data.count
         refusalRecoveries = 0; lastRefusalRecovery = nil; droppedHoldID = nil   // Workflow 5: the replacement world carries fresh Core recovery state
         #if BALLOON_SHARED_WET_REFERENCE_FUTURE
@@ -1898,6 +1955,7 @@ final class R141OwnedAppRuntime {
         cancelProductConnectionDragOnQueue()
         revokePressureOnQueue()
         failure = String(describing: error); paused = true
+        syncProductConnectionStateOnQueue()
         world.emitRefusalDiagnostic()   // Workflow 5: the full refusal JSON is kept in memory while recovery is possible
         if let journal=consumedInputJournal {journal.flush(reason:"Runtime-failure");log(["event":"consumed-input-journal","status":journal.status])}
         ContactSolver.emitCapturedNumericalContactSystem()
@@ -2972,6 +3030,34 @@ final class R141OwnedAppRuntime {
         }
     }
 
+    /// Tracker rectangles are AppKit points and remain independent of the
+    /// physics Dock filter. Reevaluate through the normal suspension guard.
+    func updateDockClickRegions(_ regions: [NSRect]) {
+        precondition(Thread.isMainThread)
+        layers.dockClickRegions = regions
+        refreshOwnedPointerCapture()
+    }
+
+    func updatePointerWindows(_ value: PointerWindowSnapshot) {
+        precondition(Thread.isMainThread)
+        guard !presentationSuspended, layers.updatePointerWindows(value) else { return }
+        // Raw point geometry reaches input without waiting behind a World step.
+        refreshOwnedPointerCapture()
+    }
+
+    private func refreshOwnedPointerCapture() {
+        guard !presentationSuspended else { return }
+        // The owned runtime bypasses AppDelegate.frameTick. Refresh this state
+        // without waiting on the physics queue (IPC may synchronously call main).
+        frameLock.lock()
+        let currentPointerWindows = pointerWindows
+        let currentMappingReady = pointerMappingReady
+        frameLock.unlock()
+        layers.windows = currentPointerWindows
+        layers.pointerMappingReady = currentMappingReady
+        layers.r141UpdatePointerCapture()
+    }
+
     private static var defaultRenderRequiresOffscreen: Bool {
         #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
         return LiquidReleaseBootstrap.isHeadless
@@ -2996,7 +3082,7 @@ final class R141OwnedAppRuntime {
                 log(["event": "fixed-screen-hidden", "reason": "physical display geometry changed; show again after mapping is current"])
             }
         }
-        layers.r141UpdatePointerCapture()
+        refreshOwnedPointerCapture()
         guard let pair = currentForRender(), let renderer = layers.renderer else { return }
         // Expiry and host invalidation are checked even if the physics tick did
         // not advance. No render-time refresh of the source sample timestamp.

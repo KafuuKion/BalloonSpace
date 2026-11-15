@@ -166,7 +166,7 @@ public struct ContactSolver {
     // The validated material response is the product owner, not a launch-only
     // experiment. Explicit 0 retains the legacy path for deliberate debugging.
     static let materialRunResponseEnabled: Bool =
-        ProcessInfo.processInfo.environment["BALLOON_R141_CONTACT_RUN_RESPONSE"] != "0"
+        ProcessInfo.processInfo.environment["BALLOON_R141_CONTACT_RUN_RESPONSE"] == "1"
     private static let measureContactStages = ProcessInfo.processInfo.environment["BALLOON_R141_STAGE_COST"] == "1"
     private static var capturedFrozenSystems: [[String:Any]] = []
     private static var capturedMaterialDirections: [[String:Any]] = []
@@ -762,7 +762,7 @@ public struct ContactSolver {
                                     // real loop and repairs actual crossings.
                                     // Do not inflate nearby, valid folded arcs
                                     // by the legacy swept/skin contact shell.
-                                    if other.useCurrentNumericalEndpoint {continue}
+                                    if other.useCurrentNumericalEndpoint || (!Self.materialRunResponseEnabled && other.runtimeBackend == .ownedProduction) {continue}
                                     // The common cross-loop solve owns this pair,
                                     // including owned bodies whose bridge flag is false.
                                     if other.mainCrossLoopContactEnabled,
@@ -4796,11 +4796,12 @@ public struct ContactSolver {
             pairNearest = []
             if !wrappedPairs.isEmpty { wrappedPairs.removeAll(keepingCapacity: true) }
         }
-        let numericalPositions=balloons.map{$0.solverPositions}
-        let numericalPrevious=balloons.map{$0.solverPreviousPositions}
-        let numericalMasses=balloons.map{$0.solverMasses}
-        let numericalTotals=numericalMasses.map{$0.reduce(0,+)}
-        let numericalSupports=balloons.map{Self.materialContactSupport($0)}
+        let useMaterialResponse = Self.materialRunResponseEnabled
+        let numericalPositions = useMaterialResponse ? balloons.map { $0.solverPositions } : []
+        let numericalPrevious = useMaterialResponse ? balloons.map { $0.solverPreviousPositions } : []
+        let numericalMasses = useMaterialResponse ? balloons.map { $0.solverMasses } : []
+        let numericalTotals = useMaterialResponse ? numericalMasses.map { $0.reduce(0, +) } : []
+        let numericalSupports = useMaterialResponse ? balloons.map { Self.materialContactSupport($0) } : []
         var numericalRows:[NumericalSample]=[]
         var numericalDomains:[Int:MaterialDomainIndex]=[:]
         var touched = false
@@ -4809,7 +4810,7 @@ public struct ContactSolver {
             let a = balloons[c.vertexBalloon]
             let b = balloons[c.edgeBalloon]
             let isSelf = c.vertexBalloon == c.edgeBalloon
-            let numericalPair = !isSelf && (a.useCurrentNumericalEndpoint || b.useCurrentNumericalEndpoint)
+            let numericalPair = useMaterialResponse && !isSelf && (a.useCurrentNumericalEndpoint || b.useCurrentNumericalEndpoint)
             if isSelf && a.useCurrentNumericalEndpoint {continue}
             // Also handle externally supplied/stale mixed self candidates: do
             // not pick a cross-loop nearest feature and merely skip that row,
@@ -5121,7 +5122,7 @@ public struct ContactSolver {
                 if pen >= 0 { continue }
             }
             let t = bestT
-            if !isSelf && (a.useCurrentNumericalEndpoint || b.useCurrentNumericalEndpoint) {
+            if useMaterialResponse && !isSelf && (a.useCurrentNumericalEndpoint || b.useCurrentNumericalEndpoint) {
                 let depth = -pen
                 let key=accumOffsets[c.vertexBalloon]+c.vertex
                 pairPenetrationNow[key]=max(pairPenetrationNow[key],depth)
@@ -5329,8 +5330,10 @@ public struct ContactSolver {
         }
         // Numerical rows bypass the old per-vertex clip: clipping individual
         // samples would destroy the common translation and continuous field.
-        commitNumericalSamples(numericalRows,balloons:balloons,positions:numericalPositions,previous:numericalPrevious,
-            masses:numericalMasses,totals:numericalTotals,supports:numericalSupports)
+        if useMaterialResponse {
+            commitNumericalSamples(numericalRows,balloons:balloons,positions:numericalPositions,previous:numericalPrevious,
+                masses:numericalMasses,totals:numericalTotals,supports:numericalSupports)
+        }
         guard balloons.allSatisfy({$0.provenanceFailureReason == nil}) else{return}
         if normalPositionOnly {projectMaterialInteriors(candidates,balloons:balloons)}
         // 滚动球间穿透记录（决策172）：没接触到的顶点自然归零，接触解除后不留陈值

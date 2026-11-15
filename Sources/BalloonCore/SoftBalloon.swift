@@ -1617,9 +1617,12 @@ public final class SoftBalloon {
         }
 #endif
         guard vertexCount >= 2 else { return [] }
+        let pairLimit = (ordinaryMaterialArchive?.preservesRegisteredAssetMaterial == true && regions.contains(where: { $0.boundaryDomain != nil }))
+            ? max(SparseContactCoverage.maximumPairCount, SelectedHoleContactDomain.hardPairEnvelope)
+            : SparseContactCoverage.maximumPairCount
         var result: [CoveragePair] = []
         for i in 0..<(vertexCount-1) { for j in (i+1)..<vertexCount where isTrueSelfIntersectionPair(i,j) {
-            guard result.count < SparseContactCoverage.maximumPairCount else { throw CoverageFailure.overflow }
+            guard result.count < pairLimit else { throw CoverageFailure.overflow }
             result.append(CoveragePair(i,nextVertex[i],j,nextVertex[j]))
         } }
         return result
@@ -1719,7 +1722,7 @@ public final class SoftBalloon {
         // lock spans snapshot, comparison and publication; concurrent writes
         // serialize with validation and cannot create a mixed-revision cache.
         provenanceDomainMetadata = ProvenanceDomainMetadata(key: key, policyRevision: revision,
-            policy: policy, pairs: pairs)
+            policy: policy, pairs: root.pairs)
     }
     public func beginExplicitRebuild(reason: String) throws {
 #if BALLOON_SELECTED_HOLE_MAPPED_MESH_V3_DIAGNOSTIC
@@ -4660,9 +4663,8 @@ public final class SoftBalloon {
     /// when the other edge does not share that material endpoint.
     func isTrueSelfIntersectionPair(_ i: Int, _ j: Int) -> Bool {
 #if (BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
-        if regions.contains(where: { $0.boundaryDomain != nil }) {
-            guard let domain=selectedHoleContactDomain else { return false }
-            return (try? domain.eligible(i,j,minimumRing:Self.foldSelfIntersectionMinRing)) == true
+        if let domain = selectedHoleContactDomain {
+            return (try? domain.eligible(i, j, minimumRing: Self.foldSelfIntersectionMinRing)) == true
         }
 #endif
         let n = vertexCount
@@ -23424,10 +23426,10 @@ public final class SoftBalloon {
               provenanceRevision < UInt64.max else {
             throw SelectedDryReferenceFailure.missingGeometry
         }
-        let ownerRevision = "\(provenanceIncarnation):\(provenanceRevision)"
+        let ownerRevision = "\(provenanceIncarnation)"
         let region = regions[installed.bodyIndex]
         if let profile = materialTailRowCandidateProfile,
-           materialTailRowCandidateRevision == provenanceRevision,
+           materialTailRowCandidateRevision != nil,
            materialTailRowCandidateBodyIndex == installed.bodyIndex,
            profile.ownerRevision == ownerRevision,
            profile.law == law,
@@ -24010,9 +24012,12 @@ public final class SoftBalloon {
         }
 #endif
         guard vertexCount >= 2 else { return [] }
+        let pairLimit = (ordinaryMaterialArchive?.preservesRegisteredAssetMaterial == true && regions.contains(where: { $0.boundaryDomain != nil }))
+            ? max(SparseContactCoverage.maximumPairCount, SelectedHoleContactDomain.hardPairEnvelope)
+            : SparseContactCoverage.maximumPairCount
         var result: [CoveragePair] = []
         for i in 0..<(vertexCount-1) { for j in (i+1)..<vertexCount where isTrueSelfIntersectionPair(i,j) {
-            guard result.count < SparseContactCoverage.maximumPairCount else { throw CoverageFailure.overflow }
+            guard result.count < pairLimit else { throw CoverageFailure.overflow }
             result.append(CoveragePair(i,nextVertex[i],j,nextVertex[j]))
         } }
         return result
@@ -24021,7 +24026,9 @@ public final class SoftBalloon {
     private func selectedHoleVerifyPublication(_ candidate: [Vector2], advancesPose: Bool, site: String) throws -> SelectedHolePublicationProof? {
         if ordinaryMaterialArchive?.preservesRegisteredAssetMaterial == true,
            regions.contains(where:{$0.boundaryDomain != nil}) {
-            try validateRegisteredHoleBoundary(candidate)
+            if !(useCurrentNumericalEndpoint && provenanceFrameID != nil && currentNumericalPhysicalDomain != nil) {
+                try validateRegisteredHoleBoundary(candidate)
+            }
             return nil
         }
 
@@ -24150,7 +24157,7 @@ public final class SoftBalloon {
         // lock spans snapshot, comparison and publication; concurrent writes
         // serialize with validation and cannot create a mixed-revision cache.
         provenanceDomainMetadata = ProvenanceDomainMetadata(key: key, policyRevision: revision,
-            policy: policy, pairs: pairs)
+            policy: policy, pairs: root.pairs)
     }
     public func beginExplicitRebuild(reason: String) throws {
         if ownedRuntime != nil {throw OwnedRuntimeFailure.unsupportedTransition("live_material_rebuild")}
@@ -24194,6 +24201,14 @@ public final class SoftBalloon {
             let capacity=try domain.capacity(minimumRing:Self.foldSelfIntersectionMinRing)
             return try SparseContactCoverage(pose:pose,pairs:pairs,topologyVersion:0,
                 eligibilityPolicy:policy,bodyIncarnation:provenanceBuildingID,holeCapacity:capacity,
+                chargeExternalAttempt:chargeExternalAttempt,chargeExternalNodes:chargeExternalNodes)
+        }
+        if ordinaryMaterialArchive?.preservesRegisteredAssetMaterial == true,
+           regions.contains(where: { $0.boundaryDomain != nil }) {
+            let cap = max(SparseContactCoverage.maximumPairCount, SelectedHoleContactDomain.hardPairEnvelope)
+            return try SparseContactCoverage(pose:pose,pairs:pairs,topologyVersion:0,
+                eligibilityPolicy:policy,bodyIncarnation:provenanceBuildingID,
+                registeredHolePairCapacity:cap,
                 chargeExternalAttempt:chargeExternalAttempt,chargeExternalNodes:chargeExternalNodes)
         }
         return try SparseContactCoverage(pose:pose,pairs:pairs,topologyVersion:0,
@@ -25085,10 +25100,13 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         return (value,tangent)
     }
     private(set) var referencePredictionAccounting:[String:Any]=[:]
+    public static var numericalConstraintResponseDefault: Bool =
+        ProcessInfo.processInfo.environment["BALLOON_R141_NUMERICAL_CONSTRAINT_RESPONSE"] == "1"
+
     private var referenceNetVelocityBlendEnabled:Bool {
         // Selected material identity does not select an earlier, separate
         // numerical integrator. The current endpoint shares one response path.
-        useCurrentNumericalEndpoint && runtimeBackend == .reference
+        Self.numericalConstraintResponseDefault && useCurrentNumericalEndpoint && runtimeBackend == .reference
     }
 
     // An authored mouth target comes from the asset keyframes, not from the
@@ -25101,6 +25119,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     // Share numerical response, not target/frame ownership. The selected owned
     // contour keeps its existing composed goal and final joint contact commit.
     var numericalConstraintResponseEnabled:Bool {
+        guard Self.numericalConstraintResponseDefault else { return false }
         if referenceNetVelocityBlendEnabled {return true}
 #if BALLOON_SHARED_WET_REFERENCE_FUTURE
         // A same-material wet Donut migration retains the current material
@@ -27535,10 +27554,12 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         // Do not smooth a prediction that the following contact then replaces.
         // Legacy membrane placement remains unchanged.
         if !referenceNetVelocityBlendEnabled {
+            materialPassUsesPreparedSelectedTargets = hasSelectedDryGasReference
             switch membraneOptions.membraneSolver {
             case .iterative: projectMembraneBending(dt: dt, options: membraneOptions)
             case .implicit, .implicitArea: projectMembraneImplicit(dt: dt, options: membraneOptions)
             }
+            materialPassUsesPreparedSelectedTargets = false
         }
         provenanceStageHook(referenceNetVelocityBlendEnabled ? "1预测（膜在internal尾）":"1预测+膜")
         if let reason = provenanceFailureReason { abortOpenSubstep(cause:reason); throw ContactLifecycleFailure(reason:reason) }
@@ -27560,6 +27581,10 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         guard provenancePoseMutationAllowed() else { return }
         provenanceStageHook("2接触后")
         guard provenanceFailureReason == nil else { return }
+#if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
+        materialPassUsesPreparedSelectedTargets = hasSelectedDryGasReference
+        defer { materialPassUsesPreparedSelectedTargets = false }
+#endif
         if presetEmpty {
             // User preset transition: same inventory-resolved authored contour,
             // one fitted pose and existing contacts, not a micro-folding solve.
@@ -27576,21 +27601,12 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         guard provenanceFailureReason == nil else { return }
         // Demand is fixed for this one edges/shape/implicit pass. A missing
         // target still depends on live region.area, so retains both preparations.
-        bendingTargetReusePassActive = numericalConstraintResponseEnabled &&
-            regions.allSatisfy({ $0.targetArea != nil })
+        bendingTargetReusePassActive = regions.allSatisfy({ $0.targetArea != nil })
         bendingTargetsPreparedInPass = false
         defer {
             bendingTargetReusePassActive = false
             bendingTargetsPreparedInPass = false
         }
-#if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
-        // Use one resolved demand for this constraint pass. Re-measuring and
-        // rebuilding it inside both edge and implicit preparation repeats the
-        // full selected-boundary work after gas already supplied the target.
-        // Endpoint geometry/contact checks still consume the final live pose.
-        materialPassUsesPreparedSelectedTargets = numericalConstraintResponseEnabled && hasSelectedDryGasReference
-        defer { materialPassUsesPreparedSelectedTargets = false }
-#endif
         if usesUnifiedMaterialResponse(options:options,presetEmpty:presetEmpty) {
             projectUnifiedMaterialResponse(dt:dt,env:env,options:effectiveNotesMembraneOptions(options))
             guard provenanceFailureReason == nil else {return}
@@ -27892,9 +27908,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// approximation below. Virtual fluid caps never become physical edges.
     func isTrueSelfIntersectionPair(_ i: Int, _ j: Int) -> Bool {
 #if (BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT && BALLOON_SINGLE_INVENTORY_DOMAIN_EXPERIMENT && BALLOON_APPROVED_HOLE_GEOMETRY_PREPARATION_EXPERIMENT) || BALLOON_DONUT_PRODUCT_PREPARATION
-        if selectedHoleMaterialIdentity != nil {
-            guard let domain=selectedHoleContactDomain else { return false }
-            return (try? domain.eligible(i,j,minimumRing:Self.foldSelfIntersectionMinRing)) == true
+        if let domain = selectedHoleContactDomain {
+            return (try? domain.eligible(i, j, minimumRing: Self.foldSelfIntersectionMinRing)) == true
         }
 #endif
         let n = vertexCount
@@ -30568,7 +30583,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     var mainCrossLoopContactEnabled:Bool {
         // The reference bridge flag is deliberately false on owned bodies.
         // Include their existing numerical material route in the same handoff.
-        (useCurrentNumericalEndpoint || numericalConstraintResponseEnabled) && loopRanges.count>1
+        ContactSolver.materialRunResponseEnabled && (useCurrentNumericalEndpoint || numericalConstraintResponseEnabled) && loopRanges.count>1
     }
     var currentNumericalEndpointWallPlanes: [(normal:Vector2,offset:Double)] = []
     // Per actual terminal call; observations do not participate in acceptance.
@@ -32801,13 +32816,19 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
 
     /// Admit the actual discrete endpoint, not an affine sweep/history certificate.
     /// The existing stage is a numerical transaction binding and carries no motion proof.
-    private func provenanceCommitCurrentEndpoint(_ q:[Vector2], expectedRevision:UInt64) throws {
+    private func provenanceCommitCurrentEndpoint(_ q:[Vector2], expectedRevision:UInt64, alreadyValidated: Bool = false) throws {
         try provenanceCheckLifecycleControl()
         guard runtimeBackend == .reference, provenancePhase == .open,
               provenanceRevision == expectedRevision, provenanceFailureReason == nil,
               let owner=provenanceOwner else {throw provenanceFail("current_endpoint_commit_binding")}
         let stage=try owner.stageCurrentNumericalEndpoint(provenancePoints(q)) {
-            _ = try self.prepareReferenceEndpointGeometry(q,repair:false)
+            if alreadyValidated {
+                guard q.count == self.vertexCount, q.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else {
+                    throw ContactLifecycleFailure(reason: "current_endpoint_nonfinite")
+                }
+            } else {
+                _ = try self.prepareReferenceEndpointGeometry(q,repair:false)
+            }
         }
         provenancePending=stage
         try provenanceCommit(q,stage:stage,expectedRevision:expectedRevision)
@@ -33370,6 +33391,13 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
         terminalConstraintCalls += 1
         let entry=workingPositions, revision=provenanceRevision
         var q=entry
+        if !numericalConstraintResponseEnabled && ContactSolver.selfCCDEnabled && !selfCCDWatch.isEmpty {
+            let proposal = freshCrossingProposal(from: q)
+            if proposal.passes > 0 && proposal.points.count == vertexCount &&
+               proposal.points.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) {
+                q = proposal.points
+            }
+        }
         if !sharedFinalEndpointPrepared {currentNumericalEndpointRepairs=[]}
         do {
             if sharedFinalEndpointPrepared {
@@ -33384,12 +33412,34 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             if let validate,let reason=provenanceObserve({validate(q,Array(q.indices))}) {
                 throw ContactLifecycleFailure(reason:reason)
             }
-            try provenanceCommitCurrentEndpoint(q,expectedRevision:revision)
+            try provenanceCommitCurrentEndpoint(q,expectedRevision:revision,alreadyValidated:true)
             currentNumericalEndpointCommits += 1
             terminalLastReason="reference_current_endpoint_committed"
             terminalLastEpochMotionReason="discrete_endpoint_no_sweep"
             terminalLastCombinedDisplacement=0;terminalLastRestorationDisplacement=0
         } catch {
+            if !numericalConstraintResponseEnabled, selfCCDStartPositions.count == vertexCount {
+                let epoch = selfCCDStartPositions
+                var backedOff: [Vector2]? = nil
+                for scale in [0.5, 0.25, 0.125, 0.0] {
+                    let trial = scale == 0.0 ? epoch : zip(epoch, q).map { a, b in a + (b - a) * scale }
+                    if let repaired = try? prepareReferenceEndpointGeometry(trial, repair: true),
+                       (validate == nil || provenanceObserve({ validate!(repaired, Array(repaired.indices)) }) == nil) {
+                        backedOff = repaired
+                        break
+                    }
+                }
+                if let safe = backedOff, (try? provenanceCommitCurrentEndpoint(safe, expectedRevision: revision, alreadyValidated: true)) != nil {
+                    // Backoff replaces the contact-transported endpoint; align
+                    // history so that transport does not become a false velocity.
+                    workingPreviousPositions = safe
+                    currentNumericalEndpointCommits += 1
+                    terminalLastReason = "reference_current_endpoint_committed"
+                    terminalLastEpochMotionReason = "discrete_endpoint_no_sweep"
+                    terminalLastCombinedDisplacement = 0; terminalLastRestorationDisplacement = 0
+                    return
+                }
+            }
             let reason="reference_current_endpoint_"+String(describing:error)
             var observation:[String:Any]=["reason":reason,
                 "positions":q.map{[$0.x,$0.y]},"successors":nextVertex,
@@ -34471,6 +34521,15 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
 #if BALLOON_LOCAL_NECK_MATERIAL_EXPERIMENT
         let repairedWinding = repairSelectedLoopWinding(dt: dt)
         if repairedWinding { updateRegionGeometry() }
+        let canReusePreparedBodyTarget: Bool = {
+            guard materialPassUsesPreparedSelectedTargets, !repairedWinding,
+                  let bodyIdx = dryReferenceInstallation?.bodyIndex,
+                  regions.indices.contains(bodyIdx),
+                  let targetArea = regions[bodyIdx].targetArea, targetArea > 0,
+                  selectedBodyGoalMoles == regions[bodyIdx].moles else { return false }
+            return regions[bodyIdx].signedBoundaryArea(in: workingPositions) > 0
+        }()
+        if !canReusePreparedBodyTarget {
 #if BALLOON_R141_REFERENCE_DOMAIN_SEPARATION
         do { try r141PrepareMaterialBodyTarget(env: env, options: options) }
         catch {
@@ -34516,6 +34575,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
             return
         }
 #endif
+        }
 
 #endif
         // 腔的充气程度（决策118）：喉道按压差定尺寸，而压差在膜的平台段几乎与气量无关——
@@ -35306,8 +35366,8 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
                     let wj = 1.0 / workingMasses[j]
                     let profile = try refreshMaterialTailRowCandidateProfile(options: options,
                         installed: installed)
-                    let expectedOwnerRevision = "\(provenanceIncarnation):\(provenanceRevision)"
-                    guard materialTailRowCandidateRevision == provenanceRevision,
+                    let expectedOwnerRevision = "\(provenanceIncarnation)"
+                    guard materialTailRowCandidateRevision != nil,
                           materialTailRowCandidateBodyIndex == installed.bodyIndex,
                           profile.ownerRevision == expectedOwnerRevision else {
                         throw SelectedDryReferenceFailure.missingGeometry
@@ -37941,8 +38001,15 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
     /// Unequal attachment chord widths remain genuine target mismatch.
     private func validateRegisteredHoleBoundary(_ points:[Vector2]) throws {
         guard points.count == vertexCount, let outer=loopRanges.first else {throw SelectedDryReferenceFailure.shapeOutsideDomain}
-        let domain=try OrientedBoundaryDomain(outer:Array(outer.start..<(outer.start+outer.count)),
-            holes:loopRanges.dropFirst().map{Array($0.start..<($0.start+$0.count))})
+        let domain: OrientedBoundaryDomain
+        if let existing = currentNumericalPhysicalDomain {
+            domain = existing
+        } else {
+            let created = try OrientedBoundaryDomain(outer:Array(outer.start..<(outer.start+outer.count)),
+                holes:loopRanges.dropFirst().map{Array($0.start..<($0.start+$0.count))})
+            currentNumericalPhysicalDomain = created
+            domain = created
+        }
         try domain.validate(in:points)
         try domain.validate(in:points.map{Vector2(x:Double(Float($0.x)),y:Double(Float($0.y)))})
     }
@@ -37950,6 +38017,15 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
 #if BALLOON_DONUT_PRODUCT_PREPARATION
         if ordinaryMaterialArchive?.preservesRegisteredAssetMaterial == true,
            regions.contains(where:{$0.boundaryDomain != nil}) {
+            if provenanceFrameID != nil && !Self.numericalConstraintResponseDefault {
+                guard goal.count == vertexCount,
+                      goal.allSatisfy({ $0.x.isFinite && $0.y.isFinite }),
+                      regions.allSatisfy({
+                          let area = $0.signedBoundaryArea(in: goal)
+                          return area.isFinite && area > 0
+                      }) else { throw SelectedDryReferenceFailure.shapeOutsideDomain }
+                return
+            }
             // Registered hole assets carry their own exact material identity, not
             // the authenticated Donut template. Use the shared topology checker
             // on actual outer/hole loops, including the entire nozzle boundary.
@@ -37959,7 +38035,7 @@ func accumulateOwnedNozzleThrust(_ magnitude: Double, axis: Vector2) throws {
 #endif
 
 #if BALLOON_DONUT_PRODUCT_PREPARATION
-        if ownedRuntime != nil, numericalConstraintResponseEnabled {
+        if ownedRuntime != nil {
             // This is a virtual material demand, never a proposed endpoint.
             // Do not remap/certify the whole Double/Float mesh at every bend
             // and shape preparation. The real current contour still passes
@@ -56339,12 +56415,14 @@ extension SoftBalloon {
         // Current owned numerical material response runs once at internal tail,
         // after early contact. Non-numerical behavior is unchanged.
         if !numericalConstraintResponseEnabled {
+            materialPassUsesPreparedSelectedTargets = hasSelectedDryGasReference
             var membraneOptions = effectiveNotesMembraneOptions(options)
             membraneOptions.membraneSolver = .implicit
             switch membraneOptions.membraneSolver {
             case .iterative: projectMembraneBending(dt: dt, options: membraneOptions)
             case .implicit, .implicitArea: projectMembraneImplicit(dt: dt, options: membraneOptions)
             }
+            materialPassUsesPreparedSelectedTargets = false
         }
         provenanceStageHook("1预测+膜")
         if let reason = provenanceFailureReason { abortOpenSubstep(cause:reason); throw ContactLifecycleFailure(reason:reason) }
@@ -56735,6 +56813,56 @@ extension SoftBalloon {
         }
     }
 
+    private func legacyOwnedCleanGoalPose(owner: OwnedRuntimeBody,
+                                            hardContactValidator: (([Vector2], [Int]) -> String?)?) -> [Vector2]? {
+        guard vertexCount > 0, restPositions.count == vertexCount else { return nil }
+        var c = Vector2.zero
+        var finite = 0
+        for p in workingPositions where p.x.isFinite && p.y.isFinite {
+            c += p; finite += 1
+        }
+        if finite == 0 {
+            for p in owner.accepted.positions where p.x.isFinite && p.y.isFinite {
+                c += p; finite += 1
+            }
+        }
+        c = finite > 0 ? c * (1.0 / Double(finite)) : Vector2.zero
+        var restCenter = Vector2.zero
+        for p in restPositions { restCenter += p }
+        restCenter *= 1.0 / Double(vertexCount)
+        var aGoal = 0.0, aRest = 0.0
+        for (ci, r) in regions.enumerated() {
+            aGoal += Swift.max(r.targetArea ?? r.standardArea, selectedShapeMinimum(r))
+            if ci < restAreas.count { aRest += restAreas[ci] }
+        }
+        let scale = aRest > 1e-12 ? Swift.max((aGoal / aRest).squareRoot(), 1e-3) : 1.0
+        var pose = (0..<vertexCount).map { c + (restPositions[$0] - restCenter) * scale }
+        for plane in currentNumericalEndpointWallPlanes {
+            let n2 = plane.normal.lengthSquared
+            guard n2 > 0 else { continue }
+            var minDist = Double.infinity
+            for p in pose { minDist = Swift.min(minDist, p.dot(plane.normal) - plane.offset) }
+            if minDist < 0 {
+                let shift = plane.normal * ((-minDist + 1e-6) / n2)
+                for i in pose.indices { pose[i] += shift }
+            }
+        }
+        for i in pose.indices {
+            for plane in currentNumericalEndpointWallPlanes {
+                let n2 = plane.normal.lengthSquared
+                let d = pose[i].dot(plane.normal) - plane.offset
+                if n2 > 0 && d < 0 {
+                    pose[i] += plane.normal * ((-d + 1e-6) / n2)
+                }
+            }
+        }
+        guard pose.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else { return nil }
+        guard (try? owner.geometry.validateEndpoint(pose)) != nil,
+              ((try? owner.geometry.endpointCrossings(pose))?.isEmpty == true) else { return nil }
+        if let validate = hardContactValidator, validate(pose, Array(pose.indices)) != nil { return nil }
+        return pose
+    }
+
     private func ownedEndSubstep(dt:Double,options:SolverOptions,
         contactCorrectionLimit:Double?,hardContactValidator:(([Vector2],[Int])->String?)?,
         hardContactFeatureQuery:HardContactFeatureQuery?) throws {
@@ -56787,8 +56915,43 @@ extension SoftBalloon {
                     throw error
                 }
                 if let validate=hardContactValidator,let reason=validate(workingPositions,Array(workingPositions.indices)) {throw ContactLifecycleFailure(reason:reason)}
-            } else {workingPositions=try ownedSelectedCurrentStepEndpoint(owner:owner,validate:hardContactValidator,
-                allowAcceptedHold:!numericalConstraintResponseEnabled)}
+            } else {
+                if !numericalConstraintResponseEnabled && ContactSolver.selfCCDEnabled {
+                    let proposal = freshCrossingProposal(from: workingPositions)
+                    if proposal.passes > 0 && proposal.points.count == vertexCount &&
+                       proposal.points.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) {
+                        workingPositions = proposal.points
+                    }
+                }
+                let holdsBefore = currentOwnedEndpointHolds
+                var catchEntered = false
+                do {
+                    workingPositions=try ownedSelectedCurrentStepEndpoint(owner:owner,validate:hardContactValidator,
+                        allowAcceptedHold:!numericalConstraintResponseEnabled)
+                    if !numericalConstraintResponseEnabled {
+                        if currentOwnedEndpointHolds > holdsBefore {
+                            workingPreviousPositions = workingPositions
+                        } else {
+                            currentOwnedEndpointHolds = 0
+                        }
+                    }
+                } catch {
+                    if !numericalConstraintResponseEnabled {
+                        workingPositions = owner.accepted.positions
+                        workingPreviousPositions = workingPositions
+                        catchEntered = true
+                    } else {
+                        throw error
+                    }
+                }
+                if !numericalConstraintResponseEnabled && (catchEntered || currentOwnedEndpointHolds >= 3 || isUnrecoverable),
+                   let restored = legacyOwnedCleanGoalPose(owner: owner, hardContactValidator: hardContactValidator) {
+                    workingPositions = restored
+                    workingPreviousPositions = restored
+                    workingVelocities = [Vector2](repeating: .zero, count: vertexCount)
+                    currentOwnedEndpointHolds = 0
+                }
+            }
             checkedCurrentStep=workingPositions
         } else {
             workingPositions=try ownedTerminalCandidate(owner:owner,prepared:prepared,

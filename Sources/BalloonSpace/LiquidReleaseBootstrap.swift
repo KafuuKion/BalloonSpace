@@ -8,7 +8,7 @@ enum LiquidReleaseBootstrap {
     #if BALLOONSPACE_SELF_CONTAINED_SVG_RELEASE
     static let headlessArgument = "--svg-release-headless"
     private static let dataRootEnvironmentKey = "BALLOON_SVG_RELEASE_DATA_ROOT"
-    private static let applicationSupportComponent = "BalloonSpace/SVGNextCandidate"
+    private static let applicationSupportComponent = "BalloonSpace/SVGNextCandidate-SolutionA"
     #else
     static let headlessArgument = "--liquid-release-headless"
     private static let dataRootEnvironmentKey = "BALLOON_LIQUID_RELEASE_DATA_ROOT"

@@ -167,6 +167,8 @@ final class WindowTracker {
     enum Mode: String { case auto, event, polling }
 
     var onUpdate: ((ObstacleSnapshot, WindowTrackingMetrics) -> Void)?
+    /// Same CG sample, before physics filters/insets and potentially slow AX/lifecycle work.
+    var onPointerWindowsUpdate: ((PointerWindowSnapshot) -> Void)?
     /// CG长条或原生AXList栏体的点坐标，包含过滤设置关闭时的栏体；由调用方投递到主线程。
     var onDockRegionsUpdate: (([NSRect]) -> Void)?
     /// 点 → 米换算（由`DisplayManager`提供），在追踪线程调用。
@@ -312,6 +314,7 @@ final class WindowTracker {
 
     private func stopLocked() {
         dockRefreshGeneration &+= 1
+        onPointerWindowsUpdate?(.unavailable(at: ProcessInfo.processInfo.systemUptime))
         minimizedSampler.invalidate()
         refreshScheduled = false
         if let pending = dockPendingTimer {
@@ -556,6 +559,30 @@ final class WindowTracker {
         return NSRect(x: inset.minX, y: mainScreenTop - inset.maxY, width: inset.width, height: inset.height)
     }
 
+    static func pointerWindowRegions(_ rawWindows: [[String: Any]], ownPID: pid_t,
+                                     mainScreenTop: CGFloat, dockPIDs: Set<pid_t>) -> [NSRect] {
+        rawWindows.compactMap { info in
+            guard let pid = (info[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
+                  pid != ownPID, !dockPIDs.contains(pid),
+                  info[kCGWindowOwnerName as String] as? String != "Dock",
+                  let layer = (info[kCGWindowLayer as String] as? NSNumber)?.intValue, layer >= 0,
+                  (info[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1 > 0.01,
+                  let bounds = info[kCGWindowBounds as String] as? [String: Any],
+                  let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary),
+                  rect.minX.isFinite, rect.minY.isFinite, rect.width.isFinite, rect.height.isFinite,
+                  rect.width > 0, rect.height > 0 else { return nil }
+            // No 48 pt threshold, category/fullscreen filter, inset or world conversion.
+            // Dock's fullscreen containers are handled by its existing dedicated bar path.
+            return pointsFrame(cgBounds: rect, mainScreenTop: mainScreenTop, insetPoints: 0)
+        }
+    }
+
+    private func publishPointerWindows(_ value: PointerWindowSnapshot, generation: UInt64) {
+        lifecycleLock.lock(); defer { lifecycleLock.unlock() }
+        guard dockRefreshGeneration == generation else { return }
+        onPointerWindowsUpdate?(value)
+    }
+
     /// 两次采样之间同一窗口的中心点差分出速度，越界（`cap`）截断。抽成纯函数是因为`refresh()`读的是
     /// 真实`CGWindowListCopyWindowInfo`，离屏测试摆不出真窗口；这个函数不关心窗口从哪来，
     /// 只按传入的`BoardRect`算差分，可以直接喂两帧编出来的坐标（决策184归2）。
@@ -765,10 +792,16 @@ final class WindowTracker {
         let raw: [[String: Any]]?
         if let provider = rawWindowsProviderForTesting { raw = provider() }
         else { raw = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] }
-        guard let rawWindows = raw else { return }
+        guard let rawWindows = raw else {
+            publishPointerWindows(.unavailable(at: queryStart), generation: generation)
+            return
+        }
         // 屏幕几何只从主线程缓存好的那一份读，见`screenProbes`
         let screens = screenProbes?() ?? []
         let mainScreenTop = WindowTracker.mainScreenTopPoints(screens: screens)
+        if screens.isEmpty {
+            publishPointerWindows(.unavailable(at: queryStart), generation: generation)
+        }
         guard let convert = pointsToMeters else { return }
         let cornerRadius = convert(NSRect(x: 0, y: 0, width: cornerRadiusPoints, height: cornerRadiusPoints)).width
         var nextFrames: [Int: BoardRect] = [:]
@@ -791,6 +824,11 @@ final class WindowTracker {
             dockWindows.append(DockWindowDescriptor(id: id, pid: pid,
                 name: info[kCGWindowName as String] as? String, cgBounds: rect, onScreen: true))
         }
+        if !screens.isEmpty {
+            publishPointerWindows(.sampled(at: queryStart, interval: pollingInterval,
+                regions: Self.pointerWindowRegions(rawWindows, ownPID: ownPID,
+                    mainScreenTop: mainScreenTop, dockPIDs: dockPIDs)), generation: generation)
+        }
         lifecycleLock.lock()
         guard dockRefreshGeneration == generation, let sampleRunLoop = runLoop else {
             lifecycleLock.unlock()
@@ -808,11 +846,15 @@ final class WindowTracker {
         let eligibleConfirmed = Self.retainedDockBackgrounds(confirmedDock, windows: dockWindows,
             mainScreenTop: mainScreenTop, screens: screenFrames, edge: dockEdge)
         let confirmedCGInvalidated = confirmedDock.keys.contains { eligibleConfirmed[$0] == nil }
-        if Self.dockPublicationDecision(needsAX: needsAX, availability: axSample.availability,
-                                       confirmedCGInvalidated: confirmedCGInvalidated) == .deferPending {
+        // A pending Dock AX query must not stall unrelated CG window geometry.
+        // Keep only geometrically valid last-confirmed Dock frames below; an
+        // unconfirmed Dock contributes no invented obstacle. Its completion or
+        // deadline refreshes the Dock independently of ordinary window cadence.
+        let dockPending = Self.dockPublicationDecision(needsAX: needsAX, availability: axSample.availability,
+                                       confirmedCGInvalidated: confirmedCGInvalidated) == .deferPending
+        if dockPending {
             scheduleDockDeadline(on: sampleRunLoop, generation: generation,
                                  deadline: axSample.pendingDeadline ?? queryStart + 0.25)
-            return
         }
         let retainedDock = axSample.availability != .fresh ? eligibleConfirmed : [:]
         var nextConfirmedDock: [Int: ConfirmedDockBackground] = [:]
@@ -915,7 +957,7 @@ final class WindowTracker {
         guard dockRefreshGeneration == generation else { return }
         published = true
         confirmedDock = nextConfirmedDock
-        if let pending = dockPendingTimer {
+        if !dockPending, let pending = dockPendingTimer {
             CFRunLoopTimerInvalidate(pending)
             dockPendingTimer = nil
         }

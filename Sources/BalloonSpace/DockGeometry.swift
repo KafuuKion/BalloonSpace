@@ -4,9 +4,29 @@ import AppKit
 enum DockGeometry {
     enum Edge: String { case bottom, left, right }
 
+    private final class EdgeCache: @unchecked Sendable {
+        let lock = NSLock()
+        var edge: Edge = .bottom
+        var expiresAt: Double = -.infinity
+    }
+    private static let edgeCache = EdgeCache()
+
     static func currentEdge() -> Edge {
+        let now = ProcessInfo.processInfo.systemUptime
+        edgeCache.lock.lock()
+        if now < edgeCache.expiresAt {
+            let cached = edgeCache.edge
+            edgeCache.lock.unlock()
+            return cached
+        }
+        edgeCache.lock.unlock()
         let value = UserDefaults.standard.persistentDomain(forName: "com.apple.dock")?["orientation"] as? String
-        return Edge(rawValue: value ?? "bottom") ?? .bottom
+        let edge = Edge(rawValue: value ?? "bottom") ?? .bottom
+        edgeCache.lock.lock()
+        edgeCache.edge = edge
+        edgeCache.expiresAt = now + 1.0
+        edgeCache.lock.unlock()
+        return edge
     }
 
     /// 传入的矩形均为AppKit全局点坐标。无法匹配屏幕时不制造障碍物。

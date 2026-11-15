@@ -9,13 +9,13 @@ CONFIGURATION="${1:-debug}"
 VARIANT="${2:-}"
 BUILD_JOBS="${BALLOON_BUILD_JOBS:-2}"
 ENABLE_MODULE_TESTABILITY="${BALLOON_ENABLE_MODULE_TESTABILITY:-0}"
-BUILD_CACHE_VARIANT="${BALLOON_SWIFTPM_CACHE_VARIANT:-}"
+BUILD_CACHE_VARIANT="${BALLOON_SWIFTPM_CACHE_VARIANT:-${BUILD_CACHE_VARIANT:-}}"
 if [[ -z "$BUILD_CACHE_VARIANT" ]]; then
   if [[ "$VARIANT" == "dev" ]]; then BUILD_CACHE_VARIANT="dev"; else BUILD_CACHE_VARIANT="main"; fi
 fi
 case "$BUILD_CACHE_VARIANT" in
-  main|dev) ;;
-  *) echo "BALLOON_SWIFTPM_CACHE_VARIANT must be main or dev" >&2; exit 1 ;;
+  main|dev|tasks/*) ;;
+  *) echo "BALLOON_SWIFTPM_CACHE_VARIANT must be main, dev, or tasks/<slug>" >&2; exit 1 ;;
 esac
 SWIFT_EXTRA_ARGS=()
 case "$ENABLE_MODULE_TESTABILITY" in
@@ -107,8 +107,8 @@ echo "Build jobs: $BUILD_JOBS (BALLOON_BUILD_JOBS)"
 echo "SwiftPM cache: $SCRATCH_PATH"
 echo "Module testability: $ENABLE_MODULE_TESTABILITY (BALLOON_ENABLE_MODULE_TESTABILITY)"
 echo "Build cache variant: $BUILD_CACHE_VARIANT (BALLOON_SWIFTPM_CACHE_VARIANT)"
-swift build --jobs "$BUILD_JOBS" --disable-sandbox -c "$CONFIGURATION" --scratch-path "$SCRATCH_PATH" "${SWIFT_EXTRA_ARGS[@]}"
-BIN_DIR="$(swift build --jobs "$BUILD_JOBS" --disable-sandbox -c "$CONFIGURATION" --scratch-path "$SCRATCH_PATH" "${SWIFT_EXTRA_ARGS[@]}" --show-bin-path)"
+swift build --jobs "$BUILD_JOBS" --disable-sandbox -c "$CONFIGURATION" --scratch-path "$SCRATCH_PATH" ${SWIFT_EXTRA_ARGS[@]+"${SWIFT_EXTRA_ARGS[@]}"}
+BIN_DIR="$(swift build --jobs "$BUILD_JOBS" --disable-sandbox -c "$CONFIGURATION" --scratch-path "$SCRATCH_PATH" ${SWIFT_EXTRA_ARGS[@]+"${SWIFT_EXTRA_ARGS[@]}"} --show-bin-path)"
 EXECUTABLE="$BIN_DIR/BalloonSpace"
 
 if [[ ! -x "$EXECUTABLE" ]]; then

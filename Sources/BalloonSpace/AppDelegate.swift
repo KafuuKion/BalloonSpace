@@ -572,6 +572,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         tracker.onDockRegionsUpdate = { [weak self] regions in
             DispatchQueue.main.async { [weak self] in self?.layers.dockClickRegions = regions }
         }
+        tracker.onPointerWindowsUpdate = { [weak self] value in
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                #if BALLOONSPACE_R141_INTERACTIVE_CANDIDATE
+                guard self.r141OwnedRuntime == nil else { return }
+                #endif
+                guard self.layers.updatePointerWindows(value) else { return }
+                self.layers.updateClickThrough(at: NSEvent.mouseLocation)
+            }
+        }
         tracker.onUpdate = { [weak self] obstacles, metrics in
             guard let self else { return }
             self.lock.lock()
@@ -700,6 +710,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         tracker.captureHz = Double(settingsStore.settings.captureHz)
         tracker.boundsInsetPoints = CGFloat(settingsStore.settings.windowBoundsInset)
         tracker.filter = settingsStore.settings.windowObstacleFilter
+        // The native entry returns before legacy tracker wiring. Dock click
+        // protection is independent of whether Dock is a physics obstacle.
+        tracker.onDockRegionsUpdate = { [weak self, weak runtime] regions in
+            DispatchQueue.main.async {
+                guard let self, let runtime, self.r141OwnedRuntime === runtime else { return }
+                runtime.updateDockClickRegions(regions)
+            }
+        }
+        tracker.onPointerWindowsUpdate = { [weak self, weak runtime] value in
+            DispatchQueue.main.async {
+                guard let self, let runtime, self.r141OwnedRuntime === runtime else { return }
+                runtime.updatePointerWindows(value)
+            }
+        }
         tracker.onUpdate = { [weak self, weak runtime] snapshot, metrics in
             #if BALLOONSPACE_SELF_CONTAINED_LIQUID_RELEASE
             if let self {

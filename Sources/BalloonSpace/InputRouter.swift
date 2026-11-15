@@ -265,7 +265,8 @@ final class InputRouter {
 
     func mouseDown(at screenPoint: NSPoint, modifiers: NSEvent.ModifierFlags, rightButton: Bool,
                    pressureDispatch: PressureRouterDispatchID? = nil) {
-        guard capturesRegardlessOfHit || allowsNewPress(screenPoint) else { return }
+        // New presses must pass Dock protection even while an earlier gesture continues.
+        guard allowsNewPress(screenPoint) else { return }
         if interceptClick(screenPoint) { return }
         // A new press replaces the UI gesture. End its world-side hold before replacing ownership.
         if let previous = gesture {

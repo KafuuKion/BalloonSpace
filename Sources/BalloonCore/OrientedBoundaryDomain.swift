@@ -296,8 +296,14 @@ public struct OrientedBoundaryDomain: Equatable, Sendable {
                         Self.location(positions[$0],in:outer,tolerance:max(lengthTolerance,contactTolerance))==1
                     }) else {throw Failure.holeOutsideOuter}
                 } else {
-                    let locations=cycles[i].vertexIDs.map{Self.location(positions[$0],in:outer,tolerance:max(lengthTolerance,contactTolerance))}
-                    guard locations.contains(1) && locations.allSatisfy({$0>=0}) else {throw Failure.holeOutsideOuter}
+                    var hasInterior = false
+                    let holeTolerance = max(lengthTolerance, contactTolerance)
+                    for vid in cycles[i].vertexIDs {
+                        let loc = Self.location(positions[vid], in: outer, tolerance: holeTolerance)
+                        guard loc >= 0 else { throw Failure.holeOutsideOuter }
+                        if loc == 1 { hasInterior = true; break }
+                    }
+                    guard hasInterior else { throw Failure.holeOutsideOuter }
                 }
             } else {
                 guard Self.location(p, in: outer, tolerance: lengthTolerance) == 1 else { throw Failure.holeOutsideOuter }
@@ -305,8 +311,14 @@ public struct OrientedBoundaryDomain: Equatable, Sendable {
             for j in 1..<cycles.count where i != j {
                 let other = cycles[j].vertexIDs.map { positions[$0] }
                 if allowBoundaryContact {
-                    let locations=cycles[i].vertexIDs.map{Self.location(positions[$0],in:other,tolerance:max(lengthTolerance,contactTolerance))}
-                    guard locations.allSatisfy({$0<=0}) && locations.contains(-1) else {throw Failure.nestedHoles}
+                    var hasExterior = false
+                    let holeTolerance = max(lengthTolerance, contactTolerance)
+                    for vid in cycles[i].vertexIDs {
+                        let loc = Self.location(positions[vid], in: other, tolerance: holeTolerance)
+                        guard loc <= 0 else { throw Failure.nestedHoles }
+                        if loc == -1 { hasExterior = true; break }
+                    }
+                    guard hasExterior else { throw Failure.nestedHoles }
                 } else {
                     guard Self.location(p, in: other, tolerance: lengthTolerance) == -1 else { throw Failure.nestedHoles }
                 }
@@ -620,11 +632,12 @@ public struct OrientedBoundaryDomain: Equatable, Sendable {
         return try finite(Measure(area: area, firstMoment: localFirst + origin * area))
     }
     private static func onSegment(_ p: Vector2, _ a: Vector2, _ b: Vector2, tolerance: Double) -> Bool {
+        guard p.x >= min(a.x, b.x) - tolerance && p.x <= max(a.x, b.x) + tolerance &&
+              p.y >= min(a.y, b.y) - tolerance && p.y <= max(a.y, b.y) + tolerance else { return false }
         let edge = b - a
-        if edge.length == 0 { return (p - a).length <= tolerance }
-        return abs(edge.cross(p - a)) <= tolerance * edge.length &&
-            p.x >= min(a.x, b.x) - tolerance && p.x <= max(a.x, b.x) + tolerance &&
-            p.y >= min(a.y, b.y) - tolerance && p.y <= max(a.y, b.y) + tolerance
+        let len = edge.length
+        if len == 0 { return (p - a).length <= tolerance }
+        return abs(edge.cross(p - a)) <= tolerance * len
     }
     private static func intersects(_ a: Vector2, _ b: Vector2, _ c: Vector2, _ d: Vector2, tolerance: Double) -> Bool {
         if onSegment(a, c, d, tolerance: tolerance) || onSegment(b, c, d, tolerance: tolerance) ||

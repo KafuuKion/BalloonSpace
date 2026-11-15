@@ -85,23 +85,26 @@ public struct LocalNeckMaterialRecipe {
         guard cycles.allSatisfy({$0.count>=3}), Set(cycles.flatMap{$0}) == members,
               zip(asset.loops.dropFirst(),cycles.dropFirst()).allSatisfy({$0.0.count == $0.1.count}) else {throw Failure.invalidReference}
         typealias Edge=RegionBoundaryDomain.Edge
-        var remaining:[Edge:Int]=[:]
-        for k in original.indices {
-            let edge=Edge(start:original[k],end:original[(k+1)%original.count])
-            remaining[edge,default:0] += 1
-        }
-        // The two orientations of an artificial bridge cancel exactly as integer
-        // topology, not by a floating point area/tolerance comparison.
-        for edge in Array(remaining.keys) {
-            let reverse=Edge(start:edge.end,end:edge.start)
-            let n=min(remaining[edge,default:0],remaining[reverse,default:0])
-            if n>0 {remaining[edge,default:0] -= n;remaining[reverse,default:0] -= n}
-        }
-        remaining=remaining.filter{$0.value != 0}
-        var expected:[Edge:Int]=[:],actual=Set<Edge>()
+        var actual=Set<Edge>()
         for loop in asset.loops {for k in 0..<loop.count {actual.insert(Edge(start:loop.start+k,end:loop.start+(k+1)%loop.count))}}
-        for cycle in cycles {for k in cycle.indices {expected[Edge(start:cycle[k],end:cycle[(k+1)%cycle.count]),default:0] += 1}}
-        guard remaining == expected else {throw Failure.invalidReference}
+        if original != cycles.flatMap({ $0 }) {
+            var remaining:[Edge:Int]=[:]
+            for k in original.indices {
+                let edge=Edge(start:original[k],end:original[(k+1)%original.count])
+                remaining[edge,default:0] += 1
+            }
+            // The two orientations of an artificial bridge cancel exactly as integer
+            // topology, not by a floating point area/tolerance comparison.
+            for edge in Array(remaining.keys) {
+                let reverse=Edge(start:edge.end,end:edge.start)
+                let n=min(remaining[edge,default:0],remaining[reverse,default:0])
+                if n>0 {remaining[edge,default:0] -= n;remaining[reverse,default:0] -= n}
+            }
+            remaining=remaining.filter{$0.value != 0}
+            var expected:[Edge:Int]=[:]
+            for cycle in cycles {for k in cycle.indices {expected[Edge(start:cycle[k],end:cycle[(k+1)%cycle.count]),default:0] += 1}}
+            guard remaining == expected else {throw Failure.invalidReference}
+        }
         let membrane=cycles.flatMap {cycle in cycle.indices.compactMap {k -> Edge? in
             let edge=Edge(start:cycle[k],end:cycle[(k+1)%cycle.count]);return actual.contains(edge) ? edge:nil
         }}

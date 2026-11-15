@@ -163,6 +163,17 @@ public final class SparseContactCoverage {
             chargeExternalAttempt:chargeExternalAttempt,chargeExternalNodes:chargeExternalNodes,
             pairCapacity:holeCapacity.limit,proofBearingHole:true)
     }
+    convenience init(pose: [CoveragePoint], pairs: [CoveragePair], topologyVersion: UInt64,
+        eligibilityPolicy: [UInt8], bodyIncarnation: UUID = UUID(),
+        registeredHolePairCapacity: Int, totalNodeLimit: Int = 100_000,
+        chargeExternalAttempt: (() -> Bool)? = nil, chargeExternalNodes: ((Int) -> Bool)? = nil) throws {
+        guard registeredHolePairCapacity <= max(Self.maximumPairCount, SelectedHoleContactDomain.hardPairEnvelope),
+              registeredHolePairCapacity >= pairs.count else { throw CoverageFailure.overflow }
+        try self.init(pose:pose,pairs:pairs,topologyVersion:topologyVersion,eligibilityPolicy:eligibilityPolicy,
+            bodyIncarnation:bodyIncarnation,recordLimit:registeredHolePairCapacity,totalNodeLimit:totalNodeLimit,
+            chargeExternalAttempt:chargeExternalAttempt,chargeExternalNodes:chargeExternalNodes,
+            pairCapacity:registeredHolePairCapacity,proofBearingHole:false)
+    }
 #endif
     private init(pose: [CoveragePoint], pairs: [CoveragePair], topologyVersion: UInt64,
                 eligibilityPolicy: [UInt8], bodyIncarnation: UUID = UUID(), recordLimit: Int = SparseContactCoverage.maximumPairCount,

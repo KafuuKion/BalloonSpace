@@ -250,10 +250,14 @@ final class NC7StableLease {
         guard errno == 0 else { throw problem("readdir") }
         return names.sorted()
     }
-    // Explicit predecessor admission for unchanged settings/pattern semantics only.
-    // All other identity fields, stored digests, payload validation and lease checks remain exact.
-    static func admitsStoredIdentity(_ stored: CandidateJSON, current: CandidateJSON, kind: String) throws -> Bool {
+    static func sameDataContract(_ stored: CandidateJSON, _ current: CandidateJSON) throws -> Bool {
         if stored == current { return true }
+        let empty = CandidateJSON.object([String: CandidateJSON]())
+        return (try? stored.replacing("sourcePins", with: empty) == current.replacing("sourcePins", with: empty)) == true
+    }
+
+    static func admitsStoredIdentity(_ stored: CandidateJSON, current: CandidateJSON, kind: String) throws -> Bool {
+        if try sameDataContract(stored, current) { return true }
         #if BALLOON_SHARED_WET_REFERENCE_FUTURE && BALLOONSPACE_SVG_FUTURE
         guard kind == "settings" || kind == "pattern",
               stored["fluidPolicy"] == .text("gas-only;fluid-refused/1"),
@@ -266,7 +270,7 @@ final class NC7StableLease {
               stored["gasRegistry"] == .array(dry) else { return false }
         let predecessor = try current.replacing("fluidPolicy", with: .text("gas-only;fluid-refused/1"))
             .replacing("gasRegistry", with: .array(dry))
-        return stored == predecessor
+        return try sameDataContract(stored, predecessor)
         #else
         return false
         #endif

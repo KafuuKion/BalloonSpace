@@ -73,6 +73,7 @@ R141_OWNED_FILES=(
   "$SOURCE_ROOT/Resources/R141Owned/settings.json"
   "$SOURCE_ROOT/Resources/R141Owned/accepted-index.json"
   "$SOURCE_ROOT/Resources/R141Owned/donut.nc7geometry.json"
+  "$SOURCE_ROOT/Resources/R141Owned/treble.nc7geometry.json"
 )
 if [[ "$INCLUDE_R141_OWNED" == "1" ]]; then
   if [[ ! -d "$SOURCE_ROOT/Resources/R141Owned" || -L "$SOURCE_ROOT/Resources/R141Owned" ]]; then

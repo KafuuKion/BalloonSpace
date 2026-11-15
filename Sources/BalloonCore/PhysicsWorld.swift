@@ -1833,7 +1833,8 @@ public final class PhysicsWorld {
     /// 期间若退避已经解除（`returnToNormal`会把记录清掉）或用户显式摆过层级，就什么都不做。
     private func restoreGrabPromotedLayer(_ id: BalloonID) {
         guard let original = layerBeforeGrabPromotion.removeValue(forKey: id) else { return }
-        guard let b = instance(id), pins[id] == nil, b.layer == .front, b.retreat.isRetreated else { return }
+        guard let b = instance(id), pins[id] == nil, b.layer == .front,
+              b.retreat.isRetreated || b.layerIsExplicit else { return }
         b.layer = original
     }
 
@@ -4324,6 +4325,14 @@ public final class PhysicsWorld {
                                               walls: [HalfPlaneWall]) -> String? {
         if SoftBalloon.contactLambdaFalloff { return "unsupported_contact_falloff" }
         if l3ActiveLayers.contains(b.layer) { return "unsupported_rigid_contact_path" }
+        if runtimeBackend == .ownedProduction &&
+            !ContactSolver.materialRunResponseEnabled &&
+            !b.body.numericalConstraintResponseEnabled {
+            for i in moved where !q[i].x.isFinite || !q[i].y.isFinite {
+                return "nonfinite_world_hard_wall_distance"
+            }
+            return nil
+        }
         // An empty list already represents the original removing/soft-drag bypass.
         for wall in walls {
             for i in moved {
@@ -7611,7 +7620,8 @@ public final class PhysicsWorld {
     /// 期间若退避已经解除（`returnToNormal`会把记录清掉）或用户显式摆过层级，就什么都不做。
     private func restoreGrabPromotedLayer(_ id: BalloonID) {
         guard let original = layerBeforeGrabPromotion.removeValue(forKey: id) else { return }
-        guard let b = instance(id), pins[id] == nil, b.layer == .front, b.retreat.isRetreated else { return }
+        guard let b = instance(id), pins[id] == nil, b.layer == .front,
+              b.retreat.isRetreated || b.layerIsExplicit else { return }
         b.layer = original
     }
 
@@ -10099,6 +10109,14 @@ public final class PhysicsWorld {
                                               walls: [HalfPlaneWall]) -> String? {
         if SoftBalloon.contactLambdaFalloff { return "unsupported_contact_falloff" }
         if l3ActiveLayers.contains(b.layer) { return "unsupported_rigid_contact_path" }
+        if runtimeBackend == .ownedProduction &&
+            !ContactSolver.materialRunResponseEnabled &&
+            !b.body.numericalConstraintResponseEnabled {
+            for i in moved where !q[i].x.isFinite || !q[i].y.isFinite {
+                return "nonfinite_world_hard_wall_distance"
+            }
+            return nil
+        }
         // An empty list already represents the original removing/soft-drag bypass.
         for wall in walls {
             for i in moved {
@@ -14029,7 +14047,7 @@ public final class PhysicsWorld {
     /// 不可恢复状态的兜底：退到后方、复位形状、把气体按各腔标准量重新分布（需求方2026-09-16）。
     /// 总气量保持不变，只是重新摊开：翻转的多边形靠约束拉不回来，气体分布也可能已经跑偏。
     func recoverCollapsedBalloon(_ b: BalloonInstance) throws {
-        if runtimeBackend == .ownedProduction {throw OwnedRuntimeFailure.unsupportedTransition("collapsed_recovery")}
+        if runtimeBackend == .ownedProduction && (ContactSolver.materialRunResponseEnabled || b.body.runtimeBackend == .ownedProduction) {throw OwnedRuntimeFailure.unsupportedTransition("collapsed_recovery")}
         provenancePhase = "collapsed_rebuild"; provenanceBodyID = b.id; provenanceBody = b.body
         #if BALLOON_ORDINARY_LIQUID_DIAGNOSTIC
         // Refuse this unsupported recovery before changing the owner or inventory.
@@ -14038,7 +14056,7 @@ public final class PhysicsWorld {
             throw ContactLifecycleFailure(reason: "ordinary_fluid_collapsed_recovery_unsupported")
         }
         #endif
-        if runtimeBackend == .ownedProduction {throw OwnedRuntimeFailure.unsupportedTransition("implicit_rebuild")}
+        if runtimeBackend == .ownedProduction && (ContactSolver.materialRunResponseEnabled || b.body.runtimeBackend == .ownedProduction) {throw OwnedRuntimeFailure.unsupportedTransition("implicit_rebuild")}
         try b.body.beginExplicitRebuild(reason: "world_existing_collapsed_reset")
         let gas = b.gas
         let total = gas.totalMoles
@@ -14140,7 +14158,7 @@ public final class PhysicsWorld {
             // numerical endpoints validate their actual physical domain in the
             // substep, so they must not enter that legacy recovery owner. Clear
             // new or restored watches before any layer/retreat mutation.
-            if b.body.runtimeBackend == .ownedProduction || b.body.useCurrentNumericalEndpoint {
+            if (ContactSolver.materialRunResponseEnabled && b.body.runtimeBackend == .ownedProduction) || b.body.useCurrentNumericalEndpoint {
                 b.spawnFitWatchFramesRemaining = 0
                 continue
             }
@@ -14168,9 +14186,9 @@ public final class PhysicsWorld {
             // 出路是「刚体拟合兜底一次性复位」（决策123 那条路）。这里正是它最合适的落点：
             // 球刚出生不到10帧，没有任何用户交互落在它身上，形状复位在观感上等于「它本来就是这样生出来的」，
             // 而`resetShapeToGoal`保持质心、把速度清零，也不会造成位移或者弹开。
-            if PhysicsWorld.spawnBehindResetsShape {
+            if PhysicsWorld.spawnBehindResetsShape && b.body.runtimeBackend == .reference {
                 provenancePhase = "spawn_watch_rebuild"; provenanceBodyID = b.id; provenanceBody = b.body
-                if runtimeBackend == .ownedProduction {throw OwnedRuntimeFailure.unsupportedTransition("implicit_rebuild")}
+                if runtimeBackend == .ownedProduction && ContactSolver.materialRunResponseEnabled {throw OwnedRuntimeFailure.unsupportedTransition("implicit_rebuild")}
         try b.body.beginExplicitRebuild(reason: "world_existing_spawn_watch_reset")
                 b.body.resetShapeToGoal()
                 b.body.rescaleToGas(env: currentEnvironment, options: currentOptions())
@@ -14274,7 +14292,8 @@ public final class PhysicsWorld {
     /// 期间若退避已经解除（`returnToNormal`会把记录清掉）或用户显式摆过层级，就什么都不做。
     private func restoreGrabPromotedLayer(_ id: BalloonID) {
         guard let original = layerBeforeGrabPromotion.removeValue(forKey: id) else { return }
-        guard let b = instance(id), pins[id] == nil, b.layer == .front, b.retreat.isRetreated else { return }
+        guard let b = instance(id), pins[id] == nil, b.layer == .front,
+              b.retreat.isRetreated || b.layerIsExplicit else { return }
         b.layer = original
     }
 
@@ -14357,7 +14376,7 @@ public final class PhysicsWorld {
             }
             // Current numerical endpoints already include shared real contacts.
             // A post-solve rigid rollback can put them back inside a window.
-            if b.body.runtimeBackend == .ownedProduction || b.body.useCurrentNumericalEndpoint {continue}
+            if (ContactSolver.materialRunResponseEnabled && b.body.runtimeBackend == .ownedProduction) || b.body.useCurrentNumericalEndpoint {continue}
             guard cap.isFinite, cap > 0 else { continue }
             // 贴住的球跟着窗口走、被抓住或拖动的球跟着光标走，这两种位移都是用户要的，不夹。
             // 尤其是抓取：退避中的球被点中会提到前层，随后的抛掷正是决策147 说的「不该被夹的刚体运动」。
@@ -14419,7 +14438,7 @@ public final class PhysicsWorld {
         guard cap.isFinite, cap > 0 else { return }
         for b in balloons where !b.isRemoving {
             // Preserve the actual shared-contact result, not a centroid budget.
-            if b.body.runtimeBackend == .ownedProduction || b.body.useCurrentNumericalEndpoint {continue}
+            if (ContactSolver.materialRunResponseEnabled && b.body.runtimeBackend == .ownedProduction) || b.body.useCurrentNumericalEndpoint {continue}
             // 贴住／抓住／拖动的球跟着用户走，与决策181 同一条豁免。
             guard pins[b.id] == nil, grab?.balloonID != b.id, drag?.id != b.id else { continue }
             // **两道闸严格互斥**：决策181 管得着的那两段（退避限速窗口内、刚进普通层的0.35 s）
@@ -16118,10 +16137,11 @@ public final class PhysicsWorld {
         // Newly appearing or moving normal-layer windows may retreat an eligible ball before
         // per-vertex contact projection can flatten it (user-approved moving-window extension).
         // Keep the existing overlap measure and release policy; thresholds remain tunable diagnostics.
+        let immediateMovingRetreat = ProcessInfo.processInfo.environment["BALLOON_R141_IMMEDIATE_MOVING_WINDOW_RETREAT"] == "1"
         let directRetreatWindows = PhysicsWorld.newWindowRetreatEnabled
             ? lastObstacles.windows.filter { w in
                 w.layer == .normal && (windowFirstSeen[w.id] == nil ||
-                    w.velocity != .zero || (w.previousFrame.map { $0 != w.frame } ?? false))
+                    (immediateMovingRetreat && (w.velocity != .zero || (w.previousFrame.map { $0 != w.frame } ?? false))))
             } : []
         // `!b.retreatDisabled`：逐球「禁用退避」在这里拦掉拥挤、遮盖、压扁三条（IF-9）
         for b in balloons where !b.isRemoving && pins[b.id] == nil && b.layer == .normal && !b.retreatDisabled {
@@ -16169,7 +16189,7 @@ public final class PhysicsWorld {
                 // pointwise projection. The old new-window 0.30 deep-cover gate
                 // allowed an already moving window to fold a ball before retreat.
                 // Preserve the tested shallow ramp for a new static window only.
-                let movingHit = hits.contains { w in
+                let movingHit = immediateMovingRetreat && hits.contains { w in
                     w.velocity != .zero || (w.previousFrame.map { $0 != w.frame } ?? false)
                 }
                 let newWindowDeepCover = !hits.isEmpty && RetreatStateMachine.windowOverlapRatio(windows: hits,
@@ -16865,10 +16885,13 @@ public final class PhysicsWorld {
                 b.body.currentNumericalEndpointWallPlanes=(substepWalls[b.id] ?? []).filter{$0.velocity.lengthSquared==0}.map{($0.normal,$0.offset)}
                 for wall in substepWalls[b.id] ?? [] {projectWallRecording(wall,on:b,dt:dt,normalOnly:true)}
                 try b.body.projectStaticWallMaterialOrder()
-                try b.body.prepareEndpointForSharedFinalContact()
+                if ContactSolver.materialRunResponseEnabled {
+                    try b.body.prepareEndpointForSharedFinalContact()
+                }
                 b.body.noteReferenceBendingStage("6.25.prepared-endpoint")
             }
-            // Keep all prepared material/drag/attachment motion as one absolute
+            if ContactSolver.materialRunResponseEnabled {
+                // Keep all prepared material/drag/attachment motion as one absolute
             // desired endpoint. Every existing late round starts at the previous
             // accepted intermediate pose and chases this SAME endpoint.
             var desiredPositions: [[Vector2]]?
@@ -17180,6 +17203,7 @@ public final class PhysicsWorld {
                     try checkProvenanceBodyFailures(phase:"window_recovery_history_transport")
                 }
             }
+            } // if ContactSolver.materialRunResponseEnabled
             // Joint static sides own their final positions. Only the inherited
             // moving/ramped window path remains an independent late response.
             for b in balloons where b.layer == .normal {
@@ -17607,7 +17631,10 @@ public final class PhysicsWorld {
             for (w, sdf, movement) in frameWindows where w.layer == b.layer {
                 if windowContactRamp(w, bornAt: b.bornAt) < 1 { continue }
                 if movement.lengthSquared != 0 || w.velocity.lengthSquared != 0 {
-                    return ([], "unsupported_moving_window")
+                    if ContactSolver.materialRunResponseEnabled {
+                        return ([], "unsupported_moving_window")
+                    }
+                    continue
                 }
                 for i in moved {
                     let (distance, normal) = sdf.evaluate(q[i])
@@ -17633,6 +17660,14 @@ public final class PhysicsWorld {
         var minorResidual=0.0
         if SoftBalloon.contactLambdaFalloff { return "unsupported_contact_falloff" }
         if l3ActiveLayers.contains(b.layer) { return "unsupported_rigid_contact_path" }
+        if runtimeBackend == .ownedProduction &&
+            !ContactSolver.materialRunResponseEnabled &&
+            !b.body.numericalConstraintResponseEnabled {
+            for i in moved where !q[i].x.isFinite || !q[i].y.isFinite {
+                return "nonfinite_world_hard_wall_distance"
+            }
+            return nil
+        }
         // An empty list already represents the original removing/soft-drag bypass.
         // Use the same coordinate-scale predicate bound as the pure context.
         let coordinateULP = q.reduce(0.0) { max($0, max($1.x.ulp, $1.y.ulp)) }
@@ -17979,7 +18014,50 @@ public final class PhysicsWorld {
                 }
                 let (d, n) = sdf.evaluate(p)
                 if d < 0 {
-                    let offset:Double? = ramp>=1 && !SoftBalloon.contactLambdaFalloff
+                    if touchedNormal == nil { touchedNormal = n }
+                    b.contactNormals[i] = ContactNormalSnapshot(vertex: i, normal: SIMD2(Float(n.x), Float(n.y)), windowID: w.id)
+                    if !ContactSolver.materialRunResponseEnabled,
+                       let merged = mergedWindowRegion(containing: w.id), merged.memberIDs.count > 1 {
+                        let target = p - n * (d * ramp)
+                        var entersOverlappingWindow = false
+                        for (w2, sdf2, _) in frameWindows where w2.layer == b.layer && w2.id != w.id && windowContactRamp(w2, bornAt: b.bornAt) > 0 {
+                            let d2Before = sdf2.evaluate(p).distance
+                            let d2After = sdf2.evaluate(target).distance
+                            if d2After < min(-1e-5, d2Before) {
+                                entersOverlappingWindow = true
+                                break
+                            }
+                        }
+                        if entersOverlappingWindow {
+                            let m = merged.frame
+                            if p.x >= m.minX && p.x <= m.maxX && p.y >= m.minY && p.y <= m.maxY {
+                                let candidates: [(Double, Vector2)] = [
+                                    (-(p.x - m.minX), Vector2(x: -1, y: 0)),
+                                    (-(m.maxX - p.x), Vector2(x: 1, y: 0)),
+                                    (-(p.y - m.minY), Vector2(x: 0, y: -1)),
+                                    (-(m.maxY - p.y), Vector2(x: 0, y: 1)),
+                                ]
+                                if let shallowest = candidates.max(by: { $0.0 < $1.0 }), abs(shallowest.0) < abs(d) {
+                                    let mergedTarget = p - shallowest.1 * (shallowest.0 * ramp)
+                                    let clean = !frameWindows.contains { w2, sdf2, _ in
+                                        w2.layer == b.layer && windowContactRamp(w2, bornAt: b.bornAt) > 0 && sdf2.evaluate(mergedTarget).distance < -1e-5
+                                    }
+                                    if clean {
+                                        if normalOnly {
+                                            body.resolveContactPositionOnly(vertex: i, penetration: shallowest.0 * ramp, normal: shallowest.1,
+                                                fromWindow: true, hardContactOffset: nil)
+                                        } else {
+                                            body.resolveContact(vertex: i, penetration: shallowest.0 * ramp, normal: shallowest.1, bodyVelocity: w.velocity,
+                                                friction: mu, dt: dt, fromWindow: true, hardContactOffset: nil)
+                                        }
+                                        guard body.provenanceFailureReason == nil else { return }
+                                    }
+                                }
+                            }
+                            continue
+                        }
+                    }
+                    let offset:Double? = ContactSolver.materialRunResponseEnabled && ramp>=1 && !SoftBalloon.contactLambdaFalloff
                         && movement.lengthSquared==0 && w.velocity.lengthSquared==0 ? p.dot(n)-d:nil
                     if normalOnly {
                         body.resolveContactPositionOnly(vertex:i,penetration:d*ramp,normal:n,
@@ -17989,14 +18067,12 @@ public final class PhysicsWorld {
                             friction:mu,dt:dt,fromWindow:true,hardContactOffset:offset)
                     }
                     guard body.provenanceFailureReason == nil else {return}
-                    if touchedNormal == nil { touchedNormal = n }
-                    b.contactNormals[i] = ContactNormalSnapshot(vertex: i, normal: SIMD2(Float(n.x), Float(n.y)), windowID: w.id)
                 }
                 // A resting point need not penetrate again to receive material
                 // response. Use the actual post-contact flat-plane gap and the
                 // same numerical tolerance as projectReferenceWallOrder. This
                 // does not apply an impulse, friction or a new contact pass.
-                if ramp>=1 && !SoftBalloon.contactLambdaFalloff,
+                if ContactSolver.materialRunResponseEnabled && ramp>=1 && !SoftBalloon.contactLambdaFalloff,
                    movement.lengthSquared==0 && w.velocity.lengthSquared==0,
                    ((abs(n.x)==1 && n.y==0) || (n.x==0 && abs(n.y)==1)),
                    !flatContactNormals.contains(n) {
@@ -18011,7 +18087,7 @@ public final class PhysicsWorld {
             // One local 2D bend spans actual contact and its free transition.
             // The real rounded SDF projects the result; no tangent PAV or extra
             // World contact pass is added.
-            if !flatContactNormals.isEmpty {
+            if ContactSolver.materialRunResponseEnabled && !flatContactNormals.isEmpty {
                 let r=min(w.cornerRadius,min(w.frame.width,w.frame.height)*0.5)
                 for n in flatContactNormals {
                     let a:Vector2,b:Vector2
@@ -21626,7 +21702,8 @@ public final class PhysicsWorld {
     /// 期间若退避已经解除（`returnToNormal`会把记录清掉）或用户显式摆过层级，就什么都不做。
     private func restoreGrabPromotedLayer(_ id: BalloonID) {
         guard let original = layerBeforeGrabPromotion.removeValue(forKey: id) else { return }
-        guard let b = instance(id), pins[id] == nil, b.layer == .front, b.retreat.isRetreated else { return }
+        guard let b = instance(id), pins[id] == nil, b.layer == .front,
+              b.retreat.isRetreated || b.layerIsExplicit else { return }
         b.layer = original
     }
 
@@ -24114,6 +24191,14 @@ public final class PhysicsWorld {
                                               walls: [HalfPlaneWall]) -> String? {
         if SoftBalloon.contactLambdaFalloff { return "unsupported_contact_falloff" }
         if l3ActiveLayers.contains(b.layer) { return "unsupported_rigid_contact_path" }
+        if runtimeBackend == .ownedProduction &&
+            !ContactSolver.materialRunResponseEnabled &&
+            !b.body.numericalConstraintResponseEnabled {
+            for i in moved where !q[i].x.isFinite || !q[i].y.isFinite {
+                return "nonfinite_world_hard_wall_distance"
+            }
+            return nil
+        }
         // An empty list already represents the original removing/soft-drag bypass.
         for wall in walls {
             for i in moved {
