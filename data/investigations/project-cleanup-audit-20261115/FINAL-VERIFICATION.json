@@ -15,5 +15,9 @@
     "BalloonSpace-SVGNextCandidate-1.5.17.app"
   ],
   "deprecated_purged": false,
-  "source_readers_verified": "compressed pool and compressed legacy snapshot reads verified by source collector; normal carriers only"
+  "source_readers_verified": "compressed pool and compressed legacy snapshot reads verified by source collector; normal carriers only",
+  "latest_storage_check_utc": "2026-11-15T11:31:31Z",
+  "latest_storage_check_ok": true,
+  "post_crash_repository_state_confirmed": true,
+  "remaining_temporary_outputs_settled": true
 }

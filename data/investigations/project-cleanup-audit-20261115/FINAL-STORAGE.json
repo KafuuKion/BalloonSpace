@@ -1,11 +1,11 @@
 {
-  "observed_utc": "2026-11-15T11:11:21.161820+00:00",
+  "observed_utc": "2026-11-15T11:43:34.509282+00:00",
   "active_project": {
-    "files": 26084,
-    "logical_bytes": 5101442522,
-    "allocated_bytes": 5179359232,
-    "directories": 19607,
-    "symlinks": 1705,
+    "files": 29947,
+    "logical_bytes": 5187818904,
+    "allocated_bytes": 5265760256,
+    "directories": 19713,
+    "symlinks": 1699,
     "errors": [],
     "by_first_component": {
       "PROJECT_MAP.md": {
@@ -15,7 +15,7 @@
       },
       "PROJECT_STATUS.md": {
         "files": 1,
-        "logical_bytes": 398328,
+        "logical_bytes": 398299,
         "allocated_bytes": 401408
       },
       ".DS_Store": {
@@ -55,7 +55,7 @@
       },
       "PROJECT_LAYOUT.md": {
         "files": 1,
-        "logical_bytes": 6305,
+        "logical_bytes": 6829,
         "allocated_bytes": 8192
       },
       "d.txt": {
@@ -74,9 +74,9 @@
         "allocated_bytes": 12288
       },
       "data": {
-        "files": 18287,
-        "logical_bytes": 2553729960,
-        "allocated_bytes": 2611757056
+        "files": 18110,
+        "logical_bytes": 2548717236,
+        "allocated_bytes": 2592710656
       },
       ".swiftpm": {
         "files": 1,
@@ -84,9 +84,9 @@
         "allocated_bytes": 4096
       },
       ".git": {
-        "files": 6687,
-        "logical_bytes": 2364681201,
-        "allocated_bytes": 2382270464
+        "files": 10727,
+        "logical_bytes": 2456069812,
+        "allocated_bytes": 2487717888
       },
       "build": {
         "files": 64,
@@ -141,11 +141,11 @@
     }
   },
   "waiting_user_purge": {
-    "files": 538839,
-    "logical_bytes": 54909608799,
-    "allocated_bytes": 56101396480,
-    "directories": 72175,
-    "symlinks": 2863,
+    "files": 539259,
+    "logical_bytes": 54936799151,
+    "allocated_bytes": 56129466368,
+    "directories": 72439,
+    "symlinks": 2869,
     "errors": [],
     "by_first_component": {
       ".DS_Store": {
@@ -154,9 +154,9 @@
         "allocated_bytes": 8192
       },
       "project-cleanup-20261115": {
-        "files": 538076,
-        "logical_bytes": 51230140027,
-        "allocated_bytes": 52419727360
+        "files": 538496,
+        "logical_bytes": 51257330379,
+        "allocated_bytes": 52447797248
       },
       "project-cleanup-20261115-git-original": {
         "files": 762,
@@ -230,9 +230,16 @@
       "errors": []
     }
   ],
-  "free_bytes_observed": 54717706240,
+  "free_bytes_observed": 56691134464,
   "free_bytes_after_readonly_audit": 69655896064,
   "measurement": "ordinary-file allocated blocks, inode-deduplicated within each root; no APFS shared extent deduction; same-volume moves reclaim 0 B",
   "physical_reclamation_attributed_to_moves_bytes": 0,
-  "user_purge_performed": false
+  "user_purge_performed": false,
+  "incremental_retired_roots": [
+    "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/E-frozen-attempt",
+    "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/E-frozen-groups-final",
+    "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/final-audit-temp",
+    "~/Documents/Dev/BalloonSpace/__deprecated/project-cleanup-20261115/final-own-scratch"
+  ],
+  "retired_accounting": "Reuse the completed base snapshot; add only new closeout roots with no cross-root hard links."
 }

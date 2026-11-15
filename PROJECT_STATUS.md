@@ -1,6 +1,6 @@
 ## 2026-11-15 项目暂停，A-G整理清理已完成
 
-当前只保主工作树，生产源码对应1.5.17 build43，348项构建输入与交付App完全一致。源基准经历史整理映射为`3a8b386afbd4023933ee13fd1de07ddda8268a10`（原`c3df95ef7`）。正常保留的项目相关文件约4.83GiB，`storage_check.py`为0错误、0警告。产品开发继续暂停。
+当前只保主工作树，生产源码对应1.5.17 build43，348项构建输入与交付App完全一致。源基准经历史整理映射为`3a8b386afbd4023933ee13fd1de07ddda8268a10`（原`c3df95ef7`）。正常保留的项目相关文件约4.91GiB，`storage_check.py`为0错误、0警告。产品开发继续暂停。
 
 历史实际代码、小型输入、几何与配置，以及按条件说明的无效路线结论，均已有可用读取入口。旧工作树、缓存、raw和旧Git已移入`__deprecated`，用户完成最终清空。[最终执行报告](data/investigations/project-cleanup-audit-20261115/FINAL-REPORT.md)及[源码与条件检索](data/investigations/project-cleanup-audit-20261115/preservation/README.md)是当前整理状态与恢复入口。以下保留先前形成时的项目状态。
 

@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-11-15T11:23:51.507652+00:00",
+  "updated_utc": "2026-11-15T11:45:11.792731+00:00",
   "status": "COMPLETE_USER_PURGE_PENDING",
   "approval": "EXECUTION-APPROVAL.json",
   "retirement_mode": "no-clobber moves to __deprecated; final purge by user",
@@ -37,5 +37,6 @@
     "errors": 0,
     "warnings": 0
   },
-  "final_active_project_related_allocated_bytes": 5185245184
+  "final_active_project_related_allocated_bytes": 5271646208,
+  "closeout_receipt": "execution/FINAL-CLOSEOUT.json"
 }

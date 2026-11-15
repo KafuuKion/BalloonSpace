@@ -1,0 +1,9 @@
+{
+  "commit": "b313563a386f9e652773a7d7a647d4e34737e75e",
+  "at": "2026-11-15T11:28:56.847024+00:00",
+  "production_source_baseline": "3a8b386afbd4023933ee13fd1de07ddda8268a10",
+  "production_and_test_files_staged": false,
+  "precommit_guard_passed": true,
+  "pushed": false,
+  "role": "Main cleanup commit; subsequent receipt-only commits preserve the same 1.5.17 production inputs."
+}

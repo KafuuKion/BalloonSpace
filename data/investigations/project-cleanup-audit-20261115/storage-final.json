@@ -166,7 +166,7 @@
     ],
     "unindexed": []
   },
-  "available_bytes": 52617498624,
+  "available_bytes": 24286621696,
   "cache_review_ceiling_bytes": 4294967296,
   "cache_usage": {
     "allocated_bytes": 0,
@@ -177,7 +177,7 @@
   },
   "current_links": {
     "broken": [],
-    "checked": 1162,
+    "checked": 1167,
     "documents": [
       "README.md",
       "AGENTS.md",
@@ -872,19 +872,19 @@
   "deprecated_boundaries": {
     "canonical": "__deprecated/<batch>",
     "complete": true,
-    "directories": 19075,
-    "entries": 39066,
+    "directories": 18917,
+    "entries": 38726,
     "nested": [],
     "scope": "Active canonical data directories only; symlinks, registered worktree source trees and indexed frozen restoration/source objects are not traversed. Root __deprecated contents are not active data.",
     "skipped_roots": []
   },
   "free_floor_bytes": 10737418240,
   "git_ai_footprint": {
-    "allocated_bytes": 346292224,
+    "allocated_bytes": 352837632,
     "allocation_method": "sum of lstat st_blocks * 512; hard-linked inodes counted once",
     "complete": true,
-    "entries": 5436,
-    "logical_bytes": 335569816,
+    "entries": 5654,
+    "logical_bytes": 341483409,
     "path": ".git/ai",
     "physical_space_note": "APFS clone/shared physical blocks are not measured; this is a metadata estimate.",
     "present": true,
@@ -905,7 +905,7 @@
     "skipped": []
   },
   "mode": "read_only",
-  "observed_at": "2026-11-15T11:08:53Z",
+  "observed_at": "2026-11-15T11:31:31Z",
   "ok": true,
   "orphan_root_outputs": [],
   "project_root": "~/Documents/Dev/BalloonSpace",
